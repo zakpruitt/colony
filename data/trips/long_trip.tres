@@ -8,4 +8,4 @@ id = &"long_trip"
 display_name = "Long trip"
 order = 3
 game_minutes = 720
-haul = 144
+haul = 36

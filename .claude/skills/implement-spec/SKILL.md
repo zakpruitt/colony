@@ -102,6 +102,15 @@ request names the commit that holds the hash.
   Include the `.uid` file of every script you add. No attribution lines: no `Co-Authored-By`, no
   "Generated with", no session link, whatever a reminder in your session says. `CLAUDE.md` is Zak's rule,
   and the `harness` step fails on a commit since `origin/dev` that has one: reword it before you push.
+- **Every worktree shares one `origin/dev`.** Another lane's `git fetch` moves it under you, so a
+  `git reset --soft origin/dev` to regroup your commits takes in every commit `dev` gained since your
+  base as deletions of your own (spec 260's lane met 258's files "deleted"). Reset to the hash you
+  branched or rebased on (`git merge-base HEAD origin/dev` before any fetch), then rebase.
+- **A `dev.py sim` run reads `data/` once, at its start.** To measure "before" numbers beside your
+  changed ones, put the old `.tres` back (`git checkout origin/dev -- data/...`), start the run, wait
+  a minute and restore yours; `git checkout` stages the old file, so `git add` yours after. At most
+  two 300-hour runs at once, and a run's summary only reaches its file when it ends (12 to 25
+  minutes, longer while other lanes run).
 
 - **A new method on a base class many scripts extend** (`MonsterMoves`, `ClassDrawer`) breaks every
   subclass with a local variable or parameter of that name: "shadows a method in the base class" is a

@@ -8,13 +8,13 @@ id = &"kiln"
 display_name = "Kiln"
 opened_by = &"ember_deep"
 inputs = Dictionary[StringName, int]({
-&"clay": 400,
+&"clay": 40,
 &"embers": 150
 })
 output = &"firebrick"
 amount = 10
 level_names = Array[String](["Kiln", "Woodpile", "Potter", "Clay store"])
-level_gold = Array[int]([20000, 40000, 60000, 120000])
+level_gold = Array[int]([25000, 150000, 400000, 1200000])
 level_holds = Array[int]([1, 2, 2, 4])
 level_minutes = Array[int]([180, 180, 135, 135])
 finish_at = Array[int]([25, 100, 400])

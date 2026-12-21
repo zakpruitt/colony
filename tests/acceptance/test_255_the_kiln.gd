@@ -9,11 +9,15 @@ const CLAYPITS: StringName = &"claypits"
 const MOSSY: StringName = &"mossy_hollow"
 ## R1's table: per level, its name, gold, batches held and game minutes a batch.
 const LEVELS: Array[Array] = [
-	["Kiln", 20_000, 1, 180],
-	["Woodpile", 40_000, 2, 180],
-	["Potter", 60_000, 2, 135],
-	["Clay store", 120_000, 4, 135],
+	["Kiln", 25_000, 1, 180],
+	["Woodpile", 150_000, 2, 180],
+	["Potter", 400_000, 2, 135],
+	["Clay store", 1_200_000, 4, 135],
 ]
+## Every level's gold together.
+const ALL_GOLD: int = 1_775_000
+## A batch's clay.
+const CLAY: int = 40
 ## A kiln whose batches take two game minutes, put among the workshops by [method _quick_kiln], so
 ## a test can play its batches through the whole simulation.
 const QUICK: StringName = &"test_quick_kiln"
@@ -78,7 +82,7 @@ static func _kiln_game(gold: int = 0, batches: int = 0) -> Simulation:
 
 ## Gives [param sim]'s party the clay and embers of [param batches] kiln batches.
 static func _give_batches(sim: Simulation, batches: int) -> void:
-	sim.party.set_resource(&"clay", sim.party.resource(&"clay") + 400 * batches)
+	sim.party.set_resource(&"clay", sim.party.resource(&"clay") + CLAY * batches)
 	sim.party.set_resource(&"embers", sim.party.resource(&"embers") + 150 * batches)
 
 
@@ -151,7 +155,7 @@ func test_r1_the_kiln_is_data() -> void:
 	assert_eq([brick.display_name, brick.plural], ["Firebrick", "firebrick"], "its names")
 	assert_eq(kiln.display_name, "Kiln", "the kiln's name")
 	assert_eq(kiln.opened_by, EMBER_DEEP, "built once Ember Deep is open")
-	assert_eq(kiln.inputs, {&"clay": 400, &"embers": 150}, "a batch costs 400 clay, 150 embers")
+	assert_eq(kiln.inputs, {&"clay": CLAY, &"embers": 150}, "a batch costs 40 clay, 150 embers")
 	assert_eq([kiln.output, kiln.amount], [FIREBRICK, 10], "and makes 10 firebrick")
 	assert_eq(kiln.finish_at, [25, 100, 400] as Array[int], "its finish")
 	assert_eq(kiln.levels(), 4, "four levels")
@@ -212,14 +216,18 @@ func test_r2_building() -> void:
 	assert_eq(sim.works.level(KILN), 0, "nothing built")
 	assert_eq(sim.party.gold, 1_000_000, "nothing paid")
 	sim.expedition.travel.open[EMBER_DEEP] = true
-	sim.party.gold = 19_999
+	sim.party.gold = (LEVELS[0][1] as int) - 1
 	assert_false(sim.works.can_build(KILN), "not without the gold")
 	sim.works.build(KILN)
 	assert_eq(_works_step(sim), [] as Array[SimEvent], "nothing told without the gold")
-	assert_eq([sim.works.level(KILN), sim.party.gold], [0, 19_999], "nothing built or paid")
+	assert_eq(
+		[sim.works.level(KILN), sim.party.gold],
+		[0, (LEVELS[0][1] as int) - 1],
+		"nothing built or paid"
+	)
 	sim.works.build(&"no_such_workshop")
 	assert_eq(_works_step(sim), [] as Array[SimEvent], "an unknown workshop does nothing")
-	sim.party.gold = 240_000 + 5
+	sim.party.gold = ALL_GOLD + 5
 	for i: int in LEVELS.size():
 		var gold: int = sim.party.gold
 		assert_true(sim.works.can_build(KILN), "level %d can be built" % (i + 1))
@@ -244,7 +252,7 @@ func test_r2_building() -> void:
 	var started: int = mid.tick
 	for i: int in 1000:
 		mid.step()
-	mid.party.gold = 60_000
+	mid.party.gold = LEVELS[2][1]
 	mid.works.build(KILN)
 	mid.step()
 	assert_eq(mid.works.level(KILN), 3, "(the Potter built mid-batch)")
@@ -267,11 +275,11 @@ func test_r3_queueing() -> void:
 	assert_false(unbuilt.works.can_queue(KILN), "not unbuilt")
 	unbuilt.works.queue(KILN)
 	assert_eq(_works_step(unbuilt), [] as Array[SimEvent], "nothing told unbuilt")
-	assert_eq(unbuilt.party.resource(&"clay"), 400, "nothing paid unbuilt")
+	assert_eq(unbuilt.party.resource(&"clay"), CLAY, "nothing paid unbuilt")
 	var sim: Simulation = _built(1, KILN, 1)
 	assert_true(sim.works.can_queue(KILN), "a batch can be queued")
 	sim.works.queue(KILN)
-	assert_eq(sim.party.resource(&"clay"), 400, "not paid before the step")
+	assert_eq(sim.party.resource(&"clay"), CLAY, "not paid before the step")
 	assert_eq(sim.works.held(KILN), 0, "nor held")
 	var events: Array[SimEvent] = _works_step(sim)
 	var expected: Array = [[SimEvent.Kind.BATCH_QUEUED, sim.tick, 0, 1, false]]
@@ -297,14 +305,14 @@ func test_r3_queueing() -> void:
 		sim.works.queue(KILN)
 		assert_eq(_works_step(sim), [] as Array[SimEvent], "level %d: full, nothing" % level)
 		assert_eq(sim.works.held(KILN), holds, "level %d holds %d" % [level, holds])
-		assert_eq(sim.party.resource(&"clay"), 400, "level %d: nothing paid when full" % level)
+		assert_eq(sim.party.resource(&"clay"), CLAY, "level %d: nothing paid when full" % level)
 		sim.party.set_resource(&"clay", 0)
 		sim.party.set_resource(&"embers", 0)
 	var gone: int = sim.tick - first
 	assert_eq(sim.works.ticks_left(KILN), 108_000 - gone, "queueing behind leaves the first be")
 	# Short of either resource.
 	var short: Simulation = _built(1)
-	for case: Array in [[399, 150, "clay"], [400, 149, "embers"]]:
+	for case: Array in [[CLAY - 1, 150, "clay"], [CLAY, 149, "embers"]]:
 		short.party.set_resource(&"clay", case[0] as int)
 		short.party.set_resource(&"embers", case[1] as int)
 		assert_false(short.works.can_queue(KILN), "short of %s" % case[2])

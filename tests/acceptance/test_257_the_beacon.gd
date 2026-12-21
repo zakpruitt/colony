@@ -6,13 +6,16 @@ const BEACON: StringName = &"beacon"
 const FIREBRICK: StringName = &"firebrick"
 ## R1's table: per stage, its name, its price in firebrick and what is seen.
 const STAGES: Array[Array] = [
-	["Footing", 10, "A stone base at camp. The party's torch burns wider."],
-	["Tower", 30, "The tower stands. Dark stretches show their monsters sooner."],
-	["Lamp room", 60, "A lit window. Side paths glow from a distance."],
-	["The light", 150, "A beam over the camp. Every stage is lit to its walls."],
+	["Footing", 20, "A stone base at camp. The party's torch burns wider."],
+	["Tower", 120, "The tower stands. Dark stretches show their monsters sooner."],
+	["Lamp room", 300, "A lit window. Side paths glow from a distance."],
+	["The light", 720, "A beam over the camp. Every stage is lit to its walls."],
 ]
 ## Every stage's price together.
-const ALL_FOUR: int = 250
+const ALL_FOUR: int = 1160
+## The first two stages' prices.
+const FOOTING: int = 20
+const TOWER: int = 120
 ## The state hash of a new game of [constant SEED], new and after 3000 ticks, recorded on dev
 ## before this spec changed anything (spec 255 recorded the same).
 const TODAY_HASHES: Array[int] = [908131921, 388495122]
@@ -100,25 +103,25 @@ func test_r2_raising() -> void:
 	assert_eq(sim.works.stage(BEACON), 4, "a fifth builds nothing")
 	assert_eq(sim.works.material(FIREBRICK), 1000, "a fifth pays nothing")
 	# One short.
-	var short: Simulation = _beacon_game(9)
+	var short: Simulation = _beacon_game(FOOTING - 1)
 	short.works.raise(BEACON)
 	assert_eq(_raised_step(short), [], "one firebrick short tells nothing")
 	assert_eq(short.works.stage(BEACON), 0, "one short builds nothing")
-	assert_eq(short.works.material(FIREBRICK), 9, "one short pays nothing")
+	assert_eq(short.works.material(FIREBRICK), FOOTING - 1, "one short pays nothing")
 	short.works.raise(&"no_such_work")
 	assert_eq(_raised_step(short), [], "an unknown great work does nothing")
 	# Two in a step: both when both are paid, one when the second is not.
-	var both: Simulation = _beacon_game(40)
+	var both: Simulation = _beacon_game(FOOTING + TOWER)
 	both.works.raise(BEACON)
 	both.works.raise(BEACON)
 	var told_both: Array = _raised_step(both)
 	assert_eq(told_both, [[both.tick, 0, 1], [both.tick, 0, 2]], "two raised in one step")
 	assert_eq([both.works.stage(BEACON), both.works.material(FIREBRICK)], [2, 0], "both paid")
-	var one: Simulation = _beacon_game(39)
+	var one: Simulation = _beacon_game(FOOTING + TOWER - 1)
 	one.works.raise(BEACON)
 	one.works.raise(BEACON)
 	assert_eq(_raised_step(one), [[one.tick, 0, 1]], "only the first can be paid")
-	assert_eq([one.works.stage(BEACON), one.works.material(FIREBRICK)], [1, 29], "one paid")
+	assert_eq([one.works.stage(BEACON), one.works.material(FIREBRICK)], [1, TOWER - 1], "one paid")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -188,7 +191,7 @@ static func _kills(sim: Simulation) -> int:
 
 
 func test_r5_saved() -> void:
-	var sim: Simulation = _beacon_game(45)
+	var sim: Simulation = _beacon_game(FOOTING + TOWER + 5)
 	sim.works.raise(BEACON)
 	sim.works.raise(BEACON)
 	sim.step()

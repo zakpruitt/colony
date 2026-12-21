@@ -24,7 +24,7 @@
                             [--buy-upgrades] [--timeline] [--spend-talents] [--winding]
                             [--travel] [--recruit] [--farm=AREA] [--rotate] [--gather]
                             [--save=FILE] [--write-save=FILE] [--stop-beaten=AREA]
-                            [--pet=ID] [--series=E] [--table]
+                            [--pet=ID] [--works] [--works-look=H] [--series=E] [--table]
                                          run the simulation headless, print a JSON summary
                                          (--table: its rows every E minutes as text)
 
@@ -1686,6 +1686,16 @@ def command_sim(args: argparse.Namespace) -> int:
         options.append(f"--pet={args.pet}")
     if args.buy_looks:
         options.append("--buy-looks=true")
+    if args.works_look is not None and not args.works:
+        print("--works-look is the look of --works: give --works too")
+        return 1
+    if args.works:
+        options.append("--works=true")
+        if args.works_look is not None:
+            if args.works_look <= 0:
+                print(f"--works-look must be above 0 real hours, not {args.works_look:g}")
+                return 1
+            options.append(f"--works-look={args.works_look:g}")
     if args.save is not None:
         options.append(f"--save={Path(args.save).resolve()}")
     if args.write_save is not None:
@@ -1733,6 +1743,13 @@ SIM_TABLE_COLUMNS: list[tuple[str, Callable[[dict], str]]] = [
 ]
 
 
+# The columns `sim --table` adds at the end when the rows hold the works (`--works`).
+SIM_TABLE_WORKS: list[tuple[str, Callable[[dict], str]]] = [
+    ("firebrick", lambda row: str(row["firebrick"])),
+    ("beacon", lambda row: str(row["beacon"])),
+]
+
+
 # The column `sim --table` adds after the levels when the rows list the bench (`--recruit`).
 SIM_TABLE_BENCH: tuple[str, Callable[[dict], str]] = (
     "bench",
@@ -1745,6 +1762,8 @@ def sim_table(summary: dict) -> str:
     columns = list(SIM_TABLE_COLUMNS)
     if summary["series"] and "bench_levels" in summary["series"][0]:
         columns.insert(4, SIM_TABLE_BENCH)
+    if summary["series"] and "firebrick" in summary["series"][0]:
+        columns += SIM_TABLE_WORKS
     cells = [[name for name, _ in columns]]
     cells += [[cell(row) for _, cell in columns] for row in summary["series"]]
     widths = [max(len(line[i]) for line in cells) for i in range(len(columns))]
@@ -1757,7 +1776,20 @@ def sim_table(summary: dict) -> str:
                 lines.append(f"{name} {key} {sim_hours(hours)}")
         else:
             lines.append(f"{name} {sim_hours(value)}")
+    if "kiln_levels" in summary:
+        lines += sim_works_lines(summary)
     return "\n".join(lines)
+
+
+def sim_works_lines(summary: dict) -> list[str]:
+    """What `--works` did, as `sim --table` ends with it: each kiln level and Beacon stage, then
+    the counts."""
+    lines = [f"kiln_level {i} {sim_hours(h)}" for i, h in enumerate(summary["kiln_levels"], 1)]
+    lines += [f"beacon_stage {i} {sim_hours(h)}" for i, h in enumerate(summary["beacon_stages"], 1)]
+    hauled = ", ".join(f"{name} {count}" for name, count in summary["hauled"].items())
+    lines.append(f"trips {summary['trips']} (hauled {hauled})")
+    lines.append(f"batches {summary['batches']}, firebrick held {summary['firebrick']}")
+    return lines
 
 
 def sim_milestone_order(part: tuple[str, float | None]) -> tuple:
@@ -1999,6 +2031,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--buy-looks",
         action="store_true",
         help="buy the cheapest look not owned with gold no upgrade rank is saved for",
+    )
+    sim.add_argument(
+        "--works",
+        action="store_true",
+        help="play the camp works: trips, the kiln and the Beacon, at a look every two real hours",
+    )
+    sim.add_argument(
+        "--works-look",
+        type=float,
+        metavar="H",
+        help="with --works, look every H real hours instead of every two",
     )
     sim.add_argument("--save", metavar="FILE", help="start from this save (JSON) instead")
     sim.add_argument("--write-save", metavar="FILE", help="write the save of the run's end here")

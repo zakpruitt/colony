@@ -6,7 +6,7 @@ extends SceneTree
 ##      [--area=claypits] [--spend-talents=true] [--winding=true] [--travel=true] [--series=E]
 ##      [--recruit=true] [--farm=mossy_hollow] [--rotate=true] [--gather=true]
 ##      [--save=<file>] [--write-save=<file>] [--stop-beaten=ember_deep] [--pet=gloop]
-##      [--buy-looks=true]
+##      [--buy-looks=true] [--works=true] [--works-look=H]
 ## or, more simply: python tools/dev.py sim --seed=1 --minutes=10
 ##
 ## With --buy-upgrades the run buys the cheapest upgrade it can afford whenever it can.
@@ -63,6 +63,11 @@ extends SceneTree
 ## waits on gold alone), so a look never puts off a rank. The colony looks every 30 seconds of
 ## play. The summary gains "wardrobe_full", the real hours at which every cosmetic was owned (null
 ## if never), and each row of --series "looks", how many are owned.
+## With --works the colony plays the camp works at a look every two real hours (--works-look=H
+## changes it), as [WorksPlayer] says. The summary gains "trips" (started), "hauled" (collected,
+## by resource), "batches" (fired), "firebrick" (in the store at the end), "kiln_levels" and
+## "beacon_stages" (the real hours each level or stage was built, null if never); each row of
+## --series gains "firebrick" (in the store) and "beacon" (the stages built).
 ## The summary is printed on one line that starts with "[sim] ".
 
 ## Ticks between two looks at the classes waiting at camp under --recruit, and at the heroes and
@@ -126,6 +131,10 @@ func _init() -> void:
 	var recruiting: bool = options.has("recruit")
 	var rotating: bool = options.has("rotate")
 	var gather: GatherPlayer = GatherPlayer.new() if options.has("gather") else null
+	# dev.py refuses a look of no time; one under a tick here is a look every tick.
+	var works: WorksPlayer = null
+	if options.has("works"):
+		works = WorksPlayer.new(_option(options, "works-look", "2").to_float(), rotating)
 	var stop_beaten := StringName(_option(options, "stop-beaten", ""))
 	var span: float = _option(options, "series", "0").to_float()
 	if options.has("series") and span <= 0.0:
@@ -162,10 +171,13 @@ func _init() -> void:
 				_rotate(sim)
 			if gather != null:
 				gather.look(sim)
+		# The camp applies an upgrade before the works a step, so on a step the kiln is asked to
+		# be built no upgrade is asked for: the gold the look saw stays the kiln's.
+		var building: bool = works != null and i % works.look_ticks == 0 and works.look(sim)
 		# No upgrade is bought while the gold is under every next rank's price, and no point is
 		# spent but after a level gained or a hero sent down: the asks are skipped then, which
 		# leaves the run as it would be.
-		if buying and sim.party.gold >= cheapest_price:
+		if buying and not building and sim.party.gold >= cheapest_price:
 			var cheapest: StringName = sim.upgrades.cheapest_affordable(sim.party)
 			if cheapest != &"":
 				sim.camp.buy_upgrade(cheapest)
@@ -181,6 +193,8 @@ func _init() -> void:
 				_first(firsts, "upgrade_affordable", now)
 		var events: Array[SimEvent] = sim.drain_events()
 		series.hear(events)
+		if works != null:
+			works.hear(sim, events, series)
 		for event: SimEvent in events:
 			match event.kind:
 				SimEvent.Kind.UPGRADE_BOUGHT:
@@ -304,6 +318,8 @@ func _init() -> void:
 		summary["farm"] = {"area": String(farm), "from_hours": farm_from, "kills_from": farm_kills}
 	if gather != null:
 		summary["gathers"] = gather.trips
+	if works != null:
+		works.tell(sim, summary)
 	if options.has("write-save"):
 		var file := FileAccess.open(_option(options, "write-save", ""), FileAccess.WRITE)
 		if file == null:
@@ -606,3 +622,169 @@ class GatherPlayer:
 			if Content.area(id).resource == resource and sim.expedition.travel.is_open(id):
 				return id
 		return &""
+
+
+## The --works player: a look at the camp's works every so many real hours, as a player who looks
+## in that often, and what it counted. At each look every benched hero back is collected (one due
+## back on the step the look's commands take effect counts as back) and every benched hero with
+## no trip is sent, on the longest trip no longer than the look (the short trip for a look of two
+## hours), to the open area of the resource the kiln's next batch is shortest of, else of the one
+## the Colony's next rank is shortest of, else of the one the party holds least of. Under --rotate
+## a benched hero below the cap is kept at camp once the four going down are capped, so the
+## rotation can send it down. Then the kiln's next level is built if it can be paid, its queue
+## filled, and the Beacon's next stages raised while the store pays them.
+class WorksPlayer:
+	const KILN: StringName = &"kiln"
+	const BEACON: StringName = &"beacon"
+
+	## Ticks between two looks.
+	var look_ticks: int
+	## Trips started.
+	var trips: int = 0
+	## What the hauls collected brought, by resource id.
+	var hauled: Dictionary[String, int] = {}
+	## Batches the kiln fired.
+	var batches: int = 0
+	## The real hours each level of the kiln was built, null until it is.
+	var kiln_levels: Array = []
+	## The real hours each stage of the Beacon was raised, null until it is.
+	var beacon_stages: Array = []
+	## The trip each hero is sent on.
+	var _trip: StringName = &""
+	var _rotating: bool = false
+	## How many of the --series rows have been given the works' columns.
+	var _rows: int = 0
+
+	func _init(look_hours: float, rotating: bool) -> void:
+		look_ticks = maxi(GamePace.ticks_in(look_hours * 3600.0), 1)
+		_rotating = rotating
+		for id: StringName in Content.trip_ids():
+			if _trip == &"" or Content.trip(id).ticks() <= look_ticks:
+				_trip = id
+		for id: StringName in Content.resource_ids():
+			hauled[String(id)] = 0
+		kiln_levels.resize(Content.workshop(KILN).levels())
+		beacon_stages.resize(Content.great_work(BEACON).stages())
+
+	## Collects, builds, queues, raises and sends, as the class says; true when the kiln's next
+	## level is asked for.
+	func look(sim: Simulation) -> bool:
+		var gathering: Gathering = sim.gathering
+		# What the party will hold once this look's hauls are collected, before the kiln is fed.
+		var held: Dictionary[StringName, int] = {}
+		for resource: StringName in Content.resource_ids():
+			held[resource] = sim.party.resource(resource)
+		var free: Array[Hero] = []
+		for hero: Hero in sim.party.bench:
+			var state: Gathering.State = gathering.state_of(hero.id)
+			if state == Gathering.State.OUT and gathering.ticks_left(hero.id) > 1:
+				continue
+			if state != Gathering.State.NONE:
+				gathering.collect(hero.id)
+				held[Content.area(gathering.area_of(hero.id)).resource] += gathering.haul_of(
+					hero.id
+				)
+			free.append(hero)
+		var works: Works = sim.works
+		var building: bool = works.can_build(KILN)
+		if building:
+			works.build(KILN)
+		_feed(sim, held)
+		for i: int in Content.great_work(BEACON).stages() - works.stage(BEACON):
+			works.raise(BEACON)
+		var area: StringName = _area(sim, held)
+		for hero: Hero in free:
+			if area != &"" and not _kept_for_rotation(sim, hero):
+				gathering.send(hero.id, area, _trip)
+		return building
+
+	## Fills the kiln's queue from [param held], and takes what the batches cost out of it.
+	static func _feed(sim: Simulation, held: Dictionary[StringName, int]) -> void:
+		var level: int = sim.works.level(KILN)
+		if level == 0:
+			return
+		var kiln: WorkshopDef = Content.workshop(KILN)
+		for i: int in kiln.level_holds[level - 1] - sim.works.held(KILN):
+			for resource: StringName in kiln.inputs:
+				if held[resource] < kiln.inputs[resource]:
+					return
+			for resource: StringName in kiln.inputs:
+				held[resource] -= kiln.inputs[resource]
+			sim.works.queue(KILN)
+
+	## Counts what [param events], drained after a step, tell of the works, and gives each new
+	## row of [param series] the store's firebrick and the Beacon's stage.
+	func hear(sim: Simulation, events: Array[SimEvent], series: SimSeries) -> void:
+		for event: SimEvent in events:
+			match event.kind:
+				SimEvent.Kind.TRIP_STARTED:
+					trips += 1
+				SimEvent.Kind.TRIP_COLLECTED:
+					hauled[String(Content.resource_ids()[event.target_id])] += event.amount
+				SimEvent.Kind.BATCH_FIRED:
+					batches += 1
+				SimEvent.Kind.WORKSHOP_BUILT:
+					if Content.workshop_ids()[event.source_id] == KILN:
+						kiln_levels[event.amount - 1] = _hours(sim)
+				SimEvent.Kind.GREAT_WORK_RAISED:
+					if Content.great_work_ids()[event.source_id] == BEACON:
+						beacon_stages[event.amount - 1] = _hours(sim)
+		while _rows < series.rows.size():
+			series.rows[_rows]["firebrick"] = sim.works.material(_firebrick())
+			series.rows[_rows]["beacon"] = sim.works.stage(BEACON)
+			_rows += 1
+
+	## Adds what the works did to [param summary].
+	func tell(sim: Simulation, summary: Dictionary) -> void:
+		summary["trips"] = trips
+		summary["hauled"] = hauled
+		summary["batches"] = batches
+		summary["firebrick"] = sim.works.material(_firebrick())
+		summary["kiln_levels"] = kiln_levels
+		summary["beacon_stages"] = beacon_stages
+
+	## The open area the bench is sent to (see the class), [param held] being what the party
+	## holds once the look's hauls are in and the kiln fed; empty with none open.
+	static func _area(sim: Simulation, held: Dictionary[StringName, int]) -> StringName:
+		if sim.works.level(KILN) > 0:
+			var kiln: WorkshopDef = Content.workshop(KILN)
+			var most: StringName = &""
+			var most_short: int = 0
+			for resource: StringName in kiln.inputs:
+				var short: int = kiln.inputs[resource] - held[resource]
+				if short > most_short:
+					most = resource
+					most_short = short
+			var for_kiln: StringName = GatherPlayer._area_of(sim, most) if most != &"" else &""
+			if for_kiln != &"":
+				return for_kiln
+		var next: StringName = GatherPlayer._next_colony_rank(sim)
+		if next != &"":
+			var short_of: StringName = GatherPlayer._shortest(sim, next)
+			var for_rank: StringName = (
+				GatherPlayer._area_of(sim, short_of) if short_of != &"" else &""
+			)
+			if for_rank != &"":
+				return for_rank
+		var least: StringName = &""
+		for id: StringName in Content.area_ids():
+			if not sim.expedition.travel.is_open(id):
+				continue
+			if least == &"" or held[Content.area(id).resource] < held[Content.area(least).resource]:
+				least = id
+		return least
+
+	## True when, under --rotate, [param hero] is one the rotation would send down now.
+	func _kept_for_rotation(sim: Simulation, hero: Hero) -> bool:
+		if not _rotating or hero.at_cap():
+			return false
+		for fielded: Hero in sim.party.heroes:
+			if not fielded.at_cap():
+				return false
+		return true
+
+	static func _firebrick() -> StringName:
+		return Content.great_work(BEACON).material
+
+	static func _hours(sim: Simulation) -> float:
+		return roundf(GamePace.real(sim.seconds()) / 36.0) / 100.0

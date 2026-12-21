@@ -8,4 +8,4 @@ id = &"day_trip"
 display_name = "Day trip"
 order = 2
 game_minutes = 360
-haul = 96
+haul = 24

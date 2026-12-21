@@ -109,7 +109,7 @@ func _beacon_tip(main: Main, box: Control) -> PackedStringArray:
 func test_r1_its_rows_on_the_works_tab() -> void:
 	var def: GreatWorkDef = Content.great_work(BEACON)
 	assert_eq(def.stage_names, NAMES, "(the Beacon's stages)")
-	assert_eq(def.stage_prices, [10, 30, 60, 150] as Array[int], "(their prices)")
+	assert_eq(def.stage_prices, [20, 120, 300, 720] as Array[int], "(their prices)")
 	# Before the kiln is built none of it shows.
 	var main: Main = await _beacon_camp(ROOM_LARGE, 0, 0, 0, ShopWindow.Page.WORKS)
 	var tab: WorksTab = main.hud.shop.works
@@ -120,12 +120,12 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 	for row: Control in tab.stage_rows:
 		assert_false(row.is_visible_in_tree(), "no kiln: no stage rows")
 	main.free()
-	# Two built, the Lamp room next, at 0, 30, 50 and 60 firebrick.
+	# Two built, the Lamp room next, at 0, 30, 290 and 300 firebrick.
 	var lines: Dictionary[int, String] = {
-		0: "Have 0 of 60 firebrick. 6 more batches.",
-		30: "Have 30 of 60 firebrick. 3 more batches.",
-		50: "Have 50 of 60 firebrick. 1 more batch.",
-		60: "Ready to build.",
+		0: "Have 0 of 300 firebrick. 30 more batches.",
+		30: "Have 30 of 300 firebrick. 27 more batches.",
+		290: "Have 290 of 300 firebrick. 1 more batch.",
+		300: "Ready to build.",
 	}
 	for held: int in lines:
 		main = await _beacon_camp(ROOM_LARGE, 1, 2, held, ShopWindow.Page.WORKS)
@@ -141,7 +141,7 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 			assert_eq(tick.is_visible_in_tree(), i < 2, "%s: a tick while built" % at)
 			var later: Label = _row_part(tab, i, "Later") as Label
 			if i == 3:
-				_says(later, "150 firebrick", UiColours.FAINT, at + ": its price, faint")
+				_says(later, "720 firebrick", UiColours.FAINT, at + ": its price, faint")
 			else:
 				assert_false(later.is_visible_in_tree(), "%s: no faint price" % at)
 			if i != 2:
@@ -151,9 +151,9 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 		if button != null:
 			assert_true(button.is_visible_in_tree(), "%s: it shows" % what)
 			assert_false(button is PriceButton, "%s: a plain button, no coin" % what)
-			assert_eq(button.text, "60 firebrick", "%s: worded with its price" % what)
-			assert_eq(button.offers, held >= 60, "%s: offering while it can be raised" % what)
-			assert_eq(button.disabled, held < 60, "%s: off while it cannot" % what)
+			assert_eq(button.text, "300 firebrick", "%s: worded with its price" % what)
+			assert_eq(button.offers, held >= 300, "%s: offering while it can be raised" % what)
+			assert_eq(button.disabled, held < 300, "%s: off while it cannot" % what)
 		assert_eq(tab.beacon_line.text, lines[held], "%s: the line under the rows" % what)
 		assert_true(tab.beacon_line.is_visible_in_tree(), "%s: the line shows" % what)
 		# In the large room all of it shows; under the kiln's columns and as wide as both.
@@ -169,8 +169,8 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 	main = await _beacon_camp(ROOM_LARGE, 1, 0, 0, ShopWindow.Page.WORKS)
 	tab = main.hud.shop.works
 	_says(tab.beacon_stage_label, "stage 0 of 4", UiColours.SOFT, "none built")
-	assert_eq(tab.stage_buttons[0].text, "10 firebrick", "none built: the Footing's price")
-	assert_eq(tab.beacon_line.text, "Have 0 of 10 firebrick. 1 more batch.", "none built")
+	assert_eq(tab.stage_buttons[0].text, "20 firebrick", "none built: the Footing's price")
+	assert_eq(tab.beacon_line.text, "Have 0 of 20 firebrick. 2 more batches.", "none built")
 	main.free()
 	# All built: every tick, no button, no line.
 	main = await _beacon_camp(ROOM_LARGE, 1, 4, 0, ShopWindow.Page.WORKS)
@@ -187,7 +187,7 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 
 
 func test_r2_asking() -> void:
-	var main: Main = await _beacon_camp(ROOM_LARGE, 1, 2, 70, ShopWindow.Page.WORKS)
+	var main: Main = await _beacon_camp(ROOM_LARGE, 1, 2, 310, ShopWindow.Page.WORKS)
 	var sim: Simulation = main.simulation
 	var tab: WorksTab = main.hud.shop.works
 	var button: UiButton = tab.stage_buttons[2]
@@ -200,7 +200,7 @@ func test_r2_asking() -> void:
 	# Off: nothing asked.
 	_frame(main, 0)
 	button = tab.stage_buttons[3]
-	assert_true(button.disabled, "(10 of 150: off)")
+	assert_true(button.disabled, "(10 of 720: off)")
 	_click_on(main, button)
 	button.pressed.emit()
 	assert_eq(sim.works._asked.size(), 0, "an off button asks nothing")
@@ -387,7 +387,9 @@ func test_r6_it_answers_the_mouse() -> void:
 	assert_true(beacon.box.is_visible_in_tree(), "setup: the Beacon answers")
 	assert_eq(
 		_beacon_tip(main, beacon.box),
-		PackedStringArray(["The Beacon", "Stage 2 of 4: Tower. Next: Lamp room for 60 firebrick."]),
+		PackedStringArray(
+			["The Beacon", "Stage 2 of 4: Tower. Next: Lamp room for 300 firebrick."]
+		),
 		"the tip at stage 2"
 	)
 	_click(main, beacon.box)
@@ -400,7 +402,7 @@ func test_r6_it_answers_the_mouse() -> void:
 	await _frames()
 	assert_eq(
 		_beacon_tip(main, beacon.box),
-		PackedStringArray(["The Beacon", "Stage 0 of 4. Next: Footing for 10 firebrick."]),
+		PackedStringArray(["The Beacon", "Stage 0 of 4. Next: Footing for 20 firebrick."]),
 		"the plot's tip"
 	)
 	_click(main, beacon.box)

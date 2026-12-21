@@ -974,6 +974,15 @@ loads on either with the same progress.
   `level_label`'s `draw` as `ShopRow`'s rank rolls) for the kiln alone (`source_id`), only while it
   shows and `World.may_animate`; `advance`, called by the Camp every frame, runs both on and stops
   them while hidden.
+- **The works in the headless run (spec 260).** `dev.py sim --works` plays trips, the kiln and the
+  Beacon through `WorksPlayer`, an inner class of `tools/godot/run_sim.gd` beside `GatherPlayer`:
+  a `look(sim)` every two real hours (`--works-look=H`) that only issues the commands a player
+  would (`collect`, `send`, `build`, `queue`, `raise`), and a `hear` of each step's events that
+  counts what they did and adds `firebrick` and `beacon` to each `--series` row after `SimSeries`
+  has made it, so `SimSeries` knows nothing of the works. A command takes effect on the next step,
+  so a hero with one tick left at a look is collected as back: the collect and the new send land on
+  the step it returns. Under `--rotate` a benched hero the rotation wants is not sent, as a hero
+  with a trip cannot be swapped. Without `--works` the run is untouched, to the state hash.
 - **A pet on screen (spec 240).** `World.pet` (`PetView`, `game/world/pet_view.gd`) shows the pet
   `Simulation.pets.fielded` names and nothing else. With none fielded and none fading it holds no
   node and `busy()` is false, so `World.sync` skips it and `WorldCast` adds nothing. Its figure

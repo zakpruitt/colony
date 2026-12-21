@@ -16,7 +16,7 @@ const GIVES: Array[String] = [
 	"Fires one batch at a time", "Holds 2 batches", "A batch takes 1:30", "Holds 4 batches"
 ]
 const LEVELS: Array[String] = ["Kiln", "Woodpile", "Potter", "Clay store"]
-const PRICES: Array[String] = ["20,000", "40,000", "60,000", "120,000"]
+const PRICES: Array[String] = ["25,000", "150,000", "400,000", "1,200,000"]
 ## Ticks of a batch with 48 real minutes and 40 seconds left: "0:48", and still so 30 real
 ## seconds on.
 const LEFT_048: int = roundi((48 * 60 + 40) * GamePace.TICKS_A_SECOND)
@@ -160,7 +160,7 @@ func test_r1_a_fifth_tab_works() -> void:
 		assert_eq(shop.page(), ShopWindow.Page.WORKS, "%s: a click shows it" % what)
 		# The longest words: a kiln firing with one waiting, short of clay, at level 2.
 		_kiln(sim, 2, 2, LEFT_048, 1234)
-		_give_party(sim, 0, 120, 500)
+		_give_party(sim, 0, 12, 500)
 		sim.works.restore_material(FIREBRICK, 12340)
 		_frame(main, 0)
 		await _frames()
@@ -261,7 +261,7 @@ func test_r3_the_kilns_panel() -> void:
 	# Not built, holding nothing.
 	_says(tab.heading, "Kiln", UiColours.BONE, "not built: the heading")
 	assert_false(tab.level_label.is_visible_in_tree(), "not built: no level's name")
-	_says(recipe[0], "400 clay", UiColours.SOFT, "short: the clay")
+	_says(recipe[0], "40 clay", UiColours.SOFT, "short: the clay")
 	_says(recipe[1], "(have 0)", UiColours.FAINT, "short: the clay held")
 	_says(recipe[2], "150 embers", UiColours.SOFT, "short: the embers")
 	_says(recipe[3], "(have 0)", UiColours.FAINT, "short: the embers held")
@@ -277,7 +277,7 @@ func test_r3_the_kilns_panel() -> void:
 	_check_levels(tab, 0, false, "not built, no gold")
 	_says(tab.store_label, "In store: 0 firebrick", UiColours.BONE, "the store")
 	_says(tab.fired_label, "Batches fired: 0", UiColours.SOFT, "batches fired")
-	sim.party.gold = 20_000
+	sim.party.gold = 25_000
 	_settle_tab(main)
 	_check_levels(tab, 0, true, "not built, the gold")
 	# Built, idle, holding both.
@@ -285,7 +285,7 @@ func test_r3_the_kilns_panel() -> void:
 	_give_party(sim, 0, 500, 500)
 	_settle_tab(main)
 	_says(tab.level_label, "Kiln", UiColours.SOFT, "idle: the level's name")
-	_says(recipe[0], "400 clay", UiColours.BONE, "held: the clay")
+	_says(recipe[0], "40 clay", UiColours.BONE, "held: the clay")
 	assert_false(recipe[1].is_visible_in_tree(), "held: no have")
 	_says(recipe[2], "150 embers", UiColours.BONE, "held: the embers")
 	assert_false(recipe[3].is_visible_in_tree(), "held: no have")
@@ -311,24 +311,24 @@ func test_r3_the_kilns_panel() -> void:
 	_says(tab.reason_label, "The kiln is full", UiColours.SOFT, "one waiting: full")
 	# Short of each resource.
 	_kiln(sim, 2, 1, LEFT_048)
-	_give_party(sim, 0, 120, 500)
+	_give_party(sim, 0, 12, 500)
 	_settle_tab(main)
-	_says(tab.reason_label, "Needs 280 more clay", UiColours.SOFT, "short of clay")
+	_says(tab.reason_label, "Needs 28 more clay", UiColours.SOFT, "short of clay")
 	assert_true(tab.queue_button.disabled, "short of clay: off")
-	_says(recipe[0], "400 clay", UiColours.SOFT, "short of clay: the clay")
-	_says(recipe[1], "(have 120)", UiColours.FAINT, "short of clay: the clay held")
+	_says(recipe[0], "40 clay", UiColours.SOFT, "short of clay: the clay")
+	_says(recipe[1], "(have 12)", UiColours.FAINT, "short of clay: the clay held")
 	_says(recipe[2], "150 embers", UiColours.BONE, "short of clay: the embers")
 	assert_false(recipe[3].is_visible_in_tree(), "short of clay: no embers' have")
 	_give_party(sim, 0, 500, 120)
 	_settle_tab(main)
 	_says(tab.reason_label, "Needs 30 more embers", UiColours.SOFT, "short of embers")
-	_says(recipe[0], "400 clay", UiColours.BONE, "short of embers: the clay")
+	_says(recipe[0], "40 clay", UiColours.BONE, "short of embers: the clay")
 	_says(recipe[3], "(have 120)", UiColours.FAINT, "short of embers: the embers held")
 	# Each level built.
 	var times: Array[String] = ["2:00", "2:00", "1:30", "1:30"]
 	for level: int in range(1, 5):
 		_kiln(sim, level)
-		_give_party(sim, 200_000, 0, 0)
+		_give_party(sim, 2_000_000, 0, 0)
 		_settle_tab(main)
 		var what: String = "level %d" % level
 		_says(tab.level_label, LEVELS[level - 1], UiColours.SOFT, what + ": its name")
@@ -349,7 +349,7 @@ func test_r4_asking() -> void:
 	var main: Main = _far_in()
 	var sim: Simulation = main.simulation
 	_kiln(sim, 1)
-	_give_party(sim, 40_000, 2_000, 2_000)
+	_give_party(sim, 150_000, 2_000, 2_000)
 	var tab: WorksTab = await _open_works(main)
 	# A build, asked once however often it is pressed in a tick.
 	var price: PriceButton = tab.level_buttons[1]
@@ -371,7 +371,7 @@ func test_r4_asking() -> void:
 	assert_eq(sim.works._asked.size(), 1, "one batch asked")
 	_frame(main, 1)
 	assert_eq(sim.works.held(KILN), 1, "a batch is queued")
-	assert_eq(sim.party.resource(CLAY), 1_600, "paid once")
+	assert_eq(sim.party.resource(CLAY), 1_960, "paid once")
 	_settle_tab(main)
 	_click_on(main, tab.queue_button)
 	_frame(main, 1)
@@ -411,7 +411,7 @@ func test_r5_heard() -> void:
 	assert_eq(_colour(tab.store_label), bone, "a stale batch: at rest")
 	assert_eq(tab.store_label.text, "In store: 20 firebrick", "a stale batch: its number")
 	# A level built, heard fresh: the name rolls.
-	sim.party.gold = 40_000
+	sim.party.gold = 150_000
 	sim.works.build(KILN)
 	_frame(main, 1)
 	assert_eq(sim.works.level(KILN), 2, "(the Woodpile is built)")
