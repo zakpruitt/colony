@@ -57,6 +57,13 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   have no place until the frame's layout. Defer it (`ShopWindow._on_thing_picked`). Overlapping
   boxes in the scene (`CampThings`' palisade behind the rest) answer `UiTip.point_at` by the
   order they were given tips, not their order in the tree: give the hindmost its tip last.
+  The UI fonts (`assets/fonts/ui.px`, `ui_bold.px`) hold printable ASCII only: a `·`, `—`,
+  `…` or curly quote in a word on screen draws as a box, and no check catches it. Look at a shot
+  of any new punctuation.
+  A test that counts `WindowText.changes` over played ticks counts every window's rewords: the
+  Camp's shop rows reword as gold comes in on every tab, and a hero card as a hero levels. To show
+  one thing rewords nothing, move only that thing on (set its state, then advance its window), as
+  `test_254`'s R6 does.
   On Looks, the figure stays put while the list scrolls. Its rows are 22 px tall, 6 px under a
   heading. Keep the list fitted to the visible page when windows cascade. Check `test_235` R5
   in both rooms, including pointing at a partly clipped row. Whatever animates on a hero window fails

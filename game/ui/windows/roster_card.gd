@@ -11,6 +11,11 @@ extends PanelContainer
 ## there is nothing more to do until then. It is lit (a 2-pixel [code]bone[/code] line along its
 ## bottom) while it is the choice a swap starts from.
 ##
+## A benched hero's card has a trip button left of the swap ([method show_trip]): [code]Send[/code]
+## while the hero has no trip; while it is out the trip's words take the level's place in
+## [code]soft[/code] and the one button is [code]Call home[/code]; once it is back the words say
+## what it brought in the class's colour and the one button is [code]Collect[/code], offering.
+##
 ## A waiting class's card ([method for_recruit]) is a row across the tab: the portrait, the name
 ## in its class's colour, its trade (its microskills) in [code]soft[/code] and the level it joins
 ## at; under them its price ([code]Costs 800 gold and 30 old bones[/code]) with the resource's
@@ -30,6 +35,12 @@ const SWAP_OUT: String = "Swap out"
 const SWAP_IN: String = "Swap in"
 const CANCEL: String = "Cancel"
 const CHOOSE: String = "Choose"
+## The trip button's words: no trip, out, back.
+const SEND: String = "Send"
+const CALL_HOME: String = "Call home"
+const COLLECT: String = "Collect"
+## Where a trip's words too long for one line break.
+const TRIP_BREAK: String = ", "
 ## UI pixels above and below the swap button's words.
 const SWAP_PAD_Y: int = 2
 ## UI pixels: the space inside the card's edge, and the gaps between its portrait and its words
@@ -63,6 +74,11 @@ var title_label: Label
 var level_label: Label
 var mark_label: Label
 var swap_button: UiButton
+## A benched hero's: the trip button ([constant SEND], [constant CALL_HOME] or [constant COLLECT];
+## hidden on a card going down), the words of its trip in the level's place, and the button's tip.
+var trip_button: UiButton
+var trip_label: Label
+var trip_tip: String = ""
 ## A waiting class's: its trade, the level it joins at, its price in two parts ([code]Costs 800
 ## gold[/code] and [code]and 30 old bones[/code], the second empty when it asks no resource) and
 ## the resource's icon after it, each part's tick and what the party holds of it, and the button.
@@ -95,6 +111,8 @@ var lit: bool = false:
 var _hero: Hero
 ## The name of the class's colour: the name's, and part of the portrait box's border.
 var _tint: StringName = UiColours.BONE
+## True while a swap of the hero waits: nothing to press until then.
+var _waiting: bool = false
 
 
 func _init() -> void:
@@ -125,10 +143,20 @@ static func for_hero(hero: Hero, at_camp: bool, width: float) -> RosterCard:
 	made.mark_label = _line(second, "Mark", "", UiColours.SOFT)
 	made.mark_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	made.mark_label.visible = false
+	made.trip_label = _line(second, "Trip", "", UiColours.SOFT)
+	made.trip_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	made.trip_label.visible = false
 	var between := Control.new()
 	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	between.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	second.add_child(between)
+	made.trip_button = WindowText.button("Trip", SEND)
+	var trip: UiButton = made.trip_button
+	trip.ready.connect(func() -> void: trip.custom_minimum_size.x = trip_wide())
+	ButtonRoom.tighten(trip, SWAP_PAD_Y)
+	trip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	trip.visible = at_camp
+	second.add_child(trip)
 	made.swap_button = WindowText.button("Swap", SWAP_IN if at_camp else SWAP_OUT)
 	# A button sizes itself to its words as it readies: the room is given after that.
 	var button: UiButton = made.swap_button
@@ -217,6 +245,14 @@ static func swap_wide() -> float:
 	return widest + 2 * (UiTheme.BUTTON_PAD_X + 1)
 
 
+## The width every trip button takes, whatever it says: its longest words'.
+static func trip_wide() -> float:
+	var widest: int = 0
+	for words: String in [SEND, CANCEL, CALL_HOME, COLLECT]:
+		widest = maxi(widest, UiText.width(words, true))
+	return widest + 2 * (UiTheme.BUTTON_PAD_X + 1)
+
+
 ## [param def]'s price in words: [code]Costs 300 gold and 40 glowcaps[/code], or
 ## [code]Costs 300 gold[/code] when it asks no resource.
 static func request_text(def: HeroClassDef) -> String:
@@ -260,9 +296,45 @@ func show_hero(hero: Hero, waiting: bool) -> void:
 	WindowText.set_text(title_label, HeroAbilitiesTab.title(hero))
 	WindowText.set_text(level_label, "Level %d" % hero.level)
 	WindowText.set_text(mark_label, WAITING_WORDS if waiting else "")
+	_waiting = waiting
 	level_label.visible = not waiting
 	mark_label.visible = waiting
 	swap_button.visible = not waiting
+	if trip_button != null:
+		trip_button.visible = benched and not waiting
+
+
+## Words the card and its buttons for the hero's trip: none, out or back. [param shown] is the
+## trip's words in the level's place ("" for none), [param tip] the trip button's tooltip. Call
+## after [method show_hero].
+func show_trip(state: Gathering.State, shown: String, tip: String) -> void:
+	trip_tip = tip
+	var none: bool = state == Gathering.State.NONE
+	if not none:
+		WindowText.set_text(trip_label, _fitted(shown))
+		WindowText.set_colour(trip_label, UiColours.SOFT if state == Gathering.State.OUT else _tint)
+	trip_label.visible = not none
+	level_label.visible = none and not _waiting
+	swap_button.visible = none and not _waiting
+	trip_button.visible = benched and not _waiting
+	var words: String = SEND
+	if state == Gathering.State.OUT:
+		words = CALL_HOME
+	elif state == Gathering.State.BACK:
+		words = COLLECT
+	if trip_button.text != words:
+		trip_button.text = words
+	trip_button.offers = state == Gathering.State.BACK
+	trip_button.disabled = false
+
+
+## [param shown] on one line if it fits beside the trip button, else broken after its
+## comma onto two.
+func _fitted(shown: String) -> String:
+	var room: float = custom_minimum_size.x - 2 * PAD - BOX.x - GAP - 2 * LINE_GAP - trip_wide()
+	if UiText.width(shown) <= room or not shown.contains(TRIP_BREAK):
+		return shown
+	return shown.replace(TRIP_BREAK, TRIP_BREAK.rstrip(" ") + "\n")
 
 
 ## Words the swap button: [param words], off while [param off]. The card a swap starts from is

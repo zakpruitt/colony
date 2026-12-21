@@ -48,6 +48,15 @@ static func clock(seconds: float) -> String:
 	return "%d:%02d" % [whole / 60, whole % 60]
 
 
+## [param seconds] of real time as hours and minutes, "h:mm", the minutes rounded down: "1:12"
+## for an hour and twelve minutes, "0:05" for five minutes, and "under a minute" below one.
+static func hours_minutes(seconds: float) -> String:
+	var minutes: int = floori(seconds / 60.0)
+	if minutes < 1:
+		return "under a minute"
+	return "%d:%02d" % [minutes / 60, minutes % 60]
+
+
 ## [param text] with its first letter in lower case, to go inside a sentence ("Opens locks" is
 ## "opens locks").
 static func lower_first(text: String) -> String:

@@ -27,11 +27,12 @@ extends WindowContent
 ## banner with the upgrade's picture. A stale purchase starts none of it. The number keys buy a
 ## shelf's rows ([kbd]1[/kbd] its first) and [kbd]B[/kbd] switches auto-buy while the Camp is
 ## the front window on its Upgrades or Colony tab (the window keys hear them); [kbd]Q[/kbd] and
-## [kbd]E[/kbd] change tab, and [kbd]Esc[/kbd] drops a choice of swap on the Heroes tab (else it
-## closes the window), while the Camp is in front. While it is closed, it words nothing: its rows
-## only run their glints on, and are brought up to date as it opens; its tag on the bar's Camp
-## button counts the upgrades the party can pay for, on either shelf, the classes it can
-## recruit and the pets found since the Pets tab last showed ([method WindowContent._show_badge]).
+## [kbd]E[/kbd] change tab, and [kbd]Esc[/kbd] drops a choice of swap or closes the sending panel
+## on the Heroes tab (else it closes the window), while the Camp is in front. While it is
+## closed, it words nothing: its rows only run their glints on, and are brought up to date as it
+## opens; its tag on the bar's Camp button counts the upgrades the party can pay for, on either
+## shelf, the classes it can recruit and the pets found since the Pets tab last showed
+## ([method WindowContent._show_badge]).
 ## A thing of the camp clicked shows its upgrade's tab, scrolled to its row; a purchase heard fresh
 ## while the Camp is open swells its thing ([method CampThings.swell]).
 
@@ -460,10 +461,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## Esc with a choice of swap made drops it; the window stays open (a second Esc closes it). Heard
-## before the windows hear it.
+## Esc with a choice of swap made, or the sending panel open, drops it; the window stays open (a
+## second Esc closes it). Heard before the windows hear it.
 func _input(event: InputEvent) -> void:
-	if not KeyBook.pressed(event, KEY_ESCAPE) or heroes.chosen() < 0 or not _in_front():
+	if not KeyBook.pressed(event, KEY_ESCAPE) or not _in_front():
+		return
+	if heroes.chosen() < 0 and not heroes.trip_panel.visible:
 		return
 	heroes.drop_choice()
 	get_viewport().set_input_as_handled()

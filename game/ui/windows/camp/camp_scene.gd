@@ -17,6 +17,13 @@ extends Control
 ## pace and the flame at [constant AmbienceLevel.FLAME_RATE] frames a second. The window calls it
 ## only while open, and the figures take no time of their own. Pointing at a figure tips its class,
 ## level and where it is; clicking it says [signal hero_picked]. Nothing else takes the mouse.
+##
+## A benched hero out gathering ([Gathering]) keeps its seat but no figure stands there: a pennant
+## does ([CampMark]), with the real time until it is back under it in [code]soft[/code] in place of
+## its name. One back stands at its seat again with a sack at its feet, and what it brought under it
+## in [code]gold[/code]. Their tips say where it is and when it is back, or what it brought. The
+## words under a seat change only when they would read otherwise, once a real minute while a trip
+## runs.
 
 ## A benched hero's figure was clicked.
 signal hero_picked(hero_id: int)
@@ -32,6 +39,8 @@ const MOST_TALL: float = 232.0
 const GROUND_RISE: float = 32.0
 ## The most heroes standing at the fire.
 const SEATS: int = 4
+## Sprite pixels a sack stands from its hero's feet, toward the fire.
+const SACK_STEP: float = 8.0
 ## UI pixels between the feet and the first line of names.
 const NAME_GAP: float = 4.0
 ## A figure's box for the mouse, in sprite pixels: as wide as a seat's room, as tall as a hero.
@@ -50,7 +59,7 @@ const FLAMES: Array[StringName] = [&"flame_0", &"flame_1", &"flame_2", &"flame_3
 
 ## The things the colony's upgrades stand as, under everything else the scene shows.
 var things: CampThings
-## The benched heroes' figures, in seat order.
+## The benched heroes' figures, in seat order; null at a seat whose hero is out gathering.
 var figures: Array[CharacterSprite] = []
 ## The id of the hero standing at each seat, in seat order.
 var seated: Array[int] = []
@@ -62,6 +71,10 @@ var flame: Sprite2D
 ## Under each seat, its hero's class name; over each, the box that answers the mouse.
 var names: Array[Label] = []
 var figure_boxes: Array[Control] = []
+## The pennant standing at each seat whose hero is out, by seat; null where there is none.
+var pennants: Array[Control] = []
+## The sack at each seat whose hero is back, by seat; null where there is none.
+var sacks: Array[Control] = []
 ## The sentence saying where the party is.
 var party_line: Label
 ## How many times the backdrop was painted, and what it painted last, in order: each rect in UI
@@ -80,6 +93,9 @@ var _time: float = 0.0
 var _extras: Array[Node] = []
 var _bench_seen := ShownValues.new()
 var _line_seen := ShownValues.new()
+var _trip_seen := ShownValues.new()
+## What each seat was last made from.
+var _seat_seen: Array[ShownValues] = []
 
 
 func _init() -> void:
@@ -112,6 +128,9 @@ func setup(simulation: Simulation, world: World) -> void:
 		_flames.append(fire.part(part))
 	flame = _sprite(fire, FLAMES[0], "Flame")
 	for seat: int in SEATS:
+		pennants.append(null)
+		sacks.append(null)
+		_seat_seen.append(ShownValues.new())
 		var label: Label = WindowText.label("Name%d" % seat, "", UiColours.BONE)
 		label.visible = false
 		names.append(label)
@@ -132,7 +151,7 @@ func setup(simulation: Simulation, world: World) -> void:
 ## Gives each figure's box its tip: the hero's class and level, and where it is.
 func add_tips(tips: UiTip) -> void:
 	for seat: int in SEATS:
-		tips.attach(figure_boxes[seat], AT_CAMP, _tip_title.bind(seat))
+		tips.attach(figure_boxes[seat], _tip_text.bind(seat), _tip_title.bind(seat))
 	things.add_tips(tips)
 
 
@@ -142,17 +161,40 @@ func refresh() -> void:
 		return
 	things.refresh()
 	var bench: Array[Hero] = _simulation.party.bench
+	var count: int = mini(bench.size(), SEATS)
 	_bench_seen.begin()
-	for i: int in mini(bench.size(), SEATS):
-		var hero: Hero = bench[i]
-		_bench_seen.see(hero.id)
-		_bench_seen.see(hero.class_id)
-		_bench_seen.see(_skin(hero.class_id))
-		_bench_seen.see(_colourway(hero.class_id))
-		_bench_seen.see(_hat(hero.class_id))
-		_bench_seen.see(_effect(hero.class_id))
-	if _bench_seen.changed():
-		_seat(bench)
+	for i: int in count:
+		_bench_seen.see(bench[i].id)
+	var all: bool = _bench_seen.changed()
+	if all:
+		_clear_seats(bench, count)
+	var made: bool = all
+	for i: int in count:
+		if _seat_changed(i, bench[i]) or all:
+			_make_seat(i, bench[i])
+			made = true
+	if made:
+		_extras.clear()
+		for figure: CharacterSprite in figures:
+			if figure != null:
+				_collect_extras(figure)
+		# Names and boxes stand over every figure.
+		for seat: int in SEATS:
+			move_child(names[seat], -1)
+		for seat: int in SEATS:
+			move_child(figure_boxes[seat], -1)
+		_place_all()
+	_trip_seen.begin()
+	for id: int in seated:
+		match _trip_state(id):
+			Gathering.State.OUT:
+				_trip_seen.see(floori(TripPanel.seconds_left(_simulation, id) / 60.0))
+			Gathering.State.BACK:
+				_trip_seen.see(_simulation.gathering.haul_of(id))
+			_:
+				_trip_seen.see(-1)
+	if _trip_seen.changed():
+		_place_all()
 	var expedition: Expedition = _simulation.expedition
 	_line_seen.begin()
 	_line_seen.see(expedition.place)
@@ -171,7 +213,8 @@ func advance(delta: float) -> void:
 		flame.texture = _flames[frame]
 	var calm: float = delta * CALM
 	for figure: CharacterSprite in figures:
-		figure.advance(calm)
+		if figure != null:
+			figure.advance(calm)
 	for extra: Node in _extras:
 		if extra is HeroLife:
 			(extra as HeroLife).advance(calm)
@@ -196,28 +239,60 @@ func hero_at(seat: int) -> Hero:
 # --- Seating ---------------------------------------------------------------------
 
 
-## Makes the figures of [param bench]'s first four again, each at its seat.
-func _seat(bench: Array[Hero]) -> void:
-	for figure: CharacterSprite in figures:
-		figure.free()
+## Takes every seat away and seats the ids of [param bench]'s first [param count], with no
+## figure yet.
+func _clear_seats(bench: Array[Hero], count: int) -> void:
+	for seat: int in SEATS:
+		_free_seat(seat)
 	figures.clear()
+	figures.resize(count)
 	seated.clear()
-	_extras.clear()
-	for i: int in mini(bench.size(), SEATS):
-		var figure: CharacterSprite = _figure_of(bench[i], i)
-		if figure == null:
-			continue
-		figures.append(figure)
+	for i: int in count:
 		seated.append(bench[i].id)
+
+
+## True when what seat [param seat] shows of [param hero] changed: its class, what it wears, or
+## its trip's state.
+func _seat_changed(seat: int, hero: Hero) -> bool:
+	var seen: ShownValues = _seat_seen[seat]
+	seen.begin()
+	seen.see(hero.class_id)
+	seen.see(_skin(hero.class_id))
+	seen.see(_colourway(hero.class_id))
+	seen.see(_hat(hero.class_id))
+	seen.see(_effect(hero.class_id))
+	seen.see(_trip_state(hero.id))
+	return seen.changed()
+
+
+## Makes seat [param seat] again for [param hero] alone, the other seats' figures kept as they
+## are: its figure, or its pennant while it is out, and a sack while it is back.
+func _make_seat(seat: int, hero: Hero) -> void:
+	_free_seat(seat)
+	var state: Gathering.State = _trip_state(hero.id)
+	if state == Gathering.State.OUT:
+		pennants[seat] = CampMark.pennant(ClassTint.of(hero))
+		add_child(pennants[seat])
+		return
+	var figure: CharacterSprite = _figure_of(hero, seat)
+	if figure != null:
+		figures[seat] = figure
 		add_child(figure)
-		_collect_extras(figure)
 		figure.play_idle()
-	# Names and boxes stand over every figure.
-	for seat: int in SEATS:
-		move_child(names[seat], -1)
-	for seat: int in SEATS:
-		move_child(figure_boxes[seat], -1)
-	_place_all()
+	if state == Gathering.State.BACK:
+		sacks[seat] = CampMark.sack()
+		add_child(sacks[seat])
+
+
+func _free_seat(seat: int) -> void:
+	if seat < figures.size() and figures[seat] != null:
+		figures[seat].free()
+		figures[seat] = null
+	for mark: Control in [pennants[seat], sacks[seat]]:
+		if mark != null:
+			mark.free()
+	pennants[seat] = null
+	sacks[seat] = null
 
 
 ## [param hero]'s figure at seat [param seat], dressed as its class is, facing the fire; null
@@ -277,16 +352,20 @@ func _place_all() -> void:
 	logs.position = place_of(&"fire")
 	flame.position = place_of(&"fire")
 	for seat: int in SEATS:
-		var shown: bool = seat < figures.size()
+		var shown: bool = seat < seated.size()
 		names[seat].visible = shown
 		figure_boxes[seat].visible = shown
 		if not shown:
 			continue
 		var feet: Vector2 = place_of(StringName("seat_%d" % seat))
-		figures[seat].position = feet
-		var hero: Hero = hero_at(seat)
-		WindowText.set_text(names[seat], hero.def().display_name)
-		WindowText.set_colour(names[seat], ClassTint.of(hero))
+		if figures[seat] != null:
+			figures[seat].position = feet
+		if pennants[seat] != null:
+			(pennants[seat] as CampMark).stand_at(feet)
+		if sacks[seat] != null:
+			var toward_fire: float = SACK_STEP * SCALE * (1.0 if seat < SEATS / 2 else -1.0)
+			(sacks[seat] as CampMark).stand_at(feet + Vector2(toward_fire, 0.0))
+		_word_name(seat)
 		# The inner two names on the first line, the outer two under them: neighbours never meet.
 		var outer: bool = seat == 0 or seat == SEATS - 1
 		var below: float = feet.y + SCALE + NAME_GAP + (float(UiText.LINE_HEIGHT) if outer else 0.0)
@@ -334,6 +413,45 @@ func _on_box_input(event: InputEvent, seat: int) -> void:
 	if seat < seated.size():
 		hero_picked.emit(seated[seat])
 		accept_event()
+
+
+## Words the name under seat [param seat]: its hero's class in its colour, the time until it is
+## back in [code]soft[/code] while it is out, or what it brought in [code]gold[/code] once back.
+func _word_name(seat: int) -> void:
+	var hero: Hero = hero_at(seat)
+	match _trip_state(hero.id):
+		Gathering.State.OUT:
+			var left: float = TripPanel.seconds_left(_simulation, hero.id)
+			WindowText.set_text(names[seat], UiFormat.hours_minutes(left))
+			WindowText.set_colour(names[seat], UiColours.SOFT)
+		Gathering.State.BACK:
+			var haul: int = _simulation.gathering.haul_of(hero.id)
+			WindowText.set_text(names[seat], TripPanel.haul_text(_simulation, hero.id, haul))
+			WindowText.set_colour(names[seat], UiColours.GOLD)
+		_:
+			WindowText.set_text(names[seat], hero.def().display_name)
+			WindowText.set_colour(names[seat], ClassTint.of(hero))
+
+
+## The words of seat [param seat]'s tip under its title: where its hero is.
+func _tip_text(seat: int) -> String:
+	var hero: Hero = hero_at(seat)
+	if hero == null:
+		return AT_CAMP
+	var id: int = hero.id
+	match _trip_state(id):
+		Gathering.State.OUT:
+			var area: String = ResourceIcon.in_sentence(_simulation.gathering.area_of(id))
+			var left: String = UiFormat.hours_minutes(TripPanel.seconds_left(_simulation, id))
+			return "Gathering in %s. Back in %s." % [area, left]
+		Gathering.State.BACK:
+			var haul: int = _simulation.gathering.haul_of(id)
+			return "%s. Back with %s." % [AT_CAMP, TripPanel.haul_text(_simulation, id, haul)]
+	return AT_CAMP
+
+
+func _trip_state(hero_id: int) -> Gathering.State:
+	return _simulation.gathering.state_of(hero_id) if _simulation != null else Gathering.State.NONE
 
 
 func _tip_title(seat: int) -> String:
