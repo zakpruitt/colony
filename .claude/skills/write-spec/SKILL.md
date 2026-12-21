@@ -71,6 +71,13 @@ request so the reviewer reads the same spec the lane built.
 - **A spec whose code asks `World.catching_up()`** (anything that must stand still in a stall) must list
   `tests/acceptance/test_076_one_pool_for_effects.gd` in Paths: its `CLEARING` list names every function
   allowed to make that call. Specs 132 and 134 both stopped a lane on it.
+- **A spec whose code hears the simulation's events in the world** (anything given `World.listeners` or a
+  `WorldListeners`, a window's tab included) must say which it is: it hears through a listener that is
+  already there (a tab through its window's), or it is a new one and Paths lists
+  `tests/acceptance/test_198_a_kills_frame_fits.gd` (its `ORDER` pins every listener by name, in order) and
+  `test_076` (each is named `_on_sim_event` or `hear`). Specs 256 and 262 both missed it: one lane
+  stopped, the other failed in CI. And count the tabs: a spec that adds a tab to a window lists every test
+  that counts them (`grep -rn "tab_names\|tab_buttons" tests/`); 256 missed `test_225`.
 - **A spec that replaces or removes a member, private ones too,** must list every test that names it:
   search `tests/` for the name before fixing Paths. Tests here read private members (`_struck_at` on
   a monster's script), and a test that names a member that is gone does not compile, so `check`
