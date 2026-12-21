@@ -20,7 +20,7 @@ const EASE_SECONDS: float = 0.2
 ## Sprite pixels inside each edge of the view a spot stands at to be well in view.
 const WELL_IN: float = 24.0
 ## The arrows' tip.
-const ARROW_TIP: String = "More of the camp"
+const ARROW_TIP: String = "More of the Camp"
 
 var _scene: CampScene
 ## Where the pan is going, and where an ease set out from.

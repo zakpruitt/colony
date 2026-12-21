@@ -273,7 +273,7 @@ func test_r4_looking_along_it() -> void:
 	var right: UiButton = scene.pan_arrows[1]
 	assert_false(left.is_visible_in_tree(), "at 0: no arrow to the left")
 	assert_true(right.is_visible_in_tree(), "at 0: an arrow to the right")
-	assert_eq(main.hud.shop.tip.text_for(right), "More of the camp", "its tip")
+	assert_eq(main.hud.shop.tip.text_for(right), "More of the Camp", "its tip")
 	assert_gte(right.position.x + right.size.x, scene.size.x - 1.0, "at the right edge")
 	_click(main, right)
 	await _camp_frames(main, 6)
