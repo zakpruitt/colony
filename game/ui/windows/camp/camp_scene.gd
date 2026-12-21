@@ -70,9 +70,14 @@ const FLAMES: Array[StringName] = [&"flame_0", &"flame_1", &"flame_2", &"flame_3
 
 ## The things the colony's upgrades stand as, under everything else the scene shows.
 var things: CampThings
-## The kiln and its potter, over the things and under everything else.
-var kiln: CampKiln
-## The Beacon and its light, over the kiln and under everything else.
+## Each workshop standing in the camp, by id, in [method Content.workshop_ids] order: over the
+## things and under everything else.
+var workshops: Dictionary[StringName, CampWorkshop] = {}
+## The same workshops in the same order, to loop over without making an array a frame.
+var workshop_list: Array[CampWorkshop] = []
+## The kiln and its potter: [code]workshops[&"kiln"][/code].
+var kiln: CampWorkshop
+## The Beacon and its light, over the workshops and under everything else.
 var beacon: CampBeacon
 ## What the heroes back from a trip say, over their heads.
 var tales: CampTales
@@ -151,9 +156,15 @@ func setup(simulation: Simulation, world: World) -> void:
 	things = CampThings.new()
 	add_child(things)
 	things.setup(simulation, self)
-	kiln = CampKiln.new()
-	add_child(kiln)
-	kiln.setup(simulation, world, self)
+	for id: StringName in Content.workshop_ids():
+		if CampWorkshop.row_of(id) == null:
+			continue
+		var workshop := CampWorkshop.new()
+		add_child(workshop)
+		workshop.setup(simulation, world, self, id)
+		workshops[id] = workshop
+		workshop_list.append(workshop)
+	kiln = workshops.get(CampWorkshop.KILN, null)
 	beacon = CampBeacon.new()
 	add_child(beacon)
 	beacon.setup(simulation, world, self)
@@ -213,7 +224,8 @@ func add_tips(tips: UiTip) -> void:
 		tips.attach(arrow, CampPan.ARROW_TIP)
 	for seat: int in SEATS:
 		tips.attach(figure_boxes[seat], _tip_text.bind(seat), _tip_title.bind(seat))
-	kiln.add_tips(tips)
+	for workshop: CampWorkshop in workshop_list:
+		workshop.add_tips(tips)
 	beacon.add_tips(tips)
 	things.add_tips(tips)
 
@@ -223,7 +235,8 @@ func refresh() -> void:
 	if _simulation == null:
 		return
 	things.refresh()
-	kiln.refresh()
+	for workshop: CampWorkshop in workshop_list:
+		workshop.refresh()
 	beacon.refresh()
 	if reach != _reach_seen:
 		_reach_seen = reach
@@ -281,7 +294,8 @@ func advance(delta: float) -> void:
 	if looking.advance(delta):
 		_panned()
 	things.advance(delta)
-	kiln.advance(delta)
+	for workshop: CampWorkshop in workshop_list:
+		workshop.advance(delta)
 	beacon.advance(delta)
 	tales.advance(delta)
 	var frame: int = floori(_time * AmbienceLevel.FLAME_RATE) % _flames.size()
@@ -317,9 +331,10 @@ func pan_to(to: float) -> void:
 	looking.ease_to(to)
 
 
-## Eases the pan so [param spot] stands in the view's middle; nothing when it is well in view.
+## Eases the pan so [param spot] stands in the view's middle; nothing when it is well in view,
+## a workshop's whole room with it.
 func show_spot(spot: StringName) -> void:
-	looking.show_spot(spot)
+	looking.show_spot(spot, CampWorkshop.half_of(spot))
 
 
 ## The hero at seat [param seat], or null.
@@ -533,7 +548,8 @@ func look_from_start() -> void:
 func _panned() -> void:
 	_place_all(false)
 	things.place()
-	kiln.place()
+	for workshop: CampWorkshop in workshop_list:
+		workshop.place()
 	beacon.place()
 	_show_arrows()
 	queue_redraw()

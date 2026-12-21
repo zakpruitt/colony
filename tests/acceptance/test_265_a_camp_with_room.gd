@@ -115,7 +115,7 @@ static func _camp_places(scene: CampScene) -> Dictionary[String, Vector2]:
 		"thing": scene.things.things[BLADES].position,
 		"thing box": scene.things.boxes[BLADES].position,
 		"kiln box": scene.kiln.box.position,
-		"potter": scene.kiln.potter.position,
+		"potter": scene.kiln.keeper.position,
 		"Beacon box": scene.beacon.box.position,
 		"party line": scene.party_line.position,
 	}
@@ -125,10 +125,10 @@ static func _camp_places(scene: CampScene) -> Dictionary[String, Vector2]:
 
 
 func test_r1_a_reach() -> void:
-	assert_eq(CampSpots.REACH, 198, "the camp reaches 198 right of the fire")
-	var main: Main = await _wide_camp(CampSpots.REACH)
+	assert_eq(CampSpots.REACH, 350, "the camp reaches 350 right of the fire")
+	var main: Main = await _wide_camp(198.0)
 	var scene: CampScene = main.hud.shop.campsite
-	assert_eq(scene.reach, 198.0, "setup: today's reach")
+	assert_eq(scene.reach, 198.0, "setup: a reach of half the view")
 	assert_eq(scene.pan_room(), 0.0, "198: no room to pan")
 	assert_eq(scene.pan_arrows.size(), 2, "two arrows")
 	for arrow: UiButton in scene.pan_arrows:
@@ -162,7 +162,7 @@ func test_r1_a_reach() -> void:
 func test_r2_everything_stands_by_the_pan() -> void:
 	var main: Main = await _wide_camp()
 	var scene: CampScene = main.hud.shop.campsite
-	assert_not_null(scene.kiln.potter, "setup: the potter stands")
+	assert_not_null(scene.kiln.keeper, "setup: the potter stands")
 	assert_true(scene.beacon.box.is_visible_in_tree(), "setup: the Beacon answers")
 	var before: Dictionary[String, Vector2] = _camp_places(scene)
 	scene.pan_to(100.0)

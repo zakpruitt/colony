@@ -19,7 +19,7 @@ const HOUR_TICKS: int = 36_000
 
 ## The main scene in [param room], every upgrade at [param rank] (-1: its top), [param bench]
 ## recruited onto the bench, the Camp open and drawn.
-func _camp_with(room: Vector2i, rank: int = 0, bench: Array[StringName] = []) -> Main:
+func _camp_ranked(room: Vector2i, rank: int = 0, bench: Array[StringName] = []) -> Main:
 	var main: Main = _main(room)
 	var sim: Simulation = main.simulation
 	_set_all(sim, rank)
@@ -99,7 +99,7 @@ func test_r1_a_thing_for_each() -> void:
 	for id: StringName in Content.upgrade_ids():
 		for look: int in [1, 2, 3]:
 			assert_true(sheet.has_part(StringName("%s_%d" % [id, look])), "%s_%d" % [id, look])
-	var main: Main = await _camp_with(ROOM_SMALL, 1)
+	var main: Main = await _camp_ranked(ROOM_SMALL, 1)
 	var things: CampThings = main.hud.shop.campsite.things
 	assert_not_null(things, "the scene has its things")
 	if things == null:
@@ -123,7 +123,7 @@ func test_r2_owned_things_grow() -> void:
 	assert_eq(CampThings.look_of(30, 30), 3, "rank 30 of 30: the third")
 	assert_eq(CampThings.look_of(1, 2), 2, "rank 1 of 2: the second")
 	assert_eq(CampThings.look_of(2, 2), 3, "rank 2 of 2: the third")
-	var main: Main = await _camp_with(ROOM_SMALL)
+	var main: Main = await _camp_ranked(ROOM_SMALL)
 	var sim: Simulation = main.simulation
 	var things: CampThings = main.hud.shop.campsite.things
 	var sheet: PixelSheet = PixelSheet.load_sheet(String(CampThings.SHEET))
@@ -162,7 +162,7 @@ func test_r2_owned_things_grow() -> void:
 func test_r3_its_own_spot() -> void:
 	var four: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"]
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
-		var main: Main = await _camp_with(room, -1, four)
+		var main: Main = await _camp_ranked(room, -1, four)
 		var scene: CampScene = main.hud.shop.campsite
 		var things: CampThings = scene.things
 		var what: String = "%s" % room
@@ -237,7 +237,7 @@ func test_r3_its_own_spot() -> void:
 
 
 func test_r4_a_rank_bought_is_seen() -> void:
-	var main: Main = await _camp_with(ROOM_SMALL)
+	var main: Main = await _camp_ranked(ROOM_SMALL)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
 	var things: CampThings = shop.campsite.things
@@ -314,7 +314,7 @@ func test_r4_a_rank_bought_is_seen() -> void:
 
 
 func test_r5_a_thing_answers() -> void:
-	var main: Main = await _camp_with(ROOM_SMALL, 0, [&"ranger"])
+	var main: Main = await _camp_ranked(ROOM_SMALL, 0, [&"ranger"])
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
 	var scene: CampScene = shop.campsite
@@ -375,7 +375,7 @@ func test_r5_a_thing_answers() -> void:
 
 
 func test_r6_a_still_camp() -> void:
-	var main: Main = await _camp_with(ROOM_SMALL, 1)
+	var main: Main = await _camp_ranked(ROOM_SMALL, 1)
 	var shop: ShopWindow = main.hud.shop
 	var things: CampThings = shop.campsite.things
 	var draws: Array[StringName] = []

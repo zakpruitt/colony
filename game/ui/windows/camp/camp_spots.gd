@@ -6,7 +6,7 @@ extends RefCounted
 ## ([CampThings]).
 
 ## Sprite pixels right of the fire the camp extends to. Whatever stands further right raises it.
-const REACH: int = 198
+const REACH: int = 350
 
 const SPOTS: Dictionary[StringName, int] = {
 	&"thing_deep_lore": -192,
@@ -33,6 +33,7 @@ const SPOTS: Dictionary[StringName, int] = {
 	&"beacon": 140,
 	&"thing_field_medicine": 167,
 	&"thing_trade_post": 187,
+	&"apothecary": 300,
 }
 
 

@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends CampFixture
 ## Acceptance tests for specs/261-the-kiln-and-its-potter/spec.md, one per requirement.
 ##
 ## Each runs the main scene with its processing off, laid out for a chosen room, gives the kiln
@@ -18,31 +18,8 @@ const HOUR_TICKS: int = 36_000
 # --- Helpers -------------------------------------------------------------------
 
 
-## The main scene in [param room], Ember Deep open, the kiln at [param level] holding
-## [param held] batches (the one firing with [param left] ticks to go) and having fired
-## [param fired], the Camp open and drawn.
-func _camp_with(
-	room: Vector2i, level: int, held: int = 0, fired: int = 0, left: int = LONG
-) -> Main:
-	var main: Main = _main(room)
-	var sim: Simulation = main.simulation
-	sim.expedition.travel.open[EMBER_DEEP] = true
-	if level > 0:
-		sim.works.restore_workshop(KILN, level, held, left, fired)
-	main.ui.windows.open_window(ShopWindow.ID)
-	_frame(main, 0)
-	await _frames()
-	_frame(main, 0)
-	await _frames()
-	return main
-
-
-func _kiln_of(main: Main) -> CampKiln:
+func _kiln_of(main: Main) -> CampWorkshop:
 	return main.hud.shop.campsite.kiln
-
-
-static func _kiln_sheet() -> PixelSheet:
-	return PixelSheet.load_sheet(String(CampKiln.SHEET))
 
 
 ## The opaque pixels of [param texture].
@@ -56,40 +33,11 @@ static func _inked_pixels(texture: Texture2D) -> int:
 	return count
 
 
-## Where the opaque pixels of [param sprite] cover, in [param scene]'s own pixels.
-static func _inked_rect(sprite: Sprite2D, scene: CampScene) -> Rect2:
-	var used: Rect2i = sprite.texture.get_image().get_used_rect()
-	var to_scene: Transform2D = scene.get_global_transform().affine_inverse()
-	to_scene *= sprite.get_global_transform()
-	var corner: Vector2 = to_scene * (sprite.offset + Vector2(used.position))
-	var far: Vector2 = to_scene * (sprite.offset + Vector2(used.end))
-	return Rect2(corner, far - corner).abs()
-
-
-## How much larger than at rest the kiln is: 1 at rest.
-static func _swell_of(kiln: CampKiln) -> float:
-	return (kiln.body.get_parent() as Node2D).scale.x / CampScene.SCALE
-
-
-## The seconds, from now, at which [param potter] begins an attack over [param seconds] of
-## frames of [param main].
-func _attack_starts(main: Main, potter: CharacterSprite, seconds: float) -> Array[float]:
-	var starts: Array[float] = []
-	var was: bool = potter.is_attacking()
-	for i: int in roundi(seconds / STEP):
-		_frame(main, 0)
-		var now: bool = potter.is_attacking()
-		if now and not was:
-			starts.append((i + 1) * STEP)
-		was = now
-	return starts
-
-
 ## Plays a fresh fired batch's puff at [param level] in [param room] to its end: its first
 ## frame on the smoke, every frame inside the scene and under its least height.
 func _check_puff(room: Vector2i, level: int) -> void:
-	var main: Main = await _camp_with(room, level, 1, 0, 1)
-	var kiln: CampKiln = _kiln_of(main)
+	var main: Main = await _workshop_camp(room, KILN, level, 1, 0, 1)
+	var kiln: CampWorkshop = _kiln_of(main)
 	var scene: CampScene = main.hud.shop.campsite
 	var what: String = "%s level %d" % [room, level]
 	var smoke: Rect2 = _inked_rect(kiln.smoke, scene)
@@ -113,21 +61,11 @@ func _check_puff(room: Vector2i, level: int) -> void:
 	main.free()
 
 
-func _kiln_tip(main: Main, box: Control) -> PackedStringArray:
-	var tip: UiTip = main.hud.shop.tip
-	tip.point_at(box.get_global_rect().get_center())
-	tip.advance(UiTip.DELAY + 0.05)
-	var said := PackedStringArray([tip.shown_title(), tip.shown_text()])
-	tip.point_at(UiTip.NOWHERE)
-	tip.advance(0.0)
-	return said
-
-
 # --- R1 ------------------------------------------------------------------------
 
 
 func test_r1_four_looks() -> void:
-	var sheet: PixelSheet = _kiln_sheet()
+	var sheet: PixelSheet = _workshop_sheet(KILN)
 	assert_not_null(sheet, "the sheet is baked")
 	if sheet == null:
 		return
@@ -147,8 +85,8 @@ func test_r1_four_looks() -> void:
 	]:
 		assert_true(sheet.has_part(StringName(part)), "the sheet has %s" % part)
 	# Nothing stands while it is not built.
-	var main: Main = await _camp_with(ROOM_SMALL, 0)
-	var kiln: CampKiln = _kiln_of(main)
+	var main: Main = await _workshop_camp(ROOM_SMALL, KILN, 0)
+	var kiln: CampWorkshop = _kiln_of(main)
 	assert_not_null(kiln, "the scene has its kiln")
 	if kiln == null:
 		main.free()
@@ -174,7 +112,7 @@ func test_r1_four_looks() -> void:
 	# The part of each level, inside its room in both rooms, smoke and all.
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
 		for level: int in [1, 2, 3, 4]:
-			main = await _camp_with(room, level, 1)
+			main = await _workshop_camp(room, KILN, level, 1)
 			kiln = _kiln_of(main)
 			var scene: CampScene = main.hud.shop.campsite
 			var what: String = "%s level %d" % [room, level]
@@ -203,10 +141,10 @@ func test_r1_four_looks() -> void:
 
 
 func test_r2_firing_is_seen() -> void:
-	var sheet: PixelSheet = _kiln_sheet()
-	var main: Main = await _camp_with(ROOM_SMALL, 2, 0)
+	var sheet: PixelSheet = _workshop_sheet(KILN)
+	var main: Main = await _workshop_camp(ROOM_SMALL, KILN, 2, 0)
 	var sim: Simulation = main.simulation
-	var kiln: CampKiln = _kiln_of(main)
+	var kiln: CampWorkshop = _kiln_of(main)
 	assert_true(sim.works.idle(KILN), "setup: idle")
 	assert_false(kiln.door.is_visible_in_tree(), "idle: the door is dark")
 	assert_false(kiln.smoke.is_visible_in_tree(), "idle: no smoke")
@@ -250,13 +188,13 @@ func test_r2_firing_is_seen() -> void:
 
 
 func test_r3_use_adds_finish() -> void:
-	var sheet: PixelSheet = _kiln_sheet()
+	var sheet: PixelSheet = _workshop_sheet(KILN)
 	var names: Array[StringName] = [&"soot", &"lintel", &"trim"]
 	var cases: Dictionary[int, int] = {24: 0, 25: 1, 100: 2, 400: 3}
 	for fired: int in cases:
 		for level: int in [1, 4]:
-			var main: Main = await _camp_with(ROOM_SMALL, level, 0, fired)
-			var kiln: CampKiln = _kiln_of(main)
+			var main: Main = await _workshop_camp(ROOM_SMALL, KILN, level, 0, fired)
+			var kiln: CampWorkshop = _kiln_of(main)
 			assert_eq(main.simulation.works.finish(KILN), cases[fired], "setup: finish")
 			assert_eq(kiln.finish.size(), 3, "three finish parts")
 			for i: int in kiln.finish.size():
@@ -277,12 +215,12 @@ func test_r3_use_adds_finish() -> void:
 
 
 func test_r4_the_potter() -> void:
-	var main: Main = await _camp_with(ROOM_SMALL, 2, 1)
-	assert_null(_kiln_of(main).potter, "level 2: no potter")
+	var main: Main = await _workshop_camp(ROOM_SMALL, KILN, 2, 1)
+	assert_null(_kiln_of(main).keeper, "level 2: no potter")
 	main.free()
-	main = await _camp_with(ROOM_SMALL, 3, 1)
-	var kiln: CampKiln = _kiln_of(main)
-	var potter: CharacterSprite = kiln.potter
+	main = await _workshop_camp(ROOM_SMALL, KILN, 3, 1)
+	var kiln: CampWorkshop = _kiln_of(main)
+	var potter: CharacterSprite = kiln.keeper
 	assert_not_null(potter, "level 3: the potter")
 	if potter == null:
 		main.free()
@@ -292,11 +230,11 @@ func test_r4_the_potter() -> void:
 	assert_gt(potter.position.x, door_x, "he stands right of the door")
 	assert_eq(potter.seat.facing, -1, "facing it")
 	# Firing: he works within 2.5 s, and again every 2.5 s.
-	var starts: Array[float] = _attack_starts(main, potter, CampKiln.WORK_EVERY * 2.0 + 0.5)
+	var starts: Array[float] = _attack_starts(main, potter, CampWorkshop.WORK_EVERY * 2.0 + 0.5)
 	assert_gte(starts.size(), 2, "strokes while firing: %s" % [starts])
 	if starts.size() >= 2:
-		assert_lte(starts[0], CampKiln.WORK_EVERY, "the first within 2.5 s")
-		assert_almost_eq(starts[1] - starts[0], CampKiln.WORK_EVERY, STEP * 1.5, "2.5 s apart")
+		assert_lte(starts[0], CampWorkshop.WORK_EVERY, "the first within 2.5 s")
+		assert_almost_eq(starts[1] - starts[0], CampWorkshop.WORK_EVERY, STEP * 1.5, "2.5 s apart")
 	# Idle: none in ten seconds, and he moves at CALM.
 	main.simulation.works.restore_workshop(KILN, 3, 0, 0, 1)
 	_frame(main, 0)
@@ -320,31 +258,31 @@ func test_r4_the_potter() -> void:
 
 
 func test_r5_they_answer_the_mouse() -> void:
-	var main: Main = await _camp_with(ROOM_SMALL, 3, 2, 0, GamePace.ticks_in(LEFT_048))
+	var main: Main = await _workshop_camp(ROOM_SMALL, KILN, 3, 2, 0, GamePace.ticks_in(LEFT_048))
 	var shop: ShopWindow = main.hud.shop
-	var kiln: CampKiln = _kiln_of(main)
+	var kiln: CampWorkshop = _kiln_of(main)
 	await _frames()
 	assert_true(kiln.box.is_visible_in_tree(), "setup: the kiln answers")
 	assert_eq(
-		_kiln_tip(main, kiln.box),
+		_camp_tip(main, kiln.box),
 		PackedStringArray(["Kiln, Potter", "Firing a batch, done in 0:48, 1 more waiting"]),
 		"the kiln firing"
 	)
 	main.simulation.works.restore_workshop(KILN, 2, 0, 0, 1)
 	_frame(main, 0)
 	await _frames()
-	assert_eq(_kiln_tip(main, kiln.box), PackedStringArray(["Kiln, Woodpile", "Idle"]), "idle")
+	assert_eq(_camp_tip(main, kiln.box), PackedStringArray(["Kiln, Woodpile", "Idle"]), "idle")
 	main.simulation.works.restore_workshop(KILN, 3, 0, 0, 1)
 	_frame(main, 0)
 	await _frames()
-	assert_true(kiln.potter_box.is_visible_in_tree(), "setup: the potter answers")
+	assert_true(kiln.keeper_box.is_visible_in_tree(), "setup: the potter answers")
 	assert_eq(
-		_kiln_tip(main, kiln.potter_box),
+		_camp_tip(main, kiln.keeper_box),
 		PackedStringArray(["The potter", "Keeps the kiln: a batch takes 1:30"]),
 		"the potter"
 	)
 	# A click on either shows the Works tab.
-	for box: Control in [kiln.box, kiln.potter_box]:
+	for box: Control in [kiln.box, kiln.keeper_box]:
 		shop.set_page(ShopWindow.Page.UPGRADES)
 		_frame(main, 0)
 		_click(main, box)
@@ -356,32 +294,32 @@ func test_r5_they_answer_the_mouse() -> void:
 
 
 func test_r6_a_level_bought_is_seen() -> void:
-	var sheet: PixelSheet = _kiln_sheet()
-	var main: Main = await _camp_with(ROOM_SMALL, 1)
+	var sheet: PixelSheet = _workshop_sheet(KILN)
+	var main: Main = await _workshop_camp(ROOM_SMALL, KILN, 1)
 	var sim: Simulation = main.simulation
-	var kiln: CampKiln = _kiln_of(main)
+	var kiln: CampWorkshop = _kiln_of(main)
 	sim.party.gold = RICH
 	sim.works.build(KILN)
 	_frame(main, 1)
 	assert_eq(sim.works.level(KILN), 2, "setup: level 2 bought")
 	assert_eq(kiln.body.texture, sheet.part(&"kiln_2"), "the new look at once")
-	var most: float = _swell_of(kiln)
+	var most: float = _workshop_swell(kiln)
 	var seconds: float = STEP
 	while seconds < 0.3 - STEP:
 		_frame(main, 0)
 		seconds += STEP
-		most = maxf(most, _swell_of(kiln))
+		most = maxf(most, _workshop_swell(kiln))
 	assert_gt(most, 1.1, "it swells within 0.3 s")
 	for i: int in 3:
 		_frame(main, 0)
-	assert_eq(_swell_of(kiln), 1.0, "and is back after")
+	assert_eq(_workshop_swell(kiln), 1.0, "and is back after")
 	# Stale: the truth, no swell.
 	sim.works.build(KILN)
 	_frame(main, 300)
 	assert_eq(sim.works.level(KILN), 3, "setup: a stale level 3")
 	assert_eq(kiln.body.texture, sheet.part(&"kiln_3"), "the truth shows")
 	for i: int in 20:
-		assert_eq(_swell_of(kiln), 1.0, "no swell for a stale level")
+		assert_eq(_workshop_swell(kiln), 1.0, "no swell for a stale level")
 		_frame(main, 0)
 	# A batch fired, heard fresh: one larger puff.
 	sim.works.restore_workshop(KILN, 3, 1, 1, 0)
@@ -412,9 +350,9 @@ func test_r6_a_level_bought_is_seen() -> void:
 
 
 func test_r7_cheap_and_nothing_counted() -> void:
-	var main: Main = await _camp_with(ROOM_SMALL, 4, 2)
+	var main: Main = await _workshop_camp(ROOM_SMALL, KILN, 4, 2)
 	var shop: ShopWindow = main.hud.shop
-	var kiln: CampKiln = _kiln_of(main)
+	var kiln: CampWorkshop = _kiln_of(main)
 	var given: Array[String] = []
 	for sprite: Sprite2D in [kiln.body, kiln.door, kiln.smoke, kiln.puff]:
 		sprite.texture_changed.connect(func() -> void: given.append(sprite.name))
@@ -423,13 +361,13 @@ func test_r7_cheap_and_nothing_counted() -> void:
 	await _frames()
 	given.clear()
 	var advances: int = kiln.advances
-	var clock: float = kiln.potter._time
+	var clock: float = kiln.keeper._time
 	var smoke: Texture2D = kiln.smoke.texture
 	for i: int in 60:
 		_frame(main, 0)
 		await get_tree().process_frame
 	assert_eq(kiln.advances, advances, "closed: nothing advanced")
-	assert_eq(kiln.potter._time, clock, "closed: the potter stands")
+	assert_eq(kiln.keeper._time, clock, "closed: the potter stands")
 	assert_eq(kiln.smoke.texture, smoke, "closed: the smoke stands")
 	assert_eq(given, [] as Array[String], "closed: no texture or frame set")
 	main.free()

@@ -310,8 +310,25 @@ on the game's clock and while the game is closed, nothing to collect; it counts 
 then, <em>40 glowcaps + 40 old bones &gt; 6 tonics</em>, <em>Brewing a batch, done in 0:48</em>,
 <em>Needs 28 more glowcaps</em>, <em>The apothecary is full</em>, <em>In store: 18 tonics</em> and
 <em>Batches brewed: 12</em>.</p>
+<p><strong>The apothecary in the camp.</strong> Far right of the fire, past the Beacon (300 sprite
+pixels out, so look along the camp to see it), the apothecary stands once built and looks like its
+level: a cauldron on a tripod under a hide awning, then a drying rack of caps and bones beside it, then
+a timber hut with a shelf of jars and the cauldron at its door, then the hut with a cellar hatch, a
+second cauldron and a chimney. It is drawn black with Mossy Hollow's green and bone-pale detail. While
+a batch brews the cauldron glows and green bubbles rise from it (four frames a second); idle, it is
+dark and still, and a batch done puffs a larger burst of bubbles. Use marks it for good: stains down the
+cauldron at 25 batches brewed, a carved sign at 100, gold on the sign at 400. From the third level the
+herbalist keeps it: a slim grey figure on the heroes' rig under a wide-brimmed hat, a ladle in hand,
+standing right of the cauldron and facing it, working at it every 2.5 seconds while a batch brews and
+standing easy while it is idle. Point at the apothecary for its level and state (<em>Apothecary,
+Herbalist</em>: <em>Brewing a batch, done in 0:48</em>, or <em>Idle</em>), at the herbalist for
+<em>Keeps the apothecary: a batch takes 1:30</em>; clicking either opens the Works tab on the
+apothecary. A level bought while the Camp is open swells it in its new look. Choosing a work on the
+Works tab's row that stands out of view (the apothecary, or the kiln once you have looked away from it)
+glides the camp to it. The apothecary and the herbalist are a first pass of the art.</p>
+<div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The apothecary, level 1: a cauldron under a hide awning" title="Apothecary" style="width:112px;height:88px;background-image:url(sprites/props/camp_apothecary.png);background-position:-0px 0;background-size:1344px 88px"></span></span><figcaption><strong>Apothecary</strong>A cauldron under an awning</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The apothecary, level 2: a drying rack beside it" title="Drying rack" style="width:112px;height:88px;background-image:url(sprites/props/camp_apothecary.png);background-position:-112px 0;background-size:1344px 88px"></span></span><figcaption><strong>Drying rack</strong>Caps and bones drying</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The apothecary, level 3: a timber hut" title="Herbalist" style="width:112px;height:88px;background-image:url(sprites/props/camp_apothecary.png);background-position:-224px 0;background-size:1344px 88px"></span></span><figcaption><strong>Herbalist</strong>A hut with a shelf of jars</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The apothecary, level 4: the cellar" title="Cellar" style="width:112px;height:88px;background-image:url(sprites/props/camp_apothecary.png);background-position:-336px 0;background-size:1344px 88px"></span></span><figcaption><strong>Cellar</strong>A cellar hatch, two cauldrons, a chimney</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The herbalist" title="The herbalist" style="width:64px;height:64px;background-image:url(sprites/keepers/herbalist.png),url(sprites/keepers/herbalist.png),url(sprites/keepers/herbalist.png),url(sprites/keepers/herbalist.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span></span><figcaption><strong>The herbalist</strong>Keeps the apothecary</figcaption></figure></div>
 <div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: a
-second great work paid in tonics, and the apothecary standing in the camp with its keeper.</p></div>
+second great work paid in tonics.</p></div>
 <h2 id="draughts">Draughts</h2>
 <p>What tonics are for. Six tonics from the apothecary's store pour a draught: a boon to the whole party
 down in the labyrinth that lasts 180 game minutes (two real hours) and then runs out. It multiplies
@@ -703,9 +720,9 @@ Everything is drawn on a grid of two UI pixels to a sprite pixel; a taller windo
 scene is never shorter than 120 pixels nor taller than 232 (about 150 in the smallest room); the tabs
 take the room under it down to the button bar and scroll past it, so opened under hero windows the
 tab is shorter, never the scene. With the Camp closed the scene moves and draws nothing.
-The camp can grow wider than its window: the cliff is its left end, so it grows to the right (today it
-reaches 198 sprite pixels right of the fire, exactly half the window, so it all fits and nothing pans).
-Once it reaches further, look along it: drag it with the left button (a press that moves less than 4
+The camp can grow wider than its window: the cliff is its left end, so it grows to the right (it
+reaches 350 sprite pixels right of the fire, past <a href="#apothecary">the apothecary</a>; in the
+smallest room the window shows 198 each side of the middle). Look along it: drag it with the left button (a press that moves less than 4
 pixels is still a click), turn the wheel over it (24 sprite pixels a notch), or press the quiet arrow
 at either edge (120 a press; its tip says <em>More of the Camp</em>). The wheel and the arrows glide
 there over 0.2 seconds. The ground, the cliff and everything standing move with you, the far ridge at
