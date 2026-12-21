@@ -436,12 +436,12 @@ decisions, merged into `dev` only, and waiting for his playtest.
 | 251 | [The living camp](251-the-living-camp/spec.md) (the Camp as the big window: a scene under an open sky, the bench at the fire as real figures, the tabs under it; nothing counted changes): landed ([#252](https://github.com/zakpruitt/colony/pull/252)) | 059, 114, 212, 225, 236, 241 |
 | 252 | [Upgrades as things in the camp](252-upgrades-as-things/spec.md) (each owned upgrade at its spot in three looks, swelling when a rank is bought): landed (#255), provisional | 251 |
 | 253 | [Gathering trips in the simulation](253-gathering-trips/spec.md) (a benched hero sent to an open area for 2, 4 or 8 hours, back with a haul that waits; commands, events, save; nothing on screen): landed ([#253](https://github.com/zakpruitt/colony/pull/253)) | 049, 052, 112, 226 |
-| 254 | [Gathering on screen](254-gathering-on-screen/spec.md) (Send, Call home and Collect on the Heroes tab; the pennant and the returned hero in the camp): in-progress, provisional | 251, 253 |
+| 254 | [Gathering on screen](254-gathering-on-screen/spec.md) (Send, Call home and Collect on the Heroes tab; the pennant and the returned hero in the camp): landed (#256), provisional | 251, 253 |
 | 255 | [The kiln in the simulation](255-the-kiln/spec.md) (clay and embers fired into firebrick a batch at a time; four levels; commands, events, save; nothing on screen): landed ([#254](https://github.com/zakpruitt/colony/pull/254)) | 049, 052, 253 |
 | 256 | [The Works tab](256-the-works-tab/spec.md) (a fifth Camp tab: the kiln's recipe, state, queue, levels and store): in-progress, provisional | 251, 255 |
 | 257 | [The Beacon in the simulation](257-the-beacon/spec.md) (four stages paid in firebrick; the stage, the command, the save; changes no count): landed (#257), provisional | 255 |
 | 258 | [The Beacon at camp](258-the-beacon-at-camp/spec.md) (its stages paid on the Works tab, rising at its spot, a beam at the last): provisional | 256, 257, 261 |
 | 259 | [Something is waiting](259-something-is-waiting/spec.md) (the Camp button and its tabs count a hero back, an idle kiln and a payable stage; the away report tells the works): provisional | 254, 256, 257 |
 | 260 | The camp works' balance run: to write | 259 |
-| 261 | [The kiln and its potter in the camp](261-the-kiln-and-its-potter/spec.md) (four looks, firing seen, finish by use, the potter at work): provisional | 251, 252, 254, 255 |
+| 261 | [The kiln and its potter in the camp](261-the-kiln-and-its-potter/spec.md) (four looks, firing seen, finish by use, the potter at work): in-progress, provisional | 251, 252, 254, 255 |
 | 262 | [The Beacon's light in the labyrinth](262-the-beacons-light/spec.md) (a wider torch, the black further back, side paths glinting, a stage lit to its walls; view only): in-progress, provisional | 097, 099, 257 |

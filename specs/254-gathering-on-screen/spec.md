@@ -1,9 +1,9 @@
 # 254 — Gathering on screen
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp works
 - **Depends on:** 251, 253
-- **Pull request:** —
+- **Pull request:** #256
 
 ## Intent
 
