@@ -45,6 +45,8 @@ var pets: Pets
 var gathering: Gathering
 ## The camp's workshops, the batches they fire and the materials they have made.
 var works: Works
+## The draught poured from the works' store and running, a boon to the whole party.
+var draughts: Draughts
 
 var _seed: int
 var _tick: int = 0
@@ -64,6 +66,7 @@ func _init(seed_value: int, shape: Labyrinth.Shape = Labyrinth.Shape.FLAT) -> vo
 	wardrobe = Wardrobe.new(party)
 	pets = expedition.pets
 	works = Works.new(party, expedition)
+	draughts = Draughts.new(party, expedition, works)
 	gathering = Gathering.new(party, expedition, roster, camp, works, seed_value)
 	roster.gathering = gathering
 
@@ -76,6 +79,7 @@ func step() -> void:
 	_events.append_array(roster.apply(_tick))
 	_events.append_array(gathering.apply(_tick))
 	_events.append_array(works.apply(_tick))
+	_events.append_array(draughts.apply(_tick))
 	_events.append_array(wardrobe.apply(_tick))
 	_events.append_array(pets.apply(_tick))
 	_events.append_array(camp.buy_by_itself(_tick))
@@ -164,6 +168,9 @@ func state_hash() -> int:
 	# Only once a workshop or a great work's stage is built, to keep the hash of a run without.
 	if works.any():
 		parts.append(works.hash_parts())
+	# Only while one runs, to keep the hash of a run that pours none.
+	if draughts.running() != &"":
+		parts.append(draughts.hash_parts())
 	return hash(parts)
 
 
@@ -198,6 +205,7 @@ func to_save() -> Dictionary:
 	PetSave.write(self, saved)
 	TripSave.write(self, saved)
 	WorksSave.write(self, saved)
+	DraughtSave.write(self, saved)
 	return saved
 
 
@@ -218,6 +226,8 @@ static func from_save(
 	for key: Variant in ranks:
 		var id_text: String = key
 		sim.upgrades.set_rank(StringName(id_text), SaveChecks.whole(ranks[key]))
+	# Before the heroes, who stand up full at the maximum a stout draught gives.
+	DraughtSave.read(sim, data)
 	RosterSave.read(sim, data)
 	var auto_push: bool = data["auto_push"]
 	var stable: int = SaveChecks.whole(data["last_stable_depth"])
@@ -285,6 +295,7 @@ static func save_problems(data: Dictionary) -> PackedStringArray:
 	PetSave.check(problems, data)
 	TripSave.check(problems, data)
 	WorksSave.check(problems, data)
+	DraughtSave.check(problems, data)
 	return problems
 
 

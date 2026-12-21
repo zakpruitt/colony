@@ -993,6 +993,24 @@ loads on either with the same progress.
   only once built. `WorksSave` writes `great_works` (id to stage) beside `workshops` and `materials`,
   only once a stage is built; `works` without it, or no `works`, loads with none. Refused by name: an
   unknown great work, a stage below 0 or past the last (`works.great_works.beacon`).
+- **Draughts (spec 268).** A draught is content (`DraughtDef`, `data/draughts/`, listed by `order`):
+  the `stat` it raises (one of `DraughtDef.STATS`: `DAMAGE`, `HEALTH`, `GOLD`, `XP`), its `amount`,
+  its `game_minutes` and its `price` in a `material`. `Simulation.draughts` (`Draughts`,
+  `sim/party/draughts.gd`) is a command field applied right after `Works.apply`. Each step first takes
+  a tick off the one running and ends it on the tick its length ends (`DRAUGHT_SPENT`), then applies
+  the pours asked: `pour(id)` takes the price out of `Works`' store itself (`restore_material`, so it
+  leaves on the step of the pour, not a step later as `Works.spend` would) and starts the draught whole
+  (`DRAUGHT_POURED`, `amount` its ticks). One runs at a time; a pour over a running one ends it with no
+  event and nothing given back. What it does is one factor in `Upgrades`: `set_boon(stat, amount)`
+  makes `multiplier(stat)` the ranks' sum times `1 + amount`, so everything that reads the multiplier
+  (a hero's damage, healing and maximum health, the gold of kills and caches, `xp_of`) takes it with
+  no change of its own; with no boon the factor is the very float it was. A stout draught heals the
+  heroes going down (and their fighters) by what it adds, as a rank of Stout Armor does, and as any
+  draught ends every hero's health, and a fighter's, is held to the maximum it lost. It adds a hash
+  part only while one runs. `DraughtSave` (`sim/draught_save.gd`) keeps `draught`
+  (`{"id", "ticks_left"}`) only then; read before `RosterSave`, so the heroes stand up full at
+  the draught's maximum. Refused by name: an unknown id (`draught.id`) and ticks below 1 or past the
+  length (`draught.ticks_left`).
 - **The Works tab (specs 256, 266).** `WorksTab` (`game/ui/windows/works_tab.gd`) is the Camp's
   fifth tab, view only, and keeps only a row and which panel shows. The row is one quiet
   `UiButton` a work (`work_buttons`, as `works_offered()` has them): every workshop in

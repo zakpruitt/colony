@@ -233,3 +233,25 @@ func test_great_works_load_as_written() -> void:
 	var none: Simulation = Simulation.from_save(data)
 	assert_eq(none.works.stage(&"beacon"), 0, "a stage of 0 is none built")
 	assert_false(none.to_save().has("works"), "and nothing is written")
+
+
+## A draught written by hand, its ticks a float as JSON gives them, loads running with its boon,
+## the heroes standing up full at the health it adds, and is written back the same.
+func test_a_draught_loads_as_written() -> void:
+	var data: Dictionary = _valid()
+	var plain: Simulation = Simulation.from_save(data)
+	data["draught"] = {"id": "stout_draught", "ticks_left": 500.0}
+	assert_eq(Simulation.save_problems(data), PackedStringArray(), "the save is accepted")
+	var sim: Simulation = Simulation.from_save(data)
+	assert_not_null(sim)
+	if sim == null or plain == null:
+		return
+	assert_eq(sim.draughts.running(), &"stout_draught", "the draught")
+	assert_eq(sim.draughts.ticks_left(), 500, "its ticks left")
+	assert_almost_eq(sim.upgrades.multiplier(UpgradeDef.Stat.HEALTH), 1.1, 0.000001, "its boon")
+	for i: int in sim.party.heroes.size():
+		var hero: Hero = sim.party.heroes[i]
+		assert_gt(hero.max_health(), plain.party.heroes[i].max_health(), "a higher maximum")
+		assert_eq(hero.health, hero.max_health(), "standing up full")
+	var written: Dictionary = _through_json(sim.to_save())["draught"]
+	assert_eq(written, data["draught"] as Dictionary, "and written back the same")
