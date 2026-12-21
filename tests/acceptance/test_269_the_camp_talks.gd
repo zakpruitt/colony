@@ -180,9 +180,7 @@ func test_r2_talking() -> void:
 			replied += 1
 			assert_ne(heard[i].seat, heard[i - 1].seat, "a reply over another hero")
 			var cleared: float = heard[i - 1].at + SpeechBubbles.hold_for(def.words, 0.0)
-			assert_almost_eq(
-				heard[i].at - cleared, 1.0, TALK_STEP * 2.0, "a second after"
-			)
+			assert_almost_eq(heard[i].at - cleared, 1.0, TALK_STEP * 2.0, "a second after")
 			continue
 		lines += 1
 		assert_ne(def.id, last, "never the same line twice running")
