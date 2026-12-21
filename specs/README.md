@@ -458,11 +458,11 @@ work, a trader, and the camp growing through tiers; then a balance run. All are 
 
 | Spec | Status | Depends on |
 |---|---|---|
-| 264 | [Trips that tell a story, in the simulation](264-trips-that-tell-a-story/spec.md) (a knack for an area, finds on a whole trip, a tale for every trip, as data; saved): in progress | 253, 255 |
+| 264 | [Trips that tell a story, in the simulation](264-trips-that-tell-a-story/spec.md) (a knack for an area, finds on a whole trip, a tale for every trip, as data; saved): landed ([#265](https://github.com/zakpruitt/colony/pull/265)), provisional | 253, 255 |
 | 265 | [A camp with room](265-a-camp-with-room/spec.md) (the scene pans by drag, wheel and arrows over a camp that can be wider than its window; nothing new stands in it): landed ([#264](https://github.com/zakpruitt/colony/pull/264)), provisional | 251, 252, 254, 258, 261 |
 | 266 | [The apothecary, and a Works tab for many works](266-the-apothecary/spec.md) (a second workshop opened by the Old Crypt brews glowcaps and old bones into tonics; a row to choose a work, a panel a work; every work counted and told): landed ([#266](https://github.com/zakpruitt/colony/pull/266)), provisional | 255, 256, 257, 258, 259 |
-| 267 | [Tales told](267-tales-told/spec.md) (the knack and the chance of a find where a hero is sent; the tale on the card, in a bubble at camp, in the journal and the away report): provisional | 254, 259, 264, 265 |
-| 268 | [Draughts, in the simulation](268-draughts/spec.md) (tonics poured as one of four two-hour boons to the party's damage, health, gold or XP; saved): provisional | 255, 264, 266 |
+| 267 | [Tales told](267-tales-told/spec.md) (the knack and the chance of a find where a hero is sent; the tale on the card, in a bubble at camp, in the journal and the away report): in progress | 254, 259, 264, 265 |
+| 268 | [Draughts, in the simulation](268-draughts/spec.md) (tonics poured as one of four two-hour boons to the party's damage, health, gold or XP; saved): in progress | 255, 264, 266 |
 | 269 | [The camp talks](269-the-camp-talks/spec.md) (heroes at the fire say lines that know what the party is doing, found pets laze by the fire, a trophy for each guardian beaten; view only): provisional | 241, 251, 265, 267 |
 | 270 | [Draughts, poured and seen](270-draughts-poured-and-seen/spec.md) (a Draughts panel on the Works tab, the one running on the place plate and at the heroes' feet, told when it runs out, counted as waiting): provisional | 266, 268 |
 | 271 | [The notice board, in the simulation](271-the-notice-board/spec.md) (three requests for the party to do in an area, counted from kills, champions, caches, quests and guardians, handed in for gold and materials; saved): provisional | 248, 255, 264, 268 |
