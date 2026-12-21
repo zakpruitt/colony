@@ -111,6 +111,8 @@ var tip: UiTip
 ## How many times the tag's count was worked out from the simulation: a frame where nothing it
 ## counts changed adds none.
 var counted: int = 0
+## How many times what waits was worked out: a still frame adds none.
+var waits_counted: int = 0
 ## Marks a purchase, a find, a recruit and a swap: the bursts and the banners. Given by [Main];
 ## null for none.
 var moment: UiMoment:
@@ -151,6 +153,9 @@ var _entry: WindowEntry
 var _heroes_waiting: int = 0
 var _works_waiting: int = 0
 var _waits_stale: bool = true
+## The workshops idle and the great works payable, as last worked out.
+var _idle: Array[StringName] = []
+var _payable: Array[StringName] = []
 ## The places in [method Content.resource_ids] of the resources a workshop's batch takes: a gain
 ## of one of them can let a batch be queued.
 var _batch_inputs: Array[int] = []
@@ -429,21 +434,15 @@ func works_waiting() -> int:
 	return _works_waiting
 
 
-## Works out what waits from the simulation: the heroes back with a haul; each built workshop
-## idle that could take a batch, and each great work whose next stage could be paid. Without a
+## Works out what waits from the simulation: the heroes back with a haul, and what
+## [method WorksTab.waiting] finds at the works. Without a
 ## world nothing is heard, so it is worked out again on every frame.
 func _count_waits() -> void:
 	_waits_stale = _world == null
+	waits_counted += 1
 	_heroes_waiting = _simulation.gathering.waiting()
-	var works_now: Works = _simulation.works
-	var count: int = 0
-	for id: StringName in Content.workshop_ids():
-		if works_now.idle(id) and works_now.can_queue(id):
-			count += 1
-	for id: StringName in Content.great_work_ids():
-		if works_now.can_raise(id):
-			count += 1
-	_works_waiting = count
+	WorksTab.waiting(_simulation.works, _idle, _payable)
+	_works_waiting = _idle.size() + _payable.size()
 
 
 ## Notes that [param event] may have moved what waits: a trip ended or collected, a workshop's

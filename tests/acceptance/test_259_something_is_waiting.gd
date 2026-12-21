@@ -25,25 +25,14 @@ const FIRING: int = 2
 const HOUR_HASH: int = 12057742
 
 
-## A [Works] that counts every question asked of it.
+## A [Works] that counts the questions the Camp's count asks of it: other views of the works may
+## ask theirs on an open frame.
 class CountedWorks:
 	extends Works
 
 	var asked: int = 0
 
-	func level(workshop_id: StringName) -> int:
-		asked += 1
-		return super(workshop_id)
-
-	func can_build(workshop_id: StringName) -> bool:
-		asked += 1
-		return super(workshop_id)
-
 	func can_queue(workshop_id: StringName) -> bool:
-		asked += 1
-		return super(workshop_id)
-
-	func held(workshop_id: StringName) -> int:
 		asked += 1
 		return super(workshop_id)
 
@@ -51,17 +40,18 @@ class CountedWorks:
 		asked += 1
 		return super(workshop_id)
 
-	func material(material_id: StringName) -> int:
-		asked += 1
-		return super(material_id)
-
-	func stage(great_work_id: StringName) -> int:
-		asked += 1
-		return super(great_work_id)
-
 	func can_raise(great_work_id: StringName) -> bool:
 		asked += 1
 		return super(great_work_id)
+
+
+## The kiln as content holds, put back after a test that quickened it.
+var _kiln_def: WorkshopDef = Content.workshop(KILN)
+
+
+func after_each() -> void:
+	_put_content(Content.Kind.WORKSHOPS, KILN, _kiln_def)
+	super()
 
 
 # --- Helpers -------------------------------------------------------------------
@@ -133,6 +123,16 @@ func _marker(tag: UiBadge, tab: UiButton, count: int, what: String) -> void:
 	assert_true(Rect2(on.position, on.size).grow(0.5).has_point(corner), "%s: on its corner" % what)
 
 
+## The kiln's batches made a minute long at every level, so a replay of minutes fires several.
+static func _quick_kiln() -> void:
+	var quick: WorkshopDef = Content.workshop(KILN).duplicate()
+	var minutes: Array[int] = []
+	minutes.resize(quick.levels())
+	minutes.fill(1)
+	quick.level_minutes = minutes
+	_put_content(Content.Kind.WORKSHOPS, KILN, quick)
+
+
 ## The report's rows of a replay of [param seconds] of [param sim], run to its end.
 static func _replayed(sim: Simulation, seconds: float) -> Array[AwayStory.Row]:
 	var replay := AwayReplay.new(sim, seconds)
@@ -159,8 +159,7 @@ func test_r1_the_camp_button_counts_what_waits() -> void:
 		["a hero back", true, NONE, false, 0, 1],
 		["an idle kiln short of clay", false, IDLE, false, 0, 0],
 		["an idle kiln with its clay", false, IDLE, true, 0, 1],
-		["a firing kiln with its clay", false, FIRING, true, 0, 0],
-		["a stage that can be paid", false, FIRING, false, 10, 1],
+		["a stage that can be paid, the kiln firing with its clay", false, FIRING, true, 10, 1],
 		["all three", true, IDLE, true, 10, 3],
 	]
 	for case: Array in cases:
@@ -257,8 +256,9 @@ func test_r2_the_tab_is_marked() -> void:
 
 func test_r3_the_away_report_tells_the_works() -> void:
 	var gold: StringName = UiColours.GOLD
-	# Four hours: two heroes back, two batches fired, the kiln idle with clay to spare and the
-	# Tower paid for by the twenty made.
+	# Minutes, the kiln quickened: two heroes back, two batches fired, the kiln idle with clay to
+	# spare and the Tower paid for by the twenty made.
+	_quick_kiln()
 	var sim: Simulation = _game()
 	_trip(sim, 0, 100)
 	_trip(sim, 1, 200)
@@ -267,7 +267,7 @@ func test_r3_the_away_report_tells_the_works() -> void:
 	sim.works.restore_material(FIREBRICK, 10)
 	sim.party.set_resource(CLAY, 100_000)
 	sim.party.set_resource(EMBERS, 100_000)
-	var rows: Array[AwayStory.Row] = _replayed(sim, 4 * 3600.0)
+	var rows: Array[AwayStory.Row] = _replayed(sim, 120.0)
 	var texts: Array[String] = _row_texts(rows)
 	assert_true(texts.has("2 heroes came back from gathering."), "the trips: %s" % [texts])
 	assert_true(texts.has("The kiln fired 2 batches: 20 firebrick."), "the batches: %s" % [texts])
@@ -282,14 +282,14 @@ func test_r3_the_away_report_tells_the_works() -> void:
 	var one: Simulation = _game()
 	_trip(one, 0, 100)
 	one.works.restore_workshop(KILN, 1, 1, 100, 0)
-	texts = _row_texts(_replayed(one, 600.0))
+	texts = _row_texts(_replayed(one, 60.0))
 	assert_true(texts.has("A hero came back from gathering."), "one trip: %s" % [texts])
 	assert_true(texts.has("The kiln fired a batch: 10 firebrick."), "one batch: %s" % [texts])
 	assert_true(texts.has("The Beacon's Footing can be built."), "the Footing: %s" % [texts])
 	assert_false(texts.has("The kiln stands idle."), "no clay: the kiln does not wait")
 	# Neither: no line.
 	var none: Simulation = _game()
-	rows = _replayed(none, 600.0)
+	rows = _replayed(none, 60.0)
 	for row: AwayStory.Row in rows:
 		for word: String in ["gathering", "kiln", "Beacon"]:
 			assert_false(row.text().contains(word), "nothing to say: %s" % row.text())
@@ -309,26 +309,31 @@ func test_r4_it_follows_the_simulation_and_is_cheap() -> void:
 	assert_eq(shop.heroes_waiting(), 1, "the hero back, as it loads")
 	assert_eq(shop.badge(), _counted_before(shop, sim) + 1, "on the button")
 	assert_eq(main.ui.windows.window(ShopWindow.ID).badge, shop.badge(), "shown")
-	# The works asked nothing on still frames, closed or open.
+	# The count asks the works nothing on still frames, closed or open. Open, other views of the
+	# works may ask their own: there the times it was worked out are what count.
 	var spy := CountedWorks.new(sim.party, sim.expedition)
 	spy.restore_workshop(KILN, 1, 0, 0, 0)
 	sim.works = spy
+	var counted: int = shop.waits_counted
 	for i: int in 60:
 		_frame(main, 0)
 	assert_eq(spy.asked, 0, "60 still frames, closed: the works asked nothing")
+	assert_eq(shop.waits_counted, counted, "60 still frames, closed: nothing worked out")
 	await _open_on(main, ShopWindow.Page.HEROES)
-	spy.asked = 0
+	counted = shop.waits_counted
 	for i: int in 60:
 		_frame(main, 0)
-	assert_eq(spy.asked, 0, "60 still frames, open: the works asked nothing")
+	assert_eq(shop.waits_counted, counted, "60 still frames, open: nothing worked out")
 	main.ui.windows.close_window(ShopWindow.ID)
 	_frame(main, 0)
+	spy.asked = 0
 	# An event that can move a count: asked, and counted.
 	_clay(sim, true)
 	var event := SimEvent.new(SimEvent.Kind.BATCH_FIRED, sim.tick, 0, -1, 10)
 	sim._events.append(event)
 	_frame(main, 0)
 	assert_gt(spy.asked, 0, "a batch fired: the works asked")
+	assert_gt(shop.waits_counted, counted, "and what waits worked out")
 	assert_eq(shop.works_waiting(), 1, "the idle kiln counted")
 	assert_eq(shop.badge(), _counted_before(shop, sim) + 2, "on the button")
 	# A clay gained is heard too.

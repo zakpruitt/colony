@@ -139,15 +139,11 @@ func _update_report() -> void:
 
 ## Notes in the report what waits at the camp as the replay ends.
 func _note_waiting() -> void:
-	var works: Works = simulation.works
-	report.idle_workshops.clear()
-	for id: StringName in Content.workshop_ids():
-		if works.idle(id) and works.can_queue(id):
-			report.idle_workshops.append(id)
+	var payable: Array[StringName] = []
+	WorksTab.waiting(simulation.works, report.idle_workshops, payable)
 	report.stages_payable.clear()
-	for id: StringName in Content.great_work_ids():
-		if works.can_raise(id):
-			report.stages_payable[id] = works.stage(id)
+	for id: StringName in payable:
+		report.stages_payable[id] = simulation.works.stage(id)
 
 
 ## The microskill the missed quests needed most often, or &"" if none was missed. A tie goes
