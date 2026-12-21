@@ -91,6 +91,10 @@ hero window.
   what waits
 - `game/dev/showcase*.gd`, `tools/godot/perf_steps.gd`, `docs/architecture.md`, `docs/guides/`, `docs/wiki/`
 
+- `tests/acceptance/test_080_frame_pieces.gd` (the count and list of frame pieces, for the plate's mark),
+  `tests/support/works_fixture.gd` (new: what this test and `test_266` share) and `test_266` only to
+  call it
+
 ## Open questions
 
 None.
