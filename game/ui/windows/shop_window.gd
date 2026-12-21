@@ -41,7 +41,8 @@ extends WindowContent
 ## A thing of the camp clicked shows its upgrade's tab, scrolled to its row, and the kiln or its
 ## potter clicked shows the Works tab; a purchase heard fresh
 ## while the Camp is open swells its thing ([method CampThings.swell]), and a kiln's level bought
-## or batch fired is the kiln's to show ([method CampKiln.hear]).
+## or batch fired is the kiln's to show ([method CampKiln.hear]). The Beacon clicked shows the
+## Works tab too, and a stage of it raised, heard fresh while open, swells it and is announced.
 
 ## Its five tabs, in the order of their buttons.
 enum Page { UPGRADES, COLONY, HEROES, PETS, WORKS }
@@ -177,6 +178,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	campsite.hero_picked.connect(_on_hero_picked)
 	campsite.things.thing_picked.connect(_on_thing_picked)
 	campsite.kiln.picked.connect(set_page.bind(Page.WORKS))
+	campsite.beacon.picked.connect(set_page.bind(Page.WORKS))
 	var tabs := HBoxContainer.new()
 	tabs.name = "Tabs"
 	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -741,6 +743,9 @@ func _on_sim_event(event: SimEvent) -> void:
 		if is_open():
 			campsite.kiln.hear(event)
 		return
+	if event.kind == SimEvent.Kind.GREAT_WORK_RAISED:
+		_raised(event)
+		return
 	if event.kind != SimEvent.Kind.UPGRADE_BOUGHT:
 		return
 	if event.source_id < 0 or event.source_id >= rows.size():
@@ -764,6 +769,24 @@ func _on_sim_event(event: SimEvent) -> void:
 			ShopRow.milestone_headline(def, event.amount),
 			ShopRow.milestone_line(def, event.amount),
 			event
+		)
+
+
+## A stage of the Beacon raised: heard fresh while the Camp is open, the Beacon swells in its new
+## look and a banner names the stage, its line under it.
+func _raised(event: SimEvent) -> void:
+	works.hear(event)
+	if not is_open() or (_world != null and not _world.may_animate(event)):
+		return
+	var def: GreatWorkDef = Content.great_work(CampBeacon.BEACON)
+	if Content.great_work_ids().find(CampBeacon.BEACON) != event.source_id or def == null:
+		return
+	var beacon: CampBeacon = campsite.beacon
+	beacon.swell()
+	var index: int = event.amount - 1
+	if moment != null and index >= 0 and index < def.stages():
+		moment.announce_picture(
+			beacon.body.texture, def.stage_names[index], def.stage_lines[index], event
 		)
 
 

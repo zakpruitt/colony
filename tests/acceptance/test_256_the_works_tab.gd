@@ -173,13 +173,18 @@ func test_r1_a_fifth_tab_works() -> void:
 		var bar_top: float = main.ui.bar.rect_in(main.ui.room()).position.y
 		var inside: Rect2 = window.get_global_rect()
 		assert_almost_eq(inside.end.y, bar_top - HudFrame.FRAME_GAP, 1.0, "%s: to the bar" % what)
-		assert_eq(shop.works_scroll.size.x, ShopWindow.WIDE, "%s: as wide as the others" % what)
-		assert_eq(shop.works.size.x, ShopWindow.WIDE, "%s: across" % what)
 		var scroll: ScrollContainer = shop.works_scroll
+		# The Beacon's rows stand under the kiln's columns: in the small room the tab may scroll to
+		# them, its bar beside the tab as a scrolling shelf's is.
+		var bar: VScrollBar = scroll.get_v_scroll_bar()
+		var wide: float = ShopWindow.WIDE + (bar.size.x if bar.visible else 0.0)
+		assert_eq(scroll.size.x, wide, "%s: as wide as the others" % what)
+		assert_eq(shop.works.size.x, ShopWindow.WIDE, "%s: across" % what)
 		var pets_tall: float = shop.pets_scroll.custom_minimum_size.y
 		assert_eq(scroll.custom_minimum_size.y, pets_tall, "%s: the room the others take" % what)
-		assert_false(scroll.get_v_scroll_bar().visible, "%s: no scroll bar" % what)
 		var shown: Rect2 = scroll.get_global_rect().intersection(shop.works.get_global_rect())
+		var columns: Rect2 = (shop.works.get_node("Columns") as Control).get_global_rect()
+		assert_true(_encloses(columns, shown), "%s: the kiln's columns seen whole" % what)
 		# Two columns as the upgrade rows lie, side by side, not overlapping.
 		var left: Rect2 = (shop.works.get_node("Columns/Left") as Control).get_global_rect()
 		var right: Rect2 = (shop.works.get_node("Columns/Right") as Control).get_global_rect()
@@ -188,7 +193,7 @@ func test_r1_a_fifth_tab_works() -> void:
 		assert_eq(right.position.x - left.end.x, 12.0, "%s: 12 between them" % what)
 		assert_eq(right.position.y, left.position.y, "%s: side by side" % what)
 		var labels: Array[Label] = []
-		_labels_under(shop.works, labels)
+		_labels_under(shop.works.get_node("Columns"), labels)
 		assert_gt(labels.size(), 20, "%s: (the tab's words)" % what)
 		for label: Label in labels:
 			var ink := Rect2(

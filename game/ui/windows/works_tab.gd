@@ -11,24 +11,36 @@ extends VBoxContainer
 ## [constant QUEUE] button, and under it why it is off; and the store and the batches fired at
 ## its foot. At the right, one row a level, a tick for each built and the next one's price.
 ##
-## Its buttons ask [method Works.queue] and [method Works.build], once a tick however often they
-## are pressed, and only while they offer. It words only while it shows ([method refresh], called
-## every frame then), and only what changed: the countdown once a real minute. A batch fired heard
-## fresh while it shows flashes the store's line [code]white[/code]; a level built heard fresh
-## rolls the level's name to the new one. A stale event, or one heard while it is hidden, moves
-## nothing, and a flash or roll still running as it hides stops at once.
+## Once the kiln is built, under both columns and as wide as them, the Beacon ([GreatWorkDef]):
+## its heading with the stages built at its right, one row a stage (its name, its line in
+## [code]soft[/code], a tick once built, the next one's button worded with its price, the price
+## of those after in [code]faint[/code]), and under them how far the store is from the next
+## stage in the kiln's batches ([method beacon_text]).
+##
+## Its buttons ask [method Works.queue], [method Works.build] and [method Works.raise], once a
+## tick however often they are pressed, and only while they offer. It words only while it shows
+## ([method refresh], called every frame then), and only what changed: the countdown once a real
+## minute. A batch fired heard fresh while it shows flashes the store's line [code]white[/code];
+## a level built heard fresh rolls the level's name to the new one. A stale event, or one heard
+## while it is hidden, moves nothing, and a flash or roll still running as it hides stops at once.
 
 const QUEUE: String = "Queue a batch"
 ## Why the button is off when no cause the tab knows applies.
 const CANNOT: String = "Cannot queue a batch now"
 ## The one workshop the tab shows.
 const KILN: StringName = &"kiln"
+## The great work under the kiln, paid for in what the kiln makes.
+const BEACON: StringName = &"beacon"
 ## UI pixels between the tab's parts, and the least height of a level's row.
 const GAP: int = 6
 ## UI pixels across each of the two columns, and between them: as the upgrade rows lie.
 const COLUMN_WIDE: int = ShopRow.WIDTH
 const COLUMN_GAP: int = 12
 const LEVEL_TALL: int = 28
+## The Beacon's rows, tighter than the levels' so the large room shows all of the tab, and the
+## UI pixels between its parts.
+const STAGE_TALL: int = UiTheme.BUTTON_HEIGHT
+const BEACON_GAP: int = 4
 ## UI pixels across a level's name, and its price button.
 const NAME_WIDE: int = 110
 const PRICE_WIDE: int = 106
@@ -53,6 +65,15 @@ var level_rows: Array[Control] = []
 var level_buttons: Array[PriceButton] = []
 var store_label: Label
 var fired_label: Label
+## The Beacon's heading and the stages built at its right; one row a stage, its parts named
+## [code]Name[/code], [code]Line[/code], [code]Check[/code], [code]Raise[/code] and
+## [code]Later[/code]; the next stage's button where it stands (null at every other); and the
+## line under the rows saying how far the store is from the next stage.
+var beacon_heading: Label
+var beacon_stage_label: Label
+var stage_rows: Array[Control] = []
+var stage_buttons: Array[UiButton] = []
+var beacon_line: Label
 ## How many times the tab worded itself: a frame where nothing it shows changed adds none.
 var worded: int = 0
 
@@ -73,6 +94,14 @@ var _shown: ShownValues = ShownValues.new()
 ## The tick a batch or a level was last asked on: a second press that tick asks nothing.
 var _queued_on: int = -1
 var _built_on: int = -1
+## The Beacon, and everything of it on the tab: shown only once the kiln is built.
+var _great: GreatWorkDef
+var _beacon_box: VBoxContainer
+## Each stage's button, tick and faint price, made once.
+var _raises: Array[UiButton] = []
+var _stage_ticks: Array[CheckMark] = []
+var _laters: Array[Label] = []
+var _raised_on: int = -1
 ## Seconds of the store's flash and the name's roll left, and the name it rolls from.
 var _flash: float = 0.0
 var _roll: float = 0.0
@@ -112,6 +141,7 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	store_label = _label(foot, "Store", UiColours.BONE)
 	foot.add_child(_filler())
 	fired_label = _label(foot, "Fired", UiColours.SOFT)
+	_make_beacon()
 	_word()
 
 
@@ -211,7 +241,105 @@ static func state_text(held: int, left: int) -> String:
 	return firing if held == 1 else "%s, %d more waiting" % [firing, held - 1]
 
 
+## Stage [param index]'s (from 0) price in its material: [code]60 firebrick[/code].
+static func stage_price(def: GreatWorkDef, index: int) -> String:
+	var price: int = def.stage_prices[index]
+	return "%s %s" % [UiFormat.group_thousands(price), Content.material(def.material).plural]
+
+
+## How far a store of [param has] is from stage [param index]'s price, the kiln making
+## [param batch] a batch: [code]Have 30 of 60 firebrick. 3 more batches.[/code], or
+## [code]Ready to build.[/code] once it can be paid.
+static func beacon_text(def: GreatWorkDef, index: int, has: int, batch: int) -> String:
+	var price: int = def.stage_prices[index]
+	if has >= price:
+		return "Ready to build."
+	var batches: int = ceili(float(price - has) / maxi(batch, 1))
+	return (
+		"Have %s of %s. %d more %s."
+		% [
+			UiFormat.group_thousands(has),
+			stage_price(def, index),
+			batches,
+			"batch" if batches == 1 else "batches"
+		]
+	)
+
+
 # --- Parts ---------------------------------------------------------------------
+
+
+## The Beacon under the two columns and as wide as both: a hairline, its heading with the stages
+## built at its right, a row a stage and the line under them.
+func _make_beacon() -> void:
+	_great = Content.great_work(BEACON)
+	_beacon_box = VBoxContainer.new()
+	_beacon_box.name = "Beacon"
+	_beacon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_beacon_box.add_theme_constant_override(&"separation", BEACON_GAP)
+	add_child(_beacon_box)
+	_rule(_beacon_box)
+	var top := HBoxContainer.new()
+	top.name = "BeaconHeading"
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_beacon_box.add_child(top)
+	beacon_heading = WindowText.label("Name", _great.display_name, UiColours.BONE, true)
+	top.add_child(beacon_heading)
+	top.add_child(_filler())
+	beacon_stage_label = _label(top, "Stage", UiColours.SOFT)
+	var stages := VBoxContainer.new()
+	stages.name = "Stages"
+	stages.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stages.add_theme_constant_override(&"separation", 0)
+	_beacon_box.add_child(stages)
+	for i: int in _great.stages():
+		if i > 0:
+			_rule(stages)
+		_make_stage(stages, i)
+	beacon_line = _label(_beacon_box, "Line", UiColours.SOFT)
+
+
+## Stage [param index]'s row, added to [param holder].
+func _make_stage(holder: Control, index: int) -> void:
+	var row := HBoxContainer.new()
+	row.name = "Stage%d" % (index + 1)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.custom_minimum_size.y = STAGE_TALL
+	holder.add_child(row)
+	var named: Label = _label(row, "Name", UiColours.BONE)
+	WindowText.set_text(named, _great.stage_names[index])
+	named.custom_minimum_size.x = NAME_WIDE
+	var line: Label = _label(row, "Line", UiColours.SOFT)
+	WindowText.set_text(line, _great.stage_lines[index])
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# A button sizes itself to its words as it enters the tree: its room is a holder's.
+	var right := Control.new()
+	right.name = "Right"
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right.custom_minimum_size = Vector2(PRICE_WIDE, UiTheme.BUTTON_HEIGHT)
+	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(right)
+	var tick := CheckMark.new()
+	tick.position = Vector2(
+		PRICE_WIDE - CheckMark.SIZE.x, floorf((UiTheme.BUTTON_HEIGHT - CheckMark.SIZE.y) / 2.0)
+	)
+	right.add_child(tick)
+	_stage_ticks.append(tick)
+	var later: Label = WindowText.label("Later", stage_price(_great, index), UiColours.FAINT)
+	later.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	later.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	right.add_child(later)
+	later.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_laters.append(later)
+	var raise := UiButton.new(stage_price(_great, index))
+	raise.name = "Raise"
+	raise.add_theme_font_override(&"font", UiText.font())
+	raise.pressed.connect(_ask_raise.bind(index))
+	right.add_child(raise)
+	raise.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_raises.append(raise)
+	stage_rows.append(row)
+	stage_buttons.append(null)
 
 
 func _make_recipe() -> void:
@@ -380,12 +508,18 @@ func _word() -> void:
 	_shown.see(works.can_build(KILN))
 	_shown.see(works.material(_def.output))
 	_shown.see(works.fired(KILN))
+	_shown.see(works.stage(BEACON))
+	_shown.see(works.material(_great.material))
+	_shown.see(works.can_raise(BEACON))
 	if not _shown.changed():
 		return
 	worded += 1
 	WindowText.set_colour(heading, UiColours.BONE if open else UiColours.FAINT)
 	for part: Control in _opened:
 		part.visible = open
+	_beacon_box.visible = open and level > 0
+	if _beacon_box.visible:
+		_word_beacon()
 	level_label.visible = open and level > 0
 	held_label.visible = open and level > 0
 	if not open:
@@ -465,7 +599,38 @@ func _word_levels(level: int) -> void:
 		level_buttons[i] = _prices[i] if next else null
 
 
+func _word_beacon() -> void:
+	var works: Works = _simulation.works
+	var stage: int = works.stage(BEACON)
+	var stages: int = _great.stages()
+	WindowText.set_text(beacon_stage_label, "stage %d of %d" % [stage, stages])
+	var can: bool = works.can_raise(BEACON)
+	for i: int in stages:
+		_stage_ticks[i].visible = i < stage
+		var next: bool = i == stage
+		_raises[i].visible = next
+		_raises[i].disabled = not (next and can)
+		_raises[i].offers = next and can
+		_laters[i].visible = i > stage
+		stage_buttons[i] = _raises[i] if next else null
+	beacon_line.visible = stage < stages
+	if stage < stages:
+		var has: int = works.material(_great.material)
+		WindowText.set_text(beacon_line, beacon_text(_great, stage, has, _def.amount))
+
+
 # --- Asking --------------------------------------------------------------------
+
+
+func _ask_raise(index: int) -> void:
+	var works: Works = _simulation.works
+	var tick: int = _simulation.tick
+	if _raised_on == tick or not is_visible_in_tree():
+		return
+	if index != works.stage(BEACON) or not works.can_raise(BEACON):
+		return
+	_raised_on = tick
+	works.raise(BEACON)
 
 
 func _ask_queue() -> void:

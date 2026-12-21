@@ -644,6 +644,22 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   swell or puff cut off as the Camp hides is ended (`stop`, on the visibility change). Two boxes
   tip the kiln's level and state (`WorksTab.state_text`) and the potter's batch time, and say
   `picked`, which shows the Works tab.
+- **The Beacon at camp** (spec 258, `game/ui/windows/camp/camp_beacon.gd`): `CampScene.beacon`, a
+  `CampBeacon`, is the scene's third child, after the kiln and under the tents, the fire and the
+  figures, so its `beam` is over the sky (the scene's own `_draw`) and under them. Its `beam`, then
+  its `body`, are children of one `Node2D` at `CampSpots`' `beacon`, each a part of
+  `props/camp_beacon.png` on one 64x45 canvas pivoted at the spot: `plot` once the kiln is built,
+  `stage_1` to `_4` by `Works.stage`, the looks inside the 40 pixels kept for it and the last
+  reaching the scene's least height; the beam's four frames (`BEAM_RATE`, two a second) carry the
+  lamp's glow and reach past that room. `refresh` shows only a change of the kiln being built or
+  the stage; `advance` turns the beam at stage 4 and runs a swell, and nothing else, so a resting
+  Beacon below stage 4 sets nothing. `ShopWindow`'s listener hears `GREAT_WORK_RAISED` too
+  (`_raised`): fresh and open, `CampBeacon.swell` (which refreshes first) and a banner through
+  `moment.announce_picture` with the new look, the stage's name and its line. The Works tab's
+  Beacon rows (`WorksTab._make_beacon`) stand under its two columns in a `VBoxContainer` shown once
+  the kiln is built, rows `STAGE_TALL` (a button's height) so the large room shows the whole tab;
+  the next stage's `UiButton` reads its price (`WorksTab.stage_price`) with no coin, and the line
+  under the rows is `WorksTab.beacon_text`, the kiln's batches still to fire rounded up.
 - **Gathering on screen** (spec 254): a bench card's `trip_button` (`RosterCard.show_trip`) reads
   `Send`, `Call home` or `Collect` from `Gathering.state_of`; `RosterTab` words it with the rest
   (its `ShownValues` see the state, the real minutes left, `Gathering.called_haul` and the haul
