@@ -94,6 +94,8 @@ talking, a third workshop, moving the kiln or any other spot.
 - `tests/acceptance/test_272_the_apothecary_in_the_camp.gd`; `test_261_the_kiln_and_its_potter.gd`,
   `test_265_a_camp_with_room.gd`, `test_266_the_apothecary.gd` and `test_269_the_camp_talks.gd` where
   they read a renamed member or pin `REACH`; tests that list every hero-rig sheet, only there
+- `tests/support/` (a camp fixture for what this test and `test_261`, `test_252` share) and those tests
+  only to call it; `tools/local_test_helpers.json` is not changed
 - `docs/architecture.md`, `docs/guides/ui.md`, `docs/wiki/`
 
 ## Open questions
