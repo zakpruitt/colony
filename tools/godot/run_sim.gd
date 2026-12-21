@@ -171,12 +171,13 @@ func _init() -> void:
 				_rotate(sim)
 			if gather != null:
 				gather.look(sim)
-		if works != null and i % works.look_ticks == 0:
-			works.look(sim)
+		# The camp applies an upgrade before the works a step, so on a step the kiln is asked to
+		# be built no upgrade is asked for: the gold the look saw stays the kiln's.
+		var building: bool = works != null and i % works.look_ticks == 0 and works.look(sim)
 		# No upgrade is bought while the gold is under every next rank's price, and no point is
 		# spent but after a level gained or a hero sent down: the asks are skipped then, which
 		# leaves the run as it would be.
-		if buying and sim.party.gold >= cheapest_price:
+		if buying and not building and sim.party.gold >= cheapest_price:
 			var cheapest: StringName = sim.upgrades.cheapest_affordable(sim.party)
 			if cheapest != &"":
 				sim.camp.buy_upgrade(cheapest)
@@ -665,27 +666,51 @@ class WorksPlayer:
 		kiln_levels.resize(Content.workshop(KILN).levels())
 		beacon_stages.resize(Content.great_work(BEACON).stages())
 
-	## Collects, sends, builds, queues and raises, as the class says.
-	func look(sim: Simulation) -> void:
+	## Collects, builds, queues, raises and sends, as the class says; true when the kiln's next
+	## level is asked for.
+	func look(sim: Simulation) -> bool:
 		var gathering: Gathering = sim.gathering
-		var area: StringName = GatherPlayer._area_of(sim, _wanted(sim))
+		# What the party will hold once this look's hauls are collected, before the kiln is fed.
+		var held: Dictionary[StringName, int] = {}
+		for resource: StringName in Content.resource_ids():
+			held[resource] = sim.party.resource(resource)
+		var free: Array[Hero] = []
 		for hero: Hero in sim.party.bench:
 			var state: Gathering.State = gathering.state_of(hero.id)
 			if state == Gathering.State.OUT and gathering.ticks_left(hero.id) > 1:
 				continue
 			if state != Gathering.State.NONE:
 				gathering.collect(hero.id)
-			if area != &"" and not _kept_for_rotation(sim, hero):
-				gathering.send(hero.id, area, _trip)
+				held[Content.area(gathering.area_of(hero.id)).resource] += gathering.haul_of(
+					hero.id
+				)
+			free.append(hero)
 		var works: Works = sim.works
-		if works.can_build(KILN):
+		var building: bool = works.can_build(KILN)
+		if building:
 			works.build(KILN)
-		var level: int = works.level(KILN)
-		if level > 0:
-			for i: int in Content.workshop(KILN).level_holds[level - 1] - works.held(KILN):
-				works.queue(KILN)
+		_feed(sim, held)
 		for i: int in Content.great_work(BEACON).stages() - works.stage(BEACON):
 			works.raise(BEACON)
+		var area: StringName = _area(sim, held)
+		for hero: Hero in free:
+			if area != &"" and not _kept_for_rotation(sim, hero):
+				gathering.send(hero.id, area, _trip)
+		return building
+
+	## Fills the kiln's queue from [param held], and takes what the batches cost out of it.
+	static func _feed(sim: Simulation, held: Dictionary[StringName, int]) -> void:
+		var level: int = sim.works.level(KILN)
+		if level == 0:
+			return
+		var kiln: WorkshopDef = Content.workshop(KILN)
+		for i: int in kiln.level_holds[level - 1] - sim.works.held(KILN):
+			for resource: StringName in kiln.inputs:
+				if held[resource] < kiln.inputs[resource]:
+					return
+			for resource: StringName in kiln.inputs:
+				held[resource] -= kiln.inputs[resource]
+			sim.works.queue(KILN)
 
 	## Counts what [param events], drained after a step, tell of the works, and gives each new
 	## row of [param series] the store's firebrick and the Beacon's stage.
@@ -718,31 +743,35 @@ class WorksPlayer:
 		summary["kiln_levels"] = kiln_levels
 		summary["beacon_stages"] = beacon_stages
 
-	## The resource the bench is sent for (see the class); empty with no area open.
-	static func _wanted(sim: Simulation) -> StringName:
+	## The open area the bench is sent to (see the class), [param held] being what the party
+	## holds once the look's hauls are in and the kiln fed; empty with none open.
+	static func _area(sim: Simulation, held: Dictionary[StringName, int]) -> StringName:
 		if sim.works.level(KILN) > 0:
 			var kiln: WorkshopDef = Content.workshop(KILN)
 			var most: StringName = &""
 			var most_short: int = 0
 			for resource: StringName in kiln.inputs:
-				var short: int = kiln.inputs[resource] - sim.party.resource(resource)
+				var short: int = kiln.inputs[resource] - held[resource]
 				if short > most_short:
 					most = resource
 					most_short = short
-			if most != &"":
-				return most
+			var for_kiln: StringName = GatherPlayer._area_of(sim, most) if most != &"" else &""
+			if for_kiln != &"":
+				return for_kiln
 		var next: StringName = GatherPlayer._next_colony_rank(sim)
 		if next != &"":
 			var short_of: StringName = GatherPlayer._shortest(sim, next)
-			if short_of != &"":
-				return short_of
+			var for_rank: StringName = (
+				GatherPlayer._area_of(sim, short_of) if short_of != &"" else &""
+			)
+			if for_rank != &"":
+				return for_rank
 		var least: StringName = &""
 		for id: StringName in Content.area_ids():
-			var resource: StringName = Content.area(id).resource
 			if not sim.expedition.travel.is_open(id):
 				continue
-			if least == &"" or sim.party.resource(resource) < sim.party.resource(least):
-				least = resource
+			if least == &"" or held[Content.area(id).resource] < held[Content.area(least).resource]:
+				least = id
 		return least
 
 	## True when, under --rotate, [param hero] is one the rotation would send down now.
