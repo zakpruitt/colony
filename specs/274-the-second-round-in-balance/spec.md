@@ -18,15 +18,18 @@ moving anything Zak approved.
 ## Requirements
 
 - **R1. The run plays the round.** With `--works`, at each look the run also: sends each hero to gather
-  in the area of its knack when that area is open and its resource is one the works or the Colony still
-  need (else as today); builds the apothecary's next level when it can be paid, after the kiln's next
+  in the area of its knack when that area is open, its resource is one the works or the Colony still
+  need, and the kiln's next batch is not short of anything (or the knack's area gives what it is short
+  of); else as today; builds the apothecary's next level when it can be paid, after the kiln's next
   when both can; queues tonics while it can; pours a draught when none runs and the store holds its
   price (lucky while a Camp or Colony upgrade is still to buy, else wise while a hero is under the cap,
-  else keen); hands in every request that is done, and takes none down. Without `--works` a run is what
+  else keen); hands in every request that is done, and takes down each one not done whose area is not the one the
+  party is in. Without `--works` a run is what
   it is today, to the hash.
 - **R2. The summary tells it.** With `--works` the summary gains `finds` (by find id), `find_gold`,
   `tonics`, `apothecary_levels` (the real hour each was built, null if never), `draughts` (poured, by
-  id), `draught_hours` (real hours one ran), `requests` (handed in, by kind) and `request_gold`;
+  id), `draught_hours` (real hours one ran), `requests` (handed in, by kind), `requests_dismissed`, `request_gold` and `request_materials` (by
+  material);
   `--series` rows gain `tonics` and `draught` (the one running, or empty); `--table` prints them.
 - **R3. The round falls where it should.** Over seeds 1, 2 and 3, 300 hours, with `--winding --travel
   --buy-upgrades --spend-talents --recruit --rotate --gather --works`, the mean of the three is:
@@ -48,6 +51,10 @@ moving anything Zak approved.
   find's chance, weight and amount; a knack's share; a request's count, weight and reward, and the
   board's two waits. The kiln's and the Beacon's milestones of spec 260 stay inside their bands; if the
   round pushes one out, the lane moves the round's numbers, not theirs.
+- **R3a. Where a request asks.** An empty place draws its request's area as the area the party is in two
+  times in three, and else evenly from the other open areas (all of them when the party's own cannot
+  take the request drawn); the share is a constant of `Requests` and one of this spec's levers. The
+  draw stays one fork of the place and the tick. `test_271` follows where it pins an even draw.
 - **R4. Nothing approved moves far.** With the round played against a `--works` run that plays none of
   it (`--no-round`: no knack, no find, no apothecary, no draught, no board), each milestone of
   `docs/balance.md`'s targets (the areas opening, the Deep Maw, the Camp's and Colony's upgrades maxed,
@@ -86,6 +93,9 @@ Anything on screen. A draught the player model chooses by reading the fight.
 - `data/workshops/apothecary.tres`, `data/materials/`, `data/draughts/`, `data/finds/`, `data/trips/`
   (only `find_chance`), `data/classes/` (only a knack), `data/requests/`, and the constants of the
   board's waits and the knack's share where they live under `sim/`
+- `sim/party/requests.gd` for R3a, `tests/acceptance/test_271_the_notice_board.gd` where it pins the
+  draw; `tools/tests/godot/test_260_the_works_in_a_run.py`, whose ledger may count `request_materials`
+  and whose pins of spec 260's own milestones may run with `--no-round`
 - tests that pin one of those numbers, only that number: `test_264`, `test_266`, `test_267`, `test_268`,
   `test_270`, `test_271`, `test_273` if landed
 - `docs/balance.md`, `docs/wiki/`, `docs/architecture.md` (the tool's options)
