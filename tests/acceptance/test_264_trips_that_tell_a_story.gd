@@ -446,6 +446,20 @@ func test_r5_given_when_collected() -> void:
 		]
 		assert_eq(told, expected, "%s: told" % trip_id)
 		assert_eq(sim.works.material(&"firebrick"), store + counts[trip_id], "into the store")
+	# A trip shorter than 180 game minutes still salvages one.
+	_set_def(Content.trip(SHORT), &"game_minutes", 120)
+	_end_trip(sim, ranger, MOSSY, SHORT, 10, 720)
+	assert_eq(_story(sim, ranger).slice(0, 2), [&"salvage", 1], "a short salvage is at least 1")
+	_collect(sim, ranger, 721)
+	# The apothecary built too: it comes first among the workshops, so salvage is its tonic.
+	assert_eq(Content.workshop_ids()[0], &"apothecary", "(the apothecary sorts first)")
+	sim.works.restore_workshop(&"apothecary", 1, 0, 0, 0)
+	var bricks: int = sim.works.material(&"firebrick")
+	var tonics: int = sim.works.material(&"tonic")
+	_end_trip(sim, ranger, MOSSY, LONG, 10, 750)
+	_collect(sim, ranger, 751)
+	assert_eq(sim.works.material(&"tonic"), tonics + 8, "the apothecary's tonic")
+	assert_eq(sim.works.material(&"firebrick"), bricks, "and no firebrick")
 	# No find: no TRIP_FIND.
 	for id: StringName in Content.trip_ids():
 		_set_def(Content.trip(id), &"find_chance", 0.0)

@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-id = &"witch_doctor_spirit"
-line = "{hero} traded charms with a moss spirit and won."
+id = &"witch_doctor_charms"
+line = "{hero} traded charms with a passing spirit and won."
 class_id = &"witch_doctor"

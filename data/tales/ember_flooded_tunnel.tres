@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-id = &"ember_flooded_shaft"
-line = "{hero} found a flooded shaft and filled a sack at its edge."
+id = &"ember_flooded_tunnel"
+line = "{hero} found a flooded tunnel and filled a sack at its edge."
 area = &"ember_deep"

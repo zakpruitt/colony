@@ -360,7 +360,7 @@ func _find_amount(find: FindDef, trip: Trip, def: TripDef) -> int:
 			return maxi(roundi(find.amount * kill.x), 1)
 		FindDef.Kind.HAUL:
 			return maxi(trip.haul * find.amount / 100, 1)
-	return find.amount * (def.game_minutes / FindDef.MATERIAL_MINUTES)
+	return maxi(find.amount * (def.game_minutes / FindDef.MATERIAL_MINUTES), 1)
 
 
 ## The material a salvage find gives: the output of the built workshop first in

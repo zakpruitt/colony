@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-id = &"purse_in_the_roots"
-line = "{hero} pulled a purse from the roots, its owner long gone."
+id = &"purse_under_a_stone"
+line = "{hero} found a purse under a stone, its owner long gone."
 find = &"purse"

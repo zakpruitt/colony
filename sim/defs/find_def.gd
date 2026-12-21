@@ -6,7 +6,7 @@ extends ContentDef
 
 ## What a find gives: gold worth [member amount] average kills of the party's stage; that many
 ## percent more of the trip's haul; or that many of a workshop's material for every
-## [constant MATERIAL_MINUTES] game minutes of the trip.
+## [constant MATERIAL_MINUTES] game minutes of the trip, at least 1.
 enum Kind { GOLD, HAUL, MATERIAL }
 
 ## The game minutes of trip that each [member amount] of a MATERIAL find is given for.
