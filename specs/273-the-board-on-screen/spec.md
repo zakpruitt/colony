@@ -20,8 +20,8 @@ game says when one is done. View only.
   While the board is shut (`Requests.is_open()` false) it reads, in soft, `Beat an area's guardian and
   the camp will have work for the party.` and nothing else. Open, it shows three notes side by side, one
   a place.
-- **R2. A note.** A posted request's note shows: its line with the area named in the area's colour; what
-  it asks in plain words from its kind (`Kill 120 in Mossy Hollow`, `Slay 2 champions in …`, `Open 3
+- **R2. A note.** A posted request's note shows: its line, with the area named; under it, in the area's colour,
+  what it asks in plain words from its kind (`Kill 120 in Mossy Hollow`, `Slay 2 champions in …`, `Open 3
   caches in …`, `Finish 4 quests in …`, `Beat the guardian of …`); a `UiBar` and `37 / 120`; what it
   pays (`Pays 1,240 gold and 3 tonics`, the gold what `gold_at` answers now, the material with its
   icon); and one button. Not done, the button is `Take down`, with the tip `Nothing is paid. The place
@@ -31,7 +31,8 @@ game says when one is done. View only.
 - **R3. Clicks.** `Hand in` calls `Requests.hand_in`, armed `Take down` calls `Requests.dismiss`; the
   note changes on the event (`REQUEST_PAID`, `REQUEST_DISMISSED`), not on the click. A hand-in heard
   fresh bursts the note as a buy does a row, floats `+1,240` in gold from it and glints the purse.
-- **R4. The board in the camp.** At a new spot `board` (-226) a notice board stands once the board is
+- **R4. The board in the camp.** At a new spot `board` (340, at the camp's right end past the
+  apothecary; `CampSpots.REACH` becomes 372) a notice board stands once the board is
   open, on a new Deepglow sheet the lane draws (posts and planks in the dark, a small roof): one paper a
   posted request, pale, and gold for one that is done; none for an empty place. A request posted with
   the Camp open flutters its paper once. Pointing at it tips `The board` and a line a request (`Kill
@@ -65,10 +66,10 @@ func refresh() -> void
 # game/ui/windows/board/board_note.gd
 class_name BoardNote
 extends Control
-var words: UiLabel
-var asks: UiLabel
+var words: Label
+var asks: Label
 var bar: UiBar
-var pays: UiLabel
+var pays: Label
 var button: UiButton
 
 # game/ui/windows/board/request_words.gd: the one place a request is worded
@@ -120,7 +121,8 @@ once the board is judged). Sound. A keeper for the board.
   `tools/tests/test_121_deepglow_sheets.py`, `docs/wiki/sprites/`
 - `game/hud/journal.gd`, `game/hud/away_story.gd`, `game/save/away_replay.gd`,
   `game/save/away_report.gd`, and what words the Camp button's count
-- `tests/acceptance/test_273_the_board_on_screen.gd`, `tests/support/`; tests that count the Camp
+- `tests/acceptance/test_273_the_board_on_screen.gd`, `tests/support/`; `test_265`, `test_269` and
+  `test_272` where they pin `REACH`; tests that count the Camp
   window's tabs or pin the Camp button's count, only there, each named in the pull request (`grep -rn
   "tab_names\|tab_buttons" tests/`: of them those that open the Camp); `test_031_away_report.gd` and
   `test_259_something_is_waiting.gd` where a line or count they pin gains a request
