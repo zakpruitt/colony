@@ -87,6 +87,12 @@ request so the reviewer reads the same spec the lane built.
   count. And one that gives a class or a window something new to be handed (`HeroLooks`) lists the
   files that make those things (`hero_windows.gd`, `roster_tab.gd`), not only the things: fenced
   out, the lane of spec 231 walked up the tree to find it instead.
+- **A spec whose test does what an older spec's test does** (a second workshop in the camp, another
+  window of a kind) will want that test's helpers: a sprite's rect in the scene, a tip's words, a
+  camp built with some state. The `harness` step fails the third script that defines a helper of
+  one name, the same helper or not, and the fixes are a fixture under `tests/support/` or a reasoned
+  entry in `tools/local_test_helpers.json`: list both in Paths. Spec 272's lane met
+  `_camp_with`, `_sheet`, `_tip_of` and `_inked_rect` with neither fenced in.
 - **A spec that adds a key to the `sim` summary or a field to the save** greps `tools/tests/` and
   `tests/` for lists of exact keys first (`SUMMARY_KEYS` in `test_140_sim_summary.py`, `SAVE_KEYS`
   in `test_093`, the saved fields in `test_014`): spec 221 stopped on the first.
