@@ -1,6 +1,6 @@
 # 259 — Something is waiting
 
-- **Status:** provisional
+- **Status:** in-progress, provisional
 - **Milestone:** Camp works
 - **Depends on:** 254, 256, 257
 - **Pull request:** —

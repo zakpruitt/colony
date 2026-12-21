@@ -1,9 +1,9 @@
 # 256 — The Works tab
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp works
 - **Depends on:** 251, 255
-- **Pull request:** —
+- **Pull request:** #258
 
 ## Intent
 
