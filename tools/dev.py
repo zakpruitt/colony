@@ -208,6 +208,12 @@ TEST_BASE_CLASS = "ColonyTest"
 # state and the events as the simulation would: no script under it sets a battle to null.
 FIGHT_ENDS_FOLDER = "tests/"
 FIGHT_ENDER = "ColonyTest.end_fight"
+# The tests, and the one script among them that changes Content's lists, through CONTENT_PUTTER,
+# which lists a kind again as Content does on loading: a test elsewhere that builds a kind's ids
+# itself leaves them in another order for every script after it in its process.
+CONTENT_TESTS_FOLDER = "tests/"
+CONTENT_PUTTER_HOME = "tests/colony_test.gd"
+CONTENT_PUTTER = "ColonyTest._put_content"
 # The class drawers' folder, the one script in it that keeps their landings, and the functions
 # that keep them, which no other drawer declares again.
 DRAWERS_FOLDER = "game/effects/classes/"
@@ -586,7 +592,7 @@ def reaches_test_base(script: str, texts: dict[str, str], class_names: dict[str,
 
 
 def rule_problems(root: Path = ROOT) -> list[str]:
-    """Twelve rules about what a script's text may say, on the scripts git tracks under [root];
+    """Thirteen rules about what a script's text may say, on the scripts git tracks under [root];
     each problem names its file and line, and what to do instead.
 
     Under game/ only KEY_GUARD reads a key event's echo (`.echo` or `is_echo(`). In LABEL_CODE
@@ -595,7 +601,8 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     declares one of LANDING_FUNCTIONS, and each of DRAWER_HELPERS is declared only in the script
     it names (LANDING_BOOK_ANSWERS apart, in LANDING_BOOK). Under MONSTER_SCRIPTS only MONSTER_BASE declares one of
     MONSTER_HELPERS. No script under NO_PALETTE_FOLDER asks a `Palette.`. No script under
-    FIGHT_ENDS_FOLDER sets a `.battle` to null: it calls FIGHT_ENDER. Under game/ no line
+    FIGHT_ENDS_FOLDER sets a `.battle` to null: it calls FIGHT_ENDER. Under CONTENT_TESTS_FOLDER
+    only CONTENT_PUTTER_HOME names `Content._ids` or `Content._defs`. Under game/ no line
     (its comment too) names a speed of the game, and outside PACE_HOME none holds the pace's
     number beside a time or a tick, nor declares a pace of its own. Under game/ only LISTENER_HOME
     connects to `sim_event`. No script under NO_WARDROBE_FOLDERS names the wardrobe or a
@@ -624,6 +631,7 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     )
     sheet_constant = re.compile(r"^\s*const\s+(?:HEROES|SKINS)_DIR\b")
     battle_dropped = re.compile(r"\.battle\s*=\s*null\b")
+    content_lists = re.compile(r"\bContent\._(?:ids|defs)\b")
     echo = re.compile(r"\.echo\b|\bis_echo\(")
     landing_function = re.compile(r"^(?:static\s+)?func\s+(%s)\b" % "|".join(LANDING_FUNCTIONS))
     monster_helper = re.compile(r"^(?:static\s+)?func\s+(%s)\(" % "|".join(MONSTER_HELPERS))
@@ -717,6 +725,14 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                     problems.append(
                         f"{script}:{number}: ends a fight by setting its battle to null, which"
                         f" leaves the chamber thought fought in; call {FIGHT_ENDER}(sim)"
+                    )
+        if script.startswith(CONTENT_TESTS_FOLDER) and script != CONTENT_PUTTER_HOME:
+            for number, line in enumerate(code, 1):
+                if content_lists.search(line):
+                    problems.append(
+                        f"{script}:{number}: reaches into Content's lists, which every later"
+                        f" script of the process reads; call {CONTENT_PUTTER}(kind, id, def) and"
+                        " again with null when the test ends"
                     )
         if script.startswith(LABEL_CODE) and script != LABEL_SETTER:
             joined = "\n".join(code)
