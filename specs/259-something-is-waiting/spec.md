@@ -47,6 +47,9 @@ func heroes_waiting() -> int
 func works_waiting() -> int
 ```
 
+The events are heard through the listener `ShopWindow` already has (its kinds grow); no new listener of the
+world's is added.
+
 ## Acceptance
 
 `tests/acceptance/test_259_something_is_waiting.gd`, extending `MainFixture`, one test a requirement: R1 the
