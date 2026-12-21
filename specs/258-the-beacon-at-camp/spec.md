@@ -1,6 +1,6 @@
 # 258 — The Beacon at camp
 
-- **Status:** provisional
+- **Status:** in-progress, provisional
 - **Milestone:** Camp works
 - **Depends on:** 256, 257, 261
 - **Pull request:** —
@@ -13,7 +13,8 @@ thing the kiln's firebrick is for, and each stage is seen the moment it is built
 
 ## Requirements
 
-- **R1. Its rows on the Works tab.** Under the kiln's panel, once the kiln is built: a heading "The Beacon"
+- **R1. Its rows on the Works tab.** Under the kiln's two columns and as wide as both, once the kiln is
+  built (in the small room the tab may scroll to them; in the large room all of it shows): a heading "The Beacon"
   with "stage 2 of 4" at its right, then a row for each stage: its name, its line from the def in `soft`,
   and at the right a tick for a stage built, a price button for the next one (the firebrick's icon and the
   amount, offering while `Works.can_raise`), and the price in `faint` for those after it. Under the rows,
@@ -60,6 +61,9 @@ var stage_rows: Array[Control]
 var stage_buttons: Array[PriceButton]   # null where a stage has none
 var beacon_line: Label
 ```
+
+`GREAT_WORK_RAISED` is heard through the listener `ShopWindow` already has, which hands it to the tab and
+the Beacon; no new listener of the world's is added.
 
 The sheet's parts: `plot`, `stage_1` to `stage_4`, `beam_0` to `beam_3`. `CampScene` gets a
 `beacon: CampBeacon` member, called from its `refresh` and `advance`.

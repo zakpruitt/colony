@@ -1,9 +1,9 @@
 # 261 — The kiln and its potter in the camp
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp works
 - **Depends on:** 251, 252, 254, 255
-- **Pull request:** —
+- **Pull request:** #260
 
 ## Intent
 
