@@ -106,7 +106,7 @@ lines in the labyrinth, a log of what was said, keepers talking, anything the si
   only that count
 - `assets/sprites/props/` (the trophies' sheet), `assets/style/deepglow.txt`,
   `tools/tests/test_121_deepglow_sheets.py`, `docs/wiki/sprites/`
-- `tests/acceptance/test_269_the_camp_talks.gd`; `test_265_a_camp_with_room.gd` where it pins `REACH`
+- `tests/acceptance/test_269_the_camp_talks.gd`, `tests/support/camp_fixture.gd`; `test_265_a_camp_with_room.gd` where it pins `REACH`
 - `tools/dev.py` and `tools/tests/` only if the `data` step must learn the new folder
 - `game/dev/showcase*.gd`, `docs/architecture.md`, `docs/guides/ui.md`, `docs/wiki/`
 
