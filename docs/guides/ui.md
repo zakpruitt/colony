@@ -75,7 +75,7 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   margin as it readies (its icon and words both start there) and paint the mark from its `draw`
   signal (`TripPanel`'s star). The simulation forgets a trip's tale and find as it gives them: words
   for `TRIP_COLLECTED` come from what was kept at `TRIP_ENDED` (`Journal._backs`).
-  A piece of the camp scene that reacts to an event (the kiln's swell and puff) is handed it by
+  A piece of the camp scene that reacts to an event (a workshop's swell and puff) is handed it by
   `ShopWindow`'s one listener, which names the kinds it hears; a listener of its own would move
   `test_198`'s pinned order. A `CharacterSprite` made from a sheet outside the heroes' folder (the
   potter, `keepers/`) is on the heroes' rig but has no class: no blinks, rim, material or cloth.

@@ -66,11 +66,13 @@ func ease_to(to: float) -> void:
 
 
 ## Eases the pan so [param spot] stands in the view's middle, unless it stands
-## [constant WELL_IN] or more inside each edge already.
-func show_spot(spot: StringName) -> void:
+## [constant WELL_IN] or more inside each edge already, or [param half] sprite pixels if more:
+## half the room of what stands there.
+func show_spot(spot: StringName, half: float = 0.0) -> void:
 	var view: float = _scene.size.x / CampScene.SCALE
 	var at: float = floorf(_scene.size.x / 2.0) / CampScene.SCALE + CampSpots.at(spot) - _scene.pan
-	if at >= WELL_IN and at <= view - WELL_IN:
+	var inside: float = maxf(WELL_IN, half)
+	if at >= inside and at <= view - inside:
 		return
 	ease_to(CampSpots.at(spot))
 

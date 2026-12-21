@@ -174,3 +174,6 @@ ffd0a8 singe_hot
 b8bcc8 potter
 eceef4 potter_hot
 50535e potter_dim
+b4bab0 herbalist
+e8ece4 herbalist_hot
+4e5450 herbalist_dim

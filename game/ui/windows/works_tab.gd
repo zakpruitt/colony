@@ -13,6 +13,9 @@ extends VBoxContainer
 ## the first workshop whose area is open, else the first. It words only while it shows
 ## ([method refresh], called every frame then), only the panel showing, and only what changed.
 
+## A button of the row chose [param work_id].
+signal row_chose(work_id: StringName)
+
 ## UI pixels between the row and the panel, and between the row's buttons.
 const GAP: int = 6
 const ROW_GAP: int = 12
@@ -220,7 +223,7 @@ func _add_work(row: HBoxContainer, id: StringName, called: String, panel: Contro
 	var button := UiButton.new(called)
 	button.quiet = true
 	button.name = "%sWork" % String(id).to_pascal_case()
-	button.pressed.connect(choose.bind(id))
+	button.pressed.connect(_on_row_pressed.bind(id))
 	row.add_child(button)
 	var tag := UiBadge.new()
 	tag.name = "Tag"
@@ -230,6 +233,11 @@ func _add_work(row: HBoxContainer, id: StringName, called: String, panel: Contro
 	_buttons.append(button)
 	_tags.append(tag)
 	_panels.append(panel)
+
+
+func _on_row_pressed(work_id: StringName) -> void:
+	choose(work_id)
+	row_chose.emit(work_id)
 
 
 ## Shows only [param work_id]'s panel and underlines only its button.

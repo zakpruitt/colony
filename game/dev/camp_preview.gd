@@ -9,8 +9,8 @@ extends Node
 ## first four phases and idle for the next four, then with all its finish earned
 ## ([constant WELL_USED]). The Beacon stands at the next of its five states each phase (the
 ## plot, then its four stages), with [constant FIREBRICK] in store; the apothecary stands at the
-## kiln's level, idle. The camp with no one shows the Works tab, on the next of its works
-## ([constant WORKS]) each time.
+## kiln's level, brewing while the kiln fires, its marks as the kiln's. The camp with no one shows
+## the Works tab, on the next of its works ([constant WORKS]) each time, the camp looking at it.
 ##
 ## Run it with [code]godot --path . res://game/dev/camp_preview.tscn[/code], or shoot it with
 ## [code]python tools/dev.py shot --scene=res://game/dev/camp_preview.tscn --seconds=2
@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 	var held: int = 1 if (phase / 4) % 2 == 0 else 0
 	var fired: int = WELL_USED if phase >= 8 else 0
 	main.simulation.works.restore_workshop(&"kiln", phase % 4 + 1, held, FIRING_TICKS, fired)
-	main.simulation.works.restore_workshop(&"apothecary", phase % 4 + 1, 0, 0, fired)
+	main.simulation.works.restore_workshop(&"apothecary", phase % 4 + 1, held, FIRING_TICKS, fired)
 	main.simulation.works.great.restore(&"beacon", phase % 5)
 	main.simulation.works.restore_material(&"firebrick", FIREBRICK)
 	var look: int = phase % 3
@@ -105,6 +105,8 @@ func _process(delta: float) -> void:
 		var last: RosterCard = shop.heroes.bench_cards[-1]
 		last.trip_button.pressed.emit()
 	elif _away.is_empty():
-		shop.show_work(WORKS[(phase / 3) % WORKS.size()])
+		var work: StringName = WORKS[(phase / 3) % WORKS.size()]
+		shop.show_work(work)
+		shop.campsite.show_spot(work)
 		_away.append_array(party.bench)
 		party.bench.clear()
