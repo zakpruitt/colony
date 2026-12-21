@@ -64,3 +64,8 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   first (the apothecary before the kiln) moves every other one's place: a test that wrote the place
   as a number (`[BATCH_QUEUED, tick, 0, ...]`) fails. Write it as `Content.…_ids().find(id)`, and
   a test that counts a folder's defs as "has", not "equals".
+- **A reward under a factor is checked where rounding cannot hide it.** A first kill in Mossy
+  Hollow pays 3 gold and 3 XP, and 1.15 times 3 rounds to 3; a first hit can be 1. A test that
+  shows a multiplier against a twin (spec 268's draughts) raises the party and journeys it to Ember
+  Deep first (kills of 13 to 50 gold), and reads a blow as the fighter's `damage` at the first
+  fight rather than a `HIT`'s amount.
