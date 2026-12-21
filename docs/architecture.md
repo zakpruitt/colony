@@ -635,8 +635,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   between workshops is its row of `CampWorkshop.row_of`: its sheet and the parts on it (the looks
   `<id>_1` to `_4`, the lit part, four rising frames, three marks), `rise_drop` by look, the
   `mouth` a puff grows about, the room it keeps, its keeper's sheet, level, step and tip words, and
-  its spot; a new workshop is a sheet, a keeper and a row. `CampKiln` only names the kiln's id and
-  sheet. Its sprites (`body`, the `finish` marks, the lit `door`, the rising `smoke` and a `puff`)
+  its spot; a new workshop is a sheet, a keeper and a row. `CampKiln` only names the kiln's sheet;
+  the ids are `CampWorkshop.KILN` and `APOTHECARY`. Its sprites (`body`, the `finish` marks, the lit `door`, the rising `smoke` and a `puff`)
   are children of one `Node2D` at its spot, at the scene's scale, each a part drawn on one canvas
   pivoted at the spot: the kiln's `props/camp_kiln.png` (48x40, its smoke drawn on look 4's
   chimney and moved down to the others' by `rise_drop`), the apothecary's

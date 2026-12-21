@@ -73,6 +73,8 @@ var things: CampThings
 ## Each workshop standing in the camp, by id, in [method Content.workshop_ids] order: over the
 ## things and under everything else.
 var workshops: Dictionary[StringName, CampWorkshop] = {}
+## The same workshops in the same order, to loop over without making an array a frame.
+var workshop_list: Array[CampWorkshop] = []
 ## The kiln and its potter: [code]workshops[&"kiln"][/code].
 var kiln: CampWorkshop
 ## The Beacon and its light, over the workshops and under everything else.
@@ -161,7 +163,8 @@ func setup(simulation: Simulation, world: World) -> void:
 		add_child(workshop)
 		workshop.setup(simulation, world, self, id)
 		workshops[id] = workshop
-	kiln = workshops.get(CampKiln.KILN, null)
+		workshop_list.append(workshop)
+	kiln = workshops.get(CampWorkshop.KILN, null)
 	beacon = CampBeacon.new()
 	add_child(beacon)
 	beacon.setup(simulation, world, self)
@@ -221,7 +224,7 @@ func add_tips(tips: UiTip) -> void:
 		tips.attach(arrow, CampPan.ARROW_TIP)
 	for seat: int in SEATS:
 		tips.attach(figure_boxes[seat], _tip_text.bind(seat), _tip_title.bind(seat))
-	for workshop: CampWorkshop in workshops.values():
+	for workshop: CampWorkshop in workshop_list:
 		workshop.add_tips(tips)
 	beacon.add_tips(tips)
 	things.add_tips(tips)
@@ -232,7 +235,7 @@ func refresh() -> void:
 	if _simulation == null:
 		return
 	things.refresh()
-	for workshop: CampWorkshop in workshops.values():
+	for workshop: CampWorkshop in workshop_list:
 		workshop.refresh()
 	beacon.refresh()
 	if reach != _reach_seen:
@@ -291,7 +294,7 @@ func advance(delta: float) -> void:
 	if looking.advance(delta):
 		_panned()
 	things.advance(delta)
-	for workshop: CampWorkshop in workshops.values():
+	for workshop: CampWorkshop in workshop_list:
 		workshop.advance(delta)
 	beacon.advance(delta)
 	tales.advance(delta)
@@ -545,7 +548,7 @@ func look_from_start() -> void:
 func _panned() -> void:
 	_place_all(false)
 	things.place()
-	for workshop: CampWorkshop in workshops.values():
+	for workshop: CampWorkshop in workshop_list:
 		workshop.place()
 	beacon.place()
 	_show_arrows()

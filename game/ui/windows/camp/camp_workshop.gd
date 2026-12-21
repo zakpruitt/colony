@@ -36,6 +36,8 @@ const PUFF_FROM: Vector2 = Vector2(1.3, 1.2)
 const PUFF_TO: Vector2 = Vector2(1.9, 1.6)
 ## The keeper's box for the mouse, in sprite pixels.
 const KEEPER_BOX: Vector2 = Vector2(14, 28)
+## The workshops that stand in the camp.
+const KILN: StringName = &"kiln"
 const APOTHECARY: StringName = &"apothecary"
 
 ## The look of the workshop's level, the lit part over it, and what rises.
@@ -112,7 +114,7 @@ class Row:
 static func row_of(workshop_id: StringName) -> Row:
 	var row := Row.new()
 	match workshop_id:
-		CampKiln.KILN:
+		KILN:
 			row.sheet = CampKiln.SHEET
 			row.looks = "kiln"
 			row.lit = &"door_lit"

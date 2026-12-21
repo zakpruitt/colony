@@ -782,7 +782,7 @@ func _on_sim_event(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.BATCH_FIRED or event.kind == SimEvent.Kind.WORKSHOP_BUILT:
 		works.hear(event)  # one listener for the window: the Works tab hears through it
 		if is_open():
-			for workshop: CampWorkshop in campsite.workshops.values():
+			for workshop: CampWorkshop in campsite.workshop_list:
 				workshop.hear(event)
 		return
 	if event.kind == SimEvent.Kind.GREAT_WORK_RAISED:
