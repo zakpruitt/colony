@@ -7,7 +7,9 @@ extends Node
 ## Every upgrade goes from none owned to rank 1 to its top with them, a step a phase
 ## ([constant RANKS]). The kiln stands at the next of its four levels each phase, firing for the
 ## first four phases and idle for the next four, then with all its finish earned
-## ([constant WELL_USED]).
+## ([constant WELL_USED]). The Beacon stands at the next of its five states each phase (the
+## plot, then its four stages), with [constant FIREBRICK] in store; the camp with no one shows
+## the Works tab, the Beacon's rows under the kiln's.
 ##
 ## Run it with [code]godot --path . res://game/dev/camp_preview.tscn[/code], or shoot it with
 ## [code]python tools/dev.py shot --scene=res://game/dev/camp_preview.tscn --seconds=2
@@ -32,6 +34,8 @@ const HAUL: int = 60
 const WELL_USED: int = 400
 ## A batch's ticks left while the kiln fires in the preview: longer than it runs.
 const FIRING_TICKS: int = 1_000_000
+## Firebrick in store in the preview: short of every stage but the first two.
+const FIREBRICK: int = 30
 const NO_SAVE_PATH: StringName = &"user://camp_preview_no_save_%d.json"
 
 var main: Main
@@ -77,6 +81,8 @@ func _process(delta: float) -> void:
 	var held: int = 1 if (phase / 4) % 2 == 0 else 0
 	var fired: int = WELL_USED if phase >= 8 else 0
 	main.simulation.works.restore_workshop(&"kiln", phase % 4 + 1, held, FIRING_TICKS, fired)
+	main.simulation.works.great.restore(&"beacon", phase % 5)
+	main.simulation.works.restore_material(&"firebrick", FIREBRICK)
 	var look: int = phase % 3
 	if look == _look:
 		return
@@ -94,6 +100,6 @@ func _process(delta: float) -> void:
 		var last: RosterCard = shop.heroes.bench_cards[-1]
 		last.trip_button.pressed.emit()
 	elif _away.is_empty():
-		shop.set_page(ShopWindow.Page.UPGRADES)
+		shop.set_page(ShopWindow.Page.WORKS)
 		_away.append_array(party.bench)
 		party.bench.clear()
