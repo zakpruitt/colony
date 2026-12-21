@@ -176,6 +176,7 @@ func _ready() -> void:
 	ambience.process_priority = 2  # after this node has placed the party's light
 	add_child(ambience)
 	ambience.setup(labyrinth_view)
+	ambience.beacon.setup(simulation, listeners)
 	# Props stand on the floor behind the characters.
 	side_props = SideProps.new()
 	side_props.name = "SideProps"

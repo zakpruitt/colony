@@ -25,6 +25,8 @@ const DARKNESS_Z: int = 100
 const PARTY_CORE: float = 58.0
 const PARTY_RADIUS: float = 100.0
 const PARTY_ENERGY: float = 0.9
+## Seconds the party's light takes to widen to a new reach.
+const WIDEN_SECONDS: float = 0.5
 ## The camp's fire is tinted toward ember by this share, as the start room's campfire is, and
 ## seeds its flicker with this.
 const CAMP_EMBER: float = 0.3
@@ -44,6 +46,12 @@ var rooms := AmbienceRooms.new()
 ## What of the stage shown is out of the black: the lit rooms, the ways that touch them and the
 ## earth round those. Off (nothing black) until a party is followed on a winding stage.
 var seen := AmbienceSeen.new()
+## The Beacon's stage as the view reads it: how far the light reaches.
+var beacon := BeaconLight.new()
+## The Beacon's stage the light was last set for, -1 before the first; and the share of its reach
+## the party's light has now, moving to [method BeaconLight.torch_scale].
+var _beacon_at: int = -1
+var _torch: float = 1.0
 var _seen_at: int = -1
 ## The lit lights, listed again only when [member AmbienceRooms.changes] has moved on.
 var _lights: Array[AmbienceLight] = []
@@ -118,6 +126,10 @@ func advance(delta: float) -> void:
 		_zone = key
 		_darkness.set_zone(look)
 	_party_light.position = party_light_position
+	_follow_beacon()
+	if _torch != beacon.torch_scale():
+		var rate: float = (BeaconLight.TORCH_REACH - 1.0) / WIDEN_SECONDS
+		_set_torch(move_toward(_torch, beacon.torch_scale(), delta * rate))
 	_time += delta
 	if _camp_lit:
 		_camp_light.advance(_time)
@@ -144,6 +156,7 @@ func advance(delta: float) -> void:
 ## [method AmbienceRooms.follow]. What the party has not seen of a winding stage shown as its
 ## own place is black from then on ([AmbienceSeen]).
 func follow_party(run: Expedition, stage: int, arrived: bool, quiet: bool, tick: int) -> void:
+	_follow_beacon()
 	rooms.follow(run, stage, arrived, quiet, tick)
 	var hides_it: bool = (
 		_view != null and _view.zoned and run.labyrinth.shape == Labyrinth.Shape.WINDING
@@ -152,6 +165,28 @@ func follow_party(run: Expedition, stage: int, arrived: bool, quiet: bool, tick:
 		seen.follow(run.labyrinth.level(stage), _view.shapes(stage), rooms, rooms.at_once)
 	else:
 		seen.follow(null, null, rooms, rooms.at_once)
+
+
+## Lights the labyrinth as the Beacon's stage asks, when that has changed: at once the first time,
+## and after that over the fades.
+func _follow_beacon() -> void:
+	if beacon.stage == _beacon_at:
+		return
+	var first: bool = _beacon_at < 0
+	_beacon_at = beacon.stage
+	rooms.light_all(beacon.lights_all())
+	seen.set_reach(beacon.seen_reach(), first)
+	seen.see_all(beacon.lights_all(), first)
+	if first:
+		_set_torch(beacon.torch_scale())
+
+
+## Sets the party's light to [param share] of its reach with no Beacon, core and rings.
+func _set_torch(share: float) -> void:
+	_torch = share
+	_party_light.base_radius = PARTY_RADIUS * share
+	_party_light.radius = _party_light.base_radius
+	_party_light.core = PARTY_CORE * share
 
 
 ## Lights the camp's fire at [param at] (world pixels), or puts it out with [param lit] false.
