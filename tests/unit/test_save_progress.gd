@@ -255,3 +255,34 @@ func test_a_draught_loads_as_written() -> void:
 		assert_eq(hero.health, hero.max_health(), "standing up full")
 	var written: Dictionary = _through_json(sim.to_save())["draught"]
 	assert_eq(written, data["draught"] as Dictionary, "and written back the same")
+
+
+## A notice board written by hand, its numbers floats as JSON gives them, loads open with each
+## place as written, and is written back the same.
+func test_a_board_loads_as_written() -> void:
+	var data: Dictionary = _valid()
+	var places: Array = [
+		{"request": "cull_the_nests", "area": "mossy_hollow", "progress": 7.0, "wait": 0.0},
+		{"request": "", "area": "", "progress": 0.0, "wait": 900.0},
+		{"request": "lend_a_hand", "area": "mossy_hollow", "progress": 4.0, "wait": 0.0},
+	]
+	data["requests"] = {"open": true, "places": places}
+	assert_eq(Simulation.save_problems(data), PackedStringArray(), "the save is accepted")
+	var sim: Simulation = Simulation.from_save(data)
+	assert_not_null(sim)
+	if sim == null:
+		return
+	assert_true(sim.requests.is_open(), "the board is open")
+	assert_eq(sim.requests.request_at(0), &"cull_the_nests", "the first request")
+	assert_eq(sim.requests.progress_at(0), 7, "its progress")
+	assert_eq(sim.requests.wait_at(1), 900, "the empty place's wait")
+	assert_true(sim.requests.done_at(2), "the third is done")
+	assert_eq(sim.requests.waiting(), 1, "and waits to be handed in")
+	var written: Dictionary = _through_json(sim.to_save())["requests"]
+	assert_eq(written, data["requests"] as Dictionary, "and written back the same")
+	data["requests"]["places"][2] = places[0]
+	assert_eq(
+		Simulation.save_problems(data),
+		PackedStringArray(["requests.places[2].request: 'cull_the_nests' is on the board twice"]),
+		"one request in two places is refused"
+	)

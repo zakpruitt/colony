@@ -73,6 +73,10 @@ enum Kind {
 	TRIP_FIND,
 	DRAUGHT_POURED,
 	DRAUGHT_SPENT,
+	REQUEST_POSTED,
+	REQUEST_DONE,
+	REQUEST_PAID,
+	REQUEST_DISMISSED,
 }
 
 var kind: Kind
@@ -149,6 +153,9 @@ var target_id: int = -1
 ## place in [method Content.great_work_ids].
 ## For the draughts' kinds ([Draughts]), with [member source_id] the draught's place in
 ## [method Content.draught_ids]: DRAUGHT_POURED: the ticks it runs; DRAUGHT_SPENT: 0.
+## For the notice board's kinds ([Requests]), with [member source_id] the place on the board and
+## [member target_id] the request's place in [method Content.request_ids]: REQUEST_POSTED,
+## REQUEST_DONE and REQUEST_DISMISSED: 0; REQUEST_PAID: the gold paid.
 var amount: int = 0
 ## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
 ## "a hazard sprang" for QUEST_MISSED; "a shield absorbed it" for MISSED.

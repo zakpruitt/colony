@@ -47,6 +47,9 @@ var gathering: Gathering
 var works: Works
 ## The draught poured from the works' store and running, a boon to the whole party.
 var draughts: Draughts
+## The camp's notice board: requests for the party, counted from each step's events after the
+## expedition has stepped, and paid when handed in.
+var requests: Requests
 
 var _seed: int
 var _tick: int = 0
@@ -69,6 +72,7 @@ func _init(seed_value: int, shape: Labyrinth.Shape = Labyrinth.Shape.FLAT) -> vo
 	draughts = Draughts.new(party, expedition, works)
 	gathering = Gathering.new(party, expedition, roster, camp, works, seed_value)
 	roster.gathering = gathering
+	requests = Requests.new(party, expedition, works, seed_value)
 
 
 ## Advances the simulation by exactly one tick.
@@ -84,7 +88,9 @@ func step() -> void:
 	_events.append_array(pets.apply(_tick))
 	_events.append_array(camp.buy_by_itself(_tick))
 	expedition.step(_tick)
-	_events.append_array(expedition.drain_events())
+	var run_events: Array[SimEvent] = expedition.drain_events()
+	_events.append_array(run_events)
+	_events.append_array(requests.apply(_tick, run_events))
 
 
 ## Sets the depth the party heads for (1 or more), from the next tick.
@@ -171,6 +177,9 @@ func state_hash() -> int:
 	# Only while one runs, to keep the hash of a run that pours none.
 	if draughts.running() != &"":
 		parts.append(draughts.hash_parts())
+	# Only once the board is open, to keep the hash of a run whose board is shut.
+	if requests.is_open():
+		parts.append(requests.hash_parts())
 	return hash(parts)
 
 
@@ -206,6 +215,7 @@ func to_save() -> Dictionary:
 	TripSave.write(self, saved)
 	WorksSave.write(self, saved)
 	DraughtSave.write(self, saved)
+	RequestSave.write(self, saved)
 	return saved
 
 
@@ -239,6 +249,7 @@ static func from_save(
 	PetSave.read(sim, data)
 	TripSave.read(sim, data)
 	WorksSave.read(sim, data)
+	RequestSave.read(sim, data)
 	Arrival.from_save(sim.expedition, sim._tick, stable, deepest, target, auto_push)
 	var auto_buy_on: bool = data["auto_buy"]
 	sim.camp.restore(auto_buy_on)
@@ -296,6 +307,7 @@ static func save_problems(data: Dictionary) -> PackedStringArray:
 	TripSave.check(problems, data)
 	WorksSave.check(problems, data)
 	DraughtSave.check(problems, data)
+	RequestSave.check(problems, data)
 	return problems
 
 
