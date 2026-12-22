@@ -54,14 +54,16 @@ extends WindowContent
 ## Works tab on the Beacon, and a stage of it raised, heard fresh while open, swells it and is
 ## announced.
 
-## Its six tabs, in the order of their buttons.
-enum Page { UPGRADES, COLONY, HEROES, PETS, WORKS, BOARD }
+## Its seven tabs, in the order of their buttons.
+enum Page { UPGRADES, COLONY, HEROES, PETS, WORKS, BOARD, TRADER }
 
 ## The window's id and title (its key is its entry's, in [WindowBook]).
 const ID: StringName = &"shop"
 const TITLE: String = "Camp"
 ## The tab buttons' words and tooltips, in [enum Page] order.
-const TAB_NAMES: Array[String] = ["Upgrades", "Colony", "Heroes", "Pets", "Works", "Board"]
+const TAB_NAMES: Array[String] = [
+	"Upgrades", "Colony", "Heroes", "Pets", "Works", "Board", "Trader"
+]
 const TAB_TIPS: Array[String] = [
 	"Spend gold on upgrades for the whole party.",
 	"Spend gold and every resource on the colony's upgrades, opened as guardians fall.",
@@ -69,6 +71,7 @@ const TAB_TIPS: Array[String] = [
 	"The pets found, and which one goes down with the party.",
 	"Workshops that turn what the areas give into something new.",
 	"The Camp's requests: work for the party, paid when handed in.",
+	"Who comes to the Camp now and then, with three offers.",
 ]
 ## UI pixels between the tab row and the tab under it, and the room a scroll bar takes at the
 ## right of the Heroes tab.
@@ -110,6 +113,9 @@ var works_scroll: ScrollContainer
 ## The Board tab, and what it scrolls in.
 var board: BoardTab
 var board_scroll: ScrollContainer
+## The Trader tab, and what it scrolls in.
+var trader: TraderTab
+var trader_scroll: ScrollContainer
 ## One row per upgrade, in [method Content.upgrade_ids] order: the Camp's shelf, then the
 ## Colony's.
 var rows: Array[ShopRow] = []
@@ -122,6 +128,7 @@ var auto_buy_caption: Label
 var heroes_tag: UiBadge
 var works_tag: UiBadge
 var board_tag: UiBadge
+var trader_tag: UiBadge
 ## The tooltips of the rows, given by [method add_tips]; null until then.
 var tip: UiTip
 ## How many times the tag's count was worked out from the simulation: a frame where nothing it
@@ -142,6 +149,8 @@ var moment: UiMoment:
 			pets.moment = value
 		if board != null:
 			board.moment = value
+		if trader != null:
+			trader.moment = value
 
 ## The camp over the tabs, and under it the row of what runs ([CampStrip]).
 var campsite := CampScene.new()
@@ -156,10 +165,8 @@ var _colony: HBoxContainer
 var _foot_box: VBoxContainer
 ## Each shelf's rows, in shop order: what the number keys buy on its tab.
 var _shelves: Dictionary[Page, Array] = {Page.UPGRADES: [], Page.COLONY: []}
-## The purchases the player asked for that have not been heard yet: each upgrade, and the tick it
-## was asked on.
-var _asked_ids: Array[StringName] = []
-var _asked_ticks: Array[int] = []
+## The purchases the player asked for that have not been heard yet.
+var _asks := ShopAsks.new()
 ## A switch asked for that the simulation has not applied yet (it applies on the next tick):
 ## 1 on, 0 off, -1 none.
 var _asked_auto_buy: int = -1
@@ -208,6 +215,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	campsite.beacon.picked.connect(show_work.bind(CampBeacon.BEACON))
 	campsite.pets.picked.connect(set_page.bind(Page.PETS))
 	campsite.board.picked.connect(set_page.bind(Page.BOARD))
+	campsite.trader.picked.connect(set_page.bind(Page.TRADER))
 	add_child(strip)
 	strip.setup(simulation)
 	strip.picked.connect(_on_tile_picked)
@@ -226,6 +234,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	heroes_tag = _tag_on(tab_buttons[Page.HEROES], "HeroesTag")
 	works_tag = _tag_on(tab_buttons[Page.WORKS], "WorksTag")
 	board_tag = _tag_on(tab_buttons[Page.BOARD], "BoardTag")
+	trader_tag = _tag_on(tab_buttons[Page.TRADER], "TraderTag")
 	add_child(_rule())
 	upgrades_scroll = _scroll("UpgradesScroll")
 	_upgrades = _shelf("Upgrades", upgrades_scroll)
@@ -266,6 +275,9 @@ func setup(simulation: Simulation, world: World) -> void:
 			SimEvent.Kind.REQUEST_DONE,
 			SimEvent.Kind.REQUEST_PAID,
 			SimEvent.Kind.REQUEST_DISMISSED,
+			SimEvent.Kind.TRADER_CAME,
+			SimEvent.Kind.TRADER_LEFT,
+			SimEvent.Kind.TRADE_DONE,
 		]
 		world.listeners.hear(_on_sim_event, kinds)
 	var resources: Array[StringName] = Content.resource_ids()
@@ -290,6 +302,11 @@ func setup(simulation: Simulation, world: World) -> void:
 	board.moment = moment
 	board_scroll.add_child(board)
 	board.setup(simulation, world)
+	trader_scroll = _scroll("TraderScroll")
+	trader = TraderTab.new()
+	trader.moment = moment
+	trader_scroll.add_child(trader)
+	trader.setup(simulation, world)
 	_fit()
 	_show_page()
 	for row: ShopRow in rows:
@@ -396,6 +413,7 @@ func add_tips(tips: UiTip) -> void:
 	pets.add_tips(tips)
 	works.add_tips(tips)
 	board.add_tips(tips)
+	trader.add_tips(tips)
 	strip.add_tips(tips)
 	campsite.add_tips(tips)
 
@@ -424,8 +442,7 @@ func advance(delta: float) -> void:
 				row.run_on(delta)
 				if row.flash() > 0.0 or row.stepping():
 					_lively = maxf(_lively, LIVELY_SECONDS)
-	if not _asked_ticks.is_empty():
-		_forget_asks(_simulation.tick - ASK_TICKS)
+	_asks.forget(_simulation.tick - ASK_TICKS)
 	if _asked_auto_buy >= 0 and (_asked_auto_buy == 1) == _simulation.camp.auto_buy:
 		_asked_auto_buy = -1
 	auto_buy_button.show_on(auto_buy_on())
@@ -439,6 +456,8 @@ func advance(delta: float) -> void:
 	board.advance(delta)
 	if open_now and _page == Page.BOARD:
 		board.refresh()
+	if open_now and _page == Page.TRADER:
+		trader.refresh(delta)
 	if _waits_stale:
 		_count_waits()
 	if _board_stale:
@@ -447,6 +466,7 @@ func advance(delta: float) -> void:
 		_pin(heroes_tag, _heroes_waiting, delta)
 		_pin(works_tag, _works_waiting, delta)
 		_pin(board_tag, board_waiting(), delta)
+		_pin(trader_tag, trader.waiting(), delta)
 		# The camp opens at the fire, even reopened while its close still eases out.
 		if not _camp_was_open:
 			campsite.look_from_start()
@@ -460,6 +480,7 @@ func advance(delta: float) -> void:
 	elif _count_changed():
 		counted += 1
 		var waiting: int = _heroes_waiting + _works_waiting + board_waiting()
+		waiting += trader.waiting()
 		_show_badge(
 			affordable_count() + RosterTab.recruitable(_simulation) + pets.unseen() + waiting
 		)
@@ -486,6 +507,7 @@ func _count_changed() -> bool:
 	_counted_from.see(_heroes_waiting)
 	_counted_from.see(_works_waiting)
 	_counted_from.see(board_waiting())
+	_counted_from.see(trader.waiting())
 	return _counted_from.changed()
 
 
@@ -609,8 +631,7 @@ func _buy_on(on: Page, index: int) -> void:
 	(colony_scroll if on == Page.COLONY else upgrades_scroll).ensure_control_visible(row)
 	if row.affordable():
 		_simulation.camp.buy_upgrade(row.id)
-		_asked_ids.append(row.id)
-		_asked_ticks.append(_simulation.tick)
+		_asks.add(row.id, _simulation.tick)
 
 
 ## The tab showing (or the one that will show when the window next opens).
@@ -624,6 +645,8 @@ func set_page(which: Page) -> void:
 	var opening: bool = which == Page.WORKS and _page != which
 	if which == Page.BOARD and _page != which:
 		board.shown()
+	if which == Page.TRADER:
+		trader.shown()
 	_page = which
 	heroes.drop_choice()
 	if opening:
@@ -639,6 +662,8 @@ func _shown() -> void:
 		_open_works()
 	if _page == Page.BOARD:
 		board.shown()
+	if _page == Page.TRADER:
+		trader.shown()
 	_follow_room()
 	var holder: UiWindow = window()
 	if holder != null and not holder.resized.is_connected(_keep_whole):
@@ -722,11 +747,14 @@ func _build_heroes(simulation: Simulation, world: World) -> void:
 	_show_page()
 
 
-## A tab's button shows its tab; the Board's also brings the camp's board into view.
+## A tab's button shows its tab; the Board's and the Trader's also bring what
+## they are of into view.
 func _on_tab_pressed(which: Page) -> void:
 	set_page(which)
 	if which == Page.BOARD:
 		campsite.show_spot(CampBoard.SPOT)
+	elif which == Page.TRADER and _simulation.trader.is_here():
+		campsite.show_spot(CampTrader.SPOT)
 
 
 ## A tile of the strip shows its tab, a work's on that work, and its place in the camp: the fire
@@ -738,6 +766,8 @@ func _on_tile_picked(id: StringName) -> void:
 			campsite.pan_to(0.0)
 		CampStrip.BOARD:
 			_on_tab_pressed(Page.BOARD)
+		CampReadings.TRADER:
+			_on_tab_pressed(Page.TRADER)
 		_:
 			var work: StringName = id
 			if not works.works_offered().has(id):
@@ -796,8 +826,9 @@ func _fit_at(top: float) -> void:
 	if works != null:
 		works.fit_width(WIDE)
 		_size_to(works_scroll, shelf_tall + foot)
-	if board != null:
+	if trader_scroll != null:
 		_size_to(board_scroll, shelf_tall + foot)
+		_size_to(trader_scroll, shelf_tall + foot)
 
 
 func _size_to(scroll: ScrollContainer, tall: float) -> void:
@@ -866,6 +897,8 @@ func _show_page() -> void:
 		works_scroll.visible = _page == Page.WORKS
 	if board_scroll != null:
 		board_scroll.visible = _page == Page.BOARD
+	if trader_scroll != null:
+		trader_scroll.visible = _page == Page.TRADER
 	for i: int in tab_buttons.size():
 		tab_buttons[i].lit = i == _page
 
@@ -884,6 +917,11 @@ func _on_sim_event(event: SimEvent) -> void:
 		board.pay_moved()
 	if event.kind == SimEvent.Kind.PARTY_WIPED or BoardTab.hears(event.kind):
 		_heard_aside(event)
+		return
+	if TraderTab.hears(event.kind):
+		trader.hear(event)
+		if is_open():
+			campsite.trader.hear(event)
 		return
 	_note_waits(event)
 	if event.kind == SimEvent.Kind.BATCH_FIRED or event.kind == SimEvent.Kind.WORKSHOP_BUILT:
@@ -905,7 +943,7 @@ func _bought(event: SimEvent) -> void:
 	if event.source_id < 0 or event.source_id >= rows.size():
 		return
 	var row: ShopRow = rows[event.source_id]
-	var players: bool = _take_ask(row.id, event.tick)
+	var players: bool = _asks.take(row.id, event.tick)
 	if _world != null and not _world.may_animate(event):
 		return  # a stale purchase: the row simply shows the truth
 	row.start_flash(event.amount)
@@ -956,22 +994,3 @@ func _raised(event: SimEvent) -> void:
 		moment.announce_picture(
 			beacon.body.texture, def.stage_names[index], def.stage_lines[index], event
 		)
-
-
-## True when the purchase of [param upgrade] heard at [param tick] is one the player asked for (an
-## ask the simulation applied on the tick after it was made); that ask is then forgotten.
-func _take_ask(upgrade: StringName, tick: int) -> bool:
-	_forget_asks(tick - 1)
-	for i: int in _asked_ids.size():
-		if _asked_ids[i] == upgrade and _asked_ticks[i] + 1 == tick:
-			_asked_ids.remove_at(i)
-			_asked_ticks.remove_at(i)
-			return true
-	return false
-
-
-## Forgets every ask made before tick [param before]: the simulation has applied it, bought or not.
-func _forget_asks(before: int) -> void:
-	while not _asked_ticks.is_empty() and _asked_ticks[0] < before:
-		_asked_ids.remove_at(0)
-		_asked_ticks.remove_at(0)

@@ -1,10 +1,10 @@
 class_name CampWatch
 extends FramePiece
 ## What the Camp has running, on the frame of the screen under the goals: a [CampTile] for each
-## batch and trip under way, with its bar, and for each thing that waits for the player, in gold,
-## two to a row. A click on one opens the Camp at it ([signal picked]). The draught has its own
-## mark ([DraughtMark]), and what only stands (a request part done, the Beacon short of firebrick)
-## is left to the Camp's strip.
+## batch and trip under way and the trader while he is here, with its bar, and for each thing
+## that waits for the player, in gold, two to a row. A click on one opens the Camp at it
+## ([signal picked]). The draught has its own mark ([DraughtMark]), and what only stands (a
+## request part done, the Beacon short of firebrick) is left to the Camp's strip.
 ##
 ## Hidden while nothing runs or waits, with the goals ([kbd]G[/kbd]), and while the Camp is open,
 ## whose strip says the same.
@@ -12,7 +12,12 @@ extends FramePiece
 signal picked(tile_id: StringName)
 
 const SHOWN: Array[StringName] = [
-	&"kiln", &"apothecary", CampStrip.BEACON, CampStrip.GATHERING, CampStrip.BOARD
+	&"kiln",
+	&"apothecary",
+	CampStrip.BEACON,
+	CampStrip.GATHERING,
+	CampStrip.BOARD,
+	CampReadings.TRADER
 ]
 const ACROSS: int = 2
 const GAP: float = 2.0

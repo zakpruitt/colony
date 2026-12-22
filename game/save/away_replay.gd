@@ -176,6 +176,7 @@ func _note_waiting() -> void:
 	for id: StringName in payable:
 		report.stages_payable[id] = simulation.works.stage(id)
 	report.draught_waits = DraughtWords.waits(simulation)
+	report.trader_here = simulation.trader.is_here()
 
 
 ## The microskill the missed quests needed most often, or &"" if none was missed. A tie goes

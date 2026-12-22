@@ -1103,13 +1103,17 @@ loads on either with the same progress.
   step) when a guardian is beaten in it. Refused by name: an unknown request or area, a request in two
   places, a progress outside 0 to its count, a wait below 0, an area not among `open_areas`, and
   a `GUARDIAN` request for an area not in `guardians_beaten` (`requests.places[i].…`).
-- **The trader (spec 279).** `Simulation.trader` (`Trader`, `sim/party/trader.gd`) is stepped last
+- **The trader (specs 279, 280).** `Simulation.trader` (`Trader`, `sim/party/trader.gd`) is stepped last
   (`apply`), on ticks alone: unknown until `Works.great.any()`, then gone and here by turns
   (`FIRST_MINUTES`, `STAY_MINUTES`, `AWAY_MINUTES`). As he comes he draws `PLACES` offers from
   `data/trades` (`TradeDef`), forked from the seed and the tick. `trade(place)` is asked and applied on
   the next step. Events: `TRADER_CAME` (`amount` the ticks he stays), `TRADER_LEFT` (`amount` the offers
   taken), `TRADE_DONE` (`source_id` the place, `target_id` the trade's place in `Content.trade_ids()`,
   `amount` what he gave). He adds a hash part, and `TraderSave` a `trader` key, only once known.
+  On screen `ShopWindow`'s one listener hands his events to `TraderTab` (three `TradeCard`s, read at
+  most four times a second while shown) and, open, to `CampTrader`, his figure in the scene;
+  `TradeWords` words him everywhere. `CampReadings.TRADER` is a tile of the frame's watch only:
+  `CampStrip.TILES` has no room for a seventh.
 - **The Works tab (specs 256, 266).** `WorksTab` (`game/ui/windows/works_tab.gd`) is the Camp's
   fifth tab, view only, and keeps only a row and which panel shows. The row is one quiet
   `UiButton` a work (`work_buttons`, as `works_offered()` has them): every workshop in
