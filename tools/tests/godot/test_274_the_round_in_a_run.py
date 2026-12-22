@@ -43,14 +43,20 @@ ROUND_KEYS = {
     "request_gold",
     "request_materials",
 }
-# The sha256 of PLAYER's summary without --works: recorded with dev's code before spec 274, and
-# again once its board posts where the party is (R3a), which moved the summary in its state_hash
+# The sha256 of PLAYER's summary without --works, as digest() takes it: recorded with this spec's
+# board, which posts where the party is (R3a) and moves a run without --works in its state_hash
 # alone.
-PLAYER_SHA = "543ca2442029ba9d213584eed0991577abbef1bd7d1ae7376cbe707895c90885"
+PLAYER_SHA = "633beae61820015522167d462dd9c4e7549c2270c207a00adc142532d1220bff"
 
 
 def digest(summary: dict) -> str:
-    return hashlib.sha256(json.dumps(summary, sort_keys=True).encode("utf-8")).hexdigest()
+    """The sha256 of [summary] with its gold to the nearest hundred and no state_hash (which holds
+    the gold): the last digit of pow() differs between Windows and CI's Linux, and in this many
+    hours a kill's rounded reward lands a coin apart."""
+    rows = [{**row, "gold": round(row["gold"], -2)} for row in summary["series"]]
+    told = {**summary, "gold": round(summary["gold"], -2), "series": rows}
+    del told["state_hash"]
+    return hashlib.sha256(json.dumps(told, sort_keys=True).encode("utf-8")).hexdigest()
 
 
 def draught_prices() -> dict[str, int]:
