@@ -6,7 +6,7 @@ extends Control
 ## A posted request leads with what it asks in the area's light ([member asks]), followed by
 ## its line ([member words], [code]soft[/code]), a [UiBar] and its count
 ## ([code]37 / 120[/code]), what it pays ([member pays]) with its material's icon, and one
-## [member button]. Not done, the button is [code]Take down[/code]: a first click arms it
+## [member button]. Not done, the button is [code]Skip[/code]: a first click arms it
 ## ([code]Sure?[/code]) for [constant ARM_SECONDS], and only an armed click asks. Done, the plate
 ## is edged in [code]gold[/code], the pin is gold, the bar full and gold, and the button is
 ## [code]Hand in[/code], in gold. An empty place shows the bare pin and when a new request comes,
@@ -25,13 +25,13 @@ const TOP: float = 10.0
 const GAP: int = RosterCard.GAP
 ## The pin: its size in UI pixels.
 const PIN: Vector2 = Vector2(4, 4)
-## Seconds an armed [code]Take down[/code] waits for its second click.
+## Seconds an armed [code]Skip[/code] waits for its second click.
 const ARM_SECONDS: float = 3.0
 ## Seconds a gain rises from the note, and how far, in UI pixels.
 const RISE_SECONDS: float = 0.9
 const RISE: float = 14.0
 ## The words of the button, and of an empty place.
-const TAKE_DOWN: String = "Take down"
+const SKIP: String = "Skip"
 const SURE: String = "Sure?"
 const HAND_IN: String = "Hand in"
 const WAIT_LINE: String = "A new request in %s"
@@ -122,7 +122,7 @@ func setup(at: int, width: float) -> void:
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	foot.alignment = BoxContainer.ALIGNMENT_END
 	_body.add_child(foot)
-	button = UiButton.new(TAKE_DOWN)
+	button = UiButton.new(SKIP)
 	button.name = "Button"
 	ButtonRoom.tighten(button, RosterCard.SWAP_PAD_Y)
 	button.pressed.connect(clicked.emit)
@@ -165,7 +165,7 @@ func show_request(
 		button.text = HAND_IN
 		button.offers = true
 	elif _armed < 0.0:
-		button.text = TAKE_DOWN
+		button.text = SKIP
 		button.offers = false
 
 
@@ -180,25 +180,25 @@ func show_empty(seconds: float) -> void:
 	WindowText.set_text(wait_label, WAIT_LINE % UiFormat.hours_minutes(seconds))
 
 
-## True while the [code]Take down[/code] button is armed.
+## True while the [code]Skip[/code] button is armed.
 func is_armed() -> bool:
 	return _armed >= 0.0
 
 
-## Arms the [code]Take down[/code] button for [constant ARM_SECONDS].
+## Arms the [code]Skip[/code] button for [constant ARM_SECONDS].
 func arm() -> void:
 	_armed = ARM_SECONDS
 	button.text = SURE
 	button.offers = true
 
 
-## Takes the arm off: the button reads Take down again.
+## Takes the arm off: the button reads Skip again.
 func disarm() -> void:
 	if _armed < 0.0:
 		return
 	_armed = -1.0
 	if not done:
-		button.text = TAKE_DOWN
+		button.text = SKIP
 		button.offers = false
 
 

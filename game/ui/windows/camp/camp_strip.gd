@@ -72,7 +72,7 @@ func setup(simulation: Simulation) -> void:
 
 func add_tips(tips: UiTip) -> void:
 	for tile: CampTile in tiles:
-		tips.attach(tile, CampReadings.tip(tile.id), tile.title.text)
+		_readings.add_tip(tips, tile)
 	tips.attach(button, func() -> String: return BUTTON_TIPS[button.text])
 
 
@@ -81,6 +81,26 @@ func tile_of(id: StringName) -> CampTile:
 		if tile.id == id:
 			return tile
 	return null
+
+
+## Lights the tile of what the Camp shows on tab [param page], [param work] on the Works tab;
+## none when no tile stands for it.
+func light(page: ShopWindow.Page, work: StringName) -> void:
+	var at: StringName = &""
+	match page:
+		ShopWindow.Page.HEROES:
+			at = GATHERING
+		ShopWindow.Page.BOARD:
+			at = BOARD
+		ShopWindow.Page.WORKS:
+			at = BEACON if work == work_of(BEACON) else work
+	for tile: CampTile in tiles:
+		tile.lit = tile.id == at and (at != BEACON or work == work_of(BEACON))
+
+
+## The work the tile [param id] opens: its own, or the great work it speaks of now.
+func work_of(id: StringName) -> StringName:
+	return CampReadings.great_work(_simulation.works) if id == BEACON else id
 
 
 ## Brings every tile and the button up to date with the simulation.

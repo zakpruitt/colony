@@ -1,9 +1,10 @@
 class_name WorksTab
 extends VBoxContainer
 ## The Camp window's Works tab: every work of the camp, one at a time. On top a row of quiet
-## buttons, a button a work ([method works_offered]): the workshops in [method Content.workshop_ids]
-## order, then the great works in [method Content.great_work_ids] order, a great work only once it
-## can be seen ([method GreatWorkPanel.seen]), and between them the draughts ([DraughtsPanel]) once
+## buttons, a button a work ([method works_offered]): the workshops in the order of the Camp's strip
+## ([constant CampReadings.WORKSHOPS]), then the great works in [method Content.great_work_ids]
+## order, a great work only once it can be seen ([method GreatWorkPanel.seen]), and between them
+## the draughts ([DraughtsPanel]) once
 ## they are offered ([method DraughtWords.offered]). The work showing is underlined as the open tab
 ## is; a workshop whose area is not open is [code]faint[/code], and still chosen by a click. A work
 ## that waits ([method waiting]) carries the gold tag a tab's button does, with 1. Under the row, a
@@ -22,7 +23,8 @@ const GAP: int = 6
 const ROW_GAP: int = 12
 ## Leave space for the Beacon pictures, two lines per benefit and the work selector.
 const PICTURE_ROOM: float = 252.0
-## UI pixels a tag stands in from its button's top right corner, as on a tab's button.
+## UI pixels a tag stands in from its button's right. It stands level with the button's top: what
+## the tab scrolls in cuts off anything higher.
 const PIN_IN: float = 6.0
 
 ## The row's buttons, as [method works_offered] has them.
@@ -71,7 +73,7 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule.custom_minimum_size.y = 1
 	add_child(rule)
-	for id: StringName in Content.workshop_ids():
+	for id: StringName in _workshops():
 		var panel := WorkshopPanel.new()
 		add_child(panel)
 		panel.setup(simulation, world, id)
@@ -153,7 +155,7 @@ func advance(delta: float) -> void:
 		var tag: UiBadge = _tags[i]
 		if not tag.visible:
 			continue
-		var at := Vector2(_buttons[i].size.x - PIN_IN, -PIN_IN)
+		var at := Vector2(_buttons[i].size.x - PIN_IN, 0.0)
 		if tag.position != at:
 			tag.position = at
 		tag.advance(delta)
@@ -178,7 +180,7 @@ func hear(event: SimEvent) -> void:
 ## ([constant DraughtsPanel.ID]) stand between, once offered.
 func works_offered() -> Array[StringName]:
 	var offered: Array[StringName] = []
-	offered.assign(Content.workshop_ids())
+	offered.assign(_workshops())
 	if DraughtWords.offered(_simulation.works):
 		offered.append(DraughtsPanel.ID)
 	for id: StringName in Content.great_work_ids():
@@ -264,6 +266,15 @@ static func waiting(works: Works, idle: Array[StringName], payable: Array[String
 			payable.append(id)
 
 
+## Every workshop: those of the strip in its order, then any other.
+static func _workshops() -> Array[StringName]:
+	var ids: Array[StringName] = CampReadings.WORKSHOPS.duplicate()
+	for id: StringName in Content.workshop_ids():
+		if not ids.has(id):
+			ids.append(id)
+	return ids
+
+
 func _add_work(row: HBoxContainer, id: StringName, called: String, panel: Control) -> void:
 	var button := UiButton.new(called)
 	button.quiet = true
@@ -303,12 +314,12 @@ func _show(work_id: StringName) -> void:
 			_panels[i].visible = shown
 
 
-## The first workshop whose area is open, else the first work.
+## The first workshop whose area is open, else the first, in content order: the first to open.
 func _first() -> StringName:
 	for id: StringName in Content.workshop_ids():
 		if _simulation.expedition.travel.is_open(Content.workshop(id).opened_by):
 			return id
-	return _ids[0]
+	return Content.workshop_ids()[0]
 
 
 ## Shows the buttons of the works offered, a workshop whose area is not open in faint, when

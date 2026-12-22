@@ -11,8 +11,8 @@ const PULSE_SECONDS: float = 0.8
 ## The tag's height, and the space either side of its number, in UI pixels.
 const HEIGHT: float = 13.0
 const PAD: float = 3.0
-## How much of the tag is gold in the dim half of its pulse.
-const DIM_SHARE: float = 0.35
+## How much of the tag is gold in the dim half of its pulse: enough to read its number by.
+const DIM_SHARE: float = 0.65
 
 ## The number the tag shows.
 var count: int = 0:

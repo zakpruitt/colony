@@ -144,19 +144,20 @@ func test_r3_a_row_to_choose() -> void:
 	var tab: WorksTab = await _open_tab(main)
 	var shop: ShopWindow = main.hud.shop
 	# The Beacon is not offered before the kiln is built.
-	assert_eq(tab.works_offered(), [APOTHECARY, KILN] as Array[StringName], "two works")
-	assert_eq(_row_texts(tab), ["Apothecary", "Kiln"] as Array[String], "two buttons")
+	assert_eq(tab.works_offered(), [KILN, APOTHECARY] as Array[StringName], "two works")
+	assert_eq(_row_texts(tab), ["Kiln", "Apothecary"] as Array[String], "two buttons")
 	tab.choose(BEACON)
 	assert_ne(tab.chosen(), BEACON, "the Beacon cannot be chosen unseen")
 	sim.works.restore_workshop(KILN, 1, 1, 1000, 0)
 	_frame(main, 0)
 	await _frames()
-	assert_eq(tab.works_offered(), [APOTHECARY, KILN, BEACON] as Array[StringName], "three")
-	assert_eq(_row_texts(tab), ["Apothecary", "Kiln", "The Beacon"] as Array[String], "in order")
+	assert_eq(tab.works_offered(), [KILN, APOTHECARY, BEACON] as Array[StringName], "three")
+	assert_eq(_row_texts(tab), ["Kiln", "Apothecary", "The Beacon"] as Array[String], "in order")
 	assert_eq(tab.work_buttons.size(), 3, "a button a work")
 	# The underline moves with a click.
 	var row: Control = tab.work_buttons[0].get_parent() as Control
 	for work: StringName in [APOTHECARY, BEACON, KILN]:
+		await _frames()  # the panel shown last is laid out before the next click
 		_click(main, _button_of(tab, work))
 		_frame(main, 0)
 		assert_eq(tab.chosen(), work, "%s: chosen by a click" % work)

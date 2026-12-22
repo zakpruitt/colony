@@ -252,7 +252,6 @@ func test_r7_the_rank_covers_nothing_built() -> void:
 		var plate: Rect2 = scene.rank_plate.get_rect()
 		assert_true(Rect2(Vector2.ZERO, scene.size).encloses(plate), "%s: in the scene" % room)
 		assert_false(plate.intersects(scene.beacon.box.get_rect()), "%s: the Beacon" % room)
-		assert_false(plate.intersects(scene.party_line.get_rect()), "%s: the line" % room)
 		main.free()
 
 

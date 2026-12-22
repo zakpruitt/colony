@@ -748,8 +748,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   Under the scene, on every tab, stands `ShopWindow.strip` (`CampStrip`): a `CampTile` a thing the
   camp runs, and the button of `CampRound`, which notes a trip as it is collected (the simulation
   forgets it) so its hero can be sent there again; `RosterTab.trips` is the same one. Every share
-  comes from `CampProgress`. In the scene `CampBars` stands the bars at the feet of what they
-  measure, and `CampRankPlate` shows `CampRank`, worked out four times a second at most.
+  comes from `CampProgress`. `CampStrip.light` lights the tile of what the tab shows, and
+  `CampReadings.great_work` picks which great work their one tile speaks of and opens. In the scene
+  `CampBars` stands the bars, wordless, at the feet of what they measure, and `CampRankPlate` shows `CampRank`, worked out four times a second at most.
   What a tile says is worded by `CampReadings`, for the strip and for `Hud.camp_watch` (`CampWatch`),
   the frame's plate of what runs, which looks at nothing while it is hidden.
   `CampBoard` stands `camp_board.png` at `board` (340; `CampSpots.REACH` 440) once

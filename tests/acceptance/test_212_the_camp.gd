@@ -436,7 +436,7 @@ func test_r5_a_card_is_a_plain_plate() -> void:
 			"%s: Swap at the right" % what
 		)
 		assert_eq(card.band_drawn, Rect2(), "%s: not lit" % what)
-	for heading: Label in [tab.going_heading, tab.bench_heading, tab.waiting_heading]:
+	for heading: Label in [tab.going_heading, tab.bench_heading]:
 		assert_eq(_colour(heading), UiColours.colour(&"soft"), "%s: soft" % heading.text)
 		assert_true(_is_bold(heading), "%s: bold" % heading.text)
 		var rule: ColorRect = tab.rule_after(heading)
@@ -577,7 +577,7 @@ func test_r7_nothing_is_cut() -> void:
 				tab.waiting_heading.get_global_rect().position.y
 				- tab.bench_cards[-1].get_global_rect().end.y
 			)
-			assert_eq(bench_gap, going_gap, "%s: no blank band before Waiting at Camp" % what)
+			assert_eq(bench_gap, going_gap, "%s: no blank band before Ready to join" % what)
 		# The window grows down to the bar's gap, never past it, on either tab.
 		var bar_top: float = main.ui.bar.rect_in(main.ui.room()).position.y
 		for page: ShopWindow.Page in [ShopWindow.Page.UPGRADES, ShopWindow.Page.HEROES]:

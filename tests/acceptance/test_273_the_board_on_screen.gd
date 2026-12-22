@@ -166,7 +166,7 @@ func test_r2_a_note() -> void:
 	assert_gt(gold, 0, "setup: it pays")
 	assert_eq(going.pays.text, "Pays %s gold" % UiFormat.group_thousands(gold), "the pay")
 	assert_false(going.pay_icon.is_visible_in_tree(), "no material: no icon")
-	assert_eq(going.button.text, "Take down", "its button")
+	assert_eq(going.button.text, "Skip", "its button")
 	assert_eq(
 		main.hud.shop.tip.text_for(going.button),
 		"Nothing is paid. The place stays empty for 2 hours.",
@@ -205,7 +205,7 @@ func test_r2_a_note() -> void:
 	for i: int in 15:
 		_frame(main, 0)
 	assert_false(going.is_armed(), "the arm lapses at 3 seconds")
-	assert_eq(going.button.text, "Take down", "and the button is back")
+	assert_eq(going.button.text, "Skip", "and the button is back")
 	_frame(main, 1)
 	assert_eq(sim.requests.request_at(0), KILLS, "a lapsed arm takes nothing down")
 	main.free()

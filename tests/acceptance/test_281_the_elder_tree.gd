@@ -88,7 +88,6 @@ func test_r3_at_the_camp() -> void:
 		var scene: CampScene = main.hud.shop.campsite
 		assert_eq(scene.bars.bars[TREE].visible, stage < 4, "a bar while there is a next")
 		if stage == 1:
-			assert_eq(scene.bars.words[TREE].text, "15 / 30")
 			assert_almost_eq(scene.bars.bars[TREE].fraction, 0.5, 0.02)
 			scene.pan_to(CampSpots.at(TREE))
 			for i: int in PAN_FRAMES:
@@ -126,16 +125,11 @@ func test_r3_nothing_is_written_over_what_stands() -> void:
 	var main: Main = _with_tree(4, 0, 1, ROOM_SMALL)
 	var tree: CampTree = await _see_tree(main)
 	var scene: CampScene = main.hud.shop.campsite
-	assert_true(scene.party_line.visible, "said as the Camp opens")
 	scene.pan_to(CampSpots.at(TREE))
 	_frame(main, 0)
 	await _frames()
 	assert_gt(scene.pan, 0.0, "setup: slid along")
-	assert_false(scene.party_line.visible, "not over the Beacon's lamp")
-	assert_false(scene.rank_plate.get_rect().intersects(tree.box.get_rect()), "nor the rank")
-	scene.look_from_start()
-	_frame(main, 0)
-	assert_true(scene.party_line.visible, "back at the start")
+	assert_false(scene.rank_plate.get_rect().intersects(tree.box.get_rect()), "not the rank")
 
 
 func test_r4_on_the_works_tab() -> void:

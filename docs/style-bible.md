@@ -1043,7 +1043,7 @@ fades in as it shows; nothing else is see-through.
   above the button's bottom; off, `faint` text and no dashes. It is padded and sized as any button.
 - **A key cap** is `soft` text on `fill` with an `edge` border, two pixels of it below (`faint` text on a
   button that is off).
-- **A marker** (`UiBadge`) is a bold `fill` number on a `gold` tag that pulses between full and 35% in two
+- **A marker** (`UiBadge`) is a bold `fill` number on a `gold` tag that pulses between full and 65% in two
   steps, lifting a pixel on the beat.
 - **A bar** (`UiBar`) is thin light on a track, and still: a `mid` track with no border, the fill in the
   colour it is given (`bone` if none) from the left in whole pixels (at least one for any fraction above
@@ -1068,7 +1068,7 @@ fades in as it shows; nothing else is see-through.
   one `bone` text over a 2-pixel `bone` line, off `faint`; the plain weight.
 - **A scroll bar** is a `fill` track with a grabber 3 pixels wide: `edge`, `faint` under the mouse,
   `soft` held.
-- **A blink** is two steps, whole and 35% (as the marker pulses), 0.4 s each, on the bars' clock
+- **A blink** is two steps, whole and 35%, 0.4 s each, on the bars' clock
   (`UiBar.step()`, `FramePiece.blink_dim`), so everything that blinks blinks together. A bar does not
   follow the clock; a piece of the frame that paints its own tube still draws it again as the clock
   steps, while it is seen and holds something.

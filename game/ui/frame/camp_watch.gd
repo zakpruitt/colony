@@ -107,8 +107,7 @@ func refresh() -> void:
 
 func add_tips(tips: UiTip) -> void:
 	for tile: CampTile in tiles:
-		var said: String = CampReadings.tip(tile.id) + " Click to open the Camp there."
-		tips.attach(tile, said, tile.title.text)
+		_readings.add_tip(tips, tile, " Click to open the Camp there.")
 
 
 ## True while the goals are shown and the Camp is closed.
@@ -119,9 +118,12 @@ func _has_room() -> bool:
 ## True when a goal showing asks to build what the tile [param id] would: a workshop's first level
 ## or a great work's next stage, now to be paid for.
 func _said_above(id: StringName) -> bool:
+	var work: StringName = id
+	if id == CampStrip.BEACON:
+		work = CampReadings.great_work(_simulation.works)
 	for i: int in _goals.count():
 		var goal: Goals.Goal = _goals.goal_at(i)
-		if goal.work != id or goal.celebrate > 0.0 or not CampGoal.is_payable(goal):
+		if goal.work != work or goal.celebrate > 0.0 or not CampGoal.is_payable(goal):
 			continue
 		return goal.target == 1 or not CampReadings.WORKSHOPS.has(id)
 	return false

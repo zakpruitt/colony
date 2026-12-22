@@ -1,7 +1,7 @@
 class_name PetRow
 extends MarginContainer
 ## One pet's card on the Camp's Pets tab ([PetsTab]). The pet stands at the left, beside
-## its name and a line about it, with the button at the lower right as on a hero's card.
+## its name and a line about it, with the button at the right.
 ##
 ## A pet found shows its picture, its name in its colour, what it does with its numbers read
 ## from its data ([method does_text]) and [code]Take along[/code]. While it goes down with the
@@ -84,7 +84,7 @@ func _init(id: StringName) -> void:
 	button.name = "Take"
 	# A button sizes itself to its words as it readies: the room is given after that.
 	button.ready.connect(func() -> void: button.custom_minimum_size.x = ShopRow.BUTTON_WIDE)
-	button.size_flags_vertical = Control.SIZE_SHRINK_END
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ButtonRoom.tighten(button, RosterCard.SWAP_PAD_Y)
 	row.add_child(button)
 

@@ -68,10 +68,10 @@ func test_r1_on_the_works_tab() -> void:
 	var panel: DraughtsPanel = await _draughts_open(main, 18)
 	assert_eq(
 		tab.works_offered(),
-		[APOTHECARY, KILN, DRAUGHTS, &"elder_tree"] as Array[StringName],
+		[KILN, APOTHECARY, DRAUGHTS, &"elder_tree"] as Array[StringName],
 		"after the workshops, before the great works"
 	)
-	var row: Array[String] = ["Apothecary", "Kiln", "Draughts", "The Elder Tree"]
+	var row: Array[String] = ["Kiln", "Apothecary", "Draughts", "The Elder Tree"]
 	assert_eq(_row_texts(tab), row, "the row")
 	assert_eq(tab.chosen(), DRAUGHTS, "chosen")
 	assert_true(panel.is_visible_in_tree(), "its panel shows")

@@ -120,7 +120,6 @@ func test_r4_he_stands_in_the_camp() -> void:
 	var stay: UiBar = scene.bars.bars[CampTrader.SPOT]
 	assert_true(stay.is_visible_in_tree())
 	assert_almost_eq(stay.fraction, 0.5, 0.03)
-	assert_eq(scene.bars.words[CampTrader.SPOT].text, "2:00")
 	assert_eq(_camp_tip(main, trader.box), PackedStringArray(["The trader", "Leaves in 2:00"]))
 	trader.picked.emit()
 	assert_eq(main.hud.shop.page(), ShopWindow.Page.TRADER)
