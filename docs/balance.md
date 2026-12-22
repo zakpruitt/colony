@@ -2071,3 +2071,24 @@ No milestone moves by more than 1% on the mean against spec 274's runs, and its 
 on its edge as before (10.0% against runs with neither knacks nor trader). His gold is next to nothing as
 the player takes it only while it gathers in an early area, where an average kill is worth little. He
 mostly turns embers, of which the late party has hundreds of thousands, into tonics.
+
+## After spec 281: the Elder Tree
+
+The run waters the tree (`TreePlayer`): half of every tonic the store takes in is set aside for the next
+stage, and draughts are poured from the rest. Same command as after spec 274, seeds 1, 2 and 3, on
+2026-12-22; `--no-tree` gives it nothing, and on seed 2 is the run after spec 279 exactly.
+
+| Stage | Tonics | Target | Seed 1 | Seed 2 | Seed 3 | Mean |
+|---|---|---|---|---|---|---|
+| Seedling | 12 | 10 to 30 h | 18 | 24 | 18 | 20.0 |
+| Young tree | 30 | 45 to 90 h | 64 | **108** | 70 | 80.7 |
+| Full crown | 80 | 100 to 180 h | 166 | 172 | 166 | 168.0 |
+| In blossom | 200 | 200 to 300 h | 250 | 258 | 250 | 252.7 |
+
+What it costs is draughts: one runs 43% of the time over hours 100 to 300, where it ran 54% with no
+tree, and 14% of the apothecary's first 30 hours, where it ran 28%. Those are under spec 274's bands (45 to
+70% and 15 to 35%), by this player's choice to halve what it pours. Against the runs with the trader and
+no tree, the Camp is maxed 1.4% later and every other milestone moves by 1% or less.
+
+At first the middle stages asked 40 and 90 and the last 180, and came at 96 and 179 hours on the mean; the
+whole is the same 322 tonics.

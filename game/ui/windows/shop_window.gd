@@ -212,7 +212,8 @@ func setup(simulation: Simulation, world: World) -> void:
 	campsite.things.thing_picked.connect(_on_thing_picked)
 	for id: StringName in campsite.workshops:
 		campsite.workshops[id].picked.connect(show_work.bind(id))
-	campsite.beacon.picked.connect(show_work.bind(CampBeacon.BEACON))
+	for work: CampGreatWork in campsite.great_works:
+		work.picked.connect(show_work.bind(work.id))
 	campsite.pets.picked.connect(set_page.bind(Page.PETS))
 	campsite.board.picked.connect(set_page.bind(Page.BOARD))
 	campsite.trader.picked.connect(set_page.bind(Page.TRADER))
@@ -978,19 +979,12 @@ func _heard_aside(event: SimEvent) -> void:
 		campsite.board.hear(event)
 
 
-## A stage of the Beacon raised: heard fresh while the Camp is open, the Beacon swells in its new
-## look and a banner names the stage, its line under it.
+## A stage of a great work raised: heard fresh while the Camp is open, it swells in its new look
+## and a banner names the stage.
 func _raised(event: SimEvent) -> void:
 	works.hear(event)
 	if not is_open() or (_world != null and not _world.may_animate(event)):
 		return
-	var def: GreatWorkDef = Content.great_work(CampBeacon.BEACON)
-	if Content.great_work_ids().find(CampBeacon.BEACON) != event.source_id or def == null:
-		return
-	var beacon: CampBeacon = campsite.beacon
-	beacon.swell()
-	var index: int = event.amount - 1
-	if moment != null and index >= 0 and index < def.stages():
-		moment.announce_picture(
-			beacon.body.texture, def.stage_names[index], def.stage_lines[index], event
-		)
+	for work: CampGreatWork in campsite.great_works:
+		if Content.great_work_ids().find(work.id) == event.source_id:
+			work.announce(event, moment)

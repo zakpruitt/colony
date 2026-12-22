@@ -230,6 +230,7 @@ func test_r6_still_panels_neither_word_nor_draw() -> void:
 		await _still_panel(main)
 	# A finished Beacon no longer shows the store.
 	main.simulation.works.great.restore(BEACON, 4)
+	_frame(main, 0, 0.5)  # the camp's rank is worked out a few times a second
 	await _see_work(main, BEACON)
 	main.simulation.works.restore_material(&"firebrick", 160)
 	await _still_panel(main)

@@ -179,6 +179,7 @@ func _ready() -> void:
 	add_child(ambience)
 	ambience.setup(labyrinth_view)
 	ambience.beacon.setup(simulation, listeners)
+	ambience.drift.setup(simulation, listeners)
 	# Props stand on the floor behind the characters.
 	side_props = SideProps.new()
 	side_props.name = "SideProps"

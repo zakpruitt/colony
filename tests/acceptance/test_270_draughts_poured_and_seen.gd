@@ -68,10 +68,11 @@ func test_r1_on_the_works_tab() -> void:
 	var panel: DraughtsPanel = await _draughts_open(main, 18)
 	assert_eq(
 		tab.works_offered(),
-		[APOTHECARY, KILN, DRAUGHTS] as Array[StringName],
-		"after the workshops"
+		[APOTHECARY, KILN, DRAUGHTS, &"elder_tree"] as Array[StringName],
+		"after the workshops, before the great works"
 	)
-	assert_eq(_row_texts(tab), ["Apothecary", "Kiln", "Draughts"] as Array[String], "the row")
+	var row: Array[String] = ["Apothecary", "Kiln", "Draughts", "The Elder Tree"]
+	assert_eq(_row_texts(tab), row, "the row")
 	assert_eq(tab.chosen(), DRAUGHTS, "chosen")
 	assert_true(panel.is_visible_in_tree(), "its panel shows")
 	_says(panel.heading, "Draughts", UiColours.BONE, "the heading")
@@ -360,6 +361,7 @@ func test_r5_counted() -> void:
 	saved.drain_events()
 	saved.works.restore_workshop(APOTHECARY, 1, 1, BATCH_LONG, 0)
 	saved.works.restore_material(TONIC, 12)
+	saved.works.great.restore(&"elder_tree", 4)  # tonics can only be poured
 	var main: Main = _main_of(saved, ROOM_LARGE)
 	var shop: ShopWindow = main.hud.shop
 	assert_eq(shop.works_waiting(), 1, "a draught can be poured: 1 waits")

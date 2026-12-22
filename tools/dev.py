@@ -25,7 +25,7 @@
                             [--travel] [--recruit] [--farm=AREA] [--rotate] [--gather]
                             [--save=FILE] [--write-save=FILE] [--stop-beaten=AREA]
                             [--pet=ID] [--works] [--works-look=H] [--no-knacks] [--no-round]
-                            [--no-trader]
+                            [--no-trader] [--no-tree]
                             [--series=E] [--table]
                                          run the simulation headless, print a JSON summary
                                          (--table: its rows every E minutes as text)
@@ -1718,6 +1718,7 @@ def command_sim(args: argparse.Namespace) -> int:
         ("--no-knacks", args.no_knacks),
         ("--no-round", args.no_round),
         ("--no-trader", args.no_trader),
+        ("--no-tree", args.no_tree),
     ):
         if given and not args.works:
             print(f"{name} leaves out part of the round --works plays: give --works too")
@@ -2115,6 +2116,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-trader",
         action="store_true",
         help="with --works, trade nothing with the camp's trader",
+    )
+    sim.add_argument(
+        "--no-tree",
+        action="store_true",
+        help="with --works, give the Elder Tree no tonics",
     )
     sim.add_argument("--save", metavar="FILE", help="start from this save (JSON) instead")
     sim.add_argument("--write-save", metavar="FILE", help="write the save of the run's end here")

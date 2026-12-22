@@ -44,6 +44,8 @@ var request_gold: int = 0
 var request_materials: Dictionary[String, int] = {}
 ## The camp's trader, dealt with at the same look.
 var trader: TraderPlayer
+## The Elder Tree, watered at the same look.
+var tree: TreePlayer
 ## Ticks a draught was running.
 var _draught_ticks: int = 0
 ## How many of the --series rows have been given the round's columns.
@@ -53,9 +55,11 @@ var _rows: int = 0
 var _knacks: Dictionary[StringName, StringName] = {}
 
 
-func _init(plays: bool, trades: bool) -> void:
+func _init(plays: bool, trades: bool, waters: bool) -> void:
 	playing = plays
 	trader = TraderPlayer.new(plays and trades)
+	tree = TreePlayer.new(plays and waters)
+	trader.never = &"" if waters else TreePlayer.TREE
 	for id: StringName in Content.hero_class_ids():
 		_knacks[id] = Content.hero_class(id).knack if plays else &""
 	for id: StringName in Content.find_ids():
@@ -94,14 +98,17 @@ func build(sim: Simulation, kiln_gold: int) -> bool:
 	return true
 
 
-## Pours the draught of the moment when none runs and the store holds its price, hands in every
+## Waters the tree, pours the draught of the moment when none runs and the store holds its price
+## over what is set aside for the tree, hands in every
 ## request that is done and takes down each one not done in an area the party is not in.
 func play(sim: Simulation) -> void:
 	if not playing:
 		return
+	tree.play(sim)
 	if sim.draughts.running() == &"":
 		var draught: StringName = _draught(sim)
-		if sim.draughts.can_pour(draught):
+		var spare: int = sim.works.material(_tonic()) - tree.aside(sim)
+		if sim.draughts.can_pour(draught) and spare >= Content.draught(draught).price:
 			sim.draughts.pour(draught)
 	for place: int in Requests.PLACES:
 		if sim.requests.done_at(place):
@@ -157,8 +164,10 @@ static func needed(
 func hear(sim: Simulation, events: Array[SimEvent], series: SimSeries, salvage: StringName) -> void:
 	if sim.draughts.running() != &"":
 		_draught_ticks += 1
+	var before: int = tonics
 	for event: SimEvent in events:
 		trader.hear(event)
+		tree.hear(event, _hours(sim.seconds()))
 		match event.kind:
 			SimEvent.Kind.TRIP_FIND:
 				var find: FindDef = Content.find(Content.find_ids()[event.target_id])
@@ -189,6 +198,7 @@ func hear(sim: Simulation, events: Array[SimEvent], series: SimSeries, salvage: 
 					tonics += event.amount
 			SimEvent.Kind.REQUEST_DISMISSED:
 				requests_dismissed += 1
+	tree.save_from(tonics - before)
 	while _rows < series.rows.size():
 		series.rows[_rows]["tonics"] = sim.works.material(_tonic())
 		series.rows[_rows]["draught"] = String(sim.draughts.running())
@@ -208,6 +218,7 @@ func tell(summary: Dictionary) -> void:
 	summary["request_gold"] = request_gold
 	summary["request_materials"] = request_materials
 	trader.tell(summary)
+	tree.tell(summary)
 
 
 ## The draught of the moment (see the class).

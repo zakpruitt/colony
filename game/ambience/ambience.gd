@@ -48,6 +48,8 @@ var rooms := AmbienceRooms.new()
 var seen := AmbienceSeen.new()
 ## The Beacon's stage as the view reads it: how far the light reaches.
 var beacon := BeaconLight.new()
+## What the Elder Tree sends drifting past the party, drawn under the darkness.
+var drift := TreeDrift.new()
 ## The Beacon's stage the light was last set for, -1 before the first; and the share of its reach
 ## the party's light has now, moving to [method BeaconLight.torch_scale].
 var _beacon_at: int = -1
@@ -101,6 +103,9 @@ func _notification(what: int) -> void:
 func setup(view: LabyrinthView) -> void:
 	_view = view
 	position = view.position
+	drift.z_index = DARKNESS_Z - 1
+	drift.z_as_relative = false
+	add_child(drift)
 	_darkness = AmbienceDarkness.new()
 	_darkness.z_index = DARKNESS_Z
 	_darkness.z_as_relative = false
@@ -131,6 +136,7 @@ func advance(delta: float) -> void:
 		var rate: float = (BeaconLight.TORCH_REACH - 1.0) / WIDEN_SECONDS
 		_set_torch(move_toward(_torch, beacon.torch_scale(), delta * rate))
 	_time += delta
+	drift.advance(delta, party_light_position)
 	if _camp_lit:
 		_camp_light.advance(_time)
 	rooms.advance(delta)

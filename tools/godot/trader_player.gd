@@ -18,6 +18,8 @@ var materials: Dictionary[String, int] = {}
 ## What he was given of each material, by id.
 var paid: Dictionary[String, int] = {}
 var gold: int = 0
+## A great work this player never raises (--no-tree): nothing is kept back for it. Empty for none.
+var never: StringName = &""
 
 
 func _init(plays: bool) -> void:
@@ -56,7 +58,7 @@ func tell(summary: Dictionary) -> void:
 	summary["trade_gold"] = gold
 
 
-static func _worth_it(sim: Simulation, id: StringName) -> bool:
+func _worth_it(sim: Simulation, id: StringName) -> bool:
 	var def: TradeDef = Content.trade(id)
 	var held: int = sim.trader.held(def.wants)
 	var left: int = held - sim.trader.wants_of(id)
@@ -70,12 +72,18 @@ static func _worth_it(sim: Simulation, id: StringName) -> bool:
 			if sim.works.level(shop) > 0 and left < needs:
 				return false
 		return true
+	return not _kept_back(sim, def.wants, left)
+
+
+## True when material [param wants], [param left] of it after a trade, is kept back: a great work
+## this player raises still takes it, or the next draught would not be covered.
+func _kept_back(sim: Simulation, wants: StringName, left: int) -> bool:
 	for work: StringName in Content.great_work_ids():
 		var great: GreatWorkDef = Content.great_work(work)
-		if great.material == def.wants and sim.works.stage(work) < great.stages():
-			return false
+		if work != never and great.material == wants and sim.works.stage(work) < great.stages():
+			return true
 	for draught: StringName in Content.draught_ids():
 		var poured: DraughtDef = Content.draught(draught)
-		if poured.material == def.wants and left < poured.price:
-			return false
-	return true
+		if poured.material == wants and left < poured.price:
+			return true
+	return false
