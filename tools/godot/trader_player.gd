@@ -58,7 +58,7 @@ func tell(summary: Dictionary) -> void:
 	summary["trade_gold"] = gold
 
 
-static func _worth_it(sim: Simulation, id: StringName) -> bool:
+func _worth_it(sim: Simulation, id: StringName) -> bool:
 	var def: TradeDef = Content.trade(id)
 	var held: int = sim.trader.held(def.wants)
 	var left: int = held - sim.trader.wants_of(id)
