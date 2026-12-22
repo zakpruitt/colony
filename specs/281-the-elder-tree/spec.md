@@ -19,9 +19,9 @@ to see and changes no number of the fight, the gold or the XP.
   | Stage | Name | Tonics | Seen |
   |---|---|---|---|
   | 1 | Seedling | 12 | "It takes root at camp. A leaf drifts by the party now and then." |
-  | 2 | Young tree | 40 | "It stands taller than a hero. More leaves find their way down." |
-  | 3 | Full crown | 90 | "Its crown shades the camp. Fireflies gather under it." |
-  | 4 | In blossom | 180 | "Petals fall over the camp, and all through the labyrinth." |
+  | 2 | Young tree | 30 | "It stands taller than a hero. More leaves find their way down." |
+  | 3 | Full crown | 80 | "Its crown shades the camp. Fireflies gather under it." |
+  | 4 | In blossom | 200 | "Petals fall over the camp, and all through the labyrinth." |
 
   Raising, saving and the state hash are 257's, unchanged. With it unraised a run is what it was.
 - **R2. The trader knows.** He still offers tonics once the tree is finished, as draughts are poured from

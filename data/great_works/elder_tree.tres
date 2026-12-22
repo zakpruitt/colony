@@ -9,4 +9,4 @@ display_name = "The Elder Tree"
 material = &"tonic"
 stage_names = Array[String](["Seedling", "Young tree", "Full crown", "In blossom"])
 stage_lines = Array[String](["It takes root at camp. A leaf drifts by the party now and then.", "It stands taller than a hero. More leaves find their way down.", "Its crown shades the camp. Fireflies gather under it.", "Petals fall over the camp, and all through the labyrinth."])
-stage_prices = Array[int]([12, 40, 90, 180])
+stage_prices = Array[int]([12, 30, 80, 200])
