@@ -1810,6 +1810,8 @@ def sim_table(summary: dict) -> str:
             lines.append(f"{name} {sim_hours(value)}")
     if "kiln_levels" in summary:
         lines += sim_works_lines(summary)
+    if "apothecary_levels" in summary:
+        lines += sim_round_lines(summary)
     return "\n".join(lines)
 
 
@@ -1821,7 +1823,12 @@ def sim_works_lines(summary: dict) -> list[str]:
     hauled = ", ".join(f"{name} {count}" for name, count in summary["hauled"].items())
     lines.append(f"trips {summary['trips']} (hauled {hauled})")
     lines.append(f"batches {summary['batches']}, firebrick held {summary['firebrick']}")
-    lines += [
+    return lines
+
+
+def sim_round_lines(summary: dict) -> list[str]:
+    """What the camp's second round came to, after the works' lines."""
+    lines = [
         f"apothecary_level {i} {sim_hours(h)}" for i, h in enumerate(summary["apothecary_levels"], 1)
     ]
     lines.append(f"tonics {summary['tonics']}")
