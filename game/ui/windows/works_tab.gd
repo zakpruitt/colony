@@ -20,6 +20,8 @@ signal row_chose(work_id: StringName)
 ## UI pixels between the row and the panel, and between the row's buttons.
 const GAP: int = 6
 const ROW_GAP: int = 12
+## Leave space for the Beacon pictures, two lines per benefit and the work selector.
+const PICTURE_ROOM: float = 252.0
 ## UI pixels a tag stands in from its button's top right corner, as on a tab's button.
 const PIN_IN: float = 6.0
 
@@ -46,6 +48,7 @@ var _row_shown: ShownValues = ShownValues.new()
 
 func _init() -> void:
 	name = "WorksTab"
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override(&"separation", GAP)
 
@@ -55,6 +58,9 @@ func _init() -> void:
 func setup(simulation: Simulation, world: World, width: float) -> void:
 	_simulation = simulation
 	fit_width(width)
+	var scroll := get_parent() as ScrollContainer
+	if scroll != null:
+		scroll.resized.connect(_fit_panels.bind(scroll))
 	var row := HBoxContainer.new()
 	row.name = "Row"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -81,6 +87,19 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 		_add_work(row, id, Content.great_work(id).display_name, panel)
 	_word_row()
 	_show(_first())
+
+
+## The scroll gives this tab the height left under the scene, including when cascaded.
+## Keep the compact minimum until there is room for a third pixel per sprite pixel.
+func _fit_panels(scroll: ScrollContainer) -> void:
+	var large: bool = scroll.size.y >= PICTURE_ROOM
+	for panel: Control in _panels:
+		if panel is WorkshopPanel:
+			(panel as WorkshopPanel).fit_height(large)
+		elif panel is DraughtsPanel:
+			(panel as DraughtsPanel).fit_height(large)
+		else:
+			(panel as GreatWorkPanel).fit_height(large)
 
 
 ## Gives each workshop's batch button and prices their tooltips.
@@ -255,6 +274,7 @@ func _add_work(row: HBoxContainer, id: StringName, called: String, panel: Contro
 	tag.name = "Tag"
 	button.add_child(tag)
 	panel.visible = false
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_ids.append(id)
 	_buttons.append(button)
 	_tags.append(tag)

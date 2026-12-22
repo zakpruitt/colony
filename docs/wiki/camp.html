@@ -256,11 +256,12 @@ Ember Deep</em>. After, it lies in two columns. The left one, from the top: the 
 (<em>Woodpile</em>); the recipe, <em>40 clay + 150 embers &gt; 10 firebrick</em>, each resource with
 its icon, and the real time a batch takes now (<em>2:00</em>, or <em>1:30</em> from the Potter). An
 amount the colony is short of is quieter and says what it holds, <em>(have 12)</em>. Then the state:
-<em>Not built</em>, <em>Idle</em> in gold when the kiln wants a batch, or <em>Firing a batch, done in
+<em>Not built</em>, <em>Idle</em> in gold when you can queue a batch, or <em>Firing a batch, done in
 0:48, 1 more waiting</em>, with the batches held against what the level holds at its right
 (<em>1 / 2</em>) and a bar for the batch in hand under it. The <em>Queue a batch</em> button pays for one, and
-<em>Queue 3</em> beside it, when there is room and resources for more, fills the queue. At their right the queue is
-drawn as slots: the batch in hand, those waiting, the empty ones, and a dot for each a later level brings. When
+<em>Queue 3</em> beside it, when there is room and resources for more, fills the queue. The slots on the right
+show a bright triangle for the batch in hand and two bars for each batch waiting. An outline
+marks an empty slot. A lock means a later level will open it. When
 the button is off the words beside it say why: <em>The kiln is full</em>, <em>Needs 28 more clay</em>, <em>Needs 30 more embers</em> or
 <em>Build the kiln first</em>. The right column has one row a level, with what it gives (<em>Holds 2 batches</em>,
 <em>A batch takes 1:30</em>): a tick for each level built and the gold price of the next, a button
@@ -352,7 +353,7 @@ health above the lower maximum is lost. A running draught is kept in the save.</
 running and its real time left at the top right (<code>Keen draught, 1:12 left</code>, or <code>None
 poured</code>), then a row a draught: its picture, its name, what it gives (<code>Damage and healing +10%
 for 2 hours</code>) and a button with its price (<code>6 tonics</code>), gold while the store holds it.
-A button short of tonics says what it needs under its row (<code>Needs 4 more tonics</code>). With none
+If you need more tonics, the amount appears under the effect (<code>Needs 4 more tonics</code>). With none
 running one press pours; with one running the first press turns the button to <code>Pour over?</code>
 for 3 seconds, and only a second press in that time pours over the one running. While none runs and the
 store holds six tonics, the Camp button, the Works tab and the Draughts button carry a tag.</p>
@@ -394,12 +395,12 @@ board changes a fight, a drop or a price.</p>
 before they forage there again.</em></p>
 <p><strong>On screen.</strong> The Camp window's sixth tab, <strong>Board</strong>, shows the three
 places side by side as pinned notes. Before a guardian falls it says only <em>Beat an area's guardian
-and the Camp will have work for the party.</em> A note shows who asks, what it asks in the area's light
+and the Camp will have work for the party.</em> A note leads with the task in the area's light
 (<em>Kill 120 in Mossy Hollow</em>, <em>Slay 2 champions in ...</em>, <em>Open 3 caches in ...</em>,
-<em>Finish 4 quests in ...</em>, <em>Beat the guardian of ...</em>), a bar with <em>37 / 120</em>, what
+<em>Finish 4 quests in ...</em>, <em>Beat the guardian of ...</em>), then shows who asks, a bar with <em>37 / 120</em>, what
 it pays now (<em>Pays 1,240 gold and 3 tonics</em>, with the material's icon) and one button. Not done,
 the button is <em>Take down</em>: the first click turns it to <em>Sure?</em> for 3 seconds and only a
-second click in that time takes the request down. Done, the note is edged in gold, its bar is full and
+second click in that time takes the request down. Done, the note is edged in gold, its full bar has a tick and
 the button is <em>Hand in</em>, in gold; handing it in bursts the note, floats the gold up from it and
 glints the purse. An empty place shows its pin and <em>A new request in 0:42</em>, in real time. The
 notes are only reworded when something on them can have moved, and their numbers are read at most ten
@@ -438,11 +439,12 @@ economy moves by more than 2%. The numbers are in <code>docs/balance.md</code>, 
 <p>Its light reaches the labyrinth: what each stage does there is on
 <a href="loop.html">The loop</a>, under the stage's black.</p>
 <p><strong>Raising it.</strong> Once the kiln is built, the Works tab's row offers <em>The Beacon</em>,
-which shows alone: <em>The Beacon</em> with <em>stage 2 of 4</em> at its right, then a row a stage with its name and
-what it gives, a tick for each built, a button worded with the next stage's price (<em>300 firebrick</em>,
-lit once the store holds it) and the later prices dim. Under the rows, how far the store is:
-<em>Have 30 of 300 firebrick. 27 more batches.</em> (the kiln's batches still to fire, rounded up), or
-<em>Ready to build.</em> It all shows, in the small window as in the large.</p>
+with the number of stages built at the right. Each of the four parts of the track names a stage and
+says what it gives. A lit part with a tick is built. The next part fills as the kiln fires more
+firebrick. Its price button turns gold when you can build it. Later parts stay dim. In the larger
+window the pictures above the track show how the tower grows.</p>
+<p>Under the track you can see how many more batches you need, rounded up
+(<em>Have 30 of 300 firebrick. 27 more batches.</em>), or <em>Ready to build.</em></p>
 <p><strong>The Beacon in the camp.</strong> Right of the tents, once the kiln is built, the Beacon's plot is
 marked out with stakes and rope. Each stage raised stands there: a stone footing, the tower under
 scaffold, the tower with its lamp room's window lit, and the finished Beacon with braziers on its

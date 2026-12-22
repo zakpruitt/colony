@@ -19,8 +19,9 @@ is, how far it is and what to press next are seen before they are read. View onl
   empty and still to come apart without a tooltip, in both rooms.
 - **R3. The large room is used.** At 1280x720 the Works panels spread over the height they have, with larger
   pictures or bars and not larger text; at 960x540 every panel still fits whole with no new scroll bar.
-- **R4. One look for a thing you can act on.** On every tab what can be pressed now, what is short of something
-  and what is finished look the same way as on every other tab (gold, quiet, ticked), by `UiColours` names.
+- **R4. Gold is a gain.** On every tab a button is gold only where pressing it buys, claims or makes something now
+  (a price that can be paid, Collect, Hand in, Queue); a choice that is always there (Swap, Send, Take along, Take
+  down) is plain; what is short of something is quiet, and what is finished has a tick.
 - **R5. Cards with a face.** Heroes', Pets' and Board cards share spacing, bar height and the place of their
   button.
 - **R6. Still.** A frame in which nothing changed words nothing and redraws nothing on these panels.

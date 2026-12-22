@@ -27,7 +27,8 @@ var moment: UiMoment
 ## How many are found.
 var foot: Label
 
-var _progress: MasteryBar
+var _progress: UiBar
+var _complete: CheckMark
 var _simulation: Simulation
 var _world: World
 var _tip: UiTip
@@ -67,9 +68,14 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	summary.add_theme_constant_override(&"separation", 10)
 	add_child(summary)
 	summary.add_child(foot)
-	_progress = MasteryBar.new(96, UiColours.SOFT, rows.size())
+	_progress = UiBar.new(UiColours.SOFT)
+	_progress.thin = true
+	_progress.custom_minimum_size.x = 96
+	_progress.track = UiColours.EDGE
 	_progress.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	summary.add_child(_progress)
+	_complete = CheckMark.new()
+	summary.add_child(_complete)
 	if world != null:
 		world.listeners.hear(_on_sim_event, [SimEvent.Kind.PET_FOUND, SimEvent.Kind.PET_FIELDED])
 	_word()
@@ -207,7 +213,8 @@ func _word() -> void:
 		row.show_pet(pets.has(row.pet_id), pets.fielded == row.pet_id)
 	var found: int = pets.found().size()
 	WindowText.set_text(foot, found_text(found, rows.size()))
-	_progress.show_filled(_progress.pixels_of(float(found) / rows.size()))
+	_progress.fraction = float(found) / rows.size()
+	_complete.visible = found == rows.size()
 
 
 func _press(id: StringName) -> void:

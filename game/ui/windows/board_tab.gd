@@ -59,6 +59,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	add_child(shut_label)
 	_row = HBoxContainer.new()
 	_row.name = "Notes"
+	_row.custom_minimum_size.y = 142
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_row.add_theme_constant_override(&"separation", NOTE_GAP)
 	add_child(_row)

@@ -1,7 +1,7 @@
 class_name GreatWorkPanel
 extends VBoxContainer
 ## One great work ([GreatWorkDef]) on the Camp's Works tab ([WorksTab]), alone there: its heading
-## with the stages built at its right, one row a stage (its name, its line in [code]soft[/code], a
+## with the count at right, one column per stage (its name, its line in [code]soft[/code], a
 ## tick once built, the next one's button worded with its price, the price of those after in
 ## [code]faint[/code]), and under them how far the store is from the next stage in batches of
 ## its maker, the workshop whose [member WorkshopDef.output] is its material
@@ -11,28 +11,27 @@ extends VBoxContainer
 ## it offers and the panel shows. It words only when [method refresh] is called, and only what
 ## changed.
 
-## UI pixels between its parts, and the height of a stage's row.
+## UI pixels between the stages of the track and across a price button.
 const GAP: int = 4
-const STAGE_TALL: int = UiTheme.BUTTON_HEIGHT
-## UI pixels across a stage's name, and its price button.
-const NAME_WIDE: int = WorkshopPanel.NAME_WIDE
 const PRICE_WIDE: int = WorkshopPanel.PRICE_WIDE
 
 ## The great work shown.
 var id: StringName
-## The heading and the stages built at its right; one row a stage, its parts named
+## The heading and the stages built at its right; one column a stage, its parts named
 ## [code]Name[/code], [code]Line[/code], [code]Check[/code], [code]Raise[/code] and
 ## [code]Later[/code]; the next stage's button where it stands (null at every other); and the
-## line under the rows.
+## line under the track.
 var heading: Label
 var stage_label: Label
 var stage_rows: Array[Control] = []
 var stage_buttons: Array[UiButton] = []
 var line: Label
-## The store against the next stage's price, between the heading's words; full once
+## The store against the next stage's price, on its part of the track; full once
 ## the last is built.
 var bar: UiBar
 
+var _steps: Array[UiBar] = []
+var _pictures: Array[WorkPicture] = []
 var _simulation: Simulation
 var _def: GreatWorkDef
 ## The workshop that makes its material; null when none does.
@@ -63,20 +62,26 @@ func setup(simulation: Simulation, great_work_id: StringName) -> void:
 	add_child(top)
 	heading = WindowText.label("Name", _def.display_name, UiColours.BONE, true)
 	top.add_child(heading)
-	bar = WorkshopPanel.heading_bar(top)
-	bar.fill = UiColours.GOLD
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stage_label = _label(top, "Stage", UiColours.SOFT)
-	var stages := VBoxContainer.new()
+	var stages := HBoxContainer.new()
 	stages.name = "Stages"
+	stages.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stages.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stages.add_theme_constant_override(&"separation", 0)
+	stages.add_theme_constant_override(&"separation", GAP)
 	add_child(stages)
 	for i: int in _def.stages():
-		if i > 0:
-			_rule(stages)
 		_make_stage(stages, i)
 	line = _label(self, "Line", UiColours.SOFT)
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	refresh()
+
+
+func fit_height(large: bool) -> void:
+	for picture: WorkPicture in _pictures:
+		picture.visible = large
+	for step: UiBar in _steps:
+		step.custom_minimum_size.y = WorkshopPanel.LARGE_BAR if large else WorkshopPanel.BAR_TALL
 
 
 ## Brings the panel up to date with the simulation, wording only what changed. Returns whether
@@ -86,8 +91,10 @@ func refresh() -> bool:
 		return false
 	var works: Works = _simulation.works
 	_shown.begin()
-	_shown.see(works.stage(id))
-	_shown.see(works.material(_def.material))
+	var built: int = works.stage(id)
+	_shown.see(built)
+	if built < _def.stages():
+		_shown.see(mini(works.material(_def.material), _def.stage_prices[built]))
 	_shown.see(works.can_raise(id))
 	if not _shown.changed():
 		return false
@@ -136,34 +143,48 @@ static func line_text(def: GreatWorkDef, index: int, has: int, batch: int) -> St
 	)
 
 
-## Stage [param index]'s row, added to [param holder].
+## Each column carries one segment of the track. The stage art shares a baseline
+## so even the height of a stage shows the climb.
 func _make_stage(holder: Control, index: int) -> void:
-	var row := HBoxContainer.new()
+	var row := VBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.name = "Stage%d" % (index + 1)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.custom_minimum_size.y = STAGE_TALL
+	row.add_theme_constant_override(&"separation", GAP)
 	holder.add_child(row)
-	var named: Label = _label(row, "Name", UiColours.BONE)
-	WindowText.set_text(named, _def.stage_names[index])
-	named.custom_minimum_size.x = NAME_WIDE
+	if id == CampBeacon.BEACON:
+		var sheet: PixelSheet = PixelSheet.load_sheet(String(CampBeacon.SHEET))
+		var texture: Texture2D = sheet.part(StringName("stage_%d" % (index + 1)))
+		var picture := WorkPicture.new(texture, 2)
+		row.add_child(picture)
+		_pictures.append(picture)
+	var step := UiBar.new(UiColours.BONE, &"", WorkshopPanel.BAR_TALL)
+	row.add_child(step)
+	_steps.append(step)
+	var named: Label = WindowText.label("Name", _def.stage_names[index], UiColours.BONE, true)
+	named.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(named)
 	var said: Label = _label(row, "Line", UiColours.SOFT)
+	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	said.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 	WindowText.set_text(said, _def.stage_lines[index])
-	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# A button sizes itself to its words as it enters the tree: its room is a holder's.
 	var right := Control.new()
 	right.name = "Right"
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	right.custom_minimum_size = Vector2(PRICE_WIDE, UiTheme.BUTTON_HEIGHT)
-	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	right.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	row.add_child(right)
 	var tick := CheckMark.new()
 	tick.position = Vector2(
-		PRICE_WIDE - CheckMark.SIZE.x, floorf((UiTheme.BUTTON_HEIGHT - CheckMark.SIZE.y) / 2.0)
+		floorf((PRICE_WIDE - CheckMark.SIZE.x) / 2.0),
+		floorf((UiTheme.BUTTON_HEIGHT - CheckMark.SIZE.y) / 2.0)
 	)
 	right.add_child(tick)
 	_ticks.append(tick)
 	var later: Label = WindowText.label("Later", stage_price(_def, index), UiColours.FAINT)
-	later.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	later.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	later.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	right.add_child(later)
 	later.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -187,22 +208,22 @@ func _label(holder: Control, label_name: String, colour: StringName) -> Label:
 	return made
 
 
-## A one-pixel [code]edge[/code] hairline across [param holder], added to it.
-func _rule(holder: Control) -> void:
-	var rule := ColorRect.new()
-	rule.color = UiColours.colour(UiColours.EDGE)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rule.custom_minimum_size.y = 1
-	holder.add_child(rule)
-
-
 func _word() -> void:
 	var works: Works = _simulation.works
 	var stage: int = works.stage(id)
 	var stages: int = _def.stages()
 	WindowText.set_text(stage_label, "stage %d of %d" % [stage, stages])
 	var can: bool = works.can_raise(id)
+	bar = _steps[mini(stage, stages - 1)]
 	for i: int in stages:
+		if i < _pictures.size():
+			_pictures[i].self_modulate = UiColours.colour(
+				UiColours.WHITE if i <= stage else UiColours.SOFT
+			)
+		var step: UiBar = _steps[i]
+		step.fill = UiColours.GOLD if i == stage else UiColours.BONE
+		step.track = UiColours.EDGE if i == stage else UiColours.MID
+		step.fraction = CampProgress.stage(works, id) if i == stage else float(i < stage)
 		_ticks[i].visible = i < stage
 		var next: bool = i == stage
 		_raises[i].visible = next
@@ -211,7 +232,6 @@ func _word() -> void:
 		_laters[i].visible = i > stage
 		stage_buttons[i] = _raises[i] if next else null
 	line.visible = stage < stages
-	bar.fraction = CampProgress.stage(works, id) if stage < stages else 1.0
 	if stage < stages:
 		var has: int = works.material(_def.material)
 		var batch: int = _maker.amount if _maker != null else 0

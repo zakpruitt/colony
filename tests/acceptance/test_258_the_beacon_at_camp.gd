@@ -165,7 +165,8 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 		var kiln: WorkshopPanel = main.hud.shop.works.workshop_panel(KILN)
 		assert_false(kiln.is_visible_in_tree(), "%s: alone" % what)
 		var row: Rect2 = tab.stage_rows[0].get_global_rect()
-		assert_eq(row.size.x, ShopWindow.WIDE, "%s: as wide as the tab" % what)
+		var last: Rect2 = tab.stage_rows[-1].get_global_rect()
+		assert_eq(last.end.x - row.position.x, ShopWindow.WIDE, "%s: track spans the tab" % what)
 		main.free()
 	# None built: stage 0 of 4, the Footing's button.
 	main = await _beacon_camp(ROOM_LARGE, 1, 0, 0, ShopWindow.Page.WORKS)
