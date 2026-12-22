@@ -72,12 +72,18 @@ func _worth_it(sim: Simulation, id: StringName) -> bool:
 			if sim.works.level(shop) > 0 and left < needs:
 				return false
 		return true
+	return not _kept_back(sim, def.wants, left)
+
+
+## True when material [param wants], [param left] of it after a trade, is kept back: a great work
+## this player raises still takes it, or the next draught would not be covered.
+func _kept_back(sim: Simulation, wants: StringName, left: int) -> bool:
 	for work: StringName in Content.great_work_ids():
 		var great: GreatWorkDef = Content.great_work(work)
-		if work != never and great.material == def.wants and sim.works.stage(work) < great.stages():
-			return false
+		if work != never and great.material == wants and sim.works.stage(work) < great.stages():
+			return true
 	for draught: StringName in Content.draught_ids():
 		var poured: DraughtDef = Content.draught(draught)
-		if poured.material == def.wants and left < poured.price:
-			return false
-	return true
+		if poured.material == wants and left < poured.price:
+			return true
+	return false

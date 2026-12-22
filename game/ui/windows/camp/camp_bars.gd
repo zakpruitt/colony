@@ -1,9 +1,9 @@
 class_name CampBars
 extends Control
 ## The bars standing in the camp's scene ([CampScene]) on the ground at the foot of what they
-## measure: each workshop's batch in hand and each great work's next stage, each with its words under
-## it, how long the trader stays, and the trip of each hero out, over the time its seat already
-## says. It covers nothing and takes no mouse.
+## measure: each workshop's batch in hand and each great work's next stage, each with its words
+## under it, how long the trader stays, and the trip of each hero out, over the time its seat
+## already says. It covers nothing and takes no mouse.
 
 ## UI pixels across a bar, its height, and from the ground to it and to the words under it.
 const WIDE: float = 48.0
