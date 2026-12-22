@@ -29,6 +29,9 @@ var stage_label: Label
 var stage_rows: Array[Control] = []
 var stage_buttons: Array[UiButton] = []
 var line: Label
+## The store against the next stage's price, between the heading's words; full once
+## the last is built.
+var bar: UiBar
 
 var _simulation: Simulation
 var _def: GreatWorkDef
@@ -60,7 +63,8 @@ func setup(simulation: Simulation, great_work_id: StringName) -> void:
 	add_child(top)
 	heading = WindowText.label("Name", _def.display_name, UiColours.BONE, true)
 	top.add_child(heading)
-	top.add_child(_filler())
+	bar = WorkshopPanel.heading_bar(top)
+	bar.fill = UiColours.GOLD
 	stage_label = _label(top, "Stage", UiColours.SOFT)
 	var stages := VBoxContainer.new()
 	stages.name = "Stages"
@@ -183,14 +187,6 @@ func _label(holder: Control, label_name: String, colour: StringName) -> Label:
 	return made
 
 
-## What takes the room between a line's left and its right.
-func _filler() -> Control:
-	var made := Control.new()
-	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return made
-
-
 ## A one-pixel [code]edge[/code] hairline across [param holder], added to it.
 func _rule(holder: Control) -> void:
 	var rule := ColorRect.new()
@@ -215,6 +211,7 @@ func _word() -> void:
 		_laters[i].visible = i > stage
 		stage_buttons[i] = _raises[i] if next else null
 	line.visible = stage < stages
+	bar.fraction = CampProgress.stage(works, id) if stage < stages else 1.0
 	if stage < stages:
 		var has: int = works.material(_def.material)
 		var batch: int = _maker.amount if _maker != null else 0

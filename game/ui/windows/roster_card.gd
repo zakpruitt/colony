@@ -100,6 +100,9 @@ var band_colour: Color
 ## is drawn in its colourway, and again as that changes. Null: the class's own colours, as a
 ## recruit's card always is.
 var looks: HeroLooks
+## How far along its hero's trip is, in the pixels of the bar along the card's bottom; below 0
+## while the hero is not out.
+var progress: float = CampProgress.NONE
 ## True while the card is the choice a swap starts from: drawn with a line along its bottom.
 var lit: bool = false:
 	set(value):
@@ -328,6 +331,16 @@ func show_trip(state: Gathering.State, shown: String, tip: String) -> void:
 	trip_button.disabled = false
 
 
+## Shows [param share] of the hero's trip as a bar along the card's bottom, in the class's colour;
+## none for [constant CampProgress.NONE]. Drawn again only when it moves by a pixel.
+func show_progress(share: float) -> void:
+	var wide: float = size.x - BOX.x - GAP
+	var shown: float = CampProgress.in_pixels(share, wide) if share >= 0.0 else CampProgress.NONE
+	if progress != shown:
+		progress = shown
+		queue_redraw()
+
+
 ## [param shown] on one line if it fits beside the trip button, else broken after its
 ## comma onto two.
 func _fitted(shown: String) -> String:
@@ -389,6 +402,12 @@ func _draw() -> void:
 		var w: float = floorf(size.x / 10)
 		var ink: Color = glow.lerp(UiColours.colour(UiColours.FILL), i / 9.0)
 		draw_rect(Rect2(i * w, 0, w, size.y), ink)
+	if progress >= 0.0:
+		var left: float = BOX.x + GAP
+		var tall: float = UiBar.THIN_HEIGHT
+		var along := Rect2(left, size.y - tall, size.x - left, tall)
+		var ink: Color = UiColours.colour(_tint)
+		UiBar.draw_bar(self, along, progress, ink, ink, ink)
 	if not lit:
 		return
 	band_colour = UiColours.colour(UiColours.BONE)

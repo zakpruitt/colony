@@ -43,6 +43,8 @@ const ROLL: float = ShopRow.ROLL
 var heading: Label
 ## The draught running and its time left, or [constant NONE], at the heading's right.
 var running_label: Label
+## What is left of the draught running, in its colour, between the heading's words; empty with none.
+var bar: UiBar
 ## Each draught's picture, name, what it gives, button and needs line, in
 ## [method Content.draught_ids] order.
 var pictures: Array[TextureRect] = []
@@ -87,7 +89,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	var top: HBoxContainer = _line(self, "Heading")
 	heading = WindowText.label("Name", TITLE, UiColours.BONE, true)
 	top.add_child(heading)
-	top.add_child(_filler())
+	bar = WorkshopPanel.heading_bar(top)
 	running_label = _label(top, "Running", UiColours.SOFT)
 	running_label.draw.connect(_draw_roll)
 	var columns := HBoxContainer.new()
@@ -131,6 +133,11 @@ func refresh() -> bool:
 		return false
 	var draughts: Draughts = _simulation.draughts
 	var running: StringName = draughts.running()
+	if running == &"":
+		bar.fraction = 0.0
+	else:
+		bar.fill = DraughtWords.colour_of(running)
+		bar.fraction = CampProgress.in_pixels(CampProgress.draught(draughts), bar.size.x)
 	if _armed >= 0 and (running == &"" or not draughts.can_pour(_ids[_armed])):
 		_set_armed(-1)
 	_shown.begin()

@@ -70,6 +70,9 @@ var waiting_heading: Label
 var hero_windows: HeroWindows
 ## Marks the colony's changes: bursts and banners. Given through [ShopWindow]; null for none.
 var moment: UiMoment
+## Told of each trip collected from a card, so its hero can be sent there again. Given by the
+## Camp; null for none.
+var trips: CampRound
 ## Under the bench's cards while a hero is being sent: where to and for how long.
 var trip_panel: TripPanel
 
@@ -148,6 +151,11 @@ func refresh() -> void:
 		return
 	_follow_colony()
 	_word()
+	for card: RosterCard in bench_cards:
+		var out: bool = _simulation.gathering.state_of(card.hero_id) == Gathering.State.OUT
+		card.show_progress(
+			CampProgress.trip(_simulation.gathering, card.hero_id) if out else CampProgress.NONE
+		)
 
 
 ## The hero id of the lit card, or -1.
@@ -490,6 +498,8 @@ func _on_trip(card: RosterCard) -> void:
 				gathering.call_home(id)
 		Gathering.State.BACK:
 			if _first_ask(id):
+				if trips != null:
+					trips.note(id)
 				gathering.collect(id)
 		_:
 			if _chosen >= 0:

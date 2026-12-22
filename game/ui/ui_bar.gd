@@ -45,6 +45,12 @@ var fill: StringName = UiColours.BONE:
 		if fill != value:
 			fill = value
 			queue_redraw()
+## The track's colour, a [UiColours] name: another where the bar lies on a [code]mid[/code] plate.
+var track: StringName = UiColours.MID:
+	set(value):
+		if track != value:
+			track = value
+			queue_redraw()
 ## A second colour name a caller gives its bar; the tube draws one colour and no shade.
 var shade: StringName = &""
 ## True for the experience line: [constant THIN_HEIGHT] tall, the fill on the track and nothing
@@ -147,9 +153,10 @@ static func _tube(
 	fraction_in: float,
 	colour: Color,
 	glint_at: float,
-	thin_line: bool
+	thin_line: bool,
+	track_name: StringName = UiColours.MID
 ) -> void:
-	_put(canvas, rects, colours, rect, UiColours.colour(UiColours.MID))
+	_put(canvas, rects, colours, rect, UiColours.colour(track_name))
 	var filled: float = roundf(rect.size.x * clampf(fraction_in, 0.0, 1.0))
 	if fraction_in > 0.0:
 		filled = maxf(filled, 1.0)
@@ -202,7 +209,6 @@ static func draw_bar(
 
 func _draw() -> void:
 	draws += 1
-	var track := Rect2(Vector2.ZERO, size.floor())
-	_tube(
-		self, _no_rects, _no_colours, track, fraction, UiColours.colour(fill), glint_place(), thin
-	)
+	var whole := Rect2(Vector2.ZERO, size.floor())
+	var ink: Color = UiColours.colour(fill)
+	_tube(self, _no_rects, _no_colours, whole, fraction, ink, glint_place(), thin, track)

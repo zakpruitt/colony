@@ -41,7 +41,7 @@ const SCALE: float = 2.0
 const CALM: float = 0.6
 ## The scene's least and greatest height, in UI pixels.
 const LEAST_TALL: float = 120.0
-const MOST_TALL: float = 232.0
+const MOST_TALL: float = 204.0
 ## UI pixels from the scene's foot up to the ground line: room for two lines of names.
 const GROUND_RISE: float = 32.0
 ## The most heroes standing at the fire.
@@ -83,6 +83,10 @@ var beacon: CampBeacon
 var trophies: CampTrophies
 ## The notice board, over the trophies and under everything else.
 var board: CampBoard
+## The bars at the foot of what runs, over the board and under everything else.
+var bars: CampBars
+## The camp's rank, at the scene's top right.
+var rank_plate: CampRankPlate
 ## What the heroes back from a trip say, over their heads.
 var tales: CampTales
 ## What the heroes at the fire say to each other now and then, over their heads.
@@ -182,6 +186,9 @@ func setup(simulation: Simulation, world: World) -> void:
 	board = CampBoard.new()
 	add_child(board)
 	board.setup(simulation, self)
+	bars = CampBars.new()
+	add_child(bars)
+	bars.setup(simulation, self)
 	var tent: PixelSheet = PixelSheet.load_sheet(String(TENT_SHEET))
 	var beds: PixelSheet = PixelSheet.load_sheet(String(BED_SHEET))
 	var fire: PixelSheet = PixelSheet.load_sheet(String(FIRE_SHEET))
@@ -226,6 +233,9 @@ func setup(simulation: Simulation, world: World) -> void:
 	party_line = WindowText.label("PartyLine", "", UiColours.SOFT)
 	party_line.position = LINE_INSET
 	add_child(party_line)
+	rank_plate = CampRankPlate.new()
+	add_child(rank_plate)
+	rank_plate.setup(simulation)
 	for side: int in [-1, 1]:
 		var arrow := UiButton.new("<" if side < 0 else ">")
 		arrow.name = "PanLeft" if side < 0 else "PanRight"
@@ -242,6 +252,7 @@ func setup(simulation: Simulation, world: World) -> void:
 func add_tips(tips: UiTip) -> void:
 	for arrow: UiButton in pan_arrows:
 		tips.attach(arrow, CampPan.ARROW_TIP)
+	rank_plate.add_tips(tips)
 	pets.add_tips(tips)
 	for seat: int in SEATS:
 		tips.attach(figure_boxes[seat], _tip_text.bind(seat), _tip_title.bind(seat))
@@ -306,6 +317,7 @@ func refresh() -> void:
 				_trip_seen.see(-1)
 	if _trip_seen.changed():
 		_place_all()
+	bars.refresh()
 	tales.refresh()
 	pets.refresh()
 	var expedition: Expedition = _simulation.expedition
@@ -327,6 +339,7 @@ func advance(delta: float) -> void:
 	beacon.advance(delta)
 	trophies.advance(delta)
 	board.advance(delta)
+	rank_plate.advance(delta)
 	tales.advance(delta)
 	talk.advance(delta)
 	pets.advance(delta)
@@ -487,6 +500,7 @@ func _place_all(word: bool = true) -> void:
 	if tents.is_empty():
 		return
 	placings += 1
+	bars.place()
 	tents[0].position = place_of(&"tent_left")
 	tents[1].position = place_of(&"tent_right")
 	bedrolls[0].position = place_of(&"bedroll_left")
@@ -574,6 +588,7 @@ func look_from_start() -> void:
 	talk.opened()
 	trophies.opened()
 	board.opened()
+	rank_plate.opened()
 	if looking.rest_at_start():
 		_panned()
 
@@ -594,6 +609,8 @@ func _panned() -> void:
 
 
 func _on_resized() -> void:
+	if rank_plate != null:
+		rank_plate.position = Vector2(size.x - LINE_INSET.x - CampRankPlate.WIDE, LINE_INSET.y)
 	_place_all()
 	_room_changed()
 
