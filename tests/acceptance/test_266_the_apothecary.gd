@@ -15,7 +15,7 @@ const LEVELS: Array[String] = ["Apothecary", "Drying rack", "Herbalist", "Cellar
 const GIVES: Array[String] = [
 	"Brews one batch at a time", "Holds 2 batches", "A batch takes 1:30", "Holds 4 batches"
 ]
-const PRICES: Array[String] = ["12,000", "150,000", "1,000,000", "8,000,000"]
+const PRICES: Array[String] = ["8,000", "150,000", "1,000,000", "6,000,000"]
 ## Game minutes of a batch at the apothecary's first level, in ticks.
 const BATCH_TICKS: int = 180 * 60 * Simulation.TICKS_PER_SECOND
 ## Ticks of a batch with 48 real minutes and 40 seconds left: "0:48".
@@ -50,7 +50,7 @@ func test_r1_the_apothecary() -> void:
 	assert_eq(def.inputs, {GLOWCAPS: 20, OLD_BONES: 20} as Dictionary[StringName, int], "a batch")
 	assert_eq([def.output, def.amount], [TONIC, 6], "makes 6 tonics")
 	assert_eq(def.level_names, LEVELS, "its levels")
-	assert_eq(def.level_gold, [12000, 150000, 1000000, 8000000] as Array[int], "their gold")
+	assert_eq(def.level_gold, [8000, 150000, 1000000, 6000000] as Array[int], "their gold")
 	assert_eq(def.level_holds, [1, 2, 2, 4] as Array[int], "the batches held")
 	assert_eq(def.level_minutes, [180, 180, 135, 135] as Array[int], "game minutes a batch")
 	assert_eq(def.finish_at, [25, 100, 400] as Array[int], "its finish")
@@ -67,7 +67,7 @@ func test_r1_the_apothecary() -> void:
 	sim.works.build(APOTHECARY)
 	sim.step()
 	assert_eq(sim.works.level(APOTHECARY), 1, "open: built")
-	assert_eq(sim.party.gold, 8_000, "for 12,000 gold")
+	assert_eq(sim.party.gold, 12_000, "for 8,000 gold")
 	sim.party.set_resource(GLOWCAPS, 100)
 	sim.party.set_resource(OLD_BONES, 100)
 	sim.works.queue(APOTHECARY)

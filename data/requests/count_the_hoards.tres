@@ -9,4 +9,4 @@ line = "The quartermaster wants a peek inside the caches of {area}."
 kind = 2
 count = 3
 weight = 3
-gold_kills = 70
+gold_kills = 75

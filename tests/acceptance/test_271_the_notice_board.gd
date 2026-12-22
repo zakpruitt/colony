@@ -9,15 +9,15 @@ const OTHER_AREA: StringName = &"claypits"
 const SKILLED: int = 12
 ## R1's table: kind, count, gold in kills, material, material count.
 const TABLE: Array[Array] = [
-	[RequestDef.Kind.KILLS, 120, 60, &"", 0],
-	[RequestDef.Kind.KILLS, 300, 150, TONIC, 3],
-	[RequestDef.Kind.CHAMPIONS, 2, 80, &"", 0],
-	[RequestDef.Kind.CHAMPIONS, 5, 220, FIREBRICK, 5],
-	[RequestDef.Kind.CACHES, 3, 70, &"", 0],
-	[RequestDef.Kind.CACHES, 8, 205, TONIC, 3],
-	[RequestDef.Kind.QUESTS, 4, 70, &"", 0],
-	[RequestDef.Kind.QUESTS, 10, 195, FIREBRICK, 5],
-	[RequestDef.Kind.GUARDIAN, 1, 165, TONIC, 3],
+	[RequestDef.Kind.KILLS, 120, 65, &"", 0],
+	[RequestDef.Kind.KILLS, 300, 165, TONIC, 3],
+	[RequestDef.Kind.CHAMPIONS, 2, 90, &"", 0],
+	[RequestDef.Kind.CHAMPIONS, 5, 240, FIREBRICK, 5],
+	[RequestDef.Kind.CACHES, 3, 75, &"", 0],
+	[RequestDef.Kind.CACHES, 8, 225, TONIC, 3],
+	[RequestDef.Kind.QUESTS, 4, 75, &"", 0],
+	[RequestDef.Kind.QUESTS, 10, 215, FIREBRICK, 5],
+	[RequestDef.Kind.GUARDIAN, 1, 180, TONIC, 3],
 ]
 ## Game minutes a place waits after a hand-in, and after a request is taken down.
 const PAID_WAIT: int = 60 * 60 * Simulation.TICKS_PER_SECOND
