@@ -36,6 +36,7 @@ const HUES: Array[StringName] = [
 const ORDER: PackedStringArray = [
 	"hero_looks.gd.hear",
 	"beacon_light.gd._on_sim_event",
+	"tree_drift.gd._on_sim_event",
 	"side_props.gd._on_sim_event",
 	"quest_props.gd._on_sim_event",
 	"quest_story.gd._on_sim_event",
