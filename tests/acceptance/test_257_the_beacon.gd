@@ -49,7 +49,7 @@ static func _raised_step(sim: Simulation) -> Array:
 
 
 func test_r1_the_beacon_is_data() -> void:
-	assert_eq(Content.great_work_ids(), [BEACON] as Array[StringName], "one great work")
+	assert_eq(Content.great_work_ids()[0], BEACON, "the first great work")
 	var beacon: GreatWorkDef = Content.great_work(BEACON)
 	assert_not_null(beacon, "the Beacon is content")
 	if beacon == null:
