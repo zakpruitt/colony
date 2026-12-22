@@ -8,6 +8,10 @@ extends VBoxContainer
 ## What the cards say is read at most every [constant READ_EVERY] seconds while the tab shows,
 ## and never while it does not.
 
+## What he will do, before anyone has come.
+const SAYS: String = (
+	"He gives what the colony is short of for what it has too much of," + " three offers a visit."
+)
 ## What the tab says before anyone has been drawn, and while he is gone.
 const UNKNOWN: String = "Raise the first stage of a great work, and word of it will bring a trader."
 const GONE: String = "He is on the road, and brings three new offers with him."
@@ -20,6 +24,8 @@ var heading: Label
 var time_label: Label
 var bar: UiBar
 var line: Label
+## What he will do, until anyone is drawn.
+var coming: ComingCard
 var cards: Array[TradeCard] = []
 ## Marks a trade done. Given by the Camp; null for none.
 var moment: UiMoment
@@ -57,6 +63,9 @@ func setup(simulation: Simulation, world: World) -> void:
 	bar = WorkshopPanel.heading_bar(_top)
 	time_label = WindowText.label("Time", "", UiColours.SOFT)
 	_top.add_child(time_label)
+	var parts: Array[StringName] = [&"body", &"arm", &"weapon", &"head"]
+	coming = ComingCard.new(ComingCard.looks_of(CampTrader.SHEET, parts), "The trader", SAYS)
+	add_child(coming)
 	line = WindowText.label("Line", UNKNOWN, UiColours.SOFT)
 	add_child(line)
 	_row = HBoxContainer.new()
@@ -117,6 +126,7 @@ func refresh(delta: float) -> void:
 		_top.visible = trader.is_known()
 		_row.visible = here
 		line.visible = not here
+		coming.visible = not trader.is_known()
 		WindowText.set_text(line, GONE if trader.is_known() else UNKNOWN)
 		WindowText.set_text(time_label, TradeWords.time_line(trader))
 		bar.fill = CampTrader.LIGHT if here else UiColours.SOFT

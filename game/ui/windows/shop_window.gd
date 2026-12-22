@@ -76,6 +76,8 @@ const TAB_TIPS: Array[String] = [
 ## UI pixels between the tab row and the tab under it, and the room a scroll bar takes at the
 ## right of the Heroes tab.
 const TABS_GAP: int = 4
+## What the strip takes with the gap under it, while it shows.
+const STRIP_TALL: float = CampTile.TALL + TABS_GAP
 ## UI pixels between a shelf's two columns, and the content's width: two columns and the gap.
 const COLUMN_GAP: int = 12
 const WIDE: float = ShopRow.WIDTH * 2 + COLUMN_GAP
@@ -220,6 +222,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	add_child(strip)
 	strip.setup(simulation)
 	strip.picked.connect(_on_tile_picked)
+	strip.came_or_went.connect(_fit)
 	var tabs := HBoxContainer.new()
 	tabs.name = "Tabs"
 	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -665,6 +668,7 @@ func _shown() -> void:
 		board.shown()
 	if _page == Page.TRADER:
 		trader.shown()
+	strip.refresh()  # whether it shows is part of what is fitted
 	_follow_room()
 	var holder: UiWindow = window()
 	if holder != null and not holder.resized.is_connected(_keep_whole):
@@ -856,6 +860,8 @@ func _scene_tall() -> float:
 	var room: float = _room_under(0.0, home)
 	if is_inf(room):
 		return CampScene.LEAST_TALL
+	if not strip.visible:
+		room -= STRIP_TALL  # the scene keeps its height as the strip comes
 	return clampf(
 		floorf(room - _rows_tall() - _foot_tall()), CampScene.LEAST_TALL, CampScene.MOST_TALL
 	)
@@ -876,7 +882,8 @@ func _room_under(scene_tall: float, top: float) -> float:
 		return INF
 	var chrome: float = holder.get_combined_minimum_size().y - get_combined_minimum_size().y
 	var tabs_tall: float = tab_buttons[0].get_combined_minimum_size().y
-	var above: float = scene_tall + CampTile.TALL + tabs_tall + 4 * TABS_GAP + 1
+	var strip_tall: float = STRIP_TALL if strip.visible else 0.0
+	var above: float = scene_tall + strip_tall + tabs_tall + 3 * TABS_GAP + 1
 	var bottom: float = ui.bar.rect_in(ui.room()).position.y - HudFrame.FRAME_GAP
 	return floorf(bottom - top - chrome - above)
 

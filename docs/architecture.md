@@ -757,6 +757,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `refresh` through a `ShownValues`; a `REQUEST_POSTED` that `ShopWindow`'s listener hands it while
   open flutters its paper; its box's tip is a card (the requests going in the kind line, the done
   ones in the gold stand line) and says `picked`, which shows the Board tab.
+- **Before it is built.** `CampStrip` shows a `CampTile` only once it is not `locked`, the round's button with
+  Gathering or the board, and itself with the first tile. A closed workshop's panel, the shut board and the
+  trader's tab each hold a `ComingCard` (a `WorkPicture`, a name, a sentence), made once and only shown or hidden.
 - **The Camp among the goals.** `CampGoal` picks the one thing to build next from every `Works` price and
   hands `Goals` a `Kind.CAMP` goal: payable (no bar) after the depth, else last with its share held.
   `CampGoal.reading` is what `Goals` watches, a hundredth of the price at a time. `CampWatch` leaves out a

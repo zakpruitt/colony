@@ -61,6 +61,7 @@ func test_r1_the_strip_says_how_far_each_thing_is() -> void:
 func test_r2_a_tile_that_waits_is_gold_and_goes_there() -> void:
 	var main: Main = _stocked_works()
 	var sim: Simulation = main.simulation
+	sim.requests.open_board()
 	await _opened_camp(main)
 	var shop: ShopWindow = main.hud.shop
 	var kiln: CampTile = shop.strip.tile_of(KILN)

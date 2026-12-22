@@ -70,6 +70,8 @@ var level_rows: Array[Control] = []
 var level_buttons: Array[PriceButton] = []
 var store_label: Label
 var made_label: Label
+## What it will do, while its area is closed.
+var coming: ComingCard
 
 var _simulation: Simulation
 var _world: World
@@ -118,6 +120,7 @@ func setup(simulation: Simulation, world: World, workshop_id: StringName) -> voi
 	level_label = _label(top, "Level", UiColours.SOFT)
 	level_label.draw.connect(_draw_roll)
 	_make_recipe()
+	_make_coming()
 	var state: HBoxContainer = _line("State")
 	state_label = _label(state, "State", UiColours.SOFT)
 	state.add_child(_filler())
@@ -209,6 +212,14 @@ func rolled_from() -> String:
 
 
 # --- Words ---------------------------------------------------------------------
+
+
+## What [param def] does: [code]Fires clay and embers into firebrick.[/code]
+static func does_text(def: WorkshopDef) -> String:
+	var parts: Array[String] = []
+	for resource: StringName in def.inputs:
+		parts.append(ResourceIcon.named(resource, def.inputs[resource]))
+	return "%s %s into %s." % [def.works, " and ".join(parts), Content.material(def.output).plural]
 
 
 ## The line before [param def]'s area is open: [code]Opens with Ember Deep[/code].
@@ -362,6 +373,14 @@ func _make_levels() -> void:
 		level_buttons.append(null)
 
 
+## The card of what it will do, between its name and what opens it.
+func _make_coming() -> void:
+	var look: CampWorkshop.Row = CampWorkshop.row_of(id)
+	var parts: Array[StringName] = [StringName("%s_1" % look.looks)]
+	coming = ComingCard.new(ComingCard.looks_of(look.sheet, parts), "", does_text(_def))
+	_left.add_child(coming)
+
+
 ## The two columns, side by side, each [constant COLUMN_WIDE] across.
 func _make_columns() -> void:
 	var columns := HBoxContainer.new()
@@ -457,6 +476,10 @@ func _word() -> bool:
 	WindowText.set_colour(heading, UiColours.BONE if open else UiColours.FAINT)
 	for part: Control in _opened:
 		part.visible = open
+	coming.visible = not open
+	# Open, the column's lines share its height; closed, they stand together at its top.
+	for part: Control in [heading.get_parent(), state_label.get_parent()]:
+		part.size_flags_vertical = Control.SIZE_EXPAND_FILL if open else Control.SIZE_FILL
 	level_label.visible = open and level > 0
 	held_label.visible = open and level > 0
 	bar.visible = open and level > 0

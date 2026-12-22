@@ -177,7 +177,7 @@ func _gathering(tile: CampTile) -> bool:
 	elif soonest >= 0:
 		tile.word(_left(left))
 	elif benched > 0:
-		tile.word("%d at Camp" % benched)
+		tile.word("%d idle" % benched)
 	else:
 		tile.word("No one", false, true)
 	return true
