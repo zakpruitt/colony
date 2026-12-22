@@ -2,7 +2,7 @@ extends CampFixture
 ## Acceptance tests for specs/281-the-elder-tree/spec.md, one per requirement.
 
 const TREE: StringName = &"elder_tree"
-const PRICES: Array[int] = [12, 40, 90, 180]
+const PRICES: Array[int] = [12, 30, 80, 200]
 
 
 ## A game with every area open, the apothecary at [param level], the tree at [param stage] and
@@ -77,7 +77,7 @@ func test_r3_at_the_camp() -> void:
 	var sheet: PixelSheet = PixelSheet.load_sheet(CampGreatWork.SHEETS[TREE])
 	var tall: float = 0.0
 	for stage: int in 5:
-		main = _with_tree(stage, 20)
+		main = _with_tree(stage, 15)
 		tree = await _open_camp(main)
 		assert_true(tree.body.is_visible_in_tree())
 		var part: StringName = &"plot" if stage == 0 else StringName("stage_%d" % stage)
@@ -88,7 +88,7 @@ func test_r3_at_the_camp() -> void:
 		var scene: CampScene = main.hud.shop.campsite
 		assert_eq(scene.bars.bars[TREE].visible, stage < 4, "a bar while there is a next")
 		if stage == 1:
-			assert_eq(scene.bars.words[TREE].text, "20 / 40")
+			assert_eq(scene.bars.words[TREE].text, "15 / 30")
 			assert_almost_eq(scene.bars.bars[TREE].fraction, 0.5, 0.02)
 			scene.pan_to(CampSpots.at(TREE))
 			for i: int in PAN_FRAMES:
@@ -96,7 +96,7 @@ func test_r3_at_the_camp() -> void:
 			assert_eq(
 				_camp_tip(main, tree.box),
 				PackedStringArray(
-					["The Elder Tree", "Stage 1 of 4: Seedling. Next: Young tree for 40 tonics."]
+					["The Elder Tree", "Stage 1 of 4: Seedling. Next: Young tree for 30 tonics."]
 				)
 			)
 			tree.picked.emit()
@@ -112,7 +112,7 @@ func test_r3_at_the_camp() -> void:
 
 ## Raises [param main]'s tree while the Camp is open: it swells and its stage is announced.
 func _check_raised(main: Main, tree: CampTree) -> void:
-	main.simulation.works.restore_material(&"tonic", 40)
+	main.simulation.works.restore_material(&"tonic", 30)
 	main.simulation.works.raise(TREE)
 	assert_false(main.hud.shop.moment.holds("Young tree"))
 	_frame(main, 1)
@@ -126,7 +126,7 @@ func test_r4_on_the_works_tab() -> void:
 	var main: Main = _with_tree(0, 0, 0)
 	assert_false(main.hud.shop.works.works_offered().has(TREE), "not before the apothecary")
 	main.free()
-	main = _with_tree(1, 39)
+	main = _with_tree(1, 29)
 	await _open_camp(main)
 	var shop: ShopWindow = main.hud.shop
 	shop.show_work(TREE)
@@ -136,23 +136,23 @@ func test_r4_on_the_works_tab() -> void:
 	assert_eq(panel.stage_rows.size(), 4)
 	assert_eq(panel._pictures.size(), 4, "a picture a stage")
 	assert_true(panel.stage_buttons[1].disabled, "a tonic short")
-	assert_eq(panel.line.text, "Have 39 of 40 tonics. 1 more batch.")
+	assert_eq(panel.line.text, "Have 29 of 30 tonics. 1 more batch.")
 	assert_false(shop.works.tag_of(TREE).visible, "nothing waits")
 	main.free()
 	# Raised with the next stage's price left over: the next waits at once.
-	main = _with_tree(0, 52)
+	main = _with_tree(0, 42)
 	shop = main.hud.shop
 	main.simulation.works.raise(TREE)
 	_frame(main, 1)
-	assert_eq(main.simulation.works.material(&"tonic"), 40, "setup: the next can be paid")
+	assert_eq(main.simulation.works.material(&"tonic"), 30, "setup: the next can be paid")
 	assert_true(shop._payable.has(TREE))
 	var badge: int = shop.badge()
 	main.simulation.works.raise(TREE)
 	_frame(main, 1)
 	assert_eq(shop.badge(), badge - 2, "it counted on the Camp button, as the draught did")
-	main.simulation.works.restore_material(&"tonic", 90)
+	main.simulation.works.restore_material(&"tonic", 80)
 	main.simulation.works.raise(TREE)
-	main.simulation.works.restore_material(&"tonic", 270)
+	main.simulation.works.restore_material(&"tonic", 280)
 	_frame(main, 1)
 	await _open_camp(main)
 	shop.show_work(TREE)

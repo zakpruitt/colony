@@ -18,6 +18,8 @@ var materials: Dictionary[String, int] = {}
 ## What he was given of each material, by id.
 var paid: Dictionary[String, int] = {}
 var gold: int = 0
+## A great work this player never raises (--no-tree): nothing is kept back for it. Empty for none.
+var never: StringName = &""
 
 
 func _init(plays: bool) -> void:
@@ -72,7 +74,7 @@ static func _worth_it(sim: Simulation, id: StringName) -> bool:
 		return true
 	for work: StringName in Content.great_work_ids():
 		var great: GreatWorkDef = Content.great_work(work)
-		if great.material == def.wants and sim.works.stage(work) < great.stages():
+		if work != never and great.material == def.wants and sim.works.stage(work) < great.stages():
 			return false
 	for draught: StringName in Content.draught_ids():
 		var poured: DraughtDef = Content.draught(draught)

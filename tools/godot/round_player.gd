@@ -57,8 +57,9 @@ var _knacks: Dictionary[StringName, StringName] = {}
 
 func _init(plays: bool, trades: bool, waters: bool) -> void:
 	playing = plays
-	tree = TreePlayer.new(plays and waters)
 	trader = TraderPlayer.new(plays and trades)
+	tree = TreePlayer.new(plays and waters)
+	trader.never = &"" if waters else TreePlayer.TREE
 	for id: StringName in Content.hero_class_ids():
 		_knacks[id] = Content.hero_class(id).knack if plays else &""
 	for id: StringName in Content.find_ids():
