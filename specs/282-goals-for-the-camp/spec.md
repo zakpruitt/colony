@@ -1,8 +1,9 @@
 # 282 — The goals know the Camp
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, third round
 - **Depends on:** 037, 042, 254, 257, 276, 281
+- **Pull request:** [#283](https://github.com/zakpruitt/colony/pull/283)
 
 ## Intent
 
