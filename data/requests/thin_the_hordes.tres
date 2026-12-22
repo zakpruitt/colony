@@ -9,6 +9,6 @@ line = "The scouts ask for a long, loud week of work in {area}."
 kind = 0
 count = 300
 weight = 2
-gold_kills = 110
+gold_kills = 150
 material = &"tonic"
 material_count = 3

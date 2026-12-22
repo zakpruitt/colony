@@ -187,7 +187,7 @@ func test_r2_the_chance() -> void:
 	_frame(main, 0)
 	await _frames()
 	var expected: Dictionary[StringName, String] = {
-		&"short_trip": "finds 1 in 5", &"day_trip": "finds 1 in 3", &"long_trip": "finds 1 in 2"
+		&"short_trip": "finds 1 in 3", &"day_trip": "finds 1 in 2", &"long_trip": "finds 1 in 2"
 	}
 	var trips: Array[StringName] = Content.trip_ids()
 	assert_eq(panel.chance_labels.size(), trips.size(), "a chance a trip")

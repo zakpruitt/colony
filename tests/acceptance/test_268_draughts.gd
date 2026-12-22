@@ -9,10 +9,10 @@ const LUCKY: StringName = &"lucky_draught"
 const WISE: StringName = &"wise_draught"
 ## R1's table: id, name, stat, amount, game minutes, price in tonics.
 const TABLE: Array[Array] = [
-	[KEEN, "Keen draught", UpgradeDef.Stat.DAMAGE, 0.10, 180, 6],
-	[STOUT, "Stout draught", UpgradeDef.Stat.HEALTH, 0.10, 180, 6],
-	[LUCKY, "Lucky draught", UpgradeDef.Stat.GOLD, 0.15, 180, 6],
-	[WISE, "Wise draught", UpgradeDef.Stat.XP, 0.15, 180, 6],
+	[KEEN, "Keen draught", UpgradeDef.Stat.DAMAGE, 0.10, 240, 12],
+	[STOUT, "Stout draught", UpgradeDef.Stat.HEALTH, 0.10, 240, 12],
+	[LUCKY, "Lucky draught", UpgradeDef.Stat.GOLD, 0.05, 240, 12],
+	[WISE, "Wise draught", UpgradeDef.Stat.XP, 0.15, 240, 12],
 ]
 ## A draught of two game minutes, put among the draughts by [method _quick_draught], so a test can
 ## play the whole of one through the simulation.
@@ -106,10 +106,10 @@ func _quick_draught() -> DraughtDef:
 	return def
 
 
-## A game of [method _game] with 6 tonics whose party, raised to level 60, has journeyed to Ember
+## A game of [method _game] with 12 tonics whose party, raised to level 60, has journeyed to Ember
 ## Deep: its kills pay enough gold and XP that 1 + a draught's amount shows past the rounding.
 func _in_ember_deep() -> Simulation:
-	var sim: Simulation = _tonic_game(6)
+	var sim: Simulation = _tonic_game(12)
 	raise_party(sim, 60)
 	sim.expedition.travel.open[&"ember_deep"] = true
 	sim.set_destination(&"ember_deep", 1)
@@ -147,7 +147,7 @@ func test_r1_four_draughts() -> void:
 		assert_eq(def.stat, row[2] as UpgradeDef.Stat, what + "'s stat")
 		assert_almost_eq(def.amount, row[3] as float, 0.0001, what + "'s amount")
 		assert_eq(def.game_minutes, row[4] as int, what + "'s game minutes")
-		assert_eq(def.ticks(), 180 * 60 * Simulation.TICKS_PER_SECOND, what + "'s ticks")
+		assert_eq(def.ticks(), 240 * 60 * Simulation.TICKS_PER_SECOND, what + "'s ticks")
 		assert_eq(def.material, TONIC, what + " is poured from tonics")
 		assert_eq(def.price, row[5] as int, what + "'s price")
 		assert_eq(def.validate(), PackedStringArray(), what + " validates")
@@ -173,10 +173,10 @@ func test_r1_four_draughts() -> void:
 
 
 func test_r2_pouring() -> void:
-	var sim: Simulation = _tonic_game(13)
+	var sim: Simulation = _tonic_game(25)
 	sim.draughts.pour(KEEN)
 	assert_eq(sim.draughts.running(), &"", "nothing runs before the next step")
-	assert_eq(sim.works.material(TONIC), 13, "nothing paid before the next step")
+	assert_eq(sim.works.material(TONIC), 25, "nothing paid before the next step")
 	sim.step()
 	var poured: Array[SimEvent] = _draught_events(sim.drain_events())
 	assert_eq(poured.size(), 1, "one event on the step")
@@ -186,7 +186,7 @@ func test_r2_pouring() -> void:
 		assert_eq(poured[0].source_id, Content.draught_ids().find(KEEN), "naming the draught")
 		assert_eq(poured[0].amount, Content.draught(KEEN).ticks(), "with its ticks")
 	assert_eq(sim.draughts.running(), KEEN, "the keen draught runs")
-	assert_eq(sim.works.material(TONIC), 7, "the store is 6 lower")
+	assert_eq(sim.works.material(TONIC), 13, "the store is 12 lower")
 
 	var replaced: Array[SimEvent] = _pour(sim, LUCKY)
 	assert_eq(replaced.size(), 1, "a second pour: one event, no spent")
@@ -198,10 +198,10 @@ func test_r2_pouring() -> void:
 	assert_eq(sim.works.material(TONIC), 1, "it costs again")
 	assert_eq(sim.upgrades.multiplier(UpgradeDef.Stat.DAMAGE), 1.0, "the first's boon is gone")
 
-	var short: Simulation = _tonic_game(5)
-	assert_eq(_pour(short, KEEN).size(), 0, "with 5 tonics: no event")
-	assert_eq(short.draughts.running(), &"", "with 5 tonics: nothing runs")
-	assert_eq(short.works.material(TONIC), 5, "with 5 tonics: nothing paid")
+	var short: Simulation = _tonic_game(11)
+	assert_eq(_pour(short, KEEN).size(), 0, "with 11 tonics: no event")
+	assert_eq(short.draughts.running(), &"", "with 11 tonics: nothing runs")
+	assert_eq(short.works.material(TONIC), 11, "with 11 tonics: nothing paid")
 	var unknown: Simulation = _tonic_game(12)
 	assert_eq(_pour(unknown, &"no_such_draught").size(), 0, "an unknown id: no event")
 	assert_eq(unknown.draughts.running(), &"", "an unknown id: nothing runs")
@@ -215,7 +215,7 @@ func test_r3_what_it_does() -> void:
 	for row: Array in TABLE:
 		var id: StringName = row[0]
 		var stat: UpgradeDef.Stat = row[2]
-		var sim: Simulation = _tonic_game(6)
+		var sim: Simulation = _tonic_game(12)
 		for upgrade: StringName in Content.upgrade_ids():
 			sim.upgrades.set_rank(upgrade, 3)
 		var before: Dictionary[int, float] = _multipliers(sim)
@@ -240,7 +240,7 @@ func test_r3_what_it_does() -> void:
 
 	# A kill's gold and a kill's XP, each against a twin with no draught.
 	var told: Array[Array] = [
-		[LUCKY, SimEvent.Kind.GOLD_GAINED, 0.15], [WISE, SimEvent.Kind.XP_GAINED, 0.15]
+		[LUCKY, SimEvent.Kind.GOLD_GAINED, 0.05], [WISE, SimEvent.Kind.XP_GAINED, 0.15]
 	]
 	for row: Array in told:
 		var twin: Simulation = _in_ember_deep()
@@ -274,7 +274,7 @@ func test_r3_what_it_does() -> void:
 			)
 
 	# The stout draught heals by the health it adds, and its end holds health to the maximum.
-	var stout: Simulation = _tonic_game(6)
+	var stout: Simulation = _tonic_game(12)
 	var hurt: Hero = stout.party.heroes[0]
 	var fallen: Hero = stout.party.heroes[1]
 	hurt.health = 20
@@ -303,7 +303,7 @@ func test_r3_what_it_does() -> void:
 
 func test_r4_running_out() -> void:
 	var def: DraughtDef = _quick_draught()
-	var sim: Simulation = _tonic_game(6)
+	var sim: Simulation = _tonic_game(12)
 	for upgrade: StringName in Content.upgrade_ids():
 		sim.upgrades.set_rank(upgrade, 2)
 	var ranks: float = sim.upgrades.multiplier(UpgradeDef.Stat.DAMAGE)
@@ -347,19 +347,19 @@ func test_r4_running_out() -> void:
 
 
 func test_r5_asked() -> void:
-	var sim: Simulation = _tonic_game(6)
+	var sim: Simulation = _tonic_game(12)
 	assert_eq(sim.draughts.running(), &"", "none before")
 	assert_eq(sim.draughts.ticks_left(), 0, "no ticks before")
-	assert_true(sim.draughts.can_pour(WISE), "6 tonics pour one")
+	assert_true(sim.draughts.can_pour(WISE), "12 tonics pour one")
 	assert_false(sim.draughts.can_pour(&"no_such_draught"), "an unknown id cannot be poured")
-	assert_false(_tonic_game(5).draughts.can_pour(WISE), "5 tonics pour none")
+	assert_false(_tonic_game(11).draughts.can_pour(WISE), "11 tonics pour none")
 	_pour(sim, WISE)
 	assert_eq(sim.draughts.running(), WISE, "the wise draught during")
 	assert_eq(sim.draughts.ticks_left(), Content.draught(WISE).ticks(), "its whole length")
 	sim.step()
 	assert_eq(sim.draughts.ticks_left(), Content.draught(WISE).ticks() - 1, "a tick less a step")
 	assert_false(sim.draughts.can_pour(WISE), "the store is empty during")
-	sim.works.restore_material(TONIC, 6)
+	sim.works.restore_material(TONIC, 12)
 	assert_true(sim.draughts.can_pour(KEEN), "another can be poured over it")
 	var tick: int = sim.tick
 	while sim.draughts.running() != &"":
@@ -373,7 +373,7 @@ func test_r5_asked() -> void:
 
 
 func test_r6_saved() -> void:
-	var sim: Simulation = _tonic_game(6)
+	var sim: Simulation = _tonic_game(12)
 	_pour(sim, WISE)
 	run_ticks(sim, 50)
 	var saved: Dictionary = _through_json(sim.to_save())

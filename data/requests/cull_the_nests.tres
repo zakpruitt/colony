@@ -9,4 +9,4 @@ line = "The cooks want {area} quieter before they forage there again."
 kind = 0
 count = 120
 weight = 3
-gold_kills = 40
+gold_kills = 60

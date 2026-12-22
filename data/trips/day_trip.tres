@@ -9,4 +9,4 @@ display_name = "Day trip"
 order = 2
 game_minutes = 360
 haul = 24
-find_chance = 0.35
+find_chance = 0.5

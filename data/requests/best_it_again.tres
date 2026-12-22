@@ -9,6 +9,6 @@ line = "The children want to hear {area}'s guardian fall once more."
 kind = 4
 count = 1
 weight = 1
-gold_kills = 120
+gold_kills = 165
 material = &"tonic"
 material_count = 3
