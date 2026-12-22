@@ -20,6 +20,8 @@ var value: Label
 var bar: UiBar
 ## True while there is something for the player to do.
 var waits: bool = false
+## True while what it stands for cannot be used yet.
+var locked: bool = true
 ## What the value and the bar were last made from.
 var seen := ShownValues.new()
 
@@ -44,12 +46,13 @@ func _init(tile_id: StringName, called: String) -> void:
 	mouse_exited.connect(_point.bind(false))
 
 
-## Shows [param words] as the value: gold with [param waiting], and with [param locked] the whole
+## Shows [param words] as the value: gold with [param waiting], and with [param shut] the whole
 ## tile faint.
-func word(words: String, waiting: bool = false, locked: bool = false) -> void:
+func word(words: String, waiting: bool = false, shut: bool = false) -> void:
+	locked = shut
 	WindowText.set_text(value, words)
-	WindowText.set_colour(title, UiColours.FAINT if locked else UiColours.BONE)
-	var rest: StringName = UiColours.FAINT if locked else UiColours.SOFT
+	WindowText.set_colour(title, UiColours.FAINT if shut else UiColours.BONE)
+	var rest: StringName = UiColours.FAINT if shut else UiColours.SOFT
 	WindowText.set_colour(value, UiColours.GOLD if waiting else rest)
 	if waits != waiting:
 		waits = waiting

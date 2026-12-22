@@ -2,7 +2,8 @@ class_name CampStrip
 extends HBoxContainer
 ## The row under the Camp's scene, on every tab: a [CampTile] for each thing the camp runs, so one
 ## look says what runs, how far along it is and what waits, and at its end the button that makes
-## the round ([CampRound]).
+## the round ([CampRound]). A tile comes once its thing can be used, the button with the first
+## thing it could collect, and before any of them the strip is hidden.
 ##
 ## [method refresh], called every frame the Camp is open, words a tile only when what it says
 ## changed; a countdown is seen by the real minute and a bar by the pixel.
@@ -35,6 +36,7 @@ var worded: int = 0
 
 var _simulation: Simulation
 var _readings: CampReadings
+var _holder: Control
 
 
 func _init() -> void:
@@ -49,15 +51,20 @@ func setup(simulation: Simulation) -> void:
 	_readings = CampReadings.new(simulation)
 	for id: StringName in TILES:
 		_add(id, CampReadings.NAMES[id])
-	var holder := Control.new()
-	holder.name = "Round"
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.custom_minimum_size = Vector2(BUTTON_WIDE, CampTile.TALL)
-	add_child(holder)
+	var between := Control.new()
+	between.name = "Between"
+	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	between.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(between)
+	_holder = Control.new()
+	_holder.name = "Round"
+	_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_holder.custom_minimum_size = Vector2(BUTTON_WIDE, CampTile.TALL)
+	add_child(_holder)
 	button = UiButton.new(CampRound.COLLECT)
 	button.name = "RoundButton"
 	button.pressed.connect(trips.go)
-	holder.add_child(button)
+	_holder.add_child(button)
 	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
@@ -81,11 +88,33 @@ func refresh() -> void:
 	for tile: CampTile in tiles:
 		if _readings.show_on(tile):
 			worded += 1
+	_grow()
 	var words: String = trips.words()
 	if button.text != words:
 		button.text = words
 	button.offers = trips.waiting() > 0
 	button.disabled = trips.waiting() == 0 and words == CampRound.COLLECT
+
+
+## Shows the tiles that have come, and the button with the first hero or request.
+func _grow() -> void:
+	var missing: int = 0
+	for tile: CampTile in tiles:
+		_show(tile, not tile.locked)
+		missing += int(tile.locked)
+	_show(_holder, not tile_of(GATHERING).locked or not tile_of(BOARD).locked)
+	_show(self, missing < tiles.size())
+
+
+static func _show(part: Control, on: bool) -> void:
+	if part.visible != on:
+		part.visible = on
+
+
+## UI pixels across a tile: its share of what the button leaves, however many show.
+static func tile_wide() -> float:
+	var gaps: float = GAP * (TILES.size() + 1.0)
+	return floorf((ShopWindow.WIDE - BUTTON_WIDE - gaps) / TILES.size())
 
 
 ## The minutes of real time in [param ticks], as a countdown is worded by.
@@ -95,7 +124,7 @@ static func minutes(ticks: int) -> int:
 
 func _add(id: StringName, called: String) -> void:
 	var tile := CampTile.new(id, called)
-	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile.custom_minimum_size.x = tile_wide()
 	tile.pressed.connect(picked.emit.bind(id))
 	add_child(tile)
 	tiles.append(tile)

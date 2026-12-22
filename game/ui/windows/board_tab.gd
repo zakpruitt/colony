@@ -1,8 +1,8 @@
 class_name BoardTab
 extends VBoxContainer
 ## The Camp window's Board tab: the camp's notice board ([Requests]). While the board is shut it
-## says only [constant SHUT_LINE], in [code]soft[/code]; open, it shows [constant Requests.PLACES]
-## notes side by side ([BoardNote]), one a place, in order.
+## shows what it will do ([member coming]) over [constant SHUT_LINE], in [code]soft[/code]; open,
+## it shows [constant Requests.PLACES] notes side by side ([BoardNote]), one a place, in order.
 ##
 ## A note's [code]Hand in[/code] asks [method Requests.hand_in]; its [code]Take down[/code],
 ## armed, asks [method Requests.dismiss]. A note changes on the event ([method hear]), not on the
@@ -16,6 +16,10 @@ extends VBoxContainer
 
 ## The sentence of a shut board.
 const SHUT_LINE: String = "Beat an area's guardian and the Camp will have work for the party."
+## What the shut board will do.
+const SAYS: String = (
+	"Three requests at a time from the colony," + " paid in gold and in what the works make."
+)
 ## UI pixels between two notes.
 const NOTE_GAP: int = 12
 ## The fewest seconds between two reads of the notes' numbers.
@@ -25,6 +29,8 @@ const READ_EVERY: float = 0.1
 var notes: Array[BoardNote] = []
 ## The shut board's sentence.
 var shut_label: Label
+## What the board will do, while it is shut.
+var coming: ComingCard
 ## Marks a hand-in. Given by the Camp; null for none.
 var moment: UiMoment
 ## How many times a note was worded, and the notes' numbers read: still frames add none.
@@ -47,7 +53,7 @@ var _seen: Array[ShownValues] = []
 func _init() -> void:
 	name = "BoardTab"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override(&"separation", 0)
+	add_theme_constant_override(&"separation", 8)
 
 
 ## Call once: the tab shows [param simulation]'s board; an event is fresh by [param world]'s clock
@@ -55,6 +61,11 @@ func _init() -> void:
 func setup(simulation: Simulation, world: World) -> void:
 	_simulation = simulation
 	_world = world
+	var looks: Array[Texture2D] = ComingCard.looks_of(
+		CampBoard.SHEET, [&"board", &"paper_0", &"paper_1"]
+	)
+	coming = ComingCard.new(looks, "The notice board", SAYS)
+	add_child(coming)
 	shut_label = WindowText.label("ShutLine", SHUT_LINE, UiColours.SOFT)
 	add_child(shut_label)
 	_row = HBoxContainer.new()
@@ -112,6 +123,7 @@ func refresh() -> void:
 	if open != _open_shown:
 		_open_shown = open
 		shut_label.visible = open == 0
+		coming.visible = open == 0
 		_row.visible = open == 1
 		_stale = true
 	if open == 0:
