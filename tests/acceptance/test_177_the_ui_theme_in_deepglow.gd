@@ -275,7 +275,7 @@ func test_r5_a_key_cap_and_a_marker() -> void:
 		seen[marker.tag_colour()] = true
 	assert_eq(seen.size(), 2, "two steps")
 	assert_true(seen.has(_c(&"gold")), "full")
-	assert_true(seen.has(_c(&"fill").lerp(_c(&"gold"), 0.35)), "and 35%")
+	assert_true(seen.has(_c(&"fill").lerp(_c(&"gold"), 0.65)), "and 65%")
 
 
 # --- R6 ------------------------------------------------------------------------

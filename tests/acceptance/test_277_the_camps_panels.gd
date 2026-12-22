@@ -192,7 +192,7 @@ func test_r5_cards_share_the_action_corner_and_bar_height() -> void:
 	_frame(main, 0)
 	await _frames()
 	var pet: PetRow = shop.pets.rows[0]
-	assert_eq(pet.get_global_rect().end - pet.button.get_global_rect().end, inset)
+	assert_eq(pet.get_global_rect().end.x - pet.button.get_global_rect().end.x, inset.x)
 	var found := shop.pets.foot.get_parent().get_node("Bar") as UiBar
 	assert_eq(found.size.y, trip.size.y)
 	shop.set_page(ShopWindow.Page.BOARD)

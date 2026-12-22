@@ -369,7 +369,7 @@ func test_r4_recruiting() -> void:
 	sim.party.gold = 0
 	var tab: RosterTab = await _open_heroes(main)
 	_frame(main)
-	assert_eq(tab.waiting_heading.text, "Waiting at Camp", "the section")
+	assert_eq(tab.waiting_heading.text, "Ready to join", "the section")
 	assert_eq(tab.recruit_cards.size(), 0, "no one waits before a find")
 	assert_true(tab.hidden_line.is_visible_in_tree(), "only the hidden line")
 	assert_eq(
@@ -431,8 +431,8 @@ func test_r4_recruiting() -> void:
 	assert_eq(sim.party.resource(GLOWCAPS), 0, "the caps paid")
 	assert_eq(tab.recruit_cards.size(), 0, "no one waits")
 	assert_eq(_card_ids(tab.bench_cards), [RECRUIT] as Array[int], "the recruit at camp")
-	assert_true(tab.hidden_line.is_visible_in_tree(), "the last line")
-	assert_eq(tab.hidden_line.text, "Every class has joined the colony.", "says all have joined")
+	assert_false(tab.hidden_line.is_visible_in_tree(), "every class has joined: no line")
+	assert_false(tab.waiting_heading.is_visible_in_tree(), "nor its heading")
 	# A request of gold alone.
 	def.recruit_resource = &""
 	def.recruit_resource_count = 0
@@ -639,7 +639,7 @@ func test_r7_keys_help_wiki_showcase() -> void:
 		"113 The party changes on screen",
 		"114 The Heroes tab at camp",
 		"At the next Camp",
-		"Waiting at Camp",
+		"Ready to join",
 	]:
 		assert_true(wiki.contains(phrase), "the wiki tells of it: %s" % phrase)
 	var planned: int = wiki.find("Not built yet")

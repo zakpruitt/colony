@@ -4,7 +4,7 @@ extends VBoxContainer
 ## shows what it will do ([member coming]) over [constant SHUT_LINE], in [code]soft[/code]; open,
 ## it shows [constant Requests.PLACES] notes side by side ([BoardNote]), one a place, in order.
 ##
-## A note's [code]Hand in[/code] asks [method Requests.hand_in]; its [code]Take down[/code],
+## A note's [code]Hand in[/code] asks [method Requests.hand_in]; its [code]Skip[/code],
 ## armed, asks [method Requests.dismiss]. A note changes on the event ([method hear]), not on the
 ## click. A hand-in heard fresh bursts its note through [member moment] and floats the gold paid
 ## up from it.

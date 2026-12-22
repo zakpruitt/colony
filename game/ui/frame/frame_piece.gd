@@ -10,8 +10,8 @@ extends Panel
 ## on the bars' clock ([method UiBar.step]), so everything blinking blinks together and a piece
 ## that draws again as the bands slide draws again for its blink too.
 
-## How much of a colour is left in the dim half of a blink, as [UiBadge] pulses.
-const DIM_SHARE: float = UiBadge.DIM_SHARE
+## How much of a colour is left in the dim half of a blink.
+const DIM_SHARE: float = 0.35
 ## Steps of the bars' clock in one blink, and the first of them that is dim.
 const BLINK_STEPS: int = 4
 const DIM_FROM: int = 2

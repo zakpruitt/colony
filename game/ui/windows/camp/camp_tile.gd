@@ -2,8 +2,9 @@ class_name CampTile
 extends Control
 ## One tile of the Camp's strip ([CampStrip]): a name at its left, one short value at its right
 ## and a bar under both. While it waits for the player ([member waits]) its border and value are
-## [code]gold[/code]; what cannot be used yet is all [code]faint[/code] with no bar. A click
-## anywhere on it says [signal pressed].
+## [code]gold[/code]; while the tab shows what it stands for ([member lit]) it stands on
+## [code]mid[/code], in a [code]bone[/code] border when it does not wait; what cannot be used yet is
+## all [code]faint[/code] with no bar. A click anywhere on it says [signal pressed].
 
 signal pressed
 
@@ -22,6 +23,12 @@ var bar: UiBar
 var waits: bool = false
 ## True while what it stands for cannot be used yet.
 var locked: bool = true
+## True while what it stands for is what the Camp shows.
+var lit: bool = false:
+	set(value):
+		if lit != value:
+			lit = value
+			queue_redraw()
 ## What the value and the bar were last made from.
 var seen := ShownValues.new()
 
@@ -91,7 +98,12 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var edge: StringName = UiColours.SOFT if _under_mouse else UiColours.EDGE
+	if lit:
+		edge = UiColours.BONE
 	if waits:
 		edge = UiColours.GOLD
 	draw_rect(Rect2(Vector2.ZERO, size), UiColours.colour(edge))
-	draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), UiColours.colour(UiColours.FILL))
+	draw_rect(
+		Rect2(Vector2.ONE, size - Vector2(2, 2)),
+		UiColours.colour(UiColours.MID if lit else UiColours.FILL)
+	)

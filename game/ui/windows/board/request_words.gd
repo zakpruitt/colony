@@ -69,7 +69,7 @@ static func paid_line(request: RequestDef, gold: int) -> String:
 	return said if material.is_empty() else "%s, +%s" % [said, material]
 
 
-## The tip of a request's [code]Take down[/code] button, with the wait it leaves in real hours.
+## The tip of a request's [code]Skip[/code] button, with the wait it leaves in real hours.
 static func take_down_tip() -> String:
 	var ticks: int = Requests.DISMISSED_MINUTES * 60 * Simulation.TICKS_PER_SECOND
 	var hours: int = roundi(GamePace.real_of_ticks(ticks) / 3600.0)

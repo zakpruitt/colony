@@ -58,8 +58,6 @@ const FIGURE_BOX: Vector2 = Vector2(18, 30)
 const SEAT_SPOTS: Array[StringName] = [&"seat_0", &"seat_1", &"seat_2", &"seat_3"]
 ## The words under a figure's tip.
 const AT_CAMP: String = "At Camp"
-## The sentence at the scene's top, beside the rank.
-const PARTY_LINE: String = "The party is in %s"
 ## UI pixels the rank stands in from the scene's top left.
 const LINE_INSET: Vector2 = Vector2(6, 4)
 ## A name, not words a player reads: the help's check of window names reads every plain string.
@@ -91,7 +89,7 @@ var board: CampBoard
 var trader: CampTrader
 ## The bars at the foot of what runs, over the trader and under everything else.
 var bars: CampBars
-## The camp's rank, at the scene's top left, the party's line beside it.
+## The camp's rank, at the scene's top left.
 var rank_plate: CampRankPlate
 ## What the heroes back from a trip say, over their heads.
 var tales: CampTales
@@ -115,8 +113,6 @@ var figure_boxes: Array[Control] = []
 var pennants: Array[Control] = []
 ## The sack at each seat whose hero is back, by seat; null where there is none.
 var sacks: Array[Control] = []
-## The sentence saying where the party is.
-var party_line: Label
 ## How many times the backdrop was painted, and what it painted last, in order: each rect in UI
 ## pixels and its colour.
 var backdrops: int = 0
@@ -146,7 +142,6 @@ var _time: float = 0.0
 ## ([HeroLife]), sparks ([HeroSparks]) and a ribbon ([HeroCloth]).
 var _extras: Array[Node] = []
 var _bench_seen := ShownValues.new()
-var _line_seen := ShownValues.new()
 var _trip_seen := ShownValues.new()
 ## What each seat was last made from.
 var _seat_seen: Array[ShownValues] = []
@@ -242,9 +237,6 @@ func setup(simulation: Simulation, world: World) -> void:
 	talk = CampTalk.new()
 	add_child(talk)
 	talk.setup(simulation, self)
-	party_line = WindowText.label("PartyLine", "", UiColours.SOFT)
-	party_line.position = LINE_INSET + Vector2(CampRankPlate.WIDE + 2.0 * LINE_INSET.x, 0)
-	add_child(party_line)
 	rank_plate = CampRankPlate.new()
 	rank_plate.position = LINE_INSET  # over the hill of the mouth, where nothing tall is built
 	add_child(rank_plate)
@@ -279,7 +271,7 @@ func add_tips(tips: UiTip) -> void:
 	things.add_tips(tips)
 
 
-## Seats the bench as it is now and rewords the party's line; cheap when neither changed.
+## Seats the bench as it is now; cheap when it did not change.
 func refresh() -> void:
 	if _simulation == null:
 		return
@@ -337,12 +329,6 @@ func refresh() -> void:
 	bars.refresh()
 	tales.refresh()
 	pets.refresh()
-	var expedition: Expedition = _simulation.expedition
-	_line_seen.begin()
-	_line_seen.see(expedition.place)
-	_line_seen.see(expedition.depth)
-	if _line_seen.changed():
-		WindowText.set_text(party_line, PARTY_LINE % PlaceText.here(_simulation, expedition.depth))
 
 
 ## Moves the figures and the flame on by delta seconds. The window calls it only while open.
@@ -626,7 +612,6 @@ func _panned() -> void:
 	board.place()
 	trader.place()
 	pets.place()
-	party_line.visible = pan <= 0.0  # slid along, the Beacon's lamp is behind it
 	_show_arrows()
 	queue_redraw()
 

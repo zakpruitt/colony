@@ -117,7 +117,6 @@ static func _camp_places(scene: CampScene) -> Dictionary[String, Vector2]:
 		"kiln box": scene.kiln.box.position,
 		"potter": scene.kiln.keeper.position,
 		"Beacon box": scene.beacon.box.position,
-		"party line": scene.party_line.position,
 	}
 
 

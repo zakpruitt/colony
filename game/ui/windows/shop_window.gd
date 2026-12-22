@@ -477,6 +477,7 @@ func advance(delta: float) -> void:
 		campsite.refresh()
 		campsite.advance(delta)
 		strip.refresh()
+		strip.light(_page, works.chosen())
 		# An empty look forgets what was counted, so the tag is counted anew as the window closes.
 		_counted_from.begin()
 		_counted_from.changed()
@@ -774,9 +775,9 @@ func _on_tile_picked(id: StringName) -> void:
 		CampReadings.TRADER:
 			_on_tab_pressed(Page.TRADER)
 		_:
-			var work: StringName = id
-			if not works.works_offered().has(id):
-				work = CampWorkshop.KILN if id == CampBeacon.BEACON else CampWorkshop.APOTHECARY
+			var work: StringName = strip.work_of(id)
+			if not works.works_offered().has(work):
+				work = CampWorkshop.KILN if id == CampStrip.BEACON else CampWorkshop.APOTHECARY
 			show_work(work)
 			var stands: bool = CampSpots.SPOTS.has(work)
 			campsite.show_spot(work if stands else CampWorkshop.APOTHECARY)

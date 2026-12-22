@@ -4,9 +4,10 @@ extends VBoxContainer
 ##
 ## Two groups of hero cards ([RosterCard]), [code]Going down[/code] (the four, in formation
 ## order) and [code]At Camp[/code] (the bench, by id), two cards to a row; under them the line a
-## choice of swap shows, then [code]Waiting at Camp[/code]: a row per class whose artifact was
+## choice of swap shows, then [code]Ready to join[/code]: a row per class whose artifact was
 ## found, as wide as the two columns above so every group ends on the same right edge, and a line
-## telling how many heroes are still out there (or that every class has joined).
+## telling how many heroes are still out there of them;
+## with none of either the section is gone.
 ## Each heading is bold [code]soft[/code] with an [code]edge[/code] hairline after it to the
 ## tab's right ([method rule_after]). A waiting class's tooltip names the artifact found and the
 ## level the hero would arrive at.
@@ -40,9 +41,8 @@ extends VBoxContainer
 
 const GOING_WORDS: String = "Going down"
 const BENCH_WORDS: String = "At Camp"
-const WAITING_WORDS: String = "Waiting at Camp"
+const WAITING_WORDS: String = "Ready to join"
 const EMPTY_WORDS: String = "No one at Camp. Recruit below."
-const ALL_JOINED: String = "Every class has joined the colony."
 ## UI pixels: the gap between cards, and above each heading.
 const CARD_GAP: int = 4
 const SECTION_GAP: int = 6
@@ -56,7 +56,7 @@ const COLUMNS: int = 2
 var field_cards: Array[RosterCard] = []
 var bench_cards: Array[RosterCard] = []
 var recruit_cards: Array[RosterCard] = []
-## Under the waiting cards: how many heroes are still out there, or that every class has joined;
+## Under the waiting cards: how many heroes are still out there;
 ## hidden while classes wait and none is hidden.
 var hidden_line: Label
 ## Under the groups while a card is lit: whom to choose ("" while none is).
@@ -252,9 +252,8 @@ func _make_cards() -> void:
 	if unfound > 0:
 		var lines: Array[String] = WindowText.wrap(hidden_text(unfound), _width)
 		WindowText.set_text(hidden_line, "\n".join(PackedStringArray(lines)))
-	else:
-		WindowText.set_text(hidden_line, ALL_JOINED)
-	hidden_line.visible = unfound > 0 or recruit_cards.is_empty()
+	hidden_line.visible = unfound > 0
+	(waiting_heading.get_parent() as Control).visible = unfound > 0 or _waiting.visible
 	_worded_from = ShownValues.new()
 	_tip_cards()
 	_word()

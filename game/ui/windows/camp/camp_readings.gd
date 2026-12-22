@@ -16,9 +16,14 @@ const NAMES: Dictionary[StringName, String] = {
 	CampStrip.BOARD: "Board",
 	TRADER: "Trader",
 }
+## What the great works' tile is called, by the work it speaks of.
+const GREAT_NAMES: Dictionary[StringName, String] = {
+	CampBeacon.BEACON: "Beacon",
+	CampTree.TREE: "Tree",
+}
 const TIPS: Dictionary[StringName, String] = {
 	CampStrip.DRAUGHT: "Tonics poured as a boon to the whole party. The bar is what is left of it.",
-	CampStrip.BEACON: "The great work: what is in store against its next stage.",
+	CampStrip.BEACON: "%s: what is in store against its next stage.",
 	CampStrip.GATHERING: "Heroes sent from Camp to fetch what an area gives.",
 	CampStrip.BOARD: "The request furthest along, or how many are done.",
 	TRADER: "At the Camp with three offers. The bar is how long he stays.",
@@ -40,7 +45,7 @@ func show_on(tile: CampTile) -> bool:
 		CampStrip.DRAUGHT:
 			return _draught(tile)
 		CampStrip.BEACON:
-			return _beacon(tile)
+			return _great_work(tile)
 		CampStrip.GATHERING:
 			return _gathering(tile)
 		CampStrip.BOARD:
@@ -62,6 +67,40 @@ func runs(id: StringName) -> bool:
 			if _simulation.gathering.state_of(hero.id) == Gathering.State.OUT:
 				return true
 	return false
+
+
+## The great work its one tile speaks of: the first whose next stage can be paid for, else the
+## first seen and not finished, else the first seen; the first of all before any is.
+static func great_work(works: Works) -> StringName:
+	var ids: Array[StringName] = Content.great_work_ids()
+	var unfinished: StringName = &""
+	var seen: StringName = &""
+	for id: StringName in ids:
+		var def: GreatWorkDef = Content.great_work(id)
+		if not GreatWorkPanel.seen(def, works):
+			continue
+		if works.can_raise(id):
+			return id
+		if unfinished == &"" and works.stage(id) < def.stages():
+			unfinished = id
+		if seen == &"":
+			seen = id
+	if unfinished != &"":
+		return unfinished
+	return seen if seen != &"" else ids[0]
+
+
+## Gives [param tile] its tip, [param after] added to its words: read as it shows, as the great
+## works' tile changes what it speaks of.
+func add_tip(tips: UiTip, tile: CampTile, after: String = "") -> void:
+	var says: Callable = func() -> String: return _tip_of(tile.id) + after
+	tips.attach(tile, says, func() -> String: return tile.title.text)
+
+
+func _tip_of(id: StringName) -> String:
+	if id != CampStrip.BEACON:
+		return tip(id)
+	return TIPS[id] % Content.great_work(great_work(_simulation.works)).display_name
 
 
 static func tip(id: StringName) -> String:
@@ -124,30 +163,31 @@ func _draught(tile: CampTile) -> bool:
 	return true
 
 
-func _beacon(tile: CampTile) -> bool:
+func _great_work(tile: CampTile) -> bool:
 	var works: Works = _simulation.works
-	var def: GreatWorkDef = Content.great_work(CampStrip.BEACON)
+	var id: StringName = great_work(works)
+	var def: GreatWorkDef = Content.great_work(id)
 	var open: bool = GreatWorkPanel.seen(def, works)
-	var stage: int = works.stage(CampStrip.BEACON)
+	var stage: int = works.stage(id)
 	var held: int = works.material(def.material)
-	var can: bool = works.can_raise(CampStrip.BEACON)
-	tile.fill(
-		CampProgress.stage(works, CampStrip.BEACON) if open else CampProgress.NONE, UiColours.GOLD
-	)
+	var can: bool = works.can_raise(id)
+	tile.fill(CampProgress.stage(works, id) if open else CampProgress.NONE, UiColours.GOLD)
 	var seen: ShownValues = tile.seen
 	seen.begin()
+	seen.see(id)
 	seen.see(open)
 	seen.see(stage)
 	seen.see(held)
 	seen.see(can)
 	if not seen.changed():
 		return false
+	WindowText.set_text(tile.title, GREAT_NAMES[id])
 	if not open:
 		tile.word(CampStrip.LOCKED, false, true)
 	elif stage >= def.stages():
-		tile.word("Lit")
+		tile.word("Done")
 	elif can:
-		tile.word("Raise", true)
+		tile.word("Build", true)
 	else:
 		tile.word("%d / %d" % [held, def.stage_prices[stage]])
 	return true

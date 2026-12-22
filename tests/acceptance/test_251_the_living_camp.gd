@@ -448,38 +448,6 @@ func test_r4_the_bench_at_the_fire() -> void:
 	main.free()
 
 
-# --- R5 ------------------------------------------------------------------------
-
-
-func test_r5_where_the_party_is() -> void:
-	var main: Main = await _camp_open(ROOM_SMALL)
-	var sim: Simulation = main.simulation
-	var line: Label = main.hud.shop.campsite.party_line
-	assert_eq(line.text, "The party is in Mossy Hollow 1", "where it starts")
-	assert_eq(line.get_theme_color(&"font_color"), UiColours.colour(UiColours.SOFT), "in soft")
-	var scene_top: Vector2 = main.hud.shop.campsite.get_global_rect().position
-	var rank: Rect2 = main.hud.shop.campsite.rank_plate.get_global_rect()
-	assert_between(line.get_global_rect().position.x - rank.end.x, 0.0, 12.0, "by the rank")
-	assert_lt(line.get_global_rect().position.y - scene_top.y, 12.0, "at the top")
-	Arrival.from_save(sim.expedition, sim.tick, 3, 3, 3, false)
-	_frame(main, 0)
-	assert_eq(line.text, "The party is in Mossy Hollow 3", "another stage")
-	sim.expedition.travel.open[&"claypits"] = true
-	sim.set_destination(&"claypits", 1)
-	var there: bool = step_until(
-		sim, func() -> bool: return sim.expedition.place == &"claypits", LIMIT_TICKS_5_MIN
-	)
-	assert_true(there, "setup: the party went to the Claypits")
-	_frame(main, 0)
-	assert_eq(
-		line.text,
-		"The party is in %s" % PlaceText.of(&"claypits", sim.expedition.depth),
-		"another area"
-	)
-	assert_string_contains(line.text, "Claypits")
-	main.free()
-
-
 # --- R6 ------------------------------------------------------------------------
 
 
