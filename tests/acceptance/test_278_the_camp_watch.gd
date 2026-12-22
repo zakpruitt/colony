@@ -30,7 +30,7 @@ func _fire_half(sim: Simulation) -> void:
 	sim.works.restore_workshop(KILN, 2, 1, floori(fire / 2.0), 0)
 
 
-func _look(main: Main) -> void:
+func _watched(main: Main) -> void:
 	main.hud.camp_watch.refresh()
 	_frame(main, 0)
 	await _frames()
@@ -41,12 +41,12 @@ func test_r1_what_runs_is_on_the_main_screen() -> void:
 		var main: Main = _idle_camp(room)
 		var sim: Simulation = main.simulation
 		var watch: CampWatch = main.hud.camp_watch
-		await _look(main)
+		await _watched(main)
 		assert_false(watch.visible, "%s: nothing runs, nothing shows" % room)
 		_fire_half(sim)
 		var trip: int = Content.trip(TRIP).ticks()
 		sim.gathering.restore(10, CLAYPITS, TRIP, floori(trip / 2.0), HAUL, false)
-		await _look(main)
+		await _watched(main)
 		assert_true(watch.is_visible_in_tree(), "%s: it shows" % room)
 		for id: StringName in [KILN, CampStrip.GATHERING]:
 			var tile: CampTile = watch.tile_of(id)
@@ -66,7 +66,7 @@ func test_r2_what_waits_is_gold() -> void:
 	sim.gathering.restore(10, CLAYPITS, TRIP, 0, HAUL, true)
 	for id: StringName in Content.workshop(KILN).inputs:
 		sim.party.set_resource(id, 1000)
-	await _look(main)
+	await _watched(main)
 	var watch: CampWatch = main.hud.camp_watch
 	for id: StringName in [KILN, CampStrip.GATHERING]:
 		var tile: CampTile = watch.tile_of(id)
@@ -78,14 +78,14 @@ func test_r3_a_click_opens_the_camp_there() -> void:
 	var main: Main = _idle_camp()
 	_fire_half(main.simulation)
 	main.simulation.gathering.restore(10, CLAYPITS, TRIP, 0, HAUL, true)
-	await _look(main)
+	await _watched(main)
 	var shop: ShopWindow = main.hud.shop
 	_click_on(main, main.hud.camp_watch.tile_of(CampStrip.GATHERING))
 	await _frames()
 	assert_true(shop.is_open(), "the Camp opens")
 	assert_eq(shop.page(), ShopWindow.Page.HEROES, "at the heroes")
 	main.ui.windows.close_window(ShopWindow.ID)
-	await _look(main)
+	await _watched(main)
 	_click_on(main, main.hud.camp_watch.tile_of(KILN))
 	await _frames()
 	assert_eq(shop.page(), ShopWindow.Page.WORKS, "at the works")
@@ -94,7 +94,7 @@ func test_r3_a_click_opens_the_camp_there() -> void:
 func test_r4_it_makes_way() -> void:
 	var main: Main = _idle_camp()
 	_fire_half(main.simulation)
-	await _look(main)
+	await _watched(main)
 	var watch: CampWatch = main.hud.camp_watch
 	assert_true(watch.visible, "setup: it shows")
 	main.ui.windows.open_window(ShopWindow.ID)
@@ -111,7 +111,7 @@ func test_r4_it_makes_way() -> void:
 func test_r5_a_still_frame_costs_nothing() -> void:
 	var main: Main = _idle_camp()
 	_fire_half(main.simulation)
-	await _look(main)
+	await _watched(main)
 	var watch: CampWatch = main.hud.camp_watch
 	var worded: int = watch.worded
 	var drawn: Array[int] = [0]
