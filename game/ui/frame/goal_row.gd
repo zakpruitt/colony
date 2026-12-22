@@ -38,6 +38,7 @@ const SYMBOLS: Dictionary[Goals.Kind, Array] = {
 	Goals.Kind.VISIT: ["..###..", ".#####.", ".##.##.", ".#####.", "..###..", "...#...", ".#####."],
 	Goals.Kind.TALENT:
 	["...#...", "..###..", "..###..", "#######", "..###..", "..###..", "...#..."],
+	Goals.Kind.CAMP: ["...#...", "..###..", ".#####.", "#######", ".##.##.", ".##.##.", ".##.##."],
 }
 const TICK_AT: Vector2 = Vector2(2, 4)
 ## A tick in 9x7 pixels, drawn in code: [code]#[/code] is gold.
@@ -105,9 +106,11 @@ static func ink(words: String) -> float:
 	return FrameInk.of(words)
 
 
-## True for a goal the player can act on now: talent points, training (with paragon points) and
-## upgrades (with gold).
+## True for a goal the player can act on now: talent points, training (with paragon points),
+## upgrades (with gold) and a thing to build at the Camp once it can be paid for.
 static func is_gold(goal: Goals.Goal) -> bool:
+	if goal.kind == Goals.Kind.CAMP:
+		return CampGoal.is_payable(goal)
 	return goal.kind in [Goals.Kind.TALENT, Goals.Kind.TRAINING, Goals.Kind.UPGRADE]
 
 

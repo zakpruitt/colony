@@ -757,6 +757,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `refresh` through a `ShownValues`; a `REQUEST_POSTED` that `ShopWindow`'s listener hands it while
   open flutters its paper; its box's tip is a card (the requests going in the kind line, the done
   ones in the gold stand line) and says `picked`, which shows the Board tab.
+- **The Camp among the goals.** `CampGoal` picks the one thing to build next from every `Works` price and
+  hands `Goals` a `Kind.CAMP` goal: payable (no bar) after the depth, else last with its share held.
+  `CampGoal.reading` is what `Goals` watches, a hundredth of the price at a time. `CampWatch` leaves out a
+  tile that would only repeat it. A new workshop or great work is in it by being in `data/`.
 - **The Board tab** (spec 273, `game/ui/windows/board_tab.gd`, `game/ui/windows/board/`): a
   `BoardTab` of three `BoardNote`s, worded only on one of the board's four events (heard through
   `ShopWindow`'s one listener and `BoardTab.hear`), the tab shown (`BoardTab.shown`), or a change in

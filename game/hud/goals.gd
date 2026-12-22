@@ -12,7 +12,8 @@ extends Node
 ## the next depth, spending a hero's talent points, the microskill nearest to being learned (or,
 ## once the party has passed a gate on its stage for want of one a hero will learn, that one, with
 ## what it opens),
-## training a hero (spending its paragon points), and buying an upgrade. A shown goal that is
+## training a hero (spending its paragon points), and buying an upgrade. The next thing to build at
+## the Camp ([CampGoal]) stands after the depth once it can be paid for, else last. A shown goal that is
 ## achieved (the guardian slain, the depth reached, the microskill learned) flashes,
 ## shows a tick for [constant CELEBRATE_SECONDS], writes a line in the journal and emits
 ## [signal goal_finished]; then the next goal takes its place. A goal achieved in a frame that
@@ -36,7 +37,7 @@ signal progressed(index: int)
 
 ## The kinds of goal, in the order the tracker prefers them, but a visit to a new area comes first
 ## and a talent point to spend comes after the depth.
-enum Kind { GUARDIAN, DEPTH, MICROSKILL, TRAINING, UPGRADE, VISIT, TALENT }
+enum Kind { GUARDIAN, DEPTH, MICROSKILL, TRAINING, UPGRADE, VISIT, TALENT, CAMP }
 
 ## The most goals shown at once.
 const MOST: int = 3
@@ -48,6 +49,7 @@ const CLICKS: Dictionary[Kind, String] = {
 	Kind.GUARDIAN: "Click to open the Orders.",
 	Kind.DEPTH: "Click to see it on the ladder.",
 	Kind.VISIT: "Click to open the Map.",
+	Kind.CAMP: "Click to open it at the Camp.",
 }
 ## Seconds a finished goal shows its tick before the next takes its place.
 const CELEBRATE_SECONDS: float = 3.0
@@ -288,6 +290,10 @@ func press(index: int) -> void:
 		Kind.VISIT:
 			if _area_map != null:
 				_area_map.open()
+		Kind.CAMP:
+			if _shop != null:
+				_shop.open()
+				_shop.show_work(goal.work)
 	advance(0.0)
 
 
@@ -324,6 +330,9 @@ func applicable() -> Array[Goal]:
 	# Held back from a guardian, the way on is the guardian's goal.
 	if not _simulation.expedition.is_holding():
 		found.append(_depth_goal())
+	var camp: Goal = CampGoal.next(_simulation)
+	if camp != null and CampGoal.is_payable(camp):
+		found.append(camp)
 	var talent: Goal = _talent_goal()
 	if talent != null:
 		found.append(talent)
@@ -358,6 +367,8 @@ func applicable() -> Array[Goal]:
 				upgrade_hint()
 			)
 		)
+	if camp != null and not CampGoal.is_payable(camp):
+		found.append(camp)
 	return found
 
 
@@ -640,13 +651,15 @@ func _achieved(goal: Goal) -> bool:
 			return hero != null and hero.level >= goal.target
 		Kind.VISIT:
 			return _area_map != null and _area_map.news.visited.has(goal.area)
+		Kind.CAMP:
+			return CampGoal.is_done(_simulation, goal)
 	return false
 
 
 ## True when anything the goals are read from has changed since they were last read: what the
 ## simulation holds that a goal's words are made from, and what a command or a test changes
 ## between ticks. The gold counts only as paying for the cheapest upgrade or not, the count to a
-## push by its whole real seconds, and a guardian by whether it still stands in its room.
+## push by its whole real seconds, what the Camp builds next by the hundredth of its price held, and a guardian by whether it still stands in its room.
 func _read_from_changed() -> bool:
 	var e: Expedition = _simulation.expedition
 	var gold: int = _simulation.party.gold
@@ -678,6 +691,8 @@ func _read_from_changed() -> bool:
 	for id: StringName in Content.upgrade_ids():
 		_read_from.see(_simulation.upgrades.rank(id))
 		_read_from.see(_simulation.upgrades.is_open(id))
+	for id: StringName in CampGoal.ids():
+		_read_from.see(CampGoal.reading(_simulation, id))
 	if _area_map != null and _area_map.news != null:
 		_read_from.see(_area_map.news.to_visit.size())
 		_read_from.see(_area_map.news.visited.size())
@@ -743,6 +758,8 @@ class Goal:
 	var target: int = 0
 	## The area a guardian's or depth's goal is in.
 	var area: StringName = &""
+	## The workshop or great work a Camp goal is about, or &"".
+	var work: StringName = &""
 	## The hero a microskill goal is about, or -1.
 	var hero_id: int = -1
 	## Seconds of its tick left once achieved; 0 before.

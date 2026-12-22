@@ -4,7 +4,8 @@ extends FramePiece
 ## batch and trip under way and the trader while he is here, with its bar, and for each thing
 ## that waits for the player, in gold, two to a row. A click on one opens the Camp at it
 ## ([signal picked]). The draught has its own mark ([DraughtMark]), and what only stands (a
-## request part done, the Beacon short of firebrick) is left to the Camp's strip.
+## request part done, the Beacon short of firebrick) is left to the Camp's strip. A thing to build
+## that the goals above already ask for has no tile.
 ##
 ## Hidden while nothing runs or waits, with the goals ([kbd]G[/kbd]), and while the Camp is open,
 ## whose strip says the same.
@@ -97,7 +98,7 @@ func refresh() -> void:
 	for tile: CampTile in tiles:
 		if _readings.show_on(tile):
 			worded += 1
-		var shown: bool = tile.waits or _readings.runs(tile.id)
+		var shown: bool = _readings.runs(tile.id) or (tile.waits and not _said_above(tile.id))
 		if tile.visible != shown:
 			tile.visible = shown
 	_lay_out()
@@ -113,6 +114,17 @@ func add_tips(tips: UiTip) -> void:
 ## True while the goals are shown and the Camp is closed.
 func _has_room() -> bool:
 	return _goals.is_shown() and not _shop.is_open()
+
+
+## True when a goal showing asks to build what the tile [param id] would: a workshop's first level
+## or a great work's next stage, now to be paid for.
+func _said_above(id: StringName) -> bool:
+	for i: int in _goals.count():
+		var goal: Goals.Goal = _goals.goal_at(i)
+		if goal.work != id or goal.celebrate > 0.0 or not CampGoal.is_payable(goal):
+			continue
+		return goal.target == 1 or not CampReadings.WORKSHOPS.has(id)
+	return false
 
 
 func _lay_out() -> void:
