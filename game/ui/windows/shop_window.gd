@@ -668,6 +668,7 @@ func _shown() -> void:
 		board.shown()
 	if _page == Page.TRADER:
 		trader.shown()
+	strip.refresh()  # whether it shows is part of what is fitted
 	_follow_room()
 	var holder: UiWindow = window()
 	if holder != null and not holder.resized.is_connected(_keep_whole):
