@@ -10,6 +10,8 @@ extends HBoxContainer
 
 ## A tile was clicked: [param tile_id] is a work's id, [constant GATHERING] or [constant BOARD].
 signal picked(tile_id: StringName)
+## The strip came or went: what shares its room is to be fitted again.
+signal came_or_went
 
 const DRAUGHT: StringName = DraughtsPanel.ID
 const BEACON: StringName = CampBeacon.BEACON
@@ -103,7 +105,10 @@ func _grow() -> void:
 		_show(tile, not tile.locked)
 		missing += int(tile.locked)
 	_show(_holder, not tile_of(GATHERING).locked or not tile_of(BOARD).locked)
-	_show(self, missing < tiles.size())
+	var any: bool = missing < tiles.size()
+	if visible != any:
+		visible = any
+		came_or_went.emit()
 
 
 static func _show(part: Control, on: bool) -> void:

@@ -41,10 +41,15 @@ func test_r1_the_strip_grows_with_the_camp() -> void:
 		var strip: CampStrip = main.hud.shop.strip
 		var shop: ShopWindow = await _on_page(main, ShopWindow.Page.UPGRADES)
 		assert_false(strip.is_visible_in_tree(), "%s: nothing yet, no strip" % room)
+		var bottom: float = main.ui.windows.window(ShopWindow.ID).get_global_rect().end.y
 		sim.expedition.travel.open[Content.workshop(KILN).opened_by] = true
 		await _on_page(main, ShopWindow.Page.UPGRADES)
 		assert_eq(_seen_tiles(strip), [KILN] as Array[StringName], "%s: its area open" % room)
 		assert_false(strip.button.is_visible_in_tree(), "%s: nothing to collect" % room)
+		var now: float = main.ui.windows.window(ShopWindow.ID).get_global_rect().end.y
+		assert_eq(now, bottom, "%s: the window as tall with it as without" % room)
+		var bar_top: float = main.ui.bar.rect_in(main.ui.room()).position.y
+		assert_almost_eq(now, bar_top - HudFrame.FRAME_GAP, 1.0, "%s: down to the bar" % room)
 		var alone: float = strip.tile_of(KILN).size.x
 		_bench_classes(sim, [&"ranger"] as Array[StringName])
 		await _on_page(main, ShopWindow.Page.UPGRADES)

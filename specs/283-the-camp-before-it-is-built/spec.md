@@ -16,7 +16,9 @@ grow, and each thing still to come should say what it will do.
 - **R1. The strip grows with the camp.** A tile of the strip (276) shows once its thing can be used or built;
   one that is locked is not there, and Gathering comes with the first hero at camp. The tiles keep the width they have when all
   six stand and close up to the left. The round's button comes with Gathering or the board, whichever is
-  first. With none of these the strip takes no room at all.
+  first. With none of these the strip takes no room at all: the tab has it,
+  and the window reaches down to the button bar as ever. Gathering says "4 idle" of heroes at camp, short
+  enough to stand clear of its name.
 - **R2. A closed work says what it is.** Before its area opens, a workshop's panel shows, with its name and
   "Opens with …", the workshop's picture and what it does, worded from its data: "Fires clay and embers into
   firebrick.", "Brews glowcaps and old bones into tonics."
