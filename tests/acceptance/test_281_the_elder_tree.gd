@@ -19,7 +19,7 @@ func _with_tree(stage: int, tonics: int = 0, level: int = 1, room: Vector2i = RO
 	return main
 
 
-func _open_camp(main: Main) -> CampTree:
+func _see_tree(main: Main) -> CampTree:
 	main.ui.windows.open_window(ShopWindow.ID)
 	for i: int in 3:
 		_frame(main, 0)
@@ -71,14 +71,14 @@ func test_r2_the_trader_knows() -> void:
 
 func test_r3_at_the_camp() -> void:
 	var main: Main = _with_tree(0, 0, 0)
-	var tree: CampTree = await _open_camp(main)
+	var tree: CampTree = await _see_tree(main)
 	assert_false(tree.is_visible_in_tree(), "no apothecary, nothing")
 	main.free()
 	var sheet: PixelSheet = PixelSheet.load_sheet(CampGreatWork.SHEETS[TREE])
 	var tall: float = 0.0
 	for stage: int in 5:
 		main = _with_tree(stage, 15)
-		tree = await _open_camp(main)
+		tree = await _see_tree(main)
 		assert_true(tree.body.is_visible_in_tree())
 		var part: StringName = &"plot" if stage == 0 else StringName("stage_%d" % stage)
 		assert_eq(tree.body.texture, sheet.part(part), "its look")
@@ -127,7 +127,7 @@ func test_r4_on_the_works_tab() -> void:
 	assert_false(main.hud.shop.works.works_offered().has(TREE), "not before the apothecary")
 	main.free()
 	main = _with_tree(1, 29)
-	await _open_camp(main)
+	await _see_tree(main)
 	var shop: ShopWindow = main.hud.shop
 	shop.show_work(TREE)
 	_frame(main, 0)
@@ -154,7 +154,7 @@ func test_r4_on_the_works_tab() -> void:
 	main.simulation.works.raise(TREE)
 	main.simulation.works.restore_material(&"tonic", 280)
 	_frame(main, 1)
-	await _open_camp(main)
+	await _see_tree(main)
 	shop.show_work(TREE)
 	_frame(main, 0)
 	assert_eq(shop.works.great_work_panel(TREE).stage_buttons[3].look(), &"offers")
@@ -194,7 +194,7 @@ func test_r5_in_the_labyrinth() -> void:
 
 func test_r6_still_frames_cost_nothing() -> void:
 	var main: Main = _with_tree(4)
-	var tree: CampTree = await _open_camp(main)
+	var tree: CampTree = await _see_tree(main)
 	var shop: ShopWindow = main.hud.shop
 	var drift: TreeDrift = main.world.ambience.drift
 	drift._read()
