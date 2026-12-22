@@ -9,7 +9,7 @@ extends VBoxContainer
 ## and never while it does not.
 
 ## What the tab says before anyone has been drawn, and while he is gone.
-const UNKNOWN: String = "Build the first stage of the Beacon, and its light will bring a trader."
+const UNKNOWN: String = "Raise the first stage of a great work, and word of it will bring a trader."
 const GONE: String = "He is on the road, and brings three new offers with him."
 const TIP: String = "Each offer can be taken once while he is here."
 const CARD_GAP: int = 12

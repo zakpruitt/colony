@@ -1,7 +1,7 @@
 class_name CampBars
 extends Control
 ## The bars standing in the camp's scene ([CampScene]) on the ground at the foot of what they
-## measure: each workshop's batch in hand and the Beacon's next stage, each with its words under
+## measure: each workshop's batch in hand and each great work's next stage, each with its words under
 ## it, how long the trader stays, and the trip of each hero out, over the time its seat already
 ## says. It covers nothing and takes no mouse.
 
@@ -32,7 +32,8 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 	_scene = scene
 	for workshop_id: StringName in scene.workshops:
 		_add(workshop_id, CampProgress.light_of(Content.workshop(workshop_id)))
-	_add(CampBeacon.BEACON, UiColours.GOLD)
+	for work: CampGreatWork in scene.great_works:
+		_add(work.id, work.light)
 	_add(CampTrader.SPOT, CampTrader.LIGHT)
 	for seat: int in CampScene.SEATS:
 		seats.append(_bar(UiColours.BONE, SEAT_WIDE))
@@ -52,7 +53,8 @@ func refresh() -> void:
 		if seen.changed():
 			var left: float = GamePace.real_of_ticks(works.ticks_left(id))
 			_word(id, UiFormat.hours_minutes(left))
-	_refresh_beacon(works)
+	for work: CampGreatWork in _scene.great_works:
+		_refresh_great_work(work.id, works)
 	_refresh_trader()
 	for seat: int in seats.size():
 		var hero: Hero = _scene.hero_at(seat)
@@ -78,8 +80,7 @@ func place() -> void:
 		seats[seat].position = feet + Vector2(-SEAT_WIDE / 2.0, DROP)
 
 
-func _refresh_beacon(works: Works) -> void:
-	var id: StringName = CampBeacon.BEACON
+func _refresh_great_work(id: StringName, works: Works) -> void:
 	var def: GreatWorkDef = Content.great_work(id)
 	var stands: bool = GreatWorkPanel.seen(def, works)
 	var share: float = CampProgress.stage(works, id) if stands else CampProgress.NONE

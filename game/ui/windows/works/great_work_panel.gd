@@ -152,8 +152,8 @@ func _make_stage(holder: Control, index: int) -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override(&"separation", GAP)
 	holder.add_child(row)
-	if id == CampBeacon.BEACON:
-		var sheet: PixelSheet = PixelSheet.load_sheet(String(CampBeacon.SHEET))
+	if CampGreatWork.SHEETS.has(id):
+		var sheet: PixelSheet = PixelSheet.load_sheet(CampGreatWork.SHEETS[id])
 		var texture: Texture2D = sheet.part(StringName("stage_%d" % (index + 1)))
 		var picture := WorkPicture.new(texture, 2)
 		row.add_child(picture)

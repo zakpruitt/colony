@@ -105,8 +105,9 @@ class RoundInARunTest(unittest.TestCase):
         prices = draught_prices()
         spent = sum(prices[draught] * count for draught, count in poured.items())
         held = summary["series"][-1]["tonics"]
-        left = summary["tonics"] - spent - summary["trade_paid"]["tonic"]
-        self.assertEqual(left, held, "tonics in, less poured and traded, are held")
+        left = summary["tonics"] - spent - summary["trade_paid"]["tonic"] - summary["tree_tonics"]
+        self.assertEqual(left, held, "tonics in, less poured, traded and given, are held")
+        self.assertGreater(summary["tree_tonics"], 0, "the tree was watered")
         gold = summary["series"][-1]["gold_gained"]
         earned = gold + summary["request_gold"] + summary["find_gold"]
         self.assertLessEqual(summary["request_gold"] + summary["find_gold"], earned)

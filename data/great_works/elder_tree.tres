@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GreatWorkDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/great_work_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"elder_tree"
+display_name = "The Elder Tree"
+material = &"tonic"
+stage_names = Array[String](["Seedling", "Young tree", "Full crown", "In blossom"])
+stage_lines = Array[String](["It takes root at camp. A leaf drifts by the party now and then.", "It stands taller than a hero. More leaves find their way down.", "Its crown shades the camp. Fireflies gather under it.", "Petals fall over the camp, and all through the labyrinth."])
+stage_prices = Array[int]([12, 40, 90, 180])

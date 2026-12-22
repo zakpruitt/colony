@@ -655,7 +655,13 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   Works tab on that workshop (`ShopWindow.show_work`). A button of the Works tab's row says
   `WorksTab.row_chose`, and `ShopWindow` brings a work with a spot into view
   (`CampScene.show_spot`, which keeps a workshop's whole room inside the view, `CampWorkshop.half_of`).
-- **The Beacon at camp** (spec 258, `game/ui/windows/camp/camp_beacon.gd`): `CampScene.beacon`, a
+- **The great works at camp** (specs 258, 281). `CampGreatWork` (`game/ui/windows/camp/camp_great_work.gd`)
+  is what a great work standing in the scene is made of: its sheet (`SHEETS`, by id, a `plot` and a
+  `stage_N` a stage, which the Works tab's panel draws too), the look of its stage, its box, tip, swell
+  and banner. A new one is a row of `SHEETS`, a spot of `CampSpots` named for its id, and a class of it
+  in `CampScene.great_works` that overrides only what it moves (`_make_under`, `_make_over`, `_staged`,
+  `_live`). `CampTree`'s fireflies and petals are placed by the time alone and drawn on one node.
+- **The Beacon at camp** (`camp_beacon.gd`): `CampScene.beacon`, a
   `CampBeacon`, is the scene's child after the workshops and under the tents, the fire and the
   figures, so its `beam` is over the sky (the scene's own `_draw`) and under them. Its `beam`, then
   its `body`, are children of one `Node2D` at `CampSpots`' `beacon`, each a part of
@@ -665,7 +671,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   lamp's glow and reach past that room. `refresh` shows only a change of the kiln being built or
   the stage; `advance` turns the beam at stage 4 and runs a swell, and nothing else, so a resting
   Beacon below stage 4 sets nothing. `ShopWindow`'s listener hears `GREAT_WORK_RAISED` too
-  (`_raised`): fresh and open, `CampBeacon.swell` (which refreshes first) and a banner through
+  (`_raised`): fresh and open, `CampGreatWork.announce`: `swell` (which refreshes first) and a banner through
   `moment.announce_picture` with the new look, the stage's name and its line. On the Works tab the
   Beacon is a work of the row once the kiln is built, its panel a `GreatWorkPanel` (below, "The
   Works tab"); clicked in the scene it shows the tab on the Beacon.
@@ -746,7 +752,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   measure, and `CampRankPlate` shows `CampRank`, worked out four times a second at most.
   What a tile says is worded by `CampReadings`, for the strip and for `Hud.camp_watch` (`CampWatch`),
   the frame's plate of what runs, which looks at nothing while it is hidden.
-  `CampBoard` stands `camp_board.png` at `board` (340; `CampSpots.REACH` 372) once
+  `CampBoard` stands `camp_board.png` at `board` (340; `CampSpots.REACH` 440) once
   `Requests.is_open`, a paper part a posted place (`paper_N`, or `done_N` once done), seen in
   `refresh` through a `ShownValues`; a `REQUEST_POSTED` that `ShopWindow`'s listener hands it while
   open flutters its paper; its box's tip is a card (the requests going in the kind line, the done
@@ -1991,6 +1997,10 @@ earth above and below, and the ambience's open map, exposure map and buried deta
   game does not hold). `PropGlints.in_the_dark` counts the
   wider torch. The first change is applied at once (a loaded save shows its stage on the first
   frame); with the Beacon at 0 every number is today's.
+- **The Elder Tree's drift** (spec 281). `TreeDrift` (`game/ambience/tree_drift.gd`, `Ambience.drift`)
+  reads the tree's stage as `BeaconLight` does and draws `COUNTS` leaves or petals round the party's light,
+  one z under the darkness. Where each is is worked out from the time and the party's place, wrapped in
+  the world, so the party walks past them and nothing is kept.
 - **The camera** has `WorldCamera.rows`, the world rows its view stays inside (`Vector2.ZERO`: no
   limit). `World` sets it when the stage shown changes, from `WorldCamera.rows_of`: a winding stage's
   band and 4 rows of earth either side, nothing for a flat stage. Inside it the camera follows its

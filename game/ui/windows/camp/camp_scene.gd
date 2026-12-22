@@ -79,6 +79,10 @@ var workshop_list: Array[CampWorkshop] = []
 var kiln: CampWorkshop
 ## The Beacon and its light, over the workshops and under everything else.
 var beacon: CampBeacon
+## The Elder Tree, right of the notice board, drawn with the Beacon.
+var tree: CampTree
+## The great works standing in the camp, in [method Content.great_work_ids] order.
+var great_works: Array[CampGreatWork] = []
 ## The trophies of the guardians beaten, over the Beacon and under everything else.
 var trophies: CampTrophies
 ## The notice board, over the trophies and under everything else.
@@ -180,8 +184,11 @@ func setup(simulation: Simulation, world: World) -> void:
 		workshop_list.append(workshop)
 	kiln = workshops.get(CampWorkshop.KILN, null)
 	beacon = CampBeacon.new()
-	add_child(beacon)
-	beacon.setup(simulation, world, self)
+	tree = CampTree.new()
+	great_works = [beacon, tree]
+	for work: CampGreatWork in great_works:
+		add_child(work)
+		work.setup(simulation, self)
 	trophies = CampTrophies.new()
 	add_child(trophies)
 	trophies.setup(simulation, self)
@@ -265,7 +272,8 @@ func add_tips(tips: UiTip) -> void:
 	for workshop: CampWorkshop in workshop_list:
 		workshop.add_tips(tips)
 	trader.add_tips(tips)
-	beacon.add_tips(tips)
+	for work: CampGreatWork in great_works:
+		work.add_tips(tips)
 	trophies.add_tips(tips)
 	board.add_tips(tips)
 	things.add_tips(tips)
@@ -278,7 +286,8 @@ func refresh() -> void:
 	things.refresh()
 	for workshop: CampWorkshop in workshop_list:
 		workshop.refresh()
-	beacon.refresh()
+	for work: CampGreatWork in great_works:
+		work.refresh()
 	trophies.refresh()
 	board.refresh()
 	trader.refresh()
@@ -344,7 +353,8 @@ func advance(delta: float) -> void:
 	things.advance(delta)
 	for workshop: CampWorkshop in workshop_list:
 		workshop.advance(delta)
-	beacon.advance(delta)
+	for work: CampGreatWork in great_works:
+		work.advance(delta)
 	trophies.advance(delta)
 	board.advance(delta)
 	trader.advance(delta)
@@ -610,7 +620,8 @@ func _panned() -> void:
 	things.place()
 	for workshop: CampWorkshop in workshop_list:
 		workshop.place()
-	beacon.place()
+	for work: CampGreatWork in great_works:
+		work.place()
 	trophies.place()
 	board.place()
 	trader.place()

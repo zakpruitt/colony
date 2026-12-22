@@ -248,6 +248,9 @@ func _is_known_here(thing: StringName) -> bool:
 
 ## False for a material that only great works take, once every one that takes it is finished.
 func _has_use(thing: StringName) -> bool:
+	for id: StringName in Content.draught_ids():
+		if Content.draught(id).material == thing:
+			return true
 	var taken_by_any: bool = false
 	for id: StringName in Content.great_work_ids():
 		var def: GreatWorkDef = Content.great_work(id)
