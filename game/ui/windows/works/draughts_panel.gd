@@ -6,7 +6,7 @@ extends VBoxContainer
 ## [method Content.draught_ids] order, in two columns as the upgrade rows lie, down the left first:
 ## its picture, its name in bold over what it gives ([method DraughtWords.gives_for]), and a
 ## button worded with its price, gold while the store holds it, with the line
-## [code]Needs 4 more tonics[/code] under the row while it cannot be pressed; under the rows the
+## [code]Needs 4 more tonics[/code] under the effect while it cannot be pressed; under the rows the
 ## store and, while one runs, in [code]soft[/code], that pouring another ends it.
 ##
 ## A press asks [method Draughts.pour], once a tick, only while the panel shows. With none running
@@ -28,7 +28,7 @@ const ENDS: String = "Pouring another ends the one running."
 ## Seconds a button asks before it is put back.
 const ARM_SECONDS: float = 3.0
 ## UI pixels between the parts, across a column and between the two, and a row's least height.
-const GAP: int = 6
+const GAP: int = 4
 const COLUMN_WIDE: int = ShopRow.WIDTH
 const COLUMN_GAP: int = 12
 const ROW_TALL: int = 36
@@ -94,6 +94,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	running_label.draw.connect(_draw_roll)
 	var columns := HBoxContainer.new()
 	columns.name = "Columns"
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columns.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	columns.add_theme_constant_override(&"separation", COLUMN_GAP)
 	add_child(columns)
@@ -103,7 +104,6 @@ func setup(simulation: Simulation, world: World) -> void:
 		column.name = side
 		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		column.custom_minimum_size.x = COLUMN_WIDE
-		column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		column.add_theme_constant_override(&"separation", GAP)
 		columns.add_child(column)
 	for i: int in _ids.size():
@@ -118,6 +118,14 @@ func setup(simulation: Simulation, world: World) -> void:
 	ends_label = _label(foot, "Ends", UiColours.SOFT)
 	WindowText.set_text(ends_label, ENDS)
 	refresh()
+
+
+func fit_height(large: bool) -> void:
+	add_theme_constant_override(&"separation", 10 if large else GAP)
+	bar.custom_minimum_size.y = WorkshopPanel.LARGE_BAR if large else WorkshopPanel.BAR_TALL
+	var wide: int = 48 if large else PICTURE_WIDE
+	for picture: TextureRect in pictures:
+		picture.custom_minimum_size = Vector2(wide, wide)
 
 
 ## Gives each button its tooltip.
@@ -212,11 +220,13 @@ func hear(event: SimEvent) -> void:
 func _make_row(column: VBoxContainer, index: int) -> void:
 	var def: DraughtDef = Content.draught(_ids[index])
 	var box := VBoxContainer.new()
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.name = String(def.id).to_pascal_case()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override(&"separation", 2)
 	column.add_child(box)
 	var row: HBoxContainer = _line(box, "Row")
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.custom_minimum_size.y = ROW_TALL
 	row.add_theme_constant_override(&"separation", GAP)
 	var picture := TextureRect.new()
@@ -256,8 +266,7 @@ func _make_row(column: VBoxContainer, index: int) -> void:
 	holder.add_child(button)
 	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pour_buttons.append(button)
-	var needs: Label = _label(box, "Needs", UiColours.SOFT)
-	needs.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var needs: Label = _label(words, "Needs", UiColours.SOFT)
 	needs.visible = false
 	needs_labels.append(needs)
 

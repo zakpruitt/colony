@@ -45,8 +45,8 @@ const TRIP_BREAK: String = ", "
 const SWAP_PAD_Y: int = 2
 ## UI pixels: the space inside the card's edge, and the gaps between its portrait and its words
 ## and between the parts of a line.
-const PAD: int = 0
-const GAP: int = 3
+const PAD: int = 4
+const GAP: int = 6
 const LINE_GAP: int = 4
 ## The portrait's box, and the portrait in its middle (its 16x16 art doubled).
 const BOX: Vector2 = Vector2(46, 36)
@@ -122,7 +122,9 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var plate: StyleBoxFlat = UiTheme.box(UiColours.FILL, UiColours.EDGE, PAD, PAD)
 	plate.set_border_width_all(0)
-	plate.set_content_margin_all(PAD)
+	plate.set_content_margin_all(0)
+	plate.content_margin_left = PAD
+	plate.content_margin_right = PAD
 	add_theme_stylebox_override(&"panel", plate)
 
 
@@ -157,7 +159,7 @@ static func for_hero(hero: Hero, at_camp: bool, width: float) -> RosterCard:
 	var trip: UiButton = made.trip_button
 	trip.ready.connect(func() -> void: trip.custom_minimum_size.x = trip_wide())
 	ButtonRoom.tighten(trip, SWAP_PAD_Y)
-	trip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	trip.size_flags_vertical = Control.SIZE_SHRINK_END
 	trip.visible = at_camp
 	second.add_child(trip)
 	made.swap_button = WindowText.button("Swap", SWAP_IN if at_camp else SWAP_OUT)
@@ -206,8 +208,13 @@ static func for_recruit(waiting: StringName, width: float) -> RosterCard:
 	asks.add_child(made.more_check)
 	made.more_held = _line(asks, "MoreHeld", "", UiColours.FAINT)
 	made.recruit_button = WindowText.button("Recruit", "Recruit")
-	made.recruit_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	whole.add_child(made.recruit_button)
+	ButtonRoom.tighten(made.recruit_button, SWAP_PAD_Y)
+	made.recruit_button.size_flags_vertical = Control.SIZE_SHRINK_END
+	var right := MarginContainer.new()
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right.add_theme_constant_override(&"margin_bottom", PAD)
+	whole.add_child(right)
+	right.add_child(made.recruit_button)
 	return made
 
 
@@ -334,7 +341,7 @@ func show_trip(state: Gathering.State, shown: String, tip: String) -> void:
 ## Shows [param share] of the hero's trip as a bar along the card's bottom, in the class's colour;
 ## none for [constant CampProgress.NONE]. Drawn again only when it moves by a pixel.
 func show_progress(share: float) -> void:
-	var wide: float = size.x - BOX.x - GAP
+	var wide: float = size.x - BOX.x - GAP - 2 * PAD
 	var shown: float = CampProgress.in_pixels(share, wide) if share >= 0.0 else CampProgress.NONE
 	if progress != shown:
 		progress = shown
@@ -403,9 +410,9 @@ func _draw() -> void:
 		var ink: Color = glow.lerp(UiColours.colour(UiColours.FILL), i / 9.0)
 		draw_rect(Rect2(i * w, 0, w, size.y), ink)
 	if progress >= 0.0:
-		var left: float = BOX.x + GAP
+		var left: float = PAD + BOX.x + GAP
 		var tall: float = UiBar.THIN_HEIGHT
-		var along := Rect2(left, size.y - tall, size.x - left, tall)
+		var along := Rect2(left, size.y - tall, size.x - left - PAD, tall)
 		var ink: Color = UiColours.colour(_tint)
 		UiBar.draw_bar(self, along, progress, ink, ink, ink)
 	if not lit:
@@ -477,9 +484,19 @@ func _words(whole: HBoxContainer) -> VBoxContainer:
 	words.name = "Words"
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	words.add_theme_constant_override(&"separation", 3)
-	whole.add_child(words)
+	words.add_theme_constant_override(&"separation", 2)
+	# Keep the button clear of the progress bar even on a trip that wraps.
+	if hero_id >= 0:
+		var inset := MarginContainer.new()
+		inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		inset.add_theme_constant_override(&"margin_bottom", PAD)
+		whole.add_child(inset)
+		inset.add_child(words)
+		words.size_flags_vertical = Control.SIZE_SHRINK_END
+	else:
+		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		whole.add_child(words)
 	return words
 
 

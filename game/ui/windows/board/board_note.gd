@@ -3,8 +3,8 @@ extends Control
 ## One place of the notice board on the Camp's Board tab ([BoardTab]): a note pinned on a
 ## [code]mid[/code] plate with an [code]edge[/code] border and a pin at its top's middle.
 ##
-## A posted request's note shows its line ([member words], [code]soft[/code], the area named in
-## it), what it asks under it in the area's light ([member asks]), a [UiBar] and its count
+## A posted request leads with what it asks in the area's light ([member asks]), followed by
+## its line ([member words], [code]soft[/code]), a [UiBar] and its count
 ## ([code]37 / 120[/code]), what it pays ([member pays]) with its material's icon, and one
 ## [member button]. Not done, the button is [code]Take down[/code]: a first click arms it
 ## ([code]Sure?[/code]) for [constant ARM_SECONDS], and only an armed click asks. Done, the plate
@@ -19,10 +19,10 @@ extends Control
 signal clicked
 
 ## UI pixels inside the plate's edge, and from its top to the words under the pin.
-const PAD: float = 6.0
+const PAD: float = RosterCard.PAD
 const TOP: float = 10.0
 ## UI pixels between the note's lines.
-const GAP: int = 3
+const GAP: int = RosterCard.GAP
 ## The pin: its size in UI pixels.
 const PIN: Vector2 = Vector2(4, 4)
 ## Seconds an armed [code]Take down[/code] waits for its second click.
@@ -59,6 +59,7 @@ var empty: bool = true
 ## The colour the plate's edge was last drawn in.
 var edge_drawn: Color = Color.TRANSPARENT
 
+var _check: CheckMark
 var _body: VBoxContainer
 var _wide: float = 0.0
 ## Seconds an armed button has left; less than 0 while it is not armed.
@@ -84,9 +85,9 @@ func setup(at: int, width: float) -> void:
 	_body.position = Vector2(PAD, TOP)
 	add_child(_body)
 	words = WindowText.label("Words", "", UiColours.SOFT)
-	asks = WindowText.label("Asks", "", UiColours.BONE)
-	_body.add_child(words)
+	asks = WindowText.label("Asks", "", UiColours.BONE, true)
 	_body.add_child(asks)
+	_body.add_child(words)
 	var progress := HBoxContainer.new()
 	progress.name = "Progress"
 	progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -94,11 +95,14 @@ func setup(at: int, width: float) -> void:
 	_body.add_child(progress)
 	bar = UiBar.new()
 	bar.track = UiColours.FILL
+	bar.thin = true
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	progress.add_child(bar)
 	count_label = WindowText.label("Count", "", UiColours.BONE)
 	progress.add_child(count_label)
+	_check = CheckMark.new()
+	progress.add_child(_check)
 	var paying := HBoxContainer.new()
 	paying.name = "Paying"
 	paying.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -114,11 +118,13 @@ func setup(at: int, width: float) -> void:
 	paying.add_child(pay_icon)
 	var foot := HBoxContainer.new()
 	foot.name = "Foot"
+	foot.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	foot.alignment = BoxContainer.ALIGNMENT_END
 	_body.add_child(foot)
 	button = UiButton.new(TAKE_DOWN)
 	button.name = "Button"
+	ButtonRoom.tighten(button, RosterCard.SWAP_PAD_Y)
 	button.pressed.connect(clicked.emit)
 	foot.add_child(button)
 	wait_label = WindowText.label("Wait", "", UiColours.FAINT)
@@ -128,6 +134,7 @@ func setup(at: int, width: float) -> void:
 	add_child(rise_label)
 	_body.custom_minimum_size.x = _wide
 	_body.minimum_size_changed.connect(_fit)
+	resized.connect(_fit)
 	_fit()
 
 
@@ -143,6 +150,7 @@ func show_request(
 		disarm()
 		queue_redraw()
 	_set_shown(true)
+	_check.visible = is_done
 	_wrap(words, RequestWords.line(request, area))
 	_wrap(asks, RequestWords.asks(request, area))
 	WindowText.set_colour(asks, StringName("%s_light" % area))
@@ -155,10 +163,10 @@ func show_request(
 	pay_icon.visible = pay_icon.texture != null
 	if is_done:
 		button.text = HAND_IN
-		WindowText.set_colour(button, UiColours.GOLD)
+		button.offers = true
 	elif _armed < 0.0:
 		button.text = TAKE_DOWN
-		WindowText.set_colour(button, UiColours.BONE)
+		button.offers = false
 
 
 ## Shows an empty place whose next request comes in [param seconds] of real time.
@@ -181,7 +189,7 @@ func is_armed() -> bool:
 func arm() -> void:
 	_armed = ARM_SECONDS
 	button.text = SURE
-	WindowText.set_colour(button, UiColours.GOLD)
+	button.offers = true
 
 
 ## Takes the arm off: the button reads Take down again.
@@ -191,7 +199,7 @@ func disarm() -> void:
 	_armed = -1.0
 	if not done:
 		button.text = TAKE_DOWN
-		WindowText.set_colour(button, UiColours.BONE)
+		button.offers = false
 
 
 ## Floats [param gold] up from the note, in gold.
@@ -268,7 +276,7 @@ func _fit() -> void:
 	var least := Vector2(_wide + 2 * PAD, TOP + _body.get_combined_minimum_size().y + PAD)
 	if custom_minimum_size != least:
 		custom_minimum_size = least
-	_body.size = Vector2(_wide, _body.get_combined_minimum_size().y)
+	_body.size = Vector2(_wide, maxf(least.y, size.y) - TOP - PAD)
 
 
 func _place_rise() -> void:

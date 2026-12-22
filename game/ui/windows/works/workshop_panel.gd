@@ -7,7 +7,7 @@ extends VBoxContainer
 ## right; the recipe ([code]40 clay + 150 embers > 10 firebrick[/code], each resource's icon
 ## before its amount, an amount the party is short of in [code]soft[/code] with what it holds
 ## after it) and the real time a batch takes now; the state (not built, [code]Idle[/code] in
-## [code]gold[/code], or the batch in hand's countdown, in the workshop's own words) with the
+## [code]gold[/code] if ready, or the batch countdown) with the
 ## batches held against what the level holds, and under it a bar for the batch in hand; the
 ## [constant QUEUE] button, a second that fills the queue ([member fill_button]) and the queue as
 ## slots ([QueueSlots]), with why the first is off between them; and the store and the batches made
@@ -27,6 +27,7 @@ const FILL: String = "Queue %d"
 const FILL_TIP: String = "Fills the queue as far as its room and what the party holds allow."
 ## The tallness of a panel's bar, in UI pixels.
 const BAR_TALL: int = 6
+const LARGE_BAR: int = 12
 ## UI pixels between a heading's words and the bar between them.
 const BAR_GAP: int = 12
 ## Why the button is off when no cause the panel knows applies.
@@ -38,7 +39,7 @@ const COLUMN_WIDE: int = ShopRow.WIDTH
 const COLUMN_GAP: int = 12
 const LEVEL_TALL: int = 28
 ## UI pixels across a level's name, and its price button.
-const NAME_WIDE: int = 110
+const NAME_WIDE: int = 78
 const PRICE_WIDE: int = 106
 ## Seconds the store's line flashes, and the level's name rolls; how far it rolls, in UI pixels.
 const FLASH_SECONDS: float = UiBar.GLINT_SECONDS
@@ -81,6 +82,8 @@ var _right: VBoxContainer
 ## The parts shown only once the workshop can be built.
 var _opened: Array[Control] = []
 ## Each level's price button and tick, made once.
+var _all_marks: CheckMark
+var _pictures: Array[WorkPicture] = []
 var _prices: Array[PriceButton] = []
 var _ticks: Array[CheckMark] = []
 var _shown: ShownValues = ShownValues.new()
@@ -129,10 +132,21 @@ func setup(simulation: Simulation, world: World, workshop_id: StringName) -> voi
 	store_label = _label(foot, "Store", UiColours.BONE)
 	mark_bar = heading_bar(foot)
 	mark_bar.thin = true
+	mark_bar.fill = UiColours.SOFT
+	_all_marks = CheckMark.new()
+	foot.add_child(_all_marks)
 	mark_bar.mouse_filter = Control.MOUSE_FILTER_PASS
 	made_label = _label(foot, "Made", UiColours.SOFT)
 	slots.tint = light
 	refresh()
+
+
+func fit_height(large: bool) -> void:
+	bar.custom_minimum_size.y = LARGE_BAR if large else BAR_TALL
+	_left.add_theme_constant_override(&"separation", 12 if large else GAP)
+	slots.fit_height(large)
+	for picture: WorkPicture in _pictures:
+		picture.visible = large
 
 
 ## Gives the batch button and each level's price their tooltips.
@@ -294,6 +308,7 @@ func _make_queue() -> void:
 func _make_levels() -> void:
 	var levels := VBoxContainer.new()
 	levels.name = "Levels"
+	levels.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	levels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	levels.add_theme_constant_override(&"separation", 0)
 	_right.add_child(levels)
@@ -302,10 +317,18 @@ func _make_levels() -> void:
 		if i > 0:
 			_rule(levels)
 		var row := HBoxContainer.new()
+		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		row.name = "Level%d" % (i + 1)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.custom_minimum_size.y = LEVEL_TALL
 		levels.add_child(row)
+		var look: CampWorkshop.Row = CampWorkshop.row_of(id)
+		if look != null:
+			var sheet: PixelSheet = PixelSheet.load_sheet(String(look.sheet))
+			var texture: Texture2D = sheet.part(StringName("%s_%d" % [look.looks, i + 1]))
+			var picture := WorkPicture.new(texture, 1)
+			row.add_child(picture)
+			_pictures.append(picture)
 		var named: Label = _label(row, "Name", UiColours.BONE)
 		WindowText.set_text(named, _def.level_names[i])
 		named.custom_minimum_size.x = NAME_WIDE
@@ -343,6 +366,7 @@ func _make_levels() -> void:
 func _make_columns() -> void:
 	var columns := HBoxContainer.new()
 	columns.name = "Columns"
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columns.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	columns.add_theme_constant_override(&"separation", COLUMN_GAP)
 	add_child(columns)
@@ -351,7 +375,6 @@ func _make_columns() -> void:
 		column.name = side
 		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		column.custom_minimum_size.x = COLUMN_WIDE
-		column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		column.add_theme_constant_override(&"separation", GAP)
 		columns.add_child(column)
 	_left = columns.get_child(0)
@@ -362,6 +385,7 @@ func _make_columns() -> void:
 func _line(line_name: String) -> HBoxContainer:
 	var line := HBoxContainer.new()
 	line.name = line_name
+	line.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_left.add_child(line)
 	if line_name != "Heading" and line_name != "State":
@@ -454,7 +478,7 @@ func _word() -> bool:
 	WindowText.set_text(made_label, made_text(_def, works.fired(id)))
 	var marked: float = CampProgress.mark(_def, works.fired(id))
 	mark_bar.fraction = marked if marked >= 0.0 else 1.0
-	mark_bar.fill = UiColours.SOFT if marked >= 0.0 else UiColours.GOLD
+	_all_marks.visible = level > 0 and marked < 0.0
 	if level > 0:
 		slots.show_queue(held, _def.level_holds[level - 1], _def.level_holds[-1])
 	return true
@@ -476,13 +500,13 @@ func _word_recipe(level: int) -> void:
 
 func _word_state(level: int, held: int) -> void:
 	var works: Works = _simulation.works
+	var can: bool = works.can_queue(id)
 	if level <= 0:
 		WindowText.set_text(state_label, "Not built")
 		WindowText.set_colour(state_label, UiColours.SOFT)
 	else:
 		WindowText.set_text(state_label, state_text(_def, held, works.ticks_left(id)))
-		WindowText.set_colour(state_label, UiColours.GOLD if held <= 0 else UiColours.BONE)
-	var can: bool = works.can_queue(id)
+		WindowText.set_colour(state_label, UiColours.GOLD if held <= 0 and can else UiColours.BONE)
 	queue_button.disabled = not can
 	queue_button.offers = can
 	var room: int = can_fill()

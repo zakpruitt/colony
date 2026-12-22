@@ -397,9 +397,9 @@ func test_r6_it_fits() -> void:
 							"%s: %s's name clear of its button" % [what, row.pet_id]
 						)
 						assert_lte(
-							button.end.y,
-							row.line_label.get_global_rect().position.y + 0.5,
-							"%s: %s's button over its line" % [what, row.pet_id]
+							row.line_label.global_position.x + WindowText.ink(row.line_label),
+							button.position.x,
+							"%s: %s's line clear of its button" % [what, row.pet_id]
 						)
 				assert_true(_within(shop.pets.foot.get_global_rect(), seen), "%s: foot" % what)
 			if every:

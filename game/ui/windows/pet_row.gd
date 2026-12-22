@@ -1,10 +1,7 @@
 class_name PetRow
-extends HBoxContainer
-## One pet's row on the Camp's Pets tab ([PetsTab]), laid out as an upgrade's row is
-## ([ShopRow]): [constant ShopRow.HEIGHT] tall, its picture in a slot at its left where an
-## upgrade's box stands, its name in bold over a line in [code]soft[/code], and a button
-## [constant ShopRow.BUTTON_WIDE] wide on the name's line, its right edge where an upgrade's price
-## ends. The line runs under the button, as what a pet does can be long.
+extends MarginContainer
+## One pet's card on the Camp's Pets tab ([PetsTab]). The pet stands at the left, beside
+## its name and a line about it, with the button at the lower right as on a hero's card.
 ##
 ## A pet found shows its picture, its name in its colour, what it does with its numbers read
 ## from its data ([method does_text]) and [code]Take along[/code]. While it goes down with the
@@ -43,13 +40,19 @@ func _init(id: StringName) -> void:
 	pet_id = id
 	name = "Pet_%s" % id
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	add_theme_constant_override(&"separation", ShopRow.GAP)
+	for side: StringName in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
+		add_theme_constant_override(side, RosterCard.PAD)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override(&"separation", RosterCard.GAP)
+	add_child(row)
 	custom_minimum_size.y = ShopRow.HEIGHT
 	var slot := Control.new()
 	slot.name = "Slot"
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slot.custom_minimum_size = Vector2(ShopRow.BOX, ShopRow.HEIGHT)
-	add_child(slot)
+	slot.custom_minimum_size = RosterCard.BOX
+	slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(slot)
 	icon = UiIcon.new(id, true, UiIcon.Shape.CUT, 2)
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.mouse_default_cursor_shape = Control.CURSOR_ARROW
@@ -61,7 +64,7 @@ func _init(id: StringName) -> void:
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.add_theme_constant_override(&"separation", LINE_GAP)
-	add_child(words)
+	row.add_child(words)
 	var top := HBoxContainer.new()
 	top.name = "Top"
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -75,18 +78,15 @@ func _init(id: StringName) -> void:
 	with_label.visible = false
 	with_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(with_label)
-	var room := Control.new()
-	room.name = "Room"
-	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(room)
 	line_label = WindowText.label("Line", "", UiColours.SOFT)
 	words.add_child(line_label)
 	button = UiButton.new(TAKE_WORDS)
 	button.name = "Take"
 	# A button sizes itself to its words as it readies: the room is given after that.
 	button.ready.connect(func() -> void: button.custom_minimum_size.x = ShopRow.BUTTON_WIDE)
-	top.add_child(button)
+	button.size_flags_vertical = Control.SIZE_SHRINK_END
+	ButtonRoom.tighten(button, RosterCard.SWAP_PAD_Y)
+	row.add_child(button)
 
 
 ## Shows the pet [param found] or not, and [param fielded] (going down with the party) or not.
