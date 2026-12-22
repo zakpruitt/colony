@@ -1,8 +1,9 @@
 # 284 — The Camp, tidied
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, third round
 - **Depends on:** 114, 251, 266, 273, 276, 278, 281, 283
+- **Pull request:** [#285](https://github.com/zakpruitt/colony/pull/285)
 
 ## Intent
 
