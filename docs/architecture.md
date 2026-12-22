@@ -739,6 +739,11 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `camp_trophies.png` per area at `trophy_0` to `trophy_3` once `AreaTravel.is_beaten`, and swells
   one beaten while the Camp is open (no listener: `refresh` sees the change; the first refresh after
   `opened` does not swell).
+  Under the scene, on every tab, stands `ShopWindow.strip` (`CampStrip`): a `CampTile` a thing the
+  camp runs, and the button of `CampRound`, which notes a trip as it is collected (the simulation
+  forgets it) so its hero can be sent there again; `RosterTab.trips` is the same one. Every share
+  comes from `CampProgress`. In the scene `CampBars` stands the bars at the feet of what they
+  measure, and `CampRankPlate` shows `CampRank`, worked out four times a second at most.
   `CampBoard` stands `camp_board.png` at `board` (340; `CampSpots.REACH` 372) once
   `Requests.is_open`, a paper part a posted place (`paper_N`, or `done_N` once done), seen in
   `refresh` through a `ShownValues`; a `REQUEST_POSTED` that `ShopWindow`'s listener hands it while

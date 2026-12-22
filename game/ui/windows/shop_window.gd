@@ -1,7 +1,8 @@
 class_name ShopWindow
 extends WindowContent
 ## The Camp window on the UI layer, [constant WIDE] UI pixels across: on top the camp itself
-## ([member campsite], a [CampScene]), then the five tab buttons, then the tab. The Upgrades tab is
+## ([member campsite], a [CampScene]), then the strip of what runs ([member strip], a [CampStrip]),
+## then the six tab buttons, then the tab. The Upgrades tab is
 ## the upgrade shop: one row ([ShopRow]) per upgrade of the Camp's shelf in shop order, in two
 ## columns of [constant ShopRow.WIDTH] with [constant COLUMN_GAP] between, down the left column
 ## first, an [code]edge[/code] hairline between rows. The Colony tab lists the Colony's shelf the
@@ -142,8 +143,9 @@ var moment: UiMoment:
 		if board != null:
 			board.moment = value
 
-## The camp over the tabs.
+## The camp over the tabs, and under it the row of what runs ([CampStrip]).
 var campsite := CampScene.new()
+var strip := CampStrip.new()
 var _simulation: Simulation
 var _world: World
 var _page: Page = Page.UPGRADES
@@ -206,6 +208,9 @@ func setup(simulation: Simulation, world: World) -> void:
 	campsite.beacon.picked.connect(show_work.bind(CampBeacon.BEACON))
 	campsite.pets.picked.connect(set_page.bind(Page.PETS))
 	campsite.board.picked.connect(set_page.bind(Page.BOARD))
+	add_child(strip)
+	strip.setup(simulation)
+	strip.picked.connect(_on_tile_picked)
 	var tabs := HBoxContainer.new()
 	tabs.name = "Tabs"
 	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -391,6 +396,7 @@ func add_tips(tips: UiTip) -> void:
 	pets.add_tips(tips)
 	works.add_tips(tips)
 	board.add_tips(tips)
+	strip.add_tips(tips)
 	campsite.add_tips(tips)
 
 
@@ -446,6 +452,7 @@ func advance(delta: float) -> void:
 			campsite.look_from_start()
 		campsite.refresh()
 		campsite.advance(delta)
+		strip.refresh()
 		# An empty look forgets what was counted, so the tag is counted anew as the window closes.
 		_counted_from.begin()
 		_counted_from.changed()
@@ -707,6 +714,7 @@ func _build_heroes(simulation: Simulation, world: World) -> void:
 	heroes_scroll = _scroll("HeroesScroll")
 	heroes = RosterTab.new()
 	heroes.moment = moment
+	heroes.trips = strip.trips
 	heroes_scroll.add_child(heroes)
 	heroes.setup(simulation, world, WIDE - SCROLL_ROOM)
 	heroes.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
@@ -719,6 +727,24 @@ func _on_tab_pressed(which: Page) -> void:
 	set_page(which)
 	if which == Page.BOARD:
 		campsite.show_spot(CampBoard.SPOT)
+
+
+## A tile of the strip shows its tab, a work's on that work, and its place in the camp: the fire
+## for the gatherers. A work not offered yet shows the one that brings it.
+func _on_tile_picked(id: StringName) -> void:
+	match id:
+		CampStrip.GATHERING:
+			set_page(Page.HEROES)
+			campsite.pan_to(0.0)
+		CampStrip.BOARD:
+			_on_tab_pressed(Page.BOARD)
+		_:
+			var work: StringName = id
+			if not works.works_offered().has(id):
+				work = CampWorkshop.KILN if id == CampBeacon.BEACON else CampWorkshop.APOTHECARY
+			show_work(work)
+			var stands: bool = CampSpots.SPOTS.has(work)
+			campsite.show_spot(work if stands else CampWorkshop.APOTHECARY)
 
 
 func _on_hero_picked(_hero_id: int) -> void:
@@ -742,7 +768,7 @@ func _on_thing_picked(id: StringName) -> void:
 ## [constant CampScene.LEAST_TALL] and [constant CampScene.MOST_TALL]. Every tab takes the room
 ## under it down to [constant HudFrame.FRAME_GAP] above the button bar, where the window is now
 ## (a shelf's rows less the foot), never under a row, and scrolls past it. Off a layer with a bar
-## the scene is at its least and each tab as tall as the Upgrades rows and the foot. Sizes are
+## the scene is at its least and each tab as tall as those rows and the foot. Sizes are
 ## known only once the window is themed, in the tree: they are worked out again as it opens,
 ## moves, changes tab and as the cards change.
 func _fit() -> void:
@@ -758,7 +784,7 @@ func _fit_at(top: float) -> void:
 	var foot: float = _foot_tall()
 	var room: float = _room_under(scene_tall, top)
 	if is_inf(room):
-		room = _upgrades.get_combined_minimum_size().y + foot
+		room = _rows_tall() + foot
 	var shelf_tall: float = maxf(room - foot, ShopRow.HEIGHT)
 	_size_to(upgrades_scroll, shelf_tall)
 	_size_to(colony_scroll, shelf_tall)
@@ -798,10 +824,14 @@ func _scene_tall() -> float:
 	var room: float = _room_under(0.0, home)
 	if is_inf(room):
 		return CampScene.LEAST_TALL
-	var rows_tall: float = ROWS_SHOWN * ShopRow.HEIGHT + (ROWS_SHOWN - 1)
 	return clampf(
-		floorf(room - rows_tall - _foot_tall()), CampScene.LEAST_TALL, CampScene.MOST_TALL
+		floorf(room - _rows_tall() - _foot_tall()), CampScene.LEAST_TALL, CampScene.MOST_TALL
 	)
+
+
+## UI pixels [constant ROWS_SHOWN] rows of a shelf take, a hairline between them.
+static func _rows_tall() -> float:
+	return ROWS_SHOWN * ShopRow.HEIGHT + (ROWS_SHOWN - 1)
 
 
 ## UI pixels a tab under a scene [param scene_tall] high has, with the window's top at
@@ -813,7 +843,8 @@ func _room_under(scene_tall: float, top: float) -> float:
 	if holder == null or ui == null or ui.bar == null:
 		return INF
 	var chrome: float = holder.get_combined_minimum_size().y - get_combined_minimum_size().y
-	var above: float = scene_tall + 3 * TABS_GAP + tab_buttons[0].get_combined_minimum_size().y + 1
+	var tabs_tall: float = tab_buttons[0].get_combined_minimum_size().y
+	var above: float = scene_tall + CampTile.TALL + tabs_tall + 4 * TABS_GAP + 1
 	var bottom: float = ui.bar.rect_in(ui.room()).position.y - HudFrame.FRAME_GAP
 	return floorf(bottom - top - chrome - above)
 

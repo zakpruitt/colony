@@ -8,9 +8,11 @@ extends VBoxContainer
 ## before its amount, an amount the party is short of in [code]soft[/code] with what it holds
 ## after it) and the real time a batch takes now; the state (not built, [code]Idle[/code] in
 ## [code]gold[/code], or the batch in hand's countdown, in the workshop's own words) with the
-## batches held against what the level holds; the [constant QUEUE] button, and under it why it is
-## off; and the store and the batches made at its foot. At the right, one row a level, a tick for
-## each built and the next one's price.
+## batches held against what the level holds, and under it a bar for the batch in hand; the
+## [constant QUEUE] button, a second that fills the queue ([member fill_button]) and the queue as
+## slots ([QueueSlots]), with why the first is off between them; and the store and the batches made
+## at its foot, a thin bar to the next mark of use between them. At the right, one row a level, a tick for each
+## built and the next one's price.
 ##
 ## Its buttons ask [method Works.queue] and [method Works.build], once a tick however often they
 ## are pressed, and only while they offer and it shows. It words only when [method refresh] is
@@ -20,6 +22,13 @@ extends VBoxContainer
 ## a flash or roll still running as it hides stops at once.
 
 const QUEUE: String = "Queue a batch"
+## The button that queues [code]%d[/code] at once.
+const FILL: String = "Queue %d"
+const FILL_TIP: String = "Fills the queue as far as its room and what the party holds allow."
+## The tallness of a panel's bar, in UI pixels.
+const BAR_TALL: int = 6
+## UI pixels between a heading's words and the bar between them.
+const BAR_GAP: int = 12
 ## Why the button is off when no cause the panel knows applies.
 const CANNOT: String = "Cannot queue a batch now"
 ## UI pixels between the panel's parts, and the least height of a level's row.
@@ -47,6 +56,12 @@ var time_label: Label
 var state_label: Label
 var held_label: Label
 var queue_button: UiButton
+## Queues as many batches as fit and can be paid for; shown for two or more.
+var fill_button: UiButton
+var slots: QueueSlots
+## The batch in hand, and the batches made toward the next mark of use.
+var bar: UiBar
+var mark_bar: UiBar
 var reason_label: Label
 ## One row a level, its parts named [code]Name[/code], [code]Gives[/code] and [code]Check[/code].
 var level_rows: Array[Control] = []
@@ -104,19 +119,28 @@ func setup(simulation: Simulation, world: World, workshop_id: StringName) -> voi
 	state_label = _label(state, "State", UiColours.SOFT)
 	state.add_child(_filler())
 	held_label = _label(state, "Held", UiColours.SOFT)
+	var light: StringName = CampProgress.light_of(_def)
+	bar = UiBar.new(light, &"", BAR_TALL)
+	_left.add_child(bar)
 	_make_queue()
 	_make_levels()
 	_opened.append(_rule(_left))
 	var foot: HBoxContainer = _line("Foot")
 	store_label = _label(foot, "Store", UiColours.BONE)
-	foot.add_child(_filler())
+	mark_bar = heading_bar(foot)
+	mark_bar.thin = true
+	mark_bar.mouse_filter = Control.MOUSE_FILTER_PASS
 	made_label = _label(foot, "Made", UiColours.SOFT)
+	slots.tint = light
 	refresh()
 
 
 ## Gives the batch button and each level's price their tooltips.
 func add_tips(tips: UiTip) -> void:
 	tips.attach(queue_button, _queue_tip)
+	tips.attach(fill_button, FILL_TIP)
+	tips.attach(slots, _slots_tip)
+	tips.attach(mark_bar, _mark_tip)
 	for i: int in _prices.size():
 		tips.attach(_prices[i], _price_tip.bind(i))
 
@@ -126,7 +150,22 @@ func add_tips(tips: UiTip) -> void:
 func refresh() -> bool:
 	if _simulation == null:
 		return false
+	if bar.visible:
+		var share: float = maxf(CampProgress.batch(_simulation.works, id), 0.0)
+		bar.fraction = CampProgress.in_pixels(share, bar.size.x)
 	return _word()
+
+
+## How many batches could be queued now: the room left in the queue, held to what the party can
+## pay for.
+func can_fill() -> int:
+	var level: int = _simulation.works.level(id)
+	if level <= 0:
+		return 0
+	var count: int = _def.level_holds[level - 1] - _simulation.works.held(id)
+	for resource: StringName in _def.inputs:
+		count = mini(count, _simulation.party.resource(resource) / _def.inputs[resource])
+	return maxi(count, 0)
 
 
 ## Runs the store's flash and the name's roll on by [param delta] seconds; hidden, both stop.
@@ -237,7 +276,19 @@ func _make_queue() -> void:
 	queue_button = WindowText.button("QueueButton", QUEUE)
 	queue_button.pressed.connect(_ask_queue)
 	line.add_child(queue_button)
-	reason_label = _label(box, "Reason", UiColours.SOFT)
+	# A place of their own, always laid out: a button new to the row would stand a frame over the
+	# first, and take a click meant for it. The two never show together.
+	var aside: Control = _filler()
+	aside.name = "Aside"
+	line.add_child(aside)
+	fill_button = WindowText.button("FillButton", FILL % 4)
+	fill_button.pressed.connect(_ask_fill)
+	aside.add_child(fill_button)
+	reason_label = _label(aside, "Reason", UiColours.SOFT)
+	reason_label.position.y = floorf((UiTheme.BUTTON_HEIGHT - UiText.LINE_HEIGHT) / 2.0)
+	slots = QueueSlots.new()
+	slots.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(slots)
 
 
 func _make_levels() -> void:
@@ -326,6 +377,16 @@ func _label(holder: Control, label_name: String, colour: StringName) -> Label:
 	return made
 
 
+## A bar taking the room between the words of [param line], a panel's heading.
+static func heading_bar(line: HBoxContainer) -> UiBar:
+	line.add_theme_constant_override(&"separation", BAR_GAP)
+	var made := UiBar.new(UiColours.BONE, &"", BAR_TALL)
+	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(made)
+	return made
+
+
 ## What takes the room between a line's left and its right.
 func _filler() -> Control:
 	var made := Control.new()
@@ -363,6 +424,7 @@ func _word() -> bool:
 		var has: int = _simulation.party.resource(resource)
 		_shown.see(has if has < _def.inputs[resource] else -1)
 	_shown.see(works.can_queue(id))
+	_shown.see(can_fill())
 	_shown.see(works.can_build(id))
 	_shown.see(works.material(_def.output))
 	_shown.see(works.fired(id))
@@ -373,6 +435,9 @@ func _word() -> bool:
 		part.visible = open
 	level_label.visible = open and level > 0
 	held_label.visible = open and level > 0
+	bar.visible = open and level > 0
+	mark_bar.visible = open and level > 0
+	slots.visible = level > 0
 	if not open:
 		WindowText.set_text(state_label, opens_text(_def))
 		WindowText.set_colour(state_label, UiColours.SOFT)
@@ -387,6 +452,11 @@ func _word() -> bool:
 	var plural: String = Content.material(_def.output).plural
 	WindowText.set_text(store_label, "In store: %s %s" % [UiFormat.group_thousands(store), plural])
 	WindowText.set_text(made_label, made_text(_def, works.fired(id)))
+	var marked: float = CampProgress.mark(_def, works.fired(id))
+	mark_bar.fraction = marked if marked >= 0.0 else 1.0
+	mark_bar.fill = UiColours.SOFT if marked >= 0.0 else UiColours.GOLD
+	if level > 0:
+		slots.show_queue(held, _def.level_holds[level - 1], _def.level_holds[-1])
 	return true
 
 
@@ -415,6 +485,12 @@ func _word_state(level: int, held: int) -> void:
 	var can: bool = works.can_queue(id)
 	queue_button.disabled = not can
 	queue_button.offers = can
+	var room: int = can_fill()
+	fill_button.visible = room >= 2
+	fill_button.offers = room >= 2
+	if room >= 2 and fill_button.text != FILL % room:
+		fill_button.text = FILL % room
+		WindowText.fit_button(fill_button)
 	reason_label.visible = not can
 	if not can:
 		WindowText.set_text(reason_label, _reason(level, held))
@@ -460,6 +536,15 @@ func _ask_queue() -> void:
 	_simulation.works.queue(id)
 
 
+func _ask_fill() -> void:
+	var tick: int = _simulation.tick
+	if _queued_on == tick or not is_visible_in_tree():
+		return
+	_queued_on = tick
+	for i: int in can_fill():
+		_simulation.works.queue(id)
+
+
 func _ask_build(index: int) -> void:
 	var works: Works = _simulation.works
 	var tick: int = _simulation.tick
@@ -483,6 +568,22 @@ func _queue_tip() -> String:
 		"Pay %s for a batch of %d %s. Batches wait their turn and %s one at a time."
 		% [" and ".join(parts), _def.amount, plural, verb]
 	)
+
+
+func _slots_tip() -> String:
+	var level: int = _simulation.works.level(id)
+	var holds: int = _def.level_holds[maxi(level, 1) - 1]
+	var said: String = "%d of %d batches held." % [_simulation.works.held(id), holds]
+	var most: int = _def.level_holds[-1]
+	return said if holds >= most else "%s Later levels hold %d." % [said, most]
+
+
+func _mark_tip() -> String:
+	var fired: int = _simulation.works.fired(id)
+	var next: int = CampProgress.next_mark(_def, fired)
+	if next < 0:
+		return "Every mark of use is earned: they show on the workshop in the scene."
+	return "%d more batches until its next mark of use shows in the scene." % (next - fired)
 
 
 func _price_tip(index: int) -> String:

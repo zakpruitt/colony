@@ -1,0 +1,94 @@
+class_name CampTile
+extends Control
+## One tile of the Camp's strip ([CampStrip]): a name at its left, one short value at its right
+## and a bar under both. While it waits for the player ([member waits]) its border and value are
+## [code]gold[/code]; what cannot be used yet is all [code]faint[/code] with no bar. A click
+## anywhere on it says [signal pressed].
+
+signal pressed
+
+const TALL: float = 24.0
+## UI pixels inside the border, across, and from the tile's top to its words and to its bar.
+const PAD: float = 6.0
+const WORDS_TOP: float = 3.0
+const BAR_TOP: float = 18.0
+const BAR_TALL: int = 3
+
+var id: StringName
+var title: Label
+var value: Label
+var bar: UiBar
+## True while there is something for the player to do.
+var waits: bool = false
+## What the value and the bar were last made from.
+var seen := ShownValues.new()
+
+var _under_mouse: bool = false
+
+
+func _init(tile_id: StringName, called: String) -> void:
+	id = tile_id
+	name = "%sTile" % String(tile_id).to_pascal_case()
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	custom_minimum_size.y = TALL
+	title = WindowText.label("Title", called, UiColours.BONE)
+	title.position = Vector2(PAD, WORDS_TOP)
+	add_child(title)
+	value = WindowText.label("Value", "", UiColours.SOFT)
+	add_child(value)
+	bar = UiBar.new(UiColours.SOFT, &"", BAR_TALL)
+	add_child(bar)
+	resized.connect(_place)
+	mouse_entered.connect(_point.bind(true))
+	mouse_exited.connect(_point.bind(false))
+
+
+## Shows [param words] as the value: gold with [param waiting], and with [param locked] the whole
+## tile faint.
+func word(words: String, waiting: bool = false, locked: bool = false) -> void:
+	WindowText.set_text(value, words)
+	WindowText.set_colour(title, UiColours.FAINT if locked else UiColours.BONE)
+	var rest: StringName = UiColours.FAINT if locked else UiColours.SOFT
+	WindowText.set_colour(value, UiColours.GOLD if waiting else rest)
+	if waits != waiting:
+		waits = waiting
+		queue_redraw()
+	_place()
+
+
+## Fills the bar to [param share] in [param colour]; hides it for [constant CampProgress.NONE].
+func fill(share: float, colour: StringName) -> void:
+	var shown: bool = share >= 0.0
+	if bar.visible != shown:
+		bar.visible = shown
+	if shown:
+		bar.fill = colour
+		bar.fraction = CampProgress.in_pixels(share, bar.size.x)
+
+
+func _place() -> void:
+	value.position = Vector2(size.x - PAD - WindowText.ink(value), WORDS_TOP)
+	bar.position = Vector2(PAD, BAR_TOP)
+	bar.size = Vector2(maxf(size.x - 2.0 * PAD, 0.0), BAR_TALL)
+
+
+func _point(on: bool) -> void:
+	_under_mouse = on
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if click == null or click.button_index != MOUSE_BUTTON_LEFT or not click.pressed:
+		return
+	accept_event()
+	pressed.emit()
+
+
+func _draw() -> void:
+	var edge: StringName = UiColours.SOFT if _under_mouse else UiColours.EDGE
+	if waits:
+		edge = UiColours.GOLD
+	draw_rect(Rect2(Vector2.ZERO, size), UiColours.colour(edge))
+	draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), UiColours.colour(UiColours.FILL))

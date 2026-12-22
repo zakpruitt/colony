@@ -1,0 +1,91 @@
+class_name CampRankPlate
+extends Control
+## The camp's rank ([CampRank]) at the scene's top right: its name, its place among the ranks and
+## a bar to the next, which glints as something new counts while it shows. Its own dark plate keeps
+## the stars and the Beacon behind it out of its words.
+
+const WIDE: float = 148.0
+const TALL: float = 24.0
+const BAR_TALL: int = 3
+const PAD: float = 6.0
+## Seconds between two looks at what stands in the camp.
+const LOOK_EVERY: float = 0.25
+const PLACE: String = "rank %d of %d"
+
+var title: Label
+var place_label: Label
+var bar: UiBar
+## The rank shown, from 0; -1 before the first look.
+var rank: int = -1
+
+var _simulation: Simulation
+var _whole: int = 0
+var _has: int = -1
+var _since: float = 0.0
+
+
+func _init() -> void:
+	name = "RankPlate"
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	size = Vector2(WIDE, TALL)
+	title = WindowText.label("Rank", "", UiColours.BONE, true)
+	title.position = Vector2(PAD, CampTile.WORDS_TOP)
+	add_child(title)
+	place_label = WindowText.label("Place", "", UiColours.SOFT)
+	add_child(place_label)
+	bar = UiBar.new(UiColours.GOLD, &"", BAR_TALL)
+	bar.position = Vector2(PAD, CampTile.BAR_TOP)
+	bar.size = Vector2(WIDE - 2.0 * PAD, BAR_TALL)
+	add_child(bar)
+
+
+func setup(simulation: Simulation) -> void:
+	_simulation = simulation
+	_whole = CampRank.most()
+
+
+func add_tips(tips: UiTip) -> void:
+	tips.attach(self, _tip_line, "The camp's rank")
+
+
+## Shows the rank as the simulation has it now.
+func refresh() -> void:
+	var has: int = CampRank.points(_simulation)
+	if has == _has:
+		return
+	var grew: bool = _has >= 0 and has > _has
+	_has = has
+	rank = CampRank.rank_of(has, _whole)
+	WindowText.set_text(title, CampRank.NAMES[rank])
+	WindowText.set_text(place_label, PLACE % [rank + 1, CampRank.NAMES.size()])
+	place_label.position = Vector2(WIDE - PAD - WindowText.ink(place_label), CampTile.WORDS_TOP)
+	bar.fraction = CampRank.share(has, _whole)
+	if grew:
+		bar.glint()
+
+
+## Looks again every [constant LOOK_EVERY] seconds. The scene calls it only while the Camp is open.
+func advance(delta: float) -> void:
+	_since += delta
+	if _since >= LOOK_EVERY:
+		_since = 0.0
+		refresh()
+
+
+## The Camp opens: what was built while it was closed shows at once, with no glint.
+func opened() -> void:
+	_has = -1
+	refresh()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), UiColours.colour(UiColours.EDGE))
+	draw_rect(Rect2(Vector2.ONE, size - Vector2(2, 2)), UiColours.colour(UiColours.FILL))
+
+
+func _tip_line() -> String:
+	var said: String = "Everything that stands here raises it: %d of %d." % [_has, _whole]
+	if rank >= CampRank.NAMES.size() - 1:
+		return said
+	var next: int = CampRank.needs(rank + 1, _whole)
+	return "%s %s at %d." % [said, CampRank.NAMES[rank + 1], next]

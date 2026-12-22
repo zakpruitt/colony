@@ -93,6 +93,7 @@ func setup(at: int, width: float) -> void:
 	progress.add_theme_constant_override(&"separation", 6)
 	_body.add_child(progress)
 	bar = UiBar.new()
+	bar.track = UiColours.FILL
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	progress.add_child(bar)

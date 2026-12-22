@@ -192,6 +192,9 @@ func test_r3_a_backdrop_with_depth() -> void:
 	var main: Main = await _wide_camp()
 	var scene: CampScene = main.hud.shop.campsite
 	await _camp_frames(main, 2)
+	# The window gives the scene less height than the record was painted at.
+	scene.size = DEV_SIZE
+	await _frames()
 	assert_eq(scene.size, DEV_SIZE, "setup: the size dev was recorded at")
 	assert_eq(scene.painted.size(), DEV_RECTS, "pan 0: as many rects as dev painted")
 	var written: String = "%s|%s" % [scene.painted, scene.painted_colours]

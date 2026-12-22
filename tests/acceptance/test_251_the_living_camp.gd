@@ -112,7 +112,7 @@ func test_r2_the_big_window() -> void:
 		assert_gte(scene.size.y, CampScene.LEAST_TALL, "%s: the scene no shorter" % what)
 		assert_lte(scene.size.y, CampScene.MOST_TALL, "%s: the scene no taller" % what)
 		if room == ROOM_SMALL:
-			assert_almost_eq(scene.size.y, 149.0, 1.0, "%s: 149 tall" % what)
+			assert_almost_eq(scene.size.y, 121.0, 1.0, "%s: 121 tall" % what)
 			alone_tall = scene.size.y
 		var tabs_top: float = shop.tab_buttons[0].get_global_rect().position.y
 		assert_gte(tabs_top, scene.get_global_rect().end.y, "%s: the tabs under it" % what)
