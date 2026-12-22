@@ -11,7 +11,7 @@ const CLAY: StringName = &"clay"
 const EMBERS: StringName = &"embers"
 const FIREBRICK: StringName = &"firebrick"
 const TIP: String = "Workshops that turn what the areas give into something new."
-const NAMES: Array[String] = ["Upgrades", "Colony", "Heroes", "Pets", "Works", "Board", "Trader"]
+const NAMES: Array[String] = ["Upgrades", "Buildings", "Heroes", "Pets", "Works", "Board", "Trader"]
 const GIVES: Array[String] = [
 	"Fires one batch at a time", "Holds 2 batches", "A batch takes 1:30", "Holds 4 batches"
 ]
@@ -131,7 +131,7 @@ func test_r1_a_fifth_tab_works() -> void:
 		var shop: ShopWindow = main.hud.shop
 		var window: UiWindow = main.ui.windows.window(ShopWindow.ID)
 		var what: String = "%s" % room
-		assert_eq(ShopWindow.TAB_NAMES, NAMES, "seven tabs, in order")
+		assert_eq(CampTabs.NAMES, NAMES, "seven tabs, in order")
 		var texts: Array[String] = []
 		for tab: UiButton in shop.tab_buttons:
 			texts.append(tab.text)
@@ -224,7 +224,6 @@ func test_r2_before_the_kiln_can_be_built() -> void:
 	for hidden: Control in [
 		tab.level_label,
 		tab.time_label,
-		tab.held_label,
 		tab.queue_button,
 		tab.reason_label,
 		tab.store_label,
@@ -262,7 +261,6 @@ func test_r3_the_kilns_panel() -> void:
 	_says(recipe[4], "10 firebrick", UiColours.BONE, "what a batch makes")
 	_says(tab.time_label, "2:00", UiColours.SOFT, "not built: the first level's time")
 	_says(tab.state_label, "Not built", UiColours.SOFT, "not built: the state")
-	assert_false(tab.held_label.is_visible_in_tree(), "not built: nothing held")
 	assert_true(tab.queue_button.is_visible_in_tree(), "not built: the button")
 	assert_eq(tab.queue_button.text, WorkshopPanel.QUEUE, "its words")
 	assert_true(tab.queue_button.disabled, "not built: off")
@@ -278,13 +276,12 @@ func test_r3_the_kilns_panel() -> void:
 	_kiln(sim, 1)
 	_give_party(sim, 0, 500, 500)
 	_settle_tab(main)
-	_says(tab.level_label, "Kiln", UiColours.SOFT, "idle: the level's name")
+	_says(tab.level_label, "level 1 of 4", UiColours.SOFT, "idle: the level")
 	_says(recipe[0], "40 clay", UiColours.BONE, "held: the clay")
 	assert_false(recipe[1].is_visible_in_tree(), "held: no have")
 	_says(recipe[2], "150 embers", UiColours.BONE, "held: the embers")
 	assert_false(recipe[3].is_visible_in_tree(), "held: no have")
 	_says(tab.state_label, "Idle", UiColours.GOLD, "idle: the state")
-	_says(tab.held_label, "0 / 1", UiColours.SOFT, "idle: held")
 	assert_false(tab.queue_button.disabled, "idle: on")
 	assert_true(tab.queue_button.offers, "idle: offering")
 	assert_false(tab.reason_label.is_visible_in_tree(), "idle: no reason")
@@ -293,15 +290,12 @@ func test_r3_the_kilns_panel() -> void:
 	_kiln(sim, 1, 1, LEFT_048)
 	_settle_tab(main)
 	_says(tab.state_label, "Firing a batch, done in 0:48", UiColours.BONE, "firing")
-	_says(tab.held_label, "1 / 1", UiColours.SOFT, "firing: held")
 	assert_true(tab.queue_button.disabled, "full: off")
 	_says(tab.reason_label, "The kiln is full", UiColours.SOFT, "full: why")
 	# Firing with one waiting.
 	_kiln(sim, 2, 2, LEFT_048)
 	_settle_tab(main)
-	var waiting: String = "Firing a batch, done in 0:48, 1 more waiting"
-	_says(tab.state_label, waiting, UiColours.BONE, "one waiting")
-	_says(tab.held_label, "2 / 2", UiColours.SOFT, "one waiting: held")
+	_says(tab.state_label, "Firing a batch, done in 0:48", UiColours.BONE, "one waiting")
 	_says(tab.reason_label, "The kiln is full", UiColours.SOFT, "one waiting: full")
 	# Short of each resource.
 	_kiln(sim, 2, 1, LEFT_048)
@@ -325,7 +319,7 @@ func test_r3_the_kilns_panel() -> void:
 		_give_party(sim, 2_000_000, 0, 0)
 		_settle_tab(main)
 		var what: String = "level %d" % level
-		_says(tab.level_label, LEVELS[level - 1], UiColours.SOFT, what + ": its name")
+		_says(tab.level_label, "level %d of 4" % level, UiColours.SOFT, what + ": its level")
 		_says(tab.time_label, times[level - 1], UiColours.SOFT, what + ": a batch's time")
 		_check_levels(tab, level, true, what)
 	# The foot.
@@ -410,14 +404,14 @@ func test_r5_heard() -> void:
 	_frame(main, 1)
 	assert_eq(sim.works.level(KILN), 2, "(the Woodpile is built)")
 	assert_true(tab.rolling(), "the level's name rolls")
-	assert_eq(tab.rolled_from(), "Kiln", "from the name before the build")
-	assert_eq(tab.level_label.text, "Woodpile", "to the new name")
+	assert_eq(tab.rolled_from(), "level 1 of 4", "from the level before the build")
+	assert_eq(tab.level_label.text, "level 2 of 4", "to the new name")
 	assert_eq(tab.level_label.visible_characters, 0, "the rolling names stand in its place")
 	for i: int in 60:
 		_frame(main, 0)
 	assert_false(tab.rolling(), "the roll ends")
 	assert_eq(tab.rolled_from(), "", "rolling from nothing")
-	assert_eq(tab.level_label.text, "Woodpile", "on the new name")
+	assert_eq(tab.level_label.text, "level 2 of 4", "on the new name")
 	assert_eq(tab.level_label.visible_characters, -1, "its own words again")
 	# Another workshop's events, fresh: neither.
 	for kind: SimEvent.Kind in [SimEvent.Kind.BATCH_FIRED, SimEvent.Kind.WORKSHOP_BUILT]:
@@ -430,7 +424,7 @@ func test_r5_heard() -> void:
 	_kiln(sim, 3)
 	_heard(main, SimEvent.Kind.WORKSHOP_BUILT, 3, World.ANIMATE_TICKS + 1)
 	assert_false(tab.rolling(), "a stale build rolls nothing")
-	assert_eq(tab.level_label.text, "Potter", "a stale build: the new name")
+	assert_eq(tab.level_label.text, "level 3 of 4", "a stale build: the new name")
 	assert_false(tab.flashing(), "nor flashes")
 
 

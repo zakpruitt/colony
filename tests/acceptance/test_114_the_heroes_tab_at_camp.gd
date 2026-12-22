@@ -135,7 +135,9 @@ func test_r1_two_tabs() -> void:
 	var names: Array[String] = []
 	for tab: UiButton in shop.tab_buttons:
 		names.append(tab.text)
-	var tabs: Array[String] = ["Upgrades", "Colony", "Heroes", "Pets", "Works", "Board", "Trader"]
+	var tabs: Array[String] = [
+		"Upgrades", "Buildings", "Heroes", "Pets", "Works", "Board", "Trader"
+	]
 	assert_eq(names, tabs, "seven tabs, the tally's way")
 	_press(main, KEY_U)
 	await _frames()

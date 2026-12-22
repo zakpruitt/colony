@@ -286,8 +286,10 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	var sim: Simulation = _bought_out(3_999, 2)
 	_make_hud(sim, true, Vector2i(1280, 720))
 	var shop: ShopWindow = _hud.shop
-	var tabs: Array[String] = ["Upgrades", "Colony", "Heroes", "Pets", "Works", "Board", "Trader"]
-	assert_eq(ShopWindow.TAB_NAMES, tabs, "the tabs")
+	var tabs: Array[String] = [
+		"Upgrades", "Buildings", "Heroes", "Pets", "Works", "Board", "Trader"
+	]
+	assert_eq(CampTabs.NAMES, tabs, "the tabs")
 	assert_eq(shop.tab_buttons.size(), 7, "seven buttons")
 	var banner: ShopRow = _shop_row(BANNER)
 	var colony_rampart: ShopRow = _shop_row(RAMPART)
@@ -339,12 +341,12 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	sim.expedition.travel.guardians_beaten.erase(CLAYPITS)
 	sim.party.gold = 4_000
 	sim.party.set_resource(EMBERS, 2)
-	# The Colony tab.
+	# The Buildings tab.
 	_ui.windows.open_window(ShopWindow.ID)
 	shop.set_page(ShopWindow.Page.COLONY)
 	shop.advance(0.0)
 	await _frames()
-	assert_true(banner.is_visible_in_tree(), "the Colony tab shows War Banner")
+	assert_true(banner.is_visible_in_tree(), "the Buildings tab shows War Banner")
 	assert_false(blades.is_visible_in_tree(), "and not the Camp's")
 	assert_eq(banner.buy_button.text, "4,000 + 1", "the price's words, after the coin")
 	var ids: Array[StringName] = Content.resource_ids()
@@ -365,10 +367,13 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	sim.party.set_resource(GLOWCAPS, 0)
 	sim.party.set_resource(EMBERS, 100)
 	shop.advance(0.0)
-	assert_eq(banner.needs_label.text, "Needs 1,000 more gold", "the gold, not the glowcaps")
+	assert_eq(banner.needs_label.text, "", "not the glowcaps")
+	var held: int = banner.buy_button.saved
+	assert_gt(held, 0, "the gold held, on its button")
+	assert_string_contains(banner.card(sim).body, "Needs 1,000 more gold.")
 	sim.party.gold = 3_500
 	shop.advance(0.0)
-	assert_eq(banner.needs_label.text, "Needs 500 more gold", "rewords as the gold comes")
+	assert_gt(banner.buy_button.saved, held, "fills as the gold comes")
 	sim.party.set_resource(EMBERS, 2)
 	shop.advance(0.0)
 	assert_eq(banner.needs_label.text, "Needs 1 more glowcap", "uncovered: the resource")

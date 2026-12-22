@@ -7,12 +7,11 @@ extends VBoxContainer
 ## right; the recipe ([code]40 clay + 150 embers > 10 firebrick[/code], each resource's icon
 ## before its amount, an amount the party is short of in [code]soft[/code] with what it holds
 ## after it) and the real time a batch takes now; the state (not built, [code]Idle[/code] in
-## [code]gold[/code] if ready, or the batch countdown) with the
-## batches held against what the level holds, and under it a bar for the batch in hand; the
-## [constant QUEUE] button, a second that fills the queue ([member fill_button]) and the queue as
-## slots ([QueueSlots]), with why the first is off between them; and the store and the batches made
-## at its foot, a thin bar to the next mark of use between them. At the right, one row a level, a
-## tick for each built and the next one's price.
+## [code]gold[/code] if ready, or the batch countdown), and under it a bar for the batch in hand;
+## the [constant QUEUE] button, a second that fills the queue ([member fill_button]) and the
+## queue as slots ([QueueSlots]), with why the first is off between them; and the store and the
+## batches made at its foot, a thin bar to the next mark of use between them. At the right, one
+## row a level, a tick for each built and the next one's price.
 ##
 ## Its buttons ask [method Works.queue] and [method Works.build], once a tick however often they
 ## are pressed, and only while they offer and it shows. It words only when [method refresh] is
@@ -55,7 +54,6 @@ var level_label: Label
 var recipe_labels: Array[Label] = []
 var time_label: Label
 var state_label: Label
-var held_label: Label
 var queue_button: UiButton
 ## Queues as many batches as fit and can be paid for; shown for two or more.
 var fill_button: UiButton
@@ -123,8 +121,6 @@ func setup(simulation: Simulation, world: World, workshop_id: StringName) -> voi
 	_make_coming()
 	var state: HBoxContainer = _line("State")
 	state_label = _label(state, "State", UiColours.SOFT)
-	state.add_child(_filler())
-	held_label = _label(state, "Held", UiColours.SOFT)
 	var light: StringName = CampProgress.light_of(_def)
 	bar = UiBar.new(light, &"", BAR_TALL)
 	_left.add_child(bar)
@@ -469,6 +465,7 @@ func _word() -> bool:
 	_shown.see(works.can_queue(id))
 	_shown.see(can_fill())
 	_shown.see(works.can_build(id))
+	_shown.see(_saved(level))
 	_shown.see(works.material(_def.output))
 	_shown.see(works.fired(id))
 	if not _shown.changed():
@@ -481,7 +478,6 @@ func _word() -> bool:
 	for part: Control in [heading.get_parent(), state_label.get_parent()]:
 		part.size_flags_vertical = Control.SIZE_EXPAND_FILL if open else Control.SIZE_FILL
 	level_label.visible = open and level > 0
-	held_label.visible = open and level > 0
 	bar.visible = open and level > 0
 	mark_bar.visible = open and level > 0
 	slots.visible = level > 0
@@ -490,8 +486,7 @@ func _word() -> bool:
 		WindowText.set_colour(state_label, UiColours.SOFT)
 		return true
 	if level > 0:
-		WindowText.set_text(level_label, _def.level_names[level - 1])
-		WindowText.set_text(held_label, "%d / %d" % [held, _def.level_holds[level - 1]])
+		WindowText.set_text(level_label, "level %d of %d" % [level, _def.levels()])
 	_word_recipe(level)
 	_word_state(level, held)
 	_word_levels(level)
@@ -528,7 +523,9 @@ func _word_state(level: int, held: int) -> void:
 		WindowText.set_text(state_label, "Not built")
 		WindowText.set_colour(state_label, UiColours.SOFT)
 	else:
-		WindowText.set_text(state_label, state_text(_def, held, works.ticks_left(id)))
+		# The slots beside the button show the rest of the queue.
+		var doing: String = state_text(_def, mini(held, 1), works.ticks_left(id))
+		WindowText.set_text(state_label, doing)
 		WindowText.set_colour(state_label, UiColours.GOLD if held <= 0 and can else UiColours.BONE)
 	queue_button.disabled = not can
 	queue_button.offers = can
@@ -569,7 +566,16 @@ func _word_levels(level: int) -> void:
 		_prices[i].visible = next
 		_prices[i].disabled = not (next and can)
 		_prices[i].offers = next and can
+		_prices[i].show_saved(_saved(level) if next else -1)
 		level_buttons[i] = _prices[i] if next else null
+
+
+## How much of level [param level] + 1's price is held, in pixels of its button's bar; -1 once it
+## is, or while there is no next level.
+func _saved(level: int) -> int:
+	if level >= _def.levels() or _simulation.party.gold >= _def.level_gold[level]:
+		return -1
+	return PriceButton.saved_pixels(_simulation.party.gold, _def.level_gold[level], PRICE_WIDE)
 
 
 # --- Asking --------------------------------------------------------------------

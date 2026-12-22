@@ -168,7 +168,7 @@ func test_r2_the_big_window() -> void:
 			_frame(main, 0)
 			await _frames()
 			await _frames()
-			var on: String = "%s, %s" % [what, ShopWindow.TAB_NAMES[page]]
+			var on: String = "%s, %s" % [what, CampTabs.NAMES[page]]
 			assert_almost_eq(
 				window.get_global_rect().end.y,
 				bar_top - HudFrame.FRAME_GAP,

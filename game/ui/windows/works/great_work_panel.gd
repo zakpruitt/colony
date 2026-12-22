@@ -4,8 +4,8 @@ extends VBoxContainer
 ## with the count at right, one column per stage (its name, its line in [code]soft[/code], a
 ## tick once built, the next one's button worded with its price, the price of those after in
 ## [code]faint[/code]), and under them how far the store is from the next stage in batches of
-## its maker, the workshop whose [member WorkshopDef.output] is its material
-## ([method line_text]).
+## its maker (nothing once it can be paid: its button says so), the workshop whose [member
+## WorkshopDef.output] is its material ([method line_text]).
 ##
 ## Its button asks [method Works.raise], once a tick however often it is pressed, and only while
 ## it offers and the panel shows. It words only when [method refresh] is called, and only what
@@ -125,12 +125,12 @@ static func stage_price(def: GreatWorkDef, index: int) -> String:
 
 
 ## How far a store of [param has] is from stage [param index]'s price, its maker making
-## [param batch] a batch: [code]Have 30 of 60 firebrick. 3 more batches.[/code], or
-## [code]Ready to build.[/code] once it can be paid.
+## [param batch] a batch: [code]Have 30 of 60 firebrick. 3 more batches.[/code]; "" once it can
+## be paid.
 static func line_text(def: GreatWorkDef, index: int, has: int, batch: int) -> String:
 	var price: int = def.stage_prices[index]
 	if has >= price:
-		return "Ready to build."
+		return ""
 	var batches: int = ceili(float(price - has) / maxi(batch, 1))
 	return (
 		"Have %s of %s. %d more %s."

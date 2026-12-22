@@ -2,10 +2,10 @@ class_name ShopWindow
 extends WindowContent
 ## The Camp window on the UI layer, [constant WIDE] UI pixels across: on top the camp itself
 ## ([member campsite], a [CampScene]), then the strip of what runs ([member strip], a [CampStrip]),
-## then the six tab buttons, then the tab. The Upgrades tab is
+## then the row of tab buttons ([CampTabs]), then the tab. The Upgrades tab is
 ## the upgrade shop: one row ([ShopRow]) per upgrade of the Camp's shelf in shop order, in two
 ## columns of [constant ShopRow.WIDTH] with [constant COLUMN_GAP] between, down the left column
-## first, an [code]edge[/code] hairline between rows. The Colony tab lists the Colony's shelf the
+## first, an [code]edge[/code] hairline between rows. The Buildings tab lists the Colony's shelf the
 ## same way, in [member colony_scroll]; each row's number key is its place on its shelf, so
 ## [kbd]1[/kbd] is the top left row. Under either shelf stands one foot, outside what scrolls: the
 ## Auto-buy switch ([AutoBuySwitch]) at its left and a sentence in [code]soft[/code] at its right
@@ -32,7 +32,7 @@ extends WindowContent
 ## row's box and bursts its icon through [member moment]. Every fifth rank and the top one get a
 ## banner with the upgrade's picture. A stale purchase starts none of it. The number keys buy a
 ## shelf's rows ([kbd]1[/kbd] its first) and [kbd]B[/kbd] switches auto-buy while the Camp is
-## the front window on its Upgrades or Colony tab (the window keys hear them); [kbd]Q[/kbd] and
+## the front window on its Upgrades or Buildings tab (the window keys hear them); [kbd]Q[/kbd] and
 ## [kbd]E[/kbd] change tab, and [kbd]Esc[/kbd] drops a choice of swap or closes the sending panel
 ## on the Heroes tab (else it closes the window), while the Camp is in front. While it is
 ## closed, it words nothing: its rows only run their glints on, and are brought up to date as it
@@ -41,8 +41,8 @@ extends WindowContent
 ## waits at the camp ([method WindowContent._show_badge]): each hero back with a haul, each idle
 ## workshop that could take a batch, each great work's stage that could be paid, a draught
 ## that could be poured while none runs ([method DraughtWords.waits]) and each request done
-## ([method board_waiting]). Those last are marked on the Heroes, Works and Board tabs too
-## ([member heroes_tag], [member works_tag], [member board_tag]); the works' and heroes' are
+## ([method board_waiting]). Each tab's own share of it stands on its button
+## ([method waiting_on]); the works' and heroes' are
 ## worked out only as setup ends, as the Works tab opens and on the frame after an event that
 ## can move them is heard.
 ## A thing of the camp clicked shows its upgrade's tab, scrolled to its row, and a workshop or
@@ -54,25 +54,13 @@ extends WindowContent
 ## Works tab on the Beacon, and a stage of it raised, heard fresh while open, swells it and is
 ## announced.
 
-## Its seven tabs, in the order of their buttons.
+## Its tabs, in the order of their buttons. [code]COLONY[/code] is the one named Buildings: it
+## lists [enum UpgradeDef.Shelf]'s shelf of that name.
 enum Page { UPGRADES, COLONY, HEROES, PETS, WORKS, BOARD, TRADER }
 
 ## The window's id and title (its key is its entry's, in [WindowBook]).
 const ID: StringName = &"shop"
 const TITLE: String = "Camp"
-## The tab buttons' words and tooltips, in [enum Page] order.
-const TAB_NAMES: Array[String] = [
-	"Upgrades", "Colony", "Heroes", "Pets", "Works", "Board", "Trader"
-]
-const TAB_TIPS: Array[String] = [
-	"Spend gold on upgrades for the whole party.",
-	"Spend gold and every resource on the colony's upgrades, opened as guardians fall.",
-	"Recruit heroes, and choose the four who go down.",
-	"The pets found, and which one goes down with the party.",
-	"Workshops that turn what the areas give into something new.",
-	"The Camp's requests: work for the party, paid when handed in.",
-	"Who comes to the Camp now and then, with three offers.",
-]
 ## UI pixels between the tab row and the tab under it, and the room a scroll bar takes at the
 ## right of the Heroes tab.
 const TABS_GAP: int = 4
@@ -95,12 +83,11 @@ const FOOT_GAP: int = 6
 const ASK_TICKS: int = 100
 ## Seconds the closed window's rows are still run on after one last glinted or rolled.
 const LIVELY_SECONDS: float = 0.5
-## UI pixels a tab's marker stands in from its button's top right corner, as on a hero window.
-const PIN_IN: float = 6.0
 
-## The tab buttons, in [enum Page] order; the open one is lit.
-var tab_buttons: Array[UiButton] = []
-## What the Upgrades tab and the Colony tab scroll in.
+## The row of tab buttons, and those buttons in [enum Page] order.
+var tabs := CampTabs.new()
+var tab_buttons: Array[UiButton] = tabs.buttons
+## What the Upgrades tab and the Buildings tab scroll in.
 var upgrades_scroll: ScrollContainer
 var colony_scroll: ScrollContainer
 ## The Heroes tab, and what it scrolls in.
@@ -125,12 +112,6 @@ var rows: Array[ShopRow] = []
 ## beside it.
 var auto_buy_button: AutoBuySwitch
 var auto_buy_caption: Label
-## The markers on the Heroes and Works tabs' buttons: [method heroes_waiting] and
-## [method works_waiting].
-var heroes_tag: UiBadge
-var works_tag: UiBadge
-var board_tag: UiBadge
-var trader_tag: UiBadge
 ## The tooltips of the rows, given by [method add_tips]; null until then.
 var tip: UiTip
 ## How many times the tag's count was worked out from the simulation: a frame where nothing it
@@ -160,7 +141,7 @@ var strip := CampStrip.new()
 var _simulation: Simulation
 var _world: World
 var _page: Page = Page.UPGRADES
-## The Upgrades tab and the Colony tab: each two columns of rows.
+## The Upgrades tab and the Buildings tab: each two columns of rows.
 var _upgrades: HBoxContainer
 var _colony: HBoxContainer
 ## The foot under either shelf: a hairline, then the switch and its sentence.
@@ -223,22 +204,8 @@ func setup(simulation: Simulation, world: World) -> void:
 	strip.setup(simulation)
 	strip.picked.connect(_on_tile_picked)
 	strip.came_or_went.connect(_fit)
-	var tabs := HBoxContainer.new()
-	tabs.name = "Tabs"
-	tabs.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tabs.add_theme_constant_override(&"separation", 12)
 	add_child(tabs)
-	for i: int in TAB_NAMES.size():
-		var tab := UiButton.new(TAB_NAMES[i])
-		tab.quiet = true
-		tab.name = "%sTab" % TAB_NAMES[i]
-		tab.pressed.connect(_on_tab_pressed.bind(i as Page))
-		tabs.add_child(tab)
-		tab_buttons.append(tab)
-	heroes_tag = _tag_on(tab_buttons[Page.HEROES], "HeroesTag")
-	works_tag = _tag_on(tab_buttons[Page.WORKS], "WorksTag")
-	board_tag = _tag_on(tab_buttons[Page.BOARD], "BoardTag")
-	trader_tag = _tag_on(tab_buttons[Page.TRADER], "TraderTag")
+	tabs.picked.connect(_on_tab_pressed)
 	add_child(_rule())
 	upgrades_scroll = _scroll("UpgradesScroll")
 	_upgrades = _shelf("Upgrades", upgrades_scroll)
@@ -411,8 +378,7 @@ func add_tips(tips: UiTip) -> void:
 	tip = tips
 	for row: ShopRow in rows:
 		tip.attach_card(row, _card_of.bind(row))
-	for i: int in tab_buttons.size():
-		tip.attach(tab_buttons[i], TAB_TIPS[i])
+	tabs.add_tips(tips)
 	heroes.add_tips(tips)
 	pets.add_tips(tips)
 	works.add_tips(tips)
@@ -467,10 +433,8 @@ func advance(delta: float) -> void:
 	if _board_stale:
 		_count_board()
 	if open_now:
-		_pin(heroes_tag, _heroes_waiting, delta)
-		_pin(works_tag, _works_waiting, delta)
-		_pin(board_tag, board_waiting(), delta)
-		_pin(trader_tag, trader.waiting(), delta)
+		for tab: int in Page.values():
+			tabs.pin(tab, waiting_on(tab as Page), delta)
 		# The camp opens at the fire, even reopened while its close still eases out.
 		if not _camp_was_open:
 			campsite.look_from_start()
@@ -484,11 +448,10 @@ func advance(delta: float) -> void:
 		_show_badge(0)
 	elif _count_changed():
 		counted += 1
-		var waiting: int = _heroes_waiting + _works_waiting + board_waiting()
-		waiting += trader.waiting()
-		_show_badge(
-			affordable_count() + RosterTab.recruitable(_simulation) + pets.unseen() + waiting
-		)
+		var waiting: int = 0
+		for tab: int in Page.values():
+			waiting += waiting_on(tab as Page)
+		_show_badge(waiting)
 	_camp_was_open = open_now
 
 
@@ -535,7 +498,29 @@ func toggle_auto_buy() -> void:
 	advance(0.0)
 
 
-## What waits on each tab: heroes back, and the idle workshops, the payable stages and a
+## What the Camp button counts for tab [param on]: the ranks of its shelf the party can pay for,
+## the heroes back and the classes ready to join, the pets newly found, and what waits at the
+## works, on the board and with the trader.
+func waiting_on(on: Page) -> int:
+	match on:
+		Page.HEROES:
+			return _heroes_waiting + RosterTab.recruitable(_simulation)
+		Page.PETS:
+			return pets.unseen()
+		Page.WORKS:
+			return _works_waiting
+		Page.BOARD:
+			return _board_waiting
+		Page.TRADER:
+			return trader.waiting()
+	var count: int = 0
+	for row: ShopRow in _shelves[on]:
+		if _simulation.upgrades.can_pay(row.id, _simulation.party):
+			count += 1
+	return count
+
+
+## What waits at the camp: heroes back, and the idle workshops, the payable stages and a
 ## draught to pour.
 func heroes_waiting() -> int:
 	return _heroes_waiting
@@ -582,39 +567,11 @@ func _note_waits(event: SimEvent) -> void:
 		_waits_stale = true
 
 
-## A marker for [param tab]'s top right corner, hidden until it counts something.
-func _tag_on(tab: UiButton, tag_name: String) -> UiBadge:
-	var tag := UiBadge.new()
-	tag.name = tag_name
-	tab.add_child(tag)
-	return tag
-
-
-## Shows [param count] on [param tag] at its tab's top right corner while above 0, and runs its
-## pulse on by [param delta] seconds.
-func _pin(tag: UiBadge, count: int, delta: float) -> void:
-	tag.count = count
-	var shown: bool = count > 0
-	if tag.visible != shown:
-		tag.visible = shown
-	if not shown:
-		return
-	var tab: Control = tag.get_parent() as Control
-	var at := Vector2(tab.size.x - PIN_IN, -PIN_IN)
-	if tag.position != at:
-		tag.position = at
-	tag.advance(delta)
-
-
 ## How many upgrades, of either shelf, the party can pay both prices of the next rank of.
 func affordable_count() -> int:
 	if _simulation == null:
 		return 0
-	var count: int = 0
-	for row: ShopRow in rows:
-		if _simulation.upgrades.can_pay(row.id, _simulation.party):
-			count += 1
-	return count
+	return waiting_on(Page.UPGRADES) + waiting_on(Page.COLONY)
 
 
 ## Asks the simulation to buy the next rank of row [param index] (0-based) of the shelf showing,
@@ -716,8 +673,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key: InputEventKey = KeyBook.fresh_key(event)
 	if key == null or (key.keycode != KEY_Q and key.keycode != KEY_E) or not _in_front():
 		return
-	var step: int = 1 if key.keycode == KEY_E else TAB_NAMES.size() - 1
-	set_page(((_page + step) % TAB_NAMES.size()) as Page)
+	var step: int = 1 if key.keycode == KEY_E else Page.size() - 1
+	set_page(((_page + step) % Page.size()) as Page)
 	get_viewport().set_input_as_handled()
 
 
@@ -755,8 +712,8 @@ func _build_heroes(simulation: Simulation, world: World) -> void:
 
 ## A tab's button shows its tab; the Board's and the Trader's also bring what
 ## they are of into view.
-func _on_tab_pressed(which: Page) -> void:
-	set_page(which)
+func _on_tab_pressed(which: int) -> void:
+	set_page(which as Page)
 	if which == Page.BOARD:
 		campsite.show_spot(CampBoard.SPOT)
 	elif which == Page.TRADER and _simulation.trader.is_here():
@@ -908,8 +865,7 @@ func _show_page() -> void:
 		board_scroll.visible = _page == Page.BOARD
 	if trader_scroll != null:
 		trader_scroll.visible = _page == Page.TRADER
-	for i: int in tab_buttons.size():
-		tab_buttons[i].lit = i == _page
+	tabs.light(_page)
 
 
 ## A one-pixel [code]edge[/code] hairline across the window.

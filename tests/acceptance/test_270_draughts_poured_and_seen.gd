@@ -371,7 +371,7 @@ func test_r5_counted() -> void:
 	_frame(main, 0)
 	assert_eq(main.ui.windows.window(ShopWindow.ID).badge, count, "1 more on the Camp button")
 	var tab: WorksTab = await _open_tab(main)
-	assert_eq(shop.works_tag.count, 1, "1 on the Works tab")
+	assert_eq(shop.tabs.tags[ShopWindow.Page.WORKS].count, 1, "1 on the Works tab")
 	var tag: UiBadge = tab.tag_of(DRAUGHTS)
 	assert_true(tag.is_visible_in_tree(), "the Draughts button carries the tag")
 	assert_eq(tag.count, 1, "with 1")

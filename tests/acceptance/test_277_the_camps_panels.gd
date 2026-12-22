@@ -218,7 +218,7 @@ func test_r6_still_panels_neither_word_nor_draw() -> void:
 	]:
 		_watch_panel(tab)
 	shop.upgrades_scroll.queue_redraw()
-	for page: int in ShopWindow.TAB_NAMES.size():
+	for page: int in CampTabs.NAMES.size():
 		shop.set_page(page as ShopWindow.Page)
 		_frame(main, 0)
 		await _frames()
@@ -249,4 +249,4 @@ func _still_panel(main: Main) -> void:
 	assert_eq(WindowText.changes, changes)
 	assert_eq(works.worded, worded)
 	assert_eq(main.hud.shop.board.worded, notes)
-	assert_eq(_panel_draws, draws, ShopWindow.TAB_NAMES[main.hud.shop.page()])
+	assert_eq(_panel_draws, draws, CampTabs.NAMES[main.hud.shop.page()])

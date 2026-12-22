@@ -111,7 +111,7 @@ func test_r2_a_pets_tab() -> void:
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = await _open_pets(main)
 	assert_eq(ShopWindow.Page.PETS as int, ShopWindow.Page.HEROES + 1, "Pets is after Heroes")
-	assert_eq(ShopWindow.TAB_NAMES[ShopWindow.Page.PETS], "Pets", "its name")
+	assert_eq(CampTabs.NAMES[ShopWindow.Page.PETS], "Pets", "its name")
 	assert_eq(shop.tab_buttons[ShopWindow.Page.PETS].text, "Pets", "its button")
 	assert_true(shop.pets.is_visible_in_tree(), "the tab shows")
 	var ids: Array[StringName] = []
@@ -364,7 +364,7 @@ func test_r6_it_fits() -> void:
 				await _frames()
 				var what: String = (
 					"%s, %s, %s"
-					% [room, "all found" if every else "none found", ShopWindow.TAB_NAMES[page]]
+					% [room, "all found" if every else "none found", CampTabs.NAMES[page]]
 				)
 				var inside: Rect2 = window.get_global_rect()
 				assert_true(

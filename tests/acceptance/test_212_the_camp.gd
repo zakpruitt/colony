@@ -260,18 +260,15 @@ func test_r2_the_price_says_whether_it_can_be_paid() -> void:
 		armor.needs_label.text, "Needs %d more clay, from The Claypits" % clay, "what and where"
 	)
 	assert_eq(_colour(armor.needs_label), UiColours.colour(&"soft"), "soft")
-	# Short of gold alone: the gold it needs.
+	# Short of gold alone: the line stays and the button shows the gold held.
 	sim.party.gold = 0
 	_frame(main, 0)
 	await _frames()
 	assert_true(purse.buy_button.disabled, "short of gold: off")
-	assert_eq(
-		purse.needs_label.text,
-		"Needs %s more gold" % UiFormat.group_thousands(sim.upgrades.cost(PURSE)),
-		"the gold it needs"
-	)
+	assert_true(purse.now_label.is_visible_in_tree(), "what it gives stays")
+	assert_eq(purse.buy_button.saved, 0, "none of its gold held")
 	assert_true(blades.buy_button.disabled, "the one that could be bought now cannot")
-	assert_true(blades.needs_label.is_visible_in_tree(), "and says so")
+	assert_eq(blades.buy_button.saved, 0, "and its bar says so")
 	# Mastered: the word, soft, and no button.
 	assert_false(medicine.buy_button.visible, "mastered: no button")
 	assert_true(medicine.mastered_label.is_visible_in_tree(), "Mastered shows")
@@ -540,7 +537,7 @@ func test_r7_nothing_is_cut() -> void:
 			_frame(main, 0)
 			await _frames()
 			await _frames()
-			var what: String = "%s, %s" % [room, ShopWindow.TAB_NAMES[page]]
+			var what: String = "%s, %s" % [room, CampTabs.NAMES[page]]
 			var inside: Rect2 = window.get_global_rect()
 			if page == ShopWindow.Page.UPGRADES:
 				for row: ShopRow in Shelves.camp_rows(shop):
@@ -585,7 +582,7 @@ func test_r7_nothing_is_cut() -> void:
 			_frame(main, 0)
 			await _frames()
 			await _frames()
-			var what: String = "%s, %s" % [room, ShopWindow.TAB_NAMES[page]]
+			var what: String = "%s, %s" % [room, CampTabs.NAMES[page]]
 			assert_lte(
 				window.get_global_rect().end.y,
 				bar_top - HudFrame.FRAME_GAP + 0.5,
@@ -709,11 +706,12 @@ func test_r8_a_still_camp_draws_nothing() -> void:
 	await _quiet_frames(main, 60)
 	assert_true(draws.is_empty(), "no scenery redrawn at rest")
 	assert_eq(_draws(shop), before, "60 quiet frames draw nothing")
-	# A gold short of the armor's price: its Needs line rewords, and no row is drawn.
+	# A gold short of the armor's price: no row is drawn, and its bar is not full.
 	sim.party.gold += 1
 	await _quiet_frames(main, 3)
 	assert_false(armor.affordable(), "the armor still cannot be paid for")
-	assert_eq(armor.needs_label.text, "Needs 1 more gold", "its line rewords")
+	var full: float = armor.buy_button.size.x - 2 * PriceButton.SAVED_INSET
+	assert_between(armor.buy_button.saved, 0, int(full) - 1, "its bar short of full")
 	assert_eq(_draws(shop), before, "a gold that leaves the armor short draws no row")
 	# Gold enough: the armor's button offers, and still no row is drawn.
 	var look: StringName = armor.buy_button.look()

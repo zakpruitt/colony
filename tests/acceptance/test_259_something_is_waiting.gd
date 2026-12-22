@@ -209,8 +209,8 @@ func test_r2_the_tab_is_marked() -> void:
 	var shop: ShopWindow = await _open_on(main, ShopWindow.Page.UPGRADES)
 	var heroes_tab: UiButton = shop.tab_buttons[ShopWindow.Page.HEROES]
 	var works_tab: UiButton = shop.tab_buttons[ShopWindow.Page.WORKS]
-	_marker(shop.heroes_tag, heroes_tab, 0, "Heroes, both out")
-	_marker(shop.works_tag, works_tab, 0, "Works, the kiln firing")
+	_marker(shop.tabs.tags[ShopWindow.Page.HEROES], heroes_tab, 0, "Heroes, both out")
+	_marker(shop.tabs.tags[ShopWindow.Page.WORKS], works_tab, 0, "Works, the kiln firing")
 	# One back, then the other, by the simulation's clock; the batch fires with clay for the next,
 	# and its firebrick, with the 10 held, pays for the Footing.
 	_clay(sim, true)
@@ -218,37 +218,40 @@ func test_r2_the_tab_is_marked() -> void:
 	await _frames()
 	assert_eq(sim.gathering.waiting(), 1, "(one back)")
 	assert_true(sim.works.idle(KILN), "(the kiln idle)")
-	_marker(shop.heroes_tag, heroes_tab, 1, "Heroes, one back")
-	_marker(shop.works_tag, works_tab, 2, "Works, the kiln idle and the Footing")
+	_marker(shop.tabs.tags[ShopWindow.Page.HEROES], heroes_tab, 1, "Heroes, one back")
+	_marker(
+		shop.tabs.tags[ShopWindow.Page.WORKS], works_tab, 2, "Works, the kiln idle and the Footing"
+	)
 	_frame(main, 1)
 	await _frames()
-	_marker(shop.heroes_tag, heroes_tab, 2, "Heroes, two back")
-	# On the tab shown too.
+	_marker(shop.tabs.tags[ShopWindow.Page.HEROES], heroes_tab, 2, "Heroes, two back")
+	# None on the tab shown: what waits is lit on it.
 	shop.set_page(ShopWindow.Page.HEROES)
 	_frame(main, 0)
 	await _frames()
-	_marker(shop.heroes_tag, heroes_tab, 2, "Heroes, shown")
+	_marker(shop.tabs.tags[ShopWindow.Page.HEROES], heroes_tab, 0, "Heroes, shown")
 	shop.set_page(ShopWindow.Page.WORKS)
 	_frame(main, 0)
 	await _frames()
-	_marker(shop.works_tag, works_tab, 2, "Works, shown")
+	_marker(shop.tabs.tags[ShopWindow.Page.WORKS], works_tab, 0, "Works, shown")
+	shop.set_page(ShopWindow.Page.UPGRADES)
 	# The stage raised: one; a batch queued: none.
 	sim.works.raise(BEACON)
 	_frame(main, 1)
 	await _frames()
 	assert_eq(sim.works.stage(BEACON), 1, "(the Footing built)")
-	_marker(shop.works_tag, works_tab, 1, "Works, the kiln idle")
+	_marker(shop.tabs.tags[ShopWindow.Page.WORKS], works_tab, 1, "Works, the kiln idle")
 	sim.works.queue(KILN)
 	_frame(main, 1)
 	await _frames()
 	assert_false(sim.works.idle(KILN), "(a batch firing)")
-	_marker(shop.works_tag, works_tab, 0, "Works, nothing waits")
+	_marker(shop.tabs.tags[ShopWindow.Page.WORKS], works_tab, 0, "Works, nothing waits")
 	# Collected: gone.
 	for hero: Hero in sim.party.bench:
 		sim.gathering.collect(hero.id)
 	_frame(main, 1)
 	await _frames()
-	_marker(shop.heroes_tag, heroes_tab, 0, "Heroes, collected")
+	_marker(shop.tabs.tags[ShopWindow.Page.HEROES], heroes_tab, 0, "Heroes, collected")
 	main.free()
 
 

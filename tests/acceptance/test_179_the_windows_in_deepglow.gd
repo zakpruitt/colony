@@ -470,13 +470,12 @@ func test_r5_the_camp_and_its_roster() -> void:
 	assert_eq(_colour(row.gives_label), _ui(&"bone"), "what it raises")
 	assert_eq(_colour(row.now_label), _ui(&"bone"), "what it gives now")
 	assert_eq(_colour(row.next_label), _ui(&"soft"), "what the next rank gives, out of reach")
-	# Short of gold: off and dashed, the second line says so, the picture's box quiet.
+	# Short of gold: off and dashed, the second line still what it gives, the picture's box quiet.
 	assert_true(row.buy_button.disabled, "no gold: Buy is off")
 	assert_false(row.buy_button.offers, "and not offering")
 	assert_gt(row.buy_button.dashes_drawn, 0, "its border dashed")
-	assert_true(row.needs_label.is_visible_in_tree(), "the gold short is said in words")
-	assert_false(row.now_label.is_visible_in_tree(), "in the second line's place")
-	assert_eq(_colour(row.needs_label), _ui(&"soft"), "a need is soft")
+	assert_true(row.now_label.is_visible_in_tree(), "what it gives stays")
+	assert_eq(row.buy_button.saved, 0, "and its bar shows no gold held")
 	assert_eq(row.drawn_colours[0], _ui(&"edge"), "a picture's box: an edge border")
 	assert_eq(row.drawn_colours[1], _ui(&"mid"), "on mid")
 	assert_eq(row.pips.drawn_colours[0], _ui(&"mid"), "no rank held: the line mid")
@@ -498,6 +497,7 @@ func test_r5_the_camp_and_its_roster() -> void:
 	await _frames()
 	assert_true(armor.buy_button.disabled, "short of clay: off")
 	assert_string_contains(armor.needs_label.text, "more clay", "one part short: the clay alone")
+	assert_eq(_colour(armor.needs_label), _ui(&"soft"), "a need is soft")
 	# Affordable: offering in gold (spec 203), nothing missing, the box still quiet.
 	assert_false(row.buy_button.disabled, "rich: Buy is on")
 	assert_true(row.buy_button.offers, "and offering")

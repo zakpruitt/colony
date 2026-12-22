@@ -396,7 +396,8 @@ func test_r5_the_shop_says_what_is_missing() -> void:
 	assert_string_contains(_tip(purse), "From rank 4 it costs embers too.")
 	_sim.party.gold = 0
 	_hud.advance(0.0)
-	assert_eq(armor.needs_label.text, "Needs 78 more gold", "the gold missing, the clay there")
+	assert_eq(armor.needs_label.text, "", "the clay there")
+	assert_eq(armor.buy_button.saved, 0, "none of the gold: its bar is empty")
 	assert_true(armor.buy_button.disabled, "and it cannot be bought")
 
 

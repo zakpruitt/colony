@@ -93,8 +93,8 @@ static func _count_nodes(node: Node) -> int:
 
 
 func test_r1_the_board_tab() -> void:
-	assert_eq(ShopWindow.TAB_NAMES.size(), 7, "seven tabs")
-	assert_eq(ShopWindow.TAB_NAMES[ShopWindow.Page.BOARD], "Board", "the sixth is Board")
+	assert_eq(CampTabs.NAMES.size(), 7, "seven tabs")
+	assert_eq(CampTabs.NAMES[ShopWindow.Page.BOARD], "Board", "the sixth is Board")
 	assert_eq(ShopWindow.Page.BOARD, ShopWindow.Page.WORKS + 1, "after Works")
 	var main: Main = _main()
 	var shop: ShopWindow = await _on_board(main)
@@ -371,7 +371,9 @@ func test_r5_it_says_when_one_is_done() -> void:
 	assert_eq(shop.badge(), before + 1, "the Camp button's count gains it")
 	assert_eq(main.ui.windows.window(ShopWindow.ID).badge, shop.badge(), "on the button")
 	await _on_board(main)
-	var tag: UiBadge = shop.board_tag
+	shop.set_page(ShopWindow.Page.UPGRADES)
+	await _frames()
+	var tag: UiBadge = shop.tabs.tags[ShopWindow.Page.BOARD]
 	assert_true(tag.is_visible_in_tree(), "the Board tab's marker")
 	assert_eq(tag.count, 1, "with its number")
 	var tab: Rect2 = shop.tab_buttons[ShopWindow.Page.BOARD].get_global_rect()

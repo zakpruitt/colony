@@ -566,10 +566,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   player's (it bursts through `Main`'s `ShopWindow.moment`), any other auto-buy's. Only a fresh purchase
   flashes, bursts or announces; every fifth rank and the top one get a banner. `UiTip.card_for` reads
   the card a control was given.
-- **The Camp window's tabs** (spec 114; the Colony tab, spec 225; the Pets tab, spec 241; the
+- **The Camp window's tabs** (spec 114; the Buildings tab, spec 225; the Pets tab, spec 241; the
   big window, spec 251; the Works tab, spec 256): `ShopWindow` is `ShopWindow.WIDE` (792) UI pixels
-  across and opens on the last of five tabs shown. On top stands the camp (`campsite`, a `CampScene`, below), then the
-  underlined tabs. The Upgrades and Colony tabs (`upgrades_scroll`, `colony_scroll`) hold their rows
+  across and opens on the last of its tabs shown. On top stands the camp (`campsite`, a `CampScene`, below), then the
+  underlined tabs (`CampTabs`: the buttons and their tags). The Upgrades and Buildings tabs (`upgrades_scroll`, `colony_scroll`) hold their rows
   in two columns of `ShopRow.WIDTH` with `COLUMN_GAP` between, down the left column first, so the
   number keys keep shop order (`1` the top left). Under either shelf stands one foot, outside what
   scrolls, the `AutoBuySwitch` and its sentence. `ShopWindow._fit` sizes everything: the scene is
@@ -588,15 +588,14 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   is heard in; it words them only while it shows, and only when what they show changed. Its
   commands are `Roster.recruit` and `Roster.swap`; a picture opens `HeroWindows.open_hero`
   (`UiRoot.setup` hands it `hero_windows`, and `ShopWindow.moment` hands it the moment). The tag on
-  the Camp button counts `affordable_count()` plus `RosterTab.recruitable()` plus
-  `PetsTab.unseen()` plus what waits (spec 259): `heroes_waiting()` (`Gathering.waiting()`) and
+  the Camp button is the sum of `waiting_on(page)` over the tabs (specs 259 and 285): the ranks of
+  each shelf that can be paid for, `RosterTab.recruitable()`, `PetsTab.unseen()`, the board's, the trader's, `heroes_waiting()` (`Gathering.waiting()`) and
   `works_waiting()` (each workshop `idle` that `can_queue`, each great work that `can_raise`). Those
   two are worked out (`_count_waits`) as `setup` ends and on the frame after the Camp's own listener
   hears an event that can move them (a trip ended or collected, a batch queued or fired, a level
   built, a stage raised, a recruit or a purchase, a gain of a resource a batch takes), never on a
-  still frame; with no world, every frame. `heroes_tag` and `works_tag`, `UiBadge`s that are
-  children of the Heroes and Works tab buttons, show them at the button's top right while the Camp
-  is open, on the tab shown too. The fourth page, `Pets`, is a `PetsTab` in `pets_scroll` (below, "Pets at
+  still frame; with no world, every frame. While the Camp is open `CampTabs` (`tabs`) shows each
+  tab's own count on a `UiBadge` at its button's top right, but for the tab showing. The fourth page, `Pets`, is a `PetsTab` in `pets_scroll` (below, "Pets at
   Camp"); the fifth, `Works`, a `WorksTab` in `works_scroll` (below, "The Works tab").
 - **The living camp** (spec 251, `game/ui/windows/camp/`): `CampScene` is the Camp window's scene,
   view only. Everything in it stands at a spot of `CampSpots.SPOTS` (sprite pixels right of the
@@ -1556,7 +1555,7 @@ hundredths, what is left over kept for that resource and added to its next. The 
 saved (`forage_kept`, `ResourceSave`) and in the state hash only while one is kept. Provisions lengthens
 the time away (`Simulation.away_cap_seconds`). The journal writes a benched hero's level-up at most once
 a real minute, at the level reached, and none of its talent points or microskills; the
-`SoundPlayer` plays nothing for it. The Colony tab scrolls at the Upgrades tab's height. The Camp window's Colony tab lists the
+`SoundPlayer` plays nothing for it. The Buildings tab scrolls at the Upgrades tab's height. The Camp window's Buildings tab lists the
 shelf (`ShopWindow.Page.COLONY`); the journal tells of an upgrade opened once, on the guardian
 slain that opened it. On screen, the `Purse` (spec 061) shows
 the counts and `ResourceEffects` (made by `CombatEffects`) sends a drop's icons rising from the monster to it.

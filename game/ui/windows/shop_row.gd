@@ -13,11 +13,13 @@ extends Control
 ## At the right a buy button ([PriceButton]) [constant BUTTON_WIDE] wide with the price, always
 ## the gold coin, [code]149 + 6[/code] and the resource's icon centred as one (its numbers
 ## shortened when they would not fit), which offers while the party can pay and is off (dashed,
-## [code]faint[/code]) while it cannot; then the second line says what is missing instead, in
-## [code]soft[/code] ([code]Needs 12 more clay, from The Claypits[/code]). At the top rank the
+## [code]faint[/code]) while it cannot. Short of a resource, the second line says which instead, in
+## [code]soft[/code] ([code]Needs 12 more clay, from The Claypits[/code]); short of gold alone, it
+## goes on saying what the rank gives, and the button shows how much of the gold is held
+## ([method PriceButton.show_saved]). At the top rank the
 ## button gives way to a tick and [code]Mastered[/code], and the whole row turns
 ## [code]soft[/code] with no rank written: a finished row reads quieter than one to buy.
-## A row of the Colony's shelf, whose ranks cost some of every resource, has a wider button
+## A row of the Buildings tab, whose ranks cost some of every resource, has a wider button
 ## ([constant EACH_BUTTON_WIDE]) whose price reads [code]4,000 + 2[/code] after the coin, then
 ## every resource's icon, those the party is short of marked ([method PriceButton.show_each]).
 ## While its guardian stands it is dim ([constant CLOSED_ALPHA]), shows no price and says
@@ -28,13 +30,13 @@ extends Control
 ##
 ## [method refresh] reads everything from the simulation every frame the Camp is open, and words
 ## the row only when what it shows has changed; it draws itself again only when its rank, the
-## mouse over it or a roll changes what it shows. Gold arriving rewords a Needs line and
-## changes a button's look, never the row's own drawing. A purchase heard fresh glints the pips
-## ([method start_flash]); the player's own also rolls the rank in [code]rank / most[/code] to
-## its new value ([method start_step]). No other row moves.
-## Under the mouse the whole row is [code]mid[/code], with no border, so the row a number key
-## buys answers the mouse too; it rests the moment the mouse leaves. Pointing at the row shows a
-## card tooltip ([method card]).
+## mouse over it or a roll changes what it shows. Gold arriving fills
+## the button's bar and changes its look, never the row's own drawing. A purchase heard fresh
+## glints the pips ([method start_flash]); the player's own also rolls the rank in [code]rank /
+## most[/code] to its new value ([method start_step]). No other row moves. Under the mouse the
+## whole row is [code]mid[/code], with no border, so the row a number key buys answers the mouse
+## too; it rests the moment the mouse leaves. Pointing at the row shows a card tooltip ([method
+## card]).
 
 ## The row's size and its parts' places, in UI pixels: the picture's box, the gap either side of
 ## the text column, the buy button's width, the tops of the two lines and of the pips.
@@ -94,7 +96,7 @@ var gives_label: Label
 var now_label: Label
 var arrow_label: Label
 var next_label: Label
-## What is missing while the party cannot pay, in the second line's place: "Needs 12 more clay,
+## The resource missing while the party cannot pay, in the second line's place: "Needs 12 more clay,
 ## from The Claypits"; what a swap pays while one covers the resource: "Short 7 old bones: pays 28
 ## embers"; "" else.
 var needs_label: Label
@@ -563,9 +565,11 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 	_shown.see(price)
 	_shown.see(needed)
 	_shown.see(_affordable)
-	# The gold it is short of is seen only while the line says it, so gold arriving words
-	# nothing on a row that waits for its resource; a closed row sees neither.
-	_shown.see(short_gold if _says_gold(def, short_resource, upgrades, party) else 0)
+	# The gold held is seen only while it alone is missing, and only as the bar's pixels, so most
+	# gold that arrives words nothing.
+	var saving: bool = short_gold > 0 and _covered(def, short_resource, upgrades, party)
+	var saved: int = PriceButton.saved_pixels(party.gold, price, _button_wide) if saving else -1
+	_shown.see(saved)
 	_shown.see(short_resource)
 	# Foragers' line counts the benched heroes.
 	_shown.see(party.bench.size() if def.stat == UpgradeDef.Stat.FORAGE else 0)
@@ -603,19 +607,21 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 		buy_button.show_each(Content.resource_ids(), _each_lacking(needed, party))
 	buy_button.disabled = maxed or not _affordable
 	buy_button.offers = _affordable and not maxed
-	var needs: String = fit_needs(
-		_said(def, open, short_gold, short_resource, upgrades, party),
-		text_column(_button_wide).size.x
-	)
+	buy_button.show_saved(saved)
+	var needs: String = ""
+	if not saving:
+		needs = fit_needs(
+			_said(def, open, short_resource, upgrades, party), text_column(_button_wide).size.x
+		)
 	if needs_label.text != needs:
 		needs_label.text = needs
 	needs_label.visible = not needs.is_empty()
 	(now_label.get_parent() as Control).visible = needs.is_empty()
 
 
-## True when the Needs line says the gold a rank of [param def] is short of: nothing else is
-## short, or, for one priced in every resource, a swap covers what is.
-func _says_gold(def: UpgradeDef, short_resource: int, upgrades: Upgrades, party: Party) -> bool:
+## True when a rank of [param def] is short of no resource, or, for one priced in every resource,
+## a swap covers what is.
+func _covered(def: UpgradeDef, short_resource: int, upgrades: Upgrades, party: Party) -> bool:
 	if short_resource == 0:
 		return true
 	return def.every_resource and upgrades.has_resource_for(id, party)
@@ -644,12 +650,7 @@ static func _short_of(def: UpgradeDef, needed: int, party: Party) -> int:
 ## The second line's words in the Needs place: when the row opens, what a swap pays, or what is
 ## missing; "" for none.
 func _said(
-	def: UpgradeDef,
-	open: bool,
-	short_gold: int,
-	short_resource: int,
-	upgrades: Upgrades,
-	party: Party
+	def: UpgradeDef, open: bool, short_resource: int, upgrades: Upgrades, party: Party
 ) -> String:
 	if not open:
 		return opens_when(def.opened_by)
@@ -660,10 +661,8 @@ func _said(
 			return swap_of_each(party, needed, paid)
 		return swap_for(def, short_resource, paid)
 	if def.every_resource:
-		# Resources a swap would cover are not missing: then only the gold is.
-		var covered: bool = upgrades.has_resource_for(id, party)
-		return needs_of_each(party, short_gold, 0 if covered else needed)
-	return needs_for(def, short_gold, short_resource)
+		return needs_of_each(party, 0, needed)
+	return needs_for(def, 0, short_resource)
 
 
 ## Runs the row's glint and its rolling rank on by [param delta] seconds, without wording
@@ -735,9 +734,12 @@ func card(simulation: Simulation) -> UiTip.Card:
 	var made := UiTip.Card.new()
 	made.picture_id = id
 	made.title = def.display_name
-	var shelf: String = "Colony" if def.shelf == UpgradeDef.Shelf.COLONY else "Camp"
-	made.kind = ("%s upgrade, rank %d of %d" % [shelf, simulation.upgrades.rank(id), def.max_rank])
+	var kind: String = "Building" if def.shelf == UpgradeDef.Shelf.COLONY else "Upgrade"
+	made.kind = "%s, rank %d of %d" % [kind, simulation.upgrades.rank(id), def.max_rank]
 	made.body = tip_text(simulation)
+	var price: int = simulation.upgrades.cost(id)
+	if simulation.upgrades.is_open(id) and price > simulation.party.gold:
+		made.body += " %s." % needs_for(def, price - simulation.party.gold, 0)
 	made.stand = sentence(def)
 	made.stand_colour = UiColours.BONE
 	return made
