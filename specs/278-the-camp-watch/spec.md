@@ -1,9 +1,9 @@
 # 278 — The Camp watch
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, second round
 - **Depends on:** 037, 061, 062, 276
-- **Pull request:** —
+- **Pull request:** [#276](https://github.com/zakpruitt/colony/pull/276)
 
 ## Intent
 

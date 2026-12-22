@@ -1,9 +1,9 @@
 # 277 — The Camp's panels, a polish pass
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, second round
 - **Depends on:** 251, 254, 256, 258, 266, 270, 273, 276
-- **Pull request:** —
+- **Pull request:** [#277](https://github.com/zakpruitt/colony/pull/277)
 
 ## Intent
 
