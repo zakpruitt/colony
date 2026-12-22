@@ -1,9 +1,9 @@
 # 285 — The Camp says why
 
-- **Status:** in review, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, third round
 - **Depends on:** 212, 225, 256, 259, 284
-- **Pull request:**
+- **Pull request:** [#286](https://github.com/zakpruitt/colony/pull/286)
 
 ## Intent
 
