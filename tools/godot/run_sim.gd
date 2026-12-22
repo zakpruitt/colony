@@ -7,6 +7,7 @@ extends SceneTree
 ##      [--recruit=true] [--farm=mossy_hollow] [--rotate=true] [--gather=true]
 ##      [--save=<file>] [--write-save=<file>] [--stop-beaten=ember_deep] [--pet=gloop]
 ##      [--buy-looks=true] [--works=true] [--works-look=H] [--no-knacks=true] [--no-round=true]
+##      [--no-trader=true]
 ## or, more simply: python tools/dev.py sim --seed=1 --minutes=10
 ##
 ## With --buy-upgrades the run buys the cheapest upgrade it can afford whenever it can.
@@ -76,7 +77,10 @@ extends SceneTree
 ## --series gains "tonics" (in the store) and "draught" (the one running, or empty). With
 ## --no-knacks no class has a knack (each hero still goes where its knack would be); with
 ## --no-round the run plays none of the round: no knack, no find, no apothecary, no draught, no
-## hand-in or take-down. Both are for comparing runs, and need --works.
+## hand-in or take-down. The trader is dealt with as [TraderPlayer] says, and the summary gains
+## "trades" (taken, by id), "trade_materials" and "trade_paid" (given and taken by him, by
+## material) and "trade_gold"; with --no-trader nothing is traded. All three are for comparing
+## runs, and need --works.
 ## The summary is printed on one line that starts with "[sim] ".
 
 ## Ticks between two looks at the classes waiting at camp under --recruit, and at the heroes and
@@ -144,7 +148,8 @@ func _init() -> void:
 	var works: WorksPlayer = null
 	if options.has("works"):
 		var playing: bool = not options.has("no-round")
-		works = WorksPlayer.new(_option(options, "works-look", "2").to_float(), rotating, playing)
+		var look: float = _option(options, "works-look", "2").to_float()
+		works = WorksPlayer.new(look, rotating, playing, not options.has("no-trader"))
 		if options.has("no-knacks") or not playing:
 			RoundPlayer.leave_out_knacks()
 		if not playing:
@@ -678,10 +683,10 @@ class WorksPlayer:
 	## How many of the --series rows have been given the works' columns.
 	var _rows: int = 0
 
-	func _init(look_hours: float, rotating: bool, playing: bool) -> void:
+	func _init(look_hours: float, rotating: bool, playing: bool, trades: bool) -> void:
 		look_ticks = maxi(GamePace.ticks_in(look_hours * 3600.0), 1)
 		_rotating = rotating
-		second_round = RoundPlayer.new(playing)
+		second_round = RoundPlayer.new(playing, trades)
 		for id: StringName in Content.trip_ids():
 			if _trip == &"" or Content.trip(id).ticks() <= look_ticks:
 				_trip = id

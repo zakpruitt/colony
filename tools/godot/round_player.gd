@@ -7,7 +7,8 @@ extends RefCounted
 ## that is built on the same look) pays it, queues tonics while the apothecary holds fewer
 ## batches than its level allows, pours a draught when none runs and the store holds its price,
 ## hands in every request that is done and takes down each one not done whose area is not the one
-## the party is in. A benched hero goes to its class's knack area when that area is open, the
+## the party is in, and deals with the trader ([TraderPlayer]). A benched hero goes to its
+## class's knack area when that area is open, the
 ## works' next batch or the Colony's next rank is short of the area's resource, and the kiln's
 ## next batch is short of nothing but what that area gives. Made not [member playing]
 ## (--no-round) it plays none of that and only counts.
@@ -27,7 +28,7 @@ var playing: bool = true
 var finds: Dictionary[String, int] = {}
 ## The gold the finds collected gave.
 var find_gold: int = 0
-## Every tonic the store took in: brewed, salvaged and given for requests.
+## Every tonic the store took in: brewed, salvaged, and given for requests and by the trader.
 var tonics: int = 0
 ## The real hours each level of the apothecary was built, null until it is.
 var apothecary_levels: Array = []
@@ -41,6 +42,8 @@ var requests_dismissed: int = 0
 var request_gold: int = 0
 ## The materials the requests handed in gave, by material id.
 var request_materials: Dictionary[String, int] = {}
+## The camp's trader, dealt with at the same look.
+var trader: TraderPlayer
 ## Ticks a draught was running.
 var _draught_ticks: int = 0
 ## How many of the --series rows have been given the round's columns.
@@ -50,8 +53,9 @@ var _rows: int = 0
 var _knacks: Dictionary[StringName, StringName] = {}
 
 
-func _init(plays: bool) -> void:
+func _init(plays: bool, trades: bool) -> void:
 	playing = plays
+	trader = TraderPlayer.new(plays and trades)
 	for id: StringName in Content.hero_class_ids():
 		_knacks[id] = Content.hero_class(id).knack if plays else &""
 	for id: StringName in Content.find_ids():
@@ -104,6 +108,7 @@ func play(sim: Simulation) -> void:
 			sim.requests.hand_in(place)
 		elif sim.requests.area_at(place) not in [&"", sim.expedition.place]:
 			sim.requests.dismiss(place)
+	trader.play(sim)
 
 
 ## Where [param hero] goes on a trip: its class's knack area when that area is open,
@@ -153,6 +158,7 @@ func hear(sim: Simulation, events: Array[SimEvent], series: SimSeries, salvage: 
 	if sim.draughts.running() != &"":
 		_draught_ticks += 1
 	for event: SimEvent in events:
+		trader.hear(event)
 		match event.kind:
 			SimEvent.Kind.TRIP_FIND:
 				var find: FindDef = Content.find(Content.find_ids()[event.target_id])
@@ -178,6 +184,9 @@ func hear(sim: Simulation, events: Array[SimEvent], series: SimSeries, salvage: 
 					request_materials[String(request.material)] += request.material_count
 				if request.material == _tonic():
 					tonics += request.material_count
+			SimEvent.Kind.TRADE_DONE:
+				if Content.trade(Content.trade_ids()[event.target_id]).gives == _tonic():
+					tonics += event.amount
 			SimEvent.Kind.REQUEST_DISMISSED:
 				requests_dismissed += 1
 	while _rows < series.rows.size():
@@ -198,6 +207,7 @@ func tell(summary: Dictionary) -> void:
 	summary["requests_dismissed"] = requests_dismissed
 	summary["request_gold"] = request_gold
 	summary["request_materials"] = request_materials
+	trader.tell(summary)
 
 
 ## The draught of the moment (see the class).

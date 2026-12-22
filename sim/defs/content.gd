@@ -33,6 +33,7 @@ enum Kind {
 	DRAUGHTS,
 	REQUESTS,
 	CAMP_TALK,
+	TRADES,
 }
 
 const DATA_DIR: String = "res://data"
@@ -94,6 +95,7 @@ const KINDS: Array[Dictionary] = [
 		"def": preload("res://sim/defs/camp_talk_def.gd"),
 		"order": Order.BY_ID
 	},
+	{"folder": "trades", "def": preload("res://sim/defs/trade_def.gd"), "order": Order.BY_ID},
 ]
 
 ## Per kind, its definitions by key.
@@ -302,6 +304,16 @@ static func request(id: StringName) -> RequestDef:
 ## Every request id, sorted.
 static func request_ids() -> Array[StringName]:
 	return _ids_of(Kind.REQUESTS)
+
+
+## The trader's trade with this id, or null if there is none.
+static func trade(id: StringName) -> TradeDef:
+	return _find(Kind.TRADES, id)
+
+
+## Every trade id, sorted.
+static func trade_ids() -> Array[StringName]:
+	return _ids_of(Kind.TRADES)
 
 
 ## The camp's line with this id, or null if there is none.
