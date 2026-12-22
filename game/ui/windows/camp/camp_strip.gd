@@ -20,7 +20,7 @@ const BUTTON_WIDE: float = 92.0
 const LOCKED: String = "Locked"
 const BUTTON_TIPS: Dictionary[String, String] = {
 	CampRound.COLLECT: "Collects every hero back from a trip and hands in every request done.",
-	CampRound.AGAIN: "Sends each hero at camp back on the trip it last came home from.",
+	CampRound.AGAIN: "Sends each hero at Camp back on the trip it last came home from.",
 }
 
 ## The tiles, in their order.
@@ -48,7 +48,7 @@ func setup(simulation: Simulation) -> void:
 	_tips = {
 		DRAUGHT: "Tonics poured as a boon to the whole party. The bar is what is left of it.",
 		BEACON: "The great work: what is in store against its next stage.",
-		GATHERING: "Heroes sent from camp to fetch what an area gives.",
+		GATHERING: "Heroes sent from Camp to fetch what an area gives.",
 		BOARD: "The request furthest along, or how many are done.",
 	}
 	for id: StringName in [&"kiln", &"apothecary"]:
@@ -226,7 +226,7 @@ func _gathering(tile: CampTile) -> void:
 	elif soonest >= 0:
 		tile.word(_left(left))
 	elif benched > 0:
-		tile.word("%d at camp" % benched)
+		tile.word("%d at Camp" % benched)
 	else:
 		tile.word("No one", false, true)
 

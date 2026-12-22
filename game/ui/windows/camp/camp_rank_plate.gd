@@ -1,6 +1,6 @@
 class_name CampRankPlate
 extends Control
-## The camp's rank ([CampRank]) at the scene's top right: its name, its place among the ranks and
+## The Camp's rank ([CampRank]) at the scene's top right: its name, its place among the ranks and
 ## a bar to the next, which glints as something new counts while it shows. Its own dark plate keeps
 ## the stars and the Beacon behind it out of its words.
 
@@ -45,7 +45,7 @@ func setup(simulation: Simulation) -> void:
 
 
 func add_tips(tips: UiTip) -> void:
-	tips.attach(self, _tip_line, "The camp's rank")
+	tips.attach(self, _tip_line, "The Camp's rank")
 
 
 ## Shows the rank as the simulation has it now.
