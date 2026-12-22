@@ -1,9 +1,9 @@
 # 274 — The camp's second round in balance
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, second round
 - **Depends on:** 260, 264, 266, 268, 271
-- **Pull request:** —
+- **Pull request:** [#278](https://github.com/zakpruitt/colony/pull/278)
 
 Status is one of `draft`, `approved (YYYY-MM-DD)`, `provisional`, `in-progress`, `landed`.
 
