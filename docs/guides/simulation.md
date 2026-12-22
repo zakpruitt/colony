@@ -69,3 +69,8 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   shows a multiplier against a twin (spec 268's draughts) raises the party and journeys it to Ember
   Deep first (kills of 13 to 50 gold), and reads a blow as the fighter's `damage` at the first
   fight rather than a `HIT`'s amount.
+- **A new piece of content is counted by tests that never name it.** The Elder Tree broke four scripts that
+  list every great work, every button of the Works tab, everything that waits at camp or every listener in
+  order (`test_198`'s `ORDER`), and cost two rounds of CI. Before pushing a new `.tres`, run each script that
+  names a sibling of it or what it is paid in (`grep -rliE "great_work|tonic|beacon" tests`), not only the
+  spec's own. In a failed CI job read the whole "Run Summary": it lists every failure, one script after another.
