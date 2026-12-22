@@ -46,4 +46,5 @@ the save, new sprites, any price or number.
   `game/ui/windows/board_tab.gd`, `game/ui/windows/roster_tab.gd`, `game/ui/windows/roster_card.gd`,
   `game/ui/windows/pets_tab.gd`, `game/ui/windows/pet_row.gd`, `game/ui/windows/shop_row.gd`
 - `tests/acceptance/test_277_the_camps_panels.gd`, and an older test that pins a layout this spec replaces
+- `game/ui/windows/camp/camp_progress.gd` (a bar filled before it is laid out)
 - `docs/wiki/camp.html`, `docs/guides/ui.md`

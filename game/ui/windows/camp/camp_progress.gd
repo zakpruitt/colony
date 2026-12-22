@@ -70,9 +70,10 @@ static func light_of(def: WorkshopDef) -> StringName:
 
 
 ## [param share] in whole pixels of a bar [param wide] across, so the bar is drawn again only
-## when it moves by one.
+## when it moves by one; the share itself while the bar has no width yet, so one filled before it is
+## laid out does not stand empty.
 static func in_pixels(share: float, wide: float) -> float:
-	return floorf(share * wide) / wide if share > 0.0 and wide > 0.0 else 0.0
+	return floorf(share * wide) / wide if wide > 0.0 else maxf(share, 0.0)
 
 
 static func _gone(left: int, whole: int) -> float:

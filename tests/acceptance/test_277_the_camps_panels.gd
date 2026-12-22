@@ -119,6 +119,18 @@ func test_r3_works_fill_the_large_room_and_fit_the_small() -> void:
 		main.free()
 
 
+## A batch in hand fills its bar the first time its panel is seen.
+func test_r3_a_bar_is_right_when_first_seen() -> void:
+	var main: Main = await _panels_at(ROOM_LARGE)
+	var whole: int = Content.workshop(KILN).batch_ticks(2)
+	main.simulation.works.restore_workshop(KILN, 2, 1, floori(whole / 2.0), 10)
+	main.hud.shop.show_work(KILN)
+	for i: int in 3:
+		_frame(main, 0)
+	var bar: UiBar = main.hud.shop.works.workshop_panel(KILN).bar
+	assert_almost_eq(bar.fraction, 0.5, 0.02)
+
+
 func test_r4_gold_is_a_gain_a_choice_is_plain_and_what_is_built_ticked() -> void:
 	var main: Main = await _panels_at(ROOM_LARGE)
 	var shop: ShopWindow = main.hud.shop
