@@ -37,6 +37,10 @@ static func _lit_tiles(strip: CampStrip) -> Array[StringName]:
 
 func test_r1_one_order() -> void:
 	var main: Main = _main(ROOM_LARGE)
+	await _camp_on(main, ShopWindow.Page.WORKS)
+	assert_eq(main.hud.shop.works.chosen(), APOTHECARY, "neither open: the one that opens first")
+	main.free()
+	main = _main(ROOM_LARGE)
 	main.simulation.expedition.travel.open[Content.workshop(APOTHECARY).opened_by] = true
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.WORKS)
 	assert_eq(shop.works.chosen(), APOTHECARY, "its area opens first")
