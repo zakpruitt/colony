@@ -28,6 +28,8 @@ var _goals: Goals
 var _shop: ShopWindow
 var _readings: CampReadings
 var _since: float = 0.0
+## The tick last looked at: nothing it shows moves without one. -1 to look whatever the tick.
+var _seen_tick: int = -1
 var _wide: float = GoalsView.MIN_WIDTH
 
 
@@ -62,9 +64,10 @@ func advance(delta: float) -> void:
 	if not _has_room():
 		visible = false
 		_since = LOOK_EVERY  # out of sight it looks at nothing, and at once when it is back
+		_seen_tick = -1
 		return
 	_since += delta
-	if _since >= LOOK_EVERY:
+	if _since >= LOOK_EVERY and _simulation.tick != _seen_tick:
 		refresh()
 
 
@@ -84,6 +87,7 @@ func refresh() -> void:
 	if _simulation == null or not _has_room():
 		return
 	_since = 0.0
+	_seen_tick = _simulation.tick
 	_lay_out()  # a tile fills its bar by the pixel, so it has its width first
 	for tile: CampTile in tiles:
 		if _readings.show_on(tile):
