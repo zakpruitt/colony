@@ -1,8 +1,9 @@
 # 281 — The Elder Tree
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, third round
 - **Depends on:** 257, 258, 266, 270, 276, 279
+- **Pull request:** [#282](https://github.com/zakpruitt/colony/pull/282)
 
 ## Intent
 
