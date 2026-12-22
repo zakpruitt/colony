@@ -458,7 +458,8 @@ func test_r5_where_the_party_is() -> void:
 	assert_eq(line.text, "The party is in Mossy Hollow 1", "where it starts")
 	assert_eq(line.get_theme_color(&"font_color"), UiColours.colour(UiColours.SOFT), "in soft")
 	var scene_top: Vector2 = main.hud.shop.campsite.get_global_rect().position
-	assert_lt(line.get_global_rect().position.x - scene_top.x, 12.0, "at the left")
+	var rank: Rect2 = main.hud.shop.campsite.rank_plate.get_global_rect()
+	assert_between(line.get_global_rect().position.x - rank.end.x, 0.0, 12.0, "by the rank")
 	assert_lt(line.get_global_rect().position.y - scene_top.y, 12.0, "at the top")
 	Arrival.from_save(sim.expedition, sim.tick, 3, 3, 3, false)
 	_frame(main, 0)

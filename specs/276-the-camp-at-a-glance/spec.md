@@ -34,7 +34,7 @@ View only: nothing in `sim/` or `data/` changes, and neither does the save.
   next mark of use.
 - **R6. The other panels.** The Draughts panel shows a bar draining while one runs, the Beacon's a bar to the next
   stage, a gathering hero's card one along its bottom, and a request's bar has a track that can be seen.
-- **R7. The camp's rank.** At the scene's top right stand the camp's rank, one of eight names from Campfire to
+- **R7. The camp's rank.** At the scene's top left (at the right it hid the Beacon's lamp in the small room) stand the camp's rank, one of eight names from Campfire to
   Colony, and a bar to the next. It counts what stands in the camp: each upgrade's look (1 to 3), each workshop's
   level and marks, each great work's stage, each recruit, each pet and each trophy. It gives nothing.
 - **R8. A still frame stays cheap.** A bar is drawn again only when it moves by a pixel and words change only when

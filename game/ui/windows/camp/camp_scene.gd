@@ -58,9 +58,9 @@ const FIGURE_BOX: Vector2 = Vector2(18, 30)
 const SEAT_SPOTS: Array[StringName] = [&"seat_0", &"seat_1", &"seat_2", &"seat_3"]
 ## The words under a figure's tip.
 const AT_CAMP: String = "At Camp"
-## The sentence at the scene's top left.
+## The sentence at the scene's top, beside the rank.
 const PARTY_LINE: String = "The party is in %s"
-## UI pixels the party's line stands in from the scene's top left.
+## UI pixels the rank stands in from the scene's top left.
 const LINE_INSET: Vector2 = Vector2(6, 4)
 ## A name, not words a player reads: the help's check of window names reads every plain string.
 const TENT_SHEET: StringName = &"res://assets/sprites/props/camp.png"
@@ -85,7 +85,7 @@ var trophies: CampTrophies
 var board: CampBoard
 ## The bars at the foot of what runs, over the board and under everything else.
 var bars: CampBars
-## The camp's rank, at the scene's top right.
+## The camp's rank, at the scene's top left, the party's line beside it.
 var rank_plate: CampRankPlate
 ## What the heroes back from a trip say, over their heads.
 var tales: CampTales
@@ -231,9 +231,10 @@ func setup(simulation: Simulation, world: World) -> void:
 	add_child(talk)
 	talk.setup(simulation, self)
 	party_line = WindowText.label("PartyLine", "", UiColours.SOFT)
-	party_line.position = LINE_INSET
+	party_line.position = LINE_INSET + Vector2(CampRankPlate.WIDE + 2.0 * LINE_INSET.x, 0)
 	add_child(party_line)
 	rank_plate = CampRankPlate.new()
+	rank_plate.position = LINE_INSET  # over the hill of the mouth, where nothing tall is built
 	add_child(rank_plate)
 	rank_plate.setup(simulation)
 	for side: int in [-1, 1]:
@@ -609,8 +610,6 @@ func _panned() -> void:
 
 
 func _on_resized() -> void:
-	if rank_plate != null:
-		rank_plate.position = Vector2(size.x - LINE_INSET.x - CampRankPlate.WIDE, LINE_INSET.y)
 	_place_all()
 	_room_changed()
 

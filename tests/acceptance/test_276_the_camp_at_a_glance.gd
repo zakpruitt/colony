@@ -243,6 +243,18 @@ func test_r7_the_camp_has_a_rank() -> void:
 	assert_eq(CampRank.points(sim), whole, "a camp with everything reaches the last rank")
 
 
+func test_r7_the_rank_covers_nothing_built() -> void:
+	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
+		var main: Main = _stocked_works(room)
+		main.simulation.works.great.restore(CampBeacon.BEACON, 4)
+		var scene: CampScene = await _opened_camp(main)
+		var plate: Rect2 = scene.rank_plate.get_rect()
+		assert_true(Rect2(Vector2.ZERO, scene.size).encloses(plate), "%s: in the scene" % room)
+		assert_false(plate.intersects(scene.beacon.box.get_rect()), "%s: the Beacon" % room)
+		assert_false(plate.intersects(scene.party_line.get_rect()), "%s: the line" % room)
+		main.free()
+
+
 func test_r8_a_still_frame_costs_nothing() -> void:
 	var main: Main = _stocked_works()
 	var sim: Simulation = main.simulation
