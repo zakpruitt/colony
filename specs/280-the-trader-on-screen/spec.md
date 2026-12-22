@@ -1,9 +1,9 @@
 # 280 — The trader on screen
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, second round
 - **Depends on:** 273, 276, 277, 278, 279
-- **Pull request:** —
+- **Pull request:** [#281](https://github.com/zakpruitt/colony/pull/281)
 
 ## Intent
 
