@@ -127,7 +127,7 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 		0: "Have 0 of 300 firebrick. 30 more batches.",
 		30: "Have 30 of 300 firebrick. 27 more batches.",
 		290: "Have 290 of 300 firebrick. 1 more batch.",
-		300: "Ready to build.",
+		300: "",
 	}
 	for held: int in lines:
 		main = await _beacon_camp(ROOM_LARGE, 1, 2, held, ShopWindow.Page.WORKS)

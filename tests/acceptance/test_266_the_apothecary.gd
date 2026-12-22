@@ -268,7 +268,7 @@ func test_r4_a_workshops_panel() -> void:
 	sim.party.set_resource(GLOWCAPS, 12)
 	sim.party.set_resource(OLD_BONES, 100)
 	_frame(main, 0)
-	_says(panel.level_label, "Apothecary", UiColours.SOFT, "built: its level")
+	_says(panel.level_label, "level 1 of 4", UiColours.SOFT, "built: its level")
 	_says(panel.reason_label, "Needs 8 more glowcaps", UiColours.SOFT, "why: short")
 	sim.works.restore_workshop(APOTHECARY, 1, 1, LEFT_048, 0)
 	_frame(main, 0)
@@ -279,7 +279,7 @@ func test_r4_a_workshops_panel() -> void:
 		sim.works.restore_material(TONIC, 18)
 		sim.party.gold = 10_000_000
 		_frame(main, 0)
-		_says(panel.level_label, LEVELS[level - 1], UiColours.SOFT, "level %d" % level)
+		_says(panel.level_label, "level %d of 4" % level, UiColours.SOFT, "level %d" % level)
 		for i: int in LEVELS.size():
 			var tick: CheckMark = panel.level_rows[i].find_child("Check", true, false) as CheckMark
 			assert_eq(tick.is_visible_in_tree(), i < level, "level %d: ticks" % level)
@@ -341,7 +341,7 @@ func test_r5_a_great_works_panel() -> void:
 	sim.works.restore_material(FIREBRICK, 120)
 	_frame(main, 0)
 	await _frames()
-	assert_eq(panel.line.text, "Ready to build.", "ready")
+	assert_eq(panel.line.text, "", "ready: its button says so")
 	_click_on(main, panel.stage_buttons[1])
 	_frame(main, 1)
 	assert_eq(sim.works.stage(BEACON), 2, "its button raises a stage")
@@ -380,7 +380,7 @@ func test_r6_what_waits() -> void:
 	assert_eq(idle, [APOTHECARY, KILN] as Array[StringName], "both idle, in content order")
 	assert_eq(payable, [BEACON] as Array[StringName], "the Footing payable")
 	await _open_tab(main)
-	assert_eq(shop.works_tag.count, 3, "3 on the Works tab")
+	assert_eq(shop.tabs.tags[ShopWindow.Page.WORKS].count, 3, "3 on the Works tab")
 	main.ui.windows.close_window(ShopWindow.ID)
 	_frame(main, 0)
 	var count: int = (
@@ -478,4 +478,4 @@ func test_r8_cost() -> void:
 	tab.choose(KILN)
 	_frame(main, 0)
 	assert_gt(tab.worded, worded, "shown, it words")
-	assert_eq(tab.workshop_panel(KILN).held_label.text, "2 / 2", "up to date")
+	assert_eq(tab.workshop_panel(KILN).level_label.text, "level 2 of 4", "up to date")

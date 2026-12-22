@@ -53,7 +53,7 @@ func test_r1_the_strip_says_how_far_each_thing_is() -> void:
 	assert_eq(strip.tile_of(CampStrip.BOARD).value.text, CampStrip.LOCKED, "no board yet")
 	assert_false(strip.tile_of(CampStrip.BOARD).bar.visible, "what is locked has no bar")
 	assert_true(strip.global_position.y >= scene.global_position.y + scene.size.y, "under it")
-	for page: int in ShopWindow.TAB_NAMES.size():
+	for page: int in CampTabs.NAMES.size():
 		main.hud.shop.set_page(page as ShopWindow.Page)
 		assert_true(strip.is_visible_in_tree(), "on every tab")
 

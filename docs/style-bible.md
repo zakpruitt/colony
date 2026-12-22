@@ -1316,11 +1316,12 @@ short of is said in words beside it.
   1-pixel `fill` notch after every fifth rank. The second line is what it gives now in plain
   `bone`, `>` in `faint` and what the next rank gives, `gold` when it can be bought now and `soft`
   otherwise. The price is a button 96 wide at the right: it offers while the party can pay and is
-  off (dashed `edge`, `faint`) while it cannot, and then the second line gives way to `Needs N more
-  <thing>` in `soft`, the resource and where it comes from first. A mastered upgrade shows
+  off (dashed `edge`, `faint`) while it cannot. Short of a resource, the second line gives way to
+  `Needs N more <thing>, from <place>` in `soft`; short of gold alone it stays, and a 2-pixel bar at
+  the button's foot, `soft` on `mid`, shows the gold held. A mastered upgrade shows
   `Mastered` in `soft` and no button. A buy glints the pips line once (a bar's glint) and rolls the
   rank on the box; no other row moves. A row is drawn again only when its rank, the mouse over it
-  or a roll changes its box: gold arriving rewords a Needs line or changes a button's look, never
+  or a roll changes its box: gold arriving fills a button's bar or changes its look, never
   the row. Under the mouse the whole row is `mid`, with no border. A Needs line too long for the
   column drops the place, then ends in `...`.
   The Auto-buy switch is a quiet button, lit while on.

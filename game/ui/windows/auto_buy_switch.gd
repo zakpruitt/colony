@@ -1,6 +1,6 @@
 class_name AutoBuySwitch
 extends UiButton
-## The Camp's Auto-buy switch, at the foot of its Upgrades and Colony tabs: a quiet button whose
+## The Camp's Auto-buy switch, at the foot of its Upgrades and Buildings tabs: a quiet button whose
 ## words say its state ([code]Auto-buy on[/code], [code]Auto-buy off[/code]) after a small
 ## sliding switch that shows it, and its key in a cap. Off, the switch's knob is
 ## [code]soft[/code] at its left in an [code]edge[/code] track; on, it is [code]bone[/code] at its
