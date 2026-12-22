@@ -744,6 +744,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   forgets it) so its hero can be sent there again; `RosterTab.trips` is the same one. Every share
   comes from `CampProgress`. In the scene `CampBars` stands the bars at the feet of what they
   measure, and `CampRankPlate` shows `CampRank`, worked out four times a second at most.
+  What a tile says is worded by `CampReadings`, for the strip and for `Hud.camp_watch` (`CampWatch`),
+  the frame's plate of what runs, which looks at nothing while it is hidden.
   `CampBoard` stands `camp_board.png` at `board` (340; `CampSpots.REACH` 372) once
   `Requests.is_open`, a paper part a posted place (`paper_N`, or `done_N` once done), seen in
   `refresh` through a `ShownValues`; a `REQUEST_POSTED` that `ShopWindow`'s listener hands it while

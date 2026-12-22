@@ -89,6 +89,8 @@ var ladder: StageList
 ## panel.
 var goals: Goals
 var goals_view: GoalsView
+## What the Camp has running, under the goals.
+var camp_watch: CampWatch
 ## The windows on the UI layer, which hold help, the journal's list and the orders;
 ## null when there is no UI layer (a HUD on its own in a test). Handed on to the goals and the
 ## note after a defeat.
@@ -510,6 +512,10 @@ func _build_news() -> void:
 	goals_view = GoalsView.new()
 	add_piece(goals_view)
 	goals_view.setup(goals)
+	camp_watch = CampWatch.new()
+	add_piece(camp_watch)
+	camp_watch.setup(_simulation, goals, shop)
+	camp_watch.picked.connect(_on_watch_picked)
 	ticker = Ticker.new()
 	add_piece(ticker)
 	ticker.clicked.connect(_on_ticker_clicked)
@@ -541,6 +547,16 @@ func _covered(at: Vector2) -> bool:
 func _on_ticker_clicked() -> void:
 	if windows != null:
 		windows.open_window(UiRoot.JOURNAL)
+
+
+## Opens the Camp at the thing called [param id]. The shop is advanced between the two, as its
+## first advance open looks back to the fire.
+func _on_watch_picked(id: StringName) -> void:
+	if windows == null:
+		return
+	windows.open_window(ShopWindow.ID)
+	_advance_shop(0.0)
+	shop.strip.picked.emit(id)
 
 
 func _mark_frames() -> void:
@@ -643,6 +659,7 @@ func _match_column() -> void:
 	var width: float = maxf(place_panel.needed_width(), goals_view.needed_width())
 	place_panel.match_width(width)
 	goals_view.match_width(width)
+	camp_watch.match_width(goals_view.size.x)
 
 
 ## The place plate changed width (a new word, the area's mark, Safe N's step): what stands on it
@@ -721,6 +738,9 @@ func _lay_out_frame() -> void:
 	# purse's, and the ticker just above the hero frames.
 	var under: float = HudFrame.FRAME_TOP + PlacePanel.HEIGHT + HudFrame.FRAME_GAP
 	goals_view.position = Vector2(HudFrame.FRAME_EDGE, under)
+	camp_watch.match_width(goals_view.size.x)
+	under += goals_view.size.y + HudFrame.FRAME_GAP
+	camp_watch.position = Vector2(HudFrame.FRAME_EDGE, under)
 	var under_purse: float = HudFrame.FRAME_TOP + Purse.HEIGHT + HudFrame.FRAME_GAP
 	ladder.position = Vector2(room.x - HudFrame.FRAME_EDGE - ladder.size.x, under_purse)
 	_show_ticker()
