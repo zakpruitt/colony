@@ -160,7 +160,7 @@ func test_r2_pouring() -> void:
 	assert_eq(panel.pour_buttons[2].text, "12 tonics", "another press: back")
 	_frame(main, 1)
 	assert_eq(sim.draughts.running(), STOUT, "nothing poured")
-	assert_eq(sim.works.material(TONIC), 48, "nothing paid")
+	assert_eq(sim.works.material(TONIC), 36, "nothing paid")
 	# A press anywhere else in the panel or the window puts it back.
 	assert_eq(panel.armed(), WISE, "(another draught's press asked for it)")
 	_click(main, panel.store_label)
@@ -176,7 +176,7 @@ func test_r2_pouring() -> void:
 	_frame(main, 1)
 	_frame(main, 1)
 	assert_eq(sim.draughts.running(), STOUT, "two presses in one tick: nothing poured")
-	assert_eq(sim.works.material(TONIC), 48, "nothing paid")
+	assert_eq(sim.works.material(TONIC), 36, "nothing paid")
 	assert_eq(panel.armed(), LUCKY, "it asks")
 	# The store falling short while it asks puts it back at once.
 	sim.works.restore_material(TONIC, 5)
@@ -308,7 +308,7 @@ func test_r4_told() -> void:
 	var sim: Simulation = main.simulation
 	for i: int in 30:
 		_frame(main, 1)
-	sim.works.restore_material(TONIC, 6)
+	sim.works.restore_material(TONIC, 12)
 	sim.draughts.pour(KEEN)
 	_frame(main, 1)
 	var poured: String = "A keen draught is poured: damage and healing +10% for 2 h 40 min."
@@ -324,7 +324,7 @@ func test_r4_told() -> void:
 	var away := Simulation.new(7)
 	away.expedition.travel.open[OLD_CRYPT] = true
 	away.works.restore_workshop(APOTHECARY, 1, 1, BATCH_LONG, 0)
-	away.works.restore_material(TONIC, 6)
+	away.works.restore_material(TONIC, 12)
 	away.draughts.restore(LUCKY, 10)
 	var replay := AwayReplay.new(away, 60.0)
 	while not replay.run(1_000_000_000):
@@ -359,7 +359,7 @@ func test_r5_counted() -> void:
 	saved.step()
 	saved.drain_events()
 	saved.works.restore_workshop(APOTHECARY, 1, 1, BATCH_LONG, 0)
-	saved.works.restore_material(TONIC, 6)
+	saved.works.restore_material(TONIC, 12)
 	var main: Main = _main_of(saved, ROOM_LARGE)
 	var shop: ShopWindow = main.hud.shop
 	assert_eq(shop.works_waiting(), 1, "a draught can be poured: 1 waits")
