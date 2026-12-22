@@ -2076,7 +2076,7 @@ mostly turns embers, of which the late party has hundreds of thousands, into ton
 
 The run waters the tree (`TreePlayer`): half of every tonic the store takes in is set aside for the next
 stage, and draughts are poured from the rest. Same command as after spec 274, seeds 1, 2 and 3, on
-2026-12-22; `--no-tree` gives it nothing.
+2026-12-22; `--no-tree` gives it nothing, and on seed 2 is the run after spec 279 exactly.
 
 | Stage | Tonics | Target | Seed 1 | Seed 2 | Seed 3 | Mean |
 |---|---|---|---|---|---|---|
