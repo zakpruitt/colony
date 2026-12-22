@@ -50,6 +50,8 @@ var draughts: Draughts
 ## The camp's notice board: requests for the party, counted from each step's events after the
 ## expedition has stepped, and paid when handed in.
 var requests: Requests
+## The trader the great works draw to the camp, and the offers he has while he is here.
+var trader: Trader
 
 var _seed: int
 var _tick: int = 0
@@ -73,6 +75,7 @@ func _init(seed_value: int, shape: Labyrinth.Shape = Labyrinth.Shape.FLAT) -> vo
 	gathering = Gathering.new(party, expedition, roster, camp, works, seed_value)
 	roster.gathering = gathering
 	requests = Requests.new(party, expedition, works, seed_value)
+	trader = Trader.new(party, expedition, works, seed_value)
 
 
 ## Advances the simulation by exactly one tick.
@@ -91,6 +94,7 @@ func step() -> void:
 	var run_events: Array[SimEvent] = expedition.drain_events()
 	_events.append_array(run_events)
 	_events.append_array(requests.apply(_tick, run_events))
+	_events.append_array(trader.apply(_tick))
 
 
 ## Sets the depth the party heads for (1 or more), from the next tick.
@@ -180,6 +184,9 @@ func state_hash() -> int:
 	# Only once the board is open, to keep the hash of a run whose board is shut.
 	if requests.is_open():
 		parts.append(requests.hash_parts())
+	# Only once he is known, to keep the hash of a run with no great work begun.
+	if trader.is_known():
+		parts.append(trader.hash_parts())
 	return hash(parts)
 
 
@@ -216,6 +223,7 @@ func to_save() -> Dictionary:
 	WorksSave.write(self, saved)
 	DraughtSave.write(self, saved)
 	RequestSave.write(self, saved)
+	TraderSave.write(self, saved)
 	return saved
 
 
@@ -250,6 +258,7 @@ static func from_save(
 	TripSave.read(sim, data)
 	WorksSave.read(sim, data)
 	RequestSave.read(sim, data)
+	TraderSave.read(sim, data)
 	Arrival.from_save(sim.expedition, sim._tick, stable, deepest, target, auto_push)
 	var auto_buy_on: bool = data["auto_buy"]
 	sim.camp.restore(auto_buy_on)
@@ -308,6 +317,7 @@ static func save_problems(data: Dictionary) -> PackedStringArray:
 	WorksSave.check(problems, data)
 	DraughtSave.check(problems, data)
 	RequestSave.check(problems, data)
+	TraderSave.check(problems, data)
 	return problems
 
 

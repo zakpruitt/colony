@@ -2052,3 +2052,22 @@ Nothing comes more than 8% sooner. Three rows come later, which R4 did not want:
 
 A player who never pours, hands in or looks for a knack is, by the table above, within 6% of one who
 does at every milestone.
+
+## After spec 279: the trader
+
+The run deals with the camp's trader at each look (`TraderPlayer`): it takes a trade for a material when
+what is left still covers the works' next batch and the next draught, and any other only out of more than
+1,000 of a resource. Same command as after spec 274, seeds 1, 2 and 3, on 2026-12-22; `--no-trader`
+trades nothing, and on seed 2 is spec 274's run in everything but the state hash.
+
+| Measure | Target | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|---|
+| Trades taken in 300 hours | | 44 | 35 | 32 |
+| Tonics he gave, of all made | 15% at most | 13.9 | 12.1 | 10.6 |
+| Firebrick he gave, of all made | 15% at most | 0.9 | 1.7 | 2.6 |
+| Gold he paid, of all earned | 2% at most | 0.01 | 0.01 | 0.00 |
+
+No milestone moves by more than 1% on the mean against spec 274's runs, and its bands hold, the knacks'
+on its edge as before (10.0% against runs with neither knacks nor trader). His gold is next to nothing as
+the player takes it only while it gathers in an early area, where an average kill is worth little. He
+mostly turns embers, of which the late party has hundreds of thousands, into tonics.

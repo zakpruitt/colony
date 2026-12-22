@@ -77,6 +77,9 @@ enum Kind {
 	REQUEST_DONE,
 	REQUEST_PAID,
 	REQUEST_DISMISSED,
+	TRADER_CAME,
+	TRADER_LEFT,
+	TRADE_DONE,
 }
 
 var kind: Kind
@@ -156,6 +159,9 @@ var target_id: int = -1
 ## For the notice board's kinds ([Requests]), with [member source_id] the place on the board and
 ## [member target_id] the request's place in [method Content.request_ids]: REQUEST_POSTED,
 ## REQUEST_DONE and REQUEST_DISMISSED: 0; REQUEST_PAID: the gold paid.
+## For the trader's kinds ([Trader]): TRADER_CAME: the ticks he stays; TRADER_LEFT: the trades done
+## on the visit; TRADE_DONE: how much he gave, with [member source_id] the offer's place and
+## [member target_id] the trade's place in [method Content.trade_ids].
 var amount: int = 0
 ## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
 ## "a hazard sprang" for QUEST_MISSED; "a shield absorbed it" for MISSED.

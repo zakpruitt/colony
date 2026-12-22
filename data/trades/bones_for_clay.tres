@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TradeDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/trade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bones_for_clay"
+wants = &"old_bones"
+wants_count = 60
+gives = &"clay"
+gives_count = 45
+weight = 2

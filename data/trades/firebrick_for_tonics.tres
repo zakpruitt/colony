@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TradeDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/trade_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"firebrick_for_tonics"
+wants = &"firebrick"
+wants_count = 10
+gives = &"tonic"
+gives_count = 8
+weight = 2
