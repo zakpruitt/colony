@@ -1,0 +1,128 @@
+class_name CampWatch
+extends FramePiece
+## What the Camp has running, on the frame of the screen under the goals: a [CampTile] for each
+## batch and trip under way, with its bar, and for each thing that waits for the player, in gold,
+## two to a row. A click on one opens the Camp at it ([signal picked]). The draught has its own
+## mark ([DraughtMark]), and what only stands (a request part done, the Beacon short of firebrick)
+## is left to the Camp's strip.
+##
+## Hidden while nothing runs or waits, with the goals ([kbd]G[/kbd]), and while the Camp is open,
+## whose strip says the same.
+
+signal picked(tile_id: StringName)
+
+const SHOWN: Array[StringName] = [
+	&"kiln", &"apothecary", CampStrip.BEACON, CampStrip.GATHERING, CampStrip.BOARD
+]
+const ACROSS: int = 2
+const GAP: float = 2.0
+## Seconds between two looks at the simulation: what it shows is told by the minute.
+const LOOK_EVERY: float = 0.25
+
+var tiles: Array[CampTile] = []
+## How many times a tile was worded: a still frame adds none.
+var worded: int = 0
+
+var _simulation: Simulation
+var _goals: Goals
+var _shop: ShopWindow
+var _readings: CampReadings
+var _since: float = 0.0
+## The tick last looked at: nothing it shows moves without one. -1 to look whatever the tick.
+var _seen_tick: int = -1
+var _wide: float = GoalsView.MIN_WIDTH
+
+
+func _init() -> void:
+	name = "CampWatch"
+	add_theme_stylebox_override(&"panel", StyleBoxEmpty.new())
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible = false
+	for id: StringName in SHOWN:
+		var tile := CampTile.new(id, CampReadings.NAMES[id])
+		tile.visible = false
+		tile.pressed.connect(picked.emit.bind(id))
+		add_child(tile)
+		tiles.append(tile)
+
+
+## Call once: the plate watches [param simulation], and hides with [param goals] and while
+## [param shop] is open.
+func setup(simulation: Simulation, goals: Goals, shop: ShopWindow) -> void:
+	_simulation = simulation
+	_goals = goals
+	_shop = shop
+	_readings = CampReadings.new(simulation)
+	refresh()
+
+
+func tile_of(id: StringName) -> CampTile:
+	return tiles[SHOWN.find(id)]
+
+
+func advance(delta: float) -> void:
+	if not _has_room():
+		visible = false
+		_since = LOOK_EVERY  # out of sight it looks at nothing, and at once when it is back
+		_seen_tick = -1
+		return
+	_since += delta
+	if _since >= LOOK_EVERY and _simulation.tick != _seen_tick:
+		refresh()
+
+
+func catch_up() -> void:
+	refresh()
+
+
+## As wide as [param width], the column's; shown again only on a change.
+func match_width(width: float) -> void:
+	if width != _wide:
+		_wide = width
+		refresh()
+
+
+## Shows what runs and what waits as the simulation has them now.
+func refresh() -> void:
+	if _simulation == null or not _has_room():
+		return
+	_since = 0.0
+	_seen_tick = _simulation.tick
+	_lay_out()  # a tile fills its bar by the pixel, so it has its width first
+	for tile: CampTile in tiles:
+		if _readings.show_on(tile):
+			worded += 1
+		var shown: bool = tile.waits or _readings.runs(tile.id)
+		if tile.visible != shown:
+			tile.visible = shown
+	_lay_out()
+	visible = size.y > 0.0
+
+
+func add_tips(tips: UiTip) -> void:
+	for tile: CampTile in tiles:
+		var said: String = CampReadings.tip(tile.id) + " Click to open the Camp there."
+		tips.attach(tile, said, tile.title.text)
+
+
+## True while the goals are shown and the Camp is closed.
+func _has_room() -> bool:
+	return _goals.is_shown() and not _shop.is_open()
+
+
+func _lay_out() -> void:
+	var each := Vector2(floorf((_wide - GAP * (ACROSS - 1)) / ACROSS), CampTile.TALL)
+	var at: int = 0
+	for tile: CampTile in tiles:
+		if tile.size != each:
+			tile.size = each
+		if not tile.visible:
+			continue
+		var place := Vector2(at % ACROSS, floori(float(at) / ACROSS)) * (each + Vector2(GAP, GAP))
+		if tile.position != place:
+			tile.position = place
+		at += 1
+	var lines: int = ceili(float(at) / ACROSS)
+	var shape := Vector2(_wide, maxf(lines * (CampTile.TALL + GAP) - GAP, 0.0))
+	if size != shape:
+		size = shape

@@ -273,10 +273,11 @@ func test_r3_a_new_piece_is_driven_like_the_rest() -> void:
 			hud.ticker,
 			hud.goals_view,
 			hud.ladder,
+			hud.camp_watch,
 		]:
 			assert_true(piece is FramePiece, "%s: %s is a frame piece" % [what, piece.name])
 			assert_has(hud.pieces, piece, "%s: %s is in the list" % [what, piece.name])
-		assert_eq(hud.pieces.size(), 8, "%s: eight pieces" % what)
+		assert_eq(hud.pieces.size(), 9, "%s: nine pieces" % what)
 		var counting := CountingPiece.new()
 		hud.add_piece(counting)
 		assert_eq(counting.tipped, 1, "%s: given its tips as it joins" % what)
