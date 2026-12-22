@@ -1,9 +1,9 @@
 # 276 — The camp at a glance
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, second round
 - **Depends on:** 251, 254, 256, 258, 266, 267, 270, 272, 273
-- **Pull request:** —
+- **Pull request:** [#275](https://github.com/zakpruitt/colony/pull/275)
 
 ## Intent
 
