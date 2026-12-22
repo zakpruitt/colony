@@ -128,6 +128,8 @@ static func _works_rows(report: AwayReport, made: Array[Row]) -> void:
 		made.append(_gold_row(idle))
 	if report.draught_waits:
 		made.append(_gold_row(DraughtWords.CAN_POUR))
+	if report.trader_here:
+		made.append(_gold_row(TradeWords.IS_HERE))
 	for id: StringName in Content.great_work_ids():
 		if report.stages_payable.has(id):
 			var def: GreatWorkDef = Content.great_work(id)

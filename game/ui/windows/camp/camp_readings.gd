@@ -4,6 +4,8 @@ extends RefCounted
 ## whether it waits for the player and its tooltip, read from the simulation. The Camp's strip
 ## ([CampStrip]) and the frame's [CampWatch] both word their tiles here.
 
+## The trader's tile, which only the frame's watch has.
+const TRADER: StringName = CampTrader.SPOT
 const WORKSHOPS: Array[StringName] = [&"kiln", &"apothecary"]
 const NAMES: Dictionary[StringName, String] = {
 	&"kiln": "Kiln",
@@ -12,12 +14,14 @@ const NAMES: Dictionary[StringName, String] = {
 	CampStrip.BEACON: "Beacon",
 	CampStrip.GATHERING: "Gathering",
 	CampStrip.BOARD: "Board",
+	TRADER: "Trader",
 }
 const TIPS: Dictionary[StringName, String] = {
 	CampStrip.DRAUGHT: "Tonics poured as a boon to the whole party. The bar is what is left of it.",
 	CampStrip.BEACON: "The great work: what is in store against its next stage.",
 	CampStrip.GATHERING: "Heroes sent from Camp to fetch what an area gives.",
 	CampStrip.BOARD: "The request furthest along, or how many are done.",
+	TRADER: "At the Camp with three offers. The bar is how long he stays.",
 }
 
 var _simulation: Simulation
@@ -41,13 +45,18 @@ func show_on(tile: CampTile) -> bool:
 			return _gathering(tile)
 		CampStrip.BOARD:
 			return _board(tile)
+		TRADER:
+			return _trader(tile)
 	return _workshop(tile)
 
 
-## True while the thing called [param id] moves on by itself to an end: a batch, a trip.
+## True while the thing called [param id] moves on by itself to an end: a batch, a trip,
+## the trader's stay.
 func runs(id: StringName) -> bool:
 	if WORKSHOPS.has(id):
 		return _simulation.works.held(id) > 0
+	if id == TRADER:
+		return _simulation.trader.is_here()
 	if id == CampStrip.GATHERING:
 		for hero: Hero in _simulation.party.bench:
 			if _simulation.gathering.state_of(hero.id) == Gathering.State.OUT:
@@ -206,6 +215,20 @@ func _board(tile: CampTile) -> bool:
 		tile.word("%d / %d" % [requests.progress_at(best), count])
 	else:
 		tile.word("None")
+	return true
+
+
+func _trader(tile: CampTile) -> bool:
+	var trader: Trader = _simulation.trader
+	var here: bool = trader.is_here()
+	tile.fill(TradeWords.time_share(trader) if here else CampProgress.NONE, CampTrader.LIGHT)
+	var seen: ShownValues = tile.seen
+	seen.begin()
+	seen.see(here)
+	seen.see(CampStrip.minutes(trader.ticks_left()))
+	if not seen.changed():
+		return false
+	tile.word(_left(trader.ticks_left()) if here else "Away")
 	return true
 
 

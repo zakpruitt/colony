@@ -2,8 +2,8 @@ class_name CampBars
 extends Control
 ## The bars standing in the camp's scene ([CampScene]) on the ground at the foot of what they
 ## measure: each workshop's batch in hand and the Beacon's next stage, each with its words under
-## it, and the trip of each hero out, over the time its seat already says. It covers nothing and
-## takes no mouse.
+## it, how long the trader stays, and the trip of each hero out, over the time its seat already
+## says. It covers nothing and takes no mouse.
 
 ## UI pixels across a bar, its height, and from the ground to it and to the words under it.
 const WIDE: float = 48.0
@@ -33,6 +33,7 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 	for workshop_id: StringName in scene.workshops:
 		_add(workshop_id, CampProgress.light_of(Content.workshop(workshop_id)))
 	_add(CampBeacon.BEACON, UiColours.GOLD)
+	_add(CampTrader.SPOT, CampTrader.LIGHT)
 	for seat: int in CampScene.SEATS:
 		seats.append(_bar(UiColours.BONE, SEAT_WIDE))
 
@@ -52,6 +53,7 @@ func refresh() -> void:
 			var left: float = GamePace.real_of_ticks(works.ticks_left(id))
 			_word(id, UiFormat.hours_minutes(left))
 	_refresh_beacon(works)
+	_refresh_trader()
 	for seat: int in seats.size():
 		var hero: Hero = _scene.hero_at(seat)
 		var out: bool = (
@@ -91,6 +93,19 @@ func _refresh_beacon(works: Works) -> void:
 	seen.see(works.stage(id))
 	if seen.changed():
 		_word(id, "%d / %d" % [held, def.stage_prices[works.stage(id)]])
+
+
+func _refresh_trader() -> void:
+	var trader: Trader = _simulation.trader
+	var id: StringName = CampTrader.SPOT
+	_show(id, TradeWords.time_share(trader) if trader.is_here() else CampProgress.NONE)
+	if not trader.is_here():
+		return
+	var seen: ShownValues = _seen[id]
+	seen.begin()
+	seen.see(CampStrip.minutes(trader.ticks_left()))
+	if seen.changed():
+		_word(id, UiFormat.hours_minutes(GamePace.real_of_ticks(trader.ticks_left())))
 
 
 func _show(id: StringName, share: float) -> void:

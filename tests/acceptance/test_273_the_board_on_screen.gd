@@ -93,12 +93,12 @@ static func _count_nodes(node: Node) -> int:
 
 
 func test_r1_the_board_tab() -> void:
-	assert_eq(ShopWindow.TAB_NAMES.size(), 6, "six tabs")
+	assert_eq(ShopWindow.TAB_NAMES.size(), 7, "seven tabs")
 	assert_eq(ShopWindow.TAB_NAMES[ShopWindow.Page.BOARD], "Board", "the sixth is Board")
 	assert_eq(ShopWindow.Page.BOARD, ShopWindow.Page.WORKS + 1, "after Works")
 	var main: Main = _main()
 	var shop: ShopWindow = await _on_board(main)
-	assert_eq(shop.tab_buttons.size(), 6, "six buttons")
+	assert_eq(shop.tab_buttons.size(), 7, "seven buttons")
 	assert_eq(shop.tab_buttons[ShopWindow.Page.BOARD].text, "Board", "its button")
 	assert_true(
 		shop.tab_buttons[ShopWindow.Page.BOARD].is_visible_in_tree(), "shown from the start"

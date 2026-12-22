@@ -83,7 +83,9 @@ var beacon: CampBeacon
 var trophies: CampTrophies
 ## The notice board, over the trophies and under everything else.
 var board: CampBoard
-## The bars at the foot of what runs, over the board and under everything else.
+## The trader while he is here, over the board and under everything else.
+var trader: CampTrader
+## The bars at the foot of what runs, over the trader and under everything else.
 var bars: CampBars
 ## The camp's rank, at the scene's top right.
 var rank_plate: CampRankPlate
@@ -186,6 +188,9 @@ func setup(simulation: Simulation, world: World) -> void:
 	board = CampBoard.new()
 	add_child(board)
 	board.setup(simulation, self)
+	trader = CampTrader.new()
+	add_child(trader)
+	trader.setup(simulation, self)
 	bars = CampBars.new()
 	add_child(bars)
 	bars.setup(simulation, self)
@@ -258,6 +263,7 @@ func add_tips(tips: UiTip) -> void:
 		tips.attach(figure_boxes[seat], _tip_text.bind(seat), _tip_title.bind(seat))
 	for workshop: CampWorkshop in workshop_list:
 		workshop.add_tips(tips)
+	trader.add_tips(tips)
 	beacon.add_tips(tips)
 	trophies.add_tips(tips)
 	board.add_tips(tips)
@@ -274,6 +280,7 @@ func refresh() -> void:
 	beacon.refresh()
 	trophies.refresh()
 	board.refresh()
+	trader.refresh()
 	if reach != _reach_seen:
 		_reach_seen = reach
 		_room_changed()
@@ -339,6 +346,7 @@ func advance(delta: float) -> void:
 	beacon.advance(delta)
 	trophies.advance(delta)
 	board.advance(delta)
+	trader.advance(delta)
 	rank_plate.advance(delta)
 	tales.advance(delta)
 	talk.advance(delta)
@@ -588,6 +596,7 @@ func look_from_start() -> void:
 	talk.opened()
 	trophies.opened()
 	board.opened()
+	trader.opened()
 	rank_plate.opened()
 	if looking.rest_at_start():
 		_panned()
@@ -603,6 +612,7 @@ func _panned() -> void:
 	beacon.place()
 	trophies.place()
 	board.place()
+	trader.place()
 	pets.place()
 	_show_arrows()
 	queue_redraw()

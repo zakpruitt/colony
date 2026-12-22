@@ -70,5 +70,7 @@ var draughts_spent: Array[StringName] = []
 ## True when, as the replay ended, none ran and the store paid for one
 ## ([method DraughtWords.waits]).
 var draught_waits: bool = false
+## True when the trader was at the camp as the replay ended.
+var trader_here: bool = false
 ## Requests of the notice board done ([constant SimEvent.Kind.REQUEST_DONE]).
 var requests_done: int

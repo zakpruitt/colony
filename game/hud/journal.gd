@@ -84,6 +84,9 @@ const TONES: Dictionary[SimEvent.Kind, StringName] = {
 	SimEvent.Kind.DRAUGHT_SPENT: UiColours.SOFT,
 	SimEvent.Kind.REQUEST_DONE: UiColours.GOLD,
 	SimEvent.Kind.REQUEST_PAID: UiColours.GOLD,
+	SimEvent.Kind.TRADER_CAME: UiColours.GOLD,
+	SimEvent.Kind.TRADER_LEFT: UiColours.SOFT,
+	SimEvent.Kind.TRADE_DONE: UiColours.GOLD,
 	SimEvent.Kind.PARTY_WIPED: UiColours.SOFT,
 	SimEvent.Kind.QUEST_MISSED: UiColours.SOFT,
 	SimEvent.Kind.GATE_SEALED: UiColours.SOFT,
@@ -411,6 +414,8 @@ func _sentence(event: SimEvent) -> String:
 				)
 		SimEvent.Kind.REQUEST_DONE, SimEvent.Kind.REQUEST_PAID:
 			sentence = _request_sentence(event)
+		SimEvent.Kind.TRADER_CAME, SimEvent.Kind.TRADER_LEFT, SimEvent.Kind.TRADE_DONE:
+			sentence = TradeWords.line(event)
 	return sentence
 
 

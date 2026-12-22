@@ -34,6 +34,7 @@
     <li><a href="#draughts">Draughts</a></li>
     <li><a href="#board">The notice board</a></li>
     <li><a href="#beacon">The Beacon</a></li>
+    <li><a href="#trader">The trader</a></li>
     <li><a href="#upgrades">Camp upgrades</a></li>
     <li><a href="#colony">The Colony's upgrades</a></li>
     <li><a href="#auto-buy">Auto-buy</a></li>
@@ -456,6 +457,32 @@ is open swells the Beacon for a moment in its new look and a banner names the st
 it. Point at it for <em>Stage 2 of 4: Tower. Next: Lamp room for 300 firebrick.</em>; click it for the
 Works tab, on the Beacon. The art is a first pass.</p>
 <div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The Beacon's plot: stakes and rope" title="Plot" style="width:128px;height:90px;background-image:url(sprites/props/camp_beacon.png);background-position:-0px 0;background-size:1152px 90px"></span></span><figcaption><strong>Plot</strong>Marked out once the kiln stands</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Stage 1: a stone footing" title="Footing" style="width:128px;height:90px;background-image:url(sprites/props/camp_beacon.png);background-position:-128px 0;background-size:1152px 90px"></span></span><figcaption><strong>Footing</strong>A stepped stone base</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Stage 2: the tower under scaffold" title="Tower" style="width:128px;height:90px;background-image:url(sprites/props/camp_beacon.png);background-position:-256px 0;background-size:1152px 90px"></span></span><figcaption><strong>Tower</strong>The tower, scaffold at its top</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Stage 3: the lamp room, its window lit" title="Lamp room" style="width:128px;height:90px;background-image:url(sprites/props/camp_beacon.png);background-position:-384px 0;background-size:1152px 90px"></span></span><figcaption><strong>Lamp room</strong>A gallery and a lit window</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Stage 4: the Beacon, its lamp burning" title="The light" style="width:128px;height:90px;background-image:url(sprites/props/camp_beacon.png);background-position:-512px 0;background-size:1152px 90px"></span></span><figcaption><strong>The light</strong>The spire, braziers and the lamp</figcaption></figure></div>
+<h2 id="trader">The trader</h2>
+<p>The Beacon's light brings someone. Once its first stage is built, a trader comes to the camp 20 game minutes
+later. He stays 360 game minutes (4 real hours), is gone for 540 (6 real hours) and comes again, whatever the party
+does and while the game is closed. Each visit he has three offers, each to be taken once, and no two ask for the
+same thing. They are drawn by weight from the table below: only resources whose area is open, only materials a built
+workshop makes, and no firebrick once the Beacon is finished.</p>
+<div class="table-wrap"><table>
+  <tr><th>He wants</th><th>He gives one of</th></tr>
+  <tr><td>Old bones</td><td>45 glowcaps or 45 clay for 60; 8 firebrick for 120; gold worth 60 average kills for 100</td></tr>
+  <tr><td>Glowcaps</td><td>45 old bones for 60; 60 embers for 80; 8 firebrick for 120; gold worth 60 average kills for 100</td></tr>
+  <tr><td>Clay</td><td>45 embers for 60; 5 tonics for 60</td></tr>
+  <tr><td>Embers</td><td>60 clay for 80; 5 tonics for 90</td></tr>
+  <tr><td>Firebrick</td><td>8 tonics for 10</td></tr>
+  <tr><td>Tonics</td><td>8 firebrick for 8</td></tr>
+  <tr><td>Gold worth 250 average kills</td><td>8 firebrick, or 6 tonics</td></tr>
+</table></div>
+<p>An average kill is one on the stage the party is on, so gold offers grow with it.</p>
+<p><strong>On screen.</strong> While he is here he stands between the Beacon and the trophies with his pack and his
+lantern, a bar of his stay at his feet; if the Camp is open as he comes, he walks in. The window's seventh tab,
+<strong>Trader</strong>, shows how long he stays and a card for each offer: what he wants, what he gives, how much
+you hold of both, and <em>Trade</em>, gold when you can pay. While he is gone it says when he is back. The tab and
+the Camp button carry a mark from the time he comes until you look. The journal says <em>A trader has come to the
+Camp.</em>, <em>Traded 90 embers for 5 tonics.</em> and <em>The trader has taken to the road again.</em>, the report
+after time away ends with <em>The trader is at the Camp.</em>, and with the Camp closed his time left stands with
+<a href="#watch">what the Camp has running</a>. The figure is a first pass of the art.</p>
+<div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The trader: a hooded figure with a pack and a lantern" title="The trader" style="width:64px;height:64px;background-image:url(sprites/keepers/trader.png),url(sprites/keepers/trader.png),url(sprites/keepers/trader.png),url(sprites/keepers/trader.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span></span><figcaption><strong>The trader</strong>Comes by the Beacon's light</figcaption></figure></div>
 <h2 id="upgrades">Camp upgrades</h2>
 <p>Five camp upgrades lift every hero at once, for good. Each rank adds the same amount, and the bonuses add
 up within an upgrade (Sharp Blades 4 is +20%, not 1.05 to the fourth). The price of each rank is</p>
@@ -740,8 +767,8 @@ a new game and kept in the save.</p>
 <h2 id="window">The Camp window</h2>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/upgrade.png" width="1280" height="720" aria-label="The Camp window's Upgrades tab: Sharp Blades is bought and a banner says rank 5."><source src="clips/upgrade.mp4" type="video/mp4"></video><figcaption>An upgrade bought on the Camp window's Upgrades tab: Sharp Blades goes to rank 5, the banner <em>Sharp Blades, rank 5</em> drops in, the pips fill to 5 with every fifth larger, the next rank costs 149 gold and 6 old bones, and the quiet line says <em>Needs 6 more old bones, from The Old Crypt</em>.</figcaption></figure>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/recruit.png" width="1280" height="720" aria-label="The Camp window's Heroes tab: the Ranger is recruited and a banner says it joins the colony."><source src="clips/recruit.mp4" type="video/mp4"></video><figcaption>A hero recruited on the Heroes tab: the Ranger, whose whistle was found, costs 300 gold and 40 glowcaps; a click on Recruit and the banner says <em>The Ranger joins the colony</em>.</figcaption></figure>
-<p>The Camp window (<kbd>U</kbd>, or the Camp button) has six tabs, <em>Upgrades</em>, <em>Colony</em>,
-<em>Heroes</em>, <em>Pets</em>, <em>Works</em> and <em>Board</em> (<kbd>Q</kbd> <kbd>E</kbd>, or a click); it opens on the tab it last showed.
+<p>The Camp window (<kbd>U</kbd>, or the Camp button) has seven tabs, <em>Upgrades</em>, <em>Colony</em>,
+<em>Heroes</em>, <em>Pets</em>, <em>Works</em>, <em>Board</em> and <em>Trader</em> (<kbd>Q</kbd> <kbd>E</kbd>, or a click); it opens on the tab it last showed.
 The underline marks the open tab. It is the big window: 792 pixels of the UI across, and most of it
 is the camp itself, a scene over the tabs.</p>
 <p id="strip"><strong>What runs, at a glance.</strong> Between the scene and the tabs, whichever tab is open, stands
@@ -753,7 +780,7 @@ to go to it. At the row's end, <em>Collect all</em> collects every hero back and
 never spends anything. After that it reads <em>Send again</em> and sends the same heroes where they last were (the
 game remembers that only while it is open).</p>
 <p id="watch"><strong>On the main screen.</strong> With the Camp closed, what it has running stands under the goals
-at the top left: a tile with a bar and the time left for each batch and for the trip soonest home, and a gold one
+at the top left: a tile with a bar and the time left for each batch, for the trip soonest home and for the trader's stay, and a gold one
 for anything that waits for you. Click one to open the Camp there. With nothing running there is nothing to see;
 <kbd>G</kbd> hides it with the goals.</p>
 <p id="rank"><strong>The camp's rank.</strong> At the scene's top right the camp has a rank: Campfire, Bivouac,
@@ -918,6 +945,8 @@ carries a gold tag, which blinks, counting the upgrades the party can pay for, o
     <li>270 Draughts, poured and seen</li>
     <li>271 The notice board, in the simulation</li>
     <li>273 The notice board on screen</li>
+    <li>279 The trader, in the simulation</li>
+    <li>280 The trader on screen</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>

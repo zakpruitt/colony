@@ -14,6 +14,8 @@ const DRAUGHT: StringName = DraughtsPanel.ID
 const BEACON: StringName = CampBeacon.BEACON
 const GATHERING: StringName = &"gathering"
 const BOARD: StringName = &"board"
+## The tiles, in their order: as many as have room for their words.
+const TILES: Array[StringName] = [&"kiln", &"apothecary", DRAUGHT, BEACON, GATHERING, BOARD]
 const GAP: int = 4
 ## UI pixels across the button.
 const BUTTON_WIDE: float = 92.0
@@ -45,7 +47,7 @@ func setup(simulation: Simulation) -> void:
 	_simulation = simulation
 	trips = CampRound.new(simulation)
 	_readings = CampReadings.new(simulation)
-	for id: StringName in CampReadings.NAMES:
+	for id: StringName in TILES:
 		_add(id, CampReadings.NAMES[id])
 	var holder := Control.new()
 	holder.name = "Round"
