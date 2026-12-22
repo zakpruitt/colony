@@ -13,8 +13,8 @@ extends Node
 ## once the party has passed a gate on its stage for want of one a hero will learn, that one, with
 ## what it opens),
 ## training a hero (spending its paragon points), and buying an upgrade. The next thing to build at
-## the Camp ([CampGoal]) stands after the depth once it can be paid for, else last. A shown goal that is
-## achieved (the guardian slain, the depth reached, the microskill learned) flashes,
+## the Camp ([CampGoal]) stands after the depth once it can be paid for, else last. A shown goal
+## that is achieved (the guardian slain, the depth reached, the microskill learned) flashes,
 ## shows a tick for [constant CELEBRATE_SECONDS], writes a line in the journal and emits
 ## [signal goal_finished]; then the next goal takes its place. A goal achieved in a frame that
 ## brought old events ([method World.is_recent]: after a stall or time away) is replaced quietly.
@@ -659,7 +659,8 @@ func _achieved(goal: Goal) -> bool:
 ## True when anything the goals are read from has changed since they were last read: what the
 ## simulation holds that a goal's words are made from, and what a command or a test changes
 ## between ticks. The gold counts only as paying for the cheapest upgrade or not, the count to a
-## push by its whole real seconds, what the Camp builds next by the hundredth of its price held, and a guardian by whether it still stands in its room.
+## push by its whole real seconds, what the Camp builds next by the hundredth of its price held,
+## and a guardian by whether it still stands in its room.
 func _read_from_changed() -> bool:
 	var e: Expedition = _simulation.expedition
 	var gold: int = _simulation.party.gold
