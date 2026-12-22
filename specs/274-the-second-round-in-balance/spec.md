@@ -59,7 +59,9 @@ moving anything Zak approved.
   it (`--no-round`: no knack, no find, no apothecary, no draught, no board), each milestone of
   `docs/balance.md`'s targets (the areas opening, the Deep Maw, the Camp's and Colony's upgrades maxed,
   four heroes at 100, all eight at the cap) comes no more than 8 % sooner and no later, on the mean of
-  the three seeds.
+  the three seeds. All eight at the cap is told apart: the run's player leaves the area its heroes level in
+  to gather for the Colony's last ranks as soon as it has their gold, so more gold sooner makes it level later.
+  That row is met when the XP an hour in Ember Deep is within 3 % of the run without the round.
 - **R5. It is written down.** `docs/balance.md` gains "After spec 274: the camp's second round": the
   command, the numbers before and after, R3's table per seed, R4's comparison, what was changed and why,
   and what a player who never pours or hands in gives up. The wiki's camp page carries the final

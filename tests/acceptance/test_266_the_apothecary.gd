@@ -15,7 +15,7 @@ const LEVELS: Array[String] = ["Apothecary", "Drying rack", "Herbalist", "Cellar
 const GIVES: Array[String] = [
 	"Brews one batch at a time", "Holds 2 batches", "A batch takes 1:30", "Holds 4 batches"
 ]
-const PRICES: Array[String] = ["3,000", "40,000", "250,000", "900,000"]
+const PRICES: Array[String] = ["8,000", "150,000", "1,000,000", "6,000,000"]
 ## Game minutes of a batch at the apothecary's first level, in ticks.
 const BATCH_TICKS: int = 180 * 60 * Simulation.TICKS_PER_SECOND
 ## Ticks of a batch with 48 real minutes and 40 seconds left: "0:48".
@@ -47,17 +47,17 @@ func test_r1_the_apothecary() -> void:
 		assert_eq(tonic.validate(), PackedStringArray(), "and it validates")
 	assert_eq(def.display_name, "Apothecary", "its name")
 	assert_eq(def.opened_by, OLD_CRYPT, "opened by the Old Crypt")
-	assert_eq(def.inputs, {GLOWCAPS: 40, OLD_BONES: 40} as Dictionary[StringName, int], "a batch")
+	assert_eq(def.inputs, {GLOWCAPS: 20, OLD_BONES: 20} as Dictionary[StringName, int], "a batch")
 	assert_eq([def.output, def.amount], [TONIC, 6], "makes 6 tonics")
 	assert_eq(def.level_names, LEVELS, "its levels")
-	assert_eq(def.level_gold, [3000, 40000, 250000, 900000] as Array[int], "their gold")
+	assert_eq(def.level_gold, [8000, 150000, 1000000, 6000000] as Array[int], "their gold")
 	assert_eq(def.level_holds, [1, 2, 2, 4] as Array[int], "the batches held")
 	assert_eq(def.level_minutes, [180, 180, 135, 135] as Array[int], "game minutes a batch")
 	assert_eq(def.finish_at, [25, 100, 400] as Array[int], "its finish")
 	assert_eq(Content.workshop_ids(), [APOTHECARY, KILN] as Array[StringName], "two workshops")
 	# Before the Old Crypt opens it cannot be built, whatever the gold.
 	var sim := Simulation.new(7)
-	sim.party.gold = 10_000
+	sim.party.gold = 20_000
 	assert_false(sim.works.can_build(APOTHECARY), "closed: cannot be built")
 	sim.works.build(APOTHECARY)
 	sim.step()
@@ -67,14 +67,14 @@ func test_r1_the_apothecary() -> void:
 	sim.works.build(APOTHECARY)
 	sim.step()
 	assert_eq(sim.works.level(APOTHECARY), 1, "open: built")
-	assert_eq(sim.party.gold, 7_000, "for 3,000 gold")
+	assert_eq(sim.party.gold, 12_000, "for 8,000 gold")
 	sim.party.set_resource(GLOWCAPS, 100)
 	sim.party.set_resource(OLD_BONES, 100)
 	sim.works.queue(APOTHECARY)
 	sim.step()
 	assert_eq(sim.works.held(APOTHECARY), 1, "a batch brewing")
-	assert_eq(sim.party.resource(GLOWCAPS), 60, "40 fewer glowcaps")
-	assert_eq(sim.party.resource(OLD_BONES), 60, "40 fewer old bones")
+	assert_eq(sim.party.resource(GLOWCAPS), 80, "20 fewer glowcaps")
+	assert_eq(sim.party.resource(OLD_BONES), 80, "20 fewer old bones")
 	for i: int in BATCH_TICKS:
 		sim.works.apply(sim.tick)
 	assert_eq(sim.works.material(TONIC), 6, "180 game minutes on: 6 tonics")
@@ -243,9 +243,9 @@ func test_r4_a_workshops_panel() -> void:
 	var recipe: Array[Label] = panel.recipe_labels
 	assert_eq(recipe.size(), 5, "glowcaps and their have, old bones and theirs, the tonics")
 	_says(panel.heading, "Apothecary", UiColours.BONE, "open: the heading")
-	_says(recipe[0], "40 glowcaps", UiColours.SOFT, "short: the glowcaps")
+	_says(recipe[0], "20 glowcaps", UiColours.SOFT, "short: the glowcaps")
 	_says(recipe[1], "(have 12)", UiColours.FAINT, "short: the glowcaps held")
-	_says(recipe[2], "40 old bones", UiColours.SOFT, "short: the old bones")
+	_says(recipe[2], "20 old bones", UiColours.SOFT, "short: the old bones")
 	_says(recipe[3], "(have 0)", UiColours.FAINT, "short: the old bones held")
 	_says(recipe[4], "6 tonics", UiColours.BONE, "what a batch makes")
 	_says(panel.time_label, "2:00", UiColours.SOFT, "a batch's time")
@@ -268,7 +268,7 @@ func test_r4_a_workshops_panel() -> void:
 	sim.party.set_resource(OLD_BONES, 100)
 	_frame(main, 0)
 	_says(panel.level_label, "Apothecary", UiColours.SOFT, "built: its level")
-	_says(panel.reason_label, "Needs 28 more glowcaps", UiColours.SOFT, "why: short")
+	_says(panel.reason_label, "Needs 8 more glowcaps", UiColours.SOFT, "why: short")
 	sim.works.restore_workshop(APOTHECARY, 1, 1, LEFT_048, 0)
 	_frame(main, 0)
 	_says(panel.reason_label, "The apothecary is full", UiColours.SOFT, "why: full")
@@ -276,7 +276,7 @@ func test_r4_a_workshops_panel() -> void:
 	for level: int in range(1, 5):
 		sim.works.restore_workshop(APOTHECARY, level, 0, 0, 12)
 		sim.works.restore_material(TONIC, 18)
-		sim.party.gold = 1_000_000
+		sim.party.gold = 10_000_000
 		_frame(main, 0)
 		_says(panel.level_label, LEVELS[level - 1], UiColours.SOFT, "level %d" % level)
 		for i: int in LEVELS.size():

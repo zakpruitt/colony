@@ -32,8 +32,9 @@ PLAYER = (
 )
 HOURS = 18
 WORKS_KEYS = {"trips", "hauled", "salvaged", "batches", "firebrick", "kiln_levels", "beacon_stages"}
-# The sha256 of PLAYER's summary without --works, recorded with dev's code before spec 260.
-PLAYER_SHA = "3518de9444f4801fe51f56c169e510ca4081a770ed9d36bbfd6f8f55503c68d7"
+# The sha256 of PLAYER's summary without --works, recorded with dev's code before spec 260 and again
+# for spec 274, whose board posts where the party is: the summary moved in its state_hash alone.
+PLAYER_SHA = "572be0b07ef86aa0ebb969762ea56ae8ae9839ec64ad6ab1cccc6ec4bca6ce55"
 # A batch's firebrick and the Beacon's prices, as data/ holds them.
 BATCH = 10
 PRICES = (20, 120, 300, 720)
@@ -60,7 +61,8 @@ def refused(*options: str) -> str:
 
 class WorksInARunTest(unittest.TestCase):
     def test_r1_r2_the_run_plays_the_works(self) -> None:
-        summary = run_sim(*PLAYER, "--works")
+        # The works alone: the camp's second round (spec 274) takes gold and bench time of its own.
+        summary = run_sim(*PLAYER, "--works", "--no-round")
         self.assertTrue(WORKS_KEYS <= set(summary), f"the works' keys: {sorted(summary)}")
         self.assertGreater(summary["trips"], 0, "the bench went on trips")
         self.assertGreater(sum(summary["hauled"].values()), 0, "and brought hauls home")
@@ -80,10 +82,11 @@ class WorksInARunTest(unittest.TestCase):
         )
         paid = sum(price for price, hours in zip(PRICES, stages) if hours is not None)
         salvaged = summary["salvaged"]["firebrick"]
+        given = summary["request_materials"]["firebrick"]
         self.assertEqual(
             summary["firebrick"] + paid,
-            summary["batches"] * BATCH + salvaged,
-            "every brick, fired or salvaged, held or paid",
+            summary["batches"] * BATCH + salvaged + given,
+            "every brick, fired, salvaged or given for a request, held or paid",
         )
         rows = summary["series"]
         self.assertEqual(len(rows), HOURS // 2, "a row every two hours")
@@ -93,7 +96,7 @@ class WorksInARunTest(unittest.TestCase):
         self.assertEqual(rows[-1]["beacon"], sum(1 for h in stages if h is not None), "stage")
         self.assertEqual(rows[-1]["firebrick"], summary["firebrick"], "the store at the end")
         # The same hours looked at every eight: long trips, so far fewer of them.
-        eight = run_sim(*PLAYER, "--works", "--works-look=8")
+        eight = run_sim(*PLAYER, "--works", "--no-round", "--works-look=8")
         self.assertLess(eight["trips"] * 2, summary["trips"], "a look every 8 hours sends fewer")
         # And without --works the summary is the one dev printed before.
         plain = run_sim(*PLAYER)

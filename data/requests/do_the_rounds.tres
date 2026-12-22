@@ -9,6 +9,6 @@ line = "The healer asks the party to see to every errand in {area}."
 kind = 3
 count = 10
 weight = 2
-gold_kills = 140
+gold_kills = 215
 material = &"firebrick"
 material_count = 5

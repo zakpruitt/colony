@@ -6,7 +6,7 @@ extends SceneTree
 ##      [--area=claypits] [--spend-talents=true] [--winding=true] [--travel=true] [--series=E]
 ##      [--recruit=true] [--farm=mossy_hollow] [--rotate=true] [--gather=true]
 ##      [--save=<file>] [--write-save=<file>] [--stop-beaten=ember_deep] [--pet=gloop]
-##      [--buy-looks=true] [--works=true] [--works-look=H]
+##      [--buy-looks=true] [--works=true] [--works-look=H] [--no-knacks=true] [--no-round=true]
 ## or, more simply: python tools/dev.py sim --seed=1 --minutes=10
 ##
 ## With --buy-upgrades the run buys the cheapest upgrade it can afford whenever it can.
@@ -68,7 +68,15 @@ extends SceneTree
 ## by resource), "salvaged" (the material the hauls collected found, by material id), "batches"
 ## (fired), "firebrick" (in the store at the end), "kiln_levels" and
 ## "beacon_stages" (the real hours each level or stage was built, null if never); each row of
-## --series gains "firebrick" (in the store) and "beacon" (the stages built).
+## --series gains "firebrick" (in the store) and "beacon" (the stages built). It plays the camp's
+## second round too, as [RoundPlayer] says, and the summary gains "finds" (by find id),
+## "find_gold", "tonics" (every tonic the store took in), "apothecary_levels", "draughts" (poured,
+## by id), "draught_hours" (real hours one ran), "requests" (handed in, by kind),
+## "requests_dismissed", "request_gold" and "request_materials" (by material); each row of
+## --series gains "tonics" (in the store) and "draught" (the one running, or empty). With
+## --no-knacks no class has a knack (each hero still goes where its knack would be); with
+## --no-round the run plays none of the round: no knack, no find, no apothecary, no draught, no
+## hand-in or take-down. Both are for comparing runs, and need --works.
 ## The summary is printed on one line that starts with "[sim] ".
 
 ## Ticks between two looks at the classes waiting at camp under --recruit, and at the heroes and
@@ -135,7 +143,12 @@ func _init() -> void:
 	# dev.py refuses a look of no time; one under a tick here is a look every tick.
 	var works: WorksPlayer = null
 	if options.has("works"):
-		works = WorksPlayer.new(_option(options, "works-look", "2").to_float(), rotating)
+		var playing: bool = not options.has("no-round")
+		works = WorksPlayer.new(_option(options, "works-look", "2").to_float(), rotating, playing)
+		if options.has("no-knacks") or not playing:
+			RoundPlayer.leave_out_knacks()
+		if not playing:
+			RoundPlayer.leave_out_finds()
 	var stop_beaten := StringName(_option(options, "stop-beaten", ""))
 	var span: float = _option(options, "series", "0").to_float()
 	if options.has("series") and span <= 0.0:
@@ -633,7 +646,9 @@ class GatherPlayer:
 ## the Colony's next rank is shortest of, else of the one the party holds least of. Under --rotate
 ## a benched hero below the cap is kept at camp once the four going down are capped, so the
 ## rotation can send it down. Then the kiln's next level is built if it can be paid, its queue
-## filled, and the Beacon's next stages raised while the store pays them.
+## filled, and the Beacon's next stages raised while the store pays them. The camp's second round
+## is played at the same look by [member second_round] ([RoundPlayer]), which also sends a hero
+## to its knack area where that area's resource is short.
 class WorksPlayer:
 	const KILN: StringName = &"kiln"
 	const BEACON: StringName = &"beacon"
@@ -652,15 +667,21 @@ class WorksPlayer:
 	var kiln_levels: Array = []
 	## The real hours each stage of the Beacon was raised, null until it is.
 	var beacon_stages: Array = []
+	## The second round's play and counts.
+	var second_round: RoundPlayer
+	## The material a salvage find collected at the last look went to: hauls are only collected
+	## at a look, and a workshop built on its step is built after them.
+	var _salvage: StringName = &""
 	## The trip each hero is sent on.
 	var _trip: StringName = &""
 	var _rotating: bool = false
 	## How many of the --series rows have been given the works' columns.
 	var _rows: int = 0
 
-	func _init(look_hours: float, rotating: bool) -> void:
+	func _init(look_hours: float, rotating: bool, playing: bool) -> void:
 		look_ticks = maxi(GamePace.ticks_in(look_hours * 3600.0), 1)
 		_rotating = rotating
+		second_round = RoundPlayer.new(playing)
 		for id: StringName in Content.trip_ids():
 			if _trip == &"" or Content.trip(id).ticks() <= look_ticks:
 				_trip = id
@@ -671,10 +692,11 @@ class WorksPlayer:
 		kiln_levels.resize(Content.workshop(KILN).levels())
 		beacon_stages.resize(Content.great_work(BEACON).stages())
 
-	## Collects, builds, queues, raises and sends, as the class says; true when the kiln's next
-	## level is asked for.
+	## Collects, builds, queues, raises, plays the round and sends, as the class says; true when
+	## the kiln's or the apothecary's next level is asked for.
 	func look(sim: Simulation) -> bool:
 		var gathering: Gathering = sim.gathering
+		_salvage = TripRules.salvaged(sim.works)
 		# What the party will hold once this look's hauls are collected, before the kiln is fed.
 		var held: Dictionary[StringName, int] = {}
 		for resource: StringName in Content.resource_ids():
@@ -692,30 +714,42 @@ class WorksPlayer:
 			free.append(hero)
 		var works: Works = sim.works
 		var building: bool = works.can_build(KILN)
+		var kiln_gold: int = 0
 		if building:
+			kiln_gold = Content.workshop(KILN).level_gold[works.level(KILN)]
 			works.build(KILN)
-		_feed(sim, held)
+		if second_round.build(sim, kiln_gold):
+			building = true
+		_feed(sim, held, KILN)
+		if second_round.playing:
+			_feed(sim, held, RoundPlayer.APOTHECARY)
 		for i: int in Content.great_work(BEACON).stages() - works.stage(BEACON):
 			works.raise(BEACON)
+		second_round.play(sim)
 		var area: StringName = _area(sim, held)
+		var next: StringName = GatherPlayer._next_colony_rank(sim)
 		for hero: Hero in free:
-			if area != &"" and not _kept_for_rotation(sim, hero):
-				gathering.send(hero.id, area, _trip)
+			if _kept_for_rotation(sim, hero):
+				continue
+			var to: StringName = second_round.area_for(sim, hero, held, area, next)
+			if to != &"":
+				gathering.send(hero.id, to, _trip)
 		return building
 
-	## Fills the kiln's queue from [param held], and takes what the batches cost out of it.
-	static func _feed(sim: Simulation, held: Dictionary[StringName, int]) -> void:
-		var level: int = sim.works.level(KILN)
+	## Fills workshop [param id]'s queue from [param held], and takes what the batches cost out
+	## of it.
+	static func _feed(sim: Simulation, held: Dictionary[StringName, int], id: StringName) -> void:
+		var level: int = sim.works.level(id)
 		if level == 0:
 			return
-		var kiln: WorkshopDef = Content.workshop(KILN)
-		for i: int in kiln.level_holds[level - 1] - sim.works.held(KILN):
-			for resource: StringName in kiln.inputs:
-				if held[resource] < kiln.inputs[resource]:
+		var shop: WorkshopDef = Content.workshop(id)
+		for i: int in shop.level_holds[level - 1] - sim.works.held(id):
+			for resource: StringName in shop.inputs:
+				if held[resource] < shop.inputs[resource]:
 					return
-			for resource: StringName in kiln.inputs:
-				held[resource] -= kiln.inputs[resource]
-			sim.works.queue(KILN)
+			for resource: StringName in shop.inputs:
+				held[resource] -= shop.inputs[resource]
+			sim.works.queue(id)
 
 	## Counts what [param events], drained after a step, tell of the works, and gives each new
 	## row of [param series] the store's firebrick and the Beacon's stage.
@@ -729,27 +763,21 @@ class WorksPlayer:
 				SimEvent.Kind.TRIP_FIND:
 					var find: FindDef = Content.find(Content.find_ids()[event.target_id])
 					if find.kind == FindDef.Kind.MATERIAL:
-						salvaged[String(_salvage_material(sim))] += event.amount
+						salvaged[String(_salvage)] += event.amount
 				SimEvent.Kind.BATCH_FIRED:
-					batches += 1
+					if Content.workshop_ids()[event.source_id] == KILN:
+						batches += 1
 				SimEvent.Kind.WORKSHOP_BUILT:
 					if Content.workshop_ids()[event.source_id] == KILN:
 						kiln_levels[event.amount - 1] = _hours(sim)
 				SimEvent.Kind.GREAT_WORK_RAISED:
 					if Content.great_work_ids()[event.source_id] == BEACON:
 						beacon_stages[event.amount - 1] = _hours(sim)
+		second_round.hear(sim, events, series, _salvage)
 		while _rows < series.rows.size():
 			series.rows[_rows]["firebrick"] = sim.works.material(_firebrick())
 			series.rows[_rows]["beacon"] = sim.works.stage(BEACON)
 			_rows += 1
-
-	## The material a salvage find collected now went to: the output of the built workshop first
-	## in [method Content.workshop_ids], as [Gathering] pays it.
-	static func _salvage_material(sim: Simulation) -> StringName:
-		for workshop_id: StringName in Content.workshop_ids():
-			if sim.works.level(workshop_id) > 0:
-				return Content.workshop(workshop_id).output
-		return &""
 
 	## Adds what the works did to [param summary].
 	func tell(sim: Simulation, summary: Dictionary) -> void:
@@ -760,6 +788,7 @@ class WorksPlayer:
 		summary["firebrick"] = sim.works.material(_firebrick())
 		summary["kiln_levels"] = kiln_levels
 		summary["beacon_stages"] = beacon_stages
+		second_round.tell(summary)
 
 	## The open area the bench is sent to (see the class), [param held] being what the party
 	## holds once the look's hauls are in and the kiln fed; empty with none open.

@@ -43,9 +43,9 @@ const KNACK_HAULS: Dictionary[int, Array] = {
 }
 ## R2's table: id to name, weight, kind and amount.
 const FINDS: Dictionary[StringName, Array] = {
-	&"purse": ["A lost purse", 50, FindDef.Kind.GOLD, 20],
+	&"purse": ["A lost purse", 50, FindDef.Kind.GOLD, 200],
 	&"windfall": ["A windfall", 35, FindDef.Kind.HAUL, 50],
-	&"salvage": ["Salvage", 15, FindDef.Kind.MATERIAL, 2],
+	&"salvage": ["Salvage", 35, FindDef.Kind.MATERIAL, 2],
 }
 ## The longest class name, as a hero is named in a tale.
 const LONGEST_HERO: String = "the Witch Doctor"
@@ -224,7 +224,7 @@ static func _many_trips(sim: Simulation, id: int, count: int, first: int) -> Dic
 
 
 func test_r3_finding() -> void:
-	var chances: Array[float] = [0.2, 0.35, 0.5]
+	var chances: Array[float] = [0.35, 0.5, 0.65]
 	for i: int in 3:
 		var trip: TripDef = Content.trip(([SHORT, DAY, LONG] as Array[StringName])[i])
 		assert_almost_eq(trip.find_chance, chances[i], 0.0001, "%s's chance" % trip.id)
@@ -235,10 +235,10 @@ func test_r3_finding() -> void:
 		assert_true(" ".join(bad.validate()).contains("find_chance"), "%s is refused" % wrong)
 	var sim: Simulation = _benched_game()
 	var ranger: int = _of_class(sim, &"ranger").id
-	# No workshop built: about half find something, and none of it salvage.
+	# No workshop built: about two in three find something, and none of it salvage.
 	var found: Dictionary = _many_trips(sim, ranger, 400, 1000)
 	var finds: int = 400 - (found.get("", 0) as int)
-	assert_between(finds, 160, 240, "about half of 400 long trips find something")
+	assert_between(finds, 220, 300, "about 260 of 400 long trips find something")
 	assert_eq(found.get("salvage", 0) as int, 0, "no salvage with no workshop built")
 	assert_between(
 		(found.get("purse", 0) as int) / float(finds), 0.45, 0.72, "a purse near 50 in 85"
@@ -247,9 +247,9 @@ func test_r3_finding() -> void:
 	sim.works.restore_workshop(&"kiln", 1, 0, 0, 0)
 	found = _many_trips(sim, ranger, 400, 9000)
 	finds = 400 - (found.get("", 0) as int)
-	assert_between(finds, 160, 240, "about half again")
+	assert_between(finds, 220, 300, "about 260 again")
 	var shares: Dictionary[String, Array] = {
-		"purse": [0.4, 0.6], "windfall": [0.25, 0.45], "salvage": [0.07, 0.24]
+		"purse": [0.32, 0.52], "windfall": [0.19, 0.39], "salvage": [0.19, 0.39]
 	}
 	for id: String in shares:
 		var share: float = (found.get(id, 0) as int) / float(finds)
@@ -409,12 +409,12 @@ func test_r5_given_when_collected() -> void:
 	var sim: Simulation = _benched_game()
 	var ranger: int = _of_class(sim, &"ranger").id
 	var gold: int = sim.party.gold
-	# A purse: gold worth 20 kills of the party's stage.
+	# A purse: gold worth 200 kills of the party's stage.
 	_only_find(&"purse")
 	_end_trip(sim, ranger, MOSSY, LONG, 36, 500)
-	var purse: int = _kills_gold(sim, 20)
+	var purse: int = _kills_gold(sim, 200)
 	assert_eq(sim.gathering.find_of(ranger), &"purse", "back with a purse")
-	assert_eq(sim.gathering.find_amount_of(ranger), purse, "worth 20 kills here")
+	assert_eq(sim.gathering.find_amount_of(ranger), purse, "worth 200 kills here")
 	var told: Array = _collect(sim, ranger, 501)
 	assert_eq(told, [[SimEvent.Kind.TRIP_COLLECTED, 36], [SimEvent.Kind.TRIP_FIND, purse]], "told")
 	assert_eq(sim.party.gold, gold + purse, "the purse's gold given")

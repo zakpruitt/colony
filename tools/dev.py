@@ -24,7 +24,8 @@
                             [--buy-upgrades] [--timeline] [--spend-talents] [--winding]
                             [--travel] [--recruit] [--farm=AREA] [--rotate] [--gather]
                             [--save=FILE] [--write-save=FILE] [--stop-beaten=AREA]
-                            [--pet=ID] [--works] [--works-look=H] [--series=E] [--table]
+                            [--pet=ID] [--works] [--works-look=H] [--no-knacks] [--no-round]
+                            [--series=E] [--table]
                                          run the simulation headless, print a JSON summary
                                          (--table: its rows every E minutes as text)
 
@@ -1712,6 +1713,12 @@ def command_sim(args: argparse.Namespace) -> int:
                 print(f"--works-look must be above 0 real hours, not {args.works_look:g}")
                 return 1
             options.append(f"--works-look={args.works_look:g}")
+    for name, given in (("--no-knacks", args.no_knacks), ("--no-round", args.no_round)):
+        if given and not args.works:
+            print(f"{name} leaves out part of the round --works plays: give --works too")
+            return 1
+        if given:
+            options.append(f"{name}=true")
     if args.save is not None:
         options.append(f"--save={Path(args.save).resolve()}")
     if args.write_save is not None:
@@ -1766,6 +1773,13 @@ SIM_TABLE_WORKS: list[tuple[str, Callable[[dict], str]]] = [
 ]
 
 
+# And after those, when the rows hold the second round.
+SIM_TABLE_ROUND: list[tuple[str, Callable[[dict], str]]] = [
+    ("tonics", lambda row: str(row["tonics"])),
+    ("draught", lambda row: row["draught"] or "none"),
+]
+
+
 # The column `sim --table` adds after the levels when the rows list the bench (`--recruit`).
 SIM_TABLE_BENCH: tuple[str, Callable[[dict], str]] = (
     "bench",
@@ -1780,6 +1794,8 @@ def sim_table(summary: dict) -> str:
         columns.insert(4, SIM_TABLE_BENCH)
     if summary["series"] and "firebrick" in summary["series"][0]:
         columns += SIM_TABLE_WORKS
+    if summary["series"] and "tonics" in summary["series"][0]:
+        columns += SIM_TABLE_ROUND
     cells = [[name for name, _ in columns]]
     cells += [[cell(row) for _, cell in columns] for row in summary["series"]]
     widths = [max(len(line[i]) for line in cells) for i in range(len(columns))]
@@ -1794,6 +1810,8 @@ def sim_table(summary: dict) -> str:
             lines.append(f"{name} {sim_hours(value)}")
     if "kiln_levels" in summary:
         lines += sim_works_lines(summary)
+    if "apothecary_levels" in summary:
+        lines += sim_round_lines(summary)
     return "\n".join(lines)
 
 
@@ -1805,6 +1823,24 @@ def sim_works_lines(summary: dict) -> list[str]:
     hauled = ", ".join(f"{name} {count}" for name, count in summary["hauled"].items())
     lines.append(f"trips {summary['trips']} (hauled {hauled})")
     lines.append(f"batches {summary['batches']}, firebrick held {summary['firebrick']}")
+    return lines
+
+
+def sim_round_lines(summary: dict) -> list[str]:
+    """What the camp's second round came to, after the works' lines."""
+    lines = [
+        f"apothecary_level {i} {sim_hours(h)}" for i, h in enumerate(summary["apothecary_levels"], 1)
+    ]
+    lines.append(f"tonics {summary['tonics']}")
+    poured = ", ".join(f"{name} {count}" for name, count in summary["draughts"].items())
+    lines.append(f"draughts {poured}")
+    lines.append(f"draught_hours {summary['draught_hours']:.2f}")
+    found = ", ".join(f"{name} {count}" for name, count in summary["finds"].items())
+    lines.append(f"finds {found}, find_gold {summary['find_gold']}")
+    handed = ", ".join(f"{name} {count}" for name, count in summary["requests"].items())
+    lines.append(f"requests {handed}, request_gold {summary['request_gold']}")
+    given = ", ".join(f"{name} {count}" for name, count in summary["request_materials"].items())
+    lines.append(f"requests_dismissed {summary['requests_dismissed']}, request_materials {given}")
     return lines
 
 
@@ -2058,6 +2094,17 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         metavar="H",
         help="with --works, look every H real hours instead of every two",
+    )
+    sim.add_argument(
+        "--no-knacks",
+        action="store_true",
+        help="with --works, give no class a knack (each hero still goes where its knack would be)",
+    )
+    sim.add_argument(
+        "--no-round",
+        action="store_true",
+        help="with --works, play none of the second round: no knack, find, apothecary, draught or"
+        " hand-in",
     )
     sim.add_argument("--save", metavar="FILE", help="start from this save (JSON) instead")
     sim.add_argument("--write-save", metavar="FILE", help="write the save of the run's end here")

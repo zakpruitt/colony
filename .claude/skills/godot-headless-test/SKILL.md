@@ -159,6 +159,9 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   thousandth (1.512 here, 1.513 on CI) and failed eight monsters on CI alone. Hash what the test is about
   (poses to a hundredth, as `test_161` does; floored pixels), never a running clock; when CI fails a hash
   that passes locally, print the hashed lines in a throwaway commit and compare them line by line.
+- `pow()` itself rounds its last digit differently on the two, so a long run's gold drifts: seed 2 over 27
+  real hours ended a coin apart in 180,300 with every other number the same (spec 274). A digest of a run
+  of more than about 18 hours rounds the gold and leaves out `state_hash`, which holds it.
 - A fingerprint that writes a dictionary's `StringName` keys sorts them by `String(a) < String(b)`:
   `a < b` on two `StringName`s compares where the names are interned, so the order (and the hash) moves
   with whichever tests ran first in the process. Spec 199's stage-list walk passed alone and failed among

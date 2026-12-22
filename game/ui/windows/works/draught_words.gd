@@ -66,13 +66,13 @@ static func gives_for(def: DraughtDef) -> String:
 
 
 ## How long [param def] runs, in real time: [code]2 hours[/code], [code]1 hour[/code],
-## [code]45 minutes[/code], [code]1:30[/code].
+## [code]45 minutes[/code], [code]2 h 40 min[/code].
 static func span(def: DraughtDef) -> String:
 	var minutes: int = roundi(GamePace.real_of_ticks(def.ticks()) / 60.0)
 	if minutes < 60:
 		return "1 minute" if minutes == 1 else "%d minutes" % minutes
 	if minutes % 60 != 0:
-		return "%d:%02d" % [minutes / 60, minutes % 60]
+		return "%d h %d min" % [minutes / 60, minutes % 60]
 	return "1 hour" if minutes == 60 else "%d hours" % (minutes / 60)
 
 

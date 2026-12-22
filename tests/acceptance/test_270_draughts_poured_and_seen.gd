@@ -16,10 +16,10 @@ const LUCKY: StringName = &"lucky_draught"
 const WISE: StringName = &"wise_draught"
 const NAMES: Array[String] = ["Keen draught", "Stout draught", "Lucky draught", "Wise draught"]
 const GIVES: Array[String] = [
-	"Damage and healing +10% for 2 hours",
-	"Maximum health +10% for 2 hours",
-	"Gold +15% for 2 hours",
-	"Experience +15% for 2 hours",
+	"Damage and healing +10% for 2 h 40 min",
+	"Maximum health +10% for 2 h 40 min",
+	"Gold +5% for 2 h 40 min",
+	"Experience +15% for 2 h 40 min",
 ]
 ## Each draught's colour, from the UI's list.
 const COLOURS: Dictionary[StringName, StringName] = {
@@ -81,7 +81,7 @@ func test_r1_on_the_works_tab() -> void:
 		var id: StringName = Content.draught_ids()[i]
 		assert_eq(panel.name_labels[i].text, NAMES[i], "%s: its name, in the data's order" % id)
 		assert_eq(panel.gives_labels[i].text, GIVES[i], "%s: what it gives" % id)
-		assert_eq(panel.pour_buttons[i].text, "6 tonics", "%s: its price" % id)
+		assert_eq(panel.pour_buttons[i].text, "12 tonics", "%s: its price" % id)
 		assert_true(panel.pour_buttons[i].offers, "%s: gold, the store holds it" % id)
 		assert_false(panel.pour_buttons[i].disabled, "%s: on" % id)
 		assert_not_null(panel.pictures[i].texture, "%s: its picture" % id)
@@ -109,7 +109,7 @@ func test_r1_on_the_works_tab() -> void:
 	for i: int in 4:
 		assert_true(panel.pour_buttons[i].disabled, "short: off")
 		assert_false(panel.pour_buttons[i].offers, "short: not gold")
-		_says(panel.needs_labels[i], "Needs 4 more tonics", UiColours.SOFT, "the needs line")
+		_says(panel.needs_labels[i], "Needs 10 more tonics", UiColours.SOFT, "the needs line")
 		assert_gt(
 			panel.needs_labels[i].get_global_rect().position.y,
 			panel.pour_buttons[i].get_global_rect().position.y,
@@ -130,7 +130,7 @@ func test_r2_pouring() -> void:
 	_click(main, panel.pour_buttons[0])
 	_frame(main, 1)
 	assert_eq(sim.draughts.running(), KEEN, "one press pours")
-	assert_eq(sim.works.material(TONIC), 54, "once")
+	assert_eq(sim.works.material(TONIC), 48, "once")
 	_frame(main, 0)
 	await _frames()
 	# One running: the first press asks, the second pours.
@@ -141,31 +141,31 @@ func test_r2_pouring() -> void:
 	_click(main, panel.pour_buttons[1])
 	_frame(main, 1)
 	assert_eq(sim.draughts.running(), STOUT, "the second pours")
-	assert_eq(sim.works.material(TONIC), 48, "paid")
+	assert_eq(sim.works.material(TONIC), 36, "paid")
 	_frame(main, 0)
-	assert_eq(panel.pour_buttons[1].text, "6 tonics", "worded as before")
+	assert_eq(panel.pour_buttons[1].text, "12 tonics", "worded as before")
 	# 3 seconds put it back.
 	_click(main, panel.pour_buttons[2])
 	_frame(main, 0)
 	assert_eq(panel.pour_buttons[2].text, "Pour over?", "asks")
 	for i: int in 3:
 		_frame(main, 0, 1.01)
-	assert_eq(panel.pour_buttons[2].text, "6 tonics", "3 s on: back")
+	assert_eq(panel.pour_buttons[2].text, "12 tonics", "3 s on: back")
 	_click(main, panel.pour_buttons[2])
 	_frame(main, 1)
 	assert_eq(sim.draughts.running(), STOUT, "a press after that asks again, and pours nothing")
 	# Another button puts it back.
 	_click(main, panel.pour_buttons[3])
 	_frame(main, 0)
-	assert_eq(panel.pour_buttons[2].text, "6 tonics", "another press: back")
+	assert_eq(panel.pour_buttons[2].text, "12 tonics", "another press: back")
 	_frame(main, 1)
 	assert_eq(sim.draughts.running(), STOUT, "nothing poured")
-	assert_eq(sim.works.material(TONIC), 48, "nothing paid")
+	assert_eq(sim.works.material(TONIC), 36, "nothing paid")
 	# A press anywhere else in the panel or the window puts it back.
 	assert_eq(panel.armed(), WISE, "(another draught's press asked for it)")
 	_click(main, panel.store_label)
 	assert_eq(panel.armed(), &"", "a press elsewhere in the panel: back")
-	assert_eq(panel.pour_buttons[3].text, "6 tonics", "worded as before")
+	assert_eq(panel.pour_buttons[3].text, "12 tonics", "worded as before")
 	_click(main, panel.pour_buttons[2])
 	assert_eq(panel.armed(), LUCKY, "asks")
 	_click(main, main.ui.windows.window(ShopWindow.ID).title_bar)
@@ -176,7 +176,7 @@ func test_r2_pouring() -> void:
 	_frame(main, 1)
 	_frame(main, 1)
 	assert_eq(sim.draughts.running(), STOUT, "two presses in one tick: nothing poured")
-	assert_eq(sim.works.material(TONIC), 48, "nothing paid")
+	assert_eq(sim.works.material(TONIC), 36, "nothing paid")
 	assert_eq(panel.armed(), LUCKY, "it asks")
 	# The store falling short while it asks puts it back at once.
 	sim.works.restore_material(TONIC, 5)
@@ -308,10 +308,10 @@ func test_r4_told() -> void:
 	var sim: Simulation = main.simulation
 	for i: int in 30:
 		_frame(main, 1)
-	sim.works.restore_material(TONIC, 6)
+	sim.works.restore_material(TONIC, 12)
 	sim.draughts.pour(KEEN)
 	_frame(main, 1)
-	var poured: String = "A keen draught is poured: damage and healing +10% for 2 hours."
+	var poured: String = "A keen draught is poured: damage and healing +10% for 2 h 40 min."
 	assert_eq(main.hud.journal.sentence_of(0), poured, "the pour, in the journal")
 	assert_eq(main.hud.journal.ticker_text(), poured, "and on the ticker")
 	sim.draughts.restore(KEEN, 1)
@@ -324,7 +324,7 @@ func test_r4_told() -> void:
 	var away := Simulation.new(7)
 	away.expedition.travel.open[OLD_CRYPT] = true
 	away.works.restore_workshop(APOTHECARY, 1, 1, BATCH_LONG, 0)
-	away.works.restore_material(TONIC, 6)
+	away.works.restore_material(TONIC, 12)
 	away.draughts.restore(LUCKY, 10)
 	var replay := AwayReplay.new(away, 60.0)
 	while not replay.run(1_000_000_000):
@@ -359,7 +359,7 @@ func test_r5_counted() -> void:
 	saved.step()
 	saved.drain_events()
 	saved.works.restore_workshop(APOTHECARY, 1, 1, BATCH_LONG, 0)
-	saved.works.restore_material(TONIC, 6)
+	saved.works.restore_material(TONIC, 12)
 	var main: Main = _main_of(saved, ROOM_LARGE)
 	var shop: ShopWindow = main.hud.shop
 	assert_eq(shop.works_waiting(), 1, "a draught can be poured: 1 waits")

@@ -9,6 +9,6 @@ line = "The elders say the champions of {area} grow too bold."
 kind = 1
 count = 5
 weight = 2
-gold_kills = 160
+gold_kills = 240
 material = &"firebrick"
 material_count = 5
