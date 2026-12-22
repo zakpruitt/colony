@@ -1,8 +1,9 @@
 # 283 — The Camp before it is built
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, third round
 - **Depends on:** 254, 256, 273, 276, 280, 282
+- **Pull request:** [#284](https://github.com/zakpruitt/colony/pull/284)
 
 ## Intent
 
