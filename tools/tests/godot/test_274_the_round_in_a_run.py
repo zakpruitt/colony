@@ -113,7 +113,8 @@ class RoundInARunTest(unittest.TestCase):
     def test_r1_without_works_the_run_is_unchanged(self) -> None:
         plain = run_sim(*PLAYER)
         self.assertFalse(ROUND_KEYS & set(plain), "no round keys without --works")
-        self.assertEqual(digest(plain), PLAYER_SHA, "the same summary as before spec 274")
+        told = json.dumps(plain, sort_keys=True)
+        self.assertEqual(digest(plain), PLAYER_SHA, f"the same summary as before spec 274: {told}")
 
     def test_r2_the_summary_tells_it(self) -> None:
         summary = self.summary
