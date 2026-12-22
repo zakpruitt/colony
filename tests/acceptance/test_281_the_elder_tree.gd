@@ -122,6 +122,22 @@ func _check_raised(main: Main, tree: CampTree) -> void:
 	assert_true(main.hud.shop.moment.holds("Young tree"), "and a banner names the stage")
 
 
+func test_r3_nothing_is_written_over_what_stands() -> void:
+	var main: Main = _with_tree(4, 0, 1, ROOM_SMALL)
+	var tree: CampTree = await _see_tree(main)
+	var scene: CampScene = main.hud.shop.campsite
+	assert_true(scene.party_line.visible, "said as the Camp opens")
+	scene.pan_to(CampSpots.at(TREE))
+	_frame(main, 0)
+	await _frames()
+	assert_gt(scene.pan, 0.0, "setup: slid along")
+	assert_false(scene.party_line.visible, "not over the Beacon's lamp")
+	assert_false(scene.rank_plate.get_rect().intersects(tree.box.get_rect()), "nor the rank")
+	scene.look_from_start()
+	_frame(main, 0)
+	assert_true(scene.party_line.visible, "back at the start")
+
+
 func test_r4_on_the_works_tab() -> void:
 	var main: Main = _with_tree(0, 0, 0)
 	assert_false(main.hud.shop.works.works_offered().has(TREE), "not before the apothecary")

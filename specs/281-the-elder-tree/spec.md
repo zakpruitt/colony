@@ -32,6 +32,7 @@ to see and changes no number of the fight, the gold or the XP.
   crown, and at stage 4 petals fall from it. Its box's tip says the stage and what the next costs, a click
   opens the Works tab on it, a bar at its foot is the tonics held against the next stage, and a stage raised
   while the Camp is open swells and is announced with its picture, all as the Beacon's.
+  Slid along, the scene hides the line saying where the party is, which would cross the Beacon's lamp.
 - **R4. On the Works tab.** Its panel is the Beacon's, with its own pictures: a column a stage, the next one's
   button gold when the store can pay. It is in the row once the apothecary is built, and what can be raised
   counts on the Camp button as the Beacon does.

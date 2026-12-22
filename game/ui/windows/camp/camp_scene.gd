@@ -626,6 +626,7 @@ func _panned() -> void:
 	board.place()
 	trader.place()
 	pets.place()
+	party_line.visible = pan <= 0.0  # slid along, the Beacon's lamp is behind it
 	_show_arrows()
 	queue_redraw()
 
