@@ -13,7 +13,7 @@ const HAUL: int = 60
 
 ## A game with every area open, the kiln and apothecary at level 2, no resources, two on the
 ## bench and the board open with its first request [param progress] along.
-func _camp(room: Vector2i = ROOM_SMALL) -> Main:
+func _stocked_works(room: Vector2i = ROOM_SMALL) -> Main:
 	var main: Main = _main(room)
 	var sim: Simulation = main.simulation
 	for area: StringName in Content.area_ids():
@@ -32,7 +32,7 @@ func _half(ticks: int) -> int:
 
 
 func test_r1_the_strip_says_how_far_each_thing_is() -> void:
-	var main: Main = _camp()
+	var main: Main = _stocked_works()
 	var sim: Simulation = main.simulation
 	var fire: int = Content.workshop(KILN).batch_ticks(2)
 	sim.works.restore_workshop(KILN, 2, 1, _half(fire), 0)
@@ -59,7 +59,7 @@ func test_r1_the_strip_says_how_far_each_thing_is() -> void:
 
 
 func test_r2_a_tile_that_waits_is_gold_and_goes_there() -> void:
-	var main: Main = _camp()
+	var main: Main = _stocked_works()
 	var sim: Simulation = main.simulation
 	await _opened_camp(main)
 	var shop: ShopWindow = main.hud.shop
@@ -90,7 +90,7 @@ func test_r2_a_tile_that_waits_is_gold_and_goes_there() -> void:
 
 
 func test_r3_one_button_collects_and_sends_again() -> void:
-	var main: Main = _camp()
+	var main: Main = _stocked_works()
 	var sim: Simulation = main.simulation
 	await _opened_camp(main)
 	var button: UiButton = main.hud.shop.strip.button
@@ -125,7 +125,7 @@ func test_r3_one_button_collects_and_sends_again() -> void:
 
 
 func test_r4_bars_stand_in_the_camp() -> void:
-	var main: Main = _camp()
+	var main: Main = _stocked_works()
 	var sim: Simulation = main.simulation
 	var fire: int = Content.workshop(KILN).batch_ticks(2)
 	sim.works.restore_workshop(KILN, 2, 1, _half(fire), 0)
@@ -152,7 +152,7 @@ func test_r4_bars_stand_in_the_camp() -> void:
 
 
 func test_r5_the_workshop_shows_its_queue() -> void:
-	var main: Main = _camp()
+	var main: Main = _stocked_works()
 	var sim: Simulation = main.simulation
 	var def: WorkshopDef = Content.workshop(KILN)
 	sim.works.restore_workshop(KILN, 4, 1, _half(def.batch_ticks(4)), 20)
@@ -186,7 +186,7 @@ func test_r5_the_workshop_shows_its_queue() -> void:
 
 
 func test_r6_every_other_wait_has_a_bar() -> void:
-	var main: Main = _camp()
+	var main: Main = _stocked_works()
 	var sim: Simulation = main.simulation
 	sim.draughts.restore(&"keen_draught", _half(Content.draught(&"keen_draught").ticks()))
 	sim.gathering.restore(10, CLAYPITS, TRIP, _half(Content.trip(TRIP).ticks()), HAUL, false)
@@ -244,7 +244,7 @@ func test_r7_the_camp_has_a_rank() -> void:
 
 
 func test_r8_a_still_frame_costs_nothing() -> void:
-	var main: Main = _camp()
+	var main: Main = _stocked_works()
 	var sim: Simulation = main.simulation
 	sim.works.restore_workshop(KILN, 2, 1, _half(Content.workshop(KILN).batch_ticks(2)), 0)
 	var scene: CampScene = await _opened_camp(main)
