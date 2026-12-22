@@ -11,8 +11,8 @@ extends VBoxContainer
 ## batches held against what the level holds, and under it a bar for the batch in hand; the
 ## [constant QUEUE] button, a second that fills the queue ([member fill_button]) and the queue as
 ## slots ([QueueSlots]), with why the first is off between them; and the store and the batches made
-## at its foot, a thin bar to the next mark of use between them. At the right, one row a level, a tick for each
-## built and the next one's price.
+## at its foot, a thin bar to the next mark of use between them. At the right, one row a level, a
+## tick for each built and the next one's price.
 ##
 ## Its buttons ask [method Works.queue] and [method Works.build], once a tick however often they
 ## are pressed, and only while they offer and it shows. It words only when [method refresh] is
