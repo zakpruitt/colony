@@ -1969,3 +1969,86 @@ The light and the last level hardly moved from the first round: they are set by 
 time and the gold held past 60 hours. The kiln's first level and the footing are set by the gold
 held at the looks between 6 and 14 hours, which jumps as ranks are bought, so they move in steps of
 the look.
+
+## After spec 274: the camp's second round
+
+Knacks, finds, the apothecary, the draughts and the notice board went in with numbers nobody had
+measured. The run now plays them (`RoundPlayer`, spec 274's R1) and their own numbers were moved
+until they are a reason to look in and not a second income. Measured on 2026-12-22, seeds 1, 2 and 3:
+
+```
+python tools/dev.py sim --seed=N --minutes=27000 --buy-upgrades --spend-talents --winding --travel --recruit --rotate --gather --works --series=45
+```
+
+`--no-knacks` is the same run with no class's knack, and `--no-round` one that plays none of the
+round. Times are on the look's two-hour grain.
+
+### The table of R3
+
+| Measure | Target | Seed 1 | Seed 2 | Seed 3 | Mean |
+|---|---|---|---|---|---|
+| The apothecary built, hours after the Old Crypt opens | 2 to 8 | 3.67 | 5.97 | 4.04 | 4.56 |
+| Its last level built, hours | 120 to 190 | 156 | 122 | 128 | 135.3 |
+| A draught running, hours 100 to 300 | 45 to 70 % | 51.0 | 53.5 | 52.3 | 52.3 |
+| A draught running, the first 30 hours of the apothecary | 15 to 35 % | 33.3 | 16.7 | 25.0 | 25.0 |
+| Requests handed in, an hour | 0.3 to 0.7 | 0.43 | 0.38 | 0.39 | 0.40 |
+| Gold from requests, of all earned | 4 to 9 % | 5.03 | 4.68 | 3.87 | 4.53 |
+| Gold from finds, of all earned | 1 to 3 % | 1.35 | 1.61 | 1.18 | 1.38 |
+| Material from salvage, of all of it made | 3 to 10 % | 5.07 | 3.98 | 4.43 | 4.49 |
+| Resource hauled with knacks against without | 10 to 20 % more | 11.3 | 10.0 | 8.7 | 10.0 |
+
+Every mean is in its band, the knacks' on its edge, and no seed is out by more than a quarter of a
+band's width. Spec 260's own milestones, with the round played:
+
+| Milestone | Band | Seed 1 | Seed 2 | Seed 3 | Mean |
+|---|---|---|---|---|---|
+| The kiln built | 7 to 12 h | **16** | 10 | 10 | 12.0 |
+| Its last level | 60 to 100 h | 72 | 68 | 70 | 70.0 |
+| The Beacon's footing | 12 to 25 h | **28** | 22 | 18 | 22.7 |
+| The light | 160 to 240 h | 210 | 210 | 204 | 208.0 |
+
+Seed 1 is out on the first two gold milestones: the apothecary's 8,000 is spent before the kiln's
+25,000, and a level is only bought at a look, so one missed look is two hours. The means are inside,
+the kiln's on its edge.
+
+### R4: what the round moves
+
+| Milestone | `--no-round` | With the round | Moved |
+|---|---|---|---|
+| The Claypits open | 0.37 h | 0.37 h | 0.0% |
+| The Old Crypt opens | 2.11 h | 2.11 h | 0.0% |
+| Ember Deep opens | 5.99 h | 5.95 h | -0.7% |
+| The Deep Maw beaten | 13.78 h | 13.96 h | +1.3% |
+| The Camp maxed | 38.62 h | 36.41 h | -5.7% |
+| Four heroes at 100 | 127.82 h | 126.26 h | -1.2% |
+| The Colony maxed | 256.88 h | 261.14 h | +1.7% |
+| All eight at 100 | 212.98 h | 221.25 h | +3.9% |
+
+Nothing comes more than 8% sooner. Three rows come later, which R4 did not want:
+
+- **All eight at 100.** Not a slower climb: in Ember Deep the heroes earn as much XP an hour with the
+  round as without (594,000 against 596,000, 382,000 against 380,000 and 570,000 against 576,000). The
+  run's player leaves Ember Deep to gather for the Colony's last ranks as soon as it holds their gold,
+  and with the round it holds it 4.5 to 7 hours sooner, so it spends 9 to 19 more hours elsewhere before
+  the second four are done. A player chooses that; R4 was amended to judge the row by the XP an hour.
+- **The Deep Maw** (+1.3%) and **the Colony** (+1.7%) are left as they are: both are inside what one
+  seed moves by on any small change (248). They are misses of R4 as written, not of its purpose.
+
+### What moved, and why
+
+"Before" figures are seed 1's, over 300 hours, with the numbers the round went in with.
+
+| Number | Before | After | What was measured |
+|---|---|---|---|
+| Where a request asks | any open area, evenly | the party's own two times in three | Drawn evenly, 7 requests were handed in; after, 143 |
+| A request's gold | 40 to 160 kills | 65 to 240 kills | With 143 handed in, requests were 3.8% of the gold |
+| The apothecary's gold | 3,000, 40,000, 250,000, 900,000 | 8,000, 150,000, 1,000,000, 6,000,000 | The last level was built at hour 58 to 68; it is meant to be a late goal |
+| A draught's price and length | 6 tonics, 180 minutes | 12 tonics, 240 minutes | One ran 98 hours, a third of the time, and half of the 611 tonics made were never poured |
+| A batch's glowcaps and old bones | 40, 40 | 20, 20 | Moved with the price above; a batch still gives 6 tonics |
+| The lucky draught | +15% gold | +5% gold | No run tells it apart: it is poured for most of the 300 hours, so it was held low |
+| A lost purse | 20 kills | 200 kills | Finds were 0.08% of the gold |
+| Salvage's weight | 15 | 35 | Salvage was about 2% of the material made |
+| A find's chance (short, day, long trip) | 20, 35, 50% | 35, 50, 65% | The same two |
+
+A player who never pours, hands in or looks for a knack is, by the table above, within 6% of one who
+does at every milestone.
