@@ -1770,6 +1770,11 @@ SIM_TABLE_COLUMNS: list[tuple[str, Callable[[dict], str]]] = [
 SIM_TABLE_WORKS: list[tuple[str, Callable[[dict], str]]] = [
     ("firebrick", lambda row: str(row["firebrick"])),
     ("beacon", lambda row: str(row["beacon"])),
+]
+
+
+# And after those, when the rows hold the second round.
+SIM_TABLE_ROUND: list[tuple[str, Callable[[dict], str]]] = [
     ("tonics", lambda row: str(row["tonics"])),
     ("draught", lambda row: row["draught"] or "none"),
 ]
@@ -1789,6 +1794,8 @@ def sim_table(summary: dict) -> str:
         columns.insert(4, SIM_TABLE_BENCH)
     if summary["series"] and "firebrick" in summary["series"][0]:
         columns += SIM_TABLE_WORKS
+    if summary["series"] and "tonics" in summary["series"][0]:
+        columns += SIM_TABLE_ROUND
     cells = [[name for name, _ in columns]]
     cells += [[cell(row) for _, cell in columns] for row in summary["series"]]
     widths = [max(len(line[i]) for line in cells) for i in range(len(columns))]

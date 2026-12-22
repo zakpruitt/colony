@@ -2045,7 +2045,7 @@ Nothing comes more than 8% sooner. Three rows come later, which R4 did not want:
 | The apothecary's gold | 3,000, 40,000, 250,000, 900,000 | 8,000, 150,000, 1,000,000, 6,000,000 | The last level was built at hour 58 to 68; it is meant to be a late goal |
 | A draught's price and length | 6 tonics, 180 minutes | 12 tonics, 240 minutes | One ran 98 hours, a third of the time, and half of the 611 tonics made were never poured |
 | A batch's glowcaps and old bones | 40, 40 | 20, 20 | Moved with the price above; a batch still gives 6 tonics |
-| The lucky draught | +15% gold | +5% gold | No run tells it apart: it is poured for most of the 300 hours, so it was held low |
+| The lucky draught | +15% gold | +5% gold | No run tells it apart: it was 47 of the 49 draughts poured, so it was held low |
 | A lost purse | 20 kills | 200 kills | Finds were 0.08% of the gold |
 | Salvage's weight | 15 | 35 | Salvage was about 2% of the material made |
 | A find's chance (short, day, long trip) | 20, 35, 50% | 35, 50, 65% | The same two |
