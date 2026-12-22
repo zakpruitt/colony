@@ -1,9 +1,9 @@
 # 279 — The trader, in the simulation
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, second round
 - **Depends on:** 255, 258, 266, 271, 274
-- **Pull request:** —
+- **Pull request:** [#279](https://github.com/zakpruitt/colony/pull/279)
 
 ## Intent
 
