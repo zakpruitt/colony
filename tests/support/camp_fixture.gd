@@ -55,6 +55,17 @@ static func _bench_classes(sim: Simulation, class_ids: Array[StringName]) -> Arr
 	return ids
 
 
+## Opens [param main]'s Camp on [param page], laid out and read.
+func _camp_on(main: Main, page: ShopWindow.Page) -> ShopWindow:
+	var shop: ShopWindow = main.hud.shop
+	main.ui.windows.open_window(ShopWindow.ID)
+	shop.set_page(page)
+	for i: int in 3:
+		_frame(main, 0, TraderTab.READ_EVERY)
+		await _frames()
+	return shop
+
+
 ## [param main]'s Camp opened, laid out and drawn.
 func _opened_camp(main: Main) -> CampScene:
 	main.ui.windows.open_window(ShopWindow.ID)
