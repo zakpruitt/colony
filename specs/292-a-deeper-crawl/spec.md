@@ -3,7 +3,7 @@
 - **Status:** in progress, provisional
 - **Milestone:** Deepglow, second round
 - **Depends on:** 097, 099, 100, 101, 166, 194, 195, 262, 281
-- **Pull request:** —
+- **Pull request:** [#293](https://github.com/zakpruitt/colony/pull/293)
 
 ## Intent
 
