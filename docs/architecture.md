@@ -651,8 +651,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   while open, which keeps its own and asks `World.may_animate`; a swell or puff cut off as the
   Camp hides is ended (`stop`, on the visibility change). Two boxes tip the workshop's level and
   state (`WorkshopPanel.state_text`) and the keeper's batch time, and say `picked`, which shows the
-  Works tab on that workshop (`ShopWindow.show_work`). A button of the Works tab's row says
-  `WorksTab.row_chose`, and `ShopWindow` brings a work with a spot into view
+  Works tab on that workshop (`ShopWindow.show_work`). A name in a Works tab heading (`WorkNames`) says
+  `WorksTab.name_chose`, and `ShopWindow` brings a work with a spot into view
   (`CampScene.show_spot`, which keeps a workshop's whole room inside the view, `CampWorkshop.half_of`).
 - **The great works at camp** (specs 258, 281). `CampGreatWork` (`game/ui/windows/camp/camp_great_work.gd`)
   is what a great work standing in the scene is made of: its sheet (`SHEETS`, by id, a `plot` and a
@@ -672,7 +672,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   Beacon below stage 4 sets nothing. `ShopWindow`'s listener hears `GREAT_WORK_RAISED` too
   (`_raised`): fresh and open, `CampGreatWork.announce`: `swell` (which refreshes first) and a banner through
   `moment.announce_picture` with the new look, the stage's name and its line. On the Works tab the
-  Beacon is a work of the row once the kiln is built, its panel a `GreatWorkPanel` (below, "The
+  Beacon can be shown once the kiln is built, its panel a `GreatWorkPanel` (below, "The
   Works tab"); clicked in the scene it shows the tab on the Beacon.
 - **A camp with room** (spec 265, `game/ui/windows/camp/camp_pan.gd`): the camp reaches
   `CampScene.reach` sprite pixels right of the fire (`CampSpots.REACH`, 350, past the apothecary;
@@ -1128,16 +1128,18 @@ loads on either with the same progress.
   `TradeWords` words him everywhere. `CampReadings.TRADER` is a tile of the frame's watch only:
   `CampStrip.TILES` has no room for a seventh.
 - **The Works tab (specs 256, 266).** `WorksTab` (`game/ui/windows/works_tab.gd`) is the Camp's
-  fifth tab, view only, and keeps only a row and which panel shows. The row is one quiet
-  `UiButton` a work (`work_buttons`, as `works_offered()` has them): every workshop in
-  `Content.workshop_ids()` order, faint while its area is closed, then every great work in
-  `Content.great_work_ids()` order once `GreatWorkPanel.seen` (its maker, the workshop whose
-  `output` is its material, is built). The chosen one is `lit`; each carries a `UiBadge` (`tag_of`)
-  set by `mark`, which `ShopWindow._count_waits` calls with what `WorksTab.waiting` found. As the
+  fifth tab, view only, and keeps only which panel shows: the strip's tiles choose it. What can be
+  shown is `works_offered()`: the workshops in the order of the strip, the draughts, then
+  every great work in `Content.great_work_ids()` order once `GreatWorkPanel.seen` (its maker, the
+  workshop whose `output` is its material, is built). `named_with(work)` is the works the strip has
+  no tile for each of (the great works share one, a closed workshop has none): a panel's `WorkNames`
+  (`game/ui/windows/works/work_names.gd`) then stands in its heading's place, a quiet `UiButton` a
+  work, faint while closed, and a `UiBadge` on another that waits. What waits is set by `mark`,
+  which `ShopWindow._count_waits` calls with what `WorksTab.waiting` found. As the
   tab shows (`opening`, from `ShopWindow.set_page` and `_shown`, what waits counted first if stale)
   it chooses the first work that waits, else the one it last showed, else the first open workshop,
   else the first; `ShopWindow.show_work` shows it on a given work (the scene's kiln and Beacon).
-  Under a hairline, one panel a work, built once, only the chosen one visible and the only one
+  There is one panel a work, built once, only the chosen one visible and the only one
   `refresh` words; `worded` counts the frames it did. A great work's panel (`GreatWorkPanel`,
   `game/ui/windows/works/`) is its heading and stages built, a row a stage (`STAGE_TALL`, a
   `CheckMark`, the next stage's plain `UiButton` worded `stage_price`, later prices faint) and
@@ -1169,13 +1171,13 @@ loads on either with the same progress.
   `spent_line`, the away report's `ran_out_line`, `COLOURS` (a draught's colour from the Deepglow
   list), `picture` and `mark` (`pictures_draughts.png`, `draught_mark.png`), and `offered` (a
   workshop whose output a draught is priced in is built) and `waits` (offered, none running, the
-  store pays for the cheapest). The Works tab's row offers `DraughtsPanel.ID` between the
+  store pays for the cheapest). `works_offered` has `DraughtsPanel.ID` between the
   workshops and the great works once `offered`; its panel (`DraughtsPanel`) words through a
   `ShownValues` (the time at a real minute's grain) and asks `Draughts.pour` once a tick; with one
   running a press first arms its button (`OVER`) for `ARM_SECONDS`. `ShopWindow`'s listener hears
   `DRAUGHT_POURED` and `DRAUGHT_SPENT` (what waits is stale) and hands a pour to the panel to glint
-  and roll. `ShopWindow._count_waits` counts `waits` as one more and `WorksTab.mark` tags the
-  Draughts button. On the place plate the running draught is a frame piece, `DraughtMark`
+  and roll. `ShopWindow._count_waits` counts `waits` as one more and `WorksTab.mark` hears
+  it, so the tab opens there. On the place plate the running draught is a frame piece, `DraughtMark`
   (`game/ui/frame/`): `Hud` adds its `room()` to the note's room the plate keeps and hands it to
   `Countdown.show_road` as `beside`, so the countdown stands left of it. At the party, one node
   draws every mote: `World.draught_motes` (`DraughtMotes`, `game/effects/`), a child of the world

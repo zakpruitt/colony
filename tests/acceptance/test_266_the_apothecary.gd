@@ -138,61 +138,24 @@ func test_r2_its_own_words() -> void:
 # --- R3 ------------------------------------------------------------------------
 
 
-func test_r3_a_row_to_choose() -> void:
+func test_r3_a_work_to_choose() -> void:
 	var main: Main = _works_game(ROOM_LARGE, [EMBER_DEEP])
 	var sim: Simulation = main.simulation
 	var tab: WorksTab = await _open_tab(main)
 	var shop: ShopWindow = main.hud.shop
 	# The Beacon is not offered before the kiln is built.
 	assert_eq(tab.works_offered(), [KILN, APOTHECARY] as Array[StringName], "two works")
-	assert_eq(_row_texts(tab), ["Kiln", "Apothecary"] as Array[String], "two buttons")
 	tab.choose(BEACON)
 	assert_ne(tab.chosen(), BEACON, "the Beacon cannot be chosen unseen")
-	sim.works.restore_workshop(KILN, 1, 1, 1000, 0)
-	_frame(main, 0)
-	await _frames()
-	assert_eq(tab.works_offered(), [KILN, APOTHECARY, BEACON] as Array[StringName], "three")
-	assert_eq(_row_texts(tab), ["Kiln", "Apothecary", "The Beacon"] as Array[String], "in order")
-	assert_eq(tab.work_buttons.size(), 3, "a button a work")
-	# The underline moves with a click.
-	var row: Control = tab.work_buttons[0].get_parent() as Control
-	for work: StringName in [APOTHECARY, BEACON, KILN]:
-		await _frames()  # the panel shown last is laid out before the next click
-		_click(main, _button_of(tab, work))
-		_frame(main, 0)
-		assert_eq(tab.chosen(), work, "%s: chosen by a click" % work)
-		for i: int in tab.work_buttons.size():
-			var lit: bool = tab.works_offered()[i] == work
-			assert_eq(tab.work_buttons[i].lit, lit, "%s: only its button underlined" % work)
-			assert_true(tab.work_buttons[i].quiet, "a quiet button")
-	assert_lt(
-		row.get_global_rect().position.y, tab.workshop_panel(KILN).get_global_rect().position.y
-	)
-	# A closed area's workshop is faint, and still chosen by a click.
-	var apothecary: UiButton = _button_of(tab, APOTHECARY)
-	await _frames()
-	assert_eq(apothecary.text_drawn, UiColours.colour(UiColours.FAINT), "the Old Crypt closed")
-	assert_ne(_button_of(tab, KILN).text_drawn, UiColours.colour(UiColours.FAINT), "the kiln")
-	_click(main, apothecary)
-	assert_eq(tab.chosen(), APOTHECARY, "faint, still chosen")
-	# A tag on a work that waits, with 1; none on one that does not.
 	sim.works.restore_workshop(KILN, 1, 1, 1, 0)
+	_frame(main, 0)
+	assert_eq(tab.works_offered(), [KILN, APOTHECARY, BEACON] as Array[StringName], "three")
+	tab.choose(APOTHECARY)
 	sim.party.set_resource(CLAY, 1000)
 	sim.party.set_resource(EMBERS, 1000)
 	_frame(main, 1)
 	assert_true(sim.works.idle(KILN), "(the kiln's batch done, it stands idle)")
-	await _frames()
 	_frame(main, 0)
-	var kiln_tag: UiBadge = tab.tag_of(KILN)
-	assert_true(kiln_tag.is_visible_in_tree(), "the idle kiln is tagged")
-	assert_eq(kiln_tag.count, 1, "with 1")
-	var corner := Vector2(
-		_button_of(tab, KILN).get_global_rect().end.x,
-		_button_of(tab, KILN).get_global_rect().position.y
-	)
-	assert_true(kiln_tag.get_global_rect().grow(0.5).has_point(corner), "at its corner")
-	assert_false(tab.tag_of(APOTHECARY).is_visible_in_tree(), "the apothecary is not")
-	assert_false(tab.tag_of(BEACON).is_visible_in_tree(), "nor the Beacon")
 	# Which work the tab opens on: the first that waits ...
 	shop.set_page(ShopWindow.Page.UPGRADES)
 	_frame(main, 0)
@@ -234,11 +197,11 @@ func test_r4_a_workshops_panel() -> void:
 	assert_true(panel.is_visible_in_tree(), "its panel shows")
 	assert_false(tab.workshop_panel(KILN).is_visible_in_tree(), "the kiln's does not")
 	# Closed.
-	_says(panel.heading, "Apothecary", UiColours.FAINT, "closed: its name")
 	_says(panel.state_label, "Opens with the Old Crypt", UiColours.SOFT, "closed: the line")
 	assert_false(panel.queue_button.is_visible_in_tree(), "closed: no button")
 	# Open, not built.
-	sim.expedition.travel.open[OLD_CRYPT] = true
+	for area: StringName in [OLD_CRYPT, EMBER_DEEP]:
+		sim.expedition.travel.open[area] = true
 	sim.party.set_resource(GLOWCAPS, 12)
 	_frame(main, 0)
 	var recipe: Array[Label] = panel.recipe_labels

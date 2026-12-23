@@ -39,14 +39,6 @@ func _apothecary_in_view(
 	return await _workshop_camp(room, APOTHECARY, level, held, brewed, left, true)
 
 
-## The button of [param work] in the Works tab's row.
-static func _work_button(tab: WorksTab, work: StringName) -> UiButton:
-	for button: UiButton in tab.work_buttons:
-		if button.name == "%sWork" % String(work).to_pascal_case():
-			return button
-	return null
-
-
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -415,7 +407,7 @@ func test_r6_found() -> void:
 		)
 		# A work already wholly in view: the pan stays.
 		var painted: int = scene.backdrops
-		_click(main, _work_button(shop.works, KILN))
+		_click(main, shop.strip.tile_of(KILN))
 		for i: int in PAN_FRAMES:
 			_frame(main, 0)
 		await _frames()
@@ -423,8 +415,7 @@ func test_r6_found() -> void:
 		assert_eq(scene.pan, 0.0, "%s: the kiln in view, the pan stays" % room)
 		assert_eq(scene.backdrops, painted, "%s: nothing eased" % room)
 		for work: StringName in [APOTHECARY, KILN, APOTHECARY]:
-			var button: UiButton = _work_button(shop.works, work)
-			_click(main, button)
+			_click(main, shop.strip.tile_of(work))
 			assert_eq(shop.works.chosen(), work, "%s: %s chosen" % [room, work])
 			for i: int in PAN_FRAMES:
 				_frame(main, 0)

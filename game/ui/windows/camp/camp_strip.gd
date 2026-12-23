@@ -83,8 +83,8 @@ func tile_of(id: StringName) -> CampTile:
 	return null
 
 
-## Lights the tile of what the Camp shows on tab [param page], [param work] on the Works tab;
-## none when no tile stands for it.
+## Lights the tile of what the Camp shows on tab [param page], [param work] on the Works tab
+## (any great work lights the one they share); none when no tile stands for it.
 func light(page: ShopWindow.Page, work: StringName) -> void:
 	var at: StringName = &""
 	match page:
@@ -93,9 +93,9 @@ func light(page: ShopWindow.Page, work: StringName) -> void:
 		ShopWindow.Page.BOARD:
 			at = BOARD
 		ShopWindow.Page.WORKS:
-			at = BEACON if work == work_of(BEACON) else work
+			at = BEACON if Content.great_work_ids().has(work) else work
 	for tile: CampTile in tiles:
-		tile.lit = tile.id == at and (at != BEACON or work == work_of(BEACON))
+		tile.lit = tile.id == at
 
 
 ## The work the tile [param id] opens: its own, or the great work it speaks of now.

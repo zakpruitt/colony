@@ -1,43 +1,29 @@
 class_name WorksTab
 extends VBoxContainer
-## The Camp window's Works tab: every work of the camp, one at a time. On top a row of quiet
-## buttons, a button a work ([method works_offered]): the workshops in the order of the Camp's strip
-## ([constant CampReadings.WORKSHOPS]), then the great works in [method Content.great_work_ids]
-## order, a great work only once it can be seen ([method GreatWorkPanel.seen]), and between them
-## the draughts ([DraughtsPanel]) once
-## they are offered ([method DraughtWords.offered]). The work showing is underlined as the open tab
-## is; a workshop whose area is not open is [code]faint[/code], and still chosen by a click. A work
-## that waits ([method waiting]) carries the gold tag a tab's button does, with 1. Under the row, a
-## hairline and the chosen work's panel alone: a [WorkshopPanel], the [DraughtsPanel] or a
-## [GreatWorkPanel].
+## The Camp window's Works tab: every work of the camp, one at a time, its panel alone: a
+## [WorkshopPanel], the [DraughtsPanel] or a [GreatWorkPanel]. The tiles of the Camp's strip
+## ([CampStrip]) choose it. A work with no tile of its own is named in the heading of the works it
+## belongs with ([method named_with], [WorkNames]).
 ##
-## It opens ([method opening]) on the first work that waits, else the work it last showed, else
-## the first workshop whose area is open, else the first. It words only while it shows
-## ([method refresh], called every frame then), only the panel showing, and only what changed.
+## It opens ([method opening]) on the first work that waits ([method waiting]), else the work it
+## last showed, else the first workshop whose area is open, else the first. It words only while it
+## shows ([method refresh], called every frame then), only the panel showing, and only what changed.
 
-## A button of the row chose [param work_id].
-signal row_chose(work_id: StringName)
+## A name in a heading chose [param work_id].
+signal name_chose(work_id: StringName)
 
-## UI pixels between the row and the panel, and between the row's buttons.
-const GAP: int = 6
-const ROW_GAP: int = 12
-## Leave space for the Beacon pictures, two lines per benefit and the work selector.
-const PICTURE_ROOM: float = 252.0
-## UI pixels a tag stands in from its button's right. It stands level with the button's top: what
-## the tab scrolls in cuts off anything higher.
-const PIN_IN: float = 6.0
+## UI pixels of height from which the works' pictures show.
+const PICTURE_ROOM: float = 228.0
 
-## The row's buttons, as [method works_offered] has them.
-var work_buttons: Array[UiButton] = []
 ## How many times the tab worded a panel: a frame where nothing it shows changed adds none.
 var worded: int = 0
 
 var _simulation: Simulation
-## Every work, workshops then great works, and its button, tag and panel, in the same order.
+## Every work, workshops then great works, and its panel, in the same order.
 var _ids: Array[StringName] = []
-var _buttons: Array[UiButton] = []
-var _tags: Array[UiBadge] = []
 var _panels: Array[Control] = []
+## The names in a panel's heading, by its work; the draughts have none.
+var _names: Dictionary[StringName, WorkNames] = {}
 var _chosen: StringName = &""
 ## True once the tab has shown a work: it then opens on that one when nothing waits.
 var _showed: bool = false
@@ -45,14 +31,13 @@ var _showed: bool = false
 var _idle: Array[StringName] = []
 var _payable: Array[StringName] = []
 var _draughts_wait: bool = false
-var _row_shown: ShownValues = ShownValues.new()
+var _names_shown: ShownValues = ShownValues.new()
 
 
 func _init() -> void:
 	name = "WorksTab"
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override(&"separation", GAP)
 
 
 ## Call once: the tab shows [param simulation]'s works across [param width] UI pixels; an event is
@@ -63,32 +48,27 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	var scroll := get_parent() as ScrollContainer
 	if scroll != null:
 		scroll.resized.connect(_fit_panels.bind(scroll))
-	var row := HBoxContainer.new()
-	row.name = "Row"
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override(&"separation", ROW_GAP)
-	add_child(row)
-	var rule := ColorRect.new()
-	rule.color = UiColours.colour(UiColours.EDGE)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rule.custom_minimum_size.y = 1
-	add_child(rule)
+	var workshops: Dictionary[StringName, String] = {}
 	for id: StringName in _workshops():
+		workshops[id] = Content.workshop(id).display_name
+	for id: StringName in workshops:
 		var panel := WorkshopPanel.new()
-		add_child(panel)
+		_add_work(id, panel)
 		panel.setup(simulation, world, id)
-		_add_work(row, id, Content.workshop(id).display_name, panel)
+		_name_in(id, panel.heading, workshops)
 	var draughts := DraughtsPanel.new()
-	add_child(draughts)
+	_add_work(DraughtsPanel.ID, draughts)
 	draughts.setup(simulation, world)
-	_add_work(row, DraughtsPanel.ID, DraughtsPanel.TITLE, draughts)
+	var great: Dictionary[StringName, String] = {}
 	for id: StringName in Content.great_work_ids():
+		great[id] = Content.great_work(id).display_name
+	for id: StringName in great:
 		var panel := GreatWorkPanel.new()
-		add_child(panel)
+		_add_work(id, panel)
 		panel.setup(simulation, id)
-		_add_work(row, id, Content.great_work(id).display_name, panel)
-	_word_row()
+		_name_in(id, panel.heading, great)
 	_show(_first())
+	_word_names()
 
 
 ## The scroll gives this tab the height left under the scene, including when cascaded.
@@ -113,17 +93,15 @@ func add_tips(tips: UiTip) -> void:
 			(panel as DraughtsPanel).add_tips(tips)
 
 
-## Brings the row and the panel showing up to date with the simulation. Called every frame it
+## Brings the names and the panel showing up to date with the simulation. Called every frame it
 ## shows; it words only what changed.
 func refresh() -> void:
 	if _simulation == null:
 		return
-	_word_row()
-	var at: int = _ids.find(_chosen)
-	if not _buttons[at].visible:
+	if not _offered(_chosen):
 		_show(_first())
-		at = _ids.find(_chosen)
-	var panel: Control = _panels[at]
+	_word_names()
+	var panel: Control = _panels[_ids.find(_chosen)]
 	var changed: bool = false
 	if panel is WorkshopPanel:
 		changed = (panel as WorkshopPanel).refresh()
@@ -141,7 +119,7 @@ func fit_width(width: float) -> void:
 		custom_minimum_size.x = width
 
 
-## Runs the workshops' flashes and rolls and the tags' pulses on by [param delta] seconds. Called
+## Runs the workshops' flashes and rolls and the names' tags on by [param delta] seconds. Called
 ## every frame by the Camp, open or not.
 func advance(delta: float) -> void:
 	for panel: Control in _panels:
@@ -151,14 +129,8 @@ func advance(delta: float) -> void:
 			(panel as DraughtsPanel).advance(delta)
 	if not is_visible_in_tree():
 		return
-	for i: int in _tags.size():
-		var tag: UiBadge = _tags[i]
-		if not tag.visible:
-			continue
-		var at := Vector2(_buttons[i].size.x - PIN_IN, 0.0)
-		if tag.position != at:
-			tag.position = at
-		tag.advance(delta)
+	if _names.has(_chosen):
+		_names[_chosen].advance(delta)
 
 
 ## Hears a [constant SimEvent.Kind.BATCH_FIRED] or [constant SimEvent.Kind.WORKSHOP_BUILT], as
@@ -176,17 +148,26 @@ func hear(event: SimEvent) -> void:
 	(_panels[_ids.find(workshops[event.source_id])] as WorkshopPanel).hear(event)
 
 
-## The works the row offers, in its order: workshop ids, then great work ids. The draughts
+## The works that can be shown, in order: workshop ids, then great work ids. The draughts
 ## ([constant DraughtsPanel.ID]) stand between, once offered.
 func works_offered() -> Array[StringName]:
-	var offered: Array[StringName] = []
-	offered.assign(_workshops())
-	if DraughtWords.offered(_simulation.works):
-		offered.append(DraughtsPanel.ID)
-	for id: StringName in Content.great_work_ids():
-		if GreatWorkPanel.seen(Content.great_work(id), _simulation.works):
-			offered.append(id)
-	return offered
+	return _ids.filter(_offered)
+
+
+## The works named together in the heading of [param work_id]'s panel, as the strip has no tile for
+## each: the great works seen, which share one, and every workshop while any is closed, as a
+## closed one has none. Empty where the panel's own name will do.
+func named_with(work_id: StringName) -> Array[StringName]:
+	var named: Array[StringName] = []
+	if Content.great_work_ids().has(work_id):
+		for id: StringName in Content.great_work_ids():
+			if _open_or_seen(id):
+				named.append(id)
+	elif Content.workshop_ids().has(work_id) and not _closed().is_empty():
+		named = _workshops()
+	if named.size() < 2:
+		named.clear()
+	return named
 
 
 ## The work showing.
@@ -196,7 +177,7 @@ func chosen() -> StringName:
 
 ## Shows [param work_id]'s panel; nothing for one not offered.
 func choose(work_id: StringName) -> void:
-	if not works_offered().has(work_id):
+	if not _offered(work_id):
 		return
 	_show(work_id)
 	_showed = true
@@ -216,17 +197,11 @@ func opening() -> void:
 
 
 ## Notes what waits, as the Camp counts it ([method waiting]): each work in [param idle] or
-## [param payable] carries a tag with 1, and the draughts too while [param draughts_wait]
-## ([method DraughtWords.waits]).
+## [param payable], and the draughts while [param draughts_wait] ([method DraughtWords.waits]).
 func mark(idle: Array[StringName], payable: Array[StringName], draughts_wait: bool = false) -> void:
 	_idle.assign(idle)
 	_payable.assign(payable)
 	_draughts_wait = draughts_wait
-	for i: int in _ids.size():
-		var waits: bool = _waits(_ids[i])
-		_tags[i].count = 1
-		if _tags[i].visible != waits:
-			_tags[i].visible = waits
 
 
 ## The panel of workshop [param workshop_id]; null for none.
@@ -246,10 +221,9 @@ func great_work_panel(great_work_id: StringName) -> GreatWorkPanel:
 	return _panels[at] as GreatWorkPanel if at >= 0 else null
 
 
-## The tag on [param work_id]'s button; null for none.
-func tag_of(work_id: StringName) -> UiBadge:
-	var at: int = _ids.find(work_id)
-	return _tags[at] if at >= 0 else null
+## The names in the heading of [param work_id]'s panel; null for none.
+func names_of(work_id: StringName) -> WorkNames:
+	return _names.get(work_id, null)
 
 
 ## What waits at the camp's works, as the Camp button counts it and the away report tells it:
@@ -275,21 +249,20 @@ static func _workshops() -> Array[StringName]:
 	return ids
 
 
-func _add_work(row: HBoxContainer, id: StringName, called: String, panel: Control) -> void:
-	var button := UiButton.new(called)
-	button.quiet = true
-	button.name = "%sWork" % String(id).to_pascal_case()
-	button.pressed.connect(_on_row_pressed.bind(id))
-	row.add_child(button)
-	var tag := UiBadge.new()
-	tag.name = "Tag"
-	button.add_child(tag)
+func _add_work(id: StringName, panel: Control) -> void:
+	add_child(panel)
 	panel.visible = false
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_ids.append(id)
-	_buttons.append(button)
-	_tags.append(tag)
 	_panels.append(panel)
+
+
+## Gives [param heading], of work [param id]'s panel, the names of the works [param called].
+func _name_in(id: StringName, heading: Label, called: Dictionary[StringName, String]) -> void:
+	var names := WorkNames.new(heading, called)
+	heading.add_sibling(names)
+	names.picked.connect(_on_name_picked)
+	_names[id] = names
 
 
 ## True when [param work_id] waits, as last marked.
@@ -299,17 +272,16 @@ func _waits(work_id: StringName) -> bool:
 	return _idle.has(work_id) or _payable.has(work_id)
 
 
-func _on_row_pressed(work_id: StringName) -> void:
+func _on_name_picked(work_id: StringName) -> void:
 	choose(work_id)
-	row_chose.emit(work_id)
+	name_chose.emit(work_id)
 
 
-## Shows only [param work_id]'s panel and underlines only its button.
+## Shows only [param work_id]'s panel.
 func _show(work_id: StringName) -> void:
 	_chosen = work_id
 	for i: int in _ids.size():
 		var shown: bool = _ids[i] == work_id
-		_buttons[i].lit = shown
 		if _panels[i].visible != shown:
 			_panels[i].visible = shown
 
@@ -317,37 +289,43 @@ func _show(work_id: StringName) -> void:
 ## The first workshop whose area is open, else the first, in content order: the first to open.
 func _first() -> StringName:
 	for id: StringName in Content.workshop_ids():
-		if _simulation.expedition.travel.is_open(Content.workshop(id).opened_by):
+		if _open_or_seen(id):
 			return id
 	return Content.workshop_ids()[0]
 
 
-## Shows the buttons of the works offered, a workshop whose area is not open in faint, when
-## either changed: every workshop's, and the draughts' and a great work's once offered or seen.
-func _word_row() -> void:
-	_row_shown.begin()
-	for i: int in _ids.size():
-		_row_shown.see(_open_or_seen(i))
-	if not _row_shown.changed():
+## The workshops whose area is not open.
+func _closed() -> Array[StringName]:
+	var closed: Array[StringName] = []
+	for id: StringName in Content.workshop_ids():
+		if not _open_or_seen(id):
+			closed.append(id)
+	return closed
+
+
+## Words the names in the heading of the work showing, when any of them changed.
+func _word_names() -> void:
+	if not _names.has(_chosen):
 		return
-	work_buttons.clear()
-	for i: int in _ids.size():
-		var workshop: bool = _panels[i] is WorkshopPanel
-		var on: bool = workshop or _open_or_seen(i)
-		_buttons[i].visible = on
-		if on:
-			work_buttons.append(_buttons[i])
-		if workshop:
-			WindowText.set_colour(_buttons[i], &"" if _open_or_seen(i) else UiColours.FAINT)
+	_names_shown.begin()
+	_names_shown.see(_chosen)
+	for id: StringName in _ids:
+		_names_shown.see(_open_or_seen(id))
+		_names_shown.see(_waits(id))
+	if _names_shown.changed():
+		_names[_chosen].word(named_with(_chosen), _chosen, _closed(), _ids.filter(_waits))
 
 
-## For work [param index]: a workshop's area is open, the draughts are offered, or a great work
+## True when [param work_id] can be shown: any workshop, and what is not one once it can be seen.
+func _offered(work_id: StringName) -> bool:
+	return _ids.has(work_id) and (Content.workshop_ids().has(work_id) or _open_or_seen(work_id))
+
+
+## True once workshop [param work_id]'s area is open, the draughts are offered or the great work
 ## can be seen.
-func _open_or_seen(index: int) -> bool:
-	var panel: Control = _panels[index]
-	if panel is DraughtsPanel:
+func _open_or_seen(work_id: StringName) -> bool:
+	if work_id == DraughtsPanel.ID:
 		return DraughtWords.offered(_simulation.works)
-	if panel is GreatWorkPanel:
-		return GreatWorkPanel.seen(Content.great_work(_ids[index]), _simulation.works)
-	var def: WorkshopDef = Content.workshop(_ids[index])
-	return _simulation.expedition.travel.is_open(def.opened_by)
+	if Content.workshop_ids().has(work_id):
+		return _simulation.expedition.travel.is_open(Content.workshop(work_id).opened_by)
+	return GreatWorkPanel.seen(Content.great_work(work_id), _simulation.works)

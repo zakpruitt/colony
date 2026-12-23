@@ -135,3 +135,32 @@ static func _texts_of(rows: Array[AwayStory.Row]) -> Array[String]:
 	for row: AwayStory.Row in rows:
 		texts.append(row.text())
 	return texts
+
+
+## A camp with both workshops built, [param firebrick] and [param tonics] in store.
+func _both_built(firebrick: int, tonics: int, room: Vector2i = ROOM_LARGE) -> Main:
+	var main: Main = _main(room)
+	var sim: Simulation = main.simulation
+	for area: StringName in Content.area_ids():
+		sim.expedition.travel.open[area] = true
+	for id: StringName in [&"kiln", &"apothecary"]:
+		sim.works.restore_workshop(id, 1, 0, 0, 0)
+	sim.works.restore_material(&"firebrick", firebrick)
+	sim.works.restore_material(&"tonic", tonics)
+	return main
+
+
+## Two still frames of [param main], laid out and drawn.
+func _play_still(main: Main) -> void:
+	for i: int in 2:
+		_frame(main, 0)
+		await _frames()
+
+
+## The tiles of [param strip] that are lit.
+static func _lit_tiles(strip: CampStrip) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for tile: CampTile in strip.tiles:
+		if tile.lit:
+			ids.append(tile.id)
+	return ids

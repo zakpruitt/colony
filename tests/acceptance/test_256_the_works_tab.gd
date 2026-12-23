@@ -46,6 +46,7 @@ static func _give_party(sim: Simulation, gold: int, clay: int, embers: int) -> v
 
 ## Ember Deep opened in [param sim].
 static func _open_area(sim: Simulation) -> void:
+	sim.expedition.travel.open[Content.workshop(&"apothecary").opened_by] = true
 	sim.expedition.travel.open[EMBER_DEEP] = true
 
 
@@ -219,7 +220,6 @@ func test_r2_before_the_kiln_can_be_built() -> void:
 	var sim: Simulation = main.simulation
 	assert_false(sim.expedition.travel.is_open(EMBER_DEEP), "(Ember Deep is closed)")
 	var tab: WorkshopPanel = await _open_works(main)
-	_says(tab.heading, "Kiln", UiColours.FAINT, "the kiln's name")
 	_says(tab.state_label, "Opens with Ember Deep", UiColours.SOFT, "the one line")
 	for hidden: Control in [
 		tab.level_label,

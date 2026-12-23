@@ -267,7 +267,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	works = WorksTab.new()
 	works_scroll.add_child(works)
 	works.setup(simulation, world, WIDE)
-	works.row_chose.connect(_on_work_chosen)
+	works.name_chose.connect(_on_work_chosen)
 	board_scroll = _scroll("BoardScroll")
 	board = BoardTab.new()
 	board.moment = moment
@@ -319,7 +319,7 @@ func show_work(work_id: StringName) -> void:
 		advance(0.0)
 
 
-## A work chosen on the Works tab's row that stands in the camp is brought into view.
+## A work chosen by its name on the Works tab that stands in the camp is brought into view.
 func _on_work_chosen(work_id: StringName) -> void:
 	if CampSpots.SPOTS.has(work_id):
 		campsite.show_spot(work_id)

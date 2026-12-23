@@ -7,34 +7,6 @@ const BEACON: StringName = &"beacon"
 const TREE: StringName = &"elder_tree"
 
 
-## A camp with both workshops built, [param firebrick] and [param tonics] in store.
-func _built(firebrick: int, tonics: int, room: Vector2i = ROOM_LARGE) -> Main:
-	var main: Main = _main(room)
-	var sim: Simulation = main.simulation
-	for area: StringName in Content.area_ids():
-		sim.expedition.travel.open[area] = true
-	for id: StringName in [KILN, APOTHECARY]:
-		sim.works.restore_workshop(id, 1, 0, 0, 0)
-	sim.works.restore_material(&"firebrick", firebrick)
-	sim.works.restore_material(&"tonic", tonics)
-	return main
-
-
-func _play_still(main: Main) -> void:
-	for i: int in 2:
-		_frame(main, 0)
-		await _frames()
-
-
-## The tiles of [param strip] that are lit.
-static func _lit_tiles(strip: CampStrip) -> Array[StringName]:
-	var ids: Array[StringName] = []
-	for tile: CampTile in strip.tiles:
-		if tile.lit:
-			ids.append(tile.id)
-	return ids
-
-
 func test_r1_one_order() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	await _camp_on(main, ShopWindow.Page.WORKS)
@@ -46,17 +18,14 @@ func test_r1_one_order() -> void:
 	assert_eq(shop.works.chosen(), APOTHECARY, "its area opens first")
 	main.free()
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
-		main = _built(0, 12, room)
+		main = _both_built(0, 12, room)
 		main.hud.shop._waits_stale = true  # as an event would have it
 		shop = await _camp_on(main, ShopWindow.Page.WORKS)
 		var order: Array[StringName] = [KILN, APOTHECARY, DraughtsPanel.ID, BEACON, TREE]
 		assert_eq(shop.works.works_offered(), order)
-		var was: float = -1.0
-		for i: int in order.size():
-			var at: float = shop.works.work_buttons[i].get_global_rect().position.x
-			assert_gt(at, was, "%s: %s in its place" % [room, order[i]])
-			was = at
-		var tag: UiBadge = shop.works.tag_of(TREE)
+		shop.works.choose(BEACON)
+		await _play_still(main)
+		var tag: UiBadge = shop.works.names_of(BEACON).tags[TREE]
 		assert_true(tag.is_visible_in_tree(), "the seedling can be paid for")
 		assert_true(
 			shop.works_scroll.get_global_rect().encloses(tag.get_global_rect()),
@@ -66,7 +35,7 @@ func test_r1_one_order() -> void:
 
 
 func test_r2_the_strip_says_where_you_are() -> void:
-	var main: Main = _built(0, 0)
+	var main: Main = _both_built(0, 0)
 	_bench_classes(main.simulation, [&"ranger"] as Array[StringName])
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.UPGRADES)
 	assert_eq(_lit_tiles(shop.strip), [] as Array[StringName], "no tile stands for the upgrades")
@@ -78,19 +47,10 @@ func test_r2_the_strip_says_where_you_are() -> void:
 		shop.show_work(id)
 		await _play_still(main)
 		assert_eq(_lit_tiles(shop.strip), [id] as Array[StringName])
-	shop.show_work(TREE)
-	await _play_still(main)
-	assert_eq(_lit_tiles(shop.strip), [] as Array[StringName], "its tile speaks of the Beacon now")
-	main.simulation.works.restore_material(&"tonic", 12)
-	await _play_still(main)
-	assert_eq(_lit_tiles(shop.strip), [BEACON] as Array[StringName], "and now of the tree")
-	shop.show_work(BEACON)
-	await _play_still(main)
-	assert_eq(_lit_tiles(shop.strip), [] as Array[StringName])
 
 
 func test_r3_one_tile_for_the_great_works() -> void:
-	var main: Main = _built(5, 4)
+	var main: Main = _both_built(5, 4)
 	var works: Works = main.simulation.works
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.UPGRADES)
 	var tile: CampTile = shop.strip.tile_of(BEACON)
@@ -131,7 +91,7 @@ func test_r3_one_tile_for_the_great_works() -> void:
 
 
 func test_r4_the_scene_shows() -> void:
-	var main: Main = _built(5, 0)
+	var main: Main = _both_built(5, 0)
 	main.simulation.works.restore_workshop(KILN, 1, 1, 1000, 0)
 	var scene: CampScene = await _opened_camp(main)
 	assert_true(scene.bars.bars[KILN].is_visible_in_tree(), "its bar")
@@ -145,7 +105,7 @@ func test_r4_the_scene_shows() -> void:
 
 
 func test_r5_plain_words() -> void:
-	var main: Main = _built(0, 0)
+	var main: Main = _both_built(0, 0)
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.BOARD)
 	assert_eq(shop.board.notes[0].button.text, "Skip")
 	await _camp_on(main, ShopWindow.Page.HEROES)
