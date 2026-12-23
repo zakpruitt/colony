@@ -13,13 +13,14 @@ extends Node
 
 ## Emitted after a frame in which at least one tick was stepped.
 signal ticked(count: int)
-## Emitted when backlog beyond MAX_BACKLOG_USEC was discarded.
+## Emitted when backlog beyond MAX_BACKLOG_USEC was discarded, as after the machine slept. That
+## frame steps nothing: what was kept is still in [method backlog_usec].
 signal time_dropped(usec: int)
 
 ## The most ticks stepped in one frame, so a long stall cannot freeze the game.
 const MAX_TICKS_PER_FRAME: int = 50
-## The most real time kept waiting to be stepped (60 s). Time past this is left
-## to offline catch-up.
+## The most real time kept waiting to be stepped (60 s). A longer gap is time away, which [Main]
+## has replayed.
 const MAX_BACKLOG_USEC: int = 60_000_000
 ## The rendering frame limit while the window does not have focus.
 const BACKGROUND_MAX_FPS: int = 10
@@ -67,6 +68,7 @@ func advance(elapsed_usec: int) -> int:
 		var dropped: int = roundi((_owed_usec - most) / GamePace.RATE)
 		_owed_usec = most
 		time_dropped.emit(dropped)
+		return 0
 
 	var count: int = mini(floori(_owed_usec / Simulation.TICK_USEC), MAX_TICKS_PER_FRAME)
 	for i: int in count:
@@ -75,6 +77,21 @@ func advance(elapsed_usec: int) -> int:
 	if count > 0:
 		ticked.emit(count)
 	return count
+
+
+## Stops stepping until [method resume]. Returns the real time received but not yet stepped, in
+## microseconds, and forgets it.
+func halt() -> int:
+	set_process(false)
+	var waiting: int = backlog_usec()
+	_owed_usec = 0.0
+	return waiting
+
+
+## Goes on after [method halt]: the time between the two is not stepped.
+func resume() -> void:
+	_last_clock_usec = Time.get_ticks_usec()
+	set_process(true)
 
 
 ## Real time received but not yet stepped, to the nearest microsecond.

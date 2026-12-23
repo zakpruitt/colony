@@ -1,9 +1,9 @@
 class_name AwayReport
 extends RefCounted
-## What the party did while the game was closed: filled in by an [AwayReplay] and
+## What the party did while the game was closed or asleep: filled in by an [AwayReplay] and
 ## shown to the player by an [AwayWindow].
 
-## How long the game was away, in real seconds, at most the simulation's cap
+## How long the game was away, in real seconds: each time away at most the simulation's cap
 ## ([method Simulation.away_cap_seconds]).
 var seconds: float
 ## Gold the party earned.

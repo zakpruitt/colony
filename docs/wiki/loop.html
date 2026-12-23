@@ -359,7 +359,10 @@ Then the "While you were away" report opens (<a href="index.html#windows">its ro
 resources gained counting up as it does. Talents are never
 spent for you. Quitting during the catch-up loses nothing: no save is written until it ends.</p>
 <p>The game also keeps exact time while its window is minimized or behind others (it draws at most 10
-frames a second then, but the simulation does not slow down).</p>
+frames a second then, but the simulation does not slow down). If the computer sleeps with the game open, the
+hours it slept are played on waking just as if the game had been closed: the bar, then the report. A pause of
+a minute or less is caught up on screen instead. Asleep again before the report is closed, the next one adds
+the two together.</p>
 <h2 id="saving">Saving</h2>
 <p>The game saves by itself every 30 seconds and when it closes, to
 <code>%APPDATA%\Godot\app_userdata\Colony\colony.save</code>. The file is written whole or not at all
