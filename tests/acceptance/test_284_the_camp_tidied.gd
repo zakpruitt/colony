@@ -41,7 +41,7 @@ func test_r2_the_strip_says_where_you_are() -> void:
 	assert_eq(_lit_tiles(shop.strip), [] as Array[StringName], "no tile stands for the upgrades")
 	await _camp_on(main, ShopWindow.Page.HEROES)
 	assert_eq(_lit_tiles(shop.strip), [CampStrip.GATHERING] as Array[StringName])
-	await _camp_on(main, ShopWindow.Page.BOARD)
+	await _camp_on(main, ShopWindow.Page.REQUESTS)
 	assert_eq(_lit_tiles(shop.strip), [CampStrip.BOARD] as Array[StringName])
 	for id: StringName in [KILN, APOTHECARY, DraughtsPanel.ID, BEACON]:
 		shop.show_work(id)
@@ -106,7 +106,7 @@ func test_r4_the_scene_shows() -> void:
 
 func test_r5_plain_words() -> void:
 	var main: Main = _both_built(0, 0)
-	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.BOARD)
+	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.REQUESTS)
 	assert_eq(shop.board.notes[0].button.text, "Skip")
 	await _camp_on(main, ShopWindow.Page.HEROES)
 	var heading: Label = shop.heroes.waiting_heading

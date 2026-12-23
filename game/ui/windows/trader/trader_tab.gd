@@ -1,6 +1,7 @@
 class_name TraderTab
 extends VBoxContainer
-## The Camp window's Trader tab: the camp's trader ([Trader]). Its heading says how long he stays,
+## The trader's part of the Camp window's Requests tab: the camp's trader ([Trader]).
+## Its heading says how long he stays,
 ## or until he is back, with a bar; under it, while he is here, a [TradeCard] for each of his
 ## offers, and one line while he is not.
 ##
@@ -15,9 +16,8 @@ const SAYS: String = (
 ## What the tab says before anyone has been drawn, and while he is gone.
 const UNKNOWN: String = "Raise the first stage of a great work, and word of it will bring a trader."
 const GONE: String = "He is on the road, and brings three new offers with him."
-const TIP: String = "Each offer can be taken once while he is here."
+const TIP: String = "You have %s. Each offer can be taken once while he is here."
 const CARD_GAP: int = 12
-const CARD_TALL: float = 142.0
 const READ_EVERY: float = 0.25
 
 var heading: Label
@@ -46,7 +46,7 @@ var _seen: Array[ShownValues] = []
 func _init() -> void:
 	name = "TraderTab"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override(&"separation", 8)
+	add_theme_constant_override(&"separation", 6)
 
 
 func setup(simulation: Simulation, world: World) -> void:
@@ -79,7 +79,7 @@ func setup(simulation: Simulation, world: World) -> void:
 		var holder := Control.new()
 		holder.name = "Place%d" % place
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.custom_minimum_size = Vector2(each, CARD_TALL)
+		holder.custom_minimum_size = Vector2(each, TradeCard.TALL)
 		_row.add_child(holder)
 		var card := TradeCard.new()
 		card.name = "Card"
@@ -91,8 +91,8 @@ func setup(simulation: Simulation, world: World) -> void:
 
 
 func add_tips(tips: UiTip) -> void:
-	for card: TradeCard in cards:
-		tips.attach(card.button, TIP)
+	for place: int in cards.size():
+		tips.attach(cards[place].button, _button_tip.bind(place))
 
 
 ## The tab is shown: he has been seen, and everything is read on the next refresh.
@@ -177,6 +177,15 @@ func _show_card(trader: Trader, place: int) -> void:
 		cards[place].show_none()
 	else:
 		cards[place].show_offer(def, trader, place)
+
+
+## What the colony holds of what offer [param place] gives.
+func _button_tip(place: int) -> String:
+	var id: StringName = _simulation.trader.offer_at(place)
+	if id == &"":
+		return ""
+	var gives: StringName = Content.trade(id).gives
+	return TIP % TradeWords.amount(gives, _simulation.trader.held(gives))
 
 
 func _on_clicked(place: int) -> void:

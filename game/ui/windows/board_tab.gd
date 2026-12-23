@@ -1,6 +1,7 @@
 class_name BoardTab
 extends VBoxContainer
-## The Camp window's Board tab: the camp's notice board ([Requests]). While the board is shut it
+## The board's part of the Camp window's Requests tab: the camp's notice board
+## ([Requests]). While the board is shut it
 ## shows what it will do ([member coming]) over [constant SHUT_LINE], in [code]soft[/code]; open,
 ## it shows [constant Requests.PLACES] notes side by side ([BoardNote]), one a place, in order.
 ##
@@ -53,7 +54,7 @@ var _seen: Array[ShownValues] = []
 func _init() -> void:
 	name = "BoardTab"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override(&"separation", 8)
+	add_theme_constant_override(&"separation", 6)
 
 
 ## Call once: the tab shows [param simulation]'s board; an event is fresh by [param world]'s clock
@@ -70,7 +71,6 @@ func setup(simulation: Simulation, world: World) -> void:
 	add_child(shut_label)
 	_row = HBoxContainer.new()
 	_row.name = "Notes"
-	_row.custom_minimum_size.y = 142
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_row.add_theme_constant_override(&"separation", NOTE_GAP)
 	add_child(_row)

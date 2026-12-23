@@ -51,7 +51,7 @@ static func _three() -> Simulation:
 func _on_board(main: Main) -> ShopWindow:
 	var shop: ShopWindow = main.hud.shop
 	main.ui.windows.open_window(ShopWindow.ID)
-	shop.set_page(ShopWindow.Page.BOARD)
+	shop.set_page(ShopWindow.Page.REQUESTS)
 	_frame(main, 0)
 	await _frames()
 	_frame(main, 0)
@@ -93,15 +93,15 @@ static func _count_nodes(node: Node) -> int:
 
 
 func test_r1_the_board_tab() -> void:
-	assert_eq(CampTabs.NAMES.size(), 7, "seven tabs")
-	assert_eq(CampTabs.NAMES[ShopWindow.Page.BOARD], "Board", "the sixth is Board")
-	assert_eq(ShopWindow.Page.BOARD, ShopWindow.Page.WORKS + 1, "after Works")
+	assert_eq(CampTabs.NAMES.size(), 6, "six tabs")
+	assert_eq(CampTabs.NAMES[ShopWindow.Page.REQUESTS], "Requests", "the sixth")
+	assert_eq(ShopWindow.Page.REQUESTS, ShopWindow.Page.WORKS + 1, "after Works")
 	var main: Main = _main()
 	var shop: ShopWindow = await _on_board(main)
-	assert_eq(shop.tab_buttons.size(), 7, "seven buttons")
-	assert_eq(shop.tab_buttons[ShopWindow.Page.BOARD].text, "Board", "its button")
+	assert_eq(shop.tab_buttons.size(), 6, "six buttons")
+	assert_eq(shop.tab_buttons[ShopWindow.Page.REQUESTS].text, "Requests", "its button")
 	assert_true(
-		shop.tab_buttons[ShopWindow.Page.BOARD].is_visible_in_tree(), "shown from the start"
+		shop.tab_buttons[ShopWindow.Page.REQUESTS].is_visible_in_tree(), "shown from the start"
 	)
 	assert_false(main.simulation.requests.is_open(), "setup: the board is shut")
 	var board: BoardTab = shop.board
@@ -130,7 +130,7 @@ func test_r1_the_board_tab() -> void:
 			assert_eq(rect.position.y, last.position.y, "side by side: one top")
 			assert_gt(rect.position.x, last.end.x, "side by side: left to right")
 		last = rect
-	assert_lte(last.end.x, opened.board_scroll.get_global_rect().end.x + 0.5, "inside the tab")
+	assert_lte(last.end.x, opened.requests_scroll.get_global_rect().end.x + 0.5, "inside the tab")
 	open.free()
 
 
@@ -315,9 +315,9 @@ func test_r4_the_board_in_the_camp() -> void:
 	assert_eq(done, "Kill 300 in Mossy Hollow: done", "done, under it")
 	assert_eq(gold, UiColours.colour(UiColours.GOLD), "in gold")
 	# Clicking it shows the Board tab.
-	assert_ne(shop.page(), ShopWindow.Page.BOARD, "setup: another tab")
+	assert_ne(shop.page(), ShopWindow.Page.REQUESTS, "setup: another tab")
 	_click(main, board.box)
-	assert_eq(shop.page(), ShopWindow.Page.BOARD, "the click shows the Board tab")
+	assert_eq(shop.page(), ShopWindow.Page.REQUESTS, "the click shows the Board tab")
 	# A request posted with the Camp open flutters its paper.
 	main.simulation.requests.restore(2, &"", &"", 0, 1)
 	_frame(main, 1)
@@ -336,7 +336,7 @@ func test_r4_the_board_in_the_camp() -> void:
 	var view := Rect2(scene.get_global_rect())
 	assert_false(view.encloses(board.box.get_global_rect()), "setup: the board out of view")
 	await _frames()
-	_click(main, shop.tab_buttons[ShopWindow.Page.BOARD])
+	_click(main, shop.tab_buttons[ShopWindow.Page.REQUESTS])
 	for i: int in PAN_FRAMES:
 		_frame(main, 0)
 	await _frames()
@@ -345,7 +345,7 @@ func test_r4_the_board_in_the_camp() -> void:
 	# Already in view: the tab's button pans nothing.
 	shop.set_page(ShopWindow.Page.UPGRADES)
 	var pan: float = scene.pan
-	_click(main, shop.tab_buttons[ShopWindow.Page.BOARD])
+	_click(main, shop.tab_buttons[ShopWindow.Page.REQUESTS])
 	for i: int in PAN_FRAMES:
 		_frame(main, 0)
 	assert_eq(scene.pan, pan, "in view: no pan")
@@ -373,10 +373,10 @@ func test_r5_it_says_when_one_is_done() -> void:
 	await _on_board(main)
 	shop.set_page(ShopWindow.Page.UPGRADES)
 	await _frames()
-	var tag: UiBadge = shop.tabs.tags[ShopWindow.Page.BOARD]
+	var tag: UiBadge = shop.tabs.tags[ShopWindow.Page.REQUESTS]
 	assert_true(tag.is_visible_in_tree(), "the Board tab's marker")
 	assert_eq(tag.count, 1, "with its number")
-	var tab: Rect2 = shop.tab_buttons[ShopWindow.Page.BOARD].get_global_rect()
+	var tab: Rect2 = shop.tab_buttons[ShopWindow.Page.REQUESTS].get_global_rect()
 	assert_true(
 		tag.get_global_rect().grow(0.5).has_point(Vector2(tab.end.x, tab.position.y)),
 		"on its corner"
@@ -474,7 +474,7 @@ func test_r6_cost() -> void:
 	# Closed: nothing advances.
 	main.ui.windows.close_window(ShopWindow.ID)
 	_frame(main, 0)
-	shop.set_page(ShopWindow.Page.BOARD)
+	shop.set_page(ShopWindow.Page.REQUESTS)
 	reads = board.reads
 	worded = board.worded
 	board.notes[0].arm()

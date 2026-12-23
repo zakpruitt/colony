@@ -1,12 +1,12 @@
 class_name BoardNote
 extends Control
-## One place of the notice board on the Camp's Board tab ([BoardTab]): a note pinned on a
+## One place of the notice board on the Camp's Requests tab ([BoardTab]): a note pinned on a
 ## [code]mid[/code] plate with an [code]edge[/code] border and a pin at its top's middle.
 ##
 ## A posted request leads with what it asks in the area's light ([member asks]), followed by
 ## its line ([member words], [code]soft[/code]), a [UiBar] and its count
-## ([code]37 / 120[/code]), what it pays ([member pays]) with its material's icon, and one
-## [member button]. Not done, the button is [code]Skip[/code]: a first click arms it
+## ([code]37 / 120[/code]), what it pays ([member pays]) with its material's icon, and beside it
+## one [member button]. Not done, the button is [code]Skip[/code]: a first click arms it
 ## ([code]Sure?[/code]) for [constant ARM_SECONDS], and only an armed click asks. Done, the plate
 ## is edged in [code]gold[/code], the pin is gold, the bar full and gold, and the button is
 ## [code]Hand in[/code], in gold. An empty place shows the bare pin and when a new request comes,
@@ -23,6 +23,8 @@ const PAD: float = RosterCard.PAD
 const TOP: float = 10.0
 ## UI pixels between the note's lines.
 const GAP: int = RosterCard.GAP
+## UI pixels what it pays leaves for the button at its right.
+const BUTTON_ROOM: float = 72.0
 ## The pin: its size in UI pixels.
 const PIN: Vector2 = Vector2(4, 4)
 ## Seconds an armed [code]Skip[/code] waits for its second click.
@@ -56,6 +58,12 @@ var place: int = 0
 ## True while the request shown is done, and while the place is empty.
 var done: bool = false
 var empty: bool = true
+## True while who asks and why is left out, for want of room.
+var brief: bool = false:
+	set(value):
+		if brief != value:
+			brief = value
+			words.visible = not (brief or empty)
 ## The colour the plate's edge was last drawn in.
 var edge_drawn: Color = Color.TRANSPARENT
 
@@ -107,8 +115,10 @@ func setup(at: int, width: float) -> void:
 	paying.name = "Paying"
 	paying.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	paying.add_theme_constant_override(&"separation", 4)
+	paying.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	_body.add_child(paying)
 	pays = WindowText.label("Pays", "", UiColours.BONE)
+	pays.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	paying.add_child(pays)
 	pay_icon = TextureRect.new()
 	pay_icon.name = "PayIcon"
@@ -116,17 +126,13 @@ func setup(at: int, width: float) -> void:
 	pay_icon.stretch_mode = TextureRect.STRETCH_KEEP
 	pay_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	paying.add_child(pay_icon)
-	var foot := HBoxContainer.new()
-	foot.name = "Foot"
-	foot.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	foot.alignment = BoxContainer.ALIGNMENT_END
-	_body.add_child(foot)
 	button = UiButton.new(SKIP)
 	button.name = "Button"
 	ButtonRoom.tighten(button, RosterCard.SWAP_PAD_Y)
 	button.pressed.connect(clicked.emit)
-	foot.add_child(button)
+	button.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	button.size_flags_vertical = Control.SIZE_SHRINK_END
+	paying.add_child(button)
 	wait_label = WindowText.label("Wait", "", UiColours.FAINT)
 	_body.add_child(wait_label)
 	rise_label = WindowText.label("Rise", "", UiColours.GOLD, true)
@@ -151,14 +157,14 @@ func show_request(
 		queue_redraw()
 	_set_shown(true)
 	_check.visible = is_done
-	_wrap(words, RequestWords.line(request, area))
-	_wrap(asks, RequestWords.asks(request, area))
+	_wrap(words, RequestWords.line(request, area), _wide)
+	_wrap(asks, RequestWords.asks(request, area), _wide)
 	WindowText.set_colour(asks, StringName("%s_light" % area))
 	var shown: int = mini(progress, request.count)
 	bar.fraction = float(shown) / float(maxi(request.count, 1))
 	bar.fill = UiColours.GOLD if is_done else StringName("%s_light" % area)
 	WindowText.set_text(count_label, "%d / %d" % [shown, request.count])
-	_wrap(pays, RequestWords.pays(request, gold))
+	_wrap(pays, RequestWords.pays(request, gold), _wide - BUTTON_ROOM)
 	pay_icon.texture = material_icon(request.material)
 	pay_icon.visible = pay_icon.texture != null
 	if is_done:
@@ -257,19 +263,17 @@ static func material_icon(material_id: StringName) -> Texture2D:
 
 
 func _set_shown(posted: bool) -> void:
-	for part: Control in [words, asks, bar.get_parent() as Control, pays.get_parent() as Control]:
+	words.visible = posted and not brief
+	for part: Control in [asks, bar.get_parent() as Control, pays.get_parent() as Control]:
 		if part.visible != posted:
 			part.visible = posted
-	var foot: Control = button.get_parent() as Control
-	if foot.visible != posted:
-		foot.visible = posted
 	if wait_label.visible == posted:
 		wait_label.visible = not posted
 
 
-## Shows [param text] on [param label], wrapped to the note's width.
-func _wrap(label: Label, text: String) -> void:
-	WindowText.set_text(label, "\n".join(PackedStringArray(WindowText.wrap(text, _wide))))
+## Shows [param text] on [param label], wrapped to [param wide] UI pixels.
+func _wrap(label: Label, text: String, wide: float) -> void:
+	WindowText.set_text(label, "\n".join(PackedStringArray(WindowText.wrap(text, wide))))
 
 
 func _fit() -> void:

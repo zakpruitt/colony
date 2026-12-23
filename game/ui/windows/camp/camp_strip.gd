@@ -90,7 +90,7 @@ func light(page: ShopWindow.Page, work: StringName) -> void:
 	match page:
 		ShopWindow.Page.HEROES:
 			at = GATHERING
-		ShopWindow.Page.BOARD:
+		ShopWindow.Page.REQUESTS:
 			at = BOARD
 		ShopWindow.Page.WORKS:
 			at = BEACON if Content.great_work_ids().has(work) else work

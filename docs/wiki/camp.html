@@ -395,24 +395,25 @@ board changes a fight, a drop or a price.</p>
 </table></div>
 <p>Each request is told in a line of who asks and why, such as <em>The cooks want Mossy Hollow quieter
 before they forage there again.</em></p>
-<p><strong>On screen.</strong> The Camp window's sixth tab, <strong>Board</strong>, shows the three
-places side by side as pinned notes. Before a guardian falls it says only <em>Beat an area's guardian
+<p><strong>On screen.</strong> The Camp window's sixth tab, <strong>Requests</strong>, shows the board's three
+places side by side as pinned notes, with the trader under them. Before a guardian falls it says only <em>Beat an area's guardian
 and the Camp will have work for the party.</em> A note leads with the task in the area's light
 (<em>Kill 120 in Mossy Hollow</em>, <em>Slay 2 champions in ...</em>, <em>Open 3 caches in ...</em>,
 <em>Finish 4 quests in ...</em>, <em>Beat the guardian of ...</em>), then shows who asks, a bar with <em>37 / 120</em>, what
-it pays now (<em>Pays 1,240 gold and 3 tonics</em>, with the material's icon) and one button. Not done,
+it pays now (<em>Pays 1,240 gold and 3 tonics</em>, with the material's icon) and one button beside it. Not done,
 the button is <em>Skip</em>: the first click turns it to <em>Sure?</em> for 3 seconds and only a
 second click in that time takes the request down. Done, the note is edged in gold, its full bar has a tick and
 the button is <em>Hand in</em>, in gold; handing it in bursts the note, floats the gold up from it and
 glints the purse. An empty place shows its pin and <em>A new request in 0:42</em>, in real time. The
 notes are only reworded when something on them can have moved, and their numbers are read at most ten
-times a second while the tab shows.</p>
+times a second while the tab shows. In the smallest window, while the trader is here, the notes leave out who
+asks, so that all six cards are seen at once.</p>
 <p>Once the board is open it stands in the camp too, at its right end past the apothecary (340 right of
 the fire; the camp then reached 372; the Elder Tree takes it to 440): two posts and planks under a small roof, with a pale paper for each
 request up and a gold one for each done. A new request flutters its paper. Pointing at the board lists
-each request and how far it is; clicking it shows the Board tab, and the Board tab's button looks along
+each request and how far it is; clicking it shows the Requests tab, and that tab's button looks along
 the camp to the board when it is out of view. The Camp button's count includes the requests done, and
-so does a marker on the Board tab's button. The journal writes <em>The board: Kill 120 in Mossy Hollow
+so does a marker on the Requests tab's button. The journal writes <em>The board: Kill 120 in Mossy Hollow
 is done</em> and <em>Handed in: +1,240 gold, +3 tonics</em>, and the report after time away ends with
 <em>2 requests on the board are done.</em></p>
 <div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The notice board: two posts, planks and a small roof" title="The notice board" style="width:64px;height:64px;background-image:url(sprites/props/camp_board.png);background-position:-0px 0;background-size:576px 64px"></span></span><figcaption><strong>The notice board</strong>Papers are pinned on its planks</figcaption></figure></div>
@@ -492,9 +493,10 @@ workshop makes, and no firebrick once the Beacon is finished.</p>
 </table></div>
 <p>An average kill is one on the stage the party is on, so gold offers grow with it.</p>
 <p><strong>On screen.</strong> While he is here he stands between the Beacon and the trophies with his pack and his
-lantern, a bar of his stay at his feet; if the Camp is open as he comes, he walks in. The window's seventh tab,
-<strong>Trader</strong>, shows how long he stays and a card for each offer: what he wants, what he gives, how much
-you hold of both, and <em>Trade</em>, gold when you can pay. While he is gone it says when he is back. The tab and
+lantern, a bar of his stay at his feet; if the Camp is open as he comes, he walks in. The Requests tab,
+under the board's notes, shows how long he stays and a card for each offer, read as a recipe (<em>60 old bones &gt; 45
+glowcaps</em>), with how much you hold of what he wants and <em>Trade</em>, gold when you can pay; point at it for how much
+you hold of what he gives. While he is gone it says when he is back. The tab and
 the Camp button carry a mark from the time he comes until you look. The journal says <em>A trader has come to the
 Camp.</em>, <em>Traded 90 embers for 5 tonics.</em> and <em>The trader has taken to the road again.</em>, the report
 after time away ends with <em>The trader is at the Camp.</em>, and with the Camp closed his time left stands with
@@ -784,8 +786,8 @@ a new game and kept in the save.</p>
 <h2 id="window">The Camp window</h2>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/upgrade.png" width="1280" height="720" aria-label="The Camp window's Upgrades tab: Sharp Blades is bought and a banner says rank 5."><source src="clips/upgrade.mp4" type="video/mp4"></video><figcaption>An upgrade bought on the Camp window's Upgrades tab: Sharp Blades goes to rank 5, the banner <em>Sharp Blades, rank 5</em> drops in, the pips fill to 5 with every fifth larger, the next rank costs 149 gold and 6 old bones, and the quiet line says <em>Needs 6 more old bones, from The Old Crypt</em>.</figcaption></figure>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/recruit.png" width="1280" height="720" aria-label="The Camp window's Heroes tab: the Ranger is recruited and a banner says it joins the colony."><source src="clips/recruit.mp4" type="video/mp4"></video><figcaption>A hero recruited on the Heroes tab: the Ranger, whose whistle was found, costs 300 gold and 40 glowcaps; a click on Recruit and the banner says <em>The Ranger joins the colony</em>.</figcaption></figure>
-<p>The Camp window (<kbd>U</kbd>, or the Camp button) has seven tabs, <em>Upgrades</em>, <em>Buildings</em>,
-<em>Heroes</em>, <em>Pets</em>, <em>Works</em>, <em>Board</em> and <em>Trader</em> (<kbd>Q</kbd> <kbd>E</kbd>, or a click); it opens on the tab it last showed.
+<p>The Camp window (<kbd>U</kbd>, or the Camp button) has six tabs, <em>Upgrades</em>, <em>Buildings</em>,
+<em>Heroes</em>, <em>Pets</em>, <em>Works</em> and <em>Requests</em> (<kbd>Q</kbd> <kbd>E</kbd>, or a click); it opens on the tab it last showed.
 The underline marks the open tab, and a gold number on any other says how many things wait there: ranks
 you can pay for, heroes back or ready to join, new pets, works, requests and trades. Together they are the number
 on the Camp button. It is the big window: 792 pixels of the UI across, and most of it
@@ -796,7 +798,7 @@ a row of six tiles: <em>Kiln</em>, <em>Apothecary</em>, <em>Draught</em>, <em>Be
 left of the draught (this one drains), what is held against the next stage of the Beacon or the Elder Tree, and the request
 furthest along. The great works share a tile, <em>Beacon</em> or <em>Tree</em>: the one you can pay for, else the first not finished.
 The tile of what the tab shows stands lighter, in a white border unless it is gold. A tile turns gold when it waits for you, and is not there until its thing can be used: a new camp has none, and
-the row grows as the camp does. Until then the Works, Board and Trader tabs say what each will do. Click one
+the row grows as the camp does. Until then the Works and Requests tabs say what each will do. Click one
 to go to it. At the row's end, <em>Collect all</em> collects every hero back and hands in every request done; it
 never spends anything. After that it reads <em>Send again</em> and sends the same heroes where they last were (the
 game remembers that only while it is open).</p>
@@ -972,6 +974,7 @@ carries a gold tag, which blinks, counting everything that waits on its tabs.</p
     <li>284 The Camp, tidied</li>
     <li>285 The Camp says why</li>
     <li>286 One way to each work</li>
+    <li>287 Requests and the trader</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>

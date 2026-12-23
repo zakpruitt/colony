@@ -8,15 +8,14 @@ extends HBoxContainer
 signal picked(page: int)
 
 ## The buttons' words and tooltips, in [enum ShopWindow.Page] order.
-const NAMES: Array[String] = ["Upgrades", "Buildings", "Heroes", "Pets", "Works", "Board", "Trader"]
+const NAMES: Array[String] = ["Upgrades", "Buildings", "Heroes", "Pets", "Works", "Requests"]
 const TIPS: Array[String] = [
 	"Spend gold on upgrades for the whole party.",
 	"Build with gold and every resource. Each opens as a guardian falls.",
 	"Recruit heroes, and choose the four who go down.",
 	"The pets found, and which one goes down with the party.",
 	"Workshops that turn what the areas give into something new.",
-	"The Camp's requests: work for the party, paid when handed in.",
-	"Who comes to the Camp now and then, with three offers.",
+	"Work for the party, and the trader who comes to the Camp now and then.",
 ]
 ## UI pixels between two buttons, and how far a tag stands in from its button's corner.
 const GAP: int = 12

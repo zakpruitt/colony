@@ -756,15 +756,17 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `Requests.is_open`, a paper part a posted place (`paper_N`, or `done_N` once done), seen in
   `refresh` through a `ShownValues`; a `REQUEST_POSTED` that `ShopWindow`'s listener hands it while
   open flutters its paper; its box's tip is a card (the requests going in the kind line, the done
-  ones in the gold stand line) and says `picked`, which shows the Board tab.
+  ones in the gold stand line) and says `picked`, which shows the Requests tab.
 - **Before it is built.** `CampStrip` shows a `CampTile` only once it is not `locked`, the round's button with
   Gathering or the board, and itself with the first tile. A closed workshop's panel, the shut board and the
-  trader's tab each hold a `ComingCard` (a `WorkPicture`, a name, a sentence), made once and only shown or hidden.
+  trader's part each hold a `ComingCard` (a `WorkPicture`, a name, a sentence), made once and only shown or hidden.
 - **The Camp among the goals.** `CampGoal` picks the one thing to build next from every `Works` price and
   hands `Goals` a `Kind.CAMP` goal: payable (no bar) after the depth, else last with its share held.
   `CampGoal.reading` is what `Goals` watches, a hundredth of the price at a time. `CampWatch` leaves out a
   tile that would only repeat it. A new workshop or great work is in it by being in `data/`.
-- **The Board tab** (spec 273, `game/ui/windows/board_tab.gd`, `game/ui/windows/board/`): a
+- **The Requests tab** (specs 273, 287) is one scroll (`requests_scroll`) of the `BoardTab`, a hairline and the
+  `TraderTab` (below, "The trader"). Under `ShopWindow.ASKED_ROOM` pixels of height, while the trader is here,
+  the notes are `brief`: they leave out who asks. The board (`game/ui/windows/board_tab.gd`, `game/ui/windows/board/`) is a
   `BoardTab` of three `BoardNote`s, worded only on one of the board's four events (heard through
   `ShopWindow`'s one listener and `BoardTab.hear`), the tab shown (`BoardTab.shown`), or a change in
   a place's request, progress or empty minute, which `refresh` reads at most every `READ_EVERY`
@@ -773,7 +775,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `REQUEST_DONE` and `REQUEST_PAID` lines). A material's icon is a part of `camp_board.png` named for
   it, cut to its ink once (`BoardNote.material_icon`). A fresh `REQUEST_PAID` bursts its note through
   `UiMoment` and floats the gold from it; the journal glints the purse. `ShopWindow.board_waiting`
-  (`Requests.waiting`) joins the Camp button's count and the Board tab's marker; `AwayReplay` counts
+  (`Requests.waiting`) joins the Camp button's count and the Requests tab's marker; `AwayReplay` counts
   `REQUEST_DONE` into `AwayReport.requests_done`, which `AwayStory` tells in gold after the works.
 - **Milestones** (spec 066, `game/ui/frame/milestones.gd`): `Main` makes a `Milestones` node that hears
   every event of the world's (`World.listeners`) and marks the run's biggest events through `UiMoment`: a guardian slain
