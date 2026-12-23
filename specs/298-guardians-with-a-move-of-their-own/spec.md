@@ -43,7 +43,9 @@ next spec's. Guardians fall about when they do today.
 - **R5. Guardians fall about when they do.** The guardians' own strikes are made lighter (data) so that,
   over seeds 1 to 3 of `python tools/dev.py sim --minutes=1200 --winding --travel --buy-upgrades
   --spend-talents`, the hour each `guardian_beaten` and each area's opening is reached moves by at most
-  8 % from the unchanged code, and no later milestone of `docs/balance.md` by more than 5 %. Within that,
+  8 % from the unchanged code, and no later milestone of `docs/balance.md` by more than 5 %. The bands are on the mean of the three seeds, as `docs/balance.md` judges its own; no one seed moves a
+  guardian by more than 12 %, and the page and the test carry each seed's numbers. The test may run past
+  1200 minutes, to where the Deep Maw falls. Within that,
   a signature is worth feeling: over a guardian fight the party wins, at least a fifth of the damage the
   heroes take comes from the signature and what it leaves.
 - **R6. The game does not stumble on it.** With no new look, the running game plays a guardian fight
