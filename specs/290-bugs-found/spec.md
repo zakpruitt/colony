@@ -1,9 +1,9 @@
 # 290 — Bugs found
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** M6
 - **Depends on:** 053, 259, 271, 273, 279
-- **Pull request:** —
+- **Pull request:** [#291](https://github.com/zakpruitt/colony/pull/291)
 
 ## Intent
 

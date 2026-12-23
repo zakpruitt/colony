@@ -1,9 +1,9 @@
 # 293 — Back from the dark
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** M3
 - **Depends on:** 031, 062, 214, 260, 289
-- **Pull request:** —
+- **Pull request:** [#292](https://github.com/zakpruitt/colony/pull/292)
 
 ## Intent
 
