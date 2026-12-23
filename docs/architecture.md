@@ -324,7 +324,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   width or height moves what stands beside it: run specs 060 and 062's tests.
   A window refits when its content's minimum size changes. Help, the journal, the orders, the shop, the
   area map, the tally, the hero windows and the away report (`AwayWindow`, spec 062: not on the bar,
-  centred, closed only by its buttons, `Esc` or its own 12 seconds) are windows. `AwayStory.Row.part` says
+  centred, closed only by its buttons, `Esc` or another window opened) are windows. `AwayStory.Row.part` says
   which part of the report a row stands in, and a row that waits names its `thing`: its `Show` button closes
   the report and emits `asked`, which `Main` hands to the Camp watch's `picked`, as a click on its tile. `UiTip` and `DefeatNote`
   treat a point on a window or the bar as nowhere (`UiWindows.covers`). A bar button's marker
@@ -1269,7 +1269,11 @@ loads on either with the same progress.
   simulation for that game time in 10 ms slices per frame, draining and counting events into an `AwayReport`,
   while a `CatchUpBar` (on the UI layer) shows. The driver, world, effects and HUD are made only when it ends (`caught_up`), so
   nothing from the time away is drawn, and an `AwayWindow` reports it (`AwayStory` words the rows). No save is written during a replay, so
-  quitting part way loses nothing. Tests set `away_seconds_override`; a run with no `save_store` never replays.
+  quitting part way loses nothing. **Asleep with the game open:** a gap of more than `SimDriver.MAX_BACKLOG_USEC` between two frames
+  (Windows counts a sleep in the engine's clock; other systems may not) emits `time_dropped`, and `Main` plays the whole gap
+  the same way on the live simulation: it saves with a stamp that far back, frees the world, the HUD and the UI
+  layer (`_end_play`) and makes them again after. Whatever `_start_play` makes, `_end_play` must free. A report
+  still open is added to (`AwayReplay.add`). Tests set `away_seconds_override`; a run with no `save_store` never replays.
   Watching changes nothing (spec 023): the expedition's reads (`chambers.monsters_in`,
   `chambers.is_populated`, `chambers.quest_in`, `chambers.guardian_of`, `work.quest`,
   `work.worker_id`, `work.progress`, `hero_position`, `chamber`, `hash_parts`) never change the state

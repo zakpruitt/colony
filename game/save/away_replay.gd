@@ -1,7 +1,7 @@
 class_name AwayReplay
 extends RefCounted
-## Plays the time the game was closed through the real simulation, a slice at a time, and
-## counts what happened in an [AwayReport]. Only the number of ticks differs from
+## Plays the time the game was closed, or asleep, through the real simulation, a slice at a time,
+## and counts what happened in an [AwayReport]. Only the number of ticks differs from
 ## watching: every tick is [method Simulation.step], and its events are drained and counted
 ## rather than shown.
 
@@ -13,6 +13,8 @@ var done_ticks: int = 0
 ## What happened; complete once [method is_done].
 var report: AwayReport
 
+## Where [method fraction] starts from: the ticks done when time was last added.
+var _done_before: int = 0
 var _levels_before: Dictionary[int, int] = {}
 ## The depth of the deepest guardian slain so far, or -1.
 var _deepest_guardian_depth: int = -1
@@ -44,6 +46,16 @@ func _init(sim: Simulation, seconds: float) -> void:
 		if sim.camp.has_gathered(id):
 			_gathered_before[id] = true
 	sim.drain_events()
+
+
+## Adds [param seconds] of real time away to a replay that is done, told in the same report. What
+## was played in between is not counted, but for the levels and the places, which are told from
+## before the first of it to after the last.
+func add(seconds: float) -> void:
+	_done_before = done_ticks
+	total_ticks += GamePace.ticks_in(seconds)
+	report.seconds += seconds
+	simulation.drain_events()
 
 
 ## Steps the simulation until [param budget_usec] of real time is spent or the replay is
@@ -117,11 +129,11 @@ func is_done() -> bool:
 	return done_ticks >= total_ticks
 
 
-## How far through the replay is, from 0 to 1.
+## How far through the time last given the replay is, from 0 to 1.
 func fraction() -> float:
-	if total_ticks <= 0:
+	if total_ticks <= _done_before:
 		return 1.0
-	return float(done_ticks) / float(total_ticks)
+	return float(done_ticks - _done_before) / float(total_ticks - _done_before)
 
 
 func _update_report() -> void:

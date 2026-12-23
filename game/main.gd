@@ -23,7 +23,7 @@ const SAVE_SECONDS: float = 30.0
 const MIN_AWAY_SECONDS: float = 60.0
 ## The key of the save's stamp: the real time it was written, in seconds since 1970.
 const SAVED_AT_KEY: String = "saved_at"
-## Real time spent replaying per frame, at most, in microseconds.
+## Real time spent replaying per frame, in microseconds, at 60 frames a second or more.
 const SLICE_USEC: int = 10_000
 
 ## The simulation this scene runs.
@@ -55,7 +55,7 @@ var milestones: Milestones
 ## If set to 0 or more before the scene enters the tree, used as the time away instead of the
 ## real clock (for a save that has a stamp; a save without one has no time away).
 var away_seconds_override: float = -1.0
-## The replay of the time away while it runs, then null. Null from the start without one.
+## The replay of the time away, the game closed or asleep, while it runs; otherwise null.
 var replay: AwayReplay
 ## Shown while [member replay] runs, on the sharp layer.
 var catch_up_bar: CatchUpBar
@@ -74,6 +74,8 @@ var settings: SoundSettings
 var window_settings: WindowSettings
 
 var _save_in: float = SAVE_SECONDS
+## The last replay that ended, whose report [member away_window] tells.
+var _told: AwayReplay
 ## True when a saved game was loaded rather than a new one started.
 var _loaded_save: bool = false
 
@@ -93,9 +95,7 @@ func _ready() -> void:
 		settings = SoundSettings.new()
 	simulation = _load_or_new()
 	if replay != null:
-		catch_up_bar = CatchUpBar.new()
-		ui.frame.add_child(catch_up_bar)
-		catch_up_bar.fit(Vector2(ui.room()))
+		_show_bar()
 		return
 	_start_play()
 
@@ -125,12 +125,13 @@ func is_catching_up() -> bool:
 
 ## Writes the party's progress now, stamped with the real time, if this run saves. Also happens
 ## every [constant SAVE_SECONDS] and when the game closes. Not during a replay: the save on
-## disk, with its old stamp, still says what is left to catch up.
-func save_now() -> void:
+## disk, with its old stamp, still says what is left to catch up. [param owed] is how many of the
+## seconds up to now the party has not played yet: the stamp is that much earlier.
+func save_now(owed: float = 0.0) -> void:
 	_save_in = SAVE_SECONDS
 	if save_store != null and simulation != null and replay == null:
 		var data: Dictionary = simulation.to_save()
-		data[SAVED_AT_KEY] = Time.get_unix_time_from_system()
+		data[SAVED_AT_KEY] = Time.get_unix_time_from_system() - owed
 		save_store.write(data)
 
 
@@ -145,13 +146,61 @@ static func time_away(saved: Dictionary, now: float, cap: float) -> float:
 	return clampf(now - stamp_seconds, 0.0, cap)
 
 
-## Makes the driver, the world, the effects and the HUD, and starts normal play.
+## Shows the bar over an empty screen while [member replay] runs.
+func _show_bar() -> void:
+	catch_up_bar = CatchUpBar.new()
+	ui.frame.add_child(catch_up_bar)
+	catch_up_bar.fit(Vector2(ui.room()))
+
+
+## Plays the time the machine slept with the game open, which the driver has just dropped
+## [param dropped_usec] of, as time away: the world, the HUD and the windows go, and are made again
+## when it ends, but the simulation is the same one. A report still open is added to. Called
+## between frames, as it frees what the frame runs; a second drop in one frame is no second sleep.
+func _on_time_dropped(dropped_usec: int) -> void:
+	if replay != null:
+		return
+	var slept: float = float(dropped_usec + driver.halt()) / 1_000_000.0
+	slept = minf(slept, simulation.away_cap_seconds())
+	save_now(slept)
+	if _told != null and is_instance_valid(away_window) and away_window.is_open():
+		replay = _told
+		replay.add(slept)
+	else:
+		replay = AwayReplay.new(simulation, slept)
+	_end_play()
+	_show_bar()
+
+
+## Frees all that [method _start_play] makes but the driver, whose frame limit is the window's, and
+## puts an empty UI layer in the place of the one that was.
+func _end_play() -> void:
+	away_window = null
+	for part: Node in [milestones, sound, hud, effects, world.glow, world]:
+		part.free()
+	milestones = null
+	sound = null
+	hud = null
+	effects = null
+	world = null
+	var left: UiRoot = ui
+	left.name = "LeftUI"
+	ui = UiRoot.new()
+	add_child(ui)  # before the other goes: the last to leave the window undoes its scale mode
+	move_child(ui, left.get_index())
+	left.free()
+
+
+## Makes the driver the first time, the world, the effects and the HUD, and starts normal play.
 func _start_play() -> void:
-	driver = SimDriver.new()
-	driver.name = "SimDriver"
-	driver.simulation = simulation
-	driver.ticked.connect(_on_ticked)
-	add_child(driver)
+	if driver == null:
+		driver = SimDriver.new()
+		driver.name = "SimDriver"
+		driver.simulation = simulation
+		driver.ticked.connect(_on_ticked)
+		driver.time_dropped.connect(_on_time_dropped, CONNECT_DEFERRED)
+		add_child(driver)
+	driver.resume()
 	looks = HeroLooks.new(simulation.wardrobe)
 	world = World.new()
 	world.name = "World"
@@ -209,14 +258,21 @@ func _welcome() -> void:
 	settings.set_help_seen(true)
 
 
+## The real time to spend replaying in a frame limited to [param max_fps] a second (0: no limit):
+## the same share of a longer frame, so a window in the background is not kept waiting for minutes.
+static func slice_usec(max_fps: int) -> int:
+	return SLICE_USEC * 60 / clampi(max_fps, 1, 60) if max_fps > 0 else SLICE_USEC
+
+
 ## Runs one slice of the replay; when it is done, shows the report and starts normal play.
 func _catch_up() -> void:
-	var done: bool = replay.run(SLICE_USEC)
+	var done: bool = replay.run(slice_usec(Engine.max_fps))
 	catch_up_bar.fraction = replay.fraction()
 	catch_up_bar.fit(Vector2(ui.room()))
 	if not done:
 		return
 	away_report = replay.report
+	_told = replay
 	replay = null
 	simulation.drain_events()
 	catch_up_bar.queue_free()

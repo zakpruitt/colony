@@ -450,10 +450,10 @@ func test_r5_away_report_window() -> void:
 			assert_almost_eq(label_end, rights[counts], 0.5, "%s: its column" % what)
 		assert_eq(rights.size(), 2, "%s: two columns" % what)
 		_assert_not_cut(report, "%s report" % what)
-		# Not by itself while the mouse is on it.
-		mouse_move(main.ui.ui_to_world(report.get_global_rect().get_center()))
-		report.advance(AwayWindow.SHOW_SECONDS + 1.0)
-		assert_true(report.is_open(), "%s: it stays while the mouse is on it" % what)
+		# Spec 294: not by itself, however long it stands.
+		mouse_move(NOWHERE_WORLD)
+		report.advance(3600.0)
+		assert_true(report.is_open(), "%s: it stays until it is closed" % what)
 		# Nor by a click elsewhere or a key other than Esc.
 		click(main.ui.ui_to_world(Vector2(room.x * 0.3, room.y * 0.78)))  # the world
 		press(KEY_SPACE)
@@ -471,13 +471,6 @@ func test_r5_away_report_window() -> void:
 		assert_false(
 			is_instance_valid(again) and again.is_open(), "%s: its button closes it" % what
 		)
-		# And with the mouse off it, it goes by itself.
-		var timed: AwayWindow = main.ui.show_away(main.away_report, main.simulation.party)
-		mouse_move(NOWHERE_WORLD)
-		timed.advance(AwayWindow.SHOW_SECONDS - 0.5)
-		assert_true(timed.is_open(), "%s: up before 12 s" % what)
-		timed.advance(1.0)
-		assert_false(timed.is_open(), "%s: gone after" % what)
 		main.free()
 
 

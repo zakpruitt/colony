@@ -8,9 +8,9 @@ extends UiWindow
 ## [code]bone[/code], beside the heroes and their levels, with what else happened, a sentence a
 ## line, under them; and under [constant AT_CAMP] what waits there in [code]gold[/code], each with a
 ## button that closes the report and asks for it ([signal asked]). Counts and sentences too tall for
-## the room scroll; the plates over them and what waits under them stay in view. [kbd]Esc[/kbd]
-## closes it as it closes any front window; it also goes by itself after [constant SHOW_SECONDS],
-## but never while the mouse is on it. It is not one of the windows kept in the settings and has no
+## the room scroll; the plates over them and what waits under them stay in view. It stays
+## until it is closed: [kbd]Esc[/kbd] closes it as any front window, and so does opening another
+## ([method close_in]). It is not one of the windows kept in the settings and has no
 ## button on the bar.
 
 ## Emitted as the player asks to be shown [param thing], which waits at the camp
@@ -19,8 +19,6 @@ signal asked(thing: StringName)
 
 ## The window's id.
 const ID: StringName = &"away"
-## Seconds the report stays up if nobody closes it, counted only while the mouse is off it.
-const SHOW_SECONDS: float = 12.0
 ## Seconds the gains take to count up from zero as the report opens.
 const ROLL_SECONDS: float = 0.6
 ## The closing button's text.
@@ -65,9 +63,6 @@ var show_buttons: Array[UiButton] = []
 ## What scrolls: the counts, the heroes and the sentences.
 var scroll: ScrollContainer
 
-var _left: float = SHOW_SECONDS
-## Where the mouse is, in the viewport's coordinates (where input events are).
-var _mouse: Vector2 = UiTip.NOWHERE
 ## Each gain's id and full count, and the count on show.
 var _gain_ids: Array[StringName] = []
 var _gains: Array[int] = []
@@ -123,12 +118,6 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 
-func _input(event: InputEvent) -> void:
-	var motion: InputEventMouseMotion = event as InputEventMouseMotion
-	if motion != null:
-		_mouse = motion.position
-
-
 ## Opens the report as any window opens; its gains count up from zero while it eases in, or show
 ## in full at once when it does not.
 func open() -> void:
@@ -143,27 +132,13 @@ func open() -> void:
 		_rest_gains()
 
 
-## Counts the gains up, and counts down the time left while the mouse is off the report; closes
-## it when it runs out. Tests call it.
+## Counts the gains up. Tests call it.
 func advance(delta: float) -> void:
 	if not is_open() or is_queued_for_deletion():
 		return
 	if _rolled < ROLL_SECONDS:
 		_rolled = minf(_rolled + delta, ROLL_SECONDS)
 		_show_gains(_rolled / ROLL_SECONDS)
-	if is_under(_mouse):
-		return
-	_left -= delta
-	if _left <= 0.0:
-		close()
-
-
-## True when [param at], a point in the viewport's coordinates, is on the report.
-func is_under(at: Vector2) -> bool:
-	if not is_inside_tree():
-		return false
-	var local: Vector2 = get_global_transform_with_canvas().affine_inverse() * at
-	return Rect2(Vector2.ZERO, size).has_point(local)
 
 
 ## Every line the report shows, one per row: the title, the headline, each row's label and value,
@@ -369,12 +344,11 @@ static func _counted(count: int) -> String:
 	return "+" + UiFormat.group_thousands(count)
 
 
-## Once closed, the report counts down no more; it is gone for good once hidden, at the end of its
+## Once closed, the report is gone for good once hidden, at the end of its
 ## close ease, its gains at rest.
 func _on_open_changed(_window: UiWindow) -> void:
 	if not is_open():
 		set_process(false)
-		set_process_input(false)
 
 
 func _on_visibility_changed() -> void:
