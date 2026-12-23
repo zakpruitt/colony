@@ -1,9 +1,9 @@
 # 289 — The camp, lit
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, third round
 - **Depends on:** 251, 258, 261, 265, 277, 281, 288
-- **Pull request:** —
+- **Pull request:** [#290](https://github.com/zakpruitt/colony/pull/290)
 
 ## Intent
 
