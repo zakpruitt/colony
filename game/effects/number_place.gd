@@ -47,9 +47,13 @@ const SPOTS: Array[Vector2i] = [
 	Vector2i(-3, 5),
 ]
 const STEP: float = 8.0
+## The kinds of [FxText] a number's path keeps clear of.
+const KEPT_CLEAR: Array[StringName] = [&"damage", &"heal", &"name"]
 const RISE: float = 9.0
 ## Two numbers clash when their boxes share more than this share of the smaller box.
 const OVERLAP: float = 0.25
+## The same of a number and an ability's name, whose letters are small: almost none.
+const NAME_OVERLAP: float = 0.05
 ## Seconds between the points of a path checked for clashes.
 const PATH_STEP: float = 1.0 / 60.0
 ## Pixels kept clear between a number and the edge of the screen (a crit's shake fits inside).
@@ -64,7 +68,8 @@ static var _offsets: PackedFloat64Array = [0.0]
 
 
 ## Starts [param number] (not yet shown, and with no sway: a number has none) at the first step
-## from [param base] whose path is clear of the numbers in [param showing], moving up at
+## from [param base] whose path is clear of the numbers and the abilities' names in
+## [param showing], moving up at
 ## [param leap] and sideways at [param drift] the way its step leans ([param lean] for a step
 ## straight up). While [param target] (the target's feet) is in [param view] (the part of the
 ## world on screen), the path is kept inside it too.
@@ -94,8 +99,9 @@ static func place(
 	var paths: Array[Array] = []
 	var lengths: PackedInt32Array = []
 	var bounds: Array[Rect2] = []
+	var shares: PackedFloat64Array = []
 	for other: FxText in showing:
-		if other == number or (other.kind != &"damage" and other.kind != &"heal"):
+		if other == number or not KEPT_CLEAR.has(other.kind):
 			continue
 		var boxes: Array[Rect2] = other.rects_ahead(offsets, count)
 		var length: int = mini(boxes.size(), count)
@@ -103,6 +109,7 @@ static func place(
 			paths.append(boxes)
 			lengths.append(length)
 			bounds.append(other.bounds_ahead(length))
+			shares.append(NAME_OVERLAP if other.kind == &"name" else OVERLAP)
 	var arcs: Dictionary[float, Arc] = {}
 	var anchor: Vector2 = base
 	for spot: Vector2i in SPOTS:
@@ -118,7 +125,7 @@ static func place(
 		anchor = base + Vector2(spot.x * STEP, -spot.y * RISE)
 		if keep_on_screen:
 			anchor = number.position_from(anchor, number.age) + _shift_inside(arc, anchor, inside)
-		if not _clashes(arc, anchor, paths, lengths, bounds):
+		if not _clashes(arc, anchor, paths, lengths, bounds, shares):
 			# Its anchor is its place from now on: where it is drawn, on whole pixels.
 			number.start(anchor)
 			number.start(number.position)
@@ -233,10 +240,15 @@ class Arc:
 
 ## True when the path of a number on [param arc] from [param anchor] crosses one of [param paths]
 ## (each another number's boxes at the same moments, the first of [param lengths] of them, with
-## its [param bounds]): when a box of its shares more than OVERLAP of the smaller of the two with
-## theirs at the same moment.
+## its [param bounds]): when a box of its shares more than that one's of [param shares] of the
+## smaller of the two with theirs at the same moment.
 static func _clashes(
-	arc: Arc, anchor: Vector2, paths: Array[Array], lengths: PackedInt32Array, bounds: Array[Rect2]
+	arc: Arc,
+	anchor: Vector2,
+	paths: Array[Array],
+	lengths: PackedInt32Array,
+	bounds: Array[Rect2],
+	shares: PackedFloat64Array
 ) -> bool:
 	if paths.is_empty():
 		return false
@@ -264,7 +276,7 @@ static func _clashes(
 				var smaller: float = minf(area, their_box.get_area())
 				if smaller > 0.0:
 					var my_box := Rect2(corner + (anchor + arc.moved[i]).round(), size)
-					if my_box.intersection(their_box).get_area() / smaller - OVERLAP > 0.0:
+					if my_box.intersection(their_box).get_area() / smaller - shares[k] > 0.0:
 						return true
 			from = arc.ends[run]
 	return false

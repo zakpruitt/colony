@@ -53,7 +53,7 @@ The picture is drawn in two layers, each in its own pixels.
   this renderer the picture reads back opaque, colour already scaled by coverage, so that weighing
   changes nothing and a half-faded spark's halo is half as bright): narrow
   (sigma 2 world pixels) at full size and wide (sigma 9) at a quarter, and `glow_add.gdshader` adds
-  both, by `NARROW` and `WIDE`, on a canvas layer of the world's viewport (`ADD_LAYER`, under the HUD's
+  both, by `NARROW` and `WIDE` and held back over `KNEE` so that it never reaches `LIMIT`, on a canvas layer of the world's viewport (`ADD_LAYER`, under the HUD's
   layer, and so under the UI layer). Each pass is inside the one that reads it, and all inside the world's
   viewport, because a viewport is drawn after the viewports inside it: the glow added is of the same
   frame. Size passes by constants, not by a viewport's size in `_ready`; a `TextureRect` in a
