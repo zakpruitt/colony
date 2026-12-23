@@ -202,13 +202,18 @@ func waiting() -> int:
 
 
 ## True when what place [param place] shows has moved since it was worded: its request, how far
-## it is, or the minute an empty place waits to.
+## it is, what its gold follows (the party's stage, its area's mastery), or the minute an empty
+## place waits to.
 func _numbers_changed(place: int) -> bool:
 	var requests: Requests = _simulation.requests
+	var run: Expedition = _simulation.expedition
 	var seen: ShownValues = _seen[place]
 	seen.begin()
 	seen.see(requests.request_at(place))
 	seen.see(requests.progress_at(place))
+	# What its gold is worked out from, not the gold: that asks every monster.
+	seen.see(run.level_at(run.depth))
+	seen.see(run.mastery.rank(requests.area_at(place)))
 	seen.see(floori(GamePace.real_of_ticks(requests.wait_at(place)) / 60.0))
 	return seen.changed()
 

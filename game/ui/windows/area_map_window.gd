@@ -235,9 +235,10 @@ func stage_limit(area_id: StringName) -> int:
 
 
 ## Sends the party to the stage shown of the chosen area and closes the map. For the area the
-## party is in (or, on a journey, is going to) it sets the target as the depth ladder does;
-## otherwise it asks for the journey, which on the way turns it. A dangerous choice that changes
-## something writes the ladder's warning in the journal, once.
+## party is in (or, on a journey, is going to) it sets the target as the depth ladder does, and
+## calls off a journey elsewhere that waits for a fight to end; otherwise it asks for the journey,
+## which on the way turns it. A dangerous choice that changes something writes the ladder's warning
+## in the journal, once.
 func go() -> void:
 	if _simulation == null or _chosen == &"" or not _simulation.expedition.travel.is_open(_chosen):
 		return
@@ -251,6 +252,7 @@ func go() -> void:
 	_asked = asked
 	_asked_tick = _simulation.tick
 	if _chosen == e.area:
+		_simulation.cancel_destination()  # one that waits for a fight to end would win over this
 		_simulation.set_target_depth(_stage)
 		target_asked.emit(_stage)
 	else:

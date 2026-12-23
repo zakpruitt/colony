@@ -55,6 +55,13 @@ func ask(id: StringName, stage_asked: int) -> void:
 	pending_stage = maxi(stage_asked, 1)
 
 
+## Forgets a destination asked for that the party has not left for yet; a journey under way is
+## left as it is.
+func call_off() -> void:
+	pending_area = &""
+	pending_stage = 0
+
+
 ## The first area by order: where a new game starts.
 static func first_area() -> StringName:
 	var ids: Array[StringName] = Content.area_ids()

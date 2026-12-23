@@ -769,7 +769,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   the notes are `brief`: they leave out who asks. The board (`game/ui/windows/board_tab.gd`, `game/ui/windows/board/`) is a
   `BoardTab` of three `BoardNote`s, worded only on one of the board's four events (heard through
   `ShopWindow`'s one listener and `BoardTab.hear`), the tab shown (`BoardTab.shown`), or a change in
-  a place's request, progress or empty minute, which `refresh` reads at most every `READ_EVERY`
+  a place's request, progress, the level of the party's stage, its area's mastery or empty minute, which `refresh` reads at most every `READ_EVERY`
   (0.1 s) while the tab shows; `gold_at` (a loop over every monster) is called only as a note is
   worded. Every wording of a request is `RequestWords` (the note, the camp's board, the journal's
   `REQUEST_DONE` and `REQUEST_PAID` lines). A material's icon is a part of `camp_board.png` named for
@@ -957,7 +957,7 @@ loads on either with the same progress.
   auto-buy switch and the upgrades asked for (`Camp.apply`), the training commands (`Training.apply`),
   `roster.apply`, auto-buy's own purchase (`Camp.buy_by_itself`), then `expedition.step`. Only the orders
   to the party (`set_target_depth`, `set_auto_push`, `set_pace`, `set_guardian_order`, `set_side_paths`,
-  `set_destination`) stay on `Simulation`. The areas answer for themselves
+  `set_destination`, `cancel_destination`) stay on `Simulation`. The areas answer for themselves
   (`expedition.travel.is_open`, `progress_of`, `is_beaten`).
 - **Talents and paragon (spec 051).** See "Talents and paragon" below. `training.take_talent`,
   `spend_paragon` and `reset_talents` apply on the next step, like `camp.buy_upgrade`; the queue holds
@@ -1105,8 +1105,8 @@ loads on either with the same progress.
   `PAID_MINUTES`; `dismiss`: one not done, `DISMISSED_MINUTES`), counts the events (a request posted
   this step counts from the next), and fills each empty place whose wait is over: a request drawn by
   weight from those not on the board (a `GUARDIAN` one only while an open area's guardian is beaten,
-  one with a material only when a built workshop's `output` is it) and an area drawn evenly from the
-  open ones (the beaten ones for `GUARDIAN`), from `SimRng.new(seed).fork("request/<place>/<tick>")`.
+  one with a material only when a built workshop's `output` is it) and an area of the open
+  ones (the beaten ones for `GUARDIAN`), the party's own two times in three (`Requests._area_for`), from `SimRng.new(seed).fork("request/<place>/<tick>")`.
   `gold_at` is `gold_kills` average kills (`QuestDef.kill_value`) of the stage the party is on, at
   least 1, grown by the gold multiplier and the mastery of the request's own area. A place with
   nothing to draw waits `RETRY_MINUTES` before it tries again. Events:
@@ -1227,7 +1227,7 @@ loads on either with the same progress.
   `away_line`), used by `Milestones`, the `Journal` (a gold line, as any line, stale or not) and
   `AwayStory`, whose `Row.tone` makes a pet's row gold above the counts. `AwayReplay` keeps each
   find in `AwayReport.pets_found` (the pet's place, the dropper's). It also counts `TRIP_ENDED` and
-  `BATCH_FIRED` (`trips_ended`, `batches_fired`, `firebrick_made`) and, as the replay ends, notes what
+  `BATCH_FIRED` (`trips_ended`, `batches_made`, `material_made`) and, as the replay ends, notes what
   waits as the Camp counts it (`idle_workshops`, `stages_payable`); `AwayStory._works_rows` words
   them last, what waits in gold (spec 259).
 - **Champions seen (spec 249).** `WorldCast._add_monster` puts a `ChampionMark`
@@ -1491,7 +1491,8 @@ Each area has its own `Labyrinth`: the first area's is the seed's own, every oth
 `area/<id>/`, as are its encounter and quest rolls. `AreaTravel` (owned by the expedition, read as
 `Expedition.travel`) keeps the open areas, every other area's safe and furthest stage, each area's labyrinth
 and a journey. `Simulation.set_destination(area, stage)` asks for one, and is ignored if the area is not open
-then. Once the party is out of any fight or quest and standing, it leaves (`JOURNEYING`; a rest it
+then; `cancel_destination` calls off one the party has not left for yet, as the map does when `Go` names the
+area the party is in. Once the party is out of any fight or quest and standing, it leaves (`JOURNEYING`; a rest it
 leaves ends with `REST_ENDED`). The journey is a rest: the heroes heal as `AreaTravel.JOURNEY_SECONDS` of
 resting would, and the fallen stand. That long after it left, it arrives at the start of the stage asked for
 or the area's safe stage if that is nearer, with the stage asked for as its target (or a target chosen on the
