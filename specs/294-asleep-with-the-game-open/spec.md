@@ -1,8 +1,9 @@
 # 294 — Asleep with the game open
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** M3
 - **Depends on:** 001, 019, 062, 226, 293
+- **Pull request:** [#295](https://github.com/zakpruitt/colony/pull/295)
 
 ## Intent
 
