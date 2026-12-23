@@ -16,47 +16,9 @@ func _holder() -> Control:
 	return holder
 
 
-## What [param piece] paints when it is next drawn, each stroke as [rect, colour]: what else
-## waited to be drawn is drawn first, unrecorded.
-func _strokes_of(piece: CanvasItem) -> Array[Array]:
-	await _frames()
-	UiBar.painted.clear()
-	UiBar.painted_colours.clear()
-	UiBar.recording = true
-	piece.queue_redraw()
-	await _frames()
-	UiBar.recording = false
-	var strokes: Array[Array] = []
-	for i: int in UiBar.painted.size():
-		strokes.append([UiBar.painted[i], UiBar.painted_colours[i]])
-	UiBar.painted.clear()
-	UiBar.painted_colours.clear()
-	return strokes
-
-
-## The strokes of [param strokes] in [param colour].
-func _in_colour(strokes: Array[Array], colour: Color) -> Array[Array]:
-	var found: Array[Array] = []
-	for stroke: Array in strokes:
-		var painted: Color = stroke[1]
-		if painted == colour:
-			found.append(stroke)
-	return found
-
-
 ## True for a label drawn in the bold weight.
 static func _is_bold(label: Label) -> bool:
 	return label.get_theme_font(&"font") == UiText.font(true)
-
-
-## A main scene in a guardian's fight, the bar come to rest: [null] when the fight never began.
-func _in_fight(room: Vector2i = ROOM_SMALL) -> Main:
-	var main: Main = _main(room)
-	if not _guardian_fight(main):
-		return null
-	main.hud.boss_bar.catch_up()
-	main.hud.advance(STEP)
-	return main
 
 
 ## Moves [param bar] on by [param seconds] in looks of [constant LOOK_STEP].
@@ -88,8 +50,8 @@ func test_r1_a_guardians_bar_is_thin() -> void:
 	var guardian: Combatant = CombatEffects.battle_guardian(main.simulation)
 	var place: StringName = main.simulation.expedition.place
 	assert_eq(bar.theme_type_variation, UiTheme.FRAME, "a plain plate")
-	assert_eq(bar.size.y, BossBarView.HEIGHT, "30 tall")
-	assert_eq(BossBarView.HEIGHT, 30.0, "(the height is 30)")
+	assert_eq(bar.size.y, BossBarView.HEIGHT, "34 tall")
+	assert_eq(BossBarView.HEIGHT, 34.0, "(the height is 34)")
 	var inner: float = bar.size.x - 2.0 * BossBarView.PAD
 	assert_eq(bar.bar_rect().size, Vector2(inner, 6.0), "the bar 6 tall, the plate's inner width")
 	assert_eq(bar.bar_rect().position.x, BossBarView.PAD, "from the inner edge")
@@ -121,18 +83,21 @@ func test_r1_a_guardians_bar_is_thin() -> void:
 	var now_end: float = bar.health_label.position.x + FrameInk.of(now) + UiText.SPACING
 	assert_eq(now_end, bar.most_label.position.x, "now just before the rest")
 	assert_eq(bar.health_label.position.y, bar.name_label.position.y, "on the name's row")
-	# What is painted is the bar alone: the light on mid, no outline strokes round a number. Each
-	# draw makes one drawing call, the bar's tube (nothing trails at full health).
+	# What is painted is the bar and the time line under it (spec 301): the light on mid, no
+	# outline strokes round a number. Each draw makes two drawing calls, their tubes (nothing
+	# trails at full health).
 	await _frames()
 	var draws_before: int = bar.draws
 	var calls_before: int = bar.draw_calls
 	var strokes: Array[Array] = await _strokes_of(bar)
 	assert_gt(bar.draws, draws_before, "(it was drawn)")
-	assert_eq(bar.draw_calls - calls_before, bar.draws - draws_before, "one call a draw: the bar")
+	var calls: int = bar.draw_calls - calls_before
+	assert_eq(calls, 2 * (bar.draws - draws_before), "two calls a draw: the bar and the line")
 	assert_gt(strokes.size(), 0, "the bar is painted")
 	for stroke: Array in strokes:
 		var rect: Rect2 = stroke[0]
-		assert_true(bar.bar_rect().encloses(rect), "only the bar is painted: %s" % [stroke])
+		var inside: bool = bar.bar_rect().encloses(rect) or bar.time_rect().encloses(rect)
+		assert_true(inside, "only the bar and the line are painted: %s" % [stroke])
 	assert_has(strokes, [bar.bar_rect(), UiColours.colour(UiColours.MID)], "its track in mid")
 	var light: Color = UiColours.of_area(place).colour
 	assert_eq(_in_colour(strokes, light).size(), 1, "its fill in the light")
@@ -439,7 +404,7 @@ func test_r7_it_fits_both_rooms() -> void:
 		var bar: Rect2 = main.hud.boss_bar.get_global_rect()
 		var plate: Rect2 = main.hud.place_panel.get_global_rect()
 		var purse: Rect2 = main.hud.purse.get_global_rect()
-		assert_eq(bar.size.y, BossBarView.HEIGHT, "%s: the bar is 30 tall" % room)
+		assert_eq(bar.size.y, BossBarView.HEIGHT, "%s: the bar is 34 tall" % room)
 		assert_false(bar.intersects(plate), "%s: clear of the place plate" % room)
 		assert_false(bar.intersects(purse), "%s: clear of the purse" % room)
 		var bar_foot: float = main.hud.boss_bar.position.y + main.hud.boss_bar.size.y

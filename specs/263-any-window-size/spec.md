@@ -1,9 +1,9 @@
 # 263 — Any window size
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** M8
 - **Depends on:** 058, 061, 067
-- **Pull request:** —
+- **Pull request:** [#300](https://github.com/zakpruitt/colony/pull/300)
 
 Status is one of `draft`, `approved (YYYY-MM-DD)`, `provisional`, `in-progress`, `landed`.
 

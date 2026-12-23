@@ -33,6 +33,44 @@ func _guardian_fight(main: Main) -> bool:
 	return _until(main, func() -> bool: return main.hud.boss_bar.is_showing())
 
 
+## A main scene in a guardian's fight, the bar come to rest: [null] when the fight never began.
+func _in_fight(room: Vector2i = ROOM_SMALL) -> Main:
+	var main: Main = _main(room)
+	if not _guardian_fight(main):
+		return null
+	main.hud.boss_bar.catch_up()
+	main.hud.advance(STEP)
+	return main
+
+
+## What [param piece] paints when it is next drawn, each stroke as [rect, colour]: what else
+## waited to be drawn is drawn first, unrecorded.
+func _strokes_of(piece: CanvasItem) -> Array[Array]:
+	await _frames()
+	UiBar.painted.clear()
+	UiBar.painted_colours.clear()
+	UiBar.recording = true
+	piece.queue_redraw()
+	await _frames()
+	UiBar.recording = false
+	var strokes: Array[Array] = []
+	for i: int in UiBar.painted.size():
+		strokes.append([UiBar.painted[i], UiBar.painted_colours[i]])
+	UiBar.painted.clear()
+	UiBar.painted_colours.clear()
+	return strokes
+
+
+## The strokes of [param strokes] in [param colour].
+func _in_colour(strokes: Array[Array], colour: Color) -> Array[Array]:
+	var found: Array[Array] = []
+	for stroke: Array in strokes:
+		var painted: Color = stroke[1]
+		if painted == colour:
+			found.append(stroke)
+	return found
+
+
 func _fight(main: Main) -> bool:
 	return _until(
 		main,

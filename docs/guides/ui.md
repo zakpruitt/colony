@@ -146,6 +146,12 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   sheet is `HeroLooks.sheet_of`'s to choose (spec 236): `harness` fails `HEROES_DIR`, `SKINS_DIR`,
   `.skin_sheet(` or `sprites/heroes` elsewhere under `game/`. A sprite whose sheet or hat changed
   answers its reach from the one before until `SpriteBounds.measure_ahead` has measured the new.
+- **How long a fight has left is `Expedition.BATTLE_LIMIT_SECONDS`, never `Battle.MAX_TICKS`**, which no
+  fight of an expedition reaches: 900 ticks against 3000. Ask `BossBarView.time_left_share()` or
+  `FightPace.limit()`. The frame after a lost fight the guardian is already healed to full and every hero is
+  at 0 health, by time or by wipe alike, and `Expedition.battle` is null: a view that shows how a fight
+  ended keeps what it last saw, as `FightPace` does.
+
 - **The game's window is `WindowSettings`' business** (spec 067): a played game opens maximized and
   remembers its window in `user://colony.window`; tests, `shot` and headless runs get none
   (`Main.window_settings` is null). To run the real game windowed without it, pass `-- --window-default`;

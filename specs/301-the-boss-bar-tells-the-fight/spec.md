@@ -1,9 +1,9 @@
 # 301 — The boss bar tells the fight
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Combat feel
 - **Depends on:** 024, 061, 209, 215
-- **Pull request:** —
+- **Pull request:** [#299](https://github.com/zakpruitt/colony/pull/299)
 
 ## Intent
 

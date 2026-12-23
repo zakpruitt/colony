@@ -445,7 +445,7 @@ decisions, merged into `dev` only, and waiting for his playtest.
 | 260 | [The works in balance](260-the-works-in-balance/spec.md) (the headless run plays trips, the kiln and the Beacon at a look every two hours; their numbers moved until they fall in bands): landed (#263), provisional | 253, 255, 257 |
 | 261 | [The kiln and its potter in the camp](261-the-kiln-and-its-potter/spec.md) (four looks, firing seen, finish by use, the potter at work): landed (#260), provisional | 251, 252, 254, 255 |
 | 262 | [The Beacon's light in the labyrinth](262-the-beacons-light/spec.md) (a wider torch, the black further back, side paths glinting, a stage lit to its walls; view only): landed (#259), provisional | 097, 099, 257 |
-| 263 | [Any window size](263-any-window-size/spec.md) (the world scaled by any amount to fill the window, crisp at part scales; the UI across the whole window; a backdrop off 16:9): in-progress, provisional (run of 2026-12-23) | 058, 061, 067 |
+| 263 | [Any window size](263-any-window-size/spec.md) (the world scaled by any amount to fill the window, crisp at part scales; the UI across the whole window; a backdrop off 16:9): landed ([#300](https://github.com/zakpruitt/colony/pull/300)), provisional (made so by the lead in the run of 2026-12-23) | 058, 061, 067 |
 
 ### Camp, second round (2026-12-21 on)
 
@@ -509,5 +509,5 @@ lanes leave the full suite to CI.
 | 298 | [Guardians with a move of their own, in the simulation](298-guardians-with-a-move-of-their-own/spec.md) (a monster can hold abilities; Royal Slam, Quake, Grave Chill and Ember Breath; guardians fall when they did): in-progress, provisional | 020, 024, 050, 124, 274 |
 | 299 | [The last four, with weight](299-the-last-four-with-weight/spec.md) (Red Thread, Shadowstep, Orbit Darts and Bassline get the moment of impact 291 gave the others; view only): in-progress, provisional | 151, 153, 162, 291, 296 |
 | 300 | [A journey you can see](300-a-journey-you-can-see/spec.md) (the ten seconds between areas are the party walking a passage from one light into the other, not a black screen; view only): in-progress, provisional | 049, 053, 054, 099, 292 |
-| 301 | [The boss bar tells the fight](301-the-boss-bar-tells-the-fight/spec.md) (the time a guardian fight has left as a line on the plate, and a notch on the health bar for where it must be by now; view only): in-progress, provisional | 024, 061, 209, 215 |
-| 302 | [A settings window](302-a-settings-window/spec.md) (sound with a volume, full screen, zoom and putting the windows back in one window where the bar's Reset stood; the keys stay): provisional, waits for 263 | 021, 058, 067, 068, 263 |
+| 301 | [The boss bar tells the fight](301-the-boss-bar-tells-the-fight/spec.md) (the time a guardian fight has left as a line on the plate, and a notch on the health bar for where it must be by now; view only): landed ([#299](https://github.com/zakpruitt/colony/pull/299)), provisional | 024, 061, 209, 215 |
+| 302 | [A settings window](302-a-settings-window/spec.md) (sound with a volume, full screen, zoom and putting the windows back in one window where the bar's Reset stood; the keys stay): in-progress, provisional | 021, 058, 067, 068, 263 |

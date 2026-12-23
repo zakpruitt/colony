@@ -1224,12 +1224,18 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   outline with a dimmer one inside it blinking every 0.25 s (`FLASH_SECONDS`, `BLINK_SECONDS`),
   scrolled onto the list first if it is off it. Still, it is drawn again only as its diamond bobs and a
   dangerous tick blinks.
-- **The boss bar** is a plain plate 30 pixels tall (`BossBarView.HEIGHT`): the guardian's name bold in
+- **The boss bar** is a plain plate 34 pixels tall (`BossBarView.HEIGHT`): the guardian's name bold in
   its area's light (`UiColours.of_area`) at the left of the top row, its health at the right, plain,
   `1,234` in `bone` and ` / 2,000` in `faint`, no outline; under the row a bar 6 pixels tall, the plate's
   inner width, the light on `mid`. It behaves as a hero's line: lost health stays behind the fill in the
   light's dim and closes over 0.35 s (`TRAIL_SECONDS`), a hit flashes it `white` for 0.08 s, and a heal of
-  a tenth or more glints once. As a guardian's fight begins the plate fades in over 0.12 s while
+  a tenth or more glints once. Two pixels under the bar a line 2 pixels tall and as wide, on `mid`, is the
+  time the fight has left: `faint`, `gold` for the last quarter, blinking for the last tenth. A notch one
+  pixel wide, reaching a pixel past the bar above and below, stands where the guardian's health would be on
+  an even fall to nothing at the limit (none in the first tenth): `faint` while the health is left of it,
+  `gold` while it is right of it, the fill between the two then in the light's dim up to its white leading
+  edge (which parts it from the trail). A fight that ran out of time flashes the time line `white` for
+  0.08 s; a guardian that won keeps the health it was last seen with. As a guardian's fight begins the plate fades in over 0.12 s while
   dropping 4 pixels to its place; as it ends (once the bar has emptied, on a kill) it fades out over
   0.2 s; while the world catches up it is simply there or gone. A still bar is not drawn again.
 - **The ticker** is one line on a small plain plate (`fill`, an `edge` border, no marks) just above the

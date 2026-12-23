@@ -36,7 +36,7 @@ const RECORDED: Dictionary[String, Dictionary] = {
 	},
 	"960x540 guardian":
 	{
-		"boss": Rect2(346, 6, 268, 30),
+		"boss": Rect2(346, 6, 268, 34),
 		"boss name": Rect2(6, 3, 69, 13),
 		"boss health": Rect2(173, 3, 38, 13),
 		"countdown": Rect2(172, 26, 72, 13),
@@ -72,7 +72,7 @@ const RECORDED: Dictionary[String, Dictionary] = {
 	},
 	"1280x720 guardian":
 	{
-		"boss": Rect2(461, 6, 358, 30),
+		"boss": Rect2(461, 6, 358, 34),
 		"boss name": Rect2(6, 3, 69, 13),
 		"boss health": Rect2(263, 3, 38, 13),
 		"countdown": Rect2(172, 26, 72, 13),

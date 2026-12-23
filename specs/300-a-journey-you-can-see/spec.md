@@ -86,6 +86,9 @@ seconds of it is pleasant to watch.
   `test_053*`, `test_080_frame_pieces.gd`, `test_099_the_unseen_stage_is_black.gd`,
   `test_198_a_kills_frame_fits.gd` and `test_076_one_pool_for_effects.gd` where one pins the black of a
   journey, a listener's place or a `catching_up()` caller
+- `tests/acceptance/test_091_the_party_on_a_winding_stage.gd`: its journey test checks the heroes stand at
+  the doorway on every frame of a journey; it checks that on the frames the passage is not shown, and on
+  the first frame after the arrival
 - `docs/architecture.md`, `docs/guides/world.md`, `docs/wiki/loop.html` (the wiki's page on areas and travel) and its media;
   `tools/wiki_media.py` and `tools/godot/wiki_scene.gd` for the one row and the one stage that retake it
   (spec 263 also edits `wiki_scene.gd`: keep the change to the new stage)
