@@ -67,13 +67,17 @@ a stall or a fast-forward never leaves old animations playing. The game changes 
 an order, travel, buy an upgrade, take a talent, spend paragon, reset, auto-buy) and on the roster (recruit,
 swap). Everything else the view needs it reads.</p>
 <h3>Two layers on screen</h3>
-<p>The world is drawn at 640 by 360 in its own viewport and scaled by a whole number; every window and
-piece of UI is on a sharper layer above it, in UI pixels (at least 960 by 540), themed by one
+<p>The world is drawn at 640 by 360 in its own viewport and scaled by any amount to fill the window. At
+a whole number (1280 by 720, 1920 by 1080) its pixels are hard squares; at any other a small shader keeps
+each one a flat colour and mixes two only in the screen pixels their edge crosses. A window that is not 16:9
+has the picture in the middle and one flat dark colour beside it. Every window and
+piece of UI is on a sharper layer above, over the whole window, in UI pixels (at least 960 by 540 once the
+window has them), each a whole number of screen pixels, themed by one
 <code>UiTheme</code>. Its colours are one short list, <code>UiColours</code>: a near-black for panels, a
 step lighter for title bars and a bar's track, a border, three strengths of text (bone white, a quieter
 grey-blue, a faint one for what is off), gold for what you gain or can act on, and white; plus each class's
 colour and each area's light. The UI says a state in words, brightness and blinking, not in a colour. Input
-stays in world coordinates.</p>
+is in world pixels from the window's corner.</p>
 <p>What glows has a soft halo. A second picture of the world, through the same camera, holds only what glows:
 every passing effect but its words and numbers, and every character drawn from a Deepglow sheet (the eight heroes and every monster).
 It is blurred twice, narrow (about 2 world pixels) and wide (about 9), and both are added over the world in
@@ -138,7 +142,7 @@ after the run. Nearly all of the time is the game itself being played a frame at
 <p>Tests drive the real game headless: <code>ColonyTest</code> gives them keys, clicks, raised heroes, a
 stepped sim and <code>make_main()</code>, and the fixtures in <code>tests/support/</code> build the world, the
 HUD or the whole main scene. Since a headless Godot draws nothing, what a test cannot judge (does it
-<em>look</em> right?) is checked with <code>dev.py shot</code> screenshots, which a lane must look at.</p>
+<em>look</em> right?) is checked with <code>dev.py shot</code> screenshots (<code>--window=1600x900</code> for a window of any size), which a lane must look at.</p>
 <p>What a frame costs is measured, not guessed: <code>python tools/dev.py perf</code> plays the game
 headless for a minute (from a new game whose party is level 60 with every node taken, or from a copy of a
 save with <code>--save=</code>, which it never writes) and prints where each frame's script time went: the

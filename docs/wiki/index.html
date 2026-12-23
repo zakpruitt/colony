@@ -114,7 +114,8 @@ back to the window as it was. After the first time the game opens the way you le
 maximized or full screen, and a window at the size and place you gave it. That is kept in a small file of
 its own, <code>colony.window</code>, beside the save and the settings file; delete it to start over. A
 remembered place on a screen that is no longer there opens in the middle of the screen, and a remembered
-size bigger than the screen is cut down to it. To run the real game windowed without it, use
+size bigger than the screen is cut down to it. The window can be any size and shape down to 640 by 360: the
+world and the controls fill it as you drag. To run the real game windowed without it, use
 <code>godot --path . -- --window-default</code>. Screenshots and tests never use the file.</p>
 
 <h3>The first fifteen minutes</h3>
@@ -194,9 +195,10 @@ level 100. Real hours are the game's one pace, so 90 game minutes are one
 hour. The economy's targets and today's numbers are in <code>docs/balance.md</code>.</p>
 <h2 id="screen">The screen</h2>
 <p>The labyrinth is seen from the side, like an ant farm, with the party in the middle and the controls at
-the edges. The world is drawn at 640 by 360 pixels and scaled up by a whole number with hard edges.</p>
+the edges. The world is drawn at 640 by 360 pixels and scaled up to fill
+whatever window you make, with crisp edges; a window that is not 16:9 has a dark backdrop beside the picture.</p>
 <p><strong>Two layers.</strong> Over the world sits a sharper <em>UI layer</em>, drawn in finer pixels (at
-least 960 by 540 of them, up to about 1280 by 720), with its own readable font: taller letters, real
+least 960 by 540 of them in any window that big) across the whole window, with its own readable font: taller letters, real
 descenders, digits all one width, and <em>1 l I</em>, <em>0 O</em>, <em>5 S</em> drawn apart. The
 <em>frame of the screen</em> is on it: the place panel with the countdown along its foot, the purse, the boss bar and the hero
 frames, with their tooltips (a bold title, then a sentence or two, after the mouse rests 0.12 s, and at once while moving from one to the next). Every

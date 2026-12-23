@@ -4,20 +4,26 @@ extends CanvasLayer
 ## screen pixels, so text and windows are finer than the 640x360 world under them.
 ##
 ## While a UiRoot is in the tree the game window draws in
-## [constant Window.CONTENT_SCALE_MODE_CANVAS_ITEMS] mode: the window still thinks in the world's
-## 640x360 pixels (the world and every input event keep their coordinates), but renders
-## at the window's own size. (In a [SubViewport] that stretches 640x360 the same way, as the
-## screenshot tool's does, the layer leaves the viewport as it is and fits its size.) [Main] draws
-## the world into a 640x360 [SubViewport] that is scaled up by a whole number with
-## hard edges; this layer is scaled by [code]ui_scale / world_scale[/code] on top, so one UI pixel
-## is [method ui_scale] screen pixels. The UI scale is the largest whole number that still leaves
-## [constant MIN_ROOM] of room, so the room is between 960x540 and about 1280x720.
+## [constant Window.CONTENT_SCALE_MODE_CANVAS_ITEMS] mode, stretched by any amount and expanded to
+## the window's shape: its own coordinates, which every input event is in, are world pixels from
+## its top left corner, but it renders at its own size. (A [SubViewport] stretched the same way, as
+## the screenshot tool's is, is left as it is and its size fitted.)
+##
+## The world is a 640x360 picture, shown as big as fits in the middle of the window
+## ([method picture], placed by [WorldView]). In a 16:9 window that is all of it, so the window's
+## coordinates are the picture's too; in any other the picture starts at an offset in them. This
+## layer covers the whole window ([method room]), each UI pixel [method ui_scale] screen pixels: the
+## largest whole number that still leaves [constant MIN_ROOM] of room.
 ##
 ## Everything on the layer is a child of [member frame], a [Control] as big as [method room] that
 ## carries the theme ([UiTheme]). Windows ([member windows]), the button bar ([member bar]) and the
 ## bubbles characters speak in ([member bubbles]) are made by [method setup].
 
-## The world's own size in its pixels; the window is a whole multiple of it.
+## Emitted when the layer is laid out for a window: its scales, its room and where the world's
+## picture is may have changed.
+signal fitted
+
+## The world's own size in its pixels, and the least size of the window.
 const WORLD_SIZE: Vector2i = Vector2i(640, 360)
 ## The least room the UI is given, in UI pixels, when the window is big enough for it.
 const MIN_ROOM: Vector2i = Vector2i(960, 540)
@@ -32,9 +38,12 @@ const ICONS_PATH: String = "res://assets/sprites/ui/window_icons.png"
 ## UI pixels between default places, and between them and the room's edges and the HUD's bands.
 const PLACE_GAP: float = 8.0
 
-## How many windows' worth of UiRoots are in the tree, and the window's scale mode before the first.
+## How many windows' worth of UiRoots are in the tree, and how the window stretched before the
+## first.
 static var _users: int = 0
 static var _saved_mode: Window.ContentScaleMode = Window.CONTENT_SCALE_MODE_VIEWPORT
+static var _saved_stretch: Window.ContentScaleStretch = Window.CONTENT_SCALE_STRETCH_INTEGER
+static var _saved_aspect: Window.ContentScaleAspect = Window.CONTENT_SCALE_ASPECT_KEEP
 
 ## The room-sized control everything on the layer hangs from, themed by [UiTheme].
 var frame: Control
@@ -67,9 +76,13 @@ var _hud: Hud
 var _advanced: Array[WindowContent] = []
 ## The report after time away while it is up.
 var _away: AwayWindow
-var _world_scale: int = 1
+var _world_scale: float = 1.0
 var _ui_scale: int = 1
 var _room: Vector2i = WORLD_SIZE
+var _picture: Rect2 = Rect2(Vector2.ZERO, WORLD_SIZE)
+## How many screen pixels one of the window's own units is. Not quite [member _world_scale]: the
+## engine gives the window a whole number of units each way, so the two sides differ by a hair.
+var _unit: Vector2 = Vector2.ONE
 ## True once a test has chosen the room: the window's own size is then ignored.
 var _for_test: bool = false
 
@@ -90,7 +103,12 @@ func _enter_tree() -> void:
 	if window != null:
 		if _users == 0:
 			_saved_mode = window.content_scale_mode
+			_saved_stretch = window.content_scale_stretch
+			_saved_aspect = window.content_scale_aspect
 		_users += 1
+		window.min_size = WORLD_SIZE
+		window.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_FRACTIONAL
+		window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 		window.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	if not host.size_changed.is_connected(_refit):
 		host.size_changed.connect(_refit)
@@ -110,12 +128,14 @@ func _exit_tree() -> void:
 	UiRoot._restore_mode.call_deferred()
 
 
-## Gives the game window back the scale mode it had before the first UiRoot, if none is left.
+## Gives the game window back the stretch it had before the first UiRoot, if none is left.
 ## (It looks the window up again: when the game quits, the window may be gone by then.)
 static func _restore_mode() -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if _users == 0 and tree != null and is_instance_valid(tree.root):
 		tree.root.content_scale_mode = _saved_mode
+		tree.root.content_scale_stretch = _saved_stretch
+		tree.root.content_scale_aspect = _saved_aspect
 
 
 ## Makes the windows of [WindowBook] and the button bar, puts each window back where
@@ -315,7 +335,7 @@ static func _clear(rect: Rect2, within: Rect2, others: Array[Rect2]) -> bool:
 	return true
 
 
-## The top of the hero frames' line in this layer's room, in the world's 640x360 screen pixels.
+## The top of the hero frames' line in this layer's room, in the window's own coordinates.
 func frames_top() -> float:
 	return ui_to_world(Vector2(0, HudFrame.frames_line(_room))).y
 
@@ -325,41 +345,55 @@ func ui_scale() -> int:
 	return _ui_scale
 
 
-## How many screen pixels one world pixel is.
-func world_scale() -> int:
+## How many screen pixels one world pixel is: any number, at least 1.
+func world_scale() -> float:
 	return _world_scale
 
 
-## The UI's room in UI pixels: the part of the window the world is drawn in, divided by
-## [method ui_scale].
+## The UI's room in UI pixels: the whole window, divided by [method ui_scale].
 func room() -> Vector2i:
 	return _room
 
 
-## [param world_px], a point in the world's 640x360 screen pixels (where the world and input
-## events are), in UI pixels.
+## Where the world's picture is in the room, in UI pixels.
+func picture() -> Rect2:
+	return _picture
+
+
+## [param world_px], a point in the window's own coordinates (world pixels from its top left
+## corner, where input events are), in UI pixels. For a point of the world's view, which may start
+## further in, use [method view_to_ui].
 func world_to_ui(world_px: Vector2) -> Vector2:
-	return world_px * float(_world_scale) / float(_ui_scale)
+	return world_px * _unit / float(_ui_scale)
 
 
-## [param ui_px], a point in UI pixels, in the world's 640x360 screen pixels.
+## [param ui_px], a point in UI pixels, in the window's own coordinates.
 func ui_to_world(ui_px: Vector2) -> Vector2:
-	return ui_px * float(_ui_scale) / float(_world_scale)
+	return ui_px * float(_ui_scale) / _unit
+
+
+## A point of the world's 640x360 view (what the world's viewport draws), in UI pixels: on the
+## picture, wherever it stands in the room.
+func view_to_ui(view_px: Vector2) -> Vector2:
+	return _picture.position + view_px * _picture.size / Vector2(WORLD_SIZE)
+
+
+## [param ui_px], a point in UI pixels, in the world's 640x360 view: outside it for a point beside
+## the picture.
+func ui_to_view(ui_px: Vector2) -> Vector2:
+	return (ui_px - _picture.position) * Vector2(WORLD_SIZE) / _picture.size
 
 
 ## Lays the layer out as a window whose UI room is [param ui_room] would (for tests and
-## screenshots): 1280x720 as a 1280x720 window, 960x540 as a 1920x1080 one. The window's own size
-## is ignored from then on.
+## screenshots): 1280x720 as a 1280x720 window, 960x540 as a 1920x1080 one, the smallest that shows
+## the world at a whole scale if there is one. The window's own size is ignored from then on.
 func set_room_for_test(ui_room: Vector2i) -> void:
-	_for_test = true
 	var window: Vector2i = ui_room
-	for times: int in range(1, 5):
-		if room_for(ui_room * times) == ui_room:
-			window = ui_room * times
-			break
-	_fit(window)
-	_room = ui_room
-	_apply()
+	for times: int in range(4, 0, -1):
+		var tried: Vector2i = ui_room * times
+		if room_for(tried) == ui_room and tried % WORLD_SIZE == Vector2i.ZERO:
+			window = tried
+	set_window_for_test(window)
 
 
 ## Lays the layer out as a window of [param window] screen pixels would (for tests and
@@ -367,25 +401,40 @@ func set_room_for_test(ui_room: Vector2i) -> void:
 func set_window_for_test(window: Vector2i) -> void:
 	_for_test = true
 	_fit(window)
+	_unit = Vector2.ONE * _world_scale
 	_apply()
 
 
-## The world's scale in a window of [param window] screen pixels: the largest whole number that
-## fits 640x360 in it, at least 1.
-static func world_scale_for(window: Vector2i) -> int:
-	return maxi(1, mini(window.x / WORLD_SIZE.x, window.y / WORLD_SIZE.y))
+## The world's scale in a window of [param window] screen pixels: the most that fits 640x360 in
+## it, whole or not, at least 1.
+static func world_scale_for(window: Vector2i) -> float:
+	var most: Vector2 = Vector2(window) / Vector2(WORLD_SIZE)
+	return maxf(1.0, minf(most.x, most.y))
 
 
 ## The UI's scale in a window of [param window] screen pixels: the largest whole number that still
-## leaves [constant MIN_ROOM] of room in the world's part of the window, at least 1.
+## leaves [constant MIN_ROOM] of room, at least 1.
 static func ui_scale_for(window: Vector2i) -> int:
-	var shown: Vector2i = WORLD_SIZE * world_scale_for(window)
-	return maxi(1, mini(shown.x / MIN_ROOM.x, shown.y / MIN_ROOM.y))
+	return maxi(1, mini(window.x / MIN_ROOM.x, window.y / MIN_ROOM.y))
 
 
 ## The UI's room in a window of [param window] screen pixels, in UI pixels.
 static func room_for(window: Vector2i) -> Vector2i:
-	return WORLD_SIZE * world_scale_for(window) / ui_scale_for(window)
+	return window / ui_scale_for(window)
+
+
+## Where the world's picture is in the room of a window of [param window] screen pixels, in UI
+## pixels: in the middle, its edges on whole screen pixels. A gap of less than one screen pixel
+## (1366x768 is not quite 16:9) is taken into the picture, so no line of backdrop shows.
+static func picture_for(window: Vector2i) -> Rect2:
+	var exact: Vector2 = Vector2(WORLD_SIZE) * world_scale_for(window)
+	var shown := Vector2i((exact - Vector2.ONE * 0.5).ceil())
+	if absf(window.x - exact.x) < 1.0:
+		shown.x = window.x
+	if absf(window.y - exact.y) < 1.0:
+		shown.y = window.y
+	var scale_by: float = ui_scale_for(window)
+	return Rect2(Vector2((window - shown) / 2) / scale_by, Vector2(shown) / scale_by)
 
 
 func _refit() -> void:
@@ -394,6 +443,7 @@ func _refit() -> void:
 	var host: Viewport = get_viewport()
 	var window: Window = host as Window
 	_fit(window.size if window != null else (host as SubViewport).size)
+	_unit = host.get_stretch_transform().get_scale()
 	_apply()
 
 
@@ -401,6 +451,7 @@ func _fit(window: Vector2i) -> void:
 	_world_scale = world_scale_for(window)
 	_ui_scale = ui_scale_for(window)
 	_room = room_for(window)
+	_picture = picture_for(window)
 
 
 ## The window whose title bar the mouse holds now (the away report too), or null.
@@ -416,7 +467,8 @@ func _held() -> UiWindow:
 
 
 func _apply() -> void:
-	scale = Vector2.ONE * float(_ui_scale) / float(_world_scale)
+	fitted.emit()
+	scale = Vector2.ONE * float(_ui_scale) / _unit
 	frame.position = Vector2.ZERO
 	frame.size = Vector2(_room)
 	var held: UiWindow = _held()

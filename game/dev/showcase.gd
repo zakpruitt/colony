@@ -485,15 +485,17 @@ func _on_sim_event(event: SimEvent) -> void:
 	_watch(event)
 
 
-## Puts the caption where CAPTION_PLACE says for the room the UI has now; nothing when it is there.
+## Puts the caption where CAPTION_PLACE, a part of the world's view, says for the room the UI has
+## now, its layer starting where the picture does; nothing when it is there.
 func _place_caption() -> void:
 	var place: Rect2 = CAPTION_PLACE
 	var ui: UiRoot = main.ui
 	if ui != null and ui.bar != null:
+		(_caption.get_parent() as CanvasLayer).offset = ui.ui_to_world(ui.picture().position)
 		var bar: Rect2 = ui.bar.get_rect()
-		var bar_on_screen := Rect2(ui.ui_to_world(bar.position), ui.ui_to_world(bar.size))
-		if place.intersects(bar_on_screen):
-			place.size.x = floorf(bar_on_screen.position.x - CAPTION_GAP) - place.position.x
+		var bar_in_view := Rect2(ui.ui_to_view(bar.position), ui.ui_to_world(bar.size))
+		if place.intersects(bar_in_view):
+			place.size.x = floorf(bar_in_view.position.x - CAPTION_GAP) - place.position.x
 	if _caption.position != place.position or _caption.size != place.size:
 		_caption.position = place.position
 		_caption.size = place.size

@@ -6,7 +6,10 @@ Tests cannot tell you whether something looks right. If your change affects what
 `python tools/dev.py shot --name=<what> --seconds=<enough to see it>` and open the PNG with the Read tool. It
 runs the main scene in a real window for a few seconds (headless Godot draws nothing) and saves the whole
 composed window, the world and the sharp UI layer over it (spec 058), at 1280x720; `--ui-room=960x540` saves
-it as a 1920x1080 window shows it, the UI's smallest room. Check UI work at both. Use `--count`
+it as a 1920x1080 window shows it, the UI's smallest room. Check UI work at both.
+`--window=1600x900` saves it as a window of that size shows it, any from 640x360 up (not with `--ui-room`):
+the world at a part scale, and with 2560x1080 or 1000x1000 the backdrop beside it. Check there whatever
+places something from a point in the world. Use `--count`
 for a sequence when motion matters, and `--scene=res://…` to run a scene other than the main one. Look before you call visual work done, and say what you saw in your report.
 A plain grey shot means the scene's script did not load (a typing warning is an error, and `shot` does not
 print it): run `python tools/dev.py check --only=compile` on it. A throwaway scene for a shot must not be

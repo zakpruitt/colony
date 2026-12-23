@@ -285,7 +285,9 @@ func animate(delta: float) -> void:
 		_mote_step = step
 		_draught.queue_redraw()
 	if follows_mouse:
-		point_at(get_global_mouse_position())
+		# Beside the world's picture the mouse is on nothing of the world.
+		var on_view: bool = get_viewport_rect().has_point(get_viewport().get_mouse_position())
+		point_at(get_global_mouse_position() if on_view else UiTip.NOWHERE)
 	elif _hovered != NONE:
 		_show_tip()
 

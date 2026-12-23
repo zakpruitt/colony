@@ -8,7 +8,7 @@ extends Control
 ## A speaker is a hero or monster id (the bubble then sits over the top of its sprite, and goes
 ## when the sprite does) or a Callable that returns a point in the world. Every frame each
 ## bubble's speaker is found in the world, carried through the world's canvas transform (the
-## camera) to the 640x360 screen and through [method UiRoot.world_to_ui] to the layer. A speaker
+## camera) to the 640x360 view and through [method UiRoot.view_to_ui] to the layer. A speaker
 ## has one bubble at a time; there are at most [constant MOST] bubble nodes, reused, the oldest
 ## first when all are showing. A later bubble that would overlap an earlier one is lifted clear.
 
@@ -42,7 +42,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Puts the bubbles on [param root], which turns the world's screen points into its UI pixels.
+## Puts the bubbles on [param root], which turns points of the world's view into its UI pixels.
 func setup(root: UiRoot) -> void:
 	_root = root
 	fit_room(root.room())
@@ -171,10 +171,10 @@ func _point_of(bubble: SpeechBubble) -> Vector2:
 		if not point.is_valid():
 			return Vector2.INF
 		in_world = point.call()
-	var screen: Vector2 = in_world
+	var in_view: Vector2 = in_world
 	if world != null and world.is_inside_tree():
-		screen = world.get_global_transform_with_canvas() * in_world
-	return _root.world_to_ui(screen) if _root != null else screen
+		in_view = world.get_global_transform_with_canvas() * in_world
+	return _root.view_to_ui(in_view) if _root != null else in_view
 
 
 ## A bubble node to show a new line in: a spare one, a new one while there are fewer than

@@ -4,7 +4,7 @@ extends Node
 ## layer above, which holds a small clock readout and the dark of a crossing.
 ##
 ## It has two layers. The world and its effects are drawn into [member world_viewport], 640x360
-## pixels scaled up by a whole number with hard edges; the HUD layer draws into that viewport too,
+## pixels scaled up to fill the window ([WorldView]); the HUD layer draws into that viewport too,
 ## and only what belongs to the world (the dark of a crossing, the tick readout). Over it,
 ## [member ui] is the sharp UI layer with all the player reads: the frame of the screen, the
 ## windows and the button bar.
@@ -39,10 +39,13 @@ var looks: HeroLooks
 var save_store: SaveStore
 ## Screen-space layer for the HUD, above the world, drawn into [member world_viewport].
 var hud_layer: CanvasLayer
-## The 640x360 viewport the world, its effects and the HUD are drawn into, and the control that
-## shows it scaled up.
+## The 640x360 viewport the world, its effects and the HUD are drawn into, the control that shows
+## it, and the layer that puts the control in the window.
 var world_viewport: SubViewport
 var world_view: SubViewportContainer
+var world_layer: WorldView
+## The flat colour over the window where the world's picture is not.
+var backdrop: ColorRect
 ## The sharp UI layer over everything: the frame of the screen, the windows and the button bar.
 var ui: UiRoot
 ## Numbers, sparks, coins and the other effects of what happens in [member world].
@@ -84,9 +87,12 @@ var _loaded_save: bool = false
 
 func _ready() -> void:
 	hud_layer = $HUD
-	world_view = $WorldView
-	world_viewport = $WorldView/WorldViewport
-	ui = UiRoot.new()
+	world_layer = $WorldView
+	world_view = $WorldView/Picture
+	world_viewport = $WorldView/Picture/WorldViewport
+	backdrop = $Backdrop
+	backdrop.color = UiColours.colour(UiColours.FILL)
+	ui = _make_ui()
 	add_child(ui)
 	window_settings = WindowSettings.for_game(self, window_settings)
 	if save_store == null and _is_played():
@@ -115,7 +121,7 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_SCENE_INSTANTIATED:
 		# The HUD's layer draws into the world's viewport, with the world. Set before either is in the
 		# tree: set later, freeing Main makes the engine undo a connection that is already gone.
-		($HUD as CanvasLayer).custom_viewport = $WorldView/WorldViewport
+		($HUD as CanvasLayer).custom_viewport = $WorldView/Picture/WorldViewport
 
 
 ## True while the replay is running.
@@ -185,10 +191,17 @@ func _end_play() -> void:
 	world = null
 	var left: UiRoot = ui
 	left.name = "LeftUI"
-	ui = UiRoot.new()
+	ui = _make_ui()
 	add_child(ui)  # before the other goes: the last to leave the window undoes its scale mode
 	move_child(ui, left.get_index())
 	left.free()
+
+
+## A UI layer that has the world's picture follow it.
+func _make_ui() -> UiRoot:
+	var made := UiRoot.new()
+	made.fitted.connect(world_layer.fit.bind(made))
+	return made
 
 
 ## Makes the driver the first time, the world, the effects and the HUD, and starts normal play.
