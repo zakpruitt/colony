@@ -292,13 +292,14 @@ func test_r3_the_away_report_tells_the_works() -> void:
 	assert_true(texts.has("The kiln fired a batch: 10 firebrick."), "one batch: %s" % [texts])
 	assert_true(texts.has("The Beacon's Footing can be built."), "the Footing: %s" % [texts])
 	assert_false(texts.has("The kiln stands idle."), "no clay: the kiln does not wait")
-	# Neither: no line.
+	# Neither: no line, and none in gold but the talents a hero may have earned meanwhile.
 	var none: Simulation = _game()
 	rows = _replayed(none, 60.0)
 	for row: AwayStory.Row in rows:
 		for word: String in ["gathering", "kiln", "Beacon"]:
 			assert_false(row.text().contains(word), "nothing to say: %s" % row.text())
-		assert_ne(row.tone, gold, "no gold row: %s" % row.text())
+		if not row.text().contains("talent point"):
+			assert_ne(row.tone, gold, "no gold row: %s" % row.text())
 
 
 # --- R4 ------------------------------------------------------------------------
