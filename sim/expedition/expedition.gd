@@ -612,7 +612,7 @@ func _reward(dead: Combatant) -> void:
 	PetFinds.on_kill(self, dead, def)
 	mastery.count(_here.id, def.guardian)
 	if def.guardian:
-		_areas.guardians_beaten[_here.id] = true
+		_areas.note_beaten(_here.id, _battle_key.x)
 		_emit(SimEvent.Kind.GUARDIAN_SLAIN, dead.id, -1, _battle_key.x)
 		if _battle_key.x == _here.guardian_stage:
 			for opened: StringName in _areas.open_after(_here.id):

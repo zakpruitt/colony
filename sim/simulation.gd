@@ -214,7 +214,7 @@ func to_save() -> Dictionary:
 		"gold": party.gold,
 		"last_stable_depth": expedition.last_stable_depth,
 		"deepest_depth": expedition.deepest_depth,
-		"target_depth": expedition.target_depth,
+		"target_depth": expedition.wanted_target,
 		"auto_push": expedition.auto_push,
 		"upgrades": ranks,
 		"auto_buy": camp.auto_buy,
@@ -232,6 +232,7 @@ func to_save() -> Dictionary:
 	DraughtSave.write(self, saved)
 	RequestSave.write(self, saved)
 	TraderSave.write(self, saved)
+	PlansSave.write(self, saved)
 	return saved
 
 
@@ -267,6 +268,7 @@ static func from_save(
 	WorksSave.read(sim, data)
 	RequestSave.read(sim, data)
 	TraderSave.read(sim, data)
+	PlansSave.read(sim, data)
 	Arrival.from_save(sim.expedition, sim._tick, stable, deepest, target, auto_push)
 	var auto_buy_on: bool = data["auto_buy"]
 	sim.camp.restore(auto_buy_on)
@@ -332,6 +334,7 @@ static func save_problems(data: Dictionary) -> PackedStringArray:
 	DraughtSave.check(problems, data)
 	RequestSave.check(problems, data)
 	TraderSave.check(problems, data)
+	PlansSave.check(problems, data)
 	return problems
 
 

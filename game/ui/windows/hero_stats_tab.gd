@@ -86,6 +86,7 @@ func refresh() -> void:
 	_shown.see(hero.max_health())
 	_shown.see(_simulation.upgrades.multiplier(UpgradeDef.Stat.DAMAGE))
 	_shown.see(_simulation.upgrades.multiplier(UpgradeDef.Stat.HEALTH))
+	_shown.see(_simulation.draughts.running())
 	_shown.see(hero.paragon.rank(TrainingDef.Stat.POWER))
 	_shown.see(hero.paragon.rank(TrainingDef.Stat.TOUGHNESS))
 	_shown.see(hero.paragon.rank(TrainingDef.Stat.QUICKNESS))
@@ -155,8 +156,8 @@ func line(key: StringName) -> String:
 
 
 ## What raises a stat, each as [code]+15% Sharp Blades[/code]: every camp upgrade of
-## [param upgrade_stat] (-1 for none) the party has a rank of, then [param hero]'s paragon points in
-## [param paragon].
+## [param upgrade_stat] (-1 for none) the party has a rank of, the draught running if it raises that
+## stat, then [param hero]'s paragon points in [param paragon].
 func _reasons(upgrade_stat: int, hero: Hero, paragon: TrainingDef.Stat) -> Array[String]:
 	var found: Array[String] = []
 	if upgrade_stat >= 0:
@@ -165,6 +166,9 @@ func _reasons(upgrade_stat: int, hero: Hero, paragon: TrainingDef.Stat) -> Array
 			var rank: int = _simulation.upgrades.rank(id)
 			if def != null and def.stat == upgrade_stat and rank > 0:
 				found.append("+%d%% %s" % [roundi(rank * def.per_rank * 100.0), def.display_name])
+	var draught: DraughtDef = Content.draught(_simulation.draughts.running())
+	if draught != null and draught.stat == upgrade_stat:
+		found.append("+%d%% %s" % [roundi(draught.amount * 100.0), draught.display_name])
 	for id: StringName in Content.training_ids():
 		var training: TrainingDef = Content.training(id)
 		var points: int = hero.paragon.rank(paragon)

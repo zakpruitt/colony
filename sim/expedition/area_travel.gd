@@ -15,6 +15,8 @@ var open: Dictionary[StringName, bool] = {}
 var stages: Dictionary[StringName, Vector2i] = {}
 ## Areas whose guardian the party has beaten at least once, by id.
 var guardians_beaten: Dictionary[StringName, bool] = {}
+## The deepest stage of each area whose guardian the party has beaten, by area id.
+var guardian_stages: Dictionary[StringName, int] = {}
 ## A destination asked for by a command, taken up once the party is free to go; &"" when none.
 var pending_area: StringName = &""
 var pending_stage: int = 0
@@ -123,6 +125,17 @@ func is_beaten(area_id: StringName) -> bool:
 	return guardians_beaten.has(area_id)
 
 
+## Notes that the guardian of [param at_stage] of area [param area_id] has been beaten.
+func note_beaten(area_id: StringName, at_stage: int) -> void:
+	guardians_beaten[area_id] = true
+	guardian_stages[area_id] = maxi(beaten_stage(area_id), at_stage)
+
+
+## The deepest stage of area [param area_id] whose guardian the party has beaten; 0 with none.
+func beaten_stage(area_id: StringName) -> int:
+	return guardian_stages[area_id] if guardian_stages.has(area_id) else 0
+
+
 ## The areas as plain values, for the expedition's state hash.
 func hash_parts() -> Array:
 	var kept: Array = []
@@ -139,6 +152,10 @@ func hash_parts() -> Array:
 			if guardians_beaten.has(id):
 				ids.append(id)
 		parts.append(["beaten", ids])
+		for id: StringName in ids:
+			# Only past the area's first guardian, which being in the list says.
+			if beaten_stage(id) > Content.area(id).guardian_stage:
+				parts.append([id, guardian_stages[id]])
 	return parts
 
 

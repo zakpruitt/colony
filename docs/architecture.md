@@ -904,7 +904,9 @@ loads on either with the same progress.
   furthest are refused (`areas.claypits.safe`). `ResourceSave` keeps `resources` (resource id to count)
   and `guardians_beaten` (area ids); a count that is not a whole number of at least 0 or names an unknown
   resource, and an unknown area among the beaten, are refused (`resources.clay`,
-  `guardians_beaten[1]`). `TalentSave` keeps each hero's `talents` (its nodes in the order taken, a legal
+  `guardians_beaten[1]`); its optional `guardian_stages` (area id to the deepest stage whose guardian was
+  beaten) keeps a beaten guardian from being a goal again. `PlansSave` (`sim/plans_save.gd`) keeps the optional
+  `plans`: the swaps waiting for a rest, by class, and a destination the party has not left for. `TalentSave` keeps each hero's `talents` (its nodes in the order taken, a legal
   order of its class's `AbilityTree` no longer than its level earns: `heroes[2].talents[4]`,
   `heroes[1].talents`), `used` (its actions, least recently used first) and `paragon` (stat id to
   points, known stats with whole points no more than its level earns: `heroes[2].paragon.luck`,
