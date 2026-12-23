@@ -74,3 +74,12 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   order (`test_198`'s `ORDER`), and cost two rounds of CI. Before pushing a new `.tres`, run each script that
   names a sibling of it or what it is paid in (`grep -rliE "great_work|tonic|beacon" tests`), not only the
   spec's own. In a failed CI job read the whole "Run Summary": it lists every failure, one script after another.
+- **A guardian's fight is a race, not a brawl.** With the parties the game sends, nobody falls to a guardian;
+  a loss is the 90-second limit. So making its blows a quarter lighter (measured) moves no milestone, while
+  anything that costs the party its own (a slow, a stun, a weaken) does, and by jumps: a party that just misses comes back ten game minutes or a level later, so 2% less damage
+  dealt moved the Bone Lord by 10% of its hour on one seed and 0% on another. Read a change on the mean of
+  seeds 1 to 3, end the run with `--stop-beaten=ember_deep`, and leave the summary's `guardians` to say how
+  much of what the heroes took was the signature's.
+- **A signature's `reach` is a plain strike's (1.5), not `anywhere`.** Its effects reach the whole room either
+  way. In 60 staged fights of a level-29 party, Grave Chill with `anywhere` cost the party 1% more of its damage
+  than the same move with a reach; why was not found, so measure before setting it.
