@@ -81,10 +81,11 @@ For Zak's playtest: whether the volume's steps feel even, and whether `S` is the
   and the world's camera; `game/window_settings.gd` and `game/world/world.gd` only for a method the
   panel calls or a signal it hears
 - `tests/acceptance/test_302_a_settings_window.gd` (new); `test_030_help_and_hints.gd` (the key's case),
-  `test_068_a_button_bar_that_says_what_it_opens.gd`, `test_021_sound_effects.gd`, and the tests that
-  name `reset_button` (`test_055`, `test_058`, `test_060`, `test_064`, `test_068`, `test_127`, `test_208`,
-  `test_211`, `test_218`, `test_220`): one that pressed the bar's button to put windows back presses
-  `Put back` or calls what it calls, and one that counts or measures the bar's buttons follows the bar
+  `test_068_a_button_bar_that_says_what_it_opens.gd`, `test_021_sound_effects.gd`, the tests that name
+  the bar's `reset_button` (`test_058`, `test_068`, `test_208`), `test_074_one_list_of_windows_and_keys.gd`
+  (one row in `WINDOWS`, one line in `HELP_KEYS`, six entries to seven) and
+  `test_184_pictures_and_icons_in_deepglow.gd` (a `settings` part at the end of `window_icons.px`'s list;
+  `reset` stays, as the picture on `Put back`)
 - `docs/wiki/technical.html`, `docs/wiki/index.html`, `docs/guides/ui.md`, `docs/architecture.md`
 
 ## Open questions
