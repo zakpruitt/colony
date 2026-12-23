@@ -763,7 +763,12 @@ its shape, movement, timing or recipients.
   `ClassDrawer`. A drawer lists the abilities it draws (`abilities()`); it owns each of their shapes. The
   name over the user, the wind-up glow, the body's move, the numbers and the status marks are the shared
   ones. A short directional glint or rising cross behind the action marks contact.
-  A heavy blow throws no flash of its own over them. A class's lane touches only its own drawer.
+  Under every caster two short runs of light in the ability's tone close along the floor on its feet through
+  the wind-up and are thrown out at the use: from 24 pixels for a heavy ability, 13 for a light one. A blow
+  of at least 1.5 times its striker's damage bites: black opens where it lands for its first tenth of a second
+  and hot spikes stand out of it. With more than two contacts showing it is an ordinary glint, so a wide
+  blast does not turn to white noise. Black cut into the light is how a big shape is kept apart from what is
+  behind it, never more brightness. A class's lane touches only its own drawer.
 - **Colours.** A drawer draws in whole world pixels in its class's three Deepglow colours (`tone()`: dim,
   colour, hot) and `white`, on the glow's layer, so what it draws glows. Nothing turns translucent: a piece
   ends, blinks out pixel by pixel, or shrinks.
@@ -786,10 +791,13 @@ its shape, movement, timing or recipients.
     smaller cut swept back.
   - *Skyfall*: embers rise in the wind-up; at the landing a floor wave to the radius, six wavering columns
     (26 tall, 4 shorter and 0.07 s later each step out), eight black shards, sparks, and a 3 s crack.
+    A crown of five flame tongues (the middle 38 tall, rimmed in black at first) stands at the landing at
+    once and tears off the floor by 0.34 s.
   - *Ember Guard*: a 19-pixel wall of heat before the Knight for 1.5 s that flares hot, 2 further out, at the
     blow, sparks and a ring from its face; Bash Back's sheet of flame, Shared Wall's smaller walls.
   - *Whirl of Coals*: a turning ring (17 to 20 out, 230 degrees, an inner one dimmer) over a floor ellipse
-    until the last spin, sparks from each struck, and a floor wave at the heavy blow.
+    until the last spin, sparks from each struck, and a floor wave at the heavy blow,
+    when the ring flies apart outward in six pieces, gone in 0.3 s.
 - **The Ranger's four** (`RangerDrawer`, a look each in `ranger_longshot.gd`, `ranger_volley.gd`,
   `ranger_pounce.gd`, `ranger_snare.gd`). A look works its shape out once as its act begins (where the
   leaves start, where each volley arrow will come down, each vine's height and lean) and keeps it beside the
@@ -803,13 +811,14 @@ its shape, movement, timing or recipients.
     landing.
   - **Skyward Volley:** three streaks go up from the bow into the dark; marks blink on the floor where the
     arrows will come down, two a landing, across the radius held; at each landing its two arrows come down
-    steeply onto their marks and stay stuck in the floor (a dim shaft, a hot nock) for 2 s, a few sparks
-    and a leaf at each. Second Flight adds its landings' marks and arrows; Wide Sky spreads them; Last
+    steeply onto their marks and stay stuck in the floor (a shaft, green for 0.4 s and then dim, a hot
+    nock) for 2 s, a 30-pixel streak behind each as it falls, a white line standing where it goes in, a few
+    sparks and a leaf at each. Second Flight adds its landings' marks and arrows; Wide Sky spreads them; Last
     Arrow is one arrow twice as thick with a ring of the class colour opening under it; with Barbed Heads
     or Pinned Down the shafts stay for the patch's life, their nocks flaring white at each landing.
   - **Pounce:** two rings rise over the Ranger (the whistle); a streak leaves the heel along the floor and
-    arcs up onto the target; a claw mark of three parallel cuts crosses it, another the other way at the
-    second bite; a dimmer streak bounds home to the heel in two hops (0.4 s). The beast drawn at the heel
+    arcs up onto the target; a claw mark of three parallel cuts (22 tall, three pixels wide at the
+    waist, a black edge behind each as it opens) crosses it, another the other way at the second bite; a dimmer streak bounds home to the heel in two hops (0.4 s). The beast drawn at the heel
     does not move. Third Claw: a third mark; Second Beast: a second streak and claws on the other enemy it
     reached (none when it reached the pounce's own target); Howl: a ring from the heel and a rising ring
     over each living ally.
@@ -830,7 +839,8 @@ its shape, movement, timing or recipients.
     closes; it goes with the target. Third Fang: a level cut through it; Flurry: four short cuts at four
     angles, a spark each; Deep Cuts: the cross drips for the bleed's 5 s.
   - **Fan of Knives:** five short streaks (dim tail, hot body, white tip) fly from the hand in 0.16 s, 0.04 s
-    apart; three stay in the target (a hot edge, a dim hilt) 1.5 s, two in the floor short of it 2 s; each
+    apart; each leaves its line in the air until 0.42 s, eaten from the hand, and a white
+    nick where it goes in; three stay in the target (a hot edge, a hilt soon dim) 1.5 s, two in the floor short of it 2 s; each
     other fighter struck takes one. More Knives: a second fan; Knives in the Floor: the floor's knives stay
     for the patch, white then hot at each landing with a short cut rising.
   - **Shadowstep:** a dozen puffs rise at the Rogue; a red streak runs along the floor to 12 pixels behind
@@ -855,7 +865,7 @@ its shape, movement, timing or recipients.
     struck; Twin Lance and Third Star: a thinner beam from the orb and an 11-pixel flash at each landing.
   - **Comet Fall:** a dim dashed ring on the floor across the radius for the last 0.6 s before each
     comet; the comet falls steeply from the sky in 0.38 s (white head, hot tail, motes behind) and lands
-    on its tick: a hot wave runs along the floor, fourteen sparks, and a crater line dims over 1.5 s.
+    on its tick: a fan of seven straight rays and a white star stand there for 0.32 s, a hot wave runs along the floor, fourteen sparks, and a crater line dims over 1.5 s.
     Bigger Comets widens ring and crater; Fourth Comet a second comet and crater; Craters keeps them for
     the patch, flaring white at each landing; Smoulder stands low flames along them for 0.5 s.
   - **Orbit Darts:** a faint ring with a star for each dart circles the Mage (five, seven with Seven
@@ -884,8 +894,8 @@ its shape, movement, timing or recipients.
     across its radius for the patch, bright at each landing.
   - **Sentry:** a small turret (a dark box edged in the class colour on two feet, a hot eye, a barrel)
     is tossed down 14 pixels in front of the Tinker and brackets close round the target's figure where it
-    is (a flier's in the air); at each landing a short hot streak crosses barrel to target in 0.05 s, the
-    barrel kicks back, the brackets go white and a casing is thrown up behind and falls. Long Belt fires the
+    is (a flier's in the air); at each landing a short hot streak, the class colour either side of it, crosses
+    barrel to target in 0.05 s, a square opens where it goes in, the barrel kicks back, the brackets go white and a casing is thrown up behind and falls. Long Belt fires the
     same; Twin Barrels: a second barrel and streak, to the fighter it struck; Tracer: a longer white streak
     leaving a dim line 0.4 s; Last Round: a square burst round the target.
   - **Scan Beam:** a drone shape (drawn here; the Tinker's own drone stays put) hovers over the target, a
@@ -922,8 +932,8 @@ its shape, movement, timing or recipients.
   - **Consecrate:** a short white line at the planted staff's foot, and a strip of floor across the
     radius turns gold, plain to see all its life: a hot line on the floor's top row, the class colour
     over it, hot ends two rows high and a dim row over its middle, cut at the room's walls, motes rising
-    off it; it stays while landings remain and flares white at each, a short flame over each fighter
-    struck within its span. Wider Ground widens it; Longer Rite keeps it through seven flares; Pyre stands
+    off it; it stays while landings remain and flares white at each, thin rays of light standing up along it
+    from its middle outward for 0.3 s and a short flame over each fighter struck within its span. Wider Ground widens it; Longer Rite keeps it through seven flares; Pyre stands
     flames twice as tall along it for 0.5 s, and the strip goes after; Blessed Floor and Sanctified raise a
     small ring over each ally they reach.
   - **Sunburst:** a hot disc with a white middle over the Cleric's head, a dim ring round it and short
@@ -941,7 +951,7 @@ its shape, movement, timing or recipients.
   the glow; nothing is drawn on or under the floor's row.
   - **Ballad:** from the use to its last landing a short arc leaves the instrument every 0.13 s and flies
     to the target's middle in 0.4 s, growing, hot as it leaves and blinking out as it arrives; a halo
-    opens on the target at each landing that reaches it. Third Verse and Encore keep the arcs leaving
+    opens on the target at each landing that reaches it and a deep arc opens out of its far side. Third Verse and Encore keep the arcs leaving
     through their landings, Third Verse with a note riding among them; Marching Beat, Soothing Verse and
     Rousing Chorus raise a note over each ally they reach.
   - **Crescendo:** three arcs (1, 2 and 3 pixels deep), each faster than the one before, leave the
@@ -968,7 +978,8 @@ its shape, movement, timing or recipients.
   `witch_doctor_pinprick.gd`, `witch_doctor_soul_siphon.gd`, `witch_doctor_big_juju.gd`, all made from
   `WitchDoctorLook`; the sheet's doll, skull and curse mark are `WitchDoctorStamp`s, painted as runs).
   Violet: spirits, a doll and its pins, a coil of smoke, a great skull, from the head of the skull staff.
-  A stamp forms and dissolves run by run, never translucent.
+  A stamp forms and dissolves run by run, never translucent. What is drawn on a target is drawn on its
+  figure: over a flier's own foot, in the air, never on the floor beneath it.
   - **Hex Swarm:** through the wind-up six spirits (a hot head, a tail fading to dim) leave the staff one
     after another, loop over and circle the target, tightening, as a dashed curse ring closes on its feet;
     at the blow a curse mark (a one-pixel white cross, then the sheet's violet one after 0.13 s), a halo, a
@@ -977,7 +988,7 @@ its shape, movement, timing or recipients.
     sends three spirits to the enemy it reached, which then wears the mark.
   - **Pinprick:** a doll rises before the Witch Doctor, bobbing, a dotted line crawling to the target; at
     each landing a pin flies into the doll and shows on the target at the same angle (shaft violet, point
-    white), the third and Fourth Pin's two pixels wide, with puffs; it dissolves after the last pin.
+    white), the third and Fourth Pin's two pixels wide, with puffs, and the doll jerks away from each; it dissolves after the last pin.
     Needle Storm adds four quick pins; Shared Pain pins each fighter beside the target it struck.
   - **Soul Siphon:** a double coil of smoke grows from the target to the staff in 0.18 s, waving, beads of
     soul and wisps running up it to a growing disc at the staff; a dot of light on the target at each

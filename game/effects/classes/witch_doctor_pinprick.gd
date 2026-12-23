@@ -87,6 +87,12 @@ const GLINT_LIFE: float = 0.3
 const GLINT_OUT: float = 4.0
 ## Puffs of smoke at each pin on a fighter.
 const PUFFS: int = 4
+## The pin's length on a fighter; the arms of a hard one's cross; how far a pin going in jerks the
+## doll, and for how many seconds.
+const ON_LONG: float = 11.0
+const HARD_ARM: int = 6
+const JERK_BY: float = 3.0
+const JERK: float = 0.14
 ## Seconds the doll and its line take to dissolve.
 const FADE: float = 0.3
 ## Seconds before the fight's end a pin handed on still counts as the one that ended it.
@@ -137,12 +143,19 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 		shape.shared_radius = event.radius * World.TILE
 		for i: int in drawer.reached_count():
 			if drawer.reached(i) != act.target:
-				_pin(act, shape, drawer.reached_at(i), FOURTH_ANGLE, true, false)
+				_pin(
+					act,
+					shape,
+					_lifted(drawer.reached_at(i), drawer.reached(i)),
+					FOURTH_ANGLE,
+					true,
+					false
+				)
 		return
 	var on: Vector2 = Vector2.INF
 	for i: int in drawer.reached_count():
 		if drawer.reached(i) == act.target:
-			on = drawer.reached_at(i)
+			on = _lifted(drawer.reached_at(i), drawer.reached(i))
 	if on == Vector2.INF:
 		return
 	match augment:
@@ -220,11 +233,15 @@ func draw(act: ClassDrawer.Act) -> void:
 
 
 ## Where the doll's middle is at the act's age [param age], in whole pixels: rising, then
-## bobbing.
+## bobbing, knocked away from the last pin as it goes in.
 func doll_middle(shape: Doll, age: float) -> Vector2:
 	var rise: float = RISE_BY * (1.0 - DrawerMath.ease_out(age / RISE))
 	var bob: float = sin(age * BOB_SPEED) * BOB
 	var at: Vector2 = shape.feet + Vector2(DOLL_AT.x * shape.facing, DOLL_AT.y + rise + bob)
+	var since: float = age - shape.handed
+	if shape.pins > 0 and since >= 0.0 and since < JERK:
+		var from: float = shape.angle[shape.pins - 1]
+		at -= Vector2(cos(from) * shape.facing, sin(from)) * JERK_BY * (1.0 - since / JERK)
 	return at.round()
 
 
@@ -274,7 +291,8 @@ func _draw_line(act: ClassDrawer.Act, shape: Doll, middle: Vector2, shown: float
 		var y: float = lerpf(from.y, to.y, s) - sin(s * PI) * SAG
 		var travel: float = (act.age - shape.handed) / 0.28
 		var lit_thread: bool = absf(s - travel) < 0.11
-		var colour: Color = tone().hot if lit_thread else tone().dim
+		var tense: Color = tone().colour if travel < 1.0 else tone().dim
+		var colour: Color = tone().hot if lit_thread else tense
 		drawer.px_rect(Rect2i(roundi(from.x) + way * i, roundi(y), 1, 1), colour)
 
 
@@ -308,17 +326,26 @@ func _draw_on(feet: Vector2, way: Vector2, since: float, hard: bool) -> void:
 		return
 	var point: Vector2 = point_on(feet, way)
 	if since < SHAFT_LIFE:
-		_shaft(point + way, point + way * (PIN_LONG + 1.0), hard)
+		# It comes in from further out; one from below stops short of the floor.
+		var pull: float = (1.0 - clampf(since / PIN_FLY, 0.0, 1.0)) * 5.0
+		var most: float = INF
+		if way.y > 0.0:
+			most = maxf((drawer.floor_row() - 3.0 - point.y) / way.y, 0.0)
+		var head: float = minf(ON_LONG + 2.0 + pull, most)
+		_shaft(point + way * minf(1.0 + pull, head), point + way * maxf(head - 1.0, 0.0), hard)
+		drawer.px(point + way * head, tone().hot)
 	if since > PIN_LIFE * 0.7 and int(since * 20.0) % 2 == 1:
 		return
 	drawer.px(point, Color.WHITE)
 	if since < CROSS_LIFE:
 		var x: int = int(point.x)
 		var y: int = int(point.y)
-		drawer.px_rect(Rect2i(x - 1, y, 1, 1), tone().hot)
-		drawer.px_rect(Rect2i(x + 1, y, 1, 1), tone().hot)
-		drawer.px_rect(Rect2i(x, y - 1, 1, 1), tone().hot)
-		drawer.px_rect(Rect2i(x, y + 1, 1, 1), tone().hot)
+		var arm: int = maxi(roundi((HARD_ARM if hard else 3) * (1.0 - since / CROSS_LIFE)), 1)
+		drawer.px_rect(Rect2i(x - arm, y, arm, 1), tone().hot)
+		drawer.px_rect(Rect2i(x + 1, y, arm, 1), tone().hot)
+		drawer.px_rect(Rect2i(x, y - arm, 1, arm), tone().hot)
+		var under: int = mini(arm, roundi(drawer.floor_row()) - 1 - y)
+		drawer.px_rect(Rect2i(x, y + 1, 1, maxi(under, 0)), tone().hot)
 
 
 ## A pin's shaft from [param tip] to [param head]: one pixel wide, a hard pin's two.

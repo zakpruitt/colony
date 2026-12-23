@@ -4,10 +4,11 @@ extends ClericLook
 ## foot for [constant PLANT_LIFE], and a strip of floor across the radius held under the target
 ## turns gold, opening over [constant OPENING]: a hot line on the floor's top row with a line of
 ## the class colour over it, hot ends [constant EDGE] pixels long and a dim row over its middle,
-## cut at the room's walls as drawn, motes rising off it, plain on the floor all its life. It
-## stays for as long as the ability has landings to come.
-## At each landing it flares: the whole line white for [constant FLARE_LIFE], and a short flame
-## over where each fighter it struck within its span stood, for [constant FLAME_LIFE].
+## cut at the room's walls as drawn, motes rising off it, plain on the floor all its life. It stays
+## for as long as the ability has landings to come. At each landing it flares: the whole line white
+## for [constant FLARE_LIFE], light standing up off the strip in thin rays from its middle outward
+## ([constant CURTAIN_LIFE]), and a short flame over where each fighter it struck within its span
+## stood, for [constant FLAME_LIFE].
 ##
 ## Wider Ground widens the strip with the radius. Longer Rite keeps it through its three more
 ## landings, flaring at each. Pyre stands flames along the whole strip, twice as tall, for
@@ -64,6 +65,12 @@ const MOTES: float = 20.0
 const FLARE_LIFE: float = 0.15
 const FLAME_LIFE: float = 0.3
 const FLAME_TALL: float = 7.0
+## The rays at a flare: their seconds, how far apart they stand, their least and most height, and
+## the share of their seconds the ends of the strip wait after its middle.
+const CURTAIN_LIFE: float = 0.3
+const CURTAIN_APART: int = 5
+const CURTAIN_TALL: Vector2 = Vector2(9, 24)
+const CURTAIN_LAG: float = 0.4
 ## Pyre: its flames' seconds, how far apart they stand, and their height.
 const PYRE_LIFE: float = 0.5
 const PYRE_APART: int = 4
@@ -230,6 +237,8 @@ func draw(act: ClassDrawer.Act) -> void:
 				var offset: float = (i + 1.0) * 6.0
 				if offset < (right if side > 0 else left):
 					_star(edge_at + Vector2(-side * offset, -2), 2.0)
+	if since < CURTAIN_LIFE and pyre >= PYRE_LIFE:
+		_draw_curtain(x, Vector2i(left, right), row - 3, since / CURTAIN_LIFE, strip.flares)
 	if since < FLAME_LIFE and pyre >= PYRE_LIFE:
 		for i: int in strip.struck_count:
 			_flame(roundi(strip.struck_x[i]), row - 2, FLAME_TALL, since / FLAME_LIFE, i)
@@ -238,6 +247,28 @@ func draw(act: ClassDrawer.Act) -> void:
 		for fx: int in range(x - left, x + right + 1, PYRE_APART):
 			_flame(fx, row - 2, PYRE_TALL, pyre / PYRE_LIFE, k)
 			k += 1
+
+
+## Light standing up off the strip about column [param x], [param ends] pixels either way, from row
+## [param row], [param share] of a flare old: thin rays, steady heights by [param turn], hot at the
+## foot, each lifting off the strip as it goes.
+func _draw_curtain(x: int, ends: Vector2i, row: int, share: float, turn: int) -> void:
+	var most: float = maxf(maxi(ends.x, ends.y), 1.0)
+	for off: int in range(-ends.x, ends.y + 1, CURTAIN_APART):
+		var late: float = absf(off) / most * CURTAIN_LAG
+		var t: float = (share - late) / (1.0 - CURTAIN_LAG)
+		if t < 0.0 or t >= 1.0:
+			continue
+		var tall: float = lerpf(
+			CURTAIN_TALL.x, CURTAIN_TALL.y, posmod(off * 7 + turn * 5, 11) / 10.0
+		)
+		var top: int = roundi(tall * DrawerMath.ease_out(t * 1.6))
+		var foot: int = roundi(tall * maxf(t - 0.35, 0.0) / 0.65)
+		if top <= foot:
+			continue
+		var middle: int = (top + foot) / 2
+		drawer.px_rect(Rect2i(x + off, row - top, 1, top - middle), tone().colour)
+		drawer.px_rect(Rect2i(x + off, row - middle, 1, middle - foot), tone().hot)
 
 
 ## A flame standing up from row [param row] at column [param x], [param tall] at most,

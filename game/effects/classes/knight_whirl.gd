@@ -7,9 +7,10 @@ extends AbilityLook
 ## crescent [constant OUTER_IN] to [constant OUTER_OUT] out, [constant OUTER_LONG] degrees long,
 ## and an inner one, dimmer, both turning [constant TURNS] times a second, with an ellipse of the
 ## same colour on the floor under it; sparks fly off it and bounce. Each spin's landing throws a
-## few sparks from each fighter it strikes. The heavy blow throws a wave along the floor out to
-## the radius, and more sparks from each fighter struck. A fighter throws one burst a tick,
-## however many of the Knight's landings strike it then.
+## few sparks from each fighter it strikes. The heavy blow throws a wave along the floor out to the
+## radius, bursts the ring outward in pieces ([constant BURST_PIECES], out to
+## [constant BURST_OUT]), and more sparks from each fighter struck. A fighter throws one burst a
+## tick, however many of the Knight's landings strike it then.
 ##
 ## Second Wind: the ring turns on through its three more spins. Wave: the heavy blow's wave runs
 ## to that wider radius and is two pixels tall. Ring of Fire: the floor's ellipse is left burning,
@@ -39,6 +40,12 @@ const RING_SPARKS: float = 40.0
 ## Sparks from each fighter a spin strikes, and that the heavy blow strikes.
 const SPIN_SPARKS: int = 4
 const HEAVY_SPARKS: int = 14
+## The ring as the heavy blow bursts it: its pieces, each one's length in degrees as it starts,
+## the radius they fly out to and their seconds.
+const BURST_PIECES: int = 6
+const BURST_LONG: float = 46.0
+const BURST_OUT: float = 38.0
+const BURST_LIFE: float = 0.3
 ## Game seconds a wave takes to run out, and the floor burns after Ring of Fire lands; the share
 ## of the burning floor's pixels that are hot flecks.
 const WAVE_LIFE: float = 0.4
@@ -189,6 +196,8 @@ func draw(act: ClassDrawer.Act) -> void:
 			_draw_ring(act as KnightDrawer.Look)
 		&"burn":
 			_draw_burn(act as KnightDrawer.Look)
+		&"wave", &"wave_tall":
+			_draw_burst(act)
 
 
 ## True if [param effect] is one of the spins: blows that land again and again.
@@ -226,6 +235,34 @@ func _draw_ring(act: KnightDrawer.Look) -> void:
 			var hilt: Vector2 = centre + blade * Vector2(14, 7)
 			_drawer.px_line(hilt, end, worn.hot)
 			_drawer.px_line(end, hilt + blade.orthogonal() * 3.0, worn.colour)
+
+
+## The ring flying apart at the heavy blow: its pieces go out from where it turned, shortening,
+## white, then hot over the class colour, each with a black gap behind it as it starts.
+func _draw_burst(act: ClassDrawer.Act) -> void:
+	var share: float = act.age / BURST_LIFE
+	if share >= 1.0:
+		return
+	var worn: DeepglowTone = tone()
+	var centre: Vector2 = _centre(act)
+	var out: float = lerpf(OUTER_OUT, BURST_OUT, DrawerMath.ease_out(share))
+	var floor_y: float = _drawer._floor() - 1.0
+	var long: float = BURST_LONG * (1.0 - share * 0.8)
+	var lead: Color = Color.WHITE if share < 0.25 else worn.hot
+	var step: float = rad_to_deg(1.0 / out)
+	for i: int in BURST_PIECES:
+		var from: float = (float(i) / BURST_PIECES * 360.0 + share * 50.0) * act.facing
+		for k: int in ceili(long / step):
+			var way: Vector2 = KnightDrawer._towards(from + k * step * act.facing)
+			var at: Vector2 = centre + way * out
+			if at.y >= floor_y:
+				continue
+			_drawer.px(at, lead)
+			_drawer.px(at - way, worn.hot if share < 0.5 else worn.colour)
+			if share < 0.7:
+				_drawer.px(at - way * 2.0, worn.colour if share < 0.5 else worn.dim)
+			if share < 0.35:
+				_drawer.px(at - way * 4.0, _drawer.dark)
 
 
 ## A crescent of the ring about [param centre] between [param radii], [param long] degrees from

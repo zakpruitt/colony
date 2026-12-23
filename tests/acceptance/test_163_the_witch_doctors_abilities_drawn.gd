@@ -243,6 +243,11 @@ func _stands(id: int) -> Vector2:
 	return _world.character(id).position
 
 
+## The foot of a fighter's figure: its feet, or as far over them as a flying one floats.
+func _figure_foot(id: int) -> Vector2:
+	return _stands(id) - Vector2(0.0, roundf(SpriteBounds.hover(_world.character(id))))
+
+
 ## Every monster falls now: the fight ends on the next tick.
 func _all_fall() -> void:
 	for monster: Combatant in _sim.expedition.battle.monsters:
@@ -342,7 +347,8 @@ func test_r2_hex_swarm() -> void:
 		_a_tick()
 	_play_frames(maxf(0.0, swarm.windup - 0.04 - act.age))
 	var round_it: Dictionary[Vector2i, Color] = await _wd_pixels()
-	var orbit := Rect2i(roundi(aim_x) - 16, floor_y - 18, 33, 15)
+	var foot_y: int = roundi(_figure_foot(started.target_id).y)
+	var orbit := Rect2i(roundi(aim_x) - 16, foot_y - 18, 33, 15)
 	var heads: int = 0
 	for i: int in WitchDoctorHexSwarm.SPIRITS:
 		var at: Vector2 = WitchDoctorHexSwarm.spirit_at(swarm, i, act.age)
@@ -400,7 +406,7 @@ func test_r3_hex_swarms_augments() -> void:
 	var beside: int = 0
 	var away: int = 0
 	for monster: Combatant in _sim.expedition.battle.monsters:
-		var feet: Vector2 = _stands(monster.id)
+		var feet: Vector2 = _figure_foot(monster.id)
 		var mark := Rect2i(roundi(feet.x) - 3, roundi(feet.y) - 11, 6, 6)
 		if bled.has(monster.id):
 			beside += 1
@@ -525,7 +531,7 @@ func test_r5_pinpricks_augments() -> void:
 	_on_to(hard - 1)
 	var stood: Dictionary[int, Vector2] = {}
 	for monster: Combatant in _sim.expedition.battle.monsters:
-		stood[monster.id] = _stands(monster.id)
+		stood[monster.id] = _figure_foot(monster.id)
 	_a_tick()
 	var struck: Array[int] = _named_by_doctor(hard)
 	var beside: int = 0

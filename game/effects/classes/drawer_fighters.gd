@@ -39,6 +39,12 @@ func height_of(id: int) -> float:
 	return NO_PICTURE
 
 
+## How many pixels fighter [param id]'s figure floats over its feet; 0 for one on the floor or not
+## shown.
+func hover_of(id: int) -> float:
+	return roundf(SpriteBounds.hover(_world.character(id)))
+
+
 ## Where a blow strikes fighter [param id]: its middle, over its feet, a floating monster's whole
 ## hover higher; the floor at x 0 when it is not shown. With [member _keeps_fallen], once it has
 ## died: where its middle last was while it stood (where it lies, if it was never measured

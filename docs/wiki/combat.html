@@ -209,6 +209,10 @@ from the fighter who put it there: its damage, its healing power, or the receive
   <li><strong>Effects that come later.</strong> An ability's effect can wait, land again and again, or lie
   on the floor where its target stood (the Cleric's Consecrate). Its class's drawer draws each landing as
   part of the ability's own look (below), and whatever is still waiting goes when the fight ends.</li>
+  <li><strong>Big and small.</strong> While a hero winds an ability up, two short lines of light close
+  along the floor on its feet, from further out for a heavy ability, and fly apart as it is used. A blow
+  worth at least one and a half times the hero's damage lands with a black bite and long bright spikes; a
+  lighter one, or one among many landing at once, keeps the small flash.</li>
   <li><strong>Each class's own looks.</strong> Every class has a drawer of its own that draws each of
   its abilities in the class's colour, glowing, in single pixels that never fade but blink out. The
   Knight's Cinder Cleave: a wide crescent cut from behind the Knight's head down to the floor
@@ -218,6 +222,7 @@ from the fighter who put it there: its damage, its healing power, or the receive
   of Scorched Floor flares the scorch hot.
   The Knight's other three are drawn the same way, in its orange, pale peach and ember brown.
   <strong>Skyfall</strong>: embers rise from the floor round the Knight as it crouches; where it lands a
+  crown of five flame tongues bursts up, the middle one 38 pixels tall, and is gone in a third of a second, a
   wave runs along the floor both ways out to its reach (1.5 tiles, 2 with Crater), six columns of flame
   stand up along it, the middle one 26 pixels tall and each further one 4 shorter and a moment later,
   eight black shards and about eighteen sparks fly up, and the floor is left cracked and glowing for 3 s.
@@ -230,8 +235,8 @@ from the fighter who put it there: its damage, its healing power, or the receive
   wall three fifths the size; with Banked Coals embers drift up from the Knight while it mends.
   <strong>Whirl of Coals</strong>: a ring of fire turns round the Knight about four times a second, an
   outer crescent and a dimmer inner one over an ellipse on the floor, throwing sparks, until its last spin
-  lands; each spin throws a few sparks from each monster it strikes, and the heavy blow fourteen and a
-  wave along the floor out to 2 tiles. With Second Wind the ring turns on through the three more spins,
+  lands; each spin throws a few sparks from each monster it strikes, and the heavy blow fourteen, a
+  wave along the floor out to 2 tiles and the ring flying apart in pieces. With Second Wind the ring turns on through the three more spins,
   with Wave the heavy blow's wave runs to 3.5 tiles and stands taller, Ring of Fire leaves the floor
   burning for 2 s, Last Ember throws one more white-tipped wave, and Bloodheat's mending sheds embers as
   Banked Coals does.
@@ -243,12 +248,12 @@ from the fighter who put it there: its damage, its healing power, or the receive
   beside the first, Pierce sends the streak on past the target, Thorn Burst raises a row of thorns from the
   floor 2 tiles either side of the target, and Leaf Whirl circles leaves low over the floor while its patch lasts.
   <em>Skyward Volley</em>: streaks go up into the dark and marks blink on the floor where the arrows will
-  fall, two for each of its three landings; at each landing two arrows come down steeply onto their marks
-  and stay stuck in the floor for 2 s. Second Flight adds three more landings, Wide Sky spreads the marks
+  fall, two for each of its three landings; at each landing two arrows come down steeply onto their marks,
+  long streaks behind them, and stay stuck in the floor for 2 s. Second Flight adds three more landings, Wide Sky spreads the marks
   wider, Last Arrow drops one arrow twice as thick with a green ring opening under it, and with Barbed Heads
   or Pinned Down the arrows stay as long as the bleeding or slowing they leave, their nocks flashing white
   at each landing. <em>Pounce</em>: two rings rise over the Ranger (the whistle), a streak runs from the
-  beast at its heel along the floor and leaps onto the target, leaving a claw mark of three cuts and a
+  beast at its heel along the floor and leaps onto the target, leaving a claw mark of three deep cuts and a
   second the other way at the second bite, then bounds home in two hops (the beast in the picture stays
   put). Third Claw adds a third mark, Second Beast sends a second streak to another monster, and Howl rings
   out from the heel with a small ring rising over each living hero. <em>Thornsnare</em>: four to six vines
@@ -262,7 +267,8 @@ from the fighter who put it there: its damage, its healing power, or the receive
   Rogue and its target and thin away; one cut crosses the target, then a second the other way, and the cross
   stays 0.6 s (hot, then red, then dim), dripping, and goes with the target if it dies. Third Fang adds a
   level cut, Flurry four short cuts at four angles with a spark each, and Deep Cuts keeps the cross dripping
-  for the bleed's 5 s. <em>Fan of Knives</em>: five knives fly from the Rogue's hand as short hot streaks;
+  for the bleed's 5 s. <em>Fan of Knives</em>: five knives fly from the Rogue's hand as short hot streaks, their
+  red lines hanging in the air a moment;
   three stay in the target for 1.5 s and two stick in the floor short of it for 2 s, and every other monster
   the fan strikes takes one too. More Knives throws a second fan, and Knives in the Floor keeps the floor's
   knives while its patch lasts, flashing at each landing with a short cut rising. <em>Shadowstep</em>: the
@@ -283,7 +289,7 @@ from the fighter who put it there: its damage, its healing power, or the receive
   out one by one within the second. Piercing Light puts a small flash on each other monster it strikes,
   and Twin Lance and Third Star each land as a thinner beam and flash. <em>Comet Fall</em>: a dashed ring
   on the floor shows where each comet will land for its last 0.6 s; the comet falls steeply from the sky,
-  white-headed with a hot tail, and lands as a wave along the floor, sparks and a crater that dims over
+  white-headed with a hot tail, and lands as a fan of rays, a wave along the floor, sparks and a crater that dims over
   1.5 s. Bigger Comets widens ring and crater, Fourth Comet drops a second comet, Craters keeps the
   craters while the patch lasts, flaring at each landing, and Smoulder stands low flames along them.
   <em>Orbit Darts</em>: a faint ring of stars, one for each dart, circles the Mage; at each landing one
@@ -304,7 +310,7 @@ from the fighter who put it there: its damage, its healing power, or the receive
   its three landings, Big Bang widens the burst, Second Lob throws a second gadget that bursts the same,
   and Live Wire stands little jagged sparks on the floor while its patch lasts, bright at each landing.
   <em>Sentry</em>: a small turret is tossed down in front of the Tinker and brackets close round the
-  target; at each of its five shots a short hot streak crosses to the target, the barrel kicks, the
+  target; at each of its five shots a hot streak crosses to the target, a square opens where it hits, the barrel kicks, the
   brackets flash white and a casing flies out behind. Long Belt fires five more the same, Twin Barrels adds
   a second barrel and a second streak to the monster it hits, Tracer's shot is a longer white streak that
   leaves a faint line, and Last Round bursts round the target. <em>Scan Beam</em>: a drone shape hovers
@@ -328,8 +334,8 @@ from the fighter who put it there: its damage, its healing power, or the receive
   closes and a few motes rise. Second Ring passes a third ring, Overflow one over every hero it mends, and
   Ward turns a dashed ring round the hero's chest while its shield lasts. <em>Consecrate</em>: the Cleric
   plants its staff and a strip of floor across the radius turns gold, cut at the walls, motes rising off
-  it; it stays while the ground still has blows to land and flares white at each, a short flame over each
-  monster struck. Wider Ground widens it, Longer Rite keeps it through seven flares, Pyre stands flames
+  it; it stays while the ground still has blows to land and flares white at each, thin rays of light standing up along
+  it and a short flame over each monster struck. Wider Ground widens it, Longer Rite keeps it through seven flares, Pyre stands flames
   twice as tall along it for half a second before it goes, and Blessed Floor and Sanctified raise a small
   ring over each hero they reach. <em>Sunburst</em>: a sun-disc is held over the Cleric's head while a
   ring closes in on it; when it lands twelve thin rays run out to the room's walls, floor and ceiling and
@@ -338,7 +344,8 @@ from the fighter who put it there: its damage, its healing power, or the receive
   and twice as thick. The Cleric stays where it stands.</li>
   <li><strong>The Bard's four.</strong> Drawn in the Bard's pink: arcs of sound, a staff of lines, notes
   and bars rising along the floor. <em>Ballad</em>: small arcs of sound leave the Bard's instrument one
-  after another and fly to the target, and a halo opens over it each time the song lands. Third Verse and
+  after another and fly to the target, and a halo opens over it each time the song lands, an arc
+  passing out of its far side. Third Verse and
   Encore keep the arcs coming longer, and Marching Beat, Soothing Verse and Rousing Chorus raise a note
   over each hero they help. <em>Crescendo</em>: three arcs, each deeper and faster than the last, run to
   the target, each arriving just as it lands; the loudest bursts on the floor in a wave and four notes.
@@ -362,7 +369,7 @@ from the fighter who put it there: its damage, its healing power, or the receive
   mark white again when it lands, and Second Swarm sends three spirits on to the enemy it reaches.
   <em>Pinprick</em>: a stitched doll floats up in front of the Witch Doctor, bobbing, tied to the target by
   a dotted line; each time it lands a pin flies into the doll, and the same pin shows in the target at the
-  same angle, violet with a white point (the third, hard pin twice as thick, with puffs of smoke). The doll
+  same angle (in the air, on a monster that flies), violet with a white point (the third, hard pin twice as thick, with puffs of smoke). The doll
   fades after the last pin. Fourth Pin adds a fourth from a fourth side, Needle Storm four quick pins,
   and Shared Pain pins each monster beside the target it strikes. <em>Soul Siphon</em>: a double coil of
   smoke grows from the target back to the staff, waving, beads of soul and wisps running up it into a

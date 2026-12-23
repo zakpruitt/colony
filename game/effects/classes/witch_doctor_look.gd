@@ -262,3 +262,9 @@ func _curse(part: StringName, id: int, t: float) -> void:
 				var tip := p + Vector2(side * 6, -8) * flare
 				line(p, tip, bright)
 				line(p + Vector2.DOWN * 3, tip, tone().colour)
+
+
+## [param at], a place at fighter [param id]'s feet, raised to the foot of its figure: as far as it
+## floats over them.
+func _lifted(at: Vector2, id: int) -> Vector2:
+	return at - Vector2(0.0, drawer.hover_of(id))

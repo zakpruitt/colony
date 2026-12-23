@@ -4,7 +4,8 @@ extends RangerLook
 ## the floor across the radius held where the arrows will come down, two a landing, for every
 ## landing its flights will make, Second Flight's too ("marks"). At each landing that landing's two
 ## arrows come down as steep streaks onto their marks and stay stuck in the floor ("arrows"),
-## short dim shafts with a hot nock, for [constant STUCK]; sparks and a leaf at each as it lands.
+## short shafts, the class colour then dim, with a hot nock, for [constant STUCK]; a white line
+## stands where each goes in, and sparks and a leaf at each as it lands.
 ##
 ## Last Arrow lands as one arrow twice as thick with a ring of the class colour opening where it
 ## lands ("last"). With Barbed Heads or Pinned Down the shafts stay for as long as the bleeding or
@@ -50,6 +51,12 @@ const FALL_FROM: float = 66.0
 const FALL_SLANT: float = 10.0
 const STUCK: float = 2.0
 const GOING: float = 0.3
+## The streak behind an arrow coming down, in pixels; the line where one goes in: its seconds and
+## height; the seconds a stuck shaft is bright.
+const TRAIL: float = 30.0
+const STRIKE: float = 0.14
+const STRIKE_TALL: float = 13.0
+const SHAFT_BRIGHT: float = 0.4
 ## Seconds an arrow that lands after the fight's end stays, stuck.
 const LANDED: float = 0.05
 ## Sparks as an arrow lands; the Last Arrow's.
@@ -232,8 +239,10 @@ func _draw_up(act: ClassDrawer.Act) -> void:
 ## A mark on the floor at [param x]: where an arrow will come down.
 func _draw_mark(x: float) -> void:
 	var y: int = roundi(drawer.floor_row()) - 1
-	drawer.px_rect(Rect2i(roundi(x) - 1, y, 3, 1), tone().dim)
-	drawer.px(Vector2(x, y), tone().colour)
+	drawer.px_rect(Rect2i(roundi(x) - 3, y, 7, 1), tone().dim)
+	drawer.px_rect(Rect2i(roundi(x) - 1, y, 3, 1), tone().colour)
+	drawer.px_rect(Rect2i(roundi(x) - 3, y - 1, 1, 1), tone().colour)
+	drawer.px_rect(Rect2i(roundi(x) + 3, y - 1, 1, 1), tone().colour)
 
 
 ## The arrows that have landed, each coming down, then stuck; those of a patch stay and flare.
@@ -272,14 +281,26 @@ func _draw_arrow(
 		if since < FALL:
 			var left: float = 1.0 - pow(since / FALL, 1.35)
 			var tip := Vector2(x - f * FALL_SLANT * left, floor_y - 2.0 - FALL_FROM * left) + side
-			drawer.px_line(tip + Vector2(-f * 1.6, -11.0), tip, tone().colour)
-			drawer.px_line(tip + Vector2(-f * 0.4, -3.0), tip, Color.WHITE)
+			var back := Vector2(-f * FALL_SLANT, -FALL_FROM).normalized()
+			drawer.px_line(tip + back * TRAIL, tip + back * 11.0, tone().dim)
+			drawer.px_line(tip + back * 16.0, tip, tone().colour)
+			drawer.px_line(tip + back * 6.0, tip, Color.WHITE)
 			if thick == 2:
 				drawer.px_line(tip, tip + Vector2((w * 2 - 1) * 4, -7), tone().hot)
 			continue
 		var foot := Vector2(x, floor_y - 2.0) + side
-		drawer.px_line(foot + Vector2(-f * 2.0, -6.0), foot, tone().dim)
+		var stood: float = since - FALL
+		drawer.px_line(
+			foot + Vector2(-f * 2.0, -6.0),
+			foot,
+			tone().colour if stood < SHAFT_BRIGHT else tone().dim
+		)
 		drawer.px(foot + Vector2(-f * 3.0, -7.0), Color.WHITE if flaring else tone().hot)
+		if stood < STRIKE:
+			var rise: float = STRIKE_TALL * (1.0 - stood / STRIKE)
+			drawer.px_line(foot, foot - Vector2(0.0, rise), Color.WHITE)
+			for out: float in [-1.0, 1.0]:
+				drawer.px_line(foot, foot + Vector2(out * rise * 0.5, -rise * 0.4), tone().hot)
 	var drift: float = since - FALL
 	if drift >= 0.0 and drift < LEAF_DRIFT:
 		var y: float = floor_y - 3.0 - 10.0 * drift + 9.0 * drift * drift
