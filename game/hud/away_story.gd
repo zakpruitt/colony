@@ -110,6 +110,11 @@ static func rows(report: AwayReport, party: Party) -> Array[Row]:
 		row.part = Part.HERO
 		row.hero_id = hero.id
 		made.append(row)
+	if report.talent_points > 0:
+		var plural: String = "" if report.talent_points == 1 else "s"
+		var spend := Row.new("%d talent point%s to spend" % [report.talent_points, plural], "")
+		spend.tone = UiColours.GOLD
+		made.append(spend)
 	_learned_rows(report, party, made)
 	for area: StringName in Content.area_ids():
 		if report.mastery_ranks.has(area):
