@@ -445,6 +445,7 @@ decisions, merged into `dev` only, and waiting for his playtest.
 | 260 | [The works in balance](260-the-works-in-balance/spec.md) (the headless run plays trips, the kiln and the Beacon at a look every two hours; their numbers moved until they fall in bands): landed (#263), provisional | 253, 255, 257 |
 | 261 | [The kiln and its potter in the camp](261-the-kiln-and-its-potter/spec.md) (four looks, firing seen, finish by use, the potter at work): landed (#260), provisional | 251, 252, 254, 255 |
 | 262 | [The Beacon's light in the labyrinth](262-the-beacons-light/spec.md) (a wider torch, the black further back, side paths glinting, a stage lit to its walls; view only): landed (#259), provisional | 097, 099, 257 |
+| 263 | [Any window size](263-any-window-size/spec.md) (the world scaled by any amount to fill the window, crisp at part scales; the UI across the whole window; a backdrop off 16:9): in-progress, provisional (run of 2026-12-23) | 058, 061, 067 |
 
 ### Camp, second round (2026-12-21 on)
 
@@ -492,3 +493,19 @@ work, a trader, and the camp growing through tiers; then a balance run. All are 
 | 295 | [What the party lacks](295-what-the-party-lacks/spec.md) (past the level a guardian is balanced for, its goal, the defeat note and the away report say the talent points not spent, and the goal opens them): landed ([#296](https://github.com/zakpruitt/colony/pull/296)), provisional | 037, 041, 224, 293 |
 | 296 | [A fight you can read](296-a-fight-you-can-read/spec.md) (ability names never pile up, numbers find a way past them, coins lie behind the fighters, and many lights at one place no longer turn white; view only): landed ([#297](https://github.com/zakpruitt/colony/pull/297)), provisional | 056, 123, 205, 291 |
 | 297 | [Nothing asked is forgotten](297-nothing-asked-is-forgotten/spec.md) (a waiting swap or journey is saved, a guardian once beaten is not a goal again after a load, and a draught is named beside the stat it raises): landed ([#298](https://github.com/zakpruitt/colony/pull/298)), provisional | 014, 037, 112, 268 |
+
+### Refining what is there (2026-12-23 on)
+
+Zak asked for a big run on the game before 2026-12-24: five or six Opus lanes at once, refining and
+polishing what exists (animations, sleek and plain UI, mechanics worth having) without bloating it. The
+lead's picks, each its own slice so any one can be cut: guardians that do something of their own, the four
+abilities spec 291 did not reach, a journey that is not a black screen, a picture that fills any window,
+then a settings window, the guardians' moves drawn, and a trick for each ordinary monster. All are
+provisional, merge into `dev` and wait for his playtest. One lane that changes `sim/` runs at a time;
+lanes leave the full suite to CI.
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 298 | [Guardians with a move of their own, in the simulation](298-guardians-with-a-move-of-their-own/spec.md) (a monster can hold abilities; Royal Slam, Quake, Grave Chill and Ember Breath; guardians fall when they did): in-progress, provisional | 020, 024, 050, 124, 274 |
+| 299 | [The last four, with weight](299-the-last-four-with-weight/spec.md) (Red Thread, Shadowstep, Orbit Darts and Bassline get the moment of impact 291 gave the others; view only): in-progress, provisional | 151, 153, 162, 291, 296 |
+| 300 | [A journey you can see](300-a-journey-you-can-see/spec.md) (the ten seconds between areas are the party walking a passage from one light into the other, not a black screen; view only): in-progress, provisional | 049, 053, 054, 099, 292 |
