@@ -2,8 +2,9 @@ class_name MageDarts
 extends MageLook
 ## Orbit Darts ("orbit"). At the use as many stars as the hero holds darts circle the Mage on a
 ## faint flat ring, each trailing three dimmer points; at each of the ability's dart landings one
-## peels off, curves up and into the target in [constant FLIGHT] and ends there in a spark and a
-## small flash, the last with a larger one. A star that has left is no longer on the ring.
+## peels off, curves up and into the target in [constant FLIGHT], a straight bright streak behind it
+## in its last third, and ends there in sparks and a four-pointed star, the last in a larger one. A
+## star that has left is no longer on the ring.
 ##
 ## Seven Stars circles seven, the two more leaving at its landings. With Scatter each dart's
 ## spark is struck from every fighter beside the target that its landing reached. Supernova opens
@@ -19,7 +20,7 @@ extends MageLook
 class Orbit:
 	extends RefCounted
 	## Each star's place round the ring (radians), the act's age as it left (-1 on the ring),
-	## where it left from, its flash's arm, and whether it has arrived.
+	## where it left from, its landing star's arm, and whether it has arrived.
 	var offset := PackedFloat32Array()
 	var left := PackedFloat32Array()
 	var from := PackedVector2Array()
@@ -52,9 +53,16 @@ const TRAIL: float = 0.03
 ## A dart's seconds from the ring to the target, and how high its curve rises past its start.
 const FLIGHT: float = 0.15
 const RISE: Vector2 = Vector2(18, -26)
-## A dart's flash's arm at the target, the last one's, and the sparks of each.
-const SPARK_FLASH: float = 3.0
+## The streak behind a dart: the share of its flight it shows from, its pixels, and the seconds it
+## hangs after the dart has landed, drawn in to the target.
+const STREAK_FROM: float = 0.64
+const STREAK: float = 16.0
+const STREAK_HANGS: float = 0.1
+## A landing star's arm in pixels, the last one's (Supernova's flash's too), its seconds, and the
+## sparks of each.
+const SPARK_FLASH: float = 6.0
 const LAST_FLASH: float = 12.0
+const STAR_LIFE: float = 0.24
 const SPARKS: int = 4
 const LAST_SPARKS: int = 10
 ## Supernova: its seconds and its ring's dashes.
@@ -257,6 +265,7 @@ func _peel(event: SimEvent) -> void:
 	if event.tick >= orbit.last_tick or orbit.next == orbit.left.size():
 		orbit.flash[index] = LAST_FLASH
 		act.end_tick = -1
+		# Longer than its star: Supernova lands within this and asks this act for its target.
 		act.life = act.age + FLIGHT + FLASH_LIFE
 
 
@@ -297,7 +306,9 @@ func _draw_orbit(act: ClassDrawer.Act) -> void:
 				_draw_star(act, orbit, i)
 			continue
 		var flight: float = (act.age - since) / FLIGHT
-		if flight < 1.0:
+		if flight >= STREAK_FROM:
+			_draw_landing(act, orbit, i, flight)
+		else:
 			var head: Vector2 = dart_at(orbit.from[i], act.at, act.facing, flight)
 			var back: float = maxf(flight - 0.25, 0.0)
 			var tail: Vector2 = dart_at(orbit.from[i], act.at, act.facing, back)
@@ -307,8 +318,45 @@ func _draw_orbit(act: ClassDrawer.Act) -> void:
 			if orbit.flash[i] == LAST_FLASH:
 				drawer.line(mid + Vector2.UP, head, tone().hot)
 			drawer.star(head, 1, tone().colour)
-		else:
-			flash_at(act.at, act.age - since - FLIGHT, orbit.flash[i])
+
+
+## Dart [param index] in the last of its flight ([param flight] shares of it, past 1 once it has
+## landed): its streak, straight behind it, then drawn in to where it landed, and its star.
+func _draw_landing(act: ClassDrawer.Act, orbit: Orbit, index: int, flight: float) -> void:
+	var share: float = minf(flight, 1.0)
+	var from: Vector2 = orbit.from[index]
+	var head: Vector2 = dart_at(from, act.at, act.facing, share)
+	var way: Vector2 = (head - dart_at(from, act.at, act.facing, share - 0.05)).normalized()
+	var since: float = (flight - 1.0) * FLIGHT
+	var long: float = STREAK * (1.0 - clampf(since / STREAK_HANGS, 0.0, 1.0))
+	if long >= 1.0:
+		var tail: Vector2 = head - way * long
+		var last: bool = orbit.flash[index] == LAST_FLASH
+		if last:
+			drawer.line(tail.lerp(head, 0.3) + Vector2.UP, head + Vector2.UP, tone().colour)
+			drawer.line(tail.lerp(head, 0.3) + Vector2.DOWN, head + Vector2.DOWN, tone().colour)
+		drawer.line(tail, head, tone().colour)
+		drawer.line(tail.lerp(head, 0.45), head, tone().hot)
+	if flight < 1.0:
+		drawer.star(head, 1, tone().colour)
+	elif since < STAR_LIFE:
+		_draw_landed_star(act.at, since / STAR_LIFE, orbit.flash[index])
+
+
+## A four-pointed star at [param at], [param share] of its life old: white arms [param long] pixels
+## out at first, its hollow sides in the class colour, never under the floor.
+func _draw_landed_star(at: Vector2, share: float, long: float) -> void:
+	var arm: int = maxi(roundi(long * (1.0 - share * share)), 1)
+	var x: int = roundi(at.x)
+	var y: int = roundi(at.y)
+	var low: int = mini(arm, roundi(drawer.floor_row()) - 1 - y)
+	var lead: Color = Color.WHITE if share < 0.5 else tone().colour
+	for row: int in range(-arm, low + 1):
+		var side: int = roundi(pow(sqrt(arm) - sqrt(absf(row)), 2.0))
+		if row != 0 and side > 0:
+			drawer.px_rect(Rect2i(x - side, y + row, side * 2 + 1, 1), tone().colour)
+		var core: int = arm if row == 0 else side / 2
+		drawer.px_rect(Rect2i(x - core, y + row, core * 2 + 1, 1), lead)
 
 
 ## A star on the ring, its arms pulsing, three dimmer points trailing it.

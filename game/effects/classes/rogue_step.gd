@@ -2,8 +2,10 @@ class_name RogueStep
 extends RogueLook
 ## Shadowstep. At the use the Rogue goes up in smoke, a dozen dim puffs rising where it stands; a
 ## red streak runs along the floor from it to just behind the target, the far side from the
-## Rogue, and smoke rises there ("step"). At the stab a short hot line enters the target from
-## behind and drops spray out of its front ("stab"). The Rogue's figure is not moved or hidden.
+## Rogue, and smoke rises there ("step"). At the stab a dim shape of the Rogue stands in that smoke
+## for a moment, a black slash with a hot edge crosses the target from behind (none while the fight
+## is crowded, [method DrawerFighters.crowded]), a short hot line enters it and drops spray out of
+## its front ("stab"). The Rogue's figure is not moved or hidden.
 ##
 ## Cull lands as a second, longer stab line, white-hot if the target died of it. Twist the Knife
 ## turns the line a quarter and sprays drops again. Smoke Bomb spreads smoke low across its
@@ -37,6 +39,11 @@ class Stab:
 	## The act's age as the knife turned (-1 for not yet).
 	var turned: float = -1.0
 	var bleeding: bool = false
+	## True for the ability's own stab, which the dim shape and the slash come with: a knife turned
+	## in a target whose stab is gone brings neither.
+	var own: bool = false
+	## Where the dim shape stands (x), on the floor.
+	var shade_x: float = 0.0
 
 
 const ID: StringName = &"shadowstep"
@@ -61,6 +68,48 @@ const STAB_LIFE: float = 0.35
 const STAB_WHITE: float = 0.06
 const CULL_FROM: float = 17.0
 const STAB_SPRAY: int = 8
+## The slash: where it starts, behind the target's middle, and ends, before it (x toward the far
+## side); its bow and half depth in pixels; seconds to cross, those it is whole to, and its seconds.
+const SLASH_FROM: Vector2 = Vector2(15, -11)
+const SLASH_TO: Vector2 = Vector2(-13, 7)
+const SLASH_BOW: float = 3.0
+const SLASH_DEEP: float = 2.2
+const SLASH_RUN: float = 0.09
+const SLASH_WHOLE: float = 0.17
+const SLASH_LIFE: float = 0.3
+## The dim shape: its seconds, those it is whole for, the rows from its feet that are left thin,
+## and its rows from the top, facing left, the [code]o[/code] its eyes.
+const SHADE_LIFE: float = 0.32
+const SHADE_WHOLE: float = 0.18
+const SHADE_SOLID: int = 10
+const SHADE: Array[String] = [
+	"....#.......#....",
+	"....##.....##....",
+	".....##...##.....",
+	".....#######.....",
+	"....#########....",
+	"....#########....",
+	"....#oo#oo###....",
+	"....#########....",
+	".....#######.....",
+	"......#####......",
+	"#....########....",
+	".##.##########...",
+	"..#############..",
+	"...##..########..",
+	".......#######...",
+	"......########...",
+	"......#########..",
+	"......#########..",
+	"......##########.",
+	".....#####.#####.",
+	".....####..#####.",
+	".....####...####.",
+	".....###....###..",
+	".....###....###..",
+	".....###....###..",
+	"....####...####..",
+]
 ## Twist the Knife: seconds to turn, and the line's seconds after.
 const TURN: float = 0.08
 const TWIST_LIFE: float = 0.35
@@ -73,6 +122,18 @@ const WISPS: int = 6
 const WISP_ROUND: float = 0.7
 const WISP_RISE: float = 16.0
 const WISP_DRIFT: float = 7.0
+
+## The dim shape's runs, worked out once: each a row up from the feet, its first pixel from the
+## middle and its length; and those of its eyes.
+var _shade: Array[Vector3i] = []
+var _shade_eyes: Array[Vector3i] = []
+
+
+func _init(by: RogueDrawer) -> void:
+	super(by)
+	for row: int in SHADE.size():
+		_shade_runs(row, "#", _shade)
+		_shade_runs(row, "o", _shade_eyes)
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -100,6 +161,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 				var stab: ClassDrawer.Act = _stab(event, drawer.reached(0))
 				if stab != null:
 					var lines: Stab = drawer.shape_of(stab) as Stab
+					lines.own = true
 					lines.first_damage = drawer._book.reached_event(0).amount
 		&"throat_cut":
 			var stab: ClassDrawer.Act = drawer.find(&"stab", event.source_id)
@@ -173,6 +235,11 @@ func draw(act: ClassDrawer.Act) -> void:
 						drawer.px_line(hood, hood + Vector2(-8 * act.facing, i), tone().dim)
 					drawer.px_line(back, back - Vector2(3 * act.facing, 1), tone().hot)
 		&"stab":
+			var lines: Stab = drawer.shape_of(act) as Stab
+			if lines != null and lines.own:
+				_draw_shade(act, lines)
+				if act.age < SLASH_LIFE and not drawer.crowded():
+					_draw_slash(act)
 			_draw_stab(act)
 		&"haze":
 			var smoke: Smoke = drawer.shape_of(act) as Smoke
@@ -215,7 +282,12 @@ func _stab(event: SimEvent, reached: int) -> ClassDrawer.Act:
 		var target: CharacterSprite = drawer.world().character(reached)
 		if target.position.x != stab.from.x:
 			stab.facing = signf(target.position.x - stab.from.x)
-		drawer.keep(stab, Stab.new())
+		var lines := Stab.new()
+		var step: ClassDrawer.Act = drawer.find(&"step", event.source_id)
+		var smoke: Smoke = drawer.shape_of(step) as Smoke if step != null else null
+		var smoked: bool = smoke != null and step.target == reached
+		lines.shade_x = smoke.streak_to if smoked else stab.at.x + stab.facing * BEHIND
+		drawer.keep(stab, lines)
 	stab.life = maxf(stab.life, stab.age + STAB_LIFE)
 	drawer.spray(stab.at, STAB_SPRAY, -stab.facing)
 	return stab
@@ -266,6 +338,61 @@ func _draw_streak(act: ClassDrawer.Act, smoke: Smoke) -> void:
 			start = x
 			hot_run = hot
 			open = true
+
+
+## Adds to [param into] the runs of [param mark] in row [param row] of [constant SHADE].
+func _shade_runs(row: int, mark: String, into: Array[Vector3i]) -> void:
+	var text: String = SHADE[row]
+	var from: int = -1
+	for x: int in text.length() + 1:
+		var lit: bool = x < text.length() and text[x] == mark
+		if lit and from < 0:
+			from = x
+		elif not lit and from >= 0:
+			into.append(Vector3i(SHADE.size() - row, from - text.length() / 2, x - from))
+			from = -1
+
+
+## The dim shape of the Rogue in the smoke behind the target, facing it: solid above
+## [constant SHADE_SOLID] and every other row below, whole, then going row by row.
+func _draw_shade(act: ClassDrawer.Act, lines: Stab) -> void:
+	if act.age >= SHADE_LIFE:
+		return
+	var going: float = clampf((act.age - SHADE_WHOLE) / (SHADE_LIFE - SHADE_WHOLE), 0.0, 1.0)
+	_draw_shade_runs(_shade, lines.shade_x, act.facing, going, tone().dim)
+	_draw_shade_runs(_shade_eyes, lines.shade_x, act.facing, going, tone().hot)
+
+
+func _draw_shade_runs(
+	runs: Array[Vector3i], at_x: float, facing: float, going: float, colour: Color
+) -> void:
+	var x: int = roundi(at_x)
+	var floor_y: int = roundi(drawer.floor_row())
+	for run: Vector3i in runs:
+		if run.x <= SHADE_SOLID and run.x % 2 == 0:
+			continue
+		if float(posmod(run.x * 7, 16)) < going * 16.0:
+			continue  # a row goes once its place in a steady order of 16 is passed
+		var left: int = x + run.y if facing > 0.0 else x - run.y - run.z + 1
+		drawer.px_rect(Rect2i(left, floor_y - run.x, run.z, 1), colour)
+
+
+## The slash: black, bowed, hot along the side it leads with, crossing the target from behind and
+## then eaten from where it began.
+func _draw_slash(act: ClassDrawer.Act) -> void:
+	var f := Vector2(act.facing, 1.0)
+	var from: Vector2 = act.at + SLASH_FROM * f
+	var to: Vector2 = act.at + SLASH_TO * f
+	var head: float = DrawerMath.ease_out(act.age / SLASH_RUN)
+	var eaten: float = clampf((act.age - SLASH_WHOLE) / (SLASH_LIFE - SLASH_WHOLE), 0.0, 1.0)
+	gash(
+		from.lerp(to, eaten * eaten),
+		from.lerp(to, head),
+		SLASH_DEEP * head * (1.0 - eaten * 0.5),
+		SLASH_BOW * head,
+		tone().hot if eaten < 0.6 else tone().colour,
+		tone().dim
+	)
 
 
 ## The stab's line into the target from behind, white then hot; Cull's longer line beside it;

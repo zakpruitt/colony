@@ -17,6 +17,26 @@ func _init(by: RogueDrawer) -> void:
 	_look_canvas = by
 
 
+## A black cut from [param from] to [param to], [param deep] pixels either side of its middle and
+## drawn to a point at both ends, bowed [param bow] pixels down (across, for a steep one): along its
+## lower (or right) side an edge in [param edge], along the other one in [param back].
+func gash(from: Vector2, to: Vector2, deep: float, bow: float, edge: Color, back: Color) -> void:
+	var way: Vector2 = to - from
+	var level: bool = absf(way.x) >= absf(way.y)
+	var steps: int = maxi(roundi(maxf(absf(way.x), absf(way.y))), 1)
+	for i: int in steps + 1:
+		var share: float = float(i) / steps
+		var belly: float = sin(PI * share)
+		var at: Vector2 = from.lerp(to, share)
+		var lane: int = roundi(at.x if level else at.y)
+		var middle: float = (at.y if level else at.x) + bow * belly
+		var first: int = roundi(middle - deep * belly)
+		var last: int = roundi(middle + deep * belly)
+		drawer._run(not level, lane, first, last, drawer.dark)
+		drawer._run(not level, lane, first - 1, first - 1, back)
+		drawer._run(not level, lane, last + 1, last + 1, edge)
+
+
 ## The first effect [param augment_id] adds, as the augment has it, if [param ability] (as its
 ## user holds it) holds that very effect; null otherwise, a widened copy too. Unlike
 ## [method DrawerEffects.added_by], which answers the held copy, a widened one included.

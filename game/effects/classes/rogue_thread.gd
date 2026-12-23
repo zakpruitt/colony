@@ -2,9 +2,11 @@ class_name RogueThread
 extends RogueLook
 ## Red Thread ("thread"). At the use a line runs from the Rogue's hand to the target and stays,
 ## sagging and swaying a little, a hot hook in the target, drops falling from along its length to
-## the floor; at the ability's later landing (the tearing out) it snaps taut and white, comes out
-## of the target with a spray and whips back to the Rogue in [constant WHIP]. The line follows both
-## ends and ends if either dies before the tearing out.
+## the floor; at the ability's later landing (the tearing out) it snaps taut and white for
+## [constant TAUT], a black cut opens across the target along it ([constant CUT_LIFE]; none while
+## the fight is crowded, [method DrawerFighters.crowded]) and a spray is thrown back along it, and
+## then it whips back to the Rogue in [constant WHIP]. The line follows both ends and ends if either
+## dies before the tearing out.
 ##
 ## Barbed flashes three barbs hot along the thread at each of its landings. Rip lands as a second,
 ## shorter tug and spray. With Tangle thin threads run from the target to each fighter it reached
@@ -50,11 +52,19 @@ const SWAY: float = 0.8
 ## Seconds between drops from the thread, and from a bleeding target.
 const DRIP_EVERY: float = 0.09
 const BLEED_EVERY: float = 0.15
-## Tearing out: seconds white and taut, then the whip back's seconds, its arc in pixels; drops.
-const TAUT: float = 0.05
+## Tearing out: seconds white and taut, then the whip back's seconds, its arc in pixels; drops,
+## their speed along the thread at least and at most, and their longest seconds.
+const TAUT: float = 0.12
 const WHIP: float = 0.2
 const ARC: float = 9.0
-const TEAR_SPRAY: int = 10
+const TEAR_SPRAY: int = 14
+const TEAR_SPEED: Vector2 = Vector2(60.0, 210.0)
+const TEAR_LIFE: float = 0.36
+## The cut: its seconds, those it opens in, its half length and half depth in pixels.
+const CUT_LIFE: float = 0.36
+const CUT_OPENS: float = 0.06
+const CUT_HALF: float = 11.0
+const CUT_DEEP: float = 2.6
 ## Rip: its seconds, its tug's length, drops.
 const RIP_LIFE: float = 0.2
 const RIP_LONG: float = 10.0
@@ -106,12 +116,12 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 			thread.torn = thread_act.age
 			thread.out_at = thread_act.at
 			thread.hand_at = thread_act.from
-			drawer.spray(thread_act.at, TEAR_SPRAY, -thread_act.facing, tone())
+			_throw_back(thread)
 			if thread.rip_tick > event.tick:
 				thread_act.end_tick = thread.rip_tick + PAST_LAST
 			else:
 				thread_act.end_tick = -1
-				thread_act.life = thread_act.age + TAUT + WHIP
+				thread_act.life = thread_act.age + maxf(TAUT + WHIP, CUT_LIFE)
 		&"rip":
 			if thread.torn < 0.0 or thread.ripped >= 0.0:
 				return
@@ -170,7 +180,7 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 func ending(act: ClassDrawer.Act) -> void:
 	var thread: Hooked = drawer.shape_of(act) as Hooked
 	if act.look == &"thread" and thread != null and thread.torn >= 0.0:
-		var done: float = thread.torn + TAUT + WHIP
+		var done: float = thread.torn + maxf(TAUT + WHIP, CUT_LIFE)
 		if thread.ripped >= 0.0:
 			done = thread.ripped + RIP_LIFE
 		if act.age < done:
@@ -199,7 +209,11 @@ func draw(act: ClassDrawer.Act) -> void:
 		_draw_hooked(act, thread)
 		return
 	var since: float = act.age - thread.torn
+	if since < CUT_LIFE and not drawer.crowded():
+		_draw_cut(thread, since)
 	if since < TAUT:
+		var under := Vector2.DOWN
+		drawer.px_line(thread.hand_at + under, thread.out_at + under, tone().colour)
 		drawer.px_line(thread.hand_at, thread.out_at, Color.WHITE)
 	elif since < TAUT + WHIP:
 		_draw_whip(act, thread, (since - TAUT) / WHIP)
@@ -281,6 +295,36 @@ func _draw_hooked(act: ClassDrawer.Act, thread: Hooked) -> void:
 			var tooth := at + Vector2(-act.facing * 3, -4)
 			drawer.px_line(at, tooth, colour)
 			drawer.px_line(tooth, at + Vector2(-act.facing * 4, -1), tone().colour)
+
+
+## The spray of the tearing out, thrown along the thread to the hand: gone before it could lie on
+## the floor.
+func _throw_back(thread: Hooked) -> void:
+	var rng: RandomNumberGenerator = drawer.rng()
+	var toward: Vector2 = (thread.hand_at - thread.out_at).normalized()
+	for i: int in TEAR_SPRAY:
+		var velocity: Vector2 = toward * rng.randf_range(TEAR_SPEED.x, TEAR_SPEED.y)
+		velocity += toward.orthogonal() * rng.randf_range(-45.0, 45.0)
+		var colour: Color = tone().hot if i % 3 == 0 else tone().colour
+		drawer.spark(thread.out_at, velocity, colour, TEAR_LIFE * rng.randf_range(0.6, 1.0), 120.0)
+
+
+## The cut the hook tears as it comes out: black along the thread's line, hot-edged, opening at
+## once and closing to a line as the thread whips back.
+func _draw_cut(thread: Hooked, since: float) -> void:
+	var axis: Vector2 = (thread.out_at - thread.hand_at).normalized()
+	var opened: float = DrawerMath.ease_out(since / CUT_OPENS)
+	var closing: float = clampf((since - TAUT) / (CUT_LIFE - TAUT), 0.0, 1.0)
+	var half: Vector2 = axis * CUT_HALF * lerpf(0.6, 1.0, opened) * (1.0 - closing * 0.6)
+	var edge: Color = tone().hot if since < CUT_LIFE * 0.6 else tone().colour
+	gash(
+		thread.out_at - half,
+		thread.out_at + half,
+		CUT_DEEP * opened * (1.0 - closing),
+		0.0,
+		edge,
+		edge
+	)
 
 
 ## The thread whipping back from where it came out to the hand, [param share] of the way, arcing
