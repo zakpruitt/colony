@@ -235,8 +235,8 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   from its screen rect). Spec 042's test builds the HUD in a `CanvasLayer` with `layer = 129`; move the mouse
   away in `after_each`, since the viewport remembers where it was. A test that clicks a whole `Main` raises
   its layers the same way (`main.hud_layer.layer = 129`, `main.ui.layer = 130`, spec 058's `_main`).
-- A click on the UI layer (spec 058) is pushed at world coordinates: the root viewport thinks in 640x360
-  whatever the window's size. Turn a point on a window into one with `main.ui.ui_to_world(point)`, and lay the
+- A click on the UI layer (spec 058) is pushed at world coordinates: the root viewport thinks in world
+  pixels from the window's corner, 640x360 of them in a 16:9 window and more in any other. Turn a point on a window into one with `main.ui.ui_to_world(point)`, and lay the
   layer out for the room under test with `main.ui.set_room_for_test(Vector2i(960, 540))` first (the headless
   window is too small to give it a real room).
 - A window on the UI layer lays out a frame after it opens or its content changes (its containers sort, then

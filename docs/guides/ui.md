@@ -12,9 +12,17 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   `KeyBook.ROWS` widens it until it meets the journal at 960x540 and `test_058` fails, so run that
   after rewording a row.
 
-- **Two layers on screen** (`docs/architecture.md`, specs 058 and 062). The world draws at 640x360 in
+- **Two layers on screen** (`docs/architecture.md`, specs 058, 062 and 263). The world draws at 640x360 in
   `Main.world_viewport`; every window and piece of UI goes on `UiRoot` (`Main.ui`) in UI pixels, themed by
-  `UiTheme`, text by `UiText`. Input stays in 640x360 coordinates: `UiRoot.ui_to_world()` turns a UI point into one.
+  `UiTheme`, text by `UiText`. Input is in the window's
+  own coordinates, world pixels from its corner: `UiRoot.ui_to_world()` turns a UI point into one.
+  The window can be any size and shape: the UI has all of it, the world a 640x360 picture in the middle
+  (`UiRoot.picture()`), any number of times bigger. A point of the world's view goes to the layer through
+  `UiRoot.view_to_ui()`, never `world_to_ui()`: the two agree in a 16:9 window and nowhere else, so try
+  what follows the world at 2560x1080 and 1000x1000 too (`shot --window=…`). A control's own place
+  is snapped to whole units of the window, which are not whole screen pixels at a part scale: what must
+  stand on a screen pixel outside the UI layer is placed by its `CanvasLayer`'s transform (`WorldView`),
+  and only a shot shows it, never a headless test.
   A window content's `get_combined_minimum_size()` read in its `setup` is wrong: its buttons take their size
   from the theme only once it is on the layer, so measure again as it opens (`ShopWindow._fit`). A
   `UiButton` draws `lit` only with `toggle_mode` on, its default: a tab row that turns it off never shows

@@ -28,8 +28,14 @@ The picture is drawn in two layers, each in its own pixels.
 
 - **The world** (the labyrinth, the party, the effects) is drawn at 640x360
   into `Main.world_viewport`, a `SubViewport` inside `Main.world_view` (a stretching
-  `SubViewportContainer`, nearest filtering, snapped to pixels). The window shows it scaled by the largest
-  whole number that fits (`UiRoot.world_scale()`). The HUD's `CanvasLayer` stays at `Main/HUD` but draws
+  `SubViewportContainer`, always 640x360, snapped to pixels). The window shows it as big as fits, by any
+  amount (`UiRoot.world_scale()`, spec 263), in the middle: `UiRoot.picture_for(window)` is where, its edges
+  on whole screen pixels. `Main.world_layer` (`WorldView`, a `CanvasLayer`) puts it there each time
+  `UiRoot.fitted` says the window changed: by the layer's transform, as the root viewport snaps a control's
+  own place to whole world pixels, which are not whole screen pixels at a part scale. At a whole scale the
+  picture is read hard-edged with no material; at any other through `world_view.gdshader`, told the scale,
+  which keeps each world pixel flat and mixes two only in the screen pixels their edge crosses. Where the
+  picture does not reach (a window that is not 16:9) `Main.backdrop` shows, one flat `UiColours.FILL`. The HUD's `CanvasLayer` stays at `Main/HUD` but draws
   into that viewport (since spec 062 all it draws there is the world's own veil, the dark of a crossing:
   every other piece it makes is on the UI layer) (`custom_viewport`, set on `NOTIFICATION_SCENE_INSTANTIATED`: set any later, freeing
   `Main` makes the engine undo a connection that is already gone).
@@ -243,8 +249,10 @@ The picture is drawn in two layers, each in its own pixels.
   takes the hit, the death, the stun, the facing, the looks (flash, tint, glow) and, on the floor, the
   step's hop. The rig has no body plans: whatever a monster's parts are called, its script moves them. The hop's height is the script's (`MonsterMoves.hop()`, 1.5 px by default), asked once as the sprite is made. The helpers scripts share are `MonsterMoves`' own: to draw, `dot`, `line`, `rect` and `on_body`; the clock `mock` (a script's `LEAD` and `LANDS` give it); the numbers `luck_of`, `strand_length`, `cot` and `angle_span`; and, in `MonsterPieces` (statics that take the script's moves and draw with its `dot` and `rect`, so tests read them as the script's own), the pieces `strand`, `wave` (the slimes' a column at a time, `ripple`), `smoke`, `halo` (its places a `MonsterRing`, worked out once a script) and `bead`. A script calls them and copies none: the `harness` step fails on a monster script that declares one of the names its copies had (`MONSTER_HELPERS` in `tools/dev.py`), and a helper that differs is the script's own, named for what it does (the skeleton's `_draw_eye_smoke`). A still picture of a monster (the area map's `MonsterThumb`, a milestone banner, the gallery's composed cells) is `MonsterPortrait`'s (`game/hud/monster_portrait.gd`): the sheet's parts as the script's `pose` leaves them at rest and the pieces its `draw` records, painted once into an image the sheet's size and kept; what falls outside the sheet's box is cut.
 - **The UI layer** (`UiRoot`, `game/ui/ui_root.gd`, canvas layer 20) is drawn in *UI pixels*: the largest
-  whole UI scale that still leaves at least 960x540 of room (`ui_scale()`, `room()`). 1280x720 gives a scale
-  of 1 and 1280x720 of room, 1920x1080 a scale of 2 and 960x540. Everything on it hangs from `UiRoot.frame`,
+  whole UI scale that still leaves at least 960x540 of room (`ui_scale()`, `room()`). The room is the
+  whole window, not the picture's part of it: 1280x720 gives a scale of 1 and 1280x720 of room, 1600x900 a
+  scale of 1 and 1600x900, 1920x1080 a scale of 2 and 960x540, 2560x1080 a scale of 2 and 1280x540 (the
+  picture 960x540 of it, at 160, 0). Everything on it hangs from `UiRoot.frame`,
   which carries the one theme (`UiTheme`); text there is `UiText`, the UI font.
 - **The UI's colours** are one list, `UiColours` (`game/ui/ui_colours.gd`): `fill`, `mid`, `edge`, `bone`,
   `soft`, `faint`, `gold` and `white`, a class's colour and an area's light, read from
@@ -259,10 +267,15 @@ The picture is drawn in two layers, each in its own pixels.
   `UiRoot.advance`; a bar itself is still, redrawn only when its value or colour changes or while a
   glint (`UiBar.glint()`) crosses it.
 - **Coordinates.** While a `UiRoot` is in the tree the window is in `CONTENT_SCALE_MODE_CANVAS_ITEMS` with
-  a content size of 640x360: the root viewport still *thinks* in world pixels, so every input event and
-  the world keep their 640x360 coordinates (tests push mouse events there), while drawing is at
-  the window's size. The UI layer's transform is `ui_scale / world_scale`; `UiRoot.world_to_ui()` and
-  `ui_to_world()` convert. Other scenes (the gallery, the showcase) keep the project's viewport mode.
+  a content size of 640x360, stretched by any amount and expanded to the window's shape (and never smaller
+  than 640x360): the root viewport *thinks* in world pixels from the window's top left corner, where every
+  input event is (tests push mouse events there), while drawing is at the window's size. `UiRoot.world_to_ui()`
+  and `ui_to_world()` convert between those and UI pixels. In a 16:9 window they are also the coordinates
+  of the world's 640x360 view; in any other the view starts at an offset in them, so a point of the view
+  (what `World.get_global_transform_with_canvas()` gives) goes through `UiRoot.view_to_ui()`, and a UI point
+  the effects fly to through `ui_to_view()`. The UI layer's transform comes from the engine's own stretch,
+  which differs from the world's scale by a hair (it gives the window a whole number of units each way).
+  A scene with no `UiRoot` (the gallery) keeps the project's viewport mode.
 - **The game's window** (spec 067, `WindowSettings`, `game/window_settings.gd`): a node `Main` holds
   (`Main.window_settings`, made by `WindowSettings.for_game`) only in a game someone plays: not headless,
   not run by a script (`-s`: the tests, the shot tool), not told `--window-default`. On a first run
@@ -371,10 +384,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `HeroFrameView` per hero along the bottom. The `Hud` builds them under `Hud.screen_frame`, keeps making
   their texts (`status_text`, `_stable_parts`, `PlaceText`) and lays them out on a change; `UiRoot.setup`
   moves `screen_frame` onto the layer (`Hud.adopt_frame`, first child of `frame`, so windows draw over it)
-  and `UiRoot._apply` sizes it to the room (`Hud.fit_frame`). A window under 1280x720 (whose UI room is
-  under 960x540, as a headless test's 640x360 is) has the frame laid out at 960x540 and drawn scaled down
+  and `UiRoot._apply` sizes it to the room (`Hud.fit_frame`). A window under 960x540 (as a
+  headless test's 640x360 is) has the frame laid out at 960x540 and drawn scaled down
   by that fraction. `HudFrame.frames_line(room)` is the hero frames' true top in a room, and
-  `UiRoot.frames_top()` the same in world pixels: the button bar, the hero windows and the ticker
+  `UiRoot.frames_top()` the same in the window's coordinates: the button bar, the hero windows and the ticker
   stand on it. Spec 062 adds the rest of what the HUD shows: `GoalsView` (rows of `GoalRow`) under the
   place panel, drawing what the `Goals` node decides; `StageList` at the right edge under the purse,
   drawing what `DepthLadder` (a plain `RefCounted` of risks, marks and the target) works out; the
@@ -550,7 +563,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   frame of the screen, so it draws over that and under the bar, every window, the moment and the tips,
   and takes no mouse; `Main` hands it to `World.bubbles` (null in a world with no UI layer: `say`
   does nothing). `World.sync` moves it on last, after the camera: each bubble's point goes through
-  the world's canvas transform to the 640x360 screen and `UiRoot.world_to_ui` to the layer, the panel
+  the world's canvas transform to the 640x360 view and `UiRoot.view_to_ui` to the layer, the panel
   slid sideways to stay in the room while the tail (a child control) keeps under the speaker, and a
   later bubble lifted clear of an earlier one. A speaker has one bubble; at most 8 nodes, reused, the
   oldest first. A line is measured and wrapped once (160 UI pixels, 3 lines) and the panel drawn
