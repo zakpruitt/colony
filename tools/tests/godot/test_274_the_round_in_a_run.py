@@ -43,10 +43,9 @@ ROUND_KEYS = {
     "request_gold",
     "request_materials",
 }
-# The sha256 of PLAYER's summary without --works, as digest() takes it: recorded with this spec's
-# board, which posts where the party is (R3a) and moves a run without --works in its state_hash
-# alone.
-PLAYER_SHA = "633beae61820015522167d462dd9c4e7549c2270c207a00adc142532d1220bff"
+# The sha256 of PLAYER's summary without --works, as digest() takes it: recorded with spec 288's
+# code, whose camp rank moves every hero's XP.
+PLAYER_SHA = "8d1aedab4b98f241b562b2445d3c946236a65fcffbfa0053b8acf26f998a27d9"
 
 
 def digest(summary: dict) -> str:
