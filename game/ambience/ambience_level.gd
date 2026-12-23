@@ -2,7 +2,8 @@ class_name AmbienceLevel
 extends Node2D
 ## The decoration of one built level: torches on the chambers' back walls, props that
 ## say what kind each chamber is, things buried in the earth, and the small motion around them
-## (dust, embers, drips, critters, glints).
+## (the area's air, embers, drips, critters, glints, and what the party's passing throws up:
+## [method stir], [method tread]).
 ##
 ## Everything is placed from the level's layout and tile positions, never from a clock, so
 ## rebuilding a level places the same things in the same places. Motion is stepped in
@@ -11,20 +12,22 @@ extends Node2D
 ##
 ## This node draws what stands still and is lit like the world (under the darkness, see
 ## [Ambience]): the torches' brackets and the props, painted again only when a torch is lit or put
-## out ([method relit]). What moves is drawn by a child of its own, so nothing still is painted
-## for it: Motes the dust, drips and critters, over the props; Glow, over the darkness, the flames
-## and the glowing props, drawn as a flame steps; Sparks, over that, the embers and glints. Its
-## child Buried draws the things in the earth, behind it and only when the level is built, as they
-## never move. A torch or a campfire that is not lit ([member AmbienceProp.lit], which
-## [AmbienceRooms] sets) is drawn cold: no flame, no embers. All are shown in the band's area's
-## colours ([AmbienceSwap]).
+## out ([method relit]), with each lit torch's light on the rock's edges ([AmbienceSheen]). What
+## moves is drawn by a child of its own, so nothing still is painted for it: Motes the dust, drips
+## and critters, over the props; Glow, over the darkness, the flames and the glowing props, drawn
+## as a flame steps; Sparks, over that, the embers and glints. Its child Buried draws the things
+## in the earth and the work on the back walls, behind it and only when the level is built, as
+## they never move; Backdrop, over that, the holes in the walls ([AmbienceBackdrop]). A torch or a
+## campfire that is not lit ([member AmbienceProp.lit], which [AmbienceRooms] sets) is drawn cold:
+## no flame, no embers. All are shown in the band's area's colours ([AmbienceSwap]).
 
-enum Part { MAP, PLAN, ROOM, DRESS, CACHE, LISTS, MOTION }
+enum Part { MAP, PLAN, ROOM, DRESS, CACHE, WAYS, SHEEN, LISTS, MOTION }
 
 const DIR: String = "res://assets/sprites/ambience/"
 const TILE: int = LabyrinthView.TILE
-## Nodes a level adds to the tree: itself, its Buried, its Motes, its Glow and its Sparks.
-const NODES: int = 5
+## Nodes a level adds to the tree: itself, its Buried, its Backdrop, its Motes, its Glow and its
+## Sparks.
+const NODES: int = 6
 ## Glow is drawn over the darkness, which is drawn at [constant Ambience.DARKNESS_Z].
 const GLOW_Z: int = 101
 
@@ -58,26 +61,6 @@ const MAX_GLOW_LIGHTS: int = 2
 ## What a cache room's rolls are salted with, by its side path's place: past any chamber's index.
 const CACHE_SALT: int = 16
 
-# Buried details.
-## The earth is cut into cells this many tiles wide and tall, and each holds at most one buried
-## thing, so they are spread evenly: about one per 40 buried tiles, and between one per 30 and
-## one per 60.
-const DETAIL_CELL: Vector2i = Vector2i(10, 8)
-## Tries at finding a buried tile in a cell before leaving it empty.
-const DETAIL_TRIES: int = 8
-## At depth 1, roots grow in this many rows under the surface.
-const ROOT_ROWS: int = 5
-## What each stratum holds, in [constant LabyrinthTiles.STRATA] order; repeats weigh more.
-const BURIED_KINDS: Array = [
-	[&"stone_0", &"stone_1", &"stone_0", &"bone", &"worm", &"ore_copper", &"stone_1"],
-	[&"stone_0", &"stone_1", &"bone", &"shell", &"skull", &"ore_copper", &"ore_iron"],
-	[&"stone_0", &"stone_1", &"fish", &"shell", &"skull", &"ore_iron", &"ore_gold"],
-	[&"stone_1", &"fish", &"skull", &"crystal_ore", &"gem", &"ore_gold", &"crystal_ore"],
-]
-const ROOTS: Array[StringName] = [&"root_0", &"root_1"]
-## Buried things that glint now and then.
-const ORES: Array[StringName] = [&"ore_copper", &"ore_iron", &"ore_gold", &"crystal_ore", &"gem"]
-
 # Motion.
 ## Motes alive at most on one level of [constant Labyrinth.LEVEL_HEIGHT] rows, so five built
 ## levels keep under 600 motes; a taller stage, built alone, has as many more as it is taller.
@@ -85,7 +68,6 @@ const MAX_MOTES: int = 120
 const DUST_PER_TORCH: int = 4
 ## How far from its torch a dust mote drifts, in pixels, and how fast.
 const DUST_RANGE: Vector2 = Vector2(46, 28)
-const DUST_SPEED: float = 3.0
 const DUST_LIFE: Vector2 = Vector2(3.0, 7.0)
 ## Pixels a dust mote may stray from its home before it goes, and those a home keeps under a
 ## ceiling: more than that.
@@ -96,6 +78,9 @@ const EMBER_EVERY: Vector2 = Vector2(0.8, 3.2)
 const CAMPFIRE_EMBER_EVERY: Vector2 = Vector2(0.15, 0.6)
 const EMBER_LIFE: Vector2 = Vector2(0.7, 1.4)
 const EMBER_RISE: Vector2 = Vector2(14.0, 26.0)
+## Embers a torch throws as it catches, and how far aside.
+const CATCH_EMBERS: int = 7
+const CATCH_SPREAD: float = 26.0
 ## Seconds between drips from one spot, how long a drop swells before it falls, how fast things
 ## fall, and the splash.
 const DRIP_EVERY: Vector2 = Vector2(2.5, 6.0)
@@ -108,6 +93,9 @@ const CRITTER_FIRST: Vector2 = Vector2(0.5, 3.0)
 const CRITTER_EVERY: Vector2 = Vector2(4.0, 10.0)
 const MAX_CRITTERS: int = 2
 const BEETLE_SPEED: float = 9.0
+## How near the party comes, in pixels, before a beetle runs, and how much faster it then goes.
+const BEETLE_WARY: float = 30.0
+const BEETLE_RUNS: float = 5.0
 const MOTH_LIFE: Vector2 = Vector2(6.0, 10.0)
 ## The moth's circle round its torch: half its width and height, in pixels, and its speed.
 const MOTH_ORBIT: Vector2 = Vector2(11, 6)
@@ -138,6 +126,12 @@ var props: Array[AmbienceProp] = []
 ## each one's torch, and its props.
 var cache_torches: Array[AmbienceProp] = []
 var cache_props: Array[AmbienceProp] = []
+## What stands in the tunnels of its route ([AmbienceWays]), which is in no room.
+var way_props: Array[AmbienceProp] = []
+## The holes in its back walls and the work on them.
+var backdrop: AmbienceBackdrop
+## What answers as the party passes; null until the level is built.
+var stirs: AmbienceStirs
 ## Buried things by world tile.
 var details: Dictionary[Vector2i, StringName] = {}
 ## Everything small that moves.
@@ -179,6 +173,7 @@ var _shaft_columns: Dictionary[int, bool] = {}
 var _incoming_columns: Dictionary[int, bool] = {}
 ## Dust homes: per torch, the open rectangle its chamber gives it.
 var _rooms: Array[Rect2] = []
+var _room_floors: PackedFloat32Array = []
 ## Things that throw embers (torches and the campfire), and seconds to the next ember of each.
 var _emitters: Array[AmbienceProp] = []
 var _ember_timers: PackedFloat32Array = []
@@ -285,9 +280,23 @@ func _place_next() -> void:
 				placing.part = Part.ROOM
 		Part.CACHE:
 			if placing.room >= level.side_paths.size():
-				placing.part = Part.LISTS
+				placing.part = Part.WAYS
 			else:
 				_place_cache(placing, placing.room)
+				placing.room += 1
+		Part.WAYS:
+			way_props = AmbienceWays.things(placing.view, level, _band, _seed)
+			for tunnel: Rect2i in level.tunnels:
+				backdrop.work(tunnel)
+			placing.room = 0
+			placing.part = Part.SHEEN
+		Part.SHEEN:
+			if placing.room >= torches.size() + cache_torches.size():
+				placing.part = Part.LISTS
+			else:
+				var own: int = placing.room - torches.size()
+				var torch: AmbienceProp = torches[placing.room] if own < 0 else cache_torches[own]
+				AmbienceSheen.give(torch, _map, _band)
 				placing.room += 1
 		Part.LISTS:
 			_list_placed()
@@ -307,6 +316,8 @@ func _start(view: LabyrinthView, level: LabyrinthLevel) -> void:
 	_map = AmbienceOpenMap.new(view, depth, false)
 	_shapes = view.shapes(depth)
 	exposure = _map.exposure
+	backdrop = AmbienceBackdrop.new(_band, _seed, _map)
+	backdrop.kept = AmbienceWays.kept(view, level)
 	_top = _map.top()
 	_rows = _map.rows()
 	_mote_cap = MAX_MOTES * _rows / Labyrinth.LEVEL_HEIGHT
@@ -321,6 +332,7 @@ func _place_lamps(placing: Placing, chamber: LabyrinthChamber) -> void:
 	placing.dressed = _room(chamber, clearings.standing(chamber))
 	_place_torches(chamber)
 	AmbienceRoomProps.place(placing.dressed)
+	backdrop.dress(placing.dressed)
 	placing.dresser.begin(placing.dressed, chamber.index * 101, false)
 
 
@@ -337,6 +349,7 @@ func _place_cache(placing: Placing, place: int) -> void:
 	_incoming_columns = clearings.cache_closed_columns(place)
 	var dressed: AmbienceRoom = _room(room, clearings.cache_standing(place))
 	_place_torches(room, 1)
+	backdrop.dress(dressed)
 	placing.dresser.dress(dressed, (CACHE_SALT + place) * 101, true)
 	torches = route_torches
 	props = route_props
@@ -344,7 +357,8 @@ func _place_cache(placing: Placing, place: int) -> void:
 
 func _list_placed() -> void:
 	_all_torches = torches + cache_torches
-	_all_props = props + cache_props
+	_all_props = props + cache_props + way_props
+	stirs = AmbienceStirs.new(_all_props, AmbienceSwap.area_of(_band))
 	for prop: AmbienceProp in _all_torches + _all_props:
 		if not prop.frames.is_empty():
 			_glowing.append(prop)
@@ -381,6 +395,7 @@ func _add_layers() -> void:
 	_buried.show_behind_parent = true
 	_buried.draw.connect(_draw_buried)
 	add_child(_buried)
+	add_child(backdrop)
 	_motes_layer = Node2D.new()
 	_motes_layer.name = "Motes"
 	_motes_layer.draw.connect(_draw_motes)
@@ -442,9 +457,48 @@ func relit() -> void:
 		if lit != _torch_lit[i]:
 			_torch_lit[i] = lit
 			changed = true
+			if lit == 1 and _all_torches[i].light.swell != 1.0:  # catching, not lit at once
+				_throw_embers(_all_torches[i])
 	if changed:
 		repaints += 1
 		queue_redraw()
+
+
+## The party's middle is at [param at] (world pixels): what it has just come by answers
+## ([AmbienceStirs]), and a beetle it comes near runs from it to the end of its floor.
+func stir(at: Vector2) -> void:
+	var lit: int = stirs.candles.size()
+	for prop: AmbienceProp in stirs.pass_by(at):
+		for fleck: AmbienceMote in stirs.flecks(prop, _floor_under(prop), _rng):
+			_add(fleck)
+	if stirs.candles.size() != lit:
+		_glow.queue_redraw()
+	for mote: AmbienceMote in motes:
+		if mote.kind != &"beetle" or mote.scared or mote.position.distance_to(at) > BEETLE_WARY:
+			continue
+		var span: Vector2 = _spans[mote.source]
+		mote.scared = true
+		mote.origin.x = span.y if mote.position.x > at.x else span.x
+		mote.velocity.x = signf(mote.origin.x - mote.position.x) * BEETLE_SPEED * BEETLE_RUNS
+		mote.life = mote.age + absf(mote.origin.x - mote.position.x) / absf(mote.velocity.x) + 1.0
+
+
+## A foot comes down at [param at] (world pixels, on a floor), going [param heading] (1 right, -1
+## left): flecks of the area's ground go up behind it.
+func tread(at: Vector2, heading: int) -> void:
+	for fleck: AmbienceMote in AmbienceAir.trodden(_band, at, heading, _rng):
+		_add(fleck)
+
+
+## The floor line what [param prop] gives up falls to, in world pixels: its own foot, or the
+## first earth under it.
+func _floor_under(prop: AmbienceProp) -> float:
+	if prop.anchor == AmbienceProp.Anchor.FLOOR:
+		return prop.rect.end.y
+	var tile := Vector2i((prop.rect.get_center() / TILE).floor())
+	while _map.is_open(tile):
+		tile.y += 1
+	return tile.y * TILE
 
 
 ## A seed for a level, from its layout: the same labyrinth seed and depth always give the same.
@@ -546,7 +600,8 @@ func _place_torches(chamber: LabyrinthChamber, most: int = 0) -> void:
 		var home: Rect2 = room.intersection(
 			Rect2(torch.light.position - DUST_RANGE, DUST_RANGE * 2)
 		)
-		_rooms.append(_under_ceiling(chamber, home))
+		_rooms.append(AmbienceAir.home_of(_band, _under_ceiling(chamber, home), _floor_px))
+		_room_floors.append(_floor_px)
 
 
 ## [param column] or the nearest column inside the chamber's walls that is not on or next to a
@@ -568,24 +623,10 @@ func _clear_of_ladder(column: int, rect: Rect2i, used: Dictionary[int, bool]) ->
 
 
 func _place_details() -> void:
-	var top: int = _top
-	var kinds: Array = BURIED_KINDS[_band]
-	for cell_y: int in range(0, _rows, DETAIL_CELL.y):
-		for cell_x: int in range(0, Labyrinth.LEVEL_WIDTH, DETAIL_CELL.x):
-			for attempt: int in DETAIL_TRIES:
-				var roll: int = _roll(20 + attempt, cell_x, cell_y)
-				var tile := Vector2i(
-					cell_x + roll % DETAIL_CELL.x, top + cell_y + (roll >> 8) % DETAIL_CELL.y
-				)
-				if tile.x >= Labyrinth.LEVEL_WIDTH or not _map.is_buried(tile):
-					continue
-				var kind: StringName = kinds[(roll >> 16) % kinds.size()]
-				if depth == 1 and tile.y < ROOT_ROWS and (roll >> 20) % 4 != 0:
-					kind = ROOTS[(roll >> 24) % ROOTS.size()]
-				details[tile] = kind
-				if ORES.has(kind):
-					_ores.append(tile)
-				break
+	details = AmbienceBuried.place(_map, _band, depth, _seed)
+	for tile: Vector2i in details:
+		if AmbienceBuried.ORES.has(details[tile]):
+			_ores.append(tile)
 
 
 ## How much light reaches a world tile of this band: 1 in open space, less in the earth.
@@ -693,9 +734,7 @@ func _new_dust(room: int) -> AmbienceMote:
 		_rng.randf_range(area.position.x, area.end.x), _rng.randf_range(area.position.y, area.end.y)
 	)
 	var dust := AmbienceMote.new(&"dust", at, _rng.randf_range(DUST_LIFE.x, DUST_LIFE.y))
-	dust.velocity = Vector2(
-		_rng.randf_range(-DUST_SPEED, DUST_SPEED), _rng.randf_range(-DUST_SPEED, DUST_SPEED) * 0.5
-	)
+	AmbienceAir.fill(dust, _band, area, _room_floors[room], _rng)
 	dust.phase = _rng.randf_range(0.0, TAU)
 	dust.source = room
 	_add(dust)
@@ -727,6 +766,12 @@ func _move_motes(delta: float) -> void:
 				mote.age = mote.life
 		elif kind == &"glint":
 			spark = true
+		elif kind == &"fleck":
+			mote.velocity.y += mote.weight * delta
+			mote.position += mote.velocity * delta
+			if mote.position.y >= mote.origin.y - 1.0:
+				mote.position.y = mote.origin.y - 1.0
+				mote.velocity = Vector2.ZERO
 		elif kind == &"drip":
 			if mote.age > DRIP_SWELL:
 				mote.velocity.y += GRAVITY * delta
@@ -740,7 +785,9 @@ func _move_motes(delta: float) -> void:
 			mote.position += mote.velocity * delta
 			mote.position.y = minf(mote.position.y, mote.origin.y - 1)
 		elif kind == &"beetle":
-			mote.position.x = move_toward(mote.position.x, mote.origin.x, BEETLE_SPEED * delta)
+			mote.position.x = move_toward(
+				mote.position.x, mote.origin.x, absf(mote.velocity.x) * delta
+			)
 			if is_equal_approx(mote.position.x, mote.origin.x):
 				mote.age = mote.life
 		elif kind == &"moth":
@@ -780,6 +827,19 @@ func _spawn_embers(delta: float) -> void:
 		var ember := AmbienceMote.new(&"ember", top, _rng.randf_range(EMBER_LIFE.x, EMBER_LIFE.y))
 		ember.velocity = Vector2(
 			_rng.randf_range(-5.0, 5.0), -_rng.randf_range(EMBER_RISE.x, EMBER_RISE.y)
+		)
+		ember.phase = _rng.randf_range(0.0, TAU)
+		_add(ember)
+
+
+## The burst of embers [param torch] throws as it catches.
+func _throw_embers(torch: AmbienceProp) -> void:
+	for i: int in CATCH_EMBERS:
+		var life: float = _rng.randf_range(EMBER_LIFE.x, EMBER_LIFE.y)
+		var ember := AmbienceMote.new(&"ember", torch.light.position + Vector2(0, -2), life)
+		ember.velocity = Vector2(
+			_rng.randf_range(-CATCH_SPREAD, CATCH_SPREAD),
+			-_rng.randf_range(EMBER_RISE.x, EMBER_RISE.y * 2.0)
 		)
 		ember.phase = _rng.randf_range(0.0, TAU)
 		_add(ember)
@@ -829,6 +889,7 @@ func _spawn_critters(delta: float) -> void:
 			&"beetle", Vector2(start, floor_px - 1), absf(end - start) / BEETLE_SPEED + 1.0
 		)
 		beetle.origin = Vector2(end, floor_px - 1)
+		beetle.source = crossed
 		beetle.velocity = Vector2(signf(end - start) * BEETLE_SPEED, 0)
 		_add(beetle)
 
@@ -860,10 +921,14 @@ func _draw_buried() -> void:
 	var buried: PixelSheet = _sheet("buried")
 	for tile: Vector2i in details:
 		_buried.draw_texture(buried.part(details[tile]), Vector2(tile * TILE))
+	backdrop.draw_wall(_buried)
 
 
 func _draw() -> void:
 	painted_lit = 0
+	for prop: AmbienceProp in _all_torches:
+		if prop.shine() != null:
+			draw_texture(prop.shine(), prop.sheen_at)
 	for prop: AmbienceProp in _all_torches:
 		painted_lit += 1 if prop.lit else 0
 		_draw_prop(self, prop, prop.base())
@@ -881,6 +946,7 @@ func _draw_glow() -> void:
 		var texture: Texture2D = prop.glowing()
 		if texture != null:
 			_draw_prop(_glow, prop, texture)
+	AmbienceMoteDraw.candles(_glow, stirs.candles, _time, _tone)
 
 
 func _draw_sparks() -> void:
