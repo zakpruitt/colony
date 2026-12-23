@@ -46,7 +46,7 @@ const GUARDIAN_WITHIN: int = 3
 ## What a click on a goal of each kind does, for the kinds that open the same place every time.
 const CLICKS: Dictionary[Kind, String] = {
 	Kind.UPGRADE: "Click to open the Camp.",
-	Kind.GUARDIAN: "Click to open the Orders.",
+	Kind.GUARDIAN: "Click to open the Orders.",  # or, short of talents, a hero's
 	Kind.DEPTH: "Click to see it on the ladder.",
 	Kind.VISIT: "Click to open the Map.",
 	Kind.CAMP: "Click to open it at the Camp.",
@@ -260,7 +260,8 @@ func flash(index: int) -> float:
 ## What clicking the line at [param index] does: an upgrade opens the shop, training
 ## opens the sheet of the first hero with paragon points to spend on its Talents tab, a talent
 ## point opens its hero's sheet on the Talents tab, a
-## microskill opens its hero's sheet on the Hero tab, a guardian opens the orders, and a depth
+## microskill opens its hero's sheet on the Hero tab, a guardian opens the orders (or, when what the
+## party lacks is talents, a hero's Talents tab), and a depth
 ## shows the depth ladder (closing the shop, which hides it) with that depth's rung flashing. Each
 ## panel opens as its own button opens it. A finished goal, or no goal, does nothing.
 func press(index: int) -> void:
@@ -280,7 +281,9 @@ func press(index: int) -> void:
 		Kind.TALENT:
 			_open_sheet(goal.hero_id, HeroWindow.Page.TALENTS)
 		Kind.GUARDIAN:
-			if windows != null:  # the orders are a window on the UI layer
+			if goal.hero_id >= 0:
+				_open_sheet(goal.hero_id, HeroWindow.Page.TALENTS)
+			elif windows != null:  # the orders are a window on the UI layer
 				windows.open_window(UiRoot.ORDERS)
 		Kind.DEPTH:
 			if _shop != null:
@@ -303,18 +306,18 @@ func action(index: int) -> String:
 	if index < 0 or index >= _shown.size() or _shown[index].celebrate > 0.0:
 		return ""
 	var goal: Goal = _shown[index]
-	if CLICKS.has(goal.kind):
+	if CLICKS.has(goal.kind) and goal.hero_id < 0:
 		return CLICKS[goal.kind]
 	var hero: Hero = null
 	match goal.kind:
 		Kind.TRAINING:
 			hero = trainee(_simulation.party)
-		Kind.MICROSKILL, Kind.TALENT:
+		Kind.MICROSKILL, Kind.TALENT, Kind.GUARDIAN:
 			hero = _simulation.party.hero(goal.hero_id)
 	if hero == null:
 		return ""
 	var page: String = "skills"
-	if goal.kind == Kind.TRAINING or goal.kind == Kind.TALENT:
+	if goal.kind != Kind.MICROSKILL:
 		page = "talents"
 	return "Click to open the %s's %s." % [hero.def().display_name, page]
 
@@ -403,7 +406,10 @@ static func trainee(party: Party) -> Hero:
 # --- Reading the simulation ------------------------------------------------------
 
 
-## The next guardian not yet beaten, when its depth is close enough to the deepest depth.
+## The next guardian not yet beaten, when its depth is close enough to the deepest depth. Its count
+## is the party's level against the one it is balanced for; at that level with talent points
+## unspent, the points, which are then what the party lacks, and a click opens the first hero with
+## any (not under a Hold order, where the way on is the order).
 func _guardian_goal() -> Goal:
 	var e: Expedition = _simulation.expedition
 	var depth: int = _next_guardian_depth()
@@ -431,10 +437,31 @@ func _guardian_goal() -> Goal:
 			"Beaten by the %s. Trying again in %s, or a level sooner" % [who, UiFormat.clock(left)]
 		)
 		goal.hint = wary_hint()
+	if lowest >= wanted:
+		_say_talents(goal, lowest, e.guardian_order != Expedition.GuardianOrder.HOLD)
 	goal.target = depth
 	goal.area = e.place
 	goal.done = "Goal: beat the %s" % who
 	return goal
+
+
+## Has [param goal], a guardian the party's lowest level [param lowest] is enough for, count what
+## else it lacks: its unspent talent points, if it has any; with [param sends] its hint and its
+## click are theirs too.
+func _say_talents(goal: Goal, lowest: int, sends: bool) -> void:
+	var points: int = PartyLevels.unspent(_simulation.party)
+	goal.detail = "level %d" % lowest
+	if points <= 0:
+		return
+	goal.detail = "%d talent%s to spend" % [points, "" if points == 1 else "s"]
+	var taken: int = 0
+	for hero: Hero in _simulation.party.heroes:
+		taken += hero.talents().size()
+		if sends and goal.hero_id < 0 and hero.talent_points() > 0:
+			goal.hero_id = hero.id
+	goal.progress = float(taken) / float(taken + points)
+	if sends:
+		goal.hint = "The heroes' level is high enough: talents are what they lack."
 
 
 ## The depth of the first guardian at or below the deepest depth that has never been beaten, or
@@ -761,7 +788,7 @@ class Goal:
 	var area: StringName = &""
 	## The workshop or great work a Camp goal is about, or &"".
 	var work: StringName = &""
-	## The hero a microskill goal is about, or -1.
+	## The hero a microskill, a talent or a guardian's goal is about, or -1.
 	var hero_id: int = -1
 	## Seconds of its tick left once achieved; 0 before.
 	var celebrate: float = 0.0

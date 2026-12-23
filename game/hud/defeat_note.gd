@@ -384,7 +384,7 @@ func _tell() -> void:
 
 
 ## The plainest true reason for the wipe just worked out, or "": a guardian above the heroes'
-## level, then a depth too far below the safe one.
+## level, then talent points unspent against a guardian, then a depth too far below the safe one.
 func _reason() -> String:
 	if _wipe_guardian != &"":
 		var lowest: int = PartyLevels.lowest(_simulation.party)
@@ -392,6 +392,10 @@ func _reason() -> String:
 		var wanted: int = Goals.guardian_level(area, _wipe_depth) if area != null else 0
 		if lowest < wanted:
 			return "Heroes are level %d; it is balanced for about %d" % [lowest, wanted]
+		var points: int = PartyLevels.unspent(_simulation.party)
+		if points > 0:
+			var word: String = "point is" if points == 1 else "points are"
+			return "Their level is enough, but %d talent %s not spent" % [points, word]
 	if _wipe_depth - _wipe_safe >= TOO_DEEP:
 		var below: int = _wipe_depth - _wipe_safe
 		return "%s is %d past the safe stage" % [_place(_wipe_depth), below]

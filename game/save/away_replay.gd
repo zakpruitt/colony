@@ -180,7 +180,7 @@ func _count_find(hero_id: int) -> void:
 	report.finds.append(found)
 
 
-## Notes in the report what waits at the camp as the replay ends.
+## Notes in the report what waits for the player as the replay ends.
 func _note_waiting() -> void:
 	var payable: Array[StringName] = []
 	WorksTab.waiting(simulation.works, report.idle_workshops, payable)
@@ -188,6 +188,7 @@ func _note_waiting() -> void:
 	for id: StringName in payable:
 		report.stages_payable[id] = simulation.works.stage(id)
 	report.draught_waits = DraughtWords.waits(simulation)
+	report.talent_points = PartyLevels.unspent(simulation.party)
 	report.trader_here = simulation.trader.is_here()
 
 

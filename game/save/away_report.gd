@@ -72,5 +72,7 @@ var draughts_spent: Array[StringName] = []
 var draught_waits: bool = false
 ## True when the trader was at the camp as the replay ended.
 var trader_here: bool = false
+## Talent points the party had not spent as the replay ended.
+var talent_points: int
 ## Requests of the notice board done ([constant SimEvent.Kind.REQUEST_DONE]).
 var requests_done: int
