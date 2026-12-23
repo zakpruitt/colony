@@ -1,6 +1,6 @@
 extends "res://tests/support/cave_fixture.gd"
 ## Acceptance tests for specs/166-the-caves-things-in-deepglow/spec.md, one per requirement with
-## a test: the 22 ambience sheets redrawn as Deepglow sheets, shown in each area's colours, and
+## a test: the ambience sheets redrawn as Deepglow sheets, shown in each area's colours, and
 ## every light and mote of the caves coloured from Deepglow. The sheets are read as text, so a
 ## colour is checked by its name.
 
@@ -123,6 +123,47 @@ const SHEETS: Dictionary[String, Array] = {
 			"unlit",
 		]
 	],
+	"far": [Vector2i(64, 64), ["loam", "clay", "stone", "deep"]],
+	"hollow":
+	[
+		Vector2i(48, 40),
+		[
+			"loam_big",
+			"loam_big_hole",
+			"loam_small",
+			"loam_small_hole",
+			"clay_big",
+			"clay_big_hole",
+			"clay_small",
+			"clay_small_hole",
+			"stone_big",
+			"stone_big_hole",
+			"stone_small",
+			"stone_small_hole",
+			"deep_big",
+			"deep_big_hole",
+			"deep_small",
+			"deep_small_hole"
+		]
+	],
+	"wall":
+	[
+		Vector2i(48, 32),
+		[
+			"loam_0",
+			"loam_1",
+			"loam_2",
+			"clay_0",
+			"clay_1",
+			"clay_2",
+			"stone_0",
+			"stone_1",
+			"stone_2",
+			"deep_0",
+			"deep_1",
+			"deep_2"
+		]
+	],
 	"urn": [Vector2i(16, 16), ["urn", "pot"]],
 	"web": [Vector2i(16, 16), ["left", "right", "strand"]],
 }
@@ -135,7 +176,9 @@ const ONE_AREA: Dictionary[String, StringName] = {
 	"crystal": EMBER,
 }
 ## Sheets whose parts each belong to the earth stratum their name begins with.
-const BY_STRATUM: Array[String] = ["stalactite", "stalagmite", "column"]
+const BY_STRATUM: Array[String] = ["stalactite", "stalagmite", "column", "far", "hollow", "wall"]
+## Sheets of the back wall itself, which may use every cave colour of the area.
+const BACK_WALL: Array[String] = ["far", "hollow", "wall"]
 ## The only sheets with gold on them, and with white, and with ember.
 const GOLDEN: Array[String] = ["chest", "coins", "sparkle"]
 const WHITE: Array[String] = ["torch", "sparkle"]
@@ -248,7 +291,7 @@ func test_r1_every_sheet_is_deepglow_with_the_same_parts() -> void:
 	var listed: Array[String] = []
 	listed.assign(SHEETS.keys())
 	listed.sort()
-	assert_eq(files, listed, "the 22 sheets, and no other")
+	assert_eq(files, listed, "the 25 sheets, and no other")
 	for sheet: String in SHEETS:
 		var px: Dictionary = _px(sheet)
 		var palette: String = px["palette"]
@@ -267,6 +310,9 @@ func test_r1_every_sheet_is_deepglow_with_the_same_parts() -> void:
 			var shared: bool = own == HOME and not ONE_AREA.has(sheet) and sheet != "mushroom"
 			shared = shared and not BY_STRATUM.has(sheet)
 			allowed.append_array(_shared_names() if shared else _area_names(own))
+			if BACK_WALL.has(sheet):
+				for step: int in 8:
+					allowed.append("%s_%d" % [own, step])
 			if GOLDEN.has(sheet):
 				allowed.append_array(["gold", "gold_hot", "gold_dim"])
 			if WHITE.has(sheet):
