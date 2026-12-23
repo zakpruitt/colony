@@ -33,7 +33,7 @@ next spec's. Guardians fall about when they do today.
   | Slime King | Royal Slam | After a wind-up of about 1.5 s, hits every hero within 2 tiles hard and leaves each SLOWED for some seconds |
   | Clay Colossus | Quake | After about 2 s, hits every hero wherever it stands and STUNS those within 2 tiles for about 1.5 s |
   | Bone Lord | Grave Chill | After about 1.5 s, hits every hero and leaves each WEAKENED for some seconds |
-  | Deep Maw | Ember Breath | After about 1.5 s, leaves every hero in front of it BURNING for some seconds |
+  | Deep Maw | Ember Breath | After about 1.5 s, leaves every hero BURNING for some seconds (a guardian fights alone and no hero passes it, so every hero is in front of it) |
 
   A signature comes round every 8 to 12 seconds, so a 90-second fight holds several.
 - **R4. It is told as any ability is.** A signature gives `ABILITY_STARTED` (with its wind-up) and
@@ -72,7 +72,7 @@ these names. `AbilityDef.move` is a view hint for a hero's body; what a monster'
 
 ## Acceptance
 
-`tests/acceptance/test_298_guardians_with_a_move_of_their_own.gd`; R5 in `tools/tests/`.
+`tests/acceptance/test_298_guardians_with_a_move_of_their_own.gd`; R5 in `tools/tests/godot/`.
 
 | Requirement | Test | What it shows |
 |---|---|---|
@@ -103,7 +103,7 @@ beaten when it should be.
 - `game/` only where an ability's event from a monster would otherwise fail or show nothing sensible
   (R6): a guard or a name, never a new look, and nothing under `game/effects/classes/`
 - `tests/acceptance/test_298_guardians_with_a_move_of_their_own.gd`,
-  `tools/tests/test_298_guardians_fall_when_they_did.py` (new)
+  `tools/tests/godot/test_298_guardians_fall_when_they_did.py` (new; it starts Godot)
 - Any existing test that fails only because a guardian now uses an ability, holds a status-giving
   monster, or strikes more lightly may follow it; the pull request lists each and why. Tests that pin
   the guardians' numbers or the milestones (`grep -rn "slime_king\|guardian_beaten" tests tools/tests`)
