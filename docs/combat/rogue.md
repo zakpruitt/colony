@@ -22,7 +22,7 @@ Each check covers an ability or talent in `data/abilities`. The Rogue draws shor
 
 ## Shadowstep
 
-- [x] **Shadowstep** (`shadowstep`) folds shadow around the feet. Smoke and a floor streak lead to a hooded glint behind the weakest enemy. A knife with a crossguard strikes from behind while the real sprite stays in formation.
+- [x] **Shadowstep** (`shadowstep`) folds shadow around the feet. Smoke and a floor streak lead to a hooded glint behind the weakest enemy. A dim shape of the Rogue stands there at the stab, and a black slash with a hot leading edge crosses the target as a knife with a crossguard strikes from behind, while the real sprite stays in formation.
 - [x] **Slip Away** (`slip_away`) leaves a slipping eye and a trail of wisps moving behind the Rogue throughout the dodge window.
 - [x] **Throat Cut** (`throat_cut`) opens a high horizontal wound. Two lines run down it as the bleed starts.
 - [x] **Cull** (`cull`) adds a longer, forked second stab. The blade thickens when this blow outweighs the first, and stays white on a kill. Damage comes from the received blows because the event does not expose the low-health multiplier separately.
@@ -31,7 +31,7 @@ Each check covers an ability or talent in `data/abilities`. The Rogue draws shor
 
 ## Red Thread
 
-- [x] **Red Thread** (`red_thread`) whirls a hooked blade, throws it on a sagging line, draws the line taut and white at the pull, then whips it back in an arc.
+- [x] **Red Thread** (`red_thread`) whirls a hooked blade, throws it on a sagging line, draws the line taut and white at the pull as a black, hot-edged cut opens across the target and blood is thrown back along the line, then whips it back in an arc.
 - [x] **Longer Thread** (`longer_thread`) leaves three moving blood trails at the renewed wound after the pull, lasting for the renewed bleed.
 - [x] **Barbed** (`barbed`) raises three bright hooked teeth along the line at each of the three cuts.
 - [x] **Snare** (`snare`) tightens a crossed loop around the slowed target.

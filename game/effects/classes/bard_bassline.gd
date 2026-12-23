@@ -244,16 +244,24 @@ func _draw_boom(bars: Bars, since: float) -> void:
 		var full: float = lerpf(COLUMN_HIGH, COLUMN_LOW, float(k) / maxi(out, 1))
 		var high: int = roundi(full * (1.0 - pow(falling, 1.5)))
 		var top: int = roundi(full * (1.0 - pow(falling, 3.0)))
-		for side: int in [-1, 1] if k > 0 else [1]:
-			var x: int = roundi(bars.boom_x) + side * k * BAR_APART - 1
-			for step: int in range(1, high, 3):
-				if high - step > 6:
-					drawer.px_rect(Rect2i(x, floor_y - step, BAR_WIDE, 1), tone().dim)
-					continue
-				var tall: int = mini(2, high - step)
-				drawer.px_rect(Rect2i(x, floor_y - step - tall + 1, BAR_WIDE, tall), tone().colour)
-			if top > 0:
-				drawer.px_rect(Rect2i(x, floor_y - top, BAR_WIDE, 1), tone().hot)
+		var x: int = roundi(bars.boom_x) - 1
+		_draw_boom_bar(x + k * BAR_APART, floor_y, high, top)
+		if k > 0:
+			_draw_boom_bar(x - k * BAR_APART, floor_y, high, top)
+
+
+## One bar of the column from pixel [param x], [param high] tall, its hot top [param top] up.
+func _draw_boom_bar(x: int, floor_y: int, high: int, top: int) -> void:
+	var step: int = 1
+	while step < high:
+		if high - step > 6:
+			drawer.px_rect(Rect2i(x, floor_y - step, BAR_WIDE, 1), tone().dim)
+		else:
+			var tall: int = mini(2, high - step)
+			drawer.px_rect(Rect2i(x, floor_y - step - tall + 1, BAR_WIDE, tall), tone().colour)
+		step += 3
+	if top > 0:
+		drawer.px_rect(Rect2i(x, floor_y - top, BAR_WIDE, 1), tone().hot)
 
 
 ## Reverb: bars rising and falling across its radius round the boom.

@@ -5,6 +5,15 @@ extends AbilityLook
 ## whatever of its shape does not change (kept with [method RogueDrawer.keep]), and draws them
 ## with the drawer's px functions.
 
+
+## A landing that cuts black, unless the fight is crowded as it lands.
+class BlackLanding:
+	extends RefCounted
+	## Whether the black is left out ([method RogueLook.held_back]), and whether that is settled.
+	var held: bool = false
+	var settled: bool = false
+
+
 ## Ticks a look waiting on a landing is kept past the tick that landing is due on, so its last
 ## landing (heard after its tick ran) is drawn before the look ends.
 const PAST_LAST: int = 3
@@ -15,6 +24,16 @@ var drawer: RogueDrawer
 func _init(by: RogueDrawer) -> void:
 	drawer = by
 	_look_canvas = by
+
+
+## True if [param landing]'s black is left out for a crowd. Settled the first time it is asked, as
+## the landing is first drawn and every contact of its frame is told, and kept: what is shown is
+## never cut short, nor what is left out begun late.
+func held_back(landing: BlackLanding) -> bool:
+	if not landing.settled:
+		landing.settled = true
+		landing.held = drawer.crowded()
+	return landing.held
 
 
 ## A black cut from [param from] to [param to], [param deep] pixels either side of its middle and

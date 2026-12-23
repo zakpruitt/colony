@@ -2,11 +2,11 @@ class_name RogueThread
 extends RogueLook
 ## Red Thread ("thread"). At the use a line runs from the Rogue's hand to the target and stays,
 ## sagging and swaying a little, a hot hook in the target, drops falling from along its length to
-## the floor; at the ability's later landing (the tearing out) it snaps taut and white for
-## [constant TAUT], a black cut opens across the target along it ([constant CUT_LIFE]; none while
-## the fight is crowded, [method DrawerFighters.crowded]) and a spray is thrown back along it, and
-## then it whips back to the Rogue in [constant WHIP]. The line follows both ends and ends if either
-## dies before the tearing out.
+## the floor; at the ability's later landing (the tearing out) it snaps taut and white for [constant
+## TAUT], a black cut opens across the target along it ([constant CUT_LIFE]; none if the fight is
+## crowded as it lands, [method RogueLook.held_back]) and a spray is thrown back along it, and then
+## it whips back to the Rogue in [constant WHIP]. The line follows both ends and ends if either dies
+## before the tearing out.
 ##
 ## Barbed flashes three barbs hot along the thread at each of its landings. Rip lands as a second,
 ## shorter tug and spray. With Tangle thin threads run from the target to each fighter it reached
@@ -18,7 +18,7 @@ extends RogueLook
 
 ## What one thread does as it goes.
 class Hooked:
-	extends RefCounted
+	extends BlackLanding
 	## The act's age at the tearing out (-1 while hooked), at Rip's tug (-1 for none), and at
 	## the last barbs.
 	var torn: float = -1.0
@@ -209,7 +209,7 @@ func draw(act: ClassDrawer.Act) -> void:
 		_draw_hooked(act, thread)
 		return
 	var since: float = act.age - thread.torn
-	if since < CUT_LIFE and not drawer.crowded():
+	if since < CUT_LIFE and not held_back(thread):
 		_draw_cut(thread, since)
 	if since < TAUT:
 		var under := Vector2.DOWN

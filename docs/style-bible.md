@@ -873,8 +873,8 @@ its shape, movement, timing or recipients.
     it to the Rogue, gone before they could lie; then it whips back to the hand in 0.2 s. Barbed: three barbs hot along it at each landing; Rip: a short white tug and a spray; Tangle:
     dim threads from the target to each other fighter it reached; Longer Thread: drops from the target for
     the bleed's 3 s.
-  - The cut and the slash are the black a heavy blow opens (`RogueLook.gash`), and are held back as it is
-    while more than two contacts show (`DrawerFighters.crowded`).
+  - The cut and the slash are the black a heavy blow opens (`RogueLook.gash`), and are left out if
+    more than two contacts show as they land (`RogueLook.held_back`).
   - What waits on the fight (the thread, knives in the floor, the bomb's smoke, the wisps, a bleed's drops)
     ends with it; a cut, a knife in the air, a stab and a thread whipping back play out.
 - **The Mage's four** (`MageDrawer`, a look each in `mage_lance.gd`, `mage_comet.gd`, `mage_darts.gd`,

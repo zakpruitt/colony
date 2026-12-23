@@ -1,11 +1,11 @@
 class_name RogueStep
 extends RogueLook
 ## Shadowstep. At the use the Rogue goes up in smoke, a dozen dim puffs rising where it stands; a
-## red streak runs along the floor from it to just behind the target, the far side from the
-## Rogue, and smoke rises there ("step"). At the stab a dim shape of the Rogue stands in that smoke
-## for a moment, a black slash with a hot edge crosses the target from behind (none while the fight
-## is crowded, [method DrawerFighters.crowded]), a short hot line enters it and drops spray out of
-## its front ("stab"). The Rogue's figure is not moved or hidden.
+## red streak runs along the floor from it to just behind the target, the far side from the Rogue,
+## and smoke rises there ("step"). At the stab a dim shape of the Rogue stands in that smoke for a
+## moment, a black slash with a hot edge crosses the target from behind (none if the fight is
+## crowded as it lands, [method RogueLook.held_back]), a short hot line enters it and drops spray
+## out of its front ("stab"). The Rogue's figure is not moved or hidden.
 ##
 ## Cull lands as a second, longer stab line, white-hot if the target died of it. Twist the Knife
 ## turns the line a quarter and sprays drops again. Smoke Bomb spreads smoke low across its
@@ -30,7 +30,7 @@ class Smoke:
 
 ## The lines of one stab.
 class Stab:
-	extends RefCounted
+	extends BlackLanding
 	## The act's age at Cull's line (-1 for none), and whether the target died of it.
 	var culled: float = -1.0
 	var white: bool = false
@@ -238,7 +238,7 @@ func draw(act: ClassDrawer.Act) -> void:
 			var lines: Stab = drawer.shape_of(act) as Stab
 			if lines != null and lines.own:
 				_draw_shade(act, lines)
-				if act.age < SLASH_LIFE and not drawer.crowded():
+				if act.age < SLASH_LIFE and not held_back(lines):
 					_draw_slash(act)
 			_draw_stab(act)
 		&"haze":

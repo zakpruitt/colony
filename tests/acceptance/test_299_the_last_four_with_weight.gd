@@ -243,7 +243,6 @@ func test_r2_shadowstep_strikes_from_the_dark() -> void:
 	var feet: int = roundi(_drawer.floor_row())
 	var longest: float = 0.0
 	var crossed: bool = false
-	var edged: bool = false
 	var shape_seen: float = 0.0
 	for frame: int in 34:
 		var drawn: Dictionary[Vector2i, Color] = await _drawer_pixels()
@@ -255,13 +254,14 @@ func test_r2_shadowstep_strikes_from_the_dark() -> void:
 		for place: Vector2i in black:
 			left += 1 if place.x < x - 4 else 0
 		crossed = crossed or left > 0
-		edged = edged or _edged(drawn, black, ink.hot)
 		longest = maxf(longest, _long(black, Vector2.RIGHT.rotated(-0.35)))
 		longest = maxf(longest, _long(black, Vector2.RIGHT))
 		var shape: Array[Vector2i] = []
 		for place: Vector2i in _places_in(drawn, ink.dim):
 			if place.x > x + 3 and place.x < x + 26:
 				shape.append(place)
+		if frame == 11:
+			_check_slash_edge(drawn, black, ink.hot)
 		if _long(shape, Vector2.DOWN) > 16.0 and shape.size() > 60:
 			shape_seen += FRAME
 			assert_gt(_long(shape, Vector2.DOWN), _long(shape, Vector2.RIGHT), "it stands")
@@ -271,10 +271,31 @@ func test_r2_shadowstep_strikes_from_the_dark() -> void:
 		_play_for(FRAME)
 	assert_gte(longest, 22.0, "a black slash")
 	assert_true(crossed, "across the target")
-	assert_true(edged, "with a hot edge")
 	assert_gte(shape_seen, 0.1, "a dim shape behind the target")
 	_play_for(FRAME)
 	assert_eq((await _drawer_pixels()).size(), 0, "nothing 0.35 s after")
+
+
+## The slash comes down across the target, so the side it leads with is its lower one: in each
+## column clear of the stab's line (which ends 2 pixels past the middle), hot right under the black
+## and not over it.
+func _check_slash_edge(
+	drawn: Dictionary[Vector2i, Color], black: Array[Vector2i], hot: Color
+) -> void:
+	var low: Dictionary[int, int] = {}
+	var high: Dictionary[int, int] = {}
+	for place: Vector2i in black:
+		if place.x < _heart().x - 4:
+			var lowest: int = low.get(place.x, place.y)
+			var highest: int = high.get(place.x, place.y)
+			low[place.x] = maxi(lowest, place.y)
+			high[place.x] = mini(highest, place.y)
+	assert_gte(low.size(), 6, "columns of the slash past the stab's line")
+	for x: int in low:
+		var under: Color = drawn.get(Vector2i(x, low[x] + 1), Color.BLACK)
+		var over: Color = drawn.get(Vector2i(x, high[x] - 1), Color.BLACK)
+		assert_eq(under, hot, "a hot edge on its leading side, column %d" % x)
+		assert_ne(over, hot, "not on the other, column %d" % x)
 
 
 func test_r3_orbit_darts_land_as_stars() -> void:
@@ -359,14 +380,18 @@ func _boom(augments: Array[StringName]) -> Vector2i:
 					assert_gt(high, 5, "a bar %d out" % (out * side))
 					last = high
 		var row: Array[Vector2i] = []
-		var low: Array[Vector2i] = []
 		for place: Vector2i in drawn:
 			if place.y == floor_y - 7 and absi(place.x - x) <= half + 3:
 				row.append(place)
-			if place.y == floor_y - 4 and absi(place.x - x) <= half + 3:
-				low.append(place)
 		column = maxi(column, roundi(_long(row, Vector2.RIGHT)))
-		ring = maxi(ring, roundi(_long(low, Vector2.RIGHT)))
+		if frame == 38:
+			# The column is down and the wave's peaks lie lower: this row holds the ring's two ends,
+			# and between them only what is left of the bars that raced in.
+			var low: Array[Vector2i] = []
+			for place: Vector2i in drawn:
+				if place.y == floor_y - 4 and absi(place.x - x) <= half + 3:
+					low.append(place)
+			ring = roundi(_long(low, Vector2.RIGHT))
 		_play_for(FRAME)
 	assert_almost_eq(ring, half * 2 + 1, 4, "a ring to the radius")
 	_play_for(FRAME)
@@ -396,19 +421,25 @@ func test_r5_nothing_else_moves() -> void:
 			black += _places_in(await _drawer_pixels(), _drawer.dark).size()
 			_play_for(0.08)
 		assert_eq(black, 0, "%s: no black before its landing" % skill)
-		_play_up_to(came)
-		_play_for(0.05)
-		assert_gt(
-			_places_in(await _drawer_pixels(), _drawer.dark).size(), 10, "%s: cut open" % skill
-		)
-		_crowd()
-		var held: Dictionary[Vector2i, Color] = await _drawer_pixels()
-		assert_eq(_places_in(held, _drawer.dark).size(), 0, "%s: held back in a crowd" % skill)
-		assert_gt(held.size(), 10, "%s: the rest still shows" % skill)
-		_sparks.clear()
-		assert_gt(
-			_places_in(await _drawer_pixels(), _drawer.dark).size(), 10, "%s: and back" % skill
-		)
+		for crowded: bool in [false, true] as Array[bool]:
+			if crowded:
+				_use_on_nearest(&"rogue", skill)
+			_play_up_to(came)
+			if crowded:
+				_crowd()
+			await _drawer_pixels()  # the landing's own frame
+			_play_for(0.05)
+			var after: Dictionary[Vector2i, Color] = await _drawer_pixels()
+			var cut: int = _places_in(after, _drawer.dark).size()
+			assert_eq(cut > 10, not crowded, "%s: black, a crowd %s" % [skill, crowded])
+			assert_gt(after.size(), 10, "%s: the rest shows" % skill)
+			# The crowd forming or thinning partway through changes nothing.
+			if crowded:
+				_sparks.clear()
+			else:
+				_crowd()
+			var kept: int = _places_in(await _drawer_pixels(), _drawer.dark).size()
+			assert_eq(kept, cut, "%s: settled as it lands, a crowd %s" % [skill, crowded])
 	# Beside them, an ability of the same class cuts nothing out.
 	_use_on_nearest(&"rogue", &"fan_of_knives")
 	for frame: int in 6:
