@@ -1,8 +1,9 @@
 # 286 — One way to each work
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, third round
 - **Depends on:** 256, 266, 276, 283, 284, 285
+- **Pull request:** [#287](https://github.com/zakpruitt/colony/pull/287)
 
 ## Intent
 
