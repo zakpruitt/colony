@@ -75,9 +75,10 @@ static func with_article(name: String) -> String:
 	return ("an %s" if vowel else "a %s") % name
 
 
-## Where [param control] is, as a rectangle in the screen's 640x360 pixels (where input events
-## and the world are), wherever it is drawn: through its canvas layer's transform, never a
-## camera's (a [Hud] built alone in a test sits on no layer, beside a world's camera).
+## Where [param control] is, as a rectangle in the window's own coordinates (world pixels from its
+## top left corner, where input events are), wherever it is drawn: through its canvas layer's
+## transform, never a camera's (a [Hud] built alone in a test sits on no layer, beside a world's
+## camera). A point of the world's view may start further in: [method UiRoot.ui_to_view].
 static func on_screen(control: Control) -> Rect2:
 	var xform: Transform2D = _screen_transform(control)
 	return Rect2(xform.origin, control.size * xform.get_scale())

@@ -288,6 +288,94 @@ func test_r5_the_worlds_things_follow_the_picture() -> void:
 	assert_eq(ui.view_to_ui(point), Vector2(640, 270), "the view's middle is the room's")
 
 
+## Rests the mouse at [param at], in the window's own pixels, where what polls it reads it.
+func _rest_mouse(at: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = at
+	event.global_position = at
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func test_r5_a_gate_is_hovered_on_the_picture_only() -> void:
+	var main: Main = _in_the_window()
+	_frame(main)
+	var props: SideProps = main.world.side_props
+	assert_true(props.follows_mouse, "the gates poll the mouse, as in play")
+	main.world.ambience.seen.see_all(true, true)  # no gate is hidden for standing in the black
+	var gate: Sprite2D = null
+	for stage: int in range(1, 4):
+		for index: int in main.simulation.labyrinth.level(stage).side_paths.size():
+			var there: Sprite2D = props.gate_at(stage, index).sprite
+			if gate == null and SideProps.part_of(there) == SideProps.CLOSED:
+				gate = there
+	assert_not_null(gate, "set up: a closed gate")
+	if gate == null:
+		return
+	var middle: Vector2 = SideProps._rect_of(gate).get_center()
+	var camera: WorldCamera = main.world.camera
+	# In each window, a place for the gate in the view, and one just past the view's edge that the
+	# window has backdrop at.
+	for row: Array in [
+		[Vector2i(1600, 900), Vector2(400, 200), Vector2.INF],
+		[Vector2i(2560, 1080), Vector2(400, 200), Vector2(-30, 200)],
+		[Vector2i(1000, 1000), Vector2(400, 200), Vector2(400, 390)],
+	]:
+		var window: Vector2i = row[0]
+		await _resize(main, window)
+		for place: Vector2 in [row[1], row[2]]:
+			if not place.is_finite():
+				continue
+			camera.position = Vector2.ZERO
+			camera.force_update_scroll()
+			var from: Vector2 = main.world.get_global_transform_with_canvas() * middle
+			camera.position = (from - place) / camera.zoom
+			camera.force_update_scroll()
+			var in_view: Vector2 = main.world.get_global_transform_with_canvas() * middle
+			assert_almost_eq(in_view, place, Vector2.ONE * 2.0, "set up: the gate's place")
+			var at: Vector2 = _view_on_screen(main) * in_view
+			assert_true(Rect2(Vector2.ZERO, window).has_point(at), "set up: in the window")
+			_rest_mouse(at)
+			props.animate(STEP)
+			assert_eq(
+				props.tip.visible,
+				VIEW.has_point(in_view),
+				"%s: the mouse on a gate at %s of the view" % [window, place]
+			)
+	_rest_mouse(Vector2.ZERO)
+
+
+func test_r5_the_defeat_note_stands_over_the_words() -> void:
+	var main: Main = _in_the_window()
+	var note: DefeatNote = main.hud.defeat_note
+	for i: int in LIMIT_TICKS:
+		_frame(main)
+		if main.simulation.expedition.battle != null:
+			break
+	var battle: Battle = main.simulation.expedition.battle
+	assert_not_null(battle, "set up: a fight")
+	if battle == null:
+		return
+	for hero: Hero in main.simulation.party.heroes:
+		battle.combatant(hero.id).health = 0
+	for i: int in 60:
+		if note.is_shown():
+			break
+		_frame(main)
+	assert_true(note.is_shown(), "set up: the party is beaten and the note tells it")
+	# The note's foot is this much over WIPED, which the world draws in the middle of its view.
+	var wiped: Rect2 = FxText.box("WIPED", PixelText.SIZE * (DefeatNote.WIPED_SCALE + 1))
+	var over := Vector2(VIEW.get_center().x, wiped.position.y - DefeatNote.WIPED_GAP)
+	over.y += VIEW.get_center().y
+	for window: Vector2i in SHAPES:
+		await _resize(main, window)
+		assert_true(note.is_shown(), "%s: set up: still told" % window)
+		var drawn: Vector2 = _view_on_screen(main) * over
+		var panel: Rect2 = _ui_on_screen(main) * note.panel.get_global_rect()
+		var foot := Vector2(panel.get_center().x, panel.end.y)
+		assert_almost_eq(foot, drawn, Vector2.ONE * main.ui.ui_scale(), "%s: over WIPED" % window)
+
+
 # --- R6 ------------------------------------------------------------------------
 
 
