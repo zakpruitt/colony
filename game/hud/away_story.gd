@@ -7,6 +7,10 @@ extends RefCounted
 ## are not among the rows. A row is shown only when there is something to say, and names the part of
 ## the report it belongs to. [AwayWindow] draws it.
 
+## The parts of the report: where the party went, the counts, what a hero gained, what else happened
+## (a sentence) and what waits at the camp.
+enum Part { WHERE, COUNT, HERO, NEWS, WAITS }
+
 ## The report's title.
 const TITLE: String = "While you were away"
 ## Microskills learned get a row each up to this many, then one "and N more".
@@ -15,11 +19,6 @@ const MAX_LEARNED_LINES: int = 4
 const MAX_FIND_LINES: int = 3
 ## The id of the gold among [method gains].
 const GOLD: StringName = &"gold"
-
-
-## The parts of the report: where the party went, the counts, what a hero gained, what else happened
-## (a sentence) and what waits at the camp.
-enum Part { WHERE, COUNT, HERO, NEWS, WAITS }
 
 
 ## One row of the story: its label and its value ("" for none).

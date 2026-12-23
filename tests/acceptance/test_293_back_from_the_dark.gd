@@ -5,7 +5,7 @@ extends MainFixture
 const CRYPT: StringName = &"old_crypt"
 
 
-func _report(party: Party) -> AwayReport:
+func _home_report(party: Party) -> AwayReport:
 	var report := AwayReport.new()
 	report.seconds = 7200.0
 	report.gold_gained = 12480
@@ -48,7 +48,7 @@ func _waiting(report: AwayReport) -> AwayReport:
 	return report
 
 
-func _shown(main: Main, report: AwayReport) -> AwayWindow:
+func _report_on(main: Main, report: AwayReport) -> AwayWindow:
 	var window: AwayWindow = main.ui.show_away(report, main.simulation.party, main.looks)
 	await wait_process_frames(3)
 	return window
@@ -57,7 +57,7 @@ func _shown(main: Main, report: AwayReport) -> AwayWindow:
 func test_r1_the_party_in_its_areas_light() -> void:
 	var main: Main = _main()
 	var party: Party = main.simulation.party
-	var window: AwayWindow = await _shown(main, _report(party))
+	var window: AwayWindow = await _report_on(main, _home_report(party))
 	var banner: AwayBanner = window.banner
 	var picture: Rect2 = banner.get_global_rect()
 	assert_eq(banner.light.tone, &"old_crypt_light", "the light of the area it is in")
@@ -79,13 +79,13 @@ func test_r1_the_party_in_its_areas_light() -> void:
 			var clear: bool = not figure.get_global_rect().intersects(line.get_global_rect())
 			assert_true(clear, "'%s' clear of the heroes" % line.text)
 	# A report of no known area still has a picture.
-	var nowhere: AwayWindow = await _shown(main, AwayReport.new())
+	var nowhere: AwayWindow = await _report_on(main, AwayReport.new())
 	assert_eq(nowhere.banner.light.tone, &"mossy_hollow_light", "the first area's")
 
 
 func test_r2_the_haul_on_plates() -> void:
 	var main: Main = _main()
-	var window: AwayWindow = await _shown(main, _report(main.simulation.party))
+	var window: AwayWindow = await _report_on(main, _home_report(main.simulation.party))
 	assert_eq(window.gain_plates.size(), 3, "gold, glowcaps and clay")
 	for i: int in window.gain_plates.size():
 		var plate: Rect2 = window.gain_plates[i].get_global_rect()
@@ -102,9 +102,9 @@ func test_r2_the_haul_on_plates() -> void:
 func test_r3_counts_beside_heroes() -> void:
 	var main: Main = _main()
 	var party: Party = main.simulation.party
-	var report: AwayReport = _report(party)
+	var report: AwayReport = _home_report(party)
 	report.pets_found = [Vector2i.ZERO] as Array[Vector2i]
-	var window: AwayWindow = await _shown(main, report)
+	var window: AwayWindow = await _report_on(main, report)
 	var rows: Array[AwayStory.Row] = AwayStory.rows(report, party)
 	var heroes: int = 0
 	var lowest: float = 0.0
@@ -138,19 +138,24 @@ func _left_of_heroes(window: AwayWindow) -> float:
 func test_r4_what_waits_is_a_click_away() -> void:
 	var main: Main = _main()
 	main.simulation.expedition.travel.open[&"ember_deep"] = true
-	var quiet: AwayWindow = await _shown(main, _report(main.simulation.party))
+	var quiet: AwayWindow = await _report_on(main, _home_report(main.simulation.party))
 	assert_null(quiet.waits_heading, "nothing waits, no heading")
 	assert_eq(quiet.show_buttons.size(), 0)
 	quiet.close()
 	var things: Array[StringName] = [&"kiln", CampReadings.TRADER, &"beacon", CampStrip.BOARD]
 	for i: int in things.size():
-		var window: AwayWindow = await _shown(main, _waiting(_report(main.simulation.party)))
+		# The Camp is closed for one thing and already open, under the report, for the next.
+		main.ui.windows.close_window(ShopWindow.ID)
+		if i % 2 == 1:
+			main.ui.windows.open_window(ShopWindow.ID)
+		var window: AwayWindow = await _report_on(
+			main, _waiting(_home_report(main.simulation.party))
+		)
 		assert_eq(window.waits_heading.text, "At the Camp")
 		assert_eq(window.show_buttons.size(), things.size(), "a button a thing")
 		var asked: Array[StringName] = []
 		window.asked.connect(asked.append)
 		window.asked.connect(main.hud.camp_watch.picked.emit)
-		main.ui.windows.close_window(ShopWindow.ID)
 		_click_on(main, window.show_buttons[i])
 		assert_eq(asked, [things[i]] as Array[StringName], "asks for it")
 		assert_false(window.is_open(), "%s: the report closes" % things[i])
@@ -163,10 +168,10 @@ func test_r4_what_waits_is_a_click_away() -> void:
 func test_r5_a_long_story_scrolls() -> void:
 	var main: Main = _main()
 	var party: Party = main.simulation.party
-	var short: AwayWindow = await _shown(main, _report(party))
+	var short: AwayWindow = await _report_on(main, _home_report(party))
 	assert_false(short.scroll.get_v_scroll_bar().visible, "an ordinary story does not scroll")
 	short.close()
-	var window: AwayWindow = await _shown(main, _filled(_report(party), party))
+	var window: AwayWindow = await _report_on(main, _filled(_home_report(party), party))
 	var whole: Rect2 = window.get_global_rect()
 	assert_true(window.scroll.get_v_scroll_bar().visible, "(the fullest does)")
 	assert_gte(whole.position.y, HudFrame.FRAME_TOP + PlacePanel.HEIGHT, "below the top band")
@@ -178,5 +183,5 @@ func test_r5_a_long_story_scrolls() -> void:
 	for piece: Control in kept:
 		assert_true(whole.encloses(piece.get_global_rect()), "%s in view" % piece.name)
 		assert_false(window.scroll.is_ancestor_of(piece), "%s does not scroll away" % piece.name)
-	for row: AwayStory.Row in AwayStory.rows(_filled(_report(party), party), party):
+	for row: AwayStory.Row in AwayStory.rows(_filled(_home_report(party), party), party):
 		assert_string_contains(window.text(), row.text())

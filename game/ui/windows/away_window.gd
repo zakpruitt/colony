@@ -1,16 +1,17 @@
 class_name AwayWindow
 extends UiWindow
 ## The report after time away: a window that opens by itself in the middle of the room, in front of
-## every other. It tells [AwayStory]'s story from the top down: the party in its area's light with how
-## long it was away and where it went ([AwayBanner]); a plate for the gold and each resource gained,
-## its count rolling up from zero over [constant ROLL_SECONDS] as the window opens (at once when
-## windows do not ease); the counts, each label [code]soft[/code] and its value [code]bone[/code],
-## beside the heroes and their levels, with what else happened, a sentence a line, under them; and under
-## [constant AT_CAMP] what waits there in [code]gold[/code], each with a button that closes the
-## report and asks for it ([signal asked]). Counts and sentences too tall for the room scroll; the
-## plates over them and what waits under them stay in view. [kbd]Esc[/kbd] closes it as it closes any front window; it also goes by
-## itself after [constant SHOW_SECONDS], but never while the mouse is on it. It is not one of the
-## windows kept in the settings and has no button on the bar.
+## every other. It tells [AwayStory]'s story from the top down: the party in its area's light with
+## how long it was away and where it went ([AwayBanner]); a plate for the gold and each resource
+## gained, its count rolling up from zero over [constant ROLL_SECONDS] as the window opens (at once
+## when windows do not ease); the counts, each label [code]soft[/code] and its value
+## [code]bone[/code], beside the heroes and their levels, with what else happened, a sentence a
+## line, under them; and under [constant AT_CAMP] what waits there in [code]gold[/code], each with a
+## button that closes the report and asks for it ([signal asked]). Counts and sentences too tall for
+## the room scroll; the plates over them and what waits under them stay in view. [kbd]Esc[/kbd]
+## closes it as it closes any front window; it also goes by itself after [constant SHOW_SECONDS],
+## but never while the mouse is on it. It is not one of the windows kept in the settings and has no
+## button on the bar.
 
 ## Emitted as the player asks to be shown [param thing], which waits at the camp
 ## ([member AwayStory.Row.thing]).
@@ -80,8 +81,8 @@ var _heroes: VBoxContainer
 var _looks: HeroLooks
 
 
-## A report telling of [param report]; [param party] names the heroes, in what [param looks] has them
-## wear.
+## A report telling of [param report]; [param party] names the heroes, in what [param looks] has
+## them wear.
 func _init(report: AwayReport, party: Party, looks: HeroLooks = null) -> void:
 	_looks = looks
 	var body := VBoxContainer.new()
