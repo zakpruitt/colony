@@ -97,10 +97,11 @@ static func prop(canvas: CanvasItem, shown: AmbienceProp, texture: Texture2D) ->
 
 ## [param texture] at [param at] on [param canvas], mirrored if [param flip].
 static func flipped(canvas: CanvasItem, texture: Texture2D, at: Vector2, flip: bool) -> void:
-	if not flip:
-		canvas.draw_texture(texture, at)
-		return
+	canvas.draw_texture_rect(texture, box_of(texture, at, flip), false)
+
+
+## The rectangle [param texture] is drawn into at [param at]. A width below nothing mirrors it
+## where it is: Godot takes the position as the left edge all the same.
+static func box_of(texture: Texture2D, at: Vector2, flip: bool) -> Rect2:
 	var size := Vector2(texture.get_size())
-	canvas.draw_texture_rect(
-		texture, Rect2(at + Vector2(size.x, 0), Vector2(-size.x, size.y)), false
-	)
+	return Rect2(at, Vector2(-size.x if flip else size.x, size.y))

@@ -93,6 +93,13 @@ func test_r1_something_lies_behind_the_wall() -> void:
 	)
 	for band: int in AREAS.size():
 		assert_gt(many[band], SEEDS * STAGES, "%s: holes to see through" % AREAS[band])
+	var cut: AtlasTexture = PixelSheet.load_sheet(AmbienceLevel.DIR + "hollow.png").part(
+		&"loam_big"
+	)
+	for flip: bool in [false, true]:
+		var box: Rect2 = AmbienceMoteDraw.box_of(cut, Vector2(40, 8), flip)
+		assert_eq(box.position, Vector2(40, 8), "drawn where it is cut, mirrored or not")
+		assert_eq(box.size.x < 0.0, flip, "a mirrored one by a width below nothing")
 	var backdrop: AmbienceBackdrop = _second_stage(AREAS[0]).backdrop
 	backdrop.look_from(Vector2.ZERO)
 	backdrop.look_from(Vector2(100, 0))
