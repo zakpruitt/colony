@@ -23,7 +23,7 @@ const SAVE_SECONDS: float = 30.0
 const MIN_AWAY_SECONDS: float = 60.0
 ## The key of the save's stamp: the real time it was written, in seconds since 1970.
 const SAVED_AT_KEY: String = "saved_at"
-## Real time spent replaying per frame, at most, in microseconds.
+## Real time spent replaying per frame, in microseconds, at 60 frames a second or more.
 const SLICE_USEC: int = 10_000
 
 ## The simulation this scene runs.
@@ -156,8 +156,10 @@ func _show_bar() -> void:
 ## Plays the time the machine slept with the game open, which the driver has just dropped
 ## [param dropped_usec] of, as time away: the world, the HUD and the windows go, and are made again
 ## when it ends, but the simulation is the same one. A report still open is added to. Called
-## between frames, as it frees what the frame runs.
+## between frames, as it frees what the frame runs; a second drop in one frame is no second sleep.
 func _on_time_dropped(dropped_usec: int) -> void:
+	if replay != null:
+		return
 	var slept: float = float(dropped_usec + driver.halt()) / 1_000_000.0
 	slept = minf(slept, simulation.away_cap_seconds())
 	save_now(slept)
@@ -256,9 +258,15 @@ func _welcome() -> void:
 	settings.set_help_seen(true)
 
 
+## The real time to spend replaying in a frame limited to [param max_fps] a second (0: no limit):
+## the same share of a longer frame, so a window in the background is not kept waiting for minutes.
+static func slice_usec(max_fps: int) -> int:
+	return SLICE_USEC * 60 / clampi(max_fps, 1, 60) if max_fps > 0 else SLICE_USEC
+
+
 ## Runs one slice of the replay; when it is done, shows the report and starts normal play.
 func _catch_up() -> void:
-	var done: bool = replay.run(SLICE_USEC)
+	var done: bool = replay.run(slice_usec(Engine.max_fps))
 	catch_up_bar.fraction = replay.fraction()
 	catch_up_bar.fit(Vector2(ui.room()))
 	if not done:

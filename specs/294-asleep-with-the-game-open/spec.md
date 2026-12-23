@@ -13,7 +13,7 @@ after 12 seconds, which is easily missed and short for a window with buttons on 
 ## Requirements
 
 - **R1. A long sleep is played.** When more than 60 real seconds pass between two frames, all of them are played as time away is on
-  starting: behind the *Catching up...* bar, at most the hours the Colony keeps, and then the report opens.
+  starting: behind the *Catching up...* bar, at most the hours the Colony keeps, and then the report opens. It takes no longer with the window in the background.
 - **R2. It is the same game that goes on.** Nothing a save would leave out is lost: the fight goes on where it was, and a journey
   asked for is still made. The windows left open open again. The journal and the tally begin afresh, as on starting.
 - **R3. A short stall is as before.** Up to 60 seconds are caught up in play, with no bar and no report.
@@ -42,6 +42,8 @@ A frame that passes the driver's cap steps no tick. `AwayWindow.SHOW_SECONDS` an
 | Requirement | Test | What it shows |
 |---|---|---|
 | R1 | `test_r1_a_long_sleep_is_played` | an hour's ticks to the tick, the bar, then the report; two days are capped |
+| R1 | `test_r1_the_clock_of_the_driver_tells_of_the_sleep` | the gap found by the driver's own clock, told once |
+| R1 | `test_r1_as_quick_in_the_background` | the same share of each frame at 10 frames a second |
 | R2 | `test_r2_the_same_game_goes_on` | the same simulation, the journey asked for before them made; one of each view after; the journal open again |
 | R3 | `test_r3_a_short_stall_is_as_before` | 50 s: no bar, no report, all stepped |
 | R4 | `test_r4_quitting_part_way_loses_nothing` | the save's stamp is an hour old while the hour is played |

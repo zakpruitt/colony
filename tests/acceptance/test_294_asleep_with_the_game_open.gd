@@ -63,6 +63,28 @@ func test_r1_a_long_sleep_is_played() -> void:
 	assert_eq(long.replay.total_ticks, GamePace.ticks_in(8 * HOUR), "at most what is kept")
 
 
+func test_r1_the_clock_of_the_driver_tells_of_the_sleep() -> void:
+	var main: Main = _main()
+	main.driver._last_clock_usec -= roundi(HOUR * SECOND)
+	main.driver._process(0.0)
+	main.driver.advance(SECOND)  # time dropped again before the frame ends
+	await get_tree().process_frame
+	assert_true(main.is_catching_up(), "the hour is being played")
+	assert_almost_eq(main.replay.report.seconds, HOUR, 5.0, "all of it, once")
+	await _awake(main)
+	assert_true(main.away_window.is_open(), "the report opens")
+	assert_null(main.catch_up_bar, "over the game, the bar gone")
+	assert_eq(main.ui.frame.find_children("CatchUpBar", "", true, false).size(), 0)
+
+
+func test_r1_as_quick_in_the_background() -> void:
+	assert_eq(Main.slice_usec(0), Main.SLICE_USEC, "no limit")
+	assert_eq(Main.slice_usec(144), Main.SLICE_USEC, "a fast screen")
+	var background: int = Main.slice_usec(SimDriver.BACKGROUND_MAX_FPS)
+	assert_eq(background, Main.SLICE_USEC * 6, "a sixth of the frames, each six times the work")
+	assert_lt(background, 1_000_000 / SimDriver.BACKGROUND_MAX_FPS, "within its frame")
+
+
 func test_r2_the_same_game_goes_on() -> void:
 	var main: Main = _main(ROOM_SMALL, SoundSettings.new(_settings_path))
 	main.ui.windows.open_window(UiRoot.JOURNAL)
