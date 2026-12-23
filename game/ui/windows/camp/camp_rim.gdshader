@@ -18,7 +18,7 @@ uniform vec2 origin = vec2(0.0);
 uniform float zoom = 2.0;
 // True for a picture drawn still on a control of its own: its pixels are the control's.
 uniform bool alone = false;
-uniform vec3 dusk : source_color = vec3(0.0);
+uniform vec3 sky : source_color = vec3(0.0);
 
 varying vec2 at;
 
@@ -35,7 +35,7 @@ void fragment() {
 		bool left = texture(TEXTURE, UV - vec2(texel.x * way, 0.0)).a < 0.5;
 		bool right = texture(TEXTURE, UV + vec2(texel.x * way, 0.0)).a < 0.5;
 		bool above = texture(TEXTURE, UV - vec2(0.0, texel.y)).a < 0.5;
-		vec3 lit = above ? dusk : vec3(0.0);
+		vec3 lit = above ? sky : vec3(0.0);
 		for (int i = 0; i < count; i++) {
 			vec2 to = lights[i].xy - pixel;
 			float far = max(length(to), 1.0);

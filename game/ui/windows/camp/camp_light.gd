@@ -10,8 +10,9 @@ extends ColorRect
 ## flickers in steps, [constant FLICKERS] times a second, and the shaders are told only then or when
 ## the camp is looked along.
 
-const GLOW: Shader = preload("res://game/ui/windows/camp/camp_glow.gdshader")
-const RIM: Shader = preload("res://game/ui/windows/camp/camp_rim.gdshader")
+## Names, not words a player reads.
+const GLOW: StringName = &"res://game/ui/windows/camp/camp_glow.gdshader"
+const RIM: StringName = &"res://game/ui/windows/camp/camp_rim.gdshader"
 ## The most lights the shaders hold.
 const MOST: int = 10
 ## Flickers a second, and the share of its strength a flame may lose at one.
@@ -72,12 +73,12 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	color = Color.WHITE
 	_glow = ShaderMaterial.new()
-	_glow.shader = GLOW
+	_glow.shader = load(String(GLOW)) as Shader
 	material = _glow
 	rim = ShaderMaterial.new()
-	rim.shader = RIM
+	rim.shader = load(String(RIM)) as Shader
 	rim.set_shader_parameter(&"zoom", CampScene.SCALE)
-	rim.set_shader_parameter(&"dusk", UiColours.colour(DUSK) * DUSK_SHARE)
+	rim.set_shader_parameter(&"sky", UiColours.colour(DUSK) * DUSK_SHARE)
 
 
 ## Call once, before the scene adds anything else.
@@ -90,10 +91,10 @@ func setup(scene: CampScene) -> void:
 ## [method shine] gives it a light.
 static func still_rim(zoom: int) -> ShaderMaterial:
 	var made := ShaderMaterial.new()
-	made.shader = RIM
+	made.shader = load(String(RIM)) as Shader
 	made.set_shader_parameter(&"alone", true)
 	made.set_shader_parameter(&"zoom", float(zoom))
-	made.set_shader_parameter(&"dusk", UiColours.colour(DUSK) * DUSK_SHARE)
+	made.set_shader_parameter(&"sky", UiColours.colour(DUSK) * DUSK_SHARE)
 	return made
 
 

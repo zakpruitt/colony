@@ -108,7 +108,7 @@ func test_r5_the_works_pictures_are_lit() -> void:
 		assert_eq(pictures.size(), levels[work], "a picture for each step of the %s" % work)
 		for picture: WorkPicture in pictures:
 			var rim: ShaderMaterial = picture.material as ShaderMaterial
-			assert_eq(rim.shader, CampLight.RIM)
+			assert_eq(rim.shader.resource_path, String(CampLight.RIM))
 			var alone: bool = rim.get_shader_parameter(&"alone")
 			assert_true(alone)
 		var last: ShaderMaterial = pictures[-1].material as ShaderMaterial
