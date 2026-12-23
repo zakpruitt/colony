@@ -24,7 +24,7 @@ const CLASSES: Array[StringName] = [
 const PRINTS: Dictionary[StringName, int] = {
 	&"knight": 1700406986,
 	&"ranger": 4144245900,
-	&"rogue": 346051279,
+	&"rogue": 1253798761,
 	&"mage": 1062911416,
 	&"tinker": 420244178,
 	&"cleric": 462873591,

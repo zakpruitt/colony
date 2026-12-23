@@ -77,6 +77,13 @@ func head_of(id: int) -> Vector2:
 	return Vector2(sprite.position.x, top)
 
 
+## True while more contacts show than a heavy blow still bites in ([CastSparks]' rule): a look
+## holds back the black it cuts at a landing.
+func crowded() -> bool:
+	var drawers: ClassDrawers = _world.class_drawers
+	return drawers != null and drawers._sparks.flashes.size() > drawers._sparks.CROWDED
+
+
 ## True if fighter [param id] is shown and standing.
 func standing(id: int) -> bool:
 	var sprite: CharacterSprite = _world.character(id)

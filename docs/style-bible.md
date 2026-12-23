@@ -861,15 +861,20 @@ its shape, movement, timing or recipients.
     other fighter struck takes one. More Knives: a second fan; Knives in the Floor: the floor's knives stay
     for the patch, white then hot at each landing with a short cut rising.
   - **Shadowstep:** a dozen puffs rise at the Rogue; a red streak runs along the floor to 12 pixels behind
-    the target in 0.1 s and goes out pixel by pixel by 0.45 s, eight puffs rising there; at the stab a short
-    line enters the target from behind, white then hot, eight drops out its front. Cull: a longer line
+    the target in 0.1 s and goes out pixel by pixel by 0.45 s, eight puffs rising there; at the stab a dim
+    shape of the Rogue stands in that smoke (solid above, every other row below, gone row by row by
+    0.32 s), a black slash 28 pixels wide with a hot leading edge crosses the target from behind in 0.09 s
+    and is eaten by 0.3 s, and a short line enters it, white then hot, eight drops out its front. Cull: a longer line
     beside it, white if the target died of it; Twist the Knife: the line turns a quarter, drops again;
     Smoke Bomb: puffs low across its radius for 1.5 s; Slip Away: thin wisps off the Rogue for the dodge.
   - **Red Thread:** a sagging, swaying line from the hand to the target, a flickering hook in it, drops
-    falling along it; at the tearing out it is white and taut, sprays ten drops and whips back to the hand
-    in 0.2 s. Barbed: three barbs hot along it at each landing; Rip: a short white tug and a spray; Tangle:
+    falling along it; at the tearing out it is white and taut for 0.12 s while a black cut 22 pixels long,
+    hot-edged, opens across the target along it (closed by 0.36 s) and fourteen drops are thrown back along
+    it to the Rogue, gone before they could lie; then it whips back to the hand in 0.2 s. Barbed: three barbs hot along it at each landing; Rip: a short white tug and a spray; Tangle:
     dim threads from the target to each other fighter it reached; Longer Thread: drops from the target for
     the bleed's 3 s.
+  - The cut and the slash are the black a heavy blow opens (`RogueLook.gash`), and are left out if
+    more than two contacts show as they land (`RogueLook.held_back`).
   - What waits on the fight (the thread, knives in the floor, the bomb's smoke, the wisps, a bleed's drops)
     ends with it; a cut, a knife in the air, a stab and a thread whipping back play out.
 - **The Mage's four** (`MageDrawer`, a look each in `mage_lance.gd`, `mage_comet.gd`, `mage_darts.gd`,
@@ -886,8 +891,9 @@ its shape, movement, timing or recipients.
     Bigger Comets widens ring and crater; Fourth Comet a second comet and crater; Craters keeps them for
     the patch, flaring white at each landing; Smoulder stands low flames along them for 0.5 s.
   - **Orbit Darts:** a faint ring with a star for each dart circles the Mage (five, seven with Seven
-    Stars); at each landing one peels off and streaks to the target in 0.15 s, a spark and a small flash
-    there; the last one's flash is the largest. Scatter: a spark on each other fighter it struck;
+    Stars); at each landing one peels off and flies to the target in 0.15 s, a straight 16-pixel streak behind it
+    in its last third; it ends in sparks and a four-pointed star 13 pixels across with hollow sides, the
+    last one's 25, gone in 0.24 s. Scatter: a spark on each other fighter it struck;
     Supernova: a ring opening across its radius in 0.5 s; Star Ward: eight stars turning round the Mage
     for the shield's seconds; Guiding Star shows through the status marks.
   - **Eventide Rift:** two dashed rings round the target turning opposite ways (half the radius out, the
@@ -986,8 +992,11 @@ its shape, movement, timing or recipients.
     weakened; Singalong pops a note off each fighter it struck.
   - **Bassline:** a row of bars, 3 pixels wide and one every 4, races along the floor from the Bard
     toward the target, its front arriving as the landing is due: front bars up to 15 pixels with a hot
-    top, those behind low and jittering. At the landing a wave runs along the floor at the target across
-    the radius and three notes are thrown; the bars fall over 0.6 s. Sub Bass widens the wave; Reverb
+    top, those behind low and jittering. At the landing a column of bars stands at the target,
+    32 pixels in the middle and stepping down to 8 at the radius, down by 0.37 s with its hot tops falling
+    last (thin dim rungs under two full steps, so it is not a pale slab through the glow); a flat ring and a
+    wave run along the floor to the radius and three notes are thrown; the racing bars fall over 0.6 s. Sub
+    Bass widens the column, the ring and the wave; Reverb
     raises bars again round the boom at its landing; Groove and Feel the Beat raise a note over each ally.
   - What waits on the fight (the staff, arcs still to leave, racing bars) ends with it; an arc or wave
     under way, a burst, falling bars, a halo and the notes play out.

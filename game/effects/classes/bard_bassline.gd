@@ -4,16 +4,18 @@ extends BardLook
 ## of bars ([constant BAR_WIDE] pixels wide, one every [constant BAR_APART]) races along the floor
 ## from the Bard toward the target, its front arriving as the landing is due: the bars at the
 ## front rise to [constant BAR_HIGH] pixels with a hot top, those behind it stay low and jitter,
-## and sparks are kicked up at the front. At the landing, when it reaches someone, a wave runs
-## along the floor at the target across the radius held and three notes are thrown up; the bars
-## fall over [constant FALL] either way. The target is not thrown up.
+## and sparks are kicked up at the front. At the landing, when it reaches someone, a column of bars
+## stands at the target, tallest in the middle and stepping down across the radius held, their hot
+## tops falling after them ([constant COLUMN_LIFE]); a ring opens and a wave runs along the floor
+## to that radius and three notes are thrown up; the bars fall over [constant FALL] either way.
+## The target is not thrown up.
 ##
-## Sub Bass widens the wave at the target with the radius. Reverb raises bars again across its
-## radius round where the boom was at its landing, and lets them fall. Groove and Feel the Beat
-## raise a note over each ally they reach; Feel the Beat's shield shows through the shared shield
-## look and The Drop drives bars down over each stunned enemy.
+## Sub Bass widens the column, the ring and the wave with the radius. Reverb raises bars again
+## across its radius round where the boom was at its landing, and lets them fall. Groove and Feel
+## the Beat raise a note over each ally they reach; Feel the Beat's shield shows through the shared
+## shield look and The Drop drives bars down over each stunned enemy.
 ##
-## Racing bars end with the fight; falling bars, a wave and the notes play out.
+## Racing bars end with the fight; falling bars, the column, a ring, a wave and the notes play out.
 
 
 ## What one Bassline shows as it goes.
@@ -60,6 +62,18 @@ const SMALL_LIFE: float = 0.35
 const SMALL_HALF: float = 12.0
 const BOOM_LIFE: float = 0.4
 const BOOM_NOTES: int = 3
+## The column at the boom: its middle bar's height and its outermost ones', the seconds it stands
+## and those it is down by, and the seconds each bar out rises after the one before.
+const COLUMN_HIGH: float = 32.0
+const COLUMN_LOW: float = 8.0
+const COLUMN_STANDS: float = 0.12
+const COLUMN_LIFE: float = 0.37
+const COLUMN_LAG: float = 0.008
+## The ring at the boom: its middle over the floor's row and its half height, in pixels, and the
+## seconds it opens in.
+const RING_UP: float = 4.0
+const RING_HALF: float = 3.0
+const RING_OPENS: float = 0.2
 ## Reverb's bars: seconds, and height at most.
 const REVERB_LIFE: float = 0.6
 const REVERB_HIGH: float = 10.0
@@ -170,6 +184,7 @@ func draw(act: ClassDrawer.Act) -> void:
 			var peak := end + Vector2(-side * 3, -sin(PI * phase) * 10)
 			drawer.px_line(end, peak, tone().colour)
 			drawer.px_line(peak, peak + Vector2(-side * 3, 4), tone().hot)
+	_draw_boom(bars, act.age - bars.boom_since)
 	_draw_reverb(act, bars)
 
 
@@ -205,6 +220,48 @@ func _draw_row(act: ClassDrawer.Act, bars: Bars) -> void:
 		for step: int in range(3, high, 3):
 			drawer.px_rect(Rect2i(x, floor_y - step, BAR_WIDE, 1), tone().dim)
 		drawer.px_rect(Rect2i(x, floor_y - high, BAR_WIDE, 1), tone().hot)
+
+
+## The boom [param since] seconds old: the ring opening along the floor to its radius, and the
+## column of bars over it. A bar is thin dim rungs under two full steps in the class colour and a
+## hot top, so the column is not a pale slab through the glow and its target shows behind it.
+func _draw_boom(bars: Bars, since: float) -> void:
+	if since < 0.0 or since >= BOOM_LIFE:
+		return
+	var floor_y: int = roundi(drawer.floor_row())
+	var reach: float = bars.boom_half * DrawerMath.ease_out(since / RING_OPENS)
+	ring(
+		Vector2(bars.boom_x, floor_y - RING_UP),
+		Vector2(reach, RING_HALF),
+		tone().hot if since < RING_OPENS else tone().colour,
+		since > BOOM_LIFE * 0.75
+	)
+	var out: int = floori(bars.boom_half / BAR_APART)
+	var falling: float = clampf((since - COLUMN_STANDS) / (COLUMN_LIFE - COLUMN_STANDS), 0.0, 1.0)
+	for k: int in out + 1:
+		if since < k * COLUMN_LAG:
+			break
+		var full: float = lerpf(COLUMN_HIGH, COLUMN_LOW, float(k) / maxi(out, 1))
+		var high: int = roundi(full * (1.0 - pow(falling, 1.5)))
+		var top: int = roundi(full * (1.0 - pow(falling, 3.0)))
+		var x: int = roundi(bars.boom_x) - 1
+		_draw_boom_bar(x + k * BAR_APART, floor_y, high, top)
+		if k > 0:
+			_draw_boom_bar(x - k * BAR_APART, floor_y, high, top)
+
+
+## One bar of the column from pixel [param x], [param high] tall, its hot top [param top] up.
+func _draw_boom_bar(x: int, floor_y: int, high: int, top: int) -> void:
+	var step: int = 1
+	while step < high:
+		if high - step > 6:
+			drawer.px_rect(Rect2i(x, floor_y - step, BAR_WIDE, 1), tone().dim)
+		else:
+			var tall: int = mini(2, high - step)
+			drawer.px_rect(Rect2i(x, floor_y - step - tall + 1, BAR_WIDE, tall), tone().colour)
+		step += 3
+	if top > 0:
+		drawer.px_rect(Rect2i(x, floor_y - top, BAR_WIDE, 1), tone().hot)
 
 
 ## Reverb: bars rising and falling across its radius round the boom.

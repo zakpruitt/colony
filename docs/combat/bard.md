@@ -31,7 +31,7 @@ Each wind-up foreshadows the shape of the music. Party buffs occupy different pa
 
 ## Bassline
 
-- [x] **Bassline** (`bassline`) pulses five bars at the Bard's feet. A segmented equalizer races to the target. Its boom sends two peaks along the floor and the bars fall back down.
+- [x] **Bassline** (`bassline`) pulses five bars at the Bard's feet. A segmented equalizer races to the target. Its boom stands a stepped column of bars at the target, opens a ring to the radius and sends two peaks along the floor, and the bars fall back down.
 - [x] **The Drop** (`the_drop`) drives three flat-ended bars down over each stunned foe.
 - [x] **Sub Bass** (`sub_bass`) carries the peaks and floor wave one tile farther on either side. Reverb's radius grows too.
 - [x] **Groove** (`groove`) gives the haste arrows a bouncing rhythm at each ally's feet.

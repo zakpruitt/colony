@@ -22,7 +22,7 @@ Each entry links the mechanics in `data/abilities` to what the drawer shows. Tim
 
 ## Orbit Darts
 
-- [x] **Orbit Darts** (`orbit_darts`) unfurls five stars from the orb into an ellipse. They spin, peel off with curved two-tone tails and flash on impact. The last leaves a double trail and a bigger flash.
+- [x] **Orbit Darts** (`orbit_darts`) unfurls five stars from the orb into an ellipse. They spin, peel off with curved two-tone tails that straighten into a bright streak, and land as four-pointed stars. The last has a thicker streak and the biggest star.
 - [x] **Seven Stars** (`seven_stars`) fills the expanding orbit with seven darts. The last two leave on their own delayed hits.
 - [x] **Scatter** (`scatter`) splits rays both ways to the splash radius with fine links to nearby fighters struck.
 - [x] **Guiding Star** (`guiding_star`) turns four inward-pointing rays around the marked enemy while the other stars close in.
