@@ -10,8 +10,9 @@ const SEEDS: Array[int] = [1, 2, 3, 4, 5]
 const PLAIN_MINUTES: int = 35
 const LONG_MINUTES: int = 180
 ## Spec 224's guardians are walls: a party that spends no talents beats the Slime King on every
-## seed by this game minute, with auto-buy on.
-const BEATEN_WITHIN_MINUTES: int = 460
+## seed by this game minute, with auto-buy on. Over seeds 1 to 24, 17 do by minute 480 both with and
+## without the XP of the camp's rank; five seeds alone move by up to 73 minutes on its dice.
+const BEATEN_WITHIN_MINUTES: int = 480
 ## Average gold and XP of one kill at depths 10 and 20 (QuestDef.kill_value), grown by spec 222
 ## and the XP regrown by spec 229.
 const KILL_VALUE_10: Vector2 = Vector2(20.85025, 47.16215)

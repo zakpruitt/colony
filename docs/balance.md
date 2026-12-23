@@ -2110,3 +2110,7 @@ hours, seeds 1, 2 and 3, on 2026-12-23, with and without it. The target was that
 
 The most any milestone moved is Field Medicine maxed, 4.7% sooner, near the start where a few minutes are that.
 Nobody reached level 100 or a maxed Colony in 100 hours with it or without it, so it says nothing of those.
+
+A party that spends no talents and buys by itself meets the first guardian no differently: over seeds 1 to 24 it
+beats the Slime King by game minute 480 on 17 with the bonus and 17 without. Seeds 1 and 5 of spec 036's five
+moved from 400 and 443 to 473 and 468, past its limit of 460, which is 480 now.
