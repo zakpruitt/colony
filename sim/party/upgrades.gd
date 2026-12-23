@@ -17,6 +17,10 @@ const _HASHED_APART: Array[UpgradeDef.Stat] = [
 	UpgradeDef.Stat.BENCH_XP, UpgradeDef.Stat.FORAGE, UpgradeDef.Stat.AWAY
 ]
 
+## The share more XP the camp's rank gives every hero ([CampRank]), set by the [Simulation]: a
+## factor of its own, so what the XP upgrades and a draught say they give stays true.
+var standing: float = 0.0
+
 var _ranks: Dictionary[StringName, int] = {}
 ## Each stat's multiplier, by [enum UpgradeDef.Stat], kept from its first request until a rank
 ## changes.
@@ -24,9 +28,6 @@ var _multipliers: Dictionary[int, float] = {}
 ## What a draught adds to a stat's factor ([method set_boon]), by [enum UpgradeDef.Stat]; a stat
 ## with none is no entry.
 var _boons: Dictionary[int, float] = {}
-## The share more XP the camp's rank gives every hero ([CampRank]), set by the [Simulation]: a
-## factor of its own, so what the XP upgrades and a draught say they give stays true.
-var standing: float = 0.0
 ## Each stat's [method ranks_factor], kept from its first request until a rank changes.
 var _factors: Dictionary[int, float] = {}
 ## The areas whose guardian has been beaten, as the expedition's [AreaTravel] keeps them: handed

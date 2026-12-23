@@ -5,7 +5,7 @@ const LORE: StringName = &"deep_lore"
 
 
 ## Everything the colony's upgrades can stand as, built.
-static func _build(sim: Simulation) -> void:
+static func _raise_all(sim: Simulation) -> void:
 	for id: StringName in Content.upgrade_ids():
 		if Content.upgrade(id).stat != UpgradeDef.Stat.XP:
 			sim.upgrades.set_rank(id, Content.upgrade(id).max_rank)
@@ -32,7 +32,7 @@ func test_r2_it_follows_the_camp() -> void:
 	for i: int in CampRank.COUNT_EVERY:
 		sim.step()
 	assert_eq(sim.upgrades.standing, 0.0, "a new camp gives nothing")
-	_build(sim)
+	_raise_all(sim)
 	for i: int in CampRank.COUNT_EVERY:
 		sim.step()
 	var rank: int = CampRank.now(sim)
@@ -54,7 +54,7 @@ func test_r3_it_says_so() -> void:
 	plate.refresh()
 	assert_eq(plate.rank, 0, "setup: the first rank")
 	assert_eq(plate.gives_label.text, "", "the first says nothing of what it gives")
-	_build(sim)
+	_raise_all(sim)
 	plate.refresh()
 	var gives: int = plate.rank * 2
 	assert_eq(plate.gives_label.text, "+%d%% XP" % gives)
@@ -66,5 +66,6 @@ func test_r3_it_says_so() -> void:
 	assert_string_contains(said, "Every hero earns %d%% more XP." % gives)
 	var short: int = CampRank.needs(plate.rank + 1, CampRank.most()) - CampRank.points(sim)
 	assert_string_contains(
-		said, "Build %d more here for %s: %d%%." % [short, CampRank.NAMES[plate.rank + 1], gives + 2]
+		said,
+		"Build %d more here for %s: %d%%." % [short, CampRank.NAMES[plate.rank + 1], gives + 2]
 	)
