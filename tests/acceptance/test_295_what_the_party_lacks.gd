@@ -44,11 +44,11 @@ func test_r1_the_goal_counts_what_is_missing() -> void:
 	_hud.advance(0.0)
 	var points: int = _points()
 	assert_gt(points, 10, "setup: points to spend")
-	assert_eq(goals.detail(0), "%d talent points to spend" % points, "over it: the points")
+	assert_eq(goals.detail(0), "%d talents to spend" % points, "over it: the points")
 	assert_almost_eq(goals.progress(0), 0.0, 0.001, "none of them spent")
 	_spend_talents(_sim.party.heroes[0])
 	_hud.advance(0.0)
-	assert_eq(goals.detail(0), "%d talent points to spend" % _points(), "fewer")
+	assert_eq(goals.detail(0), "%d talents to spend" % _points(), "fewer")
 	assert_almost_eq(goals.progress(0), 0.25, 0.01, "one hero of four has")
 	_spend_all()
 	assert_eq(goals.detail(0), "level %d" % HIGH, "none left: the level it has")
@@ -82,7 +82,7 @@ func test_r3_the_defeat_note_says_it() -> void:
 	assert_eq(_hud.defeat_note.lines()[1], said)
 	assert_has(_hud.defeat_note.suggestions(), "Spend talent points", "and offers it")
 	assert_string_contains(_hud.goals.lines()[0], "Beaten by the Slime King.")
-	assert_eq(_hud.goals.detail(0), "%d talent points to spend" % _points(), "as the goal says")
+	assert_eq(_hud.goals.detail(0), "%d talents to spend" % _points(), "as the goal says")
 
 
 func test_r4_the_report_says_it() -> void:

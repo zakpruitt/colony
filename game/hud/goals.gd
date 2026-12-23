@@ -453,7 +453,7 @@ func _say_talents(goal: Goal, lowest: int, sends: bool) -> void:
 	goal.detail = "level %d" % lowest
 	if points <= 0:
 		return
-	goal.detail = "%d talent point%s to spend" % [points, "" if points == 1 else "s"]
+	goal.detail = "%d talent%s to spend" % [points, "" if points == 1 else "s"]
 	var taken: int = 0
 	for hero: Hero in _simulation.party.heroes:
 		taken += hero.talents().size()

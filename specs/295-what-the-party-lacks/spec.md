@@ -13,7 +13,7 @@ battles. So the level is not what is missing, and the game should say what is.
 ## Requirements
 
 - **R1. The goal counts what is missing.** With every hero at the level a guardian is balanced for or over it, and talent points
-  unspent, the guardian's goal counts those: *72 talent points to spend*, its bar the share spent. With none unspent it says the
+  unspent, the guardian's goal counts those: *72 talents to spend*, its bar the share spent. With none unspent it says the
   level alone. Below the level it says what it said.
 - **R2. A click goes there.** Then its tooltip says talents are what the heroes lack, and a click opens the Talents tab of the
   first hero with points. Under the Hold order both stay the order's.
