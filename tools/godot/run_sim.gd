@@ -50,7 +50,9 @@ extends SceneTree
 ## the save's); with --write-save it writes the save of its end there.
 ## With --stop-beaten the run ends at the first look (every 30 seconds of play) after that area's
 ## guardian first falls, the summary as it stands then: all it holds up to then is the same.
-## Every summary holds each area's mastery ("mastery": its rank and kills, by id) and
+## Every summary holds, for each guardian beaten ("guardians", by id), the fights won against it,
+## the damage the heroes took in them and how much of that its signature and what it left dealt.
+## It holds each area's mastery ("mastery": its rank and kills, by id) and
 ## "milestones", the real hours each first held ([SimSeries]), "level_hours", the real hours the
 ## lowest hero going down first stood at each level from 1 ([member SimSeries.level_hours]), and
 ## "state_hash", the simulation's at the end, and "champions", how many the party met ("met") and
@@ -170,6 +172,7 @@ func _init() -> void:
 	var wipes_before_king: int = 0
 	var firsts: Dictionary[String, float] = {}
 	var guardian_fight: bool = false
+	var guardians := GuardianBook.new()
 
 	var won: int = 0
 	var lost: int = 0
@@ -219,6 +222,7 @@ func _init() -> void:
 		if works != null:
 			works.hear(sim, events, series)
 		for event: SimEvent in events:
+			guardians.hear(event, sim.expedition.battle)
 			match event.kind:
 				SimEvent.Kind.UPGRADE_BOUGHT:
 					cheapest_price = _cheapest_price(sim)
@@ -325,6 +329,7 @@ func _init() -> void:
 		"level_hours": series.level_hours,
 		"state_hash": sim.state_hash(),
 		"champions": champions,
+		"guardians": guardians.won,
 	}
 	if options.has("series"):
 		summary["series"] = series.rows
@@ -552,6 +557,43 @@ func _options() -> Dictionary[String, String]:
 func _option(options: Dictionary[String, String], name: String, fallback: String) -> String:
 	var value: String = options.get(name, fallback)
 	return value
+
+
+## What the heroes took in the guardian fights they won, by the guardian's id.
+class GuardianBook:
+	## By id: "won" (fights), "taken" (damage that got through) and "by_signature" (the part of it
+	## dealt by an ability or by a status the guardian left).
+	var won: Dictionary[String, Dictionary] = {}
+	var _credit: AbilityCredit = AbilityCredit.new()
+	## The guardian being fought and what was taken so far, "" and nothing outside such a fight.
+	var _id: String = ""
+	var _taken: int = 0
+	var _by_signature: int = 0
+
+	## Hears [param event], drained with [param battle] as the step left it.
+	func hear(event: SimEvent, battle: Battle) -> void:
+		_credit.observe(event)
+		match event.kind:
+			SimEvent.Kind.ENCOUNTER_STARTED:
+				_id = ""
+				_taken = 0
+				_by_signature = 0
+				if battle != null and Content.monster(battle.monsters[0].def_id).guardian:
+					_id = String(battle.monsters[0].def_id)
+			SimEvent.Kind.HIT:
+				if _id == "" or event.target_id >= Expedition.FIRST_MONSTER_ID:
+					return
+				_taken += event.amount
+				if _credit.key() != "":
+					_by_signature += event.amount
+			SimEvent.Kind.ENCOUNTER_ENDED:
+				if _id != "" and event.flag:
+					var row: Dictionary = won.get(_id, {"won": 0, "taken": 0, "by_signature": 0})
+					row["won"] += 1
+					row["taken"] += _taken
+					row["by_signature"] += _by_signature
+					won[_id] = row
+				_id = ""
 
 
 ## The --gather player: where it went to gather, and what for.

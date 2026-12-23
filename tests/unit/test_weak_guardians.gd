@@ -3,7 +3,7 @@ extends ColonyTest
 ## before_each sees the data's own numbers.
 
 ## The Slime King's health and damage as the data has them.
-const KING := Vector2i(19_000, 50)
+const KING := Vector2i(19_000, 42)
 
 ## The Slime King's numbers as each before_each saw them, in order.
 var _seen: Array[Vector2i] = []
@@ -31,7 +31,7 @@ func test_b_the_next_test_starts_with_the_data_numbers() -> void:
 	var next: Vector2i = _seen.back()
 	assert_eq(next, KING, "before_each saw the data's numbers again")
 	var maw: MonsterDef = Content.monster(&"deep_maw")
-	assert_eq(Vector2i(maw.max_health, maw.damage), Vector2i(400_000, 260), "every guardian")
+	assert_eq(Vector2i(maw.max_health, maw.damage), Vector2i(400_000, 210), "every guardian")
 
 
 func test_c_a_before_all_puts_them_back_itself() -> void:

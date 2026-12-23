@@ -20,7 +20,8 @@ const ROUTE_HASH: String = "cacbae58e5bbc4fe8db95b903945d3e775fac9db988ffd8542cd
 ## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
 ## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
 ## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
-const QUIET_HASHES: Dictionary[int, int] = {3: 3268117980, 8: 3780539112}
+## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
+const QUIET_HASHES: Dictionary[int, int] = {3: 3268117980, 8: 276641267}
 const QUIET_TICKS: int = 6000
 ## The keys of a save before this spec, the side path order spec 096 added and the bench and
 ## artifacts spec 112 added, the wardrobe spec 230 added, the resources gathered spec 223 added,

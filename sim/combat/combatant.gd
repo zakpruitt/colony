@@ -45,7 +45,8 @@ var strike_tick: int = -1
 var ready_tick: int = 0
 
 ## What this fighter does beyond its strike, in the order that breaks a tie between actions ready
-## as long as each other: a hero's loadout, in its class's order; empty for a monster.
+## as long as each other: a hero's loadout, in its class's order; for a monster its
+## [member MonsterDef.abilities], none for most.
 var abilities: Array[AbilityDef] = []
 ## Set by the battle: the action being wound up, or null for an ordinary strike.
 var pending_action: AbilityDef = null
@@ -109,6 +110,10 @@ static func from_monster(def: MonsterDef, monster_level: int, combatant_id: int)
 	c.max_health = roundi(def.max_health * scale)
 	c.damage = roundi(def.damage * scale)
 	c.heal_power = 0
+	for ability_id: StringName in def.abilities:
+		var ability: AbilityDef = Content.ability(ability_id)
+		if ability != null:
+			c.abilities.append(ability)
 	c._set_common(
 		def.armor,
 		def.crit_chance,

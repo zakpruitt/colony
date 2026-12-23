@@ -28,11 +28,11 @@ const AWAY: Vector2 = Vector2(320, 200)
 ## Re-recorded by spec 227, whose kills pay more as an area's mastery grows (its own part left out).
 ## Re-recorded by spec 229, whose XP curve, guardians and prices are fitted to the hours.
 ## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
+## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
 const HASHES_BEFORE: Dictionary = {
-	3:
-	[632200999, 1247811169, 2970621035, 2888082730, 1307865355, 1105479432, 3817658764, 305518960],
+	3: [632200999, 1247811169, 2970621035, 883274323, 4036935155, 14891490, 768699544, 2552691412],
 	11:
-	[3972722939, 3420760265, 1953018175, 2189531644, 2079311128, 2643928036, 2422242579, 603919924],
+	[3972722939, 3420760265, 1953018175, 919363160, 5901688, 2999919135, 1169013729, 1017413783],
 }
 ## R10: minutes the Mossy-only party plays, and the most it may then take to hold clay.
 const MOSSY_MINUTES: float = 30.0
