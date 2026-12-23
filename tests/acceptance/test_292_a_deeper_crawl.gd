@@ -32,11 +32,11 @@ func _dressed(view: LabyrinthView, stage: int) -> AmbienceLevel:
 
 
 ## Stage 2 of [param area], dressed.
-func _one(area: StringName) -> AmbienceLevel:
+func _second_stage(area: StringName) -> AmbienceLevel:
 	return _dressed(zoned_view(winding_labyrinth(1, AreaTravel.label(area)), 2, area), 2)
 
 
-static func _of(level: AmbienceLevel, kind: StringName) -> Array[AmbienceMote]:
+static func _motes_of(level: AmbienceLevel, kind: StringName) -> Array[AmbienceMote]:
 	var found: Array[AmbienceMote] = []
 	for mote: AmbienceMote in level.motes:
 		if mote.kind == kind:
@@ -93,7 +93,7 @@ func test_r1_something_lies_behind_the_wall() -> void:
 	)
 	for band: int in AREAS.size():
 		assert_gt(many[band], SEEDS * STAGES, "%s: holes to see through" % AREAS[band])
-	var backdrop: AmbienceBackdrop = _one(AREAS[0]).backdrop
+	var backdrop: AmbienceBackdrop = _second_stage(AREAS[0]).backdrop
 	backdrop.look_from(Vector2.ZERO)
 	backdrop.look_from(Vector2(100, 0))
 	var moved: float = -backdrop.shift.x
@@ -154,7 +154,7 @@ func test_r2_each_areas_walls_are_worked() -> void:
 
 func test_r3_light_catches_the_rock() -> void:
 	for area: StringName in AREAS:
-		var level: AmbienceLevel = _one(area)
+		var level: AmbienceLevel = _second_stage(area)
 		var tone: DeepglowTone = Deepglow.of_area(area)
 		var allowed: Array[Color] = [Deepglow.ramp(area)[5], tone.dim, tone.colour]
 		for torch: AmbienceProp in level.torches:
@@ -190,13 +190,13 @@ func test_r3_light_catches_the_rock() -> void:
 		caught.lit = true
 		caught.light.swell = 1.0
 		level.relit()
-		assert_eq(_of(level, &"ember").size(), 0, "%s: lit at once, no burst" % area)
+		assert_eq(_motes_of(level, &"ember").size(), 0, "%s: lit at once, no burst" % area)
 		caught.lit = false
 		level.relit()
 		caught.lit = true
 		caught.light.swell = 0.2
 		level.relit()
-		assert_gt(_of(level, &"ember").size(), 3, "%s: catching, a burst" % area)
+		assert_gt(_motes_of(level, &"ember").size(), 3, "%s: catching, a burst" % area)
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -205,8 +205,8 @@ func test_r3_light_catches_the_rock() -> void:
 func test_r4_each_area_has_its_own_air() -> void:
 	var colours: Dictionary[Color, StringName] = {}
 	for area: StringName in AREAS:
-		var level: AmbienceLevel = _one(area)
-		var air: Array[AmbienceMote] = _of(level, &"dust")
+		var level: AmbienceLevel = _second_stage(area)
+		var air: Array[AmbienceMote] = _motes_of(level, &"dust")
 		assert_eq(
 			air.size(), level._rooms.size() * AmbienceLevel.DUST_PER_TORCH, "%s: as much" % area
 		)
@@ -239,7 +239,7 @@ func test_r4_each_area_has_its_own_air() -> void:
 
 
 func test_r5_the_cave_answers_the_party() -> void:
-	var crypt: AmbienceLevel = _one(&"old_crypt")
+	var crypt: AmbienceLevel = _second_stage(&"old_crypt")
 	var candle: AmbienceProp = null
 	for prop: AmbienceProp in crypt.stirs._unlit:
 		candle = prop
@@ -255,7 +255,7 @@ func test_r5_the_cave_answers_the_party() -> void:
 	_walk_past(crypt, by_it)
 	assert_eq(crypt.stirs.candles.size(), lit, "it stays lit")
 
-	var moss: AmbienceLevel = _one(&"mossy_hollow")
+	var moss: AmbienceLevel = _second_stage(&"mossy_hollow")
 	var mushroom: AmbienceProp = null
 	for prop: AmbienceProp in moss.stirs._things:
 		if prop.name == &"mushroom":
@@ -273,7 +273,7 @@ func test_r5_the_cave_answers_the_party() -> void:
 	moss.motes.clear()
 	moss.stir(at + Vector2(900, 0))
 	_walk_past(moss, at)
-	assert_gt(_of(moss, &"fleck").size(), 0, "its spores go up")
+	assert_gt(_motes_of(moss, &"fleck").size(), 0, "its spores go up")
 
 	moss.motes.clear()
 	var span: Vector2 = moss._spans[0]
@@ -354,7 +354,7 @@ func test_r7_footfalls() -> void:
 	for i: int in 900:
 		_hurry()
 		_play_frame()
-		flecks = maxi(flecks, _of(level, &"fleck").size())
+		flecks = maxi(flecks, _motes_of(level, &"fleck").size())
 	assert_gt(flecks, 0, "the party walking the stage throws up its ground")
 
 
@@ -365,7 +365,7 @@ func test_r8_the_same_seed_draws_the_same_stage() -> void:
 	for area: StringName in AREAS:
 		var made_of: Array[Array] = []
 		for i: int in 2:
-			var level: AmbienceLevel = _one(area)
+			var level: AmbienceLevel = _second_stage(area)
 			var made: Array = []
 			for piece: AmbienceBackdrop.Piece in level.backdrop.holes + level.backdrop.works:
 				made.append([piece.at, piece.flip, piece.texture.region])
@@ -376,7 +376,7 @@ func test_r8_the_same_seed_draws_the_same_stage() -> void:
 			made_of.append(made)
 		assert_gt(made_of[0].size(), 5, "%s: something to compare" % area)
 		assert_eq(made_of[0], made_of[1], "%s: drawn the same twice" % area)
-		var still: AmbienceLevel = _one(area)
+		var still: AmbienceLevel = _second_stage(area)
 		var painted: int = still.repaints
 		for i: int in 60:
 			still.stir(Vector2(i * 4, 0))
