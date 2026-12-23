@@ -382,3 +382,10 @@ func test_r8_the_same_seed_draws_the_same_stage() -> void:
 			still.stir(Vector2(i * 4, 0))
 			still.advance(DELTA)
 		assert_eq(still.repaints, painted, "%s: no wall painted again" % area)
+	var dropped := AmbienceLevel.new()
+	dropped.begin(zoned_view(winding_labyrinth(1), STAGE, AREAS[0]), STAGE)
+	dropped.work(12)
+	assert_false(dropped.is_built(), "a stage dropped half placed")
+	var wall: AmbienceBackdrop = dropped.backdrop
+	dropped.free()
+	assert_false(is_instance_valid(wall), "leaves nothing behind")

@@ -318,6 +318,7 @@ func _start(view: LabyrinthView, level: LabyrinthLevel) -> void:
 	exposure = _map.exposure
 	backdrop = AmbienceBackdrop.new(_band, _seed, _map)
 	backdrop.kept = AmbienceWays.kept(view, level)
+	add_child(backdrop)  # at once: a level dropped half placed frees it
 	_top = _map.top()
 	_rows = _map.rows()
 	_mote_cap = MAX_MOTES * _rows / Labyrinth.LEVEL_HEIGHT
@@ -395,7 +396,7 @@ func _add_layers() -> void:
 	_buried.show_behind_parent = true
 	_buried.draw.connect(_draw_buried)
 	add_child(_buried)
-	add_child(backdrop)
+	move_child(_buried, 0)
 	_motes_layer = Node2D.new()
 	_motes_layer.name = "Motes"
 	_motes_layer.draw.connect(_draw_motes)
