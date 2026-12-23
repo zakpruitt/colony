@@ -27,7 +27,9 @@ comes to. It changes only what is drawn: the journey takes as long and ends as i
 - **R3. The words stay, smaller.** "Leaving <area>" for the first half and the arrival's name for the
   second still show, over the scene, where today's title is. The place plate and the map say what they
   say today.
-- **R4. It begins and ends as today.** The screen still dims over `ZoneCrossing.FADE_SECONDS` at the
+- **R4. It begins and ends as today.** (With R2: the screen dims to black as today, the dark then lifts
+  off the passage, and it closes again just before the arrival without a wholly black frame, so the new
+  area opens from the dark as today.) The screen still dims over `ZoneCrossing.FADE_SECONDS` at the
   start and opens over `OPEN_SECONDS` on the arrival, and the first frame after the opening is the new
   area's stage as today. `ZoneCrossing.darkness()` and `title()` keep their meaning for a change of
   stage and a revival, which this spec does not touch.
@@ -38,7 +40,7 @@ comes to. It changes only what is drawn: the journey takes as long and ends as i
 - **R6. It costs no stutter.** Building the scene takes no frame over 8 ms in `python tools/dev.py perf`
   on a run that journeys, and the scene is let go on arrival.
 - **R7. The showcase and the wiki show it.** The showcase's `journey` moment shows the scene, and the
-  wiki's page on areas says and shows what a journey looks like.
+  wiki's page on areas and travel (`loop.html`) says and shows what a journey looks like.
 
 ## Interfaces
 
@@ -84,7 +86,9 @@ seconds of it is pleasant to watch.
   `test_053*`, `test_080_frame_pieces.gd`, `test_099_the_unseen_stage_is_black.gd`,
   `test_198_a_kills_frame_fits.gd` and `test_076_one_pool_for_effects.gd` where one pins the black of a
   journey, a listener's place or a `catching_up()` caller
-- `docs/architecture.md`, `docs/guides/world.md`, `docs/wiki/levels.html` and its media
+- `docs/architecture.md`, `docs/guides/world.md`, `docs/wiki/loop.html` (the wiki's page on areas and travel) and its media;
+  `tools/wiki_media.py` and `tools/godot/wiki_scene.gd` for the one row and the one stage that retake it
+  (spec 263 also edits `wiki_scene.gd`: keep the change to the new stage)
 
 Not `game/hud/hud.gd`, `game/ui/ui_root.gd`, `game/main.gd` or `game/world_view.gd`: spec 263 is
 changing them.
