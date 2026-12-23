@@ -1,8 +1,9 @@
 # 287 — Requests and the trader
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, third round
 - **Depends on:** 273, 280, 283, 284, 285, 286
+- **Pull request:** [#288](https://github.com/zakpruitt/colony/pull/288)
 
 ## Intent
 
