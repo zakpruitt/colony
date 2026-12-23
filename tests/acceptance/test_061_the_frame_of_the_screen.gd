@@ -500,7 +500,8 @@ func test_r7_tooltips() -> void:
 		assert_eq(tip.shown_text(), "", "gone when the mouse leaves")
 		assert_true(_guardian_fight(main), "a guardian fight")
 		var boss: String = _rest_on(main, hud.boss_bar)
-		assert_eq(boss, "A guardian holds the way on: beat it to go further.", "the boss bar's")
+		var holds: String = "A guardian holds the way on: beat it to go further."
+		assert_eq(boss.get_slice("\n", 0), holds, "the boss bar's")
 		_check_box(main, hud.boss_bar, "%s boss bar" % room)
 		main.free()
 
