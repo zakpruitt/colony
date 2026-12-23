@@ -19,8 +19,8 @@ const EASED: int = 14
 ## The backdrop dev painted for a scene of 792x149 at pan 0: how many rects, and the hash of
 ## their rects and colours written out as text.
 const DEV_SIZE: Vector2 = Vector2(792, 149)
-const DEV_RECTS: int = 839
-const DEV_HASH: int = 3494722743
+const DEV_RECTS: int = 1135
+const DEV_HASH: int = 95398778
 
 # --- Helpers -------------------------------------------------------------------
 

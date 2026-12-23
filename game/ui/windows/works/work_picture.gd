@@ -5,7 +5,9 @@ extends Control
 ## line.
 
 ## The dusk behind it, from the top down.
-const DUSK: Array[StringName] = [&"fill", &"old_crypt_1", &"old_crypt_2", &"old_crypt_3", &"old_crypt_4"]
+const DUSK: Array[StringName] = [
+	&"fill", &"old_crypt_1", &"old_crypt_2", &"old_crypt_3", &"old_crypt_4"
+]
 ## How much stronger its light is than in the camp, where many lights meet.
 const CLOSER: float = 1.5
 
