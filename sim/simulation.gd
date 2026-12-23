@@ -138,6 +138,12 @@ func set_destination(area_id: StringName, stage: int) -> void:
 	expedition.travel.ask(area_id, stage)
 
 
+## Calls off a destination asked for that the party has not left for yet: it stays in the area it
+## is in. A journey under way goes on.
+func cancel_destination() -> void:
+	expedition.travel.call_off()
+
+
 ## Every event since the last call, oldest first, each stamped with its tick.
 func drain_events() -> Array[SimEvent]:
 	var drained: Array[SimEvent] = _events

@@ -566,8 +566,8 @@ func _count_waits() -> void:
 
 
 ## Notes that [param event] may have moved what waits: a trip ended or collected, a workshop's
-## batch or level, a stage raised, a draught poured or spent, or a resource a batch takes gained
-## or spent.
+## batch or level, a stage raised, a draught poured or spent, a request handed in, a trade made,
+## or a resource a batch takes gained or spent.
 func _note_waits(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.RESOURCE_GAINED:
 		_waits_stale = _waits_stale or _batch_inputs.has(event.target_id)
@@ -882,6 +882,8 @@ func _rule() -> ColorRect:
 func _on_sim_event(event: SimEvent) -> void:
 	if board != null and BoardTab.moves_pay(event.kind):
 		board.pay_moved()
+	if event.kind == SimEvent.Kind.REQUEST_PAID or event.kind == SimEvent.Kind.TRADE_DONE:
+		_note_waits(event)  # both give what the works take
 	if event.kind == SimEvent.Kind.PARTY_WIPED or BoardTab.hears(event.kind):
 		_heard_aside(event)
 		return
