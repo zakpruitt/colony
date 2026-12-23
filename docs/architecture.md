@@ -1884,11 +1884,13 @@ change of the four need nothing of their own.
   the way a front goes back along the view from ahead: `journey_passage.gdshader` uncovers the new rock in
   dither behind it, and the lamps go out and catch one by one.
 - **When.** It is made `PARTS` parts a frame from the frame the party leaves, shown once
-  `ZoneCrossing` is black and the dimming is over, and freed on arrival. `ZoneCrossing.update` is told
+  `ZoneCrossing` is black, the dimming is over and it is whole (after a stall the screen waits in the dark
+  for it: nothing is ever made at once), and freed on arrival. Picked up past half way, it starts in the
+  light of the area ahead. `ZoneCrossing.update` is told
   when it shows: the dark then lifts, and closes again over the last half second. With no passage shown
   the screen stays black, as in a sync that catches up, which lets the passage go and makes nothing.
-- **Turned on the way**, the party walks on. A front under way goes on to its end; then the area whose light
-  the party is in is the one left, and the new destination's side is made ahead of it.
+- **Turned on the way**, the party walks on. A front under way goes on to its end at its own pace; then
+  the area ahead's side becomes the one the party is in, the other is freed, and the new destination's is made.
 
 ## A stage's view is built ahead
 

@@ -48,11 +48,14 @@ var _part: Part = Part.ROCK
 var _at: int = 0
 var _torches: Array[AmbienceProp] = []
 var _props: Array[AmbienceProp] = []
+## The torches, then the props, once all are made.
+var _all: Array[AmbienceProp] = []
 var _lamps: Array[Lamp] = []
 var _backdrop: AmbienceBackdrop
 var _dresser: AmbienceDresser
 var _rock_material := ShaderMaterial.new()
 var _thing_material := ShaderMaterial.new()
+var _materials: Array[ShaderMaterial] = [_rock_material, _thing_material]
 var _things: Node2D
 var _glow: Node2D
 
@@ -63,7 +66,7 @@ func _init(shown_look: ZoneLook, area_id: StringName, map: AmbienceOpenMap) -> v
 	area = area_id
 	name = "Passage"
 	_map = map
-	for material_made: ShaderMaterial in [_rock_material, _thing_material]:
+	for material_made: ShaderMaterial in _materials:
 		material_made.shader = SHADER
 		material_made.set_shader_parameter(&"width", FRONT)
 	if area != PropLight.HOME:
@@ -87,20 +90,16 @@ func work(parts: int) -> int:
 	return done
 
 
-## Makes everything not yet made, at once; returns how many parts that was.
-func finish() -> int:
-	var done: int = 0
-	while _part != Part.DONE:
-		_make_next()
-		done += 1
-	return done
+## True once every part is made.
+func is_whole() -> bool:
+	return _part == Part.DONE
 
 
 ## Burns on to [param time] seconds, with the front at world column [param front] and the party
 ## walking [param facing] (1 right, -1 left): what is past the front has come on if this is the
 ## area [param ahead], or gone out if it is the one left. Call it once the passage is whole.
 func advance(time: float, front: float, facing: int, ahead: bool) -> void:
-	for material_made: ShaderMaterial in [_rock_material, _thing_material]:
+	for material_made: ShaderMaterial in _materials:
 		material_made.set_shader_parameter(&"fronted", ahead)
 		material_made.set_shader_parameter(&"front", front)
 		material_made.set_shader_parameter(&"facing", float(facing))
@@ -117,7 +116,7 @@ func advance(time: float, front: float, facing: int, ahead: bool) -> void:
 			lamp.light.swell = share
 			lamp.light.advance(time)
 	var stepped: bool = false
-	for prop: AmbienceProp in _torches + _props:
+	for prop: AmbienceProp in _all:
 		var frame: int = prop.frame
 		prop.advance(time)
 		stepped = stepped or prop.frame != frame
@@ -214,7 +213,8 @@ static func _shifts(x: float) -> Array[float]:
 
 
 func _list_lamps() -> void:
-	for prop: AmbienceProp in _torches + _props:
+	_all = _torches + _props
+	for prop: AmbienceProp in _all:
 		if prop.frames.is_empty():
 			continue
 		for shift: float in _shifts(prop.rect.position.x):
@@ -265,13 +265,13 @@ func _lay_chunk(index: int) -> void:
 		for x: int in range(first, first + CHUNK):
 			for part: String in _tile_parts(Vector2i(x, y), solid):
 				parts.append(LabyrinthTiles.coords(sheet, part).x)
-				places.append(Vector2(x, y) * TILE)
+				places.append(Vector2(x - first, y) * TILE)
 	var source: int = LabyrinthTiles.source(sheet)
 	var atlas: TileSetAtlasSource = LabyrinthTiles.tile_set().get_source(source)
 	for shift: float in _shifts(first * TILE):
 		var chunk := Node2D.new()
 		chunk.name = "Rock%d" % get_child_count()
-		chunk.position.x = shift
+		chunk.position.x = first * TILE + shift
 		chunk.material = _rock_material
 		chunk.draw.connect(_draw_rock.bind(chunk, atlas.texture, parts, places))
 		add_child(chunk)
@@ -330,7 +330,7 @@ func _draw_things() -> void:
 		if lamp.prop.sheen != null and lamp.share > 0.0:
 			_things.draw_set_transform(Vector2(lamp.shift, 0.0))
 			_things.draw_texture(lamp.prop.sheen, lamp.prop.sheen_at)
-	for prop: AmbienceProp in _torches + _props:
+	for prop: AmbienceProp in _all:
 		if prop.texture == null:
 			continue
 		for shift: float in _shifts(prop.rect.position.x):

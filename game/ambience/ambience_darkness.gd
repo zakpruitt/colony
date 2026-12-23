@@ -35,6 +35,8 @@ var seen: Texture2D
 var _view_rect: Rect2
 ## The lights handed over last, and each one's place, reach and core then (x, y, radius, core).
 var _given: Array[AmbienceLight] = []
+## The glow of each stratum between two places ([method set_between]), kept to be filled again.
+var _blend: Array[Vector4] = []
 var _places: PackedVector4Array = []
 ## The lights the shaders take now, and their shapes and colours as the shaders read them.
 var _near: Array[AmbienceLight] = []
@@ -121,10 +123,9 @@ func set_between(from: ZoneLook, to: ZoneLook, share: float) -> void:
 	var blend: Color = AmbienceMood.band_glow(from.band).lerp(
 		AmbienceMood.band_glow(to.band), share
 	)
-	var tints: Array[Vector4] = []
-	tints.resize(LabyrinthTiles.STRATA.size())
-	tints.fill(Vector4(blend.r, blend.g, blend.b, 1.0))
-	_glow.set_shader_parameter(&"glow_tint", tints)
+	_blend.resize(LabyrinthTiles.STRATA.size())
+	_blend.fill(Vector4(blend.r, blend.g, blend.b, 1.0))
+	_glow.set_shader_parameter(&"glow_tint", _blend)
 
 
 ## Blacks out what the party has not seen: [param map] holds one pixel per tile, how near that

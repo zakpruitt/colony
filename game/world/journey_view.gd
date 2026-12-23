@@ -11,11 +11,11 @@ extends Node2D
 ## [method place_of] and the camera rides with them.
 ##
 ## It is made a few parts a frame ([constant PARTS]) while the screen dims, shown once the screen
-## is dark, and freed on arrival. One [JourneyPassage] is drawn for the area left and, over it, one
-## for the area ahead, which takes its place as a front passes along the view in the middle of the
-## way ([member _sweep]). Turned to another area, the party walks on: a change under way is
-## finished, and the new area is then the one ahead. While the world catches up there is no
-## passage: nothing is made, and the stage shows, in the dark.
+## is dark and it is whole, and freed on arrival. One [JourneyPassage] is drawn for the area left
+## and, over it, one for the area ahead, which takes its place as a front passes along the view in
+## the middle of the way ([member _sweep]). Turned to another area, the party walks on: a change
+## under way is finished, and the new area is then the one ahead. While the world catches up there
+## is no passage: nothing is made, and the stage shows, in the dark.
 
 ## The passage's first world row and how many it has, and the row the party's feet are in.
 const TOP_ROW: int = -64
@@ -37,8 +37,10 @@ const TURN_TO: float = 0.64
 ## How far ahead of the leader the front starts and how far behind it ends, in pixels: past the
 ## view's edges, and past the reach of a lamp beyond them.
 const REACH: float = 460.0
-## The most of the way left that the front closes in a frame when it has fallen behind.
-const HURRY: float = 0.25
+## How many times its own pace a change goes at most when the clock is ahead of it, and the share of
+## the change it may be behind by before it hurries (as much again, and it goes its fastest).
+const LATE: float = 3.0
+const LATE_FROM: float = 0.05
 
 ## Parts made by every journey, for tests.
 static var built: int = 0
@@ -49,7 +51,7 @@ var walked: float = 0.0
 var _world: World
 var _map: AmbienceOpenMap
 var _leaving: JourneyPassage
-## The area ahead, or null once the party is wholly in its light.
+## The area ahead, or null while the party is wholly in the light of the one it goes to.
 var _arriving: JourneyPassage
 var _darkness: AmbienceDarkness
 var _shown: bool = false
@@ -72,7 +74,8 @@ func is_shown() -> bool:
 	return _shown
 
 
-## How far the area ahead has taken the place of the one left, 0 to 1.
+## How far the area ahead has taken the place of the one left, 0 to 1; 0 again once it has, as it
+## is then the one the party walks in.
 func swept() -> float:
 	return _sweep
 
@@ -85,14 +88,15 @@ func follow(delta: float, catching_up: bool) -> void:
 	if run.state != Expedition.State.JOURNEYING or catching_up:
 		_let_go()
 		return
-	if _map == null:
-		_begin()
 	var left: float = run.travel.arrive_tick - _world.simulation.tick
 	var gone: float = AreaTravel.JOURNEY_SECONDS - left / Simulation.TICKS_PER_SECOND
+	if _map == null:
+		_begin(run, gone > AreaTravel.JOURNEY_SECONDS / 2.0)
 	_head_for(run)
 	_work()
 	if not _shown:
-		if _world.crossing.darkness() >= 1.0 and gone >= ZoneCrossing.FADE_SECONDS:
+		var dimmed: bool = _world.crossing.darkness() >= 1.0 and gone >= ZoneCrossing.FADE_SECONDS
+		if dimmed and _leaving.is_whole():
 			_show()
 		return
 	walked += World.WALK_SPEED * GamePace.RATE * delta
@@ -128,11 +132,10 @@ func light_up(delta: float) -> void:
 	_lights.append(_party_light)
 	_leaving.advance(_time, front, _facing, false)
 	_leaving.lit_lights(_lights)
-	if _arriving != null and _sweep > 0.0:
-		_arriving.visible = true
+	if _sweep > 0.0:
 		_arriving.advance(_time, front, _facing, true)
 		_arriving.lit_lights(_lights)
-		_darkness.set_between(_leaving.look, _arriving.look, _sweep)
+	_dress()
 	var size: Vector2 = _world.get_viewport_rect().size / _world.camera.zoom
 	_darkness.show_lights(Rect2(_world.camera.position - size / 2.0, size), _lights)
 
@@ -147,14 +150,18 @@ func light_at(at: Vector2) -> Color:
 	if not _shown:
 		return Color.BLACK
 	var tile := Vector2i((at / World.TILE).floor())
-	return AmbienceMood.light_at(at, _lights, _map.exposure_at(tile), _leaving.look)
+	var exposure: float = _map.exposure_at(tile)
+	var light: Color = AmbienceMood.light_at(at, _lights, exposure, _leaving.look)
+	if _sweep <= 0.0:
+		return light
+	return light.lerp(AmbienceMood.light_at(at, _lights, exposure, _arriving.look), _sweep)
 
 
-## The world column the front is at: off the strip before a change begins and once it is over.
+## The world column the front is at: off the strip while no change is under way.
 func _front() -> float:
 	var ahead: float = lerpf(REACH, -REACH, _sweep)
-	if _sweep <= 0.0 or _sweep >= 1.0:
-		ahead = (1.0 - 2.0 * _sweep) * WorldCamera.BAND_WIDTH
+	if _sweep <= 0.0:
+		ahead = WorldCamera.BAND_WIDTH
 	return _place(0).x + ahead * _facing
 
 
@@ -168,9 +175,14 @@ func _place(rank: int) -> Vector2:
 # --- Making it -----------------------------------------------------------------
 
 
-func _begin() -> void:
+## Begins the passage; [param late] (picked up past the middle of the way), in the light of the area
+## [param run] is going to from the start.
+func _begin(run: Expedition, late: bool) -> void:
 	_map = AmbienceOpenMap.of_columns(TOP_ROW, ROWS, _ceilings(), FLOOR_ROW)
-	_leaving = _passage(_world.labyrinth_view.zone_look(), _world.labyrinth_view.area)
+	if late:
+		_leaving = _passage(_look_ahead(run), run.area)
+	else:
+		_leaving = _passage(_world.labyrinth_view.zone_look(), _world.labyrinth_view.area)
 	_leaving.visible = true
 	_darkness = AmbienceDarkness.new()
 	_darkness.z_index = Ambience.DARKNESS_Z
@@ -213,17 +225,19 @@ func _passage(look: ZoneLook, area: StringName) -> JourneyPassage:
 
 ## Makes the area [param run] is going to the one ahead, once no change to another is under way.
 func _head_for(run: Expedition) -> void:
-	var ahead: StringName = _arriving.area if _arriving != null else &""
-	if ahead == run.area or (_sweep > 0.0 and _sweep < 1.0):
+	var ahead: StringName = _arriving.area if _arriving != null else _leaving.area
+	if ahead == run.area or _sweep > 0.0:
 		return
-	if _arriving != null and _sweep >= 1.0:
-		_leaving.free()
-		_leaving = _arriving
-		_darkness.set_zone(_leaving.look)
-	elif _arriving != null:
+	if _arriving != null:
 		_arriving.free()
-	_sweep = 0.0
-	_arriving = _passage(ZoneLook.of(run.area, run.travel.journey_stage(run)), run.area)
+		_arriving = null
+	if run.area != _leaving.area:
+		_arriving = _passage(_look_ahead(run), run.area)
+
+
+## How the stage [param run] is on its way to looks.
+static func _look_ahead(run: Expedition) -> ZoneLook:
+	return ZoneLook.of(run.area, run.travel.journey_stage(run))
 
 
 func _work() -> void:
@@ -239,15 +253,7 @@ func _work() -> void:
 	built += done
 
 
-## Makes whatever is left of [param passage] at once.
-func _finish(passage: JourneyPassage) -> void:
-	while not _map.is_whole():
-		_work()
-	built += passage.finish()
-
-
 func _show() -> void:
-	_finish(_leaving)
 	_shown = true
 	walked = 0.0
 	_facing = PartyPlaces.world_facing(_world.simulation.expedition)
@@ -272,23 +278,28 @@ func _stand_up() -> void:
 		fallen.revived(FallenParty.STAND_SECONDS)
 
 
-## Moves the front on with the share of the way gone, [param step] being this frame's share. A
-## front the clock has left behind (the party has turned) goes on to its end.
+## Moves the front on with the share of the way gone, [param step] being this frame's share. Once
+## begun a change goes on to its end at a journey's own pace, wherever the clock is (the party may
+## have turned); one the clock is ahead of is faster, up to [constant LATE] times.
 func _change(share: float, step: float) -> void:
 	var due: float = clampf((share - TURN_FROM) / (TURN_TO - TURN_FROM), 0.0, 1.0)
-	if _sweep > due:
-		due = 1.0
-	if due <= _sweep:
+	if _arriving == null or not _arriving.is_whole() or maxf(due, _sweep) <= 0.0:
 		return
-	_finish(_arriving)
-	var pace: float = step / (TURN_TO - TURN_FROM)
-	_sweep = move_toward(_sweep, due, maxf(pace, (due - _sweep) * HURRY))
-	if _sweep >= 0.5:
-		_dress(_arriving.area)
+	var behind: float = clampf((due - _sweep) / LATE_FROM - 1.0, 0.0, 1.0)
+	_sweep = minf(_sweep + step / (TURN_TO - TURN_FROM) * lerpf(1.0, LATE, behind), 1.0)
+	_arriving.visible = true
+	_darkness.set_between(_leaving.look, _arriving.look, _sweep)
+	if _sweep >= 1.0:
+		_leaving.free()
+		_leaving = _arriving
+		_arriving = null
+		_sweep = 0.0
+		_darkness.set_zone(_leaving.look)
 
 
-## Gives one hero a frame the rim of light of [param area].
-func _dress(area: StringName) -> void:
+## Gives one hero a frame the rim of light of the area whose light the party is in.
+func _dress() -> void:
+	var area: StringName = _arriving.area if _sweep >= 0.5 else _leaving.area
 	for hero: Hero in _world.simulation.party.heroes:
 		var sprite: CharacterSprite = _world.character(hero.id)
 		if sprite != null and sprite.area != area:
