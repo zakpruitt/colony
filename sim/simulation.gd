@@ -95,6 +95,8 @@ func step() -> void:
 	_events.append_array(run_events)
 	_events.append_array(requests.apply(_tick, run_events))
 	_events.append_array(trader.apply(_tick))
+	if _tick % CampRank.COUNT_EVERY == 0:
+		_count_camp()
 
 
 ## Sets the depth the party heads for (1 or more), from the next tick.
@@ -272,7 +274,13 @@ static func from_save(
 	sim.expedition.side_paths = (
 		PartyOrders.SIDE_PATHS_SAVED.find(side_text) as Expedition.SidePaths
 	)
+	sim._count_camp()
 	return sim
+
+
+## Gives the heroes what the camp's rank now is worth.
+func _count_camp() -> void:
+	upgrades.standing = CampRank.xp_bonus(CampRank.now(self))
 
 
 ## Every reason [param data] cannot be loaded, one line each naming the field;

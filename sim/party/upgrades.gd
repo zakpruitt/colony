@@ -17,6 +17,10 @@ const _HASHED_APART: Array[UpgradeDef.Stat] = [
 	UpgradeDef.Stat.BENCH_XP, UpgradeDef.Stat.FORAGE, UpgradeDef.Stat.AWAY
 ]
 
+## The share more XP the camp's rank gives every hero ([CampRank]), set by the [Simulation]: a
+## factor of its own, so what the XP upgrades and a draught say they give stays true.
+var standing: float = 0.0
+
 var _ranks: Dictionary[StringName, int] = {}
 ## Each stat's multiplier, by [enum UpgradeDef.Stat], kept from its first request until a rank
 ## changes.
@@ -197,9 +201,9 @@ func _most_spare(named: StringName, party: Party, paid: Dictionary[StringName, i
 	return most
 
 
-## The XP a reward of [param base] gives each hero, with the XP upgrades' ranks.
+## The XP a reward of [param base] gives each hero, with the XP upgrades' ranks and the camp's.
 func xp_of(base: int) -> int:
-	return roundi(base * multiplier(UpgradeDef.Stat.XP))
+	return roundi(base * multiplier(UpgradeDef.Stat.XP) * (1.0 + standing))
 
 
 ## The share of the XP each hero going down is given (after the XP upgrades) that each benched

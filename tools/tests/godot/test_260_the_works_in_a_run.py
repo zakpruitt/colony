@@ -16,11 +16,11 @@ import unittest
 
 from test_sim_command import ROOT, run_sim
 
-# Eighteen real hours of seed 2: Ember Deep opens at five, the kiln is built at eight and fires a
-# batch every second look (it holds one), and two batches raise the Beacon's footing.
+# Twenty real hours of seed 3: Ember Deep opens at six, the kiln is built at ten and fires a
+# batch every second look (it holds one), and two batches raise the Beacon's footing at eighteen.
 PLAYER = (
-    "--seed=2",
-    "--minutes=1620",
+    "--seed=3",
+    "--minutes=1800",
     "--buy-upgrades",
     "--spend-talents",
     "--winding",
@@ -30,11 +30,11 @@ PLAYER = (
     "--gather",
     "--series=180",
 )
-HOURS = 18
+HOURS = 20
 WORKS_KEYS = {"trips", "hauled", "salvaged", "batches", "firebrick", "kiln_levels", "beacon_stages"}
-# The sha256 of PLAYER's summary without --works, recorded with dev's code before spec 260 and again
-# for spec 274, whose board posts where the party is: the summary moved in its state_hash alone.
-PLAYER_SHA = "572be0b07ef86aa0ebb969762ea56ae8ae9839ec64ad6ab1cccc6ec4bca6ce55"
+# The sha256 of PLAYER's summary without --works, recorded with spec 288's code, whose camp rank moves
+# every hero's XP.
+PLAYER_SHA = "f59abc7cce281d048eefcc0596bc02ca0f370e6f54fc59373ab88bf60a16e6d1"
 # A batch's firebrick and the Beacon's prices, as data/ holds them.
 BATCH = 10
 PRICES = (20, 120, 300, 720)

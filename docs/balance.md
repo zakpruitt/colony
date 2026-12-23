@@ -2092,3 +2092,25 @@ no tree, the Camp is maxed 1.4% later and every other milestone moves by 1% or l
 
 At first the middle stages asked 40 and 90 and the last 180, and came at 96 and 179 hours on the mean; the
 whole is the same 322 tonics.
+
+## After spec 288: the camp's rank
+
+Each rank of the camp past the first gives every hero 2% more XP. Same command as after spec 274 over 100
+hours, seeds 1, 2 and 3, on 2026-12-23, with and without it. The target was that no milestone comes more than
+10% sooner on the mean.
+
+| Milestone | Without, mean | With, mean | Moved |
+|---|---|---|---|
+| Old Crypt open | 2.11 h | 2.12 h | +0.5% |
+| Ember Deep open | 5.95 h | 6.01 h | +1.1% |
+| The talent tree full | 3.04 h | 2.99 h | -1.8% |
+| The Deep Maw beaten | 13.96 h | 13.38 h | -4.2% |
+| Lowest of the four at level 50 | 19.36 h | 18.69 h | -3.5% |
+| The Camp maxed | 36.87 h | 36.81 h | -0.2% |
+
+The most any milestone moved is Field Medicine maxed, 4.7% sooner, near the start where a few minutes are that.
+Nobody reached level 100 or a maxed Colony in 100 hours with it or without it, so it says nothing of those.
+
+A party that spends no talents and buys by itself meets the first guardian no differently: over seeds 1 to 24 it
+beats the Slime King by game minute 480 on 17 with the bonus and 17 without. Seeds 1 and 5 of spec 036's five
+moved from 400 and 443 to 473 and 468, past its limit of 460, which is 480 now.

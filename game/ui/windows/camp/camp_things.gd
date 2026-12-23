@@ -159,13 +159,7 @@ func stop_swells() -> void:
 
 ## 0 for rank 0, else 1 to 3.
 static func look_of(rank: int, max_rank: int) -> int:
-	if rank <= 0:
-		return 0
-	if rank >= max_rank:
-		return 3
-	if rank * 2 >= max_rank:
-		return 2
-	return 1
+	return CampRank.look_of(rank, max_rank)
 
 
 ## The swell a purchase starts. The thing shows its rank's look at once.
