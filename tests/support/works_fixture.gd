@@ -39,21 +39,6 @@ func _open_tab(main: Main) -> WorksTab:
 	return main.hud.shop.works
 
 
-## The texts of [param tab]'s row, as its buttons stand.
-static func _row_texts(tab: WorksTab) -> Array[String]:
-	var texts: Array[String] = []
-	for button: UiButton in tab.work_buttons:
-		if button.is_visible_in_tree():
-			texts.append(button.text)
-	return texts
-
-
-## The button of [param work] in [param tab]'s row; null when it is not offered.
-static func _button_of(tab: WorksTab, work: StringName) -> UiButton:
-	var at: int = tab.works_offered().find(work)
-	return tab.work_buttons[at] if at >= 0 else null
-
-
 ## The words of each of [param rows], in order.
 static func _away_texts(rows: Array[AwayStory.Row]) -> Array[String]:
 	var texts: Array[String] = []

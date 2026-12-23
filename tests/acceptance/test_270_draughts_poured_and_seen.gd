@@ -64,15 +64,12 @@ func test_r1_on_the_works_tab() -> void:
 	var sim: Simulation = main.simulation
 	var tab: WorksTab = await _open_tab(main)
 	assert_false(tab.works_offered().has(DRAUGHTS), "no Draughts before the apothecary is built")
-	assert_false(_row_texts(tab).has("Draughts"), "no button")
 	var panel: DraughtsPanel = await _draughts_open(main, 18)
 	assert_eq(
 		tab.works_offered(),
 		[KILN, APOTHECARY, DRAUGHTS, &"elder_tree"] as Array[StringName],
 		"after the workshops, before the great works"
 	)
-	var row: Array[String] = ["Kiln", "Apothecary", "Draughts", "The Elder Tree"]
-	assert_eq(_row_texts(tab), row, "the row")
 	assert_eq(tab.chosen(), DRAUGHTS, "chosen")
 	assert_true(panel.is_visible_in_tree(), "its panel shows")
 	_says(panel.heading, "Draughts", UiColours.BONE, "the heading")
@@ -372,10 +369,9 @@ func test_r5_counted() -> void:
 	assert_eq(main.ui.windows.window(ShopWindow.ID).badge, count, "1 more on the Camp button")
 	var tab: WorksTab = await _open_tab(main)
 	assert_eq(shop.tabs.tags[ShopWindow.Page.WORKS].count, 1, "1 on the Works tab")
-	var tag: UiBadge = tab.tag_of(DRAUGHTS)
-	assert_true(tag.is_visible_in_tree(), "the Draughts button carries the tag")
-	assert_eq(tag.count, 1, "with 1")
-	assert_false(tab.tag_of(APOTHECARY).is_visible_in_tree(), "(the apothecary is busy)")
+	assert_eq(tab.chosen(), DRAUGHTS, "the tab opens on what waits")
+	var tile: CampTile = shop.strip.tile_of(DRAUGHTS)
+	assert_true(tile.waits, "the Draught tile is gold")
 	# Poured: nothing waits.
 	main.simulation.draughts.pour(KEEN)
 	_frame(main, 1)
@@ -384,7 +380,7 @@ func test_r5_counted() -> void:
 	main.simulation.works.restore_material(TONIC, 30)
 	_frame(main, 0)
 	assert_eq(shop.works_waiting(), 0, "one running: nothing waits")
-	assert_false(tag.is_visible_in_tree(), "the tag is gone")
+	assert_false(tile.waits, "nor is the tile")
 	main.free()
 	# Short of the price: nothing waits.
 	var short := Simulation.new(7)

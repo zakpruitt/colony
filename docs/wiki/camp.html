@@ -245,11 +245,12 @@ batch fires leaves that batch as long as it was; the next one takes the new time
 batch it has ever fired, and its finish rises at 25, 100 and 400. The kiln, its batches and the store
 are kept in the save.</p>
 <p><strong>The Works tab.</strong> The Camp window's fifth tab is where the workshops are built, raised
-and given batches, and the Beacon raised. Under the tab buttons a row names every work, one button
-each, in the order of the tiles above: <em>Kiln</em>, <em>Apothecary</em>, then <em>Draughts</em>, <em>The Beacon</em> and
-<em>The Elder Tree</em> as they come. The one
-showing is underlined; a workshop whose area is not open yet is dim, and can still be looked at. A work
-that has something waiting carries a gold tag with 1. Under the row stands the chosen work alone. The
+and given batches, draughts are poured and the great works raised, one work at a time. The tiles over the
+tabs choose it: click <em>Kiln</em> and its panel shows, its tile lit. A work with no tile of its own is named
+in a heading instead. The Beacon and the Elder Tree share a tile, so with both to be seen the heading of
+either names both: click the other to go to it. A workshop whose area is still closed has no tile, so until
+both are open the heading names both, the closed one dim. The one not showing carries a gold tag with 1 while
+it waits. The
 tab opens on the first work that waits, else on the one it showed last, else on the first workshop
 whose area is open. Clicking the kiln in the camp opens it on the kiln, the Beacon on the Beacon.</p>
 <p>A workshop's panel reads the same for each, in its own words: the kiln fires (<em>Firing a batch</em>,
@@ -290,7 +291,7 @@ the party can pay for and the heroes it can recruit: each hero back with a haul;
 built, idle and with a batch's worth in the purse (the kiln's clay and embers, the apothecary's
 glowcaps and old bones); and 1 while the Beacon's next stage can be paid. The tab that holds each is
 marked too: the Heroes tab's button with the number of heroes back, the Works tab's with the idle
-workshops and the stage, and in the Works tab's row each work that waits. These marks show with the Camp open, on
+workshops and the stage, and the tile of each work that waits is gold. These marks show with the Camp open, on
 the tab shown as well, and go when there is nothing left to count; the Camp button's tag shows nothing
 while the Camp is open. The "While you were away" report tells the works too: <em>2 heroes came back
 from gathering.</em>, each workshop that made something in its own words (<em>The apothecary brewed 3
@@ -328,8 +329,8 @@ standing right of the cauldron and facing it, working at it every 2.5 seconds wh
 standing easy while it is idle. Point at the apothecary for its level and state (<em>Apothecary,
 Herbalist</em>: <em>Brewing a batch, done in 0:48</em>, or <em>Idle</em>), at the herbalist for
 <em>Keeps the apothecary: a batch takes 1:30</em>; clicking either opens the Works tab on the
-apothecary. A level bought while the Camp is open swells it in its new look. Choosing a work on the
-Works tab's row that stands out of view (the apothecary, or the kiln once you have looked away from it)
+apothecary. A level bought while the Camp is open swells it in its new look. Choosing a work by
+its tile that stands out of view (the apothecary, or the kiln once you have looked away from it)
 glides the camp to it. The apothecary and the herbalist are a first pass of the art.</p>
 <div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The apothecary, level 1: a cauldron under a hide awning" title="Apothecary" style="width:112px;height:88px;background-image:url(sprites/props/camp_apothecary.png);background-position:-0px 0;background-size:1344px 88px"></span></span><figcaption><strong>Apothecary</strong>A cauldron under an awning</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The apothecary, level 2: a drying rack beside it" title="Drying rack" style="width:112px;height:88px;background-image:url(sprites/props/camp_apothecary.png);background-position:-112px 0;background-size:1344px 88px"></span></span><figcaption><strong>Drying rack</strong>Caps and bones drying</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The apothecary, level 3: a timber hut" title="Herbalist" style="width:112px;height:88px;background-image:url(sprites/props/camp_apothecary.png);background-position:-224px 0;background-size:1344px 88px"></span></span><figcaption><strong>Herbalist</strong>A hut with a shelf of jars</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The apothecary, level 4: the cellar" title="Cellar" style="width:112px;height:88px;background-image:url(sprites/props/camp_apothecary.png);background-position:-336px 0;background-size:1344px 88px"></span></span><figcaption><strong>Cellar</strong>A cellar hatch, two cauldrons, a chimney</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The herbalist" title="The herbalist" style="width:64px;height:64px;background-image:url(sprites/keepers/herbalist.png),url(sprites/keepers/herbalist.png),url(sprites/keepers/herbalist.png),url(sprites/keepers/herbalist.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span></span><figcaption><strong>The herbalist</strong>Keeps the apothecary</figcaption></figure></div>
 <h2 id="draughts">Draughts</h2>
@@ -348,15 +349,15 @@ health above the lower maximum is lost. A running draught is kept in the save.</
   <tr><td>Lucky draught</td><td>Gold</td><td>5%</td><td>2 h 40 min</td><td>12</td></tr>
   <tr><td>Wise draught</td><td>XP</td><td>15%</td><td>2 h 40 min</td><td>12</td></tr>
 </table></div>
-<p>Draughts are poured on the Works tab: once the apothecary is built, the row of works gains
-<strong>Draughts</strong>, after the workshops and before the great works. Its panel shows the draught
+<p>Draughts are poured on the Works tab: once the apothecary is built, the
+<strong>Draught</strong> tile opens them. Their panel shows the draught
 running and its real time left at the top right (<code>Keen draught, 1:12 left</code>, or <code>None
 poured</code>), then a row a draught: its picture, its name, what it gives (<code>Damage and healing +10%
 for 2 h 40 min</code>) and a button with its price (<code>12 tonics</code>), gold while the store holds it.
 If you need more tonics, the amount appears under the effect (<code>Needs 10 more tonics</code>). With none
 running one press pours; with one running the first press turns the button to <code>Pour over?</code>
 for 3 seconds, and only a second press in that time pours over the one running. While none runs and the
-store holds twelve tonics, the Camp button, the Works tab and the Draughts button carry a tag.</p>
+store holds twelve tonics, the Camp button and the Works tab carry a tag and the Draught tile is gold.</p>
 <p>While a draught runs, the place plate at the top left carries a small flask in the draught's colour
 and its real time left (<code>1:12</code>); in its last 10 minutes the time turns gold and blinks. A few
 motes of the same colour rise at each hero's feet. Pouring writes a line in the journal (<code>A keen
@@ -439,7 +440,7 @@ hours, most of what the kiln burns, and the rest of the game keeps its pace: no 
 economy moves by more than 2%. The numbers are in <code>docs/balance.md</code>, "After spec 260" and "After spec 274".</p>
 <p>Its light reaches the labyrinth: what each stage does there is on
 <a href="loop.html">The loop</a>, under the stage's black.</p>
-<p><strong>Raising it.</strong> Once the kiln is built, the Works tab's row offers <em>The Beacon</em>,
+<p><strong>Raising it.</strong> Once the kiln is built, its tile opens <em>The Beacon</em> on the Works tab,
 with the number of stages built at the right. Each of the four parts of the track names a stage and
 says what it gives. A lit part with a tick is built. The next part fills as the kiln fires more
 firebrick. Its price button turns gold when you can build it. Later parts stay dim. In the larger
@@ -794,7 +795,7 @@ a row of six tiles: <em>Kiln</em>, <em>Apothecary</em>, <em>Draught</em>, <em>Be
 <em>Board</em>. Each has a short value and a bar: the time left on a batch or on the trip soonest home, what is
 left of the draught (this one drains), what is held against the next stage of the Beacon or the Elder Tree, and the request
 furthest along. The great works share a tile, <em>Beacon</em> or <em>Tree</em>: the one you can pay for, else the first not finished.
-The tile of what the tab shows has a white border. A tile turns gold when it waits for you, and is not there until its thing can be used: a new camp has none, and
+The tile of what the tab shows stands lighter, in a white border unless it is gold. A tile turns gold when it waits for you, and is not there until its thing can be used: a new camp has none, and
 the row grows as the camp does. Until then the Works, Board and Trader tabs say what each will do. Click one
 to go to it. At the row's end, <em>Collect all</em> collects every hero back and hands in every request done; it
 never spends anything. After that it reads <em>Send again</em> and sends the same heroes where they last were (the
@@ -970,6 +971,7 @@ carries a gold tag, which blinks, counting everything that waits on its tabs.</p
     <li>281 The Elder Tree</li>
     <li>284 The Camp, tidied</li>
     <li>285 The Camp says why</li>
+    <li>286 One way to each work</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>
