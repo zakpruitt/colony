@@ -4,8 +4,12 @@ extends RefCounted
 ## of a short list, each a label and a value (a number, where there is one), the first how long,
 ## then a gold row for each pet found, and last, in gold, what waits at the camp;
 ## and what was gained, the gold and each resource gathered, as numbers ([method gains]), which
-## are not among the rows. A row is shown only when there is something to say. [AwayWindow] draws
-## it.
+## are not among the rows. A row is shown only when there is something to say, and names the part of
+## the report it belongs to. [AwayWindow] draws it.
+
+## The parts of the report: where the party went, the counts, what a hero gained, what else happened
+## (a sentence) and what waits at the camp.
+enum Part { WHERE, COUNT, HERO, NEWS, WAITS }
 
 ## The report's title.
 const TITLE: String = "While you were away"
@@ -25,10 +29,17 @@ class Row:
 	## The label's UI colour, or &"" for the list's own.
 	var tone: StringName = &""
 	var value: String
+	## A row with a value is a count and one without is news, unless said otherwise.
+	var part: Part
+	## The hero a hero's row is about, else -1.
+	var hero_id: int = -1
+	## What a row that waits is about: a tile of [CampStrip], a work or the trader.
+	var thing: StringName = &""
 
 	func _init(label_in: String, value_in: String) -> void:
 		label = label_in
 		value = value_in
+		part = Part.NEWS if value.is_empty() else Part.COUNT
 
 	## The row as one line of text: the label, then the value.
 	func text() -> String:
@@ -83,7 +94,9 @@ static func rows(report: AwayReport, party: Party) -> Array[Row]:
 	made.append(Row.new("Away", duration(report.seconds)))
 	_pet_rows(report, made)
 	_first_rows(report, made)
-	made.append(Row.new(where(report), ""))
+	var place := Row.new(where(report), "")
+	place.part = Part.WHERE
+	made.append(place)
 	made.append(Row.new("Slain", UiFormat.group_thousands(report.kills)))
 	if report.champions_slain > 0:
 		made.append(Row.new("Champions slain", UiFormat.group_thousands(report.champions_slain)))
@@ -93,7 +106,10 @@ static func rows(report: AwayReport, party: Party) -> Array[Row]:
 		var gained: int = report.levels_gained.get(hero.id, 0)
 		var word: String = "level" if gained == 1 else "levels"
 		var levels: String = "+%d %s" % [gained, word]
-		made.append(Row.new(hero.def().display_name, levels))
+		var row := Row.new(hero.def().display_name, levels)
+		row.part = Part.HERO
+		row.hero_id = hero.id
+		made.append(row)
 	_learned_rows(report, party, made)
 	for area: StringName in Content.area_ids():
 		if report.mastery_ranks.has(area):
@@ -125,21 +141,21 @@ static func _works_rows(report: AwayReport, made: Array[Row]) -> void:
 			made.append(Row.new(DraughtWords.ran_out_line(spent), ""))
 	for id: StringName in report.idle_workshops:
 		var idle: String = "The %s stands idle." % Content.workshop(id).display_name.to_lower()
-		made.append(_gold_row(idle))
+		made.append(_waiting(idle, id))
 	if report.draught_waits:
-		made.append(_gold_row(DraughtWords.CAN_POUR))
+		made.append(_waiting(DraughtWords.CAN_POUR, CampStrip.DRAUGHT))
 	if report.trader_here:
-		made.append(_gold_row(TradeWords.IS_HERE))
+		made.append(_waiting(TradeWords.IS_HERE, CampReadings.TRADER))
 	for id: StringName in Content.great_work_ids():
 		if report.stages_payable.has(id):
 			var def: GreatWorkDef = Content.great_work(id)
 			var next: String = def.stage_names[report.stages_payable[id]]
-			made.append(_gold_row("%s's %s can be built." % [def.display_name, next]))
+			made.append(_waiting("%s's %s can be built." % [def.display_name, next], id))
 	if report.requests_done == 1:
-		made.append(_gold_row("A request on the board is done."))
+		made.append(_waiting("A request on the board is done.", CampStrip.BOARD))
 	elif report.requests_done > 1:
 		var done: String = UiFormat.group_thousands(report.requests_done)
-		made.append(_gold_row("%s requests on the board are done." % done))
+		made.append(_waiting("%s requests on the board are done." % done, CampStrip.BOARD))
 
 
 ## A row for each of the first [constant MAX_FIND_LINES] finds the trips brought
@@ -179,10 +195,12 @@ static func made_line(def: WorkshopDef, batches: int, amount: int) -> String:
 	)
 
 
-## A row of [param label] alone, in gold.
-static func _gold_row(label: String) -> Row:
+## A row of [param label] alone, in gold: [param thing] waits at the camp.
+static func _waiting(label: String, thing: StringName) -> Row:
 	var row := Row.new(label, "")
 	row.tone = UiColours.GOLD
+	row.part = Part.WAITS
+	row.thing = thing
 	return row
 
 

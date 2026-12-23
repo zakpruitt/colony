@@ -432,7 +432,8 @@ func test_r5_away_report_window() -> void:
 		# The story as a short list, the numbers right-aligned.
 		assert_string_contains(report.text(), "Away 10m", "%s: how long" % what)
 		assert_string_contains(report.text(), "Gold +", "%s: the gold" % what)
-		var right: float = -1.0
+		# Spec 293: the counts are one column, the heroes beside them another.
+		var rights: Dictionary[bool, float] = {}
 		for value: Label in report.values:
 			if value.text.is_empty():
 				continue
@@ -443,9 +444,11 @@ func test_r5_away_report_window() -> void:
 			assert_gte(
 				value.size.x, value.get_minimum_size().x, "%s: '%s' whole" % [what, value.text]
 			)
-			if right < 0.0:
-				right = label_end
-			assert_almost_eq(label_end, right, 0.5, "%s: one column" % what)
+			var counts: bool = value.get_parent().name == &"Rows"
+			if not rights.has(counts):
+				rights[counts] = label_end
+			assert_almost_eq(label_end, rights[counts], 0.5, "%s: its column" % what)
+		assert_eq(rights.size(), 2, "%s: two columns" % what)
 		_assert_not_cut(report, "%s report" % what)
 		# Not by itself while the mouse is on it.
 		mouse_move(main.ui.ui_to_world(report.get_global_rect().get_center()))

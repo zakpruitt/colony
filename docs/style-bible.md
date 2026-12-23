@@ -1370,10 +1370,16 @@ short of is said in words beside it.
   the marker only); when it happened in `faint` at the right. An `edge` hairline parts two entries. With
   no entries the window is one `soft` line tall; it grows with its entries to the room above the button
   bar, then scrolls.
-- **The away report.** A window in the middle of the room: its headline (how long away) bold `bone`;
-  what happened as a two-column list, each label `soft` and its value plain `bone`, right-aligned; the
-  gold and each resource gathered as one line of an icon (16x16) and a `gold` count, counting up from
-  zero over 0.6 s as it opens (at once when windows do not ease); its `Back to the game` button offers.
+- **The away report.** A window in the middle of the room, 480 wide. From the top: a picture 104 tall
+  (`AwayBanner`), a cave in the area's darkest steps with a dithered pool of the area's light, the party's
+  figures at twice their size before it, right of the middle, and over its dark left the headline (how
+  long away) bold `bone` with where they went `soft` under it; a `mid` plate for the gold and one for each
+  resource, an icon (16x16) and a `gold` count (the gold's bold), counting up from zero over 0.6 s as it
+  opens (at once when windows do not ease); the counts in a column at the left, each label `soft` and its
+  value plain `bone`, right-aligned; beside them each hero's portrait, name and levels in the same two
+  colours, a pet found over them in `gold`, and what else happened under them as `soft` sentences; `At the Camp`
+  in bold `bone` over what waits there, a `gold` line each with a `Show` button; its `Back to the game`
+  button offers. Only the counts, heroes and sentences ever scroll.
 - **Orders and help.** An order is a row: its name bold `bone` in a column, its choices as buttons all
   as wide as the widest (the one in force lit), and what it means in `soft` after them; with the mouse on
   a choice that line is the choice's, and back as the mouse leaves. An `edge` hairline parts two rows.

@@ -1,15 +1,21 @@
 class_name AwayWindow
 extends UiWindow
 ## The report after time away: a window that opens by itself in the middle of the room, in front of
-## every other. It tells [AwayStory]'s story: how long the party was away as its headline in bold
-## [code]bone[/code]; what happened as a short list, each label [code]soft[/code] (a pet found
-## [code]gold[/code]) and its value [code]bone[/code], right-aligned; then what was gained as one
-## line of an icon and a count for the gold and each resource gathered, the counts rolling up from
-## zero over [constant ROLL_SECONDS] as the window opens (at once when windows do not ease), over a
-## button that closes it and offers, as the gains are being taken. [kbd]Esc[/kbd] closes it as it
-## closes any front window; it also goes by itself after [constant SHOW_SECONDS], but never while
-## the mouse is on it. It is not one of the windows kept in the settings and has no button on the
-## bar.
+## every other. It tells [AwayStory]'s story from the top down: the party in its area's light with
+## how long it was away and where it went ([AwayBanner]); a plate for the gold and each resource
+## gained, its count rolling up from zero over [constant ROLL_SECONDS] as the window opens (at once
+## when windows do not ease); the counts, each label [code]soft[/code] and its value
+## [code]bone[/code], beside the heroes and their levels, with what else happened, a sentence a
+## line, under them; and under [constant AT_CAMP] what waits there in [code]gold[/code], each with a
+## button that closes the report and asks for it ([signal asked]). Counts and sentences too tall for
+## the room scroll; the plates over them and what waits under them stay in view. [kbd]Esc[/kbd]
+## closes it as it closes any front window; it also goes by itself after [constant SHOW_SECONDS],
+## but never while the mouse is on it. It is not one of the windows kept in the settings and has no
+## button on the bar.
+
+## Emitted as the player asks to be shown [param thing], which waits at the camp
+## ([member AwayStory.Row.thing]).
+signal asked(thing: StringName)
 
 ## The window's id.
 const ID: StringName = &"away"
@@ -19,11 +25,19 @@ const SHOW_SECONDS: float = 12.0
 const ROLL_SECONDS: float = 0.6
 ## The closing button's text.
 const CLOSE_TEXT: String = "Back to the game"
-## UI pixels between the label column and the value column, between an icon and its count, and
-## between two gains.
-const COLUMN_GAP: int = 24
-const ICON_GAP: int = 3
-const GAIN_GAP: int = 10
+const SHOW_TEXT: String = "Show"
+const AT_CAMP: String = "At the Camp"
+## UI pixels: across the report, between its parts, between the counts and the heroes, across the
+## counts, between a label and its value, between an icon and what it is of, between two plates and
+## round what one holds.
+const WIDE: int = 480
+const PART_GAP: int = 8
+const SIDE_GAP: int = 28
+const COUNTS_WIDE: int = 180
+const COLUMN_GAP: int = 16
+const ICON_GAP: int = 4
+const GAIN_GAP: int = 6
+const PLATE_PAD: Vector2i = Vector2i(10, 4)
 ## A gain's icon on the sharp layer: its pixel art at twice its size, as the purse shows it.
 const ICON: Vector2 = Vector2(16, 16)
 ## What the gold is called in [method text].
@@ -39,6 +53,17 @@ var headline: Label
 ## Each thing gained's icon and count, in [method AwayStory.gains]' order.
 var gain_icons: Array[TextureRect] = []
 var gain_labels: Array[Label] = []
+## The plate each stands on.
+var gain_plates: Array[PanelContainer] = []
+## The picture over it all.
+var banner: AwayBanner
+## The portrait beside each hero's row, in the rows' order.
+var portraits: Array[TextureRect] = []
+## The heading over what waits, null with nothing waiting, and each waiting row's button.
+var waits_heading: Label
+var show_buttons: Array[UiButton] = []
+## What scrolls: the counts, the heroes and the sentences.
+var scroll: ScrollContainer
 
 var _left: float = SHOW_SECONDS
 ## Where the mouse is, in the viewport's coordinates (where input events are).
@@ -49,36 +74,38 @@ var _gains: Array[int] = []
 var _shown: Array[int] = []
 ## Seconds the gains have been counting up; at [constant ROLL_SECONDS] or more they rest.
 var _rolled: float = ROLL_SECONDS
+var _story: HBoxContainer
+var _waits: VBoxContainer
+var _counts: GridContainer
+var _heroes: VBoxContainer
+var _looks: HeroLooks
 
 
-## A report telling of [param report]; [param party] names the heroes.
-func _init(report: AwayReport, party: Party) -> void:
+## A report telling of [param report]; [param party] names the heroes, in what [param looks] has
+## them wear.
+func _init(report: AwayReport, party: Party, looks: HeroLooks = null) -> void:
+	_looks = looks
 	var body := VBoxContainer.new()
 	body.name = "Report"
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_theme_constant_override(&"separation", 6)
+	body.custom_minimum_size.x = WIDE
+	body.add_theme_constant_override(&"separation", PART_GAP)
 	var rows: Array[AwayStory.Row] = AwayStory.rows(report, party)
+	banner = AwayBanner.new(report.area_after, party, looks)
+	body.add_child(banner)
 	headline = UiText.label(rows[0].text(), UiColours.BONE, true)
 	headline.name = "Headline"
-	body.add_child(headline)
-	var grid := GridContainer.new()
-	grid.name = "Rows"
-	grid.columns = 2
-	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	grid.add_theme_constant_override(&"h_separation", COLUMN_GAP)
-	grid.add_theme_constant_override(&"v_separation", 1)
-	body.add_child(grid)
-	for i: int in range(1, rows.size()):
-		var tone: StringName = UiColours.SOFT if rows[i].tone.is_empty() else rows[i].tone
-		var label: Label = UiText.label(rows[i].label, tone)
-		grid.add_child(label)
-		labels.append(label)
-		var value: Label = UiText.label(rows[i].value, UiColours.BONE)
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(value)
-		values.append(value)
+	banner.write(headline, 0)
 	body.add_child(_gain_line(report))
+	body.add_child(_make_story())
+	_waits = VBoxContainer.new()
+	_waits.name = "Waits"
+	_waits.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_waits.add_theme_constant_override(&"separation", 1)
+	body.add_child(_waits)
+	for i: int in range(1, rows.size()):
+		_add_row(rows[i], party)
+	_waits.visible = waits_heading != null
 	close_button_bottom = UiButton.new(CLOSE_TEXT)
 	close_button_bottom.name = "Done"
 	close_button_bottom.offers = true
@@ -155,9 +182,18 @@ func text() -> String:
 	return "\n".join(lines)
 
 
-## Puts the report in the middle of a room of [param room] UI pixels.
+## Puts the report in the middle of a room of [param room] UI pixels, its story as tall as it is or,
+## where that leaves no room for the bands over and under the report, as tall as they leave.
 func centre_in(room: Vector2) -> void:
+	var whole: float = _story.get_combined_minimum_size().y
+	scroll.custom_minimum_size.y = whole
 	fit_size()
+	var band: float = HudFrame.FRAME_TOP + PlacePanel.HEIGHT
+	var under: float = room.y - HudFrame.frames_line(Vector2i(room))
+	var over: float = size.y - (room.y - 2.0 * maxf(band, under))
+	if over > 0.0:
+		scroll.custom_minimum_size.y = maxf(whole - over, UiText.LINE_HEIGHT)
+		fit_size()
 	position = ((room - size) / 2.0).floor()
 
 
@@ -171,42 +207,143 @@ static func close_in(windows: UiWindows) -> void:
 			(child as AwayWindow).close()
 
 
-## The line of gains: for each, its icon and its count, which [method _show_gains] words.
+## The holder of the counts and, beside them, the heroes with the sentences under them; it scrolls.
+func _make_story() -> ScrollContainer:
+	scroll = ScrollContainer.new()
+	scroll.name = "Scroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_story = HBoxContainer.new()
+	_story.name = "Story"
+	_story.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_story.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_story.add_theme_constant_override(&"separation", SIDE_GAP)
+	scroll.add_child(_story)
+	_counts = GridContainer.new()
+	_counts.name = "Rows"
+	_counts.columns = 2
+	_counts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_counts.custom_minimum_size.x = COUNTS_WIDE
+	_counts.add_theme_constant_override(&"h_separation", COLUMN_GAP)
+	_counts.add_theme_constant_override(&"v_separation", 1)
+	_story.add_child(_counts)
+	_heroes = VBoxContainer.new()
+	_heroes.name = "Heroes"
+	_heroes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_heroes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_heroes.add_theme_constant_override(&"separation", 1)
+	_story.add_child(_heroes)
+	return scroll
+
+
+## Puts [param row] in its part of the report.
+func _add_row(row: AwayStory.Row, party: Party) -> void:
+	var label: Label = UiText.label(row.label, UiColours.SOFT if row.tone.is_empty() else row.tone)
+	var value: Label = UiText.label(row.value, UiColours.BONE)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	labels.append(label)
+	values.append(value)
+	match row.part:
+		AwayStory.Part.WHERE:
+			banner.write(label, 1)
+			label.add_child(value)
+		AwayStory.Part.COUNT:
+			_counts.add_child(label)
+			_counts.add_child(value)
+		AwayStory.Part.HERO:
+			var line: HBoxContainer = _line(_heroes)
+			var portrait: TextureRect = _picture(null)
+			HeroPortrait.dress(portrait, party.hero(row.hero_id), _looks)
+			portraits.append(portrait)
+			line.add_child(portrait)
+			line.add_child(label)
+			line.add_child(value)
+		AwayStory.Part.NEWS:
+			_heroes.add_child(label)
+			label.add_child(value)
+		AwayStory.Part.WAITS:
+			if waits_heading == null:
+				waits_heading = UiText.label(AT_CAMP, UiColours.BONE, true)
+				waits_heading.name = "AtCamp"
+				_waits.add_child(waits_heading)
+			var line: HBoxContainer = _line(_waits)
+			line.add_child(label)
+			line.add_child(value)
+			var button := UiButton.new(SHOW_TEXT)
+			button.name = "Show_%s" % row.thing
+			button.pressed.connect(_on_show.bind(row.thing))
+			show_buttons.append(button)
+			line.add_child(button)
+
+
+func _on_show(thing: StringName) -> void:
+	close()
+	asked.emit(thing)
+
+
+## The line of plates: on each a gain's icon and its count, which [method _show_gains] words.
 func _gain_line(report: AwayReport) -> HBoxContainer:
 	var line := HBoxContainer.new()
 	line.name = "Gains"
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_theme_constant_override(&"separation", 0)
+	line.add_theme_constant_override(&"separation", GAIN_GAP)
 	var coin: Texture2D = null
 	var sheet: PixelSheet = PixelSheet.load_sheet(HudFrame.ICONS_PATH)
 	if sheet != null and sheet.has_part(&"coin"):
 		coin = sheet.part(&"coin")
 	for gain: AwayStory.Gain in AwayStory.gains(report):
-		if not _gains.is_empty():
-			line.add_child(_spacer(GAIN_GAP))
-		var picture := TextureRect.new()
+		var plate := PanelContainer.new()
+		plate.name = "Plate_%s" % gain.id
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		plate.add_theme_stylebox_override(
+			&"panel", UiTheme.box(UiColours.MID, UiColours.EDGE, PLATE_PAD.x, PLATE_PAD.y)
+		)
+		line.add_child(plate)
+		gain_plates.append(plate)
+		var held: HBoxContainer = _line(plate)
+		held.alignment = BoxContainer.ALIGNMENT_CENTER
+		var picture: TextureRect = _picture(
+			coin if gain.id == AwayStory.GOLD else ResourceIcon.texture(gain.id)
+		)
 		picture.name = "Icon_%s" % gain.id
-		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.stretch_mode = TextureRect.STRETCH_SCALE
-		picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		picture.texture = coin if gain.id == AwayStory.GOLD else ResourceIcon.texture(gain.id)
-		picture.custom_minimum_size = ICON
-		picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		line.add_child(picture)
+		held.add_child(picture)
 		gain_icons.append(picture)
-		line.add_child(_spacer(ICON_GAP))
-		var count: Label = UiText.label(_counted(gain.count), UiColours.GOLD)
+		var count: Label = UiText.label(
+			_counted(gain.count), UiColours.GOLD, gain.id == AwayStory.GOLD
+		)
 		count.name = "Count_%s" % gain.id
 		count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		# As wide as the count in full, so the line does not grow as it counts up.
-		count.custom_minimum_size.x = UiText.width(count.text)
-		line.add_child(count)
+		count.custom_minimum_size.x = UiText.width(count.text, gain.id == AwayStory.GOLD)
+		held.add_child(count)
 		gain_labels.append(count)
 		_gain_ids.append(gain.id)
 		_gains.append(gain.count)
 		_shown.append(gain.count)
 	return line
+
+
+## A line of things side by side, added to [param holder].
+static func _line(holder: Container) -> HBoxContainer:
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override(&"separation", ICON_GAP)
+	holder.add_child(line)
+	return line
+
+
+## A picture of [param texture], [constant ICON] big.
+static func _picture(texture: Texture2D) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_SCALE
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.texture = texture
+	picture.custom_minimum_size = ICON
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return picture
 
 
 ## Shows each gain's count [param share] of the way up from zero, easing out; words a count only
@@ -230,13 +367,6 @@ func _rest_gains() -> void:
 ## [param count] as a gain is worded: [code]+1,234[/code].
 static func _counted(count: int) -> String:
 	return "+" + UiFormat.group_thousands(count)
-
-
-static func _spacer(wide: int) -> Control:
-	var gap := Control.new()
-	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gap.custom_minimum_size.x = wide
-	return gap
 
 
 ## Once closed, the report counts down no more; it is gone for good once hidden, at the end of its
