@@ -87,7 +87,7 @@ func test_r2_a_tile_that_waits_is_gold_and_goes_there() -> void:
 	assert_eq(shop.works.chosen(), BEACON)
 	_click_on(main, shop.strip.tile_of(CampStrip.BOARD))
 	await _frames()
-	assert_eq(shop.page(), ShopWindow.Page.BOARD)
+	assert_eq(shop.page(), ShopWindow.Page.REQUESTS)
 
 
 func test_r3_one_button_collects_and_sends_again() -> void:

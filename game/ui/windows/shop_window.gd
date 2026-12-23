@@ -13,7 +13,7 @@ extends WindowContent
 ## is where heroes are recruited and the four going down are chosen. The Pets tab ([PetsTab], in
 ## [member pets_scroll]) is where a pet found is sent down with the party. The Works tab
 ## ([WorksTab], in [member works_scroll]) builds the workshops, queues their batches and raises
-## the great works. The Board tab ([BoardTab], in [member board_scroll]) shows the notice
+## the great works. The Requests tab (in [member requests_scroll]) shows the notice
 ## board's requests; showing it from its button brings the camp's board into view, and the
 ## board clicked in the camp shows it. Every tab takes
 ## the room under the scene down to [constant HudFrame.FRAME_GAP] above the button bar and
@@ -56,7 +56,7 @@ extends WindowContent
 
 ## Its tabs, in the order of their buttons. [code]COLONY[/code] is the one named Buildings: it
 ## lists [enum UpgradeDef.Shelf]'s shelf of that name.
-enum Page { UPGRADES, COLONY, HEROES, PETS, WORKS, BOARD, TRADER }
+enum Page { UPGRADES, COLONY, HEROES, PETS, WORKS, REQUESTS }
 
 ## The window's id and title (its key is its entry's, in [WindowBook]).
 const ID: StringName = &"shop"
@@ -69,6 +69,11 @@ const STRIP_TALL: float = CampTile.TALL + TABS_GAP
 ## UI pixels between a shelf's two columns, and the content's width: two columns and the gap.
 const COLUMN_GAP: int = 12
 const WIDE: float = ShopRow.WIDTH * 2 + COLUMN_GAP
+## UI pixels between the board, the hairline and the trader on the Requests tab.
+const ASKED_GAP: int = 6
+## UI pixels of height that hold them all while the trader is here: with less, the requests are
+## brief ([member BoardNote.brief]).
+const ASKED_ROOM: float = 184.0
 ## The rows of a shelf the scene leaves room for at the window's default place.
 const ROWS_SHOWN: int = 3
 const SCROLL_ROOM: float = 12.0
@@ -99,12 +104,10 @@ var pets_scroll: ScrollContainer
 ## The Works tab, and what it scrolls in.
 var works: WorksTab
 var works_scroll: ScrollContainer
-## The Board tab, and what it scrolls in.
+## The Requests tab, the board over the trader, and what it scrolls in.
 var board: BoardTab
-var board_scroll: ScrollContainer
-## The Trader tab, and what it scrolls in.
 var trader: TraderTab
-var trader_scroll: ScrollContainer
+var requests_scroll: ScrollContainer
 ## One row per upgrade, in [method Content.upgrade_ids] order: the Camp's shelf, then the
 ## Colony's.
 var rows: Array[ShopRow] = []
@@ -198,8 +201,8 @@ func setup(simulation: Simulation, world: World) -> void:
 	for work: CampGreatWork in campsite.great_works:
 		work.picked.connect(show_work.bind(work.id))
 	campsite.pets.picked.connect(set_page.bind(Page.PETS))
-	campsite.board.picked.connect(set_page.bind(Page.BOARD))
-	campsite.trader.picked.connect(set_page.bind(Page.TRADER))
+	campsite.board.picked.connect(set_page.bind(Page.REQUESTS))
+	campsite.trader.picked.connect(set_page.bind(Page.REQUESTS))
 	add_child(strip)
 	strip.setup(simulation)
 	strip.picked.connect(_on_tile_picked)
@@ -268,15 +271,20 @@ func setup(simulation: Simulation, world: World) -> void:
 	works_scroll.add_child(works)
 	works.setup(simulation, world, WIDE)
 	works.name_chose.connect(_on_work_chosen)
-	board_scroll = _scroll("BoardScroll")
+	requests_scroll = _scroll("RequestsScroll")
+	var asked := VBoxContainer.new()
+	asked.name = "Requests"
+	asked.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	asked.add_theme_constant_override(&"separation", ASKED_GAP)
+	requests_scroll.add_child(asked)
 	board = BoardTab.new()
 	board.moment = moment
-	board_scroll.add_child(board)
+	asked.add_child(board)
 	board.setup(simulation, world)
-	trader_scroll = _scroll("TraderScroll")
+	asked.add_child(_rule())
 	trader = TraderTab.new()
 	trader.moment = moment
-	trader_scroll.add_child(trader)
+	asked.add_child(trader)
 	trader.setup(simulation, world)
 	_fit()
 	_show_page()
@@ -424,9 +432,11 @@ func advance(delta: float) -> void:
 	if open_now and _page == Page.WORKS:
 		works.refresh()
 	board.advance(delta)
-	if open_now and _page == Page.BOARD:
+	if open_now and _page == Page.REQUESTS:
+		var tight: bool = requests_scroll.size.y < ASKED_ROOM and _simulation.trader.is_here()
+		for note: BoardNote in board.notes:
+			note.brief = tight
 		board.refresh()
-	if open_now and _page == Page.TRADER:
 		trader.refresh(delta)
 	if _waits_stale:
 		_count_waits()
@@ -509,10 +519,8 @@ func waiting_on(on: Page) -> int:
 			return pets.unseen()
 		Page.WORKS:
 			return _works_waiting
-		Page.BOARD:
-			return _board_waiting
-		Page.TRADER:
-			return trader.waiting()
+		Page.REQUESTS:
+			return _board_waiting + trader.waiting()
 	var count: int = 0
 	for row: ShopRow in _shelves[on]:
 		if _simulation.upgrades.can_pay(row.id, _simulation.party):
@@ -605,9 +613,8 @@ func page() -> Page:
 ## dropped.
 func set_page(which: Page) -> void:
 	var opening: bool = which == Page.WORKS and _page != which
-	if which == Page.BOARD and _page != which:
+	if which == Page.REQUESTS and _page != which:
 		board.shown()
-	if which == Page.TRADER:
 		trader.shown()
 	_page = which
 	heroes.drop_choice()
@@ -622,9 +629,8 @@ func set_page(which: Page) -> void:
 func _shown() -> void:
 	if _page == Page.WORKS:
 		_open_works()
-	if _page == Page.BOARD:
+	if _page == Page.REQUESTS:
 		board.shown()
-	if _page == Page.TRADER:
 		trader.shown()
 	strip.refresh()  # whether it shows is part of what is fitted
 	_follow_room()
@@ -710,14 +716,11 @@ func _build_heroes(simulation: Simulation, world: World) -> void:
 	_show_page()
 
 
-## A tab's button shows its tab; the Board's and the Trader's also bring what
-## they are of into view.
+## A tab's button shows its tab; that of the requests also brings the board into view.
 func _on_tab_pressed(which: int) -> void:
 	set_page(which as Page)
-	if which == Page.BOARD:
+	if which == Page.REQUESTS:
 		campsite.show_spot(CampBoard.SPOT)
-	elif which == Page.TRADER and _simulation.trader.is_here():
-		campsite.show_spot(CampTrader.SPOT)
 
 
 ## A tile of the strip shows its tab, a work's on that work, and its place in the camp: the fire
@@ -728,9 +731,11 @@ func _on_tile_picked(id: StringName) -> void:
 			set_page(Page.HEROES)
 			campsite.pan_to(0.0)
 		CampStrip.BOARD:
-			_on_tab_pressed(Page.BOARD)
+			_on_tab_pressed(Page.REQUESTS)
 		CampReadings.TRADER:
-			_on_tab_pressed(Page.TRADER)
+			set_page(Page.REQUESTS)
+			if _simulation.trader.is_here():
+				campsite.show_spot(CampTrader.SPOT)
 		_:
 			var work: StringName = strip.work_of(id)
 			if not works.works_offered().has(work):
@@ -789,9 +794,8 @@ func _fit_at(top: float) -> void:
 	if works != null:
 		works.fit_width(WIDE)
 		_size_to(works_scroll, shelf_tall + foot)
-	if trader_scroll != null:
-		_size_to(board_scroll, shelf_tall + foot)
-		_size_to(trader_scroll, shelf_tall + foot)
+	if requests_scroll != null:
+		_size_to(requests_scroll, shelf_tall + foot)
 
 
 func _size_to(scroll: ScrollContainer, tall: float) -> void:
@@ -861,10 +865,8 @@ func _show_page() -> void:
 		pets_scroll.visible = _page == Page.PETS
 	if works_scroll != null:
 		works_scroll.visible = _page == Page.WORKS
-	if board_scroll != null:
-		board_scroll.visible = _page == Page.BOARD
-	if trader_scroll != null:
-		trader_scroll.visible = _page == Page.TRADER
+	if requests_scroll != null:
+		requests_scroll.visible = _page == Page.REQUESTS
 	tabs.light(_page)
 
 
@@ -929,7 +931,7 @@ func _bought(event: SimEvent) -> void:
 		)
 
 
-## A wipe, which the camp's talk hears, or one of the board's events, which the Board tab and
+## A wipe, which the camp's talk hears, or one of the board's events, which the Requests tab and
 ## the camp's board hear through this one listener.
 func _heard_aside(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.PARTY_WIPED:

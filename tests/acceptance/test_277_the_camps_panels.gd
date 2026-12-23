@@ -150,7 +150,7 @@ func test_r4_gold_is_a_gain_a_choice_is_plain_and_what_is_built_ticked() -> void
 	shop.set_page(ShopWindow.Page.PETS)
 	_frame(main, 0)
 	assert_ne(shop.pets.rows[0].button.look(), &"offers")
-	shop.set_page(ShopWindow.Page.BOARD)
+	shop.set_page(ShopWindow.Page.REQUESTS)
 	_frame(main, 0)
 	var done: BoardNote = shop.board.notes[1]
 	assert_eq(done.button.look(), &"offers")
@@ -195,7 +195,7 @@ func test_r5_cards_share_the_action_corner_and_bar_height() -> void:
 	assert_eq(pet.get_global_rect().end.x - pet.button.get_global_rect().end.x, inset.x)
 	var found := shop.pets.foot.get_parent().get_node("Bar") as UiBar
 	assert_eq(found.size.y, trip.size.y)
-	shop.set_page(ShopWindow.Page.BOARD)
+	shop.set_page(ShopWindow.Page.REQUESTS)
 	_frame(main, 0)
 	await _frames()
 	var note: BoardNote = shop.board.notes[0]

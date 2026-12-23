@@ -286,11 +286,9 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	var sim: Simulation = _bought_out(3_999, 2)
 	_make_hud(sim, true, Vector2i(1280, 720))
 	var shop: ShopWindow = _hud.shop
-	var tabs: Array[String] = [
-		"Upgrades", "Buildings", "Heroes", "Pets", "Works", "Board", "Trader"
-	]
+	var tabs: Array[String] = ["Upgrades", "Buildings", "Heroes", "Pets", "Works", "Requests"]
 	assert_eq(CampTabs.NAMES, tabs, "the tabs")
-	assert_eq(shop.tab_buttons.size(), 7, "seven buttons")
+	assert_eq(shop.tab_buttons.size(), 6, "six buttons")
 	var banner: ShopRow = _shop_row(BANNER)
 	var colony_rampart: ShopRow = _shop_row(RAMPART)
 	var blades: ShopRow = _shop_row(BLADES)

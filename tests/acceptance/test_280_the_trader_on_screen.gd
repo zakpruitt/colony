@@ -33,7 +33,7 @@ static func _stay(sim: Simulation, here: bool, minutes: int) -> void:
 
 func _on_tab(main: Main) -> TraderTab:
 	main.ui.windows.open_window(ShopWindow.ID)
-	main.hud.shop.set_page(ShopWindow.Page.TRADER)
+	main.hud.shop.set_page(ShopWindow.Page.REQUESTS)
 	for i: int in 3:
 		_frame(main, 0, TraderTab.READ_EVERY)
 		await _frames()
@@ -71,7 +71,7 @@ func test_r2_a_card_is_a_trade() -> void:
 	assert_eq(able.wants.text, "90 embers")
 	assert_eq(able.wants_held.text, "You have 1,234")
 	assert_eq(able.gives.text, "5 tonics")
-	assert_eq(able.gives_held.text, "You have 0")
+	assert_string_contains(tab._button_tip(0), "You have 0 tonics.")
 	assert_eq(able.button.look(), &"offers")
 	var short: TradeCard = tab.cards[2]
 	assert_eq(short.wants_held.text, "You have 20, 100 short")
@@ -122,7 +122,7 @@ func test_r4_he_stands_in_the_camp() -> void:
 	assert_almost_eq(stay.fraction, 0.5, 0.03)
 	assert_eq(_camp_tip(main, trader.box), PackedStringArray(["The trader", "Leaves in 2:00"]))
 	trader.picked.emit()
-	assert_eq(main.hud.shop.page(), ShopWindow.Page.TRADER)
+	assert_eq(main.hud.shop.page(), ShopWindow.Page.REQUESTS)
 	_stay(main.simulation, false, 1)
 	_frame(main, 0)
 	assert_null(trader.figure, "gone with him")
@@ -175,8 +175,8 @@ func test_r6_still_and_in_room() -> void:
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
 		var main: Main = _visited(room)
 		var tab: TraderTab = await _on_tab(main)
-		var seen: Rect2 = main.hud.shop.trader_scroll.get_global_rect()
-		assert_false(main.hud.shop.trader_scroll.get_v_scroll_bar().visible, "%s" % room)
+		var seen: Rect2 = main.hud.shop.requests_scroll.get_global_rect()
+		assert_false(main.hud.shop.requests_scroll.get_v_scroll_bar().visible, "%s" % room)
 		for card: TradeCard in tab.cards:
 			var at: Rect2 = card.get_global_rect()
 			assert_true(seen.encloses(at), "%s: %s in %s" % [room, at, seen])

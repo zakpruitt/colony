@@ -11,7 +11,7 @@ const CLAY: StringName = &"clay"
 const EMBERS: StringName = &"embers"
 const FIREBRICK: StringName = &"firebrick"
 const TIP: String = "Workshops that turn what the areas give into something new."
-const NAMES: Array[String] = ["Upgrades", "Buildings", "Heroes", "Pets", "Works", "Board", "Trader"]
+const NAMES: Array[String] = ["Upgrades", "Buildings", "Heroes", "Pets", "Works", "Requests"]
 const GIVES: Array[String] = [
 	"Fires one batch at a time", "Holds 2 batches", "A batch takes 1:30", "Holds 4 batches"
 ]
@@ -132,11 +132,11 @@ func test_r1_a_fifth_tab_works() -> void:
 		var shop: ShopWindow = main.hud.shop
 		var window: UiWindow = main.ui.windows.window(ShopWindow.ID)
 		var what: String = "%s" % room
-		assert_eq(CampTabs.NAMES, NAMES, "seven tabs, in order")
+		assert_eq(CampTabs.NAMES, NAMES, "six tabs, in order")
 		var texts: Array[String] = []
 		for tab: UiButton in shop.tab_buttons:
 			texts.append(tab.text)
-		assert_eq(texts, NAMES, "%s: seven buttons" % what)
+		assert_eq(texts, NAMES, "%s: six buttons" % what)
 		assert_eq(ShopWindow.Page.WORKS as int, 4, "Works is the fifth page")
 		assert_eq(shop.tip.text_for(shop.tab_buttons[4]), TIP, "its tip")
 		_press(main, KEY_U)
@@ -145,12 +145,12 @@ func test_r1_a_fifth_tab_works() -> void:
 		for i: int in NAMES.size():
 			_press(main, KEY_E)
 			seen.append(shop.page())
-		assert_eq(seen, [0, 1, 2, 3, 4, 5, 6, 0], "%s: E goes round all seven" % what)
+		assert_eq(seen, [0, 1, 2, 3, 4, 5, 0], "%s: E goes round all six" % what)
 		seen = [shop.page()]
 		for i: int in NAMES.size():
 			_press(main, KEY_Q)
 			seen.append(shop.page())
-		assert_eq(seen, [0, 6, 5, 4, 3, 2, 1, 0], "%s: Q goes round all seven back" % what)
+		assert_eq(seen, [0, 5, 4, 3, 2, 1, 0], "%s: Q goes round all six back" % what)
 		await _frames()  # the tab row is laid out again after a change of tab
 		_click(main, shop.tab_buttons[ShopWindow.Page.WORKS])
 		assert_eq(shop.page(), ShopWindow.Page.WORKS, "%s: a click shows it" % what)

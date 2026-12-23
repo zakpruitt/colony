@@ -90,7 +90,7 @@ func test_r2_a_closed_work_says_what_it_is() -> void:
 
 func test_r3_so_does_the_shut_board() -> void:
 	var main: Main = _main(ROOM_SMALL)
-	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.BOARD)
+	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.REQUESTS)
 	var coming: ComingCard = shop.board.coming
 	var says: String = (
 		"Three requests at a time from the colony," + " paid in gold and in what the works make."
@@ -99,13 +99,13 @@ func test_r3_so_does_the_shut_board() -> void:
 	assert_eq(coming.title.text, "The notice board")
 	assert_gte(shop.board.shut_label.get_global_rect().position.y, coming.get_global_rect().end.y)
 	main.simulation.requests.open_board()
-	await _camp_on(main, ShopWindow.Page.BOARD)
+	await _camp_on(main, ShopWindow.Page.REQUESTS)
 	assert_false(coming.is_visible_in_tree(), "open, it goes")
 
 
 func test_r4_so_does_the_traders_tab() -> void:
 	var main: Main = _main(ROOM_SMALL)
-	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.TRADER)
+	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.REQUESTS)
 	var coming: ComingCard = shop.trader.coming
 	var says: String = (
 		"He gives what the colony is short of for what it has too much of,"
@@ -116,7 +116,7 @@ func test_r4_so_does_the_traders_tab() -> void:
 	assert_gte(shop.trader.line.get_global_rect().position.y, coming.get_global_rect().end.y)
 	var none: Array[StringName] = [&"", &"", &""]
 	main.simulation.trader.restore(false, 1000, none, [false, false, false] as Array[bool])
-	await _camp_on(main, ShopWindow.Page.TRADER)
+	await _camp_on(main, ShopWindow.Page.REQUESTS)
 	assert_false(coming.is_visible_in_tree(), "known, it goes")
 
 

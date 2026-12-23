@@ -1,7 +1,8 @@
 class_name TradeCard
 extends PanelContainer
-## One offer of the trader's on the Camp's Trader tab ([TraderTab]): what he wants and what he
-## gives, each with its icon and what the colony holds of it, and [member button]. Taken, it has
+## One offer of the trader's on the Camp's Requests tab ([TraderTab]), read as a recipe: what he
+## wants [code]>[/code] what he gives, each with its icon, and under it what the colony holds of
+## what he wants, and [member button]. Taken, it has
 ## a tick for the button and its words are dim; with no offer it says only [constant NONE].
 
 signal clicked
@@ -9,15 +10,16 @@ signal clicked
 const TRADE: String = "Trade"
 const NONE: String = "Nothing more this time"
 const TAKEN: String = "Traded"
-const PAD: int = 10
+const PAD: int = 6
+## UI pixels down a card.
+const TALL: float = 51.0
 ## UI pixels across the room of an icon, and its height.
-const ICON_ROOM: Vector2 = Vector2(20, 18)
-const BUTTON_WIDE: float = 84.0
+const ICON_ROOM: Vector2 = Vector2(16, 18)
+const BUTTON_WIDE: float = 60.0
 
 var wants: Label
 var wants_held: Label
 var gives: Label
-var gives_held: Label
 var button: UiButton
 var done_label: Label
 var none_label: Label
@@ -30,38 +32,24 @@ var _body: VBoxContainer
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_stylebox_override(&"panel", UiTheme.box(UiColours.MID, UiColours.EDGE, PAD, PAD - 4))
+	add_theme_stylebox_override(&"panel", UiTheme.box(UiColours.MID, UiColours.EDGE, PAD, PAD - 2))
 	_body = VBoxContainer.new()
 	_body.name = "Body"
 	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_body.add_theme_constant_override(&"separation", 3)
+	_body.add_theme_constant_override(&"separation", 0)
 	add_child(_body)
-	_body.add_child(WindowText.label("WantsTitle", "He wants", UiColours.SOFT))
-	_wants_icon = _icon()
-	wants = _thing("Wants", _wants_icon)
-	wants_held = WindowText.label("WantsHeld", "", UiColours.SOFT)
-	_body.add_child(wants_held)
-	var rule := ColorRect.new()
-	rule.color = UiColours.colour(UiColours.EDGE)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rule.custom_minimum_size.y = 1
-	_body.add_child(rule)
-	_body.add_child(WindowText.label("GivesTitle", "And gives", UiColours.SOFT))
-	_gives_icon = _icon()
-	gives = _thing("Gives", _gives_icon)
-	var foot := HBoxContainer.new()
-	foot.name = "Foot"
-	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var recipe: HBoxContainer = _line("Recipe")
+	_wants_icon = _icon(recipe)
+	wants = _words(recipe, WindowText.label("Wants", "", UiColours.BONE, true))
+	_words(recipe, WindowText.label("Arrow", ">", UiColours.SOFT))
+	_gives_icon = _icon(recipe)
+	gives = _words(recipe, WindowText.label("Gives", "", UiColours.BONE, true))
+	var foot: HBoxContainer = _line("Foot")
 	foot.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	foot.custom_minimum_size.y = UiTheme.BUTTON_HEIGHT  # as tall with no button
-	_body.add_child(foot)
-	gives_held = WindowText.label("GivesHeld", "", UiColours.SOFT)
-	gives_held.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gives_held.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(gives_held)
-	done_label = WindowText.label("Done", TAKEN, UiColours.SOFT)
-	done_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(done_label)
+	wants_held = _words(foot, WindowText.label("WantsHeld", "", UiColours.SOFT))
+	wants_held.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	done_label = _words(foot, WindowText.label("Done", TAKEN, UiColours.SOFT))
 	_tick = CheckMark.new()
 	_tick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	foot.add_child(_tick)
@@ -101,7 +89,6 @@ func show_offer(def: TradeDef, trader: Trader, place: int) -> void:
 		WindowText.set_text(wants_held, "You have %s, %s short" % [_count(has), _count(short)])
 	else:
 		WindowText.set_text(wants_held, "You have %s" % _count(has))
-	WindowText.set_text(gives_held, "You have %s" % _count(trader.held(def.gives)))
 	var can: bool = trader.can_trade(place)
 	button.visible = not taken
 	button.disabled = not can
@@ -126,29 +113,33 @@ static func _picture(rect: TextureRect, thing: StringName, dim: bool) -> void:
 	rect.modulate.a = 0.4 if dim else 1.0
 
 
-static func _icon() -> TextureRect:
+## A line across the card.
+func _line(line_name: String) -> HBoxContainer:
+	var made := HBoxContainer.new()
+	made.name = line_name
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	made.add_theme_constant_override(&"separation", 5)
+	_body.add_child(made)
+	return made
+
+
+## An empty icon in the middle of its room in [param line].
+static func _icon(line: HBoxContainer) -> TextureRect:
+	var room := CenterContainer.new()
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.custom_minimum_size = ICON_ROOM
+	line.add_child(room)
 	var made := TextureRect.new()
 	made.name = "Icon"
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	made.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	made.stretch_mode = TextureRect.STRETCH_SCALE
 	made.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	room.add_child(made)
 	return made
 
 
-## A line of the card: [param icon] in the middle of its room, and the words after it, returned.
-func _thing(line_name: String, icon: TextureRect) -> Label:
-	var line := HBoxContainer.new()
-	line.name = line_name + "Line"
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line.add_theme_constant_override(&"separation", 6)
-	_body.add_child(line)
-	var room := CenterContainer.new()
-	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	room.custom_minimum_size = ICON_ROOM
-	line.add_child(room)
-	room.add_child(icon)
-	var made: Label = WindowText.label(line_name, "", UiColours.BONE, true)
-	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(made)
-	return made
+static func _words(line: HBoxContainer, label: Label) -> Label:
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(label)
+	return label
