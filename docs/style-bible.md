@@ -573,7 +573,7 @@ Underground is dark, and light comes from torches, the campfire, gold and glowin
   - `gold`, `gold_hot` and `gold_dim` only on gold (the vault's chest and coins, the sparkle);
   - fire: a torch's flame is the area's light (`_light` body, `_light_hot` core, one `white` pixel at its
     heart); the START chamber's campfire burns in `ember`, `ember_hot` and `ember_dim`, the one warm thing
-    in a cave; embers are `ember_hot` then `ember`; dust is the area's `_light_dim`, a drip its `_light`;
+    in a cave; embers are `ember_hot` then `ember`; a drip is the area's `_light`; the dust is each area's own (below);
   - bones and eggs pale in `_light_dim`, never white; eyes in the dark two pixels each of `_light_hot` (a
     guardian's pair set wider); critters black with one pixel of light.
 
@@ -582,6 +582,21 @@ Underground is dark, and light comes from torches, the campfire, gold and glowin
   canvases; the eyes take `PropLight`'s swap). A sheet or part used in one area only (roots, urn, crate,
   the crypt's pieces, crystals, Ember Deep's caps, each stratum's dripstone, the `teal_` torch frames) is
   drawn in that area's names. Buried things sit near the middle of their tile.
+- **The back wall** (`hollow`, `far` and `wall`, a part or more for each stratum) is the one place drawn in
+  all of an area's cave colours. **Work** on the wall (moss, bands of clay, courses of brick, tall facets)
+  is a step or two from the wall's own `_4`: `_3` for a mark, `_5` for a lit edge, in patches with plain
+  wall between them, so a fight before it still reads. **Holes** show a further place in `_0` to `_3`,
+  nearly as dark as the rock, with a pixel or two of light at most; the rim is cut the area's own way
+  (a torn gap with roots, a timbered gallery, a barred window, a split). A hole stands at least 50 pixels
+  over the floor, never behind a fighter.
+- **A torch shines on the rock's edges** (`AmbienceSheen`): one pixel along the floor line, the walls and the
+  ceiling, `_light` near the flame, then `_light_dim`, then `_5`, thinning in the world's dither to nothing
+  at 84 pixels.
+- **Each area has its own air and ground** (`AmbienceAir.TABLE`): spores rise in Mossy Hollow, dust sinks in
+  the Claypits, streaks of mist lie along Old Crypt's floor, cold sparks climb in Ember Deep. They are lit as
+  the wall is, single pixels (mist a line one pixel high), and a step throws up two flecks of the ground.
+- **What the party passes answers once** (`AmbienceStirs.TABLE`): two to six flecks, in the thing's own
+  colours, gone within two seconds. Nothing there is bright: it is seen by whoever looks for it.
 - **Torches** hang on the back wall two rows above the floor, one per seven tiles of chamber width, never
   over a shaft. In a room the party has not entered a torch is out: the sheet's `unlit` part (the bracket
   gone cold, `fill` and `mid` with no light on it) in place of `bracket`, no flame, no embers and no pool. A
@@ -596,6 +611,8 @@ Underground is dark, and light comes from torches, the campfire, gold and glowin
   pillars in even rows, alcoves holding a skull or an unlit candle stub, and corner webs, but no dripstone;
   Ember Deep crystals singly and in clusters, glowing mushrooms, tall stalagmites and the most stalactites. A
   room holds one decoration to one per two columns, a cache room fewer.
+- **Tunnels** hold small things of their area (`AmbienceWays.TABLE`), nothing on the floor taller than 14
+  pixels, clear of ladders, doorways and gates.
 - **Dripstone** is part of the cave, and comes in a part for each stratum (`loam`, `clay`, `stone`,
   `deep`), like the earth, each in its area's cave colours `_1` and `_2`, its lit edge `_light_dim`.
   Stalagmites are 8, 14 and 22 pixels tall; stalactites three lengths, hanging in groups of two to four

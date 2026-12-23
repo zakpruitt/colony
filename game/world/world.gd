@@ -137,6 +137,8 @@ var _snap_heroes: bool = false
 var _catching_up: bool = false
 ## Seconds left in which character animation stands still (a crit's hit-stop).
 var _frozen: float = 0.0
+## When each hero's foot comes down as it walks.
+var _footfalls := Footfalls.new()
 ## Heroes kept out of a fighting guardian's body.
 var _spacing := GuardianSpacing.new()
 ## The heroes' moves, started and ended from the events.
@@ -639,6 +641,9 @@ func _act() -> void:
 		if _snap_all:
 			sprite.seat.snap()
 		sprite.set_facing(facing)
+		if not _monsters.has(id) and _footfalls.falls(id, sprite.position, walking):
+			if sprite.visible and not _catching_up:
+				ambience.tread(_shown, sprite.position, facing)
 		if walking:
 			sprite.play_walk()
 		else:

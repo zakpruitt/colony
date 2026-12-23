@@ -39,6 +39,10 @@ var phase: float = 0.0
 var flip: bool = false
 ## The light it gives off, or null.
 var light: AmbienceLight
+## A torch's light on the edges of the rock round it ([AmbienceSheen]), drawn while it is lit, and
+## where, in world pixels. May be null.
+var sheen: Texture2D
+var sheen_at: Vector2
 ## True for a thing that burns (a torch, the campfire): out of the light it has no flame.
 var flame: bool = false
 ## What is drawn under the darkness in place of [member texture] while it is not [member lit].
@@ -54,6 +58,11 @@ func _init(prop_name: StringName, chamber_index: int, at: Rect2, prop_anchor: An
 	rect = at
 	drawn_at = at.position
 	anchor = prop_anchor
+
+
+## The light this torch throws on the rock round it: nothing while it is out.
+func shine() -> Texture2D:
+	return sheen if lit else null
 
 
 ## What is drawn of it under the darkness now, or null.

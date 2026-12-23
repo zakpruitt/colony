@@ -149,10 +149,14 @@ func advance(delta: float) -> void:
 		_seen_at = seen.changes
 		_darkness.set_seen(seen.texture if seen.is_on() else null, seen.origin)
 	for depth: int in _levels:
+		_levels[depth].stir(party_light_position)
 		_levels[depth].advance(delta)
 	if _exposure_stale:
 		_update_exposure()
-	_darkness.show_lights(_visible_rect(), lights())
+	var shown: Rect2 = _visible_rect()
+	_darkness.show_lights(shown, lights())
+	for depth: int in _levels:
+		_levels[depth].backdrop.look_from(shown.get_center())
 
 
 ## Tells the rooms where [param run]'s party is on [param stage], the stage shown, once a frame,
@@ -193,6 +197,13 @@ func _set_torch(share: float) -> void:
 	_party_light.base_radius = PARTY_RADIUS * share
 	_party_light.radius = _party_light.base_radius
 	_party_light.core = PARTY_CORE * share
+
+
+## A hero's foot comes down at [param at] (world pixels) on stage [param stage], going
+## [param heading] (1 right, -1 left): see [method AmbienceLevel.tread].
+func tread(stage: int, at: Vector2, heading: int) -> void:
+	if _levels.has(stage):
+		_levels[stage].tread(at, heading)
 
 
 ## Lights the camp's fire at [param at] (world pixels), or puts it out with [param lit] false.

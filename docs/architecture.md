@@ -1878,7 +1878,8 @@ hidden until the swap:
 - **The decoration.** `Ambience` keeps one `AmbienceLevel` out of the tree for the stage the view
   has made ahead and places a part of it each `advance` (`AmbienceLevel.begin`, `work`, `finish`:
   eight rows of the lamplight map, the plan, a room's lamps and props, three tries of a room's
-  dressing through `AmbienceDresser.begin` and `carry_on`, a cache, the lists, the motion). Out of
+  dressing through `AmbienceDresser.begin` and `carry_on`, a cache, the tunnels, one torch's sheen,
+  the lists, the motion: 52 to 100 parts a stage, each under 1 ms once the sheets are loaded). Out of
   the tree it is not drawn, lit or heard. On `level_built` for that stage the ambience finishes
   and adopts it; for any other stage it builds one at once, as before. The same seed places the
   same decoration either way.
@@ -1964,12 +1965,31 @@ earth above and below, and the ambience's open map, exposure map and buried deta
   embers from it, and its light is not in `Ambience.lights()`. The level itself paints only what
   stands still, the brackets and the props, and only when a torch is lit or put out
   (`AmbienceLevel.relit`, which `Ambience` calls when `AmbienceRooms.changes` moves; `repaints`
-  counts); what moves has a child each (`Motes`, drawn each frame while there are any; `Glow` for the flames, drawn as a flame
+  counts), with the sheen of each lit torch; what moves has a child each (`Motes`, drawn each frame while there are any; `Glow` for the flames, drawn as a flame
   steps a frame; `Sparks` for embers and glints), `AmbienceLevel.NODES` in all. That list is one array, filled again
   only when `AmbienceRooms.changes` moves, and it is what `AmbienceDarkness` is handed; a frame in
   which nothing catches or flares does nothing for any of this. An `Ambience` never told of a party
   (the demo, a view in a test) has every room lit. Glints are `PropGlints`' own and do not look at
   the rooms.
+- **The walls, the air and what answers** (spec 292). Six small classes of `game/ambience/` and
+  `game/world/`, all drawing only, all placed from the level's seed:
+  - `AmbienceBackdrop` (a level's `Backdrop` child) cuts the holes in the back wall and works the wall in
+    patches, in rooms and the route's tunnels. The rims and the work are drawn once with the buried things;
+    the node itself draws the holes' masks through `far.gdshader`, which shows the area's square of
+    `far.png` by world pixel plus a shift. `Ambience.advance` gives it the view's middle
+    (`look_from`): only that shader value moves with the camera, one material an area, and nothing is
+    drawn again. A level is drawn over the view's tiles, so the work keeps off what the view draws there:
+    ladders, doorways and gates (`AmbienceWays.kept`). A hole is added to its room's `kept`, so no
+    decoration stands before it.
+  - `AmbienceSheen` bakes one small picture a torch, the edge pixels of the rock in its reach, following the
+    bites of the edge tiles; `AmbienceLevel` draws it while the torch is lit (`AmbienceProp.shine`).
+  - `AmbienceAir` is a row an area: how the dust motes move and are coloured, and what a step throws up.
+  - `AmbienceStirs` is told where the party's light is each frame (`AmbienceLevel.stir`) and answers which
+    things it has just come by. A move longer than `PUT` was not walked and stirs nothing. A crypt candle
+    it lights stays lit as long as the level's node lives.
+  - `AmbienceWays` stands the small things in the route's tunnels (`AmbienceLevel.way_props`).
+  - `Footfalls` tells `World._act` when a walking hero's foot comes down; the world passes it to
+    `Ambience.tread`.
 - **What the party has not seen is black** (spec 099). `AmbienceSeen`
   (`game/ambience/ambience_seen.gd`, `Ambience.seen`) is a second memory beside the rooms', fed by
   `follow_party` from the lit rooms and the level's rectangles only (a room's is the bounds of
