@@ -333,7 +333,8 @@ func _make_levels() -> void:
 		if look != null:
 			var sheet: PixelSheet = PixelSheet.load_sheet(String(look.sheet))
 			var texture: Texture2D = sheet.part(StringName("%s_%d" % [look.looks, i + 1]))
-			var picture := WorkPicture.new(texture, 1)
+			var picture := WorkPicture.new(texture, 1, look.light)
+			picture.over = [sheet.part(look.lit)]
 			row.add_child(picture)
 			_pictures.append(picture)
 		var named: Label = _label(row, "Name", UiColours.BONE)

@@ -66,6 +66,7 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 		made.centered = false
 		made.offset = -Vector2(sheet.pivot)
 		made.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		scene.light.wear(made)
 		holder.add_child(made)
 		add_child(holder)
 		holders.append(holder)

@@ -45,6 +45,15 @@ func _make_over() -> void:
 	_holder.add_child(life)
 
 
+## Its light at [param stage]: its fireflies' under the crown, then its blossom's.
+static func lamp_at(stage: int) -> CampLight.Light:
+	if stage >= PETALS_FROM:
+		return CampLight.Light.new(TREE, Vector2(0, -26), TreeDrift.PETAL, 46.0, 0.2, false)
+	if stage >= FIREFLIES_FROM:
+		return CampLight.Light.new(TREE, Vector2(0, -12), FLY_COLOUR, 34.0, 0.16, false)
+	return null
+
+
 func _staged() -> void:
 	life.visible = _stage >= FIREFLIES_FROM
 

@@ -71,6 +71,7 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 	add_child(_holder)
 	_make_under()
 	body = _sprite(&"plot", "Body")
+	scene.light.wear(body)
 	_make_over()
 	box = Control.new()
 	box.name = "%sBox" % String(id).to_pascal_case()
@@ -126,6 +127,26 @@ func advance(delta: float) -> void:
 			grown += (CampThings.SWELL - 1.0) * sin(PI * _swell / CampThings.SWELL_SECONDS)
 		_holder.scale = Vector2.ONE * CampScene.SCALE * grown
 		shown += 1
+
+
+## The stage shown: -1 while nothing stands, 0 for the plot.
+func stage_shown() -> int:
+	return _stage
+
+
+## The light it gives at the stage shown; null for none.
+func lamp() -> CampLight.Light:
+	return lamp_of(id, _stage)
+
+
+## The light great work [param work_id] gives at [param stage]; null for none.
+static func lamp_of(work_id: StringName, stage: int) -> CampLight.Light:
+	match work_id:
+		CampBeacon.BEACON:
+			return CampBeacon.lamp_at(stage)
+		CampTree.TREE:
+			return CampTree.lamp_at(stage)
+	return null
 
 
 ## Swells the great work in its look as the simulation has it now, for

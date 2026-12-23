@@ -61,6 +61,7 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 	_holder.scale = Vector2.ONE * CampScene.SCALE
 	add_child(_holder)
 	body = _sprite(&"board", "Body")
+	scene.light.wear(body)
 	for at: int in Requests.PLACES:
 		var paper: Sprite2D = _sprite(StringName("paper_%d" % at), "Paper%d" % at)
 		paper.visible = false

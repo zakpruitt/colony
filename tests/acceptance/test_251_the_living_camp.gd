@@ -348,7 +348,8 @@ func test_r3_a_camp_under_an_open_sky() -> void:
 					"%s clear of %s" % [node.name, spot]
 				)
 			var control: Control = child as Control
-			if control != null and control.visible:
+			# The light lies over the whole scene and stands nowhere.
+			if control != null and control.visible and not control is CampLight:
 				assert_false(
 					control.get_rect().has_point(at + Vector2(0, -4)),
 					"%s clear of %s" % [control.name, spot]

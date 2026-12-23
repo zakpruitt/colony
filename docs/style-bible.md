@@ -550,6 +550,13 @@ Underground is dark, and light comes from torches, the campfire, gold and glowin
   | `stone` | Old Crypt | `old_crypt_light` | `old_crypt_flora` | the area's light |
   | `deep` | Ember Deep | `ember_deep_light` | `ember_deep_flora` | the area's light (`teal_` frames) |
 
+- **The camp has light, not darkness** (`CampLight`, `game/ui/windows/camp/`). Over the dusk and behind
+  everything that stands there, each fire and lamp adds a pool of its own colour, dithered on the scene's
+  pixels, flatter and a little brighter on the ground; each black shape has the edge that faces a light lit
+  by it, and its top edges by the dusk (`old_crypt_5` at 0.7). Keep a pool under 0.35 at its heart: past
+  that the dusk turns to pale fog and the black loses its edge. An open fire's light is `claypits_flora`,
+  not `ember`, which reads pink over violet. A thing added to the camp wears `CampLight.wear`; one that
+  burns gives a `CampLight.Light`. The Works tab's pictures (`WorkPicture`) are lit the same way.
 - **What glows is drawn over the darkness:** flames, embers, glints and glowing mushrooms and crystals. They
   are never dimmed, so keep them small.
 
@@ -998,7 +1005,7 @@ through `UiColours`; a shared piece of the UI holds no colour of its own. A clas
 and no green for good. **Gold is what you can take or have just gained** (a thing you can afford, a
 point to spend, a gain that just arrived); **what is chosen or on is `bone` with a line under it**; a
 thing that is off is faint and dashed, a thing that wants attention blinks, and what a hero is doing is a
-word. Nothing on the UI layer glows or blurs: a lit thing is lit by its colour against `fill`. A tooltip
+word. Nothing on the UI layer glows or blurs but the camp's scene and its works' pictures ("Light"): a lit thing is lit by its colour against `fill`. A tooltip
 fades in as it shows; nothing else is see-through.
 
 ### The pieces
