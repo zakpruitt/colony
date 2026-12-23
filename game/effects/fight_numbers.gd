@@ -9,6 +9,9 @@ extends RefCounted
 ## A number that takes an amount pops ([member FxText.grown_at]). Only a blow whose target has no
 ## such number and no room is shown in none: it is counted in [member lost].
 ##
+## A new number keeps clear of the abilities' names too while there is a step that does; with none
+## it may cross a name, never another number.
+##
 ## [CombatEffects] holds it ([member CombatEffects.numbers]) and asks it for each blow's and
 ## heal's number. Joining looks only at the numbers in the pool, which it reads once a blow, and
 ## measures no words: a grown number's box comes from its characters' widths.
@@ -128,7 +131,15 @@ func _placed(
 	var lean: float = -1.0 if _rng.randi_range(0, 1) == 0 else 1.0
 	var view: Rect2 = _view.call()
 	var leap: float = CombatEffects.NUMBER_LEAP
-	if NumberPlace.place(number, base, leap, drift, lean, target.position, view, showing):
+	var names: Array[FxText] = []
+	names.assign(_world.fx.nodes(&"ability_name"))
+	var clear: bool = false
+	if not names.is_empty():
+		names.append_array(showing)
+		clear = NumberPlace.place(number, base, leap, drift, lean, target.position, view, names)
+	if not clear:
+		clear = NumberPlace.place(number, base, leap, drift, lean, target.position, view, showing)
+	if clear:
 		_fx.show_text(number)
 		return true
 	number.free()

@@ -1,8 +1,9 @@
 class_name FxCoin
 extends FxNode
 ## One coin of a gold gain: it spills out of a fallen monster in an arc, bounces on
-## the chamber floor, rests a moment, then flies to the gold target. [CombatEffects] creates it
-## and hears it arrive; the [FxPool] advances it.
+## the chamber floor, rests a moment, then flies to the gold target. It spills and rests behind
+## the figures, so a heap of coins hides no fighter, and flies in front of them. [CombatEffects]
+## creates it and hears it arrive; the [FxPool] advances it.
 
 ## It has reached its target, carrying [param amount] gold.
 signal arrived(amount: int)
@@ -60,6 +61,8 @@ var _lived: float = 0.0
 
 func _init() -> void:
 	_sheet = PixelSheet.load_sheet(SHEET_PATH)
+	z_index = World.SPILT_Z
+	z_as_relative = false
 
 
 ## Places the coin at [param at] before its first advance.
@@ -102,6 +105,8 @@ func _arrived(delta: float) -> bool:
 			_resting += delta
 			if _resting >= rest_time:
 				phase = Phase.FLY
+				z_index = 0
+				z_as_relative = true
 		Phase.FLY:
 			_speed += FLY_ACCELERATION * delta
 			var gap: Vector2 = goal - _exact

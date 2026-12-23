@@ -653,10 +653,10 @@ the frames) and `spark` (`white`), all Deepglow sheets.
   half-faded look of a nimble or untouchable fighter (below) is the one exception: the spec asks for it by
   name.
 - **It glows.** Whatever is drawn on the effects layer but its text is drawn a second time into
-  `WorldGlow`'s picture, blurred and added back at 0.9 and 1.0, so a large flat area of a colour comes out
-  about three times as bright on screen. Judge brightness in a shot.
+  `WorldGlow`'s picture, blurred and added back at 0.9 and 1.0 (past 0.4 of full it gives way,
+  never over 0.62), so a large flat area of a colour comes out much brighter on screen. Judge brightness in a shot.
 - **Tinting.** `spark` is `white` so code can tint it any colour (white times a colour is that colour).
-  Coins and motes keep their own colours.
+  Coins and motes keep their own colours. Coins spill and rest behind the figures and fly in front of them.
 - **Numbers.** Damage and heal numbers are the pixel font at 2x (crits at 3x), with a `fill` shadow one font
   pixel down and right: `white` on a monster, the hero's class colour on a hero, `gold` with `!` for a
   crit (on either), `bone` `+N` for a heal. The number of a burning, bleeding or chilled status is the
