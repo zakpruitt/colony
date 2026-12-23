@@ -1,8 +1,9 @@
 # 295 — What the party lacks
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** M3
 - **Depends on:** 037, 041, 224, 293
+- **Pull request:** [#296](https://github.com/zakpruitt/colony/pull/296)
 
 ## Intent
 

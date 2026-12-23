@@ -5,7 +5,9 @@ extends RefCounted
 ##
 ## [code]resources[/code] is a dictionary of [ResourceDef] id to the count the party holds (one it
 ## has none of may be left out), and [code]guardians_beaten[/code] lists the ids of the areas whose
-## guardian the party has beaten at least once. [code]gathered[/code], optional, lists the ids of
+## guardian the party has beaten at least once. [code]guardian_stages[/code], optional, is a
+## dictionary of area id to the deepest stage whose guardian was beaten there; an area beaten and
+## not in it has its first guardian's. [code]gathered[/code], optional, lists the ids of
 ## the resources the party has ever held, in [method Content.resource_ids] order; a save without
 ## it was made before a swap could pay, so a resource held now or named by an upgrade bought past
 ## its [member UpgradeDef.resource_from_rank] was held. [code]forage_kept[/code], optional, is a
@@ -14,6 +16,8 @@ extends RefCounted
 
 ## The key of the foragers' kept hundredths.
 const FORAGE_KEPT: String = "forage_kept"
+## The key of the deepest beaten guardian's stage by area.
+const GUARDIAN_STAGES: String = "guardian_stages"
 
 
 ## The party's resources and the beaten guardians of [param sim] as plain values, written into
@@ -29,6 +33,12 @@ static func write(sim: Simulation, data: Dictionary) -> void:
 		if sim.expedition.travel.is_beaten(id):
 			beaten.append(String(id))
 	data["guardians_beaten"] = beaten
+	var stages: Dictionary = {}
+	for id: StringName in Content.area_ids():
+		if sim.expedition.travel.beaten_stage(id) > 0:
+			stages[String(id)] = sim.expedition.travel.beaten_stage(id)
+	if not stages.is_empty():
+		data[GUARDIAN_STAGES] = stages
 	var gathered: Array = []
 	for id: StringName in Content.resource_ids():
 		if sim.camp.has_gathered(id):
@@ -50,7 +60,13 @@ static func read(sim: Simulation, data: Dictionary) -> void:
 		sim.party.set_resource(StringName(id_text), SaveChecks.whole(held[key]))
 	for id: Variant in data["guardians_beaten"] as Array:
 		var id_text: String = id
-		sim.expedition.travel.guardians_beaten[StringName(id_text)] = true
+		# The area's first, unless the save says a deeper one.
+		var first: int = Content.area(StringName(id_text)).guardian_stage
+		sim.expedition.travel.note_beaten(StringName(id_text), first)
+	var stages: Dictionary = data.get(GUARDIAN_STAGES, {})
+	for key: Variant in stages:
+		var id_text: String = key
+		sim.expedition.travel.note_beaten(StringName(id_text), SaveChecks.whole(stages[key]))
 	var gathered: Array[StringName] = []
 	if data.has("gathered"):
 		for id: Variant in data["gathered"] as Array:
@@ -93,6 +109,10 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 	for i: int in list.size():
 		if typeof(list[i]) != TYPE_STRING or Content.area(StringName(list[i] as String)) == null:
 			problems.append("guardians_beaten[%d]: unknown area '%s'" % [i, str(list[i])])
+	if data.has(GUARDIAN_STAGES):
+		SaveChecks.check_counts(
+			problems, data[GUARDIAN_STAGES], GUARDIAN_STAGES, Content.area_ids(), 1
+		)
 	_check_gathered(problems, data)
 	_check_kept(problems, data)
 

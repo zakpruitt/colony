@@ -1,8 +1,9 @@
 # 296 — A fight you can read
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** M3
 - **Depends on:** 056, 123, 205, 291
+- **Pull request:** [#297](https://github.com/zakpruitt/colony/pull/297)
 
 ## Intent
 

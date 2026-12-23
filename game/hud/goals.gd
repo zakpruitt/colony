@@ -478,7 +478,8 @@ func _next_guardian_depth() -> int:
 	return 0
 
 
-## True once the guardian of [param depth] is beaten: the party has been below it, or its chamber
+## True once the guardian of [param depth] is beaten: the party has been below it, has beaten it
+## before (a load fills its chamber again, and so does time), or its chamber
 ## holds nobody and no fight with it is going on.
 func _guardian_beaten(depth: int) -> bool:
 	var e: Expedition = _simulation.expedition
@@ -486,6 +487,8 @@ func _guardian_beaten(depth: int) -> bool:
 		return true
 	if e.deepest_depth < depth:
 		return false
+	if e.travel.beaten_stage(e.place) >= depth:
+		return true
 	var level: LabyrinthLevel = _simulation.labyrinth.level(depth)
 	var room: int = ChamberRules.way_on_room(level.course)
 	if room < 0:
