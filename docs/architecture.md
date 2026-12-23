@@ -880,6 +880,11 @@ definitions' `order` then id, `BY_AREA` for resources); each definition is liste
 `…_ids()` getter returns the same read-only array every call: a caller that wants to change the list
 copies it (`.duplicate()`) first.
 
+Heroes' abilities and monsters' are two kinds of one class (`data/abilities/`, `data/monster_abilities/`),
+because `ability_ids()` means the heroes' 32 to everything that lists them. `Content.ability(id)` finds
+either, `monster_ability_ids()` lists the monsters', and an id in both folders is an error at load (the
+row's `apart_from`).
+
 **Adding a kind of content:** make its class under `sim/defs/` (extending `ContentDef`: typed `@export`
 fields, an `id`, `key()` and `validate()`), its folder under `data/`, a value in `Content.Kind` and its row
 at the same place in `Content.KINDS` (a kind ordered by another comes after it), and its getters (`thing(id)` and
@@ -2272,7 +2277,10 @@ alone, `Party.hero_with_microskill`). A quest adds its reward and hazard.
 ## Abilities in combat
 
 Spec 050. An `AbilityDef` (`data/abilities/`, its `AbilityEffect`s embedded as sub-resources) is an action
-or a passive; `Combatant.abilities` lists a fighter's: a hero's talents (spec 051), none for monsters.
+or a passive; `Combatant.abilities` lists a fighter's: a hero's talents (spec 051), a monster's
+`MonsterDef.abilities` (spec 298: ids of `data/monster_abilities/`, one for each guardian and none for any
+other). A monster uses its own by every rule below, aimed at heroes. What it may not have is augments, and
+it alone may leave `move` empty: that hint is for a hero's body.
 `Battle` keeps the movement and the strike; the new rules live beside it, stateless, in `BattleAbilities`
 (which action is ready and at whom, what sets passives off, what each effect does) and `BattleStatuses`
 (putting a status on, its work each second, its end), with the per-fight state on the `Combatant`
