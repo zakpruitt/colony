@@ -33,6 +33,31 @@ const NAME_DRIFT: float = 8.0
 ## between; and between two names stacked over one fighter.
 const NAME_RAISE: float = 12.0
 const NAME_STEP: float = 8.0
+## How fast a name that another has come up against rises clear of it, in pixels a second.
+const NAME_LIFT: float = 60.0
+## Where a name may start, in pixels from its place over its fighter, centred ones first: never
+## so far that it stops reading as its fighter's.
+const NAME_SPOTS: Array[Vector2] = [
+	Vector2(0, 0),
+	Vector2(0, -9),
+	Vector2(0, -18),
+	Vector2(14, 0),
+	Vector2(-14, 0),
+	Vector2(14, -9),
+	Vector2(-14, -9),
+	Vector2(26, 0),
+	Vector2(-26, 0),
+	Vector2(18, -18),
+	Vector2(-18, -18),
+	Vector2(26, -9),
+	Vector2(-26, -9),
+	Vector2(0, -27),
+	Vector2(26, -27),
+	Vector2(-26, -27),
+	Vector2(0, -36),
+]
+## The moments ahead, in seconds, at which a number showing is looked at for a name's spot.
+const NAME_LOOKS: Array[float] = [0.0, 0.15, 0.3]
 ## The most names over one fighter at once.
 const MAX_NAMES: int = 2
 ## Pixels a name or word keeps clear of the HUD's bands and the screen's sides.
@@ -147,6 +172,7 @@ func advance(delta: float) -> void:
 	_advance_glows(delta)
 	_advance_dust(delta)
 	marks.advance(delta)
+	_part_names(delta)
 
 
 ## Keeps [param text] (a word on the effects layer, one of [CombatEffects]' numbers) inside the
@@ -533,20 +559,56 @@ func _announce(id: int, ability: AbilityDef) -> void:
 	name_text.slot = slot
 	name_text.follow = _place_name
 	_place_name(name_text)
-	# Choose a free row once. Keep it as neighbours move or expire so names never jump.
-	var neighbours: Array[FxText] = _names()
-	for row: int in neighbours.size():
+	# A free row to start in; [method _part_names] keeps it clear as the fighters move.
+	_find_room(name_text)
+	_world.fx.add(name_text, &"ability_name")
+
+
+## Moves [param name_text] to the first of [constant NAME_SPOTS] where it lies over no other name
+## and no number, now or as the number rises ([constant NAME_LOOKS]); with none, to the one where it
+## covers least, a name counting for more than any number.
+func _find_room(name_text: FxText) -> void:
+	var numbers: Array[FxText] = []
+	for node: Node2D in _world.fx.nodes(&"combat_text"):
+		var number := node as FxText
+		if number.kind == &"damage" or number.kind == &"heal":
+			numbers.append(number)
+	var names: Array[FxText] = _names()
+	var best := Vector2.ZERO
+	var least: float = INF
+	for spot: Vector2 in NAME_SPOTS:
+		name_text.screen_offset = spot
+		_place_name(name_text)
 		var box: Rect2 = name_text.rect().grow(1.0)
+		var covered: float = 0.0
+		for other: FxText in names:
+			covered += 100.0 * box.intersection(other.rect()).get_area()
+		for number: FxText in numbers:
+			for later: float in NAME_LOOKS:
+				if number.age + later < number.life:
+					covered += box.intersection(number.rect_at(number.age + later)).get_area()
+		if covered < least:
+			least = covered
+			best = spot
+		if covered == 0.0:
+			break
+	name_text.screen_offset = best
+	_place_name(name_text)
+
+
+## Raises each name that an older one has come up against, as their fighters close on one another,
+## by up to [param delta] seconds of [constant NAME_LIFT]. None comes down again, so none jumps.
+func _part_names(delta: float) -> void:
+	var names: Array[FxText] = _names()
+	for i: int in range(1, names.size()):
+		var box: Rect2 = names[i].rect().grow(1.0)
 		var lift: float = 0.0
-		for neighbour: FxText in neighbours:
-			var other: Rect2 = neighbour.rect()
+		for j: int in i:
+			var other: Rect2 = names[j].rect()
 			if box.intersects(other):
 				lift = maxf(lift, box.end.y - other.position.y)
-		if lift == 0.0:
-			break
-		name_text.screen_offset.y -= ceilf(lift)
-		_place_name(name_text)
-	_world.fx.add(name_text, &"ability_name")
+		if lift > 0.0:
+			names[i].screen_offset.y -= minf(lift, NAME_LIFT * delta)
 
 
 ## The names showing, oldest first.

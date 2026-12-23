@@ -31,6 +31,11 @@ const LAYER: int = 2
 ## The strengths the narrow and the wide blur are added with.
 const NARROW: float = 0.9
 const WIDE: float = 1.0
+## The light added to a pixel, by its brightest channel: as it is up to [constant KNEE], then less
+## and less of it, never as much as [constant LIMIT]. One thing's glow stays under the knee; many
+## at one place would add up to white and hide the figures in it.
+const KNEE: float = 0.4
+const LIMIT: float = 0.62
 ## The world's viewport's size, and the wide blur's, in pixels.
 const SIZE: Vector2i = Vector2i(640, 360)
 const WIDE_SIZE: Vector2i = SIZE / 4
@@ -116,6 +121,8 @@ func setup(world: World, world_viewport: SubViewport) -> void:
 	adding.set_shader_parameter(&"wide_tex", wide_v.get_texture())
 	adding.set_shader_parameter(&"narrow", NARROW)
 	adding.set_shader_parameter(&"wide", WIDE)
+	adding.set_shader_parameter(&"knee", KNEE)
+	adding.set_shader_parameter(&"limit", LIMIT)
 	picture.material = adding
 	layer.add_child(picture)
 	_follow()
