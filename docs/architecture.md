@@ -375,7 +375,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   under 960x540, as a headless test's 640x360 is) has the frame laid out at 960x540 and drawn scaled down
   by that fraction. `HudFrame.frames_line(room)` is the hero frames' true top in a room, and
   `UiRoot.frames_top()` the same in world pixels: the button bar, the hero windows and the ticker
-  stand on it. Spec 062 adds the rest of what the HUD shows: `GoalsView` (rows of `GoalRow`) under the
+  stand on it. How a guardian's fight stands against `Expedition.BATTLE_LIMIT_SECONDS` (the time left,
+  the health an even pace would have left, both in words) is a `FightPace` the `BossBarView` holds: it
+  reads the `Battle` each frame and keeps the last tick and health once the expedition lets the fight go.
+  Spec 062 adds the rest of what the HUD shows: `GoalsView` (rows of `GoalRow`) under the
   place panel, drawing what the `Goals` node decides; `StageList` at the right edge under the purse,
   drawing what `DepthLadder` (a plain `RefCounted` of risks, marks and the target) works out; the
   `Ticker` above the hero frames, clear of the button bar, showing `Journal.ticker_text()`; the
