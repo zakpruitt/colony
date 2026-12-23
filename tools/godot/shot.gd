@@ -4,9 +4,8 @@ extends SceneTree
 ##
 ## Each shot is the whole composed window: the world and the sharp UI layer over it,
 ## at the window's size, 1280x720 unless told. So that a size bigger than the screen still works,
-## the scene runs in a [SubViewport] of exactly that size which stretches the world's 640x360
-## pixels over it as the game's window does (its canvas items scaled by a whole number), and the
-## shot is that viewport's picture.
+## the scene runs in a [SubViewport] of exactly that size, stretched as the game's window is, and
+## the shot is that viewport's picture.
 ##
 ## Run through `python tools/dev.py shot`, which passes:
 ##   --out=<absolute path without extension>  where to save
@@ -81,14 +80,14 @@ func _initialize() -> void:
 		_take_shots()
 
 
-## The viewport a shot of a [param window]-sized window runs the scene in: that size, stretching
-## the world's 640x360 pixels over it by a whole number as the game's window does. (A test makes
-## one to check the layers come out as in the game.)
+## The viewport a shot of a [param window]-sized window runs the scene in: that size, its own
+## coordinates world pixels, as many whole ones as cover it, as [UiRoot] has the game's window.
+## (A test makes one to check the layers come out as in the game.)
 static func frame_for(window: Vector2i) -> SubViewport:
 	var frame := SubViewport.new()
 	frame.name = "ShotWindow"
 	frame.size = window
-	frame.size_2d_override = UiRoot.WORLD_SIZE
+	frame.size_2d_override = Vector2i(Vector2(window) / UiRoot.world_scale_for(window))
 	frame.size_2d_override_stretch = true
 	frame.snap_2d_transforms_to_pixel = true
 	frame.snap_2d_vertices_to_pixel = true

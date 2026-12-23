@@ -1,22 +1,31 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://game/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://game/world_view.gd" id="2_view"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
 
 
-[node name="WorldView" type="SubViewportContainer" parent="."]
-texture_filter = 1
+[node name="Backdrop" type="ColorRect" parent="."]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="WorldView" type="CanvasLayer" parent="."]
+script = ExtResource("2_view")
+
+[node name="Picture" type="SubViewportContainer" parent="WorldView"]
+texture_filter = 1
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
 stretch = true
 
-[node name="WorldViewport" type="SubViewport" parent="WorldView"]
+[node name="WorldViewport" type="SubViewport" parent="WorldView/Picture"]
 handle_input_locally = false
 snap_2d_transforms_to_pixel = true
 snap_2d_vertices_to_pixel = true

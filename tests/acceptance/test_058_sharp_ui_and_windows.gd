@@ -67,7 +67,7 @@ func _characters_in(dir: String, into: Dictionary[String, String]) -> void:
 func test_r1_two_layers() -> void:
 	for entry: Array in WINDOWS:
 		var window: Vector2i = entry[0]
-		var world_scale: int = entry[1]
+		var world_scale: float = entry[1]
 		var ui_scale: int = entry[2]
 		var ui_room: Vector2i = entry[3]
 		assert_eq(UiRoot.world_scale_for(window), world_scale, "%s: the world's scale" % window)
@@ -98,7 +98,8 @@ func test_r1_two_layers() -> void:
 	var root: Window = get_tree().root
 	assert_eq(root.content_scale_mode, Window.CONTENT_SCALE_MODE_CANVAS_ITEMS, "rendered at size")
 	assert_eq(root.content_scale_size, Vector2i(640, 360), "in the world's pixels")
-	assert_eq(root.content_scale_stretch, Window.CONTENT_SCALE_STRETCH_INTEGER, "a whole scale")
+	assert_eq(root.content_scale_stretch, Window.CONTENT_SCALE_STRETCH_FRACTIONAL, "at any scale")
+	assert_eq(root.content_scale_aspect, Window.CONTENT_SCALE_ASPECT_EXPAND, "of any shape")
 	var sprite: Sprite2D = main.world.find_children("*", "Sprite2D", true, false)[0] as Sprite2D
 	assert_eq(sprite.get_viewport(), main.world_viewport, "a world sprite is drawn at 640x360")
 
@@ -136,7 +137,7 @@ func test_r1_two_layers() -> void:
 	root.size = Vector2i(1920, 1080)
 	assert_eq(fresh.ui.room(), Vector2i(960, 540), "a 1920x1080 window: 960x540 of room")
 	assert_eq(fresh.ui.ui_scale(), 2, "at a UI scale of 2")
-	assert_eq(fresh.ui.world_scale(), 3, "over a world scaled by 3")
+	assert_eq(fresh.ui.world_scale(), 3.0, "over a world scaled by 3")
 	root.size = Vector2i(1280, 720)
 	assert_eq(fresh.ui.room(), Vector2i(1280, 720), "a 1280x720 window: 1280x720 of room")
 	root.size = was
@@ -701,7 +702,7 @@ func test_r9_screenshots_show_what_the_player_sees() -> void:
 		assert_eq(
 			_world_on_screen(shot), _world_on_screen(game), "%s: the world drawn the same" % window
 		)
-		assert_eq(_world_on_screen(game), float(game.ui.world_scale()), "%s: at its scale" % window)
+		assert_eq(_world_on_screen(game), game.ui.world_scale(), "%s: at its scale" % window)
 		game.free()
 	root.size = was
 
@@ -714,7 +715,8 @@ func _on_screen(layer: CanvasLayer) -> Transform2D:
 ## How many screen pixels one of [param main]'s world pixels is.
 func _world_on_screen(main: Main) -> float:
 	var view: SubViewportContainer = main.world_view
-	var shown: Transform2D = view.get_viewport().get_final_transform() * view.get_global_transform()
+	var placed: Transform2D = view.get_global_transform_with_canvas()
+	var shown: Transform2D = view.get_viewport().get_final_transform() * placed
 	return shown.get_scale().x * view.size.x / float(UiRoot.WORLD_SIZE.x)
 
 

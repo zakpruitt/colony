@@ -764,17 +764,24 @@ func _frame_moved() -> bool:
 	return _laid_from.changed()
 
 
-## Tells the effects where the frame's counters and frames are on the screen: coins fly to the
-## coin, a resource's icons to its counter and XP motes to their hero's frame.
+## Tells the effects where the frame's counters and frames are in the world's view: coins fly to
+## the coin, a resource's icons to its counter and XP motes to their hero's frame.
 func _aim_effects() -> void:
 	if _effects == null:
 		return
-	_effects.gold_screen_target = UiFormat.on_screen(purse.coin_icon).get_center()
+	_effects.gold_screen_target = _in_view(purse.coin_icon)
 	var ids: Array[StringName] = Content.resource_ids()
 	for i: int in ids.size() if _effects.resource_effects != null else 0:
-		_effects.resource_effects.targets[i] = UiFormat.on_screen(purse.icons[ids[i]]).get_center()
+		_effects.resource_effects.targets[i] = _in_view(purse.icons[ids[i]])
 	for frame: HeroFrameView in frames:
-		_effects.frame_screen_targets[frame.hero_id] = UiFormat.on_screen(frame).get_center()
+		_effects.frame_screen_targets[frame.hero_id] = _in_view(frame)
+
+
+## The middle of [param control] in the world's 640x360 view, which may start further in than the
+## window does.
+func _in_view(control: Control) -> Vector2:
+	var at: Vector2 = UiFormat.on_screen(control).get_center()
+	return _ui.ui_to_view(_ui.world_to_ui(at)) if _ui != null else at
 
 
 ## The road to stable's two parts: the note ("Stable in m:ss" while this depth is

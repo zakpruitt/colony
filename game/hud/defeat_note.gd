@@ -212,7 +212,7 @@ func is_shown() -> bool:
 	return _on_screen
 
 
-## Moves the mouse to [param at], in the screen's 640x360 pixels (where input events are): while
+## Moves the mouse to [param at], in the window's own coordinates (where input events are): while
 ## it is over the note, the note waits.
 func point_at(at: Vector2) -> void:
 	_mouse = at
@@ -501,7 +501,7 @@ func _show() -> void:
 	var room_width: float = HudFrame.SCREEN.x
 	if _frame != null:
 		room_width = _room().x
-		bottom = _world_to_note(Vector2(0.0, bottom)).y
+		bottom = _view_to_note(Vector2(0.0, bottom)).y
 	panel.show_note(_lines, texts, lit, colour, room_width, bottom)
 
 
@@ -521,11 +521,11 @@ func _room() -> Vector2:
 	return Vector2(_ui.room()) if _ui != null else Vector2(UiRoot.MIN_ROOM)
 
 
-## [param world_px], a point in the screen's 640x360 pixels, in the note's own UI pixels.
-func _world_to_note(world_px: Vector2) -> Vector2:
+## [param view_px], a point in the world's 640x360 view, in the note's own UI pixels.
+func _view_to_note(view_px: Vector2) -> Vector2:
 	if _ui != null:
-		return _ui.world_to_ui(world_px)
-	return _frame.get_transform().affine_inverse() * world_px
+		return _ui.view_to_ui(view_px)
+	return _frame.get_transform().affine_inverse() * view_px
 
 
 ## [param stage] of the area of the wipe, as the screen names it.

@@ -12,12 +12,14 @@
     python tools/dev.py format           rewrite scripts with gdformat
     python tools/dev.py import           rebuild Godot's import cache
     python tools/dev.py shot [--name=N] [--seconds=S] [--count=C] [--scene=res://...]
-                             [--ui-room=WxH]
+                             [--ui-room=WxH | --window=WxH]
                                          run the game in a window, save PNGs to .shots/:
                                          the whole window, 1280x720 (--ui-room=960x540:
-                                         as a 1920x1080 window shows it)
+                                         as a 1920x1080 window shows it; --window=1600x900:
+                                         as a window of that size does)
     python tools/dev.py clip [--name=N] [--scene=res://...] [--seconds=S] [--fps=F]
-                             [--start=S] [--crop=x,y,w,h] [--scale=N] [--ui-room=WxH]
+                             [--start=S] [--crop=x,y,w,h] [--scale=N]
+                             [--ui-room=WxH | --window=WxH]
                                          record the game to .shots/N.mp4 and its first
                                          frame to .shots/N.png (needs ffmpeg on PATH)
     python tools/dev.py sim --seed=N --minutes=M [--target-depth=D] [--stable-seconds=S]
@@ -1481,23 +1483,38 @@ MIN_ROOM = (960, 540)
 
 def ui_room_for(window: tuple[int, int]) -> tuple[int, int]:
     """The UI layer's room in a window of this size, as UiRoot.room_for works it out."""
-    world = max(1, min(window[0] // WORLD_SIZE[0], window[1] // WORLD_SIZE[1]))
-    shown = (WORLD_SIZE[0] * world, WORLD_SIZE[1] * world)
-    ui = max(1, min(shown[0] // MIN_ROOM[0], shown[1] // MIN_ROOM[1]))
-    return (shown[0] // ui, shown[1] // ui)
+    ui = max(1, min(window[0] // MIN_ROOM[0], window[1] // MIN_ROOM[1]))
+    return (window[0] // ui, window[1] // ui)
+
+
+def sides(option: str, text: str) -> tuple[int, int]:
+    """The width and height that `text`, given to `option`, says ("1600x900")."""
+    match = re.fullmatch(r"(\d+)x(\d+)", text.strip())
+    if not match:
+        raise StepFailed(f"{option} wants WIDTHxHEIGHT, not {text!r}")
+    return (int(match.group(1)), int(match.group(2)))
 
 
 def shot_window(ui_room: str) -> tuple[int, int]:
-    """The smallest window whose UI room is `ui_room` ("960x540" is a 1920x1080 window)."""
-    match = re.fullmatch(r"(\d+)x(\d+)", ui_room.strip())
-    if not match:
-        raise StepFailed(f"--ui-room wants WIDTHxHEIGHT, not {ui_room!r}")
-    room = (int(match.group(1)), int(match.group(2)))
+    """The smallest window that shows the world at a whole scale and whose UI room is `ui_room`
+    ("960x540" is a 1920x1080 window)."""
+    room = sides("--ui-room", ui_room)
     for times in range(1, 5):
         window = (room[0] * times, room[1] * times)
-        if ui_room_for(window) == room:
+        whole = window[0] % WORLD_SIZE[0] == 0 and window[1] % WORLD_SIZE[1] == 0
+        if min(window) > 0 and whole and ui_room_for(window) == room:
             return window
-    raise StepFailed(f"no window gives the UI a room of {ui_room}")
+    raise StepFailed(f"no window at a whole scale gives the UI a room of {ui_room}: try --window")
+
+
+def window_of(args: argparse.Namespace) -> tuple[int, int]:
+    """The window a shot or a clip is of: --window's, or the one for --ui-room."""
+    if args.window is None:
+        return shot_window(args.ui_room)
+    window = sides("--window", args.window)
+    if window[0] < WORLD_SIZE[0] or window[1] < WORLD_SIZE[1]:
+        raise StepFailed(f"--window={args.window}: the game's window is never under 640x360")
+    return window
 
 
 def shot_command(args: argparse.Namespace, out: str) -> list[str]:
@@ -1517,7 +1534,7 @@ def shot_command(args: argparse.Namespace, out: str) -> list[str]:
     ]
     if args.scene:
         command.append(f"--scene={args.scene}")
-    window = shot_window(args.ui_room)
+    window = window_of(args)
     command.append(f"--window={window[0]}x{window[1]}")
     return command
 
@@ -1565,7 +1582,7 @@ def clip_frames(args: argparse.Namespace) -> int:
 
 def clip_size(args: argparse.Namespace) -> tuple[int, int]:
     """A clip's width and height in pixels. Both even: yuv420p halves them."""
-    crop = clip_crop(args.crop, shot_window(args.ui_room))
+    crop = clip_crop(args.crop, window_of(args))
     size = (crop[2] * args.scale, crop[3] * args.scale)
     if size[0] % 2 or size[1] % 2:
         raise StepFailed(f"a clip's sides must be even, and {size[0]}x{size[1]} is not")
@@ -1574,7 +1591,7 @@ def clip_size(args: argparse.Namespace) -> tuple[int, int]:
 
 def clip_command(args: argparse.Namespace, out: str) -> list[str]:
     """The Godot command that saves a clip's frames as `out`_00001.png and on."""
-    window = shot_window(args.ui_room)
+    window = window_of(args)
     crop = clip_crop(args.crop, window)
     command = [
         godot_binary(),
@@ -1954,6 +1971,19 @@ def command_perf(args: argparse.Namespace) -> int:
     return 0
 
 
+def add_window_options(parser: argparse.ArgumentParser) -> None:
+    """The two ways to say which window a shot or a clip is of: one or the other."""
+    window = parser.add_mutually_exclusive_group()
+    window.add_argument(
+        "--ui-room",
+        default="1280x720",
+        help="the UI layer's room: 1280x720 (a 1280x720 window) or 960x540 (1920x1080)",
+    )
+    window.add_argument(
+        "--window", help="the window's size in screen pixels, any from 640x360 up (1600x900)"
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The command line: a sub-command per thing dev.py does."""
     parser = argparse.ArgumentParser(description="Colony checks and dev commands.")
@@ -1998,11 +2028,7 @@ def build_parser() -> argparse.ArgumentParser:
     shot.add_argument("--seconds", type=float, default=2.0, help="run time before each shot")
     shot.add_argument("--count", type=int, default=1, help="number of shots")
     shot.add_argument("--scene", help="res:// scene to run instead of the main scene")
-    shot.add_argument(
-        "--ui-room",
-        default="1280x720",
-        help="the UI layer's room: 1280x720 (a 1280x720 window) or 960x540 (1920x1080)",
-    )
+    add_window_options(shot)
     shot.set_defaults(handler=command_shot)
 
     clip = commands.add_parser("clip", help="record the game windowed as a short video")
@@ -2013,11 +2039,7 @@ def build_parser() -> argparse.ArgumentParser:
     clip.add_argument("--start", type=float, default=0.0, help="seconds played before it starts")
     clip.add_argument("--crop", help="x,y,w,h: the part of the window to keep, in its pixels")
     clip.add_argument("--scale", type=int, default=1, help="enlarge each pixel this many times")
-    clip.add_argument(
-        "--ui-room",
-        default="1280x720",
-        help="the UI layer's room: 1280x720 (a 1280x720 window) or 960x540 (1920x1080)",
-    )
+    add_window_options(clip)
     clip.set_defaults(handler=command_clip)
 
     sim = commands.add_parser("sim", help="run the simulation headless and print a JSON summary")
