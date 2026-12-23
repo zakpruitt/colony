@@ -2378,7 +2378,9 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   `AbilityCredit` supplies immediate hits and heals. For delayed effects `ClassDrawer._show_landing`
   forwards only events the book assigned to that landing. One target takes at most one flash of each
   kind per frame, with 32 flashes total; a flash is heavy when its hit is at least
-  `AbilityEffects.HEAVY` times the striker's damage. The layer also holds one `Gather` a caster, the
+  `AbilityEffects.HEAVY` times the striker's damage. While more than two show, a heavy one is drawn as an
+  ordinary one, and a look that cuts black at its landing asks `DrawerFighters.crowded` and leaves it out.
+  The layer also holds one `Gather` a caster, the
   light on the floor through a wind-up: begun, thrown and lost by `ClassDrawers` as it hears the ability
   start, be used, or its caster fall or be stunned. Catch-up clears the layer. `RecipientPulse` lets a spell draw
   short status accents on several recipients in one act. The [combat checklists](combat/README.md)
