@@ -1,6 +1,6 @@
 class_name CampRankPlate
 extends Control
-## The Camp's rank ([CampRank]) at the scene's top right: its name, its place among the ranks and
+## The Camp's rank ([CampRank]) at the scene's top left: its name, what it gives every hero and
 ## a bar to the next, which glints as something new counts while it shows. Its own dark plate keeps
 ## the stars and the Beacon behind it out of its words.
 
@@ -10,10 +10,11 @@ const BAR_TALL: int = 3
 const PAD: float = 6.0
 ## Seconds between two looks at what stands in the camp.
 const LOOK_EVERY: float = 0.25
-const PLACE: String = "rank %d of %d"
+## What the rank gives; nothing is said at the first, which gives none.
+const GIVES: String = "+%d%% XP"
 
 var title: Label
-var place_label: Label
+var gives_label: Label
 var bar: UiBar
 ## The rank shown, from 0; -1 before the first look.
 var rank: int = -1
@@ -31,8 +32,8 @@ func _init() -> void:
 	title = WindowText.label("Rank", "", UiColours.BONE, true)
 	title.position = Vector2(PAD, CampTile.WORDS_TOP)
 	add_child(title)
-	place_label = WindowText.label("Place", "", UiColours.SOFT)
-	add_child(place_label)
+	gives_label = WindowText.label("Gives", "", UiColours.SOFT)
+	add_child(gives_label)
 	bar = UiBar.new(UiColours.GOLD, &"", BAR_TALL)
 	bar.position = Vector2(PAD, CampTile.BAR_TOP)
 	bar.size = Vector2(WIDE - 2.0 * PAD, BAR_TALL)
@@ -57,8 +58,8 @@ func refresh() -> void:
 	_has = has
 	rank = CampRank.rank_of(has, _whole)
 	WindowText.set_text(title, CampRank.NAMES[rank])
-	WindowText.set_text(place_label, PLACE % [rank + 1, CampRank.NAMES.size()])
-	place_label.position = Vector2(WIDE - PAD - WindowText.ink(place_label), CampTile.WORDS_TOP)
+	WindowText.set_text(gives_label, GIVES % _per_cent(rank) if rank > 0 else "")
+	gives_label.position = Vector2(WIDE - PAD - WindowText.ink(gives_label), CampTile.WORDS_TOP)
 	bar.fraction = CampRank.share(has, _whole)
 	if grew:
 		bar.glint()
@@ -84,8 +85,17 @@ func _draw() -> void:
 
 
 func _tip_line() -> String:
-	var said: String = "Everything that stands here raises it: %d of %d." % [_has, _whole]
+	var said: String = "Rank %d of %d." % [rank + 1, CampRank.NAMES.size()]
+	if rank > 0:
+		said += " Every hero earns %d%% more XP." % _per_cent(rank)
 	if rank >= CampRank.NAMES.size() - 1:
 		return said
-	var next: int = CampRank.needs(rank + 1, _whole)
-	return "%s %s at %d." % [said, CampRank.NAMES[rank + 1], next]
+	var short: int = CampRank.needs(rank + 1, _whole) - _has
+	return (
+		"%s Build %d more here for %s: %d%%."
+		% [said, short, CampRank.NAMES[rank + 1], _per_cent(rank + 1)]
+	)
+
+
+static func _per_cent(of_rank: int) -> int:
+	return roundi(CampRank.xp_bonus(of_rank) * 100.0)
