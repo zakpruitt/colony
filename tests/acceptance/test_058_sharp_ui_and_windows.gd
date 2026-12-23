@@ -493,7 +493,9 @@ func test_r6_remembered() -> void:
 	assert_false(again.is_open(UiRoot.HELP), "help closed as it was")
 
 	# One control resets every window to its default place.
-	_click_ui(second.ui, second.ui.bar.reset_button.get_global_rect().get_center())
+	second.ui.windows.open_window(SettingsPanel.ID)
+	await _frames()
+	_click_on(second, (again.window(SettingsPanel.ID).content as SettingsPanel).back_button)
 	for id: StringName in again.ids():
 		assert_eq(
 			again.window(id).position, again.window(id).default_place, "%s back in place" % id

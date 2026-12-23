@@ -369,7 +369,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
 - **One list of windows, one table of keys** (spec 074). `WindowBook.entries()`
   (`game/ui/windows/window_book.gd`) lists the bar's windows in order, a `WindowEntry` each: its id,
   title, short name, key, the sentence its tooltip ends with, its icon part, its default place (a
-  `place` callable: `WindowBook.top_left` or `top_right`) and `make_content`.
+  `place` callable: `WindowBook.top_left`, `top_right` or one of its own) and `make_content`.
   `UiRoot` makes the windows from it (`UiRoot.entries`), the bar takes each button's name, key and
   tooltip from it, and `KeyBook` each window's help line. To add a window, add an entry there and a
   part to `window_icons.px`; nothing else changes (a test adds one with `WindowBook.add`). `KeyBook`
@@ -379,6 +379,15 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `fresh_key(event)` the one test of a fresh press every piece of input code uses, and
   `KeyBook.label(action)` the letter a sentence writes ("Orders (O) sends it in"). To add a key, add a
   row and handle it where it acts, asking `KeyBook.pressed`.
+- **The settings** (spec 302, `SettingsPanel`, `game/ui/windows/settings_panel.gd`): the last window on the
+  bar, after its line (`UiButtonBar.LAST`: a window added later still stands before it), opening at the right
+  under the stage list. It keeps no choice of its own. `Main` hands it the sound player, the window's
+  settings and the world's camera (`setup`, called again with the new ones when the world is remade after a
+  sleep); a control calls the same method its key does, and each frame the window is open the panel reads
+  the three back, so `M`, `F11` and `Z` move its controls with no signal between them. The volume is a step,
+  0 to 10 (`SoundPlayer.set_volume`), put on the `SFX` bus as `BUS_VOLUME_DB` less 3 dB a step and kept
+  in the settings file by `SoundSettings`; muted is apart from it. `VolumePips` draws it and says which step is asked
+  for. `Put back` is `UiWindows.reset_places`.
 - **The frame of the screen** (spec 061, `game/ui/frame/`): `PlacePanel` and `Countdown` at the top left,
   `Purse` at the top right, `BossBarView` between them in a guardian fight, and a
   `HeroFrameView` per hero along the bottom. The `Hud` builds them under `Hud.screen_frame`, keeps making

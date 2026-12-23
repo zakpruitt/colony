@@ -457,8 +457,7 @@ func test_r6_the_button_bar_is_one_plate() -> void:
 		var row: Array[Control] = []
 		for id: StringName in bar.buttons:
 			row.append(bar.buttons[id])
-		row.append(bar.parting)
-		row.append(bar.reset_button)
+		row.insert(row.size() - 1, bar.parting)
 		var x: float = inner.position.x
 		for control: Control in row:
 			var rect: Rect2 = control.get_global_rect()
@@ -468,12 +467,14 @@ func test_r6_the_button_bar_is_one_plate() -> void:
 				assert_eq(rect.position.y, inner.position.y, "%s: %s 2 in" % [what, control.name])
 				assert_eq(rect.end.y, inner.end.y, "%s: %s to the bottom" % [what, control.name])
 		assert_eq(x, inner.end.x, "%s: the row fills the plate" % what)
-		# The line before Reset.
+		# The line before Settings.
 		var parting: Rect2 = bar.parting.get_global_rect()
 		assert_eq(parting.size, Vector2(1, 14), "%s: a line 14 tall" % what)
 		assert_eq(bar.parting.color, UiColours.colour(&"edge"), "%s: in edge" % what)
 		assert_eq(
-			bar.reset_button.get_index(), bar.parting.get_index() + 1, "%s: Reset last" % what
+			bar.buttons[SettingsPanel.ID].get_index(),
+			bar.parting.get_index() + 1,
+			"%s: Settings last" % what
 		)
 		# Widths.
 		assert_lte(whole.size.x, WIDEST[room], "%s: no wider than its room" % what)
@@ -483,9 +484,7 @@ func test_r6_the_button_bar_is_one_plate() -> void:
 		# Quiet buttons with the bare key.
 		var shop: UiButton = bar.buttons[ShopWindow.ID]
 		var key: String = main.ui.windows.window(ShopWindow.ID).key_hint
-		var buttons: Array[UiButton] = [bar.reset_button]
-		buttons.append_array(bar.buttons.values())
-		for button: UiButton in buttons:
+		for button: UiButton in bar.buttons.values():
 			assert_true(button.quiet, "%s: %s quiet" % [what, button.name])
 			assert_false(button.key_cap, "%s: %s has no key cap" % [what, button.name])
 		assert_eq(shop.look_names(false), [&"", &"", &"soft"] as Array[StringName], "soft at rest")

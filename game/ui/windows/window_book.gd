@@ -4,9 +4,9 @@ extends RefCounted
 ## windows from [method entries], the bar takes each button's name, key and tooltip from them and
 ## [KeyBook] the help's line for each. A new window is a new entry here.
 ##
-## Help, the journal and the orders are made here, and [UiRoot] advances them. The shop, the map
-## and the tally are the [Hud]'s, made as it is set up so they hear the simulation from the start;
-## their entries hand the HUD's over, and the HUD advances them.
+## Help, the journal, the orders and the settings are made here, and [UiRoot] advances them. The
+## shop, the map and the tally are the [Hud]'s, made as it is set up so they hear the simulation
+## from the start; their entries hand the HUD's over, and the HUD advances them.
 
 ## UI pixels a window on the right stands above the top of the area a first place keeps to: half
 ## [constant UiRoot.PLACE_GAP] under the top band, where the left ones stand
@@ -106,9 +106,20 @@ static func _own(simulation: Simulation, hud: Hud, tips: UiTip) -> Array[WindowE
 		"who deals, heals and takes the damage.",
 		func() -> WindowContent: return _handed(hud.tally if hud != null else null, tips)
 	)
+	var settings := WindowEntry.new(
+		SettingsPanel.ID,
+		SettingsPanel.TITLE,
+		"Settings",
+		KEY_S,
+		"sound, the picture and where the windows stand.",
+		func() -> WindowContent: return _handed(SettingsPanel.new(), tips),
+		func(window: UiWindow, area: Rect2, _windows: UiWindows) -> Vector2:
+			return _under_stages(window, area, hud)
+	)
+	settings.help_line = "Open or close Settings"
 	for owned: WindowEntry in [shop, map, tally]:
 		owned.advanced_elsewhere = true
-	var made: Array[WindowEntry] = [help, journal, orders, shop, map, tally]
+	var made: Array[WindowEntry] = [help, journal, orders, shop, map, tally, settings]
 	return made
 
 
@@ -138,6 +149,16 @@ static func top_left(window: UiWindow, area: Rect2, _windows: UiWindows) -> Vect
 static func top_right(window: UiWindow, area: Rect2, _windows: UiWindows) -> Vector2:
 	var x: float = maxf(area.end.x - window.size.x, UiRoot.PLACE_GAP)
 	return Vector2(x, area.position.y - RIGHT_RISE)
+
+
+## A place at the right of [param area], [constant UiRoot.PLACE_GAP] under where [param hud]'s stage
+## list stands (at the area's top with no HUD), higher only as far as the area's foot needs.
+static func _under_stages(window: UiWindow, area: Rect2, hud: Hud) -> Vector2:
+	var at: Vector2 = top_right(window, area, null)
+	if hud != null and hud.ladder != null:
+		at.y = maxf(at.y, hud.ladder.get_global_rect().end.y + UiRoot.PLACE_GAP)
+	at.y = maxf(minf(at.y, area.end.y - window.size.y), area.position.y - RIGHT_RISE)
+	return at
 
 
 static func _journal_view(hud: Hud) -> WindowContent:
