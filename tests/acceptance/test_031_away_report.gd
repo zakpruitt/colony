@@ -245,8 +245,8 @@ func test_r5_it_still_fits() -> void:
 		)
 		assert_true(body.encloses(line), "line %d inside the panel" % i)
 		if i > 0:
-			assert_gte(
-				label.get_global_rect().position.y - labels[i - 1].get_global_rect().position.y,
-				float(UiText.LINE_HEIGHT),
-				"line %d clear of the one above" % i
-			)
+			# Spec 293: the heroes and the sentences stand beside the counts.
+			for j: int in i:
+				var other: Rect2 = labels[j].get_global_rect()
+				var clear: bool = not other.intersects(label.get_global_rect())
+				assert_true(clear, "line %d clear of line %d" % [i, j])

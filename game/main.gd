@@ -223,7 +223,8 @@ func _catch_up() -> void:
 	catch_up_bar = null
 	caught_up.emit(away_report)
 	_start_play()
-	away_window = ui.show_away(away_report, simulation.party)
+	away_window = ui.show_away(away_report, simulation.party, looks)
+	away_window.asked.connect(hud.camp_watch.picked.emit)
 
 
 ## The saved game if it or its backup is a good one, otherwise a new game. A saved game that

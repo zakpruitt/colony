@@ -324,7 +324,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   width or height moves what stands beside it: run specs 060 and 062's tests.
   A window refits when its content's minimum size changes. Help, the journal, the orders, the shop, the
   area map, the tally, the hero windows and the away report (`AwayWindow`, spec 062: not on the bar,
-  centred, closed only by its button, `Esc` or its own 12 seconds) are windows. `UiTip` and `DefeatNote`
+  centred, closed only by its buttons, `Esc` or its own 12 seconds) are windows. `AwayStory.Row.part` says
+  which part of the report a row stands in, and a row that waits names its `thing`: its `Show` button closes
+  the report and emits `asked`, which `Main` hands to the Camp watch's `picked`, as a click on its tile. `UiTip` and `DefeatNote`
   treat a point on a window or the bar as nowhere (`UiWindows.covers`). A bar button's marker
   (`UiBadge`) is on the bar's own `Tags` layer, just above the bar and under every window (spec 062 R12).
 - **Keys and the front window** (specs 059, 060): a window's keys act only while it is the front window

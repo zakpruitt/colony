@@ -182,9 +182,10 @@ func _process(delta: float) -> void:
 
 
 ## Opens the report after time away telling of [param report]: a window in the middle
-## of the room, in front of every other. Call after [method setup].
-func show_away(report: AwayReport, party: Party) -> AwayWindow:
-	var made := AwayWindow.new(report, party)
+## of the room, in front of every other, its heroes in what [param looks] has them wear. Call after
+## [method setup].
+func show_away(report: AwayReport, party: Party, looks: HeroLooks = null) -> AwayWindow:
+	var made := AwayWindow.new(report, party, looks)
 	windows.add_child(made)  # not registered: never saved, no button on the bar
 	made.centre_in(Vector2(_room))
 	made.open()

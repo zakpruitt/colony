@@ -518,7 +518,9 @@ func end_later_effects() -> void:
 ## The report after time away, as a window over the game.
 func _begin_away_report(_current: StringName) -> void:
 	settle_now()
-	main.away_window = main.ui.show_away(_away_report(), main.simulation.party)
+	main.away_window = main.ui.show_away(
+		_away_report(), main.simulation.party, main.looks
+	)
 
 
 # --- How each moment is seen --------------------------------------------------
