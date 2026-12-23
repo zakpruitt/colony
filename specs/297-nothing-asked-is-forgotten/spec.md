@@ -1,8 +1,9 @@
 # 297 — Nothing asked is forgotten
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** M3
 - **Depends on:** 014, 037, 112, 268
+- **Pull request:** [#298](https://github.com/zakpruitt/colony/pull/298)
 
 ## Intent
 
