@@ -21,17 +21,16 @@ says which it was, and how close it came, everywhere it tells a defeat. No rule 
   else about a run changes: the state hash of any run is what it was.
 - **R2. The defeat note says it.** After a fight lost to the limit, the note's first line reads
   `Ran out of time against the Slime King on Mossy Hollow 5` (with `(3 times)` as today), or
-  `Ran out of time on Mossy Hollow 7` against ordinary monsters, and its reason line, ahead of any other
-  reason, reads `It had 23% of its health left: more damage wins this` (`They had` for several
-  monsters; `under 1%` below one in a hundred). The reasons of today (the level it is balanced for,
-  talent points not spent, too far past the safe stage) follow it when they hold, at most two reason
-  lines in all. A fight lost with the heroes fallen reads as today.
-- **R3. The suggestions follow.** After a fight lost to the limit, `Hold` is still offered against a
-  guardian, and where today's rules would offer both training and an upgrade, the one that raises damage
-  comes first. Nothing new is offered.
+  `Ran out of time on Mossy Hollow 7` against ordinary monsters, and its one reason line reads
+  `It had 23% of its health left: more damage wins this` (`They had` for several monsters; `under 1%`
+  below one in a hundred), in place of today's reasons: the note keeps its two lines. A fight lost with
+  the heroes fallen reads as today.
+- **R3. The suggestions are today's.** The same suggestions are offered, in the same order, after
+  either kind of defeat.
 - **R4. Everywhere a defeat is told.** The journal's line, the place plate's line while the party
   regroups (`Out of time! Regrouping` in place of `Chased home! Regrouping`), the guardian's goal row
-  (`Out of time against the Slime King: 23% left. Trying again in 4:10, or a level sooner`) and the
+  (`Out of time, 23% left. Trying again in 4:10, or a level sooner`, no wider than today's line; after
+  time away too, as the guardian's wariness keeps the share of the loss it came from) and the
   away report's count of wipes (so many of them out of time, when any were) say it the same way.
 - **R5. The words on the world keep their weight.** The big `WIPED` over the fallen party reads
   `OUT OF TIME` after a fight lost to the limit, drawn and timed as `WIPED` is.
@@ -55,8 +54,8 @@ business; if the save or the `sim` summary gains a key, the tests that list exac
 | Requirement | Test | What it shows |
 |---|---|---|
 | R1 | `test_r1_the_simulation_says_which` | a guardian fight run to the limit: flag and the thousandths worked out in the test; a party killed: false and 0; a run's hash against the unchanged code's, written in the test |
-| R2 | `test_r2_the_defeat_note_says_it` | both first lines, the reason line at 23%, under 1%, several monsters, the older reasons after it and never more than two; a fallen party's note as today |
-| R3 | `test_r3_the_suggestions_follow` | the order of the suggestions after each kind of defeat |
+| R2 | `test_r2_the_defeat_note_says_it` | both first lines, the reason line at 23%, under 1%, several monsters, none of the older reasons beside it; a fallen party's note as today |
+| R3 | `test_r3_the_suggestions_follow` | the same suggestions in the same order after each kind of defeat |
 | R4 | `test_r4_everywhere_a_defeat_is_told` | the journal, the plate, the goal row and the away report after each kind |
 | R5 | `test_r5_the_words_on_the_world` | the big word after each kind, its place and time as today |
 | R6 | reviewer | the pages read true |
@@ -73,9 +72,11 @@ For Zak's playtest: whether "more damage wins this" is the right advice in his o
 
 ## Paths
 
-- `sim/expedition/expedition.gd` (the wipe's event only), `sim/sim_event.gd` (its comment)
+- `sim/expedition/expedition.gd` (the wipe's event only), `sim/sim_event.gd` (its comment),
+  `sim/expedition/guardian_wariness.gd` (the share of the loss kept, outside `hash_parts` and unsaved like
+  the rest of it)
 - `game/hud/defeat_note.gd`, `game/hud/journal.gd`, `game/hud/goals.gd`, `game/hud/hud.gd` (the place
-  plate's line only), `game/hud/away_story.gd`, `game/save/away_replay.gd`, `game/ui/windows/away_window.gd`,
+  plate's line only), `game/hud/away_story.gd`, `game/save/away_replay.gd`, `game/save/away_report.gd` (one count), `game/ui/windows/away_window.gd`,
   `game/world/fallen_party.gd` and `game/effects/loop_beats.gd` (whichever draws `WIPED`), and a new
   small class under `game/hud/` for the words if `DefeatNote` or `Goals` nears its cap
 - `game/dev/showcase*.gd` only if a moment must follow
