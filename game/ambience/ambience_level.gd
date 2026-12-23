@@ -571,30 +571,10 @@ func _place_torches(chamber: LabyrinthChamber, most: int = 0) -> void:
 		if column < 0:
 			continue
 		used[column] = true
-		var torch := AmbienceProp.new(
-			&"torch",
-			chamber.index,
-			Rect2(column * TILE, row * TILE, TILE, TILE),
-			AmbienceProp.Anchor.WALL
+		var torch: AmbienceProp = torch_at(
+			Vector2i(column, row), chamber.index, _band, _roll(2, column)
 		)
-		torch.texture = _part("torch", "bracket")
-		torch.unlit = _part("torch", "unlit")
-		torch.flame = true
-		for frame: int in 4:
-			# The deep stratum's torches have frames of their own, in Ember Deep's light.
-			var flame: String = "teal_%d" if _band == 3 else "flame_%d"
-			torch.frames.append(_part("torch", flame % frame))
-		torch.frame_rate = FLAME_RATE
 		torch.phase = (_roll(1, column) % 1000) / 1000.0
-		torch.light = AmbienceLight.new(
-			&"torch",
-			torch.rect.position + FLAME_CENTRE,
-			TORCH_RADIUS,
-			TORCH_ENERGY,
-			AmbienceMood.band_tint(_band),
-			TORCH_FLICKER,
-			_roll(2, column)
-		)
 		torches.append(torch)
 		_emitters.append(torch)
 		var room := Rect2(rect.position * TILE, rect.size * TILE).grow(-3)
@@ -603,6 +583,32 @@ func _place_torches(chamber: LabyrinthChamber, most: int = 0) -> void:
 		)
 		_rooms.append(AmbienceAir.home_of(_band, _under_ceiling(chamber, home), _floor_px))
 		_room_floors.append(_floor_px)
+
+
+## A lit torch in world tile [param tile] of chamber [param chamber], as an area of look
+## [param band] burns them, its flicker seeded by [param seed_from].
+static func torch_at(tile: Vector2i, chamber: int, band: int, seed_from: int) -> AmbienceProp:
+	var torch := AmbienceProp.new(
+		&"torch", chamber, Rect2(tile * TILE, Vector2(TILE, TILE)), AmbienceProp.Anchor.WALL
+	)
+	torch.texture = _part("torch", "bracket")
+	torch.unlit = _part("torch", "unlit")
+	torch.flame = true
+	for frame: int in 4:
+		# The deep stratum's torches have frames of their own, in Ember Deep's light.
+		var flame: String = "teal_%d" if band == 3 else "flame_%d"
+		torch.frames.append(_part("torch", flame % frame))
+	torch.frame_rate = FLAME_RATE
+	torch.light = AmbienceLight.new(
+		&"torch",
+		torch.rect.position + FLAME_CENTRE,
+		TORCH_RADIUS,
+		TORCH_ENERGY,
+		AmbienceMood.band_tint(band),
+		TORCH_FLICKER,
+		seed_from
+	)
+	return torch
 
 
 ## [param column] or the nearest column inside the chamber's walls that is not on or next to a

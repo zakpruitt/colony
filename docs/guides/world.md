@@ -51,6 +51,17 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   `visible` after its last `sync` and before awaiting the draw (`test_249` R1), or the draw
   records nothing.
 
+- **On a journey the heroes' sprites are not on the stage** (`World.journey`, `JourneyView`). While
+  `is_shown()` they walk a strip over the labyrinth, at rows below 0, and the ambience is hidden.
+  Whatever asks the stage about a hero's sprite's place (a tile open, a room, a tread) gets no
+  answer there: ask `World.journey.is_shown()` first. `LabyrinthView.is_open` is false over row 0 at
+  no cost; under the last stage built it would make a whole new stage to answer, so a scene of
+  your own goes above the labyrinth, never below.
+- **Letting the fallen go does not end a wipe's story.** `FallenParty.let_go` stands up one hero; the story
+  ends when the last one rises by itself, and until then `aims_camera` holds the camera at the revival. What
+  cuts a rise short for the whole party also calls `revived(FallenParty.STAND_SECONDS)`, or the camera never
+  comes back. An order to travel given during a wipe is the way to see it.
+
 - **A monster's look is drawn in two materials, not one.** The figure's parts draw in
   `SpriteLook.figure` (on the rig), but the bits a monster's script draws (a Deep Horror's eye, a
   Spider's dots, what it sheds) draw on its `MonsterLife`'s own canvas, which has no material and

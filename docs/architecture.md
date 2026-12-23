@@ -1805,12 +1805,12 @@ the order of the frame's work, and the jobs it orders are classes it holds.
 
 A frame, in `World.sync`'s order: the stall and snap flags; the events drained; the state caught
 up (the stage shown, the stage ahead, the built levels, `cast.catch_up`); each event shown and
-emitted; a change of area; the crossing; `cast.scan` when due; `cast.settle_heroes` and
+emitted; a change of area; the crossing and the journey's passage; `cast.scan` when due; `cast.settle_heroes` and
 `remove_unwanted`; the class drawers; the camp, the quest's stage and the arrivals; `_follow` (every
 sprite's goal and place) and `_act` (walking, sitting, facing); the props; `cast.hide_unseen`; every
 sprite advanced (or held by a hit-stop); `cast.show_heroes` and `remove_finished`; the reaches
 measured ahead; `bolts.fly`; the party's light; the ambience; the eyes and the marker; the camera;
-the bubbles. `tools/godot/perf_steps.gd` holds a copy of this body, call for call.
+the passage's light; the bubbles. `tools/godot/perf_steps.gd` holds a copy of this body, call for call.
 
 **A sprite's parts.** `CharacterSprite` plays poses. Its looks are `CharacterSprite.look`
 (`SpriteLook`): the status's wash and fade, a wind-up's glow, a hit's flash, the figure's material
@@ -1864,6 +1864,33 @@ quarters, and the world switches to the next stage under it at half (`ZoneCrossi
 heroes fade into the doorway as they reach it and stand at the far doorway when the screen opens. Because it
 is read from the state, a frame that holds many ticks shows the right stage. The HUD's `CrossingVeil`, drawn
 under the rest of the HUD, paints the dark and the title.
+
+## A journey on screen
+
+Spec 300. While the simulation has the party `JOURNEYING` it stands where it left; the view shows it
+walking a passage. `JourneyView` (`game/world/journey_view.gd`, `World.journey`) does it with the world's
+own hero sprites: while `is_shown()`, `World._follow` puts each at `place_of(id)`, `_act` walks it, the pet is
+put behind the last (`place_pet`) and the camera rides with the leader, so cloth, colourways, hats and a
+change of the four need nothing of their own.
+
+- **Where it is.** A strip as wide as the camera's band, 64 rows over the labyrinth's first, so the stage left
+  stays as it was, out of view. It repeats every `JourneyPassage.PERIOD` columns: a party that has walked
+  that far is put back by it with the same picture round it, so a journey turned again and again never ends
+  the strip. The `Ambience` is hidden meanwhile (its darkness covers whatever the view shows) and the passage
+  has an `AmbienceDarkness` of its own, lit by the party's light and the passage's torches.
+- **How it looks.** A `JourneyPassage` is one area's side of it: the area's earth sheet, torches
+  (`AmbienceLevel.torch_at`) and their sheen, `AmbienceBackdrop`'s work, and what `AmbienceDresser` stands
+  in it from the area's rows. The area ahead's is drawn over the one left, and between 36 and 64 hundredths of
+  the way a front goes back along the view from ahead: `journey_passage.gdshader` uncovers the new rock in
+  dither behind it, and the lamps go out and catch one by one.
+- **When.** It is made `PARTS` parts a frame from the frame the party leaves, shown once
+  `ZoneCrossing` is black, the dimming is over and it is whole (after a stall the screen waits in the dark
+  for it: nothing is ever made at once), and freed on arrival. Picked up past half way, it starts in the
+  light of the area ahead. `ZoneCrossing.update` is told
+  when it shows: the dark then lifts, and closes again over the last half second. With no passage shown
+  the screen stays black, as in a sync that catches up, which lets the passage go and makes nothing.
+- **Turned on the way**, the party walks on. A front under way goes on to its end at its own pace; then
+  the area ahead's side becomes the one the party is in, the other is freed, and the new destination's is made.
 
 ## A stage's view is built ahead
 

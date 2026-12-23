@@ -360,16 +360,17 @@ func test_r4_a_journey() -> void:
 	assert_lte(said["The Claypits 1"].x, 5.5, "the arrival from the second half")
 	assert_gte(said["The Claypits 1"].y, 9.5, "to the end of the ten seconds")
 	assert_lte(dark_from, ZoneCrossing.FADE_SECONDS + 0.1, "it dims as the party leaves")
-	assert_lt(light_after, 0.0, "and stays dark the whole way")
+	assert_between(light_after, dark_from, 1.0, "and then the passage it walks is seen")
 	var opened: float = float(sim.tick - arrived_at) / Simulation.TICKS_PER_SECOND
 	assert_lte(opened, ZoneCrossing.OPEN_SECONDS + 0.2, "it opens on the new area at once")
 	assert_eq(_world.labyrinth_view.area, &"claypits", "on the Claypits")
 
 
 ## A journey ordered half way through a change of stage, and one turned to a new destination on
-## the way: once dark the screen stays at least as dark until the party arrives, the world shows
-## no other stage meanwhile, and the title never goes blank or names a place it is not going to.
-func test_r4_a_journey_never_lightens() -> void:
+## the way: once dark the screen stays at least as dark until the party is seen in the passage it
+## walks, the world shows no other stage meanwhile, and the title never goes blank or names a
+## place it is not going to.
+func test_r4_a_journey_never_lights_a_stage() -> void:
 	# Ordered while the party is changing stage, in the dark.
 	var sim := Simulation.new(SEED)
 	_near_the_way_on(sim, 1)
@@ -395,13 +396,14 @@ func test_r4_a_journey_never_lightens() -> void:
 		_play_frame()
 		if _world.crossing.title() == "The Claypits 1":
 			break
-	assert_eq(_world.crossing.darkness(), 1.0, "dark on the way to the Claypits")
+	assert_true(_world.journey.is_shown(), "seen on the way to the Claypits")
 	sim.set_destination(&"old_crypt", 1)
 	_journey_stays_dark(["Leaving Mossy Hollow", "The Old Crypt 1"], &"old_crypt", "re-routed")
 
 
 ## Plays on from an order to travel to the party's arrival in [param area], checking the dark
-## never lightens, the stage shown never changes and every title is one of [param titles].
+## never lightens on a stage, the stage shown never changes and every title is one of
+## [param titles].
 func _journey_stays_dark(titles: Array[String], area: StringName, label: String) -> void:
 	var stage: int = _world.shown_stage()
 	var last: float = _world.crossing.darkness()
@@ -415,7 +417,9 @@ func _journey_stays_dark(titles: Array[String], area: StringName, label: String)
 			arrived = true
 			break
 		var dark: float = _world.crossing.darkness()
-		if dark < last and lighter.size() < 3:
+		if _world.journey.is_shown():
+			last = 0.0
+		elif dark < last and lighter.size() < 3:
 			lighter.append("%.2f after %.2f at tick %d" % [dark, last, _sim.tick])
 		last = maxf(last, dark)
 		if dark < 1.0:
@@ -426,7 +430,7 @@ func _journey_stays_dark(titles: Array[String], area: StringName, label: String)
 			assert_ne(title, "", label + ": the title never goes blank")
 			said[title] = true
 	assert_true(arrived, label + ": the party arrived")
-	assert_eq(lighter, [] as Array[String], label + ": the screen never lightened on the way")
+	assert_eq(lighter, [] as Array[String], label + ": no stage was lit on the way")
 	for title: String in said:
 		assert_has(titles, title, label + ": a title of where it goes")
 	assert_has(said, titles[1], label + ": the arrival is named")

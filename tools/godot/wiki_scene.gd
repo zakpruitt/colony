@@ -62,8 +62,8 @@ const LEARN: float = 1.8
 ## &"monster" (the monster [member subject] walks up to a
 ## Knight and lands a blow; a guardian is met in its own chamber). The party of four: &"fight",
 ## &"crit", &"level_up", &"rest", &"wipe", &"guardian_arrival", &"guardian_death", &"climb",
-## &"quest". A window: &"upgrade", &"recruit", &"talent", &"map", &"looks" (a Knight's Looks page,
-## a colourway tried on and a buy of it armed). The game as a new one plays,
+## &"quest", &"journey". A window: &"upgrade", &"recruit", &"talent", &"map", &"looks" (a
+## Knight's Looks page, a colourway tried on and a buy of it armed). The game as a new one plays,
 ## [member detail] seconds in: &"play".
 @export var kind: StringName = &""
 @export var subject: StringName = &""
@@ -172,6 +172,11 @@ func _stage() -> void:
 			_stage_guardian()
 		&"climb":
 			_moments.begin(&"climb_down", &"climb_down")
+		&"journey":
+			_moments.settle_now()
+			main.simulation.expedition.travel.open[&"claypits"] = true
+			main.simulation.set_destination(&"claypits", 1)
+			_wait_for(_travelling)
 		&"quest":
 			_moments.begin(&"quest", &"quest_chest")
 			_wait_for(_working)
@@ -409,6 +414,10 @@ func _stage_rest() -> void:
 
 func _resting() -> bool:
 	return main.simulation.expedition.state == Expedition.State.RESTING
+
+
+func _travelling() -> bool:
+	return main.simulation.expedition.state == Expedition.State.JOURNEYING
 
 
 func _working() -> bool:
