@@ -1,9 +1,9 @@
 # 300 — A journey you can see
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** World feel
 - **Depends on:** 049, 053, 054, 099, 292
-- **Pull request:** —
+- **Pull request:** [#302](https://github.com/zakpruitt/colony/pull/302)
 
 ## Intent
 
