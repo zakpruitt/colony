@@ -1,9 +1,9 @@
 # 291 — Abilities with weight
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Combat feel
 - **Depends on:** 146, 147, 151, 153, 156, 158, 162, 163 (the classes' drawers), 175
-- **Pull request:** —
+- **Pull request:** [#294](https://github.com/zakpruitt/colony/pull/294)
 
 ## Intent
 
