@@ -21,8 +21,8 @@ extends WitchDoctorLook
 ## What one Hex Swarm shows as it goes.
 class Swarm:
 	extends Pulse.Host
-	## The staff's head the spirits leave, and the middle of the ellipse they circle (over the
-	## target's feet, followed while it stands).
+	## The staff's head the spirits leave, and the middle of the ellipse they circle (over the foot
+	## of the target's figure, a floating one's in the air, followed while it stands).
 	var staff: Vector2 = Vector2.ZERO
 	var aim: Vector2 = Vector2.ZERO
 	## Seconds of the wind-up seen: the spirits fly through it; 0 for a use whose wind-up was not.
@@ -152,7 +152,8 @@ func struck(event: SimEvent) -> void:
 	if event.target_id != act.target or drawer.world().character(event.target_id) == null:
 		return
 	swarm.hit_since = act.age
-	swarm.hit_at = drawer.world().character(event.target_id).position
+	var feet: Vector2 = drawer.world().character(event.target_id).position
+	swarm.hit_at = _lifted(feet, event.target_id)
 	motes(swarm.hit_at + Vector2(0.0, -3.0), MOTES, 8.0, 60.0)
 	if act.end_tick < 0:
 		act.life = maxf(act.life, act.age + RING_LIFE)
@@ -172,7 +173,8 @@ func status(event: SimEvent) -> void:
 	if swarm == null or event.tick != swarm.used_tick or event.target_id == act.target:
 		return
 	if drawer.standing(event.target_id):
-		_mark(act, swarm, drawer.world().character(event.target_id).position)
+		var feet: Vector2 = drawer.world().character(event.target_id).position
+		_mark(act, swarm, _lifted(feet, event.target_id))
 
 
 func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
@@ -184,10 +186,10 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 		&"lingering_hex":
 			Pulse.add(drawer, event, &"swarm", augment, _curse)
 			swarm.again_since = act.age
-			swarm.again_at = drawer.reached_at(0)
+			swarm.again_at = _lifted(drawer.reached_at(0), drawer.reached(0))
 		&"second_swarm":
 			swarm.second_since = act.age
-			swarm.second_at = drawer.reached_at(0)
+			swarm.second_at = _lifted(drawer.reached_at(0), drawer.reached(0))
 		_:
 			return
 	if event.tick >= swarm.last_tick:
@@ -297,7 +299,8 @@ func _aim(swarm: Swarm, event: SimEvent) -> void:
 	var target: CharacterSprite = drawer.world().character(event.target_id)
 	var facing: float = 1.0 if target.position.x >= source.position.x else -1.0
 	swarm.staff = WitchDoctorDrawer.staff_head(source.position, facing)
-	swarm.aim = Vector2(target.position.x, drawer.floor_row() - ORBIT_UP)
+	var foot := Vector2(target.position.x, drawer.floor_row() - ORBIT_UP)
+	swarm.aim = _lifted(foot, event.target_id)
 
 
 func _mark(act: ClassDrawer.Act, swarm: Swarm, feet: Vector2) -> void:
@@ -327,7 +330,7 @@ func _draw_closing(act: ClassDrawer.Act, swarm: Swarm) -> void:
 		return
 	var share: float = WitchDoctorLook.share_of(act.age, from, swarm.windup)
 	var wide: float = lerpf(CLOSE_FROM, CLOSE_TO, WitchDoctorLook.ease_in(share))
-	var centre := Vector2(swarm.aim.x, drawer.floor_row() - RING_UP)
+	var centre := Vector2(swarm.aim.x, swarm.aim.y + ORBIT_UP - RING_UP)
 	ring(centre, Vector2(wide, wide * FLAT), tone().colour, DASHES, -act.age * 3.0)
 
 

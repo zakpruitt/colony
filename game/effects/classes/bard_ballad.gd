@@ -4,7 +4,8 @@ extends BardLook
 ## leaves the Bard's instrument every [constant APART] and travels to the target's middle in
 ## [constant FLIGHT]: a short arc spanning the way to the target, growing as it travels, hot as it
 ## leaves and blinking out as it arrives; a mote rises off the Bard with each. At each landing that
-## reaches the target a halo stands on it for [constant BardLook.HALO_LIFE].
+## reaches the target a halo stands on it for [constant BardLook.HALO_LIFE] and the note passes
+## through it: a deep arc opens out of its far side for [constant BEAT_LIFE].
 ##
 ## Third Verse and Encore keep the arcs leaving until their last landing, a halo at each; with
 ## Third Verse held a note rides out among the arcs every [constant VERSE_APART]. Marching Beat,
@@ -40,11 +41,16 @@ const FLIGHT: float = 0.4
 ## An arc: its radius as it leaves and as it arrives, its half-span in degrees, its height each
 ## side at most, the share of its flight it is hot for and the share after which it blinks out.
 const ARC_FROM: float = 3.0
-const ARC_TO: float = 10.0
-const ARC_HALF: float = 42.0
-const ARC_TALL: float = 9.0
+const ARC_TO: float = 14.0
+const ARC_HALF: float = 46.0
+const ARC_TALL: float = 11.0
 const ARC_HOT: float = 0.3
 const ARC_BLINK: float = 0.75
+## The arc out of the target at a landing: its seconds, its radius from and to, its depth.
+const BEAT_LIFE: float = 0.26
+const BEAT_FROM: float = 7.0
+const BEAT_TO: float = 22.0
+const BEAT_DEEP: int = 4
 ## Third Verse's notes: seconds apart and pixels a second toward the target.
 const VERSE_APART: float = 0.26
 const VERSE_SPEED: float = 78.0
@@ -156,7 +162,8 @@ func draw(act: ClassDrawer.Act) -> void:
 		var colour: Color = tone().hot if share < ARC_HOT else tone().colour
 		var behind: Vector2 = at - Vector2(radius * act.facing, 0.0)
 		var blink: bool = share > ARC_BLINK
-		arc(behind, radius, 1, ARC_HALF, act.facing, colour, colour, ARC_TALL, blink, k)
+		var deep: int = 1 if share < ARC_HOT else 2
+		arc(behind, radius, deep, ARC_HALF, act.facing, colour, tone().hot, ARC_TALL, blink, k)
 		if encore:
 			arc(behind, radius - 4.0, 1, ARC_HALF, act.facing, tone().dim, tone().colour, ARC_TALL)
 		if song.verse and k % 3 == 2:
@@ -164,7 +171,19 @@ func draw(act: ClassDrawer.Act) -> void:
 				drawer, roundi(at.x - 5 * act.facing), roundi(at.y + 1), tone().hot, Color.WHITE
 			)
 	for i: int in song.halos:
-		halo(song.halo_at[i], act.age - song.halo_since[i])
+		var beat: float = act.age - song.halo_since[i]
+		halo(song.halo_at[i], beat)
+		if beat < BEAT_LIFE:
+			_draw_beat(song.halo_at[i], act.facing, beat / BEAT_LIFE)
+
+
+## The note passing through a target at [param at], [param share] of its life: an arc opening out
+## of its far side, white at its edge as it leaves, thinning.
+func _draw_beat(at: Vector2, facing: float, share: float) -> void:
+	var radius: float = roundf(lerpf(BEAT_FROM, BEAT_TO, DrawerMath.ease_out(share)))
+	var deep: int = maxi(roundi(BEAT_DEEP * (1.0 - share)), 1)
+	var edge: Color = Color.WHITE if share < 0.3 else tone().hot
+	arc(at, radius, deep, 52.0, facing, tone().colour, edge, 17.0, share > 0.75)
 
 
 ## Seconds from the use at which arc [param k] arrives, for tests.

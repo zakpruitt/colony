@@ -2,8 +2,10 @@ class_name RogueKnives
 extends RogueLook
 ## Fan of Knives. At the use five knives fly from the Rogue's hand in a spread, each a short hot
 ## streak ("fan"): three end in the target and stay in it, short dim hilts with a hot edge, for
-## [constant STUCK] (going with it if it dies); two stick in the floor short of it and stay
-## [constant FLOOR_STAY] ("floor"). Each other fighter the ability strikes takes a knife too.
+## [constant STUCK] (going with it if it dies), the class colour then dim; each leaves the line it
+## flew along in the air for [constant TRACE], eaten from the hand, and a white nick as it goes in;
+## two stick in the floor short of it and stay [constant FLOOR_STAY] ("floor"). Each other fighter
+## the ability strikes takes a knife too.
 ##
 ## More Knives lands as a second fan. With Knives in the Floor the knives in the floor stay for as
 ## long as its patch lasts and flash hot at each of its landings, a short cut rising from each.
@@ -58,6 +60,13 @@ const GOING: float = 0.3
 const TAIL: float = 9.0
 const BODY: float = 4.0
 const TIP: float = 1.5
+## The line a knife leaves in the air, from its setting off: its seconds, the points it is drawn
+## through; the nick as one goes in: its seconds and half length; the seconds a hilt is bright.
+const TRACE: float = 0.42
+const TRACE_POINTS: int = 7
+const NICK: float = 0.12
+const NICK_HALF: float = 5.0
+const HILT_BRIGHT: float = 0.2
 ## A hilt's length out of a fighter; a knife in the floor's length.
 const HILT: float = 4.0
 const FLOOR_KNIFE: float = 6.0
@@ -201,33 +210,70 @@ func _draw_fan(act: ClassDrawer.Act) -> void:
 	_draw_pins(act, knives)
 	for i: int in knives.from.size():
 		var t: float = act.age - knives.since[i]
-		if t < 0.0:
+		var end: Vector2 = _end_of(knives, i)
+		if t >= 0.0 and t < TRACE and end != Vector2.INF:
+			_draw_trace(knives.from[i], end, t, _lift_of(knives, i))
+	for i: int in knives.from.size():
+		var t: float = act.age - knives.since[i]
+		var end: Vector2 = _end_of(knives, i)
+		if t < 0.0 or end == Vector2.INF:
 			continue
 		var into: int = knives.into[i]
-		var end: Vector2 = knives.to[i]
-		if into >= 0:
-			var sprite: CharacterSprite = drawer.world().character(into)
-			if sprite == null or sprite.is_dead():
-				continue
-			end += sprite.position
 		if t < FLIGHT:
-			var lift: float = (12.0 - i * 3) if i < 5 else 8.0
-			if knives.reverse:
-				lift = 15.0 - lift
-			_draw_streak(knives.from[i], end, t / FLIGHT, lift)
+			_draw_streak(knives.from[i], end, t / FLIGHT, _lift_of(knives, i))
 		elif into >= 0 and t < FLIGHT + STUCK:
 			if t > FLIGHT + STUCK - GOING and DrawerMath.blinked(t):
 				continue
 			var away: float = signf(knives.from[i].x - end.x)
+			var hilt: Color = tone().colour if t < FLIGHT + HILT_BRIGHT else tone().dim
+			drawer.px_line(end + Vector2(away, -1.0), end + Vector2(away * HILT, -2.0), hilt)
+			if t < FLIGHT + NICK:
+				var nick := Vector2(-away * 2.0, NICK_HALF) * (1.0 - (t - FLIGHT) / NICK * 0.5)
+				drawer.px_line(end - nick, end + nick, Color.WHITE)
 			drawer.px(end, tone().hot)
-			drawer.px_line(end + Vector2(away, -1.0), end + Vector2(away * HILT, -2.0), tone().dim)
+
+
+## Where knife [param i] goes in: in its fighter as it stands now, INF once that one has fallen.
+func _end_of(knives: Fan, i: int) -> Vector2:
+	if knives.into[i] < 0:
+		return knives.to[i]
+	var sprite: CharacterSprite = drawer.world().character(knives.into[i])
+	if sprite == null or sprite.is_dead():
+		return Vector2.INF
+	return knives.to[i] + sprite.position
+
+
+## How far knife [param i]'s way bows up.
+static func _lift_of(knives: Fan, i: int) -> float:
+	var lift: float = (12.0 - i * 3) if i < 5 else 8.0
+	return 15.0 - lift if knives.reverse else lift
+
+
+## The line behind a knife [param t] seconds after it set off from [param from] to [param to]:
+## there as far as the knife has flown, eaten from the hand, the class colour near the knife.
+func _draw_trace(from: Vector2, to: Vector2, t: float, lift: float) -> void:
+	var front: float = minf(t / FLIGHT, 1.0)
+	var tail: float = clampf((t - 0.08) / (TRACE - 0.08), 0.0, 1.0)
+	if tail >= front:
+		return
+	var previous: Vector2 = _way(from, to, tail, lift)
+	for i: int in range(1, TRACE_POINTS + 1):
+		var next: Vector2 = _way(from, to, lerpf(tail, front, float(i) / TRACE_POINTS), lift)
+		var near: bool = i > TRACE_POINTS / 2
+		drawer.px_line(previous, next, tone().colour if near else tone().dim)
+		previous = next
+
+
+## Where a knife is [param t] of its way (as the eye has it, eased) along its bow.
+static func _way(from: Vector2, to: Vector2, t: float, lift: float) -> Vector2:
+	return from.lerp(to, t) - Vector2(0, 4 * lift * t * (1 - t))
 
 
 ## A knife [param share] of its way from [param from] to [param to]: a short streak, dim behind,
 ## the class colour, a white tip.
 func _draw_streak(from: Vector2, to: Vector2, share: float, lift: float) -> void:
 	var t: float = share * (1.5 - share * 0.5)
-	var tip: Vector2 = from.lerp(to, t) - Vector2(0, 4 * lift * t * (1 - t))
+	var tip: Vector2 = _way(from, to, t, lift)
 	var back: Vector2 = (from - to + Vector2(0, 4 * lift * (1 - 2 * t))).normalized()
 	var hilt: Vector2 = tip + back * BODY
 	drawer.px_line(hilt - back.orthogonal() * 2, hilt + back.orthogonal() * 2, tone().colour)

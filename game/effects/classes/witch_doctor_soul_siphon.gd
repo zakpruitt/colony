@@ -41,8 +41,9 @@ const ID: StringName = &"soul_siphon"
 ## Seconds the coil takes to grow, and to pull in.
 const GROW: float = 0.18
 const PULL: float = 0.1
-## The coil's end over the target's feet, its waves (per share of its length, and a second),
-## how far each strand waves, and the share of it near the staff drawn hot.
+## The coil's end over the foot of the target's figure (a floating one's in the air), its waves
+## (per share of its length, and a second), how far each strand waves, and the share of it near the
+## staff drawn hot.
 const FROM_UP: float = 8.0
 const WAVES: float = 10.0
 const WAVE_SPEED: float = 9.0
@@ -75,7 +76,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var target: CharacterSprite = drawer.world().character(event.target_id)
 	var facing: float = 1.0 if target.position.x >= source.position.x else -1.0
 	coil.staff = WitchDoctorDrawer.staff_head(source.position, facing)
-	coil.from = Vector2(target.position.x, drawer.floor_row() - FROM_UP)
+	var foot := Vector2(target.position.x, drawer.floor_row() - FROM_UP)
+	coil.from = _lifted(foot, event.target_id)
 	coil.last_tick = event.tick
 	for effect: AbilityEffect in ability.effects:
 		if effect.comes_later():

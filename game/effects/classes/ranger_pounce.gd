@@ -1,10 +1,10 @@
 class_name RangerPounce
 extends RangerLook
 ## Pounce ("pounce"). At the use a short rising note of two rings leaves the Ranger (the whistle),
-## and the beast leaves its heel as a streak along the floor to the target, arcing up at the end;
-## a claw mark of three short parallel cuts crosses the target, and another the other way at the
-## second bite; then a dimmer streak bounds home to the heel in two hops. The beast drawn at the
-## Ranger's heel is the Ranger's picture's and does not move.
+## and the beast leaves its heel as a streak along the floor to the target, arcing up at the end; a
+## claw mark of three parallel cuts, torn wide with a black edge as they open, crosses the target,
+## and another the other way at the second bite; then a dimmer streak bounds home to the heel in
+## two hops. The beast drawn at the Ranger's heel is the Ranger's picture's and does not move.
 ##
 ## Third Claw lands as a third claw mark. Second Beast ("second") sends a second streak from the
 ## heel to the other enemy its first landing reached, and claws it at each landing; when it
@@ -40,15 +40,18 @@ const WHISTLE_RISE: float = 14.0
 ## The beast's leap: its seconds, the share of its way its streak trails, and the share where it
 ## starts to arc up.
 const LEAP_LIFE: float = 0.3
-const LEAP_TRAIL: float = 0.25
+const LEAP_TRAIL: float = 0.5
 const LEAP_ARC: float = 0.6
 ## Pixels above the floor the beast runs.
 const RUN_HEIGHT: float = 3.0
-## A claw mark: seconds, its cuts' spacing, half length and lean in pixels; the sparks it throws.
+## A claw mark: seconds; its cuts' spacing, the middle one's half length and lean in pixels (the
+## outer two are shorter); the seconds each cut is wide at its waist with a black edge behind it;
+## the sparks it throws.
 const CLAW_LIFE: float = 0.35
-const CLAW_APART: float = 4.0
-const CLAW_HALF: float = 6.0
-const CLAW_LEAN: float = 3.0
+const CLAW_APART: float = 8.0
+const CLAW_HALF: float = 11.0
+const CLAW_LEAN: float = 5.0
+const CLAW_WIDE: float = 0.2
 const CLAW_SPARKS: int = 6
 ## The way home: its seconds, after the last bite by [constant HOME_AFTER], its hops' height and
 ## the share of its way its streak trails.
@@ -230,11 +233,20 @@ func _draw_claws(act: ClassDrawer.Act) -> void:
 		var d: float = mark.z
 		for j: int in 3:
 			var x: float = mark.x + d * (j - 1) * CLAW_APART
-			var top := Vector2(x + d * CLAW_LEAN, mark.y - CLAW_HALF)
-			var end := Vector2(x - d * CLAW_LEAN, mark.y + CLAW_HALF)
+			var long: float = CLAW_HALF if j == 1 else CLAW_HALF * 0.7
+			var top := Vector2(x + d * CLAW_LEAN * long / CLAW_HALF, mark.y - long)
+			var end := Vector2(x - d * CLAW_LEAN * long / CLAW_HALF, mark.y + long)
 			var travel := DrawerMath.ease_out(clampf(age * 10.0 - j * 0.12, 0, 1))
 			var tip := top.lerp(end, travel)
-			drawer.px_line(top.lerp(tip, age / CLAW_LIFE), tip, colour)
+			var from: Vector2 = top.lerp(tip, pow(age / CLAW_LIFE, 2.0))
+			if age < CLAW_WIDE:
+				var edge := Vector2(2.0, 0.0)
+				drawer.px_line(from.lerp(tip, 0.1) + edge, tip + edge, drawer.dark)
+				for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT]:
+					drawer.px_line(
+						from.lerp(tip, 0.25) + side, from.lerp(tip, 0.75) + side, tone().colour
+					)
+			drawer.px_line(from, tip, colour)
 			if i == 2:
 				drawer.px_line(top + Vector2.LEFT, tip + Vector2.LEFT, tone().colour)
 
@@ -263,11 +275,13 @@ func _draw_howl(act: ClassDrawer.Act) -> void:
 func _draw_run(act: ClassDrawer.Act, head: float, tail: float, home: bool) -> void:
 	if head <= tail:
 		return
-	var colour: Color = tone().dim if home else tone().colour
 	var previous: Vector2 = _run_at(act, tail, home)
 	for i: int in range(1, STREAK_STEPS + 1):
 		var point: Vector2 = _run_at(act, lerpf(tail, head, float(i) / STREAK_STEPS), home)
+		var colour: Color = tone().dim if home or i * 2 <= STREAK_STEPS else tone().colour
 		drawer.px_line(previous, point, colour)
+		if not home and i * 2 > STREAK_STEPS:
+			drawer.px_line(previous + Vector2.UP, point + Vector2.UP, tone().hot)
 		previous = point
 	_beast(previous, -act.facing if home else act.facing, sin(head * TAU * 1.5))
 

@@ -220,7 +220,7 @@ func _draw_act(act: Act) -> void:
 			draw_wave(act.at, act.reach, act.age / act.life, act.look)
 			if act.look == &"wave_hot":
 				_draw_eruption(act)
-			return
+				return
 	super(act)
 
 

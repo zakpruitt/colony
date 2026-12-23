@@ -3,7 +3,8 @@ extends MageLook
 ## Comet Fall ("comets"). At the use a dashed ring on the floor marks where the comet will land,
 ## across the radius held, brightening as the landing nears; for its last [constant FALL] the
 ## comet comes down a steep line onto it from the Mage's side, a white head with a bright tail
-## and motes shedding off it, arriving at the ability's landing. There a wave runs along the
+## and motes shedding off it, arriving at the ability's landing. There a star of light stands and
+## rays are thrown up from it in a fan ([constant RAYS]), a wave runs along the
 ## floor to the radius, sparks fly, and a crater is left ("crater"): a short glowing line on the
 ## floor, a share of the radius across, that dims over [constant CRATER_LIFE].
 ##
@@ -65,7 +66,7 @@ const FALL: float = 0.38
 ## inner tail's share of it.
 const FALL_ACROSS: float = 34.0
 const FALL_DOWN: float = 70.0
-const TAIL: float = 22.0
+const TAIL: float = 34.0
 const HOT_TAIL: float = 0.6
 ## Motes shed a second while falling.
 const MOTES: float = 60.0
@@ -73,6 +74,21 @@ const MOTES: float = 60.0
 const WAVE_LIFE: float = 0.4
 const WAVE_BAND: float = 12.0
 const LANDING_SPARKS: int = 14
+## The rays thrown up at the landing: each one's lean from upright (degrees) and length against the
+## radius, the least and most the radius counts for, their seconds, and the star's arms.
+const RAYS: Array[Vector2] = [
+	Vector2(-72, 0.75),
+	Vector2(-49, 1.1),
+	Vector2(-25, 0.8),
+	Vector2(0, 1.35),
+	Vector2(25, 0.8),
+	Vector2(49, 1.1),
+	Vector2(72, 0.75)
+]
+const RAYS_LEAST: float = 24.0
+const RAYS_MOST: float = 38.0
+const RAYS_LIFE: float = 0.32
+const STAR_ARM: float = 14.0
 ## The crater: its length as a share of the radius, its seconds without a patch, a flare's.
 const CRATER_SHARE: float = 0.35
 const CRATER_LIFE: float = 1.5
@@ -246,9 +262,10 @@ func draw(act: ClassDrawer.Act) -> void:
 			var inner: Vector2 = head + Vector2(1.0, 0.0)
 			drawer.line(inner - down * TAIL * HOT_TAIL, inner, tone().hot)
 			drawer.px_rect(Rect2i(roundi(head.x) - 1, roundi(head.y) - 1, 3, 3), Color.WHITE)
-			drawer.star(head, 2, Color.WHITE)
+			drawer.star(head, 4, Color.WHITE)
 		if landed_at >= 0.0 and act.age - landed_at < WAVE_LIFE:
 			_draw_wave(x, floor_y, reach, (act.age - landed_at) / WAVE_LIFE)
+			_draw_rays(Vector2(x, floor_y - 2.0), reach, (act.age - landed_at) / RAYS_LIFE)
 
 
 ## Where comet [param index]'s head is now, or NAN across for one not in the air.
@@ -341,6 +358,24 @@ func _draw_wave(x: float, floor_y: float, reach: float, share: float) -> void:
 	var tip: int = mini(4, outer - inner + 1)
 	drawer.px_rect(Rect2i(left - outer, row - 1, tip, 1), tone().colour)
 	drawer.px_rect(Rect2i(left + outer - tip + 1, row - 1, tip, 1), tone().colour)
+
+
+## The light a comet throws up from [param at] as it lands, [param share] of its life: straight
+## rays eaten from the floor out, hot then the class colour, round a star that shrinks.
+func _draw_rays(at: Vector2, reach: float, share: float) -> void:
+	if share >= 1.0:
+		return
+	var long: float = clampf(reach, RAYS_LEAST, RAYS_MOST)
+	var out: float = 0.6 + 0.4 * DrawerMath.ease_out(share * 2.0)
+	var eaten: float = 0.2 + 0.8 * maxf(share - 0.15, 0.0) / 0.85
+	var colour: Color = tone().hot if share < 0.5 else tone().colour
+	for ray: Vector2 in RAYS:
+		var way: Vector2 = Vector2.UP.rotated(deg_to_rad(ray.x))
+		var tip: Vector2 = at + way * long * ray.y * out
+		var root: Vector2 = at + way * long * ray.y * out * eaten
+		drawer.line(root, tip, colour)
+	var arm: float = STAR_ARM * (1.0 - share)
+	drawer.flash(at - Vector2(0.0, 4.0), arm, arm * 0.4, tone().hot)
 
 
 func _draw_crater(act: ClassDrawer.Act) -> void:

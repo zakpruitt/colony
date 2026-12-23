@@ -147,6 +147,7 @@ func _on_sim_event(event: SimEvent) -> void:
 			for hero: Hero in _world.simulation.party.heroes:
 				_taken[hero.id] = hero.talents()
 		SimEvent.Kind.ENCOUNTER_ENDED:
+			_sparks.fight_over()
 			for each: ClassDrawer in _list:
 				each.fight_over()
 		SimEvent.Kind.PARTY_WIPED:
@@ -163,6 +164,7 @@ func _tell_use(event: SimEvent) -> void:
 	var used: bool = event.kind == SimEvent.Kind.ABILITY_USED
 	if used:
 		taking.used_by(event.source_id)
+		_sparks.throw(event.source_id, event.ability_id)
 	if not _world.may_animate(event):
 		return
 	var ability: AbilityDef = _held_by(event.source_id, event.ability_id)
@@ -171,6 +173,7 @@ func _tell_use(event: SimEvent) -> void:
 	if used:
 		taking._used(event, ability)
 	else:
+		_sparks.gather(taking, event, ability)
 		taking._started(event, ability)
 
 
@@ -195,6 +198,7 @@ func _held_by(id: int, ability_id: StringName) -> AbilityDef:
 
 
 func _lose(id: int) -> void:
+	_sparks.lose(id)
 	for each: ClassDrawer in _list:
 		each.lost(id)
 

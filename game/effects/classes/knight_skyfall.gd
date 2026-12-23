@@ -6,9 +6,10 @@ extends AbilityLook
 ## its target): a wave runs along the floor both ways out to the radius the Knight holds;
 ## [constant COLUMNS] columns of flame stand up along the floor across that radius, the nearest
 ## [constant COLUMN_TALL] tall and each further one [constant COLUMN_SHORTER] shorter, each
-## starting [constant COLUMN_LAG] after the one inside it, hot in their lower middle and
-## wavering; black shards and sparks are thrown up; and the floor is left cracked, a jagged dim
-## line with a few hot specks across the radius, for [constant CRACK_LIFE].
+## starting [constant COLUMN_LAG] after the one inside it, hot in their lower middle and wavering;
+## a crown of flame ([constant CROWN]) splashes up from the landing itself, cut out of the light by
+## a black rim as it starts; black shards and sparks are thrown up; and the floor is left cracked,
+## a jagged dim line with a few hot specks across the radius, for [constant CRACK_LIFE].
 ##
 ## Flame Columns: at each landing of its patch the columns stand up again across the patch's
 ## radius, and the crack stays at least as long as the patch, its specks hot until its last
@@ -35,6 +36,17 @@ const COLUMN_LIFE: float = 0.4
 ## A column's share of its height that is three pixels wide, and that is hot down its middle.
 const COLUMN_WIDE: float = 0.45
 const COLUMN_HOT: float = 0.6
+## The crown: how far each tongue's tip curls (toward the Knight's facing) and its height, and how
+## far apart they stand and how wide they are; its seconds; the share of them it is rimmed in
+## black, and the share after which it leaves the floor.
+const CROWN: Array[Vector2] = [
+	Vector2(-13, 15), Vector2(-7, 24), Vector2(2, 38), Vector2(8, 26), Vector2(14, 17)
+]
+const CROWN_APART: float = 6.0
+const CROWN_WIDE: float = 2.6
+const CROWN_LIFE: float = 0.34
+const CROWN_RIMMED: float = 0.35
+const CROWN_LEAVES: float = 0.3
 ## Black shards thrown up at the landing, and the longest one flies.
 const SHARDS: int = 8
 const SHARD_LIFE: float = 0.7
@@ -137,6 +149,7 @@ func draw(act: ClassDrawer.Act) -> void:
 				_drawer.draw_wave(act.at, act.reach, act.age / WAVE_LIFE, &"wave")
 				if landing.shock > 0.0:
 					_drawer.draw_wave(act.at, landing.shock, act.age / WAVE_LIFE, &"wave_tall")
+			_draw_crown(act)
 			_draw_shards(act)
 			_drawer.draw_contacts(landing)
 		&"columns":
@@ -216,6 +229,44 @@ func _draw_columns(act: ClassDrawer.Act) -> void:
 				var hot: bool = side == 0 and y < height * COLUMN_HOT
 				var edge: Color = worn.colour if side == 0 or y % 4 == 0 else worn.dim
 				_drawer.px(Vector2(x + side + waver, base - y), worn.hot if hot else edge)
+
+
+## The crown at the landing: tongues of flame at their height at once, that curl outward, taper to
+## their tips and tear off the floor from below; white, then hot, down the middle.
+func _draw_crown(act: ClassDrawer.Act) -> void:
+	var share: float = act.age / CROWN_LIFE
+	if share >= 1.0:
+		return
+	var worn: DeepglowTone = tone()
+	if share < CROWN_RIMMED:
+		_draw_tongues(act, 4.5, _drawer.dark)
+	_draw_tongues(act, CROWN_WIDE, worn.colour if share < 0.7 else worn.dim)
+	_draw_tongues(act, 1.0, Color.WHITE if share < 0.2 else worn.hot)
+
+
+func _draw_tongues(act: ClassDrawer.Act, wide: float, colour: Color) -> void:
+	for row: Rect2i in tongues(act, wide):
+		_drawer.px_rect(row, colour)
+
+
+## The rows of the crown's tongues at [param act]'s age, [param wide] pixels either side at the
+## root; none once it has gone.
+static func tongues(act: ClassDrawer.Act, wide: float = CROWN_WIDE) -> Array[Rect2i]:
+	var rows: Array[Rect2i] = []
+	var share: float = act.age / CROWN_LIFE
+	if share >= 1.0:
+		return rows
+	var out: float = 0.85 + 0.15 * DrawerMath.ease_out(minf(share * 2.0, 1.0))
+	var left: float = clampf((share - CROWN_LEAVES) / (1.0 - CROWN_LEAVES), 0.0, 1.0)
+	for i: int in CROWN.size():
+		var tall: float = CROWN[i].y * out
+		var foot: float = act.at.x + (i - CROWN.size() / 2) * CROWN_APART * act.facing
+		for row: int in range(roundi(tall * left), roundi(tall)):
+			var up: float = row / tall
+			var half: int = roundi(wide * (1.0 - up) * (0.6 + 0.4 * sin(up * PI + 0.5)))
+			var x: int = roundi(foot + CROWN[i].x * act.facing * up * up)
+			rows.append(Rect2i(x - half, roundi(act.at.y) - 2 - row, half * 2 + 1, 1))
+	return rows
 
 
 ## Each shard flies from a steady start by its act's salt, falls to the floor and blinks out: two

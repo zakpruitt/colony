@@ -58,6 +58,9 @@ const CASING_UP: Vector2 = Vector2(60, 90)
 const CASING_FALL: float = 420.0
 const CASING_BOUNCE: float = 0.4
 const CASING_LIFE: float = 0.6
+## Where a shot goes in: a square opening from and to these pixels from its middle to its sides,
+## for as long as the streak lives.
+const DENT: Vector2 = Vector2(2, 8)
 ## Tracer: the seconds its streak is white, the pixels it runs past the target, and the seconds
 ## its dim line stays.
 const TRACE_WHITE: float = 0.1
@@ -179,11 +182,13 @@ func draw(act: ClassDrawer.Act) -> void:
 	if shot < STREAK:
 		var end: Vector2 = middle + Vector2(0.0, (turret.shots % 3 - 1) * 2.0)
 		_streak(muzzle, end, shot, tone().hot)
+		_dent(end, shot)
 		_muzzle(muzzle, f, shot)
 	var twin: float = act.age - turret.twin_shot
 	if twin < STREAK and drawer.knows(turret.twin_to):
 		_muzzle(second, f, twin)
 		_streak(second, drawer.middle_of(turret.twin_to), twin, tone().hot)
+		_dent(drawer.middle_of(turret.twin_to), twin)
 	var traced: float = act.age - turret.traced
 	if traced < TRACE_WHITE:
 		var past: Vector2 = middle + (middle - muzzle).normalized() * TRACE_LONGER
@@ -205,7 +210,18 @@ func _draw_brackets(act: ClassDrawer.Act, turret: Turret) -> void:
 func _streak(from: Vector2, to: Vector2, age: float, colour: Color) -> void:
 	var head: float = age / CROSS
 	var tail: float = (age - (STREAK - CROSS)) / CROSS
+	TinkerPaint.part(drawer, from, to, tail, head, tone().colour, 3)
 	TinkerPaint.part(drawer, from, to, tail, head, colour)
+
+
+## The mark a shot [param age] seconds old leaves at [param at]: a square's corners opening round
+## a white middle.
+func _dent(at: Vector2, age: float) -> void:
+	var share: float = age / STREAK
+	var half: int = roundi(lerpf(DENT.x, DENT.y, DrawerMath.ease_out(share)))
+	TinkerPaint.outline(drawer, TinkerPaint.square(at, half), tone().hot, maxi(half / 2, 1))
+	if share < 0.5:
+		drawer.px_rect(TinkerPaint.square(at, 1), Color.WHITE)
 
 
 ## A casing thrown up from behind the turret's box, falling.
@@ -228,10 +244,11 @@ static func _span(x: int, from: int, long: int, facing: float, y: int, tall: int
 
 
 func _muzzle(at: Vector2, f: float, age: float) -> void:
-	var reach := (1.0 - age / STREAK) * 6.0
+	var reach := (1.0 - age / STREAK) * 10.0
 	for side: float in [-1.0, 1.0]:
 		TinkerPaint.line(drawer, at, at + Vector2(f * reach, side * reach * 0.6), tone().colour)
-	drawer.px(at, Color.WHITE)
+		TinkerPaint.line(drawer, at, at + Vector2(0.0, side * reach * 0.5), tone().hot)
+	TinkerPaint.line(drawer, at, at + Vector2(f * reach * 0.6, 0.0), Color.WHITE)
 
 
 func _draw_rig(act: ClassDrawer.Act, turret: Turret) -> void:

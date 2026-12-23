@@ -15,6 +15,8 @@ const SPARK_GRIP: float = 0.7
 ## A colour that [method px_crescent]'s colour callable returns to leave a pixel out.
 const NONE: Color = Color(0, 0, 0, 0)
 
+## The black a shape is cut out of the light with: a rim round it, or a gap inside it.
+var dark: Color = Deepglow.colour(&"fill")
 ## How many times it has asked to be redrawn: a still drawer does not.
 var redraws: int = 0
 ## With it on, each drawing notes every pixel it puts, by place ([member recorded]): for tests.

@@ -235,7 +235,8 @@ func test_r2_skyfall() -> void:
 	assert_almost_eq(crack.reach, 1.5 * World.TILE, 0.01, "across the radius")
 	assert_eq(crack.end_tick, use_tick + Combatant.seconds_to_ticks(3.0), "for 3 s")
 	assert_ne(knight, null, "(the knight is shown)")
-	# The columns, read every 0.05 s: when each is first seen, and how tall it stands.
+	# The columns, read every 0.05 s: when each is first seen, and how tall it stands. The crown
+	# stands among them at first: only what is drawn outside it is theirs.
 	var first_seen: Array[int] = []
 	var tallest: Array[float] = []
 	for index: int in KnightSkyfall.COLUMNS:
@@ -247,7 +248,10 @@ func test_r2_skyfall() -> void:
 	for sample: int in 16:
 		_no_sparks()
 		var drawn: Dictionary[Vector2i, Color] = await _pixels()
+		var crown: Array[Rect2i] = KnightSkyfall.tongues(columns)
 		for place: Vector2i in drawn:
+			if crown.any(func(box: Rect2i) -> bool: return box.has_point(place)):
+				continue
 			if drawn[place] == Deepglow.colour(&"fill"):
 				shards += 1
 			if place.y >= roundi(_floor_y()) - 2 or drawn[place] == Deepglow.colour(&"fill"):
