@@ -1,9 +1,9 @@
 # 299 — The last four, with weight
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Combat feel
 - **Depends on:** 151, 153, 162, 291, 296
-- **Pull request:** —
+- **Pull request:** [#301](https://github.com/zakpruitt/colony/pull/301)
 
 ## Intent
 

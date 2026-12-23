@@ -507,7 +507,7 @@ lanes leave the full suite to CI.
 | Spec | Status | Depends on |
 |---|---|---|
 | 298 | [Guardians with a move of their own, in the simulation](298-guardians-with-a-move-of-their-own/spec.md) (a monster can hold abilities; Royal Slam, Quake, Grave Chill and Ember Breath; guardians fall when they did): in-progress, provisional | 020, 024, 050, 124, 274 |
-| 299 | [The last four, with weight](299-the-last-four-with-weight/spec.md) (Red Thread, Shadowstep, Orbit Darts and Bassline get the moment of impact 291 gave the others; view only): in-progress, provisional | 151, 153, 162, 291, 296 |
+| 299 | [The last four, with weight](299-the-last-four-with-weight/spec.md) (Red Thread, Shadowstep, Orbit Darts and Bassline get the moment of impact 291 gave the others; view only): landed ([#301](https://github.com/zakpruitt/colony/pull/301)), provisional | 151, 153, 162, 291, 296 |
 | 300 | [A journey you can see](300-a-journey-you-can-see/spec.md) (the ten seconds between areas are the party walking a passage from one light into the other, not a black screen; view only): in-progress, provisional | 049, 053, 054, 099, 292 |
 | 301 | [The boss bar tells the fight](301-the-boss-bar-tells-the-fight/spec.md) (the time a guardian fight has left as a line on the plate, and a notch on the health bar for where it must be by now; view only): landed ([#299](https://github.com/zakpruitt/colony/pull/299)), provisional | 024, 061, 209, 215 |
 | 302 | [A settings window](302-a-settings-window/spec.md) (sound with a volume, full screen, zoom and putting the windows back in one window where the bar's Reset stood; the keys stay): in-progress, provisional | 021, 058, 067, 068, 263 |
