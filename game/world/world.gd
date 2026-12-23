@@ -13,7 +13,8 @@ extends Node2D
 ## Children, in draw order: the labyrinth view, the ambience, SideProps, QuestProps, the Camp
 ## (the party's while it rests), Characters,
 ## Effects and the camera; and FallenParty, which keeps the fallen on screen and tells a wipe,
-## ZoneCrossing, which dims the screen between places, and UnseenEyes, the eyes of the monsters
+## ZoneCrossing, which dims the screen between places, Journey, the passage walked to another area,
+## and UnseenEyes, the eyes of the monsters
 ## waiting in the black; and RosterArrivals, which fades a hero out and another in when the four
 ## going down change. A hero not going down has no sprite of the world's. The pet going down with
 ## the party is [member pet]'s; its figure stands among the Characters. Beside them it keeps a
@@ -104,6 +105,8 @@ var quest_stage: QuestStage
 var fallen_party: FallenParty
 ## The dimming and the title between places.
 var crossing: ZoneCrossing
+## The passage walked on the way to another area.
+var journey: JourneyView
 ## The eyes of the monsters waiting where the party has not seen.
 var eyes: UnseenEyes
 ## The heroes fading in and out as the four going down change.
@@ -237,6 +240,10 @@ func _ready() -> void:
 	crossing = ZoneCrossing.new()
 	crossing.name = "ZoneCrossing"
 	add_child(crossing)
+	journey = JourneyView.new()
+	journey.name = "Journey"
+	add_child(journey)
+	journey.setup(self)
 	eyes = UnseenEyes.new()
 	add_child(eyes)
 	eyes.setup(self)
@@ -364,7 +371,8 @@ func sync(delta: float) -> void:
 		# Down with no wipe heard (the world made after time away): the story starts part way.
 		var left: float = float(expedition.revive_tick - now) / Simulation.TICKS_PER_SECOND
 		fallen_party.wiped(Expedition.REVIVE_SECONDS - left)
-	crossing.update(simulation)
+	crossing.update(simulation, journey.is_shown() and not _catching_up)
+	journey.follow(delta, _catching_up)
 	if cast.scan_due:
 		cast.scan()
 
@@ -383,6 +391,7 @@ func sync(delta: float) -> void:
 	_act()
 	if pet.busy():
 		pet.advance(delta, _snap_all or _snap_heroes)  # after the heroes: it trails the last
+		journey.place_pet()
 	quest_props.animate(delta)
 	side_props.animate(delta)
 	cast.hide_unseen()
@@ -409,6 +418,7 @@ func sync(delta: float) -> void:
 	eyes.watch(cast.waiting, delta)
 	target_marker.follow(simulation, party_feet.middle(true), delta)
 	_aim_camera(delta)
+	journey.light_up(delta)
 	if bubbles != null:
 		bubbles.advance(delta)  # after the camera: a bubble is placed through it
 
@@ -572,6 +582,8 @@ func _follow(delta: float) -> void:
 		var goal: Vector2
 		if _monsters.has(id):
 			goal = Vector2(_monsters[id].x * TILE, floors[id])
+		elif journey.is_shown():
+			goal = journey.place_of(id)
 		else:
 			var working: Vector2 = quest_stage.goal_for(
 				id, quest_props.goal_for(id, party_feet.of_hero(id))
@@ -582,7 +594,7 @@ func _follow(delta: float) -> void:
 	for id: int in _sprites:
 		var goal: Vector2 = _goals[id]
 		var sprite: CharacterSprite = _sprites[id]
-		if _snap_all or (_snap_heroes and not _monsters.has(id)):
+		if _snap_all or ((_snap_heroes or journey.is_shown()) and not _monsters.has(id)):
 			sprite.position = goal
 		elif not ladders.is_empty() and _walks_the_stage(id):
 			sprite.position = LadderRoute.eased(ladders, sprite.position, goal, delta)
@@ -635,6 +647,8 @@ func _act() -> void:
 					walking = true
 				Expedition.State.REVIVING:
 					walking = false
+				Expedition.State.JOURNEYING:
+					walking = moving or journey.is_shown()
 			if absf(gap.x) > MOVING_GAP:
 				facing = 1 if gap.x > 0.0 else -1
 			# At its place by the fire, or watching the work on a quest.
@@ -644,7 +658,7 @@ func _act() -> void:
 			sprite.seat.snap()
 		sprite.set_facing(facing)
 		if not _monsters.has(id) and _footfalls.falls(id, sprite.position, walking):
-			if sprite.visible and not _catching_up:
+			if sprite.visible and not _catching_up and not journey.is_shown():
 				ambience.tread(_shown, sprite.position, facing)
 		if walking:
 			sprite.play_walk()
@@ -675,7 +689,8 @@ func _aim_camera(delta: float) -> void:
 	camera.target = camera_target(at, PartyPlaces.world_facing(simulation.expedition))
 	if fallen_party.aims_camera(camera, delta, _snap_all):
 		return
-	if _snap_all or _snap_camera:
+	var riding: bool = journey.is_shown()  # with the party, step for step; a zoom still eases
+	if _snap_all or _snap_camera or riding:
 		camera.snap_to(camera.target)
-	else:
+	if riding or not (_snap_all or _snap_camera):
 		camera._process(delta)

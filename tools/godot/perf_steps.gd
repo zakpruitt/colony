@@ -18,7 +18,7 @@ const BODIES: Array[Dictionary] = [
 		"name": "World.sync",
 		"script": "res://game/world/world.gd",
 		"head": "func sync(delta: float) -> void:",
-		"md5": "c298794a1719c2d3fa8e268576292b25",
+		"md5": "54f50c81dba9176bb0f739c6c5ac38a1",
 	},
 	{
 		"name": "Hud.advance",
@@ -127,7 +127,10 @@ func world_sync(world: World, delta: float) -> void:
 	if expedition.state == Expedition.State.REVIVING and not world.fallen_party.is_telling():
 		var left: float = float(expedition.revive_tick - now) / Simulation.TICKS_PER_SECOND
 		world.fallen_party.wiped(Expedition.REVIVE_SECONDS - left)
-	world.crossing.update(simulation)
+	world.crossing.update(simulation, world.journey.is_shown() and not world._catching_up)
+	_lap(world_steps, "state")
+	world.journey.follow(delta, world._catching_up)
+	_lap(world_steps, "journey")
 	if world.cast.scan_due:
 		world.cast.scan()
 	_lap(world_steps, "state")
@@ -152,6 +155,7 @@ func world_sync(world: World, delta: float) -> void:
 	_lap(world_steps, "act")
 	if world.pet.busy():
 		world.pet.advance(delta, world._snap_all or world._snap_heroes)
+		world.journey.place_pet()
 	_lap(world_steps, "pet")
 	world.quest_props.animate(delta)
 	world.side_props.animate(delta)
@@ -189,6 +193,8 @@ func world_sync(world: World, delta: float) -> void:
 	_lap(world_steps, "eyes and marker")
 	world._aim_camera(delta)
 	_lap(world_steps, "camera")
+	world.journey.light_up(delta)
+	_lap(world_steps, "journey")
 	if world.bubbles != null:
 		world.bubbles.advance(delta)
 	_lap(world_steps, "bubbles")

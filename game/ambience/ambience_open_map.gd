@@ -20,7 +20,10 @@ var _lit_rows: int = 0
 ## levels either side reaching in; a stage shown as its own place has no shafts, only the
 ## ladders inside it), and from them how much light reaches each tile: at once, or with
 ## [param at_once] false a few rows each [method work].
+## With no [param view] it is empty: see [method of_columns].
 func _init(view: LabyrinthView, depth: int, at_once: bool = true) -> void:
+	if view == null:
+		return
 	_rows = view.labyrinth.band_height()
 	_top = (depth - 1) * _rows
 	var width: int = Labyrinth.LEVEL_WIDTH + 2
@@ -44,6 +47,29 @@ func _init(view: LabyrinthView, depth: int, at_once: bool = true) -> void:
 	exposure = Image.create_empty(Labyrinth.LEVEL_WIDTH, _rows, false, Image.FORMAT_R8)
 	if at_once:
 		work(_rows)
+
+
+## The map of a place no view draws, as wide as a band: [param many] rows from world row
+## [param first] (above the ground too), each column open from its row of [param ceilings] down to
+## [param floor_row]. How much light reaches each tile is worked out by [method work].
+static func of_columns(
+	first: int, many: int, ceilings: PackedInt32Array, floor_row: int
+) -> AmbienceOpenMap:
+	var map := AmbienceOpenMap.new(null, 0)
+	var width: int = Labyrinth.LEVEL_WIDTH + 2
+	map._top = first
+	map._rows = many
+	map._open.resize(width * (many + 2))
+	for column: int in Labyrinth.LEVEL_WIDTH:
+		for y: int in range(ceilings[column], floor_row + 1):
+			map._open[(y - first + 1) * width + column + 1] = 1
+	map.exposure = Image.create_empty(Labyrinth.LEVEL_WIDTH, many, false, Image.FORMAT_R8)
+	return map
+
+
+## True once the lamplight of every row is worked out.
+func is_whole() -> bool:
+	return _lit_rows >= _rows
 
 
 ## Works out the lamplight of up to [param more] more rows; true once every row is done.
@@ -77,7 +103,7 @@ func work(more: int) -> bool:
 			else:
 				exposure.set_pixel(x, y, earth)
 	_lit_rows = last
-	return _lit_rows >= _rows
+	return is_whole()
 
 
 ## The band's first world row, and how many rows it has.
@@ -101,7 +127,7 @@ func exposure_at(tile: Vector2i) -> float:
 
 func is_open(tile: Vector2i) -> bool:
 	# Columns outside the band are earth, as is the sky.
-	if tile.x < 0 or tile.x >= Labyrinth.LEVEL_WIDTH or tile.y < 0:
+	if tile.x < 0 or tile.x >= Labyrinth.LEVEL_WIDTH or tile.y < mini(_top, 0):
 		return false
 	var row: int = tile.y - _top + 1
 	if row < 0 or row >= _rows + 2:

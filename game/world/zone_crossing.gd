@@ -12,9 +12,10 @@ extends Node
 ##   it ends exactly when the simulation's change of stage does.
 ## - A journey to another area dims over [constant FADE_SECONDS] and holds "Leaving <area>" for
 ##   its first half and the arrival's name for the second; it opens over [constant OPEN_SECONDS]
-##   once the party has arrived. Once dark it stays at least as dark until the party arrives:
-##   a journey that starts during a change of stage, or turns to a new destination (which starts
-##   its clock again), never lights the screen on the way.
+##   once the party has arrived. Once dark it stays at least as dark until the party is seen in
+##   the passage it walks ([JourneyView]): a journey that starts during a change of stage never
+##   lights the stage it left. Off the passage the dark lifts over [constant OPEN_SECONDS], and
+##   it closes again over as long before the arrival, black only as the party arrives.
 ## - A revival on another stage holds on the fallen for
 ##   [constant FallenParty.HOLD_SECONDS], dims, names the stage, and opens over
 ##   [constant OPEN_SECONDS] as the heroes stand up.
@@ -30,7 +31,7 @@ const FADE_SECONDS: float = 0.5
 const OPEN_SECONDS: float = 0.5
 ## A hero this many pixels or less from the doorway's middle is gone through it.
 const GONE_WITHIN: float = 0.5
-## The title shows while the screen is at least this dark.
+## The title shows while the screen is at least this dark, and over a journey's passage.
 const TITLE_FROM: float = 0.5
 
 var _darkness: float = 0.0
@@ -43,6 +44,8 @@ var _revived_tick: int = -1
 ## The darkness of the last update while the party was between places (climbing or on its way),
 ## kept so a journey never lightens it; 0 once it is not.
 var _held: float = 0.0
+## The tick of the last update, so the dark lifts by the simulation's clock.
+var _last_tick: int = 0
 
 
 ## How dark the screen is now, from 0 (not at all) to 1 (black).
@@ -68,8 +71,9 @@ func heard(event: SimEvent) -> void:
 				_opened_tick = event.tick  # a revival on another stage
 
 
-## Works out the darkness and the title for [param simulation] as it is now.
-func update(simulation: Simulation) -> void:
+## Works out the darkness and the title for [param simulation] as it is now; [param passage] is
+## true while a journey's passage is shown.
+func update(simulation: Simulation, passage: bool = false) -> void:
 	var e: Expedition = simulation.expedition
 	var now: int = simulation.tick
 	var held: float = _held
@@ -86,12 +90,17 @@ func update(simulation: Simulation) -> void:
 		Expedition.State.JOURNEYING:
 			var left: float = float(e.travel.arrive_tick - now) / Simulation.TICKS_PER_SECOND
 			var since: float = AreaTravel.JOURNEY_SECONDS - left
-			_darkness = maxf(clampf(since / FADE_SECONDS, 0.0, 1.0), held)
+			if passage:
+				var lift: float = float(now - _last_tick) / Simulation.TICKS_PER_SECOND
+				var closing: float = clampf(1.0 - left / OPEN_SECONDS, 0.0, 1.0)
+				_darkness = maxf(closing, held - lift / OPEN_SECONDS)
+			else:
+				_darkness = maxf(clampf(since / FADE_SECONDS, 0.0, 1.0), held)
 			var turning: bool = e.travel.pending_area != &""  # a new destination, taken next tick
 			if turning or since < AreaTravel.JOURNEY_SECONDS / 2.0:
-				_name("Leaving " + PlaceText.area_name(e.place))
+				_name("Leaving " + PlaceText.area_name(e.place), passage)
 			else:
-				_name(PlaceText.of(e.area, e.travel.journey_stage(e)))
+				_name(PlaceText.of(e.area, e.travel.journey_stage(e)), passage)
 		Expedition.State.REVIVING:
 			var back_to: int = int(e.revival_place().y)
 			if back_to != e.depth:
@@ -101,6 +110,7 @@ func update(simulation: Simulation) -> void:
 				_name(PlaceText.here(simulation, back_to))
 	var between: bool = e.state in [Expedition.State.CLIMBING, Expedition.State.JOURNEYING]
 	_held = _darkness if between else 0.0
+	_last_tick = now
 	if _opened_tick >= 0 and _darkness <= 0.0:
 		var since: float = float(now - _opened_tick) / Simulation.TICKS_PER_SECOND
 		_darkness = clampf(1.0 - since / OPEN_SECONDS, 0.0, 1.0)
@@ -135,6 +145,7 @@ static func hero_shown(simulation: Simulation, gap: float) -> float:
 	return clampf((absf(gap) - GONE_WITHIN) / (LabyrinthView.TILE - GONE_WITHIN), 0.0, 1.0)
 
 
-func _name(text: String) -> void:
-	if _darkness >= TITLE_FROM:
+## Shows [param text] once it is dark enough, or, [param lit], whatever the dark.
+func _name(text: String, lit: bool = false) -> void:
+	if lit or _darkness >= TITLE_FROM:
 		_title = text

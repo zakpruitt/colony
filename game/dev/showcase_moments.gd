@@ -79,6 +79,8 @@ const WAY_ON_APPROACH: float = 4.0
 const CUT_TICKS: int = 1200
 ## The area the map moments open and the journey goes to.
 const NEW_AREA: StringName = &"claypits"
+## The map closes on a journey with this many ticks of it left.
+const MAP_UNTIL_TICKS: int = 80
 ## The gold the shop moment gives the party, enough for a few ranks.
 const SHOP_GOLD: int = 300
 ## The upgrade the shop moment buys, and the rank it reaches, a milestone with a banner.
@@ -708,7 +710,8 @@ func _watch_area_map(event: SimEvent) -> void:
 		_seen = true
 
 
-## On the way, the map shows where to and how long; the arrival is the moment.
+## On the way, the map shows where to and how long, then closes on the passage the party walks;
+## the arrival is the moment.
 func _watch_journey(event: SimEvent) -> void:
 	if event != null and event.kind == SimEvent.Kind.AREA_CHANGED:
 		_seen = true
@@ -716,6 +719,9 @@ func _watch_journey(event: SimEvent) -> void:
 	if event == null and journeying and not _map_on_the_way:
 		_map_on_the_way = true
 		main.hud.area_map.open()
+	elif event == null and journeying and main.hud.area_map.is_open():
+		if main.simulation.expedition.travel.arrive_tick - main.simulation.tick < MAP_UNTIL_TICKS:
+			main.hud.area_map.close()
 
 
 func _watch_four_areas(event: SimEvent) -> void:

@@ -577,6 +577,7 @@ func test_r6_a_journey_begun_while_arriving_keeps_the_heroes_at_the_doorway() ->
 	assert_eq(_world.shown_stage(), 3, "and the world shows the stage it arrives on")
 	sim.set_destination(&"claypits", 1)
 	var frames: int = 0
+	var at_the_door: int = 0
 	for i: int in 20 * 60:
 		_play_frame()
 		if e.state == Expedition.State.CLIMBING:
@@ -586,12 +587,25 @@ func test_r6_a_journey_begun_while_arriving_keeps_the_heroes_at_the_doorway() ->
 		frames += 1
 		if _world.shown_stage() != 3:
 			_mark_wrong("frame %d: the world shows stage %d" % [i, _world.shown_stage()])
+		if _world.journey.is_shown():
+			continue  # seen in the passage they walk, off the stage
+		at_the_door += 1
 		for hero: Hero in sim.party.heroes:
 			var at: Vector2 = _world.character(hero.id).position
 			if at.y != way_in.y or absf(at.x - way_in.x) > 4.0 * TILE:
 				_mark_wrong("frame %d: hero %d at %s, not by %s" % [i, hero.id, at, way_in])
 	assert_gt(frames, 30, "the party was on its way to the other area a while")
+	assert_gt(at_the_door, 5, "and seen on the stage as the screen dimmed")
 	_assert_nothing_wrong("on the way, every hero stays by the doorway it was arriving at")
+	# The first frame after the arrival: at the way in of the stage it arrives on.
+	assert_eq(e.place, &"claypits", "it has arrived")
+	assert_false(_world.journey.is_shown(), "out of the passage")
+	var line: StageCourse = sim.labyrinth.level(e.depth).course
+	var entry: Vector2 = _px(line.point_at(line.entry))
+	for hero: Hero in sim.party.heroes:
+		var at: Vector2 = _world.character(hero.id).position
+		assert_eq(at.y, entry.y, "hero %d is on the floor of the way in" % hero.id)
+		assert_almost_eq(at.x, entry.x, 4.0 * TILE, "hero %d is by it" % hero.id)
 
 
 # --- R7 ------------------------------------------------------------------------

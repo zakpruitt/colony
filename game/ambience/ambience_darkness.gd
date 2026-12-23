@@ -114,6 +114,19 @@ func set_zone(look: ZoneLook) -> void:
 	_darkness.set_shader_parameter(&"daylight_levels", sun)
 
 
+## Lights the world as a place between two: [param from]'s, [param share] of the way (0 to 1) to
+## [param to]'s. Every tile takes the one blend, whatever its stratum.
+func set_between(from: ZoneLook, to: ZoneLook, share: float) -> void:
+	_darkness.set_shader_parameter(&"ambient_scale", lerpf(from.dim(), to.dim(), share))
+	var blend: Color = AmbienceMood.band_glow(from.band).lerp(
+		AmbienceMood.band_glow(to.band), share
+	)
+	var tints: Array[Vector4] = []
+	tints.resize(LabyrinthTiles.STRATA.size())
+	tints.fill(Vector4(blend.r, blend.g, blend.b, 1.0))
+	_glow.set_shader_parameter(&"glow_tint", tints)
+
+
 ## Blacks out what the party has not seen: [param map] holds one pixel per tile, how near that
 ## tile is to something seen, starting at world tile [param origin]. Null: nothing is hidden.
 func set_seen(map: Texture2D, origin: Vector2i) -> void:
