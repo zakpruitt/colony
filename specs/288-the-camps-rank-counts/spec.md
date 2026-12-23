@@ -1,9 +1,9 @@
 # 288 — The camp's rank counts
 
-- **Status:** in progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Camp, third round
 - **Depends on:** 276, 281, 287
-- **Pull request:** —
+- **Pull request:** [#289](https://github.com/zakpruitt/colony/pull/289)
 
 ## Intent
 
