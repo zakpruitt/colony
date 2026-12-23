@@ -87,6 +87,7 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 		made.scale = Vector2(CampScene.SCALE, CampScene.SCALE)
 		made.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		made.visible = false
+		scene.light.wear(made)
 		things[id] = made
 		_order.append(id)
 		add_child(made)

@@ -66,7 +66,9 @@ const FIRE_SHEET: StringName = &"res://assets/sprites/ambience/campfire.png"
 const BED_SHEET: StringName = &"res://assets/sprites/ambience/bedroll.png"
 const FLAMES: Array[StringName] = [&"flame_0", &"flame_1", &"flame_2", &"flame_3"]
 
-## The things the colony's upgrades stand as, under everything else the scene shows.
+## The light of its fires and lamps, over the backdrop and under everything else.
+var light: CampLight
+## The things the colony's upgrades stand as, over the light and under everything else.
 var things: CampThings
 ## Each workshop standing in the camp, by id, in [method Content.workshop_ids] order: over the
 ## things and under everything else.
@@ -166,6 +168,9 @@ func setup(simulation: Simulation, world: World) -> void:
 	_simulation = simulation
 	if world != null:
 		_looks = world.looks
+	light = CampLight.new()
+	add_child(light)
+	light.setup(self)
 	things = CampThings.new()
 	add_child(things)
 	things.setup(simulation, self)
@@ -202,11 +207,13 @@ func setup(simulation: Simulation, world: World) -> void:
 	for side: String in ["Left", "Right"]:
 		var made: Sprite2D = _sprite(tent, &"tent", "Tent" + side)
 		made.flip_h = side == "Right"
+		light.wear(made)
 		tents.append(made)
 	var rolls: Array = _parts_of(BED_SHEET)
 	for side: String in ["Left", "Right"]:
 		var roll: StringName = StringName(str(rolls[bedrolls.size() % rolls.size()]))
 		bedrolls.append(_sprite(beds, roll, "Bedroll" + side))
+		light.wear(bedrolls[-1])
 	logs = _sprite(fire, &"logs", "Logs")
 	for part: StringName in FLAMES:
 		_flames.append(fire.part(part))
@@ -283,6 +290,7 @@ func refresh() -> void:
 	trophies.refresh()
 	board.refresh()
 	trader.refresh()
+	light.refresh()
 	if reach != _reach_seen:
 		_reach_seen = reach
 		_room_changed()
@@ -336,6 +344,7 @@ func advance(delta: float) -> void:
 	_time += delta
 	if looking.advance(delta):
 		_panned()
+	light.advance(delta)
 	things.advance(delta)
 	for workshop: CampWorkshop in workshop_list:
 		workshop.advance(delta)
@@ -603,6 +612,7 @@ func look_from_start() -> void:
 ## backdrop again.
 func _panned() -> void:
 	_place_all(false)
+	light.place()
 	things.place()
 	for workshop: CampWorkshop in workshop_list:
 		workshop.place()

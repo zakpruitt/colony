@@ -99,6 +99,8 @@ class Row:
 	var mouth: Vector2i
 	## Sprite pixels across the room kept for the workshop, centred on its spot.
 	var wide: int
+	## The light it gives while a batch is made.
+	var light: CampLight.Light
 	## The keeper's sheet, the level it comes at, the sprite pixels right of the spot its feet
 	## stand, and the words of its tip.
 	var keeper_sheet: StringName
@@ -124,6 +126,7 @@ static func row_of(workshop_id: StringName) -> Row:
 			row.rise_drop = [14, 6, 2, 0]
 			row.mouth = Vector2i(20, 10)
 			row.wide = 48
+			row.light = CampLight.Light.new(KILN, Vector2(0, -5), CampLight.FIRE, 42.0, 0.32, true)
 			row.keeper_sheet = &"res://assets/sprites/keepers/potter.png"
 			row.keeper_from = 3
 			row.keeper_step = 15.0
@@ -138,6 +141,9 @@ static func row_of(workshop_id: StringName) -> Row:
 			row.rise_drop = [0, 0, 0, 0]
 			row.mouth = Vector2i(24, 30)
 			row.wide = 56
+			row.light = CampLight.Light.new(
+				APOTHECARY, Vector2(0, -12), &"mossy_hollow_light", 36.0, 0.22, true
+			)
 			row.keeper_sheet = &"res://assets/sprites/keepers/herbalist.png"
 			row.keeper_from = 3
 			row.keeper_step = 8.0
@@ -170,6 +176,7 @@ func setup(simulation: Simulation, world: World, scene: CampScene, workshop_id: 
 	_holder.scale = Vector2.ONE * CampScene.SCALE
 	add_child(_holder)
 	body = _sprite(StringName(_row.looks + "_1"), "Body")
+	scene.light.wear(body)
 	for part: StringName in _row.marks:
 		finish.append(_sprite(part, String(part).capitalize()))
 	door = _sprite(_row.lit, "Door")
@@ -183,6 +190,16 @@ func setup(simulation: Simulation, world: World, scene: CampScene, workshop_id: 
 	keeper_box = _box("KeeperBox")
 	visible = false
 	scene.resized.connect(place)
+
+
+## Whether a batch is being made in it.
+func is_working() -> bool:
+	return _level > 0 and _working
+
+
+## The light it gives while a batch is made.
+func light() -> CampLight.Light:
+	return _row.light
 
 
 ## Half the room kept for [param workshop_id] in sprite pixels; 0 for one with no row.

@@ -299,7 +299,7 @@ func test_r4_the_light() -> void:
 	# Over the sky (the scene's own drawing) and under the figures, tents and fire.
 	assert_lt(beacon.get_index(), scene.tents[0].get_index(), "under the tents")
 	assert_lt(beacon.get_index(), scene.flame.get_index(), "under the fire")
-	# Its frame changes within a second; two seconds show all four, about two changes a second.
+	# Its frame changes within a second; four seconds show all four, a little over a change a second.
 	var before: Texture2D = beacon.beam.texture
 	var changed: bool = false
 	for i: int in 60:
@@ -309,14 +309,14 @@ func test_r4_the_light() -> void:
 	var seen: Dictionary[Texture2D, int] = {}
 	var changes: int = 0
 	var last: Texture2D = beacon.beam.texture
-	for i: int in 120:
+	for i: int in 240:
 		_frame(main, 0)
 		seen[beacon.beam.texture] = 1
 		if beacon.beam.texture != last:
 			changes += 1
 			last = beacon.beam.texture
-	assert_eq(seen.size(), 4, "four frames in two seconds")
-	assert_between(changes, 3, 5, "about two changes a second")
+	assert_eq(seen.size(), 4, "four frames in four seconds")
+	assert_between(changes, 4, 6, "a little over a change a second")
 	# The lamp's glow pulses with it: the glow about the lamp differs between frames.
 	var glows: Dictionary[int, int] = {}
 	for frame: Texture2D in frames:

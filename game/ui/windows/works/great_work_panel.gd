@@ -155,7 +155,7 @@ func _make_stage(holder: Control, index: int) -> void:
 	if CampGreatWork.SHEETS.has(id):
 		var sheet: PixelSheet = PixelSheet.load_sheet(CampGreatWork.SHEETS[id])
 		var texture: Texture2D = sheet.part(StringName("stage_%d" % (index + 1)))
-		var picture := WorkPicture.new(texture, 2)
+		var picture := WorkPicture.new(texture, 2, CampGreatWork.lamp_of(id, index + 1))
 		row.add_child(picture)
 		_pictures.append(picture)
 	var step := UiBar.new(UiColours.BONE, &"", WorkshopPanel.BAR_TALL)

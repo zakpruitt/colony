@@ -16,9 +16,9 @@ extends RefCounted
 ## The sky's bands, from the horizon up: each colour and how far over the ground its band's top
 ## stands. Above the last the sky is [code]fill[/code].
 const SKY: Array[StringName] = [
-	&"claypits_6", &"old_crypt_5", &"old_crypt_4", &"old_crypt_3", &"old_crypt_2", &"old_crypt_1"
+	&"claypits_5", &"old_crypt_4", &"old_crypt_3", &"old_crypt_2", &"old_crypt_1"
 ]
-const SKY_RISE: Array[int] = [7, 15, 25, 38, 52, 70]
+const SKY_RISE: Array[int] = [6, 18, 38, 52, 70]
 ## How tall a figure stands, in sprite pixels: every band under it is lighter than mid.
 const FIGURE_TALL: int = 32
 ## The stars: how many, and the least height over the ground they stand at.
@@ -99,6 +99,7 @@ static func _sky(scene: CampScene, wide: float, ground: float) -> void:
 			continue
 		for x: int in range(band % 2 * 2, int(wide), 4):
 			scene.paint(x, top - 1, 2, 1, _c(SKY[band]))
+			scene.paint(x + 2, top - 2, 1, 1, _c(SKY[band]))
 
 
 static func _stars(scene: CampScene, wide: float, ground: float) -> void:
