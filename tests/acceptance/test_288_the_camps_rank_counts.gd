@@ -66,5 +66,6 @@ func test_r3_it_says_so() -> void:
 	assert_string_contains(said, "Every hero earns %d%% more XP." % gives)
 	var short: int = CampRank.needs(plate.rank + 1, CampRank.most()) - CampRank.points(sim)
 	assert_string_contains(
-		said, "Build %d more here for %s: %d%%." % [short, CampRank.NAMES[plate.rank + 1], gives + 2]
+		said,
+		"Build %d more here for %s: %d%%." % [short, CampRank.NAMES[plate.rank + 1], gives + 2]
 	)
