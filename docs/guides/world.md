@@ -87,3 +87,7 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   takes the area's light from `MonsterBody.light`. A change of colour handed only to the figure
   leaves those bits as they were: give `CharacterSprite.monster` a material too, as
   `ChampionMark.life_look` does, and look at a scripted monster (a Deep Horror, not an Ogre).
+- **Do not tell a node by its name.** Godot renames the second of two siblings added under one name, so a
+  scan that asks `figure.name == quest` finds the second Locked Chest of a stage changed at every scan and
+  makes it again four times a second, which stops whatever was playing on it. Compare the record's own
+  field (`QuestProp.looks.quest`).

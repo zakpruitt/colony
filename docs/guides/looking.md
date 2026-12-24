@@ -18,7 +18,10 @@ ignores and no check step reads. To shoot one showcase moment without the minute
 `extends Showcase` and calls `skip_to(&"<moment>")` after `super._ready()`. The full showcase command
 (`--seconds=1 --count=135`) is 135 seconds of play and ends near moment 26 of 50 (the Ranger's): a
 moment after it (the glow, later effects, the quests, the windows) is only seen that way. A `shot`
-run beside the whole test suite can time out (195 s) partway: run shots on a quiet machine. To shoot one moment of the
+run beside the whole test suite can time out (195 s) partway: run shots on a quiet machine. The first frame of a `shot`
+is as long as the scene took to load, so the world catches up in it and starts nothing for its events: what
+begins a moment (a found quest's stir, a plea) is missing from every picture after it. Take a `clip`, whose
+frames are steady, and cut stills from it. To shoot one moment of the
 game (a ladder, a crossing, a wipe), make it a script that `extends Main` and overrides `_load_or_new()` to
 return the simulation already standing there (`Simulation.new(SIMULATION_SEED, STAGE_SHAPE)`,
 `Arrival.from_save`, then `expedition._place(<distance>)`, a distance along the stage's course): a party
