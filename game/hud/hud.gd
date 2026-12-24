@@ -371,7 +371,11 @@ func status_text() -> String:
 			var to: int = ClimbProgress.stage_to(e)  # on or back, never down or up
 			line = ("Going on to stage %d" if to > e.depth else "Going back to stage %d") % to
 		Expedition.State.REVIVING:
-			line = "Chased home! Regrouping"
+			line = (
+				"Out of time! Regrouping"
+				if e.last_wipe.is_out_of_time()
+				else "Chased home! Regrouping"
+			)
 		Expedition.State.WORKING:
 			var quest: QuestDef = Content.quest(e.work.quest())
 			if quest != null:

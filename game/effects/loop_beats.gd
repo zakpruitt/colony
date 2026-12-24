@@ -1,9 +1,9 @@
 class_name LoopBeats
 extends RefCounted
 ## The beats of the loop on screen: LEVEL UP over a hero with its rising sparks, z's drifting up
-## from resting heroes, the WIPED and stage-stable banners, the light and sparks of every revival
-## (the party's, a revive in a fight, a hero getting up at the camp), and
-## a guardian's coming (its name and the depth it guards) and its fall (GUARDIAN SLAIN).
+## from resting heroes, the WIPED (or OUT OF TIME) and stage-stable banners, the light and sparks
+## of every revival (the party's, a revive in a fight, a hero getting up at the camp), and a
+## guardian's coming (its name and the depth it guards) and its fall (GUARDIAN SLAIN).
 ##
 ## It hears [signal World.sim_event] itself and makes its texts and particles through
 ## [CombatEffects], which made it and advances it once a frame.
@@ -166,7 +166,8 @@ func _on_sim_event(event: SimEvent) -> void:
 		SimEvent.Kind.PARTY_WIPED:
 			_resting = false
 			if recent:
-				_banner("WIPED", UiColours.BONE, 3, Expedition.REVIVE_SECONDS, Vector2.ZERO)
+				var defeat: String = "OUT OF TIME" if event.flag else "WIPED"
+				_banner(defeat, UiColours.BONE, 3, Expedition.REVIVE_SECONDS, Vector2.ZERO)
 		SimEvent.Kind.PARTY_REVIVED:
 			if recent:
 				_revival_due = true

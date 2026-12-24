@@ -116,6 +116,7 @@ var bench: BenchWork
 ## The monsters killed in each area, and the ranks they earn.
 var mastery: AreaMastery
 var wariness: GuardianWariness = GuardianWariness.new()
+var last_wipe: LastWipe = LastWipe.new()
 ## The pets found, and the one going down: [member Simulation.pets].
 var pets: Pets = Pets.new()
 
@@ -547,8 +548,9 @@ func _fight() -> void:
 		# Every status ends with its event before the heroes fall.
 		battle.end()
 		_take_battle_events(standing)
+		var left: int = LastWipe.left_at_limit(battle)
 		_overwhelm()
-		_end_battle(false)
+		_end_battle(false, left)
 	elif battle.result() != Battle.Result.ONGOING:
 		_end_battle(battle.result() == Battle.Result.HEROES_WON)
 
@@ -625,7 +627,8 @@ func _give_xp(hero: Hero, base: int) -> int:
 	return bench.give(hero, _party.upgrades.xp_of(base))
 
 
-func _end_battle(won: bool) -> void:
+## Ends the fight; [param left] is [method LastWipe.left_at_limit]'s for one lost.
+func _end_battle(won: bool, left: int = 0) -> void:
 	for hero: Hero in _party.heroes:
 		var fighter: Combatant = battle.combatant(hero.id)
 		hero.health = clampi(fighter.health, 0, hero.max_health()) if won else 0
@@ -661,8 +664,8 @@ func _end_battle(won: bool) -> void:
 	_fallen.clear()
 	for fighter: Combatant in fought.heroes:
 		_fallen[fighter.id] = Vector2(fighter.x, room.floor_row())
-	_wipe()
-	wariness.after_loss(self, survivors, level.depth)
+	_wipe(left)
+	wariness.after_loss(self, survivors, level.depth, left)
 
 
 # --- Rest, wipe and revival ----------------------------------------------------
@@ -684,7 +687,9 @@ func _rest() -> void:
 		state = State.TRAVELLING
 
 
-func _wipe() -> void:
+## The party is down; [param left] is above 0 only after a fight that ran out of time
+## ([method LastWipe.left_at_limit]).
+func _wipe(left: int = 0) -> void:
 	if state != State.REVIVING and _fallen.is_empty():
 		for rank: int in _party.heroes.size():
 			var id: int = _party.heroes[rank].id
@@ -693,7 +698,8 @@ func _wipe() -> void:
 		hero.health = 0
 	state = State.REVIVING
 	_revive_tick = _tick + Combatant.seconds_to_ticks(REVIVE_SECONDS)
-	_emit(SimEvent.Kind.PARTY_WIPED)
+	last_wipe.left = left
+	_emit(SimEvent.Kind.PARTY_WIPED, -1, -1, left, left > 0)
 
 
 func _revive() -> void:
