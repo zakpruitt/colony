@@ -2213,14 +2213,18 @@ spec 298", which carries the spec's 1200 minutes on until the Deep Maw falls (tw
 | Old Crypt | 39, 24, 33 | 7.97 | 40, 26, 33 | 8.07 | +1% |
 | Ember Deep | 56, 68, 56 | 8.04 | 56, 68, 58 | 7.99 | -1% |
 
-Each trick's part of the fights its monster is in, of which a tenth was asked:
+The wipes are counted here by where the party stood at each one; `WIPES_BEFORE` in the tool test gives each five
+minutes' wipes to the area the party ends them in, so one just before a move counts in the next area: seed 3's
+last in the Claypits and its last in Old Crypt do, which makes 15 and 57 there of the 16 and 56 here.
+
+Each trick's part of the fights its monster is in, over the first 900 game minutes of each seed. A tenth was asked:
 
 | Monster | Strike before | Now | Trick | Measured as | Seed 1 | Seed 2 | Seed 3 |
 |---|---|---|---|---|---|---|---|
 | Spider | 6 | 5 | Web | time on a hero | 16% | 21% | 10% |
 | Ogre | 28 | 22 | Club Sweep | damage taken | 15% | 23% | 27% |
 | Wraith | 45 | 39 | Wither | time on a hero | 14% | 17% | 27% |
-| Fire imp | 16 | 11 | Ember Spit | damage taken | 13% | 13% | 15% |
+| Fire imp | 16 | 11 | Ember Spit | damage taken | 16% | 13% | 18% |
 
 `tools/tests/godot/test_308_the_game_is_as_long.py` holds all three. The exact numbers were picked by trying
 neighbours against older bounds that stand on single seeds (`docs/guides/simulation.md` names them): these runs
@@ -2239,11 +2243,12 @@ What the Camp works build, over 270 hours, by the command after spec 274:
 | Requests handed in, an hour | 0.3 to 0.7 | 0.40 | 0.49 | 0.43 | 0.44 |
 | Gold from requests, of all earned | 4 to 9 % | 4.37 | 6.55 | 4.26 | 5.06 |
 | Gold from finds, of all earned | 1 to 3 % | 1.38 | 1.79 | 1.24 | 1.47 |
+| Material from salvage, of all of it made | 3 to 10 % | 5.44 | 4.16 | 4.38 | 4.66 |
 | A draught running, hours 100 to 270 | 45 to 70 % | 39.4 | 43.8 | 39.4 | **40.9** |
 | A draught running, the first 30 hours of the apothecary | 15 to 35 % | 8.3 | 16.7 | 16.7 | **13.9** |
 
-The two draught rows were under their bands before (42.1 and 13.9). The hauls with knacks against without were
-not measured again.
+The two draught rows were under their bands before this change too (42.1 and 13.9, "After spec 298"). The hauls
+with knacks against without were not measured again.
 
 These runs are played by a `--gather` player that was mended here. It booked the walk to an area that opened on
 the very step it looked as a gathering trip, and came home from it for good: with these monsters seed 3 stood in
