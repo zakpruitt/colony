@@ -16,10 +16,12 @@ spec is the rule and the events; it gives the walk no new look.
 ## Requirements
 
 - **R1. A quest has a place.** A waiting quest's place is a point on its room's part of the stage's
-  course: two thirds of the way along it, the way the course runs, which is where the view stands its
-  prop today. The simulation and the view agree: the prop's spot and the place are within one tile of
-  each other along the floor in every room that holds a quest (the view may ask the simulation, or a
-  test may compare the two; the prop does not move from where it stands today by more than that).
+  course, and the prop stands within one tile of it along the floor, in every room that holds a quest.
+  Where the point of the course nearest to today's prop spot (`QuestProps.spot_in`) is within a tile of
+  it, that point is the place and the prop stays where it is: every flat room, and most winding ones.
+  In the other winding rooms (about one in eight, where the course leaves by a ladder short of the
+  prop) the place is two thirds of the way along the room's part of the course and the prop stands
+  there instead: `spot_in` answers the new spot, so the dressing and `AmbienceClearings` follow it.
 - **R2. Found on the way in.** The tick the party's anchor enters a room holding a waiting quest, the
   simulation tells `QUEST_FOUND`, once for each visit of that quest (a quest passed and met again on
   the way back is not found twice). It says which quest, which microskill it needs and whether a
@@ -28,9 +30,13 @@ spec is the rule and the events; it gives the walk no new look.
 - **R3. The party walks to it.** From the find the party walks along the course to the quest's place
   and, if a living hero is still outside the room when the anchor stands there, on past it until every
   living hero's feet (`PartyPlaces.of`) are inside the room's rectangle, never leaving the room. In a
-  room too short to hold the line it stops at the last tile of the room's part of the course. This walk
-  is `TRAVELLING` at the party's usual stride; it holds whatever the target depth or the orders say,
-  as a fight does, and a destination asked for meanwhile waits as it does for a quest being worked.
+  room whose part of the course is too short to hold the line at its usual spacing, the anchor stops on
+  the last tile of it and the followers close up behind it, evenly, as far as they must to stand inside
+  (the one case in which heroes in line stand nearer than `PartyPlaces.HERO_SPACING`; they open out
+  again as the party walks on). This walk is `TRAVELLING` at the party's usual stride; it holds
+  whatever the target depth or the orders say, as a fight does, and a destination asked for meanwhile
+  waits as it does for a quest being worked. A quest passed earlier in the visit and met again is
+  walked to in the same way, with no second `QUEST_FOUND`.
 - **R4. It begins when all are in.** Only when the walk of R3 ends does what `QuestWork.meet` does
   today happen: with a hero able, `QUEST_STARTED` and `WORKING` (workers, lead and ticks as today);
   with nobody able, `QUEST_MISSED` there (and the party travels on without a pause), or the hazard
@@ -43,12 +49,12 @@ spec is the rule and the events; it gives the walk no new look.
   a gate, and a room a side path leaves still comes first as it does today.
 - **R7. Nothing else moves.** A run that meets no quest has the state hash it has on `dev`. Over seeds
   1 to 3 of `python tools/dev.py sim --minutes=1200 --winding --travel --buy-upgrades --spend-talents`
-  no milestone of the summary moves by more than 3 % from the unchanged code (the pull request gives
-  both sets of numbers). Work under way and the walk to it are not saved, as work is not today.
+  no milestone of the summary moves by more than 3 % from the unchanged code on the mean of the three
+  seeds (the pull request gives each seed's numbers, before and after). Work under way and the walk to it are not saved, as work is not today.
 - **R8. The game plays it.** The running game plays a found quest through with no error and nothing
   said twice: the callout, the story's lines, the workers' spots, the sitting heroes, the bar, "Needs
   <skill>" and "Sprung!" all happen at the quest's start (or miss) as they do today, now with the
-  party in the room. The journal, the tally, the away report and the showcase's quest moments tell what
+  party in the room. A hero who watches sits clear of the prop and of the workers' spots, not on them. The journal, the tally, the away report and the showcase's quest moments tell what
   they told. Nothing new is drawn for `QUEST_FOUND`.
 - **R9. Written down.** `docs/architecture.md` ("Quests and microskills", "The quest's stage") and
   `docs/wiki/loop.html` or `levels.html`, wherever a quest's start is described, say the new order.
@@ -83,7 +89,7 @@ lane's; it is in the state hash only while a quest is found and not begun.
 | R1 | `test_r1_the_place_is_where_the_prop_stands` | For every quest room of several stages of each shape, the place and the prop's spot within a tile |
 | R2 | `test_r2_a_quest_is_found_once_a_visit` | `QUEST_FOUND` on the tick the anchor enters, with quest, skill and flag; no other quest event that tick; a missed quest met again gives none |
 | R3 | `test_r3_the_party_walks_to_the_place` | Between find and start the state is `TRAVELLING` and the anchor only nears the place; a new target depth meanwhile does not turn it |
-| R4 | `test_r4_all_are_in_when_it_begins` | Over many found quests, flat and winding, from both ends: at `QUEST_STARTED` every living hero's place is inside the room's rectangle; a miss and a sprung hazard are told at the place, not at the door |
+| R4 | `test_r4_all_are_in_when_it_begins` | Over many found quests, flat and winding, from both ends, rooms with two tiles of course among them: at `QUEST_STARTED` every living hero's place is inside the room's rectangle; a miss and a sprung hazard are told at the place, not at the door |
 | R5 | `test_r5_who_is_able_is_asked_at_the_place` | The only able hero made unable after the find: a miss, not a start. A stage left before the start: nothing started, found again on return |
 | R6 | `test_r6_gates_are_untouched` | A side path walked: no `QUEST_FOUND`, the gate's events as before |
 | R7 | `test_r7_a_run_without_quests_is_unchanged` | The state hash of a run that meets no quest equals a number taken from `dev`; the milestones are the pull request's table |
@@ -103,6 +109,8 @@ back (where the prop is nearer the door it comes in by) looks right.
 ## Paths
 
 - `sim/expedition/` (not `side_path_*.gd`), `sim/sim_event.gd`
+- `game/ambience/ambience_clearings.gd` and `tests/acceptance/test_106_the_quest_stage.gd`, where the
+  prop's new spot in those rooms asks it
 - `game/world/quest_props.gd`, `quest_prop.gd`, `quest_stage.gd`, `quest_story.gd`, `quest_work_bar.gd`,
   `game/effects/quest_effects.gd`, `game/dev/showcase_moments.gd`, `game/save/away_replay.gd`,
   `game/hud/journal.gd`: only what R1 and R8 need, never a new look
