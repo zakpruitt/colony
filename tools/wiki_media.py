@@ -209,6 +209,7 @@ def moments() -> list[Media]:
         Media("recruit", "recruit", seconds=4.5),
         Media("level_up", "level_up", seconds=5.0),
         Media("talent", "talent", seconds=4.0),
+        Media("hero_window", "hero", seconds=4.5, start=0.5),
     ]
     pictures = [
         Media("main", "play", detail="60", still=True),
