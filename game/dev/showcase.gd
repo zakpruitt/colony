@@ -77,7 +77,7 @@ const ROWS: Array[Array] = [
 	[&"quest_stone", "A QUEST: THE MAGE READS A RUNE STONE", 1.0, &"quest", &"quest_done"],
 	[&"quest_wire", "A QUEST: THE ROGUE DISARMS A TRIPWIRE", 1.0, &"quest", &"quest_done"],
 	[&"two_clerics", "TWO CLERICS MEND A WANDERER", 1.0, &"quest", &"both_mend"],
-	[&"quest_missed", "A QUEST NOBODY CAN DO: ITS MARK STAYS GREY", 2.5, &"quest", &"missed"],
+	[&"quest_missed", "A QUEST NOBODY CAN DO", 2.5, &"quest", &"missed"],
 	[&"tripwire_sprung", "A TRIPWIRE NOBODY SPOTS", 1.0, &"quest", &"sprung"],
 	[&"microskill_learned", "THE ROGUE LEARNS A MICROSKILL", 1.0, &"quest", &"learned"],
 	[&"room_lit", "A DARK ROOM LIGHTS AS THE PARTY WALKS IN", 1.5, &"room", &"room"],

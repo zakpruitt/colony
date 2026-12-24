@@ -79,12 +79,6 @@ func _pools() -> Array[FxQuest.Light]:
 	return found
 
 
-## Plays [param seconds] of frames.
-func _play_seconds(seconds: float) -> void:
-	for i: int in roundi(seconds / STEP):
-		_play_frame()
-
-
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -105,9 +99,9 @@ func test_r1_light_gathers_on_the_prop() -> void:
 		var colours: PackedColorArray = _fx.quest_effects._prop_colours(quest)
 		assert_has(Array(colours), light.colour, "%s: in its burst's colours" % quest)
 		var before: float = light.across()
-		_play_seconds(0.15)
+		_pass_seconds(0.15)
 		var middle: float = light.across()
-		_play_seconds(0.3)
+		_pass_seconds(0.3)
 		var grown: float = light.across()
 		assert_true(before < middle and middle < grown, "%s: it grows" % quest)
 		assert_eq(grown, light.full, "%s: whole after 0.4 s" % quest)
@@ -119,9 +113,9 @@ func test_r1_light_gathers_on_the_prop() -> void:
 		assert_eq(_light(), light, "%s: it stays while worked" % quest)
 		assert_true(_play_until(SimEvent.Kind.QUEST_DONE, 600), "%s is done" % quest)
 		assert_eq(_pools().size(), 1, "%s: still there as it is done" % quest)
-		_play_seconds(0.3)
+		_pass_seconds(0.3)
 		assert_between(light.across(), 1.0, light.full - 1.0, "%s: fading" % quest)
-		_play_seconds(0.4)
+		_pass_seconds(0.4)
 		assert_eq(_pools().size(), 0, "%s: gone 0.6 s after" % quest)
 		_world.free()
 		_fx.free()
@@ -136,7 +130,7 @@ func test_r1_light_gathers_on_the_prop() -> void:
 			break
 	assert_null(_light(), "let go as the party leaves")
 	assert_eq(_pools().size(), 1, "fading")
-	_play_seconds(0.7)
+	_pass_seconds(0.7)
 	assert_eq(_pools().size(), 0, "gone")
 
 
@@ -212,7 +206,7 @@ func test_r2_each_kind_stirs() -> void:
 				assert_eq(plea, 1, "saying its plea as it is found")
 				var said: int = _bubbles._said
 				var plea_text: String = _bubbles.line_of(_world.quest_props.story.subject())
-				_play_seconds(0.2)
+				_pass_seconds(0.2)
 				var now: String = _bubbles.line_of(_world.quest_props.story.subject())
 				assert_true(now == plea_text or now == "", "no other plea at the start")
 				assert_eq(_bubbles._said, said, "nothing said as the work starts")
@@ -282,15 +276,15 @@ func test_r3_the_mark_says_what_it_wants() -> void:
 		_play_frame()
 		if _world.quest_props.party_chamber() != _room:
 			break
-	_play_seconds(2.5)
+	_pass_seconds(2.5)
 	assert_same(_mark(), grey, "still there with the party gone on")
 	assert_eq(grey.plate(), FxQuest.Mark.GREY, "still grey")
 	# A hero given the skill turns it gold, and grey again without.
 	_sim.set_skill(ROGUE_ID, &"lockpicker")
-	_play_seconds(0.5)
+	_pass_seconds(0.5)
 	assert_eq(grey.plate(), FxQuest.Mark.LIT, "gold once a hero has the skill")
 	_sim.set_skill(ROGUE_ID, &"mender")
-	_play_seconds(0.5)
+	_pass_seconds(0.5)
 	assert_eq(grey.plate(), FxQuest.Mark.GREY, "grey again")
 	# The stage left: nothing of it stays.
 	_world._change_stage()
@@ -341,7 +335,7 @@ func test_r6_it_keeps_the_frames_rules() -> void:
 	if not _walk_up_to(CHEST):
 		return
 	assert_true(_play_until(SimEvent.Kind.QUEST_FOUND, 10), "the chest is found")
-	_play_seconds(0.12)
+	_pass_seconds(0.12)
 	assert_true(_reveal().is_stirring(_room), "(stirring)")
 	for i: int in World.STALL_TICKS + 1:
 		_sim.step()
@@ -349,7 +343,7 @@ func test_r6_it_keeps_the_frames_rules() -> void:
 	assert_false(_reveal().is_stirring(_room), "the stall stills it")
 	assert_eq(_prop().sprite.offset, rest, "at rest")
 	# Settled, a frame makes nothing.
-	_play_seconds(0.3)
+	_pass_seconds(0.3)
 	var held: int = _world.fx.count(REVEAL)
 	assert_gt(held, 1, "(a light and a mark)")
 	var before: float = Performance.get_monitor(Performance.OBJECT_COUNT)
