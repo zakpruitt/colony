@@ -1,6 +1,6 @@
 # 314 — A quest, found
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Quests and skills
 - **Depends on:** 106, 107, 108, 164, 304, 309, 311
 - **Pull request:** —
