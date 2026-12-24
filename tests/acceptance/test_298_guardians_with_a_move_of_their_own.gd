@@ -8,6 +8,8 @@ const SIGNATURES: Dictionary[StringName, StringName] = {
 	&"bone_lord": &"grave_chill",
 	&"deep_maw": &"ember_breath",
 }
+## The abilities of ordinary monsters (spec 308), listed with the signatures.
+const TRICKS: Array[StringName] = [&"club_sweep", &"ember_spit", &"web", &"wither"]
 ## What each signature does by R3's table: its wind-up in seconds, whether its blow and its status
 ## reach only the heroes within NEAR tiles (true) or every hero (false), and the status.
 const TOLD: Dictionary[StringName, Dictionary] = {
@@ -23,7 +25,8 @@ const NEAR: float = 2.0
 const GUARDIAN_ID: int = Expedition.FIRST_MONSTER_ID
 const FIGHT_SECONDS: float = 60.0
 ## The state hash of [method _shallow_run], every 2,000 ticks, before a monster had abilities.
-const SHALLOW_HASHES: Array[int] = [2445127263, 1509442915, 1563587231]
+## Its three stages became one with spec 308, whose Spider has a trick from the second on.
+const SHALLOW_HASHES: Array[int] = [2779089765, 2077202732, 835217808]
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -74,18 +77,18 @@ func _until_started(battle: Battle) -> SimEvent:
 	return null
 
 
-## The state hash every 2,000 ticks of a party held on Mossy Hollow's first three stages, where
-## no guardian stands.
+## The state hash every 2,000 ticks of a party held on Mossy Hollow's first stage, where no
+## monster has an ability.
 func _shallow_run() -> Array[int]:
 	var sim := Simulation.new(298)
 	sim.set_auto_push(false)
-	sim.set_target_depth(3)
+	sim.set_target_depth(1)
 	var hashes: Array[int] = []
 	for i: int in 6000:
 		sim.step()
 		for event: SimEvent in sim.drain_events():
 			if event.kind == SimEvent.Kind.ABILITY_USED:
-				assert_lt(event.source_id, GUARDIAN_ID, "no ordinary monster uses an ability")
+				assert_lt(event.source_id, GUARDIAN_ID, "no monster there uses an ability")
 		if i % 2000 == 1999:
 			hashes.append(sim.state_hash())
 	return hashes
@@ -118,7 +121,9 @@ func test_r1_a_monster_uses_its_abilities() -> void:
 	var target: Combatant = battle.combatant(used[0].target_id)
 	assert_eq(target.team, Combatant.Team.HEROES, "aimed at a hero")
 
-	assert_eq(_shallow_run(), SHALLOW_HASHES, "a run that meets no guardian is as it was")
+	assert_eq(
+		_shallow_run(), SHALLOW_HASHES, "a run that meets no monster with an ability is as it was"
+	)
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -127,6 +132,7 @@ func test_r1_a_monster_uses_its_abilities() -> void:
 func test_r2_monster_abilities_are_their_own_data() -> void:
 	var ids: Array[StringName] = Content.monster_ability_ids()
 	var wanted: Array[StringName] = SIGNATURES.values()
+	wanted.append_array(TRICKS)
 	wanted.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	assert_eq(ids, wanted, "the monsters' abilities, sorted")
 	assert_eq(Content.ability_ids().size(), 32, "the heroes' are 32 as ever")

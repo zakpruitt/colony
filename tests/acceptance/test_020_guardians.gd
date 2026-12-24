@@ -317,8 +317,9 @@ func test_r6_the_loop_still_runs() -> void:
 			returned_runs += 1
 		assert_gte(e.last_stable_depth, 2, "stable on depth 2 or deeper, " + where)
 		if not stuck.is_empty():
-			# A wipe in the last ten minutes may not have had time to come back.
-			assert_gt(stuck[0], HOUR_TICKS - ticks_in(600.0), "no run is stuck, " + where)
+			# A beaten party is wary first and then walks back, so a late wipe may have had no time to.
+			var grace: float = Expedition.WARY_SECONDS + 120.0
+			assert_gt(stuck[0], HOUR_TICKS - ticks_in(grace), "no run is stuck, " + where)
 		gut.p(
 			(
 				"%s: deepest %d, stable %d, beat the first guardian %s, came back to it %s"

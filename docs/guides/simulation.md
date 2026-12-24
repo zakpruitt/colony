@@ -84,6 +84,23 @@ Read this before changing `sim/` or `data/`, or naming anything new.
 - **A signature's `reach` is a plain strike's (1.5), not `anywhere`.** Its effects reach the whole room either
   way. In 60 staged fights of a level-29 party, Grave Chill with `anywhere` cost the party 1% more of its damage
   than the same move with a reach; why was not found, so measure before setting it.
+- **An ordinary monster's trick has two or three seconds to happen in** (spec 308). An ordinary fight lasts 3
+  to 5 seconds and a Spider, a Wraith or a Fire imp stands in it for about 2, so a trick with a cooldown of 2.5
+  seconds is hardly seen (Web was on a hero 4% of the time) and one of 1 to 1.5 is there 15%. Lengthening the
+  status does little: the fight is over first. A shorter wind-up does more: more of them land before the
+  monster falls.
+- **A melee sweep's radius is wider than the strike's reach.** A second Ogre stands behind the first and strikes
+  over its shoulder: with the strike's 1.5 tiles half its sweeps landed on nobody, which tells a wind-up and
+  then no event at all. At 2.5 tiles nine in ten land, most on two heroes.
+- **A small change to an area's monsters moves the guardian after it by up to 12% on a seed, both ways**, by the
+  same jumps as above: two points of an Ogre's damage moved seed 1's Clay Colossus from 2.40 to 2.54 hours. Four
+  older bounds stand on single seeds and close to their edge, so try numbers against all of them on short runs
+  before a long one: `test_036` and `test_020` (Mossy Hollow's monsters), the tool test `229` (Old Crypt open by
+  2.5 hours with `--recruit`, 230 minutes) and `298` (the Bone Lord on seed 1, 700 minutes).
+- **The kiln's hour comes in steps of two**, as the works player looks every two hours: a purse some hundreds of
+  gold short at one look builds it at the next. Its band (7 to 12 hours on the mean) needs a run with
+  `--recruit --rotate --gather --works` of 1,085 minutes on each seed. Change an area's monsters from the last
+  area back: a Fire imp's numbers move the kiln and none of the guardians before Ember Deep.
 - **How a fight was lost is on `PARTY_WIPED`** (`flag`: the time limit; `amount`: the monsters' health left, in
   thousandths), and `Expedition.last_wipe` keeps it for a view that did not hear it; never worked out by a view: by then the survivors are healed and the battle is gone. A
   level-1 to 8 party mostly loses to a guardian on time, so a test of a lost guardian fight that wants the

@@ -23,7 +23,8 @@ const FIRING: int = 2
 ## The state hash of a new game of [constant SEED] with two heroes benched, one sent gathering,
 ## and the kiln firing, after [constant AN_HOUR] ticks: recorded on dev before this spec.
 ## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
-const HOUR_HASH: int = 1968119267
+## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
+const HOUR_HASH: int = 1464020103
 
 
 ## A [Works] that counts the questions the Camp's count asks of it: other views of the works may

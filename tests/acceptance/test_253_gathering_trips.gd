@@ -20,7 +20,8 @@ const HAULS: Dictionary[int, Array] = {1: [7, 12, 18], 50: [15, 24, 36], 100: [2
 const QUICK: StringName = &"test_quick_trip"
 ## The state hash of a new game of [constant SEED], new and after 3000 ticks, and its save's keys,
 ## recorded on dev before this spec changed anything.
-const TODAY_HASHES: Array[int] = [908131921, 388495122]
+## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
+const TODAY_HASHES: Array[int] = [908131921, 3449202112]
 const TODAY_KEYS: Array[String] = [
 	"area",
 	"areas",

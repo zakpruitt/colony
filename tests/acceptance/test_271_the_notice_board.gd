@@ -24,7 +24,8 @@ const PAID_WAIT: int = 60 * 60 * Simulation.TICKS_PER_SECOND
 const DISMISSED_WAIT: int = 180 * 60 * Simulation.TICKS_PER_SECOND
 ## The state hash of a new game of [constant SEED], new and after 3000 ticks, and its save's keys,
 ## as test_268 holds them.
-const TODAY_HASHES: Array[int] = [908131921, 388495122]
+## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
+const TODAY_HASHES: Array[int] = [908131921, 3449202112]
 const TODAY_KEYS: Array[String] = [
 	"area",
 	"areas",
