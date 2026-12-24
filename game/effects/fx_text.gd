@@ -22,6 +22,8 @@ static var paths_made: int = 0
 static var bounds_made: int = 0
 ## How many times a still big word's box was worked out ([method still_box]), ever.
 static var stills_made: int = 0
+## How many times the place a big word keeps was worked out ([method cover_at]), ever.
+static var covers_made: int = 0
 ## The texts made, ever ([member order]).
 static var _made: int = 0
 ## How many times words were measured in the font ([method box], or a character's width), ever: a
@@ -58,6 +60,9 @@ var follow_id: int = -1
 ## Kept in the middle of the screen, offset by [member screen_offset] (CombatEffects places it).
 var on_screen: bool = false
 var screen_offset: Vector2 = Vector2.ZERO
+## One on screen: the camera's shake, which it is drawn with so that it stands still there, apart
+## from its place ([method position_at]).
+var jolt: Vector2 = Vector2.ZERO
 ## Drawn with a [code]fill[/code] outline all round as well as its shadow (as ability names
 ## are), so it reads over any wall.
 var outline: bool = false
@@ -182,6 +187,7 @@ func rect_at(at_age: float) -> Rect2:
 ## The place a big word keeps to itself at [param at_age] seconds old: its box where it is drawn,
 ## with its outline and its swell, and the gap kept round it.
 func cover_at(at_age: float) -> Rect2:
+	covers_made += 1
 	var shape: Rect2 = box_at(at_age)
 	if outline:
 		shape = shape.grow(scale_factor)
@@ -392,7 +398,7 @@ func grow_at(at_age: float) -> float:
 
 
 func _place() -> void:
-	position = position_at(age)
+	position = position_at(age) + jolt
 	if grow_rise + grow_settle > 0.0 and (age <= grow_rise + grow_settle or scale != Vector2.ONE):
 		scale = Vector2.ONE * grow_at(age)
 	queue_redraw()

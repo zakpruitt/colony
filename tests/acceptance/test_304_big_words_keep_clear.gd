@@ -37,9 +37,10 @@ func _fight_over(id: int) -> void:
 	_name_over(id)
 
 
-func _name_over(id: int) -> void:
+## The name of the [param index]th ability of hero [param id], as it uses it.
+func _name_over(id: int, index: int = 0) -> void:
 	var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, _sim.tick, id, id, 0)
-	used.ability_id = Content.hero_class(_sim.party.hero(id).class_id).abilities[0]
+	used.ability_id = Content.hero_class(_sim.party.hero(id).class_id).abilities[index]
 	_world.sim_event.emit(used)
 
 
@@ -266,6 +267,63 @@ func test_r1_a_name_keeps_off_a_word_told_again() -> void:
 	_check_pushed(told[2], _names_showing()[0], "a guardian's name")
 
 
+func test_r1_two_names_under_one_word() -> void:
+	# Two abilities of one hero, and a word fixed to the screen from 8 to 40 pixels over its head:
+	# the names keep off the word, and off one another.
+	for above: int in range(8, 41, 4):
+		_world.fx.clear()
+		var word: FxText = _raise(SLAIN)[0]
+		var from := Vector2(word.rect().get_center().x, word.rect().end.y)
+		var body: Rect2 = SpriteBounds.body_rect(_world.character(KNIGHT))
+		var onto := Vector2(body.get_center().x, body.position.y - above)
+		_world.camera.position += (onto - from).round()
+		_fx.advance(0.0)
+		_name_over(KNIGHT)
+		_name_over(KNIGHT, 1)
+		assert_eq(_names_showing().size(), 2, "two names")
+		var on_word: int = 0
+		var on_name: int = 0
+		for i: int in 70:
+			_fx.advance(STEP)
+			var names: Array[FxText] = _names_showing()
+			on_name += int(names[0].rect().intersects(names[1].rect()))
+			on_word += int(not _on_a_big_word([word] as Array[FxText], names).is_empty())
+		assert_eq(on_name, 0, "%d over the head: frames with a name on the other" % above)
+		assert_eq(on_word, 0, "%d over the head: frames with a name on the word" % above)
+
+
+func test_r1_a_name_takes_a_clear_spot() -> void:
+	var word: FxText = _raise(LEVEL_UP)[0]
+	_fx.advance(STEP)
+	_name_over(KNIGHT)
+	var named: FxText = _names_showing()[0]
+	assert_false(named.rect().intersects(word.rect()), "clear of the word")
+	var places: Array[Vector2] = []
+	for spot: Vector2 in AbilityEffects.NAME_SPOTS:
+		places.append(_usual_name(KNIGHT) + spot)
+	assert_has(places, named.position, "on one of the places a name may start")
+
+
+func test_r1_a_shake_leaves_a_name_where_it_was() -> void:
+	var word: FxText = _raise(SLAIN)[0]
+	_name_over(KNIGHT)
+	var named: FxText = _names_showing()[0]
+	var gap: float = named.rect().position.y - BigWords.SCREEN_GAP - 2.0
+	var by := Vector2(named.rect().get_center().x - word.rect().get_center().x, 0)
+	by.y = gap - word.rect().end.y
+	_world.camera.position += by.round()
+	_fx.advance(0.0)
+	var kept: Vector2 = named.screen_offset
+	var at: Vector2 = word.position
+	for jolt: Vector2 in [Vector2(3, 6), Vector2(-4, -6), Vector2(0, 9)]:
+		_world.camera.offset = jolt
+		_fx.advance(0.0)
+		assert_eq(word.position, at + jolt, "the word is drawn with the shake")
+	_world.camera.offset = Vector2.ZERO
+	_fx.advance(0.0)
+	assert_eq(named.screen_offset, kept, "the name is where it was once the shake is over")
+
+
 ## [param word] comes two pixels onto [param named] from above, which steps clear of it.
 func _check_pushed(word: FxText, named: FxText, what: String) -> void:
 	var from: Rect2 = word.rect()
@@ -431,11 +489,14 @@ func test_r4_it_costs_nothing_a_frame() -> void:
 		_fx.advance(STEP)
 	_tell_now(SimEvent.Kind.HIT, -1, KNIGHT, 40)
 	var stills: int = FxText.stills_made
+	var covers: int = FxText.covers_made
+	assert_gt(_names_showing().size(), 0, "a name keeps off it each frame")
 	for i: int in 5:
 		_fx.advance(STEP)
 		_tell_now(SimEvent.Kind.HIT, -1, KNIGHT, 40)
 		assert_true(big[0]._ahead.is_empty(), "no path of it is made")
 	assert_eq(FxText.stills_made, stills, "its box is kept from frame to frame")
+	assert_eq(FxText.covers_made, covers, "and no other is worked out, for a number or a name")
 	_world.camera.position.x += 5.0
 	_fx.advance(STEP)
 	_tell_now(SimEvent.Kind.HIT, -1, KNIGHT, 40)

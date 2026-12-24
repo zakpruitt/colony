@@ -555,10 +555,13 @@ func show_text(text: FxText) -> void:
 ## it, and every text but a banner keeps off the health bars.
 func _keep_text(text: FxText) -> bool:
 	if text.on_screen:
-		text.set_anchor(screen_middle(text.screen_offset))
+		text.jolt = _world.camera.offset if _world.camera != null else Vector2.ZERO
+		text.set_anchor(screen_middle(text.screen_offset) - text.jolt)
 		return true
 	if text.follow_id >= 0 and _world.character(text.follow_id) != null:
 		text.set_anchor(_world.feet_position(text.follow_id) + text.screen_offset)
+	if text.band.has_area():
+		text.band = WordBand.of(_world.camera, true)
 	ability_effects.keep_text_in_band(text)
 	return true
 

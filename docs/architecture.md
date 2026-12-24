@@ -2393,14 +2393,16 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   (`game/effects/big_words.gd`, held as `FightNumbers.big_words` and handed to the names' and quests'
   effects): whoever makes one adds it, and it goes as it leaves the world. A number's path
   shares no pixel with the place one keeps (`FxText.cover_at`), a name made after it finds a spot off
-  it and steps aside if carried onto it (`AbilityEffects._keep_name`), and words fixed to the
+  it and steps aside if carried onto it (`AbilityEffects._keep_name`), never onto another name: with no
+  place clear of both it touches the word (`BigWords.way_off`). Words fixed to the
   screen are put where the camera is now before anything is placed (`BigWords.settle`). `LEVEL UP`
   takes the first of its place and four rows above it that is clear of the numbers and names showing
   (`LoopBeats._find_row`): for as long as both show if a row is, or else as they are now. While a big
   word shows, a number's whole path is kept inside the band between the HUD's edges (`WordBand`), as
   the band moves what leaves it, and beside one it tries `NumberPlace.BESIDE_SPOTS`: as many
   steps, more of them past its ends and down over the body. A word that never moves is one box, kept until the camera moves it
-  (`FxText.still_box`); which came first is told by `FxText.order`, as an age can start again.
+  (`FxText.still_box`), and the camera's shake is kept apart from its place (`FxText.jolt`), so
+  nothing steps aside for a shake; which came first is told by `FxText.order`, as an age can start again.
 - **One pool, one gate, one guardian record** (spec 076). Every passing effect (texts, particles, coins,
   motes, rings, resource icons) is added to the `World`'s `FxPool` (`World.fx`, `game/effects/fx_pool.gd`)
   under a budget name; the pool parents it to `World.effects_layer`, advances it each frame (every

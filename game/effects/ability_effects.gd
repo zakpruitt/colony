@@ -574,8 +574,8 @@ func _announce(id: int, ability: AbilityDef) -> void:
 
 ## Moves [param name_text] to the first of [constant NAME_SPOTS] where it lies over no other name
 ## and no number, now or as the number rises ([constant NAME_LOOKS]), and on no big word; with
-## none, to the one where it covers least, a big word counting for more than any name, a name for
-## more than any number.
+## none, to the one where it covers least, a name counting for more than any big word and either
+## for more than any number.
 func _find_room(name_text: FxText) -> void:
 	var numbers: Array[FxText] = []
 	for node: Node2D in _world.fx.nodes(&"combat_text"):
@@ -584,15 +584,17 @@ func _find_room(name_text: FxText) -> void:
 			numbers.append(number)
 	var names: Array[FxText] = _names()
 	big_words.settle()
+	# Beside a big word a name goes first: one may touch the word, but never another name.
+	var name_counts: float = 100.0 if big_words.showing.is_empty() else 1000000.0
 	var best := Vector2.ZERO
 	var least: float = INF
 	for spot: Vector2 in NAME_SPOTS:
 		name_text.screen_offset = spot
 		_place_name(name_text)
 		var box: Rect2 = name_text.rect().grow(1.0)
-		var covered: float = 10000.0 * big_words.covered(box)
+		var covered: float = 1000.0 * big_words.covered(box)
 		for other: FxText in names:
-			covered += 100.0 * box.intersection(other.rect()).get_area()
+			covered += name_counts * box.intersection(other.rect()).get_area()
 		for number: FxText in numbers:
 			for later: float in NAME_LOOKS:
 				if number.age + later < number.life:
@@ -607,18 +609,28 @@ func _find_room(name_text: FxText) -> void:
 
 
 ## Raises each name that an older one has come up against, as their fighters close on one another,
-## by up to [param delta] seconds of [constant NAME_LIFT]. None comes down again, so none jumps.
+## by up to [param delta] seconds of [constant NAME_LIFT]. None comes down again, so none jumps;
+## but while a big word shows, one below the older name goes down from it, as the word may be what
+## holds them there and it would be lifted through the older name to no end.
 func _part_names(delta: float) -> void:
 	var names: Array[FxText] = _names()
+	var beside: bool = not big_words.showing.is_empty()
 	for i: int in range(1, names.size()):
 		var box: Rect2 = names[i].rect().grow(1.0)
 		var lift: float = 0.0
+		var drop: float = 0.0
 		for j: int in i:
 			var other: Rect2 = names[j].rect()
-			if box.intersects(other):
+			if not box.intersects(other):
+				continue
+			if beside and box.get_center().y > other.get_center().y:
+				drop = maxf(drop, other.end.y - box.position.y)
+			else:
 				lift = maxf(lift, box.end.y - other.position.y)
 		if lift > 0.0:
 			names[i].screen_offset.y -= minf(lift, NAME_LIFT * delta)
+		elif drop > 0.0:
+			names[i].screen_offset.y += minf(drop, NAME_LIFT * delta)
 
 
 ## The names showing, oldest first.
@@ -651,16 +663,29 @@ func _name_anchor(text: FxText) -> Vector2:
 
 
 ## Keeps [param text] over its fighter ([method _place_name]) and off every big word that showed
-## before it did: it steps aside by as little as takes it clear, and stays there, so it does not
-## jump back once the word has gone.
+## before it did: it steps aside by as little as takes it clear of the word and of every other
+## name, and stays there, so it does not jump back once the word has gone. A shake of the camera
+## is left out of it: what it moves comes back.
 func _keep_name(text: FxText) -> bool:
 	if not _place_name(text):
 		return false
-	var word: FxText = big_words.under(text)
-	if word != null:
-		# From where it is drawn, which the band may have moved from its place.
-		var there: Vector2 = text.position + big_words.way_off(word, text.rect(), fits_band)
-		text.screen_offset += there - text.position_from(_name_anchor(text), text.age)
+	if big_words.showing.is_empty():
+		return true
+	var band: Rect2 = WordBand.of(_world.camera, true)
+	var box: Rect2 = text.rect()
+	box.position += text.position_from(_name_anchor(text), text.age) - text.position
+	var shift: Vector2 = WordBand.shift(box, band)
+	box.position += shift
+	var word: FxText = big_words.under(box, text.order)
+	if word == null:
+		return true
+	var others: Array[Rect2] = []
+	for other: FxText in _names():
+		if other != text:
+			others.append(other.rect().grow(1.0))
+	var way: Vector2 = big_words.way_off(word, box, others, band)
+	if way != Vector2.ZERO:
+		text.screen_offset += shift + way
 		_place_name(text)
 	return true
 

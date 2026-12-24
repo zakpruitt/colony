@@ -12,8 +12,8 @@ extends RefCounted
 ## camera moves over the world.
 const GAP: float = 1.0
 const SCREEN_GAP: float = 4.0
-## The ways a name may step off a big word: up, down, left, right.
-const WAYS: int = 4
+## The ways a name may step off a big word.
+const WAYS: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]
 
 ## The big words showing, oldest first; not the caller's to change.
 var showing: Array[FxText] = []
@@ -72,46 +72,72 @@ func join(texts: Array[FxText]) -> void:
 func covered(box: Rect2) -> float:
 	var sum: float = 0.0
 	for word: FxText in showing:
-		sum += box.intersection(word.cover_at(word.age)).get_area()
+		sum += box.intersection(_place_of(word)).get_area()
 	return sum
 
 
-## The big word [param text] has come to lie on, of those already showing when it was made, or
-## null: a text there before the word stays where it is.
-func under(text: FxText) -> FxText:
-	var box: Rect2 = text.rect()
+## The big word [param box] lies on, of those already showing when the text of [param order] was
+## made, or null: a text there before the word stays where it is.
+func under(box: Rect2, order: int) -> FxText:
 	for word: FxText in showing:
-		if text.order > word.order and word.cover_at(word.age).intersects(box):
+		if order > word.order and _place_of(word).intersects(box):
 			return word
 	return null
 
 
-## The shortest move that takes [param box] off [param word], straight up, down or sideways: one
-## that leaves it clear of every big word and where [param fits] (a box to a bool) has it, if
-## there is one.
-func way_off(word: FxText, box: Rect2, fits: Callable) -> Vector2:
-	var cover: Rect2 = word.cover_at(word.age)
+## The shortest move that takes [param box] off [param word], straight up, down or sideways, and
+## clear of every big word and of each of [param names] (other names' boxes), inside
+## [param inside]; past one of those that is in the way too. None when there is no such move: a name
+## may touch a big word, but never another name.
+func way_off(word: FxText, box: Rect2, names: Array[Rect2], inside: Rect2) -> Vector2:
 	var best := Vector2.ZERO
 	var least: float = INF
-	for index: int in WAYS:
-		var way := Vector2.ZERO
-		match index:
-			0:
-				way.y = floorf(cover.position.y - box.end.y)
-			1:
-				way.y = ceilf(cover.end.y - box.position.y)
-			2:
-				way.x = floorf(cover.position.x - box.end.x)
-			3:
-				way.x = ceilf(cover.end.x - box.position.x)
-		var there := Rect2(box.position + way, box.size)
-		var cost: float = way.length()
-		if covered(there) > 0.0 or not fits.call(there):
-			cost += WorldCamera.BAND_WIDTH  # after every way that is clear
-		if cost < least:
-			least = cost
-			best = way
+	for way: Vector2 in WAYS:
+		var there: Rect2 = _past(box, _place_of(word), way)
+		for _pass: int in showing.size() + names.size():
+			var next: Rect2 = _in_the_way(there, names)
+			if not next.has_area():
+				break
+			there = _past(there, next, way)
+		var moved: Vector2 = there.position - box.position
+		if moved.length() >= least or WordBand.shift(there, inside) != Vector2.ZERO:
+			continue
+		if not _in_the_way(there, names).has_area():
+			least = moved.length()
+			best = moved
 	return best
+
+
+## The first big word's place, or box of [param names], that [param box] shares a pixel with; an
+## empty box for none.
+func _in_the_way(box: Rect2, names: Array[Rect2]) -> Rect2:
+	for word: FxText in showing:
+		if _place_of(word).intersects(box):
+			return _place_of(word)
+	for named: Rect2 in names:
+		if named.intersects(box):
+			return named
+	return Rect2()
+
+
+## [param box] moved [param way] (one of [constant WAYS]) until it is past [param other], in
+## whole pixels.
+static func _past(box: Rect2, other: Rect2, way: Vector2) -> Rect2:
+	var by := Vector2.ZERO
+	if way.x < 0.0:
+		by.x = floorf(other.position.x - box.end.x)
+	elif way.x > 0.0:
+		by.x = ceilf(other.end.x - box.position.x)
+	elif way.y < 0.0:
+		by.y = floorf(other.position.y - box.end.y)
+	else:
+		by.y = ceilf(other.end.y - box.position.y)
+	return Rect2(box.position + by, box.size)
+
+
+## The place [param word] keeps now.
+static func _place_of(word: FxText) -> Rect2:
+	return word.still_box() if word.is_still() else word.cover_at(word.age)
 
 
 func _forget(text: FxText) -> void:
