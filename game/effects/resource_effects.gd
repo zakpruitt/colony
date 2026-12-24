@@ -4,7 +4,8 @@ extends Node
 ## [constant SimEvent.Kind.RESOURCE_GAINED] still recent puts a few [FxResource] icons where the
 ## monster fell (over the hero who finished a quest, or on the cache that held them), which
 ## rise, hang and fly to the
-## resource's place beside the gold, and each one's share is counted in as it arrives
+## resource's place beside the gold (a fine or a grand quest's is one large picture rising from
+## its prop, its count beside it), and each one's share is counted in as it arrives
 ## ([signal resource_collected]). A drop too old to animate is counted in at once.
 ##
 ## [CombatEffects] makes it; its icons are on [member World.effects_layer], through the world's
@@ -23,6 +24,11 @@ const ICONS_MAX: int = 5
 ## Pixels above a fallen monster's feet the icons start, and between them across.
 const START_RAISE: float = 10.0
 const SPREAD: float = 5.0
+## How large the one picture of a fine or a grand quest's drop and its count are drawn, the seconds
+## the count stays, and the pool's budget it is under.
+const HAUL_SCALE: int = 2
+const COUNT_LIFE: float = 1.3
+const COUNT_BUDGET: StringName = &"resource_count"
 
 ## Where each resource's icons fly to, in screen pixels, by its position in
 ## [method Content.resource_ids]; the HUD sets it. One with no place flies to
@@ -38,6 +44,26 @@ var _to_world: Callable
 ## Where each character that fell lately stood, by id: a monster's sprite may be gone by the time
 ## its drop is heard.
 var _fallen_at: Dictionary[int, Vector2] = {}
+## The hero who did a fine or a grand quest this frame, whose next drop is that quest's, or -1; and
+## where the drop rises from.
+var _finder: int = -1
+var _find_at: Vector2 = Vector2.ZERO
+
+
+## How many a picture is of: it keeps beside [member icon] as it rises, and stays there a moment
+## once it has flown.
+class Count:
+	extends FxText
+	var icon: FxResource
+	## Where it stands from the picture's middle.
+	var beside: Vector2 = Vector2.ZERO
+
+	func advance(delta: float) -> bool:
+		if is_instance_valid(icon) and icon.phase == FxResource.Phase.RISE:
+			set_anchor(icon.position + beside)
+		else:
+			icon = null
+		return super(delta)
 
 
 func _init() -> void:
@@ -49,12 +75,16 @@ func _init() -> void:
 func setup(world: World, to_world: Callable) -> void:
 	_world = world
 	_to_world = to_world
-	_world.listeners.hear(_on_sim_event, [SimEvent.Kind.DIED, SimEvent.Kind.RESOURCE_GAINED])
+	_world.listeners.hear(
+		_on_sim_event, [SimEvent.Kind.DIED, SimEvent.Kind.QUEST_DONE, SimEvent.Kind.RESOURCE_GAINED]
+	)
 
 
-## Forgets where fighters fell before this frame. [CombatEffects] calls it each frame.
+## Forgets where fighters fell, and the quest done, before this frame. [CombatEffects] calls it
+## each frame.
 func advance(_delta: float) -> void:
 	_fallen_at.clear()
+	_finder = -1
 
 
 ## The icons on their way.
@@ -74,10 +104,18 @@ func _on_sim_event(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.DIED:
 		_fallen_at[event.source_id] = _world.feet_position(event.source_id)
 		return
+	if event.kind == SimEvent.Kind.QUEST_DONE:
+		_found(event)
+		return
 	if event.kind != SimEvent.Kind.RESOURCE_GAINED:
 		return
+	var finds: bool = _finder >= 0 and event.source_id == _finder
+	_finder = -1
 	if not _world.may_animate(event) or _world.fx == null:
 		resource_collected.emit(event.target_id, event.amount)
+		return
+	if finds:
+		_haul(event)
 		return
 	var feet: Vector2 = SideProps.origin(_world, event)
 	if not feet.is_finite():
@@ -89,16 +127,59 @@ func _on_sim_event(event: SimEvent) -> void:
 		return
 	var count: int = icon_count(event.amount)
 	for i: int in count:
-		var icon := FxResource.new(
-			event.target_id, CombatEffects.coin_share(event.amount, count, i)
-		)
-		icon.name = "Resource"
 		var across: float = (i - (count - 1) / 2.0) * SPREAD
-		icon.start(feet + Vector2(across, -START_RAISE).round())
-		icon.target = _target.bind(icon.index)
-		icon.follow = keep
-		icon.arrived.connect(_on_icon_arrived)
-		_world.fx.add(icon, &"resource")
+		var share: int = CombatEffects.coin_share(event.amount, count, i)
+		_icon(event.target_id, share, feet + Vector2(across, -START_RAISE).round())
+
+
+## An icon of the resource at [param index] carrying [param amount], rising from [param at].
+func _icon(index: int, amount: int, at: Vector2) -> FxResource:
+	var icon := FxResource.new(index, amount)
+	icon.name = "Resource"
+	icon.start(at)
+	icon.target = _target.bind(index)
+	icon.follow = keep
+	icon.arrived.connect(_on_icon_arrived)
+	_world.fx.add(icon, &"resource")
+	return icon
+
+
+## A quest is done: a fine or a grand one's drop, told next, rises from its prop as one picture.
+func _found(event: SimEvent) -> void:
+	_finder = -1
+	if event.grade == QuestDef.Size.PLAIN or _world.quest_props == null:
+		return
+	var key: Vector2i = _world.quest_props.party_chamber()
+	if key.y >= 0:
+		_finder = event.source_id
+		_find_at = _world.quest_props.at(key.x, key.y).spot()
+
+
+## All of [param event]'s drop as one large picture with its count beside it.
+func _haul(event: SimEvent) -> void:
+	var icon: FxResource = _icon(
+		event.target_id, event.amount, _find_at - Vector2(0.0, START_RAISE)
+	)
+	icon.scale = Vector2.ONE * HAUL_SCALE
+	icon.visibility_layer &= ~WorldGlow.LAYER  # this large, its own glow turns it to a white slab
+	icon.z_index = 2
+	var count := Count.new()
+	count.name = "ResourceCount"
+	count.kind = &"count"
+	count.icon = icon
+	count.text = "+%s" % UiFormat.group_thousands(event.amount)
+	count.color = UiColours.colour(UiColours.BONE)
+	count.scale_factor = HAUL_SCALE
+	count.outline = true
+	count.pops = false
+	count.z_index = 2
+	count.life = COUNT_LIFE
+	count.beside = Vector2(
+		ResourceIcon.SIZE.x * HAUL_SCALE * 0.5 + 2.0 - count.box_at(0.0).position.x,
+		-count.box_at(0.0).get_center().y
+	)
+	count.start(icon.position + count.beside)
+	_world.fx.add(count, COUNT_BUDGET)
 
 
 func _on_icon_arrived(index: int, amount: int) -> void:

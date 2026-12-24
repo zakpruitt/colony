@@ -2289,10 +2289,25 @@ catches up) plays each quest as a short story.
   seeded from the chamber and the tick. The wanderer speaks through one kept `Callable`
   (`QuestStory.subject()`, over `QuestProp.head`). Who works is told by the lead's first line:
   no name stands over a quest's bar.
-- **Payoffs** (`QuestEffects`, beside its words and burst): coins (`FxCoin`) out of an opened chest
-  to its opener, a stone's runes flaring with an XP mote (`FxMote`) to each living hero, a snip
-  spark where a wire was, dust at a stuck door's foot at each shove, all in `World.fx`'s quest
-  budget.
+- **Payoffs** (`QuestPayout`, `game/effects/quest_payout.gd`, `QuestEffects.payout`): the prop's
+  burst, and coins (`FxCoin`) out of an opened chest to its opener, a stone's runes flaring with an
+  XP mote (`FxMote`) to each living hero, a snip spark where a wire was, dust at a stuck door's foot
+  at each shove, all in `World.fx`'s quest budget.
+- **By size** (`SimEvent.grade`): a plain quest throws its pieces once; a fine one twice as many, 1.35
+  times as wide, and a grand one four times as many, 1.6 times as wide, in three waves (half at once,
+  the rest at 0.45 s and 0.9 s). A bigger door throws dust and a bigger wanderer motes in its
+  mender's colours too. A wave to come is a node of the pool (`QuestPayout.Wave`, the `quest_wave`
+  budget), so the pool counts it down and `QuestPayout.drop_waves` drops it.
+  - Words: a fine one's are `Fine find` over what it paid, in place of `Chest opened`; a grand one
+    keeps those and puts up `GRAND FIND` with what it paid under it, fixed to the screen, raised
+    together over any big word there (`QuestEffects._lift_clear`, as the find's are).
+  - The room, for a grand one: `QuestReveal.paid`, called by `QuestProps`, puts a
+    `QuestPayout.Flare` in the light's place (twice its width and back over 0.8 s, then out) and
+    flies the ring of motes apart (`QuestPayout.RingBurst`). It works from the prop, not the
+    reveal's record, which a scan in the same `sync` may have dropped. `QuestStory` has every
+    living hero cheer `CHEER_AFTER` the lead's done line.
+  - The resource of a fine or grand one is one large picture rising from the prop with its count
+    beside it (`ResourceEffects._haul`): the drop is told in the same frame as its `QUEST_DONE`.
 - **The callout** (`QuestEffects`, spec 108): on `QUEST_STARTED` each of `QuestWork.workers`, and
   on `GATE_STARTED` the opener, gets `QuestEffects.CALLOUT` (a quest's, the one of its size in `CALLOUTS`) in `CALLOUT_COLOUR`, outlined, at 2x,
   under the pool's `quest_callout` budget. It pops by its scale (`FxText.grow_*`: 0.6, 1.25, 1 over
@@ -2306,7 +2321,7 @@ catches up) plays each quest as a short story.
   `QuestEffects._crowds` and worked out again only when the count of quest words, names or callouts
   changes: a frame compares boxes and allocates nothing. A "Learned" starts over every callout.
 - **Late events**: nothing starts for an event `may_animate` refuses; a catch-up stops the poses,
-  drops what waits to be told and marks the beats the work is past as told.
+  drops what waits to be told, a grand quest's cheer, flare and waves to come, and marks the beats the work is past as told.
 
 ## Quests and microskills
 

@@ -209,7 +209,7 @@ def moments() -> list[Media]:
         Media("journey", "journey", seconds=7.5),
         Media("rest", "rest", seconds=6.0),
         Media("wipe", "wipe", seconds=6.0),
-        Media("quest", "quest", seconds=5.5),
+        Media("quest", "quest", seconds=9.0),
         Media("upgrade", "upgrade", seconds=4.0),
         Media("recruit", "recruit", seconds=4.5),
         Media("level_up", "level_up", seconds=5.0),

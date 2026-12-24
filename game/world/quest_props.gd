@@ -488,6 +488,7 @@ func _on_sim_event(event: SimEvent) -> void:
 		_dropped.erase(key)
 	if _done.has(key):
 		_free(_done[key])
+	reveal.paid(shown, event)
 	shown.sprite = null
 	if shown.runes != null:
 		shown.runes.visible = false
