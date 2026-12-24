@@ -2187,3 +2187,66 @@ Spec 274's bands over the same 270 hours (its hauls against the same runs with `
 
 The two draught rows are under their bands, as they have been since the Elder Tree takes half the tonics (43%
 and 14%, "After spec 281"). A draught ran 86.9 hours of the 270 on the mean, against 87.6 before.
+
+## After spec 308: a trick in every area
+
+One ordinary monster in each area has a trick that slows, sweeps, weakens or burns, and strikes more lightly for
+it. The target was a game as long as before: every milestone within 5% on the mean of seeds 1 to 3 and 12% on
+any one, and the wipes an hour in each area within a fifth. Measured on 2026-12-24 with the command of "After
+spec 298", which carries the spec's 1200 minutes on until the Deep Maw falls (two seeds beat it just after them):
+
+| Milestone | Before (1, 2, 3) | Mean | After (1, 2, 3) | Mean | Moved | Most on a seed |
+|---|---|---|---|---|---|---|
+| The Slime King, the Claypits open | 0.37, 0.38, 0.35 | 0.37 h | 0.37, 0.38, 0.35 | 0.37 h | +0.0% | +0.0% |
+| The Clay Colossus, Old Crypt opens | 2.35, 2.24, 1.92 | 2.17 h | 2.27, 2.07, 1.92 | 2.09 h | -3.8% | -7.6% |
+| The Bone Lord, Ember Deep opens | 7.23, 5.33, 6.00 | 6.19 h | 7.25, 5.29, 5.99 | 6.18 h | -0.2% | -0.8% |
+| The Deep Maw | 14.10, 13.82, 13.01 | 13.64 h | 14.12, 13.89, 13.31 | 13.77 h | +1.0% | +2.3% |
+| Lowest of the four at level 10 | 0.40, 0.41, 0.37 | 0.39 h | 0.40, 0.41, 0.38 | 0.40 h | +0.8% | +2.7% |
+| At level 24, and the talent tree full | 3.40, 2.76, 2.78 | 2.98 h | 3.38, 2.72, 2.76 | 2.95 h | -0.9% | -1.4% |
+| Field Medicine maxed | 1.12, 0.98, 1.05 | 1.05 h | 1.11, 1.00, 1.09 | 1.07 h | +1.6% | +3.8% |
+| Quick March maxed | 1.30, 1.18, 1.12 | 1.20 h | 1.31, 1.11, 1.19 | 1.20 h | +0.3% | +6.2% |
+
+| Area | Wipes before (1, 2, 3) | An hour | Wipes after | An hour | Moved |
+|---|---|---|---|---|---|
+| Mossy Hollow | 3, 3, 3 | 8.07 | 3, 3, 3 | 8.08 | +0% |
+| The Claypits | 17, 16, 16 | 9.07 | 18, 14, 15 | 9.12 | +1% |
+| Old Crypt | 39, 24, 33 | 7.97 | 40, 26, 33 | 8.07 | +1% |
+| Ember Deep | 56, 68, 56 | 8.04 | 56, 68, 58 | 7.99 | -1% |
+
+Each trick's part of the fights its monster is in, of which a tenth was asked:
+
+| Monster | Strike before | Now | Trick | Measured as | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|---|---|---|---|
+| Spider | 6 | 5 | Web | time on a hero | 16% | 21% | 10% |
+| Ogre | 28 | 22 | Club Sweep | damage taken | 15% | 23% | 27% |
+| Wraith | 45 | 39 | Wither | time on a hero | 14% | 17% | 27% |
+| Fire imp | 16 | 11 | Ember Spit | damage taken | 13% | 13% | 15% |
+
+`tools/tests/godot/test_308_the_game_is_as_long.py` holds all three. The exact numbers were picked by trying
+neighbours against older bounds that stand on single seeds (`docs/guides/simulation.md` names them): these runs
+move by jumps, so a point of damage either way is not a weaker or a stronger game, only another draw.
+
+What the Camp works build, over 270 hours, by the command after spec 274:
+
+| Built | Band | Seed 1 | Seed 2 | Seed 3 | Mean |
+|---|---|---|---|---|---|
+| The kiln | 7 to 12 h | 10 | 10 | 8 | 9.3 |
+| Its last level | 60 to 100 h | 68 | 64 | 68 | 66.7 |
+| The Beacon's footing | 12 to 25 h | 18 | 16 | 16 | 16.7 |
+| The Beacon's light | 160 to 240 h | 198 | 200 | 198 | 198.7 |
+| The apothecary, hours after Old Crypt opens | 2 to 8 h | 3.76 | 3.75 | 1.90 | 3.14 |
+| Its last level | 120 to 190 h | 142 | 122 | 142 | 135.3 |
+| Requests handed in, an hour | 0.3 to 0.7 | 0.40 | 0.49 | 0.43 | 0.44 |
+| Gold from requests, of all earned | 4 to 9 % | 4.37 | 6.55 | 4.26 | 5.06 |
+| Gold from finds, of all earned | 1 to 3 % | 1.38 | 1.79 | 1.24 | 1.47 |
+| A draught running, hours 100 to 270 | 45 to 70 % | 39.4 | 43.8 | 39.4 | **40.9** |
+| A draught running, the first 30 hours of the apothecary | 15 to 35 % | 8.3 | 16.7 | 16.7 | **13.9** |
+
+The two draught rows were under their bands before (42.1 and 13.9). The hauls with knacks against without were
+not measured again.
+
+These runs are played by a `--gather` player that was mended here. It booked the walk to an area that opened on
+the very step it looked as a gathering trip, and came home from it for good: with these monsters seed 3 stood in
+the Claypits for 270 hours and built no kiln. Seeds 1 and 2 are the same run to the byte with and without the
+mending, and so, over their first ten hours, by when every area is open, are seeds 1 to 3 with the monsters of
+"After spec 298", whose tables stand. The tables older than that were not checked for it.
