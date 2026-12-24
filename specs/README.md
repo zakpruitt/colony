@@ -517,3 +517,20 @@ lanes leave the full suite to CI.
 | 306 | [An ability you can watch](306-an-ability-you-can-watch/spec.md) (in the hero window the hero's figure idles, and pointing at an ability makes it play that ability's move; view only): landed ([#308](https://github.com/zakpruitt/colony/pull/308)), provisional | 216, 291, 299 |
 | 307 | [A guardian's move, seen coming](307-a-guardians-move-seen-coming/spec.md) (the wind-up on the guardian, a mark on the floor where it lands, a strip on the boss bar, and a landing of its own for each of the four moves; view only): landed ([#310](https://github.com/zakpruitt/colony/pull/310)), provisional | 298, 301, 304 |
 | 308 | [A trick in every area](308-a-trick-in-every-area/spec.md) (Spider's Web, Ogre's Club Sweep, Wraith's Wither, Fire imp's Ember Spit; data on spec 298's code, the game as long as it was): landed ([#309](https://github.com/zakpruitt/colony/pull/309)), provisional | 298 |
+
+### Quests and skills, reworked (2026-12-24 on)
+
+Zak asked for the quest system and the heroes' sub skills to be overhauled: a skill each hero carries,
+mixed and matched by the player, plainer to read, paying more at times and able to grow; quests that
+arrive with something to see; and the whole party in the room before a quest begins. The lead
+orchestrates and Opus lanes build, about five at once, without waiting for him. The design: every hero
+holds one skill of the five, chosen in its window, its class's natural one worked quicker (310, 313); a
+skill ranks up as the party uses it (312, 315); a quest is plain, fine or grand (311) and is found as
+the party enters, walked to, and begun with everyone in (309), with a reveal on the way (314). All are
+provisional, merge into `dev` and wait for his playtest.
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 309 | [The party gathers at a quest](309-the-party-gathers-at-a-quest/spec.md) (a quest is found at the door, walked to, and begins only with every living hero in the room): in-progress, provisional | 025, 091, 103, 104, 106, 107 |
+| 310 | [A skill each, chosen](310-a-skill-each-chosen/spec.md) (every hero holds one skill of the five, set by a command and saved; a class's natural skill works a quarter quicker): in-progress, provisional | 025, 093, 104, 112 |
+| 311 | [Quests of three sizes](311-quests-of-three-sizes/spec.md) (plain, fine at three times the pay, grand at ten; told in the events and the journal): in-progress, provisional | 025, 052, 103, 221 |
