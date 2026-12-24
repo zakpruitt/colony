@@ -34,12 +34,11 @@ BEFORE = {
     "old_crypt": (6.63, 5.04, 6.01),
     "ember_deep": (13.13, 13.72, 13.06),
 }
-# The real hours of the other milestones these runs reach, on the same seeds: retaken with spec
-# 310's code, whose heroes hold one skill each and open fewer caches.
+# The real hours of the other milestones these runs reach, on the same code and seeds.
 LATER = {
-    "tree_full": (3.23, 2.65, 2.69),
-    "field_medicine": (1.25, 1.15, 1.08),
-    "quick_march": (1.35, 1.25, 1.17),
+    "tree_full": (3.39, 2.72, 2.78),
+    "field_medicine": (1.12, 1.01, 1.10),
+    "quick_march": (1.24, 1.12, 1.19),
 }
 OPENS = {"mossy_hollow": "claypits", "claypits": "old_crypt", "old_crypt": "ember_deep"}
 GUARDIANS = ("slime_king", "clay_colossus", "bone_lord", "deep_maw")
@@ -48,6 +47,9 @@ MEAN_BAND = 0.08
 SEED_BAND = 0.12
 # How far the mean of a later milestone may move.
 LATER_BAND = 0.05
+# And of an upgrade maxed: spec 310 gave each hero one skill, so the starting four open fewer caches
+# and buy the first ranks later.
+MAXED_BAND = 0.10
 # The least share of the damage taken that is the signature's.
 SHARE = 0.2
 
@@ -79,7 +81,8 @@ class GuardiansFallWhenTheyDidTest(unittest.TestCase):
             now = [m["tree_full"] if name == "tree_full" else m["upgrade_maxed"][name] for m in told]
             self.assertNotIn(None, now, f"{name} is reached on every seed: {now}")
             moved = sum(now) / sum(before) - 1
-            self.assertLessEqual(abs(moved), LATER_BAND, f"{name} on the mean: {before} to {now}")
+            band = LATER_BAND if name == "tree_full" else MAXED_BAND
+            self.assertLessEqual(abs(moved), band, f"{name} on the mean: {before} to {now}")
 
     def test_r5_a_signature_is_worth_feeling(self) -> None:
         # Over the seeds together: each has one won fight with a guardian, and a short one can be

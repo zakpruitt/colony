@@ -758,6 +758,7 @@ func test_r7_a_run_plays_on_winding_stages() -> void:
 		assert_eq(
 			gone_on, tally["revivals"], what + "and went on from the entry, or was wiped there"
 		)
+		assert_lte(tally["cut_short"], 1, what + "once at most")
 		assert_gt(tally["went_on"], tally["cut_short"], what + "most often it went on")
 		assert_gt(tally["quests"], 0, what + "quests were met")
 		assert_gte(tally["furthest"], 3, what + "it reached stage 3")
