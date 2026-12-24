@@ -2114,3 +2114,59 @@ Nobody reached level 100 or a maxed Colony in 100 hours with it or without it, s
 A party that spends no talents and buys by itself meets the first guardian no differently: over seeds 1 to 24 it
 beats the Slime King by game minute 480 on 17 with the bonus and 17 without. Seeds 1 and 5 of spec 036's five
 moved from 400 and 443 to 473 and 468, past its limit of 460, which is 480 now.
+
+## After spec 298: guardians with a move of their own
+
+Each guardian has a signature move that slows, stuns, weakens or burns, and strikes more lightly for it. The
+target was that each falls about when it did: no guardian, and so no area's opening, more than 8% from the code
+before on the mean of seeds 1 to 3, nor more than 12% on any one, and no later milestone more than 5%. Measured
+on 2026-12-23. Each run ends as the Deep Maw falls:
+
+```
+python tools/dev.py sim --seed=N --minutes=1500 --stop-beaten=ember_deep --winding --travel --buy-upgrades --spend-talents
+```
+
+| Guardian, and what it opens | Before (1, 2, 3) | Mean | After (1, 2, 3) | Mean | Moved |
+|---|---|---|---|---|---|
+| The Slime King, the Claypits | 0.38, 0.38, 0.35 | 0.37 h | 0.37, 0.38, 0.35 | 0.37 h | -0.9% |
+| The Clay Colossus, Old Crypt | 2.36, 2.08, 1.93 | 2.12 h | 2.35, 2.24, 1.92 | 2.17 h | +2.2% |
+| The Bone Lord, Ember Deep | 6.63, 5.04, 6.01 | 5.89 h | 7.23, 5.33, 6.00 | 6.19 h | +5.0% |
+| The Deep Maw | 13.13, 13.72, 13.06 | 13.30 h | 14.10, 13.82, 13.01 | 13.64 h | +2.6% |
+
+The most one seed moved is seed 1's Bone Lord, 9.0% later. `tools/tests/godot/test_298_guardians_fall_when_they_did.py`
+holds these runs to the bands.
+
+Of the damage the heroes took in the fights they won, the signature's part (the summary's `guardians`):
+
+| Guardian | Strike before | Strike now | Seed 1 | Seed 2 | Seed 3 |
+|---|---|---|---|---|---|
+| The Slime King | 50 | 42 | 46% | 45% | 43% |
+| The Clay Colossus | 200 | 160 | 77% | 67% | 62% |
+| The Bone Lord | 120 | 90 | 52% | 53% | 31% |
+| The Deep Maw | 260 | 210 | 62% | 73% | 60% |
+
+The strike is not what holds the hour. Nobody fell in staged fights of these runs' parties: one loses when the 90
+seconds are out, so only what costs it blows of its own moves the hour, and by jumps, as a party that just
+misses comes back later. The Bone Lord's weaken takes some 2% of what a party deals; at 3 seconds in place of
+2.5 seed 1 beat it 12% later.
+
+The later milestones, by the command after spec 274 over 270 hours (`--minutes=24300`), with the old strikes and
+no signatures against the new:
+
+| Milestone | Before, mean | After, mean | Moved |
+|---|---|---|---|
+| The talent tree full | 2.99 h | 3.00 h | +0.6% |
+| The Deep Maw beaten | 13.38 h | 13.72 h | +2.5% |
+| Lowest of the four at level 50 | 18.69 h | 18.74 h | +0.2% |
+| The Camp maxed | 36.81 h | 37.03 h | +0.6% |
+| Four heroes at 100 | 117.64 h | 117.12 h | -0.4% |
+| All eight at 100 | 194.63 h | 195.51 h | +0.5% |
+| The Colony maxed (seeds 2 and 3) | 246.56 h | 247.27 h | +0.3% |
+
+Seed 1's Colony is maxed in neither run by 270 hours. Of the summary's other milestones the most any moved
+is the Claypits' guardian in these runs, 4.3% later, and Field Medicine maxed, 2.4% sooner.
+
+What is built at a look moves by whole looks of two hours, both ways, and is judged by its bands, all of which
+hold on the mean: the kiln built at 12, 8 and 8 hours (14, 16 and 14 before), its last level at 72, 64 and 70,
+the Beacon's footing at 20, 18 and 18 (26, 22 and 26) and its light at 198, 204 and 202, the apothecary's last
+level at 130, 136 and 118, and the Elder Tree's stages at 19.3, 78.7, 159.3 and 243.3 on the mean.
