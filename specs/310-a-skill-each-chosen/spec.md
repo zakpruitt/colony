@@ -1,9 +1,9 @@
 # 310 — A skill each, chosen
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Quests and skills
 - **Depends on:** 025, 093, 104, 112
-- **Pull request:** —
+- **Pull request:** [#311](https://github.com/zakpruitt/colony/pull/311)
 
 ## Intent
 

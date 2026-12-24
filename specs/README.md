@@ -532,10 +532,10 @@ provisional, merge into `dev` and wait for his playtest.
 | Spec | Status | Depends on |
 |---|---|---|
 | 309 | [The party gathers at a quest](309-the-party-gathers-at-a-quest/spec.md) (a quest is found at the door, walked to, and begins only with every living hero in the room): in-progress, provisional | 025, 091, 103, 104, 106, 107 |
-| 310 | [A skill each, chosen](310-a-skill-each-chosen/spec.md) (every hero holds one skill of the five, set by a command and saved; a class's natural skill works a quarter quicker): in-progress, provisional | 025, 093, 104, 112 |
+| 310 | [A skill each, chosen](310-a-skill-each-chosen/spec.md) (every hero holds one skill of the five, set by a command and saved; a class's natural skill works a quarter quicker): landed ([#311](https://github.com/zakpruitt/colony/pull/311)), provisional | 025, 093, 104, 112 |
 | 311 | [Quests of three sizes](311-quests-of-three-sizes/spec.md) (plain, fine at three times the pay, grand at ten; told in the events and the journal): in-progress, provisional | 025, 052, 103, 221 |
 | 312 | [Skills that grow](312-skills-that-grow/spec.md) (each skill has a rank of 1 to 5 the party shares, raised by quests done and gates opened; a rank works quicker and pays more; saved): provisional, waits for 310 and 311 | 310, 311 |
-| 313 | [Choosing a skill](313-choosing-a-skill/spec.md) (the Hero page's Skills section is a row of the five to click, a card for the one held, and a line for what nobody carries; view only): provisional, waits for 310 | 219, 310 |
+| 313 | [Choosing a skill](313-choosing-a-skill/spec.md) (the Hero page's Skills section is a row of the five to click, a card for the one held, and a line for what nobody carries; view only): in-progress, provisional | 219, 310 |
 | 314 | [A quest, found](314-a-quest-found/spec.md) (light gathers on the prop, each kind stirs, a mark shows the skill it wants and whether anyone has it, fine and grand are dressed; view only): provisional, waits for 309 and 311 | 106, 107, 108, 164, 304, 309, 311 |
 | 315 | [A rank you can see](315-a-rank-you-can-see/spec.md) (pips on each slot, a bar of practice on the card, words over the hero when a rank is reached; view only): provisional, waits for 312 and 313 | 108, 312, 313 |
 | 316 | [A find, paid out](316-a-find-paid-out/spec.md) (a fine quest's payout is richer, a grand one's is named in big words and answered by the room; view only): provisional, waits for 314 | 107, 304, 311, 314 |
