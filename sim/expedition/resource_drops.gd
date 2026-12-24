@@ -23,7 +23,7 @@ const _DROP_BASE: Dictionary[MonsterDef.Size, int] = {
 }
 ## Each stage past the first adds this share of the stage-1 amount, so farming further pays more.
 const _STAGE_GROWTH: float = 0.25
-## A quest finished pays what a large monster's drop on its stage is.
+## A plain quest finished pays what a large monster's drop on its stage is.
 const _QUEST_SIZE: MonsterDef.Size = MonsterDef.Size.LARGE
 
 
@@ -44,10 +44,12 @@ static func on_kill(run: Expedition, dead: Combatant, def: MonsterDef) -> void:
 	_give(run, dead.id, amount_at(def.size, run._battle_key.x) * times)
 
 
-## The party finished a quest on [param stage], [param worker] doing it: it pays some of the
-## area's resource.
-static func on_quest(run: Expedition, worker: int, stage: int) -> void:
-	_give(run, worker, amount_at(_QUEST_SIZE, stage))
+## The party finished a quest of [param size] on [param stage], [param worker] doing it: it pays
+## some of the area's resource, a bigger one more ([constant QuestDef.SIZE_HAUL]).
+static func on_quest(
+	run: Expedition, worker: int, stage: int, size: QuestDef.Size = QuestDef.Size.PLAIN
+) -> void:
+	_give(run, worker, amount_at(_QUEST_SIZE, stage) * QuestDef.SIZE_HAUL[size])
 
 
 ## The party opened a cache on [param stage], [param opener] having opened its gate: it pays

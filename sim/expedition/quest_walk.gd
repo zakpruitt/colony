@@ -90,7 +90,9 @@ func _find(run: Expedition, here: Vector2i) -> bool:
 	var def: QuestDef = Content.quest(quest_id)
 	var skill: int = Content.microskill_ids().find(def.microskill)
 	var able: bool = not run._party.heroes_with_microskill(def.microskill).is_empty()
-	run._emit(SimEvent.Kind.QUEST_FOUND, -1, Content.quest_ids().find(quest_id), skill, able)
+	var size: QuestDef.Size = run.chambers.quest_size(here.x, here.y)
+	var quest: int = Content.quest_ids().find(quest_id)
+	QuestWork.tell(run, size, SimEvent.Kind.QUEST_FOUND, -1, quest, skill, able)
 	return true
 
 

@@ -65,6 +65,8 @@ const TICKER_SECONDS: float = 4.0
 ## Then its text steps down through these colours, each for FADE_STEP seconds, and it goes.
 const FADE_COLOURS: Array[StringName] = [UiColours.BONE, UiColours.SOFT, UiColours.FAINT]
 const FADE_STEP: float = 0.2
+## What stands before a quest's name for each [enum QuestDef.Size] ([method sized]).
+const SIZE_WORDS: Array[String] = ["", "fine ", "grand "]
 ## The fewest real seconds between two lines of one benched hero's.
 const BENCH_SECONDS: float = 60.0
 ## The keys of a saved line ([method to_save]), and the colours one may have.
@@ -661,7 +663,14 @@ func _order_sentence(event: SimEvent) -> String:
 	return ""
 
 
-## The sentence for a quest done, passed by or sprung, or "".
+## [param quest_name] after the word for its size, [param grade] (a [enum QuestDef.Size]):
+## [code]grand Locked Chest[/code]; alone for a plain one.
+static func sized(quest_name: String, grade: int) -> String:
+	return SIZE_WORDS[grade] + quest_name
+
+
+## The sentence for a quest done, passed by or sprung, with its size when it is not plain
+## ([code]Grand chest opened: 1,200 gold[/code]), or "".
 func _quest_sentence(event: SimEvent) -> String:
 	var ids: Array[StringName] = Content.quest_ids()
 	if event.target_id < 0 or event.target_id >= ids.size():
@@ -669,15 +678,18 @@ func _quest_sentence(event: SimEvent) -> String:
 	var quest: QuestDef = Content.quest(ids[event.target_id])
 	if event.kind == SimEvent.Kind.QUEST_DONE:
 		var done: String = QuestProps.DONE_WORDS.get(quest.id, quest.display_name)
+		if event.grade > 0:
+			done = UiFormat.capital(sized(UiFormat.lower_first(done), event.grade))
 		var given: String = UiFormat.group_thousands(event.amount)
 		if quest.reward == QuestDef.Reward.XP:
 			return "%s: %s XP each" % [done, given]
 		return "%s: %s gold" % [done, given]
 	var skill: MicroskillDef = _microskill(event.amount)
+	var named: String = sized(quest.display_name, event.grade)
 	var needs: String = skill.display_name if skill != null else "?"
 	if event.flag:
-		return "Sprang a %s: needs %s" % [quest.display_name, needs]
-	return "Passed a %s: needs %s" % [quest.display_name, needs]
+		return "Sprang a %s: needs %s" % [named, needs]
+	return "Passed a %s: needs %s" % [named, needs]
 
 
 ## The sentence for a gate opened ([code]The Rogue picked a lock[/code]) or passed with nobody

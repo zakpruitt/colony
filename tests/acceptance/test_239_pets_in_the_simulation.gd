@@ -19,10 +19,11 @@ const ROLLS: int = 200_000
 ## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
 ## With its timing seed 2 finds a pet, so seed 4, which finds none, stands in its place.
+## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 const RECORDED_HASHES: Dictionary = {
-	1: [842065911, 2808202762, 2438807628, 320280253],
-	3: [3040599674, 2408922361, 217410019, 376884696],
-	4: [1542367983, 1041532485, 3191146438, 4070041953],
+	1: [18568139, 3933772432, 2312446224, 3862425926],
+	3: [3040599674, 2408922361, 217410019, 792754931],
+	4: [1970064732, 3096095810, 3023992908, 1594589138],
 }
 ## The same of winding games, recorded alike.
 ## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
@@ -30,9 +31,10 @@ const RECORDED_HASHES: Dictionary = {
 ## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
 ## With its timing seed 1 finds a pet, so seed 3, which finds none, stands in its place.
+## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 const RECORDED_WINDING: Dictionary = {
-	2: [3835880899, 1637965151, 2866820392, 2052603252],
-	3: [1132859893, 1924376667, 4150131794, 2895285787],
+	2: [12641503, 4224028700, 3990288340, 3827754742],
+	3: [2888161477, 4108161054, 1716913968, 805915811],
 }
 const PET_KINDS: Array[SimEvent.Kind] = [
 	SimEvent.Kind.PET_FOUND, SimEvent.Kind.PET_FIELDED, SimEvent.Kind.PET_ACTED

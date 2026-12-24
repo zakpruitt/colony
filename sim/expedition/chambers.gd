@@ -1,7 +1,8 @@
 class_name Chambers
 extends RefCounted
 ## What an [Expedition] remembers of the chambers of the area the party is in, and the questions
-## about a chamber: whether monsters wait in it, which, its quest and its stage's guardian.
+## about a chamber: whether monsters wait in it, which, its quest and that one's size, and its
+## stage's guardian.
 ##
 ## It keeps a record ([ChamberState]) of each chamber the party has fought in or met a quest in,
 ## and the monsters rolled ahead for a visit nobody has fought yet. Only stepping changes them,
@@ -86,6 +87,16 @@ func quest_in(level_depth: int, chamber_index: int) -> StringName:
 ## Where the quest of that chamber stands, as a distance along the stage's course.
 func quest_place(level_depth: int, chamber_index: int) -> float:
 	return QuestPlaces.distance(_labyrinth.level(level_depth), chamber_index)
+
+
+## The size of the quest that chamber holds on its current visit; PLAIN when it holds none.
+## Asking changes nothing in the game.
+func quest_size(level_depth: int, chamber_index: int) -> QuestDef.Size:
+	if quest_in(level_depth, chamber_index) == &"":
+		return QuestDef.Size.PLAIN
+	var held: ChamberState = _records.get(Vector2i(level_depth, chamber_index), null)
+	var visit: int = ChamberRules.visit_now(held, tick)
+	return ChamberRules.size_on_visit(_area, _rng, level_depth, chamber_index, visit)
 
 
 ## The id of the guardian that holds that stage's way down in the area the party is in, or &"" if

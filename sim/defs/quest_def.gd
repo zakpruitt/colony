@@ -3,13 +3,21 @@ extends JobDef
 ## A quest: a job ([JobDef]) a chamber can hold instead of monsters. Every living hero with
 ## [member microskill] works on it, one alone in [member work_seconds] and quicker with help
 ## ([method QuestWork.work_ticks]), for a reward worth [member reward_factor] kills of that
-## depth; with nobody able, the party walks past, or a hazard ([member miss_damage] above 0)
-## springs on it. One .tres file per quest under res://data/quests.
+## depth, times what its [enum Size] pays; with nobody able, the party walks past, or a hazard
+## ([member miss_damage] above 0) springs on it. One .tres file per quest under res://data/quests.
 ##
 ## Its story on screen is data too: the pose its workers work in ([member work_move], a view hint
 ## no rule reads) and the lines said at its beats ([member lines], [QuestLine]).
 
 enum Reward { GOLD, XP }
+## How big a quest a chamber holds on a visit is ([method Chambers.quest_size]); the three tables
+## under it are read by it.
+enum Size { PLAIN, FINE, GRAND }
+
+## What each size multiplies: the gold or XP, the area's resource, and the seconds of work.
+const SIZE_PAY: Array[float] = [1.0, 3.0, 10.0]
+const SIZE_HAUL: Array[int] = [1, 2, 4]
+const SIZE_WORK: Array[float] = [1.0, 1.25, 1.5]
 
 const _WORK_SECONDS_RANGE: Vector2 = Vector2(8.0, 18.0)
 ## The quests whose prop is a person who speaks (its subject), and the fewest lines it has for
@@ -45,12 +53,13 @@ func lines_for(beat: StringName, speaker: StringName, class_id: StringName) -> A
 	return tagged
 
 
-## The gold or XP (by [member reward]) the quest gives at [param level_depth]:
-## [member reward_factor] times what one kill there is worth on average, at least 1.
-func reward_at(level_depth: int) -> int:
+## The gold or XP (by [member reward]) the quest gives at [param level_depth], of that size:
+## [member reward_factor] times what one kill there is worth on average, at least 1, then times
+## the size's [constant SIZE_PAY].
+func reward_at(level_depth: int, size: Size = Size.PLAIN) -> int:
 	var value: Vector2 = kill_value(level_depth)
 	var per_kill: float = value.y if reward == Reward.XP else value.x
-	return maxi(roundi(reward_factor * per_kill), 1)
+	return roundi(maxi(roundi(reward_factor * per_kill), 1) * SIZE_PAY[size])
 
 
 ## What one kill at [param level_depth] is worth on average, as Vector2(gold, XP): each monster

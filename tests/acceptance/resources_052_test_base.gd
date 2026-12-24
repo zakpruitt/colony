@@ -32,6 +32,7 @@ const AWAY: Vector2 = Vector2(320, 200)
 ## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
 ## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
+## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 const HASHES_BEFORE: Dictionary = {
 	3:
 	[
@@ -42,10 +43,10 @@ const HASHES_BEFORE: Dictionary = {
 		2401145598,
 		3697089753,
 		1313940227,
-		4027866299
+		2344177770
 	],
 	11:
-	[1310942000, 2737930417, 2265082262, 3225483863, 969987497, 3394769748, 2681566898, 1996354651],
+	[1310942000, 637448614, 2147063487, 3522673049, 2140585738, 2641832155, 1218742759, 1560298680],
 }
 ## R10: minutes the Mossy-only party plays, and the most it may then take to hold clay.
 const MOSSY_MINUTES: float = 30.0

@@ -170,8 +170,11 @@ func test_r2_the_party_gathers_it_by_fighting_there() -> void:
 				if quest_stage > 0 and _unmastered(watched, events[i].tick):
 					assert_eq(
 						paid.amount,
-						ResourceDrops.amount_at(MonsterDef.Size.LARGE, quest_stage),
-						"as much as a large monster's drop there"
+						(
+							ResourceDrops.amount_at(MonsterDef.Size.LARGE, quest_stage)
+							* QuestDef.SIZE_HAUL[events[i].grade]
+						),
+						"as much as a large monster's drop there, times the quest's size"
 					)
 					quests_weighed += 1
 				quests += 1

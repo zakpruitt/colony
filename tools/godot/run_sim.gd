@@ -56,7 +56,9 @@ extends SceneTree
 ## "milestones", the real hours each first held ([SimSeries]), "level_hours", the real hours the
 ## lowest hero going down first stood at each level from 1 ([member SimSeries.level_hours]), and
 ## "state_hash", the simulation's at the end, and "champions", how many the party met ("met") and
-## killed ("slain"); with --series=E it also holds "series", a row every E game minutes.
+## killed ("slain"), and "quests", how many the party did ("done") and passed or sprang ("missed")
+## and what they paid: "gold", and the "xp" each hero going down was given; with --series=E it
+## also holds "series", a row every E game minutes.
 ## With --pet the colony is given that pet at the start and sends it down with the party; the
 ## summary's "pets" names the pet going down at the end ("fielded") and every pet found ("found").
 ## With --buy-looks, gold no upgrade rank is saved for buys the cheapest cosmetic not owned, then
@@ -179,6 +181,7 @@ func _init() -> void:
 	var wipes: int = 0
 	var caches: int = 0
 	var champions: Dictionary[String, int] = {"met": 0, "slain": 0}
+	var quests: Dictionary[String, int] = {"done": 0, "missed": 0, "gold": 0, "xp": 0}
 	var kills: Dictionary[String, int] = {}
 	var full_at: Dictionary[int, float] = {}
 	var ticks: int = roundi(minutes * 60.0 * Simulation.TICKS_PER_SECOND)
@@ -266,6 +269,11 @@ func _init() -> void:
 						wipes_before_king += 1
 				SimEvent.Kind.CACHE_OPENED:
 					caches += 1
+				SimEvent.Kind.QUEST_DONE:
+					quests["done"] += 1
+					quests[_quest_pays(event)] += event.amount
+				SimEvent.Kind.QUEST_MISSED:
+					quests["missed"] += 1
 				SimEvent.Kind.CHAMPION_MET:
 					champions["met"] += 1
 				SimEvent.Kind.CHAMPION_SLAIN:
@@ -329,6 +337,7 @@ func _init() -> void:
 		"level_hours": series.level_hours,
 		"state_hash": sim.state_hash(),
 		"champions": champions,
+		"quests": quests,
 		"guardians": guardians.won,
 	}
 	if options.has("series"):
@@ -403,6 +412,12 @@ func _field_pet(sim: Simulation, id: StringName) -> bool:
 	sim.pets.give(id)
 	sim.pets.field(id)
 	return true
+
+
+## What the quest of [param event], a QUEST_DONE, paid in: "gold" or "xp".
+func _quest_pays(event: SimEvent) -> String:
+	var def: QuestDef = Content.quest(Content.quest_ids()[event.target_id])
+	return "xp" if def.reward == QuestDef.Reward.XP else "gold"
 
 
 ## Once every hero of [param sim]'s four is at the cap, asks for each benched hero below it to go

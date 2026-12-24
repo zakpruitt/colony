@@ -189,6 +189,9 @@ var x: float = 0.0
 ## ability has it, augments applied, which an ability looked up by id need not have; 0 for one
 ## that lands on a single fighter, and for every other kind.
 var radius: float = 0.0
+## The quest's size ([enum QuestDef.Size]) for the quest kinds: 0 plain, 1 fine, 2 grand; 0 for
+## every other kind.
+var grade: int = 0
 
 
 ## Every argument is optional, so [code]SimEvent.new()[/code] still works.

@@ -147,6 +147,10 @@ var _laid_from: ShownValues = ShownValues.new()
 var _worded_from: ShownValues = ShownValues.new()
 var _area_text: String = ""
 var _status: String = ""
+## The line while a quest is worked, and the quest and size it names: made once a quest.
+var _working: String = ""
+var _working_quest: QuestDef
+var _working_grade: int = 0
 var _road: PackedStringArray = PackedStringArray(["", ""])
 var _road_filled: float = 0.0
 
@@ -379,13 +383,23 @@ func status_text() -> String:
 		Expedition.State.WORKING:
 			var quest: QuestDef = Content.quest(e.work.quest())
 			if quest != null:
-				line = "Working: %s" % quest.display_name
+				line = _working_text(quest, e.work.grade())
 			elif e.side_path >= 0:
 				var path: SidePath = e.labyrinth.level(e.depth).side_paths[e.side_path]
 				line = SidePathWords.working(Content.gate(path.gate))
 		Expedition.State.JOURNEYING:
 			line = "On the way to " + PlaceText.of(e.area, e.travel.journey_stage(e))
 	return line
+
+
+## "Working: grand Locked Chest": what the place panel says while [param quest] of size
+## [param grade] is worked. It is asked every tick, so it is kept until either changes.
+func _working_text(quest: QuestDef, grade: int) -> String:
+	if quest != _working_quest or grade != _working_grade:
+		_working_quest = quest
+		_working_grade = grade
+		_working = "Working: %s" % Journal.sized(quest.display_name, grade)
+	return _working
 
 
 ## The road to stable: "Stable in m:ss" while the party must still hold

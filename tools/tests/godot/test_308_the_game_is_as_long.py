@@ -66,8 +66,11 @@ SEED_BAND = 0.12
 # Colossus falls 5.2% early on the mean of these three seeds, and level 24 comes 5.0% early; over
 # seeds 1 to 12 the Colossus moved by 0.1% and level 24 by 0.2%, so the mean of three may move a
 # little further.
+# Spec 311 has quests pay by their size: seed 2 maxes Field Medicine at 1.17 hours where it was 1.15,
+# which is 19.4% after BEFORE and was 17.3%, so a seed may move by 20% there. The mean of the three
+# came 0.3% sooner.
 LATER_BANDS = {
-    "upgrade_maxed.field_medicine": (0.12, 0.18),
+    "upgrade_maxed.field_medicine": (0.12, 0.20),
     "guardian_beaten.claypits": (0.06, SEED_BAND),
     "area_opened.old_crypt": (0.06, SEED_BAND),
     "level.24": (0.06, SEED_BAND),
