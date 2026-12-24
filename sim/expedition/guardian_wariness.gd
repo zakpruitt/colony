@@ -83,24 +83,6 @@ func check(run: Expedition) -> void:
 		end(run)
 
 
-## What the time limit leaves of the monsters of [param battle], as it stops it with a hero
-## standing: the health they have, in thousandths of all they came with, at least 1; 0 for a fight
-## lost any other way. Asked before the loss, which heals them.
-static func left_at_limit(battle: Battle) -> int:
-	var standing: bool = false
-	for fighter: Combatant in battle.heroes:
-		standing = standing or fighter.is_alive()
-	var limit: int = Combatant.seconds_to_ticks(Expedition.BATTLE_LIMIT_SECONDS)
-	if battle.tick < limit or not standing:
-		return 0
-	var health: int = 0
-	var whole: int = 0
-	for monster: Combatant in battle.monsters:
-		health += maxi(monster.health, 0)
-		whole += monster.max_health
-	return maxi(health * 1000 / maxi(whole, 1), 1)
-
-
 ## What the wariness adds to the state hash: nothing while the party is not wary.
 func hash_parts() -> Array:
 	if not is_wary():

@@ -12,9 +12,9 @@ const SAFE: int = 4
 const RICH: int = 1_000_000
 ## Health for a monster no hero can move by a thousandth in a tick.
 const VAST: int = 100_000_000
-## The state hash of R1's run as the wipe is told and 600 ticks on, recorded before the wipe carried
-## anything.
-const HASHES: Array[int] = [3401667594, 3138724458]
+## The state hash of each of R1's two runs as the wipe is told and 600 ticks on, recorded before the
+## wipe carried anything.
+const HASHES: Array[int] = [3401667594, 3138724458, 1848494843, 2397192983]
 
 const TIMED_KING: String = "Ran out of time against the Slime King on Mossy Hollow 5"
 const BEATEN_KING: String = "Beaten by the Slime King on Mossy Hollow 5"
@@ -172,19 +172,25 @@ func test_r1_the_simulation_says_which() -> void:
 	assert_false(wipe.flag, "no fight")
 	assert_eq(wipe.amount, 0)
 
-	# A run that loses to the limit is what it was.
-	sim = Simulation.new(SEED)
-	_sim = sim
-	_hunting_on(DEEP, SAFE)
-	step_until(sim, func() -> bool: return sim.expedition.battle != null, LIMIT_TICKS_90_S)
-	for monster: Combatant in sim.expedition.battle.monsters:
-		monster.max_health = RICH
-		monster.health = RICH
-		monster.damage = 0
-	step_until(sim, _down.bind(sim), _limit() + 5)
-	var hashes: Array[int] = [sim.state_hash()]
-	run_ticks(sim, 600)
-	hashes.append(sim.state_hash())
+	# Runs that lose to the limit, to ordinary monsters and to a guardian, are what they were.
+	var hashes: Array[int] = []
+	for guarded: bool in [false, true]:
+		sim = Simulation.new(SEED)
+		_sim = sim
+		if guarded:
+			before_guardian(sim, KING_STAGE, 0.0, true, true)
+		else:
+			_hunting_on(DEEP, SAFE)
+		step_until(sim, func() -> bool: return sim.expedition.battle != null, LIMIT_TICKS_90_S)
+		for monster: Combatant in sim.expedition.battle.monsters:
+			monster.max_health = RICH
+			monster.health = RICH
+			monster.damage = 0
+		step_until(sim, _down.bind(sim), _limit() + 5)
+		assert_eq(sim.expedition.wariness.left > 0, guarded, "setup: wary, with a share")
+		hashes.append(sim.state_hash())
+		run_ticks(sim, 600)
+		hashes.append(sim.state_hash())
 	assert_eq(hashes, HASHES, "the state as before")
 
 
@@ -260,6 +266,20 @@ func test_r2_the_defeat_note_says_it() -> void:
 	assert_string_contains(_note_lines()[1], several)
 	assert_true(_until_standing())
 
+	# A HUD made in the middle of such a fight, one monster already down.
+	var sim := Simulation.new(SEED)
+	_sim = sim
+	_hunting_on(DEEP, SAFE)
+	step_until(sim, func() -> bool: return sim.expedition.battle != null, LIMIT_TICKS_90_S)
+	_near_the_limit(sim, 0.59999)
+	for monster: Combatant in sim.expedition.battle.monsters.slice(1):
+		monster.health = 0
+		monster.state = Combatant.State.DEAD
+	_make_hud(sim)
+	assert_true(_step_until(_down.bind(sim)))
+	assert_true(_note_lines()[1].begins_with("They had "), "%s" % [_note_lines()])
+	assert_true(_until_standing())
+
 	_hunting_on(DEEP, SAFE)
 	assert_true(_lose_next_fight(), "beaten there")
 	assert_true(_note_lines()[0].begins_with("Beaten on Mossy Hollow 7 by "))
@@ -306,9 +326,15 @@ func test_r4_everywhere_a_defeat_is_told() -> void:
 	var beaten_goal: String = "Beaten by the Slime King. Trying again in 6:40, or a level sooner"
 	assert_lte(FrameInk.of(goal), FrameInk.of(beaten_goal), "no wider than the other")
 	assert_true(_until_standing())
+	for share: Array in [[0.0055, "<1%"], [1.0, "100%"]]:
+		assert_true(_guardian_time_out(share[0] as float), "out of time at %s" % share[1])
+		goal = "Out of time, %s left. Trying again in 6:40, or a level sooner" % share[1]
+		assert_ne(_line(goal), -1, "the goal: %s" % [_hud.goals.lines()])
+		assert_lte(FrameInk.of(goal), FrameInk.of(beaten_goal), "no wider at %s" % share[1])
+		assert_true(_until_standing())
 
 	assert_true(_guardian_wipe(KING_STAGE), "beaten by the king")
-	assert_eq(_defeat_told(), BEATEN_KING + " (2 times); falling back to Mossy Hollow 4")
+	assert_eq(_defeat_told(), BEATEN_KING + " (4 times); falling back to Mossy Hollow 4")
 	assert_eq(_hud.status_text(), "Chased home! Regrouping")
 	assert_ne(_line(beaten_goal), -1, "the goal: %s" % [_hud.goals.lines()])
 	assert_true(_until_standing())
@@ -335,6 +361,8 @@ func test_r4_everywhere_a_defeat_is_told() -> void:
 	assert_eq([replay.report.wipes, replay.report.wipes_out_of_time], [1, 1], "counted")
 	assert_eq(_wipes_row(replay.report, sim.party), "Wipes 1 (1 out of time)")
 	_make_hud(sim)
+	assert_true(_down(sim), "setup: the time away ends with the party down")
+	assert_eq(_hud.status_text(), "Out of time! Regrouping", "a wipe the HUD never heard of")
 	var found: bool = false
 	for said: String in _hud.goals.lines():
 		found = found or said.begins_with("Out of time, 23% left. Trying again in ")

@@ -143,6 +143,7 @@ func setup(
 	_shop = shop
 	_frame = frame
 	_area_now = simulation.expedition.place
+	_count_met()
 	panel = DefeatNoteView.new()
 	buttons = panel.buttons
 	for i: int in buttons.size():
@@ -210,16 +211,6 @@ static func holding_tip() -> String:
 		"The party stays away from guardians until Orders (%s) sends it in."
 		% KeyBook.label(UiRoot.ORDERS)
 	)
-
-
-## True while the party regroups after a fight that ran out of time.
-func is_regrouping_out_of_time() -> bool:
-	if _wipe == null or not _wipe.flag:
-		return false
-	var e: Expedition = _simulation.expedition
-	# The last wipe heard need not be the last there was: time away tells of none.
-	var stands_at: int = _wipe.tick + Combatant.seconds_to_ticks(Expedition.REVIVE_SECONDS)
-	return e.state == Expedition.State.REVIVING and e.revive_tick == stands_at
 
 
 ## [param thousandths] of the monsters' health as a share: [code]23%[/code], or
@@ -363,8 +354,7 @@ func _on_sim_event(event: SimEvent) -> void:
 			_safe_now = event.amount
 		SimEvent.Kind.ENCOUNTER_STARTED:
 			_lost_at = Vector2i(0, -1)
-			var battle: Battle = _simulation.expedition.battle
-			_met = battle.monsters.size() if battle != null else 0
+			_count_met()
 		SimEvent.Kind.ENCOUNTER_ENDED:
 			_lost_at = Vector2i(0, -1)
 			if not event.flag:
@@ -377,6 +367,12 @@ func _on_sim_event(event: SimEvent) -> void:
 			wipe_line(event)
 			if _world != null and _world.may_animate(event):
 				_tell()
+
+
+## Counts the monsters of the fight in hand, the dead among them.
+func _count_met() -> void:
+	var battle: Battle = _simulation.expedition.battle
+	_met = battle.monsters.size() if battle != null else 0
 
 
 ## Remembers the fight just lost in chamber [param chamber_index] of the depth the events have
@@ -414,9 +410,10 @@ func _tell() -> void:
 ## still wanted, alone; else a guardian above the heroes'
 ## level, then talent points unspent against a guardian, then a depth too far below the safe one.
 func _reason() -> String:
-	if _wipe.flag:
+	var last: LastWipe = _simulation.expedition.last_wipe
+	if last.is_out_of_time():
 		var whose: String = "They had %s of their" if _wipe_by_several else "It had %s of its"
-		return whose % share_text(_wipe.amount) + " health left: more damage wins this"
+		return whose % share_text(last.left) + " health left: more damage wins this"
 	if _wipe_guardian != &"":
 		var lowest: int = PartyLevels.lowest(_simulation.party)
 		var area: AreaDef = Content.area(_wipe_area)

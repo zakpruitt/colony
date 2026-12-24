@@ -435,7 +435,9 @@ func _guardian_goal() -> Goal:
 		var left: float = GamePace.real(e.wariness.seconds_left(_simulation.tick))
 		var lost: String = "Beaten by the %s" % who
 		if e.wariness.left > 0:
-			lost = "Out of time, %s left" % DefeatNote.share_text(e.wariness.left)
+			# Short of the note's "under 1%", which would make the row wider than a beaten party's.
+			var share: String = DefeatNote.share_text(e.wariness.left)
+			lost = "Out of time, %s left" % ("<1%" if e.wariness.left < 10 else share)
 		goal.sentence = "%s. Trying again in %s, or a level sooner" % [lost, UiFormat.clock(left)]
 		goal.hint = wary_hint()
 	if lowest >= wanted:

@@ -1631,9 +1631,10 @@ refused while `Expedition.battle` is set, and leaves paragon points alone. Event
 `PARAGON_SPENT`, `TALENTS_RESET`. Auto-buy never spends a point. When the expedition's 90-second limit
 ends a fight, it calls `Battle.end()` first, so every status ends with its event and no monster goes back
 to its chamber carrying one. A wipe from such a fight says so: `PARTY_WIPED` has `flag` set and in `amount`
-the monsters' health left, in thousandths of all of theirs together (`GuardianWariness.left_at_limit`, read before
-the loss heals them); every other wipe carries false and 0, and every view that tells a defeat words it by that
-flag (the share by `DefeatNote.share_text`). `AbilityDef.Condition.OTHER_ALLY_BELOW` is `ALLY_BELOW` without the fighter
+the monsters' health left, in thousandths of all of theirs together (`LastWipe.left_at_limit`, read before
+the loss heals them); every other wipe carries false and 0. `Expedition.last_wipe` (`LastWipe`) keeps the same of
+the last wipe, unhashed and unsaved, for a view that did not hear it (the place plate after time away). Every view that tells a defeat words it by one of
+them (the share by `DefeatNote.share_text`). `AbilityDef.Condition.OTHER_ALLY_BELOW` is `ALLY_BELOW` without the fighter
 itself (no ability uses it now). A use is an `ABILITY_USED` with the fighter as source, strike boosts
 included; `Battle.record_use` sends it and counts it in `Combatant.uses` (cleared by `reset_abilities`).
 `TalentSpender` (`tools/godot/`) is the headless run's way of spending (`dev.py sim --spend-talents`):
