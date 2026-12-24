@@ -355,7 +355,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   to `UiRoot.setup`, which puts each in a window. `HelpPanel`, `JournalView` and `OrdersPanel` are
   made by their entries and advanced by `UiRoot.advance`; no content runs its own `_process`.
   Help keeps its key data in `KeyBook.entries()` order and arranges the caps in four groups by
-  action. The journal reads the class and tone already on each entry for its story icon.
+  action. The journal reads the class and tone already on each entry for its story icon. Its kept lines are a
+  step dimmer (`JournalView.DIMMER`), under a row of a rule and `Earlier` when there are newer ones: that row is a
+  whole row's pitch tall, so the wheel still stops at rows' tops.
   The empty journal and the pictured order buttons reuse `hero_landscape.gd`. A separate layer
   draws the order emblem so the sky stays still when the pointer moves or the order changes.
   They open and close through their window (`WindowContent.open`), so without a `UiRoot` (a HUD-only
@@ -1290,6 +1292,12 @@ loads on either with the same progress.
   `user://colony.save`). It writes JSON to `<path>.tmp` and renames it into place, keeping the previous save as
   `<path>.bak`; reading falls back to the backup, then to an empty dictionary, if a file is missing or damaged.
   `read_accepted` falls back the same way for a file its caller refuses, and sets that file aside.
+- **The journal is the view's, and `Main` saves it (spec 305).** `save_now` adds `Journal.to_save()` under
+  `Main.JOURNAL_KEY`, and `_start_play` hands the lines back to `Journal.restore` once the HUD is made: from the save,
+  or, after a sleep with the game open, from the HUD that was freed (`_journal_lines`). A line that is not well formed
+  is left out; nothing there can refuse a save. Restored lines are kept lines, from `Journal.older_from()` on.
+  The end of a replay writes one line (`Journal.away_line`); when a report still open is added to, the line that
+  told it is taken out first (`Journal.without`), as its totals tell it again.
 - **Time away (spec 019).** `Main` adds a `saved_at` key (real seconds since 1970) beside the simulation's
   fields when it writes; the simulation ignores it. On starting with a stamped save, `Main.time_away` gives
   the real time since, clamped to 0 to the loaded simulation's `away_cap_seconds()` (8 hours, and 2 more a

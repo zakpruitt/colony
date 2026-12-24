@@ -26,6 +26,10 @@ extends Node
 ## journal, told by [signal written]; the ticker is there too ([Ticker]), from [method ticker_text]
 ## and [method ticker_colour].
 ##
+## The lines outlive the game's closing and a sleep: [method to_save] gives them as plain values and
+## [method restore] takes them back as kept lines, those from [method older_from] on, which the
+## window shows as an older day's. The time away between is one line ([method write_away]).
+##
 ## A line has a colour by what it tells ([method tone_of], [constant TONES]): gold for a gain,
 ## [code]soft[/code] for a loss or a miss, whose words say so, [code]bone[/code] for any other.
 ##
@@ -62,6 +66,11 @@ const FADE_COLOURS: Array[StringName] = [UiColours.BONE, UiColours.SOFT, UiColou
 const FADE_STEP: float = 0.2
 ## The fewest real seconds between two lines of one benched hero's.
 const BENCH_SECONDS: float = 60.0
+## The keys of a saved line ([method to_save]), and the colours one may have.
+const TIME_KEY: String = "time"
+const WORDS_KEY: String = "words"
+const TONE_KEY: String = "tone"
+const LINE_TONES: Array[StringName] = [UiColours.GOLD, UiColours.SOFT, UiColours.BONE]
 ## The colour of the line each kind of event writes: gold for a gain, [code]soft[/code] for a
 ## loss or a miss; a kind with no row writes in [code]bone[/code].
 const TONES: Dictionary[SimEvent.Kind, StringName] = {
@@ -105,6 +114,8 @@ var _sentences: Array[String] = []
 var _tones: Array[StringName] = []
 ## The class each line names first, null for a line that names none.
 var _named: Array[Named] = []
+## Lines written since the journal began, not those [method restore] brought.
+var _fresh: int = 0
 ## The ticker's line, and seconds since it was written.
 var _ticker_line: String = ""
 var _ticker_age: float = INF
@@ -198,6 +209,78 @@ func count() -> int:
 	return _sentences.size()
 
 
+## Where the kept lines begin, those of before the game was opened (or slept): each line from
+## this index on is one. [method count] when there is none.
+func older_from() -> int:
+	return mini(_fresh, count())
+
+
+## Every line as plain values for the save file, newest first.
+func to_save() -> Array:
+	var saved: Array = []
+	for i: int in count():
+		var line: Dictionary = {
+			TIME_KEY: _times[i], WORDS_KEY: _sentences[i], TONE_KEY: String(_tones[i])
+		}
+		saved.append(line)
+	return saved
+
+
+## Shows the lines of [param saved] ([method to_save]'s) as kept ones, in place of any there are,
+## without a word in the ticker. A line that is not well formed is left out, and anything but an
+## Array is an empty journal.
+func restore(saved: Variant) -> void:
+	_times.clear()
+	_sentences.clear()
+	_tones.clear()
+	_named.clear()
+	_fresh = 0
+	if saved is Array:
+		for line: Variant in saved:
+			if count() < CAPACITY and _is_line(line):
+				var kept: Dictionary = line
+				var tone: String = kept[TONE_KEY]
+				_times.append(kept[TIME_KEY])
+				_sentences.append(kept[WORDS_KEY])
+				_tones.append(StringName(tone))
+				_named.append(_name_in(_sentences[-1]))
+	written.emit()
+
+
+## [param saved] ([method to_save]'s) without its newest line that says [param words].
+static func without(saved: Array, words: String) -> Array:
+	var left: Array = saved.duplicate()
+	for i: int in left.size():
+		var line: Dictionary = left[i]
+		if line[WORDS_KEY] == words:
+			left.remove_at(i)
+			break
+	return left
+
+
+## Writes the line for the time away [param report] tells of, without showing it in the ticker.
+func write_away(report: AwayReport) -> void:
+	_keep(away_line(report), _simulation.tick, UiColours.BONE)
+	written.emit()
+
+
+## What the time away comes to, the time and the place in the report's words: [code]Away 3h 12m:
+## Mossy Hollow 3 to 17, 1 guardian, 2 levels[/code], each part only when there is something to say.
+static func away_line(report: AwayReport) -> String:
+	var parts: PackedStringArray = []
+	if report.area_after != report.area_before or report.depth_after != report.depth_before:
+		parts.append(AwayStory.where(report))
+	if report.guardians_slain > 0:
+		parts.append(_counted(report.guardians_slain, "guardian"))
+	var levels: int = 0
+	for hero_id: int in report.levels_gained:
+		levels += report.levels_gained[hero_id]
+	if levels > 0:
+		parts.append(_counted(levels, "level"))
+	var away: String = "Away %s" % AwayStory.duration(report.seconds)
+	return away if parts.is_empty() else "%s: %s" % [away, ", ".join(parts)]
+
+
 ## The sentence in the ticker, or "" when nothing is showing.
 func ticker_text() -> String:
 	var fade: float = _ticker_age - TICKER_SECONDS
@@ -286,11 +369,29 @@ func _keep(sentence: String, tick: int, tone: StringName) -> void:
 	_sentences.push_front(sentence)
 	_tones.push_front(tone)
 	_named.push_front(_name_in(sentence))
+	_fresh += 1
 	if _sentences.size() > CAPACITY:
 		_named.resize(CAPACITY)
 		_times.resize(CAPACITY)
 		_sentences.resize(CAPACITY)
 		_tones.resize(CAPACITY)
+
+
+## True when [param line] is a line as [method to_save] gives one.
+static func _is_line(line: Variant) -> bool:
+	if not line is Dictionary:
+		return false
+	var saved: Dictionary = line
+	for key: String in [TIME_KEY, WORDS_KEY, TONE_KEY]:
+		if not saved.get(key) is String or saved[key] == "":
+			return false
+	var tone: String = saved[TONE_KEY]
+	return LINE_TONES.has(StringName(tone))
+
+
+## [code]1 level[/code], [code]2 levels[/code].
+static func _counted(many: int, what: String) -> String:
+	return "%s %s%s" % [UiFormat.group_thousands(many), what, "" if many == 1 else "s"]
 
 
 func _name_in(sentence: String) -> Named:

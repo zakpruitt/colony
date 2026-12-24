@@ -7,6 +7,9 @@ extends WindowContent
 ## sentence plain, [code]bone[/code] or [code]soft[/code] when that is its tone; when it happened
 ## in [code]faint[/code] at the right. A hairline parts two entries.
 ##
+## The lines kept from before the game was opened ([method Journal.older_from]) are a step dimmer
+## ([constant DIMMER]), under a thin rule that says [constant EARLIER] when there are newer ones.
+##
 ## An open book welcomes the first entry. The list grows up to the room above the button
 ## bar, then the mouse wheel scrolls through all [constant Journal.CAPACITY]. While it scrolls it
 ## is a whole number of rows tall, the most that fit, and each turn of the wheel moves it
@@ -32,11 +35,26 @@ const RULE_GAP: int = 1
 const ROW_PITCH: int = UiText.LINE_HEIGHT + 2 * RULE_GAP + 1
 ## Rows a turn of the mouse wheel moves the list.
 const WHEEL_ROWS: int = 3
+## The word over the lines kept from before the game was opened, and the height of the row it is on,
+## which leaves every row after it a whole number of [constant ROW_PITCH] from the first.
+const EARLIER: String = "Earlier"
+const EARLIER_HEIGHT: int = ROW_PITCH + 1
 const EMPTY: String = "Your party's story begins with its first adventure."
+## The colour a step dimmer than each a line has, which a kept line takes. A time is already in the
+## quietest.
+const DIMMER: Dictionary[StringName, StringName] = {
+	UiColours.GOLD: &"gold_dim",
+	UiColours.BONE: UiColours.SOFT,
+	UiColours.SOFT: UiColours.FAINT,
+}
 const Landscape = preload("res://game/ui/windows/hero_landscape.gd")
 
 ## The rows' scrolling view, the content's one child.
 var scroll: ScrollContainer
+## What parts the kept lines from this session's, seen when both are there: a thin rule and, on it,
+## [member earlier_word].
+var earlier := HBoxContainer.new()
+var earlier_word: Label = UiText.label(EARLIER, UiColours.FAINT)
 
 var _journal: Journal
 var _lines: VBoxContainer
@@ -102,8 +120,11 @@ class StoryIcon:
 	var color: Color
 	var _shape: Array[String] = []
 
-	func tell(tone: StringName, named: Journal.Named) -> void:
-		var ink: Color = UiColours.colour(named.tint if named != null else tone)
+	## Shows the icon of a line of [param tone] that names [param named]; an [param older]
+	## line's is a step dimmer, but for a class's, which is always in its colour.
+	func tell(tone: StringName, named: Journal.Named, older: bool) -> void:
+		var tint: StringName = DIMMER.get(tone, tone) if older else tone
+		var ink: Color = UiColours.colour(named.tint if named != null else tint)
 		var shape: Array[String] = FLAG
 		if named != null:
 			shape = SHIELD
@@ -151,6 +172,8 @@ func _init() -> void:
 	_lines.add_child(_empty)
 	for i: int in Journal.CAPACITY:
 		_add_row(i)
+	_make_earlier()
+	_lines.add_child(earlier)
 	var wide: int = MARK_WIDTH + TEXT_WIDTH + TIME_WIDTH + SCROLL_ROOM
 	scroll.custom_minimum_size = Vector2(wide, UiText.LINE_HEIGHT)
 	_lines.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
@@ -179,12 +202,16 @@ func refresh() -> void:
 		return
 	_dirty = false
 	var kept: int = _journal.count()
+	var older: int = _journal.older_from()
+	earlier.visible = older > 0 and older < kept
+	if earlier.visible:
+		_place_earlier(_rules[older].get_index())
 	_empty.visible = kept == 0
 	_cover.visible = kept == 0
 	for i: int in _rows.size():
 		var has: bool = i < kept
 		_rows[i].visible = has
-		_rules[i].visible = has and i > 0
+		_rules[i].visible = has and i > 0 and not (earlier.visible and i == older)
 		if has:
 			_show_entry(i)
 	_widen_times(kept)
@@ -233,11 +260,11 @@ func _shown() -> void:
 func _show_entry(index: int) -> void:
 	var tone: StringName = _journal.tone_of(index)
 	var named: Journal.Named = _journal.name_of(index)
-	_markers[index].tell(tone, named)
+	var older: bool = index >= _journal.older_from()
+	_markers[index].tell(tone, named, older)
 	WindowText.set_text(_sentences[index], _journal.sentence_of(index))
-	WindowText.set_colour(
-		_sentences[index], UiColours.SOFT if tone == UiColours.SOFT else UiColours.BONE
-	)
+	var ink: StringName = UiColours.SOFT if tone == UiColours.SOFT else UiColours.BONE
+	WindowText.set_colour(_sentences[index], DIMMER[ink] if older else ink)
 	WindowText.set_text(_times[index], _journal.time_of(index))
 
 
@@ -314,6 +341,33 @@ func _on_wheel(event: InputEvent) -> void:
 	var at: int = scroll.scroll_vertical
 	var from: int = at / ROW_PITCH if way > 0 else ceili(float(at) / ROW_PITCH)
 	scroll.scroll_vertical = clampi((from + rows) * ROW_PITCH, 0, end)
+
+
+## Moves [member earlier] to stand just before the child of the list now at [param at].
+func _place_earlier(at: int) -> void:
+	# Taken from above, it leaves every child after it one place up.
+	var to: int = at - 1 if earlier.get_index() < at else at
+	if earlier.get_index() != to:
+		_lines.move_child(earlier, to)
+
+
+## The word over the kept lines, in the sentences' column, with a rule to each side of it.
+func _make_earlier() -> void:
+	earlier.name = "Earlier"
+	earlier.visible = false
+	earlier.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	earlier.custom_minimum_size.y = EARLIER_HEIGHT
+	earlier.add_theme_constant_override(&"separation", 4)
+	for wide: int in [MARK_WIDTH - 4, 0]:
+		var rule := ColorRect.new()
+		rule.color = UiColours.colour(UiColours.FAINT)
+		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rule.custom_minimum_size = Vector2(wide, 1)
+		rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if wide == 0:
+			rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			earlier.add_child(earlier_word)
+		earlier.add_child(rule)
 
 
 func _add_row(index: int) -> void:
