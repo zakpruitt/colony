@@ -28,6 +28,12 @@ var _ids: Array[StringName] = Content.microskill_ids()
 ## Which skills are held by a hero going down, a bit each in [member _ids]' order, as last
 ## worded; -1 before the first time.
 var _carried: int = -1
+## What each skill answers.
+var _answers: Dictionary[StringName, String] = {}
+## The slots' tooltips as last asked for (null: not yet), and who held what as they were worded:
+## a tooltip is asked for every frame it shows.
+var _tips: Array[UiTip.Card] = []
+var _held_by: int = -1
 
 
 ## The section of hero [param hero_id], [param width] UI pixels wide; [param tips] gives the
@@ -45,10 +51,12 @@ func _init(simulation: Simulation, hero_id: int, width: float, tips: UiTip = nul
 		row.picked.connect(_on_picked)
 		add_child(row)
 		slots = row.slots
+		_tips.resize(slots.size())
 		for i: int in slots.size():
+			_answers[_ids[i]] = answers(Content.microskill(_ids[i]))
 			if tips != null:
 				tips.attach_card(slots[i], _tip.bind(i))
-		var card := Card.new(skill, hero.def(), width)
+		var card := Card.new(skill, hero.def(), width, _answers)
 		card.position.y = HeroSkillRow.HEIGHT + ROW_GAP
 		add_child(card)
 		cards.append(card)
@@ -70,8 +78,14 @@ func refresh(delta: float = 0.0) -> void:
 		card.show_skill(Content.microskill(hero.skill))
 	card.show_learned(hero.level >= card.level)
 	var carried: int = 0
+	var held_by: int = _ids.find(hero.skill)
 	for each: Hero in _simulation.party.heroes:
-		carried |= 1 << _ids.find(each.skill)
+		var at: int = _ids.find(each.skill)
+		carried |= 1 << at
+		held_by = held_by * 1009 + each.id * _ids.size() + at  # one number for who holds what
+	if held_by != _held_by:
+		_held_by = held_by
+		_tips.fill(null)
 	if carried != _carried:
 		_carried = carried
 		WindowText.set_text(nobody_label, _nobody_words())
@@ -135,14 +149,19 @@ func _nobody_words() -> String:
 	return "Nobody carries: " + ", ".join(missing) if not missing.is_empty() else ""
 
 
-## The card shown over slot [param i].
+## The card shown over slot [param i], worded again only once who holds what has changed.
 func _tip(i: int) -> UiTip.Card:
-	var skill: MicroskillDef = Content.microskill(_ids[i])
+	if _tips[i] == null:
+		_tips[i] = _tip_words(Content.microskill(_ids[i]))
+	return _tips[i]
+
+
+func _tip_words(skill: MicroskillDef) -> UiTip.Card:
 	var card := UiTip.Card.new()
 	card.picture_id = skill.id
 	card.title = skill.display_name
 	card.kind = skill.description + "."
-	card.body = answers(skill)
+	card.body = _answers[skill.id]
 	var holders: PackedStringArray = []
 	for each: Hero in _simulation.party.heroes:
 		if each.skill == skill.id:
@@ -190,15 +209,21 @@ class Card:
 	var _answers: Dictionary[StringName, String] = {}
 	var _most_lines: int = 0
 
-	func _init(shown: MicroskillDef, def: HeroClassDef, width: float) -> void:
+	## The card of [param shown] for a hero of [param def], [param width] UI pixels wide;
+	## [param answers] says what each skill answers.
+	func _init(
+		shown: MicroskillDef,
+		def: HeroClassDef,
+		width: float,
+		answers: Dictionary[StringName, String]
+	) -> void:
 		_def = def
 		level = def.skill_level()
 		name = "Card"
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size.x = width
-		for id: StringName in Content.microskill_ids():
-			var told: String = HeroSkillsTab.answers(Content.microskill(id))
-			var lines: Array[String] = WindowText.wrap(told, width)
+		for id: StringName in answers:
+			var lines: Array[String] = WindowText.wrap(answers[id], width)
 			_answers[id] = "\n".join(PackedStringArray(lines))
 			_most_lines = maxi(_most_lines, lines.size())
 		name_label = WindowText.label("Name", "", UiColours.BONE, true)

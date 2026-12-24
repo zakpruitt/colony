@@ -253,6 +253,7 @@ func test_r10_skills() -> void:
 		if card.level > rogue.level and first == null:
 			first = card
 	assert_not_null(first, "a microskill to come")
+	assert_eq(_colour(first.name_label), UiColours.colour(HeroSkillsTab.DIM), "its name faint")
 	_clear_banners(main)
 	rogue.xp = Hero.xp_for_level(first.level) - 1
 	var ticks: int = 0
@@ -261,12 +262,16 @@ func test_r10_skills() -> void:
 		ticks += 1
 	assert_eq(rogue.level, first.level, "it levels")
 	assert_true(moment.is_bursting(shown.skills.slot_of(first.skill.id)), "its slot bursts")
-	assert_eq(shown.skills.slot_of(first.skill.id).state(), UiIcon.State.OWNED, "owned now")
+	assert_true(first.learned, "learned now")
+	assert_false(first.level_label.is_visible_in_tree(), "and says no level")
+	assert_eq(_colour(first.name_label), UiColours.colour(&"gold_hot"), "its name flashes")
 	var banners: Array[String] = []
 	for i: int in 4:
 		banners.append(_banner(main))
 		main.ui.moment.advance(UiMoment.BANNER_SECONDS)
 	assert_has(banners, "Rogue learned %s" % first.skill.display_name, "a banner: %s" % [banners])
+	main.hud.advance(HeroPage.FLASH_SECONDS)
+	assert_eq(_colour(first.name_label), UiColours.colour(&"bone"), "then its name is lit")
 	# Learned again (a hero learns one) with the window on another tab: a banner, no burst.
 	_click(main, shown.tab_buttons[HeroWindow.Page.TALENTS])
 	_clear_banners(main)

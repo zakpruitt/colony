@@ -313,6 +313,38 @@ func test_r5_a_slot_says_what_it_is() -> void:
 	assert_false(said.contains("Click"), "held now: %s" % said)
 
 
+func test_r5_a_tip_is_worded_once() -> void:
+	var main: Main = _main(ROOM_LARGE)
+	var knight: Hero = _hero(main, &"knight")
+	var shown: HeroWindow = _open(main, knight, HeroWindow.Page.HERO)
+	var slot: UiIcon = _slot(shown, &"trapspotter")
+	var first: UiTip.Card = main.ui.tip.card_for(slot)
+	main.hud.advance(STEP)
+	assert_same(main.ui.tip.card_for(slot), first, "the same card while nobody changes skill")
+	main.simulation.set_skill(_hero(main, &"mage").id, &"trapspotter")
+	main.hud.advance(STEP)
+	assert_eq(main.ui.tip.card_for(slot).stand, "Held by the Mage", "worded again on a change")
+
+
+func test_r4_r5_the_bench_does_not_count() -> void:
+	var simulation := Simulation.new(1)
+	var ranger := Hero.new(10, Content.hero_class(&"ranger"))
+	simulation.party.bench.append(ranger)
+	simulation.party.artifacts.append(&"ranger")
+	var main: Main = _main_of(simulation, ROOM_LARGE)
+	assert_eq(main.simulation.party.bench.size(), 1, "setup: one at Camp")
+	assert_eq(main.simulation.party.bench[0].skill, &"trapspotter", "setup: holding the fifth")
+	var benched: int = main.simulation.party.bench[0].id
+	main.hud.hero_windows.open_hero(benched)
+	main.hud.advance(STEP)
+	var shown: HeroWindow = main.hud.hero_windows.window_of(benched)
+	assert_eq(_held_on(shown), [&"trapspotter"] as Array[StringName], "its own window: held")
+	assert_eq(shown.skills.nobody_label.text, "Nobody carries: Trapspotter", "nobody going down")
+	var tip: UiTip.Card = main.ui.tip.card_for(_slot(shown, &"trapspotter"))
+	assert_eq(tip.stand, "Nobody carries it", "the tip too")
+	assert_eq(tip.note, "", "and nothing to click for")
+
+
 # --- R6 ------------------------------------------------------------------------
 
 
