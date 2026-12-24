@@ -126,6 +126,8 @@ For Zak's playtest: nothing yet to click; the next spec's window.
 - `game/` only where R8 needs it: `game/ui/windows/hero_skills_tab.gd`, `hero_actions.gd`,
   `hero_readout.gd`, `game/ui/frame/hero_frame_view.gd`, `game/hud/goals.gd`, `game/hud/journal.gd`,
   `game/save/away_replay.gd`, `game/dev/showcase_moments.gd`; never a new control
+- `game/world/quest_props.gd`: one guard in `_on_sim_event`, so a `QUEST_DONE` for a room that already
+  holds another quest does not mark the new prop done (a fault on `dev` this spec's run now meets)
 - `tests/acceptance/test_310_a_skill_each_chosen.gd` (new), `tests/unit/test_save_progress.gd`,
   `tests/support/`
 - Any existing test that fails only because a class has one skill, the Rogue no longer learns
