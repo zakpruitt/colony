@@ -1,9 +1,9 @@
 # 305 — The journal remembers
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** UI
 - **Depends on:** 062, 293, 303
-- **Pull request:** —
+- **Pull request:** [#306](https://github.com/zakpruitt/colony/pull/306)
 
 ## Intent
 
