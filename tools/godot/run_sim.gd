@@ -57,8 +57,9 @@ extends SceneTree
 ## lowest hero going down first stood at each level from 1 ([member SimSeries.level_hours]), and
 ## "state_hash", the simulation's at the end, and "champions", how many the party met ("met") and
 ## killed ("slain"), and "quests", how many the party did ("done") and passed or sprang ("missed")
-## and what they paid: "gold", and the "xp" each hero going down was given; with --series=E it
-## also holds "series", a row every E game minutes.
+## and what they paid: "gold", and the "xp" each hero going down was given, and "skill_ranks", for
+## each microskill by id the real hours its ranks from 2 were reached at, by rank (null for one that
+## was not); with --series=E it also holds "series", a row every E game minutes.
 ## With --pet the colony is given that pet at the start and sends it down with the party; the
 ## summary's "pets" names the pet going down at the end ("fielded") and every pet found ("found").
 ## With --buy-looks, gold no upgrade rank is saved for buys the cheapest cosmetic not owned, then
@@ -175,6 +176,7 @@ func _init() -> void:
 	var firsts: Dictionary[String, float] = {}
 	var guardian_fight: bool = false
 	var guardians := GuardianBook.new()
+	var skills: Dictionary[String, Dictionary] = _skill_ranks(sim)
 
 	var won: int = 0
 	var lost: int = 0
@@ -274,6 +276,9 @@ func _init() -> void:
 					quests[_quest_pays(event)] += event.amount
 				SimEvent.Kind.QUEST_MISSED:
 					quests["missed"] += 1
+				SimEvent.Kind.SKILL_RANKED:
+					var skill := String(Content.microskill_ids()[event.target_id])
+					skills[skill][str(event.amount)] = _hours(sim)
 				SimEvent.Kind.CHAMPION_MET:
 					champions["met"] += 1
 				SimEvent.Kind.CHAMPION_SLAIN:
@@ -339,6 +344,7 @@ func _init() -> void:
 		"champions": champions,
 		"quests": quests,
 		"guardians": guardians.won,
+		"skill_ranks": skills,
 	}
 	if options.has("series"):
 		summary["series"] = series.rows
@@ -418,6 +424,26 @@ func _field_pet(sim: Simulation, id: StringName) -> bool:
 func _quest_pays(event: SimEvent) -> String:
 	var def: QuestDef = Content.quest(Content.quest_ids()[event.target_id])
 	return "xp" if def.reward == QuestDef.Reward.XP else "gold"
+
+
+## Each microskill, by id, to the real hours each rank past the first was reached at, by rank: the
+## hour now for one [param sim]'s party has already, null for the others.
+func _skill_ranks(sim: Simulation) -> Dictionary[String, Dictionary]:
+	var found: Dictionary[String, Dictionary] = {}
+	for id: StringName in Content.microskill_ids():
+		var hours: Dictionary = {}
+		for rank: int in range(2, SkillRanks.TOP + 1):
+			var reached: Variant = null
+			if sim.party.skills.rank(id) >= rank:
+				reached = _hours(sim)
+			hours[str(rank)] = reached
+		found[String(id)] = hours
+	return found
+
+
+## The real hours [param sim] has lasted, to two decimals.
+func _hours(sim: Simulation) -> float:
+	return roundf(GamePace.real(sim.seconds()) / 36.0) / 100.0
 
 
 ## Once every hero of [param sim]'s four is at the cap, asks for each benched hero below it to go

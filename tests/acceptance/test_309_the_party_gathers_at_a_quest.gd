@@ -16,11 +16,12 @@ const ABLE_LEVEL: int = 12
 const OUTSIDE: float = 3.0
 const SLACK: float = 0.001
 ## Runs that meet no quest in these ticks, as [shape, seed, ticks, the state hash on the code before
-## this spec].
+## this spec]. The last opens gates: its hash is recorded again with spec 312's code, which counts
+## each as practice.
 const QUIET_RUNS: Array[Array] = [
 	[FLAT, 9, 2900, 740181052],
 	[FLAT, 38, 2900, 2792017872],
-	[WINDING, 52, 2100, 1225951616],
+	[WINDING, 52, 2100, 2329372418],
 ]
 
 # --- Helpers -------------------------------------------------------------------

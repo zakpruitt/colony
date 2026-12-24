@@ -15,6 +15,8 @@ var bench: Array[Hero] = []
 var artifacts: Array[StringName] = []
 ## The camp upgrades bought, shared by every hero.
 var upgrades: Upgrades = Upgrades.new()
+## The party's practice at each microskill, whoever holds it.
+var skills: SkillRanks = SkillRanks.new()
 
 ## How many of each resource the party holds, by [ResourceDef] id; none are left out at 0.
 var _resources: Dictionary[StringName, int] = {}

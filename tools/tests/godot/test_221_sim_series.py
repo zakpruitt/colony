@@ -107,9 +107,9 @@ class SimSeriesTest(unittest.TestCase):
             set(summary),
             KEYS_BEFORE
             | {"milestones", "state_hash", "mastery", "level_hours", "champions", "guardians"}
-            | {"quests"},
+            | {"quests", "skill_ranks"},
             "the keys as before, two, 227's mastery, 229's level hours, 248's champions, "
-            "298's guardians and 311's quests",
+            "298's guardians, 311's quests and 312's ranks",
         )
         self.assertIsInstance(summary["state_hash"], int)
         self.assertEqual(set(summary["milestones"]), MILESTONE_KEYS)

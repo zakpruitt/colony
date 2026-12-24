@@ -25,19 +25,20 @@ const GUARDIAN_DEPTH: int = 5
 ## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
 ## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
+## Re-recorded by spec 312, whose practised skills work quicker and pay more.
 const RECORDED_HASHES: Dictionary = {
 	7:
 	[
 		2966414720,
 		1199626683,
-		1870058,
-		2489087845,
-		1516495053,
-		4198115957,
-		3719687826,
-		3085041884,
-		3136859213,
-		3244749483
+		1911587496,
+		3205708348,
+		1891354870,
+		1069706675,
+		1731852653,
+		3037692493,
+		1876405121,
+		3823322399
 	],
 	39:
 	[
@@ -46,11 +47,11 @@ const RECORDED_HASHES: Dictionary = {
 		1732073885,
 		3947411229,
 		181156593,
-		929016206,
-		2305762869,
-		2841629386,
-		3183283936,
-		354583491
+		3640299983,
+		3668108237,
+		876652765,
+		3445573986,
+		1546583605
 	],
 }
 

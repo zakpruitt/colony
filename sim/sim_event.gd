@@ -82,6 +82,7 @@ enum Kind {
 	TRADE_DONE,
 	SKILL_CHOSEN,
 	QUEST_FOUND,
+	SKILL_RANKED,
 }
 
 var kind: Kind
@@ -101,6 +102,8 @@ var target_id: int = -1
 ## [member target_id] the microskill's position in [method Content.microskill_ids].
 ## For SKILL_CHOSEN: 0, with [member source_id] the hero and [member target_id] the skill's
 ## position in [method Content.microskill_ids].
+## For SKILL_RANKED: the new rank, with [member source_id] the hero who led the work and
+## [member target_id] the skill's position in [method Content.microskill_ids].
 ## For QUEST_STARTED and QUEST_DONE: the work in ticks, or the gold or XP given,
 ## with [member source_id] the worker and [member target_id] the quest's position in
 ## [method Content.quest_ids]. For QUEST_MISSED: the needed microskill's position,

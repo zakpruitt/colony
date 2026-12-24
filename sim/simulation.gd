@@ -210,6 +210,9 @@ func state_hash() -> int:
 	# Only once he is known, to keep the hash of a run with no great work begun.
 	if trader.is_known():
 		parts.append(trader.hash_parts())
+	# Only once a skill is practised, to keep the hash of a run with no quest done or gate opened.
+	if party.skills.any():
+		parts.append(party.skills.hash_parts())
 	return hash(parts)
 
 
@@ -248,6 +251,7 @@ func to_save() -> Dictionary:
 	RequestSave.write(self, saved)
 	TraderSave.write(self, saved)
 	PlansSave.write(self, saved)
+	SkillSave.write(self, saved)
 	return saved
 
 
@@ -284,6 +288,7 @@ static func from_save(
 	RequestSave.read(sim, data)
 	TraderSave.read(sim, data)
 	PlansSave.read(sim, data)
+	SkillSave.read(sim, data)
 	Arrival.from_save(sim.expedition, sim._tick, stable, deepest, target, auto_push)
 	var auto_buy_on: bool = data["auto_buy"]
 	sim.camp.restore(auto_buy_on)

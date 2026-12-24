@@ -49,7 +49,9 @@ ROUNDED = ("gold", "xp", "xp_an_hour")
 # code, whose heroes hold one skill each and work quicker in their class's own. Recorded again
 # with spec 309's, whose party walks well into a room before its quest begins, and with
 # spec 311's, whose fine and grand quests pay more and take longer.
-PLAYER_SHA = "6b4adbcdf07c08b054381d6d0f2b5db66bebcd482efa5b48066d1af69064f778"
+# And with spec 312's, whose practised skills work quicker and pay more and whose summary has
+# "skill_ranks".
+PLAYER_SHA = "003e32a7b24feeb194e7cd3fcb20cf089ea5f5aa39f13d7d7c989acd7a1afa63"
 
 
 def rounded(counts: dict) -> dict:

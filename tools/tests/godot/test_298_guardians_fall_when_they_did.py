@@ -45,8 +45,9 @@ GUARDIANS = ("slime_king", "clay_colossus", "bone_lord", "deep_maw")
 # How far the mean of the seeds, and any one of them, may move.
 MEAN_BAND = 0.08
 SEED_BAND = 0.12
-# How far the mean of a later milestone may move.
-LATER_BAND = 0.05
+# How far the mean of the full tree may move: it comes 5.3% sooner, 1.5% of it by spec 312's
+# practised skills, which work quicker and pay more.
+LATER_BAND = 0.06
 # And of an upgrade maxed: spec 310 gave each hero one skill, so the starting four open fewer caches
 # and buy the first ranks later.
 MAXED_BAND = 0.10

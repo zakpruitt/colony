@@ -33,10 +33,11 @@ func _init(run: Expedition) -> void:
 
 
 ## The pace [param able] work a job of [param skill_id] at: 1 for one,
-## [constant HELPER_SHARE] more for each further one, and [constant NATURAL_SHARE] more for each
-## whose class's natural skill it is.
-static func pace(able: Array[Hero], skill_id: StringName) -> float:
-	var whole: float = 1.0 + HELPER_SHARE * (maxi(able.size(), 1) - 1)
+## [constant HELPER_SHARE] more for each further one, [constant NATURAL_SHARE] more for each
+## whose class's natural skill it is, and [param ranked] more for the skill's rank
+## ([method SkillRanks.pace]).
+static func pace(able: Array[Hero], skill_id: StringName, ranked: float = 0.0) -> float:
+	var whole: float = 1.0 + ranked + HELPER_SHARE * (maxi(able.size(), 1) - 1)
 	for hero: Hero in able:
 		if hero.def().natural_skill() == skill_id:
 			whole += NATURAL_SHARE
@@ -105,7 +106,8 @@ func meet(run: Expedition, room: LabyrinthChamber, quest_id: StringName) -> void
 		for hero: Hero in able:
 			_workers.append(hero.id)
 		_start = run._tick
-		_ticks = work_ticks(def, pace(able, def.microskill), size)
+		var ranked: float = run._party.skills.pace(def.microskill)
+		_ticks = work_ticks(def, pace(able, def.microskill, ranked), size)
 		tell(run, size, SimEvent.Kind.QUEST_STARTED, _worker, quest_index, _ticks)
 		return
 	var skill_index: int = Content.microskill_ids().find(def.microskill)
@@ -135,9 +137,10 @@ func step(run: Expedition) -> void:
 		return
 	var def: QuestDef = Content.quest(_quest)
 	var quest_index: int = Content.quest_ids().find(_quest)
-	var amount: int = def.reward_at(run.level_at(_key.x), _size)
+	var pay: float = run._party.skills.pay(def.microskill)
 	if def.reward != QuestDef.Reward.XP:
-		amount = roundi(amount * run.mastery.bonus(run.place))
+		pay *= run.mastery.bonus(run.place)
+	var amount: int = roundi(def.reward_at(run.level_at(_key.x), _size) * pay)
 	# The event tells what each hero is given: XP with the XP upgrades, gold with the mastery.
 	var given: int = (
 		run._party.upgrades.xp_of(amount) if def.reward == QuestDef.Reward.XP else amount
@@ -153,6 +156,7 @@ func step(run: Expedition) -> void:
 		run._party.gold += amount
 		run._emit(SimEvent.Kind.GOLD_GAINED, _worker, -1, amount)
 	ResourceDrops.on_quest(run, _worker, _key.x, _size)
+	practise(run, _worker, def.microskill, SkillRanks.SIZE_PRACTICE[_size])
 	var fill: ChamberState = run.chambers.record(_key.x, _key.y)
 	fill.cleared_tick = run._tick
 	fill.missed = false
@@ -195,6 +199,15 @@ func hash_parts() -> Array:
 func workers_part() -> Array:
 	var parts: Array = [["workers", _workers]] if not _workers.is_empty() else []
 	return parts + walk.hash_parts()
+
+
+## The work of [param run]'s party led by hero [param lead] is done: it is [param amount] of
+## practice at [param skill_id], and each rank that reaches is told. Asked after the job is paid,
+## which is at the rank it began with.
+static func practise(run: Expedition, lead: int, skill_id: StringName, amount: int) -> void:
+	for rank: int in run._party.skills.train(skill_id, amount):
+		var place: int = Content.microskill_ids().find(skill_id)
+		run._emit(SimEvent.Kind.SKILL_RANKED, lead, place, rank)
 
 
 ## Tells of a quest of [param size] in [param run], as an event of [param kind] carrying it.

@@ -2400,3 +2400,67 @@ hours, so one look on one seed moves a mean by 0.67):
 
 The kiln stood at the edge of its band and is now 1.3 hours past it, though the footing it pays for comes sooner. No
 quest number was moved for it: it is two looks on three seeds, and spec 312 changes what quests pay again.
+
+## After spec 312: skills that grow
+
+Each skill has a rank from 1 to 5, the party's, that rises with practice (a plain quest 1, a fine one 2, a grand
+one 4, a gate 1). A rank past the first adds 15% to the pace of the work and 15% to what the skill's quests pay.
+Ranks 2 to 5 are reached at 10, 40, 110 and 250 practice (`SkillRanks.RANK_AT`). Measured on 2026-12-24 against
+spec 311's code with
+
+```
+python tools/dev.py sim --seed=N --minutes=1800 --winding --travel --buy-upgrades --spend-talents
+```
+
+which is the spec's 1200 game minutes carried on to 20 real hours. The hours each rank was reached at (the summary's
+`skill_ranks`), on seeds 1, 2 and 3:
+
+| Skill | Rank 2 | Mean | Rank 3, mean | Rank 4, mean | Rank 5 | Mean |
+|---|---|---|---|---|---|---|
+| **Strongarm**, used most | 0.57, 0.44, 0.51 | **0.51** | 1.90 | 4.84 | 9.12, 8.90, 12.19 | **10.07** |
+| Runereader | 0.43, 0.41, 0.42 | 0.42 | 2.10 | 4.96 | 11.01, 10.83, 11.47 | 11.10 |
+| Lockpicker | 0.65, 0.42, 0.13 | 0.40 | 1.75 | 4.57 | 10.15, 12.25, 13.14 | 11.85 |
+| Mender | 0.47, 0.22, 0.81 | 0.50 | 2.29 | 5.46 | 17.04, 12.23, 14.70 | 14.66 |
+
+The target was rank 2 inside 40 minutes (0.67 h) and rank 5 between 8 and 14 hours for the skill used most.
+Trapspotter, which nobody of the default four holds, stays at rank 1. With 100 and 200 for the last two ranks,
+Strongarm came to rank 5 at 7.99 hours and the Deep Maw fell 6.3% sooner.
+
+No milestone was to move by more than 6% on the mean:
+
+| Milestone | Before (1, 2, 3) | Mean | After (1, 2, 3) | Mean | Moved |
+|---|---|---|---|---|---|
+| The Slime King, the Claypits open | 0.36, 0.39, 0.37 | 0.37 h | 0.36, 0.39, 0.36 | 0.37 h | -0.9% |
+| The Clay Colossus, Old Crypt opens | 2.52, 2.03, 1.86 | 2.14 h | 2.37, 2.01, 1.89 | 2.09 h | -2.2% |
+| The Bone Lord, Ember Deep opens | 7.13, 5.05, 5.74 | 5.97 h | 6.76, 4.98, 5.67 | 5.80 h | -2.8% |
+| The Deep Maw | 13.69, 13.43, 12.60 | 13.24 h | 13.20, 12.85, 12.11 | 12.72 h | -3.9% |
+| Lowest of the four at level 10 | 0.38, 0.41, 0.39 | 0.39 h | 0.38, 0.41, 0.39 | 0.39 h | +0.0% |
+| At level 24, and the talent tree full | 3.23, 2.64, 2.68 | 2.85 h | 3.12, 2.62, 2.68 | 2.81 h | -1.5% |
+| At level 50 | 17.87, 19.57, 17.57 | 18.34 h | 17.31, 18.72, 17.25 | 17.76 h | -3.1% |
+| Field Medicine maxed | 1.20, 1.17, 1.09 | 1.15 h | 1.18, 1.15, 1.15 | 1.16 h | +0.6% |
+| Quick March maxed | 1.28, 1.25, 1.22 | 1.25 h | 1.27, 1.24, 1.21 | 1.24 h | -0.8% |
+
+Over the 20 hours quests done rose by 2%, their gold by 56% and their XP by 60%. Over the first 1200 game minutes
+quests now pay 1.80 times the gold and 1.71 times the XP they did before they had sizes, where sizes alone gave 1.20
+and 1.16.
+
+Each step is small, but they add up against the older records: the Bone Lord now falls 6.2% and the Deep Maw 6.8%
+before the hours of "After spec 298", and the full tree comes 5.3% before the hours that spec started from. The tests
+of specs 298, 308 and 311 let those move a percent or two further than they did.
+
+### Where the three specs have left the Camp
+
+The Camp's first 27 hours, by the player of `test_274_the_round_in_a_run.py` on seeds 1, 2 and 3 (a look every two
+hours, so one look on one seed moves a mean by 0.67):
+
+| Milestone (hours) | Band | Before spec 310 | Mean | After 311 | Mean | Now | Mean |
+|---|---|---|---|---|---|---|---|
+| The kiln | 7 to 12 | 10, 10, 8 | 9.3 | 10, 16, 14 | **13.3** | 10, 8, 10 | 9.3 |
+| The Beacon's footing | 12 to 25 | 18, 16, 16 | 16.7 | 20, 24, 22 | 22.0 | 18, 16, 18 | 17.3 |
+| The apothecary, after Old Crypt opens | 2 to 8 | 3.8, 3.8, 1.9 | 3.1 | 5.8, 5.9, 4.0 | 5.3 | 5.6, 3.8, 2.0 | 3.8 |
+
+The three together leave the Camp where it was: the kiln at the same mean and the footing one look on one seed
+later. `RANK_PAY` stayed at the 0.15 first asked and the kiln's price at 25,000: at 22,000 every one of these hours
+was the same, and at 20,000 only seed 3's kiln moved, to 8. The 13.3 was partly the draw of three seeds: the same
+code of spec 311 gives a mean of 10.3 over seeds 1 to 12. `tools/tests/godot/test_312_skills_rank_in_good_time.py`
+holds the ranks, the milestones and the kiln to their bands. The runs of 270 and 300 hours were not made again.
