@@ -1,59 +1,30 @@
 class_name MoveReach
 extends RefCounted
-## Whom a monster's ability would land on if it landed now, read from its data and from where the
-## fight's fighters stand, as [BattleAbilities] will land it. It changes nothing.
+## How much of a monster's ability would land on a hero if it landed now: what the battle answers
+## for each of its effects ([method BattleAbilities.lands_on]), counted.
 
-## How much of an ability reaches a hero: none of it; some, or all of one that reaches everyone it
-## reaches alike; or all of one that reaches others only in part (a stun that stops short of where
-## the blow does).
+## None of it; some, or all of an ability whose effects reach alike; or all of one whose effects
+## do not (a stun that stops short of where the blow does).
 enum Hold { CLEAR, REACHED, WHOLE }
 
 
 ## How much of [param ability], which fighter [param source] winds up in [param battle], would
-## reach hero [param hero_id] now. Nothing reaches a fallen or an untouchable hero.
+## land on hero [param hero_id] now.
 static func on(battle: Battle, source: int, hero_id: int, ability: AbilityDef) -> Hold:
-	var user: Combatant = battle.combatant(source) if battle != null else null
-	var hero: Combatant = battle.combatant(hero_id) if battle != null else null
-	if user == null or hero == null or not hero.is_alive():
+	if battle == null:
 		return Hold.CLEAR
-	if battle.aim.untouchable(user, hero):
+	var user: Combatant = battle.combatant(source)
+	var hero: Combatant = battle.combatant(hero_id)
+	var target: Combatant = battle.combatant(user.target_id) if user != null else null
+	if hero == null or target == null:
 		return Hold.CLEAR
-	var reached: int = 0
-	var nearest: float = INF
-	var furthest: float = 0.0
+	var landing: int = 0
+	var alike: bool = true
+	var first: AbilityEffect = ability.effects[0]
 	for effect: AbilityEffect in ability.effects:
-		var far: float = _radius(effect)
-		nearest = minf(nearest, far)
-		furthest = maxf(furthest, far)
-		if _lands_on(battle, user, hero, effect):
-			reached += 1
-	if reached == 0:
+		alike = alike and effect.lands == first.lands and effect.radius == first.radius
+		if BattleAbilities.lands_on(battle, user, effect, target, hero, target.x):
+			landing += 1
+	if landing == 0:
 		return Hold.CLEAR
-	return Hold.WHOLE if nearest < furthest and reached == ability.effects.size() else Hold.REACHED
-
-
-## True when [param effect] of [param user] would land on [param hero].
-static func _lands_on(
-	battle: Battle, user: Combatant, hero: Combatant, effect: AbilityEffect
-) -> bool:
-	var from: float = user.x
-	match effect.lands:
-		AbilityEffect.Lands.ENEMIES:
-			pass
-		AbilityEffect.Lands.TARGET:
-			return user.target_id == hero.id
-		AbilityEffect.Lands.AROUND_TARGET, AbilityEffect.Lands.GROUND:
-			var target: Combatant = battle.combatant(user.target_id)
-			if target == null:
-				return false
-			from = target.x
-		_:
-			return false
-	return absf(hero.x - from) <= _radius(effect) + Battle.EPSILON
-
-
-## How far [param effect] reaches, in tiles; without end for one on every enemy.
-static func _radius(effect: AbilityEffect) -> float:
-	if effect.lands == AbilityEffect.Lands.ENEMIES and effect.radius <= 0.0:
-		return INF
-	return effect.radius
+	return Hold.WHOLE if not alike and landing == ability.effects.size() else Hold.REACHED
