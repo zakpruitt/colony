@@ -24,7 +24,8 @@ const IDEA: Array[String] = [
 const TOPICS: Array[String] = ["Party", "Stages", "Camp", "Heroes", "Abilities"]
 const TITLE: String = "Help"
 const FOOTER: String = (
-	"Click a hero for its stats and talents, and to pick its skill and looks." + " Point at anything for a hint."
+	"Click a hero for its stats and talents, and to pick its skill and looks."
+	+ " Point at anything for a hint."
 )
 ## The least width of a key's column (wider to hold the widest cap and a gap after it) and the
 ## width of what it does, in UI pixels; the gap between the two halves.
