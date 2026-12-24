@@ -392,6 +392,21 @@ func test_r5_it_keeps_the_frames_rules() -> void:
 	assert_eq(_quest_words().size(), 0, "nor later")
 	_nothing_plays("nor later")
 	_close()
+	# An event too old to animate, with no catching up to clear away after it.
+	if not _at_work(CHEST, GRAND, 60):
+		return
+	var revealed: int = _world.fx.count(REVEAL)
+	var old := SimEvent.new()
+	old.kind = SimEvent.Kind.QUEST_DONE
+	old.grade = GRAND
+	old.tick = _sim.tick - World.ANIMATE_TICKS - 1
+	assert_false(_world.catching_up(), "(not catching up)")
+	assert_gt(revealed, 0, "(its light is there)")
+	_world.quest_props.reveal.paid(_world.quest_props.at(_room.x, _room.y), old)
+	assert_eq(_world.fx.count(REVEAL), revealed, "no ring for an old event")
+	for node: Node2D in _world.fx.nodes(REVEAL):
+		assert_false(node is QuestPayout.Flare, "nor a flare")
+	_close()
 	# A stall in the middle of a payout: what is still to come does not.
 	if not _finish(CHEST, GRAND):
 		return
