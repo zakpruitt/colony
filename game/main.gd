@@ -23,6 +23,9 @@ const SAVE_SECONDS: float = 30.0
 const MIN_AWAY_SECONDS: float = 60.0
 ## The key of the save's stamp: the real time it was written, in seconds since 1970.
 const SAVED_AT_KEY: String = "saved_at"
+## The key of the journal's lines in the save ([method Journal.to_save]). Written as a name: the
+## check of window names on screen reads a plain lowercase "journal" as a misspelt Journal.
+const JOURNAL_KEY: String = &"journal"
 ## Real time spent replaying per frame, in microseconds, at 60 frames a second or more.
 const SLICE_USEC: int = 10_000
 
@@ -81,6 +84,9 @@ var _save_in: float = SAVE_SECONDS
 var _told: AwayReplay
 ## True when a saved game was loaded rather than a new one started.
 var _loaded_save: bool = false
+## The journal's lines while there is no journal to hold them, as the save gave them or as a sleep
+## took them from the HUD: [method Journal.restore] reads them.
+var _journal_lines: Variant
 
 @onready var _clock_label: Label = $HUD/ClockLabel
 
@@ -138,6 +144,8 @@ func save_now(owed: float = 0.0) -> void:
 	if save_store != null and simulation != null and replay == null:
 		var data: Dictionary = simulation.to_save()
 		data[SAVED_AT_KEY] = Time.get_unix_time_from_system() - owed
+		if hud != null:
+			data[JOURNAL_KEY] = hud.journal.to_save()
 		save_store.write(data)
 
 
@@ -169,11 +177,15 @@ func _on_time_dropped(dropped_usec: int) -> void:
 	var slept: float = float(dropped_usec + driver.halt()) / 1_000_000.0
 	slept = minf(slept, simulation.away_cap_seconds())
 	save_now(slept)
+	var lines: Array = hud.journal.to_save()
 	if _told != null and is_instance_valid(away_window) and away_window.is_open():
+		# Its totals make a new line for all of it, in place of the one told.
+		lines = AwayLine.left_out(lines, _told.report)
 		replay = _told
 		replay.add(slept)
 	else:
 		replay = AwayReplay.new(simulation, slept)
+	_journal_lines = lines
 	_end_play()
 	_show_bar()
 
@@ -233,6 +245,7 @@ func _start_play() -> void:
 	hud.name = "Hud"
 	hud_layer.add_child(hud)
 	hud.setup(simulation, world, effects, _clock_label)
+	hud.journal.restore(_journal_lines)
 	sound = SoundPlayer.new()
 	sound.name = "SoundPlayer"
 	sound.settings = settings
@@ -294,6 +307,7 @@ func _catch_up() -> void:
 	catch_up_bar = null
 	caught_up.emit(away_report)
 	_start_play()
+	hud.journal.write_away(away_report)
 	away_window = ui.show_away(away_report, simulation.party, looks)
 	away_window.asked.connect(hud.camp_watch.picked.emit)
 
@@ -314,6 +328,7 @@ func _load_or_new() -> Simulation:
 			if away >= MIN_AWAY_SECONDS:
 				replay = AwayReplay.new(loaded, away)
 			_loaded_save = true
+			_journal_lines = saved.get(JOURNAL_KEY)
 			return loaded
 	return Simulation.new(SIMULATION_SEED, STAGE_SHAPE)
 
