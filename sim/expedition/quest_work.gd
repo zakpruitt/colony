@@ -6,6 +6,8 @@ extends RefCounted
 
 ## Each worker past the first shortens a quest's work by this share of one worker's pace.
 const HELPER_SHARE: float = 0.35
+## Each worker whose class's natural skill the work asks for adds this share of one worker's pace.
+const NATURAL_SHARE: float = 0.25
 
 ## The quest being done: its chamber as Vector2i(depth, index), its id, the lead worker's hero
 ## id, every worker's (lead first), the tick the work began and how many ticks it takes. A gate
@@ -27,11 +29,20 @@ func _init(run: Expedition) -> void:
 	_run = weakref(run)
 
 
-## The ticks a quest takes with [param worker_count] workers (at least 1 each way).
-static func work_ticks(def: QuestDef, worker_count: int) -> int:
-	var base_ticks: int = Combatant.seconds_to_ticks(def.work_seconds)
-	var pace: float = 1.0 + HELPER_SHARE * (maxi(worker_count, 1) - 1)
-	return maxi(roundi(base_ticks / pace), 1)
+## The pace [param able] work a job of [param skill_id] at: 1 for one,
+## [constant HELPER_SHARE] more for each further one, and [constant NATURAL_SHARE] more for each
+## whose class's natural skill it is.
+static func pace(able: Array[Hero], skill_id: StringName) -> float:
+	var whole: float = 1.0 + HELPER_SHARE * (maxi(able.size(), 1) - 1)
+	for hero: Hero in able:
+		if hero.def().natural_skill() == skill_id:
+			whole += NATURAL_SHARE
+	return whole
+
+
+## The ticks a job takes at that pace (at least 1).
+static func work_ticks(def: JobDef, at_pace: float) -> int:
+	return maxi(roundi(Combatant.seconds_to_ticks(def.work_seconds) / at_pace), 1)
 
 
 ## Everyone working now, lead first; empty when the party is not WORKING.
@@ -76,7 +87,7 @@ func meet(run: Expedition, room: LabyrinthChamber, quest_id: StringName) -> void
 		for hero: Hero in able:
 			_workers.append(hero.id)
 		_start = run._tick
-		_ticks = work_ticks(def, able.size())
+		_ticks = work_ticks(def, pace(able, def.microskill))
 		run._emit(SimEvent.Kind.QUEST_STARTED, _worker, quest_index, _ticks)
 		return
 	var skill_index: int = Content.microskill_ids().find(def.microskill)

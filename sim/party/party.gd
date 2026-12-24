@@ -136,4 +136,7 @@ func _hero_parts(h: Hero) -> Array:
 		for stat: int in TrainingDef.Stat.values():
 			ranks.append(h.paragon.rank(stat as TrainingDef.Stat))
 		hero_parts.append([h.talents(), ranks])
+	# Only when chosen, to keep the hash of a hero with its class's own.
+	if not h.is_natural():
+		hero_parts.append(["skill", h.skill])
 	return hero_parts

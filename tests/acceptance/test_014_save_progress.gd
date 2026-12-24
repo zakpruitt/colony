@@ -179,6 +179,7 @@ func test_r1_progress_is_plain_data() -> void:
 					"talents": saved.get("talents"),
 					"used": saved.get("used"),
 					"paragon": saved.get("paragon"),
+					"skill": String(hero.skill),
 				}
 			)
 		)

@@ -20,9 +20,11 @@ const GATES: Dictionary[StringName, StringName] = {
 	&"rune_seal": &"runereader",
 }
 
-## The level at which [method _party_short_of] raises the party: every hero can do every
-## quest of its class.
+## The level at which [method _party_short_of] raises the party: every hero has its skill.
 const QUEST_LEVEL: int = 12
+const ROGUE_ID: int = 2
+## The level from which [method _stand_before] takes a party for one that can open any gate.
+const ABLE_LEVEL: int = 6
 ## Stages and seeds [method _first_of_gate] looks over for a gate of each kind.
 const GATE_STAGES: int = 5
 const GATE_SEEDS: int = 40
@@ -88,7 +90,8 @@ func _first_of_gate(gate: StringName) -> Vector3i:
 ## Stands [param sim]'s party on [param stage], [param back] tiles of the main course short of
 ## where side path [param index] leaves, going [param way] along the course and pacing the
 ## stage, the room it leaves from cleared so nothing is met there. Not [param fresh], the party
-## is moved without arriving: what it was told on this stage stays told.
+## is moved without arriving: what it was told on this stage stays told. A party at
+## [constant ABLE_LEVEL] can open the gate, whichever it is ([method _make_able]).
 func _stand_before(
 	sim: Simulation, stage: int, index: int, way: int, back: float = 1.5, fresh: bool = true
 ) -> SidePath:
@@ -103,6 +106,9 @@ func _stand_before(
 	var from: float = clampf(path.at - way * back, level.course.start, level.course.end)
 	if fresh:
 		e._place(from)
+	var rogue: Hero = sim.party.hero(ROGUE_ID)
+	if rogue != null and rogue.level >= ABLE_LEVEL:
+		_make_able(sim, Content.gate(path.gate).microskill)
 	e.x = from
 	e.facing = way
 	e._reset_trail()
@@ -131,6 +137,15 @@ func _lowest_with(sim: Simulation, skill: StringName) -> int:
 		if hero.is_alive() and hero.has_microskill(skill) and (found < 0 or hero.id < found):
 			found = hero.id
 	return found
+
+
+## Has a hero of [param sim] hold [param skill]: the rogue, if none does already (no starting class
+## has Trapspotter for its own).
+func _make_able(sim: Simulation, skill: StringName) -> void:
+	for hero: Hero in sim.party.heroes:
+		if hero.skill == skill:
+			return
+	sim.party.hero(ROGUE_ID).skill = skill
 
 
 ## Heroes that never level, so never learn a microskill.
@@ -325,6 +340,7 @@ func _party_short_of(quest: StringName, area: StringName = &"") -> Simulation:
 				e.x = room.rect.position.x - 0.1
 				e.facing = 1
 				raise_party(sim, QUEST_LEVEL)
+				_make_able(sim, Content.quest(quest).microskill)
 				return sim
 	fail_test("no seed has a %s on stages 1 to 3" % quest)
 	return null

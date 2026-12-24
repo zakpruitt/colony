@@ -266,24 +266,21 @@ func test_r10_skills() -> void:
 		banners.append(_banner(main))
 		main.ui.moment.advance(UiMoment.BANNER_SECONDS)
 	assert_has(banners, "Rogue learned %s" % first.skill.display_name, "a banner: %s" % [banners])
-	# With the window on another tab: a banner, no burst.
-	var second: HeroSkillsTab.Card = null
-	for card: HeroSkillsTab.Card in shown.skills.cards:
-		if card.level > rogue.level and second == null:
-			second = card
-	assert_not_null(second, "a second microskill to come")
+	# Learned again (a hero learns one) with the window on another tab: a banner, no burst.
 	_click(main, shown.tab_buttons[HeroWindow.Page.TALENTS])
 	_clear_banners(main)
-	rogue.xp = Hero.xp_for_level(second.level) - 1
-	while rogue.level < second.level and ticks < LIMIT_TICKS * 2:
+	set_level_keeping_health(rogue, first.level - 1)
+	rogue.xp = Hero.xp_for_level(first.level) - 1
+	while rogue.level < first.level and ticks < LIMIT_TICKS * 2:
 		_frame(main)
 		ticks += 1
-	assert_false(moment.is_bursting(second.slot), "not on Hero: no burst")
+	assert_eq(rogue.level, first.level, "it levels again")
+	assert_false(moment.is_bursting(first.slot), "not on Hero: no burst")
 	banners.clear()
 	for i: int in 4:
 		banners.append(_banner(main))
 		main.ui.moment.advance(UiMoment.BANNER_SECONDS)
-	assert_has(banners, "Rogue learned %s" % second.skill.display_name, "still a banner")
+	assert_has(banners, "Rogue learned %s" % first.skill.display_name, "still a banner")
 	# One heard long after: nothing.
 	_click(main, shown.tab_buttons[HeroWindow.Page.HERO])
 	_clear_banners(main)

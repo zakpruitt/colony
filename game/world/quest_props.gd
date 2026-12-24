@@ -496,6 +496,8 @@ func _on_sim_event(event: SimEvent) -> void:
 	if key.y < 0:
 		return
 	var shown: QuestProp = _props.get(key, null)
+	if shown != null and shown.looks.quest != quest:
+		return  # the room already holds another quest: the done prop is gone with the scan
 	if shown != null:
 		_props.erase(key)
 		_waiting.erase(key)

@@ -22,7 +22,8 @@ const TODAY: Array = [
 		[59, 108003, 7, 0, 2, false],
 	],
 	[[15, 24, 36], [15, 24, 2], [0, 24, 0], [17, 0, 0]],
-	[1423796320, 1572735073, 849841660],
+	# The saves' hashes again by spec 310, whose heroes save the skill they hold.
+	[2813221707, 2043928940, 1109109095],
 ]
 ## R1's table: each class's knack.
 const KNACKS: Dictionary[StringName, StringName] = {

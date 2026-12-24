@@ -8,19 +8,24 @@ Needs Godot, found the way tools/dev.py finds it.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
+from test_274_the_round_in_a_run import PLAYER_SHA, digest  # its PLAYER is this one
 from test_sim_command import ROOT, run_sim
 
-# Twenty-one real hours of seed 2: Ember Deep opens at five, the kiln is built at twelve and fires a
-# batch every second look (it holds one), and two batches raise the Beacon's footing at twenty.
+sys.path.insert(0, str(ROOT / "tools"))
+import dev  # noqa: E402
+
+# Twenty-seven real hours of seed 2: Ember Deep opens at five, the kiln is built at fourteen, and
+# two batches raise the Beacon's footing at twenty-six.
 PLAYER = (
     "--seed=2",
-    "--minutes=1890",
+    "--minutes=2430",
     "--buy-upgrades",
     "--spend-talents",
     "--winding",
@@ -30,18 +35,50 @@ PLAYER = (
     "--gather",
     "--series=90",
 )
-HOURS = 21
+HOURS = 27
 WORKS_KEYS = {"trips", "hauled", "salvaged", "batches", "firebrick", "kiln_levels", "beacon_stages"}
-# The sha256 of PLAYER's summary without --works, recorded with spec 308's data, whose Spider,
-# Ogre, Wraith and Fire imp have a trick each and lighter strikes.
-PLAYER_SHA = "bb5b8de4796ee595ea2776b30e57e82728a03c785b1ef22ad54dd8e509bac252"
 # A batch's firebrick and the Beacon's prices, as data/ holds them.
 BATCH = 10
 PRICES = (20, 120, 300, 720)
 
+# Plays the run's own player of the works over a game that has what each look is given: at each
+# look the clay it holds is set, the room and the batches it could pay are noted, and after the step
+# that carries the look out, the batches queued. The gold builds the kiln at the first look and its
+# other levels, which hold more, from the seventh.
+FEED = """extends SceneTree
 
-def digest(summary: dict) -> str:
-    return hashlib.sha256(json.dumps(summary, sort_keys=True).encode("utf-8")).hexdigest()
+const RunSim := preload("res://tools/godot/run_sim.gd")
+const KILN: StringName = &"kiln"
+const CLAY: Array[int] = [0, 40, 40, 39, 80, 0, 400, 400, 60, 400, 400, 120]
+
+
+func _init() -> void:
+	var sim := Simulation.new(2, Labyrinth.Shape.WINDING)
+	sim.set_auto_push(false)
+	for id: StringName in Content.area_ids():
+		sim.expedition.travel.open[id] = true
+	var player := RunSim.WorksPlayer.new(2.0, false, false, false, false)
+	var shop: WorkshopDef = Content.workshop(KILN)
+	var rows: Array[Dictionary] = []
+	for turn: int in CLAY.size():
+		sim.party.set_resource(&"clay", CLAY[turn])
+		sim.party.set_resource(&"embers", 10_000)
+		sim.party.gold = 10_000_000 if turn >= 6 else shop.level_gold[0]
+		var level: int = sim.works.level(KILN)
+		var room: int = shop.level_holds[level - 1] - sim.works.held(KILN) if level > 0 else 0
+		var payable: int = CLAY[turn] / shop.inputs[&"clay"]
+		player.look(sim)
+		var queued: int = 0
+		for i: int in player.look_ticks:
+			sim.step()
+			for event: SimEvent in sim.drain_events():
+				if i > 0 or event.kind != SimEvent.Kind.BATCH_QUEUED:
+					continue
+				queued += 1 if Content.workshop_ids()[event.source_id] == KILN else 0
+		rows.append({"room": room, "payable": payable, "queued": queued})
+	print("[feed] " + JSON.stringify(rows))
+	quit(0)
+"""
 
 
 def refused(*options: str) -> str:
@@ -59,7 +96,29 @@ def refused(*options: str) -> str:
     return done.stdout
 
 
+def feed() -> list[dict]:
+    """The rows FEED prints, one a look."""
+    with tempfile.TemporaryDirectory() as folder:
+        script = Path(folder) / "feed.gd"
+        script.write_text(FEED, encoding="utf-8")
+        code, output = dev.godot(["-s", script.as_posix()], timeout=600)
+    told = [line for line in output.splitlines() if line.startswith("[feed] ")]
+    if code != 0 or not told or "SCRIPT ERROR" in output:
+        raise AssertionError(f"the fed kiln's run failed (exit {code})\n{output}")
+    return json.loads(told[-1][len("[feed] ") :])
+
+
 class WorksInARunTest(unittest.TestCase):
+    def test_r1_the_kiln_is_fed_at_every_look(self) -> None:
+        looks = feed()
+        for turn, look in enumerate(looks):
+            due = min(look["room"], look["payable"])
+            self.assertEqual(look["queued"], due, f"look {turn}, all it has room and clay for")
+        self.assertTrue(any(look["queued"] > 1 for look in looks), "setup: room for several")
+        self.assertTrue(any(look["room"] > look["payable"] for look in looks), "setup: short")
+        full = [look for look in looks if look["payable"] > look["room"]]
+        self.assertTrue(full, "setup: and clay to spare")
+
     def test_r1_r2_the_run_plays_the_works(self) -> None:
         # The works alone: the camp's second round (spec 274) takes gold and bench time of its own.
         summary = run_sim(*PLAYER, "--works", "--no-round")
@@ -75,11 +134,6 @@ class WorksInARunTest(unittest.TestCase):
         self.assertGreater(stages[0], levels[0], "after the kiln")
         built = [hours for hours in levels if hours is not None]
         self.assertEqual(built, sorted(built), "levels are built in order")
-        # Kept full, a kiln holding one batch fires one every two looks (a batch ends a tick
-        # after the look that would queue the next); an unfed one would fire fewer.
-        self.assertGreaterEqual(
-            summary["batches"], int((HOURS - levels[0]) / 4), "the queue was kept full"
-        )
         paid = sum(price for price, hours in zip(PRICES, stages) if hours is not None)
         salvaged = summary["salvaged"]["firebrick"]
         given = summary["request_materials"]["firebrick"]

@@ -28,7 +28,8 @@ const AREAS: Array[StringName] = [MOSSY, CLAY, CRYPT, EMBER]
 ## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
 ## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
 ## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-const RECORDED_HASHES: Dictionary[int, int] = {1: 3134761335, 2: 1123228826, 3: 1203878489}
+## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
+const RECORDED_HASHES: Dictionary[int, int] = {1: 1195892667, 2: 986830666, 3: 2025173390}
 const NEAR: Array[Vector2i] = [
 	Vector2i(-1, -1),
 	Vector2i(0, -1),

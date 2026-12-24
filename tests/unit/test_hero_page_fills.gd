@@ -59,12 +59,25 @@ func test_shortcuts_with_room_say_what_each_ability_does() -> void:
 			)
 
 
-func test_a_hero_with_two_skills_gets_two_rows_once_there_is_room() -> void:
+func test_the_shortcuts_stand_two_to_a_row() -> void:
 	var page: HeroPage = _page(&"rogue")
 	var buttons: Array[UiButton] = page.actions.buttons
-	page.actions.stretch(page.actions.least())
-	assert_eq(buttons[0].position.y, buttons[3].position.y, "side by side while short")
 	page.fill(page.needed + 120.0)
 	assert_eq(buttons[0].position.y, buttons[1].position.y, "two to a row")
 	assert_gt(buttons[2].position.y, buttons[0].position.y, "and two rows")
 	assert_eq(page.actions.position.y + page.actions.size.y, page.size.y, "down to the foot")
+
+
+func test_another_skill_moves_nothing_on_the_page() -> void:
+	var page: HeroPage = _page(&"knight")
+	page.fill(page.needed + 120.0)
+	page.refresh(0.0)
+	var card: HeroSkillsTab.Card = page.skills.cards[0]
+	var tall: float = page.skills.size.y
+	for id: StringName in Content.microskill_ids():
+		page._hero.skill = id
+		page.refresh(0.0)
+		assert_eq(card.skill.id, id, "the card shows %s" % id)
+		assert_eq(page.skills.cards, [card] as Array[HeroSkillsTab.Card], "the same card")
+		assert_eq(page.skills.size.y, tall, "%s: as tall as any other" % id)
+		assert_eq(card.size.y, tall, "%s: its card too" % id)

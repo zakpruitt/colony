@@ -2276,17 +2276,24 @@ catches up) plays each quest as a short story.
 
 ## Quests and microskills
 
-Spec 025. A microskill (`MicroskillDef`, `data/microskills/`) is a minor passive: each `HeroClassDef` lists
-the ones it learns and the level of each, and a hero has one from that level on (`Hero.microskills()`), so
-nothing about them is saved. A quest (`QuestDef`, `data/quests/`) is what a plain chamber holds
+Specs 025 and 310. A microskill (`MicroskillDef`, `data/microskills/`) is a minor passive, and every hero, going
+down or benched, holds exactly one: `Hero.skill`, its class's natural one (`HeroClassDef.natural_skill()`) until
+`Simulation.set_skill(hero_id, skill_id)` gives it another, at any time, told by `SKILL_CHOSEN` (source the hero,
+target the skill's place in `Content.microskill_ids()`). It has it from its class's level on
+(`HeroClassDef.skill_level()`): `Hero.microskills()` is that one skill, or empty before it, and is what everything
+that asks who can do a quest or open a gate reads. Never read `HeroClassDef.microskills` for what a hero can do.
+`RosterSave` writes it as `"skill"` on each hero; a save without it, or with an id the game no longer has, loads as
+the natural one with no problem. `Party.hash_parts` holds it only while it is not the natural one. A quest (`QuestDef`, `data/quests/`) is what a plain chamber holds
 in place of monsters on a visit, with chance `ChamberRules.QUEST_SHARE`, rolled like the monsters from the
 seed, depth, chamber and visit only (`fork("sidequest/d/c/v")`). Reaching one, every living hero with its
 microskill (`Party.heroes_with_microskill`, ascending id) works on it while the expedition is `WORKING`.
 The lowest id is the lead: `Expedition.work.worker_id()`, the source of the quest's events and its gold, and the
 one the view moves until it shows the others. `QuestWork.workers(run)` reads them all, lead first (only the
-opener at a gate), and they are in the state hash. The work takes `QuestWork.work_ticks(def, n)`: one
-worker's `work_seconds`, divided by `1 + HELPER_SHARE * (n - 1)`; that function is the one place a later
-upgrade shortens it. The reward does not depend on how many worked, and work in progress is not saved. The
+opener at a gate), and they are in the state hash. The work, a quest's or a gate's, takes
+`QuestWork.work_ticks(def, at_pace)`: its `work_seconds` divided by `QuestWork.pace(workers, skill)`, which is
+`1 + HELPER_SHARE * (n - 1)` and `NATURAL_SHARE` more for each worker whose class's natural skill it is. `pace` is
+the one place where anything makes work quicker. It is asked once, as the work begins: a skill changed after that
+changes neither the workers nor the ticks. The reward does not depend on how many worked, and work in progress is not saved. The
 reward is `QuestDef.reward_at(depth)`, a number of average kills of that depth, and the chamber is cleared
 like a fought one. With nobody able the party walks on: a quest stays for a later pass (its `ChamberState`
 remembers the miss so it is reported once per visit), a hazard springs, hurts every living hero (never below

@@ -60,6 +60,9 @@ WIPES_BEFORE = {
 # How far the mean of the seeds, any one of them, and an area's wipes an hour may move.
 MEAN_BAND = 0.05
 SEED_BAND = 0.12
+# Spec 310 gave each hero one skill, so the starting four open fewer caches and buy the first ranks
+# later: Field Medicine maxed may move further, on the mean and on a seed.
+LATER_BANDS = {"upgrade_maxed.field_medicine": (0.12, 0.18)}
 WIPES_BAND = 0.2
 # The least part of the fights with a monster that its trick is: of the damage the heroes take in
 # them, or of the time, one of them bearing it.
@@ -176,11 +179,12 @@ class TheGameIsAsLongTest(unittest.TestCase):
         self.assertEqual(reached, set(BEFORE), "the milestones reached on every seed")
         for name, before in BEFORE.items():
             now = [milestones[name] for milestones in told]
+            mean_band, seed_band = LATER_BANDS.get(name, (MEAN_BAND, SEED_BAND))
             for seed, then, hour in zip(SEEDS, before, now):
                 moved = abs(hour / then - 1)
-                self.assertLessEqual(moved, SEED_BAND, f"{name}, seed {seed}: {then} to {hour}")
+                self.assertLessEqual(moved, seed_band, f"{name}, seed {seed}: {then} to {hour}")
             moved = abs(sum(now) / sum(before) - 1)
-            self.assertLessEqual(moved, MEAN_BAND, f"{name} on the mean: {before} to {now}")
+            self.assertLessEqual(moved, mean_band, f"{name} on the mean: {before} to {now}")
 
     def test_r3_the_party_wipes_as_often(self) -> None:
         now = wipes_by_area(self.runs)

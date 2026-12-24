@@ -344,6 +344,8 @@ func test_r3_a_party_standing_still_takes_no_side_path() -> void:
 		assert_eq(e.depth, 3, "%s: the party stands on its safe stage" % what)
 		assert_eq(PartyPlaces.walk_goal(e, false), e.x, "%s: where it is going from" % what)
 		assert_gt(paths.size(), 0, "%s: the stage has side paths" % what)
+		for path: SidePath in paths:
+			_make_able(sim, Content.gate(path.gate).microskill)
 		for index: int in paths.size():
 			assert_true(SidePathRules.is_full(e, 3, index), "%s: cache %d is full" % [what, index])
 			assert_gt(absf(paths[index].at - e.x), 3.0, "%s: and far from the party" % what)
@@ -449,7 +451,9 @@ func _one_trip(sim: Simulation, index: int, way: int, what: String) -> void:
 	assert_eq(e.work.quest(), &"", "%s: no quest is being worked" % what)
 	assert_null(e.chamber(), "%s: at the gate it is in no chamber" % what)
 	var started: Array[SimEvent] = _of_kind(events, SimEvent.Kind.GATE_STARTED)
-	var work_ticks: int = roundi(def.work_seconds * TICKS)
+	# The opener works in its class's own skill or not: its pace is QuestWork's.
+	var pace: float = QuestWork.pace([sim.party.hero(worker)], def.microskill)
+	var work_ticks: int = roundi(def.work_seconds * TICKS / pace)
 	assert_eq(started.size(), 1, "%s: GATE_STARTED once" % what)
 	if started.size() == 1:
 		assert_eq(

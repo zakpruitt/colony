@@ -437,16 +437,19 @@ func test_r5_nothing_from_time_away() -> void:
 	var main: Main = make_main()
 	main.save_store = SaveStore.new(_save_path)
 	main.away_seconds_override = 600.0
-	# Time stands still once the replay ends: the driver is stopped as soon as it is made.
+	# Time stands still once the replay ends: the driver is stopped after Main has started it
+	# ([method SimDriver.resume]), which it does once the driver is ready.
 	main.child_entered_tree.connect(
 		func(node: Node) -> void:
 			if node is SimDriver:
-				node.ready.connect(func() -> void: node.set_process(false))
+				node.set_process.call_deferred(false)
 	)
 	add_child_autofree(main)
 	await wait_until(func() -> bool: return not main.is_catching_up(), 60.0, "replay ends")
 	await wait_process_frames(2)
 	assert_not_null(main.away_report, "there was time away")
+	var at: int = played.tick + roundi(600.0 * GamePace.TICKS_A_SECOND)
+	assert_eq(main.simulation.tick, at, "setup: no tick after the time away")
 	if main.away_report == null or main.hud == null:
 		return
 	assert_gt(main.away_report.kills, 0, "the party fought while away")

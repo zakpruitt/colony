@@ -51,6 +51,8 @@ func _at_gate(gate: StringName, level: int, seed_value: int = 1) -> SidePath:
 		raise_party(_sim, level)
 	var path: SidePath = _stand_before(_sim, 1, 0, 1)
 	path.gate = gate
+	if level >= ABLE_LEVEL:
+		_make_able(_sim, Content.gate(gate).microskill)
 	_make_hud(_sim)
 	_hear_events()
 	return path
@@ -395,7 +397,8 @@ func test_r5_the_status_names_the_gate() -> void:
 		assert_eq(wrong.size(), 0, "%s: the status all along:\n%s" % [gate, "\n".join(wrong)])
 		assert_eq(e.side_path, -1, "%s: the trip is over" % gate)
 		assert_eq(_of_kind(_events, SimEvent.Kind.CACHE_OPENED).size(), 1, "%s: a cache" % gate)
-		var work: int = ticks_in(Content.gate(gate).work_seconds)
+		# Both are opened by a hero in its class's own skill.
+		var work: int = QuestWork.work_ticks(Content.gate(gate), 1.0 + QuestWork.NATURAL_SHARE)
 		var worked: int = seen.get(WORKING[gate], 0)
 		var explored: int = seen.get(EXPLORING, 0)
 		assert_almost_eq(worked, work, 1, "%s: named while worked" % gate)

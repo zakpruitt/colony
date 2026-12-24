@@ -22,7 +22,8 @@ const ABILITIES: int = 4
 @export var heal_power: int  # 0 for classes that do not heal
 @export var health_per_level: int
 @export var damage_per_level: int
-## The microskills this class learns, and (same length) the hero level each is learned at.
+## The class's natural microskill, and the hero level its heroes learn their skill at: exactly one
+## of each ([method natural_skill], [method skill_level]).
 @export var microskills: Array[StringName] = []
 @export var microskill_levels: Array[int] = []
 ## A class not in [constant Party.STARTING_CLASSES] is recruited: its artifact, found in a cache,
@@ -54,6 +55,16 @@ func look() -> StringName:
 	return id if looks_like == &"" else looks_like
 
 
+## The class's natural microskill: what a new hero of it holds; &"" for a class with none.
+func natural_skill() -> StringName:
+	return microskills[0] if not microskills.is_empty() else &""
+
+
+## The level a hero of this class learns its skill at.
+func skill_level() -> int:
+	return microskill_levels[0] if not microskill_levels.is_empty() else 1
+
+
 ## What Content finds this definition by: its id.
 func key() -> StringName:
 	return id
@@ -66,13 +77,10 @@ func validate() -> PackedStringArray:
 	)
 	if role == Role.HEALER and heal_power < 1:
 		problems.append("heal_power %d is below 1 for a HEALER" % heal_power)
-	if microskills.size() != microskill_levels.size():
-		problems.append(
-			(
-				"microskills has %d entries but microskill_levels has %d"
-				% [microskills.size(), microskill_levels.size()]
-			)
-		)
+	if microskills.size() != 1:
+		problems.append("microskills has %d entries, not 1" % microskills.size())
+	if microskill_levels.size() != 1:
+		problems.append("microskill_levels has %d entries, not 1" % microskill_levels.size())
 	for i: int in mini(microskills.size(), microskill_levels.size()):
 		if Content.microskill(microskills[i]) == null:
 			problems.append("microskill %s does not exist" % microskills[i])

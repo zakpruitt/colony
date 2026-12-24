@@ -115,6 +115,10 @@ func test_saving_a_loaded_simulation_gives_the_same_data() -> void:
 		# Every upgrade is saved, at rank 0 when none is bought.
 		var expected: Dictionary = _valid()
 		expected["upgrades"] = sim.to_save()["upgrades"]
+		# And every hero's skill, its class's own when the save named none.
+		for hero: Dictionary in expected["heroes"]:
+			var class_id: StringName = StringName(hero["class"] as String)
+			hero["skill"] = String(Content.hero_class(class_id).natural_skill())
 		assert_eq(sim.to_save(), expected)
 
 

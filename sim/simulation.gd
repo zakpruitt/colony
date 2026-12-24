@@ -144,6 +144,21 @@ func cancel_destination() -> void:
 	expedition.travel.call_off()
 
 
+## Gives hero [param hero_id], going down or benched, the microskill [param skill_id] to hold in
+## place of its own, at once: below its class's [method HeroClassDef.skill_level] it is what the
+## hero will learn. Work under way keeps the workers it began with. True, told by
+## [constant SimEvent.Kind.SKILL_CHOSEN]; false, with nothing changed, for a hero or a skill that
+## does not exist.
+func set_skill(hero_id: int, skill_id: StringName) -> bool:
+	var hero: Hero = party.hero(hero_id)
+	var place: int = Content.microskill_ids().find(skill_id)
+	if hero == null or place < 0:
+		return false
+	hero.skill = skill_id
+	_events.append(SimEvent.new(SimEvent.Kind.SKILL_CHOSEN, _tick, hero_id, place))
+	return true
+
+
 ## Every event since the last call, oldest first, each stamped with its tick.
 func drain_events() -> Array[SimEvent]:
 	var drained: Array[SimEvent] = _events

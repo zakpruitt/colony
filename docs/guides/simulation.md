@@ -107,3 +107,9 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   heroes fallen puts them at 0 health itself (`HudFixture._lose_next_fight`).
 - **`Chambers.monsters_in` answers nothing for the chamber being fought in**, `ENCOUNTER_STARTED` included: who
   is in the fight is `Expedition.battle.monsters`, the dead among them.
+- **A hero holds one microskill, and it need not be its class's** (spec 310). Ask `hero.has_microskill(id)` for what
+  it can do now, `hero.skill` and `def().skill_level()` for what it will learn; `HeroClassDef.microskills` is only
+  what a new hero of the class holds. Nobody in the default four has Trapspotter: a test or a showcase moment that
+  wants a Tripwire disarmed or a Hidden Crack opened gives it to one first
+  (`sim.set_skill(id, &"trapspotter")`). How fast a job goes is `QuestWork.pace` and nowhere else, and a test asks
+  it for the ticks: a class in its natural skill does not take the job's own `work_seconds`.

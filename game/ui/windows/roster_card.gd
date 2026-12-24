@@ -218,7 +218,7 @@ static func for_recruit(waiting: StringName, width: float) -> RosterCard:
 	return made
 
 
-## [param def]'s trade: its microskills' names, [code]Lockpicker, Trapspotter[/code].
+## [param def]'s trade: its natural microskill's name, [code]Lockpicker[/code].
 static func trade_text(def: HeroClassDef) -> String:
 	var names: PackedStringArray = []
 	for id: StringName in def.microskills:

@@ -27,9 +27,9 @@ func _init(run: Expedition) -> void:
 
 
 ## Gives [param hero] [param amount] XP, telling of it, its levels, the talent points they pay
-## and the microskills they teach; nothing at the cap. The XP's event has its flag set when it is
-## a benched hero's share ([param benched]), so a reader of a reward counts the four going down
-## alone. Returns the levels gained.
+## and the skill it holds, learned at its class's level; nothing at the cap. The XP's event has its
+## flag set when it is a benched hero's share ([param benched]), so a reader of a reward counts the
+## four going down alone. Returns the levels gained.
 func give(hero: Hero, amount: int, benched: bool = false) -> int:
 	if hero.at_cap():
 		return 0
@@ -42,10 +42,9 @@ func give(hero: Hero, amount: int, benched: bool = false) -> int:
 		run._emit(SimEvent.Kind.LEVEL_UP, -1, hero.id, new_level)
 		if TalentRules.level_pays(def, new_level):
 			run._emit(SimEvent.Kind.TALENT_POINT_GAINED, hero.id, -1, new_level)
-		for i: int in mini(def.microskills.size(), def.microskill_levels.size()):
-			if def.microskill_levels[i] == new_level:
-				var skill: int = Content.microskill_ids().find(def.microskills[i])
-				run._emit(SimEvent.Kind.MICROSKILL_LEARNED, hero.id, skill, new_level)
+		if hero.skill != &"" and new_level == def.skill_level():
+			var skill: int = Content.microskill_ids().find(hero.skill)
+			run._emit(SimEvent.Kind.MICROSKILL_LEARNED, hero.id, skill, new_level)
 	return gained
 
 

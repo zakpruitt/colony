@@ -2255,3 +2255,48 @@ the very step it looked as a gathering trip, and came home from it for good: wit
 the Claypits for 270 hours and built no kiln. Seeds 1 and 2 are the same run to the byte with and without the
 mending, and so, over their first ten hours, by when every area is open, are seeds 1 to 3 with the monsters of
 "After spec 298", whose tables stand. The tables older than that were not checked for it.
+
+## After spec 310: a skill each, chosen
+
+A hero holds one microskill, its class's natural one until the player chooses another, and works 25% quicker in
+that one (`QuestWork.NATURAL_SHARE`). The Rogue no longer learns Trapspotter, and nobody in the default four has it.
+By `python tools/dev.py sim --seed=N --minutes=1200 --winding --travel --buy-upgrades --spend-talents`, seeds 1, 2
+and 3 in that order. The last three columns are the same rule with the natural's share at 0, which leaves only what
+the missing Trapspotter does:
+
+| Milestone (hours) | Before | Mean | Now | Mean | Change | Now, `NATURAL_SHARE` 0 | Mean | Change |
+|---|---|---|---|---|---|---|---|---|
+| Slime King beaten, Claypits open | 0.37, 0.38, 0.35 | 0.37 | 0.36, 0.39, 0.37 | 0.37 | +1.8% | 0.37, 0.40, 0.36 | 0.38 | +2.7% |
+| Clay Colossus beaten, Old Crypt open | 2.27, 2.07, 1.92 | 2.09 | 2.52, 2.04, 1.87 | 2.14 | +2.7% | 2.37, 2.10, 2.03 | 2.17 | +3.8% |
+| Bone Lord beaten, Ember Deep open | 7.25, 5.29, 5.99 | 6.18 | 7.20, 5.09, 5.77 | 6.02 | -2.5% | 7.55, 5.29, 5.91 | 6.25 | +1.2% |
+| Level 10 | 0.40, 0.41, 0.38 | 0.40 | 0.38, 0.41, 0.39 | 0.39 | -0.8% | 0.39, 0.42, 0.39 | 0.40 | +0.8% |
+| Level 24, the tree full | 3.38, 2.72, 2.76 | 2.95 | 3.23, 2.65, 2.69 | 2.86 | -3.3% | 3.31, 2.73, 2.76 | 2.93 | -0.7% |
+| Field Medicine maxed | 1.11, 1.00, 1.09 | 1.07 | 1.25, 1.15, 1.08 | 1.16 | +8.7% | 1.31, 1.18, 1.11 | 1.20 | +12.5% |
+| Quick March maxed | 1.31, 1.11, 1.19 | 1.20 | 1.35, 1.25, 1.17 | 1.26 | +4.4% | 1.40, 1.27, 1.19 | 1.29 | +6.9% |
+| Caches opened | 346, 344, 342 | 344 | 198, 280, 244 | 241 | -30.0% | 194, 273, 245 | 237 | -31.0% |
+
+A first area, guardian or level was allowed to move by 4% on the mean of the three seeds, an upgrade maxed by 10%.
+The missing Trapspotter costs the caches behind hidden cracks, near a third of all a headless run opens, and the
+tripwires' gold, and hurts the party each time one springs. What it delays most is what is bought early with that
+gold (Field Medicine, Quick March). The natural's quicker work gives a good part of it back. One seed is another
+draw, as after spec 308: seed 1 came to the Clay Colossus 11% later. The Deep Maw fell within the 20 hours only on
+seed 3 before (13.31 hours) and on seeds 2 and 3 now (13.19 and 12.90).
+
+The Camp comes later with it. By the same flags with `--recruit --rotate --gather --works` over 2,700 game minutes,
+against the bands of "After spec 260", and with what a cache pays of its area's resource
+(`SidePathRules.CACHE_DROPS`) tried at other values:
+
+| `CACHE_DROPS` | The kiln built (7 to 12 h) | Mean | The Beacon's footing (12 to 25 h) | Mean |
+|---|---|---|---|---|
+| 3, before this change | 10, 10, 8 | 9.33 | 18, 16, 16 | 16.67 |
+| **3, now** | 12, 10, 12 | **11.33** | 20, 22, 22 | **21.33** |
+| 2 | 12, 8, 8 | 9.33 | 24, 18, 20 | 20.67 |
+| 4 | 14, 10, 10 | 11.33 | 26, 22, 20 | 22.67 |
+| 5 | 10, 10, 12 | 10.67 | 20, 20, 22 | 20.67 |
+| 7 | 16, 10, 8 | 11.33 | 24, 20, 16 | 20.00 |
+| 10 | 12, 10, 16 | 12.67 | 20, 18, 24 | 20.67 |
+
+So the kiln is 2 hours later and the footing 4.7, both still in their bands, and the number stayed at 3: a richer
+cache brings neither back. The player looks every two hours, so one look on one seed moves a mean by 0.67. "After
+spec 260" says both are set by the gold held between hours 6 and 14, which more resource only helps to spend on
+ranks; that was not traced here. Caches paying more gold (9 and 11 kills instead of 6) did no better.

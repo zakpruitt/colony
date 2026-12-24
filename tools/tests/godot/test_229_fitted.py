@@ -29,7 +29,8 @@ ROTATE_STAGE = 8
 # R6's windows in real hours, each milestone's path in the summary's milestones.
 WINDOWS = {
     ("area_opened", "claypits"): (0.25, 0.45),
-    ("area_opened", "old_crypt"): (1.6, 2.5),
+    # 2.5 until spec 310, whose starting four go without one of the five skills.
+    ("area_opened", "old_crypt"): (1.6, 2.6),
     ("tree_full", None): (2.2, 3.8),
     ("area_opened", "ember_deep"): (5.0, 7.5),
     ("guardian_beaten", "ember_deep"): (12.5, 18.0),

@@ -22,19 +22,20 @@ const GUARDIAN_DEPTH: int = 5
 ## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
 ## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
 ## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
+## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
 const RECORDED_HASHES: Dictionary = {
 	7:
 	[
 		3089225008,
 		3590939688,
-		2598721592,
-		3765903131,
-		3449202112,
-		2932168932,
-		1719115958,
-		692840547,
-		3441451043,
-		1995585173
+		3474988650,
+		772279542,
+		283313811,
+		2234886964,
+		2554942285,
+		3345056512,
+		211605173,
+		705272856
 	],
 	39:
 	[
@@ -43,11 +44,11 @@ const RECORDED_HASHES: Dictionary = {
 		231476141,
 		2044506388,
 		2888492190,
-		3437927647,
-		2374551936,
-		1390006725,
-		3287350436,
-		1440109381
+		4015171969,
+		256370421,
+		2840644139,
+		1964314066,
+		2387482882
 	],
 }
 

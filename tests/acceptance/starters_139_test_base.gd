@@ -51,8 +51,8 @@ const NUMBERS: Dictionary[StringName, Dictionary] = {
 		"heal_power": 0,
 		"health_per_level": 8,
 		"damage_per_level": 2,
-		"microskills": [&"lockpicker", &"trapspotter"],
-		"microskill_levels": [2, 6],
+		"microskills": [&"lockpicker"],
+		"microskill_levels": [2],
 	},
 	&"mage":
 	{

@@ -184,7 +184,7 @@ func test_r2_every_worker_works_at_the_prop() -> void:
 	assert_ne(signf(lead.position.x - prop), signf(second.position.x - prop), "one each side")
 	assert_eq(_facing(CLERIC), signi(roundi(prop - lead.position.x)), "the lead faces the prop")
 	assert_eq(_facing(SECOND_CLERIC), signi(roundi(prop - second.position.x)), "so does the second")
-	for i: int in 150:
+	for i: int in 110:  # short of the prayer that ends the mending
 		_play_frame()
 	assert_true(_working(), "still working")
 	assert_eq(swings.keys().size(), 2, "only the workers work: %s" % [swings.keys()])

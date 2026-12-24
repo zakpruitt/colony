@@ -2,8 +2,9 @@ extends ColonyTest
 ## Spec 031: the away report tells the whole story. The replays here run an [AwayReplay] on a
 ## simulation loaded from a save held in memory, so no test reads or writes a save file.
 
-## Ticks the saved game has played before it was saved, and the time away replayed.
-const PLAYED_TICKS: int = 3000
+## Ticks the saved game has played before it was saved (few enough that a skill is still to be
+## learned), and the time away replayed.
+const PLAYED_TICKS: int = 600
 const AWAY_SECONDS: float = 3600.0
 
 ## One hour's replay and the same hour stepped by hand, shared by R1 and R2.

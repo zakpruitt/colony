@@ -38,7 +38,7 @@ const QUEST_OF: Dictionary[StringName, StringName] = {
 	&"microskill_learned": &"rune_stone",
 }
 const QUEST_DEPTH: int = 2
-## The level of the heroes in the quest moments (all four can then do every quest), and the
+## The level of the heroes in the quest moments (each has then learned its skill), and the
 ## deepest depth searched for a quest.
 const QUEST_LEVEL: int = 6
 const QUEST_SEARCH: int = 40
@@ -48,7 +48,7 @@ const QUEST_WORK_LEFT: float = 4.0
 const QUESTS_DONE: Array[StringName] = [
 	&"quest_chest", &"quest_door", &"quest_stone", &"quest_wire", &"two_clerics"
 ]
-## The rogue's id, and the level of its first microskill.
+## The rogue's id, and the level it learns its microskill at.
 const ROGUE: int = 2
 ## The hero that falls in the camp moment's fight (the mage) and gets up at the camp.
 const FALLS: int = 3
@@ -260,8 +260,10 @@ func _begin_quest(current: StringName) -> void:
 	for hero: Hero in sim.party.heroes:
 		_set_level(hero, QUEST_LEVEL)
 	var rogue: Hero = sim.party.hero(ROGUE)
+	# No starting class has a natural eye for traps: the rogue is given it to disarm one.
+	rogue.skill = &"trapspotter" if current == &"quest_wire" else rogue.def().natural_skill()
 	if current not in QUESTS_DONE:
-		# Nobody else picks locks or spots traps: at level 1, neither does the rogue.
+		# Nobody else picks locks: at level 1, neither does the rogue.
 		_set_level(rogue, 1)
 	if current == &"microskill_learned":
 		# One XP short of level 2, and Lockpicker: the rune stone's XP pays for it.
@@ -304,8 +306,8 @@ func _begin_refill(_current: StringName) -> void:
 	stand_before(_refill_room, ROOM_APPROACH)
 
 
-## A side path: the party a few steps short of one, able to open its gate, or, for the sealed
-## gate's moment, with the heroes who would learn its microskill back at level 1.
+## A side path: the party a few steps short of one, able to open its gate (the rogue if nobody
+## else is), or, for the sealed gate's moment, those who would learn its skill at level 1.
 func _begin_gate(current: StringName) -> void:
 	settle_now()
 	var sim: Simulation = main.simulation
@@ -317,9 +319,14 @@ func _begin_gate(current: StringName) -> void:
 			var full: bool = SidePathRules.is_full(sim.expedition, depth, index)
 			if not full or (sealed and gate.id == SOON_OPENED):
 				continue
+			var held: bool = false
 			for hero: Hero in sim.party.heroes:
-				var learns: bool = hero.def().microskills.has(gate.microskill)
+				hero.skill = hero.def().natural_skill()
+				var learns: bool = hero.skill == gate.microskill
+				held = held or learns
 				_set_level(hero, 1 if sealed and learns else GATE_LEVEL)
+			if not held and not sealed:
+				sim.set_skill(ROGUE, gate.microskill)
 			sim.set_auto_push(false)
 			cut_to_depth(depth, depth)
 			settle_now()

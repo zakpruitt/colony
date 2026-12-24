@@ -80,6 +80,7 @@ enum Kind {
 	TRADER_CAME,
 	TRADER_LEFT,
 	TRADE_DONE,
+	SKILL_CHOSEN,
 }
 
 var kind: Kind
@@ -97,6 +98,8 @@ var target_id: int = -1
 ## with [member source_id] the guardian's combatant id.
 ## For MICROSKILL_LEARNED: the hero's level, with [member source_id] the hero and
 ## [member target_id] the microskill's position in [method Content.microskill_ids].
+## For SKILL_CHOSEN: 0, with [member source_id] the hero and [member target_id] the skill's
+## position in [method Content.microskill_ids].
 ## For QUEST_STARTED and QUEST_DONE: the work in ticks, or the gold or XP given,
 ## with [member source_id] the worker and [member target_id] the quest's position in
 ## [method Content.quest_ids]. For QUEST_MISSED: the needed microskill's position,

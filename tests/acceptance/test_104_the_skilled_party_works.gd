@@ -10,8 +10,8 @@ const QUEST_SECONDS: Dictionary[StringName, float] = {
 	&"stuck_door": 14.0,
 	&"rune_stone": 14.0,
 }
-## A 12-second quest's ticks with 1, 2 and 3 workers.
-const TWELVE_SECOND_TICKS: Array[int] = [120, 89, 71]
+## A 12-second quest's ticks with 1, 2 and 3 clerics, each a natural mender (spec 310).
+const TWELVE_SECOND_TICKS: Array[int] = [96, 65, 49]
 const KNIGHT_ID: int = 1
 ## The clerics' ids: the starting party's cleric, then the ones added.
 const FIRST_CLERIC: int = 4
@@ -166,7 +166,7 @@ func test_r2_every_able_hero_works() -> void:
 	started = _one(events, SimEvent.Kind.QUEST_STARTED, "one cleric dead")
 	if started != null:
 		assert_eq(started.source_id, 5, "the living cleric works")
-		assert_eq(started.amount, QuestWork.work_ticks(Content.quest(QUEST), 1), "alone")
+		assert_eq(started.amount, TWELVE_SECOND_TICKS[0], "alone")
 	done = _one(events, SimEvent.Kind.QUEST_DONE, "one cleric dead")
 	if done != null:
 		assert_eq(done.source_id, 5)
@@ -208,7 +208,6 @@ func test_r3_helpers_shorten_the_work() -> void:
 	for i: int in TWELVE_SECOND_TICKS.size():
 		var count: int = i + 1
 		var expected: int = TWELVE_SECOND_TICKS[i]
-		assert_eq(QuestWork.work_ticks(def, count), expected, "%d workers" % count)
 		var sim: Simulation = _party_before_wanderer(_menders(count))
 		if sim == null:
 			return
@@ -222,8 +221,13 @@ func test_r3_helpers_shorten_the_work() -> void:
 	assert_eq(QuestWork.HELPER_SHARE, 0.35)
 	var quick: QuestDef = def.duplicate()
 	quick.work_seconds = 0.01
-	assert_eq(QuestWork.work_ticks(quick, 1), 1, "at least one tick")
-	assert_eq(QuestWork.work_ticks(quick, 4), 1, "however many help")
+	assert_eq(QuestWork.work_ticks(quick, 1.0), 1, "at least one tick")
+	assert_eq(QuestWork.work_ticks(quick, 4.0), 1, "however quick the work")
+	# Helpers alone, none of them a natural: the pace before the natural's share.
+	var helpers: Array[Hero] = []
+	for pace: float in [1.0, 1.35, 1.7]:
+		helpers.append(Hero.new(helpers.size() + 1, Content.hero_class(&"knight")))
+		assert_almost_eq(QuestWork.pace(helpers, def.microskill), pace, 0.0001, "helpers alone")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -303,8 +307,8 @@ func test_r5_the_reward_does_not_depend_on_workers() -> void:
 		assert_eq(_gate_started[0].source_id, opener, "the lowest id opens it, alone")
 		assert_eq(
 			_gate_started[0].amount,
-			Combatant.seconds_to_ticks(gate.work_seconds),
-			"in the gate's own seconds, though another could help"
+			QuestWork.work_ticks(gate, 1.0 + QuestWork.NATURAL_SHARE),
+			"at one natural's pace, though another could help"
 		)
 	var twins: int = 0
 	for hero: Hero in holder[0].party.heroes:

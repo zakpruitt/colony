@@ -10,12 +10,11 @@ const MICROSKILLS: Array = [
 	[&"strongarm", &"knight", 3, "Forces what is stuck"],
 	[&"mender", &"cleric", 3, "Patches up strangers"],
 	[&"runereader", &"mage", 4, "Reads old runes"],
-	[&"trapspotter", &"rogue", 6, "Sees a trap before it sees you"],
+	[&"trapspotter", &"ranger", 4, "Sees a trap before it sees you"],
 ]
-## The classes that are recruited, not started with, and the microskill each learns at a level
-## (spec 117): [microskill, class, level].
+## The other classes that are recruited, not started with, and the microskill each learns at a
+## level (spec 117): [microskill, class, level].
 const RECRUITED_LEARNERS: Array = [
-	[&"trapspotter", &"ranger", 4],
 	[&"runereader", &"bard", 4],
 	[&"lockpicker", &"tinker", 3],
 	[&"mender", &"witch_doctor", 4],
@@ -28,9 +27,9 @@ const QUESTS: Array = [
 	[&"rune_stone", &"runereader", QuestDef.Reward.XP, 2.0, 0.0],
 	[&"tripwire", &"trapspotter", QuestDef.Reward.GOLD, 1.0, 0.2],
 ]
-## Hero ids of the starting party, by class.
+## Hero ids of the starting party, by class, and of the ranger who stands in for its rogue.
 const HERO_OF_CLASS: Dictionary[StringName, int] = {
-	&"knight": 1, &"rogue": 2, &"mage": 3, &"cleric": 4
+	&"knight": 1, &"rogue": 2, &"mage": 3, &"cleric": 4, &"ranger": 2
 }
 ## A reward "worth N kills" is within this share of N times a kill's mean value at that depth.
 const KILL_SLACK: float = 0.25
@@ -100,6 +99,14 @@ func _work_out(sim: Simulation, ticks: Array[int]) -> Array[SimEvent]:
 	return events
 
 
+## The hero of [param class_id] in [param party]: its own, or one put in the rogue's place.
+func _learner_in(party: Party, class_id: StringName) -> Hero:
+	var id: int = HERO_OF_CLASS[class_id]
+	if not Party.STARTING_CLASSES.has(class_id):
+		return stand_in(party, class_id, id - 1)
+	return party.hero(id)
+
+
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -151,7 +158,7 @@ func test_r1_microskills() -> void:
 		var id: StringName = row[0]
 		var class_id: StringName = row[1]
 		var level: int = row[2]
-		var hero: Hero = party.hero(HERO_OF_CLASS[class_id])
+		var hero: Hero = _learner_in(party, class_id)
 		_set_level(hero, level - 1)
 		assert_false(hero.has_microskill(id), "not %s at level %d" % [id, level - 1])
 		assert_false(hero.microskills().has(id))
@@ -160,8 +167,9 @@ func test_r1_microskills() -> void:
 		assert_true(hero.microskills().has(id))
 		_set_level(hero, level + 5)
 		assert_true(hero.has_microskill(id), "%s above level %d" % [id, level])
+	party = Party.new()
 	_set_level(party.hero(2), 6)
-	assert_eq(party.hero(2).microskills(), [&"lockpicker", &"trapspotter"] as Array[StringName])
+	assert_eq(party.hero(2).microskills(), [&"lockpicker"] as Array[StringName])
 	_set_level(party.hero(2), 1)
 	assert_eq(party.hero(2).microskills(), [] as Array[StringName], "a level-1 rogue has none")
 
@@ -216,7 +224,7 @@ func _with_and_without(row: Array) -> void:
 	if sim == null:
 		return
 	var worth: Vector2 = _kill_value(_quest_at.x)
-	_set_level(sim.party.hero(HERO_OF_CLASS[learner_class]), learner_level)
+	_set_level(_learner_in(sim.party, learner_class), learner_level)
 	var gold_before: int = sim.party.gold
 	var xp_before: Dictionary[int, int] = {}
 	for hero: Hero in sim.party.heroes:
@@ -335,7 +343,9 @@ func test_r4_the_party_does_it() -> void:
 	assert_eq(e.work.worker_id(), 2, "the lowest hero id with the microskill leads")
 	assert_almost_eq(e.work.progress(), 0.0, 0.001)
 	var x_working: float = e.x
-	var work_ticks: int = QuestWork.work_ticks(def, 2)  # both lockpickers work
+	# Both rogues work, each in its class's own skill.
+	var able: Array[Hero] = [sim.party.hero(2), front]
+	var work_ticks: int = QuestWork.work_ticks(def, QuestWork.pace(able, def.microskill))
 	for i: int in work_ticks / 2:
 		sim.step()
 	assert_almost_eq(e.work.progress(), float(work_ticks / 2) / work_ticks, 0.001, "half way")
@@ -471,7 +481,9 @@ func test_r6_events() -> void:
 	if started.size() == 1:
 		assert_eq(started[0].source_id, 3, "the worker")
 		assert_eq(started[0].target_id, quests.find(&"rune_stone"), "the quest's position")
-		assert_eq(started[0].amount, QuestWork.work_ticks(Content.quest(&"rune_stone"), 1))
+		var stone: QuestDef = Content.quest(&"rune_stone")
+		var alone: float = QuestWork.pace([sim.party.hero(3)], stone.microskill)
+		assert_eq(started[0].amount, QuestWork.work_ticks(stone, alone))
 	var ticks: Array[int] = [0]
 	events = _work_out(sim, ticks)
 	var done: Array[SimEvent] = _of_kind(events, SimEvent.Kind.QUEST_DONE)
