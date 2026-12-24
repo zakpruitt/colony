@@ -20,8 +20,9 @@ nothing in `sim/` or `data/` changes.
   grows on it, and motes are drawn in toward it, stronger as the landing nears. A plain strike shows
   none of this.
 - **R2. The floor says where it will land.** Through the wind-up a mark in the area's light grows on
-  the floor under what the move will hit, full at the landing: under each hero in reach for Royal Slam
-  and Quake, under the one hero aimed at for Grave Chill, a band across all the heroes for Ember Breath.
+  the floor under what the move will hit, full at the landing: under each hero the move will
+  hit, as the move's data says (today: those in reach for Royal Slam, every hero for Quake and Grave
+  Chill), and one band across all the heroes for Ember Breath.
   The mark follows a hero who moves.
 - **R3. The boss bar counts it in.** While the wind-up runs, the boss bar shows the move's name and a
   thin strip that fills over the wind-up, in the plate's own height (the plate does not grow; the time
@@ -33,7 +34,7 @@ nothing in `sim/` or `data/` changes.
     up a few pixels and lands, the camera shakes once.
   - Quake: a crack runs along the floor from the guardian through the heroes, dust rises along it, the
     camera shakes for the length of the stun.
-  - Grave Chill: a pale shaft falls on the one hero, frost motes hang on it for as long as the
+  - Grave Chill: a pale shaft falls on each hero hit, and frost motes hang on each for as long as its
     weakening lasts.
   - Ember Breath: a sweep of embers from the guardian's mouth across the heroes, each one burning
     keeps small embers for as long as the burn lasts.
