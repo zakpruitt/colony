@@ -979,7 +979,8 @@ loads on either with the same progress.
   `check`, each step after the commands, ends it on a level of the lowest of the four, after
   `Expedition.WARY_SECONDS`, in another area or with the guardian dead; `PendingOrders.apply` ends it on
   any guardian order. `WARY_BEGAN` and `WARY_ENDED` carry the guardian's stage. It is not saved, and it is
-  a part of the state hash only while it holds, so a run that is never beaten hashes as before. The goal
+  a part of the state hash only while it holds, so a run that is never beaten hashes as before. Its
+  `left`, outside the hash, is what the guardian had left when that fight ran out of time. The goal
   for that guardian (`Goals._guardian_goal`) says why and the time left by the wall clock. The level
   a guardian is said to want (that goal's count, the defeat note's reason) is
   `Goals.guardian_level(area, stage)`: the area's `AreaDef.guardian_level`, measured, plus the
@@ -1643,7 +1644,11 @@ refused while `Expedition.battle` is set, and leaves paragon points alone. Event
 (from `Expedition._give_xp`, beside the `LEVEL_UP` that earned it), `TALENT_TAKEN` (with `ability_id`),
 `PARAGON_SPENT`, `TALENTS_RESET`. Auto-buy never spends a point. When the expedition's 90-second limit
 ends a fight, it calls `Battle.end()` first, so every status ends with its event and no monster goes back
-to its chamber carrying one. `AbilityDef.Condition.OTHER_ALLY_BELOW` is `ALLY_BELOW` without the fighter
+to its chamber carrying one. A wipe from such a fight says so: `PARTY_WIPED` has `flag` set and in `amount`
+the monsters' health left, in thousandths of all of theirs together (`LastWipe.left_at_limit`, read before
+the loss heals them); every other wipe carries false and 0. `Expedition.last_wipe` (`LastWipe`) keeps the same of
+the last wipe, unhashed and unsaved, for a view that did not hear it (the place plate after time away). Every view that tells a defeat words it by one of
+them (the share by `DefeatNote.share_text`). `AbilityDef.Condition.OTHER_ALLY_BELOW` is `ALLY_BELOW` without the fighter
 itself (no ability uses it now). A use is an `ABILITY_USED` with the fighter as source, strike boosts
 included; `Battle.record_use` sends it and counts it in `Combatant.uses` (cleared by `reset_abilities`).
 `TalentSpender` (`tools/godot/`) is the headless run's way of spending (`dev.py sim --spend-talents`):

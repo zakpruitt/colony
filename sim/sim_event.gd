@@ -90,7 +90,9 @@ var target_id: int = -1
 ## wind-up in ticks for ATTACK_STARTED. For the expedition's events: the chamber
 ## index (ENCOUNTER_STARTED, ENCOUNTER_ENDED), XP or gold gained, the new level
 ## (LEVEL_UP), or the depth (DEPTH_CHANGED, PARTY_REVIVED, STABLE_DEPTH_REACHED,
-## TARGET_DEPTH_CHANGED). For UPGRADE_BOUGHT: the new rank, with [member source_id]
+## TARGET_DEPTH_CHANGED). For PARTY_WIPED: the monsters' health left, in thousandths of their
+## maximum together, at least 1 after a fight lost to the time limit; 0 unless [member flag].
+## For UPGRADE_BOUGHT: the new rank, with [member source_id]
 ## the upgrade's position in [method Content.upgrade_ids]. For GUARDIAN_SLAIN: the depth,
 ## with [member source_id] the guardian's combatant id.
 ## For MICROSKILL_LEARNED: the hero's level, with [member source_id] the hero and
@@ -164,6 +166,7 @@ var target_id: int = -1
 ## [member target_id] the trade's place in [method Content.trade_ids].
 var amount: int = 0
 ## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
+## "the fight reached the time limit with a hero standing" for PARTY_WIPED;
 ## "a hazard sprang" for QUEST_MISSED; "a shield absorbed it" for MISSED.
 var flag: bool = false
 ## The [AbilityDef] id for ABILITY_STARTED, ABILITY_USED and STATUS_BEGAN (the ability that put

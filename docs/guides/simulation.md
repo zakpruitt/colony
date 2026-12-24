@@ -76,10 +76,17 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   spec's own. In a failed CI job read the whole "Run Summary": it lists every failure, one script after another.
 - **A guardian's fight is a race, not a brawl.** With the parties the game sends, nobody falls to a guardian;
   a loss is the 90-second limit. So making its blows a quarter lighter (measured) moves no milestone, while
-  anything that costs the party its own (a slow, a stun, a weaken) does, and by jumps: a party that just misses comes back ten game minutes or a level later, so 2% less damage
-  dealt moved the Bone Lord by 10% of its hour on one seed and 0% on another. Read a change on the mean of
-  seeds 1 to 3, end the run with `--stop-beaten=ember_deep`, and leave the summary's `guardians` to say how
-  much of what the heroes took was the signature's.
+  anything that costs the party its own (a slow, a stun, a weaken) does, and by jumps: a party that just
+  misses comes back ten game minutes or a level later, so 2% less damage dealt moved the Bone Lord by 10% of
+  its hour on one seed and 0% on another. Read a change on the mean of seeds 1 to 3, end
+  the run with `--stop-beaten=ember_deep`, and leave the summary's `guardians` to say how much of what the
+  heroes took was the signature's.
 - **A signature's `reach` is a plain strike's (1.5), not `anywhere`.** Its effects reach the whole room either
   way. In 60 staged fights of a level-29 party, Grave Chill with `anywhere` cost the party 1% more of its damage
   than the same move with a reach; why was not found, so measure before setting it.
+- **How a fight was lost is on `PARTY_WIPED`** (`flag`: the time limit; `amount`: the monsters' health left, in
+  thousandths), and `Expedition.last_wipe` keeps it for a view that did not hear it; never worked out by a view: by then the survivors are healed and the battle is gone. A
+  level-1 to 8 party mostly loses to a guardian on time, so a test of a lost guardian fight that wants the
+  heroes fallen puts them at 0 health itself (`HudFixture._lose_next_fight`).
+- **`Chambers.monsters_in` answers nothing for the chamber being fought in**, `ENCOUNTER_STARTED` included: who
+  is in the fight is `Expedition.battle.monsters`, the dead among them.
