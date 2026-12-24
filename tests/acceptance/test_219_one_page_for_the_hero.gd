@@ -148,13 +148,15 @@ func test_r1_two_tabs() -> void:
 	main.hud.advance(STEP)
 	assert_true(shown.is_open(), "the goal opens the knight's window")
 	assert_eq(shown.pages.chosen(), HeroWindow.Page.HERO, "on Hero")
-	# A skill learned shows on Hero: its card bursts there.
+	# A skill learned shows on Hero: its slot bursts there.
 	set_level_keeping_health(knight, 3)
 	var index: int = Content.microskill_ids().find(&"strongarm")
 	_fresh_event(main, SimEvent.Kind.MICROSKILL_LEARNED, knight, index, 3)
 	var card: HeroSkillsTab.Card = _card_of(shown, &"strongarm")
 	assert_true(card != null and card.learned, "the card shows it learned")
-	assert_true(main.ui.moment.is_bursting(card.slot), "and bursts on Hero")
+	assert_true(
+		main.ui.moment.is_bursting(shown.skills.slot_of(&"strongarm")), "its slot bursts on Hero"
+	)
 
 
 # --- R2 ------------------------------------------------------------------------

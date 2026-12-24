@@ -349,7 +349,7 @@ func test_r8_the_game_shows_the_held_skill() -> void:
 	var card: HeroSkillsTab.Card = shown.skills.cards[0]
 	assert_eq(card.skill, picker, "the held skill's")
 	assert_eq(card.name_label.text, "Lockpicker", "by its name")
-	assert_eq(card.picture.texture, UiIcon.picture(&"lockpicker"), "its picture")
+	assert_eq(shown.skills.slot_of(&"lockpicker").state(), UiIcon.State.OWNED, "its slot")
 	assert_true(card.answers_label.text.contains("Locked Chest"), "the quests it answers")
 	assert_false(card.answers_label.text.contains("Stuck Door"), "and not the other's")
 	assert_eq(shown.readout.line(&"microskills"), "Lockpicker, level 3", "at the class's level")
@@ -385,7 +385,7 @@ func test_r8_the_game_shows_the_held_skill() -> void:
 	_choose(sim, {KNIGHT: &"mender"})
 	play.call()
 	assert_eq(shown.readout.line(&"microskills"), "Mender: Patches up strangers", "had at once")
-	assert_eq(card.picture.texture, UiIcon.picture(&"mender"), "in its picture")
+	assert_eq(shown.skills.slot_of(&"mender").state(), UiIcon.State.OWNED, "in its slot")
 	assert_eq(frame.marker.count, points, "nothing new on the frame")
 	journal = "\n".join(PackedStringArray(main.hud.journal.lines()))
 	assert_false(journal.contains("Mender"), "and nothing learned: %s" % journal)

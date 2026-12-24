@@ -491,7 +491,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   class's moves would leave the scene (`HeroFigure.reach_of`, worked out once a class, sheet and
   hat on a copy, about 5 ms, as the figure is first put on). Its processing is off: only
   `HeroPage.refresh`, which runs while the window is open on Hero, moves it and its life, sparks and
-  cloth. `hero_actions.gd` tells which ability the mouse is over (`pointed`), and `HeroFigure.point`
+  cloth. `HeroSkillsTab` is where a skill is chosen (spec 313): `HeroSkillRow`'s five slots, whose click
+  calls `Simulation.set_skill` and pops the slot, over the one `Card` of the skill held and the line of
+  those no hero going down holds. Nothing is told between windows: each reads the held skills at its
+  own `refresh` and rewords on a change. `hero_actions.gd` tells which ability the mouse is over (`pointed`), and `HeroFigure.point`
   plays that ability's move with the lead, pace and grip `FightMoves` gives it in a fight.
   The scenery (`hero_landscape.gd`) is drawn on resize or reveal and shared with the heads in
   `HeroAbilitiesTab`. Shortcuts select that page and briefly mark a head. Only the tree handles

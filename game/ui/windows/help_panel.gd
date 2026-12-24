@@ -15,7 +15,7 @@ extends WindowContent
 
 ## What the game is about, a short sentence a topic, and each topic's word before it, in order.
 const IDEA: Array[String] = [
-	"Explores on its own, even while the game is closed. Skills unlock quests.",
+	"Explores on its own, even while the game is closed. Skills unlock quests; pick one a hero.",
 	"A stage held a while turns stable; a wipe returns to the last safe stage.",
 	"Gold buys upgrades, every fifth rank a milestone; new areas open works to build.",
 	"Recruit in the Camp's Heroes tab, and choose who's Going down.",
@@ -24,7 +24,7 @@ const IDEA: Array[String] = [
 const TOPICS: Array[String] = ["Party", "Stages", "Camp", "Heroes", "Abilities"]
 const TITLE: String = "Help"
 const FOOTER: String = (
-	"Click a hero for its stats, talents and looks." + " Point at anything for a hint."
+	"Click a hero for its stats and talents, and to pick its skill and looks." + " Point at anything for a hint."
 )
 ## The least width of a key's column (wider to hold the widest cap and a gap after it) and the
 ## width of what it does, in UI pixels; the gap between the two halves.
