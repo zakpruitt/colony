@@ -1,0 +1,136 @@
+class_name QuakeLook
+extends GuardianLook
+## Quake: a crack runs along the floor from the Colossus through every hero, light in it, dust
+## rising along it. The camera shakes for as long as the stun it leaves lasts, or once when it
+## stuns nobody.
+
+const SHAKE: float = 4.0
+## Pixels the crack runs past the furthest hero, and the least it runs.
+const PAST: float = 26.0
+const LEAST: float = 70.0
+
+
+class Crack:
+	extends FxMove
+
+	const RUN: float = 0.22
+	const CLOSES: float = 0.3
+	## The least it stays open.
+	const OPEN: float = 0.7
+	## Pixels a stretch of it runs before it turns, and how far it strays up and down the floor.
+	const STRETCH: int = 7
+	const STRAY: float = 2.0
+	## The light running along inside it: pixels a second, how often a run comes and how long it is.
+	const GLOW_RUNS: float = 60.0
+	const GLOW_EVERY: int = 12
+	const GLOW_LONG: int = 7
+	const DUSTS: int = 20
+	const DUST_SECONDS: float = 0.7
+	const DUST_RISE: float = 24.0
+	## The shake kept up while it lasts.
+	const TREMOR: float = 2.4
+
+	## Seconds the camera goes on shaking.
+	var tremor: float = 0.0
+	var length: float = 0.0
+
+	var _light: DeepglowTone
+	var _dusts: PackedColorArray = []
+	var _way: float = 1.0
+	var _camera: WorldCamera
+	## The row each stretch turns at, and how long the branch there is (0 for none, below 0 up).
+	var _rows: PackedFloat32Array = []
+	var _branches: PackedFloat32Array = []
+
+	func open(
+		at: Vector2, way: float, long: float, light: DeepglowTone, ramp: PackedColorArray
+	) -> void:
+		position = at
+		_way = way
+		length = long
+		_light = light
+		_dusts = [ramp[6], ramp[5], ramp[7]]
+		lie_low()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 307
+		for i: int in ceili(long / STRETCH) + 1:
+			_rows.append(1.0 + roundf(rng.randf_range(-STRAY, STRAY)))
+			var branch: float = rng.randf_range(3.0, 7.0)
+			_branches.append(branch * (1.0 if i % 4 == 1 else -1.0) if i % 2 == 1 else 0.0)
+
+	## The camera shakes through [param camera] for [param seconds].
+	func shake_for(camera: WorldCamera, seconds: float) -> void:
+		_camera = camera
+		tremor = maxf(tremor, seconds)
+
+	func advance(delta: float) -> bool:
+		age += delta
+		if age < tremor and _camera != null:
+			_camera.shake(TREMOR)
+		queue_redraw()
+		return age < maxf(tremor, OPEN) + CLOSES
+
+	func _draw() -> void:
+		_begin_draw()
+		var far: float = length * DrawerMath.ease_out(age / RUN)
+		var left: float = maxf(tremor, OPEN) + CLOSES - age
+		var open_by: float = clampf(left / CLOSES, 0.0, 1.0)
+		for i: int in _rows.size() - 1:
+			var from: float = i * STRETCH
+			if from >= far:
+				break
+			var wide: float = lerpf(4.0, 2.0, from / length) * open_by
+			_stretch(i, from, minf(STRETCH, far - from), wide)
+		for i: int in DUSTS:
+			var place: float = fposmod(i * 0.618034, 1.0) * length
+			if place > far:
+				continue
+			var run: float = fposmod(age / DUST_SECONDS + i * 0.381966, 1.0)
+			if run > age / DUST_SECONDS or age - run * DUST_SECONDS > maxf(tremor, OPEN):
+				continue  # not risen yet, or it would have risen after the shaking
+			var size: float = roundf(lerpf(5.0, 1.0, run))
+			var at := Vector2(
+				_way * place + sin(i * 2.3) * 4.0 * run,
+				-DUST_RISE * run * (0.5 + 0.5 * fposmod(i * 0.7, 1.0))
+			)
+			var colour: Color = _dusts[i % _dusts.size()]
+			_block(at - Vector2(size, size) / 2.0, Vector2(size, maxf(size - 1.0, 1.0)), colour)
+
+	## The [param i]th stretch, [param long] pixels of it drawn, [param wide] pixels open: light
+	## at its lips and running along the black inside it, and its branch.
+	func _stretch(i: int, from: float, long: float, wide: float) -> void:
+		for x: int in int(long):
+			var row: float = roundf(lerpf(_rows[i], _rows[i + 1], float(x) / STRETCH))
+			var at := Vector2(_way * (from + x), row - floorf(wide / 2.0))
+			_block(at + Vector2(0, -1), Vector2(1.0, roundf(wide) + 2.0), _light.dim)
+			if wide >= 1.0:
+				_block(at, Vector2(1.0, roundf(wide)), Color.BLACK)
+			if wide >= 2.0 and int(from + x + age * GLOW_RUNS) % GLOW_EVERY < GLOW_LONG:
+				_block(at + Vector2(0, roundf(wide) - 1.0), Vector2.ONE, _light.colour)
+		var branch: float = _branches[i]
+		if branch != 0.0 and long >= STRETCH and wide >= 1.0:
+			var down: float = signf(branch)
+			for j: int in int(absf(branch)):
+				var at := Vector2(
+					_way * (from + j * 1.5), _rows[i] + down * (1.0 + floorf(j * 0.5))
+				)
+				_block(at, Vector2(2, 1), _light.colour if j < 3 else _light.dim)
+
+
+var _crack: Crack
+
+
+func _land(sprite: CharacterSprite) -> void:
+	var span: Vector2 = _span(sprite)
+	var way: float = 1.0 if span.y >= -span.x else -1.0
+	var far: float = maxf(maxf(-span.x, span.y) + PAST, LEAST)
+	var ramp: PackedColorArray = Deepglow.ramp(_world.simulation.expedition.place)
+	_crack = Crack.new()
+	_crack.open(sprite.position, way, far, _light, ramp)
+	_show_landing(_crack, "QuakeCrack")
+	_world.camera.shake(SHAKE)
+
+
+func _leave(event: SimEvent) -> void:
+	if event.status == AbilityEffect.Status.STUNNED and _world.fx.has(_crack):
+		_crack.shake_for(_world.camera, GamePace.real_of_ticks(event.amount))

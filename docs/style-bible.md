@@ -1244,7 +1244,11 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   an even fall to nothing at the limit (none in the first tenth): `faint` while the health is left of it,
   `gold` while it is right of it, the fill between the two then in the light's dim up to its white leading
   edge (which parts it from the trail). A fight that ran out of time flashes the time line `white` for
-  0.08 s; a guardian that won keeps the health it was last seen with. As a guardian's fight begins the plate fades in over 0.12 s while
+  0.08 s; a guardian that won keeps the health it was last seen with. While the guardian winds its own
+  move up, the move's name, bold in `white`, stands in place of the guardian's, and two pixels under the
+  time line a strip 2 pixels tall and as wide (`BossBarView.count_rect`) fills on `mid` in the light's hot
+  until the blow; it flashes `white` for 0.14 s as the move lands, or empties in 0.2 s if it is lost, and
+  the plate is as it was. As a guardian's fight begins the plate fades in over 0.12 s while
   dropping 4 pixels to its place; as it ends (once the bar has emptied, on a kill) it fades out over
   0.2 s; while the world catches up it is simply there or gone. A still bar is not drawn again.
 - **The ticker** is one line on a small plain plate (`fill`, an `edge` border, no marks) just above the

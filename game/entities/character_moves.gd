@@ -19,7 +19,8 @@ extends RefCounted
 ## Squash and stretch: a body is a little taller in the air and shorter and wider when it lands.
 
 ## Seconds of recovery after the blow, per move; [constant HOP] and [constant CHEER] are the
-## view's own, played for a kill or crit and after a fight won.
+## view's own, played for a kill or crit and after a fight won, and so are [constant GATHER], a
+## guardian winding its move up, and [constant KNOCK], a hero thrown up by a blow on the floor.
 const RECOVER: Dictionary[StringName, float] = {
 	&"leap": 0.32,
 	&"spin": 0.3,
@@ -34,6 +35,8 @@ const RECOVER: Dictionary[StringName, float] = {
 	&"flourish": 0.35,
 	&"hop": 0.28,
 	&"cheer": 0.5,
+	&"gather": 0.35,
+	&"knock": 0.36,
 }
 ## Seconds of one cycle of each work pose ([member QuestDef.work_move]): one stroke of the work.
 const LOOPS: Dictionary[StringName, float] = {
@@ -48,6 +51,8 @@ const LOOP_EASE_IN: float = 0.2
 const KNEEL_DROP: float = 0.18
 const HOP: StringName = &"hop"
 const CHEER: StringName = &"cheer"
+const GATHER: StringName = &"gather"
+const KNOCK: StringName = &"knock"
 
 ## Pixels: how high a leap goes, how far forward it may come down, how far a dash gathers back
 ## and how far forward it streaks, how high a cast and a channel lift, a hop and a cheer rise.
@@ -60,6 +65,12 @@ const CHANNEL_LIFT: float = 6.0
 const SPIN_HOP: float = 3.0
 const HOP_HEIGHT: float = 5.0
 const CHEER_HEIGHT: float = 6.0
+const KNOCK_HEIGHT: float = 9.0
+## How much a gathering body swells, a share of its size, how far it leans back, in radians, and
+## from what share of its lead on it shudders.
+const GATHER_SWELL: float = 0.14
+const GATHER_LEAN: float = 0.09
+const GATHER_SHUDDERS: float = 0.6
 ## The share of a lead spent on the strike itself at its end (a swing, a throw, a thrust).
 const STRIKE_SHARE: float = 0.25
 ## Pixels from the feet to the toes and heels: a body turned lifts by this times the turn's sine,
@@ -497,6 +508,27 @@ func _pose_flourish(slot: Slot) -> void:
 func _pose_hop(slot: Slot) -> void:
 	var v: float = slot.after()
 	_add(Vector2(0.0, -HOP_HEIGHT * sin(PI * v)), 0.0, _bounce(v), {})
+
+
+## Swells and leans back over its lead, shuddering toward the end, and pitches forward on the blow.
+func _pose_gather(slot: Slot) -> void:
+	if slot.early():
+		var u: float = slot.before()
+		var k: float = 0.35 * _ease_out(u * 3.0) + 0.65 * u * u
+		var shudder: float = 0.0
+		if u > GATHER_SHUDDERS:
+			shudder = signf(sin(slot.time * 70.0)) * (0.5 if u < 0.85 else 1.0)
+		_add_body(Vector2(shudder, 0.0), -GATHER_LEAN * k, Vector2.ONE * (1.0 + GATHER_SWELL * k))
+		return
+	var left: float = 1.0 - smoothstep(0.0, 1.0, slot.after())
+	_add_body(Vector2(3.0 * left, 0.0), 0.08 * left, _squash(0.16 * left))
+
+
+## Thrown up off the floor, tipped back, and down again with a squash.
+func _pose_knock(slot: Slot) -> void:
+	var v: float = slot.after()
+	var air: float = sin(PI * minf(v / 0.8, 1.0))
+	_add_body(Vector2(-2.0 * air, -KNOCK_HEIGHT * air), -0.22 * air, _bounce(v))
 
 
 ## After a fight won: still until its turn (its lead), then a hop with the weapon raised.

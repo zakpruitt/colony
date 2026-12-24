@@ -402,6 +402,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   stand on it. How a guardian's fight stands against `Expedition.BATTLE_LIMIT_SECONDS` (the time left,
   the health an even pace would have left, both in words) is a `FightPace` the `BossBarView` holds: it
   reads the `Battle` each frame and keeps the last tick and health once the expedition lets the fight go.
+  The guardian's own move being wound up is a `MoveCount` beside it: its name and the share of the wind-up
+  gone by, read from the guardian's `pending_action` and `strike_tick`, and whether it landed (its `uses`
+  went up) or was lost.
   Spec 062 adds the rest of what the HUD shows: `GoalsView` (rows of `GoalRow`) under the
   place panel, drawing what the `Goals` node decides; `StageList` at the right edge under the purse,
   drawing what `DepthLadder` (a plain `RefCounted` of risks, marks and the target) works out; the
@@ -1299,7 +1302,8 @@ loads on either with the same progress.
   champion that fell, and the motes that follow and the coins that name it are drawn
   `ChampionEffects.GAINS_SCALE` times their size; its gold, the last of its kill's gains, ends it. The `Journal` writes `champion_line` for every `CHAMPION_SLAIN`, stale or not;
   `AwayReplay` counts them into `AwayReport.champions_slain`, a row under the kills. The showcase's
-  last moment is `ShowcaseChampion`'s.
+  last moment is `ShowcaseChampion`'s; the four before it, `ShowcaseGuardians`', put the party
+  before each guardian and make its move ready.
 - **Files belong to `game/`.** `SaveStore` (`game/save/save_store.gd`) is given its path (default
   `user://colony.save`). It writes JSON to `<path>.tmp` and renames it into place, keeping the previous save as
   `<path>.bak`; reading falls back to the backup, then to an empty dictionary, if a file is missing or damaged.
@@ -2490,6 +2494,18 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   name a look asks its drawer for (`find`, `keep`, `shape_of`, `height_of` and the rest), under the
   folder (`DRAWER_HELPERS` in `tools/dev.py`), and holds `ClassDrawer` to 17 public methods and each
   class's drawer to 12 (`CAPS`), so there is room to add to both.
+- **A guardian's move, drawn** (spec 307). `GuardianLooks` (`game/effects/monsters/`), made by the
+  `World` after `ClassDrawers` (`World.guardian_looks`), holds one `GuardianLook` an ability id
+  (`SCRIPTS`) and tells it of its wind-up, its landing, the blows of that tick, the statuses it left
+  and their end, and of a wind-up lost (its monster stunned or dead, the hero it was aimed at fallen).
+  A look only puts pieces in `World.fx` (`FxMove`, which paints from its age), under the budgets
+  `guardian_tell`, `guardian_landing` and `guardian_cling`, and does nothing in a frame. The wind-up is
+  the base's: `FxGather` (the rim, which redraws the figure's own parts a pixel out in one flat colour
+  behind it, and the motes) and an `FxFloorMark` a hero, shown while `MoveReach` says the move's data
+  reaches it now. A move's own file says its landing. The body is `FightMoves`': the monster's
+  own attack stretched over the wind-up (`play_attack`) with `CharacterMoves.GATHER` over it, and
+  `KNOCK` for a hero thrown up. `AbilityEffects` draws no ring and no heavy blow for an id
+  `GuardianLooks.takes`.
 
 ## Conventions
 

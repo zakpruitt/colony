@@ -115,6 +115,8 @@ var arrivals: RosterArrivals
 var pet: PetView = PetView.new()
 ## Each class's drawer of its abilities' looks, beside the effects layer.
 var class_drawers: ClassDrawers
+## The guardians' own moves on screen, a look for each.
+var guardian_looks: GuardianLooks
 ## Who stands in the world: its Characters node, the sprites under it, and those made ahead.
 var cast: WorldCast
 ## The shots and heals in flight.
@@ -224,6 +226,8 @@ func _ready() -> void:
 	bolts = Bolts.new(self)
 	class_drawers = ClassDrawers.new()
 	class_drawers.setup(self)
+	guardian_looks = GuardianLooks.new()
+	guardian_looks.setup(self)
 	guardians.note(simulation)
 	target_marker = TargetMarker.new()
 	target_marker.z_index = EFFECTS_Z

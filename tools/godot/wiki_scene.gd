@@ -65,8 +65,10 @@ const HOVER_ENDS: float = 3.8
 ## &"monster" (the monster [member subject] walks up to a
 ## Knight and lands a blow; a guardian is met in its own chamber). The party of four: &"fight",
 ## &"crit", &"level_up", &"rest", &"wipe", &"guardian_arrival", &"guardian_death", &"climb",
-## &"quest", &"journey". A window: &"upgrade", &"recruit", &"talent", &"map", &"looks" (a
-## Knight's Looks page, a colourway tried on and a buy of it armed), &"hero" (a Knight's Hero
+## &"quest", &"journey", &"guardian_move" (the guardian that has the ability [member detail]
+## winds it up and lands it, the party standing). A window: &"upgrade", &"recruit",
+## &"talent", &"map", &"looks" (a Knight's Looks page, a colourway tried on and a buy of it armed),
+## &"hero" (a Knight's Hero
 ## page, the mouse resting on Skyfall). The game as a new one plays,
 ## [member detail] seconds in: &"play".
 @export var kind: StringName = &""
@@ -174,6 +176,8 @@ func _stage() -> void:
 			_at(LEAD, _wipe)
 		&"guardian_arrival", &"guardian_death":
 			_stage_guardian()
+		&"guardian_move":
+			_stage_guardian_move()
 		&"climb":
 			_moments.begin(&"climb_down", &"climb_down")
 		&"journey":
@@ -447,6 +451,29 @@ func _stage_guardian() -> void:
 	_wait_for(_guardian_met)
 	_play(SETTLE_SECONDS)
 	_at(LEAD, _fell_guardian)
+
+
+## The party before the guardian that has [member detail], everyone at their places and holding
+## their blows; the guardian begins its move once the clip has.
+func _stage_guardian_move() -> void:
+	_hold_everyone = true
+	_guardians.begin(_moments, detail)
+	_wait_for(_guardian_met)
+	_play(SETTLE_SECONDS)
+	var battle: Battle = main.simulation.expedition.battle
+	for hero: Combatant in battle.heroes:
+		for ability: AbilityDef in hero.abilities:
+			hero.action_ready_tick[ability.id] = battle.tick + FAR_OFF
+	_play(SETTLE_SECONDS)
+	_at(LEAD, _wind_move_up)
+
+
+func _wind_move_up() -> void:
+	var guardian: Combatant = GuardianSpacing.fighting_guardian(main.simulation)
+	var now: int = main.simulation.expedition.battle.tick
+	_held[guardian.id] = false
+	guardian.ready_tick = now
+	guardian.action_ready_tick[detail] = now
 
 
 func _guardian_met() -> bool:

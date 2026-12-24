@@ -18,7 +18,8 @@ extends Node
 ## ([ShowcaseFigures]), the area map with two areas
 ## open and the rest closed, a journey to the Claypits and the arrival there (with the map open on
 ## the way), the four areas' looks in turn, the report after time away, and the three pets, each
-## following the party to a fight and helping there ([ShowcasePets]).
+## following the party to a fight and helping there ([ShowcasePets]), and each guardian's move
+## ([ShowcaseGuardians]).
 ##
 ## It runs a real [Main] (with no save store) and steers its simulation only through the
 ## simulation's own classes: hero health, level and XP, a combatant's crit chance, the expedition's
@@ -36,9 +37,9 @@ signal finished
 ## The moments, in order, one row each: its name, what the label says, the seconds it goes on
 ## showing once seen, how it begins (&"x" calls [ShowcaseMoments]' _begin_x with its name, or
 ## [ShowcaseClassMoments]' where that has one; &"effects" is [ShowcaseEffects]', &"skins"
-## [ShowcaseSkins]', &"figures" [ShowcaseFigures]', &"pets" [ShowcasePets]' and &"champion"
-## [ShowcaseChampion]'s; &"" for nothing), and how it is known to have been seen: an event of
-## that kind, or &"x", which calls _watch_x there.
+## [ShowcaseSkins]', &"figures" [ShowcaseFigures]', &"pets" [ShowcasePets]', &"champion"
+## [ShowcaseChampion]'s and &"guardians" [ShowcaseGuardians]'; &"" for nothing), and how it
+## is known to have been seen: an event of that kind, or &"x", which calls _watch_x there.
 const ROWS: Array[Array] = [
 	[&"travelling", "TRAVELLING IN A TUNNEL", 1.0, &"", &"travelling"],
 	[&"chat_bubble", "A CHAT BUBBLE OVER A WALKING HERO", 1.5, &"chat_bubble", &"chat_bubble"],
@@ -95,6 +96,10 @@ const ROWS: Array[Array] = [
 	[&"four_areas", "THE FOUR AREAS", 0.2, &"four_areas", &"four_areas"],
 	[&"away_report", "THE AWAY REPORT", 2.0, &"away_report", &"away_report"],
 	[&"pets", "THE THREE PETS: FOLLOWING, AT REST, HELPING", 1.0, &"pets", &"pets"],
+	[&"royal_slam", "THE SLIME KING'S ROYAL SLAM", 1.3, &"guardians", &"guardians"],
+	[&"quake", "THE CLAY COLOSSUS'S QUAKE", 1.3, &"guardians", &"guardians"],
+	[&"grave_chill", "THE BONE LORD'S GRAVE CHILL", 1.3, &"guardians", &"guardians"],
+	[&"ember_breath", "THE DEEP MAW'S EMBER BREATH", 1.3, &"guardians", &"guardians"],
 	[&"champion", "A CHAMPION: MET, FOUGHT AND SLAIN", 2.0, &"champion", &"champion"],
 ]
 ## The moments that wait for a fight the party walks to, at WALK_SPEED_UP.
@@ -196,6 +201,7 @@ var _skins := ShowcaseSkins.new()
 var _figures := ShowcaseFigures.new()
 var _pets := ShowcasePets.new()
 var _champion := ShowcaseChampion.new()
+var _guardians := ShowcaseGuardians.new()
 ## Battles already steered in this moment (by its first combatant's id), so a change is made once.
 var _steered: Dictionary[int, bool] = {}
 ## The statuses' moment's labels, one under each fighter bearing a status.
@@ -320,6 +326,8 @@ func _next_moment() -> void:
 		_pets.begin(_moments)
 	elif how == &"champion":
 		_champion.begin(_moments)
+	elif how == &"guardians":
+		_guardians.begin(_moments, moment())
 	else:
 		_moments.begin(how, moment())
 	moment_started.emit(row[0])
@@ -354,6 +362,8 @@ func _watch(event: SimEvent) -> void:
 			seen = _pets.watch(main, event, _moment_time)
 		&"champion":
 			seen = _champion.watch(_moments, event, _moment_time)
+		&"guardians":
+			seen = _guardians.watch(_moments, event, _moment_time)
 		_:
 			seen = _moments.watch(how, moment(), event, _moment_time, _since_evidence)
 	if seen:

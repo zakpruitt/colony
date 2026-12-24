@@ -7,7 +7,8 @@ extends Node
 ##   passive as it fires.
 ## - An action's wind-up lights its fighter (a pulsing glow for its length) and performs its
 ##   move; a heavy blow throws a larger spark, damage to many a ring on the floor (none for an
-##   ability a class's drawer draws, [method ClassDrawers.takes]), a push kicks dust at the
+##   ability a class's drawer draws, [method ClassDrawers.takes], or a guardian's look,
+##   [method GuardianLooks.takes]), a push kicks dust at the
 ##   feet of those the events say it landed on (its target, and whoever its ability's other
 ##   effects reached in that tick) as they slide. A heal shows the heal effect
 ##   [CombatEffects] already draws for every HEALED, and a revive stands the fallen hero up
@@ -340,7 +341,7 @@ func _used(event: SimEvent, recent: bool) -> void:
 		return
 	if not named:
 		_announce(event.source_id, ability)
-	var square: bool = _world.class_drawers != null and _world.class_drawers.takes(ability.id)
+	var square: bool = _has_look(ability.id)
 	for effect: AbilityEffect in ability.effects:
 		if effect.does == AbilityEffect.Does.DAMAGE and _many(effect) and not square:
 			_ring(event, effect)
@@ -352,6 +353,13 @@ func _used(event: SimEvent, recent: bool) -> void:
 			if effect.lands in [AbilityEffect.Lands.TARGET, AbilityEffect.Lands.AROUND_TARGET]:
 				_dust[event.target_id] = DUST_SECONDS
 			break
+
+
+## True if a class's drawer or a guardian's look draws [param ability_id], landing and all.
+func _has_look(ability_id: StringName) -> bool:
+	if _world.class_drawers != null and _world.class_drawers.takes(ability_id):
+		return true
+	return _world.guardian_looks != null and _world.guardian_looks.takes(ability_id)
 
 
 ## True if [param effect] lands on more than its target.
@@ -376,11 +384,11 @@ static func is_heavy(ability: AbilityDef) -> bool:
 
 
 ## A heavy blow's flash in its striker's hot and shards in its colours and white
-## ([member hit_colours]); none for an ability a class's drawer draws, whose look is the blow.
+## ([member hit_colours]); none for an ability with a look of its own, which is the blow.
 func _heavy(event: SimEvent) -> void:
 	if credit.ability_id == &"" or not is_heavy(Content.ability(credit.ability_id)):
 		return
-	if _world.class_drawers != null and _world.class_drawers.takes(credit.ability_id):
+	if _has_look(credit.ability_id):
 		return
 	var kit: HitColours.Kit = hit_colours.of(event.source_id)
 	var target: CharacterSprite = _world.character(event.target_id)
