@@ -1,6 +1,6 @@
 # 312 — Skills that grow
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Quests and skills
 - **Depends on:** 310, 311
 - **Pull request:** —
