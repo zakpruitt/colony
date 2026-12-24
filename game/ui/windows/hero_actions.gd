@@ -5,6 +5,8 @@ extends Control
 ## row as wide as the column. It takes the whole height given; what its slots leave is at its foot.
 
 signal inspect(ability: StringName)
+## The mouse came over ability [param ability]'s slot; &"" as it leaves one.
+signal pointed(ability: StringName)
 
 const ROW: float = 46.0
 const TOP: float = 18.0
@@ -64,6 +66,8 @@ func _init(hero: Hero, width: float, tips: UiTip) -> void:
 		button.toggle_mode = false
 		button.mouse_filter = Control.MOUSE_FILTER_PASS
 		button.pressed.connect(inspect.emit.bind(id))
+		button.mouse_entered.connect(pointed.emit.bind(id))
+		button.mouse_exited.connect(pointed.emit.bind(&""))
 		button.button_down.connect(_sink.bind(i, 1.0))
 		button.button_up.connect(_sink.bind(i, 0.0))
 		button.draw.connect(_paint_rank.bind(i))

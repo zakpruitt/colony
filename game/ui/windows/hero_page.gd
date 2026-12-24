@@ -4,7 +4,8 @@ extends Control
 ## Two columns under a heading each in plain [code]soft[/code]
 ## ([code]Stats[/code], [code]Skills[/code]), [constant HEADING_GAP] pixels over what they head,
 ## so both start on one top: the left two fifths of the width hold the stats ([HeroStatsTab]) and
-## under them the hero standing in its scene, the right three fifths the skill cards
+## under them the hero standing in its scene ([HeroFigure]), which does the move of the ability
+## the mouse is over, the right three fifths the skill cards
 ## ([HeroSkillsTab]) and under them the four abilities, with a one-pixel [code]edge[/code]
 ## hairline between, from the page's top to its foot. Each column keeps [constant GAP] pixels
 ## clear of the hairline. In a window with more room than the columns need ([method fill]) both
@@ -72,6 +73,7 @@ func _init(simulation: Simulation, hero_id: int, width: float, tips: UiTip = nul
 	add_child(landscape)
 	actions = Actions.new(_hero, width - right, tips)
 	add_child(actions)
+	actions.pointed.connect(landscape.figure.point)
 	stats = HeroStatsTab.new(simulation, hero_id, split - GAP)
 	stats.position = Vector2(0, COLUMNS_Y)
 	landscape.position = Vector2(0, COLUMNS_Y + stats.size.y + SECTION_GAP)
@@ -91,12 +93,13 @@ func _init(simulation: Simulation, hero_id: int, width: float, tips: UiTip = nul
 
 
 ## Brings both columns up to date with the hero and runs the flashes on by [param delta] seconds.
-## The window calls it on every advance while the page is open.
+## The window calls it on every advance while the page is open, so only then does the figure move.
 func refresh(delta: float) -> void:
 	stats.refresh()
 	skills.refresh()
 	actions.refresh(_hero)
 	_fit()
+	landscape.figure.advance(delta)
 	if not _flashes.is_empty():
 		_run_flashes(delta)
 

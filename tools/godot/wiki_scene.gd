@@ -54,6 +54,9 @@ const AFTER: float = 2.0
 const RECRUIT: StringName = &"ranger"
 const CLICK: float = 0.8
 const LEARN: float = 1.8
+## When the mouse comes to rest on an ability and leaves it, the window long open.
+const HOVER: float = 1.2
+const HOVER_ENDS: float = 3.8
 
 ## What plays. A fight of one hero: &"strike" (the hero of class [member subject] strikes twice),
 ## &"effect" (it strikes twice wearing the cosmetic [member detail]: an effect or a skin),
@@ -63,7 +66,8 @@ const LEARN: float = 1.8
 ## Knight and lands a blow; a guardian is met in its own chamber). The party of four: &"fight",
 ## &"crit", &"level_up", &"rest", &"wipe", &"guardian_arrival", &"guardian_death", &"climb",
 ## &"quest", &"journey". A window: &"upgrade", &"recruit", &"talent", &"map", &"looks" (a
-## Knight's Looks page, a colourway tried on and a buy of it armed). The game as a new one plays,
+## Knight's Looks page, a colourway tried on and a buy of it armed), &"hero" (a Knight's Hero
+## page, the mouse resting on Skyfall). The game as a new one plays,
 ## [member detail] seconds in: &"play".
 @export var kind: StringName = &""
 @export var subject: StringName = &""
@@ -190,6 +194,8 @@ func _stage() -> void:
 			_play(1.0)
 			_at(CLICK, _click_node)
 			_at(LEARN, _learn_node)
+		&"hero":
+			_stage_hero_page()
 		&"map":
 			_moments.begin(&"area_map", &"area_map")
 			_play(1.0)
@@ -481,6 +487,25 @@ func _stage_recruit() -> void:
 	main.hud.shop.open()
 	_play(1.0)
 	_at(CLICK, sim.roster.recruit.bind(RECRUIT))
+
+
+## The Knight's window on its Hero tab, every node learned but Cinder Cleave's last augment; the
+## mouse comes to rest on Skyfall and leaves.
+func _stage_hero_page() -> void:
+	_moments.settle_now()
+	var hero: Hero = main.simulation.party.heroes[0]
+	_moments._set_level(hero, AbilityTree.last_paying_level())
+	var held: Array[StringName] = AbilityTree.nodes(hero.def())
+	var cleave: AbilityDef = Content.ability(hero.def().abilities[0])
+	var last: AugmentDef = cleave.augments.back()
+	held.erase(AbilityTree.node_of(cleave.id, last.id))
+	hero.set_talents(held)
+	main.hud.hero_windows.open(hero.id, HeroWindow.Page.HERO)
+	_play(1.0)
+	var shown: HeroWindow = main.hud.hero_windows.window_of(hero.id)
+	var skyfall: UiButton = shown.hero_page.actions.buttons[1]
+	_at(HOVER, skyfall.mouse_entered.emit)
+	_at(HOVER_ENDS, skyfall.mouse_exited.emit)
 
 
 func _talents_tab() -> HeroAbilitiesTab:

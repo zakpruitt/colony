@@ -568,10 +568,16 @@ func test_r8_a_resting_window_draws_nothing() -> void:
 		_items(shown, items)
 		var draws: Array[int] = [0]
 		var names: Array[String] = []
-		# The Looks page's figure breathes (spec 232): all else of the window stays still.
-		var figure: CharacterSprite = shown.looks_page.figure
+		# The Looks page's figure breathes (spec 232), and the Hero page's (spec 306): all else of
+		# the window stays still.
+		var living: Array[CanvasItem] = []
+		for figure: CharacterSprite in [
+			shown.looks_page.figure, shown.hero_page.landscape.figure.sprite
+		]:
+			if figure != null:
+				_items(figure, living)
 		for item: CanvasItem in items:
-			if figure != null and (item == figure or figure.is_ancestor_of(item)):
+			if living.has(item):
 				continue
 			item.draw.connect(
 				func() -> void:

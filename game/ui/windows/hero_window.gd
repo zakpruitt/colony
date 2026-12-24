@@ -386,7 +386,7 @@ func advance(delta: float) -> void:
 	var part: StringName = &"skull" if _down else hero.def().look()
 	if part != _portrait_part:
 		_portrait_part = part
-		hero_page.landscape.dress(hero, looks)
+		hero_page.landscape.figure.dress(hero, looks)
 		var worn: StringName = HeroPortrait.worn_by(hero, looks)
 		portrait.texture = _icons.part(part) if _down else HeroPortrait.of(part, worn)
 		portrait.material = null if _down else HeroPortrait.look_of(hero, looks)
