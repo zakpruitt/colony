@@ -23,9 +23,13 @@ as it was left, with a line for the time away between. No rule of the simulation
   loads as today with an empty journal: a bad line is left out, never an error, and never a refused
   save.
 - **R3. The time away is one line.** When a replay of time away ends, the journal gains one line above
-  the kept ones and below anything new: `Away 3 h 12 min: 14 stages, 2 levels, 1 guardian` (only the
-  parts that are not zero, in the away report's own words and order; `Away 3 h 12 min` alone when
-  nothing counted). No time away, no line.
+  the kept ones and below anything new: `Away 3h 12m: Mossy Hollow 3 to 17, 1 guardian, 2 levels`. The
+  time and the place are the away report's own words (`AwayStory`), the place left out when the party
+  is where it was; guardians are those slain and levels the sum over the heroes, each left out at zero
+  and singular at one; `Away 3h 12m` alone when nothing counted. No time away, no line.
+  The same holds when the game sleeps while open: the lines of before the sleep are carried across as
+  kept lines, and when a report still open is added to, the line with the totals takes the place of
+  the away line before it, so nothing is told twice.
 - **R4. An older day reads as older.** Kept lines are drawn one step dimmer than this session's, with
   a thin rule and `Earlier` between the two when both are there; with only kept lines, no rule.
 - **R5. A new game starts clean.** A new game, and a save the game refuses, start with an empty journal
