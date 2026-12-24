@@ -7,6 +7,9 @@ extends RefCounted
 
 ## The chance that a plain chamber holds a quest instead of monsters, on each visit.
 const QUEST_SHARE: float = 0.3
+## The chances that a quest is fine and that it is grand; the rest are plain.
+const FINE_SHARE: float = 0.12
+const GRAND_SHARE: float = 0.025
 
 
 ## True if chamber [param chamber_index] of [param level] never holds monsters or a quest: the
@@ -87,6 +90,20 @@ static func quest_on_visit(
 	if ids.is_empty():
 		return &""
 	return ids[quest_rng.next_int(0, ids.size() - 1)]
+
+
+## The size of the quest a chamber of [param area] holds on [param visit], whether or not it holds
+## one ([method quest_on_visit] says): drawn from a fork of [param rng] of its own, so it moves no
+## other roll.
+static func size_on_visit(
+	area: AreaDef, rng: SimRng, level_depth: int, chamber_index: int, visit: int
+) -> QuestDef.Size:
+	# Joined by hand, as in quest_on_visit: this too is asked as the party walks.
+	var where: String = str(level_depth) + "/" + str(chamber_index) + "/" + str(visit)
+	var roll: float = rng.fork(AreaTravel.label(area.id) + "questsize/" + where).next_float()
+	if roll < GRAND_SHARE:
+		return QuestDef.Size.GRAND
+	return QuestDef.Size.FINE if roll < GRAND_SHARE + FINE_SHARE else QuestDef.Size.PLAIN
 
 
 ## The monsters of one visit to a chamber, drawn from a fork of [param rng], and the champion

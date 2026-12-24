@@ -43,18 +43,32 @@ ROUND_KEYS = {
     "request_gold",
     "request_materials",
 }
+# What digest() rounds, wherever the summary holds it.
+ROUNDED = ("gold", "xp", "xp_an_hour")
 # The sha256 of PLAYER's summary without --works, as digest() takes it: recorded with spec 310's
 # code, whose heroes hold one skill each and work quicker in their class's own. Recorded again
-# with spec 309's, whose party walks well into a room before its quest begins.
-PLAYER_SHA = "504a728b508592aac67ed2f6777165e7876242dcff9983b4271b7a04ffd8b883"
+# with spec 309's, whose party walks well into a room before its quest begins, and with
+# spec 311's, whose fine and grand quests pay more and take longer.
+PLAYER_SHA = "6b4adbcdf07c08b054381d6d0f2b5db66bebcd482efa5b48066d1af69064f778"
+
+
+def rounded(counts: dict) -> dict:
+    """[counts] with what it holds of gold and XP to the nearest hundred."""
+    return {key: round(n, -2) if key in ROUNDED else n for key, n in counts.items()}
 
 
 def digest(summary: dict) -> str:
-    """The sha256 of [summary] with its gold to the nearest hundred and no state_hash (which holds
-    the gold): the last digit of pow() differs between Windows and CI's Linux, and in this many
-    hours a kill's rounded reward lands a coin apart."""
-    rows = [{**row, "gold": round(row["gold"], -2)} for row in summary["series"]]
-    told = {**summary, "gold": round(summary["gold"], -2), "series": rows}
+    """The sha256 of [summary] with its gold and its XP (each hero's, an hour's and the quests') to
+    the nearest hundred and no state_hash (which holds both): the last digit of pow() differs
+    between Windows and CI's Linux, and in this many hours a kill's rounded reward lands a coin or
+    a point of XP apart."""
+    told = {
+        **rounded(summary),
+        "quests": rounded(summary["quests"]),
+        "heroes": [rounded(hero) for hero in summary["heroes"]],
+        "bench": [rounded(hero) for hero in summary["bench"]],
+        "series": [rounded(row) for row in summary["series"]],
+    }
     del told["state_hash"]
     return hashlib.sha256(json.dumps(told, sort_keys=True).encode("utf-8")).hexdigest()
 

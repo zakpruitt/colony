@@ -301,7 +301,8 @@ each needing a microskill. Every living hero who has it works on it together, th
 number leading; alone it takes the time below, each helper adds 35% of one worker's pace (two heroes
 take about three quarters of the time, three about three fifths) and each worker whose class's natural skill
 it is adds 25% (a natural alone takes four fifths). The reward is the same however many
-work: the gold or XP below, plus a large monster's drop of the area's resource. If nobody can do it the
+work: the gold or XP below, plus a large monster's drop of the area's resource, both more for a bigger quest
+(<a href="#quest-sizes">sizes</a>). If nobody can do it the
 party walks past, and the quest waits for a later visit.</p>
 <p>A quest does not begin at the door. The party finds it as the front hero steps into the room, walks in to
 where it stands and, if someone is still outside, on through the room until everyone is in (in a room with
@@ -309,23 +310,36 @@ too little floor they close up). Only then does the work begin, the party pass i
 who has the skill is asked there. A new stage or area chosen meanwhile waits, as it does for a fight.</p>
 <div class="table-wrap"><table>
   <tr><th>Quest</th><th>Needs</th><th>Who learns it</th><th>Alone takes</th><th>Pays</th></tr>
-  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:44px;height:48px;background-image:url(sprites/props/chest.png);background-position:-0px 0;background-size:264px 48px"></span> Locked Chest</span></td><td>Lockpicker</td><td>Rogue 2, Tinker 3</td><td>11.3 s</td><td>Gold worth 3 kills</td></tr>
-  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:48px;height:48px;background-image:url(sprites/props/door.png);background-position:-0px 0;background-size:288px 48px"></span> Stuck Door</span></td><td>Strongarm</td><td>Knight 3</td><td>13.3 s</td><td>Gold worth 2 kills</td></tr>
-  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:32px;height:48px;background-image:url(sprites/props/wanderer.png);background-position:-0px 0;background-size:384px 48px"></span> Hurt Wanderer</span></td><td>Mender</td><td>Cleric 3, Witch Doctor 4</td><td>11.3 s</td><td>Gold worth 2 kills</td></tr>
-  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:48px;height:48px;background-image:url(sprites/props/stone.png);background-position:-0px 0;background-size:864px 48px"></span> Rune Stone</span></td><td>Runereader</td><td>Mage 4, Bard 4</td><td>13.3 s</td><td>XP worth 2 kills, to every hero going down, fallen or not</td></tr>
-  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/props/wire.png);background-position:-0px 0;background-size:192px 32px"></span> Tripwire</span></td><td>Trapspotter</td><td>Ranger 4</td><td>9.3 s</td><td>Gold worth 1 kill; with nobody able it springs: every hero loses 20% of its health (never below 1)</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:44px;height:48px;background-image:url(sprites/props/chest.png);background-position:-0px 0;background-size:264px 48px"></span> Locked Chest</span></td><td>Lockpicker</td><td>Rogue 2, Tinker 3</td><td>11.3 s</td><td>Gold worth 2.5 kills</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:48px;height:48px;background-image:url(sprites/props/door.png);background-position:-0px 0;background-size:288px 48px"></span> Stuck Door</span></td><td>Strongarm</td><td>Knight 3</td><td>13.3 s</td><td>Gold worth 1.7 kills</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:32px;height:48px;background-image:url(sprites/props/wanderer.png);background-position:-0px 0;background-size:384px 48px"></span> Hurt Wanderer</span></td><td>Mender</td><td>Cleric 3, Witch Doctor 4</td><td>11.3 s</td><td>Gold worth 1.7 kills</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:48px;height:48px;background-image:url(sprites/props/stone.png);background-position:-0px 0;background-size:864px 48px"></span> Rune Stone</span></td><td>Runereader</td><td>Mage 4, Bard 4</td><td>13.3 s</td><td>XP worth 1.7 kills, to every hero going down, fallen or not</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/props/wire.png);background-position:-0px 0;background-size:192px 32px"></span> Tripwire</span></td><td>Trapspotter</td><td>Ranger 4</td><td>9.3 s</td><td>Gold worth 0.9 of a kill; with nobody able it springs: every hero loses 20% of its health (never below 1)</td></tr>
 </table></div>
 <p>A quest's pay is measured in <em>average kills</em> of its stage's level: the gold and XP of every
 ordinary monster of that level or lower, each weighted by its base level and grown to the stage's level
-as a kill is (5% a level for XP, 8% for gold). Quest gold is not raised by Fat Purse.</p>
+as a kill is (5% a level for XP, 8% for gold). Quest gold is not raised by Fat Purse. These are a plain
+quest's:</p>
 <div class="table-wrap"><table class="num">
   <tr><th>Stage level</th><th>Gold a kill</th><th>XP a kill</th><th>Locked chest gold</th><th>Rune stone XP</th><th>Resource from a quest</th></tr>
-  <tr><td>1</td><td>1.8</td><td>3.0</td><td>5</td><td>6</td><td>2</td></tr>
-  <tr><td>5</td><td>8.7</td><td>20.0</td><td>26</td><td>40</td><td>4</td></tr>
-  <tr><td>10</td><td>20.9</td><td>48.8</td><td>63</td><td>98</td><td>7</td></tr>
-  <tr><td>15</td><td>38.0</td><td>91.8</td><td>114</td><td>184</td><td>9</td></tr>
-  <tr><td>20</td><td>65.3</td><td>150.7</td><td>196</td><td>301</td><td>12</td></tr>
+  <tr><td>1</td><td>1.8</td><td>3.0</td><td>4</td><td>5</td><td>2</td></tr>
+  <tr><td>5</td><td>8.7</td><td>19.9</td><td>22</td><td>34</td><td>4</td></tr>
+  <tr><td>10</td><td>20.9</td><td>47.2</td><td>52</td><td>80</td><td>7</td></tr>
+  <tr><td>15</td><td>38.0</td><td>87.6</td><td>95</td><td>149</td><td>9</td></tr>
+  <tr><td>20</td><td>65.3</td><td>139.8</td><td>163</td><td>238</td><td>12</td></tr>
 </table></div>
+<p id="quest-sizes">Each quest is <strong>plain</strong>, <strong>fine</strong> or <strong>grand</strong>, rolled anew on every
+visit whatever the quest is and settled before the party reaches it. A bigger one pays much more and takes a
+little longer; a tripwire hurts the same whatever its size.</p>
+<div class="table-wrap"><table>
+  <tr><th>Size</th><th>How often</th><th>Gold or XP</th><th>The area's resource</th><th>Work takes</th><th>A locked chest on level 20</th></tr>
+  <tr><td>Plain</td><td>85.5%, six in seven</td><td>as above</td><td>as above</td><td>as above</td><td>163 gold, 12 resource, 11.3 s alone</td></tr>
+  <tr><td>Fine</td><td>12%, about one in eight</td><td>3 times</td><td>2 times</td><td>1.25 times</td><td>489 gold, 24 resource, 14.1 s alone</td></tr>
+  <tr><td>Grand</td><td>2.5%, one in forty</td><td>10 times</td><td>4 times</td><td>1.5 times</td><td>1,630 gold, 48 resource, 17 s alone</td></tr>
+</table></div>
+<p>The place panel names a fine or grand one while it is worked (<em>Working: grand Locked Chest</em>) and so does
+the journal after (<em>Grand chest opened: 1,630 gold</em>, <em>Passed a fine Rune Stone: needs Runereader</em>).
+A look of its own for each size is <span class="tag planned">Planned</span>.</p>
 <p>On screen a quest is a little scene. Once the whole party stands in the room of one it can do, a gold
 <code>QUEST!</code> pops over every hero who will work on it, and a gold bar over the prop fills as they work. The prop stands toward the far side of the
 room; the workers walk over and work at it from both sides, each in a pose that fits (the Rogue kneels at
@@ -435,6 +449,7 @@ the sound switch and the volume), and the game's own window in <code>colony.wind
     <li>180 The old palette leaves the game</li>
     <li>227 Area mastery</li>
     <li>262 The Beacon's light in the labyrinth</li>
+    <li>311 Quests of three sizes</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="index.html">&larr; Start here</a><a href="combat.html">Combat &rarr;</a></nav>

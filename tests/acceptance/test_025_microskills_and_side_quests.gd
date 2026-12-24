@@ -21,11 +21,11 @@ const RECRUITED_LEARNERS: Array = [
 ]
 ## [quest, microskill, reward, kills worth, share of max health lost when it springs].
 const QUESTS: Array = [
-	[&"locked_chest", &"lockpicker", QuestDef.Reward.GOLD, 3.0, 0.0],
-	[&"stuck_door", &"strongarm", QuestDef.Reward.GOLD, 2.0, 0.0],
-	[&"hurt_wanderer", &"mender", QuestDef.Reward.GOLD, 2.0, 0.0],
-	[&"rune_stone", &"runereader", QuestDef.Reward.XP, 2.0, 0.0],
-	[&"tripwire", &"trapspotter", QuestDef.Reward.GOLD, 1.0, 0.2],
+	[&"locked_chest", &"lockpicker", QuestDef.Reward.GOLD, 2.5, 0.0],
+	[&"stuck_door", &"strongarm", QuestDef.Reward.GOLD, 1.7, 0.0],
+	[&"hurt_wanderer", &"mender", QuestDef.Reward.GOLD, 1.7, 0.0],
+	[&"rune_stone", &"runereader", QuestDef.Reward.XP, 1.7, 0.0],
+	[&"tripwire", &"trapspotter", QuestDef.Reward.GOLD, 0.9, 0.2],
 ]
 ## Hero ids of the starting party, by class, and of the ranger who stands in for its rogue.
 const HERO_OF_CLASS: Dictionary[StringName, int] = {
@@ -39,8 +39,8 @@ const HOUR_TICKS: int = 36_000
 var _quest_at: Vector2i = Vector2i(0, -1)
 
 
-## A simulation whose party is on the brink of the [param kind] of a chamber on its first
-## visit, at [param min_depth] or a little deeper, with auto-push off. Its place is
+## A simulation whose party is on the brink of the [param kind], a plain one, of a chamber on its
+## first visit, at [param min_depth] or a little deeper, with auto-push off. Its place is
 ## left in [member _quest_at].
 func _before_quest(kind: StringName, min_depth: int = 1) -> Simulation:
 	for seed_value: int in range(1, 1000):
@@ -49,6 +49,8 @@ func _before_quest(kind: StringName, min_depth: int = 1) -> Simulation:
 		for depth: int in range(min_depth, min_depth + 3):
 			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
 				if e.chambers.quest_in(depth, room.index) != kind:
+					continue
+				if e.chambers.quest_size(depth, room.index) != QuestDef.Size.PLAIN:
 					continue
 				sim.set_auto_push(false)
 				e.depth = depth
@@ -358,7 +360,7 @@ func test_r4_the_party_does_it() -> void:
 	assert_eq(e.work.quest(), &"")
 	assert_eq(e.work.worker_id(), -1)
 	assert_eq(e.work.progress(), 0.0)
-	_assert_worth(sim.party.gold - gold_before, 3.0, _kill_value(at.x).x, "the chest's gold")
+	_assert_worth(sim.party.gold - gold_before, 2.4, _kill_value(at.x).x, "the chest's gold")
 	assert_eq(c.quest_in(at.x, at.y), &"", "done: the chamber is cleared")
 	assert_false(c.is_populated(at.x, at.y), "and holds no monsters")
 

@@ -28,7 +28,8 @@ const FIGHT_SECONDS: float = 60.0
 ## Its three stages became one with spec 308, whose Spider has a trick from the second on.
 ## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-const SHALLOW_HASHES: Array[int] = [366604706, 2513078008, 2263335827]
+## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
+const SHALLOW_HASHES: Array[int] = [366604706, 1310922465, 808555394]
 
 # --- Helpers -------------------------------------------------------------------
 

@@ -24,19 +24,20 @@ const GUARDIAN_DEPTH: int = 5
 ## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
 ## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
+## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 const RECORDED_HASHES: Dictionary = {
 	7:
 	[
 		2966414720,
 		1199626683,
 		1870058,
-		1011379800,
-		2086671194,
-		3998006651,
-		1218575886,
-		1273486194,
-		3703592420,
-		677598048
+		2489087845,
+		1516495053,
+		4198115957,
+		3719687826,
+		3085041884,
+		3136859213,
+		3244749483
 	],
 	39:
 	[
@@ -45,11 +46,11 @@ const RECORDED_HASHES: Dictionary = {
 		1732073885,
 		3947411229,
 		181156593,
-		4043621204,
-		1403646593,
-		3876816172,
-		1977566580,
-		4025252881
+		929016206,
+		2305762869,
+		2841629386,
+		3183283936,
+		354583491
 	],
 }
 

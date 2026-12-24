@@ -21,7 +21,8 @@ const TOWER: int = 120
 ## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
 ## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-const TODAY_HASHES: Array[int] = [908131921, 2086671194]
+## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
+const TODAY_HASHES: Array[int] = [908131921, 1516495053]
 ## Real seconds in an hour, in ticks at the game's pace.
 const AN_HOUR: int = 3600 * 15
 

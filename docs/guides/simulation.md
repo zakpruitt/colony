@@ -48,6 +48,12 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   changes no fight, add its part to the hash only once something is found and compare through a
   helper in `tests/support/` that sets that part aside, which shows the hash moved only for the
   find, rather than re-recording the numbers.
+- **A quest has a size.** One in seven is fine or grand (`Chambers.quest_size`) and
+  pays 3 or 10 times as much, so a test that finds a quest by its seed and asserts its pay or its ticks
+  asks for the size too (`QuestDef.Size.PLAIN`), or multiplies by the tables on `QuestDef`. A rule that tells
+  of a quest puts its size on the event's `grade` (`QuestWork.tell`). To fit what quests pay, read the
+  summary's `quests` (done, missed, gold, xp) on seeds 1 to 3 together: a handful of grand ones moves a
+  seed's XP by 10% either way.
 - **A change to what a monster is moves every recorded hash that meets it, and more.** Champions
   (spec 248, one ordinary monster in 40 from stage 2) are met within the first 12,000 ticks of most
   recorded seeds, and nothing can be set aside: a champion changes the fight.

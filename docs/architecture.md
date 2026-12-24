@@ -2294,7 +2294,10 @@ that asks who can do a quest or open a gate reads. Never read `HeroClassDef.micr
 `RosterSave` writes it as `"skill"` on each hero; a save without it, or with an id the game no longer has, loads as
 the natural one with no problem. `Party.hash_parts` holds it only while it is not the natural one. A quest (`QuestDef`, `data/quests/`) is what a plain chamber holds
 in place of monsters on a visit, with chance `ChamberRules.QUEST_SHARE`, rolled like the monsters from the
-seed, depth, chamber and visit only (`fork("sidequest/d/c/v")`).
+seed, depth, chamber and visit only (`fork("sidequest/d/c/v")`). Its size, `QuestDef.Size` (plain, fine or
+grand), is rolled from a fork of its own (`questsize/d/c/v`, `ChamberRules.size_on_visit`, chances `FINE_SHARE` and
+`GRAND_SHARE`), so it moves no other roll; `Chambers.quest_size` answers it from before the party comes until the quest
+is cleared.
 
 A quest begins with the whole party in its room (spec 309), in this order, the walk `QuestWalk`'s (`Expedition.work.walk`), asked by
 `Expedition._travel`:
@@ -2320,15 +2323,17 @@ microskill (`Party.heroes_with_microskill`, ascending id) works on it while the 
 The lowest id is the lead: `Expedition.work.worker_id()`, the source of the quest's events and its gold, and the
 one the view moves until it shows the others. `QuestWork.workers(run)` reads them all, lead first (only the
 opener at a gate), and they are in the state hash. The work, a quest's or a gate's, takes
-`QuestWork.work_ticks(def, at_pace)`: its `work_seconds` divided by `QuestWork.pace(workers, skill)`, which is
+`QuestWork.work_ticks(def, at_pace, size)`: its `work_seconds`, times a quest's `QuestDef.SIZE_WORK`, divided by `QuestWork.pace(workers, skill)`, which is
 `1 + HELPER_SHARE * (n - 1)` and `NATURAL_SHARE` more for each worker whose class's natural skill it is. `pace` is
 the one place where anything makes work quicker. It is asked once, as the work begins: a skill changed after that
 changes neither the workers nor the ticks. The reward does not depend on how many worked, and work in progress is not saved. The
-reward is `QuestDef.reward_at(depth)`, a number of average kills of that depth, and the chamber is cleared
+reward is `QuestDef.reward_at(depth, size)`, a number of average kills of that depth times `SIZE_PAY`, with a large
+monster's drop of the resource times `SIZE_HAUL` (`ResourceDrops.on_quest`), and the chamber is cleared
 like a fought one. With nobody able the party walks on: a quest stays for a later pass (its `ChamberState`
 remembers the miss so it is reported once per visit), a hazard springs, hurts every living hero (never below
 1) and is cleared. Events: `MICROSKILL_LEARNED`, `QUEST_FOUND`, `QUEST_STARTED`, `QUEST_DONE`, `QUEST_MISSED`,
-with the usual gold, XP and hit events beside them.
+with the usual gold, XP and hit events beside them. The quest kinds carry the size in `SimEvent.grade` (0 on
+every other kind), and `Expedition.work.grade()` is the one being worked; a hazard's hurt does not grow with it.
 
 A quest and a gate (spec 093) are both a job a microskill does: `QuestDef` and `GateDef` extend `JobDef`
 (`sim/defs/job_def.gd`), which holds the id, names, microskill and `work_seconds` and checks them against
