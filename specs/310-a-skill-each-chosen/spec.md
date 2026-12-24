@@ -47,6 +47,13 @@ chooses is the next spec's.
   carries no Trapspotter, so its tripwires spring and its hidden cracks stay shut: that is the mix the
   player is given to change, and the caches a headless run opens fall with it. The pull request gives
   each seed's numbers, before and after, and the caches opened; `docs/balance.md` gets the run.
+  **The Camp is not made slower by it.** A party of four always goes without one skill now, so fewer
+  caches are opened; what a cache pays of its area's resource is raised (one number, tunable) until
+  the kiln's first level and the Beacon's footing are reached, on the mean of the three seeds with
+  `--works`, within 5 % of when the unchanged code reaches them. Bounds other tests hold on these runs
+  may follow only as far as this requirement lets the numbers move: `test_229`'s Old Crypt bound may
+  rise to 2.6 hours, and `test_298`'s fifth of the damage is judged for each guardian over the three
+  seeds together.
 - **R8. The game plays it.** With no new window, the running game shows a hero whose skill was changed
   by the command truly wherever a skill is shown or asked today: the Hero page's Skills column (one
   card, the held skill), the frame's tag, the goal for the next skill to be learned, "Learned <skill>",
@@ -121,7 +128,8 @@ For Zak's playtest: nothing yet to click; the next spec's window.
 - `sim/expedition/bench_work.gd` (the lines that tell `MICROSKILL_LEARNED`, to name the held skill at
   the class's learning level), `game/world/gate_tip.gd` (who could open a gate, read from the held skill)
 - `sim/expedition/quest_work.gd` (`pace`, `work_ticks` and the one call of each; not `meet`'s order of
-  events, not `step`'s reward), `sim/expedition/side_path_walk.gd` (the gate's ticks only)
+  events, not `step`'s reward), `sim/expedition/side_path_walk.gd` (the gate's ticks only),
+  `sim/expedition/side_path_rules.gd` or `resource_drops.gd` (the one number a cache's resource is)
 - `data/heroes/`
 - `game/` only where R8 needs it: `game/ui/windows/hero_skills_tab.gd`, `hero_actions.gd`,
   `hero_readout.gd`, `game/ui/frame/hero_frame_view.gd`, `game/hud/goals.gd`, `game/hud/journal.gd`,
