@@ -94,7 +94,9 @@ For Zak's playtest: whether each move reads as its own at a glance, and whether 
   `tools/godot/wiki_scene.gd` for the new pictures), `docs/architecture.md`, `docs/guides/world.md`,
   `docs/style-bible.md` (the boss bar's plate)
 
-Not `sim/`, not `data/`.
+Not `data/`, and in `sim/` one thing only: `sim/combat/battle_abilities.gd` gains a public question that
+allocates nothing (would this effect of this fighter land on that one now?), which its own `_receivers`
+and the floor marks both ask, so the view copies no rule. No run's state hash moves.
 
 ## Open questions
 

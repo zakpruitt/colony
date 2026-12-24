@@ -2387,7 +2387,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   ends every move. An action heard only as it lands moves nothing, and a sprite held by a stun starts
   no move (it would play late).
 - **`CombatEffects`** (`game/effects/combat_effects.gd`) shows the blows: numbers, sparks, bursts,
-  coins, motes, bolt trails, a guardian's burst. Its numbers are `FightNumbers`'
+  coins, motes, a guardian's burst; bolts' trails are `BoltTrails`', which it calls each frame. Its
+  numbers are `FightNumbers`'
   (`CombatEffects.numbers`, spec 205): a blow or heal on a target that already has a number of its
   kind, colour and size under 0.15 s old adds its amount to that one, which pops a font multiple
   larger for 0.08 s about its middle, unless the grown number's path would then clash with another
@@ -2402,7 +2403,21 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   z's, the WIPED and stable banners, a revival's light, a guardian's coming and fall) are
   `LoopBeats`', which it makes and advances and which hears its own events. `LEVEL UP` and a
   hero's `Learned ...` stack (`LoopBeats.clear_of_words`): each starts 2 pixels above the highest
-  such word it would touch, allowing for the two rising at their own speeds.
+  such word it would touch, allowing for the two rising at their own speeds. The big words
+  (`LoopBeats`' and `QuestEffects`' at twice the font's size or more) are in `BigWords`
+  (`game/effects/big_words.gd`, held as `FightNumbers.big_words` and handed to the names' and quests'
+  effects): whoever makes one adds it, and it goes as it leaves the world. A number's path
+  shares no pixel with the place one keeps (`FxText.cover_at`), a name made after it finds a spot off
+  it and steps aside if carried onto it (`AbilityEffects._keep_name`), never onto another name: with no
+  place clear of both it touches the word (`BigWords.way_off`). Words fixed to the
+  screen are put where the camera is now before anything is placed (`BigWords.settle`). `LEVEL UP`
+  takes the first of its place and four rows above it that is clear of the numbers and names showing
+  (`LoopBeats._find_row`): for as long as both show if a row is, or else as they are now. While a big
+  word shows, a number's whole path is kept inside the band between the HUD's edges (`WordBand`), as
+  the band moves what leaves it, and beside one it tries `NumberPlace.BESIDE_SPOTS`: as many
+  steps, more of them past its ends and down over the body. A word that never moves is one box, kept until the camera moves it
+  (`FxText.still_box`), and the camera's shake is kept apart from its place (`FxText.jolt`), so
+  nothing steps aside for a shake; which came first is told by `FxText.order`, as an age can start again.
 - **One pool, one gate, one guardian record** (spec 076). Every passing effect (texts, particles, coins,
   motes, rings, resource icons) is added to the `World`'s `FxPool` (`World.fx`, `game/effects/fx_pool.gd`)
   under a budget name; the pool parents it to `World.effects_layer`, advances it each frame (every

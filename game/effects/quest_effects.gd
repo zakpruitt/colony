@@ -97,6 +97,9 @@ const REWARD_COLOURS: Dictionary[QuestDef.Reward, StringName] = {
 	QuestDef.Reward.XP: UiColours.BONE,
 }
 
+## The big words showing, these among them: every word at [constant DONE_SCALE] or larger.
+var big_words := BigWords.new()
+
 var _world: World
 var _simulation: Simulation
 var _rng := RandomNumberGenerator.new()
@@ -355,6 +358,7 @@ func _call_out(hero_id: int) -> void:
 	_crowding(text, crowd)
 	_stack(text, crowd)
 	if _world.fx.add(text, CALLOUT_BUDGET):
+		big_words.add(text)
 		_crowds[text] = crowd
 		text.tree_exiting.connect(_forget_crowd.bind(text))
 
@@ -532,6 +536,8 @@ func _words(words: String, colour: StringName, factor: int, life: float, at: Vec
 	text.velocity = Vector2(0, -RISE)
 	text.start(at)
 	_world.fx.add(text, &"quest_text")
+	if factor >= DONE_SCALE:
+		big_words.add(text)
 	return text
 
 
