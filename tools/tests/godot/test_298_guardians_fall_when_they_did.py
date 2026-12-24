@@ -2,9 +2,9 @@
 
 A player who buys, spends and follows the areas on winding stages, over seeds 1 to 3, each run
 until the Deep Maw falls: the hour each guardian is beaten, and so each area opened, against the
-hours of the code before guardians had abilities; and how much of what the heroes take in the
-guardian fights they win comes from the signature and what it leaves. The three runs go side by
-side: one is about a minute and a half.
+hours of the code before guardians had abilities; the later milestones those runs reach, against
+the same; and how much of what the heroes take in the guardian fights they win comes from the
+signature and what it leaves. The three runs go side by side: one is about a minute and a half.
 
 Run: python -m unittest discover tools/tests/godot   (the `tools` check step runs it too)
 Needs Godot, found the way tools/dev.py finds it.
@@ -34,11 +34,19 @@ BEFORE = {
     "old_crypt": (6.63, 5.04, 6.01),
     "ember_deep": (13.13, 13.72, 13.06),
 }
+# The real hours of the other milestones these runs reach, on the same code and seeds.
+LATER = {
+    "tree_full": (3.39, 2.72, 2.78),
+    "field_medicine": (1.12, 1.01, 1.10),
+    "quick_march": (1.24, 1.12, 1.19),
+}
 OPENS = {"mossy_hollow": "claypits", "claypits": "old_crypt", "old_crypt": "ember_deep"}
 GUARDIANS = ("slime_king", "clay_colossus", "bone_lord", "deep_maw")
 # How far the mean of the seeds, and any one of them, may move.
 MEAN_BAND = 0.08
 SEED_BAND = 0.12
+# How far the mean of a later milestone may move.
+LATER_BAND = 0.05
 # The least share of the damage taken that is the signature's.
 SHARE = 0.2
 
@@ -63,6 +71,14 @@ class GuardiansFallWhenTheyDidTest(unittest.TestCase):
             if area in OPENS:
                 opened = [run["milestones"]["area_opened"][OPENS[area]] for run in self.runs]
                 self.assertEqual(opened, now, f"{OPENS[area]} opens as {area}'s guardian falls")
+
+    def test_r5_later_milestones_stay(self) -> None:
+        for name, before in LATER.items():
+            told = [run["milestones"] for run in self.runs]
+            now = [m["tree_full"] if name == "tree_full" else m["upgrade_maxed"][name] for m in told]
+            self.assertNotIn(None, now, f"{name} is reached on every seed: {now}")
+            moved = sum(now) / sum(before) - 1
+            self.assertLessEqual(abs(moved), LATER_BAND, f"{name} on the mean: {before} to {now}")
 
     def test_r5_a_signature_is_worth_feeling(self) -> None:
         for guardian in GUARDIANS:

@@ -14,7 +14,8 @@ const RICH: int = 1_000_000
 const VAST: int = 100_000_000
 ## The state hash of each of R1's two runs as the wipe is told and 600 ticks on, recorded before the
 ## wipe carried anything.
-const HASHES: Array[int] = [3401667594, 3138724458, 1848494843, 2397192983]
+## The last two re-recorded by spec 298, whose guardians have a move of their own.
+const HASHES: Array[int] = [3401667594, 3138724458, 3953099411, 1630424849]
 
 const TIMED_KING: String = "Ran out of time against the Slime King on Mossy Hollow 5"
 const BEATEN_KING: String = "Beaten by the Slime King on Mossy Hollow 5"
