@@ -630,6 +630,9 @@ class GatherPlayer:
 		var area: StringName = _area_of(sim, need[1])
 		if area == &"" or area == run.area:
 			return
+		# An area the party has never stood in is one it moves on to, not one it comes back from.
+		if run.travel.progress_of(area).y == 0:
+			return
 		_for = need[0]
 		if _home == &"":
 			_home = run.area
