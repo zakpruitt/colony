@@ -149,6 +149,11 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   sheet is `HeroLooks.sheet_of`'s to choose (spec 236): `harness` fails `HEROES_DIR`, `SKINS_DIR`,
   `.skin_sheet(` or `sprites/heroes` elsewhere under `game/`. A sprite whose sheet or hat changed
   answers its reach from the one before until `SpriteBounds.measure_ahead` has measured the new.
+- **What the HUD holds is lost when `Main` frees it for a sleep** (`_end_play`), and with every closing: a piece
+  that must outlive either gives plain values that `Main` saves and hands to the next HUD, as the journal's lines are
+  (`Journal.to_save` and `restore`). A row added between the journal's lines is `ROW_PITCH` tall in all, or the wheel
+  stops mid-row.
+
 - **How long a fight has left is `Expedition.BATTLE_LIMIT_SECONDS`, never `Battle.MAX_TICKS`**, which no
   fight of an expedition reaches: 900 ticks against 3000. Ask `BossBarView.time_left_share()` or
   `FightPace.limit()`. The frame after a lost fight the guardian is already healed to full and every hero is
