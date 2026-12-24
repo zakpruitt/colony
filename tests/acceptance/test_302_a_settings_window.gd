@@ -109,15 +109,16 @@ func test_r1_a_settings_window_on_the_bar() -> void:
 		_press(main, KEY_S)
 		assert_true(shown.is_open(), "%s: S opens it" % room)
 		# Remembered like any window.
-		_drag(main.ui, shown, Vector2(-200, -30))
+		# Far enough left that the headless window's own small room, which the next game puts the
+		# window back in before its room is set, keeps it there.
+		_drag(main.ui, shown, Vector2(-400, -30))
 		var left_at: Vector2 = shown.position
 		main.free()
 		var again: Main = _main(room, SoundSettings.new(_settings_path))
 		var kept: UiWindow = again.ui.windows.window(SettingsPanel.ID)
 		assert_true(kept.is_open(), "%s: open as it was left" % room)
-		assert_true(kept.placed, "%s: where it was dragged" % room)
-		if room == ROOM_SMALL:
-			assert_ne(left_at, Vector2.ZERO, "%s: it was dragged" % room)
+		assert_true(kept.placed, "%s: as the player placed it" % room)
+		assert_eq(kept.position, left_at, "%s: where it was dragged" % room)
 		_press(again, KEY_S)
 		assert_false(kept.is_open(), "%s: S closes it" % room)
 		again.free()

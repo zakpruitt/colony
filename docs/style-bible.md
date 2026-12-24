@@ -1125,7 +1125,7 @@ window or a tooltip while it fades in or out.
 
 - **The button bar** sits at the bottom right just above the hero frames: one plate (`fill`, an `edge`
   border, no marks) with 2 pixels of padding inside its border, 28 tall, and in it a button per window
-  side by side with no gap, then `Reset`, which puts the windows back (spec 068), parted from the others
+  side by side with no gap, `Settings` last (spec 302), parted from the others
   by a one-pixel `edge` line 14 tall (spec 208). Each button is quiet: no box of its own, its 16x16 icon
   (`assets/sprites/ui/window_icons.px`) and the window's one-word name in the plain weight, `soft` at
   rest, `bone` on a `mid` plate under the mouse, `bone` with the 2-pixel line under it while its window
@@ -1464,7 +1464,7 @@ named from `assets/style/deepglow.txt`, no outline. Spec 184's tests check what 
   that adds nothing. They are lit in `bone` (`soft` its dim step) like the microskills, so a tint washes
   them; the damage and heal ones stand on one dark seal, the mark on it saying which.
 - **Window icons** (`assets/sprites/ui/window_icons.px`, 16x16) are the button bar's, one per window and
-  one for `Reset`: each one flat shape in `bone` with `soft` shading at its lower right, no body and no
+  one (`reset`) for `Put back` in the settings: each one flat shape in `bone` with `soft` shading at its lower right, no body and no
   outline, so it reads on the button lit and unlit.
 - **Status icons** (`assets/sprites/ui/status_icons.px`, 7x7, one per status) are a shape in the colour
   the status has in the world (`StatusMarks`: burning `ember`, bleeding `rogue`, chilled `mage`) or in

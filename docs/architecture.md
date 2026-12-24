@@ -382,8 +382,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
 - **The settings** (spec 302, `SettingsPanel`, `game/ui/windows/settings_panel.gd`): the last window on the
   bar, after its line (`UiButtonBar.LAST`: a window added later still stands before it), opening at the right
   under the stage list. It keeps no choice of its own. `Main` hands it the sound player, the window's
-  settings and the world's camera (`setup`, called again with the new ones when the world is remade after a
-  sleep); a control calls the same method its key does, and each frame the window is open the panel reads
+  settings and the world's camera (`setup`, once: after a sleep the UI layer is made again, so a new panel is
+  given the new ones); a control calls the same method its key does, and each frame the window is open the panel reads
   the three back, so `M`, `F11` and `Z` move its controls with no signal between them. The volume is a step,
   0 to 10 (`SoundPlayer.set_volume`), put on the `SFX` bus as `BUS_VOLUME_DB` less 3 dB a step and kept
   in the settings file by `SoundSettings`; muted is apart from it. `VolumePips` draws it and says which step is asked
