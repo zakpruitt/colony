@@ -66,7 +66,9 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   A `CharacterSprite` on a window moves by its own `_process`, and so do its `HeroLife` (blinks,
   drone), `HeroSparks` and `HeroCloth`, at the real clock: to play one at another pace, or not at
   all while its window is closed, disable its `process_mode` (they inherit it) and advance all four
-  yourself (`CampScene.advance`). A closed window's contents are hidden, so they draw nothing, but
+  yourself (`CampScene.advance`, `HeroFigure.advance`). Leaving a move part way, `play_move(&"")`
+  snaps the pose to rest: to ease it out, run `sprite.moves.advance` alone back to the move's start or
+  on to its end first (`HeroFigure._let_go`). A closed window's contents are hidden, so they draw nothing, but
   their `_process` still runs.
   `ScrollContainer.ensure_control_visible` on a tab shown that same moment does nothing: its rows
   have no place until the frame's layout. Defer it (`ShopWindow._on_thing_picked`). Overlapping
