@@ -47,6 +47,41 @@ const SPOTS: Array[Vector2i] = [
 	Vector2i(-3, 5),
 ]
 const STEP: float = 8.0
+## The steps tried beside a big word, as many as [constant SPOTS] and no further across, so a
+## number still reads as its target's: past its ends, then over it, then down over the target's
+## body. [constant SPOTS] has most of its steps where such a word is.
+const BESIDE_SPOTS: Array[Vector2i] = [
+	Vector2i(0, 0),
+	Vector2i(5, 0),
+	Vector2i(-5, 0),
+	Vector2i(6, 0),
+	Vector2i(-6, 0),
+	Vector2i(0, 5),
+	Vector2i(2, 5),
+	Vector2i(-2, 5),
+	Vector2i(4, 5),
+	Vector2i(-4, 5),
+	Vector2i(0, 4),
+	Vector2i(6, 3),
+	Vector2i(-6, 3),
+	Vector2i(0, -4),
+	Vector2i(3, -4),
+	Vector2i(-3, -4),
+	Vector2i(6, -4),
+	Vector2i(-6, -4),
+	Vector2i(0, -5),
+	Vector2i(3, -5),
+	Vector2i(-3, -5),
+	Vector2i(5, -5),
+	Vector2i(-5, -5),
+	Vector2i(0, -6),
+	Vector2i(2, -6),
+	Vector2i(-2, -6),
+	Vector2i(4, -6),
+	Vector2i(-4, -6),
+	Vector2i(6, -6),
+	Vector2i(-6, -6),
+]
 ## The kinds of [FxText] a number's path keeps clear of, beside every big word ([BigWords]).
 const KEPT_CLEAR: Array[StringName] = [&"damage", &"heal", &"name"]
 const RISE: float = 9.0
@@ -62,6 +97,8 @@ const SCREEN_MARGIN: float = 4.0
 ## How many arcs were worked out ([Arc]), ever: a test sees one a placing by this, however many
 ## steps and sides the placing tries (the second side is the first turned about).
 static var arcs_made: int = 0
+## How many steps were tried, ever.
+static var steps_tried: int = 0
 ## The moments of a path, in seconds from its start: each PATH_STEP after the one before, added up
 ## as a clock would, as far as the longest life asked about. Made once.
 static var _offsets: PackedFloat64Array = [0.0]
@@ -73,6 +110,7 @@ static var _offsets: PackedFloat64Array = [0.0]
 ## [param leap] and sideways at [param drift] the way its step leans ([param lean] for a step
 ## straight up). While [param target] (the target's feet) is in [param view] (the part of the
 ## world on screen), the path is kept inside it too.
+## The steps are those beside a big word if [param beside].
 ## False when no step is clear: the number is then not to be shown.
 static func place(
 	number: FxText,
@@ -82,7 +120,8 @@ static func place(
 	lean: float,
 	target: Vector2,
 	view: Rect2,
-	showing: Array[FxText]
+	showing: Array[FxText],
+	beside: bool = false
 ) -> bool:
 	var inside: Rect2 = view.grow(-SCREEN_MARGIN)
 	var keep_on_screen: bool = inside.has_point(target)
@@ -100,8 +139,12 @@ static func place(
 	var lengths: PackedInt32Array = []
 	var bounds: Array[Rect2] = []
 	var shares: PackedFloat64Array = []
+	var stills: Array[FxText] = []
 	for other: FxText in showing:
 		if other == number or not (other.big or KEPT_CLEAR.has(other.kind)):
+			continue
+		if other.is_still():
+			stills.append(other)
 			continue
 		var boxes: Array[Rect2] = other.rects_ahead(offsets, count)
 		var length: int = mini(boxes.size(), count)
@@ -112,7 +155,8 @@ static func place(
 			shares.append(_share(other))
 	var arcs: Dictionary[float, Arc] = {}
 	var anchor: Vector2 = base
-	for spot: Vector2i in SPOTS:
+	for spot: Vector2i in BESIDE_SPOTS if beside else SPOTS:
+		steps_tried += 1
 		var side: float = signf(spot.x) if spot.x != 0 else lean
 		number.velocity = Vector2(drift * side, -leap)
 		if not arcs.has(side):
@@ -125,7 +169,10 @@ static func place(
 		anchor = base + Vector2(spot.x * STEP, -spot.y * RISE)
 		if keep_on_screen:
 			anchor = number.position_from(anchor, number.age) + _shift_inside(arc, anchor, inside)
-		if not _clashes(arc, anchor, paths, lengths, bounds, shares):
+		if (
+			not _on_still(arc, anchor, stills)
+			and not _clashes(arc, anchor, paths, lengths, bounds, shares)
+		):
 			# Its anchor is its place from now on: where it is drawn, on whole pixels.
 			number.start(anchor)
 			number.start(number.position)
@@ -282,6 +329,28 @@ static func _clashes(
 	return false
 
 
+## How many moments of a path pass before [param word] is gone.
+static func _moments_left(word: FxText) -> int:
+	return ceili((word.life - word.age) / PATH_STEP)
+
+
+## True when the path of a number on [param arc] from [param anchor] touches the box of one of
+## [param words], big words that stand still.
+static func _on_still(arc: Arc, anchor: Vector2, words: Array[FxText]) -> bool:
+	for word: FxText in words:
+		var there: Rect2 = word.still_box()
+		var length: int = mini(arc.count, _moments_left(word))
+		var from: int = 0
+		for run: int in arc.boxes.size():
+			var box: Rect2 = arc.boxes[run]
+			for i: int in range(from, mini(arc.ends[run], length)):
+				var at: Vector2 = box.position + (anchor + arc.moved[i]).round()
+				if there.intersects(Rect2(at, box.size)):
+					return true
+			from = arc.ends[run]
+	return false
+
+
 ## The share of the smaller box a number may cover of [param other]: nothing of a big word.
 static func _share(other: FxText) -> float:
 	if other.big:
@@ -290,8 +359,10 @@ static func _share(other: FxText) -> float:
 
 
 ## True when [param words], a big word placed but not yet shown, would share a pixel with one of
-## [param others] at some moment while both show, each going its own way.
-static func meets(words: FxText, others: Array[FxText]) -> bool:
+## [param others] at some moment while both show, each going its own way, were it [param by] from
+## its place (whole pixels). The paths are the ones they keep, so asking for more places works
+## none out again.
+static func meets(words: FxText, others: Array[FxText], by: Vector2) -> bool:
 	var offsets: PackedFloat64Array = _moments(words.life)
 	var count: int = 0
 	while offsets[count] < words.life:
@@ -300,10 +371,14 @@ static func meets(words: FxText, others: Array[FxText]) -> bool:
 	for other: FxText in others:
 		var theirs: Array[Rect2] = other.rects_ahead(offsets, count)
 		var shared: int = mini(mine.size(), theirs.size())
-		if shared == 0 or not words.bounds_ahead(shared).intersects(other.bounds_ahead(shared)):
+		if shared == 0:
+			continue
+		var around: Rect2 = other.bounds_ahead(theirs.size())
+		around.position -= by  # theirs moved, not each of ours
+		if not words.bounds_ahead(mine.size()).intersects(around):
 			continue
 		for i: int in shared:
-			if mine[i].intersects(theirs[i]):
+			if mine[i].intersects(Rect2(theirs[i].position - by, theirs[i].size)):
 				return true
 	return false
 
@@ -327,6 +402,11 @@ static func clashes(number: FxText, words: String, showing: Array[FxText]) -> bo
 	for other: FxText in showing:
 		var numbered: bool = other.kind == &"damage" or other.kind == &"heal"
 		if other == number or not (other.big or numbered):
+			continue
+		if other.is_still():
+			for i: int in mini(mine.size(), _moments_left(other)):
+				if other.still_box().intersects(mine[i]):
+					return true
 			continue
 		var theirs: Array[Rect2] = other.rects_ahead(offsets, count)
 		var shared: int = mini(mine.size(), theirs.size())

@@ -17,6 +17,8 @@ const WAYS: int = 4
 
 ## The big words showing, oldest first; not the caller's to change.
 var showing: Array[FxText] = []
+## The band words are kept in as [method settle] last saw it, a shake left out.
+var band: Rect2
 
 var _camera: WorldCamera
 ## Answers the world pixel at an offset from the middle of the screen.
@@ -30,17 +32,30 @@ func setup(camera: WorldCamera, screen_middle: Callable) -> void:
 	_screen_middle = screen_middle
 
 
-## [param text], placed, is a big word until it leaves the world.
-func add(text: FxText) -> void:
+## [param text], placed, is a big word until it leaves the world; [param banded], one that is moved
+## into the band as it is drawn. One that says again what a word showing says over the same fighter
+## counts as made when that one was.
+func add(text: FxText, banded: bool = false) -> void:
 	text.big = true
+	if banded:
+		text.band = WordBand.of(_camera, true)
+	for word: FxText in showing:
+		if word.text == text.text and word.follow_id == text.follow_id:
+			text.order = mini(text.order, word.order)
 	showing.append(text)
 	text.tree_exiting.connect(_forget.bind(text))
 
 
-## Puts each word fixed to the screen where the camera has it now, any shake apart: the camera may
-## have moved since the frame's effects last did. Call before asking where the words are.
+## Puts each word fixed to the screen, and the band, where the camera has it now, any shake apart:
+## the camera may have moved since the frame's effects last did. Call before asking where the words
+## are.
 func settle() -> void:
+	if showing.is_empty():
+		return
+	band = WordBand.of(_camera, true)
 	for word: FxText in showing:
+		if word.band.has_area():
+			word.band = band
 		if word.on_screen and _camera != null:
 			var at: Vector2 = _screen_middle.call(word.screen_offset)
 			word.set_anchor(at - _camera.offset)
@@ -66,7 +81,7 @@ func covered(box: Rect2) -> float:
 func under(text: FxText) -> FxText:
 	var box: Rect2 = text.rect()
 	for word: FxText in showing:
-		if text.age <= word.age and word.cover_at(word.age).intersects(box):
+		if text.order > word.order and word.cover_at(word.age).intersects(box):
 			return word
 	return null
 

@@ -80,11 +80,6 @@ const COINS_MAX: int = 12
 const XP_PER_MOTE: int = 10
 const MOTES_MAX: int = 3
 
-# Bolts.
-## A trail square is dropped every this many pixels of a bolt's flight.
-const TRAIL_STEP: float = 2.0
-const TRAIL_LIFE: float = 0.16
-
 # Guardians.
 ## A guardian's death: a hard shake and a hit-stop.
 const GUARDIAN_DEATH_SHAKE: float = 12.0
@@ -102,7 +97,8 @@ const GUARDIAN_COINS_MIN: int = 20
 const GUARDIAN_COINS_MAX: int = 28
 ## Where coins fly to, in screen pixels. The HUD sets it.
 var gold_screen_target: Vector2 = Vector2(600, 12)
-## The same for each hero's XP motes, by hero id: its frame. With none they fly to its chest.
+## Where each hero's XP motes fly to, in screen pixels, by hero id: its frame. The HUD sets it;
+## a hero with none has its motes fly to its chest.
 var frame_screen_targets: Dictionary[int, Vector2] = {}
 ## The effects of quests and microskills, advanced with these.
 var quest_effects: QuestEffects
@@ -119,6 +115,7 @@ var _world: World
 var _simulation: Simulation
 ## The beats of the loop, advanced with these.
 var _beats: LoopBeats
+var _trails := BoltTrails.new()
 var _rng := RandomNumberGenerator.new()
 var _spark_texture: Texture2D
 
@@ -128,9 +125,6 @@ var _fallen_at: Vector2 = Vector2.ZERO
 ## its own gold, which names it and comes after its XP; -1 outside that. A quest's or a cache's
 ## gold names a hero, so it is never drawn large.
 var _large_id: int = -1
-## Per bolt (instance id): where its trail last dropped a square; and the bolts already flashed.
-var _trail_from: Dictionary[int, Vector2] = {}
-var _flashed: Dictionary[int, bool] = {}
 ## A guardian's burst waves still to come.
 var _waves: Array[FxGuardianWave] = []
 
@@ -150,6 +144,7 @@ func setup(world: World, simulation: Simulation) -> void:
 	_rng.seed = 10
 	hit_colours = HitColours.new(simulation)
 	numbers.setup(self, world, _rng, _view_rect)
+	_trails.setup(self, world)
 	var sheet: PixelSheet = PixelSheet.load_sheet(SPARK_SHEET)
 	_spark_texture = sheet.part(&"spark") if sheet != null else null
 	if ability_effects == null:
@@ -195,7 +190,7 @@ func advance(delta: float) -> void:
 	resource_effects.advance(delta)
 	_beats.light_revival()
 	_advance_waves(delta)
-	_follow_bolts()
+	_trails.follow()
 	_beats.advance(delta)
 	_world.fx.advance(delta)
 
@@ -326,7 +321,7 @@ func _hit(event: SimEvent) -> void:
 		spark.life = _rng.randf_range(0.22, 0.4) * (1.3 if crit else 1.0)
 		spark.floor_y = feet.y
 		spark.start(impact, quiet)
-	_flash(impact, kit.crit_flash if crit else kit.flash, 11 if crit else (3 if quiet else 5))
+	flash_at(impact, kit.crit_flash if crit else kit.flash, 11 if crit else (3 if quiet else 5))
 	if crit:
 		_world.camera.shake(CRIT_SHAKE)
 		_world.freeze(CRIT_FREEZE)
@@ -538,50 +533,6 @@ func _advance_waves(delta: float) -> void:
 		wave.burst(self, _rng, _spark_texture)
 
 
-# --- Ongoing -------------------------------------------------------------------
-
-
-## Drops trail squares behind every bolt in flight, and flashes each where it lands.
-func _follow_bolts() -> void:
-	var seen: Dictionary[int, bool] = {}
-	for child: Node in _world.effects_layer.get_children():
-		var bolt: Bolt = child as Bolt
-		if bolt == null or bolt.is_queued_for_deletion():
-			continue
-		var id: int = bolt.get_instance_id()
-		seen[id] = true
-		var from: Vector2 = _trail_from.get(id, bolt.from)
-		var gap: Vector2 = bolt.position - from
-		var steps: int = mini(floori(gap.length() / TRAIL_STEP), 12)
-		for i: int in steps:
-			var piece: FxParticle = new_particle(&"trail")
-			if piece == null:
-				break
-			piece.color = bolt.color
-			piece.size = 2
-			piece.life = TRAIL_LIFE * float(i + 1) / steps
-			piece.start(from + gap * float(i + 1) / steps)
-		if steps > 0:
-			_trail_from[id] = bolt.position
-		if bolt.arrived() and not _flashed.has(id):
-			_flashed[id] = true
-			_flash(bolt.position, bolt.head_color, 7)
-			for i: int in 4:
-				var bit: FxParticle = new_particle(&"flash")
-				if bit == null:
-					break
-				bit.color = bolt.color
-				bit.velocity = Vector2.from_angle(TAU * (i + 0.5) / 4.0) * 60.0
-				bit.life = 0.18
-				bit.start(bolt.position)
-	for id: int in _trail_from.keys():
-		if not seen.has(id):
-			_trail_from.erase(id)
-	for id: int in _flashed.keys():
-		if not seen.has(id):
-			_flashed.erase(id)
-
-
 # --- Making effects ------------------------------------------------------------
 
 
@@ -635,7 +586,7 @@ func open_ring(at: Vector2, colour: Color, reach: float) -> void:
 
 
 ## A bright square that shrinks away in a moment, where something struck or arrived.
-func _flash(at: Vector2, color: Color, size: int) -> void:
+func flash_at(at: Vector2, color: Color, size: int) -> void:
 	var flash: FxParticle = new_particle(&"flash")
 	if flash == null:
 		return
@@ -666,7 +617,7 @@ func _mote_target(hero_id: int) -> Vector2:
 
 
 func _mote_arrived(at: Vector2) -> void:
-	_flash(at, UiColours.colour(UiColours.BONE), 5)
+	flash_at(at, UiColours.colour(UiColours.BONE), 5)
 
 
 ## Where coins fly to now, in world pixels.

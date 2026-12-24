@@ -24,6 +24,8 @@ const POP_SECONDS: float = 0.08
 const HEADROOM: float = 9.0
 ## Leave the largest, longest accents to crits and joins in a busy fight.
 const BUSY: int = 6
+## How far either side of a number's place, and above it, a big word is one it must get past.
+const BESIDE: Vector2 = Vector2(48, 60)
 const BUSY_LIFE: float = 0.52
 
 ## Blows and heals it was asked to number over a target the world shows: one on a target with no
@@ -135,15 +137,23 @@ func _placed(
 	var drift: float = _rng.randf_range(0.4, 1.0) * CombatEffects.NUMBER_DRIFT
 	var lean: float = -1.0 if _rng.randi_range(0, 1) == 0 else 1.0
 	var view: Rect2 = _view.call()
+	var feet: Vector2 = target.position
+	if not big_words.showing.is_empty() and view.has_point(feet):
+		# The band moves what is outside it, a big word's place or not: a path keeps inside it.
+		var band: Rect2 = big_words.band.intersection(view)
+		feet = feet.clamp(band.position, band.end - Vector2.ONE)
+		view = band.grow(NumberPlace.SCREEN_MARGIN)
+	var near := Rect2(base - BESIDE, Vector2(2.0 * BESIDE.x, BESIDE.y))
+	var beside: bool = big_words.covered(near) > 0.0
 	var leap: float = CombatEffects.NUMBER_LEAP
 	var names: Array[FxText] = []
 	names.assign(_world.fx.nodes(&"ability_name"))
 	var clear: bool = false
 	if not names.is_empty():
 		names.append_array(showing)
-		clear = NumberPlace.place(number, base, leap, drift, lean, target.position, view, names)
+		clear = NumberPlace.place(number, base, leap, drift, lean, feet, view, names, beside)
 	if not clear:
-		clear = NumberPlace.place(number, base, leap, drift, lean, target.position, view, showing)
+		clear = NumberPlace.place(number, base, leap, drift, lean, feet, view, showing, beside)
 	if clear:
 		_fx.show_text(number)
 		return true

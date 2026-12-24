@@ -190,6 +190,93 @@ func test_r1_numbers_and_names_keep_clear() -> void:
 			_world.fx.remove(text)
 
 
+func test_r1_near_the_edge_of_the_screen() -> void:
+	# Close up, four levels in one tick: the band pushes the words down from where they rise to.
+	_world.camera.zoom = Vector2(2, 2)
+	_world.camera.position = _world.feet_position(ROGUE).round()
+	_check_a_party_levelling("close up")
+	# Seven of the forty found no room when numbers did not keep off the words.
+	assert_lte(_fx.numbers.lost, 7, "and as many blows are numbered as with no word to keep off")
+
+	# Heroes high on the screen: the words, and the numbers over them, come against the band.
+	_world.camera.zoom = Vector2.ONE
+	for above: float in [80.0, 100.0]:
+		_world.camera.position = _world.feet_position(ROGUE).round() + Vector2(0, above)
+		_check_a_party_levelling("%d over the middle" % above)
+		_check_a_party_levelling("%d over the middle, one hero" % above, [KNIGHT] as Array[int])
+
+
+## A level each for [param ids] in one tick, then blows, heals and names over them for as long as
+## the words show: none made then is drawn on one of those, but a number grown for want of room.
+func _check_a_party_levelling(what: String, ids: Array[int] = [1, 2, 3, 4]) -> void:
+	_world.fx.clear()
+	for id: int in ids:
+		_tell_now(SimEvent.Kind.LEVEL_UP, -1, id, 2)
+	var big: Array[FxText] = _texts(&"banner")
+	assert_eq(big.size(), ids.size(), "%s: a word each" % what)
+	var frames: int = 0
+	var made: int = 0
+	var crossed: int = 0
+	var first: String = ""
+	while _world.fx.has(big[0]):
+		if frames % 15 == 0:
+			for id: int in ids:
+				_fight_over(id)
+			made = maxi(made, _small().size())
+		_fx.advance(STEP)
+		frames += 1
+		var small: Array[FxText] = _small().filter(
+			func(text: FxText) -> bool: return not text.crowded
+		)
+		var on: String = _on_a_big_word(_texts(&"banner"), small)
+		if not on.is_empty():
+			crossed += 1
+			first = on if first.is_empty() else first
+	assert_gt(frames, 60, "%s: the words show" % what)
+	assert_gte(made, 2 * ids.size(), "%s: over numbers and names" % what)
+	assert_eq(crossed, 0, "%s: frames with one on a word: %s" % [what, first])
+
+
+func test_r1_a_name_keeps_off_a_word_told_again() -> void:
+	# "QUEST!" told again starts its time again, and a name made under it still steps aside.
+	var word: FxText = _raise(CALLOUT)[0]
+	_name_over(KNIGHT)
+	_fx.advance(STEP)
+	_raise(CALLOUT)
+	assert_eq(word.age, 0.0, "it starts again")
+	word.follow = Callable()
+	_check_pushed(word, _names_showing()[0], "a callout")
+
+	# A guardian's name told again is a new word in the same place.
+	var sim := Simulation.new(SEED)
+	before_guardian(sim, GUARDIAN_DEPTH)
+	_show(sim, true)
+	assert_true(_play_until(SimEvent.Kind.ENCOUNTER_STARTED), "the guardian is met")
+	for text: FxText in _small():
+		_world.fx.remove(text)
+	_name_over(KNIGHT)
+	_fx.advance(STEP)
+	_fx._beats._announce(CombatEffects.battle_guardian(sim))
+	var told: Array[FxText] = _texts(&"announce")
+	assert_eq(told.size(), 4, "both show")
+	_world.fx.remove(told[0])
+	_world.fx.remove(told[1])
+	told[2].on_screen = false
+	told[2].follow = Callable()
+	_check_pushed(told[2], _names_showing()[0], "a guardian's name")
+
+
+## [param word] comes two pixels onto [param named] from above, which steps clear of it.
+func _check_pushed(word: FxText, named: FxText, what: String) -> void:
+	var from: Rect2 = word.rect()
+	var onto: Rect2 = named.rect()
+	var by := Vector2(onto.get_center().x - from.get_center().x, onto.position.y + 2 - from.end.y)
+	word.start(word.position + by.round())
+	assert_true(word.rect().intersects(named.rect()), "%s: come onto the name" % what)
+	_fx.advance(0.0)
+	assert_false(word.rect().intersects(named.rect()), "%s: the name steps aside" % what)
+
+
 ## [param word], the one of [param big], laid over the Knight; then, if it is fixed to the
 ## screen, over the Mage by a camera that has moved since the word was last put in its place.
 func _check_under(big: Array[FxText], word: FxText, what: StringName) -> void:
@@ -276,6 +363,18 @@ func test_r3_alone_nothing_moves() -> void:
 		assert_eq(word.position, places[case].round(), "%s: and a frame on" % case)
 		_world.fx.clear()
 
+	# The quests' words: over the prop, and over the hero's head.
+	var spot: Vector2 = _fx.quest_effects._prop_spot()
+	var tall: float = _fx.quest_effects._prop_height(Content.quest_ids()[0])
+	for case: StringName in [DONE, SPRUNG]:
+		var word: FxText = _raise(case)[0]
+		assert_eq(word.position, (spot + Vector2(0, -tall - 6)).round(), "%s: its place" % case)
+		_world.fx.clear()
+	var head: float = SpriteBounds.body_rect(_world.character(KNIGHT), Vector2.ZERO).position.y
+	var over: Vector2 = _world.feet_position(KNIGHT) + Vector2(0, head - 10)
+	assert_eq(_raise(CALLOUT)[0].position, over.round(), "a callout's place")
+	_world.fx.clear()
+
 	_tell_now(SimEvent.Kind.HIT, -1, ROGUE, 38)
 	assert_eq(_texts(&"damage")[0].position, _usual_number(ROGUE), "a number's place")
 	_world.fx.clear()
@@ -294,6 +393,17 @@ func test_r3_alone_nothing_moves() -> void:
 	_name_over(ROGUE)
 	assert_eq(_names_showing()[0].position, _usual_name(ROGUE), "a name, one far off")
 
+	# A guardian's name and its line.
+	var sim := Simulation.new(SEED)
+	before_guardian(sim, GUARDIAN_DEPTH)
+	_show(sim, true)
+	assert_true(_play_until(SimEvent.Kind.ENCOUNTER_STARTED), "the guardian is met")
+	_fx.advance(0.0)
+	middle = _world.camera.position + _world.camera.offset
+	var told: Array[FxText] = _texts(&"announce")
+	assert_eq(told[0].position, (middle + Vector2(0, -92)).round(), "a guardian's name")
+	assert_eq(told[1].position, (middle + Vector2(0, -64)).round(), "and its line")
+
 
 # --- R4 ------------------------------------------------------------------------
 
@@ -303,12 +413,34 @@ func test_r4_it_costs_nothing_a_frame() -> void:
 	_lay_over(big[0], KNIGHT)
 	_fx.advance(0.0)
 	var arcs: int = NumberPlace.arcs_made
+	var steps: int = NumberPlace.steps_tried
 	_tell_now(SimEvent.Kind.HIT, -1, KNIGHT, 38)
 	assert_lte(NumberPlace.arcs_made - arcs, 2, "a number's path once a side, as with none")
+	assert_gt(NumberPlace.steps_tried - steps, 1, "steps were tried")
+	assert_eq(NumberPlace.BESIDE_SPOTS.size(), NumberPlace.SPOTS.size(), "no more steps beside one")
+	assert_lte(NumberPlace.steps_tried - steps, NumberPlace.SPOTS.size(), "each once at most")
 	_name_over(KNIGHT)
-	arcs = NumberPlace.arcs_made
+	steps = NumberPlace.steps_tried
 	_tell_now(SimEvent.Kind.HEALED, -1, KNIGHT, 12)
-	assert_lte(NumberPlace.arcs_made - arcs, 4, "and with a name showing, once more at most")
+	assert_lte(
+		NumberPlace.steps_tried - steps, 2 * NumberPlace.SPOTS.size(), "with a name, once more"
+	)
+
+	# A word that stands still keeps one box, whatever is placed and however many frames pass.
+	for i: int in 8:
+		_fx.advance(STEP)
+	_tell_now(SimEvent.Kind.HIT, -1, KNIGHT, 40)
+	var stills: int = FxText.stills_made
+	for i: int in 5:
+		_fx.advance(STEP)
+		_tell_now(SimEvent.Kind.HIT, -1, KNIGHT, 40)
+		assert_true(big[0]._ahead.is_empty(), "no path of it is made")
+	assert_eq(FxText.stills_made, stills, "its box is kept from frame to frame")
+	_world.camera.position.x += 5.0
+	_fx.advance(STEP)
+	_tell_now(SimEvent.Kind.HIT, -1, KNIGHT, 40)
+	assert_eq(FxText.stills_made, stills + 1, "and worked out again when the camera moves it")
+	_fight_over(MAGE)
 	_raise(LEVEL_UP)
 	for i: int in 8:
 		_fx.advance(STEP)  # past every pop, so each size has been measured
@@ -320,10 +452,11 @@ func test_r4_it_costs_nothing_a_frame() -> void:
 	var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
 	for i: int in 25:
 		_fx.advance(STEP)
+	var after: float = Performance.get_monitor(Performance.OBJECT_COUNT)
 	assert_true(_world.fx.has(big[0]), "the big word shows")
 	assert_gt(_small().size(), 2, "with numbers and a name")
 	assert_eq(NumberPlace.arcs_made, arcs, "no arc a frame")
 	assert_eq(FxText.paths_made, paths, "no path a frame")
 	assert_eq(FxText.bounds_made, bounds, "no box round a path a frame")
 	assert_eq(FxText.texts_measured, measured, "no words measured a frame")
-	assert_lte(Performance.get_monitor(Performance.OBJECT_COUNT), objects, "nothing made")
+	assert_lte(after, objects, "nothing made")

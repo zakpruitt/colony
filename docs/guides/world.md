@@ -54,7 +54,9 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **A new big word over the world is added to `BigWords`** (`CombatEffects.numbers.big_words`), or
   numbers and names land on it. One fixed to the screen has a place in the world only until the
   camera moves, and events are told before the frame's effects put it right: call
-  `BigWords.settle()` before asking where one is.
+  `BigWords.settle()` before asking where one is. One that `CombatEffects._keep_text` keeps in the
+  band is drawn off its anchor near the screen's edges, so say so as it is added (`banded`), and test
+  a word's place high on the screen and at zoom 2, not only in the middle.
 
 - **On a journey the heroes' sprites are not on the stage** (`World.journey`, `JourneyView`). While
   `is_shown()` they walk a strip over the labyrinth, at rows below 0, and the ambience is hidden.

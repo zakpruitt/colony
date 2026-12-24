@@ -765,29 +765,4 @@ func _particle(kind: StringName) -> FxParticle:
 ## The move that keeps [param rect] (world pixels) inside the band of the screen between the
 ## HUD's top and bottom bands, in whole pixels.
 func _band_shift(rect: Rect2) -> Vector2:
-	var camera: WorldCamera = _world.camera
-	if camera == null:
-		return Vector2.ZERO
-	var view: Vector2 = (
-		camera.get_viewport_rect().size if camera.is_inside_tree() else WorldCamera.FALLBACK_VIEW
-	)
-	var zoom: Vector2 = camera.zoom
-	var top_left: Vector2 = (rect.position - camera.position - camera.offset) * zoom + view / 2.0
-	var size: Vector2 = rect.size * zoom
-	var band := Rect2(
-		Vector2(BAND_MARGIN, HudFrame.TOP_BAND + BAND_MARGIN),
-		Vector2(
-			view.x - 2.0 * BAND_MARGIN,
-			view.y - HudFrame.TOP_BAND - HudFrame.BOTTOM_BAND - 2.0 * BAND_MARGIN
-		)
-	)
-	var shift := Vector2.ZERO
-	if top_left.x < band.position.x:
-		shift.x = band.position.x - top_left.x
-	elif top_left.x + size.x > band.end.x:
-		shift.x = band.end.x - top_left.x - size.x
-	if top_left.y < band.position.y:
-		shift.y = band.position.y - top_left.y
-	elif top_left.y + size.y > band.end.y:
-		shift.y = band.end.y - top_left.y - size.y
-	return (shift / zoom).round()
+	return WordBand.shift(rect, WordBand.of(_world.camera))

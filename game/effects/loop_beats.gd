@@ -220,13 +220,14 @@ func _level_up(hero_id: int) -> void:
 	words.start(feet + words.screen_offset)
 	clear_of_words(words, _world)
 	_find_row(words)
-	_show_big(words)
+	_show_big(words, true)
 
 
-## Shows [param words] as a big word ([BigWords]).
-func _show_big(words: FxText) -> void:
+## Shows [param words] as a big word ([BigWords]), [param banded] if [CombatEffects] keeps it in
+## the band as it moves.
+func _show_big(words: FxText, banded: bool = false) -> void:
 	_fx.show_text(words)
-	_fx.numbers.big_words.add(words)
+	_fx.numbers.big_words.add(words, banded)
 
 
 ## Moves [param words], over their hero, to the first of their place and [constant LEVEL_UP_ROWS]
@@ -234,53 +235,59 @@ func _show_big(words: FxText) -> void:
 ## show; failing that, clear of them now; failing that, their place. A row on another word is
 ## passed over.
 func _find_row(words: FxText) -> void:
-	var small: Array[FxText] = []
-	small.assign(_world.fx.nodes(&"ability_name"))
-	for text: FxText in _fx.texts():
-		if text.kind == &"damage" or text.kind == &"heal":
-			small.append(text)
+	var small: Array[FxText] = _beside(words)
 	if small.is_empty():
 		return
-	_fx.numbers.big_words.settle()
+	var big: BigWords = _fx.numbers.big_words
+	big.settle()
 	var others: Array[FxText] = _stacked(words, _world)
-	_fx.numbers.big_words.join(others)
-	others.erase(words)
-	var usual: float = words.screen_offset.y
+	big.join(others)
+	var usual: Rect2 = words.rect()
 	for lasting: bool in [true, false]:
 		for row: int in LEVEL_UP_ROWS + 1:
-			_raise_to(words, usual - row * LEVEL_UP_ROW)
-			if not _in_view(words) or (row > 0 and _reached(words, others)):
+			var by := Vector2(0, -row * LEVEL_UP_ROW)
+			var there := Rect2(usual.position + by, usual.size)
+			if not _fx.ability_effects.fits_band(there):
 				continue
-			if not _touched(words, small) and not (lasting and NumberPlace.meets(words, small)):
-				return
-	_raise_to(words, usual)
+			if row > 0 and _reached(there, words, others):
+				continue
+			if _touched(there, small) or (lasting and NumberPlace.meets(words, small, by)):
+				continue
+			words.screen_offset += by
+			words.set_anchor(_world.feet_position(words.follow_id) + words.screen_offset)
+			return
 
 
-## Puts [param words] [param height] pixels from their hero's feet (up is negative).
-func _raise_to(words: FxText, height: float) -> void:
-	words.screen_offset.y = height
-	words.set_anchor(_world.feet_position(words.follow_id) + words.screen_offset)
-
-
-## Whether [param words] are where the bands at the screen's edges leave them.
-func _in_view(words: FxText) -> bool:
-	return _fx.ability_effects.fits_band(words.rect())
-
-
-## Whether [param words] share a pixel with one of [param others] now.
-static func _touched(words: FxText, others: Array[FxText]) -> bool:
+## The names showing, and the numbers whose drift can bring them under or over [param words]: in a
+## crowd most are over other fighters, and their paths need not be worked out.
+func _beside(words: FxText) -> Array[FxText]:
+	var found: Array[FxText] = []
+	found.assign(_world.fx.nodes(&"ability_name"))
 	var mine: Rect2 = words.rect()
+	for text: FxText in _fx.texts():
+		if text.kind != &"damage" and text.kind != &"heal":
+			continue
+		var theirs: Rect2 = text.rect()
+		# A pop to come makes its box at most half as wide again.
+		var reach: float = absf(text.velocity.x) * (text.life - text.age) + theirs.size.x * 0.5
+		if theirs.end.x + reach > mine.position.x and theirs.position.x - reach < mine.end.x:
+			found.append(text)
+	return found
+
+
+## Whether one of [param others] shares a pixel with [param there] now.
+static func _touched(there: Rect2, others: Array[FxText]) -> bool:
 	for other: FxText in others:
-		if other.rect().intersects(mine):
+		if other.rect().intersects(there):
 			return true
 	return false
 
 
-## Whether [param words] come to share a pixel with one of [param others] as both rise.
-static func _reached(words: FxText, others: Array[FxText]) -> bool:
-	var mine: Rect2 = words.rect()
+## Whether [param words], put with their box on [param there], and one of [param others] come to
+## share a pixel as both rise.
+static func _reached(there: Rect2, words: FxText, others: Array[FxText]) -> bool:
 	for other: FxText in others:
-		if _reach(other, words).intersects(mine):
+		if _reach(other, words).intersects(there):
 			return true
 	return false
 

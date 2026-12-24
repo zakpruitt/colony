@@ -20,6 +20,10 @@ static var paths_made: int = 0
 ## How many times the box around a text's boxes ahead was worked out ([method bounds_ahead]),
 ## ever: a test sees it kept by this.
 static var bounds_made: int = 0
+## How many times a still big word's box was worked out ([method still_box]), ever.
+static var stills_made: int = 0
+## The texts made, ever ([member order]).
+static var _made: int = 0
 ## How many times words were measured in the font ([method box], or a character's width), ever: a
 ## test sees a join that does not happen measure nothing by this.
 static var texts_measured: int = 0
@@ -72,10 +76,19 @@ var crowded: bool = false
 var stacks: bool = false
 ## A big word ([BigWords]): numbers and names keep off the whole of [method cover_at].
 var big: bool = false
+## A big word's that is moved into the band as it is drawn: the band ([method WordBand.of]).
+var band: Rect2
+## Later for each text made: one that starts again keeps its own, so it tells which came first.
+var order: int = 0
 ## Called with the text after each advance, to put it where it belongs now; false ends it.
 var follow: Callable
 
 var _exact: Vector2
+## [method still_box] as last worked out, and from what.
+var _still: Rect2
+var _still_at: Vector2
+var _still_size: int = 0
+var _still_text: String = ""
 ## [method box] of [member _boxed_text] by font size: shaping the text is slow, and placing a
 ## number asks for its box thousands of times.
 var _boxes: Dictionary[int, Rect2] = {}
@@ -95,11 +108,17 @@ var _ahead_scale: int = 0
 var _ahead_pops: bool = false
 var _ahead_text: String = ""
 var _ahead_big: bool = false
+var _ahead_band: Rect2
 var _ahead_grown: float = -1.0
 ## [method bounds_ahead] as last worked out from [member _ahead], and of how many of its boxes:
 ## -1 when the boxes have changed since.
 var _ahead_bounds: Rect2
 var _ahead_bounds_length: int = -1
+
+
+func _init() -> void:
+	_made += 1
+	order = _made
 
 
 ## Places the text at [param at] before its first advance.
@@ -160,15 +179,42 @@ func rect_at(at_age: float) -> Rect2:
 	return Rect2(shape.position + position_at(at_age), shape.size)
 
 
-## The place a big word keeps to itself at [param at_age] seconds old: its box with its outline
-## and its swell, and the gap kept round it.
+## The place a big word keeps to itself at [param at_age] seconds old: its box where it is drawn,
+## with its outline and its swell, and the gap kept round it.
 func cover_at(at_age: float) -> Rect2:
 	var shape: Rect2 = box_at(at_age)
 	if outline:
 		shape = shape.grow(scale_factor)
 	var swell: float = maxf(grow_at(at_age), 1.0)
 	var there := Rect2(shape.position * swell + position_at(at_age), shape.size * swell)
-	return there.grow(BigWords.SCREEN_GAP if on_screen else BigWords.GAP)
+	var shift: Vector2 = WordBand.shift(there, band)
+	there.position += shift
+	var with_screen: bool = on_screen or shift != Vector2.ZERO
+	return there.grow(BigWords.SCREEN_GAP if with_screen else BigWords.GAP)
+
+
+## Whether it is a big word that stands where it is put, so one box ([method still_box]) is its
+## whole path.
+func is_still() -> bool:
+	return (
+		big
+		and velocity == Vector2.ZERO
+		and gravity == 0.0
+		and sway == 0.0
+		and grow_rise + grow_settle == 0.0
+	)
+
+
+## The place a still big word keeps ([method cover_at]), worked out again only when it is put
+## elsewhere or its pop ends.
+func still_box() -> Rect2:
+	if _still_at != _exact or _still_size != font_size() or _still_text != text:
+		_still_at = _exact
+		_still_size = font_size()
+		_still_text = text
+		_still = cover_at(age)
+		stills_made += 1
+	return _still
 
 
 ## The box its words cover at [param at_age] seconds old, around the centre of its baseline:
@@ -205,6 +251,7 @@ func rects_ahead(offsets: PackedFloat64Array, count: int) -> Array[Rect2]:
 	_ahead_pops = pops
 	_ahead_text = text
 	_ahead_big = big
+	_ahead_band = band
 	_ahead_grown = grown_at
 	_ahead_bounds_length = -1
 	paths_made += 1
@@ -289,6 +336,7 @@ func _ahead_holds() -> bool:
 		and _ahead_pops == pops
 		and _ahead_text == text
 		and _ahead_big == big
+		and _ahead_band == band
 		and _ahead_grown == grown_at
 	)
 

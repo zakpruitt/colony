@@ -2372,7 +2372,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   ends every move. An action heard only as it lands moves nothing, and a sprite held by a stun starts
   no move (it would play late).
 - **`CombatEffects`** (`game/effects/combat_effects.gd`) shows the blows: numbers, sparks, bursts,
-  coins, motes, bolt trails, a guardian's burst. Its numbers are `FightNumbers`'
+  coins, motes, a guardian's burst; bolts' trails are `BoltTrails`', which it calls each frame. Its
+  numbers are `FightNumbers`'
   (`CombatEffects.numbers`, spec 205): a blow or heal on a target that already has a number of its
   kind, colour and size under 0.15 s old adds its amount to that one, which pops a font multiple
   larger for 0.08 s about its middle, unless the grown number's path would then clash with another
@@ -2395,7 +2396,11 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   it and steps aside if carried onto it (`AbilityEffects._keep_name`), and words fixed to the
   screen are put where the camera is now before anything is placed (`BigWords.settle`). `LEVEL UP`
   takes the first of its place and four rows above it that is clear of the numbers and names showing
-  (`LoopBeats._find_row`): for as long as both show if a row is, or else as they are now.
+  (`LoopBeats._find_row`): for as long as both show if a row is, or else as they are now. While a big
+  word shows, a number's whole path is kept inside the band between the HUD's edges (`WordBand`), as
+  the band moves what leaves it, and beside one it tries `NumberPlace.BESIDE_SPOTS`: as many
+  steps, more of them past its ends and down over the body. A word that never moves is one box, kept until the camera moves it
+  (`FxText.still_box`); which came first is told by `FxText.order`, as an age can start again.
 - **One pool, one gate, one guardian record** (spec 076). Every passing effect (texts, particles, coins,
   motes, rings, resource icons) is added to the `World`'s `FxPool` (`World.fx`, `game/effects/fx_pool.gd`)
   under a budget name; the pool parents it to `World.effects_layer`, advances it each frame (every
