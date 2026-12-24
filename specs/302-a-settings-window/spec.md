@@ -1,9 +1,9 @@
 # 302 — A settings window
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** UI
 - **Depends on:** 021, 058, 067, 068, 263
-- **Pull request:** —
+- **Pull request:** [#303](https://github.com/zakpruitt/colony/pull/303)
 
 ## Intent
 
