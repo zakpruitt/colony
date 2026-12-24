@@ -1,9 +1,9 @@
 # 303 — A defeat says why
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Combat feel
 - **Depends on:** 041, 048, 224, 295, 301
-- **Pull request:** —
+- **Pull request:** [#305](https://github.com/zakpruitt/colony/pull/305)
 
 ## Intent
 
