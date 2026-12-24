@@ -1300,9 +1300,11 @@ short of is said in words beside it.
   hairline between them at two fifths of the width, each column 12 pixels clear of it, each under a plain
   `soft` heading (`Stats`, `Skills`) with 6 pixels under it. A stat's name is `soft`, its number plain
   `bone`, what raises it `gold` beside it, or under the number, wrapped to the column, when it will not
-  fit; the rows a line and four pixels apart with no box. A skill is a row, its picture in a 28x28 box,
-  with an `edge` hairline between two rows: one the hero has is named in bold `bone`, what it does plain
-  `bone`, what it answers `soft`; one to come is `faint`, name, level and answers. A skill learned and a
+  fit; the rows a line and four pixels apart with no box. The five skills stand in a row of 28x28 boxes:
+  the one held owned in the class's colour, the rest a `choice`, a small diamond in the class's colour
+  under the natural one. Below it the held one is named in bold `bone`, what it does plain `bone`, what it
+  answers and how the hero stands with it `soft`; one to come is `faint` but for `From level 3`, `soft`.
+  Last, what nobody going down carries is `gold`. A skill learned and a
   stat's number changed while the page shows flash `gold_hot`, then `gold`, back to `bone` over 0.4 s;
   what changed while it was hidden shows at rest. The badge counting new skills is on the Hero tab.
   A full figure stands beside the stats against a class-coloured moon and a stepped skyline.
@@ -1359,8 +1361,9 @@ short of is said in words beside it.
   in the same (52x52, a talent tree's ability); small, at 1x in a 1-pixel frame (18x18); square or
   with its corners cut. It is `mid` with an `edge` border; `gold`,
   blinking to `gold_dim` on the one blink's clock, when it is something to act on (`gold_hot` under the
-  mouse); owned, a `soft` border, or with a tint the tint's colour over a fill of it at 16%; closed, `fill`
-  with the picture near black. A padlock is `faint`, its cells a pixel for every 18 of the frame's
+  mouse); owned, a `soft` border, or with a tint the tint's colour over a fill of it at 16%; a choice (one of several to
+  pick from, not the one picked), a `faint` border and the picture at 70%, `bone` and whole under the
+  mouse; closed, `fill` with the picture near black. A padlock is `faint`, its cells a pixel for every 18 of the frame's
   width (1 small, 2 at 2x, 3 at 3x). A count sits at the bottom right in bold.
 - **The camp** (spec 212). An upgrade is one row 44 pixels tall with no box round it, an `edge`
   hairline between rows. Its picture stands in a 28x28 `mid` box with an `edge` border, the rank a

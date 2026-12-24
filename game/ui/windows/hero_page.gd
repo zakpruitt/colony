@@ -5,7 +5,7 @@ extends Control
 ## ([code]Stats[/code], [code]Skills[/code]), [constant HEADING_GAP] pixels over what they head,
 ## so both start on one top: the left two fifths of the width hold the stats ([HeroStatsTab]) and
 ## under them the hero standing in its scene ([HeroFigure]), which does the move of the ability
-## the mouse is over, the right three fifths the skill cards
+## the mouse is over, the right three fifths the skills
 ## ([HeroSkillsTab]) and under them the four abilities, with a one-pixel [code]edge[/code]
 ## hairline between, from the page's top to its foot. Each column keeps [constant GAP] pixels
 ## clear of the hairline. In a window with more room than the columns need ([method fill]) both
@@ -62,7 +62,7 @@ var _ended: Array[Label] = []
 
 
 ## The Hero page of hero [param hero_id], [param width] UI pixels wide; [param tips] gives the
-## ability shortcuts their tooltips (none with null).
+## skills and the ability shortcuts their tooltips (none with null).
 func _init(simulation: Simulation, hero_id: int, width: float, tips: UiTip = null) -> void:
 	name = "HeroPage"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -79,7 +79,7 @@ func _init(simulation: Simulation, hero_id: int, width: float, tips: UiTip = nul
 	landscape.position = Vector2(0, COLUMNS_Y + stats.size.y + SECTION_GAP)
 	landscape.size = Vector2(split - GAP, SCENE_LEAST)
 	add_child(stats)
-	skills = HeroSkillsTab.new(simulation, hero_id, width - right)
+	skills = HeroSkillsTab.new(simulation, hero_id, width - right, tips)
 	skills.position = Vector2(right, COLUMNS_Y)
 	add_child(skills)
 	stats_heading = WindowText.label("StatsHeading", "Stats", UiColours.SOFT)
@@ -96,7 +96,7 @@ func _init(simulation: Simulation, hero_id: int, width: float, tips: UiTip = nul
 ## The window calls it on every advance while the page is open, so only then does the figure move.
 func refresh(delta: float) -> void:
 	stats.refresh()
-	skills.refresh()
+	skills.refresh(delta)
 	actions.refresh(_hero)
 	_fit()
 	landscape.figure.advance(delta)
@@ -194,7 +194,8 @@ func _fit() -> void:
 	needed = columns
 	columns = maxf(columns, _room)
 	var tall: float = columns
-	if tall == size.y and _rule.size.y == columns and landscape.position.y == scene:
+	var placed: bool = landscape.position.y == scene and actions.position.y == start
+	if tall == size.y and _rule.size.y == columns and placed:
 		return
 	actions.position = Vector2(skills.position.x, start)
 	actions.stretch(columns - start)

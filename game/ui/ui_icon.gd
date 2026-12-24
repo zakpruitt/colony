@@ -7,12 +7,14 @@ extends Control
 ## ability) in the same; small, at its own size in a thin one.
 ##
 ## The frame is [code]mid[/code] with a border, and no colour of it says a state but gold,
-## for something to act on (docs/style-bible.md, "The UI in Deepglow"). Four states, told
+## for something to act on (docs/style-bible.md, "The UI in Deepglow"). Five states, told
 ## apart by more than colour: [b]owned[/b] (full colour, a [code]soft[/code] border, or with a
 ## [member tint] that colour's border and a wash of it inside), [b]ready[/b] (full colour, a
 ## [code]gold[/code] border that blinks), [b]locked[/b] (the picture dimmed, an
-## [code]edge[/code] border) and [b]closed[/b] (the picture dark and barely there on
-## [code]fill[/code], a small padlock at the corner). The frame is square or has cut corners
+## [code]edge[/code] border), [b]closed[/b] (the picture dark and barely there on
+## [code]fill[/code], a small padlock at the corner) and [b]choice[/b] (one of several to pick
+## from, not the one picked: the picture a little dimmed, a [code]faint[/code] border, both
+## bright under the mouse). The frame is square or has cut corners
 ## ([enum Shape]), can carry a short count at the bottom right in the UI font's equal-width
 ## digits, brightens under the mouse and emits [signal clicked] on a left click ([member
 ## shift_held] says, while its handlers run, whether Shift was down for it), then [signal
@@ -30,7 +32,7 @@ signal clicked
 signal double_clicked
 
 ## How the thing stands for the player.
-enum State { OWNED, READY, LOCKED, CLOSED }
+enum State { OWNED, READY, LOCKED, CLOSED, CHOICE }
 ## A square frame, or one with its corners cut (for actions and passives).
 enum Shape { SQUARE, CUT }
 
@@ -65,9 +67,10 @@ const TINT_SHARE: float = 0.16
 const READY: StringName = UiColours.GOLD
 const READY_DIM: StringName = &"gold_dim"
 const READY_LIT: StringName = &"gold_hot"
-## How much of the picture's colour shows when locked, and when closed.
+## How much of the picture's colour shows when locked, when closed, and on a choice not picked.
 const LOCKED_TINT: Color = Color(0.5, 0.5, 0.5)
 const CLOSED_TINT: Color = Color(0.16, 0.16, 0.18)
+const CHOICE_TINT: Color = Color(0.7, 0.7, 0.7)
 ## The picture of a locked slot with [member closed_look]: a closed talent node's quarter.
 const QUARTER_TINT: Color = Color(0.25, 0.25, 0.25)
 ## The picture's colour under the mouse, owned or ready: a little brighter than its own.
@@ -252,7 +255,8 @@ func outline() -> PackedVector2Array:
 ## The name of the colour of the frame's edge now: the [member tint] or [code]soft[/code] when
 ## owned (under the mouse too: its picture brightens instead), [code]gold[/code] when ready (its
 ## dim on the blink's second half, its hot under the mouse), [code]edge[/code] when locked or
-## closed, [code]faint[/code] under the mouse.
+## closed, [code]faint[/code] under the mouse; [code]faint[/code] on a choice, [code]bone[/code]
+## under the mouse.
 func frame_colour() -> StringName:
 	match _state:
 		State.OWNED:
@@ -261,6 +265,8 @@ func frame_colour() -> StringName:
 			if _lit:
 				return READY_LIT
 			return READY_DIM if FramePiece.blink_dim() else READY
+		State.CHOICE:
+			return UiColours.BONE if _lit else UiColours.FAINT
 	return UiColours.FAINT if _lit else UiColours.EDGE
 
 
@@ -407,6 +413,8 @@ func _apply() -> void:
 			picture_rect.modulate = QUARTER_TINT if closed_look else LOCKED_TINT
 		State.CLOSED:
 			picture_rect.modulate = CLOSED_TINT
+		State.CHOICE:
+			picture_rect.modulate = Color.WHITE if _lit else CHOICE_TINT
 		_:
 			picture_rect.modulate = LIT_TINT if _lit else Color.WHITE
 	queue_redraw()

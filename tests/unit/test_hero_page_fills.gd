@@ -74,10 +74,11 @@ func test_another_skill_moves_nothing_on_the_page() -> void:
 	page.refresh(0.0)
 	var card: HeroSkillsTab.Card = page.skills.cards[0]
 	var tall: float = page.skills.size.y
+	var card_tall: float = card.size.y
 	for id: StringName in Content.microskill_ids():
 		page._hero.skill = id
 		page.refresh(0.0)
 		assert_eq(card.skill.id, id, "the card shows %s" % id)
 		assert_eq(page.skills.cards, [card] as Array[HeroSkillsTab.Card], "the same card")
 		assert_eq(page.skills.size.y, tall, "%s: as tall as any other" % id)
-		assert_eq(card.size.y, tall, "%s: its card too" % id)
+		assert_eq(card.size.y, card_tall, "%s: its card too" % id)

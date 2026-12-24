@@ -531,14 +531,15 @@ func test_r7_stats_and_skills_match() -> void:
 	for card: HeroSkillsTab.Card in skills.cards:
 		var what: String = String(card.skill.id)
 		assert_true(card.learned, "setup: %s learned" % what)
-		assert_eq(card.slot.size, Vector2(28, 28), "%s: its icon in a 28x28 box" % what)
+		var slot: UiIcon = skills.slot_of(card.skill.id)
+		assert_eq(slot.size, Vector2(28, 28), "%s: its icon in a 28x28 box" % what)
 		assert_eq(card.name_label.get_theme_font(&"font"), UiText.font(true), "%s: bold" % what)
 		assert_eq(_colour(card.name_label), UiColours.colour(&"bone"), "%s: bone" % what)
 		assert_eq(card.text_label.get_theme_font(&"font"), UiText.font(), "%s: plain" % what)
 		assert_eq(_colour(card.text_label), UiColours.colour(&"bone"), "%s: bone" % what)
 		assert_eq(_colour(card.answers_label), UiColours.colour(&"soft"), "%s: soft" % what)
-	for child: Node in skills.get_children():
-		assert_true(child is HeroSkillsTab.Card, "the column holds the card alone: %s" % child.name)
+	var parts: Array[Node] = [skills.row, skills.cards[0], skills.nobody_label]
+	assert_eq(skills.get_children(), parts, "the row, the card and what nobody carries alone")
 
 
 # --- R8 ------------------------------------------------------------------------

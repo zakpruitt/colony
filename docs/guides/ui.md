@@ -151,6 +151,14 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   sheet is `HeroLooks.sheet_of`'s to choose (spec 236): `harness` fails `HEROES_DIR`, `SKINS_DIR`,
   `.skin_sheet(` or `sprites/heroes` elsewhere under `game/`. A sprite whose sheet or hat changed
   answers its reach from the one before until `SpriteBounds.measure_ahead` has measured the new.
+- **A hero's skill is chosen on its Hero page** (spec 313, `HeroSkillsTab`): a row of five slots
+  (`HeroSkillRow`), a card for the one held, a line for what nobody going down holds. A click calls
+  `Simulation.set_skill` and nothing else: every open window reads the change at its next `refresh`,
+  which rewords only when the skill, the learning or the mix changed. One of several to pick from is
+  `UiIcon.State.CHOICE`, not `LOCKED`. At 960x540 the page has 277 pixels of height and the section
+  takes 123 of the 134 it may (below the learning level; 110 above it): a new line fits only by joining one there,
+  and `test_313`'s R6 fails when the page scrolls. The card keeps room for the longest answers of any
+  skill, so a choice moves nothing under it.
 - **What the HUD holds is lost when `Main` frees it for a sleep** (`_end_play`), and with every closing: a piece
   that must outlive either gives plain values that `Main` saves and hands to the next HUD, as the journal's lines are
   (`Journal.to_save` and `restore`). A row added between the journal's lines is `ROW_PITCH` tall in all, or the wheel

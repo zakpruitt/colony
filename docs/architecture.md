@@ -491,7 +491,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   class's moves would leave the scene (`HeroFigure.reach_of`, worked out once a class, sheet and
   hat on a copy, about 5 ms, as the figure is first put on). Its processing is off: only
   `HeroPage.refresh`, which runs while the window is open on Hero, moves it and its life, sparks and
-  cloth. `hero_actions.gd` tells which ability the mouse is over (`pointed`), and `HeroFigure.point`
+  cloth. `HeroSkillsTab` is where a skill is chosen (spec 313): `HeroSkillRow`'s five slots, whose click
+  calls `Simulation.set_skill` and pops the slot, over the one `Card` of the skill held and the line of
+  those no hero going down holds. Nothing is told between windows: each reads the held skills at its
+  own `refresh` and rewords on a change. `hero_actions.gd` tells which ability the mouse is over (`pointed`), and `HeroFigure.point`
   plays that ability's move with the lead, pace and grip `FightMoves` gives it in a fight.
   The scenery (`hero_landscape.gd`) is drawn on resize or reveal and shared with the heads in
   `HeroAbilitiesTab`. Shortcuts select that page and briefly mark a head. Only the tree handles
@@ -567,7 +570,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
 - **Pictures and the moment** (spec 063, `game/ui/`): every ability, upgrade, paragon stat and microskill
   has a 16x16 picture, a part named for its id in one of `assets/sprites/ui/pictures_<group>.png`;
   `UiIcon.picture(id)` finds it, and no rule or data field names it. `UiIcon` is the framed slot (owned,
-  ready, locked, closed; square or cut; a count; lit under the mouse; `clicked`), its pulse run by its
+  ready, locked, closed, choice; square or cut; a count; lit under the mouse; `clicked`), its pulse run by its
   owner's `advance`. `UiTip.attach_card` gives a control a card (`UiTip.Card`: picture, title, kind, body,
   stand) in place of a plain tip; a later `attach` replaces it, and a freed control is forgotten. `UiMoment` (`UiRoot.moment`, made by `UiRoot.setup` after the windows, so
   over them and under the tips and the defeat note) marks a gain: `burst(control)` pops the control by its

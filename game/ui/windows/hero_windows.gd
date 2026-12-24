@@ -352,10 +352,10 @@ func open_ids() -> Array[int]:
 ## Marks a gain the world just reported, through the layer's [UiMoment]: a node taken bursts on
 ## its open tab and a banner names it ([method _on_node_taken]); a paragon point spent bursts
 ## its medallion, with a banner every tenth rank; a microskill learned gets a banner, and a burst
-## and a flash of its name on its card while the hero's window is open on Hero; a level or an
-## upgrade flashes the stat values it changed on an open Hero tab; a cosmetic a Looks page
-## bought bursts its row there. Nothing starts for
-## an event that may not animate: the windows show the end state all the same.
+## of its slot and a flash of its name on its card while the hero's window is open on Hero; a
+## level or an upgrade flashes the stat values it changed on an open Hero tab; a cosmetic a
+## Looks page bought bursts its row there. Nothing starts for an event that may not animate: the
+## windows show the end state all the same.
 func _on_sim_event(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.HERO_FIELDED:
 		_follow_party()
@@ -451,9 +451,8 @@ func _on_microskill(event: SimEvent, moment: UiMoment) -> void:
 	var shown: HeroWindow = _showing(event.source_id, HeroWindow.Page.HERO)
 	if shown != null and moment.may_start(event):
 		shown.advance(0.0)
-		for card: HeroSkillsTab.Card in shown.skills.cards:
-			if card.skill == skill:
-				moment.burst(card.slot, event)
+		if shown.skills.cards[0].skill == skill:
+			moment.burst(shown.skills.slot_of(skill.id), event)
 		shown.hero_page.flash_skill(skill)
 	var headline: String = "%s learned %s" % [hero.def().display_name, skill.display_name]
 	moment.announce(skill.id, headline, _sentence(skill.description), event)

@@ -349,7 +349,7 @@ func test_r8_the_game_shows_the_held_skill() -> void:
 	var card: HeroSkillsTab.Card = shown.skills.cards[0]
 	assert_eq(card.skill, picker, "the held skill's")
 	assert_eq(card.name_label.text, "Lockpicker", "by its name")
-	assert_eq(card.picture.texture, UiIcon.picture(&"lockpicker"), "its picture")
+	_check_held_slot(shown, &"lockpicker", &"strongarm")
 	assert_true(card.answers_label.text.contains("Locked Chest"), "the quests it answers")
 	assert_false(card.answers_label.text.contains("Stuck Door"), "and not the other's")
 	assert_eq(shown.readout.line(&"microskills"), "Lockpicker, level 3", "at the class's level")
@@ -385,10 +385,20 @@ func test_r8_the_game_shows_the_held_skill() -> void:
 	_choose(sim, {KNIGHT: &"mender"})
 	play.call()
 	assert_eq(shown.readout.line(&"microskills"), "Mender: Patches up strangers", "had at once")
-	assert_eq(card.picture.texture, UiIcon.picture(&"mender"), "in its picture")
+	_check_held_slot(shown, &"mender", &"lockpicker")
 	assert_eq(frame.marker.count, points, "nothing new on the frame")
 	journal = "\n".join(PackedStringArray(main.hud.journal.lines()))
 	assert_false(journal.contains("Mender"), "and nothing learned: %s" % journal)
+
+
+## [param shown]'s row has [param held] in its picture as the one held, and [param given_up] as one
+## to pick.
+func _check_held_slot(shown: HeroWindow, held: StringName, given_up: StringName) -> void:
+	var slot: UiIcon = shown.skills.slot_of(held)
+	assert_eq(slot.state(), UiIcon.State.OWNED, "%s: its slot held" % held)
+	assert_eq(slot.picture_rect.texture, UiIcon.picture(held), "%s: in its picture" % held)
+	var before: UiIcon = shown.skills.slot_of(given_up)
+	assert_eq(before.state(), UiIcon.State.CHOICE, "%s: given up" % given_up)
 
 
 func test_r8_the_gate_and_the_away_report() -> void:

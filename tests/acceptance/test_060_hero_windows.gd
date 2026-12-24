@@ -481,8 +481,9 @@ func test_r6_skills() -> void:
 					)
 				else:
 					assert_false(card.learned, "%s to come" % named)
+					assert_true(card.level_label.is_visible_in_tree(), "%s says when" % named)
 					assert_eq(
-						card.text_label.text, "Comes at level %d" % level, "%s: its level" % named
+						card.level_label.text, "From level %d" % level, "%s: its level" % named
 					)
 					assert_eq(
 						card.name_label.get_theme_color(&"font_color"),
