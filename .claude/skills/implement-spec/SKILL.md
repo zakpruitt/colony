@@ -84,6 +84,10 @@ request names the commit that holds the hash.
 - A log of the full check goes in your own worktree's `.shots/`, never a scratchpad or temporary folder:
   lanes running at once share those, and two have found another lane's run in "their" `check.log`. The
   log stays empty until the check exits (about five minutes), so wait for the process, not the file.
+- The same goes for a copy of the tree to measure "before" on: `git archive <dev's commit> | tar -x -C
+  .shots/base`, a copy of `.godot`, then `python tools/dev.py import` in it. A `git worktree add` into the
+  scratchpad failed silently because another lane's older `base` stood there, and the first runs were
+  measured on that lane's code (spec 312). Check a baseline against the last row of `docs/balance.md` first.
 - Run `python tools/dev.py check --only=format,boundary,harness,compile` often (under a minute) and
   `python tools/dev.py test --only=test_NNN` for your own tests. The whole suite runs as several
   Godot processes at once (about three minutes in eight on Zak's machine, and about 6 GB of memory between
