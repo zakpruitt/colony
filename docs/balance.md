@@ -2316,14 +2316,17 @@ within 1.5% of the code before (spec 310's) on the mean of seeds 1 to 12. Measur
 | The Bone Lord, Ember Deep | 5.343 h | 5.311 h | -0.6% |
 | The Deep Maw | 12.418 h | 12.320 h | -0.8% |
 
-What each cut of the five gave, on the same means. Only 0.7 seconds held all four:
+What each cut of the five gave, on the same means. From 0.6 to 0.9 seconds all four hold:
 
 | Cut | Slime King | Clay Colossus | Bone Lord | Deep Maw |
 |---|---|---|---|---|
 | none | +1.6% | +1.5% (1.54) | -0.5% | +0.1% |
 | 0.2 s | +1.2% | +2.4% | +0.2% | -0.4% |
 | 0.5 s | +1.4% | +2.0% | +0.4% | +0.4% |
+| 0.6 s | +0.7% | +0.8% | -0.6% | -0.7% |
 | **0.7 s** | +0.7% | -0.1% | -0.6% | -0.8% |
+| 0.8 s | +0.7% | -0.1% | -0.6% | -0.8% |
+| 0.9 s | +0.7% | +0.2% | -0.6% | -0.8% |
 | 1 s | +0.9% | +0.4% | -0.4% | -1.6% |
 | 1.5 s | -0.9% | -1.7% | -1.1% | -0.9% |
 
