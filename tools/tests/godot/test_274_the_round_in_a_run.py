@@ -43,9 +43,9 @@ ROUND_KEYS = {
     "request_gold",
     "request_materials",
 }
-# The sha256 of PLAYER's summary without --works, as digest() takes it: recorded with spec 288's
-# code, whose camp rank moves every hero's XP.
-PLAYER_SHA = "8d1aedab4b98f241b562b2445d3c946236a65fcffbfa0053b8acf26f998a27d9"
+# The sha256 of PLAYER's summary without --works, as digest() takes it: recorded with spec 298's
+# code, whose guardians have a move of their own and lighter strikes.
+PLAYER_SHA = "632eef8fd581d246369016d42911bbcaa669809819675177f2c81b65c83c952b"
 
 
 def digest(summary: dict) -> str:
