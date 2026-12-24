@@ -30,8 +30,8 @@ const SHARED: Array[String] = [
 ]
 ## The button bar's size in each room: one plate of quiet buttons (spec 208).
 const BAR_SIZES: Dictionary[Vector2i, Vector2] = {
-	Vector2i(960, 540): Vector2(292, 38),
-	Vector2i(1280, 720): Vector2(490, 28),
+	Vector2i(960, 540): Vector2(305, 38),
+	Vector2i(1280, 720): Vector2(516, 28),
 }
 
 
