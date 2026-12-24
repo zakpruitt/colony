@@ -102,8 +102,7 @@ const GUARDIAN_COINS_MIN: int = 20
 const GUARDIAN_COINS_MAX: int = 28
 ## Where coins fly to, in screen pixels. The HUD sets it.
 var gold_screen_target: Vector2 = Vector2(600, 12)
-## Where each hero's XP motes fly to, in screen pixels, by hero id: its frame. The HUD sets it;
-## a hero with none has its motes fly to its chest.
+## The same for each hero's XP motes, by hero id: its frame. With none they fly to its chest.
 var frame_screen_targets: Dictionary[int, Vector2] = {}
 ## The effects of quests and microskills, advanced with these.
 var quest_effects: QuestEffects
@@ -158,6 +157,7 @@ func setup(world: World, simulation: Simulation) -> void:
 		ability_effects.name = "AbilityEffects"
 		add_child(ability_effects)
 	ability_effects.hit_colours = hit_colours
+	ability_effects.big_words = numbers.big_words
 	ability_effects.setup(world, simulation)  # it hears each event first: see _hit
 	_world.listeners.hear(
 		_on_sim_event,
@@ -176,6 +176,7 @@ func setup(world: World, simulation: Simulation) -> void:
 		quest_effects = QuestEffects.new()
 		quest_effects.name = "QuestEffects"
 		add_child(quest_effects)
+	quest_effects.big_words = numbers.big_words
 	quest_effects.setup(world, simulation)
 	if resource_effects == null:
 		resource_effects = ResourceEffects.new()

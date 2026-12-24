@@ -14,6 +14,10 @@ const LEVEL_UP_PARTICLES: int = 22
 ## numbers that leap from the hero's chest.
 const LEVEL_UP_SCALE: int = 2
 const LEVEL_UP_RAISE: float = 44.0
+## The rows above its place LEVEL UP may take when numbers or names are there, and the pixels
+## between two ([method _find_row]): the last is over the highest place a name takes.
+const LEVEL_UP_ROWS: int = 4
+const LEVEL_UP_ROW: float = 14.0
 ## The pool's budgets of the words over heroes that stack ([method clear_of_words]): LEVEL UP's
 ## and a lesson's, and the pixels kept clear between two of them.
 const STACKED_BUDGETS: Array[StringName] = [&"combat_text", &"quest_text"]
@@ -215,7 +219,70 @@ func _level_up(hero_id: int) -> void:
 	words.screen_offset = Vector2(0, -LEVEL_UP_RAISE)
 	words.start(feet + words.screen_offset)
 	clear_of_words(words, _world)
+	_find_row(words)
+	_show_big(words)
+
+
+## Shows [param words] as a big word ([BigWords]).
+func _show_big(words: FxText) -> void:
 	_fx.show_text(words)
+	_fx.numbers.big_words.add(words)
+
+
+## Moves [param words], over their hero, to the first of their place and [constant LEVEL_UP_ROWS]
+## rows above it that is in view and clear of the numbers and names showing, for as long as both
+## show; failing that, clear of them now; failing that, their place. A row on another word is
+## passed over.
+func _find_row(words: FxText) -> void:
+	var small: Array[FxText] = []
+	small.assign(_world.fx.nodes(&"ability_name"))
+	for text: FxText in _fx.texts():
+		if text.kind == &"damage" or text.kind == &"heal":
+			small.append(text)
+	if small.is_empty():
+		return
+	_fx.numbers.big_words.settle()
+	var others: Array[FxText] = _stacked(words, _world)
+	_fx.numbers.big_words.join(others)
+	others.erase(words)
+	var usual: float = words.screen_offset.y
+	for lasting: bool in [true, false]:
+		for row: int in LEVEL_UP_ROWS + 1:
+			_raise_to(words, usual - row * LEVEL_UP_ROW)
+			if not _in_view(words) or (row > 0 and _reached(words, others)):
+				continue
+			if not _touched(words, small) and not (lasting and NumberPlace.meets(words, small)):
+				return
+	_raise_to(words, usual)
+
+
+## Puts [param words] [param height] pixels from their hero's feet (up is negative).
+func _raise_to(words: FxText, height: float) -> void:
+	words.screen_offset.y = height
+	words.set_anchor(_world.feet_position(words.follow_id) + words.screen_offset)
+
+
+## Whether [param words] are where the bands at the screen's edges leave them.
+func _in_view(words: FxText) -> bool:
+	return _fx.ability_effects.fits_band(words.rect())
+
+
+## Whether [param words] share a pixel with one of [param others] now.
+static func _touched(words: FxText, others: Array[FxText]) -> bool:
+	var mine: Rect2 = words.rect()
+	for other: FxText in others:
+		if other.rect().intersects(mine):
+			return true
+	return false
+
+
+## Whether [param words] come to share a pixel with one of [param others] as both rise.
+static func _reached(words: FxText, others: Array[FxText]) -> bool:
+	var mine: Rect2 = words.rect()
+	for other: FxText in others:
+		if _reach(other, words).intersects(mine):
+			return true
+	return false
 
 
 ## Raises [param words], over its hero and not yet shown, clear of every word over a hero showing
@@ -231,11 +298,7 @@ static func clear_of_words(words: FxText, world: World, also: Array[Node2D] = []
 		var kept := node as FxText
 		if kept != null and kept != words:
 			others.append(kept)
-	for budget: StringName in STACKED_BUDGETS:
-		for node: Node2D in world.fx.nodes(budget):
-			var text := node as FxText
-			if text != null and text != words and text.stacks:
-				others.append(text)
+	others.append_array(_stacked(words, world))
 	for _pass: int in others.size():
 		var mine: Rect2 = words.rect()
 		var top: float = INF
@@ -247,6 +310,17 @@ static func clear_of_words(words: FxText, world: World, also: Array[Node2D] = []
 			return
 		words.screen_offset.y += top - STACK_GAP - mine.end.y
 		words.set_anchor(world.feet_position(words.follow_id) + words.screen_offset)
+
+
+## The words over heroes showing that stack, [param words] apart.
+static func _stacked(words: FxText, world: World) -> Array[FxText]:
+	var found: Array[FxText] = []
+	for budget: StringName in STACKED_BUDGETS:
+		for node: Node2D in world.fx.nodes(budget):
+			var text := node as FxText
+			if text != null and text != words and text.stacks:
+				found.append(text)
+	return found
 
 
 ## The box of [param other] now, stretched by as far as it will come towards [param words], up
@@ -271,7 +345,7 @@ func _banner(
 	banner.on_screen = true
 	banner.screen_offset = offset
 	banner.start(_fx.screen_middle(offset))
-	_fx.show_text(banner)
+	_show_big(banner)
 
 
 ## Its name, large, in the upper middle of the screen, the depth it guards under it, and a shake.
@@ -313,7 +387,7 @@ func _guardian_words(
 	shown.on_screen = true
 	shown.screen_offset = Vector2(0, -raise)
 	shown.start(_fx.screen_middle(shown.screen_offset))
-	_fx.show_text(shown)
+	_show_big(shown)
 
 
 func _revival_lights() -> void:

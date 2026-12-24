@@ -106,6 +106,8 @@ var marks: StatusMarks
 var hit_colours: HitColours
 ## A champion's callout as it is met ([ChampionEffects]).
 var champions: ChampionEffects = ChampionEffects.new()
+## The big words showing, which names keep off: [CombatEffects]' own, or none.
+var big_words := BigWords.new()
 
 var _world: World
 var _simulation: Simulation
@@ -180,6 +182,11 @@ func advance(delta: float) -> void:
 func keep_text_in_band(text: FxText) -> bool:
 	text.position += _band_shift(text.rect())
 	return true
+
+
+## Whether [param box] (world pixels) is inside that band.
+func fits_band(box: Rect2) -> bool:
+	return _band_shift(box) == Vector2.ZERO
 
 
 ## Keeps [param icon] (a resource drop) inside that band while it rises and hangs where the
@@ -557,16 +564,18 @@ func _announce(id: int, ability: AbilityDef) -> void:
 	name_text.follow_id = id
 	name_text.z_index = 2
 	name_text.slot = slot
-	name_text.follow = _place_name
+	name_text.follow = _keep_name
 	_place_name(name_text)
 	# A free row to start in; [method _part_names] keeps it clear as the fighters move.
 	_find_room(name_text)
+	_keep_name(name_text)
 	_world.fx.add(name_text, &"ability_name")
 
 
 ## Moves [param name_text] to the first of [constant NAME_SPOTS] where it lies over no other name
-## and no number, now or as the number rises ([constant NAME_LOOKS]); with none, to the one where it
-## covers least, a name counting for more than any number.
+## and no number, now or as the number rises ([constant NAME_LOOKS]), and on no big word; with
+## none, to the one where it covers least, a big word counting for more than any name, a name for
+## more than any number.
 func _find_room(name_text: FxText) -> void:
 	var numbers: Array[FxText] = []
 	for node: Node2D in _world.fx.nodes(&"combat_text"):
@@ -574,13 +583,14 @@ func _find_room(name_text: FxText) -> void:
 		if number.kind == &"damage" or number.kind == &"heal":
 			numbers.append(number)
 	var names: Array[FxText] = _names()
+	big_words.settle()
 	var best := Vector2.ZERO
 	var least: float = INF
 	for spot: Vector2 in NAME_SPOTS:
 		name_text.screen_offset = spot
 		_place_name(name_text)
 		var box: Rect2 = name_text.rect().grow(1.0)
-		var covered: float = 0.0
+		var covered: float = 10000.0 * big_words.covered(box)
 		for other: FxText in names:
 			covered += 100.0 * box.intersection(other.rect()).get_area()
 		for number: FxText in numbers:
@@ -624,13 +634,34 @@ func _place_name(text: FxText) -> bool:
 	var sprite: CharacterSprite = _world.character(text.follow_id)
 	if sprite == null or not sprite.visible:
 		return false
-	var head: float = SpriteBounds.body_rect(sprite).position.y - ChampionMark.room_over(sprite)
-	var anchor := Vector2(sprite.position.x, head - NAME_RAISE - text.slot * NAME_STEP)
-	anchor += text.screen_offset
+	var anchor: Vector2 = _name_anchor(text)
 	text.set_anchor(anchor)
 	var shift: Vector2 = _band_shift(text.rect())
 	if shift != Vector2.ZERO:
 		text.set_anchor(anchor + shift)
+	return true
+
+
+## Where [param text] belongs over its fighter, who stands, whatever the band says.
+func _name_anchor(text: FxText) -> Vector2:
+	var sprite: CharacterSprite = _world.character(text.follow_id)
+	var head: float = SpriteBounds.body_rect(sprite).position.y - ChampionMark.room_over(sprite)
+	var over := Vector2(sprite.position.x, head - NAME_RAISE - text.slot * NAME_STEP)
+	return over + text.screen_offset
+
+
+## Keeps [param text] over its fighter ([method _place_name]) and off every big word that showed
+## before it did: it steps aside by as little as takes it clear, and stays there, so it does not
+## jump back once the word has gone.
+func _keep_name(text: FxText) -> bool:
+	if not _place_name(text):
+		return false
+	var word: FxText = big_words.under(text)
+	if word != null:
+		# From where it is drawn, which the band may have moved from its place.
+		var there: Vector2 = text.position + big_words.way_off(word, text.rect(), fits_band)
+		text.screen_offset += there - text.position_from(_name_anchor(text), text.age)
+		_place_name(text)
 	return true
 
 

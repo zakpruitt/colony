@@ -47,7 +47,7 @@ const SPOTS: Array[Vector2i] = [
 	Vector2i(-3, 5),
 ]
 const STEP: float = 8.0
-## The kinds of [FxText] a number's path keeps clear of.
+## The kinds of [FxText] a number's path keeps clear of, beside every big word ([BigWords]).
 const KEPT_CLEAR: Array[StringName] = [&"damage", &"heal", &"name"]
 const RISE: float = 9.0
 ## Two numbers clash when their boxes share more than this share of the smaller box.
@@ -68,7 +68,7 @@ static var _offsets: PackedFloat64Array = [0.0]
 
 
 ## Starts [param number] (not yet shown, and with no sway: a number has none) at the first step
-## from [param base] whose path is clear of the numbers and the abilities' names in
+## from [param base] whose path is clear of the numbers, abilities' names and big words in
 ## [param showing], moving up at
 ## [param leap] and sideways at [param drift] the way its step leans ([param lean] for a step
 ## straight up). While [param target] (the target's feet) is in [param view] (the part of the
@@ -101,7 +101,7 @@ static func place(
 	var bounds: Array[Rect2] = []
 	var shares: PackedFloat64Array = []
 	for other: FxText in showing:
-		if other == number or not KEPT_CLEAR.has(other.kind):
+		if other == number or not (other.big or KEPT_CLEAR.has(other.kind)):
 			continue
 		var boxes: Array[Rect2] = other.rects_ahead(offsets, count)
 		var length: int = mini(boxes.size(), count)
@@ -109,7 +109,7 @@ static func place(
 			paths.append(boxes)
 			lengths.append(length)
 			bounds.append(other.bounds_ahead(length))
-			shares.append(NAME_OVERLAP if other.kind == &"name" else OVERLAP)
+			shares.append(_share(other))
 	var arcs: Dictionary[float, Arc] = {}
 	var anchor: Vector2 = base
 	for spot: Vector2i in SPOTS:
@@ -282,11 +282,37 @@ static func _clashes(
 	return false
 
 
+## The share of the smaller box a number may cover of [param other]: nothing of a big word.
+static func _share(other: FxText) -> float:
+	if other.big:
+		return 0.0
+	return NAME_OVERLAP if other.kind == &"name" else OVERLAP
+
+
+## True when [param words], a big word placed but not yet shown, would share a pixel with one of
+## [param others] at some moment while both show, each going its own way.
+static func meets(words: FxText, others: Array[FxText]) -> bool:
+	var offsets: PackedFloat64Array = _moments(words.life)
+	var count: int = 0
+	while offsets[count] < words.life:
+		count += 1
+	var mine: Array[Rect2] = words.rects_ahead(offsets, count)
+	for other: FxText in others:
+		var theirs: Array[Rect2] = other.rects_ahead(offsets, count)
+		var shared: int = mini(mine.size(), theirs.size())
+		if shared == 0 or not words.bounds_ahead(shared).intersects(other.bounds_ahead(shared)):
+			continue
+		for i: int in shared:
+			if mine[i].intersects(theirs[i]):
+				return true
+	return false
+
+
 ## True when the path [param number] has left, were it to show [param words] from now and pop
-## for them ([method FxText.rects_grown]), shares more than OVERLAP of the smaller box with the
-## path of another number in [param showing] at some moment: a join is tried so, measuring no
-## words and changing nothing the number keeps. The others' paths are the ones they keep, asked
-## for as far as a placing of a number of this one's life asks.
+## for them ([method FxText.rects_grown]), touches a big word in [param showing] or shares more
+## than OVERLAP of the smaller box with the path of another number there at some moment: a join is
+## tried so, measuring no words and changing nothing the number keeps. The others' paths are the
+## ones they keep, asked for as far as a placing of a number of this one's life asks.
 static func clashes(number: FxText, words: String, showing: Array[FxText]) -> bool:
 	var offsets: PackedFloat64Array = _moments(number.life)
 	var count: int = 0
@@ -299,15 +325,17 @@ static func clashes(number: FxText, words: String, showing: Array[FxText]) -> bo
 	for box: Rect2 in mine:
 		around = around.merge(box)
 	for other: FxText in showing:
-		if other == number or (other.kind != &"damage" and other.kind != &"heal"):
+		var numbered: bool = other.kind == &"damage" or other.kind == &"heal"
+		if other == number or not (other.big or numbered):
 			continue
 		var theirs: Array[Rect2] = other.rects_ahead(offsets, count)
 		var shared: int = mini(mine.size(), theirs.size())
 		if shared == 0 or not around.intersects(other.bounds_ahead(mini(theirs.size(), count))):
 			continue
+		var most: float = _share(other)
 		for i: int in shared:
 			var smaller: float = minf(mine[i].get_area(), theirs[i].get_area())
-			if smaller > 0.0 and mine[i].intersection(theirs[i]).get_area() / smaller > OVERLAP:
+			if smaller > 0.0 and mine[i].intersection(theirs[i]).get_area() / smaller > most:
 				return true
 	return false
 

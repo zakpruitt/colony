@@ -70,6 +70,8 @@ var crowded: bool = false
 ## A word over a hero that starts clear of every other such word showing
 ## ([method LoopBeats.clear_of_words]).
 var stacks: bool = false
+## A big word ([BigWords]): numbers and names keep off the whole of [method cover_at].
+var big: bool = false
 ## Called with the text after each advance, to put it where it belongs now; false ends it.
 var follow: Callable
 
@@ -92,6 +94,7 @@ var _ahead_life: float = 0.0
 var _ahead_scale: int = 0
 var _ahead_pops: bool = false
 var _ahead_text: String = ""
+var _ahead_big: bool = false
 var _ahead_grown: float = -1.0
 ## [method bounds_ahead] as last worked out from [member _ahead], and of how many of its boxes:
 ## -1 when the boxes have changed since.
@@ -157,6 +160,17 @@ func rect_at(at_age: float) -> Rect2:
 	return Rect2(shape.position + position_at(at_age), shape.size)
 
 
+## The place a big word keeps to itself at [param at_age] seconds old: its box with its outline
+## and its swell, and the gap kept round it.
+func cover_at(at_age: float) -> Rect2:
+	var shape: Rect2 = box_at(at_age)
+	if outline:
+		shape = shape.grow(scale_factor)
+	var swell: float = maxf(grow_at(at_age), 1.0)
+	var there := Rect2(shape.position * swell + position_at(at_age), shape.size * swell)
+	return there.grow(BigWords.SCREEN_GAP if on_screen else BigWords.GAP)
+
+
 ## The box its words cover at [param at_age] seconds old, around the centre of its baseline:
 ## [method rect_at] before it is put where the text is.
 func box_at(at_age: float) -> Rect2:
@@ -167,10 +181,11 @@ func box_at(at_age: float) -> Rect2:
 	return shape
 
 
-## The boxes it will cover ([method rect_at]) at each of the first [param count] of
-## [param offsets] (seconds from now, ascending), or as many of them as come before the end of its
-## life. Kept until it moves on, is put elsewhere or is changed, so a second ask in a frame works
-## nothing out; the answer may be longer than asked for, and is not the caller's to change.
+## The boxes it will cover ([method rect_at], a big word's [method cover_at]) at each of the
+## first [param count] of [param offsets] (seconds from now, ascending), or as many of them as
+## come before the end of its life. Kept until it moves on, is put elsewhere or is changed, so a
+## second ask in a frame works nothing out; the answer may be longer than asked for, and is not
+## the caller's to change.
 ## The kept answer is told from a new ask by [param count] alone, never by what [param offsets]
 ## holds: every asker passes the one table of moments, which only grows at its end
 ## ([NumberPlace]'s). An asker with moments of its own would be handed boxes at those.
@@ -189,6 +204,7 @@ func rects_ahead(offsets: PackedFloat64Array, count: int) -> Array[Rect2]:
 	_ahead_scale = scale_factor
 	_ahead_pops = pops
 	_ahead_text = text
+	_ahead_big = big
 	_ahead_grown = grown_at
 	_ahead_bounds_length = -1
 	paths_made += 1
@@ -196,7 +212,7 @@ func rects_ahead(offsets: PackedFloat64Array, count: int) -> Array[Rect2]:
 		var at_age: float = age + offsets[index]
 		if at_age >= life:
 			break
-		_ahead.append(rect_at(at_age))
+		_ahead.append(cover_at(at_age) if big else rect_at(at_age))
 	return _ahead
 
 
@@ -272,6 +288,7 @@ func _ahead_holds() -> bool:
 		and _ahead_scale == scale_factor
 		and _ahead_pops == pops
 		and _ahead_text == text
+		and _ahead_big == big
 		and _ahead_grown == grown_at
 	)
 

@@ -72,6 +72,13 @@ func _play_until(kind: SimEvent.Kind, ticks: int = LIMIT_TICKS_5_MIN) -> bool:
 	return false
 
 
+## Tells the world of an event of [param kind] this tick, as if the simulation had.
+func _tell_now(
+	kind: SimEvent.Kind, source: int, target: int, amount: int = 0, crit: bool = false
+) -> void:
+	_world.sim_event.emit(SimEvent.new(kind, _sim.tick, source, target, amount, crit))
+
+
 ## Whether [param events] hold one of [param kind].
 static func _has(events: Array[SimEvent], kind: SimEvent.Kind) -> bool:
 	for event: SimEvent in events:

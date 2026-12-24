@@ -2387,7 +2387,15 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   z's, the WIPED and stable banners, a revival's light, a guardian's coming and fall) are
   `LoopBeats`', which it makes and advances and which hears its own events. `LEVEL UP` and a
   hero's `Learned ...` stack (`LoopBeats.clear_of_words`): each starts 2 pixels above the highest
-  such word it would touch, allowing for the two rising at their own speeds.
+  such word it would touch, allowing for the two rising at their own speeds. The big words
+  (`LoopBeats`' and `QuestEffects`' at twice the font's size or more) are in `BigWords`
+  (`game/effects/big_words.gd`, held as `FightNumbers.big_words` and handed to the names' and quests'
+  effects): whoever makes one adds it, and it goes as it leaves the world. A number's path
+  shares no pixel with the place one keeps (`FxText.cover_at`), a name made after it finds a spot off
+  it and steps aside if carried onto it (`AbilityEffects._keep_name`), and words fixed to the
+  screen are put where the camera is now before anything is placed (`BigWords.settle`). `LEVEL UP`
+  takes the first of its place and four rows above it that is clear of the numbers and names showing
+  (`LoopBeats._find_row`): for as long as both show if a row is, or else as they are now.
 - **One pool, one gate, one guardian record** (spec 076). Every passing effect (texts, particles, coins,
   motes, rings, resource icons) is added to the `World`'s `FxPool` (`World.fx`, `game/effects/fx_pool.gd`)
   under a budget name; the pool parents it to `World.effects_layer`, advances it each frame (every

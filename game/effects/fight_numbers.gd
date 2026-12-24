@@ -10,7 +10,7 @@ extends RefCounted
 ## such number and no room is shown in none: it is counted in [member lost].
 ##
 ## A new number keeps clear of the abilities' names too while there is a step that does; with none
-## it may cross a name, never another number.
+## it may cross a name, never another number nor a big word ([member big_words]).
 ##
 ## [CombatEffects] holds it ([member CombatEffects.numbers]) and asks it for each blow's and
 ## heal's number. Joining looks only at the numbers in the pool, which it reads once a blow, and
@@ -31,6 +31,8 @@ const BUSY_LIFE: float = 0.52
 var asked: int = 0
 ## Of those, the ones shown in no number.
 var lost: int = 0
+## The big words showing, for every effect that makes one or keeps off them.
+var big_words := BigWords.new()
 
 var _fx: CombatEffects
 var _world: World
@@ -47,6 +49,7 @@ func setup(fx: CombatEffects, world: World, rng: RandomNumberGenerator, view: Ca
 	_world = world
 	_rng = rng
 	_view = view
+	big_words.setup(world.camera, fx.screen_middle)
 
 
 ## Shows [param amount] of [param kind] ([code]&"damage"[/code] or [code]&"heal"[/code]) over
@@ -61,7 +64,9 @@ func show_number(
 	asked += 1
 	var color: Color = UiColours.colour(color_name)
 	var factor: int = CombatEffects.CRIT_SCALE if crit else CombatEffects.NUMBER_SCALE
+	big_words.settle()
 	var showing: Array[FxText] = _fx.texts()
+	big_words.join(showing)
 	var count: int = 0
 	var fresh: Array[FxText] = []
 	var newest: FxText = null
