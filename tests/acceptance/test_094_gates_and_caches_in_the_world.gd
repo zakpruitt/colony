@@ -476,6 +476,14 @@ func test_r5_a_sealed_gate_says_what_it_wants() -> void:
 			_play_frame(false)
 		props.point_at(rect.get_center())
 		assert_eq(props.tip.who, "The %s can open this" % who[1], "%s: who can" % kind)
+		# Given another skill while the mouse rests on the gate (spec 310): the tip says so.
+		var opener: Hero = SidePathRules.opener(_sim.expedition, found.y, found.z)
+		var held: StringName = opener.skill
+		_sim.set_skill(opener.id, &"mender")
+		_play_frame(false)
+		assert_true(props.tip.visible, "%s: the mouse still rests on it" % kind)
+		assert_eq(props.tip.who, "Nobody in the party learns this", "%s: reworded at once" % kind)
+		_sim.set_skill(opener.id, held)
 		assert_true(_play_until(SimEvent.Kind.GATE_OPENED, 600), "%s: it opens" % kind)
 		props.point_at(_feet_of(path.course.point_at(path.gate_at)) + Vector2(0, -6))
 		assert_false(props.tip.visible, "%s: an open gate has no tip" % kind)
