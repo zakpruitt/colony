@@ -38,6 +38,9 @@ loses nothing. This spec is the rule, the event and the save; where a rank is sh
   311); `RANK_PAY` is the lever. `docs/balance.md` gets the run. With `--works` on the same seeds, the kiln's first
   level and the Beacon's footing are measured too and set beside what they were before spec 310 (9.3
   and 16.7 real hours on the mean): the page says where the three specs together have left them.
+  The kiln built stood at 13.3 real hours on the mean when 311 landed, outside `docs/balance.md`'s band
+  of 7 to 12: this lane brings it back inside that band, with `RANK_PAY` first and the price of the
+  kiln's first level (`data/workshops/kiln.tres`) if that is not enough, and the test holds it there.
 - **R7. The game plays it.** With no new look, the journal says a rank reached ("Lockpicker is now rank
   3") and the running game plays it with no error.
 - **R8. Written down.** `docs/wiki/heroes.html` (ranks, what practice is, what a rank gives, the
@@ -98,6 +101,7 @@ For Zak's playtest: whether a rank comes often enough to notice in a sitting.
   (the save's two calls, the hash), `sim/sim_event.gd`
 - `sim/expedition/quest_work.gd`, `sim/expedition/side_path_walk.gd`
 - `game/hud/journal.gd`, `game/save/away_replay.gd`: only what R7 needs
+- `data/workshops/kiln.tres`: the first level's price only, and only if R6 needs it
 - `tools/godot/run_sim.gd`, `tools/dev.py` and the test of the summary's keys
 - `tests/acceptance/test_312_skills_that_grow.gd`,
   `tools/tests/godot/test_312_skills_rank_in_good_time.py` (new), `tests/unit/test_save_progress.gd`

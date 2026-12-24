@@ -1,6 +1,6 @@
 # 311 — Quests of three sizes
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Quests and skills
 - **Depends on:** 025, 052, 103, 221
 - **Pull request:** —
