@@ -13,6 +13,7 @@ const NAMES: Dictionary[StringName, String] = {
 	&"shop": "Camp",
 	&"map": "Map",
 	&"tally": "Tally",
+	&"settings": "Settings",
 }
 const WIKI: String = "res://docs/wiki/index.html"
 ## The most the bar may be wide at each room, in UI pixels: what stands at its left leaves it this
@@ -94,12 +95,11 @@ func _open_windows(ui: UiRoot) -> Array[UiWindow]:
 	return open
 
 
-## The bar's buttons from left to right as it holds them: one per window, then the reset.
+## The bar's buttons from left to right as it holds them: one per window.
 func _row(bar: UiButtonBar) -> Array[UiButton]:
 	var row: Array[UiButton] = []
 	for id: StringName in bar.buttons:
 		row.append(bar.buttons[id])
-	row.append(bar.reset_button)
 	return row
 
 
@@ -164,10 +164,6 @@ func test_r1_a_name_on_every_button() -> void:
 			assert_false(button.cap_drawn.has_area(), "%s: no cap is drawn" % named)
 			assert_false(button.cap_face.has_area(), "%s: nor a cap's face" % named)
 			assert_eq(button.key_drawn, window.key_hint, "%s: with its letter" % named)
-		var reset: UiButton = bar.reset_button
-		assert_not_null(reset.icon, "%s: the reset button keeps its icon" % what)
-		assert_eq(reset.text, "Reset", "%s: and gets the word" % what)
-		assert_eq(reset.key_drawn, "", "%s: and no key" % what)
 		main.free()
 
 
@@ -527,14 +523,16 @@ func test_r5_nothing_lost() -> void:
 			assert_true(window.is_open(), "%s: its key opens it" % named)
 			press(window.keycode)
 			assert_false(window.is_open(), "%s: and closes it" % named)
-		# The reset button puts a dragged window back.
+		# The settings' button puts a dragged window back.
 		var journal: UiWindow = ui.windows.window(&"journal")
 		ui.windows.open_window(&"journal")
 		await _frames()
 		_drag(ui, journal, Vector2(60, 40))
 		assert_ne(journal.position, journal.default_place, "%s: the journal dragged away" % room)
-		_click_ui(ui, bar.reset_button.get_global_rect().get_center())
-		assert_eq(journal.position, journal.default_place, "%s: Reset puts it back" % room)
+		ui.windows.open_window(&"settings")
+		await _frames()
+		_click_on(main, (ui.windows.window(&"settings").content as SettingsPanel).back_button)
+		assert_eq(journal.position, journal.default_place, "%s: Put back does" % room)
 		mouse_move(Vector2(-10, -10))
 		main.free()
 
@@ -558,7 +556,7 @@ func test_r6_help_and_wiki() -> void:
 		if line.contains("<td>The button bar</td>"):
 			row = line
 	assert_ne(row, "", "the wiki's table of the screen has the button bar")
-	for word: String in ["Help", "Journal", "Orders", "Camp", "Map", "Tally", "Reset", "letter"]:
+	for word: String in ["Help", "Journal", "Orders", "Camp", "Map", "Tally", "Settings", "letter"]:
 		assert_true(row.contains(word), "the wiki's button bar says: %s" % word)
 	assert_true(row.contains("top right corner"), "and where the key is in the smallest room")
 	assert_false(wiki.contains("The Shop button"), "the wiki no longer calls it the Shop button")

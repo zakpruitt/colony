@@ -47,6 +47,13 @@ const WINDOWS: Dictionary[StringName, Array] = {
 		"Party tally (T): who deals, heals and takes the damage.",
 		"T  Open or close the Tally",
 	],
+	&"settings":
+	[
+		"Settings",
+		"S",
+		"Settings (S): sound, the picture and where the windows stand.",
+		"S  Open or close Settings",
+	],
 }
 ## The help's key lines today, in order.
 const HELP_KEYS: Array[String] = [
@@ -67,6 +74,7 @@ const HELP_KEYS: Array[String] = [
 	"L  Show or hide the stage list",
 	"W  Open or close the Map",
 	"G  Show or hide the goals",
+	"S  Open or close Settings",
 	"Z  Zoom in or out",
 	"M  Sound on or off",
 	"F11  Full screen on or off",
@@ -130,7 +138,7 @@ func test_r2_bar_tips_and_help_come_from_the_list() -> void:
 		var main: Main = await _settled(room)
 		var bar: UiButtonBar = main.ui.bar
 		var help: Array[String] = _help_keys(main)
-		assert_eq(main.ui.entries.size(), WINDOWS.size(), "%s: six entries" % room)
+		assert_eq(main.ui.entries.size(), WINDOWS.size(), "%s: seven entries" % room)
 		var order: Array[StringName] = []
 		for entry: WindowEntry in main.ui.entries:
 			order.append(entry.id)

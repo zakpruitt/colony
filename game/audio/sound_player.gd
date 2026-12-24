@@ -7,14 +7,19 @@ extends Node
 ##
 ## It never becomes noise: the same sound does not start twice within [constant REPEAT_SECONDS],
 ## at most [constant MAX_VOICES] play at once, and each start varies its pitch a little. Sounds play
-## on the [constant BUS] bus, quiet by default; the [kbd]M[/kbd] key mutes and unmutes that bus, and
-## the choice is kept in [member settings] if there is one. Its clock moves only in
+## on the [constant BUS] bus, quiet by default and quieter by the player's volume step; the
+## [kbd]M[/kbd] key mutes and unmutes that bus, and both choices are kept in [member settings] if
+## there is one. Its clock moves only in
 ## [code]_process[/code], so a test can step it exactly.
 
 ## The audio bus every sound plays on (set up by the project's bus layout).
 const BUS: StringName = &"SFX"
-## That bus's volume if the layout did not make it, in dB.
+## That bus's volume at the top step, and if the layout did not make it, in dB.
 const BUS_VOLUME_DB: float = -12.0
+## How many steps the volume has above silent: the top one is [constant BUS_VOLUME_DB].
+const VOLUME_STEPS: int = 10
+## How much quieter each step of the volume is than the one above it, in dB.
+const STEP_DB: float = 3.0
 ## Where the baked sounds are, each [code]<name>.wav[/code].
 const DIR: String = "res://assets/audio/sfx/"
 ## Every sound there is.
@@ -55,8 +60,8 @@ const WORK_CLICK_DB: float = -10.0
 ## left open plays for days and asks for none.
 const STARTED_KEPT: int = 256
 
-## Where the mute choice is kept. Null means nowhere: tests, screenshots and headless runs. Set it
-## before [method setup] to choose the file.
+## Where the mute choice and the volume are kept. Null means nowhere: tests, screenshots and
+## headless runs. Set it before [method setup] to choose the file.
 var settings: SoundSettings
 
 var _world: World
@@ -69,6 +74,8 @@ var _ends: Array[float] = []
 var _last_start: Dictionary = {}
 var _started: Array[StringName] = []
 var _now: float = 0.0
+## The volume step on the bus.
+var _volume: int = VOLUME_STEPS
 ## Old gold gains whose coin_collected is yet to arrive (and must play nothing).
 var _stale_coins: int = 0
 var _rng := RandomNumberGenerator.new()
@@ -90,8 +97,8 @@ func _init() -> void:
 
 
 ## Listens to [param world]'s events, [param effects]' coins and [param goals]' finished goals
-## (null: none), and takes the mute choice from [member settings]. Call it once the world, effects
-## and HUD exist (after any catch-up).
+## (null: none), and takes the mute choice and the volume from [member settings]. Call it once the
+## world, effects and HUD exist (after any catch-up).
 func setup(world: World, effects: CombatEffects, simulation: Simulation, goals: Goals) -> void:
 	_world = world
 	_simulation = simulation
@@ -128,6 +135,7 @@ func setup(world: World, effects: CombatEffects, simulation: Simulation, goals: 
 	if goals != null and not goals.goal_finished.is_connected(_on_goal_finished):
 		goals.goal_finished.connect(_on_goal_finished)
 	_apply_mute(settings != null and settings.muted())
+	_apply_volume(settings.volume() if settings != null else VOLUME_STEPS)
 
 
 func _process(delta: float) -> void:
@@ -186,6 +194,20 @@ func is_muted() -> bool:
 	return bus >= 0 and AudioServer.is_bus_mute(bus)
 
 
+## Sets the [constant BUS] bus to the volume [param step], 0 (silent) to [constant VOLUME_STEPS]
+## ([constant BUS_VOLUME_DB]), each [constant STEP_DB] quieter than the one above, and keeps it in
+## [member settings]. Muted stays muted.
+func set_volume(step: int) -> void:
+	_apply_volume(step)
+	if settings != null:
+		settings.set_volume(_volume)
+
+
+## The volume step, 0 to [constant VOLUME_STEPS].
+func volume() -> int:
+	return _volume
+
+
 ## How many sounds are playing now.
 func playing_count() -> int:
 	var count: int = 0
@@ -206,6 +228,17 @@ func _apply_mute(muted: bool) -> void:
 	var bus: int = AudioServer.get_bus_index(BUS)
 	if bus >= 0:
 		AudioServer.set_bus_mute(bus, muted)
+
+
+func _apply_volume(step: int) -> void:
+	_volume = clampi(step, 0, VOLUME_STEPS)
+	var bus: int = AudioServer.get_bus_index(BUS)
+	if bus < 0:
+		return
+	if _volume == 0:
+		AudioServer.set_bus_volume_linear(bus, 0.0)
+	else:
+		AudioServer.set_bus_volume_db(bus, BUS_VOLUME_DB - (VOLUME_STEPS - _volume) * STEP_DB)
 
 
 ## Makes the [constant BUS] bus if the project's bus layout did not.

@@ -52,6 +52,9 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   A quiet `UiButton` is sized bold and draws plain like any other: where its text's place matters
   (a `-` beside a number), give it `UiText.font()` so its size is its ink's. `UiTip.point_at`
   answers the first attached control that holds the point: attach a plate's rows before the plate.
+  A button whose words change (`On`, `Off`) moves whatever stands after it in its row: size it for
+  the wider word in `_ready`, plus `UiText.SPACING`, which the engine counts and `hinted_width` does
+  not (`SettingsPanel.OnSwitch`).
   An ease, flash or roll is for something fresh (a buy the window itself asked for, an event
   `World.may_animate` allows): whatever changed while a piece was hidden, or in a catch-up, shows
   at once, and a piece hidden mid-ease snaps to rest. A colour's name built with a format string
@@ -159,7 +162,8 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
 
 - **The button bar's size is boxed in by its neighbours** (spec 068). At 960x540 it can be no wider than
   317 UI pixels (a hero window's default place, the ticker's longest line) and at 1280x720 no wider than
-  518 nor taller than 28 (the fourth cascaded hero window, two hero windows side by side). After any change
+  518 nor taller than 28 (the fourth cascaded hero window, two hero windows side by side). With Settings on it, it
+  is 516 wide there: another window's button, or a longer word, does not fit until room is found. After any change
   to its size run `test --only=test_06` and `test_059`, both rooms. A `Button` with its icon over its text
   counts the text's height twice: set `expand_icon` and give the height yourself (`UiButtonBar._shape`).
   Windows are drawn over the bar's tags, and a hero window stands 4 pixels from the bar: whatever sits on a

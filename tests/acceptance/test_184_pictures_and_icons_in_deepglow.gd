@@ -49,7 +49,7 @@ const SHEETS: Dictionary[String, Array] = {
 		"untouchable",
 		"chilled",
 	],
-	"window_icons": ["help", "journal", "orders", "reset", "shop", "map", "tally"],
+	"window_icons": ["help", "journal", "orders", "reset", "shop", "map", "tally", "settings"],
 }
 ## A status icon is 7x7; every other part is 16x16.
 const STATUS_SIZE: Vector2i = Vector2i(7, 7)

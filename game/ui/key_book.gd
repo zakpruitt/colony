@@ -29,6 +29,7 @@ const ROWS: Array[Array] = [
 	[&"stage_list", "L", "Show or hide the stage list", ""],
 	[&"map"],
 	[&"goals", "G", "Show or hide the goals", ""],
+	[&"settings"],
 	[&"zoom", "Z", "Zoom in or out", ""],
 	[&"sound", "M", "Sound on or off", ""],
 	[&"full_screen", "F11", "Full screen on or off", ""],

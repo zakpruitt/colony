@@ -11,8 +11,8 @@ extends PanelContainer
 ## title, its key and what it is for in one sentence
 ## ([code]Journal (J): what has happened to the party, newest first.[/code]), all from the
 ## window's [WindowEntry].
-## The last button, [member reset_button], puts every window back in its default place; a
-## one-pixel [code]edge[/code] line, [constant PARTING_HEIGHT] tall, parts it from the others.
+## The last button is [constant LAST]'s, whatever windows are added after it; a one-pixel
+## [code]edge[/code] line, [constant PARTING_HEIGHT] tall, parts it from the others.
 ##
 ## The row has two forms ([method fit_room]). With room for it, each button is its
 ## icon, its name and its key side by side, [constant ROW_HEIGHT] tall. Where that would reach
@@ -45,7 +45,9 @@ const ROW_HEIGHT: float = 16.0 + 2.0 * ROW_PAD_Y
 const NARROW_HEIGHT: float = 16.0 + 1.0 + UiText.LINE_HEIGHT + 2.0 * NARROW_PAD_Y
 ## UI pixels between two buttons.
 const GAP: int = 0
-## The line before the reset button: its height in UI pixels.
+## The window whose button stands last, after the line.
+const LAST: StringName = SettingsPanel.ID
+## The line before the last button: its height in UI pixels.
 const PARTING_HEIGHT: float = 14.0
 ## UI pixels the bar leaves free at its left with its buttons side by side: what the fourth hero
 ## window, cascaded from the left, needs beside it at 1280x720.
@@ -57,9 +59,6 @@ const NARROW_LEFT_ROOM: float = 635.0
 ## reaches above the plate.
 const TAG_ON_ICON: float = 6.0
 const TAG_OUTSIDE: float = 2.0
-## The reset button's word and tooltip.
-const RESET_NAME: String = "Reset"
-const RESET_TIP: String = "Put every window back in its place"
 
 ## True while the buttons show their keys; false in a room too narrow for that.
 var shows_keys: bool = true
@@ -73,12 +72,10 @@ var badges: Dictionary[StringName, UiBadge] = {}
 ## The tags' own layer, just after the bar on the UI layer: drawn over every button,
 ## and under every window, which come later.
 var tag_layer: Control
-## Puts every window back where a new game has it.
-var reset_button: UiButton
 ## The tooltip the buttons share.
 var tip: UiTip
 
-## The row the buttons stand in, inside the plate, and the line before the reset button.
+## The row the buttons stand in, inside the plate, and the line before the last button.
 var row: HBoxContainer
 var parting: ColorRect
 
@@ -144,14 +141,6 @@ func setup(ui: UiRoot, windows: UiWindows) -> void:
 	ui.frame.move_child(tag_layer, get_index() + 1)
 	windows.changed.connect(refresh)
 	item_rect_changed.connect(refresh)  # the tags stand on the buttons wherever they go
-	reset_button = BarButton.new(RESET_NAME)
-	reset_button.name = "Reset"
-	reset_button.icon = _icon(&"reset")
-	reset_button.theme_type_variation = UiTheme.BAR_BUTTON
-	reset_button.quiet = true
-	reset_button.pressed.connect(windows.reset_places)
-	row.add_child(reset_button)
-	tip.attach(reset_button, RESET_TIP)
 	rebuild()
 
 
@@ -170,7 +159,8 @@ func rebuild() -> void:
 		button.quiet = true
 		button.pressed.connect(_windows.toggle.bind(id))
 		row.add_child(button)
-		row.move_child(button, parting.get_index())
+		if id != LAST:
+			row.move_child(button, parting.get_index())
 		buttons[id] = button
 		tip.attach(button, entry.tip())
 		button.item_rect_changed.connect(refresh)
@@ -250,10 +240,8 @@ func rect_in(room: Vector2i) -> Rect2:
 func _shape(over: bool, keys: bool) -> void:
 	stacked = over
 	shows_keys = keys
-	var every: Array[UiButton] = [reset_button]
-	every.append_array(buttons.values())
 	var room: StyleBoxEmpty = _room(NARROW_PAD_Y if over else ROW_PAD_Y)
-	for button: UiButton in every:
+	for button: UiButton in buttons.values():
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER if over else HORIZONTAL_ALIGNMENT_LEFT
 		button.vertical_icon_alignment = (
 			VERTICAL_ALIGNMENT_TOP if over else VERTICAL_ALIGNMENT_CENTER
@@ -278,8 +266,3 @@ static func _room(pad_y: int) -> StyleBoxEmpty:
 	made.content_margin_top = pad_y
 	made.content_margin_bottom = pad_y
 	return made
-
-
-func _icon(part: StringName) -> Texture2D:
-	var sheet: PixelSheet = PixelSheet.load_sheet(UiRoot.ICONS_PATH)
-	return sheet.part(part) if sheet != null and sheet.has_part(part) else null

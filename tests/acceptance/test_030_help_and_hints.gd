@@ -304,6 +304,13 @@ func _check_entry(main: Main, label: String) -> void:
 				assert_ne(hud.goals.is_shown(), goals, "%s shows or hides the goals" % what)
 				press(code)
 				hud.advance(0.0)
+			"S":
+				var settings: bool = windows.is_open(SettingsPanel.ID)
+				press(code)
+				assert_ne(
+					windows.is_open(SettingsPanel.ID), settings, "%s opens or closes them" % what
+				)
+				windows.close_window(SettingsPanel.ID)
 			"Z":
 				var zoom: int = main.world.camera.zoom_level()
 				press(code)

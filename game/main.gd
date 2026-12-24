@@ -68,7 +68,7 @@ var away_report: AwayReport
 var away_window: AwayWindow
 ## Plays the sound effects; made with the world, so null during a replay.
 var sound: SoundPlayer
-## The player's settings (mute, and whether help has welcomed them). Null means none:
+## The player's settings (mute, volume, and whether help has welcomed them). Null means none:
 ## tests, screenshots and headless runs, which then never open help by themselves. Set it before
 ## the scene enters the tree to choose the file; a played game uses the default one.
 var settings: SoundSettings
@@ -241,6 +241,8 @@ func _start_play() -> void:
 	_show_clock()
 	_save_in = SAVE_SECONDS
 	ui.setup(simulation, hud, settings)
+	var choices: SettingsPanel = ui.windows.window(SettingsPanel.ID).content as SettingsPanel
+	choices.setup(sound, window_settings, world.camera)
 	world.bubbles = ui.bubbles  # what characters say, on the sharp layer
 	ui.moment.world = world  # moments only for what just happened, with their sounds
 	ui.moment.sound = sound
