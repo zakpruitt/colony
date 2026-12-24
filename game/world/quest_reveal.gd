@@ -205,7 +205,10 @@ func _is_known(key: Vector2i) -> bool:
 
 
 func _is_able(skill: StringName) -> bool:
-	return not _simulation.party.heroes_with_microskill(skill).is_empty()
+	for hero: Hero in _simulation.party.heroes:
+		if hero.skill == skill and hero.is_alive() and hero.has_microskill(skill):
+			return true
+	return false
 
 
 func _show(key: Vector2i) -> void:
@@ -224,15 +227,15 @@ func _show(key: Vector2i) -> void:
 		shown.dressing = _dress(shown)
 
 
-## Lets go of what is shown at [param key]: its light fades, or with [param at_once] (or once its
-## stage is no longer the one on show) goes with the rest.
+## Lets go of what is shown at [param key]: its light fades, or with [param at_once] (or in a
+## catch-up, or once its stage is no longer the one on show) goes with the rest.
 func _drop(key: Vector2i, at_once: bool = false) -> void:
 	var shown: Shown = _shown[key]
 	_shown.erase(key)
 	_still(shown)
 	_world.fx.remove(shown.mark)
 	_world.fx.remove(shown.dressing)
-	if at_once or key.x != _world.shown_stage():
+	if at_once or _held or key.x != _world.shown_stage():
 		_world.fx.remove(shown.light)
 	elif shown.light != null:
 		shown.light.let_go()
@@ -243,9 +246,11 @@ func _light(shown: Shown, inside: bool) -> void:
 		return
 	shown.lit = inside
 	if not inside:
-		if shown.light != null:
+		if _held:
+			_world.fx.remove(shown.light)
+		elif shown.light != null:
 			shown.light.let_go()
-			shown.light = null
+		shown.light = null
 		return
 	var light := FxQuest.Light.new()
 	light.colour = _tone(shown).colour
@@ -412,7 +417,8 @@ func _streak(shown: Shown, part: StringName) -> void:
 func _shake_dust(shown: Shown) -> void:
 	var light: DeepglowTone = shown.prop.looks.glint_tone()
 	var feet: Vector2 = shown.prop.spot()
-	var runs: PackedVector2Array = shown.prop.shape()[shown.prop.shape().size() - 1]
+	var shape: Array[PackedVector2Array] = shown.prop.shape()
+	var runs: PackedVector2Array = shape[shape.size() - 1]
 	for i: int in DUST:
 		var mote := FxParticle.new()
 		mote.name = "RevealDust"
@@ -427,4 +433,4 @@ func _shake_dust(shown: Shown) -> void:
 		mote.floor_y = feet.y
 		mote.bounce = 0.0
 		var x: float = _rng.randf_range(runs[0].x, runs[runs.size() - 1].y)
-		mote.start((feet + Vector2(x, -shown.prop.crown())).round())
+		mote.start((feet + Vector2(x, -shape.size())).round())

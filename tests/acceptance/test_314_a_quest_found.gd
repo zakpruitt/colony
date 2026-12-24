@@ -176,6 +176,7 @@ func test_r2_each_kind_stirs() -> void:
 		var rest_offset: Vector2 = _prop().sprite.offset
 		var rest_part: StringName = _prop().part
 		assert_true(_play_until(SimEvent.Kind.QUEST_FOUND, 10), "%s is found" % quest)
+		var said: int = _bubbles._said
 		var offsets: Dictionary[Vector2, bool] = {}
 		var parts: Array[StringName] = []
 		var overlays: Array[StringName] = []
@@ -235,12 +236,8 @@ func test_r2_each_kind_stirs() -> void:
 				assert_has(parts, &"look", "it lifts its head")
 				assert_gte(parts.count(&"wave_1"), 2, "and waves")
 				assert_eq(plea, 1, "saying its plea as it is found")
-				var said: int = _bubbles._said
-				var plea_text: String = _bubbles.line_of(_world.quest_props.story.subject())
 				_pass_seconds(0.2)
-				var now: String = _bubbles.line_of(_world.quest_props.story.subject())
-				assert_true(now == plea_text or now == "", "no other plea at the start")
-				assert_eq(_bubbles._said, said, "nothing said as the work starts")
+				assert_eq(_bubbles._said, said, "nothing said again as the work starts")
 		_world.free()
 		_fx.free()
 
@@ -492,6 +489,36 @@ func test_r6_it_keeps_the_frames_rules() -> void:
 	assert_eq(_world.fx.count(REVEAL), held, "nor added")
 	assert_lte(FxPool.QUEST_REVEAL, 40, "under a budget of its own")
 	assert_true(FxPool.CAPS.has(REVEAL), "which the pool holds it to")
+
+
+func test_r6_a_light_left_behind_in_a_stall_is_gone() -> void:
+	# Passed by, and the party gone from the room, all but the miss in one stall.
+	if not _walk_up_to(CHEST, false):
+		return
+	assert_true(_play_until(SimEvent.Kind.QUEST_MISSED, WALK_TICKS), "the chest is passed")
+	assert_eq(_pools().size(), 1, "(lit)")
+	var stepped: int = 0
+	while _world.quest_props.party_chamber() == _room or stepped <= World.STALL_TICKS:
+		_sim.step()
+		stepped += 1
+	assert_eq(_sim.expedition.depth, _room.x, "(still on its stage)")
+	assert_ne(_world.quest_props.party_chamber(), _room, "(out of the room)")
+	_play_frame(false)
+	assert_eq(_pools().size(), 0, "its light is gone, not fading")
+	assert_not_null(_mark(), "its mark is not")
+	_world.free()
+	_fx.free()
+	# Done within a stall.
+	if not _walk_up_to(CHEST):
+		return
+	assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, WALK_TICKS), "the chest is begun")
+	assert_eq(_pools().size(), 1, "(lit)")
+	stepped = 0
+	while _sim.expedition.work.quest() != &"" or stepped <= World.STALL_TICKS:
+		_sim.step()
+		stepped += 1
+	_play_frame(false)
+	assert_eq(_pools().size(), 0, "a done one's light is gone too")
 
 
 func test_r6_a_second_prop_of_a_kind_is_not_made_again() -> void:

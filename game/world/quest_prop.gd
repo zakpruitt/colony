@@ -43,6 +43,8 @@ var _world: World
 ## never reassigned.
 var _spots: Dictionary[Vector2i, Vector2]
 var _glints: PropGlints
+## Its own [method shape], once asked for.
+var _shape: Array[PackedVector2Array] = []
 
 
 func _init(
@@ -136,13 +138,17 @@ func crown() -> float:
 
 
 ## The pixels it draws as it waits: for each row up from the floor, the runs of them from its
-## foot, each its first pixel and the one past its last. Read from the sheet once a look.
+## foot, each its first pixel and the one past its last. Read from the sheet once a look, and kept,
+## so asking again makes nothing.
 func shape() -> Array[PackedVector2Array]:
+	if not _shape.is_empty():
+		return _shape
 	var waiting: StringName = looks.part_name(QuestLooks.WAITING[looks.quest])
 	var named: String = "%s/%s/%s" % [looks.quest, waiting, looks.mirrored]
 	if not _shapes.has(named):
 		_shapes[named] = _read_shape(QuestProps.sheet_of(looks.quest), waiting, looks.mirrored)
-	return _shapes[named]
+	_shape = _shapes[named]
+	return _shape
 
 
 static func _read_shape(
