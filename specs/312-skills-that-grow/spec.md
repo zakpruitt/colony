@@ -35,7 +35,9 @@ loses nothing. This spec is the rule, the event and the save; where a rank is sh
   and 14 real hours (the mean of the seeds; if 1200 minutes does not reach it, the run is made longer).
   The summary gains what says so (`skill_ranks`: for each skill, the real hours each rank was reached
   at). No milestone moves by more than 6 % from `dev` as it stands when the lane starts (after 310 and
-  311); `RANK_PAY` is the lever. `docs/balance.md` gets the run.
+  311); `RANK_PAY` is the lever. `docs/balance.md` gets the run. With `--works` on the same seeds, the kiln's first
+  level and the Beacon's footing are measured too and set beside what they were before spec 310 (9.3
+  and 16.7 real hours on the mean): the page says where the three specs together have left them.
 - **R7. The game plays it.** With no new look, the journal says a rank reached ("Lockpicker is now rank
   3") and the running game plays it with no error.
 - **R8. Written down.** `docs/wiki/heroes.html` (ranks, what practice is, what a rank gives, the
