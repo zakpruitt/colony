@@ -527,7 +527,7 @@ func test_r7_stats_and_skills_match() -> void:
 	main.hud.advance(STEP)
 	shown = main.hud.hero_windows.window_of(rogue.id)
 	var skills: HeroSkillsTab = shown.skills
-	assert_gt(skills.cards.size(), 1, "setup: skills")
+	assert_eq(skills.cards.size(), 1, "the one skill the hero holds")
 	for card: HeroSkillsTab.Card in skills.cards:
 		var what: String = String(card.skill.id)
 		assert_true(card.learned, "setup: %s learned" % what)
@@ -537,19 +537,8 @@ func test_r7_stats_and_skills_match() -> void:
 		assert_eq(card.text_label.get_theme_font(&"font"), UiText.font(), "%s: plain" % what)
 		assert_eq(_colour(card.text_label), UiColours.colour(&"bone"), "%s: bone" % what)
 		assert_eq(_colour(card.answers_label), UiColours.colour(&"soft"), "%s: soft" % what)
-	var rules: Array[Rect2] = skills.rules()
-	assert_eq(rules.size(), skills.cards.size() - 1, "a hairline between two rows")
-	for i: int in rules.size():
-		var above: HeroSkillsTab.Card = skills.cards[i]
-		var below: HeroSkillsTab.Card = skills.cards[i + 1]
-		assert_eq(rules[i].size.y, 1.0, "a hairline")
-		assert_gt(rules[i].position.y, above.position.y + above.size.y - 0.5, "under a row")
-		assert_lt(rules[i].position.y, below.position.y, "over the next")
-	var strokes: Array[Array] = await _page_strokes(skills)
-	assert_eq(strokes.size(), rules.size(), "the hairlines painted, nothing else")
-	for stroke: Array in strokes:
-		var colour: Color = stroke[1]
-		assert_eq(colour, UiColours.colour(&"edge"), "in edge")
+	for child: Node in skills.get_children():
+		assert_true(child is HeroSkillsTab.Card, "the column holds the card alone: %s" % child.name)
 
 
 # --- R8 ------------------------------------------------------------------------

@@ -25,7 +25,6 @@ const MICROSKILLS: Array = [
 	[&"knight", "Strongarm", 3, "Forces what is stuck"],
 	[&"cleric", "Mender", 3, "Patches up strangers"],
 	[&"mage", "Runereader", 4, "Reads old runes"],
-	[&"rogue", "Trapspotter", 6, "Sees a trap before it sees you"],
 ]
 
 var _sound: SoundPlayer
@@ -151,6 +150,8 @@ func test_r1_props_wait_in_chambers() -> void:
 		var sim: Simulation = _before_quest(quest)
 		if sim == null:
 			return
+		if quest == &"tripwire":  # no starting class has Trapspotter for its own
+			sim.set_skill(ROGUE, &"trapspotter")
 		_show(sim)
 		var props: QuestProps = _world.quest_props
 		assert_not_null(props, "the world has its quest props")
@@ -266,6 +267,8 @@ func test_r3_done_looks_like_a_win() -> void:
 		var sim: Simulation = _before_quest(quest)
 		if sim == null:
 			return
+		if quest == &"tripwire":  # no starting class has Trapspotter for its own
+			sim.set_skill(ROGUE, &"trapspotter")
 		_show(sim)
 		var prop: Sprite2D = _world.quest_props.at(_quest_at.x, _quest_at.y).sprite
 		var at: Vector2 = prop.position
@@ -462,15 +465,11 @@ func test_r7_sheet_lists_microskills() -> void:
 		if row_label != null:
 			var bone: Color = row_label.get_theme_color(&"font_color")
 			assert_eq(bone, UiColours.colour(&"bone"), "%s: bone once learned" % skill)
-	# Rogue at level 2: one of each, in the class's order.
+	# The rogue at level 2: the one skill it holds.
 	_set_level(sim.party.hero(ROGUE), 2)
 	sheet = _open(ROGUE)
 	_hud.advance(0.0)
-	assert_eq(
-		sheet.readout.line(&"microskills"),
-		"Lockpicker: Opens locks\nTrapspotter, level 6",
-		"the rogue's"
-	)
+	assert_eq(sheet.readout.line(&"microskills"), "Lockpicker: Opens locks", "the rogue's")
 
 
 func _row(sheet: HeroWindow, skill: String) -> Label:

@@ -61,16 +61,8 @@ func test_r4_the_mended_wanderers_light_is_the_menders() -> void:
 
 	# A Ranger taught to mend, in the Cleric's place: the party's only mender.
 	sim = _party_short_of(WANDERER)
-	var ranger: HeroClassDef = Content.hero_class(&"ranger").duplicate() as HeroClassDef
-	var skills: Array[StringName] = ranger.microskills.duplicate()
-	var levels: Array[int] = ranger.microskill_levels.duplicate()
-	skills.append(MENDER)
-	levels.append(1)
-	ranger.microskills = skills
-	ranger.microskill_levels = levels
-	var made := Hero.new(sim.party.heroes[CLERIC_PLACE].id, ranger)
-	made.upgrades = sim.party.upgrades
-	sim.party.heroes[CLERIC_PLACE] = made
+	var made: Hero = stand_in(sim.party, &"ranger", CLERIC_PLACE)
+	made.skill = MENDER
 	raise(made, QUEST_LEVEL)
 	assert_eq(sim.party.heroes_with_microskill(MENDER), [made] as Array[Hero], "only it mends")
 	_check_mending(sim, &"ranger", "a Ranger's mending")

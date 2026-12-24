@@ -9,12 +9,13 @@ const DIR: String = "res://assets/sprites/props/"
 const STAGES: int = 5
 ## A level at which every hero has every microskill of its class.
 const SKILLED: int = 12
-## Per gate: the microskill's name, the class that learns it and the level it does.
+## Per gate: the microskill's name, the class of the hero who holds it here and the level it
+## learns it.
 const WHO: Dictionary[StringName, Array] = {
 	&"locked_gate": ["Lockpicker", "Rogue", 2],
 	&"rubble": ["Strongarm", "Knight", 3],
 	&"rune_seal": ["Runereader", "Mage", 4],
-	&"hidden_crack": ["Trapspotter", "Rogue", 6],
+	&"hidden_crack": ["Trapspotter", "Rogue", 2],
 }
 const REFILL_TICKS: int = 6000
 
@@ -35,7 +36,9 @@ func _before(
 		set_party_level(_sim, SKILLED)
 	else:
 		_keep_unskilled(_sim)
-	return _stand_before(_sim, stage, index, way)
+	var path: SidePath = _stand_before(_sim, stage, index, way)
+	_make_able(_sim, Content.gate(path.gate).microskill)
+	return path
 
 
 ## The world, its effects, its ambience and a sound player over [member _sim], the gate tip not

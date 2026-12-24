@@ -26,7 +26,8 @@ const GUARDIAN_ID: int = Expedition.FIRST_MONSTER_ID
 const FIGHT_SECONDS: float = 60.0
 ## The state hash of [method _shallow_run], every 2,000 ticks, before a monster had abilities.
 ## Its three stages became one with spec 308, whose Spider has a trick from the second on.
-const SHALLOW_HASHES: Array[int] = [2779089765, 2077202732, 835217808]
+## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
+const SHALLOW_HASHES: Array[int] = [2779089765, 338639054, 3647702773]
 
 # --- Helpers -------------------------------------------------------------------
 

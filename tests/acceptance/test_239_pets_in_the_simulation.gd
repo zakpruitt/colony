@@ -16,17 +16,19 @@ const ROLLS: int = 200_000
 ## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
 ## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
 ## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
+## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
 const RECORDED_HASHES: Dictionary = {
-	1: [854619712, 575282692, 1760434791, 813401117],
-	2: [2071165557, 911268308, 3523975686, 1926680243],
-	3: [77519935, 3685527548, 2342694116, 3060576249],
+	1: [1281967211, 3426523722, 2294813327, 3923682028],
+	2: [2113522906, 948753406, 1897664227, 3380896157],
+	3: [77519935, 3685527548, 2342694116, 1467959346],
 }
 ## The same of winding games, recorded alike.
 ## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
 ## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
+## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
 const RECORDED_WINDING: Dictionary = {
-	1: [3134761335, 2936049113, 63528473, 485952013],
-	2: [1123228826, 1196695334, 1269606385, 3466989172],
+	1: [1195892667, 54321901, 2179878704, 894764644],
+	2: [986830666, 3631778513, 836269038, 1443073904],
 }
 const PET_KINDS: Array[SimEvent.Kind] = [
 	SimEvent.Kind.PET_FOUND, SimEvent.Kind.PET_FIELDED, SimEvent.Kind.PET_ACTED

@@ -24,7 +24,8 @@ const FIRING: int = 2
 ## and the kiln firing, after [constant AN_HOUR] ticks: recorded on dev before this spec.
 ## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
 ## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-const HOUR_HASH: int = 1464020103
+## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
+const HOUR_HASH: int = 1336916643
 
 
 ## A [Works] that counts the questions the Camp's count asks of it: other views of the works may

@@ -21,10 +21,11 @@ const FIGHT_SECONDS: float = 30.0
 ## its Fire imps are there from the first.
 const WITHOUT: Dictionary[StringName, int] = {&"mossy_hollow": 1, &"claypits": 2, &"old_crypt": 2}
 ## The state hash of [method _run_without], every 2,000 ticks, before a monster had a trick.
+## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
 const HASHES: Dictionary[StringName, Array] = {
-	&"mossy_hollow": [680860590, 4284156374, 3007295704],
-	&"claypits": [4181647994, 3195274433, 1253143246],
-	&"old_crypt": [1237440809, 2371673547, 3043486955],
+	&"mossy_hollow": [680860590, 2782730345, 4246895545],
+	&"claypits": [2189408204, 2058917924, 281964862],
+	&"old_crypt": [1278522620, 3303500558, 2860379293],
 }
 
 # --- Helpers -------------------------------------------------------------------

@@ -191,6 +191,8 @@ func test_r2_found_in_caches() -> void:
 func _seeded_find(seed_value: int, class_id: StringName) -> String:
 	var sim: Simulation = winding_simulation(seed_value)
 	sim.camp.set_auto_buy(true)
+	# The four then open every kind of gate between them; no gate wants a Mender.
+	sim.set_skill(sim.party.heroes[3].id, &"trapspotter")
 	var caches: int = 0
 	var expected: int = -1
 	for i: int in ticks_in(FIND_MINUTES * 60.0):

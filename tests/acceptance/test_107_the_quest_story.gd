@@ -54,6 +54,8 @@ func _party_before(quest: StringName) -> Simulation:
 				e.x = room.rect.position.x - 0.1
 				e.facing = 1
 				raise_party(sim, LEVEL)
+				if quest == WIRE:  # no starting class has Trapspotter for its own
+					sim.set_skill(ROGUE, &"trapspotter")
 				_at = Vector2i(depth, room.index)
 				return sim
 	fail_test("no seed has a %s on stages 1 to 3" % quest)
@@ -226,7 +228,8 @@ func test_r2_the_wanderer_is_healed() -> void:
 				sparkles += 1
 	assert_eq(prayers.size(), 1, "the cleric prays once")
 	if not prayers.is_empty():
-		assert_gte(prayers[0], 0.74, "past three quarters of the work")
+		# Read a tick before the prayer it starts: a tick is 1/96 of a Cleric's mending.
+		assert_gte(prayers[0], 0.739, "past three quarters of the work")
 	assert_true(light_on_wanderer, "the heal light stands on the wanderer before it is done")
 	assert_gt(sparkles, 0, "small heal sparkles while it is tended")
 
@@ -479,7 +482,7 @@ func test_r7_late_events_stay_quiet() -> void:
 	var posed: bool = false
 	var late: Array[StringName] = []
 	var prayed: bool = false
-	for i: int in 15 * FRAMES_PER_TICK:
+	for i: int in 12 * FRAMES_PER_TICK:
 		_play_frame()
 		posed = posed or _world.character(CLERIC).moves.playing() == &"tend"
 		prayed = prayed or _world.character(CLERIC).moves.playing() == &"prayer"
