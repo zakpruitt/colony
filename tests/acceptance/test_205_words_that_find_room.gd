@@ -23,13 +23,6 @@ func before_each() -> void:
 # --- Helpers -------------------------------------------------------------------
 
 
-## Tells the world of an event of [param kind] this tick.
-func _tell_now(
-	kind: SimEvent.Kind, source: int, target: int, amount: int, crit: bool = false
-) -> void:
-	_world.sim_event.emit(SimEvent.new(kind, _sim.tick, source, target, amount, crit))
-
-
 ## Plays [param seconds] of frames with no tick: the world, and the effects after it.
 func _play_still(seconds: float) -> void:
 	for i: int in roundi(seconds / FRAME):

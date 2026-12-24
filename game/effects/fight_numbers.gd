@@ -10,7 +10,7 @@ extends RefCounted
 ## such number and no room is shown in none: it is counted in [member lost].
 ##
 ## A new number keeps clear of the abilities' names too while there is a step that does; with none
-## it may cross a name, never another number.
+## it may cross a name, never another number nor a big word ([member big_words]).
 ##
 ## [CombatEffects] holds it ([member CombatEffects.numbers]) and asks it for each blow's and
 ## heal's number. Joining looks only at the numbers in the pool, which it reads once a blow, and
@@ -24,6 +24,8 @@ const POP_SECONDS: float = 0.08
 const HEADROOM: float = 9.0
 ## Leave the largest, longest accents to crits and joins in a busy fight.
 const BUSY: int = 6
+## How far either side of a number's place, and above it, a big word is one it must get past.
+const BESIDE: Vector2 = Vector2(48, 60)
 const BUSY_LIFE: float = 0.52
 
 ## Blows and heals it was asked to number over a target the world shows: one on a target with no
@@ -31,6 +33,8 @@ const BUSY_LIFE: float = 0.52
 var asked: int = 0
 ## Of those, the ones shown in no number.
 var lost: int = 0
+## The big words showing, for every effect that makes one or keeps off them.
+var big_words := BigWords.new()
 
 var _fx: CombatEffects
 var _world: World
@@ -47,6 +51,7 @@ func setup(fx: CombatEffects, world: World, rng: RandomNumberGenerator, view: Ca
 	_world = world
 	_rng = rng
 	_view = view
+	big_words.setup(world.camera, fx.screen_middle)
 
 
 ## Shows [param amount] of [param kind] ([code]&"damage"[/code] or [code]&"heal"[/code]) over
@@ -61,7 +66,9 @@ func show_number(
 	asked += 1
 	var color: Color = UiColours.colour(color_name)
 	var factor: int = CombatEffects.CRIT_SCALE if crit else CombatEffects.NUMBER_SCALE
+	big_words.settle()
 	var showing: Array[FxText] = _fx.texts()
+	big_words.join(showing)
 	var count: int = 0
 	var fresh: Array[FxText] = []
 	var newest: FxText = null
@@ -130,15 +137,23 @@ func _placed(
 	var drift: float = _rng.randf_range(0.4, 1.0) * CombatEffects.NUMBER_DRIFT
 	var lean: float = -1.0 if _rng.randi_range(0, 1) == 0 else 1.0
 	var view: Rect2 = _view.call()
+	var feet: Vector2 = target.position
+	if not big_words.showing.is_empty() and view.has_point(feet):
+		# The band moves what is outside it, a big word's place or not: a path keeps inside it.
+		var band: Rect2 = big_words.band.intersection(view)
+		feet = feet.clamp(band.position, band.end - Vector2.ONE)
+		view = band.grow(NumberPlace.SCREEN_MARGIN)
+	var near := Rect2(base - BESIDE, Vector2(2.0 * BESIDE.x, BESIDE.y))
+	var beside: bool = big_words.covered(near) > 0.0
 	var leap: float = CombatEffects.NUMBER_LEAP
 	var names: Array[FxText] = []
 	names.assign(_world.fx.nodes(&"ability_name"))
 	var clear: bool = false
 	if not names.is_empty():
 		names.append_array(showing)
-		clear = NumberPlace.place(number, base, leap, drift, lean, target.position, view, names)
+		clear = NumberPlace.place(number, base, leap, drift, lean, feet, view, names, beside)
 	if not clear:
-		clear = NumberPlace.place(number, base, leap, drift, lean, target.position, view, showing)
+		clear = NumberPlace.place(number, base, leap, drift, lean, feet, view, showing, beside)
 	if clear:
 		_fx.show_text(number)
 		return true
