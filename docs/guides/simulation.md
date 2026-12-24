@@ -62,6 +62,9 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   `print("REC|<test>|%d|%s" % [seed_value, JSON.stringify(hashes)])` beside each recorded assert,
   run the tests one at a time (`test --only=test_016 --jobs=1`; the print shows in the output of a
   failing script), write the numbers back with a small script, and `git checkout` the prints away.
+  Quicker for many at once (spec 312): in a copy of the tree under `.shots/`, have GUT's own `assert_eq`
+  (`addons/gut/test.gd`) print `[got, expected]` as JSON when they differ, run the scripts, and map each old
+  number to its new one across `tests/`.
   Such a change also moves asserts that pin what a played stretch gives, not only its hash: a drop
   "as much as its size and stage give" (`test_052_resources`) and the ranks a run reaches in 30
   minutes (`test_052_resources_kept` R10). Grep the tests for the numbers you multiply.
@@ -122,5 +125,11 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   it can do now, `hero.skill` and `def().skill_level()` for what it will learn; `HeroClassDef.microskills` is only
   what a new hero of the class holds. Nobody in the default four has Trapspotter: a test or a showcase moment that
   wants a Tripwire disarmed or a Hidden Crack opened gives it to one first
-  (`sim.set_skill(id, &"trapspotter")`). How fast a job goes is `QuestWork.pace` and nowhere else, and a test asks
+  (`sim.set_skill(id, &"trapspotter")`). How fast a job goes is `QuestWork.pace`, and a test asks
   it for the ticks: a class in its natural skill does not take the job's own `work_seconds`.
+- **A quest's ticks and pay grow with its skill's rank** (spec 312), which grows with use, so a test that has a
+  party do many quests in one simulation meets rank 2 at the tenth. Pass `sim.party.skills.pace(skill)` to
+  `QuestWork.pace` as its third argument, multiply the pay by `sim.party.skills.pay(skill)`, and set a rank with
+  `sim.party.skills.train(skill, SkillRanks.RANK_AT[rank - 2])`. A gate multiplies its opener's pace by
+  `1 + pace(skill)` instead. Every quest done is in the state hash as practice, so any change to who does which quest
+  moves every recorded hash that meets one.

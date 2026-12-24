@@ -950,7 +950,8 @@ loads on either with the same progress.
   and `guardians_beaten` (area ids); a count that is not a whole number of at least 0 or names an unknown
   resource, and an unknown area among the beaten, are refused (`resources.clay`,
   `guardians_beaten[1]`); its optional `guardian_stages` (area id to the deepest stage whose guardian was
-  beaten) keeps a beaten guardian from being a goal again. `PlansSave` (`sim/plans_save.gd`) keeps the optional
+  beaten) keeps a beaten guardian from being a goal again. `SkillSave` (`sim/skill_save.gd`) keeps the optional `skills`
+  (microskill id to practice) and refuses nothing: an unknown skill, or a count that is not above 0, is dropped. `PlansSave` (`sim/plans_save.gd`) keeps the optional
   `plans`: the swaps waiting for a rest, by class, and a destination the party has not left for. `TalentSave` keeps each hero's `talents` (its nodes in the order taken, a legal
   order of its class's `AbilityTree` no longer than its level earns: `heroes[2].talents[4]`,
   `heroes[1].talents`), `used` (its actions, least recently used first) and `paragon` (stat id to
@@ -2348,8 +2349,9 @@ The lowest id is the lead: `Expedition.work.worker_id()`, the source of the ques
 one the view moves until it shows the others. `QuestWork.workers(run)` reads them all, lead first (only the
 opener at a gate), and they are in the state hash. The work, a quest's or a gate's, takes
 `QuestWork.work_ticks(def, at_pace, size)`: its `work_seconds`, times a quest's `QuestDef.SIZE_WORK`, divided by `QuestWork.pace(workers, skill)`, which is
-`1 + HELPER_SHARE * (n - 1)` and `NATURAL_SHARE` more for each worker whose class's natural skill it is. `pace` is
-the one place where anything makes work quicker. It is asked once, as the work begins: a skill changed after that
+`1 + HELPER_SHARE * (n - 1)`, `NATURAL_SHARE` more for each worker whose class's natural skill it is, and what
+the skill's rank adds (below). At a gate the rank multiplies the opener's pace instead (`SidePathWalk._start_work`).
+Nothing else makes work quicker. It is asked once, as the work begins: a skill changed after that
 changes neither the workers nor the ticks. The reward does not depend on how many worked, and work in progress is not saved. The
 reward is `QuestDef.reward_at(depth, size)`, a number of average kills of that depth times `SIZE_PAY`, with a large
 monster's drop of the resource times `SIZE_HAUL` (`ResourceDrops.on_quest`), and the chamber is cleared
@@ -2358,6 +2360,16 @@ remembers the miss so it is reported once per visit), a hazard springs, hurts ev
 1) and is cleared. Events: `MICROSKILL_LEARNED`, `QUEST_FOUND`, `QUEST_STARTED`, `QUEST_DONE`, `QUEST_MISSED`,
 with the usual gold, XP and hit events beside them. The quest kinds carry the size in `SimEvent.grade` (0 on
 every other kind), and `Expedition.work.grade()` is the one being worked; a hazard's hurt does not grow with it.
+
+**Ranks** (spec 312). `Party.skills` (`SkillRanks`, `sim/party/skill_ranks.gd`) counts the party's practice at each
+microskill, whoever holds it: `SIZE_PRACTICE` for a quest done, by its size, and `GATE_PRACTICE` for a gate opened;
+nothing for a miss, a sprung hazard or a sealed gate. `rank(id)` is 1 to `TOP` by `RANK_AT`, and `next_at(id)` the
+practice the next one needs (-1 at the top). Each rank past the first adds `RANK_PACE` to the pace (`pace(id)`) and
+`RANK_PAY` to a quest's gold or XP (`pay(id)`, times its size's pay and, for gold, the mastery); a cache's pay
+never asks it. `QuestWork.practise` adds the practice once the job is paid, so a job is worked and paid at the rank
+it began with, and tells `SKILL_RANKED` for a rank reached: after the job's own event, on its tick, with the lead
+as source, the skill's place in `Content.microskill_ids()` as target and the rank as amount. The state hash holds
+the practice once there is any.
 
 A quest and a gate (spec 093) are both a job a microskill does: `QuestDef` and `GateDef` extend `JobDef`
 (`sim/defs/job_def.gd`), which holds the id, names, microskill and `work_seconds` and checks them against
