@@ -45,6 +45,18 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   after `ClassDrawers` has handed it on, so its book opens no landing: the test makes
   `ClassDrawers` listen again, last (`test_188`'s R3).
 
+- **A monster's move with a look of its own is a file in `game/effects/monsters/`** and a row of
+  `GuardianLooks.SCRIPTS`: extend `GuardianLook`, say what lands (`_land`), what it does to each hero
+  struck (`_strike`) and what it leaves (`_leave`, `_hang`); the wind-up comes with it. Work out how far
+  a landing runs from the blows as they are told, not from the battle: by then the dead are out of it,
+  and who is in reach is `BattleAbilities.lands_on`'s to say, never a copy in the view. Its pieces
+  extend `FxMove` and lie under the figures (`lie_low`), so numbers and names stay over them. A bright
+  piece as wide as a hero turns to a white slab once the glow is on it, and two heroes stand 10
+  pixels apart: draw its edges and core, not its body, and cut a crack in black.
+- **`dev.py perf` runs at the clock's pace** and a save begins at its stage's door: a guardian's fight
+  comes three or four minutes in, so ask for `--seconds=260` in the background and check that a part
+  of yours (`draw:fx_…`) is in the list, or the numbers are of a walk.
+
 - **A test that reads what a fighter's mark drew sees it hidden in a room still black.**
   `WorldCast.hide_unseen` hides a monster's sprite (and every child, a `ChampionMark` too) while
   the dark covers it, and `World.sync` does it again every frame: a test sets the sprite

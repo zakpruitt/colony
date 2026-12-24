@@ -282,25 +282,67 @@ static func _weakest(side: Array[Combatant]) -> Combatant:
 	return weakest
 
 
-## Whom [param effect] lands on, in the order of their side: the living, or for a revive the
-## fallen heroes of the fighter's own side; never, if it hurts, an enemy that is untouchable. One
-## that lands on the floor finds them around [param place].
+## True if [param effect] of [param c]'s, used on [param target], would land on [param receiver]
+## now: on the living, or for a revive on the fallen of the fighter's own side; never, if it hurts,
+## on an enemy that is untouchable. One that lands on the floor lands around [param place]. It
+## changes nothing and builds nothing.
+static func lands_on(
+	battle: Battle,
+	c: Combatant,
+	effect: AbilityEffect,
+	target: Combatant,
+	receiver: Combatant,
+	place: float
+) -> bool:
+	var by_place: bool = false
+	var center: float = c.x
+	match effect.lands:
+		AbilityEffect.Lands.TARGET:
+			if receiver != target:
+				return false
+		AbilityEffect.Lands.SELF:
+			if receiver != c:
+				return false
+		AbilityEffect.Lands.NEAREST_ENEMY:
+			if receiver != battle.aim.nearest_enemy(c):
+				return false
+		AbilityEffect.Lands.AROUND_TARGET, AbilityEffect.Lands.GROUND:
+			if receiver.team != target.team:
+				return false
+			by_place = true
+			center = place if effect.lands == AbilityEffect.Lands.GROUND else target.x
+		AbilityEffect.Lands.ALLIES:
+			if receiver.team != c.team:
+				return false
+			by_place = effect.radius > 0.0
+		AbilityEffect.Lands.ENEMIES:
+			if receiver.team == c.team:
+				return false
+			by_place = effect.radius > 0.0
+		_:
+			return false
+	if by_place and absf(receiver.x - center) > effect.radius + Battle.EPSILON:
+		return false
+	if effect.does == AbilityEffect.Does.REVIVE:
+		if receiver.is_alive() or receiver.team != c.team:
+			return false
+	elif not receiver.is_alive():
+		return false
+	return effect.is_helpful() or not battle.aim.untouchable(c, receiver)
+
+
+## Whom [param effect] lands on ([method lands_on]), in the order of their side.
 static func _receivers(
 	battle: Battle, c: Combatant, effect: AbilityEffect, target: Combatant, place: float
 ) -> Array[Combatant]:
 	var pool: Array[Combatant] = []
-	var center: float = c.x
 	match effect.lands:
 		AbilityEffect.Lands.TARGET:
 			pool = [target]
 		AbilityEffect.Lands.SELF:
 			pool = [c]
-		AbilityEffect.Lands.AROUND_TARGET:
+		AbilityEffect.Lands.AROUND_TARGET, AbilityEffect.Lands.GROUND:
 			pool = battle.aim.allies_of(target)
-			center = target.x
-		AbilityEffect.Lands.GROUND:
-			pool = battle.aim.allies_of(target)
-			center = place
 		AbilityEffect.Lands.ALLIES:
 			pool = battle.aim.allies_of(c)
 		AbilityEffect.Lands.ENEMIES:
@@ -309,24 +351,10 @@ static func _receivers(
 			var nearest: Combatant = battle.aim.nearest_enemy(c)
 			if nearest != null:
 				pool = [nearest]
-	var radius: float = effect.radius
-	var by_place: bool = effect.lands == AbilityEffect.Lands.AROUND_TARGET
-	by_place = by_place or effect.lands == AbilityEffect.Lands.GROUND
-	if effect.lands in [AbilityEffect.Lands.ALLIES, AbilityEffect.Lands.ENEMIES]:
-		by_place = radius > 0.0
-	var reviving: bool = effect.does == AbilityEffect.Does.REVIVE
-	var hurts: bool = not effect.is_helpful()
 	var found: Array[Combatant] = []
 	for receiver: Combatant in pool:
-		if by_place and absf(receiver.x - center) > radius + Battle.EPSILON:
-			continue
-		if reviving and (receiver.is_alive() or receiver.team != c.team):
-			continue
-		if not reviving and not receiver.is_alive():
-			continue
-		if hurts and battle.aim.untouchable(c, receiver):
-			continue
-		found.append(receiver)
+		if lands_on(battle, c, effect, target, receiver, place):
+			found.append(receiver)
 	return found
 
 

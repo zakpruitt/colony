@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## - An action's move starts on its ABILITY_STARTED, its blow timed to fall when the wind-up ends,
 ##   so it lands on screen on the tick the simulation lands it ([member AbilityDef.move]). A
-##   passive's move plays over what the hero is doing when it fires.
+##   passive's move plays over what the hero is doing when it fires. A guardian's own move
+##   ([GuardianLooks]) is its swing drawn out over the wind-up, its body swelling.
 ## - A hero hops on a crit and on a kill; when a fight is won each living hero cheers, one after
 ##   another.
 ## - A stun, a death, the end of a fight, a wipe and a change of stage or area
@@ -73,7 +74,11 @@ func _started_action(world: World, event: SimEvent, fresh: bool) -> void:
 	if lead <= 0.0:
 		return  # its blow has fallen already: the move would be for an event past
 	var room: float = _room(sprite, world.character(event.target_id), ability)
-	sprite.play_move(ability.move, lead, room, GamePace.RATE, ability.id)
+	var move: StringName = ability.move
+	if world.guardian_looks.takes(ability.id):
+		move = CharacterMoves.GATHER
+		sprite.play_attack(lead, false)  # its own blow, drawn out over the whole wind-up
+	sprite.play_move(move, lead, room, GamePace.RATE, ability.id)
 	_started[event.source_id] = ability.id
 	_aims[event.source_id] = event.target_id
 
