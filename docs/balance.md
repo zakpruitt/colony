@@ -2281,3 +2281,22 @@ tripwires' gold, and hurts the party each time one springs. What it delays most 
 gold (Field Medicine, Quick March). The natural's quicker work gives a good part of it back. One seed is another
 draw, as after spec 308: seed 1 came to the Clay Colossus 11% later. The Deep Maw fell within the 20 hours only on
 seed 3 before (13.31 hours) and on seeds 2 and 3 now (13.19 and 12.90).
+
+The Camp comes later with it. By the same flags with `--recruit --rotate --gather --works` over 2,700 game minutes,
+against the bands of "After spec 260", and with what a cache pays of its area's resource
+(`SidePathRules.CACHE_DROPS`) tried at other values:
+
+| `CACHE_DROPS` | The kiln built (7 to 12 h) | Mean | The Beacon's footing (12 to 25 h) | Mean |
+|---|---|---|---|---|
+| 3, before this change | 10, 10, 8 | 9.33 | 18, 16, 16 | 16.67 |
+| **3, now** | 12, 10, 12 | **11.33** | 20, 22, 22 | **21.33** |
+| 2 | 12, 8, 8 | 9.33 | 24, 18, 20 | 20.67 |
+| 4 | 14, 10, 10 | 11.33 | 26, 22, 20 | 22.67 |
+| 5 | 10, 10, 12 | 10.67 | 20, 20, 22 | 20.67 |
+| 7 | 16, 10, 8 | 11.33 | 24, 20, 16 | 20.00 |
+| 10 | 12, 10, 16 | 12.67 | 20, 18, 24 | 20.67 |
+
+So the kiln is 2 hours later and the footing 4.7, both still in their bands, and the number stayed at 3: a richer
+cache brings neither back. The player looks every two hours, so one look on one seed moves a mean by 0.67. "After
+spec 260" says both are set by the gold held between hours 6 and 14, which more resource only helps to spend on
+ranks; that was not traced here. Caches paying more gold (9 and 11 kills instead of 6) did no better.
