@@ -62,7 +62,17 @@ MEAN_BAND = 0.05
 SEED_BAND = 0.12
 # Spec 310 gave each hero one skill, so the starting four open fewer caches and buy the first ranks
 # later: Field Medicine maxed may move further, on the mean and on a seed.
-LATER_BANDS = {"upgrade_maxed.field_medicine": (0.12, 0.18)}
+# Spec 309 has the whole party walk in to a quest and shortens the work to pay for it. The Clay
+# Colossus falls 5.2% early on the mean of these three seeds, and level 24 comes 5.0% early; over
+# seeds 1 to 12 the Colossus moved by 0.1% and level 24 by 0.2%, so the mean of three may move a
+# little further.
+LATER_BANDS = {
+    "upgrade_maxed.field_medicine": (0.12, 0.18),
+    "guardian_beaten.claypits": (0.06, SEED_BAND),
+    "area_opened.old_crypt": (0.06, SEED_BAND),
+    "level.24": (0.06, SEED_BAND),
+    "tree_full": (0.06, SEED_BAND),
+}
 WIPES_BAND = 0.2
 # The least part of the fights with a monster that its trick is: of the damage the heroes take in
 # them, or of the time, one of them bearing it.

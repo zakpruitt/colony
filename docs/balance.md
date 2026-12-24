@@ -2300,3 +2300,48 @@ So the kiln is 2 hours later and the footing 4.7, both still in their bands, and
 cache brings neither back. The player looks every two hours, so one look on one seed moves a mean by 0.67. "After
 spec 260" says both are set by the gold held between hours 6 and 14, which more resource only helps to spend on
 ranks; that was not traced here. Caches paying more gold (9 and 11 kills instead of 6) did no better.
+
+## After spec 309: the whole party in the room
+
+A quest begins when everyone is in its room and no longer at the door, which costs a little time at each. The five
+quests' work is 0.7 seconds shorter to give it back: a tripwire 9.3 s, a locked chest and a hurt wanderer 11.3, a
+stuck door and a rune stone 13.3 (10, 12 and 14 before). The target was each guardian, and so each area's opening,
+within 1.5% of the code before (spec 310's) on the mean of seeds 1 to 12. Measured on 2026-12-24 with the command of
+"After spec 298" and `--minutes=1800`, so that the Deep Maw falls on every seed:
+
+| Guardian, and what it opens | Before, mean | After, mean | Moved |
+|---|---|---|---|
+| The Slime King, the Claypits | 0.356 h | 0.358 h | +0.7% |
+| The Clay Colossus, Old Crypt | 2.170 h | 2.168 h | -0.1% |
+| The Bone Lord, Ember Deep | 5.343 h | 5.311 h | -0.6% |
+| The Deep Maw | 12.418 h | 12.320 h | -0.8% |
+
+What each cut of the five gave, on the same means. From 0.6 to 0.9 seconds all four hold:
+
+| Cut | Slime King | Clay Colossus | Bone Lord | Deep Maw |
+|---|---|---|---|---|
+| none | +1.6% | +1.5% (1.54) | -0.5% | +0.1% |
+| 0.2 s | +1.2% | +2.4% | +0.2% | -0.4% |
+| 0.5 s | +1.4% | +2.0% | +0.4% | +0.4% |
+| 0.6 s | +0.7% | +0.8% | -0.6% | -0.7% |
+| **0.7 s** | +0.7% | -0.1% | -0.6% | -0.8% |
+| 0.8 s | +0.7% | -0.1% | -0.6% | -0.8% |
+| 0.9 s | +0.7% | +0.2% | -0.6% | -0.8% |
+| 1 s | +0.9% | +0.4% | -0.4% | -1.6% |
+| 1.5 s | -0.9% | -1.7% | -1.1% | -0.9% |
+
+The rows do not fall evenly, as a beaten party stays away ten game minutes and a run moves by such jumps: one tick
+off each quest's work moved the Clay Colossus' mean over seeds 1 to 3 by 4.0%. A row is one draw of twelve, good to
+a percent or two.
+
+The same goes for the part of the damage a guardian's signature deals, which is read from the one fight each seed
+wins. The Bone Lord's, in percent, on seeds 1 to 12:
+
+| | By seed | Lowest | All twelve together |
+|---|---|---|---|
+| Before | 43.5, 45.9, 4.0, 9.6, 52.3, 59.3, 3.3, 54.8, 40.4, 58.2, 55.6, 54.0 | 3.3 | 42.0 |
+| After | 24.7, 47.4, 26.7, 45.1, 45.2, 63.5, 50.6, 46.2, 17.5, 43.3, 52.7, 62.1 | 17.5 | 44.8 |
+
+It is not a gain. Before spec 310, with the work a second shorter, three of the twelve fell to about 5% or less
+(seeds 1, 7 and 12: 2.6, 3.6 and 5.1) where the lowest had been 13.7, and all twelve together gave 35.9% against
+33.8%. Any change to the quests draws these fights again, so only the figure over several seeds says anything.

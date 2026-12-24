@@ -1,17 +1,17 @@
 extends "res://tests/support/side_path_fixture.gd"
-## Spec 104: a quest takes 10 to 15 seconds, every living hero with its microskill works on it,
+## Spec 104: a quest takes 9.3 to 13.3 seconds, every living hero with its microskill works on it,
 ## the lowest id leading, and each helper shortens the work.
 
-## Each quest's work, in seconds.
+## Each quest's work, in seconds: 0.7 less each than spec 104 set, for spec 309's walk in.
 const QUEST_SECONDS: Dictionary[StringName, float] = {
-	&"tripwire": 10.0,
-	&"locked_chest": 12.0,
-	&"hurt_wanderer": 12.0,
-	&"stuck_door": 14.0,
-	&"rune_stone": 14.0,
+	&"tripwire": 9.3,
+	&"locked_chest": 11.3,
+	&"hurt_wanderer": 11.3,
+	&"stuck_door": 13.3,
+	&"rune_stone": 13.3,
 }
-## A 12-second quest's ticks with 1, 2 and 3 clerics, each a natural mender (spec 310).
-const TWELVE_SECOND_TICKS: Array[int] = [96, 65, 49]
+## The wanderer's ticks with 1, 2 and 3 clerics, each a natural mender (spec 310).
+const WANDERER_TICKS: Array[int] = [90, 61, 46]
 const KNIGHT_ID: int = 1
 ## The clerics' ids: the starting party's cleric, then the ones added.
 const FIRST_CLERIC: int = 4
@@ -29,9 +29,9 @@ var _gate_started: Array[SimEvent] = []
 # --- Setting up ----------------------------------------------------------------
 
 
-## A flat simulation whose party stands one step outside a chamber holding [constant QUEST] on its
-## first visit, walking in, with auto-push off. Its party is a level-3 knight (id 1) and one
-## cleric per entry of [param cleric_levels], at that level, ids from 4 up.
+## A flat simulation whose party is on the brink of a chamber's [constant QUEST] on its first
+## visit, with auto-push off. Its party is a level-3 knight (id 1) and one cleric per entry of
+## [param cleric_levels], at that level, ids from 4 up.
 func _party_before_wanderer(cleric_levels: Array[int]) -> Simulation:
 	for seed_value: int in range(1, 1000):
 		var sim := Simulation.new(seed_value)
@@ -51,6 +51,7 @@ func _party_before_wanderer(cleric_levels: Array[int]) -> Simulation:
 				var cleric := Hero.new(FIRST_CLERIC + i, Content.hero_class(&"cleric"))
 				raise(cleric, cleric_levels[i])
 				sim.party.heroes.append(cleric)
+			QuestBrink.stand(sim)
 			return sim
 	fail_test("no seed has a %s on stage 1" % QUEST)
 	return null
@@ -106,7 +107,7 @@ func _at_gate(sim_out: Array[Simulation]) -> GateDef:
 # --- R1 ------------------------------------------------------------------------
 
 
-func test_r1_quests_take_ten_to_fifteen_seconds() -> void:
+func test_r1_quests_take_nine_to_thirteen_seconds() -> void:
 	assert_eq(Content.quest_ids().size(), QUEST_SECONDS.size(), "five quests")
 	for id: StringName in QUEST_SECONDS:
 		var def: QuestDef = Content.quest(id)
@@ -166,7 +167,7 @@ func test_r2_every_able_hero_works() -> void:
 	started = _one(events, SimEvent.Kind.QUEST_STARTED, "one cleric dead")
 	if started != null:
 		assert_eq(started.source_id, 5, "the living cleric works")
-		assert_eq(started.amount, TWELVE_SECOND_TICKS[0], "alone")
+		assert_eq(started.amount, WANDERER_TICKS[0], "alone")
 	done = _one(events, SimEvent.Kind.QUEST_DONE, "one cleric dead")
 	if done != null:
 		assert_eq(done.source_id, 5)
@@ -204,10 +205,10 @@ func _do_quest_from_working(sim: Simulation, ticks: Array[int]) -> Array[SimEven
 
 func test_r3_helpers_shorten_the_work() -> void:
 	var def: QuestDef = Content.quest(QUEST)
-	assert_eq(def.work_seconds, 12.0, "a 12-second quest")
-	for i: int in TWELVE_SECOND_TICKS.size():
+	assert_eq(def.work_seconds, 11.3, "an 11.3-second quest")
+	for i: int in WANDERER_TICKS.size():
 		var count: int = i + 1
-		var expected: int = TWELVE_SECOND_TICKS[i]
+		var expected: int = WANDERER_TICKS[i]
 		var sim: Simulation = _party_before_wanderer(_menders(count))
 		if sim == null:
 			return

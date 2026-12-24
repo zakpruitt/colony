@@ -25,7 +25,8 @@ const FIRING: int = 2
 ## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
 ## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
 ## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-const HOUR_HASH: int = 1336916643
+## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
+const HOUR_HASH: int = 3776011649
 
 
 ## A [Works] that counts the questions the Camp's count asks of it: other views of the works may

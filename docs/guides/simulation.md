@@ -101,6 +101,11 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   gold short at one look builds it at the next. Its band (7 to 12 hours on the mean) needs a run with
   `--recruit --rotate --gather --works` of 1,085 minutes on each seed. Change an area's monsters from the last
   area back: a Fire imp's numbers move the kiln and none of the guardians before Ember Deep.
+- **A quest begins well after its room is entered** (spec 309): `QUEST_FOUND` comes at the door, the start or
+  the miss when the party stands at the quest's place with everyone in, up to some 50 ticks later. A test that
+  puts the party a step outside a quest's room steps until `QUEST_STARTED` or `QUEST_MISSED`, not once, or asks
+  `QuestBrink.stand` (`tests/support/`), which leaves one step to go; one
+  that moves the party by hand on the way (`x`, `depth`) ends the walk, and the quest is found anew.
 - **How a fight was lost is on `PARTY_WIPED`** (`flag`: the time limit; `amount`: the monsters' health left, in
   thousandths), and `Expedition.last_wipe` keeps it for a view that did not hear it; never worked out by a view: by then the survivors are healed and the battle is gone. A
   level-1 to 8 party mostly loses to a guardian on time, so a test of a lost guardian fight that wants the

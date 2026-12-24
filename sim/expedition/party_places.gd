@@ -7,7 +7,8 @@ extends RefCounted
 ## turn) and the anchor's goal. Reading changes nothing. Kept apart
 ## from [Expedition] so its file has room.
 
-## Tiles of course between heroes walking in line.
+## Tiles of course between heroes walking in line; nearer only while [member QuestWalk.spacing]
+## has them close up in a short room.
 const HERO_SPACING: float = 1.0
 
 
@@ -64,7 +65,7 @@ static func of(run: Expedition, hero_id: int, rank: int) -> Vector2:
 			if run._fallen.has(hero_id):
 				return run._fallen[hero_id]
 	# Walking into a side path, a hero not yet turned onto it is still on the main course.
-	var short: float = HERO_SPACING * rank - run.x
+	var short: float = run.work.walk.spacing * rank - run.x
 	if run.side_path >= 0 and run.facing > 0 and short > 0.0:
 		return run._side.before(run, short)
 	return course(run).point_at(_formation_distance(run, rank))
@@ -98,6 +99,22 @@ static func walk_goal(run: Expedition, holding: bool) -> float:
 	return goal
 
 
+## True once every living hero of [param run]'s party stands inside [param room]'s rectangle, on
+## its first to its last column.
+static func all_in(run: Expedition, room: LabyrinthChamber) -> bool:
+	var columns: Vector2i = room.floor_columns()
+	for rank: int in run._party.heroes.size():
+		var hero: Hero = run._party.heroes[rank]
+		if not hero.is_alive():
+			continue
+		var feet: Vector2 = of(run, hero.id, rank)
+		if feet.x < columns.x or feet.x > columns.y:
+			return false
+		if feet.y < room.rect.position.y or feet.y > room.floor_row():
+			return false
+	return true
+
+
 ## Where hero [param hero_id], at place [param rank], lies if the party falls now: where it
 ## stands, or, on the way to another stage, on the floor the party left.
 static func fallen(run: Expedition, hero_id: int, rank: int) -> Vector2:
@@ -121,7 +138,7 @@ static func _fight_row(run: Expedition) -> float:
 ## The course distance of the hero [param rank] places behind the anchor, retracing the anchor's
 ## last turn.
 static func _formation_distance(run: Expedition, rank: int) -> float:
-	var lag: float = HERO_SPACING * rank
+	var lag: float = run.work.walk.spacing * rank
 	var since_turn: float = run._odometer - run._turn_odometer
 	var hero_x: float = run.x - run.facing * lag
 	if run._turn_facing != 0 and lag > since_turn:

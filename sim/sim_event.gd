@@ -81,6 +81,7 @@ enum Kind {
 	TRADER_LEFT,
 	TRADE_DONE,
 	SKILL_CHOSEN,
+	QUEST_FOUND,
 }
 
 var kind: Kind
@@ -103,7 +104,9 @@ var target_id: int = -1
 ## For QUEST_STARTED and QUEST_DONE: the work in ticks, or the gold or XP given,
 ## with [member source_id] the worker and [member target_id] the quest's position in
 ## [method Content.quest_ids]. For QUEST_MISSED: the needed microskill's position,
-## with [member target_id] the quest's position. For the talent kinds, with [member source_id] the
+## with [member target_id] the quest's position. For QUEST_FOUND, as the party enters a quest's
+## room: the needed microskill's position in [method Content.microskill_ids], with
+## [member target_id] the quest's position. For the talent kinds, with [member source_id] the
 ## hero: TALENT_POINT_GAINED: the level that earned it; TALENT_TAKEN: the talent points left, with
 ## [member ability_id] the node; PARAGON_SPENT: the points now in the stat, with
 ## [member target_id] the stat's position in [method Content.training_ids]; TALENTS_RESET: the
@@ -170,7 +173,8 @@ var target_id: int = -1
 var amount: int = 0
 ## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
 ## "the fight reached the time limit with a hero standing" for PARTY_WIPED;
-## "a hazard sprang" for QUEST_MISSED; "a shield absorbed it" for MISSED.
+## "a hazard sprang" for QUEST_MISSED; "a living hero has the microskill" for QUEST_FOUND;
+## "a shield absorbed it" for MISSED.
 var flag: bool = false
 ## The [AbilityDef] id for ABILITY_STARTED, ABILITY_USED and STATUS_BEGAN (the ability that put
 ## the status there), for STATUS_ENDED, for EFFECT_LAID and EFFECT_LANDED; the node for

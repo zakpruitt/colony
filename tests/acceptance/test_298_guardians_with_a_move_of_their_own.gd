@@ -27,7 +27,8 @@ const FIGHT_SECONDS: float = 60.0
 ## The state hash of [method _shallow_run], every 2,000 ticks, before a monster had abilities.
 ## Its three stages became one with spec 308, whose Spider has a trick from the second on.
 ## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-const SHALLOW_HASHES: Array[int] = [2779089765, 338639054, 3647702773]
+## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
+const SHALLOW_HASHES: Array[int] = [366604706, 2513078008, 2263335827]
 
 # --- Helpers -------------------------------------------------------------------
 

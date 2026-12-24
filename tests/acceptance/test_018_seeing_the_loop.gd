@@ -9,8 +9,9 @@ const KNIGHT: int = 1
 ## and status moments, which the lead allowed, and by 20 for spec 117's Ranger moment, about 11,
 ## with room for the Bard's, and by 25 for spec 119's Tinker moment, the pass then 209 s; by 10
 ## for spec 123's glow moment, about 1.5, the pass then 225.6 s,
-## and by 15 for spec 307's four guardians' moves).
-const PASS_LIMIT: float = 250.0
+## and by 15 for spec 307's four guardians' moves,
+## and by 20 for spec 309's walk well into the room of each of the eight quests).
+const PASS_LIMIT: float = 270.0
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
 
 # --- R1 ------------------------------------------------------------------------

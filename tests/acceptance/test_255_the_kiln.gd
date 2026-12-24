@@ -25,7 +25,8 @@ const QUICK: StringName = &"test_quick_kiln"
 ## recorded on dev before this spec changed anything.
 ## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
 ## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-const TODAY_HASHES: Array[int] = [908131921, 283313811]
+## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
+const TODAY_HASHES: Array[int] = [908131921, 2086671194]
 const TODAY_KEYS: Array[String] = [
 	"area",
 	"areas",

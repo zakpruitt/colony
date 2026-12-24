@@ -36,6 +36,9 @@ const PRAY_FROM: float = 0.75
 ## The shares of the work at which a worker and a watcher speak.
 const WORK_AT: Array[float] = [1.0 / 3.0, 2.0 / 3.0]
 const WATCH_AT: float = 0.5
+## Seconds between the lead's first line and a worker's mutter, or two mutters, at the least: one
+## that comes due sooner waits.
+const MUTTER_AFTER: float = 0.8
 ## Seconds between the lead's done line and the wanderer's thanks.
 const THANKS_AFTER: float = 0.4
 ## Mending's colours, as steps of [member _mending]: the mender's class colour, its hot, white.
@@ -75,6 +78,11 @@ var _work_told: int = 0
 var _watch_told: bool = false
 var _prayed: bool = false
 var _lit: bool = true
+## Seconds the work has been watched: the lead's first line waits out the "QUEST!" over its head,
+## as it may start the work a step from its spot.
+var _since: float = 0.0
+## The [member _since] from which a worker may mutter: a line has been read by then.
+var _mutter_from: float = 0.0
 ## Seconds to the heal light (below 0: none waiting), to the thanks, and to the next sparkle.
 var _light_in: float = -1.0
 var _thanks_in: float = -1.0
@@ -201,6 +209,8 @@ func _begin(key: Vector2i, quest: StringName) -> void:
 	_light_in = -1.0
 	_thanks_in = -1.0
 	_sparkle_in = 0.0
+	_since = 0.0
+	_mutter_from = 0.0
 
 
 ## A quest worked that the story did not hear begin (a world made part way through it): its
@@ -233,18 +243,21 @@ func _tell_work(delta: float) -> void:
 		return
 	var lead: int = workers[0]
 	var progress: float = _simulation.expedition.work.progress()
-	if not _arrived and _posing.has(lead):
+	_since += delta
+	if not _arrived and _posing.has(lead) and _since >= QuestEffects.CALLOUT_LIFE:
 		_arrived = true
+		_mutter_from = _since + MUTTER_AFTER
 		_say_for(_now(), lead, &"arrive", &"worker", _class_of(lead))
-	while _work_told < WORK_AT.size() and progress >= WORK_AT[_work_told]:
+	var due: bool = _work_told < WORK_AT.size() and progress >= WORK_AT[_work_told]
+	if due and _arrived and _since >= _mutter_from:
 		var speaker: int = workers[_work_told % workers.size()]
 		_work_told += 1
-		if _arrived:
-			_say_for(_now(), speaker, &"work", &"worker", _class_of(speaker))
-	if not _watch_told and progress >= WATCH_AT:
+		_mutter_from = _since + MUTTER_AFTER
+		_say_for(_now(), speaker, &"work", &"worker", _class_of(speaker))
+	if not _watch_told and _arrived and progress >= WATCH_AT:
 		_watch_told = true
 		var watcher: int = _watcher()
-		if watcher >= 0 and _arrived:
+		if watcher >= 0:
 			_say_for(_now(), watcher, &"watch", &"watcher", _class_of(watcher))
 	if _def.id == QuestProps.WANDERER:
 		_tend(workers, progress, delta)

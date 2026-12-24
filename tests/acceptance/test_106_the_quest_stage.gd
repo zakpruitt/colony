@@ -127,6 +127,12 @@ func test_r1_the_prop_stands_on_the_far_side() -> void:
 				var heading: int = line.heading_at(line.distance_in(room.index, halfway / TILE))
 				var spot: Vector2 = QuestProps.spot_in(view, stage, room.index)
 				assert_eq(spot.y, WorldPlaces.floor_line(room), "%s: on the floor line" % what)
+				# Spec 309: only where the party's way passes there; else the prop is on its way.
+				var far: float = halfway + heading * (walls.y - walls.x) / 6.0
+				var passed: Vector2 = line.point_at(line.distance_in(room.index, far / TILE))
+				if absf(passed.x * TILE - far) > TILE:
+					assert_between(spot.x, walls.x, walls.y, "%s: between its walls" % what)
+					continue
 				assert_gt((spot.x - halfway) * heading, 0.0, "%s: past the middle" % what)
 				assert_gte(spot.x, walls.x + 2 * TILE, "%s: 2 tiles from the left wall" % what)
 				assert_lte(spot.x, walls.y - 2 * TILE, "%s: 2 tiles from the right wall" % what)

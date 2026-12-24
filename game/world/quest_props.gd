@@ -83,12 +83,8 @@ const NAME_GAP: float = 4.0
 const OVER_GATE: float = 4.0
 ## Seconds for one swell of a prop's glint.
 const GLINT_PERIOD: float = PropGlints.PERIOD
-## A room whose open floor is narrower than this many tiles keeps its prop at the middle; a
-## prop stands at least WALL_TILES from either wall of a wider one.
-const NARROW_TILES: int = 6
-const WALL_TILES: int = 2
-## How far across its floor a prop stands, the way the course runs through the room.
-const ACROSS: float = 2.0 / 3.0
+## A room whose floor is narrower than this many tiles keeps its prop at the middle.
+const NARROW_TILES: int = QuestPlaces.NARROW_TILES
 ## Seconds a mended wanderer stands before it walks off, and between its steps.
 const STAND_SECONDS: float = 0.6
 const STEP_SECONDS: float = 0.15
@@ -179,27 +175,13 @@ func prop_count() -> int:
 
 
 ## Where a quest's prop stands in chamber [param chamber_index] of stage [param depth] as
-## [param view] draws it, in world pixels: on the room's floor line, two-thirds of the way
-## across its open floor the way the stage's course runs through the room, and at least
-## WALL_TILES from either wall; at the middle of a floor narrower than NARROW_TILES. The props and
-## the ambience's clearings both ask this, so they cannot disagree.
+## [param view] draws it, in world pixels: on the room's floor line, at the column the simulation
+## gives it ([method QuestPlaces.column]), beside the place the party gathers at. The props and the
+## ambience's clearings both ask this, so they cannot disagree.
 static func spot_in(view: LabyrinthView, depth: int, chamber_index: int) -> Vector2:
 	var level: LabyrinthLevel = view.labyrinth.level(depth)
-	var room: LabyrinthChamber = level.chambers[chamber_index]
-	var walls: Vector2i = _open_floor(view, depth, room)
-	var floor_y: float = WorldPlaces.floor_line(room)
-	var width: int = walls.y - walls.x
-	if width < NARROW_TILES:
-		return Vector2(floorf((walls.x + walls.y) / 2.0) * World.TILE, floor_y)
-	var middle: float = (walls.x + walls.y) / 2.0
-	var heading: int = level.course.heading_at(level.course.distance_in(room.index, middle))
-	var left: float = walls.x * World.TILE
-	var right: float = walls.y * World.TILE
-	var x: float = left + (right - left) * ACROSS
-	if heading < 0:
-		x = right - (right - left) * ACROSS
-	x = clampf(roundf(x), left + WALL_TILES * World.TILE, right - WALL_TILES * World.TILE)
-	return Vector2(x, floor_y)
+	var x: float = roundf(QuestPlaces.column(level, chamber_index) * World.TILE)
+	return Vector2(x, WorldPlaces.floor_line(level.chambers[chamber_index]))
 
 
 ## The left and right walls of that chamber's open floor, in world pixels.

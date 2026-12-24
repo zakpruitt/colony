@@ -21,12 +21,12 @@ const NATURAL: Dictionary[StringName, Array] = {
 	&"tinker": [&"lockpicker", 3],
 	&"witch_doctor": [&"mender", 4],
 }
-## The ticks of a 12-second quest: by a natural, by one who is not, by a natural and a helper, and
-## by two who are not.
-const CHEST_NATURAL: int = 96
-const CHEST_PLAIN: int = 120
-const CHEST_NATURAL_HELPED: int = 75
-const CHEST_PLAIN_HELPED: int = 89
+## The ticks of an 11.3-second quest: by a natural, by one who is not, by a natural and a helper,
+## and by two who are not.
+const CHEST_NATURAL: int = 90
+const CHEST_PLAIN: int = 113
+const CHEST_NATURAL_HELPED: int = 71
+const CHEST_PLAIN_HELPED: int = 84
 ## The ticks of the Locked Gate's 4 seconds: by a natural, and by one who is not.
 const GATE_NATURAL: int = 32
 const GATE_PLAIN: int = 40
@@ -234,7 +234,7 @@ func test_r3_the_player_chooses() -> void:
 
 func test_r4_a_natural_works_quicker() -> void:
 	assert_eq(QuestWork.NATURAL_SHARE, 0.25)
-	assert_eq(Content.quest(CHEST).work_seconds, 12.0, "setup: a 12-second quest")
+	assert_eq(Content.quest(CHEST).work_seconds, 11.3, "setup: an 11.3-second quest")
 	assert_eq(_chest_ticks({}, [ROGUE]), CHEST_NATURAL, "a natural alone")
 	assert_eq(_chest_ticks({ROGUE: &"mender", MAGE: &"lockpicker"}, [MAGE]), CHEST_PLAIN, "one not")
 	assert_eq(

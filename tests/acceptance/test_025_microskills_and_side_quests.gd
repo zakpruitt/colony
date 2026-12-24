@@ -39,8 +39,8 @@ const HOUR_TICKS: int = 36_000
 var _quest_at: Vector2i = Vector2i(0, -1)
 
 
-## A simulation whose party stands one step outside a chamber holding [param kind] on its first
-## visit, at [param min_depth] or a little deeper, walking in, with auto-push off. Its place is
+## A simulation whose party is on the brink of the [param kind] of a chamber on its first
+## visit, at [param min_depth] or a little deeper, with auto-push off. Its place is
 ## left in [member _quest_at].
 func _before_quest(kind: StringName, min_depth: int = 1) -> Simulation:
 	for seed_value: int in range(1, 1000):
@@ -56,6 +56,7 @@ func _before_quest(kind: StringName, min_depth: int = 1) -> Simulation:
 				e.x = room.rect.position.x - 0.1
 				e.facing = 1
 				_quest_at = Vector2i(depth, room.index)
+				QuestBrink.stand(sim)
 				return sim
 	fail_test("no seed has a %s near depth %d" % [kind, min_depth])
 	return null
@@ -397,7 +398,7 @@ func test_r5_the_party_passes() -> void:
 	var entries: int = 0
 	var inside: bool = true
 	for i: int in ticks_in(1800):
-		if entries < 1:
+		if entries < 1 or (inside and entries == 1):
 			rogue.xp = 0  # the rogue stays level 1 for one more pass
 		sim.step()
 		for event: SimEvent in sim.drain_events():
@@ -409,9 +410,9 @@ func test_r5_the_party_passes() -> void:
 		var now_inside: bool = e.depth == at.x and here != null and here.index == at.y
 		if now_inside and not inside:
 			entries += 1
-			if entries == 1:
-				assert_eq(e.state, Expedition.State.TRAVELLING, "a later pass does not stop")
-				_set_level(rogue, 2)
+		if inside and not now_inside and entries == 1:
+			assert_eq(started, 0, "a later pass does not stop")
+			_set_level(rogue, 2)
 		inside = now_inside
 		if started > 0:
 			break

@@ -83,6 +83,11 @@ func quest_in(level_depth: int, chamber_index: int) -> StringName:
 	return _quest_on_visit(level_depth, chamber_index, ChamberRules.visit_now(held, tick))
 
 
+## Where the quest of that chamber stands, as a distance along the stage's course.
+func quest_place(level_depth: int, chamber_index: int) -> float:
+	return QuestPlaces.distance(_labyrinth.level(level_depth), chamber_index)
+
+
 ## The id of the guardian that holds that stage's way down in the area the party is in, or &"" if
 ## the stage has none (see [method EncounterRoll.guardian_at]).
 func guardian_of(level_depth: int) -> StringName:
