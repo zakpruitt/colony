@@ -1,9 +1,9 @@
 # 298 — Guardians with a move of their own, in the simulation
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Combat feel
 - **Depends on:** 020, 024, 050, 124, 274
-- **Pull request:** —
+- **Pull request:** [#304](https://github.com/zakpruitt/colony/pull/304)
 
 ## Intent
 
