@@ -531,7 +531,7 @@ provisional, merge into `dev` and wait for his playtest.
 
 | Spec | Status | Depends on |
 |---|---|---|
-| 309 | [The party gathers at a quest](309-the-party-gathers-at-a-quest/spec.md) (a quest is found at the door, walked to, and begins only with every living hero in the room): in-progress, provisional | 025, 091, 103, 104, 106, 107 |
+| 309 | [The party gathers at a quest](309-the-party-gathers-at-a-quest/spec.md) (a quest is found at the door, walked to, and begins only with every living hero in the room): landed ([#312](https://github.com/zakpruitt/colony/pull/312)), provisional | 025, 091, 103, 104, 106, 107 |
 | 310 | [A skill each, chosen](310-a-skill-each-chosen/spec.md) (every hero holds one skill of the five, set by a command and saved; a class's natural skill works a quarter quicker): landed ([#311](https://github.com/zakpruitt/colony/pull/311)), provisional | 025, 093, 104, 112 |
 | 311 | [Quests of three sizes](311-quests-of-three-sizes/spec.md) (plain, fine at three times the pay, grand at ten; told in the events and the journal): in-progress, provisional | 025, 052, 103, 221 |
 | 312 | [Skills that grow](312-skills-that-grow/spec.md) (each skill has a rank of 1 to 5 the party shares, raised by quests done and gates opened; a rank works quicker and pays more; saved): provisional, waits for 310 and 311 | 310, 311 |

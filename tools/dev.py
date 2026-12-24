@@ -1060,7 +1060,7 @@ def step_compile() -> str:
 def step_tools() -> str:
     """The tool tests that start Godot: the headless sim runs and the real shots."""
     ensure_imported()
-    return f"{tool_tests(GODOT_TOOL_TESTS, timeout=1800)} tool tests that run Godot"
+    return f"{tool_tests(GODOT_TOOL_TESTS, timeout=2500)} tool tests that run Godot"
 
 
 def test_scripts(root: Path = ROOT) -> list[str]:

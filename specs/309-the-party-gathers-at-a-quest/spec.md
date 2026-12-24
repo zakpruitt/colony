@@ -1,6 +1,6 @@
 # 309 — The party gathers at a quest
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Quests and skills
 - **Depends on:** 025, 091, 103, 104, 106, 107
 - **Pull request:** —
