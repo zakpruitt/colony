@@ -74,3 +74,9 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   order (`test_198`'s `ORDER`), and cost two rounds of CI. Before pushing a new `.tres`, run each script that
   names a sibling of it or what it is paid in (`grep -rliE "great_work|tonic|beacon" tests`), not only the
   spec's own. In a failed CI job read the whole "Run Summary": it lists every failure, one script after another.
+- **How a fight was lost is on `PARTY_WIPED`** (`flag`: the time limit; `amount`: the monsters' health left, in
+  thousandths), never worked out by a view: by then the survivors are healed and the battle is gone. A
+  level-1 to 8 party mostly loses to a guardian on time, so a test of a lost guardian fight that wants the
+  heroes fallen puts them at 0 health itself (`HudFixture._lose_next_fight`).
+- **`Chambers.monsters_in` answers nothing for the chamber being fought in**, `ENCOUNTER_STARTED` included: who
+  is in the fight is `Expedition.battle.monsters`, the dead among them.
