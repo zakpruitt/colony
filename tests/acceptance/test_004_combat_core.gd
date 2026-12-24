@@ -36,6 +36,8 @@ func _hero_def(role: HeroClassDef.Role, overrides: Dictionary = {}) -> HeroClass
 	def.artifact_name = "Test Trinket"
 	def.artifact_chance = 0.1
 	def.recruit_gold = 100
+	def.microskills = [&"lockpicker"]  # every class has one skill (spec 310)
+	def.microskill_levels = [2]
 	for key: String in overrides:
 		def.set(key, overrides[key])
 	return def

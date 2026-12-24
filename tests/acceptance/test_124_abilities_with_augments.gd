@@ -103,6 +103,8 @@ func _class(ids: Array[StringName]) -> HeroClassDef:
 	def.artifact_name = "Test artifact"
 	def.artifact_chance = 0.5
 	def.recruit_gold = 10
+	def.microskills = [&"lockpicker"]  # every class has one skill (spec 310)
+	def.microskill_levels = [2]
 	def.abilities = ids
 	return def
 

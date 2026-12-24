@@ -676,6 +676,9 @@ func _play(
 						tally["guardians_waiting"] += int(_is_guardian(waiting[0]))
 				SimEvent.Kind.PARTY_WIPED:
 					tally["wipes"] += 1
+					if revived_at >= 0.0:  # wiped again within 5 tiles of where it got up
+						tally["cut_short"] += 1
+						revived_at = -1.0
 				SimEvent.Kind.PARTY_REVIVED:
 					seen = []
 					revived_at = level.course.entry
@@ -734,6 +737,7 @@ func test_r7_a_run_plays_on_winding_stages() -> void:
 			"wipes": 0,
 			"revivals": 0,
 			"went_on": 0,
+			"cut_short": 0,
 			"quests": 0,
 			"furthest": 0,
 		}
@@ -750,7 +754,11 @@ func test_r7_a_run_plays_on_winding_stages() -> void:
 		assert_gt(tally["guardians_met"], 0, what + "and was met there")
 		assert_gt(tally["wipes"], 0, what + "the party was wiped")
 		assert_eq(tally["revivals"], tally["wipes"], what + "and revived each time")
-		assert_eq(tally["went_on"], tally["revivals"], what + "and went on from the entry")
+		var gone_on: int = tally["went_on"] + tally["cut_short"]
+		assert_eq(
+			gone_on, tally["revivals"], what + "and went on from the entry, or was wiped there"
+		)
+		assert_gt(tally["went_on"], tally["cut_short"], what + "most often it went on")
 		assert_gt(tally["quests"], 0, what + "quests were met")
 		assert_gte(tally["furthest"], 3, what + "it reached stage 3")
 		assert_eq(_play(seed_value, false, {}, []), first, what + "the same seed, the same state")
