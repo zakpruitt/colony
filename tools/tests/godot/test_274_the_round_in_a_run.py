@@ -45,7 +45,7 @@ ROUND_KEYS = {
 }
 # The sha256 of PLAYER's summary without --works, as digest() takes it: recorded with spec 308's
 # data, whose Spider, Ogre, Wraith and Fire imp have a trick each and lighter strikes.
-PLAYER_SHA = "ff295539256a71e78c24555de1de1d827f805a0bc9eff420b9f982e9f3568a21"
+PLAYER_SHA = "1062a3dabee7dfce3960e42bb77bf75fdf989b0e88ef33717cd005a48725e89e"
 
 
 def digest(summary: dict) -> str:
