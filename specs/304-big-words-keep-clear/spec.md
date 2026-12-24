@@ -1,9 +1,9 @@
 # 304 — Big words keep clear
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Combat feel
 - **Depends on:** 205, 303
-- **Pull request:** —
+- **Pull request:** [#307](https://github.com/zakpruitt/colony/pull/307)
 
 ## Intent
 
