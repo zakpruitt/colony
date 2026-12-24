@@ -109,7 +109,14 @@ func _check_as_the_still_picture(main: Main, shown: HeroWindow, hero: Hero, what
 	)
 	var scene: Control = shown.hero_page.landscape
 	var fits: float = minf((scene.size.y - 12.0) / still.y, scene.size.x / still.x)
-	var size: Vector2 = still * clampf(floorf(fits), 1.0, MOST_SCALE)
+	# As big as the picture was, or smaller where a move needs the room, which
+	# test_r1_no_move_leaves_the_picture holds to the largest that does. In the large room only a
+	# hat can ask for it.
+	var times: float = clampf(floorf(fits), 1.0, MOST_SCALE)
+	if main.ui.room() == ROOM_LARGE and sprite.look.hat.is_empty():
+		assert_eq(sprite.scale, Vector2(times, times), "%s: as big as the picture" % what)
+	assert_between(sprite.scale.y, 1.0, times, "%s: never bigger" % what)
+	var size: Vector2 = still * sprite.scale
 	var at := Vector2(floorf((scene.size.x - size.x) / 2.0), scene.size.y - GROUND - size.y)
 	assert_eq(figure.box(), Rect2(at, size), "%s: where the picture was" % what)
 	# What is drawn at rest, not only what the figure says of itself.
@@ -137,6 +144,100 @@ func _check_sways(main: Main, shown: HeroWindow, what: String) -> void:
 	assert_gt(differ, 0, "%s: it breathes" % what)
 	assert_eq(sprite.position, stood, "%s: where it stood" % what)
 	assert_eq(sprite.moves.names(), [] as Array[StringName], "%s: no move by itself" % what)
+
+
+## Every class in the tallest hat, through each of its moves in each room, at four points of its
+## breath: no part leaves the picture. A figure smaller than the picture was is no smaller than it
+## must be: one scale up, a move would leave it.
+func test_r1_no_move_leaves_the_picture() -> void:
+	var hat: StringName = _tallest_hat()
+	var played: int = 0
+	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
+		for ids: Array in EIGHT:
+			var party: Array[StringName] = []
+			party.assign(ids)
+			var main: Main = _party_of(party, room)
+			for hero: Hero in main.simulation.party.heroes:
+				wear_colourway(main.simulation, hero.class_id, hat)
+				_frame(main)
+			for hero: Hero in main.simulation.party.heroes:
+				var shown: HeroWindow = await _on_hero(main, hero)
+				assert_eq(_living_figure(shown).sprite.look.hat, hat, "setup: in the tallest hat")
+				_check_stays_inside(shown, "%s, %s" % [room, hero.class_id])
+				played += hero.def().abilities.size()
+				shown.close()
+			main.free()
+	assert_eq(played, 64, "all 32 abilities in both rooms")
+
+
+## The hat that stands highest over the crown it is on.
+func _tallest_hat() -> StringName:
+	var tallest: StringName = &""
+	var most: int = 0
+	for id: StringName in HeroHat.ids():
+		var sheet: PixelSheet = HeroHat.sheet_of(id)
+		var opaque: Rect2i = SpriteBounds.opaque(sheet.part(StringName(sheet.part_names[0])))
+		var rise: int = sheet.pivot.y - opaque.position.y
+		if rise > most:
+			most = rise
+			tallest = id
+	return tallest
+
+
+func _check_stays_inside(shown: HeroWindow, what: String) -> void:
+	var figure: HeroFigure = _living_figure(shown)
+	var sprite: CharacterSprite = figure.sprite
+	var parts: Array[Sprite2D] = SpriteBounds.parts_of(sprite)
+	# From the feet, in pixels of the sheet.
+	var reached := Rect2(SpriteBounds.box_of(sprite))
+	for id: StringName in shown.hero_page.actions._ids:
+		var alone := Rect2(SpriteBounds.box_of(sprite))
+		for quarter: int in 4:
+			figure.point(id)
+			sprite._phase = quarter / 4.0
+			var frames: int = 0
+			while frames < 12 or sprite.moves.is_moving():
+				figure.advance(STEP)
+				frames += 1
+				for part: Sprite2D in parts:
+					alone = alone.merge(_on_sheet(sprite, part))
+			figure.point(&"")
+			for i: int in 15:
+				figure.advance(STEP)
+		var placed := Rect2(
+			sprite.position + alone.position * sprite.scale, alone.size * sprite.scale
+		)
+		assert_true(
+			Rect2(Vector2.ZERO, figure.size).encloses(placed),
+			"%s, %s: %s inside %s" % [what, id, placed, figure.size]
+		)
+		reached = reached.merge(alone)
+	var rest := Rect2(SpriteBounds.box_of(sprite))
+	var scene: Vector2 = shown.hero_page.landscape.size
+	var fits: float = minf((scene.y - 12.0) / rest.size.y, scene.x / rest.size.x)
+	var today: float = clampf(floorf(fits), 1.0, MOST_SCALE)
+	if sprite.scale.y < today:
+		var over: float = -reached.position.y + rest.end.y
+		var room: float = scene.y - GROUND - 1.0
+		assert_gt(over * (sprite.scale.y + 1.0), room, "%s: as big as its moves let it" % what)
+
+
+## The box of [param part]'s pixels as [param sprite] is posed, in its sheet's pixels: tight, from
+## the corners of what is opaque.
+func _on_sheet(sprite: CharacterSprite, part: Sprite2D) -> Rect2:
+	var path: String = HeroLooks.sheet_for(sprite.look.hero_class, sprite.look.skin)
+	var key: StringName = StringName(part.name)
+	if part == sprite.look.crowned.node:
+		path = Content.cosmetic(sprite.look.hat).sheet()
+		key = StringName(PixelSheet.load_sheet(path).part_names[0])
+	var hull: PackedVector2Array = SheetHulls.of(PixelSheet.load_sheet(path), path)[key]
+	var from: Transform2D = sprite.get_global_transform().affine_inverse()
+	var placed: Transform2D = (from * part.get_global_transform()).translated_local(part.offset)
+	var corners: PackedVector2Array = placed * hull
+	var box := Rect2(corners[0], Vector2.ZERO)
+	for corner: Vector2 in corners:
+		box = box.expand(corner)
+	return box
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -318,8 +419,8 @@ func _posed(sprites: Array[CharacterSprite]) -> Array[int]:
 	return counts
 
 
-## Each of [param sprites] is posed once a frame of the windows, and by nothing else; a second of
-## it makes no object.
+## Each of [param sprites] is posed once a frame of the windows, and by nothing else; in a second
+## of its sway no object is made.
 func _check_a_pose_a_frame(main: Main, sprites: Array[CharacterSprite]) -> void:
 	_windows_on(main, 1.0)
 	var before: Array[int] = _posed(sprites)

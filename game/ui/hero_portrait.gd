@@ -102,7 +102,8 @@ static func _dress(
 			dress(shown[i], hero, looks)
 
 
-## A full figure for the Hero page. Cache only outfits actually shown there.
+## The whole figure of class [param class_id] in what [param worn] names, cut to its pixels, as the
+## away report shows it ([AwayBanner]); made the first time it is asked for in that and kept.
 static func full_picture(class_id: StringName, worn: StringName) -> Texture2D:
 	if not _figures.has(class_id):
 		_figures[class_id] = {}

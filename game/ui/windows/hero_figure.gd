@@ -4,7 +4,8 @@ extends Control
 ## [CharacterSprite] in what its class wears, clipped to this control. At rest it stands where the
 ## hero's whole picture ([method HeroPortrait.full_picture]) would, and as big: in the middle, its
 ## lowest pixel [constant GROUND] over the foot, at the most whole UI pixels to a sheet pixel that
-## fit, up to [constant MOST_SCALE].
+## fit, up to [constant MOST_SCALE]. Where one of its class's moves would leave the scene at that
+## size, it is the largest whole scale at which none does ([method reach_of]).
 ##
 ## Told of an ability the mouse is over ([method point]), it waits [constant WAIT_SECONDS], then
 ## does that ability's move at a fight's speed ([FightMoves]), rests [constant REST_SECONDS] and
@@ -28,6 +29,9 @@ const MOST_SCALE: float = 3.0
 ## Less than a frame: seconds summed a frame at a time come this near what they add up to.
 const NEAR: float = 0.0001
 
+## Per class, sheet and hat: the box its parts stay in through its class's moves, once measured.
+static var _reaches: Dictionary[String, Rect2] = {}
+
 ## The hero's figure; null until it is first seen.
 var sprite: CharacterSprite
 
@@ -41,6 +45,8 @@ var _looks: HeroLooks
 var _due: bool = false
 ## The figure's pixels at rest, hat and all, from its feet, in sheet pixels.
 var _bounds: Rect2 = Rect2()
+## The same through every move of its class.
+var _reach: Rect2 = Rect2()
 ## The ability the mouse is over, and the one last started and not yet let go of; &"" for none.
 var _pointed: StringName = &""
 var _shown: StringName = &""
@@ -76,14 +82,27 @@ func fit() -> void:
 		return
 	var room: Vector2 = (Vector2(size.x + 2.0, size.y - CLEAR) / _bounds.size).floor()
 	var times: float = clampf(minf(room.x, room.y), 1.0, MOST_SCALE)
+	while times > 1.0 and not _holds(times):
+		times -= 1.0
 	if sprite.scale.x != times:
 		sprite.scale = Vector2(times, times)
 		HeroMaterial.scale_to(sprite, times)
 		if _sparks != null:
 			(_sparks.material as ShaderMaterial).set_shader_parameter(HeroMaterial.PIXEL, times)
+	sprite.position = _feet_at(times)
+
+
+## Where the figure's feet stand in this control at [param times] its size.
+func _feet_at(times: float) -> Vector2:
 	var drawn: Vector2 = _bounds.size * times
 	var corner := Vector2(floorf((size.x - drawn.x) * 0.5), size.y - GROUND - drawn.y)
-	sprite.position = corner - _bounds.position * times
+	return corner - _bounds.position * times
+
+
+## True when the figure stays inside this control through every move at [param times] its size.
+func _holds(times: float) -> bool:
+	var moving := Rect2(_feet_at(times) + _reach.position * times, _reach.size * times)
+	return Rect2(Vector2.ZERO, size).encloses(moving)
 
 
 ## The figure's pixels at rest, in the scene's own.
@@ -138,12 +157,15 @@ func _notification(what: int) -> void:
 func _follow(delta: float) -> void:
 	if _shown.is_empty():
 		_waited += delta
-		if _waited >= WAIT_SECONDS - NEAR:
-			_start(_pointed)
-		return
-	_clock += delta
-	if _clock >= _length + REST_SECONDS - NEAR:
+		if _waited < WAIT_SECONDS - NEAR:
+			return
 		_start(_pointed)
+	else:
+		_clock += delta
+		if _clock < _length + REST_SECONDS - NEAR:
+			return
+		_start(_pointed)
+	_clock = delta  # the move just started moves on with this frame
 
 
 func _start(ability_id: StringName) -> void:
@@ -193,6 +215,7 @@ func _put_on() -> void:
 		sprite.look.hat = _looks.hat_of(_hero_class)
 		sprite.look.effect = _looks.effect_of(_hero_class)
 	_bounds = Rect2(SpriteBounds.box_of(sprite))
+	_reach = reach_of(_class, sprite)
 	fit()
 
 
@@ -220,3 +243,78 @@ func _make(sheet: String) -> void:
 		if child is HeroLife:
 			_life = child as HeroLife
 	add_child(sprite)
+
+
+## The box, in sheet pixels from the feet, that the parts of [param worn], a figure of class
+## [param class_id], stay in through each of its class's moves, its hat and its drone's hover with
+## them. Worked out once a class, sheet and hat, by playing the moves on a copy never shown.
+static func reach_of(class_id: StringName, worn: CharacterSprite) -> Rect2:
+	var key: String = "%s %s" % [class_id, SpriteBounds.reach_key(worn)]
+	if not _reaches.has(key):
+		_reaches[key] = _measure(class_id, worn)
+	return _reaches[key]
+
+
+static func _measure(class_id: StringName, worn: CharacterSprite) -> Rect2:
+	var reached := Rect2(SpriteBounds.box_of(worn))
+	var path: String = HeroLooks.sheet_for(class_id, worn.look.skin)
+	var made: int = CharacterSprite._created
+	var copy: CharacterSprite = CharacterSprite.create(path)
+	CharacterSprite._created = made  # not among those shown, whose cycles are spread by the count
+	if copy == null:
+		return reached
+	copy.look.hat = worn.look.hat
+	var hulls: Dictionary = SheetHulls.of(PixelSheet.load_sheet(path), path)
+	var parts: Array[Sprite2D] = []
+	var corners: Array[PackedVector2Array] = []
+	for part: Sprite2D in SpriteBounds.parts_of(copy):
+		var hull: PackedVector2Array = hulls.get(StringName(part.name), PackedVector2Array())
+		if part == copy.look.crowned.node:
+			hull = _hull_of_hat(copy.look.hat)
+		elif part.name == String(HeroLife.DRONE):
+			var bob := Vector2(0.0, HeroLife.DRONE_BOB)
+			reached = _with(reached, _placed(copy, part).translated(bob), hull)
+			reached = _with(reached, _placed(copy, part).translated(-bob), hull)
+			continue  # it hovers beside the body, whatever the body does
+		if not hull.is_empty():
+			parts.append(part)
+			corners.append(hull)
+	var frame: float = 1.0 / 60.0
+	# Held at the top of its breath, which only ever lowers a part.
+	var full: float = CharacterSprite.BREATH_PERIOD * (1.25 - copy._phase)
+	for id: StringName in Content.hero_class(class_id).abilities:
+		var ability: AbilityDef = Content.ability(id)
+		copy.play_move(ability.move, GamePace.real(ability.windup), INF, GamePace.RATE, id)
+		while copy.moves.is_moving():
+			copy._time = full - frame
+			copy.advance(frame)
+			for i: int in parts.size():
+				reached = _with(reached, _placed(copy, parts[i]), corners[i])
+	copy.free()
+	return reached
+
+
+## The corners of hat [param hat_id]'s pixels, in its sheet's canvas.
+static func _hull_of_hat(hat_id: StringName) -> PackedVector2Array:
+	var sheet: PixelSheet = HeroHat.sheet_of(hat_id)
+	var hulls: Dictionary = SheetHulls.of(sheet, Content.cosmetic(hat_id).sheet())
+	return hulls[StringName(sheet.part_names[0])]
+
+
+## Where the canvas of [param part] lies as [param posed] is posed now, in sheet pixels from its
+## feet.
+static func _placed(posed: CharacterSprite, part: Sprite2D) -> Transform2D:
+	var placed: Transform2D = part.transform.translated_local(part.offset)
+	var above: Node = part.get_parent()
+	while above != posed and above is Node2D:
+		placed = (above as Node2D).transform * placed
+		above = above.get_parent()
+	return placed
+
+
+## [param held] grown to hold [param corners] laid by [param placed].
+static func _with(held: Rect2, placed: Transform2D, corners: PackedVector2Array) -> Rect2:
+	var grown: Rect2 = held
+	for corner: Vector2 in placed * corners:
+		grown = grown.expand(corner)
+	return grown

@@ -484,7 +484,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   each ability does (`stretch`; one a row in a column wide and tall enough). The hero in the scene is
   a `HeroFigure` (spec 306, `game/ui/windows/hero_figure.gd`): a `CharacterSprite` of the window's own,
   made when first seen, standing where and as big as `HeroPortrait.full_picture` would
-  (`SpriteBounds.box_of` is that picture's box) and clipped to the scene. Its processing is off: only
+  (`SpriteBounds.box_of` is that picture's box), or a whole scale or more smaller where one of its
+  class's moves would leave the scene (`HeroFigure.reach_of`, worked out once a class, sheet and
+  hat on a copy, about 5 ms, as the figure is first put on). Its processing is off: only
   `HeroPage.refresh`, which runs while the window is open on Hero, moves it and its life, sparks and
   cloth. `hero_actions.gd` tells which ability the mouse is over (`pointed`), and `HeroFigure.point`
   plays that ability's move with the lead, pace and grip `FightMoves` gives it in a fight.
