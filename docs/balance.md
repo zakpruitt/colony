@@ -2170,3 +2170,20 @@ What is built at a look moves by whole looks of two hours, both ways, and is jud
 hold on the mean: the kiln built at 12, 8 and 8 hours (14, 16 and 14 before), its last level at 72, 64 and 70,
 the Beacon's footing at 20, 18 and 18 (26, 22 and 26) and its light at 198, 204 and 202, the apothecary's last
 level at 130, 136 and 118, and the Elder Tree's stages at 19.3, 78.7, 159.3 and 243.3 on the mean.
+
+Spec 274's bands over the same 270 hours (its hauls against the same runs with `--no-knacks`):
+
+| Measure | Target | Seed 1 | Seed 2 | Seed 3 | Mean |
+|---|---|---|---|---|---|
+| The apothecary built, hours after Old Crypt opens | 2 to 8 | 1.58 | 3.87 | 1.93 | 2.46 |
+| Its last level built, hours | 120 to 190 | 130 | 136 | 118 | 128.0 |
+| A draught running, hours 100 to 270 | 45 to 70 % | 40.9 | 44.1 | 41.2 | **42.1** |
+| A draught running, the first 30 hours of the apothecary | 15 to 35 % | 16.7 | 8.3 | 16.7 | **13.9** |
+| Requests handed in, an hour | 0.3 to 0.7 | 0.42 | 0.47 | 0.45 | 0.45 |
+| Gold from requests, of all earned | 4 to 9 % | 4.87 | 5.93 | 3.91 | 4.90 |
+| Gold from finds, of all earned | 1 to 3 % | 1.31 | 1.68 | 1.18 | 1.39 |
+| Material from salvage, of all of it made | 3 to 10 % | 5.39 | 4.19 | 4.35 | 4.64 |
+| Resource hauled with knacks against without | 10 to 20 % more | 10.7 | 11.1 | 9.3 | 10.4 |
+
+The two draught rows are under their bands, as they have been since the Elder Tree takes half the tonics (43%
+and 14%, "After spec 281"). A draught ran 86.9 hours of the 270 on the mean, against 87.6 before.
