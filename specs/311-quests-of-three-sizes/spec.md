@@ -37,8 +37,8 @@ a fine or grand quest looks, and how its payout looks, are later specs'.
   seeds; the pull request gives each seed's numbers and `docs/balance.md` gets the run). If the summary
   cannot say what quests paid, it gains the keys that do.
 - **R6. The game plays it.** With no new look, the running game plays a fine and a grand quest with no
-  error; the journal's line for a quest done or passed names its size when it is not plain ("Opened a
-  grand Locked Chest: 412 gold", "Passed a fine Rune Stone: needs Runereader"), and so does the
+  error; the journal's line for a quest done or passed names its size when it is not plain (the line it has today with "grand" or "fine" before the
+  quest's name: "Passed a fine Rune Stone: needs Runereader"), and so does the
   expedition line on the plate while it is worked ("Working: grand Locked Chest"). The tally and the
   away report count it as a quest, as before.
 - **R7. Written down.** `docs/wiki/levels.html` or `loop.html`, wherever quests are described (the three
