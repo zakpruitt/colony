@@ -21,8 +21,9 @@ const CLASSES: Array[StringName] = [
 	&"knight", &"ranger", &"rogue", &"mage", &"tinker", &"cleric", &"bard", &"witch_doctor"
 ]
 ## Per-tick act and spark counts for the four fully augmented casts of each class.
+## The knight's re-recorded by spec 308: a Spider in its fight has a trick.
 const PRINTS: Dictionary[StringName, int] = {
-	&"knight": 1700406986,
+	&"knight": 2016642458,
 	&"ranger": 4144245900,
 	&"rogue": 1253798761,
 	&"mage": 1062911416,

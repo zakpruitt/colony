@@ -26,7 +26,7 @@ const GUARDIAN_ID: int = Expedition.FIRST_MONSTER_ID
 const FIGHT_SECONDS: float = 60.0
 ## The state hash of [method _shallow_run], every 2,000 ticks, before a monster had abilities.
 ## Its three stages became one with spec 308, whose Spider has a trick from the second on.
-const SHALLOW_HASHES: Array[int] = [2445127263, 1509442915, 1563587231]
+const SHALLOW_HASHES: Array[int] = [2779089765, 2077202732, 835217808]
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -121,7 +121,9 @@ func test_r1_a_monster_uses_its_abilities() -> void:
 	var target: Combatant = battle.combatant(used[0].target_id)
 	assert_eq(target.team, Combatant.Team.HEROES, "aimed at a hero")
 
-	assert_eq(_shallow_run(), SHALLOW_HASHES, "a run that meets no monster with an ability is as it was")
+	assert_eq(
+		_shallow_run(), SHALLOW_HASHES, "a run that meets no monster with an ability is as it was"
+	)
 
 
 # --- R2 ------------------------------------------------------------------------

@@ -18,7 +18,8 @@ const FOOTING: int = 20
 const TOWER: int = 120
 ## The state hash of a new game of [constant SEED], new and after 3000 ticks, recorded on dev
 ## before this spec changed anything (spec 255 recorded the same).
-const TODAY_HASHES: Array[int] = [908131921, 388495122]
+## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
+const TODAY_HASHES: Array[int] = [908131921, 3449202112]
 ## Real seconds in an hour, in ticks at the game's pace.
 const AN_HOUR: int = 3600 * 15
 

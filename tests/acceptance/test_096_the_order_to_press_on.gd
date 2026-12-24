@@ -29,7 +29,8 @@ const HASH_TICKS: int = 3000
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
 ## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
 ## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
-const EXPLORE_HASH: int = 1938203623
+## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
+const EXPLORE_HASH: int = 2976457702
 const SAVED: Array[String] = ["explore", "press_on"]
 const NAMES: Array[String] = ["Explore", "Press on"]
 const LINES: Array[String] = [

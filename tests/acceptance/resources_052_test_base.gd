@@ -29,10 +29,21 @@ const AWAY: Vector2 = Vector2(320, 200)
 ## Re-recorded by spec 229, whose XP curve, guardians and prices are fitted to the hours.
 ## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
 ## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
+## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
 const HASHES_BEFORE: Dictionary = {
-	3: [632200999, 1247811169, 2970621035, 883274323, 4036935155, 14891490, 768699544, 2552691412],
+	3:
+	[
+		1089231090,
+		1027920701,
+		2387220678,
+		1100218020,
+		3921172763,
+		2883951107,
+		3036549828,
+		1764738193
+	],
 	11:
-	[3972722939, 3420760265, 1953018175, 919363160, 5901688, 2999919135, 1169013729, 1017413783],
+	[2531276874, 2791158249, 3106824882, 303656130, 651254482, 382783345, 3169850961, 1570507480],
 }
 ## R10: minutes the Mossy-only party plays, and the most it may then take to hold clay.
 const MOSSY_MINUTES: float = 30.0
