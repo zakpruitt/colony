@@ -114,6 +114,8 @@ For Zak's playtest: nothing yet to click; the next spec's window.
 
 - `sim/party/hero.gd`, `sim/party/party.gd`, `sim/party/roster.gd`, `sim/defs/hero_class_def.gd`,
   `sim/simulation.gd`, `sim/roster_save.gd`, `sim/sim_event.gd`
+- `sim/expedition/bench_work.gd` (the lines that tell `MICROSKILL_LEARNED`, to name the held skill at
+  the class's learning level), `game/world/gate_tip.gd` (who could open a gate, read from the held skill)
 - `sim/expedition/quest_work.gd` (`pace`, `work_ticks` and the one call of each; not `meet`'s order of
   events, not `step`'s reward), `sim/expedition/side_path_walk.gd` (the gate's ticks only)
 - `data/heroes/`
