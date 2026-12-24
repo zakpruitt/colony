@@ -47,10 +47,15 @@ spec is the rule and the events; it gives the walk no new look.
   finds the quest again when it next enters.
 - **R6. A gate is as it was.** Side paths, their gates and caches are untouched: no `QUEST_FOUND` for
   a gate, and a room a side path leaves still comes first as it does today.
-- **R7. Nothing else moves.** A run that meets no quest has the state hash it has on `dev`. Over seeds
-  1 to 3 of `python tools/dev.py sim --minutes=1200 --winding --travel --buy-upgrades --spend-talents`
-  no milestone of the summary moves by more than 3 % from the unchanged code on the mean of the three
-  seeds (the pull request gives each seed's numbers, before and after). Work under way and the walk to it are not saved, as work is not today.
+- **R7. Nothing else moves.** A run that meets no quest has the state hash it has on `dev`. The walk
+  to the place costs the party a little time at each quest; the five quests' `work_seconds` (data) are
+  shortened to give it back, so that over seeds 1 to 12 of `python tools/dev.py sim --minutes=1200
+  --winding --travel --buy-upgrades --spend-talents` each area's opening and each guardian's fall is,
+  on the mean, within 1.5 % of the unchanged code's (the pull request gives the means, before and
+  after, and the seconds chosen). A bound another test holds on one seed of such a run
+  (`test_229_fitted.py`, `test_298_guardians_fall_when_they_did.py`) that still fails with the means
+  inside that may move by the least that passes, each named in the pull request with its old and new
+  value. Work under way and the walk to it are not saved, as work is not today.
 - **R8. The game plays it.** The running game plays a found quest through with no error and nothing
   said twice: the callout, the story's lines, the workers' spots, the sitting heroes, the bar, "Needs
   <skill>" and "Sprung!" all happen at the quest's start (or miss) as they do today, now with the
@@ -109,6 +114,8 @@ back (where the prop is nearer the door it comes in by) looks right.
 ## Paths
 
 - `sim/expedition/` (not `side_path_*.gd`), `sim/sim_event.gd`
+- `data/quests/` (`work_seconds` only), `sim/defs/quest_def.gd` (the range `work_seconds` may lie in, if
+  the shorter work falls under it), `docs/balance.md`
 - `game/ambience/ambience_clearings.gd` and `tests/acceptance/test_106_the_quest_stage.gd`, where the
   prop's new spot in those rooms asks it
 - `game/world/quest_props.gd`, `quest_prop.gd`, `quest_stage.gd`, `quest_story.gd`, `quest_work_bar.gd`,
