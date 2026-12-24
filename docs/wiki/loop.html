@@ -303,13 +303,17 @@ take about three quarters of the time, three about three fifths) and each worker
 it is adds 25% (a natural alone takes four fifths). The reward is the same however many
 work: the gold or XP below, plus a large monster's drop of the area's resource. If nobody can do it the
 party walks past, and the quest waits for a later visit.</p>
+<p>A quest does not begin at the door. The party finds it as the front hero steps into the room, walks in to
+where it stands and, if someone is still outside, on through the room until everyone is in (in a room with
+too little floor they close up). Only then does the work begin, the party pass it by, or the trap spring;
+who has the skill is asked there. A new stage or area chosen meanwhile waits, as it does for a fight.</p>
 <div class="table-wrap"><table>
   <tr><th>Quest</th><th>Needs</th><th>Who learns it</th><th>Alone takes</th><th>Pays</th></tr>
-  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:44px;height:48px;background-image:url(sprites/props/chest.png);background-position:-0px 0;background-size:264px 48px"></span> Locked Chest</span></td><td>Lockpicker</td><td>Rogue 2, Tinker 3</td><td>12 s</td><td>Gold worth 3 kills</td></tr>
-  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:48px;height:48px;background-image:url(sprites/props/door.png);background-position:-0px 0;background-size:288px 48px"></span> Stuck Door</span></td><td>Strongarm</td><td>Knight 3</td><td>14 s</td><td>Gold worth 2 kills</td></tr>
-  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:32px;height:48px;background-image:url(sprites/props/wanderer.png);background-position:-0px 0;background-size:384px 48px"></span> Hurt Wanderer</span></td><td>Mender</td><td>Cleric 3, Witch Doctor 4</td><td>12 s</td><td>Gold worth 2 kills</td></tr>
-  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:48px;height:48px;background-image:url(sprites/props/stone.png);background-position:-0px 0;background-size:864px 48px"></span> Rune Stone</span></td><td>Runereader</td><td>Mage 4, Bard 4</td><td>14 s</td><td>XP worth 2 kills, to every hero going down, fallen or not</td></tr>
-  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/props/wire.png);background-position:-0px 0;background-size:192px 32px"></span> Tripwire</span></td><td>Trapspotter</td><td>Ranger 4</td><td>10 s</td><td>Gold worth 1 kill; with nobody able it springs: every hero loses 20% of its health (never below 1)</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:44px;height:48px;background-image:url(sprites/props/chest.png);background-position:-0px 0;background-size:264px 48px"></span> Locked Chest</span></td><td>Lockpicker</td><td>Rogue 2, Tinker 3</td><td>11.3 s</td><td>Gold worth 3 kills</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:48px;height:48px;background-image:url(sprites/props/door.png);background-position:-0px 0;background-size:288px 48px"></span> Stuck Door</span></td><td>Strongarm</td><td>Knight 3</td><td>13.3 s</td><td>Gold worth 2 kills</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:32px;height:48px;background-image:url(sprites/props/wanderer.png);background-position:-0px 0;background-size:384px 48px"></span> Hurt Wanderer</span></td><td>Mender</td><td>Cleric 3, Witch Doctor 4</td><td>11.3 s</td><td>Gold worth 2 kills</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:48px;height:48px;background-image:url(sprites/props/stone.png);background-position:-0px 0;background-size:864px 48px"></span> Rune Stone</span></td><td>Runereader</td><td>Mage 4, Bard 4</td><td>13.3 s</td><td>XP worth 2 kills, to every hero going down, fallen or not</td></tr>
+  <tr><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/props/wire.png);background-position:-0px 0;background-size:192px 32px"></span> Tripwire</span></td><td>Trapspotter</td><td>Ranger 4</td><td>9.3 s</td><td>Gold worth 1 kill; with nobody able it springs: every hero loses 20% of its health (never below 1)</td></tr>
 </table></div>
 <p>A quest's pay is measured in <em>average kills</em> of its stage's level: the gold and XP of every
 ordinary monster of that level or lower, each weighted by its base level and grown to the stage's level
@@ -322,11 +326,11 @@ as a kill is (5% a level for XP, 8% for gold). Quest gold is not raised by Fat P
   <tr><td>15</td><td>38.0</td><td>91.8</td><td>114</td><td>184</td><td>9</td></tr>
   <tr><td>20</td><td>65.3</td><td>150.7</td><td>196</td><td>301</td><td>12</td></tr>
 </table></div>
-<p>On screen a quest is a little scene. The moment the party finds one it can do, a gold
+<p>On screen a quest is a little scene. Once the whole party stands in the room of one it can do, a gold
 <code>QUEST!</code> pops over every hero who will work on it, and a gold bar over the prop fills as they work. The prop stands toward the far side of the
 room; the workers walk over and work at it from both sides, each in a pose that fits (the Rogue kneels at
 a lock, the Knight shoulders a door, the Mage raises a hand to the rune stone, the Cleric tends the
-wanderer), while the others sit and watch. They talk in chat bubbles: the wanderer's plea, the lead's first
+wanderer), while the others sit behind them, clear of the work, and watch. They talk in chat bubbles: the wanderer's plea, the lead's first
 line, mutters as the work goes on, a comment from someone sitting, a done line and the wanderer's thanks
 (about sixty lines, kept as data in each quest's file). The prop changes as the job goes: the chest's lid
 comes up and coins fly out, the door swings open, the runes light one by one and send XP to every hero,

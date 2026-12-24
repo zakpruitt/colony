@@ -983,7 +983,7 @@ loads on either with the same progress.
   chambers, and every question about one (`is_populated`, `monsters_in`, `quest_in`, `guardian_of`,
   `guardian_alive`), is `Expedition.chambers` (`Chambers`); the quest or gate being worked on, who
   works and since when, is `Expedition.work` (`QuestWork`: `quest`, `worker_id`, `progress`, and
-  `QuestWork.workers(run)`), and only it writes what it keeps. `PartyPlaces` asks the stage's course (below) for every place:
+  `QuestWork.workers(run)`; its `walk` is the way in to a quest, `QuestWalk`), and only it writes what it keeps. `PartyPlaces` asks the stage's course (below) for every place:
   `PartyPlaces.anchor(run)` is the anchor's feet in world tiles, `world_facing(run)` the way the party
   faces in the world, `of` a hero's feet (in line behind the anchor along the course) and `walk_goal`
   the distance the anchor walks toward.
@@ -2143,7 +2143,7 @@ shows a flat stage (where the answers are what they always were) and a winding o
 - **Places** (`WorldPlaces`, `game/world/world_places.gd`): the feet pixel of a place in tiles, a
   room's floor line, the floor a fight is on (`Expedition.chamber()`'s) and where and facing which
   way the party will be revived (`course.point_at(entry)`, the course's heading there). Waiting
-  monsters, fighters, quest props (two-thirds across their room's floor, spec 106) and the revival's camera use
+  monsters, fighters, quest props (toward the far side of their room's floor, spec 106) and the revival's camera use
   them; the fallen lie where their sprites fell.
 - **Heroes** go where `Expedition.hero_position` says. On a stage with ladders a hero on its feet
   is moved by `LadderRoute` (`game/world/ladder_route.gd`): along its floor, and from one floor to
@@ -2194,10 +2194,15 @@ the fire burns `Ambience.set_camp_light` keeps one more light in `Ambience.light
 
 ## The quest's stage
 
-Spec 106, view only. A quest's prop stands on its room's floor two-thirds of the way across it, the
-way the stage's course runs through the room, at least 2 tiles from the walls of its shape (the
-middle of a floor under 6 tiles): `QuestProps.spot_in(view, depth, chamber)`, a static that
-`AmbienceClearings.standing` asks too, so no decoration stands on a prop or its dressing.
+Spec 106, view only. A quest's prop stands on its room's floor at the column `QuestPlaces.column`
+(`sim/expedition/quest_places.gd`) gives it: two-thirds of the way across the floor, the way the
+stage's course runs through the room, at least 2 tiles from its walls (the middle of a floor under 6
+tiles). Where the course never comes within a tile of there (it leaves or joins the floor by a
+ladder, in about one winding quest room in eight), it stands two-thirds of the way along the part of the
+course the room has. `QuestPlaces.distance`, asked as `Chambers.quest_place`, is the point of the
+course beside it, never more than a tile away, where the party gathers. The view asks through
+`QuestProps.spot_in(view, depth, chamber)`, a static that `AmbienceClearings.standing` asks too, so
+no decoration stands on a prop or its dressing.
 
 - **Looks** (`QuestLooks`, `game/world/quest_looks.gd`): each prop sheet has three looks, each with
   every state's part (`<look>_<state>`: `iron_open`, `pilgrim_walk_1`), all on one bottom-centre
@@ -2209,7 +2214,8 @@ middle of a floor under 6 tiles): `QuestProps.spot_in(view, depth, chamber)`, a 
   the world makes): while the party works a quest, `update` (called in `sync` before the heroes
   move) reads `QuestWork.workers`: the lead `WORK_GAP` short of the prop on the side the party came
   from, the second as far past it, a third and fourth `BEHIND` (7) pixels further out, each facing
-  it; every other living hero stays where the simulation has it and `World._act` sits it
+  it (one whose spot would fall past a wall stands further out on the other side); every other living hero lines up behind the lead in the party's order, `WATCH_GAP` (14) apart
+  (past the far side's workers where the floor ends first), and `World._act` sits it
   (`CharacterSprite.sitting`) facing the prop once it has stopped. `goal_for` is chained by
   `World._follow` inside `CampView.goal_for`. A gate keeps its one opener (`QuestProps.goal_for`).
 - **Props** (`QuestProps`): each worker works at its spot in its quest's pose (spec 107, below),
@@ -2250,7 +2256,7 @@ catches up) plays each quest as a short story.
 - **Lines** are data: `QuestDef.lines`, each a `QuestLine` (beat, speaker, class or any, text of at
   most 48 characters), checked by `QuestDef.validate`. They are said through `World.say_for` at the
   beats: the wanderer's plea at `QUEST_STARTED` (and once on a `QUEST_MISSED` walked past), the
-  lead's arrival line as it first reaches its spot, the workers' in turn at a third and two
+  lead's arrival line once it is at its spot and its "QUEST!" is gone (a line due before it is said after it), the workers' in turn at a third and two
   thirds of `work.progress()`, one sitting hero's at a half, the lead's at `QUEST_DONE` and the
   wanderer's thanks 0.4 s later. The beats driven by progress are said for a fresh `SimEvent`
   stamped with the current tick. A line
@@ -2288,7 +2294,28 @@ that asks who can do a quest or open a gate reads. Never read `HeroClassDef.micr
 `RosterSave` writes it as `"skill"` on each hero; a save without it, or with an id the game no longer has, loads as
 the natural one with no problem. `Party.hash_parts` holds it only while it is not the natural one. A quest (`QuestDef`, `data/quests/`) is what a plain chamber holds
 in place of monsters on a visit, with chance `ChamberRules.QUEST_SHARE`, rolled like the monsters from the
-seed, depth, chamber and visit only (`fork("sidequest/d/c/v")`). Reaching one, every living hero with its
+seed, depth, chamber and visit only (`fork("sidequest/d/c/v")`).
+
+A quest begins with the whole party in its room (spec 309), in this order, the walk `QuestWalk`'s (`Expedition.work.walk`), asked by
+`Expedition._travel`:
+
+1. The tick the anchor enters the room the quest is found: `QUEST_FOUND` says which, the microskill it needs
+   and whether a living hero has it, once a visit (one already passed is walked to again but not told), and
+   `Expedition.work.found()` names the chamber until the walk ends.
+2. The party walks, `TRAVELLING`, to `Chambers.quest_place`, and on through the room while
+   `PartyPlaces.all_in` finds a living hero outside its rectangle, to the last tile of the room's part of the
+   course at most. There, in a room with less floor than the line is long, the heroes close up:
+   `QuestWalk.spacing` falls from `PartyPlaces.HERO_SPACING` until they fit, and opens again as the party
+   walks on. `QuestWalk.goal` stands in for `PartyPlaces.walk_goal`, so a new target depth does not turn the
+   party, and a destination waits. The room is not yet the one last entered (`_entered_key`), so a side path
+   that leaves it waits for the quest as it does for a fight.
+3. With everyone in, `QuestWork.meet`: `QUEST_STARTED`, or `QUEST_MISSED` and the party walks on. Who can do it
+   is asked only here.
+
+A wipe, or being put anywhere else, ends the walk with nothing begun. `found()` and a closed-up `spacing` are in
+the state hash only while there is one; neither is saved.
+
+Once it begins, every living hero with its
 microskill (`Party.heroes_with_microskill`, ascending id) works on it while the expedition is `WORKING`.
 The lowest id is the lead: `Expedition.work.worker_id()`, the source of the quest's events and its gold, and the
 one the view moves until it shows the others. `QuestWork.workers(run)` reads them all, lead first (only the
@@ -2300,7 +2327,7 @@ changes neither the workers nor the ticks. The reward does not depend on how man
 reward is `QuestDef.reward_at(depth)`, a number of average kills of that depth, and the chamber is cleared
 like a fought one. With nobody able the party walks on: a quest stays for a later pass (its `ChamberState`
 remembers the miss so it is reported once per visit), a hazard springs, hurts every living hero (never below
-1) and is cleared. Events: `MICROSKILL_LEARNED`, `QUEST_STARTED`, `QUEST_DONE`, `QUEST_MISSED`,
+1) and is cleared. Events: `MICROSKILL_LEARNED`, `QUEST_FOUND`, `QUEST_STARTED`, `QUEST_DONE`, `QUEST_MISSED`,
 with the usual gold, XP and hit events beside them.
 
 A quest and a gate (spec 093) are both a job a microskill does: `QuestDef` and `GateDef` extend `JobDef`
