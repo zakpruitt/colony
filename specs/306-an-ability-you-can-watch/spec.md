@@ -1,9 +1,9 @@
 # 306 — An ability you can watch
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** UI
 - **Depends on:** 216, 291, 299
-- **Pull request:** —
+- **Pull request:** [#308](https://github.com/zakpruitt/colony/pull/308)
 
 ## Intent
 
