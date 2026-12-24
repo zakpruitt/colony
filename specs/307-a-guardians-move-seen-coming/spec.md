@@ -1,9 +1,9 @@
 # 307 — A guardian's move, seen coming
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Combat feel
 - **Depends on:** 298, 301, 304
-- **Pull request:** —
+- **Pull request:** [#310](https://github.com/zakpruitt/colony/pull/310)
 
 ## Intent
 
