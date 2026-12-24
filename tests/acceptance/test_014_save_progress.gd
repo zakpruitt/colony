@@ -210,6 +210,7 @@ func test_r1_progress_is_plain_data() -> void:
 		"forage_kept": data.get("forage_kept"),  # spec 226: the foragers' hundredths, tested there
 		"mastery": data.get("mastery"),  # spec 227: the kills by area, tested there
 		"pets": data.get("pets"),  # spec 239: the pets, tested there
+		"skills": data.get("skills"),  # spec 312: the practice, tested there
 	}
 	assert_true(_same(data, expected), "the save holds\n%s\nnot\n%s" % [expected, data])
 	assert_gt(sim.party.gold, 0, "20 minutes of play earns gold")

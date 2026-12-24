@@ -290,3 +290,24 @@ func test_a_board_loads_as_written() -> void:
 		PackedStringArray(["requests.places[2].request: 'cull_the_nests' is on the board twice"]),
 		"one request in two places is refused"
 	)
+
+
+## Practice written by hand, its counts floats as JSON gives them, loads at the ranks it is worth
+## and is written back the same; a count of 0 or less, or of no skill of the game's, is dropped.
+func test_practice_loads_as_written() -> void:
+	var data: Dictionary = _valid()
+	data["skills"] = {"lockpicker": float(SkillRanks.RANK_AT[1]), "strongarm": 3.0}
+	assert_eq(Simulation.save_problems(data), PackedStringArray(), "the save is accepted")
+	var sim: Simulation = Simulation.from_save(data)
+	assert_not_null(sim)
+	if sim == null:
+		return
+	assert_eq(sim.party.skills.rank(&"lockpicker"), 3, "its rank")
+	assert_eq(sim.party.skills.practice(&"strongarm"), 3, "its practice")
+	var written: Dictionary = _through_json(sim.to_save())["skills"]
+	assert_eq(written, data["skills"] as Dictionary, "and written back the same")
+	data["skills"] = {"lockpicker": 0.0, "mender": -2.0, "juggling": 9.0}
+	assert_eq(Simulation.save_problems(data), PackedStringArray(), "nor is this a problem")
+	var none: Simulation = Simulation.from_save(data)
+	assert_false(none.party.skills.any(), "but it is no practice")
+	assert_false(none.to_save().has("skills"), "and nothing is written")

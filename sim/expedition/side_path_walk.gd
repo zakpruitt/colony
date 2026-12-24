@@ -140,7 +140,10 @@ func _turn_off(run: Expedition, index: int, hero: Hero) -> void:
 func work(run: Expedition) -> void:
 	var path: SidePath = run.labyrinth.level(run.depth).side_paths[run.side_path]
 	var gate: int = Content.gate_ids().find(path.gate)
-	run._emit(SimEvent.Kind.GATE_OPENED, run.work.stop(), gate, run.side_path)
+	var lead: int = run.work.stop()
+	run._emit(SimEvent.Kind.GATE_OPENED, lead, gate, run.side_path)
+	var skill: StringName = Content.gate(path.gate).microskill
+	QuestWork.practise(run, lead, skill, SkillRanks.GATE_PRACTICE)
 	_gate_open = true
 	run.state = Expedition.State.TRAVELLING
 
@@ -205,7 +208,10 @@ func _start_work(run: Expedition, path: SidePath) -> void:
 	var def: GateDef = Content.gate(path.gate)
 	_opener = hero.id
 	run.state = Expedition.State.WORKING
-	var ticks: int = QuestWork.work_ticks(def, QuestWork.pace([hero], def.microskill))
+	# A gate's rank quickens the natural's pace too, where a quest's is one share among the rest.
+	var ranked: float = 1.0 + run._party.skills.pace(def.microskill)
+	var pace: float = QuestWork.pace([hero], def.microskill) * ranked
+	var ticks: int = QuestWork.work_ticks(def, pace)
 	run.work.start_gate(hero.id, run._tick, ticks)
 	var gate: int = Content.gate_ids().find(path.gate)
 	run._emit(SimEvent.Kind.GATE_STARTED, hero.id, gate, ticks)

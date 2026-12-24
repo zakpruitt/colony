@@ -1831,6 +1831,9 @@ def sim_table(summary: dict) -> str:
                 lines.append(f"{name} {key} {sim_hours(hours)}")
         else:
             lines.append(f"{name} {sim_hours(value)}")
+    for skill, ranks in summary.get("skill_ranks", {}).items():
+        reached = " ".join(f"{rank} {sim_hours(hours)}" for rank, hours in ranks.items())
+        lines.append(f"skill_rank {skill} {reached}")
     if "kiln_levels" in summary:
         lines += sim_works_lines(summary)
     if "apothecary_levels" in summary:

@@ -29,7 +29,8 @@ const FIGHT_SECONDS: float = 60.0
 ## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
 ## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-const SHALLOW_HASHES: Array[int] = [366604706, 1310922465, 808555394]
+## Re-recorded by spec 312, whose practised skills work quicker and pay more.
+const SHALLOW_HASHES: Array[int] = [366604706, 3452333968, 2128974734]
 
 # --- Helpers -------------------------------------------------------------------
 

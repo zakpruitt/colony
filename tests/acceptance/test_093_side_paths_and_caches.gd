@@ -27,7 +27,8 @@ const QUIET_HASHES: Dictionary[int, int] = {3: 3676137400, 8: 3305567731}
 const QUIET_TICKS: int = 6000
 ## The keys of a save before this spec, the side path order spec 096 added and the bench and
 ## artifacts spec 112 added, the wardrobe spec 230 added, the resources gathered spec 223 added,
-## the foragers' kept hundredths spec 226 added and the kills by area spec 227 added.
+## the foragers' kept hundredths spec 226 added, the kills by area spec 227 added and the practice
+## spec 312 added, held once a gate is opened.
 const SAVE_KEYS: Array[String] = [
 	"area",
 	"areas",
@@ -50,6 +51,7 @@ const SAVE_KEYS: Array[String] = [
 	"resources",
 	"seed",
 	"side_paths",
+	"skills",
 	"target_depth",
 	"tick",
 	"upgrades",

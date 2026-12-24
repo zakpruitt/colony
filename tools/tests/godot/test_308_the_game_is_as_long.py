@@ -69,7 +69,12 @@ SEED_BAND = 0.12
 # Spec 311 has quests pay by their size: seed 2 maxes Field Medicine at 1.17 hours where it was 1.15,
 # which is 19.4% after BEFORE and was 17.3%, so a seed may move by 20% there. The mean of the three
 # came 0.3% sooner.
+# Spec 312's practised skills work quicker and pay more: the Bone Lord falls 6.2% before BEFORE on
+# the mean and the Deep Maw 6.8%, of which 2.8% and 3.9% are that spec's.
 LATER_BANDS = {
+    "guardian_beaten.old_crypt": (0.07, SEED_BAND),
+    "area_opened.ember_deep": (0.07, SEED_BAND),
+    "guardian_beaten.ember_deep": (0.07, SEED_BAND),
     "upgrade_maxed.field_medicine": (0.12, 0.20),
     "guardian_beaten.claypits": (0.06, SEED_BAND),
     "area_opened.old_crypt": (0.06, SEED_BAND),

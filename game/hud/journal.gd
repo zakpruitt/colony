@@ -5,11 +5,11 @@ extends Node
 ##
 ## It listens to [signal World.sim_event] and writes a line for a new deepest depth, a depth turning
 ## stable, a level up, a wipe (and the depth the party falls back to), a guardian that beat it, a
-## guardian slain, an upgrade bought, a microskill learned, a quest done (with its reward), passed
-## by or sprung (with the microskill it needed), a gate opened or passed for want of its microskill
-## and what a cache paid ([SidePathWords]), a class's artifact found, a hero recruited and a hero
-## gone down in another's place, a pet found ([method PetsTab.journal_line]), a champion slain
-## ([method champion_line]), an order changed, a
+## guardian slain, an upgrade bought, a microskill learned, a skill's rank reached, a quest done
+## (with its reward), passed by or sprung (with the microskill it needed), a gate opened or passed
+## for want of its microskill and what a cache paid ([SidePathWords]), a class's artifact found, a
+## hero recruited and a hero gone down in another's place, a pet found
+## ([method PetsTab.journal_line]), a champion slain ([method champion_line]), an order changed, a
 ## talent point gained, a node taken, and the first of each resource gathered, each upgrade a
 ## guardian slain opens, once, each rank of an area's mastery gained ([method mastery_line]), and a
 ## gathering trip collected, its tale and what it gave ([method _collected_sentence]), and a draught
@@ -83,6 +83,7 @@ const TONES: Dictionary[SimEvent.Kind, StringName] = {
 	SimEvent.Kind.LEVEL_UP: UiColours.GOLD,
 	SimEvent.Kind.GUARDIAN_SLAIN: UiColours.GOLD,
 	SimEvent.Kind.MICROSKILL_LEARNED: UiColours.GOLD,
+	SimEvent.Kind.SKILL_RANKED: UiColours.GOLD,
 	SimEvent.Kind.QUEST_DONE: UiColours.GOLD,
 	SimEvent.Kind.RESOURCE_GAINED: UiColours.GOLD,
 	SimEvent.Kind.TALENT_POINT_GAINED: UiColours.GOLD,
@@ -447,6 +448,10 @@ func _sentence(event: SimEvent) -> String:
 			var skill: MicroskillDef = _microskill(event.target_id)
 			if learner != null and skill != null and not _quiet_on_bench(learner, event):
 				sentence = "%s learned %s" % [learner.def().display_name, skill.display_name]
+		SimEvent.Kind.SKILL_RANKED:
+			var ranked: MicroskillDef = _microskill(event.target_id)
+			if ranked != null:
+				sentence = "%s is now rank %d" % [ranked.display_name, event.amount]
 		SimEvent.Kind.QUEST_DONE, SimEvent.Kind.QUEST_MISSED:
 			sentence = _quest_sentence(event)
 		SimEvent.Kind.GATE_OPENED, SimEvent.Kind.GATE_SEALED:
