@@ -76,6 +76,10 @@ much for a new player.
   `035`, `039`, `052`, `093`, `239`, `259`, `298`, `303` and the tool tests `260`, `274`): each named in
   the pull request with why
 - `docs/wiki/monsters.html`, `index.html`, `combat.html`, `docs/balance.md`, `docs/guides/simulation.md`
+- `tools/godot/run_sim.gd`, only so its `--gather` player does not book a trip to an area the party has
+  never stood in (it took the walk on to a newly opened area for a trip and went home for good, so a
+  seed's Camp works could not be measured); said in the pull request, with tool tests `260` and `274`
+  shown not to move because of it
 
 Not `game/`.
 
