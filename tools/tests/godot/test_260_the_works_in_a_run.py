@@ -32,9 +32,9 @@ PLAYER = (
 )
 HOURS = 19
 WORKS_KEYS = {"trips", "hauled", "salvaged", "batches", "firebrick", "kiln_levels", "beacon_stages"}
-# The sha256 of PLAYER's summary without --works, recorded with spec 298's code, whose guardians
-# have a move of their own and lighter strikes.
-PLAYER_SHA = "a8f69354e0f1c059de759f0ff38a5ef09a3e763f231a0e65fc383fae678a3784"
+# The sha256 of PLAYER's summary without --works, recorded with spec 308's data, whose Spider,
+# Ogre, Wraith and Fire imp have a trick each and lighter strikes.
+PLAYER_SHA = "aa564bb772e9db39e48e296ffc4e8f61803ab48bba6caaa7955a862ca4d9d742"
 # A batch's firebrick and the Beacon's prices, as data/ holds them.
 BATCH = 10
 PRICES = (20, 120, 300, 720)
