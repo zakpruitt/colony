@@ -205,7 +205,7 @@ func _start_work(run: Expedition, path: SidePath) -> void:
 	var def: GateDef = Content.gate(path.gate)
 	_opener = hero.id
 	run.state = Expedition.State.WORKING
-	var ticks: int = Combatant.seconds_to_ticks(def.work_seconds)
+	var ticks: int = QuestWork.work_ticks(def, QuestWork.pace([hero], def.microskill))
 	run.work.start_gate(hero.id, run._tick, ticks)
 	var gate: int = Content.gate_ids().find(path.gate)
 	run._emit(SimEvent.Kind.GATE_STARTED, hero.id, gate, ticks)

@@ -60,8 +60,8 @@ static func sealed_line(skill_index: int) -> String:
 
 
 ## Who opens the gate of side path [param index] on [param stage]: the hero who would now, by
-## its class; else the hero of [param simulation]'s party whose class learns the gate's
-## microskill soonest, and at what level; else that nobody in the party does.
+## its class; else the hero of [param simulation]'s party holding the gate's microskill who learns
+## it soonest, and at what level; else that nobody in the party does.
 static func who_line(simulation: Simulation, stage: int, index: int) -> String:
 	var paths: Array[SidePath] = simulation.labyrinth.level(stage).side_paths
 	var def: GateDef = Content.gate(paths[index].gate) if index < paths.size() else null
@@ -73,10 +73,9 @@ static func who_line(simulation: Simulation, stage: int, index: int) -> String:
 	var learner: HeroClassDef = null
 	var at_level: int = 0
 	for hero: Hero in simulation.party.heroes:
-		var found: int = hero.def().microskills.find(def.microskill)
-		if found < 0 or found >= hero.def().microskill_levels.size():
+		if hero.skill != def.microskill:
 			continue
-		var level: int = hero.def().microskill_levels[found]
+		var level: int = hero.def().skill_level()
 		if learner == null or level < at_level:
 			learner = hero.def()
 			at_level = level

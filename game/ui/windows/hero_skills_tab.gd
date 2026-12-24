@@ -1,31 +1,23 @@
 class_name HeroSkillsTab
 extends Control
-## The Hero page's right column ([HeroPage]): a [HeroSkillsTab.Card] per microskill the hero's
-## class learns, in the class's order, a row each with an [code]edge[/code] hairline between two.
-## A learned one shows its picture owned in a 28x28 box, its name in bold and what it does in
-## plain [code]bone[/code] and which quests it answers in [code]soft[/code]; one still to come is
+## The Hero page's right column ([HeroPage]): a [HeroSkillsTab.Card] for the microskill the hero
+## holds. Learned, it shows its picture owned in a 28x28 box, its name in bold and what it does in
+## plain [code]bone[/code] and which quests it answers in [code]soft[/code]; still to come, it is
 ## [code]faint[/code], its picture locked with its level under it. Read from the simulation at
-## each [method refresh].
+## each [method refresh]: a hero given another skill shows it on the same card.
 
-## UI pixels between two cards (the hairline in their middle), and between a card's picture and
-## its words.
-const CARD_GAP: float = 13.0
+## UI pixels between the card's picture and its words.
 const PICTURE_GAP: float = 8.0
-## The box a card's picture stands in, the picture at its own size in its middle.
+## The box the card's picture stands in, the picture at its own size in its middle.
 const SLOT: Vector2 = Vector2(28, 28)
 ## The colour of a skill the hero lacks: readable, but plainly not in play.
 const DIM: StringName = UiColours.FAINT
 
-## The cards, in the class's order.
+## The card of the skill held; empty for a hero the colony does not have.
 var cards: Array[Card] = []
-## What the last draw painted, each stroke as [code][rect, colour][/code]. Tests read it.
-var painted: Array[Array] = []
 
 var _simulation: Simulation
 var _hero_id: int = -1
-var _width: float = 0.0
-## The hairlines between the cards, as last laid out.
-var _rules: Array[Rect2] = []
 
 
 ## The column of hero [param hero_id], [param width] UI pixels wide.
@@ -34,66 +26,33 @@ func _init(simulation: Simulation, hero_id: int, width: float) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_simulation = simulation
 	_hero_id = hero_id
-	_width = width
+	size = Vector2(width, 0)
 	var hero: Hero = simulation.party.hero(hero_id)
-	var def: HeroClassDef = hero.def() if hero != null else null
-	var y: float = 0.0
-	if def != null:
-		var count: int = mini(def.microskills.size(), def.microskill_levels.size())
-		for i: int in count:
-			var skill: MicroskillDef = Content.microskill(def.microskills[i])
-			if skill == null:
-				continue
-			var card := Card.new(skill, def.microskill_levels[i], width)
-			card.position = Vector2(0, y)
-			add_child(card)
-			cards.append(card)
-			y += card.size.y + CARD_GAP
-	size = Vector2(width, maxf(y - CARD_GAP, 0.0))
+	var skill: MicroskillDef = Content.microskill(hero.skill) if hero != null else null
+	if skill != null:
+		var card := Card.new(skill, hero.def().skill_level(), width)
+		add_child(card)
+		cards.append(card)
+		size.y = card.size.y
 	custom_minimum_size = size
 
 
-## Brings every card up to date with the hero's level.
+## Brings the card up to date with the skill the hero holds and its level.
 func refresh() -> void:
 	var hero: Hero = _simulation.party.hero(_hero_id) if _simulation != null else null
-	if hero == null:
+	if hero == null or cards.is_empty():
 		return
-	var y: float = 0.0
-	var moved: bool = false
-	for i: int in cards.size():
-		var card: Card = cards[i]
-		card.show_learned(hero.level >= card.level)
-		if card.position.y != y:  # a card to come is a line taller, for its level under it
-			card.position.y = y
-			moved = true
-		y += card.size.y + CARD_GAP
-	var tall: float = maxf(y - CARD_GAP, 0.0)
-	if size.y != tall:
-		size = Vector2(_width, tall)
-		custom_minimum_size = size
-	if moved or _rules.size() != maxi(cards.size() - 1, 0):
-		_rules.clear()
-		for i: int in range(1, cards.size()):
-			var between: float = cards[i].position.y - ceilf(CARD_GAP / 2.0)
-			_rules.append(Rect2(0, between, _width, 1))
-		queue_redraw()
+	var card: Card = cards[0]
+	if card.skill.id != hero.skill:
+		card.show_skill(Content.microskill(hero.skill))
+	card.show_learned(hero.level >= card.level)
+	if size.y != card.size.y:
+		custom_minimum_size.y = card.size.y
+		size.y = card.size.y
 
 
-## The hairlines between the cards, in the column's pixels.
-func rules() -> Array[Rect2]:
-	return _rules.duplicate()
-
-
-func _draw() -> void:
-	painted.clear()
-	var edge: Color = UiColours.colour(UiColours.EDGE)
-	for rule: Rect2 in _rules:
-		draw_rect(rule, edge)
-		painted.append([rule, edge])
-
-
-## The cards' lines, one per card: [code]Lockpicker: Opens locks[/code] for one learned,
-## [code]Trapspotter, level 6[/code] for one to come.
+## The card's line: [code]Lockpicker: Opens locks[/code] once learned,
+## [code]Lockpicker, level 2[/code] while still to come.
 func lines() -> Array[String]:
 	var made: Array[String] = []
 	for card: Card in cards:
@@ -111,7 +70,7 @@ func lines() -> Array[String]:
 class Card:
 	extends Control
 
-	## The microskill shown, and the level the class learns it at.
+	## The microskill shown, and the level the hero learns it at.
 	var skill: MicroskillDef
 	var level: int = 0
 	## True when the hero has it.
@@ -130,9 +89,8 @@ class Card:
 	var _words_x: float = 0.0
 
 	func _init(shown: MicroskillDef, at_level: int, width: float) -> void:
-		skill = shown
 		level = at_level
-		name = "Card_%s" % shown.id
+		name = "Card"
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot = UiIcon.new(shown.id, false)
 		slot.name = "Slot"
@@ -153,8 +111,7 @@ class Card:
 		)
 		_words_x = column + PICTURE_GAP
 		_width = width - _words_x
-		width = _width
-		name_label = WindowText.label("Name", shown.display_name, UiColours.BONE, true)
+		name_label = WindowText.label("Name", "", UiColours.BONE, true)
 		name_label.position = Vector2(_words_x, 0)
 		add_child(name_label)
 		text_label = WindowText.label("Text", "", UiColours.BONE)
@@ -162,20 +119,26 @@ class Card:
 		add_child(text_label)
 		answers_label = WindowText.label("Answers", "", UiColours.SOFT)
 		add_child(answers_label)
+		show_skill(shown)
+
+	## Makes this the card of [param shown], and leaves whether it is learned alone.
+	func show_skill(shown: MicroskillDef) -> void:
+		skill = shown
+		picture.texture = UiIcon.picture(shown.id)
+		WindowText.set_text(name_label, shown.display_name)
 		var quests: Array[String] = []
 		for quest_id: StringName in Content.quest_ids():
 			var quest: QuestDef = Content.quest(quest_id)
-			if quest != null and quest.microskill == shown.id:
+			if quest != null and quest.microskill == skill.id:
 				quests.append(
 					"%s (%s)" % [quest.display_name, UiFormat.lower_first(quest.description)]
 				)
 		var answers: String = "Answers: " + ", ".join(PackedStringArray(quests))
-		var lines: Array[String] = WindowText.wrap(answers, width)
+		var lines: Array[String] = WindowText.wrap(answers, _width)
 		answers_label.text = "\n".join(PackedStringArray(lines))
-		answers_label.size = Vector2(width, lines.size() * UiText.LINE_HEIGHT)
+		answers_label.size = Vector2(_width, lines.size() * UiText.LINE_HEIGHT)
 		answers_label.visible = not quests.is_empty()
-		learned = true
-		show_learned(false)
+		_lay()
 
 	## Shows the card as learned (bone, what it does, the slot owned) or to come (faint, its
 	## level, the slot locked).
@@ -183,8 +146,12 @@ class Card:
 		if has == learned:
 			return
 		learned = has
+		_lay()
+
+	## Words what the skill does or the level it comes at, and lays the card out to them.
+	func _lay() -> void:
 		var text: String = "Comes at level %d" % level
-		if has:
+		if learned:
 			text = skill.description + "."
 		var lines: Array[String] = WindowText.wrap(text, _width)
 		text_label.text = "\n".join(PackedStringArray(lines))
@@ -193,11 +160,11 @@ class Card:
 		var bottom: float = answers_label.position.y
 		if answers_label.visible:
 			bottom += answers_label.size.y
-		slot.show_state(UiIcon.State.OWNED if has else UiIcon.State.LOCKED)
-		level_label.visible = not has
-		var low: float = level_label.position.y + level_label.size.y if not has else slot.size.y
+		slot.show_state(UiIcon.State.OWNED if learned else UiIcon.State.LOCKED)
+		level_label.visible = not learned
+		var low: float = level_label.position.y + level_label.size.y if not learned else slot.size.y
 		size = Vector2(_words_x + _width, maxf(bottom, low))
 		var dim: StringName = DIM
-		WindowText.set_colour(name_label, UiColours.BONE if has else dim)
-		WindowText.set_colour(text_label, UiColours.BONE if has else dim)
-		WindowText.set_colour(answers_label, UiColours.SOFT if has else dim)
+		WindowText.set_colour(name_label, UiColours.BONE if learned else dim)
+		WindowText.set_colour(text_label, UiColours.BONE if learned else dim)
+		WindowText.set_colour(answers_label, UiColours.SOFT if learned else dim)

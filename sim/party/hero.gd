@@ -20,6 +20,8 @@ var class_id: StringName
 var level: int = 1
 var xp: int = 0
 var health: int
+## The microskill this hero holds: its class's natural one until the player chooses another.
+var skill: StringName
 ## The party's camp upgrades, or null for none. Set by the [Party].
 var upgrades: Upgrades
 ## This hero's actions in the order it last used them, least recent first; one never used is not
@@ -47,6 +49,7 @@ func _init(hero_id: int, class_def: HeroClassDef) -> void:
 	id = hero_id
 	_def = class_def
 	class_id = class_def.id
+	skill = class_def.natural_skill()
 	paragon = Paragon.new(self)
 	health = max_health()
 
@@ -99,14 +102,18 @@ func gain_xp(amount: int) -> int:
 	return gained
 
 
-## The microskills this hero has now: those of its class learned at or below its level,
-## in the class's order.
+## The microskill this hero has now: the one it holds, from the level its class learns at;
+## empty before it.
 func microskills() -> Array[StringName]:
 	var learned: Array[StringName] = []
-	for i: int in mini(_def.microskills.size(), _def.microskill_levels.size()):
-		if level >= _def.microskill_levels[i]:
-			learned.append(_def.microskills[i])
+	if skill != &"" and level >= _def.skill_level():
+		learned.append(skill)
 	return learned
+
+
+## True if the held skill is its class's natural one.
+func is_natural() -> bool:
+	return skill == _def.natural_skill()
 
 
 ## True if this hero has the microskill [param skill_id] at its level.

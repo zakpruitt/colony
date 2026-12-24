@@ -587,7 +587,7 @@ func _watch_guardian() -> void:
 
 
 ## The microskill nearest to being learned by any hero: the least XP still to earn, the first hero
-## in formation order on a tie; null when every hero has all of theirs. A microskill that would
+## in formation order on a tie; null when every hero has the one it holds. A microskill that would
 ## open a gate the party has passed on this stage comes before any other, and its sentence says
 ## what it opens: [code]Mage learns Runereader at level 4: opens rune seals[/code]; its XP to go
 ## is then in its hint, the sentence taking the row's whole width.
@@ -598,21 +598,19 @@ func _microskill_goal() -> Goal:
 	var best_left: int = 0
 	var best_opens: bool = false
 	for hero: Hero in _simulation.party.heroes:
-		var def: HeroClassDef = hero.def()
-		for i: int in mini(def.microskills.size(), def.microskill_levels.size()):
-			var level: int = def.microskill_levels[i]
-			var skill: MicroskillDef = Content.microskill(def.microskills[i])
-			if level <= hero.level or level > Hero.LEVEL_CAP or skill == null:
-				continue
-			var left: int = Hero.xp_for_level(level) - hero.xp
-			var wanted: bool = _opens.has(skill.id)
-			var nearer: bool = wanted == best_opens and left < best_left
-			if best == null or nearer or (wanted and not best_opens):
-				best = hero
-				best_level = level
-				best_skill = skill
-				best_left = left
-				best_opens = wanted
+		var level: int = hero.def().skill_level()
+		var skill: MicroskillDef = Content.microskill(hero.skill)
+		if level <= hero.level or level > Hero.LEVEL_CAP or skill == null:
+			continue
+		var left: int = Hero.xp_for_level(level) - hero.xp
+		var wanted: bool = _opens.has(skill.id)
+		var nearer: bool = wanted == best_opens and left < best_left
+		if best == null or nearer or (wanted and not best_opens):
+			best = hero
+			best_level = level
+			best_skill = skill
+			best_left = left
+			best_opens = wanted
 	if best == null:
 		return null
 	var who: String = best.def().display_name
@@ -630,7 +628,7 @@ func _microskill_goal() -> Goal:
 		how = "%s %s." % [how, left_text]
 		left_text = ""
 	var goal := Goal.new(
-		"skill/%d/%s" % [best.id, best_skill.id],
+		_skill_key(best),
 		Kind.MICROSKILL,
 		sentence,
 		clampf(float(best.xp) / float(needed), 0.0, 1.0),
@@ -641,6 +639,11 @@ func _microskill_goal() -> Goal:
 	goal.hero_id = best.id
 	goal.done = "Goal: %s learned %s" % [who, best_skill.display_name]
 	return goal
+
+
+## What makes [param hero]'s microskill goal the same goal: the hero and the skill it holds.
+static func _skill_key(hero: Hero) -> String:
+	return "skill/%d/%s" % [hero.id, hero.skill]
 
 
 ## Spending the talent points of the first hero in formation with any:
@@ -681,7 +684,8 @@ func _achieved(goal: Goal) -> bool:
 			return _simulation.expedition.travel.progress_of(goal.area).y >= goal.target
 		Kind.MICROSKILL:
 			var hero: Hero = _simulation.party.hero(goal.hero_id)
-			return hero != null and hero.level >= goal.target
+			# One given another skill before it learned this one never learned it.
+			return hero != null and hero.level >= goal.target and goal.key == _skill_key(hero)
 		Kind.VISIT:
 			return _area_map != null and _area_map.news.visited.has(goal.area)
 		Kind.CAMP:
@@ -718,6 +722,7 @@ func _read_from_changed() -> bool:
 	for hero: Hero in _simulation.party.heroes:
 		_read_from.see(hero.id)
 		_read_from.see(hero.level)
+		_read_from.see(hero.skill)
 		_read_from.see(hero.xp)
 		_read_from.see(hero.talent_points())
 		_read_from.see(hero.paragon.points())

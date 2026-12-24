@@ -4,7 +4,9 @@ extends RefCounted
 ## apart from [Simulation] as [AreaSave] and [ResourceSave] are.
 ##
 ## [code]heroes[/code] lists the heroes going down in formation order and [code]bench[/code] the
-## benched heroes in id order, each saved alike (class, level, XP and what [TalentSave] keeps).
+## benched heroes in id order, each saved alike (class, level, XP, the microskill it holds and what
+## [TalentSave] keeps). A hero saved without a skill, or with one the game does not have, holds its
+## class's natural one.
 ## [code]artifacts[/code] lists the class ids whose artifact has been found, in
 ## [method Content.hero_class_ids] order. Ids are not saved: on loading, the heroes going down take
 ## ids 1, 2 ... in their saved order, then the benched heroes the next ids in theirs.
@@ -70,6 +72,7 @@ static func _written(heroes: Array[Hero]) -> Array:
 			"class": String(hero.class_id),
 			"level": hero.level,
 			"xp": hero.xp,
+			"skill": String(hero.skill),
 		}
 		TalentSave.write(hero, saved)
 		written.append(saved)
@@ -90,6 +93,9 @@ static func _read(sim: Simulation, saved: Array, first: int) -> Array[Hero]:
 		hero.level = mini(SaveChecks.whole(entry["level"]), Hero.LEVEL_CAP)
 		hero.xp = maxi(SaveChecks.whole(entry["xp"]), Hero.xp_for_level(hero.level))
 		hero.gain_xp(0)
+		var held: Variant = entry.get("skill")
+		if typeof(held) == TYPE_STRING and Content.microskill(StringName(held as String)) != null:
+			hero.skill = StringName(held as String)
 		TalentSave.read(hero, entry)
 		hero.health = hero.max_health()
 		heroes.append(hero)
