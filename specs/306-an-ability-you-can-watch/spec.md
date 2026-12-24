@@ -17,6 +17,9 @@ View only; nothing about a fight changes.
 - **R1. The figure moves.** The hero in the hero window's picture is a living figure: it stands as a
   hero at rest in the world does (the same idle), wearing what the hero wears. Opened and left alone
   the window looks as today within that idle's sway: same place, same size, same picture behind.
+  One exception: where the picture is too short for a class's highest move at today's size (the
+  960x540 room), the figure is the largest whole scale at which every one of its four moves stays
+  inside the picture, hat and all; it still stands on the picture's ground, centred as today.
 - **R2. Pointing at an ability plays it.** While the mouse is over one of the four abilities on the
   Hero tab for 0.15 s or more, the figure plays that ability's move (the `move` of its `AbilityDef`,
   through `CharacterSprite.play_move`, with the ability's own wind-up as its lead), then rests 0.6 s
@@ -28,7 +31,8 @@ View only; nothing about a fight changes.
 - **R4. An ability not yet learned plays the same**, so a player sees what a point would buy; its row
   looks as today.
 - **R5. It costs nothing closed, and little open.** A closed hero window advances no figure. An open
-  one advances one figure and allocates nothing per frame; with three hero windows open, three.
+  one advances one figure and its own code makes nothing per frame (what `CharacterMoves` builds while
+  a move plays is as in the world); with three hero windows open, three.
   The sway does not move a label or a bar by a pixel (`test_197`'s rooms hold unedited).
 - **R6. The wiki says so**, where it tells the hero window.
 
