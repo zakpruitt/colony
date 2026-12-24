@@ -34,11 +34,12 @@ BEFORE = {
     "old_crypt": (6.63, 5.04, 6.01),
     "ember_deep": (13.13, 13.72, 13.06),
 }
-# The real hours of the other milestones these runs reach, on the same code and seeds.
+# The real hours of the other milestones these runs reach, on the same seeds: retaken with spec
+# 310's code, whose heroes hold one skill each and open fewer caches.
 LATER = {
-    "tree_full": (3.39, 2.72, 2.78),
-    "field_medicine": (1.12, 1.01, 1.10),
-    "quick_march": (1.24, 1.12, 1.19),
+    "tree_full": (3.23, 2.65, 2.69),
+    "field_medicine": (1.25, 1.15, 1.08),
+    "quick_march": (1.35, 1.25, 1.17),
 }
 OPENS = {"mossy_hollow": "claypits", "claypits": "old_crypt", "old_crypt": "ember_deep"}
 GUARDIANS = ("slime_king", "clay_colossus", "bone_lord", "deep_maw")

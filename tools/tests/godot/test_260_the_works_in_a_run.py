@@ -8,19 +8,19 @@ Needs Godot, found the way tools/dev.py finds it.
 
 from __future__ import annotations
 
-import hashlib
-import json
 import subprocess
 import sys
 import unittest
 
+from test_274_the_round_in_a_run import PLAYER_SHA, digest  # its PLAYER is this one
 from test_sim_command import ROOT, run_sim
 
-# Twenty-one real hours of seed 2: Ember Deep opens at five, the kiln is built at twelve and fires a
-# batch every second look (it holds one), and two batches raise the Beacon's footing at twenty.
+# Twenty-seven real hours of seed 2: Ember Deep opens at five, the kiln is built at fourteen and
+# fires a batch every second look when it has the clay (it holds one), and two batches raise the
+# Beacon's footing at twenty-six.
 PLAYER = (
     "--seed=2",
-    "--minutes=1890",
+    "--minutes=2430",
     "--buy-upgrades",
     "--spend-talents",
     "--winding",
@@ -30,18 +30,11 @@ PLAYER = (
     "--gather",
     "--series=90",
 )
-HOURS = 21
+HOURS = 27
 WORKS_KEYS = {"trips", "hauled", "salvaged", "batches", "firebrick", "kiln_levels", "beacon_stages"}
-# The sha256 of PLAYER's summary without --works, recorded with spec 308's data, whose Spider,
-# Ogre, Wraith and Fire imp have a trick each and lighter strikes.
-PLAYER_SHA = "bb5b8de4796ee595ea2776b30e57e82728a03c785b1ef22ad54dd8e509bac252"
 # A batch's firebrick and the Beacon's prices, as data/ holds them.
 BATCH = 10
 PRICES = (20, 120, 300, 720)
-
-
-def digest(summary: dict) -> str:
-    return hashlib.sha256(json.dumps(summary, sort_keys=True).encode("utf-8")).hexdigest()
 
 
 def refused(*options: str) -> str:
@@ -76,9 +69,10 @@ class WorksInARunTest(unittest.TestCase):
         built = [hours for hours in levels if hours is not None]
         self.assertEqual(built, sorted(built), "levels are built in order")
         # Kept full, a kiln holding one batch fires one every two looks (a batch ends a tick
-        # after the look that would queue the next); an unfed one would fire fewer.
+        # after the look that would queue the next), and one more look goes to waiting for clay,
+        # which the Colony's ranks ask for too; an unfed one would fire fewer.
         self.assertGreaterEqual(
-            summary["batches"], int((HOURS - levels[0]) / 4), "the queue was kept full"
+            summary["batches"], int((HOURS - levels[0]) / 6), "the queue was kept full"
         )
         paid = sum(price for price, hours in zip(PRICES, stages) if hours is not None)
         salvaged = summary["salvaged"]["firebrick"]
