@@ -8,7 +8,7 @@ script = ExtResource("2")
 lands = 0
 does = 4
 status = 7
-seconds = 3.0
+seconds = 4.0
 amount = 1.25
 
 [resource]
@@ -19,7 +19,7 @@ description = "It spits a web over its target, which strikes more slowly for a w
 kind = 0
 effects = Array[ExtResource("2")]([SubResource("effect_1")])
 cooldown = 1.5
-windup = 0.5
+windup = 0.8
 ready_at_start = false
 aim = 0
 reach = 5.0

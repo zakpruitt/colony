@@ -8,7 +8,7 @@ script = ExtResource("2")
 lands = 4
 radius = 2.5
 does = 0
-multiplier = 1.0
+multiplier = 0.85
 
 [resource]
 script = ExtResource("1")
@@ -17,7 +17,7 @@ display_name = "Club Sweep"
 description = "It swings its club wide and hits every hero in reach."
 kind = 0
 effects = Array[ExtResource("2")]([SubResource("effect_1")])
-cooldown = 2.0
+cooldown = 2.5
 windup = 1.0
 ready_at_start = false
 aim = 0
