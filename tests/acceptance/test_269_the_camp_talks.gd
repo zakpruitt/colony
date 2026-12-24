@@ -13,7 +13,8 @@ const GLOOP: StringName = &"gloop"
 const WICK: StringName = &"wick"
 ## A fresh game's state hash from seed 7, and after 600 steps, on the code before the lines.
 const FRESH_HASH: int = 908131921
-const STEPPED_HASH: int = 3089225008
+## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
+const STEPPED_HASH: int = 2966414720
 ## The talk's long stretches are played in steps of this many seconds.
 const TALK_STEP: float = 0.25
 

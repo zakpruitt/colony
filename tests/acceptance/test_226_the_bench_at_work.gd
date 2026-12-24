@@ -18,7 +18,8 @@ const HOUR: float = 3600.0
 ## with dev.py sim on the code before the three upgrades.
 const FRESH_HASH: int = 908131921
 ## Re-recorded by spec 227, whose kills by area are in the hash once there is one.
-const PLAYED_HASH: int = 3590939688
+## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
+const PLAYED_HASH: int = 1199626683
 
 ## Deleted with its backup after each test and after the last one (ColonyTest).
 var _path: String = save_path()

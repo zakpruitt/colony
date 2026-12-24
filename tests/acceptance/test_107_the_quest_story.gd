@@ -228,8 +228,8 @@ func test_r2_the_wanderer_is_healed() -> void:
 				sparkles += 1
 	assert_eq(prayers.size(), 1, "the cleric prays once")
 	if not prayers.is_empty():
-		# Read a tick before the prayer it starts: a tick is 1/96 of a Cleric's mending.
-		assert_gte(prayers[0], 0.739, "past three quarters of the work")
+		# Read a tick before the prayer it starts: a tick is 1/90 of a Cleric's mending.
+		assert_gte(prayers[0], 0.738, "past three quarters of the work")
 	assert_true(light_on_wanderer, "the heal light stands on the wanderer before it is done")
 	assert_gt(sparkles, 0, "small heal sparkles while it is tended")
 

@@ -30,7 +30,8 @@ const OLD_SAVE_STEPS: int = 600
 ## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
 ## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
 ## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-const OLD_SAVE_HASH: int = 85208105
+## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
+const OLD_SAVE_HASH: int = 2238690640
 ## The folders whose scripts and resources must not say "side quest", and the one line allowed to.
 const CHECKED_FOLDERS: Array[String] = ["res://sim", "res://game", "res://data"]
 const FORK_LABEL: String = '"sidequest/"'
