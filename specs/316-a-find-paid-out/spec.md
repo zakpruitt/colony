@@ -69,7 +69,10 @@ chest paying out and a grand rune stone, enlarged, and says what it saw.
   `fx_coin.gd`, `fx_mote.gd`, `resource_effects.gd`
 - `game/world/quest_props.gd`, `quest_prop.gd`, `quest_story.gd` and the reveal's file from spec 314,
   only for the flare, the ring and the cheer; `game/entities/character_moves.gd` if the cheer is new
-- `game/dev/showcase.gd`, `showcase_moments.gd`
+- `game/dev/showcase.gd`, `showcase_moments.gd` (at 993 of 1000 lines: a new moment goes in a new file
+  beside it, with the split `docs/guides/caps.md` describes)
+- `tools/godot/wiki_scene.gd`, `tools/wiki_media.py`: so the wiki's quest clip begins at the find and
+  ends on the payout
 - `tests/acceptance/test_316_a_find_paid_out.gd` (new), `tests/support/`
 - Any existing test that fails only because a fine or grand quest pays out more to see may follow it,
   keeping what it proves; the pull request lists each and why
