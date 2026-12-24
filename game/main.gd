@@ -24,7 +24,7 @@ const MIN_AWAY_SECONDS: float = 60.0
 ## The key of the save's stamp: the real time it was written, in seconds since 1970.
 const SAVED_AT_KEY: String = "saved_at"
 ## The key of the journal's lines in the save ([method Journal.to_save]).
-const JOURNAL_KEY: String = "journal"
+const JOURNAL_KEY: String = &"journal"
 ## Real time spent replaying per frame, in microseconds, at 60 frames a second or more.
 const SLICE_USEC: int = 10_000
 

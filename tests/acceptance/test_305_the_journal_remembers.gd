@@ -28,11 +28,11 @@ func _forget(path: String) -> void:
 # --- Helpers -------------------------------------------------------------------
 
 
-static func _line(time: String, words: String, tone: String) -> Dictionary:
+static func _saved_line(time: String, words: String, tone: String) -> Dictionary:
 	return {"time": time, "words": words, "tone": tone}
 
 
-static func _part(lines: Array, index: int, key: String) -> String:
+static func _part_of_line(lines: Array, index: int, key: String) -> String:
 	var line: Dictionary = lines[index]
 	return str(line.get(key))
 
@@ -40,9 +40,9 @@ static func _part(lines: Array, index: int, key: String) -> String:
 ## Three lines, one of each tone, the first naming a class.
 static func _three() -> Array:
 	return [
-		_line("9:03", "Knight reached level 4", "gold"),
-		_line("8:01", "Wiped on Mossy Hollow 3, regrouping there", "soft"),
-		_line("7:00", "Ordered a Bold pace", "bone"),
+		_saved_line("9:03", "Knight reached level 4", "gold"),
+		_saved_line("8:01", "Wiped on Mossy Hollow 3, regrouping there", "soft"),
+		_saved_line("7:00", "Ordered a Bold pace", "bone"),
 	]
 
 
@@ -54,12 +54,12 @@ func _write_save(journal: Variant) -> void:
 	assert_true(SaveStore.new(_save_path).write(data), "setup: the save is written")
 
 
-func _saved() -> Dictionary:
+func _read_save() -> Dictionary:
 	return SaveStore.new(_save_path).read()
 
 
 ## The main scene on this test's file, with no time away.
-func _open_game() -> Main:
+func _open_with_no_time_away() -> Main:
 	var main: Main = make_main()
 	main.save_store = SaveStore.new(_save_path)
 	main.away_seconds_override = 0.0
@@ -73,12 +73,12 @@ func _open_after(seconds: float) -> Main:
 	main.away_seconds_override = seconds
 	add_child_autofree(main)
 	assert_true(main.is_catching_up(), "setup: time away to play")
-	await _played(main)
+	await _until_caught_up(main)
 	return main
 
 
 ## Waits for [param main]'s replay to end, then stops it.
-func _played(main: Main) -> void:
+func _until_caught_up(main: Main) -> void:
 	await wait_until(func() -> bool: return not main.is_catching_up(), 60.0, "the replay ends")
 	main.driver.set_process(false)
 	main.hud.set_process(false)
@@ -90,10 +90,10 @@ func _sleep_through(main: Main, seconds: float) -> void:
 	main.driver.advance(roundi(seconds * SECOND))
 	await get_tree().process_frame
 	assert_true(main.is_catching_up(), "setup: the sleep is being played")
-	await _played(main)
+	await _until_caught_up(main)
 
 
-func _view(main: Main) -> JournalView:
+func _journal_view_of(main: Main) -> JournalView:
 	main.ui.windows.open_window(UiRoot.JOURNAL)
 	var view: JournalView = main.ui.windows.window(UiRoot.JOURNAL).content as JournalView
 	view.refresh()
@@ -130,7 +130,7 @@ static func _aways(main: Main) -> int:
 
 
 func test_r1_the_journal_is_kept() -> void:
-	var main: Main = _open_game()
+	var main: Main = _open_with_no_time_away()
 	var beside := Simulation.new(Main.SIMULATION_SEED, Main.STAGE_SHAPE)
 	var keys: Array = beside.to_save().keys()
 	var limit: int = 0
@@ -141,15 +141,15 @@ func test_r1_the_journal_is_kept() -> void:
 	var journal: Journal = main.hud.journal
 	assert_gte(journal.count(), 5, "setup: things happened")
 	main.save_now()
-	var kept: Array = _saved().get(Main.JOURNAL_KEY, [])
+	var kept: Array = _read_save().get(Main.JOURNAL_KEY, [])
 	assert_eq(kept.size(), journal.count(), "every line")
-	var view: JournalView = _view(main)
+	var view: JournalView = _journal_view_of(main)
 	for i: int in kept.size():
 		var line: Dictionary = kept[i]
 		assert_eq(line.size(), 3, "%d: three things a line" % i)
-		assert_eq(_part(kept, i, "time"), view.time_label(i).text, "%d: its clock" % i)
-		assert_eq(_part(kept, i, "words"), view.sentence_label(i).text, "%d: its words" % i)
-		assert_eq(_part(kept, i, "tone"), String(journal.tone_of(i)), "%d: its tone" % i)
+		assert_eq(_part_of_line(kept, i, "time"), view.time_label(i).text, "%d: its clock" % i)
+		assert_eq(_part_of_line(kept, i, "words"), view.sentence_label(i).text, "%d: its words" % i)
+		assert_eq(_part_of_line(kept, i, "tone"), String(journal.tone_of(i)), "%d: its tone" % i)
 	# The simulation knows nothing of it.
 	assert_eq(main.simulation.to_save().keys(), keys, "the simulation's save has the keys it had")
 	assert_eq(main.simulation.state_hash(), beside.state_hash(), "and plays as it did")
@@ -157,9 +157,11 @@ func test_r1_the_journal_is_kept() -> void:
 	for i: int in Journal.CAPACITY + 5:
 		journal.write("Line %d" % i)
 	main.save_now()
-	kept = _saved().get(Main.JOURNAL_KEY, [])
+	kept = _read_save().get(Main.JOURNAL_KEY, [])
 	assert_eq(kept.size(), Journal.CAPACITY, "at most fifty")
-	assert_eq(_part(kept, 0, "words"), "Line %d" % (Journal.CAPACITY + 4), "the newest first")
+	assert_eq(
+		_part_of_line(kept, 0, "words"), "Line %d" % (Journal.CAPACITY + 4), "the newest first"
+	)
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -167,7 +169,7 @@ func test_r1_the_journal_is_kept() -> void:
 
 func test_r2_it_comes_back() -> void:
 	_write_save([])
-	var first: Main = _open_game()
+	var first: Main = _open_with_no_time_away()
 	var knight: Hero = first.simulation.party.heroes[0]
 	var tick: int = first.simulation.tick
 	first.world.sim_event.emit(SimEvent.new(SimEvent.Kind.LEVEL_UP, tick, -1, knight.id, 9))
@@ -179,14 +181,14 @@ func test_r2_it_comes_back() -> void:
 	first.save_now()
 	first.free()
 
-	var main: Main = _open_game()
+	var main: Main = _open_with_no_time_away()
 	var journal: Journal = main.hud.journal
 	assert_eq(journal.lines(), lines, "the lines, in order")
 	if journal.count() == 3:
 		var tones: Array[StringName] = [&"bone", &"soft", &"gold"]
 		for i: int in 3:
 			assert_eq(journal.tone_of(i), tones[i], "%d: its tone" % i)
-		var view: JournalView = _view(main)
+		var view: JournalView = _journal_view_of(main)
 		assert_eq(view.shown_lines(), lines, "the window shows them")
 		assert_eq(
 			view.marker(2).color,
@@ -209,8 +211,8 @@ func test_r2_it_comes_back() -> void:
 		{},
 		no_words,
 		number,
-		_line("1:00", "x", "magenta"),
-		_line("1:00", "", "gold")
+		_saved_line("1:00", "x", "magenta"),
+		_saved_line("1:00", "", "gold")
 	]
 	var mixed: Array = good.duplicate()
 	for i: int in bad.size():
@@ -218,22 +220,24 @@ func test_r2_it_comes_back() -> void:
 	var cases: Array[Array] = [["a story", 0], [{"a": 1}, 0], [null, 0], [7, 0], [mixed, 3]]
 	for case: Array in cases:
 		_write_save(case[0])
-		var other: Main = _open_game()
+		var other: Main = _open_with_no_time_away()
 		assert_true(other._loaded_save, "%s: the save is taken" % str(case[0]))
 		var expected: int = case[1]
 		assert_eq(other.hud.journal.count(), expected, "%s: the good lines" % str(case[0]))
 		if expected == 3 and other.hud.journal.count() == 3:
 			for i: int in 3:
 				assert_eq(
-					other.hud.journal.sentence_of(i), _part(good, i, "words"), "in their order"
+					other.hud.journal.sentence_of(i),
+					_part_of_line(good, i, "words"),
+					"in their order"
 				)
 		other.free()
 	var plain: Dictionary = Simulation.new(Main.SIMULATION_SEED).to_save()
 	assert_true(SaveStore.new(_save_path).write(plain), "setup: a save with no journal")
-	var older: Main = _open_game()
+	var older: Main = _open_with_no_time_away()
 	assert_true(older._loaded_save, "no journal: the save is taken")
 	assert_eq(older.hud.journal.count(), 0, "and the journal is empty")
-	assert_true(_view(older).empty_label().visible, "with its first words")
+	assert_true(_journal_view_of(older).empty_label().visible, "with its first words")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -280,11 +284,11 @@ func test_r3_the_time_away_is_one_line() -> void:
 
 	# No time away.
 	_write_save(_three())
-	assert_eq(_open_game().hud.journal.count(), 3, "no time away, no line")
+	assert_eq(_open_with_no_time_away().hud.journal.count(), 3, "no time away, no line")
 
 
 func test_r3_asleep_with_the_game_open() -> void:
-	var main: Main = _open_game()
+	var main: Main = _open_with_no_time_away()
 	main.hud.journal.write("Before the sleep")
 	var before: String = main.hud.journal.lines()[0]
 	await _sleep_through(main, HOUR)
@@ -315,8 +319,8 @@ func test_r3_asleep_with_the_game_open() -> void:
 
 func test_r4_an_older_day_reads_as_older() -> void:
 	_write_save(_three())
-	var main: Main = _open_game()
-	var view: JournalView = _view(main)
+	var main: Main = _open_with_no_time_away()
+	var view: JournalView = _journal_view_of(main)
 	assert_eq(main.hud.journal.count(), 3, "setup: kept lines")
 	assert_false(view.earlier.visible, "only kept lines: no rule")
 	var sentences: Array[StringName] = [&"soft", &"faint", &"soft"]
@@ -363,10 +367,10 @@ func test_r4_an_older_day_reads_as_older() -> void:
 
 
 func test_r5_a_new_game_starts_clean() -> void:
-	var fresh: Main = _open_game()
+	var fresh: Main = _open_with_no_time_away()
 	assert_false(fresh._loaded_save, "setup: no save")
 	assert_eq(fresh.hud.journal.count(), 0, "a new game: no lines")
-	assert_true(_view(fresh).empty_label().visible, "today's first words")
+	assert_true(_journal_view_of(fresh).empty_label().visible, "today's first words")
 	fresh.save_store = null
 	fresh.free()
 
@@ -375,7 +379,7 @@ func test_r5_a_new_game_starts_clean() -> void:
 	data["version"] = "none"
 	assert_gt(Simulation.save_problems(data).size(), 0, "setup: a save the game refuses")
 	assert_true(SaveStore.new(_save_path).write(data))
-	var main: Main = _open_game()
+	var main: Main = _open_with_no_time_away()
 	assert_false(main._loaded_save, "setup: it is refused")
 	assert_eq(main.hud.journal.count(), 0, "a refused save: none of its lines")
-	assert_true(_view(main).empty_label().visible, "today's first words")
+	assert_true(_journal_view_of(main).empty_label().visible, "today's first words")
