@@ -1,9 +1,9 @@
 # 313 — Choosing a skill
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Quests and skills
 - **Depends on:** 219, 310
-- **Pull request:** —
+- **Pull request:** [#314](https://github.com/zakpruitt/colony/pull/314)
 
 ## Intent
 
