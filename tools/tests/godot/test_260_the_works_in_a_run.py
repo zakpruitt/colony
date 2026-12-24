@@ -16,11 +16,11 @@ import unittest
 
 from test_sim_command import ROOT, run_sim
 
-# Twenty real hours of seed 3: Ember Deep opens at six, the kiln is built at ten and fires a
+# Nineteen real hours of seed 2: Ember Deep opens at five, the kiln is built at eight and fires a
 # batch every second look (it holds one), and two batches raise the Beacon's footing at eighteen.
 PLAYER = (
-    "--seed=3",
-    "--minutes=1800",
+    "--seed=2",
+    "--minutes=1710",
     "--buy-upgrades",
     "--spend-talents",
     "--winding",
@@ -28,13 +28,13 @@ PLAYER = (
     "--recruit",
     "--rotate",
     "--gather",
-    "--series=180",
+    "--series=90",
 )
-HOURS = 20
+HOURS = 19
 WORKS_KEYS = {"trips", "hauled", "salvaged", "batches", "firebrick", "kiln_levels", "beacon_stages"}
-# The sha256 of PLAYER's summary without --works, recorded with spec 288's code, whose camp rank moves
-# every hero's XP.
-PLAYER_SHA = "f59abc7cce281d048eefcc0596bc02ca0f370e6f54fc59373ab88bf60a16e6d1"
+# The sha256 of PLAYER's summary without --works, recorded with spec 298's code, whose guardians
+# have a move of their own and lighter strikes.
+PLAYER_SHA = "a8f69354e0f1c059de759f0ff38a5ef09a3e763f231a0e65fc383fae678a3784"
 # A batch's firebrick and the Beacon's prices, as data/ holds them.
 BATCH = 10
 PRICES = (20, 120, 300, 720)
@@ -89,7 +89,7 @@ class WorksInARunTest(unittest.TestCase):
             "every brick, fired, salvaged or given for a request, held or paid",
         )
         rows = summary["series"]
-        self.assertEqual(len(rows), HOURS // 2, "a row every two hours")
+        self.assertEqual(len(rows), HOURS, "a row every hour")
         for row in rows:
             self.assertIn("firebrick", row)
             self.assertIn("beacon", row)

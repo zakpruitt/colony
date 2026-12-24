@@ -26,6 +26,8 @@ enum Size { SMALL, LARGE, BOSS }
 ## A guardian holds an area's way on at its guardian stages and never appears in an ordinary
 ## encounter.
 @export var guardian: bool = false
+## The ids of the abilities this monster fights with, in the order it tries them; empty for most.
+@export var abilities: Array[StringName] = []
 
 
 ## What Content finds this definition by: its id.
@@ -42,4 +44,7 @@ func validate() -> PackedStringArray:
 		problems.append("gold_min %d is above gold_max %d" % [gold_min, gold_max])
 	if base_level < 1:
 		problems.append("base_level %d is below 1" % base_level)
+	for ability_id: StringName in abilities:
+		if not Content.monster_ability_ids().has(ability_id):
+			problems.append("abilities: %s is not a monster ability" % ability_id)
 	return problems

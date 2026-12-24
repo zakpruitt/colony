@@ -20,6 +20,7 @@ enum Kind {
 	QUESTS,
 	AREAS,
 	ABILITIES,
+	MONSTER_ABILITIES,
 	RESOURCES,
 	GATES,
 	COSMETICS,
@@ -37,9 +38,12 @@ enum Kind {
 }
 
 const DATA_DIR: String = "res://data"
+## The one class of heroes' and monsters' abilities.
+const ABILITY_DEF: Script = preload("res://sim/defs/ability_def.gd")
 
 ## One row a kind, in [enum Kind] order. A definition is found by its [method ContentDef.key]; a
-## second definition with a key already taken is refused.
+## second definition with a key already taken is refused, one taken in the earlier kind
+## [code]apart_from[/code] names too.
 ## Areas come before resources, whose order they decide.
 const KINDS: Array[Dictionary] = [
 	{"folder": "heroes", "def": preload("res://sim/defs/hero_class_def.gd"), "order": Order.BY_ID},
@@ -61,7 +65,13 @@ const KINDS: Array[Dictionary] = [
 	},
 	{"folder": "quests", "def": preload("res://sim/defs/quest_def.gd"), "order": Order.BY_ID},
 	{"folder": "areas", "def": preload("res://sim/defs/area_def.gd"), "order": Order.BY_ORDER},
-	{"folder": "abilities", "def": preload("res://sim/defs/ability_def.gd"), "order": Order.BY_ID},
+	{"folder": "abilities", "def": ABILITY_DEF, "order": Order.BY_ID},
+	{
+		"folder": "monster_abilities",
+		"def": ABILITY_DEF,
+		"order": Order.BY_ID,
+		"apart_from": Kind.ABILITIES
+	},
 	{
 		"folder": "resources",
 		"def": preload("res://sim/defs/resource_def.gd"),
@@ -175,14 +185,20 @@ static func area_ids() -> Array[StringName]:
 	return _ids_of(Kind.AREAS)
 
 
-## The ability with this id, or null if there is none.
+## The ability with this id, a hero's or a monster's, or null if there is none.
 static func ability(id: StringName) -> AbilityDef:
-	return _find(Kind.ABILITIES, id)
+	var heros: AbilityDef = _find(Kind.ABILITIES, id)
+	return heros if heros != null else _find(Kind.MONSTER_ABILITIES, id)
 
 
-## Every ability id, sorted.
+## Every hero ability's id, sorted.
 static func ability_ids() -> Array[StringName]:
 	return _ids_of(Kind.ABILITIES)
+
+
+## Every monster ability's id, sorted.
+static func monster_ability_ids() -> Array[StringName]:
+	return _ids_of(Kind.MONSTER_ABILITIES)
 
 
 ## The resource with this id, or null if there is none.
@@ -362,8 +378,10 @@ static func _load() -> void:
 				push_error("Content: %s is not %s" % [resource.resource_path, _named(def_class)])
 				continue
 			var key: StringName = (resource as ContentDef).key()
-			if found.has(key):
-				var known: Resource = found[key]
+			var known: Resource = found.get(key, null)
+			if known == null and row.has("apart_from"):
+				known = _defs[row["apart_from"]].get(key, null)
+			if known != null:
 				push_error(
 					(
 						"Content: %s is a second %s for %s, after %s"

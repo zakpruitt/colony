@@ -20,6 +20,7 @@ const GUARDIAN_DEPTH: int = 5
 ## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
 ## Re-recorded by spec 229, whose XP curve, guardians and prices are fitted to the hours.
 ## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
+## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
 const RECORDED_HASHES: Dictionary = {
 	7:
 	[
@@ -31,8 +32,8 @@ const RECORDED_HASHES: Dictionary = {
 		2726562139,
 		377657239,
 		3318589278,
-		4042648950,
-		1453985142
+		2190205965,
+		3207990328
 	],
 	39:
 	[
@@ -43,9 +44,9 @@ const RECORDED_HASHES: Dictionary = {
 		3624922541,
 		2054933351,
 		1061473318,
-		2796402900,
-		920221043,
-		3814413090
+		3664174432,
+		4132901477,
+		91861383
 	],
 }
 

@@ -18,6 +18,7 @@ extends "res://tests/support/hud_fixture.gd"
 ## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
 ## Re-recorded by spec 229, whose XP curve, guardians and prices are fitted to the hours.
 ## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
+## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
 const RECORDED_HASHES: Dictionary = {
 	7:
 	[
@@ -29,18 +30,18 @@ const RECORDED_HASHES: Dictionary = {
 		2726562139,
 		377657239,
 		3318589278,
-		4042648950,
-		1453985142,
-		2506991585,
-		1571576851,
-		105311097,
-		1077182680,
-		3025955909,
-		3364441297,
-		3102524136,
-		1790171581,
-		86704884,
-		1796984114
+		2190205965,
+		3207990328,
+		2830808243,
+		4042228893,
+		2310377004,
+		2498745408,
+		4232475943,
+		637465304,
+		1042393876,
+		3831081332,
+		177641693,
+		177768121
 	],
 	29:
 	[
@@ -52,18 +53,18 @@ const RECORDED_HASHES: Dictionary = {
 		823825039,
 		3577195177,
 		1151449520,
-		1438117963,
-		4232612700,
-		3573108654,
-		171208084,
-		1599629442,
-		665054759,
-		3810981051,
-		2141052243,
-		1107602127,
-		1457250389,
-		4187908860,
-		2909561917
+		66049933,
+		2676244805,
+		2609006351,
+		2178020354,
+		2530883211,
+		1590574763,
+		2831123514,
+		2362990307,
+		2450478419,
+		2018884693,
+		1519262475,
+		497777668
 	],
 }
 const SEED: int = 1

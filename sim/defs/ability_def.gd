@@ -2,7 +2,8 @@ class_name AbilityDef
 extends ContentDef
 ## Something a fighter does in battle beyond its ordinary strike: an action with a
 ## cooldown, or a passive that answers to what happens in the fight. Either has one or more
-## [AbilityEffect]s, applied in order. One .tres file per ability under res://data/abilities.
+## [AbilityEffect]s, applied in order. One .tres file per ability, a hero's under
+## res://data/abilities and a monster's under res://data/monster_abilities.
 
 enum Kind { ACTION, PASSIVE }
 
@@ -54,13 +55,13 @@ const AUGMENTS: int = 5
 @export var id: StringName
 @export var display_name: String
 @export var description: String  # one line
-## How the fighter's body acts it out, one of [constant MOVES]. A view hint only: no
-## rule reads it and the state hash does not include it.
+## How the fighter's body acts it out, one of [constant MOVES]; a monster's may name none. A view
+## hint only: no rule reads it and the state hash does not include it.
 @export var move: StringName
 @export var kind: Kind = Kind.ACTION
 @export var effects: Array[AbilityEffect] = []
-## The ability's tree: none, or exactly [constant AUGMENTS]. Their order is the order their
-## effects are added in.
+## The ability's tree: none (always so for a monster's), or exactly [constant AUGMENTS]. Their
+## order is the order their effects are added in.
 @export var augments: Array[AugmentDef] = []
 
 @export_group("Action")
@@ -157,8 +158,10 @@ func validate() -> PackedStringArray:
 	var problems: PackedStringArray = DefChecks.naming_problems(
 		id, display_name, description, "description"
 	)
+	var monsters: bool = Content.monster_ability_ids().has(id)
 	if String(move).is_empty():
-		problems.append("move is empty")
+		if not monsters:
+			problems.append("move is empty")
 	elif not MOVES.has(move):
 		problems.append("move %s is not one of %s" % [move, MOVES])
 	problems.append_array(_action_problems() if is_action() else _passive_problems())
@@ -166,6 +169,8 @@ func validate() -> PackedStringArray:
 		problems.append("it has no effects")
 	for i: int in effects.size():
 		problems.append_array(_effect_problems(effects[i], "effects[%d]" % i))
+	if monsters and not augments.is_empty():
+		problems.append("a monster's ability has no augments")
 	problems.append_array(_augment_problems())
 	return problems
 
