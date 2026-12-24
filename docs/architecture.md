@@ -570,7 +570,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
 - **Pictures and the moment** (spec 063, `game/ui/`): every ability, upgrade, paragon stat and microskill
   has a 16x16 picture, a part named for its id in one of `assets/sprites/ui/pictures_<group>.png`;
   `UiIcon.picture(id)` finds it, and no rule or data field names it. `UiIcon` is the framed slot (owned,
-  ready, locked, closed; square or cut; a count; lit under the mouse; `clicked`), its pulse run by its
+  ready, locked, closed, choice; square or cut; a count; lit under the mouse; `clicked`), its pulse run by its
   owner's `advance`. `UiTip.attach_card` gives a control a card (`UiTip.Card`: picture, title, kind, body,
   stand) in place of a plain tip; a later `attach` replaces it, and a freed control is forgotten. `UiMoment` (`UiRoot.moment`, made by `UiRoot.setup` after the windows, so
   over them and under the tips and the defeat note) marks a gain: `burst(control)` pops the control by its
