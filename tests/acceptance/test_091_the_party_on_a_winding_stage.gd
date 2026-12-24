@@ -347,7 +347,7 @@ func test_r4_the_worker_and_the_guardians_side_follow_the_world() -> void:
 		found = true
 		raise_party(sim, 30)
 		_stand(sim, 1, _short_of(level, room), 2)
-		assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 30), "the party finds it")
+		assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 200), "the party finds it")
 		var e: Expedition = sim.expedition
 		var prop: Vector2 = _world.quest_props.at(1, room.index).spot()
 		var sides: Dictionary[int, bool] = {}
@@ -434,7 +434,7 @@ func test_r5_props_and_the_fallen_are_in_their_room() -> void:
 			break
 		assert_eq(prop.position, Vector2(prop_x, line_y), "%s: on its room's floor" % what)
 		assert_eq(_world.quest_props.at(3, room.index).spot(), prop.position, "%s: its spot" % what)
-		assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 30), "%s: work starts" % what)
+		assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 200), "%s: work starts" % what)
 		for i: int in 30:
 			_play_frame()
 		var props: QuestProps = _world.quest_props
@@ -444,8 +444,13 @@ func test_r5_props_and_the_fallen_are_in_their_room() -> void:
 		var bar_middle: float = props.work.bar_at.x + QuestProps.BAR_SIZE.x / 2.0
 		assert_almost_eq(bar_middle, prop_x, 1.0, "%s: the bar over the prop" % what)
 
-		# Wiped there: every hero lies where the simulation says it fell, on that floor.
+		# Wiped there: every hero lies where it was seen to fall, on that floor. A quest's stage
+		# seats a hero who only watches clear of the work, which may be off its place in the line.
 		var worker: int = sim.expedition.work.worker_id()
+		var seen: Dictionary[int, float] = {}
+		for hero: Hero in sim.party.heroes:
+			var place: Vector2 = _px(sim.expedition.hero_position(hero.id))
+			seen[hero.id] = _world.quest_stage.goal_for(hero.id, place).x
 		_wipe(sim)
 		assert_true(_play_until(SimEvent.Kind.PARTY_WIPED, 5), "%s: the party falls" % what)
 		var e: Expedition = sim.expedition
@@ -460,7 +465,7 @@ func test_r5_props_and_the_fallen_are_in_their_room() -> void:
 			assert_eq(feet.y, line_y, "%s: hero %d lies on that floor" % [what, hero.id])
 			# The worker lies at the prop, where it was seen to fall.
 			if hero.id != worker:
-				assert_almost_eq(feet.x, fell.x, 8.0, "%s: where it fell" % what)
+				assert_almost_eq(feet.x, seen[hero.id], 8.0, "%s: where it fell" % what)
 
 		# The revival: the camera ends at the safe stage's entry, on its room's floor.
 		var safe: StageCourse = sim.labyrinth.level(2).course

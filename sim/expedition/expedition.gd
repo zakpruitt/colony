@@ -8,8 +8,8 @@ extends RefCounted
 ## and y down). A fight is in world columns on its chamber's own floor
 ## ([method LabyrinthChamber.floor_columns], [method LabyrinthChamber.floor_row]).
 ##
-## Some plain chambers hold a quest instead of monsters: a hero with its
-## microskill does it while the party stands WORKING, and without one the party walks past.
+## Some plain chambers hold a quest instead of monsters: the party walks in to it, and a hero with
+## its microskill does it while the party stands WORKING; without one the party walks past.
 ##
 ## Every change worth showing is reported as a [SimEvent] stamped with the
 ## simulation tick; [method drain_events] hands them over once.
@@ -354,6 +354,7 @@ func _apply_commands() -> void:
 	_orders.apply(self)
 	# A destination waits for the fight or quest to end and the party to stand.
 	var busy: bool = state == State.FIGHTING or state == State.REVIVING or state == State.WORKING
+	busy = busy or work.found().y >= 0
 	if _areas.pending_area != &"" and not busy:
 		_areas.depart(self)
 	# While the party is down a command waits, so it wins over the fallback target on revival;
@@ -409,10 +410,13 @@ func _restart_depth_count(since: int) -> void:
 func _travel() -> void:
 	var level: LabyrinthLevel = _labyrinth.level(depth)
 	var holding: bool = is_holding()
-	var goal: float = PartyPlaces.walk_goal(self, holding)
+	var goal: float = work.walk.goal(self, PartyPlaces.walk_goal(self, holding))
 	if _side.travel(self, goal):
 		return
+	var from: float = x
 	_walk_toward(goal)
+	if work.walk.approach(self, absf(x - from)):
+		return
 	var key: Vector2i = _key_here()
 	if key != _entered_key:
 		_entered_key = key
@@ -420,12 +424,6 @@ func _travel() -> void:
 		if here != null and chambers.is_populated(depth, here.index):
 			_start_battle(here)
 			return
-		var quest: StringName = chambers.quest_in(depth, here.index) if here != null else &""
-		if quest != &"":
-			work.meet(self, here, quest)
-			if state != State.TRAVELLING:
-				return
-
 	if absf(x - goal) > _EPSILON:
 		return
 	if holding:
@@ -447,6 +445,7 @@ func _walk_toward(goal: float) -> void:
 	var stride: float = PartyPlaces.stride(self, goal)
 	x += direction * stride
 	_odometer += stride
+	work.walk.open_out(self, stride)
 
 
 func _turn(new_facing: int) -> void:
@@ -464,6 +463,7 @@ func _reset_trail() -> void:
 ## Puts the anchor at distance [param at] of the current depth's course, facing the way on.
 func _place(at: float) -> void:
 	_side.arrived(self)
+	work.walk.leave()
 	x = at
 	facing = Arrival.facing(PartyPlaces.course(self), x)
 	_reset_trail()
@@ -697,6 +697,7 @@ func _wipe(left: int = 0) -> void:
 	for hero: Hero in _party.heroes:
 		hero.health = 0
 	state = State.REVIVING
+	work.walk.leave()
 	_revive_tick = _tick + Combatant.seconds_to_ticks(REVIVE_SECONDS)
 	last_wipe.left = left
 	_emit(SimEvent.Kind.PARTY_WIPED, -1, -1, left, left > 0)

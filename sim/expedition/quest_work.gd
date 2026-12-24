@@ -1,14 +1,16 @@
 class_name QuestWork
 extends RefCounted
-## The work an [Expedition]'s party stands WORKING at: meeting a quest and doing it, or opening a
-## side path's gate ([SidePathWalk] says when), and who works, since when and for how long. Only
-## this class writes what it keeps.
+## The work an [Expedition]'s party stands WORKING at: a quest it has walked in to ([QuestWalk])
+## or a side path's gate ([SidePathWalk] says when), and who works, since when and for how long.
+## Only this class writes what it keeps.
 
 ## Each worker past the first shortens a quest's work by this share of one worker's pace.
 const HELPER_SHARE: float = 0.35
 ## Each worker whose class's natural skill the work asks for adds this share of one worker's pace.
 const NATURAL_SHARE: float = 0.25
 
+## The walk in to a quest found, before its work.
+var walk: QuestWalk = QuestWalk.new()
 ## The quest being done: its chamber as Vector2i(depth, index), its id, the lead worker's hero
 ## id, every worker's (lead first), the tick the work began and how many ticks it takes. A gate
 ## being opened has the last four and no quest.
@@ -68,6 +70,11 @@ func progress() -> float:
 	if run == null or run.state != Expedition.State.WORKING or _ticks <= 0:
 		return 0.0
 	return clampf(float(run._tick - _start) / _ticks, 0.0, 1.0)
+
+
+## The chamber of the quest the party is walking to, as Vector2i(depth, index); (0, -1) when none.
+func found() -> Vector2i:
+	return walk.found
 
 
 ## [param run]'s party reaches [param quest_id] in [param room]: every living hero with its
@@ -171,10 +178,11 @@ func hash_parts() -> Array:
 	return [_key, _quest, _worker, _start, _ticks]
 
 
-## Everyone working, as a part of the state hash; nothing while nobody works, so a run that never
-## works hashes as it would without them.
+## Everyone working, the quest walked to and a line closed up, as parts of the state hash; nothing
+## while there is none, so a run that never meets a quest hashes as it would without them.
 func workers_part() -> Array:
-	return [["workers", _workers]] if not _workers.is_empty() else []
+	var parts: Array = [["workers", _workers]] if not _workers.is_empty() else []
+	return parts + walk.hash_parts()
 
 
 ## True while the expedition's party is WORKING.

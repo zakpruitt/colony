@@ -34,7 +34,7 @@ var _quest_at: Vector2i = Vector2i(0, -1)
 # --- Helpers -------------------------------------------------------------------
 
 
-## A simulation whose party stands one step outside a chamber holding [param kind] on its first
+## A simulation whose party is on the brink of the [param kind] of a chamber on its first
 ## visit, at [param min_depth] or a little deeper, walking in, with auto-push off and every hero
 ## at [param level]. Its place is left in [member _quest_at].
 func _before_quest(kind: StringName, level: int = 6, min_depth: int = 2) -> Simulation:
@@ -54,6 +54,7 @@ func _before_quest(kind: StringName, level: int = 6, min_depth: int = 2) -> Simu
 				for hero: Hero in sim.party.heroes:
 					_set_level(hero, level)
 				_quest_at = Vector2i(depth, room.index)
+				QuestBrink.stand(sim)
 				return sim
 	fail_test("no seed has a %s near depth %d" % [kind, min_depth])
 	return null
