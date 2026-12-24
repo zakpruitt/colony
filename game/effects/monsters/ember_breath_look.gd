@@ -111,6 +111,17 @@ class Sweep:
 		_to = ends
 		_colours = colours
 
+	## It pours as far as [param x], in world pixels, if it did not already.
+	func reach_to(x: float) -> void:
+		if _to.x <= _to.y:
+			_to = Vector2(minf(_to.x, x), maxf(_to.y, x))
+		else:
+			_to = Vector2(maxf(_to.x, x), minf(_to.y, x))
+
+	## The ends of the floor it falls on, near end first.
+	func covers() -> Vector2:
+		return _to
+
 	func advance(delta: float) -> bool:
 		age += delta
 		queue_redraw()
@@ -154,6 +165,7 @@ class Sweep:
 
 
 var _band: Band
+var _sweep: Sweep
 var _embers: PackedColorArray = [
 	Deepglow.colour(&"ember"), Deepglow.colour(&"ember_hot"), Deepglow.colour(&"ember_dim")
 ]
@@ -167,22 +179,23 @@ func _mark_floor(seconds: float) -> void:
 
 
 func _land(sprite: CharacterSprite) -> void:
-	var span: Vector2 = _span(sprite)
-	var way: float = 1.0 if span.y >= -span.x else -1.0
-	var ends := (
-		Vector2(way * 24.0, span.y if way > 0.0 else span.x) + Vector2.ONE * sprite.position.x
-	)
+	var aimed: CharacterSprite = _world.character(_aim)
+	var way: float = -1.0 if aimed != null and aimed.position.x < sprite.position.x else 1.0
+	var ends := Vector2(24.0, 25.0) * way + Vector2.ONE * sprite.position.x
 	if _world.fx.has(_band):
 		ends = _band.ends
 	var body: Rect2 = SpriteBounds.body_rect(sprite)
 	var mouth := Vector2(
 		body.get_center().x + way * body.size.x / 2.0 * MOUTH.x, body.end.y - body.size.y * MOUTH.y
 	)
-	var sweep := Sweep.new()
-	sweep.pour(mouth.round(), ends, sprite.position.y, _embers)
-	_show_landing(sweep, "EmberSweep")
+	_sweep = Sweep.new()
+	_sweep.pour(mouth.round(), ends, sprite.position.y, _embers)
+	_show_landing(_sweep, "EmberSweep")
 
 
 func _leave(event: SimEvent) -> void:
 	if event.status == AbilityEffect.Status.BURNING:
+		var hero: CharacterSprite = _world.character(event.target_id)
+		if hero != null and _world.fx.has(_sweep):
+			_sweep.reach_to(hero.position.x)
 		_hang(event, FxCling.Kind.EMBERS, _embers)

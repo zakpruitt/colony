@@ -139,6 +139,7 @@ func world_sync(world: World, delta: float) -> void:
 	world.cast.remove_unwanted()
 	_lap(world_steps, "settle and remove")
 	world.class_drawers.advance(delta, world._catching_up)
+	world.guardian_looks.settle()
 	_lap(world_steps, "class drawers")
 	world.camp.animate(delta)
 	if world._catching_up:

@@ -219,8 +219,9 @@ func test_r1_the_wind_up_is_seen() -> void:
 			assert_eq(_pieces_of(main, GuardianLook.TELL).size(), 0, "%s: a plain strike" % move)
 			assert_false(sprite.moves.is_moving(), "%s: no swell for a strike" % move)
 		for event: SimEvent in _told:
-			struck = struck or event.kind == SimEvent.Kind.ATTACK_STARTED
-		assert_true(struck, "(someone struck)")
+			if event.kind == SimEvent.Kind.ATTACK_STARTED and event.source_id == _boss_id:
+				struck = true
+		assert_true(struck, "(the guardian struck)")
 		var ticks: int = _begin_move(main, move)
 		var light: DeepglowTone = Deepglow.of_area(main.simulation.expedition.place)
 		var rims: Array[float] = []
@@ -242,6 +243,7 @@ func test_r1_the_wind_up_is_seen() -> void:
 			rims.append(gathering.rim_opacity)
 			motes.append(gathering.motes)
 			sizes.append(sprite.moves.scale.y)
+			await _check_motes_come_in(gathering, move)
 		if rims.size() == 3:
 			assert_true(rims[0] < rims[1] and rims[1] < rims[2], "%s: the rim grows" % move)
 			assert_true(motes[0] < motes[1] and motes[1] < motes[2], "%s: more motes" % move)
@@ -250,6 +252,37 @@ func test_r1_the_wind_up_is_seen() -> void:
 		_play_on(main, 4)
 		assert_null(_gather_of(main), "%s: gone after the blow" % move)
 		main.free()
+
+
+## The motes of [param gathering], a moment apart: each is nearer the guardian's middle than it
+## was, but for the few that came in and began again.
+func _check_motes_come_in(gathering: FxGather, move: StringName) -> void:
+	var before: PackedFloat32Array = await _mote_distances(gathering)
+	gathering.advance(0.05)
+	var after: PackedFloat32Array = await _mote_distances(gathering)
+	var nearer: int = 0
+	var further: int = 0
+	for i: int in mini(before.size(), after.size()):
+		if after[i] < before[i]:
+			nearer += 1
+		elif after[i] > before[i] + 1.5:
+			further += 1
+	assert_gt(nearer, before.size() / 2, "%s: the motes come in" % move)
+	assert_lt(further, before.size() / 3, "%s: few begin again at once" % move)
+
+
+## How far each mote is from the guardian's middle, by a draw made now.
+func _mote_distances(gathering: FxGather) -> PackedFloat32Array:
+	FxMove.recording = true
+	gathering.queue_redraw()
+	await _frames()
+	FxMove.recording = false
+	var middle: Vector2 = gathering.position + gathering._middle
+	var found: PackedFloat32Array = []
+	for i: int in gathering.strokes.size():
+		if gathering.stroke_colours[i] != gathering._light.dim:
+			found.append(gathering.strokes[i].get_center().distance_to(middle))
+	return found
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -441,6 +474,64 @@ func _check_how_long(main: Main, move: StringName) -> void:
 	assert_lt(main.world.camera._shake, 1.0, "%s: the shake too" % move)
 
 
+func test_r4_it_reaches_everyone_it_hit_the_fallen_too() -> void:
+	for move: StringName in MOVES:
+		var main: Main = _met_with(move)
+		_play_on(main, _begin_move(main, move) - 1)
+		var furthest: Combatant = _boss(main)
+		var marked: Array[int] = _floor_marks(main).keys()
+		for hero: Combatant in main.simulation.expedition.battle.heroes:
+			var hit_too: bool = marked.is_empty() or marked.has(hero.id)
+			if hit_too and absf(hero.x - _boss(main).x) > absf(furthest.x - _boss(main).x):
+				furthest = hero
+		furthest.health = 1  # the blow kills the one it has to run furthest to
+		_told.clear()
+		_frame(main, 1, _tick_seconds, [&"effects", &"hud"])
+		var burns: bool = move == &"ember_breath"
+		var hit: Array[int] = _reached(
+			SimEvent.Kind.STATUS_BEGAN if burns else SimEvent.Kind.HIT,
+			AbilityEffect.Status.BURNING if burns else -1
+		)
+		assert_true(hit.has(furthest.id), "(%s hits the furthest)" % move)
+		assert_eq(furthest.is_alive(), burns, "(%s: who falls to it)" % move)
+		var shafts: Array[int] = []
+		for piece: Node2D in _pieces_of(main, GuardianLook.LANDING):
+			if piece is GraveChillLook.Shaft:
+				shafts.append((piece as GraveChillLook.Shaft).hero_id)
+				continue
+			for id: int in hit:
+				var x: float = main.world.character(id).position.x
+				var span: Vector2 = _ground_of(piece)
+				assert_between(x, span.x, span.y, "%s reaches hero %d" % [move, id])
+		shafts.sort()
+		if move == &"grave_chill":
+			assert_eq(shafts, hit, "a shaft on each hero hit")
+		main.free()
+
+
+## The floor [param piece] of a landing covers when it is whole, from its left to its right.
+static func _ground_of(piece: Node2D) -> Vector2:
+	var at := Vector2.ONE * piece.position.x
+	if piece is RoyalSlamLook.Burst:
+		return at + Vector2(-1.0, 1.0) * (piece as RoyalSlamLook.Burst).reach
+	if piece is QuakeLook.Crack:
+		return at + Vector2(-1.0, 1.0) * (piece as QuakeLook.Crack).arms
+	var ends: Vector2 = (piece as EmberBreathLook.Sweep).covers()
+	return Vector2(minf(ends.x, ends.y), maxf(ends.x, ends.y))
+
+
+func test_r4_the_shake_ends_with_its_guardian() -> void:
+	var main: Main = _met_with(&"quake")
+	_play_on(main, _begin_move(main, &"quake") + 2)
+	assert_eq(_landing_parts(main), _parts_due(&"quake", 4), "(the crack is open)")
+	_lose(main, "dead")
+	_frame(main, 1, _tick_seconds, [&"effects", &"hud"])
+	assert_eq(_landing_parts(main), {} as Dictionary[String, int], "it goes with the guardian")
+	main.world.camera._shake = 0.0
+	_frame(main, 1, _tick_seconds, [&"effects", &"hud"])
+	assert_eq(main.world.camera._shake, 0.0, "and shakes no more")
+
+
 func test_r4_one_look_put_for_another_is_told_apart() -> void:
 	var main: Main = _met_with(&"quake")
 	main.world.guardian_looks.put(&"quake", RoyalSlamLook)
@@ -454,21 +545,26 @@ func test_r4_one_look_put_for_another_is_told_apart() -> void:
 
 func test_r5_a_lost_move_is_seen_to_fail() -> void:
 	for move: StringName in MOVES:
-		for how: String in ["stunned", "dead", "its hero fallen"]:
+		for how: String in ["stunned", "dead", "its hero fallen", "nobody to hit"]:
 			var what: String = "%s, %s" % [move, how]
 			var main: Main = _met_with(move)
 			var ticks: int = _begin_move(main, move)
 			_play_on(main, ticks / 2)
 			var showing: int = _pieces_of(main, GuardianLook.TELL).size()
 			assert_gt(showing, 1, "%s: told of" % what)
+			var most: float = 1.0 if how == "nobody to hit" else 0.5
 			_told.clear()
+			if how == "nobody to hit":
+				_play_on(main, ticks - ticks / 2 - 1)
+				assert_false(_gather_of(main).is_lost(), "%s: told of to its end" % what)
 			_lose(main, how)
 			_frame(main, 1, _tick_seconds, [&"effects", &"hud"])
 			for piece: Node2D in _pieces_of(main, GuardianLook.TELL):
 				assert_true((piece as FxTelling).is_lost(), "%s: it fades" % what)
-				assert_between((piece as FxTelling).strength(), 0.01, 0.5, "from where it was")
+				assert_between((piece as FxTelling).strength(), 0.01, most, "from where it was")
+			assert_false(_guardian_swings(main), "%s: nor does it swing" % what)
 			var left: float = await _strip_share(main)
-			assert_between(left, 0.01, 0.55, "%s: the strip empties" % what)
+			assert_between(left, 0.01, most + 0.05, "%s: the strip empties" % what)
 			for i: int in 3:
 				_frame(main, 1, _tick_seconds, [&"effects", &"hud"])
 				assert_lt(await _strip_share(main), left, "%s: on down" % what)
@@ -482,6 +578,12 @@ func test_r5_a_lost_move_is_seen_to_fail() -> void:
 			main.free()
 
 
+## True while the guardian of [param main] is seen to wind up or strike.
+func _guardian_swings(main: Main) -> bool:
+	var sprite: CharacterSprite = main.world.character(_boss_id)
+	return sprite != null and (sprite.is_attacking() or sprite.moves.is_moving())
+
+
 ## Ends the wind-up under way in [param main] without a landing, [param how].
 func _lose(main: Main, how: String) -> void:
 	var battle: Battle = main.simulation.expedition.battle
@@ -491,6 +593,9 @@ func _lose(main: Main, how: String) -> void:
 			_put_on(main, battle.heroes[0], boss, AbilityEffect.Status.STUNNED)
 		"dead":
 			battle.deal(battle.heroes[0], boss, boss.health, false, Battle.Via.STRIKE)
+		"nobody to hit":
+			for hero: Combatant in battle.heroes:
+				_put_on(main, hero, hero, AbilityEffect.Status.UNTOUCHABLE)
 		_:
 			var aimed: Combatant = battle.combatant(boss.target_id)
 			battle.deal(boss, aimed, aimed.health * 100, false, Battle.Via.STRIKE)

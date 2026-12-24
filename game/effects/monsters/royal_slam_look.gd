@@ -65,16 +65,20 @@ class Burst:
 			_block(at, Vector2(size, size), _light.colour if i % 4 == 0 else _earth)
 
 
+var _burst: Burst
+
+
 func _land(sprite: CharacterSprite) -> void:
-	var burst := Burst.new()
-	var span: Vector2 = _span(sprite)
-	burst.reach = maxf(maxf(-span.x, span.y) + PAST, LEAST)
-	burst.burst(sprite.position, _light, Deepglow.ramp(_world.simulation.expedition.place)[6])
-	_show_landing(burst, "SlamBurst")
+	_burst = Burst.new()
+	_burst.burst(sprite.position, _light, Deepglow.ramp(_world.simulation.expedition.place)[6])
+	_show_landing(_burst, "SlamBurst")
 	_world.camera.shake(SHAKE)
 
 
 func _strike(hero_id: int) -> void:
 	var hero: CharacterSprite = _world.character(hero_id)
 	if hero != null:
+		if _world.fx.has(_burst):
+			var away: float = absf(hero.position.x - _burst.position.x)
+			_burst.reach = maxf(_burst.reach, away + PAST)
 		hero.play_move(CharacterMoves.KNOCK, 0.0, 0.0, GamePace.RATE)

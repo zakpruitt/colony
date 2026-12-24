@@ -3,8 +3,8 @@ extends RefCounted
 ## The guardians' moves on screen, a [GuardianLook] for each, by the ability's id. The [World]
 ## makes them; this hears the world's events and tells each move's look of its wind-up, its
 ## landing, whom it struck and what it left, and of a wind-up that came to nothing: its monster
-## stunned or fallen, or the hero it was aimed at. A later monster's move is a row of
-## [constant SCRIPTS] and a file beside these.
+## stunned or fallen, the hero it was aimed at fallen, or nobody left for it to land on. A later
+## monster's move is a row of [constant SCRIPTS] and a file beside these.
 ##
 ## [AbilityEffects] asks [method takes] and draws no ring and no heavy blow for a move shown here.
 
@@ -54,6 +54,12 @@ func put(ability_id: StringName, script: GDScript) -> void:
 	_looks[ability_id] = look
 
 
+## Call each frame, once the frame's events are told and before the sprites move.
+func settle() -> void:
+	for id: StringName in _looks:
+		_looks[id].settle()
+
+
 func _on_sim_event(event: SimEvent) -> void:
 	match event.kind:
 		SimEvent.Kind.ABILITY_STARTED:
@@ -73,20 +79,24 @@ func _on_sim_event(event: SimEvent) -> void:
 				_tell_blow(event)
 		SimEvent.Kind.DIED:
 			_lose(event.source_id)
+			for id: StringName in _looks:
+				_looks[id].fallen(event.source_id)
 		SimEvent.Kind.STATUS_BEGAN:
 			if event.status == AbilityEffect.Status.STUNNED:
 				_lose(event.target_id, true)
 			if takes(event.ability_id) and _world.may_animate(event):
 				_looks[event.ability_id].left(event)
 		SimEvent.Kind.STATUS_ENDED:
-			for look: GuardianLook in _looks.values():
-				look.ended(event)
+			if _world.fx.count(GuardianLook.CLING) == 0:
+				return
+			for id: StringName in _looks:
+				_looks[id].ended(event)
 		SimEvent.Kind.ENCOUNTER_ENDED, SimEvent.Kind.PARTY_WIPED:
-			for look: GuardianLook in _looks.values():
-				look.fight_over()
+			for id: StringName in _looks:
+				_looks[id].fight_over()
 		SimEvent.Kind.AREA_CHANGED, SimEvent.Kind.DEPTH_CHANGED:
-			for look: GuardianLook in _looks.values():
-				look.clear()
+			for id: StringName in _looks:
+				_looks[id].clear()
 
 
 func _tell_blow(event: SimEvent) -> void:

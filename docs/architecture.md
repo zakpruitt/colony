@@ -1844,7 +1844,7 @@ the order of the frame's work, and the jobs it orders are classes it holds.
 A frame, in `World.sync`'s order: the stall and snap flags; the events drained; the state caught
 up (the stage shown, the stage ahead, the built levels, `cast.catch_up`); each event shown and
 emitted; a change of area; the crossing and the journey's passage; `cast.scan` when due; `cast.settle_heroes` and
-`remove_unwanted`; the class drawers; the camp, the quest's stage and the arrivals; `_follow` (every
+`remove_unwanted`; the class drawers; the guardians' looks settled; the camp, the quest's stage and the arrivals; `_follow` (every
 sprite's goal and place) and `_act` (walking, sitting, facing); the props; `cast.hide_unseen`; every
 sprite advanced (or held by a hit-stop); `cast.show_heroes` and `remove_finished`; the reaches
 measured ahead; `bolts.fly`; the party's light; the ambience; the eyes and the marker; the camera;
@@ -2497,12 +2497,16 @@ other); it is a view hint that no rule reads and the state hash leaves out.
 - **A guardian's move, drawn** (spec 307). `GuardianLooks` (`game/effects/monsters/`), made by the
   `World` after `ClassDrawers` (`World.guardian_looks`), holds one `GuardianLook` an ability id
   (`SCRIPTS`) and tells it of its wind-up, its landing, the blows of that tick, the statuses it left
-  and their end, and of a wind-up lost (its monster stunned or dead, the hero it was aimed at fallen).
+  and their end, and of a wind-up lost (its monster stunned or dead, the hero it was aimed at fallen). A move
+  that lands on nobody makes no event, so `World.sync` calls `GuardianLooks.settle` after the events:
+  a wind-up the battle no longer has is lost, and the swing with it.
   A look only puts pieces in `World.fx` (`FxMove`, which paints from its age), under the budgets
-  `guardian_tell`, `guardian_landing` and `guardian_cling`, and does nothing in a frame. The wind-up is
+  `guardian_tell`, `guardian_landing` and `guardian_cling`; its landing goes when its monster dies. The wind-up is
   the base's: `FxGather` (the rim, which redraws the figure's own parts a pixel out in one flat colour
-  behind it, and the motes) and an `FxFloorMark` a hero, shown while `MoveReach` says the move's data
-  reaches it now. A move's own file says its landing. The body is `FightMoves`': the monster's
+  behind it, and the motes) and an `FxFloorMark` a hero, shown while `MoveReach` says the move
+  would land on it now: that asks `BattleAbilities.lands_on`, the question the battle's own
+  `_receivers` asks, so the view holds no rule of reach. A landing piece that runs through the party
+  is stretched to each hero the events say it struck (`_strike`, `_leave`), the fallen too. A move's own file says its landing. The body is `FightMoves`': the monster's
   own attack stretched over the wind-up (`play_attack`) with `CharacterMoves.GATHER` over it, and
   `KNOCK` for a hero thrown up. `AbilityEffects` draws no ring and no heavy blow for an id
   `GuardianLooks.takes`.

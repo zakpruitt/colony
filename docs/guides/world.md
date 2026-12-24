@@ -47,7 +47,9 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 
 - **A monster's move with a look of its own is a file in `game/effects/monsters/`** and a row of
   `GuardianLooks.SCRIPTS`: extend `GuardianLook`, say what lands (`_land`), what it does to each hero
-  struck (`_strike`) and what it leaves (`_leave`, `_hang`); the wind-up comes with it. Its pieces
+  struck (`_strike`) and what it leaves (`_leave`, `_hang`); the wind-up comes with it. Work out how far
+  a landing runs from the blows as they are told, not from the battle: by then the dead are out of it,
+  and who is in reach is `BattleAbilities.lands_on`'s to say, never a copy in the view. Its pieces
   extend `FxMove` and lie under the figures (`lie_low`), so numbers and names stay over them. A bright
   piece as wide as a hero turns to a white slab once the glow is on it, and two heroes stand 10
   pixels apart: draw its edges and core, not its body, and cut a crack in black.

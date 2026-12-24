@@ -2,7 +2,8 @@ class_name GuardianLook
 extends RefCounted
 ## How one monster's move is shown, from its wind-up to what it leaves behind. [GuardianLooks]
 ## tells it what the simulation says of the move, and everything it shows is a node of the
-## world's [FxPool] ([FxMove]) that moves by itself, so a look does nothing in a frame.
+## world's [FxPool] ([FxMove]) that moves by itself: a look's own work in a frame is
+## [method settle].
 ##
 ## The wind-up is the same for all: light gathers on the monster ([FxGather]) and the floor is
 ## marked under each hero the move would strike ([method _mark_floor]). A move extends this in a
@@ -18,7 +19,7 @@ var _world: World
 ## The light of the area the fight is in, read as a wind-up or a landing begins.
 var _light: DeepglowTone
 var _ability: AbilityDef
-## The fighter winding up, and whom it is aimed at; -1 while none does.
+## The fighter winding up, -1 while none does, and whom the move is or was last aimed at.
 var _source: int = -1
 var _aim: int = -1
 ## Who landed the move last, and the tick it did.
@@ -55,6 +56,7 @@ func landed(event: SimEvent) -> void:
 	for piece: Node2D in _world.fx.nodes(TELL):
 		(piece as FxTelling).land()
 	_source = -1
+	_aim = event.target_id
 	_landed_by = event.source_id
 	_landed_tick = event.tick
 	_light = Deepglow.of_area(_world.simulation.expedition.place)
@@ -84,6 +86,22 @@ func ended(event: SimEvent) -> void:
 				clinging.let_go()
 
 
+## Call each frame, once the frame's events are told: a wind-up that is over in the battle and was
+## not told as landed struck nobody, and is lost, the monster's own swing with it.
+func settle() -> void:
+	if _source < 0:
+		return
+	var battle: Battle = _world.simulation.expedition.battle
+	var user: Combatant = battle.combatant(_source) if battle != null else null
+	if user != null and user.state == Combatant.State.WINDUP and user.pending_action == _ability:
+		return
+	var sprite: CharacterSprite = _world.character(_source)
+	if sprite != null:
+		sprite.cancel_attack()
+		sprite.play_move(&"", 0.0)
+	lost()
+
+
 ## True while fighter [param id] winds the move up, or is whom it is aimed at.
 func hangs_on(id: int) -> bool:
 	return _source >= 0 and (id == _source or id == _aim)
@@ -96,6 +114,16 @@ func lost() -> void:
 	_source = -1
 	for piece: Node2D in _world.fx.nodes(TELL):
 		(piece as FxTelling).lose()
+
+
+## Fighter [param id] has fallen: when it was the one that landed the move, what is left of the
+## landing goes with it, the shake too.
+func fallen(id: int) -> void:
+	if id != _landed_by:
+		return
+	_landed_by = -1
+	for piece: Node2D in _world.fx.nodes(LANDING):
+		_world.fx.remove(piece)
 
 
 ## The fight is over: nothing more is coming, and what it left on the heroes goes.
@@ -132,7 +160,8 @@ func _land(_sprite: CharacterSprite) -> void:
 	pass
 
 
-## The landing has struck hero [param _hero_id].
+## The landing has struck hero [param _hero_id], who may have fallen to it: a piece that runs
+## through the party is drawn as far as each it is told of here.
 func _strike(_hero_id: int) -> void:
 	pass
 
@@ -167,23 +196,9 @@ func _hang(event: SimEvent, kind: FxCling.Kind, colours: PackedColorArray) -> vo
 	_world.fx.add(clinging, CLING)
 
 
-## The heroes standing where the move would strike them now, furthest reach of [param sprite]'s
-## sides first left then right: how far they stand from it, below 0 to its left.
-func _span(sprite: CharacterSprite) -> Vector2:
-	var span := Vector2.ZERO
-	var battle: Battle = _world.simulation.expedition.battle
-	if battle == null:
-		return span
-	for hero: Combatant in battle.heroes:
-		var shown: CharacterSprite = _world.character(hero.id)
-		if shown == null or MoveReach.on(battle, _landed_by, hero.id, _ability) == 0:
-			continue
-		var away: float = shown.position.x - sprite.position.x
-		span = Vector2(minf(span.x, away), maxf(span.y, away))
-	return span
-
-
 func _clinging_to(hero_id: int) -> FxCling:
+	if _world.fx.count(CLING) == 0:
+		return null
 	for clinging: Node2D in _world.fx.nodes(CLING):
 		if (clinging as FxCling).hero_id == hero_id:
 			return clinging as FxCling
