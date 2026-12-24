@@ -53,9 +53,9 @@ const ROGUE: int = 2
 ## The hero that falls in the camp moment's fight (the mage) and gets up at the camp.
 const FALLS: int = 3
 const FIRST_SKILL_LEVEL: int = 2
-## How many tiles of course before a quest's chamber the party is put, at most, so the walk in
-## shows.
-const QUEST_APPROACH: float = 3.0
+## How many tiles of course before a quest's chamber the party is put, at most: the find comes
+## at once, and the whole walk in is seen.
+const QUEST_APPROACH: float = 0.1
 ## How many tiles of course before the room that lights the party is put.
 const ROOM_APPROACH: float = 2.0
 ## The stage a room is seen to refill on: the first, whose rooms refill soonest.
@@ -109,10 +109,6 @@ const COLOURWAYS_WORN: float = 4.0
 ## pointed at, armed and bought.
 const LOOKS_COLOURWAY: StringName = &"knight_verdigris"
 const LOOKS_DUE: Array[float] = [0.4, 1.4, 2.4]
-
-## What the front hero says in the chat bubble's moment, and for how long.
-const BUBBLE_LINE: String = "Keep close, everyone. Something moves up ahead."
-const BUBBLE_SECONDS: float = 3.0
 
 ## The game the showcase runs.
 var main: Main
@@ -193,10 +189,6 @@ func watch(
 
 
 # --- How each moment begins ---------------------------------------------------
-
-
-func _begin_chat_bubble(_current: StringName) -> void:
-	_say_ahead()
 
 
 func _begin_level_up(_current: StringName) -> void:
@@ -540,16 +532,6 @@ func _watch_travelling(event: SimEvent) -> void:
 			_seen = true
 
 
-func _watch_chat_bubble(event: SimEvent) -> void:
-	var walking: bool = main.simulation.expedition.state == Expedition.State.TRAVELLING
-	if event != null or not walking:
-		return
-	if main.ui.bubbles.line_of(_front()) == "":
-		_say_ahead()  # a fight or a stage's crossing took the first away: the walk says it again
-	else:
-		_seen = true
-
-
 func _watch_crit(event: SimEvent) -> void:
 	if event != null and event.kind == SimEvent.Kind.HIT and event.flag:
 		_seen = true
@@ -673,7 +655,8 @@ func _watch_learned(event: SimEvent) -> void:
 
 func _watch_missed(event: SimEvent) -> void:
 	if event != null and event.kind == SimEvent.Kind.QUEST_MISSED and not event.flag:
-		_seen = true
+		var props: QuestProps = main.world.quest_props
+		_seen = props.reveal.mark_at(props.party_chamber()) != null
 
 
 func _watch_sprung(event: SimEvent) -> void:
@@ -823,15 +806,6 @@ func _watch_away_report(event: SimEvent) -> void:
 
 
 # --- Cuts ----------------------------------------------------------------------
-
-
-## The front hero says [constant BUBBLE_LINE].
-func _say_ahead() -> void:
-	main.world.say(_front(), BUBBLE_LINE, BUBBLE_SECONDS)
-
-
-func _front() -> int:
-	return main.simulation.party.heroes[0].id
 
 
 ## Ends any fight and rest at once, stepping the simulation (the world snaps to the result).

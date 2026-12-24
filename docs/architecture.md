@@ -2237,6 +2237,24 @@ no decoration stands on a prop or its dressing.
   party came at a hero's pace and goes once out of its room. A `QUEST_DONE` `may_animate` refuses,
   or one heard while catching up, is done at once, and its wanderer gone. Nothing of it is saved.
 
+- **The find** (`QuestReveal`, `game/world/quest_reveal.gd`, `QuestProps.reveal`; its pieces are
+  `FxQuest`'s, `game/effects/fx_quest.gd`, under the pool's `quest_reveal` budget of
+  `FxPool.QUEST_REVEAL`). What stays follows the simulation, not the event: `scan` (at the end of
+  `QuestProps.scan`) keeps a record for each waiting prop of the stage on show whose quest is walked to
+  (`QuestWork.found`), worked or passed by (`ChamberState.missed`), and `advance` (from `animate`)
+  gives and takes its pieces as that changes. So a world made part way or catching up shows them
+  whole, and a hero given the skill turns the mark at the next scan.
+  - `FxQuest.Light`: a half-round pool in the prop's glint tone, drawn a row at a time round the
+    prop's own pixels (`QuestProp.shape`), so the prop stays black in it, and no further than its
+    room's walls. On while the party is in the room: it grows over 0.4 s, and fades over 0.6 s.
+  - `FxQuest.Mark`: the microskill's picture on a plate (`quest_mark.png`) over the prop, gold while
+    a living hero has it and grey with a bar while none has, from the find until the work starts and
+    over a passed quest for as long as it waits. `QuestReveal.mark_top` is how high it reaches: words
+    from the prop start over it.
+  - The stir, once, at a `QUEST_FOUND` that may animate, at most `STIR_SECONDS`: the prop's
+    `shift`, `light_runes` or `show_part`, a glint run along it (`FxQuest.Run`) or a door's dust. Its
+    waiting glint is hushed meanwhile (`PropGlints.hush`). It ends with the walk or a catch-up.
+
 ## The quest's story
 
 Spec 107, view only. `QuestStory` (`game/world/quest_story.gd`, `QuestProps.story`, which makes
@@ -2255,7 +2273,7 @@ catches up) plays each quest as a short story.
   `white`.
 - **Lines** are data: `QuestDef.lines`, each a `QuestLine` (beat, speaker, class or any, text of at
   most 48 characters), checked by `QuestDef.validate`. They are said through `World.say_for` at the
-  beats: the wanderer's plea at `QUEST_STARTED` (and once on a `QUEST_MISSED` walked past), the
+  beats: the wanderer's plea at `QUEST_FOUND`, over its mark and once a visit, the
   lead's arrival line once it is at its spot and its "QUEST!" is gone (a line due before it is said after it), the workers' in turn at a third and two
   thirds of `work.progress()`, one sitting hero's at a half, the lead's at `QUEST_DONE` and the
   wanderer's thanks 0.4 s later. The beats driven by progress are said for a fresh `SimEvent`

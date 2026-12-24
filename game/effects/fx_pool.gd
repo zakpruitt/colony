@@ -13,11 +13,14 @@ extends RefCounted
 const COMBAT: int = 300
 const ABILITY: int = 150
 const QUEST: int = 120
+## The lights, marks and dressings of found quests ([FxQuest]): some three for each on a stage.
+const QUEST_REVEAL: int = 36
 ## The capped budgets, by name.
 const CAPS: Dictionary[StringName, int] = {
 	&"combat": COMBAT,
 	&"ability": ABILITY,
 	&"quest": QUEST,
+	&"quest_reveal": QUEST_REVEAL,
 }
 
 var _layer: Node2D

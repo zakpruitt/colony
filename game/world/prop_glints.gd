@@ -27,6 +27,8 @@ var _next: Dictionary[Vector2i, StringName] = {}
 ## The colours given to props, by their owner's key: the tips of a glint in the colour, its heart
 ## in the hot shade.
 var _tones: Dictionary[Vector2i, DeepglowTone] = {}
+## The props with no glint for now, by their owner's key.
+var _hushed: Dictionary[Vector2i, bool] = {}
 ## Each sparkle part's pixels, its heart's and its tips', worked out once.
 var _hearts: Dictionary[StringName, PackedVector2Array] = {}
 var _tips: Dictionary[StringName, PackedVector2Array] = {}
@@ -48,6 +50,15 @@ func set_tone(key: Vector2i, tone: DeepglowTone) -> void:
 ## Forgets the tone of the prop under [param key]: its owner has taken it away.
 func forget(key: Vector2i) -> void:
 	_tones.erase(key)
+	_hushed.erase(key)
+
+
+## Holds back the glint of the prop pulsed under [param key], or with [param on] false no longer.
+func hush(key: Vector2i, on: bool) -> void:
+	if on:
+		_hushed[key] = true
+	else:
+		_hushed.erase(key)
 
 
 ## The keys of the props given a tone and not yet forgotten ([method forget]).
@@ -95,7 +106,7 @@ func pulse(delta: float, props: Dictionary[Vector2i, Sprite2D]) -> void:
 		return
 	_next.clear()
 	for key: Vector2i in props:
-		if not in_the_dark(props[key]):
+		if _hushed.has(key) or not in_the_dark(props[key]):
 			continue
 		# Each prop's pulse starts at its own point, so two in view do not swell together.
 		var phase: float = fposmod(_time / PERIOD + 0.37 * (key.x * 7 + key.y), 1.0)

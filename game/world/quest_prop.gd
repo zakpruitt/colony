@@ -5,6 +5,9 @@ extends RefCounted
 ## prop is answered by one prop the props share, which says so: no sprite, no part, not done,
 ## nothing glinting, and the spot [method QuestProps.spot_in] works out for its place.
 
+## The own pixels of each prop's texture asked for, by the texture and which way it faces.
+static var _shapes: Dictionary[String, Array] = {}
+
 ## Its sprite while its quest waits; null once done, or with no prop.
 var sprite: Sprite2D
 ## Its sprite, waiting or done.
@@ -26,6 +29,11 @@ var room: Vector2 = Vector2.ZERO
 var runes_lit: int = 0
 ## Pixels from its feet to the top of its sheet.
 var top: float = 0.0
+## True while it stirs: its glint is held back, as it draws the eye itself.
+var stirring: bool = false:
+	set(value):
+		stirring = value
+		_glints.hush(_key, value)
 
 ## Where it stands, as Vector2i(depth, chamber index): set as it is made, and for the prop of a
 ## place with none by [QuestProps] as it is asked.
@@ -93,3 +101,71 @@ func spot() -> Vector2:
 	if not _spots.has(_key):
 		_spots[_key] = QuestProps.spot_in(_world.labyrinth_view, _key.x, _key.y)
 	return _spots[_key]
+
+
+## Shows [param state]'s part of its look.
+func show_part(state: StringName) -> void:
+	if part == state:
+		return
+	part = state
+	figure.texture = QuestProps.sheet_of(looks.quest).part(looks.part_name(state))
+
+
+## Lights [param count] of a stone's runes over it; nothing for a prop with none.
+func light_runes(count: int) -> void:
+	if runes == null:
+		return
+	runes.visible = count > 0
+	if count > 0 and runes_lit != count:
+		runes.texture = QuestProps.sheet_of(looks.quest).part(
+			looks.part_name(QuestProps.RUNES[count - 1])
+		)
+	runes_lit = count
+
+
+## Draws it [param by] pixels off its place, which stays where it is.
+func shift(by: Vector2) -> void:
+	figure.offset = (
+		Vector2(0.0, -top) + Vector2(-QuestProps.sheet_of(looks.quest).pivot.x, 0.0) + by
+	)
+
+
+## Pixels from its foot to the top of what it draws as it waits.
+func crown() -> float:
+	return float(shape().size())
+
+
+## The pixels it draws as it waits: for each row up from the floor, the runs of them from its
+## foot, each its first pixel and the one past its last. Read from the sheet once a look.
+func shape() -> Array[PackedVector2Array]:
+	var waiting: StringName = looks.part_name(QuestLooks.WAITING[looks.quest])
+	var named: String = "%s/%s/%s" % [looks.quest, waiting, looks.mirrored]
+	if not _shapes.has(named):
+		_shapes[named] = _read_shape(QuestProps.sheet_of(looks.quest), waiting, looks.mirrored)
+	return _shapes[named]
+
+
+static func _read_shape(
+	sheet: PixelSheet, part_name: StringName, mirrored: bool
+) -> Array[PackedVector2Array]:
+	var found: Array[PackedVector2Array] = []
+	var atlas: AtlasTexture = sheet.part(part_name)
+	var image: Image = SpriteBounds.image_of(atlas.atlas)
+	var box: Rect2i = SpriteBounds.opaque(atlas)
+	var corner := Vector2i(atlas.region.position)
+	for up: int in sheet.pivot.y - box.position.y + 1:
+		var runs: PackedVector2Array = []
+		var from: int = -1
+		for x: int in sheet.size.x + 1:
+			var column: int = sheet.size.x - 1 - x if mirrored else x
+			var drawn: bool = (
+				x < sheet.size.x
+				and image.get_pixelv(corner + Vector2i(column, sheet.pivot.y - up)).a > 0.0
+			)
+			if drawn and from < 0:
+				from = x
+			elif not drawn and from >= 0:
+				runs.append(Vector2(from - sheet.pivot.x, x - sheet.pivot.x))
+				from = -1
+		found.append(runs)
+	return found

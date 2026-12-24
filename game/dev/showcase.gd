@@ -77,7 +77,7 @@ const ROWS: Array[Array] = [
 	[&"quest_stone", "A QUEST: THE MAGE READS A RUNE STONE", 1.0, &"quest", &"quest_done"],
 	[&"quest_wire", "A QUEST: THE ROGUE DISARMS A TRIPWIRE", 1.0, &"quest", &"quest_done"],
 	[&"two_clerics", "TWO CLERICS MEND A WANDERER", 1.0, &"quest", &"both_mend"],
-	[&"quest_missed", "A QUEST NOBODY CAN DO", 1.0, &"quest", &"missed"],
+	[&"quest_missed", "A QUEST NOBODY CAN DO: ITS MARK STAYS GREY", 2.5, &"quest", &"missed"],
 	[&"tripwire_sprung", "A TRIPWIRE NOBODY SPOTS", 1.0, &"quest", &"sprung"],
 	[&"microskill_learned", "THE ROGUE LEARNS A MICROSKILL", 1.0, &"quest", &"learned"],
 	[&"room_lit", "A DARK ROOM LIGHTS AS THE PARTY WALKS IN", 1.5, &"room", &"room"],
@@ -172,6 +172,10 @@ const STATUS_FROM: Dictionary[int, StringName] = {
 }
 const STATUS_SECONDS: float = 30.0
 const STATUS_MONSTERS: int = 3
+## What the front hero says in the chat bubble's moment, and for how long.
+const BUBBLE_LINE: String = "Keep close, everyone. Something moves up ahead."
+const BUBBLE_SECONDS: float = 3.0
+
 ## The game, as the main scene builds it.
 var main: Main
 ## The moment showing now (an index into [method table]), or its size once the pass is over.
@@ -328,9 +332,28 @@ func _next_moment() -> void:
 		_champion.begin(_moments)
 	elif how == &"guardians":
 		_guardians.begin(_moments, moment())
+	elif how == &"chat_bubble":
+		_say_ahead()
 	else:
 		_moments.begin(how, moment())
 	moment_started.emit(row[0])
+
+
+## The front hero says [constant BUBBLE_LINE].
+func _say_ahead() -> void:
+	var front: int = main.simulation.party.heroes[0].id
+	main.world.say(front, BUBBLE_LINE, BUBBLE_SECONDS)
+
+
+## True with the line over the front hero as it walks. A fight or a stage's crossing takes the
+## line away: the walk says it again.
+func _said_ahead() -> bool:
+	if main.simulation.expedition.state != Expedition.State.TRAVELLING:
+		return false
+	if main.ui.bubbles.line_of(main.simulation.party.heroes[0].id) == "":
+		_say_ahead()
+		return false
+	return true
 
 
 func _see() -> void:
@@ -364,6 +387,8 @@ func _watch(event: SimEvent) -> void:
 			seen = _champion.watch(_moments, event, _moment_time)
 		&"guardians":
 			seen = _guardians.watch(_moments, event, _moment_time)
+		&"chat_bubble":
+			seen = event == null and _said_ahead()
 		_:
 			seen = _moments.watch(how, moment(), event, _moment_time, _since_evidence)
 	if seen:

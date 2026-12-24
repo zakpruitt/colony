@@ -286,7 +286,9 @@ func _missed(quest: StringName, skill_index: int) -> void:
 	if skill_index < 0 or skill_index >= skills.size():
 		return
 	var skill: MicroskillDef = Content.microskill(skills[skill_index])
-	var at: Vector2 = _prop_spot() + Vector2(0, -_prop_height(quest) - OVER_PROP)
+	var props: QuestProps = _world.quest_props
+	var top: float = maxf(_prop_height(quest), props.reveal.mark_top(props.party_chamber()))
+	var at: Vector2 = _prop_spot() + Vector2(0, -top - OVER_PROP)
 	_words("Needs %s" % skill.display_name, MISS_COLOUR, MISS_SCALE, MISS_LIFE, at)
 
 
