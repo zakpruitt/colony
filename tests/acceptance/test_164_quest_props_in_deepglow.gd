@@ -115,13 +115,16 @@ static func _count_named(pixels: Dictionary[Vector2i, String], colour: String) -
 
 
 ## The parts [param quest]'s sheet must hold: every look's waiting and done part, a stone's
-## rune overlays and a wanderer's steps.
+## rune overlays, and a wanderer's steps and wave.
 static func _wanted_parts(quest: StringName) -> Array[String]:
 	var extra: Array[StringName] = [QuestLooks.WAITING[quest], QuestLooks.DONE[quest]]
 	if quest == STONE:
 		extra.append_array(QuestProps.RUNES)
 	if quest == WANDERER:
 		extra.append_array(QuestProps.STEPS)
+		for state: StringName in QuestReveal.WAVE:
+			if not extra.has(state):
+				extra.append(state)
 	var wanted: Array[String] = []
 	for look: StringName in QuestLooks.LOOKS[quest]:
 		for state: StringName in extra:

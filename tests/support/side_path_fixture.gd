@@ -344,3 +344,9 @@ func _party_short_of(quest: StringName, area: StringName = &"") -> Simulation:
 				return sim
 	fail_test("no seed has a %s on stages 1 to 3" % quest)
 	return null
+
+
+## Plays [param seconds] of frames.
+func _pass_seconds(seconds: float) -> void:
+	for i: int in roundi(seconds / STEP):
+		_play_frame()

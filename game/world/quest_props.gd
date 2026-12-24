@@ -98,6 +98,8 @@ var work: QuestWorkBar
 
 ## The story of the quest being worked: its poses, its lines and its light.
 var story: QuestStory
+## What a found quest shows round its prop: its light, its stir, its mark and its dressing.
+var reveal: QuestReveal
 
 var _world: World
 var _simulation: Simulation
@@ -148,7 +150,9 @@ func setup(world: World, simulation: Simulation) -> void:
 	add_child(_glints)
 	_glints.setup(world)
 	_empty = QuestProp.new(Vector2i(0, -1), world, _spots, _glints)
-	world.listeners.hear(_on_sim_event, [SimEvent.Kind.QUEST_DONE])
+	reveal = QuestReveal.new()
+	reveal.setup(world, simulation, self)
+	world.listeners.hear(_on_sim_event, [SimEvent.Kind.QUEST_FOUND, SimEvent.Kind.QUEST_DONE])
 	story = QuestStory.new()
 	story.name = "QuestStory"
 	add_child(story)
@@ -222,6 +226,7 @@ static func sheet_of(quest: StringName) -> PixelSheet:
 ## Takes every prop away when the party arrives in another area; [method scan] gives the new
 ## area's chambers theirs.
 func clear() -> void:
+	reveal.clear()
 	for table: Dictionary[Vector2i, QuestProp] in [_props, _done, _dropped]:
 		for key: Vector2i in table.keys():
 			_free(table[key])
@@ -250,7 +255,7 @@ func scan(built: Array[int]) -> void:
 			_done.erase(key)
 			_forget_if_gone(key)
 	for key: Vector2i in _props.keys():
-		if not wanted.has(key) or _props[key].figure.name != String(wanted[key]):
+		if not wanted.has(key) or _props[key].looks.quest != wanted[key]:
 			if _dropped.has(key):
 				_free(_dropped[key])
 			_dropped[key] = _props[key]
@@ -259,6 +264,7 @@ func scan(built: Array[int]) -> void:
 	for key: Vector2i in wanted:
 		if not _props.has(key):
 			_add(key, wanted[key])
+	reveal.scan(_waiting)
 
 
 ## Where hero [param id] is heading this frame: beside the gate for its opener (on the side the
@@ -331,8 +337,9 @@ func _opener_x(gate_x: float) -> float:
 
 ## Lets go of the props taken away this frame, moves the done ones on, has the workers work once
 ## they are at their spots, brings the runes, the bar and a gate's name up to date, and moves the
-## story on.
+## reveal and the story on.
 func animate(delta: float) -> void:
+	reveal.advance(delta)
 	_animate_work(delta)
 	story.advance(delta)
 
@@ -364,7 +371,8 @@ func _animate_work(delta: float) -> void:
 		if story.pose(workers[rank], rank, _work_clock, move):
 			worked.emit(workers[rank])
 	var progress: float = _simulation.expedition.work.progress()
-	_light_runes(working, progress)
+	# A stone being read lights one more rune for each quarter of the work.
+	working.light_runes(mini(floori(progress * RUNES.size()), RUNES.size()))
 	var stands: Vector2 = working.figure.position
 	work.bar_at = Vector2(stands.x - floorf(BAR_SIZE.x / 2.0), stands.y - BAR_RAISE)
 	work.name_at = Vector2(stands.x, work.bar_at.y - NAME_GAP)
@@ -408,23 +416,12 @@ func _face_the_gate() -> void:
 			sprite.set_facing(_waits_way)
 
 
-## A stone being read lights one more rune for each quarter of the work.
-func _light_runes(working: QuestProp, progress: float) -> void:
-	if working.runes == null:
-		return
-	var lit: int = mini(floori(progress * RUNES.size()), RUNES.size())
-	working.runes.visible = lit > 0
-	if lit > 0 and working.runes_lit != lit:
-		working.runes_lit = lit
-		var sheet: PixelSheet = sheet_of(STONE)
-		working.runes.texture = sheet.part(working.looks.part_name(RUNES[lit - 1]))
-
-
 ## The world is catching up on a stall: the story's poses stop and it tells nothing late, and a
 ## wanderer walking off goes at once, as the picture jumps on past it. [World] calls this; nothing
 ## here asks it.
 func catch_up() -> void:
 	story.catch_up()
+	reveal.catch_up()
 	if _done.is_empty():
 		return
 	var gone: Array[Vector2i] = []
@@ -455,7 +452,7 @@ func _advance_done(delta: float) -> void:
 		if shown.since < STAND_SECONDS:
 			continue
 		var walked: float = shown.since - STAND_SECONDS
-		_show_part(shown, STEPS[floori(walked / STEP_SECONDS) % STEPS.size()])
+		shown.show_part(STEPS[floori(walked / STEP_SECONDS) % STEPS.size()])
 		shown.figure.flip_h = shown.way < 0
 		shown.figure.position.x += shown.way * World.WALK_SPEED * delta * GamePace.RATE
 		var x: float = shown.figure.position.x
@@ -468,6 +465,9 @@ func _advance_done(delta: float) -> void:
 
 
 func _on_sim_event(event: SimEvent) -> void:
+	if event.kind == SimEvent.Kind.QUEST_FOUND:
+		reveal.found(event)
+		return
 	if event.kind != SimEvent.Kind.QUEST_DONE:
 		return
 	var ids: Array[StringName] = Content.quest_ids()
@@ -491,7 +491,7 @@ func _on_sim_event(event: SimEvent) -> void:
 	shown.sprite = null
 	if shown.runes != null:
 		shown.runes.visible = false
-	_show_part(shown, QuestLooks.DONE[quest])
+	shown.show_part(QuestLooks.DONE[quest])
 	if quest == WANDERER:
 		if not _world.may_animate(event):
 			_free(shown)  # a late mending: the wanderer has long gone
@@ -548,7 +548,7 @@ func _add(key: Vector2i, quest: StringName) -> void:
 	shown.figure = made
 	shown.top = sheet.pivot.y + 1.0
 	var waiting: StringName = QuestLooks.WAITING.get(quest, &"")
-	_show_part(shown, waiting)
+	shown.show_part(waiting)
 	if quest == STONE:
 		var runes := Sprite2D.new()
 		runes.name = "Runes"
@@ -585,15 +585,6 @@ func _dress(looks: QuestLooks, stands: Vector2) -> Node2D:
 		piece.material = looks.material()
 		holder.add_child(piece)
 	return holder
-
-
-## Shows [param state]'s part of the prop's look.
-func _show_part(shown: QuestProp, state: StringName) -> void:
-	if shown.part == state:
-		return
-	shown.part = state
-	var sheet: PixelSheet = sheet_of(shown.looks.quest)
-	shown.figure.texture = sheet.part(shown.looks.part_name(state))
 
 
 ## Lets the glints forget the tone of the prop under [param key] once no prop stands there.

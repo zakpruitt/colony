@@ -5,7 +5,7 @@ extends Node
 ## spots, and lines from the quest's data ([member QuestDef.lines]) are said at its beats, through
 ## [method World.say_for]:
 ##
-## - plea: the wanderer, as the quest starts, and once as a party that cannot help walks past;
+## - plea: the wanderer, as the party finds it, over the mark that hangs over it then;
 ## - arrive: the lead, as it first reaches its spot;
 ## - work: the workers in turn, as the work passes a third and two thirds;
 ## - watch: one sitting hero, as it passes half;
@@ -90,6 +90,8 @@ var _sparkle_in: float = 0.0
 ## The workers posing now, and the cycles of each one's pose last told as work.
 var _posing: Dictionary[int, bool] = {}
 var _cycles: Dictionary[int, int] = {}
+## Pixels over its head the wanderer's words stand: its mark's height for its plea, 0 after.
+var _lift: float = 0.0
 ## True from a catch-up to the end of the frame: nothing is started in it.
 var _held: bool = false
 var _rng := RandomNumberGenerator.new()
@@ -106,7 +108,7 @@ func setup(world: World, simulation: Simulation, props: QuestProps) -> void:
 	_mend_by(-1)
 	world.listeners.hear(
 		_on_sim_event,
-		[SimEvent.Kind.QUEST_STARTED, SimEvent.Kind.QUEST_MISSED, SimEvent.Kind.QUEST_DONE]
+		[SimEvent.Kind.QUEST_FOUND, SimEvent.Kind.QUEST_STARTED, SimEvent.Kind.QUEST_DONE]
 	)
 
 
@@ -160,6 +162,7 @@ func advance(delta: float) -> void:
 	if _thanks_in >= 0.0:
 		_thanks_in -= delta
 		if _thanks_in < 0.0 and not _held:
+			_lift = 0.0
 			_say_for(_now(), _subject, &"thanks", &"subject", &"")
 	if _light_in >= 0.0:
 		_light_in -= delta
@@ -183,17 +186,24 @@ func catch_up() -> void:
 
 func _on_sim_event(event: SimEvent) -> void:
 	match event.kind:
+		SimEvent.Kind.QUEST_FOUND:
+			if _quest(event.target_id) == QuestProps.WANDERER:
+				_plead(event)
 		SimEvent.Kind.QUEST_STARTED:
 			_begin(_props.party_chamber(), _quest(event.target_id))
 			_mend_by(event.source_id)
-			if _def != null and _def.id == QuestProps.WANDERER:
-				_say_for(event, _subject, &"plea", &"subject", &"")
-		SimEvent.Kind.QUEST_MISSED:
-			if not event.flag and _quest(event.target_id) == QuestProps.WANDERER:
-				_begin(_props.party_chamber(), QuestProps.WANDERER)
-				_say_for(event, _subject, &"plea", &"subject", &"")
 		SimEvent.Kind.QUEST_DONE:
 			_done(event)
+
+
+## The wanderer found says its plea, over the mark that says what it wants.
+func _plead(event: SimEvent) -> void:
+	var key: Vector2i = _simulation.expedition.work.found()
+	if key.y < 0:
+		return
+	_begin(key, QuestProps.WANDERER)
+	_lift = maxf(_props.reveal.mark_top(key) - _props.at(key.x, key.y).top, 0.0)
+	_say_for(event, _subject, &"plea", &"subject", &"")
 
 
 ## The story of [param quest] in chamber [param key] begins, nothing yet told.
@@ -435,8 +445,9 @@ func _quest(index: int) -> StringName:
 	return ids[index] if index >= 0 and index < ids.size() else &""
 
 
-## Where the wanderer speaks from: over its head, wherever it has walked; not finite once gone.
+## Where the wanderer speaks from: over its head (and its mark, for its plea), wherever it has
+## walked; not finite once gone.
 func _subject_point() -> Vector2:
 	if _key.y < 0:
 		return Vector2.INF
-	return _props.at(_key.x, _key.y).head()
+	return _props.at(_key.x, _key.y).head() - Vector2(0.0, _lift)

@@ -5,6 +5,9 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **`World.effects_layer` holds only passing effects.** Specs 010 and 024 check it has no children after a
   few quiet seconds, so a node that stays (marks, overlays) goes beside it in the `World`, at
   `World.EFFECTS_Z` with `z_as_relative = false`, not inside it.
+  The one exception is a found quest (`FxQuest`, the pool's `quest_reveal` budget): its light, its mark and its
+  dressing stay on the layer for as long as the quest waits or is worked. A test that wants the layer empty
+  counts them out, or has no found quest on its stage.
 
 - **A room on screen is not its rectangle** (spec 100). On a winding stage each room is drawn cut to a
   `RoomShape`: only the lowest 4 rows of `LabyrinthChamber.rect` are sure to be open, and tiles above the
@@ -87,3 +90,7 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   takes the area's light from `MonsterBody.light`. A change of colour handed only to the figure
   leaves those bits as they were: give `CharacterSprite.monster` a material too, as
   `ChampionMark.life_look` does, and look at a scripted monster (a Deep Horror, not an Ogre).
+- **Do not tell a node by its name.** Godot renames the second of two siblings added under one name, so a
+  scan that asks `figure.name == quest` finds the second Locked Chest of a stage changed at every scan and
+  makes it again four times a second, which stops whatever was playing on it. Compare the record's own
+  field (`QuestProp.looks.quest`).

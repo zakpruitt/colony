@@ -458,7 +458,7 @@ func test_r7_a_run_without_quests_is_unchanged() -> void:
 
 
 func test_r8_the_game_plays_it() -> void:
-	# The game's stages are winding ones; a wanderer's quest speaks as it begins. Of twelve games'
+	# The game's stages are winding ones; a wanderer's quest speaks as it is found. Of twelve games'
 	# rooms, the one the party has the least way through, where its line stands closest.
 	var seed_value: int = 0
 	var at := Vector2i(0, -1)
@@ -577,7 +577,8 @@ func _play_through(main: Main, at: Vector2i, able: bool) -> void:
 			assert_false(main.world.quest_stage.is_working(), "%s: nobody works yet" % what)
 			for hero: Hero in main.simulation.party.heroes:
 				assert_false(main.world.quest_stage.sits(hero.id), "%s: nobody sits yet" % what)
-			assert_false(_wanderer_speaks(main), "%s: no line said yet" % what)
+		if told.is_empty():
+			assert_false(_wanderer_speaks(main), "%s: no line said before the find" % what)
 		callouts = maxi(callouts, main.world.fx.count(&"quest_callout"))
 		words = maxi(words, main.world.fx.count(&"quest_text"))
 		spoken = spoken or _wanderer_speaks(main)
@@ -604,7 +605,7 @@ func _play_through(main: Main, at: Vector2i, able: bool) -> void:
 	assert_eq(callouts, 1 if able else 0, "%s: one callout a worker" % what)
 	assert_eq(words, 1, "%s: its words, once" % what)
 	assert_eq(lead_spoke, able, "%s: the lead speaks at its work" % what)
-	assert_true(spoken, "%s: the wanderer speaks once it begins" % what)
+	assert_true(spoken, "%s: the wanderer speaks once it is found" % what)
 	var about: int = 0
 	for line: String in main.hud.journal.lines().slice(lines_before):
 		about += int(line.to_lower().contains("wanderer"))
