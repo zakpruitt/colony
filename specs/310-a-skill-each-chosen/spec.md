@@ -41,8 +41,12 @@ chooses is the next spec's.
 - **R6. In the hash only when chosen.** A hero's skill is in the state hash only when it is not the
   natural one.
 - **R7. The game about as long as it was.** Over seeds 1 to 3 of `python tools/dev.py sim
-  --minutes=1200 --winding --travel --buy-upgrades --spend-talents` no milestone of the summary moves
-  by more than 3 % from the unchanged code (the pull request gives both sets of numbers).
+  --minutes=1200 --winding --travel --buy-upgrades --spend-talents`, on the mean of the three seeds,
+  no area's opening, guardian's fall or level milestone moves by more than 4 % from the unchanged
+  code, and no other milestone (an upgrade maxed) by more than 10 %. The default party of four now
+  carries no Trapspotter, so its tripwires spring and its hidden cracks stay shut: that is the mix the
+  player is given to change, and the caches a headless run opens fall with it. The pull request gives
+  each seed's numbers, before and after, and the caches opened; `docs/balance.md` gets the run.
 - **R8. The game plays it.** With no new window, the running game shows a hero whose skill was changed
   by the command truly wherever a skill is shown or asked today: the Hero page's Skills column (one
   card, the held skill), the frame's tag, the goal for the next skill to be learned, "Learned <skill>",
@@ -129,7 +133,7 @@ For Zak's playtest: nothing yet to click; the next spec's window.
   proves; the pull request lists each and why (`grep -rln "microskill" tests tools` and the lists of
   saved keys in `test_014` and `test_093` are where to look)
 - `tools/godot/` only if the headless player must follow
-- `docs/wiki/heroes.html`, `docs/architecture.md`, `docs/guides/simulation.md`
+- `docs/wiki/heroes.html`, `docs/architecture.md`, `docs/guides/simulation.md`, `docs/balance.md`
 
 Specs 309 (`QuestWork.meet`, the walk to a quest, a new kind on `SimEvent`) and 311 (`ChamberRules`,
 `QuestWork.step`'s reward, a new field on `SimEvent`) run beside this one: expect to rebase.
