@@ -19,6 +19,8 @@ const WALK_TICKS: int = 200
 ## The room of the quest played, as Vector2i(stage, chamber index).
 var _room: Vector2i = Vector2i(0, -1)
 var _bubbles: SpeechBubbles
+## Whether the moment last played put up "A GRAND QUEST".
+var _grand_seen: bool = false
 
 
 func after_each() -> void:
@@ -47,6 +49,22 @@ func _walk_up_to(quest: StringName, able: bool = true) -> bool:
 	return true
 
 
+## [method _walk_up_to], the room on its next visit whose [param quest] is of [param size]; before
+## the party has found it, so the find tells of that size.
+func _walk_up_to_sized(quest: StringName, size: QuestDef.Size, able: bool = true) -> bool:
+	if not _walk_up_to(quest, able):
+		return false
+	var held: Chambers = _sim.expedition.chambers
+	var room: ChamberState = held.kept(_room.x, _room.y)
+	held._records[_room] = room
+	for visit: int in 40000:
+		room.visit = visit
+		if held.quest_size(_room.x, _room.y) == size and held.quest_in(_room.x, _room.y) == quest:
+			return true
+	fail_test("no visit holds a %s of size %d" % [quest, size])
+	return false
+
+
 ## Every hero of [param sim] holding [param skill] holds another.
 func _take_skill(sim: Simulation, skill: StringName) -> void:
 	for hero: Hero in sim.party.heroes:
@@ -64,6 +82,19 @@ func _prop() -> QuestProp:
 
 func _light() -> FxQuest.Light:
 	return _reveal().light_at(_room)
+
+
+func _dressing() -> FxQuest.Dressing:
+	return _reveal().dressing_at(_room)
+
+
+## The "A GRAND QUEST" showing, or null.
+func _grand_words() -> FxText:
+	for node: Node2D in _world.fx.nodes(&"quest_text"):
+		var text := node as FxText
+		if text != null and text.text == QuestEffects.GRAND_WORDS:
+			return text
+	return null
 
 
 func _mark() -> FxQuest.Mark:
@@ -294,6 +325,113 @@ func test_r3_the_mark_says_what_it_wants() -> void:
 	assert_false(_world.fx.has(grey), "gone with its stage")
 
 
+# --- R4 ------------------------------------------------------------------------
+
+
+func test_r4_fine_and_grand_are_dressed() -> void:
+	FxMove.recording = true
+	var plain: float = 0.0
+	for size: QuestDef.Size in [QuestDef.Size.PLAIN, QuestDef.Size.FINE, QuestDef.Size.GRAND]:
+		if not _walk_up_to_sized(&"stuck_door", size):
+			return
+		_play_frame(false)
+		assert_null(_dressing(), "size %d: nothing before the find" % size)
+		assert_true(_play_until(SimEvent.Kind.QUEST_FOUND, 10), "size %d is found" % size)
+		var dressing: FxQuest.Dressing = _dressing()
+		var light: FxQuest.Light = _light()
+		var gold: Color = Deepglow.colour(&"gold")
+		if size == QuestDef.Size.PLAIN:
+			plain = light.full
+			assert_null(dressing, "a plain one wears nothing")
+			assert_ne(light.colour, gold, "and is lit in its own colour")
+		elif size == QuestDef.Size.FINE:
+			assert_not_null(dressing, "a fine one is dressed")
+			assert_almost_eq(light.full, plain * 4.0 / 3.0, 0.5, "its pool a third wider")
+			assert_ne(light.colour, gold, "in its own colour")
+			assert_eq(dressing.colour, Deepglow.colour(&"bone"), "its glints pale")
+			assert_false(dressing.ringed, "with no ring")
+			assert_gt(dressing.spots.size(), 1, "on its edge")
+		else:
+			assert_not_null(dressing, "a grand one is dressed")
+			assert_almost_eq(light.full, plain * 5.0 / 3.0, 0.5, "its pool two thirds wider")
+			assert_eq(light.colour, gold, "in gold")
+			assert_eq(dressing.colour, gold, "its glints gold")
+			assert_true(dressing.ringed, "with its ring")
+			_pass_seconds(0.5)
+			await _frames()
+			var first: Array = dressing.strokes.duplicate()
+			assert_gt(first.size(), FxQuest.Dressing.MOTES / 2, "motes are painted")
+			_pass_seconds(0.5)
+			await _frames()
+			assert_ne(first, dressing.strokes, "and go round")
+		assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, WALK_TICKS), "size %d begins" % size)
+		assert_same(_dressing(), dressing, "size %d: worn while worked" % size)
+		assert_true(_play_until(SimEvent.Kind.QUEST_DONE, 900), "size %d is done" % size)
+		assert_null(_dressing(), "size %d: put off once done" % size)
+		_world.free()
+		_fx.free()
+
+
+# --- R5 ------------------------------------------------------------------------
+
+
+func test_r5_a_grand_quest_is_announced() -> void:
+	var callouts: Dictionary[QuestDef.Size, String] = {
+		QuestDef.Size.PLAIN: "QUEST!",
+		QuestDef.Size.FINE: "FINE QUEST!",
+		QuestDef.Size.GRAND: "GRAND QUEST!",
+	}
+	for size: QuestDef.Size in callouts:
+		if not _walk_up_to_sized(CHEST, size):
+			return
+		assert_true(_play_until(SimEvent.Kind.QUEST_FOUND, 10), "size %d is found" % size)
+		var words: FxText = _grand_words()
+		assert_eq(words != null, size == QuestDef.Size.GRAND, "size %d: announced if grand" % size)
+		if words != null:
+			assert_eq(words.text, "A GRAND QUEST", "in those words")
+			assert_true(_fx.quest_effects.big_words.showing.has(words), "a big word")
+			var others: Array[Rect2] = []
+			for word: FxText in _fx.quest_effects.big_words.showing:
+				if word != words:
+					others.append(word.rect())
+			for box: Rect2 in others:
+				assert_false(box.intersects(words.rect()), "clear of the others")
+		assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, WALK_TICKS), "size %d begins" % size)
+		var said: Array[String] = []
+		for node: Node2D in _world.fx.nodes(QuestEffects.CALLOUT_BUDGET):
+			said.append((node as FxText).text)
+		assert_gt(said.size(), 0, "size %d: called out" % size)
+		for word: String in said:
+			assert_eq(word, callouts[size], "size %d: by its size" % size)
+		_world.free()
+		_fx.free()
+	# One nobody can do is not announced, though it is dressed.
+	if not _walk_up_to_sized(CHEST, QuestDef.Size.GRAND, false):
+		return
+	assert_true(_play_until(SimEvent.Kind.QUEST_FOUND, 10), "a grand one nobody can do")
+	assert_null(_grand_words(), "is not announced")
+	assert_not_null(_dressing(), "though it is dressed")
+	_world.free()
+	_fx.free()
+	# With a stable stage's words up, both are read.
+	if not _walk_up_to_sized(CHEST, QuestDef.Size.GRAND):
+		return
+	_play_frame(false)
+	var banner: FxText = _fx.new_text(&"banner")
+	banner.text = "MOSSY HOLLOW 2 STABLE"
+	banner.scale_factor = 2
+	banner.life = 5.0
+	banner.on_screen = true
+	banner.screen_offset = Vector2(0, -QuestEffects.GRAND_RAISE)
+	banner.start(_fx.screen_middle(banner.screen_offset))
+	_fx.show_text(banner)
+	_fx.quest_effects.big_words.add(banner)
+	assert_true(_play_until(SimEvent.Kind.QUEST_FOUND, 10), "found under a banner")
+	for i: int in 30:
+		_play_frame()
+		assert_false(_grand_words().rect().intersects(banner.rect()), "clear of the banner")
+
+
 # --- R6 ------------------------------------------------------------------------
 
 
@@ -392,8 +530,11 @@ func _play_moment(showcase: Showcase, wanted: StringName) -> Array[SimEvent.Kind
 	var hear: Callable = func(event: SimEvent) -> void: told.append(event.kind)
 	showcase.main.world.sim_event.connect(hear)
 	showcase.skip_to(wanted)
+	_grand_seen = false
 	for i: int in 1200:
 		showcase.advance(STEP)
+		for word: FxText in showcase.main.effects.numbers.big_words.showing:
+			_grand_seen = _grand_seen or word.text == QuestEffects.GRAND_WORDS
 		var seen: bool = showcase.evidence.get(wanted, false)
 		if seen or showcase.moment() != wanted:
 			break
@@ -411,6 +552,11 @@ func test_r7_the_showcase_shows_it() -> void:
 		told = _play_moment(showcase, other)
 		assert_has(told, SimEvent.Kind.QUEST_FOUND, "%s from the find" % other)
 		assert_has(told, SimEvent.Kind.QUEST_DONE, "%s to its end" % other)
+	assert_has(Showcase.names(), &"quest_grand", "a grand chest")
+	told = _play_moment(showcase, &"quest_grand")
+	assert_has(told, SimEvent.Kind.QUEST_FOUND, "the grand chest from its find")
+	assert_has(told, SimEvent.Kind.QUEST_DONE, "and to its end")
+	assert_true(_grand_seen, "A GRAND QUEST was up")
 	assert_has(Showcase.names(), &"quest_missed", "a quest nobody can do")
 	told = _play_moment(showcase, &"quest_missed")
 	assert_has(told, SimEvent.Kind.QUEST_FOUND, "begun at the find")

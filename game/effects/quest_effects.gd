@@ -20,6 +20,14 @@ extends Node
 
 ## The word over a hero who takes on a quest or a gate, and its colour.
 const CALLOUT: String = "QUEST!"
+## The same by the quest's size ([enum QuestDef.Size]).
+const CALLOUTS: Array[String] = [CALLOUT, "FINE QUEST!", "GRAND QUEST!"]
+## What the find of a grand quest somebody can do says, how large, how far above the middle of the
+## screen and for how long.
+const GRAND_WORDS: String = "A GRAND QUEST"
+const GRAND_SCALE: int = 3
+const GRAND_RAISE: float = 92.0
+const GRAND_LIFE: float = 1.8
 const CALLOUT_COLOUR: StringName = UiColours.GOLD
 const CALLOUT_SCALE: int = 2
 ## Its pop: from [constant CALLOUT_FROM] of its size to [constant CALLOUT_PEAK] and back to its
@@ -119,6 +127,7 @@ func setup(world: World, simulation: Simulation) -> void:
 	_world.listeners.hear(
 		_on_sim_event,
 		[
+			SimEvent.Kind.QUEST_FOUND,
 			SimEvent.Kind.QUEST_STARTED,
 			SimEvent.Kind.GATE_STARTED,
 			SimEvent.Kind.QUEST_DONE,
@@ -142,9 +151,12 @@ func _on_sim_event(event: SimEvent) -> void:
 	if _world.quest_props == null or not _world.may_animate(event):
 		return
 	match event.kind:
+		SimEvent.Kind.QUEST_FOUND:
+			if event.flag and event.grade == QuestDef.Size.GRAND:
+				_grand()
 		SimEvent.Kind.QUEST_STARTED:
 			for id: int in QuestWork.workers(_simulation.expedition):
-				_call_out(id)
+				_call_out(id, CALLOUTS[event.grade])
 		SimEvent.Kind.GATE_STARTED:
 			_call_out(event.source_id)
 		SimEvent.Kind.QUEST_DONE:
@@ -160,6 +172,39 @@ func _on_sim_event(event: SimEvent) -> void:
 			_sealed(event.target_id, event.amount)
 		SimEvent.Kind.CACHE_OPENED:
 			_cache_opened(event.amount)
+
+
+## A GRAND QUEST, in gold high on the screen, over any big word already fixed there.
+func _grand() -> void:
+	var text := FxText.new()
+	text.name = "GrandQuest"
+	text.kind = &"banner"
+	text.text = GRAND_WORDS
+	text.color = UiColours.colour(UiColours.GOLD)
+	text.scale_factor = GRAND_SCALE
+	text.outline = true
+	text.z_index = 3
+	text.life = GRAND_LIFE
+	text.on_screen = true
+	text.screen_offset = Vector2(0, -GRAND_RAISE)
+	text.follow = _keep_grand
+	text.start(Vector2.ZERO)
+	if not _world.fx.add(text, &"quest_text"):
+		return
+	var others: Array[FxText] = big_words.showing.duplicate()
+	big_words.add(text)
+	big_words.settle()
+	for word: FxText in others:
+		if word.on_screen and word.rect().intersects(text.rect()):
+			text.screen_offset.y -= text.rect().end.y - word.rect().position.y + BigWords.GAP
+			big_words.settle()
+
+
+## Keeps the grand quest's words at their place on the screen as the camera moves.
+func _keep_grand(text: FxText) -> bool:
+	text.jolt = _world.camera.offset if _world.camera != null else Vector2.ZERO
+	big_words.settle()
+	return true
 
 
 ## [param quest] is done by [param opener], its lead.
@@ -328,7 +373,7 @@ func _learned(hero_id: int, skill_index: int) -> void:
 
 ## "QUEST!" pops over hero [param hero_id], who takes something on; one already there starts
 ## again.
-func _call_out(hero_id: int) -> void:
+func _call_out(hero_id: int, words: String = CALLOUT) -> void:
 	var sprite: CharacterSprite = _world.character(hero_id)
 	if sprite == null:
 		return
@@ -339,7 +384,7 @@ func _call_out(hero_id: int) -> void:
 	var text := FxText.new()
 	text.name = "QuestCallout"
 	text.kind = &"callout"
-	text.text = CALLOUT
+	text.text = words
 	text.color = UiColours.colour(CALLOUT_COLOUR)
 	text.scale_factor = CALLOUT_SCALE
 	text.outline = true

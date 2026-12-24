@@ -2251,6 +2251,12 @@ no decoration stands on a prop or its dressing.
     a living hero has it and grey with a bar while none has, from the find until the work starts and
     over a passed quest for as long as it waits. `QuestReveal.mark_top` is how high it reaches: words
     from the prop start over it.
+  - A fine or a grand quest (`Chambers.quest_size`, so a passed or a loaded one shows it too) wears
+    `FxQuest.Dressing` until it is done: pale glints on its edge and a pool a third wider, or gold
+    glints, a ring of gold motes and a gold pool two thirds wider. `QuestEffects` reads the size
+    from the event (`SimEvent.grade`): the find of a grand one somebody can do puts up
+    `A GRAND QUEST`, fixed to the screen and a big word (`BigWords`), and the callouts say
+    `FINE QUEST!` or `GRAND QUEST!`.
   - The stir, once, at a `QUEST_FOUND` that may animate, at most `STIR_SECONDS`: the prop's
     `shift`, `light_runes` or `show_part`, a glint run along it (`FxQuest.Run`) or a door's dust. Its
     waiting glint is hushed meanwhile (`PropGlints.hush`). It ends with the walk or a catch-up.
@@ -2287,7 +2293,7 @@ catches up) plays each quest as a short story.
   spark where a wire was, dust at a stuck door's foot at each shove, all in `World.fx`'s quest
   budget.
 - **The callout** (`QuestEffects`, spec 108): on `QUEST_STARTED` each of `QuestWork.workers`, and
-  on `GATE_STARTED` the opener, gets `QuestEffects.CALLOUT` in `CALLOUT_COLOUR`, outlined, at 2x,
+  on `GATE_STARTED` the opener, gets `QuestEffects.CALLOUT` (a quest's, the one of its size in `CALLOUTS`) in `CALLOUT_COLOUR`, outlined, at 2x,
   under the pool's `quest_callout` budget. It pops by its scale (`FxText.grow_*`: 0.6, 1.25, 1 over
   0.15 s), holds 0.9 s drifting 4 pixels and blinks out, gone before the lead's `arrive` line. It
   follows its hero's feet (`_keep_over_hero`) and keeps clear (`_stack`, giving it an

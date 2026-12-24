@@ -32,6 +32,7 @@ const QUEST_OF: Dictionary[StringName, StringName] = {
 	&"quest_door": &"stuck_door",
 	&"quest_stone": &"rune_stone",
 	&"quest_wire": &"tripwire",
+	&"quest_grand": &"locked_chest",
 	&"two_clerics": &"hurt_wanderer",
 	&"quest_missed": &"locked_chest",
 	&"tripwire_sprung": &"tripwire",
@@ -46,8 +47,10 @@ const QUEST_SEARCH: int = 40
 const QUEST_WORK_LEFT: float = 4.0
 ## The moments in which every hero can do every quest; in the others the rogue cannot.
 const QUESTS_DONE: Array[StringName] = [
-	&"quest_chest", &"quest_door", &"quest_stone", &"quest_wire", &"two_clerics"
+	&"quest_chest", &"quest_door", &"quest_stone", &"quest_wire", &"quest_grand", &"two_clerics"
 ]
+## The most visits looked ahead for a grand quest: one in some thousand is a grand chest.
+const GRAND_VISITS: int = 40000
 ## The rogue's id, and the level it learns its microskill at.
 const ROGUE: int = 2
 ## The hero that falls in the camp moment's fight (the mage) and gets up at the camp.
@@ -896,8 +899,24 @@ func _cut_to_quest(quest: StringName) -> void:
 			settle_now()
 			if sim.expedition.chambers.quest_in(depth, found.index) != quest:
 				continue
+			if _moment == &"quest_grand":
+				_bring_grand(depth, found.index, quest)
 			stand_before(found.index, QUEST_APPROACH)
 			return
+
+
+## Puts that chamber on its next visit whose quest is [param quest] and grand.
+func _bring_grand(depth: int, index: int, quest: StringName) -> void:
+	var held: Chambers = main.simulation.expedition.chambers
+	var room: ChamberState = held.kept(depth, index)
+	held._records[Vector2i(depth, index)] = room
+	room.cleared_tick = -1
+	room.missed = false
+	for visit: int in range(room.visit, room.visit + GRAND_VISITS):
+		room.visit = visit
+		if held.quest_size(depth, index) == QuestDef.Size.GRAND:
+			if held.quest_in(depth, index) == quest:
+				return
 
 
 ## Stands the party [param back] tiles of course before chamber [param index] of its stage,

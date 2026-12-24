@@ -21,8 +21,7 @@ class Shown:
 	var key: Vector2i
 	var prop: QuestProp
 	var skill: StringName
-	## The quest's size: 0 plain, 1 fine, 2 grand.
-	var grade: int = 0
+	var grade: QuestDef.Size = QuestDef.Size.PLAIN
 	## Whether its light and its mark are out, and each while the pool holds it.
 	var lit: bool = false
 	var marked: bool = false
@@ -55,7 +54,7 @@ const THUMPS: Array[float] = [0.15, 0.6]
 const THUMP_STEP: float = 0.05
 const THUMP: Array[Vector2] = [Vector2(2, 0), Vector2(-1, 0), Vector2(1, 0)]
 ## The dust a thump shakes from a door's top.
-const DUST: int = 7
+const DUST: int = 14
 const DUST_GRAVITY: float = 90.0
 ## When a chest's glint and a wire's set off, and the seconds each takes.
 const LID_GLINT: Vector2 = Vector2(0.72, 0.36)
@@ -73,6 +72,9 @@ const WAVE_AT: Array[float] = [0.08, 0.24, 0.38, 0.52, 0.66, 0.8, 0.94]
 const WAVE: Array[StringName] = [
 	&"look", &"wave_1", &"wave_0", &"wave_1", &"wave_0", &"wave_1", &"look"
 ]
+## Where the wanderer's hand is, from its foot, at the bottom and the top of a wave.
+const HAND_LOW: Vector2 = Vector2(7, -12)
+const HAND_HIGH: Vector2 = Vector2(6, -17)
 
 var _world: World
 var _simulation: Simulation
@@ -213,11 +215,12 @@ func _show(key: Vector2i) -> void:
 	var shown := Shown.new()
 	shown.key = key
 	shown.prop = prop
+	shown.grade = _simulation.expedition.chambers.quest_size(key.x, key.y)
 	shown.skill = Content.quest(prop.looks.quest).microskill
 	_shown[key] = shown
 	var worked: bool = _simulation.expedition.work.quest() != &"" and _props.party_chamber() == key
 	_mark(shown, not worked)
-	if shown.grade > 0:
+	if shown.grade != QuestDef.Size.PLAIN:
 		shown.dressing = _dress(shown)
 
 
@@ -275,8 +278,8 @@ func _dress(shown: Shown) -> FxQuest.Dressing:
 	var dressing := FxQuest.Dressing.new()
 	dressing.position = shown.prop.spot()
 	dressing.shape = shown.prop.shape()
-	dressing.ringed = shown.grade > 1
-	var gold: bool = shown.grade > 1
+	var gold: bool = shown.grade == QuestDef.Size.GRAND
+	dressing.ringed = gold
 	dressing.colour = Deepglow.colour(&"gold" if gold else &"bone")
 	dressing.hot = Deepglow.colour(&"gold_hot" if gold else &"white")
 	_rng.seed = hash([&"quest_reveal", shown.key.x, shown.key.y])
@@ -294,7 +297,7 @@ func _dress(shown: Shown) -> FxQuest.Dressing:
 
 ## The colours of [param shown]'s light: a grand quest's is gold, any other's its prop's own.
 func _tone(shown: Shown) -> DeepglowTone:
-	if shown.grade < 2:
+	if shown.grade != QuestDef.Size.GRAND:
 		return shown.prop.looks.glint_tone()
 	var gold := DeepglowTone.new()
 	gold.colour = Deepglow.colour(&"gold")
@@ -336,6 +339,9 @@ func _stir(shown: Shown, delta: float) -> void:
 			var moment: int = _last_before(shown.stir, WAVE_AT)
 			if moment >= 0:
 				prop.show_part(WAVE[moment])
+				if shown.told <= moment:
+					shown.told = moment + 1
+					_streak(shown, WAVE[moment])
 
 
 ## Ends [param shown]'s stir: the prop stands as it waits.
@@ -387,6 +393,21 @@ func _run_along(shown: Shown, row: int, seconds: float) -> void:
 	_world.fx.add(run, BUDGET)
 
 
+## A streak of light follows the wanderer's hand to where [param part] has it.
+func _streak(shown: Shown, part: StringName) -> void:
+	if part != &"wave_0" and part != &"wave_1":
+		return
+	var up: bool = part == &"wave_1"
+	var side := Vector2(-1 if shown.prop.looks.mirrored else 1, 1)
+	var run := FxQuest.Run.new()
+	run.position = shown.prop.spot()
+	run.from = (HAND_LOW if up else HAND_HIGH) * side
+	run.to = (HAND_HIGH if up else HAND_LOW) * side
+	run.life = WAVE_AT[2] - WAVE_AT[1]
+	run.colour = shown.prop.looks.glint_tone().hot
+	_world.fx.add(run, BUDGET)
+
+
 ## Dust falls from the top of a door thumped from behind.
 func _shake_dust(shown: Shown) -> void:
 	var light: DeepglowTone = shown.prop.looks.glint_tone()
@@ -398,11 +419,11 @@ func _shake_dust(shown: Shown) -> void:
 		mote.kind = &"reveal_dust"
 		if not _world.fx.add(mote, &"quest"):
 			return
-		mote.color = light.colour if i % 3 == 0 else light.dim
-		mote.size = 1 + i % 2
+		mote.color = light.hot if i % 3 == 0 else light.colour
+		mote.size = 1 + mini(i % 3, 1)
 		mote.gravity = DUST_GRAVITY
-		mote.velocity = Vector2(_rng.randf_range(-7.0, 7.0), _rng.randf_range(0.0, 14.0))
-		mote.life = _rng.randf_range(0.4, 0.65)
+		mote.velocity = Vector2(_rng.randf_range(-7.0, 7.0), _rng.randf_range(-6.0, 34.0))
+		mote.life = _rng.randf_range(0.5, 0.8)
 		mote.floor_y = feet.y
 		mote.bounce = 0.0
 		var x: float = _rng.randf_range(runs[0].x, runs[runs.size() - 1].y)
