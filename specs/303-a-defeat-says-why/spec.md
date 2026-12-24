@@ -29,9 +29,12 @@ says which it was, and how close it came, everywhere it tells a defeat. No rule 
   either kind of defeat.
 - **R4. Everywhere a defeat is told.** The journal's line, the place plate's line while the party
   regroups (`Out of time! Regrouping` in place of `Chased home! Regrouping`), the guardian's goal row
-  (`Out of time, 23% left. Trying again in 4:10, or a level sooner`, no wider than today's line; after
+  (`Out of time, 23% left. Trying again in 4:10, or a level sooner`, `<1% left` below one in a hundred,
+  no wider than today's line at any share; after
   time away too, as the guardian's wariness keeps the share of the loss it came from) and the
   away report's count of wipes (so many of them out of time, when any were) say it the same way.
+  The place plate says it whenever the party is down after such a fight, heard or not (a game that
+  wakes from time away with the party down).
 - **R5. The words on the world keep their weight.** The big `WIPED` over the fallen party reads
   `OUT OF TIME` after a fight lost to the limit, drawn and timed as `WIPED` is.
 - **R6. The wiki says so.** `docs/wiki/combat.html` and `docs/wiki/loop.html`, where they tell a defeat.
@@ -74,7 +77,8 @@ For Zak's playtest: whether "more damage wins this" is the right advice in his o
 
 - `sim/expedition/expedition.gd` (the wipe's event only), `sim/sim_event.gd` (its comment),
   `sim/expedition/guardian_wariness.gd` (the share of the loss kept, outside `hash_parts` and unsaved like
-  the rest of it)
+  the rest of it), and a new small class under `sim/expedition/` if the last wipe's kind and share are
+  kept for the views (unhashed, unsaved), with the few lines in `expedition.gd` that fill it
 - `game/hud/defeat_note.gd`, `game/hud/journal.gd`, `game/hud/goals.gd`, `game/hud/hud.gd` (the place
   plate's line only), `game/hud/away_story.gd`, `game/save/away_replay.gd`, `game/save/away_report.gd` (one count), `game/ui/windows/away_window.gd`,
   `game/world/fallen_party.gd` and `game/effects/loop_beats.gd` (whichever draws `WIPED`), and a new
