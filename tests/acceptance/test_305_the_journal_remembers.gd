@@ -253,19 +253,19 @@ func test_r3_the_time_away_is_one_line() -> void:
 	report.depth_after = 3
 	report.levels_gained = {0: 0, 1: 0}
 	report.kills = 40
-	assert_eq(Journal.away_line(report), "Away 3h 12m", "nothing counted")
+	assert_eq(AwayLine.words(report), "Away 3h 12m", "nothing counted")
 	report.levels_gained = {0: 1, 1: 0}
-	assert_eq(Journal.away_line(report), "Away 3h 12m: 1 level", "one level")
+	assert_eq(AwayLine.words(report), "Away 3h 12m: 1 level", "one level")
 	report.levels_gained = {0: 1, 1: 1}
 	report.guardians_slain = 1
 	report.depth_after = 17
 	var all: String = "Away 3h 12m: Mossy Hollow 3 to 17, 1 guardian, 2 levels"
-	assert_eq(Journal.away_line(report), all, "the place, the guardians, the levels")
+	assert_eq(AwayLine.words(report), all, "the place, the guardians, the levels")
 	report.guardians_slain = 2
 	report.area_after = &"claypits"
 	report.depth_after = 3
 	var moved: String = "Away 3h 12m: %s, 2 guardians, 2 levels" % AwayStory.where(report)
-	assert_eq(Journal.away_line(report), moved, "another area at the same stage is a move")
+	assert_eq(AwayLine.words(report), moved, "another area at the same stage is a move")
 
 	# A load after an hour.
 	_write_save(_three())
@@ -318,10 +318,13 @@ func test_r3_asleep_with_the_game_open() -> void:
 
 
 func test_r4_an_older_day_reads_as_older() -> void:
-	_write_save(_three())
+	var kept: Array = _three()
+	kept.append(_saved_line("6:00", "First glowcaps, from Mossy Hollow", "gold"))
+	kept.append(_saved_line("131:12:40", "Passed a Rune Stone: " + "needs ".repeat(12), "soft"))
+	_write_save(kept)
 	var main: Main = _open_with_no_time_away()
 	var view: JournalView = _journal_view_of(main)
-	assert_eq(main.hud.journal.count(), 3, "setup: kept lines")
+	assert_eq(main.hud.journal.count(), 5, "setup: kept lines")
 	assert_false(view.earlier.visible, "only kept lines: no rule")
 	var sentences: Array[StringName] = [&"soft", &"faint", &"soft"]
 	for i: int in 3:
@@ -329,6 +332,7 @@ func test_r4_an_older_day_reads_as_older() -> void:
 	assert_eq(view.marker(0).color, UiColours.colour(&"knight"), "a class keeps its colour")
 	assert_eq(view.marker(1).color, UiColours.colour(&"faint"), "a loss's mark, dim")
 	assert_eq(view.marker(2).color, UiColours.colour(&"soft"), "any other's, dim")
+	assert_eq(view.marker(3).color, UiColours.colour(&"gold_dim"), "a gain's mark, dim gold")
 
 	var journal: Journal = main.hud.journal
 	journal.announce("The party looks about")
@@ -352,6 +356,12 @@ func test_r4_an_older_day_reads_as_older() -> void:
 	assert_gte(between.position.y, view.row(1).get_global_rect().end.y, "under the new lines")
 	assert_lte(between.end.y, view.row(2).get_global_rect().position.y, "over the kept ones")
 	assert_false(view.rule_above(2).visible, "in the hairline's place")
+	for i: int in journal.count():
+		var time: Label = view.time_label(i)
+		var said: Label = view.sentence_label(i)
+		var clock_from: float = time.get_global_rect().end.x - WindowText.ink(time)
+		var words_end: float = said.global_position.x + WindowText.ink(said)
+		assert_gte(clock_from - words_end, float(JournalView.TIME_GAP), "%d: a gap to its time" % i)
 	# The wheel stops at rows' tops.
 	var fall: float = view.row(4).global_position.y - view.row(0).global_position.y
 	assert_eq(fall, 5.0 * JournalView.ROW_PITCH, "the word takes a whole row")

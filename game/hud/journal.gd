@@ -28,7 +28,8 @@ extends Node
 ##
 ## The lines outlive the game's closing and a sleep: [method to_save] gives them as plain values and
 ## [method restore] takes them back as kept lines, those from [method older_from] on, which the
-## window shows as an older day's. The time away between is one line ([method write_away]).
+## window shows as an older day's. The time away between is one line ([method write_away], in
+## [AwayLine]'s words).
 ##
 ## A line has a colour by what it tells ([method tone_of], [constant TONES]): gold for a gain,
 ## [code]soft[/code] for a loss or a miss, whose words say so, [code]bone[/code] for any other.
@@ -247,38 +248,10 @@ func restore(saved: Variant) -> void:
 	written.emit()
 
 
-## [param saved] ([method to_save]'s) without its newest line that says [param words].
-static func without(saved: Array, words: String) -> Array:
-	var left: Array = saved.duplicate()
-	for i: int in left.size():
-		var line: Dictionary = left[i]
-		if line[WORDS_KEY] == words:
-			left.remove_at(i)
-			break
-	return left
-
-
 ## Writes the line for the time away [param report] tells of, without showing it in the ticker.
 func write_away(report: AwayReport) -> void:
-	_keep(away_line(report), _simulation.tick, UiColours.BONE)
+	_keep(AwayLine.words(report), _simulation.tick, UiColours.BONE)
 	written.emit()
-
-
-## What the time away comes to, the time and the place in the report's words: [code]Away 3h 12m:
-## Mossy Hollow 3 to 17, 1 guardian, 2 levels[/code], each part only when there is something to say.
-static func away_line(report: AwayReport) -> String:
-	var parts: PackedStringArray = []
-	if report.area_after != report.area_before or report.depth_after != report.depth_before:
-		parts.append(AwayStory.where(report))
-	if report.guardians_slain > 0:
-		parts.append(_counted(report.guardians_slain, "guardian"))
-	var levels: int = 0
-	for hero_id: int in report.levels_gained:
-		levels += report.levels_gained[hero_id]
-	if levels > 0:
-		parts.append(_counted(levels, "level"))
-	var away: String = "Away %s" % AwayStory.duration(report.seconds)
-	return away if parts.is_empty() else "%s: %s" % [away, ", ".join(parts)]
 
 
 ## The sentence in the ticker, or "" when nothing is showing.
@@ -387,11 +360,6 @@ static func _is_line(line: Variant) -> bool:
 			return false
 	var tone: String = saved[TONE_KEY]
 	return LINE_TONES.has(StringName(tone))
-
-
-## [code]1 level[/code], [code]2 levels[/code].
-static func _counted(many: int, what: String) -> String:
-	return "%s %s%s" % [UiFormat.group_thousands(many), what, "" if many == 1 else "s"]
 
 
 func _name_in(sentence: String) -> Named:

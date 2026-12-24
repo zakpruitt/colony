@@ -153,7 +153,6 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   that must outlive either gives plain values that `Main` saves and hands to the next HUD, as the journal's lines are
   (`Journal.to_save` and `restore`). A row added between the journal's lines is `ROW_PITCH` tall in all, or the wheel
   stops mid-row.
-
 - **How long a fight has left is `Expedition.BATTLE_LIMIT_SECONDS`, never `Battle.MAX_TICKS`**, which no
   fight of an expedition reaches: 900 ticks against 3000. Ask `BossBarView.time_left_share()` or
   `FightPace.limit()`. The frame after a lost fight the guardian is already healed to full and every hero is

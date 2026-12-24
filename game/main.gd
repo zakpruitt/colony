@@ -23,7 +23,8 @@ const SAVE_SECONDS: float = 30.0
 const MIN_AWAY_SECONDS: float = 60.0
 ## The key of the save's stamp: the real time it was written, in seconds since 1970.
 const SAVED_AT_KEY: String = "saved_at"
-## The key of the journal's lines in the save ([method Journal.to_save]).
+## The key of the journal's lines in the save ([method Journal.to_save]). Written as a name: the
+## check of window names on screen reads a plain lowercase "journal" as a misspelt Journal.
 const JOURNAL_KEY: String = &"journal"
 ## Real time spent replaying per frame, in microseconds, at 60 frames a second or more.
 const SLICE_USEC: int = 10_000
@@ -179,7 +180,7 @@ func _on_time_dropped(dropped_usec: int) -> void:
 	var lines: Array = hud.journal.to_save()
 	if _told != null and is_instance_valid(away_window) and away_window.is_open():
 		# Its totals make a new line for all of it, in place of the one told.
-		lines = Journal.without(lines, Journal.away_line(_told.report))
+		lines = AwayLine.left_out(lines, _told.report)
 		replay = _told
 		replay.add(slept)
 	else:

@@ -268,12 +268,12 @@ func _show_entry(index: int) -> void:
 	WindowText.set_text(_times[index], _journal.time_of(index))
 
 
-## Makes the time's column as wide as the newest time needs, the widest of [param kept]: a
-## digit's advance is one, and a later time is never shorter.
+## Makes the time's column as wide as the widest of the [param kept] times needs, and a gap, so no
+## sentence runs into its time.
 func _widen_times(kept: int) -> void:
 	var widest: float = TIME_WIDTH
-	if kept > 0:
-		widest = maxf(widest, WindowText.ink(_times[0]) + TIME_GAP)
+	for i: int in kept:
+		widest = maxf(widest, WindowText.ink(_times[i]) + TIME_GAP)
 	if _times[0].custom_minimum_size.x == widest:
 		return
 	for time: Label in _times:

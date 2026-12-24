@@ -1296,8 +1296,8 @@ loads on either with the same progress.
   `Main.JOURNAL_KEY`, and `_start_play` hands the lines back to `Journal.restore` once the HUD is made: from the save,
   or, after a sleep with the game open, from the HUD that was freed (`_journal_lines`). A line that is not well formed
   is left out; nothing there can refuse a save. Restored lines are kept lines, from `Journal.older_from()` on.
-  The end of a replay writes one line (`Journal.away_line`); when a report still open is added to, the line that
-  told it is taken out first (`Journal.without`), as its totals tell it again.
+  The end of a replay writes one line (`AwayLine.words`); when a report still open is added to, the line that
+  told it is taken out first (`AwayLine.left_out`), as its totals tell it again.
 - **Time away (spec 019).** `Main` adds a `saved_at` key (real seconds since 1970) beside the simulation's
   fields when it writes; the simulation ignores it. On starting with a stamped save, `Main.time_away` gives
   the real time since, clamped to 0 to the loaded simulation's `away_cap_seconds()` (8 hours, and 2 more a
