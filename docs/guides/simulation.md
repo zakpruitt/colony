@@ -93,9 +93,14 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   over its shoulder: with the strike's 1.5 tiles half its sweeps landed on nobody, which tells a wind-up and
   then no event at all. At 2.5 tiles nine in ten land, most on two heroes.
 - **A small change to an area's monsters moves the guardian after it by up to 12% on a seed, both ways**, by the
-  same jumps as above: two points of an Ogre's damage moved seed 1's Clay Colossus from 2.40 to 2.54 hours. Try a
-  number on short runs of all three seeds (`--minutes=230` reaches the Colossus) before a long one, and run
-  `test_036`, `test_020` and the tool test `298` with it: each holds single seeds close to its bound.
+  same jumps as above: two points of an Ogre's damage moved seed 1's Clay Colossus from 2.40 to 2.54 hours. Four
+  older bounds stand on single seeds and close to their edge, so try numbers against all of them on short runs
+  before a long one: `test_036` and `test_020` (Mossy Hollow's monsters), the tool test `229` (Old Crypt open by
+  2.5 hours with `--recruit`, 230 minutes) and `298` (the Bone Lord on seed 1, 700 minutes).
+- **The kiln's hour comes in steps of two**, as the works player looks every two hours: a purse some hundreds of
+  gold short at one look builds it at the next. Its band (7 to 12 hours on the mean) needs a run with
+  `--recruit --rotate --gather --works` of 1,085 minutes on each seed. Change an area's monsters from the last
+  area back: a Fire imp's numbers move the kiln and none of the guardians before Ember Deep.
 - **How a fight was lost is on `PARTY_WIPED`** (`flag`: the time limit; `amount`: the monsters' health left, in
   thousandths), and `Expedition.last_wipe` keeps it for a view that did not hear it; never worked out by a view: by then the survivors are healed and the battle is gone. A
   level-1 to 8 party mostly loses to a guardian on time, so a test of a lost guardian fight that wants the
