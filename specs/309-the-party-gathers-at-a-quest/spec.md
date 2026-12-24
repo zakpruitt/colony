@@ -55,7 +55,10 @@ spec is the rule and the events; it gives the walk no new look.
   after, and the seconds chosen). A bound another test holds on one seed of such a run
   (`test_229_fitted.py`, `test_298_guardians_fall_when_they_did.py`) that still fails with the means
   inside that may move by the least that passes, each named in the pull request with its old and new
-  value. Work under way and the walk to it are not saved, as work is not today.
+  value. `test_308_the_game_is_as_long.py` holds three seeds' mean within 5 %: where the twelve-seed
+  mean is inside 1.5 % and its three-seed mean is not, a row's band there may widen to 6 %, through
+  its `LATER_BANDS`, with a comment naming this spec. Work under way and the walk to it are not
+  saved, as work is not today.
 - **R8. The game plays it.** The running game plays a found quest through with no error and nothing
   said twice: the callout, the story's lines, the workers' spots, the sitting heroes, the bar, "Needs
   <skill>" and "Sprung!" all happen at the quest's start (or miss) as they do today, now with the
