@@ -433,9 +433,10 @@ func _guardian_goal() -> Goal:
 	# Wary of it after a loss: why, and until when by the wall clock.
 	if e.wariness.is_wary() and e.wariness.stage == depth:
 		var left: float = GamePace.real(e.wariness.seconds_left(_simulation.tick))
-		goal.sentence = (
-			"Beaten by the %s. Trying again in %s, or a level sooner" % [who, UiFormat.clock(left)]
-		)
+		var lost: String = "Beaten by the %s" % who
+		if e.wariness.left > 0:
+			lost = "Out of time, %s left" % DefeatNote.share_text(e.wariness.left)
+		goal.sentence = "%s. Trying again in %s, or a level sooner" % [lost, UiFormat.clock(left)]
 		goal.hint = wary_hint()
 	if lowest >= wanted:
 		_say_talents(goal, lowest, e.guardian_order != Expedition.GuardianOrder.HOLD)
@@ -700,6 +701,7 @@ func _read_from_changed() -> bool:
 	_read_from.see(ceili(GamePace.real(_push_left())) if _counting() else -1)
 	_read_from.see(e.is_holding())
 	_read_from.see(ceili(GamePace.real(e.wariness.seconds_left(_simulation.tick))))
+	_read_from.see(e.wariness.left)
 	_read_from.see(e.battle != null)
 	if _guardian_room.x > 0:
 		_read_from.see(e.chambers.is_populated(_guardian_room.x, _guardian_room.y))

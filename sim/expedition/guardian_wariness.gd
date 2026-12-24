@@ -8,6 +8,9 @@ extends RefCounted
 
 ## The stage of the guardian the party is wary of, in [member _area]; 0 while it is not wary.
 var stage: int = 0
+## The guardian's health left, in thousandths, when the fight that made the party wary ran out of
+## time; 0 when its heroes fell. For the view alone: no rule and no state hash reads it.
+var left: int = 0
 var _area: StringName = &""
 ## The tick of the loss, and the lowest level of the party then.
 var _since: int = 0
@@ -37,9 +40,10 @@ func keeps_from(run: Expedition, guarded: int) -> bool:
 
 
 ## [param run] has lost to the guardian of [param guarded]: it is wary of it from now
-## (WARY_BEGAN), in place of any guardian it was wary of.
-func begin(run: Expedition, guarded: int) -> void:
+## (WARY_BEGAN), in place of any guardian it was wary of. [param still_left] is [member left].
+func begin(run: Expedition, guarded: int, still_left: int = 0) -> void:
 	stage = guarded
+	left = still_left
 	_area = run.area
 	_since = run._tick
 	_level = _lowest(run)
@@ -47,11 +51,14 @@ func begin(run: Expedition, guarded: int) -> void:
 
 
 ## [param run] has lost a fight on [param fought], a stage: if a guardian is among the
-## [param survivors], the party is wary of it from now ([method begin]).
-func after_loss(run: Expedition, survivors: Array[Combatant], fought: int) -> void:
+## [param survivors], the party is wary of it from now ([method begin], which [param still_left]
+## goes to).
+func after_loss(
+	run: Expedition, survivors: Array[Combatant], fought: int, still_left: int = 0
+) -> void:
 	for monster: Combatant in survivors:
 		if Content.monster(monster.def_id).guardian:
-			begin(run, fought)
+			begin(run, fought, still_left)
 			return
 
 
@@ -61,6 +68,7 @@ func end(run: Expedition) -> void:
 		return
 	var was: int = stage
 	stage = 0
+	left = 0
 	run._emit(SimEvent.Kind.WARY_ENDED, -1, -1, was)
 
 
@@ -73,6 +81,24 @@ func check(run: Expedition) -> void:
 	over = over or run._tick - _since >= Combatant.seconds_to_ticks(Expedition.WARY_SECONDS)
 	if over or not run.chambers.guardian_alive(stage):
 		end(run)
+
+
+## What the time limit leaves of the monsters of [param battle], as it stops it with a hero
+## standing: the health they have, in thousandths of all they came with, at least 1; 0 for a fight
+## lost any other way. Asked before the loss, which heals them.
+static func left_at_limit(battle: Battle) -> int:
+	var standing: bool = false
+	for fighter: Combatant in battle.heroes:
+		standing = standing or fighter.is_alive()
+	var limit: int = Combatant.seconds_to_ticks(Expedition.BATTLE_LIMIT_SECONDS)
+	if battle.tick < limit or not standing:
+		return 0
+	var health: int = 0
+	var whole: int = 0
+	for monster: Combatant in battle.monsters:
+		health += maxi(monster.health, 0)
+		whole += monster.max_health
+	return maxi(health * 1000 / maxi(whole, 1), 1)
 
 
 ## What the wariness adds to the state hash: nothing while the party is not wary.
