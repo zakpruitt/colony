@@ -56,6 +56,11 @@ FIGHT_SCALE = 2
 FIGHT_SECONDS = 4.0
 # The ability skin's picture: the whole window, this many seconds in (its cast at its height).
 SKIN_SECONDS = 1.5
+# Each guardian's move: the left edge of what its clip keeps of the window, the top, width and
+# height of that, and the second its picture is taken, late in the wind-up.
+GUARDIAN_MOVES = {"royal_slam": 520, "quake": 480, "grave_chill": 500, "ember_breath": 390}
+MOVE_CROP = (300, 480, 256)
+MOVE_TOLD = 1.3
 # The second a staged fight is at rest again is followed by this much stillness.
 REST_SECONDS = 0.5
 
@@ -222,6 +227,14 @@ def moments() -> list[Media]:
         Media("camp", "recruit", still=True, start=0.5),
         Media("looks", "looks", still=True, start=2.5),
     ]
+    for move, reached in GUARDIAN_MOVES.items():
+        crop = "%d,%d,%d,%d" % (reached, *MOVE_CROP)
+        clips.append(
+            Media(f"move_{move}", "guardian_move", detail=move, seconds=3.5, crop=crop, scale=2, bare=True)
+        )
+        pictures.append(
+            Media(f"move_{move}", "guardian_move", detail=move, still=True, start=MOVE_TOLD)
+        )
     return [*clips, *pictures]
 
 

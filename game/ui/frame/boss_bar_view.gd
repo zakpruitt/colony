@@ -6,7 +6,9 @@ extends FramePiece
 ## and under the row a thin bar of the light on [code]mid[/code]. Under that a line shows the
 ## time the fight has left, and a notch across the bar where the guardian's health has to be by
 ## now for it to fall in time ([FightPace]): [code]faint[/code] while the party is ahead,
-## [code]gold[/code] while it is behind, the shortfall then in the light's dim.
+## [code]gold[/code] while it is behind, the shortfall then in the light's dim. While the guardian
+## winds a move up, the move's name in white stands where its own did and a thin strip under the
+## time line fills until the blow, then flashes; it empties if the move is lost ([MoveCount]).
 ##
 ## It reads the fight from [member Expedition.battle]: it shows while the battle has a guardian
 ## in it and stops showing as soon as there is none (won, wiped, or anything else). The bar eases
@@ -35,6 +37,9 @@ const BAR_Y: float = TIME_Y - TIME_GAP - BAR_HEIGHT
 const TIME_HEIGHT: float = 2.0
 const TIME_GAP: float = 2.0
 const TIME_Y: float = HEIGHT - PAD - TIME_HEIGHT
+## The strip's height and top, under the time line.
+const COUNT_HEIGHT: float = 2.0
+const COUNT_Y: float = TIME_Y + TIME_HEIGHT + 2.0
 ## How far the notch reaches past the bar, above and below.
 const NOTCH_OUT: float = 1.0
 ## Seconds the bar takes to ease to a new health, and the health lost behind it to close.
@@ -54,6 +59,8 @@ const TIP: String = "A guardian holds the way on: beat it to go further."
 static var _comma_advance: int = -1
 
 var name_label: Label
+## The name of the move being wound up, in the guardian's name's place while it is.
+var move_label: Label
 ## The guardian's health now, in bone, and the rest of the number after it, in faint.
 var health_label: Label
 var most_label: Label
@@ -67,6 +74,7 @@ var raised_by: float = 0.0
 
 var _simulation: Simulation
 var _pace: FightPace = FightPace.new()
+var _count: MoveCount = MoveCount.new()
 var _world: World
 ## The guardian in the fight shown, or -1 from the fight's end.
 var _guardian_id: int = -1
@@ -105,6 +113,11 @@ func _init() -> void:
 	name_label.name = "Name"
 	name_label.position = Vector2(PAD, ROW_Y)
 	add_child(name_label)
+	move_label = UiText.label("", UiColours.WHITE, true)
+	move_label.name = "Move"
+	move_label.position = name_label.position
+	move_label.visible = false
+	add_child(move_label)
 	health_label = UiText.label("", UiColours.BONE)
 	health_label.name = "Health"
 	add_child(health_label)
@@ -139,6 +152,8 @@ func advance(delta: float) -> void:
 	if _last == null:
 		return
 	_follow(_pace.health_share(), delta)
+	_count.follow(_simulation.expedition.battle, guardian, delta)
+	_name_move()
 	_flash = maxf(_flash - delta, 0.0)
 	_show_words()
 	if _guardian_id < 0:
@@ -157,6 +172,8 @@ func advance(delta: float) -> void:
 	_drawn.see(_pace.has_pace())
 	_drawn.see(size)
 	_drawn.see(_light_name)
+	_drawn.see(_pixels(_count.share(), inner) if _count.is_showing() else -1)
+	_drawn.see(_count.is_flashing())
 	if _drawn.changed():
 		queue_redraw()
 
@@ -174,6 +191,9 @@ func catch_up() -> void:
 	_trail.snap(_goal)
 	_flash = 0.0
 	_glint_age = -1.0
+	if not _count.is_running():
+		_count.forget()
+	_name_move()
 	_arrival = SHOW_SECONDS
 	_show_ease()
 	queue_redraw()
@@ -206,6 +226,11 @@ static func light(area_id: StringName) -> Color:
 ## Where the time line is drawn, in the panel: under the bar and as wide.
 func time_rect() -> Rect2:
 	return Rect2(PAD, TIME_Y, size.x - PAD * 2.0, TIME_HEIGHT)
+
+
+## Where the strip that counts a move in is drawn, in the panel: under the time line and as wide.
+func count_rect() -> Rect2:
+	return Rect2(PAD, COUNT_Y, size.x - PAD * 2.0, COUNT_HEIGHT)
 
 
 ## The share of the fight's time left, 1 at its start and 0 at the limit; 0 with no fight.
@@ -316,6 +341,8 @@ func _leave_by(delta: float) -> void:
 func _gone() -> void:
 	_last = null
 	_pace.forget()
+	_count.forget()
+	_name_move()
 	_time_flash = 0.0
 	_leaving = -1.0
 	_above = 0.0
@@ -347,6 +374,16 @@ func _draw_raised() -> void:
 		raised_by = roundf(_above)
 		var drawn: Transform2D = get_transform().translated(Vector2(0.0, -raised_by))
 		RenderingServer.canvas_item_set_transform(get_canvas_item(), drawn)
+
+
+## The move being wound up is named in the guardian's name's place, and only then.
+func _name_move() -> void:
+	var counting: bool = _count.is_showing()
+	if counting:
+		WindowText.set_text(move_label, _count.move_name())
+	if move_label.visible != counting:
+		move_label.visible = counting
+		name_label.visible = not counting
 
 
 ## Words the guardian's health when it changes, and lays the row out.
@@ -444,6 +481,20 @@ func _draw() -> void:
 	var ink: Color = _time_colour()
 	UiBar.draw_bar(self, time, 1.0 if _time_flash > 0.0 else _pace.left_share(), ink, ink, ink)
 	draw_calls += 1
+	if _count.is_showing():
+		_draw_count()
+
+
+## The strip that counts a move in: the light's hot over its track, white as the move lands.
+func _draw_count() -> void:
+	var strip: Rect2 = count_rect()
+	_paint(strip, UiColours.colour(UiColours.MID))
+	var filled: int = _pixels(_count.share(), strip.size.x)
+	if filled > 0:
+		var ink: Color = _area_light().hot
+		if _count.is_flashing():
+			ink = UiColours.colour(UiColours.WHITE)
+		_paint(Rect2(strip.position, Vector2(filled, strip.size.y)), ink)
 
 
 ## The notch across [param bar] at an even pace and, while the fill, [param filled] pixels long,
