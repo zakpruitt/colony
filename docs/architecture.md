@@ -2302,8 +2302,8 @@ alone, `Party.hero_with_microskill`). A quest adds its reward and hazard.
 
 Spec 050. An `AbilityDef` (`data/abilities/`, its `AbilityEffect`s embedded as sub-resources) is an action
 or a passive; `Combatant.abilities` lists a fighter's: a hero's talents (spec 051), a monster's
-`MonsterDef.abilities` (spec 298: ids of `data/monster_abilities/`, one for each guardian and none for any
-other). A monster uses its own by every rule below, aimed at heroes. What it may not have is augments, and
+`MonsterDef.abilities` (spec 298: ids of `data/monster_abilities/`, one for each guardian, and one for the Spider, the Ogre, the Wraith
+and the Fire imp). A monster uses its own by every rule below, aimed at heroes. What it may not have is augments, and
 it alone may leave `move` empty: that hint is for a hero's body.
 `Battle` keeps the movement and the strike; the new rules live beside it, stateless, in `BattleAbilities`
 (which action is ready and at whom, what sets passives off, what each effect does) and `BattleStatuses`

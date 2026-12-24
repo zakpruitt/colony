@@ -1,6 +1,6 @@
 # 308 — A trick in every area
 
-- **Status:** provisional
+- **Status:** landed ([#309](https://github.com/zakpruitt/colony/pull/309)), provisional
 - **Milestone:** Combat feel
 - **Depends on:** 298
 - **Pull request:** —
