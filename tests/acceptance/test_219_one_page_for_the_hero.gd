@@ -183,9 +183,9 @@ func _check_columns(main: Main, shown: HeroWindow, edge: Color, what: String) ->
 	assert_not_null(page, "%s: a Hero page" % what)
 	if page == null:
 		return
-	var figure: TextureRect = page.landscape._figure
-	assert_not_null(figure.texture, what)
-	assert_true(page.landscape.get_global_rect().encloses(figure.get_global_rect()), what)
+	var figure: Rect2 = page.landscape.figure.box()
+	assert_true(figure.has_area(), what)
+	assert_true(Rect2(Vector2.ZERO, page.landscape.size).encloses(figure), what)
 	assert_eq(page.actions.buttons.size(), 4, what)
 	assert_lte(page.skills.get_global_rect().end.y, page.actions.get_global_rect().position.y, what)
 	for i: int in page.actions.buttons.size():
@@ -424,7 +424,11 @@ func test_r6_a_resting_page_draws_nothing() -> void:
 	assert_gt(items.size(), 10, "setup: the page's pieces")
 	var draws: Array[int] = [0]
 	var names: Array[String] = []
+	var living: Array[CanvasItem] = []  # the hero breathes (spec 306)
+	_items(shown.hero_page.landscape.figure.sprite, living)
 	for item: CanvasItem in items:
+		if living.has(item):
+			continue
 		item.draw.connect(
 			func() -> void:
 				draws[0] += 1

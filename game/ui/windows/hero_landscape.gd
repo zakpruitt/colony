@@ -16,12 +16,13 @@ const STARS: Array[Vector2i] = [
 	Vector2i(83, 10),
 	Vector2i(93, 3)
 ]
+## The hero standing in the scene, clipped inside its border; null in an ability's.
+var figure: HeroFigure
 var _light: Color
 var _sky: Color
 var _stone: Color
 var _night: Color
 var _variant: int
-var _figure: TextureRect
 
 
 func _init(tint: StringName, variant: int = -1) -> void:
@@ -33,35 +34,15 @@ func _init(tint: StringName, variant: int = -1) -> void:
 	_stone = UiColours.colour(UiColours.MID)
 	_night = UiColours.colour(UiColours.FILL)
 	if variant < 0:
-		_figure = TextureRect.new()
-		_figure.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_figure.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_figure.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		add_child(_figure)
+		figure = HeroFigure.new()
+		add_child(figure)
 
 
-## Use the same sheet, dye, crown and material as the portrait in the header.
-func dress(hero: Hero, looks: HeroLooks) -> void:
-	_figure.texture = HeroPortrait.full_picture(
-		hero.def().look(), HeroPortrait.worn_by(hero, looks)
-	)
-	_figure.material = HeroPortrait.look_of(hero, looks)
-	fit()
-
-
+## Lays the figure out in the scene as it is now.
 func fit() -> void:
-	if _figure.texture == null:
-		return
-	var scale_by: float = minf(
-		3,
-		floorf(
-			minf((size.y - 12) / _figure.texture.get_height(), size.x / _figure.texture.get_width())
-		)
-	)
-	_figure.size = _figure.texture.get_size() * maxf(scale_by, 1)
-	_figure.position = Vector2(
-		floorf((size.x - _figure.size.x) * 0.5), size.y - 13 - _figure.size.y
-	)
+	figure.position = Vector2.ONE
+	figure.size = size - Vector2(2, 2)
+	figure.fit()
 
 
 func _draw() -> void:
