@@ -353,11 +353,11 @@ func sync(delta: float) -> void:
 	if _catching_up and bubbles != null:
 		bubbles.clear()  # what was said before a stall is long past
 
-	# When the party has gone to another area, the events from before its arrival are shown in
+	# When the party has arrived by a journey, the events from before its arrival are shown in
 	# the area it left first, and the world changes area when it reaches AREA_CHANGED (monster
 	# ids do not name the area, so a death from before must not touch the new area's monsters).
-	var arriving: bool = labyrinth_view.labyrinth != simulation.labyrinth
 	var events: Array[SimEvent] = simulation.drain_events()
+	var arriving: bool = _arrives_in(events)
 	labyrinth_view.resting = not events.is_empty()  # a frame with events to show makes nothing
 	if not arriving:
 		_catch_up_with_state(delta)
@@ -428,6 +428,15 @@ func sync(delta: float) -> void:
 		bubbles.advance(delta)  # after the camera: a bubble is placed through it
 
 
+## True when the party arrives by a journey in [param events], the area it left included (that is
+## the same labyrinth, its rooms filled anew), or has arrived with nothing to say so.
+func _arrives_in(events: Array[SimEvent]) -> bool:
+	for event: SimEvent in events:
+		if event.kind == SimEvent.Kind.AREA_CHANGED:
+			return true
+	return labyrinth_view.labyrinth != simulation.labyrinth
+
+
 ## Brings the view up to the simulation's state before its events are shown: the levels built
 ## around the party, the heroes, the waiting monsters and the fighters.
 func _catch_up_with_state(delta: float) -> void:
@@ -437,11 +446,9 @@ func _catch_up_with_state(delta: float) -> void:
 			_change_stage()
 		_shown = stage
 		camera.rows = WorldCamera.rows_of(simulation.labyrinth, stage)
-	var focus: Vector2 = fallen_party.focus(
-		simulation.expedition.hero_position(party_feet.leader_id())
-	)
 	labyrinth_view.ahead = cast.ahead.stage_wanted(simulation, labyrinth_view.ahead)
-	labyrinth_view.set_focus(Vector2(focus.x, simulation.labyrinth.level(_shown).floor_y))
+	# Only the row says which stage it is.
+	labyrinth_view.set_focus(Vector2(0.0, simulation.labyrinth.level(_shown).floor_y))
 	cast.catch_up(delta, labyrinth_view.built_depths(), _snap_all)
 
 
@@ -494,8 +501,7 @@ func _show(event: SimEvent, animate: bool) -> void:
 		SimEvent.Kind.ENCOUNTER_STARTED:
 			cast.scan_due = true
 		SimEvent.Kind.AREA_CHANGED:
-			if labyrinth_view.labyrinth != simulation.labyrinth:
-				_change_area()
+			_change_area()
 		SimEvent.Kind.QUEST_DONE, SimEvent.Kind.QUEST_MISSED:
 			cast.scan_due = true  # a cleared quest's prop goes at once
 		SimEvent.Kind.ENCOUNTER_ENDED:
@@ -533,9 +539,9 @@ func _lose_aim(id: int) -> void:
 		_windups.erase(attacker)
 
 
-## The party arrived in another area: the world shows that area's labyrinth from now
-## on, with none of the last one's monsters, props or bolts, and every sprite and the camera
-## jump to their places.
+## The party arrived by a journey: the world shows the labyrinth of the area it is in from now
+## on, built anew even if it is the one shown, with no monster, prop or bolt from before, and every
+## sprite and the camera jump to their places.
 func _change_area() -> void:
 	_cut_short_everything()
 	if bubbles != null:
@@ -581,7 +587,6 @@ func _follow(delta: float) -> void:
 	if level != _ladders_of:
 		_ladders_of = level
 		_ladders = level.ladders + level.side_ladders()
-	var ladders: Array[Rect2i] = _ladders
 	var floors: Dictionary[int, float] = cast.floors
 	for id: int in _sprites:
 		var goal: Vector2
@@ -601,11 +606,22 @@ func _follow(delta: float) -> void:
 		var sprite: CharacterSprite = _sprites[id]
 		if _snap_all or ((_snap_heroes or journey.is_shown()) and not _monsters.has(id)):
 			sprite.position = goal
-		elif not ladders.is_empty() and _walks_the_stage(id):
-			sprite.position = LadderRoute.eased(ladders, sprite.position, goal, delta)
+		elif _walks_the_stage(id):
+			sprite.position = walked(sprite.position, goal, delta)
 		else:
-			sprite.position = _eased(sprite.position, goal, delta, climbing)
+			sprite.position = LadderRoute.step(sprite.position, goal, delta, climbing)
 	_spacing.hold_back(self)
+
+
+## Where one that walks the stage shown is after a frame's move from [param from] toward
+## [param goal], feet in world pixels, over [param delta] seconds of game time: by the stage's
+## ladders, or in one step where it has none. For the heroes and whoever follows them, once
+## [method sync] has begun to place the heroes: the ladders are that frame's.
+func walked(from: Vector2, goal: Vector2, delta: float) -> Vector2:
+	if not _ladders.is_empty():
+		return LadderRoute.eased(_ladders, from, goal, delta)
+	var climbing: bool = simulation.expedition.state == Expedition.State.CLIMBING
+	return LadderRoute.step(from, goal, delta, climbing)
 
 
 ## True for a hero on its feet: one that goes from floor to floor by the stage's ladders. A
@@ -613,11 +629,6 @@ func _follow(delta: float) -> void:
 func _walks_the_stage(id: int) -> bool:
 	var floored: bool = _monsters.has(id)
 	return not (floored or fallen_party.is_lying(id) or fallen_party.is_standing(id))
-
-
-## One frame's move of a sprite on a stage with no ladders of its own: [method LadderRoute.step].
-static func _eased(from: Vector2, goal: Vector2, delta: float, climbing: bool) -> Vector2:
-	return LadderRoute.step(from, goal, delta, climbing)
 
 
 ## Walking or standing, and facing, for every character, from the simulation's state.

@@ -60,9 +60,6 @@ var _trail_oldest: int = 0
 var _trail_count: int = 0
 var _clock: float = 0.0
 var _place: Vector2 = Vector2.ZERO
-## The ladders of the level shown, made once a level.
-var _ladders: Array[Rect2i] = []
-var _ladders_of: LabyrinthLevel
 
 
 ## Listens to [param world]'s pet events. The world calls it once, in its setup.
@@ -138,12 +135,11 @@ func advance(delta: float, snap: bool) -> void:
 	var heading: Vector2 = _lagged(_place, snap)
 	if _figure.position.distance_to(_place) > CATCH_UP:
 		heading = _place
-	var from: Vector2 = _figure.position
 	if snap:
 		_figure.position = _place
 		_figure.calm()
 	else:
-		_figure.position = _moved(from, heading, delta * GamePace.RATE)
+		_figure.position = _world.walked(_figure.position, heading, delta * GamePace.RATE)
 	var gap: Vector2 = heading - _figure.position
 	var moving: bool = gap.length() > World.MOVING_GAP
 	var expedition: Expedition = _world.simulation.expedition
@@ -253,16 +249,3 @@ func _lagged(goal: Vector2, snap: bool) -> Vector2:
 		_trail_oldest = next
 		_trail_count -= 1
 	return _trail[_trail_oldest]
-
-
-## One frame's move from [param from] to [param heading] over [param game_delta] seconds of game
-## time, on the floors and ladders of the stage shown, as a hero moves.
-func _moved(from: Vector2, heading: Vector2, game_delta: float) -> Vector2:
-	var level: LabyrinthLevel = _world.simulation.labyrinth.level(maxi(_world.shown_stage(), 1))
-	if level != _ladders_of:
-		_ladders_of = level
-		_ladders = level.ladders + level.side_ladders()
-	var climbing: bool = _world.simulation.expedition.state == Expedition.State.CLIMBING
-	if _ladders.is_empty():
-		return LadderRoute.step(from, heading, game_delta, climbing)
-	return LadderRoute.eased(_ladders, from, heading, game_delta)

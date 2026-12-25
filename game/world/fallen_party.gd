@@ -332,14 +332,6 @@ func aims_camera(camera: WorldCamera, delta: float, snap: bool) -> bool:
 	return true
 
 
-## The world tile to build the labyrinth around: [param party] (the party's own), or once the
-## camera has left the fallen for a revival, the camera's.
-func focus(party: Vector2) -> Vector2:
-	if _travelling and _wipe_age >= 0.0 and _standing.is_empty():
-		return _world.camera.position / World.TILE
-	return party
-
-
 ## Plans the camera's way from the view it holds on the fallen ([member WorldCamera.target], set by
 ## the world this frame) to the revival.
 func _plan(camera: WorldCamera) -> void:

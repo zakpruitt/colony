@@ -44,6 +44,10 @@ var sparks: CanvasItem
 var rim: Color = Color.TRANSPARENT
 ## A hero's ribbon, which takes its colourway's colours; null for none.
 var ribbon: HeroCloth
+## The path of the baked sheet the figure is drawn from, a hero's skin's while it wears one: what
+## [SpriteBounds] keeps the figure's box and reach by, asked for on every frame of a guardian's
+## fight. Set as the figure is built and as its skin changes.
+var sheet_path: String = ""
 ## The class of a hero's figure; &"" for any other sprite.
 var hero_class: StringName = &""
 ## The colourway the hero wears (a cosmetic's id), &"" for its class's own colours. Set by
@@ -293,6 +297,7 @@ func _put_on_skin(id: StringName) -> void:
 	if sheet == null or sheet == _sheet:
 		return
 	_sheet = sheet
+	sheet_path = path
 	var character: CharacterSprite = _sprite as CharacterSprite
 	if character != null:
 		character.hulls.find_floor(_parts, SheetHulls.of(sheet, path), sheet)

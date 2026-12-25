@@ -1945,6 +1945,8 @@ the passage's light; the bubbles. `tools/godot/perf_steps.gd` holds a copy of th
 (and the ribbon's and the extras' copies), a Deepglow figure's place over the dark and a hero's rim.
 A look is handed to the shaders only on a change and only while the sprite shows; one given out of
 sight is kept and handed once as it shows (`show_due`, from the sprite's visibility notification).
+It keeps the path of the sheet the figure is drawn from (`sheet_path`, set as the figure is built and as a
+skin goes on), which `SpriteBounds.reach` and `box_of` answer by: no frame searches the sprite's tree.
 Its seat is `CharacterSprite.seat` (`SpriteSeat`): how far it sits (`shown`, `snap`) and how far the
 rig moved its body (`rig_shift`). A Deepglow sheet's hulls are `SheetHulls` (`CharacterSprite.hulls`):
 read once a sheet (`SheetHulls.of`), and for one sprite the floor under them (`tip_lift`).
@@ -2019,6 +2021,10 @@ change of the four need nothing of their own.
   light of the area ahead. `ZoneCrossing.update` is told
   when it shows: the dark then lifts, and closes again over the last half second. With no passage shown
   the screen stays black, as in a sync that catches up, which lets the passage go and makes nothing.
+- **An arrival is told, not worked out.** `World` changes area on every `AREA_CHANGED`
+  (`_arrives_in`, `_change_area`), never by comparing labyrinths: a party turned back to the area it
+  left arrives in the same `Labyrinth` object with its rooms filled anew, and the stage, the monsters'
+  sprites and the heroes' places are all made anew as for any other area.
 - **Turned on the way**, the party walks on. A front under way goes on to its end at its own pace; then
   the area ahead's side becomes the one the party is in, the other is freed, and the new destination's is made.
 
@@ -2239,6 +2245,7 @@ shows a flat stage (where the answers are what they always were) and a winding o
   another only in the column of the ladder between them, so one that trails round a corner or runs
   to a fight from a ladder never crosses the earth. On a ladder it is drawn walking. Monsters, the
   fallen and every sprite of a flat stage move by its one-floor step (`LadderRoute.step`).
+  `World.walked` chooses between the two from the shown stage's ladders, for the heroes and the pet.
 - **Facing** on screen is `PartyPlaces.world_facing`: a new sprite, a hero with no one to face,
   the side a hero steps to off a guardian, the side the worker stands by a prop, the camera's look
   ahead. In a room the course walks from right to left the party faces left.
@@ -2266,7 +2273,8 @@ moved at most `CAMP_REACH` (12 px) and facing it; a hero off that floor stays pu
 (`goal_for`, chained by `World._follow` between `QuestStage.goal_for` and `FallenParty.goal_for`;
 `facing_of`, read by `World._act`). `World.camp.animate` runs in `sync` before the heroes are placed.
 A `REST_STARTED` that `may_animate` allows sets the camp up over `CAMP_SETUP`; a rest found any other
-way is whole at once, and `World._act` snaps a hero's sit (`CharacterSprite.seat.snap`) on a frame that
+way is whole at once (a rest that ends and another that begins in one frame's ticks: the second's camp is
+laid out, `_strike` putting the first's light out), and `World._act` snaps a hero's sit (`CharacterSprite.seat.snap`) on a frame that
 snaps every sprite. Packing takes `CAMP_PACK`; the puffs are `&"combat"` particles in `World.fx`. While
 the fire burns `Ambience.set_camp_light` keeps one more light in `Ambience.lights()`.
 

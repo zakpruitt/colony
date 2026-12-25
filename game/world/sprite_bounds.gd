@@ -18,6 +18,9 @@ const HAT_MARK: String = "#"
 
 ## How many reaches have been measured, ever: a test sees one kept, or measured ahead, by this.
 static var measured: int = 0
+## How many times a sprite's tree has been searched for its parts, ever: a test sees by this that
+## a frame searches none.
+static var searched: int = 0
 ## Per sheet path: the opaque box of every part at rest, relative to the sheet's pivot pixel.
 static var _bodies: Dictionary[String, Rect2i] = {}
 ## Per sheet path and region: the opaque box of that region, within it.
@@ -171,18 +174,13 @@ static func box_of(sprite: CharacterSprite) -> Rect2i:
 
 ## [method box_of] without a hat.
 static func _body_box(sprite: CharacterSprite) -> Rect2i:
-	var path: String = ""
-	var found: Array[Sprite2D] = parts_of(sprite)
-	for part: Sprite2D in found:
-		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if atlas != null and atlas.atlas != null and part.name != HeroHat.NODE_NAME:
-			path = atlas.atlas.resource_path
+	var path: String = sprite.look.sheet_path
 	if path.is_empty():
 		return Rect2i()
 	if _bodies.has(path):
 		return _bodies[path]
 	var parts: Array[AtlasTexture] = []
-	for part: Sprite2D in found:
+	for part: Sprite2D in parts_of(sprite):
 		var atlas: AtlasTexture = part.texture as AtlasTexture
 		var hat: bool = part.name == HeroHat.NODE_NAME
 		if (
@@ -207,6 +205,7 @@ static func _body_box(sprite: CharacterSprite) -> Rect2i:
 
 ## Every [Sprite2D] part of [param sprite], however deep, in tree order.
 static func parts_of(sprite: Node) -> Array[Sprite2D]:
+	searched += 1
 	var found: Array[Sprite2D] = []
 	for node: Node in sprite.find_children("*", "Sprite2D", true, false):
 		found.append(node as Sprite2D)
@@ -250,18 +249,12 @@ static func hover(sprite: Node) -> float:
 	return character.monster.hover()
 
 
-## The path of the baked sheet [param sprite] is drawn from, or "" when it has none.
-static func _sheet_path(sprite: CharacterSprite) -> String:
-	var found: Texture2D = sheet_of(sprite)
-	return found.resource_path if found != null else ""
-
-
 ## What a reach is kept by: [param sprite]'s sheet's path, with the hat it wears after a
 ## [constant HAT_MARK] ([member HeroHat.reach_key], made as the hat goes on); "" when it has no
 ## sheet.
 static func reach_key(sprite: CharacterSprite) -> String:
 	var hatted: String = sprite.look.crowned.reach_key
-	return hatted if not hatted.is_empty() else _sheet_path(sprite)
+	return hatted if not hatted.is_empty() else sprite.look.sheet_path
 
 
 ## One sheet's reach as it is measured: a copy of the character played through the poses of a

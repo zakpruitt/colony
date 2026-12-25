@@ -416,7 +416,7 @@ func test_r4_worn_on_the_head() -> void:
 	var measured_hat: Sprite2D = measure._posed.look.crowned.node
 	assert_not_null(measured_hat, "the copy measured wears the hat")
 	assert_true(measure._parts.has(measured_hat), "and its hat's pixels are measured")
-	var bare_measure := SpriteBounds.ReachMeasure.new(SpriteBounds._sheet_path(sprite))
+	var bare_measure := SpriteBounds.ReachMeasure.new(sprite.look.sheet_path)
 	assert_null(bare_measure._posed.look.crowned.node, "a bare sheet's copy wears none")
 
 	# In a colourway: the hat is dyed with the figure.
