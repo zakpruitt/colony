@@ -27,7 +27,9 @@ On the first stages a cleared room fills again around a party still standing in 
 times in 10 game hours.
 
 A swap asked for on the Heroes tab says `At the next Camp`, and a strong party hardly camps: the
-longest wait measured was 69 real minutes, the average 3 to 14.
+longest wait measured was 69 real minutes, the average 3 to 14. A losing party does not camp either:
+a swap asked for at the first wipe on the Bold pace was never made in 290 game minutes and 26 more
+losses (seeds 1 and 2), though every hero is healed and standing at each revival.
 
 ## Requirements
 
@@ -43,11 +45,13 @@ longest wait measured was 69 real minutes, the average 3 to 14.
   while the party stands in it, and it fills only once the party has left. "Has this cleared room
   refilled yet" is asked in one place (it is written out five times in `chambers.gd` and
   `chamber_rules.gd`, one of them reaching into `Chambers`' private records).
-- **R4. A waiting swap makes the party camp.** While a swap waits, the party makes camp after its
-  next won fight, hurt or not, and the swap is made there. With nobody hurt that camp would be over in
-  a tick: the lane looks at it on screen and, if it reads as a flicker, holds a camp made for a swap
-  for a short fixed time (a constant in `sim/`, in game seconds) and says in the pull request what it
-  chose and why. A party with no swap waiting rests exactly as today.
+- **R4. A waiting swap is made soon.** A swap that waits is made at the first of these: the party's
+  next camp, as today; the moment it stands up after a wipe; the moment it sets out on a journey. And
+  while a swap waits, the party makes camp after its next won fight, hurt or not, and the swap is made
+  there. With nobody hurt that camp would be over in a tick: the lane looks at it on screen and, if
+  it reads as a flicker, holds a camp made for a swap for a short fixed time (a constant in `sim/`,
+  in game seconds) and says in the pull request what it chose and why. A party with no swap waiting
+  rests exactly as today.
 - **R5. Nothing only a test calls.** `PartyOrders.short_of`, `LabyrinthLevel.shaft_chamber` and
   `LabyrinthLevel.chamber_at` go; their tests ask `short_of_stretch` and `StageCourse.chamber_at`.
   Each is searched for in `sim/`, `game/` and `tools/` first; one with a caller there stays and the
@@ -81,8 +85,10 @@ old save still loads and the pull request names it. Nothing in `game/` decides a
 - R3: a party resting in a cleared room on stage 1 past its refill time; the room holds no monsters
   until the party has left it, then does.
 - R4: a party at full health with a swap waiting; the swap is made at the camp after its next won
-  fight. A party with no swap waiting and nobody hurt does not camp. A clip of the swap's camp goes in
-  the worktree's `.shots/` and the pull request names it.
+  fight. A party that wipes with a swap waiting stands up with the new hero. A party that sets out on
+  a journey with a swap waiting sets out with the new hero. A party with no swap waiting and nobody
+  hurt does not camp. A clip of the swap's camp goes in the worktree's `.shots/` and the pull request
+  names it.
 - R5 and R6 are read by the reviewer. R7 is the tool test.
 
 ## Out of scope
