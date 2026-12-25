@@ -22,7 +22,13 @@ plain to see, and lets the row go on saying what the upgrade does.
 - **R2. What is short is seen where it is short.** A part the party holds enough of is in the button's own
   colour. A part it lacks shows what is held of what is asked (`3/8`) and is told apart by more than colour
   (docs/style-bible.md: gold alone says act on this). Gold short keeps today's thin line of gold saved
-  under the price. No underline marks a short icon.
+  under the price where that line shows today; where it does not (a resource is short too), the gold's
+  amount is drawn as a lacking part's is, so nothing short in a price looks held. No underline marks a
+  short icon.
+- **R7. A long price may fold.** Four parts that do not fit one line stand two and two, in columns, on a
+  third line; the button grows in height inside its row and never in width. An amount from 1,000 is told
+  in thousands (`1.3k`), what is asked rounded up and what is held rounded down, so a price never reads
+  cheaper nor a purse fuller than it is; the tooltip has the whole numbers.
 - **R3. The row always says what it does.** The line under an upgrade's name is what the upgrade does
   (`Experience +12% > +16%`) whatever the party holds. The words `Needs … more …` and `Trades … for …` no
   longer take its place.
