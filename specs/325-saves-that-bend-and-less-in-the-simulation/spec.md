@@ -20,7 +20,9 @@ changes: every state hash stays what it is.
   without the tale or the find, the board's place is empty and filled as an empty place is, the offer is
   gone); a draught has more ticks left than its length now (held to its length); a workshop holds more
   batches than its level holds now (held to what it holds); a request's progress is past its count now
-  (held to its count, so it reads as done). Each is reported once in the log, naming the field. A save
+  (held to its count, so it reads as done). Each is reported once in the log, naming the field. And an
+  area is open after loading when the save has beaten the guardian that opens it, though the save does
+  not list it open: an area added to the game later opens for the player who is already past its door. A save
   that is malformed (a wrong type, a missing part, a hero or a class that does not exist) is refused as
   today. `docs/architecture.md`'s rule ("Refused, not guessed at") says where it bends and why.
 - **R2. Nothing only a test calls.** `Works.spend` with `Asked.SPEND`, `BattleAbilities.ready_action`,
