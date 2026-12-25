@@ -128,7 +128,7 @@ func setup(at: int, width: float) -> void:
 	paying.add_child(pays)
 	pay_gold = _add_pay_part(paying, "Gold")
 	pay_coin = pay_gold.get_parent().get_child(0) as TextureRect
-	pay_coin.texture = _coin_cut()
+	_picture(pay_coin, _coin_cut(), 1.0)
 	pay_count = _add_pay_part(paying, "Material")
 	pay_icon = pay_count.get_parent().get_child(0) as TextureRect
 	button = UiButton.new(SKIP)
@@ -170,7 +170,7 @@ func show_request(
 	bar.fill = UiColours.GOLD if is_done else StringName("%s_light" % area)
 	WindowText.set_text(count_label, "%d / %d" % [shown, request.count])
 	WindowText.set_text(pay_gold, UiFormat.group_thousands(gold))
-	pay_icon.texture = material_icon(request.material)
+	_picture(pay_icon, material_icon(request.material), WorkshopRows.ICON_SCALE)
 	WindowText.set_text(pay_count, UiFormat.group_thousands(request.material_count))
 	(pay_count.get_parent() as Control).visible = request.material != &""
 	if is_done:
@@ -288,13 +288,21 @@ static func _add_pay_part(row: HBoxContainer, part_name: String) -> Label:
 	var picture := TextureRect.new()
 	picture.name = "Picture"
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	picture.stretch_mode = TextureRect.STRETCH_KEEP
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_SCALE
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	part.add_child(picture)
 	var number: Label = WindowText.label("Number", "", UiColours.BONE)
 	number.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	part.add_child(number)
 	return number
+
+
+## Shows [param texture] on [param rect], [param times] its own size.
+static func _picture(rect: TextureRect, texture: Texture2D, times: float) -> void:
+	rect.texture = texture
+	rect.custom_minimum_size = Vector2.ZERO if texture == null else texture.get_size() * times
 
 
 func _set_shown(posted: bool) -> void:

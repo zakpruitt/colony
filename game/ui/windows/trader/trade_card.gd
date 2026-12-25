@@ -11,7 +11,10 @@ signal clicked
 const TRADE: String = "Trade"
 const NONE: String = "Nothing more this time"
 const TAKEN: String = "Traded"
+const ARROW: String = ">"
 const PAD: int = 6
+## UI pixels between the pieces of the recipe.
+const RECIPE_GAP: int = 5
 ## UI pixels down a card.
 const TALL: float = 51.0
 ## UI pixels across the room of an icon, and its height.
@@ -19,6 +22,8 @@ const ICON_ROOM: Vector2 = Vector2(16, 18)
 const BUTTON_WIDE: float = 60.0
 ## UI pixels between the bar, its count and the button.
 const FOOT_GAP: int = 6
+## The fewest UI pixels the bar keeps: numbers that would leave it less are told short.
+const BAR_LEAST: float = 20.0
 
 var wants: Label
 var wants_held: Label
@@ -33,8 +38,6 @@ var _wants_icon: TextureRect
 var _gives_icon: TextureRect
 var _tick: CheckMark
 var _body: VBoxContainer
-## The share of what he wants that is held, 0 to 1.
-var _share: float = 0.0
 
 
 func _init() -> void:
@@ -48,7 +51,7 @@ func _init() -> void:
 	var recipe: HBoxContainer = _line("Recipe")
 	_wants_icon = _icon(recipe)
 	wants = _words(recipe, WindowText.label("Wants", "", UiColours.BONE, true))
-	_words(recipe, WindowText.label("Arrow", ">", UiColours.SOFT))
+	_words(recipe, WindowText.label("Arrow", ARROW, UiColours.SOFT))
 	_gives_icon = _icon(recipe)
 	gives = _words(recipe, WindowText.label("Gives", "", UiColours.BONE, true))
 	var foot: HBoxContainer = _line("Foot")
@@ -60,7 +63,6 @@ func _init() -> void:
 	bar.thin = true
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.resized.connect(_fill_bar)
 	foot.add_child(bar)
 	wants_held = _words(foot, WindowText.label("WantsHeld", "", UiColours.SOFT))
 	done_label = _words(foot, WindowText.label("Done", TAKEN, UiColours.SOFT))
@@ -94,16 +96,18 @@ func show_offer(def: TradeDef, trader: Trader, place: int) -> void:
 	var has: int = trader.held(def.wants)
 	_picture(_wants_icon, def.wants, taken)
 	_picture(_gives_icon, def.gives, taken)
-	WindowText.set_text(wants, TradeWords.amount(def.wants, asked))
-	WindowText.set_text(gives, TradeWords.amount(def.gives, trader.gives_of(def.id)))
+	_word_recipe(def, asked, trader.gives_of(def.id))
 	for label: Label in [wants, gives]:
 		WindowText.set_colour(label, UiColours.FAINT if taken else UiColours.BONE)
 	var can: bool = trader.can_trade(place)
 	bar.visible = not taken
 	bar.fill = UiColours.GOLD if can else TradeWords.light_of(def.wants)
-	_share = clampf(float(has) / maxi(asked, 1), 0.0, 1.0)
-	_fill_bar()
-	WindowText.set_text(wants_held, TradeWords.held(has, asked, taken))
+	bar.fraction = clampf(float(has) / maxi(asked, 1), 0.0, 1.0)
+	var held: String = TradeWords.held(has, asked, taken)
+	var room: float = _room() - BUTTON_WIDE - 2 * FOOT_GAP - BAR_LEAST
+	if not taken and UiText.width(held) > room:
+		held = TradeWords.held_short(has, asked)
+	WindowText.set_text(wants_held, held)
 	WindowText.set_colour(wants_held, UiColours.SOFT if taken else UiColours.BONE)
 	# With no bar to push it, the words themselves keep the tick at the card's right.
 	wants_held.size_flags_horizontal = Control.SIZE_EXPAND_FILL if taken else Control.SIZE_FILL
@@ -114,9 +118,23 @@ func show_offer(def: TradeDef, trader: Trader, place: int) -> void:
 	_tick.visible = taken
 
 
-## Fills the bar to whole pixels of its width, so one a little short never rounds up to full.
-func _fill_bar() -> void:
-	bar.fraction = CampProgress.in_pixels(_share, bar.size.x)
+## UI pixels across a line of the card. Asked of its holder, which has its width before the first
+## layout gives the card one.
+func _room() -> float:
+	return get_parent_control().custom_minimum_size.x - 2 * PAD
+
+
+## Says that [param asked] of what [param def] wants buys [param given] of what it gives: both
+## short when the line has no room for them in full.
+func _word_recipe(def: TradeDef, asked: int, given: int) -> void:
+	var paid: String = TradeWords.amount(def.wants, asked)
+	var got: String = TradeWords.amount(def.gives, given)
+	var line: float = 2 * ICON_ROOM.x + 4 * RECIPE_GAP + UiText.width(ARROW)
+	if line + UiText.width(paid, true) + UiText.width(got, true) > _room():
+		paid = TradeWords.amount_short(def.wants, asked, true)
+		got = TradeWords.amount_short(def.gives, given, false)
+	WindowText.set_text(wants, paid)
+	WindowText.set_text(gives, got)
 
 
 static func _picture(rect: TextureRect, thing: StringName, dim: bool) -> void:
@@ -136,7 +154,7 @@ func _line(line_name: String) -> HBoxContainer:
 	var made := HBoxContainer.new()
 	made.name = line_name
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	made.add_theme_constant_override(&"separation", 5)
+	made.add_theme_constant_override(&"separation", RECIPE_GAP)
 	_body.add_child(made)
 	return made
 
