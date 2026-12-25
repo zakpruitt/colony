@@ -1,9 +1,9 @@
 # 345 — A building says what the next rank gives
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 326, 329
-- **Pull request:** —
+- **Pull request:** [#346](https://github.com/zakpruitt/colony/pull/346)
 
 ## Intent
 
