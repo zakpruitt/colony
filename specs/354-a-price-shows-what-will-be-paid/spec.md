@@ -1,9 +1,9 @@
 # 354 — A price shows what will be paid
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 326, 345, 353
-- **Pull request:** —
+- **Pull request:** [#355](https://github.com/zakpruitt/colony/pull/355)
 
 ## Intent
 
