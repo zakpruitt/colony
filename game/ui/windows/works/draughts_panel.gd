@@ -384,9 +384,7 @@ func _word(running: StringName) -> void:
 			button.text = words
 		button.disabled = not can
 		button.offers = can
-	WindowText.set_text(
-		store_label, DraughtWords.amount_of(_material(), _works_material(_material()))
-	)
+	WindowText.set_text(store_label, TradeWords.amount(_material(), _works_material(_material())))
 
 
 ## The material the draughts are poured from: the first's.
@@ -458,7 +456,7 @@ func _pour_tip(index: int) -> String:
 		"Pour the %s for %s: %s for the whole party. One runs at a time."
 		% [
 			def.display_name.to_lower(),
-			DraughtWords.price(def),
+			TradeWords.amount(def.material, def.price),
 			UiFormat.lower_first(DraughtWords.gives_for(def))
 		]
 	)

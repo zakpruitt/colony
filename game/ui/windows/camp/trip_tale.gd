@@ -97,11 +97,8 @@ static func find_part(simulation: Simulation, find_id: StringName, amount: int) 
 		FindDef.Kind.GOLD:
 			return "%s gold" % UiFormat.group_thousands(amount)
 		FindDef.Kind.MATERIAL:
-			var material: MaterialDef = Content.material(TripRules.salvaged(simulation.works))
-			if material == null:
-				return ""
-			var noun: String = material.display_name.to_lower() if amount == 1 else material.plural
-			return "%s %s" % [UiFormat.group_thousands(amount), noun]
+			var material_id: StringName = TripRules.salvaged(simulation.works)
+			return TradeWords.amount(material_id, amount) if material_id != &"" else ""
 	return ""
 
 

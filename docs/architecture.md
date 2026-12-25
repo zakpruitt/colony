@@ -1228,7 +1228,8 @@ loads on either with the same progress.
   `amount` what he gave). He adds a hash part, and `TraderSave` a `trader` key, only once known.
   On screen `ShopWindow`'s one listener hands his events to `TraderTab` (three `TradeCard`s, read at
   most four times a second while shown) and, open, to `CampTrader`, his figure in the scene;
-  `TradeWords` words him everywhere. A card's bar and `29 / 90` say what is held of what he wants; counts
+  `TradeWords` words him everywhere, and its `named` and `amount` are the one place that names gold, a
+  resource or a material after a count, for the whole Camp. A card's bar and `29 / 90` say what is held of what he wants; counts
   too long for the card are told short (`TradeCard.BAR_LEAST`). `CampReadings.TRADER` is a tile of the frame's watch only, as
   Gathering and the board are.
 - **The Works tab (specs 256, 266).** `WorksTab` (`game/ui/windows/works_tab.gd`) is the Camp's

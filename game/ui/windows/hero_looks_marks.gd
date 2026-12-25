@@ -23,6 +23,8 @@ const DASH_STEP: float = 4.0
 const DIM_COIN: Color = Color(1, 1, 1, 0.4)
 ## The coin's place in its 16x16 part: its drawn pixels start this far in.
 const COIN_INSET: Vector2 = Vector2(3, 2)
+## The size of its drawn pixels.
+const COIN_SIZE: Vector2 = Vector2(11, 11)
 
 static var _coin: Texture2D
 static var _coin_read: bool = false
