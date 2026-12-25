@@ -93,7 +93,7 @@ way. A failure is printed under its process (`[process 3/8 (alone: test --shard=
 shard is the same scripts in the same order: run it to see the failure again. CI runs the suite as four
 shards side by side, each in two processes (`--shard=I/4 --jobs=2`). When a job or a part is much
 slower than the others, run `test --record-times`: it writes the scripts' seconds into
-`tests/test_times.json`. That file names every test script with its seconds (a new script it does not list counts as 4) and
+`tests/test_times.json`. That file names every test script with its seconds (a new script it does not list counts as the middle one of those listed) and
 lives under `tests/` because the tests of banned words (spec 141's reads every `.json` under `tools/`)
 do not read that folder: a script named for a removed id may be listed there and nowhere else. Tool tests (Python, `tools/tests/`) that start Godot
 go in `tools/tests/godot/`, which the `tools` step runs; the `art` step runs the rest and must start
@@ -112,9 +112,8 @@ waiting on a clock: the tests already step the thing they test. The time is work
 places.
 
 - **Frames played.** A frame of a whole `Main` played by hand (`MainFixture._frame`) is about 4.5 ms and
-  a frame of a `World` with a fight in it more than that, so frames are what a slow test is made of:
-  19,200 of them are over two minutes. Play the frames the requirement
-  needs: step the simulation alone to the moment (`step_until`, 15 ticks a millisecond), then build
+  a frame of a `World` with a fight in it more than that, so frames are what most slow tests are
+  made of. Play the frames the requirement needs: step the simulation alone to the moment (`step_until`, 15 ticks a millisecond), then build
   the view and play only what is watched. Six frames a tick cost six times one: play them only when
   the test is about what happens between ticks.
 - **Things built.** A `Main` is about 0.45 s to build (a second for the first in a process), a

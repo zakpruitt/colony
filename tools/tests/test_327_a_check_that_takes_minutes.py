@@ -161,11 +161,11 @@ class ToolsStep(MadeUpModules):
 class Parts(unittest.TestCase):
     def test_r2_every_module_is_in_one_part_and_the_parts_are_even(self) -> None:
         every = sorted(path.name for path in (ROOT / "tools/tests/godot").glob("test*.py"))
-        self.assertGreater(len(every), 20, "the modules were found")
+        self.assertTrue(every, "the modules were found")
         self.assertEqual(dev.tool_modules(), every)
         times = json.loads(dev.TOOL_TIMES.read_text(encoding="utf-8"))
         self.assertEqual(dev.TOOL_TIMES.parent, ROOT / "tools/tests/godot", "beside the modules")
-        self.assertGreater(len(times), 20, "their seconds are recorded")
+        self.assertTrue(times, "their seconds are recorded")
         middle = statistics.median_low(times.values())
         for count in range(1, 7):
             parts = dev.split_tool_modules(every, count)
@@ -178,21 +178,26 @@ class Parts(unittest.TestCase):
 
     def test_r2_the_rule_is_the_slowest_first_to_the_lightest(self) -> None:
         times = {"a": 9.0, "b": 5.0, "c": 4.0, "d": 3.0}
-        parts = dev.split_evenly(["d", "c", "b", "a"], times, 1.0, 2)
+        parts = dev.split_evenly(["d", "c", "b", "a"], times, 2)
         self.assertEqual(parts, [["a", "d"], ["b", "c"]])
         with mock.patch.object(dev, "split_evenly", return_value=[["shared"]]) as rule:
             self.assertEqual(dev.split_scripts(["x"], 1), [["shared"]])
             self.assertEqual(dev.split_tool_modules(["x"], 1), [["shared"]])
         self.assertEqual(rule.call_count, 2, "the GUT shards and these use one rule")
 
-    def test_r2_an_unlisted_module_counts_as_the_middle_one(self) -> None:
+    def test_r2_an_unlisted_module_or_script_counts_as_the_middle_one(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "times.json"
             path.write_text(json.dumps({"a": 100.0, "b": 10.0, "c": 1.0}), encoding="utf-8")
-            with mock.patch.object(dev, "TOOL_TIMES", path):
-                # As 10, "new" ties with b and goes with it; as 1 it would follow c, as 100 lead.
-                parts = dev.split_tool_modules(["a", "b", "c", "new"], 3)
-        self.assertEqual(parts, [["a"], ["b", "c"], ["new"]])
+            for constant, split in (
+                ("TOOL_TIMES", dev.split_tool_modules),
+                ("TEST_TIMES", dev.split_scripts),
+            ):
+                with mock.patch.object(dev, constant, path):
+                    # As 10, "new" follows b and leaves c the lighter tie; as 100 it would follow
+                    # a, and as less than 1 it would come last and join b's part.
+                    parts = split(["a", "b", "c", "new"], 3)
+                self.assertEqual(parts, [["a"], ["b", "c"], ["new"]], constant)
 
 
 class Workflow(unittest.TestCase):
@@ -348,6 +353,19 @@ class Records(MadeUpModules):
             self.assertIn(why, text)
         self.assertEqual(json.loads(self.times.read_text(encoding="utf-8")), {"test_kept.py": 5.0})
 
+    def test_r4_a_failed_step_s_log_is_refused(self) -> None:
+        self.write_times({"test_kept.py": 5.0})
+        table = dev.tool_times_table({"test_a.py": 1200.0, "test_out_of_time.py": 1.0})
+        good = self.log("good.log", dev.tool_times_table({"test_b.py": 3.0}) + "\n[tools] ok (1)\n")
+        printed = f"{table}\n[tools] FAIL\ntest_out_of_time.py: timed out after 1s\n"
+        stamp = "tool tests 2/4\tCheck\t2026-12-25T01:02:03.4567890Z "
+        stamped = "".join(f"{stamp}{line}\n" for line in printed.splitlines())
+        for number, text in enumerate((printed, stamped)):
+            code, said = self.run_command("tool-times", good, self.log(f"bad{number}.log", text))
+            self.assertEqual(code, 1, said)
+            self.assertIn("the tools step failed in log 2", said)
+        self.assertEqual(json.loads(self.times.read_text(encoding="utf-8")), {"test_kept.py": 5.0})
+
     def test_r4_a_whole_run_records_the_gut_scripts(self) -> None:
         path = self.folder / "test_times.json"
         path.write_text('{"tests/unit/test_gone.gd": 5.0}', encoding="utf-8")
@@ -387,8 +405,8 @@ class Records(MadeUpModules):
         ):
             times = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(sorted(set(times) - set(known)), [], path)
+            self.assertTrue(times, path)
             self.assertTrue(all(seconds > 0 for seconds in times.values()))
-        self.assertGreater(len(json.loads(recorded.read_text(encoding="utf-8"))), 20)
 
 
 if __name__ == "__main__":

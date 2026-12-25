@@ -124,8 +124,6 @@ TEST_SUFFIX = ".gd"
 # How long each GUT script takes, in seconds, so the shards come out even. It names every test
 # script, so it lives under tests/, which no test of banned words reads (tools/ is read).
 TEST_TIMES = ROOT / TEST_DIR / "test_times.json"
-# What a script missing from TEST_TIMES is reckoned to take.
-USUAL_TEST_SECONDS = 4.0
 
 # The most Godot processes a test run starts unasked: a machine other lanes share has cores left.
 MAX_JOBS = 8
@@ -1162,14 +1160,13 @@ def parse_shard(text: str) -> tuple[int, int]:
     return int(match.group(1)), int(match.group(2))
 
 
-def split_evenly(
-    names: list[str], times: dict[str, float], usual: float, count: int
-) -> list[list[str]]:
+def split_evenly(names: list[str], times: dict[str, float], count: int) -> list[list[str]]:
     """[names] in [count] parts of about the same time, the same whatever order they come in.
 
     The slowest go first, each to the part with the least time so far (the lower part on a tie),
-    by the seconds in [times]; a name it does not list counts as [usual].
+    by the seconds in [times]; a name it does not list counts as the middle one of those it lists.
     """
+    usual = statistics.median_low(times.values()) if times else 1.0
     parts: list[list[str]] = [[] for _ in range(count)]
     loads = [0.0] * count
     for name in sorted(names, key=lambda n: (-times.get(n, usual), n)):
@@ -1180,18 +1177,15 @@ def split_evenly(
 
 
 def split_scripts(scripts: list[str], count: int) -> list[list[str]]:
-    """The GUT [scripts] in [count] even parts by the times in TEST_TIMES; a script it does not
-    list counts as USUAL_TEST_SECONDS."""
+    """The GUT [scripts] in [count] even parts by the times in TEST_TIMES."""
     times: dict[str, float] = json.loads(TEST_TIMES.read_text(encoding="utf-8"))
-    return split_evenly(scripts, times, USUAL_TEST_SECONDS, count)
+    return split_evenly(scripts, times, count)
 
 
 def split_tool_modules(modules: list[str], count: int) -> list[list[str]]:
-    """The tool test [modules] in [count] even parts by the times in TOOL_TIMES; a module it does
-    not list counts as the middle one of those it lists."""
+    """The tool test [modules] in [count] even parts by the times in TOOL_TIMES."""
     times: dict[str, float] = json.loads(TOOL_TIMES.read_text(encoding="utf-8"))
-    middle = statistics.median_low(times.values()) if times else 1.0
-    return split_evenly(modules, times, middle, count)
+    return split_evenly(modules, times, count)
 
 
 def shard_scripts(scripts: list[str], index: int, count: int) -> list[str]:
@@ -1297,11 +1291,14 @@ def write_times(path: Path, seconds: dict[str, float]) -> None:
 
 def logged_tool_times(logs: list[str]) -> dict[str, float]:
     """Each module's seconds from the tables step_tools printed in [logs], each line of which may
-    follow CI's own job, step and time; raise ValueError if a log has none or one is told twice."""
+    follow CI's own job, step and time; raise ValueError if a log has none, a module is told twice,
+    or the step failed: a module that ran out of time took longer than its table says."""
     seconds: dict[str, float] = {}
     for number, log in enumerate(logs, 1):
         in_table = found = False
         for line in log.splitlines():
+            if re.search(r"(?:^| )\[tools\] FAIL$", line):
+                raise ValueError(f"the tools step failed in log {number}: give a passing run's")
             if line.endswith(TOOL_TIMES_HEADER):
                 in_table = found = True
                 continue
