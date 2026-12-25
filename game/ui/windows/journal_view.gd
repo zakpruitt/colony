@@ -7,13 +7,17 @@ extends WindowContent
 ## sentence plain, [code]bone[/code] or [code]soft[/code] when that is its tone; when it happened
 ## in [code]faint[/code] at the right. A hairline parts two entries.
 ##
+## The list is one width whatever it says: a sentence longer than its column goes on to further
+## lines, [constant ROW_PITCH] apart, its time level with the first. So every line of text stands a
+## whole number of [constant ROW_PITCH] from the first, and the scrolling below counts in lines.
+##
 ## The lines kept from before the game was opened ([method Journal.older_from]) are a step dimmer
 ## ([constant DIMMER]), under a thin rule that says [constant EARLIER] when there are newer ones.
 ##
 ## An open book welcomes the first entry. The list grows up to the room above the button
 ## bar, then the mouse wheel scrolls through all [constant Journal.CAPACITY]. While it scrolls it
-## is a whole number of rows tall, the most that fit, and each turn of the wheel moves it
-## [constant WHEEL_ROWS] rows on to a row's top, so no row is cut at either edge; its bar drags
+## is a whole number of lines tall, the most that fit, and each turn of the wheel moves it
+## [constant WHEEL_ROWS] lines on to a line's top, so no line is cut at either edge; its bar drags
 ## freely. Scrolled away from its top it holds still: a new entry goes in above and the lines on
 ## screen stay where they are; at its top a new entry shows. It only reads the journal, which
 ## writes its entries in the order the events happened however many arrive in a frame, and words
@@ -23,8 +27,8 @@ extends WindowContent
 const MARK_WIDTH: int = 14
 const MARK_SIZE: Vector2 = Vector2(9, 9)
 ## The least width of the time's column, its time at the right, which leaves a gap after the
-## sentence; wider, for a time past a hundred hours, by the widest time showing and
-## [constant TIME_GAP]. The width of the sentence's column.
+## sentence; wider, for a late hour, by the widest time showing and [constant TIME_GAP], which
+## the sentence's column gives up. The width of the sentence's column beside the least.
 const TIME_WIDTH: int = 44
 const TIME_GAP: int = 6
 const TEXT_WIDTH: int = 304
@@ -32,9 +36,11 @@ const TEXT_WIDTH: int = 304
 const SCROLL_ROOM: int = 12
 ## UI pixels above and below each hairline.
 const RULE_GAP: int = 1
-## UI pixels from one row's top to the next: a line, a gap, the hairline and a gap.
+## UI pixels from one line's top to the next, in a row or from the last of one to the first of the
+## next: a line, a gap, the hairline and a gap.
 const ROW_PITCH: int = UiText.LINE_HEIGHT + 2 * RULE_GAP + 1
-## Rows a turn of the mouse wheel moves the list.
+const LINE_GAP: int = ROW_PITCH - UiText.LINE_HEIGHT
+## Lines a turn of the mouse wheel moves the list.
 const WHEEL_ROWS: int = 3
 ## The word over the lines kept from before the game was opened, and the height of the row it is on,
 ## which leaves every row after it a whole number of [constant ROW_PITCH] from the first.
@@ -56,6 +62,8 @@ var scroll: ScrollContainer
 ## [member earlier_word].
 var earlier := HBoxContainer.new()
 var earlier_word: Label = UiText.label(EARLIER, UiColours.FAINT)
+## How many times a sentence has been measured to break it into lines, for tests.
+var measured: int = 0
 
 var _journal: Journal
 var _lines: VBoxContainer
@@ -64,6 +72,11 @@ var _rules: Array[ColorRect] = []
 var _markers: Array[StoryIcon] = []
 var _times: Array[Label] = []
 var _sentences: Array[Label] = []
+## How many lines of text stand over each row shown and, last, how many there are in all.
+var _lines_over: PackedInt32Array = [0]
+## Each listed sentence as its column shows it, broken into lines: measuring text is slow, and a
+## line written only moves the others down. Emptied when the column's width changes.
+var _broken: Dictionary[String, String] = {}
 var _cover := Control.new()
 var _empty: Label
 ## True when the journal has written since the rows were last shown.
@@ -74,7 +87,7 @@ var _earlier_at: int = 0
 var _fresh_shown: int = 0
 ## Where the list is being scrolled to while its bar still has its old length; -1 for nowhere.
 var _held_at: int = -1
-## Rows the wheel has turned that the list has not moved yet, less than one either way: a
+## Lines the wheel has turned that the list has not moved yet, less than one either way: a
 ## touchpad sends many small parts of a turn.
 var _wheel_rows: float = 0.0
 
@@ -228,24 +241,34 @@ func refresh() -> void:
 		if has:
 			_show_entry(i)
 	_widen_times(kept)
+	_word_sentences(kept)
 	var written: int = maxi(_journal.fresh - _fresh_shown, 0)
 	_fresh_shown = _journal.fresh
 	if at > 0 and written > 0:
 		_scroll_to(int(_top_of(held + written) + under))
 
 
-## Where the top of row [param index] stands in the list, as it is shown now.
+## Where the top of row [param index] stands in the list, as it is shown now; past the last row,
+## where the next would.
 func _top_of(index: int) -> float:
 	var after_word: bool = earlier.visible and index >= _earlier_at
-	return float((index + int(after_word)) * ROW_PITCH)
+	var over: int = _lines_over[mini(index, _lines_over.size() - 1)]
+	return float((over + int(after_word)) * ROW_PITCH)
 
 
-## The first row any of whose line shows with the list scrolled to [param at].
+## The first row any of whose text shows with the list scrolled to [param at].
 func _row_at(at: int) -> int:
-	var row_index: int = maxi(at / ROW_PITCH - int(earlier.visible), 0)
-	while _top_of(row_index) + UiText.LINE_HEIGHT <= at:
+	var last: int = _lines_over.size() - 2
+	var row_index: int = 0
+	while row_index < last and _top_of(row_index) + _height_of(row_index) <= at:
 		row_index += 1
 	return row_index
+
+
+## How tall row [param index]'s text is, from its first line's top to its last line's foot.
+func _height_of(index: int) -> int:
+	var lines: int = _lines_over[index + 1] - _lines_over[index]
+	return lines * ROW_PITCH - LINE_GAP
 
 
 ## Scrolls to [param place], or as near as the rows shown let it. The bar learns of rows just added
@@ -267,7 +290,7 @@ func shown_lines() -> Array[String]:
 	var shown: Array[String] = []
 	for i: int in _rows.size():
 		if _rows[i].visible:
-			shown.append("%s  %s" % [_times[i].text, _sentences[i].text])
+			shown.append("%s  %s" % [_times[i].text, _sentences[i].text.replace("\n", " ")])
 	return shown
 
 
@@ -301,38 +324,64 @@ func _shown() -> void:
 	_fit()
 
 
-## Words row [param index] from the journal's entry, setting only what changed.
+## Shows row [param index] as the journal's entry has it, all but its sentence's words
+## ([method _word_sentences]), setting only what changed.
 func _show_entry(index: int) -> void:
 	var tone: StringName = _journal.tone_of(index)
 	var named: Journal.Named = _journal.name_of(index)
 	var older: bool = index >= _journal.older_from()
 	_markers[index].tell(tone, named, older)
-	WindowText.set_text(_sentences[index], _journal.sentence_of(index))
 	var ink: StringName = UiColours.SOFT if tone == UiColours.SOFT else UiColours.BONE
 	WindowText.set_colour(_sentences[index], DIMMER[ink] if older else ink)
 	WindowText.set_text(_times[index], _journal.time_of(index))
 
 
 ## Makes the time's column as wide as the widest of the [param kept] times needs, and a gap, so no
-## sentence runs into its time.
+## sentence runs into its time, and the sentence's column what that leaves of the row.
 func _widen_times(kept: int) -> void:
 	var widest: float = TIME_WIDTH
 	for i: int in kept:
 		widest = maxf(widest, WindowText.ink(_times[i]) + TIME_GAP)
 	if _times[0].custom_minimum_size.x == widest:
 		return
-	for time: Label in _times:
-		time.custom_minimum_size.x = widest
+	_broken.clear()
+	for i: int in _rows.size():
+		_times[i].custom_minimum_size.x = widest
+		_sentences[i].custom_minimum_size.x = TEXT_WIDTH + TIME_WIDTH - widest
+
+
+## Words the [param kept] sentences, each broken into lines its column holds, and counts them:
+## only one not listed before is measured, and one no longer listed is forgotten.
+func _word_sentences(kept: int) -> void:
+	# A label is as wide as its line and the spacing after its last letter.
+	var room: float = _sentences[0].custom_minimum_size.x - UiText.SPACING
+	var listed: Dictionary[String, String] = {}
+	_lines_over.resize(kept + 1)
+	for i: int in kept:
+		var sentence: String = _journal.sentence_of(i)
+		var words: String = _broken.get(sentence, "")
+		if words.is_empty():
+			measured += 1
+			words = sentence
+			if UiText.width(sentence) > room + UiText.SPACING:
+				words = "\n".join(WindowText.wrap(sentence, room))
+		listed[sentence] = words
+		if _sentences[i].text != words:
+			# Not by set_text, which measures the text for a size: the row gives the label its own.
+			_sentences[i].text = words
+			WindowText.changes += 1
+		_lines_over[i + 1] = _lines_over[i] + words.count("\n") + 1
+	_broken = listed
 
 
 ## As tall as the rows, up to the room above the button bar; where they need more, as many
-## whole rows as fit in it.
+## whole lines as fit in it.
 func _fit() -> void:
 	var tall: float = _lines.get_combined_minimum_size().y
 	var room: float = _room_for(scroll)
 	if tall > room:
-		var rows: int = maxi(floori((room + ROW_PITCH - UiText.LINE_HEIGHT) / ROW_PITCH), 1)
-		tall = rows * ROW_PITCH - (ROW_PITCH - UiText.LINE_HEIGHT)
+		var lines: int = maxi(floori((room + LINE_GAP) / ROW_PITCH), 1)
+		tall = lines * ROW_PITCH - LINE_GAP
 	_fit_scroll(scroll, tall)
 
 
@@ -358,9 +407,9 @@ func _book() -> void:
 	_cover.draw_rect(Rect2(mid - 4, 7, 8, 2), light)
 
 
-## Takes a turn of the mouse wheel over the rows or their bar: [constant WHEEL_ROWS] rows on, from
-## the row at the top edge, to a row's top, within the list's ends. A part of a turn (its event's
-## [member InputEventMouseButton.factor]) adds up, and the list moves once it makes a whole row.
+## Takes a turn of the mouse wheel over the rows or their bar: [constant WHEEL_ROWS] lines on,
+## from the line at the top edge, to a line's top, within the list's ends. A part of a turn (its
+## event's [member InputEventMouseButton.factor]) adds up, and the list moves once it makes a line.
 func _on_wheel(event: InputEvent) -> void:
 	var turn: InputEventMouseButton = event as InputEventMouseButton
 	if turn == null or not turn.pressed:
@@ -448,11 +497,13 @@ func _add_row(index: int) -> void:
 	sentence.name = "Sentence"
 	sentence.custom_minimum_size.x = TEXT_WIDTH
 	sentence.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sentence.add_theme_constant_override(&"line_spacing", LINE_GAP)
 	line_row.add_child(sentence)
 	_sentences.append(sentence)
 	var time: Label = UiText.label("", UiColours.FAINT)
 	time.name = "Time"
 	time.custom_minimum_size.x = TIME_WIDTH
+	time.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	line_row.add_child(time)
 	_times.append(time)

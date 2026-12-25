@@ -189,12 +189,12 @@ func open() -> void:
 
 
 ## Closes the window: at once no longer open, front or taking clicks; it eases out and hides
-## when it may ([method _eases_now]), else hides now.
+## when it may ([method _eases_now]), else hides now. A drag still held ends first, where it is.
 func close() -> void:
 	if not _open:
 		return
+	_end_drag()
 	_open = false
-	_dragging = false
 	if visible and _eases_now():
 		_closing = true
 		mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
@@ -377,16 +377,23 @@ func keep_in(room: Vector2) -> void:
 	)
 
 
+## Ends the drag, if one is held: the window's place is now one the player chose.
+func _end_drag() -> void:
+	if not _dragging:
+		return
+	_dragging = false
+	placed = true
+	moved.emit(self)
+
+
 func _on_title_input(event: InputEvent) -> void:
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
 		if button.pressed:
 			_dragging = true
 			_grab = button.position
-		elif _dragging:
-			_dragging = false
-			placed = true
-			moved.emit(self)
+		else:
+			_end_drag()
 		title_bar.accept_event()
 		return
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion

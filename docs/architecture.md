@@ -361,7 +361,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   Help keeps its key data in `KeyBook.help_entries()` order and arranges the caps in four groups by
   action. The journal reads the class and tone already on each entry for its story icon. Its kept lines are a
   step dimmer (`JournalView.DIMMER`), under a row of a rule and `Earlier` when there are newer ones: that row is a
-  whole row's pitch tall, so the wheel still stops at rows' tops. Scrolled off its top, the view moves its scroll by the
+  whole row's pitch tall, so the wheel still stops at lines' tops. The window is one width: a sentence too long for its
+  column wraps, its lines `ROW_PITCH` apart, so every line stands on that one pitch and the scroll counts in lines
+  (`_lines_over`), and a late hour's wider time takes its room from the sentence's column. Scrolled off its top, the view moves its scroll by the
   lines written since it last worded (`Journal.fresh`), and holds that place until the bar has its new length: the
   first layout pass after rows are added clamps a scroll to the old one.
   The empty journal and the pictured order buttons reuse `hero_landscape.gd`. A separate layer
