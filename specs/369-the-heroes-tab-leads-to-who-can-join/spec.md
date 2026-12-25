@@ -16,7 +16,10 @@ in a tooltip, where a hero going down wears a gold tag on its frame.
 ## Requirements
 
 - **R1. Who can join comes first.** Under `Found`, heroes whose price can be paid now come before
-  those it cannot, each group in today's order.
+  those it cannot, each group in today's order. The order is taken as the tab is shown and holds
+  while it shows: gold that comes in moves no card under a pointer about to click, and a hero who
+  becomes payable leads the next time the tab is shown. A card's own words and button follow the
+  purse at once, as today.
 - **R2. The badge's hero is in view.** When the Heroes tab is opened while a found hero can be paid
   for, that hero's card is whole in view at 960x540 without scrolling by hand. With nobody on the
   bench `Found` stands above `At Camp`; the lane may also scroll to the card where the party and
