@@ -547,6 +547,10 @@ by value, not with `assert_eq` against ints.
 
 - GUT fails a test on a `push_error` it did not expect: a test that asks for something unknown on
   purpose (an unknown colour) follows it with `assert_push_error("<part of the message>")`.
+- A `Main` with a save store (`MainFixture._main_of`, `_party_of`) saves as it is freed, and `push_error`s a
+  state `Simulation.save_problems` refuses (300 paragon ranks at level 60). A test that builds an impossible
+  state sets `main.save_store = null` first. Ask `assert_push_error` before `assert_push_error_count`: the
+  count claims every error, and the text is then not found.
 - A lambda of more than one line as a dictionary's value (`"x": func(d) -> void:` with its body
   on the lines under it) breaks `gdformat`: `dev.py format` copies every `##` comment of the file
   into that spot, more each run, and the test still parses. Keep a table's lambdas on one line, or

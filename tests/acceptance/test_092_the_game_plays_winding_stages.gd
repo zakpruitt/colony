@@ -222,7 +222,7 @@ func test_r3_time_away_is_played_winding() -> void:
 	var data: Dictionary = _first_save()
 	data[Main.SAVED_AT_KEY] = Time.get_unix_time_from_system() - HOUR
 	assert_true(SaveStore.new(_path).write(data), "the stamped save is written")
-	var saved: Dictionary = SaveStore.new(_path).read()
+	var saved: Dictionary = SaveStore.new(_path).read_accepted(Main._is_good_save)
 	var main: Main = _started(_path, HOUR)
 	assert_true(main.is_catching_up(), "an hour away is replayed")
 	if not main.is_catching_up():

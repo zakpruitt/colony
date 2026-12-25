@@ -27,6 +27,9 @@ const BACKGROUND_MAX_FPS: int = 10
 
 ## The simulation being driven. Set before the node enters the tree.
 var simulation: Simulation
+## True when the window has already lost focus as the node enters the tree, which then heard
+## nothing of it. Set before that.
+var starts_in_background: bool = false
 
 ## Game time received but not yet stepped, in microseconds: real time times the pace. A float,
 ## so a part of a microsecond is carried too.
@@ -39,6 +42,8 @@ var _focused_max_fps: int = -1
 
 func _ready() -> void:
 	_last_clock_usec = Time.get_ticks_usec()
+	if starts_in_background:
+		_limit_frames()
 
 
 func _process(_delta: float) -> void:
@@ -50,13 +55,18 @@ func _process(_delta: float) -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_FOCUS_OUT:
-			if _focused_max_fps < 0:
-				_focused_max_fps = Engine.max_fps
-				Engine.max_fps = BACKGROUND_MAX_FPS
+			_limit_frames()
 		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_EXIT_TREE:
 			if _focused_max_fps >= 0:
 				Engine.max_fps = _focused_max_fps
 				_focused_max_fps = -1
+
+
+## Holds rendering to [constant BACKGROUND_MAX_FPS] until the window has focus again.
+func _limit_frames() -> void:
+	if _focused_max_fps < 0:
+		_focused_max_fps = Engine.max_fps
+		Engine.max_fps = BACKGROUND_MAX_FPS
 
 
 ## Adds elapsed real time and steps the simulation for it. Returns the ticks stepped.

@@ -22,7 +22,7 @@ func _write_save(stamped: bool = true) -> Dictionary:
 	if stamped:
 		data["saved_at"] = Time.get_unix_time_from_system()
 	assert_true(SaveStore.new(_path).write(data), "the test's save was written")
-	return SaveStore.new(_path).read()
+	return SaveStore.new(_path).read_accepted(Main._is_good_save)
 
 
 func _main(away: float, store: bool = true) -> Main:
@@ -59,7 +59,7 @@ func test_r1_saves_are_stamped() -> void:
 	var main: Main = _main(-1.0)
 	assert_false(main.is_catching_up(), "a new game has nothing to replay")
 	main.save_now()
-	var saved: Dictionary = SaveStore.new(_path).read()
+	var saved: Dictionary = SaveStore.new(_path).read_accepted(Main._is_good_save)
 	assert_true(saved.has("saved_at"), "the save carries a stamp")
 	var stamp: float = saved.get("saved_at", 0.0)
 	assert_almost_eq(stamp, Time.get_unix_time_from_system(), 5.0, "stamped with now")

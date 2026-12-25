@@ -89,7 +89,7 @@ func test_r2_a_refused_file_is_kept() -> void:
 	assert_eq(FileAccess.get_file_as_string(_path + ".refused.3"), third, "then its backup")
 
 
-func test_r3_good_and_damaged_saves_load_as_before() -> void:
+func test_r3_good_and_damaged_saves_load() -> void:
 	_write_save_file(_path, JSON.stringify(_good(SAVE_GOLD)))
 	_write_save_file(_path + ".bak", JSON.stringify(_refused(12)))
 	var main: Main = _main_on_the_files()
@@ -97,10 +97,12 @@ func test_r3_good_and_damaged_saves_load_as_before() -> void:
 	assert_eq(_aside(), [] as Array[String], "and nothing is renamed")
 	main.free()
 	_delete_saved_files()
-	_write_save_file(_path, "{half a fi")
+	var damaged: String = "{half a fi"
+	_write_save_file(_path, damaged)
 	_write_save_file(_path + ".bak", JSON.stringify(_good(BACKUP_GOLD)))
 	main = _main_on_the_files()
 	assert_eq(main.simulation.party.gold, BACKUP_GOLD, "a damaged one falls back")
-	assert_eq(_aside(), [] as Array[String], "and is not set aside")
-	assert_true(FileAccess.file_exists(_path), "but stays where it was")
+	# Spec 330's R2 has a damaged file kept as a refused one is.
+	assert_eq(_aside(), [".refused"] as Array[String], "and is set aside")
+	assert_eq(FileAccess.get_file_as_string(_path + ".refused"), damaged, "as it was")
 	main.free()

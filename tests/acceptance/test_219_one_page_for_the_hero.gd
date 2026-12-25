@@ -48,6 +48,7 @@ func _ink_in_page(page: HeroPage, label: Label) -> Rect2:
 ## [param main]'s simulation made rich in camp upgrades and paragon points, so every reason a stat
 ## can have is long.
 static func _long_reasons(main: Main) -> void:
+	main.save_store = null  # more points than a level earns: a state the game will not save
 	for id: StringName in Content.upgrade_ids():
 		main.simulation.upgrades.set_rank(id, Content.upgrade(id).max_rank)
 	for hero: Hero in main.simulation.party.heroes:

@@ -44,6 +44,11 @@ func _played() -> Simulation:
 	return sim
 
 
+## What [param store] gives the game.
+func _read(store: SaveStore) -> Dictionary:
+	return store.read_accepted(Main._is_good_save)
+
+
 ## Valid save data, written by hand: two heroes, last stable depth 3, every later field at what a
 ## game that never used it holds.
 func _valid() -> Dictionary:
@@ -386,25 +391,25 @@ func test_r6_write_is_atomic_with_a_backup() -> void:
 
 func test_r7_read_falls_back() -> void:
 	var store := SaveStore.new(save_path("r7"))
-	assert_eq(store.read(), {}, "missing: empty")
+	assert_eq(_read(store), {}, "missing: empty")
 
 	var first: Dictionary = _valid()
 	var second: Dictionary = _valid()
 	second["gold"] = 7
 	store.write(first)
 	store.write(second)
-	assert_eq(store.read(), _through_json(second), "a good save is read")
+	assert_eq(_read(store), _through_json(second), "a good save is read")
 
 	for damaged: String in ['{"version": 1, "gold', "not json at all", "[1, 2, 3]", "42", ""]:
 		_write_text(_paths[0], damaged)
-		assert_eq(store.read(), _through_json(first), "damaged %s: the backup" % damaged)
-		DirAccess.remove_absolute(_paths[0])
-		assert_eq(store.read(), _through_json(first), "save missing: the backup")
+		assert_eq(_read(store), _through_json(first), "damaged %s: the backup" % damaged)
+		assert_false(FileAccess.file_exists(_paths[0]), "which is set aside (spec 330)")
+		assert_eq(_read(store), _through_json(first), "save missing: the backup")
 		_write_text(_paths[0], damaged)
 		_write_text(store.backup_path(), "]]")
-		assert_eq(store.read(), {}, "both damaged: empty")
-		DirAccess.remove_absolute(store.backup_path())
-		assert_eq(store.read(), {}, "damaged and no backup: empty")
+		assert_eq(_read(store), {}, "both damaged: empty")
+		_write_text(_paths[0], damaged)
+		assert_eq(_read(store), {}, "damaged and no backup: empty")
 		_write_text(store.backup_path(), JSON.stringify(first))
 	assert_engine_error_count(0)
 	assert_push_error_count(0)
@@ -417,10 +422,10 @@ func test_r8_store_uses_its_path() -> void:
 	var data_two: Dictionary = _valid()
 	data_two["gold"] = 5
 	assert_true(one.write(data_one))
-	assert_eq(two.read(), {}, "the second store sees nothing of the first")
+	assert_eq(_read(two), {}, "the second store sees nothing of the first")
 	assert_true(two.write(data_two))
-	assert_eq(one.read(), _through_json(data_one))
-	assert_eq(two.read(), _through_json(data_two))
+	assert_eq(_read(one), _through_json(data_one))
+	assert_eq(_read(two), _through_json(data_two))
 	assert_true(FileAccess.file_exists(_paths[0]))
 	assert_true(FileAccess.file_exists(_paths[1]))
 	assert_eq(SaveStore.DEFAULT_PATH, "user://colony.save")
