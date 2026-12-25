@@ -607,8 +607,8 @@ func _watch_refill(event: SimEvent) -> void:
 	elif _room_lit:
 		_seen = true
 	var run: Expedition = main.simulation.expedition
-	if _room_lit and AmbienceRooms.room_of(run, REFILL_STAGE) != _refill_room:
-		# Out of the room: the party marks time there, so the room is in view as it goes black.
+	if _room_lit and run.chambers.stood != Vector2i(REFILL_STAGE, _refill_room):
+		# Everyone is out, so the room can refill: the party marks time there, with it in view.
 		if _held_at < 0.0:
 			_held_at = run.x
 		run.x = _held_at
