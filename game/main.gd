@@ -80,6 +80,8 @@ var settings: SoundSettings
 var window_settings: WindowSettings
 
 var _save_in: float = SAVE_SECONDS
+## The monotonic clock as the replay's bar last moved: a sleep behind the bar shows as a gap.
+var _last_slice_usec: int = 0
 ## The last replay that ended, whose report [member away_window] tells.
 var _told: AwayReplay
 ## True when a saved game was loaded rather than a new one started.
@@ -87,6 +89,10 @@ var _loaded_save: bool = false
 ## The journal's lines while there is no journal to hold them, as the save gave them or as a sleep
 ## took them from the HUD: [method Journal.restore] reads them.
 var _journal_lines: Variant
+## The session's counts, which a sleep with the game open takes from the HUD and hands to the next
+## one; null until the first.
+var _tally: Tally
+var _streak: DefeatNote.Streak
 
 @onready var _clock_label: Label = $HUD/ClockLabel
 
@@ -162,6 +168,7 @@ static func time_away(saved: Dictionary, now: float, cap: float) -> float:
 
 ## Shows the bar over an empty screen while [member replay] runs.
 func _show_bar() -> void:
+	_last_slice_usec = Time.get_ticks_usec()
 	catch_up_bar = CatchUpBar.new()
 	ui.frame.add_child(catch_up_bar)
 	catch_up_bar.fit(Vector2(ui.room()))
@@ -186,6 +193,9 @@ func _on_time_dropped(dropped_usec: int) -> void:
 	else:
 		replay = AwayReplay.new(simulation, slept)
 	_journal_lines = lines
+	_tally = hud.tally.tally
+	_streak = hud.defeat_note.streak
+	replay.count_with(_tally, _streak)
 	_end_play()
 	_show_bar()
 
@@ -246,6 +256,9 @@ func _start_play() -> void:
 	hud_layer.add_child(hud)
 	hud.setup(simulation, world, effects, _clock_label)
 	hud.journal.restore(_journal_lines)
+	if _tally != null:
+		hud.tally.take_up(_tally)
+		hud.defeat_note.streak = _streak
 	sound = SoundPlayer.new()
 	sound.name = "SoundPlayer"
 	sound.settings = settings
@@ -292,8 +305,14 @@ static func slice_usec(max_fps: int) -> int:
 	return SLICE_USEC * 60 / clampi(max_fps, 1, 60) if max_fps > 0 else SLICE_USEC
 
 
-## Runs one slice of the replay; when it is done, shows the report and starts normal play.
+## Runs one slice of the replay; when it is done, shows the report and starts normal play. A gap
+## of more than a minute since the last slice is the machine asleep behind the bar: played too.
 func _catch_up() -> void:
+	var now: int = Time.get_ticks_usec()
+	var gap: float = float(now - _last_slice_usec) / 1_000_000.0
+	_last_slice_usec = now
+	if gap > MIN_AWAY_SECONDS:
+		replay.extend(gap, simulation.away_cap_seconds())
 	var done: bool = replay.run(slice_usec(Engine.max_fps))
 	catch_up_bar.fraction = replay.fraction()
 	catch_up_bar.fit(Vector2(ui.room()))

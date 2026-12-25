@@ -18,8 +18,6 @@ enum Mode { WINDOWED, MAXIMIZED, FULL_SCREEN }
 
 ## Where the window's settings live unless told otherwise.
 const DEFAULT_PATH: String = "user://colony.window"
-## Appended to the path for the file written before it is renamed into place, as the save does.
-const TEMP_SUFFIX: String = ".tmp"
 ## The command-line flag that leaves the window as the project opens it (the shot tool passes it).
 const DEFAULT_FLAG: String = "--window-default"
 ## The room a first run wants inside the window: the UI's smallest room at twice the size.
@@ -184,12 +182,7 @@ func file_path() -> String:
 ## cannot be read no place.
 func load_file() -> bool:
 	_loaded = false
-	if not FileAccess.file_exists(_path):
-		return false
-	var json := JSON.new()
-	if json.parse(FileAccess.get_file_as_string(_path)) != OK or not (json.data is Dictionary):
-		return false
-	var data: Dictionary = json.data
+	var data: Dictionary = SettingsFile.read(_path)
 	var read_mode: int = _mode_named(data.get(MODE_KEY))
 	if read_mode < 0:
 		return false
@@ -268,27 +261,14 @@ func flush() -> void:
 	_take(_seen_mode, _seen_rect)
 
 
-## Writes the file: to a temporary file renamed into place, so a write cut short leaves the
-## file before it or none, never half of one. Returns true if it was written.
+## Writes the file, whole or not at all ([method SettingsFile.write]). Returns true if it was
+## written.
 func save() -> bool:
 	var data: Dictionary = {MODE_KEY: NAMES[mode], BACK_KEY: NAMES[back]}
 	if rect.size != Vector2i.ZERO:
 		data[SIZE_KEY] = [rect.size.x, rect.size.y]
 		data[PLACE_KEY] = [rect.position.x, rect.position.y]
-	var temp_path: String = _path + TEMP_SUFFIX
-	DirAccess.make_dir_recursive_absolute(_path.get_base_dir())
-	var file: FileAccess = FileAccess.open(temp_path, FileAccess.WRITE)
-	if file == null:
-		return false
-	var stored: bool = file.store_string(JSON.stringify(data))
-	file.close()
-	if not stored:
-		DirAccess.remove_absolute(temp_path)
-		return false
-	if FileAccess.file_exists(_path):  # a rename does not replace a file on every system
-		DirAccess.remove_absolute(_path)
-	if DirAccess.rename_absolute(temp_path, _path) != OK:
-		DirAccess.remove_absolute(temp_path)
+	if not SettingsFile.write(_path, data):
 		return false
 	writes += 1
 	return true

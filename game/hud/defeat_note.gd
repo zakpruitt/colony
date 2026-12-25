@@ -20,8 +20,10 @@ extends Node
 ## while the mouse is over it ([method point_at]), and whatever fight starts meanwhile; then its
 ## text steps down [constant FADE_COLOURS] and it goes. Text never fades by opacity.
 ##
-## The suggestions are read again at every [method advance], so they follow the gold, except while
-## the mouse is over the note: a click acts on what its button showed. Hold reads Holding only
+## The suggestions follow what they are read from (the gold, points to spend, the order), except
+## while the mouse is over the note: a click acts on what its button showed. They are worked out
+## again only when that has changed, and the note is laid out again only when what it says, or
+## where it stands, has: a frame of a note at rest does neither. Hold reads Holding only
 ## while the simulation's order is Hold, or has just been asked for. This node decides and
 ## [member panel], a [DefeatNoteView] on the sharp layer over every window, draws. It moves only
 ## in [method advance], so a test can step it exactly.
@@ -55,9 +57,17 @@ const TIPS: Dictionary[Help, String] = {
 var panel: DefeatNoteView
 ## One button per suggestion slot, left to right; a slot with no suggestion is hidden.
 var buttons: Array[UiButton] = []
+## How many times the suggestions have been worked out: a note at rest works out none.
+var suggested: int = 0
+## The defeats in a row the first line counts. A sleep with the game open keeps it ([Main]).
+var streak: Streak = Streak.new()
 ## The windows on the UI layer, whose cover hides the note's tooltip, and the hero windows Spend
 ## and Train open; null without a UI layer. The [Hud] hands them on as the layer gives them.
-var windows: UiWindows
+var windows: UiWindows:
+	set(value):
+		windows = value
+		if value != null:
+			value.over = panel
 var hero_windows: HeroWindows
 
 var _simulation: Simulation
@@ -96,6 +106,14 @@ var _guardian: StringName = &""
 var _held: bool = false
 ## The tick Hold was asked for at, or -1: until the simulation steps, it reads Holding.
 var _hold_asked: int = -1
+## What the suggestions were last worked out from, and the cheapest upgrade's price then.
+var _read_from: ShownValues = ShownValues.new()
+var _cheapest: int = 0
+## What the note was last laid out from, and the fade's colour it was last shown in.
+var _laid_from: ShownValues = ShownValues.new()
+var _colour: StringName = &""
+## The top of the WIPED banner at its largest, from the middle of the screen.
+var _wiped_top: float = FxText.box("WIPED", PixelText.SIZE * (WIPED_SCALE + 1)).position.y
 ## The depth and the safe depth as the events have told them so far.
 var _depth_now: int = 0
 var _safe_now: int = 0
@@ -118,9 +136,6 @@ var _wipe_safe: int = 0
 var _wipe_guardian: StringName = &""
 ## True when several monsters were in the fight it was lost in.
 var _wipe_by_several: bool = false
-## Defeats in a row by one guardian: its depth (0 for none) and how many.
-var _streak_depth: int = 0
-var _streak: int = 0
 
 
 func _init() -> void:
@@ -166,9 +181,9 @@ func setup(
 	advance(0.0)
 
 
-## Follows the heroes standing up, runs the fade on by [param delta] seconds, reads the
-## suggestions again and lays the note out. Called every frame by the HUD, after the world has
-## told every event of the frame; tests call it.
+## Follows the heroes standing up, runs the fade on by [param delta] seconds, and brings the
+## suggestions and the note up to date where something changed. Called every frame by the HUD,
+## after the world has told every event of the frame; tests call it.
 func advance(delta: float) -> void:
 	if _simulation == null:
 		return
@@ -197,7 +212,7 @@ func _update(delta: float) -> void:
 		if _fade >= FADE_STEP * FADE_COLOURS.size():
 			_fade = -1.0
 	var told: bool = _telling or _linger >= 0.0 or _fade >= 0.0
-	if told and not _hovered():
+	if told and not _hovered() and _read_from_changed():
 		_suggest()  # under the mouse, the row stays as it is
 	_on_screen = told
 	panel.visible = told
@@ -274,8 +289,6 @@ func wipe_line(event: SimEvent) -> String:
 	if event == _wipe:
 		return _wipe_line
 	_wipe = event
-	if _wipe_area != _area_now:
-		_streak_depth = 0
 	_wipe_depth = _depth_now
 	_wipe_area = _area_now
 	_wipe_safe = _safe_now
@@ -289,17 +302,14 @@ func wipe_line(event: SimEvent) -> String:
 	_lost_at = Vector2i(0, -1)
 	_lost_names = []
 	_lost_guardian = &""
+	streak.lost(_wipe_area, _wipe_depth if _wipe_guardian != &"" else 0)
 	if _wipe_guardian != &"":
-		_streak = _streak + 1 if _streak_depth == _wipe_depth else 1
-		_streak_depth = _wipe_depth
 		var who: String = Content.monster(_wipe_guardian).display_name
 		var how: String = "Ran out of time against" if event.flag else "Beaten by"
 		_wipe_line = "%s the %s on %s" % [how, who, _place(_wipe_depth)]
-		if _streak > 1:
-			_wipe_line += " (%d times)" % _streak
+		if streak.count > 1:
+			_wipe_line += " (%d times)" % streak.count
 	else:
-		_streak_depth = 0
-		_streak = 0
 		var how: String = "Ran out of time" if event.flag else "Beaten"
 		_wipe_line = "%s on %s" % [how, _place(_wipe_depth)]
 		if not event.flag and not names.is_empty():
@@ -360,9 +370,7 @@ func _on_sim_event(event: SimEvent) -> void:
 			if not event.flag:
 				_lost(event.amount)
 		SimEvent.Kind.GUARDIAN_SLAIN:
-			if event.amount == _streak_depth:
-				_streak_depth = 0
-				_streak = 0
+			streak.won(_area_now, event.amount)
 		SimEvent.Kind.PARTY_WIPED:
 			wipe_line(event)
 			if _world != null and _world.may_animate(event):
@@ -438,9 +446,30 @@ func _holding() -> bool:
 	return _simulation.expedition.guardian_order == Expedition.GuardianOrder.HOLD
 
 
+## True when anything [method _suggest] reads has changed since this was last asked.
+func _read_from_changed() -> bool:
+	var party: Party = _simulation.party
+	_read_from.begin()
+	_read_from.see(_guardian)
+	_read_from.see(_held)
+	_read_from.see(_simulation.expedition.guardian_order)
+	_read_from.see(_cheapest > 0 and _cheapest <= party.gold)
+	for hero: Hero in party.heroes:
+		_read_from.see(hero.id)
+		_read_from.see(hero.talent_points())
+		_read_from.see(hero.paragon.points())
+	for id: StringName in Content.resource_ids():
+		_read_from.see(party.resource(id))
+	for id: StringName in Content.upgrade_ids():
+		_read_from.see(_simulation.upgrades.rank(id))
+		_read_from.see(_simulation.upgrades.is_open(id))
+	return _read_from.changed()
+
+
 ## Reads which suggestions apply now, at most [constant MOST] in [enum Help] order; with four,
 ## Buy an upgrade is the one left out.
 func _suggest() -> void:
+	suggested += 1
 	var e: Expedition = _simulation.expedition
 	_helps.clear()
 	_spender = -1
@@ -453,8 +482,8 @@ func _suggest() -> void:
 	_trainee = trainee.id if trainee != null else -1
 	if _trainee >= 0:
 		_helps.append(Help.TRAIN)
-	var cheapest: int = Goals.cheapest_upgrade(_simulation)
-	if cheapest > 0 and cheapest <= _simulation.party.gold:
+	_cheapest = Goals.cheapest_upgrade(_simulation)
+	if _cheapest > 0 and _cheapest <= _simulation.party.gold:
 		_helps.append(Help.UPGRADE)
 	if _guardian != &"" and (_held or e.guardian_order == Expedition.GuardianOrder.CHALLENGE):
 		_helps.append(Help.HOLD)
@@ -510,33 +539,46 @@ func _stood() -> bool:
 # --- Showing -------------------------------------------------------------------
 
 
-## Lays the note out: its lines over its buttons, centred across the room with its bottom just
-## above WIPED.
+## Shows the note's colours as the fade has them, and lays it out, its lines over its buttons,
+## centred across the room with its bottom just above WIPED, when what it says or its place has
+## changed.
 func _show() -> void:
 	var colour: StringName = &""
 	if _fade >= 0.0:
 		colour = FADE_COLOURS[mini(floori(_fade / FADE_STEP), FADE_COLOURS.size() - 1)]
-	var texts: Array[String] = []
-	var lit: Array[bool] = []
-	for help: Help in _helps:
-		texts.append(_text(help))
-		lit.append(help == Help.HOLD and _holding())
-	_shown = _helps.duplicate()
-	_shown_trainee = _trainee
-	_shown_spender = _spender
-	var wiped: Rect2 = FxText.box("WIPED", PixelText.SIZE * (WIPED_SCALE + 1))
-	var bottom: float = HudFrame.SCREEN.y / 2.0 + wiped.position.y - WIPED_GAP
+	var bottom: float = HudFrame.SCREEN.y / 2.0 + _wiped_top - WIPED_GAP
 	var room_width: float = HudFrame.SCREEN.x
 	if _frame != null:
 		room_width = _room().x
 		bottom = _view_to_note(Vector2(0.0, bottom)).y
-	panel.show_note(_lines, texts, lit, colour, room_width, bottom)
+	_laid_from.begin()
+	_laid_from.see(room_width)
+	_laid_from.see(bottom)
+	_laid_from.see(_holding())
+	_laid_from.see(_trainee)
+	_laid_from.see(_spender)
+	for line: String in _lines:
+		_laid_from.see(line)
+	for help: Help in _helps:
+		_laid_from.see(help)
+	if _laid_from.changed():
+		var texts: Array[String] = []
+		for help: Help in _helps:
+			texts.append(_text(help))
+		_shown = _helps.duplicate()
+		_shown_trainee = _trainee
+		_shown_spender = _spender
+		panel.show_note(_lines, texts, colour, room_width, bottom)
+	elif colour != _colour:
+		panel.colour_as(colour)
+	_colour = colour
 
 
 ## Puts the note over every window on [param ui]'s layer: from then on it is laid out in the
 ## layer's room.
 func lift(ui: UiRoot) -> void:
 	_ui = ui
+	_laid_from = ShownValues.new()  # its texts and buttons take their size from the layer's theme
 	panel.reparent(ui.frame, false)
 	ui.frame.move_child(panel, -1)
 	panel.scale = Vector2.ONE
@@ -559,3 +601,31 @@ func _view_to_note(view_px: Vector2) -> Vector2:
 ## [param stage] of the area of the wipe, as the screen names it.
 func _place(stage: int) -> String:
 	return PlaceText.of(_wipe_area, stage)
+
+
+## Defeats in a row by one guardian, told of each defeat and of each guardian slain.
+class Streak:
+	extends RefCounted
+
+	## How many; 0 when the last defeat was by anything else, or the guardian has fallen since.
+	var count: int = 0
+	## The guardian's area and stage.
+	var _area: StringName = &""
+	var _stage: int = 0
+
+	## The party lost to the guardian of [param stage] of [param area], or, for stage 0, to
+	## anything else.
+	func lost(area: StringName, stage: int) -> void:
+		if stage == 0:
+			count = 0
+		elif area == _area and stage == _stage:
+			count += 1
+		else:
+			count = 1
+		_area = area
+		_stage = stage
+
+	## The guardian of [param stage] of [param area] fell.
+	func won(area: StringName, stage: int) -> void:
+		if area == _area and stage == _stage:
+			count = 0

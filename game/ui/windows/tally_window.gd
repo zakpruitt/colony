@@ -16,9 +16,10 @@ extends WindowContent
 ## window ([WindowKeys] hears them); the tabs' tooltips say so.
 ##
 ## The counting is a [Tally] fed every event the world tells of, open or not, from the moment the
-## HUD is made: after time away the HUD is made only once the replay is over, so the time
-## away adds nothing. It changes nothing in the simulation. Its [StatusBook] also gives the hero
-## frames their statuses ([method TallyText.status_line]).
+## HUD is made: the time the game was closed is played before that, and adds nothing. A sleep with
+## the game open is part of the session: [Main] keeps the [Tally] through it, counting, and the
+## window made after goes on with it ([method take_up]). It changes nothing in the simulation. Its
+## [StatusBook] also gives the hero frames their statuses ([method TallyText.status_line]).
 
 ## The window's id and title (its key is its entry's, in [WindowBook]).
 const ID: StringName = &"tally"
@@ -85,7 +86,7 @@ var _has_counts: bool = false
 var _finish: SimEvent
 var _simulation: Simulation
 var _looks: HeroLooks
-## The tick the HUD started counting at: the session's start.
+## The tick the session started at.
 var _start_tick: int = 0
 ## What is known of the last fight: its start and end ticks (-1 for none, or while it lasts), its
 ## place, its monsters' kinds when the battle could be read, and every monster seen in its hits.
@@ -136,6 +137,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	_simulation = simulation
 	_looks = HeroPortrait.follow(world, portraits, _row_ids, simulation.party)
 	_start_tick = simulation.tick
+	tally.start_tick = _start_tick
 	_area = simulation.expedition.place
 	_depth = simulation.expedition.depth
 	tally.side_paths.area = _area
@@ -144,6 +146,16 @@ func setup(simulation: Simulation, world: World) -> void:
 		world.listeners.hear(_on_sim_event)
 		_join_fight()
 	advance(0.0)
+
+
+## Goes on with [param kept], the counting of the window before this one, which has heard all that
+## happened since. Call after [method setup]. Of a last fight that is over, this window knows
+## neither the monsters nor the place, so its amounts go; the fight under way is told whole.
+func take_up(kept: Tally) -> void:
+	tally = kept
+	_start_tick = kept.start_tick
+	if _fight_start < 0:
+		tally.forget_last_fight()
 
 
 ## Gives the tabs, the switch and each hero's line their tooltips, once, in the tally's window.
@@ -259,7 +271,7 @@ func _on_sim_event(event: SimEvent) -> void:
 			_fight_place = PlaceText.of(
 				_area if not current else _simulation.expedition.place, stage
 			)
-			_fight_kinds = _battle_kinds(event.amount)
+			_fight_kinds = Tally.kinds_fought(_simulation.expedition, event.amount)
 			_fight_monsters.clear()
 		SimEvent.Kind.ENCOUNTER_ENDED:
 			_fight_end = event.tick
@@ -282,21 +294,6 @@ func _join_fight() -> void:
 		return
 	var began: int = maxi(0, _simulation.tick - e.battle.tick)
 	_on_sim_event(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, began, -1, -1, room.index))
-
-
-## The kinds of monster in the battle in chamber [param chamber_index], if the expedition is still
-## fighting there; empty if it is not.
-func _battle_kinds(chamber_index: int) -> Array[StringName]:
-	var kinds: Array[StringName] = []
-	var e: Expedition = _simulation.expedition
-	var room: LabyrinthChamber = e.chamber()
-	if e.state != Expedition.State.FIGHTING or e.battle == null or room == null:
-		return kinds
-	if room.index != chamber_index:
-		return kinds
-	for monster: Combatant in e.battle.monsters:
-		kinds.append(monster.def_id)
-	return kinds
 
 
 # --- Building ------------------------------------------------------------------

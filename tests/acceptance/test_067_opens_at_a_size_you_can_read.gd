@@ -54,7 +54,7 @@ func after_all() -> void:
 
 
 func _delete_window_file() -> void:
-	for path: String in [_window_path, _window_path + WindowSettings.TEMP_SUFFIX]:
+	for path: String in [_window_path, _window_path + SettingsFile.TEMP_SUFFIX]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
 
@@ -229,7 +229,7 @@ func test_r3_remembered() -> void:
 	_settle(kept, windowed, place)
 	assert_eq(kept.writes, 1, "one write when it held still")
 	assert_true(FileAccess.file_exists(_window_path), "saved when it changed")
-	assert_false(FileAccess.file_exists(_window_path + WindowSettings.TEMP_SUFFIX), "no temp left")
+	assert_false(FileAccess.file_exists(_window_path + SettingsFile.TEMP_SUFFIX), "no temp left")
 	assert_eq(kept.mode, windowed)
 	assert_eq(kept.rect, place)
 	_settle(kept, windowed, place)
@@ -247,7 +247,7 @@ func test_r3_remembered() -> void:
 	# written over the one there).
 	_settle(next, maximized, Rect2i(0, 23, 3440, 1369))
 	assert_eq(next.writes, 1, "written over the file that was there")
-	assert_false(FileAccess.file_exists(_window_path + WindowSettings.TEMP_SUFFIX), "no temp left")
+	assert_false(FileAccess.file_exists(_window_path + SettingsFile.TEMP_SUFFIX), "no temp left")
 	var third: WindowSettings = _kept()
 	third.load_file()
 	third.decide(LAPTOP, LAPTOP_USABLE, [SCREEN])

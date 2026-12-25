@@ -409,7 +409,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   place panel, drawing what the `Goals` node decides; `StageList` at the right edge under the purse,
   drawing what `DepthLadder` (a plain `RefCounted` of risks, marks and the target) works out; the
   `Ticker` above the hero frames, clear of the button bar, showing `Journal.ticker_text()`; the
-  `DefeatNoteView`, which `DefeatNote` fills and `Hud.lift_tip` puts over every window; and
+  `DefeatNoteView`, which `DefeatNote` fills (laying it out only when what it says or its place changes) and
+  `Hud.lift_tip` puts over every window (`UiWindows.over`: a press on it raises nothing under it); and
   `CatchUpBar` on `UiRoot.frame`. Windows draw over the goals and the stage list as over the world. A `Hud` built alone in a test keeps the frame as its own child at a scale of 640/960, so its
   pieces' global rects stay in world pixels. Their tooltips are one `UiTip` (`Hud.frame_tip`) that follows
   the mouse itself (`follows_mouse`) and treats a point on a window as nowhere; `UiRoot.setup` lifts it to
@@ -1313,6 +1314,9 @@ loads on either with the same progress.
   `user://colony.save`). It writes JSON to `<path>.tmp` and renames it into place, keeping the previous save as
   `<path>.bak`; reading falls back to the backup, then to an empty dictionary, if a file is missing or damaged.
   `read_accepted` falls back the same way for a file its caller refuses, and sets that file aside.
+- **Settings are apart from the save.** `SettingsFile` (`game/settings_file.gd`) is the one reader and writer of
+  `user://colony.settings` (`SoundSettings`' keys and `UiWindows`' places) and of `WindowSettings`' file: `keep` reads the
+  file, changes one key and writes it whole beside the real one, then renames it.
 - **The journal is the view's, and `Main` saves it (spec 305).** `save_now` adds `Journal.to_save()` under
   `Main.JOURNAL_KEY`, and `_start_play` hands the lines back to `Journal.restore` once the HUD is made: from the save,
   or, after a sleep with the game open, from the HUD that was freed (`_journal_lines`). A line that is not well formed
@@ -1330,7 +1334,10 @@ loads on either with the same progress.
   (Windows counts a sleep in the engine's clock; other systems may not) emits `time_dropped`, and `Main` plays the whole gap
   the same way on the live simulation: it saves with a stamp that far back, frees the world, the HUD and the UI
   layer (`_end_play`) and makes them again after. Whatever `_start_play` makes, `_end_play` must free. A report
-  still open is added to (`AwayReplay.add`). Tests set `away_seconds_override`; a run with no `save_store` never replays.
+  still open is added to (`AwayReplay.add`). A sleep behind the bar is a gap of more than a minute between two
+  slices (`Main._catch_up`): it makes the time being played longer, under the same cap (`AwayReplay.extend`). The
+  session outlives a sleep: `Main` takes the HUD's `Tally` and the defeat note's `Streak`, has the replay count its
+  events in both (`AwayReplay.count_with`) and hands them to the next HUD (`TallyWindow.take_up`). Tests set `away_seconds_override`; a run with no `save_store` never replays.
   Watching changes nothing (spec 023): the expedition's reads (`chambers.monsters_in`,
   `chambers.is_populated`, `chambers.quest_in`, `chambers.guardian_of`, `work.quest`,
   `work.worker_id`, `work.progress`, `hero_position`, `chamber`, `hash_parts`) never change the state
