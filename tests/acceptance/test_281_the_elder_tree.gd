@@ -146,7 +146,7 @@ func test_r4_on_the_works_tab() -> void:
 	assert_eq(panel.stage_rows.size(), 4)
 	assert_eq(panel._pictures.size(), 4, "a picture a stage")
 	assert_true(panel.stage_buttons[1].disabled, "a tonic short")
-	assert_eq(panel.line.text, "Have 29 of 30 tonics. 1 more batch.")
+	assert_eq(panel.line.text, "1 more batch.")
 	assert_false(shop.strip.tile_of(TREE).waits, "nothing waits")
 	main.free()
 	# Raised with the next stage's price left over: the next waits at once.

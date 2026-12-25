@@ -154,14 +154,14 @@ func test_r2_the_recipe_in_pictures() -> void:
 			assert_eq(
 				_camp_tip(main, rows.icons[i]), PackedStringArray([titles[i], from[i]]), titles[i]
 			)
-		# Short of the second alone: it is quieter, and what is held is after it.
+		# Short of the second alone: it is quieter, after what is held.
 		sim.party.set_resource(inputs[1], 7)
 		await _play_still(main)
 		_says(rows.recipe_labels[0], first, UiColours.BONE, "%s: held" % id)
-		_says(rows.recipe_labels[2], second, UiColours.SOFT, "%s: short" % id)
-		_says(rows.recipe_labels[3], "(have 7)", UiColours.FAINT, "%s: what is held" % id)
+		var short: String = "7/%s" % second
+		_says(rows.recipe_labels[1], short, UiColours.SOFT, "%s: short" % id)
 		var words: Array[String] = _row_words(rows.contents[0])
-		assert_eq(words, ["", first, "+", "", second, "(have 7)", ">", "", made, every])
+		assert_eq(words, ["", first, "+", "", short, ">", "", made, every])
 
 
 ## The words of each part showing in [param row], left to right: "" for a picture.
@@ -229,10 +229,10 @@ func test_r3_a_firing_workshop_says_why_no_more_can_be_queued() -> void:
 			await _play_still(main)
 			var rows: WorkshopRows = panel.rows
 			_says(rows.left_label, _countdown(BATCH_LONG), UiColours.BONE, "the countdown")
-			var at: int = 2 * def.inputs.keys().find(resource)
+			var at: int = def.inputs.keys().find(resource)
 			var asked: int = def.inputs[resource]
-			_says(rows.recipe_labels[at], str(asked), UiColours.SOFT, "the short amount")
-			_says(rows.recipe_labels[at + 1], "(have %d)" % (asked - 5), UiColours.FAINT, "held")
+			var short: String = "%d/%d" % [asked - 5, asked]
+			_says(rows.recipe_labels[at], short, UiColours.SOFT, "the short amount")
 			assert_true(panel.queue_button.disabled, "off")
 			assert_eq(_camp_tip(main, panel.queue_button)[1], price, "what a batch costs")
 			var need: String = "needs 5 more %s" % ResourceIcon.named(resource, 5)

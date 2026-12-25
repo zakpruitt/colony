@@ -1241,16 +1241,18 @@ loads on either with the same progress.
   There is one panel a work, built once, only the chosen one visible and the only one
   `refresh` words; `worded` counts the frames it did. A great work's panel (`GreatWorkPanel`,
   `game/ui/windows/works/`) is its heading and stages built, a row a stage (`STAGE_TALL`, a
-  `CheckMark`, the next stage's plain `UiButton` worded `stage_price`, later prices faint) and
+  `CheckMark`, the next stage's price on the draughts' button, `DraughtsPanel.PourButton`, later prices
+  painted by the same code, faint and with no button: `LaterPrice`; a button's tooltip is `price_text`) and
   `line_text`, the maker's batches still to make rounded up. A workshop's panel (`WorkshopPanel`,
   same folder) is worded from its `WorkshopDef`, in two columns of `ShopRow.WIDTH`, 12 between
   (`Columns/Left`, `Columns/Right`), across the whole `WIDE` as the shelves are, so the small room needs
   no scroll. Under the heading and the level built, the left is one of two parts. `WorkshopPlan` is a
   workshop whose `opened_by` is closed: the card of what it will do and `state_label` saying what opens
   it. `WorkshopRows` is one whose area is open: five rows (`names`, `contents`), every name
-  as wide as the widest so what they say begins at one edge; not built (`word` at level 0), `Makes` alone,
-  where a built one has it, the first level's price the panel's one button. `Makes` is the recipe as icons and numbers
-  (`recipe_labels`: each input's amount and its `(have N)`, shown while short, then the output's) and
+  as wide as the widest so what they say begins at one edge; not built (`word` at level 0), `Makes`
+  where a built one has it and under it `For` (`uses`, put together from the great works and draughts that
+  ask for the output; not one of `names`), the first level's price the panel's one button. `Makes` is the recipe as icons and numbers
+  (`recipe_labels`: each input's amount, worded as a `PricePart` is, `3/150` while short, then the output's) and
   `every` a batch's length; the batch's row is named by the def's `working` or `Idle`, its bar and then
   the countdown or why there is none; `Queue` is the slots (`QueueSlots`, a box a slot for its tooltip),
   the count and the two buttons (what the next batch needs while one is in hand is the note of the batch
@@ -1278,7 +1280,7 @@ loads on either with the same progress.
   store pays for the cheapest). `works_offered` has `DraughtsPanel.ID` between the
   workshops and the great works once `offered`. Its panel (`DraughtsPanel`) has the store in its heading,
   drawn as `WorkshopRows` draws a store, and a price on each button (`PourButton`, its inner class) as a
-  `PricePart` of the material. How one part is drawn is `PricePart.paint`, which
+  `PricePart` of the material, its picture at `WorkshopRows.ICON_SCALE`. How one part is drawn is `PricePart.paint`, which
   `PriceButton` calls too. The bar and the foot's warning show only while one runs, in room that is
   always laid out, so no row moves. It words through a
   `ShownValues` (the time at a real minute's grain) and asks `Draughts.pour` once a tick; with one

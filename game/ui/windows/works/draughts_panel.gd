@@ -79,8 +79,9 @@ var _roll: float = 0.0
 var _roll_from: String = ""
 
 
-## A draught's button: its price ([PricePart]) alone in its middle, or its text while it has any.
-## A [PriceButton] is laid out round its gold: a coin before its text, its parts on lines under it.
+## The button of a price in a material, a draught's or a great work's stage ([GreatWorkPanel]): the
+## price ([method price_of]) alone in its middle, or its text while it has any. A [PriceButton] is
+## laid out round its gold: a coin before its text, its parts on lines under it.
 class PourButton:
 	extends UiButton
 
@@ -100,10 +101,24 @@ class PourButton:
 		words_drawn = ""
 		if part == null or not text.is_empty():
 			return
-		var top: float = floorf((size.y - UiText.LINE_HEIGHT) / 2.0)
-		var base := Vector2(floorf((size.x - part.wide) / 2.0), top + UiText.ASCENT + sunk_drawn)
-		part.paint(self, base, text_drawn, disabled)
+		paint_middle(self, part, sunk_drawn, text_drawn, disabled)
 		words_drawn = part.words
+
+	## A price of [param asked] of material [param material_id], [param stands] with
+	## [param held] in store, its picture as large as a workshop's recipe has it.
+	static func price_of(
+		material_id: StringName, stands: PricePart.State, held: int, asked: int
+	) -> PricePart:
+		return PricePart.new(material_id, stands, held, asked, WorkshopRows.ICON_SCALE)
+
+	## Draws [param price] in the middle of [param on], [param sunk] pixels lower, in
+	## [param own] as [method PricePart.paint] has it.
+	static func paint_middle(
+		on: Control, price: PricePart, sunk: int, own: Color, off: bool
+	) -> void:
+		var top: float = floorf((on.size.y - UiText.LINE_HEIGHT) / 2.0)
+		var left: float = floorf((on.size.x - price.wide) / 2.0)
+		price.paint(on, Vector2(left, top + UiText.ASCENT + sunk), own, off)
 
 
 func _init() -> void:
@@ -363,7 +378,7 @@ func _word(running: StringName) -> void:
 		var button: PourButton = pour_buttons[i]
 		var held: int = _works_material(def.material)
 		var stands: PricePart.State = PricePart.state_of(held, def.price, false)
-		button.show_price(PricePart.new(def.material, stands, held, def.price))
+		button.show_price(PourButton.price_of(def.material, stands, held, def.price))
 		var words: String = OVER if i == _armed else ""
 		if button.text != words:
 			button.text = words

@@ -258,15 +258,13 @@ func test_r3_the_kilns_panel() -> void:
 	var tab: WorkshopPanel = await _open_works(main)
 	var rows: WorkshopRows = tab.rows
 	var recipe: Array[Label] = rows.recipe_labels
-	assert_eq(recipe.size(), 5, "clay and its have, embers and its have, the firebrick")
+	assert_eq(recipe.size(), 3, "clay, embers, the firebrick")
 	# Not built, holding nothing.
 	_says(tab.heading, "Kiln", UiColours.BONE, "not built: the heading")
 	assert_false(tab.level_label.is_visible_in_tree(), "not built: no level's name")
-	_says(recipe[0], "40", UiColours.SOFT, "short: the clay")
-	_says(recipe[1], "(have 0)", UiColours.FAINT, "short: the clay held")
-	_says(recipe[2], "150", UiColours.SOFT, "short: the embers")
-	_says(recipe[3], "(have 0)", UiColours.FAINT, "short: the embers held")
-	_says(recipe[4], "10", UiColours.BONE, "what a batch makes")
+	_says(recipe[0], "0/40", UiColours.SOFT, "short: the clay")
+	_says(recipe[1], "0/150", UiColours.SOFT, "short: the embers")
+	_says(recipe[2], "10", UiColours.BONE, "what a batch makes")
 	_says(
 		rows.time_label,
 		"every %s" % _as_countdown(7200.0),
@@ -285,10 +283,8 @@ func test_r3_the_kilns_panel() -> void:
 	_settle_tab(main)
 	_says(tab.level_label, "level 1 of 4", UiColours.SOFT, "idle: the level")
 	_says(recipe[0], "40", UiColours.BONE, "held: the clay")
-	assert_false(recipe[1].is_visible_in_tree(), "held: no have")
-	_says(recipe[2], "150", UiColours.BONE, "held: the embers")
-	assert_false(recipe[3].is_visible_in_tree(), "held: no have")
-	_says(recipe[4], "10", UiColours.BONE, "what a batch makes")
+	_says(recipe[1], "150", UiColours.BONE, "held: the embers")
+	_says(recipe[2], "10", UiColours.BONE, "what a batch makes")
 	_says(rows.doing_label, "Idle", UiColours.FAINT, "idle: the state")
 	assert_false(tab.queue_button.disabled, "idle: on")
 	assert_true(tab.queue_button.offers, "idle: offering")
@@ -312,15 +308,13 @@ func test_r3_the_kilns_panel() -> void:
 	_settle_tab(main)
 	_says(rows.left_label, "needs 28 more clay", UiColours.SOFT, "short of clay")
 	assert_true(tab.queue_button.disabled, "short of clay: off")
-	_says(recipe[0], "40", UiColours.SOFT, "short of clay: the clay")
-	_says(recipe[1], "(have 12)", UiColours.FAINT, "short of clay: the clay held")
-	_says(recipe[2], "150", UiColours.BONE, "short of clay: the embers")
-	assert_false(recipe[3].is_visible_in_tree(), "short of clay: no embers' have")
+	_says(recipe[0], "12/40", UiColours.SOFT, "short of clay: the clay")
+	_says(recipe[1], "150", UiColours.BONE, "short of clay: the embers")
 	_give_party(sim, 0, 500, 120)
 	_settle_tab(main)
 	_says(rows.left_label, "needs 30 more embers", UiColours.SOFT, "short of embers")
 	_says(recipe[0], "40", UiColours.BONE, "short of embers: the clay")
-	_says(recipe[3], "(have 120)", UiColours.FAINT, "short of embers: the embers held")
+	_says(recipe[1], "120/150", UiColours.SOFT, "short of embers: the embers")
 	# Each level built.
 	var times: Array[float] = [7200.0, 7200.0, 5400.0, 5400.0]
 	for level: int in range(1, 5):

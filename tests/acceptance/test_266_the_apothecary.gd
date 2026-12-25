@@ -206,13 +206,11 @@ func test_r4_a_workshops_panel() -> void:
 	_frame(main, 0)
 	var rows: WorkshopRows = panel.rows
 	var recipe: Array[Label] = rows.recipe_labels
-	assert_eq(recipe.size(), 5, "glowcaps and their have, old bones and theirs, the tonics")
+	assert_eq(recipe.size(), 3, "glowcaps, old bones, the tonics")
 	_says(panel.heading, "Apothecary", UiColours.BONE, "open: the heading")
-	_says(recipe[0], "20", UiColours.SOFT, "short: the glowcaps")
-	_says(recipe[1], "(have 12)", UiColours.FAINT, "short: the glowcaps held")
-	_says(recipe[2], "20", UiColours.SOFT, "short: the old bones")
-	_says(recipe[3], "(have 0)", UiColours.FAINT, "short: the old bones held")
-	_says(recipe[4], "6", UiColours.BONE, "what a batch makes")
+	_says(recipe[0], "12/20", UiColours.SOFT, "short: the glowcaps")
+	_says(recipe[1], "0/20", UiColours.SOFT, "short: the old bones")
+	_says(recipe[2], "6", UiColours.BONE, "what a batch makes")
 	var every: String = "every %s" % UiFormat.duration(7200.0, true)
 	_says(rows.time_label, every, UiColours.SOFT, "a batch's time")
 	assert_false(panel.state_label.is_visible_in_tree(), "open: nothing about its area")
@@ -298,9 +296,10 @@ func test_r5_a_great_works_panel() -> void:
 	_says(panel.heading, "The Beacon", UiColours.BONE, "its heading")
 	_says(panel.stage_label, "stage 1 of 4", UiColours.SOFT, "the stages built")
 	assert_eq(panel.stage_rows.size(), 4, "a row a stage")
-	assert_eq(panel.stage_buttons[1].text, "120 firebrick", "the Tower's price")
+	var tower := panel.stage_buttons[1] as DraughtsPanel.PourButton
+	assert_eq(tower.words_drawn, "30/120", "the Tower's price")
 	# Its line counts the kiln's batches.
-	_says(panel.line, "Have 30 of 120 firebrick. 9 more batches.", UiColours.SOFT, "the line")
+	_says(panel.line, "9 more batches.", UiColours.SOFT, "the line")
 	sim.works.restore_material(FIREBRICK, 120)
 	_frame(main, 0)
 	await _frames()
