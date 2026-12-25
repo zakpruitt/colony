@@ -1,6 +1,6 @@
 # 317 — The news knows the quests
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Quests and skills
 - **Depends on:** 037, 042, 293, 310, 311, 312, 313
 - **Pull request:** —
