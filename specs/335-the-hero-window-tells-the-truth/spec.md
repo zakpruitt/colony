@@ -1,9 +1,9 @@
 # 335 — The hero window tells the truth
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 060, 200, 214, 232, 233
-- **Pull request:** —
+- **Pull request:** [#333](https://github.com/zakpruitt/colony/pull/333)
 
 ## Intent
 
