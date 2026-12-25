@@ -173,6 +173,50 @@ func test_r2_the_instruction_stands_where_the_choice_is() -> void:
 		main.free()
 
 
+func test_r2_a_scrolled_tab_brings_the_instruction_into_view() -> void:
+	var main: Main = await _heroes_on(ROOM_SMALL, [RANGER, &"bard"], [&"tinker", &"witch_doctor"])
+	var shop: ShopWindow = main.hud.shop
+	var tab: RosterTab = shop.heroes
+	var scroll: ScrollContainer = shop.heroes_scroll
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	var foot: int = int(bar.max_value - bar.page)
+	assert_gt(foot, 20, "setup: more than the page holds")
+	# From a bench card with the tab at its foot, then from one going down: its row is in view.
+	var from: Dictionary[RosterCard, Label] = {
+		tab.bench_cards[0]: tab.going_heading, tab.field_cards[0]: tab.bench_heading
+	}
+	for card: RosterCard in from:
+		scroll.scroll_vertical = foot
+		await _play_still(main)
+		assert_eq(scroll.scroll_vertical, foot, "setup: at its foot")
+		var page: Rect2 = scroll.get_global_rect()
+		var seen: bool = page.encloses(from[card].get_global_rect())
+		assert_eq(seen, card.benched == false, "setup: whether the row is in view")
+		card.swap_button.pressed.emit()
+		await _play_still(main)
+		var what: String = tab.choosing_line.text
+		assert_true(tab.choosing_line.is_visible_in_tree(), "%s: shows" % what)
+		assert_true(page.encloses(tab.choosing_line.get_global_rect()), "%s: in view" % what)
+		if seen:
+			assert_eq(scroll.scroll_vertical, foot, "%s: nothing scrolled" % what)
+		tab.drop_choice()
+		await _play_still(main)
+	# The window moved low on the screen: its tab too short to show a card and At Camp at once.
+	var holder: UiWindow = main.ui.windows.window(ShopWindow.ID)
+	holder.place_at(holder.position + Vector2(0, 100), Vector2(ROOM_SMALL))
+	holder.moved.emit(holder)
+	await _play_still(main)
+	scroll.scroll_vertical = 0
+	await _play_still(main)
+	var short_page: Rect2 = scroll.get_global_rect()
+	assert_false(short_page.encloses(tab.bench_heading.get_global_rect()), "setup: out of view")
+	tab.field_cards[0].swap_button.pressed.emit()
+	await _play_still(main)
+	short_page = scroll.get_global_rect()
+	assert_true(short_page.encloses(tab.choosing_line.get_global_rect()), "At Camp: in view")
+	main.free()
+
+
 # --- R3 ------------------------------------------------------------------------
 
 

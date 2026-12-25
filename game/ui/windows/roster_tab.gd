@@ -568,6 +568,8 @@ func _on_card_pressed(card: RosterCard) -> void:
 func _light(hero_id: int) -> void:
 	_chosen = hero_id
 	_word()
+	if _chosen >= 0:
+		_show_instruction.call_deferred()
 
 
 ## A trip button: opens or closes the panel for a hero with no trip, calls one out home, or
@@ -629,6 +631,14 @@ func _show_panel() -> void:
 	var scroll: ScrollContainer = get_parent() as ScrollContainer
 	if scroll != null and trip_panel.visible:
 		scroll.ensure_control_visible(trip_panel)
+
+
+## Scrolls the tab so the heading row that says whom to choose shows, once it is laid out; not at
+## all while it is in view.
+func _show_instruction() -> void:
+	var scroll: ScrollContainer = get_parent() as ScrollContainer
+	if scroll != null and choosing_line.visible:
+		scroll.ensure_control_visible(choosing_line.get_parent() as Control)
 
 
 func _open_window(hero_id: int) -> void:
