@@ -377,7 +377,7 @@ func _word(running: StringName) -> void:
 		var can: bool = draughts.can_pour(def.id)
 		var button: PourButton = pour_buttons[i]
 		var held: int = _works_material(def.material)
-		var stands: PricePart.State = PricePart.state_of(held, def.price, false)
+		var stands: PricePart.State = PricePart.state_of(held, def.price)
 		button.show_price(PourButton.price_of(def.material, stands, held, def.price))
 		var words: String = OVER if i == _armed else ""
 		if button.text != words:

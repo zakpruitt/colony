@@ -4,21 +4,17 @@ extends UiButton
 ## plates ([HeroLooksMarks]) show gold, so its words carry only a number, coin and number centred
 ## as one; on a button that is off the coin is dim.
 ##
-## A price that asks resources too ([method show_parts]) has them under the gold, each a
-## [PricePart]: its icon and its number, side by side in one line, or two and two when the four
+## A price that takes resources too ([method show_parts]) has them under the gold, each a
+## [PricePart]: its icon and its number, side by side in one line, or two to a line when they
 ## are too long for one. A part the party holds is in the button's own colour, its icon dim on a
-## button that is off. One it lacks says what is held of what is asked, and one a swap pays for
-## has a pair of arrows after its number ([constant SWAP_MARK]); both are [code]bone[/code] with
+## button that is off. One it lacks says what is held of what is asked, in [code]bone[/code] with
 ## the icon whole.
 ##
-## While only gold is missing, a thin bar at the button's foot shows how much of it is held
-## ([method show_saved]). Missing beside a resource, its amount is drawn as a lacking part's is
-## ([method show_gold_lacking]).
+## Gold that is missing can be drawn as a lacking part is ([method show_gold_lacking]), and a thin
+## bar at the button's foot can show how much of it is held ([method show_saved]).
 
 ## UI pixels from the coin's left to the words: its drawn width and the gap after it.
 const COIN_ROOM: int = 15
-## UI pixels from a part's number to the swap's arrows.
-const SWAP_GAP: int = 2
 ## The least and the most UI pixels between two parts in a line, and what a line keeps clear of
 ## the button's sides.
 const PART_GAP: int = 5
@@ -28,31 +24,20 @@ const SIDE_ROOM: int = 2
 ## line's top to the next.
 const TALL: Array[int] = [28, 38, 46]
 const PITCH: Array[int] = [0, 12, 11]
-## The arrows of a part a swap pays for, one each way: their size, and their strokes.
-const SWAP_SIZE: Vector2 = Vector2(7, 7)
-const SWAP_MARK: Array[Rect2] = [
-	Rect2(0, 1, 7, 1),
-	Rect2(5, 0, 1, 1),
-	Rect2(5, 2, 1, 1),
-	Rect2(0, 5, 7, 1),
-	Rect2(1, 4, 1, 1),
-	Rect2(1, 6, 1, 1),
-]
 ## The bar of the gold held: UI pixels from the button's sides and foot, and its height.
 const SAVED_INSET: int = 4
 const SAVED_TALL: int = 2
 
 ## Where the coin was last drawn, in the button's own pixels; no area before it is.
 var coin_drawn: Rect2 = Rect2()
-## The resources the price asks, in the purse's order, and where each stands; empty for a price
+## The resources the price shows, in the purse's order, and where each stands; empty for a price
 ## in gold alone.
 var parts: Array[PricePart] = []
 var places: Array[Rect2] = []
-## What the last draw gave each of [member parts], its number's colour and its icon's tint, and
-## the swap's arrows it drew. Tests read them.
+## What the last draw gave each of [member parts], its number's colour and its icon's tint. Tests
+## read them.
 var inks_drawn: PackedColorArray = []
 var tints_drawn: PackedColorArray = []
-var swaps_drawn: Array[Rect2] = []
 ## UI pixels of the gold's bar that are filled; -1 while no bar shows.
 var saved: int = -1
 ## True while the gold's amount is drawn as lacking.
@@ -94,10 +79,10 @@ func show_gold_lacking(on: bool) -> void:
 	queue_redraw()
 
 
-## Shows [param asked] under the gold, in a button as wide as it stands and as tall as its lines
+## Shows [param shown] under the gold, in a button as wide as it stands and as tall as its lines
 ## take ([constant TALL]).
-func show_parts(asked: Array[PricePart]) -> void:
-	parts = asked
+func show_parts(shown: Array[PricePart]) -> void:
+	parts = shown
 	var room: float = size.x - 2 * (1 + SIDE_ROOM)
 	var a_line: int = parts.size()
 	if _line_width(a_line) > room:
@@ -131,18 +116,11 @@ func hinted_width() -> int:
 	return super.hinted_width() + COIN_ROOM
 
 
-static func _part_width(part: PricePart) -> float:
-	var wide: float = part.wide
-	if part.state == PricePart.State.COVERED:
-		wide += SWAP_GAP + SWAP_SIZE.x
-	return wide
-
-
 ## The widest of [member parts].
 func _widest() -> float:
 	var most: float = 0.0
 	for part: PricePart in parts:
-		most = maxf(most, _part_width(part))
+		most = maxf(most, part.wide)
 	return most
 
 
@@ -150,7 +128,7 @@ func _widest() -> float:
 func _line_width(count: int) -> float:
 	var wide: float = maxi(count - 1, 0) * PART_GAP
 	for i: int in count:
-		wide += _part_width(parts[i])
+		wide += parts[i].wide
 	return wide
 
 
@@ -172,8 +150,8 @@ func _place_parts(a_line: int, room: float) -> void:
 		if i % a_line == 0:
 			x = left
 		var top: float = _line_top(1 + i / a_line)
-		places.append(Rect2(x, top, _part_width(parts[i]), UiText.LINE_HEIGHT))
-		x += (widest if folded else _part_width(parts[i])) + gap
+		places.append(Rect2(x, top, parts[i].wide, UiText.LINE_HEIGHT))
+		x += (widest if folded else parts[i].wide) + gap
 
 
 ## The top of line [param index] (0 the gold's) of a price that asks resources, the lines centred
@@ -218,18 +196,9 @@ func _draw_saved() -> void:
 func _draw_parts() -> void:
 	inks_drawn.clear()
 	tints_drawn.clear()
-	swaps_drawn.clear()
 	for i: int in parts.size():
 		var part: PricePart = parts[i]
 		var base: Vector2 = places[i].position + Vector2(0, UiText.ASCENT + sunk_drawn)
 		part.paint(self, base, text_drawn, disabled)
 		inks_drawn.append(part.ink_drawn)
 		tints_drawn.append(part.tint_drawn)
-		if part.state == PricePart.State.COVERED:
-			_draw_swap(base + Vector2(part.wide + SWAP_GAP, -SWAP_SIZE.y - 1), part.ink_drawn)
-
-
-func _draw_swap(at: Vector2, ink: Color) -> void:
-	for stroke: Rect2 in SWAP_MARK:
-		draw_rect(Rect2(at + stroke.position, stroke.size), ink)
-	swaps_drawn.append(Rect2(at, SWAP_SIZE))

@@ -2,12 +2,11 @@ class_name PricePart
 extends RefCounted
 ## One resource or material of a price as a button shows it ([PriceButton], a draught's
 ## [DraughtsPanel.PourButton]): which, whether enough of it is held, and the number beside its
-## picture. Held or paid for by the swap it says the amount asked ([code]8[/code]); lacking, what
-## is held of it ([code]3/8[/code]). Every button draws one through [method paint].
+## picture. Held, it says the amount that will be paid ([code]8[/code]); lacking, what
+## is held of what is asked ([code]3/8[/code]). Every button draws one through [method paint].
 
-## HELD: the party has enough. COVERED: it has not, but the Trade Post's swap pays the rest.
-## LACKING: it has not, and nothing does.
-enum State { HELD, COVERED, LACKING }
+## HELD: the party has enough. LACKING: it has not.
+enum State { HELD, LACKING }
 
 ## From this many on an amount is told in whole thousands ("42k"); from [constant TENTHS_FROM] in
 ## thousands and tenths ("1.2k").
@@ -48,8 +47,8 @@ func _init(resource: StringName, stands: State, held: int, asked: int, scaled: f
 ## Draws the picture and then the number on [param on], the number's baseline at
 ## [param base]'s and the picture standing on it, or, drawn larger than its own size, in the
 ## middle of the number's line. Held, it is in [param own], the button's own
-## colour, its picture dim when the button is [param off]; lacking or covered, [code]bone[/code]
-## with the picture whole.
+## colour, its picture dim when the button is [param off]; lacking, [code]bone[/code] with the
+## picture whole.
 func paint(on: CanvasItem, base: Vector2, own: Color, off: bool) -> void:
 	var held: bool = state == State.HELD
 	ink_drawn = own if held else UiColours.colour(UiColours.BONE)
@@ -67,16 +66,25 @@ func paint(on: CanvasItem, base: Vector2, own: Color, off: bool) -> void:
 
 
 ## The resources of a price of [param needed] of [param def]'s own resource, or of every one, in
-## the purse's order; empty for a price in gold alone. [param covered] says whether the party holds
-## or can swap for all of it ([method Upgrades.has_resource_for]).
-static func of_price(def: UpgradeDef, needed: int, party: Party, covered: bool) -> Array[PricePart]:
+## the purse's order; empty for a price in gold alone.
+static func of_price(def: UpgradeDef, needed: int, party: Party) -> Array[PricePart]:
 	var parts: Array[PricePart] = []
 	if needed <= 0:
 		return parts
 	for resource: StringName in Content.resource_ids():
 		if asks(def, resource):
 			var held: int = party.resource(resource)
-			parts.append(PricePart.new(resource, state_of(held, needed, covered), held, needed))
+			parts.append(PricePart.new(resource, state_of(held, needed), held, needed))
+	return parts
+
+
+## The resources of [param paid] ([method Upgrades.payment]), each held, in the purse's order.
+static func of_payment(paid: Dictionary[StringName, int]) -> Array[PricePart]:
+	var parts: Array[PricePart] = []
+	for resource: StringName in Content.resource_ids():
+		var count: int = paid.get(resource, 0)
+		if count > 0:
+			parts.append(PricePart.new(resource, State.HELD, count, count))
 	return parts
 
 
@@ -85,10 +93,8 @@ static func asks(def: UpgradeDef, resource: StringName) -> bool:
 	return def.every_resource or def.resource == resource
 
 
-static func state_of(held: int, asked: int, covered: bool) -> State:
-	if held >= asked:
-		return State.HELD
-	return State.COVERED if covered else State.LACKING
+static func state_of(held: int, asked: int) -> State:
+	return State.HELD if held >= asked else State.LACKING
 
 
 ## [param count] as a part tells it: whole below [constant TENTHS_FROM], then to a tenth of a

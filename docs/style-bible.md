@@ -1375,13 +1375,12 @@ asked there, its tooltip the rest in words.
   1-pixel `fill` notch after every fifth rank. The second line is what it gives now in plain
   `bone`, `>` in `faint` and what the next rank gives, `gold` when it can be bought now and `soft`
   otherwise, whatever the party holds. The price is a button at the right, 106 wide (147 for a
-  building): the coin and the gold, and under them each resource asked, its icon and its amount, in
-  one line or two and two. It offers while the party can pay and is off (dashed `edge`, `faint`) while
+  building): the coin and the gold, and under them each resource that will be paid (a swap's in place
+  of what is short), its icon and its amount, in one line or two to a line. It offers while the party can pay and is off (dashed `edge`, `faint`) while
   it cannot. A part held is in the button's own colour, its icon dim while the button is off. A part
-  lacking says what is held of what is asked (`3/8`) in `bone`, its icon whole; one a swap pays for is
-  `bone` with a 7x7 pair of arrows after its amount. Short of gold alone, a 2-pixel bar at
-  the button's foot, `soft` on `mid`, shows the gold held; short of a resource too, the gold's amount is
-  `bone` and its coin whole instead. A mastered upgrade shows
+  lacking says what is held of what is asked (`3/8`) in `bone`, its icon whole. Missing is bright and
+  held is quiet: short of gold, the gold's amount is `bone` and its coin whole, and short of gold alone a
+  2-pixel bar at the button's foot, `soft` on `mid`, shows the gold held too. A mastered upgrade shows
   `Mastered` in `soft` and no button. A buy glints the pips line once (a bar's glint) and rolls the
   rank on the box; no other row moves. A row is drawn again only when its rank, the mouse over it
   or a roll changes its box: gold arriving fills a button's bar or changes its look, never

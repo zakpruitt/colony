@@ -612,10 +612,12 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   that bursts; the rank is written once, in `rank / most`, where a bought rank rolls
   (`ShopRow._draw_roll`). Its buy button, a `PriceButton`, draws the gold coin
   (`HeroLooksMarks.coin_picture`) and the gold on its first line and, under it, a `PricePart` for each
-  resource asked: its icon and the amount, `3/8` for one lacking, a pair of arrows after one the swap
-  covers. `PriceButton.show_parts` lays them out once, when the row has changed: one line, or two and
-  two when four are too long for it, the button growing from 28 to 38 or 46 pixels in the row's 48.
-  What the row says, its parts and its gold are
+  resource that will be paid: its icon and the amount. While a swap pays for what is short those are
+  what `Upgrades.payment` takes, not what is asked; the row works that out again only when the purse, the
+  price or the swap's rate has moved (`ShopRow._work_out_swap`). A price that cannot be paid shows each
+  resource asked, `3/8` for one lacking. `PriceButton.show_parts` lays them out once, when what they
+  read has changed: one line, or two to a line when they are too long for it, the button growing from
+  28 to 38 or 46 pixels in the row's 48. What the row says, its parts and its gold are
   compared apart, so gold coming in moves only the bar. From 1,000 a part is told in thousands, what is asked rounded up and what is held down. The row's
   second line never changes with what is held; the card says the trade or what is missing, whole
   (`PriceWords`). `ShopPips` groups ranks in fives. The row shows

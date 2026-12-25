@@ -345,7 +345,7 @@ func show_recruit(lacking: Vector2i, can_pay: bool, level: int = 0) -> void:
 	if _asks_resource(def):
 		var asked: int = def.recruit_resource_count
 		var held: int = asked - lacking.y
-		var state: PricePart.State = PricePart.state_of(held, asked, false)
+		var state: PricePart.State = PricePart.state_of(held, asked)
 		parts.append(PricePart.new(def.recruit_resource, state, held, asked))
 	recruit_button.show_parts(parts)
 	recruit_button.disabled = not can_pay
