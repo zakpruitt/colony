@@ -19,8 +19,10 @@ journal and the away report say twice or say with nothing in it.
   to buy, both of those show and neither skill goal does.
 - **R2. "Nobody carries" asks only what can be answered.** That goal shows only while two or more of the
   four going down carry the same skill, so one of them could change without opening a new gap. With four
-  different skills carried it never shows, however many quests were passed. Its other rules stand (the
-  count of quests passed that starts it, and its going when the skill is carried).
+  different skills carried it never shows, however many quests were passed. A click on it opens one of
+  the heroes who share a skill: the one whose class's natural skill is the missing one if that hero is
+  among them, else the first of them. Its other rules stand (the count of quests passed that starts it,
+  and its going when the skill is carried).
 - **R3. A celebration rebuilds nothing.** While a finished goal celebrates, the goals are built and worded
   again only on a frame where something they read has changed or the celebration ends, as on any other
   frame.
