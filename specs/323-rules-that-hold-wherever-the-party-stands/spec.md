@@ -60,7 +60,8 @@ content that has gone. Tidying duplicated rules (a later spec). `game/` but the 
 `game/ui/windows/board_tab.gd` (only what decides when a note's gold is worded again: it follows what the
 gold follows), `game/dev/showcase_moments.gd` (only `_cut_to_area`: the showcase cuts to an area as a
 load finds it, fresh), `tests/`,
-`docs/`, `specs/323-rules-that-hold-wherever-the-party-stands/`
+`tools/tests/godot/` (only a recorded digest this spec moves, and how long a run is played where a
+milestone it asserts comes later: the pull request gives the hours before and after), `docs/`, `specs/323-rules-that-hold-wherever-the-party-stands/`
 
 ## Open questions
 
