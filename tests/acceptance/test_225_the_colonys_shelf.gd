@@ -324,15 +324,18 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 		assert_eq(Content.upgrade(id).opened_line, lines[id], "%s's opening line" % id)
 	# One gold more and it can be bought: the tag counts it.
 	sim.party.gold = 4_000
+	sim.step()
 	shop.advance(0.0)
 	assert_eq(shop.badge(), 1, "War Banner counted")
 	_beat(sim, CLAYPITS)
 	sim.party.gold = 10_000_000
 	sim.party.set_resource(EMBERS, 1_000)
+	sim.step()
 	shop.advance(0.0)
 	# Foragers and the Drill Yard (spec 226) too.
 	assert_eq(shop.badge(), 5, "Rampart and Trade Post too, once the Clay Colossus falls")
 	sim.upgrades.set_rank(BLADES, 0)
+	sim.step()
 	shop.advance(0.0)
 	assert_eq(shop.badge(), 6, "and a Camp upgrade beside them")
 	sim.upgrades.set_rank(BLADES, Content.upgrade(BLADES).max_rank)

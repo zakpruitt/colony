@@ -119,9 +119,10 @@ func test_r1_the_stage_list_and_goals_word_on_a_change() -> void:
 	assert_gte(met, 0, "the goal met still shows")
 	assert_true(_hud.goals.is_finished(met), "with its tick, in the frame it is met")
 	assert_eq(_hud.goals_view.rows[met].sentence_label.text, reach, "and its row says so")
-	# Gold for an upgrade: the closed shop's tag counts it in the same frame.
+	# Gold for an upgrade: the closed shop's tag counts it in the frame of the next step.
 	counted = _hud.shop.counted
 	sim.party.gold = 1_000_000
+	sim.step()
 	_hud.advance(STEP)
 	assert_gt(_hud.shop.counted - counted, 0, "gold is counted by the closed shop")
 	assert_gt(_hud.shop.affordable_count(), 0, "which can now pay for an upgrade")

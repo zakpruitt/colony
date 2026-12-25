@@ -429,11 +429,11 @@ func test_r6_cost() -> void:
 	var worded: int = board.worded
 	var reads: int = board.reads
 	var nodes: int = _count_nodes(board)
-	var asked: int = shop.waits.board_counted
+	var asked: int = shop.waits.counted
 	for i: int in 60:
 		_frame(main, 0)
 	assert_eq(board.worded, worded, "60 still frames word nothing")
-	assert_eq(shop.waits.board_counted, asked, "and ask the board nothing of what is done")
+	assert_eq(shop.waits.counted, asked, "and ask the board nothing of what is done")
 	assert_eq(_count_nodes(board), nodes, "and build nothing")
 	assert_lte(board.reads - reads, 10, "read at most ten times a second")
 	assert_gt(board.reads, reads, "but read")
@@ -457,11 +457,10 @@ func test_r6_cost() -> void:
 	for i: int in 60:
 		_frame(main, 0)
 	assert_eq(board.worded, worded + 6, "then still frames word nothing")
-	# A board's event asks again what is done, on the next frame.
-	asked = shop.waits.board_counted
-	main.world.listeners.tell(_board_event(main, SimEvent.Kind.REQUEST_DONE, 0, KILLS))
-	_frame(main, 0)
-	assert_eq(shop.waits.board_counted, asked + 1, "a board's event: asked once")
+	# A step asks again what is done, once.
+	asked = shop.waits.counted
+	_frame(main, 1)
+	assert_eq(shop.waits.counted, asked + 1, "a step: asked once")
 	# Another tab shown: not read.
 	shop.set_page(ShopWindow.Page.UPGRADES)
 	reads = board.reads

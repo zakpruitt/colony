@@ -342,6 +342,7 @@ func test_r6_the_amber_tag_survives() -> void:
 	var sim: Simulation = main.simulation
 	var bar: UiButtonBar = main.ui.bar
 	sim.party.gold = sim.upgrades.cost(MEDICINE)  # 25: field medicine and quick march
+	sim.step()
 	main.hud.advance(STEP)
 	bar.advance(STEP)
 	var pulse: float = bar.badges[&"shop"].pulse()

@@ -27,7 +27,7 @@ func test_r1_no_second_row() -> void:
 func test_r2_every_work_has_a_tile() -> void:
 	# Both great works seen, the seedling's price in store.
 	var main: Main = _both_built(0, 12)
-	main.hud.shop.waits.stale = true  # as an event would have it
+	_frame(main, 1)  # counted at the next step
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.WORKS)
 	shop.show_work(BEACON)
 	await _play_still(main)

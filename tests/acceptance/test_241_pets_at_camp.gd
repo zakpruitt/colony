@@ -227,9 +227,11 @@ func test_r4_the_camps_tag_counts_a_new_one() -> void:
 	_frame(main, 0)
 	assert_eq(shop.badge(), _counted(shop, sim), "(nothing new)")
 	_pet_found_by(main, GLOOP, &"slime")
+	_frame(main, 1)
 	assert_eq(shop.badge(), _counted(shop, sim) + 1, "a find adds one")
 	assert_eq(main.ui.windows.window(ShopWindow.ID).badge, shop.badge(), "on the Camp button")
 	_pet_found_by(main, SINGE, &"deep_maw")
+	_frame(main, 1)
 	assert_eq(shop.badge(), _counted(shop, sim) + 2, "two finds, two")
 	# Opened on another tab: not seen.
 	main.ui.windows.open_window(ShopWindow.ID)

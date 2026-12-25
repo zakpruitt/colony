@@ -19,7 +19,7 @@ func test_r1_one_order() -> void:
 	main.free()
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
 		main = _both_built(0, 12, room)
-		main.hud.shop.waits.stale = true  # as an event would have it
+		_frame(main, 1)  # counted at the next step
 		shop = await _camp_on(main, ShopWindow.Page.WORKS)
 		var order: Array[StringName] = [KILN, APOTHECARY, DraughtsPanel.ID, BEACON, TREE]
 		assert_eq(shop.works.works_offered(), order)

@@ -418,6 +418,7 @@ func test_r5_nothing_offers_an_upgrade_the_party_cannot_pay() -> void:
 	assert_false(_hud.defeat_note.suggestions().has("Buy an upgrade"), "and it suggests no upgrade")
 	# Clay for Stout Armor, too little to swap for another's: that one can be paid now.
 	_sim.party.set_resource(CLAY, 4)
+	_sim.step()
 	_hud.advance(STEP)
 	_ui.bar.advance(STEP)
 	assert_eq(_hud.shop.affordable_count(), 1, "Stout Armor can be paid")

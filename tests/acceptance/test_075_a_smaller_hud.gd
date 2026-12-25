@@ -310,10 +310,12 @@ func test_r6_a_badge_follows_its_content() -> void:
 		assert_false(shop_tag.visible, "%s: no shop tag with no gold" % what)
 		assert_false(map_tag.visible, "%s: no map tag in a new game" % what)
 		main.simulation.party.gold = 100_000
+		main.simulation.step()
 		hud.shop.advance(STEP)
 		assert_true(shop_tag.visible, "%s: the shop's tag shows" % what)
 		assert_eq(shop_tag.count, hud.shop.affordable_count(), "%s: counting" % what)
 		main.simulation.party.gold = 0
+		main.simulation.step()
 		hud.shop.advance(STEP)
 		assert_false(shop_tag.visible, "%s: and goes" % what)
 		hud.area_map.news.unseen = 2
