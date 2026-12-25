@@ -8,8 +8,9 @@ extends Control
 ##
 ## It stands over the scene's figures, inside the scene, so the scene clips it, and its bubble is
 ## placed at its hero's seat as the scene stands it ([method CampScene.place_of]) every frame it
-## shows, so it moves with the pan. It takes no mouse. Only [method advance] moves it, and with
-## no bubble showing it neither places nor draws anything.
+## shows, so it moves with the pan, and hidden while that seat is out of view, its time running on.
+## It takes no mouse. Only [method advance] moves it, and with no bubble showing it neither places
+## nor draws anything.
 
 ## Seconds a tale is said for.
 const SECONDS: float = 5.0
@@ -40,6 +41,7 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 	_simulation = simulation
 	_scene = scene
 	bubble = SpeechBubble.new()
+	bubble.two_lines = true
 	bubble.visible = false
 	add_child(bubble)
 
@@ -102,7 +104,8 @@ func _say(id: int) -> void:
 	_place()
 
 
-## Stands the bubble over the speaking hero at the pan now, inside the scene.
+## Stands the bubble over the speaking hero at the pan now, inside the scene; hides it while the
+## hero is out of view. [method SpeechBubble.advance] shows it again each frame.
 func _place() -> void:
 	var seat: int = _scene.seated.find(speaking)
 	if seat < 0:
@@ -110,6 +113,14 @@ func _place() -> void:
 		return
 	var feet: Vector2 = _scene.place_of(CampScene.SEAT_SPOTS[seat])
 	bubble.place(feet + Vector2(0.0, _rise), _scene.size)
+	if not in_view(_scene, feet):
+		bubble.visible = false
+
+
+## True while a speaker whose feet stand at [param feet] is in the part of the camp
+## [param scene] shows: a bubble in the camp shows only then.
+static func in_view(scene: CampScene, feet: Vector2) -> bool:
+	return feet.x >= 0.0 and feet.x <= scene.size.x
 
 
 func _hush() -> void:
