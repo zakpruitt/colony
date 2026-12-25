@@ -182,7 +182,9 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
 - **A goal about something new** goes in a small class `Goals` asks (`CampGoal`, `SkillGoals`), handing it a
   `Goals.Goal`. A new `Goals.Kind` must have a picture in `GoalRow.SYMBOLS`, or its row fails as it is first
   shown; a goal about a skill is `Kind.MICROSKILL`, told apart by `Goal.skill`. `Goals` reads again only when
-  something `_read_from_changed` sees has changed: add what the goal is worded from there. A
+  something `_read_from_changed` sees has changed: add what the goal is worded from there. That is asked
+  only after a step or when the first look (`_may_have_changed`) finds a plain field moved: what a command
+  or a test sets without a step goes in the first look too, and nothing worked out ever does. A
   goal that nearly always applies (the next rank) goes last, or it pushes off the list what the player can do
   now. While a goal celebrates nothing is read again (`Goals._run_celebrations`): what must follow a change
   then is seen in `_read_from_changed` too, never left to the celebration's frames.

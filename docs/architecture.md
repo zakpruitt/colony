@@ -443,7 +443,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   What a piece sees is what it shows, not the clock: `StageList` words its rows only when a value a
   row is made of changes (`worded` counts; the diamond's bob redraws the marker layer alone),
   `Goals` reads the simulation again on a change of what a goal is worded from, never on the tick
-  (a countdown's bar is moved in place and its row told by `Goals.progressed`), `Journal` says
+  alone (each frame takes a first look at plain fields, `_may_have_changed`; only when the tick or one
+  a command can set has moved is all the rest seen, `readings` counting those; a countdown's bar is
+  moved in place and its row told by `Goals.progressed`), `Journal` says
   `ticker_changed` only when the ticker's line or colour is another, and a closed `ShopWindow`
   sums its tag only when the simulation has stepped, and on the frame it closes (`counted`).
   A piece that lays itself out as a word changes asks `FrameInk.of(words, bold)` for a line's
