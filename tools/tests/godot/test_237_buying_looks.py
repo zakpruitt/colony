@@ -9,6 +9,7 @@ Needs Godot, found the way tools/dev.py finds it.
 
 from __future__ import annotations
 
+import copy
 import json
 import tempfile
 import unittest
@@ -46,15 +47,25 @@ def resource_price(upgrade: str, rank: int) -> int:
 
 
 class BuyingLooksTest(unittest.TestCase):
+    _fresh: dict = {}
+
     def setUp(self) -> None:
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
 
+    @property
+    def fresh(self) -> dict:
+        """The save of a minute of a new game, made once, a copy for each start to change."""
+        if not BuyingLooksTest._fresh:
+            path = Path(self.folder.name) / "fresh.save"
+            run_sim("--seed=10", "--minutes=1", f"--write-save={path}")
+            BuyingLooksTest._fresh = json.loads(path.read_text(encoding="utf-8"))
+        return copy.deepcopy(BuyingLooksTest._fresh)
+
     def start(self, gold: int) -> str:
-        """The save of a minute of a new game on seed 1 holding `gold`, as a --save option."""
+        """The save of a minute of a new game holding `gold`, as a --save option."""
         path = Path(self.folder.name) / f"start_{gold}.save"
-        run_sim("--seed=1", "--minutes=1", f"--write-save={path}")
-        save = json.loads(path.read_text(encoding="utf-8"))
+        save = self.fresh
         save["gold"] = gold
         path.write_text(json.dumps(save), encoding="utf-8")
         return f"--save={path}"
@@ -64,8 +75,7 @@ class BuyingLooksTest(unittest.TestCase):
         ranks given, Quick March, Field Medicine and Fat Purse at their tops, holding `gold` and
         `clay` alone, as a --save option."""
         path = Path(self.folder.name) / f"camp_{gold}_{blades}_{armour}_{clay}.save"
-        run_sim("--seed=1", "--minutes=1", f"--write-save={path}")
-        save = json.loads(path.read_text(encoding="utf-8"))
+        save = self.fresh
         save["gold"] = gold
         save["resources"] = {"clay": clay} if clay else {}
         save["gathered"] = ["clay"] if clay else []

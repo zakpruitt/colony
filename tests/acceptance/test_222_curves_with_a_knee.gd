@@ -1,6 +1,6 @@
 extends "res://tests/support/hud_fixture.gd"
 ## Acceptance tests for specs/222-curves-with-a-knee/spec.md, one per requirement (R7 is
-## tools/tests/godot/test_222_levels_slow_down.py).
+## in tools/tests/godot/test_328_the_game_by_the_hour.py).
 
 const SEED: int = 222
 const ROOM: Vector2i = Vector2i(1280, 720)

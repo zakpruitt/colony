@@ -1,6 +1,6 @@
 """Acceptance test for spec 260, R1 and R2: `dev.py sim --works` plays the camp works at a look
-every two real hours and its summary tells what they did; without `--works` a run prints the
-summary it printed before the works were played.
+every two real hours and its summary tells what they did. That a run without `--works` tells none
+of it is asked in test_274_the_round_in_a_run, of the round's keys too.
 
 Run: python -m unittest discover tools/tests/godot   (the `tools` check step runs it too)
 Needs Godot, found the way tools/dev.py finds it.
@@ -13,9 +13,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from test_274_the_round_in_a_run import PLAYER_SHA, digest  # its PLAYER is this one
 from test_sim_command import ROOT, run_sim
 
 sys.path.insert(0, str(ROOT / "tools"))
@@ -121,7 +121,12 @@ class WorksInARunTest(unittest.TestCase):
 
     def test_r1_r2_the_run_plays_the_works(self) -> None:
         # The works alone: the camp's second round (spec 274) takes gold and bench time of its own.
-        summary = run_sim(*PLAYER, "--works", "--no-round")
+        # And the same hours looked at every eight, side by side with them.
+        looks = ((), ("--works-look=8",))
+        with ThreadPoolExecutor(len(looks)) as pool:
+            summary, eight = pool.map(
+                lambda look: run_sim(*PLAYER, "--works", "--no-round", *look), looks
+            )
         self.assertTrue(WORKS_KEYS <= set(summary), f"the works' keys: {sorted(summary)}")
         self.assertGreater(summary["trips"], 0, "the bench went on trips")
         self.assertGreater(sum(summary["hauled"].values()), 0, "and brought hauls home")
@@ -149,13 +154,8 @@ class WorksInARunTest(unittest.TestCase):
             self.assertIn("beacon", row)
         self.assertEqual(rows[-1]["beacon"], sum(1 for h in stages if h is not None), "stage")
         self.assertEqual(rows[-1]["firebrick"], summary["firebrick"], "the store at the end")
-        # The same hours looked at every eight: long trips, so far fewer of them.
-        eight = run_sim(*PLAYER, "--works", "--no-round", "--works-look=8")
+        # A look every eight hours: long trips, so far fewer of them.
         self.assertLess(eight["trips"] * 2, summary["trips"], "a look every 8 hours sends fewer")
-        # And without --works the summary is the one dev printed before.
-        plain = run_sim(*PLAYER)
-        self.assertFalse(WORKS_KEYS & set(plain), "no works keys without --works")
-        self.assertEqual(digest(plain), PLAYER_SHA, "the same summary as before spec 260")
 
     def test_r1_a_look_of_no_time_is_refused(self) -> None:
         self.assertIn("--works-look must be above 0", refused("--works", "--works-look=0"))

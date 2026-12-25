@@ -1,8 +1,8 @@
 extends ColonyTest
 ## Acceptance tests for specs/244-something-to-burn/spec.md: R4's prices read from the data and
 ## R5's old save. R1 to R3 and R6 are the tables in the pull request and docs/balance.md, from
-## `python tools/dev.py sim`; tools/tests/godot/test_244_resources_gathered.py holds the series'
-## column of resources gathered.
+## `python tools/dev.py sim`; tools/tests/godot/test_328_the_game_by_the_hour.py holds the
+## series' column of resources gathered.
 
 const SEED: int = 244
 ## The Colony's upgrades whose resource prices this spec sets.

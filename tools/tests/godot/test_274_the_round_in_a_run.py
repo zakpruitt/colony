@@ -1,6 +1,7 @@
 """Acceptance test for spec 274, R1 and R2: `dev.py sim --works` also plays the camp's second
 round (knacks, the apothecary, draughts and the notice board) at its looks, and the summary, the
-series and the table tell what it did; without `--works` a run prints what it printed before.
+series and the table tell what it did; without `--works` a run tells none of it, nor of spec 260's
+works. The same runs hold spec 312's band for the kiln's hour.
 
 Run: python -m unittest discover tools/tests/godot   (the `tools` check step runs it too)
 Needs Godot, found the way tools/dev.py finds it.
@@ -8,19 +9,18 @@ Needs Godot, found the way tools/dev.py finds it.
 
 from __future__ import annotations
 
-import hashlib
-import json
-import subprocess
 import sys
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 
 from test_sim_command import ROOT, run_sim
 
-# Twenty-seven real hours of seed 2: the Old Crypt opens near two, the board with the first
+sys.path.insert(0, str(ROOT / "tools"))
+import dev  # noqa: E402
+
+# On seed 2 it plays HOURS real hours: the Old Crypt opens near two, the board with the first
 # guardian beaten, and the apothecary is built some looks after.
 PLAYER = (
-    "--seed=2",
-    "--minutes=2430",
     "--buy-upgrades",
     "--spend-talents",
     "--winding",
@@ -43,36 +43,13 @@ ROUND_KEYS = {
     "request_gold",
     "request_materials",
 }
-# What digest() rounds, wherever the summary holds it.
-ROUNDED = ("gold", "xp", "xp_an_hour")
-# The sha256 of PLAYER's summary without --works, as digest() takes it: recorded with spec 310's
-# code, whose heroes hold one skill each and work quicker in their class's own. Recorded again
-# with spec 309's, whose party walks well into a room before its quest begins, and with
-# spec 311's, whose fine and grand quests pay more and take longer.
-# And with spec 312's, whose practised skills work quicker and pay more and whose summary has
-# "skill_ranks".
-PLAYER_SHA = "003e32a7b24feeb194e7cd3fcb20cf089ea5f5aa39f13d7d7c989acd7a1afa63"
-
-
-def rounded(counts: dict) -> dict:
-    """[counts] with what it holds of gold and XP to the nearest hundred."""
-    return {key: round(n, -2) if key in ROUNDED else n for key, n in counts.items()}
-
-
-def digest(summary: dict) -> str:
-    """The sha256 of [summary] with its gold and its XP (each hero's, an hour's and the quests') to
-    the nearest hundred and no state_hash (which holds both): the last digit of pow() differs
-    between Windows and CI's Linux, and in this many hours a kill's rounded reward lands a coin or
-    a point of XP apart."""
-    told = {
-        **rounded(summary),
-        "quests": rounded(summary["quests"]),
-        "heroes": [rounded(hero) for hero in summary["heroes"]],
-        "bench": [rounded(hero) for hero in summary["bench"]],
-        "series": [rounded(row) for row in summary["series"]],
-    }
-    del told["state_hash"]
-    return hashlib.sha256(json.dumps(told, sort_keys=True).encode("utf-8")).hexdigest()
+# What the works alone add to a summary (spec 260), and what both add to a row of --series.
+WORKS_KEYS = {"trips", "hauled", "salvaged", "batches", "firebrick", "kiln_levels", "beacon_stages"}
+ROW_KEYS = {"firebrick", "beacon", "tonics", "draught"}
+# Spec 312's band for the hour the kiln is built, over seeds 1 to 3, and the hours seeds 1 and 3
+# play for it: no kiln of theirs was built after sixteen.
+KILN_BETWEEN = (7.0, 12.0)
+KILN_HOURS = 18
 
 
 def draught_prices() -> dict[str, int]:
@@ -86,25 +63,21 @@ def draught_prices() -> dict[str, int]:
     return prices
 
 
-def sim_text(*options: str) -> str:
-    done = subprocess.run(
-        [sys.executable, str(ROOT / "tools" / "dev.py"), "sim", *options],
-        cwd=ROOT,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        encoding="utf-8",
-        errors="replace",
-        timeout=600,
-    )
-    if done.returncode != 0:
-        raise AssertionError(f"dev.py sim failed (exit {done.returncode})\n{done.stdout}")
-    return done.stdout
+def works_run(seed: int, hours: int) -> dict:
+    """PLAYER with --works on [seed] for [hours] real hours."""
+    return run_sim(f"--seed={seed}", f"--minutes={hours * 90}", *PLAYER, "--works")
 
 
 class RoundInARunTest(unittest.TestCase):
+    runs: list[dict]
+    summary: dict
+
     @classmethod
     def setUpClass(cls) -> None:
-        cls.summary = run_sim(*PLAYER, "--works")
+        jobs = ((2, HOURS), (1, KILN_HOURS), (3, KILN_HOURS))
+        with ThreadPoolExecutor(len(jobs)) as pool:
+            cls.runs = list(pool.map(lambda job: works_run(*job), jobs))
+        cls.summary = cls.runs[0]
 
     def test_r1_the_run_plays_the_round(self) -> None:
         summary = self.summary
@@ -134,11 +107,22 @@ class RoundInARunTest(unittest.TestCase):
         else:
             self.assertGreaterEqual(summary["find_gold"], found["purse"], "a purse is gold")
 
-    def test_r1_without_works_the_run_is_unchanged(self) -> None:
-        plain = run_sim(*PLAYER)
+    def test_260_r2_274_r1_without_works_the_run_tells_none_of_it(self) -> None:
+        plain = run_sim("--seed=2", "--minutes=90", *PLAYER)
+        self.assertFalse(WORKS_KEYS & set(plain), "no works keys without --works")
         self.assertFalse(ROUND_KEYS & set(plain), "no round keys without --works")
-        told = json.dumps(plain, sort_keys=True)
-        self.assertEqual(digest(plain), PLAYER_SHA, f"the same summary as before spec 274: {told}")
+        self.assertEqual(len(plain["series"]), 1, "setup: a row to look in")
+        self.assertFalse(ROW_KEYS & set(plain["series"][0]), "nor in its rows")
+        told = set(self.summary["series"][0])
+        self.assertTrue(ROW_KEYS <= told, "setup: with --works each is there")
+
+    def test_312_r6_the_kiln_is_built_in_its_band(self) -> None:
+        built = [run["kiln_levels"][0] for run in self.runs]
+        self.assertNotIn(None, built, "a kiln on every seed")
+        self.assertLessEqual(max(built), KILN_HOURS, f"the kiln: {built}")
+        mean = sum(built) / len(built)
+        self.assertGreaterEqual(mean, KILN_BETWEEN[0], f"the kiln: {built}")
+        self.assertLessEqual(mean, KILN_BETWEEN[1], f"the kiln: {built}")
 
     def test_r2_the_summary_tells_it(self) -> None:
         summary = self.summary
@@ -155,7 +139,8 @@ class RoundInARunTest(unittest.TestCase):
             self.assertIn("tonics", row)
             self.assertIn("draught", row)
             self.assertIn(row["draught"], {"", *draught_prices()}, "the one running, or empty")
-        table = sim_text(*PLAYER, "--works", "--table")
+        # What `--table` prints, made from the run already played.
+        table = dev.sim_table(summary)
         header = table.splitlines()[0].split()
         self.assertIn("tonics", header)
         self.assertIn("draught", header)

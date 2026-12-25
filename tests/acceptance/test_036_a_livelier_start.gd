@@ -4,15 +4,18 @@ extends ColonyTest
 ##
 ## Every statement about a new game is measured on the same runs, made once in before_all: for each
 ## of seeds 1 to 5, a default run of PLAIN_MINUTES and a run with auto-buy on of LONG_MINUTES,
-## played on to BEATEN_WITHIN_MINUTES or until the first guardian falls.
+## played on to WATCHED_MINUTES or until the first guardian falls.
 
 const SEEDS: Array[int] = [1, 2, 3, 4, 5]
 const PLAIN_MINUTES: int = 35
 const LONG_MINUTES: int = 180
-## Spec 224's guardians are walls: a party that spends no talents beats the Slime King on every
-## seed by this game minute, with auto-buy on. Over seeds 1 to 24, 17 do by minute 480 both with and
-## without the XP of the camp's rank; five seeds alone move by up to 73 minutes on its dice.
-const BEATEN_WITHIN_MINUTES: int = 480
+## How long a run with auto-buy on waits for the first guardian to fall.
+const WATCHED_MINUTES: int = 480
+## Spec 224's guardians are walls: the game minutes between which the middle one of the five seeds
+## beats the Slime King, spending no talents, with auto-buy on. One seed's minute is dice (320 to
+## 472, and two of fifteen seeds past 480); the middle one's is 391 on seeds 1 to 5, 388 on 6 to 10
+## and 386 on 11 to 15.
+const MIDDLE_BEATEN_MINUTES: Vector2 = Vector2(330.0, 450.0)
 ## Average gold and XP of one kill at depths 10 and 20 (QuestDef.kill_value), grown by spec 222
 ## and the XP regrown by spec 229.
 const KILL_VALUE_10: Vector2 = Vector2(20.85025, 47.16215)
@@ -28,7 +31,7 @@ var _bought: Dictionary[int, Dictionary] = {}
 func before_all() -> void:
 	for seed_value: int in SEEDS:
 		_plain[seed_value] = _measure(seed_value, false, PLAIN_MINUTES)
-		_bought[seed_value] = _measure(seed_value, true, BEATEN_WITHIN_MINUTES)
+		_bought[seed_value] = _measure(seed_value, true, WATCHED_MINUTES)
 
 
 ## Runs a new game for [param minutes], with auto-buy on if [param buying], and returns what the
@@ -250,20 +253,22 @@ func test_r6_first_guardian() -> void:
 	var keys: Array[String] = ["guardian_met", "losses_before_win", "guardian_beaten"]
 	var text: String = _report(_plain, keys) + "\nauto-buy:\n" + _report(_bought, keys)
 	var lost_first: int = 0
-	var beaten_in_time: int = 0
+	var beaten: Array[float] = []
 	for seed_value: int in SEEDS:
 		var plain: Dictionary = _plain[seed_value]
 		var bought: Dictionary = _bought[seed_value]
 		assert_lte(_time(plain, "guardian_met"), 1500.0, "met by minute 25, seed %d" % seed_value)
 		if bought.has("guardian_beaten") and (bought["losses_before_win"] as int) >= 1:
 			lost_first += 1
-		if _time(bought, "guardian_beaten") <= BEATEN_WITHIN_MINUTES * 60.0:
-			beaten_in_time += 1
+		beaten.append(_time(bought, "guardian_beaten") / 60.0)
 	assert_gte(lost_first, 3, "lost before beating it on 3 of 5 seeds\n" + text)
-	assert_gte(
-		beaten_in_time,
-		4,
-		"beaten by minute %d with auto-buy on 4 of 5\n%s" % [BEATEN_WITHIN_MINUTES, text]
+	beaten.sort()
+	var middle: float = beaten[SEEDS.size() / 2]
+	assert_between(
+		middle,
+		MIDDLE_BEATEN_MINUTES.x,
+		MIDDLE_BEATEN_MINUTES.y,
+		"the middle seed beats it, with auto-buy, at minute %.0f\n%s" % [middle, text]
 	)
 
 

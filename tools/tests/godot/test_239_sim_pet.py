@@ -17,10 +17,10 @@ from test_sim_command import ROOT, run_sim
 
 class SimPetTest(unittest.TestCase):
     def test_r6_pet_option(self) -> None:
-        summary = run_sim("--seed=1", "--minutes=2", "--pet=singe")
+        summary = run_sim("--seed=8", "--minutes=2", "--pet=singe")
         self.assertEqual(summary["pets"]["fielded"], "singe", "the pet goes down")
         self.assertIn("singe", summary["pets"]["found"], "the colony has it")
-        plain = run_sim("--seed=1", "--minutes=2")
+        plain = run_sim("--seed=8", "--minutes=2")
         self.assertNotIn("pets", plain, "no pets without --pet")
         done = subprocess.run(
             [sys.executable, str(ROOT / "tools" / "dev.py"), "sim", "--minutes=1", "--pet=nope"],

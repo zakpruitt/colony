@@ -102,10 +102,22 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   over its shoulder: with the strike's 1.5 tiles half its sweeps landed on nobody, which tells a wind-up and
   then no event at all. At 2.5 tiles nine in ten land, most on two heroes.
 - **A small change to an area's monsters moves the guardian after it by up to 12% on a seed, both ways**, by the
-  same jumps as above: two points of an Ogre's damage moved seed 1's Clay Colossus from 2.40 to 2.54 hours. Four
-  older bounds stand on single seeds and close to their edge, so try numbers against all of them on short runs
-  before a long one: `test_036` and `test_020` (Mossy Hollow's monsters), the tool test `229` (Old Crypt open by
-  2.5 hours with `--recruit`, 230 minutes) and `298` (the Bone Lord on seed 1, 700 minutes).
+  same jumps as above: two points of an Ogre's damage moved seed 1's Clay Colossus from 2.40 to 2.54 hours. Try
+  numbers on short runs before a long one, against `test_036` and `test_020` (Mossy Hollow's monsters) and the
+  table of hours below (230 game minutes for the Claypits, on seeds 1 to 12).
+- **The hours of the game are one table, in the tool test `test_328_the_game_by_the_hour.py`.** A spec that
+  moves a milestone on purpose records its row again there; it does not add a table, a band or a run of its own. A
+  new question about that player (`--winding --travel --buy-upgrades --spend-talents`) reads the runs that module
+  has: the row of its hour (`at`), on seeds 1 to 3 for 1350 game minutes. No two tool tests play one seed with one
+  set of flags: a short run of a new test takes a seed no other test plays with its flags.
+- **A band is tried on a second set of seeds and on a broken game before it is trusted** (spec 328). Copy the tree
+  into `.shots/`, take the guarded rule out there and run the module: a band that still passes guards nothing.
+  Three seeds' dice alone move a mean by up to 13%, twelve seeds' by 5%. A number that grows with the stage
+  (what a quest pays) moves with how deep the dice took the party: the pay of a quest differed by 16% between
+  two sets of seeds, the same pay told in fights won by 1%.
+- **Wipes an hour are the guardian's clock, not danger.** Every ordinary monster striking three times as hard left
+  them where they were; a party wary for half as long after a loss wiped 54% oftener. To see that ordinary
+  fights got harder, read the early milestones.
 - **The kiln's hour comes in steps of two**, as the works player looks every two hours: a purse some hundreds of
   gold short at one look builds it at the next. Its band (7 to 12 hours on the mean) needs a run with
   `--recruit --rotate --gather --works` of 1,085 minutes on each seed. Change an area's monsters from the last
