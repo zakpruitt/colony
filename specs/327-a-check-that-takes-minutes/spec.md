@@ -36,6 +36,12 @@ where its time goes. Which pacing tests there are, and whether each earns its ru
   at 222 seconds; the next slowest script is 60. It plays six frames for every tick and records its
   counts once a tick. It plays one frame a tick, and its fingerprints are recorded again on code that is
   otherwise unchanged; what it proves (that the drawers draw what they drew) stands.
+- **R6. The format step outlives the next script.** `check`'s `format` step and `dev.py format` hand
+  `gdformat` and `gdlint` every script on one command line. Windows allows a command 32,767 characters;
+  `dev`'s 898 scripts take 32,663, so three new scripts make the step die with `[WinError 206]` before
+  it checks anything. The scripts go to each tool in batches that stay well under that limit, on every
+  system; the step fails if any batch does, shows every batch's problems, and says how many scripts it
+  checked, as today.
 
 ## Interfaces
 
@@ -49,7 +55,8 @@ table in `CLAUDE.md` gains the shard in the row it belongs to and nothing else.
 modules, one failing, both listed with their seconds; R2 that for N from 1 to 6 the parts hold every
 module once, that the heaviest part is no more than the lightest plus the slowest module, and that an
 unlisted module counts as the middle; R3 by reading the workflow, as `test_077` does (its workflow test
-moves with this); R4 that the command which writes each file lists what ran and nothing else. R5 is
+moves with this); R4 that the command which writes each file lists what ran and nothing else. R6 on a made-up tree of scripts whose paths together pass the limit: every script is handed over once, no
+command is longer than the batch's size, and a problem in the last batch fails the step. R5 is
 `test_175` itself, passing; the pull request gives its seconds before and after, and each shard's seconds
 from its own CI run. For the lead: the longest job of the pull request's run, against 22 to 37 minutes.
 
