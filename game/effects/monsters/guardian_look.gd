@@ -174,6 +174,12 @@ func _leave(_event: SimEvent) -> void:
 # --- For the moves --------------------------------------------------------------
 
 
+## True while the pool holds [param piece], one a look has kept: it may have been freed since, and
+## a freed node handed to a typed parameter ([method FxPool.has]) is an error.
+func _holds(piece: Variant) -> bool:
+	return is_instance_valid(piece) and _world.fx.has(piece as Node2D)
+
+
 ## Puts [param piece] on the effects layer as a part of the landing.
 func _show_landing(piece: FxMove, called: String) -> void:
 	piece.name = called

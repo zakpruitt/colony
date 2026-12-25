@@ -2308,7 +2308,8 @@ catches up) plays each quest as a short story.
   times as wide, and a grand one four times as many, 1.6 times as wide, in three waves (half at once,
   the rest at 0.45 s and 0.9 s). A bigger door throws dust and a bigger wanderer motes in its
   mender's colours too. A wave to come is a node of the pool (`QuestPayout.Wave`, the `quest_wave`
-  budget), so the pool counts it down and `QuestPayout.drop_waves` drops it.
+  budget), so the pool counts it down and `QuestPayout.drop_waves` drops it, in a stall or at a change
+  of place. A guardian's second and third bursts wait there too (`CombatEffects._guardian_death`).
   - Words: a bigger one's take the place of `Chest opened`. A fine one's (`Fine find` over what it
     paid) stand still over the prop, above the heroes' bubbles; a grand one's (`GRAND FIND` over what
     it paid) are fixed to the screen, as large on it at either zoom, and raised together over any big
@@ -2613,8 +2614,9 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   that lands on nobody makes no event, so `World.sync` calls `GuardianLooks.settle` after the events:
   a wind-up the battle no longer has is lost, and the swing with it.
   A look only puts pieces in `World.fx` (`FxMove`, which paints from its age), under the budgets
-  `guardian_tell`, `guardian_landing` and `guardian_cling`; its landing goes when its monster dies. The wind-up is
-  the base's: `FxGather` (the rim, which redraws the figure's own parts a pixel out in one flat colour
+  `guardian_tell`, `guardian_landing` and `guardian_cling`; its landing goes when its monster dies, and
+  is cut short when the party is wiped (`FxMove.cut_short`: Quake's crack closes, any other goes at once).
+  The wind-up is the base's: `FxGather` (the rim, which redraws the figure's own parts a pixel out in one flat colour
   behind it, and the motes) and an `FxFloorMark` a hero, shown while `MoveReach` says the move
   would land on it now: that asks `BattleAbilities.lands_on`, the question the battle's own
   `_receivers` asks, so the view holds no rule of reach. A landing piece that runs through the party

@@ -400,14 +400,14 @@ func test_r5_the_words_on_the_world() -> void:
 	var wiped: FxText = _word_over_the_fallen("WIPED")
 	assert_null(_word_over_the_fallen("OUT OF TIME"), "not both")
 	assert_true(_until_standing())
-	_fx.advance(Expedition.REVIVE_SECONDS + 0.1)
+	_fx.advance(GamePace.real(Expedition.REVIVE_SECONDS) + 0.1)
 	assert_true(_guardian_time_out(0.5), "out of time")
 	var timed: FxText = _word_over_the_fallen("OUT OF TIME")
 	assert_null(_word_over_the_fallen("WIPED"), "not both")
 	if wiped == null or timed == null:
 		fail_test("each word shows after its own kind")
 		return
-	assert_eq(timed.life, Expedition.REVIVE_SECONDS, "as long")
+	assert_eq(timed.life, GamePace.real(Expedition.REVIVE_SECONDS), "as long")
 	assert_eq(timed.color, UiColours.colour(UiColours.BONE), "in the same colour")
 	assert_eq(timed.scale_factor, 3, "as large")
 	assert_true(timed.on_screen, "on the screen")

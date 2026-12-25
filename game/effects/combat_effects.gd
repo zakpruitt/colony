@@ -84,8 +84,8 @@ const MOTES_MAX: int = 3
 ## A guardian's death: a hard shake and a hit-stop.
 const GUARDIAN_DEATH_SHAKE: float = 12.0
 const GUARDIAN_FREEZE: float = 0.2
-## Its burst, in three waves: seconds after the death each starts, and how many particles each
-## throws, all in the guardian's own colours.
+## Its burst, in three waves, the first at once: seconds after the death each starts, and how many
+## particles each throws, all in the guardian's own colours.
 const GUARDIAN_WAVE_TIMES: Array[float] = [0.0, 0.32, 0.64]
 const GUARDIAN_WAVE_SIZES: Array[int] = [34, 24, 18]
 ## The particles its death may make beyond MAX_PARTICLES: exactly its three waves and their
@@ -125,8 +125,6 @@ var _fallen_at: Vector2 = Vector2.ZERO
 ## its own gold, which names it and comes after its XP; -1 outside that. A quest's or a cache's
 ## gold names a hero, so it is never drawn large.
 var _large_id: int = -1
-## A guardian's burst waves still to come.
-var _waves: Array[FxGuardianWave] = []
 
 
 func _ready() -> void:
@@ -147,6 +145,7 @@ func setup(world: World, simulation: Simulation) -> void:
 	_trails.setup(self, world)
 	var sheet: PixelSheet = PixelSheet.load_sheet(SPARK_SHEET)
 	_spark_texture = sheet.part(&"spark") if sheet != null else null
+	FxCoin.prepare()
 	if ability_effects == null:
 		ability_effects = AbilityEffects.new()
 		ability_effects.name = "AbilityEffects"
@@ -161,7 +160,9 @@ func setup(world: World, simulation: Simulation) -> void:
 			SimEvent.Kind.HEALED,
 			SimEvent.Kind.DIED,
 			SimEvent.Kind.XP_GAINED,
-			SimEvent.Kind.GOLD_GAINED
+			SimEvent.Kind.GOLD_GAINED,
+			SimEvent.Kind.DEPTH_CHANGED,
+			SimEvent.Kind.AREA_CHANGED
 		]
 	)
 	if _beats == null:
@@ -189,7 +190,6 @@ func advance(delta: float) -> void:
 	ability_effects.advance(delta)
 	resource_effects.advance(delta)
 	_beats.light_revival()
-	_advance_waves(delta)
 	_trails.follow()
 	_beats.advance(delta)
 	_world.fx.advance(delta)
@@ -276,6 +276,8 @@ func _on_sim_event(event: SimEvent) -> void:
 				_gold(event)
 			else:
 				coin_collected.emit(event.amount)
+		SimEvent.Kind.DEPTH_CHANGED, SimEvent.Kind.AREA_CHANGED:
+			QuestPayout.drop_waves(_world.fx)
 
 
 func _hit(event: SimEvent) -> void:
@@ -503,15 +505,12 @@ func _guardian_death(dying: CharacterSprite, body: HitColours.Body) -> void:
 	var height: float = body.height
 	var middle: Vector2 = feet + Vector2(0, -roundf(height * 0.45 + SpriteBounds.hover(dying)))
 	# Its colours as often as its sheet uses them, so the burst reads as the guardian's body.
-	if body.weighted.is_empty():
-		body.weighted = FxGuardianWave.weighted_colors(dying, body.colours)
 	var colors: PackedColorArray = body.weighted
 	if colors.is_empty():
 		colors = PackedColorArray([hit_colours.blank])
 	var area: HitColours.Kit = hit_colours.area() if dying.look.is_deepglow() else null
 	for i: int in GUARDIAN_WAVE_TIMES.size():
 		var wave := FxGuardianWave.new()
-		wave.due = GUARDIAN_WAVE_TIMES[i]
 		wave.count = GUARDIAN_WAVE_SIZES[i]
 		wave.index = i
 		wave.middle = middle
@@ -520,17 +519,17 @@ func _guardian_death(dying: CharacterSprite, body: HitColours.Body) -> void:
 		wave.colors = colors
 		wave.area = area
 		wave.width = body.half_width
-		_waves.append(wave)
-	_advance_waves(0.0)
-
-
-func _advance_waves(delta: float) -> void:
-	for wave: FxGuardianWave in _waves.duplicate():
-		wave.due -= delta
-		if wave.due > 0.0:
+		if i == 0:
+			_burst_wave(wave)
 			continue
-		_waves.erase(wave)
-		wave.burst(self, _rng, _spark_texture)
+		var later := QuestPayout.Wave.new()
+		later.due = GUARDIAN_WAVE_TIMES[i]
+		later.throw = _burst_wave.bind(wave)
+		_world.fx.add(later, QuestPayout.WAVES)
+
+
+func _burst_wave(wave: FxGuardianWave) -> void:
+	wave.burst(self, _rng, _spark_texture)
 
 
 # --- Making effects ------------------------------------------------------------

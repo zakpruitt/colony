@@ -59,7 +59,7 @@ class Body:
 	## How far its body reaches either side of its feet, and the height of its canvas, in pixels.
 	var half_width: float
 	var height: float
-	## Its sheet's colours; and, once a guardian of its kind has died, those weighted by use.
+	## Its sheet's colours, and those weighted by use.
 	var colours: PackedColorArray
 	var weighted: PackedColorArray
 
@@ -95,7 +95,6 @@ var _striker: int = -1
 var _striking: StringName = &""
 var _areas: Dictionary[StringName, Kit] = {}
 var _earths: Dictionary[StringName, Color] = {}
-var _sheets: Dictionary[String, PackedColorArray] = {}
 var _bodies: Dictionary[StringName, Body] = {}
 ## Each pet's kit, by its id.
 var _pets: Dictionary[StringName, Kit] = {}
@@ -228,43 +227,16 @@ func body(kind: StringName, sprite: CharacterSprite) -> Body:
 	var made := Body.new()
 	made.half_width = SpriteBounds.half_width(sprite)
 	made.height = SpriteBounds.canvas_height(sprite)
-	made.colours = of_sheet(sprite)
+	var sheet: Texture2D = SpriteBounds.sheet_of(sprite)
+	if sheet != null:
+		var drawn: SheetColours = SheetColours.of(sheet)
+		made.colours = drawn.distinct
+		made.weighted = drawn.weighted
 	if kind != &"":
 		_bodies[kind] = made
 	return made
 
 
-## Every colour drawn in the sheet of [param sprite], read from the
-## sheet's pixels once per sheet ([method sheet_colors]).
-func of_sheet(sprite: CharacterSprite) -> PackedColorArray:
-	var sheet: Texture2D = SpriteBounds.sheet_of(sprite)
-	if sheet == null:
-		return PackedColorArray()
-	var path: String = sheet.resource_path
-	if not _sheets.has(path):
-		_sheets[path] = sheet_colors(sheet)
-	return _sheets[path]
-
-
-## The distinct opaque colours of a sheet.
+## The distinct opaque colours of a sheet, the caller's to change.
 static func sheet_colors(sheet: Texture2D) -> PackedColorArray:
-	var image: Image = sheet.get_image()
-	if image == null or image.is_empty():
-		image = Image.load_from_file(ProjectSettings.globalize_path(sheet.resource_path))
-	var colors: PackedColorArray = []
-	if image == null or image.is_empty():
-		return colors
-	if image.is_compressed():
-		image.decompress()
-	var seen: Dictionary[String, bool] = {}
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			var pixel: Color = image.get_pixel(x, y)
-			if pixel.a < 0.5:
-				continue
-			pixel.a = 1.0
-			var key: String = pixel.to_html(false)
-			if not seen.has(key):
-				seen[key] = true
-				colors.append(pixel)
-	return colors
+	return SheetColours.of(sheet).distinct.duplicate()

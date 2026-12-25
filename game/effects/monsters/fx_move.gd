@@ -21,6 +21,11 @@ func lie_low() -> void:
 	z_as_relative = false
 
 
+## What it is part of has ended: true if it now plays an end of its own, false to be taken away.
+func cut_short() -> bool:
+	return false
+
+
 ## Paints [param size] pixels from [param at] (from its own place, rounded) in [param colour].
 func _block(at: Vector2, size: Vector2, colour: Color) -> void:
 	var rect := Rect2(at.round(), size)

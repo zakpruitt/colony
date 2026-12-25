@@ -2,7 +2,7 @@ class_name QuakeLook
 extends GuardianLook
 ## Quake: a crack runs along the floor from the Colossus through every hero, light in it, dust
 ## rising along it. The camera shakes for as long as the stun it leaves lasts, or once when it
-## stuns nobody.
+## stuns nobody. When the party is wiped the shaking stops there and the crack closes.
 
 const SHAKE: float = 4.0
 ## Pixels the crack runs past the furthest hero, and the least it runs.
@@ -35,6 +35,8 @@ class Crack:
 	## How far it runs to the left and to the right, in pixels.
 	var arms: Vector2 = Vector2.ZERO
 
+	## The age it was made to close at, if that comes before its own time to.
+	var _closed_at: float = INF
 	var _light: DeepglowTone
 	var _dusts: PackedColorArray = []
 	var _camera: WorldCamera
@@ -68,12 +70,21 @@ class Crack:
 		_camera = camera
 		tremor = maxf(tremor, seconds)
 
+	## It shakes no more and closes from now on.
+	func cut_short() -> bool:
+		_closed_at = minf(_closed_at, age)
+		return true
+
+	## Its age as it begins to close.
+	func _open_until() -> float:
+		return minf(maxf(tremor, OPEN), _closed_at)
+
 	func advance(delta: float) -> bool:
 		age += delta
-		if age < tremor and _camera != null:
+		if age < minf(tremor, _closed_at) and _camera != null:
 			_camera.shake(TREMOR)
 		queue_redraw()
-		return age < maxf(tremor, OPEN) + CLOSES
+		return age < _open_until() + CLOSES
 
 	func _draw() -> void:
 		_begin_draw()
@@ -85,7 +96,7 @@ class Crack:
 		if length <= 0.0:
 			return
 		var far: float = length * DrawerMath.ease_out(age / RUN)
-		var left: float = maxf(tremor, OPEN) + CLOSES - age
+		var left: float = _open_until() + CLOSES - age
 		var open_by: float = clampf(left / CLOSES, 0.0, 1.0)
 		for i: int in _rows.size() - 1:
 			var from: float = i * STRETCH
@@ -98,7 +109,7 @@ class Crack:
 			if place > far:
 				continue
 			var run: float = fposmod(age / DUST_SECONDS + i * 0.381966, 1.0)
-			if run > age / DUST_SECONDS or age - run * DUST_SECONDS > maxf(tremor, OPEN):
+			if run > age / DUST_SECONDS or age - run * DUST_SECONDS > _open_until():
 				continue  # not risen yet, or it would have risen after the shaking
 			var size: float = roundf(lerpf(5.0, 1.0, run))
 			var at := Vector2(
@@ -141,7 +152,7 @@ func _land(sprite: CharacterSprite) -> void:
 
 func _strike(hero_id: int) -> void:
 	var hero: CharacterSprite = _world.character(hero_id)
-	if hero == null or not _world.fx.has(_crack):
+	if hero == null or not _holds(_crack):
 		return
 	var from: float = _crack.position.x
 	var way: float = -1.0 if hero.position.x < from else 1.0
@@ -149,5 +160,5 @@ func _strike(hero_id: int) -> void:
 
 
 func _leave(event: SimEvent) -> void:
-	if event.status == AbilityEffect.Status.STUNNED and _world.fx.has(_crack):
+	if event.status == AbilityEffect.Status.STUNNED and _holds(_crack):
 		_crack.shake_for(_world.camera, GamePace.real_of_ticks(event.amount))

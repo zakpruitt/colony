@@ -378,7 +378,7 @@ func test_r10_loop_beats() -> void:
 	assert_not_null(wiped, "WIPED is shown")
 	assert_almost_eq(wiped.position.x, middle.x, 2.0, "centred")
 	assert_almost_eq(wiped.position.y, middle.y, 2.0, "centred")
-	_advance(Expedition.REVIVE_SECONDS - 0.1)
+	_advance(GamePace.real(Expedition.REVIVE_SECONDS) - 0.1)
 	assert_true(_fx.texts().has(wiped), "for the revive delay")
 	_advance(0.2)
 	assert_false(_fx.texts().has(wiped), "and then no longer")

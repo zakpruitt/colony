@@ -129,16 +129,23 @@ func _draw() -> void:
 		frame = &"face"
 	var pivot: Vector2i = _sheet.part_pivot(frame)
 	if flashing():
-		draw_texture(_white_part(frame), -Vector2(pivot), flash)
+		draw_texture(_white_part(_sheet, frame), -Vector2(pivot), flash)
 		return
 	draw_texture(_sheet.part(frame), -Vector2(pivot))
 
 
-## Spin frame [param frame] of the coin's shape in white, made once a process.
-func _white_part(frame: StringName) -> AtlasTexture:
+## Makes the coin's shape in white now, so the first kill's coins need not.
+static func prepare() -> void:
+	var sheet: PixelSheet = PixelSheet.load_sheet(SHEET_PATH)
+	for frame: StringName in SPIN:
+		_white_part(sheet, frame)
+
+
+## Spin frame [param frame] of [param sheet], the coin's, in white, made once a process.
+static func _white_part(sheet: PixelSheet, frame: StringName) -> AtlasTexture:
 	if _white_parts.has(frame):
 		return _white_parts[frame]
-	var part: AtlasTexture = _sheet.part(frame)
+	var part: AtlasTexture = sheet.part(frame)
 	if _white == null:
 		var image: Image = part.atlas.get_image()
 		if image == null or image.is_empty():
