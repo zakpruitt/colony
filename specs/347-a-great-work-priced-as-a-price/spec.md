@@ -61,7 +61,8 @@ of the Works tab's tiles. What any stage or level costs.
 
 ## Paths
 
-`game/ui/windows/works/`, `game/ui/windows/price_part.gd` (only if a material's part needs something
+`game/ui/windows/works/`, `game/ui/windows/works_tab.gd` (`add_tips` handing the tips to a great
+work's panel, nothing else), `game/ui/windows/price_part.gd` (only if a material's part needs something
 it cannot yet draw), `tests/`, `docs/`, `specs/347-a-great-work-priced-as-a-price/`
 
 ## Open questions
