@@ -38,13 +38,13 @@ a look says what goes in, what comes out, how far along it is, how much is queue
   (`30 firebrick`). It flashes when a batch is made, as today's line does.
 - **R6. Marks: a bar that says what it counts.** The row is the thin bar toward the next mark of use, then
   `60 of 100 batches`; with every mark earned, a tick and the batches made. Its tooltip is today's.
+- **R7. It fits, and a still frame costs nothing.** At 1280x720 and at 960x540 the panel shows whole under
+  the Works tab's row of tiles without scrolling, for both workshops at every level, with an input short
+  and with none. A frame in which nothing changed words nothing and lays nothing out.
 - **R8. A time is worded where the tiles word theirs.** The batch's length and its countdown come from
   the one function the row of tiles uses for a countdown, so the tile and the panel under it never show
   two times for one batch, and a later change of that wording reaches both. The panel formats no time
   itself, and this spec's tests ask that function for the words they expect: they pin no digits.
-- **R7. It fits, and a still frame costs nothing.** At 1280x720 and at 960x540 the panel shows whole under
-  the Works tab's row of tiles without scrolling, for both workshops at every level, with an input short
-  and with none. A frame in which nothing changed words nothing and lays nothing out.
 
 ## Interfaces
 
