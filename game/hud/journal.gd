@@ -740,7 +740,7 @@ static func sized(quest_name: String, grade: int) -> String:
 
 
 ## The sentence for a quest done, passed by or sprung, with its size when it is not plain
-## ([code]Grand chest opened: 1,200 gold[/code]), or "".
+## ([code]Grand chest opened: 1,200 gold[/code]) and no word of an XP nobody is given, or "".
 func _quest_sentence(event: SimEvent) -> String:
 	var ids: Array[StringName] = Content.quest_ids()
 	if event.target_id < 0 or event.target_id >= ids.size():
@@ -752,6 +752,8 @@ func _quest_sentence(event: SimEvent) -> String:
 			done = UiFormat.capital(sized(UiFormat.lower_first(done), event.grade))
 		var given: String = UiFormat.group_thousands(event.amount)
 		if quest.reward == QuestDef.Reward.XP:
+			if event.amount <= 0 or not _anyone_learns():
+				return done
 			return "%s: %s XP each" % [done, given]
 		return "%s: %s gold" % [done, given]
 	var skill: MicroskillDef = _microskill(event.amount)
@@ -760,6 +762,15 @@ func _quest_sentence(event: SimEvent) -> String:
 	if event.flag:
 		return "Sprang a %s: needs %s" % [named, needs]
 	return "Passed a %s: needs %s" % [named, needs]
+
+
+## Whether XP does any hero going down some good: false once all are at the level cap, where a
+## quest's event still tells what it is worth but nobody is given it.
+func _anyone_learns() -> bool:
+	for hero: Hero in _simulation.party.heroes:
+		if not hero.at_cap():
+			return true
+	return false
 
 
 ## The sentence for a gate opened ([code]The Rogue picked a lock[/code]) or passed with nobody

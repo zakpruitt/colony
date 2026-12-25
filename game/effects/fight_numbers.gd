@@ -27,6 +27,8 @@ const BUSY: int = 6
 ## How far either side of a number's place, and above it, a big word is one it must get past.
 const BESIDE: Vector2 = Vector2(48, 60)
 const BUSY_LIFE: float = 0.52
+## Every character a number is written in ([method _words]).
+const CHARACTERS: String = "0123456789,.kM+!"
 
 ## Blows and heals it was asked to number over a target the world shows: one on a target with no
 ## sprite is numbered nowhere and counted in neither.
@@ -52,6 +54,8 @@ func setup(fx: CombatEffects, world: World, rng: RandomNumberGenerator, view: Ca
 	_rng = rng
 	_view = view
 	big_words.setup(world.camera, fx.screen_middle)
+	# Each character's width is kept from here on, so no fight stops to measure one.
+	FxText.width_of(CHARACTERS, PixelText.SIZE)
 
 
 ## Shows [param amount] of [param kind] ([code]&"damage"[/code] or [code]&"heal"[/code]) over
@@ -89,7 +93,7 @@ func show_number(
 		if _placed(target_id, target, amount, kind, color, factor, showing, count >= BUSY):
 			return
 	if newest != null:
-		_join(newest, amount)
+		_join(newest, amount, _words(newest, newest.amount + amount))
 		newest.crowded = true
 		return
 	lost += 1
@@ -166,21 +170,25 @@ func _placed(
 ## The number is not changed to find out, so nothing it keeps is worked out again for a join
 ## that does not happen.
 func _joined_clear(number: FxText, amount: int, showing: Array[FxText]) -> bool:
-	if NumberPlace.clashes(number, _words(number, number.amount + amount), showing):
+	var words: String = _words(number, number.amount + amount)
+	if NumberPlace.clashes(number, words, showing):
 		return false
-	_join(number, amount)
+	_join(number, amount, words)
 	return true
 
 
-## [param number] takes [param amount] where it is, with the life it has left, and pops.
-func _join(number: FxText, amount: int) -> void:
+## [param number] takes [param amount] where it is, with the life it has left, and pops, showing
+## [param words] for the sum.
+func _join(number: FxText, amount: int, words: String) -> void:
 	number.amount += amount
-	number.text = _words(number, number.amount)
+	number.text = words
 	number.grown_at = number.age
 
 
-## What [param number] shows for [param amount]: a heal's with a +, a crit's with a !.
+## What [param number] shows for [param amount]: grouped or shortened as the purse is
+## ([method UiFormat.short_count]), a heal's with a +, a crit's with a !.
 static func _words(number: FxText, amount: int) -> String:
+	var written: String = UiFormat.short_count(amount)
 	if number.kind == &"heal":
-		return "+%d" % amount
-	return str(amount) + ("!" if number.scale_factor > CombatEffects.NUMBER_SCALE else "")
+		return "+" + written
+	return written + ("!" if number.scale_factor > CombatEffects.NUMBER_SCALE else "")

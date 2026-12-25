@@ -241,3 +241,9 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
 - **A window's word in a plain string is checked.** Spec 068's R2 test reads every `"..."` under `game/`
   and fails on a window's name spelled otherwise, a path too (`"res://…/camp.png"` reads as "camp", not
   "Camp"). A path or id is a name: write it as a `StringName` (`&"res://…/camp.png"`), which it skips.
+
+- **An event's amount is not always what was given.** `QUEST_DONE` tells what an XP quest is worth even when
+  every hero going down is at the level cap and gets none of it; `XP_GAINED` is told only for a hero who does,
+  which is why a cache's pay reads 0 there. A line that says a reward asks `Hero.at_cap()` or counts the gains,
+  and its test plays the moment: one that hands the view a made-up amount of 0 passes on a state the game never
+  reaches.
