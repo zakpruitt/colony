@@ -1,6 +1,6 @@
 # 315 — A rank you can see
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Quests and skills
 - **Depends on:** 108, 312, 313
 - **Pull request:** —
