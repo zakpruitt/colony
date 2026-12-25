@@ -3,11 +3,10 @@ extends VBoxContainer
 ## The Camp window's Heroes tab: who goes down, who waits at camp, and who could join.
 ##
 ## Two groups of hero cards ([RosterCard]), [code]Going down[/code] (the four, in formation
-## order) and [code]At Camp[/code] (the bench, by id), two cards to a row; under them the line a
-## choice of swap shows, then [code]Ready to join[/code]: a row per class whose artifact was
-## found, as wide as the two columns above so every group ends on the same right edge, and a line
-## telling how many heroes are still out there of them;
-## with none of either the section is gone.
+## order) and [code]At Camp[/code] (the bench, by id), two cards to a row; then, while a class
+## whose artifact was found waits, [code]Ready to join[/code]: a row per class, as wide as the two
+## columns above so every group ends on the same right edge; last, a line telling how many heroes
+## are still out there, while any is.
 ## Each heading is bold [code]soft[/code] with an [code]edge[/code] hairline after it to the
 ## tab's right ([method rule_after]). A waiting class's tooltip names the artifact found and the
 ## level the hero would arrive at.
@@ -18,7 +17,8 @@ extends VBoxContainer
 ## ([method Roster.swap]), while its own group's are off. [code]Cancel[/code], a click on a card
 ## of its own group, or [kbd]Esc[/kbd] with the Camp in front ([ShopWindow]) drops the choice and
 ## asks for nothing. A swap button is on only while someone of the other group is free to be
-## chosen; off, its tip says why. A choice is dropped when its last one to choose is sent away. A
+## chosen; off, its tip says why. Whom to choose is said in the other group's heading row, after its
+## words ([member choosing_line]). A choice is dropped when its last one to choose is sent away. A
 ## swap asked for marks both cards [code]At the next Camp[/code] until it is
 ## made or dropped. A click on a hero's picture opens its window ([method HeroWindows.open_hero]).
 ##
@@ -45,7 +45,9 @@ extends VBoxContainer
 const GOING_WORDS: String = "Going down"
 const BENCH_WORDS: String = "At Camp"
 const WAITING_WORDS: String = "Ready to join"
-const EMPTY_WORDS: String = "No one at Camp. Recruit below."
+const EMPTY_WORDS: String = "No one at Camp."
+## The same while a class waits under it.
+const EMPTY_RECRUIT: String = "No one at Camp. Recruit below."
 ## Why a swap button is off, its tip: no one at camp could come down, no one going down could be
 ## replaced, or another card of its group is chosen.
 const BENCH_EMPTY: String = "No one is at Camp to take its place."
@@ -53,9 +55,14 @@ const BENCH_BACK: String = "Collect a haul first: no one else at Camp is free."
 const BENCH_BUSY: String = "Everyone at Camp is out gathering or waiting to swap."
 const FIELD_WAITS: String = "Everyone going down is already waiting to swap."
 const CHOOSING_FIRST: String = "Finish the swap you started first, or cancel it."
-## UI pixels: the gap between cards, and above each heading.
+## UI pixels: the gap between cards, above each heading, and between the tab's parts.
 const CARD_GAP: int = 4
 const SECTION_GAP: int = 6
+const PART_GAP: int = 2
+## The same three, up and down, where only closing them keeps the tab from scrolling.
+const CARD_GAP_CLOSE: int = 2
+const SECTION_GAP_CLOSE: int = 0
+const PART_GAP_CLOSE: int = 1
 ## UI pixels between a heading's words and its hairline.
 const HEADING_GAP: int = 6
 ## Hero cards to a row.
@@ -66,10 +73,10 @@ const COLUMNS: int = 2
 var field_cards: Array[RosterCard] = []
 var bench_cards: Array[RosterCard] = []
 var recruit_cards: Array[RosterCard] = []
-## Under the waiting cards: how many heroes are still out there;
-## hidden while classes wait and none is hidden.
+## Last on the tab: how many heroes are still out there; hidden while none is.
 var hidden_line: Label
-## Under the groups while a card is lit: whom to choose ("" while none is).
+## In the heading row of the group to choose from while a card is lit: whom to choose ("" while
+## none is).
 var choosing_line: Label
 ## In the At Camp group while no hero is benched.
 var empty_line: Label
@@ -96,9 +103,11 @@ var _going: GridContainer
 ## while the trip panel is open.
 var _going_parts: Array[Control] = []
 var _bench: GridContainer
-## The Ready to join heading and the space over it: gone with none to join, so they add nothing to
-## scroll to.
-var _waiting_head: Array[Control] = []
+## The Ready to join heading's row, and the space over it or over the line of those out there.
+var _waiting_line: Control
+var _waiting_space: Control
+## The space over each heading but the first.
+var _spaces: Array[Control] = []
 var _waiting: VBoxContainer
 ## The hero id of the lit card, or -1.
 var _chosen: int = -1
@@ -106,6 +115,8 @@ var _chosen: int = -1
 var _sending: int = -1
 ## The tick each hero's trip button last asked the simulation on.
 var _asked_at: Dictionary[int, int] = {}
+## The page's height and the tab's own when the gaps were last chosen ([method _fit_gaps]).
+var _gaps_for: Vector2 = Vector2.ZERO
 ## What the cards were last made from, and what their words were.
 var _made_from: ShownValues = ShownValues.new()
 var _worded_from: ShownValues = ShownValues.new()
@@ -114,7 +125,7 @@ var _worded_from: ShownValues = ShownValues.new()
 func _init() -> void:
 	name = "RosterTab"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_constant_override(&"separation", 2)
+	add_theme_constant_override(&"separation", PART_GAP)
 
 
 ## Call once: the tab shows [param simulation]'s colony across [param width] UI pixels, and hears
@@ -127,8 +138,7 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	_going = _grid("Going")
 	bench_heading = _heading("AtCamp", BENCH_WORDS, SECTION_GAP)
 	var bench_line: Control = bench_heading.get_parent() as Control
-	var over_bench: Control = get_child(bench_line.get_index() - 1) as Control
-	_going_parts = [going_heading.get_parent() as Control, _going, over_bench]
+	_going_parts = [going_heading.get_parent() as Control, _going, _spaces[0]]
 	_bench = _grid("Bench")
 	trip_panel = TripPanel.new()
 	trip_panel.sent.connect(_on_sent)
@@ -137,10 +147,10 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	add_child(empty_line)
 	choosing_line = WindowText.label("Choosing", "", UiColours.GOLD)
 	choosing_line.visible = false
-	add_child(choosing_line)
+	bench_line.add_child(choosing_line)
 	waiting_heading = _heading("Waiting", WAITING_WORDS, SECTION_GAP)
-	var waiting_line: Control = waiting_heading.get_parent() as Control
-	_waiting_head = [get_child(waiting_line.get_index() - 1) as Control, waiting_line]
+	_waiting_line = waiting_heading.get_parent() as Control
+	_waiting_space = _spaces[-1]
 	_waiting = VBoxContainer.new()
 	_waiting.name = "Recruits"
 	_waiting.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -180,6 +190,9 @@ func refresh() -> void:
 		card.show_progress(
 			CampProgress.trip(_simulation.gathering, card.hero_id) if out else CampProgress.NONE
 		)
+	for card: RosterCard in recruit_cards:
+		card.show_gold(_simulation.roster.lacks(card.class_id))
+	_fit_gaps()
 
 
 ## The hero id of the lit card, or -1.
@@ -190,9 +203,9 @@ func chosen() -> int:
 ## The hairline after heading [param label], or null for a label that is no heading.
 func rule_after(label: Label) -> ColorRect:
 	var line: HBoxContainer = label.get_parent() as HBoxContainer
-	if line == null or line.get_parent() != self or line.get_child_count() < 2:
+	if line == null or line.get_parent() != self:
 		return null
-	return line.get_child(1) as ColorRect
+	return line.get_node_or_null(^"Rule") as ColorRect
 
 
 ## Unlights the lit card and closes the trip panel, asking for nothing.
@@ -270,6 +283,7 @@ func _make_cards() -> void:
 		_waiting.add_child(card)
 		recruit_cards.append(card)
 	empty_line.visible = bench_cards.is_empty()
+	WindowText.set_text(empty_line, EMPTY_WORDS if recruit_cards.is_empty() else EMPTY_RECRUIT)
 	_bench.visible = not bench_cards.is_empty()
 	_waiting.visible = not recruit_cards.is_empty()
 	var unfound: int = _simulation.roster.still_hidden()
@@ -277,8 +291,9 @@ func _make_cards() -> void:
 		var lines: Array[String] = WindowText.wrap(hidden_text(unfound), _width)
 		WindowText.set_text(hidden_line, "\n".join(PackedStringArray(lines)))
 	hidden_line.visible = unfound > 0
-	for part: Control in _waiting_head:
-		part.visible = unfound > 0 or _waiting.visible
+	_waiting_line.visible = _waiting.visible
+	# With no card over it the line of those out there follows the one that says so.
+	_waiting_space.visible = _waiting.visible or (unfound > 0 and _bench.visible)
 	_worded_from = ShownValues.new()
 	_tip_cards()
 	_word()
@@ -331,8 +346,8 @@ func _recruit_tip(class_id: StringName) -> String:
 		return ""
 	var short: String = RosterCard.short_text(def, _simulation.roster.lacks(class_id))
 	if not short.is_empty():
-		return short
-	return "%s: the %s joins the colony at Camp." % [RosterCard.request_text(def), def.display_name]
+		return "Recruit the %s. %s." % [def.display_name, short]
+	return "Recruit the %s to join the colony at Camp." % def.display_name
 
 
 ## A waiting class's card's tooltip: the artifact found and the level the hero would arrive at,
@@ -364,8 +379,7 @@ func _word() -> void:
 	for card: RosterCard in recruit_cards:
 		var lacking: Vector2i = roster.lacks(card.class_id)
 		_worded_from.see(roster.can_recruit(card.class_id))
-		_worded_from.see(lacking.x > 0)
-		_worded_from.see(lacking.y > 0)
+		_worded_from.see(lacking.y)
 	if not _worded_from.changed():
 		return
 	var lit: RosterCard = _card_of(_chosen)
@@ -378,8 +392,21 @@ func _word() -> void:
 		card.show_recruit(
 			roster.lacks(card.class_id), roster.can_recruit(card.class_id), roster.recruit_level()
 		)
+	_show_choosing(lit)
+
+
+## Says whom to choose for [param lit], the card a swap starts from (null for none), after the
+## heading of the group to choose from.
+func _show_choosing(lit: RosterCard) -> void:
 	WindowText.set_text(choosing_line, _choosing_text())
-	choosing_line.visible = not choosing_line.text.is_empty()
+	choosing_line.visible = lit != null
+	if lit == null:
+		return
+	var heading: Label = going_heading if lit.benched else bench_heading
+	var line: Node = heading.get_parent()
+	if choosing_line.get_parent() != line:
+		choosing_line.reparent(line, false)
+	line.move_child(choosing_line, heading.get_index() + 1)
 
 
 func _see_hero(hero: Hero) -> void:
@@ -541,6 +568,8 @@ func _on_card_pressed(card: RosterCard) -> void:
 func _light(hero_id: int) -> void:
 	_chosen = hero_id
 	_word()
+	if _chosen >= 0:
+		_show_instruction.call_deferred()
 
 
 ## A trip button: opens or closes the panel for a hero with no trip, calls one out home, or
@@ -604,6 +633,14 @@ func _show_panel() -> void:
 		scroll.ensure_control_visible(trip_panel)
 
 
+## Scrolls the tab so the heading row that says whom to choose shows, once it is laid out; not at
+## all while it is in view.
+func _show_instruction() -> void:
+	var scroll: ScrollContainer = get_parent() as ScrollContainer
+	if scroll != null and choosing_line.visible:
+		scroll.ensure_control_visible(choosing_line.get_parent() as Control)
+
+
 func _open_window(hero_id: int) -> void:
 	if hero_windows != null:
 		hero_windows.open_hero(hero_id)
@@ -665,6 +702,34 @@ func _burst(card: RosterCard, event: SimEvent) -> void:
 		moment.burst(card, event)
 
 
+# --- Room ----------------------------------------------------------------------
+
+
+## Closes the gaps up and down where that alone keeps the tab from scrolling: in the small room
+## with heroes out, whose lines fold. Measures only when the page's height or the tab's own is new.
+func _fit_gaps() -> void:
+	var page: ScrollContainer = get_parent() as ScrollContainer
+	if page == null:
+		return
+	var room: float = page.size.y
+	if _gaps_for == Vector2(room, get_combined_minimum_size().y):
+		return
+	_set_gaps(false)
+	if get_combined_minimum_size().y > room:
+		_set_gaps(true)
+		if get_combined_minimum_size().y > room:
+			_set_gaps(false)
+	_gaps_for = Vector2(room, get_combined_minimum_size().y)
+
+
+func _set_gaps(close: bool) -> void:
+	add_theme_constant_override(&"separation", PART_GAP_CLOSE if close else PART_GAP)
+	for grid: GridContainer in [_going, _bench]:
+		grid.add_theme_constant_override(&"v_separation", CARD_GAP_CLOSE if close else CARD_GAP)
+	for space: Control in _spaces:
+		space.custom_minimum_size.y = SECTION_GAP_CLOSE if close else SECTION_GAP
+
+
 # --- Building ------------------------------------------------------------------
 
 
@@ -676,6 +741,7 @@ func _heading(heading_name: String, text: String, gap: int) -> Label:
 		space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		space.custom_minimum_size.y = gap
 		add_child(space)
+		_spaces.append(space)
 	var line := HBoxContainer.new()
 	line.name = "%sLine" % heading_name
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE

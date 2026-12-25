@@ -643,7 +643,11 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   change. Its default place is `WindowBook.top_right`; it may cover the goals, the stage list, the
   map and the tally. Number keys and `buy_row` buy from the shelf showing. The Heroes, Pets and
   Works tabs are laid out across the width by their `fit_width`.
-  Cards tint the landscape behind the portrait and show a recruit's artifact and arrival level. `RosterTab` hears the world's
+  Cards tint the landscape behind the portrait and show a recruit's artifact and arrival level; a
+  recruit's price is its button (`RosterCard.recruit_button`, a `PriceButton`). A swap's instruction
+  (`RosterTab.choosing_line`) moves into the heading row of the group to choose from. `RosterTab._fit_gaps`
+  closes the tab's gaps up and down where only that keeps it from scrolling (960x540, heroes out).
+  `RosterTab` hears the world's
   events itself and makes its `RosterCard`s again the moment the colony changes (`ARTIFACT_FOUND`,
   `HERO_RECRUITED`, `HERO_FIELDED`), open or not, so a burst lands on the new card in the frame it
   is heard in; it words them only while it shows, and only when what they show changed. Its

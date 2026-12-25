@@ -17,12 +17,10 @@ extends PanelContainer
 ## what it brought in the class's colour and the one button is [code]Collect[/code], offering.
 ##
 ## A waiting class's card ([method for_recruit]) is a row across the tab: the portrait, the name
-## in its class's colour, its trade (its microskills) in [code]soft[/code] and the level it joins
-## at; under them its price ([code]Costs 800 gold and 30 old bones[/code]) with the resource's
-## icon, each part followed by a tick in [code]soft[/code] while the party holds it, or by what
-## it holds of it in [code]faint[/code] ([code](have 12)[/code]) while it does not: the reason a
-## [code]Recruit[/code] button is off is on the card. The button, at the right, offers while the
-## party can pay.
+## in its class's colour, its trade (its microskills) in [code]soft[/code], the level it joins at
+## and its artifact, and at the right end its price, a [PriceButton] that recruits it: the gold
+## and, under it, the resource, what is short of either shown as the Camp's other prices show it.
+## It offers while the party can pay.
 
 ## A left click on the card itself, not on its picture or a button.
 signal pressed
@@ -48,6 +46,8 @@ const SWAP_PAD_Y: int = 2
 const PAD: int = 4
 const GAP: int = 6
 const LINE_GAP: int = 4
+## UI pixels above and below a waiting class's price.
+const PRICE_PAD: int = 2
 ## The portrait's box, and the portrait in its middle (its 16x16 art doubled).
 const BOX: Vector2 = Vector2(46, 36)
 const PICTURE: Vector2 = Vector2(32, 32)
@@ -81,19 +81,10 @@ var swap_tip: String = ""
 var trip_button: UiButton
 var trip_label: Label
 var trip_tip: String = ""
-## A waiting class's: its trade, the level it joins at, its price in two parts ([code]Costs 800
-## gold[/code] and [code]and 30 old bones[/code], the second empty when it asks no resource) and
-## the resource's icon after it, each part's tick and what the party holds of it, and the button.
+## A waiting class's: its trade, the level it joins at, and its price, the button that recruits it.
 var trade_label: Label
 var arrival_label: Label
-var request_label: Label
-var request_more: Label
-var request_icon: TextureRect
-var gold_check: CheckMark
-var gold_held: Label
-var more_check: CheckMark
-var more_held: Label
-var recruit_button: UiButton
+var recruit_button: PriceButton
 ## What the last draw put along the bottom of a lit card, and its colour: no area while unlit.
 ## Tests read them.
 var band_drawn: Rect2 = Rect2()
@@ -194,29 +185,25 @@ static func for_recruit(waiting: StringName, width: float) -> RosterCard:
 	artifact.texture = artifact_of(def)
 	artifact.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(artifact)
-	var asks: HBoxContainer = _row(words, LINE_GAP)
-	made.request_label = _line(asks, "Request", gold_request(def), UiColours.BONE)
-	made.gold_check = CheckMark.new()
-	asks.add_child(made.gold_check)
-	made.gold_held = _line(asks, "GoldHeld", "", UiColours.FAINT)
-	made.request_more = _line(asks, "RequestMore", resource_request(def), UiColours.BONE)
-	made.request_more.visible = not made.request_more.text.is_empty()
-	made.request_icon = ResourceIcon.rect(def.recruit_resource)
-	made.request_icon.name = "RequestIcon"
-	made.request_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	made.request_icon.visible = made.request_more.visible
-	asks.add_child(made.request_icon)
-	made.more_check = CheckMark.new()
-	asks.add_child(made.more_check)
-	made.more_held = _line(asks, "MoreHeld", "", UiColours.FAINT)
-	made.recruit_button = WindowText.button("Recruit", "Recruit")
-	ButtonRoom.tighten(made.recruit_button, SWAP_PAD_Y)
-	made.recruit_button.size_flags_vertical = Control.SIZE_SHRINK_END
+	var button := PriceButton.new()
+	button.name = "Recruit"
+	# The price is drawn in the plain weight, so it is measured in it.
+	button.add_theme_font_override(&"font", UiText.font())
+	button.text = UiFormat.group_thousands(def.recruit_gold)
+	button.size = Vector2(ShopRow.BUTTON_WIDE, PriceButton.TALL[1 if _asks_resource(def) else 0])
+	made.recruit_button = button
+	# A button sizes itself to its words as it readies: a plain holder keeps its room.
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.custom_minimum_size = button.size
+	holder.add_child(button)
 	var right := MarginContainer.new()
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right.add_theme_constant_override(&"margin_bottom", PAD)
+	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	right.add_theme_constant_override(&"margin_top", PRICE_PAD)
+	right.add_theme_constant_override(&"margin_bottom", PRICE_PAD)
 	whole.add_child(right)
-	right.add_child(made.recruit_button)
+	right.add_child(holder)
 	return made
 
 
@@ -230,23 +217,8 @@ static func trade_text(def: HeroClassDef) -> String:
 	return ", ".join(names)
 
 
-## The gold of [param def]'s price: [code]Costs 300 gold[/code].
-static func gold_request(def: HeroClassDef) -> String:
-	return "Costs %s gold" % UiFormat.group_thousands(def.recruit_gold)
-
-
-## The rest of [param def]'s price: [code]and 40 glowcaps[/code]; "" when it asks no resource.
-static func resource_request(def: HeroClassDef) -> String:
-	if def.recruit_resource == &"" or def.recruit_resource_count <= 0:
-		return ""
-	var count: String = UiFormat.group_thousands(def.recruit_resource_count)
-	var noun: String = ResourceIcon.named(def.recruit_resource, def.recruit_resource_count)
-	return "and %s %s" % [count, noun]
-
-
-## How much of a part of a price the party holds while it is short of it: [code](have 12)[/code].
-static func held_text(held: int) -> String:
-	return "(have %s)" % UiFormat.group_thousands(held)
+static func _asks_resource(def: HeroClassDef) -> bool:
+	return def.recruit_resource != &"" and def.recruit_resource_count > 0
 
 
 ## The width every swap button takes, whatever it says: its longest words'.
@@ -263,13 +235,6 @@ static func trip_wide() -> float:
 	for words: String in [SEND, CANCEL, CALL_HOME, COLLECT]:
 		widest = maxi(widest, UiText.width(words, true))
 	return widest + 2 * (UiTheme.BUTTON_PAD_X + 1)
-
-
-## [param def]'s price in words: [code]Costs 300 gold and 40 glowcaps[/code], or
-## [code]Costs 300 gold[/code] when it asks no resource.
-static func request_text(def: HeroClassDef) -> String:
-	var more: String = resource_request(def)
-	return gold_request(def) if more.is_empty() else "%s %s" % [gold_request(def), more]
 
 
 ## What [param def]'s request still lacks ([param lacking], from [method Roster.lacks]: gold, then
@@ -369,33 +334,35 @@ func show_swap(words: String, why_off: String = "") -> void:
 	swap_button.disabled = not why_off.is_empty()
 
 
-## Words a waiting class's card from what its price still lacks ([param lacking], from
-## [method Roster.lacks]: gold, then its resource): each part held is [code]bone[/code] with a
-## tick, each part short [code]soft[/code] with what the party holds of it; and whether
-## [param can_pay] it. [param level] is the level the hero would join at.
+## Shows a waiting class's price from what it still lacks ([param lacking], from
+## [method Roster.lacks]: gold, then its resource) and whether [param can_pay] it. [param level] is
+## the level the hero would join at.
 func show_recruit(lacking: Vector2i, can_pay: bool, level: int = 0) -> void:
 	if level > 0:
 		WindowText.set_text(arrival_label, "Joins at level %d" % level)
 	var def: HeroClassDef = Content.hero_class(class_id)
-	_show_part(request_label, gold_check, gold_held, lacking.x, def.recruit_gold)
-	if request_more.visible:
-		_show_part(request_more, more_check, more_held, lacking.y, def.recruit_resource_count)
-	else:
-		more_check.visible = false
-		more_held.visible = false
+	var parts: Array[PricePart] = []
+	if _asks_resource(def):
+		var asked: int = def.recruit_resource_count
+		var held: int = asked - lacking.y
+		var state: PricePart.State = PricePart.state_of(held, asked, false)
+		parts.append(PricePart.new(def.recruit_resource, state, held, asked))
+	recruit_button.show_parts(parts)
 	recruit_button.disabled = not can_pay
 	recruit_button.offers = can_pay
+	show_gold(lacking)
 
 
-## Shows one part of the price, [param words], as held ([param short] 0: [code]bone[/code] and
-## [param check]) or short ([code]soft[/code] and [param held] saying how much of
-## [param costs] the party holds).
-static func _show_part(words: Label, check: CheckMark, held: Label, short: int, costs: int) -> void:
-	WindowText.set_colour(words, UiColours.SOFT if short > 0 else UiColours.BONE)
-	check.visible = short <= 0
-	held.visible = short > 0
-	if short > 0:
-		WindowText.set_text(held, held_text(maxi(costs - short, 0)))
+## Shows the gold short of a waiting class's price ([param lacking], as [method show_recruit]):
+## alone, as the bar of what is held; beside a resource short too, in the amount itself. Draws
+## only on a change, so it can follow the purse every frame.
+func show_gold(lacking: Vector2i) -> void:
+	var price: int = Content.hero_class(class_id).recruit_gold
+	var filled: int = -1
+	if lacking.x > 0 and lacking.y <= 0:
+		filled = PriceButton.saved_pixels(price - lacking.x, price, recruit_button.size.x)
+	recruit_button.show_saved(filled)
+	recruit_button.show_gold_lacking(lacking.x > 0 and lacking.y > 0)
 
 
 func _gui_input(event: InputEvent) -> void:

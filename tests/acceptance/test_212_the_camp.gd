@@ -482,23 +482,18 @@ func test_r6_a_recruit_offers_when_paid_for() -> void:
 	# Without the price: off, and each part says what the party holds of it.
 	assert_true(card.recruit_button.disabled and not card.recruit_button.offers, "off without")
 	assert_eq(card.recruit_button.look(), &"off", "drawn off")
-	assert_eq(card.request_label.text, "Costs 800 gold", "what it costs")
-	assert_eq(card.request_more.text, "and 30 old bones", "and the rest")
-	assert_eq(_colour(card.request_label), UiColours.colour(&"soft"), "the missing gold soft")
-	assert_eq(_colour(card.request_more), UiColours.colour(&"soft"), "the missing bones soft")
-	assert_true(card.gold_held.is_visible_in_tree(), "the gold held shows")
-	assert_eq(card.gold_held.text, "(have 0)", "none of it")
-	assert_eq(card.more_held.text, "(have 0)", "nor of the bones")
-	assert_false(card.gold_check.is_visible_in_tree(), "no tick on what is short")
+	var price: PriceButton = card.recruit_button
+	assert_eq(price.text, "800", "what it costs")
+	assert_eq(price.parts[0].words, "0/30", "and the rest, none of it held")
+	assert_eq(price.gold_ink_drawn, UiColours.colour(&"bone"), "the missing gold bone")
+	assert_eq(price.inks_drawn[0], UiColours.colour(&"bone"), "the missing bones bone")
 	sim.party.gold = def.recruit_gold
 	sim.party.set_resource(def.recruit_resource, 12)
 	_frame(main, 0)
 	await _frames()
-	assert_eq(_colour(card.request_label), UiColours.colour(&"bone"), "the gold in hand bone")
-	assert_true(card.gold_check.is_visible_in_tree(), "and ticked")
-	assert_false(card.gold_held.is_visible_in_tree(), "with nothing more said")
-	assert_eq(_colour(card.request_more), UiColours.colour(&"soft"), "the bones still missing soft")
-	assert_eq(card.more_held.text, "(have 12)", "what is held of them")
+	assert_eq(price.gold_ink_drawn, UiColours.colour(&"faint"), "the gold in hand is the button's")
+	assert_eq(price.inks_drawn[0], UiColours.colour(&"bone"), "the bones still missing bone")
+	assert_eq(price.parts[0].words, "12/30", "what is held of them")
 	assert_true(card.recruit_button.disabled, "still off")
 	# With the price in hand: it offers.
 	sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)
@@ -506,9 +501,8 @@ func test_r6_a_recruit_offers_when_paid_for() -> void:
 	await _frames()
 	assert_true(card.recruit_button.offers and not card.recruit_button.disabled, "offers")
 	assert_eq(card.recruit_button.look(), &"offers", "drawn offering")
-	assert_eq(_colour(card.request_more), UiColours.colour(&"bone"), "all of it bone")
-	assert_true(card.more_check.is_visible_in_tree(), "all of it ticked")
-	assert_false(card.more_held.is_visible_in_tree(), "nothing short said")
+	assert_eq(price.parts[0].words, "30", "all of it held")
+	assert_eq(price.inks_drawn[0], price.gold_ink_drawn, "in the button's own colour")
 
 
 # --- R7 ------------------------------------------------------------------------
@@ -581,7 +575,7 @@ func test_r7_nothing_is_cut() -> void:
 				assert_false(
 					shop.heroes_scroll.get_v_scroll_bar().visible, "%s: no scroll bar" % what
 				)
-		# A swap chosen adds a line: the window keeps its height (spec 251: every tab takes the
+		# A swap chosen says whom to choose: the window keeps its height (spec 251: every tab takes the
 		# room down to the bar and scrolls past it).
 		var tall: float = window.size.y
 		shop.heroes.bench_cards[0].swap_button.pressed.emit()
