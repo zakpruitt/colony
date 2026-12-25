@@ -356,9 +356,9 @@ func _on_sim_event(event: SimEvent) -> void:
 		SimEvent.Kind.DEPTH_CHANGED:
 			_depth_now = event.amount
 		SimEvent.Kind.AREA_CHANGED:
-			var ids: Array[StringName] = Content.area_ids()
-			if event.amount >= 0 and event.amount < ids.size():
-				_area_now = ids[event.amount]
+			var entered: StringName = AreaNews.area_at(event.amount)
+			if not entered.is_empty():
+				_area_now = entered
 				_safe_now = _simulation.expedition.travel.progress_of(_area_now).x
 		SimEvent.Kind.STABLE_DEPTH_REACHED:
 			_safe_now = event.amount
