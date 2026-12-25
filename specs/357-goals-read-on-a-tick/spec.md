@@ -1,9 +1,9 @@
 # 357 — Goals read on a tick
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 037, 342
-- **Pull request:** —
+- **Pull request:** [#357](https://github.com/zakpruitt/colony/pull/357)
 
 ## Intent
 

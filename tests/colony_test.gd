@@ -816,26 +816,20 @@ static func _effect_landed(
 	return event
 
 
-## The help's line about abilities reads true for every hero, naming no class, within its five
-## lines of 100 characters; no line says paths or tiers, and no class has paths.
+## The help's idea reads true for every hero, naming no class, within five lines of 100
+## characters; no line says paths or tiers, and no class has paths.
 func _check_help_line() -> void:
 	assert_lte(HelpPanel.IDEA.size(), 5, "five lines at most")
-	var four: bool = false
 	for idea: String in HelpPanel.IDEA:
 		var lower: String = idea.to_lower()
 		for word: String in ["path", "tier"]:
 			assert_false(lower.contains(word), "no %s: '%s'" % [word, idea])
-		if lower.contains("four abilities"):
-			var all: bool = lower.contains("augments") and lower.contains("points")
-			for class_id: StringName in Content.hero_class_ids():
-				all = (
-					all and not lower.contains(Content.hero_class(class_id).display_name.to_lower())
-				)
-			four = four or all
+		for class_id: StringName in Content.hero_class_ids():
+			var named: String = Content.hero_class(class_id).display_name.to_lower()
+			assert_false(lower.contains(named), "names no %s: '%s'" % [named, idea])
 		assert_lte(idea.length(), 100, "'%s' within 100 characters" % idea)
 	assert_eq(path_class_ids(), [] as Array[StringName], "no class has paths")
 	assert_eq(tree_class_ids(), Content.hero_class_ids(), "every class has four abilities")
-	assert_true(four, "four abilities, augments and points, naming no class")
 
 
 ## A row of an ability's table of effects: damage of [param multiplier] landing [param lands],

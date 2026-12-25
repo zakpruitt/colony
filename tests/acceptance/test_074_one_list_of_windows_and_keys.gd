@@ -78,7 +78,6 @@ const HELP_KEYS: Array[String] = [
 	"Z  Zoom in or out",
 	"M  Sound on or off",
 	"F11  Full screen on or off",
-	"F3  Show the clock (for testing)",
 ]
 ## The window R3 adds: its id, and a key no other answers to.
 const ADDED: StringName = &"notes"
@@ -263,7 +262,7 @@ func test_r5_help_lists_the_keys_in_the_same_order() -> void:
 		assert_eq(_help_keys(main), HELP_KEYS, "%s: the help's lines" % room)
 		main.free()
 	var from_table: Array[String] = []
-	for entry: Array in KeyBook.entries():
+	for entry: Array in KeyBook.help_entries():
 		from_table.append("%s  %s" % [entry[0], entry[1]])
 	assert_eq(from_table, HELP_KEYS, "built from the table")
 

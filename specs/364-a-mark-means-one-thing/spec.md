@@ -2,7 +2,7 @@
 
 - **Status:** provisional
 - **Milestone:** Read back and made plain
-- **Depends on:** 310, 312, 322, 332, 357, 359
+- **Depends on:** 310, 312, 322, 332, 357, 359, 363
 - **Pull request:** —
 
 ## Intent
@@ -17,9 +17,11 @@ stage 1. And each level the party gains writes eight lines in the Journal, a qua
 
 ## Requirements
 
-- **R1. The number on a hero's frame is points to spend.** It counts the hero's unspent talent
-  points and nothing else, and is gone when there are none. A skill learned or a rank gained is
-  still told by its card and the Journal.
+- **R1. The tag on a hero's frame is points to spend.** It counts the hero's unspent talent and
+  paragon points and nothing else, and is gone when there are none. A skill learned or a rank
+  gained is still told by its card and the Journal. Help's `Heroes` line says what the tag is,
+  `A gold tag on a hero's frame counts points to spend: click the hero.`, and Help leaves a key
+  for testing out by its action, not by the letters on its key.
 - **R2. A missing skill is said only when it can be put right.** The hero page's gold `Nobody
   carries:` line shows only while two heroes going down hold the same skill, which is when
   `SkillGoals` offers its goal. The away report loses its `Most needed:` row; `Quests missed` and
@@ -42,8 +44,9 @@ public; it does not change what it decides.
 
 ## Acceptance
 
-`tests/acceptance/test_364_a_mark_means_one_thing.gd`, each seen to fail first: R1 the number with
-points unspent, with a skill just learned and none unspent (no number), and with both; R2 the line
+`tests/acceptance/test_364_a_mark_means_one_thing.gd`, each seen to fail first: R1 the tag with
+points unspent, with a skill just learned and none unspent (no tag), and with both, Help's line
+fitting at 960x540, and a made-up row sharing a testing key's letters still listed in Help; R2 the line
 with five skills over four heroes each different (absent) and with two heroes on one skill
 (present), and the report's rows; R3 the panel with an area newly opened and the Map's button
 still marked; R4 four heroes levelling on one tick, and one hero levelling alone. Screenshots of
@@ -59,6 +62,7 @@ row called Armor.
 ## Paths
 
 `game/ui/frame/hero_frame_view.gd`, `game/ui/windows/hero_skills_tab.gd`, `game/hud/away_story.gd`,
+`game/ui/windows/help_panel.gd` and `game/ui/key_book.gd` (R1's line and how a testing key is left out),
 `game/hud/journal.gd`, `game/hud/skill_goals.gd` (only to make the question askable),
 `game/hud/hud.gd` and `game/ui/frame/place_panel.gd` (only the area's mark), `tests/`, `docs/`,
 `specs/364-a-mark-means-one-thing/`

@@ -1,9 +1,9 @@
 # 363 — Help says what to do first
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 030, 074, 329
-- **Pull request:** —
+- **Pull request:** [#361](https://github.com/zakpruitt/colony/pull/361)
 
 ## Intent
 
