@@ -4,8 +4,9 @@ extends VBoxContainer
 ## two columns of [constant COLUMN_WIDE] as the upgrade rows lie: at the left, under a heading with
 ## the level built at its right, what the workshop is at; at the right, one row a level, a tick for
 ## each built and the next one's price. The left is its named rows ([WorkshopRows]), of which one
-## not built has the recipe alone. Before its area ([member WorkshopDef.opened_by]) is open it is
-## what the workshop will do ([WorkshopPlan]), the name is [code]faint[/code] and no level shows.
+## not built has the recipe and what its product is for. Before its area ([member
+## WorkshopDef.opened_by]) is open it is what the workshop will do ([WorkshopPlan]), the name is
+## [code]faint[/code] and no level shows.
 ##
 ## Its buttons ask [method Works.queue] and [method Works.build], once a tick however often they
 ## are pressed, and only while they offer and it shows. It words only when [method refresh] is

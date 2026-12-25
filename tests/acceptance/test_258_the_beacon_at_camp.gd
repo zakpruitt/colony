@@ -124,9 +124,9 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 	main.free()
 	# Two built, the Lamp room next, at 0, 30, 290 and 300 firebrick.
 	var lines: Dictionary[int, String] = {
-		0: "Have 0 of 300 firebrick. 30 more batches.",
-		30: "Have 30 of 300 firebrick. 27 more batches.",
-		290: "Have 290 of 300 firebrick. 1 more batch.",
+		0: "30 more batches.",
+		30: "27 more batches.",
+		290: "1 more batch.",
 		300: "",
 	}
 	for held: int in lines:
@@ -141,9 +141,12 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 			_says(_row_part(tab, i, "Line") as Label, def.stage_lines[i], UiColours.SOFT, at)
 			var tick: CheckMark = _row_part(tab, i, "Check") as CheckMark
 			assert_eq(tick.is_visible_in_tree(), i < 2, "%s: a tick while built" % at)
-			var later: Label = _row_part(tab, i, "Later") as Label
+			var later := _row_part(tab, i, "Later") as GreatWorkPanel.LaterPrice
 			if i == 3:
-				_says(later, "720 firebrick", UiColours.FAINT, at + ": its price, faint")
+				assert_true(later.is_visible_in_tree(), at + ": its price shows")
+				assert_eq(later.part.words, "720", at + ": its price")
+				var faint: Color = UiColours.colour(UiColours.FAINT)
+				assert_eq(later.part.ink_drawn, faint, at + ": its price, faint")
 			else:
 				assert_false(later.is_visible_in_tree(), "%s: no faint price" % at)
 			if i != 2:
@@ -153,7 +156,10 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 		if button != null:
 			assert_true(button.is_visible_in_tree(), "%s: it shows" % what)
 			assert_false(button is PriceButton, "%s: a plain button, no coin" % what)
-			assert_eq(button.text, "300 firebrick", "%s: worded with its price" % what)
+			var price: String = "300" if held >= 300 else "%d/300" % held
+			assert_eq(
+				(button as DraughtsPanel.PourButton).words_drawn, price, "%s: its price" % what
+			)
 			assert_eq(button.offers, held >= 300, "%s: offering while it can be raised" % what)
 			assert_eq(button.disabled, held < 300, "%s: off while it cannot" % what)
 		assert_eq(tab.line.text, lines[held], "%s: the line under the rows" % what)
@@ -172,8 +178,9 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 	main = await _beacon_camp(ROOM_LARGE, 1, 0, 0, ShopWindow.Page.WORKS)
 	tab = await _beacon_panel(main)
 	_says(tab.stage_label, "stage 0 of 4", UiColours.SOFT, "none built")
-	assert_eq(tab.stage_buttons[0].text, "20 firebrick", "none built: the Footing's price")
-	assert_eq(tab.line.text, "Have 0 of 20 firebrick. 2 more batches.", "none built")
+	var footing := tab.stage_buttons[0] as DraughtsPanel.PourButton
+	assert_eq(footing.words_drawn, "0/20", "none built: the Footing's price")
+	assert_eq(tab.line.text, "2 more batches.", "none built")
 	main.free()
 	# All built: every tick, no button, no line.
 	main = await _beacon_camp(ROOM_LARGE, 1, 4, 0, ShopWindow.Page.WORKS)

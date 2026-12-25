@@ -77,8 +77,8 @@ func test_r1_it_shows_what_it_will_make_as_a_built_one_does() -> void:
 				assert_true(row.is_visible_in_tree(), what + ": the row")
 				var unbuilt: Array = _seen_parts(row)
 				var stood: Vector2 = row.global_position + row.size / 2.0
-				# "Makes", two inputs, "+", ">", the output and the time; what is held while short.
-				assert_eq(unbuilt.size(), 10 if held == PLENTY else 12, what + ": its parts")
+				# "Makes", two inputs, "+", ">", the output and the time.
+				assert_eq(unbuilt.size(), 10, what + ": its parts")
 				assert_has(unbuilt, TradeWords.icon(def.output), what + ": what it makes")
 				var column: Control = panel.get_node("Columns/Left") as Control
 				assert_true(
@@ -111,7 +111,7 @@ func test_r2_nothing_about_what_is_not_there() -> void:
 			var what: String = "%s, %s" % [room, id]
 			var def: WorkshopDef = Content.workshop(id)
 			var panel: WorkshopPanel = await _panel_at(main, id, 0, PLENTY)
-			# The left is its name and the row; the right is the levels.
+			# The left is its name, the row and what its product is for; the right is the levels.
 			var left: Array[String] = [
 				def.display_name,
 				"Makes",
@@ -121,6 +121,8 @@ func test_r2_nothing_about_what_is_not_there() -> void:
 				">",
 				str(def.amount),
 				"every %s" % WorkshopPanel.batch_time(def, 1),
+				"For",
+				WorkshopRows.uses(def),
 			]
 			var words: Array[String] = _words_seen(panel)
 			assert_eq(words.slice(0, left.size()), left, what + ": the left")

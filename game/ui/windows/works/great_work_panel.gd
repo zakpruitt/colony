@@ -2,10 +2,10 @@ class_name GreatWorkPanel
 extends VBoxContainer
 ## One great work ([GreatWorkDef]) on the Camp's Works tab ([WorksTab]), alone there: its heading
 ## with the count at right, one column per stage (its name, its line in [code]soft[/code], a
-## tick once built, the next one's button worded with its price, the price of those after in
-## [code]faint[/code]), and under them how far the store is from the next stage in batches of
-## its maker (nothing once it can be paid: its button says so), the workshop whose [member
-## WorkshopDef.output] is its material ([method line_text]).
+## tick once built, the next one's button with its price as a draught's button has it
+## ([DraughtsPanel.PourButton]), the price of those after in [code]faint[/code] with no button), and
+## under them how many batches of its maker, the workshop whose [member WorkshopDef.output] is its
+## material, the next stage still takes ([method line_text]; nothing once it can be paid).
 ##
 ## Its button asks [method Works.raise], once a tick however often it is pressed, and only while
 ## it offers and the panel shows. It words only when [method refresh] is called, and only what
@@ -37,11 +37,27 @@ var _def: GreatWorkDef
 ## The workshop that makes its material; null when none does.
 var _maker: WorkshopDef
 ## Each stage's button, tick and faint price, made once.
-var _raises: Array[UiButton] = []
+var _raises: Array[DraughtsPanel.PourButton] = []
 var _ticks: Array[CheckMark] = []
-var _laters: Array[Label] = []
+var _laters: Array[LaterPrice] = []
 var _raised_on: int = -1
 var _shown: ShownValues = ShownValues.new()
+
+
+## The price of a stage that is not next: what its button will show, faint, where it will stand.
+class LaterPrice:
+	extends Control
+
+	var part: PricePart
+
+	func _init(price: PricePart) -> void:
+		name = "Later"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		part = price
+
+	func _draw() -> void:
+		var faint: Color = UiColours.colour(UiColours.FAINT)
+		DraughtsPanel.PourButton.paint_middle(self, part, 0, faint, true)
 
 
 func _init() -> void:
@@ -125,22 +141,13 @@ static func stage_price(def: GreatWorkDef, index: int) -> String:
 
 
 ## How far a store of [param has] is from stage [param index]'s price, its maker making
-## [param batch] a batch: [code]Have 30 of 60 firebrick. 3 more batches.[/code]; "" once it can
-## be paid.
+## [param batch] a batch: [code]3 more batches.[/code]; "" once it can be paid.
 static func line_text(def: GreatWorkDef, index: int, has: int, batch: int) -> String:
 	var price: int = def.stage_prices[index]
 	if has >= price:
 		return ""
 	var batches: int = ceili(float(price - has) / maxi(batch, 1))
-	return (
-		"Have %s of %s. %d more %s."
-		% [
-			UiFormat.group_thousands(has),
-			stage_price(def, index),
-			batches,
-			"batch" if batches == 1 else "batches"
-		]
-	)
+	return "%d more %s." % [batches, "batch" if batches == 1 else "batches"]
 
 
 ## Each column carries one segment of the track. The stage art shares a baseline
@@ -183,15 +190,13 @@ func _make_stage(holder: Control, index: int) -> void:
 	)
 	right.add_child(tick)
 	_ticks.append(tick)
-	var later: Label = WindowText.label("Later", stage_price(_def, index), UiColours.FAINT)
-	later.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	later.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var price: int = _def.stage_prices[index]
+	var later := LaterPrice.new(PricePart.new(_def.material, PricePart.State.HELD, price, price))
 	right.add_child(later)
 	later.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_laters.append(later)
-	var raise := UiButton.new(stage_price(_def, index))
+	var raise := DraughtsPanel.PourButton.new()
 	raise.name = "Raise"
-	raise.add_theme_font_override(&"font", UiText.font())
 	raise.pressed.connect(_ask_raise.bind(index))
 	right.add_child(raise)
 	raise.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -234,6 +239,9 @@ func _word() -> void:
 	line.visible = stage < stages
 	if stage < stages:
 		var has: int = works.material(_def.material)
+		var price: int = _def.stage_prices[stage]
+		var stands: PricePart.State = PricePart.state_of(has, price, false)
+		_raises[stage].show_price(PricePart.new(_def.material, stands, has, price))
 		var batch: int = _maker.amount if _maker != null else 0
 		WindowText.set_text(line, line_text(_def, stage, has, batch))
 

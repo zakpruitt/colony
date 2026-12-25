@@ -258,14 +258,14 @@ tab opens on the first work that waits, else on the one it showed last, else on 
 whose area is open. Clicking the kiln in the camp opens it on the kiln, the Beacon on the Beacon.</p>
 <p>A workshop's panel reads the same for each, in its own words: the kiln fires, the apothecary brews. For
 the kiln: until Ember Deep is open it shows only the kiln's name, dim, what it will do, and <em>Opens when
-the Bone Lord falls</em>. Open but not built, it shows its name and what it will make, the <strong>Makes</strong> row
-below as a built one has it, and beside them the levels with the first one's price, the only button.</p>
+the Bone Lord falls</em>. Open but not built, it shows its name, what it will make, the <strong>Makes</strong> row
+below as a built one has it, and what that is <strong>For</strong> (<em>the Beacon</em>), and beside them the levels with the first one's price, the only button.</p>
 <p>Built, it lies in two columns. The left one has the heading <em>Kiln</em> with the level built at its right
 (<em>level 2 of 4</em>), and under it five rows, each beginning with its name:</p>
 <ul>
   <li><strong>Makes</strong>: the recipe in pictures. The clay's icon and 40, the embers' icon and 150, then the
   firebrick's icon and 10, and how often a batch comes (<em>every 2 h</em>, or <em>every 1 h 30 min</em> from the
-  Potter). An amount the colony is short of is quieter and says what it holds, <em>(have 12)</em>. Point at
+  Potter). An amount the colony is short of is quieter and says what it holds first, <em>12/40</em>. Point at
   an icon to read what it is and where it comes from.</li>
   <li><strong>Firing</strong> (<strong>Brewing</strong> at the apothecary): a bar for the batch in hand with the
   time left at its end, the same time its tile shows. With no batch the row is named <strong>Idle</strong>, the
@@ -324,7 +324,7 @@ on the game's clock and while the game is closed, nothing to collect; it counts 
   <tr><td>4</td><td>Cellar</td><td>6,000,000</td><td>4</td><td>135</td><td>1 h 30 min</td></tr>
 </table></div>
 <p>Its panel on the Works tab is the kiln's, in its own words: <em>Opens when the Clay Colossus falls</em> until
-then, the glowcaps' icon and 20, the old bones' icon and 20, then the tonics' icon and 6 in its
+then, <strong>For</strong> <em>draughts and the Elder Tree</em> while it is not built, the glowcaps' icon and 20, the old bones' icon and 20, then the tonics' icon and 6 in its
 <strong>Makes</strong> row, <strong>Brewing</strong> for the batch in hand, <em>needs 8 more glowcaps</em>,
 <em>18 tonics</em> in store and <em>12 of 25 batches</em> toward its next mark.</p>
 <p><strong>The apothecary in the camp.</strong> Far right of the fire, past the Beacon (300 sprite
@@ -458,10 +458,11 @@ economy moves by more than 2%. The numbers are in <code>docs/balance.md</code>, 
 <p><strong>Raising it.</strong> Once the kiln is built, its tile opens <em>The Beacon</em> on the Works tab,
 with the number of stages built at the right. Each of the four parts of the track names a stage and
 says what it gives. A lit part with a tick is built. The next part fills as the kiln fires more
-firebrick. Its price button turns gold when you can build it. Later parts stay dim. In the larger
+firebrick. Its button shows the price as a draught's does, firebrick's picture and <code>30/300</code> while you are
+short, and turns gold with <code>300</code> when you can build it. Later prices stay dim. In the larger
 window the pictures above the track show how the tower grows.</p>
 <p>Under the track you can see how many more batches you need, rounded up
-(<em>Have 30 of 300 firebrick. 27 more batches.</em>); once you have enough, the gold button says so.</p>
+(<em>27 more batches.</em>); once you have enough, the gold button says so.</p>
 <p><strong>The Beacon in the camp.</strong> Right of the tents, once the kiln is built, the Beacon's plot is
 marked out with stakes and rope. Each stage raised stands there: a stone footing, the tower under
 scaffold, the tower with its lamp room's window lit, and the finished Beacon with braziers on its
@@ -980,6 +981,7 @@ carries a gold tag, which blinks, counting everything that waits on its tabs.</p
     <li>287 Requests and the trader</li>
     <li>318 One row to find your way</li>
     <li>340 A draught says it once</li>
+    <li>347 A great work priced as a price</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>
