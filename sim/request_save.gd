@@ -31,7 +31,8 @@ static func write(sim: Simulation, data: Dictionary) -> void:
 
 
 ## Gives [param sim] the board of [param data], already checked, after its areas are read; with
-## none, the board opens if a guardian is beaten.
+## none, the board opens if a guardian is beaten. A request the content no longer has leaves its
+## place empty, to fill on the first step, and a progress past its request's count is held to it.
 static func read(sim: Simulation, data: Dictionary) -> void:
 	if not data.has("requests"):
 		if not sim.expedition.travel.guardians_beaten.is_empty():
@@ -43,13 +44,20 @@ static func read(sim: Simulation, data: Dictionary) -> void:
 	var places: Array = saved["places"]
 	for place: int in Requests.PLACES:
 		var entry: Dictionary = places[place]
-		sim.requests.restore(
-			place,
-			StringName(entry["request"] as String),
-			StringName(entry["area"] as String),
-			SaveChecks.whole(entry["progress"]),
-			SaveChecks.whole(entry["wait"])
-		)
+		var where: String = "requests.places[%d]" % place
+		var id := StringName(entry["request"] as String)
+		var progress: int = SaveChecks.whole(entry["progress"])
+		var wait: int = SaveChecks.whole(entry["wait"])
+		var def: RequestDef = Content.request(id)
+		if def == null and id != &"":
+			SaveChecks.tell_bent(where + ".request", "no request '%s' now, taken down" % id)
+			id = &""
+			wait = 0
+		elif def != null and progress > def.count:
+			var change: String = "%d held to its count, %d" % [progress, def.count]
+			SaveChecks.tell_bent(where + ".progress", change)
+			progress = def.count
+		sim.requests.restore(place, id, StringName(entry["area"] as String), progress, wait)
 
 
 ## Adds a problem for each thing wrong with the board of [param data], naming the field. A save
@@ -84,20 +92,16 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 		_check_reach(problems, entry as Dictionary, where, known)
 
 
-## Adds a problem for an unknown request or area, a request on the board twice, a progress
-## outside 0 to the request's count, or a wait that is not a whole number from 0.
+## Adds a problem for a request that is no id, an unknown area, a request on the board twice, or a
+## progress or a wait that is not a whole number from 0.
 static func _check_place(
 	problems: PackedStringArray, entry: Dictionary, where: String, seen: Dictionary[String, bool]
 ) -> void:
 	var id: Variant = entry.get("request")
-	var def: RequestDef = null
 	if typeof(id) != TYPE_STRING:
 		problems.append("%s.request: missing or not a request's id" % where)
 	elif (id as String) != "":
-		def = Content.request(StringName(id as String))
-		if def == null:
-			problems.append("%s.request: unknown request '%s'" % [where, id])
-		elif seen.has(id as String):
+		if seen.has(id as String):
 			problems.append("%s.request: '%s' is on the board twice" % [where, id])
 		seen[id as String] = true
 	var area: Variant = entry.get("area")
@@ -108,15 +112,7 @@ static func _check_place(
 		not (empty and (area as String) == "") and Content.area(StringName(area as String)) == null
 	):
 		problems.append("%s.area: unknown area '%s'" % [where, area])
-	var progress: Variant = entry.get("progress")
-	if not SaveChecks.is_whole(progress):
-		problems.append("%s.progress: missing or not a whole number" % where)
-	elif def != null and (SaveChecks.whole(progress) < 0 or SaveChecks.whole(progress) > def.count):
-		problems.append(
-			"%s.progress: %d is not from 0 to %d" % [where, SaveChecks.whole(progress), def.count]
-		)
-	elif SaveChecks.whole(progress) < 0:
-		problems.append("%s.progress: %d is below 0" % [where, SaveChecks.whole(progress)])
+	SaveChecks.check_whole(problems, entry, "progress", 0, where + ".")
 	SaveChecks.check_whole(problems, entry, "wait", 0, where + ".")
 
 

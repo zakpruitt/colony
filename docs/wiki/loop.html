@@ -424,7 +424,10 @@ a wipe. A game saved while the party is down remembers the defeat: it goes on fr
 back at what beat it. A fight or quest in progress, positions and room timers are not kept.</p>
 <p>The save is at version 13. A save of any other version is refused: nothing
 brings an older save forward. So is one whose fields make no sense, rather than guessed at. The game then
-goes on from the backup if that one is good, and starts new if not. A refused or damaged file is never deleted or
+goes on from the backup if that one is good, and starts new if not. A save made before small content was changed
+bends instead: a trip's tale or find, a request or a trader's offer the game no longer has is dropped, a draught,
+a workshop's queue or a request's count past its size now is held to it, and an area behind a guardian you
+have beaten is open. The log says each once. A refused or damaged file is never deleted or
 written over: it is renamed <code>colony.save.refused</code> (then <code>colony.save.refused.2</code> and
 so on) in the same folder. Tests, screenshots and the headless run never
 touch the real save. Which windows are open and where is kept apart, in <code>colony.settings</code> (with
@@ -470,6 +473,7 @@ the sound switch and the volume), and the game's own window in <code>colony.wind
     <li>262 The Beacon's light in the labyrinth</li>
     <li>311 Quests of three sizes</li>
     <li>323 Rules that hold wherever the party stands</li>
+    <li>325 Saves that bend, and less in the simulation</li>
     <li>330 A backup worth keeping</li>
   </ul>
 </aside>

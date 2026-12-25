@@ -895,7 +895,8 @@ turned: it is in game seconds, like the rules it tells of.
 
 ## Randomness
 
-Every roll comes from a `SimRng` (`sim/sim_rng.gd`), a seeded stream whose position can be saved. Systems take
+Every roll comes from a `SimRng` (`sim/sim_rng.gd`), a seeded stream. A draw by weight is its `weighted(weights)`,
+which takes one number and answers the index drawn (requests, trades, finds and encounters). Systems take
 their own stream with `fork("label")`, so adding a roll to loot never changes what combat rolls. The same seed
 and the same commands give the same run; a test asserts it.
 
@@ -949,6 +950,16 @@ loads on either with the same progress.
   int; a float past 2^53 is refused, so seeds must stay within ±2^53 to survive a save. Those whole-number
   checks, and a dictionary of counts by known id, are `SaveChecks` (`sim/save_checks.gd`), which every part
   of the save (`Simulation`, `AreaSave`, `ResourceSave`, `TalentSave`, `RosterSave`) shares.
+- **Where it bends (spec 325).** A retune of a small content file must not cost the player a whole game, so
+  where the content moved and dropping or holding one thing loses nothing else, `save_problems` says nothing and
+  the part's `read` makes it fit: a trip's `find` or `tale`, a posted `request` or an offered `trade` whose id
+  the content no longer has is dropped (the place on the board fills on the first step); a draught's `ticks_left`
+  past its length, a workshop's `held` past what its level holds and a request's `progress` past its count are
+  held to them. An area whose opener's guardian is in `guardians_beaten` is open whether or not `open_areas`
+  lists it (`ResourceSave.read`), so an area added later opens for a player already past its door. Each is told
+  once, as the save is read, by `SaveChecks.tell_bent` with its field; the next save written holds the new
+  value. Everything else is refused: a wrong type, a missing part, a number below its least, and an unknown hero,
+  class, area, trip, draught, workshop, material or great work, which more of the save stands on.
 - **A curve changed under a save (spec 222).** `RosterSave` loads a hero's level as at most
   `Hero.LEVEL_CAP` and its XP as at least that level's cost, then takes the levels its XP pays for; a
   hero whose saved paragon points number more than its level earns (one saved past the cap) gets them all
@@ -1108,11 +1119,11 @@ loads on either with the same progress.
   trip takes a tale drawn evenly from those that fit (`TaleDef.draw`; none fitting is none).
   `Gathering` is given the seed and `Works` as it is made, so `Simulation` makes `works` first.
   `collect` gives a windfall with the haul (one `TRIP_COLLECTED`), a purse to `Party.gold` and
-  salvage into `Works`' store (`restore_material`), the output of the first built workshop in
+  salvage into `Works`' store (`add_material`), the output of the first built workshop in
   `Content.workshop_ids()` as it is collected, then `TRIP_FIND`. A back trip's hash part gains
   `[find, find_amount, tale]` only when it has a find or a tale, so a game with no trip back hashes
   as before. `TripSave` writes `find`, `find_amount` and `tale` on a back entry, each only when it
-  has one; it refuses an unknown find or tale, a negative amount, and any of the three on a trip out.
+  has one; it refuses a find or tale that is not text, a negative amount, and any of the three on a trip out.
 - **The kiln (spec 255).** Workshops and materials are content (`WorkshopDef`, `data/workshops/`;
   `MaterialDef`, `data/materials/`; both listed by id). A material is not a resource: it is not in
   `Content.resource_ids()`, no area gives it, no price names it and `Party` does not hold it; the
@@ -1122,14 +1133,16 @@ loads on either with the same progress.
   finish steps up. `Simulation.works` (`Works`, `sim/party/works.gd`) is a command field applied right
   after `Gathering.apply`: `build(id)` buys the next level on the next step (`WORKSHOP_BUILT`) once
   `opened_by` is open and the gold is there; `queue(id)` adds a batch (`BATCH_QUEUED`), paid then, while
-  the level holds more; `spend(material, n)` takes from the store. Each step first takes a tick off the
+  the level holds more. What gives or takes a material calls `add_material(material, n)`, at once (a
+  negative `n` takes; more than is held is an error and takes nothing), and `Works.maker_of(works, material)`
+  is the built workshop that makes one. Each step first takes a tick off the
   batch firing in each workshop, so a batch started on tick T fires on T + its ticks (`BATCH_FIRED`,
   flag set when the workshop is idle after) and the next waiting starts on that tick with the length of
   the level then: a batch keeps the length it started with. It adds a hash part only once a workshop is
   built. `WorksSave` (`sim/works_save.gd`) keeps `works`, written only then:
   `{"workshops": {id: {"level", "held", "ticks_left", "fired"}}, "materials": {id: count}}`. A save
   without it loads with nothing built, so the version stays 13. Refused by name: an unknown workshop
-  or material, a level below 1 or past the last, more batches than the level holds, and any negative
+  or material, a level below 1 or past the last, and any negative
   number (`works.workshops.kiln.held`).
 - **The Beacon (spec 257).** A great work is content (`GreatWorkDef`, `data/great_works/`, listed by
   id): the `material` every stage is paid in and its stages as even lists (`stage_names`,
@@ -1150,8 +1163,8 @@ loads on either with the same progress.
   its `game_minutes` and its `price` in a `material`. `Simulation.draughts` (`Draughts`,
   `sim/party/draughts.gd`) is a command field applied right after `Works.apply`. Each step first takes
   a tick off the one running and ends it on the tick its length ends (`DRAUGHT_SPENT`), then applies
-  the pours asked: `pour(id)` takes the price out of `Works`' store itself (`restore_material`, so it
-  leaves on the step of the pour, not a step later as `Works.spend` would) and starts the draught whole
+  the pours asked: `pour(id)` takes the price out of `Works`' store itself (`add_material`, on the
+  step of the pour) and starts the draught whole
   (`DRAUGHT_POURED`, `amount` its ticks). One runs at a time; a pour over a running one ends it with no
   event and nothing given back, and one of the same draught only sets its length whole again, healing nobody. What it does is one factor in `Upgrades`: `set_boon(stat, amount)`
   makes `multiplier(stat)` the ranks' sum times `1 + amount`, so everything that reads the multiplier
@@ -1161,8 +1174,8 @@ loads on either with the same progress.
   draught ends every hero's health, and a fighter's, is held to the maximum it lost. It adds a hash
   part only while one runs. `DraughtSave` (`sim/draught_save.gd`) keeps `draught`
   (`{"id", "ticks_left"}`) only then; read before `RosterSave`, so the heroes stand up full at
-  the draught's maximum. Refused by name: an unknown id (`draught.id`) and ticks below 1 or past the
-  length (`draught.ticks_left`).
+  the draught's maximum. Refused by name: an unknown id (`draught.id`) and ticks below 1
+  (`draught.ticks_left`).
 - **The notice board (spec 271).** A request is content (`RequestDef`, `data/requests/`, by id): a
   `line` (one sentence, at most `LINE_MOST` characters, `{area}` where its area is named), a `kind`
   (`KILLS`, `CHAMPIONS`, `CACHES`, `QUESTS`, `GUARDIAN`), a `count`, a `weight`, `gold_kills` and an
@@ -1174,7 +1187,7 @@ loads on either with the same progress.
   nothing in `sim/expedition/` calls it and nothing is counted twice. It is shut, returning the
   shared empty list, until `AreaTravel.guardians_beaten` holds one; then each step takes a tick off an
   empty place's wait, answers the hand-ins and take-downs asked (`hand_in`: a done one pays
-  `gold_at` to the party and its material into `Works`' store through `restore_material`, then waits
+  `gold_at` to the party and its material into `Works`' store through `add_material`, then waits
   `PAID_MINUTES`; `dismiss`: one not done, `DISMISSED_MINUTES`), counts the events (a request posted
   this step counts from the next), and fills each empty place whose wait is over: a request drawn by
   weight from those not on the board (a `GUARDIAN` one only while an open area's guardian is beaten,
@@ -1188,8 +1201,8 @@ loads on either with the same progress.
   hash part only once open. `RequestSave` (`sim/request_save.gd`) writes `requests`
   (`{"open", "places"}`, each place `{"request", "area", "progress", "wait"}`) only once open, and is
   read after `AreaSave`: a save without it opens the board at once (empty places, filled on the first
-  step) when a guardian is beaten in it. Refused by name: an unknown request or area, a request in two
-  places, a progress outside 0 to its count, a wait below 0, an area not among `open_areas`, and
+  step) when a guardian is beaten in it. Refused by name: an unknown area, a request in two
+  places, a progress or a wait below 0, an area not among `open_areas`, and
   a `GUARDIAN` request for an area not in `guardians_beaten` (`requests.places[i].…`).
 - **The trader (specs 279, 280).** `Simulation.trader` (`Trader`, `sim/party/trader.gd`) is stepped last
   (`apply`), on ticks alone: unknown until `Works.great.any()`, then gone and here by turns

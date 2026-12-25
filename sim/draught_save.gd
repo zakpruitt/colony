@@ -17,12 +17,18 @@ static func write(sim: Simulation, data: Dictionary) -> void:
 	}
 
 
-## Gives [param sim] the draught of [param data], already checked; nothing when it has none.
+## Gives [param sim] the draught of [param data], already checked; nothing when it has none. More
+## ticks than the draught lasts now are held to its length.
 static func read(sim: Simulation, data: Dictionary) -> void:
 	if not data.has("draught"):
 		return
 	var saved: Dictionary = data["draught"]
-	sim.draughts.restore(StringName(saved["id"] as String), SaveChecks.whole(saved["ticks_left"]))
+	var id := StringName(saved["id"] as String)
+	var left: int = SaveChecks.whole(saved["ticks_left"])
+	var length: int = Content.draught(id).ticks()
+	if left > length:
+		SaveChecks.tell_bent("draught.ticks_left", "%d held to its length, %d" % [left, length])
+	sim.draughts.restore(id, mini(left, length))
 
 
 ## Adds a problem for each thing wrong with the draught of [param data], naming the field. A save
@@ -36,15 +42,6 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 		return
 	var saved: Dictionary = value
 	var id: Variant = saved.get("id")
-	var def: DraughtDef = null
-	if typeof(id) == TYPE_STRING:
-		def = Content.draught(StringName(id as String))
-	if def == null:
+	if typeof(id) != TYPE_STRING or Content.draught(StringName(id as String)) == null:
 		problems.append("draught.id: unknown draught '%s'" % str(id))
-	var left: Variant = saved.get("ticks_left")
-	if not SaveChecks.is_whole(left):
-		problems.append("draught.ticks_left: missing or not a whole number")
-	elif def != null and (SaveChecks.whole(left) < 1 or SaveChecks.whole(left) > def.ticks()):
-		problems.append(
-			"draught.ticks_left: %d is not from 1 to %d" % [SaveChecks.whole(left), def.ticks()]
-		)
+	SaveChecks.check_whole(problems, saved, "ticks_left", 1, "draught.")

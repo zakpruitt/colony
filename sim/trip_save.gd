@@ -46,12 +46,21 @@ static func _write_story(gathering: Gathering, id: int, entry: Dictionary) -> vo
 
 
 ## Gives [param sim] the trips of [param data], already checked, after its heroes are read;
-## nothing when it has none.
+## nothing when it has none. A find or a tale the content no longer has is dropped from its trip.
 static func read(sim: Simulation, data: Dictionary) -> void:
 	if not data.has("trips"):
 		return
-	for value: Variant in data["trips"] as Array:
-		var saved: Dictionary = value
+	var trips: Array = data["trips"]
+	for i: int in trips.size():
+		var saved: Dictionary = trips[i]
+		var find := StringName(saved.get("find", "") as String)
+		if saved.has("find") and Content.find(find) == null:
+			SaveChecks.tell_bent("trips[%d].find" % i, "no find '%s' now, dropped" % find)
+			find = &""
+		var tale := StringName(saved.get("tale", "") as String)
+		if saved.has("tale") and Content.tale(tale) == null:
+			SaveChecks.tell_bent("trips[%d].tale" % i, "no tale '%s' now, dropped" % tale)
+			tale = &""
 		var back: bool = saved["back"]
 		sim.gathering.restore(
 			SaveChecks.whole(saved["hero"]),
@@ -60,9 +69,9 @@ static func read(sim: Simulation, data: Dictionary) -> void:
 			SaveChecks.whole(saved["ticks_left"]),
 			SaveChecks.whole(saved["haul"]),
 			back,
-			StringName(saved.get("find", "") as String),
+			find,
 			SaveChecks.whole(saved.get("find_amount", 0)),
-			StringName(saved.get("tale", "") as String)
+			tale
 		)
 
 
@@ -102,14 +111,13 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 		_check_story(problems, saved, where)
 
 
-## Adds a problem for an unknown find or tale, a negative amount, or any of the three on a trip
-## still out.
+## Adds a problem for a find or a tale that is no id, a negative amount, or any of the three
+## on a trip still out.
 static func _check_story(problems: PackedStringArray, saved: Dictionary, where: String) -> void:
 	var out: bool = saved.get("back") is bool and not saved["back"]
 	if saved.has("find"):
-		var find: Variant = saved["find"]
-		if typeof(find) != TYPE_STRING or Content.find(StringName(find as String)) == null:
-			problems.append("%s.find: unknown find '%s'" % [where, str(find)])
+		if typeof(saved["find"]) != TYPE_STRING:
+			problems.append("%s.find: not a find's id" % where)
 		elif out:
 			problems.append("%s.find: a trip still out has found nothing yet" % where)
 	if saved.has("find_amount"):
@@ -117,9 +125,8 @@ static func _check_story(problems: PackedStringArray, saved: Dictionary, where: 
 		if out:
 			problems.append("%s.find_amount: a trip still out has found nothing yet" % where)
 	if saved.has("tale"):
-		var tale: Variant = saved["tale"]
-		if typeof(tale) != TYPE_STRING or Content.tale(StringName(tale as String)) == null:
-			problems.append("%s.tale: unknown tale '%s'" % [where, str(tale)])
+		if typeof(saved["tale"]) != TYPE_STRING:
+			problems.append("%s.tale: not a tale's id" % where)
 		elif out:
 			problems.append("%s.tale: a trip still out has no tale yet" % where)
 

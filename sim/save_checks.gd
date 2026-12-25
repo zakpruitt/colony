@@ -28,6 +28,13 @@ static func whole(value: Variant, fallback: int = 0) -> int:
 	return number_int
 
 
+## Says in the log that [param field] of a save being loaded was changed to fit the content as it is
+## now, [param change] saying how. Called as the save is read, never as it is checked, so that it is
+## said once.
+static func tell_bent(field: String, change: String) -> void:
+	push_warning("Save: %s: %s" % [field, change])
+
+
 ## Adds a problem unless [param data][[param key]] is a whole number of at least [param least].
 ## The problem names the field after [param where].
 static func check_whole(

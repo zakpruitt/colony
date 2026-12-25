@@ -543,8 +543,8 @@ func _check_story_refused(data: Dictionary, back: Dictionary, out: Dictionary) -
 	var where_back: int = (data["trips"] as Array).find(back)
 	var where_out: int = (data["trips"] as Array).find(out)
 	var cases: Array = [
-		[where_back, "find", "no_such_find", "find"],
-		[where_back, "tale", "no_such_tale", "tale"],
+		[where_back, "find", 3, "find"],
+		[where_back, "tale", 3, "tale"],
 		[where_back, "find_amount", -1, "find_amount"],
 		[where_out, "find", "purse", "find"],
 		[where_out, "find_amount", 3, "find_amount"],

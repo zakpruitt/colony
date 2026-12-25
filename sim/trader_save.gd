@@ -20,7 +20,8 @@ static func write(sim: Simulation, data: Dictionary) -> void:
 	data["trader"] = {"here": trader.is_here(), "left": trader.ticks_left(), "offers": offers}
 
 
-## Gives [param sim] the trader of [param data], already checked; nothing when it has none.
+## Gives [param sim] the trader of [param data], already checked; nothing when it has none. An offer
+## of a trade the content no longer has leaves its place empty.
 static func read(sim: Simulation, data: Dictionary) -> void:
 	if not data.has("trader"):
 		return
@@ -28,8 +29,13 @@ static func read(sim: Simulation, data: Dictionary) -> void:
 	var offers: Array[StringName] = []
 	var taken: Array[bool] = []
 	for entry: Dictionary in saved["offers"] as Array:
-		offers.append(StringName(entry["trade"] as String))
-		taken.append(entry["taken"] as bool)
+		var id := StringName(entry["trade"] as String)
+		var gone: bool = id != &"" and Content.trade(id) == null
+		if gone:
+			var where: String = "trader.offers[%d].trade" % offers.size()
+			SaveChecks.tell_bent(where, "no trade '%s' now, the offer dropped" % id)
+		offers.append(&"" if gone else id)
+		taken.append(not gone and (entry["taken"] as bool))
 	sim.trader.restore(saved["here"] as bool, SaveChecks.whole(saved["left"]), offers, taken)
 
 
@@ -64,8 +70,6 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 		var id: String = entry["trade"]
 		if id.is_empty():
 			continue
-		if Content.trade(StringName(id)) == null:
-			problems.append("%s.trade: unknown trade '%s'" % [where, id])
-		elif seen.has(id):
+		if seen.has(id):
 			problems.append("%s.trade: '%s' is offered twice" % [where, id])
 		seen.append(id)
