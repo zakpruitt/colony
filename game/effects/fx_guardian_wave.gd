@@ -1,9 +1,8 @@
 class_name FxGuardianWave
 extends RefCounted
-## One wave of a guardian's burst, waiting to go off: seconds until it does, where,
-## and in which colours. [CombatEffects] counts it down and calls [method burst].
+## One wave of a guardian's burst: where, how many pieces and in which colours. [CombatEffects]
+## calls [method burst] when it is due.
 
-var due: float = 0.0
 var count: int = 0
 var index: int = 0
 var middle: Vector2 = Vector2.ZERO
@@ -14,44 +13,6 @@ var colors: PackedColorArray = []
 ## dim and a ring of its light to [member width]; null for a guardian that is not.
 var area: HitColours.Kit
 var width: float = 0.0
-
-
-## [param distinct] (the colours of [param sprite]'s sheet), each repeated in proportion to how
-## many of the sheet's pixels it colours, most used first, every one at least once.
-static func weighted_colors(
-	sprite: CharacterSprite, distinct: PackedColorArray
-) -> PackedColorArray:
-	var sheet: Texture2D = SpriteBounds.sheet_of(sprite)
-	var image: Image = sheet.get_image() if sheet != null else null
-	if image == null or image.is_empty() or distinct.is_empty():
-		return distinct
-	if image.is_compressed():
-		image.decompress()
-	var counts: Dictionary[String, int] = {}
-	var total: int = 0
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			var pixel: Color = image.get_pixel(x, y)
-			if pixel.a < 0.5:
-				continue
-			pixel.a = 1.0
-			var key: String = pixel.to_html(false)
-			counts[key] = counts.get(key, 0) + 1
-			total += 1
-	var order: Array[Color] = []
-	for color: Color in distinct:
-		order.append(color)
-	order.sort_custom(
-		func(a: Color, b: Color) -> bool:
-			return counts.get(a.to_html(false), 0) > counts.get(b.to_html(false), 0)
-	)
-	var weighted: PackedColorArray = []
-	for color: Color in order:
-		var used: int = counts.get(color.to_html(false), 0)
-		var share: int = roundi(24.0 * used / maxf(total, 1.0))
-		for i: int in maxi(share, 1):
-			weighted.append(color)
-	return weighted
 
 
 ## One wave: the first bursts out from the middle in every direction, the second from points

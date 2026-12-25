@@ -63,7 +63,6 @@ var _attack: Attack = Attack.NONE
 var _windup: float = 0.0
 var _since: float = 0.0
 var _after: float = 0.0
-var _landing: bool = false
 var _blink_clock: float = 0.0
 var _blink_start: float = 0.0
 var _shut: bool = false
@@ -129,6 +128,8 @@ static func make(
 	life._fill = Deepglow.colour(&"fill")
 	life.visibility_layer |= WorldGlow.LAYER
 	life.set_area(&"")
+	# Its burst's colours, counted now and not in the frame it falls in.
+	SheetColours.of(sheet.part(StringName(sheet.part_names[0])).atlas)
 	return life
 
 
@@ -179,7 +180,6 @@ func cancel() -> void:
 		_settling = 0.0
 		_settle_over = CharacterSprite.SETTLE_TIME
 	_attack = Attack.NONE
-	_landing = false
 	_update_u()
 
 
@@ -241,12 +241,13 @@ func advance(delta: float, still: bool) -> void:
 		queue_redraw()
 		return
 	body.t += game
+	var lands: bool = false
 	if _attack == Attack.WINDUP:
 		_since += delta
 		if _since >= _windup:
 			_attack = Attack.AFTER
 			_after = (_since - _windup) * rate
-			_landing = true
+			lands = true
 	elif _attack == Attack.AFTER:
 		_after += game
 		if _after >= moves.tail():
@@ -255,11 +256,9 @@ func advance(delta: float, still: bool) -> void:
 	if not _sprite.visible:
 		return
 	_pose(delta, game)
-	if _landing:
-		_landing = false
-		if not _stalled:
-			body.struck = 0.0
-			moves.landed(body)
+	if lands and not _stalled:
+		body.struck = 0.0
+		moves.landed(body)
 	_show_frame()
 	queue_redraw()
 
@@ -332,7 +331,6 @@ func _draw() -> void:
 func _stun() -> void:
 	var moving: bool = _attack != Attack.NONE or _settling >= 0.0
 	_attack = Attack.NONE
-	_landing = false
 	_update_u()
 	if moving:
 		_from = body.copy()

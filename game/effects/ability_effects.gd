@@ -134,8 +134,6 @@ var _push_tick: int = -1
 var _blocked: Dictionary[int, int] = {}
 ## The last HIT heard, for [method number_color].
 var _last_hit: SimEvent
-## A monster's name colour, by its sheet's path.
-var _sheet_colors: Dictionary[String, Color] = {}
 
 
 ## Call once, before the first advance, and before [CombatEffects] listens to [param world].
@@ -621,6 +619,8 @@ func _find_room(name_text: FxText) -> void:
 ## but while a big word shows, one below the older name goes down from it, as the word may be what
 ## holds them there and it would be lifted through the older name to no end.
 func _part_names(delta: float) -> void:
+	if _world.fx.count(&"ability_name") < 2:
+		return
 	var names: Array[FxText] = _names()
 	var beside: bool = not big_words.showing.is_empty()
 	for i: int in range(1, names.size()):
@@ -707,22 +707,10 @@ func _fighter_color(id: int, ability_id: StringName) -> Color:
 	return _vivid(sprite) if sprite != null else UiColours.colour(UiColours.WHITE)
 
 
-## The most vivid colour of [param sprite]'s sheet, read once per sheet.
+## The most vivid colour of [param sprite]'s sheet.
 func _vivid(sprite: CharacterSprite) -> Color:
 	var sheet: Texture2D = SpriteBounds.sheet_of(sprite)
-	if sheet == null:
-		return UiColours.colour(UiColours.WHITE)
-	var path: String = sheet.resource_path
-	if not _sheet_colors.has(path):
-		var best: Color = UiColours.colour(UiColours.WHITE)
-		var best_score: float = -1.0
-		for colour: Color in HitColours.sheet_colors(sheet):
-			var score: float = colour.s * colour.v + 0.3 * colour.v
-			if colour.v >= 0.5 and score > best_score:
-				best = colour
-				best_score = score
-		_sheet_colors[path] = best
-	return _sheet_colors[path]
+	return UiColours.colour(UiColours.WHITE) if sheet == null else SheetColours.of(sheet).vivid
 
 
 # --- Ongoing -------------------------------------------------------------------

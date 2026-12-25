@@ -182,7 +182,7 @@ func _land(sprite: CharacterSprite) -> void:
 	var aimed: CharacterSprite = _world.character(_aim)
 	var way: float = -1.0 if aimed != null and aimed.position.x < sprite.position.x else 1.0
 	var ends := Vector2(24.0, 25.0) * way + Vector2.ONE * sprite.position.x
-	if _world.fx.has(_band):
+	if _holds(_band):
 		ends = _band.ends
 	var body: Rect2 = SpriteBounds.body_rect(sprite)
 	var mouth := Vector2(
@@ -196,6 +196,6 @@ func _land(sprite: CharacterSprite) -> void:
 func _leave(event: SimEvent) -> void:
 	if event.status == AbilityEffect.Status.BURNING:
 		var hero: CharacterSprite = _world.character(event.target_id)
-		if hero != null and _world.fx.has(_sweep):
+		if hero != null and _holds(_sweep):
 			_sweep.reach_to(hero.position.x)
 		_hang(event, FxCling.Kind.EMBERS, _embers)

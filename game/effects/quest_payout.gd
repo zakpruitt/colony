@@ -13,7 +13,7 @@ extends RefCounted
 ## [QuestReveal] puts on the prop: its light flaring ([Flare]) and its ring of motes flying apart
 ## ([RingBurst]).
 
-## The budgets of a throw's pieces, and of the waves still to come.
+## The budgets of a throw's pieces, and of the waves still to come, a guardian's with them.
 const PIECES: StringName = &"quest"
 const WAVES: StringName = &"quest_wave"
 ## How many times a plain quest's pieces each size throws at once, and how much further.
@@ -66,7 +66,8 @@ class Payment:
 	var light: DeepglowTone
 
 
-## A wave of a grand quest's payout still to come: nothing to see, gone as it throws.
+## A wave still to come, of a grand quest's payout or a guardian's burst ([CombatEffects]): nothing
+## to see, gone as it throws. A stall or a change of place drops it.
 class Wave:
 	extends FxNode
 	var due: float = 0.0

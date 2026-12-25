@@ -78,7 +78,7 @@ func _land(sprite: CharacterSprite) -> void:
 func _strike(hero_id: int) -> void:
 	var hero: CharacterSprite = _world.character(hero_id)
 	if hero != null:
-		if _world.fx.has(_burst):
+		if _holds(_burst):
 			var away: float = absf(hero.position.x - _burst.position.x)
 			_burst.reach = maxf(_burst.reach, away + PAST)
 		hero.play_move(CharacterMoves.KNOCK, 0.0, 0.0, GamePace.RATE)

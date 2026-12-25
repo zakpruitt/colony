@@ -60,6 +60,8 @@ var _spark_texture: Texture2D
 ## Resting, and each hero's seconds to its next z.
 var _resting: bool = false
 var _z_in: Dictionary[int, float] = {}
+## WIPED or OUT OF TIME, until the party stands; the pool may have freed it.
+var _defeat: FxText
 ## A revival seen this frame, shown once the world has put the heroes back on their feet.
 var _revival_due: bool = false
 
@@ -96,8 +98,8 @@ func setup(
 		world.fallen_party.rose_at_camp.connect(revival_effect)
 
 
-## Shows a revival seen since the last frame. [CombatEffects] calls it before the guardian's waves
-## and the bolts' trails, and [method advance] after them, so effects join the pool in one order.
+## Shows a revival seen since the last frame. [CombatEffects] calls it before the bolts'
+## trails, and [method advance] after them, so effects join the pool in one order.
 func light_revival() -> void:
 	if _revival_due:
 		_revival_due = false
@@ -172,8 +174,12 @@ func _on_sim_event(event: SimEvent) -> void:
 			_resting = false
 			if recent:
 				var defeat: String = "OUT OF TIME" if event.flag else "WIPED"
-				_banner(defeat, UiColours.BONE, 3, Expedition.REVIVE_SECONDS, Vector2.ZERO)
+				var lasts: float = GamePace.real(Expedition.REVIVE_SECONDS)
+				_defeat = _banner(defeat, UiColours.BONE, 3, lasts, Vector2.ZERO)
 		SimEvent.Kind.PARTY_REVIVED:
+			# After a stall the frames' seconds fall behind the clock's, so the word may be left.
+			if is_instance_valid(_defeat):
+				_world.fx.remove(_defeat)
 			if recent:
 				_revival_due = true
 		SimEvent.Kind.REVIVED:
@@ -350,7 +356,7 @@ static func _reach(other: FxText, words: FxText) -> Rect2:
 
 func _banner(
 	words: String, color_name: StringName, factor: int, life: float, offset: Vector2
-) -> void:
+) -> FxText:
 	var banner: FxText = _fx.new_text(&"banner")
 	banner.text = words
 	banner.color = UiColours.colour(color_name)
@@ -360,6 +366,7 @@ func _banner(
 	banner.screen_offset = offset
 	banner.start(_fx.screen_middle(offset))
 	_show_big(banner)
+	return banner
 
 
 ## Its name, large, in the upper middle of the screen, the depth it guards under it, and a shake.
