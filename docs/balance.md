@@ -2135,8 +2135,8 @@ python tools/dev.py sim --seed=N --minutes=1500 --stop-beaten=ember_deep --windi
 | The Bone Lord, Ember Deep | 6.63, 5.04, 6.01 | 5.89 h | 7.23, 5.33, 6.00 | 6.19 h | +5.0% |
 | The Deep Maw | 13.13, 13.72, 13.06 | 13.30 h | 14.10, 13.82, 13.01 | 13.64 h | +2.6% |
 
-The most one seed moved is seed 1's Bone Lord, 9.0% later. `tools/tests/godot/test_328_the_game_by_the_hour.py`
-holds this player's runs to the hours of "After spec 328".
+The most one seed moved is seed 1's Bone Lord, 9.0% later. `tools/tests/godot/test_328_the_game_by_the_hour.py` holds
+this player's runs to the hours of "After spec 328".
 
 Of the damage the heroes took in the fights they won, the signature's part (the summary's `guardians`):
 
@@ -2229,8 +2229,8 @@ Each trick's part of the fights its monster is in, over the first 900 game minut
 | Fire imp | 16 | 11 | Ember Spit | damage taken | 16% | 13% | 18% |
 
 `tools/tests/godot/test_328_the_game_by_the_hour.py` holds all three. The exact numbers were picked by trying
-neighbours against older bounds that stand on single seeds: these runs
-move by jumps, so a point of damage either way is not a weaker or a stronger game, only another draw.
+neighbours against older bounds that stand on single seeds: these runs move by jumps, so a point of damage either way
+is not a weaker or a stronger game, only another draw.
 
 What the Camp works build, over 270 hours, by the command after spec 274:
 
@@ -2385,12 +2385,11 @@ hero was given:
 The Clay Colossus moves by one guardian's retry on seed 1 (2.28 to 2.52), not by weaker heroes. Eight other sets were
 tried. Six moved the Colossus by 5.8 to 6.8%. A chest at 2.5, the door and the wanderer at 1.65, the stone at 1.75 and
 the tripwire at 0.85 moved no milestone by more than 1.2%, but had the Colossus fall 15% early on seed 2 against the
-hours of spec 308 (whose test let a seed move by 12%). The last (2.6, 1.8, 1.8, 1.7
-and 1) did no better than the set taken, which keeps every older bound but one: seed 2 maxes Field Medicine at 1.17
-hours, 1.15 before, and that is 19.4% after the same test's record, which let a seed move by 18% and now by 20%.
-`tools/tests/godot/test_328_the_game_by_the_hour.py` holds what a
-quest pays and the hours. The runs of 270 hours and of 300 were not
-made again.
+hours of spec 308 (whose test let a seed move by 12%). The last (2.6, 1.8, 1.8, 1.7 and 1) did no better than the set
+taken, which keeps every older bound but one: seed 2 maxes Field Medicine at 1.17 hours, 1.15 before, and that is
+19.4% after the same test's record, which let a seed move by 18% and now by 20%.
+`tools/tests/godot/test_328_the_game_by_the_hour.py` holds what a quest pays and the hours. The runs of 270 hours and
+of 300 were not made again.
 
 The Camp's first 27 hours, by the player of `test_274_the_round_in_a_run.py` on seeds 1, 2 and 3 (it looks every two
 hours, so one look on one seed moves a mean by 0.67):
@@ -2462,11 +2461,12 @@ hours, so one look on one seed moves a mean by 0.67):
 | The Beacon's footing | 12 to 25 | 18, 16, 16 | 16.7 | 20, 24, 22 | 22.0 | 18, 16, 18 | 17.3 |
 | The apothecary, after Old Crypt opens | 2 to 8 | 3.8, 3.8, 1.9 | 3.1 | 5.8, 5.9, 4.0 | 5.3 | 5.6, 3.8, 2.0 | 3.8 |
 
-The three together leave the Camp where it was: the kiln at the same mean and the footing one look on one seed
-later. `RANK_PAY` stayed at the 0.15 first asked and the kiln's price at 25,000: at 22,000 every one of these hours
-was the same, and at 20,000 only seed 3's kiln moved, to 8. The 13.3 was partly the draw of three seeds: the same
-code of spec 311 gives a mean of 10.3 over seeds 1 to 12. `tools/tests/godot/test_328_the_game_by_the_hour.py`
-holds the ranks and the milestones to their bands, `test_274_the_round_in_a_run.py` the kiln. The runs of 270 and 300 hours were not made again.
+The three together leave the Camp where it was: the kiln at the same mean and the footing one look on one seed later.
+`RANK_PAY` stayed at the 0.15 first asked and the kiln's price at 25,000: at 22,000 every one of these hours was the
+same, and at 20,000 only seed 3's kiln moved, to 8. The 13.3 was partly the draw of three seeds: the same code of spec
+311 gives a mean of 10.3 over seeds 1 to 12. `tools/tests/godot/test_328_the_game_by_the_hour.py` holds the ranks and
+the milestones to their bands, `test_274_the_round_in_a_run.py` the kiln. The runs of 270 and 300 hours were not made
+again.
 
 ## After spec 323: one price wherever the party stands
 
