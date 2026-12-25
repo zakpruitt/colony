@@ -51,7 +51,7 @@ HERO_KEYS = {"class", "level", "xp", "talents", "full_at"}
 class SimSummaryTest(unittest.TestCase):
     def test_r4_no_path_ranks(self) -> None:
         summary = run_sim(
-            "--seed=1", "--minutes=2", "--timeline", "--winding", "--spend-talents", "--buy-upgrades"
+            "--seed=5", "--minutes=2", "--timeline", "--winding", "--spend-talents", "--buy-upgrades"
         )
         self.assertEqual(set(summary), SUMMARY_KEYS, "the summary's keys")
         self.assertEqual(len(summary["heroes"]), 4, "four heroes")

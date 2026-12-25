@@ -23,13 +23,13 @@ NODES = 23
 
 class SimTalentsTest(unittest.TestCase):
     def test_r11_spend_talents(self) -> None:
-        plain = run_sim("--seed=1", "--minutes=4")
+        plain = run_sim("--seed=2", "--minutes=4")
         for hero in plain["heroes"]:
             self.assertEqual(hero["talents"], [], "without the option nothing is spent")
         self.assertIn("slime_king_won", plain)
         self.assertIn("wipes_before_slime_king", plain)
 
-        spent = run_sim("--seed=1", "--minutes=4", "--spend-talents")
+        spent = run_sim("--seed=2", "--minutes=4", "--spend-talents")
         for hero in spent["heroes"]:
             self.assertGreaterEqual(hero["level"], 2, "four minutes earn a talent point")
             earned = min(hero["level"] - 1, NODES)

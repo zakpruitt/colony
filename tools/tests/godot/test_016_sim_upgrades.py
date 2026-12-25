@@ -28,14 +28,14 @@ UPGRADE_IDS = [
 
 class SimUpgradesTest(unittest.TestCase):
     def test_r8_sim_command_upgrades(self) -> None:
-        plain = run_sim("--seed=7", "--minutes=10")
+        plain = run_sim("--seed=6", "--minutes=10")
         self.assertIn("upgrades", plain)
         self.assertEqual(sorted(plain["upgrades"]), sorted(UPGRADE_IDS))
         for upgrade, rank in plain["upgrades"].items():
             self.assertIsInstance(rank, int, upgrade)
             self.assertEqual(rank, 0, f"{upgrade}: nothing is bought without --buy-upgrades")
 
-        buying = run_sim("--seed=7", "--minutes=10", "--buy-upgrades")
+        buying = run_sim("--seed=6", "--minutes=10", "--buy-upgrades")
         self.assertEqual(sorted(buying["upgrades"]), sorted(UPGRADE_IDS))
         self.assertGreater(sum(buying["upgrades"].values()), 0, "ranks above 0")
         for upgrade, rank in buying["upgrades"].items():

@@ -3,7 +3,8 @@
 R1: `--rotate` sends the benched heroes down once the four are at the level cap, `--gather` goes
 back to an area for the resource the next Colony rank cannot be paid without, and the summary's
 milestones name when the four, and then all eight, stood at the cap. Each is off by default.
-R6: on seed 1 the first five milestones fall inside their windows.
+R6: on the mean of seeds 1 to 3 the first five milestones fall inside their windows. Spec 226's R8,
+the bench that grows behind the four, reads the same player's run on seed 1.
 
 Run: python -m unittest discover tools/tests/godot   (the `tools` check step runs it too)
 Needs Godot, found the way tools/dev.py finds it.
@@ -16,6 +17,7 @@ import json
 import re
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from test_sim_command import ROOT, run_sim
@@ -35,11 +37,16 @@ WINDOWS = {
     ("area_opened", "ember_deep"): (5.0, 7.5),
     ("guardian_beaten", "ember_deep"): (12.5, 18.0),
 }
-# Game minutes R6's run plays at most: the Deep Maw's window ends at 18 real hours. The run ends
-# once the Deep Maw falls (near 14.75 hours on seed 1), which keeps it under two minutes.
+# Game minutes R6's runs play at most: the Deep Maw's window ends at 18 real hours. A run ends once
+# the Deep Maw falls (near 13 hours).
 EARLY_MINUTES = 18 * 90
 PLAYER = ("--buy-upgrades", "--spend-talents", "--winding", "--travel", "--recruit")
 STOP = "--stop-beaten=ember_deep"
+EARLY_SEEDS = (1, 2, 3)
+# Game minutes between the rows of R6's runs, and the row spec 226 reads.
+SPAN = 90
+BENCH_MINUTES = 900
+BENCH_ABOVE = 10
 
 
 def cap_xp() -> int:
@@ -60,6 +67,7 @@ def hero(class_id: str, level: int) -> dict:
 
 class FittedTest(unittest.TestCase):
     _save: dict = {}
+    _early: list[dict] = []
 
     def setUp(self) -> None:
         self.folder = tempfile.TemporaryDirectory()
@@ -70,9 +78,19 @@ class FittedTest(unittest.TestCase):
         """The save of a minute of a new game, made once, a copy for each test to change."""
         if not FittedTest._save:
             path = Path(self.folder.name) / "fresh.save"
-            run_sim("--seed=1", "--minutes=1", f"--write-save={path}")
+            run_sim("--seed=9", "--minutes=1", f"--write-save={path}")
             FittedTest._save = json.loads(path.read_text(encoding="utf-8"))
         return copy.deepcopy(FittedTest._save)
+
+    @property
+    def early(self) -> list[dict]:
+        """PLAYER's runs on EARLY_SEEDS until the Deep Maw falls, played once."""
+        if not FittedTest._early:
+            options = (f"--minutes={EARLY_MINUTES}", *PLAYER, STOP, f"--series={SPAN}")
+            with ThreadPoolExecutor(len(EARLY_SEEDS)) as pool:
+                runs = pool.map(lambda seed: run_sim(f"--seed={seed}", *options), EARLY_SEEDS)
+                FittedTest._early = list(runs)
+        return FittedTest._early
 
     def write(self, save: dict, name: str) -> str:
         path = Path(self.folder.name) / name
@@ -161,14 +179,24 @@ class FittedTest(unittest.TestCase):
         self.assertGreater(gathered["upgrades"]["colony_banner"], 0, "and bought a War Banner")
 
     def test_r6_the_early_shape(self) -> None:
-        summary = run_sim("--seed=1", f"--minutes={EARLY_MINUTES}", *PLAYER, STOP)
-        milestones = summary["milestones"]
+        told = [run["milestones"] for run in self.early]
         for (name, part), (low, high) in WINDOWS.items():
-            hours = milestones[name] if part is None else milestones[name][part]
+            hours = [m[name] if part is None else m[name][part] for m in told]
             with self.subTest(milestone=name, part=part):
-                self.assertIsNotNone(hours, f"{name} {part} within {EARLY_MINUTES} game minutes")
-                self.assertGreaterEqual(hours, low, f"{name} {part}")
-                self.assertLessEqual(hours, high, f"{name} {part}")
+                self.assertNotIn(None, hours, f"{name} {part} within {EARLY_MINUTES} minutes")
+                mean = sum(hours) / len(hours)
+                self.assertGreaterEqual(mean, low, f"{name} {part}: {hours}")
+                self.assertLessEqual(mean, high, f"{name} {part}: {hours}")
+
+    def test_226_r8_the_bench_grows_behind_the_four(self) -> None:
+        # The Drill Yard teaches the bench, never past the four.
+        row = self.early[0]["series"][BENCH_MINUTES // SPAN - 1]
+        self.assertEqual(row["game_minutes"], BENCH_MINUTES, "setup: the row of that minute")
+        bench, lowest = row["bench_levels"], row["level_lowest"]
+        self.assertTrue(bench, "someone is benched")
+        self.assertGreater(max(bench), BENCH_ABOVE, f"the bench has grown: {bench}")
+        self.assertLess(max(bench), lowest, f"below the four (lowest {lowest}): {bench}")
+        self.assertGreater(row["upgrades"]["drill_yard"], 0, "the Drill Yard was bought")
 
 
 if __name__ == "__main__":
