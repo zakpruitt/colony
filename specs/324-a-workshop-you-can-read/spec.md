@@ -30,6 +30,9 @@ a look says what goes in, what comes out, how far along it is, how much is queue
   with the countdown at the bar's right end on the same row. Idle,
   the bar is empty and the place of the countdown says why in a few words: what is missing (`needs 40 more
   clay`) or `nothing queued`; these are the reasons today's panel gives beside the button, said once.
+  While a batch is in hand and another cannot be queued for want of an input, the row keeps its
+  countdown, the Makes row shows the short amount as R2 has it, and the `Queue a batch` button, off,
+  says what is needed in its tooltip, in the idle row's words.
 - **R4. Queue: slots you can count.** The row is the slots, then how many are held of how many the level
   holds (`2 of 2`), then the `Queue a batch` button and the fill button at the row's right end. A slot a
   later level brings keeps its lock, and its tooltip names the level that opens it. No sentence stands
@@ -58,7 +61,8 @@ is replaced may go, and the pull request lists each test changed for it.
 
 `tests/acceptance/test_324_a_workshop_you_can_read.gd`, one test for each requirement, R1 and R7 at both
 sizes. R2 has an input short and none short. R3 has a batch in hand, an empty queue, and a queue that
-cannot be paid for. Tests of 256, 266, 272, 276 and 286 that pin the old lines move with this. For Zak's
+cannot be paid for. R3 has also a batch in hand with the next one short: the countdown, the short amount and the button's
+tooltip. Tests of 256, 266, 272, 276, 277, 285 and 286 that pin the old lines move with this. For Zak's
 playtest: whether the kiln reads at a look.
 
 ## Out of scope
