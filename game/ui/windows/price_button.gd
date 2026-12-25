@@ -17,8 +17,7 @@ extends UiButton
 
 ## UI pixels from the coin's left to the words: its drawn width and the gap after it.
 const COIN_ROOM: int = 15
-## UI pixels from a part's icon to its number, and from that to the swap's arrows.
-const ICON_GAP: int = 3
+## UI pixels from a part's number to the swap's arrows.
 const SWAP_GAP: int = 2
 ## The least and the most UI pixels between two parts in a line, and what a line keeps clear of
 ## the button's sides.
@@ -133,7 +132,7 @@ func hinted_width() -> int:
 
 
 static func _part_width(part: PricePart) -> float:
-	var wide: float = ResourceIcon.SIZE.x + ICON_GAP + part.words_wide
+	var wide: float = part.wide
 	if part.state == PricePart.State.COVERED:
 		wide += SWAP_GAP + SWAP_SIZE.x
 	return wide
@@ -222,23 +221,12 @@ func _draw_parts() -> void:
 	swaps_drawn.clear()
 	for i: int in parts.size():
 		var part: PricePart = parts[i]
-		var held: bool = part.state == PricePart.State.HELD
-		var ink: Color = text_drawn if held else UiColours.colour(UiColours.BONE)
-		var tint: Color = ICON_OFF if held and disabled else Color.WHITE
-		# An icon stands on the numbers' baseline.
 		var base: Vector2 = places[i].position + Vector2(0, UiText.ASCENT + sunk_drawn)
-		var picture: Texture2D = ResourceIcon.texture(part.id)
-		if picture != null:
-			var icon_at: Vector2 = base - Vector2(0, ResourceIcon.SIZE.y)
-			draw_texture_rect(picture, Rect2(icon_at, ResourceIcon.SIZE), false, tint)
-		base.x += ResourceIcon.SIZE.x + ICON_GAP
-		draw_string(
-			UiText.font(), base, part.words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, ink
-		)
-		inks_drawn.append(ink)
-		tints_drawn.append(tint)
+		part.paint(self, base, text_drawn, disabled)
+		inks_drawn.append(part.ink_drawn)
+		tints_drawn.append(part.tint_drawn)
 		if part.state == PricePart.State.COVERED:
-			_draw_swap(base + Vector2(part.words_wide + SWAP_GAP, -SWAP_SIZE.y - 1), ink)
+			_draw_swap(base + Vector2(part.wide + SWAP_GAP, -SWAP_SIZE.y - 1), part.ink_drawn)
 
 
 func _draw_swap(at: Vector2, ink: Color) -> void:

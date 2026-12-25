@@ -79,15 +79,14 @@ func test_r1_on_the_works_tab() -> void:
 		var id: StringName = Content.draught_ids()[i]
 		assert_eq(panel.name_labels[i].text, NAMES[i], "%s: its name, in the data's order" % id)
 		assert_eq(panel.gives_labels[i].text, GIVES[i], "%s: what it gives" % id)
-		assert_eq(panel.pour_buttons[i].text, "12 tonics", "%s: its price" % id)
+		assert_eq(panel.pour_buttons[i].words_drawn, "12", "%s: its price" % id)
 		assert_true(panel.pour_buttons[i].offers, "%s: gold, the store holds it" % id)
 		assert_false(panel.pour_buttons[i].disabled, "%s: on" % id)
 		assert_not_null(panel.pictures[i].texture, "%s: its picture" % id)
-		assert_false(panel.needs_labels[i].is_visible_in_tree(), "%s: no needs line" % id)
 		assert_eq(
 			panel.name_labels[i].get_theme_font(&"font"), UiText.font(true), "%s: in bold" % id
 		)
-	_says(panel.store_label, "In store: 18 tonics", UiColours.BONE, "the store")
+	_says(panel.store_label, "18 tonics", UiColours.BONE, "the store")
 	assert_false(panel.ends_label.is_visible_in_tree(), "no warning with none running")
 	# One running: its name and real time left, and the warning.
 	sim.draughts.restore(KEEN, _real_ticks(72 * 60))
@@ -100,20 +99,15 @@ func test_r1_on_the_works_tab() -> void:
 		panel.heading.get_global_rect().end.x,
 		"at the heading's right"
 	)
-	# Short of the price: the button is off, the needs line under its row.
+	# Short of the price: the button is off and says what is held of it.
 	sim.works.restore_material(TONIC, 2)
 	_frame(main, 0)
 	await _frames()
 	for i: int in 4:
 		assert_true(panel.pour_buttons[i].disabled, "short: off")
 		assert_false(panel.pour_buttons[i].offers, "short: not gold")
-		_says(panel.needs_labels[i], "Needs 10 more tonics", UiColours.SOFT, "the needs line")
-		assert_gt(
-			panel.needs_labels[i].get_global_rect().position.y,
-			panel.pour_buttons[i].get_global_rect().position.y,
-			"under its row"
-		)
-	_says(panel.store_label, "In store: 2 tonics", UiColours.BONE, "the store")
+		assert_eq(panel.pour_buttons[i].words_drawn, "2/12", "short: what is held of it")
+	_says(panel.store_label, "2 tonics", UiColours.BONE, "the store")
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -135,27 +129,29 @@ func test_r2_pouring() -> void:
 	_click(main, panel.pour_buttons[1])
 	_frame(main, 1)
 	assert_eq(panel.pour_buttons[1].text, "Pour over?", "the first press asks")
+	await _frames()
+	assert_eq(panel.pour_buttons[1].words_drawn, "", "in place of its price")
 	assert_eq(sim.draughts.running(), KEEN, "and pours nothing")
 	_click(main, panel.pour_buttons[1])
 	_frame(main, 1)
 	assert_eq(sim.draughts.running(), STOUT, "the second pours")
 	assert_eq(sim.works.material(TONIC), 36, "paid")
 	_frame(main, 0)
-	assert_eq(panel.pour_buttons[1].text, "12 tonics", "worded as before")
+	await _priced(panel.pour_buttons[1], "worded as before")
 	# 3 seconds put it back.
 	_click(main, panel.pour_buttons[2])
 	_frame(main, 0)
 	assert_eq(panel.pour_buttons[2].text, "Pour over?", "asks")
 	for i: int in 3:
 		_frame(main, 0, 1.01)
-	assert_eq(panel.pour_buttons[2].text, "12 tonics", "3 s on: back")
+	await _priced(panel.pour_buttons[2], "3 s on: back")
 	_click(main, panel.pour_buttons[2])
 	_frame(main, 1)
 	assert_eq(sim.draughts.running(), STOUT, "a press after that asks again, and pours nothing")
 	# Another button puts it back.
 	_click(main, panel.pour_buttons[3])
 	_frame(main, 0)
-	assert_eq(panel.pour_buttons[2].text, "12 tonics", "another press: back")
+	await _priced(panel.pour_buttons[2], "another press: back")
 	_frame(main, 1)
 	assert_eq(sim.draughts.running(), STOUT, "nothing poured")
 	assert_eq(sim.works.material(TONIC), 36, "nothing paid")
@@ -163,7 +159,7 @@ func test_r2_pouring() -> void:
 	assert_eq(panel.armed(), WISE, "(another draught's press asked for it)")
 	_click(main, panel.store_label)
 	assert_eq(panel.armed(), &"", "a press elsewhere in the panel: back")
-	assert_eq(panel.pour_buttons[3].text, "12 tonics", "worded as before")
+	await _priced(panel.pour_buttons[3], "worded as before")
 	_click(main, panel.pour_buttons[2])
 	assert_eq(panel.armed(), LUCKY, "asks")
 	_click(main, main.ui.windows.window(ShopWindow.ID).title_bar)
@@ -204,6 +200,13 @@ func test_r2_pouring() -> void:
 	_frame(main, 0)
 	assert_eq(sim.draughts.running(), KEEN, "(poured)")
 	assert_false(panel.glinting(), "a stale pour glints nothing")
+
+
+## [param button] says its price again, once drawn.
+func _priced(button: DraughtsPanel.PourButton, what: String) -> void:
+	await _frames()
+	assert_eq(button.text, "", "%s: it asks nothing" % what)
+	assert_eq(button.words_drawn, "12", "%s: its price" % what)
 
 
 # --- R3 ------------------------------------------------------------------------

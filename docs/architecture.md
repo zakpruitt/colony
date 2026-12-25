@@ -1265,7 +1265,11 @@ loads on either with the same progress.
   list), `picture` and `mark` (`pictures_draughts.png`, `draught_mark.png`), and `offered` (a
   workshop whose output a draught is priced in is built) and `waits` (offered, none running, the
   store pays for the cheapest). `works_offered` has `DraughtsPanel.ID` between the
-  workshops and the great works once `offered`; its panel (`DraughtsPanel`) words through a
+  workshops and the great works once `offered`. Its panel (`DraughtsPanel`) has the store in its heading,
+  drawn as `WorkshopRows` draws a store, and a price on each button (`PourButton`, its inner class) as a
+  `PricePart` of the material. How one part is drawn is `PricePart.paint`, which
+  `PriceButton` calls too. The bar and the foot's warning show only while one runs, in room that is
+  always laid out, so no row moves. It words through a
   `ShownValues` (the time at a real minute's grain) and asks `Draughts.pour` once a tick; with one
   running a press first arms its button (`OVER`) for `ARM_SECONDS`. `ShopWindow`'s listener hears
   `DRAUGHT_POURED` and `DRAUGHT_SPENT` (what a request pays may have moved) and hands a pour to the panel to glint
