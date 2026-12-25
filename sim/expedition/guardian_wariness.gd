@@ -31,6 +31,12 @@ func seconds_left(tick: int) -> float:
 	return maxf(Expedition.WARY_SECONDS - passed, 0.0)
 
 
+## The level the party's lowest must reach to end the wariness: one over what it was at the loss.
+## Of no meaning while the party is not wary.
+func ends_at_level() -> int:
+	return _level + 1
+
+
 ## True if [param run] keeps from the guardian of [param guarded], a stage of the area it is in:
 ## the guardian is alive and the order is Hold or the party is wary of it.
 func keeps_from(run: Expedition, guarded: int) -> bool:
@@ -77,7 +83,7 @@ func end(run: Expedition) -> void:
 func check(run: Expedition) -> void:
 	if not is_wary():
 		return
-	var over: bool = run.area != _area or _lowest(run) > _level
+	var over: bool = run.area != _area or _lowest(run) >= ends_at_level()
 	over = over or run._tick - _since >= Combatant.seconds_to_ticks(Expedition.WARY_SECONDS)
 	if over or not run.chambers.guardian_alive(stage):
 		end(run)

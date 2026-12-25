@@ -192,6 +192,8 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   goal that nearly always applies (the next rank) goes last, or it pushes off the list what the player can do
   now. While a goal celebrates nothing is read again (`Goals._run_celebrations`): what must follow a change
   then is seen in `_read_from_changed` too, never left to the celebration's frames.
+  What the counting bar needs on every frame between two reads is kept by the last read (`Goals._counts`): one
+  question more asked in `_follow_count` made the whole `goals` step 5% dearer.
 - **A hero's skill is chosen on its Hero page** (spec 313, `HeroSkillsTab`): a row of five slots
   (`HeroSkillRow`), a card for the one held, a line for what nobody going down holds. A click calls
   `Simulation.set_skill` and nothing else: every open window reads the change at its next `refresh`,
