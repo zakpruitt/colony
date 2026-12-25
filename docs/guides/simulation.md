@@ -149,3 +149,10 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   that run changes area many times an hour to gather for the last Colony ranks, and the tool tests all stop at 27
   hours, before it begins. To learn which of two rules moved a milestone, copy the tree into `.shots/`, take one rule
   out there and play the same seed; a staged scene can show the opposite of the real run.
+- **Do not let an action that lands on nobody keep its cooldown** (spec 348 built it and took it out). A Whirl of
+  Coals lost because its enemy stands past its two tiles looks like a cooldown wasted, but `BattleAbilities.choose`
+  takes the action ready the longest, so one that is not spent is chosen again first: with an enemy 2 to 3.3 tiles
+  off the Knight alternates a lost Whirl and a plain strike and uses nothing else. Over 400 game minutes that rule
+  alone took the Whirls lost from 39 to 75 on seed 1 (the most in a row from 3 to 8) and from 18 to 24 on seed 2,
+  for 3 more landed on each. The cure is where an action is begun from. Count what is wound up against what lands
+  (`pending_action` on its `strike_tick`, then `Combatant.uses`) with and without the rule, all else the same.
