@@ -12,6 +12,13 @@ const PAD: float = 6.0
 const LOOK_EVERY: float = 0.25
 ## What the rank gives; nothing is said at the first, which gives none.
 const GIVES: String = "+%d%% XP"
+## What the next rank still asks: how many more, its name, what it gives, and everything
+## [method CampRank.points] counts: most ranks bought move nothing.
+const NEXT: String = (
+	"%d more for %s (%d%%): an upgrade's or building's first, middle and last rank,"
+	+ " a workshop's level or new look, a great work's stage, a hero recruited, a pet found"
+	+ " and a guardian beaten each count."
+)
 
 var title: Label
 var gives_label: Label
@@ -91,10 +98,7 @@ func _tip_line() -> String:
 	if rank >= CampRank.NAMES.size() - 1:
 		return said
 	var short: int = CampRank.needs(rank + 1, _whole) - _has
-	return (
-		"%s Build %d more here for %s: %d%%."
-		% [said, short, CampRank.NAMES[rank + 1], _per_cent(rank + 1)]
-	)
+	return "%s %s" % [said, NEXT % [short, CampRank.NAMES[rank + 1], _per_cent(rank + 1)]]
 
 
 static func _per_cent(of_rank: int) -> int:

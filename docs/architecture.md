@@ -610,7 +610,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   the world's canvas transform to the 640x360 view and `UiRoot.view_to_ui` to the layer, the panel
   slid sideways to stay in the room while the tail (a child control) keeps under the speaker, and a
   later bubble lifted clear of an earlier one. A speaker has one bubble; at most 8 nodes, reused, the
-  oldest first. A line is measured and wrapped once (160 UI pixels, 3 lines) and the panel drawn
+  oldest first. A line is measured and wrapped once (160 UI pixels, 3 lines; with `two_lines`,
+  the camp's bubbles, whole on two of any width) and the panel drawn
   again only then: a frame only moves nodes. A bubble pops in by its `scale` and blinks out, as
   `FxText` does. A catch-up and a change of stage or area clear them all.
 - **Shop cards** (spec 065): each `ShopRow` draws its picture at twice native size on the control
@@ -803,7 +804,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `TRIP_FIND`. `CampTales`, a child of `CampScene` over the figures, keeps one `SpeechBubble` (the
   world's own, used without `SpeechBubbles`): `refresh` queues each seated hero back with a tale not
   heard since `opened` (from `look_from_start`), `advance` shows one at a time for 5 s and stands it
-  at its seat's `place_of`, so it pans and clips with the scene; with no bubble it does nothing. The
+  at its seat's `place_of`, so it pans and clips with the scene, hidden while the seat is
+  out of view (`in_view`, `CampTalk`'s too); with no bubble it does nothing. The
   simulation forgets a trip's tale and find as it gives them, so the `Journal` keeps each hero's
   (`_backs`) from `TRIP_ENDED`, and from the bench as it is set up, and writes one gold line on
   `TRIP_COLLECTED`; a fresh `TRIP_FIND` of gold makes its parent `Hud`'s purse glint
