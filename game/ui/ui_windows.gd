@@ -21,6 +21,8 @@ signal changed
 
 ## The key the windows' places live under in the settings file.
 const SETTINGS_KEY: String = "windows"
+## The key, in a window's own entry, of which one it showed ([member showing]).
+const SHOWING_KEY: String = "showing"
 ## What a turn of the wheel arrives as: a press of one of these, which raises no window.
 const WHEEL: Array[MouseButton] = [
 	MOUSE_BUTTON_WHEEL_UP,
@@ -34,6 +36,11 @@ var world: World
 ## What is drawn over every window and keeps its own clicks (the note after a defeat): a press on it
 ## raises nothing under it. Null for none.
 var over: Control
+## For a window that shows one of many (the bench's hero window), by its id: a call that answers
+## which one, a whole number kept with its place, and one that is handed the number kept and brings
+## that one back in it, answering false when it cannot. Such a window opens again only on a true.
+var showing: Dictionary[StringName, Callable] = {}
+var bring_back: Dictionary[StringName, Callable] = {}
 
 var _ui: UiRoot
 var _settings: SoundSettings
@@ -205,7 +212,7 @@ func reset_places() -> void:
 	for id: StringName in _ids:
 		_windows[id].placed = false
 	_place_unmoved()
-	_save()
+	save()
 	changed.emit()
 
 
@@ -263,9 +270,16 @@ func restore() -> void:
 			var at := Vector2(x as float, y as float)
 			_windows[id].place_at(at, _room)
 			_windows[id].placed = true
-		if place.get("open", false) == true and not _waiting.has(id):
+		if place.get("open", false) != true or _waiting.has(id):
+			continue
+		if not bring_back.has(id) or _brought_back(id, place.get(SHOWING_KEY)):
 			_waiting.append(id)
 	_restoring = false
+
+
+## True when window [param id] shows again the one that [param kept], from the settings file, names.
+func _brought_back(id: StringName, kept: Variant) -> bool:
+	return kept is float and bring_back[id].call(int(kept as float))  # JSON numbers are floats
 
 
 ## Opens the windows that were open last session, once, as play starts (under the away report,
@@ -301,9 +315,10 @@ func covers(at: Vector2) -> bool:
 	return Rect2(Vector2.ZERO, bar.size).has_point(local)
 
 
-## Writes every window's place and whether it is open to the settings file, keeping everything
-## else in it.
-func _save() -> void:
+## Writes every window's place, whether it is open and which one it shows ([member showing]) to the
+## settings file, keeping everything else in it. Called on every such change the windows tell of;
+## whoever has an open window show another one calls it.
+func save() -> void:
 	if _settings == null or _restoring:
 		return
 	var places: Dictionary = {}
@@ -313,12 +328,14 @@ func _save() -> void:
 		if shown.placed:  # a window never moved takes the default of whatever room it is in
 			entry["x"] = shown.position.x
 			entry["y"] = shown.position.y
+		if showing.has(id):
+			entry[SHOWING_KEY] = showing[id].call()
 		places[String(id)] = entry
 	SettingsFile.keep(_settings.file_path(), SETTINGS_KEY, places)
 
 
 func _on_window_changed(_window: UiWindow) -> void:
-	_save()
+	save()
 	changed.emit()
 
 

@@ -109,6 +109,9 @@ const TONES: Dictionary[SimEvent.Kind, StringName] = {
 ## The note after a defeat, whose first line is a wipe's line here; null for a line of the
 ## journal's own. The [Hud] hands it over once it is made.
 var defeat_note: DefeatNote
+## Lines written since the journal began, not those [method restore] brought: also those since
+## pushed out by newer ones.
+var fresh: int = 0
 
 var _simulation: Simulation
 var _world: World
@@ -118,8 +121,6 @@ var _sentences: Array[String] = []
 var _tones: Array[StringName] = []
 ## The class each line names first, null for a line that names none.
 var _named: Array[Named] = []
-## Lines written since the journal began, not those [method restore] brought.
-var _fresh: int = 0
 ## The ticker's line, and seconds since it was written.
 var _ticker_line: String = ""
 var _ticker_age: float = INF
@@ -216,7 +217,7 @@ func count() -> int:
 ## Where the kept lines begin, those of before the game was opened (or slept): each line from
 ## this index on is one. [method count] when there is none.
 func older_from() -> int:
-	return mini(_fresh, count())
+	return mini(fresh, count())
 
 
 ## Every line as plain values for the save file, newest first.
@@ -238,7 +239,7 @@ func restore(saved: Variant) -> void:
 	_sentences.clear()
 	_tones.clear()
 	_named.clear()
-	_fresh = 0
+	fresh = 0
 	if saved is Array:
 		for line: Variant in saved:
 			if count() < CAPACITY and _is_line(line):
@@ -345,7 +346,7 @@ func _keep(sentence: String, tick: int, tone: StringName) -> void:
 	_sentences.push_front(sentence)
 	_tones.push_front(tone)
 	_named.push_front(_name_in(sentence))
-	_fresh += 1
+	fresh += 1
 	if _sentences.size() > CAPACITY:
 		_named.resize(CAPACITY)
 		_times.resize(CAPACITY)

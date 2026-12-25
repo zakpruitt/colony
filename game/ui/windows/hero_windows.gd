@@ -10,7 +10,8 @@ extends Node
 ## benched hero asked for last ([method open_hero]); it is made the first time one is asked for
 ## (or as the game starts, when the bench has heroes), and closes when its hero goes down. It
 ## neither counts toward nor takes the places below: it has its own, the cascade's next after
-## the last place window's.
+## the last place window's. The settings file keeps which hero it showed: left open, it opens
+## again on that hero, or stays closed when that hero is not on the bench.
 ##
 ## A click on a hero's frame opens or closes its window ([method toggle]); [kbd]Tab[/kbd] opens the
 ## next hero's window and brings it to the front ([method open_next]); [kbd]Shift+Tab[/kbd] closes
@@ -135,6 +136,8 @@ func _make_bench(hero: Hero) -> void:
 	if _bench.body_height() > _tallest:
 		_tallest = _bench.body_height()
 		_set_heights(_tallest)
+	_ui.windows.showing[BENCH_ID] = func() -> int: return _bench.hero_id
+	_ui.windows.bring_back[BENCH_ID] = _bring_back
 	_register(_bench)
 
 
@@ -257,7 +260,17 @@ func open_hero(hero_id: int) -> void:
 			_bench.place_at(_bench.default_place, Vector2(_ui.room()))
 		elif _bench.hero_id != hero_id:
 			_bench.show_hero(hero)
+			_ui.windows.save()
 	open(hero_id)
+
+
+## Has the bench's window show benched hero [param hero_id]; false when it is not on the bench.
+func _bring_back(hero_id: int) -> bool:
+	if not _benched(hero_id):
+		return false
+	if _bench.hero_id != hero_id:
+		_bench.show_hero(_simulation.party.hero(hero_id))
+	return true
 
 
 ## Each window shows the hero now at its place, and the bench's closes once its hero goes down.

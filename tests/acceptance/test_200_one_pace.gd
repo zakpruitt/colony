@@ -397,7 +397,9 @@ func test_r5_a_countdown_is_real_seconds() -> void:
 	)
 	var window: HeroWindow = _open(knight.id)
 	_hud.advance(STEP)
-	var per_second: float = TICKS_A_SECOND / float(Combatant.seconds_to_ticks(1.0 / rate))
+	var between: int = Combatant.seconds_to_ticks(1.0 / rate)
+	between += Combatant.seconds_to_ticks(knight.def().windup)
+	var per_second: float = TICKS_A_SECOND / float(between)
 	assert_almost_eq(
 		window.stats.value_labels[&"stat_attack_speed"].text.to_float(),
 		per_second,

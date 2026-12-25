@@ -99,6 +99,7 @@ var looks: HeroLooks:
 		looks = value
 		if looks_page != null:
 			looks_page.looks = value
+		_portrait_part = &""  # dressed in them at the next advance
 		if looks != null:
 			looks.changed.connect(_on_looks_changed)
 ## The hero's class portrait, at its own size; a skull while the hero is down.
@@ -622,11 +623,10 @@ func _refresh_tags(hero: Hero, delta: float = 0.0) -> void:
 	if hero.level != _learned_at:  # the microskills change only with the level
 		_learned_at = hero.level
 		_learned = hero.microskills().size()
-	var learned: int = _learned
 	if pages.chosen() == Page.HERO and is_open():
-		_skills_seen = learned
+		_skills_seen = _learned
 	HeroReadout.pin(talents_tag, HeroWindow.unspent(hero), tab_buttons[Page.TALENTS], delta)
-	HeroReadout.pin(skills_tag, maxi(learned - _skills_seen, 0), tab_buttons[Page.HERO], delta)
+	HeroReadout.pin(skills_tag, maxi(_learned - _skills_seen, 0), tab_buttons[Page.HERO], delta)
 
 
 ## A window just opened: laid out at once, every line read now and the bars at their values,

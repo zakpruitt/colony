@@ -174,9 +174,21 @@ func _start(ability_id: StringName) -> void:
 		return
 	_rest()
 	_shown = ability_id
-	_lead = GamePace.real(ability.windup)
+	_lead = lead_of(ability)
 	_length = _lead + CharacterMoves.RECOVER.get(ability.move, 0.0) / GamePace.RATE
-	sprite.play_move(ability.move, _lead, INF, GamePace.RATE, ability.id)
+	play(sprite, ability)
+
+
+## The real seconds from the start of [param ability]'s move to its blow.
+static func lead_of(ability: AbilityDef) -> float:
+	return GamePace.real(ability.windup)
+
+
+## Has [param shown] do [param ability]'s move as a fight does ([FightMoves]): the wind-up and the
+## recovery at the game's pace, in the pose the ability has of its own; at most [param room]
+## pixels toward where it faces.
+static func play(shown: CharacterSprite, ability: AbilityDef, room: float = INF) -> void:
+	shown.play_move(ability.move, lead_of(ability), room, GamePace.RATE, ability.id)
 
 
 ## Eases the move shown away after the mouse left: before its blow back to its start, after it on
@@ -284,7 +296,7 @@ static func _measure(class_id: StringName, worn: CharacterSprite) -> Rect2:
 	var full: float = CharacterSprite.BREATH_PERIOD * (1.25 - copy._phase)
 	for id: StringName in Content.hero_class(class_id).abilities:
 		var ability: AbilityDef = Content.ability(id)
-		copy.play_move(ability.move, GamePace.real(ability.windup), INF, GamePace.RATE, id)
+		play(copy, ability)
 		while copy.moves.is_moving():
 			copy._time = full - frame
 			copy.advance(frame)

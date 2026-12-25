@@ -305,7 +305,9 @@ The picture is drawn in two layers, each in its own pixels.
 it is hidden, at the end of its close ease; a hero window closing keeps its place in `HeroWindows`'
 list until then, so one opened meanwhile stands elsewhere. Every key cap is painted by
 `UiButton.paint_cap` (a button's, and a window's `UiWindow.KeyCap`). Which are open, and the places of those the player dragged (`placed`), live in the settings
-  file under `windows`, beside the sound setting, never in the save; a dragged one is moved wholly
+  file under `windows`, beside the sound setting, never in the save; a window that shows one of many (the
+  bench's hero window) keeps which one there too (`UiWindows.showing`, and `bring_back`, which says whether it can show
+  it again: if not it stays closed); a dragged one is moved wholly
   back in when the room shrinks. An undragged window's place is worked out as it opens, never while
   it is open (spec 210): `UiRoot.window_area()` is the part of the room right of the left column
   (the place plate and the goals plate as they stand then) and under the top band, each by
@@ -357,7 +359,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   Help keeps its key data in `KeyBook.entries()` order and arranges the caps in four groups by
   action. The journal reads the class and tone already on each entry for its story icon. Its kept lines are a
   step dimmer (`JournalView.DIMMER`), under a row of a rule and `Earlier` when there are newer ones: that row is a
-  whole row's pitch tall, so the wheel still stops at rows' tops.
+  whole row's pitch tall, so the wheel still stops at rows' tops. Scrolled off its top, the view moves its scroll by the
+  lines written since it last worded (`Journal.fresh`), and holds that place until the bar has its new length: the
+  first layout pass after rows are added clamps a scroll to the old one.
   The empty journal and the pictured order buttons reuse `hero_landscape.gd`. A separate layer
   draws the order emblem so the sky stays still when the pointer moves or the order changes.
   They open and close through their window (`WindowContent.open`), so without a `UiRoot` (a HUD-only
@@ -533,7 +537,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   set the window's natural height. On Looks, `HeroWindow` passes the visible height to
   `HeroLooksPage.fit_height` so only the list scrolls, even in a short cascade. Rows outside the
   list are hidden and cannot respond to the pointer. An ability
-  skin's row tried on has the figure play its ability's move once and shows its picture dyed in the
+  skin's row tried on has the figure play its ability's move once (`HeroFigure.play`, the Hero page's too) and shows its picture dyed in the
   skin's colours beside the caption (`HeroLooksPage.skin_picture`, made once a skin). `HeroWindows` hears
   `COSMETIC_BOUGHT` and hands it to every page; only the page that asked, on the tick before,
   bursts its row through `UiMoment`. Until the step that applies a buy, its row stays as asked

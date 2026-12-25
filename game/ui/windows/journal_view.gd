@@ -14,9 +14,10 @@ extends WindowContent
 ## bar, then the mouse wheel scrolls through all [constant Journal.CAPACITY]. While it scrolls it
 ## is a whole number of rows tall, the most that fit, and each turn of the wheel moves it
 ## [constant WHEEL_ROWS] rows on to a row's top, so no row is cut at either edge; its bar drags
-## freely. It only reads the journal, which writes its entries in the order the events happened
-## however many arrive in a frame, and words its rows only when the journal has written. The rows
-## scroll in [member scroll].
+## freely. Scrolled away from its top it holds still: a new entry goes in above and the lines on
+## screen stay where they are; at its top a new entry shows. It only reads the journal, which
+## writes its entries in the order the events happened however many arrive in a frame, and words
+## its rows only when the journal has written. The rows scroll in [member scroll].
 
 ## The marker's column, the marker in it at the left; the marker's size.
 const MARK_WIDTH: int = 14
@@ -67,6 +68,12 @@ var _cover := Control.new()
 var _empty: Label
 ## True when the journal has written since the rows were last shown.
 var _dirty: bool = true
+## The row [member earlier] stands before, while it shows.
+var _earlier_at: int = 0
+## The journal's [member Journal.fresh] when the rows were last shown.
+var _fresh_shown: int = 0
+## Where the list is being scrolled to while its bar still has its old length; -1 for nowhere.
+var _held_at: int = -1
 ## Rows the wheel has turned that the list has not moved yet, less than one either way: a
 ## touchpad sends many small parts of a turn.
 var _wheel_rows: float = 0.0
@@ -179,6 +186,7 @@ func _init() -> void:
 	_lines.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
 	scroll.gui_input.connect(_on_wheel)
 	scroll.get_v_scroll_bar().gui_input.connect(_on_wheel)
+	scroll.get_v_scroll_bar().changed.connect(_on_bar_changed)
 
 
 ## Call once: the view shows [param journal]'s entries.
@@ -192,6 +200,7 @@ func setup(journal: Journal) -> void:
 ## Brings the rows up to date with the journal, as [method refresh] does, while the window is
 ## open: a closed one waits, and catches up on the frame it opens. Called every frame by [UiRoot].
 func advance(_delta: float) -> void:
+	_held_at = -1
 	if _dirty and is_visible_in_tree():
 		refresh()
 
@@ -203,8 +212,12 @@ func refresh() -> void:
 	_dirty = false
 	var kept: int = _journal.count()
 	var older: int = _journal.older_from()
+	var at: int = scroll.scroll_vertical
+	var held: int = _row_at(at)
+	var under: float = at - _top_of(held)
 	earlier.visible = older > 0 and older < kept
 	if earlier.visible:
+		_earlier_at = older
 		_place_earlier(_rules[older].get_index())
 	_empty.visible = kept == 0
 	_cover.visible = kept == 0
@@ -215,6 +228,38 @@ func refresh() -> void:
 		if has:
 			_show_entry(i)
 	_widen_times(kept)
+	var written: int = maxi(_journal.fresh - _fresh_shown, 0)
+	_fresh_shown = _journal.fresh
+	if at > 0 and written > 0:
+		_scroll_to(int(_top_of(held + written) + under))
+
+
+## Where the top of row [param index] stands in the list, as it is shown now.
+func _top_of(index: int) -> float:
+	var after_word: bool = earlier.visible and index >= _earlier_at
+	return float((index + int(after_word)) * ROW_PITCH)
+
+
+## The first row any of whose line shows with the list scrolled to [param at].
+func _row_at(at: int) -> int:
+	var row_index: int = maxi(at / ROW_PITCH - int(earlier.visible), 0)
+	while _top_of(row_index) + UiText.LINE_HEIGHT <= at:
+		row_index += 1
+	return row_index
+
+
+## Scrolls to [param place], or as near as the rows shown let it. The bar learns of rows just added
+## only as the list is laid out, and until then may stop at its old end: the place is held for it
+## ([method _on_bar_changed]) until the next frame.
+func _scroll_to(place: int) -> void:
+	_held_at = place
+	scroll.scroll_vertical = place
+
+
+func _on_bar_changed() -> void:
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	if _held_at >= 0 and bar.value < _held_at and bar.max_value - bar.page >= _held_at:
+		scroll.scroll_vertical = _held_at
 
 
 ## Every entry listed, top to bottom, as the journal writes them ("12:04  Mage reached level 4").

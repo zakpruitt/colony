@@ -400,8 +400,10 @@ func _hero_changed(hero: Hero) -> bool:
 	_read_from.see(hero.paragon.points())
 	for cell: ParagonCell in paragon_cells:
 		_read_from.see(hero.paragon.rank(Content.training(cell.id).stat))
-	_read_from.see(_simulation.party.gold)
+	# What gold and a fight change here. The reason in words copies the talents, so it is not
+	# asked for on every frame.
 	_read_from.see(_simulation.expedition.battle != null)
+	_read_from.see(_simulation.party.gold < Training.reset_price(hero))
 	_read_from.see(points.asked)
 	_read_from.see(points.asked_price)
 	_read_from.see(points.asked_node)
