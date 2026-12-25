@@ -329,6 +329,7 @@ func _work_out_swap(upgrades: Upgrades, party: Party, covered: bool) -> void:
 		for resource: StringName in Content.resource_ids():
 			if PricePart.asks(def, resource) and party.resource(resource) < needed:
 				swaps = true
+				break
 	_swapped.begin()
 	_swapped.see(swaps)
 	if swaps:

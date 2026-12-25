@@ -133,7 +133,8 @@ func _line_width(count: int) -> float:
 
 
 ## Lays [member parts] out [param a_line] to a line, in [param room] UI pixels, each line centred.
-## In two lines every part takes the widest one's room, so they stand in columns.
+## In two lines every part takes the widest one's room, so they stand in columns; a part alone on
+## the last line has no column to keep and stands in the middle by its own width.
 func _place_parts(a_line: int, room: float) -> void:
 	places.clear()
 	if parts.is_empty():
@@ -149,6 +150,8 @@ func _place_parts(a_line: int, room: float) -> void:
 	for i: int in parts.size():
 		if i % a_line == 0:
 			x = left
+			if folded and i == parts.size() - 1:
+				x = floorf((size.x - parts[i].wide) / 2.0)
 		var top: float = _line_top(1 + i / a_line)
 		places.append(Rect2(x, top, parts[i].wide, UiText.LINE_HEIGHT))
 		x += (widest if folded else parts[i].wide) + gap

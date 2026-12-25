@@ -281,3 +281,20 @@ func test_r6_a_button_is_as_tall_as_its_parts() -> void:
 		assert_eq(rampart.size.y, float(PriceButton.TALL[1]), "one line of parts")
 		var middle: float = rampart.places[0].get_center().x
 		assert_almost_eq(middle, rampart.size.x / 2.0, 1.0, "in the button's middle")
+
+
+func test_r6_a_third_part_stands_in_the_middle() -> void:
+	var main: Main = _priced_camp(ROOM_SMALL, [319, 319, 159, 319])
+	main.simulation.upgrades.set_rank(BLADES, 27)
+	var blades: PriceButton = await _button_on(main, ShopWindow.Page.UPGRADES, BLADES)
+	assert_eq(
+		_parts_told(blades),
+		["glowcaps 318", "clay 318", "old_bones 159"] as Array[String],
+		"three long amounts"
+	)
+	assert_eq(blades.places[0].position.y, blades.places[1].position.y, "two")
+	assert_gt(blades.places[2].position.y, blades.places[0].position.y, "over one")
+	var middle: float = blades.size.x / 2.0
+	assert_almost_eq(blades.places[2].get_center().x, middle, 1.0, "in the middle")
+	var both: Rect2 = blades.places[0].merge(blades.places[1])
+	assert_almost_eq(both.get_center().x, middle, 1.0, "as the two over it are")
