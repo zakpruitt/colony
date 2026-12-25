@@ -23,7 +23,8 @@ const TOWER: int = 120
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
 ## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 ## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-const TODAY_HASHES: Array[int] = [908131921, 1891354870]
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
+const TODAY_HASHES: Array[int] = [908131921, 1549397438]
 ## Real seconds in an hour, in ticks at the game's pace.
 const AN_HOUR: int = 3600 * 15
 

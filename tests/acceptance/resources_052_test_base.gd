@@ -34,20 +34,11 @@ const AWAY: Vector2 = Vector2(320, 200)
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
 ## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 ## Re-recorded by spec 348, whose Shared Wall lasts longer and whose Mend is aimed as it begins.
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
 const HASHES_BEFORE: Dictionary = {
-	3:
-	[
-		1533011896,
-		3674904269,
-		1003371006,
-		1867755789,
-		2401145598,
-		3697089753,
-		1313940227,
-		1024054731
-	],
+	3: [3498018785, 789282634, 4073169346, 156508406, 2892564030, 2884715580, 79770259, 575508520],
 	11:
-	[1310942000, 637448614, 2147063487, 3657438806, 3732745271, 1824877190, 1643284063, 3832646305],
+	[1785845149, 570070795, 398832505, 3814468174, 1254759562, 2313310813, 1939809730, 3837764765],
 }
 ## R10: minutes the Mossy-only party plays, and the most it may then take to hold clay.
 const MOSSY_MINUTES: float = 30.0

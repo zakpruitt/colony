@@ -25,52 +25,53 @@ extends "res://tests/support/hud_fixture.gd"
 ## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 ## Re-recorded by spec 312, whose practised skills work quicker and pay more.
 ## Re-recorded by spec 348, whose Shared Wall lasts longer and whose Mend is aimed as it begins.
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
 const RECORDED_HASHES: Dictionary = {
 	7:
 	[
-		2966414720,
-		1199626683,
-		1911587496,
-		3205708348,
-		1891354870,
-		1069706675,
-		1731852653,
-		3037692493,
-		1876405121,
-		3823322399,
-		1330246104,
-		45654618,
-		1016338087,
-		3019492205,
-		4162265706,
-		3511809117,
-		2740332587,
-		3658987624,
-		1500035413,
-		3356477058
+		584059314,
+		4255942883,
+		3849194240,
+		2737410186,
+		1549397438,
+		3987930254,
+		1708202051,
+		1043231753,
+		291025735,
+		1711817818,
+		3141795698,
+		1408551687,
+		598607766,
+		3213018456,
+		929750203,
+		2225254983,
+		683904667,
+		449858754,
+		754772726,
+		1240379054
 	],
 	29:
 	[
-		1197972084,
-		3052544384,
-		1686435142,
-		1611146259,
-		3754974798,
-		556104220,
-		453167715,
-		1647234976,
-		1401297952,
-		627491395,
-		4205060911,
-		3114726557,
-		33572529,
-		3379976663,
-		643479583,
-		3215973699,
-		3418695250,
-		3475728722,
-		142082813,
-		4003442081
+		2238474622,
+		3913370087,
+		1902924116,
+		2528794690,
+		1282840408,
+		2657310471,
+		703548845,
+		3826993116,
+		2255843351,
+		3642856119,
+		2030025461,
+		238786627,
+		3088130679,
+		1156363042,
+		4260696197,
+		3891673634,
+		3231638511,
+		2197897727,
+		3120064310,
+		646050696
 	],
 }
 const SEED: int = 1
@@ -154,7 +155,7 @@ func _approach(sim: Simulation, depth: int, index: int) -> void:
 
 ## The guardian's chamber at [param depth], and the column just outside it the party turns at.
 func _mouth(sim: Simulation, depth: int) -> float:
-	var shaft: LabyrinthChamber = sim.labyrinth.level(depth).shaft_chamber()
+	var shaft: LabyrinthChamber = FlatRooms.way_on(sim.labyrinth.level(depth))
 	return shaft.rect.position.x - 1.0 if shaft.index > 0 else float(shaft.rect.end.x)
 
 
@@ -162,7 +163,7 @@ func _in_guardian_chamber(sim: Simulation, depth: int) -> bool:
 	var e: Expedition = sim.expedition
 	if e.depth != depth:
 		return false
-	var shaft: LabyrinthChamber = sim.labyrinth.level(depth).shaft_chamber()
+	var shaft: LabyrinthChamber = FlatRooms.way_on(sim.labyrinth.level(depth))
 	return floori(e.x) >= shaft.rect.position.x and floori(e.x) < shaft.rect.end.x
 
 

@@ -14,7 +14,8 @@ const WICK: StringName = &"wick"
 ## A fresh game's state hash from seed 7, and after 600 steps, on the code before the lines.
 const FRESH_HASH: int = 908131921
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-const STEPPED_HASH: int = 2966414720
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
+const STEPPED_HASH: int = 584059314
 ## The talk's long stretches are played in steps of this many seconds.
 const TALK_STEP: float = 0.25
 

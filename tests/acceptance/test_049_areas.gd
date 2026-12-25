@@ -282,8 +282,8 @@ func test_r3_only_the_areas_monsters() -> void:
 						assert_true(at >= 0, "%s is %s's, %s" % [monster.def_id, area, where])
 						if at >= 0:
 							assert_lte(def.monster_stages[at], stage, "not before its stage")
-			var shaft5: LabyrinthChamber = sim.labyrinth.level(5).shaft_chamber()
-			var shaft10: LabyrinthChamber = sim.labyrinth.level(10).shaft_chamber()
+			var shaft5: LabyrinthChamber = FlatRooms.way_on(sim.labyrinth.level(5))
+			var shaft10: LabyrinthChamber = FlatRooms.way_on(sim.labyrinth.level(10))
 			var at5: Array[Combatant] = e.chambers.monsters_in(5, shaft5.index)
 			var at10: Array[Combatant] = e.chambers.monsters_in(10, shaft10.index)
 			assert_eq(at5.size(), 1, "the guardian alone at 5 in %s" % area)

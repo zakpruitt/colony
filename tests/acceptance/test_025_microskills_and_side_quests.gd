@@ -90,6 +90,17 @@ func _assert_worth(amount: int, kills: float, per_kill: float, what: String) -> 
 	)
 
 
+## Has the party of [param sim] walk in again to the quest it passed by; returns the events of the
+## step that meets it.
+func _pass_again(sim: Simulation) -> Array[SimEvent]:
+	var e: Expedition = sim.expedition
+	e._place(PartyPlaces.course(e).stretch_of(_quest_at.y).x - 0.1)
+	e.facing = 1
+	QuestBrink.stand(sim)
+	sim.step()
+	return sim.drain_events()
+
+
 ## Steps until the expedition leaves WORKING; returns every event, and the ticks taken in
 ## [param ticks][0].
 func _work_out(sim: Simulation, ticks: Array[int]) -> Array[SimEvent]:
@@ -282,7 +293,7 @@ func test_r3_some_chambers_hold_side_quests() -> void:
 		var c: Chambers = e.chambers
 		for depth: int in range(1, 21):
 			var level: LabyrinthLevel = sim.labyrinth.level(depth)
-			var shaft: LabyrinthChamber = level.shaft_chamber()
+			var shaft: LabyrinthChamber = FlatRooms.way_on(level)
 			for room: LabyrinthChamber in level.chambers:
 				var quest: StringName = c.quest_in(depth, room.index)
 				var populated: bool = c.is_populated(depth, room.index)
@@ -364,16 +375,19 @@ func test_r4_the_party_does_it() -> void:
 	assert_eq(c.quest_in(at.x, at.y), &"", "done: the chamber is cleared")
 	assert_false(c.is_populated(at.x, at.y), "and holds no monsters")
 
-	# Refilled after the usual respawn time, and not before. The expedition is stepped on its own
-	# so the party, still in the chamber, does not walk away first.
+	# Refilled after the usual respawn time, not before, and not round the party. The expedition is
+	# stepped on its own so the party, still in the chamber, does not walk away first.
 	var done_tick: int = sim.tick
 	var respawn: int = ticks_in(DepthTiming.respawn_seconds_at(at.x))  # quicker near the surface
 	e.step(done_tick + respawn - 1)
 	assert_eq(c.quest_in(at.x, at.y), &"", "still empty just before the respawn time")
 	assert_false(c.is_populated(at.x, at.y))
 	e.step(done_tick + respawn)
+	assert_false(c.is_populated(at.x, at.y), "nor at it, with the party standing there")
+	e._place(sim.labyrinth.level(at.x).course.stretch_of(at.y).x - 5.0)
+	e.step(done_tick + respawn + 1)
 	var refilled: bool = c.quest_in(at.x, at.y) != &"" or c.is_populated(at.x, at.y)
-	assert_true(refilled, "refilled after the respawn time")
+	assert_true(refilled, "refilled once the party is out")
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -395,32 +409,14 @@ func test_r5_the_party_passes() -> void:
 	assert_eq(e.chambers.quest_in(at.x, at.y), &"locked_chest", "the chest stays where it is")
 
 	# Later passes in the same visit report nothing; once the rogue is level 2, the next does it.
-	var missed: int = 0
-	var started: int = 0
-	var entries: int = 0
-	var inside: bool = true
-	for i: int in ticks_in(1800):
-		if entries < 1 or (inside and entries == 1):
-			rogue.xp = 0  # the rogue stays level 1 for one more pass
-		sim.step()
-		for event: SimEvent in sim.drain_events():
-			if event.kind == SimEvent.Kind.QUEST_MISSED:
-				missed += 1
-			elif event.kind == SimEvent.Kind.QUEST_STARTED:
-				started += 1
-		var here: LabyrinthChamber = e.chamber()
-		var now_inside: bool = e.depth == at.x and here != null and here.index == at.y
-		if now_inside and not inside:
-			entries += 1
-		if inside and not now_inside and entries == 1:
-			assert_eq(started, 0, "a later pass does not stop")
-			_set_level(rogue, 2)
-		inside = now_inside
-		if started > 0:
-			break
-	assert_eq(entries, 2, "passed again, then came back")
-	assert_eq(missed, 0, "missed once per visit, not on every pass")
-	assert_eq(started, 1, "done on a later pass once the rogue learned lockpicker")
+	var later: Array[SimEvent] = _pass_again(sim)
+	assert_ne(e.state, Expedition.State.WORKING, "a later pass does not stop")
+	assert_gte(e.x, e.chambers.quest_place(at.x, at.y), "(it met the quest)")
+	assert_eq(_of_kind(later, SimEvent.Kind.QUEST_MISSED).size(), 0, "missed once per visit")
+	_set_level(rogue, 2)
+	later = _pass_again(sim)
+	assert_eq(_of_kind(later, SimEvent.Kind.QUEST_STARTED).size(), 1, "done on a later pass")
+	assert_eq(e.work.quest(), &"locked_chest", "once the rogue learned lockpicker")
 	assert_eq(e.work.worker_id(), 2)
 
 	# The tripwire springs, hurts every living hero and is cleared.

@@ -34,7 +34,8 @@ const HASH_TICKS: int = 3000
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
 ## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 ## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-const EXPLORE_HASH: int = 3731753824
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
+const EXPLORE_HASH: int = 3206291730
 const SAVED: Array[String] = ["explore", "press_on"]
 const NAMES: Array[String] = ["Explore", "Press on"]
 const LINES: Array[String] = [

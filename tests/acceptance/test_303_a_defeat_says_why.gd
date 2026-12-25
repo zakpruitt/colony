@@ -16,7 +16,8 @@ const VAST: int = 100_000_000
 ## wipe carried anything.
 ## The last two re-recorded by spec 298, whose guardians have a move of their own.
 ## All but the third again by spec 308, whose Spider has a trick.
-const HASHES: Array[int] = [2677648567, 2861661983, 3953099411, 791497436]
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
+const HASHES: Array[int] = [343812085, 25277639, 3953099411, 791497436]
 
 const TIMED_KING: String = "Ran out of time against the Slime King on Mossy Hollow 5"
 const BEATEN_KING: String = "Beaten by the Slime King on Mossy Hollow 5"

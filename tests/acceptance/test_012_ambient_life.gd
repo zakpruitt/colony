@@ -181,7 +181,9 @@ func test_r2_torches() -> void:
 				assert_lte(count, ceili(width / 6.0), "%s: not too many torches" % where_c)
 			assert_eq(heights.size(), 1, "one torch height above the floor: %s" % [heights.keys()])
 			for torch: AmbienceProp in ambience.level(depth).torches:
-				assert_not_null(level.chamber_at(_tile_of(torch.rect.get_center()).x), "no tunnel")
+				assert_not_null(
+					FlatRooms.at(level, _tile_of(torch.rect.get_center()).x), "no tunnel"
+				)
 
 	var ambience2: Ambience = _world(5, 1)
 	var first: AmbienceProp = ambience2.level(1).torches[0]
@@ -527,8 +529,8 @@ func test_r10_demo_runs() -> void:
 	var kinds: Dictionary[LabyrinthChamber.Kind, bool] = {}
 	var bands: Dictionary[int, bool] = {}
 	for stop: AmbienceDemo.Stop in demo.stops:
-		var chamber: LabyrinthChamber = demo.labyrinth.level(stop.depth).chamber_at(
-			floori(stop.start.x)
+		var chamber: LabyrinthChamber = FlatRooms.at(
+			demo.labyrinth.level(stop.depth), floorf(stop.start.x)
 		)
 		if chamber != null:
 			kinds[chamber.kind] = true

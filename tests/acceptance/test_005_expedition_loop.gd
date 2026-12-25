@@ -49,12 +49,12 @@ func _always_empty(sim: Simulation, depth: int) -> Array[int]:
 	var level: LabyrinthLevel = _level(sim, depth)
 	var empty: Array[int] = []
 	var c: Chambers = sim.expedition.chambers
-	empty.assign([] if c.guardian_of(depth) != &"" else [level.shaft_chamber().index])
+	empty.assign([] if c.guardian_of(depth) != &"" else [FlatRooms.way_on(level).index])
 	for room: LabyrinthChamber in level.chambers:
 		if room.kind == LabyrinthChamber.Kind.START:
 			empty.append(room.index)
 	if depth > 1:
-		empty.append(level.chamber_at(sim.labyrinth.shaft_column(depth - 1)).index)
+		empty.append(FlatRooms.at(level, sim.labyrinth.shaft_column(depth - 1)).index)
 	return empty
 
 
@@ -303,7 +303,7 @@ func test_r5_encounter_composition() -> void:
 				theirs.monsters_in(depth, index)
 		for depth: int in range(1, 7):
 			var level: LabyrinthLevel = _level(sim, depth)
-			var shaft: LabyrinthChamber = level.shaft_chamber()  # spec 020: a guardian's, or empty
+			var shaft: LabyrinthChamber = FlatRooms.way_on(level)  # spec 020: a guardian's, or empty
 			for room: LabyrinthChamber in level.chambers:
 				if not c.is_populated(depth, room.index) or room == shaft:
 					continue
@@ -606,7 +606,7 @@ func test_r11_wipe_falls_back_and_keeps_progress() -> void:
 	assert_eq(e.target_depth, 2, "which is the new target")
 	var landing: int = sim.labyrinth.shaft_column(1)
 	assert_almost_eq(e.x, landing + Labyrinth.SHAFT_WIDTH / 2.0, EPSILON, "the shaft's middle")
-	assert_eq(e.chamber(), _level(sim, 2).chamber_at(landing), "in the landing chamber")
+	assert_eq(e.chamber(), FlatRooms.at(_level(sim, 2), landing), "in the landing chamber")
 	for hero: Hero in sim.party.heroes:
 		assert_eq(hero.health, hero.max_health(), "full health")
 	assert_eq(sim.party.gold, gold, "gold kept")
