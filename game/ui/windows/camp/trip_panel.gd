@@ -7,11 +7,11 @@ extends VBoxContainer
 ## its length in real time ([code]2 h[/code]), what this hero would bring back of the chosen
 ## area's resource ([code]about 60 clay[/code], [method Gathering.haul_for], its knack counted), a
 ## [code]Send[/code] button, which says [signal sent], and its chance of a find in
-## [code]faint[/code] ([code]finds 1 in 5[/code]). It asks the simulation for nothing itself.
+## [code]faint[/code] ([code]a find: 35%[/code]). It asks the simulation for nothing itself.
 ##
 ## The button of the area the hero's class has a knack for carries a small [code]gold[/code] star
-## before its icon, and a line under the buttons in [code]soft[/code] names the knack, whichever
-## area is chosen ([method TripTale.knack_text]); a class with none has neither.
+## before its icon and says the knack in its tip ([method TripTale.knack_text]), and the panel opens
+## on that area; while it is closed, or for a class with none, it opens on the first.
 ##
 ## Its statics word a trip for the card, the camp and their tips, the one place each is worked
 ## out; what a hero called home would bring is the simulation's ([method Gathering.called_haul]).
@@ -38,8 +38,6 @@ var send_buttons: Array[UiButton] = []
 var haul_labels: Array[Label] = []
 var chance_labels: Array[Label] = []
 var heading: Label
-## Under the area buttons: the class's knack; hidden for a class with none.
-var knack_label: Label
 ## The place in [member area_buttons] of the button with the star, or -1; where the star was last
 ## drawn on it, in its own pixels, and in what colour.
 var star_on: int = -1
@@ -54,6 +52,7 @@ var _hauls: Array[int] = []
 var _trips: Array[StringName] = []
 ## The trips the hauls are asked of, for the area chosen.
 var _gathering: Gathering
+var _tips: UiTip
 var _area_row: HBoxContainer
 var _rows: GridContainer
 
@@ -63,16 +62,20 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	add_theme_constant_override(&"separation", SEPARATION)
+	# On one line with the areas: the small room has no height for a line more.
+	var head := HBoxContainer.new()
+	head.name = "Head"
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override(&"separation", COLUMN_GAP)
+	add_child(head)
 	heading = WindowText.label("Heading", "", UiColours.BONE, true)
-	add_child(heading)
+	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(heading)
 	_area_row = HBoxContainer.new()
 	_area_row.name = "Areas"
 	_area_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_area_row.add_theme_constant_override(&"separation", AREA_GAP)
-	add_child(_area_row)
-	knack_label = WindowText.label("Knack", "", UiColours.SOFT)
-	knack_label.visible = false
-	add_child(knack_label)
+	head.add_child(_area_row)
 	_rows = GridContainer.new()
 	_rows.name = "Trips"
 	_rows.columns = 5
@@ -82,8 +85,13 @@ func _init() -> void:
 	add_child(_rows)
 
 
+## Gives the star's button of each hero shown from now on its tip.
+func add_tips(tips: UiTip) -> void:
+	_tips = tips
+
+
 ## Shows the panel for [param hero], with the areas [param simulation] has open and its trips,
-## the first area chosen.
+## its knack's area chosen, or the first while that is closed.
 func show_for(hero: Hero, simulation: Simulation) -> void:
 	_hero_id = hero.id
 	_gathering = simulation.gathering
@@ -112,12 +120,12 @@ func show_for(hero: Hero, simulation: Simulation) -> void:
 			star_on = area_buttons.size()
 			button.ready.connect(_make_room_for_star.bind(button))
 			button.draw.connect(_draw_star.bind(button))
+			if _tips != null:
+				_tips.attach(button, TripTale.knack_text(hero.def()))
 		button.pressed.connect(choose_area.bind(area_id))
 		_area_row.add_child(button)
 		area_buttons.append(button)
 		_areas.append(area_id)
-	WindowText.set_text(knack_label, TripTale.knack_text(hero.def()))
-	knack_label.visible = not knack_label.text.is_empty()
 	for trip_id: StringName in _trips:
 		var def: TripDef = Content.trip(trip_id)
 		_rows.add_child(WindowText.label("Name_%s" % trip_id, def.display_name, UiColours.BONE))
@@ -127,6 +135,7 @@ func show_for(hero: Hero, simulation: Simulation) -> void:
 		haul_labels.append(haul)
 		_hauls.append(0)
 		var send: UiButton = WindowText.button("Send_%s" % trip_id, SEND)
+		ButtonRoom.tighten(send, RosterCard.SWAP_PAD_Y)
 		send.pressed.connect(_send.bind(trip_id))
 		_rows.add_child(send)
 		send_buttons.append(send)
@@ -135,7 +144,8 @@ func show_for(hero: Hero, simulation: Simulation) -> void:
 		_rows.add_child(finds)
 		chance_labels.append(finds)
 	visible = true
-	choose_area(_areas[0] if not _areas.is_empty() else &"")
+	var first: StringName = _areas[0] if not _areas.is_empty() else &""
+	choose_area(knack if star_on >= 0 else first)
 
 
 ## Chooses area [param area_id]: its button is lit and the hauls name its resource.

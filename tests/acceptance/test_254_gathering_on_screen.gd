@@ -365,10 +365,7 @@ func test_r4_a_pennant() -> void:
 	for rect: Rect2 in pennant.drawn:
 		assert_eq(fmod(rect.size.x, CampScene.SCALE), 0.0, "%s on the grid" % rect)
 	assert_null(scene.sacks[0], "no sack while out")
-	assert_eq(scene.names[0].text, "1 h 13 min", "the time under it")
-	assert_eq(
-		scene.names[0].get_theme_color(&"font_color"), UiColours.colour(UiColours.SOFT), "in soft"
-	)
+	assert_eq(scene.names[0].text, "", "no time under it")
 	var tip: Array[String] = _seat_tip(shop, scene.figure_boxes[0])
 	assert_eq(tip[0], "Ranger, level %d" % LEVEL, "the tip's class and level")
 	assert_eq(tip[1], "Gathering in the Claypits. Back in 1 h 13 min.", "where and how long")
@@ -429,15 +426,17 @@ func test_r6_time_reads() -> void:
 	# 45 s from the next whole minute: 30 s reword nothing.
 	_trip(sim, ranger, LEFT_SECONDS, 60)
 	_frame(main, 0)
-	assert_eq(shop.campsite.names[0].text, "1 h 13 min", "setup: the pennant's time")
+	var box: Control = shop.campsite.figure_boxes[0]
+	var tip: String = "Gathering in the Claypits. Back in %s."
+	assert_eq(shop.tip.text_for(box), tip % "1 h 13 min", "setup: the pennant's tip")
 	var before: int = WindowText.changes
 	_trip_on(main, ranger, LEFT_SECONDS, 30)
 	assert_eq(WindowText.changes, before, "30 real seconds of a trip reword no label")
-	assert_eq(shop.campsite.names[0].text, "1 h 13 min", "still 1 h 13 min")
-	# Past the minute, the card and the pennant reword.
+	assert_eq(shop.tip.text_for(box), tip % "1 h 13 min", "still 1 h 13 min")
+	# Past the minute, the card and the pennant's tip reword.
 	_trip_on(main, ranger, LEFT_SECONDS - 30, 30)
 	assert_gt(WindowText.changes, before, "the minute's change reworded")
-	assert_eq(shop.campsite.names[0].text, "1 h 12 min", "the pennant a minute on")
+	assert_eq(shop.tip.text_for(box), tip % "1 h 12 min", "the pennant a minute on")
 	assert_has(
 		_shown_words(_card(shop.heroes, ranger)),
 		"Gathering clay in the Claypits,\nback in 1 h 12 min",
