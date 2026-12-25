@@ -1,6 +1,6 @@
 # 316 — A find, paid out
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Quests and skills
 - **Depends on:** 107, 304, 311, 314
 - **Pull request:** —
