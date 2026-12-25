@@ -24,7 +24,10 @@ it refreshes. A player sees no difference.
   and the pull request says so.
 - **R3. The Tally keeps what it made.** An ability line's two labels and its bar are kept when the line
   is made; a refresh and `TallyText` read them, and neither searches the line with `find_children`.
-- **R4. Nothing the game does changes.** Every recorded state hash stands unedited, and the tests of
+- **R4. The area at an index is asked, too.** `tally_window.gd` (on `AREA_CHANGED`) and
+  `game/save/away_replay.gd` (on `MASTERY_GAINED`) each write out "the id of the area at this index";
+  both ask `AreaNews.area_at`, as the frame does.
+- **R5. Nothing the game does changes.** Every recorded state hash stands unedited, and the tests of
   the map, the talents and the Tally pass, changed only where they call a name whose arguments this
   spec changes; the pull request lists each.
 
@@ -43,7 +46,7 @@ static func points_at(level_number: int) -> int
 kills, part way through a rank, on a rank's first kill and at the top rank, and is seen to pass on the
 unchanged code through the map's own sum first (the fills must not move). R2 and R3 are read from the
 code by the reviewer; R3 also asserts a refresh of the Tally leaves the same words and bars as before.
-This spec changes nothing the game does: the older tests named in R4 are run on the unchanged code
+This spec changes nothing the game does: the older tests named in R5 are run on the unchanged code
 first and seen to pass.
 
 ## Out of scope
@@ -55,7 +58,7 @@ first and seen to pass.
 `sim/expedition/area_mastery.gd`, `sim/party/talent_rules.gd`, `sim/party/hero.gd`,
 `sim/talent_save.gd`, `game/ui/windows/area_map_window.gd`, `game/ui/windows/talent_points.gd`,
 `game/ui/windows/hero_abilities_tab.gd`, `game/ui/windows/tally_window.gd`,
-`game/ui/windows/tally_text.gd`, `tests/`, `docs/`, `specs/344-a-rule-asked-of-its-owner/`
+`game/ui/windows/tally_text.gd`, `game/save/away_replay.gd`, `tests/`, `docs/`, `specs/344-a-rule-asked-of-its-owner/`
 
 ## Open questions
 
