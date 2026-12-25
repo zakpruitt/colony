@@ -124,8 +124,8 @@ func test_r2_its_own_words() -> void:
 	tab.choose(APOTHECARY)
 	_frame(main, 0)
 	var panel: WorkshopPanel = tab.workshop_panel(APOTHECARY)
-	assert_eq(panel.state_label.text, "Brewing a batch, done in 0:48", "the state shown")
-	assert_eq(panel.made_label.text, "Batches brewed: 12", "the count shown")
+	assert_eq(panel.rows.doing_label.text, "Brewing", "the state shown")
+	assert_eq(panel.rows.made_label.text, "12 of 25 batches", "the count shown")
 	# An empty word does not validate.
 	for word: String in ["working", "worked", "works"]:
 		var bare: WorkshopDef = kiln.duplicate()
@@ -204,7 +204,8 @@ func test_r4_a_workshops_panel() -> void:
 		sim.expedition.travel.open[area] = true
 	sim.party.set_resource(GLOWCAPS, 12)
 	_frame(main, 0)
-	var recipe: Array[Label] = panel.recipe_labels
+	var plan: WorkshopPlan = panel.plan
+	var recipe: Array[Label] = plan.recipe_labels
 	assert_eq(recipe.size(), 5, "glowcaps and their have, old bones and theirs, the tonics")
 	_says(panel.heading, "Apothecary", UiColours.BONE, "open: the heading")
 	_says(recipe[0], "20 glowcaps", UiColours.SOFT, "short: the glowcaps")
@@ -212,11 +213,11 @@ func test_r4_a_workshops_panel() -> void:
 	_says(recipe[2], "20 old bones", UiColours.SOFT, "short: the old bones")
 	_says(recipe[3], "(have 0)", UiColours.FAINT, "short: the old bones held")
 	_says(recipe[4], "6 tonics", UiColours.BONE, "what a batch makes")
-	_says(panel.time_label, "2:00", UiColours.SOFT, "a batch's time")
+	_says(plan.time_label, UiFormat.countdown(7200.0), UiColours.SOFT, "a batch's time")
 	_says(panel.state_label, "Not built", UiColours.SOFT, "not built")
-	assert_eq(panel.queue_button.text, WorkshopPanel.QUEUE, "the button")
-	assert_true(panel.queue_button.disabled, "off")
-	_says(panel.reason_label, "Build the apothecary first", UiColours.SOFT, "why: not built")
+	assert_eq(plan.queue_button.text, WorkshopPanel.QUEUE, "the button")
+	assert_true(plan.queue_button.disabled, "off")
+	_says(plan.reason_label, "Build the apothecary first", UiColours.SOFT, "why: not built")
 	for i: int in LEVELS.size():
 		var level_row: Control = panel.level_rows[i]
 		_says(level_row.find_child("Name", true, false) as Label, LEVELS[i], UiColours.BONE, "name")
@@ -224,19 +225,22 @@ func test_r4_a_workshops_panel() -> void:
 			level_row.find_child("Gives", true, false) as Label, GIVES[i], UiColours.SOFT, "gives"
 		)
 	assert_eq(panel.level_buttons[0].text, PRICES[0], "the first level's price")
-	_says(panel.store_label, "In store: 0 tonics", UiColours.BONE, "the store")
-	_says(panel.made_label, "Batches brewed: 0", UiColours.SOFT, "the batches made")
+	_says(plan.store_label, "In store: 0 tonics", UiColours.BONE, "the store")
+	_says(plan.made_label, "Batches brewed: 0", UiColours.SOFT, "the batches made")
 	# Built, short, full.
+	var rows: WorkshopRows = panel.rows
 	sim.works.restore_workshop(APOTHECARY, 1, 0, 0, 0)
 	sim.party.set_resource(GLOWCAPS, 12)
 	sim.party.set_resource(OLD_BONES, 100)
 	_frame(main, 0)
 	_says(panel.level_label, "level 1 of 4", UiColours.SOFT, "built: its level")
-	_says(panel.reason_label, "Needs 8 more glowcaps", UiColours.SOFT, "why: short")
+	_says(rows.left_label, "needs 8 more glowcaps", UiColours.SOFT, "why: short")
 	sim.works.restore_workshop(APOTHECARY, 1, 1, LEFT_048, 0)
 	_frame(main, 0)
-	_says(panel.reason_label, "The apothecary is full", UiColours.SOFT, "why: full")
-	_says(panel.state_label, "Brewing a batch, done in 0:48", UiColours.BONE, "brewing")
+	_says(rows.held_label, "1 of 1", UiColours.BONE, "why: full")
+	_says(rows.doing_label, "Brewing", UiColours.FAINT, "brewing")
+	var left: float = GamePace.real_of_ticks(LEFT_048)
+	_says(rows.left_label, UiFormat.countdown(left), UiColours.BONE, "its time")
 	for level: int in range(1, 5):
 		sim.works.restore_workshop(APOTHECARY, level, 0, 0, 12)
 		sim.works.restore_material(TONIC, 18)
@@ -249,8 +253,8 @@ func test_r4_a_workshops_panel() -> void:
 			if i == level:
 				assert_eq(panel.level_buttons[i].text, PRICES[i], "level %d: next price" % level)
 				assert_true(panel.level_buttons[i].offers, "level %d: offers" % level)
-	_says(panel.store_label, "In store: 18 tonics", UiColours.BONE, "the store")
-	_says(panel.made_label, "Batches brewed: 12", UiColours.SOFT, "the batches made")
+	_says(rows.store_label, "18 tonics", UiColours.BONE, "the store")
+	_says(rows.made_label, "12 of 25 batches", UiColours.SOFT, "the batches made")
 	# A queue by click steps the apothecary and leaves the kiln as it was.
 	sim.expedition.travel.open[EMBER_DEEP] = true
 	sim.works.restore_workshop(APOTHECARY, 1, 0, 0, 0)

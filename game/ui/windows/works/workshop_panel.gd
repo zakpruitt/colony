@@ -1,22 +1,16 @@
 class_name WorkshopPanel
 extends VBoxContainer
-## One workshop of [Works] on the Camp's Works tab ([WorksTab]), worded from its [WorkshopDef].
-## Before its area ([member WorkshopDef.opened_by]) is open it shows the workshop's name in
-## [code]faint[/code] and the area that opens it. After, in two columns of [constant COLUMN_WIDE]
-## as the upgrade rows lie: at the left, from the top, a heading with the level built at its
-## right; the recipe ([code]40 clay + 150 embers > 10 firebrick[/code], each resource's icon
-## before its amount, an amount the party is short of in [code]soft[/code] with what it holds
-## after it) and the real time a batch takes now; the state (not built, [code]Idle[/code] in
-## [code]gold[/code] if ready, or the batch countdown), and under it a bar for the batch in hand;
-## the [constant QUEUE] button, a second that fills the queue ([member fill_button]) and the
-## queue as slots ([QueueSlots]), with why the first is off between them; and the store and the
-## batches made at its foot, a thin bar to the next mark of use between them. At the right, one
-## row a level, a tick for each built and the next one's price.
+## One workshop of [Works] on the Camp's Works tab ([WorksTab]), worded from its [WorkshopDef], in
+## two columns of [constant COLUMN_WIDE] as the upgrade rows lie: at the left, under a heading with
+## the level built at its right, what the workshop is at; at the right, one row a level, a tick for
+## each built and the next one's price. The left is a built workshop's named rows
+## ([WorkshopRows]), or before that what it would do ([WorkshopPlan]). Before its area
+## ([member WorkshopDef.opened_by]) is open the name is [code]faint[/code] and no level shows.
 ##
 ## Its buttons ask [method Works.queue] and [method Works.build], once a tick however often they
 ## are pressed, and only while they offer and it shows. It words only when [method refresh] is
 ## called and only what changed: the countdown once a real minute. A batch made heard fresh while
-## it shows flashes the store's line [code]white[/code]; a level built heard fresh rolls the
+## it shows flashes the store's words [code]white[/code]; a level built heard fresh rolls the
 ## level's name to the new one. A stale event, or one heard while it is hidden, moves nothing, and
 ## a flash or roll still running as it hides stops at once.
 
@@ -29,8 +23,6 @@ const BAR_TALL: int = 6
 const LARGE_BAR: int = 12
 ## UI pixels between a heading's words and the bar between them.
 const BAR_GAP: int = 12
-## Why the button is off when no cause the panel knows applies.
-const CANNOT: String = "Cannot queue a batch now"
 ## UI pixels between the panel's parts, and the least height of a level's row.
 const GAP: int = 6
 ## UI pixels across each of the two columns, and between them: as the upgrade rows lie.
@@ -40,7 +32,7 @@ const LEVEL_TALL: int = 28
 ## UI pixels across a level's name, and its price button.
 const NAME_WIDE: int = 78
 const PRICE_WIDE: int = 106
-## Seconds the store's line flashes, and the level's name rolls; how far it rolls, in UI pixels.
+## Seconds the store's words flash, and the level's name rolls; how far it rolls, in UI pixels.
 const FLASH_SECONDS: float = UiBar.GLINT_SECONDS
 const ROLL_SECONDS: float = ShopRow.STEP_SECONDS
 const ROLL: float = ShopRow.ROLL
@@ -49,11 +41,14 @@ const ROLL: float = ShopRow.ROLL
 var id: StringName
 var heading: Label
 var level_label: Label
-## The recipe's words, in order: for each input of [member WorkshopDef.inputs] its amount, then
-## what the party holds of it (shown only while it is short); then what a batch makes.
-var recipe_labels: Array[Label] = []
-var time_label: Label
+## What it says before the workshop is built, and its rows after.
+var plan: WorkshopPlan
+var rows: WorkshopRows
+## The plan's line saying whether the workshop is closed or not built, and its card of what it
+## will do.
 var state_label: Label
+var coming: ComingCard
+## The rows' batch button.
 var queue_button: UiButton
 ## Queues as many batches as fit and can be paid for; shown for two or more.
 var fill_button: UiButton
@@ -61,29 +56,23 @@ var slots: QueueSlots
 ## The batch in hand, and the batches made toward the next mark of use.
 var bar: UiBar
 var mark_bar: UiBar
-var reason_label: Label
 ## One row a level, its parts named [code]Name[/code], [code]Gives[/code] and [code]Check[/code].
 var level_rows: Array[Control] = []
 ## The next level's price button where it stands; null at every other level.
 var level_buttons: Array[PriceButton] = []
-var store_label: Label
-var made_label: Label
-## What it will do, while its area is closed.
-var coming: ComingCard
 
 var _simulation: Simulation
 var _world: World
 var _def: WorkshopDef
 ## The workshop's place in [method Content.workshop_ids]: the [code]source_id[/code] of its events.
 var _place: int = -1
-## The left column (heading, recipe, state, button, foot) and the right (the levels).
+## The left column and the right (the levels).
 var _left: VBoxContainer
 var _right: VBoxContainer
-## The parts shown only once the workshop can be built.
-var _opened: Array[Control] = []
-## Each level's price button and tick, made once.
-var _all_marks: CheckMark
+var _heading: HBoxContainer
+## Each level's picture, beside its name where there is height for it.
 var _pictures: Array[WorkPicture] = []
+## Each level's price button and tick, made once.
 var _prices: Array[PriceButton] = []
 var _ticks: Array[CheckMark] = []
 var _shown: ShownValues = ShownValues.new()
@@ -111,49 +100,43 @@ func setup(simulation: Simulation, world: World, workshop_id: StringName) -> voi
 	_def = Content.workshop(workshop_id)
 	_place = Content.workshop_ids().find(workshop_id)
 	_make_columns()
-	var top: HBoxContainer = _line("Heading")
+	_heading = add_line(_left, "Heading")
 	heading = WindowText.label("Name", _def.display_name, UiColours.BONE, true)
-	top.add_child(heading)
-	top.add_child(_filler())
-	level_label = _label(top, "Level", UiColours.SOFT)
+	_heading.add_child(heading)
+	_heading.add_child(filler())
+	level_label = add_label(_heading, "Level", UiColours.SOFT)
 	level_label.draw.connect(_draw_roll)
-	_make_recipe()
-	_make_coming()
-	var state: HBoxContainer = _line("State")
-	state_label = _label(state, "State", UiColours.SOFT)
-	var light: StringName = CampProgress.light_of(_def)
-	bar = UiBar.new(light, &"", BAR_TALL)
-	_left.add_child(bar)
-	_make_queue()
+	plan = WorkshopPlan.new(_def, _left)
+	state_label = plan.state_label
+	coming = plan.coming
+	rows = WorkshopRows.new(simulation, _def)
+	# The heading and the rows share the column's height as so many equal lines.
+	rows.size_flags_stretch_ratio = rows.names.size()
+	_left.add_child(rows)
+	queue_button = rows.queue_button
+	queue_button.pressed.connect(_ask_queue)
+	fill_button = rows.fill_button
+	fill_button.pressed.connect(_ask_fill)
+	slots = rows.slots
+	bar = rows.bar
+	mark_bar = rows.mark_bar
 	_make_levels()
-	_opened.append(_rule(_left))
-	var foot: HBoxContainer = _line("Foot")
-	store_label = _label(foot, "Store", UiColours.BONE)
-	mark_bar = heading_bar(foot)
-	mark_bar.thin = true
-	mark_bar.fill = UiColours.SOFT
-	_all_marks = CheckMark.new()
-	foot.add_child(_all_marks)
-	mark_bar.mouse_filter = Control.MOUSE_FILTER_PASS
-	made_label = _label(foot, "Made", UiColours.SOFT)
-	slots.tint = light
 	refresh()
 
 
 func fit_height(large: bool) -> void:
-	bar.custom_minimum_size.y = LARGE_BAR if large else BAR_TALL
+	rows.fit_height(large)
 	_left.add_theme_constant_override(&"separation", 12 if large else GAP)
-	slots.fit_height(large)
 	for picture: WorkPicture in _pictures:
 		picture.visible = large
 
 
-## Gives the batch button and each level's price their tooltips.
+## Gives the batch buttons, the rows and each level's price their tooltips.
 func add_tips(tips: UiTip) -> void:
 	tips.attach(queue_button, _queue_tip)
 	tips.attach(fill_button, FILL_TIP)
-	tips.attach(slots, _slots_tip)
-	tips.attach(mark_bar, _mark_tip)
+	tips.attach(plan.queue_button, _queue_tip)
+	rows.add_tips(tips)
 	for i: int in _prices.size():
 		tips.attach(_prices[i], _price_tip.bind(i))
 
@@ -163,7 +146,7 @@ func add_tips(tips: UiTip) -> void:
 func refresh() -> bool:
 	if _simulation == null:
 		return false
-	if bar.visible:
+	if rows.visible:
 		var share: float = maxf(CampProgress.batch(_simulation.works, id), 0.0)
 		bar.fraction = CampProgress.in_pixels(share, bar.size.x)
 	return _word()
@@ -188,11 +171,11 @@ func advance(delta: float) -> void:
 	var seen: bool = is_visible_in_tree()
 	_flash = maxf(_flash - delta, 0.0) if seen else 0.0
 	_roll = maxf(_roll - delta, 0.0) if seen else 0.0
-	WindowText.set_colour(store_label, UiColours.WHITE if _flash > 0.0 else UiColours.BONE)
+	WindowText.set_colour(rows.store_label, UiColours.WHITE if _flash > 0.0 else UiColours.BONE)
 	_roll_on()
 
 
-## True while the store's line flashes.
+## True while the store's words flash.
 func flashing() -> bool:
 	return _flash > 0.0
 
@@ -237,7 +220,12 @@ static func gives_text(def: WorkshopDef, level: int) -> String:
 
 ## The real time a batch takes at [param level] (1 or more): [code]2:00[/code].
 static func batch_time(def: WorkshopDef, level: int) -> String:
-	return UiFormat.hours_minutes(GamePace.real_of_ticks(def.batch_ticks(level)))
+	return countdown(def.batch_ticks(level))
+
+
+## [param ticks] of a batch in real time, worded as the tab's row of tiles words a countdown.
+static func countdown(ticks: int) -> String:
+	return UiFormat.countdown(GamePace.real_of_ticks(ticks))
 
 
 ## [param def]'s state while [param held] batches are held, the one in hand [param left] ticks
@@ -260,58 +248,6 @@ static func made_text(def: WorkshopDef, count: int) -> String:
 # --- Parts ---------------------------------------------------------------------
 
 
-func _make_recipe() -> void:
-	var recipe: HBoxContainer = _line("Recipe")
-	recipe.add_theme_constant_override(&"separation", 4)
-	var first: bool = true
-	for resource: StringName in _def.inputs:
-		if not first:
-			WindowText.set_text(_label(recipe, "Plus", UiColours.SOFT), "+")
-		first = false
-		var icon: TextureRect = ResourceIcon.rect(resource)
-		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		recipe.add_child(icon)
-		var amount: int = _def.inputs[resource]
-		var said: Label = _label(recipe, "Amount", UiColours.BONE)
-		WindowText.set_text(said, "%d %s" % [amount, ResourceIcon.named(resource, amount)])
-		recipe_labels.append(said)
-		recipe_labels.append(_label(recipe, "Have", UiColours.FAINT))
-	WindowText.set_text(_label(recipe, "Arrow", UiColours.FAINT), ">")
-	var made: Label = _label(recipe, "Makes", UiColours.BONE)
-	WindowText.set_text(made, "%d %s" % [_def.amount, Content.material(_def.output).plural])
-	recipe_labels.append(made)
-	recipe.add_child(_filler())
-	time_label = _label(recipe, "Time", UiColours.SOFT)
-
-
-func _make_queue() -> void:
-	var box := VBoxContainer.new()
-	box.name = "Queue"
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override(&"separation", 2)
-	_left.add_child(box)
-	_opened.append(box)
-	var line := HBoxContainer.new()
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(line)
-	queue_button = WindowText.button("QueueButton", QUEUE)
-	queue_button.pressed.connect(_ask_queue)
-	line.add_child(queue_button)
-	# A place of their own, always laid out: a button new to the row would stand a frame over the
-	# first, and take a click meant for it. The two never show together.
-	var aside: Control = _filler()
-	aside.name = "Aside"
-	line.add_child(aside)
-	fill_button = WindowText.button("FillButton", FILL % 4)
-	fill_button.pressed.connect(_ask_fill)
-	aside.add_child(fill_button)
-	reason_label = _label(aside, "Reason", UiColours.SOFT)
-	reason_label.position.y = floorf((UiTheme.BUTTON_HEIGHT - UiText.LINE_HEIGHT) / 2.0)
-	slots = QueueSlots.new()
-	slots.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(slots)
-
-
 func _make_levels() -> void:
 	var levels := VBoxContainer.new()
 	levels.name = "Levels"
@@ -319,10 +255,9 @@ func _make_levels() -> void:
 	levels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	levels.add_theme_constant_override(&"separation", 0)
 	_right.add_child(levels)
-	_opened.append(_right)
 	for i: int in _def.levels():
 		if i > 0:
-			_rule(levels)
+			add_rule(levels)
 		var row := HBoxContainer.new()
 		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		row.name = "Level%d" % (i + 1)
@@ -337,11 +272,11 @@ func _make_levels() -> void:
 			picture.over = [sheet.part(look.lit)]
 			row.add_child(picture)
 			_pictures.append(picture)
-		var named: Label = _label(row, "Name", UiColours.BONE)
+		var named: Label = add_label(row, "Name", UiColours.BONE)
 		WindowText.set_text(named, _def.level_names[i])
 		named.custom_minimum_size.x = NAME_WIDE
 		named.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var gives: Label = _label(row, "Gives", UiColours.SOFT)
+		var gives: Label = add_label(row, "Gives", UiColours.SOFT)
 		WindowText.set_text(gives, gives_text(_def, i + 1))
 		gives.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		gives.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -370,14 +305,6 @@ func _make_levels() -> void:
 		level_buttons.append(null)
 
 
-## The card of what it will do, between its name and what opens it.
-func _make_coming() -> void:
-	var look: CampWorkshop.Row = CampWorkshop.row_of(id)
-	var parts: Array[StringName] = [StringName("%s_1" % look.looks)]
-	coming = ComingCard.new(ComingCard.looks_of(look.sheet, parts), "", does_text(_def))
-	_left.add_child(coming)
-
-
 ## The two columns, side by side, each [constant COLUMN_WIDE] across.
 func _make_columns() -> void:
 	var columns := HBoxContainer.new()
@@ -397,20 +324,18 @@ func _make_columns() -> void:
 	_right = columns.get_child(1)
 
 
-## A line of the left column, added to it.
-func _line(line_name: String) -> HBoxContainer:
+## A line called [param line_name] added to [param holder], taking its share of the height.
+static func add_line(holder: Control, line_name: String) -> HBoxContainer:
 	var line := HBoxContainer.new()
 	line.name = line_name
 	line.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_left.add_child(line)
-	if line_name != "Heading" and line_name != "State":
-		_opened.append(line)
+	holder.add_child(line)
 	return line
 
 
 ## An empty label in [param colour] added to [param holder].
-func _label(holder: Control, label_name: String, colour: StringName) -> Label:
+static func add_label(holder: Control, label_name: String, colour: StringName) -> Label:
 	var made: Label = WindowText.label(label_name, "", colour)
 	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	holder.add_child(made)
@@ -428,7 +353,7 @@ static func heading_bar(line: HBoxContainer) -> UiBar:
 
 
 ## What takes the room between a line's left and its right.
-func _filler() -> Control:
+static func filler() -> Control:
 	var made := Control.new()
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -436,7 +361,7 @@ func _filler() -> Control:
 
 
 ## A one-pixel [code]edge[/code] hairline across [param holder], added to it.
-func _rule(holder: Control) -> ColorRect:
+static func add_rule(holder: Control) -> ColorRect:
 	var line := ColorRect.new()
 	line.color = UiColours.colour(UiColours.EDGE)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -458,13 +383,15 @@ func _word() -> bool:
 	_shown.see(open)
 	_shown.see(level)
 	_shown.see(held)
-	# The countdown says whole real minutes: it is seen at that grain.
-	_shown.see(floori(GamePace.real_of_ticks(works.ticks_left(id)) / 60.0) if held > 0 else -1)
+	# The countdown is seen at the grain it is worded at.
+	var left: int = works.ticks_left(id)
+	_shown.see(UiFormat.minutes_up(GamePace.real_of_ticks(left)) if held > 0 else -1)
 	for resource: StringName in _def.inputs:
 		var has: int = _simulation.party.resource(resource)
 		_shown.see(has if has < _def.inputs[resource] else -1)
 	_shown.see(works.can_queue(id))
-	_shown.see(can_fill())
+	var room: int = can_fill()
+	_shown.see(room)
 	_shown.see(works.can_build(id))
 	_shown.see(_saved(level))
 	_shown.see(works.material(_def.output))
@@ -472,91 +399,22 @@ func _word() -> bool:
 	if not _shown.changed():
 		return false
 	WindowText.set_colour(heading, UiColours.BONE if open else UiColours.FAINT)
-	for part: Control in _opened:
-		part.visible = open
-	coming.visible = not open
-	# Open, the column's lines share its height; closed, they stand together at its top.
-	for part: Control in [heading.get_parent(), state_label.get_parent()]:
-		part.size_flags_vertical = Control.SIZE_EXPAND_FILL if open else Control.SIZE_FILL
-	level_label.visible = open and level > 0
-	bar.visible = open and level > 0
-	mark_bar.visible = open and level > 0
-	slots.visible = level > 0
+	_heading.size_flags_vertical = Control.SIZE_EXPAND_FILL if open else Control.SIZE_FILL
+	var built: bool = open and level > 0
+	plan.show_lines(open, built)
+	rows.visible = built
+	_right.visible = open
+	level_label.visible = built
 	if not open:
-		WindowText.set_text(state_label, opens_text(_def))
-		WindowText.set_colour(state_label, UiColours.SOFT)
+		plan.word_closed()
 		return true
-	if level > 0:
-		WindowText.set_text(level_label, "level %d of %d" % [level, _def.levels()])
-	_word_recipe(level)
-	_word_state(level, held)
 	_word_levels(level)
-	var store: int = works.material(_def.output)
-	var plural: String = Content.material(_def.output).plural
-	WindowText.set_text(store_label, "In store: %s %s" % [UiFormat.group_thousands(store), plural])
-	WindowText.set_text(made_label, made_text(_def, works.fired(id)))
-	var marked: float = CampProgress.mark(_def, works.fired(id))
-	mark_bar.fraction = marked if marked >= 0.0 else 1.0
-	_all_marks.visible = level > 0 and marked < 0.0
-	if level > 0:
-		slots.show_queue(held, _def.level_holds[level - 1], _def.level_holds[-1])
-	return true
-
-
-func _word_recipe(level: int) -> void:
-	var i: int = 0
-	for resource: StringName in _def.inputs:
-		var has: int = _simulation.party.resource(resource)
-		var short: bool = has < _def.inputs[resource]
-		WindowText.set_colour(recipe_labels[i], UiColours.SOFT if short else UiColours.BONE)
-		var have: Label = recipe_labels[i + 1]
-		have.visible = short
-		if short:
-			WindowText.set_text(have, "(have %s)" % UiFormat.group_thousands(has))
-		i += 2
-	WindowText.set_text(time_label, batch_time(_def, maxi(level, 1)))
-
-
-func _word_state(level: int, held: int) -> void:
-	var works: Works = _simulation.works
-	var can: bool = works.can_queue(id)
-	if level <= 0:
-		WindowText.set_text(state_label, "Not built")
-		WindowText.set_colour(state_label, UiColours.SOFT)
+	if built:
+		WindowText.set_text(level_label, "level %d of %d" % [level, _def.levels()])
+		rows.word(level, room)
 	else:
-		# The slots beside the button show the rest of the queue.
-		var doing: String = state_text(_def, mini(held, 1), works.ticks_left(id))
-		WindowText.set_text(state_label, doing)
-		WindowText.set_colour(state_label, UiColours.GOLD if held <= 0 and can else UiColours.BONE)
-	queue_button.disabled = not can
-	queue_button.offers = can
-	var room: int = can_fill()
-	fill_button.visible = room >= 2
-	fill_button.offers = room >= 2
-	if room >= 2 and fill_button.text != FILL % room:
-		fill_button.text = FILL % room
-		WindowText.fit_button(fill_button)
-	reason_label.visible = not can
-	if not can:
-		WindowText.set_text(reason_label, _reason(level, held))
-
-
-## Why a batch cannot be queued: not built, full, the first input the party is short of, or
-## [constant CANNOT].
-func _reason(level: int, held: int) -> String:
-	var called: String = _def.display_name.to_lower()
-	if level <= 0:
-		return "Build the %s first" % called
-	if held >= _def.level_holds[level - 1]:
-		return "The %s is full" % called
-	for resource: StringName in _def.inputs:
-		var short: int = _def.inputs[resource] - _simulation.party.resource(resource)
-		if short > 0:
-			return (
-				"Needs %s more %s"
-				% [UiFormat.group_thousands(short), ResourceIcon.named(resource, short)]
-			)
-	return CANNOT
+		plan.word_open(_simulation)
+	return true
 
 
 func _word_levels(level: int) -> void:
@@ -624,22 +482,6 @@ func _queue_tip() -> String:
 	)
 
 
-func _slots_tip() -> String:
-	var level: int = _simulation.works.level(id)
-	var holds: int = _def.level_holds[maxi(level, 1) - 1]
-	var said: String = "%d of %d batches held." % [_simulation.works.held(id), holds]
-	var most: int = _def.level_holds[-1]
-	return said if holds >= most else "%s Later levels hold %d." % [said, most]
-
-
-func _mark_tip() -> String:
-	var fired: int = _simulation.works.fired(id)
-	var next: int = CampProgress.next_mark(_def, fired)
-	if next < 0:
-		return "Every mark of use is earned: they show on the workshop in the scene."
-	return "%d more batches until its next mark of use shows in the scene." % (next - fired)
-
-
 func _price_tip(index: int) -> String:
 	return (
 		"Build the %s for %s gold: %s."
@@ -663,7 +505,7 @@ func hear(event: SimEvent) -> void:
 		return
 	if event.kind == SimEvent.Kind.BATCH_FIRED:
 		_flash = FLASH_SECONDS
-		WindowText.set_colour(store_label, UiColours.WHITE)
+		WindowText.set_colour(rows.store_label, UiColours.WHITE)
 	elif event.kind == SimEvent.Kind.WORKSHOP_BUILT:
 		_roll_from = level_label.text if level_label.visible else ""
 		_roll = ROLL_SECONDS

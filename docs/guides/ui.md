@@ -108,7 +108,7 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   How far along a thing of the camp is comes from `CampProgress`, never worked out in a panel, and goes
   to a bar through `CampProgress.in_pixels`: a share set raw redraws its bar every frame. A `UiBar` on a
   `mid` plate or on the camp's ground sets its `track`, or the empty part cannot be seen. A button that
-  comes and goes beside another stands in a plain holder that is always laid out (`WorkshopPanel`'s
+  comes and goes beside another stands in a plain holder that is always laid out (`WorkshopRows`'
   `Aside`): shown for the first time in a row, it lies a frame over the first and takes its click. The
   Camp in the small room has no height to spare (its scene is at 121 of a least 120): a new line in a
   panel goes inside one already there (`WorkshopPanel.heading_bar`).

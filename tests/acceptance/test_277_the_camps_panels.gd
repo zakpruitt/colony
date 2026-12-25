@@ -83,8 +83,9 @@ func test_r2_queue_slots_are_legible_in_both_rooms() -> void:
 		_frame(main, 0)
 		await _frames()
 		assert_eq(slots.look_of(1), QueueSlots.Look.EMPTY)
-		assert_true(panel.reason_label.is_visible_in_tree())
-		assert_lte(panel.reason_label.get_global_rect().end.x, slots.global_position.x)
+		var held: Label = panel.rows.held_label
+		assert_true(held.is_visible_in_tree())
+		assert_gte(held.global_position.x, slots.get_global_rect().end.x)
 		main.free()
 
 
@@ -108,7 +109,7 @@ func test_r3_works_fill_the_large_room_and_fit_the_small() -> void:
 					assert_gte(drinks.pictures[0].size.y, 48.0)
 			else:
 				var panel: WorkshopPanel = shop.works.workshop_panel(id)
-				last = panel.store_label
+				last = panel.rows.made_label
 				bar = panel.bar
 			var page: Rect2 = shop.works_scroll.get_global_rect()
 			assert_false(shop.works_scroll.get_v_scroll_bar().visible, String(id))
