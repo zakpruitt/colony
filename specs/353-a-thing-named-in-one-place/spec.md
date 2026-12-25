@@ -19,16 +19,19 @@ spec leaves one of each. A player sees no difference.
 
 - **R1. One function names a thing after a count.** `TradeWords.named` (and `TradeWords.amount` for
   the count with it) is the one place. `RequestWords.material_part`, the material find in
-  `TripTale`, `DraughtWords.amount_of`, `DraughtWords.needs` and `GreatWorkPanel.stage_price` ask it
-  and lose their own copies. A function left only forwarding goes and its callers ask `TradeWords`
+  `TripTale`, `DraughtWords.amount_of`, `DraughtWords.needs`, `GreatWorkPanel.stage_price` and the
+  stage price in `CampGoal`'s goal ask it and lose their own copies. A function left only forwarding goes and its callers ask `TradeWords`
   (`DraughtWords.price` and `DraughtWords.amount_of` among them, however many call them). Three
   wordings no content reaches today follow `TradeWords` from now on: a great work's stage priced at
   1 reads `1 tonic` (it read `1 tonics`: `stage_price` always wrote the plural); a request's count
   of 1,000 or more is grouped (`1,200 tonics`); an unknown material reads as its count and its id.
   A request or a find with no material at all still reads as nothing.
 - **R2. One lookup finds a material's maker.** `CampGoal._maker` goes and asks
-  `GreatWorkPanel.maker`. `GreatWorkPanel.seen` and `DraughtWords.offered` ask `Works.maker_of`
-  ("a built workshop makes it") instead of looping over the workshops themselves.
+  `GreatWorkPanel.maker`. `GreatWorkPanel.seen` asks `Works.maker_of` ("a built workshop makes it")
+  instead of looping over the workshops itself. `DraughtWords.offered` keeps its own loop: it runs
+  on every step of the simulation, it asks from the workshops' side (is any built one's output a
+  draught's price), and asking `Works.maker_of` once a draught measured ten times its cost with
+  nothing built (1.7 to 17 microseconds).
 - **R3. The coin's size is said once.** `HeroLooksMarks` holds it beside `COIN_INSET`;
   `board_note.gd` and `price_button.gd` read it.
 - **R4. Nothing on screen changes.** The tests of 270, 277, 281, 285, 326, 338, 340, 341 and 347
