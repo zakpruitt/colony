@@ -1,6 +1,7 @@
 extends "res://tests/support/side_path_fixture.gd"
 ## Acceptance tests for specs/312-skills-that-grow/spec.md, one per requirement.
-## R6 is tools/tests/godot/test_312_skills_rank_in_good_time.py's; R8 (the pages) the reviewer's.
+## R6 is in tools/tests/godot/test_328_the_game_by_the_hour.py, its kiln in
+## test_274_the_round_in_a_run.py there; R8 (the pages) is the reviewer's.
 
 const KNIGHT: int = 1
 const ROGUE: int = 2

@@ -1,6 +1,6 @@
 extends HudFixture
 ## Acceptance tests for specs/224-guardians-that-hold-the-way/spec.md, one per requirement. R6 is
-## tools/tests/godot/test_224_areas_take_time.py, with test_036's R6.
+## the table of hours in tools/tests/godot/test_328_the_game_by_the_hour.py, with test_036's R6.
 
 const SEED: int = 1
 const KING_STAGE: int = 5

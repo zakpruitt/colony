@@ -1,6 +1,6 @@
 extends MainFixture
 ## Acceptance tests for specs/298-guardians-with-a-move-of-their-own/spec.md, one per requirement.
-## R5 is tools/tests/godot/test_298_guardians_fall_when_they_did.py; R7 is the reviewer's.
+## R5 is in tools/tests/godot/test_328_the_game_by_the_hour.py; R7 is the reviewer's.
 
 const SIGNATURES: Dictionary[StringName, StringName] = {
 	&"slime_king": &"royal_slam",
