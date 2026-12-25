@@ -283,7 +283,7 @@ static func _add_pay_part(row: HBoxContainer, part_name: String) -> Label:
 	var part := HBoxContainer.new()
 	part.name = part_name
 	part.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	part.add_theme_constant_override(&"separation", PriceButton.ICON_GAP)
+	part.add_theme_constant_override(&"separation", PricePart.ICON_GAP)
 	row.add_child(part)
 	var picture := TextureRect.new()
 	picture.name = "Picture"
