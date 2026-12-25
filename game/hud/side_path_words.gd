@@ -62,13 +62,15 @@ static func opens(gate: GateDef) -> String:
 	return "opens %s" % many(gate)
 
 
-## What a cache paid, on one line: [code]Cache: +120 gold, +9 clay, 40 XP each[/code].
+## What a cache paid, on one line: [code]Cache: +120 gold, +9 clay, 40 XP each[/code];
+## no XP is not said.
 static func cache(pay: CacheReader.Pay) -> String:
 	var parts: PackedStringArray = ["+%s gold" % UiFormat.group_thousands(pay.gold)]
 	if pay.resource != &"":
 		var held: String = UiFormat.group_thousands(pay.resource_amount)
 		parts.append("+%s %s" % [held, ResourceIcon.named(pay.resource, pay.resource_amount)])
-	parts.append("%s XP each" % UiFormat.group_thousands(pay.xp_each))
+	if pay.xp_each > 0:
+		parts.append("%s XP each" % UiFormat.group_thousands(pay.xp_each))
 	return "Cache: " + ", ".join(parts)
 
 

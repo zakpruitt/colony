@@ -2642,7 +2642,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   for every number placed in the same frame). A blow with no clear step (or at the cap of 40) joins
   the newest number of its kind and colour over its target, clash or not (`FxText.crowded`); only one whose target has none is shown
   in no number, and `FightNumbers` counts those (`lost`) against every blow and heal it was asked to
-  number (`asked`), which `perf` reports as `"numbers"`. When six numbers are showing, new ordinary
+  number (`asked`), which `perf` reports as `"numbers"`. A number keeps the true
+  amount (`FxText.amount`) and writes it by `UiFormat.short_count`, as it appears and as it grows. When six numbers are showing, new ordinary
   numbers skip the opening pop and leave after 0.52 s. This is set before path placement. The beats of the loop (a level up, resting
   z's, the WIPED and stable banners, a revival's light, a guardian's coming and fall) are
   `LoopBeats`', which it makes and advances and which hears its own events. `LEVEL UP` and a

@@ -201,7 +201,7 @@ func test_r6_one_glowcap() -> void:
 	pay.gold = 10
 	pay.resource = &"glowcaps"
 	pay.resource_amount = 1
-	assert_string_contains(SidePathWords.cache(pay), "+1 glowcap,", "a cache's one glowcap")
+	assert_string_ends_with(SidePathWords.cache(pay), "+1 glowcap", "a cache's one glowcap")
 	var witch: HeroClassDef = null
 	for class_id: StringName in Content.hero_class_ids():
 		var def: HeroClassDef = Content.hero_class(class_id)
