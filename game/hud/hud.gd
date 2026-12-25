@@ -142,8 +142,8 @@ var _gold_text: String = ""
 var _gold_text_of: int = 0
 ## What the frame was last laid out from: each piece's size and visibility, and where the coin is.
 var _laid_from: ShownValues = ShownValues.new()
-## What the place's words were last made from, and those words: the area's name, the status line,
-## the road to stable's two parts and how far its bar has filled.
+## What the place's words were last made from, and those words: the area's name, the status line
+## and the road to stable's two parts.
 var _worded_from: ShownValues = ShownValues.new()
 var _area_text: String = ""
 var _status: String = ""
@@ -152,7 +152,11 @@ var _working: String = ""
 var _working_quest: QuestDef
 var _working_grade: int = 0
 var _road: PackedStringArray = PackedStringArray(["", ""])
+## What the road's fill was last worked out from, how far its line has filled, and the game seconds
+## its note counts, or -1.0 while it counts none.
+var _filled_from: ShownValues = ShownValues.new()
 var _road_filled: float = 0.0
+var _road_left: float = -1.0
 
 
 func _ready() -> void:
@@ -275,7 +279,6 @@ func advance(delta: float) -> void:
 		if frame != null:
 			frame.recovering = reviving
 			frame.recovery = recovery
-			frame.gold = _simulation.party.gold  # for its marker
 			frame.fighter = battle.combatant(hero.id) if fighting and battle != null else null
 			frame.refresh(hero, delta)
 			if stalled:
@@ -404,7 +407,7 @@ func _working_text(quest: QuestDef, grade: int) -> String:
 ## The road to stable: "Stable in m:ss" while the party must still hold
 ## this depth, "Further in m:ss" while auto-push counts down to the next, "Stable" otherwise, or
 ## "Holding" at a guardian, followed by what happens next (", then stage N",
-## ", staying on stage N", ", Orders (O) to go in").
+## ", staying on stage N", ", Orders (O) to go in"). Empty on a journey and while reviving.
 func stable_text() -> String:
 	var parts: PackedStringArray = _stable_parts()
 	return parts[0] if parts[1].is_empty() else "%s, %s" % [parts[0], parts[1]]
@@ -511,8 +514,8 @@ func _on_frame_clicked(hero_id: int) -> void:
 		hero_windows.toggle(hero_id)
 
 
-## The stage list: it hides itself on L and while the shop is open; a click
-## on a row asks for a target, which the target number shows at once, as the - and + buttons do.
+## The stage list: it hides itself on L, and windows are drawn over it; a click on a row asks for a
+## target, which the target number shows at once, as the - and + buttons do.
 func _build_ladder() -> void:
 	ladder = StageList.new()
 	add_piece(ladder)
@@ -637,12 +640,12 @@ func _advance_depth(delta: float) -> void:
 	_auto_on = expedition.auto_push
 	var emphasis: bool = _depth_emphasis > 0.0
 	var lift: float = 1.0 if _depth_emphasis > DEPTH_EMPHASIS_SECONDS - 0.15 else 0.0
-	if _place_changed():
+	if _follow_road() and _place_changed():
 		worded += 1
 		_area_text = PlaceText.area_name(expedition.place)
 		_status = status_text()
 		_road = _stable_parts()
-		_road_filled = stable_progress()
+		countdown.reason = HudFrame.road_reason(expedition)
 	place_panel.show_place(
 		_area_text,
 		_depth,
@@ -686,28 +689,62 @@ func _on_place_widened() -> void:
 	_match_column()
 
 
+## Works out how far the road's line has filled and the seconds its note counts, on a tick or a
+## command: they move with every tick, the words with few. False in a frame where neither came, when
+## nothing the place shows can have moved.
+func _follow_road() -> bool:
+	var e: Expedition = _simulation.expedition
+	_filled_from.begin()
+	_filled_from.see(_simulation.tick)
+	_filled_from.see(e.state)
+	_filled_from.see(e.depth)
+	_filled_from.see(e.target_depth)
+	_filled_from.see(e.last_stable_depth)
+	_filled_from.see(e.auto_push)
+	_filled_from.see(e.guardian_order)
+	_filled_from.see(e.stable_seconds)
+	if not _filled_from.changed():
+		return false
+	_road_filled = stable_progress()
+	_road_left = -1.0
+	if e.depth > e.last_stable_depth:
+		_road_left = e.seconds_to_stable()
+	elif _pushing():
+		_road_left = e.seconds_to_push()
+	return true
+
+
 ## True when anything the status line and the road to stable are made from has changed since they
-## were last worded: the simulation's tick (everything the simulation does moves on with it) and
-## what a command or a test changes between ticks.
+## were last worded. A count is seen by its whole real seconds and the party's health by its whole
+## percentage, as they are shown, and the tick not at all. Asked only when [method _follow_road]
+## says a tick or a command came: much of this is worked out to be seen.
 func _place_changed() -> bool:
 	var e: Expedition = _simulation.expedition
 	_worded_from.begin()
-	_worded_from.see(_simulation.tick)
 	_worded_from.see(e.state)
 	_worded_from.see(e.place)
 	_worded_from.see(e.area)
+	_worded_from.see(e.travel.journey_stage(e))
 	_worded_from.see(e.depth)
+	_worded_from.see(ClimbProgress.stage_to(e))
 	_worded_from.see(e.target_depth)
-	_worded_from.see(e.deepest_depth)
 	_worded_from.see(e.last_stable_depth)
 	_worded_from.see(e.auto_push)
 	_worded_from.see(e.guardian_order)
-	_worded_from.see(e.stable_seconds)
+	var holding: bool = e.is_holding()
+	_worded_from.see(holding)
+	var counts: bool = _road_left >= 0.0 and not holding and e.state != Expedition.State.REVIVING
+	_worded_from.see(ceili(GamePace.real(_road_left)) if counts else -1)
+	_worded_from.see(e.side_path)
+	_worded_from.see(e.work.quest())
+	_worded_from.see(e.work.grade())
+	_worded_from.see(e.last_wipe.is_out_of_time())
+	var resting: bool = e.state == Expedition.State.RESTING
+	_worded_from.see(_party_health_percent() if resting else -1)
 	_worded_from.see(e.battle != null)
 	_worded_from.see(_alive_monsters(e.battle))
-	for hero: Hero in _simulation.party.heroes:
-		_worded_from.see(hero.health)
-		_worded_from.see(hero.level)
+	var guardian: Combatant = CombatEffects.battle_guardian(_simulation)
+	_worded_from.see(guardian.def_id if guardian != null and guardian.is_alive() else &"")
 	return _worded_from.changed()
 
 
@@ -804,14 +841,12 @@ func _in_view(control: Control) -> Vector2:
 ## The road to stable's two parts: the note ("Stable in m:ss" while this depth is
 ## not yet stable, "Further in m:ss" while auto-push counts down to the next, "Stable", or
 ## "Holding" at a guardian) and what happens next at the target ("then stage N", "staying on
-## stage N", "Orders (O) to go in", or "").
+## stage N", "Orders (O) to go in", or ""). Both empty on a journey and while reviving.
 func _stable_parts() -> PackedStringArray:
 	var e: Expedition = _simulation.expedition
 	if e.is_holding():
 		return PackedStringArray(["Holding", HudFrame.holding_next()])
-	if e.state == Expedition.State.REVIVING:
-		return PackedStringArray(["Stable", ""])
-	if e.state == Expedition.State.JOURNEYING:
+	if e.state == Expedition.State.REVIVING or e.state == Expedition.State.JOURNEYING:
 		return PackedStringArray(["", ""])
 	var at_target: bool = e.depth == e.target_depth
 	var next: String = "then stage %d" % (e.depth + 1) if at_target and e.auto_push else ""
@@ -923,7 +958,11 @@ func _on_coin_collected(amount: int) -> void:
 	purse.landed()  # a stale coin comes in a catch-up, whose stall ends it this frame
 
 
+## The target [param by] stages further; nothing while none can be chosen
+## ([method DepthLadder.can_target]).
 func _step_target(by: int) -> void:
+	if not ladder.ladder.can_target(1):
+		return
 	_simulation.set_target_depth(_simulation.expedition.wanted_target + by)
 	_advance_depth(0.0)
 

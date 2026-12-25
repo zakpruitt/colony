@@ -325,9 +325,7 @@ func test_r3_the_countdown_is_the_plates_foot() -> void:
 		hud.advance(STEP)
 		assert_true(e.is_holding(), "%s: the party holds" % what)
 		_assert_note(main, "Holding", "%s, holding" % what)
-		assert_string_ends_with(
-			hud.frame_tip.text_for(countdown), " Orders (O) to go in.", "%s: holding" % what
-		)
+		assert_eq(hud.frame_tip.text_for(countdown), HudFrame.holding_tip(), "%s: holding" % what)
 		# What comes next is said nowhere on screen.
 		for label: Label in _shown_labels(hud.screen_frame):
 			assert_false(label.text.begins_with("then stage"), "%s: no next on screen" % what)
