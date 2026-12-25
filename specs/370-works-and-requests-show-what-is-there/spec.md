@@ -69,6 +69,7 @@ Glowcaps running out for the Apothecary once the party has moved on (a question 
 
 `game/ui/windows/works/`, `game/ui/windows/trader/trader_tab.gd`, `game/ui/windows/board/`,
 `game/ui/windows/camp/camp_waits.gd`, `game/ui/windows/camp/camp_readings.gd`,
+`game/ui/windows/camp/camp_workshop.gd` (the call that words the tooltip's state only),
 `game/ui/windows/camp/camp_tile.gd`, `sim/party/trader.gd` (the rename in Interfaces only), `tests/`, `docs/`,
 `specs/370-works-and-requests-show-what-is-there/`
 
