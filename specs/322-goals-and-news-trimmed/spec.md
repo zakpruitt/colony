@@ -18,7 +18,7 @@ journal and the away report say twice or say with nothing in it.
   stand after every goal the list had before spec 317, in that order. With a hero to train and an upgrade
   to buy, both of those show and neither skill goal does.
 - **R2. "Nobody carries" asks only what can be answered.** That goal shows only while two or more of the
-  four going down carry the same skill, so one of them could change without opening a new gap. With four
+  four going down have learned the same skill, so one of them could change without opening a new gap. With four
   different skills carried it never shows, however many quests were passed. A click on it opens one of
   the heroes who share a skill: the one whose class's natural skill is the missing one if that hero is
   among them, else the first of them. Its other rules stand (the count of quests passed that starts it,
