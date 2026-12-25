@@ -1,9 +1,9 @@
 # 348 — An action lands on someone
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 328, 344
-- **Pull request:** —
+- **Pull request:** [#353](https://github.com/zakpruitt/colony/pull/353)
 
 ## Intent
 
