@@ -51,7 +51,7 @@ static func _part_words(button: PriceButton) -> Array[String]:
 
 
 ## Where the digits of a line at [param line] ink: under its row of air, over its descenders.
-static func _inked(line: Rect2) -> Rect2:
+static func _digits_box(line: Rect2) -> Rect2:
 	return Rect2(line.position + Vector2.DOWN, Vector2(line.size.x, UiText.CAP_HEIGHT))
 
 
@@ -63,12 +63,14 @@ func _check_price_fits(button: PriceButton, what: String) -> void:
 	assert_true(inside.encloses(gold), "%s: '%s' at %s inside" % [what, button.text, gold])
 	assert_eq(button.places.size(), button.parts.size(), "%s: every part placed" % what)
 	for i: int in button.places.size():
-		var place: Rect2 = _inked(button.places[i])
+		var place: Rect2 = _digits_box(button.places[i])
 		var called: String = "%s: '%s' at %s" % [what, button.parts[i].words, place]
 		assert_true(inside.encloses(place), "%s inside %s" % [called, inside])
 		assert_gte(place.position.y, gold.end.y - UiText.DESCENT, "%s under the gold" % called)
 		for j: int in i:
-			assert_false(place.grow(1.0).intersects(_inked(button.places[j])), "%s clear" % called)
+			assert_false(
+				place.grow(1.0).intersects(_digits_box(button.places[j])), "%s clear" % called
+			)
 
 
 # --- R1 ------------------------------------------------------------------------
