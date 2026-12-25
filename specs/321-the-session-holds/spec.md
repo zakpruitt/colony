@@ -24,8 +24,9 @@ a sleep with the game open throws away more than it must.
   merged and written by one function, which writes a file beside the real one and renames it. A write cut
   short leaves the old file whole, and nothing one of them saved is lost by another's write.
 - **R5. The note at rest costs nothing.** While the defeat note shows and nothing it says has changed, a
-  frame works out no suggestion, words nothing and lays nothing out; a fade changes its alpha alone. The
-  value passed to the view and never read goes.
+  frame works out no suggestion, words nothing and lays nothing out; a fade changes its alpha or its
+  colours alone (it goes out by steps of colour, as the style bible has it), with no wording and no
+  layout. The value passed to the view and never read goes.
 - **R6. The report names the guardian that fell.** The away report's furthest guardian is the monster that
   was beaten, also when the party went on to another area in the same time away.
 
