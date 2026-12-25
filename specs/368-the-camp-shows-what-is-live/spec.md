@@ -1,9 +1,9 @@
 # 368 — The Camp shows what is live
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 336, 354, 356
-- **Pull request:** —
+- **Pull request:** [#368](https://github.com/zakpruitt/colony/pull/368)
 
 ## Intent
 
