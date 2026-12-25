@@ -161,3 +161,8 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   alone took the Whirls lost from 39 to 75 on seed 1 (the most in a row from 3 to 8) and from 18 to 24 on seed 2,
   for 3 more landed on each. The cure is where an action is begun from. Count what is wound up against what lands
   (`pending_action` on its `strike_tick`, then `Combatant.uses`) with and without the rule, all else the same.
+- **An ability's effects land in the data's order, but a push after every other** due on the same tick
+  (`BattleAbilities.use`): thrown first, everyone is out of the others' reach. An augment that adds a push can
+  stand anywhere in the tree. An effect that can do nothing (a widening with no radius, a burn under a second,
+  healing power on a class with none) is refused by the class's `validate()` (`DefChecks.idle_problems`), not the
+  ability's, as only the class knows its healing power.
