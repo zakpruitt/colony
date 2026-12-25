@@ -21,12 +21,13 @@ it refreshes. A player sees no difference.
 - **R2. A talent rule takes what it uses.** `TalentRules.points_at` loses the class it ignores, and
   with it `TalentPoints.last_paying_level`, `next_paying_level` and `most_points` take only what they
   use. If that leaves `TalentRules` a function that only forwards, its callers ask `AbilityTree`
-  and the pull request says so.
+  and the pull request says so. `TalentRules.level_pays` loses the class it ignores the same way
+  (its caller is `sim/expedition/bench_work.gd`).
 - **R3. The Tally keeps what it made.** An ability line's two labels and its bar are kept when the line
   is made; a refresh and `TallyText` read them, and neither searches the line with `find_children`.
 - **R4. The area at an index is asked, too.** `tally_window.gd` (on `AREA_CHANGED`) writes out "the id
-  of the area at this index"; it asks `AreaNews.area_at`, as the frame does. (The away replay's copy
-  stays: a file under `game/save/` does not reach into the HUD for it.)
+  of the area at this index"; it asks `AreaNews.area_at`, as the frame does. So does
+  `game/save/away_replay.gd` on `MASTERY_GAINED`, which already asks it on `AREA_CHANGED`.
 - **R5. Nothing the game does changes.** Every recorded state hash stands unedited, and the tests of
   the map, the talents and the Tally pass, changed only where they call a name whose arguments this
   spec changes; the pull request lists each.
@@ -56,7 +57,8 @@ first and seen to pass.
 ## Paths
 
 `sim/expedition/area_mastery.gd`, `sim/party/talent_rules.gd`, `sim/party/hero.gd`,
-`sim/talent_save.gd`, `game/ui/windows/area_map_window.gd`, `game/ui/windows/talent_points.gd`,
+`sim/talent_save.gd`, `sim/expedition/bench_work.gd` (the one call), `game/save/away_replay.gd` (the
+one lookup), `game/ui/windows/area_map_window.gd`, `game/ui/windows/talent_points.gd`,
 `game/ui/windows/hero_abilities_tab.gd`, `game/ui/windows/tally_window.gd`,
 `game/ui/windows/tally_text.gd`, `tests/`, `docs/`, `specs/344-a-rule-asked-of-its-owner/`
 
