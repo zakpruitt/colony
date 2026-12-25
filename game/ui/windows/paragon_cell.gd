@@ -30,8 +30,6 @@ var picture: TextureRect
 var name_label: Label
 ## The total the stat's ranks give.
 var total_label: Label
-## The same label as [member total_label], under a second name.
-var rank_label: Label
 ## The plate under the medallion's count, drawn between its picture and its digits.
 var count_plate: Control
 
@@ -64,7 +62,6 @@ func _init(training_id: StringName, index: int) -> void:
 	total_label = WindowText.label("Total", "", UiColours.SOFT)
 	total_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(total_label)
-	rank_label = total_label
 	size = Vector2(WIDTH, medallion.size.y + GAP + 2.0 * UiText.LINE_HEIGHT)
 	custom_minimum_size = size
 
@@ -113,12 +110,6 @@ func text() -> String:
 ## Starts the flash: a point just went in.
 func start_flash() -> void:
 	_flash = FLASH_SECONDS
-	_show_colour()
-
-
-## Stops the flash at once.
-func stop_flash() -> void:
-	_flash = 0.0
 	_show_colour()
 
 

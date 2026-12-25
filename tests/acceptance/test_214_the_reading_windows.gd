@@ -23,7 +23,7 @@ func _ui(colour_name: StringName) -> Color:
 
 ## What choice [param value] of [param order] means, as the panel words it.
 static func _meaning(order: int, value: int) -> String:
-	var said: String = OrdersPanel.LINES[order][value]
+	var said: String = OrdersPanel.sentence(order, value)
 	return said
 
 
@@ -217,7 +217,7 @@ func test_r2_the_orders() -> void:
 				assert_eq(button.look(), &"chosen", "%s: drawn chosen" % button.text)
 			# What every choice does is on its card, chosen or not; the chosen one is framed.
 			var card: OrdersPanel.OrderCard = button as OrdersPanel.OrderCard
-			var does: String = OrdersPanel.DOES[order][value]
+			var does: String = OrdersPanel.few_words[order][value]
 			assert_eq(card.does, does, "%s: what it does" % button.text)
 			var under: Rect2 = card.does_rect()
 			assert_true(Rect2(Vector2.ZERO, card.size).encloses(under), "%s: on it" % button.text)

@@ -558,9 +558,9 @@ func test_r7_orders_panel() -> void:
 	for choice: UiButton in orders.choice_buttons[1]:
 		guardian_texts.append(choice.text)
 	assert_eq(guardian_texts, ["Challenge", "Hold"] as Array[String], "the guardian orders")
-	assert_eq(orders.line(0), OrdersPanel.LINES[0][STEADY], "Steady explained")
+	assert_eq(orders.line(0), OrdersPanel.sentence(0, STEADY), "Steady explained")
 	assert_string_contains(orders.line(0), "60% health", "Steady's threshold")
-	assert_eq(orders.line(1), OrdersPanel.LINES[1][CHALLENGE], "Challenge explained")
+	assert_eq(orders.line(1), OrdersPanel.sentence(1, CHALLENGE), "Challenge explained")
 	assert_eq(orders.line_labels[0].text, OrdersPanel.ASKS[0], "the line says what it decides")
 	assert_eq(_lit_choice(0), STEADY, "Steady lit")
 	assert_eq(_lit_choice(1), CHALLENGE, "Challenge lit")
@@ -576,7 +576,7 @@ func test_r7_orders_panel() -> void:
 	orders.advance(0.0)
 	assert_eq(_sim.expedition.guardian_order, HOLD, "Hold reached the simulation")
 	assert_eq(_lit_choice(1), HOLD, "Hold lit")
-	assert_eq(orders.line(1), OrdersPanel.LINES[1][HOLD], "Hold explained")
+	assert_eq(orders.line(1), OrdersPanel.sentence(1, HOLD), "Hold explained")
 	orders.choose(0, CAUTIOUS)
 	_frame(1, 0.0)
 	assert_eq(_sim.expedition.pace, CAUTIOUS, "choose sends it too")
@@ -592,7 +592,7 @@ func test_r7_orders_panel() -> void:
 	_orders = loaded_orders
 	assert_eq(_lit_choice(0), BOLD, "a loaded save: Bold lit")
 	assert_eq(_lit_choice(1), HOLD, "and Hold")
-	assert_eq(loaded_orders.line(0), OrdersPanel.LINES[0][BOLD])
+	assert_eq(loaded_orders.line(0), OrdersPanel.sentence(0, BOLD))
 	_orders = orders
 
 	# The orders stay open beside the other panels and windows.

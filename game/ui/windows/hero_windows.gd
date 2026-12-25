@@ -363,12 +363,12 @@ func open_ids() -> Array[int]:
 
 
 ## Marks a gain the world just reported, through the layer's [UiMoment]: a node taken bursts on
-## its open tab and a banner names it ([method _on_node_taken]); a paragon point spent bursts
-## its medallion, with a banner every tenth rank; a microskill learned gets a banner, and a burst
-## of its slot and a flash of its name on its card while the hero's window is open on Hero; a
-## level or an upgrade flashes the stat values it changed on an open Hero tab; a cosmetic a
-## Looks page bought bursts its row there. Nothing starts for an event that may not animate: the
-## windows show the end state all the same.
+## its open tab and a banner names it ([method _on_node_taken]); a paragon point spent flashes its
+## cell and bursts the medallion on the open tab, with a banner every tenth rank; a microskill
+## learned gets a banner, and a burst of its slot and a flash of its name on its card while the
+## hero's window is open on Hero; a level or an upgrade flashes the stat values it changed on an
+## open Hero tab; a cosmetic a Looks page bought bursts its row there. Nothing starts for an event
+## that may not animate: the windows show the end state all the same.
 func _on_sim_event(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.HERO_FIELDED:
 		_follow_party()
@@ -389,14 +389,6 @@ func _on_sim_event(event: SimEvent) -> void:
 			_on_microskill(event, moment)
 	if event.kind in STAT_KINDS and moment.may_start(event):
 		_flash_stats(event)
-
-
-## Starts the flash of paragon stat [param index] in hero [param hero_id]'s window (a point just
-## went in).
-func flash_paragon(hero_id: int, index: int) -> void:
-	var shown: HeroWindow = window_of(hero_id)
-	if shown != null:
-		shown.points.flash_paragon(index)
 
 
 ## The tooltip of [param _hero]'s frame, the one place it is built: [code]Click for details[/code],
@@ -440,11 +432,14 @@ func _on_paragon(event: SimEvent, moment: UiMoment) -> void:
 	var ids: Array[StringName] = Content.training_ids()
 	if hero == null or event.target_id < 0 or event.target_id >= ids.size():
 		return
-	var shown: HeroWindow = _showing(event.source_id, HeroWindow.Page.TALENTS)
+	var shown: HeroWindow = window_of(event.source_id)
 	var cells: int = shown.points.paragon_cells.size() if shown != null else 0
 	if event.target_id < cells and moment.may_start(event):
-		shown.advance(0.0)  # the count up before it bursts
-		moment.burst(shown.points.paragon_cells[event.target_id].medallion, event)
+		var cell: ParagonCell = shown.points.paragon_cells[event.target_id]
+		cell.start_flash()  # whatever the window shows: the point may land after a tab is changed
+		if shown == _showing(event.source_id, HeroWindow.Page.TALENTS):
+			shown.advance(0.0)  # the count up before it bursts
+			moment.burst(cell.medallion, event)
 	var rank: int = event.amount
 	if rank > 0 and rank % PARAGON_BANNER_EVERY == 0:
 		var def: TrainingDef = Content.training(ids[event.target_id])

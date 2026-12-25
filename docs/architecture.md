@@ -514,7 +514,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   (`UiIcon.double_clicked`, after its `clicked`) is `HeroAbilitiesTab.learn_now`, no question. `HeroWindows.setup` is handed the world and connects its own `_on_sim_event` (to
   `World.listeners`, for the kinds it hears), which turns a
   recent `TALENT_TAKEN`, `PARAGON_SPENT` or `MICROSKILL_LEARNED` into a burst and a banner through
-  `UiMoment`.
+  `UiMoment`; a `PARAGON_SPENT` also starts its cell's flash there, and nothing else hears it for the windows.
 - **The Looks page** (spec 232, `HeroLooksPage`, `game/ui/windows/hero_looks_page.gd`; its words
   `HeroLooksWords`, which builds no node; what a row draws round its state, `HeroLooksMarks`). A hero window's third tab, `HeroWindow.looks_page`.
   Its figure (`HeroLooksPage.figure`) is a `CharacterSprite` the page owns, made the first time

@@ -2,8 +2,8 @@ class_name OrdersPanel
 extends WindowContent
 ## The party's orders: one row per order, its name bold in a column and what it decides beside it
 ## in [code]soft[/code], over a card per choice: a picture, the choice's name and what it does in a
-## few words ([constant DOES]), the one in force framed in [code]bone[/code] with its picture lit.
-## With the mouse on a choice the line over the row is that choice's full sentence, and back as
+## few words ([member few_words]), the one in force framed in [code]bone[/code] with its picture
+## lit. With the mouse on a choice the line over the row is that choice's full sentence, and back as
 ## the mouse leaves. A hairline parts two rows. Choices share the width equally, so a
 ## change lights a button and moves nothing. It is the content of the Orders window ([kbd]O[/kbd],
 ## its button on the button bar, or a click on a held guardian's goal); it never pauses the game.
@@ -24,12 +24,36 @@ const GUARDIAN_NAMES: Array[String] = ["Challenge", "Hold"]
 const SIDE_PATH_NAMES: Array[String] = ["Explore", "Press on"]
 ## Each order's choices, by order.
 const CHOICE_NAMES: Array[Array] = [PACE_NAMES, GUARDIAN_NAMES, SIDE_PATH_NAMES]
+## What each order decides, by order: the line over its row while the mouse is on none of its
+## choices.
+const ASKS: Array[String] = [
+	"When the party stops to rest.",
+	"What the party does when a guardian blocks its way.",
+	"Whether the party leaves the main path to open gates.",
+]
+const TITLE: String = "Party orders"
+## The width of an order's name column, and of the line explaining its choice, in UI pixels.
+const NAME_WIDTH: int = 72
+const LINE_WIDTH: int = 360
+## The pixels between a row's name, its choices and its line; between two choices; above and
+## below each hairline.
+const COLUMN_GAP: int = 8
+const CHOICE_GAP: int = 4
+const ROW_GAP: int = 3
+
 ## Each choice explained in one full sentence, by order then value: the line over its row.
-const LINES: Array[Array] = [
+static var sentences: Array[Array] = [
 	[
-		"Cautious: the party rests when any hero drops below 80% health.",
-		"Steady: the party rests when any hero drops below 60% health.",
-		"Bold: the party rests only when a hero drops below 40% health.",
+		_below(
+			"Cautious: the party rests when any hero drops below %d%% health.",
+			Expedition.Pace.CAUTIOUS
+		),
+		_below(
+			"Steady: the party rests when any hero drops below %d%% health.", Expedition.Pace.STEADY
+		),
+		_below(
+			"Bold: the party rests only when a hero drops below %d%% health.", Expedition.Pace.BOLD
+		),
 	],
 	[
 		"Challenge: the party fights each guardian that blocks its way.",
@@ -42,24 +66,30 @@ const LINES: Array[Array] = [
 ]
 ## What each choice does in a few words, by order then value: on its card, under its name, so
 ## every choice reads before it is chosen.
-const DOES: Array[Array] = [
-	["Rests below 80% health", "Rests below 60% health", "Rests below 40% health"],
+static var few_words: Array[Array] = [
+	[
+		_below("Rests below %d%% health", Expedition.Pace.CAUTIOUS),
+		_below("Rests below %d%% health", Expedition.Pace.STEADY),
+		_below("Rests below %d%% health", Expedition.Pace.BOLD)
+	],
 	["Fights them", "Keeps away"],
 	["Takes every side path", "Keeps to the main path"],
 ]
-## What each order decides, by order: the line over its row while the mouse is on none of its
-## choices.
-const ASKS: Array[String] = [
-	"When the party stops to rest.",
-	"What the party does when a guardian blocks its way.",
-	"Whether the party leaves the main path to open gates.",
-]
 ## Each choice's tooltip, by order then value: one plain sentence.
-const TIPS: Array[Array] = [
+static var _tips: Array[Array] = [
 	[
-		"Safest: the party rests when any hero drops below 80% health.",
-		"The usual: the party rests when any hero drops below 60% health.",
-		"Fastest but riskier: the party rests only when a hero drops below 40% health.",
+		_below(
+			"Safest: the party rests when any hero drops below %d%% health.",
+			Expedition.Pace.CAUTIOUS
+		),
+		_below(
+			"The usual: the party rests when any hero drops below %d%% health.",
+			Expedition.Pace.STEADY
+		),
+		_below(
+			"Fastest but riskier: the party rests only when a hero drops below %d%% health.",
+			Expedition.Pace.BOLD
+		),
 	],
 	[
 		"The party fights each guardian that blocks its way on.",
@@ -70,15 +100,6 @@ const TIPS: Array[Array] = [
 		"The party keeps to the main course and leaves every gate closed.",
 	],
 ]
-const TITLE: String = "Party orders"
-## The width of an order's name column, and of the line explaining its choice, in UI pixels.
-const NAME_WIDTH: int = 72
-const LINE_WIDTH: int = 360
-## The pixels between a row's name, its choices and its line; between two choices; above and
-## below each hairline.
-const COLUMN_GAP: int = 8
-const CHOICE_GAP: int = 4
-const ROW_GAP: int = 3
 
 ## A button per choice, by order then value, as [enum Expedition.Pace],
 ## [enum Expedition.GuardianOrder] and [enum Expedition.SidePaths] number them.
@@ -320,7 +341,7 @@ func setup(simulation: Simulation, tips: UiTip) -> void:
 		names.assign(CHOICE_NAMES[order])
 		var buttons: Array[UiButton] = []
 		for value: int in names.size():
-			var does: String = DOES[order][value]
+			var does: String = few_words[order][value]
 			var button := OrderCard.new(names[value], order, value, does)
 			button.name = names[value]
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -354,7 +375,7 @@ func advance(_delta: float) -> void:
 			(buttons[value] as UiButton).lit = value == shown
 		var text: String = ASKS[order]
 		if _pointed[order] >= 0:
-			text = LINES[order][_pointed[order]]
+			text = OrdersPanel.sentence(order, _pointed[order])
 		if line_labels[order].text != text:
 			line_labels[order].text = text
 
@@ -363,21 +384,19 @@ func advance(_delta: float) -> void:
 ## [constant PartyOrders.GUARDIANS] 1 or [constant PartyOrders.SIDE_PATHS] 2), as the panel
 ## shows it.
 func line(order: int) -> String:
-	if order < 0 or order >= LINES.size():
+	if order < 0 or order >= sentences.size():
 		return ""
-	var lines: Array = LINES[order]
 	var shown: int = _lit(order)
-	if shown < 0 or shown >= lines.size():
+	if shown < 0 or shown >= sentences[order].size():
 		return ""
-	var text: String = lines[shown]
-	return text
+	return OrdersPanel.sentence(order, shown)
 
 
 ## Sends [param value] for [param order] to the simulation, and lights it at once.
 func choose(order: int, value: int) -> void:
-	if _simulation == null or order < 0 or order >= LINES.size():
+	if _simulation == null or order < 0 or order >= sentences.size():
 		return
-	if value < 0 or value >= (LINES[order] as Array).size():
+	if value < 0 or value >= sentences[order].size():
 		return
 	_asked[order] = value
 	_asked_tick = _simulation.tick
@@ -391,9 +410,21 @@ func choose(order: int, value: int) -> void:
 	advance(0.0)
 
 
+## [param words] with the share of health below which a party at [param pace] rests put in, as a
+## whole percentage.
+static func _below(words: String, pace: Expedition.Pace) -> String:
+	return words % roundi(PartyOrders.rest_below(pace) * 100.0)
+
+
+## The sentence over its row that explains one choice.
+static func sentence(order: int, value: int) -> String:
+	var text: String = sentences[order][value]
+	return text
+
+
 ## The tooltip sentence of one choice.
 static func tip(order: int, value: int) -> String:
-	var text: String = TIPS[order][value]
+	var text: String = _tips[order][value]
 	return text
 
 

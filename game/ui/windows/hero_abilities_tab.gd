@@ -379,11 +379,6 @@ func spend_paragon(index: int, count: int = 1) -> void:
 	points.spend_paragon(index, count)
 
 
-## Starts the flash of the cell of stat position [param index] (a point just went in).
-func flash_paragon(index: int) -> void:
-	points.flash_paragon(index)
-
-
 # --- Reading and showing -------------------------------------------------------
 
 
@@ -506,7 +501,7 @@ func _standing(hero: Hero, node_id: StringName) -> String:
 		return "\n".join(PackedStringArray(needs))
 	if hero.talent_points() > 0:
 		return CLICK_TIP
-	if TalentRules.points_at(hero.def(), hero.level) >= TalentPoints.most_points(hero.def()):
+	if TalentPoints.earned_all(hero):
 		return "No points left"
 	return "No points: the next comes at level %d" % TalentPoints.next_paying_level(hero)
 
