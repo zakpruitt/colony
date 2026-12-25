@@ -70,6 +70,11 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   and keeps stays in the colourway of the first blow. `test_349`'s R2 plays three classes' looks in a
   tone nobody has and fails on any other colour: add a class to its `PLAYED` when you write its looks.
 
+- **An effect that shows what an ability does asks `ClassDrawers.held_by`, never `Content.ability`**: the
+  bare ability lacks everything its augments add, so what only an augment brings (every push in the
+  game) silently never shows, and a test that uses a stand-in with the effect built in passes. A push
+  sends no event either: read whom it threw as `AbilityEffects._dust_thrown` does.
+
 - **A monster's move with a look of its own is a file in `game/effects/monsters/`** and a row of
   `GuardianLooks.SCRIPTS`: extend `GuardianLook`, say what lands (`_land`), what it does to each hero
   struck (`_strike`) and what it leaves (`_leave`, `_hang`); the wind-up comes with it. Work out how far
