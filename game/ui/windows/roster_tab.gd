@@ -283,7 +283,8 @@ func _tip_cards() -> void:
 	if _tip == null:
 		return
 	for card: RosterCard in field_cards + bench_cards:
-		# Before the card it stands on: the first one attached under the mouse answers.
+		# The button stops the mouse, so over it the card's own tip does not answer: the button gives
+		# the card's words itself while it has none of its own.
 		var swapped: RosterCard = card
 		_tip.attach(card.swap_button, func() -> String: return _swap_tip(swapped))
 		var id: int = card.hero_id
