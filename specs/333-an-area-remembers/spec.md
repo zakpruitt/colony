@@ -3,7 +3,7 @@
 - **Status:** built, awaiting Zak: it changes the economy he approved
 - **Milestone:** Read back and made plain
 - **Depends on:** 049, 093, 297, 323
-- **Pull request:** —
+- **Pull request:** [#331](https://github.com/zakpruitt/colony/pull/331) (draft; not to be merged before Zak decides)
 
 ## Intent
 

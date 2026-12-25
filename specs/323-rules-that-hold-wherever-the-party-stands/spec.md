@@ -1,9 +1,9 @@
 # 323 — Rules that hold wherever the party stands
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 049, 093, 268, 271, 279, 297
-- **Pull request:** —
+- **Pull request:** [#321](https://github.com/zakpruitt/colony/pull/321)
 
 ## Intent
 
