@@ -184,9 +184,10 @@ def play_watched(script: Path, seed: int) -> dict:
     options = [f"--seed={seed}", f"--minutes={LONG_MINUTES}", *PLAYER]
     options = [option if "=" in option else f"{option}=true" for option in options]
     code, output = dev.godot(["-s", script.as_posix(), "--", *options], timeout=900)
+    dev.require_clean(code, output, "the watched run")
     told = dict(re.findall(r"^\[(sim|watch)\] (.*)$", output, re.MULTILINE))
-    if code != 0 or len(told) != 2 or "SCRIPT ERROR" in output:
-        raise AssertionError(f"the watched run failed (exit {code})\n{output}")
+    if len(told) != 2:
+        raise AssertionError(f"the watched run told only {sorted(told)}\n{output}")
     return {**json.loads(told["sim"]), "watch": json.loads(told["watch"])}
 
 
