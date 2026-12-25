@@ -167,6 +167,10 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   `GoalsView.MIN_WIDTH` (230): try a watch tile there, as a wider column hides words that meet. A
   workshop's recipe row, short of both inputs, has some 7 pixels to spare (`WorkshopRows.RECIPE_GAP`). A trip's
   line on a hero card folds after its comma past 251 pixels, as it is meant to.
+  The Heroes tab with its sending panel open has 3 pixels to spare at 960x540 (193 of 196) when the other
+  three at Camp are out: every trip line folds, and each row of cards grows by 9. A line more in
+  `TripPanel` goes beside one already there (its heading shares the area buttons' line), and is tried with heroes
+  out, not only at rest.
   Words an upgrade or a draught gives go inside a sentence through `UiFormat.lower_first`, never
   `to_lower()`, which writes `xp`.
 - **A goal about something new** goes in a small class `Goals` asks (`CampGoal`, `SkillGoals`), handing it a
