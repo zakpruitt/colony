@@ -160,6 +160,10 @@ func test_r2_an_augment_that_widens_nothing_is_refused() -> void:
 	var ability: AbilityDef = Content.ability(FourAbilityClass.FIRST)
 	ability.augments[1].widens = 1.0
 	_assert_refused(made, ["test_strike.b", "widens"])
+	for lands: String in ["TARGET", "SELF", "NEAREST_ENEMY"]:
+		var does: String = "HEAL" if lands == "SELF" else "DAMAGE"
+		ability.effects[0] = _fx(does, lands, BY_HEALTH.merged({"radius": 1.0}))
+		_assert_refused(made, ["test_strike.b", "widens"])
 	ability.effects[0].lands = AbilityEffect.Lands.AROUND_TARGET
 	ability.effects[0].radius = 1.0
 	assert_eq(made.validate(), PackedStringArray(), "a radius to widen")

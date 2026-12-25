@@ -10,6 +10,13 @@ const _BY_THE_SECOND: Array[AbilityEffect.Status] = [
 	AbilityEffect.Status.MENDING,
 	AbilityEffect.Status.CHILLED,
 ]
+## Where an effect may land that reaches as far as its radius; the others land on one fighter.
+const _BY_RADIUS: Array[AbilityEffect.Lands] = [
+	AbilityEffect.Lands.AROUND_TARGET,
+	AbilityEffect.Lands.ALLIES,
+	AbilityEffect.Lands.ENEMIES,
+	AbilityEffect.Lands.GROUND,
+]
 
 
 ## Problems with a definition's id, display name and, when [param text_field] is not empty, the
@@ -82,15 +89,15 @@ static func idle_problems(ability: AbilityDef, heal_power: int) -> PackedStringA
 			continue
 		var where: String = "augment %s.%s" % [ability.id, augment.id]
 		if augment.widens > 0.0 and not _has_radius(ability, augment):
-			problems.append("%s: widens %s, but nothing has a radius" % [where, augment.widens])
+			problems.append("%s: widens %s, but no radius counts" % [where, augment.widens])
 		for i: int in augment.adds.size():
 			var added: String = "%s: adds[%d]" % [where, i]
 			problems.append_array(_idle_effect(augment.adds[i], added, heal_power))
 	return problems
 
 
-## True if [param ability] has an effect with a radius once [param augment] and those it needs are
-## taken.
+## True if [param ability] has an effect that reaches by a radius once [param augment] and those
+## it needs are taken.
 static func _has_radius(ability: AbilityDef, augment: AugmentDef) -> bool:
 	var taken: Array[StringName] = []
 	var step: AugmentDef = augment
@@ -98,7 +105,7 @@ static func _has_radius(ability: AbilityDef, augment: AugmentDef) -> bool:
 		taken.append(step.id)
 		step = ability.augment(step.needs)
 	for effect: AbilityEffect in ability.augmented(taken).effects:
-		if effect != null and effect.radius > 0.0:
+		if effect != null and effect.radius > 0.0 and effect.lands in _BY_RADIUS:
 			return true
 	return false
 
