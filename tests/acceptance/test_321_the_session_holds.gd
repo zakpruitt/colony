@@ -33,7 +33,9 @@ func _awake(main: Main) -> int:
 	main.caught_up.connect(
 		func(_report: AwayReport) -> void: ended.append(main.simulation.tick), CONNECT_ONE_SHOT
 	)
-	await wait_until(func() -> bool: return not main.is_catching_up(), 60.0, "the bar fills")
+	# A short time away can fit in one slice. Waiting after it has ended lets a frame be played live.
+	if main.is_catching_up():
+		await wait_until(func() -> bool: return not main.is_catching_up(), 60.0, "the bar fills")
 	main.driver.set_process(false)
 	main.world.set_process(false)
 	main.effects.set_process(false)
