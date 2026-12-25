@@ -1,9 +1,9 @@
 # 318 — One row to find your way
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** The Camp, plain to read
 - **Depends on:** 276, 278, 283, 284, 285, 286, 287
-- **Pull request:** —
+- **Pull request:** [#325](https://github.com/zakpruitt/colony/pull/325)
 
 ## Intent
 
