@@ -129,6 +129,9 @@ func _assert_words_fit(
 func test_r1_a_goal_for_what_the_party_goes_without() -> void:
 	_make_hud(_learned(), true, Vector2i.ZERO, true)
 	var goals: Goals = _hud.goals
+	# Two on one skill, or none could change (spec 322 R2).
+	_sim.set_skill(hero_of_class(&"mage").id, hero_of_class(&"knight").skill)
+	_hud.advance(STEP)
 	assert_eq(_starting("Nobody"), -1, "nothing passed, no such goal")
 
 	# Two passes are not enough, a third is: a fine one counts as one.
@@ -240,9 +243,7 @@ func test_r2_a_goal_for_the_next_rank() -> void:
 	assert_true(goals.is_finished(place), "with its tick")
 	assert_gt(goals.flash(place), 0.0, "flashing")
 	assert_eq(goals.progress(place), 1.0, "its bar full")
-	assert_signal_emitted_with_parameters(
-		goals, "goal_finished", ["Goal: Mender reached Apprentice"]
-	)
+	assert_signal_emitted_with_parameters(goals, "goal_finished", ["Mender reached Apprentice"])
 	_hud.advance(Goals.CELEBRATE_SECONDS + 0.1)
 	assert_eq(_line("Lockpicker: 3 more to Apprentice"), place, "then the next")
 	# From one rank to the next, the bar starts again.
@@ -385,7 +386,9 @@ func test_r5_it_fits() -> void:
 		var what: String = "%dx%d" % [room.x, room.y]
 		var whole := Rect2(Vector2.ZERO, Vector2(room))
 
-		# The goals: three at most, in order, the longest words of each.
+		# The goals: three at most, in order, the longest words of each. Two on one skill, or none
+		# could change (spec 322 R2).
+		_sim.set_skill(hero_of_class(&"rogue").id, hero_of_class(&"knight").skill)
 		for i: int in 11:
 			_tell_and_step(_passed(&"trapspotter", PLAIN))
 		_tell_and_step(_passed(&"trapspotter", GRAND))
@@ -399,8 +402,8 @@ func test_r5_it_fits() -> void:
 			return
 		for i: int in kinds.size():
 			assert_eq(_hud.goals.goal_at(i).kind, kinds[i], "%s: goal %d" % [what, i])
-		assert_eq(_hud.goals.lines()[1], NEEDS % ["Trapspotter", 12, "s"], what)
-		assert_eq(_hud.goals.lines()[2], "Runereader: 3 more to Apprentice", what)
+		assert_eq(_hud.goals.lines()[1], "Runereader: 3 more to Apprentice", what)
+		assert_eq(_hud.goals.lines()[2], NEEDS % ["Trapspotter", 12, "s"], what)
 		var plate: Rect2 = _hud.goals_view.get_global_rect()
 		assert_true(whole.encloses(plate), "%s: the goals %s" % [what, plate])
 		assert_false(plate.intersects(_hud.ladder.get_global_rect()), "%s: the stage list" % what)

@@ -9,16 +9,17 @@ extends Node
 ## never the simulation's tick alone) it reads the simulation and lists the first
 ## [constant MOST] goals that apply, in this order: beating the next guardian (when its depth is
 ## within [constant GUARDIAN_WITHIN] of the deepest depth and it has never been beaten), reaching
-## the next depth, spending a hero's talent points, the skill the party keeps passing quests for
-## ([method SkillGoals.missing]), the microskill nearest to being learned (or, once the party has
-## passed a gate on its stage for want of one a hero will learn, that one, with what it opens;
-## once every hero going down has learned its own, the skill nearest its next rank,
-## [method SkillGoals.next_rank]),
-## training a hero (spending its paragon points), and buying an upgrade. The next thing to build at
-## the Camp ([CampGoal]) stands after the depth once it can be paid for, else last. A shown goal
+## the next depth, spending a hero's talent points, the microskill nearest to being learned (or,
+## once the party has passed a gate on its stage for want of one a hero will learn, that one, with
+## what it opens), training a hero (spending its paragon points), and buying an upgrade. The next
+## thing to build at the Camp ([CampGoal]) stands after the depth once it can be paid for, else
+## after the upgrade. Last, as they nearly always apply, come the skill nearest its next rank, once
+## every hero going down has learned its own ([method SkillGoals.next_rank]), and the skill the
+## party keeps passing quests for ([method SkillGoals.missing]). A shown goal
 ## that is achieved (the guardian slain, the depth reached, the microskill learned or its rank
 ## reached) flashes,
-## shows a tick for [constant CELEBRATE_SECONDS], writes a line in the journal and emits
+## shows a tick for [constant CELEBRATE_SECONDS], writes a line in the journal (but for a rank,
+## which the journal tells itself) and emits
 ## [signal goal_finished]; then the next goal takes its place. A goal achieved in a frame that
 ## brought old events ([method World.is_recent]: after a stall or time away) is replaced quietly.
 ##
@@ -139,12 +140,13 @@ func setup(
 
 
 ## Reads the goals from the simulation, celebrates a shown goal just achieved, runs the
-## celebrations on by [param delta] seconds. Called every frame by the HUD; does nothing while
-## nothing it reads changed, no goal celebrates and no old event came. Tests call it.
+## celebrations on by [param delta] seconds. Called every frame by the HUD; reads nothing again
+## while nothing it reads changed, no celebration ends and no old event came. Tests call it.
 func advance(delta: float) -> void:
 	if _simulation == null:
 		return
-	if not _read_from_changed() and not _celebrating() and not _stale:
+	if not _read_from_changed() and not _celebration_ends(delta) and not _stale:
+		_run_celebrations(delta)
 		_follow_count()
 		return
 	var current: Array[Goal] = applicable()
@@ -158,8 +160,7 @@ func advance(delta: float) -> void:
 	for i: int in _shown.size():
 		var goal: Goal = _shown[i]
 		if goal.celebrate > 0.0:
-			goal.celebrate -= delta
-			goal.flash = maxf(goal.flash - delta, 0.0)
+			goal.run_on(delta)
 			if goal.celebrate > 0.0:
 				celebrating[i] = goal
 			continue
@@ -347,14 +348,9 @@ func applicable() -> Array[Goal]:
 	var talent: Goal = _talent_goal()
 	if talent != null:
 		found.append(talent)
-	var missing: Goal = _skills.missing()
-	if missing != null:
-		found.append(missing)
-	var skill: Goal = _microskill_goal()
-	if skill == null:
-		skill = _skills.next_rank()
-	if skill != null:
-		found.append(skill)
+	var learning: Goal = _microskill_goal()
+	if learning != null:
+		found.append(learning)
 	var gold: int = _simulation.party.gold
 	_watch_guardian()
 	var in_training: Hero = trainee(_simulation.party)
@@ -385,6 +381,12 @@ func applicable() -> Array[Goal]:
 		)
 	if camp != null and not CampGoal.is_payable(camp):
 		found.append(camp)
+	var rank: Goal = _skills.next_rank() if learning == null else null
+	if rank != null:
+		found.append(rank)
+	var missing: Goal = _skills.missing()
+	if missing != null:
+		found.append(missing)
 	return found
 
 
@@ -763,12 +765,25 @@ func _read_from_changed() -> bool:
 	return _read_from.changed()
 
 
-## True while a shown goal shows its tick.
-func _celebrating() -> bool:
+## True when a shown goal's tick runs out within [param delta] seconds.
+func _celebration_ends(delta: float) -> bool:
 	for goal: Goal in _shown:
-		if goal.celebrate > 0.0:
+		if goal.celebrate > 0.0 and goal.celebrate <= delta:
 			return true
 	return false
+
+
+## Runs the celebrations on by [param delta] seconds with no goal read again; the view is told
+## only when a row's flash changes.
+func _run_celebrations(delta: float) -> void:
+	var turned: bool = false
+	for goal: Goal in _shown:
+		if goal.celebrate > 0.0:
+			var half: int = goal.flash_half()
+			goal.run_on(delta)
+			turned = turned or goal.flash_half() != half
+	if turned:
+		refreshed.emit()
 
 
 # --- Reacting and showing --------------------------------------------------------
@@ -788,9 +803,10 @@ func _on_sim_event(event: SimEvent) -> void:
 			_opens.clear()
 
 
-## Writes [param goal]'s line in the journal and tells the listeners.
+## Writes [param goal]'s line in the journal, unless it is a skill's rank, whose own event the
+## journal writes, and tells the listeners.
 func _finish(goal: Goal) -> void:
-	if _journal != null:
+	if _journal != null and goal.skill == &"":
 		_journal.write(goal.done)
 	goal_finished.emit(goal.done)
 
@@ -851,3 +867,12 @@ class Goal:
 		progress = progress_in
 		detail = detail_in
 		hint = hint_in
+
+	## Runs its celebration on by [param delta] seconds.
+	func run_on(delta: float) -> void:
+		celebrate -= delta
+		flash = maxf(flash - delta, 0.0)
+
+	## Which half of its flash it is in: 2 bright, 1 dim, 0 still.
+	func flash_half() -> int:
+		return ceili(flash / (Goals.FLASH_SECONDS / 2.0))

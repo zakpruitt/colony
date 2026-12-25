@@ -451,7 +451,7 @@ func _sentence(event: SimEvent) -> String:
 		SimEvent.Kind.SKILL_RANKED:
 			var ranked: MicroskillDef = _microskill(event.target_id)
 			if ranked != null:
-				sentence = "%s is now rank %d" % [ranked.display_name, event.amount]
+				sentence = SkillGoals.reached(ranked.id, event.amount)
 		SimEvent.Kind.QUEST_DONE, SimEvent.Kind.QUEST_MISSED:
 			sentence = _quest_sentence(event)
 		SimEvent.Kind.GATE_OPENED, SimEvent.Kind.GATE_SEALED:

@@ -35,8 +35,9 @@ func observe(event: SimEvent) -> void:
 
 
 ## The goal for the skill the party goes without that it passed the most for
-## ([constant COUNTS_AS]), once that is [constant PASSES]; else null. Forgets the count of every
-## skill a hero going down holds.
+## ([constant COUNTS_AS]), once that is [constant PASSES]; else null, as when no two heroes going
+## down hold the same skill: one could then take it up only by leaving another out. Forgets the
+## count of every skill a hero going down holds.
 func missing() -> Goals.Goal:
 	var best: StringName = &""
 	var most: int = PASSES - 1
@@ -49,7 +50,7 @@ func missing() -> Goals.Goal:
 		if weight > most:
 			most = weight
 			best = id
-	if best == &"":
+	if best == &"" or not _one_is_spare():
 		return null
 	var skill: String = Content.microskill(best).display_name
 	var grand: int = _count(best, QuestDef.Size.GRAND)
@@ -101,7 +102,7 @@ func next_rank() -> Goals.Goal:
 	goal.hero_id = best.id
 	goal.target = rank + 1
 	goal.met = reached(best.skill, rank + 1)
-	goal.done = "Goal: %s" % goal.met
+	goal.done = goal.met
 	return goal
 
 
@@ -125,6 +126,16 @@ func _holder(skill: StringName) -> Hero:
 		if hero.skill == skill:
 			return hero
 	return null
+
+
+## True when two heroes going down hold the same skill.
+func _one_is_spare() -> bool:
+	var held: Dictionary[StringName, bool] = {}
+	for hero: Hero in _simulation.party.heroes:
+		if held.has(hero.skill):
+			return true
+		held[hero.skill] = true
+	return false
 
 
 ## The hero going down whose class's natural skill is [param skill], or the first.
