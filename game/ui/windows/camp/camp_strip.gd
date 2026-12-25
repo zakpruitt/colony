@@ -8,18 +8,11 @@ extends HBoxContainer
 ## [method refresh], called every frame the tab shows, words a tile only when what it says
 ## changed; a countdown is seen by the real minute and a bar by the pixel.
 
-## The Camp is asked, from outside it, for what a tile of the frame's [CampWatch] speaks of:
-## [param tile_id] is a work's id, [constant DRAUGHT], [constant GATHERING], [constant BOARD] or
-## [constant CampReadings.TRADER]. [constant BEACON] there is the one tile the great works share.
-@warning_ignore("unused_signal")
-signal picked(tile_id: StringName)
 ## The tile of work [param work_id] was clicked.
 signal chose(work_id: StringName)
 
 const DRAUGHT: StringName = DraughtsPanel.ID
 const BEACON: StringName = CampBeacon.BEACON
-const GATHERING: StringName = &"gathering"
-const BOARD: StringName = &"board"
 const GAP: int = 4
 const CLOSED: String = "Closed"
 
@@ -40,7 +33,7 @@ func _init() -> void:
 ## Call once: a tile for each of [param works], together as wide as [param width]. A tile keeps
 ## its width however many show.
 func setup(simulation: Simulation, works: Array[StringName], width: float) -> void:
-	_readings = CampReadings.new(simulation, true)
+	_readings = CampReadings.new(simulation)
 	var wide: float = floorf((width - GAP * (works.size() - 1)) / works.size())
 	for id: StringName in works:
 		var tile := CampTile.new(id, CampReadings.name_of(id), CampIcons.picture(id))

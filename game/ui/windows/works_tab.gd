@@ -42,7 +42,7 @@ func _init() -> void:
 ## fresh by [param world]'s clock (null: every one is).
 func setup(simulation: Simulation, world: World, width: float) -> void:
 	_simulation = simulation
-	fit_width(width)
+	custom_minimum_size.x = width
 	var scroll := get_parent() as ScrollContainer
 	if scroll != null:
 		scroll.resized.connect(_fit_panels.bind(scroll))
@@ -108,12 +108,6 @@ func refresh() -> void:
 		changed = (panel as GreatWorkPanel).refresh()
 	if changed:
 		worded += 1
-
-
-## Lays the tab out across [param width] UI pixels.
-func fit_width(width: float) -> void:
-	if custom_minimum_size.x != width:
-		custom_minimum_size.x = width
 
 
 ## Runs the workshops' and the draughts' flashes and rolls on by [param delta] seconds. Called

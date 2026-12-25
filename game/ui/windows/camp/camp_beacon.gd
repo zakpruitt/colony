@@ -5,7 +5,6 @@ extends CampGreatWork
 ## tower, carrying the lamp's glow, which swells and eases with it. The scene stands this before
 ## its tents, fire and figures, so the beam is over the sky and under them.
 
-const SHEET: StringName = &"res://assets/sprites/props/camp_beacon.png"
 const BEACON: StringName = &"beacon"
 ## Its lamp, in sprite pixels from its spot.
 const LAMP: Vector2 = Vector2(0, -34)

@@ -106,7 +106,7 @@ func test_r1_the_camp() -> void:
 	var sim: Simulation = main.simulation
 	_frame(main, 0)
 	main.hud.camp_watch.refresh()
-	for id: StringName in [KILN, APOTHECARY, CampStrip.GATHERING, CampReadings.TRADER]:
+	for id: StringName in [KILN, APOTHECARY, CampReadings.GATHERING, CampReadings.TRADER]:
 		assert_eq(main.hud.camp_watch.tile_of(id).value.text, LEFT_WORDS, "the watch: %s" % id)
 	assert_eq(main.hud.draught_mark.time_label.text, LEFT_WORDS, "the place plate")
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.WORKS)
@@ -357,7 +357,7 @@ func test_r4_maximum_health_is_one_stat() -> void:
 
 func test_r5_requests_hang_on_the_notice_board() -> void:
 	var main: Main = _all_running(ROOM_LARGE, HOUR)
-	var tile: CampTile = main.hud.camp_watch.tile_of(CampStrip.BOARD)
+	var tile: CampTile = main.hud.camp_watch.tile_of(CampReadings.BOARD)
 	assert_eq(tile.title.text, "Requests")
 	assert_has(CampTabs.NAMES, tile.title.text, "as the tab")
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.REQUESTS)

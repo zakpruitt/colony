@@ -117,7 +117,7 @@ static func row_of(workshop_id: StringName) -> Row:
 	var row := Row.new()
 	match workshop_id:
 		KILN:
-			row.sheet = CampKiln.SHEET
+			row.sheet = &"res://assets/sprites/props/camp_kiln.png"
 			row.looks = "kiln"
 			row.lit = &"door_lit"
 			row.rises = [&"smoke_0", &"smoke_1", &"smoke_2", &"smoke_3"]

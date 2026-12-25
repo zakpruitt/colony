@@ -151,7 +151,7 @@ func test_r3_said_once() -> void:
 	sim.party.gold = 0
 	main.hud.goals.advance(0.0)
 	tiles.refresh()
-	assert_false(tiles.tile_of(BEACON).visible, "nor a great work's")
+	assert_false(tiles.tile_of(CampReadings.GREAT_WORK).visible, "nor a great work's")
 
 
 func test_r4_a_click() -> void:

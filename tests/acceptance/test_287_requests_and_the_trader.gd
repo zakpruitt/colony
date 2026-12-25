@@ -31,7 +31,7 @@ func test_r1_six_tabs() -> void:
 	for opens: Callable in [
 		shop.campsite.board.picked.emit,
 		shop.campsite.trader.picked.emit,
-		shop.strip.picked.emit.bind(CampStrip.BOARD),
+		shop.show_thing.bind(CampReadings.BOARD),
 		main.hud.camp_watch.picked.emit.bind(CampReadings.TRADER),
 	]:
 		shop.set_page(ShopWindow.Page.UPGRADES)

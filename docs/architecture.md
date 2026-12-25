@@ -642,7 +642,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   is moved or the room changes (`WindowContent._follow_room`), on a change of tab and as the cards
   change. Its default place is `WindowBook.top_right`; it may cover the goals, the stage list, the
   map and the tally. Number keys and `buy_row` buy from the shelf showing. The Heroes, Pets and
-  Works tabs are laid out across the width by their `fit_width`.
+  Works tabs are given their width once, by `setup`.
   Cards tint the landscape behind the portrait and show a recruit's artifact and arrival level; a
   recruit's price is its button (`RosterCard.recruit_button`, a `PriceButton`). A swap's instruction
   (`RosterTab.choosing_line`) moves into the heading row of the group to choose from. `RosterTab._fit_gaps`
@@ -686,7 +686,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   the figures; it has no size and takes no click itself. It holds a `Sprite2D` per upgrade
   (`things`, the palisade `colony_rampart` first, behind the rest) at `CampSpots`'
   `thing_<upgrade id>`, its texture a part `<id>_1` to `_3` of `props/camp_things.png` chosen by
-  `look_of(rank, max_rank)`, hidden at rank 0, and a box `Control` over each look's opaque pixels
+  `CampRank.look_of(rank, max_rank)`, hidden at rank 0, and a box `Control` over each look's opaque pixels
   (`rect_of`) that tips the upgrade's name and rank and says `thing_picked` (`ShopWindow` shows the
   row's tab and scrolls to it, deferred, as the tab was hidden). `refresh`, from the scene's, sets a
   texture only when a rank changed the look (`textured` counts them); `advance`, from the scene's,
@@ -702,7 +702,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   between workshops is its row of `CampWorkshop.row_of`: its sheet and the parts on it (the looks
   `<id>_1` to `_4`, the lit part, four rising frames, three marks), `rise_drop` by look, the
   `mouth` a puff grows about, the room it keeps, its keeper's sheet, level, step and tip words, and
-  its spot; a new workshop is a sheet, a keeper and a row. `CampKiln` only names the kiln's sheet;
+  its spot; a new workshop is a sheet, a keeper and a row;
   the ids are `CampWorkshop.KILN` and `APOTHECARY`. Its sprites (`body`, the `finish` marks, the lit `door`, the rising `smoke` and a `puff`)
   are children of one `Node2D` at its spot, at the scene's scale, each a part drawn on one canvas
   pivoted at the spot: the kiln's `props/camp_kiln.png` (48x40, its smoke drawn on look 4's
@@ -816,11 +816,13 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   one beaten while the Camp is open (no listener: `refresh` sees the change; the first refresh after
   `opened` does not swell).
   `ShopWindow.strip` (`CampStrip`) is the Works tab's own row: a `CampTile` a work, the chosen one's lit.
-  Its `picked` is not a tile's: the HUD emits it for the frame's watch, and it opens the Camp at that thing.
+  From outside, the Camp is asked for a thing by one call, `ShopWindow.show_thing(id)`: a work's id, or `CampReadings`'
+  `GATHERING`, `BOARD` or `TRADER`. `Hud` makes it, with the Camp open, for a click on the frame's watch or on a row
+  of the away report. An id means one thing: a great work's opens that great work.
   `CampRoundButton` (`CampTabs.round_button`) shows `CampRound`, which notes a trip as it is collected (the simulation
   forgets it) so its hero can be sent there again; `RosterTab.trips` is the same one. Every share
-  comes from `CampProgress`. On the watch the great works share a tile, and
-  `CampReadings.great_work` picks which one it speaks of and opens. In the scene
+  comes from `CampProgress`. On the watch the great works share a tile
+  (`CampReadings.GREAT_WORK`); `CampReadings.spoken_of` says which one it speaks of, and a click asks for that one. In the scene
   `CampBars` stands the bars, wordless, at the feet of what they measure, and `CampRankPlate` shows `CampRank`, worked out four times a second at most. `CampRank` is the sim's (`sim/party/`): the `Simulation` counts the camp every ten seconds of game time and on loading a save, and hands what the rank gives to `Upgrades.standing`, a factor of its own in `xp_of`. No save holds it. `CampLight`, the scene's first child, is its light: `refresh` lists a `Light` for each thing that burns now, and two shaders share them (`camp_light.gdshaderinc`): `camp_glow` adds the pools and the Beacon's beam over the backdrop, `camp_rim`, worn by everything built (`wear`), lights the edges that face them. The shaders are told at each flicker (seven a second), when the camp is looked along and when the window moves; `WorkPicture` wears the same rim over a pool of its own.
   What a tile says is worded by `CampReadings`, for the row and for `Hud.camp_watch` (`CampWatch`),
   the frame's plate of what runs, which looks at nothing while it is hidden. A tile whose words

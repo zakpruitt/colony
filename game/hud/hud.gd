@@ -576,7 +576,7 @@ func _on_watch_picked(id: StringName) -> void:
 		return
 	windows.open_window(ShopWindow.ID)
 	_advance_shop(0.0)
-	shop.strip.picked.emit(id)
+	shop.show_thing(id)
 
 
 func _mark_frames() -> void:

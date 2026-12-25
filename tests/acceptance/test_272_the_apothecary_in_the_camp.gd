@@ -55,7 +55,7 @@ func test_r1_one_class_for_a_workshop() -> void:
 		main.free()
 		return
 	assert_same(scene.kiln, kiln, "the scene's kiln is its workshop kiln")
-	var sheet: PixelSheet = PixelSheet.load_sheet(String(CampKiln.SHEET))
+	var sheet: PixelSheet = _workshop_sheet(KILN)
 	assert_eq(kiln.body.texture, sheet.part(&"kiln_3"), "the kiln's look")
 	assert_true(kiln.door.is_visible_in_tree(), "its lit door")
 	assert_true(kiln.smoke.is_visible_in_tree(), "its smoke")

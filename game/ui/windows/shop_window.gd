@@ -239,7 +239,6 @@ func setup(simulation: Simulation, world: World) -> void:
 	works.setup(simulation, world, WIDE)
 	works.tile_chose.connect(_look_to)
 	strip = works.strip
-	strip.picked.connect(_on_tile_picked)
 	requests_scroll = _scroll("RequestsScroll")
 	var asked := VBoxContainer.new()
 	asked.name = "Requests"
@@ -286,6 +285,29 @@ static func _tab_of(id: StringName) -> Page:
 	if Content.upgrade(id).shelf == UpgradeDef.Shelf.COLONY:
 		return Page.COLONY
 	return Page.UPGRADES
+
+
+## Shows the tab of the thing called [param id] and its place in the camp: a work's id (the
+## draughts' too), [constant CampReadings.GATHERING] with the fire, [constant CampReadings.BOARD]
+## or [constant CampReadings.TRADER]. A work not offered yet shows the one that brings it.
+func show_thing(id: StringName) -> void:
+	match id:
+		CampReadings.GATHERING:
+			set_page(Page.HEROES)
+			campsite.pan_to(0.0)
+		CampReadings.BOARD:
+			_on_tab_pressed(Page.REQUESTS)
+		CampReadings.TRADER:
+			set_page(Page.REQUESTS)
+			if _simulation.trader.is_here():
+				campsite.show_spot(CampTrader.SPOT)
+		_:
+			var work: StringName = id
+			if not works.works_offered().has(id):
+				var beacon: bool = id == CampBeacon.BEACON
+				work = CampWorkshop.KILN if beacon else CampWorkshop.APOTHECARY
+			show_work(work)
+			_look_to(work)
 
 
 ## Shows the Works tab on work [param work_id].
@@ -616,8 +638,6 @@ func _build_heroes(simulation: Simulation, world: World) -> void:
 	heroes_scroll.add_child(heroes)
 	heroes.setup(simulation, world, WIDE - SCROLL_ROOM)
 	heroes.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
-	_fit()
-	_show_page()
 
 
 ## A tab's button shows its tab; that of the requests also brings the board into view.
@@ -625,29 +645,6 @@ func _on_tab_pressed(which: int) -> void:
 	set_page(which as Page)
 	if which == Page.REQUESTS:
 		campsite.show_spot(CampBoard.SPOT)
-
-
-## A tile of the frame's watch shows its tab, a work's on that work, and its place in the camp: the
-## fire for the gatherers. A work not offered yet shows the one that brings it.
-func _on_tile_picked(id: StringName) -> void:
-	match id:
-		CampStrip.GATHERING:
-			set_page(Page.HEROES)
-			campsite.pan_to(0.0)
-		CampStrip.BOARD:
-			_on_tab_pressed(Page.REQUESTS)
-		CampReadings.TRADER:
-			set_page(Page.REQUESTS)
-			if _simulation.trader.is_here():
-				campsite.show_spot(CampTrader.SPOT)
-		_:
-			var work: StringName = id
-			if id == CampStrip.BEACON:
-				work = CampReadings.great_work(_simulation.works)
-			if not works.works_offered().has(work):
-				work = CampWorkshop.KILN if id == CampStrip.BEACON else CampWorkshop.APOTHECARY
-			show_work(work)
-			_look_to(work)
 
 
 func _on_hero_picked(_hero_id: int) -> void:
@@ -691,16 +688,10 @@ func _fit_at(top: float) -> void:
 	var shelf_tall: float = maxf(room - foot, ShopRow.HEIGHT)
 	_size_to(upgrades_scroll, shelf_tall)
 	_size_to(colony_scroll, shelf_tall)
-	heroes.fit_width(WIDE - SCROLL_ROOM)
 	_size_to(heroes_scroll, shelf_tall + foot)
-	if pets != null:
-		pets.fit_width(WIDE - SCROLL_ROOM)
-		_size_to(pets_scroll, shelf_tall + foot)
-	if works != null:
-		works.fit_width(WIDE)
-		_size_to(works_scroll, shelf_tall + foot)
-	if requests_scroll != null:
-		_size_to(requests_scroll, shelf_tall + foot)
+	_size_to(pets_scroll, shelf_tall + foot)
+	_size_to(works_scroll, shelf_tall + foot)
+	_size_to(requests_scroll, shelf_tall + foot)
 
 
 func _size_to(scroll: ScrollContainer, tall: float) -> void:
@@ -762,12 +753,9 @@ func _show_page() -> void:
 	colony_scroll.visible = _page == Page.COLONY
 	_foot_box.visible = _shelves.has(_page)
 	heroes_scroll.visible = _page == Page.HEROES
-	if pets_scroll != null:
-		pets_scroll.visible = _page == Page.PETS
-	if works_scroll != null:
-		works_scroll.visible = _page == Page.WORKS
-	if requests_scroll != null:
-		requests_scroll.visible = _page == Page.REQUESTS
+	pets_scroll.visible = _page == Page.PETS
+	works_scroll.visible = _page == Page.WORKS
+	requests_scroll.visible = _page == Page.REQUESTS
 	tabs.light(_page)
 
 

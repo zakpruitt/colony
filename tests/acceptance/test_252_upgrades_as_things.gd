@@ -115,14 +115,14 @@ func test_r1_a_thing_for_each() -> void:
 
 
 func test_r2_owned_things_grow() -> void:
-	assert_eq(CampThings.look_of(0, 30), 0, "rank 0: none")
-	assert_eq(CampThings.look_of(1, 30), 1, "rank 1 of 30: the first")
-	assert_eq(CampThings.look_of(14, 30), 1, "rank 14 of 30: the first")
-	assert_eq(CampThings.look_of(15, 30), 2, "rank 15 of 30: the second")
-	assert_eq(CampThings.look_of(29, 30), 2, "rank 29 of 30: the second")
-	assert_eq(CampThings.look_of(30, 30), 3, "rank 30 of 30: the third")
-	assert_eq(CampThings.look_of(1, 2), 2, "rank 1 of 2: the second")
-	assert_eq(CampThings.look_of(2, 2), 3, "rank 2 of 2: the third")
+	assert_eq(CampRank.look_of(0, 30), 0, "rank 0: none")
+	assert_eq(CampRank.look_of(1, 30), 1, "rank 1 of 30: the first")
+	assert_eq(CampRank.look_of(14, 30), 1, "rank 14 of 30: the first")
+	assert_eq(CampRank.look_of(15, 30), 2, "rank 15 of 30: the second")
+	assert_eq(CampRank.look_of(29, 30), 2, "rank 29 of 30: the second")
+	assert_eq(CampRank.look_of(30, 30), 3, "rank 30 of 30: the third")
+	assert_eq(CampRank.look_of(1, 2), 2, "rank 1 of 2: the second")
+	assert_eq(CampRank.look_of(2, 2), 3, "rank 2 of 2: the third")
 	var main: Main = await _camp_ranked(ROOM_SMALL)
 	var sim: Simulation = main.simulation
 	var things: CampThings = main.hud.shop.campsite.things

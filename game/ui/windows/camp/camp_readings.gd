@@ -3,10 +3,14 @@ extends RefCounted
 ## What a [CampTile] says of the thing it stands for, wherever it stands: its value, its bar,
 ## whether it waits for the player and its tooltip, read from the simulation. The Works tab's row
 ## ([CampStrip]) and the frame's [CampWatch] both word their tiles here. In the row each great work
-## has its own tile; on the watch they share one, [constant CampStrip.BEACON], which speaks of the
-## one [method great_work] picks.
+## has its own tile; on the watch they share one, [constant GREAT_WORK], which speaks of the one
+## [method great_work] picks.
 
-## The trader's tile, which only the frame's watch has.
+## The tiles only the frame's watch has: the great works' shared one, the heroes gathering, the
+## notice board and the trader.
+const GREAT_WORK: StringName = &"great_work"
+const GATHERING: StringName = &"gathering"
+const BOARD: StringName = &"board"
 const TRADER: StringName = CampTrader.SPOT
 ## The workshops that stand first among the works, in this order.
 const WORKSHOPS: Array[StringName] = [&"kiln", &"apothecary"]
@@ -15,27 +19,25 @@ const NAMES: Dictionary[StringName, String] = {
 	CampStrip.DRAUGHT: "Draught",
 	CampStrip.BEACON: "Beacon",
 	CampTree.TREE: "Tree",
-	CampStrip.GATHERING: "Gathering",
-	CampStrip.BOARD: "Requests",
+	GREAT_WORK: "Beacon",
+	GATHERING: "Gathering",
+	BOARD: "Requests",
 	TRADER: "Trader",
 }
 const TIPS: Dictionary[StringName, String] = {
 	CampStrip.DRAUGHT: "Tonics poured as a boon to the whole party. The bar is what is left of it.",
-	CampStrip.GATHERING: "Heroes sent from Camp to fetch what an area gives.",
-	CampStrip.BOARD: "The request furthest along, or how many are done.",
+	GATHERING: "Heroes sent from Camp to fetch what an area gives.",
+	BOARD: "The request furthest along, or how many are done.",
 	TRADER: "At the Camp with three offers. The bar is how long he stays.",
 }
 const GREAT_TIP: String = "%s: what is in store against its next stage."
 
 var _simulation: Simulation
-## True where each great work has its own tile.
-var _apart: bool
 var _lights: Dictionary[StringName, StringName] = {}
 
 
-func _init(simulation: Simulation, apart: bool = false) -> void:
+func _init(simulation: Simulation) -> void:
 	_simulation = simulation
-	_apart = apart
 	for id: StringName in Content.workshop_ids():
 		_lights[id] = CampProgress.light_of(Content.workshop(id))
 
@@ -51,14 +53,14 @@ static func name_of(id: StringName) -> String:
 
 ## Brings [param tile] up to date. True when it was worded again: a still one never is.
 func show_on(tile: CampTile) -> bool:
-	if Content.great_work_ids().has(tile.id):
+	if tile.id == GREAT_WORK or Content.great_work_ids().has(tile.id):
 		return _great_work(tile)
 	match tile.id:
 		CampStrip.DRAUGHT:
 			return _draught(tile)
-		CampStrip.GATHERING:
+		GATHERING:
 			return _gathering(tile)
-		CampStrip.BOARD:
+		BOARD:
 			return _board(tile)
 		TRADER:
 			return _trader(tile)
@@ -72,7 +74,7 @@ func runs(id: StringName) -> bool:
 		return _simulation.works.held(id) > 0
 	if id == TRADER:
 		return _simulation.trader.is_here()
-	if id == CampStrip.GATHERING:
+	if id == GATHERING:
 		for hero: Hero in _simulation.party.bench:
 			if _simulation.gathering.state_of(hero.id) == Gathering.State.OUT:
 				return true
@@ -100,9 +102,9 @@ static func great_work(works: Works) -> StringName:
 	return seen if seen != &"" else ids[0]
 
 
-## The great work the tile called [param id] speaks of.
-func _spoken_of(id: StringName) -> StringName:
-	return id if _apart else great_work(_simulation.works)
+## What the tile called [param id] speaks of now: itself, but for [constant GREAT_WORK].
+func spoken_of(id: StringName) -> StringName:
+	return great_work(_simulation.works) if id == GREAT_WORK else id
 
 
 ## Gives [param tile] its tip, [param after] added to its words: read as it shows, as the great
@@ -113,9 +115,8 @@ func add_tip(tips: UiTip, tile: CampTile, after: String = "") -> void:
 
 
 func _tip_of(id: StringName) -> String:
-	if not Content.great_work_ids().has(id):
-		return tip(id)
-	return GREAT_TIP % Content.great_work(_spoken_of(id)).display_name
+	var great: GreatWorkDef = Content.great_work(spoken_of(id))
+	return tip(id) if great == null else GREAT_TIP % great.display_name
 
 
 static func tip(id: StringName) -> String:
@@ -180,7 +181,7 @@ func _draught(tile: CampTile) -> bool:
 
 func _great_work(tile: CampTile) -> bool:
 	var works: Works = _simulation.works
-	var id: StringName = _spoken_of(tile.id)
+	var id: StringName = spoken_of(tile.id)
 	var def: GreatWorkDef = Content.great_work(id)
 	var open: bool = GreatWorkPanel.seen(def, works)
 	var stage: int = works.stage(id)
