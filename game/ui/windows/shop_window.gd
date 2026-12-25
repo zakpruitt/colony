@@ -1,13 +1,13 @@
 class_name ShopWindow
 extends WindowContent
-## The Camp window on the UI layer, [constant WIDE] UI pixels across: on top the camp itself
-## ([member campsite], a [CampScene]), then the row of tab buttons ([CampTabs]) with the round's
-## button at its end, then the tab. The Upgrades tab is
-## the upgrade shop: one row ([ShopRow]) per upgrade of the Camp's shelf in shop order, in two
-## columns of [constant ShopRow.WIDTH] with [constant COLUMN_GAP] between, down the left column
-## first, an [code]edge[/code] hairline between rows. The Buildings tab lists the Colony's shelf the
-## same way, in [member colony_scroll]; each row's number key is its place on its shelf, so
-## [kbd]1[/kbd] is the top left row. Under either shelf stands one foot, outside what scrolls: the
+## The Camp window on the UI layer, [constant WIDE] UI pixels across and [constant BAR_ROOM] more,
+## kept for a scroll bar whether or not one shows, so it is the same on every tab: on top the camp
+## itself ([member campsite], a [CampScene]), then the row of tab buttons ([CampTabs]) with the
+## round's button at its end, then the tab. The Upgrades tab is
+## the upgrade shop: one row ([ShopRow]) per upgrade of the Camp's shelf ([ShopShelf]), what is
+## still for sale first and what is mastered, short, after it. The Buildings tab lists the
+## Colony's shelf the same way, in [member colony_scroll]; each row's number key is its place in
+## shop order, wherever it stands. Under either shelf stands one foot, outside what scrolls: the
 ## Auto-buy switch ([AutoBuySwitch]) at its left and a sentence in [code]soft[/code] at its right
 ## saying what it does, under a hairline. The Heroes tab ([RosterTab], in [member heroes_scroll])
 ## is where heroes are recruited and the four going down are chosen. The Pets tab ([PetsTab], in
@@ -19,7 +19,8 @@ extends WindowContent
 ## [constant HudFrame.FRAME_GAP] above the button bar and scrolls past it; the scene is as tall as
 ## its window's default place leaves once [constant ROWS_SHOWN] rows, the foot and the Works tab's
 ## tiles have their room ([method _fit]). It opens over the running game, never pauses it, and
-## opens on the tab it last showed. A figure clicked in the scene shows the Heroes tab.
+## opens on the tab it last showed, unless that is a shelf with nothing left to buy and nobody
+## asked for it ([method _leave_finished]). A figure clicked in the scene shows the Heroes tab.
 ##
 ## Every frame ([method advance], called by the HUD) it reads ranks, prices, gold and resources
 ## from the simulation, so it cannot drift; a buy goes through [method Camp.buy_upgrade] and
@@ -62,9 +63,10 @@ const TITLE: String = "Camp"
 const TABS_GAP: int = 4
 ## What the Works tab's row of tiles takes with the gap under it.
 const STRIP_TALL: float = CampTile.TALL + WorksTab.GAP
-## UI pixels between a shelf's two columns, and the content's width: two columns and the gap.
-const COLUMN_GAP: int = 12
-const WIDE: float = ShopRow.WIDTH * 2 + COLUMN_GAP
+## A tab's width: a shelf's two columns and the gap; and the UI pixels beside it that a scroll
+## bar takes when it shows.
+const WIDE: float = ShopRow.WIDTH * 2 + ShopShelf.COLUMN_GAP
+const BAR_ROOM: float = 6.0
 ## UI pixels between the board, the hairline and the trader on the Requests tab.
 const ASKED_GAP: int = 6
 ## UI pixels of height that hold them all while the trader is here: with less, the requests are
@@ -75,9 +77,7 @@ const ROWS_SHOWN: int = 3
 const SCROLL_ROOM: float = 12.0
 ## The sentence beside the Auto-buy switch.
 const AUTO_BUY_LINE: String = "Buys the cheapest upgrade it can pay for"
-## UI pixels between rows (their own height is the space; a hairline divides them), and between
-## the rows and the foot.
-const ROW_GAP: int = 0
+## UI pixels between the rows and the foot.
 const FOOT_GAP: int = 6
 ## Ticks an ask of the player's is remembered once made if its purchase is never heard (a shop
 ## with no world hears nothing): far longer than any purchase stays recent.
@@ -138,13 +138,18 @@ var strip: CampStrip
 var _simulation: Simulation
 var _world: World
 var _page: Page = Page.UPGRADES
-## The Upgrades tab and the Buildings tab: each two columns of rows.
-var _upgrades: HBoxContainer
-var _colony: HBoxContainer
+## The hairline between the board and the trader.
+var _trader_line: ColorRect
 ## The foot under either shelf: a hairline, then the switch and its sentence.
 var _foot_box: VBoxContainer
-## Each shelf's rows, in shop order: what the number keys buy on its tab.
-var _shelves: Dictionary[Page, Array] = {Page.UPGRADES: [], Page.COLONY: []}
+## The Upgrades tab's shelf and the Buildings tab's.
+var _shelves: Dictionary[Page, ShopShelf] = {
+	Page.UPGRADES: ShopShelf.new("Upgrades"), Page.COLONY: ShopShelf.new("Colony")
+}
+## True once a tab was asked for while the window was closed, until it next opens.
+var _asked: bool = false
+## The tabs with nothing in them yet. One that has opened leaves the list for good.
+var _shut: Array[Page] = [Page.COLONY, Page.WORKS, Page.REQUESTS]
 ## The purchases the player asked for that have not been heard yet.
 var _asks := ShopAsks.new()
 ## A switch asked for that the simulation has not applied yet (it applies on the next tick):
@@ -187,28 +192,24 @@ func setup(simulation: Simulation, world: World) -> void:
 	add_child(tabs)
 	tabs.setup(simulation)
 	tabs.picked.connect(_on_tab_pressed)
-	add_child(_rule())
+	var under_tabs: ColorRect = rule()
+	add_child(under_tabs)
 	upgrades_scroll = _scroll("UpgradesScroll")
-	_upgrades = _shelf("Upgrades", upgrades_scroll)
+	upgrades_scroll.add_child(_shelves[Page.UPGRADES])
 	colony_scroll = _scroll("ColonyScroll")
-	_colony = _shelf("Colony", colony_scroll)
-	var counts: Dictionary[Page, int] = {Page.UPGRADES: 0, Page.COLONY: 0}
-	for id: StringName in Content.upgrade_ids():
-		counts[_tab_of(id)] += 1
+	colony_scroll.add_child(_shelves[Page.COLONY])
 	for id: StringName in Content.upgrade_ids():
 		var tab: Page = _tab_of(id)
-		var shelf: Array = _shelves[tab]
-		var holder: HBoxContainer = _colony if tab == Page.COLONY else _upgrades
-		var left: int = ceili(counts[tab] / 2.0)
-		var column: VBoxContainer = holder.get_child(0 if shelf.size() < left else 1)
-		if column.get_child_count() > 0:
-			column.add_child(_rule())
+		var shelf: Array[ShopRow] = _shelves[tab].rows
 		var row := ShopRow.new(id, shelf.size())
 		row.buy_button.pressed.connect(_buy_on.bind(tab, shelf.size()))
-		column.add_child(row)
 		shelf.append(row)
 		rows.append(row)
 	_make_foot()
+	# Only the scrolls reach into the bar's room; the picture stays on its grid of two pixels.
+	for whole: Control in [campsite, tabs, under_tabs, _foot_box]:
+		whole.custom_minimum_size.x = WIDE
+		whole.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	if world != null:
 		var kinds: Array[SimEvent.Kind] = [
 			SimEvent.Kind.UPGRADE_BOUGHT,
@@ -249,35 +250,19 @@ func setup(simulation: Simulation, world: World) -> void:
 	board.moment = moment
 	asked.add_child(board)
 	board.setup(simulation, world)
-	asked.add_child(_rule())
+	_trader_line = rule()
+	asked.add_child(_trader_line)
 	trader = TraderTab.new()
 	trader.moment = moment
 	asked.add_child(trader)
+	trader.visibility_changed.connect(_follow_trader)
 	trader.setup(simulation, world)
+	_follow_trader()
 	_fit()
 	_show_page()
-	for row: ShopRow in rows:
-		row.refresh(simulation.upgrades, simulation.party, 0.0)  # right before it is ever open
+	for shelf: Page in _shelves:  # right before it is ever open
+		_shelves[shelf].stand(simulation.upgrades, simulation.party)
 	advance(0.0)
-
-
-## A shelf's tab in [param holder]: two columns, each [constant ShopRow.WIDTH] wide, its rows
-## added by [method setup].
-func _shelf(page_name: String, holder: Control) -> HBoxContainer:
-	var made := HBoxContainer.new()
-	made.name = page_name
-	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	made.add_theme_constant_override(&"separation", COLUMN_GAP)
-	holder.add_child(made)
-	for side: String in ["Left", "Right"]:
-		var column := VBoxContainer.new()
-		column.name = side
-		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		column.custom_minimum_size.x = ShopRow.WIDTH
-		column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		column.add_theme_constant_override(&"separation", ROW_GAP)
-		made.add_child(column)
-	return made
 
 
 ## The tab whose shelf holds upgrade [param id].
@@ -324,13 +309,13 @@ func _look_to(work_id: StringName) -> void:
 	campsite.show_spot(work_id if stands else CampWorkshop.APOTHECARY)
 
 
-## A tab's scroll, up and down only, added to the window.
+## A tab's scroll, up and down only, added to the window. It keeps the room its bar takes.
 func _scroll(scroll_name: String, holder: Control = self) -> ScrollContainer:
 	var made := ScrollContainer.new()
 	made.name = scroll_name
 	made.mouse_filter = Control.MOUSE_FILTER_PASS
 	made.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	made.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	made.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	holder.add_child(made)
 	return made
 
@@ -347,7 +332,7 @@ func _make_foot() -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spacer.custom_minimum_size.y = FOOT_GAP - TABS_GAP
 	_foot_box.add_child(spacer)
-	_foot_box.add_child(_rule())
+	_foot_box.add_child(rule())
 	var line := HBoxContainer.new()
 	line.name = "AutoBuyRow"
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -396,16 +381,17 @@ func advance(delta: float) -> void:
 	if open_now or catching_up or _lively > 0.0:
 		_lively = maxf(_lively - delta, 0.0)
 		for shelf: Page in _shelves:
-			var seen: bool = open_now and shelf == _page
-			for row: ShopRow in _shelves[shelf]:
-				if catching_up:
+			var shown: ShopShelf = _shelves[shelf]
+			if catching_up:
+				for row: ShopRow in shown.rows:
 					row.stop()
-				if seen:
-					row.refresh(_simulation.upgrades, _simulation.party, delta)
-				else:
-					row.run_on(delta)
-					if row.flash() > 0.0 or row.stepping():
-						_lively = maxf(_lively, LIVELY_SECONDS)
+			if open_now and shelf == _page:
+				shown.refresh(_simulation.upgrades, _simulation.party, delta)
+				continue
+			for row: ShopRow in shown.rows:
+				row.run_on(delta)
+				if row.flash() > 0.0 or row.stepping():
+					_lively = maxf(_lively, LIVELY_SECONDS)
 	_asks.forget(_simulation.tick - ASK_TICKS)
 	if _asked_auto_buy >= 0 and (_asked_auto_buy == 1) == _simulation.camp.auto_buy:
 		_asked_auto_buy = -1
@@ -428,6 +414,7 @@ func advance(delta: float) -> void:
 	if open_now:
 		for tab: int in Page.values():
 			tabs.pin(tab, waiting_on(tab as Page), delta)
+		_dim_shut()
 		# The camp opens at the fire, even reopened while its close still eases out.
 		if not _camp_was_open:
 			campsite.look_from_start()
@@ -479,7 +466,7 @@ func waiting_on(on: Page) -> int:
 		Page.REQUESTS:
 			return board_waiting() + trader.waiting()
 	var count: int = 0
-	for row: ShopRow in _shelves[on]:
+	for row: ShopRow in _shelves[on].rows:
 		if _simulation.upgrades.can_pay(row.id, _simulation.party):
 			count += 1
 	return count
@@ -517,7 +504,7 @@ func buy_row(index: int) -> void:
 func _buy_on(on: Page, index: int) -> void:
 	if not is_open() or _page != on or not _shelves.has(on):
 		return
-	var shelf: Array = _shelves[on]
+	var shelf: Array[ShopRow] = _shelves[on].rows
 	if index < 0 or index >= shelf.size():
 		return
 	var row: ShopRow = shelf[index]
@@ -534,8 +521,9 @@ func page() -> Page:
 
 
 ## Shows tab [param which]: its button is lit and only its content shows. A choice of swap is
-## dropped.
+## dropped. While the window is closed, it opens on that tab, whatever is left to buy there.
 func set_page(which: Page) -> void:
+	_asked = not is_open()
 	var comes: bool = _page != which and is_open()
 	_page = which
 	heroes.drop_choice()
@@ -550,6 +538,8 @@ func set_page(which: Page) -> void:
 ## What the tab showing does as it comes into view: chosen while the window is open, or opened on.
 func _come_into_view() -> void:
 	match _page:
+		Page.UPGRADES, Page.COLONY:
+			_shelves[_page].stand(_simulation.upgrades, _simulation.party)
 		Page.WORKS:
 			works.opening(waits)
 		Page.REQUESTS:
@@ -558,6 +548,7 @@ func _come_into_view() -> void:
 
 
 func _shown() -> void:
+	_leave_finished()
 	_come_into_view()
 	_follow_room()
 	var holder: UiWindow = window()
@@ -568,6 +559,58 @@ func _shown() -> void:
 	_fit_at(_cascaded_top())
 	_fit.call_deferred()
 	advance(0.0)
+
+
+## Turns, as the window opens with no tab asked for, from a shelf with nothing left to buy to the
+## next tab along that still sells something, round past the last to the first.
+func _leave_finished() -> void:
+	var asked: bool = _asked
+	_asked = false
+	if asked or not _shelves.has(_page) or _sells(_page):
+		return
+	for step: int in range(1, Page.size()):
+		var next: Page = ((_page + step) % Page.size()) as Page
+		if _sells(next):
+			_page = next
+			_show_page()
+			return
+
+
+## True while tab [param on] has something to buy, now or later: a shelf until all of it is
+## mastered, the Heroes tab until everyone is recruited. A pet is never bought; a batch, a draught
+## and a trade always can be again.
+func _sells(on: Page) -> bool:
+	match on:
+		Page.HEROES:
+			var roster: Roster = _simulation.roster
+			return roster.still_hidden() > 0 or not roster.waiting_at_camp().is_empty()
+		Page.PETS:
+			return false
+		Page.WORKS, Page.REQUESTS:
+			return true
+	return not _shelves[on].is_finished(_simulation.upgrades)
+
+
+## Draws faint the tabs whose page says only what will open it, until something on it can be seen.
+func _dim_shut() -> void:
+	for i: int in range(_shut.size() - 1, -1, -1):
+		var on: Page = _shut[i]
+		var shut: bool = _is_shut(on)
+		tabs.dim(on, shut)
+		if not shut:
+			_shut.remove_at(i)
+
+
+func _is_shut(on: Page) -> bool:
+	match on:
+		Page.WORKS:
+			for id: StringName in Content.workshop_ids():
+				if _simulation.expedition.travel.is_open(Content.workshop(id).opened_by):
+					return false
+			return true
+		Page.REQUESTS:
+			return not _simulation.requests.is_open() and not _simulation.trader.is_known()
+	return _shelves[on].is_shut(_simulation.upgrades)
 
 
 ## Where the window's top will stand as it opens: under the title bar of the lowest hero window
@@ -695,7 +738,7 @@ func _fit_at(top: float) -> void:
 
 
 func _size_to(scroll: ScrollContainer, tall: float) -> void:
-	var fitted := Vector2(WIDE, tall)
+	var fitted := Vector2(WIDE + BAR_ROOM, tall)
 	if scroll.custom_minimum_size != fitted:
 		scroll.custom_minimum_size = fitted
 
@@ -748,6 +791,11 @@ func _foot_tall() -> float:
 	return FOOT_GAP + 1 + AutoBuySwitch.HEIGHT
 
 
+## The line over the trader's part shows only while there is a part to divide off.
+func _follow_trader() -> void:
+	_trader_line.visible = trader.visible
+
+
 func _show_page() -> void:
 	upgrades_scroll.visible = _page == Page.UPGRADES
 	colony_scroll.visible = _page == Page.COLONY
@@ -760,7 +808,7 @@ func _show_page() -> void:
 
 
 ## A one-pixel [code]edge[/code] hairline across the window.
-func _rule() -> ColorRect:
+static func rule() -> ColorRect:
 	var line := ColorRect.new()
 	line.color = UiColours.colour(UiColours.EDGE)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE

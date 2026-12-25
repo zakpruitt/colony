@@ -15,8 +15,11 @@ extends Control
 ## party cannot pay them, each that is asked and what is held of one that is short; it offers
 ## while the party can pay and is off (dashed, [code]faint[/code]) while it cannot. The second
 ## line says what the rank gives whatever the party holds. At the top rank the
-## button gives way to a tick and [code]Mastered[/code], and the whole row turns
-## [code]soft[/code] with no rank written: a finished row reads quieter than one to buy.
+## button gives way to a tick and [code]Mastered[/code] and the row turns [code]soft[/code], with no
+## rank written; the next time its tab is shown ([method stand_short]) the
+## row is short ([constant SHORT_HEIGHT]): its picture small, its name, what it gives, a tick and
+## [code]Mastered[/code] on one line, with no key or pips: a finished row reads quieter than one to
+## buy, and leaves its room to those.
 ## A row of the Buildings tab, whose ranks cost some of every resource, has a wider button
 ## ([constant EACH_BUTTON_WIDE]).
 ## While its guardian stands it is dim ([constant CLOSED_ALPHA]), shows no price and says
@@ -60,7 +63,11 @@ const CAP_ROOM: int = 3
 const CAP_RAISE: int = 2
 const CAP_GAP: int = 5
 const PRICE_HEIGHT: int = 28
-## The words in the button's place at the top rank.
+## A mastered row's height, under half of [constant HEIGHT] so that two of them and the hairline
+## between stand in the room of one, and where what it gives starts: clear of the longest name.
+const SHORT_HEIGHT: int = 23
+const SHORT_GIVES: int = 140
+## The words at the right of a mastered row.
 const MASTERED: String = "Mastered"
 
 ## The upgrade this row shows.
@@ -87,7 +94,8 @@ var next_label: Label
 var opens_label: Label
 ## Buys the next rank, and shows its price.
 var buy_button: PriceButton
-## [constant MASTERED], in the button's place at the top rank, after its tick.
+## [constant MASTERED], at the right of the row at the top rank, after its tick: where the button
+## stood, or on a short row's line.
 var mastered_label: Label
 var mastered_check: CheckMark
 ## What the last draw painted (the box's border, its inside), each one's colour, and how many
@@ -99,6 +107,12 @@ var draws: int = 0
 var rolled: PackedStringArray = []
 
 var _affordable: bool = false
+## True while the row stands short.
+var _short: bool = false
+## The number key's cap, and the containers of the name's line and of what the row gives.
+var _cap: Control
+var _head: HBoxContainer
+var _numbers: HBoxContainer
 ## The buy button's width: [constant BUTTON_WIDE], or [constant EACH_BUTTON_WIDE] for an upgrade
 ## priced in every resource.
 var _button_wide: int = BUTTON_WIDE
@@ -140,15 +154,15 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(icon)
 	var column: Rect2 = text_column(_button_wide)
-	var cap: Control = _key_cap(str(index + 1), Vector2(column.position.x, FIRST_LINE - CAP_RAISE))
-	add_child(cap)
-	var head: HBoxContainer = _row_at("Head", FIRST_LINE, 4)
-	var keyed: float = cap.size.x + CAP_GAP
-	head.position.x += keyed
-	head.size.x -= keyed
-	name_label = _line(head, "Name", def.display_name, UiColours.BONE, true)
+	_cap = _key_cap(str(index + 1), Vector2(column.position.x, FIRST_LINE - CAP_RAISE))
+	add_child(_cap)
+	_head = _row_at("Head", FIRST_LINE, 4)
+	var keyed: float = _cap.size.x + CAP_GAP
+	_head.position.x += keyed
+	_head.size.x -= keyed
+	name_label = _line(_head, "Name", def.display_name, UiColours.BONE, true)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rank_label = _line(head, "Rank", "", UiColours.SOFT)
+	rank_label = _line(_head, "Rank", "", UiColours.SOFT)
 	rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	rank_label.draw.connect(_draw_roll)
 	pips = ShopPips.new()
@@ -156,11 +170,11 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	pips.size = Vector2(column.size.x, ShopPips.HEIGHT)
 	pips.show_ranks(0, def.max_rank)
 	add_child(pips)
-	var numbers: HBoxContainer = _row_at("Numbers", SECOND_LINE, 4)
-	gives_label = _line(numbers, "Gives", def.gives, UiColours.BONE)
-	now_label = _line(numbers, "Now", "", UiColours.BONE)
-	arrow_label = _line(numbers, "Arrow", ">", UiColours.FAINT)
-	next_label = _line(numbers, "Next", "", UiColours.SOFT)
+	_numbers = _row_at("Numbers", SECOND_LINE, 4)
+	gives_label = _line(_numbers, "Gives", def.gives, UiColours.BONE)
+	now_label = _line(_numbers, "Now", "", UiColours.BONE)
+	arrow_label = _line(_numbers, "Arrow", ">", UiColours.FAINT)
+	next_label = _line(_numbers, "Next", "", UiColours.SOFT)
 	opens_label = UiText.label(opens_when(def.opened_by), UiColours.SOFT)
 	opens_label.name = "Opens"
 	opens_label.position = Vector2(column.position.x, SECOND_LINE)
@@ -181,9 +195,7 @@ func _init(upgrade_id: StringName, index: int) -> void:
 	mastered_label = UiText.label(MASTERED, UiColours.SOFT)
 	mastered_label.name = "Mastered"
 	mastered_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	mastered_label.position = Vector2(
-		width - _button_wide, floorf((HEIGHT - UiText.LINE_HEIGHT) / 2.0)
-	)
+	mastered_label.position = Vector2(width - _button_wide, _middle_line(HEIGHT))
 	mastered_label.size = Vector2(_button_wide, UiText.LINE_HEIGHT)
 	mastered_label.visible = false
 	add_child(mastered_label)
@@ -371,7 +383,7 @@ func _show(upgrades: Upgrades, party: Party) -> void:
 	WindowText.set_text(rank_label, "%d / %d" % [_rank, def.max_rank])
 	rank_label.visible = not maxed
 	_show_numbers(def, upgrades, party.bench.size())
-	(now_label.get_parent() as Control).visible = open
+	_numbers.visible = open
 	opens_label.visible = not open
 	modulate.a = 1.0 if open else CLOSED_ALPHA
 	mastered_label.visible = maxed
@@ -386,6 +398,44 @@ func _show(upgrades: Upgrades, party: Party) -> void:
 	if buy_button.text != gold:
 		buy_button.text = gold
 	_stand_button()
+
+
+## True while the row stands short.
+func is_short() -> bool:
+	return _short
+
+
+## The top of a line of words in the middle of a row [param tall] high.
+static func _middle_line(tall: int) -> float:
+	return floorf((tall - UiText.LINE_HEIGHT) / 2.0)
+
+
+## Lays the row out short, or with [param short] false whole; true if it was not so already.
+func stand_short(short: bool) -> bool:
+	if short == _short:
+		return false
+	_short = short
+	var line: float = _middle_line(SHORT_HEIGHT)
+	mastered_label.position.y = line if short else _middle_line(HEIGHT)
+	_cap.visible = not short
+	pips.visible = not short
+	custom_minimum_size.y = SHORT_HEIGHT if short else HEIGHT
+	size.y = custom_minimum_size.y
+	var column: Rect2 = text_column(_button_wide)
+	var keyed: float = 0.0 if short else _cap.size.x + CAP_GAP
+	_head.position = Vector2(column.position.x + keyed, line if short else float(FIRST_LINE))
+	_head.size.x = SHORT_GIVES - GAP - _head.position.x if short else column.size.x - keyed
+	_numbers.position = (
+		Vector2(SHORT_GIVES, line) if short else Vector2(column.position.x, SECOND_LINE)
+	)
+	var box: Rect2 = box_rect()
+	if short:
+		var small := Vector2(UiIcon.PICTURE_SIZE)
+		box = Rect2(((Vector2(BOX, SHORT_HEIGHT) - small) / 2.0).floor(), small)
+	icon.position = box.position
+	icon.size = box.size
+	queue_redraw()
+	return true
 
 
 func _show_parts(upgrades: Upgrades, party: Party) -> void:
@@ -544,10 +594,10 @@ func _stand_button() -> void:
 
 
 func _draw_icon() -> void:
-	var at := Vector2(PICTURE_INSET, PICTURE_INSET)
+	var at := Vector2.ZERO if _short else Vector2(PICTURE_INSET, PICTURE_INSET)
 	if _under_mouse:
 		at.y -= 1
-	icon.draw_texture_rect(picture, Rect2(at, UiIcon.PICTURE_SIZE * 2), false)
+	icon.draw_texture_rect(picture, Rect2(at, UiIcon.PICTURE_SIZE * (1 if _short else 2)), false)
 
 
 func _draw() -> void:
@@ -556,6 +606,9 @@ func _draw() -> void:
 	drawn_colours.clear()
 	if _under_mouse:
 		_paint(Rect2(Vector2.ZERO, size), UiColours.colour(UiColours.MID))
+	icon.queue_redraw()
+	if _short:
+		return
 	var box: Rect2 = box_rect()
 	_paint(box, UiColours.colour(UiColours.EDGE))
 	_paint(box.grow(-1.0), UiColours.colour(UiColours.MID))
@@ -567,7 +620,6 @@ func _draw() -> void:
 			draw_rect(Rect2(BOX - cut, y, cut, 1), corner)
 			draw_rect(Rect2(cut, y, 1, 1), UiColours.colour(UiColours.EDGE))
 			draw_rect(Rect2(BOX - cut - 1, y, 1, 1), UiColours.colour(UiColours.EDGE))
-	icon.queue_redraw()
 
 
 ## While the rank rolls: the number it rolls from rising out of [member rank_label]'s place and

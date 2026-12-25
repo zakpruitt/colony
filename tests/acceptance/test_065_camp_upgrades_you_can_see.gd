@@ -113,7 +113,8 @@ func test_r1_a_card_per_upgrade() -> void:
 		if card.icon == null:
 			continue
 		assert_true(card.icon.is_visible_in_tree(), "%s: it shows" % ids[i])
-		assert_eq(card.icon.size, Vector2(38, 38), "%s: a 38x38 box" % ids[i])
+		var box: Vector2 = Vector2(16, 16) if card.is_short() else Vector2(38, 38)
+		assert_eq(card.icon.size, box, "%s: a 38x38 box, a mastered one bare" % ids[i])
 		assert_eq(card.picture, UiIcon.picture(ids[i]), "its picture")
 		var most: String = "%d / %d" % [rank, def.max_rank]
 		assert_eq(card.rank_label.text, most, "%s: its rank, said once" % ids[i])
@@ -229,7 +230,7 @@ func test_r3_ranks_as_pips() -> void:
 	var sim: Simulation = main.simulation
 	sim.party.gold = 10_000
 	sim.upgrades.set_rank(BLADES, 7)
-	sim.upgrades.set_rank(ARMOR, Content.upgrade(ARMOR).max_rank)
+	sim.upgrades.set_rank(ARMOR, Content.upgrade(ARMOR).max_rank - 1)  # a mastered row has no pips
 	sim.party.set_resource(BONES, 1000)
 	_open_shop(main)
 	await _frames()
@@ -717,12 +718,16 @@ func test_r10_fits_both_rooms() -> void:
 			for card: ShopRow in main.hud.shop.rows:
 				var box: Rect2 = card.get_global_rect()
 				assert_true(rect.encloses(box), "%s: %s inside the window" % [what, card.id])
-				for part: Control in [card.icon, card.buy_button, card.pips]:
+				# A mastered row is short and shows neither button nor pips (spec 368).
+				var drawn: Array[Control] = [card.icon]
+				if not card.is_short():
+					drawn.append_array([card.buy_button, card.pips])
+				for part: Control in drawn:
 					assert_true(
 						box.encloses(part.get_global_rect()),
 						"%s: %s's %s inside its card" % [what, card.id, part.name]
 					)
-				for i: int in card.pips.count():
+				for i: int in 0 if card.is_short() else card.pips.count():
 					assert_true(box.encloses(card.pips.pip_rect(i)), "%s: pips fit" % what)
 				var labels: Array[Label] = []
 				_labels(card, labels)
@@ -738,7 +743,9 @@ func test_r10_fits_both_rooms() -> void:
 						float(UiText.width(label.text, _bold(label)) - UiText.SPACING),
 						"%s not cut" % where
 					)
-				var parts: Array[Control] = [card.icon, card.pips]
+				var parts: Array[Control] = [card.icon]
+				if not card.is_short():
+					parts.append(card.pips)
 				if card.buy_button.is_visible_in_tree():
 					parts.append(card.buy_button)
 				for label: Label in labels:

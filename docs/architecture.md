@@ -636,11 +636,19 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   the card a control was given.
 - **The Camp window's tabs** (spec 114; the Buildings tab, spec 225; the Pets tab, spec 241; the
   big window, spec 251; the Works tab, spec 256): `ShopWindow` is `ShopWindow.WIDE` (792) UI pixels
-  across and opens on the last of its tabs shown. On top stands the camp (`campsite`, a `CampScene`, below), then the
+  across and `BAR_ROOM` (6) more, which every tab's scroll keeps for its bar (`SCROLL_MODE_RESERVE`), so the
+  window is the same on every tab. It opens on the last of its tabs shown; opened with no tab asked for
+  (`set_page` while it is closed asks), it turns from a shelf with every row mastered to the next tab that sells
+  something (`_leave_finished`). `CampTabs.dim` draws a tab faint until something on it opens (`ShopWindow._dim_shut`,
+  which stops asking about a tab once it has). On top stands the camp (`campsite`, a `CampScene`, below), then the
   underlined tabs (`CampTabs`: the buttons, each with its picture from `CampIcons`, their tags, and at the row's
-  right end the round's button, `CampRoundButton`). The Upgrades and Buildings tabs (`upgrades_scroll`, `colony_scroll`) hold their rows
-  in two columns of `ShopRow.WIDTH` with `COLUMN_GAP` between, down the left column first, so the
-  number keys keep shop order (`1` the top left). Only the shelf that shows is brought up to date each
+  right end the round's button, `CampRoundButton`). The Upgrades and Buildings tabs (`upgrades_scroll`, `colony_scroll`) each hold a
+  `ShopShelf`: the rows in two columns of `ShopRow.WIDTH` with `COLUMN_GAP` between, down the left column
+  first, those for sale in shop order, then the mastered ones, each short (`ShopRow.is_short`). It breaks the
+  list where the taller column is shortest, and stands the rows again
+  (`ShopShelf.stand`) only as the tab is shown (`ShopWindow._come_into_view`): one mastered while it shows stays whole
+  where it is, so no row for sale slides under a pointer still clicking. `ShopShelf.rows` keeps
+  shop order, so a number key buys the row it is printed on wherever that stands. Only the shelf that shows is brought up to date each
   frame; the other's rows run their glints on, and are right in the frame they come into view.
   Under either shelf stands one foot, outside what
   scrolls, the `AutoBuySwitch` and its sentence. `ShopWindow._fit` sizes everything: the scene is

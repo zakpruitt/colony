@@ -1380,9 +1380,11 @@ asked there, its tooltip the rest in words.
   it cannot. A part held is in the button's own colour, its icon dim while the button is off. A part
   lacking says what is held of what is asked (`3/8`) in `bone`, its icon whole. Missing is bright and
   held is quiet: short of gold, the gold's amount is `bone` and its coin whole, and short of gold alone a
-  2-pixel bar at the button's foot, `soft` on `mid`, shows the gold held too. A mastered upgrade shows
-  `Mastered` in `soft` and no button. A buy glints the pips line once (a bar's glint) and rolls the
-  rank on the box; no other row moves. A row is drawn again only when its rank, the mouse over it
+  2-pixel bar at the button's foot, `soft` on `mid`, shows the gold held too. An upgrade mastered
+  while its tab shows stays whole where it is, a tick and `Mastered` in `soft` in the button's place. From the next time the tab is shown it
+  is one line 23 pixels tall, after the rows for sale: its picture at 16x16 with no box, then in `soft` its
+  name, what it gives, a tick and `Mastered`, with no key, rank, pips or button. A buy glints the pips line once (a bar's glint) and rolls the
+  rank on the box; no row moves while the tab shows, not even one just mastered. A row is drawn again only when its rank, the mouse over it
   or a roll changes its box: gold arriving fills a button's bar or changes its look, never
   the row. Under the mouse the whole row is `mid`, with no border.
   The Auto-buy switch is a quiet button, lit while on.

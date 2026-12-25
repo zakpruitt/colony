@@ -595,7 +595,7 @@ func test_r6_fits() -> void:
 		var opened: UiWindow = straight.ui.windows.window(ShopWindow.ID)
 		assert_eq(opened.size.y, upgrades_height, "%s: as tall opened straight on Heroes" % room)
 		var heroes: RosterTab = straight.hud.shop.heroes
-		var half: float = (straight.hud.shop.heroes_scroll.size.x - ShopWindow.SCROLL_ROOM) / 2.0
+		var half: float = (ShopWindow.WIDE - ShopWindow.SCROLL_ROOM) / 2.0
 		assert_almost_eq(
 			heroes.field_cards[0].size.x, half, RosterTab.CARD_GAP, "%s: cards fill the tab" % room
 		)
