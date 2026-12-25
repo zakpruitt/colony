@@ -1,9 +1,9 @@
 # 372 — A window keeps its width and its place
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 058, 214, 305
-- **Pull request:** —
+- **Pull request:** [#371](https://github.com/zakpruitt/colony/pull/371)
 
 ## Intent
 
