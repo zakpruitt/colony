@@ -1,9 +1,9 @@
 # 322 — Goals and news, trimmed
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 037, 042, 293, 305, 312, 315, 317
-- **Pull request:** —
+- **Pull request:** [#322](https://github.com/zakpruitt/colony/pull/322)
 
 ## Intent
 
