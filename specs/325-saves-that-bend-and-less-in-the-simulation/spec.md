@@ -35,8 +35,9 @@ changes: every state hash stays what it is.
   `restore_material` is called by the save alone.
 - **R4. One of each small rule.** A weighted draw is one function on `SimRng`, used by the requests, the
   trader, the finds and the encounters, drawing the same numbers in the same order as each does today.
-  "Which built workshop makes this material" is one method on `Works`, used by the requests, the trader and
-  the trips. Game minutes to ticks is one function, used wherever `sim/` multiplies them out.
+  "Which built workshop makes this material" is one method on `Works`, used by the requests and the
+  trader. (The trips ask another question, which workshop is the first one built, on a path a card reads
+  every frame: they keep their own single pass.) Game minutes to ticks is one function, used wherever `sim/` multiplies them out.
 - **R5. A fight counts only what can happen.** `Expedition`'s fight no longer carries the set of heroes
   standing through its events for a battle that ends lost with a hero up: the time limit is what ends such
   a fight, and that case reads from it.
@@ -48,7 +49,7 @@ changes: every state hash stays what it is.
 func add_material(material_id: StringName, count: int) -> void
 func maker_of(material_id: StringName) -> StringName  # &"" when no built workshop makes it
 # SimRng
-func weighted(weights: PackedFloat32Array) -> int  # the index drawn; -1 when every weight is 0
+func weighted(weights: PackedInt32Array) -> int  # the index drawn; -1 when every weight is 0
 ```
 
 The names are the lane's to better where the code already has a word for the thing; the shapes are these.
@@ -59,7 +60,8 @@ The names are the lane's to better where the code already has a word for the thi
 
 `tests/acceptance/test_325_saves_that_bend.gd`: one test for each case of R1, and one that a malformed save
 is still refused. R2 to R5 change nothing the game does: the unedited suite passes but for the tests R2
-names, and the hashes `docs/guides/simulation.md` records are unmoved; the pull request says how that was
+names, the rows of 255, 264, 268, 271 and 279 that pinned a refusal R1 now bends, and the one call in
+`ColonyTest` to a private method that lost its argument, and the hashes `docs/guides/simulation.md` records are unmoved; the pull request says how that was
 shown. For R4, a test pins each of the four draws on three seeds before the change and passes after it.
 
 ## Out of scope
