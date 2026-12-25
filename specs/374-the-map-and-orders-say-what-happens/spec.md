@@ -30,9 +30,11 @@ denies.
 - **R3. `Safe` is one thing on the Map.** The word at the foot for a stage that looks easy is
   `Easy`; `Within reach` and `Dangerous` are today's, and so are the row's `Safe 4, furthest 5`
   and the tooltip that gives the levels.
-- **R4. Mastery says all it gives.** The row reads `Mastery 3: +12% from kills` and, before the
-  first rank, `Mastery 0: next +4% from kills`, as the Camp says `Gold from kills`. It fits the
-  row at 960x540 at rank 10. The tooltip is today's.
+- **R4. Mastery says all it gives.** The row reads `Mastery 3: +12% found here` and, before the
+  first rank, `Mastery 0: next +4% found here`, in the tooltip's own words (`Each rank adds 4% to
+  the gold and clay found here`): the bonus is on gold and the area's resource from kills, quests,
+  caches and requests alike. It fits the row at 960x540 at rank 10; the lane drops `here` from
+  the line before the first rank if that one does not fit. The tooltip is today's.
 - **R5. Challenge says when the party is waiting.** While the party keeps from a guardian that
   beat it and the order is Challenge, the card's line reads `Waiting after a loss: click to go
   now` and its tooltip says the party goes back by itself, or at once on a click. The lane
