@@ -22,9 +22,9 @@ weakest when its last swing began, up to 1.2 s earlier, not on whoever is weakes
 - **R1. Withdrawn: an action that lands on nobody is spent, as today.** This spec first asked that
   such an action keep its cooldown. Built, it made things worse: the action stays the longest
   ready, so the Knight chooses it again first, and with an enemy standing 2 to 3.3 tiles off it
-  alternates a lost Whirl and a plain strike and uses nothing else. Over 400 game minutes the
-  Whirls lost went from 29 to 75 on seed 1 (the most in a row from 3 to 8) and from 22 to 24 on
-  seed 2. The cure is where an action is begun from, which is a rule for Zak. The code and the
+  alternates a lost Whirl and a plain strike and uses nothing else. Over 400 game minutes, beside
+  the same code without it, the Whirls lost went from 39 to 75 on seed 1 (the most in a row from
+  3 to 8) and from 18 to 24 on seed 2. The cure is where an action is begun from, which is a rule for Zak. The code and the
   test for it come out; nothing about a lost action changes.
 - **R2. Shared Wall does not shorten the Knight's shield.** Its shield lasts as long as Ember Guard's
   own, 5 s (`data/abilities/ember_guard.tres`), so the Knight's shield ends when the wiki says and
