@@ -271,8 +271,8 @@ func flash(index: int) -> float:
 ## point opens its hero's sheet on the Talents tab, a
 ## skill's goal opens its hero's sheet on the Hero tab, a guardian opens the orders (or, when what
 ## the party lacks is talents, a hero's Talents tab), and a depth
-## shows the depth ladder (closing the shop, which hides it) with that depth's rung flashing. Each
-## panel opens as its own button opens it. A finished goal, or no goal, does nothing.
+## shows the depth ladder (closing the shop, which is drawn over it) with that depth's rung
+## flashing. Each panel opens as its own button opens it. A finished goal, or no goal, does nothing.
 func press(index: int) -> void:
 	if index < 0 or index >= _shown.size() or _shown[index].celebrate > 0.0:
 		return
@@ -519,7 +519,8 @@ func _guardian_beaten(depth: int) -> bool:
 
 ## Reaching the depth below the deepest yet. At the deepest depth its bar counts down to
 ## auto-push's next push, reads "on the way" once the target is below, and "Auto is off" when
-## nothing will take the party deeper.
+## nothing will take the party deeper. On a journey or down, the party is neither held nor heading
+## on: it reads the stage reached.
 func _depth_goal() -> Goal:
 	var e: Expedition = _simulation.expedition
 	var next: int = e.deepest_depth + 1
@@ -527,7 +528,7 @@ func _depth_goal() -> Goal:
 	var detail_text: String = "stage %d of %d" % [e.depth, next]
 	var how: String = "The party works its way back on, a stable stage at a time."
 	# At the deepest depth the bar follows the timer that decides what comes next.
-	if e.depth >= e.deepest_depth and e.target_depth > e.depth:
+	if e.depth >= e.deepest_depth and e.target_depth > e.depth and _is_going_on():
 		fraction = 1.0
 		detail_text = "on the way"
 		how = "The party is heading on to its target."
@@ -559,7 +560,14 @@ static func _time_left(seconds: float) -> String:
 ## True while the goal of reaching the next stage counts down to auto-push's next push.
 func _counting() -> bool:
 	var e: Expedition = _simulation.expedition
-	return e.depth >= e.deepest_depth and e.auto_push and e.depth == e.target_depth
+	var held: bool = e.depth >= e.deepest_depth and e.depth == e.target_depth
+	return held and e.auto_push and _is_going_on()
+
+
+## False while the party is on a journey or reviving, when no push is coming.
+func _is_going_on() -> bool:
+	var state: Expedition.State = _simulation.expedition.state
+	return state != Expedition.State.JOURNEYING and state != Expedition.State.REVIVING
 
 
 ## Seconds to the next push, asked of the simulation once a tick: the answer moves only with

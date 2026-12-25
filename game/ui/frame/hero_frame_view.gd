@@ -104,8 +104,6 @@ var marked: bool = false
 ## The hero's fighter in the battle under way, or null outside a fight: set by the HUD before
 ## [method refresh].
 var fighter: Combatant
-## The party's gold: set by the HUD before [method refresh]. Nothing on the frame reads it.
-var gold: int = 0
 ## The tag saying this hero has something for the player to do.
 var marker: UiBadge
 ## The statuses the hero bears in a fight.
@@ -387,7 +385,7 @@ func _gui_input(event: InputEvent) -> void:
 func tip() -> String:
 	var tally: TallyWindow = _hud.tally if _hud != null else null
 	var line: String = tally.text.status_line(hero_id) if tally != null and not _dead else ""
-	var said: String = HeroWindows.frame_tip(_hero, line)
+	var said: String = HeroWindows.frame_tip(line)
 	return "%s. %s" % [LAST_LEVEL_WORDS, said] if _hero.at_cap() else said
 
 

@@ -773,10 +773,10 @@ func test_r7_the_words_say_nodes_not_paths() -> void:
 		if line.contains("Ranger"):
 			said.append(line)
 	# The frame's tip, the window's title, the roster card.
-	var tip: String = HeroWindows.frame_tip(ranger)
+	var tip: String = HeroWindows.frame_tip()
 	assert_eq(tip, HeroFrameView.CLICK_TIP, "the frame tip")
 	said.append(tip)
-	said.append(HeroWindows.frame_tip(ranger, "Mighty 3 s"))
+	said.append(HeroWindows.frame_tip("Mighty 3 s"))
 	var shown: HeroWindow = _open(main, ranger, HeroWindow.Page.HERO)
 	assert_eq(shown.title, "Ranger", "the window's title")
 	said.append(shown.title)

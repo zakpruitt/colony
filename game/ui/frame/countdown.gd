@@ -5,11 +5,12 @@ extends FramePiece
 ## [code]Holding[/code]) stands at the right of the place plate's second row, [code]soft[/code]
 ## with the time in [code]bone[/code]; while the note counts, a line along the inside of the
 ## plate's bottom edge fills toward it in gold. What comes next ([code]then stage 4[/code],
-## [code]staying on stage 3[/code], [code]Orders (O) to go in[/code]) is the tooltip's second
-## sentence. The texts are the HUD's ([method Hud.stable_text]); this only draws them. Hidden while
-## there is nothing to say (on the way to another area), when the place plate keeps the note's
-## room all the same ([method room]), so it does not change width. The line is drawn again only
-## when its filled length changes by a whole pixel, or its size or showing changes.
+## [code]staying on stage 3[/code]) is the tooltip's second sentence, but for a holding party, whose
+## first says it ([member reason]). The texts are the HUD's ([method Hud.stable_text]); this only
+## draws them. Hidden while there is nothing to say (on the way to another area, or reviving), when
+## the place plate keeps the note's room all the same ([method room]), so it does not change width.
+## The line is drawn again only when its filled length changes by a whole pixel, or its size or
+## showing changes.
 
 ## The line's height, in UI pixels.
 const LINE: float = 2.0
@@ -27,6 +28,10 @@ var time_label: Label
 var bar: Control
 ## What comes next, for the tooltip.
 var next_text: String = ""
+## The tooltip's first sentence while the note is [code]Holding[/code] or a plain
+## [code]Stable[/code], whose words the note alone does not decide ([method
+## HudFrame.road_reason]). The HUD sets it with the note.
+var reason: String = ""
 
 var _progress: float = 0.0
 ## The note and the plate as last shown: the same are not laid out again.
@@ -141,11 +146,11 @@ func add_tips(tips: UiTip) -> void:
 
 
 func _tip() -> String:
-	var first: String = "This stage is safe: a wipe comes back here."
+	if _note == "Holding":
+		return reason
+	var first: String = reason
 	if _note.begins_with("Further in"):
 		first = "Time left until Auto takes the party a stage further."
-	elif _note == "Holding":
-		first = HudFrame.holding_tip()
 	elif bar.visible:
 		first = "Time left until this stage is safe."
 	elif next_text.begins_with("staying"):
