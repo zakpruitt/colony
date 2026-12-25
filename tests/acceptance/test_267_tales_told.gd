@@ -123,34 +123,24 @@ func test_r1_the_knack() -> void:
 	assert_gt(mossy.icon_rect().position.x, clay.icon_rect().position.x, "its icon moved over")
 	assert_gte(mossy.name_rect().position.x, mossy.icon_rect().end.x, "its words after the icon")
 	assert_lte(mossy.name_rect().end.x, mossy.size.x - UiTheme.BUTTON_PAD_X, "inside the button")
-	# The line, once, under the area buttons.
+	# The line, in the star's tip alone.
 	var line: String = "The Ranger has a knack for Mossy Hollow: a quarter more."
-	_says(panel.knack_label, line, UiColours.SOFT, "the knack")
-	assert_gte(
-		panel.knack_label.get_global_rect().position.y,
-		mossy.get_global_rect().end.y,
-		"under the area buttons"
-	)
-	assert_lte(
-		panel.knack_label.get_global_rect().end.y,
-		panel.haul_labels[0].get_global_rect().position.y,
-		"over the trips"
-	)
+	assert_eq(shop.tip.text_for(mossy), line, "the knack")
+	assert_eq(shop.tip.text_for(clay), "", "none on the other")
 	var shown: Array[Label] = []
 	_labels(panel, shown)
 	var told: int = 0
 	for label: Label in shown:
 		told += 1 if label.text.contains("knack") else 0
-	assert_eq(told, 1, "said once")
+	assert_eq(told, 0, "no line of it on the panel")
 	assert_eq(panel.haul_labels[0].text, "about 18 glowcaps", "the knack counted in its haul")
 	# Another area: the line the same, the haul without the knack.
 	clay.pressed.emit()
 	await _frames()
-	assert_eq(panel.knack_label.text, line, "the line names the knack, not the choice")
-	assert_true(panel.knack_label.is_visible_in_tree(), "and still shows")
+	assert_eq(shop.tip.text_for(mossy), line, "the tip names the knack, not the choice")
 	assert_eq(panel.haul_labels[0].text, "about 15 clay", "no knack in the Claypits")
 	assert_eq(panel.star_on, 0, "the star stays on Mossy Hollow")
-	# A class with no knack: no star, no line.
+	# A class with no knack: no star, no tip.
 	var other: int = sim.party.bench[1].id
 	bench_card(tab, other).trip_button.pressed.emit()
 	_frame(main, 0)
@@ -164,7 +154,8 @@ func test_r1_the_knack() -> void:
 		panel.area_buttons[1].icon_rect().position.x,
 		"no room kept for a star"
 	)
-	assert_false(panel.knack_label.is_visible_in_tree(), "no line")
+	for button: UiButton in panel.area_buttons:
+		assert_eq(shop.tip.text_for(button), "", "no tip")
 	panel.area_buttons[1].pressed.emit()
 	assert_eq(panel.haul_labels[0].text, "about 15 clay", "no knack counted")
 	main.free()
@@ -174,9 +165,9 @@ func test_r1_the_knack() -> void:
 
 
 func test_r2_the_chance() -> void:
-	assert_eq(TripTale.chance_text(0.2), "finds 1 in 5", "a fifth")
-	assert_eq(TripTale.chance_text(0.35), "finds 1 in 3", "the nearest 1 in n")
-	assert_eq(TripTale.chance_text(0.5), "finds 1 in 2", "a half")
+	assert_eq(TripTale.chance_text(0.2), "a find: 20%", "a fifth")
+	assert_eq(TripTale.chance_text(0.35), "a find: 35%", "the whole percent")
+	assert_eq(TripTale.chance_text(0.5), "a find: 50%", "a half")
 	assert_eq(TripTale.chance_text(0.0), "", "no chance, nothing")
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
@@ -187,7 +178,7 @@ func test_r2_the_chance() -> void:
 	_frame(main, 0)
 	await _frames()
 	var expected: Dictionary[StringName, String] = {
-		&"short_trip": "finds 1 in 3", &"day_trip": "finds 1 in 2", &"long_trip": "finds 1 in 2"
+		&"short_trip": "a find: 35%", &"day_trip": "a find: 50%", &"long_trip": "a find: 65%"
 	}
 	var trips: Array[StringName] = Content.trip_ids()
 	assert_eq(panel.chance_labels.size(), trips.size(), "a chance a trip")

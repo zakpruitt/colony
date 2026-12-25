@@ -762,7 +762,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   simulation's: `Gathering.called_haul` counts the next step's tick, as the step takes it before
   the command, and shares `Gathering._cut` with the command itself. `Send` opens
   `RosterTab.trip_panel` (a `TripPanel`, `game/ui/windows/camp/`), whose `sent` signal the tab turns
-  into `Gathering.send`; `Esc` (`ShopWindow._input`), `Cancel` and `drop_choice` close it. Every ask
+  into `Gathering.send`; `Esc` (`ShopWindow._input`), `Cancel` and `drop_choice` close it. While it is
+  open the `Going down` group is hidden (`RosterTab._show_going`; every way of closing goes through
+  `_close_panel`, which shows it again), so four at Camp and the panel fit the small room. Every ask
   goes through `RosterTab._first_ask`, so a button pressed twice in a tick asks once. `TripPanel`'s
   statics word a trip for both views (`seconds_left` through `GamePace.real_of_ticks`,
   `haul_text`). `CampScene` sees each seated hero's trip
@@ -770,15 +772,15 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   has a null in `figures` and a `CampMark` pennant in `pennants`; one back has its figure and a
   `CampMark` sack in `sacks`. A seat is made again alone when its hero's looks or trip state change
   (`_seat_seen`, one `ShownValues` a seat), so the other figures keep their phase; a change of who
-  is benched makes every seat again. The words under a seat (time, haul or name) are `_word_name`'s, worked
-  out again only when the minutes left or the haul change.
+  is benched makes every seat again. The words under a seat (haul or name, none under a pennant) are
+  `_word_name`'s, worked out again only when a trip's state or haul changes; the time left is the tip's.
 - **Tales told** (spec 267). `TripTale` (`game/ui/windows/camp/`) is the one place a trip's knack,
   chance, find and tale are worded: `told` fills a tale's `{hero}` with `who` (`the Ranger`, a
   capital where a sentence starts) for the card, the bubble, the tips, the journal and the away
   report alike. `TripPanel` stars the knack area's button (an overridden `normal` stylebox moves its
   icon and words `STAR_ROOM` in; the star is painted from the button's `draw` signal and recorded
-  in `star_drawn`), says the knack under the buttons and ends each trip's row with
-  `TripTale.chance_text`. `RosterTab` words a card back with `back_text` and its Collect's tip with
+  in `star_drawn`), says the knack in that button's tip, opens on that area, and ends each trip's row
+  with `TripTale.chance_text`. `RosterTab` words a card back with `back_text` and its Collect's tip with
   `collect_tip`, seeing the find and tale among what it is made from, and bursts the card on a fresh
   `TRIP_FIND`. `CampTales`, a child of `CampScene` over the figures, keeps one `SpeechBubble` (the
   world's own, used without `SpeechBubbles`): `refresh` queues each seated hero back with a tale not

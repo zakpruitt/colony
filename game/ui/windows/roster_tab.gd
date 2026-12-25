@@ -26,9 +26,10 @@ extends VBoxContainer
 ## lit, its button turns to [code]Cancel[/code] and [member trip_panel] opens under the bench's
 ## cards; a row's [code]Send[/code] there asks [method Gathering.send] and closes it, as
 ## [code]Cancel[/code], [kbd]Esc[/kbd] and leaving the tab do asking nothing. One panel is open
-## at a time, and none while a swap is chosen (the Send buttons are off then). A hero out is called
-## home ([method Gathering.call_home]) and one back collected ([method Gathering.collect]) from
-## the same button; a button pressed twice in one tick asks once.
+## at a time, and none while a swap is chosen (the Send buttons are off then). While it is open the
+## [code]Going down[/code] group is hidden, so the bench and the panel fit the page. A hero out is
+## called home ([method Gathering.call_home]) and one back collected ([method Gathering.collect])
+## from the same button; a button pressed twice in one tick asks once.
 ##
 ## The cards are made again the moment the colony changes (a find, a recruit, a swap), in the
 ## frame the event is heard in, open or not; their words are brought up to date only while the
@@ -90,7 +91,13 @@ var _tip: UiTip
 ## UI pixels the tab is laid out across.
 var _width: float = 0.0
 var _going: GridContainer
+## What the Going down group is made of, and the space it leaves over the bench's heading: hidden
+## while the trip panel is open.
+var _going_parts: Array[Control] = []
 var _bench: GridContainer
+## The Ready to join heading and the space over it: gone with none to join, so they add nothing to
+## scroll to.
+var _waiting_head: Array[Control] = []
 var _waiting: VBoxContainer
 ## The hero id of the lit card, or -1.
 var _chosen: int = -1
@@ -118,6 +125,9 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	going_heading = _heading("GoingDown", GOING_WORDS, 0)
 	_going = _grid("Going")
 	bench_heading = _heading("AtCamp", BENCH_WORDS, SECTION_GAP)
+	var bench_line: Control = bench_heading.get_parent() as Control
+	var over_bench: Control = get_child(bench_line.get_index() - 1) as Control
+	_going_parts = [going_heading.get_parent() as Control, _going, over_bench]
 	_bench = _grid("Bench")
 	trip_panel = TripPanel.new()
 	trip_panel.sent.connect(_on_sent)
@@ -128,6 +138,8 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	choosing_line.visible = false
 	add_child(choosing_line)
 	waiting_heading = _heading("Waiting", WAITING_WORDS, SECTION_GAP)
+	var waiting_line: Control = waiting_heading.get_parent() as Control
+	_waiting_head = [get_child(waiting_line.get_index() - 1) as Control, waiting_line]
 	_waiting = VBoxContainer.new()
 	_waiting.name = "Recruits"
 	_waiting.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -149,6 +161,7 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 ## Gives the cards their tooltips, and those made later too.
 func add_tips(tips: UiTip) -> void:
 	_tip = tips
+	trip_panel.add_tips(tips)
 	_tip_cards()
 
 
@@ -261,7 +274,8 @@ func _make_cards() -> void:
 		var lines: Array[String] = WindowText.wrap(hidden_text(unfound), _width)
 		WindowText.set_text(hidden_line, "\n".join(PackedStringArray(lines)))
 	hidden_line.visible = unfound > 0
-	(waiting_heading.get_parent() as Control).visible = unfound > 0 or _waiting.visible
+	for part: Control in _waiting_head:
+		part.visible = unfound > 0 or _waiting.visible
 	_worded_from = ShownValues.new()
 	_tip_cards()
 	_word()
@@ -543,6 +557,7 @@ func _on_trip(card: RosterCard) -> void:
 			else:
 				_sending = id
 				trip_panel.show_for(_simulation.party.hero(id), _simulation)
+				_show_going(false)
 				_show_panel.call_deferred()
 			_word()
 
@@ -566,6 +581,12 @@ func _close_panel() -> void:
 	_sending = -1
 	if trip_panel != null:
 		trip_panel.visible = false
+	_show_going(true)
+
+
+func _show_going(shown: bool) -> void:
+	for part: Control in _going_parts:
+		part.visible = shown
 
 
 ## Scrolls the tab so the open panel shows, once it is laid out.

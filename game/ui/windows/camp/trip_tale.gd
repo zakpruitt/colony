@@ -8,10 +8,10 @@ extends RefCounted
 ## where a sentence starts. A find is named lower-cased ([code]a lost purse[/code]). What a trip
 ## gives is its haul, a windfall's extra counted in, then any gold or material its find adds.
 
-## What the trip panel says of a class's knack.
+## What the tip of the trip panel's starred button says of a class's knack.
 const KNACK_LINE: String = "The %s has a knack for %s: a quarter more."
-## A trip's chance of a find, as one in so many.
-const CHANCE_LINE: String = "finds 1 in %d"
+## A trip's chance of a find, as a whole percent.
+const CHANCE_LINE: String = "a find: %d%%"
 ## The ends of a sentence, after which a tale's hero is named with a capital.
 const SENTENCE_ENDS: String = ".!?"
 
@@ -105,15 +105,14 @@ static func find_part(simulation: Simulation, find_id: StringName, amount: int) 
 	return ""
 
 
-## A trip's chance of a find as the nearest one in so many: [code]finds 1 in 5[/code]; "" for a
-## chance of 0.
+## A trip's chance of a find as a whole percent: [code]a find: 35%[/code]; "" for a chance of 0.
 static func chance_text(chance: float) -> String:
 	if chance <= 0.0:
 		return ""
-	return CHANCE_LINE % maxi(roundi(1.0 / chance), 1)
+	return CHANCE_LINE % roundi(chance * 100.0)
 
 
-## What the trip panel says of [param def]'s knack: [code]The Ranger has a knack for Mossy
+## What the starred button's tip says of [param def]'s knack: [code]The Ranger has a knack for Mossy
 ## Hollow: a quarter more.[/code]; "" for a class with none.
 static func knack_text(def: HeroClassDef) -> String:
 	if def == null or def.knack == &"":
