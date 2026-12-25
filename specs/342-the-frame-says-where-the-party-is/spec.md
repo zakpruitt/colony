@@ -1,9 +1,9 @@
 # 342 — The frame says where the party is
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 037, 039, 049, 206
-- **Pull request:** —
+- **Pull request:** [#344](https://github.com/zakpruitt/colony/pull/344)
 
 ## Intent
 
