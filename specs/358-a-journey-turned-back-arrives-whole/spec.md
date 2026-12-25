@@ -1,9 +1,9 @@
 # 358 — A journey turned back arrives whole
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 300, 320
-- **Pull request:** —
+- **Pull request:** [#354](https://github.com/zakpruitt/colony/pull/354)
 
 ## Intent
 
