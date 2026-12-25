@@ -27,7 +27,8 @@ changes: every state hash stays what it is.
   today. `docs/architecture.md`'s rule ("Refused, not guessed at") says where it bends and why.
 - **R2. Nothing only a test calls.** `Works.spend` with `Asked.SPEND`, `BattleAbilities.ready_action`,
   `SimRng.load_state` and `Trader.any_to_trade` go, each with the tests that exist only to call it;
-  `TalentRules.points_at` and `paragon_at` lose the class they take and ignore. A test that used one of
+  `TalentRules.paragon_at` loses the class it takes and ignores (`points_at` keeps its shape here: the
+  hero window calls it, and that file is another lane's). A test that used one of
   them to set a scene up uses what the game uses.
 - **R3. One way to give and take a material.** `Works` has one method that adds to a material's store
   (a negative count takes), and a take of more than is held is a `push_error` and takes nothing.
@@ -51,6 +52,8 @@ func weighted(weights: PackedFloat32Array) -> int  # the index drawn; -1 when ev
 ```
 
 The names are the lane's to better where the code already has a word for the thing; the shapes are these.
+`Works` stands at its cap of public methods and `Works.idle` stays (the Camp's count calls it): if
+`maker_of` does not fit as a method, it is a static that takes the works.
 
 ## Acceptance
 
