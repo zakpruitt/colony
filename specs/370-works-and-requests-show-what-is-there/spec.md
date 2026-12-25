@@ -26,7 +26,7 @@ batch can be paid for.
   its bar reads what is left: `25 more batches change how it looks`, and once every look is earned
   its tick alone. The lane shortens the words if they do not fit at 960x540, keeping their sense.
   The row's tooltip speaks of looks too, not of marks of use (`13 more batches until it looks
-  different in the camp.`, `1 more batch` for one, and `It has every look it can earn.` at the
+  different in the Camp.`, `1 more batch` for one, and `It has every look it can earn.` at the
   last).
 - **R3. The trader takes no room before he can come.** Until a great work can be seen on the Works
   tab, the trader's part of the Requests tab is hidden, portrait and words both. From then on it is

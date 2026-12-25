@@ -29,10 +29,14 @@ tab the Camp opens on.
   rows still for sale, in its own order, and is drawn short: its name, `Mastered` and what it
   gives, on one line no taller than half a row. With two of seven buildings mastered at 960x540
   every row still for sale is whole without scrolling. A number key still buys the row it is
-  printed on, and the rows still for sale keep today's order.
+  printed on, and the rows still for sale keep today's order. No row moves while its tab shows:
+  a row mastered by a purchase stays whole where it is, reading `Mastered`, and steps aside the
+  next time the tab is shown (the Camp opened or the tab chosen), so a second click on the same
+  spot never buys another upgrade.
 - **R4. The Camp does not open on a finished tab.** Opened without being asked for a tab, the Camp
-  shows the tab it would show today unless nothing on that tab can ever be bought again; then it
-  shows the next tab along that still has something to buy. A click that asks for a tab, a row or a
+  shows the tab it would show today unless that tab is Upgrades or Buildings with every row
+  mastered; then it shows the next tab along that still has something to buy. Heroes and Pets are
+  still used when nothing is left to buy on them, and the Camp opens on them as today. A click that asks for a tab, a row or a
   work still goes there.
 - **R5. A line goes with what it divides.** The hairline the window draws between the board and
   the trader on the Requests tab shows only while the trader's part is visible. (Spec 370 hides
