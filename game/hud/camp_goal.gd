@@ -90,14 +90,14 @@ static func _goal(simulation: Simulation, id: StringName) -> Goals.Goal:
 	var work: GreatWorkDef = Content.great_work(id)
 	var called: String = shop.display_name if shop != null else work.display_name
 	var part: String = shop.level_names[built] if shop != null else work.stage_names[built]
-	var paid_in: String = "gold" if shop != null else Content.material(work.material).plural
+	var paid_in: StringName = TradeDef.GOLD if shop != null else work.material
 	var first: bool = shop != null and built == 0
 	var goal := Goals.Goal.new(
 		"build/%s/%d" % [id, built + 1],
 		Goals.Kind.CAMP,
 		"Build the %s" % called if first else "%s: %s" % [called, part],
 		-1.0 if held >= 1.0 else held,
-		"%s %s" % [UiFormat.group_thousands(_price(simulation, id)), paid_in],
+		TradeWords.amount(paid_in, _price(simulation, id)),
 		_hint(work, held >= 1.0)
 	)
 	goal.work = id

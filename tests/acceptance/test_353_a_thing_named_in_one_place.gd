@@ -33,18 +33,21 @@ const MAKERS: Dictionary[StringName, StringName] = {&"firebrick": KILN, &"tonic"
 
 var _price_was: int
 var _material_was: StringName
+var _stages_were: Array[int]
 
 
 func before_each() -> void:
 	var keen: DraughtDef = Content.draught(KEEN)
 	_price_was = keen.price
 	_material_was = keen.material
+	_stages_were = Content.great_work(TREE).stage_prices.duplicate()
 
 
 func after_each() -> void:
 	var keen: DraughtDef = Content.draught(KEEN)
 	keen.price = _price_was
 	keen.material = _material_was
+	Content.great_work(TREE).stage_prices = _stages_were
 	super()
 
 
@@ -79,6 +82,14 @@ func _draughts_of(sim: Simulation) -> DraughtsPanel:
 	add_child_autofree(panel)
 	panel.setup(sim, null)
 	return panel
+
+
+## The price the goal for great work [param id] gives with [param stage] stages built.
+static func _goal_detail(id: StringName, stage: int) -> String:
+	var sim: Simulation = _with_built([MAKERS[Content.great_work(id).material]])
+	sim.works.great.restore(id, stage)
+	var goal: Goals.Goal = CampGoal.next(sim)
+	return goal.detail if goal != null and goal.work == id else "no goal"
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -161,6 +172,20 @@ func test_r1_what_no_content_reaches_follows_the_one_place() -> void:
 	assert_eq(DraughtWords.needs(&"slag", 18), "Needs 18 more slag", "unknown")
 
 
+func test_r1_the_goal_names_its_price() -> void:
+	for id: StringName in STAGES:
+		for stage: int in STAGES[id].size():
+			assert_eq(_goal_detail(id, stage), STAGES[id][stage] as String)
+	var sim: Simulation = _with_built([])
+	sim.expedition.travel.open[Content.workshop(APOTHECARY).opened_by] = true
+	assert_eq(CampGoal.next(sim).detail, "8,000 gold", "a workshop's, in gold")
+
+
+func test_r1_a_goal_priced_at_one_names_one() -> void:
+	Content.great_work(TREE).stage_prices[0] = 1
+	assert_eq(_goal_detail(TREE, 0), "1 tonic")
+
+
 # --- R2 ------------------------------------------------------------------------
 
 
@@ -177,7 +202,6 @@ func test_r2_the_goal_names_the_workshop_that_makes_it() -> void:
 			continue
 		assert_eq(goal.work, id)
 		assert_eq(goal.hint, called[id] % KeyBook.label(ShopWindow.ID))
-		assert_eq(goal.detail, STAGES[id][0] as String)
 	assert_null(CampGoal.next(_with_built([])), "nothing can be begun")
 
 
