@@ -104,24 +104,17 @@ func test_r1_named_rows() -> void:
 			for row: Control in panel.level_rows:
 				assert_true(row.is_visible_in_tree(), what + ": a level")
 				assert_gt(_left_of(row), rows.get_global_rect().end.x, what + ": at the right")
-			# Not built, and closed: as they were.
+			# Not built, the recipe's row alone; closed, none.
 			panel = await _seen_panel(main, id, 0)
-			assert_false(panel.rows.is_visible_in_tree(), what + ": not built, no rows")
-			_says(panel.plan.state_label, "Not built", UiColours.SOFT, what)
-			_says(
-				panel.plan.reason_label,
-				"Build the %s first" % def.display_name.to_lower(),
-				UiColours.SOFT,
-				what
-			)
-			assert_true(panel.plan.queue_button.is_visible_in_tree(), what)
-			assert_true(panel.plan.queue_button.disabled, what)
+			for i: int in called.size():
+				assert_eq(panel.rows.names[i].is_visible_in_tree(), i == 0, what + ": not built")
+			assert_false(panel.queue_button.is_visible_in_tree(), what)
 			main.simulation.expedition.travel.open.erase(def.opened_by)
 			await _play_still(main)
 			_says(panel.plan.state_label, WorkshopPanel.opens_text(def), UiColours.SOFT, what)
 			assert_true(panel.coming.is_visible_in_tree(), what + ": what it will do")
 			assert_false(panel.rows.is_visible_in_tree(), what + ": closed, no rows")
-			assert_false(panel.plan.queue_button.is_visible_in_tree(), what)
+			assert_false(panel.queue_button.is_visible_in_tree(), what)
 			main.simulation.expedition.travel.open[def.opened_by] = true
 		main.free()
 

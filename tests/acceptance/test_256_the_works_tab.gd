@@ -230,14 +230,13 @@ func test_r2_before_the_kiln_can_be_built() -> void:
 	for hidden: Control in [
 		tab.level_label,
 		tab.rows,
-		tab.plan.time_label,
-		tab.plan.queue_button,
-		tab.plan.reason_label,
-		tab.plan.store_label,
-		tab.plan.made_label
+		tab.rows.time_label,
+		tab.queue_button,
+		tab.rows.store_label,
+		tab.rows.made_label
 	]:
 		assert_false(hidden.is_visible_in_tree(), "%s does not show" % hidden.name)
-	for label: Label in tab.plan.recipe_labels:
+	for label: Label in tab.rows.recipe_labels:
 		assert_false(label.is_visible_in_tree(), "no recipe")
 	for row: Control in tab.level_rows:
 		assert_false(row.is_visible_in_tree(), "no levels")
@@ -245,7 +244,8 @@ func test_r2_before_the_kiln_can_be_built() -> void:
 	_open_area(sim)
 	_settle_tab(main)
 	_says(tab.heading, "Kiln", UiColours.BONE, "the heading, once it opens")
-	_says(tab.state_label, "Not built", UiColours.SOFT, "the state, once it opens")
+	assert_true(tab.rows.recipe_labels[0].is_visible_in_tree(), "the recipe, once it opens")
+	assert_false(tab.state_label.is_visible_in_tree(), "no line of its area, once it opens")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -256,38 +256,30 @@ func test_r3_the_kilns_panel() -> void:
 	var sim: Simulation = main.simulation
 	_open_area(sim)
 	var tab: WorkshopPanel = await _open_works(main)
-	var recipe: Array[Label] = tab.plan.recipe_labels
+	var rows: WorkshopRows = tab.rows
+	var recipe: Array[Label] = rows.recipe_labels
 	assert_eq(recipe.size(), 5, "clay and its have, embers and its have, the firebrick")
 	# Not built, holding nothing.
 	_says(tab.heading, "Kiln", UiColours.BONE, "not built: the heading")
 	assert_false(tab.level_label.is_visible_in_tree(), "not built: no level's name")
-	_says(recipe[0], "40 clay", UiColours.SOFT, "short: the clay")
+	_says(recipe[0], "40", UiColours.SOFT, "short: the clay")
 	_says(recipe[1], "(have 0)", UiColours.FAINT, "short: the clay held")
-	_says(recipe[2], "150 embers", UiColours.SOFT, "short: the embers")
+	_says(recipe[2], "150", UiColours.SOFT, "short: the embers")
 	_says(recipe[3], "(have 0)", UiColours.FAINT, "short: the embers held")
-	_says(recipe[4], "10 firebrick", UiColours.BONE, "what a batch makes")
+	_says(recipe[4], "10", UiColours.BONE, "what a batch makes")
 	_says(
-		tab.plan.time_label,
-		_as_countdown(7200.0),
+		rows.time_label,
+		"every %s" % _as_countdown(7200.0),
 		UiColours.SOFT,
 		"not built: the first level's time"
 	)
-	_says(tab.state_label, "Not built", UiColours.SOFT, "not built: the state")
-	var plan: WorkshopPlan = tab.plan
-	assert_true(plan.queue_button.is_visible_in_tree(), "not built: the button")
-	assert_eq(plan.queue_button.text, WorkshopPanel.QUEUE, "its words")
-	assert_true(plan.queue_button.disabled, "not built: off")
-	assert_false(plan.queue_button.offers, "not built: not offering")
-	_says(plan.reason_label, "Build the kiln first", UiColours.SOFT, "not built: why")
+	assert_false(tab.state_label.is_visible_in_tree(), "not built: nothing about its area")
+	assert_false(tab.queue_button.is_visible_in_tree(), "not built: no batch button")
 	_check_levels(tab, 0, false, "not built, no gold")
-	_says(plan.store_label, "In store: 0 firebrick", UiColours.BONE, "the store")
-	_says(plan.made_label, "Batches fired: 0", UiColours.SOFT, "batches fired")
 	sim.party.gold = 25_000
 	_settle_tab(main)
 	_check_levels(tab, 0, true, "not built, the gold")
 	# Built, idle, holding both.
-	var rows: WorkshopRows = tab.rows
-	recipe = rows.recipe_labels
 	_kiln(sim, 1)
 	_give_party(sim, 0, 500, 500)
 	_settle_tab(main)

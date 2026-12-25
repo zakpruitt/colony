@@ -107,8 +107,6 @@ func test_r2_its_own_words() -> void:
 	assert_eq(WorkshopPanel.state_text(apothecary, 0, 0), "Idle", "idle")
 	assert_eq(WorkshopPanel.gives_text(apothecary, 1), "Brews one batch at a time", "level 1")
 	assert_eq(WorkshopPanel.gives_text(kiln, 1), "Fires one batch at a time", "the kiln's level 1")
-	assert_eq(WorkshopPanel.made_text(apothecary, 12), "Batches brewed: 12", "the count")
-	assert_eq(WorkshopPanel.made_text(kiln, 1234), "Batches fired: 1,234", "the kiln's count")
 	assert_eq(
 		AwayStory.made_line(apothecary, 3, 18),
 		"The apothecary brewed 3 batches: 18 tonics.",
@@ -206,20 +204,19 @@ func test_r4_a_workshops_panel() -> void:
 		sim.expedition.travel.open[area] = true
 	sim.party.set_resource(GLOWCAPS, 12)
 	_frame(main, 0)
-	var plan: WorkshopPlan = panel.plan
-	var recipe: Array[Label] = plan.recipe_labels
+	var rows: WorkshopRows = panel.rows
+	var recipe: Array[Label] = rows.recipe_labels
 	assert_eq(recipe.size(), 5, "glowcaps and their have, old bones and theirs, the tonics")
 	_says(panel.heading, "Apothecary", UiColours.BONE, "open: the heading")
-	_says(recipe[0], "20 glowcaps", UiColours.SOFT, "short: the glowcaps")
+	_says(recipe[0], "20", UiColours.SOFT, "short: the glowcaps")
 	_says(recipe[1], "(have 12)", UiColours.FAINT, "short: the glowcaps held")
-	_says(recipe[2], "20 old bones", UiColours.SOFT, "short: the old bones")
+	_says(recipe[2], "20", UiColours.SOFT, "short: the old bones")
 	_says(recipe[3], "(have 0)", UiColours.FAINT, "short: the old bones held")
-	_says(recipe[4], "6 tonics", UiColours.BONE, "what a batch makes")
-	_says(plan.time_label, UiFormat.duration(7200.0, true), UiColours.SOFT, "a batch's time")
-	_says(panel.state_label, "Not built", UiColours.SOFT, "not built")
-	assert_eq(plan.queue_button.text, WorkshopPanel.QUEUE, "the button")
-	assert_true(plan.queue_button.disabled, "off")
-	_says(plan.reason_label, "Build the apothecary first", UiColours.SOFT, "why: not built")
+	_says(recipe[4], "6", UiColours.BONE, "what a batch makes")
+	var every: String = "every %s" % UiFormat.duration(7200.0, true)
+	_says(rows.time_label, every, UiColours.SOFT, "a batch's time")
+	assert_false(panel.state_label.is_visible_in_tree(), "open: nothing about its area")
+	assert_false(panel.queue_button.is_visible_in_tree(), "not built: no batch button")
 	for i: int in LEVELS.size():
 		var level_row: Control = panel.level_rows[i]
 		_says(level_row.find_child("Name", true, false) as Label, LEVELS[i], UiColours.BONE, "name")
@@ -227,10 +224,7 @@ func test_r4_a_workshops_panel() -> void:
 			level_row.find_child("Gives", true, false) as Label, GIVES[i], UiColours.SOFT, "gives"
 		)
 	assert_eq(panel.level_buttons[0].text, PRICES[0], "the first level's price")
-	_says(plan.store_label, "In store: 0 tonics", UiColours.BONE, "the store")
-	_says(plan.made_label, "Batches brewed: 0", UiColours.SOFT, "the batches made")
 	# Built, short, full.
-	var rows: WorkshopRows = panel.rows
 	sim.works.restore_workshop(APOTHECARY, 1, 0, 0, 0)
 	sim.party.set_resource(GLOWCAPS, 12)
 	sim.party.set_resource(OLD_BONES, 100)

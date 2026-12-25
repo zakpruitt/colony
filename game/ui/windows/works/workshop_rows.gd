@@ -1,13 +1,14 @@
 class_name WorkshopRows
 extends VBoxContainer
-## A built workshop as named rows, the left of its [WorkshopPanel]: each begins with its name in
+## A workshop as named rows, the left of its [WorkshopPanel]: each begins with its name in
 ## [code]faint[/code], and what it says begins at one edge they share. From the top:
 ## [code]Makes[/code], the recipe in pictures, an amount the party is short of in
 ## [code]soft[/code] with what it holds after it, and how often a batch comes; the batch in hand,
 ## named for what the workshop does ([code]Firing[/code]) or [code]Idle[/code], its bar and the
 ## time left, or why there is none; [code]Queue[/code], the slots ([QueueSlots]), their count and
 ## the buttons; [code]In store[/code], what it has made; [code]Marks[/code], a thin bar toward the
-## next mark of use and what it counts.
+## next mark of use and what it counts. One not built yet has [code]Makes[/code] alone, where a
+## built one has it.
 ##
 ## It words only when [method word] is called; the panel does so only on a change.
 
@@ -50,6 +51,8 @@ var made_label: Label
 
 var _simulation: Simulation
 var _def: WorkshopDef
+## Takes the height of the rows a workshop not built does not show.
+var _rest: Control
 
 
 func _init(simulation: Simulation, def: WorkshopDef) -> void:
@@ -73,6 +76,11 @@ func _init(simulation: Simulation, def: WorkshopDef) -> void:
 		wide = maxf(wide, UiText.width(named.text))
 	for named: Label in names:
 		named.custom_minimum_size.x = wide
+	_rest = WorkshopPanel.filler()
+	_rest.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_rest.size_flags_stretch_ratio = names.size() - 1
+	_rest.visible = false
+	add_child(_rest)
 
 
 func fit_height(large: bool) -> void:
@@ -94,18 +102,21 @@ func add_tips(tips: UiTip) -> void:
 	tips.attach(contents[-1], _mark_tip)
 
 
-## Words the rows for a workshop at [param level] (1 or more) whose queue has room and resources
-## for [param room] batches more.
+## Words the rows for a workshop at [param level] whose queue has room and resources for
+## [param room] batches more; at level 0, not built, the recipe alone, at the first level's time.
 func word(level: int, room: int) -> void:
-	var works: Works = _simulation.works
-	var held: int = works.held(_def.id)
-	var holds: int = _def.level_holds[level - 1]
+	_show_rows(level > 0)
 	var i: int = 0
 	for resource: StringName in _def.inputs:
 		var has: int = _simulation.party.resource(resource)
 		word_amount(recipe_labels[i], recipe_labels[i + 1], has, _def.inputs[resource])
 		i += 2
-	WindowText.set_text(time_label, "every %s" % WorkshopPanel.batch_time(_def, level))
+	WindowText.set_text(time_label, "every %s" % WorkshopPanel.batch_time(_def, maxi(level, 1)))
+	if level <= 0:
+		return
+	var works: Works = _simulation.works
+	var held: int = works.held(_def.id)
+	var holds: int = _def.level_holds[level - 1]
 	WindowText.set_text(doing_label, _def.working if held > 0 else IDLE)
 	WindowText.set_text(left_label, _left_text(held))
 	WindowText.set_colour(left_label, UiColours.BONE if held > 0 else UiColours.SOFT)
@@ -153,6 +164,13 @@ static func made_by(def: WorkshopDef) -> String:
 
 
 # --- Parts ---------------------------------------------------------------------
+
+
+## Shows every row of a workshop [param built], or the recipe's alone.
+func _show_rows(built: bool) -> void:
+	for i: int in range(1, _rest.get_index()):
+		(get_child(i) as Control).visible = built
+	_rest.visible = not built
 
 
 ## A row called [param row_name], a hairline over every one but the first; returns what holds what
