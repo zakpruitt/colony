@@ -81,7 +81,7 @@ func test_r1_as_quick_in_the_background() -> void:
 	assert_eq(Main.slice_usec(0), Main.SLICE_USEC, "no limit")
 	assert_eq(Main.slice_usec(144), Main.SLICE_USEC, "a fast screen")
 	var background: int = Main.slice_usec(SimDriver.BACKGROUND_MAX_FPS)
-	assert_eq(background, Main.SLICE_USEC * 6, "a sixth of the frames, each six times the work")
+	assert_eq(background, 60_000, "a longer frame, and the same share of it")
 	assert_lt(background, 1_000_000 / SimDriver.BACKGROUND_MAX_FPS, "within its frame")
 
 

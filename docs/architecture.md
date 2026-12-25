@@ -1407,7 +1407,10 @@ loads on either with the same progress.
   fields when it writes; the simulation ignores it. On starting with a stamped save, `Main.time_away` gives
   the real time since, clamped to 0 to the loaded simulation's `away_cap_seconds()` (8 hours, and 2 more a
   rank of the Colony's Provisions, `Upgrades.away_hours`, spec 226); from 60 s up, an `AwayReplay` (`game/save/`) steps the loaded
-  simulation for that game time in 10 ms slices per frame, draining and counting events into an `AwayReport`,
+  simulation for that game time in 90 ms slices, one a frame (`Main.slice_usec`: several refreshes of the screen long, as what a
+  slice leaves of the last is spent waiting; 60% of the frame under a limit below 60 a second, which only the
+  driver sets, in the background: so for a sleep with the game open, while a replay after a load, which has no driver yet, takes
+  the whole slice in front or behind), draining and counting events into an `AwayReport`,
   while a `CatchUpBar` (on the UI layer) shows. The driver, world, effects and HUD are made only when it ends (`caught_up`), so
   nothing from the time away is drawn, and an `AwayWindow` reports it (`AwayStory` words the rows). No save is written during a replay, so
   quitting part way loses nothing. **Asleep with the game open:** a gap of more than `SimDriver.MAX_BACKLOG_USEC` between two frames
