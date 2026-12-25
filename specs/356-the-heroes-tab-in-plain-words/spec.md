@@ -1,9 +1,9 @@
 # 356 — The Heroes tab in plain words
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 336, 338, 346, 354
-- **Pull request:** —
+- **Pull request:** [#359](https://github.com/zakpruitt/colony/pull/359)
 
 ## Intent
 
