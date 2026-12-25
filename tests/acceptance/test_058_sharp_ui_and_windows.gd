@@ -606,8 +606,8 @@ func test_r8_three_panels_become_windows() -> void:
 
 	# Orders: a full sentence for each choice, and both orders' commands sent by real clicks.
 	var orders: OrdersPanel = windows.window(UiRoot.ORDERS).content as OrdersPanel
-	for order: int in OrdersPanel.sentences.size():
-		for value: int in (OrdersPanel.sentences[order] as Array).size():
+	for order: int in OrdersPanel.CHOICE_NAMES.size():
+		for value: int in OrdersPanel.CHOICE_NAMES[order].size():
 			var sentence: String = OrdersPanel.sentence(order, value)
 			assert_true(sentence.ends_with("."), "%s: a full sentence" % sentence)
 			assert_gt(sentence.split(" ").size(), 6, "%s: says what it does" % sentence)

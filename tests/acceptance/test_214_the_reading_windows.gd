@@ -217,7 +217,7 @@ func test_r2_the_orders() -> void:
 				assert_eq(button.look(), &"chosen", "%s: drawn chosen" % button.text)
 			# What every choice does is on its card, chosen or not; the chosen one is framed.
 			var card: OrdersPanel.OrderCard = button as OrdersPanel.OrderCard
-			var does: String = OrdersPanel.few_words[order][value]
+			var does: String = OrdersPanel.in_brief(order, value)
 			assert_eq(card.does, does, "%s: what it does" % button.text)
 			var under: Rect2 = card.does_rect()
 			assert_true(Rect2(Vector2.ZERO, card.size).encloses(under), "%s: on it" % button.text)

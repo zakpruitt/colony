@@ -2,7 +2,7 @@ class_name OrdersPanel
 extends WindowContent
 ## The party's orders: one row per order, its name bold in a column and what it decides beside it
 ## in [code]soft[/code], over a card per choice: a picture, the choice's name and what it does in a
-## few words ([member few_words]), the one in force framed in [code]bone[/code] with its picture
+## few words ([method in_brief]), the one in force framed in [code]bone[/code] with its picture
 ## lit. With the mouse on a choice the line over the row is that choice's full sentence, and back as
 ## the mouse leaves. A hairline parts two rows. Choices share the width equally, so a
 ## change lights a button and moves nothing. It is the content of the Orders window ([kbd]O[/kbd],
@@ -42,7 +42,7 @@ const CHOICE_GAP: int = 4
 const ROW_GAP: int = 3
 
 ## Each choice explained in one full sentence, by order then value: the line over its row.
-static var sentences: Array[Array] = [
+static var _sentences: Array[Array] = [
 	[
 		_below(
 			"Cautious: the party rests when any hero drops below %d%% health.",
@@ -66,7 +66,7 @@ static var sentences: Array[Array] = [
 ]
 ## What each choice does in a few words, by order then value: on its card, under its name, so
 ## every choice reads before it is chosen.
-static var few_words: Array[Array] = [
+static var _few_words: Array[Array] = [
 	[
 		_below("Rests below %d%% health", Expedition.Pace.CAUTIOUS),
 		_below("Rests below %d%% health", Expedition.Pace.STEADY),
@@ -341,7 +341,7 @@ func setup(simulation: Simulation, tips: UiTip) -> void:
 		names.assign(CHOICE_NAMES[order])
 		var buttons: Array[UiButton] = []
 		for value: int in names.size():
-			var does: String = few_words[order][value]
+			var does: String = OrdersPanel.in_brief(order, value)
 			var button := OrderCard.new(names[value], order, value, does)
 			button.name = names[value]
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -384,19 +384,19 @@ func advance(_delta: float) -> void:
 ## [constant PartyOrders.GUARDIANS] 1 or [constant PartyOrders.SIDE_PATHS] 2), as the panel
 ## shows it.
 func line(order: int) -> String:
-	if order < 0 or order >= sentences.size():
+	if order < 0 or order >= _sentences.size():
 		return ""
 	var shown: int = _lit(order)
-	if shown < 0 or shown >= sentences[order].size():
+	if shown < 0 or shown >= _sentences[order].size():
 		return ""
 	return OrdersPanel.sentence(order, shown)
 
 
 ## Sends [param value] for [param order] to the simulation, and lights it at once.
 func choose(order: int, value: int) -> void:
-	if _simulation == null or order < 0 or order >= sentences.size():
+	if _simulation == null or order < 0 or order >= _sentences.size():
 		return
-	if value < 0 or value >= sentences[order].size():
+	if value < 0 or value >= _sentences[order].size():
 		return
 	_asked[order] = value
 	_asked_tick = _simulation.tick
@@ -418,7 +418,13 @@ static func _below(words: String, pace: Expedition.Pace) -> String:
 
 ## The sentence over its row that explains one choice.
 static func sentence(order: int, value: int) -> String:
-	var text: String = sentences[order][value]
+	var text: String = _sentences[order][value]
+	return text
+
+
+## What one choice does in a few words, as its card says it.
+static func in_brief(order: int, value: int) -> String:
+	var text: String = _few_words[order][value]
 	return text
 
 

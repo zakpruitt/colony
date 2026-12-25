@@ -437,7 +437,7 @@ func _on_paragon(event: SimEvent, moment: UiMoment) -> void:
 	if event.target_id < cells and moment.may_start(event):
 		var cell: ParagonCell = shown.points.paragon_cells[event.target_id]
 		cell.start_flash()  # whatever the window shows: the point may land after a tab is changed
-		if shown == _showing(event.source_id, HeroWindow.Page.TALENTS):
+		if shown.is_open() and shown.pages.chosen() == HeroWindow.Page.TALENTS:
 			shown.advance(0.0)  # the count up before it bursts
 			moment.burst(cell.medallion, event)
 	var rank: int = event.amount
