@@ -121,7 +121,7 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   is off, so its least width is the content's plus the bar. The Colony shelf does
   in the small room. A test of a tab's width allows the bar while it shows. Size the Works pictures
   from the scroll's height (`WorksTab._fit_panels`). Its child can stay as tall as the pictures when
-  the room shrinks. Check Draughts with too few tonics as well, when every effect has a third line.
+  the room shrinks.
   `MainFixture._frame`
   moves only the HUD: a banner of `UiMoment` waits until a frame names `&"moment"` among its parts,
   and a banner breaks a long line with `\n` where it wraps. A test that counts a sprite's opaque
