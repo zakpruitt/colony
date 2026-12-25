@@ -1,9 +1,9 @@
 # 336 — The Camp opens where it was asked
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 287, 293, 318, 329, 334
-- **Pull request:** —
+- **Pull request:** [#352](https://github.com/zakpruitt/colony/pull/352)
 
 ## Intent
 
