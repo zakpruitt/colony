@@ -20,7 +20,7 @@ does = 0
 script = ExtResource("3")
 id = &"piercing_light"
 display_name = "Piercing Light"
-description = "The light bursts on those beside the target."
+description = "The light bursts on the target and those beside it."
 adds = Array[ExtResource("2")]([SubResource("effect_2")])
 
 [sub_resource type="Resource" id="effect_3"]

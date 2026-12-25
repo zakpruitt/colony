@@ -26,6 +26,7 @@ func test_title_and_kind_text() -> void:
 		var ability: AbilityDef = Content.ability(id)
 		var kind: String = HeroAbilitiesTab.kind_text(id)
 		if ability.is_action():
-			assert_string_starts_with(kind, "Action, every ", "%s is an action" % id)
+			assert_string_starts_with(kind, "Action, ", "%s is an action" % id)
+			assert_string_ends_with(kind, " s cooldown", "%s: its cooldown" % id)
 		else:
 			assert_eq(kind, "Passive", "%s is a passive" % id)

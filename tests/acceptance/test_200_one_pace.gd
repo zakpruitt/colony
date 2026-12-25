@@ -373,8 +373,8 @@ func test_r5_a_countdown_is_real_seconds() -> void:
 			continue
 		actions += 1
 		var text: String = HeroAbilitiesTab.kind_text(id)
-		assert_string_starts_with(text, "Action, every ", String(id))
-		var seconds: float = text.trim_prefix("Action, every ").trim_suffix(" s").to_float()
+		assert_string_ends_with(text, " s cooldown", String(id))
+		var seconds: float = text.trim_prefix("Action, ").trim_suffix(" s cooldown").to_float()
 		assert_almost_eq(
 			seconds * TICKS_A_SECOND,
 			float(Combatant.seconds_to_ticks(ability.cooldown)),

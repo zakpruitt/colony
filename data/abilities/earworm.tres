@@ -82,7 +82,7 @@ every = 0.4
 script = ExtResource("3")
 id = &"singalong"
 display_name = "Singalong"
-description = "Those near the target hear the tune and are hurt."
+description = "The target and those near it hear the tune and are hurt."
 needs = &"catchy"
 adds = Array[ExtResource("2")]([SubResource("effect_6")])
 

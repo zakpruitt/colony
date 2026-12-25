@@ -38,7 +38,7 @@ damage_from_healing = true
 script = ExtResource("3")
 id = &"wider_light"
 display_name = "Wider Light"
-description = "The light strikes those beside the target too."
+description = "The light strikes the target again and those beside it."
 adds = Array[ExtResource("2")]([SubResource("effect_3")])
 
 [sub_resource type="Resource" id="effect_4"]

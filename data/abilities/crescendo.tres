@@ -51,7 +51,7 @@ delay = 1.1
 script = ExtResource("3")
 id = &"resonance"
 display_name = "Resonance"
-description = "The last wave also hurts those near the target."
+description = "The last wave also hurts the target and those near it."
 adds = Array[ExtResource("2")]([SubResource("effect_5")])
 
 [sub_resource type="Resource" id="effect_6"]

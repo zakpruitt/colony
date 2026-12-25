@@ -398,7 +398,7 @@ func test_r5_a_double_click_learns() -> void:
 	var open: Array[StringName] = AbilityTree.open(knight.def(), knight.talents())
 	assert_false(open.is_empty(), "setup: a node to learn")
 	var node: AbilityNode = tab.node(open[0])
-	assert_eq(tip.card_for(node).note, "Double-click to learn", "the card's line")
+	assert_eq(tip.card_for(node).note, "Double-click to learn at once", "the card's line")
 	_point(main, node)
 	assert_true(tip.card_note.is_visible_in_tree(), "it shows")
 	assert_eq(_colour(tip.card_note), UiColours.colour(&"soft"), "soft")

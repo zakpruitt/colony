@@ -94,7 +94,7 @@ delay = 1.3
 script = ExtResource("3")
 id = &"shared_pain"
 display_name = "Shared Pain"
-description = "The hard pin hurts enemies near the target too."
+description = "The hard pin hurts the target again and enemies near it."
 needs = &"voodoo_mark"
 adds = Array[ExtResource("2")]([SubResource("effect_7")])
 

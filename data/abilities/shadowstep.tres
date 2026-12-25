@@ -30,7 +30,7 @@ amount = 0.5
 script = ExtResource("3")
 id = &"slip_away"
 display_name = "Slip Away"
-description = "Afterwards the Rogue dodges half of all strikes."
+description = "Afterwards the Rogue dodges half of ordinary strikes for a while."
 adds = Array[ExtResource("2")]([SubResource("effect_3")])
 
 [sub_resource type="Resource" id="effect_4"]

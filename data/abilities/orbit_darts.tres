@@ -43,7 +43,7 @@ every = 0.2
 script = ExtResource("3")
 id = &"scatter"
 display_name = "Scatter"
-description = "The darts hit those beside the target too."
+description = "The darts hit the target again and those beside it."
 adds = Array[ExtResource("2")]([SubResource("effect_3")])
 
 [sub_resource type="Resource" id="effect_4"]
