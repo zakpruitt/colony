@@ -17,6 +17,11 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **Something to come later in a moment can be a node of the pool** that shows nothing and counts down
   (`QuestPayout.Wave`): it needs no per-frame call of its own, and a catch-up drops it by its budget.
 
+- **Something that keeps a node of the pool asks `is_instance_valid` before `World.fx.has`** (a guardian's
+  look: `GuardianLook._holds`). The pool frees what has finished, and Godot refuses a freed object for a
+  typed parameter before the function's body runs: a script error, and the caller stops there. It shows
+  only when the next moment of the kind skips what would have set the node again, as a stall does.
+
 - **A sprite drawn twice its size on the effects layer glows to a white slab.** Take it off the glow once it is
   added (`visibility_layer &= ~WorldGlow.LAYER`, as `ResourceEffects._haul` does).
 
