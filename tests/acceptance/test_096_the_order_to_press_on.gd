@@ -323,7 +323,7 @@ func test_r4_the_orders_window_has_the_row() -> void:
 		assert_eq(orders.line(row), LINES[EXPLORE], "%s: Explore's line" % what)
 		assert_eq(orders.line_labels[row].text, OrdersPanel.ASKS[row], "%s: what it decides" % what)
 		for value: int in NAMES.size():
-			var worded: String = OrdersPanel.LINES[row][value]
+			var worded: String = OrdersPanel.sentence(row, value)
 			assert_eq(worded, LINES[value], "%s's line" % NAMES[value])
 			var tip: String = OrdersPanel.tip(row, value)
 			assert_true(tip.ends_with("."), "%s has a tip: %s" % [NAMES[value], tip])

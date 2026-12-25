@@ -246,7 +246,6 @@ func setup(
 			_on_sim_event,
 			[
 				SimEvent.Kind.HERO_FIELDED,
-				SimEvent.Kind.PARAGON_SPENT,
 				SimEvent.Kind.UPGRADE_BOUGHT,
 				SimEvent.Kind.HIT,
 				SimEvent.Kind.LEVEL_UP
@@ -882,8 +881,6 @@ func _on_sim_event(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.HERO_FIELDED:
 		_follow_party()
 		return
-	if event.kind == SimEvent.Kind.PARAGON_SPENT and hero_windows != null and _fresh(event):
-		hero_windows.flash_paragon(event.source_id, event.target_id)
 	if event.kind == SimEvent.Kind.UPGRADE_BOUGHT:
 		# The purchase spent gold: the count rolls down to the real gold.
 		_gold.roll_to(_simulation.party.gold)

@@ -175,9 +175,14 @@ static func points_text(hero: Hero, all: int, points: int) -> String:
 		return "%d point%s to spend" % [points, "" if points == 1 else "s"]
 	if hero.talents().size() >= all:
 		return "All %d learned" % all
-	if TalentRules.points_at(hero.def(), hero.level) >= most_points(hero.def()):
+	if earned_all(hero):
 		return "No points left"
 	return "Next point at level %d" % next_paying_level(hero)
+
+
+## True once [param hero] has earned every talent point it ever will: paragon points come next.
+static func earned_all(hero: Hero) -> bool:
+	return TalentRules.points_at(hero.def(), hero.level) >= most_points(hero.def())
 
 
 ## Every talent point a hero of [param class_def] earns.
@@ -245,10 +250,9 @@ func show_top(hero: Hero, all: int, felt: bool) -> void:
 ## waiting over them or when they come. Returns the tab's height: [param base] without the
 ## medallions, down to their foot with them.
 func show_paragon(hero: Hero, base: float) -> float:
-	var earned_all: bool = TalentRules.points_at(hero.def(), hero.level) >= most_points(hero.def())
 	var text: String = "Paragon points come after level %d" % last_paying_level(hero.def())
 	var colour: StringName = UiColours.SOFT
-	if earned_all:
+	if earned_all(hero):
 		var points: int = hero.paragon.points()
 		text = "%d paragon point%s" % [points, "" if points == 1 else "s"]
 		colour = UiColours.GOLD if points > 0 else UiColours.SOFT
@@ -347,12 +351,6 @@ func spend_paragon(index: int, count: int = 1) -> void:
 func _on_medallion(index: int) -> void:
 	var shifted: bool = paragon_cells[index].medallion.shift_held
 	spend_paragon(index, AT_ONCE if shifted else 1)
-
-
-## Starts the flash of the cell of stat position [param index] (a point just went in).
-func flash_paragon(index: int) -> void:
-	if index >= 0 and index < paragon_cells.size():
-		paragon_cells[index].start_flash()
 
 
 ## Gives the top row's and the medallions' controls their tooltips, the points line

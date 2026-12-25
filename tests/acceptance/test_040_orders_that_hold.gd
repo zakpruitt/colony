@@ -227,7 +227,7 @@ func test_r2_panel_shows_the_simulation() -> void:
 	assert_eq(_lit_choice(PartyOrders.PACE), Expedition.Pace.CAUTIOUS, "the panel lights it")
 	assert_eq(
 		orders.line(PartyOrders.PACE),
-		OrdersPanel.LINES[PartyOrders.PACE][Expedition.Pace.CAUTIOUS],
+		OrdersPanel.sentence(PartyOrders.PACE, Expedition.Pace.CAUTIOUS),
 		"and explains it"
 	)
 

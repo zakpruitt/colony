@@ -606,9 +606,9 @@ func test_r8_three_panels_become_windows() -> void:
 
 	# Orders: a full sentence for each choice, and both orders' commands sent by real clicks.
 	var orders: OrdersPanel = windows.window(UiRoot.ORDERS).content as OrdersPanel
-	for order: int in OrdersPanel.LINES.size():
-		for value: int in (OrdersPanel.LINES[order] as Array).size():
-			var sentence: String = OrdersPanel.LINES[order][value]
+	for order: int in OrdersPanel.CHOICE_NAMES.size():
+		for value: int in OrdersPanel.CHOICE_NAMES[order].size():
+			var sentence: String = OrdersPanel.sentence(order, value)
 			assert_true(sentence.ends_with("."), "%s: a full sentence" % sentence)
 			assert_gt(sentence.split(" ").size(), 6, "%s: says what it does" % sentence)
 	windows.raise(windows.window(UiRoot.ORDERS))
@@ -629,7 +629,7 @@ func test_r8_three_panels_become_windows() -> void:
 		)
 	)
 	assert_eq(
-		orders.line(PartyOrders.PACE), OrdersPanel.LINES[0][Expedition.Pace.BOLD], "lit at once"
+		orders.line(PartyOrders.PACE), OrdersPanel.sentence(0, Expedition.Pace.BOLD), "lit at once"
 	)
 	main.simulation.step()
 	assert_eq(main.simulation.expedition.pace, Expedition.Pace.BOLD, "Bold sent")
