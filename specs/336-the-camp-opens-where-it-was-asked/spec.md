@@ -20,7 +20,9 @@ calls. This spec makes the route one step and takes the rest away. A player sees
 - **R1. One step from a click to the tab.** `ShopWindow` has one public method that shows a thing by its
   id (a work, the board, the heroes gathering). The frame's watch and the away report call it. The
   signal `CampStrip.picked`, which `CampStrip` never emits, its `unused_signal` ignore and its
-  connection are gone.
+  connection are gone. The away report keeps asking through the watch's `picked`, as `Main`
+  connects it: `Hud` answers both in one place, and a method of its own for the report would be
+  `Hud`'s fifteenth public one, its cap.
 - **R2. An id means one thing.** The watch's shared tile for the great works has an id of its own. A
   great work's own id always opens that great work: a report's row about the Elder Tree opens the Elder
   Tree whatever else can be paid for, and this has a test with both payable. The ids of the watch's
