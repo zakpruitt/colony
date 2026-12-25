@@ -23,9 +23,11 @@ never that beginning one is what brings the trader; only the Requests tab says t
 - **R1. A workshop short of an input says where it comes from.** `needs 16 more glowcaps, from
   Mossy Hollow`; an input a workshop makes names that workshop. The row fits at 1280x720 and at
   960x540 for every workshop and input; if one does not, the lane reports the widths.
-- **R2. The frame's goal for the Camp points at something in reach.** A great work not yet begun,
-  whose maker is built, comes before a built workshop's next level and after a workshop not yet
-  built. Between two such great works, and in every other case, the order is today's.
+- **R2. The frame's goal for the Camp points at something in reach.** What can be paid for now
+  still comes first, then a workshop not yet built. After those comes a great work not yet begun
+  whose maker is built, and only then the rest by today's order (the largest share paid), so such
+  a great work comes before a built workshop's next level that cannot be paid for yet. Between two
+  such great works, and in every other case, the order is today's.
 - **R3. A request for another area says where the party is.** While the party is not in the area a
   note names, its line of story is replaced by `The party is in the Old Crypt.` (the area it is
   in); the story returns when the party does. A note that names no area reads as today.
@@ -62,7 +64,8 @@ names before its area is open.
 
 `game/ui/windows/works/workshop_rows.gd`, `game/ui/windows/works/workshop_panel.gd` (R5 only),
 `game/ui/windows/works/great_work_panel.gd`,
-`game/hud/camp_goal.gd`, `game/ui/windows/board/board_note.gd`,
+`game/hud/camp_goal.gd`, `game/ui/windows/board/board_note.gd`, `game/ui/windows/board_tab.gd`
+(R3 only: the party's area handed to a note, and a note worded again when the party moves),
 `game/ui/windows/board/request_words.gd`, `tests/`, `docs/`,
 `specs/355-the-camp-says-what-it-waits-for/`
 
