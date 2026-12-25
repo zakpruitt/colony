@@ -20,8 +20,10 @@ stall, a shake over the fallen, and a death frame that reads a whole sheet pixel
   skipped (a frame of more ticks than the world animates) raises no script error and shows its landing:
   Ember Breath pours its sweep. No guardian look reads a pooled node it kept without first knowing the pool
   still holds it; Quake, Royal Slam and Grave Chill are checked the same way.
-- **R3. A lost fight ends the landing.** When the party is wiped, a landing still playing stops with it:
-  Quake's shake ends at once and its crack closes, so the camera is still over the fallen party.
+- **R3. A lost fight stills the camera.** When the party is wiped, Quake's landing adds no more shake and
+  its crack closes, so the camera comes to rest over the fallen party. The other landings (Royal Slam's
+  ring, Grave Chill's shafts, Ember Breath's sweep) play out as they did before this spec: the blow that
+  felled the party is seen, also when it and the wipe arrive in one frame.
 - **R4. A blow lands once, when it falls.** A monster hidden in the frame its blow falls plays no landing
   later, when it is next shown.
 - **R5. A death frame reads no sheet.** The colours a guardian's burst and a monster's body are drawn from
