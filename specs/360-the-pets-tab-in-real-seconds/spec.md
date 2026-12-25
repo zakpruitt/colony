@@ -1,9 +1,9 @@
 # 360 — The Pets tab in real seconds
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 239, 240, 329
-- **Pull request:** —
+- **Pull request:** [#356](https://github.com/zakpruitt/colony/pull/356)
 
 ## Intent
 
