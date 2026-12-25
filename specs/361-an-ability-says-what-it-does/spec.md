@@ -33,15 +33,19 @@ numbers the data does not.
   sentence that the cooldown counts from when the action lands.
 - **R3. The wiki's numbers are the data's.** In `docs/wiki/heroes.html`: Fourth Comet, Briar
   Patch, Reverb and Aftershock give the radius they have with the widening augment each needs
-  (3.5, 3.5, 3 and 3 tiles for 2.5, 2, 2 and 2); Flurry's cuts and Skyward Volley's landings are
-  as far apart as the data says; Slip Away says how long the dodging lasts once the Rogue can be
+  (3.5, 3.5, 3 and 3 tiles for 2.5, 2, 2 and 2); a time the simulation rounds to whole ticks is
+  given as it is played, with the data's number in brackets (Flurry's cuts, Skyward Volley's
+  landings, Pounce's second bite, Second Beast's); Slip Away says how long the dodging lasts once the Rogue can be
   hit again, and that it dodges ordinary strikes. In `docs/wiki/levels.html` the Witch Doctor's
   damage by level is what `Hero` gives (5, 14, 24, 34, 54 for 3, 12, 22, 32, 52). The lane checks
   each against `data/` and the code before writing it and lists old and new in the pull request;
   where the data disagrees with the numbers above, the data wins and the pull request says so.
 - **R4. Slip Away's words hold in the game too.** Its description reads `Afterwards the Rogue
   dodges half of ordinary strikes for a while.`
-- **R5. Nothing else moves.** No number in `data/` changes and no rule: only descriptions. No
+- **R5. A card says what a double click adds.** A click on a talent the hero can take asks first
+  and a double click learns it at once, yet its card reads `Click to learn` and under it
+  `Double-click to learn`. The second line reads `Double-click to learn at once`.
+- **R6. Nothing else moves.** No number in `data/` changes and no rule: only descriptions. No
   saved hash moves. The tests of 335 and the abilities' pages pass, changed only where they pin a
   word this spec changes; the pull request lists each.
 
@@ -54,7 +58,7 @@ None.
 `tests/acceptance/test_361_an_ability_says_what_it_does.gd`, each seen to fail first: R1 each of
 the seven descriptions, and for each a staged cast that shows the target takes the augment's
 damage (so the words stay true); R2 the page's and the row's words for an action and `Passive`
-unchanged; R4 the description. R3 is read by the reviewer against the data. A screenshot of the
+unchanged; R4 the description; R5 the card's soft line, fitting at 960x540. R3 is read by the reviewer against the data. A screenshot of the
 Mage's ability page with Piercing Light shown, at 960x540 and 1280x720, goes in the worktree's
 `.shots/` and the pull request names it. The read's own tables are in
 `C:/Users/pruit/Desktop/dev/colony/.shots/review_talents/` (`sweep.txt`, `abilities.txt`).
