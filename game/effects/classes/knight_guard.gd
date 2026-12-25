@@ -52,7 +52,6 @@ const SHARED_SIZE: float = 0.6
 var _drawer: KnightDrawer
 ## The tick each Knight's wall last flared on, so one blow on many flares it once.
 var _flared: Dictionary[int, int] = {}
-var _face_colours: Array[Color] = []
 ## The sheet being drawn, read by the colour callable made once.
 var _paint_share: float = 0.0
 var _paint_floor: int = 0
@@ -107,15 +106,13 @@ func struck(event: SimEvent) -> void:
 	_flared[event.source_id] = event.tick
 	wall.flared = wall.age
 	var face := Vector2(wall.at.x + wall.facing * wall.reach, wall.at.y)
-	if _face_colours.is_empty():
-		var worn: DeepglowTone = _drawer.tone()
-		_face_colours.assign([Color.WHITE, worn.hot, worn.colour, worn.colour])
+	var colours: PackedColorArray = spark_colours()
 	var rng: RandomNumberGenerator = _drawer._rng
 	for i: int in FACE_SPARKS:
 		var angle: float = rng.randf_range(-0.9, 0.5)
 		var speed: float = rng.randf_range(60.0, 200.0)
 		var velocity := Vector2(cos(angle) * speed * wall.facing, sin(angle) * speed)
-		var colour: Color = _face_colours[i % _face_colours.size()]
+		var colour: Color = colours[i % colours.size()]
 		_drawer.spark(
 			face, velocity, colour, rng.randf_range(0.3, 0.9), CombatEffects.SPARK_GRAVITY, 0.45
 		)
@@ -175,7 +172,7 @@ func draw(act: ClassDrawer.Act) -> void:
 		var share: float = since / HALO_LIFE
 		var radius: float = lerpf(HALO_FROM, HALO_TO, 1.0 - (1.0 - share) * (1.0 - share))
 		var face := Vector2(wall.at.x + wall.facing * wall.reach, wall.at.y)
-		_drawer.px_ring(face, Vector2(radius, radius), _drawer.tone().colour)
+		_drawer.px_ring(face, Vector2(radius, radius), tone().colour)
 	if wall.sheet > 0.0 and wall.age < SHEET_LIFE:
 		_draw_sheet(wall)
 	_drawer.draw_contacts(wall)
@@ -222,7 +219,7 @@ func _shed(at: Vector2, radius: float, facing: float, delta: float) -> void:
 	var degrees: float = rng.randf_range(WALL_FROM, 90.0) * facing
 	var from: Vector2 = at + KnightDrawer._towards(degrees) * radius
 	var drift := Vector2(rng.randf_range(-4.0, 6.0) * facing, rng.randf_range(-32.0, -18.0))
-	_drawer.spark(from, drift, _drawer._ember(), rng.randf_range(0.4, 0.6), -8.0)
+	_drawer.spark(from, drift, _drawer._ember(tone()), rng.randf_range(0.4, 0.6), -8.0)
 
 
 ## A wall about [param at] of [param radius], [param age] old, read from its shape (worked out
@@ -240,7 +237,7 @@ func _draw_wall(at: Vector2, radius: float, facing: float, age: float, flare: bo
 	var y: int = roundi(at.y)
 	var floor_y: int = roundi(_drawer._floor())
 	var risen: float = 1.0 if flare else clampf(age / WALL_RISE, 0.0, 1.0)
-	var worn: DeepglowTone = _drawer.tone()
+	var worn: DeepglowTone = tone()
 	for i: int in offsets.size():
 		var share: Vector2 = shares[i]
 		var place_y: int = y + int(offsets[i].y)
@@ -290,4 +287,4 @@ func _draw_sheet(wall: KnightDrawer.Look) -> void:
 func _sheet_colour(along: float, across: float, place: Vector2i) -> Color:
 	if place.y >= _paint_floor or KnightDrawer.dither(place.x, place.y) < _paint_share - along:
 		return ClassDrawer.NONE
-	return _drawer.tone().hot if across > 0.5 else _drawer.tone().colour
+	return tone().hot if across > 0.5 else tone().colour

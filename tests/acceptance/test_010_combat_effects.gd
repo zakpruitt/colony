@@ -329,6 +329,7 @@ func test_r9_bolt_trail_and_flash() -> void:
 	var to := Vector2(200, 100)
 	var bolt: Bolt = Bolt.launch(from, to, 0.5, 0.0, UiColours.colour(&"white"), _monster())
 	_world.effects_layer.add_child(bolt)
+	_world.bolts.flying.append(bolt)  # as Bolts.launch keeps those in flight
 	_fx.advance(FRAME)
 	bolt.advance(0.1)
 	_fx.advance(FRAME)

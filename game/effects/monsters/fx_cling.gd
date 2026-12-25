@@ -57,11 +57,6 @@ func what() -> Kind:
 	return _kind
 
 
-## True once its status has ended.
-func is_going() -> bool:
-	return _going >= 0.0
-
-
 func advance(delta: float) -> bool:
 	age += delta
 	var sprite: CharacterSprite = _world.character(hero_id)

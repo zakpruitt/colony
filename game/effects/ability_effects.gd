@@ -81,8 +81,9 @@ const HEAVY_SHARDS: int = 10
 ## A ring's seconds, and its reach in tiles when its effect reaches everyone.
 const RING_LIFE: float = 0.4
 const RING_EVERYONE: float = 4.0
-## Seconds a pushed fighter's dust kicks.
+## Seconds a pushed fighter's dust kicks, and the puffs it sheds in each: 21 a push.
 const DUST_SECONDS: float = 0.35
+const DUST_RATE: float = 60.0
 ## The most particles these effects make at once.
 const MAX_PARTICLES: int = FxPool.ABILITY
 
@@ -176,14 +177,7 @@ func advance(delta: float) -> void:
 	_part_names(delta)
 
 
-## Keeps [param text] (a word on the effects layer, one of [CombatEffects]' numbers) inside the
-## band between the HUD's top and bottom, so it never covers a health bar. Call after it moves.
-func keep_text_in_band(text: FxText) -> bool:
-	text.position += _band_shift(text.rect())
-	return true
-
-
-## Whether [param box] (world pixels) is inside that band.
+## Whether [param box] (world pixels) is inside the band between the HUD's top and bottom.
 func fits_band(box: Rect2) -> bool:
 	return _band_shift(box) == Vector2.ZERO
 
@@ -467,10 +461,16 @@ func _miss(event: SimEvent) -> void:
 	word.velocity = Vector2(_rng.randf_range(-10.0, 10.0), -MISS_LEAP)
 	word.gravity = MISS_GRAVITY
 	word.z_index = 1
-	word.follow = keep_text_in_band
+	word.follow = _keep_word
 	var height: float = SpriteBounds.height_on(target, CombatEffects.NUMBER_HEIGHT)
 	word.start(target.position + Vector2(0, -roundf(height)))
 	_world.fx.add(word, &"ability_word")
+
+
+## Keeps [param text], a Miss or a Blocked, inside the band as it leaps ([member FxText.follow]).
+func _keep_word(text: FxText) -> bool:
+	text.position += _band_shift(text.rect())
+	return true
 
 
 ## What a status's strength is a multiple of ([enum AbilityEffect.Scale]), for fighter
@@ -755,16 +755,30 @@ func _stop_glow(id: int, cancel: bool) -> void:
 			sprite.cancel_attack()
 
 
+## Sheds the dust of every fighter pushed: a puff each time what is left of its seconds passes
+## another [constant DUST_RATE]th of one, however long the frame. A frame as long as the whole dust
+## (a stall) sheds none.
 func _advance_dust(delta: float) -> void:
 	for id: int in _dust.keys():
+		var before: int = _puffs_left(_dust[id])
 		_dust[id] -= delta
 		var sprite: CharacterSprite = _world.character(id)
+		if sprite != null and delta < DUST_SECONDS:
+			for i: int in before - _puffs_left(_dust[id]):
+				_shed_puff(sprite)
 		if _dust[id] <= 0.0 or sprite == null:
 			_dust.erase(id)
-			continue
-		var puff: FxParticle = _particle(&"dust")
-		if puff == null:
-			continue
+
+
+## How many puffs are still to come of [param seconds] of dust. The sliver added keeps a frame that
+## is exactly one puff long from shedding none or two.
+static func _puffs_left(seconds: float) -> int:
+	return maxi(floori(seconds * DUST_RATE + 0.001), 0)
+
+
+func _shed_puff(sprite: CharacterSprite) -> void:
+	var puff: FxParticle = _particle(&"dust")
+	if puff != null:
 		puff.shape = FxParticle.Shape.PUFF
 		puff.color = hit_colours.earth() if _rng.randi_range(0, 1) == 0 else hit_colours.smoke
 		puff.size = _rng.randi_range(3, 5)

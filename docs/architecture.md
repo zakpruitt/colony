@@ -209,8 +209,10 @@ The picture is drawn in two layers, each in its own pixels.
   `DeepglowTone` (`Deepglow.of_colourway(id)`, made once) or else `tone_of(class)`, and
   `skin_on` which skin is worn. A look (`AbilityLook`) asks its own `tone()`, kept from
   `ability_tone` when its drawer is set up and again when `HeroLooks.changed` names its class
-  (`ClassDrawer._on_looks_changed`); a drawer's shared helpers that paint (a spray, a shower, a
-  burst, a floor wave, a thrown note) take the look's tone, the class's when left out. The blows:
+  (`ClassDrawer._on_looks_changed`), and with it the colours its bursts of sparks take in turn
+  (`spark_colours`); a drawer's shared helpers that paint (a spray, a drop, a shower, a burst, a
+  leaf, a floor wave) must be given the look's tone, and only a thrown note may leave it out for
+  the class's. The blows:
   `AbilityEffects` tells `HitColours` the blow it is about to show (`telling(source, ability)`,
   the ability from `AbilityCredit`, a status's blows from the status that made them), and
   `HitColours.of` and `name_of` answer the skin's kit and name for that hero's blows alone, kept per
@@ -2573,7 +2575,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   ends every move. An action heard only as it lands moves nothing, and a sprite held by a stun starts
   no move (it would play late).
 - **`CombatEffects`** (`game/effects/combat_effects.gd`) shows the blows: numbers, sparks, bursts,
-  coins, motes, a guardian's burst; bolts' trails are `BoltTrails`', which it calls each frame. Its
+  coins, motes, a guardian's burst; bolts' trails are `BoltTrails`', which it calls each frame
+  and which goes through `World.bolts.flying` alone, nothing at all with none in flight. Its
   numbers are `FightNumbers`'
   (`CombatEffects.numbers`, spec 205): a blow or heal on a target that already has a number of its
   kind, colour and size under 0.15 s old adds its amount to that one, which pops a font multiple
@@ -2641,8 +2644,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   (an act carries its look, `Act.shown_by`). Under it are two layers a look also reaches through its
   drawer: `DrawerCanvas` (`drawer_canvas.gd`: the pixels, the sparks, `world`, `rng`, `floor_row`,
   `tone`) and `DrawerFighters` (`drawer_fighters.gd`: `height_of`, `middle_of`, `head_of`,
-  `standing`). A class that differs overrides one hook and calls `super` (the Cleric's and the
-  Mage's `_on_sim_event` also tell a look of a laying and a status's end; the Ranger tells `ending`
+  `standing`). A class that differs overrides one hook and calls `super` (the Ranger tells `ending`
   only to an act that waits on the fight) or sets a value in its `_init` (`_slack`, `_whole_side`
   and `_book_asks_middles` for its book; `_keeps_bare` and `_keeps_fallen` for its measures).
   `ClassDrawer` takes its later landings from a `LandingBook` (`landing_book.gd`), made in `setup`

@@ -59,18 +59,17 @@ static func _same(a: AbilityEffect, b: AbilityEffect) -> bool:
 	)
 
 
-## A wave along the floor of [param drawer], in [param worn]'s colours (a look's own) or else the
-## class's, from [param x] out to
-## [param half] pixels each way, [param since] seconds into its [param life]: two short bands on
-## the floor's top row running out to their ends, shortening as they go, the class colour over
-## their outer ends. Outside its life it reads nothing.
+## A wave along the floor of [param drawer], in [param worn]'s colours (the look's own), from
+## [param x] out to [param half] pixels each way, [param since] seconds into its [param life]: two
+## short bands on the floor's top row running out to their ends, shortening as they go, the tone's
+## colour over their outer ends. Outside its life it reads nothing.
 static func floor_wave(
 	drawer: ClassDrawer,
 	x: float,
 	since: float,
 	life: float,
 	half: float,
-	worn: DeepglowTone = null,
+	worn: DeepglowTone,
 ) -> void:
 	if since < 0.0 or since >= life:
 		return
@@ -78,11 +77,10 @@ static func floor_wave(
 	var reach: int = roundi(half * DrawerMath.ease_out(share))
 	var band: int = maxi(roundi(half * 0.3 * (1.0 - share)), 1) + 1
 	var row: int = roundi(ClassDrawer.floor_of(drawer)) - 1
-	var tone: DeepglowTone = worn if worn != null else drawer.tone()
 	var mid: int = roundi(x)
 	var from: int = maxi(reach - band, 0)
 	var edge: int = mini(3, reach - from)
-	drawer.px_rect(Rect2i(mid + from, row, reach - from + 1, 1), tone.hot)
-	drawer.px_rect(Rect2i(mid - reach, row, reach - from + 1, 1), tone.hot)
-	drawer.px_rect(Rect2i(mid + reach - edge, row - 1, edge + 1, 1), tone.colour)
-	drawer.px_rect(Rect2i(mid - reach, row - 1, edge + 1, 1), tone.colour)
+	drawer.px_rect(Rect2i(mid + from, row, reach - from + 1, 1), worn.hot)
+	drawer.px_rect(Rect2i(mid - reach, row, reach - from + 1, 1), worn.hot)
+	drawer.px_rect(Rect2i(mid + reach - edge, row - 1, edge + 1, 1), worn.colour)
+	drawer.px_rect(Rect2i(mid - reach, row - 1, edge + 1, 1), worn.colour)

@@ -42,9 +42,6 @@ const FLARE_LIFE: float = 0.3
 const FLARE_EMBERS: int = 5
 
 var _drawer: KnightDrawer
-## The colours of the sparks from a fighter struck, made once a tone, and the tone they are of.
-var _struck_colours: Array[Color] = []
-var _struck_tone: DeepglowTone
 
 
 func _init(drawer: KnightDrawer) -> void:
@@ -125,12 +122,7 @@ func struck(event: SimEvent) -> void:
 	if user != null and user.position.x != hit.position.x:
 		away = signf(hit.position.x - user.position.x)
 	var impact: Vector2 = _drawer.impact_of(hit, event.target_id)
-	if _struck_tone != tone():
-		_struck_tone = tone()
-		_struck_colours.assign(
-			[Color.WHITE, _struck_tone.hot, _struck_tone.colour, _struck_tone.colour]
-		)
-	var colours: Array[Color] = _struck_colours
+	var colours: PackedColorArray = spark_colours()
 	for i: int in STRUCK_SPARKS:
 		var angle: float = -PI * _drawer._rng.randf_range(0.08, 0.92)
 		var speed: float = _drawer._rng.randf_range(60.0, 210.0)

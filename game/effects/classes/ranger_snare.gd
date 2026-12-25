@@ -331,7 +331,7 @@ func _draw_blossom(age: float, at: Vector2) -> void:
 		drawer.px(at + Vector2(-1, -1), tone().colour)
 		drawer.px(at + Vector2(1, -1), tone().colour)
 	var leaf := Vector2(at.x + sin(age * 5.0) * 2.0, at.y - 2.0 - age * BLOSSOM_RISE)
-	drawer.leaf(leaf, cos(age * 5.0) > 0.0, tone().colour)
+	drawer.leaf(leaf, cos(age * 5.0) > 0.0, tone().colour, tone())
 
 
 ## Where the blossom's bloom over ally [param id] opens: just over its head, hat and all.

@@ -160,19 +160,3 @@ func flash(at: Vector2, long: float, short: float, colour: Color, thick: int = 1
 		if y + i < low:
 			_put(x - i, y + i, colour)
 			_put(x + i, y + i, colour)
-
-
-# --- Inside -------------------------------------------------------------------
-
-
-## A laying of one of the four, and the end of a status of theirs, are their look's too.
-func _on_sim_event(event: SimEvent) -> void:
-	match event.kind:
-		SimEvent.Kind.EFFECT_LAID:
-			var by: AbilityLook = _looks.get(event.ability_id)
-			if by != null and _world.character(event.source_id) != null:
-				by.laid(event)
-		SimEvent.Kind.STATUS_ENDED:
-			if _looks.has(event.ability_id):
-				_looks[event.ability_id].status_ended(event)
-	super(event)

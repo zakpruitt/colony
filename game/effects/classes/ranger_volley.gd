@@ -305,7 +305,7 @@ func _draw_arrow(
 	if drift >= 0.0 and drift < LEAF_DRIFT:
 		var y: float = floor_y - 3.0 - 10.0 * drift + 9.0 * drift * drift
 		var leaf := Vector2(x + f * (4.0 + drift * 8.0) + sin(drift * 6.0) * 1.5, y)
-		drawer.leaf(Vector2(leaf.x, minf(leaf.y, floor_y - 1.0)), true, tone().colour)
+		drawer.leaf(Vector2(leaf.x, minf(leaf.y, floor_y - 1.0)), true, tone().colour, tone())
 
 
 func _draw_traps(rain: Rain, age: float) -> void:

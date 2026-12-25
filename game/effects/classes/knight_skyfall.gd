@@ -62,7 +62,6 @@ const CRACK_GOING: float = 0.6
 
 var _drawer: KnightDrawer
 var _shard_colour: Color
-var _spark_colours: Array[Color] = []
 
 
 func _init(drawer: KnightDrawer) -> void:
@@ -125,7 +124,7 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 		_drawer._floor() - 1.0 - rng.randf() * WIND_LOW
 	)
 	var rise := Vector2(0.0, -rng.randf_range(40.0, 90.0))
-	_drawer.spark(at, rise, _drawer._ember(), 0.4)
+	_drawer.spark(at, rise, _drawer._ember(tone()), 0.4)
 
 
 ## Anchor the weight and ignition to those who actually received them.
@@ -146,9 +145,11 @@ func draw(act: ClassDrawer.Act) -> void:
 			var landing: KnightDrawer.Look = act as KnightDrawer.Look
 			_draw_columns(act)
 			if act.age < WAVE_LIFE:
-				_drawer.draw_wave(act.at, act.reach, act.age / WAVE_LIFE, &"wave")
+				_drawer.draw_wave(act.at, act.reach, act.age / WAVE_LIFE, &"wave", tone())
 				if landing.shock > 0.0:
-					_drawer.draw_wave(act.at, landing.shock, act.age / WAVE_LIFE, &"wave_tall")
+					_drawer.draw_wave(
+						act.at, landing.shock, act.age / WAVE_LIFE, &"wave_tall", tone()
+					)
 			_draw_crown(act)
 			_draw_shards(act)
 			_drawer.draw_contacts(landing)
@@ -189,16 +190,14 @@ func _end_rise(id: int) -> void:
 
 
 func _throw_sparks(at: Vector2, facing: float) -> void:
-	if _spark_colours.is_empty():
-		var worn: DeepglowTone = _drawer.tone()
-		_spark_colours.assign([Color.WHITE, worn.hot, worn.colour, worn.colour])
+	var colours: PackedColorArray = spark_colours()
 	var rng: RandomNumberGenerator = _drawer._rng
 	var from := Vector2(at.x + 6.0 * facing, at.y - 2.0)
 	for i: int in LANDING_SPARKS:
 		var angle: float = -PI * rng.randf_range(0.08, 0.92)
 		var speed: float = rng.randf_range(60.0, 210.0)
 		var velocity := Vector2(cos(angle) * speed + facing * 40.0, sin(angle) * speed)
-		var colour: Color = _spark_colours[i % _spark_colours.size()]
+		var colour: Color = colours[i % colours.size()]
 		_drawer.spark(
 			from, velocity, colour, rng.randf_range(0.4, 1.2), CombatEffects.SPARK_GRAVITY, 0.45
 		)
@@ -206,7 +205,7 @@ func _throw_sparks(at: Vector2, facing: float) -> void:
 
 ## Each column rises fast, sinks back and wavers, three pixels wide in its lower part.
 func _draw_columns(act: ClassDrawer.Act) -> void:
-	var worn: DeepglowTone = _drawer.tone()
+	var worn: DeepglowTone = tone()
 	var base: int = roundi(act.at.y) - 1
 	for index: int in COLUMNS:
 		var share: float = (act.age - column_start(index)) / COLUMN_LIFE
@@ -302,7 +301,7 @@ func _shape_crack(crack: KnightDrawer.Look) -> void:
 
 ## The crack: dim, its specks hot while they are, its pixels blinking out one by one as it goes.
 func _draw_crack(crack: KnightDrawer.Look) -> void:
-	var worn: DeepglowTone = _drawer.tone()
+	var worn: DeepglowTone = tone()
 	var share: float = crack.age / maxf(crack.life, 0.01)
 	var going: float = clampf((share - CRACK_GOING) / (1.0 - CRACK_GOING), 0.0, 1.0)
 	var hot: bool = crack.age < CRACK_HOT or _drawer._world.simulation.tick <= crack.hot_until

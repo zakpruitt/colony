@@ -86,8 +86,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var turret := Turret.new()
 	turret.spot = Vector2(roundf(act.from.x + act.facing * AHEAD), drawer.floor_row() - 1.0)
 	turret.hand = TinkerDrawer.on_figure(act.from, TinkerDrawer.HAND, act.facing)
-	turret.twin = TinkerLook.held(ability, &"twin_barrels") != null
-	var belt := TinkerLook.held(ability, &"long_belt")
+	turret.twin = DrawerEffects.added_by(ability, &"twin_barrels") != null
+	var belt := DrawerEffects.added_by(ability, &"long_belt")
 	if belt != null:
 		turret.ammunition = ability.effects[0].repeats + belt.repeats
 	drawer.keep(act, turret)

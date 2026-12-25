@@ -561,7 +561,7 @@ func _keep_text(text: FxText) -> bool:
 		text.set_anchor(_world.feet_position(text.follow_id) + text.screen_offset)
 	if text.band.has_area():
 		text.band = WordBand.of(_world.camera, true)
-	ability_effects.keep_text_in_band(text)
+	text.position += WordBand.shift(text.rect(), WordBand.of(_world.camera))
 	return true
 
 

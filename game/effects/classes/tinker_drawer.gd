@@ -111,17 +111,16 @@ static func on_figure(feet: Vector2, offset: Vector2, facing: float) -> Vector2:
 
 
 ## [param count] sparks showered from [param at], out toward [param away] (1 right, -1 left; 0
-## either way), up, falling and bouncing; a third of them hot. In [param worn]'s colours (a look's
-## own), else the class's.
-func shower(at: Vector2, count: int, away: float, worn: DeepglowTone = null) -> void:
-	var colours: DeepglowTone = worn if worn != null else tone()
+## either way), up, falling and bouncing; a third of them hot. In [param worn]'s colours (the look's
+## own).
+func shower(at: Vector2, count: int, away: float, worn: DeepglowTone) -> void:
 	for i: int in count:
 		var side: float = away if away != 0.0 else (1.0 if _rng.randi() % 2 == 0 else -1.0)
 		var velocity := Vector2(
 			_rng.randf_range(SHOWER_OUT.x, SHOWER_OUT.y) * side,
 			-_rng.randf_range(SHOWER_UP.x, SHOWER_UP.y)
 		)
-		var colour: Color = colours.hot if _rng.randi() % 3 == 0 else colours.colour
+		var colour: Color = worn.hot if _rng.randi() % 3 == 0 else worn.colour
 		var life: float = _rng.randf_range(SHOWER_LIFE.x, SHOWER_LIFE.y)
 		spark(at, velocity, colour, life, SHOWER_FALL, SHOWER_BOUNCE)
 
