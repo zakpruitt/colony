@@ -73,6 +73,7 @@ func test_r1_what_moves_without_a_step_is_read() -> void:
 		"Auto": func() -> void: _sim.set_auto_push(not e.auto_push),
 		"guardian order": func() -> void: e.guardian_order = Expedition.GuardianOrder.HOLD,
 		"stage": func() -> void: e.depth += 1,
+		"a loss to a guardian": func() -> void: e.wariness.begin(e, GUARDIAN_STAGE),
 		"gold": func() -> void: _sim.party.gold += 1,
 		"a hero's skill": func() -> void: _sim.set_skill(hero.id, LOCKPICKER),
 		"a hero's XP": func() -> void: hero.gain_xp(1),

@@ -753,6 +753,7 @@ func _may_have_changed() -> bool:
 	_first_look.see(e.auto_push)
 	_first_look.see(e.guardian_order)
 	_first_look.see(e.depth)
+	_first_look.see(e.wariness.seconds_left(_simulation.tick))
 	_first_look.see(_simulation.party.gold)
 	for hero: Hero in _simulation.party.heroes:
 		_first_look.see(hero.skill)
