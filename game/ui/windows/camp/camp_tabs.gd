@@ -1,8 +1,9 @@
 class_name CampTabs
 extends HBoxContainer
-## The Camp window's row of tab buttons ([ShopWindow]): the one showing lit, and on every other
-## the number of what waits there, at its top right corner ([UiBadge]). The tab showing carries
-## none: what waits is lit on it.
+## The Camp window's one row to find your way by ([ShopWindow]): a button a tab, its picture
+## ([CampIcons]) before its name, the one showing lit, and on every other the number of what waits
+## there, at its top right corner ([UiBadge]). The tab showing carries none: what waits is lit on
+## it. At the row's right end stands the round's button ([CampRoundButton]).
 
 ## A tab's button was pressed.
 signal picked(page: int)
@@ -20,19 +21,32 @@ const TIPS: Array[String] = [
 ## UI pixels between two buttons, and how far a tag stands in from its button's corner.
 const GAP: int = 12
 const PIN_IN: float = 6.0
+## Padding over and under a tab's picture: with it a tab is as tall as a button of words.
+const PAD_Y: int = 2
+const STATES: Array[StringName] = [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]
 
 ## The buttons and their tags, in [enum ShopWindow.Page] order.
 var buttons: Array[UiButton] = []
 var tags: Array[UiBadge] = []
+var round_button := CampRoundButton.new()
 
 
 func _init() -> void:
 	name = "Tabs"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override(&"separation", GAP)
+	var room := StyleBoxEmpty.new()
+	room.content_margin_left = UiTheme.BUTTON_PAD_X + 1
+	room.content_margin_right = UiTheme.BUTTON_PAD_X + 1
+	room.content_margin_top = PAD_Y + 1
+	room.content_margin_bottom = PAD_Y + 1
 	for i: int in NAMES.size():
 		var tab := UiButton.new(NAMES[i])
 		tab.quiet = true
+		tab.icon = CampIcons.picture(CampIcons.TABS[i])
+		tab.add_theme_font_override(&"font", UiText.font())  # its words right after its picture
+		for state: StringName in STATES:
+			tab.add_theme_stylebox_override(state, room)
 		tab.name = "%sTab" % NAMES[i]
 		tab.pressed.connect(picked.emit.bind(i))
 		add_child(tab)
@@ -41,11 +55,22 @@ func _init() -> void:
 		tag.name = "%sTag" % NAMES[i]
 		tab.add_child(tag)
 		tags.append(tag)
+	var between := Control.new()
+	between.name = "Between"
+	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	between.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(between)
+	add_child(round_button)
+
+
+func setup(simulation: Simulation) -> void:
+	round_button.setup(simulation)
 
 
 func add_tips(tips: UiTip) -> void:
 	for i: int in buttons.size():
 		tips.attach(buttons[i], TIPS[i])
+	round_button.add_tips(tips)
 
 
 ## Lights [param page]'s button alone.

@@ -4,11 +4,11 @@ extends FramePiece
 ## batch and trip under way and the trader while he is here, with its bar, and for each thing
 ## that waits for the player, in gold, two to a row. A click on one opens the Camp at it
 ## ([signal picked]). The draught has its own mark ([DraughtMark]), and what only stands (a
-## request part done, the Beacon short of firebrick) is left to the Camp's strip. A thing to build
+## request part done, the Beacon short of firebrick) is left to the Camp. A thing to build
 ## that the goals above already ask for has no tile.
 ##
 ## Hidden while nothing runs or waits, with the goals ([kbd]G[/kbd]), and while the Camp is open,
-## whose strip says the same.
+## whose tabs and tiles say the same.
 
 signal picked(tile_id: StringName)
 
@@ -45,7 +45,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	for id: StringName in SHOWN:
-		var tile := CampTile.new(id, CampReadings.NAMES[id])
+		var tile := CampTile.new(id, CampReadings.name_of(id))
 		tile.visible = false
 		tile.pressed.connect(picked.emit.bind(id))
 		add_child(tile)
@@ -125,7 +125,7 @@ func _said_above(id: StringName) -> bool:
 		var goal: Goals.Goal = _goals.goal_at(i)
 		if goal.work != work or goal.celebrate > 0.0 or not CampGoal.is_payable(goal):
 			continue
-		return goal.target == 1 or not CampReadings.WORKSHOPS.has(id)
+		return goal.target == 1 or not CampReadings.is_workshop(id)
 	return false
 
 

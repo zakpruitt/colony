@@ -41,7 +41,7 @@ const FIRING_TICKS: int = 1_000_000
 ## Firebrick in store in the preview: short of every stage but the first two.
 const FIREBRICK: int = 30
 ## The works the Works tab shows, in turn.
-const WORKS: Array[StringName] = [&"kiln", &"apothecary", &"beacon"]
+const WORKS: Array[StringName] = [&"kiln", &"apothecary", &"draughts", &"beacon", &"elder_tree"]
 ## The pets found, the first going down with the party.
 const PETS: Array[StringName] = [&"gloop", &"wick", &"singe"]
 ## The line said in the talking look, answered in the next.

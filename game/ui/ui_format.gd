@@ -57,6 +57,19 @@ static func hours_minutes(seconds: float) -> String:
 	return "%d:%02d" % [minutes / 60, minutes % 60]
 
 
+## [param seconds] of real time left as hours and minutes, "h:mm", rounded up to the minute, so a
+## wait still running never reads as nothing: "0:49" for 48 minutes and a second, "0:01" at the
+## last.
+static func countdown(seconds: float) -> String:
+	var minutes: int = minutes_up(seconds)
+	return "%d:%02d" % [minutes / 60, minutes % 60]
+
+
+## The minute a [method countdown] of [param seconds] reads: 1 or more.
+static func minutes_up(seconds: float) -> int:
+	return maxi(ceili(seconds / 60.0), 1)
+
+
 ## [param text] with its first letter in lower case, to go inside a sentence ("Opens locks" is
 ## "opens locks").
 static func lower_first(text: String) -> String:

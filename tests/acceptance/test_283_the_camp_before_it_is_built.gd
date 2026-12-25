@@ -24,45 +24,32 @@ func _check_coming(coming: ComingCard, says: String, shop: ShopWindow, what: Str
 	assert_true(shop.get_global_rect().grow(1.0).encloses(coming.get_global_rect()), what)
 
 
-func test_r1_the_strip_grows_with_the_camp() -> void:
+func test_r1_the_row_grows_with_the_camp() -> void:
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
 		var main: Main = _main(room)
 		var sim: Simulation = main.simulation
 		var strip: CampStrip = main.hud.shop.strip
-		var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.UPGRADES)
-		assert_false(strip.is_visible_in_tree(), "%s: nothing yet, no strip" % room)
+		var button: UiButton = main.hud.shop.tabs.round_button.button
+		var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.WORKS)
+		assert_eq(_seen_tiles(strip), [KILN, APOTHECARY] as Array[StringName], "%s: both" % room)
+		assert_false(button.is_visible_in_tree(), "%s: nothing to collect" % room)
 		var bottom: float = main.ui.windows.window(ShopWindow.ID).get_global_rect().end.y
-		sim.expedition.travel.open[Content.workshop(KILN).opened_by] = true
-		await _camp_on(main, ShopWindow.Page.UPGRADES)
-		assert_eq(_seen_tiles(strip), [KILN] as Array[StringName], "%s: its area open" % room)
-		assert_false(strip.button.is_visible_in_tree(), "%s: nothing to collect" % room)
-		var now: float = main.ui.windows.window(ShopWindow.ID).get_global_rect().end.y
-		assert_eq(now, bottom, "%s: the window as tall with it as without" % room)
 		var bar_top: float = main.ui.bar.rect_in(main.ui.room()).position.y
-		assert_almost_eq(now, bar_top - HudFrame.FRAME_GAP, 1.0, "%s: down to the bar" % room)
+		assert_almost_eq(bottom, bar_top - HudFrame.FRAME_GAP, 1.0, "%s: down to the bar" % room)
 		var alone: float = strip.tile_of(KILN).size.x
 		_bench_classes(sim, [&"ranger"] as Array[StringName])
-		await _camp_on(main, ShopWindow.Page.UPGRADES)
-		assert_eq(_seen_tiles(strip), [KILN, CampStrip.GATHERING] as Array[StringName])
-		assert_true(strip.button.is_visible_in_tree(), "%s: someone to send" % room)
 		for area: StringName in Content.area_ids():
 			sim.expedition.travel.open[area] = true
 		sim.works.restore_workshop(KILN, 1, 0, 0, 0)
 		sim.works.restore_workshop(APOTHECARY, 1, 0, 0, 0)
-		sim.requests.open_board()
-		await _camp_on(main, ShopWindow.Page.UPGRADES)
-		assert_eq(_seen_tiles(strip), CampStrip.TILES, "%s: all six" % room)
+		await _camp_on(main, ShopWindow.Page.WORKS)
+		assert_eq(_seen_tiles(strip), WorksTab.order(), "%s: all five" % room)
+		assert_true(button.is_visible_in_tree(), "%s: someone to send" % room)
+		var now: float = main.ui.windows.window(ShopWindow.ID).get_global_rect().end.y
+		assert_eq(now, bottom, "%s: the window as tall with them as without" % room)
 		assert_almost_eq(strip.tile_of(KILN).size.x, alone, 2.0, "%s: as wide as ever" % room)
 		assert_true(shop.get_global_rect().encloses(strip.get_global_rect()), "%s" % room)
 		main.free()
-
-
-func test_r1_the_board_brings_the_button() -> void:
-	var main: Main = _main(ROOM_LARGE)
-	main.simulation.requests.open_board()
-	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.UPGRADES)
-	assert_eq(_seen_tiles(shop.strip), [CampStrip.BOARD] as Array[StringName])
-	assert_true(shop.strip.button.is_visible_in_tree())
 
 
 func test_r2_a_closed_work_says_what_it_is() -> void:

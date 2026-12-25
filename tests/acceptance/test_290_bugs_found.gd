@@ -71,7 +71,7 @@ func _short_of_a_stage(short: int) -> Main:
 	sim.works.great.restore(CampBeacon.BEACON, 1)
 	var work: GreatWorkDef = Content.great_work(CampBeacon.BEACON)
 	sim.works.restore_material(work.material, work.stage_prices[1] - short)
-	main.hud.shop._waits_stale = true  # as loading the game would have it
+	main.hud.shop.waits.stale = true  # as loading the game would have it
 	_frame(main, 0)
 	assert_false(sim.works.can_raise(CampBeacon.BEACON), "setup: not enough yet")
 	assert_eq(main.hud.shop.works_waiting(), 0, "setup: nothing waits")

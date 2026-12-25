@@ -1473,6 +1473,9 @@ named from `assets/style/deepglow.txt`, no outline. Spec 184's tests check what 
 - **Window icons** (`assets/sprites/ui/window_icons.px`, 16x16) are the button bar's, one per window and
   one (`reset`) for `Put back` in the settings: each one flat shape in `bone` with `soft` shading at its lower right, no body and no
   outline, so it reads on the button lit and unlit.
+- **Camp icons** (`assets/sprites/ui/camp_icons.px`, 16x16) are drawn as the window icons are: one a tab of the
+  Camp in `bone` and `soft` alone, and one a work, with one part of it in the work's own light (the kiln's fire in
+  `ember`, the Beacon's lamp in `gold`).
 - **Status icons** (`assets/sprites/ui/status_icons.px`, 7x7, one per status) are a shape in the colour
   the status has in the world (`StatusMarks`: burning `ember`, bleeding `rogue`, chilled `mage`) or in
   `bone` where the world gives it none (mending among them). The

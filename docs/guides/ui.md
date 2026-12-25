@@ -49,6 +49,9 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   the `draw` signal, so what a caller paints from that signal (`ShopRow`'s lines under a price)
   stays over it. It is sized by its theme font (bold, as the layouts were measured) and draws its
   text plain inside that room: a line placed under its text measures the plain weight.
+  A `UiButton` with a 16-pixel icon beside its words is 4 pixels taller than one of words alone, and its
+  words float in the room the bold weight measured, so the gap after the icon differs from button to
+  button: give it state boxes with `CampTabs.PAD_Y` over and under, and `UiText.font()`.
   A quiet `UiButton` is sized bold and draws plain like any other: where its text's place matters
   (a `-` beside a number), give it `UiText.font()` so its size is its ink's. `UiTip.point_at`
   answers the first attached control that holds the point: attach a plate's rows before the plate.

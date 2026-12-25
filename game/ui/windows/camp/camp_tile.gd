@@ -1,10 +1,11 @@
 class_name CampTile
 extends Control
-## One tile of the Camp's strip ([CampStrip]): a name at its left, one short value at its right
-## and a bar under both. While it waits for the player ([member waits]) its border and value are
-## [code]gold[/code]; while the tab shows what it stands for ([member lit]) it stands on
-## [code]mid[/code], in a [code]bone[/code] border when it does not wait; what cannot be used yet is
-## all [code]faint[/code] with no bar. A click anywhere on it says [signal pressed].
+## One tile of the Works tab's row ([CampStrip]) or of the frame's [CampWatch]: a picture where it
+## is given one, a name after it, one short value at its right and a bar under both. While it waits
+## for the player ([member waits]) its border and value are [code]gold[/code]; while the tab shows
+## what it stands for ([member lit]) it stands on [code]mid[/code], in a [code]bone[/code] border
+## when it does not wait; what cannot be used yet is all [code]faint[/code], its picture dim, with
+## no bar. A click anywhere on it says [signal pressed].
 
 signal pressed
 
@@ -14,11 +15,16 @@ const PAD: float = 6.0
 const WORDS_TOP: float = 3.0
 const BAR_TOP: float = 18.0
 const BAR_TALL: int = 3
+## UI pixels from the tile's left to its picture, and from the picture to the words.
+const PICTURE_IN: float = 5.0
+const PICTURE_GAP: float = 5.0
 
 var id: StringName
 var title: Label
 var value: Label
 var bar: UiBar
+## Its picture; null for a tile with none.
+var picture: TextureRect
 ## True while there is something for the player to do.
 var waits: bool = false
 ## True while what it stands for cannot be used yet.
@@ -33,16 +39,26 @@ var lit: bool = false:
 var seen := ShownValues.new()
 
 var _under_mouse: bool = false
+## Where the name and the bar start.
+var _left: float = PAD
 
 
-func _init(tile_id: StringName, called: String) -> void:
+func _init(tile_id: StringName, called: String, look: Texture2D = null) -> void:
 	id = tile_id
 	name = "%sTile" % String(tile_id).to_pascal_case()
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	custom_minimum_size.y = TALL
+	if look != null:
+		picture = TextureRect.new()
+		picture.name = "Picture"
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		picture.texture = look
+		picture.position = Vector2(PICTURE_IN, floorf((TALL - CampIcons.SIZE) / 2.0))
+		add_child(picture)
+		_left = PICTURE_IN + CampIcons.SIZE + PICTURE_GAP
 	title = WindowText.label("Title", called, UiColours.BONE)
-	title.position = Vector2(PAD, WORDS_TOP)
+	title.position = Vector2(_left, WORDS_TOP)
 	add_child(title)
 	value = WindowText.label("Value", "", UiColours.SOFT)
 	add_child(value)
@@ -61,6 +77,8 @@ func word(words: String, waiting: bool = false, shut: bool = false) -> void:
 	WindowText.set_colour(title, UiColours.FAINT if shut else UiColours.BONE)
 	var rest: StringName = UiColours.FAINT if shut else UiColours.SOFT
 	WindowText.set_colour(value, UiColours.GOLD if waiting else rest)
+	if picture != null:
+		picture.self_modulate = UiButton.ICON_OFF if shut else Color.WHITE
 	if waits != waiting:
 		waits = waiting
 		queue_redraw()
@@ -79,8 +97,8 @@ func fill(share: float, colour: StringName) -> void:
 
 func _place() -> void:
 	value.position = Vector2(size.x - PAD - WindowText.ink(value), WORDS_TOP)
-	bar.position = Vector2(PAD, BAR_TOP)
-	bar.size = Vector2(maxf(size.x - 2.0 * PAD, 0.0), BAR_TALL)
+	bar.position = Vector2(_left, BAR_TOP)
+	bar.size = Vector2(maxf(size.x - _left - PAD, 0.0), BAR_TALL)
 
 
 func _point(on: bool) -> void:
