@@ -1,9 +1,9 @@
 # 320 — What the world leaves behind
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 010, 048, 076, 291, 298, 303, 307, 316
-- **Pull request:** —
+- **Pull request:** [#323](https://github.com/zakpruitt/colony/pull/323)
 
 ## Intent
 
