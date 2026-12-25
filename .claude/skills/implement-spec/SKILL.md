@@ -98,6 +98,8 @@ request names the commit that holds the hash.
   `check --skip=tests,tools`, as CI runs both; say so in the report.
 - `gdformat` turns a call whose argument is an array broken over lines into a parenthesised chain
   (`world . listeners . hear(`): put the array in a typed local first and pass that.
+- A dictionary whose values are lambdas of more than one line makes `gdformat` copy the file's comments into
+  it, again on every run, and `format` never passes: write a helper with a `match` instead (spec 368).
 - `gdlint` allows 100 characters per line. A doc comment copied word for word from the spec's **Interfaces**
   can be longer; rewrap it (the signatures stay exact, the comment's line breaks do not matter).
 - Generating many files (abilities, trees) or editing with a Python script is fine, but on Windows Python
