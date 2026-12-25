@@ -387,7 +387,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   applies, with a window's row standing where its line goes in the help (an entry the table does not
   name goes at the end). `KeyBook.entries()` is every key, `help_entries()` the help's list (all but
   the `TESTING` ones), `KeyBook.pressed(event, key)` and
-  `fresh_key(event)` the one test of a fresh press every piece of input code uses, and
+  `fresh_key(event)` the one test of a fresh press every piece of input code uses (a key with Ctrl, Alt
+  or Meta held is none), and
   `KeyBook.label(action)` the letter a sentence writes ("Orders (O) sends it in"). To add a key, add a
   row and handle it where it acts, asking `KeyBook.pressed`.
 - **The settings** (spec 302, `SettingsPanel`, `game/ui/windows/settings_panel.gd`): the last window on the
