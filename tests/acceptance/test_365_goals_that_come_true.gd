@@ -150,6 +150,10 @@ func test_r2_no_countdown_that_will_not_come_true() -> void:
 	assert_false(_sim.expedition.wariness.is_wary(), "setup: it no longer keeps away")
 	assert_string_starts_with(_row_of(REACH).detail_label.text, "in ", "it counts again")
 
+	assert_true(_guardian_wipe(KING_STAGE), "setup: a loss")
+	assert_eq(_sim.expedition.state, Expedition.State.REVIVING, "setup: down")
+	assert_eq(_row_of(REACH).detail_label.text, AFTER, "from the loss on, while it is down")
+
 
 func test_r2_the_hold_order_keeps_it_away_too() -> void:
 	_hud_over_a_party()

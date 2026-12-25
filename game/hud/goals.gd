@@ -460,7 +460,7 @@ func _guardian_goal() -> Goal:
 	if e.wariness.is_wary() and e.wariness.stage == depth:
 		var left: float = GamePace.real(e.wariness.seconds_left(_simulation.tick))
 		goal.sentence = "%s: next try in %s" % [called, _time_left(left)]
-		var ends_at: int = _wary_level() + 1
+		var ends_at: int = e.wariness.ends_at_level()
 		if ends_at <= Hero.LEVEL_CAP:
 			goal.sentence += ", or at level %d" % ends_at
 		goal.hint = wary_hint()
@@ -476,12 +476,6 @@ func _guardian_goal() -> Goal:
 func _guardian_name(depth: int) -> String:
 	var def: MonsterDef = Content.monster(_simulation.expedition.chambers.guardian_of(depth))
 	return def.display_name if def != null else "guardian"
-
-
-## The party's lowest level at the loss that made it wary. The level now can be lower, a hero of
-## the bench having come in, and a level over that would not end the wait.
-func _wary_level() -> int:
-	return _simulation.expedition.wariness._level
 
 
 ## Has [param goal], a guardian the party's lowest level [param lowest] is enough for, count what
@@ -541,8 +535,9 @@ func _guardian_beaten(depth: int) -> bool:
 ## Reaching the depth below the deepest yet. At the deepest depth its bar counts down to auto-push's
 ## next push, reads "on the way" once the target is below, and "Auto is off" when nothing will take
 ## the party deeper. While the party keeps away from its stage's guardian, whose defeat the next
-## stage waits for, it counts nothing and names the guardian. On a journey or down, the party is
-## neither held nor heading on: it reads the stage reached.
+## stage waits for, it counts nothing and names the guardian, from the loss on: also while the party
+## is down. Else, on a journey or down, the party is neither held nor heading on: it reads the stage
+## reached.
 func _depth_goal() -> Goal:
 	var e: Expedition = _simulation.expedition
 	var next: int = e.deepest_depth + 1
@@ -817,7 +812,7 @@ func _read_from_changed() -> bool:
 	_read_from.see(ceili(GamePace.real(_push_left())) if _counts else -1)
 	_read_from.see(e.is_holding())
 	_read_from.see(ceili(GamePace.real(e.wariness.seconds_left(_simulation.tick))))
-	_read_from.see(_wary_level())
+	_read_from.see(e.wariness.ends_at_level())
 	_read_from.see(kept)
 	_read_from.see(e.battle != null)
 	if _guardian_room.x > 0:
