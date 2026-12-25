@@ -1,9 +1,9 @@
 # 366 — Catching up takes the whole frame
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 294, 321
-- **Pull request:** —
+- **Pull request:** [#365](https://github.com/zakpruitt/colony/pull/365)
 
 ## Intent
 

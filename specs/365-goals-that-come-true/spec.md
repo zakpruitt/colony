@@ -1,9 +1,9 @@
 # 365 — Goals that come true
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 322, 342, 357
-- **Pull request:** —
+- **Pull request:** [#364](https://github.com/zakpruitt/colony/pull/364)
 
 ## Intent
 
