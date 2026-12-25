@@ -26,7 +26,9 @@ its units, and gives a handful of the Camp's things one name each. It changes wo
   `UiFormat.hours_minutes` and `UiFormat.countdown` are gone. The frame's countdowns of seconds
   (`Further in 0:34`, a goal `in 0:38`) keep `m:ss`.
 - **R2. It still fits.** With the longest time each can show (`10 h 59 min`), a tile's name and value
-  share no pixel and no row of the Camp clips or wraps where it did not, at 1280x720 and at 960x540. A
+  share no pixel and no row of the Camp clips or wraps where it did not, at 1280x720 and at 960x540,
+  but one: a trip's line on a hero's card may fold after its comma onto the card's second line, as the
+  card is built to let it and as the longer areas' lines already do, and never onto a third. A
   tile of the frame's watch whose words do not fit beside another takes the watch's whole line. The
   draught's mark has room for the longest time a draught can show, and the place plate grows by that
   much while a draught runs.
@@ -71,7 +73,8 @@ many there are: those are Zak's to rename. The away report's and Help's own sent
 `game/ui/ui_format.gd`, `game/hud/goals.gd`, `game/hud/hud.gd`, `game/hud/journal.gd` (only where an
 entry's stamp is written), `game/ui/windows/camp/`,
 `game/ui/windows/board/`, `game/ui/windows/trader/`, `game/ui/windows/works/`,
-`game/ui/windows/roster_tab.gd`, `game/ui/windows/shop_row.gd` (only how a milestone's line lowers the
+`game/ui/windows/roster_tab.gd`, `game/ui/windows/board_tab.gd` (only the rounding of the minute an
+empty place is reworded at), `game/ui/windows/shop_row.gd` (only how a milestone's line lowers the
 words an upgrade gives), `game/ui/frame/camp_watch.gd`, `game/ui/frame/draught_mark.gd`, `data/upgrades/` (the `gives` words of
 Deep Lore, the Drill Yard and the Rampart), `tools/dev.py` (the text rule), `tools/tests/`, `tests/`,
 `docs/`, `specs/329-said-one-way/`
