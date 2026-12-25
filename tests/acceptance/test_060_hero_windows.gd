@@ -324,7 +324,7 @@ func test_r4_stats_with_reasons() -> void:
 		"Health %d +10%% Stout Armor" % cleric.max_health(),
 		"health from the camp's armour"
 	)
-	var speed: float = GamePace.a_second(1.03 / cleric.def().attack_interval)
+	var speed: float = 1.0 / GamePace.real_of_ticks(cleric.combatant().plain_strike_ticks())
 	assert_eq(
 		shown.readout.line(&"stat_attack_speed"),
 		"Attack speed %.1f/s +3%% Quickness" % speed,

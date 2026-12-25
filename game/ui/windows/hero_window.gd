@@ -99,6 +99,7 @@ var looks: HeroLooks:
 		looks = value
 		if looks_page != null:
 			looks_page.looks = value
+		_portrait_part = &""  # dressed in them at the next advance
 		if looks != null:
 			looks.changed.connect(_on_looks_changed)
 ## The hero's class portrait, at its own size; a skull while the hero is down.

@@ -708,7 +708,7 @@ func _worn_colourway(hero: Hero) -> StringName:
 
 
 ## Shows cosmetic [param id] on the figure, as pointing at its row does (&"": what is worn); an
-## ability skin has the figure cast its ability once.
+## ability skin has the figure cast its ability once, as a fight has it ([method HeroFigure.play]).
 func try_on(id: StringName) -> void:
 	if id == _pointed:
 		return
@@ -718,7 +718,7 @@ func try_on(id: StringName) -> void:
 	if figure != null and def != null and def.kind == CosmeticDef.Kind.ABILITY_SKIN:
 		var ability: AbilityDef = Content.ability(def.ability)
 		if ability != null and not ability.move.is_empty():
-			figure.play_move(ability.move, ability.windup, 0.0)
+			HeroFigure.play(figure, ability, 0.0)  # on the spot: the scene cuts nothing off
 
 
 ## The picture of ability skin [param id]'s ability in the skin's colours for its class's, made

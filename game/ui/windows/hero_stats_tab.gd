@@ -101,8 +101,7 @@ func refresh() -> void:
 	_show(&"stat_health", UiFormat.group_thousands(hero.max_health()), tough)
 	_show(&"stat_damage", UiFormat.group_thousands(fighter.damage), power)
 	_show(&"stat_armor", str(fighter.armor), none)
-	var quickness: float = hero.paragon.multiplier(TrainingDef.Stat.QUICKNESS)
-	var strikes: float = GamePace.a_second(quickness / maxf(def.attack_interval, 0.01))
+	var strikes: float = 1.0 / GamePace.real_of_ticks(fighter.plain_strike_ticks())
 	_show(&"stat_attack_speed", "%.1f/s" % strikes, quick)
 	_show(&"stat_crit", "%d%%" % roundi(def.crit_chance * 100.0), none)
 	var reach: String = "Melee"

@@ -161,6 +161,12 @@ func strike_interval_ticks() -> int:
 	return maxi(1, roundi(attack_interval_ticks * times))
 
 
+## Ticks from one blow of a plain strike to the next, with no status on the fighter and no action
+## used: the interval is waited out from the blow, and the next wind-up starts after it.
+func plain_strike_ticks() -> int:
+	return windup_ticks + attack_interval_ticks
+
+
 ## What the damage this fighter deals is multiplied by (mighty, weakened).
 func dealt_multiplier() -> float:
 	if statuses.is_empty():

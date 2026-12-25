@@ -400,8 +400,7 @@ func _hero_changed(hero: Hero) -> bool:
 	_read_from.see(hero.paragon.points())
 	for cell: ParagonCell in paragon_cells:
 		_read_from.see(hero.paragon.rank(Content.training(cell.id).stat))
-	_read_from.see(_simulation.party.gold)
-	_read_from.see(_simulation.expedition.battle != null)
+	_read_from.see(points.reset_reason(hero))  # what gold and a fight change here, and no more
 	_read_from.see(points.asked)
 	_read_from.see(points.asked_price)
 	_read_from.see(points.asked_node)
