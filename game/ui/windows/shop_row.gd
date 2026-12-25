@@ -20,9 +20,8 @@ extends Control
 ## ([constant EACH_BUTTON_WIDE]).
 ## While its guardian stands it is dim ([constant CLOSED_ALPHA]), shows no price and says
 ## when it opens in the second line's place ([code]Opens when the Slime King falls[/code]). An
-## upgrade of the bench or of the time away says what it does now in the colony's own numbers in
-## place of the second line's numbers ([method colony_line]): [code]4 benched heroes: +32%
-## resources[/code].
+## upgrade of the bench or of the time away gives its second line in the colony's own numbers
+## ([code]4 benched: resources +32%  >  +40%[/code]).
 ##
 ## [method refresh] reads everything from the simulation every frame the Camp is open, and words
 ## the row only when what it shows has changed; it draws itself again only when its rank, the
@@ -210,31 +209,42 @@ static func sentence(def: UpgradeDef) -> String:
 
 
 ## What [param rank] ranks of [param def] give, in whole percent: "+15%"; for an upgrade of the
-## swap, its rate: "3 for 1"; of the time away, its hours: "+6 hours".
+## swap, its rate: "3 for 1"; of the time away, its hours: "+6 h".
 static func percent(def: UpgradeDef, rank: int) -> String:
 	if def.stat == UpgradeDef.Stat.SWAP:
 		return "%d for 1" % Upgrades.rate_with(rank * def.per_rank)
 	if def.stat == UpgradeDef.Stat.AWAY:
-		return "+%d hours" % roundi(rank * def.per_rank)
+		return "+%d h" % roundi(rank * def.per_rank)
 	return "+%d%%" % roundi(rank * def.per_rank * 100.0)
 
 
-## What an upgrade of the bench or of the time away does now, in the colony's own numbers from
-## [param upgrades] and [param party]'s bench: "Benched heroes earn 30% of XP", "4 benched heroes:
-## +32% resources" ("Nobody benched" with none), "Away time kept: 14 hours"; "" for any other.
-static func colony_line(def: UpgradeDef, upgrades: Upgrades, party: Party) -> String:
+## What [param def] raises, as its row names it with [param benched] heroes on the bench: "4
+## benched: resources" ("Nobody benched" with none); [member UpgradeDef.gives] for an upgrade of
+## neither the bench nor the time away.
+static func _raised_by(def: UpgradeDef, benched: int) -> String:
 	match def.stat:
 		UpgradeDef.Stat.BENCH_XP:
-			return "Benched heroes earn %d%% of XP" % roundi(upgrades.bench_share() * 100.0)
+			return "Benched heroes' XP"
 		UpgradeDef.Stat.FORAGE:
-			var benched: int = party.bench.size()
-			if benched == 0:
-				return "Nobody benched"
-			var who: String = "1 benched hero" if benched == 1 else "%d benched heroes" % benched
-			return "%s: +%d%% resources" % [who, roundi(upgrades.forage_bonus(benched) * 100.0)]
+			return "%d benched: resources" % benched if benched > 0 else "Nobody benched"
 		UpgradeDef.Stat.AWAY:
-			return "Away time kept: %d hours" % roundi(upgrades.away_hours())
-	return ""
+			return "Away time kept"
+	return def.gives
+
+
+## What [param def] gives with [param more] ranks beyond those held, in the colony's own numbers:
+## the bench's share of the XP ("27%"), what [param benched] heroes add to resources ("+32%"), the
+## hours of time away kept ("14 h"); [method percent] for any other.
+static func _value(def: UpgradeDef, upgrades: Upgrades, benched: int, more: int) -> String:
+	var added: float = more * def.per_rank
+	match def.stat:
+		UpgradeDef.Stat.BENCH_XP:
+			return "%d%%" % roundi((upgrades.bench_share() + added) * 100.0)
+		UpgradeDef.Stat.FORAGE:
+			return "+%d%%" % roundi((upgrades.forage_bonus(benched) + added * benched) * 100.0)
+		UpgradeDef.Stat.AWAY:
+			return "%d h" % roundi(upgrades.away_hours() + added)
+	return percent(def, upgrades.rank(def.id) + more)
 
 
 ## The banner's headline for rank [param rank] of [param def]: "Sharp Blades, rank 5", or "Sharp
@@ -329,7 +339,7 @@ func _show(upgrades: Upgrades, party: Party) -> void:
 	pips.show_ranks(_rank, def.max_rank)
 	WindowText.set_text(rank_label, "%d / %d" % [_rank, def.max_rank])
 	rank_label.visible = not maxed
-	_show_numbers(def, _rank, upgrades, party)
+	_show_numbers(def, upgrades, party.bench.size())
 	(now_label.get_parent() as Control).visible = open
 	opens_label.visible = not open
 	modulate.a = 1.0 if open else CLOSED_ALPHA
@@ -471,23 +481,20 @@ func _price_text(def: UpgradeDef, upgrades: Upgrades) -> String:
 
 
 ## Shows what the upgrade gives now and, below the top rank, what the next rank gives: gold while
-## it can be bought now. An upgrade of the bench or the time away says its [method colony_line]
-## alone.
-func _show_numbers(def: UpgradeDef, rank: int, upgrades: Upgrades, party: Party) -> void:
-	var said: String = colony_line(def, upgrades, party)
-	now_label.visible = said.is_empty()
-	if not said.is_empty():
-		WindowText.set_text(gives_label, said)
-		arrow_label.visible = false
-		next_label.visible = false
+## it can be bought now. With nobody of [param benched] to gather, Foragers' row has no numbers: a
+## rank gives nothing until someone is benched.
+func _show_numbers(def: UpgradeDef, upgrades: Upgrades, benched: int) -> void:
+	WindowText.set_text(gives_label, _raised_by(def, benched))
+	var counts: bool = def.stat != UpgradeDef.Stat.FORAGE or benched > 0
+	var rises: bool = counts and upgrades.rank(def.id) < def.max_rank
+	now_label.visible = counts
+	arrow_label.visible = rises
+	next_label.visible = rises
+	if counts:
+		WindowText.set_text(now_label, _value(def, upgrades, benched, 0))
+	if not rises:
 		return
-	WindowText.set_text(now_label, percent(def, rank))
-	var top: bool = rank >= def.max_rank
-	arrow_label.visible = not top
-	next_label.visible = not top
-	if top:
-		return
-	WindowText.set_text(next_label, percent(def, rank + 1))
+	WindowText.set_text(next_label, _value(def, upgrades, benched, 1))
 	WindowText.set_colour(next_label, UiColours.GOLD if _affordable else UiColours.SOFT)
 
 
