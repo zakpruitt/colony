@@ -291,9 +291,7 @@ func _fit() -> void:
 	_fit_scroll(scroll, tall)
 
 
-## Takes a turn of the mouse wheel over the rows or their bar: [constant WHEEL_ROWS] rows on, from
-## the row at the top edge, to a row's top, within the list's ends. A part of a turn (its event's
-## [member InputEventMouseButton.factor]) adds up, and the list moves once it makes a whole row.
+## Paints the open book over a journal with no line in it yet.
 func _book() -> void:
 	var mid: float = floorf(_cover.size.x / 2)
 	var light: Color = UiColours.colour(UiColours.GOLD)
@@ -315,6 +313,9 @@ func _book() -> void:
 	_cover.draw_rect(Rect2(mid - 4, 7, 8, 2), light)
 
 
+## Takes a turn of the mouse wheel over the rows or their bar: [constant WHEEL_ROWS] rows on, from
+## the row at the top edge, to a row's top, within the list's ends. A part of a turn (its event's
+## [member InputEventMouseButton.factor]) adds up, and the list moves once it makes a whole row.
 func _on_wheel(event: InputEvent) -> void:
 	var turn: InputEventMouseButton = event as InputEventMouseButton
 	if turn == null or not turn.pressed:

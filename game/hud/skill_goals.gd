@@ -35,8 +35,9 @@ func observe(event: SimEvent) -> void:
 
 
 ## The goal for the skill the party goes without that it passed the most for
-## ([constant COUNTS_AS]), once that is [constant PASSES]; else null. Forgets the count of every
-## skill a hero going down holds.
+## ([constant COUNTS_AS]), once that is [constant PASSES]; else null, as when no two heroes going
+## down have learned the same skill: one could then take it up only by leaving another out.
+## Forgets the count of every skill a hero going down holds.
 func missing() -> Goals.Goal:
 	var best: StringName = &""
 	var most: int = PASSES - 1
@@ -49,7 +50,8 @@ func missing() -> Goals.Goal:
 		if weight > most:
 			most = weight
 			best = id
-	if best == &"":
+	var spare: Hero = _spare_for(best) if best != &"" else null
+	if spare == null:
 		return null
 	var skill: String = Content.microskill(best).display_name
 	var grand: int = _count(best, QuestDef.Size.GRAND)
@@ -68,7 +70,7 @@ func missing() -> Goals.Goal:
 		"Give a hero going down %s, and quests like those are done." % skill
 	)
 	goal.skill = best
-	goal.hero_id = _natural(best).id
+	goal.hero_id = spare.id
 	return goal
 
 
@@ -101,7 +103,7 @@ func next_rank() -> Goals.Goal:
 	goal.hero_id = best.id
 	goal.target = rank + 1
 	goal.met = reached(best.skill, rank + 1)
-	goal.done = "Goal: %s" % goal.met
+	goal.done = goal.met
 	return goal
 
 
@@ -127,9 +129,24 @@ func _holder(skill: StringName) -> Hero:
 	return null
 
 
-## The hero going down whose class's natural skill is [param skill], or the first.
-func _natural(skill: StringName) -> Hero:
+## The hero who could take up [param skill] with no skill left out: of those going down who share
+## theirs, the one whose class's natural skill it is, or the first; null when none share.
+func _spare_for(skill: StringName) -> Hero:
+	var first: Hero = null
 	for hero: Hero in _simulation.party.heroes:
+		if not _shares(hero):
+			continue
 		if hero.def().natural_skill() == skill:
 			return hero
-	return _simulation.party.heroes[0]
+		if first == null:
+			first = hero
+	return first
+
+
+## True when [param hero] and another going down have both learned the skill it holds: a hero holds
+## its class's own from the start, before it can use it.
+func _shares(hero: Hero) -> bool:
+	for other: Hero in _simulation.party.heroes:
+		if other != hero and other.skill == hero.skill and other.has_microskill(hero.skill):
+			return hero.has_microskill(hero.skill)
+	return false

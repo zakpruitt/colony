@@ -378,7 +378,7 @@ func test_r7_the_journal_says_a_rank() -> void:
 	var journal: Journal = main.hud.journal
 	var said: Array[int] = []
 	for i: int in journal.count():
-		if journal.sentence_of(i) == "Lockpicker is now rank 3":
+		if journal.sentence_of(i) == "Lockpicker reached Adept":
 			said.append(i)
 	assert_eq(said.size(), 1, "said once: %s" % [journal.lines()])
 	if said.size() == 1:
