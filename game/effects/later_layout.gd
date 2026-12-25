@@ -9,6 +9,10 @@ extends RefCounted
 ## ([method began]), never the live battle, which is gone by the time the landing that ends it is
 ## heard, nor the hero's nodes now, which a point spent mid-fight changes. A hero with no reading
 ## yet (a game loaded mid-fight) is read once, as it stands.
+##
+## It answers with the effect as the data has it, never one of [method ClassDrawers.held_by]: an
+## augment that widens its ability makes copies of its effects there, and the drawers tell an
+## effect by being the very one in the data.
 
 var _simulation: Simulation
 ## Per hero id: the nodes it held as the fight began.
