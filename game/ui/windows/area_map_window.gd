@@ -5,7 +5,8 @@ extends WindowContent
 ## monsters and guardian in a landscape (named on hover, the guardian ticked once beaten), the level
 ## of its first stage, the party's safe and furthest stage there, its resource with the count
 ## held, the party's mastery of it with a bar to the next rank (its tooltip what a rank gives and
-## the kills), and [code]Party is here[/code], [code]Travel[/code] or [code]On the way, 7 s[/code].
+## the kills), and [code]Party is here[/code], [code]Travel[/code], what a journey asked for waits
+## for ([code]Leaving after this fight[/code]) or [code]On the way, 7 s[/code].
 ## A shut area's row is faint and says, as a goal, which guardian opens it, and what it gives.
 ##
 ## Choosing an open row ([method choose], or a click on it) shows the stage chooser at the foot,
@@ -15,8 +16,8 @@ extends WindowContent
 ## what it will do
 ## ([code]Travel to The Claypits 3[/code], [code]Set target: stage 4[/code]). Go ([method go]) asks
 ## for the journey ([method Simulation.set_destination]) or, for the area the party is in, sets the
-## target as the ladder does; a dangerous Go writes the ladder's warning in the journal; then the
-## map closes.
+## target as the ladder does; a dangerous Go writes the ladder's warning in the journal, and one
+## that must wait for the party says for what; then the map closes, which forgets the choice.
 ##
 ## [kbd]W[/kbd], the bar's Map button or a click on the area's name in the place panel ([member
 ## PlacePanel.area_button], which the [Hud] connects) opens and closes it. When an area opens, the
@@ -79,6 +80,10 @@ var _stage: int = 0
 ## The last Go, as "area/stage", and the simulation's tick then.
 var _asked: String = ""
 var _asked_tick: int = -1
+## The area of the destination asked for and not left for yet, &"" for none, and the simulation's
+## tick when the map first saw it asked for.
+var _pending: StringName = &""
+var _pending_tick: int = -1
 ## What the rows, the foot and the tooltips were last made from.
 var _seen: ShownValues = ShownValues.new()
 
@@ -115,10 +120,21 @@ func setup(
 
 ## Even a closed window needs its final height when the layer places its neighbours.
 func _ready() -> void:
+	var holder: UiWindow = window()
+	if holder != null:
+		holder.open_changed.connect(_on_open_changed)
 	var layer: UiRoot = _layer()
 	if layer != null:
 		layer.frame.resized.connect(_fit)
 		_fit()
+
+
+## Closing the map forgets what was chosen, at once: it can be opened again while it still eases
+## shut.
+func _on_open_changed(holder: UiWindow) -> void:
+	if not holder.is_open():
+		_chosen = &""
+		_stage = 0
 
 
 func _fit() -> void:
@@ -161,6 +177,7 @@ func add_tips(tips: UiTip) -> void:
 func advance(_delta: float) -> void:
 	if _simulation == null:
 		return
+	_note_asked()
 	_show_badge(news.unseen if has_mark() else 0)
 	if not is_open():
 		return
@@ -185,6 +202,11 @@ func _changed() -> bool:
 	_seen.see(_chosen)
 	_seen.see(_stage)
 	_seen.see(PartyLevels.lowest(_simulation.party))
+	_seen.see(_pending)
+	# The tag's parts, not the tag: joining its words here would make a string a frame.
+	var waiting: bool = _is_waiting(_pending)
+	_seen.see(waiting)
+	_seen.see(_doing() if waiting else "")
 	var left: int = maxi(e.travel.arrive_tick - _simulation.tick, 0) if journeying else 0
 	_seen.see(ceili(GamePace.real_of_ticks(left)))
 	for each_row: AreaMapRow in rows:
@@ -192,6 +214,7 @@ func _changed() -> bool:
 		_seen.see(e.travel.is_open(id))
 		_seen.see(e.travel.progress_of(id))
 		_seen.see(news.is_beaten(id))
+		_seen.see(e.travel.beaten_stage(id))
 		_seen.see(_simulation.party.resource(Content.area(id).resource))
 		_seen.see(e.mastery.rank(id))
 		_seen.see(_mastery_filled(each_row))
@@ -238,7 +261,7 @@ func stage_limit(area_id: StringName) -> int:
 ## party is in (or, on a journey, is going to) it sets the target as the depth ladder does, and
 ## calls off a journey elsewhere that waits for a fight to end; otherwise it asks for the journey,
 ## which on the way turns it. A dangerous choice that changes something writes the ladder's warning
-## in the journal, once.
+## in the journal, once, and so does a journey that must wait, saying for what: one line for both.
 func go() -> void:
 	if _simulation == null or _chosen == &"" or not _simulation.expedition.travel.is_open(_chosen):
 		return
@@ -257,13 +280,9 @@ func go() -> void:
 		target_asked.emit(_stage)
 	else:
 		_simulation.set_destination(_chosen, _stage)
-	if changed and risk(_chosen, _stage) == DepthLadder.Risk.DANGEROUS and _journal != null:
-		_journal.announce(
-			(
-				"Target set to %s: dangerous for level %d heroes"
-				% [PlaceText.of(_chosen, _stage), PartyLevels.lowest(_simulation.party)]
-			)
-		)
+	_note_asked()
+	if changed:
+		_tell_go(_chosen != e.area)
 	close()
 
 
@@ -279,12 +298,12 @@ func go_text() -> String:
 
 ## How [param stage] of area [param area_id] looks for this party, by the ladder's rule judged
 ## by that area's levels: safe at or above a safe stage the party has held there,
-## within reach while the stage's level is at most the party's lowest level plus one, dangerous
-## beyond.
+## within reach while the level the stage is judged by ([method StageRisk.level_of]) is at most the
+## party's lowest level plus one, dangerous beyond.
 func risk(area_id: StringName, stage: int) -> DepthLadder.Risk:
-	var progress: Vector2i = _simulation.expedition.travel.progress_of(area_id)
-	var def: AreaDef = Content.area(area_id)
-	var level: int = def.level_at(stage) if def != null else stage
+	var travel: AreaTravel = _simulation.expedition.travel
+	var progress: Vector2i = travel.progress_of(area_id)
+	var level: int = StageRisk.level_of(travel, area_id, stage)
 	var lowest: int = PartyLevels.lowest(_simulation.party)
 	return StageRisk.judge(stage, progress.x, level, lowest, progress.y)
 
@@ -328,6 +347,59 @@ func _heading() -> String:
 		return "%s/%d" % [e.area, e.travel.arrival_target(e)]
 	var target: int = _ladder.shown_target() if _ladder != null else e.target_depth
 	return "%s/%d" % [e.area, target]
+
+
+## Notes the tick a destination was first seen asked for, or that none is.
+func _note_asked() -> void:
+	var asked: StringName = _simulation.expedition.travel.pending_area
+	if asked != _pending:
+		_pending = asked
+		_pending_tick = _simulation.tick
+
+
+## True while a journey to area [param area_id] waits: it was asked for, and the simulation still
+## holds it after a step. When a party may leave is the simulation's rule, not known here.
+func _is_waiting(area_id: StringName) -> bool:
+	return area_id != &"" and area_id == _pending and _simulation.tick > _pending_tick
+
+
+## What the party is doing, as the words for what a waiting journey waits for; "" for anything
+## with no words of its own.
+func _doing() -> String:
+	var e: Expedition = _simulation.expedition
+	match e.state:
+		Expedition.State.FIGHTING:
+			return AreaMapRow.AFTER_FIGHT
+		Expedition.State.REVIVING:
+			return AreaMapRow.WHEN_STANDING
+		Expedition.State.WORKING:
+			return AreaMapRow.AFTER_QUEST if e.work.quest() != &"" else AreaMapRow.AFTER_GATE
+	# On its way to a quest it has found.
+	return AreaMapRow.AFTER_QUEST if e.work.found().y >= 0 else ""
+
+
+## The tag of an area a journey waits to leave for: "Leaving after this fight", or "Leaving soon".
+func _waiting_tag() -> String:
+	var doing: String = _doing()
+	return AreaMapRow.LEAVING + (AreaMapRow.SOON if doing.is_empty() else doing)
+
+
+## Writes in the journal, on one line, what a Go that changed something should say: what a journey
+## to another area ([param away]) waits for, and that the stage is dangerous.
+func _tell_go(away: bool) -> void:
+	if _journal == null:
+		return
+	var doing: String = _doing() if away else ""
+	var warning: String = ""
+	if risk(_chosen, _stage) == DepthLadder.Risk.DANGEROUS:
+		warning = ": dangerous for level %d heroes" % PartyLevels.lowest(_simulation.party)
+	var place: String = PlaceText.of(_chosen, _stage)
+	if not doing.is_empty():
+		if warning.is_empty():
+			place = PlaceText.area_name(_chosen)
+		_journal.announce("Leaving for %s %s%s" % [place, doing, warning])
+	elif not warning.is_empty():
+		_journal.announce("Target set to %s%s" % [place, warning])
 
 
 # --- Building ------------------------------------------------------------------
@@ -447,6 +519,8 @@ func _show_row(shown: AreaMapRow, scale_top: int) -> void:
 	elif not journeying and id == news.here:
 		tag = AreaMapRow.HERE
 		tag_colour = UiColours.BONE
+	elif _is_waiting(id):
+		tag = _waiting_tag()
 	var level: String = "Stage 1 is level %d" % def.level_at(1)
 	var progress: Vector2i = _simulation.expedition.travel.progress_of(id)
 	var stages: String = "Not visited yet"
@@ -585,14 +659,23 @@ func _guardian_tip(shown: AreaMapRow) -> String:
 	return "%s, the guardian: not beaten yet" % who
 
 
-## The levels behind the risk word: "Stage 6 is level 9; the heroes are level 6 at the lowest."
+## The levels behind the risk word: "Stage 6 is level 9; the heroes are level 6 at the lowest.",
+## or, of a stage judged by its guardian, "The Clay Colossus on stage 5 is level 22; ...".
 func _level_tip() -> String:
 	if _chosen == &"":
 		return ""
-	var def: AreaDef = Content.area(_chosen)
+	var travel: AreaTravel = _simulation.expedition.travel
+	var guardian: MonsterDef = StageRisk.guardian_ahead(travel, _chosen, _stage)
+	var what: String = "Stage %d" % _stage
+	if guardian != null:
+		what = "The %s on stage %d" % [guardian.display_name, _stage]
 	return (
-		"Stage %d is level %d; the heroes are level %d at the lowest."
-		% [_stage, def.level_at(_stage), PartyLevels.lowest(_simulation.party)]
+		"%s is level %d; the heroes are level %d at the lowest."
+		% [
+			what,
+			StageRisk.level_of(travel, _chosen, _stage),
+			PartyLevels.lowest(_simulation.party),
+		]
 	)
 
 
@@ -602,4 +685,13 @@ func _go_tip() -> String:
 	var place: String = PlaceText.of(_chosen, _stage)
 	if _chosen == _simulation.expedition.area:
 		return "Set the party's target to %s." % place
+	var safe: int = _simulation.expedition.travel.progress_of(_chosen).x
+	if safe < _stage:
+		return (
+			(
+				"Send the party to %s: %d seconds on the way. It arrives at stage %d, "
+				+ "its safe stage there, and heads for stage %d."
+			)
+			% [PlaceText.area_name(_chosen), AreaMapRow.journey_seconds(), safe, _stage]
+		)
 	return "Send the party to %s: %d seconds on the way." % [place, AreaMapRow.journey_seconds()]

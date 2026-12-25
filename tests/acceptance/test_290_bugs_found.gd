@@ -38,8 +38,9 @@ func _go(main: Main, area: StringName) -> void:
 func test_r1_choosing_the_area_the_party_is_in_calls_the_journey_off() -> void:
 	var main: Main = _journey_waiting()
 	var sim: Simulation = main.simulation
+	# The stage the map starts at: closed by Go, it forgets what was chosen (spec 359).
+	var asked: int = sim.expedition.last_stable_depth
 	_go(main, MOSSY)
-	var asked: int = main.hud.area_map.stage_shown()
 	sim.step()
 	assert_eq(sim.expedition.target_depth, asked, "the target it set")
 	end_fight(sim)

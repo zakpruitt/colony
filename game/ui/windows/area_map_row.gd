@@ -9,9 +9,10 @@ extends PanelContainer
 ## [code]bone[/code] line down its left; the row of the area the party is in carries that line in
 ## the area's light instead (being here is not a gain, so no gold). The tag at the right of its
 ## name says what the row is: [constant HERE] under a flag for the party's area, [constant TRAVEL]
-## after an arrow for another open area (a click chooses it, then Go sends the party), the
-## journey's seconds left for the area it is bound for, a lock for a shut one, whose line under
-## its name says what opens it. It is drawn again only when one of those changes.
+## after an arrow for another open area (a click chooses it, then Go sends the party), what a
+## journey there waits for ([constant LEAVING]) after the same arrow, the journey's seconds left
+## for the area it is bound for, a lock for a shut one, whose line under its name says what opens
+## it. It is drawn again only when one of those changes.
 
 ## A left click on an open area's row.
 signal clicked
@@ -26,6 +27,15 @@ const HERE: String = "Party is here"
 const TRAVEL: String = "Travel"
 const MASTERY_WIDE: int = 156
 const ON_THE_WAY: String = "On the way, %d s"
+## The tag while a journey there waits for the party to be free, and what it can wait for.
+const LEAVING: String = "Leaving "
+const AFTER_FIGHT: String = "after this fight"
+const AFTER_QUEST: String = "after this quest"
+const AFTER_GATE: String = "after this gate"
+const WHEN_STANDING: String = "when the party stands"
+const SOON: String = "soon"
+## The room the mark before a tag takes.
+const MARK_WIDE: int = 11
 
 ## The area shown.
 var area_id: StringName
@@ -194,6 +204,8 @@ static func journey_seconds() -> int:
 static func line_width() -> int:
 	var widest: int = 0
 	var tag: int = UiText.width(ON_THE_WAY % journey_seconds())
+	for wait: String in [AFTER_FIGHT, AFTER_QUEST, AFTER_GATE, WHEN_STANDING, SOON]:
+		tag = maxi(tag, MARK_WIDE + UiText.width(LEAVING + wait))
 	for id: StringName in Content.area_ids():
 		var def: AreaDef = Content.area(id)
 		widest = maxi(widest, UiText.width(PlaceText.area_name(id), true) + 8 + tag)
@@ -288,7 +300,7 @@ func _draw_stages() -> void:
 
 
 func _draw_route() -> void:
-	var end: int = int(_route.size.x) - 11
+	var end: int = int(_route.size.x) - MARK_WIDE
 	var ink: Color = UiColours.colour(_light if is_open else UiColours.FAINT)
 	for x: int in range(3, end - 3, 5):
 		_route.draw_rect(Rect2(x, 6, 1, 1), UiColours.colour(UiColours.EDGE))
@@ -296,7 +308,7 @@ func _draw_route() -> void:
 		_route.draw_rect(Rect2(end, 5, 9, 6), ink)
 		_route.draw_rect(Rect2(end + 2, 1, 5, 5), ink, false, 1)
 		_route.draw_rect(Rect2(end + 4, 7, 1, 2), UiColours.colour(UiColours.FILL))
-	elif tag_label.text == TRAVEL:
+	elif tag_label.text == TRAVEL or tag_label.text.begins_with(LEAVING):
 		_route.draw_rect(Rect2(end + 1, 6, 6, 2), ink)
 		for i: int in 3:
 			_route.draw_rect(Rect2(end + 4 + i, 3 + i, 1, 8 - 2 * i), ink)
@@ -338,7 +350,7 @@ func show_mastery(rank: int, filled: int) -> void:
 static func mastery_text(rank: int) -> String:
 	var share: int = roundi(AreaMastery.SHARE * 100.0)
 	if rank <= 0:
-		return "Mastery 0: rank 1 gives +%d%%" % share
+		return "Mastery 0: next +%d%% gold" % share
 	return "Mastery %d: +%d%% gold here" % [rank, share * rank]
 
 

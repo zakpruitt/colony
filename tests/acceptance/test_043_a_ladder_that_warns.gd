@@ -143,7 +143,8 @@ func test_r1_rungs_show_risk() -> void:
 	var far: DepthLadder.Risk = DepthLadder.Risk.DANGEROUS
 	var cases: Array = [
 		[3, 2, {1: held, 2: held, 3: near, 4: near, 5: far}],
-		[6, 4, {4: held, 5: near, 7: near, 8: far, 12: far}],
+		# Stage 5 goes by its guardian, the Slime King, balanced for level 9 (spec 359).
+		[6, 4, {4: held, 5: far, 6: near, 7: near, 8: far, 12: far}],
 		[1, 5, {5: held, 6: far}],
 	]
 	for case: Array in cases:
