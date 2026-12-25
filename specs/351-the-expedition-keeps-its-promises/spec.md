@@ -109,7 +109,8 @@ records of beaten guardians. Each is noted for Zak.
 (only what R4 needs), `game/world/quest_reveal.gd` and `game/world/quest_props.gd` (R1's view),
 `game/world/fallen_party.gd`, `game/world/camp_view.gd` and `game/world/roster_arrivals.gd` (R4's
 view), `game/dev/showcase_moments.gd` (only its cut to the way on, which must not stop on a side
-path R2 now takes), `tests/`, `tools/tests/`, `docs/`, `specs/351-the-expedition-keeps-its-promises/`
+path R2 now takes, and where its refill moment holds the party, which by R3 must be with
+everyone out of the room), `tests/`, `tools/tests/`, `docs/`, `specs/351-the-expedition-keeps-its-promises/`
 
 ## Open questions
 
