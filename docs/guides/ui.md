@@ -137,10 +137,7 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   every piece and counts them: a spec that adds one names that test in its paths. A local or
   parameter called `material` in a `Control` or `Node2D` shadows `CanvasItem.material`, an
   error: call it `material_id`.
-  Things that can burst at the same moment (a row of notes) each stand in a plain `Control`
-  holder inside the container, sized by the holder (`BoardTab._hold`): `UiMoment.burst` connects
-  to its control's container, and two at once in one container connect it twice. A
-  plain tip is one colour: for a line in gold, give a card and put it in its `stand`
+  A plain tip is one colour: for a line in gold, give a card and put it in its `stand`
   (`CampBoard`); a card's `kind` takes lines broken with `\n` as they are, its `body` rewraps.
   A node that records what its `_draw` painted records nothing while hidden: a test shows it and
   awaits two frames before reading. A `static var` comes before a script's instance variables

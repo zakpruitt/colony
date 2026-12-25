@@ -17,8 +17,9 @@ extends VBoxContainer
 ## group's buttons turn to [code]Choose[/code], and one of them asks the simulation for the swap
 ## ([method Roster.swap]), while its own group's are off. [code]Cancel[/code], a click on a card
 ## of its own group, or [kbd]Esc[/kbd] with the Camp in front ([ShopWindow]) drops the choice and
-## asks for nothing. With no one in the other group there is no one to swap with, and the
-## buttons are off. A swap asked for marks both cards [code]At the next Camp[/code] until it is
+## asks for nothing. A swap button is on only while someone of the other group is free to be
+## chosen; off, its tip says why. A choice is dropped when its last one to choose is sent away. A
+## swap asked for marks both cards [code]At the next Camp[/code] until it is
 ## made or dropped. A click on a hero's picture opens its window ([method HeroWindows.open_hero]).
 ##
 ## A benched hero with no trip is sent gathering from its card's [code]Send[/code]: the card is
@@ -43,6 +44,13 @@ const GOING_WORDS: String = "Going down"
 const BENCH_WORDS: String = "At Camp"
 const WAITING_WORDS: String = "Ready to join"
 const EMPTY_WORDS: String = "No one at Camp. Recruit below."
+## Why a swap button is off, its tip: no one at camp could come down, no one going down could be
+## replaced, or another card of its group is chosen.
+const BENCH_EMPTY: String = "No one is at Camp to take its place."
+const BENCH_BACK: String = "Collect a haul first: no one else at Camp is free."
+const BENCH_BUSY: String = "Everyone at Camp is out gathering or waiting to swap."
+const FIELD_WAITS: String = "Everyone going down is already waiting to swap."
+const CHOOSING_FIRST: String = "Finish the swap you started first, or cancel it."
 ## UI pixels: the gap between cards, and above each heading.
 const CARD_GAP: int = 4
 const SECTION_GAP: int = 6
@@ -275,6 +283,9 @@ func _tip_cards() -> void:
 	if _tip == null:
 		return
 	for card: RosterCard in field_cards + bench_cards:
+		# Before the card it stands on: the first one attached under the mouse answers.
+		var swapped: RosterCard = card
+		_tip.attach(card.swap_button, func() -> String: return _swap_tip(swapped))
 		var id: int = card.hero_id
 		_tip.attach(card, func() -> String: return _hero_tip(id))
 	for card: RosterCard in bench_cards:
@@ -289,6 +300,11 @@ func _tip_cards() -> void:
 func _hero_tip(hero_id: int) -> String:
 	var hero: Hero = _simulation.party.hero(hero_id)
 	return RosterCard.tip_text(hero) if hero != null else ""
+
+
+## Why [param card]'s swap button is off, or the card's own tip while it is on.
+func _swap_tip(card: RosterCard) -> String:
+	return card.swap_tip if not card.swap_tip.is_empty() else _hero_tip(card.hero_id)
 
 
 func _recruit_tip(class_id: StringName) -> String:
@@ -335,6 +351,9 @@ func _word() -> void:
 	if not _worded_from.changed():
 		return
 	var lit: RosterCard = _card_of(_chosen)
+	if lit != null and not (_is_free(lit) and _why_no_swap(lit).is_empty()):
+		_chosen = -1
+		lit = null
 	for card: RosterCard in field_cards + bench_cards:
 		_show_hero(card, lit)
 	for card: RosterCard in recruit_cards:
@@ -384,14 +403,13 @@ func _show_hero(card: RosterCard, lit: RosterCard) -> void:
 	card.lit = card == lit or card.hero_id == _sending
 	var resting: String = RosterCard.SWAP_IN if card.benched else RosterCard.SWAP_OUT
 	if lit == null:
-		var others: bool = _can_swap_in() if not card.benched else not field_cards.is_empty()
-		card.show_swap(resting, not others)
+		card.show_swap(resting, _why_no_swap(card))
 	elif card == lit:
-		card.show_swap(RosterCard.CANCEL, false)
+		card.show_swap(RosterCard.CANCEL)
 	elif card.benched != lit.benched:
-		card.show_swap(RosterCard.CHOOSE, false)
+		card.show_swap(RosterCard.CHOOSE)
 	else:
-		card.show_swap(resting, true)
+		card.show_swap(resting, CHOOSING_FIRST)
 
 
 ## Words bench [param card] for its hero's trip, and its button: [constant RosterCard.CANCEL]
@@ -425,12 +443,27 @@ func _show_trip(card: RosterCard) -> void:
 			card.trip_button.disabled = _chosen >= 0
 
 
-## True while a benched hero with no trip could be swapped in.
-func _can_swap_in() -> bool:
-	for card: RosterCard in bench_cards:
-		if _simulation.gathering.state_of(card.hero_id) == Gathering.State.NONE:
-			return true
-	return false
+## True while [param card]'s hero could take part in a swap: no trip, and none waiting.
+func _is_free(card: RosterCard) -> bool:
+	return (
+		_simulation.gathering.state_of(card.hero_id) == Gathering.State.NONE
+		and not _simulation.roster.swap_waits(card.hero_id)
+	)
+
+
+## Why no hero of the other group could be swapped with [param card]'s; "" while one could.
+func _why_no_swap(card: RosterCard) -> String:
+	var others: Array[RosterCard] = field_cards if card.benched else bench_cards
+	if others.any(_is_free):
+		return ""
+	if card.benched:
+		return FIELD_WAITS
+	if others.is_empty():
+		return BENCH_EMPTY
+	for other: RosterCard in others:
+		if _simulation.gathering.state_of(other.hero_id) == Gathering.State.BACK:
+			return BENCH_BACK
+	return BENCH_BUSY
 
 
 func _choosing_text() -> String:
