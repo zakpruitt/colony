@@ -20,7 +20,7 @@ its units, and gives a handful of the Camp's things one name each. It changes wo
   rounds up to the smallest unit it shows, so it never reads zero while time is left. Every place that
   shows `h:mm` or `under a minute` today uses it: the row of tiles and the frame's watch, the workshop's
   panel, a trip's row and its card, the trader's and a request's wait, the scene's tips, a goal that is
-  hours away. `UiFormat.hours_minutes` is gone. The frame's countdowns of seconds (`Further in 0:34`, a
+  hours away. `UiFormat.hours_minutes` and `UiFormat.countdown` are gone. The frame's countdowns of seconds (`Further in 0:34`, a
   goal `in 0:38`) keep `m:ss`.
 - **R2. It still fits.** With the longest time each can show (`10 h 59 min`), a tile's name and value
   share no pixel and no row of the Camp clips or wraps where it did not, at 1280x720 and at 960x540.
@@ -41,7 +41,8 @@ its units, and gives a handful of the Camp's things one name each. It changes wo
 ## Interfaces
 
 `UiFormat.clock` is unchanged. The new function is on `UiFormat`; a caller passes seconds and whether it
-is a countdown.
+is a countdown. The Journal's stamp of when an entry was written is a time of play, not a wait: it keeps
+its digits, and `UiFormat` writes them so the text rule has no exception.
 
 ## Acceptance
 
@@ -58,7 +59,8 @@ many there are: those are Zak's to rename. The away report's and Help's own sent
 
 ## Paths
 
-`game/ui/ui_format.gd`, `game/hud/goals.gd`, `game/hud/hud.gd`, `game/ui/windows/camp/`,
+`game/ui/ui_format.gd`, `game/hud/goals.gd`, `game/hud/hud.gd`, `game/hud/journal.gd` (only where an
+entry's stamp is written), `game/ui/windows/camp/`,
 `game/ui/windows/board/`, `game/ui/windows/trader/`, `game/ui/windows/works/`,
 `game/ui/windows/roster_tab.gd`, `game/ui/frame/camp_watch.gd`, `data/upgrades/` (the `gives` words of
 Deep Lore, the Drill Yard and the Rampart), `tools/dev.py` (the text rule), `tools/tests/`, `tests/`,
