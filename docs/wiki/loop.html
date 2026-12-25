@@ -90,7 +90,8 @@ and the black leaves over its usual fade.</p>
   <tr><td>Vault</td><td>1 in 10, at most one a stage (a second one rolled is plain)</td><td>2 to 3 monsters whose gold is doubled; a chest and coins</td></tr>
 </table></div>
 <p>A cleared room fills again after a while: 5 seconds on stage 1 of any area, rising evenly to 90 seconds
-on stage 10 and every stage after. Its new monsters are rolled afresh.</p>
+on stage 10 and every stage after, but never round a party still standing in it: then it fills as the last
+hero leaves. Its new monsters are rolled afresh.</p>
 <div class="table-wrap"><table class="num">
   <tr><th>Stage</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10+</th></tr>
   <tr><td>A cleared room refills after (s)</td><td>5</td><td>14</td><td>24</td><td>33</td><td>43</td><td>52</td><td>62</td><td>71</td><td>81</td><td>90</td></tr>
@@ -192,9 +193,10 @@ in <code>docs/balance.md</code>). A party beaten by a guardian becomes <strong>w
 holds back from that guardian exactly as under Hold, whatever its order, and hunts on the stage to grow.
 It goes back at the first of: the weakest of the four gaining a level, 10 minutes of game time (6:40 by
 the clock), any guardian order given (Challenge again sends it at once), travel to another area, or the
-guardian dying. The guardian's goal says so, <em>Beaten by the Slime King. Trying again in 6:40, or a
-level sooner</em> (or <em>Out of time, 23% left. Trying again in 6:40, or a level sooner</em> when the
-heroes were still standing as the time ran out), counting down by the clock, and the journal writes <em>Wary of the Slime King, the
+guardian dying. The guardian's goal says so, <em>Slime King: next try in 6:40, or at level 7</em>, counting
+down by the clock, and while the party hunts on that guardian's own stage the goal under it reads
+<em>Reach Mossy Hollow 6 &hellip; after the Slime King</em>, with no time on it; once the party would go on to stage 6
+and is held there, that goal leaves and the guardian's own stands alone. The journal writes <em>Wary of the Slime King, the
 party grows before it goes back</em>. Wariness is not saved: a loaded game tries again at once.</p>
 <figure class="shot"><a href="images/look_guardian.png"><img src="images/look_guardian.png" alt="The party of four facing the Slime King, with the boss bar at the top." width="1280" height="720" loading="lazy"></a><figcaption>The Slime King on Mossy Hollow 5 against a level-10 party: the boss bar at the top, the place panel saying <em>Fighting the Slime King</em>, and a goal comparing the party's level with the level the guardian is balanced for.</figcaption></figure>
 <h2 id="wipes">Wipes</h2>
@@ -206,9 +208,8 @@ comes back for them. A note over <code>WIPED</code> says what beat the party and
 (<a href="index.html#windows">After a defeat</a>).</p>
 <p>The two ways to lose ask for different things, so the game tells them apart. When the heroes fell, it says
 <em>Beaten by the Slime King</em>. When the time ran out with a hero still standing, the big word is
-<code>OUT OF TIME</code>, the place panel says <em>Out of time! Regrouping</em>, and the note, the journal
-and the guardian's goal say the party ran out of time; the note and the goal add how much of its health the
-guardian had left. That party lived long enough: more damage is what it needs.</p>
+<code>OUT OF TIME</code>, the place panel says <em>Out of time! Regrouping</em>, and the note and the
+journal say the party ran out of time; the note adds how much of its health the guardian had left. That party lived long enough: more damage is what it needs.</p>
 <p>A hero who falls in a fight the party wins lies where it fell until the fight is over and gets up at
 the camp that follows. It still earns the XP of every kill after it fell, as the others do, and a level
 gained while down leaves it down.</p>
@@ -223,7 +224,8 @@ drift up from them, about nine a second. When the rest is over the fire goes out
 tent comes down and the bedrolls roll up, in half a second. Every hero heals
 <strong>4% of its maximum health a second</strong> (Field Medicine raises it 10% a rank), and the party walks
 on once all are full. A hero who fell gets up at the camp once the rest has healed it a little, in a column of light and
-sparks of its own class colour and white. Resting is also when a <a href="heroes.html#roster">swap</a> of heroes is made.</p>
+sparks of its own class colour and white. Resting is also when a <a href="heroes.html#roster">swap</a> of heroes is made: with one waiting, the party
+makes camp after its next won fight even if nobody is hurt.</p>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/rest.png" width="1280" height="720" aria-label="After a fight the party makes camp and sits round the fire."><source src="clips/rest.mp4" type="video/mp4"></video><figcaption>A rest: the fight ends, the fire, bedrolls and tent go up where the party stands, and the heroes sit and heal.</figcaption></figure>
 <h2 id="travel">Walking and travel</h2>
 <ul>
@@ -285,6 +287,8 @@ pays as the party steps into its room:</p>
   <tr><td>30</td><td>846</td><td>810</td></tr>
   <tr><td>40</td><td>1,826</td><td>1,450</td></tr>
 </table></div>
+<p>A fight can carry the party past a gate it could open. Once the fight is won, and any rest after it, the party
+walks back to that gate before it leaves the room.</p>
 <p>An opened cache stays empty, its gate open, for 10 minutes of game time (under 7 by the clock); the party walks past it until then. A wipe
 or a change of stage does not refill it; travelling to the area again does. If nobody can open a gate the
 party walks past and <em>Needs a Lockpicker</em> (or whichever skill) rises over it. No monsters and no
@@ -311,7 +315,9 @@ it is adds 25% (a natural alone takes four fifths). The reward is the same howev
 work: the gold or XP below, plus a large monster's drop of the area's resource, both more for a bigger quest
 (<a href="#quest-sizes">sizes</a>). Both the pace and the gold or XP rise with the skill's
 <a href="heroes.html#skill-ranks">rank</a>, which grows as the party uses it. If nobody can do it the
-party walks past, and the quest waits for a later visit.</p>
+party walks past, and the quest waits for as long as a cleared room on that stage takes to refill (the table
+<a href="#labyrinth">above</a>). Come by in that time with a hero who has the skill and it is done; after it the quest is gone
+and the room fills again, with monsters or another quest.</p>
 <p>A quest does not begin at the door. The party finds it as the front hero steps into the room, walks in to
 where it stands and, if someone is still outside, on through the room until everyone is in (in a room with
 too little floor they close up). Only then does the work begin, the party pass it by, or the trap spring;
@@ -404,7 +410,7 @@ seconds.</p>
 <p>Each save remembers the real time it was written. When the game starts it works out how long it was
 closed, at most 8 real hours, and 2 more for each rank of the Colony's Provisions, 24 at its last
 (<a href="camp.html#colony">Provisions</a>; a minute or less counts as nothing), and plays that time through the same
-rules at the same pace (an hour away is the same 54,000 ticks as an hour open), as fast as it can, behind a <code>Catching up...</code> bar: eight hours take about half a minute. The party
+rules at the same pace (an hour away is the same 54,000 ticks as an hour open), as fast as it can, behind a <code>Catching up...</code> bar: eight hours take about twenty seconds. The party
 fights, levels, opens caches, works quests and wipes as it would have; with auto-buy on it buys upgrades.
 Then the "While you were away" report opens (<a href="index.html#windows">its rows</a>), the gold and
 resources gained counting up as it does. Talents are never
@@ -482,6 +488,7 @@ the sound switch and the volume), and the game's own window in <code>colony.wind
     <li>323 Rules that hold wherever the party stands</li>
     <li>325 Saves that bend, and less in the simulation</li>
     <li>330 A backup worth keeping</li>
+    <li>351 The expedition keeps its promises</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="index.html">&larr; Start here</a><a href="combat.html">Combat &rarr;</a></nav>

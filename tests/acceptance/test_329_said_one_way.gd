@@ -166,7 +166,7 @@ func test_r1_a_goal_hours_away() -> void:
 		wary._since = sim.tick + GamePace.ticks_in(more)
 		_frame(main, 0)
 		var lines: String = "\n".join(main.hud.goals.lines())
-		assert_string_contains(lines, "Trying again in %s, or" % says[seconds])
+		assert_string_contains(lines, "next try in %s, or" % says[seconds])
 	main.free()
 
 

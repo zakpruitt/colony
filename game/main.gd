@@ -26,8 +26,14 @@ const SAVED_AT_KEY: String = "saved_at"
 ## The key of the journal's lines in the save ([method Journal.to_save]). Written as a name: the
 ## check of window names on screen reads a plain lowercase "journal" as a misspelt Journal.
 const JOURNAL_KEY: String = &"journal"
-## Real time spent replaying per frame, in microseconds, at 60 frames a second or more.
-const SLICE_USEC: int = 10_000
+## Real time spent replaying per frame, in microseconds, at 60 frames a second or more. A frame
+## waits for the screen's next refresh, so the slice is several refreshes long: what it leaves of
+## the last is little beside it at any rate, and the bar still moves some ten times a second.
+const SLICE_USEC: int = 90_000
+## The share of a frame spent replaying when frames are limited to fewer than 60 a second, and the
+## most real time that may come to, in microseconds.
+const LIMITED_SHARE: float = 0.6
+const MAX_SLICE_USEC: int = 200_000
 
 ## The simulation this scene runs.
 var simulation: Simulation
@@ -342,10 +348,14 @@ func _welcome() -> void:
 	settings.set_help_seen(true)
 
 
-## The real time to spend replaying in a frame limited to [param max_fps] a second (0: no limit):
-## the same share of a longer frame, so a window in the background is not kept waiting for minutes.
+## The real time to spend replaying in a frame limited to [param max_fps] a second (0: no limit).
+## Under a limit below 60 it is a share of the frame. Only [member driver] sets one, in the
+## background, so it holds for a sleep with the game open. After a load there is no driver until the
+## replay ends, so no limit: the whole slice is played, with the window in front or behind.
 static func slice_usec(max_fps: int) -> int:
-	return SLICE_USEC * 60 / clampi(max_fps, 1, 60) if max_fps > 0 else SLICE_USEC
+	if max_fps <= 0 or max_fps >= 60:
+		return SLICE_USEC
+	return mini(roundi(LIMITED_SHARE * 1_000_000.0 / max_fps), MAX_SLICE_USEC)
 
 
 ## Runs one slice of the replay; when it is done, shows the report and starts normal play. A gap

@@ -25,8 +25,9 @@ const WITHOUT: Dictionary[StringName, int] = {&"mossy_hollow": 1, &"claypits": 2
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
 ## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 ## Re-recorded by spec 312, whose practised skills work quicker and pay more.
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
 const HASHES: Dictionary[StringName, Array] = {
-	&"mossy_hollow": [680860590, 3433538193, 207648953],
+	&"mossy_hollow": [680860590, 3433538193, 3317075186],
 	&"claypits": [3054771361, 1583807679, 2217913959],
 	&"old_crypt": [821119055, 2203416222, 3470444048],
 }

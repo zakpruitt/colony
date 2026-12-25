@@ -16,7 +16,8 @@ const VAST: int = 100_000_000
 ## wipe carried anything.
 ## The last two re-recorded by spec 298, whose guardians have a move of their own.
 ## All but the third again by spec 308, whose Spider has a trick.
-const HASHES: Array[int] = [2677648567, 2861661983, 3953099411, 791497436]
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
+const HASHES: Array[int] = [343812085, 25277639, 3953099411, 791497436]
 
 const TIMED_KING: String = "Ran out of time against the Slime King on Mossy Hollow 5"
 const BEATEN_KING: String = "Beaten by the Slime King on Mossy Hollow 5"
@@ -323,22 +324,18 @@ func test_r4_everywhere_a_defeat_is_told() -> void:
 	assert_eq(_defeat_told(), TIMED_KING + "; falling back to Mossy Hollow 4", "the journal")
 	assert_eq(_hud.status_text(), "Out of time! Regrouping", "the place plate")
 	assert_eq(_hud.place_panel.status_label.text, "Out of time! Regrouping", "as painted")
-	var goal: String = "Out of time, 23% left. Trying again in 6:40, or a level sooner"
+	var goal: String = "Slime King: next try in 6:40, or at level %d" % (WEAK_LEVEL + 1)
 	assert_ne(_line(goal), -1, "the goal: %s" % [_hud.goals.lines()])
-	var beaten_goal: String = "Beaten by the Slime King. Trying again in 6:40, or a level sooner"
-	assert_lte(FrameInk.of(goal), FrameInk.of(beaten_goal), "no wider than the other")
 	assert_true(_until_standing())
-	for share: Array in [[0.0055, "<1%"], [1.0, "100%"]]:
-		assert_true(_guardian_time_out(share[0] as float), "out of time at %s" % share[1])
-		goal = "Out of time, %s left. Trying again in 6:40, or a level sooner" % share[1]
+	for left: float in [0.0055, 1.0]:
+		assert_true(_guardian_time_out(left), "out of time at %s" % left)
 		assert_ne(_line(goal), -1, "the goal: %s" % [_hud.goals.lines()])
-		assert_lte(FrameInk.of(goal), FrameInk.of(beaten_goal), "no wider at %s" % share[1])
 		assert_true(_until_standing())
 
 	assert_true(_guardian_wipe(KING_STAGE), "beaten by the king")
 	assert_eq(_defeat_told(), BEATEN_KING + " (4 times); falling back to Mossy Hollow 4")
 	assert_eq(_hud.status_text(), "Chased home! Regrouping")
-	assert_ne(_line(beaten_goal), -1, "the goal: %s" % [_hud.goals.lines()])
+	assert_ne(_line(goal), -1, "the goal: %s" % [_hud.goals.lines()])
 	assert_true(_until_standing())
 
 	# Down after a fight nobody watched: the plate does not go by an earlier defeat.
@@ -367,7 +364,7 @@ func test_r4_everywhere_a_defeat_is_told() -> void:
 	assert_eq(_hud.status_text(), "Out of time! Regrouping", "a wipe the HUD never heard of")
 	var found: bool = false
 	for said: String in _hud.goals.lines():
-		found = found or said.begins_with("Out of time, 23% left. Trying again in ")
+		found = found or said.begins_with("Slime King: next try in ")
 	assert_true(found, "the goal after time away: %s" % [_hud.goals.lines()])
 	for hero: Hero in sim.party.heroes:
 		hero.health = 0

@@ -112,7 +112,7 @@ func test_r1_four_guardians_are_valid() -> void:
 		for depth: int in range(1, 26):
 			var level: LabyrinthLevel = sim.labyrinth.level(depth)
 			for room: LabyrinthChamber in level.chambers:
-				if depth % 5 == 0 and room == level.shaft_chamber():
+				if depth % 5 == 0 and room == FlatRooms.way_on(level):
 					continue
 				var monsters: Array[Combatant] = c.monsters_in(depth, room.index)
 				if monsters.is_empty():
@@ -142,14 +142,14 @@ func test_r2_guardian_holds_the_way_down() -> void:
 			# Spec 049: every fifth stage of an area is held by that area's guardian.
 			var expected: StringName = Content.area(e.area).guardian
 			assert_eq(c.guardian_of(depth), expected, "depth %d's guardian" % depth)
-			var shaft: LabyrinthChamber = sim.labyrinth.level(depth).shaft_chamber()
+			var shaft: LabyrinthChamber = FlatRooms.way_on(sim.labyrinth.level(depth))
 			var where: String = "seed %d, depth %d" % [seed_value, depth]
 			assert_true(c.is_populated(depth, shaft.index), "shaft chamber held, " + where)
 			assert_eq(c.monsters_in(depth, shaft.index).size(), 1, "one monster, " + where)
 			assert_eq(_ids(c.monsters_in(depth, shaft.index)), [expected], "its guardian, " + where)
 		for depth: int in [1, 4, 6, 9, 11]:
 			assert_eq(c.guardian_of(depth), &"", "no guardian at depth %d" % depth)
-		var plain: LabyrinthChamber = sim.labyrinth.level(6).shaft_chamber()
+		var plain: LabyrinthChamber = FlatRooms.way_on(sim.labyrinth.level(6))
 		assert_false(c.is_populated(6, plain.index), "depth 6's shaft chamber stays empty")
 
 	# The party at depth 5 with a deeper target fights the guardian before it can climb.
@@ -295,7 +295,7 @@ func test_r6_the_loop_still_runs() -> void:
 			for event: SimEvent in sim.drain_events():
 				match event.kind:
 					SimEvent.Kind.ENCOUNTER_STARTED:
-						var shaft: LabyrinthChamber = sim.labyrinth.level(e.depth).shaft_chamber()
+						var shaft: LabyrinthChamber = FlatRooms.way_on(sim.labyrinth.level(e.depth))
 						guardian_battle = (
 							e.chambers.guardian_of(e.depth) != &"" and event.amount == shaft.index
 						)
@@ -413,7 +413,7 @@ func test_r8_guardian_stands_in_its_chamber() -> void:
 			world.sync(STEP)
 			world.sync(1.0)
 		var level: LabyrinthLevel = sim.labyrinth.level(5)
-		var shaft: LabyrinthChamber = level.shaft_chamber()
+		var shaft: LabyrinthChamber = FlatRooms.way_on(level)
 		var guardian: Combatant = null
 		if sim.expedition.battle != null:
 			guardian = sim.expedition.battle.monsters[0]

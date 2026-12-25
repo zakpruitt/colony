@@ -244,7 +244,7 @@ func test_r2_progress_comes_back() -> void:
 	assert_eq(loaded.drain_events().size(), 0, "no events pending")
 	# The arrival chamber, where revival stands the party: the landing of the shaft from above.
 	var level: LabyrinthLevel = loaded.labyrinth.level(stable)
-	var landing: LabyrinthChamber = level.chamber_at(loaded.labyrinth.shaft_column(stable - 1))
+	var landing: LabyrinthChamber = FlatRooms.at(level, loaded.labyrinth.shaft_column(stable - 1))
 	assert_not_null(trip.chamber())
 	if trip.chamber() != null:
 		assert_eq(trip.chamber().index, landing.index, "in the arrival chamber")
@@ -253,7 +253,7 @@ func test_r2_progress_comes_back() -> void:
 		assert_eq(feet.y, float(level.floor_y), "hero %d on the floor" % hero.id)
 	# Every chamber starts out freshly populated.
 	for room: LabyrinthChamber in level.chambers:
-		if room.index == landing.index or room.index == level.shaft_chamber().index:
+		if room.index == landing.index or room.index == FlatRooms.way_on(level).index:
 			continue
 		assert_true(c.is_populated(stable, room.index), "chamber %d populated" % room.index)
 		var fresh: Array[Combatant] = c.monsters_in(stable, room.index)

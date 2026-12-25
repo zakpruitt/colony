@@ -85,7 +85,7 @@ func _find(run: Expedition, here: Vector2i) -> bool:
 		return false
 	found = here
 	_place = run.chambers.quest_place(here.x, here.y)
-	if run.chambers.kept(here.x, here.y).missed:
+	if ChamberRules.is_passed_by(run, here.x, here.y):
 		return true
 	var def: QuestDef = Content.quest(quest_id)
 	var skill: int = Content.microskill_ids().find(def.microskill)

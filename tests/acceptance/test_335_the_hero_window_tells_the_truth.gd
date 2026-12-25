@@ -7,7 +7,7 @@ const RANGER: StringName = &"ranger"
 const BARD: StringName = &"bard"
 const HAT: StringName = &"wide_brim"
 const COLOURWAY: StringName = &"knight_verdigris"
-const NAP_SECONDS: float = 120.0
+const NAP_SECONDS: float = 600.0
 ## Each class with an ability skin tried on, and the skin.
 const TRIED: Dictionary[StringName, StringName] = {
 	&"knight": &"cinder_cleave_duskfire",

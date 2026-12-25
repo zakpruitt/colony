@@ -33,7 +33,9 @@ func _awake(main: Main) -> int:
 	main.caught_up.connect(
 		func(_report: AwayReport) -> void: ended.append(main.simulation.tick), CONNECT_ONE_SHOT
 	)
-	await wait_until(func() -> bool: return not main.is_catching_up(), 60.0, "the bar fills")
+	# A short time away can fit in one slice. Waiting after it has ended lets a frame be played live.
+	if main.is_catching_up():
+		await wait_until(func() -> bool: return not main.is_catching_up(), 60.0, "the bar fills")
 	main.driver.set_process(false)
 	main.world.set_process(false)
 	main.effects.set_process(false)
@@ -56,7 +58,8 @@ func _played_until(main: Main, done: Callable) -> bool:
 func _lose_to_the_king(main: Main) -> bool:
 	var sim: Simulation = main.simulation
 	var e: Expedition = sim.expedition
-	_played_until(main, func() -> bool: return e.state != Expedition.State.REVIVING)
+	var busy: Array[Expedition.State] = [Expedition.State.REVIVING, Expedition.State.FIGHTING]
+	_played_until(main, func() -> bool: return not busy.has(e.state))
 	sim.set_guardian_order(e.guardian_order)  # sent in: a beaten party is wary
 	before_guardian(sim, KING_STAGE, 0.0, true, true)
 	if not _played_until(main, func() -> bool: return e.battle != null):

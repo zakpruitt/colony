@@ -159,11 +159,11 @@ func test_r6_shaft_connects_to_next_level() -> void:
 			assert_eq(
 				shaft.position.x, labyrinth.shaft_column(level.depth), "%s shaft_column" % where
 			)
-			var here: LabyrinthChamber = level.shaft_chamber()
+			var here: LabyrinthChamber = FlatRooms.way_on(level)
 			assert_not_null(here, "%s shaft chamber" % where)
 			if here != null:
 				assert_true(_inside_with_margin(shaft, here), "%s margin here" % where)
-			var landing: LabyrinthChamber = below.chamber_at(shaft.position.x)
+			var landing: LabyrinthChamber = FlatRooms.at(below, shaft.position.x)
 			assert_not_null(landing, "%s landing chamber" % where)
 			if landing != null:
 				assert_true(_inside_with_margin(shaft, landing), "%s margin below" % where)
@@ -190,7 +190,7 @@ func test_r7_chamber_kinds_follow_the_rules() -> void:
 		func(seed_value: int, _labyrinth: Labyrinth, level: LabyrinthLevel) -> void:
 			var where: String = _where(seed_value, level.depth)
 			var vaults: int = 0
-			var shaft_chamber: LabyrinthChamber = level.shaft_chamber()
+			var shaft_chamber: LabyrinthChamber = FlatRooms.way_on(level)
 			for chamber: LabyrinthChamber in level.chambers:
 				var is_start: bool = level.depth == 1 and chamber.index == 0
 				assert_eq(
@@ -228,14 +228,14 @@ func test_r8_lookup() -> void:
 			var wrong: Array[int] = []
 			for chamber: LabyrinthChamber in level.chambers:
 				for column: int in range(chamber.rect.position.x, chamber.rect.end.x):
-					if level.chamber_at(column) != chamber:
+					if FlatRooms.at(level, column) != chamber:
 						wrong.append(column)
 			for tunnel: Rect2i in level.tunnels:
 				for column: int in range(tunnel.position.x, tunnel.end.x):
-					if level.chamber_at(column) != null:
+					if FlatRooms.at(level, column) != null:
 						wrong.append(column)
 			assert_eq(wrong, [] as Array[int], "%s columns with the wrong chamber" % where)
-			assert_null(level.chamber_at(0), "%s solid edge" % where)
+			assert_gt(level.course.start, 0.0, "%s solid edge" % where)
 			var expected: Array[Rect2i] = []
 			for chamber: LabyrinthChamber in level.chambers:
 				expected.append(chamber.rect)

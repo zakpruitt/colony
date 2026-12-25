@@ -233,7 +233,7 @@ func _stands(shown: Shown) -> bool:
 ## True for a quest the party is walking to, is working on or has passed by.
 func _is_known(key: Vector2i) -> bool:
 	var run: Expedition = _simulation.expedition
-	if run.work.found() == key or run.chambers.kept(key.x, key.y).missed:
+	if run.work.found() == key or ChamberRules.is_passed_by(run, key.x, key.y):
 		return true
 	return run.work.quest() != &"" and _props.party_chamber() == key
 

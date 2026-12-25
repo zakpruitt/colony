@@ -4,11 +4,12 @@ extends Button
 ## [code]soft[/code] glyph (a tick once achieved), the goal's sentence, the detail at the row's
 ## right in [code]soft[/code], and along the row's foot a hairline in [code]edge[/code], its
 ## track: a goal with progress fills it in [code]soft[/code] from the left, the row's whole width
-## being the whole way. A goal the player can act on now has no fill: its detail is a price in
-## gold, and a small gold [code]>[/code] at the row's right edge blinks. The row under the mouse
-## is [code]mid[/code]. A left click emits [signal Button.pressed]; a finished goal is disabled,
-## so it is neither lit nor clicked, and it flashes then shows its tick and its sentence in gold.
-## The row is drawn again only when what it shows changes, its fill by a whole pixel.
+## being the whole way. A goal the player can act on now has no fill: its detail, a price or where
+## a click goes, is in gold, and a small gold [code]>[/code] at the row's right edge blinks. The
+## row under the mouse is [code]mid[/code]. A left click emits [signal Button.pressed]; a finished
+## goal is disabled, so it is neither lit nor clicked, and it flashes then shows its tick and its
+## sentence in gold. The row is drawn again only when what it shows changes, its fill by a whole
+## pixel.
 
 ## A line of text's height, the track's height, and where the sentence's line and the track
 ## stand in the row, in UI pixels.
@@ -107,10 +108,13 @@ static func ink(words: String) -> float:
 
 
 ## True for a goal the player can act on now: talent points, training (with paragon points),
-## upgrades (with gold) and a thing to build at the Camp once it can be paid for.
+## upgrades (with gold), a thing to build at the Camp once it can be paid for, and a new area until
+## it is visited.
 static func is_gold(goal: Goals.Goal) -> bool:
 	if goal.kind == Goals.Kind.CAMP:
 		return CampGoal.is_payable(goal)
+	if goal.kind == Goals.Kind.VISIT:
+		return goal.celebrate <= 0.0
 	return goal.kind in [Goals.Kind.TALENT, Goals.Kind.TRAINING, Goals.Kind.UPGRADE]
 
 

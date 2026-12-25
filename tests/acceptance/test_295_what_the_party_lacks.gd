@@ -81,7 +81,7 @@ func test_r3_the_defeat_note_says_it() -> void:
 	var said: String = "Their level is enough, but %d talent points are not spent" % _points()
 	assert_eq(_hud.defeat_note.lines()[1], said)
 	assert_has(_hud.defeat_note.suggestions(), "Spend talent points", "and offers it")
-	assert_string_contains(_hud.goals.lines()[0], "Beaten by the Slime King.")
+	assert_string_contains(_hud.goals.lines()[0], "Slime King: next try in ")
 	assert_eq(_hud.goals.detail(0), "%d talents to spend" % _points(), "as the goal says")
 
 

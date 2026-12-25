@@ -1056,11 +1056,11 @@ loads on either with the same progress.
   `Expedition.WARY_SECONDS`, in another area or with the guardian dead; `PendingOrders.apply` ends it on
   any guardian order. `WARY_BEGAN` and `WARY_ENDED` carry the guardian's stage. It is not saved, and it is
   a part of the state hash only while it holds, so a run that is never beaten hashes as before. Its
-  `left`, outside the hash, is what the guardian had left when that fight ran out of time. The goal
-  for that guardian (`Goals._guardian_goal`) says why and the time left by the wall clock. The level
-  a guardian is said to want (that goal's count, the defeat note's reason) is
-  `Goals.guardian_level(area, stage)`: the area's `AreaDef.guardian_level`, measured, plus the
-  stages past its first guardian.
+  `left`, outside the hash, is what the guardian had left when that fight ran out of time. The goal for that
+  guardian (`Goals._guardian_goal`) says the time left by the wall clock and the level that would end it. The
+  level a guardian is said to want (that goal's count, the defeat note's reason) is
+  `Goals.guardian_level(area, stage)`: the area's `AreaDef.guardian_level`, measured, plus the stages past its
+  first guardian.
 - **Commands by their part (spec 189).** A command the player gives goes to the field of `Simulation`
   for its part of the game, each with its own queue, applied in `Simulation.step` and returning its events
   (a shared read-only empty list on a quiet step): `camp` (`Camp`, `sim/party/camp.gd`), `training`
@@ -1407,7 +1407,10 @@ loads on either with the same progress.
   fields when it writes; the simulation ignores it. On starting with a stamped save, `Main.time_away` gives
   the real time since, clamped to 0 to the loaded simulation's `away_cap_seconds()` (8 hours, and 2 more a
   rank of the Colony's Provisions, `Upgrades.away_hours`, spec 226); from 60 s up, an `AwayReplay` (`game/save/`) steps the loaded
-  simulation for that game time in 10 ms slices per frame, draining and counting events into an `AwayReport`,
+  simulation for that game time in 90 ms slices, one a frame (`Main.slice_usec`: several refreshes of the screen long, as what a
+  slice leaves of the last is spent waiting; 60% of the frame under a limit below 60 a second, which only the
+  driver sets, in the background: so for a sleep with the game open, while a replay after a load, which has no driver yet, takes
+  the whole slice in front or behind), draining and counting events into an `AwayReport`,
   while a `CatchUpBar` (on the UI layer) shows. The driver, world, effects and HUD are made only when it ends (`caught_up`), so
   nothing from the time away is drawn, and an `AwayWindow` reports it (`AwayStory` words the rows). No save is written during a replay, so
   quitting part way loses nothing. **Asleep with the game open:** a gap of more than `SimDriver.MAX_BACKLOG_USEC` between two frames
@@ -1537,7 +1540,9 @@ living hero with the gate's microskill turns off: `Expedition.side_path` is the 
 level's list (else -1), `x` is a distance along the path's course and `PartyPlaces.course(run)` is that
 course, so everything that places heroes goes on working. A party not moving along the course this
 tick reaches nothing; and the room a path leaves comes first: reached before that room is entered and
-clear of monsters, the path waits, and the party walks back to `at` once it is. It walks to `gate_at`, is WORKING for the
+clear of monsters, the path waits, and the party walks back to `at` once it is. So does a path a won fight carried
+the party beyond (`SidePathWalk.fought_past`, from where the anchor stood as the fight began to where the party
+gathers), unless it is ordered to press on. It walks to `gate_at`, is WORKING for the
 gate's seconds (`GATE_STARTED`, then `GATE_OPENED`; `work.quest()` is empty), walks to the far wall,
 opens the cache as its anchor steps onto the cache room's floor (`CACHE_OPENED`, then `GOLD_GAINED`,
 `XP_GAINED` for each hero going down, fallen or not (spec 222), and `RESOURCE_GAINED`, then perhaps `ARTIFACT_FOUND`: "The roster",
@@ -1609,7 +1614,10 @@ depth 10 and every depth below. `Expedition.stable_seconds` reads that curve at 
 by hand (a test, the `sim` tool) holds flat at every depth. A cleared chamber refills after
 `DepthTiming.respawn_seconds_at(depth)`: 5 s at depth 1, rising evenly to `Expedition.RESPAWN_SECONDS` (90 s)
 at depth 10; a beaten guardian's chamber still waits `GUARDIAN_RESPAWN_SECONDS`. Each `ChamberState` knows its
-depth for that. Reaching level n takes `20 (n - 1) + 6 (n - 1)² n² / 10` XP,
+depth for that. A room whose quest was passed by counts the same time from the miss. No room refills round the
+party: `Expedition` tells `Chambers.stood` each step which room the party has not wholly left
+(`PartyPlaces.room_held`: the anchor's, the one its side path leaves, or the last one until its last hero is out), and
+`ChamberState.has_refilled` is the one place that says whether a room has refilled. Reaching level n takes `20 (n - 1) + 6 (n - 1)² n² / 10` XP,
 whole-number division (`Hero.xp_for_level`, specs 222 and 229): 22 for level 2, 320 for level 5, 183,282 for
 level 24 and 58,807,980 for level 100, `Hero.LEVEL_CAP`, the last; past it the cap's total. A hero at
 the cap gains no level, keeps no XP past that total and is told of none (`BenchWork.give`, through which
@@ -1921,10 +1929,14 @@ names a hero by its class.
   (`is_waiting`: found, and none of it in the colony); the hero joins the bench at the level of the
   lowest going down with that level's XP, every point unspent (`HERO_RECRUITED`: source
   the new id, one more than the largest, target the class's place, amount the gold). `swap(bench_id,
-  field_id)` waits (`waiting()`, not saved) for a step that begins with the party resting at camp,
-  then each swap still true is made: the newcomer stands at full health and the four are sorted again
+  field_id)` waits (`waiting()`, saved by `PlansSave`) for the first step on which the party rests at camp, stands up
+  after a wipe or sets out on a journey (`SwapCamp.is_now`), then each swap still true is made: the newcomer stands at full health and the four are sorted again
   (`HERO_FIELDED`: source in, target out). Bad ids do nothing, and so does a benched hero with a
   gathering trip, out or back with its haul not collected ("Gathering trips", under "Saving").
+- **The camp for a swap.** While one waits (`Expedition.swap_camp.waits`, set by `Roster` alone) the party camps after
+  its next won fight, hurt or not, unless it is about to leave on a journey, and any camp made with one waiting
+  lasts at least `SwapCamp.SECONDS` of game time, so it is seen. On screen a hero who comes in with a revival fades in
+  at its place while the others rise (`FallenParty.revived` asks `RosterArrivals.is_new`).
 - **Hash.** `Party.hash_parts` adds the bench and the artifacts only while either holds something.
 
 ## The world's parts and a frame's order
@@ -2493,8 +2505,9 @@ Nothing else makes work quicker. It is asked once, as the work begins: a skill c
 changes neither the workers nor the ticks. The reward does not depend on how many worked, and work in progress is not saved. The
 reward is `QuestDef.reward_at(depth, size)`, a number of average kills of that depth times `SIZE_PAY`, with a large
 monster's drop of the resource times `SIZE_HAUL` (`ResourceDrops.on_quest`), and the chamber is cleared
-like a fought one. With nobody able the party walks on: a quest stays for a later pass (its `ChamberState`
-remembers the miss so it is reported once per visit), a hazard springs, hurts every living hero (never below
+like a fought one. With nobody able the party walks on: a quest stays for a later pass until its room's time to refill has gone by (its
+`ChamberState` remembers the miss and its tick, so it is reported once per visit), then the room is on its next
+visit (`ChamberRules.is_passed_by` asks whether one still waits), a hazard springs, hurts every living hero (never below
 1) and is cleared. Events: `MICROSKILL_LEARNED`, `QUEST_FOUND`, `QUEST_STARTED`, `QUEST_DONE`, `QUEST_MISSED`,
 with the usual gold, XP and hit events beside them. The quest kinds carry the size in `SimEvent.grade` (0 on
 every other kind), and `Expedition.work.grade()` is the one being worked; a hazard's hurt does not grow with it.
