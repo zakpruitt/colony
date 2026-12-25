@@ -145,7 +145,7 @@ func test_r1_a_goal_for_what_the_party_goes_without() -> void:
 		return
 	assert_eq(goals.detail(line), "", "none of them grand")
 	assert_string_contains(goals.hint(line), "Trapspotter")
-	# Nobody going down is a natural at it: the first hero's page.
+	# Nobody going down is a natural at it: the page of the first who shares a skill.
 	var first: Hero = _sim.party.heroes[0]
 	assert_eq(goals.action(line), "Click to open the %s's skills." % first.def().display_name)
 	_click_goal(line)
@@ -167,7 +167,8 @@ func test_r1_a_goal_for_what_the_party_goes_without() -> void:
 	rogue.health = health
 
 	# The Rogue's own skill is now the one nobody holds: a single grand one is enough, and the
-	# click opens the Rogue, whose natural skill it is.
+	# click opens the Rogue, whose natural skill it is and who shares the one it has (spec 322 R2).
+	_sim.set_skill(hero_of_class(&"mage").id, &"trapspotter")
 	assert_ne(first, rogue, "setup: the Rogue is not the first")
 	_tell_and_step(_passed(&"lockpicker", GRAND))
 	line = _line(NEEDS % ["Lockpicker", 1, ""])

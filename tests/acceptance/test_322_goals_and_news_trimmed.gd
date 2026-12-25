@@ -125,6 +125,39 @@ func test_r2_nobody_carries_only_when_one_can_change() -> void:
 	_hud.advance(STEP)
 	assert_eq(_first_with(NOBODY, goals.lines()), -1, "apart again: %s" % [goals.lines()])
 
+	# A click opens one of the two who share a skill: the missing skill's natural...
+	var mage: Hero = hero_of_class(&"mage")
+	_sim.set_skill(mage.id, own)
+	_sim.set_skill(hero_of_class(&"knight").id, &"trapspotter")
+	_pass_grand(&"runereader")
+	_assert_nobody_opens(mage, "the natural, though the Rogue is before it")
+	# ...or, when the natural is not one of them, the first.
+	_pass_grand(&"strongarm")
+	_pass_grand(&"strongarm")
+	_assert_nobody_opens(rogue, "not the Knight, whose skill nobody shares")
+
+	# Heroes below the level they learn at share nothing yet, whatever they will learn.
+	_make_hud(Simulation.new(SEED))
+	var knight: Hero = hero_of_class(&"knight")
+	rogue = hero_of_class(&"rogue")
+	_sim.set_skill(rogue.id, knight.skill)
+	_pass_grand(&"trapspotter")
+	assert_eq(_first_with(NOBODY, _applying()), -1, "none learned: %s" % [_applying()])
+	raise(rogue, 6)
+	assert_eq(_first_with(NOBODY, _applying()), -1, "one learned: %s" % [_applying()])
+	raise(knight, 6)
+	assert_ne(_first_with(NOBODY, _applying()), -1, "both learned: %s" % [_applying()])
+
+
+## The goal for the skill nobody carries shows, and a click on it opens [param hero]'s window.
+func _assert_nobody_opens(hero: Hero, what: String) -> void:
+	var at: int = _first_with(NOBODY, _hud.goals.lines())
+	assert_ne(at, -1, "%s: %s" % [what, _hud.goals.lines()])
+	_hud.goals.press(at)
+	assert_eq(_hud.hero_windows.open_ids(), [hero.id] as Array[int], what)
+	_hud.hero_windows.close_all()
+	_hud.advance(STEP)
+
 
 # --- R3 ------------------------------------------------------------------------
 
