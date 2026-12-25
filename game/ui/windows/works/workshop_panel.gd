@@ -1,12 +1,12 @@
 class_name WorkshopPanel
 extends VBoxContainer
 ## One workshop of [Works] on the Camp's Works tab ([WorksTab]), worded from its [WorkshopDef], in
-## two columns of [constant COLUMN_WIDE] as the upgrade rows lie: at the left, under a heading with
-## the level built at its right, what the workshop is at; at the right, one row a level, a tick for
-## each built and the next one's price. The left is its named rows ([WorkshopRows]), of which one
-## not built has the recipe and what its product is for. Before its area ([member
-## WorkshopDef.opened_by]) is open it is what the workshop will do ([WorkshopPlan]), the name is
-## [code]faint[/code] and no level shows.
+## two columns of [constant COLUMN_WIDE] as the upgrade rows lie: at the left, under its name, what
+## the workshop is at; at the right, under the level built, one row a level, a tick for each built,
+## the next one's price and those beyond it [code]faint[/code]. The left is its named rows
+## ([WorkshopRows]), of which one not built has the recipe and what its product is for. Before its
+## area ([member WorkshopDef.opened_by]) is open it is what the workshop will do ([WorkshopPlan]),
+## the name is [code]faint[/code] and no level shows.
 ##
 ## Its buttons ask [method Works.queue] and [method Works.build], once a tick however often they
 ## are pressed, and only while they offer and it shows. It words only when [method refresh] is
@@ -15,6 +15,8 @@ extends VBoxContainer
 ## level's name to the new one. A stale event, or one heard while it is hidden, moves nothing, and
 ## a flash or roll still running as it hides stops at once.
 
+const IDLE: String = "Idle"
+const DONE: String = "Done"
 const QUEUE: String = "Queue a batch"
 ## The button that queues [code]%d[/code] at once.
 const FILL: String = "Queue %d"
@@ -70,10 +72,14 @@ var _place: int = -1
 var _left: VBoxContainer
 var _right: VBoxContainer
 var _heading: HBoxContainer
+## The line over the levels, saying which is built; not shown before one is.
+var _standing: HBoxContainer
 ## Each level's picture, beside its name where there is height for it.
 var _pictures: Array[WorkPicture] = []
 ## Each level's price button and tick, made once.
 var _prices: Array[PriceButton] = []
+var _names: Array[Label] = []
+var _gives: Array[Label] = []
 var _ticks: Array[CheckMark] = []
 var _shown: ShownValues = ShownValues.new()
 ## The tick a batch or a level was last asked on: a second press that tick asks nothing.
@@ -103,8 +109,8 @@ func setup(simulation: Simulation, world: World, workshop_id: StringName) -> voi
 	_heading = add_line(_left, "Heading")
 	heading = WindowText.label("Name", _def.display_name, UiColours.BONE, true)
 	_heading.add_child(heading)
-	_heading.add_child(filler())
-	level_label = add_label(_heading, "Level", UiColours.SOFT)
+	_standing = add_line(_right, "Standing")
+	level_label = add_label(_standing, "Level", UiColours.SOFT)
 	level_label.draw.connect(_draw_roll)
 	plan = WorkshopPlan.new(_def, _left)
 	state_label = plan.state_label
@@ -126,7 +132,8 @@ func setup(simulation: Simulation, world: World, workshop_id: StringName) -> voi
 
 func fit_height(large: bool) -> void:
 	rows.fit_height(large)
-	_left.add_theme_constant_override(&"separation", 12 if large else GAP)
+	for column: VBoxContainer in [_left, _right]:
+		column.add_theme_constant_override(&"separation", 12 if large else GAP)
 	for picture: WorkPicture in _pictures:
 		picture.visible = large
 
@@ -228,11 +235,18 @@ static func countdown(ticks: int) -> String:
 	return UiFormat.duration(GamePace.real_of_ticks(ticks), true)
 
 
+## What a built workshop with no batch in hand reads: [code]Idle[/code], or [code]Done[/code]
+## when what it makes is not [param wanted] any more ([method Trader.has_use]).
+static func rest_word(wanted: bool) -> String:
+	return IDLE if wanted else DONE
+
+
 ## [param def]'s state while [param held] batches are held, the one in hand [param left] ticks
-## from done: [code]Idle[/code], [code]Firing a batch, done in 48 min, 1 more waiting[/code].
-static func state_text(def: WorkshopDef, held: int, left: int) -> String:
+## from done: [code]Firing a batch, done in 48 min, 1 more waiting[/code], or with none its
+## [method rest_word] as its product is [param wanted].
+static func state_text(def: WorkshopDef, held: int, left: int, wanted: bool = true) -> String:
 	if held <= 0:
-		return WorkshopRows.IDLE
+		return rest_word(wanted)
 	var doing: String = "%s a batch, done in %s" % [def.working, countdown(left)]
 	return doing if held == 1 else "%s, %d more waiting" % [doing, held - 1]
 
@@ -246,6 +260,8 @@ func _make_levels() -> void:
 	levels.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	levels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	levels.add_theme_constant_override(&"separation", 0)
+	# As the rows beside them, so the line over the levels stands level with the heading.
+	levels.size_flags_stretch_ratio = rows.names.size()
 	_right.add_child(levels)
 	for i: int in _def.levels():
 		if i > 0:
@@ -279,6 +295,8 @@ func _make_levels() -> void:
 		right.custom_minimum_size = Vector2(PRICE_WIDE, UiTheme.BUTTON_HEIGHT)
 		right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(right)
+		_names.append(named)
+		_gives.append(gives)
 		var tick := CheckMark.new()
 		tick.position = Vector2(
 			PRICE_WIDE - CheckMark.SIZE.x, floorf((UiTheme.BUTTON_HEIGHT - CheckMark.SIZE.y) / 2.0)
@@ -388,6 +406,7 @@ func _word() -> bool:
 	_shown.see(_saved(level))
 	_shown.see(works.material(_def.output))
 	_shown.see(works.fired(id))
+	_shown.see(_simulation.trader.has_use(_def.output))
 	if not _shown.changed():
 		return false
 	WindowText.set_colour(heading, UiColours.BONE if open else UiColours.FAINT)
@@ -396,7 +415,7 @@ func _word() -> bool:
 	plan.show_closed(not open)
 	rows.visible = open
 	_right.visible = open
-	level_label.visible = built
+	_standing.visible = built
 	if not open:
 		return true
 	_word_levels(level)
@@ -412,6 +431,8 @@ func _word_levels(level: int) -> void:
 	for i: int in _prices.size():
 		_ticks[i].visible = i < level
 		var next: bool = i == level
+		WindowText.set_colour(_names[i], UiColours.BONE if i <= level else UiColours.FAINT)
+		WindowText.set_colour(_gives[i], UiColours.SOFT if i <= level else UiColours.FAINT)
 		_prices[i].visible = next
 		_prices[i].disabled = not (next and can)
 		_prices[i].offers = next and can
@@ -498,7 +519,7 @@ func hear(event: SimEvent) -> void:
 		_flash = FLASH_SECONDS
 		WindowText.set_colour(rows.store_label, UiColours.WHITE)
 	elif event.kind == SimEvent.Kind.WORKSHOP_BUILT:
-		_roll_from = level_label.text if level_label.visible else ""
+		_roll_from = level_label.text
 		_roll = ROLL_SECONDS
 		_roll_on()
 

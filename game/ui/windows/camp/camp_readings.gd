@@ -141,13 +141,15 @@ func _workshop(tile: CampTile) -> bool:
 	seen.see(level > 0)
 	seen.see(can)
 	seen.see(held > 0)
+	var wanted: bool = _simulation.trader.has_use(Content.workshop(id).output)
+	seen.see(wanted)
 	seen.see(_minutes(works.ticks_left(id)))
 	if not seen.changed():
 		return false
 	if held > 0:
 		tile.word(_left(works.ticks_left(id)))
 	elif level > 0:
-		tile.word("Idle", can)
+		tile.word(WorkshopPanel.rest_word(wanted), can)
 	elif open:
 		tile.word("Build", can)
 	else:

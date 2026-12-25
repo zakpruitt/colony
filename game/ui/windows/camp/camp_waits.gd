@@ -29,8 +29,8 @@ func setup(simulation: Simulation) -> void:
 
 
 ## True while work [param id] has something for the player to do: a workshop that can be built for
-## the gold held, or stands idle with a batch's worth in the purse; a draught that can be poured;
-## a great work whose next stage can be paid for.
+## the gold held, or stands idle with a batch's worth in the purse while something still takes what
+## it makes; a draught that can be poured; a great work whose next stage can be paid for.
 static func work_waits(simulation: Simulation, id: StringName) -> bool:
 	if id == DraughtsPanel.ID:
 		return DraughtWords.waits(simulation)
@@ -39,7 +39,9 @@ static func work_waits(simulation: Simulation, id: StringName) -> bool:
 		return at.can_raise(id)
 	if at.level(id) == 0:
 		return at.can_build(id)
-	return at.idle(id) and at.can_queue(id)
+	if not at.idle(id) or not at.can_queue(id):
+		return false
+	return simulation.trader.has_use(Content.workshop(id).output)
 
 
 ## Counts what waits, if the simulation has stepped since the last count.

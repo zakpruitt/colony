@@ -422,7 +422,9 @@ func _state_line() -> String:
 	if _simulation == null:
 		return ""
 	var works: Works = _simulation.works
-	return WorkshopPanel.state_text(Content.workshop(_id), works.held(_id), works.ticks_left(_id))
+	var def: WorkshopDef = Content.workshop(_id)
+	var wanted: bool = _simulation.trader.has_use(def.output)
+	return WorkshopPanel.state_text(def, works.held(_id), works.ticks_left(_id), wanted)
 
 
 func _keeper_line() -> String:

@@ -123,7 +123,7 @@ func test_r2_its_own_words() -> void:
 	_frame(main, 0)
 	var panel: WorkshopPanel = tab.workshop_panel(APOTHECARY)
 	assert_eq(panel.rows.doing_label.text, "Brewing", "the state shown")
-	assert_eq(panel.rows.made_label.text, "12 of 25 batches", "the count shown")
+	assert_eq(panel.rows.made_label.text, "13 more batches change how it looks", "the count shown")
 	# An empty word does not validate.
 	for word: String in ["working", "worked", "works"]:
 		var bare: WorkshopDef = kiln.duplicate()
@@ -217,10 +217,11 @@ func test_r4_a_workshops_panel() -> void:
 	assert_false(panel.queue_button.is_visible_in_tree(), "not built: no batch button")
 	for i: int in LEVELS.size():
 		var level_row: Control = panel.level_rows[i]
-		_says(level_row.find_child("Name", true, false) as Label, LEVELS[i], UiColours.BONE, "name")
-		_says(
-			level_row.find_child("Gives", true, false) as Label, GIVES[i], UiColours.SOFT, "gives"
-		)
+		# The first is the next to build; those beyond it are faint.
+		var called: StringName = UiColours.BONE if i == 0 else UiColours.FAINT
+		var gives: StringName = UiColours.SOFT if i == 0 else UiColours.FAINT
+		_says(level_row.find_child("Name", true, false) as Label, LEVELS[i], called, "name")
+		_says(level_row.find_child("Gives", true, false) as Label, GIVES[i], gives, "gives")
 	assert_eq(panel.level_buttons[0].text, PRICES[0], "the first level's price")
 	# Built, short, full.
 	sim.works.restore_workshop(APOTHECARY, 1, 0, 0, 0)
@@ -249,7 +250,7 @@ func test_r4_a_workshops_panel() -> void:
 				assert_eq(panel.level_buttons[i].text, PRICES[i], "level %d: next price" % level)
 				assert_true(panel.level_buttons[i].offers, "level %d: offers" % level)
 	_says(rows.store_label, "18 tonics", UiColours.BONE, "the store")
-	_says(rows.made_label, "12 of 25 batches", UiColours.SOFT, "the batches made")
+	_says(rows.made_label, "13 more batches change how it looks", UiColours.SOFT, "the looks")
 	# A queue by click steps the apothecary and leaves the kiln as it was.
 	sim.expedition.travel.open[EMBER_DEEP] = true
 	sim.works.restore_workshop(APOTHECARY, 1, 0, 0, 0)

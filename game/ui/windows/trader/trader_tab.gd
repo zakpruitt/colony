@@ -3,7 +3,8 @@ extends VBoxContainer
 ## The trader's part of the Camp window's Requests tab: the camp's trader ([Trader]).
 ## Its heading says how long he stays,
 ## or until he is back, with a bar; under it, while he is here, a [TradeCard] for each of his
-## offers, and one line while he is not.
+## offers, and one line while he is not. The whole part is hidden until a great work can be seen on
+## the Works tab: raising one is what brings him.
 ##
 ## A card's button asks [method Trader.trade]; the card changes on the event ([method hear]).
 ## What the cards say is read at most every [constant READ_EVERY] seconds while the tab shows,
@@ -54,6 +55,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	_world = world
 	_unseen = simulation.trader.is_here()
 	custom_minimum_size.x = ShopWindow.WIDE
+	visible = _can_come()
 	_top = HBoxContainer.new()
 	_top.name = "Heading"
 	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -117,6 +119,9 @@ func refresh(delta: float) -> void:
 	_since = 0.0
 	var trader: Trader = _simulation.trader
 	var here: bool = trader.is_here()
+	var can_come: bool = _can_come()
+	if visible != can_come:
+		visible = can_come
 	_head_seen.begin()
 	_head_seen.see(trader.is_known())
 	_head_seen.see(here)
@@ -135,6 +140,16 @@ func refresh(delta: float) -> void:
 	if here:
 		for place: int in cards.size():
 			_show_card(trader, place)
+
+
+## True once a great work can be seen, or he is on his rounds already.
+func _can_come() -> bool:
+	if _simulation.trader.is_known():
+		return true
+	for id: StringName in Content.great_work_ids():
+		if GreatWorkPanel.seen(Content.great_work(id), _simulation.works):
+			return true
+	return false
 
 
 ## Hears one of the trader's three events, as the Camp passes it on.
