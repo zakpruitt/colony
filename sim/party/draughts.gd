@@ -5,8 +5,9 @@ extends RefCounted
 ## runs out. A field of [Simulation] with its own queue, as [Works] is: a pour waits for the next
 ## step, which applies it.
 ##
-## One runs at a time. It runs on ticks whatever the party does, and nothing renews it: pouring
-## another ends it at once, with nothing given back, and starts the new one whole.
+## One runs at a time, on ticks whatever the party does. Pouring another ends it at once, with
+## nothing given back, and starts the new one whole; pouring the same one starts it whole again and
+## moves nobody's health.
 
 var _party: Party
 var _expedition: Expedition
@@ -98,12 +99,14 @@ func _pour(id: StringName, tick: int, events: Array[SimEvent]) -> void:
 		return
 	var def: DraughtDef = Content.draught(id)
 	_works.restore_material(def.material, _works.material(def.material) - def.price)
-	_end(true)
-	var before: Dictionary[int, int] = _maxima()
-	_running = id
+	# The boon of the one running stays as it is: ended and set again, a stout draught would heal.
+	if id != _running:
+		_end(true)
+		var before: Dictionary[int, int] = _maxima()
+		_running = id
+		_party.upgrades.set_boon(def.stat, def.amount)
+		_raise_health(before)
 	_ticks_left = def.ticks()
-	_party.upgrades.set_boon(def.stat, def.amount)
-	_raise_health(before)
 	var place: int = Content.draught_ids().find(id)
 	events.append(SimEvent.new(SimEvent.Kind.DRAUGHT_POURED, tick, place, -1, _ticks_left))
 

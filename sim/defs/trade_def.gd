@@ -9,7 +9,8 @@ const GOLD: StringName = &"gold"
 @export var id: StringName
 ## What he asks for: a resource's id, a material's, or [constant GOLD].
 @export var wants: StringName
-## How much; gold in average kills of the stage the party is on.
+## How much; gold in average kills at the best of the open areas' last safe stages
+## ([method AreaTravel.kill_gold]).
 @export var wants_count: int
 ## What he hands over, counted the same way.
 @export var gives: StringName

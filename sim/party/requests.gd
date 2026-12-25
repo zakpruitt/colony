@@ -103,15 +103,15 @@ func wait_at(place: int) -> int:
 	return _waits[place] if place >= 0 and place < PLACES and _ids[place] == &"" else 0
 
 
-## The gold handing in the request at [param place] would pay now: its kills' worth of the
-## stage the party is on, grown by the gold upgrades and the mastery of the request's own area, as
-## a cache's gold is by its area's. 0 when the place is empty.
+## The gold handing in the request at [param place] would pay now: its kills' worth at the
+## best of the open areas' safe stages ([method AreaTravel.kill_gold]), wherever the party stands,
+## grown by the gold upgrades and the mastery of the request's own area, as a cache's gold is by
+## its area's. 0 when the place is empty.
 func gold_at(place: int) -> int:
 	if not _has(place):
 		return 0
 	var def: RequestDef = Content.request(_ids[place])
-	var value: Vector2 = QuestDef.kill_value(_expedition.level_at(_expedition.depth))
-	var base: int = maxi(roundi(def.gold_kills * value.x), 1)
+	var base: int = maxi(roundi(def.gold_kills * _expedition.travel.kill_gold()), 1)
 	var grown: float = (
 		_party.upgrades.multiplier(UpgradeDef.Stat.GOLD) * _expedition.mastery.bonus(_areas[place])
 	)

@@ -133,3 +133,7 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   `sim.party.skills.train(skill, SkillRanks.RANK_AT[rank - 2])`. A gate multiplies its opener's pace by
   `1 + pace(skill)` instead. Every quest done is in the state hash as practice, so any change to who does which quest
   moves every recorded hash that meets one.
+- **A change to what a journey or an area does is measured over 300 hours**, with `--gather --works`: after hour 160
+  that run changes area many times an hour to gather for the last Colony ranks, and the tool tests all stop at 27
+  hours, before it begins. To learn which of two rules moved a milestone, copy the tree into `.shots/`, take one rule
+  out there and play the same seed; a staged scene can show the opposite of the real run.

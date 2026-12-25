@@ -98,7 +98,11 @@ func test_r2_a_trade_or_a_reward_that_pays_for_a_stage_marks_it_at_once() -> voi
 	sim.requests.hand_in(0)
 	_frame(main, 1)
 	assert_true(sim.works.can_raise(CampBeacon.BEACON), "the reward pays for it")
-	assert_eq(main.hud.shop.works_waiting(), 1, "a request handed in: the stage counted")
+	# Its gold pays for the apothecary too, which is counted beside it.
+	var waiting: Array[StringName] = main.hud.shop.waits.works
+	assert_eq(main.hud.shop.works_waiting(), 2, "the two that wait")
+	assert_true(waiting.has(CampBeacon.BEACON), "a request handed in: the stage counted")
+	assert_true(waiting.has(&"apothecary"), "and the workshop its gold can build")
 
 
 static func _paying_in(material_id: StringName) -> RequestDef:
@@ -121,8 +125,8 @@ func test_r3_a_note_says_what_handing_it_in_pays_now() -> void:
 	var board: BoardTab = (await _camp_on(main, ShopWindow.Page.REQUESTS)).board
 	var before: int = sim.requests.gold_at(0)
 	assert_eq(board.notes[0].pays.text, RequestWords.pays(request, before), "setup: as posted")
-	# The party goes deeper with the tab open: the request is worth more there.
-	sim.expedition.depth = 6
+	# The party holds a deeper stage with the tab open, standing where it was: it pays more now.
+	sim.expedition.last_stable_depth = 6
 	assert_gt(sim.requests.gold_at(0), before, "setup: it pays more now")
 	_frame(main, 0, BoardTab.READ_EVERY)
 	assert_eq(

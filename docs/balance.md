@@ -55,6 +55,8 @@ Approved by Zak on 2026-12-15, in real hours from a new game:
 
 The first ten minutes of a new game stay as they are.
 
+Where the game stands against them now is in "After spec 323", near the end of this page.
+
 ## The baseline
 
 Measured on 2026-12-15 on `dev` before the economy pass changed anything, with the command above
@@ -2464,3 +2466,68 @@ later. `RANK_PAY` stayed at the 0.15 first asked and the kiln's price at 25,000:
 was the same, and at 20,000 only seed 3's kiln moved, to 8. The 13.3 was partly the draw of three seeds: the same
 code of spec 311 gives a mean of 10.3 over seeds 1 to 12. `tools/tests/godot/test_312_skills_rank_in_good_time.py`
 holds the ranks, the milestones and the kiln to their bands. The runs of 270 and 300 hours were not made again.
+
+## After spec 323: one price wherever the party stands
+
+The trader and the requests pay by the best kill the open areas' last safe stages hold, wherever the party stands; a
+save made while the party is down holds the target its revival would set; and a draught poured over itself heals
+nobody. Measured on 2026-12-25, seeds 1, 2 and 3 all played to the end, before (`dev` at 59ef53ab) and after, with
+
+```
+python tools/dev.py sim --seed=N --minutes=27000 --buy-upgrades --spend-talents --winding --travel --recruit --rotate --gather --works --series=45
+```
+
+| Milestone (hours) | Before (1, 2, 3) | Mean | After (1, 2, 3) | Mean | Moved |
+|---|---|---|---|---|---|
+| The Claypits open | 0.36, 0.39, 0.36 | 0.37 | 0.36, 0.39, 0.36 | 0.37 | 0.0% |
+| Old Crypt opens | 2.42, 2.24, 1.99 | 2.22 | 2.42, 2.24, 1.99 | 2.22 | 0.0% |
+| The talent tree full | 3.17, 2.71, 2.67 | 2.85 | 3.17, 2.71, 2.67 | 2.85 | 0.0% |
+| Ember Deep opens | 6.79, 5.07, 5.61 | 5.82 | 6.79, 5.07, 5.61 | 5.82 | 0.0% |
+| The Deep Maw beaten | 13.12, 12.62, 12.50 | 12.75 | 13.12, 12.62, 12.50 | 12.75 | 0.0% |
+| Lowest of the four at level 50 | 17.19, 18.77, 16.93 | 17.63 | 17.19, 18.77, 16.93 | 17.63 | 0.0% |
+| The Camp maxed | 35.55, 36.88, 35.36 | 35.93 | 35.59, 36.93, 35.26 | 35.93 | 0.0% |
+| Four heroes at 100 | 128.00, 106.74, 107.43 | 114.06 | 127.47, 106.85, 107.59 | 113.97 | -0.1% |
+| All eight at 100 | 191.49, 200.66, 172.23 | 188.13 | 185.75, 201.60, 171.84 | 186.40 | -0.9% |
+| War Banner maxed | 237.66, 226.90, 205.99 | 223.52 | 239.02, 226.87, 205.82 | 223.90 | +0.2% |
+| The Colony maxed (with Rampart, its last) | 260.56, 247.61, 224.40 | 244.19 | 261.94, 247.15, 224.15 | 244.41 | +0.1% |
+| The kiln built | 10, 8, 10 | 9.3 | 10, 8, 10 | 9.3 | 0.0% |
+| Its second level | 24, 26, 22 | 24.0 | 22, 26, 28 | 25.3 | **+5.6%** |
+| Its third level | 40, 42, 38 | 40.0 | 40, 44, 38 | 40.7 | +1.7% |
+| Its last level | 66, 66, 68 | 66.7 | 84, 70, 68 | 74.0 | **+11.0%** |
+| The Beacon's footing | 18, 16, 18 | 17.3 | 18, 16, 18 | 17.3 | 0.0% |
+| Its second stage | 48, 46, 44 | 46.0 | 44, 46, 48 | 46.0 | 0.0% |
+| Its third stage | 102, 96, 98 | 98.7 | 96, 96, 102 | 98.0 | -0.7% |
+| The light | 204, 194, 202 | 200.0 | 198, 196, 202 | 198.7 | -0.7% |
+| The apothecary built | 8, 6, 4 | 6.0 | 8, 6, 4 | 6.0 | 0.0% |
+| Its second level | 26, 38, 26 | 30.0 | 26, 38, 34 | 32.7 | **+8.9%** |
+| Its third level | 70, 68, 70 | 69.3 | 70, 66, 70 | 68.7 | -1.0% |
+| Its last level | 144, 124, 130 | 132.7 | 138, 132, 120 | 130.0 | -2.0% |
+| The tree's Seedling | 18, 20, 18 | 18.7 | 18, 20, 18 | 18.7 | 0.0% |
+| Its Young tree | 72, 90, 72 | 78.0 | 72, 92, 72 | 78.7 | +0.9% |
+| Its Full crown | 172, 162, 160 | 164.7 | 174, 164, 158 | 165.3 | +0.4% |
+| In blossom | 248, 248, 242 | 246.0 | 250, 244, 240 | 244.7 | -0.5% |
+
+| Over 300 hours, the mean of the three | Before | After | Moved |
+|---|---|---|---|
+| Gold earned | 254.8 million | 253.3 million | -0.6% |
+| Gold from requests | 11.0 million | 14.4 million | +30.3% |
+| Gold from the trader | 890 | 43,686 | was next to nothing |
+| Caches opened | 13,870 | 14,033 | +1.2% |
+| Wipes | 1,724 | 1,713 | -0.6% |
+
+Seed 1's "after" was played on a copy of the code with spec 333's travel rule built and switched off, not on this
+code: played on seed 2 for 29 hours (2,610 game minutes), the two give the same state hash, 3092204989.
+
+The kiln's, the Beacon's, the apothecary's and the tree's hours come in steps of two, as the run looks at them every
+two hours. Every other upgrade's last rank moved by less than 1%.
+
+What moved is the gold of requests and trades, as it was meant to: the measuring player hands requests in from the
+early areas too, where they used to pay an early area's gold. Requests are now 5.7% of all the gold earned (4.4%
+before; spec 274's band is 4 to 9%) and the trader's gold 0.02% (at most 2%). Three rows moved by more than 5%, and
+each is mostly one seed's: the kiln's second level (seed 3, 22 to 28 hours) and last level (seed 1, 66 to 84), and the
+apothecary's second (seed 3, 26 to 34). Why those looks fell later was not traced. The kiln's last level is still
+inside its band of 60 to 100 hours.
+
+Against the targets, and the windows of "After spec 244": the Colony is maxed at 244 hours on the mean (target 250, window
+225 to 290; seed 3 just under it, at 224, as before). All eight at 100 comes at 186 hours, short of its 250 to 360, as
+it did before. Every other target is inside its window on the mean.

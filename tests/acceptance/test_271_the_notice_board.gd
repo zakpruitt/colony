@@ -119,12 +119,11 @@ static func _event_for(kind: RequestDef.Kind, tick: int) -> SimEvent:
 
 
 ## What handing [param def], a request for [param area], in pays in [param sim] now: that many
-## average kills of the stage the party is on, grown by the gold upgrades and by [param area]'s
+## average kills at the best safe stage, grown by the gold upgrades and by [param area]'s
 ## mastery.
 static func _gold_of(sim: Simulation, def: RequestDef, area: StringName) -> int:
 	var run: Expedition = sim.expedition
-	var value: Vector2 = QuestDef.kill_value(run.level_at(run.depth))
-	var base: int = maxi(roundi(def.gold_kills * value.x), 1)
+	var base: int = maxi(roundi(def.gold_kills * run.travel.kill_gold()), 1)
 	var factor: float = sim.upgrades.multiplier(UpgradeDef.Stat.GOLD)
 	return roundi(base * factor * run.mastery.bonus(area))
 
