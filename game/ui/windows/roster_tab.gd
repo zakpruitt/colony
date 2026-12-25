@@ -6,7 +6,9 @@ extends VBoxContainer
 ## order) and [code]At Camp[/code] (the bench, by id), two cards to a row; then, while a class
 ## whose artifact was found waits, [code]Found[/code]: a row per class, as wide as the two
 ## columns above so every group ends on the same right edge; last, a line telling how many heroes
-## are still out there, while any is.
+## are still out there, while any is. As the tab is shown the classes that can be paid for come
+## before the rest, [code]Found[/code] stands above [code]At Camp[/code] if nobody is on the bench
+## ([method _take_order]), and the tab scrolls to those classes ([method _lead_to_payable]).
 ## Each heading is bold [code]soft[/code] with an [code]edge[/code] hairline after it to the
 ## tab's right ([method rule_after]). A waiting class's tooltip names the artifact found and the
 ## level the hero would arrive at.
@@ -46,8 +48,8 @@ const GOING_WORDS: String = "Going down"
 const BENCH_WORDS: String = "At Camp"
 const WAITING_WORDS: String = "Found"
 const EMPTY_WORDS: String = "No one at Camp."
-## The same while a class under it can be paid for.
-const EMPTY_RECRUIT: String = "No one at Camp. Recruit below."
+## The same while a class in Found, over it, can be paid for.
+const EMPTY_RECRUIT: String = "No one at Camp. Recruit above."
 ## Why a swap button is off, its tip: no one at camp could come down, no one going down could be
 ## replaced, or another card of its group is chosen.
 const BENCH_EMPTY: String = "No one is at Camp to take its place."
@@ -69,7 +71,7 @@ const HEADING_GAP: int = 6
 const COLUMNS: int = 2
 
 ## The hero cards going down (formation order) and at camp (id order), and the waiting classes'
-## cards ([method Roster.waiting_at_camp] order).
+## cards (in the order [method _take_order] gave).
 var field_cards: Array[RosterCard] = []
 var bench_cards: Array[RosterCard] = []
 var recruit_cards: Array[RosterCard] = []
@@ -109,6 +111,10 @@ var _waiting_space: Control
 ## The space over each heading but the first.
 var _spaces: Array[Control] = []
 var _waiting: VBoxContainer
+## The waiting classes top to bottom, and whether their group stands over At Camp, both as the tab
+## was last shown ([method _take_order]).
+var _found_order: Array[StringName] = []
+var _found_above: bool = false
 ## The hero id of the lit card, or -1.
 var _chosen: int = -1
 ## The hero id the trip panel is open for, or -1.
@@ -126,6 +132,22 @@ func _init() -> void:
 	name = "RosterTab"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override(&"separation", PART_GAP)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and _simulation != null and is_visible_in_tree():
+		_take_order()
+		_stand_in_order()
+		# Its cards have their places only once the containers are laid out, later this frame.
+		_lead_to_payable.call_deferred()
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	for card: RosterCard in bench_cards:
+		if card.points_tag.visible:
+			card.points_tag.advance(delta)
 
 
 ## Call once: the tab shows [param simulation]'s colony across [param width] UI pixels, and hears
@@ -285,9 +307,50 @@ func _make_cards() -> void:
 	_waiting_line.visible = _waiting.visible
 	# With no card over it the line of those out there follows the one that says so.
 	_waiting_space.visible = _waiting.visible or (unfound > 0 and _bench.visible)
+	if not is_visible_in_tree():
+		_take_order()
+	_stand_in_order()
 	_worded_from = ShownValues.new()
 	_tip_cards()
 	_word()
+
+
+## Takes the order of the waiting classes, those that can be paid for now first and each part in
+## [method Roster.waiting_at_camp] order, and whether Found stands over At Camp: it does while
+## the bench is empty. Both hold until the tab is next shown, so nothing moves under a pointer about
+## to click.
+func _take_order() -> void:
+	var roster: Roster = _simulation.roster
+	var waiting: Array[StringName] = roster.waiting_at_camp()
+	_found_order = waiting.filter(roster.can_recruit)
+	for class_id: StringName in waiting:
+		if not _found_order.has(class_id):
+			_found_order.append(class_id)
+	_found_above = _simulation.party.bench.is_empty()
+
+
+## Stands the groups and the waiting classes' cards in the order taken as the tab was shown; a class
+## found after that comes last.
+func _stand_in_order() -> void:
+	for card: RosterCard in recruit_cards:
+		if not _found_order.has(card.class_id):
+			_found_order.append(card.class_id)
+	recruit_cards.sort_custom(
+		func(a: RosterCard, b: RosterCard) -> bool:
+			return _found_order.find(a.class_id) < _found_order.find(b.class_id)
+	)
+	for i: int in recruit_cards.size():
+		_waiting.move_child(recruit_cards[i], i)
+	# With Found gone and someone at camp, a class found later comes under them.
+	_found_above = _found_above and (bench_cards.is_empty() or not recruit_cards.is_empty())
+	var camp: Array[Control] = [
+		_spaces[0], bench_heading.get_parent() as Control, _bench, trip_panel, empty_line
+	]
+	var found: Array[Control] = [_waiting_space, _waiting_line, _waiting]
+	var parts: Array[Control] = found + camp if _found_above else camp + found
+	parts.append(hidden_line)
+	for part: Control in parts:
+		move_child(part, -1)
 
 
 func _hero_card(hero: Hero, at_camp: bool, width: float, group: Control) -> RosterCard:
@@ -404,7 +467,7 @@ func _show_choosing(lit: RosterCard) -> void:
 func _see_hero(hero: Hero) -> void:
 	_worded_from.see(hero.level if hero != null else 0)
 	_worded_from.see(hero.talents_changed if hero != null else 0)
-	_worded_from.see(hero.talent_points() if hero != null else 0)
+	_worded_from.see(HeroWindow.unspent(hero) if hero != null else 0)
 	_worded_from.see(_simulation.roster.swap_waits(hero.id) if hero != null else false)
 
 
@@ -704,6 +767,23 @@ func _burst(card: RosterCard, event: SimEvent) -> void:
 
 
 # --- Room ----------------------------------------------------------------------
+
+
+## Scrolls the tab no further than it takes to show the cards of the classes that can be paid for
+## whole, the first of them where the page is too short for all; not at all while there is none.
+func _lead_to_payable() -> void:
+	var page: ScrollContainer = get_parent() as ScrollContainer
+	if page == null or not is_visible_in_tree():
+		return
+	var payable: Array[RosterCard] = recruit_cards.filter(
+		func(card: RosterCard) -> bool: return _simulation.roster.can_recruit(card.class_id)
+	)
+	if payable.is_empty():
+		return
+	var top: float = _waiting.position.y + payable[0].position.y
+	var foot: float = _waiting.position.y + payable[-1].get_rect().end.y
+	var place: float = maxf(page.scroll_vertical, foot - page.size.y)
+	page.scroll_vertical = ceili(minf(place, top))
 
 
 ## Closes the gaps up and down where that alone keeps the tab from scrolling: in the small room

@@ -243,7 +243,7 @@ func test_r3_nothing_promised_that_is_not_there() -> void:
 		main.simulation.party.gold = def.recruit_gold
 		main.simulation.party.set_resource(def.recruit_resource, def.recruit_resource_count)
 		await _play_still(main)
-		assert_eq(tab.empty_line.text, "No one at Camp. Recruit below.", "someone to recruit")
+		assert_eq(tab.empty_line.text, "No one at Camp. Recruit above.", "someone to recruit")
 		assert_true(tab.waiting_heading.is_visible_in_tree(), "under its heading")
 		assert_eq(tab.recruit_cards.size(), 1, "the one who waits")
 		main.free()
