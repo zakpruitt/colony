@@ -414,7 +414,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   went up) or was lost.
   Spec 062 adds the rest of what the HUD shows: `GoalsView` (rows of `GoalRow`) under the
   place panel, drawing what the `Goals` node decides; `StageList` at the right edge under the purse,
-  drawing what `DepthLadder` (a plain `RefCounted` of risks, marks and the target) works out; the
+  drawing what `DepthLadder` (a plain `RefCounted` of risks, marks and the target) works out (a stage's risk is
+  `StageRisk`'s, which the Map asks too: by the stage's level, or `Goals.guardian_level` until its guardian is
+  beaten where that is the harder; during a journey there is no target to show, `shown_target()` 0); the
   `Ticker` above the hero frames, clear of the button bar, showing `Journal.ticker_text()`; the
   `DefeatNoteView`, which `DefeatNote` fills (laying it out only when what it says or its place changes) and
   `Hud.lift_tip` puts over every window (`UiWindows.over`: a press on it raises nothing under it); and
@@ -1738,7 +1740,7 @@ hundredths left over kept as the foragers' are, what is under a hundredth let go
 (`Mossy Hollow mastered to rank 3: +12% gold and resources there`), in the ticker only for a fresh
 event, and the away report keeps the rank each area reached (`AwayReport.mastery_ranks`, a row of
 `AwayStory` in the same words). The Map's rows show the rank, a `MasteryBar` toward the next (`AreaMastery.share`) and
-`+12% gold here` (`AreaMapRow.show_mastery`; at rank 0 what rank 1 gives), the kills in that line's tooltip; the window's
+`+12% gold here` (`AreaMapRow.show_mastery`; at rank 0 what rank 1 gives, `next +4% gold`), the kills in that line's tooltip; the window's
 `ShownValues` sees the rank and the bar's filled pixels, never the kills. `AreaSave` keeps the
 optional `mastery` (area id to kills; an unknown area or a count that is not a whole number of at
 least 0 is refused by name, `mastery.claypits`); a save without it has none, so the version stays

@@ -324,15 +324,19 @@ mastery bonus and progress to the next rank. On the left are the level of stage 
 and the resource you hold. The stage bars share a scale across areas. The bright part shows safe
 stages and the pale marker shows the furthest stage visited.</p>
 <p>A flag beside <em>Party is here</em> marks the party's area, and every other open area says
-<em>&rarr; Travel</em>. On the road the destination says
+<em>&rarr; Travel</em>. An area the party will leave for once it is
+free says what it waits for (<em>Leaving after this fight</em>). On the road the destination says
 <em>On the way, 7 s</em>. A lock and a dim scene show a closed area. Its row names the goal
 that opens it (<em>Beat the Clay Colossus in The Claypits</em>, in the bright words of a goal) and the resource it gives.
 Click anywhere on an open area to choose it. Its row stays lit with a pale line down the left.
 At the foot of the map a stage shows between <kbd>-</kbd> and <kbd>+</kbd>, from 1 to one
 past the furthest, with the word beside it (<em>Safe</em>, <em>Within reach</em>, <em>Dangerous</em>,
-which has a blinking mark after it). The Go button says what it will do: <em>Travel to The Claypits
+which has a blinking mark after it). A stage whose guardian you have not beaten is judged by the level its
+guardian is balanced for if that is above the stage's own, and the word's tooltip names the guardian: Claypits 5 is level
+10, but its Clay Colossus is level 22. The Go button says what it will do: <em>Travel to The Claypits
 3</em>, or for the area the party is in <em>Set target: stage 4</em>; it sends the party and the map
-closes. Until an area is chosen it stands dimmed. A click on the area's name at the top left opens the map too. While nothing changes the map draws
+closes. If the area's safe stage is nearer than the stage chosen, Go's tooltip says the party arrives there and
+heads on. Until an area is chosen it stands dimmed, and the map always opens with none chosen. A click on the area's name at the top left opens the map too. While nothing changes the map draws
 nothing.</p>
 
 <h3>The Party tally window (<kbd>T</kbd>)</h3>
@@ -409,7 +413,7 @@ those before it) has a long pale tick across the line and every other a short di
 its bold number marks the target, and no number has a box round it; a keep, a skull and the guardian's
 name mark each guardian's stage, struck through once beaten. The list is only as wide as the longest
 guardian's name needs. No colour says how a stage looks for this party (judged from its lowest hero's
-level): a stage within reach has a bright number and every other a quiet one, and a dangerous one has a
+level against the stage's, or against its guardian's until that guardian is beaten): a stage within reach has a bright number and every other a quiet one, and a dangerous one has a
 pale <code>!</code> before it that blinks; rest the mouse on a row and its line says which in words. Click a
 stage to make it the target; the mouse wheel scrolls it.</p>
 

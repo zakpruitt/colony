@@ -309,7 +309,7 @@ func hover_text(depth: int) -> String:
 	return ladder.hover_text(depth)
 
 
-## The target as shown: see [method DepthLadder.shown_target].
+## The target as shown, 0 for none: see [method DepthLadder.shown_target].
 func shown_target() -> int:
 	return ladder.shown_target()
 

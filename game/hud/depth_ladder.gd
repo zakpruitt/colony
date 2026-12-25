@@ -35,14 +35,15 @@ func _init(simulation: Simulation, journal: Journal = null) -> void:
 
 
 ## How the stage at [param level_depth] looks for this party, from its lowest hero level L: safe
-## at or above the safe stage, within reach down to stage L + 1, dangerous below that.
-## A rough guide, not a promise: it loosely follows the guardians' balance (a party of level
-## stage + 4 beats the guardian of that stage), and ordinary stages are easier than their
-## guardians. It changes no rule: any stage can still be chosen.
+## at or above the safe stage, within reach up to level L + 1, dangerous beyond that. A stage goes
+## by its own level, or, until its guardian has been beaten, by the level that guardian is
+## balanced for where that is higher ([method StageRisk.level_of]).
+## A rough guide, not a promise. It changes no rule: any stage can still be chosen.
 func risk(level_depth: int) -> Risk:
 	var e: Expedition = _simulation.expedition
 	var lowest: int = PartyLevels.lowest(_simulation.party)
-	return StageRisk.judge(level_depth, e.last_stable_depth, e.level_at(level_depth), lowest)
+	var level: int = StageRisk.level_of(e.travel, e.place, level_depth)
+	return StageRisk.judge(level_depth, e.last_stable_depth, level, lowest)
 
 
 ## What the stage at [param depth] shows: any of &"party", &"safe", &"held", &"visited",
@@ -150,9 +151,12 @@ func can_target(depth: int) -> bool:
 	return depth >= 1 and _simulation.expedition.state != Expedition.State.JOURNEYING
 
 
-## The target as shown: the one asked for, though the simulation may not have applied it yet.
+## The target as shown: the one asked for, though the simulation may not have applied it yet. 0,
+## which is no stage, during a journey: the target is then one of the area the party is going to,
+## and the stages shown are those of the one it is leaving.
 func shown_target() -> int:
-	return _simulation.expedition.wanted_target
+	var e: Expedition = _simulation.expedition
+	return 0 if e.state == Expedition.State.JOURNEYING else e.wanted_target
 
 
 ## Asks the simulation for [param depth] as the target, as the HUD's - and + buttons do, and for

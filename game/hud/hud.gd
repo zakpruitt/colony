@@ -652,7 +652,7 @@ func _advance_depth(delta: float) -> void:
 		UiColours.GOLD if emphasis else UiColours.BONE,
 		lift,
 		expedition.last_stable_depth,
-		expedition.wanted_target,
+		ladder.shown_target(),
 		_auto_on,
 		_status,
 		UiColours.BONE,

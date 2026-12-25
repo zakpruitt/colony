@@ -362,7 +362,7 @@ func test_r5_seen_on_the_map() -> void:
 	# An open area with none, and the last rank.
 	assert_eq(
 		map.row(CLAYPITS).mastery_label.text,
-		"Mastery 0: rank 1 gives +4%",
+		"Mastery 0: next +4% gold",
 		"none yet: what the first gives"
 	)
 	mastery.restore(CLAYPITS, 30_000)

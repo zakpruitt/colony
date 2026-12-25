@@ -75,6 +75,9 @@ var rule_colour: Color = Color()
 var _lift: float = 0.0
 ## The room the countdown's note takes at the second row's right, in UI pixels; 0 for none.
 var _note: float = 0.0
+## The width of the target's number as last shown: its place between the buttons stays while there
+## is no number, a digit's before the first.
+var _target_ink: float = FrameInk.of("0", true)
 ## The whole status line, as handed in; the label may show it cut short.
 var _status: String = ""
 var _rule: Rect2 = Rect2()
@@ -120,9 +123,9 @@ func _init() -> void:
 
 ## Shows the place: the area [param area], stage [param stage] (lifted [param lift] UI pixels and
 ## in [param stage_colour] while it is emphasised), the safe stage [param safe], the target
-## [param target], Auto [param auto_on], and the [param status] line in [param status_colour],
-## leaving [param note] UI pixels at the second row's right for the countdown's note; then lays
-## the panel out.
+## [param target] (0 for none: no number, its place kept), Auto [param auto_on], and the
+## [param status] line in [param status_colour], leaving [param note] UI pixels at the second row's
+## right for the countdown's note; then lays the panel out.
 func show_place(
 	area: String,
 	stage: int,
@@ -156,7 +159,7 @@ func show_place(
 	WindowText.set_text(stage_label, str(stage))
 	WindowText.set_colour(stage_label, stage_colour)
 	WindowText.set_text(safe_label, "Safe %d" % safe)
-	WindowText.set_text(target_label, str(target))
+	WindowText.set_text(target_label, str(target) if target > 0 else "")
 	auto_button.text = "Auto on" if auto_on else "Auto off"
 	auto_button.lit = auto_on
 	WindowText.set_colour(status_label, status_colour)
@@ -250,10 +253,11 @@ func lay_out() -> void:
 		safe_x += area_mark.size.x + 1.0
 	var left_end: float = safe_x + FrameInk.of(safe_label.text)
 	# The first row's right end, measured from the minus button to the Auto switch's edge.
-	var target_ink: float = FrameInk.of(target_label.text, true)
+	if not target_label.text.is_empty():
+		_target_ink = FrameInk.of(target_label.text, true)
 	var right_run: float = (
 		minus_button.size.x
-		+ target_ink
+		+ _target_ink
 		+ plus_button.size.x
 		+ RULE_GAP * 2.0
 		+ 1.0
@@ -275,7 +279,7 @@ func lay_out() -> void:
 		queue_redraw()
 	x -= RULE_GAP + plus_button.size.x
 	plus_button.position = Vector2(x, ROW_Y)
-	x -= target_ink
+	x -= _target_ink
 	target_label.position = Vector2(x, WORDS_Y)
 	x -= minus_button.size.x
 	minus_button.position = Vector2(x, ROW_Y)
