@@ -45,6 +45,8 @@ var _under_mouse: bool = false
 var _left: float = PAD
 ## See [method needed_width].
 var _needed: float = 0.0
+## How wide the value inks, as last worded.
+var _value_ink: float = 0.0
 
 
 func _init(tile_id: StringName, called: String, look: Texture2D = null) -> void:
@@ -86,7 +88,9 @@ func word(words: String, waiting: bool = false, shut: bool = false) -> void:
 	if waits != waiting:
 		waits = waiting
 		queue_redraw()
-	_needed = _left + WindowText.ink(title) + WORDS_GAP + WindowText.ink(value) + PAD
+	# Worded on kills (a request's count): kept widths, and the value's asked for once.
+	_value_ink = FrameInk.of(words)
+	_needed = _left + FrameInk.of(title.text) + WORDS_GAP + _value_ink + PAD
 	_place()
 
 
@@ -106,7 +110,7 @@ func fill(share: float, colour: StringName) -> void:
 
 
 func _place() -> void:
-	value.position = Vector2(size.x - PAD - WindowText.ink(value), WORDS_TOP)
+	value.position = Vector2(size.x - PAD - _value_ink, WORDS_TOP)
 	bar.position = Vector2(_left, BAR_TOP)
 	bar.size = Vector2(maxf(size.x - _left - PAD, 0.0), BAR_TALL)
 

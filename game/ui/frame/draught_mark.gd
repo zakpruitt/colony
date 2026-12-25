@@ -66,9 +66,17 @@ static func width() -> float:
 		var longest: int = 0
 		for id: StringName in Content.draught_ids():
 			longest = maxi(longest, DraughtWords.minutes_left(Content.draught(id).ticks()))
-		for minutes: int in range(1, longest + 1):
-			var words: String = UiFormat.duration(minutes * 60.0, true)
-			_time_room = maxf(_time_room, UiText.width(words) - UiText.SPACING)
+		# The last hour's 59th minute has every part a time can have; its digits, the widest one.
+		if longest >= 60:
+			longest = longest / 60 * 60 + 59
+		var widest: String = "0"
+		for i: int in 10:
+			if FrameInk.of(str(i)) > FrameInk.of(widest):
+				widest = str(i)
+		var words: String = UiFormat.duration(longest * 60.0, true)
+		for i: int in 10:
+			words = words.replace(str(i), widest)
+		_time_room = FrameInk.of(words)
 	return MARK_SIZE.x + MARK_GAP + _time_room
 
 
