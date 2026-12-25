@@ -540,3 +540,21 @@ provisional, merge into `dev` and wait for his playtest.
 | 315 | [A rank you can see](315-a-rank-you-can-see/spec.md) (pips on each slot, a bar of practice on the card, words over the hero when a rank is reached; view only): landed ([#319](https://github.com/zakpruitt/colony/pull/319)), provisional | 108, 312, 313 |
 | 316 | [A find, paid out](316-a-find-paid-out/spec.md) (a fine quest's payout is richer, a grand one's is named in big words and answered by the room; view only): landed ([#317](https://github.com/zakpruitt/colony/pull/317)), provisional | 107, 304, 311, 314 |
 | 317 | [The news knows the quests](317-the-news-knows-the-quests/spec.md) (goals for a skill nobody carries and for the next rank; the away report and the tally count fine and grand finds and ranks; view only): landed ([#318](https://github.com/zakpruitt/colony/pull/318)), provisional | 037, 042, 293, 310, 311, 312, 313 |
+
+### Read back and made plain (2026-12-24 on)
+
+Zak asked for reviewers to read the code for bugs and needless complexity, and for the Camp's window to be
+made plainer to read (pictures, bars, clear sections, less packed at its top), up to six Opus lanes at once,
+the lead orchestrating. Four reviewers read `sim/`, the Camp window, the world and the frame; what they
+found and the lead confirmed is 319 to 323. The Camp's own passes start at 318. All are provisional, merge
+into `dev` and wait for his playtest. One lane that changes `sim/` runs at a time; lanes leave the full
+suite to CI.
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 318 | [One row to find your way](318-one-row-to-find-your-way/spec.md) (tabs with pictures, no strip under the scene, the works' tiles as the Works tab's own row, one count of what waits; view only): in progress | 276, 278, 283, 284, 285, 286, 287 |
+| 319 | [The Heroes tab tells the truth](319-the-heroes-tab-tells-the-truth/spec.md) (two cards can celebrate at once, the scene and the card say the same haul, a swap offered only where it can happen; view only): in progress | 254, 264, 267, 276 |
+| 320 | [What the world leaves behind](320-what-the-world-leaves-behind/spec.md) (the defeat's word goes when the party stands, no look holds a freed node, a lost fight ends the landing, a death frame reads no sheet; view only): in progress | 010, 048, 076, 291, 298, 303, 307, 316 |
+| 321 | [The session holds](321-the-session-holds/spec.md) (a sleep during the catch-up bar is played, a sleep keeps the tally, the wheel raises nothing, one safe writer for settings; view only): in progress | 019, 045, 058, 293, 294, 302, 303 |
+| 322 | [Goals and news, trimmed](322-goals-and-news-trimmed/spec.md) (skill goals come last and ask only what can be answered, a rank told once, no empty rows in the away report; view only): in progress | 037, 042, 293, 305, 312, 315, 317 |
+| 323 | [Rules that hold wherever the party stands](323-rules-that-hold-wherever-the-party-stands/spec.md) (gold worth the same in every area, an area remembers while the party is away, a save while down remembers the defeat, a draught poured twice does not heal): in progress | 049, 093, 268, 271, 279, 297 |
