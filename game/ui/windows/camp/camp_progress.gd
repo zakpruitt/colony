@@ -41,14 +41,10 @@ static func stage(works: Works, id: StringName) -> float:
 	return clampf(float(works.material(def.material)) / def.stage_prices[next], 0.0, 1.0)
 
 
-## The batches of [param def] made, [param fired], from its last mark of use to the next.
+## The batches of [param def] made, [param fired], of the count its next mark of use is earned at.
 static func mark(def: WorkshopDef, fired: int) -> float:
 	var next: int = next_mark(def, fired)
-	if next < 0:
-		return NONE
-	var at: int = def.finish_at.find(next)
-	var from: int = def.finish_at[at - 1] if at > 0 else 0
-	return float(fired - from) / (next - from)
+	return float(fired) / next if next >= 0 else NONE
 
 
 ## The batches at which [param def]'s next mark of use is earned; -1 once all are.

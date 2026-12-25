@@ -1,0 +1,318 @@
+class_name WorkshopRows
+extends VBoxContainer
+## A built workshop as named rows, the left of its [WorkshopPanel]: each begins with its name in
+## [code]faint[/code], and what it says begins at one edge they share. From the top:
+## [code]Makes[/code], the recipe in pictures, an amount the party is short of in
+## [code]soft[/code] with what it holds after it, and how often a batch comes; the batch in hand,
+## named for what the workshop does ([code]Firing[/code]) or [code]Idle[/code], its bar and the
+## time left, or why there is none; [code]Queue[/code], the slots ([QueueSlots]), their count and
+## the buttons; [code]In store[/code], what it has made; [code]Marks[/code], a thin bar toward the
+## next mark of use and what it counts.
+##
+## It words only when [method word] is called; the panel does so only on a change.
+
+const IDLE: String = "Idle"
+const NOTHING: String = "nothing queued"
+## UI pixels between a row's name and what it says, between two parts of a row and between the two
+## buttons.
+const NAME_GAP: int = 8
+const PART_GAP: int = 8
+const RECIPE_GAP: int = 4
+const BUTTON_GAP: int = 4
+## Times its own size an 8-pixel icon is drawn.
+const ICON_SCALE: float = 2.0
+
+## The rows' names and what each says, from the top.
+var names: Array[Label] = []
+var contents: Array[HBoxContainer] = []
+## The recipe's numbers, in order: for each input of [member WorkshopDef.inputs] its amount, then
+## what the party holds of it (shown only while it is short); then how many a batch makes.
+var recipe_labels: Array[Label] = []
+## The icons of the inputs, then of what a batch makes.
+var icons: Array[TextureRect] = []
+var time_label: Label
+## The name of the batch's row.
+var doing_label: Label
+var bar: UiBar
+## The time left of the batch in hand, or why there is none.
+var left_label: Label
+var slots: QueueSlots
+var held_label: Label
+var queue_button: UiButton
+## Queues as many batches as fit and can be paid for; shown for two or more.
+var fill_button: UiButton
+var store_icon: TextureRect
+var store_label: Label
+## The bar toward the next mark of use, and the tick in its place once every one is earned.
+var mark_bar: UiBar
+var all_marks: CheckMark
+var made_label: Label
+
+var _simulation: Simulation
+var _def: WorkshopDef
+
+
+func _init(simulation: Simulation, def: WorkshopDef) -> void:
+	_simulation = simulation
+	_def = def
+	name = "Rows"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_theme_constant_override(&"separation", 0)
+	_make_recipe(_row("Makes"))
+	_make_batch(_row(IDLE))
+	doing_label = names[1]
+	_make_queue(_row("Queue"))
+	var store: HBoxContainer = _row("In store")
+	store_icon = _icon(store, def.output)
+	store_label = WorkshopPanel.add_label(store, "Store", UiColours.BONE)
+	_make_marks(_row("Marks"))
+	# One edge for what every row says: past the widest name any of them can have.
+	var wide: float = UiText.width(def.working)
+	for named: Label in names:
+		wide = maxf(wide, UiText.width(named.text))
+	for named: Label in names:
+		named.custom_minimum_size.x = wide
+
+
+func fit_height(large: bool) -> void:
+	bar.custom_minimum_size.y = WorkshopPanel.LARGE_BAR if large else WorkshopPanel.BAR_TALL
+	slots.fit_height(large)
+
+
+## Gives the icons, the slots and the marks their tooltips.
+func add_tips(tips: UiTip) -> void:
+	var i: int = 0
+	for resource: StringName in _def.inputs:
+		var from: Callable = ResourceIcon.where_from.bind(_simulation, resource)
+		tips.attach(icons[i], from, ResourceIcon.title(resource))
+		i += 1
+	tips.attach(icons[i], made_by(_def), _output_title())
+	tips.attach(store_icon, made_by(_def), _output_title())
+	for slot: int in slots.boxes.size():
+		tips.attach(slots.boxes[slot], _slot_tip.bind(slot))
+	tips.attach(contents[-1], _mark_tip)
+
+
+## Words the rows for a workshop at [param level] (1 or more) whose queue has room and resources
+## for [param room] batches more.
+func word(level: int, room: int) -> void:
+	var works: Works = _simulation.works
+	var held: int = works.held(_def.id)
+	var holds: int = _def.level_holds[level - 1]
+	var i: int = 0
+	for resource: StringName in _def.inputs:
+		var has: int = _simulation.party.resource(resource)
+		word_amount(recipe_labels[i], recipe_labels[i + 1], has, _def.inputs[resource])
+		i += 2
+	WindowText.set_text(time_label, "every %s" % WorkshopPanel.batch_time(_def, level))
+	WindowText.set_text(doing_label, _def.working if held > 0 else IDLE)
+	WindowText.set_text(left_label, _left_text(held))
+	WindowText.set_colour(left_label, UiColours.BONE if held > 0 else UiColours.SOFT)
+	slots.show_queue(held, holds, _def.level_holds[-1])
+	WindowText.set_text(held_label, "%d of %d" % [held, holds])
+	var can: bool = works.can_queue(_def.id)
+	queue_button.disabled = not can
+	queue_button.offers = can
+	fill_button.visible = room >= 2
+	fill_button.offers = room >= 2
+	if room >= 2 and fill_button.text != WorkshopPanel.FILL % room:
+		fill_button.text = WorkshopPanel.FILL % room
+		WindowText.fit_button(fill_button)
+	var store: int = works.material(_def.output)
+	WindowText.set_text(store_label, DraughtWords.amount_of(_def.output, store))
+	_word_marks(works.fired(_def.id))
+
+
+## What the next batch needs while one is in hand and the queue has room, for the batch button's
+## tooltip; "" while it needs nothing, and while none is in hand, as the batch's row then says it.
+func next_needs() -> String:
+	var held: int = _simulation.works.held(_def.id)
+	var level: int = _simulation.works.level(_def.id)
+	if held <= 0 or held >= _def.level_holds[level - 1]:
+		return ""
+	return _needs()
+
+
+## Words an amount of a recipe: [param amount] in [code]soft[/code] and [param have] saying what
+## is held while [param has] is under [param asked].
+static func word_amount(amount: Label, have: Label, has: int, asked: int) -> void:
+	var short: bool = has < asked
+	WindowText.set_colour(amount, UiColours.SOFT if short else UiColours.BONE)
+	have.visible = short
+	if short:
+		WindowText.set_text(have, "(have %s)" % UiFormat.group_thousands(has))
+
+
+## Where what [param def] makes comes from: [code]Tonics come from the apothecary.[/code]
+static func made_by(def: WorkshopDef) -> String:
+	var made: MaterialDef = Content.material(def.output)
+	# A word with no plural of its own ("firebrick") takes "comes".
+	var verb: String = "comes" if made.plural == made.display_name.to_lower() else "come"
+	return "%s %s from the %s." % [UiFormat.capital(made.plural), verb, def.display_name.to_lower()]
+
+
+# --- Parts ---------------------------------------------------------------------
+
+
+## A row called [param row_name], a hairline over every one but the first; returns what holds what
+## it says.
+func _row(row_name: String) -> HBoxContainer:
+	if not names.is_empty():
+		WorkshopPanel.add_rule(self)
+	var line: HBoxContainer = WorkshopPanel.add_line(self, row_name.to_pascal_case())
+	line.add_theme_constant_override(&"separation", NAME_GAP)
+	var named: Label = WorkshopPanel.add_label(line, "Name", UiColours.FAINT)
+	WindowText.set_text(named, row_name)
+	names.append(named)
+	var content := HBoxContainer.new()
+	content.name = "Content"
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override(&"separation", PART_GAP)
+	line.add_child(content)
+	contents.append(content)
+	return content
+
+
+func _make_recipe(row: HBoxContainer) -> void:
+	row.add_theme_constant_override(&"separation", RECIPE_GAP)
+	for resource: StringName in _def.inputs:
+		if not icons.is_empty():
+			WindowText.set_text(WorkshopPanel.add_label(row, "Plus", UiColours.SOFT), "+")
+		icons.append(_icon(row, resource))
+		var amount: Label = WorkshopPanel.add_label(row, "Amount", UiColours.BONE)
+		WindowText.set_text(amount, UiFormat.group_thousands(_def.inputs[resource]))
+		recipe_labels.append(amount)
+		recipe_labels.append(WorkshopPanel.add_label(row, "Have", UiColours.FAINT))
+	WindowText.set_text(WorkshopPanel.add_label(row, "Arrow", UiColours.FAINT), ">")
+	icons.append(_icon(row, _def.output))
+	var made: Label = WorkshopPanel.add_label(row, "Makes", UiColours.BONE)
+	WindowText.set_text(made, UiFormat.group_thousands(_def.amount))
+	recipe_labels.append(made)
+	time_label = WorkshopPanel.add_label(row, "Time", UiColours.SOFT)
+
+
+func _make_batch(row: HBoxContainer) -> void:
+	bar = UiBar.new(CampProgress.light_of(_def), &"", WorkshopPanel.BAR_TALL)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(bar)
+	left_label = WorkshopPanel.add_label(row, "Left", UiColours.BONE)
+
+
+func _make_queue(row: HBoxContainer) -> void:
+	slots = QueueSlots.new()
+	slots.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slots.tint = CampProgress.light_of(_def)
+	slots.show_queue(0, 0, _def.level_holds[-1])
+	row.add_child(slots)
+	held_label = WorkshopPanel.add_label(row, "Held", UiColours.BONE)
+	var buttons := HBoxContainer.new()
+	buttons.name = "Buttons"
+	buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	buttons.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	buttons.add_theme_constant_override(&"separation", BUTTON_GAP)
+	row.add_child(buttons)
+	queue_button = WindowText.button("QueueButton", WorkshopPanel.QUEUE)
+	queue_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	buttons.add_child(queue_button)
+	# A place of its own, always laid out: a button that comes and goes in the row would move the
+	# first, and stand a frame over it and take its click.
+	var aside := Control.new()
+	aside.name = "Aside"
+	aside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	aside.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	buttons.add_child(aside)
+	fill_button = WindowText.button("FillButton", WorkshopPanel.FILL % _def.level_holds[-1])
+	# As the engine measures a button's words, with the space after the last letter.
+	aside.custom_minimum_size = fill_button.size + Vector2(UiText.SPACING, 0.0)
+	aside.add_child(fill_button)
+
+
+func _make_marks(row: HBoxContainer) -> void:
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	mark_bar = UiBar.new(UiColours.SOFT)
+	mark_bar.thin = true
+	mark_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mark_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(mark_bar)
+	all_marks = CheckMark.new()
+	row.add_child(all_marks)
+	made_label = WorkshopPanel.add_label(row, "Made", UiColours.SOFT)
+
+
+## The icon of [param thing], a resource or a material, in [param row]: it hears the mouse, for
+## its tooltip.
+static func _icon(row: HBoxContainer, thing: StringName) -> TextureRect:
+	var made := TextureRect.new()
+	made.name = "Icon"
+	made.mouse_filter = Control.MOUSE_FILTER_PASS
+	made.texture = TradeWords.icon(thing)
+	made.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	made.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	made.stretch_mode = TextureRect.STRETCH_SCALE
+	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if made.texture != null:
+		made.custom_minimum_size = made.texture.get_size() * ICON_SCALE
+	row.add_child(made)
+	return made
+
+
+# --- Words ---------------------------------------------------------------------
+
+
+## The time left of the batch in hand while [param held] are held; with none, what a batch needs, or
+## that nothing is queued.
+func _left_text(held: int) -> String:
+	if held > 0:
+		return WorkshopPanel.countdown(_simulation.works.ticks_left(_def.id))
+	var needs: String = _needs()
+	return needs if not needs.is_empty() else NOTHING
+
+
+## The first input the party is short of for a batch: [code]needs 40 more clay[/code]; "" for none.
+func _needs() -> String:
+	for resource: StringName in _def.inputs:
+		var short: int = _def.inputs[resource] - _simulation.party.resource(resource)
+		if short > 0:
+			var word_for: String = ResourceIcon.named(resource, short)
+			return "needs %s more %s" % [UiFormat.group_thousands(short), word_for]
+	return ""
+
+
+func _word_marks(fired: int) -> void:
+	var next: int = CampProgress.next_mark(_def, fired)
+	var said: String = UiFormat.group_thousands(fired)
+	mark_bar.visible = next >= 0
+	all_marks.visible = next < 0
+	if next < 0:
+		WindowText.set_text(made_label, "%s batches" % said)
+		return
+	mark_bar.fraction = CampProgress.mark(_def, fired)
+	WindowText.set_text(made_label, "%s of %s batches" % [said, UiFormat.group_thousands(next)])
+
+
+func _output_title() -> String:
+	return UiFormat.capital(Content.material(_def.output).plural)
+
+
+## A locked slot names the level that opens it; any other tells the queue.
+func _slot_tip(slot: int) -> String:
+	var level: int = maxi(_simulation.works.level(_def.id), 1)
+	var holds: int = _def.level_holds[level - 1]
+	if slot >= holds:
+		for i: int in range(level, _def.levels()):
+			if _def.level_holds[i] > slot:
+				return "Opens at level %d, %s." % [i + 1, _def.level_names[i]]
+	var said: String = "%d of %d batches held." % [_simulation.works.held(_def.id), holds]
+	var most: int = _def.level_holds[-1]
+	return said if holds >= most else "%s Later levels hold %d." % [said, most]
+
+
+func _mark_tip() -> String:
+	var fired: int = _simulation.works.fired(_def.id)
+	var next: int = CampProgress.next_mark(_def, fired)
+	if next < 0:
+		return "Every mark of use is earned: they show on the workshop in the scene."
+	return "%d more batches until its next mark of use shows in the scene." % (next - fired)

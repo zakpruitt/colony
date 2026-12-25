@@ -155,7 +155,7 @@ func test_r4_a_workshop_says_its_queue_once() -> void:
 	await _drawn_again(main)
 	var panel: WorkshopPanel = shop.works.workshop_panel(KILN)
 	assert_eq(panel.level_label.text, "level 3 of 4")
-	assert_string_starts_with(panel.state_label.text, "Firing a batch, done in ")
+	assert_eq(panel.rows.doing_label.text, "Firing")
 	assert_true(panel.slots.is_visible_in_tree(), "the queue, as slots")
 	for word: String in _shown_words(panel):
 		assert_false(word.contains("waiting") or word.contains("2 / 2"), word)

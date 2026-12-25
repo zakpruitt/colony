@@ -1207,22 +1207,27 @@ loads on either with the same progress.
   `game/ui/windows/works/`) is its heading and stages built, a row a stage (`STAGE_TALL`, a
   `CheckMark`, the next stage's plain `UiButton` worded `stage_price`, later prices faint) and
   `line_text`, the maker's batches still to make rounded up. A workshop's panel (`WorkshopPanel`,
-  same folder) is worded from its `WorkshopDef`, its batch in the def's three words (`working`,
-  `worked`, `works`: `Brewing a batch`, `Batches brewed`, `Brews one batch at a time`). Before
-  `opened_by` is open it shows the heading in `faint` and `state_label` saying the area
-  (`ResourceIcon.in_sentence`). After, it lies in two columns of `ShopRow.WIDTH`, 12 between (`Columns/Left`, `Columns/Right`),
-  across the whole `WIDE` as the shelves are, so the small room needs no scroll. At the left: the
-  recipe (`recipe_labels`: each input's amount and its `(have N)`, shown while short, then the
-  output), the real time a batch takes (`UiFormat.hours_minutes` of
-  `GamePace.real_of_ticks(batch_ticks(level))`), the state and `held / holds`, the queue button with
-  its reason, and the store and batches made (`made_label`). At the right: one row a level (a `CheckMark` and a
+  same folder) is worded from its `WorkshopDef`, in two columns of `ShopRow.WIDTH`, 12 between
+  (`Columns/Left`, `Columns/Right`), across the whole `WIDE` as the shelves are, so the small room needs
+  no scroll. Under the heading and the level built, the left is one of two parts. `WorkshopPlan` is a
+  workshop not built: before `opened_by` is open the card of what it will do and `state_label` saying the
+  area (`ResourceIcon.in_sentence`), after it the recipe in words, the batch button, off, with why, the
+  store and the batches made. `WorkshopRows` is a built one: five rows (`names`, `contents`), every name
+  as wide as the widest so what they say begins at one edge. `Makes` is the recipe as icons and numbers
+  (`recipe_labels`: each input's amount and its `(have N)`, shown while short, then the output's) and
+  `every` a batch's length; the batch's row is named by the def's `working` or `Idle`, its bar and then
+  the countdown or why there is none; `Queue` is the slots (`QueueSlots`, a box a slot for its tooltip),
+  the count and the two buttons (what the next batch needs while one is in hand is the note of the batch
+  button's tooltip, `next_needs`); then `In store` and `Marks`, whose bar is the batches made of the next
+  mark's count (`CampProgress.mark`). A batch's length and countdown both come
+  from `UiFormat.countdown`, as the row of tiles' do. At the right: one row a level (a `CheckMark` and a
   `PriceButton` in a fixed holder, the price in `level_buttons` only at the next level). Its buttons
   ask `Works.queue` and `Works.build`, at most once a tick and only while `can_queue` and
   `can_build`. `ShopWindow.advance` calls `WorksTab.refresh` only while the Camp is open on Works:
-  the panel words through a `ShownValues` (the countdown at a real minute's grain, an input's
+  the panel words through a `ShownValues` (the countdown at `UiFormat.minutes_up`'s grain, an input's
   count only while short). Through `WorksTab.hear`, passed on by the Camp's own listener (one
   listener for the window), the panel of the event's workshop (`source_id`) takes `BATCH_FIRED`
-  (the store's line `white` for `FLASH_SECONDS`) and `WORKSHOP_BUILT` (the level's name rolls from
+  (the store's words `white` for `FLASH_SECONDS`) and `WORKSHOP_BUILT` (the level's name rolls from
   the one before, drawn on `level_label`'s `draw` as `ShopRow`'s rank rolls), only while it shows
   and `World.may_animate`; `advance`, called by the Camp every frame, runs both on and stops them
   while hidden. The away report keeps each workshop's batches and material made by id

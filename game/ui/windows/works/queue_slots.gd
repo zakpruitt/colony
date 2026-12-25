@@ -6,8 +6,8 @@ extends Control
 
 enum Look { IN_HAND, WAITING, EMPTY, LATER }
 
-const SLOT: Vector2 = Vector2(28, 20)
-const LARGE_SLOT: Vector2 = Vector2(32, 26)
+const SLOT: Vector2 = Vector2(26, 20)
+const LARGE_SLOT: Vector2 = Vector2(26, 26)
 const GAP: float = 4.0
 
 ## The batches held, those the level now holds and those the last level does.
@@ -17,13 +17,15 @@ var most: int = 0
 var tint: StringName = UiColours.BONE
 ## How many times it was drawn.
 var draws: int = 0
+## A box over each slot and the gap after it, which hears the mouse for that slot's tooltip.
+var boxes: Array[Control] = []
 
 var _slot: Vector2 = SLOT
 
 
 func _init() -> void:
 	name = "Slots"
-	mouse_filter = Control.MOUSE_FILTER_PASS
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func show_queue(held_now: int, holds_now: int, holds_last: int) -> void:
@@ -46,6 +48,15 @@ func _fit() -> void:
 	if most == 0:
 		return
 	custom_minimum_size = Vector2(most * (_slot.x + GAP) - GAP, _slot.y)
+	while boxes.size() < most:
+		var box := Control.new()
+		box.name = "Slot%d" % (boxes.size() + 1)
+		box.mouse_filter = Control.MOUSE_FILTER_PASS
+		add_child(box)
+		boxes.append(box)
+	for i: int in most:
+		boxes[i].position = Vector2(i * (_slot.x + GAP), 0.0)
+		boxes[i].size = Vector2(_slot.x + (GAP if i < most - 1 else 0.0), _slot.y)
 	queue_redraw()
 
 
