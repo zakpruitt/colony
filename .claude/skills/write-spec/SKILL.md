@@ -94,6 +94,10 @@ request so the reviewer reads the same spec the lane built.
   fails the third script that defines a helper of one name, and a helper that does another job
   than its namesake gets a name that says its job. Spec 272's lane met `_camp_with`, `_sheet`,
   `_tip_of` and `_inked_rect` without `tests/support/` fenced in.
+- **A line the spec quotes for the screen is spelled as the screen spells it.** A window's name
+  takes its button's capital wherever a string under `game/` says it (`the Camp`, `the Map`):
+  `test_068` fails on `camp`. Specs 355 and 370 each quoted a line with `camp` in it, and each
+  lane's first CI run failed there.
 - **A spec that adds a key to the `sim` summary or a field to the save** greps `tools/tests/` and
   `tests/` for lists of exact keys first (`SUMMARY_KEYS` in `test_140_sim_summary.py`, `SAVE_KEYS`
   in `test_093`, the saved fields in `test_014`): spec 221 stopped on the first.
