@@ -277,7 +277,7 @@ func restore() -> void:
 	_restoring = false
 
 
-## True when window [param id] shows again the one [param kept], a value of the settings file, names.
+## True when window [param id] shows again the one that [param kept], from the settings file, names.
 func _brought_back(id: StringName, kept: Variant) -> bool:
 	return kept is float and bring_back[id].call(int(kept as float))  # JSON numbers are floats
 
