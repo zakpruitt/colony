@@ -62,7 +62,7 @@ func _nap(main: Main) -> void:
 
 
 ## Puts a hero of [param class_id] on [param sim]'s bench and returns its id.
-func _bench(sim: Simulation, class_id: StringName) -> int:
+func _recruit_to_bench(sim: Simulation, class_id: StringName) -> int:
 	var def: HeroClassDef = Content.hero_class(class_id)
 	sim.party.artifacts.append(class_id)
 	sim.party.gold = RICH
@@ -112,7 +112,7 @@ func _ticks_between_strikes(hero: Hero) -> int:
 
 ## The sentence of the first line whole on screen in [param view], and how far under the top of
 ## the view it stands.
-func _first_line(view: JournalView) -> Array:
+func _line_at_top(view: JournalView) -> Array:
 	var top: float = view.scroll.global_position.y
 	for i: int in view._journal.count():
 		var y: float = view.row(i).global_position.y
@@ -182,7 +182,7 @@ func test_r2_looks_show_from_the_first_frame() -> void:
 	_check_worn(main, main.hud.hero_windows.window_of(knight.id), COLOURWAY, "after a sleep")
 
 	assert_true(main.simulation.party.bench.is_empty(), "setup: no bench window yet")
-	var id: int = _bench(main.simulation, RANGER)
+	var id: int = _recruit_to_bench(main.simulation, RANGER)
 	wear_colourway(main.simulation, RANGER, HAT)
 	_frame(main)
 	main.hud.hero_windows.open_hero(id)
@@ -262,19 +262,19 @@ func test_r4_the_journal_holds_still_under_a_reader() -> void:
 		view.scroll.scroll_vertical = at if at >= 0 else 100_000
 		await _frames()
 		assert_gt(view.scroll.scroll_vertical, 0, "%s: setup: scrolled" % what)
-		var before: Array = _first_line(view)
+		var before: Array = _line_at_top(view)
 		for i: int in 3:
 			main.hud.journal.write("New %d" % i)
 			view.refresh()
 			await _frames()
-			assert_eq(_first_line(view), before, "%s: after %d" % [what, i + 1])
+			assert_eq(_line_at_top(view), before, "%s: after %d" % [what, i + 1])
 
 		view.scroll.scroll_vertical = 0
 		await _frames()
 		main.hud.journal.write("Newest")
 		view.refresh()
 		await _frames()
-		assert_eq(_first_line(view), ["Newest", 0.0], "%s: at the top it appears" % what)
+		assert_eq(_line_at_top(view), ["Newest", 0.0], "%s: at the top it appears" % what)
 		main.free()
 
 
@@ -284,9 +284,9 @@ func test_r4_the_journal_holds_still_under_a_reader() -> void:
 func test_r5_the_bench_window_keeps_its_hero() -> void:
 	var sim := Simulation.new(1)
 	var alone: Dictionary = {}
-	var ranger: int = _bench(sim, RANGER)
+	var ranger: int = _recruit_to_bench(sim, RANGER)
 	alone = sim.to_save()
-	var bard: int = _bench(sim, BARD)
+	var bard: int = _recruit_to_bench(sim, BARD)
 	var main: Main = _loaded(sim)
 	main.hud.hero_windows.open_hero(ranger)
 	main.hud.hero_windows.open_hero(bard)  # on the window already open
