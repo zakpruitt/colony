@@ -151,6 +151,9 @@ static func _works_rows(report: AwayReport, made: Array[Row]) -> void:
 		var spent: DraughtDef = Content.draught(id)
 		if spent != null:
 			made.append(Row.new(DraughtWords.ran_out_line(spent), ""))
+	for id: StringName in report.buildable_workshops:
+		var build: String = "The %s can be built." % Content.workshop(id).display_name.to_lower()
+		made.append(_waiting(build, id))
 	for id: StringName in report.idle_workshops:
 		var idle: String = "The %s stands idle." % Content.workshop(id).display_name.to_lower()
 		made.append(_waiting(idle, id))

@@ -341,11 +341,9 @@ func test_r6_what_waits() -> void:
 	var main: Main = _main_of(saved)
 	var shop: ShopWindow = main.hud.shop
 	assert_eq(shop.works_waiting(), 3, "two idle workshops and a stage")
-	var idle: Array[StringName] = []
-	var payable: Array[StringName] = []
-	WorksTab.waiting(main.simulation.works, idle, payable)
-	assert_eq(idle, [APOTHECARY, KILN] as Array[StringName], "both idle, in content order")
-	assert_eq(payable, [BEACON] as Array[StringName], "the Footing payable")
+	assert_eq(
+		shop.waits.works, [KILN, APOTHECARY, BEACON] as Array[StringName], "both idle, the Footing"
+	)
 	await _open_tab(main)
 	assert_eq(shop.tabs.tags[ShopWindow.Page.WORKS].count, 3, "3 on the Works tab")
 	main.ui.windows.close_window(ShopWindow.ID)

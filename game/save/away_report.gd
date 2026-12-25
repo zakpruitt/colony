@@ -69,6 +69,9 @@ var finds: Array[Vector3i] = []
 ## Each workshop that made something, by id: the batches it made, and the material they came to.
 var batches_made: Dictionary[StringName, int] = {}
 var material_made: Dictionary[StringName, int] = {}
+## The workshops that could be built when the replay ended, in [method Content.workshop_ids]
+## order.
+var buildable_workshops: Array[StringName] = []
 ## What waited at the camp when the replay ended: each built workshop standing idle that could
 ## take a batch, in [method Content.workshop_ids] order, and each great work whose next stage
 ## could be paid, by id, the place of that stage.
