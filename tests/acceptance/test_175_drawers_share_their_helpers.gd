@@ -39,8 +39,8 @@ var _abilities: Array[StringName] = []
 var _heard: Array[SimEvent] = []
 
 
-## Lets two real frames pass, so the particles a played frame retired are freed: with none, GUT finds
-## every one of them still waiting (49,488 after R1) and spends two minutes listing them.
+## Lets two real frames pass, so the particles a played frame retired are freed: with none, GUT
+## finds every one of them still waiting (49,488 after R1) and spends two minutes listing them.
 func after_each() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
