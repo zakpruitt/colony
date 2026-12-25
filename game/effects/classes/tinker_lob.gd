@@ -105,7 +105,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var half: float = maxf(ability.effects[0].radius, NEAR_TILE) * World.TILE
 	var centre: Vector2 = drawer.middle_of(event.target_id)
 	open_square(burst_at(event, centre), centre, half, BITS)
-	var second: AbilityEffect = TinkerLook.held(ability, &"second_lob")
+	var second: AbilityEffect = DrawerEffects.added_by(ability, &"second_lob")
 	if second != null:
 		if flights == null:
 			act = drawer.begin(&"lob", event, 0.0)
@@ -115,7 +115,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 			drawer.keep(act, flights)
 		var lands: float = act.age + second.delay
 		_throw(act, flights, event.target_id, lands - FLIGHT, lands)
-	var wire: AbilityEffect = TinkerLook.held(ability, &"live_wire")
+	var wire: AbilityEffect = DrawerEffects.added_by(ability, &"live_wire")
 	if wire != null:
 		var floor_act: ClassDrawer.Act = drawer.begin(&"wire", event, INF)
 		floor_act.at = Vector2(target.position.x, drawer.floor_row())

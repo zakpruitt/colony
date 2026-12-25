@@ -9,9 +9,6 @@ extends AbilityLook
 ## ([method DrawerEffects.floor_wave]), a disc ([method disc]), and motes and smoke thrown as
 ## the drawer's sparks.
 
-## Ticks a look waiting on a landing is kept past the tick that landing is due on, so its last
-## landing (heard after its tick ran) is drawn before the look ends.
-const PAST_LAST: int = 3
 const Pulse = preload("res://game/effects/classes/recipient_pulse.gd")
 ## Points round a unit ring, at most, that a ring is drawn from.
 const RING_POINTS: int = 96

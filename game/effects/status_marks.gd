@@ -53,8 +53,12 @@ const STAR_RUNS: Array[Vector3i] = [
 const STAR_CENTRE: Vector2 = Vector2(3, 3)
 ## How far a burning, bleeding or chilled sprite is washed toward its colour.
 const TINT_SHARE: float = 0.4
-## The share of its opacity a nimble or untouchable sprite is drawn at.
+## The share of its opacity a nimble or untouchable sprite is drawn at, and those statuses, which
+## show in that alone: nothing is drawn for them here.
 const FADE: float = 0.5
+const FADED: Array[AbilityEffect.Status] = [
+	AbilityEffect.Status.NIMBLE, AbilityEffect.Status.UNTOUCHABLE
+]
 ## Motes: how many each status shows, the seconds one takes to cross the body, and their colours
 ## (Deepglow names, one a mote). Mending's are its source's light and white instead
 ## ([method _mend_colours]).
@@ -109,6 +113,8 @@ var _time: float = 0.0
 var _shown: Dictionary[int, Array] = {}
 ## The fighters whose sprite was given a status's look last frame.
 var _looked: Dictionary[int, bool] = {}
+## Whether there was anything to draw last frame: once it has gone, one more draw clears it.
+var _marked: bool = false
 ## What the last draw drew on each fighter, as words ("star", "mark:taunting",
 ## "ward:whole", "mote:burning"): the tests read what is truly drawn.
 var _drawn: Dictionary[int, Array] = {}
@@ -153,7 +159,7 @@ static func icon(kind: int) -> Texture2D:
 
 
 ## Works out what shows this frame and gives each fighter's sprite its look. [param delta] runs
-## the stars and motes on.
+## the stars and motes on. It redraws while there is a status to draw, and once after.
 func advance(delta: float) -> void:
 	if _world == null or book == null:
 		return
@@ -161,6 +167,7 @@ func advance(delta: float) -> void:
 	_shown.clear()
 	_menders.clear()
 	var looked: Dictionary[int, bool] = {}
+	var marked: bool = false
 	for id: int in book.fighters():
 		var sprite: CharacterSprite = _world.character(id)
 		if not _drawable(sprite):
@@ -168,6 +175,7 @@ func advance(delta: float) -> void:
 		var kinds: Array[int] = []
 		for status: ShownStatus in book.statuses_of(id):
 			kinds.append(status.kind)
+			marked = marked or not status.kind in FADED
 			if status.kind == AbilityEffect.Status.MENDING:
 				_menders[id] = status.source_id
 		_shown[id] = kinds
@@ -179,7 +187,9 @@ func advance(delta: float) -> void:
 			sprite.look.set_status(Color.WHITE, 0.0, 1.0)
 			sprite.held = false
 	_looked = looked
-	queue_redraw()
+	if marked or _marked:
+		queue_redraw()
+	_marked = marked
 
 
 ## The statuses drawn on fighter [param id] this frame; empty for one that has fallen or gone.

@@ -78,7 +78,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var act: ClassDrawer.Act = drawer.begin(&"scan", event, INF)
 	act.end_tick = TinkerLook.last_of(ability, event.tick) + PAST_LAST
 	var scan := Scan.new()
-	scan.reload = TinkerLook.held(ability, &"lock_on") != null
+	scan.reload = DrawerEffects.added_by(ability, &"lock_on") != null
 	for effect: AbilityEffect in ability.effects:
 		if effect.does == AbilityEffect.Does.DAMAGE and effect.delay > 0.0:
 			scan.fill = effect.delay  # its own heavy shot comes first

@@ -21,9 +21,6 @@ class Kept:
 	var flared_on: int = -1
 
 
-## Ticks a look waiting on a landing is kept past the tick that landing is due on, so its last
-## landing (heard after its tick ran) is drawn before the look ends.
-const PAST_LAST: int = 3
 ## Game seconds an act that waited on landings stays after its last, at least.
 const SEEN: float = 0.1
 
@@ -125,35 +122,3 @@ static func last_of(ability: AbilityDef, from: int) -> int:
 		if effect.comes_later():
 			last = maxi(last, DrawerEffects.last_landing(effect, from))
 	return last
-
-
-## The effect [param augment_id] adds, as [param ability] (as its user holds it, widened or not)
-## has it; null if it is not held. The held effects are the ability's own, then each held
-## augment's adds in order: an augment is held if the next of them are its adds.
-static func held(ability: AbilityDef, augment_id: StringName) -> AbilityEffect:
-	var plain: AbilityDef = Content.ability(ability.id)
-	if plain == null:
-		return null
-	var index: int = plain.effects.size()
-	for augment: AugmentDef in plain.augments:
-		if augment.adds.is_empty():
-			continue
-		if index < ability.effects.size() and _alike(ability.effects[index], augment.adds[0]):
-			if augment.id == augment_id:
-				return ability.effects[index]
-			index += augment.adds.size()
-	return null
-
-
-## True if [param a] and [param b] are the same effect but for their radius.
-static func _alike(a: AbilityEffect, b: AbilityEffect) -> bool:
-	return (
-		a.lands == b.lands
-		and a.does == b.does
-		and a.status == b.status
-		and is_equal_approx(a.multiplier, b.multiplier)
-		and is_equal_approx(a.delay, b.delay)
-		and is_equal_approx(a.every, b.every)
-		and a.repeats == b.repeats
-		and is_equal_approx(a.seconds, b.seconds)
-	)

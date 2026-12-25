@@ -382,7 +382,7 @@ func _check_events() -> void:
 	bard._looks[BardBallad.ID] = song
 	bard._on_sim_event(_told_now(SimEvent.Kind.EFFECT_LAID, BardBallad.ID, _hero))
 	bard._on_sim_event(_told_now(SimEvent.Kind.STATUS_ENDED, BardBallad.ID, _hero, _hero))
-	assert_eq(song.told.size(), 0, "another's hears neither")
+	assert_eq(song.told, ["laid", "status_ended"] as Array[String], "and every other class's")
 
 	var tinker: TinkerDrawer = _drawer_of(&"tinker") as TinkerDrawer
 	tinker.middle_of(_hero)

@@ -100,16 +100,15 @@ static func hand(feet: Vector2, facing: float) -> Vector2:
 
 
 ## A drop from [param at] at [param velocity] (pixels a second), falling to the floor and lying
-## there a moment; a third of them dim. In [param worn]'s colours (a look's own), else the class's.
-func drop(at: Vector2, velocity: Vector2, worn: DeepglowTone = null) -> void:
-	var colours: DeepglowTone = worn if worn != null else tone()
-	var colour: Color = colours.dim if _rng.randi() % 3 == 0 else colours.colour
+## there a moment; a third of them dim. In [param worn]'s colours (the look's own).
+func drop(at: Vector2, velocity: Vector2, worn: DeepglowTone) -> void:
+	var colour: Color = worn.dim if _rng.randi() % 3 == 0 else worn.colour
 	spark(at, velocity, colour, DROP_LIFE * _rng.randf_range(0.8, 1.0), DROP_GRAVITY, 0.0)
 
 
 ## [param count] drops sprayed from [param at] toward [param away] (1 right, -1 left), up and
-## out, in [param worn]'s colours (a look's own), else the class's.
-func spray(at: Vector2, count: int, away: float, worn: DeepglowTone = null) -> void:
+## out, in [param worn]'s colours (the look's own).
+func spray(at: Vector2, count: int, away: float, worn: DeepglowTone) -> void:
 	for i: int in count:
 		var out: float = _rng.randf_range(20.0, 110.0) * away
 		drop(at, Vector2(out, -_rng.randf_range(20.0, 90.0)), worn)
@@ -126,5 +125,3 @@ func puff(at: Vector2, size: int, colour: Color) -> void:
 	px_rect(Rect2i(x - size + 1, y - size, size * 2 - 1, size * 2 + 1), colour)
 	px_rect(Rect2i(x - size, y - size + 1, 1, size * 2 - 1), colour)
 	px_rect(Rect2i(x + size, y - size + 1, 1, size * 2 - 1), colour)
-
-# --- Inside -------------------------------------------------------------------

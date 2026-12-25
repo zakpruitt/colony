@@ -153,20 +153,23 @@ func reached_event(index: int) -> SimEvent:
 
 
 ## Draws a wave about [param centre_at] on the floor, [param share] of its life gone: a band
-## running along the floor both ways out to [param reach], hot with tips of the class colour. A
+## running along the floor both ways out to [param reach], in [param ink] (its look's own tone):
+## hot with tips of the tone's colour. A
 ## "wave_tall" [param look] is two pixels tall; a "wave_hot" is two tall and white at its tips.
-func draw_wave(centre_at: Vector2, reach: float, share: float, look: StringName) -> void:
+func draw_wave(
+	centre_at: Vector2, reach: float, share: float, look: StringName, ink: DeepglowTone
+) -> void:
 	share = clampf(share, 0.0, 1.0)
 	var out: float = reach * (1.0 - (1.0 - share) * (1.0 - share))
 	var band: float = 2.0 + WAVE_BAND * (1.0 - share)
 	var tall: bool = look != &"wave"
-	var tip: Color = Color.WHITE if look == &"wave_hot" else tone().colour
+	var tip: Color = Color.WHITE if look == &"wave_hot" else ink.colour
 	var top: int = roundi(centre_at.y) - (2 if tall else 1)
 	var height: int = 2 if tall else 1
 	var centre: int = roundi(centre_at.x)
 	var last: int = floori(out)
 	for gap: int in range(maxi(ceili(out - band), 0), last + 1):
-		var colour: Color = tip if last - gap < WAVE_TIP else tone().hot
+		var colour: Color = tip if last - gap < WAVE_TIP else ink.hot
 		px_rect(Rect2i(centre + gap, top, 1, height), colour)
 		if gap > 0:
 			px_rect(Rect2i(centre - gap, top, 1, height), colour)
@@ -217,7 +220,7 @@ func _draw_act(act: Act) -> void:
 			_draw_mending(act)
 			return
 		&"wave", &"wave_tall", &"wave_hot":
-			draw_wave(act.at, act.reach, act.age / act.life, act.look)
+			draw_wave(act.at, act.reach, act.age / act.life, act.look, act.shown_by.tone())
 			if act.look == &"wave_hot":
 				_draw_eruption(act)
 				return
@@ -236,8 +239,9 @@ static func _towards(degrees: float) -> Vector2:
 	return Vector2(sin(radians), -cos(radians))
 
 
-func _ember() -> Color:
-	return tone().hot if _rng.randf() < 0.5 else tone().colour
+## An ember's colour in [param ink] (its look's own tone): the hot or the colour, at even odds.
+func _ember(ink: DeepglowTone) -> Color:
+	return ink.hot if _rng.randf() < 0.5 else ink.colour
 
 
 ## Embers drifting up from the Knight's body: [param act] is a mending's.
@@ -248,7 +252,7 @@ func _shed_coals(act: Act, delta: float) -> void:
 	var rise: float = _rng.randf_range(COALS_UP.x, COALS_UP.y)
 	var at: Vector2 = user.position + Vector2(_rng.randf_range(-COALS_SIDE, COALS_SIDE), -rise)
 	var drift := Vector2(_rng.randf_range(-4.0, 4.0), _rng.randf_range(-28.0, -14.0))
-	spark(at, drift, _ember(), _rng.randf_range(0.6, 0.9), -8.0)
+	spark(at, drift, _ember(act.shown_by.tone()), _rng.randf_range(0.6, 0.9), -8.0)
 
 
 ## The boot locks, broken weapons and fire are bound to the status recipients, including

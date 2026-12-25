@@ -90,14 +90,11 @@ func toward_foes(id: int) -> float:
 
 
 ## Sends [param count] sparks flying up and out from [param at], leaning [param away], in
-## [param worn]'s colours (a look's own), else the class's, and white.
-func burst(at: Vector2, count: int, away: float, worn: DeepglowTone = null) -> void:
-	var colours: DeepglowTone = worn if worn != null else tone()
-	if not _bursts.has(colours):
-		_bursts[colours] = PackedColorArray(
-			[Color.WHITE, colours.hot, colours.colour, colours.colour]
-		)
-	var burst_colours: PackedColorArray = _bursts[colours]
+## [param worn]'s colours (the look's own) and white.
+func burst(at: Vector2, count: int, away: float, worn: DeepglowTone) -> void:
+	if not _bursts.has(worn):
+		_bursts[worn] = PackedColorArray([Color.WHITE, worn.hot, worn.colour, worn.colour])
+	var burst_colours: PackedColorArray = _bursts[worn]
 	for i: int in count:
 		var angle: float = -PI * _rng.randf_range(0.08, 0.92)
 		var speed: float = _rng.randf_range(BURST_SLOW, BURST_FAST)
@@ -114,10 +111,10 @@ func _on_looks_changed(changed: StringName) -> void:
 
 
 ## A leaf of two pixels at [param at] in [param colour], its tip turned right with [param right],
-## in [param worn]'s dim (a look's own), else the class's.
-func leaf(at: Vector2, right: bool, colour: Color, worn: DeepglowTone = null) -> void:
+## in [param worn]'s dim (the look's own).
+func leaf(at: Vector2, right: bool, colour: Color, worn: DeepglowTone) -> void:
 	px(at, colour)
-	px(at + Vector2(1.0 if right else -1.0, -1.0), (worn if worn != null else tone()).dim)
+	px(at + Vector2(1.0 if right else -1.0, -1.0), worn.dim)
 
 
 ## Only hostile statuses can belong to the arrow, the beast or the trap. Ally
