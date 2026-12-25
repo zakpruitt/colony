@@ -4,11 +4,11 @@ extends FramePiece
 ## batch and trip under way and the trader while he is here, with its bar, and for each thing
 ## that waits for the player, in gold, two to a row. A click on one opens the Camp at it
 ## ([signal picked]). The draught has its own mark ([DraughtMark]), and what only stands (a
-## request part done, the Beacon short of firebrick) is left to the Camp's strip. A thing to build
+## request part done, the Beacon short of firebrick) is left to the Camp. A thing to build
 ## that the goals above already ask for has no tile.
 ##
 ## Hidden while nothing runs or waits, with the goals ([kbd]G[/kbd]), and while the Camp is open,
-## whose strip says the same.
+## whose tabs and tiles say the same.
 
 signal picked(tile_id: StringName)
 

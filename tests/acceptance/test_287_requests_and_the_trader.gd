@@ -37,7 +37,7 @@ func test_r1_six_tabs() -> void:
 	assert_eq(CampTabs.TIPS.size(), 6)
 	var main: Main = _asked()
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.UPGRADES)
-	shop._board_waiting = 2
+	shop.waits.requests = 2
 	shop.trader._unseen = true
 	assert_eq(shop.waiting_on(REQUESTS), 3, "the board's and the trader's")
 	for opens: Callable in [
@@ -50,7 +50,7 @@ func test_r1_six_tabs() -> void:
 		opens.call()
 		await _play_still(main)
 		assert_eq(shop.page(), REQUESTS, "%s opens it" % opens)
-		assert_eq(_lit_tiles(shop.strip), [CampStrip.BOARD] as Array[StringName])
+		assert_true(shop.tab_buttons[REQUESTS].lit)
 
 
 func test_r2_seen_at_once() -> void:
@@ -68,7 +68,7 @@ func test_r2_seen_at_once() -> void:
 		for card: TradeCard in shop.trader.cards:
 			_whole(card, seen, "%s, offer %d" % [room, card.get_parent().get_index()])
 		var why: Label = shop.board.notes[0].words
-		assert_eq(why.is_visible_in_tree(), room == ROOM_LARGE, "%s: why, where it fits" % room)
+		assert_true(why.is_visible_in_tree(), "%s: why, with room for it" % room)
 		var none: Array[StringName] = [&"", &"", &""]
 		main.simulation.trader.restore(false, 9000, none, [false, false, false] as Array[bool])
 		_frame(main, 0, TraderTab.READ_EVERY)
@@ -87,6 +87,15 @@ func test_r2_seen_at_once() -> void:
 		_whole(shop.board.coming, seen, "%s, the board to come" % room)
 		_whole(shop.trader.coming, seen, "%s, the trader to come" % room)
 		main.free()
+
+
+func test_r2_seen_at_once_under_a_heros_window() -> void:
+	var main: Main = _asked(ROOM_SMALL)
+	main.ui.hero_windows.open_hero(main.simulation.party.heroes[0].id)
+	var shop: ShopWindow = await _camp_on(main, REQUESTS)
+	assert_lt(shop.requests_scroll.size.y, ShopWindow.ASKED_ROOM, "setup: it stands low")
+	assert_false(shop.board.notes[0].words.is_visible_in_tree(), "why gives way")
+	assert_true(shop.trader.cards[0].is_visible_in_tree())
 
 
 func test_r3_an_offer_reads_as_a_recipe() -> void:

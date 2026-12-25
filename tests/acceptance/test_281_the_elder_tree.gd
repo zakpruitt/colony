@@ -147,7 +147,7 @@ func test_r4_on_the_works_tab() -> void:
 	assert_eq(panel._pictures.size(), 4, "a picture a stage")
 	assert_true(panel.stage_buttons[1].disabled, "a tonic short")
 	assert_eq(panel.line.text, "Have 29 of 30 tonics. 1 more batch.")
-	assert_false(shop.strip.tile_of(CampStrip.BEACON).waits, "nothing waits")
+	assert_false(shop.strip.tile_of(TREE).waits, "nothing waits")
 	main.free()
 	# Raised with the next stage's price left over: the next waits at once.
 	main = _with_tree(0, 42)
@@ -155,7 +155,7 @@ func test_r4_on_the_works_tab() -> void:
 	main.simulation.works.raise(TREE)
 	_frame(main, 1)
 	assert_eq(main.simulation.works.material(&"tonic"), 30, "setup: the next can be paid")
-	assert_true(shop._payable.has(TREE))
+	assert_true(shop.waits.works.has(TREE))
 	var badge: int = shop.badge()
 	main.simulation.works.raise(TREE)
 	_frame(main, 1)
@@ -168,7 +168,7 @@ func test_r4_on_the_works_tab() -> void:
 	shop.show_work(TREE)
 	_frame(main, 0)
 	assert_eq(shop.works.great_work_panel(TREE).stage_buttons[3].look(), &"offers")
-	assert_true(shop.strip.tile_of(CampStrip.BEACON).waits, "it waits")
+	assert_true(shop.strip.tile_of(TREE).waits, "it waits")
 
 
 func test_r5_in_the_labyrinth() -> void:

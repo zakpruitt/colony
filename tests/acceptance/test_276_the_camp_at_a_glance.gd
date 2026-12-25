@@ -31,7 +31,7 @@ func _half(ticks: int) -> int:
 	return floori(ticks / 2.0)
 
 
-func test_r1_the_strip_says_how_far_each_thing_is() -> void:
+func test_r1_the_tiles_say_how_far_each_thing_is() -> void:
 	var main: Main = _stocked_works()
 	var sim: Simulation = main.simulation
 	var fire: int = Content.workshop(KILN).batch_ticks(2)
@@ -40,61 +40,54 @@ func test_r1_the_strip_says_how_far_each_thing_is() -> void:
 	sim.draughts.restore(&"keen_draught", _half(Content.draught(&"keen_draught").ticks()))
 	var price: int = Content.great_work(BEACON).stage_prices[0]
 	sim.works.restore_material(Content.great_work(BEACON).material, _half(price))
-	var scene: CampScene = await _opened_camp(main)
-	var strip: CampStrip = main.hud.shop.strip
-	for id: StringName in [KILN, CampStrip.GATHERING, CampStrip.DRAUGHT, BEACON]:
+	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.WORKS)
+	var strip: CampStrip = shop.strip
+	for id: StringName in [KILN, CampStrip.DRAUGHT, BEACON]:
 		var tile: CampTile = strip.tile_of(id)
 		assert_true(tile.is_visible_in_tree(), "%s stands" % id)
 		assert_true(tile.bar.visible, "%s has a bar" % id)
 		assert_almost_eq(tile.bar.fraction, 0.5, 0.02, "%s is half along" % id)
 	var left: float = GamePace.real_of_ticks(sim.works.ticks_left(KILN))
-	assert_eq(strip.tile_of(KILN).value.text, UiFormat.hours_minutes(left))
+	assert_eq(strip.tile_of(KILN).value.text, UiFormat.countdown(left))
 	assert_eq(strip.tile_of(BEACON).value.text, "%d / %d" % [_half(price), price])
-	assert_eq(strip.tile_of(CampStrip.BOARD).value.text, CampStrip.LOCKED, "no board yet")
-	assert_false(strip.tile_of(CampStrip.BOARD).bar.visible, "what is locked has no bar")
-	assert_true(strip.global_position.y >= scene.global_position.y + scene.size.y, "under it")
-	for page: int in CampTabs.NAMES.size():
-		main.hud.shop.set_page(page as ShopWindow.Page)
-		assert_true(strip.is_visible_in_tree(), "on every tab")
+	sim.expedition.travel.open.erase(Content.workshop(APOTHECARY).opened_by)
+	sim.works.restore_workshop(APOTHECARY, 0, 0, 0, 0)
+	_frame(main, 0)
+	assert_eq(strip.tile_of(APOTHECARY).value.text, CampStrip.CLOSED)
+	assert_false(strip.tile_of(APOTHECARY).bar.visible, "what is closed has no bar")
+	main.ui.windows.close_window(ShopWindow.ID)
+	_frame(main, 0)
+	main.hud.camp_watch.refresh()
+	var trip: CampTile = main.hud.camp_watch.tile_of(CampStrip.GATHERING)
+	assert_almost_eq(trip.bar.fraction, 0.5, 0.02, "the trip, on the watch, is half along")
 
 
 func test_r2_a_tile_that_waits_is_gold_and_goes_there() -> void:
 	var main: Main = _stocked_works()
 	var sim: Simulation = main.simulation
-	sim.requests.open_board()
-	await _opened_camp(main)
-	var shop: ShopWindow = main.hud.shop
+	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.WORKS)
 	var kiln: CampTile = shop.strip.tile_of(KILN)
 	assert_eq(kiln.value.text, "Idle")
 	assert_false(kiln.waits, "idle, but nothing to fire")
 	for id: StringName in Content.workshop(KILN).inputs:
 		sim.party.set_resource(id, 1000)
-	sim.gathering.restore(10, CLAYPITS, TRIP, 0, HAUL, true)
 	_frame(main, 0)
 	assert_true(kiln.waits, "idle and could be fed")
 	assert_eq(kiln.value.get_theme_color(&"font_color"), UiColours.colour(UiColours.GOLD))
-	assert_true(shop.strip.tile_of(CampStrip.GATHERING).waits, "a hero is back")
 	assert_false(shop.strip.tile_of(BEACON).waits)
-	_click_on(main, kiln)
-	await _frames()
-	assert_eq(shop.page(), ShopWindow.Page.WORKS)
-	assert_eq(shop.works.chosen(), KILN)
-	_click_on(main, shop.strip.tile_of(CampStrip.GATHERING))
-	await _frames()
-	assert_eq(shop.page(), ShopWindow.Page.HEROES)
 	_click_on(main, shop.strip.tile_of(BEACON))
 	await _frames()
 	assert_eq(shop.works.chosen(), BEACON)
-	_click_on(main, shop.strip.tile_of(CampStrip.BOARD))
+	_click_on(main, kiln)
 	await _frames()
-	assert_eq(shop.page(), ShopWindow.Page.REQUESTS)
+	assert_eq(shop.works.chosen(), KILN)
 
 
 func test_r3_one_button_collects_and_sends_again() -> void:
 	var main: Main = _stocked_works()
 	var sim: Simulation = main.simulation
 	await _opened_camp(main)
-	var button: UiButton = main.hud.shop.strip.button
+	var button: UiButton = main.hud.shop.tabs.round_button.button
 	assert_true(button.disabled, "nothing to collect, no one to send again")
 	sim.gathering.restore(10, CLAYPITS, TRIP, 0, HAUL, true)
 	sim.gathering.restore(11, CLAYPITS, TRIP, 0, HAUL, true)
@@ -259,7 +252,7 @@ func test_r8_a_still_frame_costs_nothing() -> void:
 	var main: Main = _stocked_works()
 	var sim: Simulation = main.simulation
 	sim.works.restore_workshop(KILN, 2, 1, _half(Content.workshop(KILN).batch_ticks(2)), 0)
-	var scene: CampScene = await _opened_camp(main)
+	var scene: CampScene = (await _camp_on(main, ShopWindow.Page.WORKS)).campsite
 	var strip: CampStrip = main.hud.shop.strip
 	var kiln: UiBar = strip.tile_of(KILN).bar
 	await _frames()

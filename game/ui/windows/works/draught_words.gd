@@ -85,8 +85,7 @@ static func minutes_left(ticks: int) -> int:
 ## [param ticks] ticks left as hours and minutes: [code]1:12[/code], under a minute
 ## [code]0:01[/code].
 static func left(ticks: int) -> String:
-	var minutes: int = minutes_left(ticks)
-	return "%d:%02d" % [minutes / 60, minutes % 60]
+	return UiFormat.countdown(GamePace.real_of_ticks(ticks))
 
 
 ## A price of [param def]'s: [code]6 tonics[/code].

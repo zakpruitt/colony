@@ -1,8 +1,10 @@
 class_name CampReadings
 extends RefCounted
 ## What a [CampTile] says of the thing it stands for, wherever it stands: its value, its bar,
-## whether it waits for the player and its tooltip, read from the simulation. The Camp's strip
-## ([CampStrip]) and the frame's [CampWatch] both word their tiles here.
+## whether it waits for the player and its tooltip, read from the simulation. The Works tab's row
+## ([CampStrip]) and the frame's [CampWatch] both word their tiles here. In the row each great work
+## has its own tile; on the watch they share one, [constant CampStrip.BEACON], which speaks of the
+## one [method great_work] picks.
 
 ## The trader's tile, which only the frame's watch has.
 const TRADER: StringName = CampTrader.SPOT
@@ -12,40 +14,39 @@ const NAMES: Dictionary[StringName, String] = {
 	&"apothecary": "Apothecary",
 	CampStrip.DRAUGHT: "Draught",
 	CampStrip.BEACON: "Beacon",
+	CampTree.TREE: "Tree",
 	CampStrip.GATHERING: "Gathering",
 	CampStrip.BOARD: "Board",
 	TRADER: "Trader",
 }
-## What the great works' tile is called, by the work it speaks of.
-const GREAT_NAMES: Dictionary[StringName, String] = {
-	CampBeacon.BEACON: "Beacon",
-	CampTree.TREE: "Tree",
-}
 const TIPS: Dictionary[StringName, String] = {
 	CampStrip.DRAUGHT: "Tonics poured as a boon to the whole party. The bar is what is left of it.",
-	CampStrip.BEACON: "%s: what is in store against its next stage.",
 	CampStrip.GATHERING: "Heroes sent from Camp to fetch what an area gives.",
 	CampStrip.BOARD: "The request furthest along, or how many are done.",
 	TRADER: "At the Camp with three offers. The bar is how long he stays.",
 }
+const GREAT_TIP: String = "%s: what is in store against its next stage."
 
 var _simulation: Simulation
+## True where each great work has its own tile.
+var _apart: bool
 var _lights: Dictionary[StringName, StringName] = {}
 
 
-func _init(simulation: Simulation) -> void:
+func _init(simulation: Simulation, apart: bool = false) -> void:
 	_simulation = simulation
+	_apart = apart
 	for id: StringName in WORKSHOPS:
 		_lights[id] = CampProgress.light_of(Content.workshop(id))
 
 
 ## Brings [param tile] up to date. True when it was worded again: a still one never is.
 func show_on(tile: CampTile) -> bool:
+	if Content.great_work_ids().has(tile.id):
+		return _great_work(tile)
 	match tile.id:
 		CampStrip.DRAUGHT:
 			return _draught(tile)
-		CampStrip.BEACON:
-			return _great_work(tile)
 		CampStrip.GATHERING:
 			return _gathering(tile)
 		CampStrip.BOARD:
@@ -90,6 +91,11 @@ static func great_work(works: Works) -> StringName:
 	return seen if seen != &"" else ids[0]
 
 
+## The great work the tile called [param id] speaks of.
+func _spoken_of(id: StringName) -> StringName:
+	return id if _apart else great_work(_simulation.works)
+
+
 ## Gives [param tile] its tip, [param after] added to its words: read as it shows, as the great
 ## works' tile changes what it speaks of.
 func add_tip(tips: UiTip, tile: CampTile, after: String = "") -> void:
@@ -98,9 +104,9 @@ func add_tip(tips: UiTip, tile: CampTile, after: String = "") -> void:
 
 
 func _tip_of(id: StringName) -> String:
-	if id != CampStrip.BEACON:
+	if not Content.great_work_ids().has(id):
 		return tip(id)
-	return TIPS[id] % Content.great_work(great_work(_simulation.works)).display_name
+	return GREAT_TIP % Content.great_work(_spoken_of(id)).display_name
 
 
 static func tip(id: StringName) -> String:
@@ -117,7 +123,7 @@ func _workshop(tile: CampTile) -> bool:
 	var level: int = works.level(id)
 	var share: float = CampProgress.batch(works, id)
 	tile.fill(maxf(share, 0.0) if level > 0 else CampProgress.NONE, _lights[id])
-	var can: bool = works.can_queue(id) if level > 0 else works.can_build(id)
+	var can: bool = CampWaits.work_waits(_simulation, id)
 	var held: int = works.held(id)
 	var seen: ShownValues = tile.seen
 	seen.begin()
@@ -125,7 +131,7 @@ func _workshop(tile: CampTile) -> bool:
 	seen.see(level > 0)
 	seen.see(can)
 	seen.see(held > 0)
-	seen.see(CampStrip.minutes(works.ticks_left(id)))
+	seen.see(_minutes(works.ticks_left(id)))
 	if not seen.changed():
 		return false
 	if held > 0:
@@ -135,7 +141,7 @@ func _workshop(tile: CampTile) -> bool:
 	elif open:
 		tile.word("Build", can)
 	else:
-		tile.word(CampStrip.LOCKED, false, true)
+		tile.word(CampStrip.CLOSED, false, true)
 	return true
 
 
@@ -145,7 +151,7 @@ func _draught(tile: CampTile) -> bool:
 	var share: float = CampProgress.draught(draughts)
 	tile.fill(share, DraughtWords.colour_of(running) if running != &"" else UiColours.SOFT)
 	var offered: bool = DraughtWords.offered(_simulation.works)
-	var can: bool = DraughtWords.waits(_simulation)
+	var can: bool = CampWaits.work_waits(_simulation, tile.id)
 	var seen: ShownValues = tile.seen
 	seen.begin()
 	seen.see(running)
@@ -159,18 +165,18 @@ func _draught(tile: CampTile) -> bool:
 	elif offered:
 		tile.word("Pour" if can else "None", can)
 	else:
-		tile.word(CampStrip.LOCKED, false, true)
+		tile.word(CampStrip.CLOSED, false, true)
 	return true
 
 
 func _great_work(tile: CampTile) -> bool:
 	var works: Works = _simulation.works
-	var id: StringName = great_work(works)
+	var id: StringName = _spoken_of(tile.id)
 	var def: GreatWorkDef = Content.great_work(id)
 	var open: bool = GreatWorkPanel.seen(def, works)
 	var stage: int = works.stage(id)
 	var held: int = works.material(def.material)
-	var can: bool = works.can_raise(id)
+	var can: bool = CampWaits.work_waits(_simulation, id)
 	tile.fill(CampProgress.stage(works, id) if open else CampProgress.NONE, UiColours.GOLD)
 	var seen: ShownValues = tile.seen
 	seen.begin()
@@ -181,9 +187,9 @@ func _great_work(tile: CampTile) -> bool:
 	seen.see(can)
 	if not seen.changed():
 		return false
-	WindowText.set_text(tile.title, GREAT_NAMES[id])
+	WindowText.set_text(tile.title, NAMES[id])
 	if not open:
-		tile.word(CampStrip.LOCKED, false, true)
+		tile.word(CampStrip.CLOSED, false, true)
 	elif stage >= def.stages():
 		tile.word("Done")
 	elif can:
@@ -209,7 +215,7 @@ func _gathering(tile: CampTile) -> bool:
 	seen.begin()
 	seen.see(back)
 	seen.see(benched)
-	seen.see(CampStrip.minutes(left) if soonest >= 0 else -1)
+	seen.see(_minutes(left) if soonest >= 0 else -1)
 	if not seen.changed():
 		return false
 	if back > 0:
@@ -247,7 +253,7 @@ func _board(tile: CampTile) -> bool:
 	if not seen.changed():
 		return false
 	if not open:
-		tile.word(CampStrip.LOCKED, false, true)
+		tile.word(CampStrip.CLOSED, false, true)
 	elif done > 0:
 		tile.word("%d done" % done, true)
 	elif best >= 0:
@@ -265,7 +271,7 @@ func _trader(tile: CampTile) -> bool:
 	var seen: ShownValues = tile.seen
 	seen.begin()
 	seen.see(here)
-	seen.see(CampStrip.minutes(trader.ticks_left()))
+	seen.see(_minutes(trader.ticks_left()))
 	if not seen.changed():
 		return false
 	tile.word(_left(trader.ticks_left()) if here else "Away")
@@ -273,4 +279,9 @@ func _trader(tile: CampTile) -> bool:
 
 
 static func _left(ticks: int) -> String:
-	return UiFormat.hours_minutes(GamePace.real_of_ticks(ticks))
+	return UiFormat.countdown(GamePace.real_of_ticks(ticks))
+
+
+## What [method _left] reads for [param ticks], as a number.
+static func _minutes(ticks: int) -> int:
+	return UiFormat.minutes_up(GamePace.real_of_ticks(ticks))

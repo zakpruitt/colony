@@ -326,16 +326,16 @@ func test_r4_it_follows_the_simulation_and_is_cheap() -> void:
 	var spy := CountedWorks.new(sim.party, sim.expedition)
 	spy.restore_workshop(KILN, 1, 0, 0, 0)
 	sim.works = spy
-	var counted: int = shop.waits_counted
+	var counted: int = shop.waits.counted
 	for i: int in 60:
 		_frame(main, 0)
 	assert_eq(spy.asked, 0, "60 still frames, closed: the works asked nothing")
-	assert_eq(shop.waits_counted, counted, "60 still frames, closed: nothing worked out")
+	assert_eq(shop.waits.counted, counted, "60 still frames, closed: nothing worked out")
 	await _open_on(main, ShopWindow.Page.HEROES)
-	counted = shop.waits_counted
+	counted = shop.waits.counted
 	for i: int in 60:
 		_frame(main, 0)
-	assert_eq(shop.waits_counted, counted, "60 still frames, open: nothing worked out")
+	assert_eq(shop.waits.counted, counted, "60 still frames, open: nothing worked out")
 	main.ui.windows.close_window(ShopWindow.ID)
 	_frame(main, 0)
 	spy.asked = 0
@@ -345,7 +345,7 @@ func test_r4_it_follows_the_simulation_and_is_cheap() -> void:
 	sim._events.append(event)
 	_frame(main, 0)
 	assert_gt(spy.asked, 0, "a batch fired: the works asked")
-	assert_gt(shop.waits_counted, counted, "and what waits worked out")
+	assert_gt(shop.waits.counted, counted, "and what waits worked out")
 	assert_eq(shop.works_waiting(), 1, "the idle kiln counted")
 	assert_eq(shop.badge(), _counted_before(shop, sim) + 2, "on the button")
 	# A clay gained is heard too.

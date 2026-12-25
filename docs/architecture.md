@@ -612,12 +612,13 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
 - **The Camp window's tabs** (spec 114; the Buildings tab, spec 225; the Pets tab, spec 241; the
   big window, spec 251; the Works tab, spec 256): `ShopWindow` is `ShopWindow.WIDE` (792) UI pixels
   across and opens on the last of its tabs shown. On top stands the camp (`campsite`, a `CampScene`, below), then the
-  underlined tabs (`CampTabs`: the buttons and their tags). The Upgrades and Buildings tabs (`upgrades_scroll`, `colony_scroll`) hold their rows
+  underlined tabs (`CampTabs`: the buttons, each with its picture from `CampIcons`, their tags, and at the row's
+  right end the round's button, `CampRoundButton`). The Upgrades and Buildings tabs (`upgrades_scroll`, `colony_scroll`) hold their rows
   in two columns of `ShopRow.WIDTH` with `COLUMN_GAP` between, down the left column first, so the
   number keys keep shop order (`1` the top left). Under either shelf stands one foot, outside what
   scrolls, the `AutoBuySwitch` and its sentence. `ShopWindow._fit` sizes everything: the scene is
-  as tall as the room under the window's default place leaves once the tab row, `ROWS_SHOWN` rows
-  and the foot have theirs, between `CampScene.LEAST_TALL` and `MOST_TALL`; every tab takes the room
+  as tall as the room under the window's default place leaves once the tab row, `ROWS_SHOWN` rows,
+  the foot and the Works tab's row of tiles (`STRIP_TALL`) have theirs, between `CampScene.LEAST_TALL` and `MOST_TALL`; every tab takes the room
   under it down to `HudFrame.FRAME_GAP` above the button bar where the window stands now (never
   under one row) and scrolls past it, so the window keeps its height from tab to tab, and a Camp
   cascaded under a hero window shortens its tab, never its scene. It fits again as it opens, as it
@@ -633,10 +634,13 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   (`UiRoot.setup` hands it `hero_windows`, and `ShopWindow.moment` hands it the moment). The tag on
   the Camp button is the sum of `waiting_on(page)` over the tabs (specs 259 and 285): the ranks of
   each shelf that can be paid for, `RosterTab.recruitable()`, `PetsTab.unseen()`, the board's, the trader's, `heroes_waiting()` (`Gathering.waiting()`) and
-  `works_waiting()` (each workshop `idle` that `can_queue`, each great work that `can_raise`). Those
-  two are worked out (`_count_waits`) as `setup` ends and on the frame after the Camp's own listener
-  hears an event that can move them (a trip ended or collected, a batch queued or fired, a level
-  built, a stage raised, a recruit or a purchase, a gain of a resource a batch takes), never on a
+  `works_waiting()` (the works that wait). `CampWaits` (`ShopWindow.waits`) counts those and the
+  board's. `CampWaits.work_waits` alone says whether a work waits, for the count and for its tile
+  (`CampReadings`), so a tile is gold exactly when it is counted: a workshop that can be built, or is `idle` and
+  `can_queue`, a draught to pour, a great work that `can_raise`. They are counted as `setup` ends, on
+  the frame after the Camp's own listener hears an event that can move them (a trip ended or collected, a
+  batch queued or fired, a level built, a stage raised, a recruit or a purchase, a gain of a resource a
+  batch takes), and as the gold for a first level comes or goes, which has no event; never on a
   still frame; with no world, every frame. While the Camp is open `CampTabs` (`tabs`) shows each
   tab's own count on a `UiBadge` at its button's top right, but for the tab showing. The fourth page, `Pets`, is a `PetsTab` in `pets_scroll` (below, "Pets at
   Camp"); the fifth, `Works`, a `WorksTab` in `works_scroll` (below, "The Works tab").
@@ -694,8 +698,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   while open, which keeps its own and asks `World.may_animate`; a swell or puff cut off as the
   Camp hides is ended (`stop`, on the visibility change). Two boxes tip the workshop's level and
   state (`WorkshopPanel.state_text`) and the keeper's batch time, and say `picked`, which shows the
-  Works tab on that workshop (`ShopWindow.show_work`). A name in a Works tab heading (`WorkNames`) says
-  `WorksTab.name_chose`, and `ShopWindow` brings a work with a spot into view
+  Works tab on that workshop (`ShopWindow.show_work`). A tile of the Works tab's row says
+  `WorksTab.tile_chose`, and `ShopWindow` brings the work into view, the apothecary for the draughts
   (`CampScene.show_spot`, which keeps a workshop's whole room inside the view, `CampWorkshop.half_of`).
 - **The great works at camp** (specs 258, 281). `CampGreatWork` (`game/ui/windows/camp/camp_great_work.gd`)
   is what a great work standing in the scene is made of: its sheet (`SHEETS`, by id, a `plot` and a
@@ -787,21 +791,22 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `camp_trophies.png` per area at `trophy_0` to `trophy_3` once `AreaTravel.is_beaten`, and swells
   one beaten while the Camp is open (no listener: `refresh` sees the change; the first refresh after
   `opened` does not swell).
-  Under the scene, on every tab, stands `ShopWindow.strip` (`CampStrip`): a `CampTile` a thing the
-  camp runs, and the button of `CampRound`, which notes a trip as it is collected (the simulation
+  `ShopWindow.strip` (`CampStrip`) is the Works tab's own row: a `CampTile` a work, the chosen one's lit.
+  Its `picked` is not a tile's: the HUD emits it for the frame's watch, and it opens the Camp at that thing.
+  `CampRoundButton` (`CampTabs.round_button`) shows `CampRound`, which notes a trip as it is collected (the simulation
   forgets it) so its hero can be sent there again; `RosterTab.trips` is the same one. Every share
-  comes from `CampProgress`. `CampStrip.light` lights the tile of what the tab shows, and
-  `CampReadings.great_work` picks which great work their one tile speaks of and opens. In the scene
+  comes from `CampProgress`. On the watch the great works share a tile, and
+  `CampReadings.great_work` picks which one it speaks of and opens. In the scene
   `CampBars` stands the bars, wordless, at the feet of what they measure, and `CampRankPlate` shows `CampRank`, worked out four times a second at most. `CampRank` is the sim's (`sim/party/`): the `Simulation` counts the camp every ten seconds of game time and on loading a save, and hands what the rank gives to `Upgrades.standing`, a factor of its own in `xp_of`. No save holds it. `CampLight`, the scene's first child, is its light: `refresh` lists a `Light` for each thing that burns now, and two shaders share them (`camp_light.gdshaderinc`): `camp_glow` adds the pools and the Beacon's beam over the backdrop, `camp_rim`, worn by everything built (`wear`), lights the edges that face them. The shaders are told at each flicker (seven a second), when the camp is looked along and when the window moves; `WorkPicture` wears the same rim over a pool of its own.
-  What a tile says is worded by `CampReadings`, for the strip and for `Hud.camp_watch` (`CampWatch`),
+  What a tile says is worded by `CampReadings`, for the row and for `Hud.camp_watch` (`CampWatch`),
   the frame's plate of what runs, which looks at nothing while it is hidden.
   `CampBoard` stands `camp_board.png` at `board` (340; `CampSpots.REACH` 440) once
   `Requests.is_open`, a paper part a posted place (`paper_N`, or `done_N` once done), seen in
   `refresh` through a `ShownValues`; a `REQUEST_POSTED` that `ShopWindow`'s listener hands it while
   open flutters its paper; its box's tip is a card (the requests going in the kind line, the done
   ones in the gold stand line) and says `picked`, which shows the Requests tab.
-- **Before it is built.** `CampStrip` shows a `CampTile` only once it is not `locked`, the round's button with
-  Gathering or the board, and itself with the first tile. A closed workshop's panel, the shut board and the
+- **Before it is built.** `CampStrip` shows a workshop's `CampTile` from the first, `Closed` until its area opens, and any
+  other once it is not `locked`; the round's button comes with the first hero on the bench or the board. A closed workshop's panel, the shut board and the
   trader's part each hold a `ComingCard` (a `WorkPicture`, a name, a sentence), made once and only shown or hidden.
 - **The Camp among the goals.** `CampGoal` picks the one thing to build next from every `Works` price and
   hands `Goals` a `Kind.CAMP` goal: payable (no bar) after the depth, else last with its share held.
@@ -1179,18 +1184,15 @@ loads on either with the same progress.
   `amount` what he gave). He adds a hash part, and `TraderSave` a `trader` key, only once known.
   On screen `ShopWindow`'s one listener hands his events to `TraderTab` (three `TradeCard`s, read at
   most four times a second while shown) and, open, to `CampTrader`, his figure in the scene;
-  `TradeWords` words him everywhere. `CampReadings.TRADER` is a tile of the frame's watch only:
-  `CampStrip.TILES` has no room for a seventh.
+  `TradeWords` words him everywhere. `CampReadings.TRADER` is a tile of the frame's watch only, as
+  Gathering and the board are.
 - **The Works tab (specs 256, 266).** `WorksTab` (`game/ui/windows/works_tab.gd`) is the Camp's
-  fifth tab, view only, and keeps only which panel shows: the strip's tiles choose it. What can be
-  shown is `works_offered()`: the workshops in the order of the strip, the draughts, then
+  fifth tab, view only: its row of tiles (`CampStrip`) over the one panel they choose. What can be
+  shown is `works_offered()`, in `WorksTab.order()`: the workshops, the draughts, then
   every great work in `Content.great_work_ids()` order once `GreatWorkPanel.seen` (its maker, the
-  workshop whose `output` is its material, is built). `named_with(work)` is the works the strip has
-  no tile for each of (the great works share one, a closed workshop has none): a panel's `WorkNames`
-  (`game/ui/windows/works/work_names.gd`) then stands in its heading's place, a quiet `UiButton` a
-  work, faint while closed, and a `UiBadge` on another that waits. What waits is set by `mark`,
-  which `ShopWindow._count_waits` calls with what `WorksTab.waiting` found. As the
-  tab shows (`opening`, from `ShopWindow.set_page` and `_shown`, what waits counted first if stale)
+  workshop whose `output` is its material, is built). A new work needs a
+  name in `CampReadings.NAMES` and a part of `camp_icons.px` named for its id. As the
+  tab shows (`opening`, from `ShopWindow.set_page` and `_shown`, given `CampWaits`, which counts first if stale)
   it chooses the first work that waits, else the one it last showed, else the first open workshop,
   else the first; `ShopWindow.show_work` shows it on a given work (the scene's kiln and Beacon).
   There is one panel a work, built once, only the chosen one visible and the only one

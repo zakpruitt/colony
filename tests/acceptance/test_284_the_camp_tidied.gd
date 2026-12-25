@@ -19,59 +19,59 @@ func test_r1_one_order() -> void:
 	main.free()
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
 		main = _both_built(0, 12, room)
-		main.hud.shop._waits_stale = true  # as an event would have it
+		main.hud.shop.waits.stale = true  # as an event would have it
 		shop = await _camp_on(main, ShopWindow.Page.WORKS)
 		var order: Array[StringName] = [KILN, APOTHECARY, DraughtsPanel.ID, BEACON, TREE]
 		assert_eq(shop.works.works_offered(), order)
 		shop.works.choose(BEACON)
 		await _play_still(main)
-		var tag: UiBadge = shop.works.names_of(BEACON).tags[TREE]
-		assert_true(tag.is_visible_in_tree(), "the seedling can be paid for")
-		assert_true(
-			shop.works_scroll.get_global_rect().encloses(tag.get_global_rect()),
-			"%s: the tag whole" % room
-		)
+		assert_true(shop.strip.tile_of(TREE).waits, "%s: the seedling can be paid for" % room)
 		main.free()
 
 
-func test_r2_the_strip_says_where_you_are() -> void:
+func test_r2_it_says_where_you_are() -> void:
 	var main: Main = _both_built(0, 0)
-	_bench_classes(main.simulation, [&"ranger"] as Array[StringName])
-	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.UPGRADES)
-	assert_eq(_lit_tiles(shop.strip), [] as Array[StringName], "no tile stands for the upgrades")
-	await _camp_on(main, ShopWindow.Page.HEROES)
-	assert_eq(_lit_tiles(shop.strip), [CampStrip.GATHERING] as Array[StringName])
-	await _camp_on(main, ShopWindow.Page.REQUESTS)
-	assert_eq(_lit_tiles(shop.strip), [CampStrip.BOARD] as Array[StringName])
-	for id: StringName in [KILN, APOTHECARY, DraughtsPanel.ID, BEACON]:
+	var shop: ShopWindow = main.hud.shop
+	for page: ShopWindow.Page in ShopWindow.Page.values():
+		await _camp_on(main, page)
+		for i: int in shop.tab_buttons.size():
+			assert_eq(shop.tab_buttons[i].lit, i == page, "%s on %s" % [i, page])
+	for id: StringName in [KILN, APOTHECARY, DraughtsPanel.ID, BEACON, TREE]:
 		shop.show_work(id)
 		await _play_still(main)
 		assert_eq(_lit_tiles(shop.strip), [id] as Array[StringName])
 
 
-func test_r3_one_tile_for_the_great_works() -> void:
+func test_r3_one_tile_for_the_great_works_on_the_watch() -> void:
 	var main: Main = _both_built(5, 4)
 	var works: Works = main.simulation.works
-	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.UPGRADES)
-	var tile: CampTile = shop.strip.tile_of(BEACON)
+	var shop: ShopWindow = main.hud.shop
+	var watch: CampWatch = main.hud.camp_watch
+	var tile: CampTile = watch.tile_of(BEACON)
+	watch.refresh()
 	assert_eq([tile.title.text, tile.value.text], ["Beacon", "5 / 20"], "neither can be paid for")
 	works.restore_material(&"tonic", 12)
-	await _play_still(main)
+	watch.refresh()
 	assert_eq([tile.title.text, tile.value.text], ["Tree", "Build"], "the one that can")
 	assert_true(tile.waits)
-	assert_string_contains(_camp_tip(main, tile)[1], "The Elder Tree")
-	_click_on(main, tile)
-	assert_eq(shop.works.chosen(), TREE, "and a click opens it")
-	works.restore_material(&"firebrick", 20)
+	tile.pressed.emit()
 	await _play_still(main)
+	assert_eq(shop.works.chosen(), TREE, "and a click opens it")
+	var row: CampStrip = shop.strip
+	assert_string_contains(_camp_tip(main, row.tile_of(TREE))[1], "The Elder Tree")
+	assert_string_contains(_camp_tip(main, row.tile_of(BEACON))[1], "The Beacon")
+	main.ui.windows.close_window(ShopWindow.ID)
+	await _play_still(main)
+	works.restore_material(&"firebrick", 20)
+	watch.refresh()
 	assert_eq(tile.title.text, "Beacon", "both: the first")
 	works.restore_material(&"firebrick", 0)
 	works.restore_material(&"tonic", 3)
 	works.great.restore(BEACON, 4)
-	await _play_still(main)
+	watch.refresh()
 	assert_eq([tile.title.text, tile.value.text], ["Tree", "3 / 12"], "the Beacon is finished")
 	works.great.restore(TREE, 4)
-	await _play_still(main)
+	watch.refresh()
 	assert_eq(tile.value.text, "Done")
 	main.free()
 	# The tree is seen first when the apothecary is built first; the main screen says so too.
@@ -79,12 +79,12 @@ func test_r3_one_tile_for_the_great_works() -> void:
 	works = main.simulation.works
 	works.restore_workshop(APOTHECARY, 1, 0, 0, 0)
 	works.restore_material(&"tonic", 12)
-	shop = await _camp_on(main, ShopWindow.Page.UPGRADES)
-	tile = shop.strip.tile_of(BEACON)
-	assert_true(tile.is_visible_in_tree(), "there without the kiln")
-	assert_eq(tile.title.text, "Tree")
+	shop = await _camp_on(main, ShopWindow.Page.WORKS)
+	assert_true(shop.strip.tile_of(TREE).is_visible_in_tree(), "there without the kiln")
+	assert_false(shop.strip.tile_of(BEACON).is_visible_in_tree(), "the Beacon not yet")
 	main.ui.windows.close_window(ShopWindow.ID)
 	await _play_still(main)
+	assert_eq(main.hud.camp_watch.tile_of(BEACON).title.text, "Tree")
 	main.hud.camp_watch.picked.emit(BEACON)
 	await _play_still(main)
 	assert_eq(shop.works.chosen(), TREE, "from the main screen")
