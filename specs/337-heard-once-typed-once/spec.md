@@ -1,9 +1,9 @@
 # 337 — Heard once, typed once
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 064, 096, 335
-- **Pull request:** —
+- **Pull request:** [#338](https://github.com/zakpruitt/colony/pull/338)
 
 ## Intent
 
