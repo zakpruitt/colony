@@ -21,7 +21,8 @@ func after_each() -> void:
 func test_r1_the_tickers_line_is_measured_once() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	var hud: Hud = main.hud
-	FrameInk._plain.erase(LONG_LINE)
+	# The list starts over once full: begun empty, it keeps the planted width whatever ran before.
+	FrameInk._plain.clear()
 	hud.journal.announce(LONG_LINE)
 	hud.advance(0.0)
 	assert_true(hud.ticker.visible, "the line shows")
