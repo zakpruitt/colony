@@ -24,7 +24,7 @@ const BODIES: Array[Dictionary] = [
 		"name": "Hud.advance",
 		"script": "res://game/hud/hud.gd",
 		"head": "func advance(delta: float) -> void:",
-		"md5": "39c516385c8a92e122c06ec5eb9c1786",
+		"md5": "8a5168f605d5ec870aa8d5068af4cb2a",
 	},
 ]
 
