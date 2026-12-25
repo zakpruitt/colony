@@ -8,6 +8,8 @@ const TREE: StringName = &"elder_tree"
 const GATHERING: StringName = CampReadings.GATHERING
 const BOARD: StringName = CampReadings.BOARD
 const DRAUGHTS: StringName = DraughtsPanel.ID
+## Seconds asleep, enough for a report.
+const ASLEEP: int = 600
 
 
 ## The report after time away on screen, a row for each of [param stages]' next stages, its rows
@@ -58,6 +60,29 @@ func test_r1_the_watch_and_the_report_open_the_camp_at_the_thing() -> void:
 		main.hud.shop.show_thing(id)
 		_opened_at(main, opens[id], id, "%s asked of the window" % id)
 	assert_false(main.hud.shop.strip.has_signal(&"picked"), "the row relays nothing")
+
+
+## The report [Main] itself shows after a sleep, asking as [Main] connects it.
+func test_r1_a_row_of_the_games_own_report_opens_the_camp_there() -> void:
+	var main: Main = _both_built(20, 12)
+	main.driver.advance(ASLEEP * 1_000_000)
+	await wait_until(func() -> bool: return main.away_window != null, 60.0, "the report comes")
+	main.driver.set_process(false)
+	main.hud_layer.layer = 129
+	main.ui.layer = 130
+	await _play_still(main)
+	assert_not_null(main.away_window, "setup: a report")
+	if main.away_window == null:
+		return
+	assert_false(main.hud.shop.is_open(), "setup: the Camp is closed")
+	var button: Control = main.away_window.find_child("Show_%s" % TREE, true, false)
+	assert_not_null(button, "the tree has its row")
+	if button == null:
+		return
+	_click_on(main, button)
+	await _play_still(main)
+	_opened_at(main, ShopWindow.Page.WORKS, TREE, "the game's report")
+	assert_gt(main.hud.shop.campsite.looking.goal(), 0.0, "and the camp is looked along to it")
 
 
 func test_r2_a_great_works_row_opens_that_great_work() -> void:
