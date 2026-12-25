@@ -157,6 +157,10 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   sheet is `HeroLooks.sheet_of`'s to choose (spec 236): `harness` fails `HEROES_DIR`, `SKINS_DIR`,
   `.skin_sheet(` or `sprites/heroes` elsewhere under `game/`. A sprite whose sheet or hat changed
   answers its reach from the one before until `SpriteBounds.measure_ahead` has measured the new.
+- **A scroll set right after rows are added goes back.** The bar has its old length until the list is laid out,
+  and a first layout pass clamps to it even if you raised `max_value` yourself. Keep the place and set it again
+  from the bar's `changed` signal (`JournalView._scroll_to`). A test shows it only at the end of a list that
+  still grows, after two awaited frames.
 - **A goal about something new** goes in a small class `Goals` asks (`CampGoal`, `SkillGoals`), handing it a
   `Goals.Goal`. A new `Goals.Kind` must have a picture in `GoalRow.SYMBOLS`, or its row fails as it is first
   shown; a goal about a skill is `Kind.MICROSKILL`, told apart by `Goal.skill`. `Goals` reads again only when
