@@ -5,10 +5,11 @@ extends Control
 ##
 ## A posted request leads with what it asks in the area's light ([member asks]), followed by
 ## its line ([member words], [code]soft[/code]), a [UiBar] and its count
-## ([code]37 / 120[/code]), what it pays ([member pays]) with its material's icon, and beside it
-## one [member button]. Not done, the button is [code]Skip[/code]: a first click arms it
-## ([code]Sure?[/code]) for [constant ARM_SECONDS], and only an armed click asks. Done, the plate
-## is edged in [code]gold[/code], the pin is gold, the bar full and gold, and the button is
+## ([code]37 / 120[/code]), what it pays, drawn as a price is ([member pays], then the coin and the
+## gold, the material's picture and its count), and beside it one [member button]. Not done, the
+## button is [code]Skip[/code]: a first click arms it ([code]Sure?[/code]) for
+## [constant ARM_SECONDS], and only an armed click asks. Done, the plate is edged in
+## [code]gold[/code], the pin is gold, the bar full and gold, and the button is
 ## [code]Hand in[/code], in gold. An empty place shows the bare pin and when a new request comes,
 ## in real time ([constant WAIT_LINE]).
 ##
@@ -23,8 +24,8 @@ const PAD: float = RosterCard.PAD
 const TOP: float = 10.0
 ## UI pixels between the note's lines.
 const GAP: int = RosterCard.GAP
-## UI pixels what it pays leaves for the button at its right.
-const BUTTON_ROOM: float = 72.0
+## UI pixels between the parts of what it pays: its word, the gold and the material.
+const PAY_GAP: int = 6
 ## The pin: its size in UI pixels.
 const PIN: Vector2 = Vector2(4, 4)
 ## Seconds an armed [code]Skip[/code] waits for its second click.
@@ -41,14 +42,19 @@ const WAIT_LINE: String = "A new request in %s"
 const ICONS: StringName = &"res://assets/sprites/props/camp_board.png"
 
 static var _icons: Dictionary[StringName, Texture2D] = {}
+static var _coin: AtlasTexture
 
-## Who asks and why; what it asks, in the area's light; the bar and its count; what it pays.
+## Who asks and why; what it asks, in the area's light; the bar and its count.
 var words: Label
 var asks: Label
 var bar: UiBar
 var count_label: Label
+## What it pays: the word, the coin and the gold, the material's picture and its count.
 var pays: Label
+var pay_coin: TextureRect
+var pay_gold: Label
 var pay_icon: TextureRect
+var pay_count: Label
 var button: UiButton
 ## An empty place's line, and the gain rising from a hand-in.
 var wait_label: Label
@@ -114,18 +120,17 @@ func setup(at: int, width: float) -> void:
 	var paying := HBoxContainer.new()
 	paying.name = "Paying"
 	paying.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	paying.add_theme_constant_override(&"separation", 4)
+	paying.add_theme_constant_override(&"separation", PAY_GAP)
 	paying.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	_body.add_child(paying)
-	pays = WindowText.label("Pays", "", UiColours.BONE)
+	pays = WindowText.label("Pays", RequestWords.PAYS, UiColours.BONE)
 	pays.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	paying.add_child(pays)
-	pay_icon = TextureRect.new()
-	pay_icon.name = "PayIcon"
-	pay_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pay_icon.stretch_mode = TextureRect.STRETCH_KEEP
-	pay_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	paying.add_child(pay_icon)
+	pay_gold = _add_pay_part(paying, "Gold")
+	pay_coin = pay_gold.get_parent().get_child(0) as TextureRect
+	pay_coin.texture = _coin_cut()
+	pay_count = _add_pay_part(paying, "Material")
+	pay_icon = pay_count.get_parent().get_child(0) as TextureRect
 	button = UiButton.new(SKIP)
 	button.name = "Button"
 	ButtonRoom.tighten(button, RosterCard.SWAP_PAD_Y)
@@ -164,9 +169,10 @@ func show_request(
 	bar.fraction = float(shown) / float(maxi(request.count, 1))
 	bar.fill = UiColours.GOLD if is_done else StringName("%s_light" % area)
 	WindowText.set_text(count_label, "%d / %d" % [shown, request.count])
-	_wrap(pays, RequestWords.pays(request, gold), _wide - BUTTON_ROOM)
+	WindowText.set_text(pay_gold, UiFormat.group_thousands(gold))
 	pay_icon.texture = material_icon(request.material)
-	pay_icon.visible = pay_icon.texture != null
+	WindowText.set_text(pay_count, UiFormat.group_thousands(request.material_count))
+	(pay_count.get_parent() as Control).visible = request.material != &""
 	if is_done:
 		button.text = HAND_IN
 		button.offers = true
@@ -260,6 +266,35 @@ static func material_icon(material_id: StringName) -> Texture2D:
 		made = cut
 	_icons[material_id] = made
 	return made
+
+
+## The HUD's coin cut to its drawn pixels, so it stands as near its number as a material's does.
+static func _coin_cut() -> AtlasTexture:
+	if _coin == null:
+		_coin = AtlasTexture.new()
+		_coin.atlas = HeroLooksMarks.coin_picture()
+		_coin.region = Rect2(HeroLooksMarks.COIN_INSET, Vector2(11, 11))
+	return _coin
+
+
+## Adds to [param row] a part of what it pays, a picture and its number, and returns the number;
+## the picture stands before it in the same box.
+static func _add_pay_part(row: HBoxContainer, part_name: String) -> Label:
+	var part := HBoxContainer.new()
+	part.name = part_name
+	part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	part.add_theme_constant_override(&"separation", PriceButton.ICON_GAP)
+	row.add_child(part)
+	var picture := TextureRect.new()
+	picture.name = "Picture"
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	part.add_child(picture)
+	var number: Label = WindowText.label("Number", "", UiColours.BONE)
+	number.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	part.add_child(number)
+	return number
 
 
 func _set_shown(posted: bool) -> void:

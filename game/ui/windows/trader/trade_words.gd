@@ -1,7 +1,8 @@
 class_name TradeWords
 extends RefCounted
-## How the screen tells the trader's trades ([TradeDef]): a thing's name after a count, its icon,
-## how long he stays, and the lines the journal and the away report write of him.
+## How the screen tells the trader's trades ([TradeDef]): a thing's name after a count, what is
+## held of it, its icon, how long he stays, and the lines the journal and the away report write
+## of him.
 
 const CAME: String = "A trader has come to the Camp."
 const LEFT: String = "The trader has taken to the road again."
@@ -24,6 +25,23 @@ static func named(thing: StringName, count: int) -> String:
 	if made == null:
 		return String(thing)
 	return made.display_name.to_lower() if count == 1 else made.plural
+
+
+## What the colony holds, [param has], of the [param asked] an offer wants: [code]29 / 90[/code];
+## [code]You have 29[/code] once it is [param taken].
+static func held(has: int, asked: int, taken: bool) -> String:
+	if taken:
+		return "You have %s" % UiFormat.group_thousands(has)
+	return "%s / %s" % [UiFormat.group_thousands(has), UiFormat.group_thousands(asked)]
+
+
+## The colour of a bar of [param thing]: the light of the area it is found in, as a request's bar
+## has its area's; [code]bone[/code] for gold and a material.
+static func light_of(thing: StringName) -> StringName:
+	for area: StringName in Content.area_ids():
+		if Content.area(area).resource == thing:
+			return StringName("%s_light" % area)
+	return UiColours.BONE
 
 
 static func icon(thing: StringName) -> Texture2D:

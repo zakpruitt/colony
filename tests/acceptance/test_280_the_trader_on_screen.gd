@@ -69,12 +69,12 @@ func test_r2_a_card_is_a_trade() -> void:
 	var tab: TraderTab = await _on_tab(main)
 	var able: TradeCard = tab.cards[0]
 	assert_eq(able.wants.text, "90 embers")
-	assert_eq(able.wants_held.text, "You have 1,234")
+	assert_eq(able.wants_held.text, "1,234 / 90")
 	assert_eq(able.gives.text, "5 tonics")
 	assert_string_contains(tab._button_tip(0), "You have 0 tonics.")
 	assert_eq(able.button.look(), &"offers")
 	var short: TradeCard = tab.cards[2]
-	assert_eq(short.wants_held.text, "You have 20, 100 short")
+	assert_eq(short.wants_held.text, "20 / 120")
 	assert_true(short.button.disabled)
 	assert_ne(short.button.look(), &"offers")
 	for card: TradeCard in tab.cards:

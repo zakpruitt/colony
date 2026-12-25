@@ -1,9 +1,10 @@
 class_name TradeCard
 extends PanelContainer
 ## One offer of the trader's on the Camp's Requests tab ([TraderTab]), read as a recipe: what he
-## wants [code]>[/code] what he gives, each with its icon, and under it what the colony holds of
-## what he wants, and [member button]. Taken, it has
-## a tick for the button and its words are dim; with no offer it says only [constant NONE].
+## wants [code]>[/code] what he gives, each with its icon, and under it a thin bar and what the
+## colony holds of what he wants ([code]29 / 90[/code]), and [member button]. The bar is full and
+## gold once the offer can be paid. Taken, it has a tick for the button, what is held in words for
+## the bar, and its words are dim; with no offer it says only [constant NONE].
 
 signal clicked
 
@@ -16,10 +17,14 @@ const TALL: float = 51.0
 ## UI pixels across the room of an icon, and its height.
 const ICON_ROOM: Vector2 = Vector2(16, 18)
 const BUTTON_WIDE: float = 60.0
+## UI pixels between the bar, its count and the button.
+const FOOT_GAP: int = 6
 
 var wants: Label
 var wants_held: Label
 var gives: Label
+## How much of what he wants is held.
+var bar: UiBar
 var button: UiButton
 var done_label: Label
 var none_label: Label
@@ -28,6 +33,8 @@ var _wants_icon: TextureRect
 var _gives_icon: TextureRect
 var _tick: CheckMark
 var _body: VBoxContainer
+## The share of what he wants that is held, 0 to 1.
+var _share: float = 0.0
 
 
 func _init() -> void:
@@ -47,8 +54,15 @@ func _init() -> void:
 	var foot: HBoxContainer = _line("Foot")
 	foot.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	foot.custom_minimum_size.y = UiTheme.BUTTON_HEIGHT  # as tall with no button
+	foot.add_theme_constant_override(&"separation", FOOT_GAP)
+	bar = UiBar.new()
+	bar.track = UiColours.FILL
+	bar.thin = true
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.resized.connect(_fill_bar)
+	foot.add_child(bar)
 	wants_held = _words(foot, WindowText.label("WantsHeld", "", UiColours.SOFT))
-	wants_held.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	done_label = _words(foot, WindowText.label("Done", TAKEN, UiColours.SOFT))
 	_tick = CheckMark.new()
 	_tick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -84,12 +98,15 @@ func show_offer(def: TradeDef, trader: Trader, place: int) -> void:
 	WindowText.set_text(gives, TradeWords.amount(def.gives, trader.gives_of(def.id)))
 	for label: Label in [wants, gives]:
 		WindowText.set_colour(label, UiColours.FAINT if taken else UiColours.BONE)
-	var short: int = asked - has
-	if short > 0 and not taken:
-		WindowText.set_text(wants_held, "You have %s, %s short" % [_count(has), _count(short)])
-	else:
-		WindowText.set_text(wants_held, "You have %s" % _count(has))
 	var can: bool = trader.can_trade(place)
+	bar.visible = not taken
+	bar.fill = UiColours.GOLD if can else TradeWords.light_of(def.wants)
+	_share = clampf(float(has) / maxi(asked, 1), 0.0, 1.0)
+	_fill_bar()
+	WindowText.set_text(wants_held, TradeWords.held(has, asked, taken))
+	WindowText.set_colour(wants_held, UiColours.SOFT if taken else UiColours.BONE)
+	# With no bar to push it, the words themselves keep the tick at the card's right.
+	wants_held.size_flags_horizontal = Control.SIZE_EXPAND_FILL if taken else Control.SIZE_FILL
 	button.visible = not taken
 	button.disabled = not can
 	button.offers = can
@@ -97,8 +114,9 @@ func show_offer(def: TradeDef, trader: Trader, place: int) -> void:
 	_tick.visible = taken
 
 
-static func _count(value: int) -> String:
-	return UiFormat.group_thousands(value)
+## Fills the bar to whole pixels of its width, so one a little short never rounds up to full.
+func _fill_bar() -> void:
+	bar.fraction = CampProgress.in_pixels(_share, bar.size.x)
 
 
 static func _picture(rect: TextureRect, thing: StringName, dim: bool) -> void:
