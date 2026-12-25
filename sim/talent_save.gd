@@ -83,7 +83,7 @@ static func _check_talents(
 	if class_def == null:
 		return
 	var order: String = _ability_problem(class_def, taken)
-	var earned: int = TalentRules.points_at(class_def, level)
+	var earned: int = AbilityTree.points_at(level)
 	if not order.is_empty():
 		problems.append(where + order)
 	elif level > 0 and taken.size() > earned:

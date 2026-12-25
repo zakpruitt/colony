@@ -79,9 +79,8 @@ func breakdown() -> Array[String]:
 	lines.append(_window._caption.text)
 	if _window._note.visible:
 		lines.append(_window._note.text)
-	for line: Control in _window.ability_lines:
-		var labels: Array[Node] = line.find_children("*", "Label", true, false)
-		lines.append("%s %s" % [(labels[0] as Label).text, (labels[1] as Label).text])
+	for parts: LineParts in _window._line_parts:
+		lines.append("%s %s" % [parts.named.text, parts.number.text])
 	return lines
 
 
@@ -394,3 +393,24 @@ func _show_number(row: int, shown: int) -> void:
 	label.text = UiFormat.group_thousands(shown)
 	var none: bool = shown == 0 and _amounts[row] == 0
 	WindowText.set_colour(label, UiColours.FAINT if none else UiColours.BONE)
+
+
+## The two labels and the bar of an ability's line, found once, as the line is made.
+class LineParts:
+	extends RefCounted
+	var named: Label
+	var number: Label
+	var bar: UiBar
+
+	## The parts of [param line], as [method TallyParts.ability_line] made it: its children, in
+	## this order.
+	func _init(line: Control) -> void:
+		named = line.get_child(0) as Label
+		number = line.get_child(1) as Label
+		bar = line.get_child(2) as UiBar
+
+	## Shows [param amount] by [param ability], the bar against the [param largest] line's.
+	func fill(ability: String, amount: int, largest: int) -> void:
+		named.text = ability
+		number.text = UiFormat.group_thousands(amount)
+		bar.fraction = float(amount) / largest if largest > 0 else 0.0

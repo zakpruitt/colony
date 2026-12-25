@@ -143,9 +143,9 @@ func run(budget_usec: int) -> bool:
 				SimEvent.Kind.PET_FOUND:
 					report.pets_found.append(Vector2i(event.target_id, event.amount))
 				SimEvent.Kind.MASTERY_GAINED:
-					var areas: Array[StringName] = Content.area_ids()
-					if event.target_id >= 0 and event.target_id < areas.size():
-						report.mastery_ranks[areas[event.target_id]] = event.amount
+					var mastered: StringName = AreaNews.area_at(event.target_id)
+					if mastered != &"":
+						report.mastery_ranks[mastered] = event.amount
 				SimEvent.Kind.RESOURCE_GAINED:
 					var ids: Array[StringName] = Content.resource_ids()
 					if event.target_id >= 0 and event.target_id < ids.size():

@@ -503,7 +503,7 @@ func _standing(hero: Hero, node_id: StringName) -> String:
 		return CLICK_TIP
 	if TalentPoints.earned_all(hero):
 		return "No points left"
-	return "No points: the next comes at level %d" % TalentPoints.next_paying_level(hero)
+	return "No points: the next comes at level %d" % TalentPoints.next_paying_level(hero.level)
 
 
 ## The colour of how a node stands: gold for what the player can do now, quiet for what is
