@@ -78,7 +78,9 @@ script but `test_036`.
 
 ## Paths
 
-`tools/tests/godot/`, `tests/acceptance/test_036_a_livelier_start.gd`, `docs/balance.md`, `docs/`,
+`tools/tests/godot/`, `tests/acceptance/test_036_a_livelier_start.gd`, the header comments of the
+GUT scripts of 222, 224, 244, 298, 308 and 312 where they name a tool module this spec removes,
+`docs/balance.md`, `docs/`,
 `specs/328-pacing-tests-that-can-fail/`
 
 ## Open questions
