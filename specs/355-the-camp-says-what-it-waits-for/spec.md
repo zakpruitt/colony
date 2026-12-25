@@ -32,8 +32,11 @@ never that beginning one is what brings the trader; only the Requests tab says t
 - **R4. A great work's panel says what beginning one brings.** While no great work is begun, each
   great work's panel says `A trader comes to camp once a great work is begun.` where its line
   about batches stands, after that line when both show.
-- **R5. Nothing else moves.** The tests of 258, 281, 285, 324, 339, 341 and 347 pass, changed only
-  where they pin a line this spec rewords; the pull request lists each.
+- **R5. Missing gold is bright on a workshop's price too.** A workshop's level price that is off
+  for want of gold draws the gold's number in the lacking colour, as an upgrade's does
+  (`PriceButton.show_gold_lacking`); its bar of gold saved stays.
+- **R6. Nothing else moves.** The tests of 258, 281, 285, 324, 339, 341 and 347 pass, changed only
+  where they pin a line this spec rewords or the colour of R5; the pull request lists each.
 
 ## Interfaces
 
@@ -44,7 +47,8 @@ None in `sim/`.
 `tests/acceptance/test_355_the_camp_says_what_it_waits_for.gd`, each seen to fail first: R1 for a
 resource input and its area's name; R2 with the apothecary built, 149 gold and no tonics (the goal
 is the Elder Tree's first stage), and with a great work begun (the order is today's); R3 with the
-party in and out of a note's area; R4 before and after a great work is begun. Screenshots of the
+party in and out of a note's area; R4 before and after a great work is begun; R5 the gold's
+colour on a workshop's level price with gold short and with it held. Screenshots of the
 idle apothecary, the board with the party elsewhere and an unbegun great work, at both sizes, go in
 the worktree's `.shots/` and the pull request names them (saves for these moments are in
 `.shots/review_camp4/`, with `look.gd` to open one).
@@ -56,7 +60,8 @@ names before its area is open.
 
 ## Paths
 
-`game/ui/windows/works/workshop_rows.gd`, `game/ui/windows/works/great_work_panel.gd`,
+`game/ui/windows/works/workshop_rows.gd`, `game/ui/windows/works/workshop_panel.gd` (R5 only),
+`game/ui/windows/works/great_work_panel.gd`,
 `game/hud/camp_goal.gd`, `game/ui/windows/board/board_note.gd`,
 `game/ui/windows/board/request_words.gd`, `tests/`, `docs/`,
 `specs/355-the-camp-says-what-it-waits-for/`

@@ -28,8 +28,11 @@ all` that does nothing most of the time.
 - **R4. No button that does nothing.** The round's button at the end of the tabs (`Collect all`,
   `Send again`) is not shown while it would do nothing. The tabs do not move when it comes and
   goes.
-- **R5. Nothing else moves.** The tests of 254, 267, 284, 319, 338 and 346 pass, changed only where
-  they pin a word this spec changes; the pull request lists each.
+- **R5. Missing gold is bright on a recruit's price too.** A recruit's price that is off for want
+  of gold alone draws the gold's number in the lacking colour, as an upgrade's does since spec 354;
+  its bar of gold saved stays.
+- **R6. Nothing else moves.** The tests of 254, 267, 284, 319, 338 and 346 pass, changed only where
+  they pin a word this spec changes or the colour of R5; the pull request lists each.
 
 ## Interfaces
 
@@ -41,7 +44,8 @@ None in `sim/`.
 card's word and the panel's; R2 both cards' words and their fit at 960x540 for every class; R3 the
 heading, and the line with a class that can and cannot be paid for; R4 the button hidden with
 nothing to collect and nobody to send, shown with a haul waiting, and the tabs' places the same in
-both. Screenshots of the tab with a swap waiting and at ten minutes into a new game, at both
+both; R5 the gold's colour with gold alone short, with a resource short too, and with the price
+payable. Screenshots of the tab with a swap waiting and at ten minutes into a new game, at both
 sizes, go in the worktree's `.shots/` and the pull request names them (saves for these moments are
 in `.shots/review_camp4/`, with `look.gd` to open one).
 
