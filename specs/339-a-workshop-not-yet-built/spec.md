@@ -1,9 +1,9 @@
 # 339 — A workshop not yet built
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 324, 329
-- **Pull request:** —
+- **Pull request:** [#341](https://github.com/zakpruitt/colony/pull/341)
 
 ## Intent
 
