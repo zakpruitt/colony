@@ -526,8 +526,6 @@ func _draw() -> void:
 	UiBar.draw_bar(self, XP_LINE, 0.0 if _dead else _xp.value, line, line, line)
 
 
-## Paints [param rect] in [param colour], noted with the line's strokes while [UiBar] records,
-## so a test reads every stroke of the frame.
 ## The class pennant belongs to the portrait. Move the picture only, leaving its
 ## clickable card and the numbers still, even when a hit interrupts a level.
 func _portrait() -> void:
@@ -561,6 +559,8 @@ func _portrait() -> void:
 		icon.position = pose
 
 
+## Paints [param rect] in [param colour], noted with the line's strokes while [UiBar] records,
+## so a test reads every stroke of the frame.
 func _paint(rect: Rect2, colour: Color) -> void:
 	draw_rect(rect, colour)
 	if UiBar.recording:

@@ -418,12 +418,12 @@ func _blink() -> void:
 	WindowText.set_colour(doing, UiColours.FAINT if dim else UiColours.BONE)
 
 
-## Shows the chosen tab: its button is lit and only its content is shown, at its top.
 func _inspect(id: StringName) -> void:
 	pages.choose(Page.TALENTS)
 	abilities.node(id).spotlight()
 
 
+## Shows the chosen tab: its button is lit and only its content is shown, at its top.
 func _on_page_picked() -> void:
 	_show_page()
 	_refresh_page(0.0)  # a hidden tab is not kept up to date: it is right the moment it shows
