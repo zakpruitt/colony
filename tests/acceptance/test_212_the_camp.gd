@@ -594,6 +594,8 @@ func test_r7_nothing_is_cut() -> void:
 func _check_row_text(row: ShopRow, what: String) -> void:
 	var column: Rect2 = ShopRow.text_column()
 	var left: float = row.get_global_rect().position.x
+	if row.is_short():  # no button beside its words, but the tick before Mastered
+		column.end.x = row.mastered_check.get_global_rect().position.x - left
 	for label: Label in [row.name_label, row.rank_label, row.now_label, row.next_label]:
 		if not label.is_visible_in_tree():
 			continue

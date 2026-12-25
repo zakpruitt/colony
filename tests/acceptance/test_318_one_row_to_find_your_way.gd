@@ -76,6 +76,8 @@ func test_r1_tabs_with_pictures() -> void:
 	assert_eq(looks.size(), CampTabs.NAMES.size(), "one picture a tab, no two alike")
 	for room: Vector2i in ROOMS:
 		var main: Main = _late_camp_with_a_haul(room)
+		# A building opened too: a tab with nothing in it yet has a dim picture (spec 368).
+		main.simulation.expedition.travel.guardians_beaten[&"mossy_hollow"] = true
 		var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.PETS)
 		var row: Array[Rect2] = []
 		for i: int in shop.tab_buttons.size():

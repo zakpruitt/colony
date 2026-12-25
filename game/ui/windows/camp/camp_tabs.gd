@@ -3,7 +3,8 @@ extends HBoxContainer
 ## The Camp window's one row to find your way by ([ShopWindow]): a button a tab, its picture
 ## ([CampIcons]) before its name, the one showing lit, and on every other the number of what waits
 ## there, at its top right corner ([UiBadge]). The tab showing carries none: what waits is lit on
-## it. At the row's right end stands the round's button ([CampRoundButton]).
+## it. A tab with nothing in it yet is [code]faint[/code] ([method dim]), and can be clicked. At the
+## row's right end stands the round's button ([CampRoundButton]).
 
 ## A tab's button was pressed.
 signal picked(page: int)
@@ -77,6 +78,23 @@ func add_tips(tips: UiTip) -> void:
 func light(page: int) -> void:
 	for i: int in buttons.size():
 		buttons[i].lit = i == page
+
+
+## Draws [param page]'s button [code]faint[/code], its picture dim, as the tile of a closed work is
+## ([CampTile]), lit or not; with [param faint] false, as the others.
+func dim(page: int, faint: bool) -> void:
+	if buttons[page].set_text_colour(UiColours.FAINT if faint else &""):
+		var picture: Texture2D = CampIcons.picture(CampIcons.TABS[page])
+		buttons[page].icon = _dimmed(picture) if faint else picture
+
+
+## [param picture] as strong as an off button's: a [UiButton] draws its icon whole while it is on.
+static func _dimmed(picture: Texture2D) -> Texture2D:
+	var image: Image = picture.get_image()
+	for y: int in image.get_height():
+		for x: int in image.get_width():
+			image.set_pixel(x, y, image.get_pixel(x, y) * UiButton.ICON_OFF)
+	return ImageTexture.create_from_image(image)
 
 
 ## Shows [param count] on [param page]'s tag while above 0 and its tab is not the one showing, and

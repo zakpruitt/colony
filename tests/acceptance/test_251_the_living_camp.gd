@@ -104,7 +104,7 @@ func test_r2_the_big_window() -> void:
 		var window: UiWindow = shop.window()
 		var scene: CampScene = shop.campsite
 		var what: String = "%s" % room
-		assert_eq(shop.size.x, 792.0, "%s: the content 792 wide" % what)
+		assert_eq(shop.size.x, 798.0, "%s: the content 792 wide, and a scroll bar's room" % what)
 		assert_eq(scene.size.x, 792.0, "%s: the scene across it" % what)
 		# The scene on top, then the tabs.
 		var top: float = shop.get_global_rect().position.y

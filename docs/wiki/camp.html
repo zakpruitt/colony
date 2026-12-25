@@ -810,11 +810,14 @@ a new game and kept in the save.</p>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/upgrade.png" width="1280" height="720" aria-label="The Camp window's Upgrades tab: Sharp Blades is bought and a banner says rank 5."><source src="clips/upgrade.mp4" type="video/mp4"></video><figcaption>An upgrade bought on the Camp window's Upgrades tab: Sharp Blades goes to rank 5, the banner <em>Sharp Blades, rank 5</em> drops in, the pips fill to 5 with every fifth larger, and the button shows the next rank's price: 149 gold, and under it <code>0/6</code> old bones, bright because the party has none.</figcaption></figure>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/recruit.png" width="1280" height="720" aria-label="The Camp window's Heroes tab: the Ranger is recruited and a banner says it joins the colony."><source src="clips/recruit.mp4" type="video/mp4"></video><figcaption>A hero recruited on the Heroes tab: the Ranger, whose whistle was found, costs 300 gold and 40 glowcaps; a click on that price and the banner says <em>The Ranger joins the colony</em>.</figcaption></figure>
 <p>The Camp window (<kbd>U</kbd>, or the Camp button) has six tabs, <em>Upgrades</em>, <em>Buildings</em>,
-<em>Heroes</em>, <em>Pets</em>, <em>Works</em> and <em>Requests</em> (<kbd>Q</kbd> <kbd>E</kbd>, or a click), each with its picture; it opens on the tab it last showed.
+<em>Heroes</em>, <em>Pets</em>, <em>Works</em> and <em>Requests</em> (<kbd>Q</kbd> <kbd>E</kbd>, or a click), each with its picture; it opens on the tab it last showed. Once every row of Upgrades or of Buildings is
+mastered it no longer opens there by itself: it goes on to the next tab with something left to buy, though a click
+or a key still shows the finished one. A tab with nothing in it yet is faint: in a new game <em>Buildings</em>,
+<em>Works</em> and <em>Requests</em>, each until something on it opens. You can still look in to read what will open it.
 The underline marks the open tab, and a gold number on any other says how many things wait there: ranks
 you can pay for, heroes back or ready to join, new pets, works, requests and trades. Together they are the number
-on the Camp button. It is the big window: 792 pixels of the UI across, and most of it
-is the camp itself, a scene over the tabs.</p>
+on the Camp button. It is the big window: 798 pixels of the UI across, 6 of them kept for a scroll bar,
+and most of it is the camp itself, a scene over the tabs. It stays in one place on every tab.</p>
 <p id="strip"><strong>Collect all.</strong> The tabs are the one row between the scene and what a tab holds. At
 its right end, whichever tab is open, stands a button that shows only while it has something to do: <em>Collect all</em> collects every hero back and hands in every request done; it
 never spends anything. After that it reads <em>Send again</em> and sends the same heroes where they last were (the
@@ -904,8 +907,9 @@ short its own amount is bright, and when only gold is short a thin bar at the fo
 how much of it you hold. The row's second line
 says what the rank gives whatever you hold; the row's card says the trade or what is missing, with
 every number: <em>Trades 28 embers for 7 old bones.</em>, <em>Needs 12 more clay.</em> or
-<em>Needs 1,000 more gold.</em> At the top rank the button gives way to a check mark and <em>Mastered</em>, and the whole
-row turns quieter, its rank no longer written: a finished row reads apart from one to buy. Rest the
+<em>Needs 1,000 more gold.</em> At the top rank a row steps aside: it moves after the rows still for sale and
+shrinks to one quiet line, under half as tall, with its name, what it gives, a check mark and <em>Mastered</em>. The rows
+still for sale keep their order and their number keys. Rest the
 mouse on a row for both prices of the next rank, where the resource comes from and, if that area is
 closed, how to open it. Under the rows, under a thin line, stands the Auto-buy switch: a small slider,
 its knob at the right and bright when on, at the left when off, then <em>Auto-buy on</em> or
@@ -993,6 +997,7 @@ carries a gold tag, which blinks, counting everything that waits on its tabs.</p
     <li>340 A draught says it once</li>
     <li>347 A great work priced as a price</li>
     <li>355 The Camp says what it waits for</li>
+    <li>368 The Camp shows what is live</li>
     <li>370 Works and Requests show what is there</li>
   </ul>
 </aside>

@@ -181,9 +181,8 @@ func test_r1_a_fifth_tab_works() -> void:
 		var inside: Rect2 = window.get_global_rect()
 		assert_almost_eq(inside.end.y, bar_top - HudFrame.FRAME_GAP, 1.0, "%s: to the bar" % what)
 		var scroll: ScrollContainer = shop.works_scroll
-		# In the small room the tab may scroll, its bar beside the tab as a scrolling shelf's is.
-		var bar: VScrollBar = scroll.get_v_scroll_bar()
-		var wide: float = ShopWindow.WIDE + (bar.size.x if bar.visible else 0.0)
+		# Every tab keeps a scroll bar's room beside it, whether or not it scrolls.
+		var wide: float = ShopWindow.WIDE + ShopWindow.BAR_ROOM
 		assert_eq(scroll.size.x, wide, "%s: as wide as the others" % what)
 		assert_eq(shop.works.size.x, ShopWindow.WIDE, "%s: across" % what)
 		var pets_tall: float = shop.pets_scroll.custom_minimum_size.y
