@@ -32,9 +32,11 @@ enum Scale {
 ## [br]- SHIELDED: damage absorbed, times [member scale].
 ## [br]- BURNING, BLEEDING: damage each second (ignoring armor), times [member scale].
 ## [br]- MENDING: healing each second, times [member scale].
-## [br]- HASTED (below 1), SLOWED (above 1): the time between strikes is multiplied by it.
-## [br]- MIGHTY (above 1), WEAKENED (below 1): damage dealt is multiplied by it.
-## [br]- MARKED (above 1): damage taken is multiplied by it.
+## [br]- HASTED (below 1), SLOWED (above 1): the wait after a strike before the next wind-up is
+## multiplied by it; the wind-up is not.
+## [br]- MIGHTY (above 1), WEAKENED (below 1): damage dealt by strikes, actions and passives is
+## multiplied by it; what burning, bleeding and chilled deal is not.
+## [br]- MARKED (above 1): damage taken, from statuses too, is multiplied by it.
 ## [br]- NIMBLE (0 to 1): the chance an ordinary strike misses.
 ## [br]- UNTOUCHABLE: nothing. No strike, action, passive or status damage from an enemy lands
 ## on it, and enemies aim at someone else while anyone else on its side stands.

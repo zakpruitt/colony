@@ -18,7 +18,8 @@ const NOT_NEGATIVE: Array[StringName] = [&"gold_min", &"gold_max", &"xp", &"armo
 @export var max_health: int
 @export var damage: int
 @export var armor: int
-@export var attack_interval: float  # seconds between strikes
+## Seconds from a strike to the next wind-up: strikes come [member windup] further apart than this.
+@export var attack_interval: float
 @export var windup: float  # seconds before a strike lands or launches
 @export var attack_range: float  # tiles
 @export var move_speed: float  # tiles per second

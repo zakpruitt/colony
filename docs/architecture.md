@@ -2522,9 +2522,10 @@ it alone may leave `move` empty: that hint is for a hero's body.
 
 - **Actions** replace an ordinary strike when off cooldown, their condition holds and their aim finds
   someone; the fighter walks into the action's reach as for a strike and keeps that target until the
-  action starts (`chasing`). A condition of an enemy within some tiles never makes it walk. The cooldown
-  runs from when it lands. A stunned fighter does nothing and loses its wind-up. A healer with an ally
-  below the healing threshold uses no action aimed at an enemy: it heals first.
+  action starts (`chasing`); one that reaches anywhere keeps no target and is aimed at the tick its
+  wind-up starts. A condition of an enemy within some tiles never makes it walk. The cooldown runs from
+  when it lands. A stunned fighter does nothing and loses its wind-up. A healer with an ally below the
+  healing threshold uses no action aimed at an enemy: it heals first.
 - **Within a tick heroes act before monsters**, each side in its order, so a hero's stun bites a tick
   sooner than a monster's would: the stunned monster loses the very tick it is stunned on.
 - **Passives** answer to triggers. Landing a hit or a crit and being hit come only from ordinary strikes

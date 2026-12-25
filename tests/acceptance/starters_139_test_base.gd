@@ -326,7 +326,7 @@ static func _knight_augments() -> Dictionary:
 				&"shared_wall",
 				&"banked_coals",
 				0.0,
-				[_mh(_status_row(L.ALLIES, S.SHIELDED, 4.0, 0.1))]
+				[_mh(_status_row(L.ALLIES, S.SHIELDED, 5.0, 0.1))]
 			],
 		],
 		&"whirl_of_coals":

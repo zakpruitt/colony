@@ -96,7 +96,7 @@ lands = 3
 does = 4
 scale = 2
 status = 2
-seconds = 4.0
+seconds = 5.0
 amount = 0.1
 
 [sub_resource type="Resource" id="augment_5"]

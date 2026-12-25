@@ -28,7 +28,8 @@ const FIRING: int = 2
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
 ## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 ## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-const HOUR_HASH: int = 2804428970
+## Re-recorded by spec 348, whose Shared Wall lasts longer and whose Mend is aimed as it begins.
+const HOUR_HASH: int = 3747137259
 
 
 ## A [Works] that counts the questions the Camp's count asks of it: other views of the works may

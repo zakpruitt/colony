@@ -331,10 +331,11 @@ func _try_action(c: Combatant, heal_first: bool) -> bool:
 	var action: AbilityDef = chosen.action
 	var target: Combatant = chosen.target
 	c.target_id = target.id
-	# It keeps to this target until the action starts, so a choice that changes as it walks
-	# (the furthest enemy, say) does not turn it back and forth.
-	c.chasing = action.id
+	c.chasing = &""
 	if not action.anywhere and action.aim != AbilityDef.Aim.SELF:
+		# It keeps to this target until the action starts, so a choice that changes as it walks
+		# (the furthest enemy, say) does not turn it back and forth.
+		c.chasing = action.id
 		if not _strikes_from_here(c, target, action.reach):
 			if not _take_place(c, target, action.reach):
 				c.state = Combatant.State.MOVING

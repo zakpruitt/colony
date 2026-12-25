@@ -11,9 +11,10 @@ const FIGHTS_BEFORE: int = 2
 const FIGHTS_AFTER: int = 3
 ## Game seconds on the way before the party is turned back.
 const ON_THE_WAY: float = 3.0
-## The simulation puts a fight's monsters in their line as it begins, up to eight tiles from where
-## they waited, and their sprites run there: game seconds until every one has surely come to it.
-const LINING_UP: float = 1.0
+## The simulation can move a monster many tiles in one tick, and its sprite runs there: into line as
+## a fight begins (up to eight tiles), thrown back by a push, or spread over the room again when the
+## party falls. Game seconds until the sprite has surely come to it.
+const RUNNING: float = 1.0
 ## More frames than any wait here takes.
 const LIMIT: int = 40_000
 ## A guardian's fight is watched for this many frames, once everyone is in it.
@@ -21,8 +22,8 @@ const WATCHED: int = 120
 ## Far more health than those frames can take.
 const TOUGH: int = 10_000_000
 
-## The tick the last fight heard of began on.
-var _fight_began: int = 0
+## Where the simulation held each monster lately, by id: its place in tiles, by tick.
+var _held_at: Dictionary[int, Dictionary] = {}
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -34,7 +35,6 @@ func _play_fights(count: int, each: Callable = Callable()) -> bool:
 	for i: int in LIMIT:
 		if _has(_play_frame(), SimEvent.Kind.ENCOUNTER_STARTED):
 			begun += 1
-			_fight_began = _sim.tick
 		if each.is_valid():
 			each.call()
 		if begun >= count and _sim.expedition.state != Expedition.State.FIGHTING:
@@ -66,13 +66,31 @@ func _monsters_held() -> Dictionary[int, Combatant]:
 	return held
 
 
+## How far, in pixels, a sprite at [param at] is from the stretch of floor the simulation held
+## monster [param id], now at [param tile], in over the last [constant RUNNING] seconds: 0 on its
+## way from one place to the next. Once the monster has stood that long, that is its place alone.
+func _astray(id: int, tile: float, at: float) -> float:
+	var places: Dictionary = _held_at.get_or_add(id, {})
+	places[_sim.tick] = tile
+	var low: float = tile
+	var high: float = tile
+	for tick: int in places.keys():
+		# The place it was moved from, the tick before, counts for as long as it may be running.
+		if _sim.tick - tick > ticks_in(RUNNING) + 1:
+			places.erase(tick)
+			continue
+		var place: float = places[tick]
+		low = minf(low, place)
+		high = maxf(high, place)
+	return maxf(maxf(low * TILE - at, at - high * TILE), 0.0)
+
+
 ## Notes in [param wrong] each monster drawn that is not one the simulation holds, or is drawn
-## over a tile from where it holds it once a fight's line has formed; returns how many living
-## ones were looked at.
+## over a tile from where it has lately held it ([method _astray]); returns how many living ones
+## were looked at.
 func _note_monsters(wrong: Dictionary[String, bool]) -> int:
 	var looked: int = 0
 	var held: Dictionary[int, Combatant] = _monsters_held()
-	var lined_up: bool = _sim.tick - _fight_began > ticks_in(LINING_UP)
 	for id: int in _world.cast.monsters:
 		var sprite: CharacterSprite = _world.character(id)
 		if sprite.is_dead():
@@ -80,7 +98,7 @@ func _note_monsters(wrong: Dictionary[String, bool]) -> int:
 		looked += 1
 		if held.get(id, null) != _world.cast.monsters[id]:
 			wrong["monster %d is not one the simulation holds" % id] = true
-		elif lined_up and absf(sprite.position.x - held[id].x * TILE) > TILE:
+		elif _astray(id, held[id].x, sprite.position.x) > TILE:
 			wrong["monster %d is over a tile off its place" % id] = true
 	return looked
 
@@ -93,7 +111,7 @@ func _check_arrival(seed_value: int, back: bool) -> void:
 	sim.set_auto_push(false)
 	raise_party(sim, LEVEL)
 	_show(sim, false, true)
-	_fight_began = 0
+	_held_at.clear()
 	sim.expedition.travel.open[AWAY] = true
 	assert_true(_play_fights(FIGHTS_BEFORE), "%s: setup, two fights" % what)
 	sim.set_destination(AWAY, 1)

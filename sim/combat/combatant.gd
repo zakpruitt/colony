@@ -50,8 +50,8 @@ var ready_tick: int = 0
 var abilities: Array[AbilityDef] = []
 ## Set by the battle: the action being wound up, or null for an ordinary strike.
 var pending_action: AbilityDef = null
-## Set by the battle: the id of the action this fighter is walking or waiting to use, whose
-## target it keeps until then; empty if none.
+## Set by the battle: the id of the action this fighter walks up to someone to use, whose target
+## it keeps until the action starts; empty if none, and for an action that reaches anywhere.
 var chasing: StringName = &""
 ## Set by the battle: the statuses on this fighter, by [enum AbilityEffect.Status].
 var statuses: Dictionary[int, CombatStatus] = {}
@@ -152,7 +152,7 @@ func status(kind: AbilityEffect.Status) -> CombatStatus:
 	return statuses.get(kind, null)
 
 
-## Ticks from one strike to the next, after haste and slow.
+## Ticks from a strike to the next wind-up, after haste and slow.
 func strike_interval_ticks() -> int:
 	if statuses.is_empty():
 		return attack_interval_ticks
