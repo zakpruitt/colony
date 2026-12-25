@@ -67,6 +67,7 @@ chest paying out and a grand rune stone, enlarged, and says what it saw.
 
 - A new file beside `game/effects/quest_effects.gd`, that file, `big_words.gd`, `fx_pool.gd`,
   `fx_coin.gd`, `fx_mote.gd`, `resource_effects.gd`
+- `game/effects/loop_beats.gd`: only so `LEVEL UP` keeps clear of a find's big words
 - `game/world/quest_props.gd`, `quest_prop.gd`, `quest_story.gd` and the reveal's file from spec 314,
   only for the flare, the ring and the cheer; `game/entities/character_moves.gd` if the cheer is new
 - `game/dev/showcase.gd`, `showcase_moments.gd` (at 993 of 1000 lines: a new moment goes in a new file
