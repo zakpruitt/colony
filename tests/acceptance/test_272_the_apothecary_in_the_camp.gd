@@ -14,7 +14,7 @@ const POTTER: StringName = &"res://assets/sprites/keepers/potter.png"
 const RICH: int = 1_000_000_000
 ## Ticks a brewing batch has left that no test plays through.
 const LONG: int = 1_000_000
-## Ticks of a batch with 48 real minutes and 40 seconds left: "0:48".
+## Ticks of a batch with 48 real minutes and 40 seconds left: "49 min".
 const LEFT_048: int = roundi((48 * 60 + 40) * GamePace.TICKS_A_SECOND)
 ## Half the room kept for the apothecary, in sprite pixels.
 const HALF: float = 28.0
@@ -72,7 +72,7 @@ func test_r1_one_class_for_a_workshop() -> void:
 	)
 	assert_eq(
 		_camp_tip(main, kiln.keeper_box),
-		PackedStringArray(["The potter", "Keeps the kiln: a batch takes 1:30"]),
+		PackedStringArray(["The potter", "Keeps the kiln: a batch takes 1 h 30 min"]),
 		"the potter's tip"
 	)
 	for box: Control in [kiln.box, kiln.keeper_box]:
@@ -321,7 +321,7 @@ func test_r5_they_answer_the_mouse() -> void:
 	assert_eq(
 		_camp_tip(main, workshop.box),
 		PackedStringArray(
-			["Apothecary, Herbalist", "Brewing a batch, done in 0:48, 1 more waiting"]
+			["Apothecary, Herbalist", "Brewing a batch, done in 49 min, 1 more waiting"]
 		),
 		"the apothecary brewing"
 	)
@@ -339,7 +339,7 @@ func test_r5_they_answer_the_mouse() -> void:
 	assert_true(workshop.keeper_box.is_visible_in_tree(), "setup: the herbalist answers")
 	assert_eq(
 		_camp_tip(main, workshop.keeper_box),
-		PackedStringArray(["The herbalist", "Keeps the apothecary: a batch takes 1:30"]),
+		PackedStringArray(["The herbalist", "Keeps the apothecary: a batch takes 1 h 30 min"]),
 		"the herbalist"
 	)
 	# A click on either shows the Works tab on the apothecary.

@@ -360,12 +360,12 @@ func _waiting_are(main: Main, waiting: Array[StringName], what: String, heard: b
 
 
 func test_r6_a_tiles_words_never_meet() -> void:
-	assert_eq(UiFormat.countdown(2881.0), "0:49", "up to the minute")
-	assert_eq(UiFormat.countdown(2940.0), "0:49")
-	assert_eq(UiFormat.countdown(60.0), "0:01")
-	assert_eq(UiFormat.countdown(0.5), "0:01")
-	assert_eq(UiFormat.countdown(0.0), "0:01")
-	assert_eq(UiFormat.countdown(3601.0), "1:01")
+	assert_eq(UiFormat.duration(2881.0, true), "49 min", "up to the minute")
+	assert_eq(UiFormat.duration(2940.0, true), "49 min")
+	assert_eq(UiFormat.duration(60.0, true), "1 min")
+	assert_eq(UiFormat.duration(0.5, true), "1 min")
+	assert_eq(UiFormat.duration(0.0, true), "1 min")
+	assert_eq(UiFormat.duration(3601.0, true), "1 h 1 min")
 	for room: Vector2i in ROOMS:
 		var main: Main = _late_camp(room)
 		await _camp_on(main, ShopWindow.Page.WORKS)

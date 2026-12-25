@@ -247,7 +247,7 @@ static func milestone_headline(def: UpgradeDef, rank: int) -> String:
 
 ## The banner's line under it: what all [param rank] ranks give, "+25% damage and healing".
 static func milestone_line(def: UpgradeDef, rank: int) -> String:
-	return "%s %s" % [percent(def, rank), def.gives.to_lower()]
+	return "%s %s" % [percent(def, rank), UiFormat.lower_first(def.gives)]
 
 
 ## True when rank [param rank] of [param def] is a milestone: every fifth rank, and the top one.

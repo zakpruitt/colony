@@ -13,12 +13,12 @@ const TONIC: StringName = &"tonic"
 const FIREBRICK: StringName = &"firebrick"
 const LEVELS: Array[String] = ["Apothecary", "Drying rack", "Herbalist", "Cellar"]
 const GIVES: Array[String] = [
-	"Brews one batch at a time", "Holds 2 batches", "A batch takes 1:30", "Holds 4 batches"
+	"Brews one batch at a time", "Holds 2 batches", "A batch takes 1 h 30 min", "Holds 4 batches"
 ]
 const PRICES: Array[String] = ["8,000", "150,000", "1,000,000", "6,000,000"]
 ## Game minutes of a batch at the apothecary's first level, in ticks.
 const BATCH_TICKS: int = 180 * 60 * Simulation.TICKS_PER_SECOND
-## Ticks of a batch with 48 real minutes and 40 seconds left: "0:48".
+## Ticks of a batch with 48 real minutes and 40 seconds left: "49 min".
 const LEFT_048: int = roundi((48 * 60 + 40) * GamePace.TICKS_A_SECOND)
 
 ## The workshops as content holds them, put back after a test that quickened them.
@@ -96,12 +96,12 @@ func test_r2_its_own_words() -> void:
 	)
 	assert_eq(
 		WorkshopPanel.state_text(apothecary, 1, LEFT_048),
-		"Brewing a batch, done in 0:48",
+		"Brewing a batch, done in 49 min",
 		"the apothecary's state"
 	)
 	assert_eq(
 		WorkshopPanel.state_text(kiln, 2, LEFT_048),
-		"Firing a batch, done in 0:48, 1 more waiting",
+		"Firing a batch, done in 49 min, 1 more waiting",
 		"the kiln's, as today"
 	)
 	assert_eq(WorkshopPanel.state_text(apothecary, 0, 0), "Idle", "idle")
@@ -197,7 +197,9 @@ func test_r4_a_workshops_panel() -> void:
 	assert_true(panel.is_visible_in_tree(), "its panel shows")
 	assert_false(tab.workshop_panel(KILN).is_visible_in_tree(), "the kiln's does not")
 	# Closed.
-	_says(panel.state_label, "Opens with the Old Crypt", UiColours.SOFT, "closed: the line")
+	_says(
+		panel.state_label, "Opens when the Clay Colossus falls", UiColours.SOFT, "closed: the line"
+	)
 	assert_false(panel.queue_button.is_visible_in_tree(), "closed: no button")
 	# Open, not built.
 	for area: StringName in [OLD_CRYPT, EMBER_DEEP]:
@@ -213,7 +215,7 @@ func test_r4_a_workshops_panel() -> void:
 	_says(recipe[2], "20 old bones", UiColours.SOFT, "short: the old bones")
 	_says(recipe[3], "(have 0)", UiColours.FAINT, "short: the old bones held")
 	_says(recipe[4], "6 tonics", UiColours.BONE, "what a batch makes")
-	_says(plan.time_label, UiFormat.countdown(7200.0), UiColours.SOFT, "a batch's time")
+	_says(plan.time_label, UiFormat.duration(7200.0, true), UiColours.SOFT, "a batch's time")
 	_says(panel.state_label, "Not built", UiColours.SOFT, "not built")
 	assert_eq(plan.queue_button.text, WorkshopPanel.QUEUE, "the button")
 	assert_true(plan.queue_button.disabled, "off")
@@ -240,7 +242,7 @@ func test_r4_a_workshops_panel() -> void:
 	_says(rows.held_label, "1 of 1", UiColours.BONE, "why: full")
 	_says(rows.doing_label, "Brewing", UiColours.FAINT, "brewing")
 	var left: float = GamePace.real_of_ticks(LEFT_048)
-	_says(rows.left_label, UiFormat.countdown(left), UiColours.BONE, "its time")
+	_says(rows.left_label, UiFormat.duration(left, true), UiColours.BONE, "its time")
 	for level: int in range(1, 5):
 		sim.works.restore_workshop(APOTHECARY, level, 0, 0, 12)
 		sim.works.restore_material(TONIC, 18)

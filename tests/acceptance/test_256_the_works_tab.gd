@@ -13,7 +13,7 @@ const FIREBRICK: StringName = &"firebrick"
 const TIP: String = "Workshops that turn what the areas give into something new."
 const NAMES: Array[String] = ["Upgrades", "Buildings", "Heroes", "Pets", "Works", "Requests"]
 const GIVES: Array[String] = [
-	"Fires one batch at a time", "Holds 2 batches", "A batch takes 1:30", "Holds 4 batches"
+	"Fires one batch at a time", "Holds 2 batches", "A batch takes 1 h 30 min", "Holds 4 batches"
 ]
 const LEVELS: Array[String] = ["Kiln", "Woodpile", "Potter", "Clay store"]
 const PRICES: Array[String] = ["25,000", "150,000", "400,000", "1,200,000"]
@@ -47,7 +47,7 @@ static func _give_party(sim: Simulation, gold: int, clay: int, embers: int) -> v
 
 ## [param seconds] of real time as the row of tiles words what is left.
 static func _as_countdown(seconds: float) -> String:
-	return UiFormat.countdown(seconds)
+	return UiFormat.duration(seconds, true)
 
 
 ## Ember Deep opened in [param sim].
@@ -226,7 +226,7 @@ func test_r2_before_the_kiln_can_be_built() -> void:
 	var sim: Simulation = main.simulation
 	assert_false(sim.expedition.travel.is_open(EMBER_DEEP), "(Ember Deep is closed)")
 	var tab: WorkshopPanel = await _open_works(main)
-	_says(tab.state_label, "Opens with Ember Deep", UiColours.SOFT, "the one line")
+	_says(tab.state_label, "Opens when the Bone Lord falls", UiColours.SOFT, "the one line")
 	for hidden: Control in [
 		tab.level_label,
 		tab.rows,

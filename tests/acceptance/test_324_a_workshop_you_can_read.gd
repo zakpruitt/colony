@@ -1,7 +1,7 @@
 extends CampFixture
 ## Acceptance tests for specs/324-a-workshop-you-can-read/spec.md, one per requirement.
 ##
-## A time is asked of [method UiFormat.countdown], never typed: how a time is worded is not this
+## A time is asked of [method UiFormat.duration], never typed: how a time is worded is not this
 ## panel's to say.
 
 const KILN: StringName = &"kiln"
@@ -48,7 +48,7 @@ func _seen_panel(
 
 
 static func _countdown(ticks: int) -> String:
-	return UiFormat.countdown(GamePace.real_of_ticks(ticks))
+	return UiFormat.duration(GamePace.real_of_ticks(ticks), true)
 
 
 ## What shows in [param row], left to right.

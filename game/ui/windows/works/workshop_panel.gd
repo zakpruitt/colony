@@ -201,13 +201,14 @@ static func does_text(def: WorkshopDef) -> String:
 	return "%s %s into %s." % [def.works, " and ".join(parts), Content.material(def.output).plural]
 
 
-## The line before [param def]'s area is open: [code]Opens with Ember Deep[/code].
+## The line before [param def]'s area is open: [code]Opens when the Bone Lord falls[/code], the
+## guardian whose fall opens that area.
 static func opens_text(def: WorkshopDef) -> String:
-	return "Opens with %s" % ResourceIcon.in_sentence(def.opened_by)
+	return ShopRow.opens_when(Content.area(def.opened_by).opened_by)
 
 
 ## What level [param level] (1 or more) of [param def] gives over the one before:
-## [code]Holds 2 batches[/code], [code]A batch takes 1:30[/code]; the first
+## [code]Holds 2 batches[/code], [code]A batch takes 1 h 30 min[/code]; the first
 ## [code]Fires one batch at a time[/code], in the workshop's own word.
 static func gives_text(def: WorkshopDef, level: int) -> String:
 	if level <= 1:
@@ -218,25 +219,22 @@ static func gives_text(def: WorkshopDef, level: int) -> String:
 	return "A batch takes %s" % batch_time(def, level)
 
 
-## The real time a batch takes at [param level] (1 or more): [code]2:00[/code].
+## The real time a batch takes at [param level] (1 or more): [code]2 h[/code].
 static func batch_time(def: WorkshopDef, level: int) -> String:
-	return countdown(def.batch_ticks(level))
+	return UiFormat.duration(GamePace.real_of_ticks(def.batch_ticks(level)), false)
 
 
-## [param ticks] of a batch in real time, worded as the tab's row of tiles words a countdown.
+## [param ticks] left of a batch in real time, worded as the tab's row of tiles words it.
 static func countdown(ticks: int) -> String:
-	return UiFormat.countdown(GamePace.real_of_ticks(ticks))
+	return UiFormat.duration(GamePace.real_of_ticks(ticks), true)
 
 
 ## [param def]'s state while [param held] batches are held, the one in hand [param left] ticks
-## from done: [code]Idle[/code], [code]Firing a batch, done in 0:48, 1 more waiting[/code].
+## from done: [code]Idle[/code], [code]Firing a batch, done in 48 min, 1 more waiting[/code].
 static func state_text(def: WorkshopDef, held: int, left: int) -> String:
 	if held <= 0:
 		return WorkshopRows.IDLE
-	var doing: String = (
-		"%s a batch, done in %s"
-		% [def.working, UiFormat.hours_minutes(GamePace.real_of_ticks(left))]
-	)
+	var doing: String = "%s a batch, done in %s" % [def.working, countdown(left)]
 	return doing if held == 1 else "%s, %d more waiting" % [doing, held - 1]
 
 

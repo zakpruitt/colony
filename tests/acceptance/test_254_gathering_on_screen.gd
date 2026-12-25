@@ -9,7 +9,7 @@ const MOSSY: StringName = &"mossy_hollow"
 const CLAYPITS: StringName = &"claypits"
 const SHORT: StringName = &"short_trip"
 const LEVEL: int = 50
-## Real seconds left that read "1:12", with 45 s to spare before "1:11".
+## Real seconds left that read "1 h 13 min", with 45 s to spare before "1 h 12 min".
 const LEFT_SECONDS: float = 4365.0
 
 # --- Helpers -------------------------------------------------------------------
@@ -245,7 +245,7 @@ func test_r2_a_hero_out() -> void:
 	var card: RosterCard = _card(shop.heroes, ranger)
 	assert_false(card.level_label.is_visible_in_tree(), "no Level N")
 	var line: Array[String] = _shown_words(card)
-	assert_has(line, "Gathering clay in the Claypits, back in 1:12", "where and how long")
+	assert_has(line, "Gathering clay in the Claypits,\nback in 1 h 13 min", "where and how long")
 	var words: Label = null
 	for label: Label in card.find_children("*", "Label", true, false):
 		if label.text.begins_with("Gathering"):
@@ -267,11 +267,11 @@ func test_r2_a_hero_out() -> void:
 	assert_eq(sim.gathering.state_of(ranger), Gathering.State.BACK, "called home")
 	assert_eq(sim.gathering.haul_of(ranger), 23, "with that haul")
 	# The longest words fit on the card beside its button.
-	sim.gathering.restore(ranger, &"old_crypt", SHORT, GamePace.ticks_in(30.0), 60, false)
+	sim.gathering.restore(ranger, &"old_crypt", SHORT, GamePace.ticks_in(39540.0), 60, false)
 	_frame(main, 0)
 	await _frames()
 	card = _card(shop.heroes, ranger)
-	var longest: String = "Gathering old bones in the Old Crypt, back in under a minute"
+	var longest: String = "Gathering old bones in the Old Crypt, back in 10 h 59 min"
 	assert_eq(card.trip_label.text.replace("\n", " "), longest, "the longest words")
 	var whole: Rect2 = card.get_global_rect()
 	assert_eq(whole.size.x, card.custom_minimum_size.x, "the card no wider")
@@ -365,13 +365,13 @@ func test_r4_a_pennant() -> void:
 	for rect: Rect2 in pennant.drawn:
 		assert_eq(fmod(rect.size.x, CampScene.SCALE), 0.0, "%s on the grid" % rect)
 	assert_null(scene.sacks[0], "no sack while out")
-	assert_eq(scene.names[0].text, "1:12", "the time under it")
+	assert_eq(scene.names[0].text, "1 h 13 min", "the time under it")
 	assert_eq(
 		scene.names[0].get_theme_color(&"font_color"), UiColours.colour(UiColours.SOFT), "in soft"
 	)
 	var tip: Array[String] = _seat_tip(shop, scene.figure_boxes[0])
 	assert_eq(tip[0], "Ranger, level %d" % LEVEL, "the tip's class and level")
-	assert_eq(tip[1], "Gathering in the Claypits. Back in 1:12.", "where and how long")
+	assert_eq(tip[1], "Gathering in the Claypits. Back in 1 h 13 min.", "where and how long")
 	_click(main, scene.figure_boxes[0])
 	assert_eq(shop.page(), ShopWindow.Page.HEROES, "a click shows the Heroes tab")
 	main.free()
@@ -419,9 +419,9 @@ func test_r5_a_sack() -> void:
 
 
 func test_r6_time_reads() -> void:
-	assert_eq(UiFormat.hours_minutes(4320.0), "1:12", "an hour and twelve minutes")
-	assert_eq(UiFormat.hours_minutes(300.0), "0:05", "five minutes")
-	assert_eq(UiFormat.hours_minutes(59.0), "under a minute", "under one")
+	assert_eq(UiFormat.duration(4320.0, true), "1 h 12 min", "an hour and twelve minutes")
+	assert_eq(UiFormat.duration(300.0, true), "5 min", "five minutes")
+	assert_eq(UiFormat.duration(59.0, true), "1 min", "under one")
 	var main: Main = await _camp_on([&"ranger", &"bard"], ShopWindow.Page.HEROES)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
@@ -429,18 +429,18 @@ func test_r6_time_reads() -> void:
 	# 45 s from the next whole minute: 30 s reword nothing.
 	_trip(sim, ranger, LEFT_SECONDS, 60)
 	_frame(main, 0)
-	assert_eq(shop.campsite.names[0].text, "1:12", "setup: the pennant's time")
+	assert_eq(shop.campsite.names[0].text, "1 h 13 min", "setup: the pennant's time")
 	var before: int = WindowText.changes
 	_trip_on(main, ranger, LEFT_SECONDS, 30)
 	assert_eq(WindowText.changes, before, "30 real seconds of a trip reword no label")
-	assert_eq(shop.campsite.names[0].text, "1:12", "still 1:12")
+	assert_eq(shop.campsite.names[0].text, "1 h 13 min", "still 1 h 13 min")
 	# Past the minute, the card and the pennant reword.
 	_trip_on(main, ranger, LEFT_SECONDS - 30, 30)
 	assert_gt(WindowText.changes, before, "the minute's change reworded")
-	assert_eq(shop.campsite.names[0].text, "1:11", "the pennant a minute on")
+	assert_eq(shop.campsite.names[0].text, "1 h 12 min", "the pennant a minute on")
 	assert_has(
 		_shown_words(_card(shop.heroes, ranger)),
-		"Gathering clay in the Claypits, back in 1:11",
+		"Gathering clay in the Claypits,\nback in 1 h 12 min",
 		"the card a minute on"
 	)
 	# Closed: nothing worded, though the trip runs on.

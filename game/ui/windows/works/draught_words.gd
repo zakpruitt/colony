@@ -23,7 +23,7 @@ const STATS: Dictionary[UpgradeDef.Stat, String] = {
 	UpgradeDef.Stat.DAMAGE: "Damage and healing",
 	UpgradeDef.Stat.HEALTH: "Maximum health",
 	UpgradeDef.Stat.GOLD: "Gold",
-	UpgradeDef.Stat.XP: "Experience",
+	UpgradeDef.Stat.XP: "XP",
 }
 ## The away report's line, in gold, while none runs and the store pays for one.
 const CAN_POUR: String = "A draught can be poured."
@@ -60,20 +60,14 @@ static func gives(def: DraughtDef) -> String:
 	return "%s +%d%%" % [STATS.get(def.stat, "?"), roundi(def.amount * 100.0)]
 
 
-## What [param def] gives and for how long: [code]Damage and healing +10% for 2 hours[/code].
+## What [param def] gives and for how long: [code]Damage and healing +10% for 2 h[/code].
 static func gives_for(def: DraughtDef) -> String:
 	return "%s for %s" % [gives(def), span(def)]
 
 
-## How long [param def] runs, in real time: [code]2 hours[/code], [code]1 hour[/code],
-## [code]45 minutes[/code], [code]2 h 40 min[/code].
+## How long [param def] runs, in real time: [code]2 h 40 min[/code].
 static func span(def: DraughtDef) -> String:
-	var minutes: int = roundi(GamePace.real_of_ticks(def.ticks()) / 60.0)
-	if minutes < 60:
-		return "1 minute" if minutes == 1 else "%d minutes" % minutes
-	if minutes % 60 != 0:
-		return "%d h %d min" % [minutes / 60, minutes % 60]
-	return "1 hour" if minutes == 60 else "%d hours" % (minutes / 60)
+	return UiFormat.duration(GamePace.real_of_ticks(def.ticks()), false)
 
 
 ## The whole real minutes [param ticks] ticks come to, a part of one counted whole: what is left
@@ -82,10 +76,10 @@ static func minutes_left(ticks: int) -> int:
 	return ceili(GamePace.real_of_ticks(ticks) / 60.0)
 
 
-## [param ticks] ticks left as hours and minutes: [code]1:12[/code], under a minute
-## [code]0:01[/code].
+## [param ticks] ticks left in real time: [code]1 h 12 min[/code], in its last minute
+## [code]1 min[/code].
 static func left(ticks: int) -> String:
-	return UiFormat.countdown(GamePace.real_of_ticks(ticks))
+	return UiFormat.duration(GamePace.real_of_ticks(ticks), true)
 
 
 ## A price of [param def]'s: [code]6 tonics[/code].
@@ -113,7 +107,7 @@ static func needs(material: StringName, short: int) -> String:
 
 
 ## The journal's line for [param def] poured: [code]A keen draught is poured: damage and healing
-## +10% for 2 hours.[/code]
+## +10% for 2 h.[/code]
 static func poured_line(def: DraughtDef) -> String:
 	return (
 		"A %s is poured: %s." % [def.display_name.to_lower(), UiFormat.lower_first(gives_for(def))]

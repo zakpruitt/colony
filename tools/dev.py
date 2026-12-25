@@ -224,6 +224,8 @@ CLASS_COLOUR_ASKERS = ("game/art/hero_looks.gd", "game/ui/ui_colours.gd")
 # The one script under game/ that builds the path of a hero's sheet, a class's own or a skin's
 # (HeroLooks.sheet_of): whatever draws or measures a hero asks it, so a skin reaches all of it.
 SHEET_HOME = "game/art/hero_looks.gd"
+# The one script under game/ that writes a time's digits.
+TIME_HOME = "game/ui/ui_format.gd"
 # The folders whose scripts are tests or their bases, and the class each one reaches.
 TEST_FOLDERS = ("tests/unit/", "tests/acceptance/")
 TEST_BASE_CLASS = "ColonyTest"
@@ -633,7 +635,7 @@ def reaches_test_base(script: str, texts: dict[str, str], class_names: dict[str,
 
 
 def rule_problems(root: Path = ROOT) -> list[str]:
-    """Thirteen rules about what a script's text may say, on the scripts git tracks under [root];
+    """Fourteen rules about what a script's text may say, on the scripts git tracks under [root];
     each problem names its file and line, and what to do instead.
 
     Under game/ only KEY_GUARD reads a key event's echo (`.echo` or `is_echo(`). In LABEL_CODE
@@ -649,7 +651,7 @@ def rule_problems(root: Path = ROOT) -> list[str]:
     connects to `sim_event`. No script under NO_WARDROBE_FOLDERS names the wardrobe or a
     cosmetic. Under game/ only CLASS_COLOUR_ASKERS ask `Deepglow.of_class`, and only SHEET_HOME
     names a hero sheet's folder or asks a skin's sheet (a folder's constant on its own line
-    apart). Other comments are not read.
+    apart). Under game/ only TIME_HOME writes a time's digits (`%d:%02d`). Other comments are not read.
     """
     speed = re.compile(r"(?i)(?<![a-z0-9])_?world\.speed\b|\bset_speed\b|\bcycle_speed\b")
     pace = pace_number(root)
@@ -671,6 +673,7 @@ def rule_problems(root: Path = ROOT) -> list[str]:
         r"\b(?:HEROES|SKINS)_DIR\b|\.skin_sheet\(|sprites/heroes\b|cosmetics/skins\b"
     )
     sheet_constant = re.compile(r"^\s*const\s+(?:HEROES|SKINS)_DIR\b")
+    time_digits = re.compile(r"%\d*d:%0\dd")
     battle_dropped = re.compile(r"\.battle\s*=\s*null\b")
     content_lists = re.compile(r"\bContent\._(?:ids|defs)\b")
     echo = re.compile(r"\.echo\b|\bis_echo\(")
@@ -759,6 +762,14 @@ def rule_problems(root: Path = ROOT) -> list[str]:
                         f"{script}:{number}: builds a hero's sheet's path; ask"
                         " HeroLooks.sheet_of(class) for a hero, which wears its skin, or"
                         " HeroLooks.sheet_for(class, skin)"
+                    )
+        if script.startswith("game/") and script != TIME_HOME:
+            for number, line in enumerate(code, 1):
+                if time_digits.search(line):
+                    problems.append(
+                        f"{script}:{number}: writes a time's digits by hand; ask"
+                        " UiFormat.duration(seconds, is_countdown) for minutes and hours, or"
+                        " UiFormat.clock(seconds) for a countdown of seconds"
                     )
         if script.startswith(FIGHT_ENDS_FOLDER):
             for number, line in enumerate(code, 1):

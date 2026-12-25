@@ -48,7 +48,7 @@ func test_r1_the_tiles_say_how_far_each_thing_is() -> void:
 		assert_true(tile.bar.visible, "%s has a bar" % id)
 		assert_almost_eq(tile.bar.fraction, 0.5, 0.02, "%s is half along" % id)
 	var left: float = GamePace.real_of_ticks(sim.works.ticks_left(KILN))
-	assert_eq(strip.tile_of(KILN).value.text, UiFormat.countdown(left))
+	assert_eq(strip.tile_of(KILN).value.text, UiFormat.duration(left, true))
 	assert_eq(strip.tile_of(BEACON).value.text, "%d / %d" % [_half(price), price])
 	sim.expedition.travel.open.erase(Content.workshop(APOTHECARY).opened_by)
 	sim.works.restore_workshop(APOTHECARY, 0, 0, 0, 0)

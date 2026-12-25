@@ -213,8 +213,8 @@ func test_r3_the_row_always_says_what_it_does() -> void:
 	var lore: ShopRow = Shelves.row_of(shop, &"deep_lore")
 	assert_eq(
 		[lore.gives_label.text, lore.now_label.text, lore.arrow_label.text, lore.next_label.text],
-		["Experience", "+12%", ">", "+16%"],
-		"Experience +12% > +16%"
+		["XP", "+12%", ">", "+16%"],
+		"XP +12% > +16%"
 	)
 
 

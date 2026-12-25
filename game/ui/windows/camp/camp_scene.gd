@@ -327,7 +327,7 @@ func refresh() -> void:
 	for id: int in seated:
 		match _trip_state(id):
 			Gathering.State.OUT:
-				_trip_seen.see(floori(TripPanel.seconds_left(_simulation, id) / 60.0))
+				_trip_seen.see(UiFormat.minutes_up(TripPanel.seconds_left(_simulation, id)))
 			Gathering.State.BACK:
 				_trip_seen.see(_simulation.gathering.haul_of(id))
 			_:
@@ -669,7 +669,7 @@ func _word_name(seat: int) -> void:
 	match _trip_state(hero.id):
 		Gathering.State.OUT:
 			var left: float = TripPanel.seconds_left(_simulation, hero.id)
-			WindowText.set_text(names[seat], UiFormat.hours_minutes(left))
+			WindowText.set_text(names[seat], UiFormat.duration(left, true))
 			WindowText.set_colour(names[seat], UiColours.SOFT)
 		Gathering.State.BACK:
 			WindowText.set_text(names[seat], TripTale.haul_text(_simulation, hero.id))
@@ -688,7 +688,8 @@ func _tip_text(seat: int) -> String:
 	match _trip_state(id):
 		Gathering.State.OUT:
 			var area: String = ResourceIcon.in_sentence(_simulation.gathering.area_of(id))
-			var left: String = UiFormat.hours_minutes(TripPanel.seconds_left(_simulation, id))
+			var seconds: float = TripPanel.seconds_left(_simulation, id)
+			var left: String = UiFormat.duration(seconds, true)
 			return "Gathering in %s. Back in %s." % [area, left]
 		Gathering.State.BACK:
 			var back: String = "%s. %s." % [AT_CAMP, TripTale.back_text(_simulation, id)]

@@ -15,6 +15,8 @@ const PAD: float = 6.0
 const WORDS_TOP: float = 3.0
 const BAR_TOP: float = 18.0
 const BAR_TALL: int = 3
+## The least UI pixels between the name and the value.
+const WORDS_GAP: float = 6.0
 ## UI pixels from the tile's left to its picture, and from the picture to the words.
 const PICTURE_IN: float = 5.0
 const PICTURE_GAP: float = 5.0
@@ -41,6 +43,8 @@ var seen := ShownValues.new()
 var _under_mouse: bool = false
 ## Where the name and the bar start.
 var _left: float = PAD
+## See [method needed_width].
+var _needed: float = 0.0
 
 
 func _init(tile_id: StringName, called: String, look: Texture2D = null) -> void:
@@ -82,7 +86,13 @@ func word(words: String, waiting: bool = false, shut: bool = false) -> void:
 	if waits != waiting:
 		waits = waiting
 		queue_redraw()
+	_needed = _left + WindowText.ink(title) + WORDS_GAP + WindowText.ink(value) + PAD
 	_place()
+
+
+## The width its words need to stand apart, as last worded, in UI pixels.
+func needed_width() -> float:
+	return _needed
 
 
 ## Fills the bar to [param share] in [param colour]; hides it for [constant CampProgress.NONE].

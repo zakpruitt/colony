@@ -2,9 +2,9 @@ class_name DraughtMark
 extends FramePiece
 ## The draught running ([Draughts]), on the place plate, on the sharp layer: no plate of its own.
 ## At the right end of the plate's second row, right of the [Countdown]'s note, the small mark
-## ([method DraughtWords.mark]) in the draught's colour, then its real time left in hours and
-## minutes ([code]1:12[/code], under a minute [code]0:01[/code]) in [code]bone[/code]; in its last
-## [constant WARN_SECONDS] the time is [code]gold[/code] and blinks with the frame's other
+## ([method DraughtWords.mark]) in the draught's colour, then its real time left
+## ([code]1 h 12 min[/code], in its last minute [code]1 min[/code]) in [code]bone[/code]; in its
+## last [constant WARN_SECONDS] the time is [code]gold[/code] and blinks with the frame's other
 ## warnings. Its tooltip names the draught and what it gives. Hidden while none runs, when it
 ## asks the plate for no room ([method room]). It words only when the draught, its whole minutes
 ## left or its blink change, so a still frame words and draws nothing.
@@ -59,14 +59,16 @@ func setup(simulation: Simulation) -> void:
 	advance(0.0)
 
 
-## The mark and its widest time across, in UI pixels.
+## The mark and the widest time any draught can show, across, in UI pixels: the same whichever
+## runs and however long is left, so the plate's width moves only as one begins or ends.
 static func width() -> float:
 	if _time_room < 0.0:
-		var digit: String = "0"
-		for i: int in 10:
-			if FrameInk.of(str(i)) > FrameInk.of(digit):
-				digit = str(i)
-		_time_room = FrameInk.of(digit + ":" + digit + digit)
+		var longest: int = 0
+		for id: StringName in Content.draught_ids():
+			longest = maxi(longest, DraughtWords.minutes_left(Content.draught(id).ticks()))
+		for minutes: int in range(1, longest + 1):
+			var words: String = UiFormat.duration(minutes * 60.0, true)
+			_time_room = maxf(_time_room, UiText.width(words) - UiText.SPACING)
 	return MARK_SIZE.x + MARK_GAP + _time_room
 
 

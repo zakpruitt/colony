@@ -120,7 +120,7 @@ func refresh(delta: float) -> void:
 	_head_seen.begin()
 	_head_seen.see(trader.is_known())
 	_head_seen.see(here)
-	_head_seen.see(CampStrip.minutes(trader.ticks_left()))
+	_head_seen.see(UiFormat.minutes_up(GamePace.real_of_ticks(trader.ticks_left())))
 	if _head_seen.changed():
 		worded += 1
 		_top.visible = trader.is_known()

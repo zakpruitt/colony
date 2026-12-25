@@ -453,7 +453,7 @@ func _guardian_goal() -> Goal:
 			# Short of the note's "under 1%", which would make the row wider than a beaten party's.
 			var share: String = DefeatNote.share_text(e.wariness.left)
 			lost = "Out of time, %s left" % ("<1%" if e.wariness.left < 10 else share)
-		goal.sentence = "%s. Trying again in %s, or a level sooner" % [lost, UiFormat.clock(left)]
+		goal.sentence = "%s. Trying again in %s, or a level sooner" % [lost, _time_left(left)]
 		goal.hint = wary_hint()
 	if lowest >= wanted:
 		_say_talents(goal, lowest, e.guardian_order != Expedition.GuardianOrder.HOLD)
@@ -534,7 +534,7 @@ func _depth_goal() -> Goal:
 	elif _counting():
 		var left: float = e.seconds_to_push()
 		fraction = _push_share(left, fraction)
-		detail_text = "in " + UiFormat.clock(GamePace.real(left))
+		detail_text = "in " + _time_left(GamePace.real(left))
 		how = "Hold this stage until it is stable, and the party moves on by itself."
 	elif e.depth >= e.deepest_depth and not e.auto_push:
 		fraction = 0.0
@@ -549,6 +549,11 @@ func _depth_goal() -> Goal:
 	goal.area = e.place
 	goal.done = "Goal: reached " + place
 	return goal
+
+
+## [param seconds] left of a goal's wait: a countdown of seconds, or from an hour on its hours.
+static func _time_left(seconds: float) -> String:
+	return UiFormat.clock(seconds) if seconds < 3600.0 else UiFormat.duration(seconds, true)
 
 
 ## True while the goal of reaching the next stage counts down to auto-push's next push.
