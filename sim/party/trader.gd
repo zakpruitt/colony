@@ -80,14 +80,6 @@ func can_trade(place: int) -> bool:
 	return held(Content.trade(id).wants) >= wants_of(id)
 
 
-## True when any offer could be taken now.
-func any_to_trade() -> bool:
-	for place: int in PLACES:
-		if can_trade(place):
-			return true
-	return false
-
-
 ## How much trade [param id] asks for now: gold as its kills are worth at the best of the
 ## open areas' safe stages ([method AreaTravel.kill_gold]), wherever the party stands.
 func wants_of(id: StringName) -> int:
@@ -135,7 +127,7 @@ func apply(tick: int) -> Array[SimEvent]:
 		if not _works.great.any():
 			return _none
 		_known = true
-		_left = _ticks(FIRST_MINUTES)
+		_left = Simulation.minutes_to_ticks(FIRST_MINUTES)
 		return _none
 	var told: Array[SimEvent] = _none
 	if not _asked.is_empty():
@@ -151,18 +143,14 @@ func apply(tick: int) -> Array[SimEvent]:
 	if _here:
 		told.append(SimEvent.new(SimEvent.Kind.TRADER_LEFT, tick, -1, -1, _taken.count(true)))
 		_here = false
-		_left = _ticks(AWAY_MINUTES)
+		_left = Simulation.minutes_to_ticks(AWAY_MINUTES)
 		_clear()
 	else:
 		_here = true
-		_left = _ticks(STAY_MINUTES)
+		_left = Simulation.minutes_to_ticks(STAY_MINUTES)
 		_draw_offers(tick)
 		told.append(SimEvent.new(SimEvent.Kind.TRADER_CAME, tick, -1, -1, _left))
 	return told
-
-
-static func _ticks(minutes: int) -> int:
-	return minutes * 60 * Simulation.TICKS_PER_SECOND
 
 
 func _clear() -> void:
@@ -192,7 +180,7 @@ func _add(thing: StringName, count: int) -> void:
 	elif Content.resource_def(thing) != null:
 		_party.set_resource(thing, _party.resource(thing) + count)
 	else:
-		_works.restore_material(thing, _works.material(thing) + count)
+		_works.add_material(thing, count)
 
 
 ## The gold [param kills] average kills are worth, with the gold upgrades.
@@ -223,15 +211,10 @@ func _draw_offers(tick: int) -> void:
 
 
 static func _draw(rng: SimRng, choices: Array[StringName]) -> StringName:
-	var total: int = 0
+	var weights: PackedFloat32Array = []
 	for id: StringName in choices:
-		total += Content.trade(id).weight
-	var roll: int = rng.next_int(1, total)
-	for id: StringName in choices:
-		roll -= Content.trade(id).weight
-		if roll <= 0:
-			return id
-	return choices[-1]
+		weights.append(Content.trade(id).weight)
+	return choices[rng.weighted(weights)]
 
 
 ## True for gold, a resource whose area is open, and a material a built workshop makes.
@@ -241,10 +224,7 @@ func _is_known_here(thing: StringName) -> bool:
 	for area: StringName in _expedition.travel.open_ids():
 		if Content.area(area).resource == thing:
 			return true
-	for id: StringName in Content.workshop_ids():
-		if Content.workshop(id).output == thing and _works.level(id) > 0:
-			return true
-	return false
+	return Works.maker_of(_works, thing) != &""
 
 
 ## False for a material that only great works take, once every one that takes it is finished.

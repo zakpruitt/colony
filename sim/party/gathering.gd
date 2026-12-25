@@ -330,8 +330,7 @@ func _collect(hero_id: int, tick: int, events: Array[SimEvent]) -> void:
 		FindDef.Kind.GOLD:
 			_party.gold += trip.find_amount
 		FindDef.Kind.MATERIAL:
-			var material: StringName = TripRules.salvaged(_works)
-			_works.restore_material(material, _works.material(material) + trip.find_amount)
+			_works.add_material(TripRules.salvaged(_works), trip.find_amount)
 	var found: int = Content.find_ids().find(trip.find)
 	events.append(SimEvent.new(SimEvent.Kind.TRIP_FIND, tick, hero_id, found, trip.find_amount))
 

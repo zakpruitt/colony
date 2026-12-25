@@ -40,7 +40,7 @@ static func read(hero: Hero, saved: Dictionary) -> void:
 	for key: Variant in paragon:
 		spent += SaveChecks.whole(paragon[key])
 	# Spent at a level past the cap, more than the cap earns: every point is given back unspent.
-	if spent > TalentRules.paragon_at(hero.def(), hero.level):
+	if spent > TalentRules.paragon_at(hero.level):
 		return
 	for key: Variant in paragon:
 		var stat: TrainingDef.Stat = Content.training(StringName(key as String)).stat
@@ -64,7 +64,7 @@ static func check(
 	if class_def != null and not class_def.abilities.is_empty() and usable is Array:
 		usable = (usable as Array) + [String(class_def.abilities[0])]
 	_check_used(problems, saved.get("used"), usable, where + ".used")
-	_check_paragon(problems, saved.get("paragon"), class_def, level, where + ".paragon")
+	_check_paragon(problems, saved.get("paragon"), level, where + ".paragon")
 
 
 static func _check_talents(
@@ -143,7 +143,7 @@ static func _check_used(
 
 ## A hero may have spent what [method TalentRules.paragon_at] gives at its level.
 static func _check_paragon(
-	problems: PackedStringArray, value: Variant, class_def: HeroClassDef, level: int, where: String
+	problems: PackedStringArray, value: Variant, level: int, where: String
 ) -> void:
 	if not (value is Dictionary):
 		problems.append("%s: missing or not a dictionary of points" % where)
@@ -164,7 +164,7 @@ static func _check_paragon(
 			problems.append("%s: points %d are below 0" % [field, SaveChecks.whole(points[key])])
 		else:
 			spent += SaveChecks.whole(points[key])
-	var most: int = TalentRules.paragon_at(class_def, level)
+	var most: int = TalentRules.paragon_at(level)
 	if level > 0 and spent > most:
 		problems.append(
 			(

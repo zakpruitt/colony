@@ -9,8 +9,8 @@ static func points_at(_class_def: HeroClassDef, level_number: int) -> int:
 	return AbilityTree.points_at(level_number)
 
 
-## The paragon points a hero of [param class_def] has earned at [param level_number].
-static func paragon_at(_class_def: HeroClassDef, level_number: int) -> int:
+## The paragon points a hero of any class has earned at [param level_number].
+static func paragon_at(level_number: int) -> int:
 	return AbilityTree.paragon_points_at(level_number)
 
 

@@ -8,8 +8,9 @@ extends RefCounted
 ## [method Content.workshop_ids]; &"" while none is built.
 static func salvaged(works: Works) -> StringName:
 	for workshop_id: StringName in Content.workshop_ids():
-		if works.level(workshop_id) > 0:
-			return Content.workshop(workshop_id).output
+		var output: StringName = Content.workshop(workshop_id).output
+		if Works.maker_of(works, output) == workshop_id:
+			return output
 	return &""
 
 

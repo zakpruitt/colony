@@ -123,7 +123,6 @@ func test_r3_a_trade() -> void:
 		var had: int = trader.held(def.wants)
 		var got: int = trader.held(def.gives)
 		assert_true(trader.can_trade(place))
-		assert_true(trader.any_to_trade())
 		trader.trade(place)
 		trader.trade(place)
 		assert_eq(trader.held(def.wants), had, "nothing before the next step")
@@ -164,7 +163,7 @@ func test_r4_saved() -> void:
 	_names_the_field(good, ["left"], 0, "trader.left")
 	_names_the_field(good, ["offers"], [], "trader.offers:")
 	_names_the_field(good, ["offers", 1, "taken"], 1, "trader.offers[1].taken")
-	_names_the_field(good, ["offers", 0, "trade"], "a_cow", "trader.offers[0].trade")
+	_names_the_field(good, ["offers", 0, "trade"], 3, "trader.offers[0].trade")
 
 
 ## Checks that [param good] with [param value] put at [param path] of its trader has one problem,

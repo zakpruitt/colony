@@ -533,21 +533,13 @@ func _start_battle(room: LabyrinthChamber) -> void:
 
 
 func _fight() -> void:
-	# Bit i: the party's hero i stood as the tick began and has not been seen to fall in it.
-	var standing: int = 0
-	for i: int in _party.heroes.size():
-		var fighter: Combatant = battle.combatant(_party.heroes[i].id)
-		if fighter != null and fighter.is_alive():
-			standing |= 1 << i
 	battle.step()
-	standing = _take_battle_events(standing)
-	var overwhelmed: bool = battle.tick >= Combatant.seconds_to_ticks(BATTLE_LIMIT_SECONDS)
-	if battle.result() == Battle.Result.MONSTERS_WON and standing != 0:
-		overwhelmed = true
-	if overwhelmed and battle.result() != Battle.Result.HEROES_WON:
+	_take_battle_events()
+	var out_of_time: bool = battle.tick >= Combatant.seconds_to_ticks(BATTLE_LIMIT_SECONDS)
+	if out_of_time and battle.result() != Battle.Result.HEROES_WON:
 		# Every status ends with its event before the heroes fall.
 		battle.end()
-		_take_battle_events(standing)
+		_take_battle_events()
 		var left: int = LastWipe.left_at_limit(battle)
 		_overwhelm()
 		_end_battle(false, left)
@@ -555,7 +547,7 @@ func _fight() -> void:
 		_end_battle(battle.result() == Battle.Result.HEROES_WON)
 
 
-## Every hero still standing falls: the fight ran too long, or was lost with heroes up.
+## Every hero still standing falls: the fight ran too long.
 func _overwhelm() -> void:
 	for fighter: Combatant in battle.heroes:
 		if fighter.is_alive():
@@ -565,21 +557,17 @@ func _overwhelm() -> void:
 			_emit(SimEvent.Kind.DIED, fighter.id)
 
 
-## Passes the battle's events on, stamped with this tick, and answers each death in its place
-## among them: a hero's clears its bit of [param standing] (see [method _fight]), a monster's
-## rewards the heroes. Returns what is left standing.
-func _take_battle_events(standing: int) -> int:
+## Passes the battle's events on, stamped with this tick; each monster's death rewards the heroes in
+## its place among them.
+func _take_battle_events() -> void:
 	for event: SimEvent in battle.drain_events():
 		event.tick = _tick
 		_events.append(event)
 		if event.kind != SimEvent.Kind.DIED:
 			continue
 		var dead: Combatant = battle.combatant(event.source_id)
-		if dead.team == Combatant.Team.HEROES:
-			standing &= ~(1 << _rank_of(dead.id))
-		else:
+		if dead.team != Combatant.Team.HEROES:
 			_reward(dead)
-	return standing
 
 
 ## XP for every hero going down, standing or fallen, and the bench's share of it, and gold for the

@@ -213,9 +213,7 @@ func _answer(what: int, place: int, tick: int, told: Array[SimEvent]) -> void:
 		var gold: int = gold_at(place)
 		_party.gold += gold
 		if def.material != &"":
-			_works.restore_material(
-				def.material, _works.material(def.material) + def.material_count
-			)
+			_works.add_material(def.material, def.material_count)
 		_empty(place, PAID_MINUTES)
 		told.append(SimEvent.new(SimEvent.Kind.REQUEST_PAID, tick, place, index, gold))
 	elif what == _DISMISS and not done:
@@ -248,7 +246,7 @@ func _empty(place: int, minutes: int) -> void:
 	_ids[place] = &""
 	_areas[place] = &""
 	_progress[place] = 0
-	_waits[place] = minutes * 60 * Simulation.TICKS_PER_SECOND
+	_waits[place] = Simulation.minutes_to_ticks(minutes)
 
 
 ## Draws a request and its area for the empty [param place] from the game's seed, the place and
@@ -262,25 +260,21 @@ func _post(place: int, tick: int, told: Array[SimEvent]) -> Array[SimEvent]:
 		if _expedition.travel.is_beaten(area):
 			beaten.append(area)
 	var choices: Array[StringName] = []
-	var total: int = 0
+	var weights: PackedFloat32Array = []
 	for id: StringName in Content.request_ids():
 		var def: RequestDef = Content.request(id)
-		if _ids.has(id) or not _made(def.material):
+		if _ids.has(id):
+			continue
+		if def.material != &"" and Works.maker_of(_works, def.material) == &"":
 			continue
 		if def.kind == RequestDef.Kind.GUARDIAN and beaten.is_empty():
 			continue
 		choices.append(id)
-		total += def.weight
+		weights.append(def.weight)
 	if choices.is_empty() or open.is_empty():
-		_waits[place] = RETRY_MINUTES * 60 * Simulation.TICKS_PER_SECOND
+		_waits[place] = Simulation.minutes_to_ticks(RETRY_MINUTES)
 		return told
-	var roll: int = rng.next_int(1, total)
-	var chosen: StringName = choices[-1]
-	for id: StringName in choices:
-		roll -= Content.request(id).weight
-		if roll <= 0:
-			chosen = id
-			break
+	var chosen: StringName = choices[rng.weighted(weights)]
 	var areas: Array[StringName] = (
 		beaten if Content.request(chosen).kind == RequestDef.Kind.GUARDIAN else open
 	)
@@ -307,13 +301,3 @@ func _area_for(rng: SimRng, areas: Array[StringName]) -> StringName:
 	if others.is_empty() or rng.next_int(1, OWN_AREA_DENOMINATOR) <= OWN_AREA_NUMERATOR:
 		return here
 	return others[rng.next_int(0, others.size() - 1)]
-
-
-## True when [param material] is none, or a built workshop makes it.
-func _made(material: StringName) -> bool:
-	if material == &"":
-		return true
-	for id: StringName in Content.workshop_ids():
-		if Content.workshop(id).output == material and _works.level(id) > 0:
-			return true
-	return false

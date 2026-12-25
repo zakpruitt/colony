@@ -31,7 +31,7 @@ func key() -> StringName:
 
 ## How long it runs, in ticks.
 func ticks() -> int:
-	return game_minutes * 60 * Simulation.TICKS_PER_SECOND
+	return Simulation.minutes_to_ticks(game_minutes)
 
 
 ## One line per problem; empty when the draught is usable.
