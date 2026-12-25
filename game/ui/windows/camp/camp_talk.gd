@@ -18,7 +18,8 @@ extends Control
 ## the scene calls it only while the Camp is open; as the Camp opens ([method opened]) nothing
 ## is said for [constant OPEN_HUSH] seconds. Like the tales it stands inside the scene, which
 ## clips it, its bubble placed at its hero's seat as the scene stands it every frame it shows, so
-## it moves with the pan. Between lines a frame only counts down.
+## it moves with the pan; while that seat is out of view the bubble is hidden and its time runs on.
+## Between lines a frame only counts down.
 
 ## Seconds from one line's start to the next, least and most.
 const GAP: Vector2 = Vector2(14.0, 22.0)
@@ -79,6 +80,7 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 	for id: StringName in Content.camp_talk_ids():
 		_lines.append(Content.camp_talk(id))
 	bubble = SpeechBubble.new()
+	bubble.two_lines = true
 	bubble.visible = false
 	add_child(bubble)
 	next_in = _gap()
@@ -255,13 +257,16 @@ func _show(seat: int, text: String) -> void:
 	_place()
 
 
-## Stands the bubble over its speaker at the pan now, inside the scene.
+## Stands the bubble over its speaker at the pan now, inside the scene; hides it while the
+## speaker is out of view. [method SpeechBubble.advance] shows it again each frame.
 func _place() -> void:
 	if _seat < 0 or _seat >= _scene.figures.size() or _scene.figures[_seat] == null:
 		_hush()
 		return
 	var feet: Vector2 = _scene.place_of(CampScene.SEAT_SPOTS[_seat])
 	bubble.place(feet + Vector2(0.0, _rise), _scene.size)
+	if not CampTales.in_view(_scene, feet):
+		bubble.visible = false
 
 
 func _hush() -> void:

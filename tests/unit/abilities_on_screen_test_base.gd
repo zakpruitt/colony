@@ -70,11 +70,14 @@ func after_all() -> void:
 	super()
 
 
+## Each sprite's phase comes from how many were made before it, and a pose read twice a moment
+## apart is the same or not by that phase: start every test from the first.
 func before_each() -> void:
 	_heard.clear()
 	_hud = null
 	_at = 0
 	_owed = 0.0
+	CharacterSprite._created = 0
 	_build(Simulation.new(SEED))
 
 

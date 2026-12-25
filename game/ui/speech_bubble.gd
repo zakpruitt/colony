@@ -4,7 +4,8 @@ extends Control
 ## [code]edge[/code] border, with the line in [code]bone[/code] in the UI font
 ## ([UiText]), wrapped to [constant WIDTH] on at most [constant MOST_LINES] lines, and a tail
 ## ([member tail]) under it whose tip is at [method tip]. [SpeechBubbles] keeps a few, reuses them
-## and places them every frame.
+## and places them every frame. One asked to ([member two_lines]) takes two lines at most, as wide
+## as they must be.
 ##
 ## The line is measured and wrapped once, in [method start]; the panel is drawn again only when
 ## that happens. Placing it ([method place]) moves this control and its tail and draws nothing.
@@ -37,6 +38,9 @@ static var measures: int = 0
 var speaker: Variant
 ## The line, as given.
 var text: String = ""
+## True to say a line on two lines at most, whole, wider than [constant WIDTH] if it must be. Set it
+## before [method start].
+var two_lines: bool = false
 ## The sprite an id speaker had when it spoke, and its head above its position, in world pixels.
 var sprite: CharacterSprite
 var head: Vector2 = Vector2.ZERO
@@ -75,7 +79,7 @@ func start(who: Variant, line: String, seconds: float) -> void:
 	scale = Vector2.ONE * POP_STEPS[0]
 	if line != text or _lines.is_empty():
 		text = line
-		_lines = wrap_line(line)
+		_lines = in_two(line) if two_lines else wrap_line(line)
 		var widest: int = 0
 		for each: String in _lines:
 			widest = maxi(widest, _width(each))
@@ -180,6 +184,24 @@ static func wrap_line(line: String) -> PackedStringArray:
 		var last: int = wrapped.size() - 1
 		wrapped[last] = _fitting(wrapped[last], WIDTH - _width(MORE)).strip_edges() + MORE
 	return wrapped
+
+
+## [param line] whole: as [method wrap_line] breaks it when that is two lines or fewer, else in two
+## broken where the wider is narrowest.
+static func in_two(line: String) -> PackedStringArray:
+	var best: PackedStringArray = wrap_line(line)
+	if best.size() <= 2:
+		return best
+	var words: PackedStringArray = line.split(" ", false)
+	var narrowest: int = 0
+	for cut: int in range(1, words.size()):
+		var over: String = " ".join(words.slice(0, cut))
+		var under: String = " ".join(words.slice(cut))
+		var wide: int = maxi(_width(over), _width(under))
+		if narrowest == 0 or wide < narrowest:
+			narrowest = wide
+			best = PackedStringArray([over, under])
+	return best
 
 
 ## How wide [param words] are in the UI font: every measurement a bubble makes.

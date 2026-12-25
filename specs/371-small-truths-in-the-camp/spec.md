@@ -1,9 +1,9 @@
 # 371 — Small truths in the Camp
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 263, 338, 354
-- **Pull request:** —
+- **Pull request:** [#369](https://github.com/zakpruitt/colony/pull/369)
 
 ## Intent
 
