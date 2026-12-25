@@ -87,6 +87,28 @@ func takes(ability_id: StringName) -> bool:
 	return _taking.has(ability_id)
 
 
+## [param ability_id] as fighter [param id] holds it: a hero's with the augments it held as the
+## fight began (as it stands, for one not read then), anyone else's as the data has it; null for
+## no ability.
+func held_by(id: int, ability_id: StringName) -> AbilityDef:
+	var ability: AbilityDef = Content.ability(ability_id)
+	var hero: Hero = _world.simulation.party.hero(id) if id < Expedition.FIRST_MONSTER_ID else null
+	if ability == null or hero == null:
+		return ability
+	if not _taken.has(id):
+		_taken[id] = hero.talents()
+	if not _held.has(id):
+		_held[id] = {}
+	var held: Dictionary = _held[id]
+	if not held.has(ability_id):
+		var augments: Array[StringName] = []
+		for each: AugmentDef in ability.augments:
+			if _taken[id].has(AbilityTree.node_of(ability_id, each.id)):
+				augments.append(each.id)
+		held[ability_id] = ability.augmented(augments)
+	return held[ability_id]
+
+
 ## Puts [param made] in the place of its class's drawer, the one there freed: a test's stand-in.
 func put(made: ClassDrawer) -> void:
 	var old: ClassDrawer = _drawers.get(made.class_id(), null)
@@ -167,7 +189,7 @@ func _tell_use(event: SimEvent) -> void:
 		_sparks.throw(event.source_id, event.ability_id)
 	if not _world.may_animate(event):
 		return
-	var ability: AbilityDef = _held_by(event.source_id, event.ability_id)
+	var ability: AbilityDef = held_by(event.source_id, event.ability_id)
 	if ability == null:
 		return
 	if used:
@@ -175,26 +197,6 @@ func _tell_use(event: SimEvent) -> void:
 	else:
 		_sparks.gather(taking, event, ability)
 		taking._started(event, ability)
-
-
-## [param ability_id] as fighter [param id] holds it: a hero's with the augments it held as the
-## fight began (as it stands, for one not read then), anyone else's as the data has it.
-func _held_by(id: int, ability_id: StringName) -> AbilityDef:
-	var ability: AbilityDef = Content.ability(ability_id)
-	var hero: Hero = _world.simulation.party.hero(id) if id < Expedition.FIRST_MONSTER_ID else null
-	if ability == null or hero == null:
-		return ability
-	if not _taken.has(id):
-		_taken[id] = hero.talents()
-	var held: Dictionary = _held.get(id, {})
-	if not held.has(ability_id):
-		var augments: Array[StringName] = []
-		for each: AugmentDef in ability.augments:
-			if _taken[id].has(AbilityTree.node_of(ability_id, each.id)):
-				augments.append(each.id)
-		held[ability_id] = ability.augmented(augments)
-		_held[id] = held
-	return held[ability_id]
 
 
 func _lose(id: int) -> void:

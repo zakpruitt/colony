@@ -273,7 +273,7 @@ static func _coin_cut() -> AtlasTexture:
 	if _coin == null:
 		_coin = AtlasTexture.new()
 		_coin.atlas = HeroLooksMarks.coin_picture()
-		_coin.region = Rect2(HeroLooksMarks.COIN_INSET, Vector2(11, 11))
+		_coin.region = Rect2(HeroLooksMarks.COIN_INSET, HeroLooksMarks.COIN_SIZE)
 	return _coin
 
 

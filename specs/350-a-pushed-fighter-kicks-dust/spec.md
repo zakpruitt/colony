@@ -1,9 +1,9 @@
 # 350 — A pushed fighter kicks dust
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 349
-- **Pull request:** —
+- **Pull request:** [#350](https://github.com/zakpruitt/colony/pull/350)
 
 ## Intent
 

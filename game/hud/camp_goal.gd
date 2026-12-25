@@ -72,7 +72,7 @@ static func _price(simulation: Simulation, id: StringName) -> int:
 		var may: bool = simulation.expedition.travel.is_open(shop.opened_by)
 		return shop.level_gold[built] if may and built < shop.levels() else 0
 	var work: GreatWorkDef = Content.great_work(id)
-	var maker: WorkshopDef = _maker(work.material)
+	var maker: WorkshopDef = GreatWorkPanel.maker(work)
 	var made: bool = maker != null and simulation.works.level(maker.id) > 0
 	return work.stage_prices[built] if made and built < work.stages() else 0
 
@@ -83,14 +83,6 @@ static func _held(simulation: Simulation, id: StringName) -> int:
 	return simulation.works.material(Content.great_work(id).material)
 
 
-## The workshop that makes [param material], or null.
-static func _maker(material: StringName) -> WorkshopDef:
-	for id: StringName in Content.workshop_ids():
-		if Content.workshop(id).output == material:
-			return Content.workshop(id)
-	return null
-
-
 static func _goal(simulation: Simulation, id: StringName) -> Goals.Goal:
 	var built: int = _built(simulation, id)
 	var held: float = share(simulation, id)
@@ -98,14 +90,14 @@ static func _goal(simulation: Simulation, id: StringName) -> Goals.Goal:
 	var work: GreatWorkDef = Content.great_work(id)
 	var called: String = shop.display_name if shop != null else work.display_name
 	var part: String = shop.level_names[built] if shop != null else work.stage_names[built]
-	var paid_in: String = "gold" if shop != null else Content.material(work.material).plural
+	var paid_in: StringName = TradeDef.GOLD if shop != null else work.material
 	var first: bool = shop != null and built == 0
 	var goal := Goals.Goal.new(
 		"build/%s/%d" % [id, built + 1],
 		Goals.Kind.CAMP,
 		"Build the %s" % called if first else "%s: %s" % [called, part],
 		-1.0 if held >= 1.0 else held,
-		"%s %s" % [UiFormat.group_thousands(_price(simulation, id)), paid_in],
+		TradeWords.amount(paid_in, _price(simulation, id)),
 		_hint(work, held >= 1.0)
 	)
 	goal.work = id
@@ -119,7 +111,7 @@ static func _hint(work: GreatWorkDef, payable: bool) -> String:
 		return "The colony has what it costs: build it at the Camp (%s)." % _key()
 	if work == null:
 		return "Built at the Camp (%s) once the party has the gold." % _key()
-	var maker: WorkshopDef = _maker(work.material)
+	var maker: WorkshopDef = GreatWorkPanel.maker(work)
 	return (
 		"The %s at the Camp (%s) makes %s."
 		% [maker.display_name, _key(), Content.material(work.material).plural]
