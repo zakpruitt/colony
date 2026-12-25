@@ -56,6 +56,10 @@ description: For the lead session - spawn an implementer lane for an approved Co
 - **After every merge, look at CI on `dev`** (`gh run list --branch dev --limit 1`), not only at the pull
   request's own run: two green pull requests can still be red together. When you run the check in a shell
   pipeline, use `set -o pipefail`, or a failure is hidden by `| tail`.
+- **A second green pull request is green against the `dev` it last ran on.** Before merging one whose CI
+  finished before another merge, ask whether the two share a class (a constant moved, a function renamed,
+  a helper both draw with). If they do, `gh pr update-branch <n>` and wait for its CI again: two merged a
+  minute apart once left `dev` not compiling, one having moved a constant the other still read.
 - **CI fails but the lane's local check passed.** The difference is the bug: Linux against Windows (path case,
   line endings), or something untracked on the lane's disk. Fix the cause, never the check.
 - **A lane reports a judgement call that changes what the game does**, however slightly: it is Zak's, not

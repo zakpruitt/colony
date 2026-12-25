@@ -93,6 +93,9 @@ request names the commit that holds the hash.
   Godot processes at once (about three minutes in eight on Zak's machine, and about 6 GB of memory between
   them): run it when you change something many tests stand on, not after every edit, and not beside
   another lane's screenshots.
+- `check --skip=tests` still runs the `tools` step's simulation runs: 25 minutes with other lanes at work. A
+  spec that leaves `sim/`, `data/` and `tools/` alone and leaves the suite to CI can run
+  `check --skip=tests,tools`, as CI runs both; say so in the report.
 - `gdformat` turns a call whose argument is an array broken over lines into a parenthesised chain
   (`world . listeners . hear(`): put the array in a typed local first and pass that.
 - `gdlint` allows 100 characters per line. A doc comment copied word for word from the spec's **Interfaces**
@@ -145,9 +148,10 @@ request names the commit that holds the hash.
 3. If you learned something a future lane would trip over, add it to the relevant skill or the guide of that part of the game
    (`docs/guides/`; `CLAUDE.md` only for a rule every lane needs) as a
    separate `docs(harness): …` commit.
-4. `git fetch origin && git rebase origin/dev`, then the one full `python tools/dev.py check` (it imports the
-   project first, so scripts the rebase brought are seen). It must end `check: PASS`, and its test count
-   must be `dev`'s plus yours: a lower count means a stale import cache, not fewer tests. Then
+4. `git fetch origin && git rebase origin/dev`, then the one full `python tools/dev.py check` (or
+   `--skip=tests,tools` where section 4 allows it; either imports the project first, so scripts the rebase
+   brought are seen). It must end `check: PASS`, and a full check's test count must be `dev`'s plus
+   yours: a lower count means a stale import cache, not fewer tests. Then
    `git push -u origin spec/NNN-slug`.
 5. Open the pull request with `gh pr create --base dev`. Title: `feat(<area>): <what the spec delivers>` (it
    becomes the one squashed commit for the feature). Body: a link to the spec, then a table of requirement →

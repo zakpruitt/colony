@@ -1,9 +1,9 @@
 # 338 — Sending a hero, on one page
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 254, 267, 329
-- **Pull request:** —
+- **Pull request:** [#342](https://github.com/zakpruitt/colony/pull/342)
 
 ## Intent
 

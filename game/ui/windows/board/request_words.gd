@@ -3,6 +3,8 @@ extends RefCounted
 ## The one place a request of the notice board ([Requests], [RequestDef]) is worded: on its note
 ## ([BoardNote]), on the board in the camp ([CampBoard]) and in the journal.
 
+## What stands before the drawn pay on a note.
+const PAYS: String = "Pays"
 ## A request taken down: what its button's tip says.
 const TAKE_DOWN_TIP: String = "Nothing is paid. The place stays empty for %s."
 
@@ -29,15 +31,6 @@ static func asks(request: RequestDef, area: StringName) -> String:
 	if area == &"":
 		return said
 	return "%s in %s" % [said, ResourceIcon.in_sentence(area)]
-
-
-## What [param request] pays when [param gold] is its gold now: [code]Pays 1,240 gold and 3
-## tonics[/code], or [code]Pays 1,240 gold[/code] for one with no material.
-static func pays(request: RequestDef, gold: int) -> String:
-	var said: String = "Pays %s gold" % UiFormat.group_thousands(gold)
-	if request.material == &"":
-		return said
-	return "%s and %s" % [said, material_part(request)]
 
 
 ## [param request]'s material and its count, in a sentence: [code]3 tonics[/code]; "" for none.

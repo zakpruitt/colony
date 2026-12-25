@@ -24,7 +24,10 @@ it refreshes. A player sees no difference.
   and the pull request says so.
 - **R3. The Tally keeps what it made.** An ability line's two labels and its bar are kept when the line
   is made; a refresh and `TallyText` read them, and neither searches the line with `find_children`.
-- **R4. Nothing the game does changes.** Every recorded state hash stands unedited, and the tests of
+- **R4. The area at an index is asked, too.** `tally_window.gd` (on `AREA_CHANGED`) writes out "the id
+  of the area at this index"; it asks `AreaNews.area_at`, as the frame does. (The away replay's copy
+  stays: a file under `game/save/` does not reach into the HUD for it.)
+- **R5. Nothing the game does changes.** Every recorded state hash stands unedited, and the tests of
   the map, the talents and the Tally pass, changed only where they call a name whose arguments this
   spec changes; the pull request lists each.
 
@@ -43,7 +46,7 @@ static func points_at(level_number: int) -> int
 kills, part way through a rank, on a rank's first kill and at the top rank, and is seen to pass on the
 unchanged code through the map's own sum first (the fills must not move). R2 and R3 are read from the
 code by the reviewer; R3 also asserts a refresh of the Tally leaves the same words and bars as before.
-This spec changes nothing the game does: the older tests named in R4 are run on the unchanged code
+This spec changes nothing the game does: the older tests named in R5 are run on the unchanged code
 first and seen to pass.
 
 ## Out of scope

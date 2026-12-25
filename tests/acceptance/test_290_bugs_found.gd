@@ -123,14 +123,14 @@ func test_r3_a_note_says_what_handing_it_in_pays_now() -> void:
 		sim.requests.restore(place, request.id, MOSSY, request.count, 0)
 	var board: BoardTab = (await _camp_on(main, ShopWindow.Page.REQUESTS)).board
 	var before: int = sim.requests.gold_at(0)
-	assert_eq(board.notes[0].pays.text, RequestWords.pays(request, before), "setup: as posted")
+	assert_eq(board.notes[0].pay_gold.text, UiFormat.group_thousands(before), "setup: as posted")
 	# The party holds a deeper stage with the tab open, standing where it was: it pays more now.
 	sim.expedition.last_stable_depth = 6
 	assert_gt(sim.requests.gold_at(0), before, "setup: it pays more now")
 	_frame(main, 0, BoardTab.READ_EVERY)
 	assert_eq(
-		board.notes[0].pays.text,
-		RequestWords.pays(request, sim.requests.gold_at(0)),
+		board.notes[0].pay_gold.text,
+		UiFormat.group_thousands(sim.requests.gold_at(0)),
 		"the note says so"
 	)
 	var worded: int = board.worded

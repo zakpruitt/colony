@@ -136,7 +136,8 @@ func test_r1_the_camp() -> void:
 	shop = await _camp_on(main, ShopWindow.Page.HEROES)
 	var card: RosterCard = bench_card(shop.heroes, RANGER_ID)
 	assert_string_ends_with(card.trip_label.text.replace("\n", " "), "back in " + LEFT_WORDS)
-	assert_has(shop.campsite.names.map(func(l: Label) -> String: return l.text), LEFT_WORDS)
+	var pennant: Control = shop.campsite.figure_boxes[0]
+	assert_eq(_camp_tip(main, pennant)[1], "Gathering in the Claypits. Back in %s." % LEFT_WORDS)
 	shop = await _camp_on(main, ShopWindow.Page.REQUESTS)
 	assert_eq(shop.trader.time_label.text, "Leaves in " + LEFT_WORDS, "the trader")
 	assert_eq(_camp_tip(main, shop.campsite.trader.box)[1], "Leaves in " + LEFT_WORDS)

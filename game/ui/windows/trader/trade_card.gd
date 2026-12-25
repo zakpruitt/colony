@@ -1,25 +1,35 @@
 class_name TradeCard
 extends PanelContainer
 ## One offer of the trader's on the Camp's Requests tab ([TraderTab]), read as a recipe: what he
-## wants [code]>[/code] what he gives, each with its icon, and under it what the colony holds of
-## what he wants, and [member button]. Taken, it has
-## a tick for the button and its words are dim; with no offer it says only [constant NONE].
+## wants [code]>[/code] what he gives, each with its icon, and under it a thin bar and what the
+## colony holds of what he wants ([code]29 / 90[/code]), and [member button]. The bar is full and
+## gold once the offer can be paid. Taken, it has a tick for the button, what is held in words for
+## the bar, and its words are dim; with no offer it says only [constant NONE].
 
 signal clicked
 
 const TRADE: String = "Trade"
 const NONE: String = "Nothing more this time"
 const TAKEN: String = "Traded"
+const ARROW: String = ">"
 const PAD: int = 6
+## UI pixels between the pieces of the recipe.
+const RECIPE_GAP: int = 5
 ## UI pixels down a card.
 const TALL: float = 51.0
 ## UI pixels across the room of an icon, and its height.
 const ICON_ROOM: Vector2 = Vector2(16, 18)
 const BUTTON_WIDE: float = 60.0
+## UI pixels between the bar, its count and the button.
+const FOOT_GAP: int = 6
+## The fewest UI pixels the bar keeps: numbers that would leave it less are told short.
+const BAR_LEAST: float = 20.0
 
 var wants: Label
 var wants_held: Label
 var gives: Label
+## How much of what he wants is held.
+var bar: UiBar
 var button: UiButton
 var done_label: Label
 var none_label: Label
@@ -41,14 +51,20 @@ func _init() -> void:
 	var recipe: HBoxContainer = _line("Recipe")
 	_wants_icon = _icon(recipe)
 	wants = _words(recipe, WindowText.label("Wants", "", UiColours.BONE, true))
-	_words(recipe, WindowText.label("Arrow", ">", UiColours.SOFT))
+	_words(recipe, WindowText.label("Arrow", ARROW, UiColours.SOFT))
 	_gives_icon = _icon(recipe)
 	gives = _words(recipe, WindowText.label("Gives", "", UiColours.BONE, true))
 	var foot: HBoxContainer = _line("Foot")
 	foot.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	foot.custom_minimum_size.y = UiTheme.BUTTON_HEIGHT  # as tall with no button
+	foot.add_theme_constant_override(&"separation", FOOT_GAP)
+	bar = UiBar.new()
+	bar.track = UiColours.FILL
+	bar.thin = true
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(bar)
 	wants_held = _words(foot, WindowText.label("WantsHeld", "", UiColours.SOFT))
-	wants_held.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	done_label = _words(foot, WindowText.label("Done", TAKEN, UiColours.SOFT))
 	_tick = CheckMark.new()
 	_tick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -80,16 +96,21 @@ func show_offer(def: TradeDef, trader: Trader, place: int) -> void:
 	var has: int = trader.held(def.wants)
 	_picture(_wants_icon, def.wants, taken)
 	_picture(_gives_icon, def.gives, taken)
-	WindowText.set_text(wants, TradeWords.amount(def.wants, asked))
-	WindowText.set_text(gives, TradeWords.amount(def.gives, trader.gives_of(def.id)))
+	_word_recipe(def, asked, trader.gives_of(def.id))
 	for label: Label in [wants, gives]:
 		WindowText.set_colour(label, UiColours.FAINT if taken else UiColours.BONE)
-	var short: int = asked - has
-	if short > 0 and not taken:
-		WindowText.set_text(wants_held, "You have %s, %s short" % [_count(has), _count(short)])
-	else:
-		WindowText.set_text(wants_held, "You have %s" % _count(has))
 	var can: bool = trader.can_trade(place)
+	bar.visible = not taken
+	bar.fill = UiColours.GOLD if can else TradeWords.light_of(def.wants)
+	bar.fraction = clampf(float(has) / maxi(asked, 1), 0.0, 1.0)
+	var held: String = TradeWords.held(has, asked, taken)
+	var room: float = _room() - BUTTON_WIDE - 2 * FOOT_GAP - BAR_LEAST
+	if not taken and UiText.width(held) > room:
+		held = TradeWords.held_short(has, asked)
+	WindowText.set_text(wants_held, held)
+	WindowText.set_colour(wants_held, UiColours.SOFT if taken else UiColours.BONE)
+	# With no bar to push it, the words themselves keep the tick at the card's right.
+	wants_held.size_flags_horizontal = Control.SIZE_EXPAND_FILL if taken else Control.SIZE_FILL
 	button.visible = not taken
 	button.disabled = not can
 	button.offers = can
@@ -97,8 +118,23 @@ func show_offer(def: TradeDef, trader: Trader, place: int) -> void:
 	_tick.visible = taken
 
 
-static func _count(value: int) -> String:
-	return UiFormat.group_thousands(value)
+## UI pixels across a line of the card. Asked of its holder, which has its width before the first
+## layout gives the card one.
+func _room() -> float:
+	return get_parent_control().custom_minimum_size.x - 2 * PAD
+
+
+## Says that [param asked] of what [param def] wants buys [param given] of what it gives: both
+## short when the line has no room for them in full.
+func _word_recipe(def: TradeDef, asked: int, given: int) -> void:
+	var paid: String = TradeWords.amount(def.wants, asked)
+	var got: String = TradeWords.amount(def.gives, given)
+	var line: float = 2 * ICON_ROOM.x + 4 * RECIPE_GAP + UiText.width(ARROW)
+	if line + UiText.width(paid, true) + UiText.width(got, true) > _room():
+		paid = TradeWords.amount_short(def.wants, asked, true)
+		got = TradeWords.amount_short(def.gives, given, false)
+	WindowText.set_text(wants, paid)
+	WindowText.set_text(gives, got)
 
 
 static func _picture(rect: TextureRect, thing: StringName, dim: bool) -> void:
@@ -118,7 +154,7 @@ func _line(line_name: String) -> HBoxContainer:
 	var made := HBoxContainer.new()
 	made.name = line_name
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	made.add_theme_constant_override(&"separation", 5)
+	made.add_theme_constant_override(&"separation", RECIPE_GAP)
 	_body.add_child(made)
 	return made
 

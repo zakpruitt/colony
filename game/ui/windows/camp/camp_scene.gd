@@ -19,12 +19,11 @@ extends Control
 ## level and where it is; clicking it says [signal hero_picked]. Nothing else takes the mouse.
 ##
 ## A benched hero out gathering ([Gathering]) keeps its seat but no figure stands there: a pennant
-## does ([CampMark]), with the real time until it is back under it in [code]soft[/code] in place of
-## its name. One back stands at its seat again with a sack at its feet, and what it brought under it
-## in [code]gold[/code]. Their tips say where it is and when it is back, or what it brought and,
-## under that, its trip's tale, which it also says in a bubble over its head ([member tales]). The
-## words under a seat change only when they would read otherwise, once a real minute while a trip
-## runs.
+## does ([CampMark]), with its trip's bar ([CampBars]) and no words under it: its tip says how long
+## it has left. One back stands at its seat again with a sack at its feet, and what it brought under
+## it in [code]gold[/code]. Their tips say where it is and when it is back, or what it brought and,
+## under that, its trip's tale, which it also says in a bubble over its head ([member tales]).
+## The words under a seat change only when they would read otherwise.
 ##
 ## The camp reaches [member reach] sprite pixels right of the fire; the cliff is its left end.
 ## When it reaches past the view, the view looks along it from [member pan] (0: the fire in the
@@ -108,7 +107,7 @@ var tents: Array[Sprite2D] = []
 var bedrolls: Array[Sprite2D] = []
 var logs: Sprite2D
 var flame: Sprite2D
-## Under each seat, its hero's class name; over each, the box that answers the mouse.
+## Under each seat, its hero's class name, or its haul; over each, the box that answers the mouse.
 var names: Array[Label] = []
 var figure_boxes: Array[Control] = []
 ## The pennant standing at each seat whose hero is out, by seat; null where there is none.
@@ -325,13 +324,8 @@ func refresh() -> void:
 		_place_all()
 	_trip_seen.begin()
 	for id: int in seated:
-		match _trip_state(id):
-			Gathering.State.OUT:
-				_trip_seen.see(UiFormat.minutes_up(TripPanel.seconds_left(_simulation, id)))
-			Gathering.State.BACK:
-				_trip_seen.see(_simulation.gathering.haul_of(id))
-			_:
-				_trip_seen.see(-1)
+		var back: bool = _trip_state(id) == Gathering.State.BACK
+		_trip_seen.see(_simulation.gathering.haul_of(id) if back else -1)
 	if _trip_seen.changed():
 		_place_all()
 	bars.refresh()
@@ -661,16 +655,14 @@ func _on_arrow(side: int) -> void:
 	looking.ease_to(looking.goal() + side * CampPan.ARROW_STEP)
 
 
-## Words the name under seat [param seat]: its hero's class in its colour, the time until it is
-## back in [code]soft[/code] while it is out, or what it brought in [code]gold[/code] once back.
+## Words the name under seat [param seat]: its hero's class in its colour, nothing while it is out,
+## or what it brought in [code]gold[/code] once back.
 func _word_name(seat: int) -> void:
 	wordings += 1
 	var hero: Hero = hero_at(seat)
 	match _trip_state(hero.id):
 		Gathering.State.OUT:
-			var left: float = TripPanel.seconds_left(_simulation, hero.id)
-			WindowText.set_text(names[seat], UiFormat.duration(left, true))
-			WindowText.set_colour(names[seat], UiColours.SOFT)
+			WindowText.set_text(names[seat], "")
 		Gathering.State.BACK:
 			WindowText.set_text(names[seat], TripTale.haul_text(_simulation, hero.id))
 			WindowText.set_colour(names[seat], UiColours.GOLD)
