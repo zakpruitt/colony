@@ -439,7 +439,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `Goals` reads the simulation again on a change of what a goal is worded from, never on the tick
   (a countdown's bar is moved in place and its row told by `Goals.progressed`), `Journal` says
   `ticker_changed` only when the ticker's line or colour is another, and a closed `ShopWindow`
-  counts what the gold can buy only when the gold, the ranks or the roster change (`counted`).
+  sums its tag only when the simulation has stepped, and on the frame it closes (`counted`).
   A piece that lays itself out as a word changes asks `FrameInk.of(words, bold)` for a line's
   width (`game/ui/frame/frame_ink.gd`): measured once and kept, as `UiText.width` is a call a
   character; `PlacePanel` sizes its buttons only when a word on one changes.
@@ -620,7 +620,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   underlined tabs (`CampTabs`: the buttons, each with its picture from `CampIcons`, their tags, and at the row's
   right end the round's button, `CampRoundButton`). The Upgrades and Buildings tabs (`upgrades_scroll`, `colony_scroll`) hold their rows
   in two columns of `ShopRow.WIDTH` with `COLUMN_GAP` between, down the left column first, so the
-  number keys keep shop order (`1` the top left). Under either shelf stands one foot, outside what
+  number keys keep shop order (`1` the top left). Only the shelf that shows is brought up to date each
+  frame; the other's rows run their glints on, and are right in the frame they come into view.
+  Under either shelf stands one foot, outside what
   scrolls, the `AutoBuySwitch` and its sentence. `ShopWindow._fit` sizes everything: the scene is
   as tall as the room under the window's default place leaves once the tab row, `ROWS_SHOWN` rows,
   the foot and the Works tab's row of tiles (`STRIP_TALL`) have theirs, between `CampScene.LEAST_TALL` and `MOST_TALL`; every tab takes the room
@@ -642,11 +644,11 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `works_waiting()` (the works that wait). `CampWaits` (`ShopWindow.waits`) counts those and the
   board's. `CampWaits.work_waits` alone says whether a work waits, for the count and for its tile
   (`CampReadings`), so a tile is gold exactly when it is counted: a workshop that can be built, or is `idle` and
-  `can_queue`, a draught to pour, a great work that `can_raise`. They are counted as `setup` ends, on
-  the frame after the Camp's own listener hears an event that can move them (a trip ended or collected, a
-  batch queued or fired, a level built, a stage raised, a recruit or a purchase, a gain of a resource a
-  batch takes), and as the gold for a first level comes or goes, which has no event; never on a
-  still frame; with no world, every frame. While the Camp is open `CampTabs` (`tabs`) shows each
+  `can_queue`, a draught to pour, a great work that `can_raise`. Nothing they
+  read moves but in a step, so `CampWaits.refresh`, called every frame, counts all three when
+  `Simulation.tick` is not the one it last counted at, whatever events were told, and asks nothing on
+  any other frame. The closed window's tag is summed on the same fact, and on the frame the window closes
+  (pets and the trader are seen while it is open). While the Camp is open `CampTabs` (`tabs`) shows each
   tab's own count on a `UiBadge` at its button's top right, but for the tab showing. The fourth page, `Pets`, is a `PetsTab` in `pets_scroll` (below, "Pets at
   Camp"); the fifth, `Works`, a `WorksTab` in `works_scroll` (below, "The Works tab").
 - **The living camp** (spec 251, `game/ui/windows/camp/`): `CampScene` is the Camp window's scene,
@@ -1202,7 +1204,9 @@ loads on either with the same progress.
   every great work in `Content.great_work_ids()` order once `GreatWorkPanel.seen` (its maker, the
   workshop whose `output` is its material, is built). A new work needs a
   name in `CampReadings.NAMES` and a part of `camp_icons.px` named for its id. As the
-  tab shows (`opening`, from `ShopWindow.set_page` and `_shown`, given `CampWaits`, which counts first if stale)
+  tab shows (`opening`, from `ShopWindow._come_into_view`, which a tab
+  chosen in the open window and the window opened on it both run; given `CampWaits`, which counts first
+  if a step has passed)
   it chooses the first work that waits, else the one it last showed, else the first open workshop,
   else the first; `ShopWindow.show_work` shows it on a given work (the scene's kiln and Beacon).
   There is one panel a work, built once, only the chosen one visible and the only one
@@ -1246,7 +1250,7 @@ loads on either with the same progress.
   workshops and the great works once `offered`; its panel (`DraughtsPanel`) words through a
   `ShownValues` (the time at a real minute's grain) and asks `Draughts.pour` once a tick; with one
   running a press first arms its button (`OVER`) for `ARM_SECONDS`. `ShopWindow`'s listener hears
-  `DRAUGHT_POURED` and `DRAUGHT_SPENT` (what waits is stale) and hands a pour to the panel to glint
+  `DRAUGHT_POURED` and `DRAUGHT_SPENT` (what a request pays may have moved) and hands a pour to the panel to glint
   and roll. `CampWaits` counts a draught that `waits` as one more work, and the tab opens on the
   first work it counts. On the place plate the running draught is a frame piece, `DraughtMark`
   (`game/ui/frame/`): `Hud` adds its `room()` to the note's room the plate keeps and hands it to

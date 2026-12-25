@@ -339,24 +339,19 @@ func test_r4_it_follows_the_simulation_and_is_cheap() -> void:
 	main.ui.windows.close_window(ShopWindow.ID)
 	_frame(main, 0)
 	spy.asked = 0
-	# An event that can move a count: asked, and counted.
+	# A step can move a count: asked, and counted.
 	_clay(sim, true)
-	var event := SimEvent.new(SimEvent.Kind.BATCH_FIRED, sim.tick, 0, -1, 10)
-	sim._events.append(event)
-	_frame(main, 0)
-	assert_gt(spy.asked, 0, "a batch fired: the works asked")
+	_frame(main, 1)
+	assert_gt(spy.asked, 0, "a step: the works asked")
 	assert_gt(shop.waits.counted, counted, "and what waits worked out")
 	assert_eq(shop.works_waiting(), 1, "the idle kiln counted")
 	assert_eq(shop.badge(), _counted_before(shop, sim) + 2, "on the button")
-	# A clay gained is heard too.
+	# So it goes with the clay, and comes with it.
 	_clay(sim, false)
-	sim._events.append(SimEvent.new(SimEvent.Kind.BATCH_QUEUED, sim.tick, 0, -1, 0))
-	_frame(main, 0)
+	_frame(main, 1)
 	assert_eq(shop.works_waiting(), 0, "(short of clay)")
 	_clay(sim, true)
-	var clay: int = Content.resource_ids().find(CLAY)
-	sim._events.append(SimEvent.new(SimEvent.Kind.RESOURCE_GAINED, sim.tick, -1, clay, 400))
-	_frame(main, 0)
+	_frame(main, 1)
 	assert_eq(shop.works_waiting(), 1, "clay gained: counted")
 	main.free()
 

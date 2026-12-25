@@ -70,15 +70,18 @@ func test_r2_marker_when_affordable() -> void:
 	if marker == null:
 		return
 	_sim.party.gold = 0
+	_sim.step()
 	_advance(0.016)
 	assert_eq(_hud.shop.affordable_count(), 0)
 	assert_false(marker.is_visible_in_tree(), "no marker with nothing affordable")
 
 	var cheapest: int = mini(_price(MEDICINE), _price(BLADES))
 	_sim.party.gold = cheapest - 1
+	_sim.step()
 	_advance(0.016)
 	assert_false(marker.is_visible_in_tree(), "none just below a price")
 	_sim.party.gold = _price(MEDICINE)  # 25: field medicine and quick march
+	_sim.step()
 	_advance(0.016)
 	assert_eq(_hud.shop.affordable_count(), 2, "two upgrades cost 25")
 	assert_true(marker.is_visible_in_tree(), "the marker shows when gold reaches a price")
@@ -92,6 +95,7 @@ func test_r2_marker_when_affordable() -> void:
 	assert_true(marker.get_global_rect().intersects(shop_button), "on the Shop button")
 
 	_sim.party.gold = 10_000
+	_sim.step()
 	_advance(0.016)
 	assert_eq(marker.count, 5, "every upgrade")
 	_hud.shop.open()
@@ -101,6 +105,7 @@ func test_r2_marker_when_affordable() -> void:
 	_advance(0.016)
 	assert_true(marker.is_visible_in_tree(), "back once it closes")
 	_sim.party.gold = 0
+	_sim.step()
 	_advance(0.016)
 	assert_false(marker.is_visible_in_tree(), "gone when gold falls short")
 

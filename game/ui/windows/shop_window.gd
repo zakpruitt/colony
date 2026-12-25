@@ -34,8 +34,9 @@ extends WindowContent
 ## the front window on its Upgrades or Buildings tab (the window keys hear them); [kbd]Q[/kbd] and
 ## [kbd]E[/kbd] change tab, and [kbd]Esc[/kbd] drops a choice of swap or closes the sending panel
 ## on the Heroes tab (else it closes the window), while the Camp is in front. While it is
-## closed, it words nothing: its rows only run their glints on, and are brought up to date as it
-## opens; its tag on the bar's Camp button counts the upgrades the party can pay for, on either
+## closed, it words nothing. A shelf out of sight only runs its rows' glints on, and is brought up
+## to date as it comes into view. The tag on the bar's Camp button, summed again when the simulation
+## has stepped and as the window closes, counts the upgrades the party can pay for, on either
 ## shelf, the classes it can recruit, the pets found since the Pets tab last showed and what
 ## waits at the camp ([method WindowContent._show_badge]), as [member waits] counts it: each hero
 ## back with a haul, each work with something to do and each request done. Each tab's own share of
@@ -112,8 +113,8 @@ var auto_buy_button: AutoBuySwitch
 var auto_buy_caption: Label
 ## The tooltips of the rows, given by [method add_tips]; null until then.
 var tip: UiTip
-## How many times the tag's count was worked out from the simulation: a frame where nothing it
-## counts changed adds none.
+## How many times the closed window's tag was summed: a frame with no step of the simulation adds
+## none, but for the one the window closes on.
 var counted: int = 0
 ## What waits at the fire, the works and the board.
 var waits := CampWaits.new()
@@ -149,8 +150,8 @@ var _asks := ShopAsks.new()
 ## A switch asked for that the simulation has not applied yet (it applies on the next tick):
 ## 1 on, 0 off, -1 none.
 var _asked_auto_buy: int = -1
-## What the tag's count was last worked out from.
-var _counted_from: ShownValues = ShownValues.new()
+## The simulation's tick when the closed window's tag was last summed; -1 before the first.
+var _summed_at: int = -1
 ## Seconds a row may still be glinting or rolling while the window is closed: the rows are run
 ## on only until then.
 var _lively: float = 0.0
@@ -182,7 +183,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	campsite.pets.picked.connect(set_page.bind(Page.PETS))
 	campsite.board.picked.connect(set_page.bind(Page.REQUESTS))
 	campsite.trader.picked.connect(set_page.bind(Page.REQUESTS))
-	waits.setup(simulation, world != null)
+	waits.setup(simulation)
 	add_child(tabs)
 	tabs.setup(simulation)
 	tabs.picked.connect(_on_tab_pressed)
@@ -213,12 +214,7 @@ func setup(simulation: Simulation, world: World) -> void:
 			SimEvent.Kind.UPGRADE_BOUGHT,
 			SimEvent.Kind.BATCH_FIRED,
 			SimEvent.Kind.WORKSHOP_BUILT,
-			SimEvent.Kind.BATCH_QUEUED,
 			SimEvent.Kind.GREAT_WORK_RAISED,
-			SimEvent.Kind.TRIP_ENDED,
-			SimEvent.Kind.TRIP_COLLECTED,
-			SimEvent.Kind.RESOURCE_GAINED,
-			SimEvent.Kind.HERO_RECRUITED,
 			SimEvent.Kind.PARTY_WIPED,
 			SimEvent.Kind.DRAUGHT_POURED,
 			SimEvent.Kind.DRAUGHT_SPENT,
@@ -367,8 +363,9 @@ func _card_of(row: ShopRow) -> UiTip.Card:
 	return row.card(_simulation)
 
 
-## Brings every row up to date with the simulation while the shop is open, runs the flashes, and
-## tells the bar its tag. Called every frame by the HUD; tests call it.
+## Brings what shows up to date with the simulation while the shop is open (of the rows, the
+## shelf's that shows), runs every row's flashes, and tells the bar its tag. Called every frame by
+## the HUD; tests call it.
 func advance(delta: float) -> void:
 	if _simulation == null:
 		return
@@ -376,15 +373,17 @@ func advance(delta: float) -> void:
 	var open_now: bool = is_open()
 	if open_now or catching_up or _lively > 0.0:
 		_lively = maxf(_lively - delta, 0.0)
-		for row: ShopRow in rows:
-			if catching_up:
-				row.stop()
-			if open_now:
-				row.refresh(_simulation.upgrades, _simulation.party, delta)
-			else:
-				row.run_on(delta)
-				if row.flash() > 0.0 or row.stepping():
-					_lively = maxf(_lively, LIVELY_SECONDS)
+		for shelf: Page in _shelves:
+			var seen: bool = open_now and shelf == _page
+			for row: ShopRow in _shelves[shelf]:
+				if catching_up:
+					row.stop()
+				if seen:
+					row.refresh(_simulation.upgrades, _simulation.party, delta)
+				else:
+					row.run_on(delta)
+					if row.flash() > 0.0 or row.stepping():
+						_lively = maxf(_lively, LIVELY_SECONDS)
 	_asks.forget(_simulation.tick - ASK_TICKS)
 	if _asked_auto_buy >= 0 and (_asked_auto_buy == 1) == _simulation.camp.auto_buy:
 		_asked_auto_buy = -1
@@ -413,41 +412,16 @@ func advance(delta: float) -> void:
 		campsite.refresh()
 		campsite.advance(delta)
 		tabs.round_button.refresh()
-		# An empty look forgets what was counted, so the tag is counted anew as the window closes.
-		_counted_from.begin()
-		_counted_from.changed()
 		_show_badge(0)
-	elif _count_changed():
+	elif _camp_was_open or _simulation.tick != _summed_at:
+		# Pets and the trader are seen while the window is open, with no step to tell of it.
+		_summed_at = _simulation.tick
 		counted += 1
 		var waiting: int = 0
 		for tab: int in Page.values():
 			waiting += waiting_on(tab as Page)
 		_show_badge(waiting)
 	_camp_was_open = open_now
-
-
-## True when anything the closed window's tag counts has changed since it was last counted: the
-## gold, each resource, each upgrade's rank, who is in the colony, which classes wait and how
-## many pets are new.
-func _count_changed() -> bool:
-	var party: Party = _simulation.party
-	_counted_from.begin()
-	_counted_from.see(party.gold)
-	for id: StringName in Content.resource_ids():
-		_counted_from.see(party.resource(id))
-	for row: ShopRow in rows:
-		_counted_from.see(_simulation.upgrades.rank(row.id))
-		_counted_from.see(_simulation.upgrades.is_open(row.id))
-	_counted_from.see(party.heroes.size())
-	_counted_from.see(party.bench.size())
-	for class_id: StringName in party.artifacts:
-		_counted_from.see(_simulation.roster.is_waiting(class_id))
-	_counted_from.see(pets.unseen())
-	_counted_from.see(heroes_waiting())
-	_counted_from.see(works_waiting())
-	_counted_from.see(board_waiting())
-	_counted_from.see(trader.waiting())
-	return _counted_from.changed()
 
 
 ## True when the switch shows auto-buy as on: the switch asked for, until the simulation applies
@@ -540,26 +514,29 @@ func page() -> Page:
 ## Shows tab [param which]: its button is lit and only its content shows. A choice of swap is
 ## dropped.
 func set_page(which: Page) -> void:
-	var opening: bool = which == Page.WORKS and _page != which
-	if which == Page.REQUESTS and _page != which:
-		board.shown()
-		trader.shown()
+	var comes: bool = _page != which and is_open()
 	_page = which
 	heroes.drop_choice()
-	if opening:
-		works.opening(waits)
+	if comes:
+		_come_into_view()
 	_show_page()
 	_fit()
 	if is_open():
 		advance(0.0)
 
 
+## What the tab showing does as it comes into view: chosen while the window is open, or opened on.
+func _come_into_view() -> void:
+	match _page:
+		Page.WORKS:
+			works.opening(waits)
+		Page.REQUESTS:
+			board.shown()
+			trader.shown()
+
+
 func _shown() -> void:
-	if _page == Page.WORKS:
-		works.opening(waits)
-	if _page == Page.REQUESTS:
-		board.shown()
-		trader.shown()
+	_come_into_view()
 	_follow_room()
 	var holder: UiWindow = window()
 	if holder != null and not holder.resized.is_connected(_keep_whole):
@@ -806,8 +783,6 @@ func _rule() -> ColorRect:
 func _on_sim_event(event: SimEvent) -> void:
 	if board != null and BoardTab.moves_pay(event.kind):
 		board.pay_moved()
-	if event.kind == SimEvent.Kind.REQUEST_PAID or event.kind == SimEvent.Kind.TRADE_DONE:
-		waits.hear(event)  # both give what the works take
 	if event.kind == SimEvent.Kind.PARTY_WIPED or BoardTab.hears(event.kind):
 		_heard_aside(event)
 		return
@@ -816,7 +791,6 @@ func _on_sim_event(event: SimEvent) -> void:
 		if is_open():
 			campsite.trader.hear(event)
 		return
-	waits.hear(event)
 	if event.kind == SimEvent.Kind.BATCH_FIRED or event.kind == SimEvent.Kind.WORKSHOP_BUILT:
 		works.hear(event)  # one listener for the window: the Works tab hears through it
 		if is_open():
@@ -863,7 +837,6 @@ func _heard_aside(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.PARTY_WIPED:
 		campsite.talk.wiped_at(event.tick)
 		return
-	waits.hear_board()
 	if board == null:
 		return
 	board.hear(event)

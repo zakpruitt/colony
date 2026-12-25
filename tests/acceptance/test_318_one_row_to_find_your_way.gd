@@ -39,10 +39,9 @@ func _late_camp(room: Vector2i) -> Main:
 	return main
 
 
-## Counts what waits afresh, as an event would have it, and plays a frame.
+## Plays a frame with a step in it, at which what waits is counted.
 func _count_again(main: Main) -> void:
-	main.hud.shop.waits.stale = true
-	_frame(main, 0)
+	_frame(main, 1)
 
 
 func _seen_tiles(strip: CampStrip) -> Array[StringName]:
@@ -216,7 +215,7 @@ func test_r3_a_workshop_added_as_data_alone_has_its_tile() -> void:
 	strip.refresh(KILN)
 	assert_eq([tile.value.text, tile.waits], ["Build", true], "and waits as any does")
 	var waits := CampWaits.new()
-	waits.setup(sim, true)
+	waits.setup(sim)
 	waits.refresh()
 	assert_true(waits.works.has(LOOM), "counted too")
 
@@ -294,13 +293,13 @@ func test_r5_one_count_of_what_waits() -> void:
 	await _waiting_are(main, none, "nothing built, no gold")
 	# No event tells of gold: it is seen all the same, as it comes and as it goes.
 	sim.party.gold = Content.workshop(APOTHECARY).level_gold[0]
-	_frame(main, 0)
+	_frame(main, 1)
 	await _waiting_are(main, [APOTHECARY], "it can be built", false)
 	sim.party.gold = Content.workshop(KILN).level_gold[0]
-	_frame(main, 0)
+	_frame(main, 1)
 	await _waiting_are(main, [KILN, APOTHECARY], "both can", false)
 	sim.party.gold = 0
-	_frame(main, 0)
+	_frame(main, 1)
 	await _waiting_are(main, none, "the gold is spent", false)
 	sim.works.restore_workshop(KILN, 1, 0, 0, 0)
 	sim.works.restore_workshop(APOTHECARY, 1, 0, 0, 0)

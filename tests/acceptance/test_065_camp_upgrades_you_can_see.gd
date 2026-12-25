@@ -534,7 +534,7 @@ func test_r7_the_foot_and_the_keys() -> void:
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
 	sim.party.gold = 25  # Field Medicine and Quick March
-	_frame(main, 0)
+	_frame(main, 1)
 	main.ui.bar.advance(STEP)
 	var badge: UiBadge = main.ui.bar.badges[ShopWindow.ID]
 	assert_eq(badge.count, 2, "the bar button counts what the party can pay for")

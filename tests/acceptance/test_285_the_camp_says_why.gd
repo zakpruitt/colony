@@ -120,8 +120,7 @@ func test_r3_the_tabs_account_for_the_button() -> void:
 			sim.party.artifacts.append(id)
 	var shop: ShopWindow = main.hud.shop
 	shop.pets._unseen[Content.pet_ids()[0]] = true  # as one found is
-	shop.waits.stale = true  # as an event would have it
-	_frame(main, 0)
+	_frame(main, 1)
 	var on_button: int = shop.badge()
 	var counted: int = 0
 	for page: int in ShopWindow.Page.values():
