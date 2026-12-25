@@ -546,38 +546,9 @@ func test_r6_said_on_screen() -> void:
 	assert_eq(lines, expected, "one line a benched hero a real minute; the four as ever")
 
 
-func test_r6_a_short_line_that_fits() -> void:
-	var room: float = ShopRow.text_column(ShopRow.EACH_BUTTON_WIDE).size.x
-	# The dearest rank of the Colony's shelf: its gold and each resource, all short.
-	var each: int = 0
-	var gold: int = 0
-	for id: StringName in Content.upgrade_ids():
-		var def: UpgradeDef = Content.upgrade(id)
-		if def.every_resource:
-			each = maxi(each, def.resource_cost_at(def.max_rank - 1))
-			gold = maxi(gold, def.cost_at(def.max_rank - 1))
+func test_r6_what_is_short_is_told() -> void:
 	var ids: Array[StringName] = Content.resource_ids()
-	# Every choice of resources short, alike or not, the rest paying for them at three for one.
-	for chosen: int in range(1, 1 << ids.size()):
-		for alike: bool in [true, false]:
-			var party := Party.new()
-			var paid: Dictionary[StringName, int] = {}
-			var short: int = 0
-			for i: int in ids.size():
-				if chosen & (1 << i):
-					party.set_resource(ids[i], 0 if alike or short == 0 else 1)
-					short += 1
-				else:
-					party.set_resource(ids[i], each * 10)
-			for i: int in ids.size():
-				if not chosen & (1 << i):
-					paid[ids[i]] = each + each * short * 3
-			var needs: String = ShopRow.needs_of_each(party, gold, each)
-			assert_eq(ShopRow.fit_needs(needs, room), needs, "'%s' fits" % needs)
-			if not paid.is_empty():
-				var swap: String = ShopRow.swap_of_each(party, each, paid)
-				assert_eq(ShopRow.fit_needs(swap, room), swap, "'%s' fits" % swap)
-	# On a row: the line counts what is short, the tip says each.
+	# The price says what is held of each, the tip what is short of each.
 	var sim := Simulation.new(SEED)
 	_rich(sim)
 	sim.party.gold = 0
@@ -590,22 +561,20 @@ func test_r6_a_short_line_that_fits() -> void:
 	_hud.shop.advance(0.0)
 	var row: ShopRow = Shelves.row_of(_hud.shop, FORAGERS)
 	var cost: int = sim.upgrades.resource_cost(FORAGERS)
-	assert_eq(row.needs_label.text, "Needs up to %d of four resources" % cost, "the line")
+	for i: int in ids.size():
+		var words: String = "%d/%d" % [held[i], cost]
+		assert_eq(row.buy_button.parts[i].words, words, "%s: held of asked" % ids[i])
 	var tip: String = row.tip_text(sim)
 	for i: int in ids.size():
 		var short: int = cost - held[i]
 		var named: String = "%d more %s" % [short, ResourceIcon.named(ids[i], short)]
 		assert_string_contains(tip, named, "the tip names each")
-	for i: int in ids.size():
-		sim.party.set_resource(ids[i], 1)
-	_hud.shop.advance(0.0)
-	assert_eq(row.needs_label.text, "Needs %d more of four resources" % (cost - 1), "all alike")
 	sim.party.set_resource(ids[0], cost)
 	sim.party.set_resource(ids[1], cost)
 	sim.party.set_resource(ids[2], cost)
 	_hud.shop.advance(0.0)
-	var one: String = "Needs %d more %s" % [cost - 1, ResourceIcon.plural(ids[3])]
-	assert_eq(row.needs_label.text, one, "one short is named")
+	var one: String = "Needs %d more %s and" % [cost, ResourceIcon.plural(ids[3])]
+	assert_string_contains(row.tip_text(sim), one, "one short is named")
 
 
 func test_r6_a_rise_told_at_its_top_and_heard_by_none() -> void:

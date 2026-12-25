@@ -483,7 +483,7 @@ func test_r5_the_camp_and_its_roster() -> void:
 		assert_eq(row.pips.drawn_colours[i], _ui(&"fill"), "and its notches fill")
 	assert_gt(row.pips.drawn_colours.size(), 0, "the pips are drawn")
 	assert_ne(_ui(&"fill"), _ui(&"mid"), "so a notch shows on the line")
-	# Short of gold and clay: a line under each. Rich, short of clay alone: under the clay.
+	# Short of gold and clay, then rich and short of clay alone: the clay says so either way.
 	sim.upgrades.set_rank(ARMOR, 3)
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.party.set_resource(CLAY, 0)
@@ -491,18 +491,18 @@ func test_r5_the_camp_and_its_roster() -> void:
 	await _frames()
 	var armor: ShopRow = _upgrade_row(shop, ARMOR)
 	assert_gt(sim.upgrades.resource_cost(ARMOR), 0, "setup: armor asks for clay")
-	assert_string_contains(armor.needs_label.text, "more clay", "short of both: the clay said")
+	assert_string_starts_with(armor.buy_button.parts[0].words, "0/", "short of both: the clay said")
 	sim.party.gold = RICH
 	_frame(main, 0)
 	await _frames()
 	assert_true(armor.buy_button.disabled, "short of clay: off")
-	assert_string_contains(armor.needs_label.text, "more clay", "one part short: the clay alone")
-	assert_eq(_colour(armor.needs_label), _ui(&"soft"), "a need is soft")
+	assert_string_starts_with(armor.buy_button.parts[0].words, "0/", "one part short: the clay")
+	assert_eq(armor.buy_button.inks_drawn[0], _ui(&"bone"), "what is lacking is bone")
 	# Affordable: offering in gold (spec 203), nothing missing, the box still quiet.
 	assert_false(row.buy_button.disabled, "rich: Buy is on")
 	assert_true(row.buy_button.offers, "and offering")
 	assert_true(row.buy_button.toggle_mode, "a button draws lit only so")
-	assert_false(row.needs_label.is_visible_in_tree(), "nothing short")
+	assert_eq(row.buy_button.saved, -1, "nothing short")
 	assert_eq(_colour(row.next_label), _ui(&"gold"), "the next rank, to take: gold")
 	assert_eq(row.drawn_colours[0], _ui(&"edge"), "the picture's box stays edge")
 	# A rank bought: its pip is bone, a filled rectangle.

@@ -200,43 +200,31 @@ func test_r4_the_row_says_so() -> void:
 	_frame(main, 0)
 	await _frames()
 	var blades: ShopRow = _shop_row(main, BLADES)
-	assert_true(blades.needs_label.is_visible_in_tree(), "the line shows")
-	# The longer words when the row has room for them (ShopRow.swap_for).
-	assert_string_starts_with(blades.needs_label.text, "Trades 28 embers for ", "one resource")
-	assert_string_contains(blades.needs_label.text, "7 old bones", "for what it lacks")
-	assert_false(blades.needs_label.text.ends_with(ShopRow.CUT), "one resource: whole")
-	assert_eq(_colour(blades.needs_label), UiColours.colour(&"soft"), "in the Needs voice")
-	assert_false(blades.now_label.is_visible_in_tree(), "in the Needs place")
+	assert_true(blades.now_label.is_visible_in_tree(), "the row says what it gives")
+	assert_string_contains(blades.tip_text(sim), "Trades 28 embers for 7 old bones.", "one")
 	assert_true(blades.buy_button.offers and not blades.buy_button.disabled, "it offers")
 	assert_eq(blades.buy_button.look(), &"offers", "drawn offering")
-	assert_eq(blades.buy_button.text, ShopRow.price_text(price, 8), "the named resource's price")
-	assert_eq(blades.buy_button.icon, ResourceIcon.texture(BONES), "and its icon")
+	assert_eq(blades.buy_button.text, UiFormat.group_thousands(price), "the gold")
+	assert_eq(blades.buy_button.parts[0].id, BONES, "and the named resource")
+	assert_eq(blades.buy_button.parts[0].words, "8", "its price")
+	assert_eq(blades.buy_button.parts[0].state, PricePart.State.COVERED, "covered by the swap")
 	assert_eq(main.hud.shop.affordable_count(), 1, "the shop counts it as one to buy")
 	# Two resources.
 	sim.party.set_resource(EMBERS, 21)
 	sim.party.set_resource(CLAY, 9)
 	_frame(main, 0)
 	await _frames()
-	# Both named when the row has room, else what they pay as one (the card names each).
-	assert_has(
-		[
-			"Trades 20 embers and 8 clay for 7 old bones",
-			"Trades 28 others for 7 old bones",
-		],
-		blades.needs_label.text,
-		"two resources"
+	assert_string_contains(
+		blades.tip_text(sim), "Trades 8 clay and 20 embers for 7 old bones.", "two resources"
 	)
-	assert_false(blades.needs_label.text.ends_with(ShopRow.CUT), "whole, not cut")
 	assert_true(blades.buy_button.offers, "still offering")
-	# Uncoverable: what it needs and where from, as before.
+	# Uncoverable: what it needs.
 	sim.party.set_resource(EMBERS, 10)
 	sim.party.set_resource(CLAY, 0)
 	_frame(main, 0)
 	await _frames()
-	var crypt: String = PlaceText.area_name(Content.area_of_resource(BONES))
-	assert_eq(
-		blades.needs_label.text, "Needs 7 more old bones, from %s" % crypt, "uncoverable: today's"
-	)
+	assert_string_contains(blades.tip_text(sim), "Needs 7 more old bones.", "uncoverable")
+	assert_eq(blades.buy_button.parts[0].words, "1/8", "held of asked")
 	assert_true(blades.buy_button.disabled and not blades.buy_button.offers, "and off")
 
 

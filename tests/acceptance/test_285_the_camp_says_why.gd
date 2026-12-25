@@ -75,7 +75,6 @@ func test_r2_a_row_says_what_it_does() -> void:
 	assert_true(button.disabled, "only gold is missing")
 	assert_true(row.now_label.is_visible_in_tree(), "what it gives now")
 	assert_true(row.next_label.is_visible_in_tree(), "and next")
-	assert_false(row.needs_label.is_visible_in_tree())
 	assert_almost_eq(float(button.saved), room / 2.0, 1.0, "half the gold")
 	var needs: String = "Needs %s more gold." % UiFormat.group_thousands(price - sim.party.gold)
 	assert_string_contains(row.card(sim).body, needs)
@@ -92,8 +91,8 @@ func test_r2_a_row_says_what_it_does() -> void:
 	for id: StringName in Content.resource_ids():
 		sim.party.set_resource(id, 0)
 	await _drawn_again(main)
-	assert_true(row.needs_label.is_visible_in_tree())
-	assert_string_starts_with(row.needs_label.text, "Needs ")
+	assert_string_starts_with(button.parts[0].words, "0/")
+	assert_true(row.now_label.is_visible_in_tree(), "the row still says what it gives")
 	assert_eq(button.saved, -1)
 	# A workshop's next level.
 	sim.works.restore_workshop(KILN, 1, 0, 0, 0)

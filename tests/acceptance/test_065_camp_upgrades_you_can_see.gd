@@ -132,15 +132,12 @@ func test_r1_a_card_per_upgrade() -> void:
 	var medicine: ShopRow = _row(main, MEDICINE)
 	assert_true(blades.buy_button.offers, "offering when the party can pay")
 	assert_eq(blades.buy_button.text, UiFormat.group_thousands(sim.upgrades.cost(BLADES)))
-	assert_null(blades.buy_button.icon, "gold alone before rank 4")
+	assert_true(blades.buy_button.parts.is_empty(), "gold alone before rank 4")
 	assert_eq(armor.buy_button.look(), &"off", "off when it cannot")
 	var clay: int = sim.upgrades.resource_cost(ARMOR)
-	assert_eq(
-		armor.buy_button.text,
-		"%s + %d" % [UiFormat.group_thousands(sim.upgrades.cost(ARMOR)), clay],
-		"the whole price"
-	)
-	assert_eq(armor.buy_button.icon, ResourceIcon.texture(CLAY), "the resource with its icon")
+	assert_eq(armor.buy_button.text, UiFormat.group_thousands(sim.upgrades.cost(ARMOR)), "gold")
+	assert_eq(armor.buy_button.parts[0].id, CLAY, "and the resource")
+	assert_eq(armor.buy_button.parts[0].words, "0/%d" % clay, "the whole price")
 	assert_true(armor.buy_button.disabled, "and it cannot be pressed")
 	assert_true(medicine.mastered_label.is_visible_in_tree(), "Mastered at the top rank")
 	assert_eq(medicine.mastered_label.text, "Mastered", "where the button stood")
@@ -287,18 +284,12 @@ func test_r4_what_is_missing() -> void:
 	await _frames()
 	var armor: ShopRow = _row(main, ARMOR)
 	var clay: int = sim.upgrades.resource_cost(ARMOR)
-	assert_true(armor.needs_label.is_visible_in_tree(), "the card says what is missing")
-	assert_eq(armor.needs_label.text, "Needs %d more clay, from The Claypits" % (clay - 1))
-	assert_eq(_colour(armor.needs_label), UiColours.colour(&"soft"), "in soft")
-	assert_true(armor.get_global_rect().encloses(armor.needs_label.get_global_rect()), "on it")
-	assert_eq(_row(main, BLADES).needs_label.text, "", "nothing missing where it can pay")
+	assert_eq(armor.buy_button.parts[0].words, "1/%d" % clay, "the price says what is missing")
+	assert_eq(armor.buy_button.inks_drawn[0], UiColours.colour(&"bone"), "in bone")
+	assert_true(armor.now_label.is_visible_in_tree(), "the row still says what it gives")
 	sim.party.gold = 0
 	_frame(main, 0)
-	assert_eq(
-		armor.needs_label.text,
-		"Needs %d more clay, from The Claypits" % (clay - 1),
-		"short of both: the resource, and where it comes from"
-	)
+	assert_eq(armor.buy_button.parts[0].words, "1/%d" % clay, "short of both: the resource")
 	# Pointing at the card shows a card tooltip.
 	var tip: UiTip = main.ui.tip
 	mouse_move(main.ui.ui_to_world(armor.get_global_rect().get_center()))
@@ -609,10 +600,10 @@ func test_r8_nothing_lost() -> void:
 		assert_eq(card.name_label.text, def.display_name, "%s: its name" % id)
 		assert_eq(card.rank_label.text, "%d / %d" % [rank, def.max_rank], "%s: its rank" % id)
 		assert_eq(card.now_label.text, _percent(def, rank), "%s: the bonus now" % id)
-		var price: String = ShopRow.price_text(
-			sim.upgrades.cost(id), sim.upgrades.resource_cost(id)
-		)
-		assert_eq(card.buy_button.text, price, "%s: the whole price" % id)
+		var price: String = UiFormat.group_thousands(sim.upgrades.cost(id))
+		assert_eq(card.buy_button.text, price, "%s: the gold" % id)
+		var asked: int = 1 if sim.upgrades.resource_cost(id) > 0 else 0
+		assert_eq(card.buy_button.parts.size(), asked, "%s: and the resource" % id)
 		var shown: UiTip.Card = shop.tip.card_for(card)
 		assert_not_null(shown, "%s: a card tooltip" % id)
 		if shown == null:
@@ -674,15 +665,15 @@ func test_r9_true_in_a_crowded_frame() -> void:
 		assert_eq(card.pips.filled(), rank, "%s: the pips" % id)
 		assert_eq(card.now_label.text, _percent(def, rank), "%s: the numbers" % id)
 		assert_eq(card.next_label.text, _percent(def, rank + 1), "%s: the next" % id)
-		assert_eq(card.buy_button.text, ShopRow.price_text(price, needed), "%s: the price" % id)
-		var short_gold: int = maxi(price - sim.party.gold, 0)
-		var short_res: int = maxi(needed - sim.party.resource(def.resource), 0)
-		var room: float = ShopRow.text_column().size.x
-		assert_eq(
-			card.needs_label.text,
-			ShopRow.fit_needs(ShopRow.needs_for(def, short_gold, short_res), room),
-			"%s: what is missing, as the row has room for" % id
-		)
+		assert_eq(card.buy_button.text, UiFormat.group_thousands(price), "%s: the gold" % id)
+		if needed > 0:
+			var held: int = sim.party.resource(def.resource)
+			var covered: bool = sim.upgrades.has_resource_for(id, sim.party)
+			assert_eq(
+				card.buy_button.parts[0].state,
+				PricePart.state_of(held, needed, covered),
+				"%s: what is missing" % id
+			)
 		var can_pay: bool = sim.upgrades.can_pay(id, sim.party)
 		assert_eq(card.buy_button.offers, can_pay, "%s: the button's state" % id)
 		assert_false(card.stepping(), "%s: nothing stepping" % id)

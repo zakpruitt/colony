@@ -237,29 +237,19 @@ func test_r2_the_price_says_whether_it_can_be_paid() -> void:
 	assert_string_contains(
 		blades.buy_button.text, UiFormat.group_thousands(sim.upgrades.cost(BLADES)), "its gold"
 	)
-	assert_eq(blades.buy_button.icon, ResourceIcon.texture(&"old_bones"), "and what else it needs")
+	assert_eq(blades.buy_button.parts[0].id, &"old_bones", "and what else it needs")
 	# Gold is the coin before the numbers, as in the purse: the words carry only numbers.
 	assert_false(blades.buy_button.text.contains("gold"), "no word for the gold")
 	var coin: Rect2 = blades.buy_button.coin_drawn
 	assert_true(coin.has_area(), "the coin is drawn")
 	assert_lt(coin.end.x, blades.buy_button.name_rect().position.x, "before the numbers")
 	assert_gte(coin.position.x, 1.0, "inside the button")
-	assert_false(blades.needs_label.is_visible_in_tree(), "no Needs line")
-	# Short of the resource: off, and the second line says what it needs and where from.
+	# Short of the resource: off, its part says how much, and the row what it gives.
 	assert_true(armor.buy_button.disabled and not armor.buy_button.offers, "without: off")
 	assert_eq(armor.buy_button.look(), &"off", "drawn off: dashed edge, faint")
-	assert_true(armor.needs_label.is_visible_in_tree(), "the Needs line")
-	assert_false(armor.now_label.is_visible_in_tree(), "in place of the numbers")
-	assert_eq(
-		armor.needs_label.get_global_rect().position.y,
-		armor.now_label.get_global_rect().position.y,
-		"on the second line"
-	)
+	assert_true(armor.now_label.is_visible_in_tree(), "the numbers stay")
 	var clay: int = sim.upgrades.resource_cost(ARMOR)
-	assert_eq(
-		armor.needs_label.text, "Needs %d more clay, from The Claypits" % clay, "what and where"
-	)
-	assert_eq(_colour(armor.needs_label), UiColours.colour(&"soft"), "soft")
+	assert_eq(armor.buy_button.parts[0].words, "0/%d" % clay, "what is held of what is asked")
 	# Short of gold alone: the line stays and the button shows the gold held.
 	sim.party.gold = 0
 	_frame(main, 0)
@@ -274,7 +264,6 @@ func test_r2_the_price_says_whether_it_can_be_paid() -> void:
 	assert_true(medicine.mastered_label.is_visible_in_tree(), "Mastered shows")
 	assert_eq(medicine.mastered_label.text, "Mastered", "the word")
 	assert_eq(_colour(medicine.mastered_label), UiColours.colour(&"soft"), "soft")
-	assert_false(medicine.needs_label.is_visible_in_tree(), "it needs nothing")
 	# A finished row reads quieter than one to buy: its words soft, its rank no longer written.
 	assert_eq(_colour(medicine.name_label), UiColours.colour(&"soft"), "a mastered name soft")
 	assert_eq(_colour(medicine.now_label), UiColours.colour(&"soft"), "and what it gives")
@@ -608,38 +597,6 @@ func test_r7_nothing_is_cut() -> void:
 		)
 
 
-func test_r7_the_needs_line_stays_in_its_column() -> void:
-	var main: Main = _main(ROOM_SMALL)
-	var sim: Simulation = main.simulation
-	var def: UpgradeDef = Content.upgrade(BLADES)
-	sim.upgrades.set_rank(BLADES, def.max_rank - 1)
-	sim.party.gold = RICH
-	sim.party.set_resource(def.resource, 0)
-	main.ui.windows.open_window(ShopWindow.ID)
-	_frame(main, 0)
-	await _frames()
-	var row: ShopRow = _row_for(main.hud.shop, BLADES)
-	var short: int = sim.upgrades.resource_cost(BLADES)
-	assert_gt(short, 0, "setup: short of old bones")
-	var said: String = "Needs %s more old bones" % UiFormat.group_thousands(short)
-	assert_string_starts_with(row.needs_label.text, said, "the count and the thing kept")
-	var column: Rect2 = ShopRow.text_column()
-	assert_lte(
-		float(UiText.width(row.needs_label.text) - UiText.SPACING),
-		column.size.x,
-		"'%s' within the column" % row.needs_label.text
-	)
-	assert_lte(row.needs_label.size.x, column.size.x, "the label no wider than the column")
-	# Cut at a width that will not hold it: the place goes first, then the words end in "...".
-	assert_eq(
-		ShopRow.fit_needs(said + ", from The Old Crypt", 1000.0), said + ", from The Old Crypt"
-	)
-	assert_eq(ShopRow.fit_needs(said + ", from The Old Crypt", UiText.width(said) + 2.0), said)
-	var cut: String = ShopRow.fit_needs(said + ", from The Old Crypt", 60.0)
-	assert_string_ends_with(cut, "...", "cut with ... when even that will not fit")
-	assert_lte(float(UiText.width(cut) - UiText.SPACING), 60.0, "within the width")
-
-
 func _check_row_text(row: ShopRow, what: String) -> void:
 	var column: Rect2 = ShopRow.text_column()
 	var left: float = row.get_global_rect().position.x
@@ -650,9 +607,9 @@ func _check_row_text(row: ShopRow, what: String) -> void:
 		assert_true(
 			right <= column.end.x + 0.5, "%s: %s's %s in its column" % [what, row.id, label.name]
 		)
-	if row.needs_label.is_visible_in_tree():
-		var end: float = _ink_rect(row.needs_label).end.x - left
-		assert_true(end <= column.end.x + 0.5, "%s: %s's Needs line in its column" % [what, row.id])
+	if row.opens_label.is_visible_in_tree():
+		var end: float = _ink_rect(row.opens_label).end.x - left
+		assert_true(end <= column.end.x + 0.5, "%s: %s's opening in its column" % [what, row.id])
 
 
 ## Where [param label]'s text inks, in global pixels.

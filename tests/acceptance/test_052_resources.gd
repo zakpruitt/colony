@@ -357,12 +357,12 @@ func test_r5_the_shop_says_what_is_missing() -> void:
 	var rows: Dictionary = {}
 	for row: ShopRow in _hud.shop.rows:
 		rows[row.id] = row
-	# Spec 059 R2: one buy button carries the whole price, the resource with its icon, and a row
-	# that cannot be paid says what is missing.
+	# Spec 326: one buy button carries the whole price, each resource with its icon, and says what
+	# is missing.
 	var armor: ShopRow = rows[&"stout_armor"]
-	assert_eq(armor.buy_button.text, "78 + 4", "both prices: the gold (its coin) and the clay")
-	assert_eq(armor.buy_button.icon, ResourceIcon.texture(CLAY), "beside its icon")
-	assert_eq(armor.needs_label.text, "", "nothing missing")
+	assert_eq(armor.buy_button.text, "78", "the gold (its coin)")
+	assert_eq(armor.buy_button.parts[0].id, CLAY, "and the clay")
+	assert_eq(armor.buy_button.parts[0].words, "4", "nothing missing")
 	assert_true(armor.affordable() and not armor.buy_button.disabled, "it can be bought")
 	assert_eq(
 		_tip(armor),
@@ -370,36 +370,30 @@ func test_r5_the_shop_says_what_is_missing() -> void:
 		"its tooltip says where the clay comes from"
 	)
 	var medicine: ShopRow = rows[&"field_medicine"]
-	# The place goes first when the row has no room for it (ShopRow.fit_needs).
-	assert_eq(
-		medicine.needs_label.text,
-		ShopRow.fit_needs("Needs 5 more glowcaps, from Mossy Hollow", ShopRow.text_column().size.x),
-		"the glowcaps missing, the gold not"
-	)
-	assert_string_starts_with(medicine.needs_label.text, "Needs 5 more glowcaps", "the glowcaps")
+	assert_eq(medicine.buy_button.parts[0].words, "0/5", "the glowcaps missing")
+	assert_eq(medicine.buy_button.saved, -1, "the gold not")
 	assert_true(medicine.buy_button.disabled and not medicine.affordable(), "it cannot be bought")
 	assert_eq(
 		_tip(medicine),
-		"Rank 4: 84 gold and 5 glowcaps. Glowcaps come from Mossy Hollow.",
+		"Rank 4: 84 gold and 5 glowcaps. Glowcaps come from Mossy Hollow. Needs 5 more glowcaps.",
 		"its tooltip says where to find them"
 	)
 	var blades: ShopRow = rows[&"sharp_blades"]
-	assert_string_starts_with(blades.needs_label.text, "Needs 4 more old bones", "no old bones")
+	assert_eq(blades.buy_button.parts[0].words, "0/4", "no old bones")
 	assert_eq(
 		_tip(blades),
 		(
 			"Rank 4: 78 gold and 4 old bones. Old bones come from the Old Crypt: beat the Clay"
-			+ " Colossus in the Claypits to open it."
+			+ " Colossus in the Claypits to open it. Needs 4 more old bones."
 		),
 		"a closed area's row says how it is opened"
 	)
 	var purse: ShopRow = rows[&"fat_purse"]
-	assert_null(purse.buy_button.icon, "a rank of gold alone shows one price")
-	assert_false(purse.buy_button.text.contains("+"), "and no second")
+	assert_true(purse.buy_button.parts.is_empty(), "a rank of gold alone shows one price")
 	assert_string_contains(_tip(purse), "From rank 4 it costs embers too.")
 	_sim.party.gold = 0
 	_hud.advance(0.0)
-	assert_eq(armor.needs_label.text, "", "the clay there")
+	assert_eq(armor.buy_button.parts[0].words, "4", "the clay there")
 	assert_eq(armor.buy_button.saved, 0, "none of the gold: its bar is empty")
 	assert_true(armor.buy_button.disabled, "and it cannot be bought")
 

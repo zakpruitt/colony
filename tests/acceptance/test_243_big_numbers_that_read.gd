@@ -10,8 +10,6 @@ const EACH_PRICES: Array[int] = [999, 1000, 12_345, 99_999]
 ## The dearest gold R2 holds a Colony price to.
 const MOST_GOLD: int = 999_999_999
 const FORAGERS: StringName = &"foragers"
-## A shortened count in a sentence: its figures and its unit.
-const SHORTENED: String = "([0-9][0-9,.]*)([kM])\\b"
 
 
 ## Upgrades priced at [member gold] and [member each] of every resource for every rank, open,
@@ -117,69 +115,9 @@ static func _caption_of(shown: HeroWindow) -> Label:
 # --- R2 ------------------------------------------------------------------------
 
 
-## The count of what is short [param said] gives first, as a number: a shortened one read back
-## ("12.4k" is 12,400); -1 when it has none shortened.
-static func _shortened_value(said: String) -> int:
-	var pattern := RegEx.create_from_string(SHORTENED)
-	var found: RegExMatch = pattern.search(said)
-	if found == null:
-		return -1
-	var unit: int = 1000 if found.get_string(2) == "k" else 1_000_000
-	return roundi(found.get_string(1).replace(",", "").to_float() * unit)
-
-
 func test_r2_a_colony_price_past_999() -> void:
-	var room: float = ShopRow.text_column(ShopRow.EACH_BUTTON_WIDE).size.x
 	var ids: Array[StringName] = Content.resource_ids()
-	# 226's walk: every choice of resources short, alike or not, the rest paying at three for one.
-	for each: int in EACH_PRICES:
-		for chosen: int in range(1, 1 << ids.size()):
-			for alike: bool in [true, false]:
-				var party := Party.new()
-				var paid: Dictionary[StringName, int] = {}
-				var short: int = 0
-				for i: int in ids.size():
-					if chosen & (1 << i):
-						party.set_resource(ids[i], 0 if alike or short == 0 else 1)
-						short += 1
-					else:
-						party.set_resource(ids[i], each * 10)
-				for i: int in ids.size():
-					if not chosen & (1 << i):
-						paid[ids[i]] = each + each * short * 3
-				var needs: String = ShopRow.needs_of_each(party, MOST_GOLD, each)
-				assert_eq(ShopRow.fit_needs(needs, room), needs, "'%s' fits" % needs)
-				_check_short_count(needs, each)
-				if not paid.is_empty():
-					var swap: String = ShopRow.swap_of_each(party, each, paid)
-					assert_eq(ShopRow.fit_needs(swap, room), swap, "'%s' fits" % swap)
-					_check_short_count(swap, each)
-	# One resource short and one other paying alone, as a swap takes from the most spare first.
-	for each: int in EACH_PRICES:
-		for short_id: StringName in ids:
-			for payer: StringName in ids:
-				if payer == short_id:
-					continue
-				var paid: Dictionary[StringName, int] = _one_pays(each, short_id, payer)
-				var swap: String = ShopRow.swap_of_each(_short_of_one(each, short_id), each, paid)
-				assert_eq(ShopRow.fit_needs(swap, room), swap, "'%s' fits" % swap)
-				_check_short_count(swap, each)
-				if each < 1000:
-					var said: String = " %d %s" % [each, ResourceIcon.plural(short_id)]
-					assert_string_contains(swap, said, "999 short reads as today")
-	# Short of gold alone, up to 999 million: whole, or rounded up.
-	var rich := Party.new()
-	for id: StringName in ids:
-		rich.set_resource(id, 100_000)
-	for gold: int in [999, 1000, 12_345, 99_999, 999_999, 12_345_678, MOST_GOLD]:
-		var said: String = ShopRow.needs_of_each(rich, gold, 0)
-		assert_eq(ShopRow.fit_needs(said, room), said, "'%s' fits" % said)
-		_check_short_count(said, gold)
-	# Below 1,000 as today.
-	var poor := Party.new()
-	assert_eq(ShopRow.needs_of_each(poor, 0, 999), "Needs 999 more of four resources", "999")
-	assert_eq(ShopRow.needs_of_each(rich, 999, 0), "Needs 999 more gold", "999 gold")
-	# On a row at both rooms: the line whole, the button's words inside it, the card whole.
+	# On a row at both rooms: the price inside its button, the card whole.
 	for ui_room: Vector2i in ROOMS:
 		var sim := Simulation.new(SEED)
 		var priced := PricedAt.new()
@@ -198,20 +136,14 @@ func test_r2_a_colony_price_past_999() -> void:
 				_hud.shop.advance(0.0)
 				await _frames()
 				var what: String = "%s, %d gold + %d each" % [ui_room, gold, each]
-				var line: String = row.needs_label.text
-				assert_false(line.is_empty(), "%s: a Needs line" % what)
-				assert_false(line.ends_with(ShopRow.CUT), "%s: '%s' not cut" % [what, line])
-				assert_eq(line, ShopRow.needs_of_each(sim.party, gold, each), "%s: whole" % what)
-				_check_short_count(line, each)
-				var button: UiButton = row.buy_button
+				var button: PriceButton = row.buy_button
 				assert_true(button.visible, "%s: the button shows" % what)
 				assert_eq(button.size.x, float(ShopRow.EACH_BUTTON_WIDE), "%s: no wider" % what)
 				var inside := Rect2(Vector2.ONE, button.size - Vector2(2, 2))
 				var ink: Rect2 = button.name_rect()
 				assert_true(inside.encloses(ink), "%s: '%s' %s inside" % [what, button.text, ink])
-				var icons: Rect2 = button.icon_rect()
-				assert_true(inside.encloses(icons), "%s: the icons inside" % what)
-				assert_lt(ink.end.x, icons.position.x, "%s: the icons after the words" % what)
+				for place: Rect2 in button.places:
+					assert_true(inside.encloses(place), "%s: %s inside" % [what, place])
 				var tip: String = row.tip_text(sim)
 				assert_string_contains(tip, "%s gold" % UiFormat.group_thousands(gold), what)
 				assert_string_contains(
@@ -221,7 +153,7 @@ func test_r2_a_colony_price_past_999() -> void:
 					tip,
 					"%s more %s" % [UiFormat.group_thousands(each), ResourceIcon.plural(ids[0])]
 				)
-		# A swap on the row: its line whole, the card naming the payer and its whole count.
+		# A swap on the row: the card naming the payer and its whole count.
 		for each: int in EACH_PRICES:
 			var short_id: StringName = ids[1]
 			var payer: StringName = ids[2]
@@ -235,16 +167,11 @@ func test_r2_a_colony_price_past_999() -> void:
 			_hud.shop.advance(0.0)
 			await _frames()
 			var what: String = "%s, a swap at %d each" % [ui_room, each]
-			var line: String = row.needs_label.text
-			assert_eq(
-				line, ShopRow.swap_of_each(sim.party, each, priced.paid), "%s: the swap" % what
-			)
-			assert_false(line.ends_with(ShopRow.CUT), "%s: '%s' not cut" % [what, line])
 			var over: int = priced.paid[payer] - each
 			var tip: String = row.tip_text(sim)
 			assert_string_contains(
 				tip,
-				"a swap pays %s %s" % [UiFormat.group_thousands(over), ResourceIcon.plural(payer)],
+				"Trades %s %s for" % [UiFormat.group_thousands(over), ResourceIcon.plural(payer)],
 				"%s: the card names the payer whole" % what
 			)
 		priced.paid = {}
@@ -271,14 +198,6 @@ static func _one_pays(
 			paid[id] = each
 	paid[payer] = each + each * 4
 	return paid
-
-
-## Asserts [param said]'s first shortened count, if any, is no less than [param most]: bringing
-## what the line says is always enough.
-func _check_short_count(said: String, most: int) -> void:
-	var shortened: int = _shortened_value(said)
-	if shortened >= 0:
-		assert_gte(shortened, most, "'%s' rounds %d up" % [said, most])
 
 
 # --- R3 ------------------------------------------------------------------------

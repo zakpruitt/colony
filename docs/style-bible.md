@@ -1282,8 +1282,9 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
 
 Spec 179. A window's content gives a colour the same four meanings. A hero's things are its class's colour,
 asked by name through `ClassTint` (`game/ui/windows/class_tint.gd`; a class with no figure of its own is
-`bone`, its dim `soft`); `gold` is what you can take or afford; what you lack is dim, and a price you are
-short of is said in words beside it.
+`bone`, its dim `soft`); `gold` is what you can take or afford; what you lack is dim, but in a
+price the part you are short of is `bone` among dim ones: an upgrade's says what is held of what is
+asked there, its tooltip the rest in words.
 
 - **The hero window** (spec 211). The title bar carries the class's name in bold, the class's colour in
   front and `soft` behind; the name is not written again. Under it one header block, as the hero's frame:
@@ -1372,15 +1373,18 @@ short of is said in words beside it.
   line across the column (`ShopPips`): `soft` for the ranks held on `mid` for the rest, with a
   1-pixel `fill` notch after every fifth rank. The second line is what it gives now in plain
   `bone`, `>` in `faint` and what the next rank gives, `gold` when it can be bought now and `soft`
-  otherwise. The price is a button 96 wide at the right: it offers while the party can pay and is
-  off (dashed `edge`, `faint`) while it cannot. Short of a resource, the second line gives way to
-  `Needs N more <thing>, from <place>` in `soft`; short of gold alone it stays, and a 2-pixel bar at
-  the button's foot, `soft` on `mid`, shows the gold held. A mastered upgrade shows
+  otherwise, whatever the party holds. The price is a button at the right, 106 wide (147 for a
+  building): the coin and the gold, and under them each resource asked, its icon and its amount, in
+  one line or two and two. It offers while the party can pay and is off (dashed `edge`, `faint`) while
+  it cannot. A part held is in the button's own colour, its icon dim while the button is off. A part
+  lacking says what is held of what is asked (`3/8`) in `bone`, its icon whole; one a swap pays for is
+  `bone` with a 7x7 pair of arrows after its amount. Short of gold alone, a 2-pixel bar at
+  the button's foot, `soft` on `mid`, shows the gold held; short of a resource too, the gold's amount is
+  `bone` and its coin whole instead. A mastered upgrade shows
   `Mastered` in `soft` and no button. A buy glints the pips line once (a bar's glint) and rolls the
   rank on the box; no other row moves. A row is drawn again only when its rank, the mouse over it
   or a roll changes its box: gold arriving fills a button's bar or changes its look, never
-  the row. Under the mouse the whole row is `mid`, with no border. A Needs line too long for the
-  column drops the place, then ends in `...`.
+  the row. Under the mouse the whole row is `mid`, with no border.
   The Auto-buy switch is a quiet button, lit while on.
 - **The roster** (spec 212). A card is a plain plate, `fill` with an `edge` border, whatever the
   class: the class's colour is on its name alone, bold. The portrait stands in a 28x28 `mid` box
