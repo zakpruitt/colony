@@ -9,8 +9,9 @@ extends Node
 ##   move; a heavy blow throws a larger spark, damage to many a ring on the floor (none for an
 ##   ability a class's drawer draws, [method ClassDrawers.takes], or a guardian's look,
 ##   [method GuardianLooks.takes]), a push kicks dust at the
-##   feet of those the events say it landed on (its target, and whoever its ability's other
-##   effects reached in that tick) as they slide. A heal shows the heal effect
+##   feet of the foes the events say it landed on (its target, and whoever its ability's other
+##   effects reached in that tick) and of any it threw that nothing else of it reached, as they
+##   slide. A heal shows the heal effect
 ##   [CombatEffects] already draws for every HEALED, and a revive stands the fallen hero up
 ##   ([method FallenParty.stand]), even one revived in the frame it fell.
 ## - The statuses are [StatusMarks], drawn from [member AbilityCredit.statuses]; a status's
@@ -84,6 +85,9 @@ const RING_EVERYONE: float = 4.0
 ## Seconds a pushed fighter's dust kicks, and the puffs it sheds in each: 21 a push.
 const DUST_SECONDS: float = 0.35
 const DUST_RATE: float = 60.0
+## How far past its picture, in pixels, the simulation has a fighter that a push threw: more than
+## a picture trails its fighter by.
+const THROWN: float = 4.0
 ## The most particles these effects make at once.
 const MAX_PARTICLES: int = FxPool.ABILITY
 
@@ -322,7 +326,7 @@ func _started(event: SimEvent, recent: bool) -> void:
 ## An action lands or a passive fires: it is named (an action only if its wind-up was not), and
 ## what it does there is shown.
 func _used(event: SimEvent, recent: bool) -> void:
-	var ability: AbilityDef = Content.ability(event.ability_id)
+	var ability: AbilityDef = _held_ability(event.source_id, event.ability_id)
 	if ability == null:
 		return
 	if ability.is_action():
@@ -344,7 +348,16 @@ func _used(event: SimEvent, recent: bool) -> void:
 			_push_tick = event.tick
 			if effect.lands in [AbilityEffect.Lands.TARGET, AbilityEffect.Lands.AROUND_TARGET]:
 				_dust[event.target_id] = DUST_SECONDS
+			_dust_thrown(event, effect)
 			break
+
+
+## [param ability_id] as fighter [param id] holds it, augments and all
+## ([method ClassDrawers.held_by]).
+func _held_ability(id: int, ability_id: StringName) -> AbilityDef:
+	if _world.class_drawers == null:
+		return Content.ability(ability_id)
+	return _world.class_drawers.held_by(id, ability_id)
 
 
 ## True if a class's drawer or a guardian's look draws [param ability_id], landing and all.
@@ -378,7 +391,10 @@ static func is_heavy(ability: AbilityDef) -> bool:
 ## A heavy blow's flash in its striker's hot and shards in its colours and white
 ## ([member hit_colours]); none for an ability with a look of its own, which is the blow.
 func _heavy(event: SimEvent) -> void:
-	if credit.ability_id == &"" or not is_heavy(Content.ability(credit.ability_id)):
+	if credit.ability_id == &"":
+		return
+	var held: AbilityDef = _held_ability(event.source_id, credit.ability_id)
+	if not is_heavy(held):
 		return
 	if _has_look(credit.ability_id):
 		return
@@ -428,7 +444,8 @@ func _ring(event: SimEvent, effect: AbilityEffect) -> void:
 
 
 ## [param event] follows a push by its fighter in the same tick: if it is that ability's (a status
-## it put on, a blow it dealt), its receiver was pushed too, and kicks dust.
+## it put on, a blow it dealt) on a foe, its receiver was pushed too, and kicks dust. What the
+## ability gives its fighter's own side (a guard, a mending) pushes nobody.
 func _pushed_by(event: SimEvent) -> void:
 	var ability: StringName = _pushing[event.source_id]
 	var landed: bool = false
@@ -437,8 +454,39 @@ func _pushed_by(event: SimEvent) -> void:
 			landed = event.ability_id == ability
 		SimEvent.Kind.HIT, SimEvent.Kind.MISSED:
 			landed = credit.ability_id == ability
-	if landed and event.target_id >= 0:
+	if landed and event.target_id >= 0 and _are_foes(event.source_id, event.target_id):
 		_dust[event.target_id] = DUST_SECONDS
+
+
+## Dust for whoever [param push] of [param event]'s ability threw that no other effect of it may
+## reach, as a push can be wider than the blow it comes with and has no event of its own: a foe
+## whose picture stands in the push's reach and whom the simulation now has further from the
+## pusher. The pictures still stand where the fighters were, as events are told before they move.
+func _dust_thrown(event: SimEvent, push: AbilityEffect) -> void:
+	var battle: Battle = _simulation.expedition.battle
+	var pusher: Combatant = battle.combatant(event.source_id) if battle != null else null
+	var round_target: bool = push.lands == AbilityEffect.Lands.AROUND_TARGET
+	var centre: CharacterSprite = _world.character(
+		event.target_id if round_target else event.source_id
+	)
+	if pusher == null or centre == null:
+		return
+	var reach: float = push.radius * World.TILE + THROWN if push.radius > 0.0 else INF
+	for fighter: Combatant in battle.fighters():
+		var sprite: CharacterSprite = _world.character(fighter.id)
+		if sprite == null or fighter.team == pusher.team or not fighter.is_alive():
+			continue
+		var stood: float = sprite.position.x
+		var away: float = signf(fighter.x - pusher.x)
+		if absf(stood - centre.position.x) > reach:
+			continue
+		if (fighter.x * World.TILE - stood) * away > THROWN:
+			_dust[fighter.id] = DUST_SECONDS
+
+
+## True if fighters [param one] and [param other] are on opposite sides.
+static func _are_foes(one: int, other: int) -> bool:
+	return (one < Expedition.FIRST_MONSTER_ID) != (other < Expedition.FIRST_MONSTER_ID)
 
 
 func _miss(event: SimEvent) -> void:
