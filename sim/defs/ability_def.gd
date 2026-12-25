@@ -2,8 +2,8 @@ class_name AbilityDef
 extends ContentDef
 ## Something a fighter does in battle beyond its ordinary strike: an action with a
 ## cooldown, or a passive that answers to what happens in the fight. Either has one or more
-## [AbilityEffect]s, applied in order. One .tres file per ability, a hero's under
-## res://data/abilities and a monster's under res://data/monster_abilities.
+## [AbilityEffect]s, applied in order, a push after the others. One .tres file per ability, a
+## hero's under res://data/abilities and a monster's under res://data/monster_abilities.
 
 enum Kind { ACTION, PASSIVE }
 

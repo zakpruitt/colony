@@ -76,7 +76,8 @@ static func aim(battle: Battle, c: Combatant, ability: AbilityDef) -> Combatant:
 
 
 ## [param c] uses [param ability] on [param target]: an ABILITY_USED event (unless
-## [param report] is false), then each effect in order on everyone it lands on. An effect that
+## [param report] is false), then each effect in order on everyone it lands on, but a push after
+## every other, so it throws nobody out of reach of what lands with it. An effect that
 ## multiplies a strike belongs to the strike and is not done here; one that comes later
 ## ([method AbilityEffect.comes_later]) is laid with [method BattleEchoes.lay] in its place.
 ## Returns false, with no event, if no effect would land on anyone now. [param chain] is how many
@@ -93,15 +94,25 @@ static func use(
 		return false
 	if report:
 		battle.record_use(c, target, ability)
+	_land_each(battle, c, ability, target, chain, false)
+	_land_each(battle, c, ability, target, chain, true)
+	return true
+
+
+## Lands or lays, in order, the effects of [param ability] that are pushes, or with
+## [param pushes] false those that are not. Effects due on one tick land in the order they were
+## laid, so a push that comes later lands last too.
+static func _land_each(
+	battle: Battle, c: Combatant, ability: AbilityDef, target: Combatant, chain: int, pushes: bool
+) -> void:
 	for i: int in ability.effects.size():
 		var effect: AbilityEffect = ability.effects[i]
-		if effect.on_strike:
+		if effect.on_strike or (effect.does == AbilityEffect.Does.PUSH) != pushes:
 			continue
 		if effect.comes_later():
 			BattleEchoes.lay(battle, c, ability, i, target, chain)
 		else:
 			land(battle, c, ability, effect, target, chain)
-	return true
 
 
 ## True if an effect of [param c]'s [param ability], used on [param target] now, would land on
