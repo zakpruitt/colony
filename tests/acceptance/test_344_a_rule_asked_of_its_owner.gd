@@ -77,6 +77,9 @@ func test_r1_the_maps_bar_fills_as_it_did() -> void:
 		_frame(main, 0)
 		var filled: int = each[2]
 		assert_eq(bar.filled, filled, "%d kills: the pixels filled" % killed)
+		var share: float = main.simulation.expedition.mastery.share(MOSSY)
+		assert_almost_eq(share, each[1] as float, 0.000001, "%d kills: the share" % killed)
+		assert_eq(bar.pixels_of(share), filled, "%d kills: the share is the bar's" % killed)
 
 
 # --- R2 ------------------------------------------------------------------------

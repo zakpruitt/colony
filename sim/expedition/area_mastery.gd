@@ -54,6 +54,16 @@ func next_at(area: StringName) -> int:
 	return 0 if next > RANKS else KILLS * next * next
 
 
+## How far the kills in [param area] have come from its rank toward the next: 0 as a rank is
+## earned, short of 1 until the next is, and 1 at the last.
+func share(area: StringName) -> float:
+	var earned: int = rank(area)
+	if earned >= RANKS:
+		return 1.0
+	var from: int = KILLS * earned * earned
+	return float(kills(area) - from) / float(next_at(area) - from)
+
+
 ## What the gold and resources given in [param area] are multiplied by: 1.0 and
 ## [constant SHARE] a rank.
 func bonus(area: StringName) -> float:
