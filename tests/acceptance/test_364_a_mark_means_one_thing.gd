@@ -165,7 +165,6 @@ func test_r2_the_away_report_says_it_no_more() -> void:
 	var report := AwayReport.new()
 	report.seconds = 3600.0
 	report.quests_missed = 4
-	report.most_needed_microskill = &"trapspotter"
 	report.gates_sealed = 2
 	report.most_sealed_gate = _gate_of(&"lockpicker")
 	var said: Array[String] = []

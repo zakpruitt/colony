@@ -25,9 +25,6 @@ var _given: float = 0.0
 ## The session's counts, kept up with the events of a sleep with the game open; null for none.
 var _tally: Tally
 var _streak: DefeatNote.Streak
-## Quests missed for want of each microskill (by its position in
-## [method Content.microskill_ids]), in the order each was first missed.
-var _missed_by_skill: Dictionary[int, int] = {}
 ## Gates passed with nobody able to open them (by position in [method Content.gate_ids]), in the
 ## order each kind was first passed.
 var _sealed_by_gate: Dictionary[int, int] = {}
@@ -113,8 +110,6 @@ func run(budget_usec: int) -> bool:
 					report.skill_ranks.append(Vector2i(event.target_id, event.amount))
 				SimEvent.Kind.QUEST_MISSED:
 					report.quests_missed += 1
-					var missed: int = _missed_by_skill.get(event.amount, 0)
-					_missed_by_skill[event.amount] = missed + 1
 				SimEvent.Kind.CACHE_OPENED:
 					report.caches_opened += 1
 				SimEvent.Kind.GATE_SEALED:
@@ -176,7 +171,6 @@ func _update_report() -> void:
 	report.area_after = simulation.expedition.place
 	for hero: Hero in simulation.party.heroes:
 		report.levels_gained[hero.id] = hero.level - _levels_before.get(hero.id, hero.level)
-	report.most_needed_microskill = _most_needed()
 	var gates: Array[StringName] = Content.gate_ids()
 	var sealed: int = _most_of(_sealed_by_gate)
 	if sealed >= 0 and sealed < gates.size():
@@ -271,16 +265,6 @@ func _note_waiting() -> void:
 	report.draught_waits = CampWaits.work_waits(simulation, DraughtsPanel.ID)
 	report.talent_points = PartyLevels.unspent(simulation.party)
 	report.trader_here = simulation.trader.is_here()
-
-
-## The microskill the missed quests needed most often, or &"" if none was missed. A tie goes
-## to the one missed first.
-func _most_needed() -> StringName:
-	var best: int = _most_of(_missed_by_skill)
-	var ids: Array[StringName] = Content.microskill_ids()
-	if best < 0 or best >= ids.size():
-		return &""
-	return ids[best]
 
 
 ## The key of [param counts] with the highest count, the first counted on a tie; -1 for none.

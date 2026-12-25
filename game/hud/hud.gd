@@ -406,7 +406,7 @@ func _working_text(quest: QuestDef, grade: int) -> String:
 
 ## The road to stable: "Stable in m:ss" while the party must still hold
 ## this depth, "Further in m:ss" while auto-push counts down to the next, "Stable" otherwise, or
-## "Holding" at a guardian, followed by what happens next (", then stage N",
+## "Holding" where a guardian keeps the party, followed by what happens next (", then stage N",
 ## ", staying on stage N", ", Orders (O) to go in"). Empty on a journey and while reviving.
 func stable_text() -> String:
 	var parts: PackedStringArray = _stable_parts()
@@ -645,7 +645,7 @@ func _advance_depth(delta: float) -> void:
 		_area_text = PlaceText.area_name(expedition.place)
 		_status = status_text()
 		_road = _stable_parts()
-		countdown.reason = HudFrame.road_reason(expedition)
+		countdown.reason = _road_reason()
 	place_panel.show_place(
 		_area_text,
 		_depth,
@@ -733,6 +733,7 @@ func _place_changed() -> bool:
 	_worded_from.see(e.guardian_order)
 	var holding: bool = e.is_holding()
 	_worded_from.see(holding)
+	_worded_from.see(_stays_here())
 	var counts: bool = _road_left >= 0.0 and not holding and e.state != Expedition.State.REVIVING
 	_worded_from.see(ceili(GamePace.real(_road_left)) if counts else -1)
 	_worded_from.see(e.side_path)
@@ -834,11 +835,12 @@ func _in_view(control: Control) -> Vector2:
 
 ## The road to stable's two parts: the note ("Stable in m:ss" while this depth is
 ## not yet stable, "Further in m:ss" while auto-push counts down to the next, "Stable", or
-## "Holding" at a guardian) and what happens next at the target ("then stage N", "staying on
-## stage N", "Orders (O) to go in", or ""). Both empty on a journey and while reviving.
+## "Holding" where a guardian keeps the party) and what happens next at the target
+## ("then stage N", "staying on stage N", "Orders (O) to go in", or ""). Both empty on a journey
+## and while reviving.
 func _stable_parts() -> PackedStringArray:
 	var e: Expedition = _simulation.expedition
-	if e.is_holding():
+	if e.is_holding() or _stays_here():
 		return PackedStringArray(["Holding", HudFrame.holding_next()])
 	if e.state == Expedition.State.REVIVING or e.state == Expedition.State.JOURNEYING:
 		return PackedStringArray(["", ""])
@@ -857,8 +859,32 @@ func _stable_parts() -> PackedStringArray:
 	return PackedStringArray(["Stable", next])
 
 
-## True while this depth is stable and auto-push is counting down to the next.
+## True while this depth is stable and auto-push is counting down to a next the party will go to.
 func _pushing() -> bool:
+	return _push_counts() and not _stays_here()
+
+
+## True while auto-push is counting down on this depth, whose own guardian the party keeps from:
+## the target will rise and the party will stay. Never on a journey.
+func _stays_here() -> bool:
+	var e: Expedition = _simulation.expedition
+	if e.state == Expedition.State.JOURNEYING:
+		return false
+	return _push_counts() and e.wariness.keeps_from(e, e.depth)
+
+
+## Why the road to stable stands as it does, for its tooltip: a party that stays where it is has
+## the reason of one already held.
+func _road_reason() -> String:
+	var e: Expedition = _simulation.expedition
+	if not _stays_here():
+		return HudFrame.road_reason(e)
+	var ordered: bool = e.guardian_order == Expedition.GuardianOrder.HOLD
+	return HudFrame.holding_tip() if ordered else Goals.wary_hint()
+
+
+## True while this depth is stable and auto-push is counting down on it.
+func _push_counts() -> bool:
 	var e: Expedition = _simulation.expedition
 	return (
 		e.auto_push

@@ -155,6 +155,13 @@ func close_window(id: StringName) -> void:
 		found.close()
 
 
+## Closes every open window that covers any part of [param area], a rectangle in UI pixels.
+func close_over(area: Rect2) -> void:
+	for shown: UiWindow in order():
+		if shown.is_open() and shown.get_global_rect().intersects(area):
+			shown.close()
+
+
 ## Opens the window called [param id] if it is closed (at the front), closes it if it is open.
 func toggle(id: StringName) -> void:
 	if is_open(id):

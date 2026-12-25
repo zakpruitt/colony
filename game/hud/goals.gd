@@ -280,7 +280,7 @@ func flash(index: int) -> float:
 ## point opens its hero's sheet on the Talents tab, a
 ## skill's goal opens its hero's sheet on the Hero tab, a guardian opens the orders (or, when what
 ## the party lacks is talents, a hero's Talents tab), and a depth
-## shows the depth ladder (closing the shop, which is drawn over it) with that depth's rung
+## shows the depth ladder (closing every window that covers any of it) with that depth's rung
 ## flashing. Each panel opens as its own button opens it. A finished goal, or no goal, does nothing.
 func press(index: int) -> void:
 	if index < 0 or index >= _shown.size() or _shown[index].celebrate > 0.0:
@@ -304,9 +304,9 @@ func press(index: int) -> void:
 			elif windows != null:  # the orders are a window on the UI layer
 				windows.open_window(UiRoot.ORDERS)
 		Kind.DEPTH:
-			if _shop != null:
-				_shop.close()
 			if _ladder != null:
+				if windows != null:
+					windows.close_over(_ladder.get_global_rect())
 				_ladder.flash(goal.target)
 		Kind.VISIT:
 			if _area_map != null:
@@ -468,7 +468,7 @@ func _guardian_goal() -> Goal:
 		_say_talents(goal, lowest, e.guardian_order != Expedition.GuardianOrder.HOLD)
 	goal.target = depth
 	goal.area = e.place
-	goal.done = "Goal: beat the %s" % who
+	goal.done = "Goal: beat the %s" % called
 	return goal
 
 

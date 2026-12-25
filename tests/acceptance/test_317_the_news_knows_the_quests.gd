@@ -479,7 +479,6 @@ func _check_report(room: Vector2i) -> void:
 	report.quests_fine = 17
 	report.quests_grand = 12
 	report.quests_missed = 31
-	report.most_needed_microskill = &"trapspotter"
 	report.best_find = Vector3i(Content.quest_ids().find(&"hurt_wanderer"), GRAND, 124_120)
 	for skill: int in 3:
 		report.skill_ranks.append(Vector2i(skill, 2))

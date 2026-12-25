@@ -29,16 +29,16 @@ func test_durations_read_as_hours_and_minutes() -> void:
 	assert_eq(AwayStory.duration(8.0 * 3600.0), "8h 0m")
 
 
-func test_the_most_needed_microskill_was_missed_most_ties_to_the_first() -> void:
+func test_the_most_sealed_gate_was_passed_most_ties_to_the_first() -> void:
 	var replay := AwayReplay.new(Simulation.from_save(_saved()), 0.0)
-	var ids: Array[StringName] = Content.microskill_ids()
-	assert_eq(replay.report.most_needed_microskill, &"", "nothing missed, nothing needed")
-	replay._missed_by_skill = {3: 1, 1: 2, 4: 2}
+	var ids: Array[StringName] = Content.gate_ids()
+	assert_eq(replay.report.most_sealed_gate, &"", "none passed, none named")
+	replay._sealed_by_gate = {2: 1, 1: 2, 0: 2}
 	replay.run(1_000)
-	assert_eq(replay.report.most_needed_microskill, ids[1], "the most missed; a tie to the first")
-	replay._missed_by_skill = {3: 1, 1: 2, 4: 3}
+	assert_eq(replay.report.most_sealed_gate, ids[1], "the most passed; a tie to the first")
+	replay._sealed_by_gate = {2: 1, 1: 2, 0: 3}
 	replay.run(1_000)
-	assert_eq(replay.report.most_needed_microskill, ids[4])
+	assert_eq(replay.report.most_sealed_gate, ids[0])
 
 
 func test_the_best_find_is_the_largest_then_gold_then_the_most() -> void:

@@ -80,7 +80,6 @@ func test_r2_the_player_reads_quest() -> void:
 	report.seconds = 600.0
 	report.quests_done = 3
 	report.quests_missed = 2
-	report.most_needed_microskill = &"lockpicker"
 	var labels: Array[String] = []
 	for row: AwayStory.Row in AwayStory.rows(report, _sim.party):
 		labels.append(row.label)

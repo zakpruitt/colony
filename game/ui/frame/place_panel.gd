@@ -202,7 +202,7 @@ func match_width(width: float) -> void:
 func add_tips(tips: UiTip) -> void:
 	tips.attach(area_button, HudFrame.area_tip(), area_button.get_text)
 	tips.attach(stage_label, STAGE_TIP)
-	tips.attach(status_label, STATUS_TIP)
+	tips.attach(status_label, _status_tip)
 	tips.attach(safe_label, SAFE_TIP)
 	tips.attach(target_label, TARGET_TIP)
 	tips.attach(minus_button, MINUS_TIP)
@@ -299,6 +299,11 @@ static func cut_to(words: String, room: float) -> String:
 		run = next
 		kept += 1
 	return words.substr(0, kept).strip_edges(false, true) + CUT
+
+
+## The status line's tooltip, led by the whole line while the plate shows it cut short.
+func _status_tip() -> String:
+	return STATUS_TIP if status_label.text == _status else "%s\n%s" % [_status, STATUS_TIP]
 
 
 func _draw() -> void:

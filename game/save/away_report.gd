@@ -45,8 +45,6 @@ var quests_grand: int
 var best_find: Vector3i = Vector3i(-1, 0, 0)
 ## Each rank a skill reached, in order: (its place in [method Content.microskill_ids], the rank).
 var skill_ranks: Array[Vector2i] = []
-## The microskill the missed quests needed most often, or &"" when nothing was missed.
-var most_needed_microskill: StringName
 ## Caches opened on side paths (what they paid is in the gold, the resources and the levels).
 var caches_opened: int
 ## The kind of gate passed most often with nobody able to open it, a [GateDef] id, and how many
