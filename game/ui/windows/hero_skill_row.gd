@@ -4,7 +4,9 @@ extends Control
 ## [method Content.microskill_ids]' order: each its picture in a slot of [constant SLOT]. The one
 ## held is owned, framed in the class's colour; the others are [constant UiIcon.State.CHOICE],
 ## and a click on one asks for it ([signal picked]) and makes it pop. A small diamond in the
-## class's colour stands under the class's natural skill, held or not.
+## class's colour stands under the class's natural skill, held or not, and beside it or alone every
+## slot has five pips, gold for each rank the party has reached in its skill ([SkillRanks]) and
+## [code]faint[/code] for the rest.
 
 ## A click on the slot of [param skill], which is not the one held.
 signal picked(skill: StringName)
@@ -15,6 +17,10 @@ const GAP: float = 10.0
 const MARK_GAP: float = 2.0
 ## The diamond's rows, each as wide as it says, a pixel tall.
 const MARK: Array[int] = [1, 3, 5, 3, 1]
+## A rank's pip, the pixels between two, and between the diamond and the first.
+const PIP: Vector2 = Vector2(3, 3)
+const PIP_GAP: float = 1.0
+const MARK_ROOM: float = 4.0
 const HEIGHT: float = 28.0 + MARK_GAP + 5.0
 ## How big a slot swells as it answers a click, and the seconds it takes to settle.
 const POP: float = 1.15
@@ -24,11 +30,15 @@ const POP_SECONDS: float = 0.15
 var slots: Array[UiIcon] = []
 ## What the last draw painted, each stroke as [code][rect, colour][/code]. Tests read it.
 var painted: Array[Array] = []
+## The ranks' pips the last draw painted, slot by slot, five a slot. Tests read it.
+var pips: Array[Array] = []
 
 var _ids: Array[StringName] = Content.microskill_ids()
 var _tint: StringName
 var _natural: int = -1
 var _held: StringName = &""
+## Each slot's skill's rank, as last shown.
+var _ranks: Array[int] = []
 ## The slot popping, and the seconds its pop has left.
 var _popping: UiIcon
 var _pop_left: float = 0.0
@@ -40,6 +50,8 @@ func _init(tint: StringName, natural: StringName) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tint = tint
 	_natural = _ids.find(natural)
+	_ranks.resize(_ids.size())
+	_ranks.fill(1)
 	for i: int in _ids.size():
 		var slot := UiIcon.new(_ids[i], false)
 		slot.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -67,6 +79,15 @@ func show_held(skill: StringName) -> void:
 		slots[i].mouse_default_cursor_shape = (
 			Control.CURSOR_ARROW if held else Control.CURSOR_POINTING_HAND
 		)
+
+
+## Shows each skill's rank in [param skills].
+func show_ranks(skills: SkillRanks) -> void:
+	for i: int in _ids.size():
+		var rank: int = skills.rank(_ids[i])
+		if rank != _ranks[i]:
+			_ranks[i] = rank
+			queue_redraw()
 
 
 ## Runs a slot's pop on by [param delta] seconds.
@@ -103,10 +124,33 @@ func _notification(what: int) -> void:
 
 func _draw() -> void:
 	painted.clear()
-	if _natural < 0:
-		return
+	pips.clear()
+	var wide_pips: float = SkillRanks.TOP * (PIP.x + PIP_GAP) - PIP_GAP
+	var wide_mark: float = MARK[MARK.size() / 2]
+	for i: int in slots.size():
+		var wide: float = wide_pips
+		if i == _natural:
+			wide += wide_mark + MARK_ROOM
+		var left: float = slots[i].position.x + floorf((SLOT.x - wide) / 2.0)
+		if i == _natural:
+			_paint_mark(left + (wide_mark + 1) / 2.0)
+			left += wide_mark + MARK_ROOM
+		_paint_pips(left, _ranks[i])
+
+
+## The five pips from [param left], the first [param rank] of them gold.
+func _paint_pips(left: float, rank: int) -> void:
+	var top: float = SLOT.y + MARK_GAP + (MARK.size() - PIP.y) / 2.0
+	for i: int in SkillRanks.TOP:
+		var colour: Color = UiColours.colour(UiColours.GOLD if i < rank else UiColours.FAINT)
+		var pip := Rect2(Vector2(left + i * (PIP.x + PIP_GAP), top), PIP)
+		draw_rect(pip, colour)
+		pips.append([pip, colour])
+
+
+## The natural skill's diamond, its middle column just left of [param middle].
+func _paint_mark(middle: float) -> void:
 	var colour: Color = UiColours.colour(_tint)
-	var middle: float = slots[_natural].position.x + SLOT.x / 2.0
 	for y: int in MARK.size():
 		var wide: int = MARK[y]
 		var line := Rect2(middle - (wide + 1) / 2.0, SLOT.y + MARK_GAP + y, wide, 1)

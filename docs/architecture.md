@@ -493,7 +493,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `HeroPage.refresh`, which runs while the window is open on Hero, moves it and its life, sparks and
   cloth. `HeroSkillsTab` is where a skill is chosen (spec 313): `HeroSkillRow`'s five slots, whose click
   calls `Simulation.set_skill` and pops the slot, over the one `Card` of the skill held and the line of
-  those no hero going down holds. Nothing is told between windows: each reads the held skills at its
+  those no hero going down holds. Pips under each slot and the card's bar and words show the party's rank and
+  practice (spec 315, worded by `RankWords`), read from `Party.skills` and redrawn only when a practice changes. Nothing is told between windows: each reads the held skills at its
   own `refresh` and rewords on a change. `hero_actions.gd` tells which ability the mouse is over (`pointed`), and `HeroFigure.point`
   plays that ability's move with the lead, pace and grip `FightMoves` gives it in a fight.
   The scenery (`hero_landscape.gd`) is drawn on resize or reveal and shared with the heads in
@@ -2390,7 +2391,9 @@ practice the next one needs (-1 at the top). Each rank past the first adds `RANK
 never asks it. `QuestWork.practise` adds the practice once the job is paid, so a job is worked and paid at the rank
 it began with, and tells `SKILL_RANKED` for a rank reached: after the job's own event, on its tick, with the lead
 as source, the skill's place in `Content.microskill_ids()` as target and the rank as amount. The state hash holds
-the practice once there is any.
+the practice once there is any. On `SKILL_RANKED`, `QuestEffects` raises `Lockpicker: Adept` over the lead as it
+does "Learned ..." (`_lesson`), clear of the done quest's own words too, and the lead's `HeroFrameView` counts it
+on its tag until the Hero page is open.
 
 A quest and a gate (spec 093) are both a job a microskill does: `QuestDef` and `GateDef` extend `JobDef`
 (`sim/defs/job_def.gd`), which holds the id, names, microskill and `work_seconds` and checks them against

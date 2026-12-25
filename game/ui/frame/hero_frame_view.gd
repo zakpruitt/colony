@@ -21,7 +21,8 @@ extends Control
 ## as its blink turns, an easing, trailing or glinting one every frame of that.
 ##
 ## The tag counts the hero's unspent talent and paragon points and the microskills learned since
-## the hero's Hero tab was last open, as the hero window's tab tags do.
+## the hero's Hero tab was last open, as the hero window's tab tags do, and the ranks of a skill
+## ([SkillRanks]) reached in work the hero led since then.
 ##
 ## A frame is a place in the line: when another hero goes down there, [method show_hero] makes it
 ## that hero's at once. Its portrait is the class the hero looks like ([method HeroClassDef.look]).
@@ -143,6 +144,8 @@ var _xp: EasedValue = EasedValue.new(EASE_SECONDS)
 ## How many microskills the hero had when their Hero page was last open (or when the frame was
 ## made), as the hero window counts them.
 var _skills_seen: int = 0
+## The ranks reached in work the hero led since then.
+var _ranks_unseen: int = 0
 ## What the words were last set from, what the frame was last drawn from, and the tag's pop.
 var _worded: ShownValues = ShownValues.new()
 var _drawn: ShownValues = ShownValues.new()
@@ -162,6 +165,8 @@ func _init(hero: Hero, hud: Hud) -> void:
 	_hud = hud
 	if hud != null and hud.looks != null:
 		hud.looks.changed.connect(_on_looks_changed)
+	if hud != null and hud.world_view() != null:
+		hud.world_view().listeners.hear(_on_sim_event, [SimEvent.Kind.SKILL_RANKED])
 	_class_id = hero.def().look()
 	_tint = ClassTint.of_look(_class_id)
 	_trail_tint = HeroReadout.dim_of(_tint)
@@ -219,6 +224,7 @@ func show_hero(hero: Hero) -> void:
 	fighter = null
 	WindowText.set_text(name_label, hero.def().display_name)
 	_skills_seen = hero.microskills().size()
+	_ranks_unseen = 0
 	_learned_at = -1
 	_icon_part = &""
 	_worded = ShownValues.new()
@@ -432,19 +438,26 @@ static func step_lift(left: float) -> float:
 	return ceilf(clampf(left / STEP_SECONDS, 0.0, 1.0) * STEP_LIFT)
 
 
-## Brings [member marker] up to date with [param hero] (marking the microskills its open Hero
-## tab shows as seen, as the window does) and runs its pulse on by [param delta] seconds.
+## Counts a rank reached in work this hero led, however long ago: the tag is no moving thing.
+func _on_sim_event(event: SimEvent) -> void:
+	if event.source_id == hero_id:
+		_ranks_unseen += 1
+
+
+## Brings [member marker] up to date with [param hero] (marking the microskills and ranks its open
+## Hero tab shows as seen, as the window does) and runs its pulse on by [param delta] seconds.
 func _refresh_marker(hero: Hero, delta: float, unspent: int) -> void:
 	if hero.level != _learned_at:  # the microskills change only with the level
 		_learned_at = hero.level
 		_learned = hero.microskills().size()
 	var learned: int = _learned
-	if learned != _skills_seen:
+	if learned != _skills_seen or _ranks_unseen > 0:
 		var windows: HeroWindows = _hud.hero_windows if _hud != null else null
 		var open: HeroWindow = windows.window_of(hero_id) if windows != null else null
 		if open != null and open.is_open() and open.pages.chosen() == HeroWindow.Page.HERO:
 			_skills_seen = learned
-	var count: int = unspent + maxi(learned - _skills_seen, 0)
+			_ranks_unseen = 0
+	var count: int = unspent + maxi(learned - _skills_seen, 0) + _ranks_unseen
 	if marker.count != count or marker.visible != (count > 0):
 		marker.count = count
 		marker.visible = count > 0

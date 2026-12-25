@@ -18,7 +18,7 @@ const IDEA: Array[String] = [
 	"Explores on its own, even while the game is closed. Skills you pick unlock quests.",
 	"A stage held a while turns stable; a wipe returns to the last safe stage.",
 	"Gold buys upgrades, every fifth rank a milestone; new areas open works to build.",
-	"Recruit in the Camp's Heroes tab, and choose who's Going down.",
+	"Recruit in the Camp's Heroes tab, and choose who's Going down. Skills rank up with use.",
 	"Each hero has four abilities; points learn them, then their augments.",
 ]
 const TOPICS: Array[String] = ["Party", "Stages", "Camp", "Heroes", "Abilities"]
