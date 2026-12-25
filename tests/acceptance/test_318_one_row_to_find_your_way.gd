@@ -6,6 +6,8 @@ const APOTHECARY: StringName = &"apothecary"
 const DRAUGHTS: StringName = CampStrip.DRAUGHT
 const BEACON: StringName = CampStrip.BEACON
 const TREE: StringName = &"elder_tree"
+## A workshop only this test's content has.
+const LOOM: StringName = &"loom"
 const RANGER: StringName = &"ranger"
 const CLAYPITS: StringName = &"claypits"
 const TRIP: StringName = &"short_trip"
@@ -18,6 +20,15 @@ const SOON: int = 1
 const TAB_WAS: Dictionary[Vector2i, float] = {ROOM_SMALL: 168.0, ROOM_LARGE: 261.0}
 const SCENE_TALL: Dictionary[Vector2i, float] = {ROOM_SMALL: 121.0, ROOM_LARGE: 204.0}
 const ROW_TOOK: float = 28.0
+
+var _loom_added: bool = false
+
+
+func after_each() -> void:
+	if _loom_added:
+		_put_content(Content.Kind.WORKSHOPS, LOOM, null)
+		_loom_added = false
+	super()
 
 
 ## Both workshops built, every great work seen, a Ranger at Camp and the board open.
@@ -171,7 +182,7 @@ func test_r3_the_works_own_row() -> void:
 			assert_eq(tile.picture.texture, CampIcons.picture(id), "%s: its picture" % what)
 			assert_eq(tile.picture.size, PICTURE, what)
 			looks[tile.picture.texture] = true
-			assert_eq(tile.title.text, CampReadings.NAMES[id], "%s: its name" % what)
+			assert_eq(tile.title.text, CampReadings.name_of(id), "%s: its name" % what)
 			assert_false(tile.value.text.is_empty(), "%s: its value" % what)
 			_click_on(main, tile)
 			for i: int in PAN_FRAMES:
@@ -184,6 +195,30 @@ func test_r3_the_works_own_row() -> void:
 			assert_between(at, 0.0, shop.campsite.size.x, "%s: in view" % what)
 		assert_eq(looks.size(), all.size(), "no two pictures alike")
 		main.free()
+
+
+func test_r3_a_workshop_added_as_data_alone_has_its_tile() -> void:
+	var loom: WorkshopDef = Content.workshop(KILN).duplicate() as WorkshopDef
+	loom.id = LOOM
+	loom.display_name = "Loom"
+	_loom_added = true
+	_put_content(Content.Kind.WORKSHOPS, LOOM, loom)
+	var sim := Simulation.new(7)
+	var strip := CampStrip.new()
+	add_child_autofree(strip)
+	strip.setup(sim, WorksTab.order(), ShopWindow.WIDE)
+	strip.refresh(KILN)
+	assert_eq(_seen_tiles(strip), [KILN, APOTHECARY, LOOM] as Array[StringName], "after the two")
+	var tile: CampTile = strip.tile_of(LOOM)
+	assert_eq([tile.title.text, tile.value.text], ["Loom", "Closed"])
+	sim.expedition.travel.open[loom.opened_by] = true
+	sim.party.gold = loom.level_gold[0]
+	strip.refresh(KILN)
+	assert_eq([tile.value.text, tile.waits], ["Build", true], "and waits as any does")
+	var waits := CampWaits.new()
+	waits.setup(sim, true)
+	waits.refresh()
+	assert_true(waits.works.has(LOOM), "counted too")
 
 
 ## Work [param id]'s panel is the only one that shows, under the row, and its heading is its own.

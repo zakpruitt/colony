@@ -43,7 +43,7 @@ func setup(simulation: Simulation, works: Array[StringName], width: float) -> vo
 	_readings = CampReadings.new(simulation, true)
 	var wide: float = floorf((width - GAP * (works.size() - 1)) / works.size())
 	for id: StringName in works:
-		var tile := CampTile.new(id, CampReadings.NAMES[id], CampIcons.picture(id))
+		var tile := CampTile.new(id, CampReadings.name_of(id), CampIcons.picture(id))
 		tile.custom_minimum_size.x = wide
 		tile.pressed.connect(chose.emit.bind(id))
 		add_child(tile)
@@ -68,7 +68,7 @@ func refresh(chosen: StringName) -> void:
 		if _readings.show_on(tile):
 			worded += 1
 		tile.lit = tile.id == chosen
-		var shown: bool = not tile.locked or CampReadings.WORKSHOPS.has(tile.id)
+		var shown: bool = not tile.locked or CampReadings.is_workshop(tile.id)
 		if tile.visible != shown:
 			tile.visible = shown
 

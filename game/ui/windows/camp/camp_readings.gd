@@ -8,10 +8,10 @@ extends RefCounted
 
 ## The trader's tile, which only the frame's watch has.
 const TRADER: StringName = CampTrader.SPOT
+## The workshops that stand first among the works, in this order.
 const WORKSHOPS: Array[StringName] = [&"kiln", &"apothecary"]
+## What the tiles are called that are not a workshop's: a workshop's name is its definition's.
 const NAMES: Dictionary[StringName, String] = {
-	&"kiln": "Kiln",
-	&"apothecary": "Apothecary",
 	CampStrip.DRAUGHT: "Draught",
 	CampStrip.BEACON: "Beacon",
 	CampTree.TREE: "Tree",
@@ -36,8 +36,17 @@ var _lights: Dictionary[StringName, StringName] = {}
 func _init(simulation: Simulation, apart: bool = false) -> void:
 	_simulation = simulation
 	_apart = apart
-	for id: StringName in WORKSHOPS:
+	for id: StringName in Content.workshop_ids():
 		_lights[id] = CampProgress.light_of(Content.workshop(id))
+
+
+static func is_workshop(id: StringName) -> bool:
+	return Content.workshop(id) != null
+
+
+## What the tile called [param id] is named.
+static func name_of(id: StringName) -> String:
+	return Content.workshop(id).display_name if is_workshop(id) else NAMES[id]
 
 
 ## Brings [param tile] up to date. True when it was worded again: a still one never is.
@@ -59,7 +68,7 @@ func show_on(tile: CampTile) -> bool:
 ## True while the thing called [param id] moves on by itself to an end: a batch, a trip,
 ## the trader's stay.
 func runs(id: StringName) -> bool:
-	if WORKSHOPS.has(id):
+	if is_workshop(id):
 		return _simulation.works.held(id) > 0
 	if id == TRADER:
 		return _simulation.trader.is_here()
@@ -110,7 +119,7 @@ func _tip_of(id: StringName) -> String:
 
 
 static func tip(id: StringName) -> String:
-	if WORKSHOPS.has(id):
+	if is_workshop(id):
 		var works: String = Content.workshop(id).works
 		return "%s one batch at a time, through whatever the party does." % works
 	return TIPS[id]

@@ -23,6 +23,9 @@ var board_counted: int = 0
 var _simulation: Simulation
 ## False with no world to hear events from: every frame then counts.
 var _hears: bool = false
+## Every work, in the order of the Works tab's row, asked for once: content is loaded once and
+## never changes while the game runs, so it cannot go stale.
+var _order: Array[StringName] = []
 ## The workshops not built yet, as last counted.
 var _unbuilt: Array[StringName] = []
 ## The places in [method Content.resource_ids] of the resources a workshop's batch takes: a gain
@@ -33,6 +36,7 @@ var _batch_inputs: Array[int] = []
 func setup(simulation: Simulation, hears: bool) -> void:
 	_simulation = simulation
 	_hears = hears
+	_order = WorksTab.order()
 	var resources: Array[StringName] = Content.resource_ids()
 	for id: StringName in Content.workshop_ids():
 		for input: StringName in Content.workshop(id).inputs:
@@ -83,7 +87,7 @@ func _count() -> void:
 	heroes = _simulation.gathering.waiting()
 	works.clear()
 	_unbuilt.clear()
-	for id: StringName in WorksTab.order():
+	for id: StringName in _order:
 		if work_waits(_simulation, id):
 			works.append(id)
 	for id: StringName in Content.workshop_ids():

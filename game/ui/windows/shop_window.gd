@@ -16,10 +16,10 @@ extends WindowContent
 ## the great works. The Requests tab (in [member requests_scroll]) shows the notice
 ## board's requests; showing it from its button brings the camp's board into view, and the board
 ## clicked in the camp shows it. Every tab takes the room under the scene down to
-## [constant HudFrame.FRAME_GAP] above the button bar and scrolls past it; the scene is as tall as its
-## window's default place leaves once [constant ROWS_SHOWN] rows, the foot and the Works tab's tiles
-## have their room ([method _fit]). It opens over the running game, never pauses it, and opens on
-## the tab it last showed. A figure clicked in the scene shows the Heroes tab.
+## [constant HudFrame.FRAME_GAP] above the button bar and scrolls past it; the scene is as tall as
+## its window's default place leaves once [constant ROWS_SHOWN] rows, the foot and the Works tab's
+## tiles have their room ([method _fit]). It opens over the running game, never pauses it, and
+## opens on the tab it last showed. A figure clicked in the scene shows the Heroes tab.
 ##
 ## Every frame ([method advance], called by the HUD) it reads ranks, prices, gold and resources
 ## from the simulation, so it cannot drift; a buy goes through [method Camp.buy_upgrade] and

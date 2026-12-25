@@ -1232,8 +1232,8 @@ loads on either with the same progress.
   `ShownValues` (the time at a real minute's grain) and asks `Draughts.pour` once a tick; with one
   running a press first arms its button (`OVER`) for `ARM_SECONDS`. `ShopWindow`'s listener hears
   `DRAUGHT_POURED` and `DRAUGHT_SPENT` (what waits is stale) and hands a pour to the panel to glint
-  and roll. `ShopWindow._count_waits` counts `waits` as one more and `WorksTab.mark` hears
-  it, so the tab opens there. On the place plate the running draught is a frame piece, `DraughtMark`
+  and roll. `CampWaits` counts a draught that `waits` as one more work, and the tab opens on the
+  first work it counts. On the place plate the running draught is a frame piece, `DraughtMark`
   (`game/ui/frame/`): `Hud` adds its `room()` to the note's room the plate keeps and hands it to
   `Countdown.show_road` as `beside`, so the countdown stands left of it. At the party, one node
   draws every mote: `World.draught_motes` (`DraughtMotes`, `game/effects/`), a child of the world
