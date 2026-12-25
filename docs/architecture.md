@@ -770,12 +770,12 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   opens at the fire even reopened while its close still eases out, and keeps its pan from tab to
   tab. A motion heard with the left button up forgets a press whose release went elsewhere.
 - **Gathering on screen** (spec 254): a bench card's `trip_button` (`RosterCard.show_trip`) reads
-  `Send`, `Call home` or `Collect` from `Gathering.state_of`; `RosterTab` words it with the rest
+  `Gather`, `Call home` or `Collect` from `Gathering.state_of`; `RosterTab` words it with the rest
   (its `ShownValues` see the state, the real minutes left, `Gathering.called_haul` and the haul
   back, so a running trip rewords about once a minute), and the tip of `Call home` is the one
   `show_trip` was given (`RosterCard.trip_tip`). What a hero called home would bring is the
   simulation's: `Gathering.called_haul` counts the next step's tick, as the step takes it before
-  the command, and shares `Gathering._cut` with the command itself. `Send` opens
+  the command, and shares `Gathering._cut` with the command itself. `Gather` opens
   `RosterTab.trip_panel` (a `TripPanel`, `game/ui/windows/camp/`), whose `sent` signal the tab turns
   into `Gathering.send`; `Esc` (`ShopWindow._input`), `Cancel` and `drop_choice` close it. While it is
   open the `Going down` group is hidden (`RosterTab._show_going`; every way of closing goes through
@@ -824,7 +824,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   From outside, the Camp is asked for a thing by one call, `ShopWindow.show_thing(id)`: a work's id, or `CampReadings`'
   `GATHERING`, `BOARD` or `TRADER`. `Hud` makes it, with the Camp open, for a click on the frame's watch or on a row
   of the away report. An id means one thing: a great work's opens that great work.
-  `CampRoundButton` (`CampTabs.round_button`) shows `CampRound`, which notes a trip as it is collected (the simulation
+  `CampRoundButton` (`CampTabs.round_button`) shows `CampRound`; only its `button` hides, while it would do nothing, in a
+  holder always laid out, so the row holds still. `CampRound` notes a trip as it is collected (the simulation
   forgets it) so its hero can be sent there again; `RosterTab.trips` is the same one. Every share
   comes from `CampProgress`. On the watch the great works share a tile
   (`CampReadings.GREAT_WORK`); `CampReadings.spoken_of` says which one it speaks of, and a click asks for that one. In the scene
@@ -838,7 +839,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   open flutters its paper; its box's tip is a card (the requests going in the kind line, the done
   ones in the gold stand line) and says `picked`, which shows the Requests tab.
 - **Before it is built.** `CampStrip` shows a workshop's `CampTile` from the first, `Closed` until its area opens, and any
-  other once it is not `locked`; the round's button comes with the first hero on the bench or the board. A closed workshop's panel, the shut board and the
+  other once it is not `locked`; the round's button shows only while there is something to collect or someone to send again. A closed workshop's panel, the shut board and the
   trader's part each hold a `ComingCard` (a `WorkPicture`, a name, a sentence), made once and only shown or hidden.
 - **The Camp among the goals.** `CampGoal` picks the one thing to build next from every `Works` price and
   hands `Goals` a `Kind.CAMP` goal: payable (no bar) after the depth, else last with its share held.

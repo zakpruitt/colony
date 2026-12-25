@@ -88,7 +88,7 @@ func test_r3_one_button_collects_and_sends_again() -> void:
 	var sim: Simulation = main.simulation
 	await _opened_camp(main)
 	var button: UiButton = main.hud.shop.tabs.round_button.button
-	assert_true(button.disabled, "nothing to collect, no one to send again")
+	assert_false(button.is_visible_in_tree(), "nothing to collect, no one to send again")
 	sim.gathering.restore(10, CLAYPITS, TRIP, 0, HAUL, true)
 	sim.gathering.restore(11, CLAYPITS, TRIP, 0, HAUL, true)
 	var id: StringName = Content.request_ids()[0]
@@ -106,7 +106,7 @@ func test_r3_one_button_collects_and_sends_again() -> void:
 	assert_gt(sim.party.gold, gold, "the request is paid")
 	_frame(main, 0)
 	assert_eq(button.text, CampRound.AGAIN)
-	assert_false(button.disabled)
+	assert_true(button.is_visible_in_tree())
 	_click_on(main, button)
 	await _frames()
 	sim.step()
@@ -115,7 +115,7 @@ func test_r3_one_button_collects_and_sends_again() -> void:
 		assert_eq(sim.gathering.area_of(hero_id), CLAYPITS)
 		assert_eq(sim.gathering.trip_of(hero_id), TRIP)
 	_frame(main, 0)
-	assert_true(button.disabled, "all sent: nothing left to do")
+	assert_false(button.is_visible_in_tree(), "all sent: nothing left to do")
 
 
 func test_r4_bars_stand_in_the_camp() -> void:

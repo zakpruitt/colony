@@ -39,6 +39,13 @@ func _late_camp(room: Vector2i) -> Main:
 	return main
 
 
+## The same with the Ranger back, its haul for the round's button to collect.
+func _late_camp_with_a_haul(room: Vector2i) -> Main:
+	var main: Main = _late_camp(room)
+	main.simulation.gathering.restore(10, CLAYPITS, TRIP, 0, 60, true)
+	return main
+
+
 ## Plays a frame with a step in it, at which what waits is counted.
 func _count_again(main: Main) -> void:
 	_frame(main, 1)
@@ -68,7 +75,7 @@ func test_r1_tabs_with_pictures() -> void:
 		looks[CampIcons.picture(id).get_image().get_data()] = true
 	assert_eq(looks.size(), CampTabs.NAMES.size(), "one picture a tab, no two alike")
 	for room: Vector2i in ROOMS:
-		var main: Main = _late_camp(room)
+		var main: Main = _late_camp_with_a_haul(room)
 		var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.PETS)
 		var row: Array[Rect2] = []
 		for i: int in shop.tab_buttons.size():
@@ -103,7 +110,7 @@ func test_r1_tabs_with_pictures() -> void:
 
 func test_r2_nothing_between_the_scene_and_the_tabs() -> void:
 	for room: Vector2i in ROOMS:
-		var main: Main = _late_camp(room)
+		var main: Main = _late_camp_with_a_haul(room)
 		for page: ShopWindow.Page in ShopWindow.Page.values():
 			var shop: ShopWindow = await _camp_on(main, page)
 			var what: String = "%s, %s" % [room, CampTabs.NAMES[page]]
@@ -133,18 +140,22 @@ func test_r2_the_button_comes_with_what_it_could_collect() -> void:
 		assert_false(button.is_visible_in_tree(), "a new camp has none")
 		if brings == "a hero":
 			_bench_classes(main.simulation, [RANGER] as Array[StringName])
+			main.simulation.expedition.travel.open[CLAYPITS] = true
 		else:
 			main.simulation.requests.open_board()
 		await _play_still(main)
+		assert_false(button.is_visible_in_tree(), "%s: nothing to collect yet" % brings)
+		if brings == "a hero":
+			main.simulation.gathering.restore(10, CLAYPITS, TRIP, 0, 60, true)
+		else:
+			var id: StringName = Content.request_ids()[0]
+			main.simulation.requests.restore(0, id, CLAYPITS, Content.request(id).count, 0)
+		await _play_still(main)
 		assert_true(button.is_visible_in_tree(), "%s brings it" % brings)
 		assert_eq(button.text, CampRound.COLLECT)
-		assert_true(button.disabled, "nothing to collect yet")
+		assert_true(button.offers, "gold: something waits")
 		assert_string_contains(_camp_tip(main, button)[1], "Collects every hero back")
 		if brings == "a hero":
-			main.simulation.expedition.travel.open[CLAYPITS] = true
-			main.simulation.gathering.restore(10, CLAYPITS, TRIP, 0, 60, true)
-			await _play_still(main)
-			assert_true(button.offers, "gold: one is back")
 			_click_on(main, button)
 			await _play_still(main)
 			main.simulation.step()
