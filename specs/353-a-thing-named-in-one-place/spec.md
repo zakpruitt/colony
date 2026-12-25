@@ -20,8 +20,12 @@ spec leaves one of each. A player sees no difference.
 - **R1. One function names a thing after a count.** `TradeWords.named` (and `TradeWords.amount` for
   the count with it) is the one place. `RequestWords.material_part`, the material find in
   `TripTale`, `DraughtWords.amount_of`, `DraughtWords.needs` and `GreatWorkPanel.stage_price` ask it
-  and lose their own copies. A function left only forwarding, with one caller, goes and its caller
-  asks `TradeWords`.
+  and lose their own copies. A function left only forwarding goes and its callers ask `TradeWords`
+  (`DraughtWords.price` and `DraughtWords.amount_of` among them, however many call them). Three
+  wordings no content reaches today follow `TradeWords` from now on: a great work's stage priced at
+  1 reads `1 tonic` (it read `1 tonics`: `stage_price` always wrote the plural); a request's count
+  of 1,000 or more is grouped (`1,200 tonics`); an unknown material reads as its count and its id.
+  A request or a find with no material at all still reads as nothing.
 - **R2. One lookup finds a material's maker.** `CampGoal._maker` goes and asks
   `GreatWorkPanel.maker`. `GreatWorkPanel.seen` and `DraughtWords.offered` ask `Works.maker_of`
   ("a built workshop makes it") instead of looping over the workshops themselves.
@@ -39,10 +43,12 @@ No public function is added. Those removed are named in the pull request.
 
 `tests/acceptance/test_353_a_thing_named_in_one_place.gd` pins today's words before the code moves
 and is seen to pass on the unchanged code: for every material and every resource, a count of 1 and
-of 18 as each of the six places writes it (a request's line, a trip's find, a draught's price and
-its `Needs` line, a great work's stage price, a trade); the Camp's goal for a great work names the
-workshop it names today; the draughts are offered and a great work is seen exactly when they are
-today. R3 is read by the reviewer. This spec changes nothing the game does.
+of 18 as each place writes it (a request's line, a trip's find, a draught's price and its `Needs`
+line, a trade), and a great work's stage price at 18 and at each of its real prices; the Camp's goal
+for a great work names the workshop it names today; the draughts are offered and a great work is
+seen exactly when they are today. One more assertion, seen to fail first: a great work's stage
+priced at 1 reads `1 tonic`. R3 is read by the reviewer. But for that one wording this spec changes
+nothing the game does.
 
 ## Out of scope
 
