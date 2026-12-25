@@ -1,9 +1,9 @@
 # 367 — Large numbers read
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 010, 304, 364
-- **Pull request:** —
+- **Pull request:** [#374](https://github.com/zakpruitt/colony/pull/374)
 
 ## Intent
 
