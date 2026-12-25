@@ -62,6 +62,7 @@ func _init() -> void:
 func setup(simulation: Simulation, world: World) -> void:
 	_simulation = simulation
 	_world = world
+	custom_minimum_size.x = ShopWindow.WIDE
 	var looks: Array[Texture2D] = ComingCard.looks_of(
 		CampBoard.SHEET, [&"board", &"paper_0", &"paper_1"]
 	)
@@ -91,19 +92,12 @@ func setup(simulation: Simulation, world: World) -> void:
 		note.clicked.connect(_on_clicked.bind(place))
 		notes.append(note)
 		_seen.append(ShownValues.new())
-	fit_width(ShopWindow.WIDE)
 
 
 ## Gives each note's button its tip: the take-down's, while it is one.
 func add_tips(tips: UiTip) -> void:
 	for note: BoardNote in notes:
 		tips.attach(note.button, _button_tip.bind(note))
-
-
-## Lays the tab out across [param width] UI pixels.
-func fit_width(width: float) -> void:
-	if custom_minimum_size.x != width:
-		custom_minimum_size.x = width
 
 
 ## The tab is shown: every note is worded on the next refresh, and an armed button forgotten.
@@ -194,11 +188,6 @@ static func moves_pay(kind: SimEvent.Kind) -> bool:
 ## What a request pays may have moved: every note is worded again on the next refresh.
 func pay_moved() -> void:
 	_stale = true
-
-
-## How many requests are done and wait to be handed in.
-func waiting() -> int:
-	return _simulation.requests.waiting() if _simulation != null else 0
 
 
 ## True when what place [param place] shows has moved since it was worded: its request, how far

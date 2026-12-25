@@ -49,7 +49,7 @@ func _init() -> void:
 func setup(simulation: Simulation, world: World, width: float) -> void:
 	_simulation = simulation
 	_world = world
-	fit_width(width)
+	custom_minimum_size.x = width
 	for id: StringName in Content.pet_ids():
 		if not rows.is_empty():
 			add_child(_rule())
@@ -96,12 +96,6 @@ func refresh() -> void:
 		return
 	_unseen.clear()
 	_word()
-
-
-## Lays the tab out across [param width] UI pixels.
-func fit_width(width: float) -> void:
-	if custom_minimum_size.x != width:
-		custom_minimum_size.x = width
 
 
 ## The row of pet [param id], or null.

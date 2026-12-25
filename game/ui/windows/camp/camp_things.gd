@@ -3,7 +3,7 @@ extends Control
 ## The things the colony's upgrades stand as in [CampScene]: one for each upgrade, each a part
 ## of [constant SHEET] at its spot of [CampSpots] ([code]thing_<upgrade id>[/code]), at the
 ## scene's scale. A thing shows while its upgrade's rank is 1 or more, in one of three looks
-## ([method look_of]); [method refresh] changes a thing only when a rank changed.
+## ([method CampRank.look_of]); [method refresh] changes a thing only when a rank changed.
 ##
 ## It holds the things and their boxes for the mouse; it covers nothing itself (no size), so it
 ## takes no click. The scene adds it before anything else it shows: every thing stands behind
@@ -158,11 +158,6 @@ func stop_swells() -> void:
 			things[_order[i]].scale = Vector2.ONE * CampScene.SCALE
 
 
-## 0 for rank 0, else 1 to 3.
-static func look_of(rank: int, max_rank: int) -> int:
-	return CampRank.look_of(rank, max_rank)
-
-
 ## The swell a purchase starts. The thing shows its rank's look at once.
 func swell(upgrade_id: StringName) -> void:
 	if not things.has(upgrade_id):
@@ -187,7 +182,7 @@ func rect_of(upgrade_id: StringName) -> Rect2:
 ## Shows the thing of [param id] in its rank's look; a texture is set only for a new look.
 func _show(id: StringName) -> void:
 	var def: UpgradeDef = Content.upgrade(id)
-	var look: int = look_of(_simulation.upgrades.rank(id), def.max_rank)
+	var look: int = CampRank.look_of(_simulation.upgrades.rank(id), def.max_rank)
 	if look == _looks[id]:
 		return
 	_looks[id] = look

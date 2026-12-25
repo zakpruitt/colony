@@ -58,7 +58,7 @@ func test_r1_the_tiles_say_how_far_each_thing_is() -> void:
 	main.ui.windows.close_window(ShopWindow.ID)
 	_frame(main, 0)
 	main.hud.camp_watch.refresh()
-	var trip: CampTile = main.hud.camp_watch.tile_of(CampStrip.GATHERING)
+	var trip: CampTile = main.hud.camp_watch.tile_of(CampReadings.GATHERING)
 	assert_almost_eq(trip.bar.fraction, 0.5, 0.02, "the trip, on the watch, is half along")
 
 

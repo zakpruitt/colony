@@ -142,7 +142,7 @@ func test_r4_what_waits_is_a_click_away() -> void:
 	assert_null(quiet.waits_heading, "nothing waits, no heading")
 	assert_eq(quiet.show_buttons.size(), 0)
 	quiet.close()
-	var things: Array[StringName] = [&"kiln", CampReadings.TRADER, &"beacon", CampStrip.BOARD]
+	var things: Array[StringName] = [&"kiln", CampReadings.TRADER, &"beacon", CampReadings.BOARD]
 	for i: int in things.size():
 		# The Camp is closed for one thing and already open, under the report, for the next.
 		main.ui.windows.close_window(ShopWindow.ID)
@@ -160,7 +160,7 @@ func test_r4_what_waits_is_a_click_away() -> void:
 		assert_eq(asked, [things[i]] as Array[StringName], "asks for it")
 		assert_false(window.is_open(), "%s: the report closes" % things[i])
 		assert_true(main.ui.windows.is_open(ShopWindow.ID), "%s: the Camp opens" % things[i])
-		var requests: bool = things[i] in [CampReadings.TRADER, CampStrip.BOARD]
+		var requests: bool = things[i] in [CampReadings.TRADER, CampReadings.BOARD]
 		var at_requests: bool = main.hud.shop.page() == ShopWindow.Page.REQUESTS
 		assert_eq(at_requests, requests, "%s: at it" % things[i])
 

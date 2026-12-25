@@ -47,7 +47,7 @@ func test_r3_one_tile_for_the_great_works_on_the_watch() -> void:
 	var works: Works = main.simulation.works
 	var shop: ShopWindow = main.hud.shop
 	var watch: CampWatch = main.hud.camp_watch
-	var tile: CampTile = watch.tile_of(BEACON)
+	var tile: CampTile = watch.tile_of(CampReadings.GREAT_WORK)
 	watch.refresh()
 	assert_eq([tile.title.text, tile.value.text], ["Beacon", "5 / 20"], "neither can be paid for")
 	works.restore_material(&"tonic", 12)
@@ -84,8 +84,9 @@ func test_r3_one_tile_for_the_great_works_on_the_watch() -> void:
 	assert_false(shop.strip.tile_of(BEACON).is_visible_in_tree(), "the Beacon not yet")
 	main.ui.windows.close_window(ShopWindow.ID)
 	await _play_still(main)
-	assert_eq(main.hud.camp_watch.tile_of(BEACON).title.text, "Tree")
-	main.hud.camp_watch.picked.emit(BEACON)
+	tile = main.hud.camp_watch.tile_of(CampReadings.GREAT_WORK)
+	assert_eq(tile.title.text, "Tree")
+	tile.pressed.emit()
 	await _play_still(main)
 	assert_eq(shop.works.chosen(), TREE, "from the main screen")
 

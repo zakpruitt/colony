@@ -50,7 +50,7 @@ func _beacon_of(main: Main) -> CampBeacon:
 
 
 static func _beacon_sheet() -> PixelSheet:
-	return PixelSheet.load_sheet(String(CampBeacon.SHEET))
+	return PixelSheet.load_sheet(CampGreatWork.SHEETS[BEACON])
 
 
 ## The opaque pixels of [param texture].
@@ -248,16 +248,16 @@ func test_r3_it_stands_in_the_camp() -> void:
 			counts[i], counts[i - 1] + 30, "%s plainly more than %s" % [looks[i], looks[i - 1]]
 		)
 	var tallest: int = _reach(sheet, &"stage_4")
+	var kiln_sheet := String(CampWorkshop.row_of(KILN).sheet)
 	var others: Dictionary[String, PixelSheet] = {
-		String(CampKiln.SHEET): PixelSheet.load_sheet(String(CampKiln.SHEET)),
+		kiln_sheet: PixelSheet.load_sheet(kiln_sheet),
 		String(CampScene.TENT_SHEET): PixelSheet.load_sheet(String(CampScene.TENT_SHEET)),
 		String(CampScene.FIRE_SHEET): PixelSheet.load_sheet(String(CampScene.FIRE_SHEET)),
 		String(CampThings.SHEET): PixelSheet.load_sheet(String(CampThings.SHEET)),
 	}
 	for path: String in others:
 		var other: PixelSheet = others[path]
-		for listed: Variant in CampScene._parts_of(StringName(path)):
-			var part: String = str(listed)
+		for part: String in other.part_names:
 			# The colony's banner is a cloth on a pole, not a thing standing: it may rise higher.
 			if part.begins_with("colony_banner"):
 				continue

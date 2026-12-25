@@ -3,22 +3,23 @@ extends FramePiece
 ## What the Camp has running, on the frame of the screen under the goals: a [CampTile] for each
 ## batch and trip under way and the trader while he is here, with its bar, and for each thing
 ## that waits for the player, in gold. They stand two to a line; one whose words need more than
-## half has a line to itself. A click on one opens the Camp at it ([signal picked]). The draught
-## has its own mark ([DraughtMark]), and what only stands (a request part done, the Beacon short
-## of firebrick) is left to the Camp. A thing to build that the goals above already ask for has
-## no tile.
+## half has a line to itself. A click on one opens the Camp at what it speaks of
+## ([signal picked]). The draught has its own mark ([DraughtMark]), and what only stands (a
+## request part done, the Beacon short of firebrick) is left to the Camp. A thing to build that
+## the goals above already ask for has no tile.
 ##
 ## Hidden while nothing runs or waits, with the goals ([kbd]G[/kbd]), and while the Camp is open,
 ## whose tabs and tiles say the same.
 
-signal picked(tile_id: StringName)
+## The Camp is asked for [param thing], as [method ShopWindow.show_thing] takes it.
+signal picked(thing: StringName)
 
 const SHOWN: Array[StringName] = [
 	&"kiln",
 	&"apothecary",
-	CampStrip.BEACON,
-	CampStrip.GATHERING,
-	CampStrip.BOARD,
+	CampReadings.GREAT_WORK,
+	CampReadings.GATHERING,
+	CampReadings.BOARD,
 	CampReadings.TRADER
 ]
 const ACROSS: int = 2
@@ -48,7 +49,7 @@ func _init() -> void:
 	for id: StringName in SHOWN:
 		var tile := CampTile.new(id, CampReadings.name_of(id))
 		tile.visible = false
-		tile.pressed.connect(picked.emit.bind(id))
+		tile.pressed.connect(_on_pressed.bind(id))
 		add_child(tile)
 		tiles.append(tile)
 
@@ -61,6 +62,10 @@ func setup(simulation: Simulation, goals: Goals, shop: ShopWindow) -> void:
 	_shop = shop
 	_readings = CampReadings.new(simulation)
 	refresh()
+
+
+func _on_pressed(id: StringName) -> void:
+	picked.emit(_readings.spoken_of(id))
 
 
 func tile_of(id: StringName) -> CampTile:
@@ -119,9 +124,7 @@ func _has_room() -> bool:
 ## True when a goal showing asks to build what the tile [param id] would: a workshop's first level
 ## or a great work's next stage, now to be paid for.
 func _said_above(id: StringName) -> bool:
-	var work: StringName = id
-	if id == CampStrip.BEACON:
-		work = CampReadings.great_work(_simulation.works)
+	var work: StringName = _readings.spoken_of(id)
 	for i: int in _goals.count():
 		var goal: Goals.Goal = _goals.goal_at(i)
 		if goal.work != work or goal.celebrate > 0.0 or not CampGoal.is_payable(goal):

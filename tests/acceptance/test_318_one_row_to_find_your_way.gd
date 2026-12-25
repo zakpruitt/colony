@@ -254,14 +254,14 @@ func test_r4_gathering_and_the_board_are_told_by_their_tabs() -> void:
 	var main: Main = _late_camp(ROOM_LARGE)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
-	assert_null(shop.strip.tile_of(CampStrip.GATHERING))
-	assert_null(shop.strip.tile_of(CampStrip.BOARD))
+	assert_null(shop.strip.tile_of(CampReadings.GATHERING))
+	assert_null(shop.strip.tile_of(CampReadings.BOARD))
 	var opens: Dictionary[StringName, ShopWindow.Page] = {
 		KILN: ShopWindow.Page.WORKS,
 		APOTHECARY: ShopWindow.Page.WORKS,
-		BEACON: ShopWindow.Page.WORKS,
-		CampStrip.GATHERING: ShopWindow.Page.HEROES,
-		CampStrip.BOARD: ShopWindow.Page.REQUESTS,
+		CampReadings.GREAT_WORK: ShopWindow.Page.WORKS,
+		CampReadings.GATHERING: ShopWindow.Page.HEROES,
+		CampReadings.BOARD: ShopWindow.Page.REQUESTS,
 		CampReadings.TRADER: ShopWindow.Page.REQUESTS,
 	}
 	# Only the seedling can be paid for: the watch's one tile for the great works speaks of it.
@@ -273,7 +273,11 @@ func test_r4_gathering_and_the_board_are_told_by_their_tabs() -> void:
 		assert_true(shop.is_open(), "%s opens the Camp" % id)
 		assert_eq(shop.page(), opens[id], "%s: its tab" % id)
 		if opens[id] == ShopWindow.Page.WORKS:
-			assert_eq(shop.works.chosen(), TREE if id == BEACON else id, "%s: its work" % id)
+			assert_eq(
+				shop.works.chosen(),
+				TREE if id == CampReadings.GREAT_WORK else id,
+				"%s: its work" % id
+			)
 		main.ui.windows.close_window(ShopWindow.ID)
 		await _play_still(main)
 	# In the row, the Beacon's tile is the Beacon's whatever can be paid for.

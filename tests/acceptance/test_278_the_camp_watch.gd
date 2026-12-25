@@ -48,7 +48,7 @@ func test_r1_what_runs_is_on_the_main_screen() -> void:
 		sim.gathering.restore(10, CLAYPITS, TRIP, floori(trip / 2.0), HAUL, false)
 		await _watched(main)
 		assert_true(watch.is_visible_in_tree(), "%s: it shows" % room)
-		for id: StringName in [KILN, CampStrip.GATHERING]:
+		for id: StringName in [KILN, CampReadings.GATHERING]:
 			var tile: CampTile = watch.tile_of(id)
 			assert_true(tile.is_visible_in_tree(), "%s: %s shows" % [room, id])
 			assert_almost_eq(tile.bar.fraction, 0.5, 0.02, "%s: %s half along" % [room, id])
@@ -68,7 +68,7 @@ func test_r2_what_waits_is_gold() -> void:
 		sim.party.set_resource(id, 1000)
 	await _watched(main)
 	var watch: CampWatch = main.hud.camp_watch
-	for id: StringName in [KILN, CampStrip.GATHERING]:
+	for id: StringName in [KILN, CampReadings.GATHERING]:
 		var tile: CampTile = watch.tile_of(id)
 		assert_true(tile.visible, "%s shows" % id)
 		assert_eq(tile.value.get_theme_color(&"font_color"), UiColours.colour(UiColours.GOLD))
@@ -80,7 +80,7 @@ func test_r3_a_click_opens_the_camp_there() -> void:
 	main.simulation.gathering.restore(10, CLAYPITS, TRIP, 0, HAUL, true)
 	await _watched(main)
 	var shop: ShopWindow = main.hud.shop
-	_click_on(main, main.hud.camp_watch.tile_of(CampStrip.GATHERING))
+	_click_on(main, main.hud.camp_watch.tile_of(CampReadings.GATHERING))
 	await _frames()
 	assert_true(shop.is_open(), "the Camp opens")
 	assert_eq(shop.page(), ShopWindow.Page.HEROES, "at the heroes")

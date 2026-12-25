@@ -214,14 +214,6 @@ func drop_choice() -> void:
 	_light(-1)
 
 
-## Lays the tab out across [param width] UI pixels, making the cards again if that is new.
-func fit_width(width: float) -> void:
-	if absf(width - _width) < 0.5:
-		return
-	_width = width
-	_make_cards()
-
-
 ## The line telling of [param count] classes whose artifacts are not found yet.
 static func hidden_text(count: int) -> String:
 	if count == 1:

@@ -33,7 +33,7 @@ class Row:
 	var part: Part
 	## The hero a hero's row is about, else -1.
 	var hero_id: int = -1
-	## What a row that waits is about: a tile of [CampStrip], a work or the trader.
+	## What a row that waits is about: what [method ShopWindow.show_thing] is given.
 	var thing: StringName = &""
 
 	func _init(label_in: String, value_in: String) -> void:
@@ -167,10 +167,10 @@ static func _works_rows(report: AwayReport, made: Array[Row]) -> void:
 			var next: String = def.stage_names[report.stages_payable[id]]
 			made.append(_waiting("%s's %s can be built." % [def.display_name, next], id))
 	if report.requests_done == 1:
-		made.append(_waiting("A request on the board is done.", CampStrip.BOARD))
+		made.append(_waiting("A request on the board is done.", CampReadings.BOARD))
 	elif report.requests_done > 1:
 		var done: String = UiFormat.group_thousands(report.requests_done)
-		made.append(_waiting("%s requests on the board are done." % done, CampStrip.BOARD))
+		made.append(_waiting("%s requests on the board are done." % done, CampReadings.BOARD))
 
 
 ## A row for each of the first [constant MAX_FIND_LINES] finds the trips brought
