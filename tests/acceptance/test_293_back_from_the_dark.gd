@@ -28,7 +28,6 @@ func _filled(report: AwayReport, party: Party) -> AwayReport:
 	report.deepest_guardian = &"clay_colossus"
 	report.quests_done = 14
 	report.quests_missed = 3
-	report.most_needed_microskill = &"trapspotter"
 	report.caches_opened = 2
 	report.upgrades_bought = 3
 	report.pets_found = [Vector2i.ZERO] as Array[Vector2i]

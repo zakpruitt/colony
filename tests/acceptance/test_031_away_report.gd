@@ -90,7 +90,6 @@ func _full_report(party: Party) -> AwayReport:
 	report.deepest_guardian = &"clay_colossus"
 	report.quests_done = 14
 	report.quests_missed = 3
-	report.most_needed_microskill = &"trapspotter"
 	var ids: Array[StringName] = Content.microskill_ids()
 	for i: int in 6:
 		var hero: Hero = party.heroes[i % party.heroes.size()]
@@ -115,16 +114,12 @@ func test_r1_kills_are_kills() -> void:
 func test_r2_it_counts_the_rest() -> void:
 	var guardians: int = 0
 	var deepest: int = -1
-	var missed: Dictionary[int, int] = {}
 	var learned: Array[Vector2i] = []
 	for event: SimEvent in _events:
 		match event.kind:
 			SimEvent.Kind.GUARDIAN_SLAIN:
 				guardians += 1
 				deepest = maxi(deepest, event.amount)
-			SimEvent.Kind.QUEST_MISSED:
-				var seen: int = missed.get(event.amount, 0)
-				missed[event.amount] = seen + 1
 			SimEvent.Kind.MICROSKILL_LEARNED:
 				learned.append(Vector2i(event.source_id, event.target_id))
 	gut.p(
@@ -147,15 +142,6 @@ func test_r2_it_counts_the_rest() -> void:
 	assert_eq(_report.quests_done, _count(SimEvent.Kind.QUEST_DONE), "quests done")
 	assert_eq(_report.quests_missed, _count(SimEvent.Kind.QUEST_MISSED), "quests missed")
 	assert_eq(_report.microskills_learned, learned, "microskills learned, in order")
-	if missed.is_empty():
-		assert_eq(_report.most_needed_microskill, &"", "nothing missed, nothing needed")
-	else:
-		var top: int = 0
-		for skill: int in missed:
-			top = maxi(top, missed[skill])
-		var index: int = Content.microskill_ids().find(_report.most_needed_microskill)
-		var count: int = missed.get(index, 0)
-		assert_eq(count, top, "the most needed microskill was missed most")
 
 
 func test_r3_the_panel_says_it() -> void:
@@ -210,7 +196,6 @@ func test_r4_misses_are_counted() -> void:
 
 	var clean: AwayReport = _full_report(party)
 	clean.quests_missed = 0
-	clean.most_needed_microskill = &""
 	var none := AwayWindow.new(clean, party)
 	add_child_autofree(none)
 	assert_false(none.text().contains("missed"), "no misses, no line")

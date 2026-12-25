@@ -95,7 +95,6 @@ func _report(party: Party) -> AwayReport:
 	report.deepest_guardian = &"slime_king"
 	report.quests_done = 4
 	report.quests_missed = 2
-	report.most_needed_microskill = &"trapspotter"
 	report.upgrades_bought = 3
 	for hero: Hero in party.heroes:
 		report.levels_gained[hero.id] = 2
