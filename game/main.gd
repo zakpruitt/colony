@@ -80,6 +80,10 @@ var settings: SoundSettings
 var window_settings: WindowSettings
 
 var _save_in: float = SAVE_SECONDS
+## What has kept a save from being written, each told in the log once.
+var _save_troubles: Array[String] = []
+## True while the player looks at another window.
+var _in_background: bool = false
 ## The monotonic clock as the replay's bar last moved: a sleep behind the bar shows as a gap.
 var _last_slice_usec: int = 0
 ## The last replay that ended, whose report [member away_window] tells.
@@ -128,8 +132,13 @@ func _process(delta: float) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE:
+	if what == NOTIFICATION_EXIT_TREE:
+		# Closing the window ends here too: saved at the request as well, the backup would be a copy.
 		save_now()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_in_background = true
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_in_background = false
 	elif what == NOTIFICATION_SCENE_INSTANTIATED:
 		# The HUD's layer draws into the world's viewport, with the world. Set before either is in the
 		# tree: set later, freeing Main makes the engine undo a connection that is already gone.
@@ -144,7 +153,8 @@ func is_catching_up() -> bool:
 ## Writes the party's progress now, stamped with the real time, if this run saves. Also happens
 ## every [constant SAVE_SECONDS] and when the game closes. Not during a replay: the save on
 ## disk, with its old stamp, still says what is left to catch up. [param owed] is how many of the
-## seconds up to now the party has not played yet: the stamp is that much earlier.
+## seconds up to now the party has not played yet: the stamp is that much earlier. A save the game
+## would refuse to load is not written.
 func save_now(owed: float = 0.0) -> void:
 	_save_in = SAVE_SECONDS
 	if save_store != null and simulation != null and replay == null:
@@ -152,7 +162,30 @@ func save_now(owed: float = 0.0) -> void:
 		data[SAVED_AT_KEY] = Time.get_unix_time_from_system() - owed
 		if hud != null:
 			data[JOURNAL_KEY] = hud.journal.to_save()
-		save_store.write(data)
+		if _would_load(data) and not save_store.write(data):
+			_tell_trouble("file", "file: not written")
+
+
+## True when the game would accept [param data] once written; if not, the log says why.
+func _would_load(data: Dictionary) -> bool:
+	# As the file gives it back: JSON turns names to text and whole numbers to floats.
+	var read_back: Variant = JSON.parse_string(JSON.stringify(data))
+	if not (read_back is Dictionary):
+		_tell_trouble("json", "json: the save cannot be read back")
+		return false
+	var problems: PackedStringArray = Simulation.save_problems(read_back as Dictionary)
+	for problem: String in problems:
+		# By its field: the rest can hold a number that is another one at every save.
+		_tell_trouble(problem.get_slice(": ", 0), problem)
+	return problems.is_empty()
+
+
+## Puts [param words] in the log as why the game was not saved, the first time for [param key].
+func _tell_trouble(key: String, words: String) -> void:
+	if _save_troubles.has(key):
+		return
+	_save_troubles.append(key)
+	push_error("The game was not saved: %s" % words)
 
 
 ## Real seconds of time away for a save [param saved] read at [param now] (seconds since 1970): 0 if
@@ -232,6 +265,7 @@ func _start_play() -> void:
 		driver = SimDriver.new()
 		driver.name = "SimDriver"
 		driver.simulation = simulation
+		driver.starts_in_background = _in_background
 		driver.ticked.connect(_on_ticked)
 		driver.time_dropped.connect(_on_time_dropped, CONNECT_DEFERRED)
 		add_child(driver)

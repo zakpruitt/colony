@@ -26,7 +26,7 @@ func test_saves_on_its_own_after_the_interval() -> void:
 	var main: Main = _main_with_store()
 	main.simulation.party.gold = 5
 	main._process(Main.SAVE_SECONDS + 0.1)
-	var saved: Dictionary = SaveStore.new(_path).read()
+	var saved: Dictionary = SaveStore.new(_path).read_accepted(Main._is_good_save)
 	var gold: float = saved.get("gold", -1.0)
 	assert_eq(gold, 5.0, "saved without being asked")
 

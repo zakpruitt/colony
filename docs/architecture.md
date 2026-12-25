@@ -855,6 +855,8 @@ The driver in `game/` measures real elapsed time (not rendered frames) and steps
 passed. That one design gives three things the game needs:
 
 - **Background running:** the tick count depends on the clock, so a throttled or hidden window loses no time.
+  The driver holds an unfocused window to 10 frames a second; it is made after the catch-up bar, so `Main` tells it
+  of a focus lost before (`starts_in_background`).
 - **Offline catch-up:** time missed while closed or asleep is more ticks to step (or to estimate, past a cap).
 - **Fast tests:** a test steps ten minutes of play in a loop, with no waiting.
 
@@ -947,7 +949,7 @@ loads on either with the same progress.
   unchanged.
 - **One version.** `SAVE_VERSION` is 13. A save of any other version, or of none, is refused with a
   problem that names its version (`version: version 12, not 13`), and `Main` goes on from the
-  backup if that is accepted, else starts new. Each refused file is renamed beside the save
+  backup if that is accepted, else starts new. Each refused or damaged file is renamed beside the save
   (`colony.save.refused`, then `.refused.2`), where nothing writes over it. Nothing brings an older save forward (spec 140, as Zak decided on 2026-11-30): a new format
   raises the version and leaves the saves before it to be refused. Unknown extra top-level keys are
   tolerated.
@@ -1325,8 +1327,13 @@ loads on either with the same progress.
   before each guardian and make its move ready.
 - **Files belong to `game/`.** `SaveStore` (`game/save/save_store.gd`) is given its path (default
   `user://colony.save`). It writes JSON to `<path>.tmp` and renames it into place, keeping the previous save as
-  `<path>.bak`; reading falls back to the backup, then to an empty dictionary, if a file is missing or damaged.
-  `read_accepted` falls back the same way for a file its caller refuses, and sets that file aside.
+  `<path>.bak`; the temporary file is read back first, and one cut short is deleted and `write` returns false.
+  `read_accepted`, the only reader, falls back to the backup, then to an empty dictionary, if a file is missing,
+  damaged or refused by its caller, and sets a damaged or refused one aside.
+- **When the game saves.** Every 30 s and as `Main` leaves the tree, never at the close request too: a second save
+  would make the backup a copy of the first. `save_now` puts the save through JSON and `Simulation.save_problems`
+  and writes nothing the game would refuse to load; what kept a save from being written, a failed write too, is
+  logged once a field (`Main._tell_trouble`).
 - **Settings are apart from the save.** `SettingsFile` (`game/settings_file.gd`) is the one reader and writer of
   `user://colony.settings` (`SoundSettings`' keys and `UiWindows`' places) and of `WindowSettings`' file: `keep` reads the
   file, changes one key and writes it whole beside the real one, then renames it.

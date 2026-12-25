@@ -55,7 +55,7 @@ func _write_save(journal: Variant) -> void:
 
 
 func _read_save() -> Dictionary:
-	return SaveStore.new(_save_path).read()
+	return SaveStore.new(_save_path).read_accepted(Main._is_good_save)
 
 
 ## The main scene on this test's file, with no time away.

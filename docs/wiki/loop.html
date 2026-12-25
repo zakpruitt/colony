@@ -411,8 +411,10 @@ the two together.</p>
 <h2 id="saving">Saving</h2>
 <p>The game saves by itself every 30 seconds and when it closes, to
 <code>%APPDATA%\Godot\app_userdata\Colony\colony.save</code>. The file is written whole or not at all
-(to a temporary file, then renamed), and the save before it is kept as <code>colony.save.bak</code>; a
-damaged file falls back to the backup.</p>
+(to a temporary file, checked, then renamed), and the save before it is kept as <code>colony.save.bak</code>:
+after you quit, that is the last save from while you were playing. A damaged save falls back to the backup and
+is itself set aside, as below. The game never writes a save it could not load again: it leaves the last good one
+and says why in its log.</p>
 <p>A save keeps the colony's <em>progress</em>, not the exact moment: the seed, the time played, gold and
 resources, each hero's class, level, XP, talents and paragon points, which four go down and who
 waits on the bench, the artifacts found, the area the party is in and each area's safe and furthest
@@ -421,7 +423,7 @@ upgrade's rank. Loading stands the party up fresh and full at the doorway of its
 a wipe; a fight or quest in progress, positions and room timers are not kept.</p>
 <p>The save is at version 13. A save of any other version is refused: nothing
 brings an older save forward. So is one whose fields make no sense, rather than guessed at. The game then
-goes on from the backup if that one is good, and starts new if not. A refused file is never deleted or
+goes on from the backup if that one is good, and starts new if not. A refused or damaged file is never deleted or
 written over: it is renamed <code>colony.save.refused</code> (then <code>colony.save.refused.2</code> and
 so on) in the same folder. Tests, screenshots and the headless run never
 touch the real save. Which windows are open and where is kept apart, in <code>colony.settings</code> (with
@@ -466,6 +468,7 @@ the sound switch and the volume), and the game's own window in <code>colony.wind
     <li>227 Area mastery</li>
     <li>262 The Beacon's light in the labyrinth</li>
     <li>311 Quests of three sizes</li>
+    <li>330 A backup worth keeping</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="index.html">&larr; Start here</a><a href="combat.html">Combat &rarr;</a></nav>

@@ -138,7 +138,7 @@ func test_r4_quitting_part_way_loses_nothing() -> void:
 	await _sleep(main, HOUR)
 	assert_true(main.is_catching_up())
 	main.save_now()  # as closing the window does
-	var saved: Dictionary = SaveStore.new(_save_path).read()
+	var saved: Dictionary = SaveStore.new(_save_path).read_accepted(Main._is_good_save)
 	var owed: float = Main.time_away(saved, Time.get_unix_time_from_system(), 8 * HOUR)
 	assert_almost_eq(owed, HOUR, 10.0, "the save still owes the hour")
 
