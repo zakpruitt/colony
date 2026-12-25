@@ -261,8 +261,7 @@ whose area is open. Clicking the kiln in the camp opens it on the kiln, the Beac
 the kiln: until Ember Deep is open it shows only the kiln's name, dim, what it will do, and <em>Opens when
 the Bone Lord falls</em>. Open but not built, it shows its name, what it will make, the <strong>Makes</strong> row
 below as a built one has it, and what that is <strong>For</strong> (<em>the Beacon</em>), and beside them the levels with the first one's price, the only button.</p>
-<p>Built, it lies in two columns. The left one has the heading <em>Kiln</em> with the level built at its right
-(<em>level 2 of 4</em>), and under it five rows, each beginning with its name:</p>
+<p>Built, it lies in two columns. The left one has the heading <em>Kiln</em>, and under it five rows, each beginning with its name:</p>
 <ul>
   <li><strong>Makes</strong>: the recipe in pictures. The clay's icon and 40, the embers' icon and 150, then the
   firebrick's icon and 10, and how often a batch comes (<em>every 2 h</em>, or <em>every 1 h 30 min</em> from the
@@ -270,7 +269,9 @@ below as a built one has it, and what that is <strong>For</strong> (<em>the Beac
   an icon to read what it is and where it comes from.</li>
   <li><strong>Firing</strong> (<strong>Brewing</strong> at the apothecary): a bar for the batch in hand with the
   time left at its end, the same time its tile shows. With no batch the row is named <strong>Idle</strong>, the
-  bar is empty and the words at its end say why: <em>nothing queued</em>, or <em>needs 28 more clay, from the Claypits</em>.</li>
+  bar is empty and the words at its end say why: <em>nothing queued</em>, or <em>needs 28 more clay, from the Claypits</em>.
+  Once nothing takes what it makes (the kiln, with the Beacon finished) it is named <strong>Done</strong> and says
+  <em>nothing takes firebrick now</em>; a batch can still be queued. The apothecary is never done: draughts always take tonics.</li>
   <li><strong>Queue</strong>: the slots, then how many are held (<em>1 of 2</em>). A bright triangle is the batch in
   hand, three dots a batch waiting, an outline an empty slot, and a lock a slot a later level opens: point
   at it to read which. <em>Queue a batch</em> pays for one, and <em>Queue 3</em> beside it, when there is room and
@@ -278,12 +279,12 @@ below as a built one has it, and what that is <strong>For</strong> (<em>the Beac
   pointing at it says what is missing (<em>needs 40 more clay, from the Claypits</em>).</li>
   <li><strong>In store</strong>: what the workshop has made and still holds (<em>30 firebrick</em>). It flashes as a
   batch is made.</li>
-  <li><strong>Marks</strong>: a thin bar toward the next mark of use, and the batches made (<em>60 of 100
-  batches</em>). With every mark earned, a tick and the count.</li>
+  <li><strong>Looks</strong>: a thin bar toward the next change in how the workshop looks in the camp, and what is
+  left until it (<em>25 more batches change how it looks</em>). With every look earned, a tick alone.</li>
 </ul>
-<p>The right column has one row a level, with what it gives (<em>Holds 2 batches</em>, <em>A batch takes
+<p>The right column has the level built at its top (<em>level 2 of 4</em>) and under it one row a level, with what it gives (<em>Holds 2 batches</em>, <em>A batch takes
 1 h 30 min</em>): a tick for each level built and the gold price of the next, a button that lights once the
-colony can pay. A level built rolls the level's name. The countdown changes once a real minute.</p>
+colony can pay. The levels after the next are faint. A level built rolls the level's name. The countdown changes once a real minute.</p>
 <p><strong>The kiln in the camp.</strong> Left of the tents, once built, the kiln stands in the camp
 and looks like its level: a clay oven, then a brick kiln with a woodpile, then the potter's works under
 a roof with a shelf of pots, then the great kiln with two chimneys and a lean-to full of pots. Its fire
@@ -293,8 +294,8 @@ soot over the door at 25 batches fired, a carved lintel at 100, gold trim on it 
 the third level the potter keeps it: a slim grey figure on the heroes' rig with a rake, standing by
 the door and facing it. While a batch fires he works at the door every 2.5 seconds; while the kiln is
 idle he stands easy. He moves at the camp's calm pace (0.6) and only while the Camp is open. Point at
-the kiln for its level and state (<em>Kiln, Woodpile</em>: <em>Firing a batch, done in 48 min</em>, or
-<em>Idle</em>), at the potter for <em>Keeps the kiln: a batch takes 1 h 30 min</em>. A level bought while the
+the kiln for its level and state (<em>Kiln, Woodpile</em>: <em>Firing a batch, done in 48 min</em>,
+<em>Idle</em>, or <em>Done</em> once nothing takes firebrick), at the potter for <em>Keeps the kiln: a batch takes 1 h 30 min</em>. A level bought while the
 Camp is open swells the kiln for a moment in its new look; a batch fired puffs a larger burst of smoke.
 The kiln and the potter are a first pass of the art.</p>
 <div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The kiln, level 1: a clay oven" title="Kiln" style="width:96px;height:80px;background-image:url(sprites/props/camp_kiln.png);background-position:-0px 0;background-size:1152px 80px"></span></span><figcaption><strong>Kiln</strong>A clay oven</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The kiln, level 2: a brick kiln and a woodpile" title="Woodpile" style="width:96px;height:80px;background-image:url(sprites/props/camp_kiln.png);background-position:-96px 0;background-size:1152px 80px"></span></span><figcaption><strong>Woodpile</strong>A brick kiln and a woodpile</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The kiln, level 3: the potter's works" title="Potter" style="width:96px;height:80px;background-image:url(sprites/props/camp_kiln.png);background-position:-192px 0;background-size:1152px 80px"></span></span><figcaption><strong>Potter</strong>A roof and a shelf of pots</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The kiln, level 4: the great kiln" title="Clay store" style="width:96px;height:80px;background-image:url(sprites/props/camp_kiln.png);background-position:-288px 0;background-size:1152px 80px"></span></span><figcaption><strong>Clay store</strong>Two chimneys and a lean-to</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The potter" title="The potter" style="width:64px;height:64px;background-image:url(sprites/keepers/potter.png),url(sprites/keepers/potter.png),url(sprites/keepers/potter.png),url(sprites/keepers/potter.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span></span><figcaption><strong>The potter</strong>Keeps the kiln</figcaption></figure></div>
@@ -302,7 +303,7 @@ The kiln and the potter are a first pass of the art.</p>
 so the game says when there is something to do. The Camp button's gold tag counts, besides the upgrades
 the party can pay for and the heroes it can recruit: each hero back with a haul; 1 for each workshop that can be
 built for the gold you hold, or is built, idle and with a batch's worth in the purse (the kiln's clay and embers, the apothecary's
-glowcaps and old bones); 1 while a draught can be poured and none runs; and 1 for each great work whose next stage can be paid. With the
+glowcaps and old bones) while something still takes what it makes, so not the kiln once the Beacon is finished; 1 while a draught can be poured and none runs; and 1 for each great work whose next stage can be paid. With the
 Camp open each tab carries its own share: a tag shows on every tab but the one showing. On the Works tab the tile of each
 work counted is gold, and no other. A tag goes when there is nothing left to count; the Camp button's shows nothing
 while the Camp is open. The "While you were away" report tells the works too: <em>2 heroes came back
@@ -327,7 +328,7 @@ on the game's clock and while the game is closed, nothing to collect; it counts 
 <p>Its panel on the Works tab is the kiln's, in its own words: <em>Opens when the Clay Colossus falls</em> until
 then, <strong>For</strong> <em>draughts and the Elder Tree</em> while it is not built, the glowcaps' icon and 20, the old bones' icon and 20, then the tonics' icon and 6 in its
 <strong>Makes</strong> row, <strong>Brewing</strong> for the batch in hand, <em>needs 8 more glowcaps, from Mossy Hollow</em>,
-<em>18 tonics</em> in store and <em>12 of 25 batches</em> toward its next mark.</p>
+<em>18 tonics</em> in store and <em>13 more batches change how it looks</em>.</p>
 <p><strong>The apothecary in the camp.</strong> Far right of the fire, past the Beacon (300 sprite
 pixels out, so look along the camp to see it), the apothecary stands once built and looks like its
 level: a cauldron on a tripod under a hide awning, then a drying rack of caps and bones beside it, then
@@ -412,11 +413,11 @@ board changes a fight, a drop or a price.</p>
 before they forage there again.</em> While the party is in another area than the one the request names, the line says
 where it is instead, <em>The party is in the Old Crypt.</em>, as nothing it does there counts.</p>
 <p><strong>On screen.</strong> The Camp window's sixth tab, <strong>Requests</strong>, shows the board's three
-places side by side as pinned notes, with the trader under them. Before a guardian falls it says only <em>Beat an area's guardian
+places side by side as pinned notes, with the trader under them once a great work can be seen on the Works tab. Before a guardian falls it says only <em>Beat an area's guardian
 and the Camp will have work for the party.</em> A note leads with the task in the area's light
 (<em>Kill 120 in Mossy Hollow</em>, <em>Slay 2 champions in ...</em>, <em>Open 3 caches in ...</em>,
 <em>Finish 4 quests in ...</em>, <em>Beat the guardian of ...</em>), then shows who asks, a bar with <em>37 / 120</em>, what
-it pays now (<em>Pays</em>, then the coin and <em>1,240</em>, and a material's picture and <em>3</em>, as a price is drawn) and one button beside it. Not done,
+it pays now (<em>Pays</em>, then the coin and <em>1,240</em>, and a material's picture and <em>3</em>, as a price is drawn) and one button beside it. The bars and the pay of the three stand level, however long the words over them. Not done,
 the button is <em>Skip</em>: the first click turns it to <em>Sure?</em> for 3 seconds and only a
 second click in that time takes the request down. Done, the note is edged in gold, its full bar has a tick and
 the button is <em>Hand in</em>, in gold; handing it in bursts the note, floats the gold up from it and
@@ -512,7 +513,8 @@ workshop makes, and no firebrick once the Beacon is finished.</p>
 </table></div>
 <p>An average kill is one at the last safe stage of whichever open area pays the most, wherever the party is, so gold
 offers grow as it holds deeper stages and walking elsewhere changes no price.</p>
-<p><strong>On screen.</strong> While he is here he stands between the Beacon and the trophies with his pack and his
+<p><strong>On screen.</strong> Until a great work can be seen on the Works tab (a workshop that makes for one is built) the
+Requests tab says nothing of him; then it says what will bring him. While he is here he stands between the Beacon and the trophies with his pack and his
 lantern, a bar of his stay at his feet; if the Camp is open as he comes, he walks in. The Requests tab,
 under the board's notes, shows how long he stays and a card for each offer, read as a recipe (<em>60 old bones &gt; 45
 glowcaps</em>), with a thin bar and what you hold of what he wants (<em>29 / 90</em>, or short, <em>3,636M / 3,637M</em>, once the numbers are too long; the bar is full and gold when you can pay) and <em>Trade</em>, gold then too. A taken offer says <em>You have 29</em> and <em>Traded</em>. Point at <em>Trade</em> for how much
@@ -988,6 +990,7 @@ carries a gold tag, which blinks, counting everything that waits on its tabs.</p
     <li>340 A draught says it once</li>
     <li>347 A great work priced as a price</li>
     <li>355 The Camp says what it waits for</li>
+    <li>370 Works and Requests show what is there</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>

@@ -42,6 +42,7 @@ func _on_tab(main: Main) -> TraderTab:
 
 func test_r1_the_tab_says_who_and_how_long() -> void:
 	var before: Main = _main(ROOM_SMALL)
+	before.simulation.works.restore_workshop(&"apothecary", 1, 0, 0, 0)
 	var early: TraderTab = await _on_tab(before)
 	assert_eq(early.line.text, TraderTab.UNKNOWN)
 	assert_true(early.line.is_visible_in_tree())

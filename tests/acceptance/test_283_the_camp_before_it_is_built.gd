@@ -93,6 +93,7 @@ func test_r3_so_does_the_shut_board() -> void:
 
 func test_r4_so_does_the_traders_tab() -> void:
 	var main: Main = _main(ROOM_SMALL)
+	main.simulation.works.restore_workshop(APOTHECARY, 1, 0, 0, 0)
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.REQUESTS)
 	var coming: ComingCard = shop.trader.coming
 	var says: String = (

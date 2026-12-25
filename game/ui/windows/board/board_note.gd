@@ -107,6 +107,9 @@ func setup(at: int, width: float) -> void:
 	progress.name = "Progress"
 	progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	progress.add_theme_constant_override(&"separation", 6)
+	# What a taller neighbour leaves over goes above the bar, so the bars and the pay of a row of
+	# notes stand level.
+	progress.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	_body.add_child(progress)
 	bar = UiBar.new()
 	bar.track = UiColours.FILL
@@ -122,7 +125,6 @@ func setup(at: int, width: float) -> void:
 	paying.name = "Paying"
 	paying.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	paying.add_theme_constant_override(&"separation", PAY_GAP)
-	paying.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	_body.add_child(paying)
 	pays = WindowText.label("Pays", RequestWords.PAYS, UiColours.BONE)
 	pays.size_flags_vertical = Control.SIZE_SHRINK_CENTER

@@ -2,18 +2,24 @@ class_name WorkshopRows
 extends VBoxContainer
 ## A workshop as named rows, the left of its [WorkshopPanel]: each begins with its name in
 ## [code]faint[/code], and what it says begins at one edge they share. From the top:
-## [code]Makes[/code], the recipe in pictures, an amount the party is short of in
-## [code]soft[/code] after what it holds ([code]3/150[/code]), and how often a batch comes; the
-## batch in hand, named for what the workshop does ([code]Firing[/code]) or [code]Idle[/code], its
-## bar and the time left, or why there is none; [code]Queue[/code], the slots ([QueueSlots]), their
-## count and the buttons; [code]In store[/code], what it has made; [code]Marks[/code], a thin bar
-## toward the next mark of use and what it counts. One not built yet has [code]Makes[/code], where a
-## built one has it, and under it [code]For[/code], what is made of its product ([method uses]).
+## [code]Makes[/code], the recipe in pictures, an amount the party is short of in [code]soft[/code]
+## after what it holds ([code]3/150[/code]), and how often a batch comes; the batch in hand, named
+## for what the workshop does ([code]Firing[/code]) or, with none, by its [method
+## WorkshopPanel.rest_word], its bar and the time left, or why there is none; [code]Queue[/code],
+## the slots ([QueueSlots]), their count and the buttons; [code]In store[/code], what it has made;
+## [code]Looks[/code], a thin bar toward the next change of how the workshop looks and the batches
+## left until it, or a tick alone once every one is earned. One not built yet has
+## [code]Makes[/code], where a built one has it, and under it [code]For[/code], what is made of its
+## product ([method uses]).
 ##
 ## It words only when [method word] is called; the panel does so only on a change.
 
-const IDLE: String = "Idle"
 const NOTHING: String = "nothing queued"
+## Why no batch is in hand once nothing takes what the workshop makes.
+const UNWANTED: String = "nothing takes %s now"
+## The batches left until the workshop looks another way.
+const MORE_LOOK: String = "%d more batches change how it looks"
+const LAST_LOOK: String = "1 more batch changes how it looks"
 ## UI pixels between a row's name and what it says, between two parts of a row and between the two
 ## buttons.
 const NAME_GAP: int = 8
@@ -75,13 +81,13 @@ func _init(simulation: Simulation, def: WorkshopDef) -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_theme_constant_override(&"separation", 0)
 	_make_recipe(_row("Makes"))
-	_make_batch(_row(IDLE))
+	_make_batch(_row(WorkshopPanel.IDLE))
 	doing_label = names[1]
 	_make_queue(_row("Queue"))
 	var store: HBoxContainer = _row("In store")
 	store_icon = _icon(store, def.output)
 	store_label = WorkshopPanel.add_label(store, "Store", UiColours.BONE)
-	_make_marks(_row("Marks"))
+	_make_marks(_row("Looks"))
 	# One edge for what every row says: past the widest name any of them can have.
 	var wide: float = UiText.width(def.working)
 	for named: Label in names:
@@ -131,7 +137,9 @@ func word(level: int, room: int) -> void:
 	var works: Works = _simulation.works
 	var held: int = works.held(_def.id)
 	var holds: int = _def.level_holds[level - 1]
-	WindowText.set_text(doing_label, _def.working if held > 0 else IDLE)
+	WindowText.set_text(
+		doing_label, _def.working if held > 0 else WorkshopPanel.rest_word(_wanted())
+	)
 	WindowText.set_text(left_label, _left_text(held))
 	WindowText.set_colour(left_label, UiColours.BONE if held > 0 else UiColours.SOFT)
 	slots.show_queue(held, holds, _def.level_holds[-1])
@@ -339,11 +347,18 @@ static func _icon(row: HBoxContainer, thing: StringName) -> TextureRect:
 # --- Words ---------------------------------------------------------------------
 
 
-## The time left of the batch in hand while [param held] are held; with none, what a batch needs, or
-## that nothing is queued.
+## True while something still takes what the workshop makes.
+func _wanted() -> bool:
+	return _simulation.trader.has_use(_def.output)
+
+
+## The time left of the batch in hand while [param held] are held; with none, that nothing takes
+## what it makes, what a batch needs, or that nothing is queued.
 func _left_text(held: int) -> String:
 	if held > 0:
 		return WorkshopPanel.countdown(_simulation.works.ticks_left(_def.id))
+	if not _wanted():
+		return UNWANTED % Content.material(_def.output).plural
 	var needs: String = _needs()
 	return needs if not needs.is_empty() else NOTHING
 
@@ -367,14 +382,14 @@ func _needs() -> String:
 
 func _word_marks(fired: int) -> void:
 	var next: int = CampProgress.next_mark(_def, fired)
-	var said: String = UiFormat.group_thousands(fired)
 	mark_bar.visible = next >= 0
+	made_label.visible = next >= 0
 	all_marks.visible = next < 0
 	if next < 0:
-		WindowText.set_text(made_label, "%s batches" % said)
 		return
 	mark_bar.fraction = CampProgress.mark(_def, fired)
-	WindowText.set_text(made_label, "%s of %s batches" % [said, UiFormat.group_thousands(next)])
+	var left: int = next - fired
+	WindowText.set_text(made_label, LAST_LOOK if left == 1 else MORE_LOOK % left)
 
 
 func _output_title() -> String:
@@ -398,5 +413,7 @@ func _mark_tip() -> String:
 	var fired: int = _simulation.works.fired(_def.id)
 	var next: int = CampProgress.next_mark(_def, fired)
 	if next < 0:
-		return "Every mark of use is earned: they show on the workshop in the scene."
-	return "%d more batches until its next mark of use shows in the scene." % (next - fired)
+		return "It has every look it can earn."
+	var left: int = next - fired
+	var batches: String = "1 more batch" if left == 1 else "%d more batches" % left
+	return "%s until it looks different in the Camp." % batches

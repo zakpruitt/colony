@@ -665,7 +665,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `works_waiting()` (the works that wait). `CampWaits` (`ShopWindow.waits`) counts those and the
   board's. `CampWaits.work_waits` alone says whether a work waits, for the count and for its tile
   (`CampReadings`), so a tile is gold exactly when it is counted: a workshop that can be built, or is `idle` and
-  `can_queue`, a draught to pour, a great work that `can_raise`. Nothing they
+  `can_queue` while something takes its product (`Trader.has_use`), a draught to pour, a great work that `can_raise`. Nothing they
   read moves but in a step, so `CampWaits.refresh`, called every frame, counts all three when
   `Simulation.tick` is not the one it last counted at, whatever events were told, and asks nothing on
   any other frame. The closed window's tag is summed on the same fact, and on the frame the window closes
@@ -849,7 +849,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `CampGoal.reading` is what `Goals` watches, a hundredth of the price at a time. `CampWatch` leaves out a
   tile that would only repeat it. A new workshop or great work is in it by being in `data/`.
 - **The Requests tab** (specs 273, 287) is one scroll (`requests_scroll`) of the `BoardTab`, a hairline and the
-  `TraderTab` (below, "The trader"). Under `ShopWindow.ASKED_ROOM` pixels of height, while the trader is here,
+  `TraderTab` (below, "The trader"), which hides itself until a great work is `GreatWorkPanel.seen`. Under `ShopWindow.ASKED_ROOM` pixels of height, while the trader is here,
   the notes are `brief`: they leave out who asks. The board (`game/ui/windows/board_tab.gd`, `game/ui/windows/board/`) is a
   `BoardTab` of three `BoardNote`s, worded only on one of the board's four events (heard through
   `ShopWindow`'s one listener and `BoardTab.hear`), the tab shown (`BoardTab.shown`), or a change in
@@ -858,7 +858,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   (0.1 s) while the tab shows; `gold_at` is called only as a note is
   worded. Every wording of a request is `RequestWords` (the note, the camp's board, the journal's
   `REQUEST_DONE` and `REQUEST_PAID` lines); what a note pays is drawn, as a price's parts are
-  (`BoardNote.pay_gold`, `pay_count` and their pictures). A material's icon is a part of `camp_board.png` named for
+  (`BoardNote.pay_gold`, `pay_count` and their pictures). The room a taller neighbour leaves in a note goes
+  above its bar, so the bars and the pay of a row stand level. A material's icon is a part of `camp_board.png` named for
   it, cut to its ink once (`BoardNote.material_icon`). A fresh `REQUEST_PAID` bursts its note through
   `UiMoment` and floats the gold from it; the journal glints the purse. `ShopWindow.board_waiting`
   (`Requests.waiting`) joins the Camp button's count and the Requests tab's marker; `AwayReplay` counts
@@ -1263,19 +1264,20 @@ loads on either with the same progress.
   `line_text`, the maker's batches still to make rounded up, then `TRADER_LINE` while no great work is begun. A workshop's panel (`WorkshopPanel`,
   same folder) is worded from its `WorkshopDef`, in two columns of `ShopRow.WIDTH`, 12 between
   (`Columns/Left`, `Columns/Right`), across the whole `WIDE` as the shelves are, so the small room needs
-  no scroll. Under the heading and the level built, the left is one of two parts. `WorkshopPlan` is a
+  no scroll. Under the heading, the left is one of two parts. `WorkshopPlan` is a
   workshop whose `opened_by` is closed: the card of what it will do and `state_label` saying what opens
   it. `WorkshopRows` is one whose area is open: five rows (`names`, `contents`), every name
   as wide as the widest so what they say begins at one edge; not built (`word` at level 0), `Makes`
   where a built one has it and under it `For` (`uses`, put together from the great works and draughts that
   ask for the output; not one of `names`), the first level's price the panel's one button. `Makes` is the recipe as icons and numbers
   (`recipe_labels`: each input's amount, worded as a `PricePart` is, `3/150` while short, then the output's) and
-  `every` a batch's length; the batch's row is named by the def's `working` or `Idle`, its bar and then
+  `every` a batch's length; the batch's row is named by the def's `working` or by `WorkshopPanel.rest_word` (`Idle`, or `Done` once
+  `Trader.has_use` says nothing takes the product: the tile and `state_text` ask the same), its bar and then
   the countdown or why there is none (`needs 16 more glowcaps, from Mossy Hollow`: `source_of`); `Queue` is the slots (`QueueSlots`, a box a slot for its tooltip),
   the count and the two buttons (what the next batch needs while one is in hand is the note of the batch
-  button's tooltip, `next_needs`); then `In store` and `Marks`, whose bar is the batches made of the next
-  mark's count (`CampProgress.mark`). A batch's length and countdown both come
-  from `UiFormat.duration`, which words every wait and length in minutes and hours. At the right: one row a level (a `CheckMark` and a
+  button's tooltip, `next_needs`); then `In store` and `Looks`, whose bar is the batches made of the next
+  mark's count (`CampProgress.mark`) and whose words are the batches left until it. A batch's length and countdown both come
+  from `UiFormat.duration`, which words every wait and length in minutes and hours. At the right: `level_label` and under it one row a level, faint past the next (a `CheckMark` and a
   `PriceButton` in a fixed holder, the price in `level_buttons` only at the next level). Its buttons
   ask `Works.queue` and `Works.build`, at most once a tick and only while `can_queue` and
   `can_build`. `ShopWindow.advance` calls `WorksTab.refresh` only while the Camp is open on Works:

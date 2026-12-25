@@ -92,8 +92,11 @@ static func _row_part(tab: WorkshopPanel, index: int, part: String) -> Node:
 func _check_levels(tab: WorkshopPanel, built: int, offers: bool, what: String) -> void:
 	for i: int in LEVELS.size():
 		var at: String = "%s, %s" % [what, LEVELS[i]]
-		_says(_row_part(tab, i, "Name") as Label, LEVELS[i], UiColours.BONE, at + "'s name")
-		_says(_row_part(tab, i, "Gives") as Label, GIVES[i], UiColours.SOFT, at + " gives")
+		var later: bool = i > built
+		var called: StringName = UiColours.FAINT if later else UiColours.BONE
+		var gives: StringName = UiColours.FAINT if later else UiColours.SOFT
+		_says(_row_part(tab, i, "Name") as Label, LEVELS[i], called, at + "'s name")
+		_says(_row_part(tab, i, "Gives") as Label, GIVES[i], gives, at + " gives")
 		var tick: CheckMark = _row_part(tab, i, "Check") as CheckMark
 		assert_eq(tick.is_visible_in_tree(), i < built, "%s: a tick while built" % at)
 		var button: PriceButton = tab.level_buttons[i]
@@ -333,7 +336,7 @@ func test_r3_the_kilns_panel() -> void:
 	sim.works.restore_material(FIREBRICK, 30)
 	_settle_tab(main)
 	_says(rows.store_label, "30 firebrick", UiColours.BONE, "the store")
-	_says(rows.made_label, "12 of 25 batches", UiColours.SOFT, "batches fired")
+	_says(rows.made_label, "13 more batches change how it looks", UiColours.SOFT, "the looks")
 
 
 # --- R4 ------------------------------------------------------------------------

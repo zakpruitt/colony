@@ -65,6 +65,7 @@ func test_r2_seen_at_once() -> void:
 		assert_false(shop.requests_scroll.get_v_scroll_bar().visible, "%s: away, no bar" % room)
 		main.free()
 		main = _main(room)
+		main.simulation.works.restore_workshop(&"apothecary", 1, 0, 0, 0)
 		shop = await _camp_on(main, REQUESTS)
 		_frame(main, 0, TraderTab.READ_EVERY)
 		await _play_still(main)

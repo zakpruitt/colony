@@ -76,7 +76,7 @@ func test_r1_named_rows() -> void:
 			var def: WorkshopDef = Content.workshop(id)
 			var panel: WorkshopPanel = await _seen_panel(main, id, 3, 1, BATCH_LONG, 60)
 			var rows: WorkshopRows = panel.rows
-			var called: Array[String] = ["Makes", def.working, "Queue", "In store", "Marks"]
+			var called: Array[String] = ["Makes", def.working, "Queue", "In store", "Looks"]
 			assert_eq(rows.names.size(), called.size(), what)
 			assert_eq(rows.contents.size(), called.size(), what)
 			_says(panel.heading, def.display_name, UiColours.BONE, what)
@@ -352,19 +352,15 @@ func test_r6_a_bar_that_says_what_it_counts() -> void:
 		assert_true(panel.mark_bar.thin)
 		assert_almost_eq(panel.mark_bar.fraction, 60.0 / next, 0.001, "as its words say")
 		assert_eq(_shown_in(rows.contents[4]), [panel.mark_bar, rows.made_label] as Array[Control])
-		assert_eq(rows.made_label.text, "60 of %d batches" % next)
+		assert_eq(rows.made_label.text, "%d more batches change how it looks" % (next - 60))
 		assert_eq(
 			tip.text_for(rows.contents[4]),
-			"%d more batches until its next mark of use shows in the scene." % (next - 60)
+			"%d more batches until it looks different in the Camp." % (next - 60)
 		)
 		assert_eq(_camp_tip(main, panel.mark_bar)[1], tip.text_for(rows.contents[4]), "pointed at")
 		panel = await _seen_panel(main, id, 2, 0, 0, 1234)
-		assert_eq(_shown_in(rows.contents[4]), [rows.all_marks, rows.made_label] as Array[Control])
-		assert_eq(rows.made_label.text, "1,234 batches")
-		assert_eq(
-			_camp_tip(main, rows.all_marks)[1],
-			"Every mark of use is earned: they show on the workshop in the scene."
-		)
+		assert_eq(_shown_in(rows.contents[4]), [rows.all_marks] as Array[Control])
+		assert_eq(_camp_tip(main, rows.all_marks)[1], "It has every look it can earn.")
 
 
 # --- R7 ------------------------------------------------------------------------
