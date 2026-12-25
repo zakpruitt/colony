@@ -19,7 +19,10 @@ on the page saying what firebrick is for.
 - **R1. A stage's price is drawn as a draught's.** A great work's stage button shows its material's
   picture and the number, short of it as a price's part is short (`30/300`), by the code the
   draughts' button draws its price with: one button class for a price in a material, used by both.
-  A later stage shows the same picture and number, faint, with no button.
+  A later stage shows the same picture and number, faint, with no button. The picture is drawn at
+  the size a workshop's `Makes` row draws it, as a request's pay is, on the draughts' buttons too: a
+  firebrick at half that size is an orange dash. A stage's button has a tooltip that names what it
+  asks in words (`300 firebrick, from the kiln`), as a draught's button names its price.
 - **R2. The line under the stages says only what nothing else does.** While the store is short it
   reads `27 more batches.` (`1 more batch.`); `Have 30 of 300 firebrick.` is gone. Once the stage can
   be paid for it is empty, as today.
@@ -32,7 +35,8 @@ on the page saying what firebrick is for.
   typed per workshop. A built workshop's panel does not gain the row.
 - **R5. Nothing else moves.** The track, the stage pictures, the tile and what a press does are as
   they are, and nothing is cut at 1280x720 or 960x540. Older tests change only where they pin a word
-  this spec removes; the pull request lists each.
+  this spec removes or list every word of an unbuilt workshop's panel (339's, which gains `For`); the
+  pull request lists each.
 
 ## Interfaces
 
