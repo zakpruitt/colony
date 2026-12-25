@@ -890,6 +890,8 @@ Classes, talents, items, monsters and gates are custom resource classes with typ
 `id`) and `validate() -> PackedStringArray` (one line per
 problem). `ContentDef` has no exported field: each class keeps its own `id` and `display_name`. The `data`
 step of the check loads every resource under `data/`, validates each `ContentDef` and fails on any problem.
+A number that may be 0 and never less is refused by `DefChecks.negative_problems(def, fields)`: a class with
+such numbers names them in a list (`MonsterDef.NOT_NEGATIVE`, `HeroClassDef.NOT_NEGATIVE`).
 
 `Content` (`sim/defs/content.gd`) loads them, once, from one table, `Content.KINDS`: a row per kind with
 its folder under `data/`, its definition class and how its ids are listed (`BY_ID`, `BY_ORDER` by the
@@ -1552,7 +1554,9 @@ numbers of the old `min_depth`), and `QuestDef.reward_at` reads it. The timers t
 a chamber (`DepthTiming`) go by the stage number instead, so every area's first stage is safe in a minute.
 A chamber holds only
 its area's monsters that have appeared by its stage (`EncounterRoll`), and the guardian stands at its stage
-and every `GUARDIAN_EVERY` stages after.
+and every `GUARDIAN_EVERY` stages after. `AreaDef.validate` refuses an area with no monster from stage 1 (its
+fights would be empty) and a first guardian stage that is not a multiple of `GUARDIAN_EVERY` (the goals on
+screen look for a guardian only there).
 
 **Champions (spec 248).** `ChamberRules.monsters_of` hands each visit's rolled monsters to
 `Champions.crown` (`sim/expedition/champions.gd`) with a stream forked beside the encounter's

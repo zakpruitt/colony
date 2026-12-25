@@ -48,3 +48,14 @@ static func combat_problems(
 	if crit_chance < 0.0 or crit_chance > 1.0:
 		problems.append("crit_chance %s is outside 0 to 1" % crit_chance)
 	return problems
+
+
+## Problems with the numbers of [param def] that must not be negative: a line for each of
+## [param fields], its exported numbers by name, that is below 0.
+static func negative_problems(def: ContentDef, fields: Array[StringName]) -> PackedStringArray:
+	var problems := PackedStringArray()
+	for field: StringName in fields:
+		var value: float = def.get(field)
+		if value < 0.0:
+			problems.append("%s: %s %s is below 0" % [def.key(), field, def.get(field)])
+	return problems

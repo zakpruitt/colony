@@ -11,11 +11,13 @@ extends ContentDef
 @export var base_level: int
 ## The monsters that live in the area.
 @export var monsters: Array[StringName]
-## The same length as [member monsters]: the first stage each appears at.
+## The same length as [member monsters]: the first stage each appears at, 1 for at least one of
+## them, as a stage with nobody on it is won by walking through.
 @export var monster_stages: Array[int]
 ## The guardian that holds the area's way on.
 @export var guardian: StringName
-## The stage the guardian first stands at; it stands again, stronger, every
+## The stage the guardian first stands at, a multiple of [constant Expedition.GUARDIAN_EVERY], as
+## the goals on screen look for one only there; it stands again, stronger, every
 ## [constant Expedition.GUARDIAN_EVERY] stages after.
 @export var guardian_stage: int
 ## The level a party is about when it first beats the guardian at [member guardian_stage]: its
@@ -62,6 +64,8 @@ func validate() -> PackedStringArray:
 	for i: int in monster_stages.size():
 		if monster_stages[i] < 1:
 			problems.append("monster_stages[%d] %d is below 1" % [i, monster_stages[i]])
+	if monster_stages.slice(0, monsters.size()).find(1) == -1:
+		problems.append("%s: monster_stages has no monster from stage 1" % id)
 	var boss: MonsterDef = Content.monster(guardian)
 	if boss == null:
 		problems.append("guardian: unknown monster '%s'" % guardian)
@@ -69,6 +73,13 @@ func validate() -> PackedStringArray:
 		problems.append("guardian: '%s' is not a boss" % guardian)
 	if guardian_stage < 1:
 		problems.append("guardian_stage %d is below 1" % guardian_stage)
+	elif guardian_stage % Expedition.GUARDIAN_EVERY != 0:
+		problems.append(
+			(
+				"%s: guardian_stage %d is not a multiple of %d"
+				% [id, guardian_stage, Expedition.GUARDIAN_EVERY]
+			)
+		)
 	if guardian_level < 1:
 		problems.append("guardian_level %d is below 1" % guardian_level)
 	if opened_by != &"" and (opened_by == id or Content.area(opened_by) == null):
