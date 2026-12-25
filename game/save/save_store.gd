@@ -16,6 +16,8 @@ const BACKUP_SUFFIX: String = ".bak"
 const REFUSED_SUFFIX: String = ".refused"
 
 var _path: String
+## True while the file at the save's path is a bad one that could not be set aside.
+var _bad_in_place: bool = false
 
 
 ## A store for the save at [param path]; its backup and temporary file sit beside it.
@@ -23,30 +25,41 @@ func _init(path: String = DEFAULT_PATH) -> void:
 	_path = path
 
 
-## Writes [param data] as JSON to a temporary file and, once all of it is there, keeps any
+## Writes [param data] as JSON: [method write_text].
+func write(data: Dictionary) -> bool:
+	return write_text(JSON.stringify(data))
+
+
+## Writes [param text], a save as JSON, to a temporary file and, once all of it is there, keeps any
 ## existing save as the backup and renames the temporary file into place. Returns true on success;
 ## a file cut short is deleted, and the save and its backup stay.
-func write(data: Dictionary) -> bool:
+func write_text(text: String) -> bool:
 	var temp_path: String = _path + TEMP_SUFFIX
 	DirAccess.make_dir_recursive_absolute(_path.get_base_dir())
-	var text: String = JSON.stringify(data)
-	if not _put(temp_path, text) or not _holds(temp_path, text):
+	if _put(temp_path, text) != text.to_utf8_buffer().size():
 		if FileAccess.file_exists(temp_path):
 			DirAccess.remove_absolute(temp_path)
 		return false
-	if FileAccess.file_exists(_path):
+	if _bad_in_place:
+		_bad_in_place = _rename(_path, _free_refused_path()) != OK
+	# A bad file still there is written over: as the backup it would take a good one's place.
+	if FileAccess.file_exists(_path) and not _bad_in_place:
 		if FileAccess.file_exists(backup_path()):
 			DirAccess.remove_absolute(backup_path())
-		if DirAccess.rename_absolute(_path, backup_path()) != OK:
+		if _rename(_path, backup_path()) != OK:
 			DirAccess.remove_absolute(temp_path)
 			return false
-	return DirAccess.rename_absolute(temp_path, _path) == OK
+	if _rename(temp_path, _path) != OK:
+		return false
+	_bad_in_place = false
+	return true
 
 
 ## The first of the save and its backup that is whole and that [param accepts] (data -> bool)
 ## takes; an empty dictionary for neither. A file it refuses, or a damaged one (not JSON, not a
-## dictionary), is set aside, renamed with [constant REFUSED_SUFFIX]. One that cannot be opened
-## stays where it is.
+## dictionary), is set aside, renamed with [constant REFUSED_SUFFIX]; a save that cannot be is
+## tried again at the next write, and never becomes the backup. One that cannot be opened stays
+## where it is.
 func read_accepted(accepts: Callable) -> Dictionary:
 	for path: String in [_path, backup_path()]:
 		if not FileAccess.file_exists(path):
@@ -58,7 +71,8 @@ func read_accepted(accepts: Callable) -> Dictionary:
 		file.close()  # an open file cannot be renamed
 		if data is Dictionary and accepts.call(data):
 			return data
-		DirAccess.rename_absolute(path, _free_refused_path())
+		if _rename(path, _free_refused_path()) != OK and path == _path:
+			_bad_in_place = true
 	return {}
 
 
@@ -67,20 +81,22 @@ func backup_path() -> String:
 	return _path + BACKUP_SUFFIX
 
 
-## Writes [param text] to a new file at [param path]. True when no part of it was refused, which a
-## disk may say of a file it cut short.
-func _put(path: String, text: String) -> bool:
+## Writes [param text] to a new file at [param path]. Returns how many bytes the file then holds, or
+## -1 when it could not be written.
+func _put(path: String, text: String) -> int:
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
-		return false
+		return -1
 	var stored: bool = file.store_string(text)
+	file.flush()
+	# Asked of the open file: opening a new one again has Windows' virus scanner read it first.
+	var length: int = file.get_length()
 	file.close()
-	return stored
+	return length if stored else -1
 
 
-## True when the file at [param path], read back, is [param text] to the last byte.
-func _holds(path: String, text: String) -> bool:
-	return FileAccess.get_file_as_bytes(path) == text.to_utf8_buffer()
+func _rename(from: String, to: String) -> Error:
+	return DirAccess.rename_absolute(from, to)
 
 
 ## Where the next refused file goes: a name no file has.

@@ -80,7 +80,7 @@ var settings: SoundSettings
 var window_settings: WindowSettings
 
 var _save_in: float = SAVE_SECONDS
-## What has kept a save from being written, each told in the log once.
+## What has kept a save from being written since the last that was, each told in the log once.
 var _save_troubles: Array[String] = []
 ## True while the player looks at another window.
 var _in_background: bool = false
@@ -162,26 +162,35 @@ func save_now(owed: float = 0.0) -> void:
 		data[SAVED_AT_KEY] = Time.get_unix_time_from_system() - owed
 		if hud != null:
 			data[JOURNAL_KEY] = hud.journal.to_save()
-		if _would_load(data) and not save_store.write(data):
-			_tell_trouble("file", "file: not written")
+		var text: String = JSON.stringify(data)
+		if not _would_load(text):
+			return
+		if save_store.write_text(text):
+			_save_troubles.clear()
+		else:
+			_tell_trouble("file: not written")
 
 
-## True when the game would accept [param data] once written; if not, the log says why.
-func _would_load(data: Dictionary) -> bool:
-	# As the file gives it back: JSON turns names to text and whole numbers to floats.
-	var read_back: Variant = JSON.parse_string(JSON.stringify(data))
+## True when the game would accept a save holding [param text]; if not, the log says why.
+func _would_load(text: String) -> bool:
+	# Read back, as names have become text in it and whole numbers floats.
+	var read_back: Variant = JSON.parse_string(text)
 	if not (read_back is Dictionary):
-		_tell_trouble("json", "json: the save cannot be read back")
+		_tell_trouble("json: the save cannot be read back")
 		return false
 	var problems: PackedStringArray = Simulation.save_problems(read_back as Dictionary)
 	for problem: String in problems:
-		# By its field: the rest can hold a number that is another one at every save.
-		_tell_trouble(problem.get_slice(": ", 0), problem)
+		_tell_trouble(problem)
 	return problems.is_empty()
 
 
-## Puts [param words] in the log as why the game was not saved, the first time for [param key].
-func _tell_trouble(key: String, words: String) -> void:
+## Puts [param words], a field and what is wrong with it, in the log as why the game was not saved,
+## the first time since a save was written.
+func _tell_trouble(words: String) -> void:
+	# Told apart without the numbers after the field, which can be others at every save.
+	var field: String = words.get_slice(": ", 0)
+	var numbers: RegEx = RegEx.create_from_string("\\d+")
+	var key: String = field + numbers.sub(words.substr(field.length()), "", true)
 	if _save_troubles.has(key):
 		return
 	_save_troubles.append(key)

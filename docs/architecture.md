@@ -1327,13 +1327,14 @@ loads on either with the same progress.
   before each guardian and make its move ready.
 - **Files belong to `game/`.** `SaveStore` (`game/save/save_store.gd`) is given its path (default
   `user://colony.save`). It writes JSON to `<path>.tmp` and renames it into place, keeping the previous save as
-  `<path>.bak`; the temporary file is read back first, and one cut short is deleted and `write` returns false.
+  `<path>.bak`; the temporary file's length is checked first, and one cut short is deleted and `write` returns false.
   `read_accepted`, the only reader, falls back to the backup, then to an empty dictionary, if a file is missing,
-  damaged or refused by its caller, and sets a damaged or refused one aside.
+  damaged or refused by its caller, and sets a damaged or refused one aside. A bad save that cannot be renamed is
+  never made the backup: the next write tries to set it aside again, and failing that writes over it.
 - **When the game saves.** Every 30 s and as `Main` leaves the tree, never at the close request too: a second save
   would make the backup a copy of the first. `save_now` puts the save through JSON and `Simulation.save_problems`
   and writes nothing the game would refuse to load; what kept a save from being written, a failed write too, is
-  logged once a field (`Main._tell_trouble`).
+  logged once until a save is written again (`Main._tell_trouble`).
 - **Settings are apart from the save.** `SettingsFile` (`game/settings_file.gd`) is the one reader and writer of
   `user://colony.settings` (`SoundSettings`' keys and `UiWindows`' places) and of `WindowSettings`' file: `keep` reads the
   file, changes one key and writes it whole beside the real one, then renames it.

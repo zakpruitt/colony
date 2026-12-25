@@ -14,17 +14,27 @@ class CountingStore:
 	extends SaveStore
 	var writes: int = 0
 
-	func write(data: Dictionary) -> bool:
+	func write_text(text: String) -> bool:
 		writes += 1
-		return super(data)
+		return super(text)
 
 
-## A store on a disk that keeps the first half of what it is given and says all went well.
+## A store on a disk that keeps the first half of what it is given while it is [member full].
 class HalfStore:
 	extends SaveStore
+	var full: bool = true
 
-	func _put(path: String, text: String) -> bool:
-		return super(path, text.left(text.length() / 2))
+	func _put(path: String, text: String) -> int:
+		return super(path, text.left(text.length() / 2) if full else text)
+
+
+## A store that cannot set a file aside while another program [member holds] it.
+class HeldStore:
+	extends SaveStore
+	var holds: bool = true
+
+	func _rename(from: String, to: String) -> Error:
+		return FAILED if holds and to.contains(REFUSED_SUFFIX) else super(from, to)
 
 
 func before_each() -> void:
@@ -149,6 +159,29 @@ func test_r2_a_damaged_file_is_kept() -> void:
 	main.free()
 
 
+func test_r2_a_damaged_file_that_cannot_be_moved() -> void:
+	var good: String = _good(BACKUP_GOLD)
+	var cut: String = _good(SAVE_GOLD).left(200)
+	for freed: bool in [false, true]:
+		_delete_saved_files()
+		_put_file(_path, cut)
+		_put_file(_path + ".bak", good)
+		var store := HeldStore.new(_path)
+		var main: Main = _playing_from_the_file(store)
+		assert_eq(main.simulation.party.gold, BACKUP_GOLD, "the game goes on from the backup")
+		assert_eq(_text(), cut, "setup: the damaged save could not be moved")
+		store.holds = not freed
+		main.simulation.party.gold = SAVE_GOLD
+		_autosave(main)
+		assert_eq(_gold_in(), SAVE_GOLD, "the save is written, freed: %s" % freed)
+		assert_eq(_text(".bak"), good, "the good backup stays")
+		assert_eq(_text(".refused"), cut if freed else "", "kept if it can be by then")
+		var first: String = _text()
+		_autosave(main)
+		assert_eq(_text(".bak"), first, "from then on the backup is the save before")
+		main.free()
+
+
 func test_r3_no_save_it_would_refuse() -> void:
 	var save: String = _good(SAVE_GOLD)
 	var backup: String = _good(BACKUP_GOLD)
@@ -173,13 +206,42 @@ func test_r3_no_save_it_would_refuse() -> void:
 	main.free()
 
 
+func test_r3_each_problem_is_told_once() -> void:
+	var main: Main = _playing_from_the_file()
+	var told: Array[String] = [
+		"depth: below 1",
+		"depth: deeper than deepest_depth",
+		"progress: 5 is below 7",
+		"progress: 6 is below 7",
+		"heroes[0]: not a hero",
+		"heroes[1]: not a hero",
+	]
+	for words: String in told:
+		main._tell_trouble(words)
+		main._tell_trouble(words)
+	assert_push_error("depth: below 1")
+	assert_push_error("depth: deeper than")
+	assert_push_error("progress: 5")
+	assert_push_error("heroes[0]")
+	assert_push_error("heroes[1]")
+	assert_push_error_count(5, "each once, whatever number it holds")
+	main.free()
+
+
 func test_r3_a_failed_write_is_logged_once() -> void:
-	var main: Main = _playing_from_the_file(HalfStore.new(_path))
+	var store := HalfStore.new(_path)
+	var main: Main = _playing_from_the_file(store)
+	_autosave(main)
 	_autosave(main)
 	assert_push_error("not written")
-	_autosave(main)
-	main.free()
 	assert_push_error_count(1, "told once")
+	store.full = false
+	_autosave(main)
+	assert_true(FileAccess.file_exists(_path), "a save is written")
+	store.full = true
+	_autosave(main)
+	assert_push_error_count(2, "failing again after it is told again")
+	main.free()
 
 
 func test_r4_half_a_write_is_not_put_in_place() -> void:
