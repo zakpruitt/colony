@@ -62,6 +62,8 @@ var scroll: ScrollContainer
 ## [member earlier_word].
 var earlier := HBoxContainer.new()
 var earlier_word: Label = UiText.label(EARLIER, UiColours.FAINT)
+## How many times a sentence has been measured to break it into lines, for tests.
+var measured: int = 0
 
 var _journal: Journal
 var _lines: VBoxContainer
@@ -72,6 +74,9 @@ var _times: Array[Label] = []
 var _sentences: Array[Label] = []
 ## How many lines of text stand over each row shown and, last, how many there are in all.
 var _lines_over: PackedInt32Array = [0]
+## Each listed sentence as its column shows it, broken into lines: measuring text is slow, and a
+## line written only moves the others down. Emptied when the column's width changes.
+var _broken: Dictionary[String, String] = {}
 var _cover := Control.new()
 var _empty: Label
 ## True when the journal has written since the rows were last shown.
@@ -339,22 +344,34 @@ func _widen_times(kept: int) -> void:
 		widest = maxf(widest, WindowText.ink(_times[i]) + TIME_GAP)
 	if _times[0].custom_minimum_size.x == widest:
 		return
+	_broken.clear()
 	for i: int in _rows.size():
 		_times[i].custom_minimum_size.x = widest
 		_sentences[i].custom_minimum_size.x = TEXT_WIDTH + TIME_WIDTH - widest
 
 
-## Words the [param kept] sentences, each broken into lines its column holds, and counts them.
+## Words the [param kept] sentences, each broken into lines its column holds, and counts them:
+## only one not listed before is measured, and one no longer listed is forgotten.
 func _word_sentences(kept: int) -> void:
 	# A label is as wide as its line and the spacing after its last letter.
 	var room: float = _sentences[0].custom_minimum_size.x - UiText.SPACING
+	var listed: Dictionary[String, String] = {}
 	_lines_over.resize(kept + 1)
 	for i: int in kept:
-		var words: String = _journal.sentence_of(i)
-		if UiText.width(words) > room + UiText.SPACING:
-			words = "\n".join(WindowText.wrap(words, room))
-		WindowText.set_text(_sentences[i], words)
+		var sentence: String = _journal.sentence_of(i)
+		var words: String = _broken.get(sentence, "")
+		if words.is_empty():
+			measured += 1
+			words = sentence
+			if UiText.width(sentence) > room + UiText.SPACING:
+				words = "\n".join(WindowText.wrap(sentence, room))
+		listed[sentence] = words
+		if _sentences[i].text != words:
+			# Not by set_text, which measures the text for a size: the row gives the label its own.
+			_sentences[i].text = words
+			WindowText.changes += 1
 		_lines_over[i + 1] = _lines_over[i] + words.count("\n") + 1
+	_broken = listed
 
 
 ## As tall as the rows, up to the room above the button bar; where they need more, as many

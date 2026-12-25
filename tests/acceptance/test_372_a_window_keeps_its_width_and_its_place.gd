@@ -146,6 +146,54 @@ func test_r1_long_lines_scroll_whole_and_hold_still() -> void:
 		assert_eq(view.row(held + 1).global_position.y, place, "the reader's line holds still")
 
 
+## Measuring a sentence is slow: a line written measures its own, the rows it moves down keep
+## theirs. A column of another width breaks every sentence again, and one that has left the list
+## is forgotten.
+func test_r1_a_new_line_measures_only_itself() -> void:
+	var main: Main = _main()
+	var journal: Journal = main.hud.journal
+	var view: JournalView = await _journal_with(main, [])
+	for i: int in Journal.CAPACITY:
+		journal.write("%s %d" % [TRIP_LINE, i] if i % 2 == 0 else "Line %d" % i)
+	view.refresh()
+	for sentence: String in ["Something new", TRIP_LINE + " more"]:
+		var before: int = view.measured
+		journal.write(sentence)
+		view.refresh()
+		assert_eq(view.measured - before, 1, "%s: only itself" % sentence)
+		assert_eq(view.shown_lines(), journal.lines(), "%s: every row as written" % sentence)
+	await _refit_journal(main)
+	assert_eq(_check_sentence(view, 0, TRIP_LINE + " more", "the new line"), 2, "two lines")
+	assert_eq(_check_sentence(view, 3, TRIP_LINE + " 48", "one moved down"), 2, "two lines")
+
+	# Pushed out of the list, a sentence is measured again if it comes back.
+	for i: int in Journal.CAPACITY:
+		journal.write("Later %d" % i)
+	view.refresh()
+	var before_back: int = view.measured
+	journal.write("Something new")
+	view.refresh()
+	assert_eq(view.measured - before_back, 1, "forgotten once it left")
+
+
+## A late hour narrows the sentences' column: what was broken for the wider one is broken again.
+func test_r1_a_late_hour_breaks_every_sentence_again() -> void:
+	var main: Main = _main()
+	var fits: String = "Mm"
+	while UiText.width(fits + "m") - UiText.SPACING < JournalView.TEXT_WIDTH - 6:
+		fits += " m" if fits.length() % 8 == 0 else "m"
+	var view: JournalView = await _journal_with(main, [SHORT_LINE, fits])
+	assert_eq(_check_sentence(view, 0, fits, "a usual hour"), 1, "one line")
+	var before: int = view.measured
+	var late: Array = []
+	for words: String in [fits, SHORT_LINE]:
+		late.append({"time": "1131:12:40", "words": words, "tone": "gold"})
+	main.hud.journal.restore(late)
+	await _refit_journal(main)
+	assert_eq(view.measured - before, 2, "every sentence again")
+	assert_eq(_check_sentence(view, 0, fits, "a late hour"), 2, "two lines")
+
+
 ## Asserts that each line of text of [param view] is wholly in view or wholly out of it.
 func _check_no_line_cut(view: JournalView, what: String) -> void:
 	var shown: Rect2 = view.scroll.get_global_rect()
