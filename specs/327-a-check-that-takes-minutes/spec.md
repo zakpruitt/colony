@@ -1,9 +1,9 @@
 # 327 — A check that takes minutes
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** The harness, kept quick
 - **Depends on:** 077
-- **Pull request:** —
+- **Pull request:** [#327](https://github.com/zakpruitt/colony/pull/327)
 
 ## Intent
 
