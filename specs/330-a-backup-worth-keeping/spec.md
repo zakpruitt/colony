@@ -1,9 +1,9 @@
 # 330 — A backup worth keeping
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Saves that hold
 - **Depends on:** 250, 321
-- **Pull request:** —
+- **Pull request:** [#329](https://github.com/zakpruitt/colony/pull/329)
 
 ## Intent
 
