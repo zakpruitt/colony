@@ -1,9 +1,9 @@
 # 359 — The map says what will happen
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 342, 344, 358
-- **Pull request:** —
+- **Pull request:** [#358](https://github.com/zakpruitt/colony/pull/358)
 
 ## Intent
 
