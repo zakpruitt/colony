@@ -67,7 +67,10 @@ GUARDIANS = ("slime_king", "clay_colossus", "bone_lord", "deep_maw")
 SIGNATURE_SHARE = 0.2
 
 # The wipes in each area of the long runs and the real hours spent in it, all seeds together, and
-# how far the wipes an hour may move: over every area, and in one with WIPES_ENOUGH to judge.
+# how far the wipes an hour may move: over every area, and in one with WIPES_ENOUGH to judge. Nearly
+# every wipe is a guardian's, so this holds how soon a beaten party tries again (wary for half as
+# long, it wipes 54% oftener) and says little of an ordinary fight's danger: with every ordinary
+# monster striking six times as hard it moves by 6%, and the early hours above fail long before.
 WIPES = {
     "mossy_hollow": (9, 1.00),
     "claypits": (48, 5.22),
