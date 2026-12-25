@@ -1,17 +1,16 @@
 class_name PlacePanel
 extends FramePiece
-## Where the party is, at the top left, on the sharp layer: one plate of two rows. At its left
-## the stage in large digits, standing across both rows. Right of it, the first row: the area's
-## name as a quiet button (a click opens the area map; [member area_mark] counts the areas opened
-## since the map was last opened) and the safe stage ([code]Safe 3[/code]); at the row's right
-## end the target between its [code]-[/code] and [code]+[/code] buttons, a hairline, and the Auto
-## switch. The second row says what the party is doing and why ([method Hud.status_text]) from
-## the left, and leaves room at its right for the [Countdown]'s note, which the countdown draws
-## over the plate. The texts are the HUD's; this only draws them, and the HUD connects the
-## buttons. A new safe stage steps [code]Safe N[/code] up in gold ([method step_safe], run on by
-## [method run_step]; [Milestones] calls both). It is as wide as the goals' plate under it when
-## that is wider ([method match_width]), and says when its width changes ([signal widened]), so
-## what stands on it moves in the same frame.
+## Where the party is, at the top left, on the sharp layer: one plate of two rows. At its left the
+## stage in large digits, standing across both rows. Right of it, the first row: the area's name as
+## a quiet button (a click opens the area map) and the safe stage ([code]Safe 3[/code]); at the
+## row's right end the target between its [code]-[/code] and [code]+[/code] buttons, a hairline,
+## and the Auto switch. The second row says what the party is doing and why
+## ([method Hud.status_text]) from the left, and leaves room at its right for the [Countdown]'s
+## note, which the countdown draws over the plate. The texts are the HUD's; this only draws them,
+## and the HUD connects the buttons. A new safe stage steps [code]Safe N[/code] up in gold
+## ([method step_safe], run on by [method run_step]; [Milestones] calls both). It is as wide as the
+## goals' plate under it when that is wider ([method match_width]), and says when its width changes
+## ([signal widened]), so what stands on it moves in the same frame.
 
 ## The plate's width changed: the countdown on its foot, and the goals under it, follow.
 signal widened
@@ -56,8 +55,6 @@ const AUTO_TIP: String = (
 
 ## The area's name: a click opens the area map.
 var area_button: UiButton
-## The number of areas opened since the map was last opened, on the area's name.
-var area_mark: UiBadge
 var stage_label: Label
 var safe_label: Label
 var minus_button: UiButton
@@ -100,9 +97,6 @@ func _init() -> void:
 	room.content_margin_top = BUTTON_TOP
 	room.content_margin_bottom = ROW_HEIGHT - BUTTON_TOP - UiText.LINE_HEIGHT
 	area_button = _row_button("", "AreaButton", room)
-	area_mark = UiBadge.new()
-	area_mark.name = "AreaMark"
-	add_child(area_mark)
 	stage_label = UiText.label("1", UiColours.BONE, true)
 	stage_label.name = "StageNumber"
 	stage_label.add_theme_font_size_override(&"font_size", UiText.SIZE * STAGE_SCALE)
@@ -149,7 +143,6 @@ func show_place(
 	_shown.see(status)
 	_shown.see(status_colour)
 	_shown.see(note)
-	_shown.see(area_mark.visible)
 	if not _shown.changed():
 		return
 	if area_button.text != area:
@@ -247,10 +240,6 @@ func lay_out() -> void:
 	# The first row from the left: the area's name (its words on the column) and Safe N.
 	area_button.position = Vector2(column - BUTTON_X, ROW_Y)
 	var safe_x: float = area_button.position.x + area_button.size.x - BUTTON_X + GAP
-	if area_mark.visible:
-		# After the name, at the row's top, with Safe N moved along to clear it.
-		area_mark.position = Vector2(safe_x - GAP + 1.0, ROW_Y)
-		safe_x += area_mark.size.x + 1.0
 	var left_end: float = safe_x + FrameInk.of(safe_label.text)
 	# The first row's right end, measured from the minus button to the Auto switch's edge.
 	if not target_label.text.is_empty():

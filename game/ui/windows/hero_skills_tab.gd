@@ -3,7 +3,8 @@ extends Control
 ## The Hero page's Skills section ([HeroPage]): the five skills in a row ([HeroSkillRow]), where
 ## a click gives the hero another; under it a [HeroSkillsTab.Card] for the one it holds, which
 ## says what it does, the party's rank and practice at it ([SkillRanks]), what it answers and
-## how the hero stands with it; and last the skills nobody going down holds. Everything is read
+## how the hero stands with it; and last the skills nobody going down holds, while one of the
+## heroes could take one up with none left out ([method SkillGoals.doubled]). Everything is read
 ## from the simulation at each [method refresh], so a skill chosen in another window shows here
 ## too. The section is as tall whichever skill is held.
 
@@ -20,7 +21,7 @@ var cards: Array[Card] = []
 ## The five skills' slots, in [method Content.microskill_ids]' order.
 var slots: Array[UiIcon] = []
 var row: HeroSkillRow
-## [code]Nobody carries: Trapspotter[/code].
+## [code]Nobody carries: Trapspotter[/code]; empty while no skill is doubled.
 var nobody_label: Label
 
 var _simulation: Simulation
@@ -29,6 +30,8 @@ var _ids: Array[StringName] = Content.microskill_ids()
 ## Which skills are held by a hero going down, a bit each in [member _ids]' order, as last
 ## worded; -1 before the first time.
 var _carried: int = -1
+## One number for the heroes' levels, which say who has learned the skill it holds, as last worded.
+var _levels: int = -1
 ## What each skill answers.
 var _answers: Dictionary[StringName, String] = {}
 ## The slots' tooltips as last asked for (null: not yet), and who held what as they were worded:
@@ -90,17 +93,20 @@ func refresh(delta: float = 0.0) -> void:
 		row.show_ranks(skills)
 		_tips.fill(null)
 	var carried: int = 0
+	var levels: int = 0
 	var held_by: int = _ids.find(hero.skill)
 	for each: Hero in _simulation.party.heroes:
 		var at: int = _ids.find(each.skill)
 		carried |= 1 << at
+		levels = levels * 1009 + each.level
 		held_by = held_by * 1009 + each.id * _ids.size() + at  # one number for who holds what
+	if held_by != _held_by or levels != _levels:
+		_carried = carried
+		_levels = levels
+		WindowText.set_text(nobody_label, _nobody_words())
 	if held_by != _held_by:
 		_held_by = held_by
 		_tips.fill(null)
-	if carried != _carried:
-		_carried = carried
-		WindowText.set_text(nobody_label, _nobody_words())
 	var last: float = card.position.y + card.size.y + LAST_GAP
 	if nobody_label.position.y == last:
 		return
@@ -152,8 +158,10 @@ func _on_picked(skill: StringName) -> void:
 	_simulation.set_skill(_hero_id, skill)
 
 
-## The skills no hero going down holds, learned or not.
+## The skills no hero going down holds, learned or not; "" while no skill is doubled.
 func _nobody_words() -> String:
+	if not SkillGoals.doubled(_simulation.party):
+		return ""
 	var missing: PackedStringArray = []
 	for i: int in _ids.size():
 		if not _carried & (1 << i):

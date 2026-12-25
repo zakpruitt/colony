@@ -26,6 +26,10 @@ extends Node
 ## journal, told by [signal written]; the ticker is there too ([Ticker]), from [method ticker_text]
 ## and [method ticker_colour].
 ##
+## A level every hero going down gains on one tick is one line ([method party_line]): the lines
+## already written for it, a hero's level and its talent point, are taken back as the last of the
+## heroes gains it ([Rise]).
+##
 ## The lines outlive the game's closing and a sleep: [method to_save] gives them as plain values and
 ## [method restore] takes them back as kept lines, those from [method older_from] on, which the
 ## window shows as an older day's. The time away between is one line ([method write_away], in
@@ -53,6 +57,27 @@ class Back:
 	var amount: int
 
 
+## The levels the heroes going down have gained on the newest tick any did.
+class Rise:
+	extends RefCounted
+	var _tick: int = -1
+	## How many of the heroes have gained each level, by level.
+	var _risen: Dictionary[int, int] = {}
+
+	## Counts one of [param heroes] heroes going down gaining [param level] on [param tick]; true
+	## when that makes them all.
+	func gained(tick: int, level: int, heroes: int) -> bool:
+		if tick != _tick:
+			_tick = tick
+			_risen.clear()
+		_risen[level] = _risen.get(level, 0) + 1
+		return _risen[level] == heroes
+
+	## True when all of [param heroes] heroes have gained [param level] on [param tick].
+	func is_whole(tick: int, level: int, heroes: int) -> bool:
+		return tick == _tick and _risen.get(level, 0) >= heroes
+
+
 ## Emitted after a line is written.
 signal written
 ## Emitted when the ticker's line or its colour has changed: a line shown, or one fading.
@@ -60,6 +85,10 @@ signal ticker_changed
 
 ## Lines kept, newest first.
 const CAPACITY: int = 50
+## Older lines held past those, unseen, to come back when newer ones are taken back.
+const HELD: int = 32
+## What a line about no hero's level has for one ([member _levels]).
+const NO_LEVEL: Vector2i = Vector2i(-1, -1)
 ## Seconds the newest line shows in the ticker at full strength.
 const TICKER_SECONDS: float = 4.0
 ## Then its text steps down through these colours, each for FADE_STEP seconds, and it goes.
@@ -110,7 +139,7 @@ const TONES: Dictionary[SimEvent.Kind, StringName] = {
 ## journal's own. The [Hud] hands it over once it is made.
 var defeat_note: DefeatNote
 ## Lines written since the journal began, not those [method restore] brought: also those since
-## pushed out by newer ones.
+## pushed out by newer ones, and not those taken back.
 var fresh: int = 0
 
 var _simulation: Simulation
@@ -121,6 +150,9 @@ var _sentences: Array[String] = []
 var _tones: Array[StringName] = []
 ## The class each line names first, null for a line that names none.
 var _named: Array[Named] = []
+## The tick and the level of each line about a level a hero going down gained, or its talent point.
+var _levels: Array[Vector2i] = []
+var _rise: Rise = Rise.new()
 ## The ticker's line, and seconds since it was written.
 var _ticker_line: String = ""
 var _ticker_age: float = INF
@@ -186,7 +218,7 @@ func advance(delta: float) -> void:
 ## reached level 4[/code].
 func lines() -> Array[String]:
 	var all: Array[String] = []
-	for i: int in _sentences.size():
+	for i: int in count():
 		all.append("%s  %s" % [_times[i], _sentences[i]])
 	return all
 
@@ -211,7 +243,7 @@ func name_of(index: int) -> Named:
 
 ## How many lines are kept.
 func count() -> int:
-	return _sentences.size()
+	return mini(_sentences.size(), CAPACITY)
 
 
 ## Where the kept lines begin, those of before the game was opened (or slept): each line from
@@ -239,6 +271,7 @@ func restore(saved: Variant) -> void:
 	_sentences.clear()
 	_tones.clear()
 	_named.clear()
+	_levels.clear()
 	fresh = 0
 	if saved is Array:
 		for line: Variant in saved:
@@ -249,6 +282,7 @@ func restore(saved: Variant) -> void:
 				_sentences.append(kept[WORDS_KEY])
 				_tones.append(StringName(tone))
 				_named.append(_name_in(_sentences[-1]))
+				_levels.append(NO_LEVEL)
 	written.emit()
 
 
@@ -319,7 +353,10 @@ func _on_sim_event(event: SimEvent) -> void:
 	if late:
 		_note(SidePathWords.cache(pay), pay.tick, event, UiColours.GOLD)
 	var tone: StringName = TONES.get(event.kind, UiColours.BONE)
-	_note(_sentence(event), event.tick, event, tone)
+	var sentence: String = _sentence(event)
+	_note(sentence, event.tick, event, tone)
+	if not sentence.is_empty():
+		_levels[0] = _level_told(event)
 	if pay != null and not late:
 		_note(SidePathWords.cache(pay), pay.tick, event, UiColours.GOLD)
 	if event.kind == SimEvent.Kind.GUARDIAN_SLAIN:
@@ -343,12 +380,28 @@ func _keep(sentence: String, tick: int, tone: StringName) -> void:
 	_sentences.push_front(sentence)
 	_tones.push_front(tone)
 	_named.push_front(_name_in(sentence))
+	_levels.push_front(NO_LEVEL)
 	fresh += 1
-	if _sentences.size() > CAPACITY:
-		_named.resize(CAPACITY)
-		_times.resize(CAPACITY)
-		_sentences.resize(CAPACITY)
-		_tones.resize(CAPACITY)
+	var most: int = CAPACITY + HELD
+	if _sentences.size() > most:
+		_named.resize(most)
+		_times.resize(most)
+		_sentences.resize(most)
+		_tones.resize(most)
+		_levels.resize(most)
+
+
+## Takes back every line about [param level] (its tick and the level), as if never written.
+func _take_back(level: Vector2i) -> void:
+	for i: int in range(mini(fresh, _levels.size()) - 1, -1, -1):
+		if _levels[i] != level:
+			continue
+		_times.remove_at(i)
+		_sentences.remove_at(i)
+		_tones.remove_at(i)
+		_named.remove_at(i)
+		_levels.remove_at(i)
+		fresh -= 1
 
 
 ## True when [param line] is a line as [method to_save] gives one.
@@ -416,6 +469,10 @@ func _sentence(event: SimEvent) -> String:
 				return ""
 			var who: String = hero.def().display_name if hero != null else "A hero"
 			var level: int = event.amount
+			var heroes: Array[Hero] = _simulation.party.heroes
+			if heroes.has(hero) and _rise.gained(event.tick, level, heroes.size()):
+				_take_back(Vector2i(event.tick, level))
+				return party_line(level)
 			if hero != null and _simulation.party.bench.has(hero):
 				level = maxi(level, hero.level)
 			sentence = "%s reached level %d" % [who, level]
@@ -573,6 +630,13 @@ static func champion_line(kind_index: int) -> String:
 	return "The party slew a champion %s" % Content.monster(kinds[kind_index]).display_name
 
 
+## The line for [param level] gained by every hero going down at once: [code]The party reached
+## level 7: a talent point each[/code], or without the point for a level that pays none.
+static func party_line(level: int) -> String:
+	var line: String = "The party reached level %d" % level
+	return line + ": a talent point each" if TalentRules.level_pays(level) else line
+
+
 ## What a rank of [param area]'s mastery gained says: [code]Mossy Hollow mastered to rank 3:
 ## +12% gold and resources there[/code]. The away report says it in the same words.
 static func mastery_line(area: StringName, rank: int) -> String:
@@ -632,6 +696,9 @@ func _talent_sentence(event: SimEvent) -> String:
 	if event.kind == SimEvent.Kind.TALENT_POINT_GAINED:
 		if _quiet_on_bench(hero, event):
 			return ""
+		var heroes: Array[Hero] = _simulation.party.heroes
+		if heroes.has(hero) and _rise.is_whole(event.tick, event.amount, heroes.size()):
+			return ""  # the party's line promised it
 		return "The %s has a talent point to spend" % who
 	return _node_sentence(who, event.ability_id)
 
@@ -720,6 +787,20 @@ func _quiet_on_bench(hero: Hero, event: SimEvent) -> bool:
 		return true
 	_bench_told[hero.id] = event.tick
 	return false
+
+
+## The tick and the level [param event] tells of when it is a level a hero going down gained or the
+## talent point it paid; [constant NO_LEVEL] for any other.
+func _level_told(event: SimEvent) -> Vector2i:
+	var hero_id: int = -1
+	if event.kind == SimEvent.Kind.LEVEL_UP:
+		hero_id = event.target_id
+	elif event.kind == SimEvent.Kind.TALENT_POINT_GAINED:
+		hero_id = event.source_id
+	for hero: Hero in _simulation.party.heroes:
+		if hero.id == hero_id:
+			return Vector2i(event.tick, event.amount)
+	return NO_LEVEL
 
 
 func _microskill(index: int) -> MicroskillDef:

@@ -361,12 +361,11 @@ func test_r8_the_game_shows_the_held_skill() -> void:
 
 	# Learned.
 	var frame: HeroFrameView = main.hud.frames[0]
-	var tag: int = frame.marker.count
 	sim.expedition.bench.give(knight, Hero.xp_for_level(3) - knight.xp)
 	play.call()
 	assert_eq(knight.microskills(), [&"lockpicker"] as Array[StringName], "setup: learned")
 	var points: int = knight.talent_points() + knight.paragon.points()
-	assert_eq(frame.marker.count, points + 1, "the frame's tag counts it (it said %d)" % tag)
+	assert_eq(frame.marker.count, points, "the frame's tag counts the points alone")
 	var rising: Array[String] = []
 	for text: FxText in main.world.fx.nodes(&"quest_text"):
 		rising.append(text.text)
@@ -379,7 +378,7 @@ func test_r8_the_game_shows_the_held_skill() -> void:
 	main.hud.advance(STEP)
 	assert_eq(shown.readout.line(&"microskills"), "Lockpicker: Opens locks", "its card")
 	assert_true(card.learned, "is learned")
-	assert_eq(frame.marker.count, points, "and seen")
+	assert_eq(frame.marker.count, points, "the tag as it was")
 
 	# Chosen again with the skill learned: had at once, with nothing said to be learned.
 	_choose(sim, {KNIGHT: &"mender"})

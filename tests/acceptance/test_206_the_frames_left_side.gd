@@ -246,25 +246,16 @@ func test_r2_the_place_plate_has_two_rows() -> void:
 		)
 		assert_eq(panel.status_label.get_theme_font(&"font"), UiText.font(), "%s: plain" % what)
 		assert_eq(panel.status_label.text, hud.status_text(), "%s: whole when it fits" % what)
-		# A new area: the mark after the area's name, Safe N moved along past it. A long safe stage
-		# makes the first row the wider, so the mark widens the plate.
+		# A long safe stage makes the first row the wider and widens the plate; a new area does not.
+		var width_was: float = panel.size.x
 		main.simulation.expedition.last_stable_depth = 1_000_000_000
 		hud.advance(STEP)
-		var safe_was: float = panel.safe_label.position.x
-		var width_was: float = panel.size.x
+		assert_gt(panel.size.x, width_was, "%s: the safe stage widens the plate" % what)
+		width_was = panel.size.x
 		hud.area_map.news.unseen = 1
 		hud.area_map.close()
 		hud.advance(STEP)
-		assert_gt(panel.size.x, width_was, "%s: the mark widens the plate" % what)
-		assert_true(panel.area_mark.visible, "%s: a new area is marked" % what)
-		var name_end: float = (
-			panel.area_button.position.x + PlacePanel.BUTTON_X + FrameInk.of(panel.area_button.text)
-		)
-		var mark: Rect2 = panel.area_mark.get_rect()
-		assert_gte(mark.position.x, name_end, "%s: the mark after the name" % what)
-		assert_true(_on_first_row(panel.area_mark.get_global_rect(), top), "%s: on its row" % what)
-		assert_gt(panel.safe_label.position.x, safe_was, "%s: Safe N moved along" % what)
-		assert_gte(panel.safe_label.position.x, mark.end.x, "%s: past the mark" % what)
+		assert_eq(panel.size.x, width_was, "%s: a new area leaves it" % what)
 		# The note and its line follow the plate's new edge in the same frame.
 		var plate: Rect2 = panel.get_global_rect()
 		var road: Rect2 = hud.countdown.get_global_rect()

@@ -355,7 +355,7 @@ func test_r8_the_game_points_at_it() -> void:
 	var levelled: Callable = func() -> bool: return knight.level >= 2
 	assert_true(_step_until(levelled), "the knight reaches level 2")
 	assert_true(frame.marker.visible, "a mark on its frame")
-	assert_gte(frame.marker.count, 1, "counting the point")
+	assert_eq(frame.marker.count, 1, "counting the point")
 	assert_true(_journal_has("The Knight has a talent point to spend"), "the journal notes it")
 	var sentence: String = "Spend the Knight's talent point"
 	var row: int = _hud.goals.lines().find(sentence)
@@ -452,11 +452,7 @@ func test_r10_true_in_a_crowded_frame() -> void:
 	_sheet().close()
 	_hud.advance(STEP)
 	assert_has(_hud.goals.lines(), "Spend the Knight's talent points", "the goal: two points")
-	var skills: int = 0
-	for skill_level: int in knight.def().microskill_levels:
-		if skill_level <= 4:
-			skills += 1
-	assert_eq(_hud.frames[0].marker.count, 2 + skills, "the frame: the points (and new skills)")
+	assert_eq(_hud.frames[0].marker.count, 2, "the frame: the points")
 	# The journal, in the order of the events.
 	var lines: Array[String] = _hud.journal.lines()
 	var order: Array[String] = []

@@ -259,7 +259,7 @@ func hud_advance(hud: Hud, delta: float) -> void:
 	hud.tally.advance(delta)
 	_lap(hud_steps, "tally")
 	hud.area_map.advance(delta)
-	hud._mark_area()
+	hud._light_area()
 	_lap(hud_steps, "area map")
 	if hud._frame_moved():
 		hud._lay_out_frame()

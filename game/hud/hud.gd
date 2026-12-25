@@ -303,7 +303,7 @@ func advance(delta: float) -> void:
 		hero_windows.advance(delta)
 	tally.advance(delta)
 	area_map.advance(delta)
-	_mark_area()
+	_light_area()
 	if _frame_moved():
 		_lay_out_frame()
 	defeat_note.advance(delta)
@@ -748,14 +748,8 @@ func _place_changed() -> bool:
 	return _worded_from.changed()
 
 
-## The area's name marks each area opened since the map was last opened.
-func _mark_area() -> void:
-	var mark: UiBadge = place_panel.area_mark
-	mark.count = area_map.news.unseen if area_map.news != null else 0
-	var shown: bool = area_map.has_mark()
-	if mark.visible != shown:
-		mark.visible = shown
-		place_panel.lay_out()
+## The area's name is lit while the map is open.
+func _light_area() -> void:
 	place_panel.area_button.lit = area_map.is_open()
 
 

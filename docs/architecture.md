@@ -1592,7 +1592,8 @@ keeps the gates heard sealed since the party arrived on its stage (cleared on `D
 prefers a skill that opens one. `SkillGoals` (`game/hud/skill_goals.gd`, asked by `Goals`) makes the
 two goals about the skills as a whole. `missing()` counts `QUEST_MISSED` by skill and grade while no hero
 going down holds the skill (held is `Hero.skill`, learned or not) and forgets the count of one that is held;
-it is null unless two heroes going down have learned the same skill, and opens one of those. `next_rank()` is asked once there is no learning
+it is null unless two heroes going down have learned the same skill (`doubled()`, which the Hero page's
+`Nobody carries:` line asks too), and opens one of those. `next_rank()` is asked once there is no learning
 goal. They stand last of all, the rank first, as they nearly always apply. Both are
 `Kind.MICROSKILL` (the row's picture and the Hero page a click opens), told apart by `Goal.skill`; `Goal.met` is
 the sentence a finished goal shows where its own would no longer be true. A rank reached is worded by

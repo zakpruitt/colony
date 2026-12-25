@@ -52,6 +52,11 @@ func _tip_over(main: Main, control: Control) -> UiTip:
 	return tip
 
 
+## Who holds [param skill], as the tip of its slot in [param shown] says.
+func _held_by_tip(main: Main, shown: HeroWindow, skill: StringName) -> String:
+	return main.ui.tip.card_for(_slot(shown, skill)).stand
+
+
 ## Every word on [param tip], a line a part.
 func _said(tip: UiTip) -> String:
 	var parts: PackedStringArray = []
@@ -141,7 +146,7 @@ func test_r2_a_click_chooses() -> void:
 	assert_eq(shown.skills.slots.size(), 5, "setup: five slots")
 	if shown.skills.slots.size() != 5:
 		return
-	assert_eq(_words(other.skills.nobody_label), "Nobody carries: Trapspotter", "setup")
+	assert_eq(_words(other.skills.nobody_label), "", "setup: each a skill of their own")
 	var slot: UiIcon = _slot(shown, &"trapspotter")
 	var rest: Vector2 = slot.scale
 	_click_on(main, slot)
@@ -149,7 +154,7 @@ func test_r2_a_click_chooses() -> void:
 	main.hud.advance(STEP)
 	assert_eq(_held_on(shown), [&"trapspotter"] as Array[StringName], "the row")
 	assert_eq(shown.skills.cards[0].name_label.text, "Trapspotter", "the card")
-	assert_eq(_words(other.skills.nobody_label), "Nobody carries: Strongarm", "the other window")
+	assert_eq(_held_by_tip(main, other, &"trapspotter"), "Held by the Knight", "the other window")
 	# The pop: bigger, then at rest within a fifth of a second or so.
 	assert_gt(slot.scale.x, rest.x, "the slot answers with a pop")
 	for i: int in 15:
@@ -240,10 +245,13 @@ func test_r4_what_nobody_carries() -> void:
 	var sim: Simulation = main.simulation
 	var knight: Hero = _hero(main, &"knight")
 	var rogue: Hero = _hero(main, &"rogue")
-	assert_eq(rogue.level, 1, "setup: nobody has learned theirs, and all count as carried")
+	raise_party(sim, 5)  # every hero has learned its skill
 	var shown: HeroWindow = _open(main, knight, HeroWindow.Page.HERO)
 	var line: Label = shown.skills.nobody_label
-	assert_eq(line.text, "Nobody carries: Trapspotter", "the default party")
+	assert_eq(line.text, "", "the default party: four skills, nobody to spare")
+	sim.set_skill(rogue.id, &"mender")
+	main.hud.advance(STEP)
+	assert_eq(line.text, "Nobody carries: Lockpicker, Trapspotter", "two heroes on one skill")
 	assert_true(line.is_visible_in_tree(), "shown")
 	var tone: Color = _colour(line)
 	for label: Label in _shown_labels(shown.skills):
@@ -253,10 +261,7 @@ func test_r4_what_nobody_carries() -> void:
 			assert_lte(foot, line.global_position.y, "the last line")
 	sim.set_skill(rogue.id, &"trapspotter")
 	main.hud.advance(STEP)
-	assert_eq(line.text, "Nobody carries: Lockpicker", "one gap covered, another opened")
-	sim.set_skill(rogue.id, &"mender")
-	main.hud.advance(STEP)
-	assert_eq(line.text, "Nobody carries: Lockpicker, Trapspotter", "two heroes on one skill")
+	assert_eq(line.text, "", "each on their own again")
 	for hero: Hero in sim.party.heroes:
 		sim.set_skill(hero.id, &"mender")
 	main.hud.advance(STEP)
@@ -339,7 +344,15 @@ func test_r4_r5_the_bench_does_not_count() -> void:
 	main.hud.advance(STEP)
 	var shown: HeroWindow = main.hud.hero_windows.window_of(benched)
 	assert_eq(_held_on(shown), [&"trapspotter"] as Array[StringName], "its own window: held")
-	assert_eq(shown.skills.nobody_label.text, "Nobody carries: Trapspotter", "nobody going down")
+	assert_eq(shown.skills.nobody_label.text, "", "four going down, each on their own")
+	raise_party(main.simulation, 5)
+	main.simulation.set_skill(_hero(main, &"rogue").id, &"mender")
+	main.hud.advance(STEP)
+	assert_eq(
+		shown.skills.nobody_label.text,
+		"Nobody carries: Lockpicker, Trapspotter",
+		"nobody going down"
+	)
 	var tip: UiTip.Card = main.ui.tip.card_for(_slot(shown, &"trapspotter"))
 	assert_eq(tip.stand, "Nobody carries it", "the tip too")
 	assert_eq(tip.note, "", "and nothing to click for")

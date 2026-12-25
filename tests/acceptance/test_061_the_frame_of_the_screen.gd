@@ -66,25 +66,21 @@ func test_r1_the_place_panel() -> void:
 		hud.advance(STEP)
 		assert_ne(sim.expedition.auto_push, auto, "%s: the Auto switch" % what)
 		assert_eq(panel.auto_button.lit, sim.expedition.auto_push, "lit while on")
-		# The area's name opens the map, and marks a newly opened area until it is opened.
+		# The area's name opens the map; a newly opened area is marked on the Map's button.
 		assert_false(hud.area_map.is_open(), "the map is closed")
 		_click(main, panel.area_button)
 		assert_true(hud.area_map.is_open(), "%s: a click on the area's name opens the map" % what)
 		hud.area_map.close()
 		hud.advance(STEP)
-		assert_false(panel.area_mark.visible, "no mark with nothing new")
+		assert_eq(hud.area_map.badge(), 0, "no mark with nothing new")
 		var opened: StringName = Content.area_ids()[1]
 		sim.expedition.travel.open[opened] = true
 		_emit(main, SimEvent.Kind.AREA_OPENED, -1, Content.area_ids().find(opened), 0)
 		hud.advance(STEP)
-		assert_true(panel.area_mark.is_visible_in_tree(), "%s: a new area is marked" % what)
-		assert_eq(panel.area_mark.count, 1, "counting it")
-		assert_true(
-			rect.encloses(panel.area_mark.get_global_rect()), "%s: the mark inside the panel" % what
-		)
+		assert_eq(hud.area_map.badge(), 1, "%s: a new area is marked" % what)
 		_click(main, panel.area_button)
 		hud.advance(STEP)
-		assert_false(panel.area_mark.visible, "%s: gone once the map is opened" % what)
+		assert_eq(hud.area_map.badge(), 0, "%s: gone once the map is opened" % what)
 		hud.area_map.close()
 		main.free()
 

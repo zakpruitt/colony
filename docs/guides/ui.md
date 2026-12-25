@@ -193,7 +193,8 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   now. While a goal celebrates nothing is read again (`Goals._run_celebrations`): what must follow a change
   then is seen in `_read_from_changed` too, never left to the celebration's frames.
 - **A hero's skill is chosen on its Hero page** (spec 313, `HeroSkillsTab`): a row of five slots
-  (`HeroSkillRow`), a card for the one held, a line for what nobody going down holds. A click calls
+  (`HeroSkillRow`), a card for the one held, a line for what nobody going down holds while
+  `SkillGoals.doubled`. A click calls
   `Simulation.set_skill` and nothing else: every open window reads the change at its next `refresh`,
   which rewords only when the skill, the learning or the mix changed. One of several to pick from is
   `UiIcon.State.CHOICE`, not `LOCKED`. At 960x540 the page has 277 pixels of height and the section
@@ -203,9 +204,9 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   **A skill's rank** (spec 315) is worded by `RankWords` (`game/effects/rank_words.gd`) wherever it is told: its
   name, what it gives and the practice to the next, all worked out from `SkillRanks`. The `·` between a skill and
   its rank on the card is painted (`Card.dot`), as the font has none. The pips under a slot are the row's own
-  strokes (`HeroSkillRow.pips`), apart from the natural mark's (`painted`). A frame's tag counts ranks from
-  `SKILL_RANKED`, which names the hero who led: the frames listen themselves, so each is a listener in
-  `test_198`'s `ORDER`. The window's own Hero tab tag does not count them.
+  strokes (`HeroSkillRow.pips`), apart from the natural mark's (`painted`). A hero's frame tag counts points to
+  spend and nothing else (spec 364); a rank is told by its words over the hero and the journal, and a skill
+  learned by the window's Hero tab tag too.
 - **What the HUD holds is lost when `Main` frees it for a sleep** (`_end_play`), and with every closing: a piece
   that must outlive either gives plain values that `Main` saves and hands to the next HUD, as the journal's lines are
   (`Journal.to_save` and `restore`). One that must outlive only the sleep, and count what it played, is a plain object the
