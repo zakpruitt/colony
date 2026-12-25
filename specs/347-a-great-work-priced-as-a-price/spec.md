@@ -1,9 +1,9 @@
 # 347 — A great work priced as a price
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 324, 339, 340
-- **Pull request:** —
+- **Pull request:** [#348](https://github.com/zakpruitt/colony/pull/348)
 
 ## Intent
 
