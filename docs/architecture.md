@@ -823,7 +823,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `BoardTab` of three `BoardNote`s, worded only on one of the board's four events (heard through
   `ShopWindow`'s one listener and `BoardTab.hear`), the tab shown (`BoardTab.shown`), or a change in
   a place's request, progress, the open areas' safe stages, its area's mastery or empty minute, which `refresh` reads at most every `READ_EVERY`
-  (0.1 s) while the tab shows; `gold_at` (a loop over every monster) is called only as a note is
+  (0.1 s) while the tab shows; `gold_at` is called only as a note is
   worded. Every wording of a request is `RequestWords` (the note, the camp's board, the journal's
   `REQUEST_DONE` and `REQUEST_PAID` lines). A material's icon is a part of `camp_board.png` named for
   it, cut to its ink once (`BoardNote.material_icon`). A fresh `REQUEST_PAID` bursts its note through
@@ -1175,7 +1175,7 @@ loads on either with the same progress.
   one with a material only when a built workshop's `output` is it) and an area of the open
   ones (the beaten ones for `GUARDIAN`), the party's own two times in three (`Requests._area_for`), from `SimRng.new(seed).fork("request/<place>/<tick>")`.
   `gold_at` is `gold_kills` average kills at the best of the open areas' last safe stages (`AreaTravel.kill_gold`, the trader's too, so
-  walking changes no price), at least 1, grown by the gold multiplier and the mastery of the request's own area. A place with
+  walking changes no price; it keeps its last answer until an open area's safe stage or the areas open change), at least 1, grown by the gold multiplier and the mastery of the request's own area. A place with
   nothing to draw waits `RETRY_MINUTES` before it tries again. Events:
   `REQUEST_POSTED`, `REQUEST_DONE`, `REQUEST_PAID` (`amount` the gold) and `REQUEST_DISMISSED`, each
   with `source_id` the place and `target_id` the request's place in `Content.request_ids()`. It adds a

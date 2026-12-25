@@ -28,6 +28,10 @@ var arrive_tick: int = 0
 var target_chosen: bool = false
 
 var _labyrinths: Dictionary[StringName, Labyrinth] = {}
+## The last answer of [method kill_gold], and the level it counted each area by, in area order (0
+## for one not open). Worked out from the rest, so neither saved nor hashed.
+var _kill_gold: float = 0.0
+var _kill_levels: Array[int] = []
 ## The expedition these areas are of, for [method progress_of], held weakly: it holds this, and
 ## a strong reference both ways would keep the two alive for ever.
 var _run: WeakRef
@@ -122,13 +126,25 @@ func progress_of(area_id: StringName) -> Vector2i:
 
 ## The gold an average kill is worth at the best of the open areas' last safe stages, before any
 ## bonus. It is the same wherever the party stands; an area never been in counts by its stage 1,
-## where a journey there would arrive.
+## where a journey there would arrive. The monsters are asked again only once an open area's safe
+## stage or the areas open have changed, as the trader's tab asks for this many times a second.
 func kill_gold() -> float:
-	var best: float = 0.0
-	for id: StringName in open_ids():
-		var level: int = Content.area(id).level_at(progress_of(id).x)
-		best = maxf(best, QuestDef.kill_value(level).x)
-	return best
+	var ids: Array[StringName] = Content.area_ids()
+	var moved: bool = _kill_levels.size() != ids.size()
+	_kill_levels.resize(ids.size())
+	for i: int in ids.size():
+		var level: int = 0
+		if open.has(ids[i]):
+			level = Content.area(ids[i]).level_at(progress_of(ids[i]).x)
+		if _kill_levels[i] != level:
+			_kill_levels[i] = level
+			moved = true
+	if moved:
+		_kill_gold = 0.0
+		for level: int in _kill_levels:
+			if level > 0:
+				_kill_gold = maxf(_kill_gold, QuestDef.kill_value(level).x)
+	return _kill_gold
 
 
 ## True once area [param area_id]'s guardian has been beaten at least once; a save keeps it.

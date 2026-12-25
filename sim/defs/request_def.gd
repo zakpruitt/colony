@@ -18,7 +18,8 @@ const LINE_MOST: int = 70
 @export var count: int
 ## How likely it is drawn, against the other requests' weights.
 @export var weight: int
-## The gold it pays: worth this many average kills of the stage the party is on when handed in.
+## The gold it pays: worth this many average kills as it is handed in, at the best of the
+## open areas' last safe stages ([method AreaTravel.kill_gold]).
 @export var gold_kills: int
 ## The material ([MaterialDef]) it also pays, put into the works' store; &"" for none.
 @export var material: StringName = &""

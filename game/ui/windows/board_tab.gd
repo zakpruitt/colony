@@ -211,9 +211,10 @@ func _numbers_changed(place: int) -> bool:
 	seen.begin()
 	seen.see(requests.request_at(place))
 	seen.see(requests.progress_at(place))
-	# What its gold is worked out from, not the gold: that asks every monster.
-	for area: StringName in run.travel.open_ids():
-		seen.see(run.travel.progress_of(area).x)
+	# What its gold is worked out from, not the gold, which is asked only as the note is worded.
+	for area: StringName in Content.area_ids():
+		if run.travel.is_open(area):
+			seen.see(run.travel.progress_of(area).x)
 	seen.see(run.mastery.rank(requests.area_at(place)))
 	seen.see(floori(GamePace.real_of_ticks(requests.wait_at(place)) / 60.0))
 	return seen.changed()

@@ -91,6 +91,37 @@ func test_r1_gold_is_worth_the_same_wherever_the_party_stands() -> void:
 		assert_gt(deeper[i], one_price[i], "raises each")
 	_journey(sim, MOSSY, 1)
 	assert_eq(_gold_told(sim), deeper, "and is kept by going back")
+	# The best is neither the last area nor the last one opened.
+	var stage: int = 1
+	while mossy.level_at(stage) <= ember.level_at(4):
+		stage += 1
+	run.last_stable_depth = stage
+	var first_best: Array[int] = _gold_at_level(sim, mossy.level_at(stage))
+	assert_gt(first_best[0], deeper[0], "setup: the first area is worth the most now")
+	assert_eq(_gold_told(sim), first_best, "the first area's safe stage")
+
+
+func test_r1_a_kills_worth_follows_what_it_is_worked_out_from() -> void:
+	var sim := Simulation.new(SEED)
+	var run: Expedition = sim.expedition
+	var untouched: int = sim.state_hash()
+	var mossy: AreaDef = Content.area(MOSSY)
+	assert_eq(run.travel.kill_gold(), QuestDef.kill_value(mossy.level_at(1)).x, "a new game")
+	assert_eq(sim.state_hash(), untouched, "asking for it is no state")
+	run.last_stable_depth = 6
+	run.deepest_depth = 6
+	var deeper: float = QuestDef.kill_value(mossy.level_at(6)).x
+	assert_eq(run.travel.kill_gold(), deeper, "a new safe stage")
+	var saved: Dictionary = _through_json(sim.to_save())
+	var loaded: Simulation = Simulation.from_save(saved)
+	assert_eq(loaded.expedition.travel.kill_gold(), deeper, "a load")
+	loaded.expedition.travel.open[EMBER] = true
+	var ember: float = QuestDef.kill_value(Content.area(EMBER).level_at(1)).x
+	assert_gt(ember, deeper, "setup: Ember Deep is worth more")
+	assert_eq(loaded.expedition.travel.kill_gold(), ember, "an area opened")
+	loaded.expedition.travel.stages[EMBER] = Vector2i(3, 3)
+	var held: float = QuestDef.kill_value(Content.area(EMBER).level_at(3)).x
+	assert_eq(loaded.expedition.travel.kill_gold(), held, "a safe stage of an area elsewhere")
 
 
 # --- R3 ------------------------------------------------------------------------

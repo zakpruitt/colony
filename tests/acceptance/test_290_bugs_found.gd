@@ -100,6 +100,7 @@ func test_r2_a_trade_or_a_reward_that_pays_for_a_stage_marks_it_at_once() -> voi
 	assert_true(sim.works.can_raise(CampBeacon.BEACON), "the reward pays for it")
 	# Its gold pays for the apothecary too, which is counted beside it.
 	var waiting: Array[StringName] = main.hud.shop.waits.works
+	assert_eq(main.hud.shop.works_waiting(), 2, "the two that wait")
 	assert_true(waiting.has(CampBeacon.BEACON), "a request handed in: the stage counted")
 	assert_true(waiting.has(&"apothecary"), "and the workshop its gold can build")
 
