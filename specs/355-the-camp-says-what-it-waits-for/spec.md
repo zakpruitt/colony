@@ -1,9 +1,9 @@
 # 355 — The Camp says what it waits for
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 324, 341, 347, 353, 354
-- **Pull request:** —
+- **Pull request:** [#360](https://github.com/zakpruitt/colony/pull/360)
 
 ## Intent
 
