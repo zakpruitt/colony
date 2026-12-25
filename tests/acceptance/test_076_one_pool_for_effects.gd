@@ -14,6 +14,7 @@ const MAGE: int = 3
 const CLEARING: Array[String] = [
 	"game/effects/classes/class_drawer.gd:advance",
 	"game/effects/draught_motes.gd:advance",
+	"game/effects/quest_effects.gd:advance",
 	"game/entities/hero_cloth.gd:step",
 	"game/entities/hero_life.gd:_stalled",
 	"game/entities/hero_sparks.gd:advance",

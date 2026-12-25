@@ -12,6 +12,8 @@ extends Node
 ## - done: the lead, as it is done;
 ## - thanks: the wanderer, [constant THANKS_AFTER] seconds after that, while it stands.
 ##
+## A grand quest's done line said, every living hero cheers ([constant CHEER_AFTER]).
+##
 ## A wanderer is tended: from three quarters of the work each cleric at it prays once
 ## ([constant PRAYER]), and the heal light (two columns with motes rising in them, in mending's
 ## colours) stands on the wanderer as the prayer's blow falls; small heal sparkles rise over it
@@ -41,6 +43,8 @@ const WATCH_AT: float = 0.5
 const MUTTER_AFTER: float = 0.8
 ## Seconds between the lead's done line and the wanderer's thanks.
 const THANKS_AFTER: float = 0.4
+## Seconds between a grand quest's done line and the first hero's cheer: the line is up by then.
+const CHEER_AFTER: float = 0.35
 ## Mending's colours, as steps of [member _mending]: the mender's class colour, its hot, white.
 const MENDING_COLOUR: int = 0
 const MENDING_HOT: int = 1
@@ -87,6 +91,8 @@ var _mutter_from: float = 0.0
 var _light_in: float = -1.0
 var _thanks_in: float = -1.0
 var _sparkle_in: float = 0.0
+## Seconds to the cheer for a grand quest (below 0: none waiting).
+var _cheer_in: float = -1.0
 ## The workers posing now, and the cycles of each one's pose last told as work.
 var _posing: Dictionary[int, bool] = {}
 var _cycles: Dictionary[int, int] = {}
@@ -168,6 +174,10 @@ func advance(delta: float) -> void:
 		_light_in -= delta
 		if _light_in < 0.0 and not _held:
 			_light()
+	if _cheer_in >= 0.0:
+		_cheer_in -= delta
+		if _cheer_in < 0.0 and not _held:
+			_cheer()
 	_held = false
 
 
@@ -178,6 +188,7 @@ func catch_up() -> void:
 	_stop_poses()
 	_thanks_in = -1.0
 	_light_in = -1.0
+	_cheer_in = -1.0
 	# The stage is brought up to date after this, so the simulation says whether a quest is worked.
 	if _simulation.expedition.work.quest() != &"":
 		_follow_work()
@@ -303,10 +314,24 @@ func _done(event: SimEvent) -> void:
 		_begin(_props.party_chamber(), quest)
 	_mend_by(event.source_id)
 	_say_for(event, event.source_id, &"done", &"worker", _class_of(event.source_id))
+	if event.grade == QuestDef.Size.GRAND and _world.may_animate(event):
+		_cheer_in = CHEER_AFTER
 	if quest == QuestProps.WANDERER and _world.may_animate(event):
 		_thanks_in = THANKS_AFTER
 		if not _lit:
 			_light()
+
+
+## Every living hero cheers, each a moment after the one before; nobody once a fight has begun.
+func _cheer() -> void:
+	if _simulation.expedition.battle != null:
+		return
+	var lead: float = FightMoves.CHEER_FIRST
+	for hero: Hero in _simulation.party.heroes:
+		var sprite: CharacterSprite = _world.character(hero.id)
+		if sprite != null and hero.is_alive() and sprite.visible:
+			sprite.play_move(CharacterMoves.CHEER, GamePace.real(lead))
+			lead += FightMoves.CHEER_STAGGER
 
 
 func _light() -> void:

@@ -7,12 +7,13 @@ extends RefCounted
 ## starts, and over a quest passed by for as long as it waits; and a fine or a grand one is dressed
 ## in glints until it is done.
 ##
-## All of it but the stir follows the simulation's state (the quest walked to, worked or passed
-## by), so a world made part way, or one catching up on a stall, shows it with no event heard; the
-## stir alone answers QUEST_FOUND, and only one that may animate. [QuestProps] makes it, tells it
-## of a find ([method found]) and of a scan ([method scan]), and calls [method advance] once a
-## frame and [method catch_up] when the world catches up. Looks that vary come from the chamber's
-## place, never the simulation's stream.
+## All of it but the stir and the flare follows the simulation's state (the quest walked to, worked
+## or passed by), so a world made part way, or one catching up on a stall, shows it with no event
+## heard; the stir answers QUEST_FOUND and a grand quest's flare QUEST_DONE, and only one that may
+## animate. [QuestProps] makes it, tells it of a find ([method found]), of a quest done
+## ([method paid]) and of a scan ([method scan]), and calls [method advance] once a frame and
+## [method catch_up] when the world catches up. Looks that vary come from the chamber's place, never
+## the simulation's stream.
 
 
 ## One found quest's prop and what shows round it.
@@ -132,6 +133,34 @@ func found(event: SimEvent) -> void:
 		_shown[key].prop.stirring = true
 
 
+## The quest of [param prop] is done, as [param event] tells: a grand one's light flares, whatever
+## has been let go of already (a scan may have come first), and its ring of motes flies apart.
+func paid(prop: QuestProp, event: SimEvent) -> void:
+	if event.grade != QuestDef.Size.GRAND or not _world.may_animate(event):
+		return
+	var key: Vector2i = _props.party_chamber()
+	var flare := QuestPayout.Flare.new()
+	flare.full = roundf(POOL * WIDER[QuestDef.Size.GRAND])
+	flare.colour = Deepglow.colour(&"gold")
+	flare.walls = prop.room
+	flare.shape = prop.shape()
+	flare.position = prop.spot()
+	for node: Node2D in _world.fx.nodes(BUDGET):
+		var light := node as FxQuest.Light
+		if light != null and light.position == flare.position:
+			flare.full = light.full
+			_world.fx.remove(light)
+	_world.fx.add(flare, BUDGET)
+	var ring := QuestPayout.RingBurst.new()
+	ring.position = prop.spot()
+	ring.colour = Deepglow.colour(&"gold")
+	ring.hot = Deepglow.colour(&"gold_hot")
+	var dressing: FxQuest.Dressing = dressing_at(key)
+	if dressing != null:
+		ring.turned = TAU * dressing.age / FxQuest.Dressing.RING_SECONDS
+	_world.fx.add(ring, BUDGET)
+
+
 ## Brings what is shown up to date with the simulation: the quests of the stage on show the party
 ## has found and [param waiting] props still stand for, and who has the microskill of each.
 func scan(waiting: Dictionary[Vector2i, Sprite2D]) -> void:
@@ -169,8 +198,8 @@ func advance(delta: float) -> void:
 	_held = false
 
 
-## The world is catching up on a stall: the stirs stop, the lights are whole at once, and those on
-## their way out are gone.
+## The world is catching up on a stall: the stirs stop, the lights are whole at once, those on
+## their way out are gone, and so is what a done quest had still to throw.
 func catch_up() -> void:
 	_held = true
 	for key: Vector2i in _shown:
@@ -179,14 +208,19 @@ func catch_up() -> void:
 			_shown[key].light.settle()
 	for node: Node2D in _world.fx.nodes(BUDGET):
 		var light := node as FxQuest.Light
-		if node is FxQuest.Run or (light != null and light.is_fading()):
+		var passing: bool = node is FxQuest.Run or node is QuestPayout.RingBurst
+		if passing or (light != null and light.is_fading()):
 			_world.fx.remove(node)
+	QuestPayout.drop_waves(_world.fx)
 
 
-## Takes everything away at once.
+## Takes everything away at once, a done quest's flare and ring with the rest.
 func clear() -> void:
 	for key: Vector2i in _shown.keys():
 		_drop(key, true)
+	for node: Node2D in _world.fx.nodes(BUDGET):
+		_world.fx.remove(node)
+	QuestPayout.drop_waves(_world.fx)
 
 
 ## True while [param shown]'s prop waits on the stage on show.

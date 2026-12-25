@@ -50,6 +50,8 @@ const FIGHT_SECONDS: float = 4.0
 const CRIT_SECONDS: float = 2.0
 ## Seconds the game goes on after the thing a moment shows, before it is stopped where it stands.
 const AFTER: float = 2.0
+## The same after a quest: the party still in its room, the payout going on round it.
+const QUEST_AFTER: float = 0.9
 ## The class recruited, and the seconds into their clips a click is made.
 const RECRUIT: StringName = &"ranger"
 const CLICK: float = 0.8
@@ -143,8 +145,14 @@ func _on_sim_event(event: SimEvent) -> void:
 ## The moments that end on an event: the game goes on a little, then stands where it is.
 func _hear(event: SimEvent) -> void:
 	match event.kind:
-		SimEvent.Kind.QUEST_DONE, SimEvent.Kind.LEVEL_UP, SimEvent.Kind.GUARDIAN_SLAIN:
-			if kind in [&"quest", &"level_up", &"guardian_death"]:
+		SimEvent.Kind.QUEST_STARTED:
+			if kind == &"quest":
+				_moments._hurry_work()
+		SimEvent.Kind.QUEST_DONE:
+			if kind == &"quest":
+				_at(_clock + QUEST_AFTER, _stop)
+		SimEvent.Kind.LEVEL_UP, SimEvent.Kind.GUARDIAN_SLAIN:
+			if kind in [&"level_up", &"guardian_death"]:
 				_at(_clock + AFTER, _stop)
 		SimEvent.Kind.PARTY_REVIVED:
 			_at(_clock + 1.0, _stop)
@@ -186,9 +194,7 @@ func _stage() -> void:
 			main.simulation.set_destination(&"claypits", 1)
 			_wait_for(_travelling)
 		&"quest":
-			_moments.begin(&"quest", &"quest_chest")
-			_wait_for(_working)
-			_moments._hurry_work()
+			_moments.begin(&"quest", &"quest_grand")  # from its find to the last of its payout
 		&"upgrade":
 			_stage_upgrade()
 		&"recruit":
@@ -428,10 +434,6 @@ func _resting() -> bool:
 
 func _travelling() -> bool:
 	return main.simulation.expedition.state == Expedition.State.JOURNEYING
-
-
-func _working() -> bool:
-	return main.simulation.expedition.state == Expedition.State.WORKING
 
 
 func _wipe() -> void:

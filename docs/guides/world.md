@@ -9,6 +9,17 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   dressing stay on the layer for as long as the quest waits or is worked. A test that wants the layer empty
   counts them out, or has no found quest on its stage.
 
+- **A done quest's record may be gone before its `QUEST_DONE` is heard.** A scan due in the same `sync` runs
+  before the events are told: `QuestProps` keeps the prop (`_dropped`), but `QuestReveal` has let go of its light
+  and dressing. Work from the prop, as `QuestReveal.paid` does, and test with a scan forced each frame
+  (`test_316`'s R3).
+
+- **Something to come later in a moment can be a node of the pool** that shows nothing and counts down
+  (`QuestPayout.Wave`): it needs no per-frame call of its own, and a catch-up drops it by its budget.
+
+- **A sprite drawn twice its size on the effects layer glows to a white slab.** Take it off the glow once it is
+  added (`visibility_layer &= ~WorldGlow.LAYER`, as `ResourceEffects._haul` does).
+
 - **A room on screen is not its rectangle** (spec 100). On a winding stage each room is drawn cut to a
   `RoomShape`: only the lowest 4 rows of `LabyrinthChamber.rect` are sure to be open, and tiles above the
   rectangle may be. Whatever hangs from a ceiling or stands against a wall above those rows asks

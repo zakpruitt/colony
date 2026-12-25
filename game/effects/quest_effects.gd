@@ -1,9 +1,8 @@
 class_name QuestEffects
 extends Node
-## The effects of quests and microskills: a done quest's prop bursting in its own colours under
-## words in the reward's colour, with its own payoff (coins out of an opened chest, a stone's runes
-## flaring and sending a mote to each living hero, a snip where the wire was; a wanderer's is its
-## heal light, [QuestStory]'s), dust at a stuck door's foot at each shove, a miss's muted "Needs
+## The effects of quests and microskills: a done quest's prop bursting and paying by its size
+## ([QuestPayout]) under words in the reward's colour, a fine one's saying what it paid and a grand
+## one's named large on the screen; dust at a stuck door's foot at each shove, a miss's muted "Needs
 ## <microskill>" rising from the prop, a sprung trap's bone "Sprung!" with a shake and every hero
 ## flashing, "Learned <microskill>" over a hero, and "QUEST!" popping over each hero who takes on
 ## a quest or opens a gate; and of side paths: "Needs a <microskill>"
@@ -28,6 +27,24 @@ const GRAND_WORDS: String = "A GRAND QUEST"
 const GRAND_SCALE: int = 3
 const GRAND_RAISE: float = 92.0
 const GRAND_LIFE: float = 1.8
+## What a grand quest done says, large, and what it paid under it: how large each is at the normal
+## zoom (the close one draws them as large on the screen), how far above the middle of the screen
+## the first is, and for how long both.
+const FIND_WORDS: String = "GRAND FIND"
+const FIND_SCALE: int = 4
+const FIND_RAISE: float = 118.0
+const FIND_PAY_SCALE: int = 2
+const FIND_LIFE: float = 2.2
+## What a fine quest done says over what it paid, for how long both, and the least height they
+## stand at: over the heroes' heads, and the room (in pixels of the screen) their bubbles take.
+const FINE_WORDS: String = "Fine find"
+const FINE_LIFE: float = 2.0
+const FINE_OVER: float = 34.0
+const BUBBLE_ROOM: float = 22.0
+## The room under what a find paid for its resource and count ([ResourceEffects]), in pixels of the
+## screen at the normal zoom, and the gap over them.
+const HAUL_ROOM: float = 20.0
+const HAUL_GAP: float = 2.0
 const CALLOUT_COLOUR: StringName = UiColours.GOLD
 const CALLOUT_SCALE: int = 2
 ## Its pop: from [constant CALLOUT_FROM] of its size to [constant CALLOUT_PEAK] and back to its
@@ -73,26 +90,7 @@ const RISE: float = 14.0
 const OVER_PROP: float = 6.0
 ## How far above a hero's feet "Learned ..." sits: over LEVEL UP, which comes with it.
 const LEARNED_RAISE: float = LoopBeats.LEVEL_UP_RAISE + 16.0
-## The burst of a done quest's prop.
-const BURST_MIN: int = 12
-const BURST_MAX: int = 16
-const BURST_GRAVITY: float = 360.0
-## The coins out of an opened chest: how many, and how high over the floor they leave.
-const CHEST_COINS_MIN: int = 5
-const CHEST_COINS_MAX: int = 8
-const CHEST_RAISE: float = 8.0
-## The XP motes leaving a read stone, and the flare of its runes: how high, how large, how long.
-const RUNE_RAISE: float = 14.0
-const FLARE_SIZE: int = 14
-const FLARE_LIFE: float = 0.35
-const FLARE_SPARKS: int = 8
-## The snip where a wire was cut: how high over the floor, and its sparks.
-const SNIP_RAISE: float = 3.0
-const SNIP_SPARKS: int = 5
-## The dust a shove at a door raises at its foot: how many puffs, and how far from its middle.
-const DUST_PUFFS: int = 3
-const DUST_SPREAD: float = 6.0
-## Pixels above a hero's feet a chest's coin or a stone's mote flies to.
+## Pixels above a hero's feet a chest's coin or a stone's mote flies to ([QuestPayout]).
 const CHEST_HEIGHT: float = 14.0
 ## The camera's shake when a trap springs (a crit is 2.5, a hero's death 6).
 const SPRUNG_SHAKE: float = 5.0
@@ -107,6 +105,13 @@ const REWARD_COLOURS: Dictionary[QuestDef.Reward, StringName] = {
 
 ## The big words showing, these among them: every word at [constant DONE_SCALE] or larger.
 var big_words := BigWords.new()
+## What a done quest throws.
+var payout: QuestPayout
+
+## The line under a fine or a grand find's name, while it shows; and what waits for it to go
+## ([method after_find]).
+var _find_pay: FxText
+var _after_find: Array[Callable] = []
 
 var _world: World
 var _simulation: Simulation
@@ -124,6 +129,7 @@ func setup(world: World, simulation: Simulation) -> void:
 	_world = world
 	_simulation = simulation
 	_rng.seed = 28
+	payout = QuestPayout.new(world, simulation, _rng)
 	_world.listeners.hear(
 		_on_sim_event,
 		[
@@ -142,6 +148,42 @@ func setup(world: World, simulation: Simulation) -> void:
 		props.worked.connect(_on_worked)
 
 
+## Calls [param show], which puts words over a hero or high on the screen, once no find's words
+## show: at once when none do. The close zoom has no room for both.
+func after_find(show: Callable) -> void:
+	if is_find_up():
+		_after_find.append(show)
+	else:
+		show.call()
+
+
+## Shows what waited, once the find's words are gone; a catch-up drops it. [LoopBeats] calls it each
+## frame.
+func advance() -> void:
+	if _after_find.is_empty():
+		return
+	if _world.catching_up():
+		_after_find.clear()
+	elif not is_find_up():
+		var due: Array[Callable] = _after_find
+		_after_find = []
+		for show: Callable in due:
+			show.call()
+
+
+## Whether the words of a fine or a grand quest done show.
+func is_find_up() -> bool:
+	return is_instance_valid(_find_pay) and not _find_pay.is_queued_for_deletion()
+
+
+## Where a find's resource goes: the middle of the top of the line kept free under what it paid; not
+## finite when no find's words show.
+func haul_place() -> Vector2:
+	if not is_find_up():
+		return Vector2.INF
+	return Vector2(_find_pay.position.x, _find_pay.rect().end.y + HAUL_GAP)
+
+
 ## The particles these effects show now.
 func live_particles() -> int:
 	return _world.fx.count(&"quest")
@@ -153,21 +195,21 @@ func _on_sim_event(event: SimEvent) -> void:
 	match event.kind:
 		SimEvent.Kind.QUEST_FOUND:
 			if event.flag and event.grade == QuestDef.Size.GRAND:
-				_grand()
+				after_find(_grand)
 		SimEvent.Kind.QUEST_STARTED:
 			for id: int in QuestWork.workers(_simulation.expedition):
 				_call_out(id, CALLOUTS[event.grade])
 		SimEvent.Kind.GATE_STARTED:
 			_call_out(event.source_id)
 		SimEvent.Kind.QUEST_DONE:
-			_done(_quest(event.target_id), event.source_id)
+			_done(event)
 		SimEvent.Kind.QUEST_MISSED:
 			if event.flag:
 				_sprung(_quest(event.target_id))
 			else:
 				_missed(_quest(event.target_id), event.amount)
 		SimEvent.Kind.MICROSKILL_LEARNED:
-			_learned(event.source_id, event.target_id)
+			after_find(_learned.bind(event.source_id, event.target_id))
 		SimEvent.Kind.GATE_SEALED:
 			_sealed(event.target_id, event.amount)
 		SimEvent.Kind.CACHE_OPENED:
@@ -176,154 +218,124 @@ func _on_sim_event(event: SimEvent) -> void:
 
 ## A GRAND QUEST, in gold high on the screen, over any big word already fixed there.
 func _grand() -> void:
+	_lift_clear([_fixed(GRAND_WORDS, GRAND_SCALE, GRAND_RAISE, GRAND_LIFE)])
+
+
+## A big word fixed to the screen, in gold, [param raise] pixels above its middle.
+func _fixed(words: String, factor: int, raise: float, life: float) -> FxText:
 	var text := FxText.new()
 	text.name = "GrandQuest"
 	text.kind = &"banner"
-	text.text = GRAND_WORDS
+	text.text = words
 	text.color = UiColours.colour(UiColours.GOLD)
-	text.scale_factor = GRAND_SCALE
+	text.scale_factor = factor
 	text.outline = true
 	text.z_index = 3
-	text.life = GRAND_LIFE
+	text.life = life
 	text.on_screen = true
-	text.screen_offset = Vector2(0, -GRAND_RAISE)
-	text.follow = _keep_grand
+	text.screen_offset = Vector2(0, -raise)
+	text.follow = _keep_fixed
 	text.start(Vector2.ZERO)
-	if not _world.fx.add(text, &"quest_text"):
-		return
-	var others: Array[FxText] = big_words.showing.duplicate()
+	_world.fx.add(text, &"quest_text")
 	big_words.add(text)
+	return text
+
+
+## Raises [param lines], words fixed to the screen, together until none lies on another big word
+## fixed there, nor the [param below] pixels kept free under each.
+func _lift_clear(lines: Array[FxText], below: float = 0.0) -> void:
 	big_words.settle()
-	for word: FxText in others:
-		if word.on_screen and word.rect().intersects(text.rect()):
-			text.screen_offset.y -= text.rect().end.y - word.rect().position.y + BigWords.GAP
-			big_words.settle()
+	for _pass: int in big_words.showing.size():
+		var lift: float = 0.0
+		for word: FxText in big_words.showing:
+			if not word.on_screen or lines.has(word):
+				continue
+			for line: FxText in lines:
+				var kept: Rect2 = line.rect().grow_individual(0.0, 0.0, 0.0, below)
+				if word.rect().intersects(kept):
+					lift = maxf(lift, kept.end.y - word.rect().position.y + BigWords.GAP)
+		if lift == 0.0:
+			return
+		for line: FxText in lines:
+			_raise(line, lift)
+		big_words.settle()
 
 
-## Keeps the grand quest's words at their place on the screen as the camera moves.
-func _keep_grand(text: FxText) -> bool:
+## Moves [param text], fixed to the screen, up by [param by] of the world's pixels.
+func _raise(text: FxText, by: float) -> void:
+	text.screen_offset.y -= by * (_world.camera.zoom.y if _world.camera != null else 1.0)
+
+
+## Keeps words fixed to the screen at their place on it as the camera moves.
+func _keep_fixed(text: FxText) -> bool:
 	text.jolt = _world.camera.offset if _world.camera != null else Vector2.ZERO
 	big_words.settle()
 	return true
 
 
-## [param quest] is done by [param opener], its lead.
-func _done(quest: StringName, opener: int) -> void:
+## The quest [param event] tells of is done: its prop bursts and pays by its size, under words that
+## say what was done. A fine one's or a grand one's name it and say what it paid instead.
+func _done(event: SimEvent) -> void:
+	var quest: StringName = _quest(event.target_id)
 	var def: QuestDef = Content.quest(quest)
 	if def == null:
 		return
-	var at: Vector2 = _prop_spot()
-	var height: float = _prop_height(quest)
+	var paid := QuestPayout.Payment.new()
+	paid.quest = quest
+	paid.size = event.grade as QuestDef.Size
+	paid.opener = event.source_id
+	paid.feet = _prop_spot()
+	paid.height = _prop_height(quest)
+	paid.colours = _prop_colours(quest)
+	paid.light = _light()
+	payout.pay(paid)
 	var colour: StringName = REWARD_COLOURS.get(def.reward, UiColours.GOLD)
-	var words: String = QuestProps.DONE_WORDS.get(quest, def.display_name)
-	_words(words, colour, DONE_SCALE, DONE_LIFE, at + Vector2(0, -height - OVER_PROP))
-	_burst(quest, at, height)
-	match quest:
-		&"locked_chest":
-			_spill_coins(at, opener)
-		&"rune_stone":
-			_flare(at)
-		&"tripwire":
-			_snip(at)
+	match paid.size:
+		QuestDef.Size.FINE:
+			_name_fine(QuestPayout.words(def, event.amount), colour, paid)
+		QuestDef.Size.GRAND:
+			_name_grand(QuestPayout.words(def, event.amount))
+		_:
+			var over: Vector2 = paid.feet + Vector2(0, -paid.height - OVER_PROP)
+			var opened: String = QuestProps.DONE_WORDS.get(quest, def.display_name)
+			_words(opened, colour, DONE_SCALE, DONE_LIFE, over)
+
+
+## Fine find over [param pay], standing over the prop and the heroes' bubbles, its resource's line
+## under them.
+func _name_fine(pay: String, colour: StringName, paid: QuestPayout.Payment) -> void:
+	var height: float = maxf(paid.height, FINE_OVER) + (BUBBLE_ROOM + HAUL_ROOM) / _zoom()
+	var over: Vector2 = paid.feet + Vector2(0, -height - HAUL_GAP)
+	_find_pay = _words(pay, colour, DONE_SCALE, FINE_LIFE, over)
+	var named: FxText = _words(FINE_WORDS, UiColours.GOLD, DONE_SCALE, FINE_LIFE, over)
+	for text: FxText in [_find_pay, named]:
+		text.pops = false
+		text.velocity = Vector2.ZERO
+	over.y -= _find_pay.rect().end.y - over.y
+	_find_pay.start(over)
+	over.y += _find_pay.rect().position.y - named.rect().end.y
+	named.start(over)
+
+
+## GRAND FIND high on the screen over [param pay], its resource's line under them.
+func _name_grand(pay: String) -> void:
+	var find: FxText = _fixed(FIND_WORDS, FIND_SCALE / _zoom(), FIND_RAISE, FIND_LIFE)
+	_find_pay = _fixed(pay, FIND_PAY_SCALE / _zoom(), FIND_RAISE, FIND_LIFE)
+	_find_pay.pops = false
+	big_words.settle()
+	_raise(_find_pay, _find_pay.rect().position.y - find.rect().end.y)
+	_lift_clear([find, _find_pay], HAUL_GAP + HAUL_ROOM / _zoom())
+
+
+## The camera's zoom level: 1, or 2 for the close view.
+func _zoom() -> int:
+	return _world.camera.zoom_level() if _world.camera != null else 1
 
 
 ## A shove at a stuck door (a cycle of the worker's pose) puffs dust at the door's foot.
 func _on_worked(_hero_id: int) -> void:
-	if _simulation.expedition.work.quest() != &"stuck_door":
-		return
-	var foot: Vector2 = _prop_spot()
-	var light: DeepglowTone = _light()
-	for i: int in DUST_PUFFS:
-		var puff: FxParticle = _particle(&"door_dust")
-		if puff == null:
-			return
-		puff.shape = FxParticle.Shape.PUFF
-		puff.color = light.dim if i % 2 == 0 else light.colour
-		puff.size = _rng.randi_range(3, 5)
-		puff.life = _rng.randf_range(0.35, 0.55)
-		puff.velocity = Vector2(_rng.randf_range(-14.0, 14.0), -_rng.randf_range(4.0, 10.0))
-		puff.start((foot + Vector2(_rng.randf_range(-DUST_SPREAD, DUST_SPREAD), -1.0)).round())
-
-
-## Coins spill out of the open chest, bounce, and fly to [param opener], who opened it.
-func _spill_coins(feet: Vector2, opener: int) -> void:
-	for i: int in _rng.randi_range(CHEST_COINS_MIN, CHEST_COINS_MAX):
-		var coin := FxCoin.new()
-		coin.name = "ChestCoin"
-		coin.share = 0
-		coin.floor_y = feet.y - 1.0
-		coin.velocity = Vector2(_rng.randf_range(-70.0, 70.0), _rng.randf_range(-170.0, -110.0))
-		coin.rest_time = 0.45 + 0.06 * i
-		coin.age = _rng.randf_range(0.0, 0.3)
-		coin.start(feet + Vector2(_rng.randf_range(-3.0, 3.0), -CHEST_RAISE).round())
-		coin.target = _hero_chest.bind(opener, feet)
-		_world.fx.add(coin, &"quest")
-
-
-## The stone's runes flare, and a mote of XP drifts from it to each living hero.
-func _flare(feet: Vector2) -> void:
-	var runes: Vector2 = feet + Vector2(0, -RUNE_RAISE)
-	var light: DeepglowTone = _light()
-	var flare: FxParticle = _particle(&"rune_flare")
-	if flare != null:
-		flare.shape = FxParticle.Shape.PUFF
-		flare.color = light.colour
-		flare.size = FLARE_SIZE
-		flare.life = FLARE_LIFE
-		flare.start(runes)
-	for i: int in FLARE_SPARKS:
-		var spark: FxParticle = _particle(&"rune_flare")
-		if spark == null:
-			break
-		spark.color = light.hot if i % 2 == 0 else light.colour
-		spark.size = 1 + i % 2
-		var angle: float = TAU * (i + _rng.randf()) / FLARE_SPARKS
-		spark.velocity = Vector2.from_angle(angle) * _rng.randf_range(30.0, 60.0)
-		spark.life = _rng.randf_range(0.3, 0.5)
-		spark.start(runes.round())
-	for hero: Hero in _simulation.party.heroes:
-		if not hero.is_alive() or _world.character(hero.id) == null:
-			continue
-		var mote := FxMote.new()
-		mote.name = "StoneMote"
-		mote.hero_id = hero.id
-		mote.velocity = Vector2(_rng.randf_range(-30.0, 30.0), _rng.randf_range(-70.0, -40.0))
-		mote.start(runes + Vector2(_rng.randf_range(-3.0, 3.0), 0.0).round())
-		mote.target = _hero_chest.bind(hero.id, Vector2.INF)
-		_world.fx.add(mote, &"quest")
-
-
-## A small bright snip where the wire was cut.
-func _snip(feet: Vector2) -> void:
-	var at: Vector2 = feet + Vector2(0, -SNIP_RAISE)
-	var light: DeepglowTone = _light()
-	var flash: FxParticle = _particle(&"snip")
-	if flash != null:
-		flash.shape = FxParticle.Shape.PUFF
-		flash.color = light.hot
-		flash.size = 5
-		flash.life = 0.15
-		flash.start(at)
-	for i: int in SNIP_SPARKS:
-		var spark: FxParticle = _particle(&"snip")
-		if spark == null:
-			break
-		spark.color = light.hot if i == 0 else light.colour
-		spark.size = 1
-		var angle: float = _rng.randf_range(PI * 1.05, PI * 1.95)
-		spark.velocity = Vector2(cos(angle), sin(angle)) * _rng.randf_range(40.0, 80.0)
-		spark.gravity = BURST_GRAVITY
-		spark.floor_y = feet.y
-		spark.life = _rng.randf_range(0.2, 0.35)
-		spark.start(at.round())
-
-
-## Where a coin or mote for hero [param hero_id] flies to now: its chest; [param otherwise] once
-## it is gone.
-func _hero_chest(hero_id: int, otherwise: Vector2) -> Vector2:
-	if _world.character(hero_id) == null:
-		return otherwise
-	return _world.feet_position(hero_id) + Vector2(0, -CHEST_HEIGHT)
+	if _simulation.expedition.work.quest() == &"stuck_door":
+		payout.dust(_prop_spot(), _light())
 
 
 func _missed(quest: StringName, skill_index: int) -> void:
@@ -437,7 +449,7 @@ func _cache_opened(index: int) -> void:
 		spark.size = 2 + i % 2
 		var angle: float = _rng.randf_range(PI * 1.1, PI * 1.9)
 		spark.velocity = Vector2(cos(angle), sin(angle)) * _rng.randf_range(70.0, 170.0)
-		spark.gravity = BURST_GRAVITY
+		spark.gravity = QuestPayout.GRAVITY
 		spark.floor_y = feet.y
 		spark.bounce = 0.35
 		spark.life = _rng.randf_range(0.45, 0.85)
@@ -538,38 +550,6 @@ func _callouts_over(hero_id: int) -> Array[FxText]:
 	return found
 
 
-## The prop's colours flying out from its middle, with a puff.
-func _burst(quest: StringName, feet: Vector2, height: float) -> void:
-	var colours: PackedColorArray = _prop_colours(quest)
-	if colours.is_empty():
-		return
-	var middle: Vector2 = feet + Vector2(0, -roundf(height * 0.5))
-	for i: int in _rng.randi_range(BURST_MIN, BURST_MAX):
-		var bit: FxParticle = _particle(&"quest_burst")
-		if bit == null:
-			break
-		bit.color = colours[_rng.randi_range(0, colours.size() - 1)]
-		bit.size = _rng.randi_range(2, 3)
-		var angle: float = _rng.randf_range(PI * 1.1, PI * 1.9)
-		bit.velocity = Vector2(cos(angle), sin(angle)) * _rng.randf_range(60.0, 150.0)
-		bit.gravity = BURST_GRAVITY
-		bit.floor_y = feet.y
-		bit.bounce = 0.35
-		bit.life = _rng.randf_range(0.5, 0.9)
-		bit.start(
-			middle + Vector2(_rng.randf_range(-4.0, 4.0), _rng.randf_range(-4.0, 4.0)).round()
-		)
-	var puff: FxParticle = _particle(&"quest_puff")
-	if puff == null:
-		return
-	puff.shape = FxParticle.Shape.PUFF
-	puff.color = _light().dim
-	puff.size = CombatEffects.PUFF_SIZE
-	puff.life = CombatEffects.PUFF_LIFE
-	puff.velocity = Vector2(0, -12)
-	puff.start(middle)
-
-
 ## Words rising from [param at] (the centre of their baseline).
 func _words(words: String, colour: StringName, factor: int, life: float, at: Vector2) -> FxText:
 	var text := FxText.new()
@@ -589,10 +569,7 @@ func _words(words: String, colour: StringName, factor: int, life: float, at: Vec
 
 
 func _particle(kind: StringName) -> FxParticle:
-	var made := FxParticle.new()
-	made.name = "QuestParticle"
-	made.kind = kind
-	return made if _world.fx.add(made, &"quest") else null
+	return payout.particle(kind)
 
 
 ## How many "QUEST!" words show now (for tests).
