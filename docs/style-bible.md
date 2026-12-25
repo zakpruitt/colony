@@ -1355,7 +1355,7 @@ asked there, its tooltip the rest in words.
 - **A hero's tooltip** (an ability, an augment, a node) names it in bold in the class's colour; its kind
   and timing are `soft` on the line under it; its text is `soft`; what you can do (`Click to learn`) is
   `gold`, what is done (`Known`, `Learned`) `soft`, what stops you (`Needs Fireball`) `faint`; a
-  node you can take now adds `Double-click to learn` under it in `soft`, and a medallion's tip, while
+  node you can take now adds `Double-click to learn at once` under it in `soft`, and a medallion's tip, while
   the hero has more than one point, `Shift: ten at once`, `soft`, under its sentence. An upgrade's
   card is named in `bone`.
 - **A picture's frame** (`UiIcon`). The picture lifts a pixel on hover and dips on press.

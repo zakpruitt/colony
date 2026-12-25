@@ -916,7 +916,7 @@ time for the player turns it through `GamePace` first: `GamePace.real(game_secon
 `GamePace.real_of_ticks(ticks)` and, for a rate, `GamePace.a_second(a_game_second)`. So the countdown
 (`Hud._stable_parts`, the goal's "in m:ss"), `Journal.clock`, the Tally's fight length and session, a
 status's seconds left (`StatusIcons.describe`), a journey's (`AreaMapRow.journey_seconds`, the map's "On the
-way"), an action's "every N s" (`HeroAbilitiesTab.kind_text`), the strikes a second on the stats tab and the
+way"), an action's "N s cooldown" (`HeroAbilitiesTab.kind_text`), the strikes a second on the stats tab and the
 F3 clock all read as a watch would. A sentence written in `data/` (an augment's "for five seconds") is not
 turned: it is in game seconds, like the rules it tells of.
 

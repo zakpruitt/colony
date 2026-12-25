@@ -592,7 +592,7 @@ func test_r10_fits_both_rooms() -> void:
 		var card := UiTip.Card.new()
 		card.picture_id = longest_id
 		card.title = longest_title
-		card.kind = "Action, every 45 s"
+		card.kind = "Action, 45 s cooldown"
 		card.body = longest_body
 		card.stand = "Needs 12 more clay, from The Claypits"
 		card.stand_colour = &"gold"

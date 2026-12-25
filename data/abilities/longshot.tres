@@ -35,7 +35,7 @@ multiplier = 0.8
 script = ExtResource("3")
 id = &"pierce"
 display_name = "Pierce"
-description = "The arrow bursts through and hurts those beside the target."
+description = "The arrow bursts through, hurting the target again and those beside it."
 adds = Array[ExtResource("2")]([SubResource("effect_3")])
 
 [sub_resource type="Resource" id="effect_4"]

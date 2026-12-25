@@ -170,7 +170,7 @@ func refresh(hero: Hero) -> void:
 		var ability: AbilityDef = Content.ability(id)
 		var pace: String = "Passive"
 		if ability.is_action():
-			pace = "Every %s s" % HeroWindow.tiles(GamePace.real(ability.cooldown))
+			pace = "%s s cooldown" % HeroWindow.tiles(GamePace.real(ability.cooldown))
 		WindowText.set_text(_times[i], pace if known else "Unlearned")
 		buttons[i].queue_redraw()
 

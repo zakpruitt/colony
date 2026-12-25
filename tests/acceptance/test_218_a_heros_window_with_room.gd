@@ -24,15 +24,6 @@ const QUIET_FRAMES: int = 60
 # --- Helpers -------------------------------------------------------------------
 
 
-## [param hero]'s window in [param main], opened on [param page] and brought up to date.
-func _opened(main: Main, hero: Hero, page: HeroWindow.Page) -> HeroWindow:
-	main.hud.hero_windows.open(hero.id, page)
-	for i: int in 3:
-		main.hud.advance(STEP)
-	await _frames()
-	return main.hud.hero_windows.window_of(hero.id)
-
-
 ## [param hero] given every node and some paragon points, so its medallions show.
 func _with_medallions(hero: Hero) -> void:
 	raise(hero, TalentPoints.last_paying_level() + 3)

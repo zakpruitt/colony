@@ -26,8 +26,8 @@ extends Control
 ## asks nothing. A double click on a node the hero can take learns it at once, with no question
 ## ([method learn_now]). Pointing at a node shows its card: its picture, name, kind, description
 ## and how it stands, for a closed node what it needs, and for one the hero can take the soft
-## line [code]Double-click to learn[/code]. Every value is read from the simulation at a [method
-## refresh] after anything it reads changed, so a still tab formats nothing.
+## line [code]Double-click to learn at once[/code]. Every value is read from the simulation at a
+## [method refresh] after anything it reads changed, so a still tab formats nothing.
 
 ## UI pixels clear between the top row and the heads.
 const Landscape = preload("res://game/ui/windows/hero_landscape.gd")
@@ -45,7 +45,7 @@ const APART_MOST: float = 76.0
 const POINTS_TIP: String = "A talent point comes with every level until the tree is earned."
 ## How a node the hero can take now stands on its card, and the soft line under that.
 const CLICK_TIP: String = "Click to learn"
-const DOUBLE_TIP: String = "Double-click to learn"
+const DOUBLE_TIP: String = "Double-click to learn at once"
 
 ## The top row and the paragon medallions, which every Talents tab has; the controls below are
 ## its.
@@ -523,14 +523,14 @@ static func node_name(node_id: StringName) -> String:
 	return augment.display_name if augment != null else String(node_id)
 
 
-## Ability [param ability_id]'s kind in words: [code]Action, every 8 s[/code] (its cooldown in
+## Ability [param ability_id]'s kind in words: [code]Action, 8 s cooldown[/code] (its cooldown in
 ## real seconds) or [code]Passive[/code].
 static func kind_text(ability_id: StringName) -> String:
 	var ability: AbilityDef = Content.ability(ability_id)
 	if ability == null:
 		return ""
 	if ability.is_action():
-		return "Action, every %s s" % HeroWindow.tiles(GamePace.real(ability.cooldown))
+		return "Action, %s s cooldown" % HeroWindow.tiles(GamePace.real(ability.cooldown))
 	return "Passive"
 
 

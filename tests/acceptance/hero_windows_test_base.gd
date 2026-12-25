@@ -72,6 +72,15 @@ func _open(main: Main, hero: Hero, page: HeroWindow.Page) -> HeroWindow:
 	return shown
 
 
+## [param hero]'s window in [param main], opened on [param page] and brought up to date.
+func _opened(main: Main, hero: Hero, page: HeroWindow.Page) -> HeroWindow:
+	main.hud.hero_windows.open(hero.id, page)
+	for i: int in 3:
+		main.hud.advance(STEP)
+	await _frames()
+	return main.hud.hero_windows.window_of(hero.id)
+
+
 ## The rectangle [param label]'s text inks, in UI pixels: as wide as its widest line in its font,
 ## a line tall per line.
 func _text_rect(label: Label) -> Rect2:
