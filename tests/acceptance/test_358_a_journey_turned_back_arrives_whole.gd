@@ -27,10 +27,6 @@ var _fight_began: int = 0
 # --- Helpers -------------------------------------------------------------------
 
 
-func _state() -> Expedition.State:
-	return _sim.expedition.state
-
-
 ## Plays until [param count] fights have begun and the last of them is over, handing each frame to
 ## [param each]; false if that never comes.
 func _play_fights(count: int, each: Callable = Callable()) -> bool:
@@ -41,7 +37,7 @@ func _play_fights(count: int, each: Callable = Callable()) -> bool:
 			_fight_began = _sim.tick
 		if each.is_valid():
 			each.call()
-		if begun >= count and _state() != Expedition.State.FIGHTING:
+		if begun >= count and _sim.expedition.state != Expedition.State.FIGHTING:
 			return true
 	return false
 
@@ -56,7 +52,7 @@ func _furthest_hero() -> float:
 
 
 ## Every living monster the simulation holds on the stage shown, by id.
-func _held() -> Dictionary[int, Combatant]:
+func _monsters_held() -> Dictionary[int, Combatant]:
 	var held: Dictionary[int, Combatant] = {}
 	var run: Expedition = _sim.expedition
 	var stage: int = _world.shown_stage()
@@ -75,7 +71,7 @@ func _held() -> Dictionary[int, Combatant]:
 ## ones were looked at.
 func _note_monsters(wrong: Dictionary[String, bool]) -> int:
 	var looked: int = 0
-	var held: Dictionary[int, Combatant] = _held()
+	var held: Dictionary[int, Combatant] = _monsters_held()
 	var lined_up: bool = _sim.tick - _fight_began > ticks_in(LINING_UP)
 	for id: int in _world.cast.monsters:
 		var sprite: CharacterSprite = _world.character(id)
@@ -103,17 +99,17 @@ func _check_arrival(seed_value: int, back: bool) -> void:
 	sim.set_destination(AWAY, 1)
 	for i: int in LIMIT:
 		_play_frame()
-		if _state() == Expedition.State.JOURNEYING:
+		if _sim.expedition.state == Expedition.State.JOURNEYING:
 			break
 	for i: int in ticks_in(ON_THE_WAY):
 		_play_frame()
-	assert_eq(_state(), Expedition.State.JOURNEYING, "%s: setup, on its way" % what)
+	assert_eq(_sim.expedition.state, Expedition.State.JOURNEYING, "%s: setup, on its way" % what)
 	if back:
 		sim.set_destination(HOME, 1)
 	var told: Array[SimEvent] = []
 	for i: int in LIMIT:
 		told = _play_frame()
-		if _state() != Expedition.State.JOURNEYING:
+		if _sim.expedition.state != Expedition.State.JOURNEYING:
 			break
 	assert_true(_has(told, SimEvent.Kind.AREA_CHANGED), "%s: it arrives" % what)
 	assert_eq(sim.expedition.place, HOME if back else AWAY, "%s: where it was sent" % what)
@@ -164,9 +160,9 @@ func _rest_again(along: float, late: int = 0) -> void:
 	for hero: Hero in _sim.party.heroes:
 		hero.health = hero.max_health()
 	for i: int in 4:
-		if _state() == Expedition.State.RESTING:
+		if _sim.expedition.state == Expedition.State.RESTING:
 			_sim.step()
-	assert_ne(_state(), Expedition.State.RESTING, "setup: the first rest ends")
+	assert_ne(_sim.expedition.state, Expedition.State.RESTING, "setup: the first rest ends")
 	_sim.expedition._place(_sim.expedition.x + along)
 	_start_rest()
 	for i: int in late:
@@ -179,7 +175,7 @@ func _start_rest() -> void:
 		hero.health = maxi(1, hero.max_health() / 4)
 	_sim.expedition._start_rest()
 	_sim.step()
-	assert_eq(_state(), Expedition.State.RESTING, "setup: the party rests")
+	assert_eq(_sim.expedition.state, Expedition.State.RESTING, "setup: the party rests")
 
 
 ## A camp set up and burning.
@@ -312,7 +308,7 @@ func test_r4_a_second_camp_seen_late_is_whole() -> void:
 	_camped()
 	_rest_again(3.0, World.STALL_TICKS + 2)
 	_play_frame(false)
-	assert_eq(_state(), Expedition.State.RESTING, "setup: still at rest")
+	assert_eq(_sim.expedition.state, Expedition.State.RESTING, "setup: still at rest")
 	var fire: Vector2 = _world.camp.fire_feet()
 	assert_almost_eq(fire.x, _middle_of_the_line(), 1.0, "the fire is in the line's middle")
 	assert_eq(_world.camp.setup_share(), 1.0, "whole at once")
