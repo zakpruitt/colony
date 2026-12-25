@@ -640,8 +640,7 @@ func _advance_depth(delta: float) -> void:
 	_auto_on = expedition.auto_push
 	var emphasis: bool = _depth_emphasis > 0.0
 	var lift: float = 1.0 if _depth_emphasis > DEPTH_EMPHASIS_SECONDS - 0.15 else 0.0
-	_follow_road()
-	if _place_changed():
+	if _follow_road() and _place_changed():
 		worded += 1
 		_area_text = PlaceText.area_name(expedition.place)
 		_status = status_text()
@@ -691,8 +690,9 @@ func _on_place_widened() -> void:
 
 
 ## Works out how far the road's line has filled and the seconds its note counts, on a tick or a
-## command: they move with every tick, the words with few.
-func _follow_road() -> void:
+## command: they move with every tick, the words with few. False in a frame where neither came, when
+## nothing the place shows can have moved.
+func _follow_road() -> bool:
 	var e: Expedition = _simulation.expedition
 	_filled_from.begin()
 	_filled_from.see(_simulation.tick)
@@ -701,20 +701,23 @@ func _follow_road() -> void:
 	_filled_from.see(e.target_depth)
 	_filled_from.see(e.last_stable_depth)
 	_filled_from.see(e.auto_push)
+	_filled_from.see(e.guardian_order)
 	_filled_from.see(e.stable_seconds)
 	if not _filled_from.changed():
-		return
+		return false
 	_road_filled = stable_progress()
 	_road_left = -1.0
 	if e.depth > e.last_stable_depth:
 		_road_left = e.seconds_to_stable()
 	elif _pushing():
 		_road_left = e.seconds_to_push()
+	return true
 
 
 ## True when anything the status line and the road to stable are made from has changed since they
 ## were last worded. A count is seen by its whole real seconds and the party's health by its whole
-## percentage, as they are shown, and the tick not at all.
+## percentage, as they are shown, and the tick not at all. Asked only when [method _follow_road]
+## says a tick or a command came: much of this is worked out to be seen.
 func _place_changed() -> bool:
 	var e: Expedition = _simulation.expedition
 	_worded_from.begin()

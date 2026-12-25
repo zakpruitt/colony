@@ -205,6 +205,7 @@ func _assert_up_to_date(what: String) -> bool:
 	if not _hud.countdown.next_text.is_empty():
 		road = "%s, %s" % [road, _hud.countdown.next_text]
 	var right: bool = status == _hud.status_text() and road == _hud.stable_text()
+	right = right and _hud.countdown.reason == HudFrame.road_reason(_sim.expedition)
 	if road.contains(COUNTS):
 		right = right and is_equal_approx(_hud.countdown.progress(), _hud.stable_progress())
 	if not right:
