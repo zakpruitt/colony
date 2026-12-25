@@ -9,9 +9,8 @@ static func paragon_at(level_number: int) -> int:
 	return AbilityTree.paragon_points_at(level_number)
 
 
-## True if reaching [param level_number] earns a hero of any class ([param _class_def]) a talent
-## point.
-static func level_pays(_class_def: HeroClassDef, level_number: int) -> bool:
+## True if reaching [param level_number] earns a hero of any class a talent point.
+static func level_pays(level_number: int) -> bool:
 	return AbilityTree.points_at(level_number) > AbilityTree.points_at(level_number - 1)
 
 

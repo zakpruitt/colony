@@ -246,9 +246,7 @@ func test_r2_drill_yard() -> void:
 	learner.upgrades.set_rank(DRILL, 5)
 	var hero: Hero = _bench(learner, 1)[0]
 	var paying: int = 2
-	while (
-		not TalentRules.level_pays(hero.def(), paying) or hero.def().microskill_levels.has(paying)
-	):
+	while not TalentRules.level_pays(paying) or hero.def().microskill_levels.has(paying):
 		paying += 1
 	hero.level = paying - 1
 	hero.xp = Hero.xp_for_level(paying) - 1
