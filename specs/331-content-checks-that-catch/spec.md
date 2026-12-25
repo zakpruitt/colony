@@ -1,9 +1,9 @@
 # 331 — Content checks that catch
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Saves that hold
 - **Depends on:** —
-- **Pull request:** —
+- **Pull request:** [#328](https://github.com/zakpruitt/colony/pull/328)
 
 ## Intent
 
