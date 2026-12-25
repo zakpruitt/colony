@@ -8,7 +8,7 @@ extends MarginContainer
 ## party the row is washed in its colour with a stripe at its left, a heart and
 ## [code]With the party[/code] follow its name, and the button says [code]Send back[/code]: the
 ## button always says what a click does. One not found shows its figure as a plain silhouette
-## ([method UiIcon.silhouette]), [code]???[/code] and the area to look in
+## ([method UiIcon.silhouette]), [code]???[/code] and where to look or how it is found
 ## ([method PetsTab.hint_text]), and no button. [method show_pet] changes what it shows; it builds
 ## nothing.
 
@@ -23,6 +23,8 @@ const HEART_ROOM: int = 14
 
 ## The pet the row is.
 var pet_id: StringName
+## The area it drops in ([method PetsTab.area_of]), kept as the tab asks after it every frame.
+var area: StringName
 ## Its picture, or its silhouette.
 var icon: UiIcon
 var name_label: Label
@@ -32,12 +34,14 @@ var line_label: Label
 ## Takes it along, or sends it back; hidden while it is not found.
 var button: UiButton
 
-## What the row shows: -1 nothing yet, 0 not found, 1 found and at camp, 2 with the party.
+## What the row shows: -1 nothing yet, 0 not found, 1 found and at camp, 2 with the party, 3 not
+## found with its area open.
 var _shown: int = -1
 
 
 func _init(id: StringName) -> void:
 	pet_id = id
+	area = PetsTab.area_of(id)
 	name = "Pet_%s" % id
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	for side: StringName in [&"margin_left", &"margin_right", &"margin_top", &"margin_bottom"]:
@@ -89,16 +93,17 @@ func _init(id: StringName) -> void:
 	row.add_child(button)
 
 
-## Shows the pet [param found] or not, and [param fielded] (going down with the party) or not.
-func show_pet(found: bool, fielded: bool) -> void:
-	var shown: int = (2 if fielded else 1) if found else 0
+## Shows the pet [param found] or not, [param fielded] (going down with the party) or not, and
+## the area it drops in [param open] to the party or not.
+func show_pet(found: bool, fielded: bool, open: bool) -> void:
+	var shown: int = (2 if fielded else 1) if found else (3 if open else 0)
 	if shown == _shown:
 		return
 	_shown = shown
 	var def: PetDef = Content.pet(pet_id)
 	icon.picture_rect.texture = UiIcon.picture(pet_id) if found else UiIcon.silhouette(pet_id)
 	WindowText.set_text(name_label, def.display_name if found else HIDDEN_NAME)
-	WindowText.set_text(line_label, does_text(def) if found else PetsTab.hint_text(pet_id))
+	WindowText.set_text(line_label, does_text(def) if found else PetsTab.hint_text(pet_id, open))
 	button.visible = found
 	button.text = SEND_WORDS if fielded else TAKE_WORDS
 	with_label.visible = fielded
@@ -127,8 +132,9 @@ func _heart() -> void:
 	name_label.draw_rect(Rect2(at.x + 6, at.y, 4, 2), ink)
 
 
-## What pet [param def] does, in one line, its numbers read from its data: [code]Slows a
-## monster 50% for 4 s, every 8 s[/code]. Whom it picks is in its description.
+## What pet [param def] does, in one line, its numbers read from its data and its times in real
+## seconds: [code]Slows a monster 50% for 2.7 s, every 5.3 s[/code]. Whom it picks is in its
+## description.
 static func does_text(def: PetDef) -> String:
 	var effect: AbilityEffect = def.effect
 	var whom: String = "a hero" if effect.is_helpful() else "a monster"
@@ -145,24 +151,20 @@ static func does_text(def: PetDef) -> String:
 	return "%s, every %s" % [does, _seconds(def.every)]
 
 
-## A status [param effect] left on [param whom], with its numbers.
+## A status [param effect] left on [param whom], with its numbers. One that pays each second of
+## game time ([BattleStatuses]) is said as all it pays: a part of a second pays nothing.
 static func _status_text(effect: AbilityEffect, whom: String) -> String:
 	var lasting: String = _seconds(effect.seconds)
+	var whole: String = _percent(effect.amount * floorf(effect.seconds))
 	match effect.status:
 		AbilityEffect.Status.SLOWED:
 			return "Slows %s %s for %s" % [whom, _percent(effect.amount - 1.0), lasting]
 		AbilityEffect.Status.HASTED:
 			return "Hastens %s %s for %s" % [whom, _percent(1.0 - effect.amount), lasting]
 		AbilityEffect.Status.BURNING:
-			return (
-				"Burns for %s of %s a second, %s"
-				% [_percent(effect.amount), _of(effect.scale), lasting]
-			)
+			return "Burns for %s of %s over %s" % [whole, _of(effect.scale), lasting]
 		AbilityEffect.Status.MENDING:
-			return (
-				"Mends for %s of %s a second, %s"
-				% [_percent(effect.amount), _of(effect.scale), lasting]
-			)
+			return "Mends for %s of %s over %s" % [whole, _of(effect.scale), lasting]
 	var key: String = AbilityEffect.Status.keys()[effect.status]
 	var status: String = key.to_lower()
 	return "Leaves %s %s for %s" % [whom, status, lasting]
@@ -184,9 +186,7 @@ static func _percent(share: float) -> String:
 	return "%d%%" % roundi(share * 100.0)
 
 
-## [param seconds] as a short time, a whole number without its point: [code]8 s[/code],
-## [code]2.5 s[/code].
-static func _seconds(seconds: float) -> String:
-	if is_equal_approx(seconds, roundf(seconds)):
-		return "%d s" % roundi(seconds)
-	return "%s s" % snappedf(seconds, 0.1)
+## [param game_seconds] as the real time they last, a whole number without its point:
+## [code]4 s[/code], [code]5.3 s[/code].
+static func _seconds(game_seconds: float) -> String:
+	return "%s s" % HeroWindow.tiles(snappedf(GamePace.real(game_seconds), 0.1))

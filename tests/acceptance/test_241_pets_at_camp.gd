@@ -124,22 +124,22 @@ func test_r2_a_pets_tab() -> void:
 	assert_eq(row.name_label.text, "Gloop", "its name")
 	assert_eq(row.icon.picture_rect.texture, UiIcon.picture(GLOOP), "its picture")
 	assert_eq(row.line_label.text, PetRow.does_text(Content.pet(GLOOP)), "what it does")
-	assert_string_contains(row.line_label.text, "8 s")
+	assert_string_contains(row.line_label.text, "every 5.3 s")
 	assert_string_contains(row.line_label.text, "50%")
-	assert_string_contains(row.line_label.text, "4 s")
+	assert_string_contains(row.line_label.text, "for 2.7 s")
 	var heals: String = PetRow.does_text(Content.pet(WICK))
 	assert_string_contains(heals, "8%")
 	var burns: String = PetRow.does_text(Content.pet(SINGE))
-	assert_string_contains(burns, "60% of a hero's damage a second", "whose damage it burns for")
-	assert_string_contains(burns, "3 s", "how long")
-	assert_string_contains(burns, "every 6 s", "how often")
+	assert_string_contains(burns, "180% of a hero's damage", "whose damage it burns for")
+	assert_string_contains(burns, "over 2 s", "how long")
+	assert_string_contains(burns, "every 4 s", "how often")
 	# Its numbers are its data's.
 	var def: PetDef = Content.pet(GLOOP)
 	var every: float = def.every
 	def.every = 11.0
 	var changed: String = PetRow.does_text(def)
 	def.every = every
-	assert_string_contains(changed, "11 s", "read from the data")
+	assert_string_contains(changed, "every 7.3 s", "read from the data")
 	assert_true(row.button.visible, "a button")
 	assert_eq(row.button.text, PetRow.TAKE_WORDS, "Take along")
 	assert_false(row.button.lit, "not lit")
@@ -211,7 +211,7 @@ func test_r3_one_not_found_is_a_hint() -> void:
 	var after: String = _camp_tip(main, row)
 	assert_string_contains(after, "Wraith: 1 in 1,000", "once open, who drops it and how rarely")
 	assert_string_contains(after, "Bone Lord: 1 in 15")
-	assert_eq(shop.pets.row_of(GLOOP).line_label.text, "Something small lives in Mossy Hollow")
+	assert_eq(shop.pets.row_of(GLOOP).line_label.text, "A rare drop in Mossy Hollow")
 	_pet_found_by(main, GLOOP, &"slime")
 	assert_eq(shop.pets.foot.text, "1 of 3 found", "one found")
 	assert_eq(shop.pets.row_of(GLOOP).name_label.text, "Gloop", "named once found")
@@ -338,7 +338,7 @@ func test_r8_names_in_a_sentence() -> void:
 	assert_eq(PetsTab.dropper(&"fire_imp"), "a %s" % imp, "any other: a")
 	assert_eq(PlaceText.area_name(&"old_crypt"), "The Old Crypt", "(the area's own name)")
 	assert_eq(
-		PetsTab.hint_text(WICK),
+		PetsTab.hint_text(WICK, false),
 		"Something small lives in %s" % ResourceIcon.in_sentence(&"old_crypt"),
 		"an area as a sentence names it"
 	)

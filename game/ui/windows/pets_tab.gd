@@ -5,8 +5,9 @@ extends VBoxContainer
 ## ([code]1 of 3 found[/code]). A found pet's button takes it along with the party
 ## ([method Pets.field]) or sends it back; while the party is in a fight that began without that
 ## pet, the button's tooltip says it helps from the next fight on, as a fight keeps the pet it
-## began with. A pet not found is a hint: its row names the area of its first drop, and its
-## tooltip, once the party has opened that area, which monsters drop it and how rarely.
+## began with. A pet not found is a hint: its row names the area of its first drop and, once the
+## party has opened that area, says it is a rare drop there, its tooltip which monsters drop it
+## and how rarely.
 ##
 ## It hears the world's [constant SimEvent.Kind.PET_FOUND] and [constant SimEvent.Kind.PET_FIELDED]
 ## itself and words its rows the moment one is heard, open or not, and every frame it shows
@@ -119,9 +120,11 @@ static func found_text(found: int, total: int) -> String:
 	return "%d of %d found" % [found, total]
 
 
-## Where to look for pet [param pet]: [code]Something small lives in Mossy Hollow[/code].
-static func hint_text(pet: StringName) -> String:
-	return "Something small lives in %s" % ResourceIcon.in_sentence(area_of(pet))
+## Where to look for pet [param pet]: [code]Something small lives in Mossy Hollow[/code] or, with
+## that area [param open] to the party, how it is found: [code]A rare drop in Mossy Hollow[/code].
+static func hint_text(pet: StringName, open: bool) -> String:
+	var hint: String = "A rare drop in %s" if open else "Something small lives in %s"
+	return hint % ResourceIcon.in_sentence(area_of(pet))
 
 
 ## The area of pet [param pet]'s first drop, or &"".
@@ -197,14 +200,17 @@ static func dropper_of(event: SimEvent) -> StringName:
 ## Words every row and the foot, when what they show changed.
 func _word() -> void:
 	var pets: Pets = _simulation.pets
+	var travel: AreaTravel = _simulation.expedition.travel
 	_worded_from.begin()
 	for row: PetRow in rows:
 		_worded_from.see(pets.has(row.pet_id))
 		_worded_from.see(pets.fielded == row.pet_id)
+		_worded_from.see(travel.is_open(row.area))
 	if not _worded_from.changed():
 		return
 	for row: PetRow in rows:
-		row.show_pet(pets.has(row.pet_id), pets.fielded == row.pet_id)
+		var id: StringName = row.pet_id
+		row.show_pet(pets.has(id), pets.fielded == id, travel.is_open(row.area))
 	var found: int = pets.found().size()
 	WindowText.set_text(foot, found_text(found, rows.size()))
 	_progress.fraction = float(found) / rows.size()
@@ -218,30 +224,35 @@ func _press(id: StringName) -> void:
 	pets.field(&"" if pets.fielded == id else id)
 
 
-## A found pet's button's tooltip: what a click does, and, in a fight that began without the pet,
-## that it helps from the next fight on.
+## A found pet's button's tooltip: what a click does, whom it sends back, and, in a fight that
+## began without the pet, that it helps from the next fight on.
 func _button_tip(id: StringName) -> String:
 	var named: String = Content.pet(id).display_name
-	var going: bool = _simulation.pets.fielded == id
+	var fielded: StringName = _simulation.pets.fielded
+	var going: bool = fielded == id
+	var take: String = "Take %s down with the party" % named
+	if not going and not fielded.is_empty():
+		take += ", in place of %s" % Content.pet(fielded).display_name
 	var battle: Battle = _simulation.expedition.battle
 	if battle != null and (battle.pet == null or battle.pet.def.id != id):
 		if going:
 			return (
 				"%s goes down with the party and %s. Click to send it back." % [named, NEXT_FIGHT]
 			)
-		return "Take %s along: it %s." % [named, NEXT_FIGHT]
+		return "%s. It %s." % [take, NEXT_FIGHT]
 	if going:
 		return "%s goes down with the party. Click to send it back to Camp." % named
-	return "Take %s down with the party, in nobody's place." % named
+	return take + "."
 
 
-## A row's tooltip: a found pet's own line, or where to look for one not found and, once the
-## party has opened that area, which monsters drop it and how rarely.
+## A row's tooltip: a found pet's own line, or its row's hint for one not found and, once the
+## party has opened its area, which monsters drop it and how rarely.
 func _row_tip(id: StringName) -> String:
 	if _simulation.pets.has(id):
 		return Content.pet(id).description
-	var hint: String = hint_text(id) + "."
-	if not _simulation.expedition.travel.is_open(area_of(id)):
+	var open: bool = _simulation.expedition.travel.is_open(area_of(id))
+	var hint: String = hint_text(id, open) + "."
+	if not open:
 		return hint
 	return "%s\n%s" % [hint, drops_text(id)]
 

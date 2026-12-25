@@ -1330,12 +1330,13 @@ loads on either with the same progress.
   one `PetRow` per pet in `Content.pet_ids()` order and a count with a segmented `MasteryBar`.
   A heart marks the fielded pet. A row found shows
   `UiIcon.picture(id)` (a pet's picture is the first part of its sheet, read by `UiIcon` beside
-  the picture sheets), its name, `PetRow.does_text` (its numbers read from its `PetDef`) and a
-  button that asks `Pets.field`; one not found shows `UiIcon.silhouette(id)` (its shape in
-  `faint`, made once), `???` and `PetsTab.hint_text` (the area of its first drop), its tooltip
-  the drops and their odds once `AreaTravel.is_open` says that area is. The tab hears
-  `PET_FOUND` and `PET_FIELDED` itself and words its rows then and while it shows, only when a
-  `ShownValues` of found and fielded changes. A find heard while the tab does not show is new
+  the picture sheets), its name, `PetRow.does_text` (its numbers read from its `PetDef`, its times
+  through `GamePace.real`, a burn as all it pays) and a button that asks `Pets.field`; one not found
+  shows `UiIcon.silhouette(id)` (its shape in `faint`, made once), `???` and `PetsTab.hint_text`
+  (the area of its first drop, worded as a rare drop once `AreaTravel.is_open` says that area is),
+  its tooltip then the drops and their odds. The tab hears `PET_FOUND` and `PET_FIELDED` itself and
+  words its rows then and while it shows, only when a `ShownValues` of found, fielded and area open
+  changes. A find heard while the tab does not show is new
   (`PetsTab.unseen`) until it shows; a tab made after a load has none, and a replay's finds are
   drained before the world exists. The words round a find are `PetsTab`'s statics
   (`dropper`: `the` for an area's guardian, `a` for any other; `banner_line`, `journal_line`,
