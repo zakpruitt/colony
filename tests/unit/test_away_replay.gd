@@ -41,6 +41,29 @@ func test_the_most_needed_microskill_was_missed_most_ties_to_the_first() -> void
 	assert_eq(replay.report.most_needed_microskill, ids[4])
 
 
+func test_the_best_find_is_the_largest_then_gold_then_the_most() -> void:
+	var replay := AwayReplay.new(Simulation.from_save(_saved()), 0.0)
+	assert_eq(replay.report.best_find.x, -1, "no quest, no find")
+	var ids: Array[StringName] = Content.quest_ids()
+	var chest: int = ids.find(&"locked_chest")
+	var stone: int = ids.find(&"rune_stone")
+	# Each is told after the one before: the quest, its size, what it paid, and the best so far.
+	for told: Array in [
+		[stone, 0, 900, Vector3i(stone, 0, 900)],
+		[chest, 0, 40, Vector3i(chest, 0, 40)],
+		[stone, 0, 950, Vector3i(chest, 0, 40)],
+		[chest, 0, 60, Vector3i(chest, 0, 60)],
+		[stone, 2, 10, Vector3i(stone, 2, 10)],
+		[chest, 1, 5000, Vector3i(stone, 2, 10)],
+	]:
+		var done := SimEvent.new(SimEvent.Kind.QUEST_DONE, 0, 1, told[0] as int, told[2] as int)
+		done.grade = told[1] as int
+		replay._count_quest(done)
+		assert_eq(replay.report.best_find, told[3] as Vector3i, "after %s" % [told])
+	assert_eq(replay.report.quests_done, 6)
+	assert_eq(Vector2i(replay.report.quests_fine, replay.report.quests_grand), Vector2i.ONE)
+
+
 func test_gold_gained_counts_what_was_earned_before_auto_buy_spent_it() -> void:
 	var sim: Simulation = Simulation.from_save(_saved())
 	sim.camp.set_auto_buy(true)

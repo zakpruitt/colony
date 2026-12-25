@@ -37,6 +37,14 @@ var deepest_guardian: StringName
 ## Quests done and walked past for want of a microskill.
 var quests_done: int
 var quests_missed: int
+## How many of those done were fine and how many grand ([enum QuestDef.Size]).
+var quests_fine: int
+var quests_grand: int
+## The best single quest done: (its place in [method Content.quest_ids], its size, the gold or the
+## XP each hero was given); the place is -1 when none was.
+var best_find: Vector3i = Vector3i(-1, 0, 0)
+## Each rank a skill reached, in order: (its place in [method Content.microskill_ids], the rank).
+var skill_ranks: Array[Vector2i] = []
 ## The microskill the missed quests needed most often, or &"" when nothing was missed.
 var most_needed_microskill: StringName
 ## Caches opened on side paths (what they paid is in the gold, the resources and the levels).

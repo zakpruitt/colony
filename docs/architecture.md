@@ -1497,10 +1497,18 @@ opener did, what the status reads while it is worked and whether its name is cou
 "a" and no "s"; a gate with no row is "opened", and counted). `CacheReader` turns the events that follow
 `CACHE_OPENED` on its tick into one `Pay`, complete at the `RESOURCE_GAINED` that ends them; the
 `Journal` writes its line then, and `SidePathTally` (`Tally.side_paths`) adds it to the area the events
-are in. `AwayReplay` counts `CACHE_OPENED` and `GATE_SEALED` by gate into the `AwayReport`. `Goals`
+are in. `AwayReplay` counts `CACHE_OPENED` and `GATE_SEALED` by gate into the `AwayReport`,
+the quests done by size, the best of them (`best_find`: the larger size, then gold before XP, then the amount)
+and each `SKILL_RANKED` (`skill_ranks`). `Goals`
 keeps the gates heard sealed since the party arrived on its stage (cleared on `DEPTH_CHANGED`,
 `AREA_CHANGED` and `PARTY_REVIVED`, as the simulation tells them anew then) and its microskill goal
-prefers a skill that opens one. `Hud.status_text` reads `Expedition.side_path` for the status.
+prefers a skill that opens one. `SkillGoals` (`game/hud/skill_goals.gd`, asked by `Goals`) makes the
+two goals about the skills as a whole. `missing()` counts `QUEST_MISSED` by skill and grade while no hero
+going down holds the skill (held is `Hero.skill`, learned or not) and forgets the count of one that is held;
+it stands before the learning goal. `next_rank()` takes the learning goal's place once that is null. Both are
+`Kind.MICROSKILL` (the row's picture and the Hero page a click opens), told apart by `Goal.skill`; `Goal.met` is
+the sentence a finished goal shows where its own would no longer be true. The ranks' names, here and in
+the report and the tally, are `RankWords`'. `Hud.status_text` reads `Expedition.side_path` for the status.
 
 ## Pace by depth
 
@@ -1888,7 +1896,9 @@ none keeps a hero for good, each keeps a place in the line and shows whoever sta
   down. Places are held by window, not by hero (`_place_of`); the bench window holds none of them
   and does not count toward them, but has its own default, cascaded on the first place
   (`_place_bench`), so the four place windows sit where they always did.
-- **The tally.** Counts stay by hero id for the session; `HERO_FIELDED` clears only the incoming
+- **The tally.** `Tally.quests(hero, size)` counts by `QuestDef.Size`; `TallyText.quest_lines` words them and
+  each skill's rank, read from `Party.skills`, in labels the window makes once.
+  Counts stay by hero id for the session; `HERO_FIELDED` clears only the incoming
   hero's last fight. `TallyWindow` rows are places too (`_row_ids`, a press opens the row's hero).
 - **The journal** writes `ARTIFACT_FOUND`, `HERO_RECRUITED` and `HERO_FIELDED`.
 

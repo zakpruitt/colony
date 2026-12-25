@@ -142,6 +142,20 @@ func _hunting_on(depth: int, stable: int) -> void:
 	e.target_depth = depth
 
 
+## The hero of [param class_id] going down, or null.
+func hero_of_class(class_id: StringName) -> Hero:
+	for hero: Hero in _sim.party.heroes:
+		if hero.class_id == class_id:
+			return hero
+	return null
+
+
+## Every skill of [param simulation]'s party at its last rank, so no goal asks for the next one.
+static func master_skills(simulation: Simulation) -> void:
+	for skill: StringName in Content.microskill_ids():
+		simulation.party.skills.train(skill, SkillRanks.RANK_AT[-1])
+
+
 ## Hero [param hero_id]'s window on [param hud] (null: the test's HUD), opened.
 func _open(hero_id: int, hud: Hud = null) -> HeroWindow:
 	var on: Hud = _hud if hud == null else hud

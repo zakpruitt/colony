@@ -238,6 +238,7 @@ func test_r2_goals_come_from_the_game() -> void:
 	# gold is there, with the price.
 	_level(hero, STRONG_LEVEL)
 	_level(strong, STRONG_LEVEL + 1)
+	master_skills(_sim)  # spec 317: no goal for a next rank
 	_sim.party.gold = 0
 	_situation(1, 1, 1)
 	assert_eq(goals.lines(), ["Reach Mossy Hollow 2"] as Array[String], "no gold, no gold goals")
@@ -461,6 +462,7 @@ func test_r5_explains_itself() -> void:
 		_situation(deepest, deepest, deepest - 1)
 		if deepest == 1:
 			_level(hero, STRONG_LEVEL)
+			master_skills(_sim)  # spec 317: no goal for a next rank
 			_past_celebration()
 		for i: int in goals.lines().size():
 			var line: String = goals.lines()[i]
@@ -578,6 +580,7 @@ func test_r7_follows_the_simulation() -> void:
 
 	# Each frame: gold arriving shows a gold goal at once.
 	_raise(STRONG_LEVEL)
+	master_skills(_sim)  # spec 317: no goal for a next rank
 	_situation(1, 1, 1)
 	assert_eq(goals.lines(), ["Reach Mossy Hollow 2"] as Array[String], "one goal")
 	_sim.party.gold = 1_000_000

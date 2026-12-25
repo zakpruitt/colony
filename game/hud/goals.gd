@@ -9,12 +9,15 @@ extends Node
 ## never the simulation's tick alone) it reads the simulation and lists the first
 ## [constant MOST] goals that apply, in this order: beating the next guardian (when its depth is
 ## within [constant GUARDIAN_WITHIN] of the deepest depth and it has never been beaten), reaching
-## the next depth, spending a hero's talent points, the microskill nearest to being learned (or,
-## once the party has passed a gate on its stage for want of one a hero will learn, that one, with
-## what it opens),
+## the next depth, spending a hero's talent points, the skill the party keeps passing quests for
+## ([method SkillGoals.missing]), the microskill nearest to being learned (or, once the party has
+## passed a gate on its stage for want of one a hero will learn, that one, with what it opens;
+## once every hero going down has learned its own, the skill nearest its next rank,
+## [method SkillGoals.next_rank]),
 ## training a hero (spending its paragon points), and buying an upgrade. The next thing to build at
 ## the Camp ([CampGoal]) stands after the depth once it can be paid for, else last. A shown goal
-## that is achieved (the guardian slain, the depth reached, the microskill learned) flashes,
+## that is achieved (the guardian slain, the depth reached, the microskill learned or its rank
+## reached) flashes,
 ## shows a tick for [constant CELEBRATE_SECONDS], writes a line in the journal and emits
 ## [signal goal_finished]; then the next goal takes its place. A goal achieved in a frame that
 ## brought old events ([method World.is_recent]: after a stall or time away) is replaced quietly.
@@ -85,6 +88,8 @@ var _on_screen: bool = true
 ## What each microskill would open, of the gates the party has passed for want of it since it
 ## arrived on its stage, as heard: the microskill's id to the words ("opens rune seals").
 var _opens: Dictionary[StringName, String] = {}
+## The goals about the skill nobody holds and the next rank.
+var _skills: SkillGoals
 ## What the goals were last read from: they are read again only when one of these changes.
 var _read_from: ShownValues = ShownValues.new()
 ## The cheapest upgrade's price at the last read, or 0: the gold is seen only as paying it or not.
@@ -122,6 +127,7 @@ func setup(
 	ladder: StageList = null
 ) -> void:
 	_simulation = simulation
+	_skills = SkillGoals.new(simulation)
 	_world = world
 	_journal = journal
 	_shop = shop
@@ -163,6 +169,8 @@ func advance(delta: float) -> void:
 		goal.flash = FLASH_SECONDS
 		goal.progress = 1.0 if goal.progress >= 0.0 else -1.0
 		goal.detail = ""
+		if not goal.met.is_empty():
+			goal.sentence = goal.met
 		celebrating[i] = goal
 		_finish(goal)
 	var shown: Array[Goal] = []
@@ -260,8 +268,8 @@ func flash(index: int) -> float:
 ## What clicking the line at [param index] does: an upgrade opens the shop, training
 ## opens the sheet of the first hero with paragon points to spend on its Talents tab, a talent
 ## point opens its hero's sheet on the Talents tab, a
-## microskill opens its hero's sheet on the Hero tab, a guardian opens the orders (or, when what the
-## party lacks is talents, a hero's Talents tab), and a depth
+## skill's goal opens its hero's sheet on the Hero tab, a guardian opens the orders (or, when what
+## the party lacks is talents, a hero's Talents tab), and a depth
 ## shows the depth ladder (closing the shop, which hides it) with that depth's rung flashing. Each
 ## panel opens as its own button opens it. A finished goal, or no goal, does nothing.
 func press(index: int) -> void:
@@ -339,7 +347,12 @@ func applicable() -> Array[Goal]:
 	var talent: Goal = _talent_goal()
 	if talent != null:
 		found.append(talent)
+	var missing: Goal = _skills.missing()
+	if missing != null:
+		found.append(missing)
 	var skill: Goal = _microskill_goal()
+	if skill == null:
+		skill = _skills.next_rank()
 	if skill != null:
 		found.append(skill)
 	var gold: int = _simulation.party.gold
@@ -683,14 +696,21 @@ func _achieved(goal: Goal) -> bool:
 		Kind.DEPTH:
 			return _simulation.expedition.travel.progress_of(goal.area).y >= goal.target
 		Kind.MICROSKILL:
-			var hero: Hero = _simulation.party.hero(goal.hero_id)
-			# One given another skill before it learned this one never learned it.
-			return hero != null and hero.level >= goal.target and goal.key == _skill_key(hero)
+			return _is_skill_gained(goal)
 		Kind.VISIT:
 			return _area_map != null and _area_map.news.visited.has(goal.area)
 		Kind.CAMP:
 			return CampGoal.is_done(_simulation, goal)
 	return false
+
+
+## True once the skill [param goal] is about is learned, or has reached the rank it asks for.
+func _is_skill_gained(goal: Goal) -> bool:
+	if goal.skill != &"":
+		return _skills.is_reached(goal)
+	var hero: Hero = _simulation.party.hero(goal.hero_id)
+	# One given another skill before it learned this one never learned it.
+	return hero != null and hero.level >= goal.target and goal.key == _skill_key(hero)
 
 
 ## True when anything the goals are read from has changed since they were last read: what the
@@ -737,6 +757,9 @@ func _read_from_changed() -> bool:
 		_read_from.see(_area_map.news.to_visit.size())
 		_read_from.see(_area_map.news.visited.size())
 	_read_from.see(_opens.size())
+	_read_from.see(_skills.changes)
+	for id: StringName in Content.microskill_ids():
+		_read_from.see(_simulation.party.skills.practice(id))
 	return _read_from.changed()
 
 
@@ -754,6 +777,7 @@ func _celebrating() -> bool:
 func _on_sim_event(event: SimEvent) -> void:
 	if _world != null and not _world.may_animate(event):
 		_stale = true
+	_skills.observe(event)
 	match event.kind:
 		SimEvent.Kind.GATE_SEALED:
 			var gate: GateDef = SidePathWords.gate_at(event.target_id)
@@ -794,12 +818,17 @@ class Goal:
 	var hint: String
 	## The journal's line once achieved.
 	var done: String = ""
-	## The depth (a guardian's or the one to reach) or the level (a microskill's) it is about.
+	## The sentence once achieved, where the one before would no longer be true; "" to keep that.
+	var met: String = ""
+	## The depth (a guardian's or the one to reach), the level (a microskill's) or the rank (a
+	## skill's) it is about.
 	var target: int = 0
 	## The area a guardian's or depth's goal is in.
 	var area: StringName = &""
 	## The workshop or great work a Camp goal is about, or &"".
 	var work: StringName = &""
+	## The skill a goal of [SkillGoals] is about, or &"".
+	var skill: StringName = &""
 	## The hero a microskill, a talent or a guardian's goal is about, or -1.
 	var hero_id: int = -1
 	## Seconds of its tick left once achieved; 0 before.
