@@ -174,57 +174,19 @@ func test_r4_the_sparks_keep_clear() -> void:
 
 
 func test_r6_one_glowcap() -> void:
-	var party := Party.new()
-	for id: StringName in Content.resource_ids():
-		party.set_resource(id, 5)
-	party.set_resource(&"glowcaps", 4)
-	assert_eq(ShopRow.needs_of_each(party, 0, 5), "Needs 1 more glowcap", "one glowcap")
-	assert_eq(ShopRow.each_short(party, 5), "1 more glowcap")
-	party.set_resource(&"glowcaps", 3)
-	assert_eq(ShopRow.needs_of_each(party, 0, 5), "Needs 2 more glowcaps", "two glowcaps")
-	party.set_resource(&"glowcaps", 5)
-	party.set_resource(&"old_bones", 4)
-	assert_eq(ShopRow.needs_of_each(party, 0, 5), "Needs 1 more old bone", "one old bone")
-	assert_eq(ShopRow.each_short(party, 5), "1 more old bone")
-	party.set_resource(&"old_bones", 5)
-	party.set_resource(&"clay", 4)
-	assert_eq(ShopRow.needs_of_each(party, 0, 5), "Needs 1 more clay", "clay stays clay")
-	party.set_resource(&"clay", 5)
-	party.set_resource(&"embers", 4)
-	assert_eq(ShopRow.needs_of_each(party, 0, 5), "Needs 1 more ember", "one ember")
-	var paid: Dictionary[StringName, int] = {&"clay": 6}
-	assert_eq(ShopRow.each_paid(5, paid), "1 clay")
-	paid = {&"glowcaps": 6, &"old_bones": 7}
-	assert_eq(ShopRow.each_paid(5, paid), "1 glowcap and 2 old bones")
-	var blades: UpgradeDef = Content.upgrade(&"sharp_blades")
-	var where: String = PlaceText.area_name(Content.area_of_resource(blades.resource))
-	var one: String = ResourceIcon.named(blades.resource, 1)
-	assert_eq(
-		ShopRow.needs_for(blades, 0, 1), "Needs 1 more %s, from %s" % [one, where], "one, named"
-	)
+	var one: Dictionary[StringName, int] = {&"glowcaps": 1}
+	assert_eq(PriceWords.needs(one, 0), "Needs 1 more glowcap.", "one glowcap")
+	assert_eq(PriceWords.needs({&"glowcaps": 2}, 0), "Needs 2 more glowcaps.", "two glowcaps")
+	assert_eq(PriceWords.needs({&"old_bones": 1}, 0), "Needs 1 more old bone.", "one old bone")
+	assert_eq(PriceWords.needs({&"clay": 1}, 0), "Needs 1 more clay.", "clay stays clay")
+	assert_eq(PriceWords.needs({&"embers": 1}, 0), "Needs 1 more ember.", "one ember")
 	assert_eq(ResourceIcon.named(&"glowcaps", 1), "glowcap")
 	assert_eq(ResourceIcon.named(&"glowcaps", 0), "glowcaps", "none is many")
 	assert_eq(ResourceIcon.named(&"old_bones", 1, true), "Old bone", "capitalised")
 	assert_eq(ResourceIcon.named(&"clay", 1), "clay")
 	assert_eq(ResourceIcon.named(&"clay", 2), "clay")
 	# A swap's words: one short, paid one.
-	var each: Party = Party.new()
-	for id: StringName in Content.resource_ids():
-		each.set_resource(id, 9)
-	each.set_resource(&"old_bones", 4)
-	var swapped: Dictionary[StringName, int] = {&"embers": 6}
-	assert_eq(
-		ShopRow.swap_of_each(each, 5, swapped),
-		"Trades 1 ember for 1 old bone",
-		"a swap's one, in the Colony row's narrower room"
-	)
-	var bones: UpgradeDef = Content.upgrade(&"sharp_blades")
-	var paying: Dictionary[StringName, int] = {&"embers": 1}
-	assert_eq(
-		ShopRow.swap_for(bones, 1, paying),
-		"Trades 1 ember for the 1 old bone it lacks",
-		"and the card's"
-	)
+	assert_eq(PriceWords.trades({&"embers": 1}, one), "Trades 1 ember for 1 glowcap.", "a swap's")
 	# The tally's cache line and the map's held count.
 	var tally := SidePathTally.new()
 	tally._resources = {&"mossy_hollow": {&"glowcaps": 1}}

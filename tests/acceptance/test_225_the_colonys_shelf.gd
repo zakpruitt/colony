@@ -346,26 +346,27 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	await _frames()
 	assert_true(banner.is_visible_in_tree(), "the Buildings tab shows War Banner")
 	assert_false(blades.is_visible_in_tree(), "and not the Camp's")
-	assert_eq(banner.buy_button.text, "4,000 + 1", "the price's words, after the coin")
+	assert_eq(banner.buy_button.text, "4,000", "the gold, after the coin")
 	var ids: Array[StringName] = Content.resource_ids()
-	assert_eq(banner.buy_button.each, ids, "then every resource, by its icon")
-	assert_eq(banner.buy_button.each_drawn.size(), ids.size(), "each one drawn")
-	var words: Rect2 = banner.buy_button.name_rect()
-	assert_lt(words.end.x, banner.buy_button.each_drawn[0].position.x, "after the words")
+	var asked: Array[PricePart] = banner.buy_button.parts
+	assert_eq(asked.map(func(p: PricePart) -> StringName: return p.id), ids, "then every resource")
+	assert_eq(banner.buy_button.inks_drawn.size(), ids.size(), "each one drawn")
 	assert_true(banner.buy_button.is_visible_in_tree(), "on its button")
 	assert_true(banner.buy_button.offers, "which offers")
 	assert_eq(banner.modulate.a, 1.0, "an open row is not dim")
 	assert_false(colony_rampart.buy_button.is_visible_in_tree(), "a closed row shows no price")
-	assert_true(colony_rampart.needs_label.is_visible_in_tree(), "and says when it opens")
-	assert_eq(colony_rampart.needs_label.text, "Opens when the Clay Colossus falls", "its guardian")
+	assert_true(colony_rampart.opens_label.is_visible_in_tree(), "and says when it opens")
+	assert_eq(colony_rampart.opens_label.text, "Opens when the Clay Colossus falls", "its guardian")
 	assert_lt(colony_rampart.modulate.a, 1.0, "dim")
-	assert_eq(_shop_row(LORE).needs_label.text, "Opens when the Bone Lord falls", "Deep Lore's")
+	assert_eq(_shop_row(LORE).opens_label.text, "Opens when the Bone Lord falls", "Deep Lore's")
 	# Short of gold, with a swap that covers the glowcaps: only the gold is missing.
 	sim.party.gold = 3_000
 	sim.party.set_resource(GLOWCAPS, 0)
 	sim.party.set_resource(EMBERS, 100)
 	shop.advance(0.0)
-	assert_eq(banner.needs_label.text, "", "not the glowcaps")
+	var glowcaps_at: int = ids.find(GLOWCAPS)
+	var glowcaps: PricePart = banner.buy_button.parts[glowcaps_at]
+	assert_eq(glowcaps.state, PricePart.State.COVERED, "not the glowcaps")
 	var held: int = banner.buy_button.saved
 	assert_gt(held, 0, "the gold held, on its button")
 	assert_string_contains(banner.card(sim).body, "Needs 1,000 more gold.")
@@ -374,18 +375,12 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	assert_gt(banner.buy_button.saved, held, "fills as the gold comes")
 	sim.party.set_resource(EMBERS, 2)
 	shop.advance(0.0)
-	assert_eq(banner.needs_label.text, "Needs 1 more glowcap", "uncovered: the resource")
 	await _frames()
 	var price: PriceButton = banner.buy_button
-	var short_at: int = ids.find(GLOWCAPS)
-	assert_true(price.lacking[short_at], "the button knows the glowcaps are short")
-	assert_eq(price.marks_drawn.size(), 1, "and marks that one alone")
-	var marked: Rect2 = price.each_drawn[short_at]
-	assert_between(price.marks_drawn[0].get_center().x, marked.position.x, marked.end.x, "under it")
-	assert_gt(price.marks_drawn[0].position.y, marked.end.y, "below its icon")
+	assert_eq(price.parts[glowcaps_at].words, "0/1", "uncovered: the glowcaps short")
 	for i: int in ids.size():
-		var tint: Color = Color.WHITE if i == short_at else UiButton.ICON_OFF
-		assert_eq(price.each_tints[i], tint, "%s: the short one whole, the rest dim" % ids[i])
+		var tint: Color = Color.WHITE if i == glowcaps_at else UiButton.ICON_OFF
+		assert_eq(price.tints_drawn[i], tint, "%s: the short one whole, the rest dim" % ids[i])
 	sim.party.set_resource(GLOWCAPS, 2)
 	sim.party.gold = 4_000
 	shop.advance(0.0)

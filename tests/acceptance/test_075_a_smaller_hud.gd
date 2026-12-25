@@ -246,7 +246,7 @@ func test_r5_a_closed_window_does_no_work() -> void:
 		assert_false(hud.hero_windows.is_open(), "%s: every hero window closed" % what)
 		# Busy frames: the party earns, heals, levels and gathers, and only the windows advance.
 		var row: ShopRow = hud.shop.rows[0]
-		var needs: String = row.needs_label.text
+		var price: String = row.buy_button.text
 		assert_true(row.buy_button.disabled, "%s: nothing affordable at first" % what)
 		var changes: int = WindowText.changes
 		for i: int in WATCHED_FRAMES:
@@ -261,7 +261,7 @@ func test_r5_a_closed_window_does_no_work() -> void:
 			hud.hero_windows.advance(STEP)
 		assert_eq(WindowText.changes - changes, 0, "%s: closed windows set nothing" % what)
 		assert_true(row.buy_button.disabled, "%s: a closed shop's card is left alone" % what)
-		assert_eq(row.needs_label.text, needs, "%s: its words too" % what)
+		assert_eq(row.buy_button.text, price, "%s: its words too" % what)
 		# Opened, each shows what is true now.
 		main.ui.windows.open_window(ShopWindow.ID)
 		var gold: int = sim.upgrades.cost(row.id)
