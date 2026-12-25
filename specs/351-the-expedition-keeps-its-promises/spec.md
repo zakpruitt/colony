@@ -1,9 +1,9 @@
 # 351 — The expedition keeps its promises
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 025, 093, 310, 348, 358
-- **Pull request:** —
+- **Pull request:** [#363](https://github.com/zakpruitt/colony/pull/363)
 
 ## Intent
 
