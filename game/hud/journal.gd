@@ -400,7 +400,7 @@ func _sentence(event: SimEvent) -> String:
 			sentence = "%s is now stable" % _place(event.amount)
 		SimEvent.Kind.AREA_CHANGED:
 			# Each area has its own furthest stage.
-			var arrived: StringName = _area_at(event.amount)
+			var arrived: StringName = AreaNews.area_at(event.amount)
 			_deepest_in[_area] = _deepest
 			_area = arrived
 			# The party arrives no deeper than it has been (stage 1 of a new area), so the
@@ -409,7 +409,7 @@ func _sentence(event: SimEvent) -> String:
 			_deepest = maxi(been, 1)
 			sentence = "Arrived in %s" % PlaceText.area_name(arrived)
 		SimEvent.Kind.AREA_OPENED:
-			sentence = "%s is open" % PlaceText.area_name(_area_at(event.amount))
+			sentence = "%s is open" % PlaceText.area_name(AreaNews.area_at(event.amount))
 		SimEvent.Kind.LEVEL_UP:
 			var hero: Hero = _simulation.party.hero(event.target_id)
 			if _quiet_on_bench(hero, event):
@@ -463,7 +463,7 @@ func _sentence(event: SimEvent) -> String:
 		SimEvent.Kind.ARTIFACT_FOUND, SimEvent.Kind.HERO_RECRUITED, SimEvent.Kind.HERO_FIELDED:
 			sentence = _roster_sentence(event)
 		SimEvent.Kind.MASTERY_GAINED:
-			var mastered: StringName = _area_at(event.target_id)
+			var mastered: StringName = AreaNews.area_at(event.target_id)
 			sentence = mastery_line(mastered, event.amount) if mastered != &"" else ""
 		SimEvent.Kind.PET_FOUND:
 			var pet: StringName = PetsTab.pet_of(event)
@@ -736,9 +736,3 @@ func _guardian(stage: int) -> String:
 ## [param stage] of the area the events are in, as the screen names it.
 func _place(stage: int) -> String:
 	return PlaceText.of(_area, stage)
-
-
-## The area at [param index] in [method Content.area_ids], or &"".
-static func _area_at(index: int) -> StringName:
-	var ids: Array[StringName] = Content.area_ids()
-	return ids[index] if index >= 0 and index < ids.size() else &""

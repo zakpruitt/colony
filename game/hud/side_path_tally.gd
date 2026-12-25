@@ -34,9 +34,9 @@ func observe(event: SimEvent) -> void:
 			changes += 1
 	match event.kind:
 		SimEvent.Kind.AREA_CHANGED:
-			var ids: Array[StringName] = Content.area_ids()
-			if event.amount >= 0 and event.amount < ids.size():
-				area = ids[event.amount]
+			var entered: StringName = AreaNews.area_at(event.amount)
+			if not entered.is_empty():
+				area = entered
 		SimEvent.Kind.GATE_OPENED:
 			_add(area, Count.GATES, 1)
 		SimEvent.Kind.CACHE_OPENED:

@@ -311,11 +311,6 @@ func _colour_count(id: StringName) -> void:
 	WindowText.set_colour(labels[id], UiColours.FAINT if faint else UiColours.BONE)
 
 
-## The middle of resource [param id]'s icon, in this purse's canvas: where its drops fly to.
-func target(id: StringName) -> Vector2:
-	return icons[id].get_global_rect().get_center()
-
-
 func _on_landed(index: int) -> void:
 	var ids: Array[StringName] = Content.resource_ids()
 	if index >= 0 and index < ids.size():

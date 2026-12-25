@@ -63,9 +63,9 @@ func _on_sim_event(event: SimEvent) -> void:
 		_announce_slain()
 	match event.kind:
 		SimEvent.Kind.AREA_CHANGED:
-			var ids: Array[StringName] = Content.area_ids()
-			if event.amount >= 0 and event.amount < ids.size():
-				_area = ids[event.amount]
+			var entered: StringName = AreaNews.area_at(event.amount)
+			if not entered.is_empty():
+				_area = entered
 				_safe = _simulation.expedition.travel.progress_of(_area).x
 		SimEvent.Kind.GUARDIAN_SLAIN:
 			_on_slain(event)
@@ -171,10 +171,9 @@ func _on_slain(event: SimEvent) -> void:
 
 ## An area opened: told on the waiting guardian's banner, or with no such banner on its own.
 func _on_opened(event: SimEvent) -> void:
-	var ids: Array[StringName] = Content.area_ids()
-	if event.amount < 0 or event.amount >= ids.size():
+	var area: StringName = AreaNews.area_at(event.amount)
+	if area.is_empty():
 		return
-	var area: StringName = ids[event.amount]
 	if _slain != null:
 		_opened.append(area)
 		return
