@@ -4,10 +4,11 @@ extends Node
 ## ([QuestPayout]) under words in the reward's colour, a fine one's saying what it paid and a grand
 ## one's named large on the screen; dust at a stuck door's foot at each shove, a miss's muted "Needs
 ## <microskill>" rising from the prop, a sprung trap's bone "Sprung!" with a shake and every hero
-## flashing, "Learned <microskill>" over a hero, and "QUEST!" popping over each hero who takes on
-## a quest or opens a gate; and of side paths: "Needs a <microskill>"
-## rising from a gate nobody can open, and a cache bursting into sparks as it opens. The coins and
-## XP of a reward come from their own events, through [CombatEffects].
+## flashing, "Learned <microskill>" over a hero, "<microskill>: <rank>" over the hero whose work
+## reached the rank, and "QUEST!" popping over each hero who takes on a quest or opens a gate; and
+## of side paths: "Needs a <microskill>" rising from a gate nobody can open, and a cache
+## bursting into sparks as it opens. The coins and XP of a reward come from their own events,
+## through [CombatEffects].
 ##
 ## [CombatEffects] makes it. It listens to [signal World.sim_event] and makes its words and
 ## particles through the world's [FxPool], at most [constant MAX_PARTICLES] particles at once.
@@ -139,6 +140,7 @@ func setup(world: World, simulation: Simulation) -> void:
 			SimEvent.Kind.QUEST_DONE,
 			SimEvent.Kind.QUEST_MISSED,
 			SimEvent.Kind.MICROSKILL_LEARNED,
+			SimEvent.Kind.SKILL_RANKED,
 			SimEvent.Kind.GATE_SEALED,
 			SimEvent.Kind.CACHE_OPENED
 		]
@@ -209,7 +211,9 @@ func _on_sim_event(event: SimEvent) -> void:
 			else:
 				_missed(_quest(event.target_id), event.amount)
 		SimEvent.Kind.MICROSKILL_LEARNED:
-			after_find(_learned.bind(event.source_id, event.target_id))
+			after_find(_lesson.bind(event.source_id, event.target_id, "Learned %s"))
+		SimEvent.Kind.SKILL_RANKED:
+			after_find(_ranked.bind(event.source_id, event.target_id, event.amount))
 		SimEvent.Kind.GATE_SEALED:
 			_sealed(event.target_id, event.amount)
 		SimEvent.Kind.CACHE_OPENED:
@@ -360,14 +364,21 @@ func _sprung(quest: StringName) -> void:
 			sprite.play_hit()
 
 
-func _learned(hero_id: int, skill_index: int) -> void:
+## The party reached [param rank] in a skill by work hero [param hero_id] led: said clear of the
+## words of the quest just done too, which rise beside that hero.
+func _ranked(hero_id: int, skill_index: int, rank: int) -> void:
+	var said: String = "%s: " + RankWords.name_of(rank)
+	_lesson(hero_id, skill_index, said, _world.fx.nodes(&"quest_text"))
+
+
+## [param said], with the name of the skill at [param skill_index] put in it, over hero
+## [param hero_id]: clear of every word over a hero, and of each of [param also].
+func _lesson(hero_id: int, skill_index: int, said: String, also: Array[Node2D] = []) -> void:
 	var skills: Array[StringName] = Content.microskill_ids()
 	if skill_index < 0 or skill_index >= skills.size() or _world.character(hero_id) == null:
 		return
-	var skill: MicroskillDef = Content.microskill(skills[skill_index])
-	var text: FxText = _words(
-		"Learned %s" % skill.display_name, LEARNED_COLOUR, LEARNED_SCALE, LEARNED_LIFE, Vector2.ZERO
-	)
+	var words: String = said % Content.microskill(skills[skill_index]).display_name
+	var text: FxText = _words(words, LEARNED_COLOUR, LEARNED_SCALE, LEARNED_LIFE, Vector2.ZERO)
 	text.velocity = Vector2(0, -4)
 	text.z_index = 2
 	text.follow_id = hero_id
@@ -380,6 +391,7 @@ func _learned(hero_id: int, skill_index: int) -> void:
 	if _world.fx.count(CALLOUT_BUDGET) > 0:
 		callouts = _world.fx.nodes(CALLOUT_BUDGET)
 		_stack(text, callouts)
+	callouts.append_array(also)
 	LoopBeats.clear_of_words(text, _world, callouts)
 
 

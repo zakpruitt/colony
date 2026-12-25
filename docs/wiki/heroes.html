@@ -140,23 +140,23 @@ new hero holds its class's <strong>natural</strong> one:</p>
 holds at its class's level, and past that level has the new one at once. A hero working in its class's
 natural skill is quicker: alone it does a quest or opens a gate in four fifths of the time. To choose, open
 the hero's window and click one of the five skills on its Hero tab.</p>
-<p><strong>Skills grow with use.</strong> Each skill has a <strong>rank</strong>, from 1 to 5, and the whole party
+<p id="skill-ranks"><strong>Skills grow with use.</strong> Each skill has a <strong>rank</strong>, from 1 to 5, and the whole party
 shares it: it belongs to the skill, so giving the skill to another hero loses nothing. Using a skill is
 <strong>practice</strong>. A plain quest done with it gives 1, a fine one 2, a grand one 4, and a gate opened
 gives 1. A quest walked past, a trap sprung and a gate left shut give none.</p>
 <div class="table-wrap"><table class="num">
   <tr><th>Rank</th><th>Practice it needs</th><th>Its quests pay</th><th>A hero alone works its quests, natural / not</th></tr>
-  <tr><td>1</td><td>0</td><td>1 times</td><td>1.25 / 1 times as fast</td></tr>
-  <tr><td>2</td><td>10</td><td>1.15 times</td><td>1.4 / 1.15</td></tr>
-  <tr><td>3</td><td>40</td><td>1.3 times</td><td>1.55 / 1.3</td></tr>
-  <tr><td>4</td><td>110</td><td>1.45 times</td><td>1.7 / 1.45</td></tr>
-  <tr><td>5</td><td>250</td><td>1.6 times</td><td>1.85 / 1.6</td></tr>
+  <tr><td>1, Novice</td><td>0</td><td>1 times</td><td>1.25 / 1 times as fast</td></tr>
+  <tr><td>2, Apprentice</td><td>10</td><td>1.15 times</td><td>1.4 / 1.15</td></tr>
+  <tr><td>3, Adept</td><td>40</td><td>1.3 times</td><td>1.55 / 1.3</td></tr>
+  <tr><td>4, Expert</td><td>110</td><td>1.45 times</td><td>1.7 / 1.45</td></tr>
+  <tr><td>5, Master</td><td>250</td><td>1.6 times</td><td>1.85 / 1.6</td></tr>
 </table></div>
 <p>The pay is the quest's gold or XP, on top of its size; what a gate's cache holds does not grow. Gates open
 quicker as well: at rank 5 a natural opens one twice as fast as an unpractised hero whose skill it is not. The
-job that reaches a rank is itself done at the rank before. The journal says when one is reached (<em>Lockpicker is
-now rank 3</em>), and practice is kept in the save. In the headless runs a skill reaches rank 2 after about
-half an hour, rank 3 at two hours, rank 4 at five and rank 5 at ten to fifteen.</p>
+job that reaches a rank is itself done at the rank before. When one is reached, gold words
+rise over the hero who led the work (<code>Lockpicker: Adept</code>) and the journal says so (<em>Lockpicker is
+now rank 3</em>); practice is kept in the save. In the headless runs a skill reaches rank 2 after about half an hour, rank 3 at two hours, rank 4 at five and rank 5 at ten to fifteen.</p>
 <p>Each class below: its sprite, its numbers, how it plays, and its four abilities with all twenty
 augments. <em>When</em> gives an ability's cooldown (counted from when it lands), its wind-up, whom it
 aims at and how far it reaches. Every picture beside an ability is the one the game shows on its node
@@ -714,9 +714,10 @@ dark, so even an empty one reads as a line, or <code>Level 100, the last</code> 
 is at the last level. The open tab has a bright underline. <kbd>Q</kbd> and
 <kbd>E</kbd> change the front window's tab (each tab's tooltip says so, and the close button's says
 <kbd>Tab</kbd> opens the next hero). A gold tag on the Talents tab counts the points to spend, and one on
-the Hero tab the skills learned since the Hero tab was last open.</p>
+the Hero tab the skills learned since the Hero tab was last open. The tag on the hero's frame counts both, and
+each rank a skill reached in work this hero led, until you open its Hero tab.</p>
 <h3>Hero</h3>
-<figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/hero_window.png" width="1280" height="720" aria-label="The Knight under its stats, with the five skills, Strongarm lit, and four abilities on the right; the mouse rests on Skyfall and the Knight leaps."><source src="clips/hero_window.mp4" type="video/mp4"></video><figcaption>The mouse rests on Skyfall and the Knight leaps. It has four of the five augments for Cinder Cleave and all five for the other three.</figcaption></figure>
+<figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/hero_window.png" width="1280" height="720" aria-label="The Knight under its stats, with the five skills and their rank pips, Strongarm lit, and four abilities on the right; the mouse rests on Skyfall and the Knight leaps."><source src="clips/hero_window.mp4" type="video/mp4"></video><figcaption>The mouse rests on Skyfall and the Knight leaps. It has four of the five augments for Cinder Cleave and all five for the other three.</figcaption></figure>
 <p><strong>Stats.</strong> Both columns start on one line under their headings. Follow the dots
 from Health, Damage, Armor, Attack speed, Crit chance and Range to their values. Heroes with healing
 power also show Healing. Gold text beside a number tells you what raised it and by how much; when the
@@ -725,14 +726,18 @@ framed, moonlit scene that runs down to the foot of the page. It is the hero its
 blinking as it does at rest in the labyrinth, in whatever its class wears. Where the scene is low, as with
 960 by 540 of room, a hero with a high leap or a tall hat stands a size smaller, so no move is cut off.</p>
 <p><strong>Skills.</strong> All five microskills stand in a row. The one the hero holds is bright and
-framed in the class's colour; a small diamond marks the class's natural one. Click another and the hero
+framed in the class's colour; a small diamond marks the class's natural one. The five pips under each
+picture are the party's rank in that skill, gold for each rank reached. Click another and the hero
 has it from then on, at any time, even in a fight, and for nothing; the picture pops as it takes. Under the
-row is the held skill: its name in bold, what it does, the quests and the gate it answers, and how
+row is the held skill: its name in bold with its rank (<code>Adept</code>), what it does, a bar of the practice
+from this rank to the next (<code>7 / 30</code>, or full and <code>Master</code>), what the rank gives
+(<code>Rank 3: 30% quicker, pays 30% more</code>), the quests and the gate it answers, and how
 the hero stands with it (<code>Natural to the Knight: a quarter quicker</code>, or which skill is natural
 to it). A hero too young to use it shows it dimmed, with <code>From level 3</code>. The gold line at the end,
 <code>Nobody carries: Trapspotter</code>, names every skill none of the heroes going down holds. Four heroes
-can never carry all five, so there is always one to go without. Point at a skill to read what it does
-and who holds it. Learning one gets a banner. See <a href="levels.html#skills">Levels and skills</a>.</p>
+can never carry all five, so there is always one to go without. Point at a skill to read what it does,
+who holds it, how much more practice its next rank wants and what that rank will give.
+Learning one gets a banner. See <a href="levels.html#skills">Levels and skills</a>.</p>
 <p><strong>Abilities.</strong> Straight under the skills, each of the four ability pictures has five
 marks. Each lit mark counts one learned augment. Beside each picture are the ability's name, how often
 it comes and, where the window has the room, what it does. In a tall window they
@@ -1006,7 +1011,9 @@ beyond these eight; skins for the six classes that have none yet.</p></div>
     <li>237 What a look costs</li>
     <li>306 An ability you can watch</li>
     <li>310 A skill each, chosen</li>
+    <li>312 Skills that grow</li>
     <li>313 Choosing a skill</li>
+    <li>315 A rank you can see</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="combat.html">&larr; Combat</a><a href="levels.html">Levels and skills &rarr;</a></nav>

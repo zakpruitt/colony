@@ -2,9 +2,10 @@ class_name HeroSkillsTab
 extends Control
 ## The Hero page's Skills section ([HeroPage]): the five skills in a row ([HeroSkillRow]), where
 ## a click gives the hero another; under it a [HeroSkillsTab.Card] for the one it holds, which
-## says what it does, what it answers and how the hero stands with it; and last the skills
-## nobody going down holds. Everything is read from the simulation at each [method refresh], so a
-## skill chosen in another window shows here too. The section is as tall whichever skill is held.
+## says what it does, the party's rank and practice at it ([SkillRanks]), what it answers and
+## how the hero stands with it; and last the skills nobody going down holds. Everything is read
+## from the simulation at each [method refresh], so a skill chosen in another window shows here
+## too. The section is as tall whichever skill is held.
 
 ## UI pixels between the row and the card, and between the card and the last line.
 const ROW_GAP: float = 6.0
@@ -34,6 +35,8 @@ var _answers: Dictionary[StringName, String] = {}
 ## a tooltip is asked for every frame it shows.
 var _tips: Array[UiTip.Card] = []
 var _held_by: int = -1
+## One number for the party's practice at every skill, as last shown; -1 before the first time.
+var _practised: int = -1
 
 
 ## The section of hero [param hero_id], [param width] UI pixels wide; [param tips] gives the
@@ -77,6 +80,15 @@ func refresh(delta: float = 0.0) -> void:
 	if card.skill.id != hero.skill:
 		card.show_skill(Content.microskill(hero.skill))
 	card.show_learned(hero.level >= card.level)
+	var skills: SkillRanks = _simulation.party.skills
+	card.show_practice(skills)
+	var practised: int = 0
+	for id: StringName in _ids:
+		practised = practised * 1009 + skills.practice(id)
+	if practised != _practised:
+		_practised = practised
+		row.show_ranks(skills)
+		_tips.fill(null)
 	var carried: int = 0
 	var held_by: int = _ids.find(hero.skill)
 	for each: Hero in _simulation.party.heroes:
@@ -149,7 +161,8 @@ func _nobody_words() -> String:
 	return "Nobody carries: " + ", ".join(missing) if not missing.is_empty() else ""
 
 
-## The card shown over slot [param i], worded again only once who holds what has changed.
+## The card shown over slot [param i], worded again only once who holds what, or the party's
+## practice, has changed.
 func _tip(i: int) -> UiTip.Card:
 	if _tips[i] == null:
 		_tips[i] = _tip_words(Content.microskill(_ids[i]))
@@ -160,7 +173,7 @@ func _tip_words(skill: MicroskillDef) -> UiTip.Card:
 	var card := UiTip.Card.new()
 	card.picture_id = skill.id
 	card.title = skill.display_name
-	card.kind = skill.description + "."
+	card.kind = "%s.\n%s" % [skill.description, _rank_words(skill.id)]
 	card.body = _answers[skill.id]
 	var holders: PackedStringArray = []
 	for each: Hero in _simulation.party.heroes:
@@ -181,15 +194,40 @@ func _tip_words(skill: MicroskillDef) -> UiTip.Card:
 	return card
 
 
-## The held skill's card: its name in bold with what it does after it, the level it is learned at
-## while it is still to come ([code]From level 3[/code]), what it answers, and how the hero
-## stands with it. All but the level is [constant DIM] while it is to come. It leaves room for the
-## longest answers of any skill.
+## The party's rank at skill [param id] as a slot's tip tells it: its name, and the practice the
+## next still wants with what that one will give.
+func _rank_words(id: StringName) -> String:
+	var skills: SkillRanks = _simulation.party.skills
+	var rank: int = skills.rank(id)
+	var named: String = "Rank %d, %s" % [rank, RankWords.name_of(rank)]
+	if rank >= SkillRanks.TOP:
+		return named + ", the last"
+	var left: int = skills.next_at(id) - skills.practice(id)
+	return (
+		"%s\n%d more practice for %s:\n%s"
+		% [named, left, RankWords.name_of(rank + 1), RankWords.gives(rank + 1)]
+	)
+
+
+## The held skill's card. On its first line its name in bold, a dot, the party's rank at it, what
+## it does, and the level it is learned at while it is still to come ([code]From level 3[/code]);
+## then a bar of the practice from this rank to the next with its count and what the rank gives;
+## what it answers; and how the hero stands with it. All but the level is
+## [constant DIM] while it is to come. It leaves room for the longest answers of any skill.
 class Card:
 	extends Control
 
 	## UI pixels between the name and what the skill does.
 	const NAME_GAP: float = 8.0
+	## The dot between the name and the rank, and the pixels either side of it.
+	const DOT: Vector2 = Vector2(2, 2)
+	const DOT_GAP: float = 4.0
+	## The practice's bar, and the pixels between it, its count and what the rank gives.
+	const BAR: Vector2 = Vector2(72, 6)
+	const BAR_GAP: float = 6.0
+	const GIVES_GAP: float = 10.0
+	## What the first rank says in place of what it gives.
+	const FIRST_WORDS: String = "Grows with every quest and gate"
 
 	## The microskill shown, and the level the hero learns it at.
 	var skill: MicroskillDef
@@ -198,6 +236,14 @@ class Card:
 	var learned: bool = false
 	var name_label: Label
 	var text_label: Label
+	## The rank's name, after the skill's ([code]Adept[/code]).
+	var rank_label: Label = WindowText.label("Rank", "", UiColours.SOFT)
+	## The practice from this rank to the next, and its count ([code]7 / 30[/code]) or, full,
+	## [code]Master[/code].
+	var bar: UiBar = UiBar.new(UiColours.GOLD)
+	var count_label: Label = WindowText.label("Count", "", UiColours.SOFT)
+	## What the rank gives now.
+	var gives_label: Label = WindowText.label("Gives", "", UiColours.SOFT)
 	## [code]From level 3[/code], while the microskill is still to come.
 	var level_label: Label
 	var answers_label: Label
@@ -208,6 +254,10 @@ class Card:
 	## What each skill answers, wrapped to the card, and the most lines any takes.
 	var _answers: Dictionary[StringName, String] = {}
 	var _most_lines: int = 0
+	## The practice last shown; -1 before the first time and after a change of skill.
+	var _practice: int = -1
+	## The room kept for the widest count, so what the rank gives stands still as it grows.
+	var _count_room: float = 0.0
 
 	## The card of [param shown] for a hero of [param def], [param width] UI pixels wide;
 	## [param answers] says what each skill answers.
@@ -233,11 +283,25 @@ class Card:
 		stand_label = WindowText.label("Stand", "", UiColours.SOFT)
 		for label: Label in [name_label, text_label, level_label, answers_label, stand_label]:
 			add_child(label)
+		for part: Control in [rank_label, bar, count_label, gives_label]:
+			add_child(part)
+		bar.size = BAR
+		var from: int = 0
+		for at: int in SkillRanks.RANK_AT:
+			var widest: String = "%d / %d" % [at - from, at - from]
+			_count_room = maxf(_count_room, UiText.width(widest))
+			from = at
 		show_skill(shown)
+
+	## The dot between the skill's name and the rank's, in the card's pixels.
+	func dot() -> Rect2:
+		var at: float = ceilf(WindowText.ink(name_label)) + DOT_GAP
+		return Rect2(Vector2(at, floorf((UiText.LINE_HEIGHT - DOT.y) / 2.0)), DOT)
 
 	## Makes this the card of [param shown], and leaves whether it is learned alone.
 	func show_skill(shown: MicroskillDef) -> void:
 		skill = shown
+		_practice = -1
 		WindowText.set_text(name_label, shown.display_name)
 		WindowText.set_text(text_label, shown.description + ".")
 		WindowText.set_text(answers_label, _answers[shown.id])
@@ -251,6 +315,25 @@ class Card:
 		WindowText.set_text(stand_label, stand)
 		_lay()
 
+	## Shows the party's rank and practice at the skill in [param skills].
+	func show_practice(skills: SkillRanks) -> void:
+		var now: int = skills.practice(skill.id)
+		if now == _practice:
+			return
+		_practice = now
+		var rank: int = skills.rank(skill.id)
+		var come: Vector2i = RankWords.progress(skills, skill.id)
+		WindowText.set_text(rank_label, RankWords.name_of(rank))
+		if come.y > 0:
+			bar.fraction = float(come.x) / come.y
+			WindowText.set_text(count_label, "%d / %d" % [come.x, come.y])
+		else:
+			bar.fraction = 1.0
+			WindowText.set_text(count_label, RankWords.name_of(rank))
+		var said: String = "Rank %d: %s" % [rank, RankWords.gives(rank)]
+		WindowText.set_text(gives_label, said if rank > 1 else FIRST_WORDS)
+		_lay()
+
 	## Shows the card as learned or to come.
 	func show_learned(has: bool) -> void:
 		if has == learned:
@@ -260,13 +343,28 @@ class Card:
 
 	## Lays the lines out one under another, in the colours of a skill learned or to come.
 	func _lay() -> void:
-		text_label.position.x = ceilf(WindowText.ink(name_label)) + NAME_GAP
+		rank_label.position.x = dot().end.x + DOT_GAP
+		text_label.position.x = _after(rank_label) + NAME_GAP
 		level_label.visible = not learned
-		level_label.position.y = UiText.LINE_HEIGHT
-		answers_label.position.y = UiText.LINE_HEIGHT * (1 if learned else 2)
+		level_label.position.x = _after(text_label) + NAME_GAP
+		var line: float = UiText.LINE_HEIGHT
+		bar.position = Vector2(0, line + floorf((line - BAR.y) / 2.0))
+		count_label.position = Vector2(BAR.x + BAR_GAP, line)
+		gives_label.position = Vector2(count_label.position.x + _count_room + GIVES_GAP, line)
+		answers_label.position.y = line * 2
 		stand_label.position.y = answers_label.position.y + answers_label.size.y
 		size.y = answers_label.position.y + (_most_lines + 1) * UiText.LINE_HEIGHT
 		WindowText.set_colour(name_label, UiColours.BONE if learned else DIM)
 		WindowText.set_colour(text_label, UiColours.BONE if learned else DIM)
 		WindowText.set_colour(answers_label, UiColours.SOFT if learned else DIM)
-		WindowText.set_colour(stand_label, UiColours.SOFT if learned else DIM)
+		for label: Label in [rank_label, count_label, gives_label, stand_label] as Array[Label]:
+			WindowText.set_colour(label, UiColours.SOFT if learned else DIM)
+		bar.fill = UiColours.GOLD if learned else DIM
+		queue_redraw()
+
+	## Where [param label]'s ink ends, in the card's pixels.
+	static func _after(label: Label) -> float:
+		return label.position.x + ceilf(WindowText.ink(label))
+
+	func _draw() -> void:
+		draw_rect(dot(), UiColours.colour(UiColours.SOFT if learned else DIM))
