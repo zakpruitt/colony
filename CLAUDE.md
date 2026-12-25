@@ -103,7 +103,7 @@ its guide whole, and those sections of `docs/architecture.md` (162 KB: go by its
 | What | Command |
 |---|---|
 | Everything CI runs | `python tools/dev.py check` |
-| Some steps | `python tools/dev.py check --only=compile,tests` or `--skip=tests` (steps: `format`, `boundary`, `harness`, `art`, `compile`, `tools`, `tests`, `data`, `boot`) |
+| Some steps | `python tools/dev.py check --only=compile,tests` or `--skip=tests` (steps: `format`, `boundary`, `harness`, `art`, `compile`, `tools`, `tests`, `data`, `boot`); `--only=tools --shard=I/N`: one of N parts of the tool tests that start Godot |
 | Tests only | `python tools/dev.py test [--only=<part of a script name>] [--shard=I/N] [--jobs=N] [--times]` (`--jobs`: how many Godot processes share the scripts; left out, a number from the cores and free memory, as in `check`. `--times`: the slowest 30 scripts and tests after the run) |
 | Format in place | `python tools/dev.py format` (on Windows it has written CRLF into the files it touched: check `git diff --stat` and turn them back to LF before committing) |
 | Rebuild the import cache (new worktree, new asset, new `class_name`) | `python tools/dev.py import` |

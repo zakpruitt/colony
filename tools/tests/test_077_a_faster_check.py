@@ -1,6 +1,6 @@
 """Acceptance tests for spec 077 (a faster check that holds the standards).
 
-R2 is shown by the pull request's own green jobs; R8 and R9 by the reviewer.
+R2, the workflow's jobs, is tested in test_327_a_check_that_takes_minutes.py; R8 and R9 by the reviewer.
 
 Run: python -m unittest discover tools/tests   (the `art` check step runs it too)
 """
@@ -12,7 +12,6 @@ import contextlib
 import io
 import json
 import os
-import re
 import subprocess
 import sys
 import tempfile
@@ -127,28 +126,6 @@ class ShardRuns(unittest.TestCase):
         summary, calls = self.run_tests(Path(script).name, (2, 4))
         self.assertEqual(calls, [], "no Godot for an empty shard")
         self.assertIn("other shards", summary)
-
-
-class Workflow(unittest.TestCase):
-    def test_r2_ci_runs_every_step(self) -> None:
-        workflow = (ROOT / ".github" / "workflows" / "check.yml").read_text(encoding="utf-8")
-        self.assertIn("python tools/dev.py check ${{ matrix.part.steps }}\n", workflow)
-        self.assertIn("python tools/dev.py test --shard=${{ matrix.shard }}/4 --jobs=2\n", workflow)
-        self.assertIn("shard: [1, 2, 3, 4]", workflow)
-
-        # The jobs beside the shards: between them, every other step once.
-        parts = re.findall(r"^ +steps: --(only|skip)=(\S+)$", workflow, re.MULTILINE)
-        self.assertGreater(len(parts), 0, "the workflow names its parts")
-        ran: list[str] = []
-        recorders = {name: (lambda name=name: ran.append(name) or "ran") for name in dev.STEPS}
-        for flag, names in parts:
-            args = argparse.Namespace(**({"only": None, "skip": None} | {flag: names}))
-            with (
-                mock.patch.dict(dev.STEPS, recorders),
-                contextlib.redirect_stdout(io.StringIO()),
-            ):
-                self.assertEqual(dev.command_check(args), 0)
-        self.assertEqual(sorted(ran), sorted(name for name in dev.STEPS if name != "tests"))
 
 
 class Imports(unittest.TestCase):

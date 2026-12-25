@@ -1,6 +1,6 @@
-# Runs what a lane runs locally with python tools/dev.py check, split into six jobs side by side:
-# the tool tests that start Godot in one, the GUT tests in four shards, and every other step in
-# one. A pull request is green when all six are.
+# Runs what a lane runs locally with python tools/dev.py check, split into nine jobs side by
+# side: the tool tests that start Godot in four shards, the GUT tests in four, and every other
+# step in one. A pull request is green when all nine are.
 name: Check
 
 on:
@@ -24,18 +24,9 @@ env:
 
 jobs:
   steps:
-    name: check (${{ matrix.part.name }})
+    name: check (every step but the tests)
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        part:
-          - name: every step but the tests
-            steps: --skip=tests,tools
-          # These play the game headless for minutes: alone, nothing else waits for them.
-          - name: tool tests that run Godot
-            steps: --only=tools
     steps:
       - uses: actions/checkout@v4
         with:
@@ -67,7 +58,43 @@ jobs:
       - name: Check
         run: |
           export GODOT="$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
-          python tools/dev.py check ${{ matrix.part.steps }}
+          python tools/dev.py check --skip=tests,tools
+
+  # These play the game headless for minutes: in shards, nothing else waits for them.
+  tools:
+    name: tool tests ${{ matrix.shard }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Cache Godot
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Download Godot
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL -o /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot
+
+      - name: Tool tests
+        run: |
+          export GODOT="$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
+          python tools/dev.py check --only=tools --shard=${{ matrix.shard }}/4
 
   tests:
     name: tests ${{ matrix.shard }}/4

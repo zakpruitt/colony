@@ -4,11 +4,20 @@
     python tools/dev.py check            every step, in order
     python tools/dev.py check --only=tests,boot
     python tools/dev.py check --skip=tests     every step but these
+    python tools/dev.py check --only=tools --shard=I/N
+                                         the I-th of N parts of the tool tests that start Godot
     python tools/dev.py test [--only=NAME] [--shard=I/N] [--jobs=N] [--times]
                                          the GUT tests, split over several Godot processes
                                          at once (--jobs=N; left out, a number from the
                                          cores and the free memory); --shard=I/N runs the
                                          I-th of N parts in one; --times lists the slowest
+    python tools/dev.py test --record-times
+                                         the whole suite, then write each script's
+                                         seconds into tests/test_times.json
+    python tools/dev.py tool-times LOG...
+                                         write tools/tests/godot/tool_times.json from the
+                                         tables the tools step printed in CI's logs
+                                         (gh run view RUN --log > LOG)
     python tools/dev.py format           rewrite scripts with gdformat
     python tools/dev.py import           rebuild Godot's import cache
     python tools/dev.py shot [--name=N] [--seconds=S] [--count=C] [--scene=res://...]
@@ -48,6 +57,7 @@ import json
 import os
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -93,6 +103,14 @@ IMPORTED = "COLONY_PROJECT_IMPORTED"
 
 # The tool tests that start Godot, run by the `tools` step after `compile` instead of by `art`.
 GODOT_TOOL_TESTS = "tools/tests/godot"
+# How long each of its modules takes, in seconds as CI printed them, so its shards come out even.
+TOOL_TIMES = ROOT / GODOT_TOOL_TESTS / "tool_times.json"
+# The most seconds the step's modules may take between them: all of them, and one shard's. The
+# shard's ends inside its CI job's 25 minutes, so the step still says where the time went.
+TOOLS_SECONDS = 2500
+TOOLS_SHARD_SECONDS = 1200
+# The first line of the table of each module's seconds, which `tool-times` looks for in a log.
+TOOL_TIMES_HEADER = "tool test modules (seconds, class set-up included)"
 
 # Where GUT finds the test scripts, as .gutconfig.json says (its dirs with subfolders, prefix,
 # suffix): a shard lists its scripts itself, and must find the ones a whole run finds.
@@ -993,11 +1011,15 @@ def step_harness(root: Path = ROOT) -> str:
     )
 
 
-def tool_tests(folder: str, timeout: int, env: dict[str, str] | None = None) -> str:
-    """Run the Python tests in one folder (not the folders under it), with [env] set; return
-    how many ran."""
+def tool_tests(
+    folder: str, timeout: int, env: dict[str, str] | None = None, module: str | None = None
+) -> str:
+    """Run the Python tests in one folder (not the folders under it), or in its one [module],
+    with [env] set; return how many ran."""
     python = sys.executable or "python"
     command = [python, "-m", "unittest", "discover", "-s", folder, "-t", folder]
+    if module:
+        command += ["-p", module]
     code, output = run(command, timeout=timeout, env=env)
     if code != 0:
         raise StepFailed(f"{folder} failed (exit {code})\n{tail(output)}")
@@ -1057,10 +1079,52 @@ def step_compile() -> str:
     return last_line(output, "[compile]")
 
 
-def step_tools() -> str:
-    """The tool tests that start Godot: the headless sim runs and the real shots."""
+def tool_modules() -> list[str]:
+    """The file name of each module in GODOT_TOOL_TESTS, as unittest finds them."""
+    return sorted(path.name for path in (ROOT / GODOT_TOOL_TESTS).glob("test*.py"))
+
+
+def tool_times_table(seconds: dict[str, float]) -> str:
+    """Each module's [seconds], slowest first, then their sum. `tool-times` reads it back."""
+    slowest = sorted(seconds.items(), key=lambda item: (-item[1], item[0]))
+    lines = [TOOL_TIMES_HEADER]
+    lines += [f"{taken:8.1f}  {module}" for module, taken in slowest]
+    lines.append(f"{sum(seconds.values()):8.1f}  in all, {len(seconds)} modules")
+    return "\n".join(lines)
+
+
+def step_tools(shard: tuple[int, int] | None = None) -> str:
+    """The tool tests that start Godot: the headless sim runs and the real shots.
+
+    Each module (of [shard]: those of that part) is run by a Python of its own, one after
+    another, so its seconds are all it cost. One that fails does not stop the rest.
+    """
+    modules = tool_modules()
+    which = ""
+    if shard:
+        index, count = shard
+        every = len(modules)
+        modules = split_tool_modules(modules, count)[index - 1]
+        if not modules:
+            raise StepFailed(f"shard {index}/{count} holds no module: there are {every}")
+        which = f", shard {index}/{count}: {len(modules)} of {every} modules"
     ensure_imported()
-    return f"{tool_tests(GODOT_TOOL_TESTS, timeout=2500)} tool tests that run Godot"
+    seconds: dict[str, float] = {}
+    failures: list[str] = []
+    ran = 0
+    deadline = time.monotonic() + (TOOLS_SHARD_SECONDS if shard else TOOLS_SECONDS)
+    for module in modules:
+        started = time.monotonic()
+        try:
+            left = max(1, int(deadline - started))
+            ran += int(tool_tests(GODOT_TOOL_TESTS, timeout=left, module=module))
+        except StepFailed as failure:
+            failures.append(f"{module}: {failure}")
+        seconds[module] = time.monotonic() - started
+    print(tool_times_table(seconds))
+    if failures:
+        raise StepFailed("\n\n".join(failures))
+    return f"{ran} tool tests that run Godot{which}"
 
 
 def test_scripts(root: Path = ROOT) -> list[str]:
@@ -1077,20 +1141,36 @@ def parse_shard(text: str) -> tuple[int, int]:
     return int(match.group(1)), int(match.group(2))
 
 
-def split_scripts(scripts: list[str], count: int) -> list[list[str]]:
-    """[scripts] in [count] parts of about the same time, the same whatever order they come in.
+def split_evenly(
+    names: list[str], times: dict[str, float], usual: float, count: int
+) -> list[list[str]]:
+    """[names] in [count] parts of about the same time, the same whatever order they come in.
 
     The slowest go first, each to the part with the least time so far (the lower part on a tie),
-    by the times in TEST_TIMES; a script it does not list counts as USUAL_TEST_SECONDS.
+    by the seconds in [times]; a name it does not list counts as [usual].
     """
-    times: dict[str, float] = json.loads(TEST_TIMES.read_text(encoding="utf-8"))
     parts: list[list[str]] = [[] for _ in range(count)]
     loads = [0.0] * count
-    for script in sorted(scripts, key=lambda s: (-times.get(s, USUAL_TEST_SECONDS), s)):
+    for name in sorted(names, key=lambda n: (-times.get(n, usual), n)):
         lightest = loads.index(min(loads))
-        parts[lightest].append(script)
-        loads[lightest] += times.get(script, USUAL_TEST_SECONDS)
+        parts[lightest].append(name)
+        loads[lightest] += times.get(name, usual)
     return [sorted(part) for part in parts]
+
+
+def split_scripts(scripts: list[str], count: int) -> list[list[str]]:
+    """The GUT [scripts] in [count] even parts by the times in TEST_TIMES; a script it does not
+    list counts as USUAL_TEST_SECONDS."""
+    times: dict[str, float] = json.loads(TEST_TIMES.read_text(encoding="utf-8"))
+    return split_evenly(scripts, times, USUAL_TEST_SECONDS, count)
+
+
+def split_tool_modules(modules: list[str], count: int) -> list[list[str]]:
+    """The tool test [modules] in [count] even parts by the times in TOOL_TIMES; a module it does
+    not list counts as the middle one of those it lists."""
+    times: dict[str, float] = json.loads(TOOL_TIMES.read_text(encoding="utf-8"))
+    middle = statistics.median_low(times.values()) if times else 1.0
+    return split_evenly(modules, times, middle, count)
 
 
 def shard_scripts(scripts: list[str], index: int, count: int) -> list[str]:
@@ -1180,15 +1260,49 @@ def parse_times(junit: str) -> list[tuple[str, str, float]]:
     return [(found[1], found[0], float(found[2])) for found in re.findall(case, plain)]
 
 
+def script_seconds(rows: list[tuple[str, str, float]]) -> dict[str, float]:
+    """Each script's seconds: the sum of its tests' in [rows]."""
+    scripts: dict[str, float] = {}
+    for script, _test, seconds in rows:
+        scripts[script] = scripts.get(script, 0.0) + seconds
+    return scripts
+
+
+def write_times(path: Path, seconds: dict[str, float]) -> None:
+    """Write [seconds] to [path] by name, to a tenth and never 0: what they hold and no more."""
+    listed = {name: max(0.1, round(seconds[name], 1)) for name in sorted(seconds)}
+    path.write_text(json.dumps(listed, indent=1) + "\n", encoding="utf-8", newline="\n")
+
+
+def logged_tool_times(logs: list[str]) -> dict[str, float]:
+    """Each module's seconds from the tables step_tools printed in [logs], each line of which may
+    follow CI's own job, step and time; raise ValueError if a log has none or one is told twice."""
+    seconds: dict[str, float] = {}
+    for number, log in enumerate(logs, 1):
+        in_table = found = False
+        for line in log.splitlines():
+            if line.endswith(TOOL_TIMES_HEADER):
+                in_table = found = True
+                continue
+            row = re.search(r"(?:^| )(\d+\.\d)  (\S+\.py)$", line) if in_table else None
+            if row is None:
+                in_table = False
+            elif row[2] in seconds:
+                raise ValueError(f"{row[2]} is listed twice: give the logs of one run")
+            else:
+                seconds[row[2]] = float(row[1])
+        if not found:
+            raise ValueError(f"log {number} has no table of tool test modules")
+    return seconds
+
+
 def times_table(rows: list[tuple[str, str, float]], wall_seconds: float) -> str:
     """The slowest TIMES_SHOWN scripts and tests of [rows] with their seconds, then the total.
 
     A script's seconds are those of its tests (GUT times each test with its before_each and
     after_each): loading it and its before_all are in the wall time only.
     """
-    scripts: dict[str, float] = {}
-    for script, _test, seconds in rows:
-        scripts[script] = scripts.get(script, 0.0) + seconds
+    scripts = script_seconds(rows)
     slowest_scripts = sorted(scripts.items(), key=lambda item: (-item[1], item[0]))
     slowest_tests = sorted(rows, key=lambda row: (-row[2], row[0], row[1]))
     lines = ["slowest test scripts (seconds in their tests)"]
@@ -1383,7 +1497,7 @@ def last_line(output: str, prefix: str) -> str:
     return lines[-1][len(prefix) :].strip() if lines else "ok"
 
 
-STEPS: dict[str, Callable[[], str]] = {
+STEPS: dict[str, Callable[..., str]] = {
     "format": step_format,
     "boundary": step_boundary,
     "harness": step_harness,
@@ -1409,12 +1523,13 @@ def tree_state() -> str:
     return f"on {head.strip()}, {changed}"
 
 
-def run_steps(names: list[str]) -> int:
+def run_steps(names: list[str], shard: tuple[int, int] | None = None) -> int:
+    """Run the steps [names] in order until one fails; [shard] is given to each."""
     print(f"[tree] {tree_state()}")
     for name in names:
         started = time.monotonic()
         try:
-            summary = STEPS[name]()
+            summary = STEPS[name](shard) if shard else STEPS[name]()
         except StepFailed as failure:
             print(f"[{name}] FAIL\n{failure}")
             print(f"\ncheck: FAIL at `{name}`")
@@ -1441,19 +1556,48 @@ def command_check(args: argparse.Namespace) -> int:
         print(failure)
         return 2
     names = [name for name in (only or list(STEPS)) if name not in skip]
-    return run_steps(names)
+    shard = getattr(args, "shard", None)
+    if shard and names != ["tools"]:
+        print(
+            "--shard splits the tools step and no other: use it with --only=tools"
+            " (a part of the GUT tests is `test --shard=I/N`)"
+        )
+        return 2
+    return run_steps(names, shard)
 
 
 def command_test(args: argparse.Namespace) -> int:
+    if args.record_times and (args.only or args.shard):
+        print("--record-times writes what ran and nothing else: use it on the whole suite")
+        return 2
     print(f"[tree] {tree_state()}")
     try:
-        done = run_tests(args.only, args.shard, args.jobs, args.times)
+        done = run_tests(args.only, args.shard, args.jobs, args.times or args.record_times)
         if args.times:
             print(times_table(done.times, done.seconds))
+        if args.record_times:
+            seconds = script_seconds(done.times)
+            write_times(TEST_TIMES, seconds)
+            print(f"{len(seconds)} scripts' seconds written to {TEST_TIMES}")
         print(f"[tests] ok ({done.summary})")
     except StepFailed as failure:
         print(f"[tests] FAIL\n{failure}")
         return 1
+    return 0
+
+
+def command_tool_times(args: argparse.Namespace) -> int:
+    try:
+        texts = [Path(log).read_text(encoding="utf-8", errors="replace") for log in args.logs]
+        seconds = logged_tool_times(texts)
+    except (OSError, ValueError) as failure:
+        print(failure)
+        return 1
+    write_times(TOOL_TIMES, seconds)
+    print(f"{len(seconds)} modules' seconds written to {TOOL_TIMES}")
+    unlisted = [module for module in tool_modules() if module not in seconds]
+    if unlisted:
+        print(f"not in these logs, so not in the file: {', '.join(unlisted)}")
     return 0
 
 
@@ -1995,6 +2139,12 @@ def build_parser() -> argparse.ArgumentParser:
     check = commands.add_parser("check", help="run every check step (what CI runs)")
     check.add_argument("--only", help=f"comma-separated steps: {', '.join(STEPS)}")
     check.add_argument("--skip", help="comma-separated steps to leave out of the rest")
+    check.add_argument(
+        "--shard",
+        type=parse_shard,
+        metavar="I/N",
+        help="with --only=tools: run only the I-th of N parts of the tool tests that start Godot",
+    )
     check.set_defaults(handler=command_check)
 
     test = commands.add_parser("test", help="run the GUT tests")
@@ -2017,7 +2167,20 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="after the run, list the slowest 30 test scripts and tests with their seconds",
     )
+    test.add_argument(
+        "--record-times",
+        action="store_true",
+        help="run the whole suite, then write each script's seconds into tests/test_times.json",
+    )
     test.set_defaults(handler=command_test)
+
+    tool_times = commands.add_parser(
+        "tool-times", help="write tool_times.json from the tables the tools step printed in CI"
+    )
+    tool_times.add_argument(
+        "logs", nargs="+", metavar="LOG", help="a log of the run (gh run view RUN --log > LOG)"
+    )
+    tool_times.set_defaults(handler=command_tool_times)
 
     commands.add_parser("format", help="format scripts in place").set_defaults(
         handler=command_format
