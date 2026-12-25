@@ -63,8 +63,10 @@ func test_r2_todays_course_is_the_floor_row() -> void:
 				wrong.append("%s: entry %s, not %s" % [where, course.entry, entry])
 			for half: int in range(roundi(course.start * 2.0), roundi(course.end * 2.0) + 1):
 				var d: float = half / 2.0
-				var room: LabyrinthChamber = level.chamber_at(floori(d))
-				var index: int = room.index if room != null else -1
+				var index: int = -1
+				for room: LabyrinthChamber in level.chambers:
+					if floori(d) >= room.rect.position.x and floori(d) < room.rect.end.x:
+						index = room.index
 				checked += 1
 				if course.point_at(d) != Vector2(d, level.floor_y):
 					wrong.append("%s: point_at(%s) is %s" % [where, d, course.point_at(d)])

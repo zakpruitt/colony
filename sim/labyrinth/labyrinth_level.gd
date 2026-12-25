@@ -28,20 +28,6 @@ var course: StageCourse
 var side_paths: Array[SidePath] = []
 
 
-## The chamber whose columns include this one, or null inside a tunnel or solid earth: the
-## first such in route order on a winding level, where rooms stand over one another.
-func chamber_at(column: int) -> LabyrinthChamber:
-	for chamber: LabyrinthChamber in chambers:
-		if column >= chamber.rect.position.x and column < chamber.rect.end.x:
-			return chamber
-	return null
-
-
-## The chamber the shaft down leaves from.
-func shaft_chamber() -> LabyrinthChamber:
-	return chamber_at(shaft_down.position.x)
-
-
 ## Every open rectangle of this level: chambers, tunnels, ladders, then the shaft down if it
 ## has one.
 func open_rects() -> Array[Rect2i]:

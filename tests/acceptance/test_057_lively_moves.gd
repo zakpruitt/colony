@@ -189,7 +189,7 @@ func _guardian_fight(full: bool) -> void:
 		hero.set_talents(nodes if full else nodes.slice(0, HALF_NODES))
 		hero.health = hero.max_health()
 	var e: Expedition = simulation.expedition
-	var lair: LabyrinthChamber = simulation.labyrinth.level(GUARDIAN_DEPTH).shaft_chamber()
+	var lair: LabyrinthChamber = FlatRooms.way_on(simulation.labyrinth.level(GUARDIAN_DEPTH))
 	simulation.set_auto_push(false)
 	e.depth = GUARDIAN_DEPTH
 	e.target_depth = GUARDIAN_DEPTH + 1
