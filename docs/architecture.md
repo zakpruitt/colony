@@ -1294,7 +1294,8 @@ loads on either with the same progress.
   `AwayStory`, whose `Row.tone` makes a pet's row gold above the counts. `AwayReplay` keeps each
   find in `AwayReport.pets_found` (the pet's place, the dropper's). It also counts `TRIP_ENDED` and
   `BATCH_FIRED` (`trips_ended`, `batches_made`, `material_made`) and, as the replay ends, notes what
-  waits as the Camp counts it (`idle_workshops`, `stages_payable`); `AwayStory._works_rows` words
+  waits as the Camp counts it, asking `CampWaits.work_waits` of each work (`buildable_workshops`,
+  `idle_workshops`, `draught_waits`, `stages_payable`); `AwayStory._works_rows` words
   them last, what waits in gold (spec 259).
 - **Champions seen (spec 249).** `WorldCast._add_monster` puts a `ChampionMark`
   (`game/entities/champion_mark.gd`) on the sprite of a monster whose `Combatant.champion` is set,

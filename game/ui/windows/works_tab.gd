@@ -190,20 +190,6 @@ func great_work_panel(great_work_id: StringName) -> GreatWorkPanel:
 	return _panels[at] as GreatWorkPanel if at >= 0 else null
 
 
-## What the away report tells of the camp's works ([CampWaits] counts what waits on screen):
-## [param idle] is set to each built workshop standing idle that could take a batch, and
-## [param payable] to each great work whose next stage could be paid, both in content order.
-static func waiting(works: Works, idle: Array[StringName], payable: Array[StringName]) -> void:
-	idle.clear()
-	for id: StringName in Content.workshop_ids():
-		if works.idle(id) and works.can_queue(id):
-			idle.append(id)
-	payable.clear()
-	for id: StringName in Content.great_work_ids():
-		if works.can_raise(id):
-			payable.append(id)
-
-
 ## Every work, in the order of the row: the workshops, those of [constant CampReadings.WORKSHOPS]
 ## first, the draughts, then the great works.
 static func order() -> Array[StringName]:
