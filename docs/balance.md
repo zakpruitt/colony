@@ -2515,6 +2515,9 @@ python tools/dev.py sim --seed=N --minutes=27000 --buy-upgrades --spend-talents 
 | Caches opened | 13,870 | 14,033 | +1.2% |
 | Wipes | 1,724 | 1,713 | -0.6% |
 
+Seed 1's "after" was played on a copy of the code with spec 333's travel rule built and switched off, not on this
+code: played on seed 2 for 29 hours (2,610 game minutes), the two give the same state hash, 3092204989.
+
 The kiln's, the Beacon's, the apothecary's and the tree's hours come in steps of two, as the run looks at them every
 two hours. Every other upgrade's last rank moved by less than 1%.
 
