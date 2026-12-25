@@ -1,9 +1,9 @@
 # 341 — Pay in pictures
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 326, 329
-- **Pull request:** —
+- **Pull request:** [#340](https://github.com/zakpruitt/colony/pull/340)
 
 ## Intent
 
