@@ -93,6 +93,8 @@ func test_r3_works_fill_the_large_room_and_fit_the_small() -> void:
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
 		var main: Main = await _panels_at(room)
 		var shop: ShopWindow = main.hud.shop
+		# The draughts' bar and foot show only while one runs.
+		main.simulation.draughts.restore(&"keen_draught", 1000)
 		for id: StringName in [KILN, BREW, DraughtsPanel.ID, BEACON]:
 			await _see_work(main, id)
 			var last: Control
@@ -103,7 +105,7 @@ func test_r3_works_fill_the_large_room_and_fit_the_small() -> void:
 				bar = beacon.bar
 			elif id == DraughtsPanel.ID:
 				var drinks: DraughtsPanel = shop.works.draughts_panel()
-				last = drinks.store_label
+				last = drinks.ends_label
 				bar = drinks.bar
 				if room == ROOM_LARGE:
 					assert_gte(drinks.pictures[0].size.y, 48.0)

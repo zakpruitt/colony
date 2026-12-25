@@ -1,13 +1,14 @@
 class_name DraughtsPanel
 extends VBoxContainer
 ## The draughts ([Draughts]) on the Camp's Works tab ([WorksTab]): the heading [code]Draughts[/code]
-## with, at its right, the one running and its real time left ([code]Keen draught, 1 h 12 min
-## left[/code]) or [code]None poured[/code] in [code]soft[/code]; then a row a draught in
-## [method Content.draught_ids] order, in two columns as the upgrade rows lie, down the left first:
-## its picture, its name in bold over what it gives ([method DraughtWords.gives_for]), and a
-## button worded with its price, gold while the store holds it, with the line
-## [code]Needs 4 more tonics[/code] under the effect while it cannot be pressed; under the rows the
-## store and, while one runs, in [code]soft[/code], that pouring another ends it.
+## with the tonics in store beside it, drawn as a workshop's store is ([WorkshopRows]), and at its
+## right the one running, its bar and its real time left ([code]Keen draught, 1 h 12 min
+## left[/code]), or no bar and [code]None poured[/code] in [code]soft[/code]; then a row a draught
+## in [method Content.draught_ids] order, in two columns as the upgrade rows lie, down the left
+## first: its picture, its name in bold over what it gives ([method DraughtWords.gives_for]), and a
+## button with its price ([PourButton]), gold while the store holds it, whose tooltip says what is
+## missing while it does not; under the rows, only while one runs, in [code]soft[/code], that
+## pouring another ends it. No row moves as a draught starts or ends or the store changes.
 ##
 ## A press asks [method Draughts.pour], once a tick, only while the panel shows. With none running
 ## one press pours; with one running the first press words its button [constant OVER] for
@@ -43,21 +44,26 @@ const ROLL: float = ShopRow.ROLL
 var heading: Label
 ## The draught running and its time left, or [constant NONE], at the heading's right.
 var running_label: Label
-## What is left of the draught running, in its colour, between the heading's words; empty with none.
+## What is left of the draught running, in its colour, between the heading's words; hidden with
+## none.
 var bar: UiBar
-## Each draught's picture, name, what it gives, button and needs line, in
-## [method Content.draught_ids] order.
+## Each draught's picture, name, what it gives and button, in [method Content.draught_ids] order.
 var pictures: Array[TextureRect] = []
 var name_labels: Array[Label] = []
 var gives_labels: Array[Label] = []
-var pour_buttons: Array[UiButton] = []
-var needs_labels: Array[Label] = []
+var pour_buttons: Array[PourButton] = []
+## The picture and the number of the material the draughts are poured from.
+var store_icon: TextureRect
 var store_label: Label
 var ends_label: Label
 
 var _simulation: Simulation
 var _world: World
 var _ids: Array[StringName] = []
+## The room between the heading's words, laid out whether or not [member bar] shows in it.
+var _bar_room: HBoxContainer
+## The hairline over [member ends_label], clear while that is hidden.
+var _foot_rule: ColorRect
 var _shown: ShownValues = ShownValues.new()
 ## The tick a pour was last asked on: a second press that tick asks nothing.
 var _poured_on: int = -1
@@ -71,6 +77,54 @@ var _glint_row: int = -1
 var _glint: float = 0.0
 var _roll: float = 0.0
 var _roll_from: String = ""
+
+
+## A draught's button: its price as the Camp's other prices are drawn ([PriceButton]), the
+## material's picture and the number of its [PricePart] centred as one, or its text alone while it
+## has any. A price held is in the button's own colour; one lacking is [code]bone[/code].
+class PourButton:
+	extends UiButton
+
+	var part: PricePart
+	## What the last draw gave the price: its number and colour, its picture's place and tint; ""
+	## and no area while the text shows. Tests read them.
+	var words_drawn: String = ""
+	var ink_drawn: Color
+	var icon_drawn: Rect2 = Rect2()
+	var tint_drawn: Color
+
+	## Shows [param asked]. Draws again only on a change.
+	func show_price(asked: PricePart) -> void:
+		if part != null and part.words == asked.words and part.state == asked.state:
+			return
+		part = asked
+		queue_redraw()
+
+	func _draw() -> void:
+		super._draw()
+		words_drawn = ""
+		icon_drawn = Rect2()
+		if part == null or not text.is_empty():
+			return
+		var held: bool = part.state == PricePart.State.HELD
+		ink_drawn = text_drawn if held else UiColours.colour(UiColours.BONE)
+		tint_drawn = ICON_OFF if held and disabled else Color.WHITE
+		var picture: Texture2D = TradeWords.icon(part.id)
+		var pictured: Vector2 = picture.get_size() if picture != null else Vector2.ZERO
+		var wide: float = pictured.x + PriceButton.ICON_GAP + part.words_wide
+		# The picture stands on the number's baseline.
+		var base := Vector2(
+			floorf((size.x - wide) / 2.0),
+			floorf((size.y - UiText.LINE_HEIGHT) / 2.0) + UiText.ASCENT + sunk_drawn
+		)
+		if picture != null:
+			icon_drawn = Rect2(base - Vector2(0.0, pictured.y), pictured)
+			draw_texture_rect(picture, icon_drawn, false, tint_drawn)
+		base.x += pictured.x + PriceButton.ICON_GAP
+		draw_string(
+			UiText.font(), base, part.words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, ink_drawn
+		)
+		words_drawn = part.words
 
 
 func _init() -> void:
@@ -89,7 +143,16 @@ func setup(simulation: Simulation, world: World) -> void:
 	var top: HBoxContainer = _line(self, "Heading")
 	heading = WindowText.label("Name", TITLE, UiColours.BONE, true)
 	top.add_child(heading)
-	bar = WorkshopPanel.heading_bar(top)
+	top.add_theme_constant_override(&"separation", WorkshopPanel.BAR_GAP)
+	var store: HBoxContainer = _line(top, "Store")
+	store.add_theme_constant_override(&"separation", WorkshopRows.PART_GAP)
+	store_icon = _picture(store, TradeWords.icon(_material()))
+	if store_icon.texture != null:
+		store_icon.custom_minimum_size = store_icon.texture.get_size() * WorkshopRows.ICON_SCALE
+	store_label = _label(store, "Count", UiColours.BONE)
+	_bar_room = _line(top, "BarRoom")
+	_bar_room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar = WorkshopPanel.heading_bar(_bar_room)
 	running_label = _label(top, "Running", UiColours.SOFT)
 	running_label.draw.connect(_draw_roll)
 	var columns := HBoxContainer.new()
@@ -111,10 +174,10 @@ func setup(simulation: Simulation, world: World) -> void:
 		if column.get_child_count() > 0:
 			_rule(column)
 		_make_row(column, i)
-	_rule(self)
+	_foot_rule = _rule(self)
 	var foot: HBoxContainer = _line(self, "Foot")
-	store_label = _label(foot, "Store", UiColours.BONE)
-	foot.add_child(_filler())
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	foot.custom_minimum_size.y = UiText.LINE_HEIGHT
 	ends_label = _label(foot, "Ends", UiColours.SOFT)
 	WindowText.set_text(ends_label, ENDS)
 	refresh()
@@ -131,7 +194,7 @@ func fit_height(large: bool) -> void:
 ## Gives each button its tooltip.
 func add_tips(tips: UiTip) -> void:
 	for i: int in pour_buttons.size():
-		tips.attach(pour_buttons[i], _pour_tip.bind(i))
+		tips.attach(pour_buttons[i], _pour_tip.bind(i), "", _missing.bind(i))
 
 
 ## Brings the panel up to date with the simulation, wording only what changed. Returns whether
@@ -141,11 +204,10 @@ func refresh() -> bool:
 		return false
 	var draughts: Draughts = _simulation.draughts
 	var running: StringName = draughts.running()
-	if running == &"":
-		bar.fraction = 0.0
-	else:
+	bar.visible = running != &""
+	if bar.visible:
 		bar.fill = DraughtWords.colour_of(running)
-		bar.fraction = CampProgress.in_pixels(CampProgress.draught(draughts), bar.size.x)
+		bar.fraction = CampProgress.in_pixels(CampProgress.draught(draughts), _bar_room.size.x)
 	if _armed >= 0 and (running == &"" or not draughts.can_pour(_ids[_armed])):
 		_set_armed(-1)
 	_shown.begin()
@@ -229,16 +291,8 @@ func _make_row(column: VBoxContainer, index: int) -> void:
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.custom_minimum_size.y = ROW_TALL
 	row.add_theme_constant_override(&"separation", GAP)
-	var picture := TextureRect.new()
-	picture.name = "Picture"
-	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = TextureRect.STRETCH_SCALE
-	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var picture: TextureRect = _picture(row, DraughtWords.picture(def.id))
 	picture.custom_minimum_size = Vector2(PICTURE_WIDE, PICTURE_WIDE)
-	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	picture.texture = DraughtWords.picture(def.id)
-	row.add_child(picture)
 	pictures.append(picture)
 	var words := VBoxContainer.new()
 	words.name = "Words"
@@ -260,15 +314,12 @@ func _make_row(column: VBoxContainer, index: int) -> void:
 	holder.custom_minimum_size = Vector2(BUTTON_WIDE, UiTheme.BUTTON_HEIGHT)
 	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(holder)
-	var button := UiButton.new(DraughtWords.price(def))
+	var button := PourButton.new()
 	button.name = "Pour"
 	button.pressed.connect(_ask.bind(index))
 	holder.add_child(button)
 	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pour_buttons.append(button)
-	var needs: Label = _label(words, "Needs", UiColours.SOFT)
-	needs.visible = false
-	needs_labels.append(needs)
 
 
 ## A line of parts added to [param holder].
@@ -288,21 +339,28 @@ func _label(holder: Control, label_name: String, colour: StringName) -> Label:
 	return made
 
 
-## What takes the room between a line's left and its right.
-func _filler() -> Control:
-	var made := Control.new()
+## A picture of [param texture] added to [param holder], whole pixels at whatever size it is given.
+func _picture(holder: Control, texture: Texture2D) -> TextureRect:
+	var made := TextureRect.new()
+	made.name = "Picture"
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	made.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	made.stretch_mode = TextureRect.STRETCH_SCALE
+	made.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	made.texture = texture
+	holder.add_child(made)
 	return made
 
 
 ## A one-pixel [code]edge[/code] hairline across [param holder], added to it.
-func _rule(holder: Control) -> void:
+func _rule(holder: Control) -> ColorRect:
 	var line := ColorRect.new()
 	line.color = UiColours.colour(UiColours.EDGE)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.custom_minimum_size.y = 1
 	holder.add_child(line)
+	return line
 
 
 # --- Showing -------------------------------------------------------------------
@@ -319,21 +377,22 @@ func _word(running: StringName) -> void:
 		WindowText.set_text(running_label, "%s, %s left" % [def.display_name, left])
 		WindowText.set_colour(running_label, UiColours.BONE)
 	ends_label.visible = running != &""
+	_foot_rule.self_modulate.a = 1.0 if ends_label.visible else 0.0
 	for i: int in _ids.size():
 		var def: DraughtDef = Content.draught(_ids[i])
 		var can: bool = draughts.can_pour(def.id)
-		var button: UiButton = pour_buttons[i]
-		var words: String = OVER if i == _armed else DraughtWords.price(def)
+		var button: PourButton = pour_buttons[i]
+		var held: int = _works_material(def.material)
+		var stands: PricePart.State = PricePart.state_of(held, def.price, false)
+		button.show_price(PricePart.new(def.material, stands, held, def.price))
+		var words: String = OVER if i == _armed else ""
 		if button.text != words:
 			button.text = words
 		button.disabled = not can
 		button.offers = can
-		needs_labels[i].visible = not can
-		if not can:
-			var short: int = def.price - _works_material(def.material)
-			WindowText.set_text(needs_labels[i], DraughtWords.needs(def.material, short))
-	var held: String = DraughtWords.amount_of(_material(), _works_material(_material()))
-	WindowText.set_text(store_label, "In store: %s" % held)
+	WindowText.set_text(
+		store_label, DraughtWords.amount_of(_material(), _works_material(_material()))
+	)
 
 
 ## The material the draughts are poured from: the first's.
@@ -409,6 +468,14 @@ func _pour_tip(index: int) -> String:
 			UiFormat.lower_first(DraughtWords.gives_for(def))
 		]
 	)
+
+
+## What the store lacks for row [param index]'s draught: [code]Needs 4 more tonics.[/code]; "" for
+## nothing.
+func _missing(index: int) -> String:
+	var def: DraughtDef = Content.draught(_ids[index])
+	var short: int = def.price - _works_material(def.material)
+	return "%s." % DraughtWords.needs(def.material, short) if short > 0 else ""
 
 
 ## Draws the heading's words again for the roll's next frame: while they roll, their own words
