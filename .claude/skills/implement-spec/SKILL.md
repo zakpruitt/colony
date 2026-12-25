@@ -140,6 +140,8 @@ request names the commit that holds the hash.
 1. `python tools/dev.py format`. Re-read the spec against your diff (`git diff origin/dev...HEAD`): every
    requirement met, nothing extra, nothing outside Paths.
 2. If the change shows on screen, take the shots the spec's "To look at" asks for and look at them.
+   They stay in your worktree's `.shots/` and are never committed, whatever the spec's words ("the pull
+   request shows…" means its text names the files): the lead looks at them there.
 3. If you learned something a future lane would trip over, add it to the relevant skill or the guide of that part of the game
    (`docs/guides/`; `CLAUDE.md` only for a rule every lane needs) as a
    separate `docs(harness): …` commit.
