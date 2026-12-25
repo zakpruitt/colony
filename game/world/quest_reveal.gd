@@ -214,10 +214,12 @@ func catch_up() -> void:
 	QuestPayout.drop_waves(_world.fx)
 
 
-## Takes everything away at once.
+## Takes everything away at once, a done quest's flare and ring with the rest.
 func clear() -> void:
 	for key: Vector2i in _shown.keys():
 		_drop(key, true)
+	for node: Node2D in _world.fx.nodes(BUDGET):
+		_world.fx.remove(node)
 	QuestPayout.drop_waves(_world.fx)
 
 

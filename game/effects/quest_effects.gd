@@ -27,18 +27,24 @@ const GRAND_WORDS: String = "A GRAND QUEST"
 const GRAND_SCALE: int = 3
 const GRAND_RAISE: float = 92.0
 const GRAND_LIFE: float = 1.8
-## What a grand quest done says, large, and what it paid under it: how large each, how far above the
-## middle of the screen the first is, and for how long both.
+## What a grand quest done says, large, and what it paid under it: how large each is at the normal
+## zoom (the close one draws them as large on the screen), how far above the middle of the screen
+## the first is, and for how long both.
 const FIND_WORDS: String = "GRAND FIND"
 const FIND_SCALE: int = 4
-const FIND_RAISE: float = 92.0
+const FIND_RAISE: float = 118.0
 const FIND_PAY_SCALE: int = 2
 const FIND_LIFE: float = 2.2
-## What a fine quest done says over what it paid, for how long both, and the pixels they stand
-## higher than a plain one's words: over the heroes' bubbles, its resource rising under them.
+## What a fine quest done says over what it paid, for how long both, and the least height they
+## stand at: over the heroes' heads, and the room (in pixels of the screen) their bubbles take.
 const FINE_WORDS: String = "Fine find"
 const FINE_LIFE: float = 2.0
-const HAUL_ROOM: float = 28.0
+const FINE_OVER: float = 34.0
+const BUBBLE_ROOM: float = 22.0
+## The room under what a find paid for its resource and count ([ResourceEffects]), in pixels of the
+## screen at the normal zoom, and the gap over them.
+const HAUL_ROOM: float = 20.0
+const HAUL_GAP: float = 2.0
 const CALLOUT_COLOUR: StringName = UiColours.GOLD
 const CALLOUT_SCALE: int = 2
 ## Its pop: from [constant CALLOUT_FROM] of its size to [constant CALLOUT_PEAK] and back to its
@@ -102,6 +108,11 @@ var big_words := BigWords.new()
 ## What a done quest throws.
 var payout: QuestPayout
 
+## The line under a fine or a grand find's name, while it shows; and what waits for it to go
+## ([method after_find]).
+var _find_pay: FxText
+var _after_find: Array[Callable] = []
+
 var _world: World
 var _simulation: Simulation
 var _rng := RandomNumberGenerator.new()
@@ -137,6 +148,42 @@ func setup(world: World, simulation: Simulation) -> void:
 		props.worked.connect(_on_worked)
 
 
+## Calls [param show], which puts words over a hero or high on the screen, once no find's words
+## show: at once when none do. The close zoom has no room for both.
+func after_find(show: Callable) -> void:
+	if is_find_up():
+		_after_find.append(show)
+	else:
+		show.call()
+
+
+## Shows what waited, once the find's words are gone; a catch-up drops it. [LoopBeats] calls it each
+## frame.
+func advance() -> void:
+	if _after_find.is_empty():
+		return
+	if _world.catching_up():
+		_after_find.clear()
+	elif not is_find_up():
+		var due: Array[Callable] = _after_find
+		_after_find = []
+		for show: Callable in due:
+			show.call()
+
+
+## Whether the words of a fine or a grand quest done show.
+func is_find_up() -> bool:
+	return is_instance_valid(_find_pay) and not _find_pay.is_queued_for_deletion()
+
+
+## Where a find's resource goes: the middle of the top of the line kept free under what it paid; not
+## finite when no find's words show.
+func haul_place() -> Vector2:
+	if not is_find_up():
+		return Vector2.INF
+	return Vector2(_find_pay.position.x, _find_pay.rect().end.y + HAUL_GAP)
+
+
 ## The particles these effects show now.
 func live_particles() -> int:
 	return _world.fx.count(&"quest")
@@ -148,7 +195,7 @@ func _on_sim_event(event: SimEvent) -> void:
 	match event.kind:
 		SimEvent.Kind.QUEST_FOUND:
 			if event.flag and event.grade == QuestDef.Size.GRAND:
-				_grand()
+				after_find(_grand)
 		SimEvent.Kind.QUEST_STARTED:
 			for id: int in QuestWork.workers(_simulation.expedition):
 				_call_out(id, CALLOUTS[event.grade])
@@ -162,7 +209,7 @@ func _on_sim_event(event: SimEvent) -> void:
 			else:
 				_missed(_quest(event.target_id), event.amount)
 		SimEvent.Kind.MICROSKILL_LEARNED:
-			_learned(event.source_id, event.target_id)
+			after_find(_learned.bind(event.source_id, event.target_id))
 		SimEvent.Kind.GATE_SEALED:
 			_sealed(event.target_id, event.amount)
 		SimEvent.Kind.CACHE_OPENED:
@@ -195,8 +242,8 @@ func _fixed(words: String, factor: int, raise: float, life: float) -> FxText:
 
 
 ## Raises [param lines], words fixed to the screen, together until none lies on another big word
-## fixed there.
-func _lift_clear(lines: Array[FxText]) -> void:
+## fixed there, nor the [param below] pixels kept free under each.
+func _lift_clear(lines: Array[FxText], below: float = 0.0) -> void:
 	big_words.settle()
 	for _pass: int in big_words.showing.size():
 		var lift: float = 0.0
@@ -204,8 +251,9 @@ func _lift_clear(lines: Array[FxText]) -> void:
 			if not word.on_screen or lines.has(word):
 				continue
 			for line: FxText in lines:
-				if word.rect().intersects(line.rect()):
-					lift = maxf(lift, line.rect().end.y - word.rect().position.y + BigWords.GAP)
+				var kept: Rect2 = line.rect().grow_individual(0.0, 0.0, 0.0, below)
+				if word.rect().intersects(kept):
+					lift = maxf(lift, kept.end.y - word.rect().position.y + BigWords.GAP)
 		if lift == 0.0:
 			return
 		for line: FxText in lines:
@@ -226,7 +274,7 @@ func _keep_fixed(text: FxText) -> bool:
 
 
 ## The quest [param event] tells of is done: its prop bursts and pays by its size, under words that
-## say what was done; a fine one's say so and what it paid instead, and a grand one is named large.
+## say what was done. A fine one's or a grand one's name it and say what it paid instead.
 func _done(event: SimEvent) -> void:
 	var quest: StringName = _quest(event.target_id)
 	var def: QuestDef = Content.quest(quest)
@@ -241,26 +289,47 @@ func _done(event: SimEvent) -> void:
 	paid.colours = _prop_colours(quest)
 	paid.light = _light()
 	payout.pay(paid)
-	var over: Vector2 = paid.feet + Vector2(0, -paid.height - OVER_PROP)
 	var colour: StringName = REWARD_COLOURS.get(def.reward, UiColours.GOLD)
-	var pay: String = QuestPayout.words(def, event.amount)
-	if paid.size != QuestDef.Size.FINE:
-		var opened: String = QuestProps.DONE_WORDS.get(quest, def.display_name)
-		_words(opened, colour, DONE_SCALE, DONE_LIFE, over)
-	else:
-		over.y -= HAUL_ROOM
-		var amount: FxText = _words(pay, colour, DONE_SCALE, FINE_LIFE, over)
-		var fine: FxText = _words(FINE_WORDS, UiColours.GOLD, DONE_SCALE, FINE_LIFE, over)
-		amount.pops = false
-		fine.pops = false
-		over.y += amount.rect().position.y - fine.rect().end.y
-		fine.start(over)
-	if paid.size == QuestDef.Size.GRAND:
-		var find: FxText = _fixed(FIND_WORDS, FIND_SCALE, FIND_RAISE, FIND_LIFE)
-		var under: FxText = _fixed(pay, FIND_PAY_SCALE, FIND_RAISE, FIND_LIFE)
-		big_words.settle()
-		_raise(under, under.rect().position.y - find.rect().end.y)
-		_lift_clear([find, under])
+	match paid.size:
+		QuestDef.Size.FINE:
+			_name_fine(QuestPayout.words(def, event.amount), colour, paid)
+		QuestDef.Size.GRAND:
+			_name_grand(QuestPayout.words(def, event.amount))
+		_:
+			var over: Vector2 = paid.feet + Vector2(0, -paid.height - OVER_PROP)
+			var opened: String = QuestProps.DONE_WORDS.get(quest, def.display_name)
+			_words(opened, colour, DONE_SCALE, DONE_LIFE, over)
+
+
+## Fine find over [param pay], standing over the prop and the heroes' bubbles, its resource's line
+## under them.
+func _name_fine(pay: String, colour: StringName, paid: QuestPayout.Payment) -> void:
+	var height: float = maxf(paid.height, FINE_OVER) + (BUBBLE_ROOM + HAUL_ROOM) / _zoom()
+	var over: Vector2 = paid.feet + Vector2(0, -height - HAUL_GAP)
+	_find_pay = _words(pay, colour, DONE_SCALE, FINE_LIFE, over)
+	var named: FxText = _words(FINE_WORDS, UiColours.GOLD, DONE_SCALE, FINE_LIFE, over)
+	for text: FxText in [_find_pay, named]:
+		text.pops = false
+		text.velocity = Vector2.ZERO
+	over.y -= _find_pay.rect().end.y - over.y
+	_find_pay.start(over)
+	over.y += _find_pay.rect().position.y - named.rect().end.y
+	named.start(over)
+
+
+## GRAND FIND high on the screen over [param pay], its resource's line under them.
+func _name_grand(pay: String) -> void:
+	var find: FxText = _fixed(FIND_WORDS, FIND_SCALE / _zoom(), FIND_RAISE, FIND_LIFE)
+	_find_pay = _fixed(pay, FIND_PAY_SCALE / _zoom(), FIND_RAISE, FIND_LIFE)
+	_find_pay.pops = false
+	big_words.settle()
+	_raise(_find_pay, _find_pay.rect().position.y - find.rect().end.y)
+	_lift_clear([find, _find_pay], HAUL_GAP + HAUL_ROOM / _zoom())
+
+
+## The camera's zoom level: 1, or 2 for the close view.
+func _zoom() -> int:
+	return _world.camera.zoom_level() if _world.camera != null else 1
 
 
 ## A shove at a stuck door (a cycle of the worker's pose) puffs dust at the door's foot.

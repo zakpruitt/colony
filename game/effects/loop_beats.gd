@@ -143,8 +143,9 @@ func _light_column(feet: Vector2, colour: StringName, width: int) -> bool:
 	return true
 
 
-## Moves the resting heroes' z's on by [param delta] seconds.
+## Moves the resting heroes' z's on by [param delta] seconds, and shows the words a find held back.
 func advance(delta: float) -> void:
+	_fx.quest_effects.advance()
 	_rest_z(delta)
 
 
@@ -207,6 +208,12 @@ func _level_up(hero_id: int) -> void:
 		bit.start(
 			feet + Vector2(_rng.randf_range(-11.0, 11.0), -_rng.randf_range(0.0, 8.0)).round()
 		)
+	_fx.quest_effects.after_find(_level_words.bind(hero_id))
+
+
+func _level_words(hero_id: int) -> void:
+	if _world.character(hero_id) == null:
+		return
 	var words: FxText = _fx.new_text(&"banner")
 	words.text = "LEVEL UP"
 	words.color = UiColours.colour(UiColours.GOLD)
@@ -217,7 +224,7 @@ func _level_up(hero_id: int) -> void:
 	words.velocity = Vector2(0, -6)
 	words.follow_id = hero_id
 	words.screen_offset = Vector2(0, -LEVEL_UP_RAISE)
-	words.start(feet + words.screen_offset)
+	words.start(_world.character(hero_id).position + words.screen_offset)
 	clear_of_words(words, _world)
 	_find_row(words)
 	_show_big(words, true)

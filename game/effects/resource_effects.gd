@@ -24,8 +24,9 @@ const ICONS_MAX: int = 5
 ## Pixels above a fallen monster's feet the icons start, and between them across.
 const START_RAISE: float = 10.0
 const SPREAD: float = 5.0
-## How large the one picture of a fine or a grand quest's drop and its count are drawn, the seconds
-## the count stays, and the pool's budget it is under.
+## How large the one picture of a fine or a grand quest's drop and its count are drawn at the normal
+## zoom (the close one draws them as large on the screen), the seconds the count stays, and the
+## pool's budget it is under.
 const HAUL_SCALE: int = 2
 const COUNT_LIFE: float = 1.3
 const COUNT_BUDGET: StringName = &"resource_count"
@@ -50,19 +51,24 @@ var _finder: int = -1
 var _find_at: Vector2 = Vector2.ZERO
 
 
-## How many a picture is of: it keeps beside [member icon] as it rises, and stays there a moment
-## once it has flown.
+## How many a picture is of: it keeps beside [member icon] as it rises, and a moment more in its
+## place under the find's words once that has flown.
 class Count:
 	extends FxText
 	var icon: FxResource
 	## Where it stands from the picture's middle.
 	var beside: Vector2 = Vector2.ZERO
+	## Where the picture is to be under the find's words ([method ResourceEffects._place_under]).
+	var place: Callable
 
 	func advance(delta: float) -> bool:
 		if is_instance_valid(icon) and icon.phase == FxResource.Phase.RISE:
 			set_anchor(icon.position + beside)
 		else:
 			icon = null
+			var at: Vector2 = place.call()
+			if at.is_finite():
+				set_anchor(at + beside)
 		return super(delta)
 
 
@@ -155,12 +161,16 @@ func _found(event: SimEvent) -> void:
 		_find_at = _world.quest_props.at(key.x, key.y).spot()
 
 
-## All of [param event]'s drop as one large picture with its count beside it.
+## All of [param event]'s drop as one large picture with its count beside it: it rises from the prop
+## to the line kept for it under the find's words.
 func _haul(event: SimEvent) -> void:
 	var icon: FxResource = _icon(
 		event.target_id, event.amount, _find_at - Vector2(0.0, START_RAISE)
 	)
-	icon.scale = Vector2.ONE * HAUL_SCALE
+	var factor: int = HAUL_SCALE
+	if _world.camera != null:
+		factor /= _world.camera.zoom_level()
+	icon.scale = Vector2.ONE * factor
 	icon.visibility_layer &= ~WorldGlow.LAYER  # this large, its own glow turns it to a white slab
 	icon.z_index = 2
 	var count := Count.new()
@@ -169,17 +179,44 @@ func _haul(event: SimEvent) -> void:
 	count.icon = icon
 	count.text = "+%s" % UiFormat.group_thousands(event.amount)
 	count.color = UiColours.colour(UiColours.BONE)
-	count.scale_factor = HAUL_SCALE
+	count.scale_factor = factor
 	count.outline = true
 	count.pops = false
 	count.z_index = 2
 	count.life = COUNT_LIFE
 	count.beside = Vector2(
-		ResourceIcon.SIZE.x * HAUL_SCALE * 0.5 + 2.0 - count.box_at(0.0).position.x,
+		ResourceIcon.SIZE.x * factor * 0.5 + 2.0 - count.box_at(0.0).position.x,
 		-count.box_at(0.0).get_center().y
 	)
+	# The middle of the picture and its count together, from the picture's own.
+	var across: float = count.beside.x + count.box_at(0.0).end.x
+	across = (across - ResourceIcon.SIZE.x * factor * 0.5) * 0.5
+	count.place = _place_under.bind(Vector2(-across, count.box_at(0.0).size.y * 0.5 + factor))
+	icon.follow = _carry.bind(icon.position, count.place)
 	count.start(icon.position + count.beside)
 	_world.fx.add(count, COUNT_BUDGET)
+
+
+## Where the middle of a find's picture is to be, [param off] the top of its line; not finite once
+## the find's words are gone.
+func _place_under(off: Vector2) -> Vector2:
+	var effects := get_parent() as CombatEffects
+	return effects.quest_effects.haul_place() + off if effects != null else Vector2.INF
+
+
+## Has [param icon] rise from [param from] to where [param place] says, and wait there to fly.
+func _carry(icon: FxResource, from: Vector2, place: Callable) -> void:
+	if icon.phase != FxResource.Phase.RISE:
+		if keep.is_valid():
+			keep.call(icon)
+		return
+	var goal: Vector2 = place.call()
+	if not goal.is_finite():
+		return
+	var risen: float = 1.0 - pow(1.0 - clampf(icon.age / FxResource.RISE_SECONDS, 0.0, 1.0), 2.0)
+	var at: Vector2 = from.lerp(goal, risen)
+	icon.start_position = at + Vector2(0.0, FxResource.RISE_PIXELS * risen)
+	icon.position = at.round()
 
 
 func _on_icon_arrived(index: int, amount: int) -> void:

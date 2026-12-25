@@ -265,6 +265,61 @@ func test_r2_a_grand_find_keeps_clear_of_the_others() -> void:
 		_close()
 
 
+## A find's name, what it paid and its resource's count, over a chest and over a stone whose heroes
+## all level by it: no other word is on them, nor they on one another, as long as they show.
+func test_r2_a_finds_words_lie_on_no_others() -> void:
+	for quest: StringName in [CHEST, STONE]:
+		for size: QuestDef.Size in [FINE, GRAND]:
+			for zoom: int in [1, 2]:
+				if not _at_work(quest, size, 45):
+					return
+				_world.camera.set_zoom_level(zoom)
+				_pass_seconds(0.5)
+				for hero: Hero in _sim.party.heroes:
+					hero.xp = Hero.xp_for_level(hero.level + 1) - 1
+				assert_true(_play_until(SimEvent.Kind.QUEST_DONE, 60), "(done)")
+				_watch_find("%s, size %d, zoom %d" % [quest, size, zoom], quest == STONE)
+				_close()
+
+
+func _watch_find(what: String, levels: bool) -> void:
+	assert_eq(_has(_events, SimEvent.Kind.LEVEL_UP), levels, "(%s: levels)" % what)
+	var find: Array[FxText] = []
+	find.assign(_quest_words().values())
+	assert_eq(find.size(), 2, "%s: its name and its pay, and no other words" % what)
+	var lain: Dictionary[String, bool] = {}
+	var counted: bool = false
+	var frames: int = 0
+	while _quest_words().values().has(find[1]) and frames < 200:
+		frames += 1
+		var words: Array[FxText] = _every_word()
+		for word: FxText in words:
+			var of_find: bool = find.has(word) or word.kind == &"count"
+			counted = counted or word.kind == &"count"
+			for other: FxText in words:
+				if of_find and other != word and word.rect().intersects(other.rect()):
+					lain["%s on %s" % [other.text, word.text]] = true
+		_play_frame()
+	assert_between(frames * STEP, 1.8, 2.4, "%s: for their whole life" % what)
+	assert_true(counted, "%s: the resource's count was up" % what)
+	assert_eq(lain.keys(), [], "%s: nothing on them" % what)
+	var after: Array[String] = []
+	for i: int in 3:
+		for word: FxText in _every_word():
+			after.append(word.text)
+		_play_frame()
+	assert_eq(after.has("LEVEL UP"), levels, "%s: LEVEL UP comes as they go" % what)
+
+
+## Every word on the effects layer now.
+func _every_word() -> Array[FxText]:
+	var found: Array[FxText] = []
+	for node: Node in _world.effects_layer.get_children():
+		if node is FxText and not node.is_queued_for_deletion():
+			found.append(node as FxText)
+	return found
+
+
 # --- R3 ------------------------------------------------------------------------
 
 
@@ -329,6 +384,16 @@ func test_r3_the_light_flares_when_a_scan_came_first() -> void:
 	_pass_seconds(0.12)
 	assert_eq(_lights().size(), 1, "one light")
 	assert_gt(_lights()[0].across(), wide * 1.7, "flaring")
+
+
+func test_r3_the_flare_goes_with_the_area() -> void:
+	if not _finish(CHEST, GRAND):
+		return
+	_pass_seconds(0.12)
+	assert_eq([_lights().size(), _ring_bursts().size()], [1, 1], "(flaring)")
+	_world.quest_props.reveal.clear()
+	assert_eq([_lights().size(), _ring_bursts().size()], [0, 0], "nothing left behind")
+	assert_eq(_world.fx.count(QuestPayout.WAVES), 0, "nor to come")
 
 
 # --- R4 ------------------------------------------------------------------------
