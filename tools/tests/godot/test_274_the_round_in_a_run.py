@@ -31,7 +31,7 @@ PLAYER = (
     "--series=90",
 )
 # The same player with the works, two hours on: seed 2 sees its first draught and waters the tree at
-# twenty-eight, spec 323 having moved its apothecary from the look at six hours to the one at ten.
+# twenty-eight, spec 333 having moved its apothecary from the look at six hours to the one at ten.
 HOURS = 29
 ROUND = tuple(f"--minutes={HOURS * 90}" if "--minutes" in option else option for option in PLAYER)
 ROUND_KEYS = {
@@ -53,7 +53,7 @@ ROUNDED = ("gold", "xp", "xp_an_hour")
 # with spec 309's, whose party walks well into a room before its quest begins, and with
 # spec 311's, whose fine and grand quests pay more and take longer.
 # And with spec 312's, whose practised skills work quicker and pay more and whose summary has
-# "skill_ranks". And with spec 323's, whose areas remember their chambers and caches while the
+# "skill_ranks". And with spec 333's, whose areas remember their chambers and caches while the
 # party gathers elsewhere.
 PLAYER_SHA = "ac414fdcdeb36f52b4a6cfee343a6eb1bfe225b56d7640665e902ca6e8b1e89f"
 
