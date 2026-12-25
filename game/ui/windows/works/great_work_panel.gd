@@ -100,6 +100,12 @@ func fit_height(large: bool) -> void:
 		step.custom_minimum_size.y = WorkshopPanel.LARGE_BAR if large else WorkshopPanel.BAR_TALL
 
 
+## Gives each stage's button its tooltip.
+func add_tips(tips: UiTip) -> void:
+	for i: int in _raises.size():
+		tips.attach(_raises[i], price_text(_def, i))
+
+
 ## Brings the panel up to date with the simulation, wording only what changed. Returns whether
 ## it worded anything.
 func refresh() -> bool:
@@ -138,6 +144,16 @@ static func seen(def: GreatWorkDef, works: Works) -> bool:
 static func stage_price(def: GreatWorkDef, index: int) -> String:
 	var price: int = def.stage_prices[index]
 	return "%s %s" % [UiFormat.group_thousands(price), Content.material(def.material).plural]
+
+
+## Stage [param index]'s price and the workshop it comes from: [code]300 firebrick, from the
+## kiln[/code]; the price alone when none makes it.
+static func price_text(def: GreatWorkDef, index: int) -> String:
+	var price: String = stage_price(def, index)
+	var made_by: WorkshopDef = maker(def)
+	if made_by == null:
+		return price
+	return "%s, from the %s" % [price, made_by.display_name.to_lower()]
 
 
 ## How far a store of [param has] is from stage [param index]'s price, its maker making
@@ -191,7 +207,10 @@ func _make_stage(holder: Control, index: int) -> void:
 	right.add_child(tick)
 	_ticks.append(tick)
 	var price: int = _def.stage_prices[index]
-	var later := LaterPrice.new(PricePart.new(_def.material, PricePart.State.HELD, price, price))
+	var stands: PricePart.State = PricePart.State.HELD
+	var later := LaterPrice.new(
+		DraughtsPanel.PourButton.price_of(_def.material, stands, price, price)
+	)
 	right.add_child(later)
 	later.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_laters.append(later)
@@ -241,7 +260,9 @@ func _word() -> void:
 		var has: int = works.material(_def.material)
 		var price: int = _def.stage_prices[stage]
 		var stands: PricePart.State = PricePart.state_of(has, price, false)
-		_raises[stage].show_price(PricePart.new(_def.material, stands, has, price))
+		_raises[stage].show_price(
+			DraughtsPanel.PourButton.price_of(_def.material, stands, has, price)
+		)
 		var batch: int = _maker.amount if _maker != null else 0
 		WindowText.set_text(line, line_text(_def, stage, has, batch))
 

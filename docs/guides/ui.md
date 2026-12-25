@@ -165,7 +165,7 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   `clock`: `harness` fails on `%d:%02d` elsewhere under `game/`. `10 h 59 min` inks 61 UI pixels, so a place for a
   time is measured with that, not with digits. The frame's column can be as narrow as
   `GoalsView.MIN_WIDTH` (230): try a watch tile there, as a wider column hides words that meet. A
-  workshop's recipe row, short of both inputs, has some 7 pixels to spare (`WorkshopRows.RECIPE_GAP`). A trip's
+  workshop's recipe row, short of both inputs, has 73 pixels to spare from its third level (`WorkshopRows.RECIPE_GAP`). A trip's
   line on a hero card folds after its comma past 251 pixels, as it is meant to.
   The Heroes tab with its sending panel open has 3 pixels to spare at 960x540 (193 of 196) when the other
   three at Camp are out: every trip line folds, and each row of cards grows by 9. A line more in

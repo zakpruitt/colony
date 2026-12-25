@@ -4,12 +4,11 @@ extends VBoxContainer
 ## [code]faint[/code], and what it says begins at one edge they share. From the top:
 ## [code]Makes[/code], the recipe in pictures, an amount the party is short of in
 ## [code]soft[/code] after what it holds ([code]3/150[/code]), and how often a batch comes; the
-## batch in hand,
-## named for what the workshop does ([code]Firing[/code]) or [code]Idle[/code], its bar and the
-## time left, or why there is none; [code]Queue[/code], the slots ([QueueSlots]), their count and
-## the buttons; [code]In store[/code], what it has made; [code]Marks[/code], a thin bar toward the
-## next mark of use and what it counts. One not built yet has [code]Makes[/code], where a built one
-## has it, and under it [code]For[/code], what is made of its product ([method uses]).
+## batch in hand, named for what the workshop does ([code]Firing[/code]) or [code]Idle[/code], its
+## bar and the time left, or why there is none; [code]Queue[/code], the slots ([QueueSlots]), their
+## count and the buttons; [code]In store[/code], what it has made; [code]Marks[/code], a thin bar
+## toward the next mark of use and what it counts. One not built yet has [code]Makes[/code], where a
+## built one has it, and under it [code]For[/code], what is made of its product ([method uses]).
 ##
 ## It words only when [method word] is called; the panel does so only on a change.
 

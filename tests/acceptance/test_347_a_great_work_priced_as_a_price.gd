@@ -61,7 +61,8 @@ func _priced(
 	assert_same(part.picture, TradeWords.icon(material_id), what + ": its picture")
 	assert_eq(part.words, words, what + ": its number")
 	assert_eq(part.ink_drawn, UiColours.colour(ink), what + ": its tone")
-	assert_true(part.picture_drawn.has_area(), what + ": the picture is painted")
+	var large: Vector2 = part.picture.get_size() * WorkshopRows.ICON_SCALE
+	assert_eq(part.picture_drawn.size, large, what + ": as large as a recipe's")
 	var room := Rect2(Vector2.ZERO, on.size)
 	assert_true(room.encloses(part.picture_drawn), what + ": inside")
 	var end: float = part.picture_drawn.position.x + part.wide
@@ -101,6 +102,31 @@ func test_r1_a_stages_price_is_drawn_as_a_draughts() -> void:
 				for i: int in 3:
 					assert_false(_later_of(panel, i).is_visible_in_tree(), what + ": no other")
 		main.free()
+
+
+func test_r1_a_draughts_picture_is_as_large() -> void:
+	for room: Vector2i in ROOMS:
+		var main: Main = _both_built(0, 5, room)
+		var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.WORKS)
+		shop.show_work(DraughtsPanel.ID)
+		await _play_still(main)
+		for button: DraughtsPanel.PourButton in shop.works.draughts_panel().pour_buttons:
+			_priced(button, TONIC, "5/12", UiColours.BONE, "%s, a draught" % room)
+			assert_eq(button.size, Vector2(DraughtsPanel.BUTTON_WIDE, UiTheme.BUTTON_HEIGHT))
+		main.free()
+
+
+func test_r1_a_stages_button_names_what_it_asks() -> void:
+	var main: Main = _both_built(0, 0)
+	var said: Dictionary[StringName, String] = {
+		BEACON: "300 firebrick, from the kiln",
+		TREE: "80 tonics, from the apothecary",
+	}
+	for id: StringName in said:
+		for held: int in [0, 300]:
+			var panel: GreatWorkPanel = await _great_panel(main, id, 2, held)
+			var words: String = _camp_tip(main, panel.stage_buttons[2])[1]
+			assert_eq(words, said[id], "%s, %d held" % [id, held])
 
 
 # --- R2 ------------------------------------------------------------------------

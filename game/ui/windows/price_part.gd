@@ -21,8 +21,9 @@ var state: State
 var words: String
 ## The UI pixels [member words] ink.
 var words_wide: float
-## Its picture; null for none.
+## Its picture, null for none, and the times its own size it is drawn.
 var picture: Texture2D
+var times: float
 ## The UI pixels the picture and the number take, side by side.
 var wide: float
 ## What the last [method paint] gave it: its number's colour, and its picture's tint and place.
@@ -32,19 +33,21 @@ var tint_drawn: Color
 var picture_drawn: Rect2 = Rect2()
 
 
-func _init(resource: StringName, stands: State, held: int, asked: int) -> void:
+func _init(resource: StringName, stands: State, held: int, asked: int, scaled: float = 1.0) -> void:
 	id = resource
+	times = scaled
 	state = stands
 	words = short(asked, true)
 	if state == State.LACKING:
 		words = "%s/%s" % [short(held, false), words]
 	words_wide = UiText.width(words) - UiText.SPACING
 	picture = TradeWords.icon(id)
-	wide = (picture.get_width() if picture != null else 0) + ICON_GAP + words_wide
+	wide = (picture.get_width() * times if picture != null else 0.0) + ICON_GAP + words_wide
 
 
 ## Draws the picture and then the number on [param on], the number's baseline at
-## [param base]'s and the picture standing on it. Held, it is in [param own], the button's own
+## [param base]'s and the picture standing on it, or, drawn larger than its own size, in the
+## middle of the number's line. Held, it is in [param own], the button's own
 ## colour, its picture dim when the button is [param off]; lacking or covered, [code]bone[/code]
 ## with the picture whole.
 func paint(on: CanvasItem, base: Vector2, own: Color, off: bool) -> void:
@@ -53,8 +56,11 @@ func paint(on: CanvasItem, base: Vector2, own: Color, off: bool) -> void:
 	tint_drawn = UiButton.ICON_OFF if held and off else Color.WHITE
 	picture_drawn = Rect2()
 	if picture != null:
-		var drawn: Vector2 = picture.get_size()
-		picture_drawn = Rect2(base - Vector2(0, drawn.y), drawn)
+		var drawn: Vector2 = picture.get_size() * times
+		var up: float = drawn.y
+		if times > 1.0:
+			up = UiText.ASCENT - floorf((UiText.LINE_HEIGHT - drawn.y) / 2.0)
+		picture_drawn = Rect2(base - Vector2(0, up), drawn)
 		on.draw_texture_rect(picture, picture_drawn, false, tint_drawn)
 	var at := Vector2(base.x + wide - words_wide, base.y)
 	on.draw_string(UiText.font(), at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, ink_drawn)

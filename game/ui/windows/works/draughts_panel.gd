@@ -80,8 +80,8 @@ var _roll_from: String = ""
 
 
 ## The button of a price in a material, a draught's or a great work's stage ([GreatWorkPanel]): the
-## price ([PricePart]) alone in its middle, or its text while it has any. A [PriceButton] is laid
-## out round its gold: a coin before its text, its parts on lines under it.
+## price ([method price_of]) alone in its middle, or its text while it has any. A [PriceButton] is
+## laid out round its gold: a coin before its text, its parts on lines under it.
 class PourButton:
 	extends UiButton
 
@@ -103,6 +103,13 @@ class PourButton:
 			return
 		paint_middle(self, part, sunk_drawn, text_drawn, disabled)
 		words_drawn = part.words
+
+	## A price of [param asked] of material [param material_id], [param stands] with
+	## [param held] in store, its picture as large as a workshop's recipe has it.
+	static func price_of(
+		material_id: StringName, stands: PricePart.State, held: int, asked: int
+	) -> PricePart:
+		return PricePart.new(material_id, stands, held, asked, WorkshopRows.ICON_SCALE)
 
 	## Draws [param price] in the middle of [param on], [param sunk] pixels lower, in
 	## [param own] as [method PricePart.paint] has it.
@@ -371,7 +378,7 @@ func _word(running: StringName) -> void:
 		var button: PourButton = pour_buttons[i]
 		var held: int = _works_material(def.material)
 		var stands: PricePart.State = PricePart.state_of(held, def.price, false)
-		button.show_price(PricePart.new(def.material, stands, held, def.price))
+		button.show_price(PourButton.price_of(def.material, stands, held, def.price))
 		var words: String = OVER if i == _armed else ""
 		if button.text != words:
 			button.text = words

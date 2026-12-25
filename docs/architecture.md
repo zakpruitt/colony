@@ -1236,7 +1236,7 @@ loads on either with the same progress.
   `refresh` words; `worded` counts the frames it did. A great work's panel (`GreatWorkPanel`,
   `game/ui/windows/works/`) is its heading and stages built, a row a stage (`STAGE_TALL`, a
   `CheckMark`, the next stage's price on the draughts' button, `DraughtsPanel.PourButton`, later prices
-  painted by the same code, faint and with no button: `LaterPrice`) and
+  painted by the same code, faint and with no button: `LaterPrice`; a button's tooltip is `price_text`) and
   `line_text`, the maker's batches still to make rounded up. A workshop's panel (`WorkshopPanel`,
   same folder) is worded from its `WorkshopDef`, in two columns of `ShopRow.WIDTH`, 12 between
   (`Columns/Left`, `Columns/Right`), across the whole `WIDE` as the shelves are, so the small room needs
@@ -1274,7 +1274,7 @@ loads on either with the same progress.
   store pays for the cheapest). `works_offered` has `DraughtsPanel.ID` between the
   workshops and the great works once `offered`. Its panel (`DraughtsPanel`) has the store in its heading,
   drawn as `WorkshopRows` draws a store, and a price on each button (`PourButton`, its inner class) as a
-  `PricePart` of the material. How one part is drawn is `PricePart.paint`, which
+  `PricePart` of the material, its picture at `WorkshopRows.ICON_SCALE`. How one part is drawn is `PricePart.paint`, which
   `PriceButton` calls too. The bar and the foot's warning show only while one runs, in room that is
   always laid out, so no row moves. It words through a
   `ShownValues` (the time at a real minute's grain) and asks `Draughts.pour` once a tick; with one

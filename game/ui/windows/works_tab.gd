@@ -86,6 +86,8 @@ func add_tips(tips: UiTip) -> void:
 			(panel as WorkshopPanel).add_tips(tips)
 		elif panel is DraughtsPanel:
 			(panel as DraughtsPanel).add_tips(tips)
+		else:
+			(panel as GreatWorkPanel).add_tips(tips)
 
 
 ## Brings the row and the panel showing up to date with the simulation. Called every frame it
