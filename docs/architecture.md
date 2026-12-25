@@ -1222,10 +1222,10 @@ loads on either with the same progress.
   same folder) is worded from its `WorkshopDef`, in two columns of `ShopRow.WIDTH`, 12 between
   (`Columns/Left`, `Columns/Right`), across the whole `WIDE` as the shelves are, so the small room needs
   no scroll. Under the heading and the level built, the left is one of two parts. `WorkshopPlan` is a
-  workshop not built: before `opened_by` is open the card of what it will do and `state_label` saying the
-  area (`ResourceIcon.in_sentence`), after it the recipe in words, the batch button, off, with why, the
-  store and the batches made. `WorkshopRows` is a built one: five rows (`names`, `contents`), every name
-  as wide as the widest so what they say begins at one edge. `Makes` is the recipe as icons and numbers
+  workshop whose `opened_by` is closed: the card of what it will do and `state_label` saying what opens
+  it. `WorkshopRows` is one whose area is open: five rows (`names`, `contents`), every name
+  as wide as the widest so what they say begins at one edge; not built (`word` at level 0), `Makes` alone,
+  where a built one has it, the first level's price the panel's one button. `Makes` is the recipe as icons and numbers
   (`recipe_labels`: each input's amount and its `(have N)`, shown while short, then the output's) and
   `every` a batch's length; the batch's row is named by the def's `working` or `Idle`, its bar and then
   the countdown or why there is none; `Queue` is the slots (`QueueSlots`, a box a slot for its tooltip),

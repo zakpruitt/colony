@@ -3,9 +3,9 @@ extends VBoxContainer
 ## One workshop of [Works] on the Camp's Works tab ([WorksTab]), worded from its [WorkshopDef], in
 ## two columns of [constant COLUMN_WIDE] as the upgrade rows lie: at the left, under a heading with
 ## the level built at its right, what the workshop is at; at the right, one row a level, a tick for
-## each built and the next one's price. The left is a built workshop's named rows
-## ([WorkshopRows]), or before that what it would do ([WorkshopPlan]). Before its area
-## ([member WorkshopDef.opened_by]) is open the name is [code]faint[/code] and no level shows.
+## each built and the next one's price. The left is its named rows ([WorkshopRows]), of which one
+## not built has the recipe alone. Before its area ([member WorkshopDef.opened_by]) is open it is
+## what the workshop will do ([WorkshopPlan]), the name is [code]faint[/code] and no level shows.
 ##
 ## Its buttons ask [method Works.queue] and [method Works.build], once a tick however often they
 ## are pressed, and only while they offer and it shows. It words only when [method refresh] is
@@ -41,11 +41,10 @@ const ROLL: float = ShopRow.ROLL
 var id: StringName
 var heading: Label
 var level_label: Label
-## What it says before the workshop is built, and its rows after.
+## What it says while the workshop's area is closed, and its rows once that is open.
 var plan: WorkshopPlan
 var rows: WorkshopRows
-## The plan's line saying whether the workshop is closed or not built, and its card of what it
-## will do.
+## The plan's line saying what opens the workshop's area, and its card of what it will do.
 var state_label: Label
 var coming: ComingCard
 ## The rows' batch button.
@@ -135,7 +134,6 @@ func fit_height(large: bool) -> void:
 func add_tips(tips: UiTip) -> void:
 	tips.attach(queue_button, _queue_tip, "", rows.next_needs)
 	tips.attach(fill_button, FILL_TIP)
-	tips.attach(plan.queue_button, _queue_tip)
 	rows.add_tips(tips)
 	for i: int in _prices.size():
 		tips.attach(_prices[i], _price_tip.bind(i))
@@ -236,11 +234,6 @@ static func state_text(def: WorkshopDef, held: int, left: int) -> String:
 		return WorkshopRows.IDLE
 	var doing: String = "%s a batch, done in %s" % [def.working, countdown(left)]
 	return doing if held == 1 else "%s, %d more waiting" % [doing, held - 1]
-
-
-## The batches [param def] has made, [param count]: [code]Batches brewed: 12[/code].
-static func made_text(def: WorkshopDef, count: int) -> String:
-	return "Batches %s: %s" % [def.worked, UiFormat.group_thousands(count)]
 
 
 # --- Parts ---------------------------------------------------------------------
@@ -399,19 +392,16 @@ func _word() -> bool:
 	WindowText.set_colour(heading, UiColours.BONE if open else UiColours.FAINT)
 	_heading.size_flags_vertical = Control.SIZE_EXPAND_FILL if open else Control.SIZE_FILL
 	var built: bool = open and level > 0
-	plan.show_lines(open, built)
-	rows.visible = built
+	plan.show_closed(not open)
+	rows.visible = open
 	_right.visible = open
 	level_label.visible = built
 	if not open:
-		plan.word_closed()
 		return true
 	_word_levels(level)
 	if built:
 		WindowText.set_text(level_label, "level %d of %d" % [level, _def.levels()])
-		rows.word(level, room)
-	else:
-		plan.word_open(_simulation)
+	rows.word(level, room)
 	return true
 
 
