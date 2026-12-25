@@ -703,7 +703,7 @@ func test_r7_no_words_of_paths() -> void:
 		for each: String in main.hud.journal.lines():
 			if each.contains(named):
 				said.append(each)
-		var tip: String = HeroWindows.frame_tip(hero)
+		var tip: String = HeroWindows.frame_tip()
 		assert_eq(tip, HeroFrameView.CLICK_TIP, "the frame tip")
 		said.append(tip)
 		var shown: HeroWindow = _open(main, hero, HeroWindow.Page.TALENTS)

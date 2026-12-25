@@ -35,7 +35,7 @@ func _opened(main: Main, hero: Hero, page: HeroWindow.Page) -> HeroWindow:
 
 ## [param hero] given every node and some paragon points, so its medallions show.
 func _with_medallions(hero: Hero) -> void:
-	raise(hero, TalentPoints.last_paying_level(hero.def()) + 3)
+	raise(hero, TalentPoints.last_paying_level() + 3)
 	hero.set_talents(AbilityTree.nodes(hero.def()))
 
 

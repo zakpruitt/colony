@@ -443,7 +443,7 @@ func test_r12_true_in_a_crowded_frame() -> void:
 			if cell.is_visible_in_tree():
 				assert_eq(cell.medallion.count_label.text, str(hero.paragon.rank(stat)), cell.id)
 		var waiting: int = hero.paragon.points()
-		if TalentRules.points_at(hero.def(), hero.level) >= AbilityTree.nodes(hero.def()).size():
+		if AbilityTree.points_at(hero.level) >= AbilityTree.nodes(hero.def()).size():
 			assert_eq(
 				tab.points.paragon_label.text,
 				"%d paragon point%s" % [waiting, "" if waiting == 1 else "s"],

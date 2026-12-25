@@ -151,7 +151,7 @@ func talents() -> Array[StringName]:
 
 ## The talent points this hero has earned and not spent.
 func talent_points() -> int:
-	return maxi(TalentRules.points_at(_def, level) - _talents.size(), 0)
+	return maxi(AbilityTree.points_at(level) - _talents.size(), 0)
 
 
 ## True if this hero has an unspent talent point and [param ability_id] is in

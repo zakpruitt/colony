@@ -14,10 +14,6 @@ class BlackLanding:
 	var settled: bool = false
 
 
-## Ticks a look waiting on a landing is kept past the tick that landing is due on, so its last
-## landing (heard after its tick ran) is drawn before the look ends.
-const PAST_LAST: int = 3
-
 var drawer: RogueDrawer
 
 
@@ -54,16 +50,3 @@ func gash(from: Vector2, to: Vector2, deep: float, bow: float, edge: Color, back
 		drawer._run(not level, lane, first, last, drawer.dark)
 		drawer._run(not level, lane, first - 1, first - 1, back)
 		drawer._run(not level, lane, last + 1, last + 1, edge)
-
-
-## The first effect [param augment_id] adds, as the augment has it, if [param ability] (as its
-## user holds it) holds that very effect; null otherwise, a widened copy too. Unlike
-## [method DrawerEffects.added_by], which answers the held copy, a widened one included.
-static func added_unchanged(ability: AbilityDef, augment_id: StringName) -> AbilityEffect:
-	var plain: AbilityDef = Content.ability(ability.id)
-	if plain == null:
-		return null
-	for augment: AugmentDef in plain.augments:
-		if augment.id == augment_id and not augment.adds.is_empty():
-			return augment.adds[0] if ability.effects.has(augment.adds[0]) else null
-	return null

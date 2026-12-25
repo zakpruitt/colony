@@ -5,9 +5,6 @@ extends AbilityLook
 ## whatever of its shape does not change (kept with [method MageDrawer.keep]), and draws them
 ## with the drawer's runs.
 
-## Ticks a look waiting on a landing is kept past the tick that landing is due on, so its last
-## landing (heard after its tick ran) is drawn before the look ends.
-const PAST_LAST: int = 3
 ## Seconds a four-pointed flash's arms take to shrink away.
 const FLASH_LIFE: float = 0.35
 

@@ -55,7 +55,6 @@ const BURN_FLECKS: float = 0.2
 var _drawer: KnightDrawer
 ## Per Knight: whether it held Wave at its last use, so the plain heavy blow throws no wave.
 var _wide: Dictionary[int, bool] = {}
-var _spark_colours: Array[Color] = []
 ## The unit ellipse's points, made once.
 var _ellipse := PackedVector2Array()
 
@@ -150,16 +149,14 @@ func hit(event: SimEvent, effect: AbilityEffect) -> void:
 	if user != null and user.position.x != foe.position.x:
 		away = signf(foe.position.x - user.position.x)
 	var impact: Vector2 = _drawer.impact_of(foe, event.target_id)
-	if _spark_colours.is_empty():
-		var worn: DeepglowTone = _drawer.tone()
-		_spark_colours.assign([Color.WHITE, worn.hot, worn.colour, worn.colour])
+	var colours: PackedColorArray = spark_colours()
 	var count: int = SPIN_SPARKS if _is_spin(effect) else HEAVY_SPARKS
 	var rng: RandomNumberGenerator = _drawer._rng
 	for i: int in count:
 		var angle: float = -PI * rng.randf_range(0.08, 0.92)
 		var speed: float = rng.randf_range(60.0, 210.0)
 		var velocity := Vector2(cos(angle) * speed + away * 40.0, sin(angle) * speed)
-		var colour: Color = _spark_colours[i % _spark_colours.size()]
+		var colour: Color = colours[i % colours.size()]
 		_drawer.spark(
 			impact, velocity, colour, rng.randf_range(0.4, 1.1), CombatEffects.SPARK_GRAVITY, 0.45
 		)
@@ -176,7 +173,7 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 		var angle: float = rng.randf() * TAU
 		var at: Vector2 = centre + Vector2(cos(angle) * 16.0, sin(angle) * 10.0)
 		var velocity := Vector2(cos(angle) * 90.0, sin(angle) * 60.0 - 30.0)
-		var colour: Color = _drawer.tone().hot if rng.randf() < 0.3 else _drawer.tone().colour
+		var colour: Color = tone().hot if rng.randf() < 0.3 else tone().colour
 		_drawer.spark(at, velocity, colour, rng.randf_range(0.3, 0.8), 300.0, 0.45)
 
 
@@ -217,7 +214,7 @@ func _draw_ring(act: KnightDrawer.Look) -> void:
 	var second: bool = act.age >= act.second_wind
 	var time: float = act.age if not second else act.second_wind * 2.0 - act.age
 	var turn: float = fposmod(time * TURNS * act.facing, 1.0)
-	var worn: DeepglowTone = _drawer.tone()
+	var worn: DeepglowTone = tone()
 	_draw_band(centre, Vector2(OUTER_IN, OUTER_OUT), turn, OUTER_LONG, worn.hot, worn.colour)
 	var inner_turn: float = turn - (INNER_BEHIND + INNER_LONG) / 360.0
 	_draw_band(centre, Vector2(INNER_IN, INNER_OUT), inner_turn, INNER_LONG, worn.colour, worn.dim)
@@ -294,7 +291,7 @@ func _draw_band(
 ## An ellipse about [param centre] of [param radii], above the floor only; [param dashed] leaves
 ## gaps that move round with [param phase].
 func _draw_ellipse(centre: Vector2, radii: Vector2, phase: float, dashed: bool) -> void:
-	var colour: Color = _drawer.tone().colour
+	var colour: Color = tone().colour
 	var floor_y: int = roundi(_drawer._floor())
 	for i: int in ELLIPSE_POINTS:
 		var share: float = float(i) / ELLIPSE_POINTS
@@ -328,7 +325,7 @@ func _shape_burn(burn: KnightDrawer.Look) -> void:
 ## The floor left burning: dim with hot flecks that flicker, its pixels blinking out one by one
 ## in its last part.
 func _draw_burn(burn: KnightDrawer.Look) -> void:
-	var worn: DeepglowTone = _drawer.tone()
+	var worn: DeepglowTone = tone()
 	var share: float = burn.age / maxf(burn.life, 0.01)
 	var going: float = clampf((share - 0.6) / 0.4, 0.0, 1.0)
 	var flicker: float = floorf(burn.age * 8.0) * 0.618

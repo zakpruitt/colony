@@ -117,6 +117,8 @@ var _side_from: ShownValues = ShownValues.new()
 ## caption over them and the note shown on the Taken tab.
 var _opened: int = -1
 var _ability_boxes: Array[VBoxContainer] = []
+## The labels and bar of each of [member ability_lines], in the same order.
+var _line_parts: Array[TallyText.LineParts] = []
 ## Whose the ability lines are: their box and the class colouring their bars.
 var _lines_of: String = ""
 var _caption: Label
@@ -256,9 +258,9 @@ func _on_sim_event(event: SimEvent) -> void:
 		SimEvent.Kind.DEPTH_CHANGED, SimEvent.Kind.PARTY_REVIVED:
 			_depth = event.amount
 		SimEvent.Kind.AREA_CHANGED:
-			var ids: Array[StringName] = Content.area_ids()
-			if event.amount >= 0 and event.amount < ids.size():
-				_area = ids[event.amount]
+			var reached: StringName = AreaNews.area_at(event.amount)
+			if reached != &"":
+				_area = reached
 		SimEvent.Kind.ENCOUNTER_STARTED:
 			_finish = null
 			_fight_start = event.tick
@@ -560,11 +562,7 @@ func _refresh_abilities() -> void:
 	for named: String in shown:
 		largest = maxi(largest, amounts[named])
 	for i: int in shown.size():
-		var labels: Array[Node] = ability_lines[i].find_children("*", "Label", true, false)
-		(labels[0] as Label).text = shown[i]
-		(labels[1] as Label).text = UiFormat.group_thousands(amounts[shown[i]])
-		var bar: UiBar = ability_lines[i].find_children("*", "UiBar", true, false)[0] as UiBar
-		bar.fraction = float(amounts[shown[i]]) / largest if largest > 0 else 0.0
+		_line_parts[i].fill(shown[i], amounts[shown[i]], largest)
 
 
 ## Replaces the ability lines with [param count] new ones in [param box], dim [param tint].
@@ -573,10 +571,12 @@ func _make_ability_lines(box: VBoxContainer, count: int, tint: StringName) -> vo
 		line.get_parent().remove_child(line)
 		line.queue_free()
 	ability_lines.clear()
+	_line_parts.clear()
 	for i: int in count:
 		var line: Control = TallyParts.ability_line("", 0, 0.0, tint, ability_name_width())
 		box.add_child(line)
 		ability_lines.append(line)
+		_line_parts.append(TallyText.LineParts.new(line))
 
 
 func _index(hero_id: int) -> int:

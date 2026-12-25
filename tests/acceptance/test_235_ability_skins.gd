@@ -268,7 +268,7 @@ func _check_bursts(main: Main) -> void:
 		for id: StringName in [&"ranger_autumn", &"ranger_frostpine"]:
 			wear_colourway(main.simulation, &"ranger", id, i % 2 == 0)
 			_frame(main)
-			drawer.burst(Vector2.ZERO, 1, 0.0)
+			drawer.burst(Vector2.ZERO, 1, 0.0, drawer.tone())
 			drawer.burst(Vector2.ZERO, 1, 0.0, main.world.looks.ability_tone(&"ranger", longshot))
 	assert_lte(drawer._bursts.size(), 2, "the ranger's bursts keep only the tones in use")
 

@@ -59,6 +59,18 @@ static func holding_tip() -> String:
 	)
 
 
+## Why the note of [param run]'s road reads as it does, where the note alone cannot say: what keeps
+## a holding party from the guardian, else where a wipe would put the party.
+static func road_reason(run: Expedition) -> String:
+	if run.is_holding():
+		if run.guardian_order == Expedition.GuardianOrder.HOLD:
+			return holding_tip()
+		return Goals.wary_hint()
+	if run.depth == run.last_stable_depth:
+		return "This stage is safe: a wipe comes back here."
+	return "A wipe comes back to stage %d." % run.last_stable_depth
+
+
 ## What the countdown says comes next while the party holds.
 static func holding_next() -> String:
 	return "Orders (%s) to go in" % KeyBook.label(UiRoot.ORDERS)

@@ -167,9 +167,16 @@ func _fight_ending() -> void:
 		act.shown_by.ending(act)
 
 
-## Tells the book every event; a status of an ability drawn here that began outside a landing
-## is its look's.
+## Tells the book every event. A later effect laid by an ability drawn here, a status of its that
+## ended and one that began outside a landing are its look's.
 func _on_sim_event(event: SimEvent) -> void:
+	match event.kind:
+		SimEvent.Kind.EFFECT_LAID:
+			if _looks.has(event.ability_id) and _world.character(event.source_id) != null:
+				_looks[event.ability_id].laid(event)
+		SimEvent.Kind.STATUS_ENDED:
+			if _looks.has(event.ability_id):
+				_looks[event.ability_id].status_ended(event)
 	_book.hear(event)
 	if event.kind != SimEvent.Kind.STATUS_BEGAN or _book.telling():
 		return

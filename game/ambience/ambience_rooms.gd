@@ -226,11 +226,12 @@ func is_lit(room: int) -> bool:
 
 
 ## Lights every room of the stage shown, and of each stage shown after, with [param all_rooms]:
-## its lamps lit at once.
+## its lamps lit at once, those catching or going out among them.
 func light_all(all_rooms: bool) -> void:
 	if all_rooms == _all:
 		return
 	_all = all_rooms
+	_settle()
 	for depth: int in _dressed:
 		_apply(depth)
 	changes += 1

@@ -102,13 +102,13 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	cuts.used_tick = event.tick
 	# The first cut opens a landing in the tick of the use. Immediate statuses can
 	# follow within that landing, so the single target's marks come from the held cut.
-	cuts.marked = added_unchanged(ability, &"opening") != null
-	cuts.weakened = added_unchanged(ability, &"exposed") != null
+	cuts.marked = DrawerEffects.added_by(ability, &"opening") != null
+	cuts.weakened = DrawerEffects.added_by(ability, &"exposed") != null
 	cuts.cuts.append(Vector4(-CUT.x, -CUT.y, 0.0, 0.0))
 	drawer.keep(cross, cuts)
 	if last > second:
 		cross.end_tick = event.tick + Combatant.seconds_to_ticks(last) + PAST_LAST
-	if RogueLook.added_unchanged(ability, &"deep_cuts") != null:
+	if DrawerEffects.added_by(ability, &"deep_cuts") != null:
 		cuts.deep = true
 		cross.end_tick = maxi(cross.end_tick, event.tick + Combatant.seconds_to_ticks(bleed))
 

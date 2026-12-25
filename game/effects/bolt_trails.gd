@@ -7,6 +7,9 @@ extends RefCounted
 const STEP: float = 2.0
 const LIFE: float = 0.16
 
+## How many times it has gone through the bolts, for tests.
+var walks: int = 0
+
 var _fx: CombatEffects
 var _world: World
 ## Per bolt (instance id): where its trail last dropped a square; and the bolts already flashed.
@@ -14,19 +17,21 @@ var _trail_from: Dictionary[int, Vector2] = {}
 var _flashed: Dictionary[int, bool] = {}
 
 
-## Call once: the bolts on [param world]'s effects layer are followed, with [param fx]' particles.
+## Call once: the bolts [param world] has in flight are followed, with [param fx]' particles.
 func setup(fx: CombatEffects, world: World) -> void:
 	_fx = fx
 	_world = world
 
 
-## Drops trail squares behind every bolt in flight, and flashes each where it lands.
+## Drops trail squares behind every bolt in flight, and flashes each where it lands. Nothing to do,
+## and nothing done, with none in flight and none of the last frame's to forget.
 func follow() -> void:
+	var flying: Array[Bolt] = _world.bolts.flying
+	if flying.is_empty() and _trail_from.is_empty() and _flashed.is_empty():
+		return
+	walks += 1
 	var seen: Dictionary[int, bool] = {}
-	for child: Node in _world.effects_layer.get_children():
-		var bolt: Bolt = child as Bolt
-		if bolt == null or bolt.is_queued_for_deletion():
-			continue
+	for bolt: Bolt in flying:
 		var id: int = bolt.get_instance_id()
 		seen[id] = true
 		var from: Vector2 = _trail_from.get(id, bolt.from)

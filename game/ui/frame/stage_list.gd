@@ -58,7 +58,7 @@ const TICK_GAP: float = 2.0
 ## Seconds a row flashes after [method flash], and one blink of it (half lit, half not).
 const FLASH_SECONDS: float = 1.0
 const BLINK_SECONDS: float = 0.25
-## A skull in 5x5 pixels, drawn in code: [code]#[/code] is bone.
+## A skull in 7x7 pixels, drawn in code: [code]#[/code] is bone.
 const SKULL: Array[String] = [
 	".#####.", "#######", "#######", "#..#..#", "###.###", ".#####.", ".#.#.#."
 ]
@@ -100,7 +100,7 @@ var _names: Array[Label] = []
 ## Each guardian label's whole name (its text may be cut), and whether each number is bold.
 var _whole_names: Array[String] = []
 var _bold: Array[bool] = []
-## Whether the player wants the list (L); the shop can still hide it.
+## Whether the player wants the list (L).
 var _wanted: bool = true
 ## The party's stage, as the world shows it.
 var _party_at: float = 1.0
@@ -315,7 +315,7 @@ func shown_target() -> int:
 
 
 ## What a click on the row at [param depth] does: asks for that target (see
-## [method DepthLadder.ask]). Nothing while hidden or for a stage the simulation does not take.
+## [method DepthLadder.ask]). Nothing while hidden or for a stage that cannot be chosen.
 func click_depth(depth: int) -> void:
 	if _simulation == null or not is_shown() or not ladder.ask(depth):
 		return

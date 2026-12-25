@@ -4,19 +4,14 @@ extends RefCounted
 ## its points by [AbilityTree].
 
 
-## The talent points a hero of [param class_def] has earned at [param level_number].
-static func points_at(_class_def: HeroClassDef, level_number: int) -> int:
-	return AbilityTree.points_at(level_number)
-
-
 ## The paragon points a hero of any class has earned at [param level_number].
 static func paragon_at(level_number: int) -> int:
 	return AbilityTree.paragon_points_at(level_number)
 
 
-## True if reaching [param level_number] earns a hero of [param class_def] a talent point.
-static func level_pays(class_def: HeroClassDef, level_number: int) -> bool:
-	return points_at(class_def, level_number) > points_at(class_def, level_number - 1)
+## True if reaching [param level_number] earns a hero of any class a talent point.
+static func level_pays(level_number: int) -> bool:
+	return AbilityTree.points_at(level_number) > AbilityTree.points_at(level_number - 1)
 
 
 ## The [TrainingDef] that names paragon stat [param stat], or null.

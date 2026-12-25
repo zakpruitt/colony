@@ -468,14 +468,7 @@ func _show_row(shown: AreaMapRow, scale_top: int) -> void:
 ## The pixels of [param shown]'s mastery bar the kills toward the area's next rank fill: all of it
 ## at the last rank.
 func _mastery_filled(shown: AreaMapRow) -> int:
-	var mastery: AreaMastery = _simulation.expedition.mastery
-	var next: int = mastery.next_at(shown.area_id)
-	if next <= 0:
-		return shown.mastery_bar.wide
-	var rank: int = mastery.rank(shown.area_id)
-	var from: int = AreaMastery.KILLS * rank * rank
-	var fraction: float = float(mastery.kills(shown.area_id) - from) / float(next - from)
-	return shown.mastery_bar.pixels_of(fraction)
+	return shown.mastery_bar.pixels_of(_simulation.expedition.mastery.share(shown.area_id))
 
 
 func _show_foot() -> void:

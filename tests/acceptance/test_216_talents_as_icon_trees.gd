@@ -638,7 +638,7 @@ func test_r7_it_fits() -> void:
 				var main: Main = _party_of(classes, room)
 				for hero: Hero in main.simulation.party.heroes:
 					if medallions:
-						raise(hero, TalentPoints.last_paying_level(hero.def()) + 3)
+						raise(hero, TalentPoints.last_paying_level() + 3)
 						hero.set_talents(AbilityTree.nodes(hero.def()))
 					var what: String = (
 						"%dx%d %s%s"

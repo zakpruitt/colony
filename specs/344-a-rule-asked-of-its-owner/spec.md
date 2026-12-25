@@ -1,9 +1,9 @@
 # 344 — A rule asked of its owner
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 325, 337
-- **Pull request:** —
+- **Pull request:** [#345](https://github.com/zakpruitt/colony/pull/345)
 
 ## Intent
 

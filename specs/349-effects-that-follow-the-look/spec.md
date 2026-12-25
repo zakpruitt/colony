@@ -1,9 +1,9 @@
 # 349 — Effects that follow the look
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 320
-- **Pull request:** —
+- **Pull request:** [#349](https://github.com/zakpruitt/colony/pull/349)
 
 ## Intent
 

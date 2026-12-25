@@ -148,7 +148,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	_puffs(smoke, PUFFS_HERE, step.from.x, tall, 0.0)
 	_puffs(smoke, PUFFS_THERE, smoke.streak_to, drawer.height_of(event.target_id), STREAK_RUN)
 	drawer.keep(step, smoke)
-	var dodge: AbilityEffect = RogueLook.added_unchanged(ability, &"slip_away")
+	var dodge: AbilityEffect = DrawerEffects.added_by(ability, &"slip_away")
 	if dodge != null:
 		var trail: ClassDrawer.Act = drawer.begin(&"trail", event, INF)
 		trail.end_tick = event.tick + Combatant.seconds_to_ticks(dodge.seconds)
@@ -187,7 +187,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 			if lines != null:
 				lines.turned = stab.age
 				stab.life = maxf(stab.life, stab.age + TURN + TWIST_LIFE)
-				drawer.spray(stab.at, STAB_SPRAY, -stab.facing)
+				drawer.spray(stab.at, STAB_SPRAY, -stab.facing, tone())
 		&"smoke_bomb":
 			var haze: ClassDrawer.Act = drawer.begin(&"haze", event, BOMB_LIFE)
 			haze.reach = maxf(event.radius, 0.5) * World.TILE
@@ -289,7 +289,7 @@ func _stab(event: SimEvent, reached: int) -> ClassDrawer.Act:
 		lines.shade_x = smoke.streak_to if smoked else stab.at.x + stab.facing * BEHIND
 		drawer.keep(stab, lines)
 	stab.life = maxf(stab.life, stab.age + STAB_LIFE)
-	drawer.spray(stab.at, STAB_SPRAY, -stab.facing)
+	drawer.spray(stab.at, STAB_SPRAY, -stab.facing, tone())
 	return stab
 
 

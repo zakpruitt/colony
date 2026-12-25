@@ -64,6 +64,12 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   after `ClassDrawers` has handed it on, so its book opens no landing: the test makes
   `ClassDrawers` listen again, last (`test_188`'s R3).
 
+- **A look paints in its own `tone()`, never its drawer's.** `drawer.tone()` is the class's: the two are
+  the same until an ability skin is worn, so nothing shows the slip. A table of colours made from a
+  tone is `AbilityLook.spark_colours()`, dropped with the tone in `dress`; one a look fills once
+  and keeps stays in the colourway of the first blow. `test_349`'s R2 plays three classes' looks in a
+  tone nobody has and fails on any other colour: add a class to its `PLAYED` when you write its looks.
+
 - **A monster's move with a look of its own is a file in `game/effects/monsters/`** and a row of
   `GuardianLooks.SCRIPTS`: extend `GuardianLook`, say what lands (`_land`), what it does to each hero
   struck (`_strike`) and what it leaves (`_leave`, `_hang`); the wind-up comes with it. Work out how far

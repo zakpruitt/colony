@@ -6,9 +6,6 @@ extends AbilityLook
 ## with the drawer's runs. Shared by the looks: a gold ring passing down over a fighter
 ## ([method ring_down]) and a small ring rising over one ([method ring_up]).
 
-## Ticks a look waiting on a landing is kept past the tick that landing is due on, so its last
-## landing (heard after its tick ran) is drawn before the look ends.
-const PAST_LAST: int = 3
 const Pulse = preload("res://game/effects/classes/recipient_pulse.gd")
 ## A ring passing down: its seconds, its half-width and half-height, and how far over the head
 ## it starts.

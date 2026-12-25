@@ -209,8 +209,10 @@ The picture is drawn in two layers, each in its own pixels.
   `DeepglowTone` (`Deepglow.of_colourway(id)`, made once) or else `tone_of(class)`, and
   `skin_on` which skin is worn. A look (`AbilityLook`) asks its own `tone()`, kept from
   `ability_tone` when its drawer is set up and again when `HeroLooks.changed` names its class
-  (`ClassDrawer._on_looks_changed`); a drawer's shared helpers that paint (a spray, a shower, a
-  burst, a floor wave, a thrown note) take the look's tone, the class's when left out. The blows:
+  (`ClassDrawer._on_looks_changed`), and with it the colours its bursts of sparks take in turn
+  (`spark_colours`); a drawer's shared helpers that paint (a spray, a drop, a shower, a burst, a
+  leaf, a floor wave) must be given the look's tone, and only a thrown note may leave it out for
+  the class's. The blows:
   `AbilityEffects` tells `HitColours` the blow it is about to show (`telling(source, ability)`,
   the ability from `AbilityCredit`, a status's blows from the status that made them), and
   `HitColours.of` and `name_of` answer the skin's kit and name for that hero's blows alone, kept per
@@ -457,8 +459,12 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   stable only when what they are made from changes (`Hud.worded`), `Goals` reads the goals again
   only then (`Goals.built` counts the goals made) and an open Talents tab words itself and reads
   its nodes' states only then (`HeroAbilitiesTab.worded`). "What they
-  are made from" is the simulation's tick, which moves with everything the simulation does, and
-  the few values a command or a test changes between ticks. One owner advances each thing that
+  are made from" is never the simulation's tick: `Hud._place_changed` sees a countdown by its whole
+  real seconds and a rest by its whole percentage, as they are shown, so whatever `status_text`,
+  `_stable_parts` or `HudFrame.road_reason` starts to read is seen there too, or the words go stale.
+  The road's fill does move with the tick, and is worked out apart (`Hud._follow_road`), which also
+  says whether a tick or a command came: in a frame without one the words' values are not looked at.
+  One owner advances each thing that
   moves: `Hud.advance` refreshes its `CrossingVeil` last, and `UiRoot.advance` runs its `UiMoment`
   after the bar and then the `Milestones` `Main` gives it (`UiRoot.milestones`), so a banner they
   queue drops in on the next frame; none has a `_process` of its own.
@@ -1717,7 +1723,7 @@ hundredths left over kept as the foragers' are, what is under a hundredth let go
 `target_id` the area's place in `Content.area_ids()`); the journal writes `Journal.mastery_line`
 (`Mossy Hollow mastered to rank 3: +12% gold and resources there`), in the ticker only for a fresh
 event, and the away report keeps the rank each area reached (`AwayReport.mastery_ranks`, a row of
-`AwayStory` in the same words). The Map's rows show the rank, a `MasteryBar` toward the next and
+`AwayStory` in the same words). The Map's rows show the rank, a `MasteryBar` toward the next (`AreaMastery.share`) and
 `+12% gold here` (`AreaMapRow.show_mastery`; at rank 0 what rank 1 gives), the kills in that line's tooltip; the window's
 `ShownValues` sees the rank and the bar's filled pixels, never the kills. `AreaSave` keeps the
 optional `mastery` (area id to kills; an unknown area or a count that is not a whole number of at
@@ -1730,7 +1736,7 @@ Every class lists four abilities, and a hero learns things one way: its talent p
 its class's `AbilityTree` (Abilities with augments, below). A `Hero` keeps the nodes it took, in order,
 and, in `Hero.paragon` (a `Paragon`), the paragon points it put into each `TrainingDef.Stat`; neither
 unspent count is stored:
-`TalentRules.points_at` (`AbilityTree.points_at`: one a level after the first, until every node is paid
+`AbilityTree.points_at` (one a level after the first, until every node is paid
 for at level 24) and `TalentRules.paragon_at` (`AbilityTree.paragon_points_at`: one a level after that)
 less what was spent. `Hero.combatant()` hands the fighter its loadout. Of its ready actions with a
 target, a fighter uses the one ready the longest; a tie goes to the one it used least recently
@@ -1785,7 +1791,7 @@ Spec 126 makes a hero live by them. `Hero` asks `AbilityTree` in `talents`,
 `talent_points`, `can_take`, `take_talent`, `set_talents`, `reset_talents`, `paragon.points` and
 `combatant`: its nodes are `AbilityTree` nodes, a node may be taken with a point when `open` offers it,
 and it fights with the `loadout`, which the hero keeps and builds again only when `talents_changed`
-moves (an augmented ability is a new resource each time). `TalentRules.points_at`, `paragon_at` and
+moves (an augmented ability is a new resource each time). `TalentRules.paragon_at` and
 `level_pays` answer by `AbilityTree`; `Hero`, `Expedition` (`TALENT_POINT_GAINED`, at levels 2 to 24)
 and `TalentSave` ask them. A hero saves its nodes in the order taken as `talents`, its `used` (which
 may hold its first ability) and its paragon; `TalentSave.check` replays the nodes and refuses an id
@@ -1797,7 +1803,7 @@ Spec 127 gives a hero its Talents tab, `HeroAbilitiesTab` (`HeroWindow.abilities
 (points, Reset, the question and its two answers) and the paragon medallions under the columns are
 `TalentPoints` (`HeroWindow.points`, and the tab's `points`): it builds those controls on the tab,
 keeps the question asked (`Ask.RESET` or `Ask.LEARN` with `asked_node`), words the points line from
-`TalentRules` alone (`points_text`, `last_paying_level`), and the tab connects the buttons.
+`AbilityTree` alone (`points_text`, `last_paying_level`), and the tab connects the buttons.
 `HeroAbilitiesTab` lays four columns side by side, each an `AbilityNode` head (the ability's `UiIcon`
 picture, or a frame filled with the class's colour (`ClassTint`); its name; `Known`
 or `Learn: 1 point`) and five `AbilityNode` rows, ordered so an augment that needs another stands
@@ -2573,7 +2579,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   ends every move. An action heard only as it lands moves nothing, and a sprite held by a stun starts
   no move (it would play late).
 - **`CombatEffects`** (`game/effects/combat_effects.gd`) shows the blows: numbers, sparks, bursts,
-  coins, motes, a guardian's burst; bolts' trails are `BoltTrails`', which it calls each frame. Its
+  coins, motes, a guardian's burst; bolts' trails are `BoltTrails`', which it calls each frame
+  and which goes through `World.bolts.flying` alone, nothing at all with none in flight. Its
   numbers are `FightNumbers`'
   (`CombatEffects.numbers`, spec 205): a blow or heal on a target that already has a number of its
   kind, colour and size under 0.15 s old adds its amount to that one, which pops a font multiple
@@ -2641,8 +2648,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   (an act carries its look, `Act.shown_by`). Under it are two layers a look also reaches through its
   drawer: `DrawerCanvas` (`drawer_canvas.gd`: the pixels, the sparks, `world`, `rng`, `floor_row`,
   `tone`) and `DrawerFighters` (`drawer_fighters.gd`: `height_of`, `middle_of`, `head_of`,
-  `standing`). A class that differs overrides one hook and calls `super` (the Cleric's and the
-  Mage's `_on_sim_event` also tell a look of a laying and a status's end; the Ranger tells `ending`
+  `standing`). A class that differs overrides one hook and calls `super` (the Ranger tells `ending`
   only to an act that waits on the fight) or sets a value in its `_init` (`_slack`, `_whole_side`
   and `_book_asks_middles` for its book; `_keeps_bare` and `_keeps_fallen` for its measures).
   `ClassDrawer` takes its later landings from a `LandingBook` (`landing_book.gd`), made in `setup`
