@@ -216,7 +216,7 @@ func test_r2_goals_come_from_the_game() -> void:
 	_situation(6, 6, 6)
 	assert_false(goals.lines()[0].begins_with("Beat"), "depth 10 is 4 below depth 6")
 	_situation(7, 7, 7)
-	assert_eq(goals.lines()[0], "Beat the %s" % _guardian_name(10), "the next guardian")
+	assert_eq(goals.lines()[0], "Beat the %s on stage 10" % _guardian_name(10), "the next guardian")
 	assert_almost_eq(goals.progress(0), float(lowest) / 14.0, 0.001, "balanced for level 14")
 
 	# The order, and at most three: guardian, depth, microskill before any gold goal.
@@ -622,7 +622,9 @@ func test_r7_follows_the_simulation() -> void:
 		return
 	_build_hud()
 	goals = _goals()
-	var wanted: Array[String] = ["Beat the %s" % _guardian_name(10), "Reach Mossy Hollow 9"]
+	var wanted: Array[String] = [
+		"Beat the %s on stage 10" % _guardian_name(10), "Reach Mossy Hollow 9"
+	]
 	assert_eq(goals.lines(), wanted, "the loaded game's goals, at once")
 	for i: int in goals.lines().size():
 		assert_false(goals.is_finished(i), "nothing ticked")

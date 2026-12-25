@@ -74,14 +74,14 @@ func seen() -> void:
 	unseen = 0
 
 
-## A goal for each open area not yet visited: [code]Visit The Claypits[/code], done when the
-## party first arrives there.
+## A goal for each open area not yet visited: [code]Visit The Claypits[/code], its detail
+## the Map that a click opens, done when the party first arrives there.
 func visit_goals() -> Array[Goals.Goal]:
 	var goals: Array[Goals.Goal] = []
 	for id: StringName in to_visit:
 		var called: String = PlaceText.area_name(id)
 		var goal := Goals.Goal.new(
-			"visit/%s" % id, Goals.Kind.VISIT, "Visit " + called, -1.0, "", visit_hint(called)
+			"visit/%s" % id, Goals.Kind.VISIT, "Visit " + called, -1.0, "Map", visit_hint(called)
 		)
 		goal.area = id
 		goal.done = "Goal: visited " + called

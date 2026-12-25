@@ -16,7 +16,7 @@ const WEAK_LEVEL: int = 8
 const STRONG_LEVEL: int = 30
 ## The words the goal for the Slime King says at the moment of the loss: 600 game seconds are
 ## 400 real ones.
-const WARY_AT_LOSS: String = "Beaten by the Slime King. Trying again in 6:40, or a level sooner"
+const WARY_AT_LOSS: String = "Slime King: next try in 6:40, or at level 9"
 const WARY_LINE: String = "Wary of the Slime King, the party grows before it goes back"
 ## R4b's levels: each area's first guardian falls near this level in spec 229's fitted runs, the
 ## lowest at which a party with that run's ranks wins most fights (test_229's R3).
