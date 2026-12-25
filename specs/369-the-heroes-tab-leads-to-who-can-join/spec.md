@@ -1,9 +1,9 @@
 # 369 — The Heroes tab leads to who can join
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 346, 351, 356, 364
-- **Pull request:** —
+- **Pull request:** [#372](https://github.com/zakpruitt/colony/pull/372)
 
 ## Intent
 
