@@ -65,7 +65,7 @@ func show_line(
 	var fresh: bool = colour == UiColours.BONE
 	WindowText.set_colour(label, colour)
 	name_label.visible = fresh and not name_label.text.is_empty()
-	var width: float = maxf(UiText.width(text) - UiText.SPACING, 0.0) + PAD.x * 2.0 + 1.0
+	var width: float = FrameInk.of(text) + PAD.x * 2.0 + 1.0
 	size = Vector2(width, HEIGHT)
 	var x: float = minf(floorf((room_width - width) / 2.0), right_limit - GAP - width)
 	position = Vector2(maxf(x, GAP), frames_top - GAP - HEIGHT)
