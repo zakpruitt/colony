@@ -112,11 +112,11 @@ func test_r1_send() -> void:
 	var panel: TripPanel = tab.trip_panel
 	for card: RosterCard in tab.field_cards:
 		assert_false(
-			card.trip_button.is_visible_in_tree(), "%s: no Send going down" % card.class_id
+			card.trip_button.is_visible_in_tree(), "%s: no Gather going down" % card.class_id
 		)
 	for card: RosterCard in tab.bench_cards:
-		assert_true(card.trip_button.is_visible_in_tree(), "%s: a Send at camp" % card.class_id)
-		assert_eq(card.trip_button.text, RosterCard.SEND, "%s: it says Send" % card.class_id)
+		assert_true(card.trip_button.is_visible_in_tree(), "%s: a Gather at camp" % card.class_id)
+		assert_eq(card.trip_button.text, RosterCard.GATHER, "%s: it says Gather" % card.class_id)
 		assert_lte(
 			card.trip_button.get_global_rect().end.x,
 			card.swap_button.get_global_rect().position.x,
@@ -212,7 +212,7 @@ func test_r1_send() -> void:
 	assert_true(panel.visible, "setup: open again")
 	bard.trip_button.pressed.emit()
 	assert_false(panel.visible, "Cancel closes it")
-	assert_eq(bard.trip_button.text, RosterCard.SEND, "and says Send again")
+	assert_eq(bard.trip_button.text, RosterCard.GATHER, "and says Gather again")
 	bard.trip_button.pressed.emit()
 	shop.tab_buttons[ShopWindow.Page.UPGRADES].pressed.emit()
 	assert_false(panel.visible, "a tab change closes it")
@@ -324,7 +324,7 @@ func test_r3_a_hero_back() -> void:
 	assert_true(card.level_label.is_visible_in_tree(), "Level N again")
 	assert_eq(card.level_label.text, "Level %d" % LEVEL, "its level")
 	assert_true(card.swap_button.is_visible_in_tree(), "a swap again")
-	assert_eq(card.trip_button.text, RosterCard.SEND, "and Send")
+	assert_eq(card.trip_button.text, RosterCard.GATHER, "and Gather")
 	assert_false(card.trip_button.offers, "not offering")
 	main.free()
 
@@ -503,7 +503,7 @@ func test_r7_it_follows() -> void:
 	# Collected by other means: both show an ordinary benched hero.
 	sim.gathering.collect(out)
 	_frame(main, 1)
-	assert_eq(_card(shop.heroes, out).trip_button.text, RosterCard.SEND, "an ordinary card")
+	assert_eq(_card(shop.heroes, out).trip_button.text, RosterCard.GATHER, "an ordinary card")
 	assert_not_null(scene.figures[0], "a figure again")
 	assert_null(scene.sacks[0], "no sack")
 	assert_eq(scene.names[0].text, "Ranger", "its name again")

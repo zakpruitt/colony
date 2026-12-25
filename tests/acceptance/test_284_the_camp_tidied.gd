@@ -111,7 +111,7 @@ func test_r5_plain_words() -> void:
 	assert_eq(shop.board.notes[0].button.text, "Skip")
 	await _camp_on(main, ShopWindow.Page.HEROES)
 	var heading: Label = shop.heroes.waiting_heading
-	assert_eq(heading.text, "Ready to join")
+	assert_eq(heading.text, "Found")
 	assert_false(heading.is_visible_in_tree(), "no one waits yet")
 	assert_true(shop.heroes.hidden_line.is_visible_in_tree(), "heroes are still out there")
 	main.simulation.party.artifacts.append(&"ranger")
