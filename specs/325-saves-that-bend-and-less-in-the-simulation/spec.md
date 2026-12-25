@@ -1,9 +1,9 @@
 # 325 — Saves that bend, and less in the simulation
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 014, 264, 268, 271, 279, 323
-- **Pull request:** —
+- **Pull request:** [#337](https://github.com/zakpruitt/colony/pull/337)
 
 ## Intent
 
