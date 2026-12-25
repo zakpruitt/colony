@@ -26,7 +26,9 @@ purchase is a button that is its price.
 - **R2. The instruction stands where the choice is.** While a swap is being chosen, its line
   (`Choose who replaces the Knight`, `Choose who the Ranger replaces`) is in the heading row of the
   group the player must choose from, to the right of `At Camp` or `Going down`, and is seen without
-  scrolling at 1280x720 and 960x540 with four going down and four at Camp. It takes no row of its own.
+  scrolling at 1280x720 and 960x540 with four going down and four at Camp. It takes no row of its own. Where the
+  tab is taller than its room (a class waiting to join in the small window) and the player has
+  scrolled, starting a choice brings the heading's row with the instruction into view.
 - **R3. Nothing promised that is not there.** With nobody at Camp and no class waiting to join, the
   tab says `No one at Camp.` and, under it, how many heroes are still out there (today's sentence);
   there is no `Ready to join` heading. `Recruit below.` is said only while a class waits.
