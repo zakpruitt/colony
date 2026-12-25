@@ -160,3 +160,20 @@ func test_r4_a_fight_heard_late_is_named_for_the_area_the_events_told() -> void:
 		tally._on_sim_event(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, 900_000, -1, -1, 0))
 		var named: String = PlaceText.of(ids[step.y], 2)
 		assert_string_contains(tally.text.fight_text(), named)
+
+
+func test_r4_the_away_report_keeps_a_rank_under_its_areas_id() -> void:
+	var away := Simulation.new(1)
+	var ids: Array[StringName] = Content.area_ids()
+	# Told as the simulation tells them, and moved into its events by the replay's first step.
+	for told: int in [-1, ids.size()]:
+		away.expedition._emit(SimEvent.Kind.MASTERY_GAINED, -1, told, 9)
+	for i: int in ids.size():
+		away.expedition._emit(SimEvent.Kind.MASTERY_GAINED, -1, i, i + 1)
+	var replay := AwayReplay.new(away, 1.0)
+	while not replay.run(1_000_000):
+		pass
+	var wanted: Dictionary[StringName, int] = {}
+	for i: int in ids.size():
+		wanted[ids[i]] = i + 1
+	assert_eq(replay.report.mastery_ranks, wanted, "each area's rank, and nothing for no area")
