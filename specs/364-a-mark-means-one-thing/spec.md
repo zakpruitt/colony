@@ -1,9 +1,9 @@
 # 364 — A mark means one thing
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 310, 312, 322, 332, 357, 359, 363
-- **Pull request:** —
+- **Pull request:** [#366](https://github.com/zakpruitt/colony/pull/366)
 
 ## Intent
 
