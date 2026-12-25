@@ -206,8 +206,9 @@ func test_r4_the_row_says_so() -> void:
 	assert_eq(blades.buy_button.look(), &"offers", "drawn offering")
 	assert_eq(blades.buy_button.text, UiFormat.group_thousands(price), "the gold")
 	assert_eq(blades.buy_button.parts[0].id, BONES, "and the named resource")
-	assert_eq(blades.buy_button.parts[0].words, "8", "its price")
-	assert_eq(blades.buy_button.parts[0].state, PricePart.State.COVERED, "covered by the swap")
+	assert_eq(blades.buy_button.parts[0].words, "1", "what is held of it")
+	assert_eq(blades.buy_button.parts[1].id, EMBERS, "and what the swap takes")
+	assert_eq(blades.buy_button.parts[1].words, "28", "for the rest")
 	assert_eq(main.hud.shop.affordable_count(), 1, "the shop counts it as one to buy")
 	# Two resources.
 	sim.party.set_resource(EMBERS, 21)

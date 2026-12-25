@@ -153,7 +153,7 @@ func next_needs() -> String:
 ## Words [param amount], [param asked] of [param resource] in a recipe, as a price's part is worded
 ## ([PricePart]), in [code]soft[/code] while [param has] is under it.
 static func word_amount(amount: Label, resource: StringName, has: int, asked: int) -> void:
-	var stands: PricePart.State = PricePart.state_of(has, asked, false)
+	var stands: PricePart.State = PricePart.state_of(has, asked)
 	var short: bool = stands == PricePart.State.LACKING
 	WindowText.set_colour(amount, UiColours.SOFT if short else UiColours.BONE)
 	WindowText.set_text(amount, PricePart.new(resource, stands, has, asked).words)

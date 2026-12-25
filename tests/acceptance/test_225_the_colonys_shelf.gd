@@ -368,8 +368,10 @@ func test_r4_a_third_tab_at_the_camp() -> void:
 	sim.party.set_resource(EMBERS, 100)
 	shop.advance(0.0)
 	var glowcaps_at: int = ids.find(GLOWCAPS)
-	var glowcaps: PricePart = banner.buy_button.parts[glowcaps_at]
-	assert_eq(glowcaps.state, PricePart.State.COVERED, "not the glowcaps")
+	assert_eq(banner.buy_button.parts.size(), ids.size() - 1, "three resources paid")
+	for part: PricePart in banner.buy_button.parts:
+		assert_ne(part.id, GLOWCAPS, "not the glowcaps: the embers pay")
+		assert_eq(part.state, PricePart.State.HELD, "nor anything else")
 	var held: int = banner.buy_button.saved
 	assert_gt(held, 0, "the gold held, on its button")
 	assert_string_contains(banner.card(sim).body, "Needs 1,000 more gold.")

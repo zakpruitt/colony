@@ -11,7 +11,8 @@ extends Control
 ## [code]>[/code] in [code]faint[/code] and what the next rank gives, [code]gold[/code] when it
 ## can be bought now ([code]Damage and healing +15%  >  +20%[/code]).
 ## At the right a buy button ([PriceButton]) [constant BUTTON_WIDE] wide with the price, the gold
-## and under it each resource asked, which says what is short and what a swap pays for; it offers
+## and under it each resource that will be paid, a swap's in place of what is short, or, while the
+## party cannot pay them, each that is asked and what is held of one that is short; it offers
 ## while the party can pay and is off (dashed, [code]faint[/code]) while it cannot. The second
 ## line says what the rank gives whatever the party holds. At the top rank the
 ## button gives way to a tick and [code]Mastered[/code], and the whole row turns
@@ -106,9 +107,13 @@ var _under_mouse: bool = false
 ## The rank the box rolls from, and the seconds of the roll left.
 var _step_from: int = 0
 var _step: float = 0.0
-## What the row, and its price, were last worded from.
+## What the row, and its price's parts, were last worded from.
 var _shown: ShownValues = ShownValues.new()
 var _priced: ShownValues = ShownValues.new()
+## What the next rank takes while a swap pays for what is short ([method Upgrades.payment]), empty
+## while none does, and what it was last worked out from.
+var _swap_paid: Dictionary[StringName, int] = {}
+var _swapped: ShownValues = ShownValues.new()
 ## True while the mouse lifts the buy button.
 var _raised: bool = false
 
@@ -295,8 +300,9 @@ func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 	var covered: bool = upgrades.has_resource_for(id, party)
 	if _changed(upgrades, party):
 		_show(upgrades, party)
-	if _price_changed(upgrades, party, covered):
-		_show_price(upgrades, party, covered)
+	_work_out_swap(upgrades, party, covered)
+	if _parts_changed(upgrades, party):
+		_show_parts(upgrades, party)
 	_show_gold(upgrades.cost(id), party.gold, covered)
 
 
@@ -313,21 +319,46 @@ func _changed(upgrades: Upgrades, party: Party) -> bool:
 	return _shown.changed()
 
 
-## True when the price would read otherwise than when it was last asked: what is held counts only
-## where it is lacking, and only as its part tells it. A closed row shows no price.
-func _price_changed(upgrades: Upgrades, party: Party, covered: bool) -> bool:
+## Keeps [member _swap_paid] true. The payment is a dictionary made anew each time it is asked for,
+## so it is asked for only when the purse, the price or the swap's rate has moved.
+func _work_out_swap(upgrades: Upgrades, party: Party, covered: bool) -> void:
 	var def: UpgradeDef = Content.upgrade(id)
-	var open: bool = upgrades.is_open(id)
-	var needed: int = upgrades.resource_cost(id) if open else 0
+	var needed: int = upgrades.resource_cost(id)
+	var swaps: bool = false
+	if covered:
+		for resource: StringName in Content.resource_ids():
+			if PricePart.asks(def, resource) and party.resource(resource) < needed:
+				swaps = true
+				break
+	_swapped.begin()
+	_swapped.see(swaps)
+	if swaps:
+		_swapped.see(needed)
+		_swapped.see(upgrades.swap_rate())
+		for resource: StringName in Content.resource_ids():
+			_swapped.see(party.resource(resource))
+	if not _swapped.changed():
+		return
+	_swap_paid.clear()
+	if swaps:
+		_swap_paid = upgrades.payment(id, party)
+
+
+## True when the price's parts would read otherwise than when it was last asked: each amount, and
+## what is held only where it is lacking, as its part tells them. A closed row shows no price.
+func _parts_changed(upgrades: Upgrades, party: Party) -> bool:
+	var def: UpgradeDef = Content.upgrade(id)
+	var needed: int = upgrades.resource_cost(id) if upgrades.is_open(id) else 0
+	var swaps: bool = not _swap_paid.is_empty()
 	_priced.begin()
-	_priced.see(upgrades.cost(id) if open else 0)
-	_priced.see(needed)
 	for resource: StringName in Content.resource_ids():
 		var held: int = party.resource(resource)
-		var asked: int = needed if PricePart.asks(def, resource) else 0
-		var state: PricePart.State = PricePart.state_of(held, asked, covered)
-		_priced.see(state)
-		_priced.see(PricePart.rounded(held, false) if state == PricePart.State.LACKING else 0)
+		var amount: int = needed if PricePart.asks(def, resource) else 0
+		if swaps:
+			amount = _swap_paid.get(resource, 0)
+		var short: bool = not swaps and held < amount
+		_priced.see(PricePart.rounded(amount, true))
+		_priced.see(PricePart.rounded(held, false) if short else -1)
 	return _priced.changed()
 
 
@@ -351,25 +382,28 @@ func _show(upgrades: Upgrades, party: Party) -> void:
 	buy_button.disabled = not _affordable
 	buy_button.offers = _affordable
 	buy_button.visible = open and not maxed
-	_stand_button()
-
-
-func _show_price(upgrades: Upgrades, party: Party, covered: bool) -> void:
 	var gold: String = UiFormat.group_thousands(upgrades.cost(id))
 	if buy_button.text != gold:
 		buy_button.text = gold
-	var needed: int = upgrades.resource_cost(id)
-	buy_button.show_parts(PricePart.of_price(Content.upgrade(id), needed, party, covered))
 	_stand_button()
 
 
-## Shows gold short of [param price]: alone, as the bar of what is held; beside a resource short
-## too, in the amount itself.
+func _show_parts(upgrades: Upgrades, party: Party) -> void:
+	if _swap_paid.is_empty():
+		var def: UpgradeDef = Content.upgrade(id)
+		buy_button.show_parts(PricePart.of_price(def, upgrades.resource_cost(id), party))
+	else:
+		buy_button.show_parts(PricePart.of_payment(_swap_paid))
+	_stand_button()
+
+
+## Shows gold short of [param price] in the amount itself and, where gold alone is short, as the
+## bar of what is held too.
 func _show_gold(price: int, held: int, covered: bool) -> void:
 	var short: bool = price > held
 	var bar: bool = short and covered
 	buy_button.show_saved(PriceButton.saved_pixels(held, price, _button_wide) if bar else -1)
-	buy_button.show_gold_lacking(short and not covered)
+	buy_button.show_gold_lacking(short)
 
 
 ## Runs the row's glint and its rolling rank on by [param delta] seconds, without wording

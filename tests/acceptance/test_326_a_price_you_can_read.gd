@@ -121,7 +121,6 @@ func _drawn_still(main: Main) -> void:
 
 func test_r2_what_is_short_is_seen_where_it_is_short() -> void:
 	var held: PricePart.State = PricePart.State.HELD
-	var covered: PricePart.State = PricePart.State.COVERED
 	var lacking: PricePart.State = PricePart.State.LACKING
 	var bone: Color = UiColours.colour(UiColours.BONE)
 	for room: Vector2i in ROOMS:
@@ -151,8 +150,12 @@ func test_r2_what_is_short_is_seen_where_it_is_short() -> void:
 		# Three short, paid for by the embers, then not.
 		_hold_in_order(sim, [7, 7, 7, 500])
 		await _drawn_still(main)
-		var swapped: Array[PricePart.State] = [covered, covered, covered, held]
-		assert_eq(_part_states(button), swapped, "a swap covers three")
+		assert_eq(
+			_part_words(button), ["7", "7", "7", "72"] as Array[String], "a swap covers three"
+		)
+		assert_eq(
+			_part_states(button), [held, held, held, held] as Array[PricePart.State], "all paid"
+		)
 		_check_price_fits(button, "%s a swap" % room)
 		_hold_in_order(sim, [7, 7, 7, 14])
 		await _drawn_still(main)
@@ -169,8 +172,9 @@ func test_r2_what_is_short_is_seen_where_it_is_short() -> void:
 		assert_gt(line.position.y, button.places[0].end.y - UiText.DESCENT, "under the parts")
 		assert_true(Rect2(Vector2.ZERO, button.size).encloses(line), "inside the button")
 
-		# Gold and a resource short: no line, so the amount itself says so.
-		assert_eq(button.gold_ink_drawn, button.text_drawn, "gold short alone: the line says it")
+		assert_eq(button.gold_ink_drawn, bone, "gold short alone: the amount says so too")
+
+		# Gold and a resource short: no line, only the amount.
 		_hold_in_order(sim, [12, 3, 12, 12])
 		await _drawn_still(main)
 		assert_eq(button.saved, -1, "%s both short: no line" % room)
@@ -237,20 +241,13 @@ func test_r4_a_swap_is_told_at_the_price() -> void:
 	var button: PriceButton = row.buy_button
 	var tip: String = _tip_over(main, button)
 	assert_false(tip.contains("Needs") or tip.contains("Trades"), "all held: neither (%s)" % tip)
-	assert_eq(button.swaps_drawn.size(), 0, "no swap marked")
 	# Clay to spare pays for the other three.
 	_hold_in_order(sim, [7, 100, 7, 7])
 	await _drawn_still(main)
 	assert_true(button.offers and not button.disabled, "a swap pays: the button is on")
-	assert_eq(button.swaps_drawn.size(), 3, "a mark on each part it covers")
-	var told_apart: Array[int] = [0, 2, 3]
-	for i: int in 4:
-		var marked: bool = button.swaps_drawn.any(
-			func(mark: Rect2) -> bool: return button.places[i].encloses(mark)
-		)
-		assert_eq(marked, told_apart.has(i), "part %d's mark" % i)
-		assert_eq(button.inks_drawn[i] != button.text_drawn, told_apart.has(i), "and ink")
-		assert_eq(button.parts[i].words, "12", "none reads as lacking")
+	assert_eq(_part_words(button), ["7", "42", "7", "7"] as Array[String], "what will be paid")
+	for ink: Color in button.inks_drawn:
+		assert_eq(ink, button.text_drawn, "none reads as lacking")
 	_check_price_fits(button, "a swap")
 	assert_string_contains(
 		_tip_over(main, button), "Trades 30 clay for 5 glowcaps, 5 old bones and 5 embers."
@@ -259,7 +256,7 @@ func test_r4_a_swap_is_told_at_the_price() -> void:
 	_hold_in_order(sim, [12, 12, 12, 9])
 	await _drawn_still(main)
 	assert_true(button.disabled, "off")
-	assert_eq(button.swaps_drawn.size(), 0, "nothing swapped")
+	assert_eq(_part_words(button), ["12", "12", "12", "9/12"] as Array[String], "nothing swapped")
 	assert_string_contains(_tip_over(main, button), "Needs 3 more embers.")
 	_hold_in_order(sim, [11, 20, 7, 0])
 	await _drawn_still(main)
@@ -271,7 +268,7 @@ func test_r4_a_swap_is_told_at_the_price() -> void:
 	_hold_in_order(sim, [0, 0, 1, 100])
 	shop = await _camp_on(main, ShopWindow.Page.UPGRADES)
 	var blades: PriceButton = Shelves.row_of(shop, BLADES).buy_button
-	assert_eq(blades.swaps_drawn.size(), 1, "its bones swapped for")
+	assert_eq(_part_words(blades), ["1", "14"] as Array[String], "its bones swapped for")
 	assert_string_contains(_tip_over(main, blades), "Trades 14 embers for 7 old bones.")
 	_hold_in_order(sim, [0, 0, 1, 5])
 	await _drawn_still(main)

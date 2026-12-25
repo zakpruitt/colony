@@ -257,7 +257,7 @@ func _word() -> void:
 	if stage < stages:
 		var has: int = works.material(_def.material)
 		var price: int = _def.stage_prices[stage]
-		var stands: PricePart.State = PricePart.state_of(has, price, false)
+		var stands: PricePart.State = PricePart.state_of(has, price)
 		_raises[stage].show_price(
 			DraughtsPanel.PourButton.price_of(_def.material, stands, has, price)
 		)

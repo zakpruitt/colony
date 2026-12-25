@@ -667,11 +667,10 @@ func test_r9_true_in_a_crowded_frame() -> void:
 		assert_eq(card.next_label.text, _percent(def, rank + 1), "%s: the next" % id)
 		assert_eq(card.buy_button.text, UiFormat.group_thousands(price), "%s: the gold" % id)
 		if needed > 0:
-			var held: int = sim.party.resource(def.resource)
 			var covered: bool = sim.upgrades.has_resource_for(id, sim.party)
 			assert_eq(
 				card.buy_button.parts[0].state,
-				PricePart.state_of(held, needed, covered),
+				PricePart.State.HELD if covered else PricePart.State.LACKING,
 				"%s: what is missing" % id
 			)
 		var can_pay: bool = sim.upgrades.can_pay(id, sim.party)
