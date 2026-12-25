@@ -343,7 +343,7 @@ class TimesFile(unittest.TestCase):
     def test_r4_the_times_name_every_script_outside_tools(self) -> None:
         self.assertEqual(dev.TEST_TIMES, ROOT / "tests" / "test_times.json")
         times = json.loads(dev.TEST_TIMES.read_text(encoding="utf-8"))
-        # A new script counts as USUAL_TEST_SECONDS until a `--times` run gives it its own.
+        # A new script counts as the middle one until a `--times` run gives it its own.
         self.assertGreaterEqual(len(times), 195, "the scripts measured, quick ones too")
         self.assertEqual(sorted(set(times) - set(dev.test_scripts())), [], "no script that is gone")
         self.assertTrue(all(seconds > 0 for seconds in times.values()))

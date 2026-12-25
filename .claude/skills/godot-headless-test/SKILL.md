@@ -79,7 +79,9 @@ python tools/dev.py test --only=test_003  # scripts whose name contains this
 python tools/dev.py test --shard=2/4      # the second of four parts, in one process
 python tools/dev.py test --jobs=1         # all tests in one process, one script after another
 python tools/dev.py test --times          # then the slowest 30 scripts and tests, with seconds
+python tools/dev.py test --record-times   # the whole suite, then its seconds into tests/test_times.json
 python tools/dev.py check --only=compile,tests
+python tools/dev.py check --only=tools --shard=2/4   # the second of four parts of the tool tests that start Godot
 ```
 
 `test` imports the project before it runs, so a new `class_name` is seen without `dev.py import`. It
@@ -90,12 +92,18 @@ stops every Godot the run started. `check` runs its tests the same
 way. A failure is printed under its process (`[process 3/8 (alone: test --shard=3/8)]`), and that
 shard is the same scripts in the same order: run it to see the failure again. CI runs the suite as four
 shards side by side, each in two processes (`--shard=I/4 --jobs=2`). When a job or a part is much
-slower than the others, run `test --times` and write the scripts' seconds into `tests/test_times.json`.
-That file names every test script with its seconds (a new script it does not list counts as 4) and
+slower than the others, run `test --record-times`: it writes the scripts' seconds into
+`tests/test_times.json`. That file names every test script with its seconds (a new script it does not list counts as the middle one of those listed) and
 lives under `tests/` because the tests of banned words (spec 141's reads every `.json` under `tools/`)
 do not read that folder: a script named for a removed id may be listed there and nowhere else. Tool tests (Python, `tools/tests/`) that start Godot
 go in `tools/tests/godot/`, which the `tools` step runs; the `art` step runs the rest and must start
 no Godot.
+
+The `tools` step runs each module in a Python of its own and then prints every module's seconds, slowest
+first, pass or fail. CI runs them as four jobs, `tool tests 1/4` to `4/4`, split by
+`tools/tests/godot/tool_times.json` (a module it does not list counts as the middle one). When one of the
+four is much slower than the others, write that file again from a run's own logs, all four in one:
+`gh run view <run> --log > .shots/ci.log`, then `python tools/dev.py tool-times .shots/ci.log`.
 
 ## What makes a test slow
 
@@ -104,9 +112,8 @@ waiting on a clock: the tests already step the thing they test. The time is work
 places.
 
 - **Frames played.** A frame of a whole `Main` played by hand (`MainFixture._frame`) is about 4.5 ms and
-  a frame of a `World` with a fight in it more than that, so frames are what a slow test is made of:
-  the slowest test in the suite plays 19,200 of them (over two minutes). Play the frames the requirement
-  needs: step the simulation alone to the moment (`step_until`, 15 ticks a millisecond), then build
+  a frame of a `World` with a fight in it more than that, so frames are what most slow tests are
+  made of. Play the frames the requirement needs: step the simulation alone to the moment (`step_until`, 15 ticks a millisecond), then build
   the view and play only what is watched. Six frames a tick cost six times one: play them only when
   the test is about what happens between ticks.
 - **Things built.** A `Main` is about 0.45 s to build (a second for the first in a process), a
@@ -116,6 +123,12 @@ places.
 - **Long runs of the simulation.** Ten minutes of a fresh game are 0.4 s, and a late game several
   times that. A test that plays to a milestone over many seeds pays for every seed: keep the seeds
   the requirement names (`PATH_SEEDS`), not more.
+
+- **Orphans GUT lists.** A test that plays frames by hand and never awaits one leaves everything the game
+  `queue_free`d still waiting (the queue runs at the end of a real frame). GUT then lists each as an orphan,
+  in a time that grows with the square of their number: `test_175` played for 12 seconds and waited 125 for
+  a list of 49,488 particles. A big `Orphans` number in the output is the sign; two
+  `await get_tree().process_frame` at the top of `after_each` (then `super()`) are the cure.
 
 Do not wait on the wall clock (`create_timer`, `wait_seconds`): give the thing its seconds
 (`advance(delta)`, `UiBar.tick`). An awaited real frame costs 7 ms headless (a Godot that cannot draw

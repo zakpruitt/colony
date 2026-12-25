@@ -120,13 +120,18 @@ together) and <code>docs/standards.md</code> (what to extend when you add someth
 hit too, the lesson goes back into the harness as its own commit.</p>
 <h2 id="harness">The check and the tests</h2>
 <p><code>python tools/dev.py check</code> runs everything CI runs, in steps, and ends with <code>check: PASS</code>
-or names the step that failed. CI runs it as six jobs side by side: the tests in four parts,
-the tool tests that play the game headless in one, and everything else in the last.</p>
+or names the step that failed. CI runs it as nine jobs side by side: the tests in four parts,
+the tool tests that play the game headless in four, and everything else in the last.</p>
 <p>The tests are most of the wait, so they run as several Godot processes at once, each with its own share
 of the test scripts: one process for every two cores, no more than the free memory holds, eight at most
 (<code>python tools/dev.py test --jobs=N</code> to say how many; <code>--jobs=1</code> is one process, one
 script after another). <code>python tools/dev.py test --times</code> lists the slowest 30 scripts and tests
 after the run. Nearly all of the time is the game itself being played a frame at a time, not waiting.</p>
+<p>The parts are kept even by two files of recorded seconds, each written by a command:
+<code>python tools/dev.py test --record-times</code> runs every test and writes
+<code>tests/test_times.json</code>, and <code>python tools/dev.py tool-times</code> writes
+<code>tools/tests/godot/tool_times.json</code> from the logs of a CI run. <code>python tools/dev.py check
+--only=tools --shard=1/4</code> runs one of the four parts of the tool tests, as a CI job does.</p>
 <div class="table-wrap"><table>
   <tr><th>Step</th><th>Checks</th></tr>
   <tr><td><code>format</code></td><td>gdformat and gdlint on every script (gdlint caps a class at 20 public methods and a file at 1,000 lines).</td></tr>
@@ -134,7 +139,7 @@ after the run. Nearly all of the time is the game itself being played a frame at
   <tr><td><code>harness</code></td><td>Rules about source text: no history in comments, <code>.uid</code> files committed, keys read only through <code>KeyBook</code>, label colours through <code>WindowText</code>, nothing under <code>game/</code> asking a <code>Palette</code> (a colour there is a <code>UiColours</code> or Deepglow name), tests that write files clean up, no helper copied into a third test, the tighter caps in <code>CAPS</code>, and Conventional Commits since <code>origin/dev</code>.</td></tr>
   <tr><td><code>art</code></td><td>The art lint (each sheet's colour list, outlines, sizes), that every baked sheet is up to date, the sound lint, and the tool tests that do not start Godot.</td></tr>
   <tr><td><code>compile</code></td><td>That every script loads with no warnings.</td></tr>
-  <tr><td><code>tools</code></td><td>The tool tests that start Godot.</td></tr>
+  <tr><td><code>tools</code></td><td>The tool tests that start Godot; then each file of them with its seconds, slowest first.</td></tr>
   <tr><td><code>tests</code></td><td>Every GUT test, unit and acceptance.</td></tr>
   <tr><td><code>data</code></td><td>Every content definition's <code>validate()</code>.</td></tr>
   <tr><td><code>boot</code></td><td>That the main scene starts and runs.</td></tr>

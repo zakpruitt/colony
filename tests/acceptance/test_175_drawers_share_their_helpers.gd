@@ -5,13 +5,13 @@ extends "res://tests/support/hud_fixture.gd"
 ## Each fight is a World with its CombatEffects (no HUD) on a seeded simulation whose third hero
 ## is of the class tested, holding its four abilities and every augment of them, stepped into a
 ## real fight of five monsters that cannot fall and barely hurt, every other hero quieted. It plays
-## six frames a tick, so each landing comes at the tick the data gives it and the drawer's acts age
-## by the simulation's seconds.
+## one frame a tick, as long as the tick, so each landing comes at the tick the data gives it and
+## the drawer's acts age by the simulation's seconds.
 
 const SEED: int = 175
 const FIGHT_LIMIT: int = 20_000
-## Frames a tick, at 60 frames a second.
-const FRAMES_A_TICK: int = 6
+## The seconds of a frame that lasts a whole tick.
+const TICK_FRAME: float = GAME_STEP * 6
 ## Ticks each use is watched for in R1: the longest-lasting look (Consecrate's pyre) is over by
 ## then.
 const WATCH_TICKS: int = 100
@@ -21,22 +21,30 @@ const CLASSES: Array[StringName] = [
 	&"knight", &"ranger", &"rogue", &"mage", &"tinker", &"cleric", &"bard", &"witch_doctor"
 ]
 ## Per-tick act and spark counts for the four fully augmented casts of each class.
-## The knight's re-recorded by spec 308: a Spider in its fight has a trick.
+## Recorded by spec 327 at a frame a tick, the drawers unchanged since the six-frame counts passed.
 const PRINTS: Dictionary[StringName, int] = {
-	&"knight": 2016642458,
-	&"ranger": 4144245900,
-	&"rogue": 1253798761,
-	&"mage": 1062911416,
-	&"tinker": 420244178,
-	&"cleric": 462873591,
-	&"bard": 3650845011,
-	&"witch_doctor": 1796154152,
+	&"knight": 367703911,
+	&"ranger": 2363891694,
+	&"rogue": 2794124221,
+	&"mage": 2578772295,
+	&"tinker": 3661281433,
+	&"cleric": 1136493881,
+	&"bard": 3653809113,
+	&"witch_doctor": 3342590464,
 }
 
 var _user: int = -1
 var _abilities: Array[StringName] = []
 ## Every event the world told since the fight was built.
 var _heard: Array[SimEvent] = []
+
+
+## Lets two real frames pass, so the particles a played frame retired are freed: with none, GUT
+## finds every one of them still waiting (49,488 after R1) and spends two minutes listing them.
+func after_each() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	super()
 
 
 func _class_fight(class_id: StringName) -> void:
@@ -47,7 +55,7 @@ func _class_fight(class_id: StringName) -> void:
 	hero.set_talents(_every_node(class_id))
 	_build_world()
 	_frame_ticks = 0
-	_frame_seconds = GAME_STEP
+	_frame_seconds = TICK_FRAME
 	_frame_parts = [_fx.advance]
 	_frame(0)
 	var five: Callable = func() -> bool:
@@ -100,12 +108,6 @@ func _ready_only(ability: StringName) -> void:
 	_sim.expedition.battle.combatant(_user).action_ready_tick[ability] = _sim.expedition.battle.tick
 
 
-func _a_tick() -> void:
-	_frame(1)
-	for i: int in FRAMES_A_TICK - 1:
-		_frame(0)
-
-
 ## The user's ABILITY_USED of [param ability] heard since [param from], or null.
 func _use_heard(ability: StringName, from: int) -> SimEvent:
 	for k: int in range(from, _heard.size()):
@@ -128,7 +130,7 @@ func _trace(class_id: StringName) -> String:
 		_ready_only(ability)
 		lines.append("use %s" % ability)
 		for t: int in WATCH_TICKS:
-			_a_tick()
+			_frame(1)
 			if _use_heard(ability, from) != null:
 				_user_waits()
 			var counts := PackedStringArray()
@@ -177,7 +179,7 @@ func test_r2_the_last_landing_is_the_simulations() -> void:
 		_ready_only(ability_id)
 		var used: SimEvent = null
 		for i: int in USE_LIMIT:
-			_a_tick()
+			_frame(1)
 			used = _use_heard(ability_id, from)
 			if used != null:
 				break
@@ -187,7 +189,7 @@ func test_r2_the_last_landing_is_the_simulations() -> void:
 			continue
 		var wait: int = Combatant.seconds_to_ticks(effect.delay + effect.every * effect.repeats)
 		for i: int in wait + 10:
-			_a_tick()
+			_frame(1)
 		var last: int = -1
 		for k: int in range(from, _heard.size()):
 			var event: SimEvent = _heard[k]
