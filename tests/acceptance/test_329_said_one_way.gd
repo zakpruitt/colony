@@ -216,18 +216,40 @@ func test_r2_it_still_fits() -> void:
 		_whole_in(draughts.running_label, LONGEST_WORDS, draughts, at + ": the draught")
 		shop = await _camp_on(main, ShopWindow.Page.HEROES)
 		var card: RosterCard = bench_card(shop.heroes, RANGER_ID)
-		for line: String in card.trip_label.text.split("\n"):
-			assert_lte(
-				card.trip_label.get_global_rect().position.x + UiText.width(line),
-				card.trip_button.get_global_rect().position.x,
-				at + ": the trip's line"
-			)
+		var alone: bool = false
+		for area: StringName in Content.area_ids():
+			for seconds: float in [LONGEST, MINUTE]:
+				main.simulation.gathering.restore(
+					RANGER_ID, area, TRIP, GamePace.ticks_in(seconds), 60, false
+				)
+				await _play_still(main)
+				var one: bool = _trip_line_folds_once(card, "%s: %s, %s s" % [at, area, seconds])
+				alone = alone or one
+		assert_true(alone, at + ": a trip's line that fits stands on one line")
 		assert_eq(card.size.x, card.custom_minimum_size.x, at + ": the card no wider")
 		shop = await _camp_on(main, ShopWindow.Page.REQUESTS)
 		_whole_in(shop.trader.time_label, LONGEST_WORDS, shop.trader, at + ": the trader")
 		for note: BoardNote in shop.board.notes:
 			_whole_in(note.wait_label, LONGEST_WORDS, note, at + ": an empty place")
 		main.free()
+
+
+## The line of a hero out on a trip stands on one line of the card where its words fit before the
+## button, else on two, broken after its comma and nowhere else. True for one line.
+func _trip_line_folds_once(card: RosterCard, what: String) -> bool:
+	var label: Label = card.trip_label
+	var room: float = card.trip_button.get_global_rect().position.x - _ink_rect(label).position.x
+	var lines: PackedStringArray = label.text.split("\n")
+	assert_eq(label.get_line_count(), lines.size(), what + ": wraps nowhere by itself")
+	assert_lte(lines.size(), 2, what + ": two lines at most")
+	for line: String in lines:
+		assert_lte(UiText.width(line), room, "%s: '%s' fits" % [what, line])
+	if lines.size() == 1:
+		return true
+	assert_string_ends_with(lines[0], ",", what + ": broken after its comma")
+	var whole: String = " ".join(lines)
+	assert_gt(UiText.width(whole), room - 2 * RosterCard.LINE_GAP, what + ": only as it must")
+	return false
 
 
 ## The watch's tiles keep their words apart, stand inside it and lie over no other, and one whose
@@ -272,7 +294,14 @@ func test_r2_the_draughts_mark_has_its_room() -> void:
 				assert_true(mark.get_global_rect().encloses(ink), what + " in its room")
 				var road: Rect2 = main.hud.countdown.get_global_rect()
 				assert_gte(mark.get_global_rect().position.x, road.end.x, what + " past the note")
-		assert_gte(place.needed_width(), without, "the plate grows")
+		# The second row is the wider one now: its words, the note's room and the mark's.
+		var status: Label = place.status_label
+		assert_false(status.text.ends_with(PlacePanel.CUT), "setup: the status is whole")
+		var row: float = status.position.x + FrameInk.of(status.text) + PlacePanel.PAD
+		row += PlacePanel.GAP + Countdown.room()
+		assert_gt(mark.room(), DraughtMark.width(), "setup: the mark asks for room")
+		assert_eq(place.needed_width(), ceilf(row + mark.room()), "grown by the mark's room")
+		assert_gt(place.needed_width(), without, "wider than with no draught")
 		main.free()
 
 
