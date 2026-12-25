@@ -136,7 +136,7 @@ func word(level: int, room: int) -> void:
 		fill_button.text = WorkshopPanel.FILL % room
 		WindowText.fit_button(fill_button)
 	var store: int = works.material(_def.output)
-	WindowText.set_text(store_label, DraughtWords.amount_of(_def.output, store))
+	WindowText.set_text(store_label, TradeWords.amount(_def.output, store))
 	_word_marks(works.fired(_def.id))
 
 

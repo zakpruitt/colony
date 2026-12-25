@@ -154,6 +154,13 @@ func test_r1_a_great_work_names_its_price() -> void:
 		assert_eq(GreatWorkPanel.stage_price(_work_priced(id, 18), 0), SAID[id][1] as String)
 
 
+func test_r1_what_no_content_reaches_follows_the_one_place() -> void:
+	assert_eq(GreatWorkPanel.stage_price(_work_priced(TONIC, 1), 0), "1 tonic")
+	assert_eq(RequestWords.material_part(_request_for(TONIC, 1200)), "1,200 tonics")
+	assert_eq(RequestWords.material_part(_request_for(&"slag", 18)), "18 slag", "unknown")
+	assert_eq(DraughtWords.needs(&"slag", 18), "Needs 18 more slag", "unknown")
+
+
 # --- R2 ------------------------------------------------------------------------
 
 

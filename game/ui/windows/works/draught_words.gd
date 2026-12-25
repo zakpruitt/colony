@@ -82,28 +82,10 @@ static func left(ticks: int) -> String:
 	return UiFormat.duration(GamePace.real_of_ticks(ticks), true)
 
 
-## A price of [param def]'s: [code]6 tonics[/code].
-static func price(def: DraughtDef) -> String:
-	return amount_of(def.material, def.price)
-
-
-## [param count] of material [param material]: [code]1 tonic[/code], [code]18 tonics[/code].
-static func amount_of(material: StringName, count: int) -> String:
-	var made: MaterialDef = Content.material(material)
-	if made == null:
-		return str(count)
-	var word: String = made.display_name.to_lower() if count == 1 else made.plural
-	return "%s %s" % [UiFormat.group_thousands(count), word]
-
-
 ## What a pour is short of, [param short] of material [param material]: [code]Needs 4 more
 ## tonics[/code], [code]Needs 1 more tonic[/code].
 static func needs(material: StringName, short: int) -> String:
-	var made: MaterialDef = Content.material(material)
-	var word: String = String(material)
-	if made != null:
-		word = made.display_name.to_lower() if short == 1 else made.plural
-	return "Needs %s more %s" % [UiFormat.group_thousands(short), word]
+	return "Needs %s more %s" % [UiFormat.group_thousands(short), TradeWords.named(material, short)]
 
 
 ## The journal's line for [param def] poured: [code]A keen draught is poured: damage and healing
@@ -136,13 +118,9 @@ static func of_event(event: SimEvent) -> DraughtDef:
 ## True once a workshop whose output a draught is priced in is built: the Works tab offers the
 ## draughts from then.
 static func offered(works: Works) -> bool:
-	for id: StringName in Content.workshop_ids():
-		if works.level(id) <= 0:
-			continue
-		var output: StringName = Content.workshop(id).output
-		for draught: StringName in Content.draught_ids():
-			if Content.draught(draught).material == output:
-				return true
+	for id: StringName in Content.draught_ids():
+		if Works.maker_of(works, Content.draught(id).material) != &"":
+			return true
 	return false
 
 
