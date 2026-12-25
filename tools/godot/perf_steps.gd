@@ -18,7 +18,7 @@ const BODIES: Array[Dictionary] = [
 		"name": "World.sync",
 		"script": "res://game/world/world.gd",
 		"head": "func sync(delta: float) -> void:",
-		"md5": "84c3cb9ecacde86d2f8eb458fc73f40f",
+		"md5": "ba875c8f0dfdbeb74c56ec91bb805878",
 	},
 	{
 		"name": "Hud.advance",
@@ -106,8 +106,8 @@ func world_sync(world: World, delta: float) -> void:
 	if world._catching_up and world.bubbles != null:
 		world.bubbles.clear()
 
-	var arriving: bool = world.labyrinth_view.labyrinth != simulation.labyrinth
 	var events: Array[SimEvent] = simulation.drain_events()
+	var arriving: bool = world._arrives_in(events)
 	world.labyrinth_view.resting = not events.is_empty()
 	if not arriving:
 		world._catch_up_with_state(delta)

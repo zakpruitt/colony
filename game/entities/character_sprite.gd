@@ -464,6 +464,7 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 	_rig = Node2D.new()
 	_rig.name = "Rig"
 	look.setup(self, sheet, _mirror)
+	look.sheet_path = sheet_path
 	seat.setup(self, _apply_pose)
 	_rig.material = look.figure
 	_mirror.add_child(_rig)

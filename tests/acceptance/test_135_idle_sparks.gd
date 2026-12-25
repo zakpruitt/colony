@@ -524,7 +524,7 @@ func test_r6_out_of_the_way() -> void:
 		var reach: float = on_dev[1]
 		var picture_sum: String = on_dev[2]
 		assert_eq(SpriteBounds.box_of(sprite), box, "%s: its box as on dev" % id)
-		SpriteBounds._reaches.erase(SpriteBounds._sheet_path(sprite))
+		SpriteBounds._reaches.erase(sprite.look.sheet_path)
 		var measure: Callable = func() -> float: return SpriteBounds.reach(sprite)
 		var reach_now: float = as_first_sprite(measure, 0)
 		assert_almost_eq(reach_now, reach, 0.001, "%s: its reach" % id)

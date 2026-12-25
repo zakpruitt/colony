@@ -13,23 +13,23 @@ func _world(sim: Simulation) -> World:
 
 
 func test_easing_is_capped_at_three_times_walking_speed() -> void:
-	var moved: Vector2 = World._eased(Vector2.ZERO, Vector2(1000, 0), FRAME, false)
+	var moved: Vector2 = LadderRoute.step(Vector2.ZERO, Vector2(1000, 0), FRAME, false)
 	assert_almost_eq(moved.x, World.RUN_SPEED * FRAME, 0.001, "a long way: full running speed")
 	assert_almost_eq(World.RUN_SPEED, 3.0 * Expedition.PARTY_SPEED * TILE, 0.001)
 
 
 func test_easing_settles_exactly() -> void:
 	var goal := Vector2(10.05, 0)
-	assert_eq(World._eased(Vector2(10, 0), goal, FRAME, false), goal, "close enough: on it")
+	assert_eq(LadderRoute.step(Vector2(10, 0), goal, FRAME, false), goal, "close enough: on it")
 
 
 func test_easing_climbs_and_walks_one_way_at_a_time() -> void:
 	var on_floor := Vector2(0, 100)
 	var on_ladder := Vector2(32, 160)
-	var to_ladder: Vector2 = World._eased(on_floor, on_ladder, FRAME, true)
+	var to_ladder: Vector2 = LadderRoute.step(on_floor, on_ladder, FRAME, true)
 	assert_eq(to_ladder.y, on_floor.y, "while climbing: across to the ladder first")
 	assert_gt(to_ladder.x, on_floor.x)
-	var off_ladder: Vector2 = World._eased(on_ladder, on_floor, FRAME, false)
+	var off_ladder: Vector2 = LadderRoute.step(on_ladder, on_floor, FRAME, false)
 	assert_eq(off_ladder.x, on_ladder.x, "after the climb: off the ladder first")
 	assert_lt(off_ladder.y, on_ladder.y)
 

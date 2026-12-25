@@ -85,7 +85,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   pixels apart: draw its edges and core, not its body, and cut a crack in black.
 - **`dev.py perf` runs at the clock's pace** and a save begins at its stage's door: a guardian's fight
   comes three or four minutes in, so ask for `--seconds=260` in the background and check that a part
-  of yours (`draw:fx_…`) is in the list, or the numbers are of a walk.
+  of yours (`draw:fx_…`) is in the list, or the numbers are of a walk. To stand in the fight from the first
+  frame, run a scratch script under `.shots/` that `extends "res://tools/godot/perf.gd"`: `_start` calls
+  `super`, then puts the party before the guardian as `ColonyTest.before_guardian` does, and `_process`
+  gives every fighter its health back, so 45 seconds are all of it (`-s res://.shots/<name>.gd`).
 
 - **A test that reads what a fighter's mark drew sees it hidden in a room still black.**
   `WorldCast.hide_unseen` hides a monster's sprite (and every child, a `ChampionMark` too) while
@@ -106,6 +109,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   answer there: ask `World.journey.is_shown()` first. `LabyrinthView.is_open` is false over row 0 at
   no cost; under the last stage built it would make a whole new stage to answer, so a scene of
   your own goes above the labyrinth, never below.
+- **A monster's sprite may be tiles off its place as a fight begins.** The simulation puts the monsters in
+  their line on that tick, up to eight tiles from where they waited, and the sprites run there over the
+  next half dozen ticks. A test that holds a sprite to its place starts a game second into the fight; that
+  it is bound to the simulation's own `Combatant` (`World.cast.monsters`) holds on every frame.
 - **Letting the fallen go does not end a wipe's story.** `FallenParty.let_go` stands up one hero; the story
   ends when the last one rises by itself, and until then `aims_camera` holds the camera at the revival. What
   cuts a rise short for the whole party also calls `revived(FallenParty.STAND_SECONDS)`, or the camera never

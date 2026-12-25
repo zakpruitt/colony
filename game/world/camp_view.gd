@@ -97,6 +97,9 @@ var _resting: bool = false
 ## frame's animate.
 var _fresh: bool = false
 var _smoke: bool = false
+## True once a REST_STARTED has been heard, until the frame's animate: the rest is a new one, even
+## if the last frame saw the party rest.
+var _begun: bool = false
 var _fire: Vector2 = Vector2.ZERO
 ## Each hero's place by the fire and the way it faces there, for the rest laid out.
 var _places: Dictionary[int, Vector2] = {}
@@ -203,7 +206,9 @@ func animate(delta: float) -> void:
 		for sprite: Sprite2D in [_logs, _flame, _red, _green]:
 			sprite.material = swap
 	var resting: bool = _simulation.expedition.state == Expedition.State.RESTING
-	if resting and not _resting:
+	if resting and (_begun or not _resting):
+		if _resting:
+			_strike()
 		_lay_out()
 		_phase = Phase.SETTING if _fresh else Phase.WHOLE
 		_share = 0.0 if _phase == Phase.SETTING else 1.0
@@ -212,6 +217,7 @@ func animate(delta: float) -> void:
 	_resting = resting
 	_fresh = false
 	_smoke = false
+	_begun = false
 	match _phase:
 		Phase.SETTING:
 			var was: float = _share
@@ -248,6 +254,7 @@ func catch_up() -> void:
 
 func _on_sim_event(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.REST_STARTED:
+		_begun = true
 		_fresh = _world.may_animate(event)
 	elif event.kind == SimEvent.Kind.REST_ENDED:
 		_smoke = _world.may_animate(event)
@@ -355,6 +362,15 @@ func _pack() -> void:
 	if _smoke and _share >= LOGS_DOWN:
 		_puffs(SMOKE_PUFFS, false, 5, 0.6, Vector2(8.0, -20.0))
 	_phase = Phase.PACKING
+
+
+## The camp shown makes way at once for another, begun in the frame its rest ended: its light goes
+## out and its pennant is due again, so both are the new camp's when it has them.
+func _strike() -> void:
+	_drawn_top = INF
+	if _lit:
+		_lit = false
+		_world.ambience.set_camp_light(_fire - Vector2(0.0, LIGHT_RAISE), false)
 
 
 ## Shows the camp's parts as far as it is set up, the flames' frame of the moment, and its light.
