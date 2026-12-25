@@ -120,6 +120,17 @@ func progress_of(area_id: StringName) -> Vector2i:
 	return progress(run, area_id)
 
 
+## The gold an average kill is worth at the best of the open areas' last safe stages, before any
+## bonus. It is the same wherever the party stands; an area never been in counts by its stage 1,
+## where a journey there would arrive.
+func kill_gold() -> float:
+	var best: float = 0.0
+	for id: StringName in open_ids():
+		var level: int = Content.area(id).level_at(progress_of(id).x)
+		best = maxf(best, QuestDef.kill_value(level).x)
+	return best
+
+
 ## True once area [param area_id]'s guardian has been beaten at least once; a save keeps it.
 func is_beaten(area_id: StringName) -> bool:
 	return guardians_beaten.has(area_id)

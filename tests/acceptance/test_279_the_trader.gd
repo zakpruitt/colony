@@ -97,11 +97,10 @@ func test_r2_three_offers_that_make_sense() -> void:
 		for place: int in Trader.PLACES:
 			var given: StringName = Content.trade(lit.trader.offer_at(place)).gives
 			assert_ne(given, &"firebrick", "no firebrick once the Beacon is lit")
-	# Gold is worth its kills here, upgrades in.
+	# Gold is worth its kills at the best safe stage, upgrades in.
 	var here: Simulation = _visited()
-	var run: Expedition = here.expedition
 	here.upgrades.set_rank(&"fat_purse", 4)
-	var each: float = QuestDef.kill_value(run.level_at(run.depth)).x
+	var each: float = here.expedition.travel.kill_gold()
 	var grown: float = here.upgrades.multiplier(UpgradeDef.Stat.GOLD)
 	assert_gt(grown, 1.0, "setup: an upgrade that grows gold")
 	assert_eq(here.trader.gives_of(&"caps_for_gold"), roundi(60 * each * grown))

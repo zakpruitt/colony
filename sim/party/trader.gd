@@ -88,7 +88,8 @@ func any_to_trade() -> bool:
 	return false
 
 
-## How much trade [param id] asks for now: gold as its kills are worth now.
+## How much trade [param id] asks for now: gold as its kills are worth at the best of the
+## open areas' safe stages ([method AreaTravel.kill_gold]), wherever the party stands.
 func wants_of(id: StringName) -> int:
 	var def: TradeDef = Content.trade(id)
 	return _worth(def.wants_count) if def.wants == TradeDef.GOLD else def.wants_count
@@ -194,9 +195,9 @@ func _add(thing: StringName, count: int) -> void:
 		_works.restore_material(thing, _works.material(thing) + count)
 
 
-## The gold [param kills] average kills of the stage the party is on give, with its upgrades.
+## The gold [param kills] average kills are worth, with the gold upgrades.
 func _worth(kills: int) -> int:
-	var each: float = QuestDef.kill_value(_expedition.level_at(_expedition.depth)).x
+	var each: float = _expedition.travel.kill_gold()
 	var grown: float = _party.upgrades.multiplier(UpgradeDef.Stat.GOLD)
 	return maxi(roundi(kills * each * grown), 1)
 

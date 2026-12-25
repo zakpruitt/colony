@@ -48,7 +48,7 @@ static func time_share(trader: Trader) -> float:
 
 
 ## The journal's line for [param event], one of the trader's three; "" for a trade it does not
-## know. A price in gold moves with the stage, so a trade for gold names none.
+## know. A price in gold moves as the party holds deeper stages, so a trade for gold names none.
 static func line(event: SimEvent) -> String:
 	match event.kind:
 		SimEvent.Kind.TRADER_CAME:

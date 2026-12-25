@@ -822,7 +822,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   the notes are `brief`: they leave out who asks. The board (`game/ui/windows/board_tab.gd`, `game/ui/windows/board/`) is a
   `BoardTab` of three `BoardNote`s, worded only on one of the board's four events (heard through
   `ShopWindow`'s one listener and `BoardTab.hear`), the tab shown (`BoardTab.shown`), or a change in
-  a place's request, progress, the level of the party's stage, its area's mastery or empty minute, which `refresh` reads at most every `READ_EVERY`
+  a place's request, progress, the open areas' safe stages, its area's mastery or empty minute, which `refresh` reads at most every `READ_EVERY`
   (0.1 s) while the tab shows; `gold_at` (a loop over every monster) is called only as a note is
   worded. Every wording of a request is `RequestWords` (the note, the camp's board, the journal's
   `REQUEST_DONE` and `REQUEST_PAID` lines). A material's icon is a part of `camp_board.png` named for
@@ -933,7 +933,8 @@ monsters killed in each area (`mastery`, spec 227).
 Positions, a fight in progress, chamber timers and
 random streams are not saved: `Simulation.from_save(data)` makes a new simulation from the seed and stands the
 party up the way revival does (`Arrival.from_save`), alive and full at the arrival point of its last
-stable depth, with every chamber freshly populated. The shape of the stages is not saved either: it is
+stable depth, with every chamber freshly populated. A save made while the party is down holds the target its
+revival will set (`AreaSave.write`), the last stable depth unless another was asked for since. The shape of the stages is not saved either: it is
 what the caller plays (`from_save(data, shape)`, flat unless told; "Winding stages", below), so a save
 loads on either with the same progress.
 
@@ -1146,7 +1147,7 @@ loads on either with the same progress.
   the pours asked: `pour(id)` takes the price out of `Works`' store itself (`restore_material`, so it
   leaves on the step of the pour, not a step later as `Works.spend` would) and starts the draught whole
   (`DRAUGHT_POURED`, `amount` its ticks). One runs at a time; a pour over a running one ends it with no
-  event and nothing given back. What it does is one factor in `Upgrades`: `set_boon(stat, amount)`
+  event and nothing given back, and one of the same draught only sets its length whole again, healing nobody. What it does is one factor in `Upgrades`: `set_boon(stat, amount)`
   makes `multiplier(stat)` the ranks' sum times `1 + amount`, so everything that reads the multiplier
   (a hero's damage, healing and maximum health, the gold of kills and caches, `xp_of`) takes it with
   no change of its own; with no boon the factor is the very float it was, and `ranks_factor(stat)` is the ranks' alone for a view that shows them. A stout draught heals the
@@ -1173,8 +1174,8 @@ loads on either with the same progress.
   weight from those not on the board (a `GUARDIAN` one only while an open area's guardian is beaten,
   one with a material only when a built workshop's `output` is it) and an area of the open
   ones (the beaten ones for `GUARDIAN`), the party's own two times in three (`Requests._area_for`), from `SimRng.new(seed).fork("request/<place>/<tick>")`.
-  `gold_at` is `gold_kills` average kills (`QuestDef.kill_value`) of the stage the party is on, at
-  least 1, grown by the gold multiplier and the mastery of the request's own area. A place with
+  `gold_at` is `gold_kills` average kills at the best of the open areas' last safe stages (`AreaTravel.kill_gold`, the trader's too, so
+  walking changes no price), at least 1, grown by the gold multiplier and the mastery of the request's own area. A place with
   nothing to draw waits `RETRY_MINUTES` before it tries again. Events:
   `REQUEST_POSTED`, `REQUEST_DONE`, `REQUEST_PAID` (`amount` the gold) and `REQUEST_DISMISSED`, each
   with `source_id` the place and `target_id` the request's place in `Content.request_ids()`. It adds a
@@ -1600,7 +1601,7 @@ area the party is in. Once the party is out of any fight or quest and standing, 
 leaves ends with `REST_ENDED`). The journey is a rest: the heroes heal as `AreaTravel.JOURNEY_SECONDS` of
 resting would, and the fallen stand. That long after it left, it arrives at the start of the stage asked for
 or the area's safe stage if that is nearer, with the stage asked for as its target (or a target chosen on the
-way), every chamber fresh, and `AREA_CHANGED` then `DEPTH_CHANGED`. A destination asked for on the way turns
+way), and `AREA_CHANGED` then `DEPTH_CHANGED`. A destination asked for on the way turns
 it there and starts the journey again. While it is on its way, `Expedition.area` names the destination and
 `Expedition.place` the area it is leaving, whose labyrinth it still stands in. Beating an area's guardian at
 its guardian stage for the first time opens the areas it opens, each with `AREA_OPENED`.
@@ -1609,6 +1610,12 @@ the view changes area when it reaches `AREA_CHANGED` among the events, never fro
 them: the world shows the new labyrinth then, and the journal and tally keep the area the events are in
 from that event, as the defeat note does. The screen names a place as an area and a stage (`PlaceText`,
 `Mossy Hollow 3`).
+
+What `Chambers` remembers of the chambers and `SidePathWalk` of the caches is kept by area
+(`AreaTravel._enter` hands each the area arrived in), so an area left goes on as time does: a guardian beaten
+there, a cache opened and the count of a chamber's visits are as the party left them when it comes back. None
+of it is saved. The records of the other areas are parts of the state hash only where there are any, so
+a run that stays in one area hashes without them.
 
 ## Resources
 
