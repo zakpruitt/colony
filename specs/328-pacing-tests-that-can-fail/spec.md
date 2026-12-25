@@ -1,9 +1,9 @@
 # 328 — Pacing tests that can fail, each run played once
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** The harness, kept quick
 - **Depends on:** 221, 229, 260, 274, 298, 308, 311, 312, 323, 327
-- **Pull request:** —
+- **Pull request:** [#336](https://github.com/zakpruitt/colony/pull/336)
 
 ## Intent
 
