@@ -183,7 +183,7 @@ func show_empty(seconds: float) -> void:
 		disarm()
 		queue_redraw()
 	_set_shown(false)
-	WindowText.set_text(wait_label, WAIT_LINE % UiFormat.hours_minutes(seconds))
+	WindowText.set_text(wait_label, WAIT_LINE % UiFormat.duration(seconds, true))
 
 
 ## True while the [code]Skip[/code] button is armed.

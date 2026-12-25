@@ -17,7 +17,7 @@ const NOTHING: String = "nothing queued"
 ## buttons.
 const NAME_GAP: int = 8
 const PART_GAP: int = 8
-const RECIPE_GAP: int = 4
+const RECIPE_GAP: int = 3
 const BUTTON_GAP: int = 4
 ## Times its own size an 8-pixel icon is drawn.
 const ICON_SCALE: float = 2.0

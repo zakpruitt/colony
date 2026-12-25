@@ -19,7 +19,7 @@ signal picked
 const SHEET: StringName = &"res://assets/sprites/props/camp_board.png"
 const SPOT: StringName = &"board"
 ## The title of its tip.
-const TITLE: String = "The board"
+const TITLE: String = "The notice board"
 ## Seconds a paper flutters, and how many sprite pixels it sways each way.
 const FLUTTER_SECONDS: float = 0.6
 const FLUTTER_SWAY: float = 1.0

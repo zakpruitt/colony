@@ -7,7 +7,7 @@ extends CampFixture
 const KILN: StringName = &"kiln"
 const EMBER_DEEP: StringName = &"ember_deep"
 const RICH: int = 1_000_000_000
-## Real seconds of a batch left that read "0:48".
+## Real seconds of a batch left that read "48 min".
 const LEFT_048: float = 48 * 60.0
 ## Ticks a firing batch has left that no test plays through.
 const LONG: int = 1_000_000
@@ -265,7 +265,7 @@ func test_r5_they_answer_the_mouse() -> void:
 	assert_true(kiln.box.is_visible_in_tree(), "setup: the kiln answers")
 	assert_eq(
 		_camp_tip(main, kiln.box),
-		PackedStringArray(["Kiln, Potter", "Firing a batch, done in 0:48, 1 more waiting"]),
+		PackedStringArray(["Kiln, Potter", "Firing a batch, done in 48 min, 1 more waiting"]),
 		"the kiln firing"
 	)
 	main.simulation.works.restore_workshop(KILN, 2, 0, 0, 1)
@@ -278,7 +278,7 @@ func test_r5_they_answer_the_mouse() -> void:
 	assert_true(kiln.keeper_box.is_visible_in_tree(), "setup: the potter answers")
 	assert_eq(
 		_camp_tip(main, kiln.keeper_box),
-		PackedStringArray(["The potter", "Keeps the kiln: a batch takes 1:30"]),
+		PackedStringArray(["The potter", "Keeps the kiln: a batch takes 1 h 30 min"]),
 		"the potter"
 	)
 	# A click on either shows the Works tab.

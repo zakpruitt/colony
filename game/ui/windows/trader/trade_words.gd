@@ -34,9 +34,9 @@ static func icon(thing: StringName) -> Texture2D:
 	return BoardNote.material_icon(thing)
 
 
-## How long he stays, or is gone: [code]Leaves in 2:10[/code], [code]Back in 5:30[/code].
+## How long he stays, or is gone: [code]Leaves in 2 h 10 min[/code], [code]Back in 40 min[/code].
 static func time_line(trader: Trader) -> String:
-	var left: String = UiFormat.hours_minutes(GamePace.real_of_ticks(trader.ticks_left()))
+	var left: String = UiFormat.duration(GamePace.real_of_ticks(trader.ticks_left()), true)
 	return ("Leaves in %s" if trader.is_here() else "Back in %s") % left
 
 

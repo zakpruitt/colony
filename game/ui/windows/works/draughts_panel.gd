@@ -1,7 +1,7 @@
 class_name DraughtsPanel
 extends VBoxContainer
 ## The draughts ([Draughts]) on the Camp's Works tab ([WorksTab]): the heading [code]Draughts[/code]
-## with, at its right, the one running and its real time left ([code]Keen draught, 1:12
+## with, at its right, the one running and its real time left ([code]Keen draught, 1 h 12 min
 ## left[/code]) or [code]None poured[/code] in [code]soft[/code]; then a row a draught in
 ## [method Content.draught_ids] order, in two columns as the upgrade rows lie, down the left first:
 ## its picture, its name in bold over what it gives ([method DraughtWords.gives_for]), and a

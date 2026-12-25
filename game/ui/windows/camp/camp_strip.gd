@@ -71,8 +71,3 @@ func refresh(chosen: StringName) -> void:
 		var shown: bool = not tile.locked or CampReadings.is_workshop(tile.id)
 		if tile.visible != shown:
 			tile.visible = shown
-
-
-## The whole minutes of real time in [param ticks].
-static func minutes(ticks: int) -> int:
-	return floori(GamePace.real_of_ticks(ticks) / 60.0)

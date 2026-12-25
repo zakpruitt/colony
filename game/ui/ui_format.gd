@@ -48,32 +48,41 @@ static func clock(seconds: float) -> String:
 	return "%d:%02d" % [whole / 60, whole % 60]
 
 
-## [param seconds] of real time as hours and minutes, "h:mm", the minutes rounded down: "1:12"
-## for an hour and twelve minutes, "0:05" for five minutes, and "under a minute" below one.
-static func hours_minutes(seconds: float) -> String:
-	var minutes: int = floori(seconds / 60.0)
+## [param seconds] of real time in minutes and hours, each with its unit: "50 min", "1 h 24 min",
+## "2 h". What is left of a wait ([param is_countdown]) rounds up to the minute, so its last one
+## reads "1 min"; a length rounds down, and one shorter than a minute is "under a minute".
+static func duration(seconds: float, is_countdown: bool) -> String:
+	var minutes: int = minutes_up(seconds) if is_countdown else floori(seconds / 60.0)
 	if minutes < 1:
 		return "under a minute"
-	return "%d:%02d" % [minutes / 60, minutes % 60]
+	if minutes < 60:
+		return "%d min" % minutes
+	if minutes % 60 == 0:
+		return "%d h" % (minutes / 60)
+	return "%d h %d min" % [minutes / 60, minutes % 60]
 
 
-## [param seconds] of real time left as hours and minutes, "h:mm", rounded up to the minute, so a
-## wait still running never reads as nothing: "0:49" for 48 minutes and a second, "0:01" at the
-## last.
-static func countdown(seconds: float) -> String:
-	var minutes: int = minutes_up(seconds)
-	return "%d:%02d" % [minutes / 60, minutes % 60]
+## The time of play [param seconds] in, as a line is stamped with it: "m:ss", or "h:mm:ss" from an
+## hour on, rounded down.
+static func stamp(seconds: float) -> String:
+	var whole: int = floori(seconds)
+	if whole >= 3600:
+		return "%d:%02d:%02d" % [whole / 3600, (whole / 60) % 60, whole % 60]
+	return "%d:%02d" % [whole / 60, whole % 60]
 
 
-## The minute a [method countdown] of [param seconds] reads: 1 or more.
+## The minutes a countdown of [param seconds] reads ([method duration]): 1 or more.
 static func minutes_up(seconds: float) -> int:
 	return maxi(ceili(seconds / 60.0), 1)
 
 
 ## [param text] with its first letter in lower case, to go inside a sentence ("Opens locks" is
-## "opens locks").
+## "opens locks"); a first word written in capitals ("XP on the bench") stays as it is.
 static func lower_first(text: String) -> String:
-	return text.left(1).to_lower() + text.substr(1) if not text.is_empty() else ""
+	var word: String = text.get_slice(" ", 0)
+	if word.length() > 1 and word == word.to_upper():
+		return text
+	return text.left(1).to_lower() + text.substr(1)
 
 
 ## [param text] with its first letter a capital, to begin a sentence.

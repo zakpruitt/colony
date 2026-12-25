@@ -427,7 +427,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
 - **A small HUD, and a screen that sits still** (spec 075). The `Hud` is the frame of the screen: it
   makes, lays out and advances its pieces and the shop, the map and the tally, and has at most 15
   public methods. What others shared from it lives apart: `UiFormat` (`game/ui/ui_format.gd`:
-  `group_thousands`, `short_count`, `clock`, `on_screen`) and `HudFrame` (`game/hud/hud_frame.gd`: the
+  `group_thousands`, `short_count`, `clock`, `duration`, `on_screen`) and `HudFrame` (`game/hud/hud_frame.gd`: the
   frame's sizes, `frames_line`, `STATE_WORDS` and the frame's tooltips). Nothing finds the `Hud` by
   its parent or looks it up: `Goals`, `Journal`, `AreaMapWindow` and `DefeatNote` are handed the
   pieces they reach in `setup` (the map asks for a target with its own `target_asked`). Each frame a
@@ -810,7 +810,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `CampReadings.great_work` picks which one it speaks of and opens. In the scene
   `CampBars` stands the bars, wordless, at the feet of what they measure, and `CampRankPlate` shows `CampRank`, worked out four times a second at most. `CampRank` is the sim's (`sim/party/`): the `Simulation` counts the camp every ten seconds of game time and on loading a save, and hands what the rank gives to `Upgrades.standing`, a factor of its own in `xp_of`. No save holds it. `CampLight`, the scene's first child, is its light: `refresh` lists a `Light` for each thing that burns now, and two shaders share them (`camp_light.gdshaderinc`): `camp_glow` adds the pools and the Beacon's beam over the backdrop, `camp_rim`, worn by everything built (`wear`), lights the edges that face them. The shaders are told at each flicker (seven a second), when the camp is looked along and when the window moves; `WorkPicture` wears the same rim over a pool of its own.
   What a tile says is worded by `CampReadings`, for the row and for `Hud.camp_watch` (`CampWatch`),
-  the frame's plate of what runs, which looks at nothing while it is hidden.
+  the frame's plate of what runs, which looks at nothing while it is hidden. A tile whose words
+  (`CampTile.needed_width`) need more than half its width has a line to itself.
   `CampBoard` stands `camp_board.png` at `board` (340; `CampSpots.REACH` 440) once
   `Requests.is_open`, a paper part a posted place (`paper_N`, or `done_N` once done), seen in
   `refresh` through a `ShownValues`; a `REQUEST_POSTED` that `ShopWindow`'s listener hands it while
@@ -1231,7 +1232,7 @@ loads on either with the same progress.
   the count and the two buttons (what the next batch needs while one is in hand is the note of the batch
   button's tooltip, `next_needs`); then `In store` and `Marks`, whose bar is the batches made of the next
   mark's count (`CampProgress.mark`). A batch's length and countdown both come
-  from `UiFormat.countdown`, as the row of tiles' do. At the right: one row a level (a `CheckMark` and a
+  from `UiFormat.duration`, which words every wait and length in minutes and hours. At the right: one row a level (a `CheckMark` and a
   `PriceButton` in a fixed holder, the price in `level_buttons` only at the next level). Its buttons
   ask `Works.queue` and `Works.build`, at most once a tick and only while `can_queue` and
   `can_build`. `ShopWindow.advance` calls `WorksTab.refresh` only while the Camp is open on Works:
@@ -1246,7 +1247,7 @@ loads on either with the same progress.
   (`AwayStory.made_line`).
 - **Draughts on screen (spec 270).** Every word, picture and colour of a draught is
   `DraughtWords` (`game/ui/windows/works/draught_words.gd`): `gives_for`, `left` (real minutes
-  rounded up, so a running draught never reads `0:00`), the journal's `poured_line` and
+  rounded up, so a running draught reads `1 min` at the last), the journal's `poured_line` and
   `spent_line`, the away report's `ran_out_line`, `COLOURS` (a draught's colour from the Deepglow
   list), `picture` and `mark` (`pictures_draughts.png`, `draught_mark.png`), and `offered` (a
   workshop whose output a draught is priced in is built) and `waits` (offered, none running, the

@@ -150,12 +150,9 @@ func choose_area(area_id: StringName) -> void:
 		WindowText.set_text(haul_labels[i], "about %d %s" % [_hauls[i], noun])
 
 
-## A trip's length in real time: [code]2 h[/code] for whole hours, else [code]1:30 h[/code].
+## A trip's length in real time: [code]2 h[/code].
 static func length_text(def: TripDef) -> String:
-	var seconds: float = GamePace.real(def.game_minutes * 60.0)
-	if is_zero_approx(fmod(seconds, 3600.0)):
-		return "%d h" % roundi(seconds / 3600.0)
-	return "%s h" % UiFormat.hours_minutes(seconds)
+	return UiFormat.duration(GamePace.real(def.game_minutes * 60.0), false)
 
 
 ## Real seconds until hero [param hero_id] of [param simulation] is back; 0 with no trip out.

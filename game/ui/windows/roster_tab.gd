@@ -381,7 +381,7 @@ func _see_trip(hero_id: int) -> void:
 	var state: Gathering.State = gathering.state_of(hero_id)
 	_worded_from.see(state)
 	if state == Gathering.State.OUT:
-		_worded_from.see(floori(TripPanel.seconds_left(_simulation, hero_id) / 60.0))
+		_worded_from.see(UiFormat.minutes_up(TripPanel.seconds_left(_simulation, hero_id)))
 		_worded_from.see(gathering.called_haul(hero_id))
 	elif state == Gathering.State.BACK:
 		_worded_from.see(gathering.haul_of(hero_id))
@@ -422,7 +422,8 @@ func _show_trip(card: RosterCard) -> void:
 	var area: StringName = gathering.area_of(id)
 	match state:
 		Gathering.State.OUT:
-			var left: String = UiFormat.hours_minutes(TripPanel.seconds_left(_simulation, id))
+			var seconds: float = TripPanel.seconds_left(_simulation, id)
+			var left: String = UiFormat.duration(seconds, true)
 			var resource: StringName = Content.area(area).resource
 			var called: int = gathering.called_haul(id)
 			card.show_trip(

@@ -19,7 +19,7 @@ const GIVES: Array[String] = [
 	"Damage and healing +10% for 2 h 40 min",
 	"Maximum health +10% for 2 h 40 min",
 	"Gold +5% for 2 h 40 min",
-	"Experience +15% for 2 h 40 min",
+	"XP +15% for 2 h 40 min",
 ]
 ## Each draught's colour, from the UI's list.
 const COLOURS: Dictionary[StringName, StringName] = {
@@ -93,7 +93,7 @@ func test_r1_on_the_works_tab() -> void:
 	sim.draughts.restore(KEEN, _real_ticks(72 * 60))
 	_frame(main, 0)
 	await _frames()
-	_says(panel.running_label, "Keen draught, 1:12 left", UiColours.BONE, "one running")
+	_says(panel.running_label, "Keen draught, 1 h 12 min left", UiColours.BONE, "one running")
 	_says(panel.ends_label, "Pouring another ends the one running.", UiColours.SOFT, "the warning")
 	assert_gt(
 		panel.running_label.get_global_rect().position.x,
@@ -222,7 +222,7 @@ func test_r3_on_the_party() -> void:
 	assert_true(mark.is_visible_in_tree(), "the mark shows")
 	assert_eq(mark.mark_rect.texture, DraughtWords.mark(), "the small mark")
 	assert_eq(mark.mark_rect.modulate, UiColours.colour(&"ember"), "in the draught's colour")
-	assert_eq(mark.time_label.text, "1:13", "its real time left, to the minute ahead")
+	assert_eq(mark.time_label.text, "1 h 13 min", "its real time left, to the minute ahead")
 	var plate: Rect2 = main.hud.place_panel.get_global_rect()
 	var road: Rect2 = main.hud.countdown.get_global_rect()
 	var at: Rect2 = mark.get_global_rect()
@@ -232,7 +232,7 @@ func test_r3_on_the_party() -> void:
 	assert_string_contains(mark.tip_text(), "damage and healing +10%")
 	sim.draughts.restore(KEEN, _real_ticks(30))
 	_frame(main, 0)
-	assert_eq(mark.time_label.text, "0:01", "under a minute")
+	assert_eq(mark.time_label.text, "1 min", "under a minute")
 	# The last 10 minutes: gold, blinking as the frame's warnings do.
 	sim.draughts.restore(KEEN, _real_ticks(11 * 60))
 	_frame(main, 0)

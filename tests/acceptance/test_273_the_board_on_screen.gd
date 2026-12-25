@@ -169,7 +169,7 @@ func test_r2_a_note() -> void:
 	assert_eq(going.button.text, "Skip", "its button")
 	assert_eq(
 		main.hud.shop.tip.text_for(going.button),
-		"Nothing is paid. The place stays empty for 2 hours.",
+		"Nothing is paid. The place stays empty for 2 h.",
 		"the take-down's tip"
 	)
 	# A request done, paying a material.
@@ -191,7 +191,7 @@ func test_r2_a_note() -> void:
 	assert_eq(done.button.text_drawn, UiColours.colour(UiColours.GOLD), "the button in gold")
 	# An empty place.
 	var empty: BoardNote = board.notes[2]
-	_says(empty.wait_label, "A new request in 0:42", UiColours.FAINT, "the empty place")
+	_says(empty.wait_label, "A new request in 43 min", UiColours.FAINT, "the empty place")
 	assert_false(empty.words.is_visible_in_tree(), "no words")
 	assert_false(empty.button.is_visible_in_tree(), "no button")
 	assert_false(empty.bar.is_visible_in_tree(), "no bar")
@@ -310,7 +310,7 @@ func test_r4_the_board_in_the_camp() -> void:
 	var going: String = card[1]
 	var done: String = card[2]
 	var gold: Color = card[3]
-	assert_eq(title, "The board", "its title")
+	assert_eq(title, "The notice board", "its title")
 	assert_eq(going, "Kill 120 in Mossy Hollow: 37", "a line a request going")
 	assert_eq(done, "Kill 300 in Mossy Hollow: done", "done, under it")
 	assert_eq(gold, UiColours.colour(UiColours.GOLD), "in gold")

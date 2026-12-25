@@ -2,10 +2,11 @@ class_name CampWatch
 extends FramePiece
 ## What the Camp has running, on the frame of the screen under the goals: a [CampTile] for each
 ## batch and trip under way and the trader while he is here, with its bar, and for each thing
-## that waits for the player, in gold, two to a row. A click on one opens the Camp at it
-## ([signal picked]). The draught has its own mark ([DraughtMark]), and what only stands (a
-## request part done, the Beacon short of firebrick) is left to the Camp. A thing to build
-## that the goals above already ask for has no tile.
+## that waits for the player, in gold. They stand two to a line; one whose words need more than
+## half has a line to itself. A click on one opens the Camp at it ([signal picked]). The draught
+## has its own mark ([DraughtMark]), and what only stands (a request part done, the Beacon short
+## of firebrick) is left to the Camp. A thing to build that the goals above already ask for has
+## no tile.
 ##
 ## Hidden while nothing runs or waits, with the goals ([kbd]G[/kbd]), and while the Camp is open,
 ## whose tabs and tiles say the same.
@@ -130,18 +131,23 @@ func _said_above(id: StringName) -> bool:
 
 
 func _lay_out() -> void:
-	var each := Vector2(floorf((_wide - GAP * (ACROSS - 1)) / ACROSS), CampTile.TALL)
-	var at: int = 0
+	var each: float = floorf((_wide - GAP * (ACROSS - 1)) / ACROSS)
+	var lines: int = 0
+	var across: int = ACROSS  # how many of the line are taken: none is begun yet
 	for tile: CampTile in tiles:
-		if tile.size != each:
-			tile.size = each
+		var alone: bool = tile.needed_width() > each
+		var room := Vector2(_wide if alone else each, CampTile.TALL)
+		if tile.size != room:
+			tile.size = room
 		if not tile.visible:
 			continue
-		var place := Vector2(at % ACROSS, floori(float(at) / ACROSS)) * (each + Vector2(GAP, GAP))
+		if alone or across == ACROSS:
+			lines += 1
+			across = 0
+		var place := Vector2(across * (each + GAP), (lines - 1) * (CampTile.TALL + GAP))
 		if tile.position != place:
 			tile.position = place
-		at += 1
-	var lines: int = ceili(float(at) / ACROSS)
+		across = ACROSS if alone else across + 1
 	var shape := Vector2(_wide, maxf(lines * (CampTile.TALL + GAP) - GAP, 0.0))
 	if size != shape:
 		size = shape

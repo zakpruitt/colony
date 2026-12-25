@@ -161,6 +161,14 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   and a first layout pass clamps to it even if you raised `max_value` yourself. Keep the place and set it again
   from the bar's `changed` signal (`JournalView._scroll_to`). A test shows it only at the end of a list that
   still grows, after two awaited frames.
+- **A wait or a length is worded by `UiFormat.duration`** (`50 min`, `1 h 24 min`), a countdown of seconds by
+  `clock`: `harness` fails on `%d:%02d` elsewhere under `game/`. `10 h 59 min` inks 61 UI pixels, so a place for a
+  time is measured with that, not with digits. The frame's column can be as narrow as
+  `GoalsView.MIN_WIDTH` (230): try a watch tile there, as a wider column hides words that meet. A
+  workshop's recipe row, short of both inputs, has some 7 pixels to spare (`WorkshopRows.RECIPE_GAP`). A trip's
+  line on a hero card folds after its comma past 251 pixels, as it is meant to.
+  Words an upgrade or a draught gives go inside a sentence through `UiFormat.lower_first`, never
+  `to_lower()`, which writes `xp`.
 - **A goal about something new** goes in a small class `Goals` asks (`CampGoal`, `SkillGoals`), handing it a
   `Goals.Goal`. A new `Goals.Kind` must have a picture in `GoalRow.SYMBOLS`, or its row fails as it is first
   shown; a goal about a skill is `Kind.MICROSKILL`, told apart by `Goal.skill`. `Goals` reads again only when

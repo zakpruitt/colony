@@ -102,16 +102,6 @@ func _report(party: Party) -> AwayReport:
 	return report
 
 
-## Where [param label]'s text inks, in global pixels.
-static func _ink_rect(label: Label) -> Rect2:
-	var at: Rect2 = label.get_global_rect()
-	var wide: float = WindowText.ink(label)
-	var left: float = at.position.x
-	if label.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
-		left = at.end.x - wide
-	return Rect2(left, at.position.y, wide, UiText.LINE_HEIGHT)
-
-
 ## The number a gain's label shows: "+1,234" is 1234.
 static func _count_of(label: Label) -> int:
 	return label.text.trim_prefix("+").replace(",", "").to_int()

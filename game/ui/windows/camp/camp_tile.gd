@@ -15,6 +15,8 @@ const PAD: float = 6.0
 const WORDS_TOP: float = 3.0
 const BAR_TOP: float = 18.0
 const BAR_TALL: int = 3
+## The least UI pixels between the name and the value.
+const WORDS_GAP: float = 6.0
 ## UI pixels from the tile's left to its picture, and from the picture to the words.
 const PICTURE_IN: float = 5.0
 const PICTURE_GAP: float = 5.0
@@ -41,6 +43,10 @@ var seen := ShownValues.new()
 var _under_mouse: bool = false
 ## Where the name and the bar start.
 var _left: float = PAD
+## See [method needed_width].
+var _needed: float = 0.0
+## How wide the value inks, as last worded.
+var _value_ink: float = 0.0
 
 
 func _init(tile_id: StringName, called: String, look: Texture2D = null) -> void:
@@ -82,7 +88,15 @@ func word(words: String, waiting: bool = false, shut: bool = false) -> void:
 	if waits != waiting:
 		waits = waiting
 		queue_redraw()
+	# Worded on kills (a request's count): kept widths, and the value's asked for once.
+	_value_ink = FrameInk.of(words)
+	_needed = _left + FrameInk.of(title.text) + WORDS_GAP + _value_ink + PAD
 	_place()
+
+
+## The width its words need to stand apart, as last worded, in UI pixels.
+func needed_width() -> float:
+	return _needed
 
 
 ## Fills the bar to [param share] in [param colour]; hides it for [constant CampProgress.NONE].
@@ -96,7 +110,7 @@ func fill(share: float, colour: StringName) -> void:
 
 
 func _place() -> void:
-	value.position = Vector2(size.x - PAD - WindowText.ink(value), WORDS_TOP)
+	value.position = Vector2(size.x - PAD - _value_ink, WORDS_TOP)
 	bar.position = Vector2(_left, BAR_TOP)
 	bar.size = Vector2(maxf(size.x - _left - PAD, 0.0), BAR_TALL)
 

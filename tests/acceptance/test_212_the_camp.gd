@@ -612,16 +612,6 @@ func _check_row_text(row: ShopRow, what: String) -> void:
 		assert_true(end <= column.end.x + 0.5, "%s: %s's opening in its column" % [what, row.id])
 
 
-## Where [param label]'s text inks, in global pixels.
-static func _ink_rect(label: Label) -> Rect2:
-	var at: Rect2 = label.get_global_rect()
-	var wide: float = WindowText.ink(label)
-	var left: float = at.position.x
-	if label.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
-		left = at.end.x - wide
-	return Rect2(left, at.position.y, wide, UiText.LINE_HEIGHT)
-
-
 static func _words_in(node: Node) -> Array[Label]:
 	var found: Array[Label] = []
 	for child: Node in node.find_children("*", "Label", true, false):

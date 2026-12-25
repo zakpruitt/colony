@@ -16,7 +16,7 @@ const NAMES: Dictionary[StringName, String] = {
 	CampStrip.BEACON: "Beacon",
 	CampTree.TREE: "Tree",
 	CampStrip.GATHERING: "Gathering",
-	CampStrip.BOARD: "Board",
+	CampStrip.BOARD: "Requests",
 	TRADER: "Trader",
 }
 const TIPS: Dictionary[StringName, String] = {
@@ -288,7 +288,7 @@ func _trader(tile: CampTile) -> bool:
 
 
 static func _left(ticks: int) -> String:
-	return UiFormat.countdown(GamePace.real_of_ticks(ticks))
+	return UiFormat.duration(GamePace.real_of_ticks(ticks), true)
 
 
 ## What [method _left] reads for [param ticks], as a number.
