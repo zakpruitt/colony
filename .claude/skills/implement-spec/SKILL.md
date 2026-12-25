@@ -93,6 +93,9 @@ request names the commit that holds the hash.
   Godot processes at once (about three minutes in eight on Zak's machine, and about 6 GB of memory between
   them): run it when you change something many tests stand on, not after every edit, and not beside
   another lane's screenshots.
+- `check --skip=tests` still runs the `tools` step's simulation runs: 25 minutes with other lanes at work. A
+  spec that leaves `sim/`, `data/` and `tools/` alone and leaves the suite to CI can run
+  `check --skip=tests,tools`, as CI runs both; say so in the report.
 - `gdformat` turns a call whose argument is an array broken over lines into a parenthesised chain
   (`world . listeners . hear(`): put the array in a typed local first and pass that.
 - `gdlint` allows 100 characters per line. A doc comment copied word for word from the spec's **Interfaces**
