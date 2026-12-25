@@ -216,7 +216,7 @@ func _numbers_changed(place: int) -> bool:
 		if run.travel.is_open(area):
 			seen.see(run.travel.progress_of(area).x)
 	seen.see(run.mastery.rank(requests.area_at(place)))
-	seen.see(floori(GamePace.real_of_ticks(requests.wait_at(place)) / 60.0))
+	seen.see(UiFormat.minutes_up(GamePace.real_of_ticks(requests.wait_at(place))))
 	return seen.changed()
 
 

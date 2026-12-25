@@ -69,11 +69,10 @@ static func paid_line(request: RequestDef, gold: int) -> String:
 	return said if material.is_empty() else "%s, +%s" % [said, material]
 
 
-## The tip of a request's [code]Skip[/code] button, with the wait it leaves in real hours.
+## The tip of a request's [code]Skip[/code] button, with the wait it leaves in real time.
 static func take_down_tip() -> String:
 	var ticks: int = Requests.DISMISSED_MINUTES * 60 * Simulation.TICKS_PER_SECOND
-	var hours: int = roundi(GamePace.real_of_ticks(ticks) / 3600.0)
-	return TAKE_DOWN_TIP % ("an hour" if hours == 1 else "%d hours" % hours)
+	return TAKE_DOWN_TIP % UiFormat.duration(GamePace.real_of_ticks(ticks), false)
 
 
 ## The request of [param index] in [method Content.request_ids], as an event names it; null for

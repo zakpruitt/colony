@@ -169,7 +169,7 @@ func test_r2_a_note() -> void:
 	assert_eq(going.button.text, "Skip", "its button")
 	assert_eq(
 		main.hud.shop.tip.text_for(going.button),
-		"Nothing is paid. The place stays empty for 2 hours.",
+		"Nothing is paid. The place stays empty for 2 h.",
 		"the take-down's tip"
 	)
 	# A request done, paying a material.
