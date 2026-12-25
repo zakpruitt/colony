@@ -20,8 +20,9 @@ is.
 - **R2. A price is a price.** A draught's button shows the tonic's picture and its price as the Camp's
   other prices do: one that can be paid shows what is asked, one that cannot shows what is held of it
   (`3/12`) in the tone a price lacking takes. It uses the piece prices are drawn with (`PricePart`),
-  not a second look. The line `Needs 12 more tonics` under each draught is gone; the button's tooltip
-  says what is missing.
+  not a second look: how one part is drawn (its picture, then its number, in the tone its state takes)
+  is one function that `PriceButton` and the draughts' button both call. The line `Needs 12 more
+  tonics` under each draught is gone; the button's tooltip says what is missing.
 - **R3. No bar with nothing running.** With none poured the heading says `None poured` and draws no
   bar. With one running, its bar and words are as today.
 - **R4. The warning comes when it applies.** `Pouring another ends the one running.` shows only while a
@@ -51,7 +52,8 @@ the data). The great works' panels.
 
 ## Paths
 
-`game/ui/windows/works/draughts_panel.gd`, `game/ui/windows/works/draught_words.gd`, `tests/`, `docs/`,
+`game/ui/windows/works/draughts_panel.gd`, `game/ui/windows/works/draught_words.gd`,
+`game/ui/windows/price_button.gd`, `game/ui/windows/price_part.gd`, `tests/`, `docs/`,
 `specs/340-a-draught-says-it-once/`
 
 ## Open questions
