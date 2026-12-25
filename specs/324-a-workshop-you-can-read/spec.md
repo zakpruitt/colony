@@ -1,9 +1,9 @@
 # 324 — A workshop you can read
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** The Camp, plain to read
 - **Depends on:** 256, 266, 276, 286, 318
-- **Pull request:** —
+- **Pull request:** [#330](https://github.com/zakpruitt/colony/pull/330)
 
 ## Intent
 
