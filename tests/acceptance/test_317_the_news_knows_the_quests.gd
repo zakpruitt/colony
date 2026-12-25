@@ -157,8 +157,11 @@ func test_r1_a_goal_for_what_the_party_goes_without() -> void:
 	_hud.advance(STEP)
 	assert_eq(_starting("Nobody"), -1, "covered: %s" % [goals.lines()])
 	# A skill that is held but whose hero is down is not one the party goes without.
+	var health: int = rogue.health
+	rogue.health = 0
 	_tell_and_step(_passed(&"trapspotter", GRAND))
-	assert_eq(_starting("Nobody"), -1, "carried, nothing is counted")
+	assert_eq(_starting("Nobody"), -1, "carried by one who is down, nothing is counted")
+	rogue.health = health
 
 	# The Rogue's own skill is now the one nobody holds: a single grand one is enough, and the
 	# click opens the Rogue, whose natural skill it is.
@@ -181,6 +184,14 @@ func test_r1_a_goal_for_what_the_party_goes_without() -> void:
 	assert_eq(_starting("Nobody"), -1, "since it was last carried: %s" % [goals.lines()])
 	_tell_and_step(_passed(&"lockpicker", PLAIN))
 	assert_eq(_starting("Nobody"), -1, "one since")
+
+	# A hazard that sprang for want of the skill is one passed.
+	for i: int in 2:
+		assert_eq(_starting("Nobody"), -1, "%d hazards sprung" % i)
+		var sprung: SimEvent = _passed(&"lockpicker", PLAIN)
+		sprung.flag = true
+		_tell_and_step(sprung)
+	assert_ne(_line(NEEDS % ["Lockpicker", 3, "s"]), -1, "two hazards: %s" % [goals.lines()])
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -340,18 +351,25 @@ func test_r4_the_tally_counts_them() -> void:
 	_practise(&"lockpicker", 40)
 	_practise(&"runereader", 4)
 	var rows: Array[String] = tally.text.rows()
-	assert_has(rows, "Rogue: 4 quests (2 plain, 1 fine, 1 grand)")
-	assert_has(rows, "Mage: 1 quest (1 grand)")
-	for want: String in [
+	var wanted: Array[String] = [
+		"Rogue: 4 quests (2 plain, 1 fine, 1 grand)",
+		"Mage: 1 quest (1 grand)",
 		"Lockpicker: Adept",
 		"Mender: Novice",
 		"Runereader: Novice",
 		"Strongarm: Novice",
 		"Trapspotter: Novice",
-	]:
-		assert_has(rows, want, "a row for each skill")
+	]
+	var after_heroes: int = _sim.party.heroes.size() + 1
+	assert_eq(rows.slice(after_heroes), wanted, "the quests, then the ranks, and nothing else")
+	# A blow does not word them again; what they say changing does.
+	tally._quest_labels[0].text = "kept"
+	_tell_and_step(SimEvent.new(SimEvent.Kind.HIT, 0, rogue, Expedition.FIRST_MONSTER_ID, 25))
+	assert_eq(tally.tally.value(rogue, Tally.Measure.DAMAGE, Tally.Span.SESSION), 25, "it counted")
+	assert_eq(tally._quest_labels[0].text, "kept", "not reworded for a blow")
 	_practise(&"mender", 110)
 	assert_has(tally.text.rows(), "Mender: Expert", "it follows a rank reached")
+	assert_eq(tally._quest_labels[0].text, wanted[0], "and words them again")
 	tally.spans.choose(Tally.Span.LAST_FIGHT)
 	_hud.advance(STEP)
 	for row: String in tally.text.rows():

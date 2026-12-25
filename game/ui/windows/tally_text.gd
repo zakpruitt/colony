@@ -223,6 +223,27 @@ static func quest_lines(window: TallyWindow) -> Array[String]:
 	return lines
 
 
+## Has [param values] see all that [method quest_lines] words for [param window].
+static func see_quests(values: ShownValues, window: TallyWindow) -> void:
+	values.see(window.spans.chosen())
+	for hero: Hero in window._simulation.party.heroes:
+		values.see(hero.id)
+		values.see(window.tally.quests(hero.id))
+	var skills: SkillRanks = window._simulation.party.skills
+	values.see(skills.any())
+	for id: StringName in Content.microskill_ids():
+		values.see(skills.rank(id))
+
+
+## Shows [method quest_lines] on [param labels] when [param values], what they were last made
+## from, have changed.
+static func show_quests(labels: Array[Label], values: ShownValues, window: TallyWindow) -> void:
+	values.begin()
+	see_quests(values, window)
+	if values.changed():
+		show_lines(labels, quest_lines(window))
+
+
 ## Shows [param lines] on [param labels], a line each, and hides the labels left over.
 static func show_lines(labels: Array[Label], lines: Array[String]) -> void:
 	for i: int in labels.size():
@@ -272,16 +293,10 @@ func changed() -> bool:
 	var span: Tally.Span = _window.spans.chosen() as Tally.Span
 	_rows_from.begin()
 	_rows_from.see(measure)
-	_rows_from.see(span)
 	_rows_from.see(_window.opened_hero())
 	for hero: Hero in _window._simulation.party.heroes:
-		_rows_from.see(hero.id)
 		_rows_from.see(_window.tally.value(hero.id, measure, span))
-		_rows_from.see(_window.tally.quests(hero.id))
-	var skills: SkillRanks = _window._simulation.party.skills
-	_rows_from.see(skills.any())
-	for id: StringName in Content.microskill_ids():
-		_rows_from.see(skills.rank(id))
+	see_quests(_rows_from, _window)
 	_rows_from.see(_window.tally.side_paths.changes)
 	_rows_from.see(_credited)
 	return _rows_from.changed()

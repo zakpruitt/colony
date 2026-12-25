@@ -109,7 +109,8 @@ var _lists: VBoxContainer
 var _quest_labels: Array[Label] = []
 ## The side paths' lines: two for the session, then two for each area.
 var _side_labels: Array[Label] = []
-## What those lines were last made from: the side paths' count of changes, and the span.
+## What the quests' lines and the side paths' were last made from.
+var _quests_from: ShownValues = ShownValues.new()
 var _side_from: ShownValues = ShownValues.new()
 ## The hero whose line is open, or -1; the box under each hero's line its abilities go in, the
 ## caption over them and the note shown on the Taken tab.
@@ -508,7 +509,7 @@ func _refresh() -> void:
 		(hero_lines[i] as HeroLine).opened = heroes[i].id == _opened
 	_counted = counted
 	_show_empty(not _has_counts and not _bars_visible())
-	TallyText.show_lines(_quest_labels, TallyText.quest_lines(self))
+	TallyText.show_quests(_quest_labels, _quests_from, self)
 	_side_from.begin()
 	_side_from.see(tally.side_paths.changes)
 	_side_from.see(span)
@@ -531,8 +532,7 @@ func _refresh_abilities() -> void:
 		(_ability_boxes[i].get_parent() as Control).visible = i == at
 	if at < 0:
 		return
-	# The caption and the note are kept in a box always (they are never orphaned), moved to the
-	# open hero's.
+	# The caption and the note always stand in a box, the open hero's, so neither is orphaned.
 	var box: VBoxContainer = _ability_boxes[at]
 	if _caption.get_parent() != box:
 		_caption.reparent(box)

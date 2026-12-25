@@ -131,7 +131,9 @@ func by_ability(hero_id: int, measure: Measure, span: Span) -> Dictionary[String
 ## How many quests the hero with id [param hero_id] has done this session, of
 ## [param size] (a [enum QuestDef.Size]) or, below 0, of every size.
 func quests(hero_id: int, size: int = -1) -> int:
-	var by_size: Array = _quests.get(hero_id, [0, 0, 0])
+	if not _quests.has(hero_id):
+		return 0
+	var by_size: Array = _quests[hero_id]
 	var total: int = 0
 	for each: int in by_size.size():
 		var done: int = by_size[each]
