@@ -21,13 +21,13 @@ a look says what goes in, what comes out, how far along it is, how much is queue
   name, `level 3 of 4`) and the levels at the right stand as they do today. A workshop not yet built, and
   one whose area is closed, show what they show today.
 - **R2. Makes: the recipe in pictures.** Each input is its resource's icon and its amount, a `+` between
-  them, then an arrow, then the material's icon and how many a batch makes, then `every 1:30` (the batch's
-  real length now). An amount the party is short of is in the colour today's panel uses for it, with what
+  them, then an arrow, then the material's icon and how many a batch makes, then `every` and the batch's
+  real length now. An amount the party is short of is in the colour today's panel uses for it, with what
   is held after it. The words `clay`, `embers` and `firebrick` are not written in this row: the icons say
   them, and each icon's tooltip names it and says where it comes from.
 - **R3. The batch's row carries its own time.** The row is named for what the workshop does now: its
   `working` word (`Firing`, `Brewing`) while a batch is in hand, `Idle` otherwise. Its content is the bar,
-  with the countdown at the bar's right end on the same row (`0:49`, as the tiles word a countdown). Idle,
+  with the countdown at the bar's right end on the same row. Idle,
   the bar is empty and the place of the countdown says why in a few words: what is missing (`needs 40 more
   clay`) or `nothing queued`; these are the reasons today's panel gives beside the button, said once.
 - **R4. Queue: slots you can count.** The row is the slots, then how many are held of how many the level
@@ -38,6 +38,10 @@ a look says what goes in, what comes out, how far along it is, how much is queue
   (`30 firebrick`). It flashes when a batch is made, as today's line does.
 - **R6. Marks: a bar that says what it counts.** The row is the thin bar toward the next mark of use, then
   `60 of 100 batches`; with every mark earned, a tick and the batches made. Its tooltip is today's.
+- **R8. A time is worded where the tiles word theirs.** The batch's length and its countdown come from
+  the one function the row of tiles uses for a countdown, so the tile and the panel under it never show
+  two times for one batch, and a later change of that wording reaches both. The panel formats no time
+  itself, and this spec's tests ask that function for the words they expect: they pin no digits.
 - **R7. It fits, and a still frame costs nothing.** At 1280x720 and at 960x540 the panel shows whole under
   the Works tab's row of tiles without scrolling, for both workshops at every level, with an input short
   and with none. A frame in which nothing changed words nothing and lays nothing out.
