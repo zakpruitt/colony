@@ -42,23 +42,33 @@ static func is_guardians(
 
 
 ## The visit a chamber with record [param fill] (null if none) is on at [param tick]: the next one
-## once a cleared chamber's time to refill has come, though the record still says the last.
+## once it has refilled, though the record still says the last.
 static func visit_now(fill: ChamberState, tick: int) -> int:
 	if fill == null:
 		return 0
-	if fill.cleared_tick >= 0 and tick >= fill.refill_tick():
-		return fill.visit + 1
-	return fill.visit
+	return fill.visit + 1 if fill.has_refilled(tick) else fill.visit
 
 
 ## The tick the chamber at [param chamber_index] of [param level_depth] refills on, or -1 if it is
-## not cleared (never entered, holding monsters, or with its quest waiting). Reads; changes nothing.
+## waiting for none (never entered, refilled, holding monsters, or with a quest not passed by).
+## With its time over and the party still in it, the next tick, the soonest it can. Reads; changes
+## nothing.
 static func refill_tick(run: Expedition, level_depth: int, chamber_index: int) -> int:
-	var fill: ChamberState = run.chambers._records.get(Vector2i(level_depth, chamber_index), null)
-	if fill == null or fill.cleared_tick < 0:
+	var fill: ChamberState = run.chambers.kept(level_depth, chamber_index)
+	if not fill.is_spent() or fill.has_refilled(run._tick):
 		return -1
-	var due: int = fill.refill_tick()
-	return due if run._tick < due else -1
+	return maxi(fill.refill_tick(), run._tick + 1)
+
+
+## The visit the chamber at [param chamber_index] of [param level_depth] is on now.
+static func visit_in(run: Expedition, level_depth: int, chamber_index: int) -> int:
+	return visit_now(run.chambers.kept(level_depth, chamber_index), run._tick)
+
+
+## True if that chamber holds a quest the party has walked past on this visit.
+static func is_passed_by(run: Expedition, level_depth: int, chamber_index: int) -> bool:
+	var fill: ChamberState = run.chambers.kept(level_depth, chamber_index)
+	return fill.missed and not fill.has_refilled(run._tick)
 
 
 ## The quest a chamber holds on [param visit] in place of monsters, or &"": only a plain

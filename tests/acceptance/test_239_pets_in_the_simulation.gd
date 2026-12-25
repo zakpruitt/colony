@@ -22,9 +22,10 @@ const ROLLS: int = 200_000
 ## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 ## Re-recorded by spec 312, whose practised skills work quicker and pay more.
 ## Re-recorded by spec 348, whose Shared Wall lasts longer and whose Mend is aimed as it begins.
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
 const RECORDED_HASHES: Dictionary = {
-	1: [1462327821, 2512485568, 2980959679, 2958655579],
-	3: [3040599674, 2408922361, 217410019, 3735917826],
+	1: [518947122, 2105655311, 3355827548, 336510926],
+	3: [4234900137, 1707365677, 636083880, 2633613923],
 	4: [3515490365, 4175496492, 3281202631, 2055036371],
 }
 ## The same of winding games, recorded alike.
@@ -35,9 +36,10 @@ const RECORDED_HASHES: Dictionary = {
 ## With its timing seed 1 finds a pet, so seed 3, which finds none, stands in its place.
 ## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 ## Re-recorded by spec 312, whose practised skills work quicker and pay more.
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
 const RECORDED_WINDING: Dictionary = {
 	2: [2178205342, 3497454477, 144447302, 1033240417],
-	3: [4290037465, 3849965130, 3663500064, 3623693324],
+	3: [4290037465, 3849965130, 3663500064, 3757663340],
 }
 const PET_KINDS: Array[SimEvent.Kind] = [
 	SimEvent.Kind.PET_FOUND, SimEvent.Kind.PET_FIELDED, SimEvent.Kind.PET_ACTED

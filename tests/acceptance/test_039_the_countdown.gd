@@ -26,32 +26,33 @@ const GUARDIAN_DEPTH: int = 5
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
 ## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 ## Re-recorded by spec 312, whose practised skills work quicker and pay more.
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
 const RECORDED_HASHES: Dictionary = {
 	7:
 	[
-		2966414720,
-		1199626683,
-		1911587496,
-		3205708348,
-		1891354870,
-		1069706675,
-		1731852653,
-		3037692493,
-		1876405121,
-		3823322399
+		584059314,
+		4255942883,
+		3849194240,
+		2737410186,
+		1549397438,
+		3987930254,
+		1708202051,
+		1043231753,
+		291025735,
+		1711817818
 	],
 	39:
 	[
-		1094899993,
-		1009036033,
-		1732073885,
-		3947411229,
-		181156593,
-		3640299983,
-		3668108237,
-		876652765,
-		3445573986,
-		1546583605
+		1695178453,
+		304437476,
+		1371045012,
+		3439283857,
+		757020095,
+		487876258,
+		3673588386,
+		1738231355,
+		2114821417,
+		1327621448
 	],
 }
 

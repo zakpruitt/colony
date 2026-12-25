@@ -858,7 +858,7 @@ func _cut_to_way_on() -> void:
 		var expedition: Expedition = sim.expedition
 		if expedition.state == Expedition.State.CLIMBING:
 			return
-		if expedition.state == Expedition.State.TRAVELLING:
+		if expedition.state == Expedition.State.TRAVELLING and expedition.side_path < 0:
 			var way_on: float = PartyPlaces.course(expedition).exit
 			if absf(expedition.x - way_on) <= WAY_ON_APPROACH:
 				return

@@ -16,6 +16,16 @@ var tick: int = 0
 ## The chamber a fight is going on in, as Vector2i(depth, index); index -1 while there is none.
 ## Set by [Expedition] alone.
 var fought: Vector2i = Vector2i(0, -1)
+## The chamber the party stands in or has not wholly left, as Vector2i(depth, index); index -1 while
+## there is none. It does not refill until the party is out. Set by [Expedition] alone, each step.
+var stood: Vector2i = Vector2i(0, -1):
+	set(value):
+		if value != stood and _records.has(stood):
+			_records[stood].occupied = false
+		stood = value
+		if _records.has(stood) and not _records[stood].occupied:
+			# One that refilled while the party was away has done so before the party holds it.
+			record(stood.x, stood.y).occupied = true
 
 ## Chambers the party has fought in or met a quest in, by Vector2i(depth, index).
 var _records: Dictionary[Vector2i, ChamberState] = {}
@@ -55,7 +65,7 @@ func is_populated(level_depth: int, chamber_index: int) -> bool:
 	if fought == key:
 		return false
 	var held: ChamberState = _records.get(key, null)
-	if held != null and held.cleared_tick >= 0 and tick < held.refill_tick():
+	if held != null and held.cleared_tick >= 0 and not held.has_refilled(tick):
 		return false
 	return _quest_on_visit(level_depth, chamber_index, ChamberRules.visit_now(held, tick)) == &""
 
@@ -79,7 +89,7 @@ func quest_in(level_depth: int, chamber_index: int) -> StringName:
 	if not _exists(level_depth, chamber_index):
 		return &""
 	var held: ChamberState = _records.get(Vector2i(level_depth, chamber_index), null)
-	if held != null and held.cleared_tick >= 0 and tick < held.refill_tick():
+	if held != null and held.cleared_tick >= 0 and not held.has_refilled(tick):
 		return &""
 	return _quest_on_visit(level_depth, chamber_index, ChamberRules.visit_now(held, tick))
 
@@ -132,7 +142,7 @@ func record(level_depth: int, chamber_index: int) -> ChamberState:
 	if held == null:
 		held = _new_record(level_depth, chamber_index)
 		_records[key] = held
-	if held.cleared_tick >= 0 and tick >= held.refill_tick():
+	if held.has_refilled(tick):
 		held.visit += 1
 		held.cleared_tick = -1
 		held.monsters = []

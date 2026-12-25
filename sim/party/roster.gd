@@ -5,9 +5,9 @@ extends RefCounted
 ## from it so it has room.
 ##
 ## The colony holds one hero of each class, since every sentence in the game names a hero by its
-## class. A recruit joins the bench; a swap is made only while the party rests at camp, where
-## everyone heals anyway, so a swap gives no free heal and no hero leaves part way through a fight,
-## a climb, a quest, a journey or a side path it opened.
+## class. A recruit joins the bench; a swap waits for the party's next camp, for it to stand up
+## after a wipe or for it to set out on a journey, whichever is first ([SwapCamp]), so no hero
+## leaves part way through a fight, a climb, a quest, a journey or the work on a gate.
 
 ## How many heroes go down.
 const FIELD_SIZE: int = 4
@@ -41,11 +41,13 @@ func recruit(class_id: StringName) -> void:
 
 
 ## Asks for benched hero [param bench_id] to go down in place of [param field_id], on the first
-## step on which the party rests at camp. Ids that are not a benched hero and one going down
+## step on which a swap is made ([method SwapCamp.is_now]); the party camps for it after its next
+## won fight. Ids that are not a benched hero and one going down
 ## do nothing, and so does a benched hero with a trip ([Gathering]).
 func swap(bench_id: int, field_id: int) -> void:
 	if _is_benched(bench_id) and _is_fielded(field_id) and not _has_trip(bench_id):
 		_swaps.append(Vector2i(bench_id, field_id))
+		_expedition.swap_camp.waits = true
 
 
 ## The swaps asked for and not yet made, in order: (bench id, field id).
@@ -116,11 +118,11 @@ func still_hidden() -> int:
 
 
 ## Called by [method Simulation.step] after the talent commands: recruits what was asked for and,
-## while the party rests, makes the swaps waiting. Returns the events, stamped [param tick]; on a
+## when it is time for them, makes the swaps waiting. Returns the events, stamped [param tick]; on a
 ## step with nothing done, a shared read-only empty list.
 func apply(tick: int) -> Array[SimEvent]:
-	var resting: bool = _expedition.state == Expedition.State.RESTING
-	if _recruits.is_empty() and (_swaps.is_empty() or not resting):
+	var swapping: bool = not _swaps.is_empty() and SwapCamp.is_now(_expedition, tick)
+	if _recruits.is_empty() and not swapping:
 		return _none
 	var events: Array[SimEvent] = []
 	if not _recruits.is_empty():
@@ -128,10 +130,11 @@ func apply(tick: int) -> Array[SimEvent]:
 		_recruits = []
 		for class_id: StringName in asked:
 			_recruit(class_id, tick, events)
-	if _swaps.is_empty() or not resting:
+	if not swapping:
 		return events
 	var swaps: Array[Vector2i] = _swaps
 	_swaps = []
+	_expedition.swap_camp.waits = false
 	for swap_asked: Vector2i in swaps:
 		# One swapped already may have moved either hero: such a swap is dropped.
 		if _is_benched(swap_asked.x) and _is_fielded(swap_asked.y) and not _has_trip(swap_asked.x):

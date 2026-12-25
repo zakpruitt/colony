@@ -23,8 +23,9 @@ var _opener: int = -1
 var _gate_open: bool = false
 var _paid: bool = false
 var _back_facing: int = 1
-## The side path the party came by before the room it leaves was entered and clear, or -1:
-## it turns onto it once that room is. With it, the room the party had last entered then.
+## The side path the party came by before the room it leaves was entered and clear, or was carried
+## past in the fight there, or -1: it turns onto it once that room is clear. With it, the room the
+## party had last entered then.
 var _due: int = -1
 var _due_from: Vector2i = Vector2i.ZERO
 
@@ -91,6 +92,28 @@ func travel(run: Expedition, goal: float) -> bool:
 		_turn_off(run, index, hero)
 		return true
 	return false
+
+
+## [param run]'s party has won a fight begun at [param from] on the main course and gathers where it
+## stands now: a side path between the two, its cache full and someone able to open its gate, waits
+## for it as one reached before its room was clear. The fallen count, as they stand before the party
+## walks on. Nothing for a party ordered to press on.
+func fought_past(run: Expedition, from: float) -> void:
+	var paths: Array[SidePath] = run.labyrinth.level(run.depth).side_paths
+	if run.side_paths == Expedition.SidePaths.PRESS_ON:
+		return
+	for index: int in paths.size():
+		var ahead: float = (paths[index].at - from) * run.facing
+		var passed: bool = ahead >= 0.0 and (run.x - paths[index].at) * run.facing > 0.0
+		if not passed or not SidePathRules.is_full(run, run.depth, index):
+			continue
+		var skill: StringName = Content.gate(paths[index].gate).microskill
+		for hero: Hero in run._party.heroes:
+			if hero.has_microskill(skill):
+				_due = index
+				_due_from = run._entered_key
+				_back_facing = run.facing
+				return
 
 
 ## The key of the main route's room [param path] leaves.

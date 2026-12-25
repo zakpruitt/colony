@@ -17,7 +17,8 @@ const EMBER_LEVEL: int = 50
 ## A fresh game's state hash on seed [constant SEED], and that of a save of two minutes' play
 ## loaded, measured on dev before mastery.
 const FRESH_HASH: int = 908131921
-const LOADED_HASH: int = 2968215872
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
+const LOADED_HASH: int = 1186419944
 ## The journal's line for Mossy Hollow's rank 3.
 const RANK_3_LINE: String = "Mossy Hollow mastered to rank 3: +12% gold and resources there"
 
