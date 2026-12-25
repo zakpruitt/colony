@@ -568,7 +568,7 @@ func test_r8_three_panels_become_windows() -> void:
 
 	# Help: every key, in two columns.
 	var help: HelpPanel = windows.window(UiRoot.HELP).content as HelpPanel
-	for entry: Array in KeyBook.entries():
+	for entry: Array in KeyBook.help_entries():
 		assert_has(help.lines(), "%s  %s" % [entry[0], entry[1]], "help lists %s" % entry[0])
 	# Spec 214: each key is painted in its cap on the list, what it does a label beside it.
 	var columns: Dictionary[float, bool] = {}
@@ -584,13 +584,15 @@ func test_r8_three_panels_become_windows() -> void:
 		)
 	for row: Control in help.key_rows:
 		columns[row.get_global_rect().position.x] = true
-	assert_eq(help.key_rows.size(), KeyBook.entries().size(), "every key shown")
+	assert_eq(help.key_rows.size(), KeyBook.help_entries().size(), "every key shown")
 	assert_eq(columns.size(), 2, "in two columns")
 	# Each key's row on one line, at both rooms: what it does fits beside it without wrapping.
 	for room: Vector2i in [ROOM_LARGE, ROOM_SMALL]:
 		ui.set_room_for_test(room)
 		await _frames()
-		assert_eq(help.keys_drawn.size(), KeyBook.entries().size(), "%s: every key's cap" % room)
+		assert_eq(
+			help.keys_drawn.size(), KeyBook.help_entries().size(), "%s: every key's cap" % room
+		)
 		var rows: int = 0
 		for i: int in help.does_labels.size():
 			var does: Label = help.does_labels[i]
@@ -602,7 +604,7 @@ func test_r8_three_panels_become_windows() -> void:
 			assert_lte(
 				does.size.y, help.key_rows[i].size.y, "%s: '%s' one row tall" % [room, does.text]
 			)
-		assert_eq(rows, KeyBook.entries().size(), "%s: every key's row" % room)
+		assert_eq(rows, KeyBook.help_entries().size(), "%s: every key's row" % room)
 
 	# Orders: a full sentence for each choice, and both orders' commands sent by real clicks.
 	var orders: OrdersPanel = windows.window(UiRoot.ORDERS).content as OrdersPanel

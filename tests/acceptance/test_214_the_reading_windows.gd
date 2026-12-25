@@ -308,7 +308,7 @@ func test_r3_help() -> void:
 		assert_eq(_colour(help.footer_label), _ui(&"soft"), "soft")
 		assert_ne(help.footer_label.get_theme_font(&"font"), _bold_font, "plain")
 	# Every key, as its list gives them: a cap with its key, then what it does.
-	var entries: Array[Array] = KeyBook.entries()
+	var entries: Array[Array] = KeyBook.help_entries()
 	var keys: Array[String] = []
 	for entry: Array in entries:
 		keys.append(str(entry[0]))

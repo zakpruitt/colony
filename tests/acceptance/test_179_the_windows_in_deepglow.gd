@@ -733,7 +733,7 @@ func test_r7_the_other_windows() -> void:
 	main.ui.windows.open_window(UiRoot.HELP)
 	var help: HelpPanel = _content(main, UiRoot.HELP) as HelpPanel
 	await _frames()
-	assert_eq(help.key_count(), KeyBook.entries().size(), "every key of the table")
+	assert_eq(help.key_count(), KeyBook.help_entries().size(), "every key the help lists")
 	var window: Rect2 = main.ui.windows.window(UiRoot.HELP).get_global_rect()
 	# Spec 214: each cap painted as a button's, its key in soft.
 	assert_eq(help.caps_drawn.size(), help.key_count(), "a cap drawn for each")

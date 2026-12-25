@@ -3,7 +3,8 @@
 Read this before changing anything under `game/ui/` or `game/hud/`, a window, a key or a word on screen.
 
 - **A new key goes in the key table.** `KeyBook.ROWS` (`game/ui/key_book.gd`) holds every key the game answers
-  to (a bar window's key is its `WindowEntry`'s, in `WindowBook`); the help's list is `KeyBook.entries()`.
+  to (a bar window's key is its `WindowEntry`'s, in `WindowBook`); the help's list is `KeyBook.help_entries()`, which leaves
+  out the actions in `KeyBook.TESTING`.
   Spec 030's R3 test reads every `KEY_…` name in `game/` and fails on one the table does not cover (so do not
   name a constant `KEY_…`), and presses each listed key to see it do something. Input code asks
   `KeyBook.pressed(event, key)` (or `fresh_key`), never `key.echo` itself (the `harness` step fails on a

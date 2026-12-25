@@ -66,7 +66,6 @@ func test_r2_the_player_reads_quest() -> void:
 	_hud.advance(0.0)
 	var shown: Array[String] = []
 	shown.append_array(HelpPanel.IDEA)
-	assert_true("\n".join(HelpPanel.IDEA).contains("unlock quests"), "the help's line")
 	# The hero window's Hero tab tip.
 	_ui.hero_windows.toggle(ROGUE_ID)
 	var sheet: HeroWindow = _ui.hero_windows.front()
