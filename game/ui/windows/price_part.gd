@@ -54,10 +54,22 @@ static func state_of(held: int, asked: int, covered: bool) -> State:
 	return State.COVERED if covered else State.LACKING
 
 
-## [param count] as a part's number: whole below [constant TENTHS_FROM], then in thousands, rounded
-## up or down. What is asked goes up and what is held down, so a part that is short never reads as
-## enough.
+## [param count] as a part tells it: whole below [constant TENTHS_FROM], then to a tenth of a
+## thousand, and from [constant THOUSANDS_FROM] to a whole one, up or down. What is asked goes up
+## and what is held down, so a part that is short never reads as enough.
+static func rounded(count: int, up: bool) -> int:
+	var unit: int = 1
+	if count >= THOUSANDS_FROM:
+		unit = 1000
+	elif count >= TENTHS_FROM:
+		unit = 100
+	return (count + unit - 1 if up else count) / unit * unit
+
+
+## [param count] [method rounded], in words: [code]950[/code], [code]1.2k[/code],
+## [code]42k[/code].
 static func short(count: int, up: bool) -> String:
-	if count < THOUSANDS_FROM:
-		return UiFormat.short_count(count, up, TENTHS_FROM)
-	return "%dk" % ((count + 999 if up else count) / 1000)
+	var told: int = rounded(count, up)
+	if told < THOUSANDS_FROM:
+		return UiFormat.short_count(told, up, TENTHS_FROM)
+	return "%dk" % (told / 1000)

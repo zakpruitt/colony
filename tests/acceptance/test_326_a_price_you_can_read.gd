@@ -167,6 +167,19 @@ func test_r2_what_is_short_is_seen_where_it_is_short() -> void:
 		assert_gt(line.position.y, button.places[0].end.y - UiText.DESCENT, "under the parts")
 		assert_true(Rect2(Vector2.ZERO, button.size).encloses(line), "inside the button")
 
+		# Gold and a resource short: no line, so the amount itself says so.
+		assert_eq(button.gold_ink_drawn, button.text_drawn, "gold short alone: the line says it")
+		_hold_in_order(sim, [12, 3, 12, 12])
+		await _drawn_still(main)
+		assert_eq(button.saved, -1, "%s both short: no line" % room)
+		assert_eq(button.gold_ink_drawn, bone, "the gold drawn as lacking")
+		assert_eq(button.coin_tint_drawn, Color.WHITE, "its coin whole")
+		assert_eq(button.inks_drawn[0], UiColours.colour(UiColours.FAINT), "the held ones quiet")
+		sim.party.gold = RICH
+		await _drawn_still(main)
+		assert_eq(button.gold_ink_drawn, UiColours.colour(UiColours.FAINT), "gold in hand: quiet")
+		assert_eq(button.coin_tint_drawn, HeroLooksMarks.DIM_COIN, "and its coin")
+
 
 # --- R3 ------------------------------------------------------------------------
 
@@ -313,6 +326,46 @@ func test_r5_every_price_fits() -> void:
 						)
 
 
+# --- R7 ------------------------------------------------------------------------
+
+
+func test_r7_a_long_price_folds_and_rounds_against_the_purse() -> void:
+	assert_eq(PricePart.short(1250, true), "1.3k", "asked goes up")
+	assert_eq(PricePart.short(1250, false), "1.2k", "held goes down")
+	assert_eq(PricePart.short(999, true), "999", "whole below a thousand")
+	var near := PricePart.new(CLAY, PricePart.State.LACKING, 9_999, 10_000)
+	assert_eq(near.words, "9.9k/10k", "one short never reads as enough")
+	for asked: int in [1000, 1001, 1250, 9_950, 9_999, 10_000, 10_001, 42_568]:
+		for held: int in [0, 999, 1000, 1099, asked / 2, asked - 1]:
+			if held >= asked:
+				continue
+			var told: PackedStringArray = (
+				PricePart.new(CLAY, PricePart.State.LACKING, held, asked).words.split("/")
+			)
+			assert_lte(_count_told(told[0]), held, "%s of %d held" % [told[0], held])
+			assert_gte(_count_told(told[1]), asked, "%s of %d asked" % [told[1], asked])
+	for room: Vector2i in ROOMS:
+		var main: Main = _camp_asking_twelve(room, [3, 3, 3, 3])
+		var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.COLONY)
+		var row: ShopRow = Shelves.row_of(shop, PROVISIONS)
+		var button: PriceButton = row.buy_button
+		var places: Array[Rect2] = button.places
+		assert_eq(button.size, Vector2(ShopRow.EACH_BUTTON_WIDE, 46), "taller, never wider")
+		assert_true(Rect2(Vector2.ZERO, row.size).encloses(button.get_rect()), "inside its row")
+		assert_eq(places[0].position.y, places[1].position.y, "two")
+		assert_eq(places[2].position.y, places[3].position.y, "and two")
+		assert_gt(places[2].position.y, places[0].position.y, "on a third line")
+		assert_eq(places[0].position.x, places[2].position.x, "in columns")
+		assert_eq(places[1].position.x, places[3].position.x, "both")
+
+
+## The count a part's number [param told] stands for: 1,200 for "1.2k".
+static func _count_told(told: String) -> int:
+	if told.ends_with("k"):
+		return roundi(told.trim_suffix("k").to_float() * 1000.0)
+	return told.to_int()
+
+
 # --- R6 ------------------------------------------------------------------------
 
 
@@ -341,6 +394,38 @@ func test_r6_still_frames_cost_nothing_and_buying_is_as_it_was() -> void:
 	assert_eq(UiButton.measures, measured, "nothing measured")
 	assert_eq(WindowText.changes, worded, "nothing worded")
 	assert_same(row.buy_button.parts, parts, "no price made again")
+	# Gold that fills the bar draws its button and makes no price again.
+	sim.party.gold = floori(sim.upgrades.cost(PROVISIONS) * 0.3)
+	shop.advance(STEP)
+	parts = row.buy_button.parts
+	sim.party.gold *= 2
+	shop.advance(STEP)
+	assert_gt(row.buy_button.saved, 60, "setup: the bar filled on")
+	assert_same(row.buy_button.parts, parts, "no price made again for gold")
+	# A lacking amount that reads the same, and any amount on a row that waits for its guardian.
+	var banner: ShopRow = Shelves.row_of(shop, &"colony_banner")
+	sim.upgrades.set_rank(&"colony_banner", 45)
+	sim.expedition.travel.guardians_beaten.erase(Content.upgrade(&"deep_lore").opened_by)
+	var lore: ShopRow = Shelves.row_of(shop, &"deep_lore")
+	_hold_in_order(sim, [1210, 0, 0, 0])
+	shop.advance(STEP)
+	await _frames()
+	assert_eq(banner.buy_button.parts[0].words.get_slice("/", 0), "1.2k", "setup: lacking")
+	assert_false(lore.buy_button.visible, "setup: Deep Lore waits")
+	var banner_parts: Array[PricePart] = banner.buy_button.parts
+	var lore_parts: Array[PricePart] = lore.buy_button.parts
+	drawn[0] = 0
+	_hold_in_order(sim, [1290, 0, 0, 0])
+	shop.advance(STEP)
+	await _frames()
+	assert_same(banner.buy_button.parts, banner_parts, "1.2k still: nothing made")
+	assert_same(lore.buy_button.parts, lore_parts, "a closed row reads no purse")
+	assert_eq(drawn[0], 0, "nor drawn")
+	_hold_in_order(sim, [1300, 0, 0, 0])
+	shop.advance(STEP)
+	assert_eq(banner.buy_button.parts[0].words.get_slice("/", 0), "1.3k", "told once it reads so")
+	sim.expedition.travel.guardians_beaten[Content.upgrade(&"deep_lore").opened_by] = true
+	sim.party.gold = RICH
 	# A click, then the row's key: each a rank, for its price.
 	for how: String in ["click", "key"]:
 		var rank: int = sim.upgrades.rank(PROVISIONS)

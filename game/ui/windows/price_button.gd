@@ -12,7 +12,8 @@ extends UiButton
 ## the icon whole.
 ##
 ## While only gold is missing, a thin bar at the button's foot shows how much of it is held
-## ([method show_saved]).
+## ([method show_saved]). Missing beside a resource, its amount is drawn as a lacking part's is
+## ([method show_gold_lacking]).
 
 ## UI pixels from the coin's left to the words: its drawn width and the gap after it.
 const COIN_ROOM: int = 15
@@ -55,6 +56,11 @@ var tints_drawn: PackedColorArray = []
 var swaps_drawn: Array[Rect2] = []
 ## UI pixels of the gold's bar that are filled; -1 while no bar shows.
 var saved: int = -1
+## True while the gold's amount is drawn as lacking.
+var gold_lacking: bool = false
+## The colour and the coin's tint the last draw gave the gold. Tests read them.
+var gold_ink_drawn: Color
+var coin_tint_drawn: Color
 
 ## The lines of parts under the gold: 0 to 2.
 var _below: int = 0
@@ -77,6 +83,15 @@ func show_saved(pixels: int) -> void:
 	if saved == pixels:
 		return
 	saved = pixels
+	queue_redraw()
+
+
+## Draws the gold's amount as a part that is lacking, or in the button's own colour. Draws again
+## only on a change.
+func show_gold_lacking(on: bool) -> void:
+	if gold_lacking == on:
+		return
+	gold_lacking = on
 	queue_redraw()
 
 
@@ -170,7 +185,12 @@ func _line_top(index: int) -> float:
 
 
 func _draw() -> void:
+	var own_ink: Color = text_drawn
+	if gold_lacking:
+		text_drawn = UiColours.colour(UiColours.BONE)
+	gold_ink_drawn = text_drawn
 	super._draw()
+	text_drawn = own_ink
 	_draw_saved()
 	_draw_parts()
 	coin_drawn = Rect2()
@@ -182,7 +202,8 @@ func _draw() -> void:
 	var at := Vector2(
 		line.position.x - COIN_ROOM - HeroLooksMarks.COIN_INSET.x, floorf(middle) - 8.0 + sunk_drawn
 	)
-	draw_texture(coin, at, HeroLooksMarks.DIM_COIN if disabled else Color.WHITE)
+	coin_tint_drawn = HeroLooksMarks.DIM_COIN if disabled and not gold_lacking else Color.WHITE
+	draw_texture(coin, at, coin_tint_drawn)
 	coin_drawn = Rect2(at + HeroLooksMarks.COIN_INSET, Vector2(11, 11))
 
 

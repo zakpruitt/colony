@@ -1282,8 +1282,9 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
 
 Spec 179. A window's content gives a colour the same four meanings. A hero's things are its class's colour,
 asked by name through `ClassTint` (`game/ui/windows/class_tint.gd`; a class with no figure of its own is
-`bone`, its dim `soft`); `gold` is what you can take or afford; what you lack is dim, and a price you are
-short of is said in words beside it.
+`bone`, its dim `soft`); `gold` is what you can take or afford; what you lack is dim, but in a
+price the part you are short of is `bone` among dim ones: an upgrade's says what is held of what is
+asked there, its tooltip the rest in words.
 
 - **The hero window** (spec 211). The title bar carries the class's name in bold, the class's colour in
   front and `soft` behind; the name is not written again. Under it one header block, as the hero's frame:
@@ -1378,7 +1379,8 @@ short of is said in words beside it.
   it cannot. A part held is in the button's own colour, its icon dim while the button is off. A part
   lacking says what is held of what is asked (`3/8`) in `bone`, its icon whole; one a swap pays for is
   `bone` with a 7x7 pair of arrows after its amount. Short of gold alone, a 2-pixel bar at
-  the button's foot, `soft` on `mid`, shows the gold held. A mastered upgrade shows
+  the button's foot, `soft` on `mid`, shows the gold held; short of a resource too, the gold's amount is
+  `bone` and its coin whole instead. A mastered upgrade shows
   `Mastered` in `soft` and no button. A buy glints the pips line once (a bar's glint) and rolls the
   rank on the box; no other row moves. A row is drawn again only when its rank, the mouse over it
   or a roll changes its box: gold arriving fills a button's bar or changes its look, never

@@ -605,7 +605,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   resource asked: its icon and the amount, `3/8` for one lacking, a pair of arrows after one the swap
   covers. `PriceButton.show_parts` lays them out once, when the row has changed: one line, or two and
   two when four are too long for it, the button growing from 28 to 38 or 46 pixels in the row's 48.
-  From 1,000 a part is told in thousands, what is asked rounded up and what is held down. The row's
+  What the row says, its parts and its gold are
+  compared apart, so gold coming in moves only the bar. From 1,000 a part is told in thousands, what is asked rounded up and what is held down. The row's
   second line never changes with what is held; the card says the trade or what is missing, whole
   (`PriceWords`). `ShopPips` groups ranks in fives. The row shows
   what the upgrade gives now and next, its stat named by `UpgradeDef.gives` (a view hint no rule reads). The simulation's `UPGRADE_BOUGHT` does not say who bought, so `ShopWindow`

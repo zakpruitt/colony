@@ -107,8 +107,9 @@ var _under_mouse: bool = false
 ## The rank the box rolls from, and the seconds of the roll left.
 var _step_from: int = 0
 var _step: float = 0.0
-## What the row was last worded from.
+## What the row, and its price, were last worded from.
 var _shown: ShownValues = ShownValues.new()
+var _priced: ShownValues = ShownValues.new()
 ## True while the mouse lifts the buy button.
 var _raised: bool = false
 
@@ -281,41 +282,43 @@ func is_under_mouse() -> bool:
 func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
 	run_on(delta)
 	_affordable = upgrades.can_pay(id, party)
+	var covered: bool = upgrades.has_resource_for(id, party)
 	if _changed(upgrades, party):
 		_show(upgrades, party)
+	if _price_changed(upgrades, party, covered):
+		_show_price(upgrades, party, covered)
+	_show_gold(upgrades.cost(id), party.gold, covered)
 
 
-## True when anything the row shows differs from when it was last asked.
+## True when anything the row shows beside its price differs from when it was last asked.
 func _changed(upgrades: Upgrades, party: Party) -> bool:
-	var def: UpgradeDef = Content.upgrade(id)
-	var needed: int = upgrades.resource_cost(id)
-	var covered: bool = upgrades.has_resource_for(id, party)
+	var open: bool = upgrades.is_open(id)
+	var foraging: bool = open and Content.upgrade(id).stat == UpgradeDef.Stat.FORAGE
 	_shown.begin()
-	_shown.see(upgrades.is_open(id))
+	_shown.see(open)
 	_shown.see(upgrades.rank(id))
-	_shown.see(upgrades.cost(id))
-	_shown.see(needed)
 	_shown.see(_affordable)
-	_shown.see(_saved(upgrades, party))
 	# Foragers' line counts the benched heroes.
-	_shown.see(party.bench.size() if def.stat == UpgradeDef.Stat.FORAGE else 0)
-	# What is held of a resource shows only while it is lacking.
+	_shown.see(party.bench.size() if foraging else 0)
+	return _shown.changed()
+
+
+## True when the price would read otherwise than when it was last asked: what is held counts only
+## where it is lacking, and only as its part tells it. A closed row shows no price.
+func _price_changed(upgrades: Upgrades, party: Party, covered: bool) -> bool:
+	var def: UpgradeDef = Content.upgrade(id)
+	var open: bool = upgrades.is_open(id)
+	var needed: int = upgrades.resource_cost(id) if open else 0
+	_priced.begin()
+	_priced.see(upgrades.cost(id) if open else 0)
+	_priced.see(needed)
 	for resource: StringName in Content.resource_ids():
 		var held: int = party.resource(resource)
 		var asked: int = needed if PricePart.asks(def, resource) else 0
 		var state: PricePart.State = PricePart.state_of(held, asked, covered)
-		_shown.see(state)
-		_shown.see(held if state == PricePart.State.LACKING else 0)
-	return _shown.changed()
-
-
-## The filled pixels of the button's bar of gold held, which shows while gold alone is missing;
-## -1 for no bar.
-func _saved(upgrades: Upgrades, party: Party) -> int:
-	var price: int = upgrades.cost(id)
-	if price <= party.gold or not upgrades.has_resource_for(id, party):
-		return -1
-	return PriceButton.saved_pixels(party.gold, price, _button_wide)
+		_priced.see(state)
+		_priced.see(PricePart.rounded(held, false) if state == PricePart.State.LACKING else 0)
+	return _priced.changed()
 
 
 func _show(upgrades: Upgrades, party: Party) -> void:
@@ -338,18 +341,25 @@ func _show(upgrades: Upgrades, party: Party) -> void:
 	buy_button.disabled = not _affordable
 	buy_button.offers = _affordable
 	buy_button.visible = open and not maxed
-	if buy_button.visible:
-		_show_price(def, upgrades, party)
+	_stand_button()
 
 
-func _show_price(def: UpgradeDef, upgrades: Upgrades, party: Party) -> void:
+func _show_price(upgrades: Upgrades, party: Party, covered: bool) -> void:
 	var gold: String = UiFormat.group_thousands(upgrades.cost(id))
 	if buy_button.text != gold:
 		buy_button.text = gold
-	var covered: bool = upgrades.has_resource_for(id, party)
-	buy_button.show_parts(PricePart.of_price(def, upgrades.resource_cost(id), party, covered))
-	buy_button.show_saved(_saved(upgrades, party))
+	var needed: int = upgrades.resource_cost(id)
+	buy_button.show_parts(PricePart.of_price(Content.upgrade(id), needed, party, covered))
 	_stand_button()
+
+
+## Shows gold short of [param price]: alone, as the bar of what is held; beside a resource short
+## too, in the amount itself.
+func _show_gold(price: int, held: int, covered: bool) -> void:
+	var short: bool = price > held
+	var bar: bool = short and covered
+	buy_button.show_saved(PriceButton.saved_pixels(held, price, _button_wide) if bar else -1)
+	buy_button.show_gold_lacking(short and not covered)
 
 
 ## Runs the row's glint and its rolling rank on by [param delta] seconds, without wording
