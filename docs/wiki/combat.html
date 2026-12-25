@@ -51,8 +51,9 @@ or it happens while the game is closed, so a fight seen and a fight unseen end t
   <li><strong>Target.</strong> Each fighter strikes the nearest enemy it can aim at, unless an enemy within
   its reach is taunting; then it must strike that one.</li>
   <li><strong>Timing.</strong> A strike has a <em>wind-up</em> (the time from starting to landing, 0.4
-  seconds for a Knight) and an <em>interval</em> (the time from one strike to the next, 1.2 seconds for a
-  Knight). If the target dies during the wind-up, the strike is lost.</li>
+  seconds for a Knight) and an <em>interval</em> (the wait after a strike before the next wind-up starts, 1.2
+  seconds for a Knight), so a Knight strikes every 1.6 seconds. If the target dies during
+  the wind-up, the strike is lost.</li>
   <li><strong>The end.</strong> The fight ends when one side has nobody standing. One still going after
   90 seconds counts as a defeat for the heroes, so a party that cannot hurt a monster is not stuck for ever.
   Those are 90 seconds of game time, a minute by the clock. A fight lost that way was lost for want of
@@ -84,7 +85,8 @@ or it happens while the game is closed, so a fight seen and a fight unseen end t
   miss; a miss sets off nothing. An <em>untouchable</em> one cannot be hit at all.</li>
 </ul>
 <p><strong>A shield</strong> absorbs damage before health does, point for point. <strong>Damage over time</strong> (burning, bleeding, chilled) lands once a second, goes
-through armor and is multiplied by marked.</p>
+through armor and is multiplied by marked. Mighty and weakened change what a fighter's strikes and actions
+deal, and not what a burn, a bleed or a chill it left deals.</p>
 <p><strong>An action's damage</strong> has no roll and cannot crit: it is the fighter's damage times the
 action's multiplier (some actions grow when the target is low on health), times mighty or weakened, minus
 armor unless the action goes through armor, times marked. A few measure their damage from the fighter's
@@ -130,7 +132,9 @@ reach; a stunned fighter loses the action it was winding up.</p>
 <h3>Aim</h3>
 <p>An action aims at the nearest enemy, the weakest enemy (lowest share of health), the furthest enemy,
 the weakest ally or the fighter itself. Some reach anywhere in the room; the rest need the fighter to walk
-up first. Effects then land on the target, everyone round the target, the fighter itself, every ally, or
+up first. One that reaches anywhere picks its target as its wind-up starts: Mend goes to whoever is weakest at
+that moment. One the fighter walks to keeps the target it set out for. Effects then land on the target,
+everyone round the target, the fighter itself, every ally, or
 every enemy (within a radius, or the whole room).</p>
 <h3>Passives</h3>
 <p>A passive goes off when its moment comes: as a fight starts, when the hero lands a hit or a critical
@@ -144,8 +148,8 @@ the same 0.85 to 1.15 roll, and while anyone is that hurt it uses no action aime
 hurt it strikes like anyone else. Healing never takes a hero past full; only health actually restored is
 counted on the tally.</p>
 <p>Healing power is a class's own number (22 for a Cleric, 16 for a Witch Doctor, 10 for a Bard) and does
-<em>not</em> grow with level: only Sharp Blades and the Power paragon stat raise it. That is why a healer's
-actions that work from its healing power matter more and more as health totals climb.</p>
+<em>not</em> grow with level: only Sharp Blades and the Power paragon stat raise it. Health totals do grow, so
+actions that work from healing power give back a smaller and smaller share of a hero's health as levels climb.</p>
 <p>Out of a fight the party heals by <a href="loop.html#rest">resting</a>.</p>
 <h3>Reviving</h3>
 <p>An ability could stand a fallen hero back up in the fight with a share of its health, but no class's
@@ -163,10 +167,10 @@ from the fighter who put it there: its damage, its healing power, or the receive
   <tr><td><span class="spr" role="img" aria-label="Burning" title="Burning" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-63px 0;background-size:294px 21px"></span></td><td><strong>Burning</strong></td><td>Hurts</td><td>Takes damage each second, through armor.</td><td>6: Afterburn, Cinder Cleave, Kindle, Lingering Glare, Ring of Fire ...</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Bleeding" title="Bleeding" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-84px 0;background-size:294px 21px"></span></td><td><strong>Bleeding</strong></td><td>Hurts</td><td>Takes damage each second, through armor.</td><td>13: Barbed Heads, Barbed Tips, Crossed Fangs, Deep Cuts, Hex Swarm ...</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Mending" title="Mending" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-105px 0;background-size:294px 21px"></span></td><td><strong>Mending</strong></td><td>Helps</td><td>Heals each second.</td><td>10: Banked Coals, Blessed Floor, Bloodheat, Halo, Healing Blossom ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Hasted" title="Hasted" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-126px 0;background-size:294px 21px"></span></td><td><strong>Hasted</strong></td><td>Helps</td><td>The time between its strikes is multiplied by the amount (0.7 means 30% faster).</td><td>2: Groove, Marching Beat</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Slowed" title="Slowed" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-147px 0;background-size:294px 21px"></span></td><td><strong>Slowed</strong></td><td>Hurts</td><td>The time between its strikes is multiplied by the amount (above 1, so slower).</td><td>10: Eventide Rift, Heavy Landing, Hollow, Off Beat, Pinned Down ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Mighty" title="Mighty" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-168px 0;background-size:294px 21px"></span></td><td><strong>Mighty</strong></td><td>Helps</td><td>The damage it deals is multiplied by the amount.</td><td>7: Afterglow, Howl, Readout, Rousing Chorus, Skull's Favour ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Weakened" title="Weakened" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-189px 0;background-size:294px 21px"></span></td><td><strong>Weakened</strong></td><td>Hurts</td><td>The damage it deals is multiplied by the amount (below 1).</td><td>13: Blinding, Blinding Rays, Catchy, Drain Strength, Dread ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Hasted" title="Hasted" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-126px 0;background-size:294px 21px"></span></td><td><strong>Hasted</strong></td><td>Helps</td><td>The wait after each strike is multiplied by the amount (0.85 means a wait 15% shorter). The wind-up stays the same.</td><td>2: Groove, Marching Beat</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Slowed" title="Slowed" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-147px 0;background-size:294px 21px"></span></td><td><strong>Slowed</strong></td><td>Hurts</td><td>The wait after each strike is multiplied by the amount (1.4 means a wait 40% longer). The wind-up stays the same, so a slowed monster stands longer between blows and the blow itself comes as quickly.</td><td>10: Eventide Rift, Heavy Landing, Hollow, Off Beat, Pinned Down ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Mighty" title="Mighty" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-168px 0;background-size:294px 21px"></span></td><td><strong>Mighty</strong></td><td>Helps</td><td>The damage of its strikes and actions is multiplied by the amount; burning and bleeding it leaves are not.</td><td>7: Afterglow, Howl, Readout, Rousing Chorus, Skull's Favour ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Weakened" title="Weakened" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-189px 0;background-size:294px 21px"></span></td><td><strong>Weakened</strong></td><td>Hurts</td><td>The damage of its strikes and actions is multiplied by the amount (below 1); burning and bleeding it leaves are not.</td><td>13: Blinding, Blinding Rays, Catchy, Drain Strength, Dread ...</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Marked" title="Marked" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-210px 0;background-size:294px 21px"></span></td><td><strong>Marked</strong></td><td>Hurts</td><td>The damage it takes, from strikes, actions and statuses alike, is multiplied by the amount.</td><td>8: Guiding Star, Open Wounds, Opening, Scan Beam, Sentence ...</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Nimble" title="Nimble" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-231px 0;background-size:294px 21px"></span></td><td><strong>Nimble</strong></td><td>Helps</td><td>The amount is the chance an ordinary strike at it misses.</td><td>1: Slip Away</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Untouchable" title="Untouchable" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-252px 0;background-size:294px 21px"></span></td><td><strong>Untouchable</strong></td><td>Helps</td><td>Nothing an enemy does lands on it, and enemies aim at someone else while anyone else on its side stands.</td><td>1: Shadowstep</td></tr>
