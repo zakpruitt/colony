@@ -1,9 +1,9 @@
 # 353 — A thing named in one place
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 325, 341, 347
-- **Pull request:** —
+- **Pull request:** [#351](https://github.com/zakpruitt/colony/pull/351)
 
 ## Intent
 
