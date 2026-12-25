@@ -55,7 +55,7 @@ Approved by Zak on 2026-12-15, in real hours from a new game:
 
 The first ten minutes of a new game stay as they are.
 
-Where the game stands against them now is in "After spec 323", near the end of this page.
+Where the game stands against them now is in "After spec 333", at the end of this page.
 
 ## The baseline
 
@@ -2531,3 +2531,94 @@ inside its band of 60 to 100 hours.
 Against the targets, and the windows of "After spec 244": the Colony is maxed at 244 hours on the mean (target 250, window
 225 to 290; seed 3 just under it, at 224, as before). All eight at 100 comes at 186 hours, short of its 250 to 360, as
 it did before. Every other target is inside its window on the mean.
+
+## After spec 333: areas that remember
+
+An area remembers its rooms and caches while the party is away: a cache fills again 10 game minutes after it is
+opened and a guardian comes back after 30, where a journey used to bring both back at once. Measured on 2026-12-25,
+seeds 1, 2 and 3 all played to the end, with the command of "After spec 323"; "before" is that section's "after".
+
+| Milestone (hours) | Before (1, 2, 3) | Mean | After (1, 2, 3) | Mean | Moved |
+|---|---|---|---|---|---|
+| The Claypits open | 0.36, 0.39, 0.36 | 0.37 | 0.36, 0.39, 0.36 | 0.37 | 0.0% |
+| Old Crypt opens | 2.42, 2.24, 1.99 | 2.22 | 2.16, 1.97, 1.93 | 2.02 | **-8.9%** |
+| The talent tree full | 3.17, 2.71, 2.67 | 2.85 | 3.14, 2.63, 2.73 | 2.83 | -0.6% |
+| Ember Deep opens | 6.79, 5.07, 5.61 | 5.82 | 6.75, 4.98, 5.67 | 5.80 | -0.4% |
+| The Deep Maw beaten | 13.12, 12.62, 12.50 | 12.75 | 13.16, 12.68, 11.89 | 12.58 | -1.3% |
+| Lowest of the four at level 50 | 17.19, 18.77, 16.93 | 17.63 | 17.18, 18.68, 17.08 | 17.65 | +0.1% |
+| The Camp maxed | 35.59, 36.93, 35.26 | 35.93 | 35.49, 37.12, 35.33 | 35.98 | +0.1% |
+| Four heroes at 100 | 127.47, 106.85, 107.59 | 113.97 | 128.42, 106.15, 107.02 | 113.86 | -0.1% |
+| All eight at 100 | 185.75, 201.60, 171.84 | 186.40 | 208.79, 211.22, 184.45 | 201.49 | **+8.1%** |
+| War Banner maxed | 239.02, 226.87, 205.82 | 223.90 | 287.08, 271.76, 240.06 | 266.30 | **+18.9%** |
+| The Colony maxed (with Rampart, its last) | 261.94, 247.15, 224.15 | 244.41 | **never**, **never**, 269.36 | none | **later** |
+| The kiln built | 10, 8, 10 | 9.3 | 10, 8, 14 | 10.7 | **+14.3%** |
+| Its second level | 22, 26, 28 | 25.3 | 22, 26, 22 | 23.3 | **-7.9%** |
+| Its third level | 40, 44, 38 | 40.7 | 40, 42, 38 | 40.0 | -1.6% |
+| Its last level | 84, 70, 68 | 74.0 | 66, 64, 68 | 66.0 | **-10.8%** |
+| The Beacon's footing | 18, 16, 18 | 17.3 | 22, 16, 22 | 20.0 | **+15.4%** |
+| Its second stage | 44, 46, 48 | 46.0 | 48, 44, 48 | 46.7 | +1.4% |
+| Its third stage | 96, 96, 102 | 98.0 | 102, 94, 100 | 98.7 | +0.7% |
+| The light | 198, 196, 202 | 198.7 | 204, 200, 202 | 202.0 | +1.7% |
+| The apothecary built | 8, 6, 4 | 6.0 | 4, 10, 4 | 6.0 | 0.0% |
+| Its second level | 26, 38, 34 | 32.7 | 26, 30, 24 | 26.7 | **-18.4%** |
+| Its third level | 70, 66, 70 | 68.7 | 68, 66, 60 | 64.7 | **-5.8%** |
+| Its last level | 138, 132, 120 | 130.0 | 144, 118, 114 | 125.3 | -3.6% |
+| The tree's Seedling | 18, 20, 18 | 18.7 | 18, 28, 18 | 21.3 | **+14.3%** |
+| Its Young tree | 72, 92, 72 | 78.7 | 72, 108, 82 | 87.3 | **+11.0%** |
+| Its Full crown | 174, 164, 158 | 165.3 | 168, 164, 164 | 165.3 | 0.0% |
+| In blossom | 250, 244, 240 | 244.7 | 246, 252, 238 | 245.3 | +0.3% |
+
+| Over 300 hours, the mean of the three | Before | After | Moved |
+|---|---|---|---|
+| Gold earned | 253.3 million | 201.5 million | -20.4% |
+| Gold from requests | 14.4 million | 16.6 million | +15.6% |
+| Gold from the trader | 43,686 | 146,561 | +235.5% |
+| Caches opened | 14,033 | 10,998 | -21.6% |
+| Wipes | 1,713 | 1,371 | -19.9% |
+
+"Never" is not within the 300 hours. The kiln's, Beacon's, apothecary's and tree's hours come in steps of two.
+
+### Why the Colony comes later
+
+The measuring player gathers the Colony's last resources by going to whichever it holds least of, asked every 30
+seconds of play. On seed 1 that was 178 changes of area an hour, once it gathered for the last ranks, and as every
+arrival found the area's caches full again, it opened almost exactly one on each. Now a cache it has emptied stays
+empty for its 10 minutes, so the same resources take about twice the time, spent away from Ember Deep, where an hour
+pays five to fourteen times the gold, and the last ranks come later.
+
+The journeys and caches were counted on seed 1, from hour 160 on:
+
+| Seed 1 | Before | After |
+|---|---|---|
+| Hours outside Ember Deep | 58 | 100 |
+| Journeys an hour in those | 178 | 86 |
+| Caches opened a journey in those | 1.01 | 0.70 |
+| Clay, glowcaps and old bones gathered, for each of those hours | 6,000 | 3,000 |
+
+An hour in Ember Deep earns what it did, within 3% on every seed. The hours are counted from the half-hour rows of
+`--series`. Why Old Crypt opens sooner was not traced.
+
+**A staged measure, not a run.** Four heroes at level 99, every area open and held at stage 5, every upgrade full but
+War Banner and Rampart, those two at rank 48, and gold to spare. Clay, glowcaps and old bones gathered an hour:
+
+| The player | Before | After | Played for |
+|---|---|---|---|
+| Goes to the shortest resource at every look, as the runs do (131 journeys an hour before, 130 after) | 1,670 | 1,470 | 6 hours |
+| Stays until the rank's need of one resource is met | 3,370 | 3,360 | 9 hours |
+
+So in that scene a player who stays loses next to nothing to the rule. That it gathers twice as much is partly depth:
+in its 9 hours it climbed Mossy Hollow from stage 5 to 30, where the other never left stage 5. The scene is not the
+run: it beats fewer guardians with the rule, where the run beats many more (the Bone Lord 282 times on seed 1, 1
+before).
+
+### For Zak to decide
+
+Nothing was retuned. Against the targets, and the windows of "After spec 244", the measured run misses:
+
+- **The Colony maxed** (target 250 h, window 225 to 290): seeds 1 and 2 do not reach it in 300 hours; seed 3 does at
+  269. Before, they reached it at 262, 247 and 224.
+- **All eight at level 100** (target 300 h, window 250 to 360): 201 hours on the mean. It missed before too, at 186,
+  and is now nearer.
+
+Every other target is inside its window on the mean. Two are outside it on one seed: the Deep Maw on seed 3 (11.89 h,
+window from 12.5) and Ember Deep on seed 2 (4.98 h, window from 5).
