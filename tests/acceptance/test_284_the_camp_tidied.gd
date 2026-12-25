@@ -111,14 +111,17 @@ func test_r5_plain_words() -> void:
 	await _camp_on(main, ShopWindow.Page.HEROES)
 	var heading: Label = shop.heroes.waiting_heading
 	assert_eq(heading.text, "Ready to join")
-	assert_true(heading.is_visible_in_tree(), "heroes are still out there")
+	assert_false(heading.is_visible_in_tree(), "no one waits yet")
+	assert_true(shop.heroes.hidden_line.is_visible_in_tree(), "heroes are still out there")
+	main.simulation.party.artifacts.append(&"ranger")
+	await _play_still(main)
+	assert_true(heading.is_visible_in_tree(), "one waits")
 	var everyone: Array[StringName] = []
 	for id: StringName in Content.hero_class_ids():
 		if not main.simulation.party.heroes.any(func(h: Hero) -> bool: return h.class_id == id):
 			everyone.append(id)
 	_bench_classes(main.simulation, everyone)
-	for id: StringName in everyone:
-		main.simulation.party.artifacts.append(id)
+	main.simulation.party.artifacts.assign(everyone)
 	await _play_still(main)
 	assert_eq(main.simulation.roster.still_hidden(), 0, "setup: all have joined")
 	assert_false(heading.is_visible_in_tree(), "the section is gone")

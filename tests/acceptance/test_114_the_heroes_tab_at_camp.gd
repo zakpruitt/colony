@@ -215,7 +215,7 @@ func test_r2_the_four_and_the_bench() -> void:
 	var empty: RosterTab = await _open_heroes(plain)
 	assert_eq(empty.bench_cards.size(), 0, "no bench cards")
 	assert_true(empty.empty_line.is_visible_in_tree(), "the empty line shows")
-	assert_eq(empty.empty_line.text, "No one at Camp. Recruit below.", "and says so")
+	assert_eq(empty.empty_line.text, "No one at Camp.", "and says so")
 	plain.free()
 	var main: Main = _camp_main()
 	var sim: Simulation = main.simulation
@@ -369,7 +369,7 @@ func test_r4_recruiting() -> void:
 	sim.party.gold = 0
 	var tab: RosterTab = await _open_heroes(main)
 	_frame(main)
-	assert_eq(tab.waiting_heading.text, "Ready to join", "the section")
+	assert_false(tab.waiting_heading.is_visible_in_tree(), "no section before a find")
 	assert_eq(tab.recruit_cards.size(), 0, "no one waits before a find")
 	assert_true(tab.hidden_line.is_visible_in_tree(), "only the hidden line")
 	assert_eq(
@@ -380,6 +380,8 @@ func test_r4_recruiting() -> void:
 	assert_false(tab.hidden_line.text.contains(def.display_name), "no hidden class named")
 	await _find(main)
 	assert_eq(tab.recruit_cards.size(), 1, "a card for the class waiting")
+	assert_eq(tab.waiting_heading.text, "Ready to join", "the section")
+	assert_true(tab.waiting_heading.is_visible_in_tree(), "shows")
 	assert_false(tab.hidden_line.is_visible_in_tree(), "none hidden now")
 	var card: RosterCard = tab.recruit_cards[0]
 	assert_eq(card.class_id, RECRUIT_CLASS, "its class")
@@ -391,13 +393,11 @@ func test_r4_recruiting() -> void:
 		"Test Whistle found: the Test Recruit arrives at level %d." % level,
 		"the artifact found and its level"
 	)
-	assert_eq(
-		"%s %s" % [card.request_label.text, card.request_more.text],
-		"Costs 300 gold and 40 glowcaps",
-		"its price"
-	)
-	assert_eq(card.request_icon.texture, ResourceIcon.texture(GLOWCAPS), "with the icon")
-	assert_true(card.request_icon.is_visible_in_tree(), "showing")
+	assert_eq(card.recruit_button.text, "300", "its price in gold")
+	assert_eq(card.recruit_button.parts.size(), 1, "and in one resource")
+	assert_eq(card.recruit_button.parts[0].id, GLOWCAPS, "caps")
+	assert_eq(card.recruit_button.parts[0].words, "0/40", "none held of what it asks")
+	assert_eq(card.recruit_button.parts[0].picture, ResourceIcon.texture(GLOWCAPS), "their icon")
 	sim.party.heroes[0].level = 9
 	for hero: Hero in sim.party.heroes.slice(1):
 		hero.level = 12
@@ -410,12 +410,16 @@ func test_r4_recruiting() -> void:
 	assert_true(card.recruit_button.disabled, "off while short")
 	assert_eq(
 		_tip_on(main, card.recruit_button),
-		"Needs 120 more gold and 15 more Glowcaps",
+		"Recruit the Test Recruit. Needs 120 more gold and 15 more Glowcaps.",
 		"its tip says what is short"
 	)
 	sim.party.gold = GOLD
 	_frame(main)
-	assert_eq(_tip_on(main, card.recruit_button), "Needs 15 more Glowcaps", "only the caps")
+	assert_eq(
+		_tip_on(main, card.recruit_button),
+		"Recruit the Test Recruit. Needs 15 more Glowcaps.",
+		"only the caps"
+	)
 	_click(main, card.recruit_button)
 	_frame(main)
 	_frame(main)
@@ -436,7 +440,10 @@ func test_r4_recruiting() -> void:
 	# A request of gold alone.
 	def.recruit_resource = &""
 	def.recruit_resource_count = 0
-	assert_eq(RosterCard.request_text(def), "Costs 300 gold", "gold alone")
+	var plain: RosterCard = autofree(RosterCard.for_recruit(RECRUIT_CLASS, 300.0))
+	plain.show_recruit(Vector2i.ZERO, true)
+	assert_eq(plain.recruit_button.text, "300", "gold alone")
+	assert_eq(plain.recruit_button.parts.size(), 0, "and no resource")
 
 
 # --- R5 ------------------------------------------------------------------------
