@@ -1,9 +1,9 @@
 # 334 — Counted when the game has stepped
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 259, 273, 318
-- **Pull request:** —
+- **Pull request:** [#334](https://github.com/zakpruitt/colony/pull/334)
 
 ## Intent
 
