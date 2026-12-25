@@ -33,7 +33,7 @@ const AREAS: Array[StringName] = [MOSSY, CLAY, CRYPT, EMBER]
 ## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 ## Re-recorded by spec 312, whose practised skills work quicker and pay more.
 ## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const RECORDED_HASHES: Dictionary[int, int] = {1: 1071117972, 2: 2178205342, 3: 4290037465}
+const RECORDED_HASHES: Dictionary[int, int] = {1: 271411829, 2: 3594531109, 3: 628356919}
 const NEAR: Array[Vector2i] = [
 	Vector2i(-1, -1),
 	Vector2i(0, -1),

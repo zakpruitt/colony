@@ -160,6 +160,19 @@ func test_r1_told_once_and_done_by_one_able_in_time() -> void:
 	assert_eq(_of_kind(done, SimEvent.Kind.QUEST_DONE).size(), 1, "one given the skill does it")
 
 
+## The tick of a miss decides when the room refills, so two games that differ in it alone differ.
+func test_r1_the_state_hash_tells_when_a_quest_was_passed_by() -> void:
+	var hashes: Array[int] = []
+	for later: int in [0, 0, 1] as Array[int]:
+		var made: Array = _past_a_chest()
+		var sim: Simulation = made[0]
+		var key: Vector2i = made[1]
+		sim.expedition.chambers.kept(key.x, key.y).missed_tick += later
+		hashes.append(sim.state_hash())
+	assert_eq(hashes[0], hashes[1], "the same game twice")
+	assert_ne(hashes[0], hashes[2], "a tick later")
+
+
 ## The gold and XP are the pull request's; what is asserted is that no quest stays.
 func test_r1_no_room_of_a_held_stage_goes_dead() -> void:
 	for seed_value: int in [1, 2] as Array[int]:
@@ -321,6 +334,16 @@ func test_r4_the_party_camps_for_a_waiting_swap() -> void:
 		ticks += 1
 	assert_eq(ticks, ticks_in(SwapCamp.SECONDS), "the camp lasts long enough to be seen")
 	assert_gte(SwapCamp.SECONDS, 2.0, "which is no flicker")
+
+
+## A swap waiting decides whether the party camps after a fight it wins.
+func test_r4_the_state_hash_tells_a_swap_is_waited_for() -> void:
+	var sim: Simulation = _with_a_bench()
+	var before: int = sim.state_hash()
+	sim.expedition.swap_camp.waits = true
+	assert_ne(sim.state_hash(), before, "waited for")
+	sim.expedition.swap_camp.waits = false
+	assert_eq(sim.state_hash(), before, "and not")
 
 
 func test_r4_a_wiped_party_stands_up_with_the_new_hero() -> void:

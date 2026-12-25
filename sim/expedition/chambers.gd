@@ -166,7 +166,10 @@ func hash_parts() -> Array:
 	for key: Vector2i in keys:
 		var held: ChamberState = _records[key]
 		var monsters: Array = EncounterRoll.hash_parts(held.monsters)
-		parts.append([key, held.visit, held.cleared_tick, held.missed, monsters])
+		var part: Array = [key, held.visit, held.cleared_tick, held.missed, monsters]
+		if held.missed:
+			part.append(held.missed_tick)  # its time to refill counts from it
+		parts.append(part)
 	return parts
 
 

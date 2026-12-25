@@ -38,8 +38,8 @@ const RECORDED_HASHES: Dictionary = {
 ## Re-recorded by spec 312, whose practised skills work quicker and pay more.
 ## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
 const RECORDED_WINDING: Dictionary = {
-	2: [2178205342, 3497454477, 144447302, 1033240417],
-	3: [4290037465, 3849965130, 3663500064, 3757663340],
+	2: [3594531109, 342087857, 4206705311, 1310072504],
+	3: [628356919, 2083974050, 1128096694, 4071924650],
 }
 const PET_KINDS: Array[SimEvent.Kind] = [
 	SimEvent.Kind.PET_FOUND, SimEvent.Kind.PET_FIELDED, SimEvent.Kind.PET_ACTED

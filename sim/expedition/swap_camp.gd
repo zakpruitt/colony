@@ -43,8 +43,12 @@ func is_over(ticks: int) -> bool:
 	return ticks >= _least
 
 
-## What the camp in hand adds to [param run]'s state hash: nothing for one not held.
+## What a swap waiting and the camp in hand add to [param run]'s state hash: nothing with none
+## waiting and no camp held for one.
 func hash_parts(run: Expedition) -> Array:
-	if _least == 0 or run.state != Expedition.State.RESTING:
-		return []
-	return [["swap_camp", _least]]
+	var parts: Array = []
+	if waits:
+		parts.append(["swap_waits"])
+	if _least > 0 and run.state == Expedition.State.RESTING:
+		parts.append(["swap_camp", _least])
+	return parts
