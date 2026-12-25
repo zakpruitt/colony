@@ -2,7 +2,7 @@
 
 - **Status:** provisional
 - **Milestone:** Read back and made plain
-- **Depends on:** 025, 093, 310, 348
+- **Depends on:** 025, 093, 310, 348, 358
 - **Pull request:** —
 
 ## Intent
@@ -36,7 +36,11 @@ losses (seeds 1 and 2), though every hero is healed and standing at each revival
 - **R1. A quest nobody can do does not close its room.** It waits, as today, for as long as a cleared
   room on its stage takes to refill, and a hero able to do it who comes by in that time does it. Then
   it is gone, and the room fills again as a cleared room does (monsters, or another quest). The miss
-  is still told once. The hazard, which clears itself at once, is unchanged.
+  is still told once. The hazard, which clears itself at once, is unchanged. The view follows: a quest that
+  comes with the refill is shown as any newly met quest is, not as one already known (today
+  `QuestReveal` reads the room's `missed` flag, which is cleared only when a step moves the record
+  on), and a room that draws the same quest again gets a new prop, not the old one left standing
+  (`QuestProps.scan` compares the quest's id alone).
 - **R2. A gate passed in a fight is still taken.** When a won fight leaves the party beyond a side
   path it can open and that still holds its cache (between where the party stood as the fight began
   and where it gathers after), the party goes back to it as it does for a path reached before its room
@@ -48,10 +52,12 @@ losses (seeds 1 and 2), though every hero is healed and standing at each revival
 - **R4. A waiting swap is made soon.** A swap that waits is made at the first of these: the party's
   next camp, as today; the moment it stands up after a wipe; the moment it sets out on a journey. And
   while a swap waits, the party makes camp after its next won fight, hurt or not, and the swap is made
-  there. With nobody hurt that camp would be over in a tick: the lane looks at it on screen and, if
-  it reads as a flicker, holds a camp made for a swap for a short fixed time (a constant in `sim/`,
-  in game seconds) and says in the pull request what it chose and why. A party with no swap waiting
-  rests exactly as today.
+  there. A camp of one tick is a flicker on screen (its fire is a tenth laid when it is struck, and
+  a rest begun and ended inside one frame shows no camp at all), so a camp made for a swap lasts at
+  least a fixed short time, a constant in `sim/` in game seconds, long enough for the camp to be
+  laid out and the newcomer seen arriving: the lane sets it from a clip and says what it chose. A
+  hero swapped in at a revival is not shown rising from the ground with those who fell. A party
+  with no swap waiting rests exactly as today.
 - **R5. Nothing only a test calls.** `PartyOrders.short_of`, `LabyrinthLevel.shaft_chamber` and
   `LabyrinthLevel.chamber_at` go; their tests ask `short_of_stretch` and `StageCourse.chamber_at`.
   Each is searched for in `sim/`, `game/` and `tools/` first; one with a caller there stays and the
@@ -100,9 +106,9 @@ records of beaten guardians. Each is noted for Zak.
 ## Paths
 
 `sim/expedition/`, `sim/labyrinth/labyrinth_level.gd`, `sim/party/roster.gd` and `sim/simulation.gd`
-(only what R4 needs), `game/world/` (only where a quest's prop must leave with its quest or a swap's
-camp must be seen, each file named in the pull request), `tests/`, `tools/tests/`, `docs/`,
-`specs/351-the-expedition-keeps-its-promises/`
+(only what R4 needs), `game/world/quest_reveal.gd` and `game/world/quest_props.gd` (R1's view),
+`game/world/fallen_party.gd`, `game/world/camp_view.gd` and `game/world/roster_arrivals.gd` (R4's
+view), `tests/`, `tools/tests/`, `docs/`, `specs/351-the-expedition-keeps-its-promises/`
 
 ## Open questions
 
