@@ -278,6 +278,36 @@ func test_r4_the_journal_holds_still_under_a_reader() -> void:
 		main.free()
 
 
+## A full journal drops its oldest line for each new one, so a reader at the very end cannot keep
+## that line: the list stays at its end, and what is on screen moves on by one line each time.
+func test_r4_the_end_of_a_full_journal_moves_on_a_line() -> void:
+	var main: Main = _main()
+	for i: int in Journal.CAPACITY:
+		main.hud.journal.write("Line %d" % i)
+	main.ui.windows.open_window(UiRoot.JOURNAL)
+	var view: JournalView = main.ui.windows.window(UiRoot.JOURNAL).content as JournalView
+	view.refresh()
+	await _frames()
+	await _frames()
+	view.scroll.scroll_vertical = 100_000
+	await _frames()
+	var end: int = view.scroll.scroll_vertical
+	assert_gt(end, 0, "setup: scrolled")
+	var before: Array = _line_at_top(view)
+	var first: String = before[0]
+	var top: int = first.trim_prefix("Line ").to_int()
+	assert_gt(top, 0, "setup: a line at the top")
+	for i: int in 3:
+		main.hud.journal.write("New %d" % i)
+		view.refresh()
+		await _frames()
+		assert_eq(main.hud.journal.count(), Journal.CAPACITY, "the oldest line is dropped")
+		assert_eq(view.scroll.scroll_vertical, end, "still at the end after %d" % (i + 1))
+		var moved: Array = ["Line %d" % (top + i + 1), before[1]]
+		assert_eq(_line_at_top(view), moved, "one line on after %d" % (i + 1))
+	main.free()
+
+
 # --- R5 ------------------------------------------------------------------------
 
 
@@ -361,3 +391,6 @@ func test_r6_gold_does_not_reword_the_talents() -> void:
 	main.hud.advance(STEP)
 	assert_true(reset.disabled, "short again")
 	assert_eq(tab.worded, worded + 2, "and once on the way down")
+	for i: int in 10:
+		main.hud.advance(STEP)
+	assert_eq(tab.worded, worded + 2, "a still frame rewords nothing")
