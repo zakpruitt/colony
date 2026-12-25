@@ -5,7 +5,8 @@ extends VBoxContainer
 ## tick once built, the next one's button with its price as a draught's button has it
 ## ([DraughtsPanel.PourButton]), the price of those after in [code]faint[/code] with no button), and
 ## under them how many batches of its maker, the workshop whose [member WorkshopDef.output] is its
-## material, the next stage still takes ([method line_text]; nothing once it can be paid).
+## material, the next stage still takes ([method line_text]; nothing once it can be paid), then,
+## while no great work is begun, that beginning one brings the trader ([constant TRADER_LINE]).
 ##
 ## Its button asks [method Works.raise], once a tick however often it is pressed, and only while
 ## it offers and the panel shows. It words only when [method refresh] is called, and only what
@@ -13,6 +14,8 @@ extends VBoxContainer
 
 ## UI pixels between the stages of the track and across a price button.
 const GAP: int = 4
+## Said under the track while no great work is begun.
+const TRADER_LINE: String = "A trader comes to the Camp once a great work is begun."
 const PRICE_WIDE: int = WorkshopPanel.PRICE_WIDE
 
 ## The great work shown.
@@ -118,6 +121,7 @@ func refresh() -> bool:
 	if built < _def.stages():
 		_shown.see(mini(works.material(_def.material), _def.stage_prices[built]))
 	_shown.see(works.can_raise(id))
+	_shown.see(works.great.any())
 	if not _shown.changed():
 		return false
 	_word()
@@ -262,7 +266,10 @@ func _word() -> void:
 			DraughtsPanel.PourButton.price_of(_def.material, stands, has, price)
 		)
 		var batch: int = _maker.amount if _maker != null else 0
-		WindowText.set_text(line, line_text(_def, stage, has, batch))
+		var said: String = line_text(_def, stage, has, batch)
+		if not works.great.any():
+			said = TRADER_LINE if said.is_empty() else "%s %s" % [said, TRADER_LINE]
+		WindowText.set_text(line, said)
 
 
 func _ask_raise(index: int) -> void:

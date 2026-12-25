@@ -306,13 +306,15 @@ func test_r3_the_kilns_panel() -> void:
 	_kiln(sim, 2)
 	_give_party(sim, 0, 12, 500)
 	_settle_tab(main)
-	_says(rows.left_label, "needs 28 more clay", UiColours.SOFT, "short of clay")
+	_says(rows.left_label, "needs 28 more clay, from the Claypits", UiColours.SOFT, "short of clay")
 	assert_true(tab.queue_button.disabled, "short of clay: off")
 	_says(recipe[0], "12/40", UiColours.SOFT, "short of clay: the clay")
 	_says(recipe[1], "150", UiColours.BONE, "short of clay: the embers")
 	_give_party(sim, 0, 500, 120)
 	_settle_tab(main)
-	_says(rows.left_label, "needs 30 more embers", UiColours.SOFT, "short of embers")
+	_says(
+		rows.left_label, "needs 30 more embers, from Ember Deep", UiColours.SOFT, "short of embers"
+	)
 	_says(recipe[0], "40", UiColours.BONE, "short of embers: the clay")
 	_says(recipe[1], "120/150", UiColours.SOFT, "short of embers: the embers")
 	# Each level built.

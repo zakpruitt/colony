@@ -44,7 +44,8 @@ const ICONS: StringName = &"res://assets/sprites/props/camp_board.png"
 static var _icons: Dictionary[StringName, Texture2D] = {}
 static var _coin: AtlasTexture
 
-## Who asks and why; what it asks, in the area's light; the bar and its count.
+## Who asks and why, or where the party is; what it asks, in the area's light; the bar and its
+## count.
 var words: Label
 var asks: Label
 var bar: UiBar
@@ -150,9 +151,15 @@ func setup(at: int, width: float) -> void:
 
 
 ## Shows [param request], posted in [param area], [param progress] along, [param is_done] or not,
-## paying [param gold] now.
+## paying [param gold] now, the party standing in [param here]: in another area, that is said in
+## place of who asks and why. Left out, nothing is said of the party.
 func show_request(
-	request: RequestDef, area: StringName, progress: int, is_done: bool, gold: int
+	request: RequestDef,
+	area: StringName,
+	progress: int,
+	is_done: bool,
+	gold: int,
+	here: StringName = &""
 ) -> void:
 	var was_empty: bool = empty
 	empty = false
@@ -162,7 +169,7 @@ func show_request(
 		queue_redraw()
 	_set_shown(true)
 	_check.visible = is_done
-	_wrap(words, RequestWords.line(request, area), _wide)
+	_wrap(words, RequestWords.line(request, area, here), _wide)
 	_wrap(asks, RequestWords.asks(request, area), _wide)
 	WindowText.set_colour(asks, StringName("%s_light" % area))
 	var shown: int = mini(progress, request.count)

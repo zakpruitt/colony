@@ -269,12 +269,12 @@ below as a built one has it, and what that is <strong>For</strong> (<em>the Beac
   an icon to read what it is and where it comes from.</li>
   <li><strong>Firing</strong> (<strong>Brewing</strong> at the apothecary): a bar for the batch in hand with the
   time left at its end, the same time its tile shows. With no batch the row is named <strong>Idle</strong>, the
-  bar is empty and the words at its end say why: <em>nothing queued</em>, or <em>needs 28 more clay</em>.</li>
+  bar is empty and the words at its end say why: <em>nothing queued</em>, or <em>needs 28 more clay, from the Claypits</em>.</li>
   <li><strong>Queue</strong>: the slots, then how many are held (<em>1 of 2</em>). A bright triangle is the batch in
   hand, three dots a batch waiting, an outline an empty slot, and a lock a slot a later level opens: point
   at it to read which. <em>Queue a batch</em> pays for one, and <em>Queue 3</em> beside it, when there is room and
   resources for more, fills the queue. With a batch in hand and too little for another the button is off, and
-  pointing at it says what is missing (<em>needs 40 more clay</em>).</li>
+  pointing at it says what is missing (<em>needs 40 more clay, from the Claypits</em>).</li>
   <li><strong>In store</strong>: what the workshop has made and still holds (<em>30 firebrick</em>). It flashes as a
   batch is made.</li>
   <li><strong>Marks</strong>: a thin bar toward the next mark of use, and the batches made (<em>60 of 100
@@ -325,7 +325,7 @@ on the game's clock and while the game is closed, nothing to collect; it counts 
 </table></div>
 <p>Its panel on the Works tab is the kiln's, in its own words: <em>Opens when the Clay Colossus falls</em> until
 then, <strong>For</strong> <em>draughts and the Elder Tree</em> while it is not built, the glowcaps' icon and 20, the old bones' icon and 20, then the tonics' icon and 6 in its
-<strong>Makes</strong> row, <strong>Brewing</strong> for the batch in hand, <em>needs 8 more glowcaps</em>,
+<strong>Makes</strong> row, <strong>Brewing</strong> for the batch in hand, <em>needs 8 more glowcaps, from Mossy Hollow</em>,
 <em>18 tonics</em> in store and <em>12 of 25 batches</em> toward its next mark.</p>
 <p><strong>The apothecary in the camp.</strong> Far right of the fire, past the Beacon (300 sprite
 pixels out, so look along the camp to see it), the apothecary stands once built and looks like its
@@ -408,7 +408,8 @@ board changes a fight, a drop or a price.</p>
   <tr><td>Its guardian slain again</td><td>1</td><td>180</td><td></td></tr>
 </table></div>
 <p>Each request is told in a line of who asks and why, such as <em>The cooks want Mossy Hollow quieter
-before they forage there again.</em></p>
+before they forage there again.</em> While the party is in another area than the one the request names, the line says
+where it is instead, <em>The party is in the Old Crypt.</em>, as nothing it does there counts.</p>
 <p><strong>On screen.</strong> The Camp window's sixth tab, <strong>Requests</strong>, shows the board's three
 places side by side as pinned notes, with the trader under them. Before a guardian falls it says only <em>Beat an area's guardian
 and the Camp will have work for the party.</em> A note leads with the task in the area's light
@@ -463,7 +464,8 @@ short, and turns gold with <code>300</code> when you can build it. Point at it t
 the price in words: <em>300 firebrick, from the kiln</em>. Later prices stay dim. In the larger
 window the pictures above the track show how the tower grows.</p>
 <p>Under the track you can see how many more batches you need, rounded up
-(<em>27 more batches.</em>); once you have enough, the gold button says so.</p>
+(<em>27 more batches.</em>); once you have enough, the gold button says so. Until the first stage of any great work
+is raised, the line there also says <em>A trader comes to the Camp once a great work is begun.</em></p>
 <p><strong>The Beacon in the camp.</strong> Right of the tents, once the kiln is built, the Beacon's plot is
 marked out with stakes and rope. Each stage raised stands there: a stone footing, the tower under
 scaffold, the tower with its lamp room's window lit, and the finished Beacon with braziers on its
@@ -984,6 +986,7 @@ carries a gold tag, which blinks, counting everything that waits on its tabs.</p
     <li>318 One row to find your way</li>
     <li>340 A draught says it once</li>
     <li>347 A great work priced as a price</li>
+    <li>355 The Camp says what it waits for</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>

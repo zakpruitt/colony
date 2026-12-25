@@ -180,7 +180,7 @@ func test_r1_its_rows_on_the_works_tab() -> void:
 	_says(tab.stage_label, "stage 0 of 4", UiColours.SOFT, "none built")
 	var footing := tab.stage_buttons[0] as DraughtsPanel.PourButton
 	assert_eq(footing.words_drawn, "0/20", "none built: the Footing's price")
-	assert_eq(tab.line.text, "2 more batches.", "none built")
+	assert_eq(tab.line.text, "2 more batches. " + GreatWorkPanel.TRADER_LINE, "none built")
 	main.free()
 	# All built: every tick, no button, no line.
 	main = await _beacon_camp(ROOM_LARGE, 1, 4, 0, ShopWindow.Page.WORKS)

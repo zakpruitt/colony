@@ -103,9 +103,9 @@ func test_r2_what_it_says() -> void:
 	assert_true(GoalRow.is_gold(goal))
 	sim.works.restore_workshop(KILN, 1, 0, 0, 0)
 	sim.party.gold = 149_000
+	sim.works.great.restore(BEACON, 1)
 	assert_eq(_camp_goal(main).sentence, "Kiln: Woodpile")
 	assert_eq(_camp_goal(main).detail, "150,000 gold")
-	sim.works.great.restore(BEACON, 1)
 	sim.works.restore_material(&"firebrick", 120)
 	assert_eq(_camp_goal(main).sentence, "The Beacon: Tower")
 	assert_eq(_camp_goal(main).detail, "120 firebrick")

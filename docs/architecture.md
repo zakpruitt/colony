@@ -842,7 +842,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   other once it is not `locked`; the round's button shows only while there is something to collect or someone to send again. A closed workshop's panel, the shut board and the
   trader's part each hold a `ComingCard` (a `WorkPicture`, a name, a sentence), made once and only shown or hidden.
 - **The Camp among the goals.** `CampGoal` picks the one thing to build next from every `Works` price and
-  hands `Goals` a `Kind.CAMP` goal: payable (no bar) after the depth, else last with its share held.
+  hands `Goals` a `Kind.CAMP` goal: payable (no bar) after the depth, else last with its share held. What can be
+  paid for comes first, then a workshop not built, then a great work not begun, then the largest share.
   `CampGoal.reading` is what `Goals` watches, a hundredth of the price at a time. `CampWatch` leaves out a
   tile that would only repeat it. A new workshop or great work is in it by being in `data/`.
 - **The Requests tab** (specs 273, 287) is one scroll (`requests_scroll`) of the `BoardTab`, a hairline and the
@@ -850,7 +851,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   the notes are `brief`: they leave out who asks. The board (`game/ui/windows/board_tab.gd`, `game/ui/windows/board/`) is a
   `BoardTab` of three `BoardNote`s, worded only on one of the board's four events (heard through
   `ShopWindow`'s one listener and `BoardTab.hear`), the tab shown (`BoardTab.shown`), or a change in
-  a place's request, progress, the open areas' safe stages, its area's mastery or empty minute, which `refresh` reads at most every `READ_EVERY`
+  a place's request, progress, the area the party is in (a note for another area says where the party is in place of
+  its story: `RequestWords.line`), the open areas' safe stages, its area's mastery or empty minute, which `refresh` reads at most every `READ_EVERY`
   (0.1 s) while the tab shows; `gold_at` is called only as a note is
   worded. Every wording of a request is `RequestWords` (the note, the camp's board, the journal's
   `REQUEST_DONE` and `REQUEST_PAID` lines); what a note pays is drawn, as a price's parts are
@@ -1256,7 +1258,7 @@ loads on either with the same progress.
   `game/ui/windows/works/`) is its heading and stages built, a row a stage (`STAGE_TALL`, a
   `CheckMark`, the next stage's price on the draughts' button, `DraughtsPanel.PourButton`, later prices
   painted by the same code, faint and with no button: `LaterPrice`; a button's tooltip is `price_text`) and
-  `line_text`, the maker's batches still to make rounded up. A workshop's panel (`WorkshopPanel`,
+  `line_text`, the maker's batches still to make rounded up, then `TRADER_LINE` while no great work is begun. A workshop's panel (`WorkshopPanel`,
   same folder) is worded from its `WorkshopDef`, in two columns of `ShopRow.WIDTH`, 12 between
   (`Columns/Left`, `Columns/Right`), across the whole `WIDE` as the shelves are, so the small room needs
   no scroll. Under the heading and the level built, the left is one of two parts. `WorkshopPlan` is a
@@ -1267,7 +1269,7 @@ loads on either with the same progress.
   ask for the output; not one of `names`), the first level's price the panel's one button. `Makes` is the recipe as icons and numbers
   (`recipe_labels`: each input's amount, worded as a `PricePart` is, `3/150` while short, then the output's) and
   `every` a batch's length; the batch's row is named by the def's `working` or `Idle`, its bar and then
-  the countdown or why there is none; `Queue` is the slots (`QueueSlots`, a box a slot for its tooltip),
+  the countdown or why there is none (`needs 16 more glowcaps, from Mossy Hollow`: `source_of`); `Queue` is the slots (`QueueSlots`, a box a slot for its tooltip),
   the count and the two buttons (what the next batch needs while one is in hand is the note of the batch
   button's tooltip, `next_needs`); then `In store` and `Marks`, whose bar is the batches made of the next
   mark's count (`CampProgress.mark`). A batch's length and countdown both come

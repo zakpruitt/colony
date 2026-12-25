@@ -204,7 +204,7 @@ func test_r3_the_batchs_row_carries_its_own_time() -> void:
 			_hold_each(sim, PLENTY)
 			sim.party.set_resource(resource, def.inputs[resource] - 5)
 			await _play_still(main)
-			var why: String = "needs 5 more %s" % ResourceIcon.named(resource, 5)
+			var why: String = _need_of(resource)
 			assert_eq(rows.left_label.text, why)
 			var said: int = 0
 			for word: String in _panel_words(panel):
@@ -235,7 +235,7 @@ func test_r3_a_firing_workshop_says_why_no_more_can_be_queued() -> void:
 			_says(rows.recipe_labels[at], short, UiColours.SOFT, "the short amount")
 			assert_true(panel.queue_button.disabled, "off")
 			assert_eq(_camp_tip(main, panel.queue_button)[1], price, "what a batch costs")
-			var need: String = "needs 5 more %s" % ResourceIcon.named(resource, 5)
+			var need: String = _need_of(resource)
 			assert_eq(tip.note_label.text, need, "and what is needed")
 			assert_false(_panel_words(panel).has(need), "the rows do not say it")
 			# Full: no input would let another in. Idle: the row says it.
@@ -243,6 +243,12 @@ func test_r3_a_firing_workshop_says_why_no_more_can_be_queued() -> void:
 				await _seen_panel(main, id, 2, held, BATCH_LONG * mini(held, 1))
 				_camp_tip(main, panel.queue_button)
 				assert_eq(tip.note_label.text, "", "%d held: no need" % held)
+
+
+## What a workshop 5 of [param resource] short says it needs.
+static func _need_of(resource: StringName) -> String:
+	var from: String = ResourceIcon.in_sentence(Content.area_of_resource(resource))
+	return "needs 5 more %s, from %s" % [ResourceIcon.named(resource, 5), from]
 
 
 func _panel_words(panel: WorkshopPanel) -> Array[String]:

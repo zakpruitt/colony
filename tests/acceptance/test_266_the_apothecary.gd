@@ -228,7 +228,8 @@ func test_r4_a_workshops_panel() -> void:
 	sim.party.set_resource(OLD_BONES, 100)
 	_frame(main, 0)
 	_says(panel.level_label, "level 1 of 4", UiColours.SOFT, "built: its level")
-	_says(rows.left_label, "needs 8 more glowcaps", UiColours.SOFT, "why: short")
+	var why: String = "needs 8 more glowcaps, from Mossy Hollow"
+	_says(rows.left_label, why, UiColours.SOFT, "why: short")
 	sim.works.restore_workshop(APOTHECARY, 1, 1, LEFT_048, 0)
 	_frame(main, 0)
 	_says(rows.held_label, "1 of 1", UiColours.BONE, "why: full")
