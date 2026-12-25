@@ -124,6 +124,16 @@ func word(level: int, room: int) -> void:
 	_word_marks(works.fired(_def.id))
 
 
+## What the next batch needs while one is in hand and the queue has room, for the batch button's
+## tooltip; "" while it needs nothing, and while none is in hand, as the batch's row then says it.
+func next_needs() -> String:
+	var held: int = _simulation.works.held(_def.id)
+	var level: int = _simulation.works.level(_def.id)
+	if held <= 0 or held >= _def.level_holds[level - 1]:
+		return ""
+	return _needs()
+
+
 ## Words an amount of a recipe: [param amount] in [code]soft[/code] and [param have] saying what
 ## is held while [param has] is under [param asked].
 static func word_amount(amount: Label, have: Label, has: int, asked: int) -> void:
@@ -252,17 +262,23 @@ static func _icon(row: HBoxContainer, thing: StringName) -> TextureRect:
 # --- Words ---------------------------------------------------------------------
 
 
-## The time left of the batch in hand while [param held] are held; with none, the first input the
-## party is short of, or that nothing is queued.
+## The time left of the batch in hand while [param held] are held; with none, what a batch needs, or
+## that nothing is queued.
 func _left_text(held: int) -> String:
 	if held > 0:
 		return WorkshopPanel.countdown(_simulation.works.ticks_left(_def.id))
+	var needs: String = _needs()
+	return needs if not needs.is_empty() else NOTHING
+
+
+## The first input the party is short of for a batch: [code]needs 40 more clay[/code]; "" for none.
+func _needs() -> String:
 	for resource: StringName in _def.inputs:
 		var short: int = _def.inputs[resource] - _simulation.party.resource(resource)
 		if short > 0:
 			var word_for: String = ResourceIcon.named(resource, short)
 			return "needs %s more %s" % [UiFormat.group_thousands(short), word_for]
-	return NOTHING
+	return ""
 
 
 func _word_marks(fired: int) -> void:

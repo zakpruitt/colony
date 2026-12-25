@@ -133,7 +133,7 @@ func fit_height(large: bool) -> void:
 
 ## Gives the batch buttons, the rows and each level's price their tooltips.
 func add_tips(tips: UiTip) -> void:
-	tips.attach(queue_button, _queue_tip)
+	tips.attach(queue_button, _queue_tip, "", rows.next_needs)
 	tips.attach(fill_button, FILL_TIP)
 	tips.attach(plan.queue_button, _queue_tip)
 	rows.add_tips(tips)
@@ -232,7 +232,7 @@ static func countdown(ticks: int) -> String:
 ## from done: [code]Idle[/code], [code]Firing a batch, done in 0:48, 1 more waiting[/code].
 static func state_text(def: WorkshopDef, held: int, left: int) -> String:
 	if held <= 0:
-		return "Idle"
+		return WorkshopRows.IDLE
 	var doing: String = (
 		"%s a batch, done in %s"
 		% [def.working, UiFormat.hours_minutes(GamePace.real_of_ticks(left))]

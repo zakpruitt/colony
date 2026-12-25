@@ -1217,7 +1217,9 @@ loads on either with the same progress.
   (`recipe_labels`: each input's amount and its `(have N)`, shown while short, then the output's) and
   `every` a batch's length; the batch's row is named by the def's `working` or `Idle`, its bar and then
   the countdown or why there is none; `Queue` is the slots (`QueueSlots`, a box a slot for its tooltip),
-  the count and the two buttons; then `In store` and `Marks`. A batch's length and countdown both come
+  the count and the two buttons (what the next batch needs while one is in hand is the note of the batch
+  button's tooltip, `next_needs`); then `In store` and `Marks`, whose bar is the batches made of the next
+  mark's count (`CampProgress.mark`). A batch's length and countdown both come
   from `UiFormat.countdown`, as the row of tiles' do. At the right: one row a level (a `CheckMark` and a
   `PriceButton` in a fixed holder, the price in `level_buttons` only at the next level). Its buttons
   ask `Works.queue` and `Works.build`, at most once a tick and only while `can_queue` and

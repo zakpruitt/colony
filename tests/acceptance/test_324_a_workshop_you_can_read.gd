@@ -220,6 +220,38 @@ func test_r3_the_batchs_row_carries_its_own_time() -> void:
 		_hold_each(sim, PLENTY)
 
 
+func test_r3_a_firing_workshop_says_why_no_more_can_be_queued() -> void:
+	var main: Main = _works_main(ROOM_LARGE)
+	var sim: Simulation = main.simulation
+	var tip: UiTip = main.hud.shop.tip
+	for id: StringName in WORKSHOPS:
+		var def: WorkshopDef = Content.workshop(id)
+		for resource: StringName in def.inputs:
+			_hold_each(sim, PLENTY)
+			var panel: WorkshopPanel = await _seen_panel(main, id, 2, 1, BATCH_LONG)
+			var price: String = tip.text_for(panel.queue_button)
+			_camp_tip(main, panel.queue_button)
+			assert_eq(tip.note_label.text, "", "it can be queued: no need")
+			sim.party.set_resource(resource, def.inputs[resource] - 5)
+			await _play_still(main)
+			var rows: WorkshopRows = panel.rows
+			_says(rows.left_label, _countdown(BATCH_LONG), UiColours.BONE, "the countdown")
+			var at: int = 2 * def.inputs.keys().find(resource)
+			var asked: int = def.inputs[resource]
+			_says(rows.recipe_labels[at], str(asked), UiColours.SOFT, "the short amount")
+			_says(rows.recipe_labels[at + 1], "(have %d)" % (asked - 5), UiColours.FAINT, "held")
+			assert_true(panel.queue_button.disabled, "off")
+			assert_eq(_camp_tip(main, panel.queue_button)[1], price, "what a batch costs")
+			var need: String = "needs 5 more %s" % ResourceIcon.named(resource, 5)
+			assert_eq(tip.note_label.text, need, "and what is needed")
+			assert_false(_panel_words(panel).has(need), "the rows do not say it")
+			# Full: no input would let another in. Idle: the row says it.
+			for held: int in [2, 0]:
+				await _seen_panel(main, id, 2, held, BATCH_LONG * mini(held, 1))
+				_camp_tip(main, panel.queue_button)
+				assert_eq(tip.note_label.text, "", "%d held: no need" % held)
+
+
 func _panel_words(panel: WorkshopPanel) -> Array[String]:
 	var labels: Array[Label] = []
 	_labels(panel, labels)
@@ -319,7 +351,7 @@ func test_r6_a_bar_that_says_what_it_counts() -> void:
 		var panel: WorkshopPanel = await _seen_panel(main, id, 2, 0, 0, 60)
 		var rows: WorkshopRows = panel.rows
 		assert_true(panel.mark_bar.thin)
-		assert_almost_eq(panel.mark_bar.fraction, CampProgress.mark(def, 60), 0.001)
+		assert_almost_eq(panel.mark_bar.fraction, 60.0 / next, 0.001, "as its words say")
 		assert_eq(_shown_in(rows.contents[4]), [panel.mark_bar, rows.made_label] as Array[Control])
 		assert_eq(rows.made_label.text, "60 of %d batches" % next)
 		assert_eq(
