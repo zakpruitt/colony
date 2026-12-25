@@ -71,6 +71,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Pinned so a formatter release cannot change what "formatted" means.
 GDTOOLKIT = "gdtoolkit==4.5.0"
+# The longest command its tools are given. Windows stops at 32,767 characters, and a launcher
+# such as uvx starts a longer one than it was given.
+COMMAND_CHARS = 16_000
 
 # Folders whose .gd files are ours to format and lint (never addons/).
 SOURCE_DIRS = ("sim", "game", "data", "tests", "tools")
@@ -407,13 +410,31 @@ def godot(args: list[str], timeout: int) -> tuple[int, str]:
     return run([godot_binary(), "--headless", "--path", str(ROOT), *args], timeout)
 
 
-def gdtool(tool: str, args: list[str]) -> tuple[int, str]:
-    """Run gdformat or gdlint: from PATH if installed, else through uvx."""
+def gdtool(tool: str, options: list[str], files: list[str]) -> tuple[int, str]:
+    """Run gdformat or gdlint on [files]: from PATH if installed, else through uvx.
+
+    The files go in batches, so that no command is longer than COMMAND_CHARS. Every batch is run;
+    return the first exit code that is not 0 (0 if all are) and every batch's output.
+    """
     if shutil.which(tool):
-        return run([tool, *args], timeout=120)
-    if shutil.which("uvx"):
-        return run(["uvx", "--from", GDTOOLKIT, tool, *args], timeout=300)
-    raise StepFailed(f"{tool} not found: `pip install {GDTOOLKIT}` or install uv")
+        command, timeout = [tool, *options], 120
+    elif shutil.which("uvx"):
+        command, timeout = ["uvx", "--from", GDTOOLKIT, tool, *options], 300
+    else:
+        raise StepFailed(f"{tool} not found: `pip install {GDTOOLKIT}` or install uv")
+    room = COMMAND_CHARS - len(subprocess.list2cmdline(command))
+    batches: list[list[str]] = []
+    used = room
+    for file in files:
+        size = len(subprocess.list2cmdline([file])) + 1
+        if used + size > room:
+            batches.append([])
+            used = 0
+        batches[-1].append(file)
+        used += size
+    results = [run([*command, *batch], timeout) for batch in batches]
+    code = next((code for code, _output in results if code != 0), 0)
+    return code, "\n".join(output.strip() for _code, output in results)
 
 
 def error_lines(output: str, markers: tuple[str, ...] = ERROR_MARKERS) -> list[str]:
@@ -449,10 +470,10 @@ def step_format() -> str:
     files = source_files()
     if not files:
         return "no scripts"
-    code, output = gdtool("gdformat", ["--check", *files])
+    code, output = gdtool("gdformat", ["--check"], files)
     if code != 0:
         raise StepFailed(f"gdformat: run `python tools/dev.py format`\n{output}")
-    code, output = gdtool("gdlint", files)
+    code, output = gdtool("gdlint", [], files)
     if code != 0:
         raise StepFailed(f"gdlint\n{output}")
     return f"{len(files)} scripts"
@@ -1603,7 +1624,7 @@ def command_tool_times(args: argparse.Namespace) -> int:
 
 def command_format(_args: argparse.Namespace) -> int:
     try:
-        code, output = gdtool("gdformat", source_files())
+        code, output = gdtool("gdformat", [], source_files())
     except StepFailed as failure:
         print(failure)
         return 1

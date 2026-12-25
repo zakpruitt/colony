@@ -15,6 +15,7 @@ import json
 import os
 import re
 import statistics
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -233,6 +234,80 @@ class Workflow(unittest.TestCase):
         with mock.patch.dict(dev.STEPS, recorders), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(dev.command_check(args), 0)
         self.assertEqual(sorted([*ran, "tests", "tools"]), sorted(dev.STEPS))
+
+
+class FormatStep(unittest.TestCase):
+    """The format step on a made-up tree whose paths together pass Windows' limit."""
+
+    WINDOWS_LIMIT = 32_767
+
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        self.scripts = []
+        for name in dev.SOURCE_DIRS:
+            (root / name).mkdir()
+            for number in range(200):
+                path = Path(name) / f"a_script_with_quite_a_long_name_{number:03}.gd"
+                (root / path).touch()
+                self.scripts.append(str(path))
+        self.assertGreater(len(" ".join(self.scripts)), self.WINDOWS_LIMIT)
+        self.commands: list[list[str]] = []
+        # Each tool's problem scripts, and what it says of each.
+        self.problems: dict[str, list[str]] = {"gdformat": [], "gdlint": []}
+        for patch in (
+            mock.patch.object(dev, "ROOT", root),
+            mock.patch.object(dev, "run", self.run_tool),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def run_tool(self, command: list[str], timeout: int, env: object = None) -> tuple[int, str]:
+        self.commands.append(command)
+        tool = next(name for name in self.problems if name in command)
+        found = [script for script in self.problems[tool] if script in command]
+        return (1 if found else 0), "".join(f"{tool} minds {script}\n" for script in found)
+
+    def handed(self, tool: str) -> list[str]:
+        """Every script handed to [tool], over all its commands."""
+        return [arg for command in self.commands if tool in command for arg in command[1:]
+                if arg.endswith(".gd")]
+
+    def assert_short(self) -> None:
+        self.assertLessEqual(dev.COMMAND_CHARS, self.WINDOWS_LIMIT // 2, "well under the limit")
+        for command in self.commands:
+            self.assertLessEqual(len(subprocess.list2cmdline(command)), dev.COMMAND_CHARS)
+
+    def test_r6_every_script_is_handed_over_once_in_short_commands(self) -> None:
+        summary = dev.step_format()
+        self.assertIn(f"{len(self.scripts)} scripts", summary)
+        for tool in self.problems:
+            self.assertEqual(sorted(self.handed(tool)), sorted(self.scripts), tool)
+        for command in self.commands:
+            self.assertEqual("--check" in command, "gdformat" in command, "in every batch")
+        self.assert_short()
+
+    def test_r6_a_problem_in_any_batch_fails_the_step(self) -> None:
+        for tool in self.problems:
+            for bad in ([self.scripts[-1]], [self.scripts[0], self.scripts[-1]]):
+                with self.subTest(tool=tool, bad=bad):
+                    self.problems[tool] = bad
+                    with self.assertRaises(dev.StepFailed) as failed:
+                        dev.step_format()
+                    for script in bad:
+                        self.assertIn(f"{tool} minds {script}", str(failed.exception))
+            self.problems[tool] = []
+
+    def test_r6_the_format_command_goes_in_batches_too(self) -> None:
+        self.problems["gdformat"] = [self.scripts[0]]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(dev.command_format(argparse.Namespace()), 1, "an early batch's code")
+        self.assertIn(f"gdformat minds {self.scripts[0]}", out.getvalue())
+        self.assertEqual(sorted(self.handed("gdformat")), sorted(self.scripts))
+        self.assertFalse(any("--check" in command for command in self.commands))
+        self.assert_short()
 
 
 class Records(MadeUpModules):
