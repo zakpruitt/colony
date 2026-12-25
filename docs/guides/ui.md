@@ -69,6 +69,9 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   (`"%s_dim" % tint`) in a `_draw` is a string a frame: keep the name where the tint is set.
   A `ShownValues` that sees a number only under a condition uses the same condition as the
   words that show it, or a line keeps a stale number (a shop row short of gold once did).
+  `WindowContent._hidden` runs once the window has eased shut, and not at all if it is opened again
+  before that: what closing must forget goes on `UiWindow.open_changed` (`AreaMapWindow`). The Map's
+  mastery line has 157 pixels before it widens the window (`Mastery 0: +4% gold at rank 1` inks 158).
   A window content's `advance` runs every frame, open or not (`UiRoot`): one that rebuilds rows
   returns unless it is seen, and its test opens the window first.
   A `CharacterSprite` on a window moves by its own `_process`, and so do its `HeroLife` (blinks,
