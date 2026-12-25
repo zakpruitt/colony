@@ -1,6 +1,6 @@
 class_name HelpPanel
 extends WindowContent
-## Help: what the game is about in a few lines, and every key it answers to, with what each
+## Help: what to do first in a few lines, and every key a player has a use for, with what each
 ## does. "The idea" and "Keys" are headings in bold [code]soft[/code] with a hairline after; the
 ## idea is a line a topic, its topic in bold [code]soft[/code] in a column as wide as the widest
 ## and one plain [code]bone[/code] sentence after it; each key stands in a key cap as a
@@ -13,15 +13,13 @@ extends WindowContent
 ## The keys list is built from [KeyBook], the one table of keys, so it can be checked against
 ## what the input code handles.
 
-## What the game is about, a short sentence a topic, and each topic's word before it, in order.
+## What to do first, a short sentence a topic, and each topic's word before it, in order.
 const IDEA: Array[String] = [
-	"Explores on its own, even while the game is closed. Skills you pick unlock quests.",
-	"A stage held a while turns stable; a wipe returns to the last safe stage.",
-	"Gold buys upgrades, every fifth rank a milestone; new areas open works to build.",
-	"Recruit in the Camp's Heroes tab, and choose who's Going down. Skills rank up with use.",
-	"Each hero has four abilities; points learn them, then their augments.",
+	"Explores and fights by itself, even while the game is closed.",
+	"Spend the party's gold there: upgrades first, more as new areas open.",
+	"A gold number on a hero's frame is a talent point: click the hero and spend it.",
 ]
-const TOPICS: Array[String] = ["Party", "Stages", "Camp", "Heroes", "Abilities"]
+const TOPICS: Array[String] = ["Party", "Camp", "Heroes"]
 const TITLE: String = "Help"
 const FOOTER: String = (
 	"Click a hero for its stats and talents, and to pick its skill and looks."
@@ -29,7 +27,8 @@ const FOOTER: String = (
 )
 ## The least width of a key's column (wider to hold the widest cap and a gap after it) and the
 ## width of what it does, in UI pixels; the gap between the two halves.
-## Every text in [method KeyBook.entries] fits [constant DOES_WIDTH] on one line (a test checks it).
+## Every text in [method KeyBook.help_entries] fits [constant DOES_WIDTH] on one line (a test
+## checks it).
 const SHORTCUT_WIDTH: int = 34
 const DOES_WIDTH: int = 180
 const HALVES_GAP: int = 16
@@ -203,7 +202,7 @@ func _build_keys() -> void:
 	_body.add_child(_grid)
 	var groups: Array[Array] = [[], [], [], []]
 	var sections: Dictionary[String, int] = {}
-	for action: StringName in [&"zoom", &"sound", &"full_screen", &"clock"]:
+	for action: StringName in [&"zoom", &"sound", &"full_screen"]:
 		sections[KeyBook.label(action)] = 1
 	for action: StringName in [&"target", &"auto", &"stage_list", &"goals"]:
 		sections[KeyBook.label(action)] = 2
@@ -211,7 +210,7 @@ func _build_keys() -> void:
 		&"shop", &"auto_buy", &"buy", &"paragon", &"tabs", &"next_hero", &"close_hero"
 	]:
 		sections[KeyBook.label(action)] = 3
-	for entry: Array in KeyBook.entries():
+	for entry: Array in KeyBook.help_entries():
 		var key: String = str(entry[0])
 		var section: int = sections.get(key, 0)
 		groups[section].append(key_rows.size())

@@ -635,10 +635,6 @@ func test_r7_keys_help_wiki_showcase() -> void:
 	assert_eq(str(keys.get("B", "")), "Upgrade tabs: auto-buy on or off", "B")
 	assert_eq(str(keys.get("1-7", "")), "Upgrade tabs: buy that upgrade", "1-7")
 	assert_eq(str(keys.get("Q E", "")), "Hero window, Tally or Camp: change tab", "Q E")
-	var help: String = " ".join(PackedStringArray(HelpPanel.IDEA))
-	assert_string_contains(help, "Heroes tab", "help: where heroes are recruited")
-	assert_string_contains(help, "Camp", "in the Camp")
-	assert_string_contains(help, "Going down", "help: who fights")
 	var wiki: String = FileAccess.get_file_as_string(WIKI)
 	for phrase: String in [
 		"The colony and recruiting",

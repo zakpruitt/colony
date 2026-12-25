@@ -249,10 +249,10 @@ func test_r3_the_picture() -> void:
 
 	var camera: WorldCamera = main.world.camera
 	assert_eq(panel.whole_button.text, "Whole room", "the first choice")
-	assert_eq(panel.close_button.text, "Close", "the second")
+	assert_eq(panel.close_button.text, "Near", "the second")
 	assert_true(panel.whole_button.lit and not panel.close_button.lit, "the whole room shows")
 	_click(main, panel.close_button)
-	assert_eq(camera.zoom_level(), 2, "Close zooms in")
+	assert_eq(camera.zoom_level(), 2, "Near zooms in")
 	assert_true(panel.close_button.lit and not panel.whole_button.lit, "and is chosen")
 	_click(main, panel.close_button)
 	assert_eq(camera.zoom_level(), 2, "chosen again: no change")

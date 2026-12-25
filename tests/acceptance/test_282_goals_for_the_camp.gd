@@ -213,6 +213,5 @@ func test_r6_still_frames_cost_nothing() -> void:
 func test_r7_the_help() -> void:
 	assert_lte(HelpPanel.IDEA.size(), 5)
 	var line: String = HelpPanel.IDEA[HelpPanel.TOPICS.find("Camp")]
-	assert_string_contains(line, "new areas open works")
-	assert_string_contains(line, "fifth rank")
+	assert_string_contains(line, "more as new areas open")
 	assert_lte(line.length(), 100)

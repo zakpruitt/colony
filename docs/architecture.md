@@ -358,7 +358,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `hud.area_map` and `hud.tally`, so they hear the world's events from the start; their entries hand them
   to `UiRoot.setup`, which puts each in a window. `HelpPanel`, `JournalView` and `OrdersPanel` are
   made by their entries and advanced by `UiRoot.advance`; no content runs its own `_process`.
-  Help keeps its key data in `KeyBook.entries()` order and arranges the caps in four groups by
+  Help keeps its key data in `KeyBook.help_entries()` order and arranges the caps in four groups by
   action. The journal reads the class and tone already on each entry for its story icon. Its kept lines are a
   step dimmer (`JournalView.DIMMER`), under a row of a rule and `Earlier` when there are newer ones: that row is a
   whole row's pitch tall, so the wheel still stops at rows' tops. Scrolled off its top, the view moves its scroll by the
@@ -383,7 +383,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   part to `window_icons.px`; nothing else changes (a test adds one with `WindowBook.add`). `KeyBook`
   (`game/ui/key_book.gd`) holds every other key in `ROWS`: its action, label, what it does and when it
   applies, with a window's row standing where its line goes in the help (an entry the table does not
-  name goes at the end). `KeyBook.entries()` is the help's list, `KeyBook.pressed(event, key)` and
+  name goes at the end). `KeyBook.entries()` is every key, `help_entries()` the help's list (all but
+  the `TESTING` ones), `KeyBook.pressed(event, key)` and
   `fresh_key(event)` the one test of a fresh press every piece of input code uses, and
   `KeyBook.label(action)` the letter a sentence writes ("Orders (O) sends it in"). To add a key, add a
   row and handle it where it acts, asking `KeyBook.pressed`.
