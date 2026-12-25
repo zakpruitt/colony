@@ -98,8 +98,8 @@ func setup(
 		world.fallen_party.rose_at_camp.connect(revival_effect)
 
 
-## Shows a revival seen since the last frame. [CombatEffects] calls it before the guardian's waves
-## and the bolts' trails, and [method advance] after them, so effects join the pool in one order.
+## Shows a revival seen since the last frame. [CombatEffects] calls it before the bolts'
+## trails, and [method advance] after them, so effects join the pool in one order.
 func light_revival() -> void:
 	if _revival_due:
 		_revival_due = false

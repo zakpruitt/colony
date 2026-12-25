@@ -94,18 +94,9 @@ func _on_sim_event(event: SimEvent) -> void:
 		SimEvent.Kind.ENCOUNTER_ENDED, SimEvent.Kind.PARTY_WIPED:
 			for id: StringName in _looks:
 				_looks[id].fight_over()
-			if event.kind == SimEvent.Kind.PARTY_WIPED:
-				_stop_landings()
 		SimEvent.Kind.AREA_CHANGED, SimEvent.Kind.DEPTH_CHANGED:
 			for id: StringName in _looks:
 				_looks[id].clear()
-
-
-## The party has lost the fight: a landing still playing stops with it.
-func _stop_landings() -> void:
-	for piece: Node2D in _world.fx.nodes(GuardianLook.LANDING):
-		if not (piece as FxMove).cut_short():
-			_world.fx.remove(piece)
 
 
 func _tell_blow(event: SimEvent) -> void:

@@ -2615,7 +2615,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   a wind-up the battle no longer has is lost, and the swing with it.
   A look only puts pieces in `World.fx` (`FxMove`, which paints from its age), under the budgets
   `guardian_tell`, `guardian_landing` and `guardian_cling`; its landing goes when its monster dies, and
-  is cut short when the party is wiped (`FxMove.cut_short`: Quake's crack closes, any other goes at once).
+  plays out when the party is wiped, but for Quake's, which shakes no more and closes (`QuakeLook.fight_over`).
   The wind-up is the base's: `FxGather` (the rim, which redraws the figure's own parts a pixel out in one flat colour
   behind it, and the motes) and an `FxFloorMark` a hero, shown while `MoveReach` says the move
   would land on it now: that asks `BattleAbilities.lands_on`, the question the battle's own

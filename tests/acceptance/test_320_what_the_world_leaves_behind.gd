@@ -130,32 +130,63 @@ func _strike_late(main: Main, move: StringName) -> void:
 # --- R3 ------------------------------------------------------------------------
 
 
-func test_r3_a_lost_fight_ends_the_landing() -> void:
-	for move: StringName in MOVES:
-		var main: Main = _met_with(move)
-		_play_on(main, _begin_move(main, move) + 2)
-		var landed: Array[Node2D] = _pieces_of(main, GuardianLook.LANDING)
-		assert_gt(landed.size(), 0, "(%s: landing)" % move)
-		var crack: QuakeLook.Crack = landed[0] as QuakeLook.Crack
-		var battle: Battle = main.simulation.expedition.battle
-		for hero: Combatant in battle.heroes:
-			battle.deal(_boss(main), hero, hero.health * 100, false, Battle.Via.STRIKE)
-		_told.clear()
+func test_r3_a_lost_fight_stills_the_quake() -> void:
+	var main: Main = _met_with(&"quake")
+	_play_on(main, _begin_move(main, &"quake") + 2)
+	var landed: Array[Node2D] = _pieces_of(main, GuardianLook.LANDING)
+	var crack: QuakeLook.Crack = landed[0] as QuakeLook.Crack
+	var battle: Battle = main.simulation.expedition.battle
+	for hero: Combatant in battle.heroes:
+		battle.deal(_boss(main), hero, hero.health * 100, false, Battle.Via.STRIKE)
+	_frame_of_the_wipe(main, &"quake")
+	assert_true(main.world.fx.has(crack), "the crack closes, it is not gone at once")
+	# What is left is the shake of the heroes' falls and of the quake until then, dying away at the
+	# camera's own rate: anything added would hold it over that.
+	var camera: WorldCamera = main.world.camera
+	assert_gt(camera._shake, 0.0, "(the falls shook it)")
+	var gone_in: float = 0.0
+	var decay: float = exp(-WorldCamera.SHAKE_DECAY * _tick_seconds)
+	for i: int in ticks_in(2.0):
+		var most: float = camera._shake * decay
 		_frame(main, 1, _tick_seconds, [&"effects", &"hud"])
-		assert_eq(_of_kind(_told, SimEvent.Kind.PARTY_WIPED).size(), 1, "(%s: beaten)" % move)
-		if move != &"quake":
-			assert_eq(_pieces_of(main, GuardianLook.LANDING).size(), 0, "%s: it stops" % move)
-			main.free()
-			continue
-		assert_true(main.world.fx.has(crack), "the crack closes, it is not gone at once")
-		main.world.camera._shake = 0.0  # the blows' own
-		var gone_in: float = 0.0
-		while main.world.fx.has(crack) and gone_in < 5.0:
-			_frame(main, 1, _tick_seconds, [&"effects", &"hud"])
+		assert_lte(camera._shake, most + 0.001, "no shake is added after the wipe")
+		if main.world.fx.has(crack):
 			gone_in += _tick_seconds
-			assert_eq(main.world.camera._shake, 0.0, "the camera is still over the fallen")
-		assert_almost_eq(gone_in, QuakeLook.Crack.CLOSES, 2.0 * _tick_seconds, "closed")
+	assert_eq(camera._shake, 0.0, "the camera comes to rest over the fallen")
+	assert_almost_eq(gone_in, QuakeLook.Crack.CLOSES, 2.0 * _tick_seconds, "closed")
+
+
+func test_r3_the_blow_that_beat_the_party_is_seen() -> void:
+	for move: StringName in [&"royal_slam", &"grave_chill", &"ember_breath"] as Array[StringName]:
+		var main: Main = _met_with(move)
+		# Ember Breath's blow only burns: its party falls a tick into the sweep.
+		var burns: bool = move == &"ember_breath"
+		_play_on(main, _begin_move(main, move) - (0 if burns else 1))
+		var battle: Battle = main.simulation.expedition.battle
+		var last: Combatant = battle.combatant(_boss(main).target_id)
+		for hero: Combatant in battle.heroes:
+			if burns or hero != last:
+				battle.deal(_boss(main), hero, hero.health * 100, false, Battle.Via.STRIKE)
+		if not burns:
+			last.health = 1
+		_frame_of_the_wipe(main, move)
+		var used: int = _of_kind(_told, SimEvent.Kind.ABILITY_USED).size()
+		assert_eq(used, 0 if burns else 1, "(%s landed in that frame)" % move)
+		var landed: Array[Node2D] = _pieces_of(main, GuardianLook.LANDING)
+		assert_gt(landed.size(), 0, "%s: its landing is shown" % move)
+		_frame(main, 1, _tick_seconds, [&"effects", &"hud"])
+		assert_eq(_pieces_of(main, GuardianLook.LANDING), landed, "%s: and plays on" % move)
+		for i: int in ticks_in(2.0):
+			_frame(main, 1, _tick_seconds, [&"effects", &"hud"])
+		assert_eq(_pieces_of(main, GuardianLook.LANDING).size(), 0, "%s: to its end" % move)
 		main.free()
+
+
+## One frame of [param main], in which the party is beaten.
+func _frame_of_the_wipe(main: Main, move: StringName) -> void:
+	_told.clear()
+	_frame(main, 1, _tick_seconds, [&"effects", &"hud"])
+	assert_eq(_of_kind(_told, SimEvent.Kind.PARTY_WIPED).size(), 1, "(%s: beaten)" % move)
 
 
 # --- R4 ------------------------------------------------------------------------

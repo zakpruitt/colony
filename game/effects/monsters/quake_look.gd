@@ -2,7 +2,7 @@ class_name QuakeLook
 extends GuardianLook
 ## Quake: a crack runs along the floor from the Colossus through every hero, light in it, dust
 ## rising along it. The camera shakes for as long as the stun it leaves lasts, or once when it
-## stuns nobody. When the party is wiped the shaking stops there and the crack closes.
+## stuns nobody. As the fight ends it shakes no more and the crack closes.
 
 const SHAKE: float = 4.0
 ## Pixels the crack runs past the furthest hero, and the least it runs.
@@ -71,9 +71,8 @@ class Crack:
 		tremor = maxf(tremor, seconds)
 
 	## It shakes no more and closes from now on.
-	func cut_short() -> bool:
+	func close() -> void:
 		_closed_at = minf(_closed_at, age)
-		return true
 
 	## Its age as it begins to close.
 	func _open_until() -> float:
@@ -140,6 +139,12 @@ class Crack:
 
 
 var _crack: Crack
+
+
+func fight_over() -> void:
+	super()
+	if _holds(_crack):
+		_crack.close()
 
 
 func _land(sprite: CharacterSprite) -> void:
