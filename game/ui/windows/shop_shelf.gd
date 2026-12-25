@@ -5,7 +5,8 @@ extends HBoxContainer
 ## one first, an [code]edge[/code] hairline between two rows. The rows still for sale come first,
 ## in shop order, then the mastered ones in theirs, each short ([method ShopRow.is_short]). The
 ## list is broken between the columns where the taller of them is shortest, the left the longer of
-## two ways as good. The rows are stood again only when one is mastered.
+## two ways as good. No row moves while its tab shows: one mastered there
+## stays whole in its place until the tab is next shown ([method stand]).
 
 const COLUMN_GAP: int = 12
 
@@ -13,9 +14,6 @@ const COLUMN_GAP: int = 12
 var rows: Array[ShopRow] = []
 
 var _columns: Array[VBoxContainer] = []
-## How many rows were mastered when they were last stood; -1 before the first. The number tells of
-## any change, as play never takes a rank back.
-var _stood: int = -1
 
 
 func _init(shelf_name: String) -> void:
@@ -33,17 +31,22 @@ func _init(shelf_name: String) -> void:
 		_columns.append(column)
 
 
-## Brings every row up to date ([method ShopRow.refresh]) and stands them again if one was
-## mastered.
+## Brings every row up to date ([method ShopRow.refresh]), each where it stands.
 func refresh(upgrades: Upgrades, party: Party, delta: float) -> void:
-	var mastered: int = 0
 	for row: ShopRow in rows:
 		row.refresh(upgrades, party, delta)
-		if row.is_short():
-			mastered += 1
-	if mastered != _stood:
-		_stood = mastered
-		_stand()
+
+
+## Brings every row up to date and has the mastered ones step aside, short, after those for sale.
+## Called as the tab is shown, and never while it shows: a row that slid under a pointer still
+## clicking would be bought.
+func stand(upgrades: Upgrades, party: Party) -> void:
+	refresh(upgrades, party, 0.0)  # first: a rank still written holds a short row's name wide
+	var moved: bool = _columns[0].get_child_count() == 0
+	for row: ShopRow in rows:
+		moved = row.stand_short(upgrades.cost(row.id) < 0) or moved
+	if moved:
+		_lay_out()
 
 
 ## True when no row is left to buy, now or later.
@@ -62,7 +65,7 @@ func is_shut(upgrades: Upgrades) -> bool:
 	return true
 
 
-func _stand() -> void:
+func _lay_out() -> void:
 	var order: Array[ShopRow] = []
 	for short: bool in [false, true]:
 		for row: ShopRow in rows:

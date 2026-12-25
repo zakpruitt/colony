@@ -127,7 +127,8 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   A scroll whose horizontal mode is off is as wide as its content plus its bar while the bar shows, so
   a window that must not shift from tab to tab keeps the bar's room on every one
   (`SCROLL_MODE_RESERVE`, `ShopWindow.BAR_ROOM`): a new Camp tab's scroll comes from
-  `ShopWindow._scroll`. A shelf's row moves as it is mastered (`ShopShelf`): find it by its id, not by its
+  `ShopWindow._scroll`. A mastered shelf row moves the next time its tab is shown (`ShopShelf.stand`), never while it shows, or
+  a row for sale would slide under a pointer still clicking: find it by its id, not by its
   place, and a test that opens the Camp with a shelf wholly mastered asks for its tab. Size the Works pictures
   from the scroll's height (`WorksTab._fit_panels`). Its child can stay as tall as the pictures when
   the room shrinks.

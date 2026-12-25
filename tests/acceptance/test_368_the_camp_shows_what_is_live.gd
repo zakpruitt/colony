@@ -252,35 +252,94 @@ func _check_short(row: ShopRow, said: String) -> void:
 
 
 func test_r3_a_row_mastered_as_it_shows_steps_aside() -> void:
-	var main: Main = _main(ROOM_SMALL)
-	var sim: Simulation = main.simulation
-	_beat_all(sim)
-	sim.party.gold = RICH
-	for id: StringName in Content.resource_ids():
-		sim.party.set_resource(id, RICH)
-	var ids: Array[StringName] = _shelf_ids(UpgradeDef.Shelf.COLONY)
-	var at: int = ids.find(DRILL)
-	sim.upgrades.set_rank(DRILL, Content.upgrade(DRILL).max_rank - 1)
-	var shop: ShopWindow = await _camp_on(main, BUILDINGS)
-	assert_eq(_ids_of(_as_they_stand(shop, ids)), ids, "setup: today's order")
-	press((KEY_1 + at) as Key)
+	for reopened: bool in [false, true]:
+		var main: Main = _main(ROOM_SMALL)
+		var sim: Simulation = main.simulation
+		_beat_all(sim)
+		sim.party.gold = RICH
+		for id: StringName in Content.resource_ids():
+			sim.party.set_resource(id, RICH)
+		var ids: Array[StringName] = _shelf_ids(UpgradeDef.Shelf.COLONY)
+		var top: int = Content.upgrade(DRILL).max_rank
+		sim.upgrades.set_rank(DRILL, top - 2)
+		var shop: ShopWindow = await _camp_on(main, BUILDINGS)
+		var row: ShopRow = Shelves.row_of(shop, DRILL)
+		assert_ne(ids[-1], DRILL, "setup: a row for sale after it")
+		assert_eq(_ids_of(_as_they_stand(shop, ids)), ids, "setup: today's order")
+		await _numbers_buy(main, ids)
+		var stood: Array[Rect2] = _rects_of(shop, ids)
+		var spot: Vector2 = row.buy_button.get_global_rect().get_center()
+		# Clicked until its top rank, the pointer held on its price.
+		for i: int in 2:
+			await _click_there(main, spot)
+		assert_eq(sim.upgrades.rank(DRILL), top, "its last rank bought")
+		assert_eq(_rects_of(shop, ids), stood, "no row has moved")
+		assert_true(row.mastered_label.is_visible_in_tree(), "it reads Mastered where it is")
+		assert_false(row.buy_button.is_visible_in_tree(), "with no price")
+		assert_true(row.pips.is_visible_in_tree(), "and is whole")
+		var ranks: Array[int] = _ranks(sim, ids)
+		for i: int in 2:
+			await _click_there(main, spot)
+		assert_eq(_ranks(sim, ids), ranks, "more clicks on that spot buy nothing")
+		assert_eq(_rects_of(shop, ids), stood, "and still no row has moved")
+		await _numbers_buy(main, ids)
+		assert_eq(_rects_of(shop, ids), stood, "nor by the keys")
+		# The tab shown again: chosen, or the Camp opened on it.
+		if reopened:
+			main.ui.windows.close_window(ShopWindow.ID)
+			await _play_still(main)
+			assert_eq(await _opened_on(main), BUILDINGS, "opened on it again")
+		else:
+			shop.set_page(UPGRADES)
+			await _play_still(main)
+			shop.set_page(BUILDINGS)
+			await _play_still(main)
+		assert_eq(_as_they_stand(shop, ids)[-1], row, "it has stepped to the end")
+		_check_short(row, "shown again")
+		await _numbers_buy(main, ids)
+		main.free()
+
+
+## A click at [param spot], the pointer left there, played and laid out.
+func _click_there(main: Main, spot: Vector2) -> void:
+	_click_ui(main.ui, spot)
 	_frame(main)
-	await _frames()
-	var row: ShopRow = Shelves.row_of(shop, DRILL)
-	assert_eq(sim.upgrades.rank(DRILL), Content.upgrade(DRILL).max_rank, "its last rank bought")
-	assert_eq(_as_they_stand(shop, ids)[-1], row, "it steps to the end at once")
-	_check_short(row, "just mastered")
-	# Every row still for sale is bought by the number printed on it.
+	await _play_still(main)
+
+
+static func _rects_of(shop: ShopWindow, ids: Array[StringName]) -> Array[Rect2]:
+	var found: Array[Rect2] = []
+	for id: StringName in ids:
+		found.append(Shelves.row_of(shop, id).get_global_rect())
+	return found
+
+
+static func _ranks(sim: Simulation, ids: Array[StringName]) -> Array[int]:
+	var found: Array[int] = []
+	for id: StringName in ids:
+		found.append(sim.upgrades.rank(id))
+	return found
+
+
+## Every row of [param ids] still for sale but [constant DRILL] keeps the number of its place in
+## shop order, and that key buys it. The
+## list, which a key scrolls to its row, is left at its top.
+func _numbers_buy(main: Main, ids: Array[StringName]) -> void:
+	var sim: Simulation = main.simulation
 	for i: int in ids.size():
-		if ids[i] == DRILL:
+		var top: int = Content.upgrade(ids[i]).max_rank
+		var before: int = sim.upgrades.rank(ids[i])
+		if ids[i] == DRILL or before >= top - 1:
 			continue
-		var sold: ShopRow = Shelves.row_of(shop, ids[i])
+		var sold: ShopRow = Shelves.row_of(main.hud.shop, ids[i])
 		assert_true(sold.key_label.is_visible_in_tree(), "%s: its key" % ids[i])
 		assert_eq(sold.key_label.text, str(i + 1), "%s: the number it had" % ids[i])
-		var before: int = sim.upgrades.rank(ids[i])
 		press((KEY_0 + sold.key_label.text.to_int()) as Key)
 		_frame(main)
 		assert_eq(sim.upgrades.rank(ids[i]), before + 1, "%s: its number buys it" % ids[i])
+	await _play_still(main)
+	main.hud.shop.colony_scroll.scroll_vertical = 0
+	await _play_still(main)
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -378,13 +437,18 @@ func test_r5_a_line_goes_with_what_it_divides() -> void:
 	var line := asked.get_child(shop.trader.get_index() - 1) as ColorRect
 	assert_not_null(line, "a hairline over the trader's part")
 	assert_eq(shop.board.get_index(), line.get_index() - 1, "and under the board")
-	assert_true(line.is_visible_in_tree(), "the trader's part shows, and the line")
+	assert_false(shop.trader.visible, "setup: the trader cannot come yet")
+	assert_false(line.visible, "no line with nothing under it")
+	assert_true(shop.board.is_visible_in_tree(), "the board stands alone")
+	# A workshop that makes for a great work: raising one is what brings him.
+	main.simulation.works.restore_workshop(&"apothecary", 1, 0, 0, 0)
+	_frame(main, 0, TraderTab.READ_EVERY)
+	await _play_still(main)
+	assert_true(shop.trader.is_visible_in_tree(), "setup: now he can")
+	assert_true(line.is_visible_in_tree(), "the line comes with his part")
 	shop.trader.visible = false
-	await _play_still(main)
-	assert_false(line.visible, "hidden with it")
-	assert_true(shop.board.is_visible_in_tree(), "the board stays")
+	assert_false(line.visible, "and is hidden with it")
 	shop.trader.visible = true
-	await _play_still(main)
 	assert_true(line.is_visible_in_tree(), "and back with it")
 	# Another tab hides the whole page: the line is as it was when the tab shows again.
 	shop.set_page(UPGRADES)

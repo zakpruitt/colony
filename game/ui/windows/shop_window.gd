@@ -261,7 +261,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	_fit()
 	_show_page()
 	for shelf: Page in _shelves:  # right before it is ever open
-		_shelves[shelf].refresh(simulation.upgrades, simulation.party, 0.0)
+		_shelves[shelf].stand(simulation.upgrades, simulation.party)
 	advance(0.0)
 
 
@@ -538,6 +538,8 @@ func set_page(which: Page) -> void:
 ## What the tab showing does as it comes into view: chosen while the window is open, or opened on.
 func _come_into_view() -> void:
 	match _page:
+		Page.UPGRADES, Page.COLONY:
+			_shelves[_page].stand(_simulation.upgrades, _simulation.party)
 		Page.WORKS:
 			works.opening(waits)
 		Page.REQUESTS:

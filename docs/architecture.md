@@ -643,7 +643,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   right end the round's button, `CampRoundButton`). The Upgrades and Buildings tabs (`upgrades_scroll`, `colony_scroll`) each hold a
   `ShopShelf`: the rows in two columns of `ShopRow.WIDTH` with `COLUMN_GAP` between, down the left column
   first, those for sale in shop order, then the mastered ones, each short (`ShopRow.is_short`). It breaks the
-  list where the taller column is shortest, and stands the rows again only when one is mastered. `ShopShelf.rows` keeps
+  list where the taller column is shortest, and stands the rows again
+  (`ShopShelf.stand`) only as the tab is shown (`ShopWindow._come_into_view`): one mastered while it shows stays whole
+  where it is, so no row for sale slides under a pointer still clicking. `ShopShelf.rows` keeps
   shop order, so a number key buys the row it is printed on wherever that stands. Only the shelf that shows is brought up to date each
   frame; the other's rows run their glints on, and are right in the frame they come into view.
   Under either shelf stands one foot, outside what
