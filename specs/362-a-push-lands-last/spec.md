@@ -2,7 +2,7 @@
 
 - **Status:** provisional
 - **Milestone:** Read back and made plain
-- **Depends on:** 348, 331, 352
+- **Depends on:** 331, 348
 - **Pull request:** —
 
 ## Intent
