@@ -360,8 +360,9 @@ func test_r4_an_older_day_reads_as_older() -> void:
 		var time: Label = view.time_label(i)
 		var said: Label = view.sentence_label(i)
 		var clock_from: float = time.get_global_rect().end.x - WindowText.ink(time)
-		var words_end: float = said.global_position.x + WindowText.ink(said)
-		assert_gte(clock_from - words_end, float(JournalView.TIME_GAP), "%d: a gap to its time" % i)
+		for line: String in said.text.split("\n"):  # a long sentence goes on to further lines
+			var end: float = said.global_position.x + UiText.width(line) - UiText.SPACING
+			assert_gte(clock_from - end, float(JournalView.TIME_GAP), "%d: a gap to its time" % i)
 	# The wheel stops at rows' tops.
 	var fall: float = view.row(4).global_position.y - view.row(0).global_position.y
 	assert_eq(fall, 5.0 * JournalView.ROW_PITCH, "the word takes a whole row")

@@ -1421,7 +1421,8 @@ asked there, its tooltip the rest in words.
   class it names, else of its tone (`gold` for a gain: a stage reached, a level, a quest done, a guardian
   slain, something found; `soft` for a loss or a miss: a wipe, a quest missed, a gate left sealed;
   `bone` for any other); the sentence plain `bone`, or `soft` when that is its tone (a gain's `gold` is on
-  the marker only); when it happened in `faint` at the right. An `edge` hairline parts two entries. With
+  the marker only), a long one on two or more lines in its column, the window never wider for it; when it
+  happened in `faint` at the right, level with the first line. An `edge` hairline parts two entries. With
   no entries the window is one `soft` line tall; it grows with its entries to the room above the button
   bar, then scrolls.
 - **The away report.** A window in the middle of the room, 480 wide. From the top: a picture 104 tall
