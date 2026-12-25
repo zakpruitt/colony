@@ -1,9 +1,9 @@
 # 362 — A push lands last
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 331, 348
-- **Pull request:** —
+- **Pull request:** [#370](https://github.com/zakpruitt/colony/pull/370)
 
 ## Intent
 
