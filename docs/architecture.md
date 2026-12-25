@@ -1230,7 +1230,8 @@ loads on either with the same progress.
   `amount` what he gave). He adds a hash part, and `TraderSave` a `trader` key, only once known.
   On screen `ShopWindow`'s one listener hands his events to `TraderTab` (three `TradeCard`s, read at
   most four times a second while shown) and, open, to `CampTrader`, his figure in the scene;
-  `TradeWords` words him everywhere. A card's bar and `29 / 90` say what is held of what he wants; counts
+  `TradeWords` words him everywhere, and its `named` and `amount` are the one place that names gold, a
+  resource or a material after a count, for the whole Camp. A card's bar and `29 / 90` say what is held of what he wants; counts
   too long for the card are told short (`TradeCard.BAR_LEAST`). `CampReadings.TRADER` is a tile of the frame's watch only, as
   Gathering and the board are.
 - **The Works tab (specs 256, 266).** `WorksTab` (`game/ui/windows/works_tab.gd`) is the Camp's
@@ -1879,6 +1880,11 @@ A fight keeps the abilities its heroes held as it began (`Hero.combatant()` at `
 `ClassDrawers` keeps one `LaterLayout`, which reads every hero's nodes when it hears
 `ENCOUNTER_STARTED` and answers from them, never from the live battle (gone in the tick the fight
 ends) nor from the nodes now (a point spent mid-fight), and hands each drawer the effect a landing is.
+An ability as a fighter holds it, augments and all, is `ClassDrawers.held_by`: the drawers are told of a
+use with it, and `AbilityEffects` reads a use's and a blow's effects from it (a push an augment adds is
+only there). `LaterLayout` does not: a widening augment copies the effects there, and the drawers tell a
+landing's effect by its being the data's own. A push has no event, so `AbilityEffects` dusts the foes its
+ability's other effects reached and any the simulation has moved off by half the push since the last frame.
 
 ## The roster
 

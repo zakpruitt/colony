@@ -136,14 +136,12 @@ static func maker(def: GreatWorkDef) -> WorkshopDef:
 
 ## True once [param def] can be seen in [param works]: its maker is built.
 static func seen(def: GreatWorkDef, works: Works) -> bool:
-	var made_by: WorkshopDef = maker(def)
-	return made_by != null and works.level(made_by.id) > 0
+	return Works.maker_of(works, def.material) != &""
 
 
 ## Stage [param index]'s (from 0) price in its material: [code]60 firebrick[/code].
 static func stage_price(def: GreatWorkDef, index: int) -> String:
-	var price: int = def.stage_prices[index]
-	return "%s %s" % [UiFormat.group_thousands(price), Content.material(def.material).plural]
+	return TradeWords.amount(def.material, def.stage_prices[index])
 
 
 ## Stage [param index]'s price and the workshop it comes from: [code]300 firebrick, from the

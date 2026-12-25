@@ -203,7 +203,7 @@ func _draw() -> void:
 	)
 	coin_tint_drawn = HeroLooksMarks.DIM_COIN if disabled and not gold_lacking else Color.WHITE
 	draw_texture(coin, at, coin_tint_drawn)
-	coin_drawn = Rect2(at + HeroLooksMarks.COIN_INSET, Vector2(11, 11))
+	coin_drawn = Rect2(at + HeroLooksMarks.COIN_INSET, HeroLooksMarks.COIN_SIZE)
 
 
 func _draw_saved() -> void:

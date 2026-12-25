@@ -35,12 +35,9 @@ static func asks(request: RequestDef, area: StringName) -> String:
 
 ## [param request]'s material and its count, in a sentence: [code]3 tonics[/code]; "" for none.
 static func material_part(request: RequestDef) -> String:
-	var def: MaterialDef = Content.material(request.material)
-	if def == null:
+	if request.material == &"":
 		return ""
-	var count: int = request.material_count
-	var word: String = def.display_name.to_lower() if count == 1 else def.plural
-	return "%d %s" % [count, word]
+	return TradeWords.amount(request.material, request.material_count)
 
 
 ## [param request]'s line, who asks and why, with [param area] named in it.
