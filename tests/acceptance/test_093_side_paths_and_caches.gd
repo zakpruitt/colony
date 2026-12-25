@@ -23,7 +23,8 @@ const ROUTE_HASH: String = "cacbae58e5bbc4fe8db95b903945d3e775fac9db988ffd8542cd
 ## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
 ## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-const QUIET_HASHES: Dictionary[int, int] = {3: 3676137400, 8: 3305567731}
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
+const QUIET_HASHES: Dictionary[int, int] = {3: 1534072825, 8: 3579897128}
 const QUIET_TICKS: int = 6000
 ## The keys of a save before this spec, the side path order spec 096 added and the bench and
 ## artifacts spec 112 added, the wardrobe spec 230 added, the resources gathered spec 223 added,

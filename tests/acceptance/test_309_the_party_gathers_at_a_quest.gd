@@ -18,10 +18,11 @@ const SLACK: float = 0.001
 ## Runs that meet no quest in these ticks, as [shape, seed, ticks, the state hash on the code before
 ## this spec]. The last opens gates: its hash is recorded again with spec 312's code, which counts
 ## each as practice.
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
 const QUIET_RUNS: Array[Array] = [
 	[FLAT, 9, 2900, 740181052],
 	[FLAT, 38, 2900, 2792017872],
-	[WINDING, 52, 2100, 2329372418],
+	[WINDING, 52, 2100, 3226192841],
 ]
 
 # --- Helpers -------------------------------------------------------------------

@@ -35,14 +35,21 @@ func test_needs_rest_is_per_hero() -> void:
 
 
 func test_short_of_stops_at_the_mouth() -> void:
-	var room: LabyrinthChamber = _room(40, 55)
-	assert_eq(PartyOrders.short_of(room, 10.0, 60.0), 39.0, "walking right: the column before it")
-	assert_eq(PartyOrders.short_of(room, 70.0, 5.0), 56.0, "walking left: the column after it")
-	assert_eq(PartyOrders.short_of(room, 10.0, 30.0), 30.0, "a goal short of it is kept")
-	assert_eq(PartyOrders.short_of(room, 70.0, 60.0), 60.0, "on either side")
-	assert_eq(PartyOrders.short_of(room, 39.5, 47.0), 39.0, "just outside, it steps back out")
-	assert_eq(PartyOrders.short_of(room, 45.0, 60.0), 60.0, "already inside: nothing to stop")
-	assert_eq(PartyOrders.short_of(null, 10.0, 60.0), 60.0, "no chamber")
+	var room := Vector2(_room(40, 55).floor_columns())
+	assert_eq(
+		PartyOrders.short_of_stretch(room, 10.0, 60.0), 39.0, "walking right: the column before it"
+	)
+	assert_eq(
+		PartyOrders.short_of_stretch(room, 70.0, 5.0), 56.0, "walking left: the column after it"
+	)
+	assert_eq(PartyOrders.short_of_stretch(room, 10.0, 30.0), 30.0, "a goal short of it is kept")
+	assert_eq(PartyOrders.short_of_stretch(room, 70.0, 60.0), 60.0, "on either side")
+	assert_eq(
+		PartyOrders.short_of_stretch(room, 39.5, 47.0), 39.0, "just outside, it steps back out"
+	)
+	assert_eq(
+		PartyOrders.short_of_stretch(room, 45.0, 60.0), 60.0, "already inside: nothing to stop"
+	)
 
 
 func test_names_line_up_with_the_enums() -> void:

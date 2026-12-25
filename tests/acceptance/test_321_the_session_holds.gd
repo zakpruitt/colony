@@ -56,7 +56,8 @@ func _played_until(main: Main, done: Callable) -> bool:
 func _lose_to_the_king(main: Main) -> bool:
 	var sim: Simulation = main.simulation
 	var e: Expedition = sim.expedition
-	_played_until(main, func() -> bool: return e.state != Expedition.State.REVIVING)
+	var busy: Array[Expedition.State] = [Expedition.State.REVIVING, Expedition.State.FIGHTING]
+	_played_until(main, func() -> bool: return not busy.has(e.state))
 	sim.set_guardian_order(e.guardian_order)  # sent in: a beaten party is wary
 	before_guardian(sim, KING_STAGE, 0.0, true, true)
 	if not _played_until(main, func() -> bool: return e.battle != null):

@@ -68,6 +68,11 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   Such a change also moves asserts that pin what a played stretch gives, not only its hash: a drop
   "as much as its size and stage give" (`test_052_resources`) and the ranks a run reaches in 30
   minutes (`test_052_resources_kept` R10). Grep the tests for the numbers you multiply.
+- **A change to where the party walks breaks what assumed the old walk.** Such code is often in a file
+  far from yours, so run the scripts that cut or place a party (`test_092`, `103`, `314`, `321`) before you
+  re-record a hash. `Expedition.x` and `PartyPlaces.course(run)` are the side path's own while the party is on
+  one, so a cut "near the exit" must ask `side_path < 0` too. A test that places the party first plays on
+  until no fight is in hand. A recorded stretch that asserts a quest was done may end just short of it.
 - **An event names content by its place in the sorted ids** (`source_id` of `WORKSHOP_BUILT`,
   `BATCH_FIRED`, `GREAT_WORK_RAISED`: `Content.workshop_ids().find(id)`). A new def whose id sorts
   first (the apothecary before the kiln) moves every other one's place: a test that wrote the place

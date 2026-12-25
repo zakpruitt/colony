@@ -106,6 +106,8 @@ var _simulation: Simulation
 ## The props of waiting quests, and of done ones, by Vector2i(depth, chamber index).
 var _props: Dictionary[Vector2i, QuestProp] = {}
 var _done: Dictionary[Vector2i, QuestProp] = {}
+## The visit each of [member _props] was made on: a room that draws its quest again gets a new prop.
+var _visits: Dictionary[Vector2i, int] = {}
 ## The sprites of [member _props], for the glints.
 var _waiting: Dictionary[Vector2i, Sprite2D] = {}
 ## Props a scan took away this frame: kept until [method animate] in case a QUEST_DONE heard in
@@ -233,6 +235,7 @@ func clear() -> void:
 			_glints.forget(key)
 		table.clear()
 	_waiting.clear()
+	_visits.clear()
 	_spots.clear()
 	_worked_gate = NO_GATE
 	_waits_gate = NO_GATE
@@ -255,7 +258,8 @@ func scan(built: Array[int]) -> void:
 			_done.erase(key)
 			_forget_if_gone(key)
 	for key: Vector2i in _props.keys():
-		if not wanted.has(key) or _props[key].looks.quest != wanted[key]:
+		var stands: bool = wanted.has(key) and _props[key].looks.quest == wanted[key]
+		if not stands or _visits[key] != ChamberRules.visit_in(expedition, key.x, key.y):
 			if _dropped.has(key):
 				_free(_dropped[key])
 			_dropped[key] = _props[key]
@@ -564,6 +568,7 @@ func _add(key: Vector2i, quest: StringName) -> void:
 	add_child(shown.dressed)
 	add_child(made)
 	_props[key] = shown
+	_visits[key] = ChamberRules.visit_in(_simulation.expedition, key.x, key.y)
 	_waiting[key] = made
 	_glints.set_tone(key, shown.looks.glint_tone())
 

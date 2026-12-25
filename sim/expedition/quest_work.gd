@@ -88,8 +88,8 @@ func found() -> Vector2i:
 
 
 ## [param run]'s party reaches [param quest_id] in [param room]: every living hero with its
-## microskill starts on it, the lowest id leading; with nobody able, the party walks past, and a
-## hazard springs on it.
+## microskill starts on it, the lowest id leading; with nobody able, the party walks past, the
+## quest waiting for as long as the room would take to refill, and a hazard springs on it.
 func meet(run: Expedition, room: LabyrinthChamber, quest_id: StringName) -> void:
 	var def: QuestDef = Content.quest(quest_id)
 	var quest_index: int = Content.quest_ids().find(quest_id)
@@ -124,6 +124,7 @@ func meet(run: Expedition, room: LabyrinthChamber, quest_id: StringName) -> void
 		return
 	if not fill.missed:
 		fill.missed = true
+		fill.missed_tick = run._tick
 		tell(run, size, SimEvent.Kind.QUEST_MISSED, -1, quest_index, skill_index)
 
 

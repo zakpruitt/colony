@@ -98,7 +98,7 @@ func _start_far_from_shaft(sim: Simulation) -> void:
 		sim.expedition.x = start.rect.position.x + 3.0
 	else:
 		sim.expedition.x = start.rect.end.x - 4.0
-	assert_eq(level.chamber_at(floori(sim.expedition.x)), start, "still in the START chamber")
+	assert_eq(FlatRooms.at(level, sim.expedition.x), start, "still in the START chamber")
 
 
 ## Every hero dies where it stands (outside a fight): the next tick wipes the party.

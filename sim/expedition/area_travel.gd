@@ -6,6 +6,10 @@ extends RefCounted
 
 ## Seconds the party spends on the way from one area to another.
 const JOURNEY_SECONDS: float = 10.0
+## What a destination asked for waits for the end of.
+const _BUSY: Array[Expedition.State] = [
+	Expedition.State.FIGHTING, Expedition.State.REVIVING, Expedition.State.WORKING
+]
 
 ## Areas open to the party, by id.
 var open: Dictionary[StringName, bool] = {}
@@ -219,6 +223,14 @@ func restore(
 ## The target [param run] will have on arrival: one chosen on the way, or the stage asked for.
 func arrival_target(run: Expedition) -> int:
 	return run.target_depth if target_chosen else stage
+
+
+## True if [param run]'s next step sends it on its way: a destination is asked for, and no fight or
+## quest is in hand and the party stands.
+static func leaves_now(run: Expedition) -> bool:
+	if run.travel.pending_area == &"" or run.work.found().y >= 0:
+		return false
+	return not _BUSY.has(run.state)
 
 
 ## [param run] leaves for the destination asked for: a rest it leaves ends (REST_ENDED), and it is

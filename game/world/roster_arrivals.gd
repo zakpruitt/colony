@@ -57,6 +57,11 @@ func shown(id: int) -> float:
 	return clampf(_arriving[id] / FADE_SECONDS, 0.0, 1.0)
 
 
+## True for a hero come in and not yet stood at its place: it was not with the party before.
+func is_new(id: int) -> bool:
+	return _to_place.has(id)
+
+
 ## Takes [param sprite], the sprite of hero [param id] who is no longer going down, when its
 ## going out is to be seen: it fades and is freed here. False when it is not; the world frees it.
 func take_leaving(id: int, sprite: CharacterSprite) -> bool:
