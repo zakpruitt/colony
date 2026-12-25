@@ -134,7 +134,7 @@ func test_r2_help_panel() -> void:
 	var idea: Array[String] = lines.slice(idea_at + 1, keys_at)
 	assert_between(idea.size(), 3, 5, "the idea in at most five lines")
 	var told: String = " ".join(idea).to_lower()
-	for words: String in ["by itself", "gold", "upgrades", "talent point"]:
+	for words: String in ["by itself", "gold", "upgrades", "points to spend"]:
 		assert_string_contains(told, words, "the idea says: %s" % words)
 	assert_string_contains(told, "while the game is closed", "and that it goes on while closed")
 

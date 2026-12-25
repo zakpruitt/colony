@@ -220,8 +220,7 @@ static func _waiting(label: String, thing: StringName) -> Row:
 
 
 ## Guardians slain, quests done with how many were fine and grand and the best of them, quests
-## missed, and the microskill the misses needed most;
-## then the caches opened and the kind of gate passed most often for want of a microskill.
+## missed; then the caches opened and the kind of gate passed most often for want of a microskill.
 static func _quest_rows(report: AwayReport, made: Array[Row]) -> void:
 	if report.guardians_slain > 0:
 		made.append(Row.new("Guardians slain", UiFormat.group_thousands(report.guardians_slain)))
@@ -244,9 +243,6 @@ static func _quest_rows(report: AwayReport, made: Array[Row]) -> void:
 		_best_find_row(report, made)
 	if report.quests_missed > 0:
 		made.append(Row.new("Quests missed", UiFormat.group_thousands(report.quests_missed)))
-		if report.most_needed_microskill != &"":
-			var skill: String = Content.microskill(report.most_needed_microskill).display_name
-			made.append(Row.new("Most needed:", skill))
 	if report.caches_opened > 0:
 		made.append(Row.new("Caches opened", UiFormat.group_thousands(report.caches_opened)))
 	var gate: GateDef = Content.gate(report.most_sealed_gate)

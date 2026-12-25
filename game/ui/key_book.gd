@@ -54,10 +54,25 @@ static var _labels: Dictionary[StringName, String] = {}
 ## Every key in the help's order, each as [label, what it does], what it does led by when it
 ## applies ([code]Upgrades tab: buy that upgrade[/code]).
 static func entries() -> Array[Array]:
+	return _entries(ROWS, [])
+
+
+## [method entries] without the keys for testing ([constant TESTING]): what the help lists. A key
+## is left out by its action, so another action on the same letters stays; [param rows] is the
+## table read.
+static func help_entries(rows: Array[Array] = ROWS) -> Array[Array]:
+	return _entries(rows, TESTING)
+
+
+## The lines of [param rows], then of each window they do not name, but for the actions
+## [param without].
+static func _entries(rows: Array[Array], without: Array[StringName]) -> Array[Array]:
 	var windows: Array[WindowEntry] = WindowBook.listed()
 	var named: Dictionary[StringName, bool] = {}
 	var made: Array[Array] = []
-	for row: Array in ROWS:
+	for row: Array in rows:
+		if row[0] in without:
+			continue
 		if row.size() == 1:
 			var id: StringName = row[0]
 			var entry: WindowEntry = _window(windows, id)
@@ -72,15 +87,6 @@ static func entries() -> Array[Array]:
 		if not named.has(entry.id):
 			made.append([key_name(entry.key), entry.help_text()])
 	return made
-
-
-## [method entries] without the keys for testing ([constant TESTING]): what the help lists.
-static func help_entries() -> Array[Array]:
-	var hidden: Array[String] = []
-	for row: Array in ROWS:
-		if row[0] in TESTING:
-			hidden.append(row[1] as String)
-	return entries().filter(func(entry: Array) -> bool: return not hidden.has(entry[0]))
 
 
 ## True when [param event] is a fresh press of [param key]: pressed, not held down and repeating.

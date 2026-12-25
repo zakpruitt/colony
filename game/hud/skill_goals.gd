@@ -35,8 +35,8 @@ func observe(event: SimEvent) -> void:
 
 
 ## The goal for the skill the party goes without that it passed the most for
-## ([constant COUNTS_AS]), once that is [constant PASSES]; else null, as when no two heroes going
-## down have learned the same skill: one could then take it up only by leaving another out.
+## ([constant COUNTS_AS]), once that is [constant PASSES]; else null, as when no skill is
+## [method doubled].
 ## Forgets the count of every skill a hero going down holds.
 func missing() -> Goals.Goal:
 	var best: StringName = &""
@@ -112,6 +112,12 @@ func is_reached(goal: Goals.Goal) -> bool:
 	return goal.target > 0 and _simulation.party.skills.rank(goal.skill) >= goal.target
 
 
+## True when two heroes of [param party] going down have learned the same skill, so one of them
+## could take up a skill the party lacks; with none doubled that would leave another out.
+static func doubled(party: Party) -> bool:
+	return party.heroes.any(_shares.bind(party))
+
+
 ## [param skill_id] at [param rank], in words: [code]Lockpicker reached Adept[/code].
 static func reached(skill_id: StringName, rank: int) -> String:
 	return "%s reached %s" % [Content.microskill(skill_id).display_name, RankWords.name_of(rank)]
@@ -134,7 +140,7 @@ func _holder(skill: StringName) -> Hero:
 func _spare_for(skill: StringName) -> Hero:
 	var first: Hero = null
 	for hero: Hero in _simulation.party.heroes:
-		if not _shares(hero):
+		if not _shares(hero, _simulation.party):
 			continue
 		if hero.def().natural_skill() == skill:
 			return hero
@@ -143,10 +149,10 @@ func _spare_for(skill: StringName) -> Hero:
 	return first
 
 
-## True when [param hero] and another going down have both learned the skill it holds: a hero holds
-## its class's own from the start, before it can use it.
-func _shares(hero: Hero) -> bool:
-	for other: Hero in _simulation.party.heroes:
+## True when [param hero] and another of [param party] going down have both learned the skill it
+## holds: a hero holds its class's own from the start, before it can use it.
+static func _shares(hero: Hero, party: Party) -> bool:
+	for other: Hero in party.heroes:
 		if other != hero and other.skill == hero.skill and other.has_microskill(hero.skill):
 			return hero.has_microskill(hero.skill)
 	return false

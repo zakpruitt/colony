@@ -2,7 +2,7 @@ class_name HeroFrameView
 extends Control
 ## One hero's frame along the bottom of the screen, on the sharp layer, a plain plate: the class
 ## portrait in its box, the class in bold, up to three status marks, the level ([code]Lv 12[/code])
-## and the tag counting what the hero has for the player to do; under them the health as a thin
+## and the tag counting the points the hero has to spend; under them the health as a thin
 ## line of the class's colour with its number under it ([code]34 / 40[/code], the first number
 ## bone, the rest faint), and the experience line along the plate's bottom edge. The frame is its
 ## class's: the name, the line and the portrait's border are the class's colour whatever the
@@ -20,9 +20,8 @@ extends Control
 ## The frame is drawn again only when what it paints changes: a still one never, a blinking one
 ## as its blink turns, an easing, trailing or glinting one every frame of that.
 ##
-## The tag counts the hero's unspent talent and paragon points and the microskills learned since
-## the hero's Hero tab was last open, as the hero window's tab tags do, and the ranks of a skill
-## ([SkillRanks]) reached in work the hero led since then.
+## The tag counts the hero's unspent talent and paragon points ([method HeroWindow.unspent]) and
+## nothing else, as the hero window's Talents tab does.
 ##
 ## A frame is a place in the line: when another hero goes down there, [method show_hero] makes it
 ## that hero's at once. Its portrait is the class the hero looks like ([method HeroClassDef.look]).
@@ -104,7 +103,7 @@ var marked: bool = false
 ## The hero's fighter in the battle under way, or null outside a fight: set by the HUD before
 ## [method refresh].
 var fighter: Combatant
-## The tag saying this hero has something for the player to do.
+## The tag counting the points this hero has to spend.
 var marker: UiBadge
 ## The statuses the hero bears in a fight.
 var status_icons: StatusIcons
@@ -139,20 +138,12 @@ var _trail_wait: float = 0.0
 ## Seconds since a glint began along the line; below 0 while none crosses.
 var _glint_age: float = -1.0
 var _xp: EasedValue = EasedValue.new(EASE_SECONDS)
-## How many microskills the hero had when their Hero page was last open (or when the frame was
-## made), as the hero window counts them.
-var _skills_seen: int = 0
-## The ranks reached in work the hero led since then.
-var _ranks_unseen: int = 0
 ## What the words were last set from, what the frame was last drawn from, and the tag's pop.
 var _worded: ShownValues = ShownValues.new()
 var _drawn: ShownValues = ShownValues.new()
 var _hover: bool = false
 var _pressed: bool = false
 var _popped: float = 1.0
-## The hero's level when its microskills were last counted, and the count.
-var _learned_at: int = -1
-var _learned: int = 0
 
 
 ## A frame for [param hero], drawing its portraits from [param hud].
@@ -163,8 +154,6 @@ func _init(hero: Hero, hud: Hud) -> void:
 	_hud = hud
 	if hud != null and hud.looks != null:
 		hud.looks.changed.connect(_on_looks_changed)
-	if hud != null and hud.world_view() != null:
-		hud.world_view().listeners.hear(_on_sim_event, [SimEvent.Kind.SKILL_RANKED])
 	_class_id = hero.def().look()
 	_tint = ClassTint.of_look(_class_id)
 	_trail_tint = HeroReadout.dim_of(_tint)
@@ -203,7 +192,6 @@ func _init(hero: Hero, hud: Hud) -> void:
 	marker = UiBadge.new()
 	marker.name = "Marker"
 	add_child(marker)
-	_skills_seen = hero.microskills().size()
 	_health_goal = _health_fraction(hero)
 	_health.snap(_health_goal)
 	_trail.snap(_health_goal)
@@ -221,9 +209,6 @@ func show_hero(hero: Hero) -> void:
 	_trail_tint = HeroReadout.dim_of(_tint)
 	fighter = null
 	WindowText.set_text(name_label, hero.def().display_name)
-	_skills_seen = hero.microskills().size()
-	_ranks_unseen = 0
-	_learned_at = -1
 	_icon_part = &""
 	_worded = ShownValues.new()
 	_drawn = ShownValues.new()
@@ -276,7 +261,7 @@ func refresh(hero: Hero, delta: float) -> void:
 		else:
 			icon.texture = HeroPortrait.of(part, HeroPortrait.worn_by(hero, looks))
 	var unspent: int = HeroWindow.unspent(hero)
-	_refresh_marker(hero, delta, unspent)
+	_refresh_marker(unspent, delta)
 	_refresh_statuses()
 	var dim: bool = FramePiece.blink_dim()
 	var low: bool = shown.is_low()
@@ -436,26 +421,9 @@ static func step_lift(left: float) -> float:
 	return ceilf(clampf(left / STEP_SECONDS, 0.0, 1.0) * STEP_LIFT)
 
 
-## Counts a rank reached in work this hero led, however long ago: the tag is no moving thing.
-func _on_sim_event(event: SimEvent) -> void:
-	if event.source_id == hero_id:
-		_ranks_unseen += 1
-
-
-## Brings [member marker] up to date with [param hero] (marking the microskills and ranks its open
-## Hero tab shows as seen, as the window does) and runs its pulse on by [param delta] seconds.
-func _refresh_marker(hero: Hero, delta: float, unspent: int) -> void:
-	if hero.level != _learned_at:  # the microskills change only with the level
-		_learned_at = hero.level
-		_learned = hero.microskills().size()
-	var learned: int = _learned
-	if learned != _skills_seen or _ranks_unseen > 0:
-		var windows: HeroWindows = _hud.hero_windows if _hud != null else null
-		var open: HeroWindow = windows.window_of(hero_id) if windows != null else null
-		if open != null and open.is_open() and open.pages.chosen() == HeroWindow.Page.HERO:
-			_skills_seen = learned
-			_ranks_unseen = 0
-	var count: int = unspent + maxi(learned - _skills_seen, 0) + _ranks_unseen
+## Shows [param count] points to spend on [member marker], hidden at none, and runs its pulse on by
+## [param delta] seconds.
+func _refresh_marker(count: int, delta: float) -> void:
 	if marker.count != count or marker.visible != (count > 0):
 		marker.count = count
 		marker.visible = count > 0

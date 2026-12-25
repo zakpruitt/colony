@@ -24,7 +24,7 @@ const BODIES: Array[Dictionary] = [
 		"name": "Hud.advance",
 		"script": "res://game/hud/hud.gd",
 		"head": "func advance(delta: float) -> void:",
-		"md5": "39c516385c8a92e122c06ec5eb9c1786",
+		"md5": "8a5168f605d5ec870aa8d5068af4cb2a",
 	},
 ]
 
@@ -259,7 +259,7 @@ func hud_advance(hud: Hud, delta: float) -> void:
 	hud.tally.advance(delta)
 	_lap(hud_steps, "tally")
 	hud.area_map.advance(delta)
-	hud._mark_area()
+	hud._light_area()
 	_lap(hud_steps, "area map")
 	if hud._frame_moved():
 		hud._lay_out_frame()

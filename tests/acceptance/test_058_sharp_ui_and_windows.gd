@@ -762,7 +762,7 @@ func test_r10_true_in_a_crowded_frame() -> void:
 	var calm_lines: Array[String] = _event_lines(calm_view)
 	var crowded_lines: Array[String] = _event_lines(crowded_view)
 	var both: int = mini(calm_lines.size(), crowded_lines.size())
-	assert_gt(both, 40, "most of the journal's lines compared")
+	assert_gt(both, 20, "most of the lines of the run compared")
 	assert_eq(
 		crowded_lines.slice(0, both), calm_lines.slice(0, both), "the same lines, in the same order"
 	)

@@ -201,19 +201,19 @@ func test_r3_the_panel_says_it() -> void:
 	assert_false(text.contains("more"), "no 'and N more' under the cap")
 
 
-func test_r4_misses_teach() -> void:
+func test_r4_misses_are_counted() -> void:
 	var party: Party = _party()
 	var panel := AwayWindow.new(_full_report(party), party)
 	add_child_autofree(panel)
-	assert_has(panel.text().split("\n"), "Most needed: Trapspotter")
+	assert_string_contains(panel.text(), "Quests missed")
+	assert_false(panel.text().contains("Most needed"), "and no skill named for them")
 
 	var clean: AwayReport = _full_report(party)
 	clean.quests_missed = 0
 	clean.most_needed_microskill = &""
 	var none := AwayWindow.new(clean, party)
 	add_child_autofree(none)
-	assert_false(none.text().contains("Most needed"), "no misses, no most-needed line")
-	assert_false(none.text().contains("missed"), "nor a missed line")
+	assert_false(none.text().contains("missed"), "no misses, no line")
 
 
 func test_r5_it_still_fits() -> void:

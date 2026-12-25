@@ -6,7 +6,7 @@ const TOPICS: Array[String] = ["Party", "Camp", "Heroes"]
 const IDEA: Array[String] = [
 	"Explores and fights by itself, even while the game is closed.",
 	"Spend the party's gold there: upgrades first, more as new areas open.",
-	"A gold number on a hero's frame is a talent point: click the hero and spend it.",
+	"A gold tag on a hero's frame counts points to spend: click the hero.",
 ]
 const FOOTER: String = (
 	"Click a hero for its stats and talents, and to pick its skill and looks."

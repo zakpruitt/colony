@@ -205,18 +205,16 @@ func test_r4_a_rank_reached_is_a_moment() -> void:
 	_frame_parts = [&"effects", &"hud"]
 	var main: Main = _main(ROOM_LARGE)
 	var rogue: Hero = _hero(main, &"rogue")
-	var knight: Hero = _hero(main, &"knight")
 	for i: int in 3:
 		_frame(main)
 	assert_false(main.world.catching_up(), "setup: the world keeps up")
 	var frame: HeroFrameView = _frame_of(main, rogue)
 	assert_eq(frame.marker.count, 0, "setup: nothing to see")
 
-	# Too old to show: no words, but the tag counts it as it does a skill learned.
+	# Too old to show: no words. The tag is points to spend, so it counts no rank.
 	_tell_rank(main, rogue.id, LOCKPICKER, 2, World.ANIMATE_TICKS + 1)
 	_frame(main, 0)
 	assert_eq(_over(main, rogue.id, "Lockpicker: Apprentice").size(), 0, "a stale rank: no words")
-	assert_eq(frame.marker.count, 1, "the tag counts it")
 	_tell_rank(main, rogue.id, LOCKPICKER, 3)
 	_frame(main, 0)
 	var words: Array[FxText] = _over(main, rogue.id, "Lockpicker: Adept")
@@ -227,23 +225,8 @@ func test_r4_a_rank_reached_is_a_moment() -> void:
 	var sprite: CharacterSprite = main.world.character(rogue.id)
 	assert_almost_eq(words[0].position.x, sprite.position.x, 2.0, "over the lead")
 	assert_lt(words[0].rect().end.y, SpriteBounds.body_rect(sprite).position.y, "over its head")
-	assert_eq(frame.marker.count, 2, "two ranks")
-	assert_true(frame.marker.visible, "shown")
-	assert_eq(_frame_of(main, knight).marker.count, 0, "nobody else's tag")
-
-	# Another tab does not count as seen; Hero does, for good.
-	main.hud.hero_windows.open(rogue.id, HeroWindow.Page.TALENTS)
-	_frame(main, 0)
-	assert_eq(frame.marker.count, 2, "Talents says nothing of it")
-	_open(main, rogue, HeroWindow.Page.HERO)
-	_frame(main, 0)
-	assert_eq(frame.marker.count, 0, "seen")
-	_tell_rank(main, rogue.id, LOCKPICKER, 4)
-	_frame(main, 0)
-	assert_eq(frame.marker.count, 0, "reached in view: seen at once")
-	_window(main, rogue).close()
-	_frame(main, 0)
-	assert_eq(frame.marker.count, 0, "and it does not come back")
+	assert_eq(frame.marker.count, 0, "no rank on the tag")
+	assert_false(frame.marker.visible, "which stays hidden")
 
 
 func test_r4_the_words_stand_clear_of_the_others() -> void:

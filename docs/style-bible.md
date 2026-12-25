@@ -1306,7 +1306,7 @@ asked there, its tooltip the rest in words.
   the one held owned in the class's colour, the rest a `choice`, a small diamond in the class's colour
   under the natural one. Below it the held one is named in bold `bone`, what it does plain `bone`, what it
   answers and how the hero stands with it `soft`; one to come is `faint` but for `From level 3`, `soft`.
-  Last, what nobody going down carries is `gold`. A skill learned and a
+  Last, what nobody going down carries is `gold`, shown only while two of them have learned one skill. A skill learned and a
   stat's number changed while the page shows flash `gold_hot`, then `gold`, back to `bone` over 0.4 s;
   what changed while it was hidden shows at rest. The badge counting new skills is on the Hero tab.
   A full figure stands beside the stats against a class-coloured moon and a stepped skyline.
