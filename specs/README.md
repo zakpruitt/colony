@@ -577,4 +577,4 @@ suite to CI.
 | 340 | [A draught says it once](340-a-draught-says-it-once/spec.md) (tonics in the heading, the price as a price, no empty bar, the warning only while one runs): in progress | 256, 270, 326, 329 |
 | 341 | [Pay in pictures](341-pay-in-pictures/spec.md) (a request's pay as coin and material with numbers, a trade's bar of what is held): in progress | 326, 329 |
 | 342 | [The frame says where the party is](342-the-frame-says-where-the-party-is/spec.md) (no target chosen for the wrong area during a journey, `Holding` names its reason, a wipe's return stage said truly, no `in 0:00` goal while travelling or reviving): written, starts when 337 lands | 037, 039, 049, 206 |
-| 343 | [The frame, measured once](343-the-frame-measured-once/spec.md) (the ticker's line measured once, one lookup of the area at an index, dead code gone): written, starts when a lane is free | 329 |
+| 343 | [The frame, measured once](343-the-frame-measured-once/spec.md) (the ticker's line measured once, one lookup of the area at an index, dead code gone): in progress | 329 |
