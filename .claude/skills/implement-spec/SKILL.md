@@ -102,6 +102,9 @@ request names the commit that holds the hash.
   A backslash escape (`"\n"`) in Python sent through the Bash tool's heredoc can reach the file as a real
   newline or not match at all. Godot still compiles a GDScript string broken that way, so only the
   `format` step catches it. Make edits that hold a backslash with the Edit tool.
+- Before removing or changing a method, search for its bare name (`grep -rnw idle`) in `sim/`, `game/`,
+  `tools/` and `tests/`, private ones too. A search for `works.idle(` missed `at.idle(` in the Camp, and
+  `ColonyTest` calls some of `Expedition`'s private methods, so one changed stops every test (spec 325).
 - Removing a feature other specs built on (spec 051 removed gold training) breaks tests far from your
   code: run the whole suite early, not just your own test, and list each amended test in the pull request.
 - Commit in logical steps with Conventional Commit messages (`feat(sim): …`), each one passing the check.
