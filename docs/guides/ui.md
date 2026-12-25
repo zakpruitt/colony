@@ -107,6 +107,9 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   with no event of its own (a trophy for a guardian beaten) sees it in `refresh`, which runs only
   while the Camp is open, and lets the first refresh after `opened` show it without a swell
   (`CampTrophies`).
+  `CampWatch.tile_of` an id the watch has no tile for answers its last tile, the trader's, not null: the great
+  works' tile there is `CampReadings.GREAT_WORK`, and a test that asks for `beacon` and asserts it hidden passes
+  on the wrong tile.
   How far along a thing of the camp is comes from `CampProgress`, never worked out in a panel, and goes
   to a bar through `CampProgress.in_pixels`: a share set raw redraws its bar every frame. A `UiBar` on a
   `mid` plate or on the camp's ground sets its `track`, or the empty part cannot be seen. A button that
