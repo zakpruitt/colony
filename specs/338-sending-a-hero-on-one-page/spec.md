@@ -18,7 +18,8 @@ one page that fits, and takes the loose times off the scene.
 
 - **R1. The bench and the panel fit the page.** While the sending panel is open, the Heroes tab shows
   the `At Camp` group and the panel, and not the `Going down` group; the group is back when the panel
-  closes, however it closes. With four heroes at Camp, at 1280x720 and at 960x540, no card and no row
+  closes, however it closes, and the panel closes when its hero is sent by any way (the round's
+  `Send again` too). With four heroes at Camp, at 1280x720 and at 960x540, no card and no row
   of the panel is cut and the page does not scroll. A lane that cannot make it fit at 960x540 stops
   and reports the pixels it is short by.
 - **R2. The knack is its star.** The line `The Witch Doctor has a knack for the Old Crypt: a quarter
@@ -57,7 +58,8 @@ A trip's length, haul or chance (rules). Trips drawn as cards. The party's own r
 
 `game/ui/windows/roster_tab.gd`, `game/ui/windows/camp/trip_panel.gd`,
 `game/ui/windows/camp/trip_tale.gd`, `game/ui/windows/camp/camp_scene.gd`,
-`game/ui/windows/camp/camp_mark.gd`, `tests/`, `docs/`, `specs/338-sending-a-hero-on-one-page/`
+`game/ui/windows/camp/camp_mark.gd`, `game/ui/windows/camp/camp_bars.gd` (its class comment, which
+names the time a seat no longer says), `tests/`, `docs/`, `specs/338-sending-a-hero-on-one-page/`
 
 ## Open questions
 
