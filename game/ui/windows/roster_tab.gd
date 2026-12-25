@@ -5,8 +5,10 @@ extends VBoxContainer
 ## Two groups of hero cards ([RosterCard]), [code]Going down[/code] (the four, in formation
 ## order) and [code]At Camp[/code] (the bench, by id), two cards to a row; then, while a class
 ## whose artifact was found waits, [code]Found[/code]: a row per class, as wide as the two
-## columns above so every group ends on the same right edge; last, a line telling how many heroes
-## are still out there, while any is.
+## columns above so every group ends on the same right edge, those that can be paid for now before
+## the rest; last, a line telling how many heroes are still out there, while any is. With nobody
+## on the bench [code]Found[/code] stands above [code]At Camp[/code]. Coming into view while a
+## class can be paid for, the tab scrolls to its card ([method _lead_to_payable]).
 ## Each heading is bold [code]soft[/code] with an [code]edge[/code] hairline after it to the
 ## tab's right ([method rule_after]). A waiting class's tooltip names the artifact found and the
 ## level the hero would arrive at.
@@ -46,8 +48,8 @@ const GOING_WORDS: String = "Going down"
 const BENCH_WORDS: String = "At Camp"
 const WAITING_WORDS: String = "Found"
 const EMPTY_WORDS: String = "No one at Camp."
-## The same while a class under it can be paid for.
-const EMPTY_RECRUIT: String = "No one at Camp. Recruit below."
+## The same while a class over it can be paid for.
+const EMPTY_RECRUIT: String = "No one at Camp. Recruit above."
 ## Why a swap button is off, its tip: no one at camp could come down, no one going down could be
 ## replaced, or another card of its group is chosen.
 const BENCH_EMPTY: String = "No one is at Camp to take its place."
@@ -69,7 +71,7 @@ const HEADING_GAP: int = 6
 const COLUMNS: int = 2
 
 ## The hero cards going down (formation order) and at camp (id order), and the waiting classes'
-## cards ([method Roster.waiting_at_camp] order).
+## cards (those that can be paid for first, each part in [method Roster.waiting_at_camp] order).
 var field_cards: Array[RosterCard] = []
 var bench_cards: Array[RosterCard] = []
 var recruit_cards: Array[RosterCard] = []
@@ -126,6 +128,20 @@ func _init() -> void:
 	name = "RosterTab"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override(&"separation", PART_GAP)
+
+
+func _notification(what: int) -> void:
+	# Its cards have their places only once the containers are laid out, later this frame.
+	if what == NOTIFICATION_VISIBILITY_CHANGED and is_visible_in_tree():
+		_lead_to_payable.call_deferred()
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	for card: RosterCard in bench_cards:
+		if card.points_tag.visible:
+			card.points_tag.advance(delta)
 
 
 ## Call once: the tab shows [param simulation]'s colony across [param width] UI pixels, and hears
@@ -285,9 +301,39 @@ func _make_cards() -> void:
 	_waiting_line.visible = _waiting.visible
 	# With no card over it the line of those out there follows the one that says so.
 	_waiting_space.visible = _waiting.visible or (unfound > 0 and _bench.visible)
+	_stand_groups()
 	_worded_from = ShownValues.new()
 	_tip_cards()
 	_word()
+
+
+## Stands Found above At Camp while the bench is empty, under it otherwise; the line of those out
+## there last.
+func _stand_groups() -> void:
+	var camp: Array[Control] = [
+		_spaces[0], bench_heading.get_parent() as Control, _bench, trip_panel, empty_line
+	]
+	var found: Array[Control] = [_waiting_space, _waiting_line, _waiting]
+	var parts: Array[Control] = found + camp if bench_cards.is_empty() else camp + found
+	parts.append(hidden_line)
+	for part: Control in parts:
+		move_child(part, -1)
+
+
+## Stands the waiting classes that can be paid for now over the rest, each part in
+## [method Content.hero_class_ids] order.
+func _order_recruits() -> void:
+	var usual: Array[StringName] = Content.hero_class_ids()
+	var roster: Roster = _simulation.roster
+	recruit_cards.sort_custom(
+		func(a: RosterCard, b: RosterCard) -> bool:
+			var joins: bool = roster.can_recruit(a.class_id)
+			if joins != roster.can_recruit(b.class_id):
+				return joins
+			return usual.find(a.class_id) < usual.find(b.class_id)
+	)
+	for i: int in recruit_cards.size():
+		_waiting.move_child(recruit_cards[i], i)
 
 
 func _hero_card(hero: Hero, at_camp: bool, width: float, group: Control) -> RosterCard:
@@ -379,6 +425,7 @@ func _word() -> void:
 		lit = null
 	for card: RosterCard in field_cards + bench_cards:
 		_show_hero(card, lit)
+	_order_recruits()
 	for card: RosterCard in recruit_cards:
 		card.show_recruit(
 			roster.lacks(card.class_id), roster.can_recruit(card.class_id), roster.recruit_level()
@@ -404,7 +451,7 @@ func _show_choosing(lit: RosterCard) -> void:
 func _see_hero(hero: Hero) -> void:
 	_worded_from.see(hero.level if hero != null else 0)
 	_worded_from.see(hero.talents_changed if hero != null else 0)
-	_worded_from.see(hero.talent_points() if hero != null else 0)
+	_worded_from.see(HeroWindow.unspent(hero) if hero != null else 0)
 	_worded_from.see(_simulation.roster.swap_waits(hero.id) if hero != null else false)
 
 
@@ -704,6 +751,23 @@ func _burst(card: RosterCard, event: SimEvent) -> void:
 
 
 # --- Room ----------------------------------------------------------------------
+
+
+## Scrolls the tab no further than it takes to show the cards of the classes that can be paid for
+## whole, the first of them where the page is too short for all; not at all while there is none.
+func _lead_to_payable() -> void:
+	var page: ScrollContainer = get_parent() as ScrollContainer
+	if page == null or not is_visible_in_tree():
+		return
+	var payable: Array[RosterCard] = recruit_cards.filter(
+		func(card: RosterCard) -> bool: return _simulation.roster.can_recruit(card.class_id)
+	)
+	if payable.is_empty():
+		return
+	var top: float = _waiting.position.y + payable[0].position.y
+	var foot: float = _waiting.position.y + payable[-1].get_rect().end.y
+	var place: float = maxf(page.scroll_vertical, foot - page.size.y)
+	page.scroll_vertical = ceili(minf(place, top))
 
 
 ## Closes the gaps up and down where that alone keeps the tab from scrolling: in the small room

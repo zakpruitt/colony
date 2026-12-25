@@ -11,6 +11,9 @@ extends PanelContainer
 ## place and the button goes: there is nothing more to do until then. It is lit (a 2-pixel
 ## [code]bone[/code] line along its bottom) while it is the choice a swap starts from.
 ##
+## A benched hero's card wears its frame's gold tag right of its name ([member points_tag]) while
+## it has points to spend; one going down has it on its frame alone.
+##
 ## A benched hero's card has a trip button left of the swap ([method show_trip]):
 ## [code]Gather[/code] while the hero has no trip; while it is out the trip's words take the
 ## level's place in [code]soft[/code] and the one button is [code]Call home[/code]; once it is back
@@ -27,7 +30,7 @@ extends PanelContainer
 signal pressed
 
 ## The card's words once a swap of its hero is asked for, with the class of the other hero.
-const SWAPS_WITH: String = "Swaps with the %s at the next rest"
+const SWAPS_WITH: String = "Swaps with the %s after the next fight"
 ## The swap button's words: at rest on a card going down and on one at camp, on the card a swap
 ## starts from, and on the cards it can be made with.
 const SWAP_OUT: String = "Swap out"
@@ -47,6 +50,8 @@ const SWAP_PAD_Y: int = 2
 const PAD: int = 4
 const GAP: int = 6
 const LINE_GAP: int = 4
+## UI pixels between a benched hero's name and its tag.
+const TAG_GAP: int = 6
 ## UI pixels above and below a waiting class's price.
 const PRICE_PAD: int = 2
 ## The portrait's box, and the portrait in its middle (its 16x16 art doubled).
@@ -75,6 +80,9 @@ var title_label: Label
 var level_label: Label
 var mark_label: Label
 var swap_button: UiButton
+## A hero's: how many points it has to spend; shown on a benched hero's card, while it has any.
+## Its maker runs its pulse on.
+var points_tag: UiBadge
 ## Why the swap button is off; "" while it is on.
 var swap_tip: String = ""
 ## A benched hero's: the trip button ([constant GATHER], [constant CALL_HOME] or [constant COLLECT];
@@ -135,6 +143,9 @@ static func for_hero(hero: Hero, at_camp: bool, width: float) -> RosterCard:
 	var whole: HBoxContainer = made._start(hero.def())
 	var words: VBoxContainer = made._words(whole)
 	made.title_label = _line(words, "Title", HeroAbilitiesTab.title(hero), made._tint, true)
+	# On the label, not in a row with it: the tag is taller than the words, and the card stays as tall.
+	made.points_tag = UiBadge.new()
+	made.title_label.add_child(made.points_tag)
 	# The button shares the level's line, so the name has the card's whole width.
 	var second: HBoxContainer = _row(words, LINE_GAP)
 	made.level_label = _line(second, "Level", "Level %d" % hero.level, UiColours.SOFT)
@@ -262,10 +273,20 @@ static func portrait(def: HeroClassDef) -> Texture2D:
 	return HeroPortrait.of(def.look())
 
 
-## [param hero]'s tooltip: its level and its unspent talent points.
+## [param hero]'s tooltip: its level and, only while it has some, its unspent points, each kind
+## named ([code]Level 80. 3 talent points and 21 paragon points unspent.[/code]).
 static func tip_text(hero: Hero) -> String:
-	var points: int = hero.talent_points()
-	return "Level %d. %d talent point%s unspent." % [hero.level, points, "" if points == 1 else "s"]
+	var told: String = "Level %d." % hero.level
+	var kinds: PackedStringArray = []
+	if hero.talent_points() > 0:
+		kinds.append(_points_text(hero.talent_points(), "talent"))
+	if hero.paragon.points() > 0:
+		kinds.append(_points_text(hero.paragon.points(), "paragon"))
+	return told if kinds.is_empty() else "%s %s unspent." % [told, " and ".join(kinds)]
+
+
+static func _points_text(count: int, kind: String) -> String:
+	return "%d %s point%s" % [count, kind, "" if count == 1 else "s"]
 
 
 ## Words a hero's card for [param hero]: its name and level or, while a swap of it waits, the mark
@@ -275,12 +296,20 @@ func show_hero(hero: Hero, swaps_with: String) -> void:
 	WindowText.set_text(title_label, HeroAbilitiesTab.title(hero))
 	WindowText.set_text(level_label, "Level %d" % hero.level)
 	WindowText.set_text(mark_label, SWAPS_WITH % swaps_with if waiting else "")
+	_show_points(HeroWindow.unspent(hero) if benched else 0)
 	_waiting = waiting
 	level_label.visible = not waiting
 	mark_label.visible = waiting
 	swap_button.visible = not waiting
 	if trip_button != null:
 		trip_button.visible = benched and not waiting
+
+
+## Shows [param count] points to spend on [member points_tag], right of the name; hidden at none.
+func _show_points(count: int) -> void:
+	points_tag.count = count
+	points_tag.visible = count > 0
+	points_tag.position.x = UiText.width(title_label.text, true) + TAG_GAP
 
 
 ## Words the card and its buttons for the hero's trip: none, out or back. [param shown] is the

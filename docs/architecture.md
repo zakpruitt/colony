@@ -665,6 +665,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   recruit's price is its button (`RosterCard.recruit_button`, a `PriceButton`). A swap's instruction
   (`RosterTab.choosing_line`) moves into the heading row of the group to choose from. `RosterTab._fit_gaps`
   closes the tab's gaps up and down where only that keeps it from scrolling (960x540, heroes out).
+  A class that can be paid for now stands first under `Found` (`_order_recruits`, as it is worded), `Found`
+  stands over `At Camp` while the bench is empty (`_stand_groups`), and the tab, as it comes into view, scrolls
+  to those cards (`_lead_to_payable`). A benched hero's card wears the frame's tag (`RosterCard.points_tag`).
   `RosterTab` hears the world's
   events itself and makes its `RosterCard`s again the moment the colony changes (`ARTIFACT_FOUND`,
   `HERO_RECRUITED`, `HERO_FIELDED`), open or not, so a burst lands on the new card in the frame it

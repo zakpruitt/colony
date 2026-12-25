@@ -312,10 +312,10 @@ func test_r3_two_clicks() -> void:
 	assert_eq(tab.chosen(), -1, "the light goes")
 	_frame(main)
 	assert_eq(
-		benched.mark_label.text, "Swaps with the Knight at the next rest", "the recruit marked"
+		benched.mark_label.text, "Swaps with the Knight after the next fight", "the recruit marked"
 	)
 	assert_eq(
-		knight.mark_label.text, "Swaps with the Test Recruit at the next rest", "and the Knight"
+		knight.mark_label.text, "Swaps with the Test Recruit after the next fight", "and the Knight"
 	)
 	assert_eq(tab.field_cards[1].mark_label.text, "", "no other")
 	assert_false(benched.swap_button.is_visible_in_tree(), "nothing more to do until then")
@@ -645,7 +645,7 @@ func test_r7_keys_help_wiki_showcase() -> void:
 		"112 The roster",
 		"113 The party changes on screen",
 		"114 The Heroes tab at camp",
-		"Swaps with the Knight at the next rest",
+		"Swaps with the Knight after the next fight",
 		"<em>Found</em>",
 	]:
 		assert_true(wiki.contains(phrase), "the wiki tells of it: %s" % phrase)

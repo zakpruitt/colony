@@ -76,7 +76,7 @@ func test_r2_a_waiting_swap_names_who_and_when() -> void:
 		await _play_still(main)
 		for card: RosterCard in tab.field_cards + tab.bench_cards:
 			var what: String = "%s, %s" % [room, card.class_id]
-			var says: String = "Swaps with the %s at the next rest" % others[card.hero_id]
+			var says: String = "Swaps with the %s after the next fight" % others[card.hero_id]
 			var mark: Label = card.mark_label
 			assert_true(mark.is_visible_in_tree(), "%s: marked" % what)
 			assert_eq(mark.text, says, what)
@@ -99,9 +99,11 @@ func test_r2_only_the_two_who_swap_are_marked() -> void:
 	for card: RosterCard in tab.field_cards + tab.bench_cards:
 		var says: String = ""
 		if card == tab.bench_cards[1]:
-			says = "Swaps with the %s at the next rest" % _named_on_its_card(sim.party.heroes[2])
+			says = (
+				"Swaps with the %s after the next fight" % _named_on_its_card(sim.party.heroes[2])
+			)
 		elif card == tab.field_cards[2]:
-			says = "Swaps with the Bard at the next rest"
+			says = "Swaps with the Bard after the next fight"
 		assert_eq(card.mark_label.text, says, "%s" % card.class_id)
 	main.free()
 
@@ -123,7 +125,7 @@ func test_r3_a_heading_promises_only_what_is_there() -> void:
 	assert_eq(tab.empty_line.text, "No one at Camp.", "nor with the gold alone")
 	sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)
 	await _play_still(main)
-	assert_eq(tab.empty_line.text, "No one at Camp. Recruit below.", "one can")
+	assert_eq(tab.empty_line.text, "No one at Camp. Recruit above.", "one can")
 	sim.party.gold -= 1
 	await _play_still(main)
 	assert_eq(tab.empty_line.text, "No one at Camp.", "the gold spent: not now")
