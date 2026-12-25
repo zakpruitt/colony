@@ -35,7 +35,7 @@ func _let_go(seconds: float) -> void:
 
 
 ## The one number of [param kind] showing; the test fails, and null, unless there is just one.
-func _only(kind: StringName, what: String) -> FxText:
+func _one_number(kind: StringName, what: String) -> FxText:
 	var found: Array[FxText] = _texts(kind)
 	assert_eq(found.size(), 1, "%s: one number" % what)
 	return found[0] if found.size() == 1 else null
@@ -47,7 +47,7 @@ func _check_written(
 ) -> void:
 	_tell_now(kind, KNIGHT, target, amount, crit)
 	var shown: StringName = &"heal" if kind == SimEvent.Kind.HEALED else &"damage"
-	var number: FxText = _only(shown, words)
+	var number: FxText = _one_number(shown, words)
 	if number != null:
 		assert_eq(number.text, words, "%d as it is written" % amount)
 		assert_eq(number.amount, amount, "%d is what it holds" % amount)
@@ -101,7 +101,7 @@ func test_r1_numbers_that_join_add_the_true_amounts() -> void:
 	# 14,540 and 14,540: 29,080, where the shortened words would add up to 29.0k.
 	for blow: int in 2:
 		_tell_now(SimEvent.Kind.HIT, KNIGHT, monster, 14_540)
-	var sum: FxText = _only(&"damage", "two blows")
+	var sum: FxText = _one_number(&"damage", "two blows")
 	assert_eq(sum.amount if sum != null else 0, 29_080, "the sum of the true amounts")
 	assert_eq(sum.text if sum != null else "", "29.0k", "shown the same way")
 	_tell_now(SimEvent.Kind.HIT, ROGUE, monster, 20)
@@ -110,20 +110,20 @@ func test_r1_numbers_that_join_add_the_true_amounts() -> void:
 
 	_tell_now(SimEvent.Kind.HIT, KNIGHT, monster, 999, true)
 	_tell_now(SimEvent.Kind.HIT, KNIGHT, monster, 345, true)
-	var crit: FxText = _only(&"damage", "two critical blows")
+	var crit: FxText = _one_number(&"damage", "two critical blows")
 	assert_eq(crit.text if crit != null else "", "1,344!", "critical blows, across a thousand")
 	_let_go(1.5)
 
 	_tell_now(SimEvent.Kind.HEALED, CLERIC, KNIGHT, 9_000)
 	_tell_now(SimEvent.Kind.HEALED, CLERIC, KNIGHT, 5_540)
-	var heal: FxText = _only(&"heal", "two heals")
+	var heal: FxText = _one_number(&"heal", "two heals")
 	assert_eq(heal.text if heal != null else "", "+14.5k", "heals, across ten thousand")
 
 
 ## The words are made as a number appears or grows: between, no frame touches them.
 func test_r1_words_are_not_made_each_frame() -> void:
 	_tell_now(SimEvent.Kind.HIT, KNIGHT, _monster(), 14_540)
-	var number: FxText = _only(&"damage", "a blow")
+	var number: FxText = _one_number(&"damage", "a blow")
 	if number == null:
 		return
 	assert_eq(number.text, "14.5k")
