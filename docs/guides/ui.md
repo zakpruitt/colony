@@ -44,8 +44,8 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   That clock is static and shared by every test in a process, and whatever blinks reads it
   (`FramePiece.blink_dim`): a test that reads a blinking thing's colour first ticks `UiBar` to a
   known half (`test_063`), or CI fails in a shard where an earlier test left it dim.
-  A Buildings row has no width to give away (spec 326): `Damage and healing +98% > +100%` and
-  `4 benched heroes: +80% resources` take 183 of the text column's 185 pixels, so
+  A Buildings row has no width to give away (spec 326): `Damage and healing +98% > +100%`
+  takes 183 of the text column's 185 pixels and `4 benched: resources +72% > +80%` all 185, so
   `ShopRow.EACH_BUTTON_WIDE` cannot grow. What a price needs more of is height (the row is 48 tall),
   so `PriceButton` folds four long parts two and two.
   A `UiButton` draws its own plate, border, icon and text (spec 203; the theme's `UiButton`
