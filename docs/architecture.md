@@ -457,8 +457,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   stable only when what they are made from changes (`Hud.worded`), `Goals` reads the goals again
   only then (`Goals.built` counts the goals made) and an open Talents tab words itself and reads
   its nodes' states only then (`HeroAbilitiesTab.worded`). "What they
-  are made from" is the simulation's tick, which moves with everything the simulation does, and
-  the few values a command or a test changes between ticks. One owner advances each thing that
+  are made from" is never the simulation's tick: `Hud._place_changed` sees a countdown by its whole
+  real seconds and a rest by its whole percentage, as they are shown, so whatever `status_text`,
+  `_stable_parts` or `HudFrame.road_reason` starts to read is seen there too, or the words go stale.
+  The road's fill does move with the tick, and is worked out apart (`Hud._follow_road`). One owner advances each thing that
   moves: `Hud.advance` refreshes its `CrossingVeil` last, and `UiRoot.advance` runs its `UiMoment`
   after the bar and then the `Milestones` `Main` gives it (`UiRoot.milestones`), so a banner they
   queue drops in on the next frame; none has a `_process` of its own.

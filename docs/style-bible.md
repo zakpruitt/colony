@@ -1181,8 +1181,9 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   `Stable in 8:29`, `Stable`, `Holding`) stands right-aligned on the plate's second row, `soft` with the
   time in `bone`. While the note counts, a line 2 pixels tall runs along the inside of the plate's bottom
   edge, the plate's inner width: `mid` with a `gold` fill, drawn again only when its fill moves a whole
-  pixel. What comes next (`then stage 4`, `staying on stage 3`, `Orders (O) to go in`) is the second
-  sentence of its tooltip. On the way to another area the note and the line are gone, and the plate keeps their room.
+  pixel. What comes next (`then stage 4`, `staying on stage 3`) is the second sentence of its
+  tooltip; under `Holding` one sentence says why the party holds and what sends it in. On the way to
+  another area and while the party is reviving the note and the line are gone, and the plate keeps their room.
 - **The catching-up bar** is a plain plate, 220x40 with no marks, in the middle of a `fill` room:
   `Catching up...` in plain `bone`, and under it a bar 6 pixels tall, `gold` on `mid`, the plate's inner
   width.
