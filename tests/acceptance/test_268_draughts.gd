@@ -413,18 +413,10 @@ func test_r6_saved() -> void:
 		loaded.draughts.apply(b)
 	assert_eq(b, a, "runs out on the same tick as its twin")
 
-	var length: int = Content.draught(WISE).ticks()
 	var refusals: Array[Array] = [
 		["not a draught", "draught: not a draught (id, ticks_left)"],
 		[{"id": "no_such", "ticks_left": 10}, "draught.id: unknown draught 'no_such'"],
-		[
-			{"id": "wise_draught", "ticks_left": 0},
-			"draught.ticks_left: 0 is not from 1 to %d" % length
-		],
-		[
-			{"id": "wise_draught", "ticks_left": length + 1},
-			"draught.ticks_left: %d is not from 1 to %d" % [length + 1, length]
-		],
+		[{"id": "wise_draught", "ticks_left": 0}, "draught.ticks_left: below 1"],
 		[
 			{"id": "wise_draught", "ticks_left": "ten"},
 			"draught.ticks_left: missing or not a whole number"

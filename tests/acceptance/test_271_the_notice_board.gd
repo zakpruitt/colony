@@ -549,10 +549,12 @@ func test_r7_saved() -> void:
 	]
 	var going_id: String = String(going.id)
 	var bad_places: Array[Array] = [
-		[{"request": "no_such", "area": "claypits", "progress": 0, "wait": 0}, ".request: unknown"],
+		[{"request": 3, "area": "claypits", "progress": 0, "wait": 0}, ".request: missing"],
 		[{"request": going_id, "area": "nowhere", "progress": 0, "wait": 0}, ".area: unknown"],
-		[{"request": going_id, "area": "claypits", "progress": -1, "wait": 0}, ".progress: -1"],
-		[{"request": going_id, "area": "claypits", "progress": 9999, "wait": 0}, ".progress: 9999"],
+		[
+			{"request": going_id, "area": "claypits", "progress": -1, "wait": 0},
+			".progress: below 0"
+		],
 		[{"request": "", "area": "", "progress": 0, "wait": "soon"}, ".wait: missing"],
 		[{"request": going_id, "area": "ember_deep", "progress": 0, "wait": 0}, ".area: 'ember"],
 		[

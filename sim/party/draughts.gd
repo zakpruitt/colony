@@ -98,7 +98,7 @@ func _pour(id: StringName, tick: int, events: Array[SimEvent]) -> void:
 	if not can_pour(id):
 		return
 	var def: DraughtDef = Content.draught(id)
-	_works.restore_material(def.material, _works.material(def.material) - def.price)
+	_works.add_material(def.material, -def.price)
 	# The boon of the one running stays as it is: ended and set again, a stout draught would heal.
 	if id != _running:
 		_end(true)

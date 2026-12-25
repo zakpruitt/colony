@@ -426,29 +426,6 @@ func test_r6_use_is_counted() -> void:
 		assert_eq(sim.works.finish(QUICK), row[2] as int, "the finish at %d fired" % (before + 1))
 
 
-# --- R7 ------------------------------------------------------------------------
-
-
-func test_r7_the_store() -> void:
-	var sim: Simulation = _built(1)
-	sim.works.restore_material(FIREBRICK, 30)
-	assert_eq(sim.works.material(FIREBRICK), 30, "(30 held)")
-	sim.works.spend(FIREBRICK, 31)
-	sim.step()
-	assert_eq(sim.works.material(FIREBRICK), 30, "one past the store takes nothing")
-	sim.works.spend(FIREBRICK, 12)
-	assert_eq(sim.works.material(FIREBRICK), 30, "not before the step")
-	sim.step()
-	assert_eq(sim.works.material(FIREBRICK), 18, "a spend within the store takes it")
-	sim.works.spend(FIREBRICK, -5)
-	sim.works.spend(&"no_such_material", 1)
-	sim.step()
-	assert_eq(sim.works.material(FIREBRICK), 18, "a negative spend takes nothing")
-	sim.works.spend(FIREBRICK, 18)
-	sim.step()
-	assert_eq(sim.works.material(FIREBRICK), 0, "the whole store can be spent")
-
-
 # --- R8 ------------------------------------------------------------------------
 
 
@@ -513,11 +490,6 @@ func _check_bad_works(good: Dictionary) -> void:
 			"works.workshops.kiln.level",
 			"a level past the last",
 			func(w: Dictionary) -> Variant: return _with_kiln(w, "level", 5)
-		],
-		[
-			"works.workshops.kiln.held",
-			"more batches than the level holds",
-			func(w: Dictionary) -> Variant: return _with_kiln(w, "held", 3)
 		],
 		[
 			"works.workshops.kiln.held",

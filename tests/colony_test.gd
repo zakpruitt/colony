@@ -658,7 +658,7 @@ static func end_fight(sim: Simulation) -> void:
 	if run.battle == null:
 		return
 	run.battle.end()
-	run._take_battle_events(0)
+	run._take_battle_events()
 	run._end_battle(true)
 
 

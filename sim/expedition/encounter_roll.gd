@@ -46,22 +46,16 @@ static func roll(
 		if area.monster_stages[i] <= stage:
 			appeared[area.monsters[i]] = true
 	var eligible: Array[MonsterDef] = []
-	var total_weight: int = 0
+	var weights: PackedInt32Array = []
 	for id: StringName in Content.monster_ids():
 		var def: MonsterDef = Content.monster(id)
 		if appeared.has(id) and not def.guardian:
 			eligible.append(def)
-			total_weight += def.base_level
+			weights.append(def.base_level)
 	if eligible.is_empty():
 		return monsters
 	for i: int in count:
-		var roll_value: int = rng.next_int(1, total_weight)
-		var picked: MonsterDef = eligible[eligible.size() - 1]
-		for def: MonsterDef in eligible:
-			roll_value -= def.base_level
-			if roll_value <= 0:
-				picked = def
-				break
+		var picked: MonsterDef = eligible[rng.weighted(weights)]
 		var id: int = Expedition.monster_id(stage, room.index, visit, i)
 		monsters.append(Combatant.from_monster(picked, level, id))
 	spread(monsters, room)

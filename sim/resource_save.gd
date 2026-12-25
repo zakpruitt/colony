@@ -52,7 +52,7 @@ static func write(sim: Simulation, data: Dictionary) -> void:
 
 
 ## Gives [param sim] the resources and beaten guardians of [param data], already checked and at
-## the current version.
+## the current version, after its areas: an area a beaten guardian opens is open, listed or not.
 static func read(sim: Simulation, data: Dictionary) -> void:
 	var held: Dictionary = data["resources"]
 	for key: Variant in held:
@@ -63,6 +63,8 @@ static func read(sim: Simulation, data: Dictionary) -> void:
 		# The area's first, unless the save says a deeper one.
 		var first: int = Content.area(StringName(id_text)).guardian_stage
 		sim.expedition.travel.note_beaten(StringName(id_text), first)
+		for opened: StringName in sim.expedition.travel.open_after(StringName(id_text)):
+			SaveChecks.tell_bent("open_areas", "'%s' opened, %s's guardian beaten" % [opened, id])
 	var stages: Dictionary = data.get(GUARDIAN_STAGES, {})
 	for key: Variant in stages:
 		var id_text: String = key

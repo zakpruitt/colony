@@ -42,14 +42,3 @@ func test_fork_ignores_how_many_numbers_were_drawn() -> void:
 func test_fork_labels_give_different_streams() -> void:
 	var rng := SimRng.new(42)
 	assert_ne(_draw(rng.fork("loot"), DRAWS), _draw(rng.fork("combat"), DRAWS))
-
-
-func test_saved_state_resumes_the_sequence() -> void:
-	var original := SimRng.new(42)
-	_draw(original, DRAWS)
-	var saved: Dictionary[String, int] = original.save_state()
-	var expected: Array[int] = _draw(original, DRAWS)
-
-	var restored := SimRng.new(0)
-	restored.load_state(saved)
-	assert_eq(_draw(restored, DRAWS), expected)

@@ -6,7 +6,6 @@ extends RefCounted
 ## The hero these points are of, held weakly: the hero holds this, and a strong reference both
 ## ways would keep the two alive for ever.
 var _hero: WeakRef
-var _def: HeroClassDef
 ## The points spent, by [enum TrainingDef.Stat]; stats with none left out.
 var _ranks: Dictionary[int, int] = {}
 ## The factor of each stat in [member _ranks], worked out as its points change.
@@ -16,7 +15,6 @@ var _factors: Dictionary[int, float] = {}
 ## The paragon points of [param hero], none spent.
 func _init(hero: Hero) -> void:
 	_hero = weakref(hero)
-	_def = hero.def()
 
 
 ## The paragon points the hero has earned and not spent; 0, with an error, once the hero is gone.
@@ -28,7 +26,7 @@ func points() -> int:
 	var spent: int = 0
 	for stat: int in _ranks:
 		spent += _ranks[stat]
-	return maxi(TalentRules.paragon_at(_def, hero.level) - spent, 0)
+	return maxi(TalentRules.paragon_at(hero.level) - spent, 0)
 
 
 ## The points the hero has put into [param stat].

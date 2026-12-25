@@ -37,7 +37,8 @@ static func write(sim: Simulation, data: Dictionary) -> void:
 		(data["works"] as Dictionary)["great_works"] = raised
 
 
-## Gives [param sim] the works of [param data], already checked; nothing when it has none.
+## Gives [param sim] the works of [param data], already checked; nothing when it has none. More
+## batches than a workshop's level holds now are held to what it holds.
 static func read(sim: Simulation, data: Dictionary) -> void:
 	if not data.has("works"):
 		return
@@ -45,10 +46,16 @@ static func read(sim: Simulation, data: Dictionary) -> void:
 	var workshops: Dictionary = saved["workshops"]
 	for key: Variant in workshops:
 		var shop: Dictionary = workshops[key]
+		var level: int = SaveChecks.whole(shop["level"])
+		var held: int = SaveChecks.whole(shop["held"])
+		var holds: int = Content.workshop(StringName(key as String)).level_holds[level - 1]
+		if held > holds:
+			var where: String = "works.workshops.%s.held" % key
+			SaveChecks.tell_bent(where, "%d held to the %d its level holds" % [held, holds])
 		sim.works.restore_workshop(
 			StringName(key as String),
-			SaveChecks.whole(shop["level"]),
-			SaveChecks.whole(shop["held"]),
+			level,
+			mini(held, holds),
 			SaveChecks.whole(shop["ticks_left"]),
 			SaveChecks.whole(shop["fired"])
 		)
@@ -113,11 +120,6 @@ static func _check_workshop(problems: PackedStringArray, key: Variant, value: Va
 	var level: int = SaveChecks.whole(shop.get("level"), 0)
 	if level > def.levels():
 		problems.append("%slevel: level %d is past the last, %d" % [prefix, level, def.levels()])
-	elif level >= 1:
-		var held: int = SaveChecks.whole(shop.get("held"), 0)
-		var holds: int = def.level_holds[level - 1]
-		if held > holds:
-			problems.append("%sheld: %d batches, more than level %d holds" % [prefix, held, level])
 
 
 ## Adds a problem for each thing wrong with the saved stages of the great works, [param value].

@@ -78,6 +78,11 @@ func _init(seed_value: int, shape: Labyrinth.Shape = Labyrinth.Shape.FLAT) -> vo
 	trader = Trader.new(party, expedition, works, seed_value)
 
 
+## The ticks [param minutes] game minutes last.
+static func minutes_to_ticks(minutes: int) -> int:
+	return minutes * 60 * TICKS_PER_SECOND
+
+
 ## Advances the simulation by exactly one tick.
 func step() -> void:
 	_tick += 1

@@ -19,19 +19,11 @@ class Choice:
 		target = aimed_at
 
 
-## The action [param c] would use now, or null: of its actions off cooldown, whose condition holds
-## and which have someone to aim at, the one ready the longest; a tie goes to the one used least
-## recently ([member Combatant.used], never used first), then to the earlier in
-## [member Combatant.abilities]. None until [param c] has swung once since its last action. A
-## healer with an ally to heal uses none aimed at an enemy: it heals first.
-static func ready_action(battle: Battle, c: Combatant) -> AbilityDef:
-	var heal_first: bool = c.role == HeroClassDef.Role.HEALER and battle.aim.hurt_ally(c) != null
-	var chosen: Choice = choose(battle, c, heal_first)
-	return chosen.action if chosen != null else null
-
-
-## As [method ready_action], with [param heal_first] already worked out, and the action's target
-## with it.
+## The action [param c] would use now and its target, or null: of its actions off cooldown, whose
+## condition holds and which have someone to aim at, the one ready the longest; a tie goes to the
+## one used least recently ([member Combatant.used], never used first), then to the earlier in
+## [member Combatant.abilities]. None until [param c] has swung once since its last action. With
+## [param heal_first] (a healer with an ally to heal) it uses none aimed at an enemy.
 static func choose(battle: Battle, c: Combatant, heal_first: bool) -> Choice:
 	if not c.swung_since_action:
 		return null

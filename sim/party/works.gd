@@ -11,7 +11,7 @@ extends RefCounted
 ## A great work ([GreatWorkDef]) is raised a stage a command, in order, paid from the store. A
 ## stage changes nothing the party does.
 
-enum Asked { BUILD, QUEUE, SPEND, RAISE }
+enum Asked { BUILD, QUEUE, RAISE }
 
 ## The stages built of each great work.
 var great: GreatWorks = GreatWorks.new()
@@ -22,7 +22,7 @@ var _expedition: Expedition
 var _shops: Dictionary[StringName, Shop] = {}
 ## The materials held, by id; none held is no entry.
 var _materials: Dictionary[StringName, int] = {}
-## Commands asked for and not yet applied, in order: [kind, id, amount].
+## Commands asked for and not yet applied, in order: [kind, id].
 var _asked: Array[Array] = []
 ## How many of [member _shops] hold a batch: the steps with none do no work.
 var _firing: int = 0
@@ -57,20 +57,14 @@ func _init(party: Party, expedition: Expedition) -> void:
 ## Asks to buy workshop [param workshop_id]'s next level on the next step, with
 ## [constant SimEvent.Kind.WORKSHOP_BUILT]; nothing happens unless [method can_build] then.
 func build(workshop_id: StringName) -> void:
-	_asked.append([Asked.BUILD, workshop_id, 0])
+	_asked.append([Asked.BUILD, workshop_id])
 
 
 ## Asks to add one batch to workshop [param workshop_id] on the next step, paid then, with
 ## [constant SimEvent.Kind.BATCH_QUEUED]; nothing happens unless [method can_queue] then. A batch
 ## added to an idle workshop starts firing on that step.
 func queue(workshop_id: StringName) -> void:
-	_asked.append([Asked.QUEUE, workshop_id, 0])
-
-
-## Asks to take [param amount] of material [param material_id] from the store on the next step;
-## nothing happens unless that much is held.
-func spend(material_id: StringName, amount: int) -> void:
-	_asked.append([Asked.SPEND, material_id, amount])
+	_asked.append([Asked.QUEUE, workshop_id])
 
 
 ## The level workshop [param workshop_id] is built to; 0 when it is not built.
@@ -149,7 +143,7 @@ func material(material_id: StringName) -> int:
 ## store then, with [constant SimEvent.Kind.GREAT_WORK_RAISED]; nothing happens unless
 ## [method can_raise] then.
 func raise(great_work_id: StringName) -> void:
-	_asked.append([Asked.RAISE, great_work_id, 0])
+	_asked.append([Asked.RAISE, great_work_id])
 
 
 ## The stages of great work [param great_work_id] built: 0 to its last.
@@ -180,12 +174,35 @@ func restore_workshop(
 	_count_firing()
 
 
-## Sets the store of material [param material_id], as a save holds it; never below 0.
+## Sets the store of material [param material_id], as a save holds it; never below 0. Play gives and
+## takes with [method add_material].
 func restore_material(material_id: StringName, count: int) -> void:
 	if count <= 0:
 		_materials.erase(material_id)
 	else:
 		_materials[material_id] = count
+
+
+## Adds [param count] of material [param material_id] to the store at once; a negative count takes.
+## Taking more than is held is an error, and takes nothing.
+func add_material(material_id: StringName, count: int) -> void:
+	var left: int = material(material_id) + count
+	if left < 0:
+		push_error("Works: %d %s held, %d asked for" % [material(material_id), material_id, -count])
+		return
+	if left == 0:
+		_materials.erase(material_id)
+	else:
+		_materials[material_id] = left
+
+
+## The first built workshop of [param works], in [method Content.workshop_ids], that makes material
+## [param material_id]; &"" when none does.
+static func maker_of(works: Works, material_id: StringName) -> StringName:
+	for id: StringName in Content.workshop_ids():
+		if Content.workshop(id).output == material_id and works.level(id) > 0:
+			return id
+	return &""
 
 
 ## Called by [method Simulation.step] after [method Gathering.apply]: a tick off every batch
@@ -217,10 +234,6 @@ func apply(tick: int) -> Array[SimEvent]:
 				_build(id, tick, events)
 			Asked.QUEUE:
 				_queue(id, tick, events)
-			Asked.SPEND:
-				var amount: int = command[2]
-				if amount > 0 and material(id) >= amount:
-					restore_material(id, material(id) - amount)
 			Asked.RAISE:
 				_raise(id, tick, events)
 	return events if not events.is_empty() else _none
@@ -280,7 +293,7 @@ func _raise(id: StringName, tick: int, events: Array[SimEvent]) -> void:
 		return
 	var def: GreatWorkDef = Content.great_work(id)
 	var next: int = stage(id)
-	restore_material(def.material, material(def.material) - def.stage_prices[next])
+	add_material(def.material, -def.stage_prices[next])
 	great.restore(id, next + 1)
 	var place: int = Content.great_work_ids().find(id)
 	events.append(SimEvent.new(SimEvent.Kind.GREAT_WORK_RAISED, tick, place, -1, next + 1))
@@ -291,7 +304,7 @@ func _fire(id: StringName, shop: Shop, tick: int, events: Array[SimEvent]) -> vo
 	var def: WorkshopDef = Content.workshop(id)
 	shop.held -= 1
 	shop.fired += 1
-	restore_material(def.output, material(def.output) + def.amount)
+	add_material(def.output, def.amount)
 	if shop.held > 0:
 		shop.ticks_left = def.batch_ticks(shop.level)
 	else:

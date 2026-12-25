@@ -188,20 +188,20 @@ func test_r4_the_order_of_use_is_kept() -> void:
 	standing.abilities = knight.combatant().abilities
 	standing.used = knight.used
 	var duel: Battle = _kit._battle([standing], [_kit._dummy(10)])
-	var opened: AbilityDef = BattleAbilities.ready_action(duel, standing)
+	var opened: BattleAbilities.Choice = BattleAbilities.choose(duel, standing, false)
 	assert_not_null(opened, "an action ready as the fight starts")
 	if opened == null:
 		return
 	# Used once: in the next fight the tie goes past it.
-	knight.used.append(opened.id)
+	knight.used.append(opened.action.id)
 	var again: Combatant = _kit._give(_kit._hero(1), [])
 	again.abilities = knight.combatant().abilities
 	again.used = knight.used
 	var next_duel: Battle = _kit._battle([again], [_kit._dummy(10)])
-	var turned: AbilityDef = BattleAbilities.ready_action(next_duel, again)
+	var turned: BattleAbilities.Choice = BattleAbilities.choose(next_duel, again, false)
 	assert_not_null(turned, "an action in the next fight")
 	if turned != null:
-		assert_ne(turned.id, opened.id, "the tie goes to one used less recently")
+		assert_ne(turned.action.id, opened.action.id, "the tie goes to one used less recently")
 	# Taking talents keeps only the nodes held; a reset clears it.
 	knight.used.assign([&"skyfall"])
 	knight.set_talents([&"ember_guard"] as Array[StringName])

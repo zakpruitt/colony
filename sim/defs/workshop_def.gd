@@ -41,7 +41,7 @@ func levels() -> int:
 
 ## The ticks a batch takes at [param level] (1 or more).
 func batch_ticks(level: int) -> int:
-	return level_minutes[level - 1] * 60 * Simulation.TICKS_PER_SECOND
+	return Simulation.minutes_to_ticks(level_minutes[level - 1])
 
 
 ## One line per problem; empty when the workshop is usable.
