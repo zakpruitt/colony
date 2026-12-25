@@ -21,9 +21,10 @@ const ROLLS: int = 200_000
 ## With its timing seed 2 finds a pet, so seed 4, which finds none, stands in its place.
 ## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 ## Re-recorded by spec 312, whose practised skills work quicker and pay more.
+## Re-recorded by spec 348, whose Shared Wall lasts longer and whose Mend is aimed as it begins.
 const RECORDED_HASHES: Dictionary = {
 	1: [1462327821, 2512485568, 2980959679, 2958655579],
-	3: [3040599674, 2408922361, 217410019, 3318753442],
+	3: [3040599674, 2408922361, 217410019, 3735917826],
 	4: [3515490365, 4175496492, 3281202631, 2055036371],
 }
 ## The same of winding games, recorded alike.
