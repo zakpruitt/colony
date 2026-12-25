@@ -97,14 +97,15 @@ func held_by(id: int, ability_id: StringName) -> AbilityDef:
 		return ability
 	if not _taken.has(id):
 		_taken[id] = hero.talents()
-	var held: Dictionary = _held.get(id, {})
+	if not _held.has(id):
+		_held[id] = {}
+	var held: Dictionary = _held[id]
 	if not held.has(ability_id):
 		var augments: Array[StringName] = []
 		for each: AugmentDef in ability.augments:
 			if _taken[id].has(AbilityTree.node_of(ability_id, each.id)):
 				augments.append(each.id)
 		held[ability_id] = ability.augmented(augments)
-		_held[id] = held
 	return held[ability_id]
 
 

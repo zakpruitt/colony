@@ -1881,7 +1881,7 @@ An ability as a fighter holds it, augments and all, is `ClassDrawers.held_by`: t
 use with it, and `AbilityEffects` reads a use's and a blow's effects from it (a push an augment adds is
 only there). `LaterLayout` does not: a widening augment copies the effects there, and the drawers tell a
 landing's effect by its being the data's own. A push has no event, so `AbilityEffects` dusts the foes its
-ability's other effects reached and those standing in its reach whom the simulation has moved away.
+ability's other effects reached and any the simulation has moved off by half the push since the last frame.
 
 ## The roster
 

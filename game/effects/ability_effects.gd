@@ -85,9 +85,9 @@ const RING_EVERYONE: float = 4.0
 ## Seconds a pushed fighter's dust kicks, and the puffs it sheds in each: 21 a push.
 const DUST_SECONDS: float = 0.35
 const DUST_RATE: float = 60.0
-## How far past its picture, in pixels, the simulation has a fighter that a push threw: more than
-## a picture trails its fighter by.
-const THROWN: float = 4.0
+## The share of a push's length a fighter must have gone since the last frame to have been thrown:
+## less than all of it, as one running in takes a step back the same tick, and more than a step.
+const THROWN: float = 0.5
 ## The most particles these effects make at once.
 const MAX_PARTICLES: int = FxPool.ABILITY
 
@@ -393,10 +393,9 @@ static func is_heavy(ability: AbilityDef) -> bool:
 func _heavy(event: SimEvent) -> void:
 	if credit.ability_id == &"":
 		return
-	var held: AbilityDef = _held_ability(event.source_id, credit.ability_id)
-	if not is_heavy(held):
-		return
 	if _has_look(credit.ability_id):
+		return
+	if not is_heavy(_held_ability(event.source_id, credit.ability_id)):
 		return
 	var kit: HitColours.Kit = hit_colours.of(event.source_id)
 	var target: CharacterSprite = _world.character(event.target_id)
@@ -459,28 +458,23 @@ func _pushed_by(event: SimEvent) -> void:
 
 
 ## Dust for whoever [param push] of [param event]'s ability threw that no other effect of it may
-## reach, as a push can be wider than the blow it comes with and has no event of its own: a foe
-## whose picture stands in the push's reach and whom the simulation now has further from the
-## pusher. The pictures still stand where the fighters were, as events are told before they move.
+## reach, as a push can be wider than the blow it comes with and has no event of its own. Whom it
+## reaches is the simulation's to say, so they are known by what it did: a foe it now has further
+## from the pusher than where it had it last frame ([member WorldCast.goals], not yet set again as
+## events are told). Its picture is no measure of that, as it trails whoever runs.
 func _dust_thrown(event: SimEvent, push: AbilityEffect) -> void:
 	var battle: Battle = _simulation.expedition.battle
 	var pusher: Combatant = battle.combatant(event.source_id) if battle != null else null
-	var round_target: bool = push.lands == AbilityEffect.Lands.AROUND_TARGET
-	var centre: CharacterSprite = _world.character(
-		event.target_id if round_target else event.source_id
-	)
-	if pusher == null or centre == null:
+	if pusher == null:
 		return
-	var reach: float = push.radius * World.TILE + THROWN if push.radius > 0.0 else INF
+	var least: float = push.push_tiles * World.TILE * THROWN
 	for fighter: Combatant in battle.fighters():
-		var sprite: CharacterSprite = _world.character(fighter.id)
-		if sprite == null or fighter.team == pusher.team or not fighter.is_alive():
+		if fighter.team == pusher.team or not fighter.is_alive():
 			continue
-		var stood: float = sprite.position.x
+		var now: float = fighter.x * World.TILE
+		var before: Vector2 = _world.cast.goals.get(fighter.id, Vector2(now, 0.0))
 		var away: float = signf(fighter.x - pusher.x)
-		if absf(stood - centre.position.x) > reach:
-			continue
-		if (fighter.x * World.TILE - stood) * away > THROWN:
+		if (now - before.x) * away > least:
 			_dust[fighter.id] = DUST_SECONDS
 
 
