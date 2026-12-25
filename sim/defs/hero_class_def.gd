@@ -138,6 +138,7 @@ func _check_abilities(problems: PackedStringArray) -> void:
 					% [ability_id, ability.augments.size(), AbilityDef.AUGMENTS]
 				)
 			)
+		problems.append_array(DefChecks.idle_problems(ability, heal_power))
 		for other_id: StringName in Content.hero_class_ids():
 			if other_id != id and Content.hero_class(other_id).abilities.has(ability_id):
 				problems.append("abilities: %s is %s's too" % [ability_id, other_id])

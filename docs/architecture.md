@@ -1806,7 +1806,7 @@ itself. The copy holds no augments, so augmenting it again changes nothing. `Abi
 itself or in a loop, an augment that changes nothing, and an added effect that fails its own check or lands
 on the wrong side (the same checks as the ability's own effects); `HeroClassDef.validate` refuses a list
 that is not none or four, a repeat, a passive, an id that is not an ability, one without five augments and
-one another class lists.
+one another class lists, and what of its abilities can do nothing for it (`DefChecks.idle_problems`).
 
 `AbilityTree` (`sim/party/`) holds the rules. A class's nodes are its abilities after the first and every
 augment, 23 (`<ability id>.<augment id>` for an augment); the first ability is known from the start.
@@ -2584,7 +2584,8 @@ it alone may leave `move` empty: that hint is for a hero's body.
   `GROUND` (everyone of the target's side within `radius` of where the target stood as the ability
   landed: the place stays put when the target moves or dies) comes later (`comes_later()`). Only an
   action's effects may; never a revive or a multiplied strike (the data check).
-  `BattleAbilities.use` hands such an effect to `BattleEchoes.lay` in its place among the others,
+  `BattleAbilities.use` hands such an effect to `BattleEchoes.lay` in its place among the others (every
+  push, waiting or not, comes after them, so what lands on its tick has landed before anyone is thrown),
   which sends `EFFECT_LAID`
   (source the user, `ability_id`, target the effect's index, amount its life in ticks to the last
   landing, `SimEvent.x` its place and `SimEvent.radius` its size in tiles, as the fighter's own
