@@ -137,3 +137,5 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   that run changes area many times an hour to gather for the last Colony ranks, and the tool tests all stop at 27
   hours, before it begins. To learn which of two rules moved a milestone, copy the tree into `.shots/`, take one rule
   out there and play the same seed; a staged scene can show the opposite of the real run.
+- **An area remembers its rooms and caches while the party is away** (`Chambers`, `SidePathWalk`): a test or a showcase
+  moment that comes back to an area and wants it full waits out the timers, or starts a new simulation.

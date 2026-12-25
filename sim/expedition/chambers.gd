@@ -1,8 +1,8 @@
 class_name Chambers
 extends RefCounted
-## What an [Expedition] remembers of the chambers of the area the party is in, and the questions
-## about a chamber: whether monsters wait in it, which, its quest and that one's size, and its
-## stage's guardian.
+## What an [Expedition] remembers of the chambers of each area, and the questions about a chamber
+## of the area the party is in: whether monsters wait in it, which, its quest and that one's size,
+## and its stage's guardian.
 ##
 ## It keeps a record ([ChamberState]) of each chamber the party has fought in or met a quest in,
 ## and the monsters rolled ahead for a visit nobody has fought yet. Only stepping changes them,
@@ -17,7 +17,11 @@ var tick: int = 0
 ## Set by [Expedition] alone.
 var fought: Vector2i = Vector2i(0, -1)
 
-## Chambers the party has fought in or met a quest in, by Vector2i(depth, index).
+## The records of every area the party has been in, by area id. Not saved: a loaded game starts
+## every chamber fresh.
+var _by_area: Dictionary[StringName, Dictionary] = {}
+## Those of the area the party is in: chambers it has fought in or met a quest in, by
+## Vector2i(depth, index).
 var _records: Dictionary[Vector2i, ChamberState] = {}
 ## Monsters rolled for a visit no one has fought yet, by Vector3i(depth, index, visit). Not state:
 ## a roll depends only on the seed and those three numbers, so this only saves rolling twice, and
@@ -35,12 +39,15 @@ func _init(labyrinth: Labyrinth, area: AreaDef, rng: SimRng) -> void:
 	enter(labyrinth, area)
 
 
-## The party comes into [param area], whose levels are [param labyrinth]: nothing is remembered
-## of any chamber.
+## The party comes into [param area], whose levels are [param labyrinth]: its chambers are as the
+## party left them, time having gone on, or all fresh where it has never been.
 func enter(labyrinth: Labyrinth, area: AreaDef) -> void:
 	_labyrinth = labyrinth
 	_area = area
-	_records.clear()
+	if not _by_area.has(area.id):
+		var fresh: Dictionary[Vector2i, ChamberState] = {}
+		_by_area[area.id] = fresh
+	_records = _by_area[area.id]
 	_rolled.clear()
 
 
@@ -147,14 +154,23 @@ func kept(level_depth: int, chamber_index: int) -> ChamberState:
 	return held if held != null else _new_record(level_depth, chamber_index)
 
 
-## The records as plain values, in the order of their keys, for the simulation's state hash.
+## The records as plain values, in the order of their keys, for the simulation's state hash: those
+## of the area the party is in, then each other area's that has any.
 func hash_parts() -> Array:
+	var parts: Array = _parts_of(_records)
+	for id: StringName in Content.area_ids():
+		if id != _area.id and _by_area.has(id) and not _by_area[id].is_empty():
+			parts.append([id, _parts_of(_by_area[id])])
+	return parts
+
+
+static func _parts_of(records: Dictionary[Vector2i, ChamberState]) -> Array:
 	var parts: Array = []
 	var keys: Array[Vector2i] = []
-	keys.assign(_records.keys())
+	keys.assign(records.keys())
 	keys.sort()
 	for key: Vector2i in keys:
-		var held: ChamberState = _records[key]
+		var held: ChamberState = records[key]
 		var monsters: Array = EncounterRoll.hash_parts(held.monsters)
 		parts.append([key, held.visit, held.cleared_tick, held.missed, monsters])
 	return parts

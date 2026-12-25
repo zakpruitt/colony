@@ -30,7 +30,10 @@ PLAYER = (
     "--gather",
     "--series=90",
 )
-HOURS = 27
+# The same player with the works, two hours on: seed 2 sees its first draught and waters the tree at
+# twenty-eight, spec 333 having moved its apothecary from the look at six hours to the one at ten.
+HOURS = 29
+ROUND = tuple(f"--minutes={HOURS * 90}" if "--minutes" in option else option for option in PLAYER)
 ROUND_KEYS = {
     "finds",
     "find_gold",
@@ -50,8 +53,9 @@ ROUNDED = ("gold", "xp", "xp_an_hour")
 # with spec 309's, whose party walks well into a room before its quest begins, and with
 # spec 311's, whose fine and grand quests pay more and take longer.
 # And with spec 312's, whose practised skills work quicker and pay more and whose summary has
-# "skill_ranks".
-PLAYER_SHA = "003e32a7b24feeb194e7cd3fcb20cf089ea5f5aa39f13d7d7c989acd7a1afa63"
+# "skill_ranks". And with spec 333's, whose areas remember their chambers and caches while the
+# party gathers elsewhere.
+PLAYER_SHA = "ac414fdcdeb36f52b4a6cfee343a6eb1bfe225b56d7640665e902ca6e8b1e89f"
 
 
 def rounded(counts: dict) -> dict:
@@ -104,7 +108,7 @@ def sim_text(*options: str) -> str:
 class RoundInARunTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.summary = run_sim(*PLAYER, "--works")
+        cls.summary = run_sim(*ROUND, "--works")
 
     def test_r1_the_run_plays_the_round(self) -> None:
         summary = self.summary
@@ -155,7 +159,7 @@ class RoundInARunTest(unittest.TestCase):
             self.assertIn("tonics", row)
             self.assertIn("draught", row)
             self.assertIn(row["draught"], {"", *draught_prices()}, "the one running, or empty")
-        table = sim_text(*PLAYER, "--works", "--table")
+        table = sim_text(*ROUND, "--works", "--table")
         header = table.splitlines()[0].split()
         self.assertIn("tonics", header)
         self.assertIn("draught", header)

@@ -9,7 +9,10 @@ extends RefCounted
 ## back; the chamber the party last entered on the main course is kept, so coming back into the
 ## room it left starts nothing.
 
-## The tick each cache of the area the party is in was last opened on, by Vector2i(stage, place
+## The caches opened in every area the party has been in since it was last loaded, by area id. Not
+## saved.
+var _by_area: Dictionary[StringName, Dictionary] = {}
+## Those of the area the party is in: the tick each was last opened on, by Vector2i(stage, place
 ## in the level's side paths). One never opened has no entry.
 var _opened: Dictionary[Vector2i, int] = {}
 ## The side paths of the party's stage whose gate has been said to be sealed since it arrived
@@ -45,9 +48,13 @@ func arrived(run: Expedition) -> void:
 	_paid = false
 
 
-## [param run]'s party comes into an area: every cache there is full.
-func forget(run: Expedition) -> void:
-	_opened.clear()
+## [param run]'s party comes into the area it is now in: its caches are as the party left them, or
+## all full where it has never been.
+func enter(run: Expedition) -> void:
+	if not _by_area.has(run.place):
+		var none: Dictionary[Vector2i, int] = {}
+		_by_area[run.place] = none
+	_opened = _by_area[run.place]
 	arrived(run)
 
 
@@ -164,19 +171,31 @@ func before(run: Expedition, short: float) -> Vector2:
 	return main.point_at(clampf(at, main.start, main.end))
 
 
-## What the side paths add to [param run]'s state hash: nothing until a gate is opened.
+## What the side paths add to [param run]'s state hash: nothing until a gate is opened, then the
+## trip and the caches opened here, and each other area's that has any.
 func hash_parts(run: Expedition) -> Array:
-	if _opened.is_empty() and run.side_path < 0 and _due < 0:
-		return []
+	var parts: Array = []
+	if not _opened.is_empty() or run.side_path >= 0 or _due >= 0:
+		var here: Array = [
+			"side", run.side_path, _opener, _gate_open, _paid, _back_facing, _due, _due_from
+		]
+		here.append_array(_caches_part(_opened))
+		parts.append(here)
+	for id: StringName in Content.area_ids():
+		if id != run.place and _by_area.has(id) and not _by_area[id].is_empty():
+			parts.append(["caches", id, _caches_part(_by_area[id])])
+	return parts
+
+
+## Each cache of [param opened] and its tick, in the order of their keys.
+static func _caches_part(opened: Dictionary[Vector2i, int]) -> Array:
 	var keys: Array[Vector2i] = []
-	keys.assign(_opened.keys())
+	keys.assign(opened.keys())
 	keys.sort()
-	var parts: Array = [
-		"side", run.side_path, _opener, _gate_open, _paid, _back_facing, _due, _due_from
-	]
+	var parts: Array = []
 	for key: Vector2i in keys:
-		parts.append([key, _opened[key]])
-	return [parts]
+		parts.append([key, opened[key]])
+	return parts
 
 
 ## One tick on [param path]: to its gate and the work on it, on to the cache room's far wall

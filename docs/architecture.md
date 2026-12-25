@@ -1601,7 +1601,7 @@ area the party is in. Once the party is out of any fight or quest and standing, 
 leaves ends with `REST_ENDED`). The journey is a rest: the heroes heal as `AreaTravel.JOURNEY_SECONDS` of
 resting would, and the fallen stand. That long after it left, it arrives at the start of the stage asked for
 or the area's safe stage if that is nearer, with the stage asked for as its target (or a target chosen on the
-way), every chamber fresh, and `AREA_CHANGED` then `DEPTH_CHANGED`. A destination asked for on the way turns
+way), and `AREA_CHANGED` then `DEPTH_CHANGED`. A destination asked for on the way turns
 it there and starts the journey again. While it is on its way, `Expedition.area` names the destination and
 `Expedition.place` the area it is leaving, whose labyrinth it still stands in. Beating an area's guardian at
 its guardian stage for the first time opens the areas it opens, each with `AREA_OPENED`.
@@ -1610,6 +1610,12 @@ the view changes area when it reaches `AREA_CHANGED` among the events, never fro
 them: the world shows the new labyrinth then, and the journal and tally keep the area the events are in
 from that event, as the defeat note does. The screen names a place as an area and a stage (`PlaceText`,
 `Mossy Hollow 3`).
+
+What `Chambers` remembers of the chambers and `SidePathWalk` of the caches is kept by area
+(`AreaTravel._enter` hands each the area arrived in), so an area left goes on as time does: a guardian beaten
+there, a cache opened and the count of a chamber's visits are as the party left them when it comes back. None
+of it is saved. The records of the other areas are parts of the state hash only where there are any, so
+a run that stays in one area hashes without them.
 
 ## Resources
 

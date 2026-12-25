@@ -271,7 +271,7 @@ func arrive(run: Expedition) -> void:
 
 
 ## Makes [param id] the area [param run] is in, with its labyrinth and stages, and its chambers
-## fresh and its caches full.
+## and caches as the party left them.
 func _enter(run: Expedition, id: StringName) -> void:
 	run.area = id
 	run._here = Content.area(id)
@@ -282,4 +282,4 @@ func _enter(run: Expedition, id: StringName) -> void:
 	run.deepest_depth = maxi(kept.y, run.last_stable_depth)
 	run.chambers.enter(run._labyrinth, run._here)
 	run._fallen.clear()
-	run._side.forget(run)
+	run._side.enter(run)

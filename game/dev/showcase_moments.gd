@@ -952,7 +952,7 @@ func _show_areas() -> void:
 
 
 ## Sends the party to area [param id] and steps the simulation (ending fights and rests on the way)
-## until it has arrived; the world shows the arrival as it would after a long frame.
+## until it has arrived, everything there fresh; the world shows it as after a long frame.
 func _cut_to_area(id: StringName) -> void:
 	var sim: Simulation = main.simulation
 	if sim.expedition.place == id and sim.expedition.state != Expedition.State.JOURNEYING:
@@ -964,6 +964,8 @@ func _cut_to_area(id: StringName) -> void:
 		sim.step()
 		var there: bool = sim.expedition.place == id
 		if there and sim.expedition.state != Expedition.State.JOURNEYING:
+			sim.expedition.chambers._records.clear()
+			sim.expedition._side._opened.clear()
 			return
 
 
