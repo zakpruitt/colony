@@ -1,9 +1,9 @@
 # 361 — An ability says what it does
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 335, 348
-- **Pull request:** —
+- **Pull request:** [#362](https://github.com/zakpruitt/colony/pull/362)
 
 ## Intent
 
