@@ -217,11 +217,14 @@ func test_r6_clean_start() -> void:
 			left += 1
 	assert_eq(left, 0, "no particles left over")
 	assert_eq(main.hud.shown_gold(), main.simulation.party.gold, "gold shown at once")
+	var gold_back: int = main.simulation.party.gold
 	assert_almost_eq(main._save_in, Main.SAVE_SECONDS, 0.5, "the save timer starts fresh")
 	for event: SimEvent in main.simulation.drain_events():
 		assert_gt(event.tick, end_tick, "no event from the time away is pending")
 	await wait_process_frames(2)
-	assert_eq(main.hud.shown_gold(), main.simulation.party.gold, "and stays right")
+	# Gold earned in those frames is still on its way to the count as coins.
+	var gold: int = main.simulation.party.gold
+	assert_between(main.hud.shown_gold(), gold_back, gold, "and stays right")
 
 
 func test_r7_no_store_no_replay() -> void:
