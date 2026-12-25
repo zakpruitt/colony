@@ -26,7 +26,7 @@ func after_all() -> void:
 
 
 ## The game's ability [param id] with its augments [param taken], written in that order.
-func _written(id: StringName, taken: Array[StringName]) -> AbilityDef:
+func _augmented_in_order(id: StringName, taken: Array[StringName]) -> AbilityDef:
 	var sound: AbilityDef = Content.ability(id)
 	var ability: AbilityDef = sound.duplicate() as AbilityDef
 	var order: Array[AugmentDef] = []
@@ -68,7 +68,7 @@ func _bearers(events: Array[SimEvent], status: AbilityEffect.Status) -> Array[in
 ## A Guard with [param taken], written in that order, burns and weakens both foes near it and then
 ## throws them, and leaves the one further off alone.
 func _check_guard(taken: Array[StringName]) -> void:
-	var battle: Battle = _staged(_written(GUARD, taken), [6.5, 4.0, 8.0])
+	var battle: Battle = _staged(_augmented_in_order(GUARD, taken), [6.5, 4.0, 8.0])
 	var events: Array[SimEvent] = _landing(_run(battle, 6), GUARD)
 	var both: Array[int] = [NEAR, BESIDE]
 	assert_eq(_targets(_of(events, SimEvent.Kind.HIT)), both, "scorched: %s" % [taken])
@@ -112,7 +112,7 @@ func test_r1_skyfalls_shockwave_follows_the_same_rule() -> void:
 		&"shockwave", &"crater", &"flame_columns", &"heavy_landing", &"afterburn"
 	]
 	for taken: Array[StringName] in [in_data, push_first]:
-		var battle: Battle = _staged(_written(SKYFALL, taken), [6.0, 7.5, 8.8])
+		var battle: Battle = _staged(_augmented_in_order(SKYFALL, taken), [6.0, 7.5, 8.8])
 		var events: Array[SimEvent] = _run(battle, 20)
 		var landing: Array[SimEvent] = _landing(events, SKYFALL)
 		var ring: Array[int] = [NEAR, BESIDE]
