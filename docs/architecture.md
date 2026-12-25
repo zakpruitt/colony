@@ -1713,7 +1713,7 @@ hundredths left over kept as the foragers' are, what is under a hundredth let go
 `target_id` the area's place in `Content.area_ids()`); the journal writes `Journal.mastery_line`
 (`Mossy Hollow mastered to rank 3: +12% gold and resources there`), in the ticker only for a fresh
 event, and the away report keeps the rank each area reached (`AwayReport.mastery_ranks`, a row of
-`AwayStory` in the same words). The Map's rows show the rank, a `MasteryBar` toward the next and
+`AwayStory` in the same words). The Map's rows show the rank, a `MasteryBar` toward the next (`AreaMastery.share`) and
 `+12% gold here` (`AreaMapRow.show_mastery`; at rank 0 what rank 1 gives), the kills in that line's tooltip; the window's
 `ShownValues` sees the rank and the bar's filled pixels, never the kills. `AreaSave` keeps the
 optional `mastery` (area id to kills; an unknown area or a count that is not a whole number of at
@@ -1726,7 +1726,7 @@ Every class lists four abilities, and a hero learns things one way: its talent p
 its class's `AbilityTree` (Abilities with augments, below). A `Hero` keeps the nodes it took, in order,
 and, in `Hero.paragon` (a `Paragon`), the paragon points it put into each `TrainingDef.Stat`; neither
 unspent count is stored:
-`TalentRules.points_at` (`AbilityTree.points_at`: one a level after the first, until every node is paid
+`AbilityTree.points_at` (one a level after the first, until every node is paid
 for at level 24) and `TalentRules.paragon_at` (`AbilityTree.paragon_points_at`: one a level after that)
 less what was spent. `Hero.combatant()` hands the fighter its loadout. Of its ready actions with a
 target, a fighter uses the one ready the longest; a tie goes to the one it used least recently
@@ -1781,7 +1781,7 @@ Spec 126 makes a hero live by them. `Hero` asks `AbilityTree` in `talents`,
 `talent_points`, `can_take`, `take_talent`, `set_talents`, `reset_talents`, `paragon.points` and
 `combatant`: its nodes are `AbilityTree` nodes, a node may be taken with a point when `open` offers it,
 and it fights with the `loadout`, which the hero keeps and builds again only when `talents_changed`
-moves (an augmented ability is a new resource each time). `TalentRules.points_at`, `paragon_at` and
+moves (an augmented ability is a new resource each time). `TalentRules.paragon_at` and
 `level_pays` answer by `AbilityTree`; `Hero`, `Expedition` (`TALENT_POINT_GAINED`, at levels 2 to 24)
 and `TalentSave` ask them. A hero saves its nodes in the order taken as `talents`, its `used` (which
 may hold its first ability) and its paragon; `TalentSave.check` replays the nodes and refuses an id
@@ -1793,7 +1793,7 @@ Spec 127 gives a hero its Talents tab, `HeroAbilitiesTab` (`HeroWindow.abilities
 (points, Reset, the question and its two answers) and the paragon medallions under the columns are
 `TalentPoints` (`HeroWindow.points`, and the tab's `points`): it builds those controls on the tab,
 keeps the question asked (`Ask.RESET` or `Ask.LEARN` with `asked_node`), words the points line from
-`TalentRules` alone (`points_text`, `last_paying_level`), and the tab connects the buttons.
+`AbilityTree` alone (`points_text`, `last_paying_level`), and the tab connects the buttons.
 `HeroAbilitiesTab` lays four columns side by side, each an `AbilityNode` head (the ability's `UiIcon`
 picture, or a frame filled with the class's colour (`ClassTint`); its name; `Known`
 or `Learn: 1 point`) and five `AbilityNode` rows, ordered so an augment that needs another stands

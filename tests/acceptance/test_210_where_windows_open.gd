@@ -194,7 +194,7 @@ func test_r3_hero_windows_shorten_only_for_a_long_cascade() -> void:
 		var windows: HeroWindows = main.hud.hero_windows
 		var heroes: Array[Hero] = main.simulation.party.heroes
 		var knight: Hero = heroes[0]
-		raise(knight, TalentPoints.last_paying_level(knight.def()) + 3)
+		raise(knight, TalentPoints.last_paying_level() + 3)
 		knight.set_talents(AbilityTree.nodes(knight.def()))
 		windows.open(knight.id, HeroWindow.Page.TALENTS)
 		for i: int in 3:

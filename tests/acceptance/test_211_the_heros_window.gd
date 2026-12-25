@@ -336,7 +336,7 @@ func test_r5_trees_have_room() -> void:
 func _check_medallions(room: Vector2i) -> void:
 	var main: Main = _main(room)
 	var knight: Hero = main.simulation.party.heroes[0]
-	raise(knight, TalentPoints.last_paying_level(knight.def()) + 3)
+	raise(knight, TalentPoints.last_paying_level() + 3)
 	knight.set_talents(AbilityTree.nodes(knight.def()))
 	var shown: HeroWindow = _knight_window(main, HeroWindow.Page.TALENTS)
 	for i: int in 3:

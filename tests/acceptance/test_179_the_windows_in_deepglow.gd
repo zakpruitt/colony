@@ -361,7 +361,7 @@ func test_r3_talent_nodes() -> void:
 		)
 		assert_eq(_colour(cell.name_label), _ui(&"bone"), "%s: its name" % cell.id)
 	# A point to spend: every cell blinks gold. One spent: that cell takes the class's colour.
-	raise(hero, TalentPoints.last_paying_level(hero.def()) + 1)
+	raise(hero, TalentPoints.last_paying_level() + 1)
 	_frame(main, 2)
 	assert_gt(hero.paragon.points(), 0, "setup: a paragon point")
 	var spent: ParagonCell = tab.paragon_cells[0]

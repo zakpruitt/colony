@@ -177,28 +177,27 @@ static func points_text(hero: Hero, all: int, points: int) -> String:
 		return "All %d learned" % all
 	if earned_all(hero):
 		return "No points left"
-	return "Next point at level %d" % next_paying_level(hero)
+	return "Next point at level %d" % next_paying_level(hero.level)
 
 
 ## True once [param hero] has earned every talent point it ever will: paragon points come next.
 static func earned_all(hero: Hero) -> bool:
-	return TalentRules.points_at(hero.def(), hero.level) >= most_points(hero.def())
+	return AbilityTree.points_at(hero.level) >= most_points()
 
 
-## Every talent point a hero of [param class_def] earns.
-static func most_points(class_def: HeroClassDef) -> int:
-	return TalentRules.points_at(class_def, last_paying_level(class_def))
+## Every talent point a hero of any class earns.
+static func most_points() -> int:
+	return AbilityTree.points_at(last_paying_level())
 
 
-## The level that earns a hero of any class ([param _class_def]) its last talent point; paragon
-## points come after it.
-static func last_paying_level(_class_def: HeroClassDef) -> int:
+## The level that earns a hero of any class its last talent point; paragon points come after it.
+static func last_paying_level() -> int:
 	return AbilityTree.last_paying_level()
 
 
-## The first level above [param hero]'s that earns it a talent point, while any is still to come.
-static func next_paying_level(hero: Hero) -> int:
-	return AbilityTree.next_paying_level(hero.level)
+## The first level above [param level_number] that earns a talent point, while any is to come.
+static func next_paying_level(level_number: int) -> int:
+	return AbilityTree.next_paying_level(level_number)
 
 
 ## The top row for [param hero], whose tree has [param all] nodes: the points line and the
@@ -250,7 +249,7 @@ func show_top(hero: Hero, all: int, felt: bool) -> void:
 ## waiting over them or when they come. Returns the tab's height: [param base] without the
 ## medallions, down to their foot with them.
 func show_paragon(hero: Hero, base: float) -> float:
-	var text: String = "Paragon points come after level %d" % last_paying_level(hero.def())
+	var text: String = "Paragon points come after level %d" % last_paying_level()
 	var colour: StringName = UiColours.SOFT
 	if earned_all(hero):
 		var points: int = hero.paragon.points()
