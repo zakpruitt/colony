@@ -1,9 +1,9 @@
 # 321 — The session holds
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 019, 045, 058, 293, 294, 302, 303
-- **Pull request:** —
+- **Pull request:** [#324](https://github.com/zakpruitt/colony/pull/324)
 
 ## Intent
 
