@@ -1,9 +1,9 @@
 # 340 — A draught says it once
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 256, 270, 326, 329
-- **Pull request:** —
+- **Pull request:** [#339](https://github.com/zakpruitt/colony/pull/339)
 
 ## Intent
 
