@@ -323,9 +323,8 @@ func test_r5_the_defeat_note_is_plain() -> void:
 	assert_eq(note.shown_alpha(), 0.0, "(hidden at first)")
 	var lines: Array[String] = ["Beaten by the Slime King on Mossy Hollow 5", "Too deep"]
 	var texts: Array[String] = ["Spend talent points", "Upgrade", "Holding"]
-	var lit: Array[bool] = [false, false, true]
 	note.visible = true
-	note.show_note(lines, texts, lit, &"", ROOM.x, 200.0)
+	note.show_note(lines, texts, &"", ROOM.x, 200.0)
 	assert_true(_is_bold(note.labels[0]), "the headline is bold")
 	assert_eq(_colour(note.labels[0]), UiColours.colour(UiColours.BONE), "in bone")
 	assert_false(_is_bold(note.labels[1]), "the reason is plain")
@@ -349,7 +348,7 @@ func test_r5_the_defeat_note_is_plain() -> void:
 	holder.visible = true
 	assert_eq(note.shown_alpha(), 1.0, "an ancestor shown again: still whole")
 	# Out as before: its text steps down, the plate whole.
-	note.show_note(lines, texts, lit, UiColours.FAINT, ROOM.x, 200.0)
+	note.show_note(lines, texts, UiColours.FAINT, ROOM.x, 200.0)
 	assert_eq(_colour(note.labels[0]), UiColours.colour(UiColours.FAINT), "the text fades")
 	assert_eq(note.modulate.a, 1.0, "the plate does not")
 

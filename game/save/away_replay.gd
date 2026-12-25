@@ -18,6 +18,13 @@ var _done_before: int = 0
 var _levels_before: Dictionary[int, int] = {}
 ## The depth of the deepest guardian slain so far, or -1.
 var _deepest_guardian_depth: int = -1
+## The area the events counted so far are in.
+var _area: StringName = &""
+## Seconds of real time away last given: what [method extend] adds to.
+var _given: float = 0.0
+## The session's counts, kept up with the events of a sleep with the game open; null for none.
+var _tally: Tally
+var _streak: DefeatNote.Streak
 ## Quests missed for want of each microskill (by its position in
 ## [method Content.microskill_ids]), in the order each was first missed.
 var _missed_by_skill: Dictionary[int, int] = {}
@@ -33,6 +40,8 @@ var _gathered_before: Dictionary[StringName, bool] = {}
 func _init(sim: Simulation, seconds: float) -> void:
 	simulation = sim
 	total_ticks = GamePace.ticks_in(seconds)
+	_given = seconds
+	_area = sim.expedition.place
 	report = AwayReport.new()
 	report.seconds = seconds
 	report.depth_before = sim.expedition.depth
@@ -55,7 +64,24 @@ func add(seconds: float) -> void:
 	_done_before = done_ticks
 	total_ticks += GamePace.ticks_in(seconds)
 	report.seconds += seconds
+	_given = seconds
+	_area = simulation.expedition.place
 	simulation.drain_events()
+
+
+## Makes the time away being played longer by [param seconds] of real time that passed meanwhile;
+## with what was given last it comes to at most [param cap].
+func extend(seconds: float, cap: float) -> void:
+	var whole: float = maxf(minf(_given + seconds, cap), _given)
+	total_ticks += GamePace.ticks_in(whole) - GamePace.ticks_in(_given)
+	report.seconds += whole - _given
+	_given = whole
+
+
+## From now on [param tally] and [param streak] count what is played too.
+func count_with(tally: Tally, streak: DefeatNote.Streak) -> void:
+	_tally = tally
+	_streak = streak
 
 
 ## Steps the simulation until [param budget_usec] of real time is spent or the replay is
@@ -65,8 +91,13 @@ func run(budget_usec: int) -> bool:
 	while done_ticks < total_ticks and Time.get_ticks_usec() - start < budget_usec:
 		simulation.step()
 		done_ticks += 1
-		for event: SimEvent in simulation.drain_events():
+		var events: Array[SimEvent] = simulation.drain_events()
+		for event: SimEvent in events:
+			if _tally != null:
+				_tally.observe(event)
 			match event.kind:
+				SimEvent.Kind.AREA_CHANGED:
+					_area = AreaNews.area_at(event.amount)
 				SimEvent.Kind.DIED:
 					if event.source_id >= Expedition.FIRST_MONSTER_ID:
 						report.kills += 1
@@ -75,8 +106,7 @@ func run(budget_usec: int) -> bool:
 				SimEvent.Kind.CHAMPION_SLAIN:
 					report.champions_slain += 1
 				SimEvent.Kind.GUARDIAN_SLAIN:
-					report.guardians_slain += 1
-					_deepest_guardian_depth = maxi(_deepest_guardian_depth, event.amount)
+					_count_guardian(event.amount)
 				SimEvent.Kind.QUEST_DONE:
 					_count_quest(event)
 				SimEvent.Kind.SKILL_RANKED:
@@ -95,6 +125,8 @@ func run(budget_usec: int) -> bool:
 				SimEvent.Kind.PARTY_WIPED:
 					report.wipes += 1
 					report.wipes_out_of_time += 1 if event.flag else 0
+					if _streak != null:
+						_streak.lost(_area, _guardian_that_won(events))
 				SimEvent.Kind.UPGRADE_BOUGHT:
 					report.upgrades_bought += 1
 				SimEvent.Kind.TRIP_ENDED:
@@ -144,10 +176,6 @@ func _update_report() -> void:
 	report.area_after = simulation.expedition.place
 	for hero: Hero in simulation.party.heroes:
 		report.levels_gained[hero.id] = hero.level - _levels_before.get(hero.id, hero.level)
-	if _deepest_guardian_depth >= 0:
-		report.deepest_guardian = simulation.expedition.chambers.guardian_of(
-			_deepest_guardian_depth
-		)
 	report.most_needed_microskill = _most_needed()
 	var gates: Array[StringName] = Content.gate_ids()
 	var sealed: int = _most_of(_sealed_by_gate)
@@ -156,6 +184,26 @@ func _update_report() -> void:
 		report.gates_sealed = _sealed_by_gate[sealed]
 	if is_done():
 		_note_waiting()
+
+
+## Counts the guardian slain on stage [param stage] of the area the events are in, and names it in
+## the report unless one further on fell before it; of two as far on, the later.
+func _count_guardian(stage: int) -> void:
+	report.guardians_slain += 1
+	if stage >= _deepest_guardian_depth:
+		_deepest_guardian_depth = stage
+		report.deepest_guardian = EncounterRoll.guardian_at(Content.area(_area), stage)
+	if _streak != null:
+		_streak.won(_area, stage)
+
+
+## The stage of the guardian that beat the party, from [param events], a tick's; 0 when it was
+## beaten by anything else. A loss to a guardian makes the party wary of it on the same tick.
+static func _guardian_that_won(events: Array[SimEvent]) -> int:
+	for event: SimEvent in events:
+		if event.kind == SimEvent.Kind.WARY_BEGAN:
+			return event.amount
+	return 0
 
 
 ## Counts the quest done that [param event] tells of, and keeps it as the best find when it is of a

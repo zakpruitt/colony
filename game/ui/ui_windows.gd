@@ -1,7 +1,8 @@
 class_name UiWindows
 extends Control
 ## The windows on the UI layer: any number open at once, overlapping, in an
-## order. A press anywhere on a window brings it to the front before what was pressed acts;
+## order. A press anywhere on a window (never a turn of the wheel) brings it to the front before
+## what was pressed acts;
 ## [kbd]Esc[/kbd] closes the front window only; each window's key opens and closes it. When the
 ## room changes, a window the player never moved takes its default place for the new room, and one
 ## they did is moved wholly back in if it fits.
@@ -20,9 +21,19 @@ signal changed
 
 ## The key the windows' places live under in the settings file.
 const SETTINGS_KEY: String = "windows"
+## What a turn of the wheel arrives as: a press of one of these, which raises no window.
+const WHEEL: Array[MouseButton] = [
+	MOUSE_BUTTON_WHEEL_UP,
+	MOUSE_BUTTON_WHEEL_DOWN,
+	MOUSE_BUTTON_WHEEL_LEFT,
+	MOUSE_BUTTON_WHEEL_RIGHT,
+]
 
 ## The world whose catching up opens and closes windows at once, with no ease; null for none.
 var world: World
+## What is drawn over every window and keeps its own clicks (the note after a defeat): a press on it
+## raises nothing under it. Null for none.
+var over: Control
 
 var _ui: UiRoot
 var _settings: SoundSettings
@@ -51,7 +62,7 @@ func _input(event: InputEvent) -> void:
 	var button: InputEventMouseButton = event as InputEventMouseButton
 	if button != null and button.pressed:
 		var under: UiWindow = window_at(button.position)
-		if under != null:
+		if under != null and not WHEEL.has(button.button_index) and not _is_over(button.position):
 			raise(under)
 		return
 	if KeyBook.pressed(event, KEY_ESCAPE):
@@ -236,7 +247,10 @@ func _place_unmoved() -> void:
 ## Puts back each window's place, as the settings file has it, and notes which were open:
 ## [method open_waiting] opens them.
 func restore() -> void:
-	var saved: Dictionary = _read().get(SETTINGS_KEY, {}) as Dictionary
+	if _settings == null:
+		return
+	var kept: Variant = SettingsFile.read(_settings.file_path()).get(SETTINGS_KEY)
+	var saved: Dictionary = kept if kept is Dictionary else {}
 	_restoring = true
 	for id: StringName in _ids:
 		var entry: Variant = saved.get(String(id), null)
@@ -270,6 +284,11 @@ func is_opening_waiting() -> bool:
 	return _opening_waiting
 
 
+## True when [param at], in the viewport's coordinates, is on what [member over] shows.
+func _is_over(at: Vector2) -> bool:
+	return over != null and over.is_visible_in_tree() and UiFormat.on_screen(over).has_point(at)
+
+
 ## True when [param at], in the viewport's coordinates (where input events are), is on an open
 ## window or the button bar: what lies under it must not answer the mouse there.
 func covers(at: Vector2) -> bool:
@@ -295,25 +314,7 @@ func _save() -> void:
 			entry["x"] = shown.position.x
 			entry["y"] = shown.position.y
 		places[String(id)] = entry
-	var data: Dictionary = _read()
-	data[SETTINGS_KEY] = places
-	var path: String = _settings.file_path()
-	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		return
-	file.store_string(JSON.stringify(data))
-	file.close()
-
-
-## The settings file's dictionary, or an empty one.
-func _read() -> Dictionary:
-	if _settings == null or not FileAccess.file_exists(_settings.file_path()):
-		return {}
-	var json := JSON.new()
-	if json.parse(FileAccess.get_file_as_string(_settings.file_path())) != OK:
-		return {}
-	return json.data if json.data is Dictionary else {}
+	SettingsFile.keep(_settings.file_path(), SETTINGS_KEY, places)
 
 
 func _on_window_changed(_window: UiWindow) -> void:

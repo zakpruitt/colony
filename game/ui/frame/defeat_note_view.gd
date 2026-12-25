@@ -19,6 +19,8 @@ const SHOW_SECONDS: float = 0.12
 var labels: Array[Label] = []
 ## One button per suggestion slot, left to right; a slot with no suggestion is hidden.
 var buttons: Array[UiButton] = []
+## How many times the note has been laid out: one at rest, or fading, is not.
+var laid_out: int = 0
 
 ## Seconds since the note showed, up to [constant SHOW_SECONDS].
 var _shown_for: float = SHOW_SECONDS
@@ -88,18 +90,13 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()  # a click on the note goes no further
 
 
-## Lays the note out: [param lines] over the buttons [param texts], all in [param fade] while the
-## note fades ([code]&""[/code] for their own colours), centred across [param room_width] with its
-## bottom at [param bottom]. No button is drawn lit, whatever [param _lit] says is on: the first
-## offers, the rest are at rest.
+## Lays the note out: [param lines] over the buttons [param texts], in [param fade]
+## ([method colour_as]), centred across [param room_width] with its bottom at [param bottom]. No
+## button is drawn lit: the first offers, the rest are at rest.
 func show_note(
-	lines: Array[String],
-	texts: Array[String],
-	_lit: Array[bool],
-	fade: StringName,
-	room_width: float,
-	bottom: float
+	lines: Array[String], texts: Array[String], fade: StringName, room_width: float, bottom: float
 ) -> void:
+	laid_out += 1
 	_follow_shown()
 	var width: float = 0.0
 	var y: float = PAD.y - 1.0
@@ -111,7 +108,6 @@ func show_note(
 		if label.text != lines[i]:
 			label.text = lines[i]
 			label.reset_size()
-		WindowText.set_colour(label, _colour_of(i, fade))
 		width = maxf(width, FrameInk.of(label.text, i == 0))
 		label.position.y = y
 		y += UiText.LINE_HEIGHT + 2.0
@@ -125,7 +121,6 @@ func show_note(
 			button.text = texts[i]
 		button.lit = false
 		button.offers = i == 0
-		WindowText.set_colour(button, fade)
 		button.reset_size()
 		button.size = button.get_combined_minimum_size()
 		row += button.size.x + (BUTTON_GAP if row > 0.0 else 0.0)
@@ -142,6 +137,18 @@ func show_note(
 		y += UiTheme.BUTTON_HEIGHT
 	size = Vector2(full, ceilf(y + PAD.y))
 	position = Vector2(floorf((room_width - full) / 2.0), floorf(bottom - size.y))
+	colour_as(fade)
+
+
+## Gives the note's texts the colour [param fade] while it fades, [code]&""[/code] for their own;
+## nothing moves.
+func colour_as(fade: StringName) -> void:
+	for i: int in labels.size():
+		if labels[i].visible:
+			WindowText.set_colour(labels[i], _colour_of(i, fade))
+	for button: UiButton in buttons:
+		if button.visible:
+			WindowText.set_colour(button, fade)
 
 
 ## The colour of line [param index] while the note fades to [param fade] ([code]&""[/code] when

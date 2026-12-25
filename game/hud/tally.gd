@@ -30,6 +30,8 @@ enum Measure { DAMAGE, HEALING, TAKEN }
 ## Over how long.
 enum Span { LAST_FIGHT, SESSION }
 
+## The tick the counting began at: the session's start.
+var start_tick: int = 0
 ## What each blow and heal was, and the statuses on every fighter.
 var credit: AbilityCredit = AbilityCredit.new()
 ## The side paths' counting: gates, caches and what the caches paid, by area.
@@ -62,10 +64,7 @@ func observe(event: SimEvent) -> void:
 	side_paths.observe(event)
 	match event.kind:
 		SimEvent.Kind.ENCOUNTER_STARTED:
-			for measure: int in Measure.size():
-				_table(Span.LAST_FIGHT, measure).clear()
-			for table: Dictionary in _by_ability[Span.LAST_FIGHT]:
-				table.clear()
+			forget_last_fight()
 			_fights += 1
 			_in_fight = true
 		SimEvent.Kind.ENCOUNTER_ENDED:
@@ -87,6 +86,14 @@ func observe(event: SimEvent) -> void:
 				_table(Span.LAST_FIGHT, measure).erase(event.source_id)
 			for table: Dictionary in _by_ability[Span.LAST_FIGHT]:
 				table.erase(event.source_id)
+
+
+## Clears the last fight's amounts; the session keeps them.
+func forget_last_fight() -> void:
+	for measure: int in Measure.size():
+		_table(Span.LAST_FIGHT, measure).clear()
+	for table: Dictionary in _by_ability[Span.LAST_FIGHT]:
+		table.clear()
 
 
 ## How much of [param measure] the hero with id [param hero_id] has over [param span].
@@ -149,6 +156,20 @@ func fights() -> int:
 ## True from a fight's start to its end.
 func in_fight() -> bool:
 	return _in_fight
+
+
+## The kinds of monster in [param e]'s battle in chamber [param chamber_index]; empty when it is
+## not fighting there.
+static func kinds_fought(e: Expedition, chamber_index: int) -> Array[StringName]:
+	var kinds: Array[StringName] = []
+	var room: LabyrinthChamber = e.chamber()
+	if e.state != Expedition.State.FIGHTING or e.battle == null or room == null:
+		return kinds
+	if room.index != chamber_index:
+		return kinds
+	for monster: Combatant in e.battle.monsters:
+		kinds.append(monster.def_id)
+	return kinds
 
 
 ## Whole percentages of [param amounts]' total, one per amount, that sum to exactly 100 (or are all

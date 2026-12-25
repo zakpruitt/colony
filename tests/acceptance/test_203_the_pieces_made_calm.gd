@@ -203,14 +203,14 @@ func test_r2_a_button_has_five_looks() -> void:
 	_themed(note)
 	var texts: Array[String] = ["Go"]
 	var lines: Array[String] = ["A line"]
-	note.show_note(lines, texts, [false] as Array[bool], &"faint", 400.0, 100.0)
+	note.show_note(lines, texts, &"faint", 400.0, 100.0)
 	note.visible = true
 	await _frames()
 	var going: UiButton = note.buttons[0]
 	assert_eq(going.text_drawn, _named_colour(&"faint"), "a fading note's button: its fade")
 	assert_eq(going.plate_drawn.a, 1.0, "painted over the engine's own text")
 	assert_false(going.has_theme_color_override(&"font_color"), "no override for the engine")
-	note.show_note(lines, texts, [false] as Array[bool], &"", 400.0, 100.0)
+	note.show_note(lines, texts, &"", 400.0, 100.0)
 	await _frames()
 	assert_eq(going.text_drawn, _named_colour(&"gold"), "the fade over: it offers")
 	var main_area: Main = _main(ROOM_LARGE)
