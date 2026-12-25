@@ -6,6 +6,9 @@ extends ContentDef
 
 enum Size { SMALL, LARGE, BOSS }
 
+## The numbers that may be 0 and never less.
+const NOT_NEGATIVE: Array[StringName] = [&"gold_min", &"gold_max", &"xp", &"armor", &"windup"]
+
 @export var id: StringName
 @export var display_name: String
 @export var size: Size
@@ -40,6 +43,7 @@ func validate() -> PackedStringArray:
 	var problems: PackedStringArray = DefChecks.combat_problems(
 		id, display_name, max_health, damage, attack_interval, attack_range, move_speed, crit_chance
 	)
+	problems.append_array(DefChecks.negative_problems(self, NOT_NEGATIVE))
 	if gold_min > gold_max:
 		problems.append("gold_min %d is above gold_max %d" % [gold_min, gold_max])
 	if base_level < 1:

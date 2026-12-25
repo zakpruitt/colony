@@ -7,6 +7,10 @@ enum Role { TANK, MELEE, RANGED, HEALER }
 
 ## How many abilities a class that lists them lists.
 const ABILITIES: int = 4
+## The numbers that may be 0 and never less.
+const NOT_NEGATIVE: Array[StringName] = [
+	&"health_per_level", &"damage_per_level", &"armor", &"windup", &"heal_power"
+]
 
 @export var id: StringName
 @export var display_name: String
@@ -75,6 +79,7 @@ func validate() -> PackedStringArray:
 	var problems: PackedStringArray = DefChecks.combat_problems(
 		id, display_name, max_health, damage, attack_interval, attack_range, move_speed, crit_chance
 	)
+	problems.append_array(DefChecks.negative_problems(self, NOT_NEGATIVE))
 	if role == Role.HEALER and heal_power < 1:
 		problems.append("heal_power %d is below 1 for a HEALER" % heal_power)
 	if microskills.size() != 1:

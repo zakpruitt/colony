@@ -22,6 +22,7 @@ const LINE_MOST: int = 70
 @export var gold_kills: int
 ## The material ([MaterialDef]) it also pays, put into the works' store; &"" for none.
 @export var material: StringName = &""
+## How much of [member material] it pays: 1 or more with one, 0 without.
 @export var material_count: int = 0
 
 
@@ -49,6 +50,8 @@ func validate() -> PackedStringArray:
 		problems.append("gold_kills %d is below 0" % gold_kills)
 	if material != &"" and Content.material(material) == null:
 		problems.append("material: unknown material '%s'" % material)
-	if material == &"" and material_count != 0:
+	elif material != &"" and material_count < 1:
+		problems.append("%s: material_count %d of %s is below 1" % [id, material_count, material])
+	elif material == &"" and material_count != 0:
 		problems.append("material_count %d without a material" % material_count)
 	return problems
