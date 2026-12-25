@@ -52,7 +52,9 @@ that fails when what it guards is gone. It changes no number of the game.
     it asserts what holds on seeds 1 to 5, 6 to 10 and 11 to 15 alike on the unchanged code, at no more
     of the script's time than today.
 - **R5. The check is shorter for it.** The pull request gives each module's seconds from CI (spec 327
-  prints them) before and after, and the recorded seconds the shards are balanced by are those after.
+  prints them) before and after, and the recorded seconds the shards are balanced by are those after. The recorded seconds the tool
+  tests are shared out by (`tools/tests/godot/tool_times.json`) follow: a module removed loses its
+  line, a module whose runs changed is timed again.
 
 ## Interfaces
 
