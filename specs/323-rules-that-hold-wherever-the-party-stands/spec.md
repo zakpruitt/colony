@@ -56,7 +56,9 @@ content that has gone. Tidying duplicated rules (a later spec). `game/` but the 
 ## Paths
 
 `sim/`, `tools/godot/`, `game/ui/windows/trader/trade_words.gd`,
-`game/ui/windows/board/request_words.gd` (only words that say where gold is counted from), `tests/`,
+`game/ui/windows/board/request_words.gd` (only words that say where gold is counted from),
+`game/ui/windows/board_tab.gd` (only what decides when a note's gold is worded again: it follows what the
+gold follows), `tests/`,
 `docs/`, `specs/323-rules-that-hold-wherever-the-party-stands/`
 
 ## Open questions
