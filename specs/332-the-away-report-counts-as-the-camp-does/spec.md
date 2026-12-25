@@ -1,9 +1,9 @@
 # 332 — The away report counts as the Camp does
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** The Camp, plain to read
 - **Depends on:** 266, 318
-- **Pull request:** —
+- **Pull request:** [#332](https://github.com/zakpruitt/colony/pull/332)
 
 ## Intent
 
