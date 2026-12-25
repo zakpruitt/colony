@@ -151,6 +151,12 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   sheet is `HeroLooks.sheet_of`'s to choose (spec 236): `harness` fails `HEROES_DIR`, `SKINS_DIR`,
   `.skin_sheet(` or `sprites/heroes` elsewhere under `game/`. A sprite whose sheet or hat changed
   answers its reach from the one before until `SpriteBounds.measure_ahead` has measured the new.
+- **A goal about something new** goes in a small class `Goals` asks (`CampGoal`, `SkillGoals`), handing it a
+  `Goals.Goal`. A new `Goals.Kind` must have a picture in `GoalRow.SYMBOLS`, or its row fails as it is first
+  shown; a goal about a skill is `Kind.MICROSKILL`, told apart by `Goal.skill`. `Goals` reads again only when
+  something `_read_from_changed` sees has changed: add what the goal is worded from there. Every test that
+  counts on the exact goals showing meets a goal that nearly always applies (the next rank): put such a one in
+  the place of one that stood there.
 - **A hero's skill is chosen on its Hero page** (spec 313, `HeroSkillsTab`): a row of five slots
   (`HeroSkillRow`), a card for the one held, a line for what nobody going down holds. A click calls
   `Simulation.set_skill` and nothing else: every open window reads the change at its next `refresh`,
