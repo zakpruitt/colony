@@ -553,7 +553,7 @@ suite to CI.
 | Spec | Status | Depends on |
 |---|---|---|
 | 318 | [One row to find your way](318-one-row-to-find-your-way/spec.md) (tabs with pictures, no strip under the scene, the works' tiles as the Works tab's own row, one count of what waits; view only): in progress | 276, 278, 283, 284, 285, 286, 287 |
-| 319 | [The Heroes tab tells the truth](319-the-heroes-tab-tells-the-truth/spec.md) (two cards can celebrate at once, the scene and the card say the same haul, a swap offered only where it can happen; view only): in progress | 254, 264, 267, 276 |
+| 319 | [The Heroes tab tells the truth](319-the-heroes-tab-tells-the-truth/spec.md) (two cards can celebrate at once, the scene and the card say the same haul, a swap offered only where it can happen; view only): landed ([#320](https://github.com/zakpruitt/colony/pull/320)), provisional | 254, 264, 267, 276 |
 | 320 | [What the world leaves behind](320-what-the-world-leaves-behind/spec.md) (the defeat's word goes when the party stands, no look holds a freed node, a lost fight ends the landing, a death frame reads no sheet; view only): in progress | 010, 048, 076, 291, 298, 303, 307, 316 |
 | 321 | [The session holds](321-the-session-holds/spec.md) (a sleep during the catch-up bar is played, a sleep keeps the tally, the wheel raises nothing, one safe writer for settings; view only): in progress | 019, 045, 058, 293, 294, 302, 303 |
 | 322 | [Goals and news, trimmed](322-goals-and-news-trimmed/spec.md) (skill goals come last and ask only what can be answered, a rank told once, no empty rows in the away report; view only): in progress | 037, 042, 293, 305, 312, 315, 317 |

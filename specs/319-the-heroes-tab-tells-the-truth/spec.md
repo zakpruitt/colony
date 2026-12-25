@@ -1,9 +1,9 @@
 # 319 — The Heroes tab tells the truth
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** The Camp, plain to read
 - **Depends on:** 254, 264, 267, 276
-- **Pull request:** —
+- **Pull request:** [#320](https://github.com/zakpruitt/colony/pull/320)
 
 ## Intent
 
