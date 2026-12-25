@@ -1,9 +1,9 @@
 # 329 — Said one way
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** The Camp, plain to read
 - **Depends on:** 318, 323, 324
-- **Pull request:** —
+- **Pull request:** [#335](https://github.com/zakpruitt/colony/pull/335)
 
 ## Intent
 
