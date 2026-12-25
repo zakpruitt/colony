@@ -143,10 +143,11 @@ func risk_line(depth: int) -> String:
 	return ""
 
 
-## True for a stage the simulation takes as a target: [method Simulation.set_target_depth] takes
-## any stage from 1 on.
+## True for a stage that can be chosen as a target now: any from 1 on, but none during a journey,
+## when the simulation takes a target for the area the party is going to and the stages shown are
+## still those of the one it is leaving.
 func can_target(depth: int) -> bool:
-	return depth >= 1
+	return depth >= 1 and _simulation.expedition.state != Expedition.State.JOURNEYING
 
 
 ## The target as shown: the one asked for, though the simulation may not have applied it yet.
@@ -156,7 +157,7 @@ func shown_target() -> int:
 
 ## Asks the simulation for [param depth] as the target, as the HUD's - and + buttons do, and for
 ## a dangerous stage that is not already the target says so once in the journal's ticker. Returns
-## false (and does nothing) for a stage the simulation does not take as a target.
+## false (and does nothing) for a stage that cannot be chosen ([method can_target]).
 func ask(depth: int) -> bool:
 	if not can_target(depth):
 		return false

@@ -391,9 +391,9 @@ func _on_sim_event(event: SimEvent) -> void:
 		_flash_stats(event)
 
 
-## The tooltip of [param _hero]'s frame, the one place it is built: [code]Click for details[/code],
-## after the hero's statuses with their seconds left, [param statuses], when it has any.
-static func frame_tip(_hero: Hero, statuses: String = "") -> String:
+## The tooltip of a hero's frame, the one place it is built: [code]Click for details[/code], after
+## the hero's statuses with their seconds left, [param statuses], when it has any.
+static func frame_tip(statuses: String = "") -> String:
 	if statuses.is_empty():
 		return HeroFrameView.CLICK_TIP
 	return "%s. %s" % [statuses, HeroFrameView.CLICK_TIP]

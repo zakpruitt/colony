@@ -24,7 +24,7 @@ const BODIES: Array[Dictionary] = [
 		"name": "Hud.advance",
 		"script": "res://game/hud/hud.gd",
 		"head": "func advance(delta: float) -> void:",
-		"md5": "369209e1b4611d59a3bbefef40c85c66",
+		"md5": "39c516385c8a92e122c06ec5eb9c1786",
 	},
 ]
 
@@ -229,7 +229,6 @@ func hud_advance(hud: Hud, delta: float) -> void:
 		if frame != null:
 			frame.recovering = reviving
 			frame.recovery = recovery
-			frame.gold = simulation.party.gold
 			frame.fighter = battle.combatant(hero.id) if fighting and battle != null else null
 			frame.refresh(hero, delta)
 			if stalled:
