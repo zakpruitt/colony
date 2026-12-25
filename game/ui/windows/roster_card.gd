@@ -74,6 +74,8 @@ var title_label: Label
 var level_label: Label
 var mark_label: Label
 var swap_button: UiButton
+## Why the swap button is off; "" while it is on.
+var swap_tip: String = ""
 ## A benched hero's: the trip button ([constant SEND], [constant CALL_HOME] or [constant COLLECT];
 ## hidden on a card going down), the words of its trip in the level's place, and the button's tip.
 var trip_button: UiButton
@@ -357,12 +359,14 @@ func _fitted(shown: String) -> String:
 	return shown.replace(TRIP_BREAK, TRIP_BREAK.rstrip(" ") + "\n")
 
 
-## Words the swap button: [param words], off while [param off]. The card a swap starts from is
-## lit itself ([member lit]); its button only says [constant CANCEL].
-func show_swap(words: String, off: bool) -> void:
+## Words the swap button: [param words], off while there is a reason, [param why_off], which its
+## tip gives. The card a swap starts from is lit itself ([member lit]); its button only says
+## [constant CANCEL].
+func show_swap(words: String, why_off: String = "") -> void:
 	if swap_button.text != words:
 		swap_button.text = words
-	swap_button.disabled = off
+	swap_tip = why_off
+	swap_button.disabled = not why_off.is_empty()
 
 
 ## Words a waiting class's card from what its price still lacks ([param lacking], from

@@ -672,8 +672,7 @@ func _word_name(seat: int) -> void:
 			WindowText.set_text(names[seat], UiFormat.hours_minutes(left))
 			WindowText.set_colour(names[seat], UiColours.SOFT)
 		Gathering.State.BACK:
-			var haul: int = _simulation.gathering.haul_of(hero.id)
-			WindowText.set_text(names[seat], TripPanel.haul_text(_simulation, hero.id, haul))
+			WindowText.set_text(names[seat], TripTale.haul_text(_simulation, hero.id))
 			WindowText.set_colour(names[seat], UiColours.GOLD)
 		_:
 			WindowText.set_text(names[seat], hero.def().display_name)
@@ -692,10 +691,7 @@ func _tip_text(seat: int) -> String:
 			var left: String = UiFormat.hours_minutes(TripPanel.seconds_left(_simulation, id))
 			return "Gathering in %s. Back in %s." % [area, left]
 		Gathering.State.BACK:
-			var haul: int = _simulation.gathering.haul_of(id)
-			var back: String = (
-				"%s. Back with %s." % [AT_CAMP, TripPanel.haul_text(_simulation, id, haul)]
-			)
+			var back: String = "%s. %s." % [AT_CAMP, TripTale.back_text(_simulation, id)]
 			var tale: String = TripTale.of(_simulation, id)
 			return back if tale.is_empty() else "%s\n%s" % [back, tale]
 	return AT_CAMP

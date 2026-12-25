@@ -172,8 +172,8 @@ func burst(
 		running = Burst.new()
 		running.control = control
 		running.container = control.get_parent() as Container
-		if running.container != null:
-			running.container.sort_children.connect(_on_sorted.bind(running))
+		if running.container != null and not _bursts_in(running.container):
+			running.container.sort_children.connect(_on_sorted.bind(running.container))
 		_bursts.append(running)
 	running.time = 0.0
 	running.sparks_only = sparks_only
@@ -472,9 +472,18 @@ func _end(running: Burst) -> void:
 	running.swell = 1.0
 	if running.drawn != 1.0:
 		_draw_swollen(running)
-	if is_instance_valid(running.container):
-		running.container.sort_children.disconnect(_on_sorted.bind(running))
 	_bursts.erase(running)
+	if is_instance_valid(running.container) and not _bursts_in(running.container):
+		running.container.sort_children.disconnect(_on_sorted.bind(running.container))
+
+
+## True while a control of [param container] is bursting. One connection hears a container for
+## all of them: the engine takes a method bound twice for the same connection.
+func _bursts_in(container: Container) -> bool:
+	for running: Burst in _bursts:
+		if running.container == container:
+			return true
+	return false
 
 
 ## Draws [param running]'s control at its swell about its middle, by its canvas transform alone
@@ -491,11 +500,12 @@ func _draw_swollen(running: Burst) -> void:
 	swells_set += 1
 
 
-## Sets [param running]'s swell again after its container sorted its children, which puts the
-## control's transform back.
-func _on_sorted(running: Burst) -> void:
-	if running.swell != 1.0:
-		_draw_swollen(running)
+## Sets the swells in [param container] again after it sorted its children, which puts their
+## transforms back.
+func _on_sorted(container: Container) -> void:
+	for running: Burst in _bursts:
+		if running.container == container and running.swell != 1.0:
+			_draw_swollen(running)
 
 
 ## Drops every banner waiting and showing and ends every burst: the world is catching up.

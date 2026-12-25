@@ -49,12 +49,22 @@ static func find_name(find_id: StringName) -> String:
 	return def.display_name.to_lower() if def != null else ""
 
 
+## The haul hero [param hero_id] is back with, a windfall's extra counted in, as collecting
+## gives it ([method TripRules.collected]): [code]27 clay[/code].
+static func haul_text(simulation: Simulation, hero_id: int) -> String:
+	var gathering: Gathering = simulation.gathering
+	var count: int = TripRules.collected(
+		gathering.haul_of(hero_id), gathering.find_of(hero_id), gathering.find_amount_of(hero_id)
+	)
+	return TripPanel.haul_text(simulation, hero_id, count)
+
+
 ## What hero [param hero_id]'s card says once it is back: [code]Back with 18 clay[/code],
 ## [code]Back with 18 clay and a lost purse[/code], or, a windfall's extra in the count,
 ## [code]Back with 27 clay, a windfall[/code].
 static func back_text(simulation: Simulation, hero_id: int) -> String:
 	var find: StringName = simulation.gathering.find_of(hero_id)
-	var haul: String = TripPanel.haul_text(simulation, hero_id, _haul_back(simulation, hero_id))
+	var haul: String = haul_text(simulation, hero_id)
 	if find == &"":
 		return "Back with %s" % haul
 	if _kind(find) == FindDef.Kind.HAUL:
@@ -65,9 +75,7 @@ static func back_text(simulation: Simulation, hero_id: int) -> String:
 ## The tip of hero [param hero_id]'s Collect: its tale, then on its own line what collecting
 ## gives ([code]18 clay and 240 gold[/code]); only what it gives with no tale.
 static func collect_tip(simulation: Simulation, hero_id: int) -> String:
-	var gives: PackedStringArray = [
-		TripPanel.haul_text(simulation, hero_id, _haul_back(simulation, hero_id))
-	]
+	var gives: PackedStringArray = [haul_text(simulation, hero_id)]
 	var more: String = find_part(
 		simulation,
 		simulation.gathering.find_of(hero_id),
@@ -119,15 +127,6 @@ static func found_text(def: HeroClassDef, find_id: StringName, area_id: StringNa
 	return (
 		"%s found %s in %s."
 		% [UiFormat.capital(who(def)), find_name(find_id), ResourceIcon.in_sentence(area_id)]
-	)
-
-
-## The haul hero [param hero_id] is back with, a windfall's extra counted in, as collecting
-## gives it ([method TripRules.collected]).
-static func _haul_back(simulation: Simulation, hero_id: int) -> int:
-	var gathering: Gathering = simulation.gathering
-	return TripRules.collected(
-		gathering.haul_of(hero_id), gathering.find_of(hero_id), gathering.find_amount_of(hero_id)
 	)
 
 
