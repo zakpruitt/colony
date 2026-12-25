@@ -37,7 +37,8 @@ what it does.
   apart from them. In 18,000 frames of play the words were remade 6,749 times; the pull request gives
   the count after. Nothing on screen changes by this.
 - **R6. Nothing nothing reads, and comments that are so.** `HeroFrameView.gold`, written for every
-  hero every frame and never read, goes with its write. The comments that say the shop hides the stage
+  hero every frame and never read, goes with its write. `HeroWindows.frame_tip` loses the hero it takes
+  and ignores, with its caller in `hero_frame_view.gd` and the tests that call it (129, 136 to 139). The comments that say the shop hides the stage
   list (it is drawn over it) in `hud.gd`, `stage_list.gd` and `goals.gd`, and the skull's size in
   `stage_list.gd`, are corrected.
 
@@ -67,6 +68,7 @@ goals only when the game has stepped.
 
 `game/hud/hud.gd`, `game/hud/hud_frame.gd`, `game/hud/goals.gd`, `game/hud/depth_ladder.gd`,
 `game/ui/frame/stage_list.gd`, `game/ui/frame/countdown.gd`, `game/ui/frame/hero_frame_view.gd`,
+`game/ui/windows/hero_windows.gd` (only `frame_tip`),
 `tests/`, `docs/`, `specs/342-the-frame-says-where-the-party-is/`
 
 ## Open questions
