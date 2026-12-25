@@ -39,7 +39,7 @@ func validate() -> PackedStringArray:
 ## A find drawn by weight from [param rng], one number drawn; a MATERIAL find counts only when
 ## [param material_open] (a workshop is built). &"" when every weight is 0.
 static func draw(rng: SimRng, material_open: bool) -> StringName:
-	var weights: PackedFloat32Array = []
+	var weights: PackedInt32Array = []
 	for find_id: StringName in Content.find_ids():
 		weights.append(Content.find(find_id).weight_now(material_open))
 	var drawn: int = rng.weighted(weights)

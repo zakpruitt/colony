@@ -315,7 +315,7 @@ func test_r3_one_way_to_give_and_take() -> void:
 
 
 func test_r4_a_weighted_draw() -> void:
-	var weights: PackedFloat32Array = [0.0, 3.0, 0.0, 1.0]
+	var weights: PackedInt32Array = [0, 3, 0, 1]
 	var rng := SimRng.new(4)
 	var twin := SimRng.new(4)
 	var drawn: Array[int] = []
@@ -325,7 +325,7 @@ func test_r4_a_weighted_draw() -> void:
 		rolled.append(1 if twin.next_int(1, 4) <= 3 else 3)
 	assert_eq(drawn, rolled, "one number drawn a time, nothing of weight 0")
 	assert_true(drawn.has(1) and drawn.has(3), "both of the others")
-	assert_eq(rng.weighted([0.0, 0.0]), -1, "none when every weight is 0")
+	assert_eq(rng.weighted([0, 0]), -1, "none when every weight is 0")
 	assert_eq(rng.weighted([]), -1, "nor from nothing")
 	assert_eq(rng.next_int(0, 9999), twin.next_int(0, 9999), "and no number drawn for it")
 

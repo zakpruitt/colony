@@ -211,7 +211,7 @@ func _draw_offers(tick: int) -> void:
 
 
 static func _draw(rng: SimRng, choices: Array[StringName]) -> StringName:
-	var weights: PackedFloat32Array = []
+	var weights: PackedInt32Array = []
 	for id: StringName in choices:
 		weights.append(Content.trade(id).weight)
 	return choices[rng.weighted(weights)]

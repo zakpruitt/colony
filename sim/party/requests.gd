@@ -260,7 +260,7 @@ func _post(place: int, tick: int, told: Array[SimEvent]) -> Array[SimEvent]:
 		if _expedition.travel.is_beaten(area):
 			beaten.append(area)
 	var choices: Array[StringName] = []
-	var weights: PackedFloat32Array = []
+	var weights: PackedInt32Array = []
 	for id: StringName in Content.request_ids():
 		var def: RequestDef = Content.request(id)
 		if _ids.has(id):

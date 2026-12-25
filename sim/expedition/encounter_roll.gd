@@ -46,7 +46,7 @@ static func roll(
 		if area.monster_stages[i] <= stage:
 			appeared[area.monsters[i]] = true
 	var eligible: Array[MonsterDef] = []
-	var weights: PackedFloat32Array = []
+	var weights: PackedInt32Array = []
 	for id: StringName in Content.monster_ids():
 		var def: MonsterDef = Content.monster(id)
 		if appeared.has(id) and not def.guardian:
