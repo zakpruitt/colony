@@ -1,9 +1,9 @@
 # 343 — The frame, measured once
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 329
-- **Pull request:** —
+- **Pull request:** [#343](https://github.com/zakpruitt/colony/pull/343)
 
 ## Intent
 
