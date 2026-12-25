@@ -28,7 +28,8 @@ what it does.
 - **R3. "Here" is said where it is true.** `This stage is safe: a wipe comes back here.` shows only on
   the stage a wipe would come back to. On another it says `A wipe comes back to stage N.`, with the
   stage the simulation would return the party to. While the party is reviving the note is empty, as
-  on a journey, and not `Stable`.
+  on a journey, and not `Stable`. With Auto off the note keeps its own sentence (`Safe, and Auto is off…`),
+  which names no stage and says no "here".
 - **R4. A goal does not count down a push that is not coming.** While the party is on a journey or
   reviving, the `Reach …` goal shows neither `in 0:00` nor a full bar: it reads as it does when
   nothing is counting.
