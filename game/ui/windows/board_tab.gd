@@ -191,8 +191,8 @@ func pay_moved() -> void:
 
 
 ## True when what place [param place] shows has moved since it was worded: its request, how far
-## it is, what its gold follows (the open areas' safe stages, its area's mastery), or the minute
-## an empty place waits to.
+## it is, the area the party is in, what its gold follows (the open areas' safe stages, its area's
+## mastery), or the minute an empty place waits to.
 func _numbers_changed(place: int) -> bool:
 	var requests: Requests = _simulation.requests
 	var run: Expedition = _simulation.expedition
@@ -200,6 +200,7 @@ func _numbers_changed(place: int) -> bool:
 	seen.begin()
 	seen.see(requests.request_at(place))
 	seen.see(requests.progress_at(place))
+	seen.see(run.place)
 	# What its gold is worked out from, not the gold, which is asked only as the note is worded.
 	for area: StringName in Content.area_ids():
 		if run.travel.is_open(area):
@@ -223,7 +224,8 @@ func _word(place: int) -> void:
 		requests.area_at(place),
 		requests.progress_at(place),
 		requests.done_at(place),
-		requests.gold_at(place)
+		requests.gold_at(place),
+		_simulation.expedition.place
 	)
 
 

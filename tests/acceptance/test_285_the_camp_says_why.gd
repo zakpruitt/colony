@@ -161,10 +161,10 @@ func test_r4_a_workshop_says_its_queue_once() -> void:
 	shop.show_work(BEACON)
 	await _drawn_again(main)
 	var beacon: GreatWorkPanel = shop.works.great_work_panel(BEACON)
-	assert_string_ends_with(beacon.line.text, " more batches.")
+	assert_string_ends_with(beacon.line.text, " more batches. " + GreatWorkPanel.TRADER_LINE)
 	var tall: float = beacon.size.y
 	sim.works.restore_material(&"firebrick", 1_000)
 	await _drawn_again(main)
 	assert_true(beacon.stage_buttons[0].offers)
-	assert_eq(beacon.line.text, "", "its button says it")
+	assert_eq(beacon.line.text, GreatWorkPanel.TRADER_LINE, "its button says it")
 	assert_eq(beacon.size.y, tall, "and nothing moves")

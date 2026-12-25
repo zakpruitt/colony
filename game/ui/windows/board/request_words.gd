@@ -40,8 +40,11 @@ static func material_part(request: RequestDef) -> String:
 	return TradeWords.amount(request.material, request.material_count)
 
 
-## [param request]'s line, who asks and why, with [param area] named in it.
-static func line(request: RequestDef, area: StringName) -> String:
+## [param request]'s line, who asks and why, with [param area] named in it. With the party
+## [param here], in another area, the line says so: [code]The party is in Mossy Hollow.[/code]
+static func line(request: RequestDef, area: StringName, here: StringName = &"") -> String:
+	if area != &"" and here != &"" and here != area:
+		return "The party is in %s." % ResourceIcon.in_sentence(here)
 	return request.line.replace("{area}", ResourceIcon.in_sentence(area))
 
 

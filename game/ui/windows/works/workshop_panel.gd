@@ -408,13 +408,15 @@ func _word() -> bool:
 
 func _word_levels(level: int) -> void:
 	var can: bool = _simulation.works.can_build(id)
+	var saved: int = _saved(level)
 	for i: int in _prices.size():
 		_ticks[i].visible = i < level
 		var next: bool = i == level
 		_prices[i].visible = next
 		_prices[i].disabled = not (next and can)
 		_prices[i].offers = next and can
-		_prices[i].show_saved(_saved(level) if next else -1)
+		_prices[i].show_saved(saved if next else -1)
+		_prices[i].show_gold_lacking(next and saved >= 0)
 		level_buttons[i] = _prices[i] if next else null
 
 

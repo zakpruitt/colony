@@ -51,6 +51,13 @@ var made_label: Label
 
 var _simulation: Simulation
 var _def: WorkshopDef
+## Where each input comes from ([method source_of]), found once: a tooltip up asks for what a batch
+## needs every frame.
+var _sources: Dictionary[StringName, String] = {}
+## The words of [method _needs], and the input short and by how much that they were made for.
+var _needs_words: String = ""
+var _needs_input: StringName = &""
+var _needs_short: int = 0
 ## The parts only a workshop not built shows: the hairline and the row saying what its product is
 ## for; none when nothing asks for it.
 var _unbuilt: Array[Control] = []
@@ -61,6 +68,8 @@ var _rest: Control
 func _init(simulation: Simulation, def: WorkshopDef) -> void:
 	_simulation = simulation
 	_def = def
+	for input: StringName in def.inputs:
+		_sources[input] = source_of(input)
 	name = "Rows"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -174,6 +183,16 @@ static func uses(def: WorkshopDef) -> String:
 	if asking.size() < 2:
 		return "".join(asking)
 	return "%s and %s" % [", ".join(asking.slice(0, -1)), asking[-1]]
+
+
+## Where a batch's input [param input] comes from, inside a sentence: the workshop that makes it
+## ([code]the kiln[/code]), or the area it is found in ([code]Mossy Hollow[/code]).
+static func source_of(input: StringName) -> String:
+	for id: StringName in Content.workshop_ids():
+		var shop: WorkshopDef = Content.workshop(id)
+		if shop.output == input:
+			return "the %s" % shop.display_name.to_lower()
+	return ResourceIcon.in_sentence(Content.area_of_resource(input))
 
 
 ## Where what [param def] makes comes from: [code]Tonics come from the apothecary.[/code]
@@ -329,13 +348,20 @@ func _left_text(held: int) -> String:
 	return needs if not needs.is_empty() else NOTHING
 
 
-## The first input the party is short of for a batch: [code]needs 40 more clay[/code]; "" for none.
+## The first input the party is short of for a batch and where it comes from:
+## [code]needs 40 more clay, from the Claypits[/code]; "" for none. Worded again only when that
+## input or the amount short changes.
 func _needs() -> String:
 	for resource: StringName in _def.inputs:
 		var short: int = _def.inputs[resource] - _simulation.party.resource(resource)
 		if short > 0:
-			var word_for: String = ResourceIcon.named(resource, short)
-			return "needs %s more %s" % [UiFormat.group_thousands(short), word_for]
+			if resource != _needs_input or short != _needs_short:
+				_needs_input = resource
+				_needs_short = short
+				var amount: String = UiFormat.group_thousands(short)
+				var named: String = TradeWords.named(resource, short)
+				_needs_words = "needs %s more %s, from %s" % [amount, named, _sources[resource]]
+			return _needs_words
 	return ""
 
 

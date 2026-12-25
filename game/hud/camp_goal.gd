@@ -8,8 +8,9 @@ const HUNDRED: int = 100
 
 
 ## The goal to show now, or null when nothing is left to build or nothing can be built yet. One
-## that can be paid for comes first, then a workshop not built, then the largest share held;
-## among equals the first in the content's order, workshops before great works.
+## that can be paid for comes first, then a workshop not built, then a great work not begun, then
+## the rest; in each of the last two the largest share held. Among equals the first in the content's
+## order, workshops before great works.
 static func next(simulation: Simulation) -> Goals.Goal:
 	var best: StringName = &""
 	var most: float = -1.0
@@ -20,8 +21,8 @@ static func next(simulation: Simulation) -> Goals.Goal:
 		var rank: float = held
 		if held >= 1.0:
 			rank = 3.0
-		elif _built(simulation, id) == 0 and Content.workshop(id) != null:
-			rank = 2.0
+		elif _built(simulation, id) == 0:
+			rank = 2.0 if Content.workshop(id) != null else 1.0 + held
 		if rank > most:
 			most = rank
 			best = id
