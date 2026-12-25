@@ -104,7 +104,7 @@ func test_r1_a_recruits_price_is_its_button() -> void:
 		await _play_still(main)
 		assert_true(price.disabled, "short of gold: off")
 		assert_eq(price.saved, PriceButton.saved_pixels(150, 300, price.size.x), "half the bar")
-		assert_false(price.gold_lacking, "the number in the button's own colour")
+		assert_true(price.gold_lacking, "and its number says so")
 		sim.party.gold = 225
 		await _play_still(main)
 		assert_eq(price.saved, PriceButton.saved_pixels(225, 300, price.size.x), "and more")
@@ -235,10 +235,13 @@ func test_r3_nothing_promised_that_is_not_there() -> void:
 		)
 		assert_between(gap, 0.0, 4.0, "%s: right under it" % room)
 		assert_false(tab.waiting_heading.is_visible_in_tree(), "no heading")
-		assert_false(_words_shown_under(tab).contains("Ready to join"), "nor its words")
+		assert_false(_words_shown_under(tab).contains(RosterTab.WAITING_WORDS), "nor its words")
 		assert_false(_words_shown_under(tab).contains("Recruit"), "nor a word of recruiting")
-		# A class waits: both are true now.
+		# A class waits and can be paid for: both are true now.
+		var def: HeroClassDef = Content.hero_class(RANGER)
 		main.simulation.party.artifacts.append(RANGER)
+		main.simulation.party.gold = def.recruit_gold
+		main.simulation.party.set_resource(def.recruit_resource, def.recruit_resource_count)
 		await _play_still(main)
 		assert_eq(tab.empty_line.text, "No one at Camp. Recruit below.", "someone to recruit")
 		assert_true(tab.waiting_heading.is_visible_in_tree(), "under its heading")

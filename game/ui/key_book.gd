@@ -1,9 +1,9 @@
 class_name KeyBook
 extends RefCounted
 ## Every key the game answers to, in one table: its label, what it does, and when it applies.
-## The help's list of keys is built from it ([method entries]), text that names a key asks it for
-## the key's letter ([method label]), and every piece of input code asks [method pressed] whether
-## an event is a fresh press of its key.
+## The help's list of keys is built from it ([method help_entries]), text that names a key asks it
+## for the key's letter ([method label]), and every piece of input code asks [method pressed]
+## whether an event is a fresh press of its key.
 ##
 ## A window on the bar has its key in its [WindowEntry]; the table names the window where its
 ## line stands in the help, and a window entry the table does not name has its line at the end.
@@ -35,6 +35,8 @@ const ROWS: Array[Array] = [
 	[&"full_screen", "F11", "Full screen on or off", ""],
 	[&"clock", "F3", "Show the clock (for testing)", ""],
 ]
+## The actions of [constant ROWS] that are for testing the game, which the help does not list.
+const TESTING: Array[StringName] = [&"clock"]
 ## Key labels that are not a key's own name, and the keys each stands for: [code]+[/code] is
 ## also the [kbd]=[/kbd] key it shares, and both have a twin on the keypad.
 const ALIASES: Dictionary[String, Array] = {
@@ -70,6 +72,15 @@ static func entries() -> Array[Array]:
 		if not named.has(entry.id):
 			made.append([key_name(entry.key), entry.help_text()])
 	return made
+
+
+## [method entries] without the keys for testing ([constant TESTING]): what the help lists.
+static func help_entries() -> Array[Array]:
+	var hidden: Array[String] = []
+	for row: Array in ROWS:
+		if row[0] in TESTING:
+			hidden.append(row[1] as String)
+	return entries().filter(func(entry: Array) -> bool: return not hidden.has(entry[0]))
 
 
 ## True when [param event] is a fresh press of [param key]: pressed, not held down and repeating.

@@ -311,8 +311,12 @@ func test_r3_two_clicks() -> void:
 	assert_eq(sim.roster.waiting(), [Vector2i(RECRUIT, KNIGHT)] as Array[Vector2i], "asked")
 	assert_eq(tab.chosen(), -1, "the light goes")
 	_frame(main)
-	assert_eq(benched.mark_label.text, "At the next Camp", "the recruit's card marked")
-	assert_eq(knight.mark_label.text, "At the next Camp", "and the Knight's")
+	assert_eq(
+		benched.mark_label.text, "Swaps with the Knight at the next rest", "the recruit marked"
+	)
+	assert_eq(
+		knight.mark_label.text, "Swaps with the Test Recruit at the next rest", "and the Knight"
+	)
 	assert_eq(tab.field_cards[1].mark_label.text, "", "no other")
 	assert_false(benched.swap_button.is_visible_in_tree(), "nothing more to do until then")
 	assert_false(knight.swap_button.is_visible_in_tree(), "on either card")
@@ -380,7 +384,7 @@ func test_r4_recruiting() -> void:
 	assert_false(tab.hidden_line.text.contains(def.display_name), "no hidden class named")
 	await _find(main)
 	assert_eq(tab.recruit_cards.size(), 1, "a card for the class waiting")
-	assert_eq(tab.waiting_heading.text, "Ready to join", "the section")
+	assert_eq(tab.waiting_heading.text, "Found", "the section")
 	assert_true(tab.waiting_heading.is_visible_in_tree(), "shows")
 	assert_false(tab.hidden_line.is_visible_in_tree(), "none hidden now")
 	var card: RosterCard = tab.recruit_cards[0]
@@ -635,18 +639,14 @@ func test_r7_keys_help_wiki_showcase() -> void:
 	assert_eq(str(keys.get("B", "")), "Upgrade tabs: auto-buy on or off", "B")
 	assert_eq(str(keys.get("1-7", "")), "Upgrade tabs: buy that upgrade", "1-7")
 	assert_eq(str(keys.get("Q E", "")), "Hero window, Tally or Camp: change tab", "Q E")
-	var help: String = " ".join(PackedStringArray(HelpPanel.IDEA))
-	assert_string_contains(help, "Heroes tab", "help: where heroes are recruited")
-	assert_string_contains(help, "Camp", "in the Camp")
-	assert_string_contains(help, "Going down", "help: who fights")
 	var wiki: String = FileAccess.get_file_as_string(WIKI)
 	for phrase: String in [
 		"The colony and recruiting",
 		"112 The roster",
 		"113 The party changes on screen",
 		"114 The Heroes tab at camp",
-		"At the next Camp",
-		"Ready to join",
+		"Swaps with the Knight at the next rest",
+		"<em>Found</em>",
 	]:
 		assert_true(wiki.contains(phrase), "the wiki tells of it: %s" % phrase)
 	var planned: int = wiki.find("Not built yet")

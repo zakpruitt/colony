@@ -4,7 +4,7 @@ extends VBoxContainer
 ##
 ## Two groups of hero cards ([RosterCard]), [code]Going down[/code] (the four, in formation
 ## order) and [code]At Camp[/code] (the bench, by id), two cards to a row; then, while a class
-## whose artifact was found waits, [code]Ready to join[/code]: a row per class, as wide as the two
+## whose artifact was found waits, [code]Found[/code]: a row per class, as wide as the two
 ## columns above so every group ends on the same right edge; last, a line telling how many heroes
 ## are still out there, while any is.
 ## Each heading is bold [code]soft[/code] with an [code]edge[/code] hairline after it to the
@@ -19,18 +19,18 @@ extends VBoxContainer
 ## asks for nothing. A swap button is on only while someone of the other group is free to be
 ## chosen; off, its tip says why. Whom to choose is said in the other group's heading row, after its
 ## words ([member choosing_line]). A choice is dropped when its last one to choose is sent away. A
-## swap asked for marks both cards [code]At the next Camp[/code] until it is
+## swap asked for names the other hero on both cards ([constant RosterCard.SWAPS_WITH]) until it is
 ## made or dropped. A click on a hero's picture opens its window ([method HeroWindows.open_hero]).
 ##
-## A benched hero with no trip is sent gathering from its card's [code]Send[/code]: the card is lit,
-## its button turns to [code]Cancel[/code] and [member trip_panel] opens under the bench's cards; a
-## row's [code]Send[/code] there asks [method Gathering.send] and closes it, as [code]Cancel[/code],
-## [kbd]Esc[/kbd] and leaving the tab do asking nothing. It closes too when its hero is sent or
-## swapped from elsewhere ([CampRound]). One panel is open at a time, and none while a swap is
-## chosen (the Send buttons are off then). While it is open the [code]Going down[/code] group is
-## hidden, so the bench and the panel fit the page. A hero out is called home ([method
-## Gathering.call_home]) and one back collected ([method Gathering.collect]) from the same button; a
-## button pressed twice in one tick asks once.
+## A benched hero with no trip is sent gathering from its card's [code]Gather[/code]: the card is
+## lit, its button turns to [code]Cancel[/code] and [member trip_panel] opens under the bench's
+## cards; a row's [code]Send[/code] there asks [method Gathering.send] and closes it, as
+## [code]Cancel[/code], [kbd]Esc[/kbd] and leaving the tab do asking nothing. It closes too when
+## its hero is sent or swapped from elsewhere ([CampRound]). One panel is open at a time, and none
+## while a swap is chosen (the Gather buttons are off then). While it is open the [code]Going
+## down[/code] group is hidden, so the bench and the panel fit the page. A hero out is called home
+## ([method Gathering.call_home]) and one back collected ([method Gathering.collect]) from the same
+## button; a button pressed twice in one tick asks once.
 ##
 ## The cards are made again the moment the colony changes (a find, a recruit, a swap), in the
 ## frame the event is heard in, open or not; their words are brought up to date only while the
@@ -44,9 +44,9 @@ extends VBoxContainer
 
 const GOING_WORDS: String = "Going down"
 const BENCH_WORDS: String = "At Camp"
-const WAITING_WORDS: String = "Ready to join"
+const WAITING_WORDS: String = "Found"
 const EMPTY_WORDS: String = "No one at Camp."
-## The same while a class waits under it.
+## The same while a class under it can be paid for.
 const EMPTY_RECRUIT: String = "No one at Camp. Recruit below."
 ## Why a swap button is off, its tip: no one at camp could come down, no one going down could be
 ## replaced, or another card of its group is chosen.
@@ -103,7 +103,7 @@ var _going: GridContainer
 ## while the trip panel is open.
 var _going_parts: Array[Control] = []
 var _bench: GridContainer
-## The Ready to join heading's row, and the space over it or over the line of those out there.
+## The Found heading's row, and the space over it or over the line of those out there.
 var _waiting_line: Control
 var _waiting_space: Control
 ## The space over each heading but the first.
@@ -275,7 +275,6 @@ func _make_cards() -> void:
 		_waiting.add_child(card)
 		recruit_cards.append(card)
 	empty_line.visible = bench_cards.is_empty()
-	WindowText.set_text(empty_line, EMPTY_WORDS if recruit_cards.is_empty() else EMPTY_RECRUIT)
 	_bench.visible = not bench_cards.is_empty()
 	_waiting.visible = not recruit_cards.is_empty()
 	var unfound: int = _simulation.roster.still_hidden()
@@ -384,6 +383,7 @@ func _word() -> void:
 		card.show_recruit(
 			roster.lacks(card.class_id), roster.can_recruit(card.class_id), roster.recruit_level()
 		)
+	WindowText.set_text(empty_line, EMPTY_RECRUIT if recruitable(_simulation) > 0 else EMPTY_WORDS)
 	_show_choosing(lit)
 
 
@@ -434,7 +434,7 @@ func _see_trip(hero_id: int) -> void:
 func _show_hero(card: RosterCard, lit: RosterCard) -> void:
 	var hero: Hero = _simulation.party.hero(card.hero_id)
 	if hero != null:
-		card.show_hero(hero, _simulation.roster.swap_waits(hero.id))
+		card.show_hero(hero, _swaps_with(hero.id))
 	if card.benched:
 		_show_trip(card)
 	card.lit = card == lit or card.hero_id == _sending
@@ -447,6 +447,15 @@ func _show_hero(card: RosterCard, lit: RosterCard) -> void:
 		card.show_swap(RosterCard.CHOOSE)
 	else:
 		card.show_swap(resting, CHOOSING_FIRST)
+
+
+## The class of the hero that hero [param hero_id] waits to swap with, by name; "" for no swap.
+func _swaps_with(hero_id: int) -> String:
+	for asked: Vector2i in _simulation.roster.waiting():
+		if asked.x == hero_id or asked.y == hero_id:
+			var other: Hero = _simulation.party.hero(asked.y if asked.x == hero_id else asked.x)
+			return other.def().display_name
+	return ""
 
 
 ## Words bench [param card] for its hero's trip, and its button: [constant RosterCard.CANCEL]

@@ -557,7 +557,7 @@ func test_r7_nothing_is_cut() -> void:
 				tab.waiting_heading.get_global_rect().position.y
 				- tab.bench_cards[-1].get_global_rect().end.y
 			)
-			assert_eq(bench_gap, going_gap, "%s: no blank band before Ready to join" % what)
+			assert_eq(bench_gap, going_gap, "%s: no blank band before Found" % what)
 		# The window grows down to the bar's gap, never past it, on either tab.
 		var bar_top: float = main.ui.bar.rect_in(main.ui.room()).position.y
 		for page: ShopWindow.Page in [ShopWindow.Page.UPGRADES, ShopWindow.Page.HEROES]:

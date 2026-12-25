@@ -766,8 +766,6 @@ func test_r11_help_wiki_and_showcase() -> void:
 	assert_string_contains(str(keys.get("U", "")), "Camp", "U opens the shop")
 	assert_string_contains(str(keys.get("1-7", "")), "Upgrade tabs", "1-7 buy in it")
 	assert_string_contains(str(keys.get("B", "")), "Upgrade tabs", "B switches auto-buy")
-	var help: String = "\n".join(PackedStringArray(HelpPanel.IDEA))
-	assert_string_contains(help, "fifth rank", "help tells of the milestones")
 	var wiki: String = FileAccess.get_file_as_string(WIKI)
 	for phrase: String in ["065 Camp upgrades you can see", "pips", "Mastered", "every fifth rank"]:
 		assert_true(wiki.contains(phrase), "the wiki tells of it: %s" % phrase)

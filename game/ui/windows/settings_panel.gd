@@ -90,7 +90,7 @@ func _init() -> void:
 	_row("Full screen", [full_switch], &"full_screen")
 	whole_button = WindowText.button("WholeRoom", "Whole room")
 	whole_button.pressed.connect(_set_zoom.bind(1))
-	close_button = WindowText.button("CloseUp", "Close")
+	close_button = WindowText.button("CloseUp", "Near")
 	close_button.pressed.connect(_set_zoom.bind(2))
 	_row("Zoom", [whole_button, close_button], &"zoom")
 	back_button = WindowText.button("PutBack", "Put back")

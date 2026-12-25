@@ -5,10 +5,11 @@ extends Node
 ## node only decides what the goals say; [GoalsView] draws them on the sharp layer, under the place
 ## panel.
 ##
-## At an [method advance] after anything they are read from changed ([method _read_from_changed]:
-## never the simulation's tick alone) it reads the simulation and lists the first
-## [constant MOST] goals that apply, in this order: beating the next guardian (when its depth is
-## within [constant GUARDIAN_WITHIN] of the deepest depth and it has never been beaten), reaching
+## At an [method advance] after anything they are read from changed ([method _read_from_changed],
+## asked after a step or a command: a tick alone reads no goal again) it reads the simulation and
+## lists the first [constant MOST] goals that apply, in this order: beating the next guardian (when
+## its depth is within [constant GUARDIAN_WITHIN] of the deepest depth and it has never been
+## beaten), reaching
 ## the next depth, spending a hero's talent points, the microskill nearest to being learned (or,
 ## once the party has passed a gate on its stage for want of one a hero will learn, that one, with
 ## what it opens), training a hero (spending its paragon points), and buying an upgrade. The next
@@ -66,6 +67,9 @@ const TITLE: String = "Goals"
 ## adds none.
 static var built: int = 0
 
+## How many times it has looked at everything the goals are read from: only on a frame where the
+## first look found something moved.
+var readings: int = 0
 ## The windows on the UI layer (the orders open there) and the hero windows a goal opens; null
 ## without a UI layer. The [Hud] hands them on as the layer gives them.
 var windows: UiWindows
@@ -93,6 +97,8 @@ var _opens: Dictionary[StringName, String] = {}
 var _skills: SkillGoals
 ## What the goals were last read from: they are read again only when one of these changes.
 var _read_from: ShownValues = ShownValues.new()
+## What the first look of the last frame saw: the full reading is made only when one of these moves.
+var _first_look: ShownValues = ShownValues.new()
 ## The cheapest upgrade's price at the last read, or 0: the gold is seen only as paying it or not.
 var _cheapest: int = 0
 ## The seconds to the next push last asked for, and the tick they were asked on.
@@ -728,12 +734,50 @@ func _is_skill_gained(goal: Goal) -> bool:
 	return hero != null and hero.level >= goal.target and goal.key == _skill_key(hero)
 
 
-## True when anything the goals are read from has changed since they were last read: what the
-## simulation holds that a goal's words are made from, and what a command or a test changes
-## between ticks. The gold counts only as paying for the cheapest upgrade or not, the count to a
-## push by its whole real seconds, what the Camp builds next by the hundredth of its price held,
-## and a guardian by whether it still stands in its room.
+## The first look: true when the simulation has stepped, or something else moved, since the last
+## look. Taken every frame, so it works nothing out. What belongs here is a plain field that
+## something other than a step can change: the tracker's own state, what an event or the map's news
+## brought, and what a command or a hand edit sets at once. All else a goal is worded from moves
+## only with the tick, and belongs in [method _read_from_changed].
+func _may_have_changed() -> bool:
+	var e: Expedition = _simulation.expedition
+	_first_look.begin()
+	_first_look.see(_simulation.tick)
+	_first_look.see(_wanted)
+	_first_look.see(_opens.size())
+	_first_look.see(_skills.changes)
+	if _area_map != null and _area_map.news != null:
+		_first_look.see(_area_map.news.to_visit.size())
+		_first_look.see(_area_map.news.visited.size())
+	_first_look.see(e.target_depth)
+	_first_look.see(e.auto_push)
+	_first_look.see(e.guardian_order)
+	_first_look.see(e.depth)
+	_first_look.see(e.wariness.seconds_left(_simulation.tick))
+	_first_look.see(_simulation.party.gold)
+	for hero: Hero in _simulation.party.heroes:
+		_first_look.see(hero.skill)
+		_first_look.see(hero.xp)
+		_first_look.see(hero.talents_changed)
+	for id: StringName in Content.microskill_ids():
+		_first_look.see(_simulation.party.skills.practice(id))
+	for id: StringName in Content.workshop_ids():
+		_first_look.see(_simulation.works.level(id))
+	for id: StringName in Content.great_work_ids():
+		_first_look.see(_simulation.works.stage(id))
+	return _first_look.changed()
+
+
+## The full reading, made only on a frame [method _may_have_changed] says to: true when anything
+## the goals are read from has changed since they were last read, which is what the simulation
+## holds that a goal's words are made from, and what a command or a test changes between ticks. The
+## gold counts only as paying for the cheapest upgrade or not, the count to a push by its whole real
+## seconds, what the Camp builds next by the hundredth of its price held, and a guardian by whether
+## it still stands in its room.
 func _read_from_changed() -> bool:
+	if not _may_have_changed():
+		return false
+	readings += 1
 	var e: Expedition = _simulation.expedition
 	var gold: int = _simulation.party.gold
 	_read_from.begin()

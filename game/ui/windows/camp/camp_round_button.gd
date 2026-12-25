@@ -1,8 +1,9 @@
 class_name CampRoundButton
 extends Control
 ## The button that makes the camp's round ([CampRound]), at the right end of the Camp's row of tabs
-## whichever tab shows. It comes with the first hero or request it could collect. A button sizes
-## itself to its words as it enters the tree: its room is this holder's.
+## whichever tab shows. It shows only while there is something to collect or someone to send. Its
+## room is this holder's, always laid out, so the row stays put as it comes and goes, and it keeps
+## its size, which a button would take from its words as it enters the tree.
 
 ## UI pixels across: room for either of its words.
 const WIDE: float = 92.0
@@ -21,8 +22,8 @@ func _init() -> void:
 	name = "Round"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(WIDE, UiTheme.BUTTON_HEIGHT)
-	visible = false
 	button.name = "RoundButton"
+	button.visible = false
 	add_child(button)
 	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -39,12 +40,11 @@ func add_tips(tips: UiTip) -> void:
 
 ## Brings the button up to date with the simulation. Called every frame the Camp is open.
 func refresh() -> void:
-	var come: bool = not _simulation.party.bench.is_empty() or _simulation.requests.is_open()
-	if visible != come:
-		visible = come
 	var waiting: bool = trips.waiting() > 0
 	var words: String = trips.words()
 	if button.text != words:
 		button.text = words
 	button.offers = waiting
-	button.disabled = not waiting and words == CampRound.COLLECT
+	var does: bool = waiting or words == CampRound.AGAIN
+	if button.visible != does:
+		button.visible = does

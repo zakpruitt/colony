@@ -7,14 +7,15 @@ extends PanelContainer
 ## it opens the hero's window), its name in bold in its class's colour, under it
 ## [code]Level N[/code] in [code]soft[/code] with a swap button at the card's right, as wide
 ## whatever it says ([method show_swap]); the group's heading says where the hero is now. While a
-## swap of it waits, [code]At the next Camp[/code] takes the level's place and the button goes:
-## there is nothing more to do until then. It is lit (a 2-pixel [code]bone[/code] line along its
-## bottom) while it is the choice a swap starts from.
+## swap of it waits, whom it swaps with and when ([constant SWAPS_WITH]) takes the level's
+## place and the button goes: there is nothing more to do until then. It is lit (a 2-pixel
+## [code]bone[/code] line along its bottom) while it is the choice a swap starts from.
 ##
-## A benched hero's card has a trip button left of the swap ([method show_trip]): [code]Send[/code]
-## while the hero has no trip; while it is out the trip's words take the level's place in
-## [code]soft[/code] and the one button is [code]Call home[/code]; once it is back the words say
-## what it brought in the class's colour and the one button is [code]Collect[/code], offering.
+## A benched hero's card has a trip button left of the swap ([method show_trip]):
+## [code]Gather[/code] while the hero has no trip; while it is out the trip's words take the
+## level's place in [code]soft[/code] and the one button is [code]Call home[/code]; once it is back
+## the words say what it brought in the class's colour and the one button is [code]Collect[/code],
+## offering.
 ##
 ## A waiting class's card ([method for_recruit]) is a row across the tab: the portrait, the name
 ## in its class's colour, its trade (its microskills) in [code]soft[/code], the level it joins at
@@ -25,8 +26,8 @@ extends PanelContainer
 ## A left click on the card itself, not on its picture or a button.
 signal pressed
 
-## The card's words once a swap of its hero is asked for.
-const WAITING_WORDS: String = "At the next Camp"
+## The card's words once a swap of its hero is asked for, with the class of the other hero.
+const SWAPS_WITH: String = "Swaps with the %s at the next rest"
 ## The swap button's words: at rest on a card going down and on one at camp, on the card a swap
 ## starts from, and on the cards it can be made with.
 const SWAP_OUT: String = "Swap out"
@@ -34,7 +35,7 @@ const SWAP_IN: String = "Swap in"
 const CANCEL: String = "Cancel"
 const CHOOSE: String = "Choose"
 ## The trip button's words: no trip, out, back.
-const SEND: String = "Send"
+const GATHER: String = "Gather"
 const CALL_HOME: String = "Call home"
 const COLLECT: String = "Collect"
 ## Where a trip's words too long for one line break.
@@ -69,14 +70,14 @@ var picture_box: Control
 var picture: TextureButton
 ## The name in bold: the hero's class, or the waiting class's name.
 var title_label: Label
-## A hero's: its level, the mark that takes its place while a swap waits ([constant WAITING_WORDS]
+## A hero's: its level, the mark that takes its place while a swap waits ([constant SWAPS_WITH]
 ## or ""), and the swap button.
 var level_label: Label
 var mark_label: Label
 var swap_button: UiButton
 ## Why the swap button is off; "" while it is on.
 var swap_tip: String = ""
-## A benched hero's: the trip button ([constant SEND], [constant CALL_HOME] or [constant COLLECT];
+## A benched hero's: the trip button ([constant GATHER], [constant CALL_HOME] or [constant COLLECT];
 ## hidden on a card going down), the words of its trip in the level's place, and the button's tip.
 var trip_button: UiButton
 var trip_label: Label
@@ -148,7 +149,7 @@ static func for_hero(hero: Hero, at_camp: bool, width: float) -> RosterCard:
 	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	between.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	second.add_child(between)
-	made.trip_button = WindowText.button("Trip", SEND)
+	made.trip_button = WindowText.button("Trip", GATHER)
 	var trip: UiButton = made.trip_button
 	trip.ready.connect(func() -> void: trip.custom_minimum_size.x = trip_wide())
 	ButtonRoom.tighten(trip, SWAP_PAD_Y)
@@ -232,7 +233,7 @@ static func swap_wide() -> float:
 ## The width every trip button takes, whatever it says: its longest words'.
 static func trip_wide() -> float:
 	var widest: int = 0
-	for words: String in [SEND, CANCEL, CALL_HOME, COLLECT]:
+	for words: String in [GATHER, CANCEL, CALL_HOME, COLLECT]:
 		widest = maxi(widest, UiText.width(words, true))
 	return widest + 2 * (UiTheme.BUTTON_PAD_X + 1)
 
@@ -267,12 +268,13 @@ static func tip_text(hero: Hero) -> String:
 	return "Level %d. %d talent point%s unspent." % [hero.level, points, "" if points == 1 else "s"]
 
 
-## Words a hero's card for [param hero]: its name and level, and [param waiting] (a swap of it
-## asked for) as the mark in their place.
-func show_hero(hero: Hero, waiting: bool) -> void:
+## Words a hero's card for [param hero]: its name and level or, while a swap of it waits, the mark
+## in the level's place that names the other hero's class, [param swaps_with] ("" for no swap).
+func show_hero(hero: Hero, swaps_with: String) -> void:
+	var waiting: bool = not swaps_with.is_empty()
 	WindowText.set_text(title_label, HeroAbilitiesTab.title(hero))
 	WindowText.set_text(level_label, "Level %d" % hero.level)
-	WindowText.set_text(mark_label, WAITING_WORDS if waiting else "")
+	WindowText.set_text(mark_label, SWAPS_WITH % swaps_with if waiting else "")
 	_waiting = waiting
 	level_label.visible = not waiting
 	mark_label.visible = waiting
@@ -294,7 +296,7 @@ func show_trip(state: Gathering.State, shown: String, tip: String) -> void:
 	level_label.visible = none and not _waiting
 	swap_button.visible = none and not _waiting
 	trip_button.visible = benched and not _waiting
-	var words: String = SEND
+	var words: String = GATHER
 	if state == Gathering.State.OUT:
 		words = CALL_HOME
 	elif state == Gathering.State.BACK:
@@ -354,15 +356,15 @@ func show_recruit(lacking: Vector2i, can_pay: bool, level: int = 0) -> void:
 
 
 ## Shows the gold short of a waiting class's price ([param lacking], as [method show_recruit]):
-## alone, as the bar of what is held; beside a resource short too, in the amount itself. Draws
-## only on a change, so it can follow the purse every frame.
+## in the amount itself and, where nothing else is short, as the bar of what is held. Draws only on
+## a change, so it can follow the purse every frame.
 func show_gold(lacking: Vector2i) -> void:
 	var price: int = Content.hero_class(class_id).recruit_gold
 	var filled: int = -1
 	if lacking.x > 0 and lacking.y <= 0:
 		filled = PriceButton.saved_pixels(price - lacking.x, price, recruit_button.size.x)
 	recruit_button.show_saved(filled)
-	recruit_button.show_gold_lacking(lacking.x > 0 and lacking.y > 0)
+	recruit_button.show_gold_lacking(lacking.x > 0)
 
 
 func _gui_input(event: InputEvent) -> void:

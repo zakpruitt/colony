@@ -108,7 +108,8 @@ records of beaten guardians. Each is noted for Zak.
 `sim/expedition/`, `sim/labyrinth/labyrinth_level.gd`, `sim/party/roster.gd` and `sim/simulation.gd`
 (only what R4 needs), `game/world/quest_reveal.gd` and `game/world/quest_props.gd` (R1's view),
 `game/world/fallen_party.gd`, `game/world/camp_view.gd` and `game/world/roster_arrivals.gd` (R4's
-view), `tests/`, `tools/tests/`, `docs/`, `specs/351-the-expedition-keeps-its-promises/`
+view), `game/dev/showcase_moments.gd` (only its cut to the way on, which must not stop on a side
+path R2 now takes), `tests/`, `tools/tests/`, `docs/`, `specs/351-the-expedition-keeps-its-promises/`
 
 ## Open questions
 

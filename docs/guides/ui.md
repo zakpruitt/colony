@@ -3,7 +3,8 @@
 Read this before changing anything under `game/ui/` or `game/hud/`, a window, a key or a word on screen.
 
 - **A new key goes in the key table.** `KeyBook.ROWS` (`game/ui/key_book.gd`) holds every key the game answers
-  to (a bar window's key is its `WindowEntry`'s, in `WindowBook`); the help's list is `KeyBook.entries()`.
+  to (a bar window's key is its `WindowEntry`'s, in `WindowBook`); the help's list is `KeyBook.help_entries()`, which leaves
+  out the actions in `KeyBook.TESTING`.
   Spec 030's R3 test reads every `KEY_…` name in `game/` and fails on one the table does not cover (so do not
   name a constant `KEY_…`), and presses each listed key to see it do something. Input code asks
   `KeyBook.pressed(event, key)` (or `fresh_key`), never `key.echo` itself (the `harness` step fails on a
@@ -182,7 +183,9 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
 - **A goal about something new** goes in a small class `Goals` asks (`CampGoal`, `SkillGoals`), handing it a
   `Goals.Goal`. A new `Goals.Kind` must have a picture in `GoalRow.SYMBOLS`, or its row fails as it is first
   shown; a goal about a skill is `Kind.MICROSKILL`, told apart by `Goal.skill`. `Goals` reads again only when
-  something `_read_from_changed` sees has changed: add what the goal is worded from there. A
+  something `_read_from_changed` sees has changed: add what the goal is worded from there. That is asked
+  only after a step or when the first look (`_may_have_changed`) finds a plain field moved: what a command
+  or a test sets without a step goes in the first look too, and nothing worked out ever does. A
   goal that nearly always applies (the next rank) goes last, or it pushes off the list what the player can do
   now. While a goal celebrates nothing is read again (`Goals._run_celebrations`): what must follow a change
   then is seen in `_read_from_changed` too, never left to the celebration's frames.
