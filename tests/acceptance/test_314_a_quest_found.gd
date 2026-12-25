@@ -60,6 +60,7 @@ func _walk_up_to_sized(quest: StringName, size: QuestDef.Size, able: bool = true
 	for visit: int in 40000:
 		room.visit = visit
 		if held.quest_size(_room.x, _room.y) == size and held.quest_in(_room.x, _room.y) == quest:
+			_world.quest_props.scan([_room.x])  # that visit's own prop
 			return true
 	fail_test("no visit holds a %s of size %d" % [quest, size])
 	return false

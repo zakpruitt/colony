@@ -360,7 +360,7 @@ func test_r3_put_on_in_a_guardian_fight_its_reach_is_measured_ahead() -> void:
 	for hero: Hero in sim.party.heroes:
 		hero.gain_xp(Hero.xp_for_level(GUARDIAN_LEVEL) - hero.xp)
 		hero.health = hero.max_health()
-	var lair: LabyrinthChamber = sim.labyrinth.level(GUARDIAN_DEPTH).shaft_chamber()
+	var lair: LabyrinthChamber = FlatRooms.way_on(sim.labyrinth.level(GUARDIAN_DEPTH))
 	sim.set_auto_push(false)
 	sim.expedition.depth = GUARDIAN_DEPTH
 	sim.expedition.target_depth = GUARDIAN_DEPTH + 1

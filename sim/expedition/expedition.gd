@@ -117,6 +117,8 @@ var bench: BenchWork
 var mastery: AreaMastery
 var wariness: GuardianWariness = GuardianWariness.new()
 var last_wipe: LastWipe = LastWipe.new()
+## The camp made for a swap waiting.
+var swap_camp: SwapCamp = SwapCamp.new()
 ## The pets found, and the one going down: [member Simulation.pets].
 var pets: Pets = Pets.new()
 
@@ -211,6 +213,7 @@ func step(tick: int) -> void:
 			_areas.journey(self)
 	if state != State.FIGHTING and state != State.REVIVING and not _party.any_alive():
 		_wipe()
+	chambers.stood = PartyPlaces.room_held(self, chambers.stood)
 	_count_time()
 
 
@@ -343,6 +346,7 @@ func hash_parts() -> Array:
 	parts.append_array(_orders.hash_parts(self))
 	parts.append_array(wariness.hash_parts())
 	parts.append_array(bench.hash_parts())
+	parts.append_array(swap_camp.hash_parts(self))
 	parts.append_array(mastery.hash_parts())
 	return parts
 
@@ -352,10 +356,7 @@ func hash_parts() -> Array:
 
 func _apply_commands() -> void:
 	_orders.apply(self)
-	# A destination waits for the fight or quest to end and the party to stand.
-	var busy: bool = state == State.FIGHTING or state == State.REVIVING or state == State.WORKING
-	busy = busy or work.found().y >= 0
-	if _areas.pending_area != &"" and not busy:
+	if AreaTravel.leaves_now(self):
 		_areas.depart(self)
 	# While the party is down a command waits, so it wins over the fallback target on revival;
 	# on a side path it waits for the main course.
@@ -631,10 +632,12 @@ func _end_battle(won: bool, left: int = 0) -> void:
 	if won:
 		fill.cleared_tick = _tick
 		fill.monsters = []
+		var from: float = x
 		# The party gathers where its front hero stands.
 		x = level.course.distance_in(room.index, fought.combatant(_party.heroes[0].id).x)
 		_reset_trail()
-		if PartyOrders.needs_rest(_party.heroes, pace):
+		_side.fought_past(self, from)
+		if PartyOrders.needs_rest(_party.heroes, pace) or swap_camp.is_called(self):
 			_start_rest()
 		else:
 			state = State.TRAVELLING
@@ -661,6 +664,7 @@ func _end_battle(won: bool, left: int = 0) -> void:
 
 func _start_rest() -> void:
 	state = State.RESTING
+	swap_camp.pitch()
 	_rest_ticks = 0
 	_rest_start.clear()
 	for hero: Hero in _party.heroes:
@@ -670,7 +674,7 @@ func _start_rest() -> void:
 
 func _rest() -> void:
 	_rest_ticks += 1
-	if RestHealing.heal(self):
+	if RestHealing.heal(self) and swap_camp.is_over(_rest_ticks):
 		_emit(SimEvent.Kind.REST_ENDED)
 		state = State.TRAVELLING
 

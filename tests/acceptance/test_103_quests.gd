@@ -23,7 +23,7 @@ const OLD_SAVE: String = (
 	+ '"sharp_blades":0,"stout_armor":0},"version":13}'
 )
 ## The steps played from that save, and the hash they gave on the code before the rename.
-const OLD_SAVE_STEPS: int = 600
+const OLD_SAVE_STEPS: int = 700
 ## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
 ## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
 ## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
@@ -33,7 +33,8 @@ const OLD_SAVE_STEPS: int = 600
 ## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
 ## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
 ## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-const OLD_SAVE_HASH: int = 1692600871
+## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
+const OLD_SAVE_HASH: int = 2501038626
 ## The folders whose scripts and resources must not say "side quest", and the one line allowed to.
 const CHECKED_FOLDERS: Array[String] = ["res://sim", "res://game", "res://data"]
 const FORK_LABEL: String = '"sidequest/"'

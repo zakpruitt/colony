@@ -115,6 +115,21 @@ static func all_in(run: Expedition, room: LabyrinthChamber) -> bool:
 	return true
 
 
+## The chamber of its stage [param run]'s party stands in, as Vector2i(depth, index): the one its
+## anchor is in, or its side path leaves; with the anchor out, still [param was], the one it was in,
+## until its last hero is out too; index -1 for none.
+static func room_held(run: Expedition, was: Vector2i) -> Vector2i:
+	var level: LabyrinthLevel = run.labyrinth.level(run.depth)
+	var on_side: bool = run.side_path >= 0
+	var at: float = level.side_paths[run.side_path].at if on_side else run.x
+	var index: int = level.course.chamber_at(at)
+	if index < 0 and was.x == run.depth and was.y >= 0:
+		for rank: int in range(1, run._party.heroes.size()):
+			if level.course.chamber_at(_formation_distance(run, rank)) == was.y:
+				return was
+	return Vector2i(run.depth, index)
+
+
 ## Where hero [param hero_id], at place [param rank], lies if the party falls now: where it
 ## stands, or, on the way to another stage, on the floor the party left.
 static func fallen(run: Expedition, hero_id: int, rank: int) -> Vector2:

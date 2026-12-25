@@ -37,7 +37,10 @@ every other goal to act on ends in gold words and a `>`.
 
 ## Interfaces
 
-None.
+`GuardianWariness.ends_at_level() -> int`: the lowest level of the party that ends the wait, one
+over its lowest at the loss; `check` asks it too, so the rule is written once. The goal reads it
+and no private field. A read alone: no rule and no state hash changes, so no saved hash is recorded
+again.
 
 ## Acceptance
 
@@ -55,7 +58,8 @@ How long the party keeps away. The `Hold here` button. The defeat told in five p
 
 ## Paths
 
-`game/hud/goals.gd`, `game/hud/area_news.gd`, `game/ui/frame/goal_row.gd`, `tests/`, `docs/`,
+`game/hud/goals.gd`, `game/hud/area_news.gd`, `game/ui/frame/goal_row.gd`,
+`sim/expedition/guardian_wariness.gd` (the read in Interfaces only), `tests/`, `docs/`,
 `specs/365-goals-that-come-true/`
 
 ## Open questions

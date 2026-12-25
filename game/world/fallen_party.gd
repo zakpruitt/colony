@@ -131,7 +131,8 @@ func wiped(age: float) -> void:
 
 ## The party was revived [param age] game seconds ago. Returns true if the heroes rise, from where
 ## that age has them (the world must then leave the camera to [method aims_camera]); false if they
-## are simply back on their feet (no wipe was being told, or they would have stood already).
+## are simply back on their feet (no wipe was being told, or they would have stood already). A hero
+## who came in with the revival never lay there, and only stands at its place.
 func revived(age: float) -> bool:
 	_dying.clear()
 	_spots.clear()
@@ -145,8 +146,13 @@ func revived(age: float) -> bool:
 				sprite.revive()
 		return false
 	for hero: Hero in _world.simulation.party.heroes:
+		if _world.arrivals.is_new(hero.id):
+			continue
 		_standing[hero.id] = maxf(age, 0.0)
 		_tilt[hero.id] = 1.0
+	if _standing.is_empty():
+		_wipe_age = -1.0  # nobody is left to rise and end the story
+		return false
 	return true
 
 
@@ -184,11 +190,15 @@ func rise_at_camp(id: int) -> void:
 		rose_at_camp.emit(id)
 
 
-## Lets hero [param id] go at once, upright, with no rise: it is up already when it is seen.
+## Lets hero [param id] go at once, upright, with no rise: it is up already when it is seen. One no
+## longer going down is left lying as it is, to fade where it fell.
 func let_go(id: int, sprite: CharacterSprite) -> void:
 	_standing.erase(id)
 	_stand_spots.erase(id)
+	var lies: float = sprite.rotation
 	_forget(id, sprite)
+	if _world.simulation.party.bench.any(func(hero: Hero) -> bool: return hero.id == id):
+		sprite.rotation = lies
 
 
 ## Hero [param id] fell: one that was rising after a revive in the fight lies down

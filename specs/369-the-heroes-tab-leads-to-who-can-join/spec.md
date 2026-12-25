@@ -2,7 +2,7 @@
 
 - **Status:** provisional
 - **Milestone:** Read back and made plain
-- **Depends on:** 346, 356, 364
+- **Depends on:** 346, 351, 356, 364
 - **Pull request:** —
 
 ## Intent
@@ -24,8 +24,12 @@ in a tooltip, where a hero going down wears a gold tag on its frame.
 - **R3. A benched hero's points show on its card.** A hero at Camp with talent or paragon points to
   spend wears the gold tag a frame wears, with the same count; with none it wears nothing. The
   card's tooltip gives the level, and the points only when there are some.
-- **R4. The wiki agrees** where it describes the Heroes tab.
-- **R5. Nothing else moves.** The older tests of the Heroes tab pass, changed only where they pin
+- **R4. A swap says when it is made.** A card whose swap waits reads `Swaps with the Knight after
+  the next fight` where it read `at the next rest`: by spec 351 the party camps for a waiting swap
+  after its next won fight, and one is made too as a beaten party stands up or as the party sets
+  out for another area.
+- **R5. The wiki agrees** where it describes the Heroes tab.
+- **R6. Nothing else moves.** The older tests of the Heroes tab pass, changed only where they pin
   an order or a tooltip this spec changes; the pull request lists each.
 
 ## Interfaces
@@ -37,7 +41,7 @@ None.
 `tests/acceptance/test_369_the_heroes_tab_leads_to_who_can_join.gd`, each seen to fail first: R1
 two heroes found, the later one payable; R2 the payable card's rectangle inside the page's view at
 960x540 with an empty bench and with a full one; R3 a benched hero with points, with none, and the
-tooltip of each. Screenshots at three and at eight hours, at 960x540 and 1280x720, go in the
+tooltip of each; R4 the card's words while a swap waits. Screenshots at three and at eight hours, at 960x540 and 1280x720, go in the
 worktree's `.shots/` and the pull request names them (a reviewer's scenes and saves are in
 `C:/Users/pruit/Desktop/dev/colony/.shots/review_camp5/`).
 
