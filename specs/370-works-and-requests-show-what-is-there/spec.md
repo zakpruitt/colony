@@ -2,7 +2,7 @@
 
 - **Status:** provisional
 - **Milestone:** Read back and made plain
-- **Depends on:** 324, 341, 355
+- **Depends on:** 324, 341, 355, 368
 - **Pull request:** —
 
 ## Intent
@@ -26,13 +26,18 @@ batch can be paid for.
   its bar reads what is left: `25 more batches change how it looks`, and once every look is earned
   its tick alone. The lane shortens the words if they do not fit at 960x540, keeping their sense.
 - **R3. The trader takes no room before he can come.** Until a great work can be seen on the Works
-  tab, the Requests tab shows the board alone. From then on it is today's.
+  tab, the trader's part of the Requests tab is hidden, portrait and words both. From then on it is
+  today's. (The hairline the window draws between the board and the trader follows the trader's
+  part by spec 368, in the window's own file; this spec does not touch it.)
 - **R4. Request cards line up.** The bars and the pay of the cards on one row stand at the same
   height whether a card's words take one line or two.
 - **R5. A workshop nothing wants is not waiting.** When every great work that takes a workshop's
-  product is finished and no draught takes it, the workshop's tile reads `Done`, not `Idle`, and it
-  is not counted as waiting in the Camp's number, on the frame or on its tab. It can still be
-  opened and a batch still queued.
+  product is finished and no draught takes it, a built workshop that stands idle reads `Done`
+  where it read `Idle`: on its tile, on its own panel's row (which adds `nothing takes firebrick
+  now`, with the product's name) and in the camp picture's tooltip, all from the one place that
+  words a workshop's state. It is not counted as waiting in the Camp's number, on the frame, on
+  its tab or in the away report's idle workshops. It can still be opened and a batch still
+  queued, and one never built keeps `Build`.
 - **R6. The wiki agrees** where it describes these.
 - **R7. Nothing else moves.** The older tests of the Works tab, the trader and the board pass,
   changed only where they pin a word, a colour or a place this spec changes; the pull request lists
@@ -40,9 +45,10 @@ batch can be paid for.
 
 ## Interfaces
 
-None in `sim/`. Whether a product still has a use is asked of the simulation where it already
-answers (`Trader` refuses to offer a material with none); if that answer is private, the lane
-stops and says what read it needs.
+`Trader._has_use(thing)` becomes the public `Trader.has_use(thing)`: false for a material that only
+great works take, once every one that takes it is finished. The rename changes no rule and no
+state hash, so no saved hash is recorded again; `sim/party/trader.gd` changes by that name and its
+one caller alone.
 
 ## Acceptance
 
@@ -62,7 +68,8 @@ Glowcaps running out for the Apothecary once the party has moved on (a question 
 ## Paths
 
 `game/ui/windows/works/`, `game/ui/windows/trader/trader_tab.gd`, `game/ui/windows/board/`,
-`game/ui/windows/camp/camp_waits.gd`, `game/ui/windows/camp/camp_tile.gd`, `tests/`, `docs/`,
+`game/ui/windows/camp/camp_waits.gd`, `game/ui/windows/camp/camp_readings.gd`,
+`game/ui/windows/camp/camp_tile.gd`, `sim/party/trader.gd` (the rename in Interfaces only), `tests/`, `docs/`,
 `specs/370-works-and-requests-show-what-is-there/`
 
 ## Open questions

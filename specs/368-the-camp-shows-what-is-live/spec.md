@@ -34,9 +34,12 @@ tab the Camp opens on.
   shows the tab it would show today unless nothing on that tab can ever be bought again; then it
   shows the next tab along that still has something to buy. A click that asks for a tab, a row or a
   work still goes there.
-- **R5. The wiki agrees** where it describes the tabs and a mastered row, and its Camp pictures are
+- **R5. A line goes with what it divides.** The hairline the window draws between the board and
+  the trader on the Requests tab shows only while the trader's part is visible. (Spec 370 hides
+  that part until the trader can come; today it always shows, so nothing on screen changes yet.)
+- **R6. The wiki agrees** where it describes the tabs and a mastered row, and its Camp pictures are
   retaken if they show either.
-- **R6. Nothing else moves.** What a row costs and does, the foot and its Auto-buy switch, and the
+- **R7. Nothing else moves.** What a row costs and does, the foot and its Auto-buy switch, and the
   tabs' badges are today's. The older tests of the Camp's shelves and tabs pass, changed only where
   they pin a row's place or height this spec changes; the pull request lists each.
   `python tools/dev.py perf --seconds=60` is run twice before and after and the `shop` step is no
@@ -52,7 +55,7 @@ None in `sim/`.
 the three tabs before and after it opens; R2 the rectangles on all six tabs in both rooms, new and
 full; R3 the order and heights with none, two and all mastered, the rows for sale whole at 960x540,
 and a number key; R4 the tab shown with upgrades left, with all mastered, and when a tab is asked
-for. Screenshots of Buildings at 40 hours and of the tab row in a new game, at 960x540 and
+for; R5 the line with the trader's part shown and hidden by hand. Screenshots of Buildings at 40 hours and of the tab row in a new game, at 960x540 and
 1280x720, go in the worktree's `.shots/` and the pull request names them (saves of a late game are
 in `C:/Users/pruit/Desktop/dev/colony/.shots/review_late/`, of the first hours in
 `.shots/review_camp5/`).
