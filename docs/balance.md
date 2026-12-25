@@ -2568,4 +2568,7 @@ fight won gives beside the quests' pay. The whole of the 1350 minutes, all three
 | Every quest paying as a plain one | 0.207 | 0.131 |
 | Skill ranks paying nothing more | 0.202 | 0.120 |
 
-A party that wipes does so 8.2 times a real hour (seeds 4 to 6: 8.1), about as often in every area.
+The party wipes 8.2 times a real hour (seeds 4 to 6: 8.1), about as often in every area. That is a clock and not a
+measure of danger: a party beaten by a guardian is wary of it for 600 seconds (`Expedition.WARY_SECONDS`) and then
+tries again. With 300 it wipes 12.7 times an hour; with every ordinary monster striking three times as hard 8.2
+times, and six times as hard 8.7.

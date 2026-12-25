@@ -115,6 +115,9 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   Three seeds' dice alone move a mean by up to 13%, twelve seeds' by 5%. A number that grows with the stage
   (what a quest pays) moves with how deep the dice took the party: the pay of a quest differed by 16% between
   two sets of seeds, the same pay told in fights won by 1%.
+- **Wipes an hour are the guardian's clock, not danger.** Every ordinary monster striking three times as hard left
+  them where they were; a party wary for half as long after a loss wiped 54% oftener. To see that ordinary
+  fights got harder, read the early milestones.
 - **The kiln's hour comes in steps of two**, as the works player looks every two hours: a purse some hundreds of
   gold short at one look builds it at the next. Its band (7 to 12 hours on the mean) needs a run with
   `--recruit --rotate --gather --works` of 1,085 minutes on each seed. Change an area's monsters from the last
