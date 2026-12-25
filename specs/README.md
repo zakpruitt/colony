@@ -578,3 +578,4 @@ suite to CI.
 | 341 | [Pay in pictures](341-pay-in-pictures/spec.md) (a request's pay as coin and material with numbers, a trade's bar of what is held): in progress | 326, 329 |
 | 342 | [The frame says where the party is](342-the-frame-says-where-the-party-is/spec.md) (no target chosen for the wrong area during a journey, `Holding` names its reason, a wipe's return stage said truly, no `in 0:00` goal while travelling or reviving): in progress | 037, 039, 049, 206 |
 | 343 | [The frame, measured once](343-the-frame-measured-once/spec.md) (the ticker's line measured once, one lookup of the area at an index, dead code gone): in progress | 329 |
+| 344 | [A rule asked of its owner](344-a-rule-asked-of-its-owner/spec.md) (the map asks the mastery for its share, a talent rule without the class it ignores, the Tally keeps its labels): in progress | 325, 337 |
