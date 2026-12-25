@@ -629,7 +629,7 @@ func _pay_once(area_id: StringName, stage: int, rank: int) -> int:
 
 
 ## R5: an opened cache is passed for 600 seconds, whatever happens meanwhile, and opened again
-## after; a journey away and back finds it full.
+## after; a journey away and back finds it as it was (spec 323).
 func test_r5_an_open_cache_is_passed_until_it_refills() -> void:
 	var found: Vector2i = _find(1, true)
 	var index: int = found.y
@@ -701,7 +701,7 @@ func test_r5_an_open_cache_is_passed_until_it_refills() -> void:
 	assert_true(gate_opened, "through its gate, closed again")
 	var second: int = sim.tick
 
-	# A journey away and back finds every cache full.
+	# A journey away and back refills nothing.
 	var other: StringName = Content.area_ids()[1]
 	e.travel.open[other] = true
 	assert_false(SidePathRules.is_full(e, 1, index), "empty as the party leaves the area")
@@ -710,8 +710,7 @@ func test_r5_an_open_cache_is_passed_until_it_refills() -> void:
 	sim.set_destination(first, 1)
 	_events_until(sim, func() -> bool: return e.place == first, 3000)
 	assert_lt(sim.tick, second + refill, "it is back within 600 seconds")
-	for each: int in sim.labyrinth.level(1).side_paths.size():
-		assert_true(SidePathRules.is_full(e, 1, each), "a journey back finds cache %d full" % each)
+	assert_false(SidePathRules.is_full(e, 1, index), "a journey back finds it still empty")
 
 
 # --- R6 ------------------------------------------------------------------------

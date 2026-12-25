@@ -183,6 +183,7 @@ func _init(first_labyrinth: Labyrinth, party: Party, rng: SimRng) -> void:
 	work = QuestWork.new(self)
 	bench = BenchWork.new(self)
 	mastery = AreaMastery.new(self)
+	_side.enter(self)
 	# By Arrival's rule, so revival and loading agree with it.
 	_place(Arrival.column(_labyrinth, 1))
 

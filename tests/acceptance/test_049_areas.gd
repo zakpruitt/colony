@@ -517,8 +517,9 @@ func test_r6_guardians_open_areas() -> void:
 		assert_eq(opened[0].amount, Content.area_ids().find(&"claypits"), "the Claypits")
 	assert_true(sim.expedition.travel.is_open(&"claypits"), "open after")
 	assert_false(sim.expedition.travel.is_open(&"old_crypt"), "the Old Crypt is still closed")
-	# Beaten again (a new visit refills the chamber): no second event.
+	# Beaten again (its half an hour spent away): no second event.
 	_send(sim, &"claypits", 1)
+	run_ticks(sim, ticks_in(Expedition.GUARDIAN_RESPAWN_SECONDS))
 	_send(sim, &"mossy_hollow", 5)
 	raise_party(sim, STRONG_LEVEL)
 	before_guardian(sim, 5)
