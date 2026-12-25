@@ -835,7 +835,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   a place's request, progress, the open areas' safe stages, its area's mastery or empty minute, which `refresh` reads at most every `READ_EVERY`
   (0.1 s) while the tab shows; `gold_at` is called only as a note is
   worded. Every wording of a request is `RequestWords` (the note, the camp's board, the journal's
-  `REQUEST_DONE` and `REQUEST_PAID` lines). A material's icon is a part of `camp_board.png` named for
+  `REQUEST_DONE` and `REQUEST_PAID` lines); what a note pays is drawn, as a price's parts are
+  (`BoardNote.pay_gold`, `pay_count` and their pictures). A material's icon is a part of `camp_board.png` named for
   it, cut to its ink once (`BoardNote.material_icon`). A fresh `REQUEST_PAID` bursts its note through
   `UiMoment` and floats the gold from it; the journal glints the purse. `ShopWindow.board_waiting`
   (`Requests.waiting`) joins the Camp button's count and the Requests tab's marker; `AwayReplay` counts
@@ -1217,7 +1218,8 @@ loads on either with the same progress.
   `amount` what he gave). He adds a hash part, and `TraderSave` a `trader` key, only once known.
   On screen `ShopWindow`'s one listener hands his events to `TraderTab` (three `TradeCard`s, read at
   most four times a second while shown) and, open, to `CampTrader`, his figure in the scene;
-  `TradeWords` words him everywhere. `CampReadings.TRADER` is a tile of the frame's watch only, as
+  `TradeWords` words him everywhere. A card's bar and `29 / 90` say what is held of what he wants; counts
+  too long for the card are told short (`TradeCard.BAR_LEAST`). `CampReadings.TRADER` is a tile of the frame's watch only, as
   Gathering and the board are.
 - **The Works tab (specs 256, 266).** `WorksTab` (`game/ui/windows/works_tab.gd`) is the Camp's
   fifth tab, view only: its row of tiles (`CampStrip`) over the one panel they choose. What can be

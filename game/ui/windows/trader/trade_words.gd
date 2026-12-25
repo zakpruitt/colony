@@ -1,7 +1,8 @@
 class_name TradeWords
 extends RefCounted
-## How the screen tells the trader's trades ([TradeDef]): a thing's name after a count, its icon,
-## how long he stays, and the lines the journal and the away report write of him.
+## How the screen tells the trader's trades ([TradeDef]): a thing's name after a count, what is
+## held of it, its icon, how long he stays, and the lines the journal and the away report write
+## of him.
 
 const CAME: String = "A trader has come to the Camp."
 const LEFT: String = "The trader has taken to the road again."
@@ -14,6 +15,12 @@ static func amount(thing: StringName, count: int) -> String:
 	return "%s %s" % [UiFormat.group_thousands(count), named(thing, count)]
 
 
+## [method amount] with the count short, as the purse writes one: [code]3,637M gold[/code]; rounded
+## up with [param up], else down.
+static func amount_short(thing: StringName, count: int, up: bool) -> String:
+	return "%s %s" % [UiFormat.short_count(count, up), named(thing, count)]
+
+
 ## [param thing]'s name in a sentence after a count of [param count].
 static func named(thing: StringName, count: int) -> String:
 	if thing == TradeDef.GOLD:
@@ -24,6 +31,30 @@ static func named(thing: StringName, count: int) -> String:
 	if made == null:
 		return String(thing)
 	return made.display_name.to_lower() if count == 1 else made.plural
+
+
+## What the colony holds, [param has], of the [param asked] an offer wants: [code]29 / 90[/code];
+## [code]You have 29[/code] once it is [param taken].
+static func held(has: int, asked: int, taken: bool) -> String:
+	if taken:
+		return "You have %s" % UiFormat.group_thousands(has)
+	return "%s / %s" % [UiFormat.group_thousands(has), UiFormat.group_thousands(asked)]
+
+
+## [method held] of an offer not taken with both counts short: what is held rounded down, and what
+## is asked rounded up while it is not all held, so one a little short never reads as enough, nor
+## enough as short.
+static func held_short(has: int, asked: int) -> String:
+	return "%s / %s" % [UiFormat.short_count(has), UiFormat.short_count(asked, has < asked)]
+
+
+## The colour of a bar of [param thing]: the light of the area it is found in, as a request's bar
+## has its area's; [code]bone[/code] for gold and a material.
+static func light_of(thing: StringName) -> StringName:
+	for area: StringName in Content.area_ids():
+		if Content.area(area).resource == thing:
+			return StringName("%s_light" % area)
+	return UiColours.BONE
 
 
 static func icon(thing: StringName) -> Texture2D:

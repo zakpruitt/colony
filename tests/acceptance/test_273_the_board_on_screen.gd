@@ -164,7 +164,7 @@ func test_r2_a_note() -> void:
 	_says(going.count_label, "37 / 120", UiColours.BONE, "its numbers")
 	var gold: int = sim.requests.gold_at(0)
 	assert_gt(gold, 0, "setup: it pays")
-	assert_eq(going.pays.text, "Pays %s gold" % UiFormat.group_thousands(gold), "the pay")
+	assert_eq(going.pay_gold.text, UiFormat.group_thousands(gold), "the pay")
 	assert_false(going.pay_icon.is_visible_in_tree(), "no material: no icon")
 	assert_eq(going.button.text, "Skip", "its button")
 	assert_eq(
@@ -175,8 +175,8 @@ func test_r2_a_note() -> void:
 	# A request done, paying a material.
 	var done: BoardNote = board.notes[1]
 	var paid: int = sim.requests.gold_at(1)
-	var pays: String = "Pays %s gold and 3 tonics" % UiFormat.group_thousands(paid)
-	assert_eq(done.pays.text, pays, "the pay with its material")
+	assert_eq(done.pay_gold.text, UiFormat.group_thousands(paid), "the pay")
+	assert_eq(done.pay_count.text, "3", "with its material")
 	assert_true(done.pay_icon.is_visible_in_tree(), "the material's icon")
 	assert_not_null(done.pay_icon.texture, "an icon")
 	assert_true(done.done, "done")

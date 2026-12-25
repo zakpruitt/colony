@@ -18,18 +18,6 @@ func _asked(room: Vector2i = ROOM_LARGE) -> Main:
 	return main
 
 
-## Every label of [param card] that shows is whole inside it, and it is whole inside [param room].
-func _whole(card: Control, room: Rect2, what: String) -> void:
-	var at: Rect2 = card.get_global_rect()
-	assert_true(card.is_visible_in_tree(), "%s shows" % what)
-	assert_true(room.grow(0.5).encloses(at), "%s: %s in %s" % [what, at, room])
-	for part: Node in card.find_children("*", "Label", true, false):
-		var label := part as Label
-		if label.is_visible_in_tree() and not label.text.is_empty():
-			var words: Rect2 = label.get_global_rect()
-			assert_true(at.grow(0.5).encloses(words), "%s: '%s'" % [what, label.text])
-
-
 func test_r1_six_tabs() -> void:
 	assert_eq(CampTabs.NAMES.size(), 6)
 	assert_eq(CampTabs.NAMES[REQUESTS], "Requests")
