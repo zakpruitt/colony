@@ -78,7 +78,9 @@ func run(budget_usec: int) -> bool:
 					report.guardians_slain += 1
 					_deepest_guardian_depth = maxi(_deepest_guardian_depth, event.amount)
 				SimEvent.Kind.QUEST_DONE:
-					report.quests_done += 1
+					_count_quest(event)
+				SimEvent.Kind.SKILL_RANKED:
+					report.skill_ranks.append(Vector2i(event.target_id, event.amount))
 				SimEvent.Kind.QUEST_MISSED:
 					report.quests_missed += 1
 					var missed: int = _missed_by_skill.get(event.amount, 0)
@@ -154,6 +156,27 @@ func _update_report() -> void:
 		report.gates_sealed = _sealed_by_gate[sealed]
 	if is_done():
 		_note_waiting()
+
+
+## Counts the quest done that [param event] tells of, and keeps it as the best find when it is of a
+## larger size than the one kept, or of the same size and pays gold where that paid XP, or more.
+func _count_quest(event: SimEvent) -> void:
+	report.quests_done += 1
+	report.quests_fine += int(event.grade == QuestDef.Size.FINE)
+	report.quests_grand += int(event.grade == QuestDef.Size.GRAND)
+	var ids: Array[StringName] = Content.quest_ids()
+	if event.target_id < 0 or event.target_id >= ids.size():
+		return
+	var best: Vector3i = report.best_find
+	var worth: Array[int] = [event.grade, _in_gold(event.target_id), event.amount]
+	if best.x < 0 or worth > ([best.y, _in_gold(best.x), best.z] as Array[int]):
+		report.best_find = Vector3i(event.target_id, event.grade, event.amount)
+
+
+## 1 when the quest at [param place] in [method Content.quest_ids] pays gold, 0 when XP.
+static func _in_gold(place: int) -> int:
+	var quest: QuestDef = Content.quest(Content.quest_ids()[place])
+	return int(quest.reward == QuestDef.Reward.GOLD)
 
 
 ## Counts a batch made by the workshop whose place in [method Content.workshop_ids] is

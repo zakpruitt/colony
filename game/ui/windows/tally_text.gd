@@ -10,6 +10,8 @@ extends RefCounted
 ## before the first fight.
 const EMPTY_WORDS: Array[String] = ["No damage yet", "No healing yet", "No hits taken"]
 const NO_FIGHT: String = "No fight yet"
+## The sizes of a quest in words, in [enum QuestDef.Size] order.
+const SIZES: Array[String] = ["plain", "fine", "grand"]
 
 ## The whole of the caption's line, as [method fight_text] last said it; and the caption's
 ## box, which keeps it to its own pixels.
@@ -38,7 +40,7 @@ func _init(window: TallyWindow) -> void:
 
 ## The lines showing, top first: the fight's line (whole, as [method fight_text] says it, though
 ## the caption may show it cut), a line per hero as "<class> <number>
-## <share>%" ("Knight 1,234 45%"), then the quest lines ("Rogue: 4 quests"), then
+## <share>%" ("Knight 1,234 45%"), then [method quest_lines], then
 ## [method side_path_rows], then [method breakdown]. Empty while closed.
 func rows() -> Array[String]:
 	var lines: Array[String] = []
@@ -191,6 +193,44 @@ func fight_text() -> String:
 	return head + monsters_text(room) + tail
 
 
+## The quests of [param window]'s session, a line for each hero who has done any, by size once one
+## was more than plain ([code]Rogue: 4 quests (2 plain, 1 fine, 1 grand)[/code]); then, once the
+## party has practised any skill, each skill's rank ([code]Lockpicker: Adept[/code]). None in the
+## last fight's span.
+static func quest_lines(window: TallyWindow) -> Array[String]:
+	var lines: Array[String] = []
+	if window.spans.chosen() != Tally.Span.SESSION:
+		return lines
+	var party: Party = window._simulation.party
+	for hero: Hero in party.heroes:
+		var count: int = window.tally.quests(hero.id)
+		if count <= 0:
+			continue
+		var parts: PackedStringArray = []
+		for size: int in SIZES.size():
+			var of_size: int = window.tally.quests(hero.id, size)
+			if of_size > 0:
+				parts.append("%d %s" % [of_size, SIZES[size]])
+		var split: String = " (%s)" % ", ".join(parts)
+		if window.tally.quests(hero.id, QuestDef.Size.PLAIN) == count:
+			split = ""
+		var noun: String = "quest" if count == 1 else "quests"
+		lines.append("%s: %d %s%s" % [hero.def().display_name, count, noun, split])
+	if party.skills.any():
+		for id: StringName in Content.microskill_ids():
+			var rank: String = RankWords.name_of(party.skills.rank(id))
+			lines.append("%s: %s" % [Content.microskill(id).display_name, rank])
+	return lines
+
+
+## Shows [param lines] on [param labels], a line each, and hides the labels left over.
+static func show_lines(labels: Array[Label], lines: Array[String]) -> void:
+	for i: int in labels.size():
+		labels[i].visible = i < lines.size()
+		if i < lines.size():
+			labels[i].text = lines[i]
+
+
 ## The side paths' lines for the span chosen: none in the last fight's, or with nothing counted.
 func side_path_lines() -> Array[String]:
 	var lines: Array[String] = []
@@ -226,7 +266,7 @@ static func ability_names(amounts: Dictionary[String, int]) -> Array[String]:
 
 
 ## True when anything the rows show differs from the last look: the choices, the open hero, the
-## heroes and their numbers, their quests and the side paths.
+## heroes and their numbers, their quests, the skills' ranks and the side paths.
 func changed() -> bool:
 	var measure: Tally.Measure = _window.measures.chosen() as Tally.Measure
 	var span: Tally.Span = _window.spans.chosen() as Tally.Span
@@ -238,6 +278,10 @@ func changed() -> bool:
 		_rows_from.see(hero.id)
 		_rows_from.see(_window.tally.value(hero.id, measure, span))
 		_rows_from.see(_window.tally.quests(hero.id))
+	var skills: SkillRanks = _window._simulation.party.skills
+	_rows_from.see(skills.any())
+	for id: StringName in Content.microskill_ids():
+		_rows_from.see(skills.rank(id))
 	_rows_from.see(_window.tally.side_paths.changes)
 	_rows_from.see(_credited)
 	return _rows_from.changed()

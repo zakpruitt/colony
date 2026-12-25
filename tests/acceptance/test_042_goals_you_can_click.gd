@@ -74,6 +74,7 @@ func _microskill_situation() -> Hero:
 func _gold_situation() -> void:
 	for hero: Hero in _sim.party.heroes:
 		_level(hero, STRONG_LEVEL)
+	master_skills(_sim)  # spec 317: no goal for a next rank
 	_sim.party.gold = RICH
 	_situation(1, 1, 1)
 

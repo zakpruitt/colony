@@ -123,6 +123,19 @@ func test_quests_count_their_worker() -> void:
 	assert_eq(tally.quests(KNIGHT), 0)
 
 
+func test_quests_count_by_size() -> void:
+	var tally := Tally.new()
+	for size: QuestDef.Size in [QuestDef.Size.PLAIN, QuestDef.Size.GRAND, QuestDef.Size.GRAND]:
+		var done: SimEvent = _event(SimEvent.Kind.QUEST_DONE, ROGUE, 0, 15)
+		done.grade = size
+		tally.observe(done)
+	assert_eq(tally.quests(ROGUE), 3, "of every size")
+	assert_eq(tally.quests(ROGUE, QuestDef.Size.PLAIN), 1)
+	assert_eq(tally.quests(ROGUE, QuestDef.Size.FINE), 0)
+	assert_eq(tally.quests(ROGUE, QuestDef.Size.GRAND), 2)
+	assert_eq(tally.quests(KNIGHT, QuestDef.Size.GRAND), 0)
+
+
 func test_shares_sum_to_one() -> void:
 	var tally := Tally.new()
 	_feed(

@@ -380,8 +380,12 @@ func test_r4_side_quests_count() -> void:
 		if count > 0:
 			var noun: String = "quest" if count == 1 else "quests"
 			wanted.append("%s: %d %s" % [hero.def().display_name, count, noun])
-	var rows: Array[String] = tally.text.rows()
-	assert_eq(rows.slice(_sim.party.heroes.size() + 1), wanted, "a line per hero with any")
+	# Spec 317: a line may split them by size after its count, and the skills' ranks follow them.
+	var quests: Array[String] = []
+	for row: String in tally.text.rows().slice(_sim.party.heroes.size() + 1):
+		if row.contains(" quest"):
+			quests.append(row.get_slice(" (", 0))
+	assert_eq(quests, wanted, "a line per hero with any")
 	assert_lt(done.size(), _sim.party.heroes.size(), "some hero did none, and has no line")
 
 

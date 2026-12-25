@@ -8,7 +8,7 @@ extends WindowContent
 ## share over a class-coloured bar scaled to the largest ([TallyParts] makes the rows). Every
 ## joint leader wears a crown. While nothing is counted, a picture and a line stand for the rows
 ## and the caption ([method TallyText.empty_words]) unless a hero's line is open. Under them the
-## session span lists each hero's quests, then the side paths.
+## session span lists quests, the skills' ranks and side paths, and scrolls past its room.
 ##
 ## Clicking a hero's line opens its abilities under it, indented, each with a thin bar: the open
 ## tab's measure by what dealt or gave it ("Whirlwind 412", "Strikes 950"), largest first. A
@@ -103,6 +103,9 @@ var _eased: Array[EasedValue] = []
 var _goals: Array[float] = []
 ## The measure and span the numbers were last counted in: a change of either shows them at once.
 var _counted: Vector2i = Vector2i(-1, -1)
+## What the session has under the rows, which scrolls past the room above the button bar.
+var _scroll: ScrollContainer
+var _lists: VBoxContainer
 var _quest_labels: Array[Label] = []
 ## The side paths' lines: two for the session, then two for each area.
 var _side_labels: Array[Label] = []
@@ -340,11 +343,17 @@ func _build() -> void:
 	body.add_child(_empty)
 	for hero: Hero in _simulation.party.heroes:
 		_build_hero(hero)
-	for hero: Hero in _simulation.party.heroes:
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(_scroll)
+	_lists = VBoxContainer.new()
+	_lists.add_theme_constant_override(&"separation", 3)
+	_lists.minimum_size_changed.connect(_fit)
+	_scroll.add_child(_lists)
+	for i: int in _simulation.party.heroes.size() + Content.microskill_ids().size():
 		var line: Label = UiText.label("", UiColours.SOFT)
-		line.name = "Quests%d" % hero.id
-		line.visible = false
-		add_child(line)
+		line.name = "Quests%d" % i
+		_lists.add_child(line)
 		_quest_labels.append(line)
 	for i: int in 2 * (1 + Content.area_ids().size()):
 		# What was counted, then what it paid: the gain in gold.
@@ -352,8 +361,7 @@ func _build() -> void:
 		line.name = "SidePaths%d" % i
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.custom_minimum_size.x = WIDTH
-		line.visible = false
-		add_child(line)
+		_lists.add_child(line)
 		_side_labels.append(line)
 	_caption = UiText.label("", UiColours.SOFT)
 	_caption.name = "ByAbility"
@@ -500,27 +508,19 @@ func _refresh() -> void:
 		(hero_lines[i] as HeroLine).opened = heroes[i].id == _opened
 	_counted = counted
 	_show_empty(not _has_counts and not _bars_visible())
-	# The quests: the session's, a line for each hero who has done any.
-	var shown: int = 0
-	for hero: Hero in heroes:
-		var count: int = tally.quests(hero.id)
-		if count <= 0 or span != Tally.Span.SESSION or shown >= _quest_labels.size():
-			continue
-		var noun: String = "quest" if count == 1 else "quests"
-		_quest_labels[shown].text = "%s: %d %s" % [hero.def().display_name, count, noun]
-		shown += 1
-	for i: int in _quest_labels.size():
-		_quest_labels[i].visible = i < shown
+	TallyText.show_lines(_quest_labels, TallyText.quest_lines(self))
 	_side_from.begin()
 	_side_from.see(tally.side_paths.changes)
 	_side_from.see(span)
 	if _side_from.changed():
-		var side: Array[String] = text.side_path_lines()
-		for i: int in _side_labels.size():
-			_side_labels[i].visible = i < side.size()
-			if i < side.size():
-				_side_labels[i].text = side[i]
+		TallyText.show_lines(_side_labels, text.side_path_lines())
+	_scroll.visible = _quest_labels[0].visible or _side_labels[0].visible
 	_refresh_abilities()
+	_fit()
+
+
+func _fit() -> void:
+	_fit_scroll(_scroll, _lists.get_combined_minimum_size().y)
 
 
 ## Shows the open hero's abilities under its line for the open tab, or hides them.

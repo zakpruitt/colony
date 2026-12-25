@@ -13,7 +13,8 @@ extends RefCounted
 ## how much health its target had left, so a killing blow's overkill is counted in damage dealt and
 ## taken; the tally's tooltips say so.
 ## [constant SimEvent.Kind.ENCOUNTER_STARTED] begins a new
-## last fight; [constant SimEvent.Kind.QUEST_DONE] counts one quest for its worker. Counts are kept
+## last fight; [constant SimEvent.Kind.QUEST_DONE] counts one quest of its size for its worker.
+## Counts are kept
 ## by hero for the session, so a hero who leaves the four going down keeps them and shows them again
 ## when it comes back; [constant SimEvent.Kind.HERO_FIELDED] starts the hero who came in at 0 in
 ## the last fight.
@@ -39,7 +40,8 @@ var _amounts: Array[Array] = []
 ## Amounts by span, then measure (damage and healing only), then hero id, then
 ## [method AbilityCredit.key].
 var _by_ability: Array[Array] = []
-var _quests: Dictionary[int, int] = {}
+## Quests by hero id, then [enum QuestDef.Size].
+var _quests: Dictionary[int, Array] = {}
 var _fights: int = 0
 var _in_fight: bool = false
 
@@ -78,7 +80,8 @@ func observe(event: SimEvent) -> void:
 				_dealt(Measure.HEALING, event)
 		SimEvent.Kind.QUEST_DONE:
 			if _is_hero(event.source_id):
-				_quests[event.source_id] = _quests.get(event.source_id, 0) + 1
+				var by_size: Array = _quests.get_or_add(event.source_id, [0, 0, 0])
+				by_size[event.grade] += 1
 		SimEvent.Kind.HERO_FIELDED:
 			for measure: int in Measure.size():
 				_table(Span.LAST_FIGHT, measure).erase(event.source_id)
@@ -125,9 +128,15 @@ func by_ability(hero_id: int, measure: Measure, span: Span) -> Dictionary[String
 	return found
 
 
-## How many quests the hero with id [param hero_id] has done this session.
-func quests(hero_id: int) -> int:
-	return _quests.get(hero_id, 0)
+## How many quests the hero with id [param hero_id] has done this session, of
+## [param size] (a [enum QuestDef.Size]) or, below 0, of every size.
+func quests(hero_id: int, size: int = -1) -> int:
+	var by_size: Array = _quests.get(hero_id, [0, 0, 0])
+	var total: int = 0
+	for each: int in by_size.size():
+		var done: int = by_size[each]
+		total += done if size < 0 or size == each else 0
+	return total
 
 
 ## How many fights have begun this session.

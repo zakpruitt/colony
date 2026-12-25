@@ -344,7 +344,11 @@ that count. The bars use class colours and ease to their new lengths over 0.3 s.
 over 0.4 s. An ability's bar is a smaller one of the same colour. Click a hero's row to
 open its numbers by ability
 (<em>Skyfall 412</em>, <em>Strikes 950</em>, <em>Bleeding 88</em>). The
-Session view also counts gates and caches opened, and what the caches paid, by area. It counts only what
+Session view also counts each hero's <a href="loop.html#quests">quests</a>, split by size once one was more than plain
+(<em>Rogue: 4 quests (2 plain, 1 fine, 1 grand)</em>), names the rank of each of the five skills once the party has
+practised one (<em>Lockpicker: Adept</em>; the ranks 1 to 5 are Novice, Apprentice, Adept, Expert and Master), and
+counts gates and caches opened, and what the caches paid, by area. What does not fit above the button bar scrolls.
+The ranks are the party's as they stand; the rest counts only what
 happens while you watch, is never saved, and changes nothing.</p>
 
 <h3>Hero windows (click a frame, or <kbd>Tab</kbd>)</h3>
@@ -357,8 +361,10 @@ See <a href="heroes.html#window">the hero window</a> for all three tabs.</p>
 <p>After time away, a report opens in the middle of the screen, in front of every other window: how long
 the party was away and where it went, written over a picture of the four in the light of the area they are in;
 then the gold earned and each resource gathered, on plates whose counts climb from zero as the report opens; then
-the counts at the left and each hero's levels at the right, with the talent points not spent in gold under them: monsters slain, wipes (and how many of them ran out of time), guardians slain, quests done and missed, caches opened, the gate it passed most
-often, microskills learned and, with auto-buy on, upgrades bought, the heroes back from gathering and what
+the counts at the left and each hero's levels at the right, with the talent points not spent in gold under them: monsters slain, wipes (and how many of them ran out of time), guardians slain, quests done (and how many of them were fine or grand:
+<em>14 (2 fine, 1 grand)</em>), the best single find (<em>Best find: a grand Locked Chest, 4,120 gold</em>: the biggest size, then gold before
+XP, then the most of it; in gold when it was grand), quests missed, caches opened, the gate it passed most
+often, microskills learned, each rank a skill reached (<em>Lockpicker reached Adept</em>) and, with auto-buy on, upgrades bought, the heroes back from gathering and what
 they found (<a href="camp.html#tales-told">Tales told</a>), the kiln's batches fired, and last, in gold, what waits at camp (<a href="camp.html#waiting">Something
 waiting</a>), each with a <em>Show</em> button that opens the
 Camp at that thing. Its
@@ -371,11 +377,20 @@ party's lowest level against the level it is balanced for, 9 for the
 Slime King, 22 for the Clay Colossus, 30 for the Bone Lord, 45 for the Deep Maw, a level more for each later
 stage it holds; at that level with talent points not spent it counts those instead, <em>72 talent points to
 spend</em>, and a click opens the first hero with any), <em>Reach Mossy Hollow 6</em>, <em>Visit The
-Claypits</em> (a newly opened area), <em>Spend the Knight's talent points</em>, <em>Mage learns
+Claypits</em> (a newly opened area), <em>Spend the Knight's talent points</em>, <em>Nobody is a Trapspotter: 3 quests
+passed</em>, <em>Mage learns
 Runereader at level 4</em> (or the skill that opens a gate the party just passed), a hero's paragon points,
 <em>Buy an upgrade</em>, and the next thing to build at the Camp: <em>Build the Kiln</em>, <em>Kiln: Woodpile</em>,
 <em>The Beacon: Tower</em>. That one stands last with a line that fills as its price is saved; once it can be paid
-for it turns gold and moves up to stand right under the stage to reach. Each is a row that opens where it is done. A goal done flashes and turns gold with a
+for it turns gold and moves up to stand right under the stage to reach.</p>
+<p>Two of them are about the <a href="heroes.html#classes">skills</a>. When the party has passed three quests for want of one skill
+that no hero going down holds, a goal says so; a grand quest counts as three, so one is enough (its row then says <em>1 grand</em>).
+A click opens the Hero tab of the hero whose class's natural skill it is, or of the first hero when none of the four is a
+natural, where a click on the skill hands it over. The goal goes, and its count starts again, once a hero going down
+holds the skill; the count is not saved. And once all four have learned their skills, the one nearest its next rank takes the
+place of the skill to be learned: <em>Lockpicker: 3 more to Adept</em>, three more of
+<a href="heroes.html#classes">practice</a>, with a line that fills from the rank it has to the next.</p>
+<p>Each is a row that opens where it is done. A goal done flashes and turns gold with a
 tick and the journal gets a line; when it goes, the rows under it slide up. Goals give no reward: they are a signpost.</p>
 
 <h3>The stage list (<kbd>L</kbd>)</h3>
@@ -483,6 +498,7 @@ page are the game's real current sprites.</p>
     <li>206 The frame's left side</li>
     <li>207 The frame's right side</li>
     <li>302 A settings window</li>
+    <li>317 The news knows the quests</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><span></span><a href="loop.html">The loop &rarr;</a></nav>

@@ -119,6 +119,7 @@ static func rows(report: AwayReport, party: Party) -> Array[Row]:
 		spend.tone = UiColours.GOLD
 		made.append(spend)
 	_learned_rows(report, party, made)
+	_rank_rows(report, made)
 	for area: StringName in Content.area_ids():
 		if report.mastery_ranks.has(area):
 			made.append(Row.new(Journal.mastery_line(area, report.mastery_ranks[area]), ""))
@@ -212,7 +213,8 @@ static func _waiting(label: String, thing: StringName) -> Row:
 	return row
 
 
-## Guardians slain, quests done and missed, and the microskill the misses needed most;
+## Guardians slain, quests done with how many were fine and grand and the best of them, quests
+## missed, and the microskill the misses needed most;
 ## then the caches opened and the kind of gate passed most often for want of a microskill.
 static func _quest_rows(report: AwayReport, made: Array[Row]) -> void:
 	if report.guardians_slain > 0:
@@ -224,7 +226,16 @@ static func _quest_rows(report: AwayReport, made: Array[Row]) -> void:
 		)
 		made.append(Row.new("Furthest guardian", deepest))
 	if report.quests_done > 0:
-		made.append(Row.new("Quests done", UiFormat.group_thousands(report.quests_done)))
+		var done: String = UiFormat.group_thousands(report.quests_done)
+		var bigger: PackedStringArray = []
+		if report.quests_fine > 0:
+			bigger.append("%s fine" % UiFormat.group_thousands(report.quests_fine))
+		if report.quests_grand > 0:
+			bigger.append("%s grand" % UiFormat.group_thousands(report.quests_grand))
+		if not bigger.is_empty():
+			done += " (%s)" % ", ".join(bigger)
+		made.append(Row.new("Quests done", done))
+		_best_find_row(report, made)
 	if report.quests_missed > 0:
 		made.append(Row.new("Quests missed", UiFormat.group_thousands(report.quests_missed)))
 		if report.most_needed_microskill != &"":
@@ -235,6 +246,30 @@ static func _quest_rows(report: AwayReport, made: Array[Row]) -> void:
 	var gate: GateDef = Content.gate(report.most_sealed_gate)
 	if gate != null and report.gates_sealed > 0:
 		made.append(Row.new(SidePathWords.passed(gate, report.gates_sealed), ""))
+
+
+## The best single quest done: [code]Best find: a grand Locked Chest, 4,120 gold[/code], in gold
+## when it was a grand one.
+static func _best_find_row(report: AwayReport, made: Array[Row]) -> void:
+	var ids: Array[StringName] = Content.quest_ids()
+	var best: Vector3i = report.best_find
+	if best.x < 0 or best.x >= ids.size():
+		return
+	var quest: QuestDef = Content.quest(ids[best.x])
+	var found: String = UiFormat.with_article(Journal.sized(quest.display_name, best.y))
+	var paid: String = "gold" if quest.reward == QuestDef.Reward.GOLD else "XP each"
+	var row := Row.new("Best find: %s, %s %s" % [found, UiFormat.group_thousands(best.z), paid], "")
+	if best.y == QuestDef.Size.GRAND:
+		row.tone = UiColours.GOLD
+	made.append(row)
+
+
+## A row for each rank a skill reached: [code]Lockpicker reached Adept[/code].
+static func _rank_rows(report: AwayReport, made: Array[Row]) -> void:
+	var ids: Array[StringName] = Content.microskill_ids()
+	for ranked: Vector2i in report.skill_ranks:
+		if ranked.x >= 0 and ranked.x < ids.size():
+			made.append(Row.new(SkillGoals.reached(ids[ranked.x], ranked.y), ""))
 
 
 ## A gold row for each pet found: [code]Found Wick, dropped by a Wraith[/code].

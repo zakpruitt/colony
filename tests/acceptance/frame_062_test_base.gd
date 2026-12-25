@@ -45,6 +45,7 @@ func _situation(main: Main, depth: int, deepest: int, stable: int) -> void:
 func _gold_situation(main: Main) -> void:
 	for hero: Hero in main.simulation.party.heroes:
 		_level(hero, GOAL_LEVEL, true)
+	HudFixture.master_skills(main.simulation)  # spec 317: no goal for a next rank
 	main.simulation.party.gold = RICH
 	_situation(main, 1, 1, 1)
 
