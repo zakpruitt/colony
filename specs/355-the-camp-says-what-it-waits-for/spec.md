@@ -32,7 +32,7 @@ never that beginning one is what brings the trader; only the Requests tab says t
   note names, its line of story is replaced by `The party is in the Old Crypt.` (the area it is
   in); the story returns when the party does. A note that names no area reads as today.
 - **R4. A great work's panel says what beginning one brings.** While no great work is begun, each
-  great work's panel says `A trader comes to Camp once a great work is begun.` where its line
+  great work's panel says `A trader comes to the Camp once a great work is begun.` where its line
   about batches stands, after that line when both show.
 - **R5. Missing gold is bright on a workshop's price too.** A workshop's level price that is off
   for want of gold draws the gold's number in the lacking colour, as an upgrade's does
