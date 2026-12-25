@@ -130,6 +130,11 @@ places.
   a list of 49,488 particles. A big `Orphans` number in the output is the sign; two
   `await get_tree().process_frame` at the top of `after_each` (then `super()`) are the cure.
 
+**A replay of a minute or two away can end in its first frame.** `Main` replays 90 ms of real time a frame, some 1,300
+ticks of a young party (about 90 seconds away). Give a test that asserts `is_catching_up()` after a frame ten minutes
+or more, and wait for the end only while `is_catching_up()` holds: `wait_until` looks at the next physics frame at the
+soonest, and by then the driver has played a frame live, a dozen ticks in which a fight can end.
+
 Do not wait on the wall clock (`create_timer`, `wait_seconds`): give the thing its seconds
 (`advance(delta)`, `UiBar.tick`). An awaited real frame costs 7 ms headless (a Godot that cannot draw
 sleeps 6.9 ms in each), so await the two frames a `_draw` needs, not a hundred. A test over 5 seconds
