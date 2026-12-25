@@ -121,11 +121,11 @@ func test_r2_a_price_is_a_price() -> void:
 				assert_eq(button.disabled, short, "%s: off while short" % what)
 				assert_eq(button.offers, not short, "%s: gold once it can be paid" % what)
 				var ink: Color = bone if short else UiColours.colour(UiColours.GOLD)
-				assert_eq(button.ink_drawn, ink, "%s: its tone" % what)
-				assert_eq(button.tint_drawn, Color.WHITE, "%s: its picture whole" % what)
-				assert_true(button.icon_drawn.has_area(), "%s: the tonic's picture" % what)
+				assert_eq(button.part.ink_drawn, ink, "%s: its tone" % what)
+				assert_eq(button.part.tint_drawn, Color.WHITE, "%s: its picture whole" % what)
+				assert_true(button.part.picture_drawn.has_area(), "%s: the tonic's picture" % what)
 				assert_true(
-					Rect2(Vector2.ZERO, button.size).grow(-1.0).encloses(button.icon_drawn),
+					Rect2(Vector2.ZERO, button.size).grow(-1.0).encloses(button.part.picture_drawn),
 					"%s: inside" % what
 				)
 				tips.point_at(button.get_global_rect().get_center())

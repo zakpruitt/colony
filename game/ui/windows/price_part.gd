@@ -1,8 +1,9 @@
 class_name PricePart
 extends RefCounted
-## One resource of an upgrade's price as its buy button ([PriceButton]) shows it: which, whether
-## the party holds enough of it, and the number beside its icon. Held or paid for by the swap it
-## says the amount asked ([code]8[/code]); lacking, what is held of it ([code]3/8[/code]).
+## One resource or material of a price as a button shows it ([PriceButton], a draught's
+## [DraughtsPanel.PourButton]): which, whether enough of it is held, and the number beside its
+## picture. Held or paid for by the swap it says the amount asked ([code]8[/code]); lacking, what
+## is held of it ([code]3/8[/code]). Every button draws one through [method paint].
 
 ## HELD: the party has enough. COVERED: it has not, but the Trade Post's swap pays the rest.
 ## LACKING: it has not, and nothing does.
@@ -12,12 +13,23 @@ enum State { HELD, COVERED, LACKING }
 ## thousands and tenths ("1.2k").
 const THOUSANDS_FROM: int = 10_000
 const TENTHS_FROM: int = 1000
+## UI pixels from the picture to the number.
+const ICON_GAP: int = 3
 
 var id: StringName
 var state: State
 var words: String
 ## The UI pixels [member words] ink.
 var words_wide: float
+## Its picture; null for none.
+var picture: Texture2D
+## The UI pixels the picture and the number take, side by side.
+var wide: float
+## What the last [method paint] gave it: its number's colour, and its picture's tint and place.
+## Tests read them.
+var ink_drawn: Color
+var tint_drawn: Color
+var picture_drawn: Rect2 = Rect2()
 
 
 func _init(resource: StringName, stands: State, held: int, asked: int) -> void:
@@ -27,6 +39,25 @@ func _init(resource: StringName, stands: State, held: int, asked: int) -> void:
 	if state == State.LACKING:
 		words = "%s/%s" % [short(held, false), words]
 	words_wide = UiText.width(words) - UiText.SPACING
+	picture = TradeWords.icon(id)
+	wide = (picture.get_width() if picture != null else 0) + ICON_GAP + words_wide
+
+
+## Draws the picture and then the number on [param on], the number's baseline at
+## [param base]'s and the picture standing on it. Held, it is in [param own], the button's own
+## colour, its picture dim when the button is [param off]; lacking or covered, [code]bone[/code]
+## with the picture whole.
+func paint(on: CanvasItem, base: Vector2, own: Color, off: bool) -> void:
+	var held: bool = state == State.HELD
+	ink_drawn = own if held else UiColours.colour(UiColours.BONE)
+	tint_drawn = UiButton.ICON_OFF if held and off else Color.WHITE
+	picture_drawn = Rect2()
+	if picture != null:
+		var drawn: Vector2 = picture.get_size()
+		picture_drawn = Rect2(base - Vector2(0, drawn.y), drawn)
+		on.draw_texture_rect(picture, picture_drawn, false, tint_drawn)
+	var at := Vector2(base.x + wide - words_wide, base.y)
+	on.draw_string(UiText.font(), at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, ink_drawn)
 
 
 ## The resources of a price of [param needed] of [param def]'s own resource, or of every one, in

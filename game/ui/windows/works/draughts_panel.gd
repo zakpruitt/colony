@@ -79,19 +79,14 @@ var _roll: float = 0.0
 var _roll_from: String = ""
 
 
-## A draught's button: its price as the Camp's other prices are drawn ([PriceButton]), the
-## material's picture and the number of its [PricePart] centred as one, or its text alone while it
-## has any. A price held is in the button's own colour; one lacking is [code]bone[/code].
+## A draught's button: its price ([PricePart]) alone in its middle, or its text while it has any.
+## A [PriceButton] is laid out round its gold: a coin before its text, its parts on lines under it.
 class PourButton:
 	extends UiButton
 
 	var part: PricePart
-	## What the last draw gave the price: its number and colour, its picture's place and tint; ""
-	## and no area while the text shows. Tests read them.
+	## The number the last draw showed; "" while the text shows. Tests read it.
 	var words_drawn: String = ""
-	var ink_drawn: Color
-	var icon_drawn: Rect2 = Rect2()
-	var tint_drawn: Color
 
 	## Shows [param asked]. Draws again only on a change.
 	func show_price(asked: PricePart) -> void:
@@ -103,27 +98,11 @@ class PourButton:
 	func _draw() -> void:
 		super._draw()
 		words_drawn = ""
-		icon_drawn = Rect2()
 		if part == null or not text.is_empty():
 			return
-		var held: bool = part.state == PricePart.State.HELD
-		ink_drawn = text_drawn if held else UiColours.colour(UiColours.BONE)
-		tint_drawn = ICON_OFF if held and disabled else Color.WHITE
-		var picture: Texture2D = TradeWords.icon(part.id)
-		var pictured: Vector2 = picture.get_size() if picture != null else Vector2.ZERO
-		var wide: float = pictured.x + PriceButton.ICON_GAP + part.words_wide
-		# The picture stands on the number's baseline.
-		var base := Vector2(
-			floorf((size.x - wide) / 2.0),
-			floorf((size.y - UiText.LINE_HEIGHT) / 2.0) + UiText.ASCENT + sunk_drawn
-		)
-		if picture != null:
-			icon_drawn = Rect2(base - Vector2(0.0, pictured.y), pictured)
-			draw_texture_rect(picture, icon_drawn, false, tint_drawn)
-		base.x += pictured.x + PriceButton.ICON_GAP
-		draw_string(
-			UiText.font(), base, part.words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiText.SIZE, ink_drawn
-		)
+		var top: float = floorf((size.y - UiText.LINE_HEIGHT) / 2.0)
+		var base := Vector2(floorf((size.x - part.wide) / 2.0), top + UiText.ASCENT + sunk_drawn)
+		part.paint(self, base, text_drawn, disabled)
 		words_drawn = part.words
 
 

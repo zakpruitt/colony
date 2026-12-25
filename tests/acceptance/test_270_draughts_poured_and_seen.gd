@@ -129,27 +129,29 @@ func test_r2_pouring() -> void:
 	_click(main, panel.pour_buttons[1])
 	_frame(main, 1)
 	assert_eq(panel.pour_buttons[1].text, "Pour over?", "the first press asks")
+	await _frames()
+	assert_eq(panel.pour_buttons[1].words_drawn, "", "in place of its price")
 	assert_eq(sim.draughts.running(), KEEN, "and pours nothing")
 	_click(main, panel.pour_buttons[1])
 	_frame(main, 1)
 	assert_eq(sim.draughts.running(), STOUT, "the second pours")
 	assert_eq(sim.works.material(TONIC), 36, "paid")
 	_frame(main, 0)
-	assert_eq(panel.pour_buttons[1].text, "", "worded as before")
+	await _priced(panel.pour_buttons[1], "worded as before")
 	# 3 seconds put it back.
 	_click(main, panel.pour_buttons[2])
 	_frame(main, 0)
 	assert_eq(panel.pour_buttons[2].text, "Pour over?", "asks")
 	for i: int in 3:
 		_frame(main, 0, 1.01)
-	assert_eq(panel.pour_buttons[2].text, "", "3 s on: back")
+	await _priced(panel.pour_buttons[2], "3 s on: back")
 	_click(main, panel.pour_buttons[2])
 	_frame(main, 1)
 	assert_eq(sim.draughts.running(), STOUT, "a press after that asks again, and pours nothing")
 	# Another button puts it back.
 	_click(main, panel.pour_buttons[3])
 	_frame(main, 0)
-	assert_eq(panel.pour_buttons[2].text, "", "another press: back")
+	await _priced(panel.pour_buttons[2], "another press: back")
 	_frame(main, 1)
 	assert_eq(sim.draughts.running(), STOUT, "nothing poured")
 	assert_eq(sim.works.material(TONIC), 36, "nothing paid")
@@ -157,7 +159,7 @@ func test_r2_pouring() -> void:
 	assert_eq(panel.armed(), WISE, "(another draught's press asked for it)")
 	_click(main, panel.store_label)
 	assert_eq(panel.armed(), &"", "a press elsewhere in the panel: back")
-	assert_eq(panel.pour_buttons[3].text, "", "worded as before")
+	await _priced(panel.pour_buttons[3], "worded as before")
 	_click(main, panel.pour_buttons[2])
 	assert_eq(panel.armed(), LUCKY, "asks")
 	_click(main, main.ui.windows.window(ShopWindow.ID).title_bar)
@@ -198,6 +200,13 @@ func test_r2_pouring() -> void:
 	_frame(main, 0)
 	assert_eq(sim.draughts.running(), KEEN, "(poured)")
 	assert_false(panel.glinting(), "a stale pour glints nothing")
+
+
+## [param button] says its price again, once drawn.
+func _priced(button: DraughtsPanel.PourButton, what: String) -> void:
+	await _frames()
+	assert_eq(button.text, "", "%s: it asks nothing" % what)
+	assert_eq(button.words_drawn, "12", "%s: its price" % what)
 
 
 # --- R3 ------------------------------------------------------------------------
