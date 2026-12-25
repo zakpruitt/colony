@@ -1,9 +1,9 @@
 # 326 — A price you can read
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** The Camp, plain to read
 - **Depends on:** 017, 052, 065, 212, 225, 285
-- **Pull request:** —
+- **Pull request:** [#326](https://github.com/zakpruitt/colony/pull/326)
 
 ## Intent
 
