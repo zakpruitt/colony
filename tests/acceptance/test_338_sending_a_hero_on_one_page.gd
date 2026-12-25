@@ -97,6 +97,13 @@ func test_r1_the_party_is_back_however_it_closes() -> void:
 	var main: Main = await _four_at_camp(ROOM_SMALL)
 	var shop: ShopWindow = main.hud.shop
 	var tab: RosterTab = shop.heroes
+	var sim: Simulation = main.simulation
+	# The Bard collected from its card, so the round's button can send it where it was.
+	sim.gathering.restore(11, CLAYPITS, TRIP, 0, 60, true)
+	await _play_still(main)
+	tab.bench_cards[1].trip_button.pressed.emit()
+	_frame(main, 1)
+	var again: UiButton = shop.tabs.round_button.button
 	var ways: Dictionary[String, Callable] = {
 		"Cancel": func() -> void: tab.bench_cards[0].trip_button.pressed.emit(),
 		"Esc": func() -> void: _press(main, KEY_ESCAPE),
@@ -105,13 +112,24 @@ func test_r1_the_party_is_back_however_it_closes() -> void:
 		"a swap begun": func() -> void: tab.bench_cards[1].swap_button.pressed.emit(),
 		"the colony changed": func() -> void: main.simulation.party.bench.pop_back(),
 		"sent": func() -> void: tab.trip_panel.send_buttons[0].pressed.emit(),
+		"Send again": func() -> void: again.pressed.emit(),
+		"a swap waiting": func() -> void: sim.roster.swap(12, sim.party.heroes[0].id),
 	}
+	# Whom the panel is open for, by place on the bench: the first but where the way needs another.
+	var places: Dictionary[String, int] = {"Send again": 1, "a swap waiting": 2}
 	for way: String in ways:
-		await _press_send(main, 0)
+		await _press_send(main, places.get(way, 0) as int)
 		_going_shows(tab, false, "%s, before" % way)
+		if way == "Send again":
+			assert_eq(again.text, CampRound.AGAIN, "setup: the round sends again")
 		ways[way].call()
+		if way == "Send again":
+			_frame(main, 1)
+			assert_eq(sim.gathering.state_of(11), Gathering.State.OUT, "setup: the Bard is out")
 		await _play_still(main)
 		assert_false(tab.trip_panel.is_visible_in_tree(), "%s: closes the panel" % way)
+		if shop.is_open() and shop.page() == ShopWindow.Page.HEROES:
+			_going_shows(tab, true, "%s, at once" % way)
 		await _camp_on(main, ShopWindow.Page.HEROES)
 		assert_false(tab.trip_panel.visible, "%s: it stays closed" % way)
 		_going_shows(tab, true, way)

@@ -22,14 +22,15 @@ extends VBoxContainer
 ## swap asked for marks both cards [code]At the next Camp[/code] until it is
 ## made or dropped. A click on a hero's picture opens its window ([method HeroWindows.open_hero]).
 ##
-## A benched hero with no trip is sent gathering from its card's [code]Send[/code]: the card is
-## lit, its button turns to [code]Cancel[/code] and [member trip_panel] opens under the bench's
-## cards; a row's [code]Send[/code] there asks [method Gathering.send] and closes it, as
-## [code]Cancel[/code], [kbd]Esc[/kbd] and leaving the tab do asking nothing. One panel is open
-## at a time, and none while a swap is chosen (the Send buttons are off then). While it is open the
-## [code]Going down[/code] group is hidden, so the bench and the panel fit the page. A hero out is
-## called home ([method Gathering.call_home]) and one back collected ([method Gathering.collect])
-## from the same button; a button pressed twice in one tick asks once.
+## A benched hero with no trip is sent gathering from its card's [code]Send[/code]: the card is lit,
+## its button turns to [code]Cancel[/code] and [member trip_panel] opens under the bench's cards; a
+## row's [code]Send[/code] there asks [method Gathering.send] and closes it, as [code]Cancel[/code],
+## [kbd]Esc[/kbd] and leaving the tab do asking nothing. It closes too when its hero is sent or
+## swapped from elsewhere ([CampRound]). One panel is open at a time, and none while a swap is
+## chosen (the Send buttons are off then). While it is open the [code]Going down[/code] group is
+## hidden, so the bench and the panel fit the page. A hero out is called home ([method
+## Gathering.call_home]) and one back collected ([method Gathering.collect]) from the same button; a
+## button pressed twice in one tick asks once.
 ##
 ## The cards are made again the moment the colony changes (a find, a recruit, a swap), in the
 ## frame the event is heard in, open or not; their words are brought up to date only while the
@@ -171,6 +172,8 @@ func refresh() -> void:
 	if _simulation == null:
 		return
 	_follow_colony()
+	if _sending >= 0 and not _at_rest(_sending):
+		_close_panel()
 	_word()
 	for card: RosterCard in bench_cards:
 		var out: bool = _simulation.gathering.state_of(card.hero_id) == Gathering.State.OUT
@@ -459,11 +462,16 @@ func _show_trip(card: RosterCard) -> void:
 			card.trip_button.disabled = _chosen >= 0
 
 
-## True while [param card]'s hero could take part in a swap: no trip, and none waiting.
+## True while [param card]'s hero could take part in a swap.
 func _is_free(card: RosterCard) -> bool:
+	return _at_rest(card.hero_id)
+
+
+## True while hero [param hero_id] has no trip and waits for no swap.
+func _at_rest(hero_id: int) -> bool:
 	return (
-		_simulation.gathering.state_of(card.hero_id) == Gathering.State.NONE
-		and not _simulation.roster.swap_waits(card.hero_id)
+		_simulation.gathering.state_of(hero_id) == Gathering.State.NONE
+		and not _simulation.roster.swap_waits(hero_id)
 	)
 
 

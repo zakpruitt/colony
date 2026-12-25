@@ -764,7 +764,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `RosterTab.trip_panel` (a `TripPanel`, `game/ui/windows/camp/`), whose `sent` signal the tab turns
   into `Gathering.send`; `Esc` (`ShopWindow._input`), `Cancel` and `drop_choice` close it. While it is
   open the `Going down` group is hidden (`RosterTab._show_going`; every way of closing goes through
-  `_close_panel`, which shows it again), so four at Camp and the panel fit the small room. Every ask
+  `_close_panel`, which shows it again), so four at Camp and the panel fit the small room. `refresh`
+  closes it when its hero is no longer at rest, as the round's `Send again` sends without the tab. Every ask
   goes through `RosterTab._first_ask`, so a button pressed twice in a tick asks once. `TripPanel`'s
   statics word a trip for both views (`seconds_left` through `GamePace.real_of_ticks`,
   `haul_text`). `CampScene` sees each seated hero's trip
