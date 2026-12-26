@@ -451,6 +451,15 @@ func test_r5_a_heros_row() -> void:
 		assert_eq(tally.bars[i].custom_minimum_size.y, 5.0, "%s: 5 pixels tall" % what)
 		assert_false(tally.bars[i].thin, "%s: a bar with a bright leading edge" % what)
 
+	# A row opened says what its hero did it with, in lines of that hero's colour.
+	tally.open_hero(heroes[1].id)
+	tally.advance(0.0)
+	assert_false(tally.ability_lines.is_empty(), "what the second hero hit with")
+	for line: Control in tally.ability_lines:
+		for bar: UiBar in line.find_children("*", "UiBar", true, false):
+			assert_eq(bar.fill, ClassTint.of(heroes[1]), "its line in its class's colour")
+	tally.open_hero(-1)
+
 	assert_eq(tally.value_labels[1].text, "200", "setup: 200")
 	assert_eq(_colour(tally.value_labels[1]), _ui_colour(&"bone"), "a number not 0 is bone")
 	assert_true(tally.bars[1].is_visible_in_tree(), "with its line")
