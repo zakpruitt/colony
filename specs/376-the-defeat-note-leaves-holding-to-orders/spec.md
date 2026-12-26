@@ -1,9 +1,9 @@
 # 376 — The defeat note leaves holding to Orders
 
-- **Status:** approved (2026-12-25)
+- **Status:** landed, approved (2026-12-25)
 - **Milestone:** Read back and made plain
 - **Depends on:** 041, 046, 224, 365
-- **Pull request:** —
+- **Pull request:** [#375](https://github.com/zakpruitt/colony/pull/375)
 
 ## Intent
 

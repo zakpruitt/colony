@@ -56,7 +56,7 @@ reviewer's scenes and saves are in
 
 ## Out of scope
 
-The `Hold here` button. What a reset costs. The `Nobody carries:` line and `Answers:`. The Looks
+What a reset costs. The `Nobody carries:` line and `Answers:`. The Looks
 tab and its prices.
 
 ## Paths
