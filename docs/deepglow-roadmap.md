@@ -107,7 +107,7 @@ test now lets a first fight pass before it counts.
 - Room to grow (188 to 191, 196, 197, 199, 201, 202): every class that had reached the code
   checker's cap of 20 public methods or 1000 lines was split into small classes with one job each
   (the simulation's commands, the expedition, the props, the hero, tally and frame windows, the
-  stage list, the world and a character's sprite); tighter caps in `tools/dev.py` keep them there.
+  stage list, the world and a character's sprite); tighter caps in `tools/devkit/caps.py` keep them there.
 - Frames (192 to 195, 198): `python tools/dev.py perf` measures where a frame goes. The stalls as
   a fight begins are gone, a still frame costs less, a stage is built ahead (a crossing went from
   93 to 103 ms to 5 to 9 ms), and an event reaches only the views that hear its kind. On the

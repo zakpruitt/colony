@@ -28,7 +28,7 @@ incomplete, stop and report the question.
 | `data/` | Content as `.tres` resources | Each content class has `validate() -> PackedStringArray` |
 | `assets/` | Sprites and fonts (`.px` Deepglow sources and the sheets baked from them), the Deepglow list, audio | Follows `docs/style-bible.md`; the art lint checks it |
 | `tests/unit/`, `tests/acceptance/` | GUT tests | Acceptance tests are named for a spec requirement |
-| `tools/` | `dev.py`, `art.py`, `sfx.py`, the Godot scripts they run, and their tests (`tools/tests/`; those that start Godot in `tools/tests/godot/`) | Standard library only |
+| `tools/` | `dev.py` (made of `tools/devkit/`, whose `__init__.py` says what to extend), `art.py`, `sfx.py`, the Godot scripts they run, and their tests (`tools/tests/`; those that start Godot in `tools/tests/runs/`) | Standard library only |
 | `specs/` | One folder per spec, the template, the board | |
 | `addons/gut/` | Vendored GUT 9.7.1 | Do not edit |
 
@@ -41,7 +41,7 @@ incomplete, stop and report the question.
 - **A comment states a contract or a why the code cannot show.** No spec or requirement numbers, no history
   ("since", "the old", "as it was", "before spec"), nothing that restates the line under it: specs and git
   hold the history. This is for `sim/`, `game/` and `tools/`; a test still names the requirement it proves.
-  The `harness` step checks (`dev.py`'s `HISTORY`), by words: a comment that names "The Old Crypt" in
+  The `harness` step checks (`tools/devkit/words.py`), by words: a comment that names "The Old Crypt" in
   full reads to it as "the old" and fails, so write "Old Crypt" or the area's id there.
 - **Content is data.** New classes, items, monsters and talents are resources under `data/`, not code.
 - **Tests come from the spec.** One acceptance test per requirement, written before the code, seen to fail
@@ -76,13 +76,13 @@ incomplete, stop and report the question.
 - **Classes and files have caps** (gdlint: 20 public methods, 1000 lines; many are held tighter). A new job goes
   in a small class of its own, not on the big one: `docs/guides/caps.md` says where.
 - **A new key goes in `KeyBook.ROWS`**, and a colour on screen is a `UiColours` name: `docs/guides/ui.md`.
-- **A rule about source text is a `harness` check, not a GUT test** (`rule_problems` in `tools/dev.py`, tried
-  on a made-up tree in `tools/tests/`). A label's colour goes through `WindowText.set_colour` and a test
+- **A rule about source text is a `harness` check, not a GUT test**: a row of `RULES`
+  (`tools/devkit/rules.py`) and an example in `tools/tests/test_rules.py`. A label's colour goes through `WindowText.set_colour` and a test
   script extends `ColonyTest` the same way: the step names the file and line.
 - **Lessons go back into the harness.** If you hit a trap a future lane would hit too, add it to the relevant
   skill or to this file, as its own commit.
   **One trap, one place:** a lesson about a part of the game goes in that part's guide; only a rule every lane
-  needs goes here. `tools/tests/test_242_the_guides.py` holds this file to 16 KB.
+  needs goes here. `tools/tests/test_guides.py` holds this file to 16 KB.
 
 ## Guides: read the ones your work touches
 
@@ -102,10 +102,10 @@ its guide whole, and those sections of `docs/architecture.md` (162 KB: go by its
 
 | What | Command |
 |---|---|
-| Everything CI runs | `python tools/dev.py check` |
-| Some steps | `python tools/dev.py check --only=compile,tests` or `--skip=tests` (steps: `format`, `boundary`, `harness`, `art`, `compile`, `tools`, `tests`, `data`, `boot`); `--only=tools --shard=I/N`: one of N parts of the tool tests that start Godot |
-| Tests only | `python tools/dev.py test [--only=<part of a script name>] [--shard=I/N] [--jobs=N] [--times]` (`--jobs`: how many Godot processes share the scripts; left out, a number from the cores and free memory, as in `check`. `--times`: the slowest 30 scripts and tests after the run) |
-| Format in place | `python tools/dev.py format` (on Windows it has written CRLF into the files it touched: check `git diff --stat` and turn them back to LF before committing) |
+| Everything CI runs, or some steps of it | `python tools/dev.py check [--only=compile,tests] [--skip=tests,runs]` (steps, in order: `format`, `boundary`, `harness`, `art`, `tools`: the tools' Python tests, `compile`, `runs`: those of them that start Godot, `tests`: the GUT tests, `data`, `boot`) |
+| The GUT tests | `python tools/dev.py test [--only=<part of a script name>] [--shard=I/N] [--jobs=N] [--times] [--record-times]` (`--jobs`: how many Godot processes share the scripts; left out, a number from the cores and free memory, as in `check`. `--times`: the slowest 30 scripts and tests after the run) |
+| The tools' tests that start Godot | `python tools/dev.py runs [--only=<part of a module name>] [--shard=I/N] [--record-times]` |
+| Format in place | `python tools/dev.py format` |
 | Rebuild the import cache (new worktree, new asset, new `class_name`) | `python tools/dev.py import` |
 | Play | `godot --path .` |
 | Bake sprites (`.px` to `.png` and `.json`) | `python tools/art.py bake [<path>]` |
@@ -113,7 +113,7 @@ its guide whole, and those sections of `docs/architecture.md` (162 KB: go by its
 | Bake sounds (`.sfx` recipes to `.wav`) | `python tools/sfx.py bake [<path>]` |
 | Lint the sounds (missing, stale, over 1.2 s, peak above -3 dB) | `python tools/sfx.py lint` |
 | Look at every sprite (the gallery) | `python tools/dev.py shot --scene=res://game/art/gallery.tscn --name=gallery` |
-| Run the simulation headless, print a JSON summary | `python tools/dev.py sim --seed=N --minutes=M [--target-depth=D] [--stable-seconds=S] [--buy-upgrades] [--timeline] [--area=ID] [--spend-talents] [--winding] [--travel] [--works] [--works-look=H] [--series=E] [--table]` (`--winding`: on winding stages, as the game plays them; without it, flat ones. `--travel`: the party goes to each area as it opens. `--works`: trips, the kiln and the Beacon played at a look every two real hours, or every H. `--series=E`: a row every E game minutes; `--table`: those rows and the milestones as text. Hours are real hours; `docs/balance.md` has the baseline) |
+| Run the simulation headless, print a JSON summary | `python tools/dev.py sim --seed=N --minutes=M` and what its player does: `--winding --travel --buy-upgrades --spend-talents` is the player `docs/balance.md` measures; `python tools/dev.py sim --help` tells every option (without `--winding` the stages are flat, not as the game plays them; hours are real hours) |
 | Measure where a frame's script time goes (headless, JSON) | `python tools/dev.py perf [--save=<file>] [--seed=7] [--level=60] [--seconds=60] [--slow=8] [--top=N]` (see `docs/guides/performance.md`) |
 | Play every moment of the loop, labelled (rare ones too), and screenshot it | `python tools/dev.py shot --scene=res://game/dev/showcase.tscn --name=show --seconds=1 --count=135` |
 | Screenshot the running game (the whole window, 1280x720, or as a window of any size shows it) | `python tools/dev.py shot [--name=<n>] [--seconds=2] [--count=1] [--scene=res://…] [--ui-room=960x540 \| --window=1600x900]` → `.shots/<n>.png` |

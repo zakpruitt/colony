@@ -75,27 +75,26 @@ request names the commit that holds the hash.
 
 - Rules go in `sim/`, drawing and input in `game/`, content in `data/`. `docs/architecture.md` says why.
 - Type everything. A warning is a compile error here.
-- The `harness` step reads only files git tracks (`tracked_files`): a new test or script that is not yet
-  added passes it unseen (a third copy of a helper, a missing `.uid`), and the full check after you commit
-  fails. `git add` new files before you trust `harness`. Stage them by name, not with
+- The `harness` step reads new files before they are added, but asks for a script's `.uid` only once the
+  script is tracked: `git add` both, and run it again before you commit. Stage them by name, not with
   `git add -A`: `python tools/dev.py import` writes `.import` files beside any picture it finds,
   another spec's mock-ups under `specs/` too, and `-A` sweeps them into your commit (spec 205's
   lane did; a folder that holds pictures Godot should not read gets a `.gdignore`).
 - A log of the full check goes in your own worktree's `.shots/`, never a scratchpad or temporary folder:
-  lanes running at once share those, and two have found another lane's run in "their" `check.log`. The
-  log stays empty until the check exits (about five minutes), so wait for the process, not the file.
+  lanes running at once share those, and two have found another lane's run in "their" `check.log`. A step
+  tells of itself as it ends, so the log shows how far a run has come; its last line is `check: PASS`.
 - The same goes for a copy of the tree to measure "before" on: `git archive <dev's commit> | tar -x -C
   .shots/base`, a copy of `.godot`, then `python tools/dev.py import` in it. A `git worktree add` into the
   scratchpad failed silently because another lane's older `base` stood there, and the first runs were
   measured on that lane's code (spec 312). Check a baseline against the last row of `docs/balance.md` first.
 - Run `python tools/dev.py check --only=format,boundary,harness,compile` often (under a minute) and
   `python tools/dev.py test --only=test_NNN` for your own tests. The whole suite runs as several
-  Godot processes at once (about three minutes in eight on Zak's machine, and about 6 GB of memory between
+  Godot processes at once (about eleven minutes in eight on Zak's machine, and up to 10 GB of memory between
   them): run it when you change something many tests stand on, not after every edit, and not beside
   another lane's screenshots.
-- `check --skip=tests` still runs the `tools` step's simulation runs: 25 minutes with other lanes at work. A
+- `check --skip=tests` still runs the `runs` step's simulation runs: about eleven minutes. A
   spec that leaves `sim/`, `data/` and `tools/` alone and leaves the suite to CI can run
-  `check --skip=tests,tools`, as CI runs both; say so in the report.
+  `check --skip=tests,runs`, as CI runs both; say so in the report.
 - `gdformat` turns a call whose argument is an array broken over lines into a parenthesised chain
   (`world . listeners . hear(`): put the array in a typed local first and pass that.
 - A dictionary whose values are lambdas of more than one line makes `gdformat` copy the file's comments into
@@ -151,7 +150,7 @@ request names the commit that holds the hash.
    (`docs/guides/`; `CLAUDE.md` only for a rule every lane needs) as a
    separate `docs(harness): …` commit.
 4. `git fetch origin && git rebase origin/dev`, then the one full `python tools/dev.py check` (or
-   `--skip=tests,tools` where section 4 allows it; either imports the project first, so scripts the rebase
+   `--skip=tests,runs` where section 4 allows it; either imports the project first, so scripts the rebase
    brought are seen). It must end `check: PASS`, and a full check's test count must be `dev`'s plus
    yours: a lower count means a stale import cache, not fewer tests. Then
    `git push -u origin spec/NNN-slug`.

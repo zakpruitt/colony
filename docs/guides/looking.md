@@ -60,8 +60,8 @@ the moment's label and compare the UI, not by file number or a pixel diff.
 - **A clip in which a new effect is simply missing may be a script that did not compile**: the game plays on
   without it and `clip` prints nothing. Run `check --only=compile` before a round of clips.
 
-- **A wiki picture is the whole 1280x720 window made by `tools/wiki_media.py`**: `test_183` (the
-  `art` step) fails a hand-made or cropped one. The `harness` step counts a private test helper's
+- **A wiki picture is the whole 1280x720 window made by `tools/wiki_media.py`**: `test_wiki.py` (the
+  `tools` step) fails a hand-made or cropped one. The `harness` step counts a private test helper's
   name defined in three scripts as a copy even when the helpers differ: name one for what it does
   (`_scroll_down_over`, not `_wheel`). A test that makes a party of the four later classes through
   a save sets `party.artifacts` to those classes too, or `Simulation.save_problems` refuses the

@@ -153,9 +153,10 @@ sets time limits; the check needs Godot 4.7.2 and Python on the PATH, and <code>
   <tr><td>Play the game</td><td><code>godot --path .</code></td></tr>
   <tr><td>Open the editor</td><td><code>godot -e --path .</code></td></tr>
   <tr><td>Watch the showcase: every moment of the game, labelled</td><td><code>godot --path . res://game/dev/showcase.tscn</code></td></tr>
-  <tr><td>Run everything CI runs (about fifteen to twenty minutes on one machine)</td><td><code>python tools/dev.py check</code></td></tr>
-  <tr><td>Run some check steps only, or all but some (steps: <code>format</code>, <code>boundary</code>, <code>harness</code>, <code>art</code>, <code>compile</code>, <code>tools</code>, <code>tests</code>, <code>data</code>, <code>boot</code>)</td><td><code>python tools/dev.py check --only=compile,tests</code><br><code>python tools/dev.py check --skip=tests</code></td></tr>
-  <tr><td>Run the tests, or those of one file, or one of four parts as a CI job does</td><td><code>python tools/dev.py test</code><br><code>python tools/dev.py test --only=test_sim_rng</code><br><code>python tools/dev.py test --shard=1/4</code></td></tr>
+  <tr><td>Run everything CI runs (about twenty-five minutes on one machine)</td><td><code>python tools/dev.py check</code></td></tr>
+  <tr><td>Run some check steps only, or all but some (steps: <code>format</code>, <code>boundary</code>, <code>harness</code>, <code>art</code>, <code>tools</code>, <code>compile</code>, <code>runs</code>, <code>tests</code>, <code>data</code>, <code>boot</code>)</td><td><code>python tools/dev.py check --only=compile,tests</code><br><code>python tools/dev.py check --skip=tests</code></td></tr>
+  <tr><td>Run the game's tests, or those of one file, or one of four parts as a CI job does</td><td><code>python tools/dev.py test</code><br><code>python tools/dev.py test --only=test_sim_rng</code><br><code>python tools/dev.py test --shard=1/4</code></td></tr>
+  <tr><td>Run the tests that play whole hours of the game and hold its economy to the hours it is fitted to</td><td><code>python tools/dev.py runs</code></td></tr>
   <tr><td>Format the code in place</td><td><code>python tools/dev.py format</code></td></tr>
   <tr><td>Rebuild the import cache (new worktree, new asset, new class name)</td><td><code>python tools/dev.py import</code></td></tr>
   <tr><td>Bake sprites from their <code>.px</code> text files to <code>.png</code> and <code>.json</code></td><td><code>python tools/art.py bake [&lt;path&gt;]</code></td></tr>

@@ -29,9 +29,8 @@ Read this before changing `sim/` or `data/`, or naming anything new.
 - **A class the expedition holds that holds it back keeps it in a `WeakRef`**, as `QuestWork` and
   `BenchWork` do: otherwise `dev.py sim` ends with "N resources still in use at exit" while the
   GUT tests stay silent.
-- **A new upgrade is listed in `tools/tests/godot/test_016_sim_upgrades.py`** (`UPGRADE_IDS`),
-  which only the `tools` step runs: a spec that adds one names it in its Paths. A helper in
-  `tests/support/` is not named like a loop variable its callers use (`row`): shadowing is an error.
+- A helper in `tests/support/` is not named like a loop variable its callers use (`row`): shadowing is an
+  error.
 - **Fit a price from the last baseline before running.** A long `sim` round is 10 to 25 minutes a
   seed; a price curve's whole ask can be weighed first against the last baseline's series (its
   `resources_gathered` and ranks every 10 hours). A Colony rank's resource price is asked of each of
@@ -110,11 +109,12 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   same jumps as above: two points of an Ogre's damage moved seed 1's Clay Colossus from 2.40 to 2.54 hours. Try
   numbers on short runs before a long one, against `test_036` and `test_020` (Mossy Hollow's monsters) and the
   table of hours below (230 game minutes for the Claypits, on seeds 1 to 12).
-- **The hours of the game are one table, in the tool test `test_328_the_game_by_the_hour.py`.** A spec that
-  moves a milestone on purpose records its row again there; it does not add a table, a band or a run of its own. A
-  new question about that player (`--winding --travel --buy-upgrades --spend-talents`) reads the runs that module
-  has: the row of its hour (`at`), on seeds 1 to 3 for 1350 game minutes. No two tool tests play one seed with one
-  set of flags: a short run of a new test takes a seed no other test plays with its flags.
+- **The hours of the game are one table, in `tools/tests/runs/test_sim_hours.py`.** A spec that moves a milestone
+  on purpose records its row again there (`python -m tests.runs.test_sim_hours`, from `tools/`, prints the tables);
+  it does not add a table, a band or a run of its own. A new question about that player (`--winding --travel
+  --buy-upgrades --spend-talents --recruit`) reads the runs that module has: the row of its hour (`at`), on seeds 1
+  to 3 for 1350 game minutes. The modules beside it each play a player of their own once (at home, working the camp,
+  from a save): a new question goes to the one that plays it.
 - **A band is tried on a second set of seeds and on a broken game before it is trusted** (spec 328). Copy the tree
   into `.shots/`, take the guarded rule out there and run the module: a band that still passes guards nothing.
   Three seeds' dice alone move a mean by up to 13%, twelve seeds' by 5%. A number that grows with the stage
@@ -151,7 +151,7 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   `1 + pace(skill)` instead. Every quest done is in the state hash as practice, so any change to who does which quest
   moves every recorded hash that meets one.
 - **A change to what a journey or an area does is measured over 300 hours**, with `--gather --works`: after hour 160
-  that run changes area many times an hour to gather for the last Colony ranks, and the tool tests all stop at 27
+  that run changes area many times an hour to gather for the last Colony ranks, and the tools' tests all stop at 27
   hours, before it begins. To learn which of two rules moved a milestone, copy the tree into `.shots/`, take one rule
   out there and play the same seed; a staged scene can show the opposite of the real run.
 - **Do not let an action that lands on nobody keep its cooldown** (spec 348 built it and took it out). A Whirl of

@@ -36,14 +36,14 @@
 <p>Colony is a Godot 4.7.2 project in typed GDScript, where every variable, parameter and return has a type
 and every warning is an error. It is split in two, and the split is the most important thing about it.</p>
 <div class="table-wrap"><table>
-  <tr><th>Folder</th><th>Holds</th><th>Size today</th><th>Rule</th></tr>
-  <tr><td><code>sim/</code></td><td>The simulation: the labyrinth, the party, fights, the expedition, saving. Plain typed classes.</td><td>65 scripts, about 8,800 lines</td><td>Pure: no nodes, no engine clocks, no global random. Checked by the <code>boundary</code> step.</td></tr>
-  <tr><td><code>game/</code></td><td>Everything you see and hear: the world view, sprites, effects, sound, the UI layer and its windows, the showcase.</td><td>169 scripts, about 37,900 lines</td><td>Reads the sim's state and events; changes the sim only through its commands.</td></tr>
-  <tr><td><code>data/</code></td><td>All content as <code>.tres</code> resources: 8 classes, 32 abilities (each with its five augments), 17 monsters, 4 areas, 4 resources, 5 upgrades, 3 paragon stats, 5 microskills, 5 quests, 4 gates.</td><td>183 files</td><td>Each kind has a <code>validate()</code>; the <code>data</code> step runs them all.</td></tr>
+  <tr><th>Folder</th><th>Holds</th><th>Size</th><th>Rule</th></tr>
+  <tr><td><code>sim/</code></td><td>The simulation: the labyrinth, the party, fights, the expedition, saving. Plain typed classes.</td><td>over 100 scripts, 14,000 lines</td><td>Pure: no nodes, no engine clocks, no global random. Checked by the <code>boundary</code> step.</td></tr>
+  <tr><td><code>game/</code></td><td>Everything you see and hear: the world view, sprites, effects, sound, the UI layer and its windows, the showcase.</td><td>over 400 scripts, 90,000 lines</td><td>Reads the sim's state and events; changes the sim only through its commands.</td></tr>
+  <tr><td><code>data/</code></td><td>All content as <code>.tres</code> resources: classes, abilities (each with its five augments), monsters, areas, upgrades, quests, requests, looks, pets and the rest, a folder for each kind.</td><td>over 250 files</td><td>Each kind has a <code>validate()</code>; the <code>data</code> step runs them all.</td></tr>
   <tr><td><code>assets/</code></td><td>Sprites (<code>.px</code> text sources and the PNG sheets baked from them), the two colour lists, sounds (<code>.sfx</code> recipes and the WAVs baked from them).</td><td></td><td>The style bible; the art and sound lints.</td></tr>
-  <tr><td><code>tests/</code></td><td>GUT tests: <code>unit/</code> and <code>acceptance/</code>, one acceptance test per spec requirement.</td><td>154 test scripts, about 1,000 tests</td><td>Every test extends <code>ColonyTest</code>.</td></tr>
-  <tr><td><code>tools/</code></td><td><code>dev.py</code> (check, test, shot, clip, sim, perf, import), <code>art.py</code>, <code>sfx.py</code> and their tests.</td><td>48 scripts</td><td>Python standard library only.</td></tr>
-  <tr><td><code>specs/</code></td><td>One folder per spec, the template and the board.</td><td>118 specs</td><td></td></tr>
+  <tr><td><code>tests/</code></td><td>GUT tests: <code>unit/</code> and <code>acceptance/</code>, one acceptance test per spec requirement.</td><td>over 380 test scripts, 2,500 tests</td><td>Every test extends <code>ColonyTest</code>.</td></tr>
+  <tr><td><code>tools/</code></td><td><code>dev.py</code> (check, test, runs, shot, clip, sim, perf, import), whose parts are in <code>devkit/</code>, one file for each job, <code>art.py</code>, <code>sfx.py</code> and their tests.</td><td>over 60 scripts, 11,000 lines</td><td>Python standard library only.</td></tr>
+  <tr><td><code>specs/</code></td><td>One folder per spec, the template and the board.</td><td>over 370 specs</td><td></td></tr>
 </table></div>
 <h3>The simulation</h3>
 <p>The sim runs in fixed <strong>ticks</strong>, ten to a game second. Nothing in it reads a clock: the
@@ -120,8 +120,9 @@ together) and <code>docs/standards.md</code> (what to extend when you add someth
 hit too, the lesson goes back into the harness as its own commit.</p>
 <h2 id="harness">The check and the tests</h2>
 <p><code>python tools/dev.py check</code> runs everything CI runs, in steps, and ends with <code>check: PASS</code>
-or names the step that failed. CI runs it as nine jobs side by side: the tests in four parts,
-the tool tests that play the game headless in four, and everything else in the last.</p>
+or names the step that failed. CI shares it over jobs that run side by side, each named for its command, so a
+red one can be run again as it stands: <code>test --shard=2/4</code> is
+<code>python tools/dev.py test --shard=2/4</code>.</p>
 <p>The tests are most of the wait, so they run as several Godot processes at once, each with its own share
 of the test scripts: one process for every two cores, no more than the free memory holds, eight at most
 (<code>python tools/dev.py test --jobs=N</code> to say how many; <code>--jobs=1</code> is one process, one
@@ -129,17 +130,17 @@ script after another). <code>python tools/dev.py test --times</code> lists the s
 after the run. Nearly all of the time is the game itself being played a frame at a time, not waiting.</p>
 <p>The parts are kept even by two files of recorded seconds, each written by a command:
 <code>python tools/dev.py test --record-times</code> runs every test and writes
-<code>tests/test_times.json</code>, and <code>python tools/dev.py tool-times</code> writes
-<code>tools/tests/godot/tool_times.json</code> from the logs of a CI run. <code>python tools/dev.py check
---only=tools --shard=1/4</code> runs one of the four parts of the tool tests, as a CI job does.</p>
+<code>tests/test_times.json</code>, and <code>python tools/dev.py runs --record-times</code> writes
+<code>tools/tests/runs/times.json</code>, for the tests that play whole hours of the game.</p>
 <div class="table-wrap"><table>
   <tr><th>Step</th><th>Checks</th></tr>
   <tr><td><code>format</code></td><td>gdformat and gdlint on every script (gdlint caps a class at 20 public methods and a file at 1,000 lines).</td></tr>
   <tr><td><code>boundary</code></td><td>That <code>sim/</code> uses no nodes, engine clocks or global random.</td></tr>
-  <tr><td><code>harness</code></td><td>Rules about source text: no history in comments, <code>.uid</code> files committed, keys read only through <code>KeyBook</code>, label colours through <code>WindowText</code>, nothing under <code>game/</code> asking a <code>Palette</code> (a colour there is a <code>UiColours</code> or Deepglow name), tests that write files clean up, no helper copied into a third test, the tighter caps in <code>CAPS</code>, and Conventional Commits since <code>origin/dev</code>.</td></tr>
-  <tr><td><code>art</code></td><td>The art lint (each sheet's colour list, outlines, sizes), that every baked sheet is up to date, the sound lint, and the tool tests that do not start Godot.</td></tr>
+  <tr><td><code>harness</code></td><td>Rules about source text: no history in comments, <code>.uid</code> files committed, keys read only through <code>KeyBook</code>, label colours through <code>WindowText</code>, nothing under <code>game/</code> asking a <code>Palette</code> (a colour there is a <code>UiColours</code> or Deepglow name), tests that write files clean up, no helper copied into a third test, a script of its own for every monster, the tighter caps on the scripts that once grew too big, and Conventional Commits since <code>origin/dev</code>.</td></tr>
+  <tr><td><code>art</code></td><td>The art lint (each sheet's colour list and size), that every baked sheet is up to date, and the sound lint.</td></tr>
+  <tr><td><code>tools</code></td><td>The tests of the tools themselves, those that need no Godot.</td></tr>
   <tr><td><code>compile</code></td><td>That every script loads with no warnings.</td></tr>
-  <tr><td><code>tools</code></td><td>The tool tests that start Godot; then each file of them with its seconds, slowest first.</td></tr>
+  <tr><td><code>runs</code></td><td>The tests that play the game for hours with no window and hold its hours, its wipes and its pay to what they were fitted to, and that take a screenshot and a clip; then each file of them with its seconds, slowest first.</td></tr>
   <tr><td><code>tests</code></td><td>Every GUT test, unit and acceptance.</td></tr>
   <tr><td><code>data</code></td><td>Every content definition's <code>validate()</code>.</td></tr>
   <tr><td><code>boot</code></td><td>That the main scene starts and runs.</td></tr>
@@ -245,9 +246,10 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
   <li><strong>The late game is hot.</strong> A fight at depth sends dozens of events a frame; anything per
   event or per frame must avoid measuring text, searching the tree or reading pixels (<code>CLAUDE.md</code>,
   "Code that runs per event").</li>
-  <li><strong>The check is long:</strong> the tests alone are twenty to thirty minutes in one process, and
-  about three in the eight a twenty-core machine runs them in; one test (<code>test_175</code>'s drawers) is
-  over two minutes by itself, so no number of processes brings a run under that.</li>
+  <li><strong>The check is long:</strong> the tests alone are some seventy minutes of play between them, and
+  about eleven in the eight processes a twenty-core machine runs them in; one script
+  (<code>test_020</code>'s guardians) is two minutes by itself, so no number of processes brings a run under
+  that. The runs of whole hours are another eleven.</li>
 </ul>
 
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
