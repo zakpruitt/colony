@@ -89,11 +89,11 @@ request names the commit that holds the hash.
   measured on that lane's code (spec 312). Check a baseline against the last row of `docs/balance.md` first.
 - Run `python tools/dev.py check --only=format,boundary,harness,compile` often (under a minute) and
   `python tools/dev.py test --only=test_NNN` for your own tests. The whole suite runs as several
-  Godot processes at once (about eleven minutes in eight on Zak's machine, and up to 10 GB of memory between
-  them): run it when you change something many tests stand on, not after every edit, and not beside
-  another lane's screenshots.
-- `check --skip=tests` still runs the `runs` step's simulation runs: about eleven minutes. A
-  spec that leaves `sim/`, `data/` and `tools/` alone and leaves the suite to CI can run
+  Godot processes at once (five minutes in eight on Zak's machine with nothing else running, twice that
+  beside another lane's, and up to 10 GB of memory between them): run it when you change something many
+  tests stand on, not after every edit, and not beside another lane's screenshots.
+- `check --skip=tests` still runs the `runs` step's simulation runs: some six minutes, and twice that beside
+  another lane's. A spec that leaves `sim/`, `data/` and `tools/` alone and leaves the suite to CI can run
   `check --skip=tests,runs`, as CI runs both; say so in the report.
 - `gdformat` turns a call whose argument is an array broken over lines into a parenthesised chain
   (`world . listeners . hear(`): put the array in a typed local first and pass that.

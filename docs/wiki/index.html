@@ -153,7 +153,7 @@ sets time limits; the check needs Godot 4.7.2 and Python on the PATH, and <code>
   <tr><td>Play the game</td><td><code>godot --path .</code></td></tr>
   <tr><td>Open the editor</td><td><code>godot -e --path .</code></td></tr>
   <tr><td>Watch the showcase: every moment of the game, labelled</td><td><code>godot --path . res://game/dev/showcase.tscn</code></td></tr>
-  <tr><td>Run everything CI runs (about fifteen minutes on one machine)</td><td><code>python tools/dev.py check</code></td></tr>
+  <tr><td>Run everything CI runs (about twelve minutes on one machine)</td><td><code>python tools/dev.py check</code></td></tr>
   <tr><td>Run some check steps only, or all but some (steps: <code>format</code>, <code>boundary</code>, <code>harness</code>, <code>art</code>, <code>tools</code>, <code>compile</code>, <code>runs</code>, <code>tests</code>, <code>data</code>, <code>boot</code>)</td><td><code>python tools/dev.py check --only=compile,tests</code><br><code>python tools/dev.py check --skip=tests</code></td></tr>
   <tr><td>Run the game's tests, or those of one file, or one of four parts as a CI job does</td><td><code>python tools/dev.py test</code><br><code>python tools/dev.py test --only=test_sim_rng</code><br><code>python tools/dev.py test --shard=1/4</code></td></tr>
   <tr><td>Take again the numbers the tests hold the game to that no one chose, after a change that was meant to move them</td><td><code>python tools/dev.py record</code></td></tr>
