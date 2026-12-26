@@ -4,38 +4,24 @@ extends AbilityLook
 ## to. It begins one act a use through [member drawer], works out once as it begins whatever of
 ## its shape does not change (kept with [method BardDrawer.keep]), keeps what its later landings
 ## start in that shape, and draws it with runs of pixels rather than a call a pixel. Shared by
-## the looks: an arc of sound ([method arc]), a ring ([method ring]), a halo ([method halo]), a
-## wave along the floor ([method DrawerEffects.floor_wave]) and notes thrown from the drawer's pool.
+## the looks: an arc of sound ([method arc]), a halo ([method halo]) and notes thrown from the
+## drawer's pool.
 
 const Pulse = preload("res://game/effects/classes/recipient_pulse.gd")
-## Points round a unit ring, at most, that a ring is drawn from.
-const RING_POINTS: int = 96
-## A halo: its seconds, and its half-width at first and at most (its half-height is half that).
-const HALO_LIFE: float = 0.45
-const HALO_FROM: float = 4.0
-const HALO_MOST: float = 10.0
+## The dashes of a ring as it goes ([method DrawerCanvas.ring]): every other eighth of it lit.
+const EIGHTHS: Vector3 = Vector3(24, 12, 12)
 ## A note: its seconds in the air.
 const NOTE_LIFE: float = 0.9
 ## Fighters a look keeps a piece for, at most; and halos a use keeps.
 const MOST: int = 16
-## The allies noted over in one tick, at most.
-const MOST_NOTED: int = 16
 
 var drawer: BardDrawer
-## A unit ring's points, worked out once.
-var _unit := PackedVector2Array()
-## The allies a note has risen over in tick [member _noted_tick], the first [member _noted_count].
-var _noted := PackedInt32Array()
-var _noted_count: int = 0
-var _noted_tick: int = -1
+## The allies a note has risen over in a tick.
+var _noted := TickMarks.new()
 
 
 func _init(by: BardDrawer) -> void:
 	drawer = by
-	for i: int in RING_POINTS:
-		var angle: float = TAU * i / RING_POINTS
-		_unit.append(Vector2(cos(angle), sin(angle)))
-	_noted.resize(MOST_NOTED)
 
 
 ## A note rises over ally [param id]'s head, once in tick [param on_tick] however many of the
@@ -43,15 +29,8 @@ func _init(by: BardDrawer) -> void:
 func note_over(id: int, on_tick: int) -> void:
 	if id >= Expedition.FIRST_MONSTER_ID or not drawer.standing(id):
 		return
-	if on_tick != _noted_tick:
-		_noted_tick = on_tick
-		_noted_count = 0
-	for i: int in _noted_count:
-		if _noted[i] == id:
-			return
-	if _noted_count < MOST_NOTED:
-		_noted[_noted_count] = id
-		_noted_count += 1
+	if not _noted.mark(id, on_tick):
+		return
 	var rng: RandomNumberGenerator = drawer.rng()
 	var over: Vector2 = drawer.head_of(id) + Vector2(-1.0, -3.0)
 	drawer.notes().throw(
@@ -113,51 +92,9 @@ func arc(
 			_run_out(y, cx, a, a, facing, tone().dim)
 
 
-## A ring about [param centre], [param radius] across and down, in [param colour], painted as
-## runs along its rows; with [param dashed] only every other eighth of it.
-func ring(centre: Vector2, radius: Vector2, colour: Color, dashed: bool = false) -> void:
-	var count: int = _unit.size()
-	if radius.x < 0.5:
-		return
-	var step: int = maxi(1, count / maxi(8, ceili((radius.x + radius.y) * 4.0)))
-	var have: bool = false
-	var row: int = 0
-	var first: int = 0
-	var last: int = 0
-	var i: int = 0
-	while i < count:
-		var lit: bool = not dashed or (i * 8 / count) % 2 == 0
-		var point: Vector2 = _unit[i]
-		i += step
-		if not lit:
-			if have:
-				drawer.px_rect(Rect2i(mini(first, last), row, absi(last - first) + 1, 1), colour)
-				have = false
-			continue
-		var x: int = roundi(centre.x + point.x * radius.x)
-		var y: int = roundi(centre.y + point.y * radius.y)
-		if have and y == row and absi(x - last) <= 1:
-			last = x
-			continue
-		if have:
-			drawer.px_rect(Rect2i(mini(first, last), row, absi(last - first) + 1, 1), colour)
-		have = true
-		row = y
-		first = x
-		last = x
-	if have:
-		drawer.px_rect(Rect2i(mini(first, last), row, absi(last - first) + 1, 1), colour)
-
-
-## A halo about [param centre], [param since] seconds into its [constant HALO_LIFE]: a small
-## ring opening out, hot at first, dashed as it goes.
+## A halo about [param centre], [param since] seconds into its life ([method DrawerEffects.halo]).
 func halo(centre: Vector2, since: float) -> void:
-	if since < 0.0 or since >= HALO_LIFE:
-		return
-	var share: float = since / HALO_LIFE
-	var wide: float = roundf(lerpf(HALO_FROM, HALO_MOST, DrawerMath.ease_out(share)))
-	var colour: Color = tone().hot if share < 0.25 else tone().colour
-	ring(centre, Vector2(wide, maxf(roundf(wide * 0.5), 1.0)), colour, share >= 0.6)
+	DrawerEffects.halo(drawer, centre, since, tone(), EIGHTHS)
 
 
 ## One run of [param colour] on row [param y] from [param a] to [param b] pixels out from

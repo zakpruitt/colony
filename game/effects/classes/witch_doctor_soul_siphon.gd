@@ -145,7 +145,7 @@ func ending(act: ClassDrawer.Act) -> void:
 		_pull(act, coil)
 	if coil.pulled == INF:
 		coil.cut = act.age
-	var done: float = coil.pulled + PULL + HALO_LIFE if coil.pulled < INF else -INF
+	var done: float = coil.pulled + PULL + DrawerEffects.HALO_LIFE if coil.pulled < INF else -INF
 	for i: int in coil.dots:
 		done = maxf(done, coil.dot_since[i] + DOT_LIFE)
 	DrawerMath.play_out(act, done)
@@ -206,7 +206,7 @@ func reach(coil: Coil, age: float) -> Vector2:
 func _pull(act: ClassDrawer.Act, coil: Coil) -> void:
 	coil.pulled = act.age
 	act.end_tick = -1
-	act.life = act.age + PULL + HALO_LIFE
+	act.life = act.age + PULL + DrawerEffects.HALO_LIFE
 
 
 ## One strand of the coil ([param strand] 0 the bright one, 1 the dim), from [param span]'s

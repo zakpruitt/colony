@@ -2,7 +2,13 @@ class_name DrawerEffects
 extends RefCounted
 ## What the class drawers' looks ask of an ability's effects: when an effect that comes later
 ## lands for the last time, and which of the effects a hero holds an augment added or the ability
-## has of its own; and a wave along the floor. Static functions only.
+## has of its own; and what looks of more than one class draw: a wave along the floor, a halo.
+## Static functions only.
+
+## A halo: its seconds, and its half-width at first and at most (its half-height is half that).
+const HALO_LIFE: float = 0.45
+const HALO_FROM: float = 4.0
+const HALO_MOST: float = 10.0
 
 
 ## The tick of the last landing of [param effect], its ability used at tick [param from]: the
@@ -84,3 +90,31 @@ static func floor_wave(
 	drawer.px_rect(Rect2i(mid - reach, row, reach - from + 1, 1), worn.hot)
 	drawer.px_rect(Rect2i(mid + reach - edge, row - 1, edge + 1, 1), worn.colour)
 	drawer.px_rect(Rect2i(mid - reach, row - 1, edge + 1, 1), worn.colour)
+
+
+## A halo about [param centre], in [param worn]'s colours (the look's own), [param since] seconds
+## into its [constant HALO_LIFE]: a small ring opening out, hot at first, dashed by
+## [param dashed] as it goes, none of it on row [param under] or below it
+## ([method DrawerCanvas.ring]).
+static func halo(
+	drawer: ClassDrawer,
+	centre: Vector2,
+	since: float,
+	worn: DeepglowTone,
+	dashed: Vector3,
+	under: float = INF
+) -> void:
+	if since < 0.0 or since >= HALO_LIFE:
+		return
+	var share: float = since / HALO_LIFE
+	var wide: float = roundf(lerpf(HALO_FROM, HALO_MOST, DrawerMath.ease_out(share)))
+	var radius := Vector2(wide, maxf(roundf(wide * 0.5), 1.0))
+	var colour: Color = worn.hot if share < 0.25 else worn.colour
+	drawer.ring(
+		centre,
+		radius,
+		colour,
+		dashed if share >= 0.6 else Vector3.ZERO,
+		DrawerCanvas.RING_POINTS,
+		under
+	)

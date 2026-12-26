@@ -265,11 +265,13 @@ func _draw_rings(at: Vector2, reach: float, age: float) -> void:
 		return
 	var middle := Vector2(at.x, at.y - RING_DOWN)
 	var outer := Vector2(reach, RING_DOWN)
-	drawer.ring(middle, outer, tone().colour, 8, 2, age * OUTER_TURN)
-	drawer.ring(middle, outer, tone().hot, 8, 2, age * OUTER_TURN, false)
+	var turned: Vector3 = DrawerCanvas.dashes(outer, 8, 2, age * OUTER_TURN)
+	drawer.ring(middle, outer, tone().colour, turned)
+	drawer.ring(middle, outer, tone().hot, turned, DrawerCanvas.LOWER_HALF)
 	var inner := Vector2(reach * INNER, INNER_DOWN)
-	drawer.ring(middle, inner, tone().colour, 5, 2, age * INNER_TURN)
-	drawer.ring(middle, inner, tone().hot, 5, 2, age * INNER_TURN, false)
+	turned = DrawerCanvas.dashes(inner, 5, 2, age * INNER_TURN)
+	drawer.ring(middle, inner, tone().colour, turned)
+	drawer.ring(middle, inner, tone().hot, turned, DrawerCanvas.LOWER_HALF)
 
 
 func _draw_column(act: ClassDrawer.Act) -> void:

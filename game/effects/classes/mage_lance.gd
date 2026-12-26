@@ -211,7 +211,9 @@ func _draw_aim(act: ClassDrawer.Act) -> void:
 		var colour: Color = Color.WHITE if u < 0.4 else tone().colour
 		drawer.line(start, start - direction * long, colour)
 	var radius := 12.0 * (1.0 - clampf(act.age / aim.windup, 0, 1))
-	drawer.ring(act.from, Vector2(radius * 0.45, radius), tone().colour, 4, 2, act.age * 4.0)
+	var closing := Vector2(radius * 0.45, radius)
+	var turned: Vector3 = DrawerCanvas.dashes(closing, 4, 2, act.age * 4.0)
+	drawer.ring(act.from, closing, tone().colour, turned)
 	if act.age >= aim.windup * AIM_FROM:
 		var phase: int = -int(act.age * DASH_SPEED)
 		drawer.line(act.from, act.at, tone().dim, DASH_ON, DASH_OFF, phase)

@@ -566,10 +566,7 @@ func _check_siphon_landing(
 ## The heroes Soul Siphon's look put a mote over this tick.
 func _moted(main: Main) -> Array[int]:
 	var look: WitchDoctorSoulSiphon = _wd_drawer(main)._looks[&"soul_siphon"]
-	var found: Array[int] = []
-	for i: int in look._moted_count if look._moted_tick == main.simulation.tick else 0:
-		found.append(look._moted[i])
-	return found
+	return Array(Array(look._moted.marked(main.simulation.tick)), TYPE_INT, &"", null)
 
 
 func test_r5_a_last_landing_still_draws() -> void:
