@@ -384,7 +384,7 @@ func test_r6_mastery_says_what_it_gives() -> void:
 		_frame(main, 0)
 		await _frames()
 		var row: AreaMapRow = main.hud.area_map.row(CLAYPITS)
-		assert_eq(row.mastery_label.text, "Mastery 0: next +4% gold", "%s" % room)
+		assert_eq(row.mastery_label.text, "Mastery 0: next +4% found", "%s" % room)
 		assert_lte(
 			WindowText.ink(row.mastery_label), float(AreaMapRow.MASTERY_WIDE), "as wide as its bar"
 		)

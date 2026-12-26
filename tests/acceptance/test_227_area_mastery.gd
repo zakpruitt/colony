@@ -322,7 +322,7 @@ func test_r5_seen_on_the_map() -> void:
 	var map: AreaMapWindow = await _open_map(main)
 	var row: AreaMapRow = map.row(MOSSY)
 	assert_true(row.mastery_label.is_visible_in_tree(), "Mossy Hollow's mastery shows")
-	assert_eq(row.mastery_label.text, "Mastery 5: +20% gold here", "its rank and what it adds")
+	assert_eq(row.mastery_label.text, "Mastery 5: +20% found here", "its rank and what it adds")
 	var bar: MasteryBar = row.mastery_bar
 	assert_true(bar.is_visible_in_tree(), "with its bar")
 	var wide: int = int(bar.size.x)
@@ -342,13 +342,13 @@ func test_r5_seen_on_the_map() -> void:
 	# An open area with none, and the last rank.
 	assert_eq(
 		map.row(CLAYPITS).mastery_label.text,
-		"Mastery 0: next +4% gold",
+		"Mastery 0: next +4% found",
 		"none yet: what the first gives"
 	)
 	mastery.restore(CLAYPITS, 30_000)
 	_frame(main, 0)
 	await _frames()
-	assert_eq(map.row(CLAYPITS).mastery_label.text, "Mastery 20: +80% gold here", "the last rank")
+	assert_eq(map.row(CLAYPITS).mastery_label.text, "Mastery 20: +80% found here", "the last rank")
 	assert_eq(map.row(CLAYPITS).mastery_bar.filled, wide, "its bar full")
 	assert_eq(
 		map.tip.text_for(map.row(CLAYPITS).mastery_label),
@@ -392,7 +392,7 @@ func test_r5_seen_on_the_map() -> void:
 	assert_eq(bar.draws, draws + 1, "drawn once")
 	mastery.restore(MOSSY, 2700)
 	await _still_frames(main, 2)
-	assert_eq(row.mastery_label.text, "Mastery 6: +24% gold here", "a rank: reworded")
+	assert_eq(row.mastery_label.text, "Mastery 6: +24% found here", "a rank: reworded")
 
 
 # --- R6 ------------------------------------------------------------------------

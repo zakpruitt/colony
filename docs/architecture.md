@@ -1774,7 +1774,7 @@ hundredths left over kept as the foragers' are, what is under a hundredth let go
 (`Mossy Hollow mastered to rank 3: +12% gold and resources there`), in the ticker only for a fresh
 event, and the away report keeps the rank each area reached (`AwayReport.mastery_ranks`, a row of
 `AwayStory` in the same words). The Map's rows show the rank, a `MasteryBar` toward the next (`AreaMastery.share`) and
-`+12% gold here` (`AreaMapRow.show_mastery`; at rank 0 what rank 1 gives, `next +4% gold`), the kills in that line's tooltip; the window's
+`+12% found here` (`AreaMapRow.show_mastery`; at rank 0 what rank 1 gives, `next +4% found`), the kills in that line's tooltip; the window's
 `ShownValues` sees the rank and the bar's filled pixels, never the kills. `AreaSave` keeps the
 optional `mastery` (area id to kills; an unknown area or a count that is not a whole number of at
 least 0 is refused by name, `mastery.claypits`); a save without it has none, so the version stays

@@ -164,7 +164,7 @@ func test_r1_an_area_is_a_row() -> void:
 	var clay: AreaMapRow = map.row(CLAYPITS)
 	assert_eq(_colour(clay.name_label), UiColours.of_area(CLAYPITS).colour, "the name its light")
 	assert_eq(clay.name_label.get_theme_font(&"font"), UiText.font(true), "the name bold")
-	assert_eq(clay.level_label.text, "Stage 1 is level 6", "its first stage's level")
+	assert_eq(clay.level_label.text, "Monsters from level 6", "its first stage's level")
 	assert_eq(_colour(clay.level_label), _ui_colour(&"bone"), "the level plain bone")
 	assert_ne(clay.level_label.get_theme_font(&"font"), UiText.font(true), "plain")
 	assert_eq(clay.stages_label.text, "Safe 7, furthest 9", "safe and furthest")
@@ -285,7 +285,7 @@ func test_r3_choosing_is_felt() -> void:
 	assert_eq(rule.size.y, 1.0, "a pixel tall")
 	assert_true(map.minus_button.quiet, "- is quiet")
 	assert_true(map.plus_button.quiet, "+ is quiet")
-	assert_eq(map.risk_label.text, "Safe", "the risk word as now")
+	assert_eq(map.risk_label.text, "Easy", "the risk word as now")
 	assert_true(map.go_button.offers, "Go offers")
 	assert_eq(map.go_button.look(), &"offers", "and looks it")
 	assert_almost_eq(

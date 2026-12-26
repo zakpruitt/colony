@@ -1,6 +1,6 @@
 # 374 — The Map and Orders say what happens
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** Read back and made plain
 - **Depends on:** 359, 365
 - **Pull request:** —

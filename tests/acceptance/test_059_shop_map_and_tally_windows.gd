@@ -145,7 +145,7 @@ func test_r3_the_map_reads_at_a_glance() -> void:
 	assert_eq(map.chosen(), CLAYPITS, "a click chooses the card")
 	assert_eq(map.stage_label.text, "2", "at its safe stage")
 	assert_eq(_colour(map.stage_label), UiColours.colour(&"bone"), "in bone at any risk")
-	assert_eq(map.risk_label.text, "Safe", "with that word beside it")
+	assert_eq(map.risk_label.text, "Easy", "with that word beside it")
 	assert_eq(map.go_button.text, "Travel to The Claypits 2")
 	_click_on(main, map.plus_button)
 	_click_on(main, map.plus_button)

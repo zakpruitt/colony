@@ -104,7 +104,7 @@ func test_r1_a_map_of_every_area() -> void:
 			assert_gt(thumb.size.x, 0.0, "%s is drawn" % thumb.monster_id)
 			assert_lte(thumb.size.y, float(MonsterThumb.MOST), "small enough for the row")
 		if ids[i] in [MOSSY, CLAYPITS]:
-			var level: String = "Stage 1 is level %d" % def.level_at(1)
+			var level: String = "Monsters from level %d" % def.level_at(1)
 			assert_eq(row.level_label.text, level, "%s: its first stage's level" % ids[i])
 
 	var mossy: AreaMapRow = _map().row(MOSSY)
@@ -115,7 +115,9 @@ func test_r1_a_map_of_every_area() -> void:
 	assert_eq(clay.stages_label.text, "Safe 2, furthest 4", "and in another area")
 	assert_true(mossy.guardian_thumb.beaten, "the Slime King is beaten")
 	assert_false(clay.guardian_thumb.beaten, "the Clay Colossus is not")
-	assert_eq(_map().row(CRYPT).stages_label.text, "Stage 1 is level 11", "a closed area's level")
+	assert_eq(
+		_map().row(CRYPT).stages_label.text, "Monsters from level 11", "a closed area's level"
+	)
 
 	# Names on hover.
 	assert_eq(_tip(clay.thumbs[0]), "Mud golem", "a monster's name on hover")
