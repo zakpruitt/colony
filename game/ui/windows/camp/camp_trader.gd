@@ -1,11 +1,9 @@
 class_name CampTrader
-extends Control
+extends CampPiece
 ## The trader in [CampScene], at [code]trader[/code] of [CampSpots]: his figure on the heroes' rig
 ## while he is here, nobody while he is not. Coming while the Camp is open he walks in from the
-## right ([method hear]); only [method advance] moves him.
-##
-## It covers nothing itself; his box takes the mouse: a click says [signal picked], and its tip
-## says how long he stays.
+## right ([method hear]). A click on his box says [signal picked], and its tip says how long he
+## stays.
 
 signal picked
 
@@ -25,30 +23,20 @@ const WALK_FROM: float = 56.0
 var figure: CharacterSprite
 var box: Control
 
-var _simulation: Simulation
-var _scene: CampScene
-var _pick: Callable = Callable()
 ## Seconds of the walk left.
 var _walk: float = 0.0
 
 
 func _init() -> void:
+	super()
 	name = "CampTrader"
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func setup(simulation: Simulation, scene: CampScene) -> void:
-	_simulation = simulation
-	_scene = scene
-	_pick = picked.emit
-	box = Control.new()
-	box.name = "TraderBox"
-	box.mouse_filter = Control.MOUSE_FILTER_STOP
+	super(simulation, scene)
+	box = _box("TraderBox", picked.emit)
 	box.size = BOX * CampScene.SCALE
-	box.gui_input.connect(_on_box_input)
-	add_child(box)
 	visible = false
-	scene.resized.connect(place)
 
 
 func add_tips(tips: UiTip) -> void:
@@ -84,9 +72,9 @@ func is_walking() -> bool:
 	return _walk > 0.0
 
 
-## The Camp opens: a walk cut off as it closed is over.
-func opened() -> void:
-	_arrive()
+func stop() -> void:
+	if _walk > 0.0:
+		_arrive()
 
 
 func advance(delta: float) -> void:
@@ -114,29 +102,16 @@ func place() -> void:
 
 
 func _arrive() -> void:
-	if _walk != 0.0:
-		_walk = 0.0
-		if figure != null:
-			figure.play_idle()
-			place()
+	_walk = 0.0
+	figure.play_idle()
+	place()
 
 
 func _make() -> void:
-	figure = CharacterSprite.create(String(SHEET))
+	figure = WindowFigure.create(String(SHEET))
 	figure.name = "Trader"
-	figure.scale = Vector2.ONE * CampScene.SCALE
 	figure.set_facing(-1)
-	# The scene's order, not the world's.
-	figure.z_index = 0
-	figure.z_as_relative = true
-	HeroMaterial.scale_to(figure, CampScene.SCALE)
-	# Only advance moves him, so a closed Camp costs nothing.
-	figure.process_mode = Node.PROCESS_MODE_DISABLED
+	WindowFigure.scale_to(figure, CampScene.SCALE)
 	add_child(figure)
 	move_child(figure, 0)
 	figure.play_idle()
-
-
-func _on_box_input(event: InputEvent) -> void:
-	if _scene.looking.hear(event, box, _pick):
-		accept_event()

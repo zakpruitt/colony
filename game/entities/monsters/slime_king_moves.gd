@@ -75,7 +75,6 @@ const BEADS: Array[Vector4] = [
 ]
 const BEAD_SEED: Array[float] = [0.0, 0.55, 0.35]
 
-var _rng: RandomNumberGenerator
 ## Where along the floor its last wave began.
 var _wave_x: float = 0.0
 
@@ -93,9 +92,7 @@ func tail() -> float:
 
 
 func pose(body: MonsterBody) -> void:
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+	_seed_luck(body)
 	var u: float = mock(body.u, LEAD, LANDS)
 	var breath: float = sin(body.t * 3.4)
 	var crouch: float = bump(u, 1.3, 1.7, 1.8)

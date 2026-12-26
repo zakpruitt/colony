@@ -144,9 +144,11 @@ func draw(act: ClassDrawer.Act) -> void:
 		&"ward":
 			if drawer.standing(act.target):
 				var chest: Vector2 = drawer.middle_of(act.target)
-				var turn: float = act.age * WARD_TURN
-				drawer.ring(chest, WARD, tone().dim, WARD_ON, WARD_OFF, turn)
-				drawer.ring(chest, WARD, tone().colour, WARD_ON, WARD_OFF, turn, false)
+				var turned: Vector3 = DrawerCanvas.dashes(
+					WARD, WARD_ON, WARD_OFF, act.age * WARD_TURN
+				)
+				drawer.ring(chest, WARD, tone().dim, turned)
+				drawer.ring(chest, WARD, tone().colour, turned, DrawerCanvas.LOWER_HALF)
 				if act.age < 0.6:
 					var span: float = 5.0 * sin(PI * act.age / 0.6)
 					for side: int in [-1, 1]:

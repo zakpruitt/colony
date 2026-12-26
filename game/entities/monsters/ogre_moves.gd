@@ -59,14 +59,8 @@ const FLASH_RADIUS: float = 3.0
 const FLASH_LIFE: float = 0.15
 const MOTES: int = 12
 
-## The trail's band about its middle, row by row, worked out once: each row's height from the
-## middle, its first and last column, and the first column of its outer (hot) half.
-static var _band_y: PackedInt32Array = []
-static var _band_from: PackedInt32Array = []
-static var _band_to: PackedInt32Array = []
-static var _band_hot: PackedInt32Array = []
+static var _trail: MonsterBand
 
-var _rng: RandomNumberGenerator
 ## Its posed feet as its last blow landed.
 var _struck_from: Vector2 = Vector2.ZERO
 var _drool_was: float = 0.0
@@ -75,6 +69,11 @@ var _up: float = 0.0
 var _down: float = 0.0
 var _smear: float = -1.0
 var _mock_u: float = 0.0
+
+
+func _init() -> void:
+	if _trail == null:
+		_trail = MonsterBand.new(TRAIL_RADII, TRAIL_FROM, TRAIL_TO)
 
 
 func hop() -> float:
@@ -90,9 +89,7 @@ func tail() -> float:
 
 
 func pose(body: MonsterBody) -> void:
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+	_seed_luck(body)
 	var u: float = mock(body.u, LEAD, LANDS)
 	var t: float = body.t
 	_mock_u = u
@@ -142,7 +139,7 @@ func landed(body: MonsterBody) -> void:
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
 	if _smear >= 0.0:
-		_draw_trail(body, canvas)
+		_trail.draw(self, canvas, (body.shift + TRAIL_AT).round(), _smear, light)
 	if _drools(_mock_u):
 		MonsterPieces.strand(
 			self,
@@ -212,74 +209,6 @@ func _draw_pole_bead(body: MonsterBody, canvas: CanvasItem) -> void:
 	for i: int in range(maxi(0, at - 1), at + 1):
 		var colour: Color = body.light.hot if i == at else body.light.colour
 		dot(canvas, body.at_pixel(&"arm_r", Vector2i(POLE_X, POLE.x + i)), colour)
-
-
-## The club's trail: the band between its radii, from where the stroke has reached back to where
-## it trails, hot on its outer half. Along a row of the band the angle only rises or only falls,
-## so the part of each row inside the sweep is one run of columns.
-func _draw_trail(body: MonsterBody, canvas: CanvasItem) -> void:
-	if _band_y.is_empty():
-		_work_out_trail()
-	var reached: float = lerpf(TRAIL_FROM, TRAIL_TO, clampf(_smear * 2.0, 0.0, 1.0))
-	var trails: float = lerpf(TRAIL_FROM, TRAIL_TO, clampf(_smear * 1.3 - 0.3, 0.0, 1.0))
-	var middle: Vector2 = (body.shift + TRAIL_AT).round()
-	var per_trails: float = 1.0 / tan(deg_to_rad(trails)) if not is_zero_approx(trails) else INF
-	var per_reached: float = 1.0 / tan(deg_to_rad(reached)) if not is_zero_approx(reached) else INF
-	for row: int in _band_y.size():
-		var y: int = _band_y[row]
-		var left: float = _band_from[row]
-		var right: float = _band_to[row]
-		if y < 0:
-			if trails >= 0.0:
-				continue
-			left = maxf(left, y * per_trails)
-			if reached < 0.0:
-				right = minf(right, y * per_reached)
-		elif y > 0:
-			if reached <= 0.0:
-				continue
-			left = maxf(left, y * per_reached)
-			if trails > 0.0:
-				right = minf(right, y * per_trails)
-		elif trails > 0.0 or reached < 0.0:
-			continue
-		var first: int = ceili(left - 0.0001)
-		var last: int = floori(right + 0.0001)
-		var hot: int = _band_hot[row]
-		rect(
-			canvas,
-			middle + Vector2(first, y),
-			Vector2(mini(last, hot - 1) - first + 1, 1.0),
-			body.light.colour
-		)
-		var from: int = maxi(first, hot)
-		rect(canvas, middle + Vector2(from, y), Vector2(last - from + 1, 1.0), body.light.hot)
-
-
-## The trail's band for [method _draw_trail]: the pixels between its radii and its angles, row by
-## row (along a row inside the sweep the band is one run, its inner half first).
-static func _work_out_trail() -> void:
-	var most: int = ceili(TRAIL_RADII.y) + 1
-	for y: int in range(-most, most + 1):
-		var first: int = most + 1
-		var last: int = -most - 1
-		var hot: int = most + 1
-		for x: int in range(-most, most + 1):
-			var distance: float = Vector2(x, y).length()
-			if distance < TRAIL_RADII.x or distance > TRAIL_RADII.y:
-				continue
-			var angle: float = rad_to_deg(atan2(y, x))
-			if angle < TRAIL_FROM or angle > TRAIL_TO:
-				continue
-			first = mini(first, x)
-			last = maxi(last, x)
-			if (distance - TRAIL_RADII.x) / (TRAIL_RADII.y - TRAIL_RADII.x) > 0.5:
-				hot = mini(hot, x)
-		if first <= last:
-			_band_y.append(y)
-			_band_from.append(first)
-			_band_to.append(last)
-			_band_hot.append(mini(hot, last + 1))
 
 
 ## True while the slack head drools: not from just before the stroke until it is nearly over.

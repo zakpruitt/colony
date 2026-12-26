@@ -105,17 +105,6 @@ class StoryIcon:
 		".#.......",
 		"###......"
 	]
-	const SHIELD: Array[String] = [
-		"....#....",
-		"..#####..",
-		"#########",
-		"#...#...#",
-		"#...#...#",
-		".#..#..#.",
-		"..#.#.#..",
-		"...###...",
-		"....#...."
-	]
 	const HEART: Array[String] = [
 		".###..##.",
 		"####.####",
@@ -147,7 +136,7 @@ class StoryIcon:
 		var ink: Color = UiColours.colour(named.tint if named != null else tint)
 		var shape: Array[String] = FLAG
 		if named != null:
-			shape = SHIELD
+			shape = PixelRows.SHIELD
 		elif tone == UiColours.GOLD:
 			shape = STAR
 		elif tone == UiColours.SOFT:
@@ -158,10 +147,7 @@ class StoryIcon:
 			queue_redraw()
 
 	func _draw() -> void:
-		for y: int in _shape.size():
-			for x: int in _shape[y].length():
-				if _shape[y][x] == "#":
-					draw_rect(Rect2(x, y, 1, 1), color)
+		PixelRows.draw(self, _shape, Vector2.ZERO, color)
 
 
 func _init() -> void:

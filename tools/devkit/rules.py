@@ -95,7 +95,7 @@ DRAWERS = "game/effects/classes/"
 # What the class drawers and their looks share, by the script of their folder that declares it: a
 # drawer or a look that wants one calls it there.
 DRAWER_HELPERS: dict[str, tuple[str, ...]] = {
-    "drawer_canvas.gd": ("world", "rng", "floor_row"),
+    "drawer_canvas.gd": ("world", "rng", "floor_row", "dashes", "_run"),
     "drawer_fighters.gd": ("height_of", "middle_of", "head_of", "standing"),
     "drawer_math.gd": ("play_out", "ease_out", "blinked"),
     "drawer_effects.gd": ("last_landing", "added_by", "own_later", "floor_wave"),
@@ -105,7 +105,6 @@ DRAWER_HELPERS: dict[str, tuple[str, ...]] = {
         "shape_of",
         "reached",
         "reached_at",
-        "_run",
         "_let_go",
         "_augment_of",
     ),
@@ -135,6 +134,9 @@ MONSTER_HELPERS: dict[str, str] = {
     "_draw_halo": "MonsterPieces.halo",
     "_draw_bead": "MonsterPieces.bead",
     "_work_out_ring": "MonsterRing.new",
+    "_work_out_trail": "MonsterBand.new",
+    "_work_out_trails": "MonsterBand.new",
+    "_draw_trail": "MonsterBand.draw",
 }
 
 

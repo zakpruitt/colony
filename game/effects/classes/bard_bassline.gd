@@ -230,11 +230,11 @@ func _draw_boom(bars: Bars, since: float) -> void:
 		return
 	var floor_y: int = roundi(drawer.floor_row())
 	var reach: float = bars.boom_half * DrawerMath.ease_out(since / RING_OPENS)
-	ring(
+	drawer.ring(
 		Vector2(bars.boom_x, floor_y - RING_UP),
 		Vector2(reach, RING_HALF),
 		tone().hot if since < RING_OPENS else tone().colour,
-		since > BOOM_LIFE * 0.75
+		EIGHTHS if since > BOOM_LIFE * 0.75 else Vector3.ZERO
 	)
 	var out: int = floori(bars.boom_half / BAR_APART)
 	var falling: float = clampf((since - COLUMN_STANDS) / (COLUMN_LIFE - COLUMN_STANDS), 0.0, 1.0)

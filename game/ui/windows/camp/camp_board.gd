@@ -1,13 +1,13 @@
 class_name CampBoard
-extends Control
+extends CampPiece
 ## The notice board in [CampScene], at [code]board[/code] of [CampSpots]: nothing while the
 ## board ([Requests]) is shut; open, the board of [constant SHEET] with a paper for each place
 ## that holds a request, pale ([code]paper_0[/code] to [code]paper_2[/code]), or gold once it is
 ## done ([code]done_0[/code] to [code]done_2[/code]); an empty place shows none.
 ##
-## It covers nothing itself (no size), so it takes no click; its box does, saying
-## [signal picked], and its tip is a card: [constant TITLE], a line a request in
-## [code]soft[/code] with how far it is, and the done ones under them in [code]gold[/code].
+## A click on its box says [signal picked], and its tip is a card: [constant TITLE], a line a
+## request in [code]soft[/code] with how far it is, and the done ones under them in
+## [code]gold[/code].
 ## [method refresh] changes what shows only when a place's request or its being done changed.
 ## A request posted heard while the Camp is open flutters its paper ([method hear]); only
 ## [method advance] moves it.
@@ -32,8 +32,6 @@ var box: Control
 ## How many times what shows was set anew.
 var shown: int = 0
 
-var _simulation: Simulation
-var _scene: CampScene
 var _sheet: PixelSheet
 var _holder: Node2D
 var _seen := ShownValues.new()
@@ -41,45 +39,29 @@ var _seen := ShownValues.new()
 var _flutters: PackedFloat32Array = PackedFloat32Array()
 var _fluttering: int = 0
 var _ink: Rect2 = Rect2()
-var _pick: Callable = Callable()
 var _tip: UiTip
 
 
 func _init() -> void:
+	super()
 	name = "CampBoard"
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Call once, with [param scene] the scene it stands in.
 func setup(simulation: Simulation, scene: CampScene) -> void:
-	_simulation = simulation
-	_scene = scene
+	super(simulation, scene)
 	_sheet = PixelSheet.load_sheet(String(SHEET))
-	_pick = picked.emit
-	_holder = Node2D.new()
-	_holder.name = "Board"
-	_holder.scale = Vector2.ONE * CampScene.SCALE
-	add_child(_holder)
-	body = _sprite(&"board", "Body")
+	_holder = _holder_of("Board")
+	body = sprite(_sheet, &"board", "Body", _holder)
 	scene.light.wear(body)
 	for at: int in Requests.PLACES:
-		var paper: Sprite2D = _sprite(StringName("paper_%d" % at), "Paper%d" % at)
+		var paper: Sprite2D = sprite(_sheet, StringName("paper_%d" % at), "Paper%d" % at, _holder)
 		paper.visible = false
 		papers.append(paper)
 	_flutters.resize(Requests.PLACES)
 	_flutters.fill(-1.0)
-	var used: Rect2i = body.texture.get_image().get_used_rect()
-	_ink = Rect2(
-		Vector2(used.position - _sheet.pivot) * CampScene.SCALE,
-		Vector2(used.size) * CampScene.SCALE
-	)
-	box = Control.new()
-	box.name = "BoardBox"
-	box.mouse_filter = Control.MOUSE_FILTER_STOP
-	box.gui_input.connect(_on_box_input)
-	add_child(box)
+	_ink = ink_of(_sheet, body.texture)
+	box = _box("BoardBox", picked.emit)
 	visible = false
-	scene.resized.connect(place)
 
 
 ## Gives the box its tip, a card.
@@ -144,22 +126,16 @@ func advance(delta: float) -> void:
 		papers[at].position.x = sway
 
 
-## The Camp opens: any flutter ends.
-func opened() -> void:
+func stop() -> void:
 	_fluttering = 0
 	_flutters.fill(-1.0)
 	for paper: Sprite2D in papers:
 		paper.position.x = 0.0
 
 
-## Stands the board at its spot at the pan now, its box over its ink.
 func place() -> void:
-	if _scene == null:
-		return
-	var foot: Vector2 = _scene.place_of(SPOT)
-	_holder.position = foot
-	box.position = foot + _ink.position
-	box.size = _ink.size
+	_holder.position = _scene.place_of(SPOT)
+	_cover(box, _holder.position, _ink)
 
 
 ## The tip's card: a line a request, the done ones in gold under the rest.
@@ -183,20 +159,3 @@ func _card() -> UiTip.Card:
 	card.stand = "\n".join(done)
 	card.stand_colour = UiColours.GOLD
 	return card
-
-
-func _sprite(part: StringName, node_name: String) -> Sprite2D:
-	var made := Sprite2D.new()
-	made.name = node_name
-	made.texture = _sheet.part(part)
-	made.centered = false
-	made.offset = -Vector2(_sheet.pivot)
-	made.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_holder.add_child(made)
-	return made
-
-
-## The scene's [CampPan] hears a press on the box first, so a drag begun on the board pans.
-func _on_box_input(event: InputEvent) -> void:
-	if _scene.looking.hear(event, box, _pick):
-		accept_event()

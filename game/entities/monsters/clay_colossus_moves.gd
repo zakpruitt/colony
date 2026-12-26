@@ -61,11 +61,9 @@ const SHUFFLES: int = 64
 
 ## Each flame's own height, 0 to 3, for each reshuffle, worked out once.
 static var _heights: PackedByteArray = []
-## The sheet's pivot, read once: a pixel of the body (which has no pivot of its own) stands where
-## the figure's transform puts it from here.
-static var _pivot: Vector2 = -Vector2.ONE
 
-var _rng: RandomNumberGenerator
+## Its sheet's pivot, which a pixel of the body is placed from ([method on_body]).
+var _pivot: Vector2 = pivot_of(&"clay_colossus")
 ## Where along the floor its last blow landed.
 var _wave_x: float = 0.0
 var _beads_were: PackedFloat32Array = [0.0, 0.0]
@@ -83,9 +81,7 @@ func tail() -> float:
 
 
 func pose(body: MonsterBody) -> void:
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+	_seed_luck(body)
 	var u: float = mock(body.u, LEAD, LANDS)
 	var up: float = bump(u, 1.0, 1.8, 1.95)
 	var down: float = bump(u, 1.92, 2.05, 2.9)
@@ -141,10 +137,6 @@ func landed(body: MonsterBody) -> void:
 
 func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
-	if _pivot.x < 0.0:
-		_pivot = Vector2(
-			PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/clay_colossus.png").pivot
-		)
 	var form: Transform2D = body.figure()
 	_draw_flames(body, canvas, form)
 	var slide: int = roundi(EYE_SLIDE / 2.0 + EYE_SLIDE / 2.0 * sin(body.t * 0.9))

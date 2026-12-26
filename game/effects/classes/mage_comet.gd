@@ -246,7 +246,9 @@ func draw(act: ClassDrawer.Act) -> void:
 		if landed_at < 0.0 and act.age >= due - MARK and act.age < due and act.age < comets.over:
 			var near: float = (act.age - (due - MARK)) / MARK
 			var colour: Color = tone().colour if near > 0.5 else tone().dim
-			drawer.ring(Vector2(x, floor_y - 2.0), Vector2(reach, 1.5), colour, 5, 2, act.age * 2.0)
+			var mark := Vector2(reach, 1.5)
+			var turned: Vector3 = DrawerCanvas.dashes(mark, 5, 2, act.age * 2.0)
+			drawer.ring(Vector2(x, floor_y - 2.0), mark, colour, turned)
 		var head: Vector2 = _head(act, comets, i)
 		if not is_nan(head.x):
 			var down := comets.down * Vector2(1.0 if i == 0 else -1.0, 1.0)

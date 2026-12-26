@@ -3,7 +3,7 @@ extends RefCounted
 ## What [CampScene] paints behind the camp, in sprite pixels: a dusk sky in bands, lightest at
 ## the horizon, a few stars, a far ridge, the cliff at the scene's left with the labyrinth's dark
 ## mouth at [code]mouth[/code], the ground, and the fire's warm pool on it. Every colour is a
-## [UiColours] name. Behind where a figure stands (up to [constant FIGURE_TALL] over the ground)
+## [UiColours] name. Behind where a figure stands (up to 32 pixels over the ground)
 ## each band is lighter than [code]mid[/code], so a black figure reads against it.
 ##
 ## The camp is wider than the view when it reaches further than half of it right of the fire
@@ -19,8 +19,6 @@ const SKY: Array[StringName] = [
 	&"claypits_5", &"old_crypt_4", &"old_crypt_3", &"old_crypt_2", &"old_crypt_1"
 ]
 const SKY_RISE: Array[int] = [6, 18, 38, 52, 70]
-## How tall a figure stands, in sprite pixels: every band under it is lighter than mid.
-const FIGURE_TALL: int = 32
 ## The stars: how many, and the least height over the ground they stand at.
 const STARS: int = 16
 const STARS_OVER: int = 40

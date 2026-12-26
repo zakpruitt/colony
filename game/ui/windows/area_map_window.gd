@@ -581,14 +581,11 @@ func _draw_tick() -> void:
 	if _chosen == &"" or risk(_chosen, _stage) != DepthLadder.Risk.DANGEROUS:
 		return
 	var colour: Color = FramePiece.blinking(UiColours.BONE)
-	var wide: float = StageList.TICK[0].length()
 	var top: float = floorf((risk_label.size.y - UiText.LINE_HEIGHT) / 2.0)
 	top += risk_label.position.y + UiText.ASCENT - UiText.CAP_HEIGHT
 	var at := Vector2(risk_label.position.x + WindowText.ink(risk_label) + StageList.TICK_GAP, top)
-	for y: int in StageList.TICK.size():
-		if StageList.TICK[y][0] == "#":
-			_chooser.draw_rect(Rect2(at.x, at.y + y, wide, 1.0), colour)
-	tick_drawn = Rect2(at, Vector2(wide, StageList.TICK.size()))
+	PixelRows.draw(_chooser, StageList.TICK, at, colour)
+	tick_drawn = Rect2(at, PixelRows.room(StageList.TICK))
 	tick_colour = colour
 
 

@@ -46,7 +46,6 @@ const DROOL_MOST: int = 3
 const DROOL_RATE: float = 0.7
 const DROOL_SEED: float = 0.3
 
-var _rng: RandomNumberGenerator
 ## Its mouth as its last bite landed.
 var _bit_at: Vector2 = Vector2.ZERO
 var _drool_was: float = 0.0
@@ -66,9 +65,7 @@ func tail() -> float:
 
 
 func pose(body: MonsterBody) -> void:
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+	_seed_luck(body)
 	var u: float = mock(body.u, LEAD, LANDS)
 	var t: float = body.t
 	var bowing: bool = u >= BOW and u < LEAP

@@ -256,7 +256,7 @@ func test_r4_a_rank_bought_is_seen() -> void:
 	var top: Vector2 = _top_of(sprite)
 	var most: float = _swell_of(things, BLADES)
 	var seconds: float = STEP
-	while seconds < CampThings.SWELL_SECONDS - STEP:
+	while seconds < CampSwells.SECONDS - STEP:
 		_frame(main, 0)
 		seconds += STEP
 		most = maxf(most, _swell_of(things, BLADES))

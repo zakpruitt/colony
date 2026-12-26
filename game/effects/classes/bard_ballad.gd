@@ -4,7 +4,7 @@ extends BardLook
 ## leaves the Bard's instrument every [constant APART] and travels to the target's middle in
 ## [constant FLIGHT]: a short arc spanning the way to the target, growing as it travels, hot as it
 ## leaves and blinking out as it arrives; a mote rises off the Bard with each. At each landing that
-## reaches the target a halo stands on it for [constant BardLook.HALO_LIFE] and the note passes
+## reaches the target a halo stands on it for [constant DrawerEffects.HALO_LIFE] and the note passes
 ## through it: a deep arc opens out of its far side for [constant BEAT_LIFE].
 ##
 ## Third Verse and Encore keep the arcs leaving until their last landing, a halo at each; with
@@ -71,7 +71,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		song.encore_from = encore.delay - FLIGHT
 	song.halo_at.resize(BardLook.MOST)
 	song.halo_since.resize(BardLook.MOST)
-	var life: float = song.last + FLIGHT + BardLook.HALO_LIFE + 0.2
+	var life: float = song.last + FLIGHT + DrawerEffects.HALO_LIFE + 0.2
 	var act: ClassDrawer.Act = drawer.begin(&"song", event, life)
 	drawer.keep(act, song)
 
@@ -136,7 +136,7 @@ func ending(act: ClassDrawer.Act) -> void:
 	song.stopped = minf(song.stopped, act.age)
 	var done: float = (song.launched - 1) * APART + FLIGHT
 	for i: int in song.halos:
-		done = maxf(done, song.halo_since[i] + BardLook.HALO_LIFE)
+		done = maxf(done, song.halo_since[i] + DrawerEffects.HALO_LIFE)
 	DrawerMath.play_out(act, done)
 
 

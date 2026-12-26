@@ -121,7 +121,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 		staff.halo_since = act.age
 		throw_notes(Vector2(feet.x, feet.y - 12.0), END_NOTES, 35.0, 16.0)
 		act.end_tick = -1
-		act.life = act.age + maxf(BardLook.HALO_LIFE, RING_LIFE)
+		act.life = act.age + maxf(DrawerEffects.HALO_LIFE, RING_LIFE)
 
 
 ## Catchy: a note off each fighter beside the target it weakened.
@@ -152,7 +152,7 @@ func ending(act: ClassDrawer.Act) -> void:
 	if staff == null:
 		return
 	staff.cut = act.age
-	var done: float = staff.halo_since + BardLook.HALO_LIFE
+	var done: float = staff.halo_since + DrawerEffects.HALO_LIFE
 	if staff.pulled < INF:
 		done = maxf(done, staff.pulled + PULL)
 	for i: int in staff.rings:
@@ -176,7 +176,8 @@ func draw(act: ClassDrawer.Act) -> void:
 			var wide: float = roundf(lerpf(6.0, staff.ring_half, DrawerMath.ease_out(share)))
 			var colour: Color = tone().hot if share < 0.25 else tone().colour
 			var row: float = drawer.floor_row() - 2.0
-			ring(Vector2(staff.to.x, row), Vector2(wide, maxf(roundf(wide * 0.25), 1.0)), colour)
+			var opened := Vector2(wide, maxf(roundf(wide * 0.25), 1.0))
+			drawer.ring(Vector2(staff.to.x, row), opened, colour)
 	halo(staff.halo_at, act.age - staff.halo_since)
 
 

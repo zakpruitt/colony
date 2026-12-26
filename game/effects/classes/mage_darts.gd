@@ -298,7 +298,7 @@ func _draw_orbit(act: ClassDrawer.Act) -> void:
 				drawer.line(act.at, drawer.middle_of(orbit.beside[k]), tone().dim, 3, 2)
 	if circling(act) > 0:
 		var middle: Vector2 = ring_middle(act.from, act.facing)
-		drawer.ring(middle, RING, tone().dim, 2, 3, act.age * 0.6)
+		drawer.ring(middle, RING, tone().dim, DrawerCanvas.dashes(RING, 2, 3, act.age * 0.6))
 	for i: int in orbit.left.size():
 		var since: float = orbit.left[i]
 		if since < 0.0:
@@ -373,14 +373,13 @@ func _draw_nova(act: ClassDrawer.Act) -> void:
 	var share: float = act.age / NOVA_LIFE
 	var radius: float = lerpf(4.0, act.reach, DrawerMath.ease_out(share))
 	var colour: Color = Color.WHITE if share < 0.25 else tone().colour
+	var wide := Vector2(radius, radius * 0.7)
 	if share < 0.6:
-		drawer.ring(act.at, Vector2(radius, radius * 0.7), colour)
+		drawer.ring(act.at, wide, colour)
 	else:
-		drawer.ring(act.at, Vector2(radius, radius * 0.7), tone().dim, 2, 2)
+		drawer.ring(act.at, wide, tone().dim, DrawerCanvas.dashes(wide, 2, 2))
 	for i: int in 8:
-		var ray := (
-			Vector2.RIGHT.rotated(TAU * i / 8.0 + share * 0.65) * Vector2(radius, radius * 0.7)
-		)
+		var ray: Vector2 = Vector2.RIGHT.rotated(TAU * i / 8.0 + share * 0.65) * wide
 		drawer.line(
 			act.at + ray * share, act.at + ray, tone().colour if share < 0.6 else tone().dim
 		)
@@ -393,7 +392,7 @@ func _draw_ward(act: ClassDrawer.Act) -> void:
 	if user == null:
 		return
 	var middle: Vector2 = drawer.middle_of(act.source)
-	drawer.ring(middle, WARD, tone().dim, 4, 3, act.age * WARD_TURN)
+	drawer.ring(middle, WARD, tone().dim, DrawerCanvas.dashes(WARD, 4, 3, act.age * WARD_TURN))
 	for i: int in WARD_STARS:
 		var angle: float = act.age * WARD_TURN + TAU * i / WARD_STARS
 		var at: Vector2 = middle + Vector2(cos(angle) * WARD.x, sin(angle) * WARD.y)

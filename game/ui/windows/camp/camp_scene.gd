@@ -67,6 +67,8 @@ const FLAMES: Array[StringName] = [&"flame_0", &"flame_1", &"flame_2", &"flame_3
 
 ## The light of its fires and lamps, over the backdrop and under everything else.
 var light: CampLight
+## Everything that stands or speaks in it by a class of its own, in the order it is drawn.
+var pieces: Array[CampPiece] = []
 ## The things the colony's upgrades stand as, over the light and under everything else.
 var things: CampThings
 ## Each workshop standing in the camp, by id, in [method Content.workshop_ids] order: over the
@@ -136,6 +138,8 @@ var wordings: int = 0
 
 var _simulation: Simulation
 var _looks: HeroLooks
+## Where in [member pieces] those drawn over the tents and the figures begin.
+var _over_figures: int = 0
 var _flames: Array[Texture2D] = []
 var _flame_frame: int = 0
 var _time: float = 0.0
@@ -171,35 +175,59 @@ func setup(simulation: Simulation, world: World) -> void:
 	add_child(light)
 	light.setup(self)
 	things = CampThings.new()
-	add_child(things)
-	things.setup(simulation, self)
+	_stand(things)
 	for id: StringName in Content.workshop_ids():
-		if CampWorkshop.row_of(id) == null:
-			continue
-		var workshop := CampWorkshop.new()
-		add_child(workshop)
-		workshop.setup(simulation, world, self, id)
-		workshops[id] = workshop
-		workshop_list.append(workshop)
+		if CampWorkshop.row_of(id) != null:
+			workshops[id] = CampWorkshop.new(id, world)
+			workshop_list.append(workshops[id])
+			_stand(workshops[id])
 	kiln = workshops.get(CampWorkshop.KILN, null)
 	beacon = CampBeacon.new()
 	tree = CampTree.new()
 	great_works = [beacon, tree]
 	for work: CampGreatWork in great_works:
-		add_child(work)
-		work.setup(simulation, self)
+		_stand(work)
 	trophies = CampTrophies.new()
-	add_child(trophies)
-	trophies.setup(simulation, self)
+	_stand(trophies)
 	board = CampBoard.new()
-	add_child(board)
-	board.setup(simulation, self)
+	_stand(board)
 	trader = CampTrader.new()
-	add_child(trader)
-	trader.setup(simulation, self)
+	_stand(trader)
 	bars = CampBars.new()
-	add_child(bars)
-	bars.setup(simulation, self)
+	_stand(bars)
+	_make_props()
+	_make_seats()
+	_over_figures = pieces.size()
+	pets = CampPets.new()
+	_stand(pets)
+	tales = CampTales.new()
+	_stand(tales)
+	talk = CampTalk.new()
+	_stand(talk)
+	rank_plate = CampRankPlate.new()
+	rank_plate.position = LINE_INSET  # over the hill of the mouth, where nothing tall is built
+	add_child(rank_plate)
+	rank_plate.setup(simulation)
+	for side: int in [-1, 1]:
+		var arrow := UiButton.new("<" if side < 0 else ">")
+		arrow.name = "PanLeft" if side < 0 else "PanRight"
+		arrow.quiet = true
+		arrow.visible = false
+		arrow.pressed.connect(_on_arrow.bind(side))
+		pan_arrows.append(arrow)
+		add_child(arrow)
+	resized.connect(_on_resized)
+
+
+## Adds [param piece] over what the scene holds already.
+func _stand(piece: CampPiece) -> void:
+	add_child(piece)
+	piece.setup(_simulation, self)
+	pieces.append(piece)
+
+
+## The tents, the bedrolls and the fire.
+func _make_props() -> void:
 	var tent: PixelSheet = PixelSheet.load_sheet(String(TENT_SHEET))
 	var beds: PixelSheet = PixelSheet.load_sheet(String(BED_SHEET))
 	var fire: PixelSheet = PixelSheet.load_sheet(String(FIRE_SHEET))
@@ -218,6 +246,10 @@ func setup(simulation: Simulation, world: World) -> void:
 	for part: StringName in FLAMES:
 		_flames.append(fire.part(part))
 	flame = _sprite(fire, FLAMES[0], "Flame")
+
+
+## Each seat's name and its box, empty.
+func _make_seats() -> void:
 	_name_left.resize(SEATS)
 	for seat: int in SEATS:
 		_seat_picks.append(_pick_seat.bind(seat))
@@ -235,123 +267,45 @@ func setup(simulation: Simulation, world: World) -> void:
 		box.gui_input.connect(_on_box_input.bind(seat))
 		figure_boxes.append(box)
 		add_child(box)
-	pets = CampPets.new()
-	add_child(pets)
-	pets.setup(simulation, self)
-	tales = CampTales.new()
-	add_child(tales)
-	tales.setup(simulation, self)
-	talk = CampTalk.new()
-	add_child(talk)
-	talk.setup(simulation, self)
-	rank_plate = CampRankPlate.new()
-	rank_plate.position = LINE_INSET  # over the hill of the mouth, where nothing tall is built
-	add_child(rank_plate)
-	rank_plate.setup(simulation)
-	for side: int in [-1, 1]:
-		var arrow := UiButton.new("<" if side < 0 else ">")
-		arrow.name = "PanLeft" if side < 0 else "PanRight"
-		arrow.quiet = true
-		arrow.visible = false
-		arrow.pressed.connect(_on_arrow.bind(side))
-		pan_arrows.append(arrow)
-		add_child(arrow)
-	resized.connect(_on_resized)
 
 
-## Gives each figure's box its tip: the hero's class and level, and where it is. The arrows'
-## are given first: they stand over everything.
+## Gives each figure's box its tip: the hero's class and level, and where it is. The first box
+## given its tip answers where two are, so they are given from the front of the scene to its back:
+## the arrows stand over everything.
 func add_tips(tips: UiTip) -> void:
 	for arrow: UiButton in pan_arrows:
 		tips.attach(arrow, CampPan.ARROW_TIP)
 	rank_plate.add_tips(tips)
-	pets.add_tips(tips)
+	for i: int in range(pieces.size() - 1, _over_figures - 1, -1):
+		pieces[i].add_tips(tips)
 	for seat: int in SEATS:
 		tips.attach(figure_boxes[seat], _tip_text.bind(seat), _tip_title.bind(seat))
-	for workshop: CampWorkshop in workshop_list:
-		workshop.add_tips(tips)
-	trader.add_tips(tips)
-	for work: CampGreatWork in great_works:
-		work.add_tips(tips)
-	trophies.add_tips(tips)
-	board.add_tips(tips)
-	things.add_tips(tips)
+	for i: int in range(_over_figures - 1, -1, -1):
+		pieces[i].add_tips(tips)
 
 
-## Seats the bench as it is now; cheap when it did not change.
+## Shows the camp as the simulation has it now; cheap when nothing it shows changed.
 func refresh() -> void:
 	if _simulation == null:
 		return
-	things.refresh()
-	for workshop: CampWorkshop in workshop_list:
-		workshop.refresh()
-	for work: CampGreatWork in great_works:
-		work.refresh()
-	trophies.refresh()
-	board.refresh()
-	trader.refresh()
-	light.refresh()
 	if reach != _reach_seen:
 		_reach_seen = reach
 		_room_changed()
-	var bench: Array[Hero] = _simulation.party.bench
-	var count: int = mini(bench.size(), SEATS)
-	_bench_seen.begin()
-	for i: int in count:
-		_bench_seen.see(bench[i].id)
-	var all: bool = _bench_seen.changed()
-	if all:
-		_clear_seats(bench, count)
-	var made: bool = all
-	for i: int in count:
-		if _seat_changed(i, bench[i]) or all:
-			_make_seat(i, bench[i])
-			made = true
-	if made:
-		_extras.clear()
-		for figure: CharacterSprite in figures:
-			if figure != null:
-				_collect_extras(figure)
-		# Names and boxes stand over every figure.
-		for seat: int in SEATS:
-			move_child(names[seat], -1)
-		for seat: int in SEATS:
-			move_child(figure_boxes[seat], -1)
-		move_child(pets, -1)
-		move_child(tales, -1)
-		move_child(talk, -1)
-		for arrow: UiButton in pan_arrows:
-			move_child(arrow, -1)
-		_place_all()
-	_trip_seen.begin()
-	for id: int in seated:
-		var back: bool = _trip_state(id) == Gathering.State.BACK
-		_trip_seen.see(_simulation.gathering.haul_of(id) if back else -1)
-	if _trip_seen.changed():
-		_place_all()
-	bars.refresh()
-	tales.refresh()
-	pets.refresh()
+	_seat_bench()
+	for piece: CampPiece in pieces:
+		piece.refresh()
+	light.refresh()  # of what the pieces show now
 
 
-## Moves the figures and the flame on by delta seconds. The window calls it only while open.
+## Moves everything on by delta seconds. The window calls it only while open.
 func advance(delta: float) -> void:
 	_time += delta
 	if looking.advance(delta):
 		_panned()
 	light.advance(delta)
-	things.advance(delta)
-	for workshop: CampWorkshop in workshop_list:
-		workshop.advance(delta)
-	for work: CampGreatWork in great_works:
-		work.advance(delta)
-	trophies.advance(delta)
-	board.advance(delta)
-	trader.advance(delta)
+	for piece: CampPiece in pieces:
+		piece.advance(delta)
 	rank_plate.advance(delta)
-	tales.advance(delta)
-	talk.advance(delta)
-	pets.advance(delta)
 	var frame: int = floori(_time * AmbienceLevel.FLAME_RATE) % _flames.size()
 	if frame != _flame_frame:
 		_flame_frame = frame
@@ -360,13 +314,7 @@ func advance(delta: float) -> void:
 	for figure: CharacterSprite in figures:
 		if figure != null:
 			figure.advance(calm)
-	for extra: Node in _extras:
-		if extra is HeroLife:
-			(extra as HeroLife).advance(calm)
-		elif extra is HeroSparks:
-			(extra as HeroSparks).advance(calm)
-		elif extra is HeroCloth:
-			(extra as HeroCloth).step(calm)
+	WindowFigure.advance_extras(_extras, calm)
 
 
 ## Where spot stands in the scene, in its own UI pixels at the pan now: the feet of what stands
@@ -399,6 +347,44 @@ func hero_at(seat: int) -> Hero:
 
 
 # --- Seating ---------------------------------------------------------------------
+
+
+## Seats the bench as it is now; cheap when it did not change.
+func _seat_bench() -> void:
+	var bench: Array[Hero] = _simulation.party.bench
+	var count: int = mini(bench.size(), SEATS)
+	_bench_seen.begin()
+	for i: int in count:
+		_bench_seen.see(bench[i].id)
+	var all: bool = _bench_seen.changed()
+	if all:
+		_clear_seats(bench, count)
+	var made: bool = all
+	for i: int in count:
+		if _seat_changed(i, bench[i]) or all:
+			_make_seat(i, bench[i])
+			made = true
+	if made:
+		_extras.clear()
+		for figure: CharacterSprite in figures:
+			if figure != null:
+				_extras.append_array(WindowFigure.extras_of(figure))
+		# Names and boxes stand over every figure.
+		for seat: int in SEATS:
+			move_child(names[seat], -1)
+		for seat: int in SEATS:
+			move_child(figure_boxes[seat], -1)
+		for i: int in range(_over_figures, pieces.size()):
+			move_child(pieces[i], -1)
+		for arrow: UiButton in pan_arrows:
+			move_child(arrow, -1)
+		_place_all()
+	_trip_seen.begin()
+	for id: int in seated:
+		var back: bool = _trip_state(id) == Gathering.State.BACK
+		_trip_seen.see(_simulation.gathering.haul_of(id) if back else -1)
+	if _trip_seen.changed():
+		_place_all()
 
 
 ## Takes every seat away and seats the ids of [param bench]'s first [param count], with no
@@ -461,46 +447,18 @@ func _free_seat(seat: int) -> void:
 ## when its class has no sheet.
 func _figure_of(hero: Hero, seat: int) -> CharacterSprite:
 	var skin: StringName = _skin(hero.class_id)
-	var sheet: String = HeroLooks.sheet_for(hero.class_id, skin)
-	if not ResourceLoader.exists(sheet):
-		return null
-	var figure: CharacterSprite = CharacterSprite.create(sheet)
+	var figure: CharacterSprite = WindowFigure.create(HeroLooks.sheet_for(hero.class_id, skin))
 	if figure == null:
 		return null
 	figure.name = "Seat%d" % seat
-	figure.scale = Vector2(SCALE, SCALE)
 	figure.set_facing(1 if seat < SEATS / 2 else -1)
-	# The world draws a Deepglow figure above its darkness; here it keeps the scene's order, its
-	# ribbon first so it trails behind.
-	figure.z_index = 0
-	figure.z_as_relative = true
-	for child: Node in figure.get_children():
-		if child is HeroCloth:
-			(child as HeroCloth).z_index = 0
-			(child as HeroCloth).z_as_relative = true
-			figure.move_child(child, 0)
-		elif child is HeroSparks:
-			var spark_look: ShaderMaterial = (child as HeroSparks).material as ShaderMaterial
-			spark_look.set_shader_parameter(HeroMaterial.PIXEL, SCALE)
-	HeroMaterial.scale_to(figure, SCALE)
+	WindowFigure.scale_to(figure, SCALE)
 	figure.look.skin = skin
 	figure.look.colourway = _colourway(hero.class_id)
 	figure.look.hat = _hat(hero.class_id)
 	figure.look.beat = HeroEffects.beat_of(seat)
 	figure.look.effect = _effect(hero.class_id)
-	# Only advance moves it, so a closed Camp costs nothing.
-	figure.process_mode = Node.PROCESS_MODE_DISABLED
 	return figure
-
-
-func _collect_extras(figure: CharacterSprite) -> void:
-	var found: Array[Node] = figure.get_children()
-	var mirror: Node = figure.get_node_or_null(^"Mirror")
-	if mirror != null:
-		found.append_array(mirror.get_children())
-	for node: Node in found:
-		if node is HeroLife or node is HeroSparks or node is HeroCloth:
-			_extras.append(node)
 
 
 ## Stands every prop and figure at its spot, each name under its figure and each box over it.
@@ -509,7 +467,6 @@ func _place_all(word: bool = true) -> void:
 	if tents.is_empty():
 		return
 	placings += 1
-	bars.place()
 	tents[0].position = place_of(&"tent_left")
 	tents[1].position = place_of(&"tent_right")
 	bedrolls[0].position = place_of(&"bedroll_left")
@@ -550,14 +507,8 @@ func _place_all(word: bool = true) -> void:
 ## A sprite of [param sheet]'s [param part], standing with the sheet's pivot at its position, at
 ## [constant SCALE], added to the scene.
 func _sprite(sheet: PixelSheet, part: StringName, node_name: String) -> Sprite2D:
-	var made := Sprite2D.new()
-	made.name = node_name
-	made.texture = sheet.part(part)
-	made.centered = false
-	made.offset = -Vector2(sheet.pivot)
+	var made: Sprite2D = CampPiece.sprite(sheet, part, node_name, self)
 	made.scale = Vector2(SCALE, SCALE)
-	made.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(made)
 	return made
 
 
@@ -581,11 +532,8 @@ func _gui_input(event: InputEvent) -> void:
 
 ## Puts the pan back at 0 at once: the Camp calls it as it opens.
 func look_from_start() -> void:
-	tales.opened()
-	talk.opened()
-	trophies.opened()
-	board.opened()
-	trader.opened()
+	for piece: CampPiece in pieces:
+		piece.opened()
 	rank_plate.opened()
 	if looking.rest_at_start():
 		_panned()
@@ -596,15 +544,8 @@ func look_from_start() -> void:
 func _panned() -> void:
 	_place_all(false)
 	light.place()
-	things.place()
-	for workshop: CampWorkshop in workshop_list:
-		workshop.place()
-	for work: CampGreatWork in great_works:
-		work.place()
-	trophies.place()
-	board.place()
-	trader.place()
-	pets.place()
+	for piece: CampPiece in pieces:
+		piece.place()
 	_show_arrows()
 	queue_redraw()
 

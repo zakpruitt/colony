@@ -33,7 +33,6 @@ const LEAD: float = 0.55
 static var _arc_at: PackedVector2Array = []
 static var _arc_far: PackedFloat32Array = []
 
-var _rng: RandomNumberGenerator
 ## Its posed feet as its last blow landed.
 var _struck_from: Vector2 = Vector2.ZERO
 var _drip_was: float = 0.0
@@ -48,9 +47,7 @@ func tail() -> float:
 
 
 func pose(body: MonsterBody) -> void:
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+	_seed_luck(body)
 	var u: float = mock(body.u, LEAD, LANDS)
 	var windup: float = bump(u, 1.45, 1.9, 2.0)
 	var stab: float = bump(u, 1.95, 2.04, 2.5)

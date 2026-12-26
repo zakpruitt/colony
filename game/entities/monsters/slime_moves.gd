@@ -45,7 +45,6 @@ const SKIN: Array[Vector2i] = [
 const BEADS: Array[Vector4] = [Vector4(-1, 11, 23, 0.42), Vector4(1, 13, 23, 0.31)]
 const BEAD_SEED: Array[float] = [0.1, 0.62]
 
-var _rng: RandomNumberGenerator
 var _drip_in: float = 0.0
 ## Where along the floor its last wave began.
 var _wave_x: float = 0.0
@@ -65,8 +64,7 @@ func tail() -> float:
 
 func pose(body: MonsterBody) -> void:
 	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+		_seed_luck(body)
 		_drip_in = _rng.randf_range(DRIP_EVERY.x, DRIP_EVERY.y)
 	var u: float = mock(body.u, LEAD, LANDS)
 	var breath: float = sin(body.t * 5.0)

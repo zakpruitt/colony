@@ -4,42 +4,27 @@ extends AbilityLook
 ## events and acts to. It begins one act a use through [member drawer], works out once as it
 ## begins whatever of its shape does not change (kept with [method WitchDoctorDrawer.keep]),
 ## keeps what its later landings start in that shape, and draws it with runs of pixels rather
-## than a call a pixel. Shared by the looks: a ring ([method ring], an ellipse that may be
-## dashed), a halo ([method halo]), a wave along the floor
-## ([method DrawerEffects.floor_wave]), a disc ([method disc]), and motes and smoke thrown as
-## the drawer's sparks.
+## than a call a pixel. Shared by the looks: a ring that ends at the floor ([method ring]), a halo
+## ([method halo]), a disc ([method disc]), and motes and smoke thrown as the drawer's sparks.
 
 const Pulse = preload("res://game/effects/classes/recipient_pulse.gd")
-## Points round a unit ring, at most, that a ring is drawn from.
-const RING_POINTS: int = 96
-## A halo: its seconds, and its half-width at first and at most (its half-height is half that).
-const HALO_LIFE: float = 0.45
-const HALO_FROM: float = 4.0
-const HALO_MOST: float = 10.0
 ## A mote: its seconds in the air at most.
 const MOTE_LIFE: float = 0.9
 ## A puff of smoke: its seconds.
 const SMOKE_LIFE: float = 0.8
-## The allies a mote rises over in one tick, and the fighters a look keeps a piece for, at most.
+## Fighters a look keeps a piece for, at most.
 const MOST: int = 16
-## The share of a dashed ring's every stretch that is left out.
+## The share of a dashed ring's every stretch that is left out, and a halo's stretches.
 const GAP: float = 0.45
+const HALO_DASHES: int = 12
 
 var drawer: WitchDoctorDrawer
-## A unit ring's points, worked out once.
-var _unit := PackedVector2Array()
-## The allies a mote has risen over in tick [member _moted_tick], the first [member _moted_count].
-var _moted := PackedInt32Array()
-var _moted_count: int = 0
-var _moted_tick: int = -1
+## The allies a mote has risen over in a tick.
+var _moted := TickMarks.new()
 
 
 func _init(by: WitchDoctorDrawer) -> void:
 	drawer = by
-	for i: int in RING_POINTS:
-		var angle: float = TAU * i / RING_POINTS
-		_unit.append(Vector2(cos(angle), sin(angle)))
-	_moted.resize(MOST)
 
 
 ## A mote rises over ally [param id]'s head, once in tick [param on_tick] however many of the
@@ -47,15 +32,8 @@ func _init(by: WitchDoctorDrawer) -> void:
 func mote_over(id: int, on_tick: int) -> void:
 	if id >= Expedition.FIRST_MONSTER_ID or not drawer.standing(id):
 		return
-	if on_tick != _moted_tick:
-		_moted_tick = on_tick
-		_moted_count = 0
-	for i: int in _moted_count:
-		if _moted[i] == id:
-			return
-	if _moted_count < MOST:
-		_moted[_moted_count] = id
-		_moted_count += 1
+	if not _moted.mark(id, on_tick):
+		return
 	var rng: RandomNumberGenerator = drawer.rng()
 	var over: Vector2 = drawer.head_of(id) + Vector2(rng.randf_range(-2.0, 2.0), -3.0)
 	drawer.spark(over, Vector2(0.0, -rng.randf_range(14.0, 20.0)), tone().hot, MOTE_LIFE)
@@ -82,56 +60,29 @@ func smoke(at: Vector2, count: int, spread: float) -> void:
 		drawer.spark(from, way, tone().dim, SMOKE_LIFE)
 
 
-## An ellipse about [param centre], [param radius] across and down, in [param colour], painted
-## as runs along its rows and never on or under the floor's row; with [param dashes] above 0
-## that many stretches round it, each with [constant GAP] of it left out, turned by
-## [param turn] (a share of a stretch).
+## A ring about [param centre], [param radius] across and down, in [param colour], never on or
+## under the floor's row; with [param stretches] above 0 that many round it, each with
+## [constant GAP] of it left out, turned by [param turn] (a share of a stretch).
 func ring(
-	centre: Vector2, radius: Vector2, colour: Color, dashes: int = 0, turn: float = 0.0
+	centre: Vector2, radius: Vector2, colour: Color, stretches: int = 0, turn: float = 0.0
 ) -> void:
-	var count: int = _unit.size()
-	if radius.x < 0.5:
-		return
-	var floor_y: int = roundi(drawer.floor_row())
-	var step: int = maxi(1, count / maxi(8, ceili((radius.x + radius.y) * 4.0)))
-	var have: bool = false
-	var row: int = 0
-	var first: int = 0
-	var last: int = 0
-	var i: int = 0
-	while i < count:
-		var point: Vector2 = _unit[i]
-		var lit: bool = dashes <= 0 or fposmod(float(i) / count * dashes + turn, 1.0) >= GAP
-		i += step
-		var x: int = roundi(centre.x + point.x * radius.x)
-		var y: int = roundi(centre.y + point.y * radius.y)
-		if not lit or y >= floor_y:
-			if have:
-				drawer.px_rect(Rect2i(mini(first, last), row, absi(last - first) + 1, 1), colour)
-				have = false
-			continue
-		if have and y == row and absi(x - last) <= 1:
-			last = x
-			continue
-		if have:
-			drawer.px_rect(Rect2i(mini(first, last), row, absi(last - first) + 1, 1), colour)
-		have = true
-		row = y
-		first = x
-		last = x
-	if have:
-		drawer.px_rect(Rect2i(mini(first, last), row, absi(last - first) + 1, 1), colour)
+	var under: float = roundf(drawer.floor_row())
+	drawer.ring(centre, radius, colour, _dashes(stretches, turn), DrawerCanvas.RING_POINTS, under)
 
 
-## A halo about [param centre], [param since] seconds into its [constant HALO_LIFE]: a small
-## ring opening out, hot at first, dashed as it goes.
+## A halo about [param centre], [param since] seconds into its life ([method DrawerEffects.halo]),
+## never on or under the floor's row.
 func halo(centre: Vector2, since: float) -> void:
-	if since < 0.0 or since >= HALO_LIFE:
-		return
-	var share: float = since / HALO_LIFE
-	var wide: float = roundf(lerpf(HALO_FROM, HALO_MOST, DrawerMath.ease_out(share)))
-	var colour: Color = tone().hot if share < 0.25 else tone().colour
-	ring(centre, Vector2(wide, maxf(roundf(wide * 0.5), 1.0)), colour, 12 if share >= 0.6 else 0)
+	var under: float = roundf(drawer.floor_row())
+	DrawerEffects.halo(drawer, centre, since, tone(), _dashes(HALO_DASHES, 0.0), under)
+
+
+## The dashes of [method DrawerCanvas.ring] for [param stretches] round it, none for 0, turned by
+## [param turn] of one.
+static func _dashes(stretches: int, turn: float) -> Vector3:
+	if stretches <= 0:
+		return Vector3.ZERO
+	return Vector3(1.0, GAP, turn) * (float(DrawerCanvas.RING_POINTS) / stretches)
 
 
 ## A line of whole pixels from [param from] to [param to] in [param colour], painted as runs

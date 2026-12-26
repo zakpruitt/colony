@@ -306,11 +306,15 @@ func _draw_rift(act: ClassDrawer.Act) -> void:
 	if radius >= 1.0:
 		var age: float = act.age
 		var outer := Vector2(radius, radius * OUTER_FLAT)
-		drawer.ring(act.at, outer, tone().colour, 6, 2, age * OUTER_TURN)
-		drawer.ring(act.at, outer * INNER, tone().hot, 4, 2, age * INNER_TURN)
+		var inner: Vector2 = outer * INNER
+		var turned: Vector3 = DrawerCanvas.dashes(outer, 6, 2, age * OUTER_TURN)
+		drawer.ring(act.at, outer, tone().colour, turned)
+		turned = DrawerCanvas.dashes(inner, 4, 2, age * INNER_TURN)
+		drawer.ring(act.at, inner, tone().hot, turned)
 		if rift.wider:
 			var outside := Vector2(radius * OUTSIDE, radius * OUTSIDE * OUTSIDE_FLAT)
-			drawer.ring(act.at, outside, tone().dim, 3, 3, age * OUTSIDE_TURN)
+			turned = DrawerCanvas.dashes(outside, 3, 3, age * OUTSIDE_TURN)
+			drawer.ring(act.at, outside, tone().dim, turned)
 		_draw_rays(act, rift, radius)
 		for at: Vector2 in rift.bound:
 			var span := 11.0 - 5.0 * DrawerMath.ease_out(age / OPEN)
@@ -359,7 +363,8 @@ func _draw_cross(act: ClassDrawer.Act, since: float, size: float) -> void:
 	if since < HALO_LIFE:
 		var h: float = since / HALO_LIFE
 		var radius: float = 6.0 + act.reach * size * DrawerMath.ease_out(h)
-		drawer.ring(act.at, Vector2(radius, radius * 0.8), tone().dim, 2, 2)
+		var halo := Vector2(radius, radius * 0.8)
+		drawer.ring(act.at, halo, tone().dim, DrawerCanvas.dashes(halo, 2, 2))
 
 
 ## Afterglow: a small star rising over each ally it reached that still stands.

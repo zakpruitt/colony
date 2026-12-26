@@ -14,6 +14,13 @@ const MOST_SPARKS: int = 160
 const SPARK_GRIP: float = 0.7
 ## A colour that [method px_crescent]'s colour callable returns to leave a pixel out.
 const NONE: Color = Color(0, 0, 0, 0)
+## Points round the unit circle that a [method ring] is drawn from, and how many of them are its
+## lower half, its two ends with it.
+const RING_POINTS: int = 96
+const LOWER_HALF: int = 49
+
+## The unit circle's points, clockwise from the right, worked out for the first ring drawn.
+static var _unit := PackedVector2Array()
 
 ## The black a shape is cut out of the light with: a rim round it, or a gap inside it.
 var dark: Color = Deepglow.colour(&"fill")
@@ -138,6 +145,98 @@ func px_ring(centre: Vector2, radius: Vector2, colour: Color) -> void:
 		px(centre + Vector2(cos(angle) * radius.x, sin(angle) * radius.y), colour)
 
 
+## A line of whole pixels from [param from] to [param to] in [param colour], painted as runs
+## along its longer way. With [param on] above 0 it is dashed: [param on] pixels lit, then
+## [param off] dark, the pattern moved on by [param phase] pixels.
+func line(
+	from: Vector2, to: Vector2, colour: Color, on: int = 0, off: int = 0, phase: int = 0
+) -> void:
+	var x0: int = roundi(from.x)
+	var y0: int = roundi(from.y)
+	var x1: int = roundi(to.x)
+	var y1: int = roundi(to.y)
+	var wide: int = absi(x1 - x0)
+	var tall: int = absi(y1 - y0)
+	var steps: int = maxi(wide, tall)
+	if steps == 0:
+		_put(x0, y0, colour)
+		return
+	var across: bool = wide >= tall
+	var main: Vector2i = Vector2i(x0, x1) if across else Vector2i(y0, y1)
+	var minor: Vector2i = Vector2i(y0, y1) if across else Vector2i(x0, x1)
+	var step: int = signi(main.y - main.x)
+	var lanes: int = absi(minor.y - minor.x)
+	var lane_step: int = signi(minor.y - minor.x)
+	for j: int in lanes + 1:
+		# Steps a to b sit on lane j: those whose share of the minor way rounds to it.
+		var a: int = 0 if j == 0 else ceili((j - 0.5) * steps / float(lanes))
+		var b: int = steps if j == lanes else ceili((j + 0.5) * steps / float(lanes)) - 1
+		var lane: int = minor.x + lane_step * j
+		if on <= 0:
+			_run(across, lane, main.x + step * a, main.x + step * b, colour)
+			continue
+		var period: int = on + off
+		var k: int = a
+		while k <= b:
+			var into: int = posmod(k + phase, period)
+			if into >= on:
+				k += period - into
+				continue
+			var end: int = mini(b, k + on - into - 1)
+			_run(across, lane, main.x + step * k, main.x + step * end, colour)
+			k = end + 1
+
+
+## A ring about [param centre], [param radius] across and down, in [param colour], painted as runs
+## along its rows from the unit circle's [constant RING_POINTS] points: fewer for a small one.
+##
+## With [param dashed] it is dashed: of every [code]x[/code] of the circle's points the first
+## [code]y[/code] are left out, the pattern moved on by [code]z[/code] ([method dashes] gives
+## them for so many lit and so many dark). [param points] is how many of them it runs over,
+## clockwise from the right ([constant LOWER_HALF]: the half before a figure), and nothing is drawn
+## on row [param under] or below it.
+func ring(
+	centre: Vector2,
+	radius: Vector2,
+	colour: Color,
+	dashed: Vector3 = Vector3.ZERO,
+	points: int = RING_POINTS,
+	under: float = INF
+) -> void:
+	if radius.x < 0.5:
+		return
+	if _unit.is_empty():
+		_work_out_unit()
+	var have: bool = false
+	var row: int = 0
+	var first: int = 0
+	var last: int = 0
+	for i: int in range(0, points, _ring_step(radius)):
+		var x: int = roundi(centre.x + _unit[i].x * radius.x)
+		var y: int = roundi(centre.y + _unit[i].y * radius.y)
+		var lit: bool = dashed.x <= 0.0 or fposmod(i + dashed.z, dashed.x) >= dashed.y
+		lit = lit and y < under
+		if lit and have and y == row and absi(x - last) <= 1:
+			last = x
+			continue
+		if have:
+			_run(true, row, first, last, colour)
+		have = lit
+		row = y
+		first = x
+		last = x
+	if have:
+		_run(true, row, first, last, colour)
+
+
+## The dashes of a [method ring] of [param radius]: of every [param on] + [param off] points it is
+## drawn from, [param on] lit, the pattern turned by [param turn] radians.
+static func dashes(radius: Vector2, on: int, off: int, turn: float = 0.0) -> Vector3:
+	var step: int = _ring_step(radius)
+	var shift: int = roundi(turn / TAU * RING_POINTS / step)
+	return Vector3(on + off, off, shift + off) * step
+
+
 ## A crescent about [param centre] between radii [param inner] and [param outer], swept from
 ## [param from_degrees] to [param to_degrees] (0 straight up, growing clockwise; a sweep to a
 ## smaller angle goes the other way round). [param colour] is called with each pixel's share
@@ -171,6 +270,28 @@ func sparks() -> int:
 
 
 # --- Inside -------------------------------------------------------------------
+
+
+## One run of a line: across (a row, [param lane] its y) or upright (a column), from
+## [param first] to [param last] along it.
+func _run(across: bool, lane: int, first: int, last: int, colour: Color) -> void:
+	var low: int = mini(first, last)
+	var long: int = absi(last - first) + 1
+	if across:
+		px_rect(Rect2i(low, lane, long, 1), colour)
+	else:
+		px_rect(Rect2i(lane, low, 1, long), colour)
+
+
+## How many of the unit circle's points a ring of [param radius] moves on by.
+static func _ring_step(radius: Vector2) -> int:
+	return maxi(1, RING_POINTS / maxi(8, ceili((radius.x + radius.y) * 4.0)))
+
+
+static func _work_out_unit() -> void:
+	for i: int in RING_POINTS:
+		var angle: float = TAU * i / RING_POINTS
+		_unit.append(Vector2(cos(angle), sin(angle)))
 
 
 func _fly_sparks(delta: float) -> void:

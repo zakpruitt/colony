@@ -48,7 +48,6 @@ const SHARDS: int = 11
 const WAVE_LIFE: float = 0.5
 const WAVE_REACH: float = 20.0
 
-var _rng: RandomNumberGenerator
 ## Where along the floor its last blow's wave began.
 var _wave_x: float = 0.0
 var _strand_was: float = 0.0
@@ -65,9 +64,7 @@ func tail() -> float:
 
 
 func pose(body: MonsterBody) -> void:
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+	_seed_luck(body)
 	var u: float = mock(body.u, LEAD, LANDS)
 	var up: float = bump(u, 1.2, 1.85, 2.0)
 	var down: float = bump(u, 1.95, 2.05, 2.8)

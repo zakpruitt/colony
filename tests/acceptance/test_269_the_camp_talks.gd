@@ -356,7 +356,7 @@ func test_r4_trophies() -> void:
 	main.hud.shop.advance(STEP)
 	assert_gt(trophies.swell_of(2), 1.0, "and swells")
 	assert_eq(trophies.swell_of(0), 1.0, "the others do not")
-	for i: int in roundi(CampThings.SWELL_SECONDS / STEP) + 2:
+	for i: int in roundi(CampSwells.SECONDS / STEP) + 2:
 		main.hud.shop.advance(STEP)
 	assert_eq(trophies.swell_of(2), 1.0, "then rests")
 

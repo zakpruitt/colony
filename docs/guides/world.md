@@ -54,10 +54,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   reach or shots due itself: the `harness` step fails a `_settle`, `_reach`, `_find_shots` or
   `_drop_landings` anywhere under that folder, a look's private helper too (name such a helper for
   what it measures). Shared helpers live once: `DrawerEffects` (`last_landing`, `added_by`,
-  `own_later`, `floor_wave`), `DrawerMath` (`ease_out`, `play_out`, `blinked`), `DrawerCanvas`
-  (`world`, `rng`, `floor_row`), `DrawerFighters` (`height_of`, `middle_of`, `head_of`,
-  `standing`), `ClassDrawer` (`find`, `keep`, `shape_of`, `reached`, `reached_at`, `_augment_of`,
-  `_shapes`, `_let_go`, `_run`); `harness` fails a copy, a look's or a drawer's function of the same name
+  `own_later`, `floor_wave`, `halo`), `DrawerMath` (`ease_out`, `play_out`, `blinked`), `DrawerCanvas`
+  (`world`, `rng`, `floor_row`, `line`, `ring`, `dashes`), `DrawerFighters` (`height_of`, `middle_of`,
+  `head_of`, `standing`), `ClassDrawer` (`find`, `keep`, `shape_of`, `reached`, `reached_at`, `_augment_of`,
+  `_shapes`, `_let_go`), `TickMarks` (who was marked this tick); `harness` fails a copy, a look's or a drawer's function of the same name
   too (the Cleric's wider search is `find_on`), and holds `ClassDrawer` to 17 public methods and a
   class's drawer to 12. A look's local named for a hook (`status`, `struck`) shadows it, which is
   an error: name it otherwise. A drawer a test puts in late (`ClassDrawers.put`) hears each event

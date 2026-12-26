@@ -282,6 +282,15 @@ func toggle_zoom() -> void:
 	camera.set_zoom_level(2 if camera.zoom_level() == 1 else 1)
 
 
+## The world [param node] hangs in, or null: a figure shown in a window has none. It climbs the
+## tree, so ask as the node enters it.
+static func above(node: Node) -> World:
+	var over: Node = node.get_parent()
+	while over != null and not over is World:
+		over = over.get_parent()
+	return over as World
+
+
 ## The sprite of a hero going down (ids below 100) or monster (ids from 100), or null.
 func character(id: int) -> CharacterSprite:
 	return _sprites.get(id, null)

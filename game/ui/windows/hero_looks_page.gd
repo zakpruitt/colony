@@ -542,26 +542,13 @@ func _make_figure() -> void:
 	var hero: Hero = _hero()
 	if hero == null:
 		return
-	figure = CharacterSprite.create(HeroLooks.sheet_for(hero.class_id, _shown_skin(hero)))
+	figure = WindowFigure.create(HeroLooks.sheet_for(hero.class_id, _shown_skin(hero)))
 	if figure == null:
 		return
 	figure.name = String(hero.def().look()).to_pascal_case()
-	figure.scale = Vector2(SCALE, SCALE)
 	figure.position = _feet()
 	figure.set_facing(1)
-	# The world draws a Deepglow figure above its darkness; in a window it keeps the window's
-	# order, its ribbon first so it trails behind.
-	figure.z_index = 0
-	figure.z_as_relative = true
-	for child: Node in figure.get_children():
-		if child is HeroCloth:
-			(child as HeroCloth).z_index = 0
-			(child as HeroCloth).z_as_relative = true
-			figure.move_child(child, 0)
-		elif child is HeroSparks:
-			var spark_look: ShaderMaterial = (child as HeroSparks).material as ShaderMaterial
-			spark_look.set_shader_parameter(HeroMaterial.PIXEL, SCALE)
-	HeroMaterial.scale_to(figure, SCALE)
+	WindowFigure.scale_to(figure, SCALE)
 	figure.look.skin = _shown_skin(hero)
 	figure.look.colourway = _shown_colourway(hero)
 	figure.look.hat = _shown_hat(hero)

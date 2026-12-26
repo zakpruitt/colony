@@ -57,12 +57,10 @@ static var _ring: MonsterRing
 static var _eye_rows: PackedVector3Array = []
 static var _hot_rows: PackedVector3Array = []
 static var _pupil_rows: PackedVector3Array = []
-## The sheet's pivot: a pixel of the body (which has no pivot of its own) stands where the
-## figure's transform puts it from here.
-static var _pivot: Vector2 = -Vector2.ONE
 static var _fill: Color = Color.BLACK
 
-var _rng: RandomNumberGenerator
+## Its sheet's pivot, which a pixel of the body is placed from ([method on_body]).
+var _pivot: Vector2 = pivot_of(&"deep_horror")
 ## Its posed feet as its last blow landed.
 var _struck_from: Vector2 = Vector2.ZERO
 ## Each ray's length for the last blow, drawn as it lands.
@@ -80,10 +78,6 @@ func _init() -> void:
 		_hot_rows = _disc(EYE_HOT_RADIUS)
 		_pupil_rows = _disc(PUPIL_RADIUS)
 		_fill = Deepglow.colour(&"fill")
-	if _pivot.x < 0.0:
-		_pivot = Vector2(
-			PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/deep_horror.png").pivot
-		)
 
 
 func hover() -> float:
@@ -99,9 +93,7 @@ func tail() -> float:
 
 
 func pose(body: MonsterBody) -> void:
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+	_seed_luck(body)
 	var t: float = body.t
 	_open = bump(body.u, 1.3, 1.9, 2.6)
 	for i: int in TENTACLES.size():

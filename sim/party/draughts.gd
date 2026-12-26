@@ -102,10 +102,10 @@ func _pour(id: StringName, tick: int, events: Array[SimEvent]) -> void:
 	# The boon of the one running stays as it is: ended and set again, a stout draught would heal.
 	if id != _running:
 		_end(true)
-		var before: Dictionary[int, int] = _maxima()
+		var before := HealthBefore.new(_party, _expedition)
 		_running = id
 		_party.upgrades.set_boon(def.stat, def.amount)
-		_raise_health(before)
+		before.raise()
 	_ticks_left = def.ticks()
 	var place: int = Content.draught_ids().find(id)
 	events.append(SimEvent.new(SimEvent.Kind.DRAUGHT_POURED, tick, place, -1, _ticks_left))
@@ -121,50 +121,7 @@ func _end(hold: bool) -> void:
 	_ticks_left = 0
 	if def == null:
 		return
-	var before: Dictionary[int, int] = _maxima()
+	var before := HealthBefore.new(_party, _expedition)
 	_party.upgrades.set_boon(def.stat, 0.0)
 	if hold:
-		_hold_health(before)
-
-
-## Every hero's maximum health now, going down and benched, by hero id.
-func _maxima() -> Dictionary[int, int]:
-	var maxima: Dictionary[int, int] = {}
-	for hero: Hero in _party.roster():
-		maxima[hero.id] = hero.max_health()
-	return maxima
-
-
-## Heals every standing hero going down (and its fighter, mid-battle) by the maximum health it
-## gained since [param before], as a rank of an upgrade raising [code]HEALTH[/code] does.
-func _raise_health(before: Dictionary[int, int]) -> void:
-	for hero: Hero in _party.heroes:
-		var gain: int = hero.max_health() - before[hero.id]
-		if gain == 0:
-			continue
-		if hero.is_alive():
-			hero.health += gain
-		var fighter: Combatant = _fighter(hero.id)
-		if fighter != null:
-			fighter.max_health += gain
-			if fighter.is_alive():
-				fighter.health += gain
-
-
-## Holds every hero's health (and its fighter's, mid-battle) to the maximum it lost since
-## [param before].
-func _hold_health(before: Dictionary[int, int]) -> void:
-	for hero: Hero in _party.roster():
-		var loss: int = before[hero.id] - hero.max_health()
-		if loss == 0:
-			continue
-		hero.health = mini(hero.health, hero.max_health())
-		var fighter: Combatant = _fighter(hero.id)
-		if fighter != null:
-			fighter.max_health -= loss
-			fighter.health = mini(fighter.health, fighter.max_health)
-
-
-func _fighter(hero_id: int) -> Combatant:
-	var fight: Battle = _expedition.battle
-	return fight.combatant(hero_id) if fight != null else null
+		before.hold()

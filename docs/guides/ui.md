@@ -75,18 +75,20 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   A window content's `advance` runs every frame, open or not (`UiRoot`): one that rebuilds rows
   returns unless it is seen, and its test opens the window first.
   A `CharacterSprite` on a window moves by its own `_process`, and so do its `HeroLife` (blinks,
-  drone), `HeroSparks` and `HeroCloth`, at the real clock: to play one at another pace, or not at
-  all while its window is closed, disable its `process_mode` (they inherit it) and advance all four
-  yourself (`CampScene.advance`, `HeroFigure.advance`). Leaving a move part way, `play_move(&"")`
+  drone), `HeroSparks` and `HeroCloth`, at the real clock, and keeps the world's order. Make one with
+  `WindowFigure.create`, which stills it and puts it in its window's order, then advance it and
+  `WindowFigure.extras_of` it yourself while it is seen (`CampScene.advance`, `HeroFigure.advance`). Leaving a move part way, `play_move(&"")`
   snaps the pose to rest: to ease it out, run `sprite.moves.advance` alone back to the move's start or
   on to its end first (`HeroFigure._let_go`). A closed window's contents are hidden, so they draw nothing, but
   their `_process` still runs.
   `ScrollContainer.ensure_control_visible` on a tab shown that same moment does nothing: its rows
   have no place until the frame's layout. Defer it (`ShopWindow._on_thing_picked`). Overlapping
-  boxes in the scene (`CampThings`' palisade behind the rest) answer `UiTip.point_at` by the
-  order they were given tips, not their order in the tree: give the hindmost its tip last.
-  A box of the camp scene that answers a click hands its `gui_input` to `CampScene.looking.hear`
-  (`CampPan`) with what a click does, and stands at `place_of`, never at a spot's own pixels: a box
+  boxes answer `UiTip.point_at` by the
+  order they were given tips, not their order in the tree: give the hindmost its tip last
+  (`CampScene.add_tips` goes through its pieces from the front).
+  What stands in the camp scene is a `CampPiece` (one class, one line in `CampScene.setup`). Its box is made
+  by `_box` with what a click does, which hands its `gui_input` to `CampScene.looking.hear`
+  (`CampPan`), and stands at `place_of`, never at a spot's own pixels: a box
   that picks on its own press picks at the start of every drag across it, and one placed without
   the pan stands in the wrong place once the camp is wider than its view. A test widens it by
   setting `reach` and calling `refresh()`. Its pick is a Callable bound once in `setup` (a
@@ -106,8 +108,7 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   steps it (`_frame(main, 1)`) before it reads a tag. A `CharacterSprite` made from a sheet outside the heroes' folder (the
   potter, `keepers/`) is on the heroes' rig but has no class: no blinks, rim, material or cloth.
   A `PetFigure` made for a window keeps the world's `z_index` (`World.DEEPGLOW_Z`, absolute) and
-  ignores its scene's order: set it to 0 and relative, as `CampPets` does (and
-  `CampScene._figure_of` for a hero). A scene piece that reacts to a change of the simulation
+  ignores its scene's order until `WindowFigure.keep_order` is told of it, as `CampPets` does. A scene piece that reacts to a change of the simulation
   with no event of its own (a trophy for a guardian beaten) sees it in `refresh`, which runs only
   while the Camp is open, and lets the first refresh after `opened` show it without a swell
   (`CampTrophies`).

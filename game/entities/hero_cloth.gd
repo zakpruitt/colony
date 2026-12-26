@@ -167,11 +167,7 @@ func colour_at(pixel: Vector2i) -> Color:
 
 func _enter_tree() -> void:
 	_sprite = get_parent() as Node2D
-	_world = null
-	var above: Node = _sprite
-	while above != null and _world == null:
-		_world = above as World
-		above = above.get_parent()
+	_world = World.above(self)
 
 
 func _process(delta: float) -> void:
@@ -189,7 +185,8 @@ func step(delta: float) -> void:
 		modulate = _mirror.modulate
 	var zoom: float = maxf(absf(_sprite.scale.y), 0.001)
 	var anchor: Vector2 = _anchor_now(zoom)
-	var floor_edge: float = floorf(_floor_edge(zoom))
+	var floor_edge: float = SpriteBounds.floor_edge(_sprite, _box, _mirror.scale.x < 0.0)
+	floor_edge = floorf(floor_edge / zoom)  # in the ribbon's pixels
 	var behind: float = 1.0 if _mirror.scale.x < 0.0 else -1.0
 	var drop: float = lerpf(DROP, _length, absf(sin(_sprite.rotation)))
 	var count: int = _links.size()
@@ -238,23 +235,6 @@ func _anchor_now(zoom: float) -> Vector2:
 		_sprite.transform * _mirror.transform * _rig.transform * _head.transform
 	)
 	return posed * (_head.offset + _anchor) / zoom
-
-
-## The bottom edge of the row the hero stands on, in the ribbon's pixels: its body's lowest corner
-## at rest as the sprite is placed now (its feet standing, its back lying).
-func _floor_edge(zoom: float) -> float:
-	var left: float = _box.position.x
-	var right: float = _box.end.x
-	if _mirror.scale.x < 0.0:
-		# Mirrored about the middle of the pivot pixel.
-		left = 1.0 - _box.end.x
-		right = 1.0 - _box.position.x
-	var placed: Transform2D = _sprite.transform
-	var low: float = (placed * Vector2(left, _box.position.y)).y
-	low = maxf(low, (placed * Vector2(right, _box.position.y)).y)
-	low = maxf(low, (placed * Vector2(left, _box.end.y)).y)
-	low = maxf(low, (placed * Vector2(right, _box.end.y)).y)
-	return low / zoom
 
 
 ## [param at] kept above the floor whose bottom edge is [param floor_edge], with room under it for
