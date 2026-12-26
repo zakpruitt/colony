@@ -8,7 +8,7 @@ extends WindowContent
 ## share over a class-coloured bar scaled to the largest ([TallyParts] makes the rows). Every
 ## joint leader wears a crown. While nothing is counted, a picture and a line stand for the rows
 ## and the caption ([method TallyText.empty_words]) unless a hero's line is open. Under them the
-## session span lists quests, the skills' ranks and side paths, and scrolls past its room.
+## session span lists quests and side paths, and scrolls past its room.
 ##
 ## Clicking a hero's line opens its abilities under it, indented, each with a thin bar: the open
 ## tab's measure by what dealt or gave it ("Whirlwind 412", "Strikes 950"), largest first. A
@@ -350,7 +350,7 @@ func _build() -> void:
 	_lists.add_theme_constant_override(&"separation", 3)
 	_lists.minimum_size_changed.connect(_fit)
 	_scroll.add_child(_lists)
-	for i: int in _simulation.party.heroes.size() + Content.microskill_ids().size():
+	for i: int in _simulation.party.heroes.size():
 		var line: Label = UiText.label("", UiColours.SOFT)
 		line.name = "Quests%d" % i
 		_lists.add_child(line)

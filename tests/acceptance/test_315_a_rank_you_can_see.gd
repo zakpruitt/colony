@@ -125,10 +125,10 @@ func test_r2_the_card_shows_the_practice() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	var shown: HeroWindow = _picker_window(main)
 	var card: HeroSkillsTab.Card = shown.skills.cards[0]
-	_check_card(card, ["Novice", "0 / 10", "Grows with every quest and gate"], 0.0)
+	_check_card(card, ["Novice", "0 / 10", "Grows each time it is used"], 0.0)
 	_bring_to(main, LOCKPICKER, 7)
 	main.hud.advance(STEP)
-	_check_card(card, ["Novice", "7 / 10", "Grows with every quest and gate"], 0.7)
+	_check_card(card, ["Novice", "7 / 10", "Grows each time it is used"], 0.7)
 	_bring_to(main, LOCKPICKER, HALF_THIRD)
 	main.hud.advance(STEP)
 	_check_card(card, ["Adept", "35 / 70", "Rank 3: 30% quicker, pays 30% more"], 0.5)
@@ -141,7 +141,7 @@ func test_r2_the_card_shows_the_practice() -> void:
 	# Another skill has its own practice; the one left keeps what it had.
 	main.simulation.set_skill(shown.hero_id, MENDER)
 	main.hud.advance(STEP)
-	_check_card(card, ["Novice", "0 / 10", "Grows with every quest and gate"], 0.0)
+	_check_card(card, ["Novice", "0 / 10", "Grows each time it is used"], 0.0)
 	main.simulation.set_skill(shown.hero_id, LOCKPICKER)
 	_bring_to(main, LOCKPICKER, AT_FIFTH + 30)
 	main.hud.advance(STEP)

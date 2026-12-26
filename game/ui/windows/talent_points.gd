@@ -10,14 +10,17 @@ extends RefCounted
 ## ([constant AT_ONCE]) with Shift held, and its tip says so while the hero has more than one.
 ##
 ## The top row, a button tall, holds the unspent talent points in bold [code]gold[/code] at the
-## font's one size ([code]2 points to spend[/code]), or in [code]soft[/code] with none the level
-## that brings the next ([code]Next point at level 6[/code]), with an ordinary [code]Reset[/code]
-## button at the right (its price on it, and why it cannot be used beside it when it cannot). When
+## font's one size ([code]2 points to spend[/code]), with none the paragon points waiting under the
+## tree ([code]10 paragon points to spend, below[/code]), or with none of either, in
+## [code]soft[/code], the level that brings the next ([code]Next point at level 6[/code]). At its
+## right is an ordinary [code]Reset[/code] button (its price on it, and why it cannot be used beside
+## it when it cannot). When
 ## a point is spent while the row shows, the number rolls down to its new value over [constant
 ## AbilityNode.BOUGHT_SECONDS] ([method shown_points]). While a question is asked ([enum Ask]) it
-## takes the place of the points and the button, with its two answers: [code]Reset the Knight's tree
-## for 120 gold?[/code] answered [code]Reset[/code] or [code]Not yet[/code], [code]Learn
-## Fireball?[/code] answered [code]Learn[/code] or [code]Not yet[/code]. The tab that owns it
+## takes the place of the points and the button, with its two answers: [code]Take back the Knight's
+## talents for 2,500 gold? Paragon points stay.[/code] answered [code]Reset[/code] or [code]Not
+## yet[/code], [code]Learn Fireball?[/code] answered [code]Learn[/code] or [code]Not yet[/code]. The
+## tab that owns it
 ## connects the buttons, says when to ask and when to forget, and calls [method show_top] and
 ## [method show_paragon] when what they read has changed. Its controls are children of the tab
 ## ([member top_row] until a hero window moves it above what scrolls).
@@ -169,10 +172,14 @@ func reset_still_stands(hero: Hero) -> bool:
 
 ## The top row's points line for [param hero], whose tree has [param all] nodes, showing
 ## [param points] to spend: [code]2 points to spend[/code], or with none
-## [code]All 23 learned[/code], [code]No points left[/code] or [code]Next point at level 6[/code].
+## [code]10 paragon points to spend, below[/code], [code]All 23 learned[/code], [code]No points
+## left[/code] or [code]Next point at level 6[/code].
 static func points_text(hero: Hero, all: int, points: int) -> String:
 	if points > 0:
 		return "%d point%s to spend" % [points, "" if points == 1 else "s"]
+	var below: int = hero.paragon.points()
+	if below > 0:
+		return "%d paragon point%s to spend, below" % [below, "" if below == 1 else "s"]
 	if hero.talents().size() >= all:
 		return "All %d learned" % all
 	if earned_all(hero):
@@ -216,7 +223,7 @@ func show_top(hero: Hero, all: int, felt: bool) -> void:
 		_roll_to = points
 		_roll_left = AbilityNode.BOUGHT_SECONDS
 	_word_points()
-	var price: String = "Reset %s" % UiFormat.group_thousands(Training.reset_price(hero))
+	var price: String = "Reset: %s gold" % UiFormat.group_thousands(Training.reset_price(hero))
 	if reset_button.text != price:
 		reset_button.text = price
 		WindowText.fit_button(reset_button)
@@ -322,14 +329,15 @@ func shown_points() -> float:
 	return _shown
 
 
-## Words the points line from the number shown: bold gold with a point, soft without.
+## Words the points line from the number shown: bold gold with a point of either kind, soft without.
 func _word_points() -> void:
 	if _hero == null:
 		return
 	var whole: int = roundi(_shown)
 	points_worded += 1
 	WindowText.set_text(points_label, points_text(_hero, _all, whole))
-	WindowText.set_colour(points_label, UiColours.GOLD if whole > 0 else UiColours.SOFT)
+	var some: bool = whole > 0 or _hero.paragon.points() > 0
+	WindowText.set_colour(points_label, UiColours.GOLD if some else UiColours.SOFT)
 
 
 ## Puts [param count] of the hero's paragon points (as many as it has, up to that) into the stat of
@@ -387,7 +395,8 @@ func _question(hero: Hero) -> String:
 	if asked == Ask.LEARN:
 		return "Learn %s?" % HeroAbilitiesTab.node_name(asked_node)
 	var gold: String = UiFormat.group_thousands(Training.reset_price(hero))
-	return "Reset the %s's tree for %s gold?" % [hero.def().display_name, gold]
+	var talents: String = "Take back the %s's talents" % hero.def().display_name
+	return "%s for %s gold? Paragon points stay." % [talents, gold]
 
 
 func _build_top_row() -> void:

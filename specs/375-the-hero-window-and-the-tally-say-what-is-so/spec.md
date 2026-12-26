@@ -1,6 +1,6 @@
 # 375 — The hero window and the Tally say what is so
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** Read back and made plain
 - **Depends on:** 361, 364
 - **Pull request:** —

@@ -147,7 +147,7 @@ func test_r2_says_why() -> void:
 	assert_eq(
 		lines[1],
 		(
-			"Heroes are level %d; it is balanced for about %d"
+			"Heroes are level %d: about level %d can win"
 			% [_lowest_level(), Goals.guardian_level(Content.area(&"mossy_hollow"), GUARDIAN_DEPTH)]
 		),
 		"the lowest level against the goals tracker's rule"

@@ -340,8 +340,6 @@ func test_r4_the_tally_counts_them() -> void:
 	tally.open()
 	tally.spans.choose(Tally.Span.SESSION)
 	_hud.advance(STEP)
-	for row: String in tally.text.rows():
-		assert_false(row.contains("Novice"), "nothing practised, no ranks: %s" % row)
 	var rogue: int = hero_of(_sim.party, &"rogue").id
 	var mage: int = hero_of(_sim.party, &"mage").id
 	_tell_and_step(_done(&"locked_chest", PLAIN, 40, rogue))
@@ -350,32 +348,25 @@ func test_r4_the_tally_counts_them() -> void:
 	_tell_and_step(_done(&"locked_chest", FINE, 120, rogue))
 	_tell_and_step(_done(&"locked_chest", GRAND, 400, rogue))
 	_tell_and_step(_done(&"rune_stone", GRAND, 400, mage))
-	_practise(&"lockpicker", 40)
-	_practise(&"runereader", 4)
 	var rows: Array[String] = tally.text.rows()
 	var wanted: Array[String] = [
 		"Rogue: 4 quests (2 plain, 1 fine, 1 grand)",
 		"Mage: 1 quest (1 grand)",
-		"Lockpicker: Adept",
-		"Mender: Novice",
-		"Runereader: Novice",
-		"Strongarm: Novice",
-		"Trapspotter: Novice",
 	]
 	var after_heroes: int = _sim.party.heroes.size() + 1
-	assert_eq(rows.slice(after_heroes), wanted, "the quests, then the ranks, and nothing else")
+	assert_eq(rows.slice(after_heroes), wanted, "the quests, and nothing else")
 	# A blow does not word them again; what they say changing does.
 	tally._quest_labels[0].text = "kept"
 	_tell_and_step(SimEvent.new(SimEvent.Kind.HIT, 0, rogue, Expedition.FIRST_MONSTER_ID, 25))
 	assert_eq(tally.tally.value(rogue, Tally.Measure.DAMAGE, Tally.Span.SESSION), 25, "it counted")
 	assert_eq(tally._quest_labels[0].text, "kept", "not reworded for a blow")
-	_practise(&"mender", 110)
-	assert_has(tally.text.rows(), "Mender: Expert", "it follows a rank reached")
+	_tell_and_step(_done(&"rune_stone", PLAIN, 40, mage))
+	assert_has(tally.text.rows(), "Mage: 2 quests (1 plain, 1 grand)", "it follows a quest")
 	assert_eq(tally._quest_labels[0].text, wanted[0], "and words them again")
 	tally.spans.choose(Tally.Span.LAST_FIGHT)
 	_hud.advance(STEP)
 	for row: String in tally.text.rows():
-		assert_false(row.contains("quest") or row.contains("Expert"), "the session's: %s" % row)
+		assert_false(row.contains("quest"), "the session's: %s" % row)
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -414,7 +405,7 @@ func test_r5_it_fits() -> void:
 		await _check_report(room)
 
 
-## The tally with every hero's quests of each size and every rank shows them all at once. At its
+## The tally with every hero's quests of each size shows them all at once. At its
 ## fullest, one hero's abilities open and side paths in every area too, it stays above the button
 ## bar and what the session has under the rows scrolls to its last line.
 func _check_tally(room: Vector2i) -> void:
@@ -431,7 +422,6 @@ func _check_tally(room: Vector2i) -> void:
 	tally.spans.choose(Tally.Span.SESSION)
 	await _laid_out()
 	assert_has(tally.text.rows(), "Rogue: 33 quests (11 plain, 11 fine, 11 grand)")
-	assert_has(tally.text.rows(), "Trapspotter: Novice")
 	var window: UiWindow = _ui.windows.window(TallyWindow.ID)
 	var top: float = _ui.bar.rect_in(room).position.y
 	_assert_words_fit(tally, window.get_global_rect(), what)

@@ -303,7 +303,7 @@ func test_r4b_the_level_a_guardian_wants_is_true() -> void:
 	var line: int = _hud.goals.lines().find(WARY_AT_LOSS)
 	assert_ne(line, -1, "the guardian's goal: %s" % [_hud.goals.lines()])
 	assert_eq(_hud.goals.detail(line), "level %d of about %d" % [WEAK_LEVEL, wanted], "its count")
-	var reason: String = "Heroes are level %d; it is balanced for about %d" % [WEAK_LEVEL, wanted]
+	var reason: String = "Heroes are level %d: about level %d can win" % [WEAK_LEVEL, wanted]
 	assert_true(_hud.defeat_note.lines().has(reason), "the note: %s" % [_hud.defeat_note.lines()])
 
 

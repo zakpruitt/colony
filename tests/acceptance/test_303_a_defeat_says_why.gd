@@ -200,10 +200,7 @@ func test_r2_the_defeat_note_says_it() -> void:
 	assert_eq(
 		_note_lines(),
 		(
-			[
-				BEATEN_KING + " (4 times)",
-				"Heroes are level %d; it is balanced for about 9" % WEAK_LEVEL
-			]
+			[BEATEN_KING + " (4 times)", "Heroes are level %d: about level 9 can win" % WEAK_LEVEL]
 			as Array[String]
 		)
 	)

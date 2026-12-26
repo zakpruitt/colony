@@ -431,14 +431,15 @@ func test_r6_points_reset_and_paragon() -> void:
 	var price: int = Training.reset_price(hero)
 	main.simulation.party.gold = RICH
 	main.hud.advance(STEP)
-	assert_true(points.reset_button.text.ends_with(UiFormat.group_thousands(price)), "the price")
+	var gold: String = "%s gold" % UiFormat.group_thousands(price)
+	assert_true(points.reset_button.text.ends_with(gold), "the price")
 	assert_false(points.reset_button.disabled, "it can be used")
 	assert_eq(points.reset_reason_label.text, "", "no reason")
 	_click(main, points.reset_button)
 	assert_eq(tab.asking(), TalentPoints.Ask.RESET, "asked")
 	assert_eq(
 		points.ask_label.text,
-		"Reset the Test Four's tree for %s gold?" % UiFormat.group_thousands(price),
+		"Take back the Test Four's talents for %s? Paragon points stay." % gold,
 		"at its price"
 	)
 	assert_eq(points.choose_button.text, "Reset", "answered Reset")
@@ -454,7 +455,7 @@ func test_r6_points_reset_and_paragon() -> void:
 	_raise_to(main, 25)
 	hero.set_talents(_all_nodes(main))
 	main.hud.advance(STEP)
-	assert_eq(points.points_label.text, "All 23 learned", "all learned")
+	assert_eq(points.points_label.text, "1 paragon point to spend, below", "all learned")
 	assert_true(points.paragon_label.is_visible_in_tree(), "the paragon line shows")
 	assert_eq(points.paragon_label.text, "1 paragon point", "one paragon point")
 	var columns_end: float = _global(tab, tab.columns()[0]).end.y

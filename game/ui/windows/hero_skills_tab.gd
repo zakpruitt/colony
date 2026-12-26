@@ -235,7 +235,7 @@ class Card:
 	const BAR_GAP: float = 6.0
 	const GIVES_GAP: float = 10.0
 	## What the first rank says in place of what it gives.
-	const FIRST_WORDS: String = "Grows with every quest and gate"
+	const FIRST_WORDS: String = "Grows each time it is used"
 
 	## The microskill shown, and the level the hero learns it at.
 	var skill: MicroskillDef
