@@ -20,20 +20,6 @@ const CLAY: StringName = &"claypits"
 const CRYPT: StringName = &"old_crypt"
 const EMBER: StringName = &"ember_deep"
 const AREAS: Array[StringName] = [MOSSY, CLAY, CRYPT, EMBER]
-## R1: `Simulation.state_hash()` of a winding game after 5 game minutes, by seed, recorded on
-## `dev` at 0847f61.
-## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
-## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
-## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
-## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const RECORDED_HASHES: Dictionary[int, int] = {1: 271411829, 2: 3594531109, 3: 628356919}
 const NEAR: Array[Vector2i] = [
 	Vector2i(-1, -1),
 	Vector2i(0, -1),
@@ -162,20 +148,6 @@ func _room_holding(level: LabyrinthLevel, at: Rect2) -> LabyrinthChamber:
 			continue
 		best = room
 	return best
-
-
-# --- R1 ------------------------------------------------------------------------
-
-
-func test_r1_the_simulation_is_as_it_was() -> void:
-	for seed_value: int in RECORDED_HASHES:
-		var sim: Simulation = winding_simulation(seed_value)
-		run_ticks(sim, ticks_in(300.0))
-		assert_eq(
-			sim.state_hash(),
-			RECORDED_HASHES[seed_value],
-			"seed %d: the state after 5 minutes hashes as it did" % seed_value
-		)
 
 
 # --- R2 ------------------------------------------------------------------------

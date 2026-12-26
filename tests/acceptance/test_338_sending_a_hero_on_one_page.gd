@@ -2,7 +2,6 @@ extends CampFixture
 ## Acceptance tests for specs/338-sending-a-hero-on-one-page/spec.md, one per requirement (R1's in
 ## two parts). R5 is the older suites', 254 and 267 among them.
 
-const MOSSY: StringName = &"mossy_hollow"
 const CRYPT: StringName = &"old_crypt"
 const TRIP: StringName = &"short_trip"
 const BENCH: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"]
@@ -111,7 +110,8 @@ func test_r1_the_party_is_back_however_it_closes() -> void:
 		"the colony changed": func() -> void: main.simulation.party.bench.pop_back(),
 		"sent": func() -> void: tab.trip_panel.send_buttons[0].pressed.emit(),
 		"Send again": func() -> void: again.pressed.emit(),
-		"a swap waiting": func() -> void: sim.roster.swap(sim.party.bench[2].id, sim.party.heroes[0].id),
+		"a swap waiting":
+		func() -> void: sim.roster.swap(sim.party.bench[2].id, sim.party.heroes[0].id),
 	}
 	# Whom the panel is open for, by place on the bench: the first but where the way needs another.
 	var places: Dictionary[String, int] = {"Send again": 1, "a swap waiting": 2}

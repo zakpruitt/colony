@@ -18,45 +18,6 @@ const HAULS: Dictionary[int, Array] = {1: [7, 12, 18], 50: [15, 24, 36], 100: [2
 ## A trip of two game minutes, put among the trips by [method _quick_trip], so a test can play a
 ## whole one through the simulation.
 const QUICK: StringName = &"test_quick_trip"
-## The state hash of a new game of [constant SEED], new and after 3000 ticks, and its save's keys,
-## recorded on dev before this spec changed anything.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const TODAY_HASHES: Array[int] = [908131921, 1549397438]
-const TODAY_KEYS: Array[String] = [
-	"area",
-	"areas",
-	"artifacts",
-	"auto_buy",
-	"auto_push",
-	"bench",
-	"deepest_depth",
-	"forage_kept",
-	"gathered",
-	"gold",
-	"guardian_order",
-	"guardians_beaten",
-	"heroes",
-	"last_stable_depth",
-	"mastery",
-	"open_areas",
-	"pace",
-	"pets",
-	"resources",
-	"seed",
-	"side_paths",
-	"target_depth",
-	"tick",
-	"upgrades",
-	"version",
-	"wardrobe",
-]
-## Real seconds in eight hours, in ticks at the game's pace.
-const EIGHT_HOURS: int = 8 * 3600 * 15
 
 var _quick_added: bool = false
 
@@ -477,18 +438,10 @@ func test_r8_saved() -> void:
 	assert_eq(loaded.gathering.haul_of(7), 24 * 3001 / 216_000, "(with what it brought)")
 	# No trips: none written, and a save without loads with none.
 	var fresh := Simulation.new(SEED)
-	var keys: Array = fresh.to_save().keys()
-	keys.sort()
-	assert_eq(keys, TODAY_KEYS as Array, "a fresh game's save keys are today's")
 	var none: Simulation = Simulation.from_save(_through_json(fresh.to_save()))
 	assert_eq(none.gathering.waiting(), 0, "a save with no trips loads with none")
 	assert_eq(none.gathering.state_of(1), Gathering.State.NONE, "none at all")
-	# The state hash: today's with no trip; the trips in it while any exists.
-	var hashes: Array[int] = [fresh.state_hash()]
-	for i: int in 3000:
-		fresh.step()
-	hashes.append(fresh.state_hash())
-	assert_eq(hashes, TODAY_HASHES, "a fresh game's state hash is today's")
+	# The trips are in the state hash while any exists.
 	var twin_a: Simulation = _benched_game(1)
 	var twin_b: Simulation = _benched_game(1)
 	var a_id: int = _bench_ids(twin_a)[0]

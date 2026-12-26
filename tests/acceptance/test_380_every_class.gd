@@ -107,7 +107,7 @@ func test_r3_the_spender_fills_its_tree() -> void:
 ## A fight of two or more monsters that never fall and barely hurt, every hero holding every node.
 func test_r3_every_repeat_lands() -> void:
 	for classes: Array[StringName] in class_parties():
-		var sim: Simulation = _full_party(classes)
+		var sim: Simulation = full_party(classes)
 		var two: Callable = func() -> bool:
 			return sim.expedition.battle != null and sim.expedition.battle.monsters.size() >= 2
 		assert_true(step_until(sim, two, LIMIT_TICKS_5_MIN), "a fight of two or more")
@@ -201,7 +201,7 @@ func _wins(class_id: StringName) -> int:
 
 func test_r3_a_full_tree_starves_no_ability() -> void:
 	for classes: Array[StringName] in class_parties():
-		var sim: Simulation = _full_party(classes)
+		var sim: Simulation = full_party(classes)
 		var held: Dictionary[String, int] = {}
 		for hero: Hero in sim.party.heroes:
 			for id: StringName in hero.def().abilities:

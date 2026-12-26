@@ -181,6 +181,14 @@ EXAMPLES: dict[str, Example] = {
         ),
         told="ColonyTest._put_content",
     ),
+    "a recorded game": Example(
+        catches=(
+            "const TODAY_HASHES: Array[int] = [2501038626, 1534072825]",
+            "const FRESH_HASH: int = 2501038626",
+        ),
+        passes=("const HASH_EVERY: int = 600", "\tassert_eq(sim.state_hash(), twin.state_hash())"),
+        told="record-games",
+    ),
     "a test left out": Example(
         catches=(
             '\tpending("not written yet")',

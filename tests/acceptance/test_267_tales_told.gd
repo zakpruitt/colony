@@ -5,7 +5,6 @@ extends "res://tests/support/main_fixture.gd"
 ## their trips through the simulation's gathering (a trip back with a find and a tale as a save
 ## restores it, or one ended by the clock), opens the Camp and plays it a frame at a time.
 
-const MOSSY: StringName = &"mossy_hollow"
 const CLAYPITS: StringName = &"claypits"
 const SHORT: StringName = &"short_trip"
 const KILN: StringName = &"kiln"

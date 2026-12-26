@@ -6,74 +6,6 @@ extends "res://tests/support/hud_fixture.gd"
 ## reads or writes the real save or settings file: saves are dictionaries passed through JSON in
 ## memory, and the main scene run here has neither.
 
-## State hashes of an untouched simulation every 600 ticks up to 20 minutes, recorded on dev at
-## 3f48247, before this spec changed any sim code.
-## Re-recorded by spec 036, whose opening (stability, respawn and XP) is quicker.
-## Re-recorded by spec 052, whose hash includes the resources the party holds; the game is
-## otherwise the same (test_052 R11 checks it against spec 016's hashes from before).
-## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
-## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
-## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
-## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
-## Re-recorded by spec 229, whose XP curve, guardians and prices are fitted to the hours.
-## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
-## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 348, whose Shared Wall lasts longer and whose Mend is aimed as it begins.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const RECORDED_HASHES: Dictionary = {
-	7:
-	[
-		584059314,
-		4255942883,
-		3849194240,
-		2737410186,
-		1549397438,
-		3987930254,
-		1708202051,
-		1043231753,
-		291025735,
-		1711817818,
-		3141795698,
-		1408551687,
-		598607766,
-		3213018456,
-		929750203,
-		2225254983,
-		683904667,
-		449858754,
-		754772726,
-		1240379054
-	],
-	29:
-	[
-		2238474622,
-		3913370087,
-		1902924116,
-		2528794690,
-		1282840408,
-		2657310471,
-		703548845,
-		3826993116,
-		2255843351,
-		3642856119,
-		2030025461,
-		238786627,
-		3088130679,
-		1156363042,
-		4260696197,
-		3891673634,
-		3231638511,
-		2197897727,
-		3120064310,
-		646050696
-	],
-}
 const SEED: int = 1
 const TOP_BAND: float = 28.0
 const STRONG_LEVEL: int = 40
@@ -377,18 +309,7 @@ func test_r4_saved() -> void:
 # --- R5 ------------------------------------------------------------------------
 
 
-func test_r5_defaults_change_nothing() -> void:
-	for seed_value: int in RECORDED_HASHES:
-		var sim := Simulation.new(seed_value)
-		var hashes: Array = []
-		for i: int in 12_000:
-			sim.step()
-			sim.drain_events()
-			if sim.tick % 600 == 0:
-				hashes.append(sim.state_hash())
-		var recorded: Array = RECORDED_HASHES[seed_value]
-		assert_eq(hashes, recorded, "seed %d hashes as before" % seed_value)
-	# An order away from its default is part of the state.
+func test_r5_an_order_is_part_of_the_state() -> void:
 	var plain := Simulation.new(7)
 	var bold := Simulation.new(7)
 	var holding := Simulation.new(7)

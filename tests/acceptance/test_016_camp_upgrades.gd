@@ -1,6 +1,7 @@
 extends ColonyTest
 ## Acceptance tests for specs/016-camp-upgrades/spec.md, one per requirement.
-## R8 (the headless sim command) is tested in tools/tests/runs/test_sim_options.py.
+## R5 (a game with no upgrade bought is as it was) is test_380_recorded_games's, R8 (the
+## headless sim command) tools/tests/runs/test_sim_options.py's.
 
 ## Each upgrade: [id, stat, per-rank bonus, maximum rank], in shop order.
 const UPGRADES: Array = [
@@ -10,48 +11,6 @@ const UPGRADES: Array = [
 	[&"quick_march", UpgradeDef.Stat.TRAVEL_SPEED, 0.04, 10],
 	[&"fat_purse", UpgradeDef.Stat.GOLD, 0.05, 30],
 ]
-## State hashes of an untouched simulation every 1500 ticks up to 20 minutes,
-## recorded on dev before this spec changed any sim code. Re-recorded by spec 023, whose
-## monster ids (part of the hash) come from where the monster is; the game is otherwise the same.
-## Re-recorded by spec 025, whose quests stand in for some chambers' monsters.
-## Re-recorded by spec 036, whose opening (stability, respawn and XP) is quicker.
-## Re-recorded by spec 052, whose hash includes the resources the party holds; the game is
-## otherwise the same (test_052 R11 checks it against spec 016's hashes from before).
-## Seeds 5 and 17 are spec 022's recording of the same run (auto-buy off changes nothing).
-## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
-## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
-## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
-## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
-## Re-recorded by spec 229, whose XP curve, guardians and prices are fitted to the hours.
-## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
-## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 348, whose Shared Wall lasts longer and whose Mend is aimed as it begins.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const RECORDED_HASHES: Dictionary = {
-	3:
-	[2188680249, 4234900137, 1426851618, 1707365677, 3442480527, 636083880, 1008141529, 2633613923],
-	11:
-	[
-		2112576266,
-		2386632957,
-		1193185581,
-		1817707992,
-		1188497015,
-		2147541069,
-		1774698816,
-		1681521987
-	],
-	5:
-	[508208759, 3808071086, 3728701656, 4218889988, 4181711017, 2122178468, 3012984851, 2906708477],
-	17:
-	[3256660318, 2871517446, 3010897976, 893381036, 2188135777, 3534291166, 392209901, 2314019191],
-}
 const HOUR_TICKS: int = 36_000
 const EPSILON: float = 0.0001
 
@@ -313,19 +272,6 @@ func test_r4_upgrades_change_the_game() -> void:
 		assert_eq(rich_gold[i], roundi(poor_gold[i] * 1.2), "kill %d pays 20%% more" % i)
 	assert_engine_error_count(0)
 	assert_push_error_count(0)
-
-
-func test_r5_no_upgrades_changes_nothing() -> void:
-	for seed_value: int in RECORDED_HASHES:
-		var sim := Simulation.new(seed_value)
-		var hashes: Array = []
-		for i: int in 12_000:
-			sim.step()
-			sim.drain_events()
-			if sim.tick % 1500 == 0:
-				hashes.append(sim.state_hash())
-		var recorded: Array = RECORDED_HASHES[seed_value]
-		assert_eq(hashes, recorded, "seed %d hashes as before" % seed_value)
 
 
 func test_r6_upgrades_are_worth_buying() -> void:

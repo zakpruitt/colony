@@ -17,7 +17,6 @@ const WHO: Dictionary[StringName, Array] = {
 	&"rune_seal": ["Runereader", "Mage", 4],
 	&"hidden_crack": ["Trapspotter", "Rogue", 2],
 }
-const REFILL_TICKS: int = 6000
 
 var _sound: SoundPlayer
 
@@ -317,11 +316,11 @@ func test_r3_a_cache_glints_until_it_is_opened() -> void:
 	assert_eq(cache.position, _cache_feet(path), "at the middle of its room's floor")
 	assert_true(_shows(cache, &"cache", &"closed"), "full: the closed strongbox")
 	assert_true(props.cache_at(2, found.y).is_glinting(), "full and out of the light: it glints")
-	var seen: Dictionary[StringName, bool] = _glints_seen(found.y, QuestProps.GLINT_PERIOD * 1.5)
+	var seen: Dictionary[StringName, bool] = _glints_seen(found.y, PropGlints.PERIOD * 1.5)
 	assert_true(seen.has(&"small") and seen.has(&"big"), "the glint a quest's prop has")
 	assert_true(seen.has(&""), "pulsing")
 	# In the party's light, still full, it has none.
-	for i: int in roundi(QuestProps.GLINT_PERIOD * 60.0):
+	for i: int in roundi(PropGlints.PERIOD * 60.0):
 		_world.ambience.party_light_position = cache.position + Vector2(30, -12)
 		props.animate(STEP)
 		assert_false(props.cache_at(2, found.y).is_glinting(), "in the light: no glint")
@@ -340,7 +339,7 @@ func test_r3_a_cache_glints_until_it_is_opened() -> void:
 		"the party has left it in the dark"
 	)
 	assert_false(props.cache_at(2, found.y).is_glinting(), "empty: no glint in the dark either")
-	seen = _glints_seen(found.y, QuestProps.GLINT_PERIOD * 1.5)
+	seen = _glints_seen(found.y, PropGlints.PERIOD * 1.5)
 	assert_eq(seen.keys(), [&""] as Array, "none drawn while it is empty")
 	assert_true(_shows(cache, &"cache", &"open"), "still open")
 	var run: Expedition = _sim.expedition

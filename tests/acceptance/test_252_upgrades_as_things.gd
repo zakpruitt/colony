@@ -9,7 +9,6 @@ const BLADES: StringName = &"sharp_blades"
 const ARMOR: StringName = &"stout_armor"
 const TRADE: StringName = &"trade_post"
 const RAMPART: StringName = &"colony_rampart"
-const FIRE_SHEET: StringName = &"res://assets/sprites/ambience/campfire.png"
 ## An hour of play, in frames of many ticks each.
 const HOUR_FRAMES: int = 60
 const HOUR_TICKS: int = 36_000

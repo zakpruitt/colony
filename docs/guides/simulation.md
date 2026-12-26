@@ -9,13 +9,6 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   ends (a `before_all` that lowers calls `WeakGuardians.restore()` itself); a test that sends a
   beaten party back at a guardian gives a guardian order first.
 
-- **Old ids are banned words.** The moves-over tests (129, 136 to 139) fail on a removed ability's id in
-  `sim/`, `game/`, `tools/` or `data/`, comments included (most as a whole word, such as `bomb`; 139 when
-  quoted or joined by an underscore), and 140 fails on the path system's names. Run
-  `test --only=test_129`, `test_13` and `test_140` after naming new things. A plain new id can be one of
-  them (the Colony's first upgrades were to be `war_banner` and `bulwark`, both in test_139's `OLD_IDS`):
-  a spec greps its new ids against `OLD_IDS` in those tests before it is approved.
-
 - **A new `class_name` can be an inner class's name already.** `tools/godot/run_sim.gd` keeps its
   players as inner classes (`GatherPlayer` was `Gathering` until spec 253 named a sim class so), and
   an inner class of that name hides the global one there, so the tool fails to compile and only the
@@ -39,37 +32,31 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   curve this way and its first full round landed inside every window. An exponential price spends
   almost all of its total in its last few ranks, so a step of 0.001 in a growth near 1.24 moves the
   Colony maxed by 5 to 10 hours.
-- **A find common enough to happen in a test's run moves its recorded hash.** Pets are found too
-  rarely to meet the recorded-hash tests, but a drop at one kill in 500 is found in the first
-  12,000 ticks of some of their seeds, and a hash part of its own moves `test_016`, `093`, `100`,
-  `101` and `239`. Run every test that records a hash
-  (`grep -rlE "HASHES|hash it had|hashes as" tests`) as soon as the find is in. Where the find
-  changes no fight, add its part to the hash only once something is found and compare through a
-  helper in `tests/support/` that sets that part aside, which shows the hash moved only for the
-  find, rather than re-recording the numbers.
+- **How the game plays is on record.** `RecordedGames` (`tests/support/recorded_games.gd`) plays thirteen
+  games: flat and winding stages, every class, each guardian, an old save, and a busy colony whose player
+  uses everything there is. `tests/recorded_games.json` holds the state hash of each every 1,500 ticks, and
+  `test_380` fails with the first tick at which one plays otherwise. A change that alters nothing leaves
+  the file as it is, which is how a refactor is shown to be one. A change that means to alter the game runs
+  `python tools/dev.py record-games` once its numbers are settled, reads which games moved (a game that
+  should not have is a mistake found), and commits the file with the change. After a merge that conflicts
+  there, take either side and run it again.
+  A new system belongs in the busy colony's player, and a new kind of event must be met by some game, or
+  `test_r4_between_them_they_meet_everything` says so. No test keeps a state hash of its own (`harness`).
 - **A quest has a size.** One in seven is fine or grand (`Chambers.quest_size`) and
   pays 3 or 10 times as much, so a test that finds a quest by its seed and asserts its pay or its ticks
   asks for the size too (`QuestDef.Size.PLAIN`), or multiplies by the tables on `QuestDef`. A rule that tells
   of a quest puts its size on the event's `grade` (`QuestWork.tell`). To fit what quests pay, read the
   summary's `quests` (done, missed, gold, xp) on seeds 1 to 3 together: a handful of grand ones moves a
   seed's XP by 10% either way.
-- **A change to what a monster is moves every recorded hash that meets it, and more.** Champions
-  (spec 248, one ordinary monster in 40 from stage 2) are met within the first 12,000 ticks of most
-  recorded seeds, and nothing can be set aside: a champion changes the fight.
-  Show first that the old numbers hold with the change out of reach (`Champions.ONE_IN` set huge),
-  then re-record. GUT's failure message cuts arrays short, so put a temporary
-  `print("REC|<test>|%d|%s" % [seed_value, JSON.stringify(hashes)])` beside each recorded assert,
-  run the tests one at a time (`test --only=test_016 --jobs=1`; the print shows in the output of a
-  failing script), write the numbers back with a small script, and `git checkout` the prints away.
-  Quicker for many at once (spec 312): in a copy of the tree under `.shots/`, have GUT's own `assert_eq`
-  (`addons/gut/test.gd`) print `[got, expected]` as JSON when they differ, run the scripts, and map each old
-  number to its new one across `tests/`.
-  Such a change also moves asserts that pin what a played stretch gives, not only its hash: a drop
+- **A change to what a monster is moves every recorded game that meets it, and more.** Champions
+  (spec 248, one ordinary monster in 40 from stage 2) are met by most of them.
+  Show first that the games play as recorded with the change out of reach (`Champions.ONE_IN` set huge),
+  then record them again. Such a change also moves asserts that pin what a played stretch gives: a drop
   "as much as its size and stage give" (`test_052_resources`) and the ranks a run reaches in 30
   minutes (`test_052_resources_kept` R10). Grep the tests for the numbers you multiply.
 - **A change to where the party walks breaks what assumed the old walk.** Such code is often in a file
   far from yours, so run the scripts that cut or place a party (`test_092`, `103`, `314`, `321`) before you
-  re-record a hash. `Expedition.x` and `PartyPlaces.course(run)` are the side path's own while the party is on
+  record the games again. `Expedition.x` and `PartyPlaces.course(run)` are the side path's own while the party is on
   one, so a cut "near the exit" must ask `side_path < 0` too. A test that places the party first plays on
   until no fight is in hand. A recorded stretch that asserts a quest was done may end just short of it.
 - **An event names content by its place in the sorted ids** (`source_id` of `WORKSHOP_BUILT`,
@@ -149,7 +136,7 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   `QuestWork.pace` as its third argument, multiply the pay by `sim.party.skills.pay(skill)`, and set a rank with
   `sim.party.skills.train(skill, SkillRanks.RANK_AT[rank - 2])`. A gate multiplies its opener's pace by
   `1 + pace(skill)` instead. Every quest done is in the state hash as practice, so any change to who does which quest
-  moves every recorded hash that meets one.
+  moves every recorded game that meets one.
 - **A change to what a journey or an area does is measured over 300 hours**, with `--gather --works`: after hour 160
   that run changes area many times an hour to gather for the last Colony ranks, and the tools' tests all stop at 27
   hours, before it begins. To learn which of two rules moved a milestone, copy the tree into `.shots/`, take one rule

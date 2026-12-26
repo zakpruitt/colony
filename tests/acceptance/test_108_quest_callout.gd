@@ -6,7 +6,6 @@ extends "res://tests/support/play_fixture.gd"
 ## FRAMES_PER_TICK frames) as the game does. A few tell the world an event of their own, stamped
 ## with the simulation's tick, to see what the effects make of it.
 
-const KNIGHT: int = 1
 const ROGUE: int = 2
 const MAGE: int = 3
 const CLERIC: int = 4

@@ -325,7 +325,7 @@ func test_r6_the_clay_colossus() -> void:
 	for arm: StringName in [&"arm_l", &"arm_r"]:
 		var fist: Vector2i = ClayColossusMoves.FIST
 		if arm == &"arm_r":
-			fist.x = ClayColossusMoves.FIST_BACK_X
+			fist.x = 10  # the back arm's is the mirror's column
 		assert_lt(raised.at_pixel(arm, fist).y, head, "%s overhead" % arm)
 		assert_gt(rest.at_pixel(arm, fist).y, shoulder, "%s down at rest" % arm)
 	assert_lt(_flame_top(moves, raised), tall, "the flames taller")

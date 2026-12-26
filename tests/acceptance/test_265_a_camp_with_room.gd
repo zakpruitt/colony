@@ -20,7 +20,7 @@ const EASED: int = 14
 ## their rects and colours written out as text.
 const DEV_SIZE: Vector2 = Vector2(792, 149)
 const DEV_RECTS: int = 1135
-const DEV_HASH: int = 95398778
+const DEV_PICTURE: int = 95398778
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -197,7 +197,7 @@ func test_r3_a_backdrop_with_depth() -> void:
 	assert_eq(scene.size, DEV_SIZE, "setup: the size dev was recorded at")
 	assert_eq(scene.painted.size(), DEV_RECTS, "pan 0: as many rects as dev painted")
 	var written: String = "%s|%s" % [scene.painted, scene.painted_colours]
-	assert_eq(written.hash(), DEV_HASH, "pan 0: dev's rects and colours")
+	assert_eq(written.hash(), DEV_PICTURE, "pan 0: dev's rects and colours")
 	var layers: Array[StringName] = [
 		&"sky", &"stars", &"ridge", &"cliff", &"mouth", &"ground", &"pool"
 	]

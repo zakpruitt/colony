@@ -310,6 +310,14 @@ RULES: dict[str, Rule] = {
         told="reaches into Content's lists, which every later script of the process reads; call"
         " ColonyTest._put_content(kind, id, def) and again with null when the test ends",
     ),
+    # Each change meant to alter how the game plays moves every such number: kept in one record, a
+    # command writes them all again.
+    "a recorded game": Rule(
+        says=r"^const\s+(\w*HASH(?:ES)?)\s*:\s*(?:int|Array|Dictionary)\b",
+        under=("tests/",),
+        told="{0} keeps a state hash of its own; add the game to RecordedGames.all(), and"
+        " `python tools/dev.py record-games` writes what it comes to",
+    ),
     # GUT counts none of these as a failure, so the test would seem to hold something.
     "a test left out": Rule(
         says=r"(?<![\w.])(?:pending|pass_test)\s*\(|\b(?:should_)?skip_script\b",

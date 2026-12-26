@@ -15,7 +15,6 @@ const PARAGON_LEVEL: int = 31
 const TALENT_LEVEL: int = 8
 const DEEP: int = 7
 const SAFE: int = 4
-const STRONG_LEVEL: int = 40
 const RICH: int = 1_000_000
 
 

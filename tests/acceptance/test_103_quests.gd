@@ -2,58 +2,7 @@ extends HudFixture
 ## Spec 103: "side quests" become quests, in what the player reads, the code and the data, and
 ## quests and gates share one base definition, [JobDef].
 
-## A save of seed 1 on winding stages after 3000 ticks, written by the game before the rename at
-## version 9 and written again at version 13 as the steps between brought it: no action used yet,
-## an empty bench and no artifact found.
-const OLD_SAVE: String = (
-	'{"area":"mossy_hollow","areas":{},"artifacts":[],"auto_buy":false,"auto_push":true,'
-	+ '"bench":[],"deepest_depth":3,'
-	+ '"gold":226,"guardian_order":"challenge","guardians_beaten":[],"heroes":['
-	+ '{"class":"knight","level":5,"paragon":{"power":0,"quickness":0,"toughness":0},'
-	+ '"talents":[],"used":[],"xp":427},'
-	+ '{"class":"rogue","level":5,"paragon":{"power":0,"quickness":0,"toughness":0},'
-	+ '"talents":[],"used":[],"xp":427},'
-	+ '{"class":"mage","level":5,"paragon":{"power":0,"quickness":0,"toughness":0},'
-	+ '"talents":[],"used":[],"xp":427},'
-	+ '{"class":"cleric","level":5,"paragon":{"power":0,"quickness":0,"toughness":0},'
-	+ '"talents":[],"used":[],"xp":427}],'
-	+ '"last_stable_depth":3,"open_areas":["mossy_hollow"],"pace":"steady",'
-	+ '"resources":{"glowcaps":36},"seed":1,"side_paths":"explore","target_depth":4,'
-	+ '"tick":3000,"upgrades":{"fat_purse":0,"field_medicine":0,"quick_march":0,'
-	+ '"sharp_blades":0,"stout_armor":0},"version":13}'
-)
-## The steps played from that save, and the hash they gave on the code before the rename.
-const OLD_SAVE_STEPS: int = 700
-## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
-## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
-## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const OLD_SAVE_HASH: int = 2501038626
 const ROGUE_ID: int = 2
-
-# --- R1 ------------------------------------------------------------------------
-
-
-func test_r1_an_old_save_plays_the_same() -> void:
-	var saved: Dictionary = JSON.parse_string(OLD_SAVE)
-	var sim: Simulation = Simulation.from_save(saved, Main.STAGE_SHAPE)
-	assert_not_null(sim, "the old save loads")
-	if sim == null:
-		return
-	var events: Array[SimEvent] = run_ticks(sim, OLD_SAVE_STEPS)
-	assert_eq(sim.state_hash(), OLD_SAVE_HASH, "and plays on as it did")
-	var done: int = 0
-	for event: SimEvent in events:
-		if event.kind == SimEvent.Kind.QUEST_DONE:
-			done += 1
-	assert_gt(done, 0, "(a quest was done in those steps)")
-
 
 # --- R2 ------------------------------------------------------------------------
 

@@ -24,14 +24,6 @@ const TOLD: Dictionary[StringName, Dictionary] = {
 const NEAR: float = 2.0
 const GUARDIAN_ID: int = Expedition.FIRST_MONSTER_ID
 const FIGHT_SECONDS: float = 60.0
-## The state hash of [method _shallow_run], every 2,000 ticks, before a monster had abilities.
-## Its three stages became one with spec 308, whose Spider has a trick from the second on.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const SHALLOW_HASHES: Array[int] = [4041955287, 2809446830, 523740497]
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -82,23 +74,6 @@ func _until_started(battle: Battle) -> SimEvent:
 	return null
 
 
-## The state hash every 2,000 ticks of a party held on Mossy Hollow's first stage, where no
-## monster has an ability.
-func _shallow_run() -> Array[int]:
-	var sim := Simulation.new(298)
-	sim.set_auto_push(false)
-	sim.set_target_depth(1)
-	var hashes: Array[int] = []
-	for i: int in 6000:
-		sim.step()
-		for event: SimEvent in sim.drain_events():
-			if event.kind == SimEvent.Kind.ABILITY_USED:
-				assert_lt(event.source_id, GUARDIAN_ID, "no monster there uses an ability")
-		if i % 2000 == 1999:
-			hashes.append(sim.state_hash())
-	return hashes
-
-
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -125,10 +100,6 @@ func test_r1_a_monster_uses_its_abilities() -> void:
 	assert_eq(used[0].tick - started[0].tick, ticks_in(ability.windup), "after its wind-up")
 	var target: Combatant = battle.combatant(used[0].target_id)
 	assert_eq(target.team, Combatant.Team.HEROES, "aimed at a hero")
-
-	assert_eq(
-		_shallow_run(), SHALLOW_HASHES, "a run that meets no monster with an ability is as it was"
-	)
 
 
 # --- R2 ------------------------------------------------------------------------

@@ -22,44 +22,6 @@ const TABLE: Array[Array] = [
 ## Game minutes a place waits after a hand-in, and after a request is taken down.
 const PAID_WAIT: int = 60 * 60 * Simulation.TICKS_PER_SECOND
 const DISMISSED_WAIT: int = 180 * 60 * Simulation.TICKS_PER_SECOND
-## The state hash of a new game of [constant SEED], new and after 3000 ticks, and its save's keys,
-## as test_268 holds them.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const TODAY_HASHES: Array[int] = [908131921, 1549397438]
-const TODAY_KEYS: Array[String] = [
-	"area",
-	"areas",
-	"artifacts",
-	"auto_buy",
-	"auto_push",
-	"bench",
-	"deepest_depth",
-	"forage_kept",
-	"gathered",
-	"gold",
-	"guardian_order",
-	"guardians_beaten",
-	"heroes",
-	"last_stable_depth",
-	"mastery",
-	"open_areas",
-	"pace",
-	"pets",
-	"resources",
-	"seed",
-	"side_paths",
-	"skills",
-	"target_depth",
-	"tick",
-	"upgrades",
-	"version",
-	"wardrobe",
-]
 const BOARD_KINDS: Array[SimEvent.Kind] = [
 	SimEvent.Kind.REQUEST_POSTED,
 	SimEvent.Kind.REQUEST_DONE,
@@ -580,15 +542,6 @@ func test_r7_saved() -> void:
 		assert_eq(problems.size(), 1, "one problem for %s" % named)
 		if problems.size() == 1:
 			assert_true(problems[0].begins_with(named), "%s, not %s" % [named, problems[0]])
-
-	var fresh := Simulation.new(SEED)
-	var hashes: Array[int] = [fresh.state_hash()]
-	run_ticks(fresh, 3000)
-	hashes.append(fresh.state_hash())
-	assert_eq(hashes, TODAY_HASHES, "a shut board's state hash is today's")
-	var keys: Array = fresh.to_save().keys()
-	keys.sort()
-	assert_eq(keys, TODAY_KEYS as Array, "a shut board's save keys are today's")
 
 
 # --- R8 ------------------------------------------------------------------------

@@ -378,11 +378,6 @@ func _check_tags(main: Main, what: String) -> void:
 	await _frames()
 
 
-## The box [param button] is drawn in at rest.
-func rest_of(button: UiButton) -> StyleBoxFlat:
-	return button.get_theme_stylebox(&"normal") as StyleBoxFlat
-
-
 # --- R4 ------------------------------------------------------------------------
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import collections
 import json
 import re
 
@@ -21,6 +22,8 @@ MOST_COPIES = 2
 LOCAL_HELPERS = "tools/local_test_helpers.json"
 # Functions every test script may define: GUT's hooks.
 HOOKS = ("before_all", "after_all", "before_each", "after_each")
+# The functions of a node that the engine calls.
+BUILT_IN = ("_init", "_ready", "_enter_tree", "_exit_tree", "_process", "_draw", "_input")
 
 
 def own_path_problems(tree: Tree) -> list[str]:
@@ -107,6 +110,33 @@ def helper_problems(tree: Tree) -> list[str]:
                 " list for it; share it, or add the script to its entry if it is another helper"
                 " again"
             )
+    return found
+
+
+def unused_problems(tree: Tree) -> list[str]:
+    """Each member of a test script that nothing uses, left behind when the last test that did
+    went. A test's own is named by the test or, where it overrides one, by a base of it; a
+    fixture's or a base's by any script of the tests and the tools."""
+    word = re.compile(r"[A-Za-z_]\w*")
+    named = {
+        script: collections.Counter(word.findall(tree.code(script)))
+        for script in tree.scripts_under(TESTS, "tools/")
+    }
+    everywhere = sum(named.values(), collections.Counter())
+    member = re.compile(r"^(?:static\s+)?(func|const|var|class|enum|signal)\s+(\w+)", re.MULTILINE)
+    found: list[str] = []
+    for script in tree.scripts_under(TESTS):
+        is_test = script.rpartition("/")[2].startswith("test_")
+        bases = [named[base] for base in list(tree.lineage(script))[1:] if base in named]
+        code = tree.code(script)
+        for match in member.finditer(code):
+            kind, name = match.groups()
+            if name.startswith("test_") or name in HOOKS or name in BUILT_IN:
+                continue
+            used = sum(bases, named[script])[name] if is_test else everywhere[name]
+            if used < 2:
+                line = code.count("\n", 0, match.start()) + 1
+                found.append(f"{script}:{line}: nothing uses {kind} {name}; delete it")
     return found
 
 

@@ -16,15 +16,6 @@ const ALL_FOUR: int = 1160
 ## The first two stages' prices.
 const FOOTING: int = 20
 const TOWER: int = 120
-## The state hash of a new game of [constant SEED], new and after 3000 ticks, recorded on dev
-## before this spec changed anything (spec 255 recorded the same).
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const TODAY_HASHES: Array[int] = [908131921, 1549397438]
 ## Real seconds in an hour, in ticks at the game's pace.
 const AN_HOUR: int = 3600 * 15
 
@@ -248,11 +239,4 @@ func test_r5_saved() -> void:
 			named = named or problem.begins_with(field + ":")
 		assert_true(named, "%s is refused by %s: %s" % [case[1], field, ", ".join(problems)])
 		assert_null(Simulation.from_save(bad), "%s does not load" % case[1])
-	# Unbuilt: today's hash.
-	var fresh := Simulation.new(SEED)
-	assert_false(fresh.to_save().has("works"), "nothing built, no works written")
-	var hashes: Array[int] = [fresh.state_hash()]
-	for i: int in 3000:
-		fresh.step()
-	hashes.append(fresh.state_hash())
-	assert_eq(hashes, TODAY_HASHES, "an unbuilt simulation's state hash is today's")
+	assert_false(Simulation.new(SEED).to_save().has("works"), "nothing built, no works written")

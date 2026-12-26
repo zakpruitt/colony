@@ -10,7 +10,6 @@ const LEVEL: int = 20
 ## The monsters a made kill's frame needs, and the targets a found cast reaches.
 const KILLED: int = 3
 const REACHED: int = 4
-const KNIGHT: int = 1
 const MAGE: int = 3
 ## The numbers over a monster as a kill comes, and the blows of the kill.
 const SHOWING: int = 6

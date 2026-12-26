@@ -131,27 +131,27 @@ func click(at: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 
 ## Gives [param hero] the experience of [param level] (so it levels up as in play, gaining its
 ## points) and full health.
-func raise(hero: Hero, level: int) -> void:
+static func raise(hero: Hero, level: int) -> void:
 	hero.gain_xp(Hero.xp_for_level(level) - hero.xp)
 	hero.health = hero.max_health()
 
 
 ## [method raise]s every hero of [param simulation]'s party to [param level].
-func raise_party(simulation: Simulation, level: int) -> void:
+static func raise_party(simulation: Simulation, level: int) -> void:
 	for hero: Hero in simulation.party.heroes:
 		raise(hero, level)
 
 
 ## Sets [param hero] at [param level] outright, its experience that level's. It does not level up
 ## through the levels between (no points gained) and does not touch its health.
-func set_level_keeping_health(hero: Hero, level: int) -> void:
+static func set_level_keeping_health(hero: Hero, level: int) -> void:
 	hero.level = level
 	hero.xp = Hero.xp_for_level(level)
 
 
 ## Sets every hero of [param simulation]'s party at [param level] outright (as
 ## [method set_level_keeping_health]), and its health full.
-func set_party_level(simulation: Simulation, level: int) -> void:
+static func set_party_level(simulation: Simulation, level: int) -> void:
 	for hero: Hero in simulation.party.heroes:
 		set_level_keeping_health(hero, level)
 		hero.health = hero.max_health()
@@ -275,8 +275,10 @@ static func _every_node(class_id: StringName) -> Array[StringName]:
 
 
 ## A party of [param classes] (their artifacts found) at [constant FULL_LEVEL] with every node,
-## standing at Mossy Hollow stage [constant FULL_STAGE] with [constant FULL_UPGRADES].
-func _full_party(classes: Array[StringName] = Party.STARTING_CLASSES) -> Simulation:
+## standing at Mossy Hollow stage [param stage] with [constant FULL_UPGRADES].
+static func full_party(
+	classes: Array[StringName] = Party.STARTING_CLASSES, stage: int = FULL_STAGE
+) -> Simulation:
 	var data: Dictionary = winding_simulation(1).to_save()
 	var artifacts: Array[String] = []
 	for place: int in classes.size():
@@ -290,10 +292,8 @@ func _full_party(classes: Array[StringName] = Party.STARTING_CLASSES) -> Simulat
 	data["artifacts"] = artifacts
 	data["upgrades"] = FULL_UPGRADES.duplicate()
 	for field: String in ["last_stable_depth", "deepest_depth", "target_depth"]:
-		data[field] = FULL_STAGE
-	var parsed: Dictionary = _through_json(data)
-	assert_eq(Simulation.save_problems(parsed), PackedStringArray(), "the full party loads")
-	return Simulation.from_save(parsed, Labyrinth.Shape.WINDING)
+		data[field] = stage
+	return Simulation.from_save(_through_json(data), Labyrinth.Shape.WINDING)
 
 
 ## Every hero class in parties of four: the starting four, then the classes that are recruited, in
@@ -416,12 +416,9 @@ static func _of_kind(
 
 
 ## [param data] written as JSON and read back, as a save file holds it.
-func _through_json(data: Dictionary) -> Dictionary:
-	var parsed: Variant = JSON.parse_string(JSON.stringify(data))
-	assert_true(parsed is Dictionary, "the save survives JSON")
-	if parsed is Dictionary:
-		return parsed
-	return {}
+static func _through_json(data: Dictionary) -> Dictionary:
+	var parsed: Dictionary = JSON.parse_string(JSON.stringify(data))
+	return parsed
 
 
 # --- The game ------------------------------------------------------------------

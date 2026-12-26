@@ -84,14 +84,6 @@ func _at_spot(id: int) -> bool:
 	return spot.is_finite() and sprite.position.distance_to(spot) <= QuestProps.ARRIVED
 
 
-## The beat of [param def]'s line [param text], or &"" when it has none.
-static func _beat_of(def: QuestDef, text: String) -> StringName:
-	for line: QuestLine in def.lines:
-		if line.text == text:
-			return line.beat
-	return &""
-
-
 static func _line_of(def: QuestDef, text: String) -> QuestLine:
 	for line: QuestLine in def.lines:
 		if line.text == text:

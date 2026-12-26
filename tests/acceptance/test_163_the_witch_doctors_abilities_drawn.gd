@@ -69,11 +69,6 @@ func _mote_over_allies(what: String) -> void:
 		assert_gt(_motes_over(id), 0, "%s: a mote over %d" % [what, id])
 
 
-## The violet colours of the drawer, its hot, its dim and white.
-func _any() -> Array[Color]:
-	return [_tone().colour, _tone().hot, _tone().dim, Color.WHITE]
-
-
 # --- R2 ------------------------------------------------------------------------
 
 

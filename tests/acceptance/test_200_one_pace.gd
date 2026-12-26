@@ -19,30 +19,6 @@ const WANDERER: StringName = &"hurt_wanderer"
 const TICKS_A_SECOND: int = 15
 const TICKS_AN_HOUR: int = 54_000
 const HOUR: float = 3600.0
-## A save's fields, as they were before this spec.
-const SAVE_FIELDS: Array[String] = [
-	"version",
-	"seed",
-	"tick",
-	"gold",
-	"heroes",
-	"last_stable_depth",
-	"deepest_depth",
-	"target_depth",
-	"auto_push",
-	"upgrades",
-	"auto_buy",
-	"pace",
-	"guardian_order",
-	"side_paths",
-	"area",
-	"areas",
-	"open_areas",
-	"resources",
-	"guardians_beaten",
-	"bench",
-	"artifacts",
-]
 
 var _save_path: String = save_path()
 
@@ -498,10 +474,6 @@ func test_r6_the_simulation_is_untouched() -> void:
 
 	# The save's shape, and a save written by hand as an older game wrote it.
 	assert_eq(Simulation.SAVE_VERSION, 13, "the save's version")
-	var fields: Array = by_hand.to_save().keys()
-	for field: String in SAVE_FIELDS:
-		assert_has(fields, field, "a save still holds %s" % field)
-	assert_does_not_have(fields, "speed", "and no speed")
 	var old: Dictionary = {
 		"version": Simulation.SAVE_VERSION,
 		"seed": 99,

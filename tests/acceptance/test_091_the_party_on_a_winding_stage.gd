@@ -6,8 +6,6 @@ const KNIGHT: int = 1
 ## Seeds searched for a stage with the room a test needs.
 const SEEDS: int = 30
 const SCREEN_SIZE: Vector2 = Vector2(640, 360)
-const LEFT: Vector2i = Vector2i(-1, 0)
-const RIGHT: Vector2i = Vector2i(1, 0)
 
 ## What a test found wrong, a line each: asserted empty at its end, so a fault in every frame is
 ## told once.

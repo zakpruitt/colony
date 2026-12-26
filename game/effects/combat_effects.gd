@@ -34,8 +34,6 @@ const NUMBER_DRIFT: float = 22.0
 const NUMBER_GRAVITY: float = 230.0
 ## How high on the target a number appears, as a share of the sprite's height above its feet.
 const NUMBER_HEIGHT: float = 1.0
-## Pixels across between the places a number may start ([NumberPlace]).
-const NUMBER_STEP: float = NumberPlace.STEP
 
 # Sparks.
 const SPARK_SHEET: String = "res://assets/sprites/fx/spark.png"

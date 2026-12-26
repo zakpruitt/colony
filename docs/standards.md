@@ -98,7 +98,8 @@ adds a row here, and spec 237's R1 test, which reads every price from `data/cosm
 - **A comment states a contract or a why.** No spec numbers, no history. `check`'s `harness` step reads
   every comment in `sim/`, `game/`, `tools/`, `tests/colony_test.gd` and `tests/support/`, holds the files in `CAPS` to their own caps, and warns of a
   file or class near gdlint's.
-- **Nothing changes a state hash or an old save by accident.** A spec that means to says so.
+- **Nothing changes a state hash or an old save by accident.** A spec that means to says so, and its diff holds
+  `tests/recorded_games.json`, written by `record-games`.
 
 ## When the standard does not fit
 

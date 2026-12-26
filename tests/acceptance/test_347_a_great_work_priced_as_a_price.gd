@@ -6,7 +6,6 @@ const KILN: StringName = &"kiln"
 const APOTHECARY: StringName = &"apothecary"
 const BEACON: StringName = &"beacon"
 const TREE: StringName = &"elder_tree"
-const FIREBRICK: StringName = &"firebrick"
 const TONIC: StringName = &"tonic"
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
 const PLENTY: int = 100_000

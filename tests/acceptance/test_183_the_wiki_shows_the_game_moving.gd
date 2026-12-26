@@ -8,7 +8,6 @@ const FRAME: float = 1.0 / 30.0
 ## A moment with a caption, and the one whose fighters the showcase labels as well.
 const MOMENT: StringName = &"crit"
 const LABELLED: StringName = &"statuses"
-const LABELLED_SECONDS: float = 3.0
 
 
 func _played(hidden: bool) -> Showcase:

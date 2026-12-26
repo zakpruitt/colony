@@ -168,8 +168,6 @@ request names the commit that holds the hash.
 The lead sends findings back. Fix what must change, push to the same branch, and answer each finding in your
 report: fixed (which commit), or not changed and why.
 
-A spec that pays more as a count grows (mastery, ranks by kills) moves the recorded state hashes in
-`test_016`, `035`, `039`, `052`'s base, `093`, `096`, `100`, `101`, `103` and `226` each time its constant
-moves: fit the constant from `sim` runs before re-recording any hash. A scratch `extends SceneTree`
-script that prints `state_hash()` every N ticks re-records an array of them; GUT's failure message
-cuts the arrays short.
+A spec that alters how the game plays moves the recorded games: fit its constants from `sim` runs first, then
+run `python tools/dev.py record-games` once and commit `tests/recorded_games.json` with the change
+(`docs/guides/simulation.md`). A spec that says it changes nothing leaves that file alone.

@@ -598,7 +598,7 @@ func _check_refusals(good: Dictionary) -> void:
 # --- R7 ------------------------------------------------------------------------
 
 
-## R7: a new game is the four it was; the recorded hashes hold; a run that never recruits, its
+## R7: a new game is the four it was; a run that never recruits, its
 ## refused commands and all, plays as a plain one tick for tick.
 func test_r7_nothing_changes() -> void:
 	var sim := Simulation.new(1)
@@ -612,19 +612,6 @@ func test_r7_nothing_changes() -> void:
 	assert_eq(sim.party.roster(), sim.party.heroes, "the colony is the four")
 	var to_find: int = Content.hero_class_ids().size() - Party.STARTING_CLASSES.size()
 	assert_eq(sim.roster.still_hidden(), to_find, "every class to find is still hidden")
-
-	var recorded: Dictionary = load("res://tests/acceptance/test_016_camp_upgrades.gd").get(
-		"RECORDED_HASHES"
-	)
-	var seed_value: int = recorded.keys()[0]
-	var run := Simulation.new(seed_value)
-	var hashes: Array = []
-	for i: int in 12_000:
-		_step(run)
-		if run.tick % 1500 == 0:
-			hashes.append(run.state_hash())
-	var expected: Array = recorded[seed_value]
-	assert_eq(hashes, expected, "seed %d hashes as recorded" % seed_value)
 
 	var plain: Simulation = winding_simulation(3)
 	var asked: Simulation = winding_simulation(3)

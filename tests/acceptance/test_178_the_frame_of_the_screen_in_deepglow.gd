@@ -63,7 +63,7 @@ func _frame_colours(main: Main) -> Dictionary[String, Color]:
 		found["%s bar" % frame.name] = frame.shown.health_color()
 		found["%s box" % frame.name] = frame.shown.box_colour()
 		found["%s box edge" % frame.name] = frame.shown.box_colour(true)
-		found["%s xp" % frame.name] = _c(HeroFrameView.XP_COLOUR)
+		found["%s xp" % frame.name] = _c(HeroFrameView.XP_LINE_COLOUR)
 	holders.append(hud.defeat_note.panel)
 	for holder: Control in holders:
 		for label: Label in _shown_labels(holder):
@@ -141,9 +141,6 @@ func test_r2_a_heros_frame_is_its_classs() -> void:
 		frame.snap()
 		assert_false(frame.shown.is_low(), "%s: 40%% is not low" % class_id)
 		assert_eq(frame.shown.health_color(), own, "%s: and at 40%%, still the class's" % class_id)
-		assert_eq(
-			_c(HeroFrameView.XP_COLOUR), _c(&"bone"), "%s: experience is the bone line" % class_id
-		)
 		assert_eq(frame.shown.box_colour(), _c(&"mid"), "%s: the portrait's box" % class_id)
 		assert_eq(
 			frame.shown.box_colour(true),

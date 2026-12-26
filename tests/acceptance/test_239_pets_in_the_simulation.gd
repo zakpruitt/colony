@@ -11,36 +11,6 @@ const DROPS: Dictionary[StringName, Dictionary] = {
 }
 ## Rolls a chance is measured over in R3.
 const ROLLS: int = 200_000
-## The state hashes of new flat games of these seeds every 3000 ticks to 12,000, recorded on dev
-## before this spec changed anything. None of these runs finds a pet.
-## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
-## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## With its timing seed 2 finds a pet, so seed 4, which finds none, stands in its place.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 348, whose Shared Wall lasts longer and whose Mend is aimed as it begins.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const RECORDED_HASHES: Dictionary = {
-	1: [518947122, 2105655311, 3355827548, 336510926],
-	3: [4234900137, 1707365677, 636083880, 2633613923],
-	4: [3515490365, 4175496492, 3281202631, 2055036371],
-}
-## The same of winding games, recorded alike.
-## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## With its timing seed 1 finds a pet, so seed 3, which finds none, stands in its place.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const RECORDED_WINDING: Dictionary = {
-	2: [3594531109, 342087857, 4206705311, 1310072504],
-	3: [628356919, 2083974050, 1128096694, 4071924650],
-}
 const PET_KINDS: Array[SimEvent.Kind] = [
 	SimEvent.Kind.PET_FOUND, SimEvent.Kind.PET_FIELDED, SimEvent.Kind.PET_ACTED
 ]
@@ -529,8 +499,6 @@ func test_r7_saved_and_old_saves_load() -> void:
 
 
 func test_r8_no_pet_no_change() -> void:
-	_check_recorded(RECORDED_HASHES, Labyrinth.Shape.FLAT)
-	_check_recorded(RECORDED_WINDING, Labyrinth.Shape.WINDING)
 	var plain := Simulation.new(5)
 	var keeping := Simulation.new(5)
 	keeping.pets.give(&"gloop")
@@ -564,20 +532,3 @@ func test_r8_no_pet_no_change() -> void:
 	found_only.pets.give(&"wick")
 	found_only.step()
 	assert_ne(fielded.state_hash(), found_only.state_hash(), "a pet fielded adds a part")
-
-
-## New games of [param shape], one for each seed of [param recorded], hash as recorded, and none
-## finds a pet.
-func _check_recorded(recorded: Dictionary, shape: Labyrinth.Shape) -> void:
-	for seed_value: int in recorded:
-		var sim := Simulation.new(seed_value, shape)
-		var hashes: Array = []
-		var found: int = 0
-		for i: int in 12_000:
-			sim.step()
-			found += _of_kind(sim.drain_events(), SimEvent.Kind.PET_FOUND).size()
-			if sim.tick % 3000 == 0:
-				hashes.append(sim.state_hash())
-		assert_eq(found, 0, "seed %d finds no pet" % seed_value)
-		var before: Array = recorded[seed_value]
-		assert_eq(hashes, before, "seed %d hashes as before" % seed_value)

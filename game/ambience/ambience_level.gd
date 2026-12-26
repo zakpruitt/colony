@@ -25,9 +25,6 @@ enum Part { MAP, PLAN, ROOM, DRESS, CACHE, WAYS, SHEEN, LISTS, MOTION }
 
 const DIR: String = "res://assets/sprites/ambience/"
 const TILE: int = LabyrinthView.TILE
-## Nodes a level adds to the tree: itself, its Buried, its Backdrop, its Motes, its Glow and its
-## Sparks.
-const NODES: int = 6
 ## Glow is drawn over the darkness, which is drawn at [constant Ambience.DARKNESS_Z].
 const GLOW_Z: int = 101
 

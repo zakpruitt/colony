@@ -81,8 +81,6 @@ const BAR_OUTLINE: StringName = UiColours.FILL
 const NAME_GAP: float = 4.0
 ## Pixels between the top of a gate being worked and the bar over it.
 const OVER_GATE: float = 4.0
-## Seconds for one swell of a prop's glint.
-const GLINT_PERIOD: float = PropGlints.PERIOD
 ## A room whose floor is narrower than this many tiles keeps its prop at the middle.
 const NARROW_TILES: int = QuestPlaces.NARROW_TILES
 ## Seconds a mended wanderer stands before it walks off, and between its steps.

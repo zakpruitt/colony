@@ -16,26 +16,9 @@ const GATE_KINDS: Array[SimEvent.Kind] = [
 	SimEvent.Kind.GATE_SEALED,
 	SimEvent.Kind.CACHE_OPENED,
 ]
-## The state hash of seed 3's winding game, its party raised to level 12, after 3000 ticks with
-## no order given, recorded on the code before this spec.
-## Re-recorded by spec 104, whose quests take longer and are worked by every able hero, and by
-## spec 117: a cache of this run finds the Ranger's Whistle (at the Ranger's chance 0 the hash was
-## 3549241326, as before), and by spec 118: the Bard's Lute now takes the first share of a cache's
-## roll, so that cache finds another artifact (at the Bard's chance 0 the hash was 3937032468,
-## as before).
+## The winding game R2 plays under each order, its party raised to level 12.
 const HASH_SEED: int = 3
 const HASH_TICKS: int = 3000
-## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
-## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
-## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const EXPLORE_HASH: int = 3206291730
 const SAVED: Array[String] = ["explore", "press_on"]
 const NAMES: Array[String] = ["Explore", "Press on"]
 const LINES: Array[String] = [
@@ -246,12 +229,12 @@ func test_r2_the_order_is_an_order() -> void:
 	assert_eq(back.state_hash(), plain.state_hash(), "nor is asking for it while it is held")
 
 	var caches: Array[int] = []
-	assert_eq(_hash_of_run(EXPLORE, false, caches), EXPLORE_HASH, "the hash it had")
-	assert_gt(caches.size(), 0, "of a run that opens caches")
+	var unasked: int = _hash_of_run(EXPLORE, false, caches)
+	assert_gt(caches.size(), 0, "a run that opens caches")
 	var explored: int = caches.size()
-	assert_eq(_hash_of_run(EXPLORE, true, caches), EXPLORE_HASH, "Explore given: the same")
+	assert_eq(_hash_of_run(EXPLORE, true, caches), unasked, "Explore given: the same")
 	assert_eq(caches.size(), 2 * explored, "and the same caches")
-	assert_ne(_hash_of_run(PRESS_ON, true, caches), EXPLORE_HASH, "Press on: another")
+	assert_ne(_hash_of_run(PRESS_ON, true, caches), unasked, "Press on: another")
 	assert_eq(caches.size(), 2 * explored, "with no cache opened")
 
 

@@ -19,27 +19,6 @@ const EMBERS: StringName = &"embers"
 const STRONG_LEVEL: int = 25
 ## Where the mouse is when it is over nothing of the HUD's.
 const AWAY: Vector2 = Vector2(320, 200)
-## Spec 016's recorded hashes (an untouched simulation, every 1500 ticks up to 20 minutes) as they
-## were on dev before this spec: R11 shows the game is the same once the resources are left out.
-## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
-## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
-## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
-## Re-recorded by spec 227, whose kills pay more as an area's mastery grows (its own part left out).
-## Re-recorded by spec 229, whose XP curve, guardians and prices are fitted to the hours.
-## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
-## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 348, whose Shared Wall lasts longer and whose Mend is aimed as it begins.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const HASHES_BEFORE: Dictionary = {
-	3: [3498018785, 789282634, 4073169346, 156508406, 2892564030, 2884715580, 79770259, 575508520],
-	11:
-	[1785845149, 570070795, 398832505, 3814468174, 1254759562, 2313310813, 1939809730, 3837764765],
-}
 ## R10: minutes the Mossy-only party plays, and the most it may then take to hold clay.
 const MOSSY_MINUTES: float = 30.0
 const CLAY_MINUTES: float = 5.0
@@ -150,30 +129,6 @@ func _in_claypits(level: int) -> Simulation:
 			break
 	sim.drain_events()
 	return sim
-
-
-## [param sim]'s state hash as it was before this spec: without the resources held and the
-## guardians beaten (spec 016 R5's recorded hashes are of this), nor spec 227's kills by area.
-func _hash_before_resources(sim: Simulation) -> int:
-	var party_parts: Array = sim.party.hash_parts()
-	if sim.party.has_resources():
-		party_parts.pop_back()
-	var run_parts: Array = sim.expedition.hash_parts()
-	var last_part: Variant = run_parts.back()
-	if last_part is Array and (last_part as Array).size() == 2 and last_part[0] == "mastery":
-		run_parts.pop_back()
-	for part: Variant in run_parts:
-		if part is Array and (part as Array).size() == 4 and (part as Array)[0] == "areas":
-			var travel_parts: Array = (part as Array)[3]
-			var last: Variant = travel_parts.back()
-			if last is Array and (last as Array).size() == 2 and (last as Array)[0] == "beaten":
-				travel_parts.pop_back()
-	var parts: Array = [sim._seed, sim.tick, party_parts, run_parts]
-	if sim.upgrades.any():
-		parts.append(sim.upgrades.hash_parts())
-	if sim.camp.auto_buy:
-		parts.append("auto_buy")
-	return hash(parts)
 
 
 func _offers_upgrade_goal() -> bool:

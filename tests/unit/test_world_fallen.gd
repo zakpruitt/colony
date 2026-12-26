@@ -4,7 +4,6 @@ extends ColonyTest
 ## after a won fight, the heroes' spacing at a guardian, and the camera's travel.
 
 const TILE: float = 16.0
-const KNIGHT: int = 1
 
 
 func _world(sim: Simulation) -> World:

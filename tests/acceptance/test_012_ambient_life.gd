@@ -479,8 +479,9 @@ func test_r8_follows_the_view() -> void:
 			assert_lte(decor, allowed, "%s: decorations as the table allows" % where)
 			# Torches and the props that say a room's kind: as many as before decorations.
 			assert_lte(others, 40, "%s: torches and rooms' own props" % where)
-	# The darkness and its glow, then five levels at most.
-	assert_lte(most_nodes, 2 + 5 * AmbienceLevel.NODES, "nodes stay bounded")
+	# The darkness and its glow, then five levels at most of six nodes: the level itself, what is
+	# buried, its backdrop, its motes, its glow and its sparks.
+	assert_lte(most_nodes, 2 + 5 * 6, "nodes stay bounded")
 	assert_lte(most_built, 5, "no more than five levels of decoration")
 	assert_gt(decorated, 0, "levels hold decoration")
 	assert_no_new_orphans()

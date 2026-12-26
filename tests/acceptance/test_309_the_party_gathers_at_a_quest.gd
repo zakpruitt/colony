@@ -1,5 +1,6 @@
 extends MainFixture
-## Acceptance tests for specs/309-the-party-gathers-at-a-quest/spec.md, one per requirement.
+## Acceptance tests for specs/309-the-party-gathers-at-a-quest/spec.md, one per requirement (R7, a
+## game without quests is as it was, is test_380_recorded_games's).
 ##
 ## Most look over the first visits of several seeds' stages for rooms holding a quest, put the party
 ## a few tiles of course outside one, walking in from either end, and step the simulation.
@@ -15,15 +16,6 @@ const ABLE_LEVEL: int = 12
 ## Tiles of course outside the room the party is put.
 const OUTSIDE: float = 3.0
 const SLACK: float = 0.001
-## Runs that meet no quest in these ticks, as [shape, seed, ticks, the state hash on the code before
-## this spec]. The last opens gates: its hash is recorded again with spec 312's code, which counts
-## each as practice.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const QUIET_RUNS: Array[Array] = [
-	[FLAT, 9, 2900, 740181052],
-	[FLAT, 38, 2900, 2792017872],
-	[WINDING, 52, 2100, 3226192841],
-]
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -439,21 +431,6 @@ func _quest_before_the_path(seed_value: int, at: Vector2i, way: int) -> void:
 		),
 		"%s: the quest, then the gate, each told once" % what
 	)
-
-
-# --- R7 ------------------------------------------------------------------------
-
-
-func test_r7_a_run_without_quests_is_unchanged() -> void:
-	for row: Array in QUIET_RUNS:
-		var shape: Labyrinth.Shape = row[0]
-		var seed_value: int = row[1]
-		var ticks: int = row[2]
-		var hash_before: int = row[3]
-		var sim := Simulation.new(seed_value, shape)
-		var events: Array[SimEvent] = run_ticks(sim, ticks)
-		assert_eq(_about_quests(events).size(), 0, "seed %d meets no quest" % seed_value)
-		assert_eq(sim.state_hash(), hash_before, "seed %d plays as it did" % seed_value)
 
 
 # --- R8 ------------------------------------------------------------------------

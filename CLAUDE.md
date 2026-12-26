@@ -114,6 +114,7 @@ its guide whole, and those sections of `docs/architecture.md` (162 KB: go by its
 | Lint the sounds (missing, stale, over 1.2 s, peak above -3 dB) | `python tools/sfx.py lint` |
 | Look at every sprite (the gallery) | `python tools/dev.py shot --scene=res://game/art/gallery.tscn --name=gallery` |
 | Run the simulation headless, print a JSON summary | `python tools/dev.py sim --seed=N --minutes=M` and what its player does: `--winding --travel --buy-upgrades --spend-talents` is the player `docs/balance.md` measures; `python tools/dev.py sim --help` tells every option (without `--winding` the stages are flat, not as the game plays them; hours are real hours) |
+| Record the games the simulation is held to again, after a change meant to alter how it plays: says which moved, writes `tests/recorded_games.json` | `python tools/dev.py record-games` |
 | Measure where a frame's script time goes (headless, JSON) | `python tools/dev.py perf [--save=<file>] [--seed=7] [--level=60] [--seconds=60] [--slow=8] [--top=N]` (see `docs/guides/performance.md`) |
 | Play every moment of the loop, labelled (rare ones too), and screenshot it | `python tools/dev.py shot --scene=res://game/dev/showcase.tscn --name=show --seconds=1 --count=135` |
 | Screenshot the running game (the whole window, 1280x720, or as a window of any size shows it) | `python tools/dev.py shot [--name=<n>] [--seconds=2] [--count=1] [--scene=res://…] [--ui-room=960x540 \| --window=1600x900]` → `.shots/<n>.png` |

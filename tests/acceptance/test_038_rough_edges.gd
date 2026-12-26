@@ -98,22 +98,6 @@ func _party_in_view() -> bool:
 	return false
 
 
-## The party on depth 2, its depth 1 stable and depth 2 not, travelling: a wipe now revives it
-## on depth 1, a level up and part of the band away.
-func _travelling_on_depth_two() -> void:
-	_show(Simulation.new(SEED), true)
-	_sim.set_target_depth(2)
-	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
-		_play_frame()
-		var e: Expedition = _sim.expedition
-		if e.depth == 2 and e.state == Expedition.State.TRAVELLING:
-			break
-	for i: int in 60:
-		_play_frame()
-	assert_eq(_sim.expedition.depth, 2, "the party is on depth 2")
-	assert_eq(_sim.expedition.last_stable_depth, 1, "with depth 1 the last stable one")
-
-
 ## The party travelling on stage 1, 24 tiles or more from where it revives (the start chamber),
 ## with Auto off: a wipe now revives it on the same stage, part of the band away. The camera's
 ## travel is told on one stage; spec 054 R8 makes a revival on another a crossing (test_054).
@@ -397,7 +381,7 @@ func _guardian_fight(depth: int, side: int) -> void:
 			numbers[text] = true
 			# A number starts at one of its spots around the place over the target (spec 018).
 			var x: float = text.position_at(0.0).x
-			var reach: float = 4.0 * CombatEffects.NUMBER_STEP
+			var reach: float = 4.0 * NumberPlace.STEP
 			if x < body.position.x - reach or x > body.end.x + reach:
 				off_body.append("a number starts at x %.0f, off %s" % [x, body])
 		# The guardian, which every effect on it is placed by, stays where the simulation has it.
@@ -487,7 +471,7 @@ func test_r4_side_quests_in_the_dark() -> void:
 		"far out of the party's light"
 	)
 	assert_true(props.at(at.x, at.y).is_glinting(), "it glints in the dark")
-	var seen: Dictionary[StringName, bool] = _glint_parts(at, QuestProps.GLINT_PERIOD * 1.5)
+	var seen: Dictionary[StringName, bool] = _glint_parts(at, PropGlints.PERIOD * 1.5)
 	assert_true(seen.has(&"small") and seen.has(&"big"), "the glint swells and shrinks")
 	assert_true(seen.has(&""), "and fades between pulses: it pulses")
 	var glints: Node2D = props.get_node("Glints")
@@ -524,7 +508,7 @@ func test_r4_a_done_quest_loses_its_glint() -> void:
 	_play_frame()
 	assert_null(props.at(at.x, at.y).sprite, "the chest is gone")
 	assert_false(props.at(at.x, at.y).is_glinting(), "and its glint with it")
-	var seen: Dictionary[StringName, bool] = _glint_parts(at, QuestProps.GLINT_PERIOD)
+	var seen: Dictionary[StringName, bool] = _glint_parts(at, PropGlints.PERIOD)
 	assert_eq(seen.keys(), [&""] as Array[StringName], "nothing glints there")
 
 

@@ -14,13 +14,6 @@ const BLADES: StringName = &"sharp_blades"
 const LORE_RANK: int = 5
 const DRILL_RANKS: Array[int] = [0, 3, 5]
 const HOUR: float = 3600.0
-## A fresh game's state hash on seed [constant SEED], and after two minutes of play, measured
-## with dev.py sim on the code before the three upgrades.
-const FRESH_HASH: int = 908131921
-## Re-recorded by spec 227, whose kills by area are in the hash once there is one.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const PLAYED_HASH: int = 4255942883
 
 ## Deleted with its backup after each test and after the last one (ColonyTest).
 var _path: String = save_path()
@@ -617,13 +610,8 @@ func test_r7_auto_buy_and_old_saves() -> void:
 	for id: StringName in [DRILL, FORAGERS, PROVISIONS]:
 		assert_eq(loaded.upgrades.rank(id), 0, "%s at rank 0" % id)
 	assert_eq(Simulation.from_save(with_key).state_hash(), loaded.state_hash(), "no fraction kept")
-	# The whole hash of a fresh game, and of one played two minutes, as before the three.
 	var fresh := Simulation.new(SEED)
 	assert_eq(fresh.expedition.bench.hash_parts(), [], "the bench hashes nothing at rank 0")
-	assert_eq(fresh.state_hash(), FRESH_HASH, "a fresh game's hash, as before")
-	for i: int in ticks_in(120.0):
-		fresh.step()
-	assert_eq(fresh.state_hash(), PLAYED_HASH, "two minutes on, as before")
 	# The hash as 225 made it while the three are at rank 0: the Camp's five, then the Colony's
 	# four.
 	var parts: Array = loaded.upgrades.hash_parts()

@@ -37,10 +37,9 @@ const LIP: Vector2i = Vector2i(21, 29)
 const LIP_MOST: int = 5
 const LIP_RATE: float = 0.35
 const LIP_SEED: float = 0.3
-## The arms: the front one's shoulder and a fist pixel; the back one's fist is the mirror's column.
+## The arms: the front one's shoulder and a fist pixel.
 const SHOULDER: Vector2i = Vector2i(44, 15)
 const FIST: Vector2i = Vector2i(44, 36)
-const FIST_BACK_X: int = 10
 ## Sparks rising: so many a second from the kiln, and from the shoulders, from where.
 const KILN_SPARKS: float = 5.0
 const KILN_SPARK_AT: Vector2 = Vector2(0.0, -34.0)

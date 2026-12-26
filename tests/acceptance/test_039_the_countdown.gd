@@ -1,5 +1,6 @@
 extends "res://tests/support/hud_fixture.gd"
-## Acceptance tests for specs/039-the-countdown-tells-the-truth/spec.md, one per requirement.
+## Acceptance tests for specs/039-the-countdown-tells-the-truth/spec.md, one per requirement (R5,
+## nothing else changes, is test_380_recorded_games's).
 ##
 ## The HUD tests build a World on a seeded simulation with the CombatEffects and the Hud on it,
 ## every _process turned off, put the simulation in a situation by hand or by stepping it, and read
@@ -9,52 +10,6 @@ extends "res://tests/support/hud_fixture.gd"
 const SEED: int = 39
 const STRONG_LEVEL: int = 40
 const GUARDIAN_DEPTH: int = 5
-## State hashes every 600 ticks over the first 10 minutes of a default game, recorded on dev before
-## this spec (R5).
-## Re-recorded by spec 052, whose hash includes the resources the party holds; the game is
-## otherwise the same (test_052 R11 checks it against spec 016's hashes from before).
-## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
-## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
-## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
-## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
-## Re-recorded by spec 229, whose XP curve, guardians and prices are fitted to the hours.
-## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
-## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const RECORDED_HASHES: Dictionary = {
-	7:
-	[
-		584059314,
-		4255942883,
-		3849194240,
-		2737410186,
-		1549397438,
-		3987930254,
-		1708202051,
-		1043231753,
-		291025735,
-		1711817818
-	],
-	39:
-	[
-		1191362360,
-		2980724138,
-		3520356682,
-		773477809,
-		1265746758,
-		3779330826,
-		35546268,
-		2762079859,
-		946136316,
-		3838043409
-	],
-}
 
 
 func before_each() -> void:
@@ -300,21 +255,3 @@ func test_r4_new_game() -> void:
 	)
 	assert_eq(e.seconds_to_push(), 0.0, "the push has come")
 	assert_eq(goals.progress(_line("Reach Mossy Hollow 2")), 1.0, "and the goal's bar is full")
-
-
-# --- R5 ------------------------------------------------------------------------
-
-
-func test_r5_nothing_else_changes() -> void:
-	assert_eq(RECORDED_HASHES.size(), 2, "two seeds recorded")
-	for seed_value: int in RECORDED_HASHES:
-		var sim := Simulation.new(seed_value)
-		var hashes: Array = []
-		for i: int in 6000:
-			sim.step()
-			sim.drain_events()
-			sim.expedition.seconds_to_push()
-			if sim.tick % 600 == 0:
-				hashes.append(sim.state_hash())
-		var recorded: Array = RECORDED_HASHES[seed_value]
-		assert_eq(hashes, recorded, "seed %d hashes as before" % seed_value)

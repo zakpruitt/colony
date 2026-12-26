@@ -17,8 +17,6 @@ const TO_LINE: float = 10.0
 const TO_CELLS: float = 6.0
 const CELL_GAP: float = 16.0
 const UNDER: float = 8.0
-## Paragon points a Shift puts in at once.
-const AT_ONCE: int = 10
 ## Frames a resting page is watched for.
 const QUIET_FRAMES: int = 60
 

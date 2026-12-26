@@ -88,6 +88,7 @@ CHECKS: tuple[Callable[[Tree], list[str]], ...] = (
     suite.base_problems,
     suite.helper_problems,
     suite.allowed_helper_problems,
+    suite.unused_problems,
     monster_problems,
     rules.text_problems,
     home_problems,

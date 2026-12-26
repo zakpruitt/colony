@@ -7,7 +7,6 @@ const SKYFALL: StringName = &"skyfall"
 const HERO: int = 1
 const NEAR: int = 11
 const BESIDE: int = 12
-const FURTHER: int = 13
 ## Where the hero stands, with room for a throw on either side.
 const PLACE: float = 5.0
 

@@ -21,43 +21,6 @@ const CLAY: int = 40
 ## A kiln whose batches take two game minutes, put among the workshops by [method _quick_kiln], so
 ## a test can play its batches through the whole simulation.
 const QUICK: StringName = &"test_quick_kiln"
-## The state hash of a new game of [constant SEED], new and after 3000 ticks, and its save's keys,
-## recorded on dev before this spec changed anything.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const TODAY_HASHES: Array[int] = [908131921, 1549397438]
-const TODAY_KEYS: Array[String] = [
-	"area",
-	"areas",
-	"artifacts",
-	"auto_buy",
-	"auto_push",
-	"bench",
-	"deepest_depth",
-	"forage_kept",
-	"gathered",
-	"gold",
-	"guardian_order",
-	"guardians_beaten",
-	"heroes",
-	"last_stable_depth",
-	"mastery",
-	"open_areas",
-	"pace",
-	"pets",
-	"resources",
-	"seed",
-	"side_paths",
-	"target_depth",
-	"tick",
-	"upgrades",
-	"version",
-	"wardrobe",
-]
 ## Real seconds in eight hours, in ticks at the game's pace.
 const EIGHT_HOURS: int = 8 * 3600 * 15
 
@@ -449,16 +412,8 @@ func test_r8_saved() -> void:
 	assert_eq(loaded.works.hash_parts(), sim.works.hash_parts(), "the works hash the same")
 	# Nothing built: none written, and a save without loads with nothing built.
 	var fresh := Simulation.new(SEED)
-	var keys: Array = fresh.to_save().keys()
-	keys.sort()
-	assert_eq(keys, TODAY_KEYS as Array, "a fresh game's save keys are today's")
 	var none: Simulation = Simulation.from_save(_through_json(fresh.to_save()))
 	assert_eq(_shop(none), [0, 0, 0, false, 0], "a save with no works loads unbuilt")
-	var hashes: Array[int] = [fresh.state_hash()]
-	for i: int in 3000:
-		fresh.step()
-	hashes.append(fresh.state_hash())
-	assert_eq(hashes, TODAY_HASHES, "a fresh game's state hash is today's")
 	var twin_a: Simulation = _built(1)
 	var twin_b: Simulation = _kiln_game()
 	for i: int in twin_a.tick - twin_b.tick:

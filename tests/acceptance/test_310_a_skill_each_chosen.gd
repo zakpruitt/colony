@@ -5,7 +5,6 @@ extends "res://tests/support/side_path_fixture.gd"
 const KNIGHT: int = 1
 const ROGUE: int = 2
 const MAGE: int = 3
-const CLERIC: int = 4
 ## A hero put on the bench, and its class.
 const BENCHED: int = 5
 const BENCHED_CLASS: StringName = &"ranger"

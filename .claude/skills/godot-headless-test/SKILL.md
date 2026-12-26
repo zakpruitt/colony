@@ -162,14 +162,10 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
 - For "always" and "never" claims, run many seeds in a loop, and print the seed in the assertion message so a
   failure can be replayed.
 - Determinism has its own kind of test: run the same seed and commands twice and compare the whole state.
-- An "off changes nothing" test compares hashes recorded before the change. If `dev` changes the game after
-  you recorded, record again on it with your sim code set aside: commit your work, merge `origin/dev`,
-  `git checkout origin/dev -- sim`, run a throwaway recorder test that only uses `Simulation` (one that names
-  a `game/` class will not load against the old `sim/`), then `git checkout HEAD -- sim` and delete the
-  recorder.
-- A change to the default game (tuning, timing) breaks every recorded hash at once, and they are in several
-  files with different intervals (016 and 022 every 1500 ticks, 035 every 600, and others since). `grep -rn
-  RECORDED_HASHES tests/` and re-run each test's own loop; a later merge can bring in a new one.
+- "Nothing else changes" needs no test of its own: the recorded games say it of every change
+  (`RecordedGames`, `tests/recorded_games.json`; `docs/guides/simulation.md`). What is yours to test is that the
+  new thing off, unbought or unasked leaves a run equal to one that never heard of it: play both and compare
+  `state_hash()`.
 - A hash recorded on Windows is checked on CI's Linux, and a float written finer than it needs rounds
   differently there: spec 191's monster fingerprints wrote a clock summed from sixtieths of a second to a
   thousandth (1.512 here, 1.513 on CI) and failed eight monsters on CI alone. Hash what the test is about

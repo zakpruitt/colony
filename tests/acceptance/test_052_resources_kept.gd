@@ -117,31 +117,6 @@ func test_r11_still_deterministic() -> void:
 	var c := Simulation.new(5)
 	c.party.set_resource(CLAY, 1)
 	assert_ne(c.state_hash(), Simulation.new(5).state_hash(), "the hash includes resources")
-	# Leave the resources out and the recorded game is unchanged: the hash changes only where it
-	# now includes them.
-	for seed_value: int in HASHES_BEFORE:
-		var sim := Simulation.new(seed_value)
-		var samples: int = 0
-		var changed: int = 0
-		for i: int in 12_000:
-			sim.step()
-			sim.drain_events()
-			if sim.tick % 1500 != 0:
-				continue
-			var before: int = HASHES_BEFORE[seed_value][samples]
-			assert_eq(
-				_hash_before_resources(sim), before, "seed %d sample %d" % [seed_value, samples]
-			)
-			var includes: bool = sim.party.has_resources() or sim.expedition.travel.is_beaten(MOSSY)
-			includes = includes or sim.expedition.mastery.kills(sim.expedition.place) > 0
-			assert_eq(
-				sim.state_hash() != before, includes, "changed only with resources or kills in it"
-			)
-			if includes:
-				changed += 1
-			samples += 1
-		assert_eq(samples, 8, "every sample")
-		assert_gt(changed, 0, "(seed %d gathered within 20 minutes)" % seed_value)
 
 
 # --- R12 -----------------------------------------------------------------------

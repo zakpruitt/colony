@@ -128,3 +128,32 @@ class Helpers(unittest.TestCase):
             problems = suite.allowed_helper_problems(tree)
             self.assertEqual(len(problems), 1, problems)
             self.assertIn(why, problems[0])
+
+
+class Unused(unittest.TestCase):
+    BASE_SCRIPT = "tests/support/a_fixture.gd"
+
+    def unused(self, own: str, base: str = "", **others: str) -> list[str]:
+        """The members nothing uses, where a test script holds [own] and extends one of [base]."""
+        texts = {self.BASE_SCRIPT: "class_name AFixture\nextends ColonyTest\n" + base}
+        texts[SCRIPT] = "extends AFixture\n" + own
+        texts.update({f"tests/unit/test_{name}.gd": text for name, text in others.items()})
+        return [
+            problem.partition("nothing uses ")[2].partition(";")[0]
+            for problem in suite.unused_problems(Tree(texts))
+        ]
+
+    def test_what_is_left_when_its_last_test_went_is_named(self) -> None:
+        left = "const OLD: int = 3\n\n\nstatic func _made() -> int:\n\treturn 1\n"
+        self.assertEqual(self.unused(left), ["const OLD", "func _made"])
+        self.assertEqual(self.unused(left + "\n\nfunc test_a() -> void:\n\t_made()\n"), ["const OLD"])
+        self.assertEqual(self.unused(left + "# OLD, _made\n"), ["const OLD", "func _made"])
+        other = "extends ColonyTest\nconst OLD: int = 4\nvar _kept: int = OLD + _kept\n"
+        self.assertEqual(self.unused(left, b=other), ["const OLD", "func _made"], "another's own")
+
+    def test_what_a_base_calls_or_any_test_calls_is_used(self) -> None:
+        asks = "func _run() -> void:\n\t_made()\n"
+        made = "func _made() -> void:\n\tpass\n"
+        self.assertEqual(self.unused(made, base=asks), ["func _run"], "the base asks for it")
+        self.assertEqual(self.unused("func test_a() -> void:\n\t_run()\n", base=asks + made), [])
+        self.assertEqual(self.unused("func before_each() -> void:\n\tsuper()\n"), [], "GUT's")
