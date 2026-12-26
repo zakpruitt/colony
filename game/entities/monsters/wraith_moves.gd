@@ -54,10 +54,9 @@ static var _ring_starts: PackedInt32Array = []
 ## How fast each wisp leaves, as the sheet faces, and how much a wisp's speed wanes a second.
 static var _wisp_speeds: PackedVector2Array = []
 static var _wane: float = 0.0
-## The sheet's pivot: a pixel of the body (which has no pivot or turn of its own) stands where the
-## figure's transform puts it from here.
-static var _pivot: Vector2 = -Vector2.ONE
 
+## Its sheet's pivot, which a pixel of the body is placed from ([method on_body]).
+var _pivot: Vector2 = pivot_of(&"wraith")
 ## How long before it was told its last blow had landed, and where the lamp was then.
 var _late: float = 0.0
 var _struck_lamp: Vector2 = Vector2.ZERO
@@ -67,8 +66,6 @@ var _leak_was: float = 0.0
 func _init() -> void:
 	if _ring_at.is_empty():
 		_work_out_shapes()
-	if _pivot.x < 0.0:
-		_pivot = Vector2(PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/wraith.png").pivot)
 
 
 func hover() -> float:

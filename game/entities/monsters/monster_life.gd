@@ -304,11 +304,7 @@ func shed(bit: MonsterMoves.Bit, at: Vector2, velocity: Vector2, life: float) ->
 
 
 func _enter_tree() -> void:
-	_world = null
-	var above: Node = get_parent()
-	while above != null and _world == null:
-		_world = above as World
-		above = above.get_parent()
+	_world = World.above(self)
 
 
 func _draw() -> void:

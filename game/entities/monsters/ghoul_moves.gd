@@ -33,9 +33,6 @@ const TRAILS_FROM: PackedFloat32Array = [35.0, 30.0, 25.0]
 const TRAILS_TO: PackedFloat32Array = [-40.0, -35.0, -45.0]
 const TRAILS_PACE: PackedFloat32Array = [1.0, 1.0, 0.8]
 const TRAIL_TIME: Vector2 = Vector2(1.95, 2.2)
-## Further than any band reaches from its middle: an open side of a row's span stops here, so
-## it rounds to a column.
-const BAND_REACH: float = 64.0
 ## At the blow: the motes, from where and how many; the goo spat forward, how many.
 const MOTES_AT: Vector2 = Vector2(18.0, -9.0)
 const MOTES: int = 7
@@ -44,29 +41,20 @@ const GOO: int = 4
 ## wind-up blends it with the jaw and head.
 const GLARE: StringName = &"glare"
 
-## The trails' bands about their middles row by row, one after another (where each begins in
-## them, by trail): each row's height from the middle, its first and last column, and the first
-## column of its outer, hot, half. Worked out as the first ghoul is made.
-static var _band_starts: PackedInt32Array = []
-static var _band_y: PackedInt32Array = []
-static var _band_from: PackedInt32Array = []
-static var _band_to: PackedInt32Array = []
-static var _band_hot: PackedInt32Array = []
-## The sheet's pivot: a pixel of the body (which has no pivot or turn of its own) stands where the
-## figure's transform puts it from here.
-static var _pivot: Vector2 = -Vector2.ONE
+## The three trails, worked out as the first ghoul is made.
+static var _trails: Array[MonsterBand] = []
 
-var _rng: RandomNumberGenerator
+## Its sheet's pivot, which a pixel of the body is placed from ([method on_body]).
+var _pivot: Vector2 = pivot_of(&"ghoul")
 var _strands_were: PackedFloat32Array = [0.0, 0.0]
 ## The trails' share (below 0 for none), as last posed.
 var _smear: float = -1.0
 
 
 func _init() -> void:
-	if _band_starts.is_empty():
-		_work_out_trails()
-	if _pivot.x < 0.0:
-		_pivot = Vector2(PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/ghoul.png").pivot)
+	if _trails.is_empty():
+		for i: int in TRAILS_AT.size():
+			_trails.append(MonsterBand.new(TRAILS_RADII[i], TRAILS_FROM[i], TRAILS_TO[i]))
 
 
 func lead() -> float:
@@ -78,9 +66,7 @@ func tail() -> float:
 
 
 func pose(body: MonsterBody) -> void:
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+	_seed_luck(body)
 	var u: float = mock(body.u, LEAD, LANDS)
 	var t: float = body.t
 	var crouch: float = bump(u, 1.4, 1.9, 2.0)
@@ -155,8 +141,9 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 		var sway: float = -roundf(sin(body.t * 3.2 + j * 0.5) * j * 0.5)
 		dot(canvas, manacle + Vector2(sway, j), light.dim)
 	if _smear >= 0.0:
-		for i: int in TRAILS_AT.size():
-			_draw_trail(body, canvas, i)
+		for i: int in _trails.size():
+			var share: float = clampf(_smear * TRAILS_PACE[i], 0.0, 1.0)
+			_trails[i].draw(self, canvas, (body.shift + TRAILS_AT[i]).round(), share, light)
 
 
 ## How many pixels its jaw hangs open as [param body] stands (as posed, or as eased once the rig
@@ -166,70 +153,8 @@ static func gape(body: MonsterBody) -> int:
 	return maxi(0, roundi(jaw.y))
 
 
-## Trail [param index]: the band between its radii, from where its stroke has reached back to
-## where it trails, hot on its outer half; along a row inside the sweep it is one run of columns.
-func _draw_trail(body: MonsterBody, canvas: CanvasItem, index: int) -> void:
-	var share: float = clampf(_smear * TRAILS_PACE[index], 0.0, 1.0)
-	var from: float = TRAILS_FROM[index]
-	var to: float = TRAILS_TO[index]
-	var reached: float = lerpf(from, to, clampf(share * 2.0, 0.0, 1.0))
-	var trails: float = lerpf(from, to, clampf(share * 1.3 - 0.3, 0.0, 1.0))
-	var low: float = minf(reached, trails)
-	var high: float = maxf(reached, trails)
-	var low_cot: float = cot(low)
-	var high_cot: float = cot(high)
-	var middle: Vector2 = (body.shift + TRAILS_AT[index]).round()
-	for row: int in range(_band_starts[index], _band_starts[index + 1]):
-		var y: int = _band_y[row]
-		var span: Vector2 = angle_span(y, low, high, low_cot, high_cot)
-		var first: int = maxi(
-			_band_from[row], ceili(clampf(span.x, -BAND_REACH, BAND_REACH) - 0.0001)
-		)
-		var last: int = mini(
-			_band_to[row], floori(clampf(span.y, -BAND_REACH, BAND_REACH) + 0.0001)
-		)
-		if first > last:
-			continue
-		var hot: int = _band_hot[row]
-		var pale: int = mini(last, hot - 1) - first + 1
-		rect(canvas, middle + Vector2(first, y), Vector2(pale, 1.0), body.light.colour)
-		var outer: int = maxi(first, hot)
-		rect(canvas, middle + Vector2(outer, y), Vector2(last - outer + 1, 1.0), body.light.hot)
-
-
 ## Where strand [param index] hangs from: under a jaw [param open] pixels open, at the mouth's
 ## columns, in the figure [param form].
 func _strand_top(form: Transform2D, open: int, index: int) -> Vector2:
 	var corner: Vector2 = on_body(form, MOUTH, _pivot)
 	return corner + Vector2(-STRANDS[index], open + 2)
-
-
-## The trails' bands for [method _draw_trail].
-static func _work_out_trails() -> void:
-	for index: int in TRAILS_AT.size():
-		_band_starts.append(_band_y.size())
-		var radii: Vector2 = TRAILS_RADII[index]
-		var low: float = minf(TRAILS_FROM[index], TRAILS_TO[index])
-		var high: float = maxf(TRAILS_FROM[index], TRAILS_TO[index])
-		var most: int = ceili(radii.y) + 1
-		for y: int in range(-most, most + 1):
-			var first: int = most + 1
-			var last: int = -most - 1
-			var hot: int = most + 1
-			for x: int in range(-most, most + 1):
-				var distance: float = Vector2(x, y).length()
-				if distance < radii.x or distance > radii.y:
-					continue
-				var angle: float = rad_to_deg(atan2(y, x))
-				if angle < low or angle > high:
-					continue
-				first = mini(first, x)
-				last = maxi(last, x)
-				if (distance - radii.x) / (radii.y - radii.x) > 0.5:
-					hot = mini(hot, x)
-			if first <= last:
-				_band_y.append(y)
-				_band_from.append(first)
-				_band_to.append(last)
-				_band_hot.append(mini(hot, last + 1))
-	_band_starts.append(_band_y.size())

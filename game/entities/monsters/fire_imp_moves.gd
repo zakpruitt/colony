@@ -35,7 +35,6 @@ const TAIL_DOTS: int = 5
 ## The ball's disc about its middle, worked out once.
 static var _ball: PackedVector2Array = []
 
-var _rng: RandomNumberGenerator
 ## Where the ball left from as its last blow landed.
 var _ball_from: Vector2 = Vector2.ZERO
 var _drool_was: float = 0.0
@@ -65,9 +64,7 @@ func tail() -> float:
 
 
 func pose(body: MonsterBody) -> void:
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+	_seed_luck(body)
 	var u: float = body.u
 	var t: float = body.t
 	_gather = bump(u, 1.35, 1.9, 2.0)

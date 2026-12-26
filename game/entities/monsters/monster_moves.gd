@@ -16,10 +16,11 @@ extends RefCounted
 ## colours ([method Deepglow.ramp]) or [code]fill[/code], opaque.
 ##
 ## What more than one monster draws or works out has its home here, for a script to call, not
-## copy: [method rect] (a row too), [method on_body], [method mock] (its clock stretched to its
-## blow), [method luck_of], [method strand_length], [method cot] and [method angle_span] (a swept
-## band). The pieces more than one draws are [MonsterPieces]' (a strand, a wave, smoke, a halo
-## on a [MonsterRing], a bead). One that differs is the script's own, named for what it does.
+## copy: [method rect] (a row too), [method on_body] and [method pivot_of], [method mock] (its
+## clock stretched to its blow), [method _seed_luck], [method luck_of] and
+## [method strand_length]. The pieces more than one draws are [MonsterPieces]' (a strand, a wave,
+## smoke, a halo on a [MonsterRing], a bead) and a [MonsterBand] (a swung weapon's trail). One
+## that differs is the script's own, named for what it does.
 
 enum Bit {
 	GOO,  ## Falls, sticks to the floor and cools.
@@ -39,6 +40,10 @@ var recording: bool = false
 var drawn: PackedColorArray = []
 var drawn_at: PackedVector2Array = []
 
+## Its own random numbers, for a script that sheds or strikes by chance: null until
+## [method _seed_luck].
+var _rng: RandomNumberGenerator
+
 
 ## [code]<id>_moves.gd[/code]'s script, made new for one monster; null when the monster has none.
 static func of(monster_id: StringName) -> MonsterMoves:
@@ -49,6 +54,16 @@ static func of(monster_id: StringName) -> MonsterMoves:
 	if script == null:
 		return null
 	return script.new() as MonsterMoves
+
+
+## The sheet monster [param monster_id] is drawn from, read once and kept.
+static func sheet_of(monster_id: StringName) -> PixelSheet:
+	return PixelSheet.load_sheet("%s/%s.png" % [CharacterSprite.MONSTERS_DIR, monster_id])
+
+
+## The pivot of [param monster_id]'s sheet, which its script gives [method on_body].
+static func pivot_of(monster_id: StringName) -> Vector2:
+	return Vector2(sheet_of(monster_id).pivot)
 
 
 ## 0 before [param a], eased out to 1 at [param b], eased in back to 0 at [param c] (the mock-up's
@@ -187,3 +202,11 @@ func line(canvas: CanvasItem, from: Vector2, to: Vector2, colour: Color) -> void
 	for i: int in steps + 1:
 		var share: float = float(i) / steps if steps > 0 else 0.0
 		dot(canvas, from.lerp(to, share).round(), colour)
+
+
+## Makes [member _rng] of the clock [param body] begins at, so two of a kind differ; does nothing
+## once made. A script that draws from it calls this first in its [method pose].
+func _seed_luck(body: MonsterBody) -> void:
+	if _rng == null:
+		_rng = RandomNumberGenerator.new()
+		_rng.seed = hash(body.t)

@@ -61,12 +61,10 @@ const SPARKS_FROM: Vector2 = Vector2(22.0, -24.0)
 static var _arc: PackedFloat32Array = []
 static var _disc: PackedVector2Array = []
 static var _strand_rows: PackedVector2Array = []
-## The sheet's pivot: a pixel of the body (which has no pivot or turn of its own) stands where the
-## figure's transform puts it from here.
-static var _pivot: Vector2 = -Vector2.ONE
 static var _fill: Color = Color.BLACK
 
-var _rng: RandomNumberGenerator
+## Its sheet's pivot, which a pixel of the body is placed from ([method on_body]).
+var _pivot: Vector2 = pivot_of(&"deep_maw")
 ## Where its last blow's wave runs from.
 var _wave_x: float = 0.0
 var _lure_was: float = 0.0
@@ -82,10 +80,6 @@ func _init() -> void:
 	if _arc.is_empty():
 		_work_out_shapes()
 		_fill = Deepglow.colour(&"fill")
-	if _pivot.x < 0.0:
-		_pivot = Vector2(
-			PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/deep_maw.png").pivot
-		)
 
 
 func hop() -> float:
@@ -102,9 +96,7 @@ func tail() -> float:
 
 func pose(body: MonsterBody) -> void:
 	_posed = true
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+	_seed_luck(body)
 	var u: float = mock(body.u, LEAD, LANDS)
 	var t: float = body.t
 	_snap = bump(u, 1.92, 2.02, 2.4)

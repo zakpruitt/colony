@@ -34,11 +34,9 @@ const DASHES: int = 24
 
 ## Every place its halo's ring can hold: worked out as the first beetle is made.
 static var _ring: MonsterRing
-## The sheet's pivot: a pixel of the body (which has no pivot or turn of its own) stands where the
-## figure's transform puts it from here.
-static var _pivot: Vector2 = -Vector2.ONE
 
-var _rng: RandomNumberGenerator
+## Its sheet's pivot, which a pixel of the body is placed from ([method on_body]).
+var _pivot: Vector2 = pivot_of(&"crystal_beetle")
 ## Its posed feet as its last blow landed.
 var _struck_from: Vector2 = Vector2.ZERO
 ## The mock-up's clock as last posed, so the dust goes once.
@@ -50,10 +48,6 @@ var _flare: float = 0.0
 func _init() -> void:
 	if _ring == null:
 		_ring = MonsterRing.new(HALO_RADII, DASHES)
-	if _pivot.x < 0.0:
-		_pivot = Vector2(
-			PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/crystal_beetle.png").pivot
-		)
 
 
 func hop() -> float:
@@ -69,9 +63,7 @@ func tail() -> float:
 
 
 func pose(body: MonsterBody) -> void:
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+	_seed_luck(body)
 	var u: float = mock(body.u, LEAD, LANDS)
 	var charge: float = bump(u, 1.3, 1.9, 2.0)
 	var lunge: float = bump(u, 1.95, 2.1, 2.8)

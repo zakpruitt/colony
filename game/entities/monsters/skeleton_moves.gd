@@ -46,9 +46,6 @@ const TRAIL_RADII: Vector2 = Vector2(13.0, 18.0)
 const TRAIL_FROM: float = -100.0
 const TRAIL_TO: float = -2.0
 const TRAIL_TIME: Vector2 = Vector2(1.94, 2.2)
-## Further than any band reaches from its middle: an open side of a row's span stops here, so
-## it rounds to a column.
-const BAND_REACH: float = 64.0
 ## At the blow, ahead of its feet: the small wave's middle, its reach either way and life; the
 ## rays' start, how many and their life; the motes, how many.
 const WAVE_AHEAD: float = 17.0
@@ -60,20 +57,14 @@ const RAY_LIFE: float = 0.35
 const MOTES_AT: Vector2 = Vector2(17.0, -3.0)
 const MOTES: int = 8
 
-## Which way each ray points, as the sheet faces, and the trail's band about its middle row by
-## row (each row's height from the middle, its first and last column, and the first column of its
-## outer, hot, half): worked out as the first skeleton is made.
+## Which way each ray points, as the sheet faces, and the trail: worked out as the first skeleton
+## is made.
 static var _ray_ways: PackedVector2Array = []
-static var _band_y: PackedInt32Array = []
-static var _band_from: PackedInt32Array = []
-static var _band_to: PackedInt32Array = []
-static var _band_hot: PackedInt32Array = []
-## The sheet's pivot: a pixel of the body (which has no pivot or turn of its own) stands where the
-## figure's transform puts it from here.
-static var _pivot: Vector2 = -Vector2.ONE
+static var _trail: MonsterBand
 static var _fill: Color = Color.BLACK
 
-var _rng: RandomNumberGenerator
+## Its sheet's pivot, which a pixel of the body is placed from ([method on_body]).
+var _pivot: Vector2 = pivot_of(&"skeleton")
 ## How long before it was told its last blow had landed, and its posed feet then.
 var _late: float = 0.0
 var _struck_from: Vector2 = Vector2.ZERO
@@ -90,10 +81,6 @@ func _init() -> void:
 	if _ray_ways.is_empty():
 		_work_out_shapes()
 		_fill = Deepglow.colour(&"fill")
-	if _pivot.x < 0.0:
-		_pivot = Vector2(
-			PixelSheet.load_sheet(CharacterSprite.MONSTERS_DIR + "/skeleton.png").pivot
-		)
 	_ray_lengths.resize(RAYS)
 
 
@@ -106,9 +93,7 @@ func tail() -> float:
 
 
 func pose(body: MonsterBody) -> void:
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+	_seed_luck(body)
 	var u: float = mock(body.u, LEAD, LANDS)
 	var t: float = body.t
 	_up = bump(u, 1.3, 1.85, 1.97)
@@ -151,7 +136,7 @@ func draw(body: MonsterBody, canvas: CanvasItem) -> void:
 	var light: DeepglowTone = body.light
 	var t: float = body.t
 	if _smear >= 0.0:
-		_draw_trail(body, canvas)
+		_trail.draw(self, canvas, (body.shift + TRAIL_AT).round(), _smear, light)
 	if _at_rest():
 		for i: int in DRIPS.size():
 			var top: Vector2 = body.at_pixel(&"blade", DRIPS[i])
@@ -209,35 +194,6 @@ func _draw_eye_smoke(body: MonsterBody, canvas: CanvasItem) -> void:
 		dot(canvas, at.round(), body.light.dim)
 
 
-## The cut's trail: the band between its radii, from where the stroke has reached back to where
-## it trails, hot on its outer half; along a row inside the sweep it is one run of columns.
-func _draw_trail(body: MonsterBody, canvas: CanvasItem) -> void:
-	var reached: float = lerpf(TRAIL_FROM, TRAIL_TO, clampf(_smear * 2.0, 0.0, 1.0))
-	var trails: float = lerpf(TRAIL_FROM, TRAIL_TO, clampf(_smear * 1.3 - 0.3, 0.0, 1.0))
-	var low: float = minf(reached, trails)
-	var high: float = maxf(reached, trails)
-	var low_cot: float = cot(low)
-	var high_cot: float = cot(high)
-	var middle: Vector2 = (body.shift + TRAIL_AT).round()
-	var light: DeepglowTone = body.light
-	for row: int in _band_y.size():
-		var y: int = _band_y[row]
-		var span: Vector2 = angle_span(y, low, high, low_cot, high_cot)
-		var first: int = maxi(
-			_band_from[row], ceili(clampf(span.x, -BAND_REACH, BAND_REACH) - 0.0001)
-		)
-		var last: int = mini(
-			_band_to[row], floori(clampf(span.y, -BAND_REACH, BAND_REACH) + 0.0001)
-		)
-		if first > last:
-			continue
-		var hot: int = _band_hot[row]
-		var pale: int = mini(last, hot - 1) - first + 1
-		rect(canvas, middle + Vector2(first, y), Vector2(pale, 1.0), light.colour)
-		var from: int = maxi(first, hot)
-		rect(canvas, middle + Vector2(from, y), Vector2(last - from + 1, 1.0), light.hot)
-
-
 ## A rune's drip of [param most] pixels at most hanging from [param top], [param run] of its way:
 ## a solid line, its last pixel hot.
 func _draw_rune_drip(
@@ -267,29 +223,9 @@ func _at_rest() -> bool:
 	return _up < 0.05 and _down < 0.05
 
 
-## The rays' ways and the trail's band.
+## The rays' ways and the trail.
 static func _work_out_shapes() -> void:
+	_trail = MonsterBand.new(TRAIL_RADII, TRAIL_FROM, TRAIL_TO)
 	for i: int in RAYS:
 		var angle: float = PI * (0.3 + i * 0.1)
 		_ray_ways.append(Vector2(-cos(angle), -sin(angle)))
-	var most: int = ceili(TRAIL_RADII.y) + 1
-	for y: int in range(-most, most + 1):
-		var first: int = most + 1
-		var last: int = -most - 1
-		var hot: int = most + 1
-		for x: int in range(-most, most + 1):
-			var distance: float = Vector2(x, y).length()
-			if distance < TRAIL_RADII.x or distance > TRAIL_RADII.y:
-				continue
-			var angle: float = rad_to_deg(atan2(y, x))
-			if angle < TRAIL_FROM or angle > TRAIL_TO:
-				continue
-			first = mini(first, x)
-			last = maxi(last, x)
-			if (distance - TRAIL_RADII.x) / (TRAIL_RADII.y - TRAIL_RADII.x) > 0.5:
-				hot = mini(hot, x)
-		if first <= last:
-			_band_y.append(y)
-			_band_from.append(first)
-			_band_to.append(last)
-			_band_hot.append(mini(hot, last + 1))

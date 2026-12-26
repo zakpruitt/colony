@@ -121,12 +121,10 @@ static var _rest_at: Dictionary[Vector2i, int] = {}
 ## hand in front is the two, tinted.
 static var _hand_dark: Array[ImageTexture] = []
 static var _hand_lit_mask: Array[ImageTexture] = []
-## The sheet's pivot: a pixel of the body (which has no pivot or turn of its own) stands where the
-## figure's transform puts it from here.
-static var _pivot: Vector2 = -Vector2.ONE
 static var _fill: Color = Color.BLACK
 
-var _rng: RandomNumberGenerator
+## Its sheet's pivot, which a pixel of the body is placed from ([method on_body]).
+var _pivot: Vector2 = pivot_of(&"bone_lord")
 ## How long before it was told its last blow had landed, where its feet stood then, and how
 ## many spikes have thrown their shards since.
 var _late: float = 0.0
@@ -155,12 +153,7 @@ func _init() -> void:
 		_fill = Deepglow.colour(&"fill")
 		_work_out_hands()
 		_make_hand_textures()
-	if _pivot.x < 0.0:
-		var sheet: PixelSheet = PixelSheet.load_sheet(
-			CharacterSprite.MONSTERS_DIR + "/bone_lord.png"
-		)
-		_pivot = Vector2(sheet.pivot)
-		_work_out_body(sheet)
+		_work_out_body(sheet_of(&"bone_lord"))
 		_work_out_rest()
 
 
@@ -178,9 +171,7 @@ func tail() -> float:
 
 func pose(body: MonsterBody) -> void:
 	_posed = true
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+	_seed_luck(body)
 	var u: float = body.u
 	var t: float = body.t
 	_up = bump(u, 1.0, 1.8, 1.95)

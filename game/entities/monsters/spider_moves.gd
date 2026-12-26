@@ -33,7 +33,6 @@ const WEB_LIFE: Array[float] = [0.3, 0.24, 0.3]
 const MOTES_AT: Vector2 = Vector2(25.0, -2.0)
 const MOTES: int = 5
 
-var _rng: RandomNumberGenerator
 ## Its posed feet as its last blow landed.
 var _struck_from: Vector2 = Vector2.ZERO
 var _venom_was: float = 0.0
@@ -52,9 +51,7 @@ func tail() -> float:
 
 
 func pose(body: MonsterBody) -> void:
-	if _rng == null:
-		_rng = RandomNumberGenerator.new()
-		_rng.seed = hash(body.t)
+	_seed_luck(body)
 	var u: float = body.u
 	var drop: float = bump(u, 1.55, 2.0, 2.9)
 	var windup: float = bump(u, 1.2, 1.55, 1.65)
