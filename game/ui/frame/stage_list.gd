@@ -659,13 +659,11 @@ func _draw_tick(canvas: Control, depth: int, row: float) -> void:
 	if index < 0 or index >= _numbers.size():
 		return
 	var colour: Color = FramePiece.blinking(UiColours.BONE)
-	var wide: float = TICK[0].length()
+	var room: Vector2 = PixelRows.room(TICK)
 	var top: float = row + _text_y() + UiText.ASCENT - UiText.CAP_HEIGHT
-	var at := Vector2(_numbers[index].position.x - TICK_GAP - wide, top)
-	for y: int in TICK.size():
-		if TICK[y][0] == "#":
-			canvas.draw_rect(Rect2(at.x, at.y + y, wide, 1.0), colour)
-	_record(canvas, &"tick", Rect2(at, Vector2(wide, TICK.size())))
+	var at := Vector2(_numbers[index].position.x - TICK_GAP - room.x, top)
+	PixelRows.draw(canvas, TICK, at, colour)
+	_record(canvas, &"tick", Rect2(at, room))
 	drawn_colours[&"tick"] = colour
 
 
@@ -741,11 +739,8 @@ func _draw_keep(canvas: Control, row: float, beaten: bool) -> void:
 ## A guardian's skull at [param at] (its top-left), dim when beaten.
 func _draw_skull(canvas: Control, at: Vector2, beaten: bool) -> void:
 	var bone: Color = UiColours.colour(UiColours.FAINT if beaten else UiColours.BONE)
-	_record(canvas, &"skull", Rect2(at, Vector2(SKULL[0].length(), SKULL.size())))
-	for y: int in SKULL.size():
-		for x: int in SKULL[y].length():
-			if SKULL[y][x] == "#":
-				canvas.draw_rect(Rect2(at.x + x, at.y + y, 1.0, 1.0), bone)
+	_record(canvas, &"skull", Rect2(at, PixelRows.room(SKULL)))
+	PixelRows.draw(canvas, SKULL, at, bone)
 
 
 ## The width every area's guardian's name needs beside its stage, at most [constant MAX_WIDTH].

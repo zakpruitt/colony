@@ -72,10 +72,4 @@ func _draw() -> void:
 	if not beaten:
 		return
 	var at := Vector2(size.x - 7.0, 0.0)
-	var tick: Color = tick_colour()
-	var shadow: Color = UiColours.colour(UiColours.FILL)
-	for y: int in TICK.size():
-		for x: int in TICK[y].length():
-			if TICK[y][x] == "#":
-				draw_rect(Rect2(at + Vector2(x, y + 1), Vector2.ONE), shadow)
-				draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), tick)
+	PixelRows.draw_raised(self, TICK, at, tick_colour())

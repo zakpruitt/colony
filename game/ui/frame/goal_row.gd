@@ -268,23 +268,12 @@ static func _make_glyph(kind: Goals.Kind) -> Texture2D:
 	return ImageTexture.create_from_image(picture)
 
 
-## Draws [param pixels] ([code]#[/code] in [param colour]) at [param at], with a shadow in the
-## plate's fill a pixel below; noted in [member drawn] as [param kind] unless that is empty.
-func _draw_pixels(
-	pixels: Array[String], at: Vector2, colour: Color, kind: StringName = &""
-) -> void:
-	if kind != &"":
-		drawn[kind] = [Rect2(at, Vector2(pixels[0].length(), pixels.size() + 1))]
-		drawn_colours[kind] = colour
-	var shadow: Color = UiColours.colour(UiColours.FILL)
-	for y: int in pixels.size():
-		for x: int in pixels[y].length():
-			if pixels[y][x] == "#":
-				draw_rect(Rect2(at + Vector2(x, y + 1), Vector2.ONE), shadow)
-	for y: int in pixels.size():
-		for x: int in pixels[y].length():
-			if pixels[y][x] == "#":
-				draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), colour)
+## Draws [param pixels] at [param at] in [param colour] over their shadow, noted in [member drawn]
+## as [param kind].
+func _draw_pixels(pixels: Array[String], at: Vector2, colour: Color, kind: StringName) -> void:
+	drawn[kind] = [Rect2(at, PixelRows.room(pixels) + Vector2.DOWN)]
+	drawn_colours[kind] = colour
+	PixelRows.draw_raised(self, pixels, at, colour)
 
 
 ## Shows [param words] on [param label], sized to them, in the UI colour [param colour].

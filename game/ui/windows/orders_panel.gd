@@ -125,60 +125,47 @@ var _pointed: Array[int] = [-1, -1, -1]
 class OrderCard:
 	extends UiButton
 	const Landscape = preload("res://game/ui/windows/hero_landscape.gd")
-	const EMBLEMS: Array[Array] = [
-		[
-			"..#...#..",
-			".###.###.",
-			"#########",
-			"#########",
-			".#######.",
-			"..#####..",
-			"...###...",
-			"....#...."
-		],
-		[
-			"#.......#",
-			"##.....##",
-			".##...##.",
-			"..##.##..",
-			"...###...",
-			".#.###.#.",
-			"..##.##..",
-			".##...##.",
-			"#..#.#..#"
-		],
-		[
-			"....#...#",
-			"...######",
-			"....#...#",
-			"#...#....",
-			"######...",
-			"#...#....",
-			"....#....",
-			"....#....",
-			"...###..."
-		],
-		[
-			"....#....",
-			"..#####..",
-			"#########",
-			"#...#...#",
-			"#...#...#",
-			".#..#..#.",
-			"..#.#.#..",
-			"...###...",
-			"....#...."
-		],
-		[
-			".....#...",
-			".....##..",
-			".....###.",
-			"#########",
-			"#########",
-			".....###.",
-			".....##..",
-			".....#..."
-		],
+	const HEART: Array[String] = [
+		"..#...#..",
+		".###.###.",
+		"#########",
+		"#########",
+		".#######.",
+		"..#####..",
+		"...###...",
+		"....#...."
+	]
+	const SWORDS: Array[String] = [
+		"#.......#",
+		"##.....##",
+		".##...##.",
+		"..##.##..",
+		"...###...",
+		".#.###.#.",
+		"..##.##..",
+		".##...##.",
+		"#..#.#..#"
+	]
+	const SIGNPOST: Array[String] = [
+		"....#...#",
+		"...######",
+		"....#...#",
+		"#...#....",
+		"######...",
+		"#...#....",
+		"....#....",
+		"....#....",
+		"...###..."
+	]
+	const ARROW: Array[String] = [
+		".....#...",
+		".....##..",
+		".....###.",
+		"#########",
+		"#########",
+		".....###.",
+		".....##..",
+		".....#..."
 	]
 	## The picture's height, its inset from the card's edge, and the card's height: the picture,
 	## then the choice's name and what it does, a line each.
@@ -286,28 +273,16 @@ class OrderCard:
 		var x: float = floorf(_picture.size.x / 2)
 		var lift: int = -1 if is_held() else (1 if is_hovered() and not lit else 0)
 		var light: Color = UiColours.colour(UiColours.BONE if lit else UiColours.SOFT)
-		var dark: Color = UiColours.colour(UiColours.FILL)
-		var index: int = 0
+		var rows: Array[String] = HEART
 		if _order == PartyOrders.GUARDIANS:
-			index = 1 if _value == Expedition.GuardianOrder.CHALLENGE else 3
+			var challenge: bool = _value == Expedition.GuardianOrder.CHALLENGE
+			rows = SWORDS if challenge else PixelRows.SHIELD
 		elif _order == PartyOrders.SIDE_PATHS:
-			index = 2 if _value == Expedition.SidePaths.EXPLORE else 4
-		var rows: int = (EMBLEMS[index] as Array).size()
-		var y: float = floorf((PICTURE_TALL - rows * 2) / 2.0) - lift
-		for row: String in EMBLEMS[index]:
-			for col: int in row.length():
-				if row[col] == "#":
-					var at := Rect2(x - 9 + col * 2, y, 2, 2)
-					_sign.draw_rect(Rect2(at.position + Vector2.DOWN * 2, at.size), dark)
-					_sign.draw_rect(at, light)
-			y += 2
+			rows = SIGNPOST if _value == Expedition.SidePaths.EXPLORE else ARROW
+		var top: float = floorf((PICTURE_TALL - rows.size() * 2) / 2.0) - lift
+		PixelRows.draw_raised(_sign, rows, Vector2(x - 9, top), light, 2.0, 2.0)
 		if lit:
-			for r: int in CHECK.size():
-				for c: int in CHECK[r].length():
-					if CHECK[r][c] == "#":
-						var dot := Rect2(4 + c * 2, 4 + r * 2, 2, 2)
-						_sign.draw_rect(Rect2(dot.position + Vector2.DOWN, dot.size), dark)
-						_sign.draw_rect(dot, light)
+			PixelRows.draw_raised(_sign, CHECK, Vector2(4, 4), light, 2.0)
 
 
 func _init() -> void:

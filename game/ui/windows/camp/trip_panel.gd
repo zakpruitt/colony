@@ -28,7 +28,7 @@ const COLUMN_GAP: int = 12
 ## UI pixels an area button gives its icon beside its words.
 const ICON_ROOM: float = 12.0
 ## The knack's star, a row of UI pixels to a string, and the room it takes before the icon.
-const STAR: PackedStringArray = ["..#..", ".###.", "#####", ".###.", ".#.#."]
+const STAR: Array[String] = ["..#..", ".###.", "#####", ".###.", ".#.#."]
 const STAR_ROOM: float = 8.0
 
 ## The area buttons, one an open area; the chosen one is lit.
@@ -193,11 +193,8 @@ func _draw_star(button: UiButton) -> void:
 	var at := Vector2(
 		icon.position.x - STAR_ROOM, floorf((button.size.y - STAR.size()) / 2.0) + button.sunk_drawn
 	)
-	for y: int in STAR.size():
-		for x: int in STAR[y].length():
-			if STAR[y][x] == "#":
-				button.draw_rect(Rect2(at + Vector2(x, y), Vector2.ONE), star_colour)
-	star_drawn = Rect2(at, Vector2(STAR[0].length(), STAR.size()))
+	PixelRows.draw(button, STAR, at, star_colour)
+	star_drawn = Rect2(at, PixelRows.room(STAR))
 
 
 func _send(trip_id: StringName) -> void:
