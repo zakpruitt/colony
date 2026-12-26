@@ -1,15 +1,16 @@
-# Runs what a lane runs locally with python tools/dev.py check, split into nine jobs side by
-# side: the tool tests that start Godot in four shards, the GUT tests in four, and every other
-# step in one. A pull request is green when all nine are.
+# What `python tools/dev.py check` runs, shared over jobs side by side. A pull request is green when
+# every job is.
+#
+# A job is a row of `command`, and is named for it: what a red one ran is `python tools/dev.py` and
+# its name. tools/tests/test_workflow.py holds the rows to running every step and every shard once.
 name: Check
 
 on:
   pull_request:
   push:
     branches: [main, dev]
-    # A push that only edits specs runs nothing: no check reads them.
-    paths-ignore:
-      - "specs/**"
+    # No check reads a spec.
+    paths-ignore: ["specs/**"]
 
 concurrency:
   group: check-${{ github.ref }}
@@ -18,116 +19,27 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  GODOT_VERSION: 4.7.2-stable
-  GDTOOLKIT_VERSION: 4.5.0
-
 jobs:
-  steps:
-    name: check (every step but the tests)
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          # The harness step reads the branch's commits since origin/dev.
-          fetch-depth: 0
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - name: Install gdtoolkit
-        run: pip install "gdtoolkit==${GDTOOLKIT_VERSION}"
-
-      - name: Cache Godot
-        id: godot-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/godot
-          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
-
-      - name: Download Godot
-        if: steps.godot-cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/godot
-          curl -fsSL -o /tmp/godot.zip \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          unzip -q /tmp/godot.zip -d ~/godot
-
-      - name: Check
-        run: |
-          export GODOT="$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
-          python tools/dev.py check --skip=tests,tools
-
-  # These play the game headless for minutes: in shards, nothing else waits for them.
-  tools:
-    name: tool tests ${{ matrix.shard }}/4
+  check:
+    name: ${{ matrix.command }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
+      # One that fails leaves the others to finish: a push shows all that is wrong with it.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        command:
+          - check --skip=runs,tests
+          - runs --shard=1/2
+          - runs --shard=2/2
+          - test --shard=1/4 --jobs=4
+          - test --shard=2/4 --jobs=4
+          - test --shard=3/4 --jobs=4
+          - test --shard=4/4 --jobs=4
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
         with:
-          python-version: "3.13"
-
-      - name: Cache Godot
-        id: godot-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/godot
-          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
-
-      - name: Download Godot
-        if: steps.godot-cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/godot
-          curl -fsSL -o /tmp/godot.zip \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          unzip -q /tmp/godot.zip -d ~/godot
-
-      - name: Tool tests
-        run: |
-          export GODOT="$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
-          python tools/dev.py check --only=tools --shard=${{ matrix.shard }}/4
-
-  tests:
-    name: tests ${{ matrix.shard }}/4
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - name: Cache Godot
-        id: godot-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/godot
-          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
-
-      - name: Download Godot
-        if: steps.godot-cache.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/godot
-          curl -fsSL -o /tmp/godot.zip \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          unzip -q /tmp/godot.zip -d ~/godot
-
-      - name: Tests
-        run: |
-          export GODOT="$HOME/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
-          # Two Godot processes share the shard: a runner has four cores.
-          python tools/dev.py test --shard=${{ matrix.shard }}/4 --jobs=2
+          # The harness step reads the branch's commits since origin/dev.
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - run: python tools/dev.py ${{ matrix.command }}
