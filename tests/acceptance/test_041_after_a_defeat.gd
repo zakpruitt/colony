@@ -11,6 +11,8 @@ const SEED: int = 41
 const GUARDIAN_DEPTH: int = 5
 ## A level well past the last talent point: the rogue raised to it has paragon points to spend.
 const PARAGON_LEVEL: int = 31
+## A level with talent points to spend.
+const TALENT_LEVEL: int = 8
 const DEEP: int = 7
 const SAFE: int = 4
 const STRONG_LEVEL: int = 40
@@ -196,16 +198,14 @@ func test_r2_says_why() -> void:
 
 
 func test_r3_offers_help() -> void:
-	# A guardian, gold and a paragon point to spend: train, buy, hold, in that order, at most three.
+	# A guardian, gold and a paragon point to spend: train, buy, in that order.
 	_sim.party.gold = RICH
 	_rogue_with_a_point()
 	assert_true(_guardian_wipe(GUARDIAN_DEPTH), "the party loses to the guardian")
 	var trainee: Hero = _trainee()
 	assert_not_null(trainee, "a hero can be trained")
-	var expected: Array[String] = [
-		"Train %s" % trainee.def().display_name, "Buy an upgrade", "Hold here"
-	]
-	assert_eq(_note().suggestions(), expected, "train, buy, hold")
+	var expected: Array[String] = ["Train %s" % trainee.def().display_name, "Buy an upgrade"]
+	assert_eq(_note().suggestions(), expected, "train, buy")
 	assert_eq(_note().buttons.size(), DefeatNote.MOST, "never more than three buttons")
 
 	_note().press(0)
@@ -222,20 +222,7 @@ func test_r3_offers_help() -> void:
 	_hud.shop.close()
 	_hud.advance(STEP)
 
-	assert_eq(_sim.expedition.guardian_order, Expedition.GuardianOrder.CHALLENGE, "challenging")
-	_note().press(2)
-	assert_eq(_note().suggestions()[2], "Holding", "Hold here then reads Holding")
-	_sim.step()
-	_world.sync(STEP)
-	_hud.advance(STEP)
-	assert_eq(
-		_sim.expedition.guardian_order,
-		Expedition.GuardianOrder.HOLD,
-		"through the simulation's command"
-	)
-	assert_eq(_note().suggestions()[2], "Holding", "and goes on reading Holding")
 	assert_true(_until_standing(), "the heroes stand")
-	_sim.set_guardian_order(Expedition.GuardianOrder.CHALLENGE)
 
 	# Ordinary monsters below the safe depth, with gold: train and buy, nothing more.
 	_sim.party.gold = RICH
@@ -259,7 +246,7 @@ func test_r3_offers_help() -> void:
 	assert_eq(_note().suggestions(), ["Buy an upgrade"] as Array[String], "the upgrade alone")
 	assert_true(_until_standing(), "the heroes stand")
 
-	# A guardian with the order already Hold: nothing to hold (spec 046 R10).
+	# A guardian with the order already Hold, no gold and no points: nothing to suggest.
 	_sim.party.gold = 0
 	before_guardian(_sim, GUARDIAN_DEPTH, 0.0, true, true)
 	var met: Callable = func() -> bool: return _sim.expedition.battle != null
@@ -270,7 +257,7 @@ func test_r3_offers_help() -> void:
 	var wiped: Callable = func() -> bool: return _sim.expedition.state == Expedition.State.REVIVING
 	assert_true(_step_until(wiped), "the party loses to the guardian")
 	assert_eq(_sim.expedition.guardian_order, Expedition.GuardianOrder.HOLD, "holding already")
-	assert_eq(_note().suggestions(), [] as Array[String], "no Hold here")
+	assert_eq(_note().suggestions(), [] as Array[String], "nothing to suggest at a guardian")
 	assert_true(_until_standing(), "the heroes stand")
 	_sim.set_guardian_order(Expedition.GuardianOrder.CHALLENGE)
 
@@ -323,6 +310,7 @@ func test_r4_repeats_are_counted() -> void:
 func test_r5_out_of_the_way() -> void:
 	_sim.party.gold = RICH
 	_rogue_with_a_point()
+	raise(_sim.party.heroes[0], TALENT_LEVEL)
 	assert_true(_guardian_wipe(GUARDIAN_DEPTH), "the party loses to the guardian")
 	var note: DefeatNote = _note()
 	assert_eq(note.suggestions().size(), 3, "three buttons, the widest note")

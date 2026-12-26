@@ -282,10 +282,8 @@ func test_r6_no_sentence_spells_a_key_itself() -> void:
 		"The party is holding back on the Hold order: Orders (O) sends it in.",
 		AreaNews.visit_hint("The Claypits"):
 		"The Claypits is open: send the party there from the Map (W).",
-		DefeatNote.holding_tip():
-		"The party stays away from guardians until Orders (O) sends it in.",
 	}
-	assert_eq(said.size(), 7, "seven different sentences")
+	assert_eq(said.size(), 6, "six different sentences")
 	for text: String in said:
 		assert_eq(text, said[text], "the sentence on screen")
 	assert_eq(KeyBook.label(UiRoot.ORDERS), "O", "the orders' key")

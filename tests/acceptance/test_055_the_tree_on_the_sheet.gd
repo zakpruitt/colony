@@ -395,8 +395,8 @@ func test_r8_the_game_points_at_it() -> void:
 	assert_eq(_sheet().pages.chosen(), HeroWindow.Page.TALENTS, "on its Talents tab")
 	_sheet().close()
 	_hud.advance(STEP)
-	# At a guardian, with talent points, a paragon point and gold: four things would help, and the
-	# upgrade gives way, never Hold here.
+	# At a guardian, with talent points, a paragon point and gold: three things would help, and
+	# all three show.
 	var standing: Callable = func() -> bool:
 		return _sim.expedition.state != Expedition.State.REVIVING
 	assert_true(_step_until(standing), "the party stands")
@@ -410,8 +410,8 @@ func test_r8_the_game_points_at_it() -> void:
 	assert_true(_step_until(down), "the party loses to the guardian")
 	assert_eq(
 		_hud.defeat_note.suggestions(),
-		["Spend talent points", "Train Knight", "Hold here"] as Array[String],
-		"Hold here keeps its place"
+		["Spend talent points", "Train Knight", "Buy an upgrade"] as Array[String],
+		"all three, in order"
 	)
 
 

@@ -421,7 +421,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `StageRisk`'s, which the Map asks too: by the stage's level, or `Goals.guardian_level` until its guardian is
   beaten where that is the harder; during a journey there is no target to show, `shown_target()` 0); the
   `Ticker` above the hero frames, clear of the button bar, showing `Journal.ticker_text()`; the
-  `DefeatNoteView`, which `DefeatNote` fills (laying it out only when what it says or its place changes) and
+  `DefeatNoteView`, which `DefeatNote` fills (up to three things to spend on, never an order; it lays it out only
+  when what it says or its place changes) and
   `Hud.lift_tip` puts over every window (`UiWindows.over`: a press on it raises nothing under it); and
   `CatchUpBar` on `UiRoot.frame`. Windows draw over the goals and the stage list as over the world. A `Hud` built alone in a test keeps the frame as its own child at a scale of 640/960, so its
   pieces' global rects stay in world pixels. Their tooltips are one `UiTip` (`Hud.frame_tip`) that follows

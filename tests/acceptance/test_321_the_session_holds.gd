@@ -359,9 +359,11 @@ func test_r5_the_note_at_rest_costs_nothing() -> void:
 	assert_eq(view.laid_out, counts[1] + 1, "laid out once for it")
 	note.advance(STEP)
 	assert_eq(view.laid_out, counts[1] + 1)
-	note.press(note.suggestions().find("Hold here"))
-	assert_has(note.suggestions(), "Holding")
-	assert_eq(view.buttons[note.suggestions().find("Holding")].text, "Holding", "as painted")
+	raise(sim.party.heroes[0], 8)
+	note.advance(STEP)
+	assert_eq(note.suggestions()[0], "Spend talent points", "there are points to spend")
+	assert_eq(view.buttons[0].text, "Spend talent points", "as painted")
+	assert_eq(view.laid_out, counts[1] + 2, "laid out once for them")
 
 	# Laid out afresh from nothing, it is the same: no frame was needed for it to settle.
 	laid = _layout(view)

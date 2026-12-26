@@ -299,7 +299,7 @@ func test_r3_the_suggestions_follow() -> void:
 	raise(rogue, 31)
 	for hero: Hero in _sim.party.heroes:
 		_spend_talents(hero)
-	var offered: Array[String] = ["Train Rogue", "Buy an upgrade", "Hold here"]
+	var offered: Array[String] = ["Train Rogue", "Buy an upgrade"]
 	assert_true(_guardian_wipe(KING_STAGE), "beaten")
 	assert_eq(_hud.defeat_note.suggestions(), offered, "the heroes fallen")
 	assert_true(_until_standing())
@@ -310,9 +310,7 @@ func test_r3_the_suggestions_follow() -> void:
 	assert_true(_until_standing())
 	_hunting_on(DEEP, SAFE)
 	assert_true(_time_out_next_fight(0.5), "out of time against ordinary monsters")
-	assert_eq(
-		_hud.defeat_note.suggestions(), offered.slice(0, 2) as Array[String], "nothing to hold from"
-	)
+	assert_eq(_hud.defeat_note.suggestions(), offered, "the same again")
 
 
 # --- R4 ------------------------------------------------------------------------

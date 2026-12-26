@@ -1,8 +1,10 @@
 class_name DefeatNote
 extends Node
 ## The defeat note: after a wipe, a small panel in the upper middle of the screen says
-## what beat the party and where, the plainest true reason when there is one, and offers up to
-## [constant MOST] things that would help, each a button one click away. It changes no rule.
+## what beat the party and where, the plainest true reason when there is one, and offers what
+## applies of [constant MOST] things that would help, each a button one click away: talent points to
+## spend, a hero to train, an upgrade to buy. It changes no rule and gives no order: holding back
+## from guardians is asked for in Orders.
 ##
 ## It listens to [signal World.sim_event]. Many ticks can arrive in one frame (a stall), so
 ## the depth and the safe depth of a defeat are never read from the expedition when its events
@@ -20,16 +22,15 @@ extends Node
 ## while the mouse is over it ([method point_at]), and whatever fight starts meanwhile; then its
 ## text steps down [constant FADE_COLOURS] and it goes. Text never fades by opacity.
 ##
-## The suggestions follow what they are read from (the gold, points to spend, the order), except
+## The suggestions follow what they are read from (the gold, the resources, points to spend), except
 ## while the mouse is over the note: a click acts on what its button showed. They are worked out
 ## again only when that has changed, and the note is laid out again only when what it says, or
-## where it stands, has: a frame of a note at rest does neither. Hold reads Holding only
-## while the simulation's order is Hold, or has just been asked for. This node decides and
+## where it stands, has: a frame of a note at rest does neither. This node decides and
 ## [member panel], a [DefeatNoteView] on the sharp layer over every window, draws. It moves only
 ## in [method advance], so a test can step it exactly.
 
 ## What the note can suggest, in the order it prefers them.
-enum Help { TALENTS, TRAIN, UPGRADE, HOLD }
+enum Help { TALENTS, TRAIN, UPGRADE }
 
 ## The most suggestions shown at once.
 const MOST: int = 3
@@ -50,7 +51,6 @@ const TIPS: Dictionary[Help, String] = {
 	Help.TALENTS: "Opens the Talents tab of a hero with talent points: new abilities to take.",
 	Help.TRAIN: "Opens this hero's Talents tab: paragon points make one hero stronger for good.",
 	Help.UPGRADE: "Opens the Camp: upgrades make the whole party stronger.",
-	Help.HOLD: "Orders the party to stay away from guardians and grow stronger first.",
 }
 
 ## The note seen, on the sharp layer; the lines and buttons are its children.
@@ -100,12 +100,6 @@ var _shown_trainee: int = -1
 var _shown_spender: int = -1
 ## The hero the Spend talent points suggestion opens, or -1.
 var _spender: int = -1
-## The guardian of the defeat being told (or &""): Hold is offered against it.
-var _guardian: StringName = &""
-## True once Hold here was pressed for this defeat: the button stays, whatever the order.
-var _held: bool = false
-## The tick Hold was asked for at, or -1: until the simulation steps, it reads Holding.
-var _hold_asked: int = -1
 ## What the suggestions were last worked out from, and the cheapest upgrade's price then.
 var _read_from: ShownValues = ShownValues.new()
 var _cheapest: int = 0
@@ -220,14 +214,6 @@ func _update(delta: float) -> void:
 		_show()
 
 
-## The Hold suggestion's tooltip while the party already holds.
-static func holding_tip() -> String:
-	return (
-		"The party stays away from guardians until Orders (%s) sends it in."
-		% KeyBook.label(UiRoot.ORDERS)
-	)
-
-
 ## [param thousandths] of the monsters' health as a share: [code]23%[/code], or
 ## [code]under 1%[/code] below one in a hundred.
 static func share_text(thousandths: int) -> String:
@@ -259,8 +245,7 @@ func suggestions() -> Array[String]:
 
 
 ## What clicking button [param index] does, by the suggestion that button showed: opens the
-## Talents tab of a hero with talent points or of the hero it named, opens the shop, or
-## sets the guardian order to Hold.
+## Talents tab of a hero with talent points or of the hero it named, or opens the shop.
 func press(index: int) -> void:
 	if index < 0 or index >= _shown.size():
 		return
@@ -274,11 +259,6 @@ func press(index: int) -> void:
 		Help.UPGRADE:
 			if _shop != null:
 				_shop.open()
-		Help.HOLD:
-			if not _holding():
-				_held = true
-				_hold_asked = _simulation.tick
-				_simulation.set_guardian_order(Expedition.GuardianOrder.HOLD)
 	_update(0.0)
 
 
@@ -400,13 +380,10 @@ func _lost(chamber_index: int) -> void:
 
 ## Starts telling the wipe just worked out.
 func _tell() -> void:
-	_guardian = _wipe_guardian
 	_lines = [_wipe_line]
 	var reason: String = _reason()
 	if not reason.is_empty():
 		_lines.append(reason)
-	_held = false
-	_hold_asked = -1
 	_telling = true
 	_linger = -1.0
 	_fade = -1.0
@@ -438,21 +415,10 @@ func _reason() -> String:
 	return ""
 
 
-## True while the guardian order is Hold, or Hold was asked for and the simulation has not stepped
-## since.
-func _holding() -> bool:
-	if _hold_asked >= 0 and _hold_asked == _simulation.tick:
-		return true
-	return _simulation.expedition.guardian_order == Expedition.GuardianOrder.HOLD
-
-
 ## True when anything [method _suggest] reads has changed since this was last asked.
 func _read_from_changed() -> bool:
 	var party: Party = _simulation.party
 	_read_from.begin()
-	_read_from.see(_guardian)
-	_read_from.see(_held)
-	_read_from.see(_simulation.expedition.guardian_order)
 	_read_from.see(_cheapest > 0 and _cheapest <= party.gold)
 	for hero: Hero in party.heroes:
 		_read_from.see(hero.id)
@@ -466,11 +432,9 @@ func _read_from_changed() -> bool:
 	return _read_from.changed()
 
 
-## Reads which suggestions apply now, at most [constant MOST] in [enum Help] order; with four,
-## Buy an upgrade is the one left out.
+## Reads which suggestions apply now, in [enum Help] order.
 func _suggest() -> void:
 	suggested += 1
-	var e: Expedition = _simulation.expedition
 	_helps.clear()
 	_spender = -1
 	for hero: Hero in _simulation.party.heroes:
@@ -485,12 +449,6 @@ func _suggest() -> void:
 	_cheapest = Goals.cheapest_upgrade(_simulation)
 	if _cheapest > 0 and _cheapest <= _simulation.party.gold:
 		_helps.append(Help.UPGRADE)
-	if _guardian != &"" and (_held or e.guardian_order == Expedition.GuardianOrder.CHALLENGE):
-		_helps.append(Help.HOLD)
-	# With talent points as well, the upgrade gives way, never Hold here.
-	if _helps.size() > MOST:
-		_helps.erase(Help.UPGRADE)
-	_helps = _helps.slice(0, MOST)
 
 
 func _text(help: Help) -> String:
@@ -500,16 +458,12 @@ func _text(help: Help) -> String:
 			return "Train %s" % (hero.def().display_name if hero != null else "a hero")
 		Help.UPGRADE:
 			return "Buy an upgrade"
-		Help.TALENTS:
-			return "Spend talent points"
-	return "Holding" if _holding() else "Hold here"
+	return "Spend talent points"
 
 
 func _tip(index: int) -> String:
 	if index < 0 or index >= _shown.size():
 		return ""
-	if _shown[index] == Help.HOLD and _holding():
-		return holding_tip()
 	return TIPS[_shown[index]]
 
 
@@ -554,7 +508,6 @@ func _show() -> void:
 	_laid_from.begin()
 	_laid_from.see(room_width)
 	_laid_from.see(bottom)
-	_laid_from.see(_holding())
 	_laid_from.see(_trainee)
 	_laid_from.see(_spender)
 	for line: String in _lines:

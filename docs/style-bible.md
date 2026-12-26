@@ -1257,8 +1257,9 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   after 4 s it steps down `bone`, `soft`, `faint`, 0.2 s a step, never by opacity, and goes
   (`Journal.TICKER_SECONDS`, `FADE_STEP`). A click on it opens the journal.
 - **The defeat note** is a plain plate in the upper middle: its headline bold `bone`, the reason under it
-  plain `soft`, and up to three ordinary buttons at rest, the first (the one the game suggests) offering
-  in `gold`; none is drawn lit. It fades in over 0.12 s as it shows (`DefeatNoteView.SHOW_SECONDS`); it
+  plain `soft`, and up to three ordinary buttons at rest (`Spend talent points`, `Train <hero>`,
+  `Buy an upgrade`, those that apply, in that order; with none, the lines alone), the first (the one the
+  game suggests) offering in `gold`; none is drawn lit. It fades in over 0.12 s as it shows (`DefeatNoteView.SHOW_SECONDS`); it
   lies over every window and nothing hides it. It stays while the heroes are down and 8 s after they stand, waiting while the
   mouse is on it; then its text steps down `bone`, `soft`, `faint`, 0.2 s each, never by opacity, and it
   goes (`DefeatNote.LINGER_SECONDS`, `FADE_COLOURS`, `FADE_STEP`).
