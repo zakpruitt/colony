@@ -1,6 +1,6 @@
 extends "res://tests/support/hud_fixture.gd"
 ## Acceptance tests for specs/046-notes-that-stay-true/spec.md, one per requirement (R10 is the
-## amended tests of specs 041 and 045).
+## amended tests of specs 041 and 045; R2's button went with spec 376).
 ##
 ## Each test builds a World on a seeded simulation with the CombatEffects and the Hud on it, every
 ## _process turned off, and steps it by hand: a tick per frame, unless the test means to bring many
@@ -66,18 +66,6 @@ func _first_line() -> String:
 	return lines[0] if not lines.is_empty() else ""
 
 
-## The sentence the tooltip shows after the mouse rests on [param control].
-func _tip_of(control: Control) -> String:
-	_hud.frame_tip.point_at(UiTip.NOWHERE)
-	_hud.frame_tip.advance(1.0)
-	_hud.frame_tip.point_at(control.get_global_rect().get_center())
-	_hud.frame_tip.advance(UiTip.DELAY + 0.1)
-	var text: String = _hud.frame_tip.shown_text()
-	_hud.frame_tip.point_at(UiTip.NOWHERE)
-	_hud.frame_tip.advance(STEP)
-	return text
-
-
 func _is_hero(id: int) -> bool:
 	return id >= 0 and id < Expedition.FIRST_MONSTER_ID
 
@@ -122,43 +110,6 @@ func test_r1_one_frame_defeat() -> void:
 	assert_eq(_first_line(), beaten + " (2 times)", "counted as the second in a row")
 
 
-# --- R2 ------------------------------------------------------------------------
-
-
-func test_r2_holding_is_true() -> void:
-	_sim.party.gold = 0
-	assert_true(_guardian_wipe(GUARDIAN_DEPTH), "the party loses to the guardian")
-	assert_eq(_note().suggestions(), ["Hold here"] as Array[String], "only Hold, with no gold")
-	var hold: UiButton = _note().buttons[0]
-	assert_eq(_tip_of(hold), DefeatNote.TIPS[DefeatNote.Help.HOLD], "the Hold tooltip")
-	_note().press(0)
-	assert_eq(_note().suggestions(), ["Holding"] as Array[String], "Holding once pressed")
-	_frame()
-	assert_eq(_sim.expedition.guardian_order, Expedition.GuardianOrder.HOLD, "the order is Hold")
-	assert_eq(_note().suggestions(), ["Holding"] as Array[String], "and it reads Holding")
-	assert_true(hold.offers and not hold.lit, "the first suggestion, never lit: the words say it")
-	assert_eq(_tip_of(hold), DefeatNote.holding_tip(), "the Holding tooltip")
-
-	# The order goes back to Challenge through the orders panel while the note shows. (Spec 058
-	# moved the panel into a window on the UI layer; one made on its own sends the same command.)
-	var orders := OrdersPanel.new()
-	add_child_autofree(orders)
-	orders.setup(_sim, null)
-	orders.choose(PartyOrders.GUARDIANS, Expedition.GuardianOrder.CHALLENGE)
-	_frame()
-	assert_eq(
-		_sim.expedition.guardian_order, Expedition.GuardianOrder.CHALLENGE, "challenging again"
-	)
-	assert_true(_note().is_shown(), "the note still shows")
-	assert_eq(_note().suggestions(), ["Hold here"] as Array[String], "Hold here again")
-	assert_false(hold.lit, "not lit")
-	assert_eq(_tip_of(hold), DefeatNote.TIPS[DefeatNote.Help.HOLD], "the Hold tooltip again")
-	_note().press(0)
-	_frame()
-	assert_eq(_sim.expedition.guardian_order, Expedition.GuardianOrder.HOLD, "and it works")
-	assert_eq(_note().suggestions(), ["Holding"] as Array[String], "Holding again")
-
-
 # --- R3 ------------------------------------------------------------------------
 
 
@@ -170,7 +121,7 @@ func test_r3_click_does_what_was_aimed() -> void:
 	_spend_talents(rogue)
 	assert_true(_guardian_wipe(GUARDIAN_DEPTH), "the party loses to the guardian")
 	var shown: Array[String] = _note().suggestions()
-	assert_eq(shown.size(), 3, "train, buy, hold")
+	assert_eq(shown.size(), 2, "train, buy")
 	assert_eq(shown[1], "Buy an upgrade", "the second is the shop")
 	# The mouse comes to rest on the note; meanwhile the gold is spent.
 	_note().point_at(_note().buttons[1].get_global_rect().get_center())
@@ -187,7 +138,7 @@ func test_r3_click_does_what_was_aimed() -> void:
 	_hud.advance(STEP)
 	assert_eq(
 		_note().suggestions(),
-		["Train Rogue", "Hold here"] as Array[String],
+		["Train Rogue"] as Array[String],
 		"then it follows the gold (the rogue's point is not gold)"
 	)
 
@@ -201,7 +152,7 @@ func test_r5_old_defeat_leaves_the_note() -> void:
 	var lines: Array[String] = _note().lines()
 	var helps: Array[String] = _note().suggestions()
 	assert_eq(lines.size(), 2, "a line and a reason")
-	assert_eq(helps, ["Hold here"] as Array[String], "Hold, with no gold")
+	assert_eq(helps, [] as Array[String], "nothing to offer, with no gold")
 	assert_true(_until_standing(), "the heroes stand")
 	# The mouse holds the note while the party walks into an ordinary fight on Mossy Hollow 7.
 	_note().point_at(_note().panel.get_global_rect().get_center())
