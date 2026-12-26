@@ -3,7 +3,7 @@
 - **Status:** provisional
 - **Milestone:** The harness, kept quick
 - **Depends on:** 077, 186, 327, 328
-- **Pull request:** —
+- **Pull request:** [#376](https://github.com/zakpruitt/colony/pull/376)
 
 ## Intent
 
