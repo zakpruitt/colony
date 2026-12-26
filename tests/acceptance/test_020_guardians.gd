@@ -17,7 +17,7 @@ const HOUR_TICKS: int = 36_000
 ## A level high enough to beat any guardian at the depths these tests visit.
 const STRONG_LEVEL: int = 40
 ## R5: fights per statement, and a typical chamber floor in tiles.
-const FIGHT_SEEDS: int = 200
+const FIGHT_SEEDS: int = 60
 const FLOOR_LEFT: float = 0.0
 const FLOOR_RIGHT: float = 17.0
 

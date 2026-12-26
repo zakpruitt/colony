@@ -523,7 +523,7 @@ func test_r7_cheap_and_out_of_the_way() -> void:
 	await get_tree().process_frame
 	# Drawn, and textures given, since the counting began: the life, the drone, the body's texture.
 	var counted: Array[int] = [0, 0, 0]
-	life.draw.connect(func() -> void: counted[0] += 1)
+	draws_of(life, counted)
 	drone.draw.connect(func() -> void: counted[1] += 1)
 	body.texture_changed.connect(func() -> void: counted[2] += 1)
 	var turns: int = 0

@@ -1,5 +1,6 @@
 extends CampFixture
-## Acceptance tests for specs/273-the-board-on-screen/spec.md, one per requirement.
+## Acceptance tests for specs/273-the-board-on-screen/spec.md, one per requirement; R7 is
+## test_380_a_game_watched's.
 
 const SEED: int = 7
 const MOSSY: StringName = &"mossy_hollow"
@@ -483,27 +484,3 @@ func test_r6_cost() -> void:
 	assert_eq(board.worded, worded, "closed: never worded")
 	assert_true(board.notes[0].is_armed(), "closed: nothing advances")
 	main.free()
-
-
-# --- R7 ------------------------------------------------------------------------
-
-
-func test_r7_nothing_counted_changes() -> void:
-	var shown: Main = _main_of(_three())
-	var closed: Main = _main_of(_three())
-	assert_eq(shown.simulation.state_hash(), closed.simulation.state_hash(), "setup: twins")
-	await _on_board(shown)
-	var hour: int = GamePace.ticks_in(3600.0)
-	var each: int = 600
-	for i: int in hour / each:
-		_frame(shown, each)
-		_frame(closed, each)
-	assert_eq(shown.simulation.tick, closed.simulation.tick, "setup: an hour each")
-	assert_true(shown.ui.windows.window(ShopWindow.ID).is_open(), "setup: the tab open")
-	assert_eq(
-		shown.simulation.state_hash(),
-		closed.simulation.state_hash(),
-		"the hash with the Camp closed"
-	)
-	shown.free()
-	closed.free()

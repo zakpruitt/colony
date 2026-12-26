@@ -3,13 +3,11 @@ extends MainFixture
 ##
 ## Each runs the main scene with its processing off, laid out for a chosen room, recruits the
 ## heroes it wants onto the bench through the roster, opens the Camp and plays it a frame at a
-## time (helpers in MainFixture).
+## time (helpers in MainFixture). That it changes nothing counted (R1) is
+## test_380_a_game_watched's.
 
 const FOUR: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"]
 const RICH: int = 10_000_000
-## An hour of play, in frames of many ticks each.
-const HOUR_FRAMES: int = 60
-const HOUR_TICKS: int = 36_000
 const FIRE_SHEET: StringName = &"res://assets/sprites/ambience/campfire.png"
 const TENT_SHEET: StringName = &"res://assets/sprites/props/camp.png"
 const BED_SHEET: StringName = &"res://assets/sprites/ambience/bedroll.png"
@@ -52,25 +50,6 @@ func _still_frames(main: Main, count: int) -> void:
 	for i: int in count:
 		_frame(main, 0)
 		await get_tree().process_frame
-
-
-# --- R1 ------------------------------------------------------------------------
-
-
-func test_r1_nothing_counted_changes() -> void:
-	var hashes: Array[int] = []
-	for camp_open: bool in [true, false]:
-		var main: Main = _main(ROOM_SMALL)
-		bring_to_camp(main.simulation, [&"ranger", &"bard"])
-		if camp_open:
-			main.ui.windows.open_window(ShopWindow.ID)
-		for i: int in HOUR_FRAMES:
-			_frame(main, HOUR_TICKS / HOUR_FRAMES)
-		assert_eq(main.hud.shop.is_open(), camp_open, "setup: the Camp open is %s" % camp_open)
-		assert_eq(main.simulation.tick, HOUR_TICKS + 2, "setup: an hour played")
-		hashes.append(main.simulation.state_hash())
-		main.free()
-	assert_eq(hashes[0], hashes[1], "an hour with the Camp open counts what an hour without does")
 
 
 # --- R2 ------------------------------------------------------------------------

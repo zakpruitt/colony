@@ -11,7 +11,7 @@ import dataclasses
 import re
 from typing import Callable, Iterable
 
-from .tree import Tree, without_strings
+from .tree import Tree, without_strings, words_in
 
 
 def code(tree: Tree, script: str) -> str:
@@ -24,6 +24,11 @@ def bare_code(tree: Tree, script: str) -> str:
     return without_strings(tree.code(script))
 
 
+def words_shown(tree: Tree, script: str) -> str:
+    """What a script or a resource says to the player."""
+    return words_in(tree.code(script))
+
+
 def whole_text(tree: Tree, script: str) -> str:
     """A script with its comments."""
     return tree.text(script)
@@ -31,12 +36,12 @@ def whole_text(tree: Tree, script: str) -> str:
 
 @dataclasses.dataclass(frozen=True)
 class Rule:
-    """One thing the scripts [under] some folders do not say, but in its [homes]."""
+    """One thing the scripts and the resources [under] some folders do not say, but in its [homes]."""
 
     # The pattern of saying it, or what makes that pattern from the tree. `^` and `$` are a
     # line's ends.
     says: str | Callable[[Tree], str]
-    # Where it holds: every script whose path starts with one of these.
+    # Where it holds: every script and resource whose path starts with one of these.
     under: tuple[str, ...]
     # What a line that says it is told: what it does, and what to do instead. {0} is what the
     # pattern's first group caught.
@@ -49,7 +54,7 @@ class Rule:
         says = self.says if isinstance(self.says, str) else self.says(tree)
         pattern = re.compile(says, re.MULTILINE)
         found: dict[tuple[str, int], str] = {}
-        for script in tree.scripts_under(*self.under):
+        for script in tree.scripts_under(*self.under) + tree.content_under(*self.under):
             if script in self.homes:
                 continue
             text = self.reads(tree, script)
@@ -279,6 +284,13 @@ RULES: dict[str, Rule] = {
         homes=("sim/expedition/chamber_rules.gd",),
         reads=whole_text,
         told="says side quest; the game calls it a quest",
+    ),
+    # A stage's way on is a doorway at its side: to the player the party goes on and back, by stages.
+    "a way down": Rule(
+        says=r"(?i:\b(deeper|descend\w*|climb\w*|depths?|shafts?)\b)",
+        under=("game/hud/", "game/effects/", "game/world/", "game/ui/", "game/dev/", "data/"),
+        reads=words_shown,
+        told="tells the player {0}; the party goes on and back, by stages",
     ),
     # A drawer's lists are made once: a landing builds nothing.
     "a drawer's list": Rule(

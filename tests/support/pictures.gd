@@ -26,6 +26,11 @@ static func colours(texture: Texture2D) -> Dictionary[String, int]:
 	return found
 
 
+## How many of [param texture]'s pixels are opaque.
+static func inked(texture: Texture2D) -> int:
+	return _opaque(shown(texture)).size()
+
+
 ## Every opaque pixel [param sprite]'s parts are drawn with, unlit by any flash or tint.
 static func pixels(sprite: CharacterSprite) -> Array[Color]:
 	var found: Array[Color] = []

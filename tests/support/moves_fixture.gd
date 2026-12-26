@@ -65,21 +65,6 @@ func _hop(id: int) -> float:
 	return rise
 
 
-## Steps [param simulation] (with a frame after each tick if [param watched]) to the end of its
-## first fight from now: the tick it ended on, or -1.
-func _first_fight_end(simulation: Simulation, watched: bool) -> int:
-	var fought: bool = false
-	for i: int in FIGHT_LIMIT_TICKS:
-		simulation.step()
-		if watched:
-			for f: int in 6:
-				_frame()
-		fought = fought or simulation.expedition.state == Expedition.State.FIGHTING
-		if fought and simulation.expedition.state != Expedition.State.FIGHTING:
-			return simulation.tick
-	return -1
-
-
 ## How far ahead of monster [param id], facing [param facing], each hot pixel its script draws
 ## [param after] seconds after its blow lies, in world pixels: positive on the side it faces.
 func _hot_ahead_after_blow(id: StringName, facing: int, after: float) -> PackedFloat32Array:

@@ -13,16 +13,6 @@ const KNIGHT: int = 1
 const BAND_PIXELS: float = Labyrinth.LEVEL_HEIGHT * TILE
 ## The words nothing on screen may say (R6), as whole words or their start.
 const DOWN_WORDS: String = "\\b(deeper|descend\\w*|climb\\w*|depths?|shafts?)\\b"
-## Where every text the player can see is written: the HUD, effects, world, UI and dev scenes'
-## scripts, and the content in data/ (each searched with the folders under it).
-const TEXT_DIRS: Array[String] = [
-	"res://game/hud/",
-	"res://game/effects/",
-	"res://game/world/",
-	"res://game/ui/",
-	"res://game/dev/",
-	"res://data/",
-]
 
 
 func before_each() -> void:
@@ -491,15 +481,6 @@ func _drawn_colour(visual: String) -> Color:
 	return Color(sum.x, sum.y, sum.z)
 
 
-## Adds every script and resource under [param dir] to [param paths].
-func _text_files(dir: String, paths: PackedStringArray) -> void:
-	for file: String in DirAccess.get_files_at(dir):
-		if file.ends_with(".gd") or file.ends_with(".tres"):
-			paths.append(dir + file)
-	for sub: String in DirAccess.get_directories_at(dir):
-		_text_files(dir + sub + "/", paths)
-
-
 func _distance(a: Color, b: Color) -> float:
 	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()
 
@@ -507,31 +488,10 @@ func _distance(a: Color, b: Color) -> float:
 # --- R6 ------------------------------------------------------------------------
 
 
+## What the HUD shows as the party goes on, comes back and is wiped; every text there is to show is
+## the harness's rule "a way down".
 func test_r6_nothing_says_down() -> void:
 	var down := RegEx.create_from_string("(?i)" + DOWN_WORDS)
-	var literal := RegEx.create_from_string('"([^"\\\\]|\\\\.)*"')
-	var found: PackedStringArray = []
-	var paths: PackedStringArray = []
-	for dir: String in TEXT_DIRS:
-		_text_files(dir, paths)
-	for path: String in paths:
-		var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
-		for n: int in lines.size():
-			var line: String = lines[n].strip_edges()
-			if line.begins_with("#") or "name = " in line or "push_error" in line:
-				continue
-			for match: RegExMatch in literal.search_all(line):
-				var text: String = match.get_string()
-				if match.get_start() > 0 and line[match.get_start() - 1] in ["&", "^"]:
-					continue  # a StringName or a NodePath, never shown
-				if "/" in text and " " not in text:
-					continue  # a path or a key such as "depth/<area>/<stage>", never shown
-				if down.search(text) != null:
-					found.append("%s:%d %s" % [path.get_file(), n + 1, text])
-	assert_gt(paths.size(), 80, "the scripts and content were read")
-	assert_eq(found, PackedStringArray(), "texts the player can see that say down")
-
-	# What the HUD shows as the party goes on, comes back and is wiped.
 	var main: Main = make_main()
 	add_child_autofree(main)
 	main.driver.set_process(false)

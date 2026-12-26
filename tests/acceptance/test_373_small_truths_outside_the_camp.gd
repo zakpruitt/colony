@@ -250,12 +250,6 @@ func test_r5_the_journal_says_which_guardian() -> void:
 
 
 func test_r6_nothing_is_worked_out_for_nobody() -> void:
-	var fields: Array[String] = []
-	for property: Dictionary in AwayReport.new().get_property_list():
-		fields.append(str(property["name"]))
-	assert_has(fields, "quests_missed", "setup: the report's fields")
-	assert_does_not_have(fields, String(DROPPED), "the skill most missed is not one")
-
 	# A save and its line for a time away, with the field beside them.
 	var line: Dictionary = {"time": "9:03", "words": "Away 3h 12m: 2 levels", "tone": "bone"}
 	var data: Dictionary = Simulation.new(SEED).to_save()

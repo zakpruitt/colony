@@ -1,4 +1,5 @@
 class_name PaintedStrokes
+extends RefCounted
 ## The strokes a piece paints through [UiBar]'s recording: [param item] is drawn again with the
 ## recording on, and each stroke comes back as [code][rect, colour][/code]. Every canvas drawn in
 ## those frames records too, so a test reads the strokes it knows by their place.

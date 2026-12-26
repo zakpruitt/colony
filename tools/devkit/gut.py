@@ -28,6 +28,9 @@ LOGS = shell.ROOT / ".shots"
 # The longest a part can be is the whole suite in one Godot (--jobs=1): 15 to 18 minutes on a quiet
 # machine, and it has taken 30 beside another lane's.
 PART_SECONDS = 2700
+# A frame is a sixtieth of a second on every machine, and the next follows at once: without this a
+# Godot with no window to draw sleeps 7 ms in each.
+STEADY_FRAMES = ["--fixed-fps", "60"]
 # How many rows each table of `test --times` shows.
 TIMES_SHOWN = 30
 
@@ -159,7 +162,7 @@ def keep(number: int, output: str) -> Path:
 
 def gut_args(part: Part, times_file: Path | None) -> list[str]:
     """What Godot is told to run [part], and to write its tests' seconds into [times_file]."""
-    args = ["-s", "res://addons/gut/gut_cmdln.gd", "-gexit"]
+    args = [*STEADY_FRAMES, "-s", "res://addons/gut/gut_cmdln.gd", "-gexit"]
     if part.scripts is not None:
         # Without the config file, whose folder would add every script back.
         listed = ",".join(f"res://{script}" for script in part.scripts)

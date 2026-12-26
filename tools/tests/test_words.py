@@ -21,6 +21,7 @@ class Comments(unittest.TestCase):
             "sim/said.gd": "extends Node\n\nvar a: int = 1  # as spec 12 says\n",
             "game/wrapped.gd": "extends Node\n## Held to what the spec\n## asks for.\n",
             "tools/history.py": "X = 1\n# since the old way\n",
+            "tools/several.py": "X = 1\n# specs 12 and 13\n",
             "tests/colony_test.gd": "extends GutTest\n# R14: a rule\n",
             "tests/support/a_fixture.gd": "extends ColonyTest\n# The bar, as it was.\n",
         }
@@ -34,6 +35,7 @@ class Comments(unittest.TestCase):
                 "tests/colony_test.gd:2",
                 "tests/support/a_fixture.gd:2",
                 "tools/history.py:2",
+                "tools/several.py:2",
             ],
         )
 

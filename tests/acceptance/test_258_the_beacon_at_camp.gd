@@ -3,7 +3,7 @@ extends MainFixture
 ##
 ## Each runs the main scene with its processing off, laid out for a chosen room, gives the kiln
 ## and the Beacon the state it wants by hand (as a save would), opens the Camp and plays it a
-## frame at a time.
+## frame at a time. That it changes nothing counted (R7) is test_380_a_game_watched's.
 
 const KILN: StringName = &"kiln"
 const BEACON: StringName = &"beacon"
@@ -13,9 +13,6 @@ const NAMES: Array[String] = ["Footing", "Tower", "Lamp room", "The light"]
 const PARTS: Array[String] = [
 	"plot", "stage_1", "stage_2", "stage_3", "stage_4", "beam_0", "beam_1", "beam_2", "beam_3"
 ]
-## An hour of play, in frames of many ticks each.
-const HOUR_FRAMES: int = 60
-const HOUR_TICKS: int = 36_000
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -423,7 +420,7 @@ func test_r6_it_answers_the_mouse() -> void:
 # --- R7 ------------------------------------------------------------------------
 
 
-func test_r7_cheap_and_nothing_counted() -> void:
+func test_r7_cheap() -> void:
 	var main: Main = await _beacon_camp(ROOM_SMALL, 1, 4)
 	var shop: ShopWindow = main.hud.shop
 	var beacon: CampBeacon = _beacon_of(main)
@@ -460,22 +457,3 @@ func test_r7_cheap_and_nothing_counted() -> void:
 	assert_eq(given, [] as Array[String], "at rest: no texture set")
 	assert_eq(holder.scale, scale, "at rest: no swell")
 	main.free()
-	# An hour with the Camp open counts what an hour closed does.
-	var hashes: Array[int] = []
-	for camp_open: bool in [true, false]:
-		main = _main(ROOM_SMALL)
-		var sim: Simulation = main.simulation
-		sim.expedition.travel.open[EMBER_DEEP] = true
-		sim.works.restore_workshop(KILN, 4, 4, 100, 30)
-		sim.works.great.restore(BEACON, 3)
-		sim.works.restore_material(FIREBRICK, 140)
-		if camp_open:
-			main.ui.windows.open_window(ShopWindow.ID)
-		for i: int in HOUR_FRAMES:
-			_frame(main, HOUR_TICKS / HOUR_FRAMES)
-		assert_eq(main.hud.shop.is_open(), camp_open, "setup: the Camp open is %s" % camp_open)
-		if camp_open:
-			assert_true(_beacon_of(main).body.visible, "setup: the Beacon shows")
-		hashes.append(sim.state_hash())
-		main.free()
-	assert_eq(hashes[0], hashes[1], "an hour with the Camp open counts what one without does")

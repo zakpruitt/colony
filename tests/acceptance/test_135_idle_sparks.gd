@@ -480,7 +480,7 @@ func test_r5_cheap() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var drawn: Array[int] = [0]
-	quiet.draw.connect(func() -> void: drawn[0] += 1)
+	draws_of(quiet, drawn)
 	for i: int in 30:
 		knight.play_hit()
 		_idle_frame(knight)

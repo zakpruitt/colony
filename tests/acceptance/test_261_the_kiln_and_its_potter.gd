@@ -3,34 +3,20 @@ extends CampFixture
 ##
 ## Each runs the main scene with its processing off, laid out for a chosen room, gives the kiln
 ## the state it wants by hand (as a save would), opens the Camp and plays it a frame at a time.
+## That it changes nothing counted (R7) is test_380_a_game_watched's.
 
 const KILN: StringName = &"kiln"
-const EMBER_DEEP: StringName = &"ember_deep"
 const RICH: int = 1_000_000_000
 ## Real seconds of a batch left that read "48 min".
 const LEFT_048: float = 48 * 60.0
 ## Ticks a firing batch has left that no test plays through.
 const LONG: int = 1_000_000
-## An hour of play, in frames of many ticks each.
-const HOUR_FRAMES: int = 60
-const HOUR_TICKS: int = 36_000
 
 # --- Helpers -------------------------------------------------------------------
 
 
 func _kiln_of(main: Main) -> CampWorkshop:
 	return main.hud.shop.campsite.kiln
-
-
-## The opaque pixels of [param texture].
-static func _inked_pixels(texture: Texture2D) -> int:
-	var image: Image = texture.get_image()
-	var count: int = 0
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			if image.get_pixel(x, y).a > 0.0:
-				count += 1
-	return count
 
 
 ## Plays a fresh fired batch's puff at [param level] in [param room] to its end: its first
@@ -96,7 +82,7 @@ func test_r1_four_looks() -> void:
 	# Each look plainly more than the last.
 	var counts: Array[int] = []
 	for look: int in [1, 2, 3, 4]:
-		counts.append(_inked_pixels(sheet.part(StringName("kiln_%d" % look))))
+		counts.append(Pictures.inked(sheet.part(StringName("kiln_%d" % look))))
 	for i: int in [1, 2, 3]:
 		assert_gt(counts[i], counts[i - 1], "look %d more than look %d" % [i + 1, i])
 	# The fire door at the same place in all four: every lit pixel over the look's own.
@@ -349,7 +335,7 @@ func test_r6_a_level_bought_is_seen() -> void:
 # --- R7 ------------------------------------------------------------------------
 
 
-func test_r7_cheap_and_nothing_counted() -> void:
+func test_r7_cheap() -> void:
 	var main: Main = await _workshop_camp(ROOM_SMALL, KILN, 4, 2)
 	var shop: ShopWindow = main.hud.shop
 	var kiln: CampWorkshop = _kiln_of(main)
@@ -371,20 +357,3 @@ func test_r7_cheap_and_nothing_counted() -> void:
 	assert_eq(kiln.smoke.texture, smoke, "closed: the smoke stands")
 	assert_eq(given, [] as Array[String], "closed: no texture or frame set")
 	main.free()
-	# An hour with the Camp open counts what an hour closed does.
-	var hashes: Array[int] = []
-	for camp_open: bool in [true, false]:
-		main = _main(ROOM_SMALL)
-		var sim: Simulation = main.simulation
-		sim.expedition.travel.open[EMBER_DEEP] = true
-		sim.works.restore_workshop(KILN, 4, 4, 100, 30)
-		if camp_open:
-			main.ui.windows.open_window(ShopWindow.ID)
-		for i: int in HOUR_FRAMES:
-			_frame(main, HOUR_TICKS / HOUR_FRAMES)
-		assert_eq(main.hud.shop.is_open(), camp_open, "setup: the Camp open is %s" % camp_open)
-		if camp_open:
-			assert_true(_kiln_of(main).body.visible, "setup: the kiln shows")
-		hashes.append(sim.state_hash())
-		main.free()
-	assert_eq(hashes[0], hashes[1], "an hour with the Camp open counts what one without does")

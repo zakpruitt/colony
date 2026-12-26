@@ -6,7 +6,7 @@ extends HudFixture
 ## turned off, and step the simulation by hand, a tick per frame unless a test says otherwise. A
 ## listener on the world keeps every event the HUD was told of, so the tally can be checked against
 ## sums made here. R5 also runs the main scene over a save of its own, under user://, named for
-## this process, and deletes it.
+## this process, and deletes it. R7 is test_380_a_game_watched's.
 
 const SEED: int = 45
 const STRONG_LEVEL: int = 40
@@ -503,41 +503,3 @@ func test_r6_explains_itself() -> void:
 		)
 		assert_false(seen.has(text), "%s says what another says" % control.name)
 		seen[text] = true
-
-
-# --- R7 ------------------------------------------------------------------------
-
-
-func test_r7_fits_and_changes_nothing() -> void:
-	var tally: TallyWindow = _hud.tally
-	assert_not_null(tally, "the HUD has a tally")
-	if tally == null:
-		return
-	tally.open()
-	_hud.advance(STEP)
-	# Spec 059: a window on the UI layer; where it stands, clear of the top band and the hero
-	# frames at both rooms, beside the shop and the map, is spec 059 R8's test.
-	# The game runs behind it, and its state is the same open, closed or not drawn at all.
-	var bare := Simulation.new(SEED)
-	var closed := Simulation.new(SEED)
-	var shown: Simulation = _sim
-	var shown_world: World = _world
-	var shown_hud: Hud = _hud
-	var tick_before: int = shown.tick
-	_make_hud(closed, true, Vector2i.ZERO, true)
-	_hear_events(false)
-	var closed_hud: Hud = _hud
-	var closed_world: World = _world
-	for i: int in 3000:
-		bare.step()
-		closed.step()
-		shown.step()
-		for world: World in [shown_world, closed_world]:
-			world.sync(STEP)
-		shown_hud.advance(STEP)
-		closed_hud.advance(STEP)
-		if i % 500 == 499:
-			assert_eq(shown.state_hash(), bare.state_hash(), "open, tick %d" % shown.tick)
-			assert_eq(closed.state_hash(), bare.state_hash(), "closed, tick %d" % closed.tick)
-	assert_gt(shown.tick, tick_before, "the game ran behind the panel")
-	assert_true(tally.is_open(), "the panel stayed open")

@@ -53,6 +53,7 @@ class Parts(unittest.TestCase):
         self.assertEqual(len(fake.calls), 1)
         self.assertEqual(fake.every_script(), [])
         self.assertNotIn("-gconfig=", fake.calls[0])
+        self.assertEqual(fake.calls[0][:2], ["--fixed-fps", "60"], "a frame as long on any machine")
 
     def test_jobs_share_every_script_as_ci_s_shards_do(self) -> None:
         with fake_godot() as fake:

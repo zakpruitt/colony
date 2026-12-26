@@ -253,7 +253,7 @@ func test_r5_nothing_is_walked_or_drawn_with_nothing_to_show() -> void:
 	var battle: Battle = _held_fight([KNIGHT])
 	var marks: StatusMarks = _fx.ability_effects.marks
 	var draws: Array[int] = [0]
-	marks.draw.connect(func() -> void: draws[0] += 1)
+	draws_of(marks, draws)
 	_world.bolts.clear()
 	marks.book._on.clear()
 	for i: int in 3:

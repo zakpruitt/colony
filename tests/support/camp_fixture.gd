@@ -60,6 +60,17 @@ func _camp_on(main: Main, page: ShopWindow.Page) -> ShopWindow:
 	return shop
 
 
+## The Heroes tab in [param room] with [param benched] at Camp and [param waiting] to join.
+func _heroes_on(
+	room: Vector2i, benched: Array[StringName], waiting: Array[StringName] = []
+) -> Main:
+	var main: Main = _main(room)
+	_bench_classes(main.simulation, benched)
+	main.simulation.party.artifacts.append_array(benched + waiting)
+	await _camp_on(main, ShopWindow.Page.HEROES)
+	return main
+
+
 ## [param main]'s Camp opened, laid out and drawn.
 func _opened_camp(main: Main) -> CampScene:
 	main.ui.windows.open_window(ShopWindow.ID)

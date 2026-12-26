@@ -119,11 +119,9 @@ func _make_hud(
 	return _hud
 
 
-## From now on, every event the world tells of goes into [member _events] (emptied first, if
-## [param emptied]).
-func _hear_events(emptied: bool = true) -> void:
-	if emptied:
-		_events.clear()
+## From now on, every event the world tells of goes into [member _events], emptied first.
+func _hear_events() -> void:
+	_events.clear()
 	_world.sim_event.connect(func(event: SimEvent) -> void: _events.append(event))
 
 

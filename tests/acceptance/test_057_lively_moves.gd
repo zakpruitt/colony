@@ -5,7 +5,8 @@ extends MovesFixture
 ## it, every _process turned off, and frames played by hand. A move is read from the sprite itself:
 ## its Rig node (the whole body: position, turn, scale) and its parts' angles, and from
 ## [member CharacterSprite.moves], which says what is playing and what the moves add to the pose.
-## An ability's look is read from its class's drawer.
+## An ability's look is read from its class's drawer. That no move changes how long a fight takes
+## (R5) is test_380_a_game_watched's.
 
 ## The seed and the guardian of spec 038's guardian fights: the Slime King on stage 5, on the
 ## party's right.
@@ -564,16 +565,6 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 	for id: int in first:
 		frames_used[first[id]] = true
 	assert_eq(frames_used.size(), 4, "each on its own frame: %s" % first)
-
-	# None of it changes how long a fight takes.
-	var alone := Simulation.new(SEED)
-	_full_trees_of(alone)
-	_full_trees_of(_sim)
-	var watched: int = _first_fight_end(_sim, true)
-	var unwatched: int = _first_fight_end(alone, false)
-	assert_gt(watched, 0, "a fight was watched to its end")
-	assert_eq(watched, unwatched, "it ends on the same tick watched or not")
-	assert_eq(_sim.state_hash(), alone.state_hash(), "with the same state")
 
 
 # --- R6 ------------------------------------------------------------------------

@@ -4,7 +4,7 @@ extends RefCounted
 ## as it did. A change that is meant to play otherwise takes the record again.
 ##
 ## A new rule, command or piece of content that no game meets gets a place in one of them, most
-## often as something the busy colony's player asks for ([method _ask_everything]).
+## often as something the busy colony's player asks for ([method ask_everything]).
 
 ## Ticks between two of a game's states on record.
 const EVERY: int = 1500
@@ -55,7 +55,7 @@ static func all() -> Array[Game]:
 		games.append(Game.new(" ".join(classes), _full.bind(classes), 4500))
 	for area: StringName in Content.area_ids():
 		games.append(Game.new("the guardian of %s" % area, _at_the_guardian.bind(area), 4500))
-	games.append(Game.new("a busy colony", busy_colony, 12_000, _ask_everything))
+	games.append(Game.new("a busy colony", busy_colony, 12_000, ask_everything))
 	return games
 
 
@@ -163,7 +163,7 @@ static func _restore_camp(sim: Simulation) -> void:
 
 ## The busy colony's player: every [constant LOOK] ticks it asks for everything there is to ask
 ## for, another choice of each at each look.
-static func _ask_everything(sim: Simulation) -> void:
+static func ask_everything(sim: Simulation) -> void:
 	if sim.tick % LOOK != 0:
 		return
 	var look: int = sim.tick / LOOK

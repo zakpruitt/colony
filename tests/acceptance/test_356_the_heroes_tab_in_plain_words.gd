@@ -11,17 +11,6 @@ const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
 # --- Helpers -------------------------------------------------------------------
 
 
-## The Heroes tab in [param room] with [param benched] at Camp and [param waiting] found.
-func _heroes_on(
-	room: Vector2i, benched: Array[StringName], waiting: Array[StringName] = []
-) -> Main:
-	var main: Main = _main(room)
-	_bench_classes(main.simulation, benched)
-	main.simulation.party.artifacts.append_array(benched + waiting)
-	await _camp_on(main, ShopWindow.Page.HEROES)
-	return main
-
-
 static func _named_on_its_card(hero: Hero) -> String:
 	return Content.hero_class(hero.class_id).display_name
 

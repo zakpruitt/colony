@@ -386,7 +386,7 @@ func test_r6_the_looks_page_lists_them() -> void:
 		var hers: Array[Color] = [tone.colour, tone.hot, tone.dim]
 		assert_eq(painted, hers, "the hero's colours")
 		assert_true(swatch.is_visible_in_tree(), "%s at work while seen" % swatch.kind)
-		swatch.draw.connect(func() -> void: draws[0] += 1)
+		draws_of(swatch, draws)
 	for i: int in 30:
 		main.hud.advance(STEP)
 		await get_tree().process_frame

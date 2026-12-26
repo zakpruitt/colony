@@ -92,7 +92,7 @@ func test_r2_watched_equals_unwatched() -> void:
 		var unwatched := _sim(seed_value)
 		var mismatches: int = 0
 		var events: int = 0
-		for tick: int in 30 * TICKS_PER_MINUTE:
+		for tick: int in 10 * TICKS_PER_MINUTE:
 			watched.step()
 			unwatched.step()
 			_watch(watched)

@@ -26,8 +26,6 @@ const CLAY: int = 40
 ## A kiln whose batches take two game minutes, put among the workshops by [method _quick_kiln], so
 ## a test can play its batches through the whole simulation.
 const QUICK: StringName = &"test_quick_kiln"
-## Real seconds in eight hours, in ticks at the game's pace.
-const EIGHT_HOURS: int = 8 * 3600 * 15
 
 var _quick_added: bool = false
 
@@ -408,7 +406,48 @@ func test_r8_saved() -> void:
 		twin_b.step()
 	assert_ne(twin_a.state_hash(), twin_b.state_hash(), "a built kiln is in the hash")
 	_check_bad_works(data)
-	_check_eight_hours(data)
+
+
+## A kiln with a batch under way and one waiting, saved, loaded and played through a time away at
+## once, stands as the same save's kiln stepped a tick at a time does: with the second under way,
+## and after a longer time with both fired, idle.
+func test_r8_a_time_away_fires_them() -> void:
+	_quick_kiln()
+	var sim: Simulation = _built(2, QUICK, 2)
+	sim.works.restore_material(FIREBRICK, 30)
+	sim.works.queue(QUICK)
+	sim.works.queue(QUICK)
+	run_ticks(sim, 301)
+	var data: Dictionary = _through_json(sim.to_save())
+	assert_eq(_shop(sim, QUICK), [2, 2, 1200 - 300, false, 0], "setup: mid-batch, one waiting")
+	_check_away(data, 120.0, [2, 1, 300, false, 1], [900])
+	_check_away(data, 240.0, [2, 0, 0, true, 2], [900, 2100])
+	var two: int = Content.workshop(KILN).batch_ticks(2) * 2
+	assert_lt(two, GamePace.ticks_in(8 * 3600.0), "two real batches fit in eight hours away")
+
+
+## The save [param data] played through [param seconds] of time away at once, through the whole
+## simulation, leaves the quick kiln at [param shop], as the works' own step does a tick at a time,
+## firing a batch [param fired] ticks after the save.
+func _check_away(data: Dictionary, seconds: float, shop: Array, fired: Array[int]) -> void:
+	var away: Simulation = Simulation.from_save(data)
+	var by_ticks: Simulation = Simulation.from_save(data)
+	var replay := AwayReplay.new(away, seconds)
+	while not replay.is_done():
+		replay.run(1 << 40)
+	assert_eq(_shop(away, QUICK), shop, "the kiln after %d seconds away" % seconds)
+	var bricks: int = away.works.material(FIREBRICK)
+	assert_eq(bricks, 30 + 10 * fired.size(), "the store up by 10 a batch")
+	var saved_at: int = SaveChecks.whole(data["tick"])
+	var fired_at: Array[int] = []
+	for i: int in replay.total_ticks:
+		for event: SimEvent in by_ticks.works.apply(saved_at + 1 + i):
+			if event.kind == SimEvent.Kind.BATCH_FIRED:
+				fired_at.append(event.tick - saved_at)
+	assert_eq(fired_at, fired, "a tick at a time: each fired at its end")
+	assert_eq(_shop(by_ticks, QUICK), shop, "the same kiln either way")
+	assert_eq(by_ticks.works.material(FIREBRICK), bricks, "and store")
+	assert_eq(away.tick, saved_at + replay.total_ticks, "(after the same ticks)")
 
 
 ## Each bad [code]works[/code] of [param good] (a kiln holding two) is refused by name.
@@ -479,29 +518,3 @@ static func _with(works: Dictionary, part: String, key: String, value: Variant) 
 static func _with_kiln(works: Dictionary, field: String, value: Variant) -> Dictionary:
 	((works["workshops"] as Dictionary)["kiln"] as Dictionary)[field] = value
 	return works
-
-
-## The save [param data], a kiln holding two batches, loaded and played through eight hours away
-## at once, through the whole simulation, has fired both and stands idle, as the same save's
-## kiln stepped a tick at a time does, each batch fired on the same tick. The tick at a time is
-## the works' own step: the whole simulation a second time would add twenty seconds to the suite.
-func _check_eight_hours(data: Dictionary) -> void:
-	var away: Simulation = Simulation.from_save(data)
-	var by_ticks: Simulation = Simulation.from_save(data)
-	var replay := AwayReplay.new(away, 8 * 3600.0)
-	assert_eq(replay.total_ticks, EIGHT_HOURS, "(eight hours away)")
-	while not replay.is_done():
-		replay.run(1 << 40)
-	assert_eq(_shop(away), [2, 0, 0, true, 2], "both fired, idle, after eight hours away")
-	assert_eq(away.works.material(FIREBRICK), 50, "the store up by 20")
-	var saved_at: int = SaveChecks.whole(data["tick"])
-	var fired_at: Array[int] = []
-	for i: int in EIGHT_HOURS:
-		for e: SimEvent in by_ticks.works.apply(saved_at + 1 + i):
-			if e.kind == SimEvent.Kind.BATCH_FIRED:
-				fired_at.append(e.tick)
-	var expected: Array[int] = [saved_at + 105_000, saved_at + 213_000]
-	assert_eq(fired_at, expected, "a tick at a time: each fired at its end")
-	assert_eq(_shop(away), _shop(by_ticks), "the same kiln either way")
-	assert_eq(away.works.material(FIREBRICK), by_ticks.works.material(FIREBRICK), "and store")
-	assert_eq(away.tick, saved_at + EIGHT_HOURS, "(after the same ticks)")

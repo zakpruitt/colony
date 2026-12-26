@@ -13,17 +13,6 @@ const LONGEST: float = 39540.0
 # --- Helpers -------------------------------------------------------------------
 
 
-## The Heroes tab in [param room] with [param benched] at Camp and [param waiting] to join.
-func _heroes_on(
-	room: Vector2i, benched: Array[StringName], waiting: Array[StringName] = []
-) -> Main:
-	var main: Main = _main(room)
-	_bench_classes(main.simulation, benched)
-	main.simulation.party.artifacts.append_array(benched + waiting)
-	await _camp_on(main, ShopWindow.Page.HEROES)
-	return main
-
-
 ## Every word that shows under [param node], a line each.
 func _words_shown_under(node: Control) -> String:
 	var labels: Array[Label] = _shown_labels(node)

@@ -148,6 +148,21 @@ EXAMPLES: dict[str, Example] = {
         passes=("## Made beside QuestProps.", "\tvar quests_done: int = 0"),
         told="calls it a quest",
     ),
+    "a way down": Example(
+        catches=(
+            '\tlabel.text = "Depth %d" % stage',
+            '\treturn "Going deeper" if on else "Going back"',
+            '\t[&"climb_up", "THE CLIMB BACK", 1.0],',
+        ),
+        passes=(
+            '\t[&"climb_up", "BACK A STAGE", 1.0],',
+            '\tvar row: String = "depth/%s/%d" % [area, stage]',
+            '\tnode.name = "Depth%d" % depth',
+            '\tpush_error("no depth %d" % depth)',
+            "\tvar depth: int = run.depth",
+        ),
+        told="the party goes on and back",
+    ),
     "a drawer's list": Example(
         catches=("\t_told.resize(0)",),
         passes=("\t_told.resize(ROOM)", "\t_told_count = 0"),
@@ -320,6 +335,13 @@ class EachRule(unittest.TestCase):
     def test_a_line_that_breaks_it_twice_is_named_once(self) -> None:
         text = '\tvar two: Array = [Palette.color(&"a"), Palette.color(&"b")]\n'
         self.assertEqual(len(self.found(EVERY["a palette"], "game/a.gd", text)), 1)
+
+
+class Resources(unittest.TestCase):
+    def test_one_is_held_to_the_rules_of_its_folder(self) -> None:
+        text = 'description = "Loots a shaft."\ndisplay_name = "Split Shaft"\nid = &"shaft"\n'
+        problems = rules.RULES["a way down"].problems(Tree({"data/abilities/a.tres": text}))
+        self.assertEqual([problem.split(": ")[0] for problem in problems], ["data/abilities/a.tres:1"])
 
 
 class ThePace(unittest.TestCase):

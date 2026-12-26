@@ -597,5 +597,5 @@ func _count_draws(window: UiWindow, drawn: Array[int]) -> int:
 	var items: Array[Node] = window.find_children("*", "CanvasItem", true, false)
 	items.append(window)
 	for item: Node in items:
-		(item as CanvasItem).draw.connect(func() -> void: drawn[0] += 1)
+		draws_of(item as CanvasItem, drawn)
 	return items.size()

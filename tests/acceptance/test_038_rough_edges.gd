@@ -5,6 +5,7 @@ extends PlayFixture
 ## and plays frames by hand as the game would at 60 frames a second: the simulation steps once
 ## every FRAMES_PER_TICK frames (the game's pace), and the world and the effects move on
 ## by STEP. A fallen hero lies on its back: its sprite turned a quarter turn (its rotation).
+## That watching changes nothing (R5) is test_380_a_game_watched's.
 
 const SEED: int = 1
 const HERO_IDS: Array[int] = [1, 2, 3, 4]
@@ -422,19 +423,6 @@ func test_r4_a_done_quest_loses_its_glint() -> void:
 
 
 # --- R5 ------------------------------------------------------------------------
-
-
-func test_r5_watching_changes_nothing() -> void:
-	var alone := Simulation.new(SEED)
-	var watched := Simulation.new(SEED)
-	_show(watched, true)
-	var ticks: int = 10 * 60 * Simulation.TICKS_PER_SECOND
-	for i: int in ticks:
-		alone.step()
-		watched.step()
-		_world.sync(1.0 / Simulation.TICKS_PER_SECOND)
-		_fx.advance(1.0 / Simulation.TICKS_PER_SECOND)
-	assert_eq(watched.state_hash(), alone.state_hash(), "watching changes nothing in ten minutes")
 
 
 ## Where the monsters of the first fight stand as they come, fight and fall, every 15 frames of it.

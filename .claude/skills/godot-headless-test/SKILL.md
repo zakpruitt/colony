@@ -19,6 +19,7 @@ itself. Look here before writing the same for yours:
 | A hero class | `test_380_every_class` (its numbers, its spender, every ability used, its nodes worth having, shown as itself, told in the wiki), `test_380_every_drawer` (each ability drawn, its later landings too), `test_380_every_figure` | its table, `tests/support/classes/<id>.gd` (a `ClassTable`), and a test of the looks only it has, on `DrawnAbilitiesFixture` |
 | A monster | `test_380_every_monster` (its sheet and light; hit, stalled, cancelled, unseen, dead), `test_380_every_figure` | a test of the moves only it makes, on `ScriptedMonsterFixture` |
 | A rule, a command, a kind of event | `test_380_recorded_games` (everything else plays as it did) | a place for it in the busy colony (`RecordedGames`), and its own test |
+| A window, a page, a piece of the Camp or the world | `test_380_a_game_watched` (a game shown plays as one no one sees) | what it shows and answers |
 
 A thing every one of them should hold is a check added there, not a copy in each one's script.
 
@@ -30,15 +31,15 @@ Every test script `extends ColonyTest` (`tests/colony_test.gd`), itself or throu
 | For | Helpers |
 |---|---|
 | Keys and the mouse | `press(keycode, shift)`, `mouse_move(at, held)`, `mouse_button(at, pressed, button)`, `click(at, button)`: pushed into the viewport, in the world's 640x360 pixels. The mouse stays where it clicked: move it away if a hover would get in the way |
-| Levels | `raise(hero, level)` and `raise_party(sim, level)` level up as in play; `set_level_keeping_health(hero, level)` and `set_party_level(sim, level)` set the level outright |
-| Who there is | `hero_of(party, class_id)`, `bench_hero(sim, def, level)`, `bench_others(sim, count)`, `give_trip(sim, class_id, left)`, `stand_in(party, class_id, place)`, `full_party(classes)`, `class_parties()` (every class, in fours), `add_recruit_class()` |
-| Where the party is | `before_guardian(sim, depth, back, reached)`, `end_fight(sim)`, `winding_simulation(seed)`, `winding_labyrinth(seed, area)` |
+| Levels | `raise(hero, level)`, `raise_party(sim, level)` and `raise_spent(hero, level)` (its points spent) level up as in play; `set_level(hero, level)`, `set_level_keeping_health(hero, level)` and `set_party_level(sim, level)` set the level outright; `take_talent(sim, hero, node)` |
+| Who there is | `hero_of(party, class_id)`, `bench_hero(sim, def, level)`, `bench_others(sim, count)`, `bring_to_camp(sim, class_ids)`, `give_trip(sim, class_id, left)`, `stand_in(party, class_id, place)`, `full_party(classes)`, `class_parties()` (every class, in fours), `add_recruit_class()` |
+| Where the party is | `put_on_stage(sim, depth, deepest, stable)`, `before_guardian(sim, depth, back, reached)`, `guardian_fought(sim)`, `end_fight(sim)`, `winding_simulation(seed)`, `winding_labyrinth(seed, area)` |
 | Playing on | `run_ticks(sim, ticks)` and `run_battle(battle)` return the events told; `run_until_told(sim, kind, limit)` and `step_until(sim, done, limit)` fail the test at the limit |
 | Events | `_of_kind(events, kind, source)`, `_of_kinds`, `_kinds_of`, `_ticks_of`; `event_lines(events)`, to compare two runs as text |
 | Time | `STEP` (a frame), `FRAMES_PER_TICK`, `ticks_in(seconds)`, `LIMIT_TICKS` and the shorter `LIMIT_TICKS_…` for a wait |
-| The screen | `make_main()`, `_frames()` (waits for a draw), `draws_of(item)`, `_labels_in(node)`, `_shown_labels(node)`, `to_bar_step`, `to_blink_whole`, `to_blink_dim` |
+| The screen | `make_main()`, `_frames()` (waits for a draw), `draws_of(item)`, `_labels_in(node)`, `_shown_labels(node)`, `number_over(effects, target_id, …)`, `path_under(root, node)`, `to_bar_step`, `to_blink_whole`, `to_blink_dim` |
 | A figure | `sprite_part`, `rig_of`, `rig_feet`, `advance_for(sprite, seconds)`, `posed_monster(…)`, `as_first_sprite(make)` (the same phase whatever ran before) |
-| Files and data | `save_path(tag, extension)`, `_through_json(data)`, `_put_content(kind, id, def)`, `make_monster_def(overrides)` |
+| Files and data | `save_path(tag, extension)`, `_through_json(data)`, `_put_content(kind, id, def)`, `make_monster_def(overrides)`, `make_hero_def(role, overrides)` |
 | Numbers no one chose | `assert_as_recorded(what, found)`: see below |
 
 ## Then a fixture (`tests/support/`)
@@ -53,14 +54,14 @@ A test that builds more than the simulation extends a fixture, which brings the 
 
 Most parts of the game have one of their own on top of these, with what their tests share: `CampFixture`,
 `WorksFixture`, `HeroWindowFixture`, `TalentTreeFixture`, `LooksFixture`, `FrameFixture`, `FrameNewsFixture`,
-`GuardianFixture`, `SidePathFixture`, `DarkStageFixture`, `CaveFixture`, `AbilityKitFixture` (abilities in a
+`GoalsFixture`, `StillFightFixture` (two sides who stand still), `GuardianFixture`, `SidePathFixture`, `DarkStageFixture`, `CaveFixture`, `AbilityKitFixture` (abilities in a
 battle nobody watches), `AbilityScreenFixture`, `DrawnAbilitiesFixture`, `ScriptedMonsterFixture`,
 `MovesFixture`, `ResourcesFixture`. The comment under `extends` says what each is for.
 
 Beside them are classes a test asks without extending them: `Pictures` (the pixels a texture shows),
 `PxSource` (a `.px` file's colours by name), `PaintedStrokes` (what a drawer painted), `DeepglowList`,
 `Shelves` (the Camp's upgrades), `KeptReaches`, `StandInAbilities`, `FourAbilityClass`, `WeakGuardians`,
-`FlatRooms`, `BentLabyrinth`, `QuestBrink`.
+`FlatRooms`, `BentLabyrinth`, `QuestBrink`, `Saves` (a save written by hand).
 
 Set what a frame moves and how long a wait lasts in `before_each` (`_frame_parts`, `_frame_ticks`,
 `_tick_seconds`, `_hud_each_tick`, `_step_limit`, `_mouse_rest`) rather than writing your own `_frame` or
@@ -134,22 +135,21 @@ module it does not list counts as the middle one; `runs --record-times` writes i
 
 ## What makes a test slow
 
-Measured over the whole suite (spec 186; `test --times` measures it again). Under 2% of the time is
-waiting on a clock: the tests already step the thing they test. The time is work, and it is in three
-places.
+Hardly any of the suite's time is waiting on a clock: the tests step the thing they test. The time is work
+(`test --times` says whose), and it is in three places.
 
-- **Frames played.** A frame of a whole `Main` played by hand (`MainFixture._frame`) is about 4.5 ms and
-  a frame of a `World` with a fight in it more than that, so frames are what most slow tests are
-  made of. Play the frames the requirement needs: step the simulation alone to the moment (`step_until`, 15 ticks a millisecond), then build
-  the view and play only what is watched. Six frames a tick cost six times one: play them only when
-  the test is about what happens between ticks.
-- **Things built.** A `Main` is about 0.45 s to build (a second for the first in a process), a
-  `Simulation` 12 ms. A test that needs the sim alone builds no `Main`, one that needs a HUD takes
-  `HudFixture`, and a loop over classes or seeds builds its `Main` once outside the loop when the
-  cases cannot leak into each other.
+- **Frames played.** A frame of a whole `Main` played by hand (`MainFixture._frame`) is about 1 ms, several
+  with a fight or an open window in it, so frames are what most slow tests are made of. Play the frames the
+  requirement needs: step the simulation alone to the moment (`step_until`, some 20 ticks a millisecond),
+  then build the view and play only what is watched. Six frames a tick cost six times one: play them only
+  when the test is about what happens between ticks.
+- **Things built.** A `Main` is about a quarter of a second to build (twice that for the first in a process).
+  A test that needs the sim alone builds no `Main`, one that needs a HUD takes `HudFixture`, and a loop over
+  classes or seeds builds its `Main` once outside the loop when the cases cannot leak into each other.
 - **Long runs of the simulation.** Ten minutes of a fresh game are 0.4 s, and a late game several
   times that. A test that plays to a milestone over many seeds pays for every seed: keep the seeds
-  the requirement names (`PATH_SEEDS`), not more.
+  the requirement names (`PATH_SEEDS`), not more, and as few as still notice the broken code. Two hours of a
+  `Main` to show that a new piece of the Camp changes nothing is 10 s that `test_380_a_game_watched` has spent.
 
 - **Orphans GUT lists.** A test that plays frames by hand and never awaits one leaves everything the game
   `queue_free`d still waiting (the queue runs at the end of a real frame). GUT then lists each as an orphan,
@@ -163,9 +163,9 @@ or more, and wait for the end only while `is_catching_up()` holds: `wait_until` 
 soonest, and by then the driver has played a frame live, a dozen ticks in which a fight can end.
 
 Do not wait on the wall clock (`create_timer`, `wait_seconds`): give the thing its seconds
-(`advance(delta)`, `UiBar.tick`). An awaited real frame costs 7 ms headless (a Godot that cannot draw
-sleeps 6.9 ms in each), so await the two frames a `_draw` needs, not a hundred. A test over 5 seconds
-should be able to say what its last second proves.
+(`advance(delta)`, `UiBar.tick`). `test` runs Godot at a fixed 60 frames a second, so an awaited frame is a
+sixtieth of a second on every machine and follows at once; run by hand without `--fixed-fps 60`, Godot sleeps
+7 ms in each. A test over 5 seconds should be able to say what its last second proves.
 
 ## A test must be able to fail
 

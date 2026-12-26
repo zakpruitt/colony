@@ -5,9 +5,11 @@ const CHEST: StringName = &"locked_chest"
 const BENCHED: int = 5
 const KNIGHT: int = 1
 const STRONG: int = 24
-## The measured case: a stage held for so many game hours, looked at every so many ticks.
+## The measured case: a stage held for a game hour, in which each seed passes by quests enough,
+## looked at every so many ticks.
 const HELD_STAGE: int = 4
-const HELD_HOURS: int = 8
+const HELD_TICKS: int = 3600 * Simulation.TICKS_PER_SECOND
+const MISSES: int = 5
 const LOOK_TICKS: int = 10
 
 # --- Helpers -------------------------------------------------------------------
@@ -173,7 +175,6 @@ func test_r1_the_state_hash_tells_when_a_quest_was_passed_by() -> void:
 	assert_ne(hashes[0], hashes[2], "a tick later")
 
 
-## The gold and XP are the pull request's; what is asserted is that no quest stays.
 func test_r1_no_room_of_a_held_stage_goes_dead() -> void:
 	for seed_value: int in [1, 2] as Array[int]:
 		var sim: Simulation = winding_simulation(seed_value)
@@ -184,8 +185,9 @@ func test_r1_no_room_of_a_held_stage_goes_dead() -> void:
 		var c: Chambers = sim.expedition.chambers
 		var rooms: int = sim.labyrinth.level(HELD_STAGE).chambers.size()
 		var missed_at: Dictionary[int, int] = {}
+		var misses: int = 0
 		var late: int = 0
-		for i: int in HELD_HOURS * 3600 * Simulation.TICKS_PER_SECOND:
+		for i: int in HELD_TICKS:
 			sim.step()
 			if sim.tick % LOOK_TICKS > 0:
 				continue
@@ -196,10 +198,11 @@ func test_r1_no_room_of_a_held_stage_goes_dead() -> void:
 					continue
 				elif not missed_at.has(room):
 					missed_at[room] = sim.tick
+					misses += 1
 				elif sim.tick - missed_at[room] > _refill_ticks(HELD_STAGE) + LOOK_TICKS:
 					late += 1
+		assert_gte(misses, MISSES, "setup: seed %d passes quests by" % seed_value)
 		assert_eq(late, 0, "seed %d: looks at a quest past its time" % seed_value)
-		gut.p("seed %d: %d gold in %d game hours" % [seed_value, sim.party.gold, HELD_HOURS])
 
 
 func test_r1_the_view_follows() -> void:

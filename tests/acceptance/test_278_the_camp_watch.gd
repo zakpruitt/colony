@@ -120,8 +120,8 @@ func test_r5_a_still_frame_costs_nothing() -> void:
 	var worded: int = watch.worded
 	var drawn: Array[int] = [0]
 	for tile: CampTile in watch.tiles:
-		tile.draw.connect(func() -> void: drawn[0] += 1)
-		tile.bar.draw.connect(func() -> void: drawn[0] += 1)
+		draws_of(tile, drawn)
+		draws_of(tile.bar, drawn)
 	for i: int in 5:
 		watch.refresh()
 		await _frames()
