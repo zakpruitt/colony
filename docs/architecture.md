@@ -249,7 +249,7 @@ The picture is drawn in two layers, each in its own pixels.
   again, when only a monster's clocks run, nor held by a stun at rest with no hit or death
   playing; `CharacterSprite.posed` counts); from the rig a monster
   takes the hit, the death, the stun, the facing, the looks (flash, tint, glow) and, on the floor, the
-  step's hop. The rig has no body plans: whatever a monster's parts are called, its script moves them. The hop's height is the script's (`MonsterMoves.hop()`, 1.5 px by default), asked once as the sprite is made. The helpers scripts share are `MonsterMoves`' own: to draw, `dot`, `line`, `rect` and `on_body`; the clock `mock` (a script's `LEAD` and `LANDS` give it); the numbers `luck_of`, `strand_length`, `cot` and `angle_span`; and, in `MonsterPieces` (statics that take the script's moves and draw with its `dot` and `rect`, so tests read them as the script's own), the pieces `strand`, `wave` (the slimes' a column at a time, `ripple`), `smoke`, `halo` (its places a `MonsterRing`, worked out once a script) and `bead`. A script calls them and copies none: the `harness` step fails on a monster script that declares one of the names its copies had (`MONSTER_HELPERS` in `tools/dev.py`), and a helper that differs is the script's own, named for what it does (the skeleton's `_draw_eye_smoke`). A still picture of a monster (the area map's `MonsterThumb`, a milestone banner, the gallery's composed cells) is `MonsterPortrait`'s (`game/hud/monster_portrait.gd`): the sheet's parts as the script's `pose` leaves them at rest and the pieces its `draw` records, painted once into an image the sheet's size and kept; what falls outside the sheet's box is cut.
+  step's hop. The rig has no body plans: whatever a monster's parts are called, its script moves them. The hop's height is the script's (`MonsterMoves.hop()`, 1.5 px by default), asked once as the sprite is made. The helpers scripts share are `MonsterMoves`' own: to draw, `dot`, `line`, `rect` and `on_body`; the clock `mock` (a script's `LEAD` and `LANDS` give it); the numbers `luck_of`, `strand_length`, `cot` and `angle_span`; what a script starts from, its sheet's pivot (`pivot_of`) and, first in `pose`, a draw of luck that is the same for each monster every time (`_seed_luck`); and, in `MonsterPieces` (statics that take the script's moves and draw with its `dot` and `rect`, so tests read them as the script's own), the pieces `strand`, `wave` (the slimes' a column at a time, `ripple`), `smoke`, `halo` (its places a `MonsterRing`, worked out once a script) and `bead`. The band a blade or a club leaves behind its swing is a `MonsterBand`, its pixels worked out once a script. A script calls them and copies none: the `harness` step fails on a monster script that declares one of the names its copies had (`MONSTER_HELPERS` in `tools/devkit/rules.py`), and a helper that differs is the script's own, named for what it does (the skeleton's `_draw_eye_smoke`). A still picture of a monster (the area map's `MonsterThumb`, a milestone banner, the gallery's composed cells) is `MonsterPortrait`'s (`game/hud/monster_portrait.gd`): the sheet's parts as the script's `pose` leaves them at rest and the pieces its `draw` records, painted once into an image the sheet's size and kept; what falls outside the sheet's box is cut.
 - **The UI layer** (`UiRoot`, `game/ui/ui_root.gd`, canvas layer 20) is drawn in *UI pixels*: the largest
   whole UI scale that still leaves at least 960x540 of room (`ui_scale()`, `room()`). The room is the
   whole window, not the picture's part of it: 1280x720 gives a scale of 1 and 1280x720 of room, 1600x900 a
@@ -697,16 +697,25 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   and the fire's pool), recorded in `painted` for tests, and runs only when its size changes. The
   tents, bedrolls, logs and flame are `Sprite2D`s of the game's sheets. `refresh` seats the first
   four of `Party.bench` at `seat_0` to `seat_3` when the bench or what one of them wears
-  (`World.looks`) changes, each a `CharacterSprite` made as the Looks page makes its figure, with a
+  (`World.looks`) changes, each a `CharacterSprite` made for a window (`WindowFigure`), with a
   name `Label` under it (inner seats on the first line, outer ones on the second, so neighbours never
   meet) and a box `Control` over it that tips and says `hero_picked` (the window shows the Heroes
   tab). The figures' `process_mode` is disabled: only `CampScene.advance`, which `ShopWindow.advance`
   calls only while the window is open, moves them (at `CALM` of the delta, their `HeroLife`,
   `HeroSparks` and `HeroCloth` too) and the flame (`AmbienceLevel.FLAME_RATE`). A closed Camp
   advances and draws nothing; an open, quiet one paints no backdrop.
+- **The scene's pieces** (`game/ui/windows/camp/camp_piece.gd`): whatever else stands or speaks in it (the
+  upgrades' things, the workshops, the great works, the trophies, the board, the trader, the bars, the pets,
+  the tales, the talk) is a class that extends `CampPiece`. `CampScene.setup` makes each in the order they are
+  drawn (`_stand`) and keeps them in `pieces`; the scene then calls the same hooks on all: `refresh` and
+  `advance` a frame, `place` on a pan, `opened` as the Camp opens and `add_tips` once, from the front of the
+  scene to its back, as the box given its tip first answers where two are. A piece has no size and takes no
+  click; what it makes with its base does: a `sprite` pivoted at its spot, a box for the mouse (`_box`, whose
+  click the scene's pan hears first), `ink_of`, and a `CampSwells` for what grows a moment. Hidden, it ends
+  what lasts only a moment (`stop`), so nothing cut off by closing plays its rest later.
 - **Upgrades as things** (spec 252, `game/ui/windows/camp/camp_things.gd`): `CampScene.things`, a
-  `CampThings`, is the scene's first child, so every thing stands behind the tents, the fire and
-  the figures; it has no size and takes no click itself. It holds a `Sprite2D` per upgrade
+  `CampThings`, is the first piece, so every thing stands behind the tents, the fire and
+  the figures. It holds a `Sprite2D` per upgrade
   (`things`, the palisade `colony_rampart` first, behind the rest) at `CampSpots`'
   `thing_<upgrade id>`, its texture a part `<id>_1` to `_3` of `props/camp_things.png` chosen by
   `CampRank.look_of(rank, max_rank)`, hidden at rank 0, and a box `Control` over each look's opaque pixels
@@ -714,14 +723,13 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   row's tab and scrolls to it, deferred, as the tab was hidden). `refresh`, from the scene's, sets a
   texture only when a rank changed the look (`textured` counts them); `advance`, from the scene's,
   runs only swells. `ShopWindow._on_sim_event` calls `swell` for a purchase it hears fresh while
-  open: the new look at once, then the scale to `SWELL` and back over `SWELL_SECONDS`, about the
-  foot. The swells' times are a fixed array made in `setup` (nothing allocated a frame);
-  `ShopWindow._hidden` calls `stop_swells`, so a swell cut off by closing never resumes. No thing's rectangle meets a seat's footprint, the fire, a tent's door (`CampThings.DOOR`)
+  open: the new look at once, then the scale to `CampSwells.MOST` and back over `SECONDS`, about the
+  foot (its times are a fixed array: nothing is allocated a frame). No thing's rectangle meets a seat's footprint, the fire, a tent's door (`CampThings.DOOR`)
   or the rooms kept about `kiln` and `beacon`.
 - **The workshops and their keepers** (specs 261 and 272, `game/ui/windows/camp/camp_workshop.gd`):
   each workshop that stands in the camp is a `CampWorkshop` in `CampScene.workshops` (by id, in
   `Content.workshop_ids` order; `CampScene.kiln` is the kiln's), after the things and under the
-  tents, the fire and the figures; like them it has no size and takes no click. What differs
+  tents, the fire and the figures. What differs
   between workshops is its row of `CampWorkshop.row_of`: its sheet and the parts on it (the looks
   `<id>_1` to `_4`, the lit part, four rising frames, three marks), `rise_drop` by look, the
   `mouth` a puff grows about, the room it keeps, its keeper's sheet, level, step and tip words, and
@@ -739,8 +747,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   rising frames at `RISE_RATE`, the keeper at `CampScene.CALM` (`play_attack` every `WORK_EVERY`
   seconds while a batch is made), the swell and the puff; an idle one sets nothing. `ShopWindow`'s
   listener hears `WORKSHOP_BUILT` and `BATCH_FIRED` too and hands them to every workshop's `hear`
-  while open, which keeps its own and asks `World.may_animate`; a swell or puff cut off as the
-  Camp hides is ended (`stop`, on the visibility change). Two boxes tip the workshop's level and
+  while open, which keeps its own and asks `World.may_animate`. Two boxes tip the workshop's level and
   state (`WorkshopPanel.state_text`) and the keeper's batch time, and say `picked`, which shows the
   Works tab on that workshop (`ShopWindow.show_work`). A tile of the Works tab's row says
   `WorksTab.tile_chose`, and `ShopWindow` brings the work into view, the apothecary for the draughts
@@ -771,8 +778,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   end. `CampScene.pan` is where the view's middle stands right of the fire, a whole sprite pixel
   from 0 to `pan_room()`; `place_of` subtracts it, so everything that stands asks `place_of` and is
   placed again (`_panned`: the scene's `_place_all(false)`, which moves the names without wording
-  them, then `CampThings.place`, each `CampWorkshop.place`, `CampBeacon.place`, the arrows, one
-  `queue_redraw`) only on a frame `CampScene.advance` moved the pan; `placings` counts them. A
+  them, then each piece's `place`, the arrows, one `queue_redraw`) only on a frame `CampScene.advance` moved the pan; `placings` counts them. A
   placing reads only what was kept as a look or a word was set (each thing's and look's inked
   rect, each name's offset, the seats' spot names, each box's pick Callable, bound once), so a pan
   words nothing (`wordings`) and copies no image (`CampWorkshop.measured`, `CampBeacon.measured`). What pans is `CampScene.looking`, a `CampPan`: the wheel and the
@@ -2711,8 +2717,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   name (`class_id`) and what only that class draws; `ClassDrawer` does the rest: it keeps the looks
   by ability id, answers `abilities()` from them, and hands every event, act and landing to its look
   (an act carries its look, `Act.shown_by`). Under it are two layers a look also reaches through its
-  drawer: `DrawerCanvas` (`drawer_canvas.gd`: the pixels, the sparks, `world`, `rng`, `floor_row`,
-  `tone`) and `DrawerFighters` (`drawer_fighters.gd`: `height_of`, `middle_of`, `head_of`,
+  drawer: `DrawerCanvas` (`drawer_canvas.gd`: the pixels, a `line` and a `ring`, whole or in `dashes`,
+  the sparks, `world`, `rng`, `floor_row`, `tone`) and `DrawerFighters` (`drawer_fighters.gd`: `height_of`, `middle_of`, `head_of`,
   `standing`). A class that differs overrides one hook and calls `super` (the Ranger tells `ending`
   only to an act that waits on the fight) or sets a value in its `_init` (`_slack`, `_whole_side`
   and `_book_asks_middles` for its book; `_keeps_bare` and `_keeps_fallen` for its measures).
@@ -2742,7 +2748,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   effect to the augment that adds it (`_augment_of`) and the shapes a look worked out for each act,
   let go as the act ends (`_shapes`, `_let_go`); `DrawerEffects` answers the tick of an effect's last
   landing (`last_landing`, the tick of its last `EFFECT_LANDED`) and finds the effect an augment adds
-  (`added_by`) or the ability's own later one (`own_later`); `DrawerMath` holds the curves
+  (`added_by`) or the ability's own later one (`own_later`), and draws the `halo` a kindness opens;
+  `TickMarks` keeps a look from marking a fighter twice in a tick; `DrawerMath` holds the curves
   (`ease_out`, `play_out`). The `harness` step fails a second declaration of one of these, or of a
   name a look asks its drawer for (`find`, `keep`, `shape_of`, `height_of` and the rest), under the
   folder (`DRAWER_HELPERS` in `tools/devkit/rules.py`), and holds `ClassDrawer` to 17 public methods and each

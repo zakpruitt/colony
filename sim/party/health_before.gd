@@ -1,7 +1,7 @@
 class_name HealthBefore
 extends RefCounted
-## Every hero's maximum health as it was before something changed it (an upgrade's rank, a draught
-## poured or spent), so that their health follows: make one, make the change, then call
+## Every hero's maximum health, noted before something changes it (an upgrade's rank, a draught
+## poured or spent) so that their health follows: make one, make the change, then call
 ## [method raise] or [method hold].
 
 var _party: Party

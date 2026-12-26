@@ -67,8 +67,7 @@ const FLAMES: Array[StringName] = [&"flame_0", &"flame_1", &"flame_2", &"flame_3
 
 ## The light of its fires and lamps, over the backdrop and under everything else.
 var light: CampLight
-## Everything that stands or speaks in it by a class of its own, in the order it is drawn: those up
-## to the bars under the tents and the figures, the pets, tales and talk over them.
+## Everything that stands or speaks in it by a class of its own, in the order it is drawn.
 var pieces: Array[CampPiece] = []
 ## The things the colony's upgrades stand as, over the light and under everything else.
 var things: CampThings
@@ -139,6 +138,8 @@ var wordings: int = 0
 
 var _simulation: Simulation
 var _looks: HeroLooks
+## Where in [member pieces] those drawn over the tents and the figures begin.
+var _over_figures: int = 0
 var _flames: Array[Texture2D] = []
 var _flame_frame: int = 0
 var _time: float = 0.0
@@ -196,6 +197,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	_stand(bars)
 	_make_props()
 	_make_seats()
+	_over_figures = pieces.size()
 	pets = CampPets.new()
 	_stand(pets)
 	tales = CampTales.new()
@@ -274,10 +276,11 @@ func add_tips(tips: UiTip) -> void:
 	for arrow: UiButton in pan_arrows:
 		tips.attach(arrow, CampPan.ARROW_TIP)
 	rank_plate.add_tips(tips)
-	pets.add_tips(tips)
+	for i: int in range(pieces.size() - 1, _over_figures - 1, -1):
+		pieces[i].add_tips(tips)
 	for seat: int in SEATS:
 		tips.attach(figure_boxes[seat], _tip_text.bind(seat), _tip_title.bind(seat))
-	for i: int in range(pieces.find(bars), -1, -1):
+	for i: int in range(_over_figures - 1, -1, -1):
 		pieces[i].add_tips(tips)
 
 
@@ -371,9 +374,8 @@ func _seat_bench() -> void:
 			move_child(names[seat], -1)
 		for seat: int in SEATS:
 			move_child(figure_boxes[seat], -1)
-		move_child(pets, -1)
-		move_child(tales, -1)
-		move_child(talk, -1)
+		for i: int in range(_over_figures, pieces.size()):
+			move_child(pieces[i], -1)
 		for arrow: UiButton in pan_arrows:
 			move_child(arrow, -1)
 		_place_all()
