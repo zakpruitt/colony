@@ -16,27 +16,11 @@ var _away_settings: String = save_path("away", "settings")
 # --- Situations ----------------------------------------------------------------
 
 
-## Raises [param hero] to [param level] with its talent points spent, and its paragon points
-## unless [param keep_paragon].
-func _level(hero: Hero, level: int, keep_paragon: bool = false) -> void:
-	hero.gain_xp(Hero.xp_for_level(level) - hero.xp)
-	_spend_talents(hero)
-	var quickness: TrainingDef.Stat = TrainingDef.Stat.QUICKNESS
-	if not keep_paragon:
-		hero.paragon.set_rank(quickness, hero.paragon.rank(quickness) + hero.paragon.points())
-	hero.health = hero.max_health()
-
-
 ## Puts the party on [param depth] with [param deepest] and [param stable], auto-push on, and lets
 ## any goal finished by the jump have its moment and go.
 func _situation(main: Main, depth: int, deepest: int, stable: int) -> void:
-	var e: Expedition = main.simulation.expedition
-	e.depth = depth
-	e.x = main.simulation.labyrinth.level(depth).chambers[0].rect.position.x
-	e.deepest_depth = deepest
-	e.last_stable_depth = stable
-	e.target_depth = depth
-	e.auto_push = true
+	put_on_stage(main.simulation, depth, deepest, stable)
+	main.simulation.expedition.auto_push = true
 	main.hud.advance(STEP)
 	main.hud.advance(STEP)
 	main.hud.advance(Goals.CELEBRATE_SECONDS + 0.1)
@@ -45,7 +29,7 @@ func _situation(main: Main, depth: int, deepest: int, stable: int) -> void:
 ## Leaves [param main] with three goals: Reach Mossy Hollow 2, Train a hero, Buy an upgrade.
 func _gold_situation(main: Main) -> void:
 	for hero: Hero in main.simulation.party.heroes:
-		_level(hero, GOAL_LEVEL, true)
+		raise_spent(hero, GOAL_LEVEL, true)
 	HudFixture.master_skills(main.simulation)  # or a skill's next rank is a goal too
 	main.simulation.party.gold = RICH
 	_situation(main, 1, 1, 1)
@@ -105,21 +89,6 @@ func _is_over(layer: CanvasLayer, top: CanvasItem, below: CanvasItem) -> bool:
 	if _z_of(top) != _z_of(below):
 		return _z_of(top) > _z_of(below)
 	return order.find(top) > order.find(below)
-
-
-## A control over the whole world that records every press reaching it, in world pixels.
-func _probe(main: Main, heard: Array[Vector2]) -> Control:
-	var probe := Control.new()
-	probe.size = HudFrame.SCREEN
-	probe.mouse_filter = Control.MOUSE_FILTER_STOP
-	probe.gui_input.connect(
-		func(event: InputEvent) -> void:
-			var button_press: InputEventMouseButton = event as InputEventMouseButton
-			if button_press != null and button_press.pressed:
-				heard.append(button_press.position)
-	)
-	main.hud.add_child(probe)
-	return probe
 
 
 ## Rests the real mouse on [param at] (UI pixels) and runs the HUD on by [param seconds].

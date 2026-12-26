@@ -40,17 +40,6 @@ func _make_orders(sim: Simulation) -> void:
 	_orders.setup(_sim, null)
 
 
-func _fighting_guardian(sim: Simulation) -> bool:
-	var battle: Battle = sim.expedition.battle
-	if battle == null:
-		return false
-	for monster: Combatant in battle.monsters:
-		var def: MonsterDef = Content.monster(monster.def_id)
-		if def != null and def.guardian:
-			return true
-	return false
-
-
 ## A strong party on [param from] in the middle of the level with [param to] as its target,
 ## auto-push off, under [param order]; stepped until it is [constant INTO_CLIMB] ticks into the
 ## climb toward [param to]. Null if it never starts climbing.
@@ -94,7 +83,7 @@ func _climb_with_switch(from: int, to: int, switch_to: Expedition.GuardianOrder)
 	for i: int in WALK_TICKS:
 		sim.step()
 		sim.drain_events()
-		fought = fought or _fighting_guardian(sim)
+		fought = fought or guardian_fought(sim)
 		if e.state != Expedition.State.CLIMBING:
 			stood_on_guardian_level = stood_on_guardian_level or e.depth == GUARDIAN_DEPTH
 			if arrived.is_empty():

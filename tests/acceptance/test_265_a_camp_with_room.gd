@@ -27,17 +27,7 @@ const RECORD_SIZE: Vector2 = Vector2(792, 149)
 func _wide_camp(reach: float = WIDE_REACH) -> Main:
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
-	var gold: int = sim.party.gold
-	for class_id: StringName in TWO:
-		sim.party.artifacts.append(class_id)
-		var def: HeroClassDef = Content.hero_class(class_id)
-		sim.party.gold = def.recruit_gold
-		if def.recruit_resource != &"":
-			sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)
-		sim.roster.recruit(class_id)
-		sim.step()
-	sim.drain_events()
-	sim.party.gold = gold
+	bring_to_camp(sim, TWO)
 	assert_eq(sim.party.bench.size(), TWO.size(), "setup: the bench recruited")
 	sim.expedition.travel.open[EMBER_DEEP] = true
 	sim.works.restore_workshop(KILN, 3, 0, 0, 0)

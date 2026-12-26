@@ -40,22 +40,17 @@ func _tick() -> void:
 
 ## Puts the expedition by hand on [param depth], deepest [param deepest], last stable depth
 ## [param stable], target [param target], auto-push [param push], then steps once.
-func _situation(depth: int, deepest: int, stable: int, target: int, push: bool) -> void:
-	var e: Expedition = _sim.expedition
+func _stand_on(depth: int, deepest: int, stable: int, target: int, push: bool) -> void:
 	raise_party(_sim, STRONG_LEVEL)
-	e.depth = depth
-	e.x = _sim.labyrinth.level(depth).chambers[0].rect.position.x
-	e.deepest_depth = deepest
-	e.last_stable_depth = stable
-	e.target_depth = target
-	e.auto_push = push
+	put_on_stage(_sim, depth, deepest, stable, target)
+	_sim.expedition.auto_push = push
 	_tick()
 
 
 ## Puts the party on the guardian's depth, the deepest yet, under the Hold order with a target
 ## below it: it holds at the guardian.
 func _holding() -> void:
-	_situation(GUARDIAN_DEPTH, GUARDIAN_DEPTH, GUARDIAN_DEPTH - 1, GUARDIAN_DEPTH + 1, true)
+	_stand_on(GUARDIAN_DEPTH, GUARDIAN_DEPTH, GUARDIAN_DEPTH - 1, GUARDIAN_DEPTH + 1, true)
 	_sim.expedition.guardian_order = Expedition.GuardianOrder.HOLD
 	_hud.advance(STEP)
 	# A depth goal finished by the jump has its moment and goes.
@@ -171,7 +166,7 @@ func test_r2_stable_note() -> void:
 	assert_ne(e.depth, e.target_depth, "heading down")
 	assert_eq(_hud.stable_text(), "Stable", "a stable depth, no then line")
 	assert_false(_hud.countdown.bar.visible, "no bar")
-	_situation(2, 2, 1, 4, true)
+	_stand_on(2, 2, 1, 4, true)
 	assert_eq(_hud.stable_text(), "Stable in %s" % _clock(e.seconds_to_stable()), "not yet stable")
 	assert_true(_hud.countdown.bar.visible, "with its bar")
 

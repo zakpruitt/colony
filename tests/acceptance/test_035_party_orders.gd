@@ -99,17 +99,6 @@ func _in_guardian_chamber(sim: Simulation, depth: int) -> bool:
 	return floori(e.x) >= shaft.rect.position.x and floori(e.x) < shaft.rect.end.x
 
 
-func _fighting_guardian(sim: Simulation) -> bool:
-	var battle: Battle = sim.expedition.battle
-	if battle == null:
-		return false
-	for monster: Combatant in battle.monsters:
-		var def: MonsterDef = Content.monster(monster.def_id)
-		if def != null and def.guardian:
-			return true
-	return false
-
-
 ## The party fights a chamber on stage 1 at [param pace], every hero at [param share] of its health
 ## and nobody hurt or healed in the fight; true if it rests afterwards.
 func _rests_after_fight_at(pace: Expedition.Pace, share: float) -> bool:
@@ -177,9 +166,9 @@ func test_r2_guardians() -> void:
 		holding_seen = holding_seen or e.is_holding()
 		if e.facing != facing and absf(e.x - mouth) < EPSILON:
 			turned_at_mouth = true
-		assert_false(_fighting_guardian(sim), "no battle with a living guardian under Hold")
+		assert_false(guardian_fought(sim), "no battle with a living guardian under Hold")
 		assert_false(_in_guardian_chamber(sim, GUARDIAN_DEPTH), "never in its chamber")
-		if _fighting_guardian(sim) or _in_guardian_chamber(sim, GUARDIAN_DEPTH):
+		if guardian_fought(sim) or _in_guardian_chamber(sim, GUARDIAN_DEPTH):
 			return
 	assert_eq(e.depth, GUARDIAN_DEPTH, "it keeps hunting on the guardian's level")
 	assert_true(turned_at_mouth, "it turns back at the chamber's mouth")
@@ -198,7 +187,7 @@ func test_r2_guardians() -> void:
 		sim.drain_events()
 		if e.facing != facing and absf(e.x - mouth) < EPSILON:
 			turned_again = true
-		if _fighting_guardian(sim):
+		if guardian_fought(sim):
 			met = true
 			break
 	assert_true(met, "Challenge sends it in")
@@ -378,7 +367,7 @@ func test_r6_they_do_what_they_say() -> void:
 			held.step()
 			deepest = maxi(deepest, held.expedition.depth)
 			for event: SimEvent in held.drain_events():
-				if event.kind == SimEvent.Kind.ENCOUNTER_STARTED and _fighting_guardian(held):
+				if event.kind == SimEvent.Kind.ENCOUNTER_STARTED and guardian_fought(held):
 					guardian_fights += 1
 				if i < HOUR_TICKS - 6000 or held.expedition.depth != GUARDIAN_DEPTH:
 					continue

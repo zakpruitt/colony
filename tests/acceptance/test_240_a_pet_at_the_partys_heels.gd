@@ -8,25 +8,6 @@ const SHOT_KINDS: Array[StringName] = [&"pet_glob", &"pet_mote", &"pet_spark"]
 ## The most a pet's help plays, in seconds.
 const HELP_SECONDS: float = 0.6
 
-## What a test found wrong, a line each: asserted empty at its end, so a fault in every frame is
-## told once.
-var _wrong: PackedStringArray = []
-
-
-func before_each() -> void:
-	super()
-	_wrong = []
-
-
-func _note_fault(problem: String) -> void:
-	if _wrong.size() < 6:
-		_wrong.append(problem)
-
-
-func _assert_no_faults(what: String) -> void:
-	assert_eq(_wrong.size(), 0, "%s:\n%s" % [what, "\n".join(_wrong)])
-	_wrong = []
-
 
 ## [param sim] with pet [param id] found and going down, applied.
 static func _with_pet(sim: Simulation, id: StringName) -> Simulation:
@@ -117,7 +98,7 @@ func test_r1_three_sheets() -> void:
 				var dot := Rect2i(within, Vector2i.ONE)
 				box = dot if box.size == Vector2i.ZERO else box.merge(dot)
 				if not allowed.any(func(c: Color) -> bool: return c.is_equal_approx(pixel)):
-					_note_fault("%s: %s is not black or its colour" % [id, pixel.to_html()])
+					_wrong.append("%s: %s is not black or its colour" % [id, pixel.to_html()])
 				lit[pixel] = lit.get(pixel, 0) + 1
 		assert_gte(lit.size(), 3, "%s: black and its colour, with its hot or dim" % id)
 		assert_gte(box.size.x, 6, "%s is wide enough to read at 1x" % id)
@@ -131,7 +112,7 @@ func test_r1_three_sheets() -> void:
 			var theirs: PackedColorArray = CombatEffects.sheet_colors(drops_texture)
 			assert_false(theirs.has(own), "%s's colour is not %s's" % [id, monster])
 			assert_ne(drops.size, sheet.size, "%s is not drawn as %s" % [id, monster])
-	_assert_no_faults("every pet is black and one colour")
+	_nothing_wrong("every pet is black and one colour")
 	var stray: PetDef = Content.pet(&"gloop").duplicate()
 	stray.id = &"no_sheet_pet"
 	var problems: String = " ".join(stray.validate())
@@ -162,7 +143,7 @@ func test_r2_it_follows() -> void:
 		var pet: Vector2 = _pet_figure().position
 		var last: Vector2 = _last_hero().position
 		if not _in_the_open(pet):
-			_note_fault("the pet in the earth at %s" % pet)
+			_wrong.append("the pet in the earth at %s" % pet)
 		if pet != _world.pet.place():
 			trailing += 1
 		lowest_hop = minf(lowest_hop, _pet_figure().lifted.y)
@@ -178,7 +159,7 @@ func test_r2_it_follows() -> void:
 			behind += 1
 		if e.x >= ladder.y + 6.0:
 			break
-	_assert_no_faults("the pet keeps to the open")
+	_nothing_wrong("the pet keeps to the open")
 	assert_gt(steady, 50, "the pet walked a while on the last hero's floor")
 	assert_gt(behind, steady * 0.8, "behind the last hero, within two tiles")
 	assert_gt(between_floors, 10, "it took the ladder after the heroes")
@@ -425,7 +406,7 @@ func _whole_fight(id: StringName) -> void:
 		assert_eq(healing, own_healing, "%s: hero %d healed its own" % [id, hero.id])
 	assert_push_error_count(0, "%s: nothing logged as an error" % id)
 	assert_engine_error_count(0, "%s: no engine error" % id)
-	_assert_no_faults("%s: its numbers and marks" % id)
+	_nothing_wrong("%s: its numbers and marks" % id)
 
 
 ## Whether what pet [param id] did in [param event] shows, the frame it is heard: Wick's heal and
@@ -442,7 +423,7 @@ func _marked(id: StringName, event: SimEvent) -> int:
 		for text: FxText in _fx.texts():
 			if text.over_id == event.target_id and text.kind == kind:
 				return 1
-		_note_fault("%s: no %s number over %d" % [id, kind, event.target_id])
+		_wrong.append("%s: no %s number over %d" % [id, kind, event.target_id])
 		return 0
 	if id == &"gloop" and event.kind == SimEvent.Kind.STATUS_BEGAN:
 		# Marks are drawn on a monster in sight; this headless world leaves the fight's far end
@@ -454,7 +435,7 @@ func _marked(id: StringName, event: SimEvent) -> int:
 		marks.advance(0.0)
 		if marks.shown(event.target_id).has(AbilityEffect.Status.SLOWED):
 			return 1
-		_note_fault("gloop: no slow mark on %d" % event.target_id)
+		_wrong.append("gloop: no slow mark on %d" % event.target_id)
 		return 0
 	return -1
 

@@ -283,8 +283,8 @@ func _guardian_fight(full: bool) -> void:
 				if played in [&"leap", &"dash"] and guardian_sprite != null:
 					leaps += 1
 					if guardian_pixels.is_empty():
-						guardian_pixels = _drawn(guardian_sprite, false)
-					if _shares(_drawn(sprite, true), guardian_pixels):
+						guardian_pixels = Pictures.covered_by(guardian_sprite, _world)
+					if _shares(Pictures.covered_by(sprite, _world, &"weapon"), guardian_pixels):
 						problems.append(
 							"frame %d: hero %d's %s lands on the guardian" % [frames, id, played]
 						)
@@ -323,8 +323,8 @@ func _guardian_fight(full: bool) -> void:
 					problems.append("frame %d: hero %d %.1f px from its place" % [frames, id, gap])
 				if guardian_sprite != null:
 					if guardian_pixels.is_empty():
-						guardian_pixels = _drawn(guardian_sprite, false)
-					if _shares(_drawn(sprite, false), guardian_pixels):
+						guardian_pixels = Pictures.covered_by(guardian_sprite, _world)
+					if _shares(Pictures.covered_by(sprite, _world), guardian_pixels):
 						problems.append("frame %d: hero %d ends on the guardian" % [frames, id])
 			moving[id] = now
 	assert_gt(frames, 120, "%s: a fight of some length" % label)

@@ -663,18 +663,9 @@ func test_r6_idle_draws_nothing() -> void:
 
 func test_r7_both_rooms() -> void:
 	for room: Vector2i in ROOMS:
-		var main: Main = _main(room)
+		var main: Main = _fullest(room)
 		var hud: Hud = main.hud
-		var sim: Simulation = main.simulation
 		var what: String = "%s" % room
-		sim.party.gold = 9_900_000
-		hud.advance(STEP)
-		main.effects.coin_collected.emit(9_900_000)
-		for id: StringName in Content.resource_ids():
-			sim.party.set_resource(id, 99_900)
-		hud.purse.catch_up()
-		assert_true(_guardian_fight(main), "%s: a guardian fight" % what)
-		hud.advance(STEP)
 		hud.fit_frame(room)
 		var place: Rect2 = hud.place_panel.get_global_rect()
 		var boss: Rect2 = hud.boss_bar.get_global_rect()

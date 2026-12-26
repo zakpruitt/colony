@@ -160,3 +160,48 @@ func _rest_on(main: Main, control: Control) -> String:
 	assert_eq(tip.shown_text(), "", "%s: nothing before its rest" % control.name)
 	main.hud.advance(0.25)
 	return tip.shown_text()
+
+
+## A control over the whole world that records every press reaching it, in world pixels.
+func _probe(main: Main, heard: Array[Vector2]) -> Control:
+	var probe := Control.new()
+	probe.size = HudFrame.SCREEN
+	probe.mouse_filter = Control.MOUSE_FILTER_STOP
+	probe.gui_input.connect(
+		func(event: InputEvent) -> void:
+			var button_press: InputEventMouseButton = event as InputEventMouseButton
+			if button_press != null and button_press.pressed:
+				heard.append(button_press.position)
+	)
+	main.hud.add_child(probe)
+	return probe
+
+
+## The main scene in [param room] with the frame at its fullest: 9.9M gold and 99.9k of every
+## resource, counted up in the purse, and a guardian's fight.
+func _fullest(room: Vector2i) -> Main:
+	var main: Main = _main(room)
+	main.simulation.party.gold = 9_900_000
+	main.hud.advance(STEP)
+	main.effects.coin_collected.emit(9_900_000)
+	for id: StringName in Content.resource_ids():
+		main.simulation.party.set_resource(id, 99_900)
+	main.hud.purse.catch_up()
+	assert_true(_guardian_fight(main), "%s: a guardian fight" % room)
+	main.hud.advance(STEP)
+	return main
+
+
+## The main scene shown again after half a minute of a level 6 party's fights and pushing on that no
+## frame showed: the frame catches up on all of it at once.
+func _caught_up() -> Main:
+	var main: Main = _main()
+	raise_party(main.simulation, 6)
+	main.simulation.set_auto_push(true)
+	assert_not_null(_into_fight(main), "a fight")
+	for i: int in 300:
+		main.simulation.step()
+	main.world.sync(STEP)
+	main.effects.advance(STEP)
+	main.hud.advance(STEP)
+	return main

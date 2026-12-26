@@ -1,38 +1,8 @@
-extends HudFixture
+extends StillFightFixture
 ## Spec 291: what a cast, a blow and the weakest ability of each class show.
 ##
 ## One hero uses one ability against five monsters that stand still and cannot die; what its
 ## drawer and the shared contact layer draw is read pixel by pixel, by place.
-
-const Sparks = preload("res://game/effects/cast_sparks.gd")
-const TICK: float = 0.1
-
-var _hero: Hero
-var _drawer: ClassDrawer
-var _sparks: Sparks
-var _battle: Battle
-var _user: Combatant
-var _aim: Combatant
-## Tiles between the hero and what it aims at.
-var _apart: float = 1.6
-## Game seconds played into the tick under way.
-var _into: float = 0.0
-
-
-func before_each() -> void:
-	super()
-	_sim = Simulation.new(175)
-	_build_world()
-	_frame(0)
-	var five: Callable = func() -> bool:
-		return _fighting() and _sim.expedition.battle.monsters.size() >= 5
-	assert_true(step_until(_sim, five, 20000))
-	_frame(0)
-	_frame(1)
-	_sparks = _world.class_drawers._sparks
-	_into = 0.0
-	_apart = 1.6
-
 
 # --- Staging -------------------------------------------------------------------
 
@@ -40,109 +10,20 @@ func before_each() -> void:
 ## [param class_id]'s hero winds up [param skill] at a monster that flies or not, by
 ## [param flying]. Returns the ability.
 func _wind_up(class_id: StringName, skill: StringName, flying: bool = false) -> AbilityDef:
-	_hero = stand_in(_sim.party, class_id, MAGE_PLACE)
-	var nodes: Array[StringName] = []
-	if skill != _hero.def().abilities[0]:
-		nodes.append(skill)
-	_hero.set_talents(nodes)
-	_drawer = _world.class_drawers.drawer(class_id)
-	_drawer.recording = true
-	_sparks.clear()
-	_sparks.recording = true
-	_drawer.rng().seed = 41
-	var heroes: Array[Combatant] = []
-	for hero: Hero in _sim.party.heroes:
-		heroes.append(hero.combatant())
-	var monsters: Array[Combatant] = []
-	for enemy: Combatant in _sim.expedition.battle.monsters:
-		monsters.append(Combatant.from_monster(Content.monster(enemy.def_id), 1, enemy.id))
-	var centre: float = _sim.expedition.chamber().rect.get_center().x
-	_battle = Battle.new(heroes, monsters, centre - 5, centre + 5, true, SimRng.new(12))
-	_sim.expedition.battle = _battle
-	var row: int = 1
-	_aim = null
-	for fighter: Combatant in _battle.fighters():
-		fighter.abilities = []
-		fighter.move_speed = 0.0
-		fighter.max_health = 100000
-		fighter.health = 40000
-		fighter.ready_tick = 10000
-		if fighter.team == Combatant.Team.MONSTERS:
-			var floats: bool = SpriteBounds.hover(_world.character(fighter.id)) > 0.0
-			if _aim == null and floats == flying:
-				_aim = fighter
-				fighter.x = centre
-			else:
-				fighter.x = centre + 1.2 + row * 0.9
-				row += 1
-		else:
-			fighter.x = centre - _apart if fighter.id == _hero.id else centre - 4.9
-		_world.character(fighter.id).position = Vector2(fighter.x * World.TILE, _drawer.floor_row())
-	assert_not_null(_aim, "a monster to aim at")
-	_user = _battle.combatant(_hero.id)
-	_broadcast(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, _sim.tick))
+	_face_off(class_id, skill, flying)
 	var ability: AbilityDef = _held_skill(skill)
 	var wind := SimEvent.new(SimEvent.Kind.ABILITY_STARTED, _sim.tick, _user.id, _aim.id)
 	wind.ability_id = skill
 	wind.amount = Combatant.seconds_to_ticks(ability.windup)
-	_broadcast(wind)
+	_tell_drawers(wind)
 	return ability
 
 
-## The ability just wound up is used, and what it does at once is heard.
-func _let_go(ability: AbilityDef) -> void:
-	_world.class_drawers.advance(ability.windup * 0.99 / GamePace.RATE, false)
-	assert_true(BattleAbilities.use(_battle, _user, _held_skill(ability.id), _aim))
-	for event: SimEvent in _battle.drain_events():
-		event.tick = _sim.tick
-		_broadcast(event)
-
-
+## The same, and at the wind-up's end the ability used.
 func _cast_at(class_id: StringName, skill: StringName, flying: bool = false) -> void:
-	_let_go(_wind_up(class_id, skill, flying))
-
-
-func _held_skill(skill: StringName) -> AbilityDef:
-	for choice: AbilityDef in _hero.combatant().abilities:
-		if choice.id == skill:
-			return choice
-	return null
-
-
-func _broadcast(event: SimEvent) -> void:
-	_drawer._on_sim_event(event)
-	_fx.ability_effects.credit.observe(event)
-	_world.class_drawers._on_sim_event(event)
-
-
-## Plays [param seconds] of the game, the drawers following a hundredth at a time.
-func _play_on(seconds: float) -> void:
-	for step: int in roundi(seconds * 100.0):
-		_into += 0.01
-		if _into >= TICK - 0.001:
-			_into = 0.0
-			_sim.step()
-			for event: SimEvent in _sim.drain_events():
-				_broadcast(event)
-		_world.class_drawers.advance(0.01 / GamePace.RATE, false)
-
-
-## Plays on until [param done] holds, 4 s at most.
-func _play_till(done: Callable) -> void:
-	for step: int in 400:
-		if done.call():
-			return
-		_play_on(0.01)
-	fail_test("it never came")
-
-
-## What [param canvas] draws now, its loose sparks apart.
-func _picture(canvas: DrawerCanvas) -> Dictionary[Vector2i, Color]:
-	_drawer._fly_sparks(INF)
-	canvas.queue_redraw()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	return canvas.recorded.duplicate()
+	var ability: AbilityDef = _wind_up(class_id, skill, flying)
+	_world.class_drawers.advance(ability.windup * 0.99 / GamePace.RATE, false)
+	_use_now(skill)
 
 
 ## How many pixels of [param drawn] in [param box] are one of [param colours] (any, if empty; the
@@ -215,10 +96,10 @@ func test_r1_a_cast_is_seen_coming() -> void:
 	assert_gt(far[&"skyfall"], far[&"judgment"], "a heavy one starts further out")
 	_wind_up(&"knight", &"skyfall")
 	assert_eq(_sparks.gathers.size(), 1)
-	_broadcast(SimEvent.new(SimEvent.Kind.DIED, _sim.tick, _hero.id))
+	_tell_drawers(SimEvent.new(SimEvent.Kind.DIED, _sim.tick, _hero.id))
 	assert_true(_sparks.gathers.is_empty(), "lost with its caster")
 	_wind_up(&"knight", &"skyfall")
-	_broadcast(SimEvent.new(SimEvent.Kind.ENCOUNTER_ENDED, _sim.tick))
+	_tell_drawers(SimEvent.new(SimEvent.Kind.ENCOUNTER_ENDED, _sim.tick))
 	assert_true(_sparks.gathers.is_empty(), "and with the fight")
 
 

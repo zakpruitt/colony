@@ -492,7 +492,7 @@ func _note_labels(root: Node, node: Node) -> void:
 					(
 						"  %s '%s' %s %s %s"
 						% [
-							_path_of(root, label),
+							path_under(root, label),
 							label.text,
 							_colour(label).to_html(),
 							_rect_text(label.get_rect()),
@@ -502,20 +502,6 @@ func _note_labels(root: Node, node: Node) -> void:
 				)
 			)
 		_note_labels(root, child)
-
-
-## [param node]'s path from [param root], a node named by the engine by its class and place
-## among its siblings instead.
-static func _path_of(root: Node, node: Node) -> String:
-	var parts: PackedStringArray = []
-	var at: Node = node
-	while at != root and at != null:
-		var named: String = String(at.name)
-		if named.begins_with("@"):
-			named = "%s#%d" % [at.get_class(), at.get_index()]
-		parts.insert(0, named)
-		at = at.get_parent()
-	return "/".join(parts)
 
 
 ## A rectangle to a tenth of a pixel.

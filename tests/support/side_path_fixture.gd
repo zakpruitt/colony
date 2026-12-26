@@ -29,18 +29,6 @@ const ABLE_LEVEL: int = 6
 const GATE_STAGES: int = 5
 const GATE_SEEDS: int = 40
 
-var _wrong: Array[String] = []
-
-
-func before_each() -> void:
-	super()
-	_wrong = []
-
-
-func _nothing_wrong(what: String) -> void:
-	assert_eq(_wrong.size(), 0, "%s:\n%s" % [what, "\n".join(_wrong.slice(0, 12))])
-	_wrong = []
-
 
 func _is_tunnel(path: SidePath) -> bool:
 	return path.tunnel.has_area()
@@ -314,36 +302,12 @@ func _check_earth(level: LabyrinthLevel, where: String) -> void:
 
 
 ## A flat simulation whose able party stands a step outside a room holding [param quest] on its
-## first visit, walking in; in [param area] when one is given (arrived there first).
+## first visit, walking in; in [param area] when one is given ([method QuestBrink.before]).
 func _party_short_of(quest: StringName, area: StringName = &"") -> Simulation:
-	for seed_value: int in range(1, 1000):
-		var sim := Simulation.new(seed_value)
-		var e: Expedition = sim.expedition
-		if area != &"":
-			e.travel.open[area] = true
-			sim.set_destination(area, 1)
-			for i: int in 400:
-				sim.step()
-				if e.area == area and e.state != Expedition.State.JOURNEYING:
-					break
-			sim.drain_events()
-			if e.place != area:
-				continue
-		for depth: int in range(1, 4):
-			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				if e.chambers.quest_in(depth, room.index) != quest:
-					continue
-				sim.set_auto_push(false)
-				e.depth = depth
-				e.target_depth = depth
-				e.deepest_depth = depth
-				e.x = room.rect.position.x - 0.1
-				e.facing = 1
-				raise_party(sim, QUEST_LEVEL)
-				_make_able(sim, Content.quest(quest).microskill)
-				return sim
-	fail_test("no seed has a %s on stages 1 to 3" % quest)
-	return null
+	var sim: Simulation = QuestBrink.before(quest, QUEST_LEVEL, area)
+	if sim != null:
+		_make_able(sim, Content.quest(quest).microskill)
+	return sim
 
 
 ## Plays [param seconds] of frames.

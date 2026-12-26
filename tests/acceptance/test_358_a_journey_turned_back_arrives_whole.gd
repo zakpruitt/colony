@@ -182,25 +182,16 @@ func _rest_again(along: float, late: int = 0) -> void:
 			_sim.step()
 	assert_ne(_sim.expedition.state, Expedition.State.RESTING, "setup: the first rest ends")
 	_sim.expedition._place(_sim.expedition.x + along)
-	_start_rest()
+	_begin_rest(0.25)
 	for i: int in late:
 		_sim.step()
-
-
-## The party, hurt, begins to rest where it stands, and the next frame is told so.
-func _start_rest() -> void:
-	for hero: Hero in _sim.party.heroes:
-		hero.health = maxi(1, hero.max_health() / 4)
-	_sim.expedition._start_rest()
-	_sim.step()
-	assert_eq(_sim.expedition.state, Expedition.State.RESTING, "setup: the party rests")
 
 
 ## A camp set up and burning.
 func _camped() -> void:
 	_show(winding_simulation())
 	_play_frame()
-	_start_rest()
+	_begin_rest(0.25)
 	for i: int in 60:
 		_play_frame(false)
 	assert_eq(_world.camp.setup_share(), 1.0, "setup: the first camp stands")

@@ -79,29 +79,12 @@
       "tests/support/ability_kit_fixture.gd"
     ]
   },
-  "_hero_def": {
-    "reason": "the ability kit's hero has fewer fields set than the combat tests' one, which its tests rely on",
-    "scripts": [
-      "tests/acceptance/test_004_combat_core.gd",
-      "tests/acceptance/test_015_standing_room.gd",
-      "tests/support/ability_kit_fixture.gd"
-    ]
-  },
   "_ids": {
     "reason": "ids of different things: fighters' ids, fighters' def ids, abilities' ids",
     "scripts": [
       "tests/acceptance/test_005_expedition_loop.gd",
       "tests/acceptance/test_020_guardians.gd",
       "tests/acceptance/test_051_talent_trees_and_paragon.gd"
-    ]
-  },
-  "_level": {
-    "reason": "three ways to level a hero (with or without paragon spent) and one that returns a labyrinth level",
-    "scripts": [
-      "tests/support/frame_news_fixture.gd",
-      "tests/acceptance/test_005_expedition_loop.gd",
-      "tests/acceptance/test_037_goals.gd",
-      "tests/acceptance/test_042_goals_you_can_click.gd"
     ]
   },
   "_monster": {
@@ -136,18 +119,6 @@
       "tests/acceptance/test_063_pictures_and_the_moment.gd",
       "tests/acceptance/test_068_a_button_bar_that_says_what_it_opens.gd",
       "tests/acceptance/test_074_one_list_of_windows_and_keys.gd"
-    ]
-  },
-  "_situation": {
-    "reason": "each spec puts the expedition in the situation its tests need: different arguments and what it advances",
-    "scripts": [
-      "tests/support/frame_news_fixture.gd",
-      "tests/acceptance/test_033_depth_ladder.gd",
-      "tests/acceptance/test_037_goals.gd",
-      "tests/acceptance/test_039_the_countdown.gd",
-      "tests/acceptance/test_042_goals_you_can_click.gd",
-      "tests/acceptance/test_043_a_ladder_that_warns.gd",
-      "tests/acceptance/test_047_a_ladder_that_points_true.gd"
     ]
   },
   "_start": {

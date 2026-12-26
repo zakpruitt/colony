@@ -22,15 +22,7 @@ func _camp_ranked(room: Vector2i, rank: int = 0, bench: Array[StringName] = []) 
 	var main: Main = _main(room)
 	var sim: Simulation = main.simulation
 	_set_all(sim, rank)
-	for class_id: StringName in bench:
-		sim.party.artifacts.append(class_id)
-		var def: HeroClassDef = Content.hero_class(class_id)
-		sim.party.gold = def.recruit_gold
-		if def.recruit_resource != &"":
-			sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)
-		sim.roster.recruit(class_id)
-		sim.step()
-	sim.drain_events()
+	bring_to_camp(sim, bench)
 	sim.party.gold = 0
 	main.ui.windows.open_window(ShopWindow.ID)
 	_frame(main, 0)

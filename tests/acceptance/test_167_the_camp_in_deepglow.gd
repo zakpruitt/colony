@@ -5,27 +5,8 @@ extends PlayFixture
 const CAMPFIRE: String = "res://assets/sprites/ambience/campfire.png"
 
 
-## The party, hurt, starts to rest where it stands; the next frame hears it.
-func _begin_rest() -> void:
-	for hero: Hero in _sim.party.heroes:
-		hero.health = maxi(1, hero.max_health() / 2)
-	_sim.expedition._start_rest()
-	_sim.step()
-
-
-## Every hero is whole: the rest ends on the next tick.
-func _end_rest() -> void:
-	for hero: Hero in _sim.party.heroes:
-		hero.health = hero.max_health()
-	assert_true(_play_until(SimEvent.Kind.REST_ENDED, 20), "the rest ends")
-
-
-func _camp() -> CampView:
-	return _world.camp
-
-
 func _tent() -> Sprite2D:
-	return _camp().get_node("Tent") as Sprite2D
+	return _world.camp.get_node("Tent") as Sprite2D
 
 
 ## How many rows of the tent are shown: 0 when it is hidden.
@@ -90,7 +71,7 @@ func test_r1_a_tent_goes_up_and_comes_down() -> void:
 	assert_eq(rows[-1], full, "whole once set up")
 
 	# Where it stands.
-	var fire: Vector2 = _camp().fire_feet()
+	var fire: Vector2 = _world.camp.fire_feet()
 	var rect: Rect2 = _tent_rect()
 	assert_eq(rect.end.y, fire.y, "on the floor line")
 	var here: LabyrinthChamber = _sim.expedition.chamber()
@@ -105,15 +86,15 @@ func test_r1_a_tent_goes_up_and_comes_down() -> void:
 		else:
 			assert_gte(rect.position.x, fire.x, "away from the nearer, left wall")
 	for hero: Hero in _sim.party.heroes:
-		var feet: float = _camp().goal_for(hero.id, _world.character(hero.id).position).x
+		var feet: float = _world.camp.goal_for(hero.id, _world.character(hero.id).position).x
 		assert_false(
 			feet > rect.position.x and feet < rect.end.x, "hero %d not in front of it" % hero.id
 		)
-	var logs: CanvasItem = _camp().get_node("Logs")
+	var logs: CanvasItem = _world.camp.get_node("Logs")
 	assert_true(
 		_tent().show_behind_parent or _tent().get_index() < logs.get_index(), "behind the fire"
 	)
-	assert_lt(_camp().z_index + _tent().z_index, World.DEEPGLOW_Z, "under the heroes")
+	assert_lt(_world.camp.z_index + _tent().z_index, World.DEEPGLOW_Z, "under the heroes")
 
 	# Packing.
 	_end_rest()
@@ -148,7 +129,7 @@ func test_r1_a_tent_goes_up_and_comes_down() -> void:
 			for f: int in 40:
 				_play_frame()
 			if _sim.expedition.state == Expedition.State.RESTING:
-				var at: Vector2 = _camp().fire_feet()
+				var at: Vector2 = _world.camp.fire_feet()
 				var tent: Rect2 = _tent_rect()
 				var what: String = "room %d, fire at %d" % [room.index, roundi(at.x)]
 				assert_between(tent.position.x, walls.x, walls.y - tent.size.x, what + ": inside")
@@ -176,7 +157,7 @@ func _pack_away() -> void:
 func _gold_drawn() -> Dictionary[Vector2i, Color]:
 	var gold: Dictionary[Vector2i, Color] = {}
 	var ok: Array[Color] = [Deepglow.colour(&"gold"), Deepglow.colour(&"gold_hot")]
-	var drawn: Dictionary[Vector2i, Color] = _camp().pennant_pixels()
+	var drawn: Dictionary[Vector2i, Color] = _world.camp.pennant_pixels()
 	for at: Vector2i in drawn:
 		var colour: Color = drawn[at]
 		if ok.has(colour):
@@ -196,7 +177,7 @@ func test_r2_a_gold_pennant() -> void:
 	var first: Dictionary[Vector2i, Color] = _gold_drawn()
 	assert_gt(first.size(), 10, "gold drawn while resting")
 	var pole: Array[Vector2i] = []
-	var drawn: Dictionary[Vector2i, Color] = _camp().pennant_pixels()
+	var drawn: Dictionary[Vector2i, Color] = _world.camp.pennant_pixels()
 	for at: Vector2i in drawn:
 		if drawn[at] == Deepglow.colour(&"fill"):
 			pole.append(at)
@@ -253,7 +234,7 @@ func test_r3_ember_fire_and_sparks() -> void:
 		known[spark.get_instance_id()] = true
 	for i: int in roundi(2.0 / STEP):
 		_play_frame()
-		var flame: Sprite2D = _camp().get_node("Flame") as Sprite2D
+		var flame: Sprite2D = _world.camp.get_node("Flame") as Sprite2D
 		seen[flame.texture] = true
 		for spark: FxParticle in _sparks():
 			if not known.has(spark.get_instance_id()):
@@ -262,7 +243,7 @@ func test_r3_ember_fire_and_sparks() -> void:
 				assert_eq(spark.color, Deepglow.colour(&"ember"), "a spark starts ember")
 				assert_eq(spark.size, 1, "a pixel")
 				assert_lt(spark.velocity.y, 0.0, "rising")
-				assert_lte(absf(spark.position.x - _camp().fire_feet().x), 4.0, "from the fire")
+				assert_lte(absf(spark.position.x - _world.camp.fire_feet().x), 4.0, "from the fire")
 				assert_between(spark.life, 0.7, 1.5, "for about a second")
 			elif spark.age > spark.life * 0.75:
 				assert_eq(spark.color, Deepglow.colour(&"ember_hot"), "going to ember_hot")
@@ -301,7 +282,7 @@ func test_r3_ember_fire_and_sparks() -> void:
 		known[spark.get_instance_id()] = true
 	for hero: Hero in _sim.party.heroes:
 		hero.health = hero.max_health()
-	var flame_out: Sprite2D = _camp().get_node("Flame") as Sprite2D
+	var flame_out: Sprite2D = _world.camp.get_node("Flame") as Sprite2D
 	var out_frames: int = 0
 	var after_out: int = 0
 	var ended: bool = false

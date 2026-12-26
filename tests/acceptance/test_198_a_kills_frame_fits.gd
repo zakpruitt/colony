@@ -15,21 +15,6 @@ const MAGE: int = 3
 const SHOWING: int = 6
 const BLOWS: int = 4
 const COMET: StringName = &"comet_fall"
-## A colour for each number a test of the numbers' cost shows over one monster: blows of one
-## colour told together join (spec 205), and these must each be a number of its own.
-const HUES: Array[StringName] = [
-	&"white",
-	&"gold",
-	&"bone",
-	&"soft",
-	&"faint",
-	&"knight",
-	&"mage",
-	&"rogue",
-	&"cleric",
-	&"knight_hot",
-	&"mage_hot"
-]
 ## The listeners of the world's events, by script and method, in the order they hear one, as the
 ## game had them before each said what it hears.
 const ORDER: PackedStringArray = [
@@ -334,16 +319,10 @@ func test_r2_listeners_hear_in_the_order_they_did() -> void:
 func _numbers_showing(main: Main) -> int:
 	var target: int = _alive(main)[0]
 	for i: int in SHOWING:
-		_number_on(main, target, 100 + i, i)
+		number_over(main.effects, target, 100 + i, i)
 		_frame(main, 0, STEP, [&"effects"])
 	assert_eq(main.effects.live_numbers(), SHOWING, "numbers are showing")
 	return target
-
-
-## A number of [param amount] over [param target_id] in [param main]'s fight, in the
-## [param index]th of [constant HUES], as a blow's.
-static func _number_on(main: Main, target_id: int, amount: int, index: int) -> void:
-	main.effects.numbers.show_number(target_id, amount, &"damage", HUES[index], false)
 
 
 func test_r3_the_box_around_a_showing_numbers_path_is_worked_out_once_a_frame() -> void:
@@ -351,7 +330,7 @@ func test_r3_the_box_around_a_showing_numbers_path_is_worked_out_once_a_frame() 
 	var target: int = _numbers_showing(main)
 	var made: int = FxText.bounds_made
 	for i: int in BLOWS:
-		_number_on(main, target, 2000 + i, SHOWING + i)
+		number_over(main.effects, target, 2000 + i, SHOWING + i)
 	# Each placing tried looks at every path showing: four of them, once each, before.
 	# Each blow's number but the last is one more showing for the blows after it.
 	assert_gt(FxText.bounds_made, made, "the boxes around the paths showing were worked out")
@@ -367,7 +346,7 @@ func test_r3_a_numbers_arc_is_worked_out_once_a_placing() -> void:
 	var target: int = _numbers_showing(main)
 	var arcs: int = NumberPlace.arcs_made
 	for i: int in BLOWS:
-		_number_on(main, target, 2000 + i, SHOWING + i)
+		number_over(main.effects, target, 2000 + i, SHOWING + i)
 	assert_gt(NumberPlace.arcs_made, arcs, "the new numbers' arcs were worked out")
 	assert_lte(NumberPlace.arcs_made - arcs, BLOWS, "once a number, its other side turned about")
 

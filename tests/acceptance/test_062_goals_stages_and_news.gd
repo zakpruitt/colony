@@ -571,17 +571,9 @@ func test_r8_nothing_lost() -> void:
 
 
 func test_r9_true_in_a_crowded_frame() -> void:
-	var main: Main = _main(ROOM_SMALL)
+	var main: Main = _caught_up()
 	var hud: Hud = main.hud
 	var sim: Simulation = main.simulation
-	raise_party(main.simulation, 6)
-	sim.set_auto_push(true)
-	assert_not_null(_into_fight(main), "a fight")
-	for i: int in 300:
-		sim.step()
-	main.world.sync(STEP)
-	main.effects.advance(STEP)
-	hud.advance(STEP)
 	var e: Expedition = sim.expedition
 	var shown: Array[String] = []
 	for row: GoalRow in hud.goals_view.rows:

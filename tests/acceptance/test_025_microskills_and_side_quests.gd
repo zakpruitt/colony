@@ -173,23 +173,23 @@ func test_r1_microskills() -> void:
 		var class_id: StringName = row[1]
 		var level: int = row[2]
 		var hero: Hero = _learner_in(party, class_id)
-		_set_level(hero, level - 1)
+		set_level(hero, level - 1)
 		assert_false(hero.has_microskill(id), "not %s at level %d" % [id, level - 1])
 		assert_false(hero.microskills().has(id))
-		_set_level(hero, level)
+		set_level(hero, level)
 		assert_true(hero.has_microskill(id), "%s at level %d" % [id, level])
 		assert_true(hero.microskills().has(id))
-		_set_level(hero, level + 5)
+		set_level(hero, level + 5)
 		assert_true(hero.has_microskill(id), "%s above level %d" % [id, level])
 	party = Party.new()
-	_set_level(party.hero(2), 6)
+	set_level(party.hero(2), 6)
 	assert_eq(party.hero(2).microskills(), [&"lockpicker"] as Array[StringName])
-	_set_level(party.hero(2), 1)
+	set_level(party.hero(2), 1)
 	assert_eq(party.hero(2).microskills(), [] as Array[StringName], "a level-1 rogue has none")
 
 	# Nothing new is saved.
 	var sim := Simulation.new(1)
-	_set_level(sim.party.hero(2), 6)
+	set_level(sim.party.hero(2), 6)
 	var loaded: Simulation = Simulation.from_save(sim.to_save())
 	assert_eq(loaded.party.hero(2).microskills(), sim.party.hero(2).microskills(), "from level")
 
@@ -238,7 +238,7 @@ func _with_and_without(row: Array) -> void:
 	if sim == null:
 		return
 	var worth: Vector2 = _kill_value(_quest_at.x)
-	_set_level(_learner_in(sim.party, learner_class), learner_level)
+	set_level(_learner_in(sim.party, learner_class), learner_level)
 	var gold_before: int = sim.party.gold
 	var xp_before: Dictionary[int, int] = {}
 	for hero: Hero in sim.party.heroes:
@@ -331,9 +331,9 @@ func test_r4_the_party_does_it() -> void:
 	var second := Hero.new(5, Content.hero_class(&"rogue"))
 	party.heroes.insert(0, second)
 	assert_null(party.hero_with_microskill(&"lockpicker"), "nobody yet")
-	_set_level(second, 2)
+	set_level(second, 2)
 	assert_eq(party.hero_with_microskill(&"lockpicker"), second, "the only one")
-	_set_level(party.hero(2), 2)
+	set_level(party.hero(2), 2)
 	assert_eq(party.hero_with_microskill(&"lockpicker"), party.hero(2), "the lowest id")
 	party.hero(2).health = 0
 	assert_eq(party.hero_with_microskill(&"lockpicker"), second, "a dead hero does nothing")
@@ -345,9 +345,9 @@ func test_r4_the_party_does_it() -> void:
 	var c: Chambers = e.chambers
 	var at: Vector2i = _quest_at
 	var front := Hero.new(5, Content.hero_class(&"rogue"))
-	_set_level(front, 2)
+	set_level(front, 2)
 	sim.party.heroes.insert(0, front)
-	_set_level(sim.party.hero(2), 2)
+	set_level(sim.party.hero(2), 2)
 	var def: QuestDef = Content.quest(&"locked_chest")
 	var gold_before: int = sim.party.gold
 	sim.step()
@@ -413,7 +413,7 @@ func test_r5_the_party_passes() -> void:
 	assert_ne(e.state, Expedition.State.WORKING, "a later pass does not stop")
 	assert_gte(e.x, e.chambers.quest_place(at.x, at.y), "(it met the quest)")
 	assert_eq(_of_kind(later, SimEvent.Kind.QUEST_MISSED).size(), 0, "missed once per visit")
-	_set_level(rogue, 2)
+	set_level(rogue, 2)
 	later = _pass_again(sim)
 	assert_eq(_of_kind(later, SimEvent.Kind.QUEST_STARTED).size(), 1, "done on a later pass")
 	assert_eq(e.work.quest(), &"locked_chest", "once the rogue learned lockpicker")
@@ -468,7 +468,7 @@ func test_r6_events() -> void:
 	var sim: Simulation = _before_quest(&"rune_stone")
 	if sim == null:
 		return
-	_set_level(sim.party.hero(3), 4)
+	set_level(sim.party.hero(3), 4)
 	var knight: Hero = sim.party.hero(1)
 	knight.level = 2
 	knight.xp = Hero.xp_for_level(3) - 1
@@ -510,7 +510,7 @@ func test_r6_events() -> void:
 
 	# A locked chest: the gold comes with the usual GOLD_GAINED, from the worker.
 	sim = _before_quest(&"locked_chest")
-	_set_level(sim.party.hero(2), 2)
+	set_level(sim.party.hero(2), 2)
 	sim.step()
 	sim.drain_events()
 	events = _work_out(sim, ticks)

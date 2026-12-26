@@ -49,12 +49,6 @@ func _frame_of(main: Main, hero_id: int) -> HeroFrameView:
 	return null
 
 
-## Raises [param hero] to [param level] with no event.
-func _set_level(hero: Hero, level: int) -> void:
-	hero.gain_xp(Hero.xp_for_level(level) - hero.xp)
-	hero.health = hero.max_health()
-
-
 ## The expedition gives [param hero] the XP to reach [param level], reporting it as a kill would.
 func _earn_level(main: Main, hero: Hero, level: int) -> void:
 	main.simulation.expedition._give_xp(hero, Hero.xp_for_level(level) - hero.xp)
@@ -244,7 +238,7 @@ func test_r3_a_level() -> void:
 	var moment: UiMoment = main.ui.moment
 	var knight: Hero = main.simulation.party.heroes[0]
 	var frame: HeroFrameView = _frame_of(main, knight.id)
-	_set_level(knight, 4)  # level 5 brings no talent point and no microskill
+	raise(knight, 4)  # level 5 brings no talent point and no microskill
 	_frame(main)
 	var rest: Vector2 = frame.level_label.position
 	assert_eq(frame.level_step, 0.0, "nothing before the level")
@@ -293,12 +287,12 @@ func test_r4_a_talent_point() -> void:
 	# Every level from 2 to 24 pays a talent point; one past it pays a paragon point instead.
 	var rogue: Hero = main.simulation.party.heroes[1]
 	var rogue_frame: HeroFrameView = _frame_of(main, rogue.id)
-	_set_level(rogue, AbilityTree.last_paying_level())
+	raise(rogue, AbilityTree.last_paying_level())
 	_frame(main)
 	_earn_level(main, rogue, AbilityTree.last_paying_level() + 1)
 	_frame(main)
 	assert_eq(rogue_frame.tag_pulse, 0.0, "a level without a point pulses nothing")
-	_set_level(knight, 4)
+	raise(knight, 4)
 	_frame(main)
 	_earn_level(main, knight, 5)
 	_frame(main)
@@ -505,7 +499,7 @@ func test_r7_nothing_lost() -> void:
 		func() -> void: ticker.append(main.hud.journal.ticker_text())
 	)
 	# A level and its talent point: the burst is there and silent, the level's own are all there.
-	_set_level(knight, 5)
+	raise(knight, 5)
 	_frame(main)
 	main.sound.drain_started()
 	_earn_level(main, knight, 6)

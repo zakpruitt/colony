@@ -43,7 +43,7 @@ func after_each() -> void:
 static func _fight_guardian(sim: Simulation, lose: bool) -> Array[SimEvent]:
 	var events: Array[SimEvent] = []
 	for i: int in LIMIT_TICKS:
-		var guarded: bool = _guardian_fought(sim)
+		var guarded: bool = guardian_fought(sim)
 		if lose and guarded:
 			for fighter: Combatant in sim.expedition.battle.heroes:
 				fighter.health = 0
@@ -132,7 +132,7 @@ func test_r2_a_beaten_party_is_wary() -> void:
 	for i: int in left:
 		var events: Array[SimEvent] = _step_level_held(sim, 1)
 		if not _of_kind(events, SimEvent.Kind.ENCOUNTER_STARTED).is_empty():
-			fights += 1 if _guardian_fought(sim) else 0
+			fights += 1 if guardian_fought(sim) else 0
 		deepest = maxi(deepest, e.depth)
 	assert_eq(fights, 0, "no fight holds the guardian in ten game minutes")
 	assert_eq(deepest, KING_STAGE, "the party stays on the guardian's stage")
@@ -150,7 +150,7 @@ func test_r2_a_beaten_party_is_wary() -> void:
 	e.target_depth = KING_STAGE + 1
 	e._place(Arrival.column(sim.labyrinth, e.depth))
 	sim.set_target_depth(KING_STAGE - 1)
-	var at_king: Callable = func() -> bool: return _guardian_fought(sim)
+	var at_king: Callable = func() -> bool: return guardian_fought(sim)
 	assert_true(step_until(sim, at_king, LIMIT_TICKS), "meets the guardian on the way up")
 	_fight_guardian(sim, true)
 	assert_true(e.wariness.is_wary(), "wary after losing on the way up")
@@ -164,7 +164,7 @@ func test_r2_a_beaten_party_is_wary() -> void:
 	for i: int in ticks_in(120.0):
 		_step_level_held(sim, 1)
 		highest = mini(highest, e.depth)
-		fights += 1 if _guardian_fought(sim) else 0  # ticks of a fight, here
+		fights += 1 if guardian_fought(sim) else 0  # ticks of a fight, here
 	assert_eq(highest, KING_STAGE + 1, "it stays below the guardian")
 	assert_eq(fights, 0, "and does not fight it")
 

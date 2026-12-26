@@ -17,9 +17,6 @@ const STRONG_LEVEL: int = 40
 const CLOSE_PIXELS: float = 16.0
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
 
-## The opaque pixels of each baked part, by its sheet and region (R3, spec 048 R7).
-var _part_pixels: Dictionary[String, Array] = {}
-
 
 func before_each() -> void:
 	_events = []
@@ -73,58 +70,18 @@ static func _span(pixels: Dictionary[Vector2i, bool]) -> Vector2:
 	return span
 
 
-## The opaque pixels of a baked part, within its texture's region: read from the sheet's image
-## here, not from the helper that places the heroes (spec 048 R7).
-func _opaque_pixels(atlas: AtlasTexture) -> Array:
-	var key: String = "%s %s" % [atlas.atlas.resource_path, atlas.region]
-	if _part_pixels.has(key):
-		return _part_pixels[key]
-	var image: Image = atlas.atlas.get_image()
-	if image == null or image.is_empty():
-		var path: String = ProjectSettings.globalize_path(atlas.atlas.resource_path)
-		image = Image.load_from_file(path)
-	if image.is_compressed():
-		image.decompress()
-	var region := Rect2i(atlas.region)
-	var found: Array = []
-	for y: int in region.size.y:
-		for x: int in region.size.x:
-			if image.get_pixel(region.position.x + x, region.position.y + y).a >= 0.5:
-				found.append(Vector2(x, y))
-	_part_pixels[key] = found
-	return found
-
-
-## The world pixels [param sprite] covers as it is drawn now: each opaque pixel of each part shown,
-## through the part's, the rig's and the mirror's transforms (every pose: a lunge, a swing, a
-## knock back).
-func _drawn(sprite: CharacterSprite) -> Dictionary[Vector2i, bool]:
-	var covered: Dictionary[Vector2i, bool] = {}
-	if not sprite.visible:
-		return covered
-	var to_world: Transform2D = _world.global_transform.affine_inverse()
-	for node: Node in sprite.find_children("*", "Sprite2D", true, false):
-		var part: Sprite2D = node as Sprite2D
-		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if not part.is_visible_in_tree() or atlas == null or atlas.atlas == null:
-			continue
-		var drawn: Transform2D = to_world * part.global_transform
-		for pixel: Vector2 in _opaque_pixels(atlas):
-			var at: Vector2 = drawn * (part.offset + pixel + Vector2(0.5, 0.5))
-			covered[Vector2i(floori(at.x), floori(at.y))] = true
-	return covered
-
-
 ## Problems with the heroes against the guardian now: a hero's drawn pixels on the guardian's.
 func _overlaps() -> Array[String]:
 	var problems: Array[String] = []
 	var guardian: Combatant = GuardianSpacing.fighting_guardian(_sim)
 	if guardian == null or _world.character(guardian.id) == null:
 		return problems
-	var body: Dictionary[Vector2i, bool] = _drawn(_world.character(guardian.id))
+	var body: Dictionary[Vector2i, bool] = Pictures.covered_by(
+		_world.character(guardian.id), _world
+	)
 	for id: int in HERO_IDS:
 		var shared: int = 0
-		for pixel: Vector2i in _drawn(_world.character(id)):
+		for pixel: Vector2i in Pictures.covered_by(_world.character(id), _world):
 			if body.has(pixel):
 				shared += 1
 		if shared > 0:
@@ -318,9 +275,9 @@ func _guardian_fight(depth: int, side: int) -> void:
 			break
 		problems.append_array(_overlaps())
 		var body: Rect2 = SpriteBounds.body_rect(body_sprite)
-		var drawn: Vector2 = _span(_drawn(body_sprite))
+		var drawn: Vector2 = _span(Pictures.covered_by(body_sprite, _world))
 		for id: int in closest:
-			var hero: Vector2 = _span(_drawn(_world.character(id)))
+			var hero: Vector2 = _span(Pictures.covered_by(_world.character(id), _world))
 			var gap: float = drawn.x - hero.y - 1.0 if side > 0 else hero.x - drawn.y - 1.0
 			closest[id] = minf(closest[id], gap)
 		# Each damage number on the guardian (the only monster: white or gold, not a hero's

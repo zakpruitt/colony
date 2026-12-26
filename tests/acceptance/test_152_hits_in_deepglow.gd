@@ -53,21 +53,6 @@ func _tell_event(
 	return event
 
 
-func _step_effects(seconds: float) -> void:
-	var left: float = seconds
-	while left > 0.0:
-		_fx.advance(minf(STEP, left))
-		left -= STEP
-
-
-func _particles(kind: StringName) -> Array[FxParticle]:
-	var found: Array[FxParticle] = []
-	for particle: FxParticle in _fx.particles():
-		if particle.kind == kind:
-			found.append(particle)
-	return found
-
-
 func _heavies() -> Array[FxParticle]:
 	var found: Array[FxParticle] = []
 	for particle: FxParticle in _fx.ability_effects.all_particles():
@@ -158,7 +143,7 @@ func _burning(id: int) -> ShaderMaterial:
 	var burn := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, _sim.tick, MAGE, id, 30, false)
 	burn.status = AbilityEffect.Status.BURNING
 	_world.sim_event.emit(burn)
-	_step_effects(STEP)
+	_play_effects(STEP)
 	return rig_of(_world.character(id)).material as ShaderMaterial
 
 
@@ -267,7 +252,7 @@ func test_r2_sparks_are_the_strikers() -> void:
 func _hit_and_check(
 	from: int, target: int, crit: bool, allowed: Dictionary[String, bool], label: String
 ) -> void:
-	_step_effects(1.0)
+	_play_effects(1.0)
 	_tell_event(SimEvent.Kind.HIT, from, target, 6, crit)
 	var sparks: Array[FxParticle] = _particles(&"spark")
 	if crit:
@@ -298,12 +283,12 @@ func test_r3_no_white_square_on_a_drawn_ability() -> void:
 	_tell_event(SimEvent.Kind.ABILITY_USED, KNIGHT, monster, 0, false, KnightDrawer.CLEAVE)
 	_tell_event(SimEvent.Kind.HIT, KNIGHT, monster, 40)
 	assert_eq(_heavies().size(), 0, "Cinder Cleave's blow makes no heavy particle")
-	_step_effects(1.0)
+	_play_effects(1.0)
 	assert_true(AbilityEffects.is_heavy(Content.ability(KnightDrawer.SKYFALL)), "a heavy blow")
 	_tell_event(SimEvent.Kind.ABILITY_USED, KNIGHT, monster, 0, false, KnightDrawer.SKYFALL)
 	_tell_event(SimEvent.Kind.HIT, KNIGHT, monster, 40)
 	assert_eq(_heavies().size(), 0, "nor does Skyfall's, the Knight's drawer's too")
-	_step_effects(1.0)
+	_play_effects(1.0)
 	const BASS: StringName = &"big_juju"
 	_world.class_drawers.put(TakingNothing.new(&"witch_doctor"))
 	assert_false(_world.class_drawers.takes(BASS), "with its drawer aside, none takes Big Juju")
@@ -341,7 +326,7 @@ func test_r4_a_heals_sparkles_are_the_healers() -> void:
 	var area: Array[Color] = [Deepglow.of_area(AREA).colour, white]
 	var rows: Array = [[CLERIC, cleric, "a Cleric's heal"], [-1, area, "a rest's heal"]]
 	for row: Array in rows:
-		_step_effects(1.0)
+		_play_effects(1.0)
 		var allowed: Dictionary[String, bool] = _html(row[1] as Array[Color])
 		var label: String = row[2]
 		_tell_event(SimEvent.Kind.HEALED, row[0] as int, KNIGHT, 9)
@@ -391,14 +376,14 @@ func test_r5_a_burst_in_the_areas_colours() -> void:
 		assert_lt(ring.position.y, feet.y - 1.0, "from its middle")
 		assert_almost_eq(ring.position.x, feet.x, 1.0, "over it")
 		assert_almost_eq(ring.reach, width, 0.5, "to its own width")
-		_step_effects(0.24)
+		_play_effects(0.24)
 		assert_true(_rings().has(ring), "opening")
 		assert_almost_eq(ring.radius(), width, 0.5, "to its width")
-		_step_effects(0.03)
+		_play_effects(0.03)
 		assert_false(_rings().has(ring), "and gone by 0.25 s")
 	assert_eq(_fx.ability_effects.rings().size(), 0, "no ability's ring: a budget of its own")
 
-	_step_effects(2.0)
+	_play_effects(2.0)
 	var king: CharacterSprite = _put(&"slime_king", PUT_ID)
 	assert_true(king.look.is_deepglow(), "the Slime King is on a Deepglow sheet")
 	var king_sheet: Dictionary[String, bool] = _sheet_colours(king)
@@ -413,7 +398,7 @@ func test_r5_a_burst_in_the_areas_colours() -> void:
 			seen_rings[ring.get_instance_id()] = ring.position
 		for bit: FxParticle in _particles(&"guardian"):
 			seen_bits[bit.get_instance_id()] = bit.color.to_html(false)
-		_step_effects(STEP)
+		_play_effects(STEP)
 	assert_eq(seen_rings.size(), 3, "a ring a wave")
 	for at: Vector2 in seen_rings.values():
 		assert_almost_eq(at.x, king.position.x, 1.0, "each wave's ring from its middle")

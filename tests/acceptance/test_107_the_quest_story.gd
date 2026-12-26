@@ -36,29 +36,13 @@ var _bubbles: SpeechBubbles
 # --- Helpers -------------------------------------------------------------------
 
 
-## A flat simulation whose party (every hero at LEVEL) stands a step outside a room holding
-## [param quest] on its first visit, walking in, auto-push off.
+## A party of level LEVEL a step outside a room holding [param quest] ([method QuestBrink.before]).
 func _party_before(quest: StringName) -> Simulation:
-	for seed_value: int in range(1, 1000):
-		var sim := Simulation.new(seed_value)
-		var e: Expedition = sim.expedition
-		for depth: int in range(1, 4):
-			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				if e.chambers.quest_in(depth, room.index) != quest:
-					continue
-				sim.set_auto_push(false)
-				e.depth = depth
-				e.target_depth = depth
-				e.deepest_depth = depth
-				e.x = room.rect.position.x - 0.1
-				e.facing = 1
-				raise_party(sim, LEVEL)
-				if quest == WIRE:  # no starting class has Trapspotter for its own
-					sim.set_skill(ROGUE, &"trapspotter")
-				_at = Vector2i(depth, room.index)
-				return sim
-	fail_test("no seed has a %s on stages 1 to 3" % quest)
-	return null
+	var sim: Simulation = QuestBrink.before(quest, LEVEL)
+	if quest == WIRE:  # no starting class has Trapspotter for its own
+		sim.set_skill(ROGUE, &"trapspotter")
+	_at = QuestBrink.room_ahead(sim)
+	return sim
 
 
 ## The world over [param sim], with its effects and bubbles to speak in.

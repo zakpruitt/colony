@@ -8,6 +8,9 @@ extends HudFixture
 ## A tile's size in world pixels.
 const TILE: float = 16.0
 
+## What a test found wrong, a line each, for [method _nothing_wrong] to tell at once: a fault in
+## every frame is one failure.
+var _wrong: PackedStringArray = []
 ## Frames [method _play_frame] has played since [method _show].
 var _frames_played: int = 0
 ## Frames between two ticks: [constant FRAMES_PER_TICK], or 1 when hurried.
@@ -95,3 +98,26 @@ func _feet(hero_id: int) -> Vector2:
 func _rest(target: Vector2) -> Vector2:
 	var half: float = _world.get_viewport_rect().size.x * 0.5 / _world.camera.zoom.x
 	return Vector2(clampf(target.x, ceilf(half), floorf(WorldCamera.BAND_WIDTH - half)), target.y)
+
+
+## Fails the test with the first dozen lines of [member _wrong], if it holds any, and empties it.
+func _nothing_wrong(what: String) -> void:
+	assert_eq(_wrong.size(), 0, "%s:\n%s" % [what, "\n".join(_wrong.slice(0, 12))])
+	_wrong.clear()
+
+
+## The party, brought to [param share] of its health, starts to rest where it stands.
+func _begin_rest(share: float = 0.5) -> void:
+	for hero: Hero in _sim.party.heroes:
+		hero.health = maxi(1, floori(hero.max_health() * share))
+	_sim.expedition._start_rest()
+	# The step hands its REST_STARTED on, as the step a rest begins in does: the next frame tells it.
+	_sim.step()
+	assert_eq(_sim.expedition.state, Expedition.State.RESTING, "setup: the party rests")
+
+
+## Every hero is whole: the rest ends on the next tick.
+func _end_rest() -> void:
+	for hero: Hero in _sim.party.heroes:
+		hero.health = hero.max_health()
+	assert_true(_play_until(SimEvent.Kind.REST_ENDED, 20), "the rest ends")

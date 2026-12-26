@@ -3,6 +3,9 @@ extends RefCounted
 ## What a test reads of the pixels a texture shows. Headless Godot draws nothing, but it loads the
 ## sheets, so a test asks what a part, a picture or a figure would be drawn with.
 
+## Where the opaque pixels of each part [method covered_by] has read lie, by its sheet and region.
+static var _places: Dictionary[String, PackedVector2Array] = {}
+
 
 ## The picture [param texture] shows, readable: of an atlas, the region it is cut from.
 static func shown(texture: Texture2D) -> Image:
@@ -50,3 +53,38 @@ static func _opaque(picture: Image) -> Array[Color]:
 			if colour.a >= 0.5:
 				found.append(Color(colour, 1.0))
 	return found
+
+
+## The pixels of [param world] that [param sprite] covers as it is drawn now, whatever its pose:
+## each opaque pixel of each part on show, but the one named [param without], through the part's,
+## the rig's and the mirror's transforms. Read from the sheets, not from what places the figures.
+static func covered_by(
+	sprite: CharacterSprite, world: Node2D, without: StringName = &""
+) -> Dictionary[Vector2i, bool]:
+	var covered: Dictionary[Vector2i, bool] = {}
+	if not sprite.visible:
+		return covered
+	var to_world: Transform2D = world.global_transform.affine_inverse()
+	for node: Node in sprite.find_children("*", "Sprite2D", true, false):
+		var part: Sprite2D = node as Sprite2D
+		var atlas: AtlasTexture = part.texture as AtlasTexture
+		if not part.is_visible_in_tree() or atlas == null or part.name == without:
+			continue
+		var drawn: Transform2D = to_world * part.global_transform
+		for pixel: Vector2 in _places_of(atlas):
+			covered[Vector2i((drawn * (part.offset + pixel)).floor())] = true
+	return covered
+
+
+## The middle of each opaque pixel of [param atlas]'s region, from the region's corner.
+static func _places_of(atlas: AtlasTexture) -> PackedVector2Array:
+	var key: String = "%s %s" % [atlas.atlas.resource_path, atlas.region]
+	if not _places.has(key):
+		var found: PackedVector2Array = []
+		var picture: Image = shown(atlas)
+		for y: int in picture.get_height():
+			for x: int in picture.get_width():
+				if picture.get_pixel(x, y).a >= 0.5:
+					found.append(Vector2(x + 0.5, y + 0.5))
+		_places[key] = found
+	return _places[key]

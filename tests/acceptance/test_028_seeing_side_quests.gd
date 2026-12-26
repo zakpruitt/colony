@@ -52,7 +52,7 @@ func _before_quest(kind: StringName, level: int = 6, min_depth: int = 2) -> Simu
 				e.x = room.rect.position.x - 0.1
 				e.facing = 1
 				for hero: Hero in sim.party.heroes:
-					_set_level(hero, level)
+					set_level(hero, level)
 				_quest_at = Vector2i(depth, room.index)
 				QuestBrink.stand(sim)
 				return sim
@@ -208,8 +208,8 @@ func test_r2_worker_steps_forward() -> void:
 	var sim: Simulation = _before_quest(&"locked_chest")
 	if sim == null:
 		return
-	_set_level(sim.party.hero(ROGUE), 2)
-	_set_level(sim.party.hero(KNIGHT), 1)
+	set_level(sim.party.hero(ROGUE), 2)
+	set_level(sim.party.hero(KNIGHT), 1)
 	_show(sim)
 	assert_true(_until(_working, 30), "the party works the chest")
 	assert_eq(sim.expedition.work.worker_id(), ROGUE, "the rogue picks the lock")
@@ -361,7 +361,7 @@ func test_r5_learning_is_marked() -> void:
 	var sim: Simulation = _before_quest(&"rune_stone", 4)
 	if sim == null:
 		return
-	_set_level(sim.party.hero(ROGUE), 1)
+	set_level(sim.party.hero(ROGUE), 1)
 	sim.party.hero(ROGUE).xp = Hero.xp_for_level(2) - 1
 	_show(sim)
 	assert_true(_until(_working, 30), "the mage reads")
@@ -442,7 +442,7 @@ func test_r7_sheet_lists_microskills() -> void:
 		var level: int = row[2]
 		var description: String = row[3]
 		var hero: Hero = sim.party.hero(ids[class_id])
-		_set_level(hero, level - 1)
+		set_level(hero, level - 1)
 		sheet = _open(hero.id)
 		_hud.advance(0.0)
 		var text: String = sheet.readout.line(&"microskills")
@@ -456,7 +456,7 @@ func test_r7_sheet_lists_microskills() -> void:
 		if row_label != null:
 			var grey: Color = row_label.get_theme_color(&"font_color")
 			assert_ne(grey, UiColours.colour(&"white"), "%s: grey while to come" % skill)
-		_set_level(hero, level)
+		set_level(hero, level)
 		_hud.advance(0.0)
 		text = sheet.readout.line(&"microskills")
 		var learned: String = "%s: %s" % [skill, description]
@@ -467,7 +467,7 @@ func test_r7_sheet_lists_microskills() -> void:
 			var bone: Color = row_label.get_theme_color(&"font_color")
 			assert_eq(bone, UiColours.colour(&"bone"), "%s: bone once learned" % skill)
 	# The rogue at level 2: the one skill it holds.
-	_set_level(sim.party.hero(ROGUE), 2)
+	set_level(sim.party.hero(ROGUE), 2)
 	sheet = _open(ROGUE)
 	_hud.advance(0.0)
 	assert_eq(sheet.readout.line(&"microskills"), "Lockpicker: Opens locks", "the rogue's")

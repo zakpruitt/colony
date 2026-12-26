@@ -411,17 +411,7 @@ func _check_fits_alone(main: Main, hero: Hero, medallions: bool, what: String) -
 			assert_true(
 				shown.get_global_rect().encloses(cell.get_global_rect()), "%s: inside" % cell.id
 			)
-	for a: int in placed.size():
-		for b: int in range(a + 1, placed.size()):
-			assert_false(
-				placed[a].intersects(placed[b]), "%s: %s clear of %s" % [what, told[a], told[b]]
-			)
-	for line: Rect2 in tab.hairlines():
-		var hairline: Rect2 = _on_layer(tab, line)
-		for a: int in placed.size():
-			assert_false(
-				hairline.intersects(placed[a]), "%s: %s clear of a hairline" % [what, told[a]]
-			)
+	_check_apart(tab, placed, told, what)
 	shown.close()
 	main.hud.advance(STEP)
 

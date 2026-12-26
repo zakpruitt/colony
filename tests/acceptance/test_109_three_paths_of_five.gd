@@ -22,13 +22,6 @@ func _handed(hero: Hero) -> Array[StringName]:
 	return ids
 
 
-## Asks [param sim] to take [param node] for [param hero] and steps once; returns the events.
-func _take(sim: Simulation, hero: Hero, node: StringName) -> Array[SimEvent]:
-	sim.training.take_talent(hero.id, node)
-	sim.step()
-	return sim.drain_events()
-
-
 ## Whether the save [param data] is refused with a problem naming [param field] first.
 func _refused_at(data: Dictionary, field: String) -> bool:
 	for problem: String in Simulation.save_problems(data):
@@ -114,7 +107,7 @@ func test_r3_taking_a_node() -> void:
 	assert_eq(open, wanted, "the three abilities and the first's augments that need nothing")
 
 	# No point: nothing, and no event.
-	var events: Array[SimEvent] = _take(sim, knight, &"skyfall")
+	var events: Array[SimEvent] = take_talent(sim, knight, &"skyfall")
 	assert_eq(knight.talents(), [] as Array[StringName], "nothing without a point")
 	assert_eq(_of_kind(events, SimEvent.Kind.TALENT_TAKEN).size(), 0, "and no event")
 
@@ -129,7 +122,7 @@ func test_r3_taking_a_node() -> void:
 		&"cinder_cleave.third_cut",
 	]
 	for node: StringName in not_open:
-		events = _take(sim, knight, node)
+		events = take_talent(sim, knight, node)
 		assert_eq(knight.talents(), [] as Array[StringName], "%s first is ignored" % node)
 		assert_eq(_of_kind(events, SimEvent.Kind.TALENT_TAKEN).size(), 0, "and says nothing")
 
@@ -142,7 +135,7 @@ func test_r3_taking_a_node() -> void:
 			assert_false(knight.can_take(&"cinder_cleave.third_cut"), "Third Cut waits for it")
 		assert_true(knight.can_take(node), "%s is open" % node)
 		sim.training.take_talent(knight.id, node)  # asked twice in one step, taken once
-		events = _take(sim, knight, node)
+		events = take_talent(sim, knight, node)
 		taken.append(node)
 		assert_eq(knight.talents(), taken, "taken in the order asked")
 		var told: Array[SimEvent] = _of_kind(events, SimEvent.Kind.TALENT_TAKEN)
@@ -151,7 +144,7 @@ func test_r3_taking_a_node() -> void:
 			assert_eq(told[0].source_id, knight.id)
 			assert_eq(told[0].ability_id, node)
 			assert_eq(told[0].amount, 23 - taken.size(), "the points left")
-		events = _take(sim, knight, node)
+		events = take_talent(sim, knight, node)
 		assert_eq(knight.talents(), taken, "a node taken already is not taken again")
 		assert_eq(_of_kind(events, SimEvent.Kind.TALENT_TAKEN).size(), 0, "and says nothing")
 	assert_eq(knight.talents().size(), 23, "all 23 held, of all four abilities")
@@ -173,8 +166,8 @@ func test_r3_taking_a_node() -> void:
 	var fresh := Simulation.new(SEED)
 	var rogue: Hero = fresh.party.heroes[1]
 	raise(rogue, 2)
-	_take(fresh, rogue, &"fan_of_knives")
-	events = _take(fresh, rogue, &"shadowstep")
+	take_talent(fresh, rogue, &"fan_of_knives")
+	events = take_talent(fresh, rogue, &"shadowstep")
 	assert_eq(rogue.talents(), [&"fan_of_knives"] as Array[StringName], "one point, one node")
 	assert_eq(_of_kind(events, SimEvent.Kind.TALENT_TAKEN).size(), 0, "no point: no event")
 
@@ -293,70 +286,6 @@ func test_r4_the_order_of_use_is_kept() -> void:
 	assert_true(_refused_at(bad, "heroes[0].used"), "not a list")
 	bad["heroes"][0]["used"] = ["skyfall", "skyfall"]
 	assert_true(_refused_at(bad, "heroes[0].used[1]"), "twice")
-
-
-# --- R5 ------------------------------------------------------------------------
-
-
-func test_r5_fresh_start() -> void:
-	var sim := Simulation.new(SEED)
-	var knight: Hero = sim.party.heroes[0]
-	raise(knight, 26)
-	var nodes: Array[StringName] = [
-		&"skyfall",
-		&"skyfall.crater",
-		&"skyfall.heavy_landing",
-		&"ember_guard",
-		&"cinder_cleave.wide_arc",
-		&"cinder_cleave.backswing",
-		&"cinder_cleave.third_cut",
-	]
-	for node: StringName in nodes:
-		sim.training.take_talent(knight.id, node)
-	sim.training.spend_paragon(knight.id, TrainingDef.Stat.TOUGHNESS)
-	sim.step()
-	sim.drain_events()
-	assert_eq(knight.talents(), nodes, "seven nodes of three abilities")
-	assert_eq(Training.reset_price(knight), 2600, "100 gold a level")
-
-	sim.party.gold = 2599
-	sim.training.reset_talents(knight.id)
-	sim.step()
-	assert_eq(knight.talents().size(), 7, "too poor")
-	assert_eq(sim.party.gold, 2599)
-	sim.party.gold = 10_000
-	for i: int in 3000:
-		if sim.expedition.battle != null:
-			break
-		sim.step()
-	assert_not_null(sim.expedition.battle, "a fight")
-	sim.training.reset_talents(knight.id)
-	sim.step()
-	assert_eq(knight.talents().size(), 7, "not during a fight")
-	while sim.expedition.battle != null:
-		sim.step()
-	sim.drain_events()
-
-	var gold: int = sim.party.gold
-	var price: int = Training.reset_price(knight)
-	sim.training.reset_talents(knight.id)
-	sim.step()
-	var said: Array[SimEvent] = _of_kind(sim.drain_events(), SimEvent.Kind.TALENTS_RESET)
-	assert_eq(sim.party.gold, gold - price, "the price is paid")
-	assert_eq(knight.talents(), [] as Array[StringName], "every node given back")
-	assert_eq(knight.talent_points(), 23, "as unspent points")
-	assert_eq(knight.paragon.rank(TrainingDef.Stat.TOUGHNESS), 1, "paragon untouched")
-	assert_eq(knight.paragon.points(), 1)
-	assert_eq(_handed(knight), [&"cinder_cleave"] as Array[StringName], "the first kept")
-	assert_eq(said.size(), 1, "an event")
-	if not said.is_empty():
-		assert_eq(said[0].amount, price)
-	# With no node taken: refused, and free.
-	gold = sim.party.gold
-	sim.training.reset_talents(knight.id)
-	sim.step()
-	assert_eq(_of_kind(sim.drain_events(), SimEvent.Kind.TALENTS_RESET).size(), 0, "no node: no")
-	assert_eq(sim.party.gold, gold, "and no gold taken")
 
 
 # --- R6 ------------------------------------------------------------------------

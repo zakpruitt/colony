@@ -7,10 +7,7 @@ extends SidePathFixture
 
 const KNIGHT: int = 1
 const ROGUE: int = 2
-const MAGE: int = 3
 const CLERIC: int = 4
-## The second cleric, standing in for the mage.
-const SECOND_CLERIC: int = 5
 ## The level of every hero: each can do every quest of its class.
 const LEVEL: int = 6
 const WANDERER: StringName = &"hurt_wanderer"
@@ -40,31 +37,14 @@ var _at: Vector2i = Vector2i(0, -1)
 # --- Helpers -------------------------------------------------------------------
 
 
-## A flat simulation whose party (every hero at LEVEL) stands a step outside a room holding
-## [param quest] on its first visit, walking in, auto-push off. With [param clerics] the mage is
-## a second cleric (id SECOND_CLERIC), so two mend.
+## A party of level LEVEL a step outside a room holding [param quest] ([method QuestBrink.before]);
+## with [param clerics] the mage is a second cleric, so two mend.
 func _before(quest: StringName, clerics: bool = false) -> Simulation:
-	for seed_value: int in range(1, 1000):
-		var sim := Simulation.new(seed_value)
-		var e: Expedition = sim.expedition
-		for depth: int in range(1, 4):
-			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				if e.chambers.quest_in(depth, room.index) != quest:
-					continue
-				sim.set_auto_push(false)
-				e.depth = depth
-				e.target_depth = depth
-				e.deepest_depth = depth
-				e.x = room.rect.position.x - 0.1
-				e.facing = 1
-				if clerics:
-					var at: int = sim.party.heroes.find(sim.party.hero(MAGE))
-					sim.party.heroes[at] = Hero.new(SECOND_CLERIC, Content.hero_class(&"cleric"))
-				raise_party(sim, LEVEL)
-				_at = Vector2i(depth, room.index)
-				return sim
-	fail_test("no seed has a %s on stages 1 to 3" % quest)
-	return null
+	var sim: Simulation = QuestBrink.before(quest, LEVEL)
+	if clerics:
+		QuestBrink.second_cleric(sim)
+	_at = QuestBrink.room_ahead(sim)
+	return sim
 
 
 func _working() -> bool:
@@ -179,23 +159,29 @@ func test_r2_every_worker_works_at_the_prop() -> void:
 			swings[id].append(_frames_played)
 	)
 	assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 60), "the clerics find the wanderer")
-	assert_eq(_world.quest_stage.workers(), [CLERIC, SECOND_CLERIC] as Array[int], "both work")
+	assert_eq(
+		_world.quest_stage.workers(), [CLERIC, QuestBrink.SECOND_CLERIC] as Array[int], "both work"
+	)
 	assert_true(_until_at_spots(), "both reach their spots")
 	var prop: float = _world.quest_props.at(_at.x, _at.y).spot().x
 	var back: int = -PartyPlaces.world_facing(sim.expedition)
 	var lead: CharacterSprite = _world.character(CLERIC)
-	var second: CharacterSprite = _world.character(SECOND_CLERIC)
+	var second: CharacterSprite = _world.character(QuestBrink.SECOND_CLERIC)
 	assert_almost_eq(lead.position.x, prop + back * QuestProps.WORK_GAP, 0.5, "the lead's spot")
 	assert_almost_eq(second.position.x, prop - back * QuestProps.WORK_GAP, 0.5, "the second's")
 	assert_ne(signf(lead.position.x - prop), signf(second.position.x - prop), "one each side")
 	assert_eq(_facing(CLERIC), signi(roundi(prop - lead.position.x)), "the lead faces the prop")
-	assert_eq(_facing(SECOND_CLERIC), signi(roundi(prop - second.position.x)), "so does the second")
+	assert_eq(
+		_facing(QuestBrink.SECOND_CLERIC),
+		signi(roundi(prop - second.position.x)),
+		"so does the second"
+	)
 	for i: int in 110:  # short of the prayer that ends the mending
 		_play_frame()
 	assert_true(_working(), "still working")
 	assert_eq(swings.keys().size(), 2, "only the workers work: %s" % [swings.keys()])
 	var lead_swings: Array = swings.get(CLERIC, [])
-	var second_swings: Array = swings.get(SECOND_CLERIC, [])
+	var second_swings: Array = swings.get(QuestBrink.SECOND_CLERIC, [])
 	assert_gte(lead_swings.size(), 2, "the lead works again and again")
 	assert_gte(second_swings.size(), 2, "so does the second")
 	# Spec 107: each plays the quest's work_move, not an attack.
@@ -245,7 +231,7 @@ func test_r3_everyone_else_sits() -> void:
 		assert_true(sprite.sitting, "hero %d sits" % id)
 		assert_eq(sprite.position, _world.cast.goals[id], "hero %d stays where it stopped" % id)
 		assert_eq(_facing(id), 1 if prop >= sprite.position.x else -1, "and faces the prop")
-	for id: int in [CLERIC, SECOND_CLERIC]:
+	for id: int in [CLERIC, QuestBrink.SECOND_CLERIC]:
 		assert_false(_world.character(id).sitting, "cleric %d works on its feet" % id)
 	assert_false(_world.camp.is_shown(), "no campfire, no bedrolls")
 	# The dead are left to the fallen party.

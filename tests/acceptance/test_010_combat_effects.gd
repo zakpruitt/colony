@@ -34,21 +34,6 @@ func _emit(
 	return event
 
 
-func _advance(seconds: float) -> void:
-	var left: float = seconds
-	while left > 0.0:
-		_fx.advance(minf(STEP, left))
-		left -= STEP
-
-
-func _particles(kind: StringName) -> Array[FxParticle]:
-	var found: Array[FxParticle] = []
-	for particle: FxParticle in _fx.particles():
-		if particle.kind == kind:
-			found.append(particle)
-	return found
-
-
 ## Every colour drawn in the sheet the sprite of [param id] was built from, read from its PNG.
 func _sheet_colors(id: int) -> Dictionary[String, bool]:
 	var colors: Dictionary[String, bool] = {}
@@ -81,7 +66,7 @@ func test_r1_damage_numbers() -> void:
 	assert_almost_eq(number.position.x, feet.x, 8.0, "it appears over the target")
 	assert_lt(number.position.y, feet.y - 8.0, "from the target's upper body")
 	var start_y: float = number.position.y
-	_advance(0.15)
+	_play_effects(0.15)
 	assert_lt(number.position.y, start_y, "it rises")
 
 	_emit(SimEvent.Kind.HIT, monster, KNIGHT, 3)
@@ -93,19 +78,19 @@ func test_r1_damage_numbers() -> void:
 	assert_eq(crit.text, "12!", "a crit has a !")
 	assert_eq(crit.color, UiColours.colour(&"gold"), "a crit is gold")
 	assert_gt(crit.scale_factor, number.scale_factor, "a crit is larger")
-	_advance(0.1)
+	_play_effects(0.1)
 	assert_gt(crit.font_size(), number.font_size(), "and is drawn larger")
 
-	_advance(0.8)
+	_play_effects(0.8)
 	assert_eq(_fx.live_numbers(), 0, "every number is gone within 0.8 seconds")
 
 	# Two hits in quick succession on one target, too far apart to join (spec 205).
 	_emit(SimEvent.Kind.HIT, KNIGHT, monster, 4)
-	_advance(FightNumbers.JOIN_SECONDS + 0.05)
+	_play_effects(FightNumbers.JOIN_SECONDS + 0.05)
 	_emit(SimEvent.Kind.HIT, KNIGHT, monster, 5)
 	var pair: Array[FxText] = _texts(&"damage")
 	assert_eq(pair.size(), 2)
-	_advance(STEP)
+	_play_effects(STEP)
 	var dx: float = absf(pair[0].position.x - pair[1].position.x)
 	var dy: float = absf(pair[0].position.y - pair[1].position.y)
 	assert_true(
@@ -129,10 +114,10 @@ func test_r2_heal_numbers() -> void:
 		assert_lt(sparkle.position.distance_to(feet), 32.0, "around the hero")
 	assert_true(healers, "sparkles in the healer's colour")
 	var start_y: float = numbers[0].position.y
-	_advance(0.2)
+	_play_effects(0.2)
 	assert_lt(numbers[0].position.y, start_y, "rising")
 
-	_advance(1.0)
+	_play_effects(1.0)
 	var texts_before: int = _fx.texts().size()
 	var particles_before: int = _fx.live_particles()
 	_emit(SimEvent.Kind.HEALED, CLERIC, KNIGHT, 0)
@@ -150,12 +135,12 @@ func test_r3_hit_sparks() -> void:
 	for spark: FxParticle in sparks:
 		assert_gt(spark.velocity.x * away, 0.0, "away from the attacker")
 		falls.append(spark.velocity.y)
-	_advance(STEP)
+	_play_effects(STEP)
 	for i: int in sparks.size():
 		assert_gt(sparks[i].velocity.y, falls[i], "falling under gravity")
 	var normal: int = sparks.size()
 
-	_advance(1.0)
+	_play_effects(1.0)
 	assert_eq(_particles(&"spark").size(), 0, "sparks are gone in a moment")
 	_emit(SimEvent.Kind.HIT, KNIGHT, monster, 6, true)
 	var crit_sparks: Array[FxParticle] = _particles(&"spark")
@@ -213,9 +198,9 @@ func test_r5_monster_burst() -> void:
 	var puffs: Array[FxParticle] = _particles(&"puff")
 	assert_eq(puffs.size(), 1, "and a puff")
 	var size: int = puffs[0].current_size()
-	_advance(0.2)
+	_play_effects(0.2)
 	assert_lt(puffs[0].current_size(), size, "that shrinks away")
-	_advance(0.2)
+	_play_effects(0.2)
 	assert_false(_fx.particles().has(puffs[0]), "and is gone")
 	var outward: int = 0
 	for bit: FxParticle in bits:
@@ -241,7 +226,7 @@ func test_r6_coins() -> void:
 	var waited: float = 0.0
 	var all_landed: bool = false
 	while waited < 3.0 and not all_landed:
-		_advance(STEP)
+		_play_effects(STEP)
 		waited += STEP
 		all_landed = true
 		for coin: FxCoin in coins:
@@ -250,7 +235,7 @@ func test_r6_coins() -> void:
 				assert_almost_eq(coin.position.y, feet.y, 4.0, "resting on the floor")
 	assert_true(all_landed, "every coin reaches the floor")
 	assert_eq(_collected.size(), 0, "before any reaches the purse")
-	_advance(5.0)
+	_play_effects(5.0)
 	assert_eq(_collected.size(), 4, "each coin arrives")
 	var total: int = 0
 	for share: int in _collected:
@@ -261,7 +246,7 @@ func test_r6_coins() -> void:
 	_collected.clear()
 	_emit(SimEvent.Kind.GOLD_GAINED, monster, -1, 500)
 	assert_eq(_fx.coins().size(), 12, "at most 12 coins")
-	_advance(6.0)
+	_play_effects(6.0)
 	total = 0
 	for share: int in _collected:
 		total += share
@@ -285,7 +270,7 @@ func test_r7_xp_motes() -> void:
 	while not _fx.motes().is_empty() and waited < 3.0:
 		for mote: FxMote in _fx.motes():
 			closest = minf(closest, mote.position.distance_to(hero))
-		_advance(STEP)
+		_play_effects(STEP)
 		waited += STEP
 	assert_eq(_fx.motes().size(), 0, "every mote arrives")
 	assert_lt(closest, 24.0, "at the hero")
@@ -317,9 +302,9 @@ func test_r8_level_up() -> void:
 	assert_not_null(words, "LEVEL UP is shown")
 	assert_almost_eq(words.position.x, hero.x, 4.0, "over the hero")
 	assert_lt(words.position.y, hero.y - 20.0, "above them")
-	_advance(1.1)
+	_play_effects(1.1)
 	assert_true(_fx.texts().has(words), "for about 1.2 seconds")
-	_advance(0.15)
+	_play_effects(0.15)
 	assert_false(_fx.texts().has(words), "then it goes")
 
 
@@ -340,7 +325,7 @@ func test_r9_bolt_trail_and_flash() -> void:
 	var sizes: Array[int] = []
 	for piece: FxParticle in trail:
 		sizes.append(piece.current_size())
-	_advance(0.08)
+	_play_effects(0.08)
 	var shrank: bool = false
 	for i: int in trail.size():
 		if not _fx.particles().has(trail[i]) or trail[i].current_size() < sizes[i]:
@@ -359,17 +344,17 @@ func test_r9_bolt_trail_and_flash() -> void:
 
 
 func test_r10_loop_beats() -> void:
-	_advance(2.0)
+	_play_effects(2.0)
 	assert_eq(_texts(&"z").size(), 0, "no z while not resting")
 	_emit(SimEvent.Kind.REST_STARTED)
-	_advance(1.5)
+	_play_effects(1.5)
 	assert_gt(_texts(&"z").size(), 0, "a z drifts up while resting")
 	var z: FxText = _texts(&"z")[0]
 	var z_y: float = z.position.y
-	_advance(0.2)
+	_play_effects(0.2)
 	assert_lt(z.position.y, z_y, "drifting up")
 	_emit(SimEvent.Kind.REST_ENDED)
-	_advance(2.0)
+	_play_effects(2.0)
 	assert_eq(_texts(&"z").size(), 0, "until the rest ends")
 
 	var middle: Vector2 = _fx._screen_to_world(_fx._view_size() * 0.5)
@@ -378,13 +363,13 @@ func test_r10_loop_beats() -> void:
 	assert_not_null(wiped, "WIPED is shown")
 	assert_almost_eq(wiped.position.x, middle.x, 2.0, "centred")
 	assert_almost_eq(wiped.position.y, middle.y, 2.0, "centred")
-	_advance(GamePace.real(Expedition.REVIVE_SECONDS) - 0.1)
+	_play_effects(GamePace.real(Expedition.REVIVE_SECONDS) - 0.1)
 	assert_true(_fx.texts().has(wiped), "for the revive delay")
-	_advance(0.2)
+	_play_effects(0.2)
 	assert_false(_fx.texts().has(wiped), "and then no longer")
 
 	_emit(SimEvent.Kind.PARTY_REVIVED, -1, -1, 1)
-	_advance(STEP)
+	_play_effects(STEP)
 	var lights: Array[FxParticle] = _particles(&"light")
 	assert_gte(lights.size(), _sim.party.heroes.size(), "a column of light on each hero")
 	for hero: Hero in _sim.party.heroes:
@@ -392,16 +377,16 @@ func test_r10_loop_beats() -> void:
 		for light: FxParticle in lights:
 			lit = lit or light.position.distance_to(_world.feet_position(hero.id)) < 2.0
 		assert_true(lit, "on hero %d" % hero.id)
-	_advance(1.0)
+	_play_effects(1.0)
 	assert_eq(_particles(&"light").size(), 0, "brief")
 
 	_emit(SimEvent.Kind.STABLE_DEPTH_REACHED, -1, -1, 3)
 	var stable: FxText = _find_text("MOSSY HOLLOW 3 STABLE")  # spec 049 names the area
 	assert_not_null(stable, "MOSSY HOLLOW 3 STABLE is shown")
 	assert_almost_eq(stable.position.x, middle.x, 2.0, "centred")
-	_advance(1.9)
+	_play_effects(1.9)
 	assert_true(_fx.texts().has(stable), "for 2 seconds")
-	_advance(0.2)
+	_play_effects(0.2)
 	assert_false(_fx.texts().has(stable))
 
 
@@ -424,7 +409,7 @@ func test_r11_nothing_piles_up() -> void:
 	assert_lte(_fx.live_particles(), CombatEffects.MAX_PARTICLES, "at most 300 particles")
 	assert_gt(_fx.live_numbers(), 0)
 
-	_advance(2.0)
+	_play_effects(2.0)
 	var numbers: int = _fx.live_numbers()
 	var particles: int = _fx.live_particles()
 	var old_tick: int = _sim.tick - World.ANIMATE_TICKS - 1
@@ -439,7 +424,7 @@ func test_r11_nothing_piles_up() -> void:
 	assert_eq(_fx.coins().size(), 0, "old gold throws no coins")
 	assert_eq(_collected, [37] as Array[int], "but is credited at once")
 
-	_advance(5.0)
+	_play_effects(5.0)
 	await wait_physics_frames(2)
 	assert_eq(_world.effects_layer.get_child_count(), 0, "after 5 quiet seconds, nothing is left")
 

@@ -148,3 +148,21 @@ func _check_clear(main: Main, shown: HeroWindow, what: String) -> void:
 	assert_gte(rect.position.y, band, "%s: under the top band" % what)
 	assert_lte(rect.end.y, frames, "%s: clear of the frames' line" % what)
 	assert_false(rect.intersects(main.ui.bar.get_global_rect()), "%s: clear of the bar" % what)
+
+
+## Checks that the pieces of [param tab] that lie at [param placed], called [param told], are clear
+## of each other and of its hairlines.
+func _check_apart(
+	tab: HeroAbilitiesTab, placed: Array[Rect2], told: Array[String], what: String
+) -> void:
+	for a: int in placed.size():
+		for b: int in range(a + 1, placed.size()):
+			assert_false(
+				placed[a].intersects(placed[b]), "%s: %s clear of %s" % [what, told[a], told[b]]
+			)
+	for line: Rect2 in tab.hairlines():
+		var hairline: Rect2 = _on_layer(tab, line)
+		for a: int in placed.size():
+			assert_false(
+				hairline.intersects(placed[a]), "%s: %s clear of a hairline" % [what, told[a]]
+			)

@@ -3,8 +3,6 @@ extends AbilityScreenFixture
 ## A test of how a figure moves: a move read from a sprite's rig and its drawn pixels, an ordinary
 ## swing, a hop, and fights in which every hero holds its class's full tree.
 
-var _part_pixels: Dictionary[String, Array] = {}
-
 
 func _hero_sprite(class_id: StringName) -> CharacterSprite:
 	var sprite: CharacterSprite = CharacterSprite.for_hero(class_id)
@@ -27,45 +25,6 @@ func _move_at_rest(sprite: CharacterSprite) -> bool:
 	return sprite.moves.at_rest()
 
 
-func _opaque_pixels(atlas: AtlasTexture) -> Array:
-	var key: String = "%s %s" % [atlas.atlas.resource_path, atlas.region]
-	if _part_pixels.has(key):
-		return _part_pixels[key]
-	var image: Image = atlas.atlas.get_image()
-	if image == null or image.is_empty():
-		image = Image.load_from_file(ProjectSettings.globalize_path(atlas.atlas.resource_path))
-	if image.is_compressed():
-		image.decompress()
-	var region := Rect2i(atlas.region)
-	var found: Array = []
-	for y: int in region.size.y:
-		for x: int in region.size.x:
-			if image.get_pixel(region.position.x + x, region.position.y + y).a >= 0.5:
-				found.append(Vector2(x, y))
-	_part_pixels[key] = found
-	return found
-
-
-## The world pixels [param sprite] covers as drawn now; its weapon left out if [param body_only].
-func _drawn(sprite: CharacterSprite, body_only: bool) -> Dictionary[Vector2i, bool]:
-	var covered: Dictionary[Vector2i, bool] = {}
-	if not sprite.visible:
-		return covered
-	var to_world: Transform2D = _world.global_transform.affine_inverse()
-	for node: Node in sprite.find_children("*", "Sprite2D", true, false):
-		var part: Sprite2D = node as Sprite2D
-		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if not part.is_visible_in_tree() or atlas == null or atlas.atlas == null:
-			continue
-		if body_only and part.name == "weapon":
-			continue
-		var drawn: Transform2D = to_world * part.global_transform
-		for pixel: Vector2 in _opaque_pixels(atlas):
-			var at: Vector2 = drawn * (part.offset + pixel + Vector2(0.5, 0.5))
-			covered[Vector2i(floori(at.x), floori(at.y))] = true
-	return covered
-
-
 func _shares(a: Dictionary[Vector2i, bool], b: Dictionary[Vector2i, bool]) -> bool:
 	for pixel: Vector2i in a:
 		if b.has(pixel):
@@ -75,7 +34,7 @@ func _shares(a: Dictionary[Vector2i, bool], b: Dictionary[Vector2i, bool]) -> bo
 
 ## The box around [param sprite]'s pixels as drawn now, in world pixels.
 func _drawn_rect(sprite: CharacterSprite) -> Rect2:
-	var pixels: Dictionary[Vector2i, bool] = _drawn(sprite, false)
+	var pixels: Dictionary[Vector2i, bool] = Pictures.covered_by(sprite, _world)
 	if pixels.is_empty():
 		return Rect2()
 	var low := Vector2i(1 << 30, 1 << 30)

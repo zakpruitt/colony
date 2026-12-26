@@ -17,28 +17,10 @@ const BED_SHEET: StringName = &"res://assets/sprites/ambience/bedroll.png"
 # --- Helpers -------------------------------------------------------------------
 
 
-## Recruits the heroes of [param classes] onto [param main]'s bench, in order, each through the
-## roster as the game does; the gold and resources it took are given back as they were.
-func _seat_bench(main: Main, classes: Array[StringName]) -> void:
-	var sim: Simulation = main.simulation
-	var gold: int = sim.party.gold
-	for class_id: StringName in classes:
-		sim.party.artifacts.append(class_id)
-		var def: HeroClassDef = Content.hero_class(class_id)
-		sim.party.gold = def.recruit_gold
-		if def.recruit_resource != &"":
-			sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)
-		sim.roster.recruit(class_id)
-		sim.step()
-	sim.drain_events()
-	sim.party.gold = gold
-	assert_eq(sim.party.bench.size(), classes.size(), "setup: the bench recruited")
-
-
 ## The main scene in [param room], [param classes] on its bench, the Camp open and drawn.
 func _camp_open(room: Vector2i, classes: Array[StringName] = []) -> Main:
 	var main: Main = _main(room)
-	_seat_bench(main, classes)
+	bring_to_camp(main.simulation, classes)
 	main.ui.windows.open_window(ShopWindow.ID)
 	_frame(main, 0)
 	await _frames()
@@ -79,7 +61,7 @@ func test_r1_nothing_counted_changes() -> void:
 	var hashes: Array[int] = []
 	for camp_open: bool in [true, false]:
 		var main: Main = _main(ROOM_SMALL)
-		_seat_bench(main, [&"ranger", &"bard"])
+		bring_to_camp(main.simulation, [&"ranger", &"bard"])
 		if camp_open:
 			main.ui.windows.open_window(ShopWindow.ID)
 		for i: int in HOUR_FRAMES:
@@ -374,7 +356,7 @@ func test_r3_a_camp_under_an_open_sky() -> void:
 func test_r4_the_bench_at_the_fire() -> void:
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
-	_seat_bench(main, [&"ranger", &"bard", &"tinker"])
+	bring_to_camp(main.simulation, [&"ranger", &"bard", &"tinker"])
 	var colourway: StringName = _fitting(CosmeticDef.Kind.COLOURWAY, &"ranger")
 	var hat: StringName = _fitting(CosmeticDef.Kind.HAT, &"bard")
 	assert_ne(colourway, &"", "setup: a colourway for the ranger")

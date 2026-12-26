@@ -287,7 +287,7 @@ func _note_controls(root: Control) -> void:
 	for control: Control in all:
 		var at: Vector2i = Vector2i(control.get_global_rect().position.round())
 		var rect := Rect2i(at, Vector2i(control.size.round()))
-		var line: String = "%s %s %s" % [_path(root, control), rect, control.visible]
+		var line: String = "%s %s %s" % [path_under(root, control), rect, control.visible]
 		if control is Label:
 			var label: Label = control as Label
 			line += " '%s' %s" % [label.text, _colour(label).to_html()]
@@ -301,17 +301,3 @@ func _note_controls(root: Control) -> void:
 			var hero_line: TallyWindow.HeroLine = control as TallyWindow.HeroLine
 			line += " box %s opened %s" % [hero_line.box_colours(), hero_line.opened]
 		_lines.append(line)
-
-
-## [param node]'s path from [param root], a node named by the engine ("@HBoxContainer@354", a
-## count of the nodes made before it) by its class and place among its siblings instead.
-static func _path(root: Node, node: Node) -> String:
-	var parts: PackedStringArray = []
-	var at: Node = node
-	while at != root and at != null:
-		var named: String = String(at.name)
-		if named.begins_with("@"):
-			named = "%s#%d" % [at.get_class(), at.get_index()]
-		parts.insert(0, named)
-		at = at.get_parent()
-	return "/".join(parts)

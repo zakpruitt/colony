@@ -49,38 +49,6 @@ func _read(store: SaveStore) -> Dictionary:
 	return store.read_accepted(Main._is_good_save)
 
 
-## Valid save data, written by hand: two heroes, last stable depth 3, every later field at what a
-## game that never used it holds.
-func _valid() -> Dictionary:
-	return {
-		"version": Simulation.SAVE_VERSION,
-		"seed": 99,
-		"tick": 5000,
-		"gold": 321,
-		"heroes":
-		[
-			{"class": "knight", "level": 4, "xp": 300, "talents": [], "used": [], "paragon": {}},
-			{"class": "mage", "level": 2, "xp": 60, "talents": [], "used": [], "paragon": {}},
-		],
-		"last_stable_depth": 3,
-		"deepest_depth": 4,
-		"target_depth": 4,
-		"auto_push": false,
-		"upgrades": {},
-		"auto_buy": false,
-		"pace": "steady",
-		"guardian_order": "challenge",
-		"side_paths": "explore",
-		"area": "mossy_hollow",
-		"areas": {},
-		"open_areas": ["mossy_hollow"],
-		"resources": {},
-		"guardians_beaten": [],
-		"bench": [],
-		"artifacts": [],
-	}
-
-
 ## True if [param value] holds only numbers, strings, booleans, arrays and dictionaries.
 func _is_plain(value: Variant) -> bool:
 	var plain: bool = typeof(value) in [TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_BOOL]
@@ -260,7 +228,7 @@ func test_r2_progress_comes_back() -> void:
 		for monster: Combatant in fresh:
 			assert_eq(monster.health, monster.max_health)
 	# Depth 1 arrives in the START chamber.
-	var at_one: Dictionary = _valid()
+	var at_one: Dictionary = Saves.by_hand()
 	at_one["last_stable_depth"] = 1
 	var first: Simulation = Simulation.from_save(at_one)
 	assert_not_null(first)
@@ -305,19 +273,21 @@ func test_r3_carries_on() -> void:
 
 
 func test_r4_bad_data_is_refused() -> void:
-	assert_eq(Simulation.save_problems(_valid()), PackedStringArray(), "valid data has no problems")
-	assert_not_null(Simulation.from_save(_valid()))
+	assert_eq(
+		Simulation.save_problems(Saves.by_hand()), PackedStringArray(), "valid data has no problems"
+	)
+	assert_not_null(Simulation.from_save(Saves.by_hand()))
 
 	# [field to name in the problem, the broken data]
 	var cases: Array = []
 	for field: String in SAVE_FIELDS:
-		var missing: Dictionary = _valid()
+		var missing: Dictionary = Saves.by_hand()
 		missing.erase(field)
 		cases.append([field, missing])
-		var wrong: Dictionary = _valid()
+		var wrong: Dictionary = Saves.by_hand()
 		wrong[field] = "x"
 		cases.append([field, wrong])
-		var listed: Dictionary = _valid()
+		var listed: Dictionary = Saves.by_hand()
 		listed[field] = [1]
 		cases.append([field, listed])
 	var cases_by_value: Array = [
@@ -336,7 +306,7 @@ func test_r4_bad_data_is_refused() -> void:
 		["auto_push", "auto_push", 1],
 	]
 	for entry: Array in cases_by_value:
-		var broken: Dictionary = _valid()
+		var broken: Dictionary = Saves.by_hand()
 		broken[entry[1]] = entry[2]
 		cases.append([entry[0], broken])
 	var all_wrong: Dictionary = {}
@@ -344,7 +314,7 @@ func test_r4_bad_data_is_refused() -> void:
 		all_wrong[field] = Vector2(1, 2)
 	cases.append(["version", all_wrong])
 	cases.append(["version", {}])
-	var weird: Dictionary = _valid()
+	var weird: Dictionary = Saves.by_hand()
 	weird[3] = null
 	weird["heroes"] = [null, 4, {"class": 5, "level": [], "xp": {}}]
 	cases.append(["heroes", weird])
@@ -363,7 +333,7 @@ func test_r4_bad_data_is_refused() -> void:
 func test_r6_write_is_atomic_with_a_backup() -> void:
 	var path: String = save_path("r6")
 	var store := SaveStore.new(path)
-	var first: Dictionary = _valid()
+	var first: Dictionary = Saves.by_hand()
 	assert_true(store.write(first), "first write succeeds")
 	assert_eq(_file_data(path), _through_json(first), "the file holds the data")
 	var leftovers: Array[String] = []
@@ -372,7 +342,7 @@ func test_r6_write_is_atomic_with_a_backup() -> void:
 			leftovers.append(file_name)
 	assert_eq(leftovers, [] as Array[String], "no temporary file or backup after one write")
 
-	var second: Dictionary = _valid()
+	var second: Dictionary = Saves.by_hand()
 	second["gold"] = 999
 	assert_true(store.write(second), "second write succeeds")
 	assert_eq(_file_data(path), _through_json(second))
@@ -393,8 +363,8 @@ func test_r7_read_falls_back() -> void:
 	var store := SaveStore.new(save_path("r7"))
 	assert_eq(_read(store), {}, "missing: empty")
 
-	var first: Dictionary = _valid()
-	var second: Dictionary = _valid()
+	var first: Dictionary = Saves.by_hand()
+	var second: Dictionary = Saves.by_hand()
 	second["gold"] = 7
 	store.write(first)
 	store.write(second)
@@ -418,8 +388,8 @@ func test_r7_read_falls_back() -> void:
 func test_r8_store_uses_its_path() -> void:
 	var one := SaveStore.new(save_path("r8a"))
 	var two := SaveStore.new(save_path("r8b"))
-	var data_one: Dictionary = _valid()
-	var data_two: Dictionary = _valid()
+	var data_one: Dictionary = Saves.by_hand()
+	var data_two: Dictionary = Saves.by_hand()
 	data_two["gold"] = 5
 	assert_true(one.write(data_one))
 	assert_eq(_read(two), {}, "the second store sees nothing of the first")

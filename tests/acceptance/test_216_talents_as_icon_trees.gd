@@ -691,17 +691,7 @@ func _check_fit(main: Main, hero: Hero, medallions: bool, what: String) -> void:
 			lowest = maxf(lowest, cell.get_global_rect().end.y)
 			for node_room: Rect2 in placed:
 				assert_false(cell.get_global_rect().intersects(node_room), "%s: medallion" % what)
-	for a: int in placed.size():
-		for b: int in range(a + 1, placed.size()):
-			assert_false(
-				placed[a].intersects(placed[b]), "%s: %s clear of %s" % [what, told[a], told[b]]
-			)
-	for line: Rect2 in tab.hairlines():
-		var hairline: Rect2 = _on_layer(tab, line)
-		for a: int in placed.size():
-			assert_false(
-				hairline.intersects(placed[a]), "%s: %s clear of a hairline" % [what, told[a]]
-			)
+	_check_apart(tab, placed, told, what)
 	var under: float = shown.get_global_rect().end.y - lowest
 	assert_gte(under, FOOT, "%s: 8 pixels clear under the lowest" % what)
 	shown.close()

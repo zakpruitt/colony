@@ -133,13 +133,8 @@ func _hear_events(emptied: bool = true) -> void:
 ## Puts the party at the start of stage [param depth], hunting there, auto-push off, the stage
 ## reached and [param stable] the last held.
 func _hunting_on(depth: int, stable: int) -> void:
-	var e: Expedition = _sim.expedition
 	_sim.set_auto_push(false)
-	e.depth = depth
-	e.x = _sim.labyrinth.level(depth).chambers[0].rect.position.x
-	e.deepest_depth = maxi(e.deepest_depth, depth)
-	e.last_stable_depth = stable
-	e.target_depth = depth
+	put_on_stage(_sim, depth, maxi(_sim.expedition.deepest_depth, depth), stable)
 
 
 ## Every skill of [param simulation]'s party at its last rank, so no goal asks for the next one.
@@ -193,17 +188,6 @@ func _frames_top(hud: Hud = null) -> float:
 ## The name of the guardian of [param depth], as the data has it.
 func _guardian_name(depth: int) -> String:
 	return Content.monster(_sim.expedition.chambers.guardian_of(depth)).display_name
-
-
-## True while [param sim]'s fight holds a guardian.
-static func _guardian_fought(sim: Simulation) -> bool:
-	var battle: Battle = sim.expedition.battle
-	if battle == null:
-		return false
-	for monster: Combatant in battle.monsters:
-		if Content.monster(monster.def_id).guardian:
-			return true
-	return false
 
 
 ## Plays until the next fight starts, then loses it: the party is wiped. True once it is.
@@ -314,3 +298,45 @@ func _click_ladder(at: Vector2) -> void:
 		event.pressed = pressed
 		event.position = at
 		_ladder()._gui_input(event)
+
+
+## The party on stage [param depth], auto-push off, and the HUD told of it, the ladder at rest on it
+## unless not [param settled]: [param stable] is the last stage held, [param deepest] the deepest
+## reached and [param target] the one it heads for.
+func _on_ladder(depth: int, stable: int, deepest: int, target: int, settled: bool = true) -> void:
+	_sim.set_auto_push(false)
+	put_on_stage(_sim, depth, deepest, stable, target)
+	_hud.advance(STEP)
+	if settled:
+		_settle()
+
+
+## The mouse moved to [param at] over the stage ladder, a point of its own.
+func _point_at_ladder(at: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = at
+	_ladder()._gui_input(event)
+
+
+## One notch of the mouse wheel over the stage ladder at [param at], a point of its own: down is
+## deeper.
+func _wheel_ladder(down: bool, at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_WHEEL_DOWN if down else MOUSE_BUTTON_WHEEL_UP
+		event.pressed = pressed
+		event.position = at
+		_ladder()._gui_input(event)
+
+
+## Plays the effects alone for [param seconds].
+func _play_effects(seconds: float) -> void:
+	var left: float = seconds
+	while left > 0.0:
+		_fx.advance(minf(STEP, left))
+		left -= STEP
+
+
+## The particles of [param kind] in the air.
+func _particles(kind: StringName) -> Array[FxParticle]:
+	return _fx.particles().filter(func(particle: FxParticle) -> bool: return particle.kind == kind)

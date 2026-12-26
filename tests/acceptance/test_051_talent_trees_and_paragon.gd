@@ -33,13 +33,6 @@ func _ids(abilities: Array[AbilityDef]) -> Array[StringName]:
 	return ids
 
 
-## Asks [param sim] to take [param node] for [param hero] and steps once; returns the events.
-func _take(sim: Simulation, hero: Hero, node: StringName) -> Array[SimEvent]:
-	sim.training.take_talent(hero.id, node)
-	sim.step()
-	return sim.drain_events()
-
-
 ## A save of a fresh party, heroes at [param levels] with nothing spent, the party holding
 ## [param gold].
 func _saved_at(levels: Array[int], gold: int) -> Dictionary:
@@ -341,7 +334,13 @@ func test_r7_fresh_start() -> void:
 	assert_eq(opened.size(), 3 + 3, "the three abilities and three of the first's augments")
 	for node: StringName in opened:
 		assert_true(knight.can_take(node), "%s open again" % node)
-	_take(sim, knight, &"skyfall")
+	assert_eq(knight.combatant().abilities.size(), 1, "it fights with its first ability")
+	# With no node taken: refused, and free.
+	gold = sim.party.gold
+	sim.training.reset_talents(knight.id)
+	assert_false(_kinds_of(run_ticks(sim, 1)).has(SimEvent.Kind.TALENTS_RESET), "no node: no")
+	assert_eq(sim.party.gold, gold, "and no gold taken")
+	take_talent(sim, knight, &"skyfall")
 	assert_true(knight.can_take(&"skyfall.crater"), "and each taken anew")
 
 
