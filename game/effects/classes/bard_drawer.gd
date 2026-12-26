@@ -17,8 +17,6 @@ const INSTRUMENT: Vector2 = Vector2(6, -13)
 
 ## The notes flying.
 var _notes := BardNotes.new()
-## How many later landings that reached someone have been handed to the looks.
-var _handed: int = 0
 
 
 func _init() -> void:
@@ -62,11 +60,6 @@ func notes() -> BardNotes:
 	return _notes
 
 
-## How many later landings that reached someone have been drawn since the drawer was made.
-func landings_drawn() -> int:
-	return _handed
-
-
 ## Where the instrument of a Bard standing at [param feet], facing [param facing], is.
 static func instrument(feet: Vector2, facing: float) -> Vector2:
 	return feet + Vector2(INSTRUMENT.x * facing, INSTRUMENT.y)
@@ -78,9 +71,3 @@ static func instrument(feet: Vector2, facing: float) -> Vector2:
 func _draw() -> void:
 	super()
 	_notes.draw(self)
-
-
-## Counts the landing handed to its look.
-func _hand_on(landing: SimEvent, effect: AbilityEffect) -> void:
-	super(landing, effect)
-	_handed += 1
