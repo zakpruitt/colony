@@ -42,7 +42,7 @@ func _late_camp(room: Vector2i) -> Main:
 ## The same with the Ranger back, its haul for the round's button to collect.
 func _late_camp_with_a_haul(room: Vector2i) -> Main:
 	var main: Main = _late_camp(room)
-	main.simulation.gathering.restore(10, CLAYPITS, TRIP, 0, 60, true)
+	give_trip(main.simulation, RANGER)
 	return main
 
 
@@ -148,7 +148,7 @@ func test_r2_the_button_comes_with_what_it_could_collect() -> void:
 		await _play_still(main)
 		assert_false(button.is_visible_in_tree(), "%s: nothing to collect yet" % brings)
 		if brings == "a hero":
-			main.simulation.gathering.restore(10, CLAYPITS, TRIP, 0, 60, true)
+			give_trip(main.simulation, RANGER)
 		else:
 			var id: StringName = Content.request_ids()[0]
 			main.simulation.requests.restore(0, id, CLAYPITS, Content.request(id).count, 0)
@@ -344,7 +344,7 @@ func test_r5_one_count_of_what_waits() -> void:
 	sim.expedition.travel.open[Content.workshop(KILN).opened_by] = true
 	sim.party.gold = Content.workshop(KILN).level_gold[0]
 	_bench_classes(sim, [RANGER] as Array[StringName])
-	sim.gathering.restore(10, CLAYPITS, TRIP, 0, 60, true)
+	give_trip(sim, RANGER)
 	_count_again(main)
 	var sum: int = 0
 	for page: ShopWindow.Page in ShopWindow.Page.values():
@@ -424,10 +424,11 @@ func _states(sim: Simulation) -> Array[Callable]:
 						sim.works.great.restore(id, stage)
 						sim.works.restore_material(def.material, held)
 				)
+	var ranger: int = hero_of(sim.party, RANGER).id
 	for id: StringName in Content.trip_ids():
 		for left: int in [SOON, Content.trip(id).ticks()]:
-			states.append(sim.gathering.restore.bind(10, CLAYPITS, id, left, 60, false))
-	states.append(sim.gathering.restore.bind(10, CLAYPITS, TRIP, 0, 60, true))
+			states.append(sim.gathering.restore.bind(ranger, CLAYPITS, id, left, 60, false))
+	states.append(sim.gathering.restore.bind(ranger, CLAYPITS, TRIP, 0, 60, true))
 	states.append(sim.party.bench.clear)
 	for id: StringName in Content.request_ids():
 		var count: int = Content.request(id).count

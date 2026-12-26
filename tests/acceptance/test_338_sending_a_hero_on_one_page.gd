@@ -3,7 +3,6 @@ extends CampFixture
 ## two parts). R5 is the older suites', 254 and 267 among them.
 
 const MOSSY: StringName = &"mossy_hollow"
-const CLAYPITS: StringName = &"claypits"
 const CRYPT: StringName = &"old_crypt"
 const TRIP: StringName = &"short_trip"
 const BENCH: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"]
@@ -73,9 +72,8 @@ func test_r1_the_bench_and_the_panel_fit() -> void:
 				tab.drop_choice()
 				# The others out, the lines on their cards at their longest: the tallest the bench is.
 				what += " with the others out"
-				for id: int in [10, 11, 12]:
-					var ticks: int = GamePace.ticks_in(LONGEST)
-					main.simulation.gathering.restore(id, CRYPT, TRIP, ticks, 60, false)
+				for class_id: StringName in BENCH.slice(0, 3):
+					give_trip(main.simulation, class_id, GamePace.ticks_in(LONGEST), CRYPT)
 				await _play_still(main)
 				assert_string_contains(tab.bench_cards[0].trip_label.text, "\n", "setup: folded")
 			await _press_send(main, place)
@@ -99,7 +97,7 @@ func test_r1_the_party_is_back_however_it_closes() -> void:
 	var tab: RosterTab = shop.heroes
 	var sim: Simulation = main.simulation
 	# The Bard collected from its card, so the round's button can send it where it was.
-	sim.gathering.restore(11, CLAYPITS, TRIP, 0, 60, true)
+	var bard: int = give_trip(sim, &"bard")
 	await _play_still(main)
 	tab.bench_cards[1].trip_button.pressed.emit()
 	_frame(main, 1)
@@ -113,7 +111,7 @@ func test_r1_the_party_is_back_however_it_closes() -> void:
 		"the colony changed": func() -> void: main.simulation.party.bench.pop_back(),
 		"sent": func() -> void: tab.trip_panel.send_buttons[0].pressed.emit(),
 		"Send again": func() -> void: again.pressed.emit(),
-		"a swap waiting": func() -> void: sim.roster.swap(12, sim.party.heroes[0].id),
+		"a swap waiting": func() -> void: sim.roster.swap(sim.party.bench[2].id, sim.party.heroes[0].id),
 	}
 	# Whom the panel is open for, by place on the bench: the first but where the way needs another.
 	var places: Dictionary[String, int] = {"Send again": 1, "a swap waiting": 2}
@@ -125,7 +123,7 @@ func test_r1_the_party_is_back_however_it_closes() -> void:
 		ways[way].call()
 		if way == "Send again":
 			_frame(main, 1)
-			assert_eq(sim.gathering.state_of(11), Gathering.State.OUT, "setup: the Bard is out")
+			assert_eq(sim.gathering.state_of(bard), Gathering.State.OUT, "setup: the Bard is out")
 		await _play_still(main)
 		assert_false(tab.trip_panel.is_visible_in_tree(), "%s: closes the panel" % way)
 		if shop.is_open() and shop.page() == ShopWindow.Page.HEROES:
@@ -159,7 +157,8 @@ func test_r2_the_knack_is_its_star() -> void:
 		assert_eq(button.lit, i == crypt, "%s: opens on the knack's area" % button.text)
 		var said: String = _camp_tip(main, button)[1]
 		assert_eq(said, CRYPT_KNACK if i == crypt else "", "%s: its tip" % button.text)
-	var haul: int = main.simulation.gathering.haul_for(13, TRIP, CRYPT)
+	var doctor: Hero = hero_of(main.simulation.party, &"witch_doctor")
+	var haul: int = main.simulation.gathering.haul_for(doctor.id, TRIP, CRYPT)
 	assert_eq(
 		panel.haul_labels[0].text,
 		"about %d %s" % [haul, ResourceIcon.named(&"old_bones", haul)],
@@ -206,9 +205,9 @@ func test_r4_no_loose_times_under_the_fire() -> void:
 	var sim: Simulation = main.simulation
 	var scene: CampScene = main.hud.shop.campsite
 	var ticks: int = GamePace.ticks_in(LEFT)
-	sim.gathering.restore(10, CLAYPITS, TRIP, ticks, 60, false)
-	sim.gathering.restore(11, CLAYPITS, TRIP, ticks, 60, false)
-	sim.gathering.restore(12, CLAYPITS, TRIP, 0, 60, true)
+	give_trip(sim, BENCH[0], ticks)
+	give_trip(sim, BENCH[1], ticks)
+	give_trip(sim, BENCH[2])
 	await _play_still(main)
 	var time := RegEx.create_from_string("\\d+ (h|min|s)\\b|\\d:\\d")
 	assert_not_null(time.search(LEFT_WORDS), "setup: it finds a time")

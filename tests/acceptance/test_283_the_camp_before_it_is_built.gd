@@ -42,7 +42,7 @@ func test_r1_the_row_grows_with_the_camp() -> void:
 			sim.expedition.travel.open[area] = true
 		sim.works.restore_workshop(KILN, 1, 0, 0, 0)
 		sim.works.restore_workshop(APOTHECARY, 1, 0, 0, 0)
-		sim.gathering.restore(10, &"claypits", &"short_trip", 0, 60, true)
+		give_trip(sim, &"ranger")
 		await _camp_on(main, ShopWindow.Page.WORKS)
 		assert_eq(_seen_tiles(strip), WorksTab.order(), "%s: all five" % room)
 		assert_true(button.is_visible_in_tree(), "%s: a haul to collect" % room)

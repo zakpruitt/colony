@@ -8,7 +8,7 @@ const APOTHECARY: StringName = &"apothecary"
 const KEEN: StringName = &"keen_draught"
 const CLAYPITS: StringName = &"claypits"
 const TRIP: StringName = &"short_trip"
-const RANGER_ID: int = 10
+const RANGER: StringName = &"ranger"
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
 const MINUTE: float = 60.0
 const HOUR: float = 3600.0
@@ -29,7 +29,7 @@ func _all_running(room: Vector2i, seconds: float) -> Main:
 	var sim: Simulation = main.simulation
 	for area: StringName in Content.area_ids():
 		sim.expedition.travel.open[area] = true
-	_bench_classes(sim, [&"ranger", &"bard"])
+	_bench_classes(sim, [RANGER, &"bard"])
 	_restore_times(sim, seconds)
 	return main
 
@@ -39,7 +39,7 @@ func _restore_times(sim: Simulation, seconds: float) -> void:
 	for id: StringName in [KILN, APOTHECARY]:
 		sim.works.restore_workshop(id, Content.workshop(id).levels(), 1, ticks, 0)
 	sim.draughts.restore(KEEN, ticks)
-	sim.gathering.restore(RANGER_ID, CLAYPITS, TRIP, ticks, 60, false)
+	give_trip(sim, RANGER, ticks)
 	var offers: Array[StringName] = [&"embers_for_tonics", &"", &""]
 	sim.trader.restore(true, ticks, offers, [false, false, false] as Array[bool])
 	for place: int in Requests.PLACES:
@@ -134,7 +134,7 @@ func test_r1_the_camp() -> void:
 	assert_eq(DraughtWords.span(hour), "40 min")
 	assert_eq(TripPanel.length_text(Content.trip(TRIP)), "2 h", "a trip's length")
 	shop = await _camp_on(main, ShopWindow.Page.HEROES)
-	var card: RosterCard = bench_card(shop.heroes, RANGER_ID)
+	var card: RosterCard = bench_card(shop.heroes, hero_of(main.simulation.party, RANGER).id)
 	assert_string_ends_with(card.trip_label.text.replace("\n", " "), "back in " + LEFT_WORDS)
 	var pennant: Control = shop.campsite.figure_boxes[0]
 	assert_eq(_camp_tip(main, pennant)[1], "Gathering in the Claypits. Back in %s." % LEFT_WORDS)
@@ -216,13 +216,11 @@ func test_r2_it_still_fits() -> void:
 		var draughts: DraughtsPanel = shop.works.draughts_panel()
 		_whole_in(draughts.running_label, LONGEST_WORDS, draughts, at + ": the draught")
 		shop = await _camp_on(main, ShopWindow.Page.HEROES)
-		var card: RosterCard = bench_card(shop.heroes, RANGER_ID)
+		var card: RosterCard = bench_card(shop.heroes, hero_of(main.simulation.party, RANGER).id)
 		var alone: bool = false
 		for area: StringName in Content.area_ids():
 			for seconds: float in [LONGEST, MINUTE]:
-				main.simulation.gathering.restore(
-					RANGER_ID, area, TRIP, GamePace.ticks_in(seconds), 60, false
-				)
+				give_trip(main.simulation, RANGER, GamePace.ticks_in(seconds), area)
 				await _play_still(main)
 				var one: bool = _trip_line_folds_once(card, "%s: %s, %s s" % [at, area, seconds])
 				alone = alone or one

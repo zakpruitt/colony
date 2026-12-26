@@ -216,6 +216,16 @@ static func bench_others(sim: Simulation, count: int, level: int = 1) -> Array[H
 	return made
 
 
+## Gives the benched hero of [param class_id] a short trip to [param area] with a haul of 60, as a
+## save would: [param left] ticks from back, or back already for 0. Returns the hero's id.
+static func give_trip(
+	sim: Simulation, class_id: StringName, left: int = 0, area: StringName = &"claypits"
+) -> int:
+	var id: int = hero_of(sim.party, class_id).id
+	sim.gathering.restore(id, area, &"short_trip", left, 60, left == 0)
+	return id
+
+
 ## The hero of [param class_id] in [param party]'s colony, going down or benched, or null: it has at
 ## most one of a class.
 static func hero_of(party: Party, class_id: StringName) -> Hero:

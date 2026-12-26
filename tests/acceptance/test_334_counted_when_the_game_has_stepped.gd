@@ -91,8 +91,8 @@ func test_r1_what_waits_is_counted_when_the_simulation_has_stepped() -> void:
 	# Steps count once a frame, with no event or many, and the three counts are taken together.
 	_feed(sim, 1000)
 	sim.requests.restore(0, KILLS, &"mossy_hollow", Content.request(KILLS).count, 0)
-	var hero: int = _bench_classes(sim, [&"ranger"] as Array[StringName])[0]
-	sim.gathering.restore(hero, &"claypits", &"short_trip", 0, 60, true)
+	_bench_classes(sim, [&"ranger"] as Array[StringName])
+	give_trip(sim, &"ranger")
 	_frame(main, 0)
 	assert_eq([waits.heroes, waits.works.size(), waits.requests], [0, 0, 0], "no step yet")
 	_frame(main, 1)
