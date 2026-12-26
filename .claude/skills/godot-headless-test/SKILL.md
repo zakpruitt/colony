@@ -12,9 +12,8 @@ process (and its statics) depends on the machine: a test must pass whatever ran 
 ## Start from `ColonyTest`
 
 Every test script `extends ColonyTest` (`tests/colony_test.gd`), directly or through a per-spec
-base; `check`'s `harness` step fails on one under `tests/unit` or `tests/acceptance` that does not. `colony_test.gd` stands at 984 lines, the most a test file may hold (spec 081's R4, run only by a
-full `check`, so `--only=format,harness,compile` passes without it): a line added there,
-a parameter too, is a line taken out of it elsewhere, or the helper goes on a fixture. It holds
+base; `check`'s `harness` step fails on one under `tests/unit` or `tests/acceptance` that does not. `colony_test.gd` is near 984 lines, the most a test file may hold (the `harness` step says so): a line
+added there, a parameter too, is a line taken out of it elsewhere, or the helper goes on a fixture. It holds
 what the tests used to copy:
 
 | Helper | Does |
@@ -81,7 +80,8 @@ python tools/dev.py test --jobs=1         # all tests in one process, one script
 python tools/dev.py test --times          # then the slowest 30 scripts and tests, with seconds
 python tools/dev.py test --record-times   # the whole suite, then its seconds into tests/test_times.json
 python tools/dev.py check --only=compile,tests
-python tools/dev.py check --only=tools --shard=2/4   # the second of four parts of the tool tests that start Godot
+python tools/dev.py check --only=tools    # the tools' own tests that need no Godot (seconds)
+python tools/dev.py runs                  # those that start it (minutes); --only= and --shard= as `test` has them
 ```
 
 `test` imports the project before it runs, so a new `class_name` is seen without `dev.py import`. It
@@ -95,15 +95,13 @@ shards side by side, each in two processes (`--shard=I/4 --jobs=2`). When a job 
 slower than the others, run `test --record-times`: it writes the scripts' seconds into
 `tests/test_times.json`. That file names every test script with its seconds (a new script it does not list counts as the middle one of those listed) and
 lives under `tests/` because the tests of banned words (spec 141's reads every `.json` under `tools/`)
-do not read that folder: a script named for a removed id may be listed there and nowhere else. Tool tests (Python, `tools/tests/`) that start Godot
-go in `tools/tests/godot/`, which the `tools` step runs; the `art` step runs the rest and must start
-no Godot.
+do not read that folder: a script named for a removed id may be listed there and nowhere else.
 
-The `tools` step runs each module in a Python of its own and then prints every module's seconds, slowest
-first, pass or fail. CI runs them as four jobs, `tool tests 1/4` to `4/4`, split by
-`tools/tests/godot/tool_times.json` (a module it does not list counts as the middle one). When one of the
-four is much slower than the others, write that file again from a run's own logs, all four in one:
-`gh run view <run> --log > .shots/ci.log`, then `python tools/dev.py tool-times .shots/ci.log`.
+The tools have tests of their own, in Python (`tools/tests/`). Each module runs in a Python of its own, and one
+alone is `python -m unittest tests.test_rules`, from `tools/`. Those that need no Godot are the `tools` step, where
+one that starts it fails. Those that play the game are in `tools/tests/runs/`: the `runs` step, which prints every
+module's seconds, slowest first, pass or fail, and which CI shares over its jobs by `tools/tests/runs/times.json` (a
+module it does not list counts as the middle one; `runs --record-times` writes it again).
 
 ## What makes a test slow
 
@@ -270,9 +268,6 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   piece (a goal row, the stage list, the ticker) must raise its `UiRoot` above GUT's window too
   (`ui.layer = 130`), not only the HUD's layer. Left at 20, the pushed events never reach the piece, and the
   failure can show up in a later script instead (spec 060's Tab tests failed only in the full run).
-- `python tools/dev.py test` prints only the last 400 lines. For a long failing run, call Godot with GUT
-  yourself (`godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gexit -gselect=<part>`) and write
-  the whole output to a file to read the failures.
 - A `CanvasLayer` that draws into another viewport (`custom_viewport`) must be given it before it enters the
   tree (`Main` does it on `NOTIFICATION_SCENE_INSTANTIATED`). Set in `_ready`, freeing the scene prints
   `Attempt to disconnect a nonexistent connection ... canvas_parent_mark_dirty`, which fails every test that
@@ -299,10 +294,6 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   200's tests and `test_game_pace` name the pace's value. A hurried `_show` (a tick a frame, each
   frame four times as long) is too coarse to time anything by: call `_pace_frames(false)` before the
   part that counts frames.
-- `dev.py test` and `check` print only the last 150 lines of a process that failed, so with
-  several failing scripts in one process the summaries of all but the last are cut off, and the
-  run looks nearly clean. Run the scripts by `--only=` one at a time, or see the whole of it from a
-  scratch script under `.shots/` that sets `dev.tail` to return its output and calls `dev.main()`.
 - A test that compares what the world draws with what placed it proves nothing (spec 048 R7). To measure where
   a character's pixels are as drawn, walk its `Sprite2D` parts and map each opaque pixel of the part's
   `AtlasTexture` region through `World.global_transform.affine_inverse() * part.global_transform`
@@ -431,10 +422,7 @@ by value, not with `assert_eq` against ints.
 - gdformat (4.5.0) mangles a lambda of more than one line written as a value in a dictionary literal: it
   copies every comment in the file into the lambda, and the file then fails `--check` for ever. Keep such
   lambdas to one line (`"x": func() -> void: _helper(a),`), and if it has happened, cut the copied comments
-  out by hand. Format writes CRLF on Windows; git turns it back to LF (`.gitattributes`). Until then
-  the file on disk is CRLF, so a Python edit that matches `"...\n"` text in a file `format` has just
-  touched finds nothing (its assert fails, or a plain `replace` silently does nothing): use the Edit
-  tool there, or strip the `\r`s first (`sed -i 's/\r$//' <file>`).
+  out by hand.
 - `[format] FAIL` with `max-file-lines`: gdlint caps a file at 1000 lines. A long acceptance file stays
   under it with small helpers (one that returns the amounts of every event of a kind, say) rather than
   repeated `if x.size() == 1:` guards. `tests/acceptance/test_005_expedition_loop.gd` sits at exactly 1000:
@@ -456,22 +444,21 @@ by value, not with `assert_eq` against ints.
 - A HUD test that jumps the simulation from one situation to the next can finish spec 037's goals on the way
   (a deeper depth, a level that learns a microskill); the finished goal holds its row for 3 s. Advance the
   HUD a frame, then past `Goals.CELEBRATE_SECONDS`, before reading `goals.lines()`.
-- `[tests] FAIL`: GUT prints the failing assertion with its file and line above the summary.
-- A failing `assert_string_contains(wiki, phrase)` prints the whole text it searched, twice, and `dev.py
-  test` shows only the last 400 lines of output: one such failure on the wiki pushes every other failure,
-  and the test names, out of view. Look for a phrase in a long text with
-  `assert_true(text.contains(phrase), "...: %s" % phrase)` (spec 065).
-- `[Failed]: Unexpected Errors ... at line -1` with no message: a `SCRIPT ERROR` (often a parse error in a
-  script the test loads, or a freed object touched) that `dev.py test` cut from what it shows. Run GUT
-  yourself to see it: `godot_console --headless --path . -s res://addons/gut/gut_cmdln.gd -gexit
-  -gselect=test_038 -gunit_test_name=<test>` and grep the output for `SCRIPT ERROR`.
+- `[tests] FAIL` names each test that failed (`script::test`) with its first three asserts, then each
+  `SCRIPT ERROR` once, with where it was. All that process printed is in the log it names
+  (`.shots/tests_<n>.log`); in CI there is only what is shown.
+- A failing `assert_string_contains(wiki, phrase)` says the whole text it searched before the phrase, and
+  the failure shows a line's first 300 letters: which phrase is missing is never seen. Look for a phrase in a
+  long text with `assert_true(text.contains(phrase), "...: %s" % phrase)` (spec 065).
+- `[Failed]: Unexpected Errors ... at line -1` is a `push_error`, or a `SCRIPT ERROR` (often a parse error in
+  a script the test loads, or a freed object touched): the failure's last lines say where.
 - A test that needs a party that *cannot* do a quest must stay robust to faster levelling (spec 036):
   a level-1 rogue can reach level 2 and learn Lockpicker on one walk. Pick a quest whose microskill comes
   late (a rune stone, Runereader at mage level 4) rather than the locked chest.
-- `dev.py test` shows a test's `print` output only when something fails. To read a trace while debugging,
-  end the test with a failing assertion, and delete the test (and its `.uid`) afterwards. GUT prints each
-  failure twice (as it runs and again in the summary): when you capture a recording this way (an event list
-  to compare against later), cut it at the first copy, or you record everything twice.
+- A test's `print` output is only in the log of a run that failed. To read a trace while debugging, end the
+  test with a failing assertion and open the log, and delete the test (and its `.uid`) afterwards. GUT
+  writes each failure twice there (as it runs and again in the summary): when you capture a recording this
+  way (an event list to compare against later), cut it at the first copy, or you record everything twice.
 - A table of cases (`var cases: Array = [[...], ...]`) gives `Variant` elements, and passing `case[1]`
   straight to a typed parameter, or even to `assert_eq`, is an `unsafe_call_argument` error. Copy each into
   a typed local first (`var health: int = case[1]`). A file near gdlint's 1000 lines: write enum values by
@@ -500,26 +487,14 @@ by value, not with `assert_eq` against ints.
   way, and its test, which began from no gold, could not see it. Load a save that already has the state.
 - **A rule about source text is a `harness` check, never a GUT test.** A GUT test asserts what is shown or
   returned. A standing rule only the source can show (no call to X outside one file, a file under a cap)
-  goes in `tools/dev.py`: a check in `rule_problems` that names the file and line and says what to do
-  instead, or a row in `CAPS`, with a test in `tools/tests/` that builds a made-up tree with the mistake in
-  it (`test_082_text_rules.py`). A test that only proves a refactor happened (a name is gone, a call
+  goes in `tools/devkit/`: a row of `RULES` (`rules.py`) that says what to do instead, with an example of the
+  mistake in `tools/tests/test_rules.py`, or a row of `CAPS` (`caps.py`). A test that only proves a refactor happened (a name is gone, a call
   moved) is not written: it fails on a harmless rename and catches nothing new; the reviewer reads the diff.
-- **A failing run prints only its last 400 lines.** A test that fails an assert for every seed and stage
-  fills them, and the names of the other failing tests are cut off: `Failing Tests 4` with two names in
-  sight. Keep the output (`python tools/dev.py test --shard=2/4 > .shots/shard2.log 2>&1`), and when the
-  names are still missing run the scripts of that shard one at a time with `--only=`. Do not pipe a shard
-  through a `grep` that keeps a few lines round each failure: it loses the same names.
-- **`[tests] FAIL` with every test passing is a `SCRIPT ERROR` above the last 400 lines.** The step fails on
-  any `SCRIPT ERROR` in the output, and orphan lists push it out of the tail. Run that shard's scripts
-  through Godot yourself to see it all, putting the failing shard's I and N where `I, N` stands:
-  `python -c "import sys; sys.path.insert(0,'tools'); import dev; print(','.join('res://'+s for s in
-  dev.shard_scripts(dev.test_scripts(), I, N)))" > .shots/s.txt`, then `godot_console --headless --path
-  . -s res://addons/gut/gut_cmdln.gd -gexit -gconfig= -glog=1 "-gtest=$(cat .shots/s.txt)" >
-  .shots/s.log 2>&1`, and search it for `SCRIPT ERROR`. One cause seen: a test helper named after a
-  `Node` callback that runs once as a node is made or added (`_init`, `_enter_tree`, `_ready`). GUT
-  makes the script's instance and adds it before any `before_each`, so a helper that reads the fight
-  errors there (`_process` and `_physics_process` would run every frame instead). Never name a test
-  helper after a `Node` callback.
+- **`[tests] FAIL` with no test named is a `SCRIPT ERROR` outside every test.** The step fails on any
+  `SCRIPT ERROR` in the output. One cause seen: a test helper named after a `Node` callback that runs once
+  as a node is made or added (`_init`, `_enter_tree`, `_ready`). GUT makes the script's instance and adds it
+  before any `before_each`, so a helper that reads the fight errors there (`_process` and `_physics_process`
+  would run every frame instead). Never name a test helper after a `Node` callback.
 - **A test cannot reach an `assert` in the code it tests.** A failed `assert` prints `SCRIPT ERROR:
   Assertion failed`, which fails the `tests` step whatever GUT's asserts say, and returns from the function
   there. Put the error a test checks in a `push_error` (`assert_push_error`) on a path the test takes, and
@@ -529,9 +504,10 @@ by value, not with `assert_eq` against ints.
   node's name is a `StringName`) sorts in an order that changes from one process to the next, so a test
   that sorts parts that way and hashes what it reads passes once and fails the next run. Compare
   `String(a.name) < String(b.name)`.
-- **`check` runs each lint on the repository once.** A tool test tries the lint on a made-up tree; it does
-  not run it on the repository again, and it does not call a real step that runs the tool tests (patch
-  `dev.run` and read the commands, as `test_077`'s art step test does).
+- **`check` runs each lint on the repository once.** A tool test tries the lint on a made-up tree
+  (`TempFolder` and `TempRepo` in `tools/tests/support.py`); it does not run it on the repository again, and it does
+  not call a real step that runs the tool tests (patch `shell.run` or `godot.headless` and read the commands, as
+  `test_tool_tests.py` does).
 - **A cleared room refills in seconds near the surface, and the view forgets it.** A room of stage 1 holds
   monsters again 5 seconds after it is cleared (`DepthTiming.respawn_seconds_at`, rising with depth), and a lit room
   the party is not in that holds monsters goes black, its torches out (spec 099). A test that walks on and

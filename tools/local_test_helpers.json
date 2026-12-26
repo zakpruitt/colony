@@ -195,18 +195,9 @@
       "tests/unit/test_status_book.gd"
     ]
   },
-  "_texts": {
-    "reason": "texts of different things: effect texts of a kind, a node's labels, the shown labels and buttons",
-    "scripts": [
-      "tests/acceptance/talent_tree_test_base.gd",
-      "tests/acceptance/test_059_shop_map_and_tally_windows.gd",
-      "tests/support/hud_fixture.gd"
-    ]
-  },
   "_view": {
-    "reason": "views of different things: the labyrinth, a talent tree, the camera's rect, a world with its HUD",
+    "reason": "views of different things: the labyrinth, the camera's rect, a world with its HUD",
     "scripts": [
-      "tests/acceptance/talent_tree_test_base.gd",
       "tests/acceptance/test_006_labyrinth_view.gd",
       "tests/acceptance/test_038_rough_edges.gd",
       "tests/acceptance/test_049_areas.gd",

@@ -1,6 +1,6 @@
 extends ColonyTest
 ## Spec 007, character sprites: the nine characters and how CharacterSprite animates them.
-## R2's baker and lint side is tested in tools/tests/test_007_part_pivots.py.
+## R2's baker and lint side is tested in tools/tests/test_art_sheets.py.
 
 const HEROES: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
 const SMALL_MONSTERS: Array[StringName] = [&"slime", &"cave_bat", &"skeleton", &"spider"]

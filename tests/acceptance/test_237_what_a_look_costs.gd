@@ -1,6 +1,6 @@
 extends "res://tests/acceptance/hero_windows_test_base.gd"
 ## Acceptance tests for specs/237-what-a-look-costs/spec.md. R2 (the sim's --buy-looks) is tried
-## in tools/tests/godot/test_237_buying_looks.py; R5 is the pull request's documents.
+## in tools/tests/runs/test_sim_saves.py; R5 is the pull request's documents.
 
 ## R1's price of each kind, from its hours of income in the fitted series (docs/balance.md,
 ## "After spec 237").

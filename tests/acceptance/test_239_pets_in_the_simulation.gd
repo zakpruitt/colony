@@ -1,6 +1,6 @@
 extends ColonyTest
 ## Acceptance tests for specs/239-pets-in-the-simulation/spec.md, one per requirement (R6's
-## `--pet` is tools/tests/godot/test_239_sim_pet.py; its measured tables are the pull request's).
+## `--pet` is tools/tests/runs/test_sim_options.py; its measured tables are the pull request's).
 
 const PET_IDS: Array[StringName] = [&"gloop", &"wick", &"singe"]
 ## Each pet's drops, as R2 gives them: monster id to one in how many kills.

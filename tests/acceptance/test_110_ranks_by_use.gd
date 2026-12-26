@@ -1,7 +1,7 @@
 extends ColonyTest
 ## Acceptance test for specs/110-skill-paths-ranks-by-use/spec.md, the check of it that is not
 ## about path ranks: a headless run that spends talents is deterministic. Path ranks went with
-## spec 139; R7 and R10 are tools/tests/godot/test_110_capstone_in_fair_time.py.
+## spec 139; R7 and R10 are tools/tests/runs/test_sim_home.py.
 
 const SEED: int = 110
 

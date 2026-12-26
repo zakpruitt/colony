@@ -82,9 +82,7 @@ request so the reviewer reads the same spec the lane built.
   search `tests/` for the name before fixing Paths. Tests here read private members (`_struck_at` on
   a monster's script), and a test that names a member that is gone does not compile, so `check`
   fails for the whole suite. Spec 176 stopped a lane on five such tests.
-- **A spec that adds a line to `assets/style/deepglow.txt`** must list
-  `tools/tests/test_121_deepglow_sheets.py` in Paths: its list test pins the list's lines and their
-  count. And one that gives a class or a window something new to be handed (`HeroLooks`) lists the
+- **A spec that gives a class or a window something new to be handed** (`HeroLooks`) lists the
   files that make those things (`hero_windows.gd`, `roster_tab.gd`), not only the things: fenced
   out, the lane of spec 231 walked up the tree to find it instead.
 - **A spec whose test does what an older spec's test does** (a second workshop in the camp, another
@@ -98,6 +96,6 @@ request so the reviewer reads the same spec the lane built.
   takes its button's capital wherever a string under `game/` says it (`the Camp`, `the Map`):
   `test_068` fails on `camp`. Specs 355 and 370 each quoted a line with `camp` in it, and each
   lane's first CI run failed there.
-- **A spec that adds a key to the `sim` summary or a field to the save** greps `tools/tests/` and
-  `tests/` for lists of exact keys first (`SUMMARY_KEYS` in `test_140_sim_summary.py`, `SAVE_KEYS`
-  in `test_093`, the saved fields in `test_014`): spec 221 stopped on the first.
+- **A spec that adds a key to the `sim` summary or a field to the save** greps `tools/tests/runs/` and
+  `tests/` for lists of exact keys first (`ADDS` and `ADDS_TO_A_ROW` in `test_sim_options.py`, `SAVE_KEYS`
+  in `test_093`, the saved fields in `test_014`): spec 221 stopped on such a list.

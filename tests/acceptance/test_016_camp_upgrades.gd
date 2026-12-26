@@ -1,6 +1,6 @@
 extends ColonyTest
 ## Acceptance tests for specs/016-camp-upgrades/spec.md, one per requirement.
-## R8 (the headless sim command) is tested in tools/tests/test_016_sim_upgrades.py.
+## R8 (the headless sim command) is tested in tools/tests/runs/test_sim_options.py.
 
 ## Each upgrade: [id, stat, per-rank bonus, maximum rank], in shop order.
 const UPGRADES: Array = [

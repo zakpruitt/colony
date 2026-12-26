@@ -242,8 +242,8 @@ The picture is drawn in two layers, each in its own pixels.
   sheet at `assets/sprites/monsters/<id>.px` (baked) and `game/entities/monsters/<id>_moves.gd`, a class
   extending `MonsterMoves` that poses a `MonsterBody` from its clocks and draws what is not a part (the
   style bible's "Monsters in Deepglow"). `CharacterSprite.for_monster` refuses an id with no script, with
-  an error naming it, and the `data` check step fails on a monster in `data/monsters/` without one
-  (`dev.py`'s `unscripted_monsters`). The sprite makes a `MonsterLife` (named `Life`, its `monster`) that
+  an error naming it, and the `harness` check step fails on a monster in `data/monsters/` without one
+  (`monster_problems` in `tools/devkit/harness.py`). The sprite makes a `MonsterLife` (named `Life`, its `monster`) that
   keeps the script's clocks, asks it for a pose each frame and places the parts (a sprite is posed
   only when its pose could be another: not while out of sight, where the pose is made as it shows
   again, when only a monster's clocks run, nor held by a stun at rest with no hit or death
@@ -2745,7 +2745,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   (`added_by`) or the ability's own later one (`own_later`); `DrawerMath` holds the curves
   (`ease_out`, `play_out`). The `harness` step fails a second declaration of one of these, or of a
   name a look asks its drawer for (`find`, `keep`, `shape_of`, `height_of` and the rest), under the
-  folder (`DRAWER_HELPERS` in `tools/dev.py`), and holds `ClassDrawer` to 17 public methods and each
+  folder (`DRAWER_HELPERS` in `tools/devkit/rules.py`), and holds `ClassDrawer` to 17 public methods and each
   class's drawer to 12 (`CAPS`), so there is room to add to both.
 - **A guardian's move, drawn** (spec 307). `GuardianLooks` (`game/effects/monsters/`), made by the
   `World` after `ClassDrawers` (`World.guardian_looks`), holds one `GuardianLook` an ability id

@@ -1,6 +1,6 @@
 extends MainFixture
 ## Acceptance tests for specs/263-any-window-size/spec.md, one per requirement (R8's are in
-## tools/tests/test_263_shot_any_window.py and tools/tests/godot/, R9 is read by the reviewer).
+## tools/tests/test_shots.py and tools/tests/runs/test_window.py, R9 is read by the reviewer).
 ##
 ## Each runs the main scene in the test's own window, given the size asked for, so the window's
 ## real stretch is what is measured: a point "on screen" is in the window's pixels.

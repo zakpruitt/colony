@@ -1,6 +1,6 @@
 extends ColonyTest
 ## Spec 009, pixel font and the UI theme. R3 (the lint's font category) is tested in
-## tools/tests/test_art.py.
+## tools/tests/test_art_sheets.py.
 
 const THEME_PATH: String = "res://game/ui/theme.tres"
 const MAIN_SCENE_PATH: String = "res://game/main.tscn"

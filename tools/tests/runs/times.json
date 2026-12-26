@@ -1,0 +1,9 @@
+{
+ "tests.runs.test_perf_run": 20.1,
+ "tests.runs.test_sim_home": 56.6,
+ "tests.runs.test_sim_hours": 217.6,
+ "tests.runs.test_sim_options": 11.3,
+ "tests.runs.test_sim_saves": 44.0,
+ "tests.runs.test_sim_works": 285.3,
+ "tests.runs.test_window": 29.1
+}

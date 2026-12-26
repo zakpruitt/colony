@@ -1858,7 +1858,7 @@ rotation can send it down (a hero with a trip cannot be swapped). The summary ga
 `firebrick` and `beacon`, and `--table` prints both columns and the works' lines after the
 milestones. Without `--works` a run is what it was: seed 3 over 60 game minutes prints the same
 summary, byte for byte, as `dev` before the change, and so does seed 2 over 18 hours with every
-other flag of the command above (`tools/tests/godot/test_260_the_works_in_a_run.py`). The three runs
+other flag of the command above. The three runs
 without `--works` below were measured for this spec, seeds 1 and 2 on `dev` before any change and
 seed 3 with the new script and no `--works`; nothing in `sim/`, `data/` or `tools/godot/` changed on
 `dev` between those runs and this pull request's base. They come out the same, to the hundredth, as
@@ -2135,7 +2135,7 @@ python tools/dev.py sim --seed=N --minutes=1500 --stop-beaten=ember_deep --windi
 | The Bone Lord, Ember Deep | 6.63, 5.04, 6.01 | 5.89 h | 7.23, 5.33, 6.00 | 6.19 h | +5.0% |
 | The Deep Maw | 13.13, 13.72, 13.06 | 13.30 h | 14.10, 13.82, 13.01 | 13.64 h | +2.6% |
 
-The most one seed moved is seed 1's Bone Lord, 9.0% later. `tools/tests/godot/test_328_the_game_by_the_hour.py` holds
+The most one seed moved is seed 1's Bone Lord, 9.0% later. `tools/tests/runs/test_sim_hours.py` holds
 this player's runs to the hours of "After spec 328".
 
 Of the damage the heroes took in the fights they won, the signature's part (the summary's `guardians`):
@@ -2228,7 +2228,7 @@ Each trick's part of the fights its monster is in, over the first 900 game minut
 | Wraith | 45 | 39 | Wither | time on a hero | 14% | 17% | 27% |
 | Fire imp | 16 | 11 | Ember Spit | damage taken | 16% | 13% | 18% |
 
-`tools/tests/godot/test_328_the_game_by_the_hour.py` holds all three. The exact numbers were picked by trying
+`tools/tests/runs/test_sim_hours.py` holds all three. The exact numbers were picked by trying
 neighbours against older bounds that stand on single seeds: these runs move by jumps, so a point of damage either way
 is not a weaker or a stronger game, only another draw.
 
@@ -2388,10 +2388,10 @@ the tripwire at 0.85 moved no milestone by more than 1.2%, but had the Colossus 
 hours of spec 308 (whose test let a seed move by 12%). The last (2.6, 1.8, 1.8, 1.7 and 1) did no better than the set
 taken, which keeps every older bound but one: seed 2 maxes Field Medicine at 1.17 hours, 1.15 before, and that is
 19.4% after the same test's record, which let a seed move by 18% and now by 20%.
-`tools/tests/godot/test_328_the_game_by_the_hour.py` holds what a quest pays and the hours. The runs of 270 hours and
+`tools/tests/runs/test_sim_hours.py` holds what a quest pays and the hours. The runs of 270 hours and
 of 300 were not made again.
 
-The Camp's first 27 hours, by the player of `test_274_the_round_in_a_run.py` on seeds 1, 2 and 3 (it looks every two
+The Camp's first 27 hours, by the player of `tools/tests/runs/test_sim_works.py` on seeds 1, 2 and 3 (it looks every two
 hours, so one look on one seed moves a mean by 0.67):
 
 | Milestone (hours) | Band | Before | Mean | After | Mean |
@@ -2452,7 +2452,7 @@ of specs 298, 308 and 311 let those move a percent or two further than they did.
 
 ### Where the three specs have left the Camp
 
-The Camp's first 27 hours, by the player of `test_274_the_round_in_a_run.py` on seeds 1, 2 and 3 (a look every two
+The Camp's first 27 hours, by the player of `tools/tests/runs/test_sim_works.py` on seeds 1, 2 and 3 (a look every two
 hours, so one look on one seed moves a mean by 0.67):
 
 | Milestone (hours) | Band | Before spec 310 | Mean | After 311 | Mean | Now | Mean |
@@ -2464,8 +2464,8 @@ hours, so one look on one seed moves a mean by 0.67):
 The three together leave the Camp where it was: the kiln at the same mean and the footing one look on one seed later.
 `RANK_PAY` stayed at the 0.15 first asked and the kiln's price at 25,000: at 22,000 every one of these hours was the
 same, and at 20,000 only seed 3's kiln moved, to 8. The 13.3 was partly the draw of three seeds: the same code of spec
-311 gives a mean of 10.3 over seeds 1 to 12. `tools/tests/godot/test_328_the_game_by_the_hour.py` holds the ranks and
-the milestones to their bands, `test_274_the_round_in_a_run.py` the kiln. The runs of 270 and 300 hours were not made
+311 gives a mean of 10.3 over seeds 1 to 12. `tools/tests/runs/test_sim_hours.py` holds the ranks and
+the milestones to their bands, `test_sim_works.py` beside it the kiln. The runs of 270 and 300 hours were not made
 again.
 
 ## After spec 323: one price wherever the party stands
@@ -2536,7 +2536,7 @@ it did before. Every other target is inside its window on the mean.
 ## After spec 328: the hours the tests hold
 
 Specs 298, 308, 311 and 312 each kept a table of "the hours before", on seeds 1 to 3. They are one table now, of the
-hours today, in `tools/tests/godot/test_328_the_game_by_the_hour.py`. No number of the game changed. Measured on
+hours today, in `tools/tests/runs/test_sim_hours.py`. No number of the game changed. Measured on
 2026-12-25 with
 
 ```
@@ -2572,3 +2572,33 @@ The party wipes 8.2 times a real hour (seeds 4 to 6: 8.1), about as often in eve
 measure of danger: a party beaten by a guardian is wary of it for 600 seconds (`Expedition.WARY_SECONDS`) and then
 tries again. With 300 it wipes 12.7 times an hour; with every ordinary monster striking three times as hard 8.2
 times, and six times as hard 8.7.
+
+## After spec 377: one player for all the hours
+
+The tests asked the hours of the game of two players alike in all but one thing: the second recruits each waiting class
+as soon as the party can pay. They are one now, the one who recruits, so `tools/tests/runs/test_sim_hours.py` plays
+one set of runs for all that both were asked. No number of the game changed. Measured on 2026-12-26 with
+
+```
+python tools/dev.py sim --seed=N --minutes=1350 --winding --travel --buy-upgrades --spend-talents --recruit --series=5
+```
+
+(360 game minutes for seeds 4 to 24 where the first hours alone are asked. As after spec 328, the second set of seeds
+shows how far the dice alone move a mean.)
+
+| Milestone | Mean today | On the second set | Apart | May move |
+|---|---|---|---|---|
+| | **seeds 1 to 12** | **seeds 13 to 24** | | |
+| The Slime King, the Claypits open | 0.359 h | 0.334 h | -7.0% | 8% |
+| Lowest of the four at level 10 | 0.382 h | 0.354 h | -7.2% | 8% |
+| Field Medicine maxed | 1.083 h | 1.128 h | +4.2% | 8% |
+| Quick March maxed | 1.193 h | 1.274 h | +6.8% | 8% |
+| The Clay Colossus, Old Crypt opens | 2.085 h | 2.209 h | +6.0% | 8% |
+| At level 24, and the talent tree full | 2.718 h | 2.807 h | +3.3% | 8% |
+| | **seeds 1 to 3** | **seeds 4 to 6** | | |
+| The Bone Lord, Ember Deep opens | 5.823 h | 5.007 h | -14.0% | 15% |
+| The Deep Maw | 12.710 h | 11.480 h | -9.7% | 15% |
+
+The mean quest pays 0.293 of a fight's gold and 0.175 of its XP (0.297 and 0.186 on seeds 4 to 6), and the party wipes
+8.2 times a real hour (8.1). The Deep Maw's window is 12.5 to 18 hours ("After spec 244"): seeds 1 to 3 are 0.2 hours
+inside it on the mean, and seeds 4 to 6 an hour before it.
