@@ -130,27 +130,8 @@ func _buy(id: StringName, tick: int, events: Array[SimEvent]) -> void:
 	_party.gold -= upgrades.cost(id)
 	for resource_id: StringName in paid:
 		_party.set_resource(resource_id, _party.resource(resource_id) - paid[resource_id])
-	var before: Dictionary[int, int] = {}
-	for hero: Hero in _party.heroes:
-		before[hero.id] = hero.max_health()
+	var before := HealthBefore.new(_party, _expedition)
 	upgrades.set_rank(id, upgrades.rank(id) + 1)
-	_raise_health(before)
+	before.raise()
 	var position: int = Content.upgrade_ids().find(id)
 	events.append(SimEvent.new(SimEvent.Kind.UPGRADE_BOUGHT, tick, position, -1, upgrades.rank(id)))
-
-
-## Heals every standing hero (and its fighter, mid-battle) by the maximum health
-## it gained since [param before], its maximum health by hero id.
-func _raise_health(before: Dictionary[int, int]) -> void:
-	for hero: Hero in _party.heroes:
-		var gain: int = hero.max_health() - before[hero.id]
-		if gain == 0:
-			continue
-		if hero.is_alive():
-			hero.health += gain
-		var fight: Battle = _expedition.battle
-		var fighter: Combatant = fight.combatant(hero.id) if fight != null else null
-		if fighter != null:
-			fighter.max_health += gain
-			if fighter.is_alive():
-				fighter.health += gain

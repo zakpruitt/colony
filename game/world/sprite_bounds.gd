@@ -225,6 +225,23 @@ static func sheet_of(sprite: Node) -> Texture2D:
 	return null
 
 
+## The bottom edge of the row [param sprite] stands on, in its parent's pixels: the lowest corner of
+## [param box], its body at rest about its pivot, as it is placed now (its feet standing, its back
+## lying), [param mirrored] when it faces left.
+static func floor_edge(sprite: Node2D, box: Rect2, mirrored: bool) -> float:
+	var left: float = box.position.x
+	var right: float = box.end.x
+	if mirrored:
+		# About the middle of the pivot pixel.
+		left = 1.0 - box.end.x
+		right = 1.0 - box.position.x
+	var placed: Transform2D = sprite.transform
+	var low: float = (placed * Vector2(left, box.position.y)).y
+	low = maxf(low, (placed * Vector2(right, box.position.y)).y)
+	low = maxf(low, (placed * Vector2(left, box.end.y)).y)
+	return maxf(low, (placed * Vector2(right, box.end.y)).y)
+
+
 ## The height of the canvas [param sprite]'s first textured part is drawn on, in pixels (24 when
 ## it has none): how tall a character's frame is, whatever its pixels fill.
 static func canvas_height(sprite: Node) -> float:

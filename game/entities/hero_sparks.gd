@@ -539,11 +539,7 @@ func _enter_tree() -> void:
 	_sprite = get_parent() as Node2D
 	if _box.size == Vector2.ZERO and _sprite is CharacterSprite:
 		_box = Rect2(SpriteBounds.box_of(_sprite as CharacterSprite))
-	_world = null
-	var above: Node = _sprite
-	while above != null and _world == null:
-		_world = above as World
-		above = above.get_parent()
+	_world = World.above(self)
 
 
 func _process(delta: float) -> void:
@@ -640,24 +636,7 @@ func _measure() -> void:
 		else:
 			var part: Sprite2D = _parts[key]
 			_posed[row] = world * _rig.transform * part.transform * Transform2D(0.0, part.offset)
-	_floor = floorf(_floor_edge()) - 1.0
-
-
-## The bottom edge of the row the hero stands on: its body's lowest corner at rest as the sprite
-## is placed now (its feet standing, its back lying).
-func _floor_edge() -> float:
-	var left: float = _box.position.x
-	var right: float = _box.end.x
-	if _facing < 0.0:
-		# Mirrored about the middle of the pivot pixel.
-		left = 1.0 - _box.end.x
-		right = 1.0 - _box.position.x
-	var placed: Transform2D = _sprite.transform
-	var low: float = (placed * Vector2(left, _box.position.y)).y
-	low = maxf(low, (placed * Vector2(right, _box.position.y)).y)
-	low = maxf(low, (placed * Vector2(left, _box.end.y)).y)
-	low = maxf(low, (placed * Vector2(right, _box.end.y)).y)
-	return low / _zoom
+	_floor = floorf(SpriteBounds.floor_edge(_sprite, _box, _facing < 0.0) / _zoom) - 1.0
 
 
 ## Ages [param piece] by [param seconds], ending it at the end of its life; a loose piece moves,
