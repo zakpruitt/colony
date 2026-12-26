@@ -43,6 +43,8 @@ const CARD_PICTURE: Vector2 = Vector2(32, 32)
 const FADE_SECONDS: float = 0.05
 ## Seconds after a tip hides that the next shows at once.
 const WARM_SECONDS: float = 0.5
+## How many controls hold a tip before [method attach] first looks for those freed.
+const FIRST_LOOK: int = 64
 
 ## The sentences, and the bold title over them (hidden when there is none).
 var label: Label
@@ -72,6 +74,9 @@ var _titles: Dictionary[Control, Variant] = {}
 var _notes: Dictionary[Control, Variant] = {}
 ## The order controls were attached in: the first under a point wins.
 var _order: Array[Control] = []
+## How many of them there are as [method attach] next looks for those freed: twice what it left the
+## last time, as the windows give hundreds of controls their tips one after another.
+var _look_at: int = FIRST_LOOK
 var _hovered: Control
 var _rested: float = 0.0
 var _box: VBoxContainer
@@ -141,7 +146,9 @@ func _notification(what: int) -> void:
 ## (read as the text is; "" for none); a second call changes them, and replaces a card it was
 ## given. A control freed since it was given a tip is forgotten.
 func attach(control: Control, text: Variant, title: Variant = "", note: Variant = "") -> void:
-	_forget_freed()
+	if _order.size() >= _look_at:
+		_forget_freed()
+		_look_at = maxi(_order.size() * 2, FIRST_LOOK)
 	_cards.erase(control)
 	if not _texts.has(control):
 		_order.append(control)

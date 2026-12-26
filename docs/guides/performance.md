@@ -29,8 +29,8 @@ a stutter.
   `ShownValues` sees what it shows, never `Simulation.tick` (at 15 ticks a second that is a
   rewording every fourth frame); a node whose `_draw` paints still things beside moving ones is
   redrawn whole for the moving ones, so give what moves a child of its own (`AmbienceLevel`'s
-  `Motes`, `Glow`, `Sparks`); `UiText.width` is a GDScript call a character, about 0.1 ms a line, so
-  a frame piece that lays out on a kill asks `FrameInk.of` (kept widths); and a sprite out of sight
+  `Motes`, `Glow`, `Sparks`); `UiText.width` looks up every character, some 6 microseconds a line, so a
+  frame piece that lays out on a kill asks `FrameInk.of` (kept widths); and a sprite out of sight
   is not posed (`CharacterSprite` poses it as it shows). To see which step fills a slow frame,
   print from a scratch copy of `tools/godot/perf_steps.gd` at the end of a body, not inside
   `_lap`: a print there is timed into the next step. `test_076`'s R3 lists the functions that may
@@ -78,3 +78,7 @@ stage's view is built ahead"), so one over 8 ms at a crossing is a fault to find
 party was sent there or fell seconds before; in situ a part costs about twice what a tight loop
 measures, so set a budget from a `perf` run; and timings taken while another lane runs the suite
 are rough.
+
+What is not a frame of play (a window being made, a test) is weighed with the engine's own profiler, which
+works headless: `godot_console --headless -d --profiling --path . -s <script.gd> < /dev/null` prints, about
+once a second and for each long frame, every function's calls and its time, with and without what it calls.
