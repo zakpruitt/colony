@@ -70,13 +70,8 @@ func after_each() -> void:
 static func _game() -> Simulation:
 	var sim := Simulation.new(SEED)
 	for class_id: StringName in [&"ranger", &"bard"]:
-		var hero := Hero.new(10 + sim.party.bench.size(), Content.hero_class(class_id))
-		hero.upgrades = sim.upgrades
-		hero.level = 50
-		hero.xp = Hero.xp_for_level(50)
-		hero.health = hero.max_health()
-		sim.party.bench.append(hero)
-		sim.party.artifacts.append(class_id)
+		# The ids are in the state hash R5 records.
+		bench_hero(sim, Content.hero_class(class_id), 50, 10 + sim.party.bench.size())
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.expedition.travel.open[EMBER_DEEP] = true
 	sim.step()

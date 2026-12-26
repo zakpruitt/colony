@@ -68,13 +68,6 @@ func _at(control: Control) -> Vector2:
 	return _ui.ui_to_world(centre) if _ui.is_ancestor_of(control) else centre
 
 
-func _hero(class_id: StringName) -> Hero:
-	for hero: Hero in _sim.party.heroes:
-		if hero.class_id == class_id:
-			return hero
-	return null
-
-
 ## The first [param steps] nodes of [param class_id], in [method AbilityTree.nodes] order: its
 ## later abilities first.
 func _walked(class_id: StringName, steps: int) -> Array[StringName]:
@@ -132,7 +125,7 @@ func _journal_has(sentence: String) -> bool:
 
 func test_r1_the_tree_is_drawn() -> void:
 	for class_id: StringName in CLASSES:
-		var hero: Hero = _hero(class_id)
+		var hero: Hero = hero_of(_sim.party, class_id)
 		var def: HeroClassDef = hero.def()
 		_open_talents(hero)
 		var tab: HeroAbilitiesTab = _tab()
@@ -171,7 +164,7 @@ func test_r1_the_tree_is_drawn() -> void:
 
 func test_r2_a_node_shows_its_state() -> void:
 	for class_id: StringName in [&"knight", &"mage"]:
-		var hero: Hero = _hero(class_id)
+		var hero: Hero = hero_of(_sim.party, class_id)
 		var later: Array[StringName] = hero.def().abilities.slice(1)
 		_open_talents(hero)
 		for ability_id: StringName in later:
@@ -194,7 +187,7 @@ func test_r2_a_node_shows_its_state() -> void:
 
 
 func test_r4_taking_a_node() -> void:
-	var knight: Hero = _hero(&"knight")
+	var knight: Hero = hero_of(_sim.party, &"knight")
 	set_level_keeping_health(knight, 4)  # three points
 	_open_talents(knight)
 	# A click on a node that can be taken asks, and Learn takes it.
@@ -234,7 +227,7 @@ func test_r4_taking_a_node() -> void:
 
 
 func test_r5_unspent_points_are_shown() -> void:
-	var knight: Hero = _hero(&"knight")
+	var knight: Hero = hero_of(_sim.party, &"knight")
 	set_level_keeping_health(knight, 3)
 	_open_talents(knight)
 	var sheet: HeroWindow = _sheet()
@@ -256,7 +249,7 @@ func test_r5_unspent_points_are_shown() -> void:
 
 
 func test_r6_a_fresh_start() -> void:
-	var knight: Hero = _hero(&"knight")
+	var knight: Hero = hero_of(_sim.party, &"knight")
 	set_level_keeping_health(knight, 8)
 	_sim.party.gold = 0
 	_open_talents(knight)
@@ -333,7 +326,7 @@ func test_r6_a_fresh_start() -> void:
 
 
 func test_r7_paragon() -> void:
-	var knight: Hero = _hero(&"knight")
+	var knight: Hero = hero_of(_sim.party, &"knight")
 	set_level_keeping_health(knight, 33)
 	_open_talents(knight)
 	assert_eq(_points().paragon_cells.size(), 3, "a medallion a stat")
@@ -346,7 +339,7 @@ func test_r7_paragon() -> void:
 
 
 func test_r8_the_game_points_at_it() -> void:
-	var knight: Hero = _hero(&"knight")
+	var knight: Hero = hero_of(_sim.party, &"knight")
 	var frame: HeroFrameView = _hud.frames[0]
 	_hud.advance(STEP)
 	assert_false(frame.marker.visible, "no point: no mark")
@@ -371,6 +364,10 @@ func test_r8_the_game_points_at_it() -> void:
 	_hud.advance(STEP)
 	_learn(&"whirl_of_coals")
 	assert_true(_journal_has("The Knight learns Whirl of Coals"), "the journal notes it")
+	var augment: AugmentDef = Content.ability(&"whirl_of_coals").augments[0]
+	_learn(AbilityTree.node_of(&"whirl_of_coals", augment.id))
+	var line: String = "The Knight learns %s, for Whirl of Coals" % augment.display_name
+	assert_true(_journal_has(line), "and an augment, with the ability it is for")
 	set_level_keeping_health(knight, 10)  # points to spend again
 	_sheet().close()
 	_hud.advance(STEP)
@@ -419,7 +416,7 @@ func test_r8_the_game_points_at_it() -> void:
 
 
 func test_r10_true_in_a_crowded_frame() -> void:
-	var knight: Hero = _hero(&"knight")
+	var knight: Hero = hero_of(_sim.party, &"knight")
 	_open_talents(knight)
 	var told: Array[SimEvent] = []
 	_world.sim_event.connect(func(event: SimEvent) -> void: told.append(event))
@@ -480,7 +477,7 @@ func test_r10_true_in_a_crowded_frame() -> void:
 
 func test_r11_it_fits_and_is_explained() -> void:
 	# Every control has a tooltip, one sentence (the UI layer's, spec 058).
-	var knight: Hero = _hero(&"knight")
+	var knight: Hero = hero_of(_sim.party, &"knight")
 	set_level_keeping_health(knight, 17)
 	_open_talents(knight)
 	var points: TalentPoints = _points()

@@ -359,7 +359,7 @@ func test_r11_nothing_lost() -> void:
 	main.hud.advance(STEP)
 	_click(main, points.reset_button)
 	assert_eq(tab.asking(), TalentPoints.Ask.RESET, "asked before the fight")
-	assert_not_null(_fight(main), "a fight")
+	assert_not_null(_into_fight(main), "a fight")
 	assert_eq(tab.asking(), TalentPoints.Ask.NOTHING, "a fight starts: the question goes")
 	tab.confirm()
 	_frame(main)

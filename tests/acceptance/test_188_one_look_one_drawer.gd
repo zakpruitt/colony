@@ -418,10 +418,7 @@ func test_r2_every_look_is_an_ability_look() -> void:
 
 
 func test_r3_a_drawer_draws_what_it_was_given() -> void:
-	var knight: int = -1
-	for hero: Hero in _sim.party.heroes:
-		if hero.class_id == &"knight":
-			knight = hero.id
+	var knight: int = hero_of(_sim.party, &"knight").id
 	_sim.party.hero(knight).set_talents(_every_node(&"knight"))
 	var made := OneLook.new()
 	_world.class_drawers.put(made)

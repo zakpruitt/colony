@@ -52,7 +52,7 @@ func _gold_situation(main: Main) -> void:
 
 ## Plays until the next fight starts, then loses it: the party is wiped. True once it is.
 func _lose_next_fight(main: Main) -> bool:
-	if not _fight(main):
+	if _into_fight(main) == null:
 		return false
 	for fighter: Combatant in main.simulation.expedition.battle.heroes:
 		fighter.health = 0

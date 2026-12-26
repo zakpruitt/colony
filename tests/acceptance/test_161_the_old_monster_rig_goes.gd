@@ -3,7 +3,6 @@ extends ColonyTest
 ## gone. Nothing on screen changes: every hero class and every monster poses as it did on `dev`
 ## through the same seeded sequence, and a monster with no script is an error, not a blob.
 
-const FRAME: float = 1.0 / 60.0
 ## Every this many frames the pose is written into the fingerprint.
 const SAMPLE_EVERY: int = 3
 ## Each figure's fingerprint (the hash of its poses through [method _sequence]), as on `dev`.
@@ -125,7 +124,7 @@ func _sequence(sprite: CharacterSprite, poses: PackedStringArray) -> void:
 
 func _step_and_note(sprite: CharacterSprite, count: int, poses: PackedStringArray) -> void:
 	for i: int in count:
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
 		if i % SAMPLE_EVERY == 0:
 			poses.append(_pose_line(sprite))
 

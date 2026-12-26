@@ -4,10 +4,9 @@ extends "res://tests/support/play_fixture.gd"
 ##
 ## As in spec 048's tests, a World plays frames by hand as the game would at 60 frames a second:
 ## the simulation steps once every FRAMES_PER_TICK frames (the game's pace), and the world
-## moves on by FRAME.
+## moves on by STEP.
 
 const SEED: int = 1
-const FRAME: float = 1.0 / 60.0
 const HERO_IDS: Array[int] = [1, 2, 3, 4]
 const KNIGHT: int = 1
 ## A stage's band of world pixels, top to bottom.
@@ -561,7 +560,7 @@ func test_r6_nothing_says_down() -> void:
 		step.call()
 		for i: int in 120 * FRAMES_PER_TICK:
 			_play_frame()
-			main.hud.advance(FRAME)
+			main.hud.advance(STEP)
 			if i % 10 == 0:
 				for label: Node in main.ui.find_children("*", "Label", true, false):
 					shown[(label as Label).text] = true
@@ -589,7 +588,7 @@ func test_r6_the_marker_and_the_ladder() -> void:
 		# On, it walks two seconds from the doorway back it stood at; then back, at once.
 		for i: int in 120 if way > 0 else FRAMES_PER_TICK:
 			_play_frame()
-			main.hud.advance(FRAME)
+			main.hud.advance(STEP)
 		# The game's stage winds, so the doorway it leaves by can be floors away: the arrow
 		# is right if the party then goes the way it pointed. Half a second on, the knight has
 		# walked to that side.
@@ -600,7 +599,7 @@ func test_r6_the_marker_and_the_ladder() -> void:
 		var from: float = _world.feet_position(KNIGHT).x
 		for i: int in 30:
 			_play_frame()
-			main.hud.advance(FRAME)
+			main.hud.advance(STEP)
 		assert_eq(_sim.expedition.state, Expedition.State.TRAVELLING, "the party walks on")
 		var walked: float = _world.feet_position(KNIGHT).x - from
 		assert_gt(absf(walked), TILE / 2.0, "the knight has walked on")
@@ -613,7 +612,7 @@ func test_r6_the_marker_and_the_ladder() -> void:
 	var moved: Array[String] = []
 	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
 		var events: Array[SimEvent] = _play_frame()
-		main.hud.advance(FRAME)
+		main.hud.advance(STEP)
 		var shown: int = _world.shown_stage()
 		var diamond: Rect2 = ladder.layout.mark_rect(_sim.expedition.depth, &"diamond")
 		if diamond.size == Vector2.ZERO:
@@ -671,7 +670,7 @@ func test_r7_true_in_a_crowded_frame() -> void:
 ## One world frame with no step first (the steps were taken before it).
 func _play_frame_without_stepping() -> Array[SimEvent]:
 	var before: int = _events.size()
-	_world.sync(FRAME)
+	_world.sync(STEP)
 	return _events.slice(before)
 
 
@@ -830,7 +829,7 @@ func test_r9_in_the_showcase() -> void:
 	for moment: StringName in [&"climb_down", &"climb_up", &"four_areas"]:
 		showcase.skip_to(moment)
 		while showcase.moment() == moment and showcase.elapsed < 600.0:
-			showcase.advance(FRAME)
+			showcase.advance(STEP)
 			if moment == &"four_areas":
 				areas[showcase.main.world.labyrinth_view.area] = true
 			elif showcase.main.world.crossing.darkness() >= 1.0:

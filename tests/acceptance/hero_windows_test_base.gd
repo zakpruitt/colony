@@ -32,10 +32,7 @@ static func _on_layer(control: Control, rect: Rect2) -> Rect2:
 
 
 func _hero(main: Main, class_id: StringName) -> Hero:
-	for hero: Hero in main.simulation.party.heroes:
-		if hero.class_id == class_id:
-			return hero
-	return null
+	return hero_of(main.simulation.party, class_id)
 
 
 ## The first [param steps] nodes of [param class_id], as [method AbilityTree.nodes] lists them (each
@@ -154,15 +151,6 @@ func _visible_point(main: Main, shown: UiWindow) -> Vector2:
 			if main.ui.windows.window_at(main.ui.ui_to_world(at)) == shown:
 				return at
 	return rect.get_center()
-
-
-## Steps until a fight is under way, and returns it (null if none came).
-func _fight(main: Main) -> Battle:
-	var ticks: int = 0
-	while main.simulation.expedition.battle == null and ticks < LIMIT_TICKS:
-		_frame(main)
-		ticks += 1
-	return main.simulation.expedition.battle
 
 
 ## Checks that [param shown] is inside the room, under the top band, and clear of the button bar

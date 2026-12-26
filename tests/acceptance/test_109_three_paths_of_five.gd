@@ -5,6 +5,8 @@ extends "res://tests/acceptance/talent_tree_test_base.gd"
 ## The paths, their tiers and their tab went with spec 139; its tests show the four abilities.
 
 const SEED: int = 109
+## How long a headless run may take to beat the Slime King.
+const KING_LIMIT_MINUTES: float = 60.0
 const KNIGHT_FOUR: Array[StringName] = [
 	&"cinder_cleave", &"skyfall", &"ember_guard", &"whirl_of_coals"
 ]
@@ -50,6 +52,45 @@ static func _strings(ids: Array[StringName]) -> Array[String]:
 	for id: StringName in ids:
 		all.append(String(id))
 	return all
+
+
+## The game time of the first win over the Slime King from seed [param seed_value], or -1, and
+## the wipes before it; spending as `dev.py sim --spend-talents` does if [param spending].
+func _until_king(seed_value: int, spending: bool) -> Array[float]:
+	var sim := Simulation.new(seed_value)
+	var wipes: int = 0
+	for i: int in roundi(KING_LIMIT_MINUTES * 60.0 * Simulation.TICKS_PER_SECOND):
+		if spending:
+			TalentSpender.spend(sim)
+		var fight: Battle = sim.expedition.battle
+		sim.step()
+		for e: SimEvent in sim.drain_events():
+			if e.kind == SimEvent.Kind.PARTY_WIPED:
+				wipes += 1
+			elif e.kind == SimEvent.Kind.GUARDIAN_SLAIN and fight != null:
+				if fight.combatant(e.source_id).def_id == &"slime_king":
+					return [sim.seconds(), float(wipes)] as Array[float]
+	return [-1.0, float(wipes)] as Array[float]
+
+
+## Checks that spending reaches the first Slime King win sooner, on seeds 1 to 5, never with more
+## wipes, and with fewer whenever the party without talents wipes at all.
+func _check_king_sooner() -> void:
+	var report: PackedStringArray = []
+	for seed_value: int in range(1, 6):
+		var plain: Array[float] = _until_king(seed_value, false)
+		var spent: Array[float] = _until_king(seed_value, true)
+		var line: String = (
+			"seed %d: without %.0f s, %d wipes; with %.0f s, %d wipes"
+			% [seed_value, plain[0], plain[1], spent[0], spent[1]]
+		)
+		report.append(line)
+		assert_gt(spent[0], 0.0, "with talents the King falls, " + line)
+		assert_true(plain[0] < 0.0 or spent[0] < plain[0], "sooner, " + line)
+		# A new party fights with each hero's first ability and may not wipe at all.
+		assert_lte(spent[1], plain[1], "with no more wipes, " + line)
+		assert_true(plain[1] == 0 or spent[1] < plain[1], "with fewer wipes, " + line)
+	gut.p("\n".join(report))
 
 
 # --- R3 ------------------------------------------------------------------------

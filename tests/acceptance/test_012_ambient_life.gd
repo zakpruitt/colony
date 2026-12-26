@@ -4,7 +4,6 @@ extends ColonyTest
 const H: int = Labyrinth.LEVEL_HEIGHT
 const TILE: int = LabyrinthView.TILE
 const DEMO: String = "res://game/ambience/ambience_demo.tscn"
-const STEP: float = 1.0 / 60.0
 const DEN_PROPS: Array[String] = ["bones", "skull", "web", "spider", "nest"]
 const GLOWING: Array[String] = ["glow_mushroom", "crystal"]
 

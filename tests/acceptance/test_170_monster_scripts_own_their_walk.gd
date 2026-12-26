@@ -3,7 +3,6 @@ extends ColonyTest
 ## for word are [MonsterMoves]' own, and nothing moves differently (spec 161's fingerprints, in
 ## its own test, are the proof of that).
 
-const SPRITE_SOURCE: String = "res://game/entities/character_sprite.gd"
 ## The monsters whose walk hopped 3 pixels on `dev`: on the floor, their sheet with no part named
 ## `head`. Every other monster's script says 1.5.
 const HOPPED_THREE: Array[StringName] = [
@@ -23,17 +22,6 @@ func test_r1_the_script_says_its_hop() -> void:
 	for id: StringName in HOPPED_THREE:
 		assert_has(Content.monster_ids(), id, "%s is a monster" % id)
 		assert_eq(MonsterMoves.of(id).hover(), 0.0, "%s walks on the floor" % id)
-
-	var source: String = FileAccess.get_file_as_string(SPRITE_SOURCE)
-	assert_false(source.is_empty(), "the sprite's source is read")
-	assert_false(source.contains("HEADLESS_HOP"), "no hop chosen by a missing head")
-	assert_false(source.contains('_parts.has(&"head")'), "no part named head is looked for")
-	for line: String in source.split("\n"):
-		if line.to_lower().contains("hop"):
-			assert_false(
-				line.contains('"head"'), "a hop line reads no head: %s" % line.strip_edges()
-			)
-	assert_true(source.contains(".hop()"), "the sprite asks the script for its hop")
 
 
 func test_r1_a_walking_monster_rises_by_its_scripts_hop() -> void:
@@ -61,17 +49,7 @@ func test_r1_a_walking_monster_rises_by_its_scripts_hop() -> void:
 # --- R3 ------------------------------------------------------------------------
 
 
-func test_r3_one_copy_of_each_helper() -> void:
-	var read: int = 0
-	for file: String in DirAccess.get_files_at(MonsterMoves.DIR):
-		if not file.ends_with(".gd") or file == "monster_moves.gd":
-			continue
-		read += 1
-		var source: String = FileAccess.get_file_as_string(MonsterMoves.DIR + file)
-		assert_false(source.contains("func _rect("), "%s declares no _rect" % file)
-		assert_false(source.contains("func _on_body("), "%s declares no _on_body" % file)
-	assert_gt(read, Content.monster_ids().size(), "every monster script was read")
-
+func test_r3_a_rectangle_is_whole_pixels() -> void:
 	var moves := MonsterMoves.new()
 	moves.rect(null, Vector2(2.6, -3.2), Vector2(3.0, 2.0), PAINT)
 	assert_eq(moves.drawn.size(), 0, "nothing is kept while not recording")

@@ -351,16 +351,3 @@ func test_r4_the_showcase_cuts_by_the_course() -> void:
 		showcase.advance(FRAME)
 	assert_eq(e.work.quest(), quest, "the quest: the party walks in and sets to it")
 	assert_eq(line.chamber_at(e.x), meant.index, "the quest: in the room meant")
-
-
-# --- R5 ------------------------------------------------------------------------
-
-
-func test_r5_the_preview_is_gone() -> void:
-	assert_false(ResourceLoader.exists("res://game/dev/winding.tscn"), "the scene does not exist")
-	assert_false(FileAccess.file_exists("res://game/dev/winding.tscn"), "nor its file")
-	assert_false(FileAccess.file_exists("res://game/dev/winding_preview.gd"), "nor its script")
-	var scripts: Dictionary[String, String] = {}
-	scripts_in("res://game", scripts)
-	for path: String in scripts:
-		assert_false(scripts[path].contains("WindingPreview"), "%s does not name it" % path)

@@ -130,7 +130,7 @@ func test_r1_a_goal_for_what_the_party_goes_without() -> void:
 	_make_hud(_learned(), true, Vector2i.ZERO, true)
 	var goals: Goals = _hud.goals
 	# Two on one skill, or none could change (spec 322 R2).
-	_sim.set_skill(hero_of_class(&"mage").id, hero_of_class(&"knight").skill)
+	_sim.set_skill(hero_of(_sim.party, &"mage").id, hero_of(_sim.party, &"knight").skill)
 	_hud.advance(STEP)
 	assert_eq(_starting("Nobody"), -1, "nothing passed, no such goal")
 
@@ -155,7 +155,7 @@ func test_r1_a_goal_for_what_the_party_goes_without() -> void:
 	_tell_and_step(_passed(&"trapspotter", PLAIN))
 	line = _line(NEEDS % ["Trapspotter", 4, "s"])
 	assert_ne(line, -1, "a fourth: %s" % [goals.lines()])
-	var rogue: Hero = hero_of_class(&"rogue")
+	var rogue: Hero = hero_of(_sim.party, &"rogue")
 	assert_true(_sim.set_skill(rogue.id, &"trapspotter"))
 	_hud.advance(STEP)
 	assert_eq(_starting("Nobody"), -1, "covered: %s" % [goals.lines()])
@@ -168,7 +168,7 @@ func test_r1_a_goal_for_what_the_party_goes_without() -> void:
 
 	# The Rogue's own skill is now the one nobody holds: a single grand one is enough, and the
 	# click opens the Rogue, whose natural skill it is and who shares the one it has (spec 322 R2).
-	_sim.set_skill(hero_of_class(&"mage").id, &"trapspotter")
+	_sim.set_skill(hero_of(_sim.party, &"mage").id, &"trapspotter")
 	assert_ne(first, rogue, "setup: the Rogue is not the first")
 	_tell_and_step(_passed(&"lockpicker", GRAND))
 	line = _line(NEEDS % ["Lockpicker", 1, ""])
@@ -205,10 +205,10 @@ func test_r2_a_goal_for_the_next_rank() -> void:
 	_make_hud(Simulation.new(SEED), true, Vector2i.ZERO, true)
 	var goals: Goals = _hud.goals
 	watch_signals(goals)
-	var rogue: Hero = hero_of_class(&"rogue")
+	var rogue: Hero = hero_of(_sim.party, &"rogue")
 	_practise(&"lockpicker", 7)
 	# While a hero going down is below its learning level, what it learns next stands there.
-	var late: Hero = hero_of_class(&"mage")
+	var late: Hero = hero_of(_sim.party, &"mage")
 	for hero: Hero in _sim.party.heroes:
 		if hero != late:
 			raise(hero, 6)
@@ -272,7 +272,7 @@ func test_r2_a_goal_for_the_next_rank() -> void:
 func test_r3_the_away_report_counts_them() -> void:
 	_sim = _learned()
 	var replay := AwayReplay.new(_sim, GamePace.real_of_ticks(1))
-	var lead: int = hero_of_class(&"rogue").id
+	var lead: int = hero_of(_sim.party, &"rogue").id
 	var ranked: Array[SimEvent] = [
 		SimEvent.new(SimEvent.Kind.SKILL_RANKED, 0, lead, _skill_at(&"lockpicker"), 2),
 		SimEvent.new(SimEvent.Kind.SKILL_RANKED, 0, lead, _skill_at(&"mender"), 2),
@@ -342,8 +342,8 @@ func test_r4_the_tally_counts_them() -> void:
 	_hud.advance(STEP)
 	for row: String in tally.text.rows():
 		assert_false(row.contains("Novice"), "nothing practised, no ranks: %s" % row)
-	var rogue: int = hero_of_class(&"rogue").id
-	var mage: int = hero_of_class(&"mage").id
+	var rogue: int = hero_of(_sim.party, &"rogue").id
+	var mage: int = hero_of(_sim.party, &"mage").id
 	_tell_and_step(_done(&"locked_chest", PLAIN, 40, rogue))
 	_tell_and_step(_done(&"locked_chest", PLAIN, 40, rogue))
 	assert_has(tally.text.rows(), "Rogue: 2 quests", "all plain")
@@ -389,7 +389,7 @@ func test_r5_it_fits() -> void:
 
 		# The goals: three at most, in order, the longest words of each. Two on one skill, or none
 		# could change (spec 322 R2).
-		_sim.set_skill(hero_of_class(&"rogue").id, hero_of_class(&"knight").skill)
+		_sim.set_skill(hero_of(_sim.party, &"rogue").id, hero_of(_sim.party, &"knight").skill)
 		for i: int in 11:
 			_tell_and_step(_passed(&"trapspotter", PLAIN))
 		_tell_and_step(_passed(&"trapspotter", GRAND))

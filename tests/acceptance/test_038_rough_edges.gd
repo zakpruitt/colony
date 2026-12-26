@@ -4,10 +4,9 @@ extends "res://tests/support/play_fixture.gd"
 ## Each test builds a World with CombatEffects on a seeded simulation, their clocks turned off,
 ## and plays frames by hand as the game would at 60 frames a second: the simulation steps once
 ## every FRAMES_PER_TICK frames (the game's pace), and the world and the effects move on
-## by FRAME. A fallen hero lies on its back: its sprite turned a quarter turn (its rotation).
+## by STEP. A fallen hero lies on its back: its sprite turned a quarter turn (its rotation).
 
 const SEED: int = 1
-const FRAME: float = 1.0 / 60.0
 const HERO_IDS: Array[int] = [1, 2, 3, 4]
 const KNIGHT: int = 1
 const ROGUE: int = 2
@@ -207,7 +206,7 @@ func test_r1_wipe_leaves_the_party() -> void:
 	_wipe(_sim)
 	assert_true(_play_until(SimEvent.Kind.PARTY_WIPED), "the party is wiped")
 	# The collapse plays, then each hero lies where it fell, in its death pose.
-	for i: int in roundi(0.5 / FRAME):
+	for i: int in roundi(0.5 / STEP):
 		_play_frame()
 	var spots: Dictionary[int, Vector2] = {}
 	for id: int in HERO_IDS:
@@ -313,7 +312,7 @@ func test_r2_camera_tells_the_story() -> void:
 	var revived: bool = false
 	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
 		var events: Array[SimEvent] = _play_frame()
-		seconds += FRAME * pace
+		seconds += STEP * pace
 		var now: Vector2 = _world.camera.position
 		var step: float = now.distance_to(last)
 		if began < 0.0 and _world.camera.is_travelling():
@@ -336,12 +335,12 @@ func test_r2_camera_tells_the_story() -> void:
 	assert_gt(arrived, 0.0, "it arrives at the revival's place")
 	assert_lt(arrived, seconds - 0.2, "before the heroes stand up there")
 	# Eased in and out at an average of TRAVEL_SPEED: never faster than 1.5 times that.
-	var bound: float = 1.5 * FallenParty.TRAVEL_SPEED * FRAME * pace + 1.0
+	var bound: float = 1.5 * FallenParty.TRAVEL_SPEED * STEP * pace + 1.0
 	assert_lte(fastest, bound, "never faster than its bound")
 	assert_lt(fastest, distance / 4.0, "never a cut")
 	# The revived party is where the camera went: it stays put as they stand up.
 	assert_true(_party_in_view(), "the revived heroes are in view")
-	for i: int in roundi(GamePace.real(FallenParty.STAND_SECONDS) / FRAME):
+	for i: int in roundi(GamePace.real(FallenParty.STAND_SECONDS) / STEP):
 		_play_frame()
 		assert_lte(_world.camera.position.distance_to(destination), 2.0, "the camera stays")
 
@@ -469,8 +468,8 @@ func _quest_far_away(level: int, quest: StringName) -> Vector2i:
 ## The sparkle parts the quest's glint shows over [param seconds] of frames.
 func _glint_parts(at: Vector2i, seconds: float) -> Dictionary[StringName, bool]:
 	var seen: Dictionary[StringName, bool] = {}
-	for i: int in roundi(seconds / FRAME):
-		_world.sync(FRAME)
+	for i: int in roundi(seconds / STEP):
+		_world.sync(STEP)
 		seen[_world.quest_props.at(at.x, at.y).glint_part()] = true
 	return seen
 
@@ -598,7 +597,7 @@ func test_r6_showcase() -> void:
 	var up: int = 0
 	var standing_seen: bool = false
 	while showcase.moment() in [&"wipe", &"revival"] and showcase.elapsed < 120.0:
-		showcase.advance(FRAME)
+		showcase.advance(STEP)
 		var state: Expedition.State = _sim.expedition.state
 		if state == Expedition.State.REVIVING and _saw(showcase, &"wipe"):
 			for id: int in HERO_IDS:
@@ -621,7 +620,7 @@ func test_r6_showcase() -> void:
 	var problems: Array[String] = []
 	var fighting: int = 0
 	while showcase.moment() == &"guardian_fight" and showcase.elapsed < 240.0:
-		showcase.advance(FRAME)
+		showcase.advance(STEP)
 		if GuardianSpacing.fighting_guardian(_sim) != null:
 			fighting += 1
 			problems.append_array(_overlaps())

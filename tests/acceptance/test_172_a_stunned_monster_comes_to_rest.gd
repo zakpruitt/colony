@@ -3,9 +3,8 @@ extends ColonyTest
 ## with it, until the stun ends; a hero keeps the pose it had. Headless Godot draws nothing, so
 ## these read the rig, the parts, the body a script posed and what a script records it drew.
 
-const FRAME: float = 1.0 / 60.0
 ## Frames that see a settle through, with one to spare for the sum of the frames' seconds.
-const SETTLE_FRAMES: int = ceili(MonsterLife.STUN_SETTLE / FRAME) + 1
+const SETTLE_FRAMES: int = ceili(MonsterLife.STUN_SETTLE / STEP) + 1
 const CLOSE: float = 0.01
 ## Where [method rig_feet] is for a figure standing on the floor: the pivot pixel's bottom.
 const FLOOR: float = 1.0
@@ -21,7 +20,7 @@ func before_each() -> void:
 
 func _lone_monster(id: StringName) -> CharacterSprite:
 	var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
-	sprite.advance(FRAME)
+	sprite.advance(STEP)
 	return sprite
 
 
@@ -52,7 +51,7 @@ func _stun(sprite: CharacterSprite) -> void:
 
 func _pass_frames(sprite: CharacterSprite, count: int) -> void:
 	for i: int in count:
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
 
 
 ## The rig's place and every part's, by name.
@@ -134,7 +133,7 @@ func test_r1_a_stunned_monster_eases_to_rest() -> void:
 		var from: Vector2 = rig_feet(sprite)
 		var clock: float = sprite.monster.body.t
 		_stun(sprite)
-		var half: int = roundi(MonsterLife.STUN_SETTLE / FRAME / 2.0)
+		var half: int = roundi(MonsterLife.STUN_SETTLE / STEP / 2.0)
 		_pass_frames(sprite, half)
 		var rest: MonsterBody = _rest_of(sprite, id)
 		var to: Vector2 = rest.figure() * Vector2(0.5, 1.0)
@@ -149,7 +148,7 @@ func test_r1_a_stunned_monster_eases_to_rest() -> void:
 		var settled: Dictionary[String, Transform2D] = _places(sprite)
 		var moved: bool = false
 		for i: int in 60:
-			sprite.advance(FRAME)
+			sprite.advance(STEP)
 			moved = moved or _places(sprite) != settled
 		assert_false(moved, "%s: nothing moves in the next second" % id)
 		assert_eq(sprite.monster.body.t, clock, "%s: its own clock stopped where it was" % id)
@@ -173,7 +172,7 @@ func test_r1_a_stunned_monster_eases_to_rest() -> void:
 	walker.play_walk()
 	var lifted: bool = false
 	for i: int in 120:
-		walker.advance(FRAME)
+		walker.advance(STEP)
 		lifted = rig_feet(walker).y < FLOOR - 2.0
 		if lifted:
 			break
@@ -194,7 +193,7 @@ func test_r2_its_pieces_come_with_it() -> void:
 	advance_for(wraith, 0.6)
 	assert_gt(WraithMoves.flare(body), 0.5, "(its lamp has flared)")
 	_stun(wraith)
-	wraith.advance(FRAME)
+	wraith.advance(STEP)
 	var resting: PackedStringArray = _recorded_pieces(
 		MonsterMoves.of(&"wraith"), _rest_of(wraith, &"wraith")
 	)
@@ -211,11 +210,11 @@ func test_r2_its_pieces_come_with_it() -> void:
 	var bits: MonsterBits = wraith.monster.bits
 	bits.clear()
 	wraith.held = false
-	wraith.advance(FRAME)
+	wraith.advance(STEP)
 	body.shed(MonsterMoves.Bit.GOO, Vector2(0.0, -30.0), Vector2.ZERO, 0.6)
 	assert_eq(bits.count(), 1, "(free, it sheds)")
 	wraith.held = true
-	wraith.advance(FRAME)
+	wraith.advance(STEP)
 	var fell_from: Vector2 = bits.place(0)
 	body.shed(MonsterMoves.Bit.GOO, Vector2(0.0, -30.0), Vector2.ZERO, 5.0)
 	assert_eq(bits.count(), 1, "no bit begins while it is stunned")
@@ -270,23 +269,23 @@ func test_r4_it_picks_up_cleanly() -> void:
 		advance_for(sprite, 0.5)
 		var stunned: Dictionary[String, Transform2D] = _places(sprite)
 		sprite.held = false
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
 		var jump: float = _furthest(stunned, _places(sprite))
 		assert_lte(jump, 1.0, "%s: no part jumps more than a pixel as the stun ends" % id)
 		var body: MonsterBody = sprite.monster.body
-		assert_almost_eq(body.t, clock + FRAME, 0.0001, "%s: its clock runs on from there" % id)
+		assert_almost_eq(body.t, clock + STEP, 0.0001, "%s: its clock runs on from there" % id)
 		assert_eq(body.u, 0.0, "%s: asked again from rest" % id)
 		var highest: float = FLOOR
 		var largest: float = 0.0
 		var last: Dictionary[String, Transform2D] = _places(sprite)
 		for i: int in 120:
-			sprite.advance(FRAME)
+			sprite.advance(STEP)
 			highest = minf(highest, rig_feet(sprite).y)
 			largest = maxf(largest, _furthest(last, _places(sprite)))
 			last = _places(sprite)
 		assert_gt(highest, FLOOR - 3.0, "%s: the attack the stun broke does not come back" % id)
 		assert_lte(largest, 1.5, "%s: and it idles on with no jump" % id)
-		assert_almost_eq(body.t, clock + 121.0 * FRAME, 0.001, "%s: on its own clock" % id)
+		assert_almost_eq(body.t, clock + 121.0 * STEP, 0.001, "%s: on its own clock" % id)
 
 	var brief: CharacterSprite = _leaping_hound()
 	_stun(brief)
@@ -295,7 +294,7 @@ func test_r4_it_picks_up_cleanly() -> void:
 	brief.held = false
 	var worst: float = 0.0
 	for i: int in 30:
-		brief.advance(FRAME)
+		brief.advance(STEP)
 		worst = maxf(worst, _furthest(before, _places(brief)))
 		before = _places(brief)
 	assert_lte(worst, 4.0, "a stun that ends before it has settled eases on, no snap")
@@ -306,7 +305,7 @@ func test_r4_it_picks_up_cleanly() -> void:
 
 func test_r5_a_stunned_hero_is_as_before() -> void:
 	var knight: CharacterSprite = autofree(CharacterSprite.for_hero(&"knight"))
-	knight.advance(FRAME)
+	knight.advance(STEP)
 	var rest: Dictionary[String, Transform2D] = _places(knight)
 	knight.play_attack(0.4, false)
 	advance_for(knight, 0.3)
@@ -314,12 +313,12 @@ func test_r5_a_stunned_hero_is_as_before() -> void:
 	assert_ne(caught, rest, "(the knight has drawn back)")
 	knight.cancel_attack()
 	knight.held = true
-	knight.advance(FRAME)
+	knight.advance(STEP)
 	var held: Dictionary[String, Transform2D] = _places(knight)
 	assert_eq(held, caught, "a stunned hero keeps the pose it had")
 	var moved: bool = false
 	for i: int in 60:
-		knight.advance(FRAME)
+		knight.advance(STEP)
 		moved = moved or _places(knight) != held
 	assert_false(moved, "and stands in it for the whole stun")
 	assert_null(knight.monster, "(a hero has no monster's life)")
@@ -340,7 +339,7 @@ func test_r6_a_resting_stun_asks_nothing() -> void:
 	advance_for(hound, 2.0)
 	assert_eq(hound.monster.poses, asked, "at rest, poses does not rise")
 	hound.held = false
-	hound.advance(FRAME)
+	hound.advance(STEP)
 	assert_eq(hound.monster.poses, asked + 1, "until the stun ends")
 
 	var idle: CharacterSprite = _lone_monster(&"slime")

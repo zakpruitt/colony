@@ -14,23 +14,6 @@ const BAR_WIDEST: Dictionary[Vector2i, float] = {
 	Vector2i(960, 540): 317.0, Vector2i(1280, 720): 518.0
 }
 const BAR_TALLEST: float = 28.0
-## What answered to a speed: none is a member, a method, a signal or a constant any more.
-const GONE: Array[StringName] = [
-	&"speed",
-	&"set_speed",
-	&"cycle_speed",
-	&"speed_changed",
-	&"SPEEDS",
-	&"show_speed",
-	&"speed_button",
-	&"step_budget_usec",
-	&"STEP_BUDGET_USEC",
-	&"QUIET_SPEED",
-	&"_speed",
-	&"_step_extra",
-	&"_extra_usec",
-	&"_apply_speed",
-]
 const WANDERER: StringName = &"hurt_wanderer"
 ## The pace's ticks in a real second, and in an hour.
 const TICKS_A_SECOND: int = 15
@@ -64,17 +47,6 @@ const SAVE_FIELDS: Array[String] = [
 var _save_path: String = save_path()
 
 # --- Helpers -------------------------------------------------------------------
-
-
-## True if [param object] has a member, a method, a signal or a constant called [param name].
-static func _answers_to(object: Object, member: StringName) -> bool:
-	var script: Script = object.get_script()
-	return (
-		member in object
-		or object.has_method(member)
-		or object.has_signal(member)
-		or (script != null and script.get_script_constant_map().has(member))
-	)
 
 
 ## The main scene laid out for [param room] with its frame and its bar settled, played by hand.
@@ -132,13 +104,6 @@ func test_r1_nothing_answers_to_a_speed() -> void:
 	for room: Vector2i in ROOMS:
 		var main: Main = await _settled_main(room)
 		var purse: Purse = main.hud.purse
-		for object: Object in [main, main.world, main.driver, purse, main.world.quest_props]:
-			for member: StringName in GONE:
-				var what: String = (
-					"%s has no %s" % [(object.get_script() as Script).resource_path, member]
-				)
-				assert_false(_answers_to(object, member), what)
-
 		# The key does nothing, and the help does not list it.
 		assert_true(_key_is_taken(KEY_M), "(a key the game answers to is taken)")
 		_key_is_taken(KEY_M)

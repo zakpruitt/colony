@@ -191,8 +191,8 @@ func test_r1_every_piece_is_where_it_was() -> void:
 		var sim: Simulation = main.simulation
 		sim.expedition.travel.open[&"claypits"] = true
 		sim.set_destination(&"claypits", 1)
-		_tick(main)
-		_tick(main)
+		_frame(main)
+		_frame(main)
 		_assert_where_it_was(main, room, "journey")
 		main.free()
 		main = _main(room)

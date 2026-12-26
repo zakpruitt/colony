@@ -13,13 +13,6 @@ const FOUR: Dictionary[StringName, StringName] = {
 }
 
 
-func _hero_in_class(main: Main, class_id: StringName) -> Hero:
-	for hero: Hero in main.simulation.party.heroes:
-		if hero.class_id == class_id:
-			return hero
-	return null
-
-
 ## Every colour of the pixels each part of [param sprite] draws, as html, by part name.
 func _part_colours(sprite: CharacterSprite) -> Dictionary[String, bool]:
 	var found: Dictionary[String, bool] = {}
@@ -194,10 +187,10 @@ func test_r2_one_answer_for_a_heros_colour() -> void:
 func test_r3_the_hero_in_the_world_wears_it() -> void:
 	var main: Main = _main_with_tinker()
 	_frame(main)
-	var knight: Hero = _hero_in_class(main, KNIGHT)
+	var knight: Hero = hero_of(main.simulation.party, KNIGHT)
 	var sprite: CharacterSprite = main.world.character(knight.id)
-	var tinker: CharacterSprite = main.world.character(_hero_in_class(main, &"tinker").id)
-	var ranger: CharacterSprite = main.world.character(_hero_in_class(main, &"ranger").id)
+	var tinker: CharacterSprite = main.world.character(hero_of(main.simulation.party, &"tinker").id)
+	var ranger: CharacterSprite = main.world.character(hero_of(main.simulation.party, &"ranger").id)
 	var own: DeepglowTone = HeroLooks.class_tone(KNIGHT)
 	var worn: DeepglowTone = Deepglow.of_colourway(VERDIGRIS)
 	var cloth: HeroCloth = _ribbon_on(sprite)
@@ -282,7 +275,7 @@ func test_r3_the_hero_in_the_world_wears_it() -> void:
 func test_r4_what_the_hero_does_wears_it() -> void:
 	var main: Main = _main()
 	_frame(main)
-	var knight: Hero = _hero_in_class(main, KNIGHT)
+	var knight: Hero = hero_of(main.simulation.party, KNIGHT)
 	var drawer: ClassDrawer = main.world.class_drawers.drawer(KNIGHT)
 	assert_eq(drawer.tone().colour, Deepglow.colour(KNIGHT), "the drawer's tone, the class's")
 	wear_colourway(main.simulation, KNIGHT, VERDIGRIS)
@@ -304,7 +297,7 @@ func test_r4_what_the_hero_does_wears_it() -> void:
 	assert_not_null(on_hero, "a number on the knight")
 	if on_hero != null:
 		assert_eq(on_hero.color, worn.colour, "a blow's number on the hero is its colourway's")
-	var mage: Hero = _hero_in_class(main, &"mage")
+	var mage: Hero = hero_of(main.simulation.party, &"mage")
 	assert_eq(effects.hit_colours.of(mage.id).colour, Deepglow.colour(&"mage"), "the mage's own")
 	var bolts: Bolts = main.world.bolts
 	var before: int = bolts.flying.size()
@@ -329,7 +322,7 @@ func test_r4_what_the_hero_does_wears_it() -> void:
 func test_r5_its_pictures_wear_it() -> void:
 	var main: Main = _main()
 	_frame(main)
-	var knight: Hero = _hero_in_class(main, KNIGHT)
+	var knight: Hero = hero_of(main.simulation.party, KNIGHT)
 	var own: DeepglowTone = HeroLooks.class_tone(KNIGHT)
 	var worn: DeepglowTone = Deepglow.of_colourway(VERDIGRIS)
 	var frame: HeroFrameView = main.hud.frames[main.simulation.party.heroes.find(knight)]
@@ -397,5 +390,7 @@ func test_r6_it_costs_nothing_a_frame() -> void:
 		SpriteLook.dyed_made + DeepglowRim.made + HeroLife.made, images_before, "no image built"
 	)
 	for class_id: StringName in FOUR:
-		var sprite: CharacterSprite = main.world.character(_hero_in_class(main, class_id).id)
+		var sprite: CharacterSprite = main.world.character(
+			hero_of(main.simulation.party, class_id).id
+		)
 		assert_eq(sprite.look.colourway, FOUR[class_id], "%s wears it" % class_id)

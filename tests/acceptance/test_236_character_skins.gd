@@ -240,7 +240,7 @@ func test_r3_worn_everywhere_the_hero_is() -> void:
 	_assert_drawn_from(sprite, own, "at first")
 	var bare_box: Rect2i = SpriteBounds.box_of(sprite)
 	var nodes_before: Array[Node] = HATS_233.call(&"_nodes_under", sprite)
-	var battle: Battle = _fight(main)
+	var battle: Battle = _into_fight(main)
 	assert_not_null(battle, "setup: a fight")
 	var move: StringName = Content.ability(knight.def().abilities[0]).move
 	sprite.play_move(move, 0.3, 0.0)

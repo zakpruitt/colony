@@ -15,17 +15,11 @@ const LEFT_SECONDS: float = 4365.0
 # --- Helpers -------------------------------------------------------------------
 
 
-## Puts a hero of each of [param classes] on [param sim]'s bench at [constant LEVEL], its artifact
-## found, with ids from 10 on; stepped once.
+## Puts a hero of each of [param classes] on [param sim]'s bench at [constant LEVEL], the Claypits
+## open; stepped once.
 static func _benched(sim: Simulation, classes: Array[StringName]) -> void:
-	for i: int in classes.size():
-		var hero := Hero.new(10 + i, Content.hero_class(classes[i]))
-		hero.upgrades = sim.upgrades
-		hero.level = LEVEL
-		hero.xp = Hero.xp_for_level(LEVEL)
-		hero.health = hero.max_health()
-		sim.party.bench.append(hero)
-		sim.party.artifacts.append(classes[i])
+	for class_id: StringName in classes:
+		bench_hero(sim, Content.hero_class(class_id), LEVEL)
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.step()
 	sim.drain_events()

@@ -339,13 +339,9 @@ func _check_tree(shown: HeroWindow, hero: Hero, apart: float, what: String) -> v
 
 
 func test_r4_it_fits_both_rooms() -> void:
-	var ids: Array[StringName] = tree_class_ids()
-	assert_gte(ids.size(), 8, "setup: eight classes")
 	for room: Vector2i in ROOMS:
 		for medallions: bool in [false, true]:
-			for group: Array in [ids.slice(0, 4), ids.slice(4, 8)]:
-				var classes: Array[StringName] = []
-				classes.assign(group)
+			for classes: Array[StringName] in class_parties():
 				var main: Main = _party_of(classes, room)
 				for hero: Hero in main.simulation.party.heroes:
 					if medallions:

@@ -17,7 +17,6 @@ const OLD_MONSTERS: Array[StringName] = [&"slime", &"cave_bat", &"skeleton", &"s
 const RANGED: Array[StringName] = [&"fire_imp", &"wraith"]
 const MONSTERS_DIR: String = "res://assets/sprites/monsters"
 const DEMO: String = "res://game/entities/character_demo.tscn"
-const STEP: float = 1.0 / 60.0
 
 
 ## Each sprite's phase comes from how many were made before it: start every test from the first.

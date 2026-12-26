@@ -4,7 +4,6 @@ extends "res://tests/support/hud_fixture.gd"
 ## and the helpers that feed them events and measure what shows. Not a test script itself.
 
 const SEED: int = 56
-const FRAME: float = 1.0 / 60.0
 const KNIGHT: int = 1
 const ROGUE: int = 2
 const MAGE: int = 3
@@ -94,7 +93,7 @@ func _build(simulation: Simulation, with_hud: bool = false) -> void:
 	_build_world()
 	_world.sim_event.connect(func(event: SimEvent) -> void: _heard.append(event))
 	_frame_ticks = 0
-	_frame_seconds = FRAME
+	_frame_seconds = STEP
 	_frame_parts = [_fx.advance]
 	if with_hud:
 		_add_hud(true)
@@ -180,8 +179,8 @@ func _wait_game(seconds: float) -> void:
 func _wait(seconds: float) -> void:
 	var left: float = seconds
 	while left > 0.0:
-		_frame(0, minf(FRAME, left))
-		left -= FRAME
+		_frame(0, minf(STEP, left))
+		left -= STEP
 
 
 ## The damage numbers showing, oldest first.
@@ -224,7 +223,7 @@ func _find_fight(monsters: int, ticks: int = 1, sync: bool = true, tougher: int 
 
 ## One real frame of play at the game's pace: the simulation steps as many ticks as it owes.
 func _play_at_pace() -> void:
-	_owed += FRAME * GamePace.RATE
+	_owed += STEP * GamePace.RATE
 	while _owed >= 1.0 / TPS:
 		_owed -= 1.0 / TPS
 		_sim.step()

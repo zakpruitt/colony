@@ -70,22 +70,6 @@ func _first_ember_gold(sim: Simulation) -> int:
 	return -1
 
 
-## One hero of a class not going down on [param sim]'s bench, at level 1.
-static func _one_benched(sim: Simulation) -> void:
-	var newest: int = 0
-	for hero: Hero in sim.party.roster():
-		newest = maxi(newest, hero.id)
-	for class_id: StringName in Content.hero_class_ids():
-		if not sim.party.has_class(class_id):
-			var hero := Hero.new(newest + 1, Content.hero_class(class_id))
-			hero.upgrades = sim.upgrades
-			hero.health = hero.max_health()
-			sim.party.bench.append(hero)
-			if not sim.party.artifacts.has(class_id):
-				sim.party.artifacts.append(class_id)
-			return
-
-
 ## The problems a save of [param sim] has with its mastery set to [param mastery].
 static func _mastery_problems(sim: Simulation, mastery: Variant) -> String:
 	var data: Dictionary = sim.to_save()
@@ -251,7 +235,7 @@ func test_r3_what_a_rank_pays() -> void:
 	for each: Vector3i in rates:
 		var sim := Simulation.new(SEED)
 		if each.z == 1:
-			_one_benched(sim)
+			bench_others(sim, 1)
 			sim.upgrades.set_rank(FORAGERS, 5)
 		sim.expedition.mastery.restore(MOSSY, each.x)
 		sim.expedition.mastery.restore(CLAYPITS, each.y)
@@ -268,7 +252,7 @@ func test_r3_what_a_rank_pays() -> void:
 	# Rank 1 with Foragers' 10% is 1.144, not whole hundredths: fifty drops of 12 are 686.4,
 	# the leftover of each kept to the hundredth (under 0.01 lost a drop), not 684 of 1.14.
 	var exact := Simulation.new(SEED)
-	_one_benched(exact)
+	bench_others(exact, 1)
 	exact.upgrades.set_rank(FORAGERS, 5)
 	exact.expedition.mastery.restore(MOSSY, AreaMastery.KILLS)
 	assert_eq(ResourceDrops.amount_at(MonsterDef.Size.LARGE, 20), 12, "(a drop of 12)")

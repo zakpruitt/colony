@@ -71,27 +71,11 @@ func after_each() -> void:
 # --- Helpers -------------------------------------------------------------------
 
 
-## A new game of [constant SEED] with [param count] heroes of the classes not going down added to
-## its bench at [param level], their artifacts found, with ids from [param first_id] on, each
-## [param gap] past the last; stepped once.
-static func _benched_game(
-	count: int, level: int = 50, first_id: int = 5, gap: int = 1
-) -> Simulation:
+## A new game of [constant SEED] with [param count] heroes at [param level] on its bench, of the
+## classes not going down; stepped once.
+static func _benched_game(count: int, level: int = 50) -> Simulation:
 	var sim := Simulation.new(SEED)
-	var id: int = first_id
-	for class_id: StringName in Content.hero_class_ids():
-		if sim.party.bench.size() >= count:
-			break
-		if sim.party.has_class(class_id):
-			continue
-		var hero := Hero.new(id, Content.hero_class(class_id))
-		hero.upgrades = sim.upgrades
-		hero.level = level
-		hero.xp = Hero.xp_for_level(level)
-		hero.health = hero.max_health()
-		sim.party.bench.append(hero)
-		sim.party.artifacts.append(class_id)
-		id += gap
+	bench_others(sim, count, level)
 	sim.step()
 	sim.drain_events()
 	return sim
@@ -460,8 +444,13 @@ func test_r7_out_of_the_party() -> void:
 
 func test_r8_saved() -> void:
 	# Bench ids 7, 9 and 11 load as 5, 6 and 7: a trip follows its hero.
-	var sim: Simulation = _benched_game(3, 50, 7, 2)
-	var ids: Array[int] = _bench_ids(sim)
+	var sim := Simulation.new(SEED)
+	var ids: Array[int] = [7, 9, 11]
+	var classes: Array[StringName] = [&"bard", &"ranger", &"tinker"]
+	for i: int in ids.size():
+		bench_hero(sim, Content.hero_class(classes[i]), 50, ids[i])
+	sim.step()
+	sim.drain_events()
 	sim.gathering.send(ids[0], MOSSY, SHORT)
 	sim.gathering.send(ids[2], MOSSY, DAY)
 	sim.step()

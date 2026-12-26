@@ -430,7 +430,7 @@ func test_r6_the_looks_page_lists_them() -> void:
 
 func test_r7_a_hat_counts_over_a_head() -> void:
 	var main: Main = _main()
-	var battle: Battle = _fight(main)
+	var battle: Battle = _into_fight(main)
 	assert_not_null(battle, "setup: a fight")
 	if battle == null:
 		return
@@ -467,7 +467,7 @@ func test_r7_a_hat_counts_over_a_head() -> void:
 ## afterglow and the Tinker's readout, on the knight in the tallest hat; bare, where they were.
 func test_r7_what_rises_over_a_head_clears_a_hat() -> void:
 	var main: Main = _main()
-	var battle: Battle = _fight(main)
+	var battle: Battle = _into_fight(main)
 	assert_not_null(battle, "setup: a fight")
 	if battle == null:
 		return

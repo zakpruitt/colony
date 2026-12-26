@@ -326,7 +326,7 @@ func test_r4_the_goal_names_the_gate_a_skill_would_open() -> void:
 	assert_eq(_skill_goal(), plain, "before any gate, the nearest microskill")
 	assert_true(_until_heard(SimEvent.Kind.GATE_SEALED, 1, 20), "the party passes a rune seal")
 	assert_eq(_skill_goal(), pointed, "the goal names the skill that opens it")
-	var mage: Hero = _hero_of(&"mage")
+	var mage: Hero = hero_of(_sim.party, &"mage")
 	var shown: Goals.Goal = null
 	for goal: Goals.Goal in _hud.goals.applicable():
 		if goal.kind == Goals.Kind.MICROSKILL:
@@ -348,7 +348,7 @@ func test_r4_the_goal_names_the_gate_a_skill_would_open() -> void:
 
 	# The one hero who could has learned it and lies dead: nobody will learn it.
 	_sim = winding_simulation(1)
-	var dead: Hero = _hero_of(&"mage")
+	var dead: Hero = hero_of(_sim.party, &"mage")
 	raise(dead, SKILLED)
 	dead.health = 0
 	var path: SidePath = _stand_before(_sim, 1, 0, 1)
@@ -358,14 +358,6 @@ func test_r4_the_goal_names_the_gate_a_skill_would_open() -> void:
 	assert_eq(_skill_goal(), plain, "the nearest microskill")
 	assert_true(_until_heard(SimEvent.Kind.GATE_SEALED, 1, 20), "a rune seal is passed")
 	assert_eq(_skill_goal(), plain, "and with no hero to learn it the goal is unchanged")
-
-
-## The hero of [member _sim] of class [param class_id].
-func _hero_of(class_id: StringName) -> Hero:
-	for hero: Hero in _sim.party.heroes:
-		if hero.class_id == class_id:
-			return hero
-	return null
 
 
 # --- R5 ------------------------------------------------------------------------

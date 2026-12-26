@@ -479,14 +479,3 @@ func test_r6_eyes_in_the_dark() -> void:
 	world.labyrinth_view.area = HOME
 	world.eyes.watch({} as Dictionary[int, bool], 0.0)
 	assert_null(world.eyes.material, "back home, no swap again")
-
-
-# --- R7 ------------------------------------------------------------------------
-
-
-func test_r7_no_master_palette_in_the_caves() -> void:
-	var sources: Dictionary[String, String] = {}
-	scripts_in("res://game/ambience", sources)
-	assert_gt(sources.size(), 10, "the ambience's scripts read")
-	for path: String in sources:
-		assert_eq(sources[path].find("Palette.color("), -1, "%s: asks no Palette" % path)

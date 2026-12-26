@@ -3,8 +3,6 @@ extends ColonyTest
 ## cut to a far revival, a fallen hero
 ## after a won fight, the heroes' spacing at a guardian, and the camera's travel.
 
-const FRAME: float = 1.0 / 60.0
-const FRAMES_PER_TICK: int = roundi(60.0 / GamePace.TICKS_A_SECOND)
 const TILE: float = 16.0
 const KNIGHT: int = 1
 
@@ -23,7 +21,7 @@ func test_a_far_revival_is_a_cut() -> void:
 	sim.expedition.last_stable_depth = 8
 	sim.expedition.deepest_depth = 8
 	for i: int in 30:
-		world.sync(FRAME)
+		world.sync(STEP)
 	_wipe(sim)
 	var biggest: float = 0.0
 	var last: Vector2 = world.camera.position
@@ -31,10 +29,10 @@ func test_a_far_revival_is_a_cut() -> void:
 	# Spec 054 R8: another stage, so the cut comes at the revival, 5 s after the wipe, under a dark
 	# screen (it waited until shortly before it in spec 048 R6).
 	var dark_at_cut: bool = true
-	for i: int in roundi(GamePace.real(5.5) / FRAME):
+	for i: int in roundi(GamePace.real(5.5) / STEP):
 		if i % FRAMES_PER_TICK == 0:
 			sim.step()
-		world.sync(FRAME)
+		world.sync(STEP)
 		var step: float = world.camera.position.distance_to(last)
 		if step > TILE * 4.0 and world.crossing.darkness() < 1.0:
 			dark_at_cut = false
@@ -60,7 +58,7 @@ func test_a_hero_fallen_in_a_won_fight_lies_on_while_they_rest() -> void:
 		if frame % FRAMES_PER_TICK == 0:
 			sim.step()
 		frame += 1
-		world.sync(FRAME)
+		world.sync(STEP)
 		fought = sim.expedition.state == Expedition.State.FIGHTING
 	assert_true(fought, "a fight starts")
 	var cleric: Hero = sim.party.hero(4)
@@ -71,13 +69,13 @@ func test_a_hero_fallen_in_a_won_fight_lies_on_while_they_rest() -> void:
 		if frame % FRAMES_PER_TICK == 0:
 			sim.step()
 		frame += 1
-		world.sync(FRAME)
+		world.sync(STEP)
 		lay = lay or world.fallen_party.is_lying(4)
 	assert_true(lay, "the fallen cleric lay on the field")
 	# Spec 102 R6: the fight won, the party rests, and the cleric lies on, shown, until healed.
 	assert_eq(sim.expedition.state, Expedition.State.RESTING, "the party rests")
 	for i: int in 3:
-		world.sync(FRAME)
+		world.sync(STEP)
 	assert_false(cleric.is_alive(), "not healed yet")
 	assert_true(world.fallen_party.is_lying(4), "the fight won, it lies on while they rest")
 	assert_true(world.character(4).visible, "in sight")

@@ -7,11 +7,7 @@ const WIDTH: float = 720.0
 
 func _page(class_id: StringName) -> HeroPage:
 	var sim := Simulation.new(1)
-	var hero: Hero = sim.party.heroes[0]
-	for each: Hero in sim.party.heroes:
-		if each.class_id == class_id:
-			hero = each
-	var page := HeroPage.new(sim, hero.id, WIDTH)
+	var page := HeroPage.new(sim, hero_of(sim.party, class_id).id, WIDTH)
 	add_child_autofree(page)
 	return page
 

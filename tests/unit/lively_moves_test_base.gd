@@ -94,7 +94,7 @@ func _swing(sprite: CharacterSprite, ranged: bool) -> Vector2:
 	sprite.play_attack(0.3, ranged)
 	var span := Vector2.ZERO
 	for i: int in 60:
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
 		var x: float = _rig(sprite).position.x
 		span = Vector2(minf(span.x, x), maxf(span.y, x))
 	return span
@@ -144,14 +144,14 @@ func _hot_ahead_after_blow(id: StringName, facing: int, after: float) -> PackedF
 	sprite.set_process(false)
 	sprite.position = Vector2(200, 200)
 	sprite.set_facing(facing)
-	sprite.advance(FRAME)
+	sprite.advance(STEP)
 	var struck: Array[bool] = [false]
 	sprite.struck.connect(func() -> void: struck[0] = true)
 	sprite.play_attack(0.3, false)
 	while not struck[0]:
-		sprite.advance(FRAME)
-	for i: int in roundi(after / FRAME):
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
+	for i: int in roundi(after / STEP):
+		sprite.advance(STEP)
 	var life: MonsterLife = sprite.monster
 	life.moves.recording = true
 	life.moves.drawn.clear()

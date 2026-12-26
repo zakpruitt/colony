@@ -6,8 +6,6 @@ extends ColonyTest
 
 const SEEDS: Array[int] = [1, 2, 3]
 const TICKS_PER_MINUTE: int = 60 * Simulation.TICKS_PER_SECOND
-const FRAME: float = 1.0 / 60.0
-const FRAMES_PER_TICK: int = roundi(60.0 / GamePace.TICKS_A_SECOND)
 ## Short enough that the party pushes deeper, wipes and comes back within the runs below.
 const STABLE_SECONDS: float = 120.0
 
@@ -244,7 +242,7 @@ func _mismatches(sim: Simulation, world: World, scanned: bool) -> Array[String]:
 func _frame_mismatches(sim: Simulation, world: World, frame: int) -> Array[String]:
 	if frame % FRAMES_PER_TICK == 0:
 		sim.step()
-	world.sync(FRAME)
+	world.sync(STEP)
 	var scanned: bool = is_equal_approx(world.cast._scan_in, WorldCast.SCAN_SECONDS)
 	return _mismatches(sim, world, scanned)
 

@@ -2,7 +2,6 @@ extends "res://tests/support/play_fixture.gd"
 ## Spec 167: the camp in Deepglow: a dark tent behind the fire with a gold pennant, an ember fire
 ## throwing sparks, and the puffs of setting up and packing in Deepglow colours.
 
-const FRAME: float = 1.0 / 60.0
 const CAMPFIRE: String = "res://assets/sprites/ambience/campfire.png"
 
 
@@ -79,12 +78,12 @@ func test_r1_a_tent_goes_up_and_comes_down() -> void:
 	assert_eq(_tent_rows(), 0, "no tent before a rest")
 	_begin_rest()
 	var rows: Array[int] = []
-	for i: int in ceili(CampView.CAMP_SETUP / FRAME) + 1:
+	for i: int in ceili(CampView.CAMP_SETUP / STEP) + 1:
 		_play_frame()
 		rows.append(_tent_rows())
 	var full: int = _tent_height()
 	assert_between(rows[0], 1, full - 1, "a rest heard as it starts: the tent starts to rise")
-	var half: int = ceili(CampView.CAMP_SETUP / 2.0 / FRAME)
+	var half: int = ceili(CampView.CAMP_SETUP / 2.0 / STEP)
 	assert_eq(rows[half], full, "whole by half the setting up")
 	for i: int in range(1, rows.size()):
 		assert_gte(rows[i], rows[i - 1], "frame %d: it only rises" % i)
@@ -119,7 +118,7 @@ func test_r1_a_tent_goes_up_and_comes_down() -> void:
 	# Packing.
 	_end_rest()
 	var packing: Array[int] = [_tent_rows()]
-	for i: int in ceili(CampView.CAMP_PACK / FRAME) + 1:
+	for i: int in ceili(CampView.CAMP_PACK / STEP) + 1:
 		_play_frame(false)
 		packing.append(_tent_rows())
 	assert_lt(packing[-2], full, "it comes down while packed")
@@ -132,7 +131,7 @@ func test_r1_a_tent_goes_up_and_comes_down() -> void:
 	_begin_rest()
 	for i: int in World.STALL_TICKS + 2:
 		_sim.step()
-	_world.sync(FRAME)
+	_world.sync(STEP)
 	assert_eq(_tent_rows(), full, "a rest seen late: whole at once")
 	_pack_away()
 
@@ -252,7 +251,7 @@ func test_r3_ember_fire_and_sparks() -> void:
 	var turned: int = 0
 	for spark: FxParticle in _sparks():
 		known[spark.get_instance_id()] = true
-	for i: int in roundi(2.0 / FRAME):
+	for i: int in roundi(2.0 / STEP):
 		_play_frame()
 		var flame: Sprite2D = _camp().get_node("Flame") as Sprite2D
 		seen[flame.texture] = true
@@ -306,7 +305,7 @@ func test_r3_ember_fire_and_sparks() -> void:
 	var out_frames: int = 0
 	var after_out: int = 0
 	var ended: bool = false
-	for f: int in roundi(3.0 / FRAME):
+	for f: int in roundi(3.0 / STEP):
 		ended = ended or _sim.expedition.state != Expedition.State.RESTING
 		_play_frame(not ended)
 		for spark: FxParticle in _sparks():
@@ -333,7 +332,7 @@ func test_r4_deepglow_puffs() -> void:
 	var known: Dictionary[int, bool] = {}
 	_begin_rest()
 	var setting: int = 0
-	for i: int in roundi(1.0 / FRAME):
+	for i: int in roundi(1.0 / STEP):
 		_play_frame()
 		for puff: FxParticle in _puffs():
 			if not known.has(puff.get_instance_id()):
@@ -344,7 +343,7 @@ func test_r4_deepglow_puffs() -> void:
 	_end_rest()
 	var packing: int = 0
 	var colours: Dictionary[Color, bool] = {}
-	for i: int in roundi(1.0 / FRAME):
+	for i: int in roundi(1.0 / STEP):
 		_play_frame(false)
 		for puff: FxParticle in _puffs():
 			if not known.has(puff.get_instance_id()):

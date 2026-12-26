@@ -3,18 +3,9 @@ extends "res://tests/support/scripted_monster_fixture.gd"
 ## sheet draws them, each moved by a script of its own. Headless Godot draws nothing, so these read
 ## the poses, the bits and what a script records it drew.
 
-const SPEC_SHEETS: String = "res://specs/144-monsters-that-move-by-their-own-script/sheets"
-const MONSTERS: String = "res://assets/sprites/monsters"
 const AREA: StringName = &"mossy_hollow"
-const FRAME: float = 1.0 / 60.0
-const FOUR: Array[StringName] = [&"mud_golem", &"clay_hound", &"ogre", &"clay_colossus"]
 
 # --- Helpers -------------------------------------------------------------------
-
-
-func before_each() -> void:
-	super()
-	CharacterSprite._created = 0
 
 
 ## True when a pixel of the floor row (y 0 or -1) is drawn further than [param reach] ahead of
@@ -22,45 +13,10 @@ func before_each() -> void:
 static func _wave_ahead(
 	moves: MonsterMoves, body: MonsterBody, from: float, reach: float, age: float
 ) -> bool:
-	var now: float = body.t
-	var since: float = body.struck
-	body.t += age
-	body.struck += age
-	var drawn: Dictionary[Vector2, Color] = _drawn_now(moves, body)
-	body.t = now
-	body.struck = since
-	for at: Vector2 in drawn:
+	for at: Vector2 in _drawn_later(moves, body, age):
 		if at.y >= -1.0 and at.y <= 0.0 and at.x > from + reach:
 			return true
 	return false
-
-
-## Every colour [param id]'s script draws through an idle and an attack is its area's light,
-## one of its cave colours or `fill`, opaque.
-func _check_colours(id: StringName) -> void:
-	var light: DeepglowTone = Deepglow.of_area(AREA)
-	var allowed: Array[Color] = [light.colour, light.hot, light.dim, Deepglow.colour(&"fill")]
-	for colour: Color in Deepglow.ramp(AREA):
-		allowed.append(colour)
-	var moves: MonsterMoves = MonsterMoves.of(id)
-	moves.recording = true
-	var since: float = INF
-	for step: int in 300:
-		var u: float = 0.0 if step < 100 else 1.0 + (step - 100) * 0.01
-		var posed: MonsterBody = posed_monster(moves, id, step * 0.02, u)
-		since += 0.02
-		posed.struck = since
-		if absf(u - 2.0) < 0.005:
-			since = 0.0
-			posed.struck = 0.0
-			moves.landed(posed)
-		moves.draw(posed, null)
-	assert_gt(moves.drawn.size(), 50, "%s draws pieces" % id)
-	var wrong: int = 0
-	for colour: Color in moves.drawn:
-		if not allowed.has(colour) or colour.a != 1.0:
-			wrong += 1
-	assert_eq(wrong, 0, "%s: every piece in the area's light, its cave or fill, opaque" % id)
 
 
 ## The places the Colossus's flames are drawn at in [param body], above the kiln.
@@ -84,59 +40,20 @@ static func _flame_top(moves: MonsterMoves, body: MonsterBody) -> float:
 	return top
 
 
-# --- R1 ------------------------------------------------------------------------
-
-
-func test_r1_the_sheets_are_the_approved_ones() -> void:
-	for id: StringName in FOUR:
-		var ours: PackedByteArray = FileAccess.get_file_as_bytes("%s/%s.px" % [MONSTERS, id])
-		var approved: PackedByteArray = FileAccess.get_file_as_bytes("%s/%s.px" % [SPEC_SHEETS, id])
-		assert_gt(approved.size(), 0, "%s: the approved sheet is there" % id)
-		assert_eq(ours, approved, "%s: the sheet is the approved one, byte for byte" % id)
-		var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, id])
-		assert_eq(sheet.palette, PixelSheet.DEEPGLOW, "%s: baked in the Deepglow palette" % id)
-		var strays: int = 0
-		for part_name: String in sheet.part_names:
-			var atlas: AtlasTexture = sheet.part(StringName(part_name))
-			var image: Image = SpriteBounds.image_of(atlas.atlas).duplicate() as Image
-			image.convert(Image.FORMAT_RGBA8)
-			strays += DeepglowList.strays(image.get_region(Rect2i(atlas.region)))
-		assert_eq(strays, 0, "%s: every pixel is a Deepglow colour" % id)
-	var colossus: String = FileAccess.get_file_as_string("%s/clay_colossus.px" % MONSTERS)
-	assert_string_contains(
-		colossus, "colour d = claypits_light_dim", "the kiln is the area's light"
-	)
-
-
 # --- R2 ------------------------------------------------------------------------
 
 
-func test_r2_each_has_a_script_and_lands_on_the_blow() -> void:
-	assert_true(MonsterMoves.of(&"mud_golem") is MudGolemMoves, "the mud golem has its script")
-	assert_true(MonsterMoves.of(&"clay_hound") is ClayHoundMoves, "the clay hound has its script")
-	assert_true(MonsterMoves.of(&"ogre") is OgreMoves, "the ogre has its script")
-	assert_true(
-		MonsterMoves.of(&"clay_colossus") is ClayColossusMoves, "the Clay Colossus has its script"
-	)
-	for id: StringName in FOUR:
-		var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
-		assert_not_null(sprite.monster, "%s moves by it" % id)
+func test_r2_each_lands_on_the_blow() -> void:
 	# The golem's slam and the ogre's club: furthest forward and lowest at the blow.
 	for id: StringName in [&"mud_golem", &"ogre"]:
+		_check_furthest_at_blow(id)
+	# The Colossus's stomp too: lowest at the blow.
+	for id: StringName in [&"mud_golem", &"ogre", &"clay_colossus"]:
 		var moves: MonsterMoves = MonsterMoves.of(id)
 		var blow: MonsterBody = posed_monster(moves, id, 0.0, 2.0)
 		for step: float in [-0.02, 0.02]:
 			var near: MonsterBody = posed_monster(moves, id, 0.0, 2.0 + step)
-			assert_lt(
-				near.shift.x, blow.shift.x, "%s furthest forward at the blow (%.2f)" % [id, step]
-			)
 			assert_gt(near.squash.y, blow.squash.y, "%s lowest at the blow (%.2f)" % [id, step])
-	# The Colossus's stomp: lowest at the blow.
-	var colossus := ClayColossusMoves.new()
-	var stomp: MonsterBody = posed_monster(colossus, &"clay_colossus", 0.0, 2.0)
-	for step: float in [-0.02, 0.02]:
-		var near: MonsterBody = posed_monster(colossus, &"clay_colossus", 0.0, 2.0 + step)
-		assert_gt(near.squash.y, stomp.squash.y, "the Colossus lowest at the blow (%.2f)" % step)
 	# The hound's blow is its bite: the bar shows at the blow and not before.
 	var hound := ClayHoundMoves.new()
 	var light: DeepglowTone = Deepglow.of_area(AREA)
@@ -197,7 +114,7 @@ func test_r3_the_mud_golem() -> void:
 	var golem: CharacterSprite = _before_blow(&"mud_golem", 0.6)
 	var own: MudGolemMoves = golem.monster.moves as MudGolemMoves
 	assert_eq(golem.monster.body.struck, INF, "nothing before the blow")
-	golem.advance(FRAME * 1.5)
+	golem.advance(STEP * 1.5)
 	assert_eq(golem.monster.body.struck, 0.0, "the slam lands at the blow")
 	assert_gte(_bits_of(golem, MonsterMoves.Bit.SHARD), MudGolemMoves.SHARDS, "eleven shards")
 	assert_eq(MudGolemMoves.SHARDS, 11, "eleven")
@@ -209,10 +126,9 @@ func test_r3_the_mud_golem() -> void:
 	var bits: int = 0
 	var idle_golem: CharacterSprite = autofree(CharacterSprite.for_monster(&"mud_golem"))
 	for i: int in 300:
-		idle_golem.advance(FRAME)
+		idle_golem.advance(STEP)
 		bits = maxi(bits, idle_golem.monster.bits.count())
 	assert_gt(bits, 0, "bits fall off it")
-	_check_colours(&"mud_golem")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -269,11 +185,11 @@ func test_r4_the_clay_hound() -> void:
 	# Each frame's parts turn about that frame's own pivots.
 	var hound: CharacterSprite = autofree(CharacterSprite.for_monster(&"clay_hound"))
 	var sheet: PixelSheet = PixelSheet.load_sheet("%s/clay_hound.png" % MONSTERS)
-	hound.advance(FRAME)
+	hound.advance(STEP)
 	hound.play_attack(0.7, false)
 	var seen: Dictionary[int, bool] = {}
 	for i: int in 150:
-		hound.advance(FRAME)
+		hound.advance(STEP)
 		var frame: int = hound.monster.frame()
 		for part: StringName in ClayHoundMoves.HEADS + ClayHoundMoves.TAILS:
 			var shown: Sprite2D = hound.monster._parts[part]
@@ -287,20 +203,19 @@ func test_r4_the_clay_hound() -> void:
 			assert_almost_eq(middle, rest, Vector2(0.01, 0.01), "%s turns about its pivot" % part)
 	assert_eq(seen.size(), 3, "a part turned in each of its three frames")
 	var dusty: CharacterSprite = autofree(CharacterSprite.for_monster(&"clay_hound"))
-	dusty.advance(FRAME)
+	dusty.advance(STEP)
 	dusty.play_attack(0.7, false)
 	var puffs: Array[int] = []
 	var held: int = 0
 	for i: int in 90:
-		dusty.advance(FRAME)
+		dusty.advance(STEP)
 		var now: int = _bits_of(dusty, MonsterMoves.Bit.SHARD)
 		if now - held >= ClayHoundMoves.DUST:
 			puffs.append(i)
 		held = now
 	assert_eq(puffs.size(), 2, "dust as it takes off and as it lands")
 	if puffs.size() == 2:
-		assert_gt(puffs[1] * FRAME, 0.7, "the second after the blow, as it lands")
-	_check_colours(&"clay_hound")
+		assert_gt(puffs[1] * STEP, 0.7, "the second after the blow, as it lands")
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -351,7 +266,7 @@ func test_r5_the_ogre() -> void:
 	assert_true(arced, "dots on an arc from the crystal to the club")
 	var ogre: CharacterSprite = _before_blow(&"ogre", 0.85)
 	var own: OgreMoves = ogre.monster.moves as OgreMoves
-	ogre.advance(FRAME * 1.5)
+	ogre.advance(STEP * 1.5)
 	assert_eq(ogre.monster.body.struck, 0.0, "the club lands at the blow")
 	assert_eq(_bits_of(ogre, MonsterMoves.Bit.SHARD), 12, "twelve shards")
 	assert_eq(_bits_of(ogre, MonsterMoves.Bit.MOTE), 12, "twelve motes")
@@ -368,7 +283,6 @@ func test_r5_the_ogre() -> void:
 		var bob: Vector2 = after.nudges.get(&"head_l", Vector2.ZERO)
 		bobs[bob.y] = true
 	assert_true(bobs.has(-2.0) and bobs.has(0.0), "the slack head laughs after")
-	_check_colours(&"ogre")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -417,86 +331,12 @@ func test_r6_the_clay_colossus() -> void:
 	assert_lt(_flame_top(moves, raised), tall, "the flames taller")
 	var colossus: CharacterSprite = _before_blow(&"clay_colossus", 1.0)
 	var own: ClayColossusMoves = colossus.monster.moves as ClayColossusMoves
-	colossus.advance(FRAME * 1.5)
+	colossus.advance(STEP * 1.5)
 	assert_eq(colossus.monster.body.struck, 0.0, "the stomp lands at the blow")
 	assert_eq(_bits_of(colossus, MonsterMoves.Bit.SHARD), 16, "sixteen shards")
 	assert_eq(_bits_of(colossus, MonsterMoves.Bit.SPARK), 16, "sixteen sparks")
 	var feet: float = colossus.monster.body.shift.round().x
 	assert_true(_wave_ahead(own, colossus.monster.body, feet, 25.0, 0.3), "a full wave")
-	_check_colours(&"clay_colossus")
-
-
-# --- R7 ------------------------------------------------------------------------
-
-
-func test_r7_as_every_scripted_monster() -> void:
-	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1))
-	_play_frame(false)
-	var hero: Vector2 = _world.character(_sim.party.heroes[0].id).position
-	for id: StringName in FOUR:
-		var sprite: CharacterSprite = CharacterSprite.for_monster(id)
-		_world.cast.add_child(sprite)
-		sprite.position = hero
-		sprite.advance(FRAME)
-		var material: ShaderMaterial = rig_of(sprite).material as ShaderMaterial
-		sprite.play_hit()
-		sprite.advance(0.02)
-		var flash: float = material.get_shader_parameter("flash")
-		assert_eq(flash, 1.0, "%s: a hit flashes it" % id)
-		advance_for(sprite, 0.4)
-		sprite.monster.body.shed(MonsterMoves.Bit.MOTE, Vector2.ZERO, Vector2.ZERO, 5.0)
-		assert_gt(sprite.monster.bits.count(), 0, "%s sheds while all is well" % id)
-		_world._catching_up = true
-		sprite.advance(FRAME)
-		assert_eq(sprite.monster.bits.count(), 0, "%s: a stall clears its bits" % id)
-		_world._catching_up = false
-		var moves: MonsterMoves = sprite.monster.moves
-		sprite.play_attack(moves.lead(), false)
-		advance_for(sprite, moves.lead() / 2.0)
-		var wound: MonsterBody = sprite.monster.body.copy()
-		sprite.cancel_attack()
-		sprite.advance(FRAME)
-		var easing: MonsterBody = sprite.monster.body
-		var rest: MonsterBody = posed_monster(MonsterMoves.of(id), id, easing.t, 0.0)
-		var off: float = _pose_apart(easing, rest)
-		assert_gt(off, 0.0, "%s: a frame after a cancel it is not yet at rest" % id)
-		assert_lt(off, _pose_apart(wound, rest), "%s: and nearer rest than its wind-up" % id)
-		advance_for(sprite, 1.0)
-		assert_eq(sprite.monster.body.struck, INF, "%s: a cancelled wind-up lands nothing" % id)
-		sprite.visible = false
-		var asked: int = sprite.monster.poses
-		advance_for(sprite, 0.2)
-		assert_eq(sprite.monster.poses, asked, "%s: unseen, its script is not run" % id)
-		assert_false(sprite.monster.is_visible_in_tree(), "%s: and nothing of it shows" % id)
-		sprite.visible = true
-		watch_signals(sprite)
-		var standing: float = rig_of(sprite).rotation
-		sprite.play_death()
-		advance_for(sprite, CharacterSprite.DEATH_TIME * 0.95)
-		assert_lt(rig_of(sprite).rotation, standing - 0.1, "%s: death topples it" % id)
-		assert_eq(sprite.monster.poses, asked, "%s: and stops its script" % id)
-		advance_for(sprite, CharacterSprite.DEATH_TIME * 0.1)
-		assert_signal_emitted(sprite, "died", "%s: a death plays out" % id)
-		sprite.queue_free()
-	for id: StringName in FOUR:
-		var sprite: CharacterSprite = CharacterSprite.for_monster(id)
-		_world.cast.add_child(sprite)
-		sprite.position = hero
-		var moves: MonsterMoves = sprite.monster.moves
-		moves.recording = true
-		moves.drawn.clear()
-		await wait_process_frames(3)
-		assert_gt(moves.drawn.size(), 0, "%s: its script draws while it lives" % id)
-		sprite.play_death()
-		await wait_process_frames(1)
-		moves.drawn.clear()
-		await wait_process_frames(3)
-		assert_eq(moves.drawn.size(), 0, "%s: dead, its script draws nothing as it topples" % id)
-		var had: int = sprite.monster.bits.count()
-		sprite.monster.body.shed(MonsterMoves.Bit.MOTE, Vector2.ZERO, Vector2.ZERO, 5.0)
-		assert_eq(sprite.monster.bits.count(), had, "%s: nor sheds" % id)
-		moves.recording = false
-		sprite.queue_free()
 
 
 # --- R7a -----------------------------------------------------------------------
@@ -516,23 +356,23 @@ func test_r7a_a_wind_up_eases_from_the_way_home() -> void:
 func _check_no_jump(id: StringName, windup: float, after: float) -> void:
 	var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
 	var own: MonsterMoves = MonsterMoves.of(id)
-	sprite.advance(FRAME)
+	sprite.advance(STEP)
 	sprite.play_attack(windup, false)
-	for i: int in roundi((windup + after) / FRAME):
-		sprite.advance(FRAME)
+	for i: int in roundi((windup + after) / STEP):
+		sprite.advance(STEP)
 	var body: MonsterBody = sprite.monster.body
 	var was: PackedVector2Array = _corners(sprite, body)
 	sprite.play_attack(windup, false)
-	sprite.advance(FRAME)
+	sprite.advance(STEP)
 	var now: PackedVector2Array = _corners(sprite, body)
 	assert_lte(snappedf(_moved(was, now), 0.01), 3.0, "%s: no jump as its next wind-up begins" % id)
 	var most: float = 0.0
-	for i: int in roundi((windup + 0.4) / FRAME):
+	for i: int in roundi((windup + 0.4) / STEP):
 		var script_was: PackedVector2Array = _corners(
 			sprite, posed_monster(own, id, body.t, body.u)
 		)
 		was = now
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
 		now = _corners(sprite, body)
 		var script_now: PackedVector2Array = _corners(
 			sprite, posed_monster(own, id, body.t, body.u)

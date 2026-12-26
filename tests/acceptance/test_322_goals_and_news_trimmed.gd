@@ -76,7 +76,7 @@ func test_r1_skill_goals_come_last() -> void:
 	var goals: Goals = _hud.goals
 	assert_not_null(Goals.trainee(_sim.party), "setup: a hero to train")
 	# Two on one skill, so the skill nobody carries has its goal.
-	_sim.set_skill(hero_of_class(&"rogue").id, hero_of_class(&"knight").skill)
+	_sim.set_skill(hero_of(_sim.party, &"rogue").id, hero_of(_sim.party, &"knight").skill)
 	_pass_grand(&"lockpicker")
 	_sim.party.gold = Goals.cheapest_upgrade(_sim)
 	_hud.advance(STEP)
@@ -102,7 +102,7 @@ func test_r1_skill_goals_come_last() -> void:
 func test_r2_nobody_carries_only_when_one_can_change() -> void:
 	_make_hud(_grown())
 	var goals: Goals = _hud.goals
-	var rogue: Hero = hero_of_class(&"rogue")
+	var rogue: Hero = hero_of(_sim.party, &"rogue")
 	var skills: Array[StringName] = []
 	for hero: Hero in _sim.party.heroes:
 		assert_does_not_have(skills, hero.skill, "setup: four skills apart")
@@ -114,7 +114,7 @@ func test_r2_nobody_carries_only_when_one_can_change() -> void:
 
 	# Two on one skill: one of them could change. What was passed before counts.
 	var own: StringName = rogue.skill
-	_sim.set_skill(rogue.id, hero_of_class(&"knight").skill)
+	_sim.set_skill(rogue.id, hero_of(_sim.party, &"knight").skill)
 	_hud.advance(STEP)
 	assert_ne(
 		_first_with("Nobody is a Trapspotter: 10 quests passed", goals.lines()),
@@ -126,9 +126,9 @@ func test_r2_nobody_carries_only_when_one_can_change() -> void:
 	assert_eq(_first_with(NOBODY, goals.lines()), -1, "apart again: %s" % [goals.lines()])
 
 	# A click opens one of the two who share a skill: the missing skill's natural...
-	var mage: Hero = hero_of_class(&"mage")
+	var mage: Hero = hero_of(_sim.party, &"mage")
 	_sim.set_skill(mage.id, own)
-	_sim.set_skill(hero_of_class(&"knight").id, &"trapspotter")
+	_sim.set_skill(hero_of(_sim.party, &"knight").id, &"trapspotter")
 	_pass_grand(&"runereader")
 	_assert_nobody_opens(mage, "the natural, though the Rogue is before it")
 	# ...or, when the natural is not one of them, the first.
@@ -138,8 +138,8 @@ func test_r2_nobody_carries_only_when_one_can_change() -> void:
 
 	# Heroes below the level they learn at share nothing yet, whatever they will learn.
 	_make_hud(Simulation.new(SEED))
-	var knight: Hero = hero_of_class(&"knight")
-	rogue = hero_of_class(&"rogue")
+	var knight: Hero = hero_of(_sim.party, &"knight")
+	rogue = hero_of(_sim.party, &"rogue")
 	_sim.set_skill(rogue.id, knight.skill)
 	_pass_grand(&"trapspotter")
 	assert_eq(_first_with(NOBODY, _applying()), -1, "none learned: %s" % [_applying()])

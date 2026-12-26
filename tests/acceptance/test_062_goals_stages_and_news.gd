@@ -576,7 +576,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	var sim: Simulation = main.simulation
 	raise_party(main.simulation, 6)
 	sim.set_auto_push(true)
-	assert_true(_fight(main), "a fight")
+	assert_not_null(_into_fight(main), "a fight")
 	for i: int in 300:
 		sim.step()
 	main.world.sync(STEP)
@@ -614,7 +614,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	var fe: Expedition = fresh.simulation.expedition
 	before_guardian(fresh.simulation, GUARDIAN_DEPTH)
 	fe.last_stable_depth = GUARDIAN_DEPTH - 1
-	assert_true(_fight(fresh), "a guardian fight")
+	assert_not_null(_into_fight(fresh), "a guardian fight")
 	var guardian: String = Content.monster(fe.chambers.guardian_of(GUARDIAN_DEPTH)).display_name
 	for fighter: Combatant in fe.battle.heroes:
 		fighter.health = 0

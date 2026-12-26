@@ -9,7 +9,6 @@ extends "res://tests/support/hud_fixture.gd"
 ## StatusMarks noted and the pixels it recorded painting ([member StatusMarks.recorded]).
 
 const SEED: int = 1
-const FRAME: float = 1.0 / 60.0
 const KNIGHT: int = 1
 const MAGE: int = 3
 const AREA: StringName = &"mossy_hollow"
@@ -70,7 +69,7 @@ func _wear_to(id: int, left: float, tick: int = NOW) -> void:
 
 
 ## Moves the effects on by [param seconds] and lets the marks draw.
-func _let_draw(seconds: float = FRAME) -> void:
+func _let_draw(seconds: float = STEP) -> void:
 	_fx.advance(seconds)
 	await get_tree().process_frame
 
@@ -284,7 +283,7 @@ func _check_pictures(size: Vector2i) -> void:
 ## A blow leaving [param left] of fighter [param id]'s shield, which then shows as [param step].
 func _check_step(id: int, left: float, step: int) -> void:
 	_wear_to(id, left)
-	_fx.advance(FRAME)
+	_fx.advance(STEP)
 	await get_tree().process_frame
 	assert_has(_marks().drawn(id), WORDS[step], "%d%% left: %s" % [roundi(left * 100), WORDS[step]])
 

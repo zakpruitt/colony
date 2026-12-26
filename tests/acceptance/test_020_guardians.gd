@@ -12,7 +12,6 @@ const GUARDIANS: Dictionary[StringName, int] = {
 const GUARDIAN_DEPTHS: Array[int] = [5, 10, 15, 20, 25]
 const SEEDS: Array[int] = [1, 2, 3]
 const MONSTERS_DIR: String = "res://assets/sprites/monsters"
-const STEP: float = 1.0 / 60.0
 const TILE: float = 16.0
 const HOUR_TICKS: int = 36_000
 ## A level high enough to beat any guardian at the depths these tests visit.

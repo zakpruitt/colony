@@ -130,7 +130,7 @@ func _into_view(main: Main, shown: HeroWindow, control: Control) -> void:
 ## Loses the party's next fight and clicks the defeat note's button reading [param text]; false
 ## when no fight came, the party did not fall, or the note has no such button.
 func _answer_defeat(main: Main, text: String) -> bool:
-	var battle: Battle = _fight(main)
+	var battle: Battle = _into_fight(main)
 	if battle == null:
 		return false
 	for fighter: Combatant in battle.heroes:

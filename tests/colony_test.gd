@@ -17,6 +17,10 @@ extends GutTest
 
 const MAIN_SCENE: PackedScene = preload("res://game/main.tscn")
 
+## A frame, at 60 a second, and how many a tick lasts at the game's pace.
+const STEP: float = 1.0 / 60.0
+const FRAMES_PER_TICK: int = roundi(60.0 / GamePace.TICKS_A_SECOND)
+
 ## The most ticks a test steps while it waits for something, by how long a wait it allows: fifty
 ## minutes of play, ten, five, three, and a minute and a half.
 const LIMIT_TICKS: int = 30_000
@@ -24,39 +28,16 @@ const LIMIT_TICKS_10_MIN: int = 6000
 const LIMIT_TICKS_5_MIN: int = 3000
 const LIMIT_TICKS_3_MIN: int = 1800
 const LIMIT_TICKS_90_S: int = 900
-## How long a headless run may take to beat the Slime King.
-const KING_LIMIT_MINUTES: float = 60.0
-## The fight a hero's spent nodes must win and the bare party loses: Old Crypt's guardian, made
-## weak ([WeakGuardians]), at level [constant PATH_FIGHT_LEVEL], against a party of
-## [constant PATH_PARTY_LEVEL], on [constant PATH_SEEDS] battle seeds.
-const PATH_FIGHT: StringName = &"bone_lord"
-const PATH_FIGHT_LEVEL: int = 16
-const PATH_PARTY_LEVEL: int = 14
-const PATH_SEEDS: int = 5
 ## The Mage's place in a new party's four (formation order), where a stand-in goes, and the
 ## Cleric's, where a healer's goes.
 const MAGE_PLACE: int = 2
 const CLERIC_PLACE: int = 3
-## Every ability seen in play: how long one must have been held to count, and how often an action
-## must have been used by then (a passive must have fired once).
-const HELD_MINUTES: int = 10
-const ACTION_USES: int = 5
 ## The full party's play: level 30, every node, from Mossy Hollow stage 18, with the camp upgrades
 ## that `dev.py sim --seed=1 --minutes=120 --buy-upgrades --spend-talents --winding` bought.
 const FULL_LEVEL: int = 30
 const FULL_STAGE: int = 18
 const FULL_UPGRADES: Dictionary = {
 	"fat_purse": 3, "field_medicine": 10, "quick_march": 10, "sharp_blades": 3, "stout_armor": 3
-}
-
-## What a field of an ability's effect is when a row of a test's table leaves it out.
-const EFFECT_DEFAULTS: Dictionary = {
-	"does": AbilityEffect.Does.DAMAGE,
-	"radius": 0.0,
-	"delay": 0.0,
-	"repeats": 1,
-	"every": 0.0,
-	"scale": AbilityEffect.Scale.FIGHTER_HEALING,
 }
 
 ## The class [method add_recruit_class] adds, a copy of the Knight that can be recruited.
@@ -207,84 +188,49 @@ static func before_guardian(
 	return shaft
 
 
+## Puts a hero of class [param def] on [param sim]'s bench at [param level] (outright, as
+## [method set_level_keeping_health]), its health full and its artifact found. Its id is
+## [param id], or one past the colony's highest for 0. Returns it.
+static func bench_hero(sim: Simulation, def: HeroClassDef, level: int = 1, id: int = 0) -> Hero:
+	var newest: int = 0
+	for hero: Hero in sim.party.roster():
+		newest = maxi(newest, hero.id)
+	var made := Hero.new(id if id > 0 else newest + 1, def)
+	made.upgrades = sim.upgrades
+	made.level = level
+	made.xp = Hero.xp_for_level(level)
+	made.health = made.max_health()
+	sim.party.bench.append(made)
+	if not sim.party.artifacts.has(def.id):
+		sim.party.artifacts.append(def.id)
+	return made
+
+
+## [method bench_hero] for the first [param count] classes the colony has no hero of, in the
+## content's order; returns them.
+static func bench_others(sim: Simulation, count: int, level: int = 1) -> Array[Hero]:
+	var made: Array[Hero] = []
+	for class_id: StringName in Content.hero_class_ids():
+		if made.size() < count and not sim.party.has_class(class_id):
+			made.append(bench_hero(sim, Content.hero_class(class_id), level))
+	return made
+
+
+## The hero of [param class_id] in [param party]'s colony, going down or benched, or null: it has at
+## most one of a class.
+static func hero_of(party: Party, class_id: StringName) -> Hero:
+	for hero: Hero in party.roster():
+		if hero.class_id == class_id:
+			return hero
+	return null
+
+
 ## Spends every talent point of [param hero]'s level as [TalentSpender] would.
 static func _spend_talents(hero: Hero) -> void:
 	hero.set_talents(_spent_nodes(hero))
 
 
 # --- Talents worth having (specs 051 and 109) ---------------------------------
-
-
-## The game time of the first win over the Slime King from seed [param seed_value], or -1, and
-## the wipes before it; spending as `dev.py sim --spend-talents` does if [param spending].
-func _until_king(seed_value: int, spending: bool) -> Array[float]:
-	var sim := Simulation.new(seed_value)
-	var wipes: int = 0
-	for i: int in roundi(KING_LIMIT_MINUTES * 60.0 * Simulation.TICKS_PER_SECOND):
-		if spending:
-			TalentSpender.spend(sim)
-		var fight: Battle = sim.expedition.battle
-		sim.step()
-		for e: SimEvent in sim.drain_events():
-			if e.kind == SimEvent.Kind.PARTY_WIPED:
-				wipes += 1
-			elif e.kind == SimEvent.Kind.GUARDIAN_SLAIN and fight != null:
-				if fight.combatant(e.source_id).def_id == &"slime_king":
-					return [sim.seconds(), float(wipes)] as Array[float]
-	return [-1.0, float(wipes)] as Array[float]
-
-
-## Checks that spending reaches the first Slime King win sooner, on seeds 1 to 5, never with more
-## wipes, and with fewer whenever the party without talents wipes at all.
-func _check_king_sooner() -> void:
-	var report: PackedStringArray = []
-	for seed_value: int in range(1, 6):
-		var plain: Array[float] = _until_king(seed_value, false)
-		var spent: Array[float] = _until_king(seed_value, true)
-		var line: String = (
-			"seed %d: without %.0f s, %d wipes; with %.0f s, %d wipes"
-			% [seed_value, plain[0], plain[1], spent[0], spent[1]]
-		)
-		report.append(line)
-		assert_gt(spent[0], 0.0, "with talents the King falls, " + line)
-		assert_true(plain[0] < 0.0 or spent[0] < plain[0], "sooner, " + line)
-		# A new party fights with each hero's first ability and may not wipe at all.
-		assert_lte(spent[1], plain[1], "with no more wipes, " + line)
-		assert_true(plain[1] == 0 or spent[1] < plain[1], "with fewer wipes, " + line)
-	gut.p("\n".join(report))
-
-
-## Wins out of [constant PATH_SEEDS] against [constant PATH_FIGHT], with [param class_id]'s hero
-## holding the nodes [TalentSpender] takes with the points of [constant PATH_PARTY_LEVEL] and
-## nothing else (no one, if [param class_id] is empty). With [param standing] a hero of that
-## class stands in place [param place].
-func _path_wins(class_id: StringName, standing: StringName = &"", place: int = MAGE_PLACE) -> int:
-	return _path_win_seconds(class_id, standing, place).size()
-
-
-## As [method _path_wins], the seconds each win took, in seed order.
-func _path_win_seconds(
-	class_id: StringName, standing: StringName = &"", place: int = MAGE_PLACE
-) -> Array[float]:
-	var wins: Array[float] = []
-	for seed_value: int in PATH_SEEDS:
-		var party := Party.new()
-		if standing != &"":
-			stand_in(party, standing, place)
-		var heroes: Array[Combatant] = []
-		for hero: Hero in party.heroes:
-			raise(hero, PATH_PARTY_LEVEL)
-			if hero.class_id == class_id:
-				hero.set_talents(_spent_nodes(hero))
-			heroes.append(hero.combatant())
-		var def: MonsterDef = WeakGuardians.made_weak(PATH_FIGHT)
-		var monsters: Array[Combatant] = [Combatant.from_monster(def, PATH_FIGHT_LEVEL, 100)]
-		var battle := Battle.new(heroes, monsters, 0.0, 14.0, true, SimRng.new(seed_value * 7 + 1))
-		while battle.result() == Battle.Result.ONGOING and battle.tick < LIMIT_TICKS_90_S:
-			battle.step()
-		if battle.result() == Battle.Result.HEROES_WON:
-			wins.append(float(battle.tick) / Simulation.TICKS_PER_SECOND)
-	return wins
 
 
 ## The nodes [TalentSpender] takes for [param hero], of a class of four abilities, with every
@@ -310,7 +256,7 @@ static func stand_in(party: Party, class_id: StringName, place: int) -> Hero:
 	return made
 
 
-# --- Every ability seen (specs 109 and 117) -------------------------------------
+# --- Every class ---------------------------------------------------------------
 
 
 ## Every node of [param class_id], as [method AbilityTree.nodes] lists them.
@@ -318,107 +264,41 @@ static func _every_node(class_id: StringName) -> Array[StringName]:
 	return AbilityTree.nodes(Content.hero_class(class_id))
 
 
-## The ids of the hero classes that still have three paths.
-func path_class_ids() -> Array[StringName]:
-	var found: Array[StringName] = []
-	for class_id: StringName in Content.hero_class_ids():
-		if Content.hero_class(class_id).abilities.is_empty():
-			found.append(class_id)
-	return found
-
-
-## The ids of the hero classes that have four abilities.
-func tree_class_ids() -> Array[StringName]:
-	var found: Array[StringName] = []
-	for class_id: StringName in Content.hero_class_ids():
-		if not Content.hero_class(class_id).abilities.is_empty():
-			found.append(class_id)
-	return found
-
-
-## Counts what heroes did over [param ticks] of [param sim]'s play, buying if [param buying]: the
-## tick each node was taken (from [param taken], which holds the nodes held from the start at tick
-## 0) and each ability's uses, keyed "<hero id> <ability id>"; heroes spend on [param path] >= 0.
-func _play_and_count(
-	sim: Simulation,
-	ticks: int,
-	path: int,
-	taken: Dictionary[String, int],
-	uses: Dictionary[String, int],
-	buying: bool = true
-) -> void:
-	for i: int in ticks:
-		var cheapest: StringName = sim.upgrades.cheapest_affordable(sim.party) if buying else &""
-		if cheapest != &"":
-			sim.camp.buy_upgrade(cheapest)
-		if path >= 0:
-			TalentSpender.spend(sim)
-		sim.step()
-		for e: SimEvent in sim.drain_events():
-			if e.kind == SimEvent.Kind.TALENT_TAKEN:
-				taken["%d %s" % [e.source_id, e.ability_id]] = sim.tick
-			elif e.kind == SimEvent.Kind.ABILITY_USED and e.source_id < Expedition.FIRST_MONSTER_ID:
-				var key: String = "%d %s" % [e.source_id, e.ability_id]
-				uses[key] = uses.get(key, 0) + 1
-
-
-## One line per ability held for [constant HELD_MINUTES] by the end of [param ticks] that was not
-## seen enough (an action fewer than [constant ACTION_USES] times, a passive never), those in
-## [param excused] aside.
-func _unseen_of(
-	what: String,
-	ticks: int,
-	taken: Dictionary[String, int],
-	uses: Dictionary[String, int],
-	excused: Array[StringName]
-) -> PackedStringArray:
-	var unseen := PackedStringArray()
-	var held_ticks: int = HELD_MINUTES * 60 * Simulation.TICKS_PER_SECOND
-	for key: String in taken:
-		var ability: AbilityDef = Content.ability(StringName(key.get_slice(" ", 1)))
-		if ticks - taken[key] < held_ticks or excused.has(ability.id):
-			continue
-		var count: int = uses.get(key, 0)
-		var wanted: int = ACTION_USES if ability.is_action() else 1
-		if count < wanted:
-			var minutes: float = float(ticks - taken[key]) / (60 * Simulation.TICKS_PER_SECOND)
-			unseen.append(
-				"%s: %s used %d times in %.1f minutes" % [what, ability.id, count, minutes]
-			)
-	return unseen
-
-
-## "<ability> <uses>" for each key of [param held] ("<hero id> <ability id>"), from [param uses].
-static func _uses_text(held: Dictionary[String, int], uses: Dictionary[String, int]) -> String:
-	var parts: PackedStringArray = []
-	for key: String in held:
-		parts.append("%s %d" % [key.get_slice(" ", 1), uses.get(key, 0)])
-	return ", ".join(parts)
-
-
-## The party at [constant FULL_LEVEL] with every node, standing at Mossy Hollow stage
-## [constant FULL_STAGE] with [constant FULL_UPGRADES]; with [param standing], a hero of that
-## class (its artifact found) in place [param place].
-func _full_party(standing: StringName = &"", place: int = MAGE_PLACE) -> Simulation:
+## A party of [param classes] (their artifacts found) at [constant FULL_LEVEL] with every node,
+## standing at Mossy Hollow stage [constant FULL_STAGE] with [constant FULL_UPGRADES].
+func _full_party(classes: Array[StringName] = Party.STARTING_CLASSES) -> Simulation:
 	var data: Dictionary = winding_simulation(1).to_save()
-	if standing != &"":
-		var saved_place: Dictionary = data["heroes"][place]
-		saved_place["class"] = String(standing)
-		data["artifacts"] = [String(standing)]
-	for saved: Dictionary in data["heroes"]:
+	var artifacts: Array[String] = []
+	for place: int in classes.size():
+		var saved: Dictionary = data["heroes"][place]
+		saved["class"] = String(classes[place])
 		saved["level"] = FULL_LEVEL
 		saved["xp"] = Hero.xp_for_level(FULL_LEVEL)
-		var names: Array = []
-		var class_text: String = saved["class"]
-		for node: StringName in _every_node(StringName(class_text)):
-			names.append(String(node))
-		saved["talents"] = names
+		saved["talents"] = _every_node(classes[place]).map(func(n: StringName) -> String: return n)
+		if not Party.STARTING_CLASSES.has(classes[place]):
+			artifacts.append(String(classes[place]))
+	data["artifacts"] = artifacts
 	data["upgrades"] = FULL_UPGRADES.duplicate()
 	for field: String in ["last_stable_depth", "deepest_depth", "target_depth"]:
 		data[field] = FULL_STAGE
 	var parsed: Dictionary = _through_json(data)
 	assert_eq(Simulation.save_problems(parsed), PackedStringArray(), "the full party loads")
 	return Simulation.from_save(parsed, Labyrinth.Shape.WINDING)
+
+
+## Every hero class in parties of four: the starting four, then the classes that are recruited, in
+## the content's order, a party short of four filled up with starters.
+static func class_parties() -> Array[Array]:
+	var recruited: Array[StringName] = []
+	for class_id: StringName in Content.hero_class_ids():
+		if not Party.STARTING_CLASSES.has(class_id):
+			recruited.append(class_id)
+	var parties: Array[Array] = [Party.STARTING_CLASSES]
+	for first: int in range(0, recruited.size(), 4):
+		var four: Array[StringName] = recruited.slice(first, first + 4)
+		four.append_array(Party.STARTING_CLASSES.slice(four.size()))
+		parties.append(four)
+	return parties
 
 
 # --- The roster ----------------------------------------------------------------
@@ -549,6 +429,13 @@ func _frames() -> void:
 	await get_tree().process_frame
 
 
+## Counts every draw of [param item] from now on, in the one place of the array returned:
+## [param into], for one count of several items.
+static func draws_of(item: CanvasItem, into: Array[int] = [0]) -> Array[int]:
+	item.draw.connect(func() -> void: into[0] += 1)
+	return into
+
+
 ## Runs the bars' clock ([method UiBar.step], which every blink on screen keeps, and which earlier
 ## tests leave anywhere) on to the start of [param step].
 static func to_bar_step(step: int) -> void:
@@ -616,16 +503,6 @@ func zoned_view(labyrinth: Labyrinth, stage: int, area: StringName = &"") -> Lab
 	return view
 
 
-## Every script under [param folder] and the folders in it, its text by its path, into
-## [param into].
-func scripts_in(folder: String, into: Dictionary[String, String]) -> void:
-	for child: String in DirAccess.get_directories_at(folder):
-		scripts_in(folder.path_join(child), into)
-	for file: String in DirAccess.get_files_at(folder):
-		if file.get_extension() == "gd":
-			into[folder.path_join(file)] = FileAccess.get_file_as_string(folder.path_join(file))
-
-
 ## Every Label under [param node], at any depth, into [param into], in tree order.
 static func _collect_labels(node: Node, into: Array[Label]) -> void:
 	for child: Node in node.get_children():
@@ -674,7 +551,6 @@ static func _colour(label: Label) -> Color:
 	return label.get_theme_color(&"font_color")
 
 
-## Every hero of [param sim] at 0 health.
 ## The part [param part_name] of character [param sprite], wherever it hangs: on the body, or (the
 ## Tinker's drone) beside it.
 static func sprite_part(sprite: Node, part_name: StringName) -> Sprite2D:
@@ -697,21 +573,23 @@ static func advance_for(sprite: CharacterSprite, seconds: float) -> void:
 		sprite.advance(1.0 / 60.0)
 
 
-## A body for monster [param id]'s sheet in Mossy Hollow at [param t] and [param u], posed by
+## A body for monster [param id]'s sheet in [param area] at [param t] and [param u], posed by
 ## [param moves].
-static func posed_monster(moves: MonsterMoves, id: StringName, t: float, u: float) -> MonsterBody:
-	var sheet: PixelSheet = PixelSheet.load_sheet("res://assets/sprites/monsters/%s.png" % id)
-	var body := MonsterBody.new(null, sheet, moves.hover())
+static func posed_monster(
+	moves: MonsterMoves, id: StringName, t: float, u: float, area: StringName = &"mossy_hollow"
+) -> MonsterBody:
+	var body := MonsterBody.new(null, MonsterMoves.sheet_of(id), moves.hover())
 	body.t = t
 	body.u = u
 	body.attacking = u > 0.0
-	body.area = &"mossy_hollow"
+	body.area = area
 	body.light = Deepglow.of_area(body.area)
 	body.reset()
 	moves.pose(body)
 	return body
 
 
+## Every hero of [param sim] at 0 health.
 static func _wipe(sim: Simulation) -> void:
 	for hero: Hero in sim.party.heroes:
 		hero.health = 0
@@ -741,16 +619,6 @@ static func make_monster_def(overrides: Dictionary = {}) -> MonsterDef:
 	return def
 
 
-## Every script, resource and Python file under [param folder] and the folders in it, its text
-## by its path, into [param into].
-func _texts_in(folder: String, into: Dictionary[String, String]) -> void:
-	for child: String in DirAccess.get_directories_at(folder):
-		_texts_in(folder.path_join(child), into)
-	for file: String in DirAccess.get_files_at(folder):
-		if file.get_extension() in ["gd", "tres", "py"]:
-			into[folder.path_join(file)] = FileAccess.get_file_as_string(folder.path_join(file))
-
-
 ## True when [param main]'s moment shows, or holds waiting, a banner [param headline] over
 ## [param line].
 func _banner_says(main: Main, headline: String, line: String) -> bool:
@@ -766,45 +634,6 @@ func _banner_says(main: Main, headline: String, line: String) -> bool:
 # --- A class of four abilities (specs 129 and 136) ------------------------------
 
 
-## The problems with [param effect] against [param wanted], one line each, named [param what].
-static func _effect_problems(
-	effect: AbilityEffect, wanted: Dictionary, what: String
-) -> PackedStringArray:
-	var problems := PackedStringArray()
-	var fields: Dictionary = EFFECT_DEFAULTS.merged(wanted, true)
-	for field: String in fields:
-		var got: Variant = effect.get(field)
-		var value: Variant = fields[field]
-		if typeof(value) == TYPE_FLOAT:
-			var got_number: float = got
-			var value_number: float = value
-			if not is_equal_approx(got_number, value_number):
-				problems.append("%s: %s is %s, not %s" % [what, field, got, value])
-		elif got != value:
-			problems.append("%s: %s is %s, not %s" % [what, field, got, value])
-	return problems
-
-
-## Plays the showcase from moment [param moments][0] through each of [param moments] in turn, and
-## returns it as the next begins: each is seen, with a hero of [param class_id] standing in for
-## the Mage.
-func _showcase_through(moments: Array[StringName], class_id: StringName) -> Showcase:
-	var scene: PackedScene = load("res://game/dev/showcase.tscn")
-	var showcase: Showcase = scene.instantiate() as Showcase
-	add_child_autofree(showcase)
-	showcase.set_process(false)
-	showcase.skip_to(moments[0])
-	for wanted: StringName in moments:
-		assert_eq(showcase.moment(), wanted, "%s begins" % wanted)
-		var standing: StringName = showcase.main.simulation.party.heroes[MAGE_PLACE].class_id
-		assert_eq(standing, class_id, "%s: the %s stands in for the Mage" % [wanted, class_id])
-		var start: float = showcase.elapsed
-		while showcase.moment() == wanted and showcase.elapsed - start < Showcase.GIVE_UP_SECONDS:
-			showcase.advance(1.0 / 30.0)
-		assert_true(showcase.evidence.get(wanted, false) as bool, "%s was seen" % wanted)
-	return showcase
-
-
 ## A later landing of fighter [param source]'s [param ability_id], its effect [param index],
 ## at [param x] tiles, told now.
 static func _effect_landed(
@@ -814,165 +643,3 @@ static func _effect_landed(
 	event.ability_id = ability_id
 	event.x = x
 	return event
-
-
-## The help's idea reads true for every hero, naming no class, within five lines of 100
-## characters; no line says paths or tiers, and no class has paths.
-func _check_help_line() -> void:
-	assert_lte(HelpPanel.IDEA.size(), 5, "five lines at most")
-	for idea: String in HelpPanel.IDEA:
-		var lower: String = idea.to_lower()
-		for word: String in ["path", "tier"]:
-			assert_false(lower.contains(word), "no %s: '%s'" % [word, idea])
-		for class_id: StringName in Content.hero_class_ids():
-			var named: String = Content.hero_class(class_id).display_name.to_lower()
-			assert_false(lower.contains(named), "names no %s: '%s'" % [named, idea])
-		assert_lte(idea.length(), 100, "'%s' within 100 characters" % idea)
-	assert_eq(path_class_ids(), [] as Array[StringName], "no class has paths")
-	assert_eq(tree_class_ids(), Content.hero_class_ids(), "every class has four abilities")
-
-
-## A row of an ability's table of effects: damage of [param multiplier] landing [param lands],
-## with its radius, delay, repeats and the seconds between them.
-static func _damage_row(
-	lands: AbilityEffect.Lands,
-	multiplier: float,
-	radius: float = 0.0,
-	delay: float = 0.0,
-	repeats: int = 1,
-	every: float = 0.0
-) -> Dictionary:
-	return {
-		"lands": lands,
-		"multiplier": multiplier,
-		"radius": radius,
-		"delay": delay,
-		"repeats": repeats,
-		"every": every
-	}
-
-
-## A row of an ability's table of effects: [param status] for [param seconds] at
-## [param amount], landing [param lands] within [param radius] after [param delay]; in points of
-## the user's healing, or of its damage when [param by_damage].
-static func _status_row(
-	lands: AbilityEffect.Lands,
-	status: AbilityEffect.Status,
-	seconds: float,
-	amount: float,
-	radius: float = 0.0,
-	delay: float = 0.0,
-	by_damage: bool = false
-) -> Dictionary:
-	var row: Dictionary = {
-		"lands": lands,
-		"does": AbilityEffect.Does.STATUS,
-		"status": status,
-		"seconds": seconds,
-		"amount": amount,
-		"radius": radius,
-		"delay": delay,
-	}
-	if by_damage:
-		row["scale"] = AbilityEffect.Scale.FIGHTER_DAMAGE
-	return row
-
-
-## Each of [param four] lands in [param events] of a fight, and each effect that repeats lands its
-## every repeat for each laying of it that had time to, counted by its own index in
-## [param hero]'s ability as it holds it (an augment's repeats apart from the ability's own);
-## [param repeating] effects repeat, named in [param which]. A landing on a target that has
-## fallen is not told, so this holds only while each target outlives its repeats: make the
-## fight's monsters tougher.
-func _check_repeats(
-	events: Array[SimEvent], hero: Hero, four: Array[StringName], repeating: int, which: String
-) -> void:
-	var end: int = events[events.size() - 1].tick if not events.is_empty() else 0
-	var held: Dictionary[StringName, AbilityDef] = {}
-	for ability: AbilityDef in hero.combatant().abilities:
-		held[ability.id] = ability
-	var landed: Dictionary[String, int] = {}
-	var due: Dictionary[String, int] = {}
-	var any: Dictionary[StringName, bool] = {}
-	for e: SimEvent in events:
-		if e.source_id != hero.id or not held.has(e.ability_id):
-			continue
-		var key: String = "%s %d" % [e.ability_id, e.target_id]
-		if e.kind == SimEvent.Kind.EFFECT_LANDED:
-			landed[key] = landed.get(key, 0) + 1
-			any[e.ability_id] = true
-		elif e.kind == SimEvent.Kind.EFFECT_LAID and e.tick + e.amount < end:
-			due[key] = due.get(key, 0) + held[e.ability_id].effects[e.target_id].repeats
-	for ability_id: StringName in four:
-		assert_true(any.has(ability_id), "%s lands later" % ability_id)
-	var found: int = 0
-	for ability_id: StringName in held:
-		var effects: Array[AbilityEffect] = held[ability_id].effects
-		for index: int in effects.size():
-			var least: int = effects[index].repeats
-			if least < 2:
-				continue
-			found += 1
-			var key: String = "%s %d" % [ability_id, index]
-			var wanted: int = due.get(key, 0)
-			var count: int = landed.get(key, 0)
-			assert_gte(wanted, least, "%s: a whole laying" % key)
-			assert_gte(count, wanted, "%s: landed %d of %d" % [key, count, wanted])
-	assert_eq(found, repeating, "%s repeat" % which)
-
-
-## Plays hero [param hero_id]'s use of [param ability_id], as its fighter holds it in the fight
-## going on, on that fight's first monster moved 10 tiles off, then each later landing of each of
-## its effects at the time its data gives, each reaching that monster (or, for one that lands on
-## the hero's side, the hero), in frames of the world at the game's pace; Mage [param mage_id]
-## casts Big Juju halfway through, and a frame later its skull is checked to stand in the Witch
-## Doctor's drawer. Returns the most sparks the hero's class drawer holds at once, the skull's too.
-func _most_of_a_laying(main: Main, hero_id: int, mage_id: int, ability_id: StringName) -> int:
-	var sim: Simulation = main.simulation
-	var battle: Battle = sim.expedition.battle
-	var foe: Combatant = battle.monsters[0]
-	var far: float = main.world.character(hero_id).position.x / World.TILE + 10.0
-	main.world.character(foe.id).position.x = far * World.TILE
-	var held: AbilityDef = null
-	for ability: AbilityDef in battle.combatant(hero_id).abilities:
-		held = ability if ability.id == ability_id else held
-	var landings: Array[Vector2] = []  # (seconds after use, effect index)
-	for i: int in held.effects.size():
-		for k: int in held.effects[i].repeats:
-			landings.append(Vector2(held.effects[i].delay + k * held.effects[i].every, i))
-	landings.sort()
-	var drawer: ClassDrawer = main.world.class_drawers.drawer(sim.party.hero(hero_id).class_id)
-	var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, hero_id, foe.id)
-	used.ability_id = ability_id
-	main.world.sim_event.emit(used)
-	var most: int = 0
-	var played: float = 0.0  # game seconds
-	var step: float = 0.02  # real seconds a frame
-	for n: int in landings.size():
-		while played < landings[n].x - 0.0001:
-			main.world.sync(step)
-			main.effects.advance(step)
-			played += step * GamePace.RATE
-			most = maxi(most, drawer.sparks())
-		var index: int = int(landings[n].y)
-		var landing: SimEvent = _effect_landed(sim, hero_id, ability_id, index, far)
-		landing.radius = held.effects[index].radius
-		main.world.sim_event.emit(landing)
-		var ours: bool = held.effects[index].lands == AbilityEffect.Lands.ALLIES
-		var kind: SimEvent.Kind = SimEvent.Kind.HEALED if ours else SimEvent.Kind.HIT
-		var reach := SimEvent.new(kind, sim.tick, hero_id, hero_id if ours else foe.id, 1)
-		reach.ability_id = ability_id
-		main.world.sim_event.emit(reach)
-		most = maxi(most, drawer.sparks())
-		if n == landings.size() / 2:
-			var cast := SimEvent.new(SimEvent.Kind.ABILITY_USED, sim.tick, mage_id, foe.id)
-			cast.ability_id = &"big_juju"
-			main.world.sim_event.emit(cast)
-			main.world.sync(step)
-			main.effects.advance(step)
-			played += step * GamePace.RATE
-			var doctor: WitchDoctorDrawer = main.world.class_drawers.drawer(&"witch_doctor")
-			var skull: ClassDrawer.Act = doctor.find(&"skull", mage_id)
-			var what: String = String(ability_id)
-			assert_true(doctor.acts().has(skull), "%s: the Big Juju's skull stands" % what)
-	return most

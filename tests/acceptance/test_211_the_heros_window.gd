@@ -299,12 +299,7 @@ func test_r4_points_at_the_normal_size() -> void:
 
 
 func test_r5_trees_have_room() -> void:
-	var ids: Array[StringName] = tree_class_ids()
-	assert_gte(ids.size(), 8, "setup: eight classes with trees")
-	var groups: Array[Array] = [ids.slice(0, 4), ids.slice(4, 8)]
-	for group: Array in groups:
-		var classes: Array[StringName] = []
-		classes.assign(group)
+	for classes: Array[StringName] in class_parties():
 		var main: Main = _party_of(classes, ROOM_LARGE)
 		var least: float = INF
 		for hero: Hero in main.simulation.party.heroes:
@@ -324,7 +319,7 @@ func test_r5_trees_have_room() -> void:
 			least = minf(least, under)
 			await _check_tree(shown, hero, what)
 			main.hud.hero_windows.window_of(hero.id).close()
-		assert_eq(least, FOOT, "%s: the tallest tree ends 8 pixels from the edge" % [group])
+		assert_eq(least, FOOT, "%s: the tallest tree ends 8 pixels from the edge" % [classes])
 	_check_row_colours()
 	for room: Vector2i in [ROOM_LARGE, ROOM_SMALL]:
 		await _check_medallions(room)

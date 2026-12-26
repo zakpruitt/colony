@@ -243,11 +243,7 @@ func test_r1_every_augment_has_a_picture() -> void:
 
 
 func test_r2_four_clusters() -> void:
-	var ids: Array[StringName] = tree_class_ids()
-	assert_gte(ids.size(), 8, "setup: eight classes with trees")
-	for group: Array in [ids.slice(0, 4), ids.slice(4, 8)]:
-		var classes: Array[StringName] = []
-		classes.assign(group)
+	for classes: Array[StringName] in class_parties():
 		var main: Main = _party_of(classes, ROOM_LARGE)
 		for hero: Hero in main.simulation.party.heroes:
 			main.hud.hero_windows.open(hero.id, HeroWindow.Page.TALENTS)
@@ -629,12 +625,9 @@ func test_r6_buying_is_felt_on_the_node() -> void:
 
 
 func test_r7_it_fits() -> void:
-	var ids: Array[StringName] = tree_class_ids()
 	for room: Vector2i in [ROOM_LARGE, ROOM_SMALL]:
 		for medallions: bool in [false, true]:
-			for group: Array in [ids.slice(0, 4), ids.slice(4, 8)]:
-				var classes: Array[StringName] = []
-				classes.assign(group)
+			for classes: Array[StringName] in class_parties():
 				var main: Main = _party_of(classes, room)
 				for hero: Hero in main.simulation.party.heroes:
 					if medallions:

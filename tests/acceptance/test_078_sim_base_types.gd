@@ -2,7 +2,6 @@ extends ColonyTest
 ## Acceptance tests for specs/078-sim-base-types-and-headroom/spec.md. R1 is the unedited suite
 ## and the `dev.py sim` runs; R5 is for the reviewer.
 
-const ARCHITECTURE: String = "res://docs/architecture.md"
 ## R3: how many fights are watched, and for how many ticks each at most.
 const FIGHTS: int = 200
 const FIGHT_TICKS: int = 120
@@ -248,33 +247,3 @@ func test_r3_targets_are_chosen_as_before() -> void:
 			battle.step()
 	assert_gt(asked, FIGHTS * 50, "many choices were made")
 	assert_eq(wrong, PackedStringArray(), "every choice as before")
-
-
-func test_r6_no_private_constant_is_documented() -> void:
-	var scripts: Dictionary[String, String] = {}
-	scripts_in("res://sim", scripts)
-	var class_names := RegEx.create_from_string("(?m)^class_name (\\w+)")
-	var sim_classes: Dictionary[String, String] = {}
-	for path: String in scripts:
-		var named: RegExMatch = class_names.search(scripts[path])
-		if named != null:
-			sim_classes[named.get_string(1)] = path
-	assert_true(sim_classes.has("Expedition"), "the sim's classes are found")
-	var doc: String = FileAccess.get_file_as_string(ARCHITECTURE)
-	# A name written with its underscore is caught too, and fails as private.
-	var named_constant := RegEx.create_from_string(
-		"\\b([A-Z][A-Za-z0-9]*)\\.(_?[A-Z][A-Z0-9_]*)\\b"
-	)
-	var checked: int = 0
-	var missing: PackedStringArray = []
-	for m: RegExMatch in named_constant.search_all(doc):
-		var named_class: String = m.get_string(1)
-		if not sim_classes.has(named_class):
-			continue
-		checked += 1
-		var script: Script = load(sim_classes[named_class])
-		var constant: String = m.get_string(2)
-		if constant.begins_with("_") or not script.get_script_constant_map().has(constant):
-			missing.append(m.get_string())
-	assert_gt(checked, 5, "the document names the sim's constants")
-	assert_eq(missing, PackedStringArray(), "every constant named is public")

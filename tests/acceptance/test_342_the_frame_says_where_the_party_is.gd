@@ -261,21 +261,3 @@ func test_r5_nothing_on_screen_changes_by_it() -> void:
 	for state: String in Expedition.State:
 		var which: Expedition.State = Expedition.State[state]
 		assert_true(met.has(which), "the run meets %s" % state)
-
-
-# --- R6 ------------------------------------------------------------------------
-
-
-func test_r6_nothing_nothing_reads() -> void:
-	var names: Array[String] = []
-	for property: Dictionary in _hud.frames[0].get_property_list():
-		names.append(property["name"])
-	assert_true(names.has("recovery"), "the frame's own properties are listed")
-	assert_false(names.has("gold"), "no gold nothing reads")
-	var script: GDScript = HeroWindows
-	for method: Dictionary in script.get_script_method_list():
-		if method["name"] == "frame_tip":
-			var taken: Array = method["args"]
-			assert_eq(taken.size(), 1, "frame_tip takes the statuses alone")
-			return
-	fail_test("HeroWindows has no frame_tip")

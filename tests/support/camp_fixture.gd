@@ -40,18 +40,12 @@ func _workshop_camp(
 	return main
 
 
-## Puts a hero of each class of [param class_ids] on [param sim]'s bench at level 20, health
-## full, with ids from 10 on; returns their ids, in bench order.
+## Puts a hero of each class of [param class_ids] on [param sim]'s bench at level 20; returns their
+## ids, in bench order.
 static func _bench_classes(sim: Simulation, class_ids: Array[StringName]) -> Array[int]:
 	var ids: Array[int] = []
 	for class_id: StringName in class_ids:
-		var hero := Hero.new(10 + sim.party.bench.size(), Content.hero_class(class_id))
-		hero.upgrades = sim.upgrades
-		hero.level = 20
-		hero.xp = Hero.xp_for_level(20)
-		hero.health = hero.max_health()
-		sim.party.bench.append(hero)
-		ids.append(hero.id)
+		ids.append(bench_hero(sim, Content.hero_class(class_id), 20).id)
 	return ids
 
 

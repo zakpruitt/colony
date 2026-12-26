@@ -109,12 +109,8 @@ func _quiet_draws(main: Main, node: Node) -> Array[String]:
 
 
 func test_r1_more_room() -> void:
-	var ids: Array[StringName] = tree_class_ids()
-	assert_gte(ids.size(), 8, "setup: eight classes")
 	for room: Vector2i in ROOMS:
-		for group: Array in [ids.slice(0, 4), ids.slice(4, 8)]:
-			var classes: Array[StringName] = []
-			classes.assign(group)
+		for classes: Array[StringName] in class_parties():
 			var main: Main = _party_of(classes, room)
 			for hero: Hero in main.simulation.party.heroes:
 				var shown: HeroWindow = await _talents_of(main, hero)
@@ -248,10 +244,7 @@ func test_r2_it_scrolls() -> void:
 	assert_eq(shown.scroll.scroll_vertical, 0, "a change of tab: at the top")
 	main.free()
 	# At 1280x720 with no paragon points, no class scrolls.
-	var ids: Array[StringName] = tree_class_ids()
-	for group: Array in [ids.slice(0, 4), ids.slice(4, 8)]:
-		var classes: Array[StringName] = []
-		classes.assign(group)
+	for classes: Array[StringName] in class_parties():
 		var large: Main = _party_of(classes, ROOM_LARGE)
 		for hero: Hero in large.simulation.party.heroes:
 			_all_learned(hero, 0)

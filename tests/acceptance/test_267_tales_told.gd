@@ -32,18 +32,11 @@ func after_each() -> void:
 # --- Helpers -------------------------------------------------------------------
 
 
-## Puts a hero of each of [param defs] on [param sim]'s bench at [constant LEVEL], its artifact
-## found, with ids from 10 on; the Claypits open; stepped once.
+## Puts a hero of each of [param defs] on [param sim]'s bench at [constant LEVEL], the Claypits
+## open; stepped once.
 static func _bench(sim: Simulation, defs: Array[HeroClassDef]) -> void:
 	for def: HeroClassDef in defs:
-		var hero := Hero.new(10 + sim.party.bench.size(), def)
-		hero.upgrades = sim.upgrades
-		hero.level = LEVEL
-		hero.xp = Hero.xp_for_level(LEVEL)
-		hero.health = hero.max_health()
-		sim.party.bench.append(hero)
-		if not sim.party.artifacts.has(def.id):
-			sim.party.artifacts.append(def.id)
+		bench_hero(sim, def, LEVEL)
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.step()
 	sim.drain_events()

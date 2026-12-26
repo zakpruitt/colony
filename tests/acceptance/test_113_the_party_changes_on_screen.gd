@@ -191,6 +191,20 @@ func test_r1_the_world_follows_a_swap() -> void:
 	assert_eq(_sprites_of(main, KNIGHT_SHEET), 1, "one sprite of the Knight's sheet")
 
 
+## A stall heard while the hero that stood down still fades ends its fade at once, with no error.
+func test_r1_a_stall_ends_a_fade() -> void:
+	var main: Main = _with_recruit()
+	_camp_out(main)
+	assert_true(_swap(main, RECRUIT, KNIGHT), "the swap is made")
+	var leaving: CharacterSprite = main.world.character(RECRUIT)
+	assert_true(_swap(main, KNIGHT, RECRUIT), "and swapped back")
+	assert_true(is_instance_valid(leaving), "the recruit's sprite fades")
+	_frame(main, World.STALL_TICKS + 5)
+	assert_true(main.world.catching_up(), "a stalled frame")
+	assert_false(is_instance_valid(leaving), "its fade ended at once")
+	assert_not_null(main.world.character(KNIGHT), "the Knight is drawn")
+
+
 func test_r1_a_hero_with_no_sheet_leaves_nothing_behind() -> void:
 	var main: Main = _with_recruit()
 	Content.hero_class(RECRUIT_CLASS).looks_like = &""  # no sheet of its own, none to borrow

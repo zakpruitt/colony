@@ -397,9 +397,7 @@ func test_r6_an_open_window_stays() -> void:
 	var hero_at: Vector2 = hero.position
 	var before: Array[String] = hud.goals.lines()
 	# The Rogue is to learn a skill with a longer name, so its goal and the goals plate widen.
-	for each: Hero in main.simulation.party.heroes:
-		if each.class_id == &"rogue":
-			main.simulation.set_skill(each.id, &"trapspotter")
+	main.simulation.set_skill(hero_of(main.simulation.party, &"rogue").id, &"trapspotter")
 	for i: int in 240:
 		hud.advance(STEP)
 		main.ui.advance(STEP)

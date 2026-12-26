@@ -5,7 +5,6 @@ extends PlayFixture
 const PETS: Array[StringName] = [&"gloop", &"wick", &"singe"]
 ## The kinds of passing effect a pet's help makes.
 const SHOT_KINDS: Array[StringName] = [&"pet_glob", &"pet_mote", &"pet_spark"]
-const FRAME: float = 1.0 / 60.0
 ## The most a pet's help plays, in seconds.
 const HELP_SECONDS: float = 0.6
 
@@ -50,7 +49,7 @@ func _last_hero() -> CharacterSprite:
 
 ## Plays [param seconds] of frames.
 func _play_seconds(seconds: float, stepping: bool = true) -> void:
-	for i: int in roundi(seconds / FRAME):
+	for i: int in roundi(seconds / STEP):
 		_play_frame(stepping)
 
 
@@ -267,12 +266,12 @@ func test_r3_it_lives() -> void:
 			var faced: Dictionary[int, bool] = {}
 			var counted: int = 0
 			for i: int in 40 * 60:
-				figure.advance(FRAME, false)
+				figure.advance(STEP, false)
 				parts[figure.part_shown()] = true
 				faced[figure.facing_drawn()] = true
 				if figure.habits != counted:
 					counted = figure.habits
-					times.append(i * FRAME)
+					times.append(i * STEP)
 			assert_gte(times.size(), 3, "%s does its habit standing still" % id)
 			var gaps: Dictionary[int, bool] = {}
 			for i: int in range(1, times.size()):
@@ -340,7 +339,7 @@ func _one_help(id: StringName) -> void:
 	var stale := SimEvent.new(SimEvent.Kind.PET_ACTED, _sim.tick - 100, PetDef.COMBATANT_ID, 1)
 	stale.ability_id = id
 	_world.sim_event.emit(stale)
-	_play_seconds(FRAME, false)
+	_play_seconds(STEP, false)
 	assert_eq(_shots(), 0, "%s: a stale use starts nothing" % id)
 	assert_false(_pet_figure().is_acting(), "%s: nor moves the pet" % id)
 	var fresh := SimEvent.new(SimEvent.Kind.PET_ACTED, _sim.tick, PetDef.COMBATANT_ID, 1)

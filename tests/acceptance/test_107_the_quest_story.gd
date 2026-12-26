@@ -28,7 +28,6 @@ const POSES: Dictionary[StringName, StringName] = {
 const STORY: Array[StringName] = [
 	&"plea", &"arrive", &"work", &"watch", &"work", &"done", &"thanks"
 ]
-const FRAME: float = 1.0 / 60.0
 
 ## Where [method _party_before] put the party: Vector2i(stage, chamber index).
 var _at: Vector2i = Vector2i(0, -1)
@@ -152,8 +151,8 @@ func test_r1_each_job_has_its_pose() -> void:
 		var began: int = moves.cycles
 		var moved: bool = false
 		var cycle: float = CharacterMoves.LOOPS[move]
-		for i: int in roundi(cycle / FRAME) * 2 + 1:
-			moves.advance(FRAME)
+		for i: int in roundi(cycle / STEP) * 2 + 1:
+			moves.advance(STEP)
 			var lift: float = absf(sin(moves.turn)) * CharacterMoves.FOOT_REACH
 			assert_almost_eq(moves.shift.y, -lift, 0.001, "%s: the feet stay down" % move)
 			moved = moved or not moves.at_rest()

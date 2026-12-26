@@ -206,7 +206,7 @@ func test_r2_an_action_looks_different_from_a_strike() -> void:
 	battle.deal(pushed, fallen, fallen.max_health * 10, false, Battle.Via.STRIKE)
 	_deliver(battle)
 	var stood: int = 0
-	for i: int in roundi((FallenParty.STAND_SECONDS + 0.5) / FRAME):
+	for i: int in roundi((FallenParty.STAND_SECONDS + 0.5) / STEP):
 		_frame()
 		if not knight.is_dead() or _world.fallen_party.is_standing(KNIGHT):
 			stood += 1
@@ -248,7 +248,7 @@ func test_r2_a_revive_in_a_real_fight() -> void:
 					monster.damage = 1  # so the revived one lives to be seen
 		if revived < 0:
 			continue
-		since += FRAME
+		since += STEP
 		if since >= FallenParty.STAND_SECONDS + 0.3:
 			_assert_up(revived, "the hero Guardian Angel revived")
 			seen = true
@@ -555,12 +555,12 @@ func test_r6_the_tally_knows_abilities() -> void:
 	# and the other heroes' lines stay.
 	var panel: TallyWindow = _hud.tally
 	panel.open()
-	_hud.advance(FRAME)
+	_hud.advance(STEP)
 	await get_tree().process_frame  # the window lays out
 	await get_tree().process_frame
 	var row: Vector2 = _ui.ui_to_world(panel.hero_lines[0].get_global_rect().get_center())
 	_click_at(row)
-	_hud.advance(FRAME)
+	_hud.advance(STEP)
 	assert_eq(panel.opened_hero(), _sim.party.heroes[0].id, "a click opens the hero's line")
 	var shown: Array[String] = panel.text.breakdown()
 	assert_eq(shown[0], "Damage by ability", "its damage")
@@ -581,7 +581,7 @@ func test_r6_the_tally_knows_abilities() -> void:
 	assert_eq(heroes_shown, _sim.party.heroes.size(), "the other lines stay")
 	await get_tree().process_frame
 	_click_at(row)
-	_hud.advance(FRAME)
+	_hud.advance(STEP)
 	assert_eq(panel.opened_hero(), -1, "a second click closes it")
 	assert_eq(panel.text.breakdown(), [] as Array[String], "and the lines come back")
 
@@ -806,7 +806,7 @@ func test_r8_still_readable() -> void:
 			else:
 				unnamed.append("tick %d: %s over %d" % [_sim.tick, name_text, id])
 	assert_gt(frames, 60, "the fight was watched for a while")
-	assert_lte(longest * FRAME, MOMENT, "no name or number covers a health bar past a moment")
+	assert_lte(longest * STEP, MOMENT, "no name or number covers a health bar past a moment")
 	assert_gt(named, 10, "at the pace, abilities are named")
 	assert_eq(unnamed, [] as Array[String], "every one of them")
 
@@ -850,7 +850,7 @@ func test_r8_kept_off_the_bars() -> void:
 				var feet: Rect2 = _on_screen(Rect2(sprite.position, Vector2.ONE))
 				if bar.grow(12.0).has_point(feet.position):
 					started_on += 1
-			_fx.advance(FRAME)
+			_fx.advance(STEP)
 			var texts: Array[FxText] = _abilities().texts()
 			texts.append_array(_numbers())
 			var boxes: Dictionary[Node2D, Rect2] = {}
@@ -867,7 +867,7 @@ func test_r8_kept_off_the_bars() -> void:
 		_at += 20
 	assert_gt(started_on, 4, "names and numbers began on the bars")
 	assert_gt(drops, 0, "resource drops rose there too")
-	assert_lte(longest * FRAME, MOMENT, "none stayed over a bar past a moment")
+	assert_lte(longest * STEP, MOMENT, "none stayed over a bar past a moment")
 
 
 # --- R9 ------------------------------------------------------------------------

@@ -85,7 +85,7 @@ func _painted() -> Array[Vector2i]:
 
 ## Moves the effects on a frame and lets the marks draw.
 func _let_draw() -> void:
-	_fx.advance(FRAME)
+	_fx.advance(STEP)
 	await get_tree().process_frame
 
 
@@ -173,7 +173,7 @@ func _burning(id: int) -> ShaderMaterial:
 	var burn := _event(SimEvent.Kind.STATUS_BEGAN, MAGE, id, 30)
 	burn.status = AbilityEffect.Status.BURNING
 	_world.sim_event.emit(burn)
-	_fx.advance(FRAME)
+	_fx.advance(STEP)
 	return _world.character(id).look.figure
 
 

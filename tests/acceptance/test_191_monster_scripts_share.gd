@@ -3,7 +3,6 @@ extends ColonyTest
 ## on screen changes: every monster's script draws the same picture and poses its body the same
 ## way through an idle second, a walk, a wind-up, a blow and a stun whatever was made before it.
 
-const FRAME: float = 1.0 / 60.0
 ## Every this many frames the pose and the picture are written into the fingerprint.
 const SAMPLE_EVERY: int = 2
 
@@ -66,7 +65,7 @@ func _sequence(sprite: CharacterSprite, lines: PackedStringArray) -> void:
 
 func _step_and_note(sprite: CharacterSprite, count: int, lines: PackedStringArray) -> void:
 	for i: int in count:
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
 		if i % SAMPLE_EVERY == 0:
 			lines.append(_pose_line(sprite))
 			lines.append(_picture_line(sprite))

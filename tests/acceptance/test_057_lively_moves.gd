@@ -97,7 +97,7 @@ func test_r2_the_body_really_moves() -> void:
 func _measure_move(class_id: StringName, move: StringName) -> void:
 	var sprite: CharacterSprite = _hero_sprite(class_id)
 	var rig: Node2D = _rig(sprite)
-	sprite.advance(FRAME)
+	sprite.advance(STEP)
 	assert_eq(rig.position, Vector2.ZERO, "at rest before")
 	var label: String = "%s's %s" % [class_id, move]
 	sprite.play_move(move, LEAD)
@@ -111,9 +111,9 @@ func _measure_move(class_id: StringName, move: StringName) -> void:
 	var tall_in_air: bool = false
 	var wide_on_landing: bool = false
 	var frames: int = 0
-	var limit: int = ceili((LEAD + RECOVERY) / FRAME) + 2
+	var limit: int = ceili((LEAD + RECOVERY) / STEP) + 2
 	while sprite.moves.is_moving() and frames < limit * 2:
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
 		frames += 1
 		var at: Vector2 = rig.position
 		rise = maxf(rise, -at.y)
@@ -162,7 +162,7 @@ func test_r2_a_flourish_does_not_interrupt() -> void:
 	sprite.play_move(&"flourish", 0.0)
 	var rise: float = 0.0
 	for i: int in 10:
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
 		assert_true(sprite.is_attacking(), "the strike goes on")
 		rise = maxf(rise, -sprite.moves.shift.y)
 	assert_gte(rise, 3.0, "over a hop")
@@ -261,8 +261,8 @@ func _guardian_fight(full: bool) -> void:
 		# A blow that joins a number showing (spec 205) is numbered by the one that took its amount.
 		var fresh: int = 0
 		for text: FxText in _fx.texts():
-			var grew: bool = text.grown_at >= 0.0 and text.age - text.grown_at <= FRAME * 1.01
-			if text.kind == &"damage" and (text.age <= FRAME * 1.01 or grew):
+			var grew: bool = text.grown_at >= 0.0 and text.age - text.grown_at <= STEP * 1.01
+			if text.kind == &"damage" and (text.age <= STEP * 1.01 or grew):
 				fresh += 1
 		if fresh > 0 and hits == 0:
 			problems.append("frame %d: a number with no blow heard" % frames)
@@ -292,7 +292,7 @@ func _guardian_fight(full: bool) -> void:
 			var main_now: bool = sprite.moves.playing() != &""
 			if main[id] and not main_now:
 				var after: int = frames - landed_at.get(id, frames)
-				if after * FRAME > RECOVERY + 2.0 * FRAME:
+				if after * STEP > RECOVERY + 2.0 * STEP:
 					problems.append(
 						"frame %d: hero %d recovered for %d frames" % [frames, id, after]
 					)
@@ -470,7 +470,7 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 	var released: Array[bool] = [false]
 	mage.struck.connect(func() -> void: released[0] = true)
 	for i: int in 60:
-		mage.advance(FRAME)
+		mage.advance(STEP)
 		if released[0]:
 			recoil = minf(recoil, _rig(mage).position.x)
 	assert_lte(recoil, -1.5, "the mage's shot kicks it back")
@@ -482,14 +482,14 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 		monster.set_process(false)
 		if monster_id == &"clay_colossus":
 			# The Colossus stomps where it stands (test_150): up 3 in its wind-up, down at the blow.
-			monster.advance(FRAME)
+			monster.advance(STEP)
 			var standing: float = _rig(monster).position.y
 			var stomped: Array[float] = [INF]
 			monster.struck.connect(func() -> void: stomped[0] = _rig(monster).position.y)
 			monster.play_attack(0.3, false)
 			var top: float = standing
 			for i: int in 60:
-				monster.advance(FRAME)
+				monster.advance(STEP)
 				if stomped[0] == INF:
 					top = minf(top, _rig(monster).position.y)
 			assert_lte(top, standing - 3.0, "the clay_colossus rises in its wind-up")
@@ -516,7 +516,7 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 		if monster.monster != null:
 			# Moved by its own script (test_144): still further toward its target at the blow.
 			# The spider hangs over the floor and drops onto its target: further down.
-			monster.advance(FRAME)
+			monster.advance(STEP)
 			var axis: int = 1 if monster_id == &"spider" else 0
 			var rest: float = _rig(monster).position[axis]
 			var at_blow: Array[float] = [rest]
@@ -764,11 +764,11 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 			end.flag = true
 			late.append(end)
 		_sim._events.append_array(late)
-		_world.sync(FRAME)
+		_world.sync(STEP)
 		# Before the effects move on: nothing was started for the events past.
 		var started: int = _world.class_drawers.drawer(&"mage").drawn(&"star_lance") - 1  # its first aim
 		assert_eq(started, 0, "%s: no spell starts for them" % label)
-		_fx.advance(FRAME)
+		_fx.advance(STEP)
 		for id: int in _world.cast.sprites:
 			var sprite: CharacterSprite = _world.character(id)
 			assert_eq(sprite.moves.names(), [] as Array[StringName], "%s: %d still" % [label, id])
@@ -796,8 +796,8 @@ func _shortened_by_the_pace() -> void:
 		if landed < 0 and knight.moves.impacts > 0:
 			landed = frames
 	assert_gte(rise, 8.0, "the leap still rises 8 pixels")
-	assert_almost_eq(landed * FRAME, GamePace.real(0.4), 2.0 * FRAME, "it lands as its blow does")
-	assert_lte(frames * FRAME, GamePace.real(0.4 + RECOVERY) + 2.0 * FRAME, "and is over as soon")
+	assert_almost_eq(landed * STEP, GamePace.real(0.4), 2.0 * STEP, "it lands as its blow does")
+	assert_lte(frames * STEP, GamePace.real(0.4 + RECOVERY) + 2.0 * STEP, "and is over as soon")
 
 
 # --- R8 ------------------------------------------------------------------------
@@ -848,7 +848,7 @@ func test_r8_still_readable() -> void:
 	assert_gt(frames, 60, "the fight was watched for a while")
 	assert_gt(moves, 0, "moves were played")
 	assert_gt(spells, 0, "spells were seen")
-	assert_lte(longest * FRAME, MOMENT, "nothing covers a health frame past a moment")
+	assert_lte(longest * STEP, MOMENT, "nothing covers a health frame past a moment")
 
 
 # --- R9 ------------------------------------------------------------------------
@@ -867,8 +867,8 @@ func test_r9_in_the_showcase_and_the_cast_demo() -> void:
 	assert_eq(listed, all, "the demo's list holds every move")
 	var played: Dictionary[StringName, bool] = {}
 	var labelled: Dictionary[StringName, bool] = {}
-	for i: int in roundi(CharacterDemo.moves_cycle() / FRAME) + 2:
-		demo.advance(FRAME)
+	for i: int in roundi(CharacterDemo.moves_cycle() / STEP) + 2:
+		demo.advance(STEP)
 		var playing: StringName = demo.mover().moves.playing()
 		if playing != &"":
 			played[playing] = true
@@ -889,6 +889,8 @@ func test_r9_in_the_showcase_and_the_cast_demo() -> void:
 		for ability_id: StringName in Content.hero_class(class_id).abilities:
 			own[Content.ability(ability_id).move] = true
 		showcase.skip_to(moment)
+		var shown: Hero = hero_of(showcase.main.simulation.party, class_id)
+		assert_eq(shown.talents(), _every_node(class_id), "the %s holds every node" % class_id)
 		var seen: Dictionary[StringName, bool] = {}
 
 		var start: float = showcase.elapsed

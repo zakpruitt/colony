@@ -9,21 +9,13 @@ const ROOMS: Array[Vector2i] = [Vector2i(960, 540), Vector2i(1280, 720)]
 const WINDOWS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 const WIKI: String = "res://docs/wiki/index.html"
 
+
+## The effects of combat move on with the HUD.
+func _init() -> void:
+	_frame_parts = [&"effects", &"hud"]
+
+
 # --- Helpers -------------------------------------------------------------------
-
-
-## One frame of one tick: the simulation, the world, the effects, the HUD.
-func _tick(main: Main) -> void:
-	_frame(main, 1, STEP, [&"effects", &"hud"])
-
-
-## Steps [param main] a tick a frame until [param done] is true, at most [param ticks] ticks.
-func _until(main: Main, done: Callable, ticks: int = LIMIT_TICKS) -> bool:
-	for i: int in ticks:
-		if done.call():
-			return true
-		_tick(main)
-	return done.call()
 
 
 ## A guardian fight under way in [param main], strong enough heroes to last.
@@ -69,17 +61,6 @@ func _in_colour(strokes: Array[Array], colour: Color) -> Array[Array]:
 		if painted == colour:
 			found.append(stroke)
 	return found
-
-
-func _fight(main: Main) -> bool:
-	return _until(
-		main,
-		func() -> bool:
-			return (
-				main.simulation.expedition.battle != null
-				and main.simulation.expedition.state == Expedition.State.FIGHTING
-			)
-	)
 
 
 ## The pieces of the frame, by name.

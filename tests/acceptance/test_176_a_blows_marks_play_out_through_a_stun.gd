@@ -71,10 +71,10 @@ func before_each() -> void:
 func _at_its_blow(id: StringName) -> CharacterSprite:
 	CharacterSprite._created = 0
 	var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
-	sprite.advance(MONSTER_FRAME)
+	sprite.advance(STEP)
 	sprite.play_attack(WINDUP, false)
 	for i: int in 120:
-		sprite.advance(MONSTER_FRAME)
+		sprite.advance(STEP)
 		if _blow_landed(sprite):
 			return sprite
 	fail_test("%s: its blow never landed" % id)
@@ -151,15 +151,15 @@ func test_r1_a_blow_has_its_own_clock() -> void:
 	slime.play_attack(WINDUP, false)
 	var landed: bool = false
 	for i: int in 60:
-		slime.advance(MONSTER_FRAME)
+		slime.advance(STEP)
 		if _blow_landed(slime):
 			landed = true
 			break
 		assert_eq(body.struck, INF, "and through its wind-up")
 	assert_true(landed, "(its blow lands)")
 	assert_eq(body.struck, 0.0, "0 on the frame its blow lands")
-	slime.advance(MONSTER_FRAME)
-	assert_almost_eq(body.struck, MONSTER_FRAME, CLOSE, "a frame on, a frame's seconds")
+	slime.advance(STEP)
+	assert_almost_eq(body.struck, STEP, CLOSE, "a frame on, a frame's seconds")
 	advance_for(slime, STUN_AFTER)
 	slime.cancel_attack()
 	slime.held = true
@@ -169,18 +169,18 @@ func test_r1_a_blow_has_its_own_clock() -> void:
 	assert_eq(body.t, clock, "stunned, its own clock stands still")
 	assert_almost_eq(body.struck, since + 0.5, CLOSE, "and struck runs on")
 	slime.monster.pace = 3.0
-	slime.advance(MONSTER_FRAME)
+	slime.advance(STEP)
 	assert_almost_eq(
-		body.struck, since + 0.5 + 3.0 * MONSTER_FRAME, CLOSE, "in the game's seconds, at its speed"
+		body.struck, since + 0.5 + 3.0 * STEP, CLOSE, "in the game's seconds, at its speed"
 	)
 	slime.monster.pace = 1.0
 	slime.held = false
-	slime.advance(MONSTER_FRAME)
+	slime.advance(STEP)
 	slime.play_attack(0.1, false)
 	advance_for(slime, 0.05)
 	assert_gt(body.struck, 0.5, "it runs on through the next wind-up")
 	for i: int in 30:
-		slime.advance(MONSTER_FRAME)
+		slime.advance(STEP)
 		if _blow_landed(slime):
 			break
 	assert_true(_blow_landed(slime), "(its next blow lands)")
@@ -202,10 +202,10 @@ func test_r2_marks_finish_through_a_stun() -> void:
 		var pictures: Dictionary[int, bool] = {}
 		var unlike: int = 0
 		var last: int = -1
-		var frames: int = roundi(WATCHED / MONSTER_FRAME)
+		var frames: int = roundi(WATCHED / STEP)
 		for i: int in frames:
-			sprite.advance(MONSTER_FRAME)
-			free.advance(MONSTER_FRAME)
+			sprite.advance(STEP)
+			free.advance(STEP)
 			var mark: Dictionary[Vector2, Color] = _mark(sprite)
 			if i == 0:
 				assert_gt(mark.size(), 0, "%s: its mark is drawn on the stun's next frame" % id)
@@ -224,7 +224,7 @@ func test_r2_marks_finish_through_a_stun() -> void:
 		assert_gt(pictures.size(), 1, "%s: its mark changes through the stun" % id)
 		assert_eq(unlike, 0, "%s: frame by frame as one not stunned draws it, where it struck" % id)
 		assert_gt(last, 2, "%s: for its life" % id)
-		var over: float = (last + 1) * MONSTER_FRAME + STUN_AFTER
+		var over: float = (last + 1) * STEP + STUN_AFTER
 		assert_lt(over, LONGEST_LIFE, "%s: and is gone after it (%.2f s)" % [id, over])
 		assert_eq(_mark(sprite).size(), 0, "%s: nothing of it for the rest of the stun" % id)
 

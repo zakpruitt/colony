@@ -7,8 +7,6 @@ extends "res://tests/support/hud_fixture.gd"
 
 ## A tile's size in world pixels.
 const TILE: float = 16.0
-## Frames a tick lasts at 60 frames a second and the game's pace.
-const FRAMES_PER_TICK: int = roundi(60.0 / GamePace.TICKS_A_SECOND)
 
 ## Frames [method _play_frame] has played since [method _show].
 var _frames_played: int = 0

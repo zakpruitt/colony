@@ -7,7 +7,6 @@ extends "res://tests/support/hud_fixture.gd"
 ## own fields, and the effects' lists (texts(), particles(), coins(), motes()).
 
 const SEED: int = 1
-const FRAME: float = 1.0 / 60.0
 const KNIGHT: int = 1
 const ROGUE: int = 2
 const MAGE: int = 3
@@ -38,8 +37,8 @@ func _emit(
 func _advance(seconds: float) -> void:
 	var left: float = seconds
 	while left > 0.0:
-		_fx.advance(minf(FRAME, left))
-		left -= FRAME
+		_fx.advance(minf(STEP, left))
+		left -= STEP
 
 
 func _particles(kind: StringName) -> Array[FxParticle]:
@@ -106,7 +105,7 @@ func test_r1_damage_numbers() -> void:
 	_emit(SimEvent.Kind.HIT, KNIGHT, monster, 5)
 	var pair: Array[FxText] = _texts(&"damage")
 	assert_eq(pair.size(), 2)
-	_advance(FRAME)
+	_advance(STEP)
 	var dx: float = absf(pair[0].position.x - pair[1].position.x)
 	var dy: float = absf(pair[0].position.y - pair[1].position.y)
 	assert_true(
@@ -151,7 +150,7 @@ func test_r3_hit_sparks() -> void:
 	for spark: FxParticle in sparks:
 		assert_gt(spark.velocity.x * away, 0.0, "away from the attacker")
 		falls.append(spark.velocity.y)
-	_advance(FRAME)
+	_advance(STEP)
 	for i: int in sparks.size():
 		assert_gt(sparks[i].velocity.y, falls[i], "falling under gravity")
 	var normal: int = sparks.size()
@@ -187,10 +186,10 @@ func test_r4_crit_and_death_weight() -> void:
 	while true:
 		var time_before: float = knight._time
 		_sim.step()
-		_world.sync(FRAME)
+		_world.sync(STEP)
 		if knight._time != time_before:
 			break
-		frozen_for += FRAME
+		frozen_for += STEP
 		assert_lt(frozen_for, 1.0, "the freeze ends")
 		if frozen_for >= 1.0:
 			break
@@ -242,8 +241,8 @@ func test_r6_coins() -> void:
 	var waited: float = 0.0
 	var all_landed: bool = false
 	while waited < 3.0 and not all_landed:
-		_advance(FRAME)
-		waited += FRAME
+		_advance(STEP)
+		waited += STEP
 		all_landed = true
 		for coin: FxCoin in coins:
 			all_landed = all_landed and coin.landed
@@ -286,8 +285,8 @@ func test_r7_xp_motes() -> void:
 	while not _fx.motes().is_empty() and waited < 3.0:
 		for mote: FxMote in _fx.motes():
 			closest = minf(closest, mote.position.distance_to(hero))
-		_advance(FRAME)
-		waited += FRAME
+		_advance(STEP)
+		waited += STEP
 	assert_eq(_fx.motes().size(), 0, "every mote arrives")
 	assert_lt(closest, 24.0, "at the hero")
 	var flashed: bool = false
@@ -330,9 +329,9 @@ func test_r9_bolt_trail_and_flash() -> void:
 	var bolt: Bolt = Bolt.launch(from, to, 0.5, 0.0, UiColours.colour(&"white"), _monster())
 	_world.effects_layer.add_child(bolt)
 	_world.bolts.flying.append(bolt)  # as Bolts.launch keeps those in flight
-	_fx.advance(FRAME)
+	_fx.advance(STEP)
 	bolt.advance(0.1)
-	_fx.advance(FRAME)
+	_fx.advance(STEP)
 	var trail: Array[FxParticle] = _particles(&"trail")
 	assert_gt(trail.size(), 0, "a bolt in flight leaves a trail")
 	for piece: FxParticle in trail:
@@ -349,13 +348,13 @@ func test_r9_bolt_trail_and_flash() -> void:
 	assert_true(shrank, "of shrinking squares")
 	assert_eq(_particles(&"flash").size(), 0, "no flash in flight")
 	bolt.advance(1.0)
-	_fx.advance(FRAME)
+	_fx.advance(STEP)
 	var flashes: Array[FxParticle] = _particles(&"flash")
 	assert_gt(flashes.size(), 0, "a flash where it lands")
 	for flash: FxParticle in flashes:
 		assert_lt(flash.position.distance_to(to), 4.0, "at the landing point")
 	var count: int = flashes.size()
-	_fx.advance(FRAME)
+	_fx.advance(STEP)
 	assert_lte(_particles(&"flash").size(), count, "only once")
 
 
@@ -385,7 +384,7 @@ func test_r10_loop_beats() -> void:
 	assert_false(_fx.texts().has(wiped), "and then no longer")
 
 	_emit(SimEvent.Kind.PARTY_REVIVED, -1, -1, 1)
-	_advance(FRAME)
+	_advance(STEP)
 	var lights: Array[FxParticle] = _particles(&"light")
 	assert_gte(lights.size(), _sim.party.heroes.size(), "a column of light on each hero")
 	for hero: Hero in _sim.party.heroes:
@@ -420,7 +419,7 @@ func test_r11_nothing_piles_up() -> void:
 			_emit(SimEvent.Kind.HIT, KNIGHT, monster, 5 + i % 7, i % 5 == 0)
 		else:
 			_emit(SimEvent.Kind.HIT, monster, 1 + i % 4, 3, i % 7 == 0)
-	_fx.advance(FRAME)
+	_fx.advance(STEP)
 	assert_lte(_fx.live_numbers(), CombatEffects.MAX_NUMBERS, "at most 40 numbers")
 	assert_lte(_fx.live_particles(), CombatEffects.MAX_PARTICLES, "at most 300 particles")
 	assert_gt(_fx.live_numbers(), 0)

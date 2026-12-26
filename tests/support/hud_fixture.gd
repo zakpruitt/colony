@@ -11,11 +11,11 @@ extends ColonyTest
 ## - [method _step_until], a tick at a time until something holds, the world and HUD following.
 ## [PlayFixture] adds frames of play at 60 frames a second.
 
-## A frame at 60 frames a second.
-const STEP: float = 1.0 / 60.0
 ## The real seconds in which a sixtieth of a second of game time passes: a frame for a test that
 ## measures what plays in game time (an ability's drawing), whatever the game's pace.
 const GAME_STEP: float = STEP / GamePace.RATE
+## How many of those frames a tick lasts.
+const GAME_STEPS_PER_TICK: int = 60 / Simulation.TICKS_PER_SECOND
 ## Where [method _click_at] leaves the mouse unless a test says otherwise: clear of the HUD.
 const MOUSE_REST: Vector2 = Vector2(320, 200)
 ## The world's screen, which input and the HUD's places are in.
@@ -142,14 +142,6 @@ func _hunting_on(depth: int, stable: int) -> void:
 	e.target_depth = depth
 
 
-## The hero of [param class_id] going down, or null.
-func hero_of_class(class_id: StringName) -> Hero:
-	for hero: Hero in _sim.party.heroes:
-		if hero.class_id == class_id:
-			return hero
-	return null
-
-
 ## Every skill of [param simulation]'s party at its last rank, so no goal asks for the next one.
 static func master_skills(simulation: Simulation) -> void:
 	for skill: StringName in Content.microskill_ids():
@@ -262,6 +254,12 @@ func _frame(ticks: int = -1, delta: float = NAN) -> void:
 	_world.sync(seconds)
 	for part: Callable in _frame_parts:
 		part.call(seconds)
+
+
+## Tells the world [param events] and shows a frame, no tick stepped.
+func _hear(events: Array[SimEvent]) -> void:
+	_sim._events.append_array(events)
+	_frame(0)
 
 
 ## Steps the simulation a tick at a time until [param done] returns true (true), or for

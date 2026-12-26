@@ -66,10 +66,6 @@ static func _kept(light: Color, share: float) -> Color:
 	return Color(light.r * share, light.g * share, light.b * share)
 
 
-static func _part_image(sheet: PixelSheet, part_name: StringName) -> Image:
-	return sheet.part(part_name).get_image()
-
-
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -122,12 +118,12 @@ func test_r2_a_room_is_lighter_than_the_rock() -> void:
 		var cave: Array[int] = _cave(AREAS[index])
 		var what: String = String(SHEETS[index])
 		var whole := Rect2i(0, 0, 16, 16)
-		var back: Dictionary[int, int] = _colours(_part_image(sheet, &"back_0"), whole)
+		var back: Dictionary[int, int] = _colours(sheet.part(&"back_0").get_image(), whole)
 		assert_eq(back.keys(), [cave[4]], "%s: the back wall is all _4" % what)
-		var earth: Dictionary[int, int] = _colours(_part_image(sheet, &"buried_0"), whole)
+		var earth: Dictionary[int, int] = _colours(sheet.part(&"buried_0").get_image(), whole)
 		assert_eq(earth.keys(), [cave[1]], "%s: the earth is all _1" % what)
 		var floor_top: Dictionary[int, int] = _colours(
-			_part_image(sheet, &"edge_1_0"), Rect2i(0, 0, 16, 1)
+			sheet.part(&"edge_1_0").get_image(), Rect2i(0, 0, 16, 1)
 		)
 		assert_eq(floor_top.keys(), [cave[3]], "%s: the floor's top row is _3" % what)
 		var along: int = floor_top.get(cave[3], 0)

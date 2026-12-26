@@ -35,9 +35,6 @@ const OLD_SAVE_STEPS: int = 700
 ## Re-recorded by spec 312, whose practised skills work quicker and pay more.
 ## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
 const OLD_SAVE_HASH: int = 2501038626
-## The folders whose scripts and resources must not say "side quest", and the one line allowed to.
-const CHECKED_FOLDERS: Array[String] = ["res://sim", "res://game", "res://data"]
-const FORK_LABEL: String = '"sidequest/"'
 const ROGUE_ID: int = 2
 
 # --- R1 ------------------------------------------------------------------------
@@ -107,40 +104,6 @@ func test_r2_the_player_reads_quest() -> void:
 	shown.append_array(journal)
 	for text: String in shown:
 		assert_false(text.to_lower().contains("side quest"), "no side quest in: %s" % text)
-
-
-# --- R3 ------------------------------------------------------------------------
-
-
-func test_r3_nothing_says_side_quest() -> void:
-	var files: Array[String] = []
-	for folder: String in CHECKED_FOLDERS:
-		_files_in(folder, files)
-	assert_gt(files.size(), 100, "the scripts and resources are read")
-	# side_quest, sidequest, SideQuest, side quest, side-quest; not "beside QuestProps".
-	var words := RegEx.create_from_string("(?i)(\\b|_)side[ _-]?quest")
-	var wrong: Array[String] = []
-	var labels: int = 0
-	for path: String in files:
-		var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
-		for i: int in lines.size():
-			var line: String = lines[i]
-			if line.contains(FORK_LABEL) and path.ends_with("chamber_rules.gd"):
-				labels += 1
-				line = line.replace(FORK_LABEL, "")
-			if words.search(line) != null:
-				wrong.append("%s:%d: %s" % [path, i + 1, lines[i].strip_edges()])
-	assert_eq(labels, 1, "the random fork's label is the one place")
-	assert_eq(wrong, [] as Array[String], "nothing else says side quest")
-
-
-## Every .gd and .tres under [param folder], into [param into].
-func _files_in(folder: String, into: Array[String]) -> void:
-	for sub: String in DirAccess.get_directories_at(folder):
-		_files_in(folder.path_join(sub), into)
-	for file: String in DirAccess.get_files_at(folder):
-		if file.ends_with(".gd") or file.ends_with(".tres"):
-			into.append(folder.path_join(file))
 
 
 # --- R4 ------------------------------------------------------------------------

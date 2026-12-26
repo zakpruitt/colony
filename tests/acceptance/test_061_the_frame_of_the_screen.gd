@@ -217,7 +217,7 @@ func test_r4_things_still_fly_to_it() -> void:
 		var hud: Hud = main.hud
 		var sim: Simulation = main.simulation
 		var what: String = "%s window" % window
-		assert_true(_fight(main), "a fight")
+		assert_not_null(_into_fight(main), "a fight")
 		var battle: Battle = sim.expedition.battle
 		var monster: Combatant = battle.monsters[0]
 		var hero: Hero = sim.party.heroes[2]
@@ -356,12 +356,12 @@ func test_r5_hero_frames() -> void:
 		hud.advance(STEP)
 		assert_eq(knight.shown.icon_part(), first.class_id, "its portrait back")
 		# Blow by blow: in a fight the number follows each hit at once and the bar eases after it.
-		assert_true(_fight(main), "a fight")
+		assert_not_null(_into_fight(main), "a fight")
 		var followed: int = 0
 		for i: int in 600:
 			if main.simulation.expedition.battle == null:
 				break
-			_tick(main)
+			_frame(main)
 			for frame: HeroFrameView in hud.frames:
 				var fighter: Combatant = (
 					main.simulation.expedition.battle.combatant(frame.hero_id)
@@ -599,7 +599,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	var sim: Simulation = main.simulation
 	raise_party(main.simulation, 6)
 	sim.set_auto_push(true)
-	assert_true(_fight(main), "a fight")
+	assert_not_null(_into_fight(main), "a fight")
 	for i: int in 300:
 		sim.step()
 	main.world.sync(STEP)

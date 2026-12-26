@@ -8,8 +8,6 @@ const KEEN_PLACE: int = 0
 const KEEN_LEVEL: int = 12
 ## The hero who has fallen.
 const DOWN_PLACE: int = 2
-## The benched hero's id and class.
-const BENCHED_ID: int = 9
 const BENCHED_CLASS: StringName = &"rogue"
 ## Every line of the hero window a test may ask for, beside the stats' and the paragon cells'.
 const HERO_LINES: Array[StringName] = [
@@ -23,11 +21,8 @@ const HERO_LINES: Array[StringName] = [
 	&"paragon_points",
 	&"microskills",
 ]
-## Ticks stepped a frame while the party walks to its first fight, the frames it may take, and
-## the frames played into the fight before it is read.
-const WALK_TICKS: int = 5
-const WALK_FRAMES: int = 2000
-const INTO_FIGHT: int = 20
+## The frames played into a fight before it is read.
+const SOME_WAY: int = 20
 ## The rooms [method TallyWindow.monsters_text] is asked to fit in.
 const MONSTER_ROOMS: Array[float] = [40.0, 120.0, 400.0]
 ## UI pixels of tabs' content a hero window is cut to, so it scrolls.
@@ -50,10 +45,9 @@ func before_each() -> void:
 func test_r1_the_hero_window_shows_what_it_did() -> void:
 	var main: Main = _quiet_main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
-	assert_true(_into_fight(main), "setup: a fight")
-	var battle: Battle = sim.expedition.battle
+	var battle: Battle = _some_way_into_a_fight(main)
 	var knight: Hero = sim.party.heroes[KEEN_PLACE]
-	var healer: Hero = _of_class(sim, &"cleric")
+	var healer: Hero = hero_of(sim.party, &"cleric")
 	var monster: Combatant = battle.monsters[0]
 	battle.combatant(knight.id).target_id = monster.id
 	battle.combatant(healer.id).target_id = knight.id
@@ -63,9 +57,7 @@ func test_r1_the_hero_window_shows_what_it_did() -> void:
 	var fallen: Hero = sim.party.heroes[DOWN_PLACE]
 	battle.combatant(fallen.id).health = 0
 	assert_eq(_activity(main, fallen), "Down", "a hero who has fallen")
-	var benched := Hero.new(BENCHED_ID, Content.hero_class(BENCHED_CLASS))
-	benched.upgrades = sim.party.upgrades
-	sim.party.bench.append(benched)
+	var benched: Hero = bench_hero(sim, Content.hero_class(BENCHED_CLASS))
 	assert_eq(_activity(main, benched), "At Camp", "a benched hero")
 
 
@@ -73,7 +65,7 @@ func test_r1_the_tally_shows_what_it_did() -> void:
 	var main: Main = _quiet_main(ROOM_SMALL)
 	var tally: TallyWindow = main.hud.tally
 	main.ui.windows.open_window(TallyWindow.ID)
-	assert_true(_into_fight(main), "setup: a fight")
+	_some_way_into_a_fight(main)
 	main.hud.advance(STEP)
 	assert_true(tally.text.rows()[0].begins_with("This fight: "), "the fight under way")
 	assert_eq(tally.tally.fights(), 1, "setup: the first fight of the session")
@@ -249,17 +241,13 @@ func _ask(readout: HeroReadout, text: TallyText, hero_id: int) -> void:
 # --- Helpers -----------------------------------------------------------------
 
 
-## Plays [param main] until its party is in a fight and some way into it. True once it is.
-func _into_fight(main: Main) -> bool:
-	for i: int in WALK_FRAMES:
-		_frame(main, WALK_TICKS)
-		if main.simulation.expedition.state != Expedition.State.FIGHTING:
-			continue
-		for j: int in INTO_FIGHT:
-			_frame(main, 1)
-		if main.simulation.expedition.state == Expedition.State.FIGHTING:
-			return true
-	return false
+## Plays [param main] some way into its next fight, and returns it.
+func _some_way_into_a_fight(main: Main) -> Battle:
+	var battle: Battle = _into_fight(main)
+	for i: int in SOME_WAY:
+		_frame(main)
+	assert_same(battle, main.simulation.expedition.battle, "setup: a fight, not over yet")
+	return battle
 
 
 ## [param hero]'s window opened and brought up to date, and what it says the hero is doing.
@@ -268,13 +256,6 @@ func _activity(main: Main, hero: Hero) -> String:
 	var shown: HeroWindow = main.hud.hero_windows.window_of(hero.id)
 	main.hud.advance(STEP)
 	return shown.readout.line(&"activity")
-
-
-static func _of_class(sim: Simulation, class_id: StringName) -> Hero:
-	for hero: Hero in sim.party.heroes:
-		if hero.class_id == class_id:
-			return hero
-	return null
 
 
 ## The main scene in [param room], its UI layer's clock and tips stopped so nothing blinks or

@@ -8,8 +8,6 @@ const HUMANOID_PARTS: PackedStringArray = ["body", "head", "arm", "weapon"]
 const HEROES_DIR: String = "res://assets/sprites/heroes"
 const MONSTERS_DIR: String = "res://assets/sprites/monsters"
 const DEMO: String = "res://game/entities/character_demo.tscn"
-## One frame at 60 frames a second: the step the tests drive animation with.
-const STEP: float = 1.0 / 60.0
 
 
 func _hero(id: StringName) -> CharacterSprite:

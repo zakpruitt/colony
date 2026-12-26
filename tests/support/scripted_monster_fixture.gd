@@ -4,9 +4,30 @@ extends "res://tests/support/dark_stage_fixture.gd"
 ## what a script records it drew, its bits, a sprite played to just before its blow, how far apart
 ## two poses are, and three attacks in a row at a monster's own interval. Headless Godot draws
 ## nothing, so these read the poses, the bits and what a script records.
+##
+## What every monster holds is one test over all of them (test_380_every_monster); a script on
+## this fixture tests the moves its own monsters make.
 
-## The frames the helpers here play, a sixtieth of a second.
-const MONSTER_FRAME: float = 1.0 / 60.0
+const MONSTERS: String = CharacterSprite.MONSTERS_DIR
+
+
+## Each sprite's phase comes from how many were made before it: every test starts from the first.
+func before_each() -> void:
+	super()
+	CharacterSprite._created = 0
+
+
+## Part [param part] of [param sheet] as it is drawn, by itself.
+static func _part_image(sheet: PixelSheet, part: StringName) -> Image:
+	return _drawn_part(sheet.part(part))
+
+
+## The picture [param texture] shows of the atlas it is cut from.
+static func _drawn_part(texture: Texture2D) -> Image:
+	var atlas: AtlasTexture = texture as AtlasTexture
+	var image: Image = SpriteBounds.image_of(atlas.atlas).duplicate() as Image
+	image.convert(Image.FORMAT_RGBA8)
+	return image.get_region(Rect2i(atlas.region))
 
 
 ## What [param moves] draws of [param body] now, place by place, with its colour.
@@ -40,10 +61,10 @@ static func _drawn_later(
 ## bits it holds are cleared.
 func _before_blow(id: StringName, windup: float) -> CharacterSprite:
 	var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
-	sprite.advance(MONSTER_FRAME)
+	sprite.advance(STEP)
 	sprite.play_attack(windup, false)
-	for i: int in roundi(windup / MONSTER_FRAME) - 1:
-		sprite.advance(MONSTER_FRAME)
+	for i: int in roundi(windup / STEP) - 1:
+		sprite.advance(STEP)
 	sprite.monster.bits.clear()
 	return sprite
 
@@ -78,10 +99,10 @@ static func _pose_apart(one: MonsterBody, other: MonsterBody) -> float:
 func _check_three_attacks(id: StringName, windup: float, interval: float) -> void:
 	var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
 	var own: MonsterMoves = MonsterMoves.of(id)
-	sprite.advance(MONSTER_FRAME)
+	sprite.advance(STEP)
 	var body: MonsterBody = sprite.monster.body
 	var most: float = 0.0
-	var frames: int = roundi(interval / MONSTER_FRAME)
+	var frames: int = roundi(interval / STEP)
 	var homes: Array[float] = []
 	for attack: int in 3:
 		if attack > 0:
@@ -92,10 +113,66 @@ func _check_three_attacks(id: StringName, windup: float, interval: float) -> voi
 		for i: int in frames:
 			var was: Vector2 = body.figure() * Vector2.ZERO
 			var script_was: Vector2 = posed_monster(own, id, body.t, body.u).figure() * Vector2.ZERO
-			sprite.advance(MONSTER_FRAME)
+			sprite.advance(STEP)
 			var now: Vector2 = body.figure() * Vector2.ZERO
 			var script_now: Vector2 = posed_monster(own, id, body.t, body.u).figure() * Vector2.ZERO
 			most = maxf(most, was.distance_to(now) - script_was.distance_to(script_now))
 	assert_lte(snappedf(most, 0.01), 3.0, "%s: no jump through three attacks (%.1f)" % [id, most])
 	for home: float in homes:
 		assert_lte(home, 0.5, "%s: at its rest pose before its next wind-up (%.2f)" % [id, home])
+
+
+## The places of [param drawn] in [param colours].
+static func _in(drawn: Dictionary[Vector2, Color], colours: Array[Color]) -> Array[Vector2]:
+	var found: Array[Vector2] = []
+	for at: Vector2 in drawn:
+		if colours.has(drawn[at]):
+			found.append(at)
+	return found
+
+
+## How far toward the side it faces, in world pixels, each lit pixel [param id]'s script draws
+## [param after] seconds after its blow lies from its feet, facing [param facing].
+func _lit_ahead_after_blow(id: StringName, facing: int, after: float) -> PackedFloat32Array:
+	var sprite: CharacterSprite = CharacterSprite.for_monster(id)
+	add_child_autofree(sprite)
+	sprite.set_process(false)
+	sprite.position = Vector2(200, 200)
+	sprite.set_facing(facing)
+	sprite.advance(STEP)
+	var life: MonsterLife = sprite.monster
+	sprite.play_attack(0.4, false)
+	for i: int in 120:
+		if life.body.struck < INF:
+			break
+		sprite.advance(STEP)
+	advance_for(sprite, after)
+	var drawn: Dictionary[Vector2, Color] = _drawn_now(life.moves, life.body)
+	var lit: Array[Color] = [life.body.light.colour, life.body.light.hot]
+	# The script draws through the mirror, as MonsterLife._draw sets it.
+	var place: Transform2D = (
+		life.get_global_transform() * (sprite.get_node("Mirror") as Node2D).transform
+	)
+	var ahead: PackedFloat32Array = []
+	for at: Vector2 in _in(drawn, lit):
+		var world: Vector2 = place * (at + Vector2(0.5, 0.5))
+		ahead.append((world.x - sprite.global_position.x) * facing)
+	return ahead
+
+
+## The mean of [param values], 0 for none.
+static func _mean(values: PackedFloat32Array) -> float:
+	var sum: float = 0.0
+	for value: float in values:
+		sum += value
+	return sum / maxi(values.size(), 1)
+
+
+## [param id]'s blow falls where its figure is furthest forward: a fiftieth of a second before
+## and after it, posed at [param t], it stands further back.
+func _check_furthest_at_blow(id: StringName, t: float = 0.0) -> void:
+	var moves: MonsterMoves = MonsterMoves.of(id)
+	var blow: MonsterBody = posed_monster(moves, id, t, 2.0)
+	for step: float in [-0.02, 0.02]:
+		var near: MonsterBody = posed_monster(moves, id, t, 2.0 + step)
+		assert_lt(near.shift.x, blow.shift.x, "%s furthest forward at the blow (%.2f)" % [id, step])

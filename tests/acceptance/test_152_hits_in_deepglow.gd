@@ -10,7 +10,6 @@ extends "res://tests/support/hud_fixture.gd"
 ## every pixel the figure's parts draw.
 
 const SEED: int = 1
-const FRAME: float = 1.0 / 60.0
 const KNIGHT: int = 1
 const ROGUE: int = 2
 const MAGE: int = 3
@@ -27,11 +26,8 @@ const BURN_SHARE: float = 0.4
 ## R6: the combat and ability particles the seeded fight of [method _fight_particles] made on
 ## dev before this spec.
 const DEV_PARTICLES: int = 1429
-## R6: the frames of that fight, a tick each sixth.
+## R6: the frames of that fight, each a [constant GAME_STEP], as it was when they were counted.
 const FIGHT_FRAMES: int = 3600
-## Frames of game time to a tick: the fight is counted as it was recorded, a sixtieth of a second
-## of game time a frame, whatever the pace.
-const FRAMES_PER_TICK: int = 6
 
 
 func before_each() -> void:
@@ -60,8 +56,8 @@ func _tell_event(
 func _step_effects(seconds: float) -> void:
 	var left: float = seconds
 	while left > 0.0:
-		_fx.advance(minf(FRAME, left))
-		left -= FRAME
+		_fx.advance(minf(STEP, left))
+		left -= STEP
 
 
 func _particles(kind: StringName) -> Array[FxParticle]:
@@ -162,7 +158,7 @@ func _burning(id: int) -> ShaderMaterial:
 	var burn := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, _sim.tick, MAGE, id, 30, false)
 	burn.status = AbilityEffect.Status.BURNING
 	_world.sim_event.emit(burn)
-	_step_effects(FRAME)
+	_step_effects(STEP)
 	return rig_of(_world.character(id)).material as ShaderMaterial
 
 
@@ -233,7 +229,7 @@ func _fight_particles() -> Vector2i:
 				deaths[0] += 1
 	)
 	for frame: int in FIGHT_FRAMES:
-		_frame(1 if frame % FRAMES_PER_TICK == 0 else 0, GAME_STEP)
+		_frame(1 if frame % GAME_STEPS_PER_TICK == 0 else 0, GAME_STEP)
 		_fx.advance(GAME_STEP)
 		for budget: StringName in [&"combat", &"ability"]:
 			for node: Node2D in _world.fx.nodes(budget):
@@ -427,7 +423,7 @@ func test_r5_a_burst_in_the_areas_colours() -> void:
 			seen_rings[ring.get_instance_id()] = ring.position
 		for bit: FxParticle in _particles(&"guardian"):
 			seen_bits[bit.get_instance_id()] = bit.color.to_html(false)
-		_step_effects(FRAME)
+		_step_effects(STEP)
 	assert_eq(seen_rings.size(), 3, "a ring a wave")
 	for at: Vector2 in seen_rings.values():
 		assert_almost_eq(at.x, king.position.x, 1.0, "each wave's ring from its middle")
@@ -452,6 +448,6 @@ func test_r6_no_more_particles_and_nothing_left() -> void:
 	assert_gt(fight.x, 0, "it made particles")
 	assert_lte(fight.x, DEV_PARTICLES, "no more than on dev")
 	for frame: int in 180:
-		_frame(0, FRAME)
-		_fx.advance(FRAME)
+		_frame(0, STEP)
+		_fx.advance(STEP)
 	assert_eq(_world.effects_layer.get_child_count(), 0, "the effects layer is empty")
