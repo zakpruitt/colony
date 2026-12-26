@@ -53,7 +53,8 @@ class Format(TempFolder):
         found = [script for script in self.minds[tool] if script in command]
         with self.lock:
             self.under_way -= 1
-        return (1 if found else 0), "".join(f"{tool} minds {script}\n" for script in found)
+        said = "".join(f"{tool} minds {script}\n" for script in found)
+        return (1, said) if found else (0, f"{tool} minds nothing\n")
 
     def tool_of(self, command: list[str]) -> str:
         return next(name for name in self.minds if name in {Path(part).stem for part in command})
@@ -82,6 +83,7 @@ class Format(TempFolder):
                         formatting.step()
                     for script in bad:
                         self.assertIn(f"{tool} minds {script}", str(failed.exception))
+                    self.assertNotIn("nothing", str(failed.exception), "only what is wrong")
             self.minds[tool] = []
 
     def test_the_command_formats_them_in_place(self) -> None:

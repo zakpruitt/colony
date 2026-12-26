@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/296-a-fight-you-can-read/spec.md, one per requirement.
 ##
 ## R1 to R3 play a grown party's fights in Old Crypt frame by frame, with the effects on them; R4

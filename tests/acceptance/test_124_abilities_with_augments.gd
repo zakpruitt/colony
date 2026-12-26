@@ -147,20 +147,6 @@ func _radii(ability: AbilityDef) -> Array[float]:
 	return radii
 
 
-# --- R1 --------------------------------------------------------------------------
-
-
-func test_r1_no_class_lists_abilities_and_no_ability_has_augments() -> void:
-	# No class has paths now: test_139's R3 checks every class lists four.
-	var listed: Array[StringName] = []
-	for class_id: StringName in tree_class_ids():
-		listed.append_array(Content.hero_class(class_id).abilities)
-	assert_gt(Content.ability_ids().size(), 0, "there are abilities")
-	for ability_id: StringName in Content.ability_ids():
-		if not listed.has(ability_id):
-			assert_eq(Content.ability(ability_id).augments.size(), 0, "%s has none" % ability_id)
-
-
 # --- R2 --------------------------------------------------------------------------
 
 

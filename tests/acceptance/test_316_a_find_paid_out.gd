@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/316-a-find-paid-out/spec.md, one per requirement.
 ##
 ## Most work a quest to its end over a flat party, the work under way given the size wanted, and

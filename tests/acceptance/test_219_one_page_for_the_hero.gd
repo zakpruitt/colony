@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 219, one page for the hero: a hero window has two tabs, Hero and Talents; Hero shows the
 ## stats and the small skills side by side, says what just changed on it, and draws nothing at
 ## rest.

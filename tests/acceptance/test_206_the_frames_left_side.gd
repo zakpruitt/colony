@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_062_test_base.gd"
+extends FrameNewsFixture
 ## Acceptance tests for specs/206-the-frames-left-side/spec.md: the place plate with the
 ## countdown as its foot, and the goals as rows on one plate, in both rooms.
 
@@ -27,13 +27,6 @@ func _drawn_as(drawn: Dictionary[StringName, Array], kind: StringName) -> Array:
 ## The place plate's rectangle, in the frame's pixels.
 func _plate(hud: Hud) -> Rect2:
 	return Rect2(hud.place_panel.position, hud.place_panel.size)
-
-
-## Counts the draws of [param control] from now on, in the one place of the array returned.
-func _draws_of(control: Control) -> Array[int]:
-	var count: Array[int] = [0]
-	control.draw.connect(func() -> void: count[0] += 1)
-	return count
 
 
 ## True while [param rect] lies within the first row of a plate whose top is [param top].
@@ -352,7 +345,7 @@ func test_r3_the_countdown_is_the_plates_foot() -> void:
 		# Drawn again only on a whole pixel.
 		countdown.show_road("Stable in 1:00", "then stage 2", 0.5, plate)
 		await _frames()
-		var heard: Array[int] = _draws_of(countdown.bar)
+		var heard: Array[int] = draws_of(countdown.bar)
 		countdown.show_road("Stable in 1:00", "then stage 2", 0.5 + 0.1 / inner, plate)
 		await _frames()
 		assert_eq(heard[0], 0, "%s: less than a pixel draws nothing" % what)
@@ -372,8 +365,8 @@ func test_r3_the_countdown_is_the_plates_foot() -> void:
 		var sim: Simulation = main.simulation
 		sim.expedition.travel.open[&"claypits"] = true
 		sim.set_destination(&"claypits", 1)
-		_tick(main)
-		_tick(main)
+		_frame(main)
+		_frame(main)
 		assert_true(sim.expedition.state == Expedition.State.JOURNEYING, "%s: a journey" % what)
 		assert_false(countdown.visible, "%s: no note while journeying" % what)
 		assert_true(hud.place_panel.visible, "%s: the plate stays" % what)
@@ -519,10 +512,10 @@ func test_r4_the_goals_are_rows_on_one_plate() -> void:
 		view.catch_up()
 		view.advance(0.0)
 		await _frames()
-		var heard: Dictionary[String, Array] = {"plate": _draws_of(view)}
+		var heard: Dictionary[String, Array] = {"plate": draws_of(view)}
 		for row: GoalRow in view.rows:
-			heard[String(row.name)] = _draws_of(row)
-		var first: Array[int] = _draws_of(view.rows[0])
+			heard[String(row.name)] = draws_of(row)
+		var first: Array[int] = draws_of(view.rows[0])
 		for i: int in 5:
 			hud.goals.refreshed.emit()
 		await _frames()
@@ -647,7 +640,7 @@ func test_r6_idle_draws_nothing() -> void:
 			watched[String(row.name)] = row
 		var heard: Dictionary[String, Array] = {}
 		for named: String in watched:
-			heard[named] = _draws_of(watched[named])
+			heard[named] = draws_of(watched[named])
 		var turns: int = 0
 		var dim: bool = FramePiece.blink_dim()
 		for i: int in WATCHED_FRAMES:
@@ -670,18 +663,9 @@ func test_r6_idle_draws_nothing() -> void:
 
 func test_r7_both_rooms() -> void:
 	for room: Vector2i in ROOMS:
-		var main: Main = _main(room)
+		var main: Main = _fullest(room)
 		var hud: Hud = main.hud
-		var sim: Simulation = main.simulation
 		var what: String = "%s" % room
-		sim.party.gold = 9_900_000
-		hud.advance(STEP)
-		main.effects.coin_collected.emit(9_900_000)
-		for id: StringName in Content.resource_ids():
-			sim.party.set_resource(id, 99_900)
-		hud.purse.catch_up()
-		assert_true(_guardian_fight(main), "%s: a guardian fight" % what)
-		hud.advance(STEP)
 		hud.fit_frame(room)
 		var place: Rect2 = hud.place_panel.get_global_rect()
 		var boss: Rect2 = hud.boss_bar.get_global_rect()

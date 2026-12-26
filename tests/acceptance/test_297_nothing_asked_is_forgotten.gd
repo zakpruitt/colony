@@ -1,9 +1,8 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/297-nothing-asked-is-forgotten/spec.md, one per requirement.
 
 const SEED: int = 5
 const FIELDED: int = 2
-const BENCHED: int = 5
 const NEXT: StringName = &"claypits"
 
 
@@ -18,28 +17,14 @@ func _reloaded(sim: Simulation) -> Simulation:
 	return Simulation.from_save(data)
 
 
-## A hero of the first class not in the party on the bench, its artifact found.
-func _bench_one(sim: Simulation) -> Hero:
-	for id: StringName in Content.hero_class_ids():
-		if sim.party.has_class(id):
-			continue
-		var made := Hero.new(BENCHED, Content.hero_class(id))
-		made.upgrades = sim.party.upgrades
-		made.health = made.max_health()
-		sim.party.artifacts.append(id)
-		sim.party.bench.append(made)
-		return made
-	return null
-
-
 # --- R1 ------------------------------------------------------------------------
 
 
 func test_r1_a_waiting_swap_is_kept() -> void:
 	assert_false(_sim.to_save().has("plans"), "nothing waits, nothing is written")
-	var coming: Hero = _bench_one(_sim)
+	var coming: Hero = bench_others(_sim, 1)[0]
 	var leaving: StringName = _sim.party.hero(FIELDED).class_id
-	_sim.roster.swap(BENCHED, FIELDED)
+	_sim.roster.swap(coming.id, FIELDED)
 	assert_eq(_sim.roster.waiting().size(), 1, "setup: it waits for a rest")
 	var loaded: Simulation = _reloaded(_sim)
 	assert_eq(loaded.roster.waiting().size(), 1, "it still waits")

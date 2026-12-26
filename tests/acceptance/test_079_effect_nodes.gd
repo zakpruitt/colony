@@ -1,11 +1,10 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/079-effect-nodes-and-room-in-big-files/spec.md, one per requirement.
 ##
 ## R1 (normal play looks and sounds the same) is the rest of the suite passing, R4's numbers
 ## starting where they did, and the showcase's shots beside the baseline. R8 is the standards page.
 
 const SEED: int = 1
-const FRAME: float = 1.0 / 60.0
 const SHOW_FRAME: float = 1.0 / 30.0
 const KNIGHT: int = 1
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
@@ -117,7 +116,7 @@ func _fill_pool(pool: FxPool, held: Array[FxParticle], budgets: Array[StringName
 	rng.seed = 79
 	for i: int in 300:
 		var particle := FxParticle.new()
-		particle.life = FRAME * rng.randi_range(1, 40) - FRAME / 2.0
+		particle.life = STEP * rng.randi_range(1, 40) - STEP / 2.0
 		var budget: StringName = BUDGETS[rng.randi_range(0, BUDGETS.size() - 1)]
 		assert_true(pool.add(particle, budget), "(particle %d is taken)" % i)
 		held.append(particle)
@@ -147,7 +146,7 @@ func test_r3_the_pool_keeps_its_order_and_counts() -> void:
 				pool.add(late, BUDGETS[i % BUDGETS.size()])
 				held.append(late)
 				budgets.append(BUDGETS[i % BUDGETS.size()])
-		pool.advance(FRAME)
+		pool.advance(STEP)
 		for i: int in range(held.size() - 1, -1, -1):
 			if held[i].age >= held[i].life:
 				held.remove_at(i)
@@ -180,7 +179,7 @@ func test_r3_tidying_makes_no_new_list() -> void:
 	for budget: StringName in BUDGETS:
 		lists[budget] = pool._kinds[budget]
 	var before: int = pool.count()
-	pool.advance(FRAME * 5.0)
+	pool.advance(STEP * 5.0)
 	assert_lt(pool.count(), before, "(nodes finished in that advance)")
 	assert_true(is_same(pool._nodes, all), "the list of every node is the same array")
 	for budget: StringName in BUDGETS:
@@ -222,8 +221,8 @@ func _burst_starts() -> Array[Vector2]:
 				starts.append(text.position)
 		var pause: float = rng.randf_range(0.05, 0.6)
 		while pause > 0.0:
-			_fx.advance(minf(FRAME, pause))
-			pause -= FRAME
+			_fx.advance(minf(STEP, pause))
+			pause -= STEP
 	return starts
 
 

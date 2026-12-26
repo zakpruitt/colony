@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 216, the talents as icon trees: each ability a cluster, its icon large over its name and
 ## its augments as small icons branching under it, joined by lines that light as the hero takes
 ## them; a node's state is its frame, its words on its card.
@@ -243,11 +243,7 @@ func test_r1_every_augment_has_a_picture() -> void:
 
 
 func test_r2_four_clusters() -> void:
-	var ids: Array[StringName] = tree_class_ids()
-	assert_gte(ids.size(), 8, "setup: eight classes with trees")
-	for group: Array in [ids.slice(0, 4), ids.slice(4, 8)]:
-		var classes: Array[StringName] = []
-		classes.assign(group)
+	for classes: Array[StringName] in class_parties():
 		var main: Main = _party_of(classes, ROOM_LARGE)
 		for hero: Hero in main.simulation.party.heroes:
 			main.hud.hero_windows.open(hero.id, HeroWindow.Page.TALENTS)
@@ -327,8 +323,7 @@ func _check_clusters(tab: HeroAbilitiesTab, hero: Hero) -> void:
 			assert_gt(room.position.y, need.end.y, "%s: under its need" % augment.id)
 		for augment: AugmentDef in ability.augments:
 			names.append(augment.display_name)
-	var labels: Array[Label] = []
-	_labels(tab, labels)
+	var labels: Array[Label] = _shown_labels(tab)
 	for label: Label in labels:
 		assert_false(
 			names.has(label.text), "%s: no augment's name written: %s" % [what, label.text]
@@ -629,12 +624,9 @@ func test_r6_buying_is_felt_on_the_node() -> void:
 
 
 func test_r7_it_fits() -> void:
-	var ids: Array[StringName] = tree_class_ids()
 	for room: Vector2i in [ROOM_LARGE, ROOM_SMALL]:
 		for medallions: bool in [false, true]:
-			for group: Array in [ids.slice(0, 4), ids.slice(4, 8)]:
-				var classes: Array[StringName] = []
-				classes.assign(group)
+			for classes: Array[StringName] in class_parties():
 				var main: Main = _party_of(classes, room)
 				for hero: Hero in main.simulation.party.heroes:
 					if medallions:
@@ -699,17 +691,7 @@ func _check_fit(main: Main, hero: Hero, medallions: bool, what: String) -> void:
 			lowest = maxf(lowest, cell.get_global_rect().end.y)
 			for node_room: Rect2 in placed:
 				assert_false(cell.get_global_rect().intersects(node_room), "%s: medallion" % what)
-	for a: int in placed.size():
-		for b: int in range(a + 1, placed.size()):
-			assert_false(
-				placed[a].intersects(placed[b]), "%s: %s clear of %s" % [what, told[a], told[b]]
-			)
-	for line: Rect2 in tab.hairlines():
-		var hairline: Rect2 = _on_layer(tab, line)
-		for a: int in placed.size():
-			assert_false(
-				hairline.intersects(placed[a]), "%s: %s clear of a hairline" % [what, told[a]]
-			)
+	_check_apart(tab, placed, told, what)
 	var under: float = shown.get_global_rect().end.y - lowest
 	assert_gte(under, FOOT, "%s: 8 pixels clear under the lowest" % what)
 	shown.close()

@@ -13,21 +13,6 @@ const LIST: Dictionary[StringName, String] = {
 	&"gold": "#ffc94a",
 	&"white": "#ffffff",
 }
-## The shared pieces: the scripts no old palette name may be passed in.
-const SHARED: Array[String] = [
-	"res://game/ui/ui_colours.gd",
-	"res://game/ui/ui_theme.gd",
-	"res://game/ui/ui_button.gd",
-	"res://game/ui/ui_bar.gd",
-	"res://game/ui/ui_badge.gd",
-	"res://game/ui/ui_tip.gd",
-	"res://game/ui/ui_window.gd",
-	"res://game/ui/ui_windows.gd",
-	"res://game/ui/ui_root.gd",
-	"res://game/ui/ui_text.gd",
-	"res://game/ui/windows/window_text.gd",
-	"res://game/ui/ui_button_bar.gd",
-]
 ## The button bar's size in each room: one plate of quiet buttons (spec 208).
 const BAR_SIZES: Dictionary[Vector2i, Vector2] = {
 	Vector2i(960, 540): Vector2(305, 38),
@@ -82,33 +67,6 @@ func test_r1_the_uis_colours_are_one_list() -> void:
 	# An unknown name is loud.
 	assert_eq(_c(&"no_such_ui_colour"), Color.MAGENTA, "an unknown name is magenta")
 	assert_push_error("no_such_ui_colour")
-
-
-# --- R2 ------------------------------------------------------------------------
-
-
-func test_r2_old_names_resolve_in_one_place() -> void:
-	var scripts: Dictionary[String, String] = {}
-	scripts_in("res://game", scripts)
-	assert_gt(scripts.size(), 100, "the game's scripts are read")
-	# No old name resolves any more (spec 180): the table that held them is gone.
-	var colours: Script = UiColours
-	assert_false(colours.get_script_constant_map().has("OLD"), "UiColours.OLD is gone")
-	# No shared piece quotes an old colour name on a code line, nor asks the old palette.
-	var scanned: int = 0
-	for path: String in SHARED:
-		assert_true(scripts.has(path), "%s is read" % path)
-		var text: String = scripts.get(path, "")
-		if path.ends_with("ui_colours.gd"):
-			text = text.substr(text.find("static var"))
-		scanned += 1 if not text.is_empty() else 0
-		for line: String in text.split("\n"):
-			if line.strip_edges().begins_with("#"):
-				continue
-			for named: String in DeepglowList.old_names_in(line, ["magenta"]):
-				fail_test("%s passes the old name '%s'" % [path, named])
-		assert_false(text.contains("Palette."), "%s asks the old palette" % path)
-	assert_gt(scanned, 0, "the shared pieces are read")
 
 
 # --- R3 ------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/200-one-pace/spec.md, one per requirement (R5a too). R2's hour of
 ## frames is in tests/unit/test_sim_driver.gd, and the two rules about source text (no speed named
 ## under game/, the pace said once) are in tools/tests/test_rules.py.
@@ -14,67 +14,15 @@ const BAR_WIDEST: Dictionary[Vector2i, float] = {
 	Vector2i(960, 540): 317.0, Vector2i(1280, 720): 518.0
 }
 const BAR_TALLEST: float = 28.0
-## What answered to a speed: none is a member, a method, a signal or a constant any more.
-const GONE: Array[StringName] = [
-	&"speed",
-	&"set_speed",
-	&"cycle_speed",
-	&"speed_changed",
-	&"SPEEDS",
-	&"show_speed",
-	&"speed_button",
-	&"step_budget_usec",
-	&"STEP_BUDGET_USEC",
-	&"QUIET_SPEED",
-	&"_speed",
-	&"_step_extra",
-	&"_extra_usec",
-	&"_apply_speed",
-]
 const WANDERER: StringName = &"hurt_wanderer"
 ## The pace's ticks in a real second, and in an hour.
 const TICKS_A_SECOND: int = 15
 const TICKS_AN_HOUR: int = 54_000
 const HOUR: float = 3600.0
-## A save's fields, as they were before this spec.
-const SAVE_FIELDS: Array[String] = [
-	"version",
-	"seed",
-	"tick",
-	"gold",
-	"heroes",
-	"last_stable_depth",
-	"deepest_depth",
-	"target_depth",
-	"auto_push",
-	"upgrades",
-	"auto_buy",
-	"pace",
-	"guardian_order",
-	"side_paths",
-	"area",
-	"areas",
-	"open_areas",
-	"resources",
-	"guardians_beaten",
-	"bench",
-	"artifacts",
-]
 
 var _save_path: String = save_path()
 
 # --- Helpers -------------------------------------------------------------------
-
-
-## True if [param object] has a member, a method, a signal or a constant called [param name].
-static func _answers_to(object: Object, member: StringName) -> bool:
-	var script: Script = object.get_script()
-	return (
-		member in object
-		or object.has_method(member)
-		or object.has_signal(member)
-		or (script != null and script.get_script_constant_map().has(member))
-	)
 
 
 ## The main scene laid out for [param room] with its frame and its bar settled, played by hand.
@@ -132,13 +80,6 @@ func test_r1_nothing_answers_to_a_speed() -> void:
 	for room: Vector2i in ROOMS:
 		var main: Main = await _settled_main(room)
 		var purse: Purse = main.hud.purse
-		for object: Object in [main, main.world, main.driver, purse, main.world.quest_props]:
-			for member: StringName in GONE:
-				var what: String = (
-					"%s has no %s" % [(object.get_script() as Script).resource_path, member]
-				)
-				assert_false(_answers_to(object, member), what)
-
 		# The key does nothing, and the help does not list it.
 		assert_true(_key_is_taken(KEY_M), "(a key the game answers to is taken)")
 		_key_is_taken(KEY_M)
@@ -530,44 +471,3 @@ func test_r6_the_simulation_is_untouched() -> void:
 		by_hand.step()
 	assert_eq(driver.simulation.state_hash(), by_hand.state_hash(), "the same state")
 	assert_eq(Simulation.TICKS_PER_SECOND, 10, "a tick is still a tenth of a game second")
-
-	# The save's shape, and a save written by hand as an older game wrote it.
-	assert_eq(Simulation.SAVE_VERSION, 13, "the save's version")
-	var fields: Array = by_hand.to_save().keys()
-	for field: String in SAVE_FIELDS:
-		assert_has(fields, field, "a save still holds %s" % field)
-	assert_does_not_have(fields, "speed", "and no speed")
-	var old: Dictionary = {
-		"version": Simulation.SAVE_VERSION,
-		"seed": 99,
-		"tick": 5000,
-		"gold": 321,
-		"heroes":
-		[
-			{"class": "knight", "level": 4, "xp": 300, "talents": [], "used": [], "paragon": {}},
-			{"class": "mage", "level": 2, "xp": 60, "talents": [], "used": [], "paragon": {}},
-		],
-		"last_stable_depth": 3,
-		"deepest_depth": 4,
-		"target_depth": 4,
-		"auto_push": false,
-		"upgrades": {},
-		"auto_buy": false,
-		"pace": "steady",
-		"guardian_order": "challenge",
-		"side_paths": "explore",
-		"area": "mossy_hollow",
-		"areas": {},
-		"open_areas": ["mossy_hollow"],
-		"resources": {},
-		"guardians_beaten": [],
-		"bench": [],
-		"artifacts": [],
-		"saved_at": 1_700_000_000.0,
-	}
-	var loaded: Simulation = Simulation.from_save(_through_json(old), Main.STAGE_SHAPE)
-	assert_not_null(loaded, "an old save loads")
-	if loaded != null:
-		assert_eq(loaded.tick, 5000, "at its tick")
-		assert_eq(loaded.party.gold, 321, "with its gold")
-		assert_eq(loaded.expedition.last_stable_depth, 3, "and its stable stage")

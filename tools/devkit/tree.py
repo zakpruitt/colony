@@ -12,6 +12,7 @@ from typing import Iterator
 from . import shell
 
 SCRIPT = ".gd"
+RESOURCE = ".tres"
 # Vendored, so held to no rule of ours.
 VENDORED = "addons/"
 
@@ -63,6 +64,10 @@ class Tree:
     def scripts_under(self, *folders: str) -> list[str]:
         """The scripts whose path starts with one of [folders] (a script's own path is one)."""
         return [script for script in self.scripts if script.startswith(folders)]
+
+    def content_under(self, *folders: str) -> list[str]:
+        """The resources whose path starts with one of [folders]."""
+        return [path for path in self.files if path.endswith(RESOURCE) and path.startswith(folders)]
 
     def code(self, script: str) -> str:
         """GDScript [script] without its comments, line for line as it is written."""
@@ -128,6 +133,19 @@ def gd_comment(line: str) -> str:
 def without_strings(code: str) -> str:
     """[code] with every string literal emptied."""
     return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', code)
+
+
+def words_in(code: str) -> str:
+    """What the strings of [code] say to a player, line for line. A StringName, a node path, a path
+    or a key ("stage/3") is not read by one, nor is the line that gives a thing its name or tells an
+    error."""
+    said: list[str] = []
+    for line in code.splitlines():
+        literals = re.findall(r'([&^]?)"((?:\\.|[^"\\])*)"', line)
+        unread = "name = " in line or "push_error" in line
+        kept = (text for prefix, text in literals if not prefix and (" " in text or "/" not in text))
+        said.append("" if unread else " | ".join(kept))
+    return "\n".join(said)
 
 
 def comments(path: str, text: str) -> list[tuple[int, str]]:

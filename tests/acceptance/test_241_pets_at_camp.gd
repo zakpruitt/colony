@@ -427,3 +427,15 @@ func test_r6_it_fits() -> void:
 		_frame(still, 0)
 		await get_tree().process_frame
 	assert_eq(draws, [] as Array[String], "nothing drawn at rest")
+
+
+## True when [param main]'s moment shows, or holds waiting, a banner [param headline] over
+## [param line].
+func _banner_says(main: Main, headline: String, line: String) -> bool:
+	var moment: UiMoment = main.ui.moment
+	var banners: Array = moment._waiting.duplicate()
+	banners.append(moment._shown)
+	for banner: UiMoment.Banner in banners:
+		if banner != null and banner.headline == headline and banner.line == line:
+			return true
+	return false

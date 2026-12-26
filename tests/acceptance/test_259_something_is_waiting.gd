@@ -1,5 +1,6 @@
 extends MainFixture
-## Acceptance tests for specs/259-something-is-waiting/spec.md, one per requirement.
+## Acceptance tests for specs/259-something-is-waiting/spec.md, one per requirement (R5, nothing the
+## simulation counts changes, is test_380_recorded_games's).
 ##
 ## A game is given what waits (a hero back, the kiln idle, firebrick for a stage) as a save holds
 ## it and loaded, or has it come about through the simulation's own steps, so the Camp hears the
@@ -14,23 +15,10 @@ const FIREBRICK: StringName = &"firebrick"
 const CLAYPITS: StringName = &"claypits"
 const EMBER_DEEP: StringName = &"ember_deep"
 const SHORT: StringName = &"short_trip"
-## Ticks in a real hour at the game's pace.
-const AN_HOUR: int = 3600 * 15
 ## The kiln in a case of R1: not built, built and idle, built and firing.
 const NONE: int = 0
 const IDLE: int = 1
 const FIRING: int = 2
-## The state hash of a new game of [constant SEED] with two heroes benched, one sent gathering,
-## and the kiln firing, after [constant AN_HOUR] ticks: recorded on dev before this spec.
-## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 348, whose Shared Wall lasts longer and whose Mend is aimed as it begins.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const HOUR_HASH: int = 315384756
 
 
 ## A [Works] that counts the questions the Camp's count asks of it: other views of the works may
@@ -70,13 +58,7 @@ func after_each() -> void:
 static func _game() -> Simulation:
 	var sim := Simulation.new(SEED)
 	for class_id: StringName in [&"ranger", &"bard"]:
-		var hero := Hero.new(10 + sim.party.bench.size(), Content.hero_class(class_id))
-		hero.upgrades = sim.upgrades
-		hero.level = 50
-		hero.xp = Hero.xp_for_level(50)
-		hero.health = hero.max_health()
-		sim.party.bench.append(hero)
-		sim.party.artifacts.append(class_id)
+		bench_hero(sim, Content.hero_class(class_id), 50)
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.expedition.travel.open[EMBER_DEEP] = true
 	sim.step()
@@ -356,19 +338,3 @@ func test_r4_it_follows_the_simulation_and_is_cheap() -> void:
 	_frame(main, 1)
 	assert_eq(shop.works_waiting(), 1, "clay gained: counted")
 	main.free()
-
-
-# --- R5 ------------------------------------------------------------------------
-
-
-func test_r5_nothing_counted_changes() -> void:
-	var sim: Simulation = _game()
-	_trip(sim, 0, 1000)
-	sim.works.restore_workshop(KILN, 1, 1, 1000, 0)
-	_clay(sim, true)
-	for i: int in AN_HOUR:
-		sim.step()
-	# The trip's find and tale, which a trip back holds now, set aside.
-	var id: int = sim.party.bench[0].id
-	sim.gathering.restore(id, CLAYPITS, SHORT, 0, sim.gathering.haul_of(id), true)
-	assert_eq(sim.state_hash(), HOUR_HASH, "an hour's state hash is today's")

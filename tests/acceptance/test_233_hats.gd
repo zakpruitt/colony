@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends LooksFixture
 ## Spec 233: a hat is a small sheet pinned to the crown of a hero's head, moving with it, lit in
 ## the wearer's own colours, worn by any class, shown wherever the figure is and listed on the
 ## Looks page.
@@ -17,17 +17,9 @@ const HATS: Array[Array] = [
 const HAT_PRICE: int = 360_000
 ## The most a hat may be.
 const HAT_MOST: Vector2i = Vector2i(16, 12)
-## The brightest channel, as a byte, at or under which a pixel is dark: not lit.
-const DARK_BYTE: int = 127
-## The four of a new game, and a hat for each.
 ## The rows over a sheet's canvas a test's figure is drawn with: more than a hat may rise.
 const OVER: int = 16
-## The spec 130 tests, whose search for where a picture was cut from a figure this one shares.
-const DEEPGLOW_130: GDScript = preload(
-	"res://tests/acceptance/test_130_the_eight_heroes_in_deepglow.gd"
-)
-## The spec 134 tests, whose pictures' MD5s are the ones every class had before hats.
-const BLINKS_134: GDScript = preload("res://tests/acceptance/test_134_blinks_and_the_drone.gd")
+## The four of a new game, and a hat for each.
 const FOUR: Dictionary[StringName, StringName] = {
 	&"knight": &"wide_brim",
 	&"mage": &"crown",
@@ -35,93 +27,7 @@ const FOUR: Dictionary[StringName, StringName] = {
 	&"cleric": &"mushroom_cap",
 }
 
-## The reaches measured, and those still to be counted, as the test found them.
-var _reaches_kept: Dictionary[String, float] = {}
-var _uncounted_kept: Dictionary[String, bool] = {}
-
-
-func before_each() -> void:
-	super()
-	_reaches_kept = SpriteBounds._reaches.duplicate()
-	_uncounted_kept = SpriteBounds._uncounted.duplicate()
-
-
-func after_each() -> void:
-	SpriteBounds.drop_unfinished()
-	SpriteBounds._reaches.assign(_reaches_kept)
-	SpriteBounds._uncounted.assign(_uncounted_kept)
-	super()
-
-
 # --- Helpers -------------------------------------------------------------------
-
-
-## Every class's sheet path.
-static func _hero_sheet(class_id: StringName) -> String:
-	return "%s/%s.png" % [CharacterSprite.HEROES_DIR, class_id]
-
-
-## The pixels of [param texture] (an atlas region or a whole picture), readable.
-static func _readable(texture: Texture2D) -> Image:
-	var atlas: AtlasTexture = texture as AtlasTexture
-	var image: Image = SpriteBounds.image_of(atlas.atlas if atlas != null else texture)
-	image = image.duplicate() as Image
-	image.convert(Image.FORMAT_RGBA8)
-	if atlas != null:
-		image = image.get_region(Rect2i(atlas.region))
-	return image
-
-
-## The colours of [param texture]'s lit pixels (any channel over a dark byte), as html.
-static func _lit_in(texture: Texture2D) -> Dictionary[String, bool]:
-	var found: Dictionary[String, bool] = {}
-	var image: Image = _readable(texture)
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			var pixel: Color = image.get_pixel(x, y)
-			if pixel.a > 0.5 and maxi(maxi(pixel.r8, pixel.g8), pixel.b8) > DARK_BYTE:
-				found[pixel.to_html(false)] = true
-	return found
-
-
-## Asserts every lit pixel of [param texture] is one of [param tone]'s three, its colour among
-## them, and none the stand-in's.
-func _assert_lit_in(texture: Texture2D, tone: DeepglowTone, what: String) -> void:
-	assert_not_null(texture, "%s: a picture" % what)
-	if texture == null:
-		return
-	var lit: Dictionary[String, bool] = _lit_in(texture)
-	var allowed: Array[String] = [
-		tone.colour.to_html(false), tone.hot.to_html(false), tone.dim.to_html(false)
-	]
-	assert_true(lit.has(allowed[0]), "%s: lit in the wearer's colour (%s)" % [what, lit.keys()])
-	for colour: String in lit:
-		assert_true(colour in allowed, "%s: %s is one of the wearer's three" % [what, colour])
-	var stood_in: DeepglowTone = Deepglow.of_colourway(HeroHat.STAND_IN)
-	for colour: Color in [stood_in.colour, stood_in.hot, stood_in.dim]:
-		assert_false(lit.has(colour.to_html(false)), "%s: no stand-in left" % what)
-
-
-## Every node under [param node], itself first.
-static func _nodes_under(node: Node) -> Array[Node]:
-	var found: Array[Node] = [node]
-	found.append_array(node.find_children("*", "", true, false))
-	return found
-
-
-## Where [param sprite]'s head draws its crown pixel's corner, and where its hat draws its pivot
-## pixel's corner, in the sprite's parent's pixels.
-static func _crown_and_hat(sprite: CharacterSprite) -> Array[Vector2]:
-	var head: Sprite2D = sprite.get_node("Mirror/Rig/head") as Sprite2D
-	var crown := Vector2(HeroHat.crown_of(_hero_sheet(KNIGHT)))
-	var hat: Sprite2D = sprite.look.crowned.node
-	var hat_sheet: PixelSheet = HeroHat.sheet_of(sprite.look.hat)
-	var mirror: Node2D = sprite.get_node("Mirror") as Node2D
-	var to_parent: Transform2D = sprite.transform * mirror.transform
-	to_parent = to_parent * (sprite.get_node("Mirror/Rig") as Node2D).transform * head.transform
-	var crown_at: Vector2 = to_parent * (head.offset + crown)
-	var hat_at: Vector2 = to_parent * hat.transform * (hat.offset + Vector2(hat_sheet.pivot))
-	return [crown_at, hat_at]
 
 
 ## The hat of the four with the most rows of pixels.
@@ -148,7 +54,7 @@ static func _eye_rows(sheet: PixelSheet) -> Vector2i:
 		low = mini(low, eye.y)
 	if high >= 0:
 		return Vector2i(low, high)
-	var image: Image = _readable(sheet.part(HeroHat.HEAD))
+	var image: Image = Pictures.shown(sheet.part(HeroHat.HEAD))
 	var dark: Array[String] = []
 	for colour_name: StringName in HeroPortrait.DARK_COLOURS:
 		dark.append(Deepglow.colour(colour_name).to_html(false))
@@ -182,7 +88,9 @@ static func _figure_in_hat(class_id: StringName, hat: StringName) -> Image:
 	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(
 		sheet, tone.colour, Color.BLACK
 	)
-	var source: Image = _readable((rimmed[StringName(sheet.part_names[0])] as AtlasTexture).atlas)
+	var source: Image = Pictures.shown(
+		(rimmed[StringName(sheet.part_names[0])] as AtlasTexture).atlas
+	)
 	var figure: Image = Image.create_empty(
 		sheet.size.x, sheet.size.y + OVER, false, Image.FORMAT_RGBA8
 	)
@@ -193,7 +101,7 @@ static func _figure_in_hat(class_id: StringName, hat: StringName) -> Image:
 		return figure
 	var hat_sheet: PixelSheet = HeroHat.sheet_of(hat)
 	var drawn: Texture2D = HeroHat.picture(hat, tone, tone.colour, Color.BLACK)
-	var image: Image = _readable(drawn)
+	var image: Image = Pictures.shown(drawn)
 	var crown: Vector2i = HeroHat.crown_of(_hero_sheet(class_id))
 	figure.blend_rect(
 		image, Rect2i(Vector2i.ZERO, image.get_size()), crown - hat_sheet.pivot + Vector2i(0, OVER)
@@ -210,7 +118,7 @@ func _assert_cut_holds(class_id: StringName, hat: StringName) -> void:
 	if picture == null:
 		return
 	var figure: Image = _figure_in_hat(class_id, hat)
-	var at: Vector2i = DEEPGLOW_130.call(&"_cut_from", figure, _readable(picture))
+	var at: Vector2i = Pictures.place_in(figure, Pictures.shown(picture))
 	assert_ne(at, -Vector2i.ONE, "%s: cut from its figure in the hat" % class_id)
 	if at == -Vector2i.ONE:
 		return
@@ -244,7 +152,7 @@ func test_r1_a_crown_on_every_head() -> void:
 		var crown: Vector2i = HeroHat.crown_of(path)
 		assert_ne(crown, -Vector2i.ONE, "%s's sheet names its crown" % class_id)
 		var sheet: PixelSheet = PixelSheet.load_sheet(path)
-		var head: Image = _readable(sheet.part(HeroHat.HEAD))
+		var head: Image = Pictures.shown(sheet.part(HeroHat.HEAD))
 		var column: int = 0
 		for y: int in head.get_height():
 			column += int(head.get_pixel(crown.x, y).a > 0.5)
@@ -287,7 +195,7 @@ func test_r2_a_hat_is_a_sheet() -> void:
 		assert_eq(sheet.part_names.size(), 1, "%s: one part" % id)
 		assert_true(sheet.size.x <= HAT_MOST.x and sheet.size.y <= HAT_MOST.y, "%s: small" % id)
 		assert_eq(sheet.pivot, Vector2i(sheet.size.x / 2, sheet.size.y - 1), "middle of base")
-		var image: Image = _readable(sheet.part(StringName(sheet.part_names[0])))
+		var image: Image = Pictures.shown(sheet.part(StringName(sheet.part_names[0])))
 		for y: int in image.get_height():
 			for x: int in image.get_width():
 				var pixel: Color = image.get_pixel(x, y)
@@ -379,24 +287,24 @@ func test_r4_worn_on_the_head() -> void:
 	for facing: int in [1, -1]:
 		sprite.set_facing(facing)
 		sprite.advance(0.0)
-		var placed: Array[Vector2] = _crown_and_hat(sprite)
+		var placed: Array[Vector2] = _crown_and_hat(sprite, KNIGHT)
 		assert_almost_eq(placed[1], placed[0], Vector2.ONE * 0.01, "at rest, facing %d" % facing)
 		var nudged: bool = false
 		for i: int in 120:
 			sprite.advance(1.0 / 60.0)
 			nudged = nudged or head.offset != -Vector2(Vector2i(15, 14))
-			placed = _crown_and_hat(sprite)
+			placed = _crown_and_hat(sprite, KNIGHT)
 			assert_almost_eq(placed[1], placed[0], Vector2.ONE * 0.01, "breathing")
 		assert_true(nudged, "setup: the head bobbed with its breath")
 		sprite.play_attack(0.3, false)
 		sprite.advance(0.25)
 		assert_ne(head.rotation, 0.0, "setup: the head turns in a wind-up")
-		placed = _crown_and_hat(sprite)
+		placed = _crown_and_hat(sprite, KNIGHT)
 		assert_almost_eq(placed[1], placed[0], Vector2.ONE * 0.01, "wound up, facing %d" % facing)
 		sprite.advance(0.5)
 		sprite.play_hit()
 		sprite.advance(0.05)
-		placed = _crown_and_hat(sprite)
+		placed = _crown_and_hat(sprite, KNIGHT)
 		assert_almost_eq(placed[1], placed[0], Vector2.ONE * 0.01, "flinching, facing %d" % facing)
 		sprite.advance(1.0)
 
@@ -404,7 +312,7 @@ func test_r4_worn_on_the_head() -> void:
 	var worn_box: Rect2i = SpriteBounds.box_of(sprite)
 	assert_lt(worn_box.position.y, bare_box.position.y, "the hat rises over the head")
 	assert_eq(worn_box.position.y, sprite.look.crowned.box.position.y, "to the hat's top")
-	var hat_image: Image = _readable(hat.texture)
+	var hat_image: Image = Pictures.shown(hat.texture)
 	var hat_sheet: PixelSheet = HeroHat.sheet_of(WIDE_BRIM)
 	var crown: Vector2i = HeroHat.crown_of(_hero_sheet(KNIGHT))
 	var top: int = hat_image.get_used_rect().position.y
@@ -439,7 +347,7 @@ func test_r4_worn_on_the_head() -> void:
 	sprite.play_death()
 	sprite.advance(CharacterSprite.DEATH_TIME / 2.0)
 	assert_ne(head.rotation, 0.0, "setup: the head falls with it")
-	var placed_falling: Array[Vector2] = _crown_and_hat(sprite)
+	var placed_falling: Array[Vector2] = _crown_and_hat(sprite, KNIGHT)
 	assert_almost_eq(placed_falling[1], placed_falling[0], Vector2.ONE * 0.01, "falling")
 	sprite.advance(CharacterSprite.DEATH_TIME)
 	assert_true(sprite.is_dead(), "setup: fallen")
@@ -448,7 +356,9 @@ func test_r4_worn_on_the_head() -> void:
 	sprite.revive()
 	sprite.advance(0.0)
 	assert_same(sprite.look.crowned.node, hat, "risen, still on")
-	assert_almost_eq(_crown_and_hat(sprite)[1], _crown_and_hat(sprite)[0], Vector2.ONE * 0.01)
+	assert_almost_eq(
+		_crown_and_hat(sprite, KNIGHT)[1], _crown_and_hat(sprite, KNIGHT)[0], Vector2.ONE * 0.01
+	)
 
 	# Taken off at once: no node left but those it had.
 	MainFixture.wear_colourway(main.simulation, KNIGHT, LITTLE_CROWN, false)
@@ -556,19 +466,11 @@ func test_r6_everywhere_the_figure_is() -> void:
 	if card != null:
 		assert_same(card.picture.texture_normal, hatted, "the Camp card's")
 
-	# Every class in the tallest hat holds the hat's top row and its eyes, the eyes winning; a
-	# class in none is cut as it was before hats.
+	# Every class in the tallest hat holds the hat's top row and its eyes, the eyes winning.
 	var tallest: StringName = _tallest_hat()
 	assert_eq(tallest, &"horned_helm", "setup: the tallest hat")
-	var before: Dictionary = BLINKS_134.BEFORE
 	for class_id: StringName in Content.hero_class_ids():
 		_assert_cut_holds(class_id, tallest)
-		var bare_sum: String = (
-			HeroPortrait.of(class_id).get_image().get_data().hex_encode().md5_text()
-		)
-		var old: Array = before[class_id]
-		var old_sum: String = old[2]
-		assert_eq(bare_sum, old_sum, "%s: with no hat, its picture as before hats" % class_id)
 	MainFixture.wear_colourway(main.simulation, KNIGHT, LITTLE_CROWN, false)
 	_frame(main)
 	shown.advance(0.0)

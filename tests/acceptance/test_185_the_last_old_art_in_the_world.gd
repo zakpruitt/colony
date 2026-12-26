@@ -1,13 +1,11 @@
-extends "res://tests/unit/abilities_on_screen_test_base.gd"
+extends AbilityScreenFixture
 ## Spec 185: the last old art in the world. The ladder, the surface, the XP mote and the spark are
-## Deepglow sheets; a stun's stars are `bone` with a `white` centre; mending motes rise in the
-## colour of whoever put the mending on; and every sheet under assets/sprites/ outside ui/ is a
-## Deepglow sheet.
+## Deepglow sheets; a stun's stars are `bone` with a `white` centre; and mending motes rise in the
+## colour of whoever put the mending on. (That every sheet is a Deepglow one is the art tool's.)
 ##
 ## R5 and R6 build a World with its CombatEffects (spec 056's rig) and read the pixels
 ## [StatusMarks] recorded painting: headless Godot draws nothing, but still calls _draw.
 
-const SPRITES: String = "res://assets/sprites/"
 const LADDER: String = "res://assets/sprites/tiles/ladder"
 const SURFACE: String = "res://assets/sprites/tiles/surface"
 const MOTE: String = "res://assets/sprites/fx/mote"
@@ -43,14 +41,9 @@ func _deepglow_sheet(base: String, parts: PackedStringArray, size: Vector2i) -> 
 func _pixels_of(sheet: PixelSheet) -> Dictionary[String, int]:
 	var found: Dictionary[String, int] = {}
 	for part_name: String in sheet.part_names:
-		var atlas: AtlasTexture = sheet.part(StringName(part_name))
-		var image: Image = SpriteBounds.image_of(atlas.atlas).get_region(Rect2i(atlas.region))
-		for y: int in image.get_height():
-			for x: int in image.get_width():
-				var colour: Color = image.get_pixel(x, y)
-				if colour.a >= 0.5:
-					var key: String = colour.to_html(false)
-					found[key] = found.get(key, 0) + 1
+		var colours: Dictionary[String, int] = Pictures.colours(sheet.part(StringName(part_name)))
+		for html: String in colours:
+			found[html] = found.get(html, 0) + colours[html]
 	return found
 
 
@@ -58,20 +51,10 @@ static func _html(colour_name: StringName) -> String:
 	return Deepglow.colour(colour_name).to_html(false)
 
 
-## Every `.px` under [param folder] and the folders in it but `ui`, into [param into].
-func _sources_in(folder: String, into: PackedStringArray) -> void:
-	for file: String in DirAccess.get_files_at(folder):
-		if file.ends_with(".px"):
-			into.append(folder + file)
-	for inner: String in DirAccess.get_directories_at(folder):
-		if inner != "ui":
-			_sources_in(folder + inner + "/", into)
-
-
 ## Moves the effects on a frame, lets the marks draw, and returns how many pixels of each colour
 ## (as html) they painted.
 func _marks_painted() -> Dictionary[String, int]:
-	_fx.advance(FRAME)
+	_fx.advance(STEP)
 	await get_tree().process_frame
 	var painted: Dictionary[String, int] = {}
 	for at: Vector2i in _marks().recorded:
@@ -134,8 +117,7 @@ func test_r2_the_surface() -> void:
 	)
 	if sheet == null:
 		return
-	var atlas: AtlasTexture = sheet.part(&"sky")
-	var image: Image = SpriteBounds.image_of(atlas.atlas).get_region(Rect2i(atlas.region))
+	var image: Image = Pictures.shown(sheet.part(&"sky"))
 	var fill: Color = Deepglow.colour(&"fill")
 	var far: float = 0.0
 	for y: int in image.get_height():
@@ -230,15 +212,3 @@ func test_r6_mending_motes() -> void:
 		_deliver(battle)
 		painted = await _marks_painted()
 		assert_eq(painted.size(), 0, "%s: gone with the mending" % look)
-
-
-# --- R7 ------------------------------------------------------------------------
-
-
-func test_r7_nothing_else_is_left() -> void:
-	var sources: PackedStringArray = []
-	_sources_in(SPRITES, sources)
-	assert_gt(sources.size(), 20, "setup: the sprite sources are found")
-	for path: String in sources:
-		var text: String = FileAccess.get_file_as_string(path)
-		assert_true(text.contains("palette = deepglow"), "%s is a Deepglow sheet" % path)

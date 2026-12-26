@@ -1,8 +1,6 @@
 extends ColonyTest
 ## Unit tests for WorldCamera details the acceptance test does not pin down.
 
-const STEP: float = 1.0 / 60.0
-
 
 func _camera() -> WorldCamera:
 	var camera := WorldCamera.new()

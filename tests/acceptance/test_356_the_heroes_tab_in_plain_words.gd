@@ -6,21 +6,9 @@ const BENCH: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"
 const RANGER: StringName = &"ranger"
 const TINKER: StringName = &"tinker"
 const CLAYPITS: StringName = &"claypits"
-const TRIP: StringName = &"short_trip"
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
 
 # --- Helpers -------------------------------------------------------------------
-
-
-## The Heroes tab in [param room] with [param benched] at Camp and [param waiting] found.
-func _heroes_on(
-	room: Vector2i, benched: Array[StringName], waiting: Array[StringName] = []
-) -> Main:
-	var main: Main = _main(room)
-	_bench_classes(main.simulation, benched)
-	main.simulation.party.artifacts.append_array(benched + waiting)
-	await _camp_on(main, ShopWindow.Page.HEROES)
-	return main
 
 
 static func _named_on_its_card(hero: Hero) -> String:
@@ -146,7 +134,7 @@ func test_r4_no_button_that_does_nothing() -> void:
 		await _play_still(main)
 		assert_false(button.is_visible_in_tree(), "%s: nothing to collect, no one to send" % room)
 		var places: Array[Rect2] = _tab_places(shop)
-		sim.gathering.restore(10, CLAYPITS, TRIP, 0, 60, true)
+		var hero: int = give_trip(sim, BENCH[0])
 		await _play_still(main)
 		assert_true(button.is_visible_in_tree(), "%s: a haul waits" % room)
 		assert_eq(button.text, "Collect all")
@@ -161,7 +149,7 @@ func test_r4_no_button_that_does_nothing() -> void:
 		_click(main, button)
 		_frame(main, 1)
 		await _play_still(main)
-		assert_eq(sim.gathering.state_of(10), Gathering.State.OUT, "setup: sent")
+		assert_eq(sim.gathering.state_of(hero), Gathering.State.OUT, "setup: sent")
 		assert_false(button.is_visible_in_tree(), "%s: nothing left to do" % room)
 		assert_eq(_tab_places(shop), places, "%s: the tabs stay as it goes" % room)
 		main.free()

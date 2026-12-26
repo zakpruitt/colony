@@ -44,7 +44,7 @@ func _land(ability: StringName, augments: Array[StringName], places: Array[float
 		nodes.append(AbilityTree.node_of(ability, augment))
 	for hero: Hero in _sim.party.heroes:
 		raise(hero, 30)
-	var knight: int = hero_of_class(KNIGHT).id
+	var knight: int = hero_of(_sim.party, KNIGHT).id
 	_sim.party.hero(knight).set_talents(nodes)
 	_build_world()
 	_frame_parts = [_fx.advance]

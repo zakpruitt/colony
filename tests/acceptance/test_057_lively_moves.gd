@@ -1,11 +1,12 @@
-extends "res://tests/unit/lively_moves_test_base.gd"
+extends MovesFixture
 ## Acceptance tests for specs/057-lively-moves/spec.md, one per requirement.
 ##
 ## They use spec 056's rig: a World on a seeded simulation with the CombatEffects that listen to
 ## it, every _process turned off, and frames played by hand. A move is read from the sprite itself:
 ## its Rig node (the whole body: position, turn, scale) and its parts' angles, and from
 ## [member CharacterSprite.moves], which says what is playing and what the moves add to the pose.
-## An ability's look is read from its class's drawer.
+## An ability's look is read from its class's drawer. That no move changes how long a fight takes
+## (R5) is test_380_a_game_watched's.
 
 ## The seed and the guardian of spec 038's guardian fights: the Slime King on stage 5, on the
 ## party's right.
@@ -96,8 +97,8 @@ func test_r2_the_body_really_moves() -> void:
 ## Plays [param move] on a real sprite of [param class_id], frame by frame, and measures it.
 func _measure_move(class_id: StringName, move: StringName) -> void:
 	var sprite: CharacterSprite = _hero_sprite(class_id)
-	var rig: Node2D = _rig(sprite)
-	sprite.advance(FRAME)
+	var rig: Node2D = rig_of(sprite)
+	sprite.advance(STEP)
 	assert_eq(rig.position, Vector2.ZERO, "at rest before")
 	var label: String = "%s's %s" % [class_id, move]
 	sprite.play_move(move, LEAD)
@@ -111,9 +112,9 @@ func _measure_move(class_id: StringName, move: StringName) -> void:
 	var tall_in_air: bool = false
 	var wide_on_landing: bool = false
 	var frames: int = 0
-	var limit: int = ceili((LEAD + RECOVERY) / FRAME) + 2
+	var limit: int = ceili((LEAD + RECOVERY) / STEP) + 2
 	while sprite.moves.is_moving() and frames < limit * 2:
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
 		frames += 1
 		var at: Vector2 = rig.position
 		rise = maxf(rise, -at.y)
@@ -162,7 +163,7 @@ func test_r2_a_flourish_does_not_interrupt() -> void:
 	sprite.play_move(&"flourish", 0.0)
 	var rise: float = 0.0
 	for i: int in 10:
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
 		assert_true(sprite.is_attacking(), "the strike goes on")
 		rise = maxf(rise, -sprite.moves.shift.y)
 	assert_gte(rise, 3.0, "over a hop")
@@ -261,8 +262,8 @@ func _guardian_fight(full: bool) -> void:
 		# A blow that joins a number showing (spec 205) is numbered by the one that took its amount.
 		var fresh: int = 0
 		for text: FxText in _fx.texts():
-			var grew: bool = text.grown_at >= 0.0 and text.age - text.grown_at <= FRAME * 1.01
-			if text.kind == &"damage" and (text.age <= FRAME * 1.01 or grew):
+			var grew: bool = text.grown_at >= 0.0 and text.age - text.grown_at <= STEP * 1.01
+			if text.kind == &"damage" and (text.age <= STEP * 1.01 or grew):
 				fresh += 1
 		if fresh > 0 and hits == 0:
 			problems.append("frame %d: a number with no blow heard" % frames)
@@ -283,8 +284,8 @@ func _guardian_fight(full: bool) -> void:
 				if played in [&"leap", &"dash"] and guardian_sprite != null:
 					leaps += 1
 					if guardian_pixels.is_empty():
-						guardian_pixels = _drawn(guardian_sprite, false)
-					if _shares(_drawn(sprite, true), guardian_pixels):
+						guardian_pixels = Pictures.covered_by(guardian_sprite, _world)
+					if _shares(Pictures.covered_by(sprite, _world, &"weapon"), guardian_pixels):
 						problems.append(
 							"frame %d: hero %d's %s lands on the guardian" % [frames, id, played]
 						)
@@ -292,7 +293,7 @@ func _guardian_fight(full: bool) -> void:
 			var main_now: bool = sprite.moves.playing() != &""
 			if main[id] and not main_now:
 				var after: int = frames - landed_at.get(id, frames)
-				if after * FRAME > RECOVERY + 2.0 * FRAME:
+				if after * STEP > RECOVERY + 2.0 * STEP:
 					problems.append(
 						"frame %d: hero %d recovered for %d frames" % [frames, id, after]
 					)
@@ -323,8 +324,8 @@ func _guardian_fight(full: bool) -> void:
 					problems.append("frame %d: hero %d %.1f px from its place" % [frames, id, gap])
 				if guardian_sprite != null:
 					if guardian_pixels.is_empty():
-						guardian_pixels = _drawn(guardian_sprite, false)
-					if _shares(_drawn(sprite, false), guardian_pixels):
+						guardian_pixels = Pictures.covered_by(guardian_sprite, _world)
+					if _shares(Pictures.covered_by(sprite, _world), guardian_pixels):
 						problems.append("frame %d: hero %d ends on the guardian" % [frames, id])
 			moving[id] = now
 	assert_gt(frames, 120, "%s: a fight of some length" % label)
@@ -459,7 +460,7 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 	var swing: Vector2 = _swing(knight, false)
 	assert_lte(swing.x, -3.0, "the knight draws back 3 pixels or more")
 	assert_gte(swing.y, 4.0, "and steps in 4 pixels or more")
-	assert_eq(_rig(knight).position, Vector2.ZERO, "and settles")
+	assert_eq(rig_of(knight).position, Vector2.ZERO, "and settles")
 	assert_eq(CharacterSprite.STRIKE_TIME, 0.06, "the strike takes as long as before")
 	assert_eq(CharacterSprite.HOLD_TIME, 0.14, "")
 	assert_eq(CharacterSprite.SETTLE_TIME, 0.22, "")
@@ -470,11 +471,11 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 	var released: Array[bool] = [false]
 	mage.struck.connect(func() -> void: released[0] = true)
 	for i: int in 60:
-		mage.advance(FRAME)
+		mage.advance(STEP)
 		if released[0]:
-			recoil = minf(recoil, _rig(mage).position.x)
+			recoil = minf(recoil, rig_of(mage).position.x)
 	assert_lte(recoil, -1.5, "the mage's shot kicks it back")
-	assert_eq(_rig(mage).position, Vector2.ZERO, "then it settles")
+	assert_eq(rig_of(mage).position, Vector2.ZERO, "then it settles")
 	# A monster's strike: the same draw back and step.
 	for monster_id: StringName in Content.monster_ids():
 		var monster: CharacterSprite = CharacterSprite.for_monster(monster_id)
@@ -482,16 +483,16 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 		monster.set_process(false)
 		if monster_id == &"clay_colossus":
 			# The Colossus stomps where it stands (test_150): up 3 in its wind-up, down at the blow.
-			monster.advance(FRAME)
-			var standing: float = _rig(monster).position.y
+			monster.advance(STEP)
+			var standing: float = rig_of(monster).position.y
 			var stomped: Array[float] = [INF]
-			monster.struck.connect(func() -> void: stomped[0] = _rig(monster).position.y)
+			monster.struck.connect(func() -> void: stomped[0] = rig_of(monster).position.y)
 			monster.play_attack(0.3, false)
 			var top: float = standing
 			for i: int in 60:
-				monster.advance(FRAME)
+				monster.advance(STEP)
 				if stomped[0] == INF:
-					top = minf(top, _rig(monster).position.y)
+					top = minf(top, rig_of(monster).position.y)
 			assert_lte(top, standing - 3.0, "the clay_colossus rises in its wind-up")
 			assert_almost_eq(stomped[0], standing, 0.1, "and is down on the floor at the blow")
 			continue
@@ -516,11 +517,11 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 		if monster.monster != null:
 			# Moved by its own script (test_144): still further toward its target at the blow.
 			# The spider hangs over the floor and drops onto its target: further down.
-			monster.advance(FRAME)
+			monster.advance(STEP)
 			var axis: int = 1 if monster_id == &"spider" else 0
-			var rest: float = _rig(monster).position[axis]
+			var rest: float = rig_of(monster).position[axis]
 			var at_blow: Array[float] = [rest]
-			monster.struck.connect(func() -> void: at_blow[0] = _rig(monster).position[axis])
+			monster.struck.connect(func() -> void: at_blow[0] = rig_of(monster).position[axis])
 			var span: Vector2 = _swing(monster, false)
 			assert_gt(at_blow[0], rest + 3.0, "the %s is further toward its target" % monster_id)
 			if [&"skeleton", &"ghoul"].has(monster_id):
@@ -564,16 +565,6 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 	for id: int in first:
 		frames_used[first[id]] = true
 	assert_eq(frames_used.size(), 4, "each on its own frame: %s" % first)
-
-	# None of it changes how long a fight takes.
-	var alone := Simulation.new(SEED)
-	_full_trees_of(alone)
-	_full_trees_of(_sim)
-	var watched: int = _first_fight_end(_sim, true)
-	var unwatched: int = _first_fight_end(alone, false)
-	assert_gt(watched, 0, "a fight was watched to its end")
-	assert_eq(watched, unwatched, "it ends on the same tick watched or not")
-	assert_eq(_sim.state_hash(), alone.state_hash(), "with the same state")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -624,8 +615,8 @@ func test_r6_interrupted_cleanly() -> void:
 				sprite.position.distance_to(_world.cast.goals[id]), 0.0, 0.5, "%s: in place" % ender
 			)
 			if not sprite.is_dead():
-				assert_almost_eq(_rig(sprite).position.x, 0.0, 0.5, "%s: over it" % ender)
-				assert_gte(_rig(sprite).position.y, -CharacterSprite.STEP_HOP, "%s: down" % ender)
+				assert_almost_eq(rig_of(sprite).position.x, 0.0, 0.5, "%s: over it" % ender)
+				assert_gte(rig_of(sprite).position.y, -CharacterSprite.STEP_HOP, "%s: down" % ender)
 		assert_eq(_mage_acts(), 0, "%s: no spell visual left" % ender)
 		_wait(1.0)
 		assert_eq(_mage_acts(), 0, "%s: nor later" % ender)
@@ -663,9 +654,9 @@ func test_r6_a_move_ended_in_a_hit_stop_is_at_rest() -> void:
 		frames += 1
 	assert_false(knight.moves.is_moving(), "the move ends inside the hit-stop")
 	# Its body is already as the sprite poses it now, with nothing of the swing.
-	var shown: Transform2D = _rig(knight).transform
+	var shown: Transform2D = rig_of(knight).transform
 	knight.advance(0.0)
-	assert_eq(shown, _rig(knight).transform, "and the body lets go of the swing at once")
+	assert_eq(shown, rig_of(knight).transform, "and the body lets go of the swing at once")
 
 
 ## An action whose start was too old to move for (heard only as it lands) plays no move after.
@@ -764,11 +755,11 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 			end.flag = true
 			late.append(end)
 		_sim._events.append_array(late)
-		_world.sync(FRAME)
+		_world.sync(STEP)
 		# Before the effects move on: nothing was started for the events past.
 		var started: int = _world.class_drawers.drawer(&"mage").drawn(&"star_lance") - 1  # its first aim
 		assert_eq(started, 0, "%s: no spell starts for them" % label)
-		_fx.advance(FRAME)
+		_fx.advance(STEP)
 		for id: int in _world.cast.sprites:
 			var sprite: CharacterSprite = _world.character(id)
 			assert_eq(sprite.moves.names(), [] as Array[StringName], "%s: %d still" % [label, id])
@@ -796,8 +787,8 @@ func _shortened_by_the_pace() -> void:
 		if landed < 0 and knight.moves.impacts > 0:
 			landed = frames
 	assert_gte(rise, 8.0, "the leap still rises 8 pixels")
-	assert_almost_eq(landed * FRAME, GamePace.real(0.4), 2.0 * FRAME, "it lands as its blow does")
-	assert_lte(frames * FRAME, GamePace.real(0.4 + RECOVERY) + 2.0 * FRAME, "and is over as soon")
+	assert_almost_eq(landed * STEP, GamePace.real(0.4), 2.0 * STEP, "it lands as its blow does")
+	assert_lte(frames * STEP, GamePace.real(0.4 + RECOVERY) + 2.0 * STEP, "and is over as soon")
 
 
 # --- R8 ------------------------------------------------------------------------
@@ -848,7 +839,7 @@ func test_r8_still_readable() -> void:
 	assert_gt(frames, 60, "the fight was watched for a while")
 	assert_gt(moves, 0, "moves were played")
 	assert_gt(spells, 0, "spells were seen")
-	assert_lte(longest * FRAME, MOMENT, "nothing covers a health frame past a moment")
+	assert_lte(longest * STEP, MOMENT, "nothing covers a health frame past a moment")
 
 
 # --- R9 ------------------------------------------------------------------------
@@ -867,8 +858,8 @@ func test_r9_in_the_showcase_and_the_cast_demo() -> void:
 	assert_eq(listed, all, "the demo's list holds every move")
 	var played: Dictionary[StringName, bool] = {}
 	var labelled: Dictionary[StringName, bool] = {}
-	for i: int in roundi(CharacterDemo.moves_cycle() / FRAME) + 2:
-		demo.advance(FRAME)
+	for i: int in roundi(CharacterDemo.moves_cycle() / STEP) + 2:
+		demo.advance(STEP)
 		var playing: StringName = demo.mover().moves.playing()
 		if playing != &"":
 			played[playing] = true
@@ -889,6 +880,8 @@ func test_r9_in_the_showcase_and_the_cast_demo() -> void:
 		for ability_id: StringName in Content.hero_class(class_id).abilities:
 			own[Content.ability(ability_id).move] = true
 		showcase.skip_to(moment)
+		var shown: Hero = hero_of(showcase.main.simulation.party, class_id)
+		assert_eq(shown.talents(), _every_node(class_id), "the %s holds every node" % class_id)
 		var seen: Dictionary[StringName, bool] = {}
 
 		var start: float = showcase.elapsed

@@ -1,5 +1,5 @@
 class_name DarkStageFixture
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## A test of a winding stage's rooms as the party finds them: a party arrived on a stage, the
 ## world shown over it with its ambience moved on each frame, and walks hurried from room to
 ## room.
@@ -75,7 +75,7 @@ func _settled_in(room: int) -> bool:
 ## The sparkle parts [param glinting] shows over a glint's pulse and a half of idle frames.
 func _glints_seen(glinting: Callable) -> Dictionary[StringName, bool]:
 	var seen: Dictionary[StringName, bool] = {}
-	for i: int in ceili(QuestProps.GLINT_PERIOD * 1.5 / STEP):
+	for i: int in ceili(PropGlints.PERIOD * 1.5 / STEP):
 		_play_frame(false)
 		var part: StringName = glinting.call()
 		seen[part] = true

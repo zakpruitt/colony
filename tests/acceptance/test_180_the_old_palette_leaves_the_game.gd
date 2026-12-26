@@ -1,4 +1,4 @@
-extends "res://tests/unit/abilities_on_screen_test_base.gd"
+extends AbilityScreenFixture
 ## Acceptance tests for specs/180-the-old-palette-leaves-the-game/spec.md, one per requirement
 ## R2 to R7 (R8 is tools/tests/test_rules.py).
 ##
@@ -90,10 +90,6 @@ func _burn_number(battle: Battle, source: Combatant, bearer: Combatant) -> FxTex
 	BattleStatuses.end(battle, bearer, AbilityEffect.Status.BURNING)
 	_deliver(battle)
 	return number
-
-
-func _has_constant(script: Script, constant: String) -> bool:
-	return script.get_script_constant_map().has(constant)
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -247,9 +243,6 @@ func test_r5_abilities() -> void:
 				named += 1
 				assert_eq(text.color, _class_colour(id), "hero %d's ability: its class's" % id)
 		assert_eq(named, 1, "an ability's name shows over hero %d" % id)
-	var tally: Script = TallyWindow
-	assert_false(_has_constant(tally, "CLASS_BARS"), "the tally's old colour table is gone")
-	assert_false(_has_constant(tally, "OTHER_BAR"), "and its other bar")
 
 	_at += Simulation.TICKS_PER_SECOND
 	_say(SimEvent.Kind.MISSED, monster, KNIGHT, 0, true)
@@ -335,24 +328,7 @@ func test_r6_the_rest() -> void:
 # --- R7 ------------------------------------------------------------------------
 
 
-func test_r7_the_old_names_go() -> void:
-	assert_false(FileAccess.file_exists("%s/art/palette.gd" % GAME), "palette.gd is deleted")
-	assert_false(FileAccess.file_exists("%s/art/palette.gd.uid" % GAME), "and its uid")
-	assert_false(FileAccess.file_exists("res://assets/style/palette.txt"), "the art's list is gone")
-	var named := RegEx.new()
-	named.compile("\\bPalette\\b")
-	var scripts: Dictionary[String, String] = {}
-	scripts_in(GAME, scripts)
-	assert_gt(scripts.size(), 100, "the game's scripts are read")
-	for path: String in scripts:
-		var number: int = 0
-		for line: String in scripts[path].split("\n"):
-			number += 1
-			if named.search(line) != null:
-				fail_test("%s:%d names Palette" % [path, number])
-
-	var colours: Script = UiColours
-	assert_false(_has_constant(colours, "OLD"), "UiColours.OLD is deleted")
+func test_r7_every_name_is_a_colour() -> void:
 	for colour_name: StringName in UiColours.NAMES:
 		assert_ne(UiColours.colour(colour_name), Deepglow.MISSING, "%s is a colour" % colour_name)
 	assert_ne(UiColours.colour(&"knight"), Deepglow.MISSING, "a class's is a colour")

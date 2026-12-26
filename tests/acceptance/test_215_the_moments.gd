@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_061_test_base.gd"
+extends FrameFixture
 ## Acceptance tests for specs/215-the-moments/spec.md, one per requirement.
 ##
 ## A burst is read from what the moment paints: its strokes, recorded while [UiBar] records, with
@@ -58,13 +58,6 @@ func _painted_by(moment: UiMoment) -> Array[Array]:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	return await PaintedStrokes.of(moment)
-
-
-## A count of [param item]'s draws, kept in its one cell.
-func _times_drawn(item: CanvasItem) -> Array[int]:
-	var count: Array[int] = [0]
-	item.draw.connect(func() -> void: count[0] += 1)
-	return count
 
 
 ## The strokes among [param strokes] that are 2x2 squares: the sparks.
@@ -443,8 +436,8 @@ func test_r6_nothing_drawn_after() -> void:
 	var moment: UiMoment = made[0] as UiMoment
 	var target: Control = made[1]
 	await _painted_by(moment)
-	var draws: Array[int] = _times_drawn(moment)
-	var target_draws: Array[int] = _times_drawn(target)
+	var draws: Array[int] = draws_of(moment)
+	var target_draws: Array[int] = draws_of(target)
 	for i: int in 60:
 		moment.advance(STEP)
 		await get_tree().process_frame
@@ -493,11 +486,11 @@ func test_r6_nothing_drawn_after() -> void:
 	assert_eq(purse.gold_label.text, text, "nor words anything")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var purse_draws: Array[int] = _times_drawn(purse)
+	var purse_draws: Array[int] = draws_of(purse)
 	var parts: Array[Array] = [purse_draws]
 	for child: Node in purse.get_children():
-		parts.append(_times_drawn(child as CanvasItem))
-	var still: Array[int] = _times_drawn(main.ui.moment)
+		parts.append(draws_of(child as CanvasItem))
+	var still: Array[int] = draws_of(main.ui.moment)
 	for i: int in 60:
 		main.hud.advance(STEP)
 		main.ui.moment.advance(STEP)

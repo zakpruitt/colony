@@ -1,6 +1,7 @@
 extends ColonyTest
 ## Acceptance tests for specs/016-camp-upgrades/spec.md, one per requirement.
-## R8 (the headless sim command) is tested in tools/tests/runs/test_sim_options.py.
+## R5 (a game with no upgrade bought is as it was) is test_380_recorded_games's, R8 (the
+## headless sim command) tools/tests/runs/test_sim_options.py's.
 
 ## Each upgrade: [id, stat, per-rank bonus, maximum rank], in shop order.
 const UPGRADES: Array = [
@@ -10,60 +11,10 @@ const UPGRADES: Array = [
 	[&"quick_march", UpgradeDef.Stat.TRAVEL_SPEED, 0.04, 10],
 	[&"fat_purse", UpgradeDef.Stat.GOLD, 0.05, 30],
 ]
-## State hashes of an untouched simulation every 1500 ticks up to 20 minutes,
-## recorded on dev before this spec changed any sim code. Re-recorded by spec 023, whose
-## monster ids (part of the hash) come from where the monster is; the game is otherwise the same.
-## Re-recorded by spec 025, whose quests stand in for some chambers' monsters.
-## Re-recorded by spec 036, whose opening (stability, respawn and XP) is quicker.
-## Re-recorded by spec 052, whose hash includes the resources the party holds; the game is
-## otherwise the same (test_052 R11 checks it against spec 016's hashes from before).
-## Seeds 5 and 17 are spec 022's recording of the same run (auto-buy off changes nothing).
-## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
-## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
-## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
-## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
-## Re-recorded by spec 229, whose XP curve, guardians and prices are fitted to the hours.
-## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
-## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 348, whose Shared Wall lasts longer and whose Mend is aimed as it begins.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const RECORDED_HASHES: Dictionary = {
-	3:
-	[2188680249, 4234900137, 1426851618, 1707365677, 3442480527, 636083880, 1008141529, 2633613923],
-	11:
-	[
-		2112576266,
-		2386632957,
-		1193185581,
-		1817707992,
-		1188497015,
-		2147541069,
-		1774698816,
-		1681521987
-	],
-	5:
-	[508208759, 3808071086, 3728701656, 4218889988, 4181711017, 2122178468, 3012984851, 2906708477],
-	17:
-	[3256660318, 2871517446, 3010897976, 893381036, 2188135777, 3534291166, 392209901, 2314019191],
-}
 const HOUR_TICKS: int = 36_000
 const EPSILON: float = 0.0001
 
 # --- Helpers -------------------------------------------------------------------
-
-
-func _events_of(events: Array[SimEvent], kind: SimEvent.Kind) -> Array[SimEvent]:
-	var found: Array[SimEvent] = []
-	for event: SimEvent in events:
-		if event.kind == kind:
-			found.append(event)
-	return found
 
 
 ## [last stable depth, wipes] after an hour of play, buying or not.
@@ -82,7 +33,7 @@ func _hour(seed_value: int, buying: bool) -> Vector2i:
 			if cheapest != &"":
 				sim.camp.buy_upgrade(cheapest)
 		sim.step()
-		wipes += _events_of(sim.drain_events(), SimEvent.Kind.PARTY_WIPED).size()
+		wipes += _of_kind(sim.drain_events(), SimEvent.Kind.PARTY_WIPED).size()
 	return Vector2i(sim.expedition.last_stable_depth, wipes)
 
 
@@ -92,7 +43,7 @@ func _hour(seed_value: int, buying: bool) -> Vector2i:
 func test_r1_five_upgrades_are_valid() -> void:
 	var ids: Array[StringName] = Shelves.camp_ids()
 	assert_eq(ids.size(), UPGRADES.size(), "five Camp upgrades: %s" % [ids])
-	var last_order: int = -1000000
+	var last_order: int = -1_000_000
 	for i: int in UPGRADES.size():
 		var row: Array = UPGRADES[i]
 		var id: StringName = row[0]
@@ -152,7 +103,7 @@ func test_r3_buying_is_a_command() -> void:
 	sim.step()
 	assert_eq(sim.upgrades.rank(&"stout_armor"), 1, "bought at the next step")
 	assert_eq(sim.party.gold, 7, "the gold is taken")
-	var bought: Array[SimEvent] = _events_of(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT)
+	var bought: Array[SimEvent] = _of_kind(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT)
 	assert_eq(bought.size(), 1, "one event")
 	if bought.size() == 1:
 		assert_eq(bought[0].source_id, Content.upgrade_ids().find(&"stout_armor"))
@@ -165,14 +116,14 @@ func test_r3_buying_is_a_command() -> void:
 	sim.step()
 	assert_eq(sim.upgrades.rank(&"sharp_blades"), 0, "7 gold buys nothing")
 	assert_eq(sim.party.gold, 7, "no gold lost")
-	assert_true(_events_of(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).is_empty())
+	assert_true(_of_kind(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).is_empty())
 	sim.upgrades.set_rank(&"quick_march", 10)
 	sim.party.gold = 1_000_000
 	sim.camp.buy_upgrade(&"quick_march")
 	sim.step()
 	assert_eq(sim.upgrades.rank(&"quick_march"), 10, "no rank past the maximum")
 	assert_eq(sim.party.gold, 1_000_000, "no gold lost at the maximum")
-	assert_true(_events_of(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).is_empty())
+	assert_true(_of_kind(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).is_empty())
 
 	# Three commands with gold for two buy two, in order.
 	var other := Simulation.new(5)
@@ -186,7 +137,7 @@ func test_r3_buying_is_a_command() -> void:
 	other.step()
 	assert_eq(other.upgrades.rank(&"fat_purse"), 2, "two bought")
 	assert_eq(other.party.gold, 1, "paid for two")
-	var events: Array[SimEvent] = _events_of(other.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT)
+	var events: Array[SimEvent] = _of_kind(other.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT)
 	assert_eq(events.size(), 2, "two events")
 	if events.size() == 2:
 		assert_eq(events[0].amount, 1)
@@ -301,10 +252,10 @@ func test_r4_upgrades_change_the_game() -> void:
 		# Kills before the area's first rank of mastery (spec 227), which adds a share of its own.
 		var unmastered: bool = poor.expedition.mastery.rank(poor.expedition.place) == 0
 		# Kills only: a quest's gold is not the purse's (its source is the worker).
-		for event: SimEvent in _events_of(poor.drain_events(), SimEvent.Kind.GOLD_GAINED):
+		for event: SimEvent in _of_kind(poor.drain_events(), SimEvent.Kind.GOLD_GAINED):
 			if event.source_id >= Expedition.FIRST_MONSTER_ID and unmastered:
 				poor_gold.append(event.amount)
-		for event: SimEvent in _events_of(rich.drain_events(), SimEvent.Kind.GOLD_GAINED):
+		for event: SimEvent in _of_kind(rich.drain_events(), SimEvent.Kind.GOLD_GAINED):
 			if event.source_id >= Expedition.FIRST_MONSTER_ID and unmastered:
 				rich_gold.append(event.amount)
 	assert_gt(poor_gold.size(), 5, "kills pay gold")
@@ -313,19 +264,6 @@ func test_r4_upgrades_change_the_game() -> void:
 		assert_eq(rich_gold[i], roundi(poor_gold[i] * 1.2), "kill %d pays 20%% more" % i)
 	assert_engine_error_count(0)
 	assert_push_error_count(0)
-
-
-func test_r5_no_upgrades_changes_nothing() -> void:
-	for seed_value: int in RECORDED_HASHES:
-		var sim := Simulation.new(seed_value)
-		var hashes: Array = []
-		for i: int in 12_000:
-			sim.step()
-			sim.drain_events()
-			if sim.tick % 1500 == 0:
-				hashes.append(sim.state_hash())
-		var recorded: Array = RECORDED_HASHES[seed_value]
-		assert_eq(hashes, recorded, "seed %d hashes as before" % seed_value)
 
 
 func test_r6_upgrades_are_worth_buying() -> void:

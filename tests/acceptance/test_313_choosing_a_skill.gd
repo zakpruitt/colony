@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 313, choosing a skill: the Hero page's Skills section shows the five skills in a row, a
 ## click gives the hero another, one card tells of the one held, and a last line names what
 ## nobody going down carries.

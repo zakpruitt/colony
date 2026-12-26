@@ -36,7 +36,14 @@ func test_r1_the_tiles_say_how_far_each_thing_is() -> void:
 	var sim: Simulation = main.simulation
 	var fire: int = Content.workshop(KILN).batch_ticks(2)
 	sim.works.restore_workshop(KILN, 2, 1, _half(fire), 0)
-	sim.gathering.restore(10, CLAYPITS, TRIP, _half(Content.trip(TRIP).ticks()), HAUL, false)
+	sim.gathering.restore(
+		hero_of(sim.party, RANGER).id,
+		CLAYPITS,
+		TRIP,
+		_half(Content.trip(TRIP).ticks()),
+		HAUL,
+		false
+	)
 	sim.draughts.restore(&"keen_draught", _half(Content.draught(&"keen_draught").ticks()))
 	var price: int = Content.great_work(BEACON).stage_prices[0]
 	sim.works.restore_material(Content.great_work(BEACON).material, _half(price))
@@ -89,8 +96,8 @@ func test_r3_one_button_collects_and_sends_again() -> void:
 	await _opened_camp(main)
 	var button: UiButton = main.hud.shop.tabs.round_button.button
 	assert_false(button.is_visible_in_tree(), "nothing to collect, no one to send again")
-	sim.gathering.restore(10, CLAYPITS, TRIP, 0, HAUL, true)
-	sim.gathering.restore(11, CLAYPITS, TRIP, 0, HAUL, true)
+	sim.gathering.restore(hero_of(sim.party, RANGER).id, CLAYPITS, TRIP, 0, HAUL, true)
+	sim.gathering.restore(hero_of(sim.party, BARD).id, CLAYPITS, TRIP, 0, HAUL, true)
 	var id: StringName = Content.request_ids()[0]
 	sim.requests.restore(0, id, CLAYPITS, Content.request(id).count, 0)
 	_frame(main, 0)
@@ -110,10 +117,10 @@ func test_r3_one_button_collects_and_sends_again() -> void:
 	_click_on(main, button)
 	await _frames()
 	sim.step()
-	for hero_id: int in [10, 11]:
-		assert_eq(sim.gathering.state_of(hero_id), Gathering.State.OUT)
-		assert_eq(sim.gathering.area_of(hero_id), CLAYPITS)
-		assert_eq(sim.gathering.trip_of(hero_id), TRIP)
+	for hero: Hero in sim.party.bench:
+		assert_eq(sim.gathering.state_of(hero.id), Gathering.State.OUT)
+		assert_eq(sim.gathering.area_of(hero.id), CLAYPITS)
+		assert_eq(sim.gathering.trip_of(hero.id), TRIP)
 	_frame(main, 0)
 	assert_false(button.is_visible_in_tree(), "all sent: nothing left to do")
 
@@ -123,7 +130,14 @@ func test_r4_bars_stand_in_the_camp() -> void:
 	var sim: Simulation = main.simulation
 	var fire: int = Content.workshop(KILN).batch_ticks(2)
 	sim.works.restore_workshop(KILN, 2, 1, _half(fire), 0)
-	sim.gathering.restore(10, CLAYPITS, TRIP, _half(Content.trip(TRIP).ticks()), HAUL, false)
+	sim.gathering.restore(
+		hero_of(sim.party, RANGER).id,
+		CLAYPITS,
+		TRIP,
+		_half(Content.trip(TRIP).ticks()),
+		HAUL,
+		false
+	)
 	var scene: CampScene = await _opened_camp(main)
 	var bars: CampBars = scene.bars
 	assert_true(bars.bars[KILN].is_visible_in_tree())
@@ -183,7 +197,14 @@ func test_r6_every_other_wait_has_a_bar() -> void:
 	var main: Main = _stocked_works()
 	var sim: Simulation = main.simulation
 	sim.draughts.restore(&"keen_draught", _half(Content.draught(&"keen_draught").ticks()))
-	sim.gathering.restore(10, CLAYPITS, TRIP, _half(Content.trip(TRIP).ticks()), HAUL, false)
+	sim.gathering.restore(
+		hero_of(sim.party, RANGER).id,
+		CLAYPITS,
+		TRIP,
+		_half(Content.trip(TRIP).ticks()),
+		HAUL,
+		false
+	)
 	var great: GreatWorkDef = Content.great_work(BEACON)
 	sim.works.restore_material(great.material, _half(great.stage_prices[0]))
 	await _opened_camp(main)
@@ -268,6 +289,6 @@ func test_r8_a_still_frame_costs_nothing() -> void:
 	assert_eq(kiln.draws + scene.bars.bars[KILN].draws, draws, "no bar moved, none drawn")
 	main.ui.windows.close_window(ShopWindow.ID)
 	_frame(main, 0)
-	sim.gathering.restore(10, CLAYPITS, TRIP, 0, HAUL, true)
+	sim.gathering.restore(hero_of(sim.party, RANGER).id, CLAYPITS, TRIP, 0, HAUL, true)
 	_frame(main, 0)
 	assert_eq(strip.worded, worded, "closed: nothing is looked at")

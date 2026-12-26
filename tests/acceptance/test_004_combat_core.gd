@@ -16,33 +16,6 @@ const NEVER: float = 100_000.0
 # --- Helpers -----------------------------------------------------------------
 
 
-func _hero_def(role: HeroClassDef.Role, overrides: Dictionary = {}) -> HeroClassDef:
-	var def := HeroClassDef.new()
-	def.id = &"test_hero"
-	def.display_name = "Test hero"
-	def.role = role
-	def.max_health = 100
-	def.damage = 10
-	def.armor = 0
-	def.attack_interval = 1.0
-	def.windup = 0.3
-	def.attack_range = 1.0
-	def.move_speed = 2.0
-	def.crit_chance = 0.0
-	def.heal_power = 0
-	def.health_per_level = 10
-	def.damage_per_level = 1
-	# Not a starting class, so recruited: spec 112 asks it for an artifact and a price.
-	def.artifact_name = "Test Trinket"
-	def.artifact_chance = 0.1
-	def.recruit_gold = 100
-	def.microskills = [&"lockpicker"]  # every class has one skill (spec 310)
-	def.microskill_levels = [2]
-	for key: String in overrides:
-		def.set(key, overrides[key])
-	return def
-
-
 ## A monster that stands still and never finishes an attack.
 func _dummy(health: int = 10_000, overrides: Dictionary = {}) -> MonsterDef:
 	var values: Dictionary = {
@@ -63,28 +36,6 @@ func _battle(heroes: Array, monsters: Array, seed_value: int = SEED) -> Battle:
 	return Battle.new(
 		_heroes(heroes), _heroes(monsters), SPAN_LEFT, SPAN_RIGHT, true, SimRng.new(seed_value)
 	)
-
-
-## Steps until the battle is over (or max_ticks), collecting every event.
-func _run(battle: Battle, max_ticks: int = Battle.MAX_TICKS + 10) -> Array[SimEvent]:
-	var events: Array[SimEvent] = battle.drain_events()
-	var ticks: int = 0
-	while battle.result() == Battle.Result.ONGOING and ticks < max_ticks:
-		battle.step()
-		events.append_array(battle.drain_events())
-		ticks += 1
-	return events
-
-
-func _ticks_of(events: Array[SimEvent]) -> Array[int]:
-	var ticks: Array[int] = []
-	for e: SimEvent in events:
-		ticks.append(e.tick)
-	return ticks
-
-
-func _describe(e: SimEvent) -> Array:
-	return [SimEvent.Kind.keys()[e.kind], e.tick, e.source_id, e.target_id, e.amount, e.flag]
 
 
 func _shipped_party(fourth: StringName = &"cleric") -> Array[Combatant]:
@@ -163,7 +114,7 @@ func test_r1_shipped_content_is_valid() -> void:
 
 
 func test_r1_validate_reports_each_problem() -> void:
-	assert_eq(_hero_def(HeroClassDef.Role.TANK).validate().size(), 0, "the base hero is valid")
+	assert_eq(make_hero_def(HeroClassDef.Role.TANK).validate().size(), 0, "the base hero is valid")
 	assert_eq(make_monster_def().validate().size(), 0, "the base monster is valid")
 	var common: Array[Dictionary] = [
 		{"id": &""},
@@ -178,7 +129,7 @@ func test_r1_validate_reports_each_problem() -> void:
 		{"crit_chance": 1.1},
 	]
 	for bad: Dictionary in common:
-		var hero: PackedStringArray = _hero_def(HeroClassDef.Role.TANK, bad).validate()
+		var hero: PackedStringArray = make_hero_def(HeroClassDef.Role.TANK, bad).validate()
 		assert_eq(hero.size(), 1, "hero %s gives one problem: %s" % [bad, hero])
 		var monster: PackedStringArray = make_monster_def(bad).validate()
 		assert_eq(monster.size(), 1, "monster %s gives one problem: %s" % [bad, monster])
@@ -190,18 +141,18 @@ func test_r1_validate_reports_each_problem() -> void:
 		var monster: PackedStringArray = make_monster_def(bad).validate()
 		assert_eq(monster.size(), 1, "monster %s gives one problem: %s" % [bad, monster])
 	var healer_without_heal: PackedStringArray = (
-		_hero_def(HeroClassDef.Role.HEALER, {"heal_power": 0}).validate()
+		make_hero_def(HeroClassDef.Role.HEALER, {"heal_power": 0}).validate()
 	)
 	assert_eq(
 		healer_without_heal.size(), 1, "a healer with heal power below 1: %s" % healer_without_heal
 	)
 	assert_eq(
-		_hero_def(HeroClassDef.Role.HEALER, {"heal_power": 1}).validate().size(),
+		make_hero_def(HeroClassDef.Role.HEALER, {"heal_power": 1}).validate().size(),
 		0,
 		"heal power 1 is fine"
 	)
 	assert_eq(
-		_hero_def(HeroClassDef.Role.TANK, {"heal_power": 0}).validate().size(),
+		make_hero_def(HeroClassDef.Role.TANK, {"heal_power": 0}).validate().size(),
 		0,
 		"only a healer needs heal power"
 	)
@@ -215,7 +166,7 @@ func test_r1_validate_reports_each_problem() -> void:
 
 
 func test_r2_combatants_scale_with_level_and_depth() -> void:
-	var hero_def := _hero_def(
+	var hero_def := make_hero_def(
 		HeroClassDef.Role.MELEE,
 		{
 			"id": &"brawler",
@@ -268,10 +219,10 @@ func test_r2_combatants_scale_with_level_and_depth() -> void:
 
 func test_r3_line_up() -> void:
 	for from_left: bool in [true, false]:
-		var healer := Combatant.from_hero(_hero_def(HeroClassDef.Role.HEALER), 1, 1)
-		var ranged := Combatant.from_hero(_hero_def(HeroClassDef.Role.RANGED), 1, 2)
-		var tank := Combatant.from_hero(_hero_def(HeroClassDef.Role.TANK), 1, 3)
-		var melee := Combatant.from_hero(_hero_def(HeroClassDef.Role.MELEE), 1, 4)
+		var healer := Combatant.from_hero(make_hero_def(HeroClassDef.Role.HEALER), 1, 1)
+		var ranged := Combatant.from_hero(make_hero_def(HeroClassDef.Role.RANGED), 1, 2)
+		var tank := Combatant.from_hero(make_hero_def(HeroClassDef.Role.TANK), 1, 3)
+		var melee := Combatant.from_hero(make_hero_def(HeroClassDef.Role.MELEE), 1, 4)
 		var monsters: Array[Combatant] = []
 		for i: int in 3:
 			monsters.append(Combatant.from_monster(make_monster_def(), 1, 10 + i))
@@ -311,7 +262,7 @@ func test_r3_line_up() -> void:
 
 
 func test_r4_targets_nearest_enemy_and_healer_prefers_hurt_ally() -> void:
-	var fighter := Combatant.from_hero(_hero_def(HeroClassDef.Role.MELEE), 1, 1)
+	var fighter := Combatant.from_hero(make_hero_def(HeroClassDef.Role.MELEE), 1, 1)
 	var far := Combatant.from_monster(_dummy(), 1, 10)
 	var near := Combatant.from_monster(_dummy(), 1, 11)
 	var battle := _battle([fighter], [far, near])
@@ -326,9 +277,9 @@ func test_r4_targets_nearest_enemy_and_healer_prefers_hurt_ally() -> void:
 	battle.step()
 	assert_eq(fighter.target_id, far.id, "the choice follows whoever is nearest now")
 
-	var tank := Combatant.from_hero(_hero_def(HeroClassDef.Role.TANK), 1, 1)
+	var tank := Combatant.from_hero(make_hero_def(HeroClassDef.Role.TANK), 1, 1)
 	var cleric := Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.HEALER, {"heal_power": 10, "attack_range": 50.0}), 1, 2
+		make_hero_def(HeroClassDef.Role.HEALER, {"heal_power": 10, "attack_range": 50.0}), 1, 2
 	)
 	var enemy := Combatant.from_monster(_dummy(), 1, 10)
 	battle = _battle([tank, cleric], [enemy])
@@ -336,9 +287,9 @@ func test_r4_targets_nearest_enemy_and_healer_prefers_hurt_ally() -> void:
 	battle.step()
 	assert_eq(cleric.target_id, tank.id, "the healer targets an ally at 50%")
 
-	tank = Combatant.from_hero(_hero_def(HeroClassDef.Role.TANK), 1, 1)
+	tank = Combatant.from_hero(make_hero_def(HeroClassDef.Role.TANK), 1, 1)
 	cleric = Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.HEALER, {"heal_power": 10, "attack_range": 50.0}), 1, 2
+		make_hero_def(HeroClassDef.Role.HEALER, {"heal_power": 10, "attack_range": 50.0}), 1, 2
 	)
 	enemy = Combatant.from_monster(_dummy(), 1, 10)
 	battle = _battle([tank, cleric], [enemy])
@@ -347,9 +298,9 @@ func test_r4_targets_nearest_enemy_and_healer_prefers_hurt_ally() -> void:
 	battle.step()
 	assert_eq(cleric.target_id, enemy.id, "all allies above 80%: the healer attacks the enemy")
 
-	tank = Combatant.from_hero(_hero_def(HeroClassDef.Role.TANK), 1, 1)
+	tank = Combatant.from_hero(make_hero_def(HeroClassDef.Role.TANK), 1, 1)
 	cleric = Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.HEALER, {"heal_power": 10, "attack_range": 50.0}), 1, 2
+		make_hero_def(HeroClassDef.Role.HEALER, {"heal_power": 10, "attack_range": 50.0}), 1, 2
 	)
 	enemy = Combatant.from_monster(_dummy(), 1, 10)
 	battle = _battle([tank, cleric], [enemy])
@@ -365,7 +316,7 @@ func test_r4_targets_nearest_enemy_and_healer_prefers_hurt_ally() -> void:
 func test_r5_walks_into_range_then_stops() -> void:
 	# Range 1.0, 2 tiles per second: 0.2 tiles per tick.
 	var walker := Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.MELEE, {"attack_range": 1.0, "move_speed": 2.0}), 1, 1
+		make_hero_def(HeroClassDef.Role.MELEE, {"attack_range": 1.0, "move_speed": 2.0}), 1, 1
 	)
 	var archer := Combatant.from_monster(
 		_dummy(10_000, {"attack_range": 30.0, "move_speed": 3.0}), 1, 10
@@ -390,13 +341,13 @@ func test_r5_walks_into_range_then_stops() -> void:
 func test_r6_attack_rhythm() -> void:
 	# windup 0.3 s = 3 ticks, attack_interval 0.5 s = 5 ticks.
 	var hero := Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.MELEE, {"windup": 0.3, "attack_interval": 0.5}), 1, 1
+		make_hero_def(HeroClassDef.Role.MELEE, {"windup": 0.3, "attack_interval": 0.5}), 1, 1
 	)
 	var target := Combatant.from_monster(_dummy(), 1, 10)
 	var battle := _battle([hero], [target])
 	hero.x = 5.0
 	target.x = 6.0
-	var events: Array[SimEvent] = _run(battle, 30)
+	var events: Array[SimEvent] = run_battle(battle, 30)
 	assert_eq(
 		_ticks_of(_of_kind(events, SimEvent.Kind.ATTACK_STARTED, hero.id)),
 		[1, 9, 17, 25] as Array[int],
@@ -410,10 +361,10 @@ func test_r6_attack_rhythm() -> void:
 
 	# A slow hero winds up for 1 s on a weak monster; a quick ally kills it first.
 	var slow := Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.RANGED, {"windup": 1.0, "attack_range": 100.0}), 1, 1
+		make_hero_def(HeroClassDef.Role.RANGED, {"windup": 1.0, "attack_range": 100.0}), 1, 1
 	)
 	var quick := Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.MELEE, {"windup": 0.1, "damage": 1000}), 1, 2
+		make_hero_def(HeroClassDef.Role.MELEE, {"windup": 0.1, "damage": 1000}), 1, 2
 	)
 	var weak := Combatant.from_monster(_dummy(1), 1, 10)
 	var other := Combatant.from_monster(_dummy(), 1, 11)
@@ -422,7 +373,7 @@ func test_r6_attack_rhythm() -> void:
 	quick.x = 7.0
 	weak.x = 8.0
 	other.x = 15.0
-	events = _run(battle, 20)
+	events = run_battle(battle, 20)
 	assert_false(weak.is_alive(), "the quick hero killed the weak monster")
 	var slow_starts: Array[SimEvent] = _of_kind(events, SimEvent.Kind.ATTACK_STARTED, slow.id)
 	assert_gte(slow_starts.size(), 2, "the slow hero started again")
@@ -438,7 +389,7 @@ func test_r6_attack_rhythm() -> void:
 			and e.kind != SimEvent.Kind.ATTACK_STARTED
 		):
 			fail_test(
-				"the slow hero's strike on the dead monster should be lost: %s" % [_describe(e)]
+				"the slow hero's strike on the dead monster should be lost: %s" % event_line(e)
 			)
 
 
@@ -448,25 +399,27 @@ func test_r6_attack_rhythm() -> void:
 func test_r7_melee_lands_at_once_projectiles_fly() -> void:
 	# Melee at exactly MELEE_REACH: windup 0.2 s = 2 ticks, hit on the strike tick, no projectile.
 	var knight := Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.TANK, {"windup": 0.2, "attack_range": Battle.MELEE_REACH}), 1, 1
+		make_hero_def(HeroClassDef.Role.TANK, {"windup": 0.2, "attack_range": Battle.MELEE_REACH}),
+		1,
+		1
 	)
 	var dummy := Combatant.from_monster(_dummy(), 1, 10)
 	var battle := _battle([knight], [dummy])
 	knight.x = 5.0
 	dummy.x = 6.5
-	var events: Array[SimEvent] = _run(battle, 3)
+	var events: Array[SimEvent] = run_battle(battle, 3)
 	assert_eq(_ticks_of(_of_kind(events, SimEvent.Kind.HIT, knight.id)), [3] as Array[int])
 	assert_eq(_of_kind(events, SimEvent.Kind.PROJECTILE_LAUNCHED, knight.id).size(), 0)
 
 	# Ranged: distance 6 at 12 tiles per second is 0.5 s = 5 ticks of flight.
 	var mage := Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.RANGED, {"windup": 0.2, "attack_range": 6.0}), 1, 1
+		make_hero_def(HeroClassDef.Role.RANGED, {"windup": 0.2, "attack_range": 6.0}), 1, 1
 	)
 	dummy = Combatant.from_monster(_dummy(), 1, 10)
 	battle = _battle([mage], [dummy])
 	mage.x = 2.0
 	dummy.x = 8.0
-	events = _run(battle, 9)
+	events = run_battle(battle, 9)
 	var launches: Array[SimEvent] = _of_kind(events, SimEvent.Kind.PROJECTILE_LAUNCHED, mage.id)
 	assert_eq(_ticks_of(launches), [3] as Array[int], "launched on the strike tick")
 	if launches.size() == 1:
@@ -481,13 +434,13 @@ func test_r7_melee_lands_at_once_projectiles_fly() -> void:
 
 	# A heal in flight lands although the healer is killed meanwhile.
 	var healer := Combatant.from_hero(
-		_hero_def(
+		make_hero_def(
 			HeroClassDef.Role.HEALER, {"windup": 0.1, "attack_range": 10.0, "heal_power": 10}
 		),
 		1,
 		1
 	)
-	var tank := Combatant.from_hero(_hero_def(HeroClassDef.Role.TANK, {"damage": 1}), 1, 2)
+	var tank := Combatant.from_hero(make_hero_def(HeroClassDef.Role.TANK, {"damage": 1}), 1, 2)
 	var killer := Combatant.from_monster(
 		make_monster_def(
 			{
@@ -506,7 +459,7 @@ func test_r7_melee_lands_at_once_projectiles_fly() -> void:
 	tank.x = 9.0
 	killer.x = 2.0
 	tank.health = tank.max_health / 2
-	events = _run(battle, 10)
+	events = run_battle(battle, 10)
 	assert_false(healer.is_alive(), "the healer was killed at tick 4")
 	var heal_launch: Array[SimEvent] = _of_kind(
 		events, SimEvent.Kind.PROJECTILE_LAUNCHED, healer.id
@@ -523,10 +476,10 @@ func test_r7_melee_lands_at_once_projectiles_fly() -> void:
 
 	# A projectile whose target died first does nothing.
 	var archer := Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.RANGED, {"windup": 0.1, "attack_range": 6.0}), 1, 1
+		make_hero_def(HeroClassDef.Role.RANGED, {"windup": 0.1, "attack_range": 6.0}), 1, 1
 	)
 	var slayer := Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.MELEE, {"windup": 0.2, "damage": 1000}), 1, 2
+		make_hero_def(HeroClassDef.Role.MELEE, {"windup": 0.2, "damage": 1000}), 1, 2
 	)
 	var victim := Combatant.from_monster(_dummy(50), 1, 10)
 	var bystander := Combatant.from_monster(_dummy(), 1, 11)
@@ -535,7 +488,7 @@ func test_r7_melee_lands_at_once_projectiles_fly() -> void:
 	slayer.x = 7.0
 	victim.x = 8.0
 	bystander.x = 16.0
-	events = _run(battle, 10)
+	events = run_battle(battle, 10)
 	assert_eq(
 		_ticks_of(_of_kind(events, SimEvent.Kind.DIED)),
 		[3] as Array[int],
@@ -548,7 +501,7 @@ func test_r7_melee_lands_at_once_projectiles_fly() -> void:
 		assert_eq(shots[0].tick, 2)
 	for e: SimEvent in events:
 		if e.target_id == victim.id and e.tick > 3:
-			fail_test("nothing happens to the dead victim: %s" % [_describe(e)])
+			fail_test("nothing happens to the dead victim: %s" % event_line(e))
 	assert_eq(victim.health, 0, "health never goes below 0")
 
 
@@ -560,7 +513,7 @@ func test_r8_damage_and_healing_rules() -> void:
 	var crits: int = 0
 	for seed_value: int in range(1, 41):
 		var striker := Combatant.from_hero(
-			_hero_def(
+			make_hero_def(
 				HeroClassDef.Role.MELEE,
 				{"damage": 20, "crit_chance": 0.5, "windup": 0.1, "attack_interval": 0.1}
 			),
@@ -572,7 +525,7 @@ func test_r8_damage_and_healing_rules() -> void:
 		striker.x = 5.0
 		armoured.x = 6.0
 		var before: int = armoured.health
-		var events: Array[SimEvent] = _run(fight, 100)
+		var events: Array[SimEvent] = run_battle(fight, 100)
 		var dealt: int = 0
 		for hit: SimEvent in _of_kind(events, SimEvent.Kind.HIT, striker.id):
 			dealt += hit.amount
@@ -590,13 +543,15 @@ func test_r8_damage_and_healing_rules() -> void:
 
 	# Armour above the damage still leaves 1.
 	var feeble := Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.MELEE, {"damage": 2, "windup": 0.1}), 1, 1
+		make_hero_def(HeroClassDef.Role.MELEE, {"damage": 2, "windup": 0.1}), 1, 1
 	)
 	var wall := Combatant.from_monster(_dummy(10_000, {"armor": 10}), 1, 10)
 	var battle := _battle([feeble], [wall])
 	feeble.x = 5.0
 	wall.x = 6.0
-	var feeble_hits: Array[SimEvent] = _of_kind(_run(battle, 100), SimEvent.Kind.HIT, feeble.id)
+	var feeble_hits: Array[SimEvent] = _of_kind(
+		run_battle(battle, 100), SimEvent.Kind.HIT, feeble.id
+	)
 	assert_gt(feeble_hits.size(), 5)
 	for hit: SimEvent in feeble_hits:
 		assert_eq(hit.amount, 1, "damage is never below 1")
@@ -629,7 +584,7 @@ func _patient_of_heals(
 	seed_value: int, max_health: int, health: int, power: int
 ) -> Array[SimEvent]:
 	var healer := Combatant.from_hero(
-		_hero_def(
+		make_hero_def(
 			HeroClassDef.Role.HEALER,
 			{"heal_power": power, "windup": 0.1, "attack_interval": 0.1, "attack_range": 10.0}
 		),
@@ -637,7 +592,9 @@ func _patient_of_heals(
 		1
 	)
 	var patient := Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.TANK, {"max_health": max_health, "health_per_level": 0}), 1, 2
+		make_hero_def(HeroClassDef.Role.TANK, {"max_health": max_health, "health_per_level": 0}),
+		1,
+		2
 	)
 	var idle := Combatant.from_monster(_dummy(), 1, 10)
 	var battle := _battle([healer, patient], [idle], seed_value)
@@ -671,7 +628,7 @@ func test_r9_death_and_result() -> void:
 		var range_tiles: float = 6.0 if role == HeroClassDef.Role.RANGED else 1.0
 		heroes.append(
 			Combatant.from_hero(
-				_hero_def(role, {"attack_range": range_tiles, "damage": 15}), 1, i + 1
+				make_hero_def(role, {"attack_range": range_tiles, "damage": 15}), 1, i + 1
 			)
 		)
 	var monsters: Array[Combatant] = []
@@ -690,9 +647,9 @@ func test_r9_death_and_result() -> void:
 				or e.kind == SimEvent.Kind.PROJECTILE_LAUNCHED
 			)
 			if acting and dead.has(e.source_id):
-				fail_test("the dead never act: %s" % [_describe(e)])
+				fail_test("the dead never act: %s" % event_line(e))
 			if e.kind != SimEvent.Kind.DIED and dead.has(e.target_id):
-				fail_test("the dead are never targeted: %s" % [_describe(e)])
+				fail_test("the dead are never targeted: %s" % event_line(e))
 			if e.kind == SimEvent.Kind.DIED:
 				assert_false(dead.has(e.source_id), "a combatant dies once")
 				var c: Combatant = battle.combatant(e.source_id)
@@ -713,16 +670,20 @@ func test_r9_death_and_result() -> void:
 	assert_eq(dead.size(), 5, "every monster died, no hero did")
 
 	# The other way round.
-	var lone := Combatant.from_hero(_hero_def(HeroClassDef.Role.MELEE, {"max_health": 20}), 1, 1)
+	var lone := Combatant.from_hero(
+		make_hero_def(HeroClassDef.Role.MELEE, {"max_health": 20}), 1, 1
+	)
 	var brute := Combatant.from_monster(make_monster_def({"max_health": 1000, "damage": 15}), 1, 10)
 	battle = _battle([lone], [brute])
-	_run(battle)
+	run_battle(battle)
 	assert_eq(battle.result(), Battle.Result.MONSTERS_WON)
 	assert_false(lone.is_alive())
 	assert_lt(battle.tick, Battle.MAX_TICKS)
 
 	# Nobody can reach anybody: a stalemate ends at MAX_TICKS as a monster win.
-	var stuck := Combatant.from_hero(_hero_def(HeroClassDef.Role.MELEE, {"move_speed": 0.0}), 1, 1)
+	var stuck := Combatant.from_hero(
+		make_hero_def(HeroClassDef.Role.MELEE, {"move_speed": 0.0}), 1, 1
+	)
 	var rooted := Combatant.from_monster(make_monster_def({"move_speed": 0.0}), 1, 10)
 	battle = _battle([stuck], [rooted])
 	for i: int in Battle.MAX_TICKS - 1:
@@ -741,7 +702,9 @@ func test_r9_death_and_result() -> void:
 func test_r10_events_tell_the_whole_story() -> void:
 	# Damage 1 rolls to exactly 1, so every amount is known.
 	var hero := Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.MELEE, {"damage": 1, "windup": 0.1, "attack_interval": 0.2}),
+		make_hero_def(
+			HeroClassDef.Role.MELEE, {"damage": 1, "windup": 0.1, "attack_interval": 0.2}
+		),
 		1,
 		1
 	)
@@ -774,22 +737,19 @@ func test_r10_events_tell_the_whole_story() -> void:
 	var h: int = hero.id
 	var m: int = spitter.id
 	# ATTACK_STARTED carries the wind-up in ticks: 1 for the hero, 2 for the spitter.
-	var expected: Array = [
-		["ATTACK_STARTED", 1, h, m, 1, false],
-		["ATTACK_STARTED", 1, m, h, 2, false],
-		["HIT", 2, h, m, 1, false],
-		["PROJECTILE_LAUNCHED", 3, m, h, 1, false],
-		["HIT", 4, m, h, 1, false],
-		["ATTACK_STARTED", 4, h, m, 1, false],
-		["HIT", 5, h, m, 1, false],
-		["ATTACK_STARTED", 7, h, m, 1, false],
-		["HIT", 8, h, m, 1, false],
-		["DIED", 8, m, -1, 0, false],
+	var expected: Array[String] = [
+		"ATTACK_STARTED 1 %d %d 1 false" % [h, m],
+		"ATTACK_STARTED 1 %d %d 2 false" % [m, h],
+		"HIT 2 %d %d 1 false" % [h, m],
+		"PROJECTILE_LAUNCHED 3 %d %d 1 false" % [m, h],
+		"HIT 4 %d %d 1 false" % [m, h],
+		"ATTACK_STARTED 4 %d %d 1 false" % [h, m],
+		"HIT 5 %d %d 1 false" % [h, m],
+		"ATTACK_STARTED 7 %d %d 1 false" % [h, m],
+		"HIT 8 %d %d 1 false" % [h, m],
+		"DIED 8 %d -1 0 false" % m,
 	]
-	var actual: Array = []
-	for e: SimEvent in events:
-		actual.append(_describe(e))
-	assert_eq_deep(actual, expected)
+	assert_eq(event_lines(events), expected)
 	assert_eq(battle.result(), Battle.Result.HEROES_WON)
 	assert_eq(battle.tick, 8)
 	assert_eq(hero.health, hero.max_health - 1)
@@ -798,7 +758,7 @@ func test_r10_events_tell_the_whole_story() -> void:
 # --- R11 -----------------------------------------------------------------------
 
 
-func _fight_story(seed_value: int) -> Array:
+func _fight_story(seed_value: int) -> Array[String]:
 	var battle := Battle.new(
 		_shipped_party(),
 		_shipped_monsters([[&"skeleton", 2, 2], [&"cave_bat", 2, 1], [&"spider", 1, 3]]),
@@ -807,20 +767,16 @@ func _fight_story(seed_value: int) -> Array:
 		true,
 		SimRng.new(seed_value)
 	)
-	var story: Array = []
-	for e: SimEvent in _run(battle):
-		story.append(_describe(e))
-	story.append(battle.result())
+	var story: Array[String] = event_lines(run_battle(battle))
+	story.append("result %d" % battle.result())
 	return story
 
 
 func test_r11_same_seed_same_fight() -> void:
-	var first: Array = _fight_story(SEED)
-	var second: Array = _fight_story(SEED)
+	var first: Array[String] = _fight_story(SEED)
 	assert_gt(first.size(), 20, "a real fight with many events")
-	assert_eq_deep(second, first)
-	var other: Array = _fight_story(SEED + 1)
-	assert_ne(str(other), str(first), "a different seed gives a different fight")
+	assert_eq(_fight_story(SEED), first)
+	assert_ne(_fight_story(SEED + 1), first, "a different seed gives a different fight")
 
 
 # --- R12 -----------------------------------------------------------------------

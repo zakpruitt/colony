@@ -1,13 +1,14 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/051-talent-trees-and-paragon/spec.md, one per requirement, on the
 ## starters' four abilities and their augments since spec 139 ([AbilityTree]: a point a level to
-## level 24, paragon after). R11 (talents worth having) is test_139's R4. Spec 029's tests of gold
-## training were removed with it; the tests of the hero sheet, goals, defeat note and help that
-## named training were amended to spend paragon points. R1 to R4 (the trees' shape, points and
+## level 24, paragon after). R11 (talents worth having) is test_380_every_class's. Spec 029's tests
+## of gold training were removed with it; the tests of the hero sheet, goals, defeat note and help
+## that named training were amended to spend paragon points. R1 to R4 (the trees' shape, points and
 ## the rules for taking a node) are test_124's and test_126's for four abilities.
 
 const SEED: int = 51
 const CLASSES: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
+
 # --- Helpers -------------------------------------------------------------------
 
 
@@ -30,13 +31,6 @@ func _ids(abilities: Array[AbilityDef]) -> Array[StringName]:
 	for ability: AbilityDef in abilities:
 		ids.append(ability.id)
 	return ids
-
-
-## Asks [param sim] to take [param node] for [param hero] and steps once; returns the events.
-func _take(sim: Simulation, hero: Hero, node: StringName) -> Array[SimEvent]:
-	sim.training.take_talent(hero.id, node)
-	sim.step()
-	return sim.drain_events()
 
 
 ## A save of a fresh party, heroes at [param levels] with nothing spent, the party holding
@@ -91,18 +85,13 @@ func test_r5_abilities_take_effect() -> void:
 		var bare: Combatant = Combatant.from_hero(hero.def(), hero.level, hero.id)
 		bare.abilities.append_array(AbilityTree.loadout(hero.def(), [] as Array[StringName]))
 		plain.append(bare)
-	var lines: Array[PackedStringArray] = []
+	var lines: Array[Array] = []
 	for side: Array[Combatant] in [made, plain]:
 		var monsters: Array[Combatant] = []
 		for i: int in 3:
 			monsters.append(Combatant.from_monster(Content.monster(&"goblin"), 6, 100 + i))
 		var fight := Battle.new(side, monsters, 0.0, 12.0, true, SimRng.new(SEED))
-		var text := PackedStringArray()
-		while fight.result() == Battle.Result.ONGOING and fight.tick < 2000:
-			fight.step()
-			for e: SimEvent in fight.drain_events():
-				text.append("%d %d %d %d %d" % [e.kind, e.tick, e.source_id, e.target_id, e.amount])
-		lines.append(text)
+		lines.append(event_lines(run_battle(fight, 2000)))
 	assert_gt(lines[0].size(), 10, "a real fight")
 	assert_eq(lines[0], lines[1], "event for event")
 
@@ -345,7 +334,13 @@ func test_r7_fresh_start() -> void:
 	assert_eq(opened.size(), 3 + 3, "the three abilities and three of the first's augments")
 	for node: StringName in opened:
 		assert_true(knight.can_take(node), "%s open again" % node)
-	_take(sim, knight, &"skyfall")
+	assert_eq(knight.combatant().abilities.size(), 1, "it fights with its first ability")
+	# With no node taken: refused, and free.
+	gold = sim.party.gold
+	sim.training.reset_talents(knight.id)
+	assert_false(_kinds_of(run_ticks(sim, 1)).has(SimEvent.Kind.TALENTS_RESET), "no node: no")
+	assert_eq(sim.party.gold, gold, "and no gold taken")
+	take_talent(sim, knight, &"skyfall")
 	assert_true(knight.can_take(&"skyfall.crater"), "and each taken anew")
 
 

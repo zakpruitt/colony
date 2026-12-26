@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Spec 155: a wind-up's glow and a hit's flash keep a Deepglow figure dark, as a status's tint
 ## does (spec 152). The glow is the figure's own colour, its lit pixels take the glow and the
 ## flash as ever, and its dark ones keep their brightness under the glow and grey under the flash.
@@ -9,7 +9,6 @@ extends "res://tests/support/hud_fixture.gd"
 ## [method _check_shader] finds in its source) to the pixels its parts draw.
 
 const SEED: int = 1
-const FRAME: float = 1.0 / 60.0
 const KNIGHT: int = 1
 const MAGE: int = 3
 const AREA: StringName = &"mossy_hollow"
@@ -37,7 +36,6 @@ const FLASH_FRAMES: int = 5
 const DEV_LOOKS: int = 593
 ## R5: the frames of that fight, a tick each sixth.
 const FIGHT_FRAMES: int = 3600
-const FRAMES_PER_TICK: int = roundi(60.0 / GamePace.TICKS_A_SECOND)
 
 
 func before_each() -> void:
@@ -73,7 +71,7 @@ func _burn(id: int) -> void:
 	var burn := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, _sim.tick, MAGE, id, 30, false)
 	burn.status = AbilityEffect.Status.BURNING
 	_world.sim_event.emit(burn)
-	_fx.advance(FRAME)
+	_fx.advance(STEP)
 
 
 ## A number [param look] holds, 0 for one never set (an extra's flash).
@@ -127,22 +125,6 @@ static func _shaded(colour: Color, look: ShaderMaterial) -> Color:
 
 static func _move(from: Color, to: Color) -> float:
 	return maxf(absf(to.r - from.r), maxf(absf(to.g - from.g), absf(to.b - from.b)))
-
-
-## Every opaque pixel [param sprite]'s parts draw, as its sheet has it.
-static func _sheet_pixels(sprite: CharacterSprite) -> Array[Color]:
-	var found: Array[Color] = []
-	for part: Sprite2D in SpriteBounds.parts_of(sprite):
-		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if atlas == null:
-			continue
-		var image: Image = SpriteBounds.image_of(atlas.atlas).get_region(Rect2i(atlas.region))
-		for y: int in image.get_height():
-			for x: int in image.get_width():
-				var colour: Color = image.get_pixel(x, y)
-				if colour.a >= 0.5:
-					found.append(Color(colour, 1.0))
-	return found
 
 
 func _check_shader() -> void:
@@ -203,7 +185,7 @@ func test_r1_a_wind_up_glows_in_its_own_colour() -> void:
 		var most: float = 0.0
 		var others: int = 0
 		for frame: int in 20:
-			_fx.advance(FRAME)
+			_fx.advance(STEP)
 			least = minf(least, _number(look, "glow"))
 			most = maxf(most, _number(look, "glow"))
 			others += 0 if _colour_of(look, "glow_color") == row[1] else 1
@@ -236,7 +218,7 @@ func test_r2_the_glow_keeps_a_figure_dark() -> void:
 		var lit: int = 0
 		var off: int = 0
 		var far: float = 0.0
-		for colour: Color in _sheet_pixels(sprite):
+		for colour: Color in Pictures.pixels(sprite):
 			var shown: Color = _shaded(colour, look)
 			if _brightest(colour) > ACTOR_LIT or not dark:
 				lit += 1
@@ -267,8 +249,8 @@ static func _rim_pixels(sprite: CharacterSprite) -> Array[Color]:
 		var drawn: AtlasTexture = sprite._sheet.part(StringName(part.name)) as AtlasTexture
 		if rimmed == null or drawn == null or rimmed.atlas == drawn.atlas:
 			continue
-		var image: Image = SpriteBounds.image_of(rimmed.atlas).get_region(Rect2i(rimmed.region))
-		var sheet: Image = SpriteBounds.image_of(drawn.atlas).get_region(Rect2i(drawn.region))
+		var image: Image = Pictures.shown(rimmed)
+		var sheet: Image = Pictures.shown(drawn)
 		for y: int in image.get_height():
 			for x: int in image.get_width():
 				var colour: Color = image.get_pixel(x, y)
@@ -283,7 +265,7 @@ func _check_rim_and_mid(sprite: CharacterSprite, look: ShaderMaterial) -> void:
 	var rims: Array[Color] = _rim_pixels(sprite)
 	var mid: Color = Deepglow.colour(&"mid")
 	var mids: Array[Color] = []
-	for colour: Color in _sheet_pixels(sprite):
+	for colour: Color in Pictures.pixels(sprite):
 		if colour.to_html(false) == mid.to_html(false):
 			mids.append(colour)
 	assert_gt(rims.size(), 0, "the Knight has rim pixels")
@@ -306,7 +288,7 @@ func test_r3_a_flash_keeps_a_figure_dark() -> void:
 	var whites: int = 0
 	var fills: int = 0
 	var off: int = 0
-	for colour: Color in _sheet_pixels(sprite):
+	for colour: Color in Pictures.pixels(sprite):
 		var shown: Color = _shaded(colour, look)
 		if _brightest(colour) > ACTOR_LIT:
 			whites += 1
@@ -322,7 +304,7 @@ func test_r3_a_flash_keeps_a_figure_dark() -> void:
 	_check_rim_and_mid(sprite, look)
 	var frames: int = 0
 	while _number(look, "flash") == 1.0 and frames < 60:
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
 		frames += 1
 	assert_eq(frames, FLASH_FRAMES, "the Knight's flash ends when it does on dev")
 	assert_eq(_number(look, "flash"), 0.0, "the Knight: and is gone")
@@ -379,8 +361,8 @@ func test_r4_ribbon_and_extras_follow() -> void:
 func _fight_looks() -> int:
 	var seen: Dictionary[int, int] = {}
 	for frame: int in FIGHT_FRAMES:
-		_frame(1 if frame % FRAMES_PER_TICK == 0 else 0, FRAME)
-		_fx.advance(FRAME)
+		_frame(1 if frame % FRAMES_PER_TICK == 0 else 0, STEP)
+		_fx.advance(STEP)
 		var ids: Array[int] = [1, 2, 3, 4]
 		ids.append_array(_world.cast.monsters.keys())
 		for id: int in ids:

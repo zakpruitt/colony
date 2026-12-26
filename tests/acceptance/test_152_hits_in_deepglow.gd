@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Spec 152: what a hit does in Deepglow. A status keeps a dark figure dark, a hit's sparks and a
 ## heal's sparkles are the striker's colours, a heavy blow does not cover an ability a class's
 ## drawer draws, and a Deepglow monster bursts in its own colours and the area's.
@@ -10,7 +10,6 @@ extends "res://tests/support/hud_fixture.gd"
 ## every pixel the figure's parts draw.
 
 const SEED: int = 1
-const FRAME: float = 1.0 / 60.0
 const KNIGHT: int = 1
 const ROGUE: int = 2
 const MAGE: int = 3
@@ -27,11 +26,8 @@ const BURN_SHARE: float = 0.4
 ## R6: the combat and ability particles the seeded fight of [method _fight_particles] made on
 ## dev before this spec.
 const DEV_PARTICLES: int = 1429
-## R6: the frames of that fight, a tick each sixth.
+## R6: the frames of that fight, each a [constant GAME_STEP], as it was when they were counted.
 const FIGHT_FRAMES: int = 3600
-## Frames of game time to a tick: the fight is counted as it was recorded, a sixtieth of a second
-## of game time a frame, whatever the pace.
-const FRAMES_PER_TICK: int = 6
 
 
 func before_each() -> void:
@@ -55,21 +51,6 @@ func _tell_event(
 	event.ability_id = ability
 	_world.sim_event.emit(event)
 	return event
-
-
-func _step_effects(seconds: float) -> void:
-	var left: float = seconds
-	while left > 0.0:
-		_fx.advance(minf(FRAME, left))
-		left -= FRAME
-
-
-func _particles(kind: StringName) -> Array[FxParticle]:
-	var found: Array[FxParticle] = []
-	for particle: FxParticle in _fx.particles():
-		if particle.kind == kind:
-			found.append(particle)
-	return found
 
 
 func _heavies() -> Array[FxParticle]:
@@ -162,7 +143,7 @@ func _burning(id: int) -> ShaderMaterial:
 	var burn := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, _sim.tick, MAGE, id, 30, false)
 	burn.status = AbilityEffect.Status.BURNING
 	_world.sim_event.emit(burn)
-	_step_effects(FRAME)
+	_play_effects(STEP)
 	return rig_of(_world.character(id)).material as ShaderMaterial
 
 
@@ -183,35 +164,25 @@ func _check_burn(sprite: CharacterSprite, look: ShaderMaterial, dark: bool, labe
 	var far: float = 0.0
 	var off: int = 0
 	var darks: int = 0
-	for part: Sprite2D in SpriteBounds.parts_of(sprite):
-		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if atlas == null:
+	for colour: Color in Pictures.pixels(sprite):
+		var shown: Color = _tinted(colour, tint, share, dark)
+		var washed: Color = colour.lerp(BURN, BURN_SHARE)
+		if maxf(colour.r, maxf(colour.g, colour.b)) > ACTOR_LIT:
+			lit += 1
+			if not shown.is_equal_approx(Color(washed, 1.0)):
+				off += 1
 			continue
-		var image: Image = SpriteBounds.image_of(atlas.atlas).get_region(Rect2i(atlas.region))
-		for y: int in image.get_height():
-			for x: int in image.get_width():
-				var colour: Color = image.get_pixel(x, y)
-				if colour.a < 0.5:
-					continue
-				var shown: Color = _tinted(colour, tint, share, dark)
-				var washed: Color = colour.lerp(BURN, BURN_SHARE)
-				if maxf(colour.r, maxf(colour.g, colour.b)) > ACTOR_LIT:
-					lit += 1
-					if not shown.is_equal_approx(Color(washed, 1.0)):
-						off += 1
-					continue
-				darks += 1
-				var move: float = maxf(
-					absf(shown.r - colour.r),
-					maxf(absf(shown.g - colour.g), absf(shown.b - colour.b))
-				)
-				if not dark:
-					far = maxf(far, move)
-					if not shown.is_equal_approx(Color(washed, 1.0)):
-						off += 1
-				elif colour.to_html(false) == fill.to_html(false):
-					fills += 1
-					far = maxf(far, move)
+		darks += 1
+		var move: float = maxf(
+			absf(shown.r - colour.r), maxf(absf(shown.g - colour.g), absf(shown.b - colour.b))
+		)
+		if not dark:
+			far = maxf(far, move)
+			if not shown.is_equal_approx(Color(washed, 1.0)):
+				off += 1
+		elif colour.to_html(false) == fill.to_html(false):
+			fills += 1
+			far = maxf(far, move)
 	assert_true(fills > 0 or not dark, "%s has fill pixels" % label)
 	assert_gt(darks, 0, "%s has dark pixels" % label)
 	assert_gt(lit, 0, "%s has lit pixels" % label)
@@ -233,7 +204,7 @@ func _fight_particles() -> Vector2i:
 				deaths[0] += 1
 	)
 	for frame: int in FIGHT_FRAMES:
-		_frame(1 if frame % FRAMES_PER_TICK == 0 else 0, GAME_STEP)
+		_frame(1 if frame % GAME_STEPS_PER_TICK == 0 else 0, GAME_STEP)
 		_fx.advance(GAME_STEP)
 		for budget: StringName in [&"combat", &"ability"]:
 			for node: Node2D in _world.fx.nodes(budget):
@@ -281,7 +252,7 @@ func test_r2_sparks_are_the_strikers() -> void:
 func _hit_and_check(
 	from: int, target: int, crit: bool, allowed: Dictionary[String, bool], label: String
 ) -> void:
-	_step_effects(1.0)
+	_play_effects(1.0)
 	_tell_event(SimEvent.Kind.HIT, from, target, 6, crit)
 	var sparks: Array[FxParticle] = _particles(&"spark")
 	if crit:
@@ -312,12 +283,12 @@ func test_r3_no_white_square_on_a_drawn_ability() -> void:
 	_tell_event(SimEvent.Kind.ABILITY_USED, KNIGHT, monster, 0, false, KnightDrawer.CLEAVE)
 	_tell_event(SimEvent.Kind.HIT, KNIGHT, monster, 40)
 	assert_eq(_heavies().size(), 0, "Cinder Cleave's blow makes no heavy particle")
-	_step_effects(1.0)
+	_play_effects(1.0)
 	assert_true(AbilityEffects.is_heavy(Content.ability(KnightDrawer.SKYFALL)), "a heavy blow")
 	_tell_event(SimEvent.Kind.ABILITY_USED, KNIGHT, monster, 0, false, KnightDrawer.SKYFALL)
 	_tell_event(SimEvent.Kind.HIT, KNIGHT, monster, 40)
 	assert_eq(_heavies().size(), 0, "nor does Skyfall's, the Knight's drawer's too")
-	_step_effects(1.0)
+	_play_effects(1.0)
 	const BASS: StringName = &"big_juju"
 	_world.class_drawers.put(TakingNothing.new(&"witch_doctor"))
 	assert_false(_world.class_drawers.takes(BASS), "with its drawer aside, none takes Big Juju")
@@ -355,7 +326,7 @@ func test_r4_a_heals_sparkles_are_the_healers() -> void:
 	var area: Array[Color] = [Deepglow.of_area(AREA).colour, white]
 	var rows: Array = [[CLERIC, cleric, "a Cleric's heal"], [-1, area, "a rest's heal"]]
 	for row: Array in rows:
-		_step_effects(1.0)
+		_play_effects(1.0)
 		var allowed: Dictionary[String, bool] = _html(row[1] as Array[Color])
 		var label: String = row[2]
 		_tell_event(SimEvent.Kind.HEALED, row[0] as int, KNIGHT, 9)
@@ -405,14 +376,14 @@ func test_r5_a_burst_in_the_areas_colours() -> void:
 		assert_lt(ring.position.y, feet.y - 1.0, "from its middle")
 		assert_almost_eq(ring.position.x, feet.x, 1.0, "over it")
 		assert_almost_eq(ring.reach, width, 0.5, "to its own width")
-		_step_effects(0.24)
+		_play_effects(0.24)
 		assert_true(_rings().has(ring), "opening")
 		assert_almost_eq(ring.radius(), width, 0.5, "to its width")
-		_step_effects(0.03)
+		_play_effects(0.03)
 		assert_false(_rings().has(ring), "and gone by 0.25 s")
 	assert_eq(_fx.ability_effects.rings().size(), 0, "no ability's ring: a budget of its own")
 
-	_step_effects(2.0)
+	_play_effects(2.0)
 	var king: CharacterSprite = _put(&"slime_king", PUT_ID)
 	assert_true(king.look.is_deepglow(), "the Slime King is on a Deepglow sheet")
 	var king_sheet: Dictionary[String, bool] = _sheet_colours(king)
@@ -427,7 +398,7 @@ func test_r5_a_burst_in_the_areas_colours() -> void:
 			seen_rings[ring.get_instance_id()] = ring.position
 		for bit: FxParticle in _particles(&"guardian"):
 			seen_bits[bit.get_instance_id()] = bit.color.to_html(false)
-		_step_effects(FRAME)
+		_play_effects(STEP)
 	assert_eq(seen_rings.size(), 3, "a ring a wave")
 	for at: Vector2 in seen_rings.values():
 		assert_almost_eq(at.x, king.position.x, 1.0, "each wave's ring from its middle")
@@ -452,6 +423,6 @@ func test_r6_no_more_particles_and_nothing_left() -> void:
 	assert_gt(fight.x, 0, "it made particles")
 	assert_lte(fight.x, DEV_PARTICLES, "no more than on dev")
 	for frame: int in 180:
-		_frame(0, FRAME)
-		_fx.advance(FRAME)
+		_frame(0, STEP)
+		_fx.advance(STEP)
 	assert_eq(_world.effects_layer.get_child_count(), 0, "the effects layer is empty")

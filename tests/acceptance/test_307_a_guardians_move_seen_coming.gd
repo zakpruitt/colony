@@ -1,4 +1,4 @@
-extends "res://tests/support/guardian_fixture.gd"
+extends GuardianFixture
 ## Acceptance tests for specs/307-a-guardians-move-seen-coming/spec.md, one per requirement.
 ##
 ## Each plays the whole main scene in the real fight of the guardian that has the move, a tick a

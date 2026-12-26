@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/205-words-that-find-room/spec.md, one per requirement.
 ##
 ## Each builds a World on a seeded simulation and the CombatEffects on it, both with their
@@ -6,7 +6,6 @@ extends "res://tests/support/play_fixture.gd"
 ## advance, as test_010 does; R4 plays a fight frame by frame.
 
 const SEED: int = 1
-const FRAME: float = 1.0 / 60.0
 const KNIGHT: int = 1
 const ROGUE: int = 2
 const MAGE: int = 3
@@ -25,8 +24,8 @@ func before_each() -> void:
 
 ## Plays [param seconds] of frames with no tick: the world, and the effects after it.
 func _play_still(seconds: float) -> void:
-	for i: int in roundi(seconds / FRAME):
-		_frame(0, FRAME)
+	for i: int in roundi(seconds / STEP):
+		_frame(0, STEP)
 
 
 ## The numbers of [param kind] showing over the world, oldest first.
@@ -141,7 +140,7 @@ func test_r1_blows_that_land_together_join() -> void:
 	assert_false(NumberPlace.clashes(lone, lone.text, _fx.texts()), "(clear of it as it is)")
 	var measured: int = FxText.texts_measured
 	var paths: int = FxText.paths_made
-	_tell_now(SimEvent.Kind.HIT, ROGUE, monster, 77777770)
+	_tell_now(SimEvent.Kind.HIT, ROGUE, monster, 77_777_770)
 	# The new number's words, at its size and its first pop; nothing for the join tried.
 	assert_lte(FxText.texts_measured - measured, 2, "a join that does not happen measures nothing")
 	assert_lte(FxText.paths_made - paths, 2, "and works out no path but those the placing needs")
@@ -262,7 +261,7 @@ func test_r5_words_over_heroes_stack() -> void:
 	var crossed: String = ""
 	while _level_ups().size() == 4 and crossed.is_empty():
 		crossed = _overlap(words)
-		_play_still(FRAME)
+		_play_still(STEP)
 		frames += 1
 	assert_eq(crossed, "", "no two touch, frame %d" % frames)
 	assert_gt(frames, 60, "for their life")
@@ -280,7 +279,7 @@ func test_r5_words_over_heroes_stack() -> void:
 	crossed = ""
 	while _level_ups().size() == 2 and crossed.is_empty():
 		crossed = _overlap(together)
-		_play_still(FRAME)
+		_play_still(STEP)
 		frames += 1
 	assert_eq(crossed, "", "lessons and lines apart, frame %d" % frames)
 	assert_gt(frames, 60, "for the lines' life")

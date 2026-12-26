@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_062_test_base.gd"
+extends FrameNewsFixture
 ## Acceptance tests for specs/207-the-frames-right-side/spec.md: a one-line purse whose counts
 ## roll, and a stage list that is a spine with ticks, in both rooms.
 
@@ -62,13 +62,6 @@ func _middle_of(list: StageList, depth: int) -> Vector2:
 func _spine_x(list: StageList) -> float:
 	var spines: Array = _list_drawn(list, &"spine")
 	return (spines[0] as Rect2).position.x if spines.size() == 1 else -1.0
-
-
-## Counts the draws of [param control] from now on, in the one place of the array returned.
-func _draws_of(control: Control) -> Array[int]:
-	var count: Array[int] = [0]
-	control.draw.connect(func() -> void: count[0] += 1)
-	return count
 
 
 ## Gold and every resource at [param count], all shown at once.
@@ -588,14 +581,14 @@ func test_r7_idle_draws_nothing() -> void:
 			purse.append(hud.purse.icons[id])
 		var purse_draws: Array[Array] = []
 		for control: Control in purse:
-			purse_draws.append(_draws_of(control))
+			purse_draws.append(draws_of(control))
 		var layers: Array[Control] = [list]
 		for child: Node in list.get_children():
 			if child is Control and child != list.hint:
 				layers.append(child as Control)
 		var list_draws: Array[Array] = []
 		for control: Control in layers:
-			list_draws.append(_draws_of(control))
+			list_draws.append(draws_of(control))
 		var turns: int = 0
 		var dim: bool = FramePiece.blink_dim()
 		var bob: bool = list._bob_up

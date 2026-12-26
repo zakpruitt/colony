@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 218, a hero's window with room: three quarters of the room's width in every room, centred
 ## at the top of the window area, its trees drawn larger with more air, whole when it is open
 ## alone, and laid out once for a change of room.
@@ -339,13 +339,9 @@ func _check_tree(shown: HeroWindow, hero: Hero, apart: float, what: String) -> v
 
 
 func test_r4_it_fits_both_rooms() -> void:
-	var ids: Array[StringName] = tree_class_ids()
-	assert_gte(ids.size(), 8, "setup: eight classes")
 	for room: Vector2i in ROOMS:
 		for medallions: bool in [false, true]:
-			for group: Array in [ids.slice(0, 4), ids.slice(4, 8)]:
-				var classes: Array[StringName] = []
-				classes.assign(group)
+			for classes: Array[StringName] in class_parties():
 				var main: Main = _party_of(classes, room)
 				for hero: Hero in main.simulation.party.heroes:
 					if medallions:
@@ -415,17 +411,7 @@ func _check_fits_alone(main: Main, hero: Hero, medallions: bool, what: String) -
 			assert_true(
 				shown.get_global_rect().encloses(cell.get_global_rect()), "%s: inside" % cell.id
 			)
-	for a: int in placed.size():
-		for b: int in range(a + 1, placed.size()):
-			assert_false(
-				placed[a].intersects(placed[b]), "%s: %s clear of %s" % [what, told[a], told[b]]
-			)
-	for line: Rect2 in tab.hairlines():
-		var hairline: Rect2 = _on_layer(tab, line)
-		for a: int in placed.size():
-			assert_false(
-				hairline.intersects(placed[a]), "%s: %s clear of a hairline" % [what, told[a]]
-			)
+	_check_apart(tab, placed, told, what)
 	shown.close()
 	main.hud.advance(STEP)
 

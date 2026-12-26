@@ -50,7 +50,7 @@ func test_r1_the_apothecary() -> void:
 	assert_eq(def.inputs, {GLOWCAPS: 20, OLD_BONES: 20} as Dictionary[StringName, int], "a batch")
 	assert_eq([def.output, def.amount], [TONIC, 6], "makes 6 tonics")
 	assert_eq(def.level_names, LEVELS, "its levels")
-	assert_eq(def.level_gold, [8000, 150000, 1000000, 6000000] as Array[int], "their gold")
+	assert_eq(def.level_gold, [8000, 150_000, 1_000_000, 6_000_000] as Array[int], "their gold")
 	assert_eq(def.level_holds, [1, 2, 2, 4] as Array[int], "the batches held")
 	assert_eq(def.level_minutes, [180, 180, 135, 135] as Array[int], "game minutes a batch")
 	assert_eq(def.finish_at, [25, 100, 400] as Array[int], "its finish")

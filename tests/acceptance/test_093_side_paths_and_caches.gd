@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Spec 093: side paths off a winding stage's main route, each closed by a gate one microskill
 ## opens and ending in a cache room; the party takes every one it can open.
 
@@ -11,54 +11,6 @@ const GOLD_KILLS: float = 6.0
 const XP_KILLS: float = 3.0
 const DROPS: int = 3
 const REFILL_SECONDS: float = 600.0
-## The main route of 20 seeds and 6 stages, recorded on the code before this spec.
-const ROUTE_HASH: String = "cacbae58e5bbc4fe8db95b903945d3e775fac9db988ffd8542cd50e789a3cd63"
-## The state hash after ten minutes of a winding run whose heroes never learn a microskill, by
-## seed, recorded on the code before this spec.
-## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
-## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
-## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
-## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
-## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const QUIET_HASHES: Dictionary[int, int] = {3: 1534072825, 8: 3579897128}
-const QUIET_TICKS: int = 6000
-## The keys of a save before this spec, the side path order spec 096 added and the bench and
-## artifacts spec 112 added, the wardrobe spec 230 added, the resources gathered spec 223 added,
-## the foragers' kept hundredths spec 226 added, the kills by area spec 227 added and the practice
-## spec 312 added, held once a gate is opened.
-const SAVE_KEYS: Array[String] = [
-	"area",
-	"areas",
-	"artifacts",
-	"auto_buy",
-	"auto_push",
-	"bench",
-	"deepest_depth",
-	"forage_kept",
-	"gathered",
-	"gold",
-	"guardian_order",
-	"guardians_beaten",
-	"heroes",
-	"last_stable_depth",
-	"mastery",
-	"open_areas",
-	"pace",
-	"pets",
-	"resources",
-	"seed",
-	"side_paths",
-	"skills",
-	"target_depth",
-	"tick",
-	"upgrades",
-	"version",
-	"wardrobe",
-]
 ## A level at which every hero has every microskill of its class.
 const SKILLED: int = 12
 
@@ -149,7 +101,7 @@ func test_r1_the_main_route_is_unchanged() -> void:
 			for half: int in range(roundi(line.start * 2.0), roundi(line.end * 2.0) + 1):
 				parts.append([line.point_at(half / 2.0), line.chamber_at(half / 2.0)])
 			assert_gt(level.side_paths.size(), 0, "the levels hashed have side paths")
-	assert_eq(var_to_str(parts).sha256_text(), ROUTE_HASH, "the main routes are what they were")
+	assert_as_recorded("the main routes", var_to_str(parts))
 
 
 ## R1: the zoned view cuts the side paths out of the earth and draws their ladders, and a hero
@@ -795,23 +747,8 @@ func _pass_sealed(
 # --- R7 ------------------------------------------------------------------------
 
 
-## R7: a run that opens no gate has the hash it had, and the save is what it was.
-func test_r7_no_gate_opened_keeps_the_hash_and_the_save() -> void:
-	for seed_value: int in QUIET_HASHES:
-		var quiet: Simulation = winding_simulation(seed_value)
-		_keep_unskilled(quiet)
-		var sealed: int = 0
-		var opened: int = 0
-		for i: int in QUIET_TICKS:
-			quiet.step()
-			for event: SimEvent in quiet.drain_events():
-				sealed += int(event.kind == SimEvent.Kind.GATE_SEALED)
-				opened += int(event.kind == SimEvent.Kind.GATE_STARTED)
-		assert_gt(sealed, 0, "seed %d: the party met gates it could not open" % seed_value)
-		assert_eq(opened, 0, "seed %d: and opened none" % seed_value)
-		var quiet_hash: int = quiet.state_hash()
-		assert_eq(quiet_hash, QUIET_HASHES[seed_value], "seed %d: the hash it had" % seed_value)
-
+## R7: a cache left empty is not in the save: it is full again once the game is loaded.
+func test_r7_a_side_path_is_not_saved() -> void:
 	assert_eq(Simulation.SAVE_VERSION, 13, "the save's version")
 	var found: Vector2i = _find(1, false)
 	var sim: Simulation = winding_simulation(found.x)
@@ -823,10 +760,6 @@ func test_r7_no_gate_opened_keeps_the_hash_and_the_save() -> void:
 	assert_false(SidePathRules.is_full(e, 1, found.y), "a cache is empty as the game is saved")
 	assert_ne(sim.state_hash(), plain, "and the state hash knows it")
 	var data: Dictionary = sim.to_save()
-	var keys: Array[String] = []
-	keys.assign(data.keys())
-	keys.sort()
-	assert_eq(keys, SAVE_KEYS, "the save has the keys it had")
 	assert_eq(Simulation.save_problems(data).size(), 0, "and is sound")
 	var loaded: Simulation = Simulation.from_save(_through_json(data), WINDING)
 	assert_not_null(loaded, "it loads")

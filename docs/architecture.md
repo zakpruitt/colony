@@ -1875,8 +1875,7 @@ the tests use is `FourAbilityClass` (`tests/support/`).
 ability). Its pictures are the four parts of `pictures_ranger`. On screen `RangerDrawer` draws all
 four beside its move, later landings too. The words name nodes by their names and never a path or a
 rank: the journal tells every node taken (`The Ranger learns Rend, for Pounce`), the frame tip and the
-titles are the class alone and `PictureSpecimen` groups its four abilities. A test about the classes of
-four abilities asks `ColonyTest.tree_class_ids()` (every class). The
+titles are the class alone and `PictureSpecimen` groups its four abilities. The
 showcase's `ranger_actions` gives the stand-in every node (`ShowcaseClassMoments._begin_class`, at the
 level that pays the last) and is seen once it has used all four; `ability_trees` opens its tab and takes
 a node with the tab's own `press_node` and `confirm`. A stand-in's window is shown again as its class
@@ -1886,8 +1885,7 @@ a node with the tab's own `press_node` and `confirm`. A stand-in's window is sho
 `scan_beam` and `arc_welder`, its talent tree and its machines gone with their abilities. The
 sentry is drawn, not a fighter: it stands again for each of its later landings on one fighter
 (`EFFECT_LANDED`, radius 0). `TinkerDrawer` draws all four. The showcase's `tinker_actions` is a
-moment of four abilities, as `ranger_actions` is. Helpers both classes' tests share
-(`_effect_problems`, `_showcase_through`) are on `ColonyTest`.
+moment of four abilities, as `ranger_actions` is.
 
 **The Bard moves over (spec 138).** `data/heroes/bard.tres` lists `ballad`, `crescendo`, `earworm`
 and `bassline`; its talent tree and its fifteen songs are gone (Crescendo's id is kept for a new
@@ -1901,17 +1899,16 @@ are gone. Its role is `RANGED`: its swing heals no one, and its
 healing power only sizes the bleeding and mending its abilities give. Soul Siphon draws three hits from
 its target and heals every ally three times as it does. `WitchDoctorDrawer` draws all four. The
 showcase's `witch_doctor_actions` is a
-moment of four abilities, the Witch Doctor standing in for the Mage as any `RANGED` class does. The
-tests of the classes of four share `ColonyTest._damage_row`, `_status_row`, `_most_of_a_laying`,
-`_check_repeats` and `_check_help_line`.
+moment of four abilities, the Witch Doctor standing in for the Mage as any `RANGED` class does. What
+every class's data is held to is said once, by `test_380_every_class` over each class's `ClassTable`
+(`tests/support/classes/`).
 
 **The starters move over (spec 139).** `knight.tres` lists `cinder_cleave`, `skyfall`, `ember_guard`
 and `whirl_of_coals`; `rogue.tres` `crossed_fangs`, `fan_of_knives`, `shadowstep` and `red_thread`
 (the last two ids of the old Rogue kept for new abilities); `mage.tres` `star_lance`, `comet_fall`,
 `orbit_darts` and `eventide_rift`; `cleric.tres` `judgment`, `mend`, `consecrate` and `sunburst`. Their
 abilities are the only ones in `data/abilities/`, which holds the 32 of the eight classes; no
-class has paths: `ColonyTest.path_class_ids()` is empty, and a new game's four each fight with
-their first ability from level 1. The Cleric is still the one `HEALER`: below 80% its swing heals and it
+class has paths, and a new game's four each fight with their first ability from level 1. The Cleric is still the one `HEALER`: below 80% its swing heals and it
 holds back what is aimed at an enemy; Judgment, Consecrate and Sunburst measure their damage from its
 healing power (`damage_from_healing`). On screen each class's drawer draws its four (below).
 Their pictures are the four parts of each starter's

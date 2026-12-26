@@ -1,7 +1,6 @@
-extends "res://tests/support/guardian_fixture.gd"
+extends GuardianFixture
 ## Acceptance tests for specs/320-what-the-world-leaves-behind/spec.md, one per requirement.
 
-const FRAME: float = 1.0 / 60.0
 const NAMES: StringName = &"ability_name"
 
 
@@ -197,7 +196,7 @@ func test_r4_a_blow_lands_once_when_it_falls() -> void:
 	var later: Dictionary[bool, bool] = {}
 	for hidden: bool in [false, true]:
 		var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(&"clay_colossus"))
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
 		sprite.play_attack(0.5, false)
 		advance_for(sprite, 0.45)
 		sprite.visible = not hidden
@@ -207,7 +206,7 @@ func test_r4_a_blow_lands_once_when_it_falls() -> void:
 		sprite.visible = true
 		sprite.monster.body.struck = INF
 		sprite.monster.bits.clear()
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
 		later[hidden] = is_finite(sprite.monster.body.struck)
 	assert_true(landed[false], "in sight, it lands as it falls")
 	assert_false(landed[true], "out of sight, nothing is played")
@@ -295,7 +294,7 @@ func test_r6_later_bursts_wait_in_the_pool() -> void:
 		var due: int = 2 if ended.is_empty() else 0
 		assert_eq(main.world.fx.count(QuestPayout.WAVES), due, "left after %s" % ended)
 		for i: int in 60:
-			main.effects.advance(FRAME)
+			main.effects.advance(STEP)
 			_note_bits(main, bits)
 		var all: int = 0
 		for size: int in CombatEffects.GUARDIAN_WAVE_SIZES:
@@ -328,7 +327,7 @@ func test_r7_no_names_no_work() -> void:
 			shown._announce(hero.id, Content.ability(hero.def().abilities[names - 1]))
 		assert_eq(pool.count(NAMES), names, "(%d names)" % names)
 		pool.lists = 0
-		main.effects.advance(FRAME)
+		main.effects.advance(STEP)
 		if names < 2:
 			assert_eq(pool.lists, 0, "with %d no list is made" % names)
 		else:

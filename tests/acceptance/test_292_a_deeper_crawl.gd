@@ -1,4 +1,4 @@
-extends "res://tests/support/dark_stage_fixture.gd"
+extends DarkStageFixture
 ## Acceptance tests for specs/292-a-deeper-crawl/spec.md, one per requirement: what lies behind
 ## the caves' walls, the work on them, the light on the rock, each area's air, what answers the
 ## party, what stands in the tunnels and what a step throws up.
@@ -6,7 +6,6 @@ extends "res://tests/support/dark_stage_fixture.gd"
 const AREAS: Array[StringName] = [&"mossy_hollow", &"claypits", &"old_crypt", &"ember_deep"]
 const SEEDS: int = 3
 const STAGES: int = 3
-const DELTA: float = 1.0 / 60.0
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -387,7 +386,7 @@ func test_r8_the_same_seed_draws_the_same_stage() -> void:
 		var painted: int = still.repaints
 		for i: int in 60:
 			still.stir(Vector2(i * 4, 0))
-			still.advance(DELTA)
+			still.advance(STEP)
 		assert_eq(still.repaints, painted, "%s: no wall painted again" % area)
 	var dropped := AmbienceLevel.new()
 	dropped.begin(zoned_view(winding_labyrinth(1), STAGE, AREAS[0]), STAGE)

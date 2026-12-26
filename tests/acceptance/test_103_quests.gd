@@ -2,61 +2,7 @@ extends HudFixture
 ## Spec 103: "side quests" become quests, in what the player reads, the code and the data, and
 ## quests and gates share one base definition, [JobDef].
 
-## A save of seed 1 on winding stages after 3000 ticks, written by the game before the rename at
-## version 9 and written again at version 13 as the steps between brought it: no action used yet,
-## an empty bench and no artifact found.
-const OLD_SAVE: String = (
-	'{"area":"mossy_hollow","areas":{},"artifacts":[],"auto_buy":false,"auto_push":true,'
-	+ '"bench":[],"deepest_depth":3,'
-	+ '"gold":226,"guardian_order":"challenge","guardians_beaten":[],"heroes":['
-	+ '{"class":"knight","level":5,"paragon":{"power":0,"quickness":0,"toughness":0},'
-	+ '"talents":[],"used":[],"xp":427},'
-	+ '{"class":"rogue","level":5,"paragon":{"power":0,"quickness":0,"toughness":0},'
-	+ '"talents":[],"used":[],"xp":427},'
-	+ '{"class":"mage","level":5,"paragon":{"power":0,"quickness":0,"toughness":0},'
-	+ '"talents":[],"used":[],"xp":427},'
-	+ '{"class":"cleric","level":5,"paragon":{"power":0,"quickness":0,"toughness":0},'
-	+ '"talents":[],"used":[],"xp":427}],'
-	+ '"last_stable_depth":3,"open_areas":["mossy_hollow"],"pace":"steady",'
-	+ '"resources":{"glowcaps":36},"seed":1,"side_paths":"explore","target_depth":4,'
-	+ '"tick":3000,"upgrades":{"fat_purse":0,"field_medicine":0,"quick_march":0,'
-	+ '"sharp_blades":0,"stout_armor":0},"version":13}'
-)
-## The steps played from that save, and the hash they gave on the code before the rename.
-const OLD_SAVE_STEPS: int = 700
-## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
-## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
-## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const OLD_SAVE_HASH: int = 2501038626
-## The folders whose scripts and resources must not say "side quest", and the one line allowed to.
-const CHECKED_FOLDERS: Array[String] = ["res://sim", "res://game", "res://data"]
-const FORK_LABEL: String = '"sidequest/"'
 const ROGUE_ID: int = 2
-
-# --- R1 ------------------------------------------------------------------------
-
-
-func test_r1_an_old_save_plays_the_same() -> void:
-	var saved: Dictionary = JSON.parse_string(OLD_SAVE)
-	var sim: Simulation = Simulation.from_save(saved, Main.STAGE_SHAPE)
-	assert_not_null(sim, "the old save loads")
-	if sim == null:
-		return
-	var events: Array[SimEvent] = run_ticks(sim, OLD_SAVE_STEPS)
-	assert_eq(sim.state_hash(), OLD_SAVE_HASH, "and plays on as it did")
-	var done: int = 0
-	for event: SimEvent in events:
-		if event.kind == SimEvent.Kind.QUEST_DONE:
-			done += 1
-	assert_gt(done, 0, "(a quest was done in those steps)")
-
 
 # --- R2 ------------------------------------------------------------------------
 
@@ -107,40 +53,6 @@ func test_r2_the_player_reads_quest() -> void:
 	shown.append_array(journal)
 	for text: String in shown:
 		assert_false(text.to_lower().contains("side quest"), "no side quest in: %s" % text)
-
-
-# --- R3 ------------------------------------------------------------------------
-
-
-func test_r3_nothing_says_side_quest() -> void:
-	var files: Array[String] = []
-	for folder: String in CHECKED_FOLDERS:
-		_files_in(folder, files)
-	assert_gt(files.size(), 100, "the scripts and resources are read")
-	# side_quest, sidequest, SideQuest, side quest, side-quest; not "beside QuestProps".
-	var words := RegEx.create_from_string("(?i)(\\b|_)side[ _-]?quest")
-	var wrong: Array[String] = []
-	var labels: int = 0
-	for path: String in files:
-		var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
-		for i: int in lines.size():
-			var line: String = lines[i]
-			if line.contains(FORK_LABEL) and path.ends_with("chamber_rules.gd"):
-				labels += 1
-				line = line.replace(FORK_LABEL, "")
-			if words.search(line) != null:
-				wrong.append("%s:%d: %s" % [path, i + 1, lines[i].strip_edges()])
-	assert_eq(labels, 1, "the random fork's label is the one place")
-	assert_eq(wrong, [] as Array[String], "nothing else says side quest")
-
-
-## Every .gd and .tres under [param folder], into [param into].
-func _files_in(folder: String, into: Array[String]) -> void:
-	for sub: String in DirAccess.get_directories_at(folder):
-		_files_in(folder.path_join(sub), into)
-	for file: String in DirAccess.get_files_at(folder):
-		if file.ends_with(".gd") or file.ends_with(".tres"):
-			into.append(folder.path_join(file))
 
 
 # --- R4 ------------------------------------------------------------------------

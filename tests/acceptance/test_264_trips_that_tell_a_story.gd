@@ -1,30 +1,12 @@
 extends ColonyTest
 ## Acceptance tests for specs/264-trips-that-tell-a-story/spec.md, one per requirement.
 
-## The trips' own tests, whose rows of events these share.
-const TRIPS_253 := preload("res://tests/acceptance/test_253_gathering_trips.gd")
 const SEED: int = 7
 const MOSSY: StringName = &"mossy_hollow"
 const CLAYPITS: StringName = &"claypits"
 const SHORT: StringName = &"short_trip"
 const DAY: StringName = &"day_trip"
 const LONG: StringName = &"long_trip"
-## What [method _scripted_trips] recorded on dev before this spec changed anything: the events'
-## rows, the hauls and the saves' hashes.
-const TODAY: Array = [
-	[
-		[57, 2, 6, 0, 15, false],
-		[57, 2, 5, 1, 24, false],
-		[57, 2, 7, 0, 36, false],
-		[58, 27003, 7, -1, 2, true],
-		[58, 108002, 6, -1, 15, false],
-		[59, 108003, 6, 0, 15, false],
-		[59, 108003, 7, 0, 2, false],
-	],
-	[[15, 24, 36], [15, 24, 2], [0, 24, 0], [17, 0, 0]],
-	# The saves' hashes again by spec 310, whose heroes save the skill they hold.
-	[2813221707, 2043928940, 1109109095],
-]
 ## R1's table: each class's knack.
 const KNACKS: Dictionary[StringName, StringName] = {
 	&"cleric": MOSSY,
@@ -57,34 +39,15 @@ var _changed: Array[Array] = []
 var _tales_kept: Dictionary[StringName, Resource] = {}
 
 
-## A new game of [constant SEED] with the four classes not going down on its bench at
-## [param level] (bard, ranger, tinker, witch doctor, ids 5 to 8), the Claypits open; stepped once.
+## A new game of [constant SEED] with a hero of every class not going down on its bench at
+## [param level], the Claypits open; stepped once.
 static func _benched_game(level: int = 50) -> Simulation:
 	var sim := Simulation.new(SEED)
-	var id: int = 5
-	for class_id: StringName in Content.hero_class_ids():
-		if sim.party.has_class(class_id):
-			continue
-		var hero := Hero.new(id, Content.hero_class(class_id))
-		hero.upgrades = sim.upgrades
-		hero.level = level
-		hero.xp = Hero.xp_for_level(level)
-		hero.health = hero.max_health()
-		sim.party.bench.append(hero)
-		sim.party.artifacts.append(class_id)
-		id += 1
+	bench_others(sim, Content.hero_class_ids().size(), level)
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.step()
 	sim.drain_events()
 	return sim
-
-
-## The benched hero of [param class_id] in [param sim].
-static func _of_class(sim: Simulation, class_id: StringName) -> Hero:
-	for hero: Hero in sim.party.bench:
-		if hero.class_id == class_id:
-			return hero
-	return null
 
 
 func after_each() -> void:
@@ -155,7 +118,7 @@ func test_r1_a_knack() -> void:
 	var trips: Array[StringName] = [SHORT, DAY, LONG]
 	for level: int in KNACK_HAULS:
 		var sim: Simulation = _benched_game(level)
-		var ranger: int = _of_class(sim, &"ranger").id
+		var ranger: int = hero_of(sim.party, &"ranger").id
 		var g: Gathering = sim.gathering
 		assert_true(g.has_knack(ranger, MOSSY), "the ranger has a knack for Mossy Hollow")
 		assert_false(g.has_knack(ranger, CLAYPITS), "not for the Claypits")
@@ -169,7 +132,7 @@ func test_r1_a_knack() -> void:
 			assert_eq(g.haul_for(ranger, trips[i]), plain, what + ": no area, as today")
 	# Sent, the knack is in the haul fixed as the trip starts.
 	var sent: Simulation = _benched_game(50)
-	var ids: Array[int] = [_of_class(sent, &"ranger").id, _of_class(sent, &"tinker").id]
+	var ids: Array[int] = [hero_of(sent.party, &"ranger").id, hero_of(sent.party, &"tinker").id]
 	sent.gathering.send(ids[0], MOSSY, SHORT)
 	sent.gathering.send(ids[1], MOSSY, SHORT)
 	sent.step()
@@ -235,7 +198,7 @@ func test_r3_finding() -> void:
 		bad.find_chance = wrong
 		assert_true(" ".join(bad.validate()).contains("find_chance"), "%s is refused" % wrong)
 	var sim: Simulation = _benched_game()
-	var ranger: int = _of_class(sim, &"ranger").id
+	var ranger: int = hero_of(sim.party, &"ranger").id
 	# No workshop built: about two in three find something, and none of it salvage.
 	var found: Dictionary = _many_trips(sim, ranger, 400, 1000)
 	var finds: int = 400 - (found.get("", 0) as int)
@@ -308,7 +271,7 @@ func _check_streams() -> void:
 	for i: int in 3000:
 		with_trips.step()
 		without.step()
-	var ranger: int = _of_class(with_trips, &"ranger").id
+	var ranger: int = hero_of(with_trips.party, &"ranger").id
 	assert_ne(with_trips.gathering.find_of(ranger), &"", "(a trip ended and found)")
 	assert_eq(with_trips.party.hash_parts(), without.party.hash_parts(), "the party is the same")
 	assert_eq(
@@ -377,7 +340,7 @@ func _check_ended_tales() -> void:
 	assert_eq(checked, 4 * 4 * 12, "(every trip checked)")
 	# No tale fits: none, and nothing fails.
 	_no_tales()
-	var ranger: int = _of_class(sim, &"ranger").id
+	var ranger: int = hero_of(sim.party, &"ranger").id
 	_end_trip(sim, ranger, MOSSY, LONG, 36, tick + 1)
 	assert_eq(sim.gathering.state_of(ranger), Gathering.State.BACK, "back with no tale to tell")
 	assert_eq(sim.gathering.tale_of(ranger), &"", "and none told")
@@ -408,7 +371,7 @@ func _check_tale_refusals() -> void:
 
 func test_r5_given_when_collected() -> void:
 	var sim: Simulation = _benched_game()
-	var ranger: int = _of_class(sim, &"ranger").id
+	var ranger: int = hero_of(sim.party, &"ranger").id
 	var gold: int = sim.party.gold
 	# A purse: gold worth 200 kills of the party's stage.
 	_only_find(&"purse")
@@ -491,8 +454,8 @@ func _collect(sim: Simulation, id: int, tick: int) -> Array:
 
 func test_r6_saved() -> void:
 	var sim: Simulation = _benched_game()
-	var ranger: int = _of_class(sim, &"ranger").id
-	var bard: int = _of_class(sim, &"bard").id
+	var ranger: int = hero_of(sim.party, &"ranger").id
+	var bard: int = hero_of(sim.party, &"bard").id
 	_only_find(&"windfall")
 	_end_trip(sim, ranger, MOSSY, LONG, 36, 300)
 	sim.gathering.restore(bard, CLAYPITS, DAY, 900, 30, false)
@@ -568,9 +531,9 @@ func _check_story_refused(data: Dictionary, back: Dictionary, out: Dictionary) -
 ## moments, and a hash of the save's text at three.
 func _scripted_trips() -> Array:
 	var sim: Simulation = _benched_game()
-	var ranger: int = _of_class(sim, &"ranger").id
-	var bard: int = _of_class(sim, &"bard").id
-	var tinker: int = _of_class(sim, &"tinker").id
+	var ranger: int = hero_of(sim.party, &"ranger").id
+	var bard: int = hero_of(sim.party, &"bard").id
+	var tinker: int = hero_of(sim.party, &"tinker").id
 	var g: Gathering = sim.gathering
 	var rows: Array = []
 	var hauls: Array = []
@@ -579,24 +542,24 @@ func _scripted_trips() -> Array:
 	g.send(bard, CLAYPITS, DAY)
 	g.send(tinker, MOSSY, LONG)
 	sim.step()
-	rows.append_array(TRIPS_253._rows(sim.drain_events()))
+	rows.append_array(event_lines(sim.drain_events()))
 	hauls.append([g.haul_of(ranger), g.haul_of(bard), g.haul_of(tinker)])
 	saves.append(JSON.stringify(sim.to_save()).hash())
 	var tick: int = sim.tick
 	for i: int in 27_000:
 		tick += 1
-		rows.append_array(TRIPS_253._rows(g.apply(tick)))
+		rows.append_array(event_lines(g.apply(tick)))
 	g.call_home(tinker)
 	for i: int in 81_000:
 		tick += 1
-		rows.append_array(TRIPS_253._rows(g.apply(tick)))
+		rows.append_array(event_lines(g.apply(tick)))
 	hauls.append([g.haul_of(ranger), g.haul_of(bard), g.haul_of(tinker)])
 	saves.append(JSON.stringify(sim.to_save()).hash())
 	g.collect(ranger)
 	g.collect(tinker)
 	g.collect(bard)
 	tick += 1
-	rows.append_array(TRIPS_253._rows(g.apply(tick)))
+	rows.append_array(event_lines(g.apply(tick)))
 	hauls.append([g.haul_of(ranger), g.haul_of(bard), g.haul_of(tinker)])
 	hauls.append([sim.party.resource(&"glowcaps"), sim.party.resource(&"clay"), sim.party.gold])
 	saves.append(JSON.stringify(sim.to_save()).hash())
@@ -611,6 +574,6 @@ func test_r7_unchanged_without_them() -> void:
 	# A tale is a new line in a back trip's save: set aside, as no tale fitting, it is not.
 	_no_tales()
 	var got: Array = _scripted_trips()
-	assert_eq(got[0] as Array, TODAY[0] as Array, "the trips' events are today's")
-	assert_eq(got[1] as Array, TODAY[1] as Array, "the hauls are today's")
-	assert_eq(got[2] as Array, TODAY[2] as Array, "the saves are today's")
+	assert_as_recorded("the trips' events", got[0])
+	assert_as_recorded("the hauls", got[1])
+	assert_as_recorded("the saves", got[2])

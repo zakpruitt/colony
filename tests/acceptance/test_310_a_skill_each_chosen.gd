@@ -1,11 +1,10 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/310-a-skill-each-chosen/spec.md, one per requirement.
 ## R7 (the two tables of milestones) and R9 (the pages) are the reviewer's.
 
 const KNIGHT: int = 1
 const ROGUE: int = 2
 const MAGE: int = 3
-const CLERIC: int = 4
 ## A hero put on the bench, and its class.
 const BENCHED: int = 5
 const BENCHED_CLASS: StringName = &"ranger"

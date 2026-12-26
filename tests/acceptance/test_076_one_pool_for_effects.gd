@@ -6,26 +6,8 @@ extends ColonyTest
 ## the sounds by test_024 and test_021.
 
 const SEED: int = 1
-const FRAME: float = 1.0 / 60.0
 const KNIGHT: int = 1
 const MAGE: int = 3
-## The calls of World.catching_up() outside the world allowed: code that clears what is running
-## when the world catches up, as "file:function".
-const CLEARING: Array[String] = [
-	"game/effects/classes/class_drawer.gd:advance",
-	"game/effects/draught_motes.gd:advance",
-	"game/effects/quest_effects.gd:advance",
-	"game/entities/hero_cloth.gd:step",
-	"game/entities/hero_life.gd:_stalled",
-	"game/entities/hero_sparks.gd:advance",
-	"game/entities/monsters/monster_life.gd:advance",
-	"game/ui/frame/milestones.gd:_on_sim_event",
-	"game/ui/frame/milestones.gd:advance",
-	"game/ui/ui_moment.gd:advance",
-	"game/ui/ui_window.gd:_eases_now",
-	"game/ui/windows/shop_window.gd:advance",
-	"game/world/camp_view.gd:_spark",
-]
 
 var _main: Main
 ## Level ups sent so far, so each is to a new level.
@@ -48,8 +30,8 @@ func _start_main() -> Main:
 ## One quiet frame: the world shows the simulation, the effects move on.
 func _step_frame() -> void:
 	_main.simulation.step()
-	_main.world.sync(FRAME)
-	_main.effects.advance(FRAME)
+	_main.world.sync(STEP)
+	_main.effects.advance(STEP)
 
 
 ## The id of a monster the world shows.
@@ -58,19 +40,6 @@ func _monster() -> int:
 		if _main.world.character(id) != null:
 			return id
 	return -1
-
-
-func _code_files() -> Array[String]:
-	var found: Array[String] = []
-	var dirs: Array[String] = ["res://game"]
-	while not dirs.is_empty():
-		var dir: String = dirs.pop_back()
-		for sub: String in DirAccess.get_directories_at(dir):
-			dirs.append(dir + "/" + sub)
-		for file: String in DirAccess.get_files_at(dir):
-			if file.ends_with(".gd"):
-				found.append(dir + "/" + file)
-	return found
 
 
 ## A Main in a fight nobody can win or lose, synced, with every listener's window set up for what
@@ -197,7 +166,7 @@ func _send(probe_name: String, tick: int, stall: bool = false) -> bool:
 	var sent: Array = made.call(tick if not stall else _main.simulation.tick, monster)
 	events.assign(sent)
 	_main.simulation._events.append_array(events)
-	_main.world.sync(FRAME)
+	_main.world.sync(STEP)
 	if probe_name == "ui moment":
 		_main.ui.moment.burst(_main.hud.frames[1], events[0])
 	if probe_name == "goals":
@@ -315,9 +284,9 @@ func test_r2_the_layer_empties_after_quiet() -> void:
 			break
 	assert_true(died[0], "(a monster died in a fight)")
 	assert_gt(busy, 0, "(the fight made effects)")
-	for i: int in roundi(5.0 / FRAME):
-		_main.world.sync(FRAME)
-		_main.effects.advance(FRAME)
+	for i: int in roundi(5.0 / STEP):
+		_main.world.sync(STEP)
+		_main.effects.advance(STEP)
 	await get_tree().process_frame
 	assert_eq(_main.world.fx.count(), 0, "the pool holds nothing")
 	assert_eq(_main.world.effects_layer.get_child_count(), 0, "nor does the effects layer")
@@ -340,25 +309,6 @@ func test_r3_nothing_starts_while_catching_up() -> void:
 		assert_false(_send(probe, 0, true), "a fresh event in a stall starts nothing: %s" % probe)
 		assert_true(_main.world.catching_up(), "(that sync caught up on a stall: %s)" % probe)
 		assert_true(_send(probe, _main.simulation.tick), "the next one starts it: %s" % probe)
-
-
-func test_r3_listeners_ask_the_gate() -> void:
-	var calls: RegEx = RegEx.create_from_string("\\.catching_up\\(\\)")
-	for path: String in _code_files():
-		if path == "res://game/world/world.gd":
-			continue
-		var file: String = path.trim_prefix("res://")
-		var function: String = ""
-		var number: int = 0
-		for line: String in FileAccess.get_file_as_string(path).split("\n"):
-			number += 1
-			if line.begins_with("func ") or line.begins_with("static func "):
-				function = line.get_slice("func ", 1).get_slice("(", 0)
-			var code: String = line.get_slice("#", 0)
-			assert_false(code.contains("is_recent("), "%s:%d asks is_recent" % [file, number])
-			if calls.search(code) != null:
-				var where: String = "%s:%s" % [file, function]
-				assert_has(CLEARING, where, "%s:%d asks catching_up to start" % [file, number])
 
 
 # --- R4 ------------------------------------------------------------------------

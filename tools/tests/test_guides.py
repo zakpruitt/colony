@@ -34,7 +34,7 @@ class TheGuide(unittest.TestCase):
             self.assertTrue(any(heading.startswith(name) for heading in headings), name)
 
     def test_its_table_tells_each_command_and_step(self) -> None:
-        for name in re.search(r"\{([\w,]+)\}", command("--help")[1])[1].split(","):
+        for name in re.search(r"\{([\w,-]+)\}", command("--help")[1])[1].split(","):
             rows = "".join(row for row in ROWS if f"tools/dev.py {name}" in row)
             self.assertTrue(rows, f"{name} has a row")
             known = set(OPTION.findall(command(name, "--help")[1])) - {"--help"}

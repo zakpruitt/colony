@@ -7,8 +7,6 @@ extends ColonyTest
 ## animation state (_walking, _facing, _attack_time, ...): CharacterSprite has no getters for it.
 
 const SEED: int = 1
-const FRAME: float = 1.0 / 60.0
-const FRAMES_PER_TICK: int = roundi(60.0 / GamePace.TICKS_A_SECOND)
 const TILE: float = 16.0
 const KNIGHT: int = 1
 const ROGUE: int = 2
@@ -63,7 +61,7 @@ func _feet(sim: Simulation, hero_id: int) -> Vector2:
 func _world_frame(sim: Simulation, world: World, frame: int) -> int:
 	if frame % FRAMES_PER_TICK == 0:
 		sim.step()
-	world.sync(FRAME)
+	world.sync(STEP)
 	return frame + 1
 
 
@@ -370,7 +368,7 @@ func test_r4_waiting_monsters_are_shown() -> void:
 		for monster: Combatant in sim.expedition.chambers.monsters_in(unbuilt, chamber_index):
 			hidden += 1
 			assert_null(world.character(monster.id), "no sprite on an unbuilt level")
-	world.sync(FRAME)
+	world.sync(STEP)
 	for chamber_index: int in level_below.chambers.size():
 		for monster: Combatant in sim.expedition.chambers.monsters_in(unbuilt, chamber_index):
 			assert_null(world.character(monster.id), "still none after a sync")
@@ -378,7 +376,7 @@ func test_r4_waiting_monsters_are_shown() -> void:
 
 	# Freed with their level.
 	sim.expedition.depth = 8
-	world.sync(FRAME)
+	world.sync(STEP)
 	assert_does_not_have(world.labyrinth_view.built_depths(), 1, "depth 1 was freed")
 	for id: int in shown:
 		assert_null(world.character(id), "monster %d went with its level" % id)
@@ -414,7 +412,7 @@ func test_r4_refilled_chamber_shows_its_monsters() -> void:
 		world.sync(0.1)
 	assert_true(sim.expedition.chambers.is_populated(depth, chamber_index), "the chamber refilled")
 	for i: int in 45:
-		world.sync(FRAME)
+		world.sync(STEP)
 	var refilled: Array[Combatant] = sim.expedition.chambers.monsters_in(depth, chamber_index)
 	assert_gt(refilled.size(), 0)
 	for monster: Combatant in refilled:
@@ -441,9 +439,9 @@ func test_r5_strike_due_as_its_target_dies_is_cut_short() -> void:
 		_event(SimEvent.Kind.HIT, t + 3, MAGE, target.id, 50),
 		_event(SimEvent.Kind.DIED, t + 3, target.id),
 	]
-	world.sync(FRAME)
+	world.sync(STEP)
 	for i: int in 60:
-		world.sync(FRAME)
+		world.sync(STEP)
 	assert_eq(strikes[0], 0, "no strike at a corpse")
 	assert_lt(knight._attack_time, 0.0, "the wind-up was cut short")
 
@@ -497,7 +495,7 @@ func test_r5_events_drive_fight_animation() -> void:
 	assert_lt(rogue._attack_time, 0.0, "the rogue's wind-up is cut short")
 	assert_gte(rogue._cancel_time, 0.0, "and eases back")
 	for i: int in 30:
-		world.sync(FRAME)
+		world.sync(STEP)
 	assert_null(world.character(first.id), "the dead monster's sprite is gone")
 	assert_false(is_instance_valid(monster), "and freed")
 
@@ -538,7 +536,7 @@ func test_r6_projectiles_fly_and_arrive() -> void:
 	world.sync(GamePace.real(0.2))
 	assert_almost_eq(bolt.position, goal, Vector2.ONE, "it reaches the target at the flight time")
 	var attack_color: Color = bolt.color
-	world.sync(FRAME)
+	world.sync(STEP)
 	assert_false(is_instance_valid(bolt), "then it is freed")
 	assert_eq(_bolts(world).size(), 0)
 
@@ -570,14 +568,14 @@ func test_r7_events_emitted_once_in_order() -> void:
 			assert_gte(_emitted[i].tick, _emitted[i - 1].tick, "in tick order")
 	assert_true(same, "in the order the simulation reported them")
 	var count: int = _emitted.size()
-	world.sync(FRAME)
+	world.sync(STEP)
 	assert_eq(_emitted.size(), count, "a frame without ticks emits nothing")
 
 	for id: int in HERO_IDS:
 		assert_not_null(world.character(id), "hero %d answers" % id)
 		assert_eq(world.feet_position(id), world.character(id).position)
 	var waiting: Combatant = _waiting_monster(sim, world)
-	world.sync(FRAME)
+	world.sync(STEP)
 	assert_not_null(world.character(waiting.id), "a waiting monster answers")
 	assert_eq(world.feet_position(waiting.id), world.character(waiting.id).position)
 	assert_null(world.character(99_999), "an unknown id has no sprite")
@@ -597,7 +595,7 @@ func test_r8_stall_leaves_a_true_picture() -> void:
 	var start: int = sim.handed_out.size()
 	for i: int in 20 * Simulation.TICKS_PER_SECOND:
 		sim.step()
-	world.sync(FRAME)
+	world.sync(STEP)
 
 	var now: int = sim.tick
 	var recent: Dictionary[int, bool] = {}

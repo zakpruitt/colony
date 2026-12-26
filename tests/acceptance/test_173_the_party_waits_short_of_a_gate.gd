@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/173-the-party-waits-short-of-a-gate/spec.md, one per requirement it
 ## tests: where the heroes who are not opening a gate wait while it is worked, which way they face
 ## there, and that they go back to their places when the work ends.

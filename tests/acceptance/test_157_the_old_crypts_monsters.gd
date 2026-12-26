@@ -1,29 +1,11 @@
-extends "res://tests/support/scripted_monster_fixture.gd"
+extends ScriptedMonsterFixture
 ## Spec 157: the skeleton, the ghoul, the wraith and the Bone Lord brought in as the world sheet
 ## draws them, each moved by a script of its own; after them every monster has one. Headless Godot
 ## draws nothing, so these read the poses, the bits and what a script records it drew.
 
-const SPEC_SHEETS: String = "res://specs/144-monsters-that-move-by-their-own-script/sheets"
-const MONSTERS: String = "res://assets/sprites/monsters"
-const AREA: StringName = &"old_crypt"
-const FRAME: float = 1.0 / 60.0
 const FOUR: Array[StringName] = [&"skeleton", &"ghoul", &"wraith", &"bone_lord"]
 
 # --- Helpers -------------------------------------------------------------------
-
-
-func before_each() -> void:
-	super()
-	CharacterSprite._created = 0
-
-
-## The places of [param drawn] in [param colours].
-static func _in(drawn: Dictionary[Vector2, Color], colours: Array[Color]) -> Array[Vector2]:
-	var found: Array[Vector2] = []
-	for at: Vector2 in drawn:
-		if colours.has(drawn[at]):
-			found.append(at)
-	return found
 
 
 ## How many of [param places] are between [param inner] and [param outer] pixels from
@@ -41,17 +23,14 @@ static func _count_in_ring(
 ## The sheet pixel of [param id]'s figure posed as [param body] that the place [param at] (from
 ## its feet) falls on.
 static func _sheet_pixel(id: StringName, body: MonsterBody, at: Vector2) -> Vector2i:
-	var pivot: Vector2 = Vector2(PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, id]).pivot)
-	var back: Vector2 = body.figure().affine_inverse() * (at + Vector2(0.5, 0.5)) + pivot
+	var back: Vector2 = body.figure().affine_inverse() * (at + Vector2(0.5, 0.5))
+	back += MonsterMoves.pivot_of(id)
 	return Vector2i(back.floor())
 
 
 ## The opaque pixels of part [param part] of [param id]'s sheet.
 static func _opaque(id: StringName, part: StringName) -> Dictionary[Vector2i, bool]:
-	var atlas: AtlasTexture = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, id]).part(part)
-	var image: Image = SpriteBounds.image_of(atlas.atlas).duplicate() as Image
-	image.convert(Image.FORMAT_RGBA8)
-	var region: Image = image.get_region(Rect2i(atlas.region))
+	var region: Image = Pictures.shown(MonsterMoves.sheet_of(id).part(part))
 	var found: Dictionary[Vector2i, bool] = {}
 	for y: int in region.get_height():
 		for x: int in region.get_width():
@@ -60,131 +39,13 @@ static func _opaque(id: StringName, part: StringName) -> Dictionary[Vector2i, bo
 	return found
 
 
-## Every colour [param id]'s script draws through an idle and an attack in the Old Crypt's light is
-## that light, one of its cave colours or `fill`, opaque.
-func _draws_in_its_light(id: StringName) -> void:
-	var light: DeepglowTone = Deepglow.of_area(AREA)
-	var allowed: Array[Color] = [light.colour, light.hot, light.dim, Deepglow.colour(&"fill")]
-	allowed.append_array(Deepglow.ramp(AREA))
-	var moves: MonsterMoves = MonsterMoves.of(id)
-	moves.recording = true
-	var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, id])
-	var since: float = INF
-	for step: int in 300:
-		var body := MonsterBody.new(null, sheet, moves.hover())
-		body.t = step * 0.02
-		since += 0.02
-		body.struck = since
-		body.u = 0.0 if step < 100 else 1.0 + (step - 100) * 0.01
-		body.attacking = body.u > 0.0
-		body.area = AREA
-		body.light = light
-		moves.pose(body)
-		if absf(body.u - 2.0) < 0.005:
-			since = 0.0
-			body.struck = 0.0
-			moves.landed(body)
-		moves.draw(body, null)
-	assert_gt(moves.drawn.size(), 50, "%s draws pieces" % id)
-	var wrong: int = 0
-	for colour: Color in moves.drawn:
-		if not allowed.has(colour) or colour.a != 1.0:
-			wrong += 1
-	assert_eq(wrong, 0, "%s: every piece in the area's light, its cave or fill, opaque" % id)
-
-
-## How far toward the side it faces, in world pixels, each lit pixel [param id]'s script draws
-## [param after] seconds after its blow lies from its feet, facing [param facing].
-func _lit_ahead_after_blow(id: StringName, facing: int, after: float) -> PackedFloat32Array:
-	var sprite: CharacterSprite = CharacterSprite.for_monster(id)
-	add_child_autofree(sprite)
-	sprite.set_process(false)
-	sprite.position = Vector2(200, 200)
-	sprite.set_facing(facing)
-	sprite.advance(FRAME)
-	var life: MonsterLife = sprite.monster
-	sprite.play_attack(0.4, false)
-	for i: int in 120:
-		if life.body.struck < INF:
-			break
-		sprite.advance(FRAME)
-	advance_for(sprite, after)
-	var drawn: Dictionary[Vector2, Color] = _drawn_now(life.moves, life.body)
-	var lit: Array[Color] = [life.body.light.colour, life.body.light.hot]
-	# The script draws through the mirror, as MonsterLife._draw sets it.
-	var place: Transform2D = (
-		life.get_global_transform() * (sprite.get_node("Mirror") as Node2D).transform
-	)
-	var ahead: PackedFloat32Array = []
-	for at: Vector2 in _in(drawn, lit):
-		var world: Vector2 = place * (at + Vector2(0.5, 0.5))
-		ahead.append((world.x - sprite.global_position.x) * facing)
-	return ahead
-
-
-# --- R1 ------------------------------------------------------------------------
-
-
-func test_r1_the_sheets_are_the_approved_ones() -> void:
-	var light: DeepglowTone = Deepglow.of_area(AREA)
-	var own: Array[String] = [
-		Deepglow.colour(&"fill").to_html(false),
-		Deepglow.colour(&"mid").to_html(false),
-		light.colour.to_html(false),
-		light.hot.to_html(false),
-		light.dim.to_html(false),
-	]
-	for id: StringName in FOUR:
-		var ours: PackedByteArray = FileAccess.get_file_as_bytes("%s/%s.px" % [MONSTERS, id])
-		var approved: PackedByteArray = FileAccess.get_file_as_bytes("%s/%s.px" % [SPEC_SHEETS, id])
-		assert_gt(approved.size(), 0, "%s: the approved sheet is there" % id)
-		assert_eq(ours, approved, "%s: the sheet is the approved one, byte for byte" % id)
-		var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, id])
-		assert_eq(sheet.palette, PixelSheet.DEEPGLOW, "%s: baked in the Deepglow palette" % id)
-		var old: int = 0
-		var foreign: int = 0
-		var seen: int = 0
-		for part_name: String in sheet.part_names:
-			var atlas: AtlasTexture = sheet.part(StringName(part_name))
-			var image: Image = SpriteBounds.image_of(atlas.atlas).duplicate() as Image
-			image.convert(Image.FORMAT_RGBA8)
-			var region: Image = image.get_region(Rect2i(atlas.region))
-			for y: int in region.get_height():
-				for x: int in region.get_width():
-					var colour: Color = region.get_pixel(x, y)
-					if colour.a <= 0.0:
-						continue
-					seen += 1
-					old += 0 if DeepglowList.has(colour) else 1
-					foreign += 0 if own.has(colour.to_html(false)) else 1
-		assert_gt(seen, 50, "%s: a figure" % id)
-		assert_eq(old, 0, "%s: every pixel is a Deepglow colour" % id)
-		assert_eq(foreign, 0, "%s: every light on it is the Old Crypt's" % id)
-
-
 # --- R2 ------------------------------------------------------------------------
 
 
-func test_r2_every_monster_has_a_script_and_lands_on_the_blow() -> void:
-	assert_true(MonsterMoves.of(&"skeleton") is SkeletonMoves, "the skeleton has its script")
-	assert_true(MonsterMoves.of(&"ghoul") is GhoulMoves, "the ghoul has its script")
-	assert_true(MonsterMoves.of(&"wraith") is WraithMoves, "the wraith has its script")
-	assert_true(MonsterMoves.of(&"bone_lord") is BoneLordMoves, "the Bone Lord has its script")
-	for id: StringName in FOUR:
-		var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
-		assert_not_null(sprite.monster, "%s moves by it" % id)
-	assert_gt(Content.monster_ids().size(), 16, "the monster list")
-	for id: StringName in Content.monster_ids():
-		assert_not_null(MonsterMoves.of(id), "%s has a script" % id)
+func test_r2_each_lands_on_the_blow() -> void:
 	# The skeleton's cut and the ghoul's lunge: furthest forward at the blow.
 	for id: StringName in [&"skeleton", &"ghoul"]:
-		var moves: MonsterMoves = MonsterMoves.of(id)
-		var blow: MonsterBody = posed_monster(moves, id, 0.0, 2.0)
-		for step: float in [-0.02, 0.02]:
-			var near: MonsterBody = posed_monster(moves, id, 0.0, 2.0 + step)
-			assert_lt(
-				near.shift.x, blow.shift.x, "%s furthest forward at the blow (%.2f)" % [id, step]
-			)
+		_check_furthest_at_blow(id)
 	var skeleton: SkeletonMoves = SkeletonMoves.new()
 	var cut: float = skeleton.blade_turn(posed_monster(skeleton, &"skeleton", 0.0, 2.0))
 	for step: float in [-0.02, 0.02]:
@@ -193,14 +54,14 @@ func test_r2_every_monster_has_a_script_and_lands_on_the_blow() -> void:
 	# The wraith's wisps leave the lamp at the blow, not 0.005 s before.
 	var wraith: CharacterSprite = _before_blow(&"wraith", 0.6)
 	var lamp: WraithMoves = wraith.monster.moves as WraithMoves
-	wraith.advance(FRAME - 0.005)
+	wraith.advance(STEP - 0.005)
 	assert_eq(_wisps_ahead(lamp, wraith.monster.body), 0, "no wisp 0.005 s before the blow")
 	wraith.advance(0.01)
 	assert_eq(_wisps_ahead(lamp, wraith.monster.body), 3, "three wisps from the blow")
 	# The Bone Lord's first spike breaks the floor at the blow, not 0.005 s before.
 	var lord: CharacterSprite = _before_blow(&"bone_lord", 0.4)
 	var spikes: BoneLordMoves = lord.monster.moves as BoneLordMoves
-	lord.advance(FRAME - 0.005)
+	lord.advance(STEP - 0.005)
 	var before: Dictionary[Vector2, Color] = _drawn_now(spikes, lord.monster.body)
 	assert_eq(_count_spike(before, spikes, 0), 0, "no spike 0.005 s before the blow")
 	lord.advance(0.01)
@@ -273,7 +134,7 @@ func test_r3_the_skeleton() -> void:
 	# At the blow: a small wave ahead of it, five rays and eight motes.
 	var skeleton: CharacterSprite = _before_blow(&"skeleton", 0.4)
 	var own: SkeletonMoves = skeleton.monster.moves as SkeletonMoves
-	skeleton.advance(FRAME * 1.5)
+	skeleton.advance(STEP * 1.5)
 	var landing: MonsterBody = skeleton.monster.body
 	assert_lt(skeleton.monster.body.struck, INF, "the cut lands")
 	assert_eq(_bits_of(skeleton, MonsterMoves.Bit.MOTE), SkeletonMoves.MOTES, "eight motes")
@@ -302,7 +163,6 @@ func test_r3_the_skeleton() -> void:
 				along += 1 if absf(rad_to_deg(off.angle()) - way) <= 6.0 else 0
 		rays += 1 if along >= 2 else 0
 	assert_eq(rays, 5, "five rays")
-	_draws_in_its_light(&"skeleton")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -375,12 +235,11 @@ func test_r4_the_ghoul() -> void:
 	assert_gt(third, 2, "and a third, behind the other claw")
 	# At the blow: seven motes and four drops of goo.
 	var ghoul: CharacterSprite = _before_blow(&"ghoul", 0.4)
-	ghoul.advance(FRAME * 1.5)
+	ghoul.advance(STEP * 1.5)
 	assert_lt(ghoul.monster.body.struck, INF, "the lunge lands")
 	assert_eq(_bits_of(ghoul, MonsterMoves.Bit.MOTE), 7, "seven motes")
 	assert_eq(_bits_of(ghoul, MonsterMoves.Bit.GOO), 4, "four goo")
 	assert_eq(ghoul.monster.body.shift.round().x, 10.0, "spat as it lunges")
-	_draws_in_its_light(&"ghoul")
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -439,7 +298,7 @@ func test_r5_the_wraith() -> void:
 	# At the blow: three wisps and a halo from the lamp, the wisps further forward a moment later.
 	var wraith: CharacterSprite = _before_blow(&"wraith", 0.6)
 	var own: WraithMoves = wraith.monster.moves as WraithMoves
-	wraith.advance(FRAME * 1.5)
+	wraith.advance(STEP * 1.5)
 	var struck: MonsterBody = wraith.monster.body
 	var lamp: Vector2 = WraithMoves.lamp(struck) + Vector2(0.5, 0.5)
 	assert_lt(wraith.monster.body.struck, INF, "the blow lands")
@@ -460,7 +319,6 @@ func test_r5_the_wraith() -> void:
 			sum += head
 		places.append(sum.x / maxi(heads.size(), 1))
 	assert_gt(places[1], places[0] + 5.0, "flying forward")
-	_draws_in_its_light(&"wraith")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -524,10 +382,10 @@ func test_r6_the_bone_lord() -> void:
 	# Five spikes one after another from the blow, each gone 0.9 s after it rose.
 	var lord: CharacterSprite = _before_blow(&"bone_lord", 0.4)
 	var own: BoneLordMoves = lord.monster.moves as BoneLordMoves
-	lord.advance(FRAME * 1.5)
+	lord.advance(STEP * 1.5)
 	var struck: MonsterBody = lord.monster.body
 	var since: float = struck.struck + own._late
-	assert_almost_eq(since, FRAME * 0.5, 0.002, "its clock of the blow is the blow's")
+	assert_almost_eq(since, STEP * 0.5, 0.002, "its clock of the blow is the blow's")
 	for i: int in BoneLordMoves.SPIKES:
 		var rising: float = i * BoneLordMoves.SPIKE_GAP + 0.035 - since
 		var risen: Dictionary[Vector2, Color] = _drawn_later(own, struck, rising)
@@ -544,7 +402,6 @@ func test_r6_the_bone_lord() -> void:
 		)
 		assert_eq(tip, struck.light.hot, "spike %d's tip hot" % i)
 	assert_gt(_bits_of(lord, MonsterMoves.Bit.SHARD), 0, "the first spike throws shards")
-	_draws_in_its_light(&"bone_lord")
 
 
 ## How many of [param drawn]'s places are spike [param index]'s: in its columns, dark on the floor
@@ -562,122 +419,13 @@ static func _count_spike(
 	return found
 
 
-## How far apart the Bone Lord's hands are as [param moves] and [param other] last posed them,
-## from its heart; nothing for any other monster, whose whole pose is its body's.
-static func _hands_apart(moves: MonsterMoves, other: MonsterMoves) -> float:
-	if not moves is BoneLordMoves:
-		return 0.0
-	var mine: BoneLordMoves = moves as BoneLordMoves
-	var theirs: BoneLordMoves = other as BoneLordMoves
-	var apart: float = 0.0
-	for i: int in 2:
-		apart += (mine.hand(i) - mine.heart()).distance_to(theirs.hand(i) - theirs.heart())
-	return apart
-
-
 # --- R7 ------------------------------------------------------------------------
 
 
-func test_r7_as_every_scripted_monster() -> void:
-	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1))
-	_play_frame(false)
-	var hero: Vector2 = _world.character(_sim.party.heroes[0].id).position
-	for id: StringName in FOUR:
-		var sprite: CharacterSprite = CharacterSprite.for_monster(id)
-		_world.cast.add_child(sprite)
-		sprite.position = hero
-		sprite.advance(FRAME)
-		var material: ShaderMaterial = rig_of(sprite).material as ShaderMaterial
-		sprite.play_hit()
-		sprite.advance(0.02)
-		var flash: float = material.get_shader_parameter("flash")
-		assert_eq(flash, 1.0, "%s: a hit flashes it" % id)
-		advance_for(sprite, 0.4)
-		sprite.monster.body.shed(MonsterMoves.Bit.MOTE, Vector2.ZERO, Vector2.ZERO, 5.0)
-		assert_gt(sprite.monster.bits.count(), 0, "%s sheds while all is well" % id)
-		_world._catching_up = true
-		sprite.advance(FRAME)
-		assert_eq(sprite.monster.bits.count(), 0, "%s: a stall clears its bits" % id)
-		_world._catching_up = false
-		var moves: MonsterMoves = sprite.monster.moves
-		sprite.play_attack(moves.lead(), false)
-		advance_for(sprite, moves.lead() / 2.0)
-		var still: MonsterMoves = MonsterMoves.of(id)
-		var wound: MonsterBody = sprite.monster.body.copy()
-		wound.t = sprite.monster.body.t
-		wound.light = sprite.monster.body.light
-		sprite.cancel_attack()
-		advance_for(sprite, CharacterSprite.SETTLE_TIME / 2.0)
-		var easing: MonsterBody = sprite.monster.body
-		var rest: MonsterBody = posed_monster(still, id, easing.t, 0.0)
-		# What a script draws is placed as its pose stands once the rig has eased it.
-		moves.draw(wound, null)
-		var wound_off: float = _pose_apart(wound, rest) + _hands_apart(moves, still)
-		moves.draw(easing, null)
-		var off: float = _pose_apart(easing, rest) + _hands_apart(moves, still)
-		assert_gt(off, 0.0, "%s: soon after a cancel it is not yet at rest" % id)
-		assert_lt(off, wound_off, "%s: and nearer rest than its wind-up" % id)
-		advance_for(sprite, 1.0)
-		assert_eq(sprite.monster.body.struck, INF, "%s: a cancelled wind-up lands nothing" % id)
-		sprite.visible = false
-		var asked: int = sprite.monster.poses
-		advance_for(sprite, 0.2)
-		assert_eq(sprite.monster.poses, asked, "%s: unseen, its script is not run" % id)
-		assert_false(sprite.monster.is_visible_in_tree(), "%s: and nothing of it shows" % id)
-		sprite.visible = true
-		watch_signals(sprite)
-		var standing: float = rig_of(sprite).rotation
-		sprite.play_death()
-		advance_for(sprite, CharacterSprite.DEATH_TIME * 0.95)
-		assert_lt(rig_of(sprite).rotation, standing - 0.1, "%s: death topples it" % id)
-		assert_eq(sprite.monster.poses, asked, "%s: and stops its script" % id)
-		advance_for(sprite, CharacterSprite.DEATH_TIME * 0.1)
-		assert_signal_emitted(sprite, "died", "%s: a death plays out" % id)
-		sprite.queue_free()
-	for id: StringName in FOUR:
-		var sprite: CharacterSprite = CharacterSprite.for_monster(id)
-		_world.cast.add_child(sprite)
-		sprite.position = hero
-		var moves: MonsterMoves = sprite.monster.moves
-		moves.recording = true
-		moves.drawn.clear()
-		await wait_process_frames(3)
-		assert_gt(moves.drawn.size(), 0, "%s: its script draws while it lives" % id)
-		sprite.play_death()
-		await wait_process_frames(1)
-		moves.drawn.clear()
-		await wait_process_frames(3)
-		assert_eq(moves.drawn.size(), 0, "%s: dead, its script draws nothing as it topples" % id)
-		var had: int = sprite.monster.bits.count()
-		sprite.monster.body.shed(MonsterMoves.Bit.MOTE, Vector2.ZERO, Vector2.ZERO, 5.0)
-		assert_eq(sprite.monster.bits.count(), had, "%s: nor sheds" % id)
-		moves.recording = false
-		sprite.queue_free()
-	var ghoul: CharacterSprite = autofree(CharacterSprite.for_monster(&"ghoul"))
-	var tall_ghoul: float = SpriteBounds.canvas_height(ghoul) * CombatEffects.IMPACT_HEIGHT
-	var on_ghoul: float = SpriteBounds.height_on(ghoul, CombatEffects.IMPACT_HEIGHT)
-	for id: StringName in [&"wraith", &"bone_lord"]:
-		var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
-		var up: float = sprite.monster.moves.hover()
-		var tall: float = SpriteBounds.canvas_height(sprite) * CombatEffects.IMPACT_HEIGHT
-		var on_it: float = SpriteBounds.height_on(sprite, CombatEffects.IMPACT_HEIGHT)
-		var higher: float = on_it - tall - (on_ghoul - tall_ghoul)
-		assert_almost_eq(higher, up, 0.001, "on a %s %d higher" % [id, up])
-	assert_eq(WraithMoves.HOVER, 5.0, "the wraith floats 5 up")
-	assert_eq(BoneLordMoves.HOVER, 3.0, "the Bone Lord 3")
-	# Three attacks in a row at each one's own interval: no jump, at rest before each wind-up.
-	for id: StringName in FOUR:
-		var def: MonsterDef = Content.monster(id)
-		_check_three_attacks(id, def.windup, def.attack_interval)
-	# What each draws just after its blow lies on its target's side, whichever way it faces.
+func test_r7_each_draws_its_blow_on_its_targets_side() -> void:
 	for id: StringName in FOUR:
 		for facing: int in [1, -1]:
-			var ahead: PackedFloat32Array = _lit_ahead_after_blow(id, facing, 0.1)
-			var sum: float = 0.0
-			for x: float in ahead:
-				sum += x
-			assert_gt(ahead.size(), 5, "%s draws after its blow (facing %d)" % [id, facing])
-			var mean: float = sum / maxi(ahead.size(), 1)
+			var mean: float = _mean(_lit_ahead_after_blow(id, facing, 0.1))
 			assert_gt(mean, 5.0, "%s: on its target's side (facing %d, %.1f)" % [id, facing, mean])
 
 
@@ -711,17 +459,17 @@ func test_r7_what_a_script_draws_eases_with_its_figure() -> void:
 	var moves: BoneLordMoves = lord.monster.moves as BoneLordMoves
 	var own := BoneLordMoves.new()
 	var def: MonsterDef = Content.monster(&"bone_lord")
-	lord.advance(MONSTER_FRAME)
+	lord.advance(STEP)
 	var standing: MonsterBody = lord.monster.body
 	var most: float = 0.0
 	for attack: int in 3:
 		lord.play_attack(def.windup, false)
-		for i: int in roundi(def.attack_interval / MONSTER_FRAME):
+		for i: int in roundi(def.attack_interval / STEP):
 			moves.draw(standing, null)
 			var was: PackedVector2Array = _hands_of(moves)
 			posed_monster(own, &"bone_lord", standing.t, standing.u)
 			var script_was: PackedVector2Array = _hands_of(own)
-			lord.advance(MONSTER_FRAME)
+			lord.advance(STEP)
 			moves.draw(standing, null)
 			var now: PackedVector2Array = _hands_of(moves)
 			posed_monster(own, &"bone_lord", standing.t, standing.u)
@@ -732,19 +480,45 @@ func test_r7_what_a_script_draws_eases_with_its_figure() -> void:
 	assert_lte(most, 3.0, "the Bone Lord's hands: no jump through three attacks (%.1f)" % most)
 
 
+## The rig eases a cancelled wind-up's pose home; the Bone Lord's is its hands, which its script
+## draws from the pose it is given.
+func test_r7_a_cancelled_casts_hands_ease_home() -> void:
+	var lord: CharacterSprite = autofree(CharacterSprite.for_monster(&"bone_lord"))
+	var moves: BoneLordMoves = lord.monster.moves as BoneLordMoves
+	var body: MonsterBody = lord.monster.body
+	lord.advance(STEP)
+	lord.play_attack(moves.lead(), false)
+	advance_for(lord, moves.lead() / 2.0)
+	var wound: MonsterBody = body.copy()
+	wound.t = body.t
+	wound.light = body.light
+	lord.cancel_attack()
+	advance_for(lord, CharacterSprite.SETTLE_TIME / 2.0)
+	var still := BoneLordMoves.new()
+	posed_monster(still, &"bone_lord", body.t, 0.0)
+	var rest: PackedVector2Array = _hands_of(still)
+	var apart: Array[float] = []
+	for posed: MonsterBody in [wound, body]:
+		moves.draw(posed, null)
+		var hands: PackedVector2Array = _hands_of(moves)
+		apart.append(hands[0].distance_to(rest[0]) + hands[1].distance_to(rest[1]))
+	assert_gt(apart[1], 0.0, "soon after a cancel they are not yet at rest")
+	assert_lt(apart[1], apart[0], "and nearer it than its wind-up")
+
+
 ## A [param id] whose wind-up is cancelled once [param late] says its body is far into it, a
 ## frame after the cancel.
 func _cancelled_late(id: StringName, late: Callable) -> CharacterSprite:
 	var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
-	sprite.advance(MONSTER_FRAME)
+	sprite.advance(STEP)
 	sprite.play_attack(sprite.monster.moves.lead(), false)
 	var frames: int = 0
 	while not late.call(sprite.monster.body) and frames < 120:
-		sprite.advance(MONSTER_FRAME)
+		sprite.advance(STEP)
 		frames += 1
 	assert_lt(sprite.monster.body.u, 2.0, "%s cancelled before its blow" % id)
 	sprite.cancel_attack()
-	sprite.advance(MONSTER_FRAME)
+	sprite.advance(STEP)
 	return sprite
 
 

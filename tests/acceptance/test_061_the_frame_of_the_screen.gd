@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_061_test_base.gd"
+extends FrameFixture
 ## Acceptance tests for specs/061-the-frame-of-the-screen/spec.md, one per requirement: the place
 ## panel, the countdown, the purse, the hero frames, the boss bar and their tooltips on the sharp
 ## layer, driven by real clicks and keys at both rooms.
@@ -217,7 +217,7 @@ func test_r4_things_still_fly_to_it() -> void:
 		var hud: Hud = main.hud
 		var sim: Simulation = main.simulation
 		var what: String = "%s window" % window
-		assert_true(_fight(main), "a fight")
+		assert_not_null(_into_fight(main), "a fight")
 		var battle: Battle = sim.expedition.battle
 		var monster: Combatant = battle.monsters[0]
 		var hero: Hero = sim.party.heroes[2]
@@ -356,12 +356,12 @@ func test_r5_hero_frames() -> void:
 		hud.advance(STEP)
 		assert_eq(knight.shown.icon_part(), first.class_id, "its portrait back")
 		# Blow by blow: in a fight the number follows each hit at once and the bar eases after it.
-		assert_true(_fight(main), "a fight")
+		assert_not_null(_into_fight(main), "a fight")
 		var followed: int = 0
 		for i: int in 600:
 			if main.simulation.expedition.battle == null:
 				break
-			_tick(main)
+			_frame(main)
 			for frame: HeroFrameView in hud.frames:
 				var fighter: Combatant = (
 					main.simulation.expedition.battle.combatant(frame.hero_id)
@@ -560,18 +560,8 @@ func test_r8_a_click_on_the_frame_goes_no_further() -> void:
 		var main: Main = _main(room)
 		var hud: Hud = main.hud
 		assert_true(_guardian_fight(main), "a guardian fight")
-		# Over everything the world's viewport holds, a probe that hears every press reaching it.
 		var heard: Array[Vector2] = []
-		var probe := Control.new()
-		probe.size = HudFrame.SCREEN
-		probe.mouse_filter = Control.MOUSE_FILTER_STOP
-		probe.gui_input.connect(
-			func(event: InputEvent) -> void:
-				var button_press: InputEventMouseButton = event as InputEventMouseButton
-				if button_press != null and button_press.pressed:
-					heard.append(button_press.position)
-		)
-		hud.add_child(probe)
+		_probe(main, heard)
 		_click_ui(main.ui, Vector2(main.ui.room()) / 2.0)
 		assert_eq(heard.size(), 1, "%s: a click on the world reaches it" % room)
 		var spots: Dictionary[String, Vector2] = {
@@ -594,17 +584,9 @@ func test_r8_a_click_on_the_frame_goes_no_further() -> void:
 
 
 func test_r9_true_in_a_crowded_frame() -> void:
-	var main: Main = _main()
+	var main: Main = _caught_up()
 	var hud: Hud = main.hud
 	var sim: Simulation = main.simulation
-	raise_party(main.simulation, 6)
-	sim.set_auto_push(true)
-	assert_true(_fight(main), "a fight")
-	for i: int in 300:
-		sim.step()
-	main.world.sync(STEP)
-	main.effects.advance(STEP)
-	hud.advance(STEP)
 	var e: Expedition = sim.expedition
 	var panel: PlacePanel = hud.place_panel
 	assert_eq(panel.stage_label.text, str(e.depth), "the stage")
@@ -663,20 +645,11 @@ func test_r9_true_in_a_crowded_frame() -> void:
 
 func test_r10_fits_both_rooms_and_clears_the_windows() -> void:
 	for room: Vector2i in ROOMS:
-		var main: Main = _main(room)
-		var hud: Hud = main.hud
-		var sim: Simulation = main.simulation
-		var what: String = "%s" % room
 		# The widest the frame gets: every resource held at 99.9k beside 9.9M gold, the Claypits at
 		# stage 999 fighting the Clay Colossus, and the countdown's longest note and next.
-		sim.party.gold = 9_900_000
-		hud.advance(STEP)
-		main.effects.coin_collected.emit(9_900_000)
-		for id: StringName in Content.resource_ids():
-			sim.party.set_resource(id, 99_900)
-		hud.purse.catch_up()
-		assert_true(_guardian_fight(main), "%s: a guardian fight" % what)
-		hud.advance(STEP)
+		var main: Main = _fullest(room)
+		var hud: Hud = main.hud
+		var what: String = "%s" % room
 		_show_widest(main)
 		hud.fit_frame(room)
 		var pieces: Dictionary[String, Control] = _pieces(main)
@@ -711,9 +684,9 @@ func test_r10_fits_both_rooms_and_clears_the_windows() -> void:
 					place.intersects(pieces[name_key].get_global_rect()),
 					"%s: window %s's place clear of %s" % [what, id, name_key]
 				)
-		for hero: Hero in sim.party.heroes:
+		for hero: Hero in main.simulation.party.heroes:
 			main.hud.hero_windows.open(hero.id)
-		for hero: Hero in sim.party.heroes:
+		for hero: Hero in main.simulation.party.heroes:
 			var window: HeroWindow = main.hud.hero_windows.window_of(hero.id)
 			for name_key: String in names:
 				assert_false(

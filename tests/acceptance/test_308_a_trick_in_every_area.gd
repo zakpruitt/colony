@@ -1,6 +1,7 @@
 extends MainFixture
 ## Acceptance tests for specs/308-a-trick-in-every-area/spec.md, one per requirement.
-## R3 is in tools/tests/runs/test_sim_hours.py; R5 is the reviewer's.
+## R3 is in tools/tests/runs/test_sim_hours.py; R4 (nothing else changes) is
+## test_380_recorded_games's; R5 is the reviewer's.
 
 const TRICKS: Dictionary[StringName, StringName] = {
 	&"spider": &"web",
@@ -17,20 +18,6 @@ const LEAVES: Dictionary[StringName, AbilityEffect.Status] = {
 ## The one monster of a held fight.
 const MONSTER_ID: int = Expedition.FIRST_MONSTER_ID
 const FIGHT_SECONDS: float = 30.0
-## The areas with stages none of the four live on, and the last such stage. Ember Deep has none:
-## its Fire imps are there from the first.
-const WITHOUT: Dictionary[StringName, int] = {&"mossy_hollow": 1, &"claypits": 2, &"old_crypt": 2}
-## The state hash of [method _run_without], every 2,000 ticks, before a monster had a trick.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const HASHES: Dictionary[StringName, Array] = {
-	&"mossy_hollow": [680860590, 3433538193, 3317075186],
-	&"claypits": [3054771361, 1583807679, 2217913959],
-	&"old_crypt": [821119055, 2203416222, 3470444048],
-}
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -56,35 +43,6 @@ func _trick_fight(monster: StringName, champion: bool = false) -> Battle:
 		fighter.max_health = 10_000_000
 		fighter.health = fighter.max_health
 	return Battle.new(heroes, alone, 0.0, 17.0, true, SimRng.new(308).fork("battle"))
-
-
-## The state hash every 2,000 ticks of a party of [param area] held on the stages without any of
-## the four, each fight checked for them.
-func _run_without(area: StringName) -> Array:
-	var sim := Simulation.new(308)
-	raise_party(sim, Content.area(area).base_level + 6)
-	sim.set_auto_push(false)
-	sim.expedition.travel.open[area] = true
-	if area == sim.expedition.area:
-		sim.set_target_depth(WITHOUT[area])
-	else:
-		sim.set_destination(area, WITHOUT[area])
-	var hashes: Array = []
-	var fights: int = 0
-	for i: int in 6000:
-		sim.step()
-		for event: SimEvent in sim.drain_events():
-			if event.kind == SimEvent.Kind.ENCOUNTER_STARTED and sim.expedition.place == area:
-				fights += 1
-		if sim.expedition.battle != null:
-			for monster: Combatant in sim.expedition.battle.monsters:
-				if TRICKS.has(monster.def_id):
-					fail_test("a %s is met in %s" % [monster.def_id, area])
-					return hashes
-		if i % 2000 == 1999:
-			hashes.append(sim.state_hash())
-	assert_gt(fights, 5, "%s: the party fights there" % area)
-	return hashes
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -247,11 +205,3 @@ static func _frames_of(main: Main) -> Array[HeroFrameView]:
 	for node: Node in main.find_children("*", "HeroFrameView", true, false):
 		found.append(node as HeroFrameView)
 	return found
-
-
-# --- R4 ------------------------------------------------------------------------
-
-
-func test_r4_nothing_else_changes() -> void:
-	for area: StringName in WITHOUT:
-		assert_eq(_run_without(area), HASHES[area], "%s without the four is as it was" % area)

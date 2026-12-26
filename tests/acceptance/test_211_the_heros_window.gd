@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Spec 211, the hero's window: one calm header row, health and experience as on the frame, the
 ## tabs the only row under it, points to spend at the font's one size, trees with room and no
 ## boxes, a buy felt, the Stats and Skills pages in the same voice, and nothing drawn at rest.
@@ -23,8 +23,7 @@ func _knight_window(main: Main, page: HeroWindow.Page) -> HeroWindow:
 
 ## The label under [param root] that shows exactly [param text], or null.
 func _label_saying(root: Node, text: String) -> Label:
-	var found: Array[Label] = []
-	_labels(root, found)
+	var found: Array[Label] = _shown_labels(root)
 	for label: Label in found:
 		if label.text == text:
 			return label
@@ -79,8 +78,7 @@ func test_r1_the_header_is_one_block() -> void:
 	main.hud.hero_windows.open(knight.id)
 	main.hud.advance(STEP)
 	assert_eq(_colour(shown.title_label), UiColours.colour(tint), "in front again: its colour")
-	var labels: Array[Label] = []
-	_labels(shown.content, labels)
+	var labels: Array[Label] = _shown_labels(shown.content)
 	for label: Label in labels:
 		assert_ne(label.text, named, "no second label holds the name")
 	# The portrait in a 28x28 box as on the frame.
@@ -234,8 +232,7 @@ func test_r3_no_hint_line() -> void:
 	var knight: Hero = main.simulation.party.heroes[0]
 	raise(knight, 3)
 	var shown: HeroWindow = _knight_window(main, HeroWindow.Page.HERO)
-	var labels: Array[Label] = []
-	_labels(shown, labels)
+	var labels: Array[Label] = _shown_labels(shown)
 	for label: Label in labels:
 		for words: String in HINT_WORDS:
 			assert_false(label.text.contains(words), "no label says '%s'" % words)
@@ -299,12 +296,7 @@ func test_r4_points_at_the_normal_size() -> void:
 
 
 func test_r5_trees_have_room() -> void:
-	var ids: Array[StringName] = tree_class_ids()
-	assert_gte(ids.size(), 8, "setup: eight classes with trees")
-	var groups: Array[Array] = [ids.slice(0, 4), ids.slice(4, 8)]
-	for group: Array in groups:
-		var classes: Array[StringName] = []
-		classes.assign(group)
+	for classes: Array[StringName] in class_parties():
 		var main: Main = _party_of(classes, ROOM_LARGE)
 		var least: float = INF
 		for hero: Hero in main.simulation.party.heroes:
@@ -324,7 +316,7 @@ func test_r5_trees_have_room() -> void:
 			least = minf(least, under)
 			await _check_tree(shown, hero, what)
 			main.hud.hero_windows.window_of(hero.id).close()
-		assert_eq(least, FOOT, "%s: the tallest tree ends 8 pixels from the edge" % [group])
+		assert_eq(least, FOOT, "%s: the tallest tree ends 8 pixels from the edge" % [classes])
 	_check_row_colours()
 	for room: Vector2i in [ROOM_LARGE, ROOM_SMALL]:
 		await _check_medallions(room)

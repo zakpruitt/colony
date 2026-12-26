@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/265-a-camp-with-room/spec.md, one per requirement.
 ##
 ## Each runs the main scene with its processing off at 960x540, recruits two heroes onto the
@@ -16,11 +16,8 @@ const BLADES: StringName = &"sharp_blades"
 const TWO: Array[StringName] = [&"ranger", &"bard"]
 ## Frames over which an ease of 0.2 seconds has surely arrived, at 60 a second.
 const EASED: int = 14
-## The backdrop dev painted for a scene of 792x149 at pan 0: how many rects, and the hash of
-## their rects and colours written out as text.
-const DEV_SIZE: Vector2 = Vector2(792, 149)
-const DEV_RECTS: int = 1135
-const DEV_HASH: int = 95398778
+## The scene's size as its backdrop is put on record.
+const RECORD_SIZE: Vector2 = Vector2(792, 149)
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -30,17 +27,7 @@ const DEV_HASH: int = 95398778
 func _wide_camp(reach: float = WIDE_REACH) -> Main:
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
-	var gold: int = sim.party.gold
-	for class_id: StringName in TWO:
-		sim.party.artifacts.append(class_id)
-		var def: HeroClassDef = Content.hero_class(class_id)
-		sim.party.gold = def.recruit_gold
-		if def.recruit_resource != &"":
-			sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)
-		sim.roster.recruit(class_id)
-		sim.step()
-	sim.drain_events()
-	sim.party.gold = gold
+	bring_to_camp(sim, TWO)
 	assert_eq(sim.party.bench.size(), TWO.size(), "setup: the bench recruited")
 	sim.expedition.travel.open[EMBER_DEEP] = true
 	sim.works.restore_workshop(KILN, 3, 0, 0, 0)
@@ -192,12 +179,10 @@ func test_r3_a_backdrop_with_depth() -> void:
 	var scene: CampScene = main.hud.shop.campsite
 	await _camp_frames(main, 2)
 	# The window gives the scene less height than the record was painted at.
-	scene.size = DEV_SIZE
+	scene.size = RECORD_SIZE
 	await _frames()
-	assert_eq(scene.size, DEV_SIZE, "setup: the size dev was recorded at")
-	assert_eq(scene.painted.size(), DEV_RECTS, "pan 0: as many rects as dev painted")
-	var written: String = "%s|%s" % [scene.painted, scene.painted_colours]
-	assert_eq(written.hash(), DEV_HASH, "pan 0: dev's rects and colours")
+	assert_eq(scene.size, RECORD_SIZE, "setup: the size the record was painted at")
+	assert_as_recorded("the backdrop at rest", "%s|%s" % [scene.painted, scene.painted_colours])
 	var layers: Array[StringName] = [
 		&"sky", &"stars", &"ridge", &"cliff", &"mouth", &"ground", &"pool"
 	]

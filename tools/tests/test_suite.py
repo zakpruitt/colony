@@ -14,6 +14,8 @@ CLEANS = "\n\nfunc after_all() -> void:\n\tpass\n"
 SCRIPT = "tests/unit/test_a.gd"
 COPIES = ("tests/unit/test_one.gd", "tests/unit/test_two.gd", "tests/acceptance/test_three.gd")
 HELPER = A_TEST + "\n\nstatic func _helper() -> void:\n\tpass\n"
+FIXTURE = "tests/support/a_fixture.gd"
+A_FIXTURE = "class_name AFixture\nextends ColonyTest\n"
 
 
 class CleaningUp(unittest.TestCase):
@@ -25,14 +27,10 @@ class CleaningUp(unittest.TestCase):
         self.assertEqual(suite.clean_up_problems(Tree({SCRIPT: WRITES + CLEANS})), [])
 
     def test_or_a_base_that_has_one(self) -> None:
-        by_name = WRITES.replace("ColonyTest", "MadeUpBase")
-        by_path = WRITES.replace("ColonyTest", '"res://tests/unit/a_test_base.gd"')
-        base = "class_name MadeUpBase\nextends ColonyTest\n"
-        for text in (by_name, by_path):
-            tree = {SCRIPT: text, "tests/unit/a_test_base.gd": base + CLEANS}
-            self.assertEqual(suite.clean_up_problems(Tree(tree)), [])
-            tree["tests/unit/a_test_base.gd"] = base
-            self.assertEqual(len(suite.clean_up_problems(Tree(tree))), 1, "a base without one")
+        tree = {SCRIPT: WRITES.replace("ColonyTest", "AFixture"), FIXTURE: A_FIXTURE + CLEANS}
+        self.assertEqual(suite.clean_up_problems(Tree(tree)), [])
+        tree[FIXTURE] = A_FIXTURE
+        self.assertEqual(len(suite.clean_up_problems(Tree(tree))), 1, "a base without one")
 
     def test_the_base_hands_out_the_paths(self) -> None:
         own = 'var _own: String = "user://made_up_%d.save" % OS.get_process_id()\n'
@@ -51,32 +49,28 @@ class CleaningUp(unittest.TestCase):
 class OneBase(unittest.TestCase):
     TREE = {
         suite.BASE: BASE,
-        "tests/support/a_fixture.gd": "extends ColonyTest\n",
+        FIXTURE: A_FIXTURE,
+        "tests/support/b_fixture.gd": "class_name BFixture\nextends AFixture\n",
         "tests/unit/test_direct.gd": A_TEST,
-        "tests/acceptance/test_on_a_fixture.gd": 'extends "res://tests/support/a_fixture.gd"\n',
-        "tests/acceptance/a_test_base.gd": '## A base.\nextends "res://tests/support/a_fixture.gd"\n',
-        "tests/acceptance/test_on_a_base.gd": 'extends "res://tests/acceptance/a_test_base.gd"\n',
+        "tests/acceptance/test_on_a_fixture.gd": "extends BFixture\n",
     }
 
     def test_every_script_reaches_it(self) -> None:
-        self.assertEqual(suite.base_problems(Tree(self.TREE)), [], "by name, a fixture, a base")
+        self.assertEqual(suite.base_problems(Tree(self.TREE)), [], "itself, and through a fixture")
         off = {
             "tests/unit/test_off.gd": "extends GutTest\n",
-            "tests/acceptance/off_test_base.gd": "## A base.\nextends GutTest\n",
-            "tests/acceptance/test_far_off.gd": 'extends "res://tests/acceptance/off_test_base.gd"\n',
+            "tests/support/off_fixture.gd": "class_name OffFixture\nextends GutTest\n",
+            "tests/acceptance/test_far_off.gd": "## Far off.\nextends OffFixture\n",
         }
-        problems = suite.base_problems(Tree({**self.TREE, **off}))
-        where = [problem.split(": ")[0] for problem in problems]
-        self.assertEqual(
-            where,
-            [
-                "tests/acceptance/off_test_base.gd:2",
-                "tests/acceptance/test_far_off.gd:1",
-                "tests/unit/test_off.gd:1",
-            ],
-        )
-        for problem in problems:
-            self.assertIn("ColonyTest", problem, "it says what to do instead")
+        far, near = suite.base_problems(Tree({**self.TREE, **off}))
+        self.assertIn("tests/acceptance/test_far_off.gd:2: does not extend ColonyTest", far)
+        self.assertIn("tests/unit/test_off.gd:1: does not extend ColonyTest", near)
+
+    def test_beside_the_tests_are_only_tests(self) -> None:
+        problems = suite.base_problems(Tree({**self.TREE, "tests/unit/shared.gd": A_FIXTURE}))
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("tests/unit/shared.gd: is no test", problems[0])
+        self.assertIn("tests/support/", problems[0], "it says where it goes")
 
 
 class Helpers(unittest.TestCase):
@@ -98,6 +92,20 @@ class Helpers(unittest.TestCase):
         hooks = "".join(f"\n\nfunc {hook}() -> void:\n\tpass\n" for hook in suite.HOOKS)
         self.assertEqual(suite.helper_problems(Tree({each: A_TEST + hooks for each in COPIES})), [])
 
+    def test_an_override_of_a_base_s_helper_is_not_a_copy(self) -> None:
+        overrides = HELPER.replace("extends ColonyTest", "extends AFixture")
+        texts = {FIXTURE: "class_name AFixture\n" + HELPER, COPIES[0]: overrides, COPIES[1]: overrides}
+        self.assertEqual(suite.helper_problems(Tree({**texts, COPIES[2]: overrides})), [])
+        own = {COPIES[2]: HELPER, "tests/unit/test_four.gd": HELPER}
+        problems = suite.helper_problems(Tree({**texts, **own}))
+        self.assertEqual(len(problems), 1, "the base's and two of their own")
+        self.assertNotIn(COPIES[0], problems[0])
+
+    def test_nor_is_a_function_of_a_class_that_is_no_test(self) -> None:
+        a_class = "class_name AReader\nextends RefCounted\n" + HELPER.partition("\n")[2]
+        texts = {COPIES[0]: HELPER, COPIES[1]: HELPER, "tests/support/a_reader.gd": a_class}
+        self.assertEqual(suite.helper_problems(Tree(texts)), [])
+
     def test_a_name_may_be_allowed_in_the_scripts_it_lists(self) -> None:
         listed = list(COPIES)
         self.assertEqual(suite.helper_problems(self.tree(*COPIES, allowed=listed)), [])
@@ -118,3 +126,30 @@ class Helpers(unittest.TestCase):
             problems = suite.allowed_helper_problems(tree)
             self.assertEqual(len(problems), 1, problems)
             self.assertIn(why, problems[0])
+
+
+class Unused(unittest.TestCase):
+    def unused(self, own: str, base: str = "", **others: str) -> list[str]:
+        """The members nothing uses, where a test script holds [own] and extends one of [base]."""
+        texts = {FIXTURE: A_FIXTURE + base}
+        texts[SCRIPT] = "extends AFixture\n" + own
+        texts.update({f"tests/unit/test_{name}.gd": text for name, text in others.items()})
+        return [
+            problem.partition("nothing uses ")[2].partition(";")[0]
+            for problem in suite.unused_problems(Tree(texts))
+        ]
+
+    def test_what_is_left_when_its_last_test_went_is_named(self) -> None:
+        left = "const OLD: int = 3\n\n\nstatic func _made() -> int:\n\treturn 1\n"
+        self.assertEqual(self.unused(left), ["const OLD", "func _made"])
+        self.assertEqual(self.unused(left + "\n\nfunc test_a() -> void:\n\t_made()\n"), ["const OLD"])
+        self.assertEqual(self.unused(left + "# OLD, _made\n"), ["const OLD", "func _made"])
+        other = "extends ColonyTest\nconst OLD: int = 4\nvar _kept: int = OLD + _kept\n"
+        self.assertEqual(self.unused(left, b=other), ["const OLD", "func _made"], "another's own")
+
+    def test_what_a_base_calls_or_any_test_calls_is_used(self) -> None:
+        asks = "func _run() -> void:\n\t_made()\n"
+        made = "func _made() -> void:\n\tpass\n"
+        self.assertEqual(self.unused(made, base=asks), ["func _run"], "the base asks for it")
+        self.assertEqual(self.unused("func test_a() -> void:\n\t_run()\n", base=asks + made), [])
+        self.assertEqual(self.unused("func before_each() -> void:\n\tsuper()\n"), [], "GUT's")

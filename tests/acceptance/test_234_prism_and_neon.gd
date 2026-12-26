@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends LooksFixture
 ## Spec 234: two effects any hero can wear over its colourway and under its hat, Prism (its
 ## colours turning through the wheel) and Neon (a harder, brighter line that flickers like a
 ## sign), done in the shaders the figure already has; and a hat counted over a head.
@@ -44,13 +44,6 @@ func _assert_wears(
 				on is float and absf(float(str(on)) - beat) < 0.0001,
 				"%s: the %s's beat" % [what, part]
 			)
-
-
-## Every node under [param node], itself first.
-static func _nodes_under(node: Node) -> Array[Node]:
-	var found: Array[Node] = [node]
-	found.append_array(node.find_children("*", "", true, false))
-	return found
 
 
 ## The value a constant of the flash shader is given in its code, or NAN when it has none.
@@ -393,7 +386,7 @@ func test_r6_the_looks_page_lists_them() -> void:
 		var hers: Array[Color] = [tone.colour, tone.hot, tone.dim]
 		assert_eq(painted, hers, "the hero's colours")
 		assert_true(swatch.is_visible_in_tree(), "%s at work while seen" % swatch.kind)
-		swatch.draw.connect(func() -> void: draws[0] += 1)
+		draws_of(swatch, draws)
 	for i: int in 30:
 		main.hud.advance(STEP)
 		await get_tree().process_frame
@@ -430,7 +423,7 @@ func test_r6_the_looks_page_lists_them() -> void:
 
 func test_r7_a_hat_counts_over_a_head() -> void:
 	var main: Main = _main()
-	var battle: Battle = _fight(main)
+	var battle: Battle = _into_fight(main)
 	assert_not_null(battle, "setup: a fight")
 	if battle == null:
 		return
@@ -467,7 +460,7 @@ func test_r7_a_hat_counts_over_a_head() -> void:
 ## afterglow and the Tinker's readout, on the knight in the tallest hat; bare, where they were.
 func test_r7_what_rises_over_a_head_clears_a_hat() -> void:
 	var main: Main = _main()
-	var battle: Battle = _fight(main)
+	var battle: Battle = _into_fight(main)
 	assert_not_null(battle, "setup: a fight")
 	if battle == null:
 		return

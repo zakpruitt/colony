@@ -49,6 +49,17 @@ EXAMPLES: dict[str, Example] = {
         ),
         told="listeners.hear",
     ),
+    "a late event": Example(
+        catches=(
+            "\tif world.is_recent(event) and not _still:",
+            "\tif _world.catching_up():",
+        ),
+        passes=(
+            "\tif world.may_animate(event):",
+            "\tvar catching_up: bool = _behind > 0",
+        ),
+        told="World.may_animate",
+    ),
     "a game speed": Example(
         catches=(
             "\tposition.x += delta * maxi(world.speed, 1)",
@@ -127,6 +138,36 @@ EXAMPLES: dict[str, Example] = {
         passes=("\treturn UiFormat.duration(seconds, true)", '\treturn "%d: %d" % [a, b]'),
         told="UiFormat.duration",
     ),
+    "a side quest": Example(
+        catches=(
+            "## The side quest a room holds.",
+            "var _side_quest: StringName = &\"\"",
+            "\tvar props: SideQuestProps = null",
+            '\tlabel.text = "Side-quests done"',
+        ),
+        passes=("## Made beside QuestProps.", "\tvar quests_done: int = 0"),
+        told="calls it a quest",
+    ),
+    "a way down": Example(
+        catches=(
+            '\tlabel.text = "Depth %d" % stage',
+            '\treturn "Going deeper" if on else "Going back"',
+            '\t[&"climb_up", "THE CLIMB BACK", 1.0],',
+        ),
+        passes=(
+            '\t[&"climb_up", "BACK A STAGE", 1.0],',
+            '\tvar row: String = "depth/%s/%d" % [area, stage]',
+            '\tnode.name = "Depth%d" % depth',
+            '\tpush_error("no depth %d" % depth)',
+            "\tvar depth: int = run.depth",
+        ),
+        told="the party goes on and back",
+    ),
+    "a drawer's list": Example(
+        catches=("\t_told.resize(0)",),
+        passes=("\t_told.resize(ROOM)", "\t_told_count = 0"),
+        told="keep a count",
+    ),
     "a label's colour": Example(
         catches=(
             '\tlabel.add_theme_color_override("font_color", colour)',
@@ -154,6 +195,34 @@ EXAMPLES: dict[str, Example] = {
             "\tassert_eq(Content._ids_of(Content.Kind.TRIPS).size(), 4)",
         ),
         told="ColonyTest._put_content",
+    ),
+    "a number off the record": Example(
+        catches=(
+            "const TODAY_HASHES: Array[int] = [2501038626, 1534072825]",
+            "\tassert_eq(sim.state_hash(), 2501038626)",
+            '\tassert_eq(picture.md5_text(), "cd95b2894d51b5cfd748c1c8a0681398")',
+        ),
+        passes=(
+            "const HASH_EVERY: int = 600",
+            "\tsim.party.gold = 1_000_000",
+            "\tassert_almost_eq(share, 0.33333333, 0.001)",
+            '\tfor digit: String in "0123456789":',
+            "\tassert_as_recorded(game, sim.state_hash())",
+        ),
+        told="assert_as_recorded",
+    ),
+    "a base by its path": Example(
+        catches=('extends "res://tests/support/hud_fixture.gd"',),
+        passes=("extends HudFixture", '## extends "a fixture"'),
+        told="class_name",
+    ),
+    "another test's helper": Example(
+        catches=(
+            'const HATS := preload("res://tests/acceptance/test_233_hats.gd")',
+            '\tvar hats: GDScript = load("res://tests/unit/test_hats.gd")',
+        ),
+        passes=('const SAVE: String = "res://tests/support/old_save.json"',),
+        told="tests/support/",
     ),
     "a test left out": Example(
         catches=(
@@ -266,6 +335,13 @@ class EachRule(unittest.TestCase):
     def test_a_line_that_breaks_it_twice_is_named_once(self) -> None:
         text = '\tvar two: Array = [Palette.color(&"a"), Palette.color(&"b")]\n'
         self.assertEqual(len(self.found(EVERY["a palette"], "game/a.gd", text)), 1)
+
+
+class Resources(unittest.TestCase):
+    def test_one_is_held_to_the_rules_of_its_folder(self) -> None:
+        text = 'description = "Loots a shaft."\ndisplay_name = "Split Shaft"\nid = &"shaft"\n'
+        problems = rules.RULES["a way down"].problems(Tree({"data/abilities/a.tres": text}))
+        self.assertEqual([problem.split(": ")[0] for problem in problems], ["data/abilities/a.tres:1"])
 
 
 class ThePace(unittest.TestCase):

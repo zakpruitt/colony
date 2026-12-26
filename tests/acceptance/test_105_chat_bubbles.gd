@@ -12,7 +12,6 @@ const LONG_LINE: String = (
 ## How far a tail's tip may be from the point it points at, in UI pixels.
 const NEAR: float = 2.0
 const SHOWCASE: String = "res://game/dev/showcase.tscn"
-const FRAME: float = 1.0 / 60.0
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -296,7 +295,7 @@ func test_r7_the_showcase_has_a_bubble_row() -> void:
 	var moved: bool = false
 	var last: Vector2 = Vector2.INF
 	while showcase.moment() == &"chat_bubble" and showcase.elapsed < 30.0:
-		showcase.advance(FRAME)
+		showcase.advance(STEP)
 		var bubble: SpeechBubble = main.ui.bubbles.bubble_of(front)
 		var walking: bool = main.simulation.expedition.state == Expedition.State.TRAVELLING
 		if bubble != null and walking:

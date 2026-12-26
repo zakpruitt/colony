@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 235, ability skins: one ability of a hero drawn in a tone of its own, everything that
 ## ability's look paints and nothing else of the hero; kept, not looked up; listed on the Looks
 ## page, whose list scrolls.
@@ -13,14 +13,6 @@ const LAST_FOUR: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doc
 const PRICE: int = 1_100_000
 ## The least share of the colour wheel between a skin's colour and its class's or a colourway's.
 const FAR: float = 60.0 / 360.0
-## The scripts whose OLD_IDS no new id may hold.
-const OLD_ID_TESTS: Array[String] = [
-	"res://tests/acceptance/test_129_the_ranger_moves_over.gd",
-	"res://tests/acceptance/test_136_the_tinker_moves_over.gd",
-	"res://tests/acceptance/test_137_the_witch_doctor_moves_over.gd",
-	"res://tests/acceptance/test_138_the_bard_moves_over.gd",
-	"res://tests/acceptance/test_139_the_starters_move_over.gd",
-]
 ## A level with all four abilities, and the ticks a phase of a fight plays.
 const LEVEL: int = 30
 const PHASE_TICKS: int = 200
@@ -97,7 +89,7 @@ func _party(classes: Array[StringName], level: int = LEVEL) -> Main:
 
 ## Steps [param main] into a fight whose monsters cannot fall and hit for 1, and returns it.
 func _hold_fight(main: Main) -> Battle:
-	var battle: Battle = _fight(main)
+	var battle: Battle = _into_fight(main)
 	if battle == null:
 		return null
 	for monster: Combatant in battle.monsters:
@@ -300,26 +292,6 @@ func _scroll_down_over(main: Main, control: Control, turns: int) -> void:
 	await _frames()
 
 
-## Every colour of [param texture]'s image, as a set.
-static func _image_colours(texture: Texture2D) -> Dictionary:
-	var found: Dictionary = {}
-	if texture == null:
-		return found
-	var image: Image = texture.get_image()
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			var colour: Color = image.get_pixel(x, y)
-			if colour.a > 0.0:
-				colour.a = 1.0
-				found[Color(colour.r8 / 255.0, colour.g8 / 255.0, colour.b8 / 255.0)] = true
-	return found
-
-
-## True when [param colours] holds [param colour], to a byte.
-static func _holds(colours: Dictionary, colour: Color) -> bool:
-	return colours.has(Color(colour.r8 / 255.0, colour.g8 / 255.0, colour.b8 / 255.0))
-
-
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -370,6 +342,8 @@ func test_r2_eight_skins() -> void:
 		var def: CosmeticDef = Content.cosmetic(id)
 		classes.append(def.hero_class)
 		assert_eq(def.ability, _ability_at(def.hero_class, 0), "%s: its class's first ability" % id)
+		var own: String = String(id).trim_prefix(String(def.ability) + "_")
+		assert_ne(own, String(id), "%s: the ability's id, then its own word" % id)
 		assert_eq(def.price, PRICE, "%s: its price" % id)
 		assert_gt(ids.find(id), last_effect, "%s: after the effects" % id)
 		var colour: Color = Deepglow.colour(id)
@@ -385,18 +359,6 @@ func test_r2_eight_skins() -> void:
 	var every: Array[StringName] = Content.hero_class_ids().duplicate()
 	every.sort()
 	assert_eq(classes, every, "one for each class")
-	# No id holds an old one, alone or joined by an underscore.
-	for path: String in OLD_ID_TESTS:
-		var script: GDScript = load(path) as GDScript
-		var old: Array = script.get_script_constant_map().get("OLD_IDS", [])
-		assert_false(old.is_empty(), "setup: %s's old ids" % path.get_file())
-		for gone: Variant in old:
-			var pattern := RegEx.create_from_string("(^|_)%s(_|$)" % str(gone))
-			for id: StringName in skins:
-				# Its own word, after the ability's id.
-				var own: String = String(id).trim_prefix(String(Content.cosmetic(id).ability) + "_")
-				assert_ne(own, String(id), "%s: the ability's id, then its own word" % id)
-				assert_null(pattern.search(own), "%s holds the old id %s" % [id, gone])
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -650,9 +612,13 @@ func _check_try_on(main: Main, page: HeroLooksPage) -> void:
 	assert_not_null(icon, "an icon")
 	if icon != null:
 		assert_true(icon.is_visible_in_tree(), "it shows")
-		var colours: Dictionary = _image_colours(icon.texture)
-		assert_true(_holds(colours, Deepglow.colour(DUSKFIRE)), "the ability's icon, skinned")
-		assert_false(_holds(colours, Deepglow.colour(KNIGHT)), "none of the class's colour")
+		var colours: Dictionary[String, int] = Pictures.colours(icon.texture)
+		assert_true(
+			colours.has(Deepglow.colour(DUSKFIRE).to_html(false)), "the ability's icon, skinned"
+		)
+		assert_false(
+			colours.has(Deepglow.colour(KNIGHT).to_html(false)), "none of the class's colour"
+		)
 		var words: Rect2 = page.trying.get_global_rect()
 		var beside: Rect2 = icon.get_global_rect()
 		assert_lt(absf(beside.get_center().y - words.get_center().y), beside.size.y, "beside")

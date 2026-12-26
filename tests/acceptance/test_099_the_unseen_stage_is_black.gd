@@ -1,4 +1,4 @@
-extends "res://tests/support/dark_stage_fixture.gd"
+extends DarkStageFixture
 ## Acceptance tests for specs/099-the-unseen-stage-is-black/spec.md, one per requirement:
 ## everything of a winding stage the party has not seen is black, with eyes and glints in it.
 ##

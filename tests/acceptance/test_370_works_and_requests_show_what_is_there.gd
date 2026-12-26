@@ -114,8 +114,7 @@ func test_r2_the_bar_toward_a_new_look_says_so() -> void:
 				_says(rows.names[4], "Looks", UiColours.FAINT, what)
 				var tip: String = main.hud.shop.tip.text_for(rows.contents[4])
 				assert_eq(tip, tips[fired], what + ": its tip")
-				var shown: Array[Label] = []
-				_labels(rows.contents[4], shown)
+				var shown: Array[Label] = _shown_labels(rows.contents[4])
 				var earned: bool = said[fired].is_empty()
 				assert_eq(rows.all_marks.is_visible_in_tree(), earned, what + ": its tick")
 				assert_eq(rows.mark_bar.is_visible_in_tree(), not earned, what + ": its bar")

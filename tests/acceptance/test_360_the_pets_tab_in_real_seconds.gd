@@ -42,11 +42,7 @@ func _first_use(pet: StringName) -> Array[SimEvent]:
 	var monsters: Array[Combatant] = [Combatant.from_monster(tough, 1, Expedition.FIRST_MONSTER_ID)]
 	var battle := Battle.new(heroes, monsters, 0.0, 12.0, true, SimRng.new(5), pet)
 	var def: PetDef = Content.pet(pet)
-	var events: Array[SimEvent] = []
-	for i: int in ticks_in(def.at_start + def.every) - 1:
-		battle.step()
-		events.append_array(battle.drain_events())
-	return events
+	return run_battle(battle, ticks_in(def.at_start + def.every) - 1)
 
 
 # --- R1 ------------------------------------------------------------------------

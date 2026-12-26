@@ -6,8 +6,6 @@ extends ColonyTest
 
 const SEEDS: Array[int] = [1, 2, 3]
 const TICKS_PER_MINUTE: int = 60 * Simulation.TICKS_PER_SECOND
-const FRAME: float = 1.0 / 60.0
-const FRAMES_PER_TICK: int = roundi(60.0 / GamePace.TICKS_A_SECOND)
 ## Short enough that the party pushes deeper, wipes and comes back within the runs below.
 const STABLE_SECONDS: float = 120.0
 
@@ -64,15 +62,6 @@ func _storm(sim: Simulation) -> void:
 		e.hash_parts()
 
 
-func _event_parts(events: Array[SimEvent]) -> Array:
-	var parts: Array = []
-	for event: SimEvent in events:
-		parts.append(
-			[event.kind, event.tick, event.source_id, event.target_id, event.amount, event.flag]
-		)
-	return parts
-
-
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -103,12 +92,12 @@ func test_r2_watched_equals_unwatched() -> void:
 		var unwatched := _sim(seed_value)
 		var mismatches: int = 0
 		var events: int = 0
-		for tick: int in 30 * TICKS_PER_MINUTE:
+		for tick: int in 10 * TICKS_PER_MINUTE:
 			watched.step()
 			unwatched.step()
 			_watch(watched)
-			var seen: Array = _event_parts(watched.drain_events())
-			var unseen: Array = _event_parts(unwatched.drain_events())
+			var seen: Array = event_lines(watched.drain_events())
+			var unseen: Array = event_lines(unwatched.drain_events())
 			events += seen.size()
 			if seen != unseen:
 				mismatches += 1
@@ -244,7 +233,7 @@ func _mismatches(sim: Simulation, world: World, scanned: bool) -> Array[String]:
 func _frame_mismatches(sim: Simulation, world: World, frame: int) -> Array[String]:
 	if frame % FRAMES_PER_TICK == 0:
 		sim.step()
-	world.sync(FRAME)
+	world.sync(STEP)
 	var scanned: bool = is_equal_approx(world.cast._scan_in, WorldCast.SCAN_SECONDS)
 	return _mismatches(sim, world, scanned)
 

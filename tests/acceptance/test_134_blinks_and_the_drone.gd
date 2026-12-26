@@ -13,21 +13,6 @@ const KNIGHT: int = 1
 const SPOT: Vector2 = Vector2(200, 160)
 ## Room for floating-point error, in pixels.
 const NEAR: float = 0.001
-## Each class after the change in strike timing: its box at rest,
-## its reach through a fight measured by the first sprite made (a phase of 0), the MD5 of its
-## picture's pixels, and the sum of its body's height over 90 frames of a heavy swing from a phase
-## of 0 (the lift of spec 130 in it).
-const BEFORE: Dictionary[StringName, Array] = {
-	&"knight": [Rect2i(-8, -31, 16, 32), 28.2900, "cd95b2894d51b5cfd748c1c8a0681398", -53.3140],
-	&"mage": [Rect2i(-10, -31, 21, 32), 29.3462, "77786bdfa7e0d5e960604738371d698d", -71.7791],
-	&"rogue": [Rect2i(-11, -29, 19, 30), 18.4157, "1cef9584f8806385932eab4048a94a22", -53.3140],
-	&"cleric": [Rect2i(-8, -31, 18, 32), 30.3091, "1b9f3953691d345cae4a162e9b2410b5", -86.1786],
-	&"ranger": [Rect2i(-15, -27, 25, 28), 22.5962, "13d34802066a93c2bf4265b8f5fd42aa", -66.0523],
-	&"bard": [Rect2i(-10, -29, 19, 30), 19.5943, "801644a1685eb05dbd51fd3f13180c48", -53.3140],
-	&"tinker": [Rect2i(-14, -28, 23, 29), 23.4715, "ba03e9f62b44347c1c53ca01e693aba4", -53.3140],
-	&"witch_doctor":
-	[Rect2i(-8, -30, 19, 31), 30.3304, "93a7781a734972f02ea7f7b1b8de3f3e", -76.3130],
-}
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -103,20 +88,13 @@ static func _differing(a: Texture2D, b: Texture2D) -> Array[Vector2i]:
 
 ## The `e` and `E` pixels of [param part_name] in [param class_id]'s .px source.
 static func _eyes_in_source(class_id: StringName, part_name: String) -> Array[Vector2i]:
-	var text: String = FileAccess.get_file_as_string("%s/%s.px" % [HEROES_DIR, class_id])
 	var found: Array[Vector2i] = []
-	var row: int = -1
-	for line: String in text.split("\n"):
-		var trimmed: String = line.strip_edges()
-		if trimmed.begins_with("["):
-			row = 0 if trimmed.begins_with("[%s]" % part_name) else -1
-			continue
-		if row < 0 or trimmed.is_empty():
-			continue
-		for x: int in trimmed.length():
-			if trimmed[x] == "e" or trimmed[x] == "E":
-				found.append(Vector2i(x, row))
-		row += 1
+	var symbols: Dictionary[Vector2i, String] = (
+		PxSource.new("%s/%s.px" % [HEROES_DIR, class_id]).symbols(part_name)
+	)
+	for at: Vector2i in symbols:
+		if symbols[at].to_lower() == "e":
+			found.append(at)
 	return found
 
 
@@ -534,29 +512,6 @@ func test_r6_the_lamp_blinks() -> void:
 
 
 func test_r7_cheap_and_out_of_the_way() -> void:
-	for id: StringName in CLASSES:
-		var sprite: CharacterSprite = _lone(id)
-		sprite._phase = 0.0
-		var before: Array = BEFORE[id]
-		var box: Rect2i = before[0]
-		var reach: float = before[1]
-		var picture_sum: String = before[2]
-		var lift_before: float = before[3]
-		assert_eq(SpriteBounds.box_of(sprite), box, "%s: its box as on dev" % id)
-		# The reach is measured on a sprite of its own, at the phase of the sprites made so far.
-		SpriteBounds._reaches.erase(sprite.look.sheet_path)
-		var measure: Callable = func() -> float: return SpriteBounds.reach(sprite)
-		var reach_now: float = as_first_sprite(measure, 0)
-		assert_almost_eq(reach_now, reach, 0.001, "%s: its reach" % id)
-		var picture: PackedByteArray = HeroPortrait.of(id).get_image().get_data()
-		assert_eq(picture.hex_encode().md5_text(), picture_sum, "%s: its picture" % id)
-		sprite.play_move(&"heavy_swing", 0.5)
-		var lift: float = 0.0
-		for i: int in 90:
-			_live_frame(sprite)
-			lift += _body_rig(sprite).position.y
-		assert_almost_eq(lift, lift_before, 0.001, "%s: heavy swing lift" % id)
-
 	# A redraw only when something drawn changed, and nothing made as it plays: the life is drawn
 	# again only as its blades turn, the body only as its lamp switches, the drone never.
 	var tinker: CharacterSprite = _lone(&"tinker")
@@ -568,7 +523,7 @@ func test_r7_cheap_and_out_of_the_way() -> void:
 	await get_tree().process_frame
 	# Drawn, and textures given, since the counting began: the life, the drone, the body's texture.
 	var counted: Array[int] = [0, 0, 0]
-	life.draw.connect(func() -> void: counted[0] += 1)
+	draws_of(life, counted)
 	drone.draw.connect(func() -> void: counted[1] += 1)
 	body.texture_changed.connect(func() -> void: counted[2] += 1)
 	var turns: int = 0

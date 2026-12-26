@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/107-the-quest-story/spec.md, one per requirement.
 ##
 ## Most find a flat stage whose room holds the quest wanted on its first visit, stand the party a
@@ -28,7 +28,6 @@ const POSES: Dictionary[StringName, StringName] = {
 const STORY: Array[StringName] = [
 	&"plea", &"arrive", &"work", &"watch", &"work", &"done", &"thanks"
 ]
-const FRAME: float = 1.0 / 60.0
 
 ## Where [method _party_before] put the party: Vector2i(stage, chamber index).
 var _at: Vector2i = Vector2i(0, -1)
@@ -37,29 +36,13 @@ var _bubbles: SpeechBubbles
 # --- Helpers -------------------------------------------------------------------
 
 
-## A flat simulation whose party (every hero at LEVEL) stands a step outside a room holding
-## [param quest] on its first visit, walking in, auto-push off.
+## A party of level LEVEL a step outside a room holding [param quest] ([method QuestBrink.before]).
 func _party_before(quest: StringName) -> Simulation:
-	for seed_value: int in range(1, 1000):
-		var sim := Simulation.new(seed_value)
-		var e: Expedition = sim.expedition
-		for depth: int in range(1, 4):
-			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				if e.chambers.quest_in(depth, room.index) != quest:
-					continue
-				sim.set_auto_push(false)
-				e.depth = depth
-				e.target_depth = depth
-				e.deepest_depth = depth
-				e.x = room.rect.position.x - 0.1
-				e.facing = 1
-				raise_party(sim, LEVEL)
-				if quest == WIRE:  # no starting class has Trapspotter for its own
-					sim.set_skill(ROGUE, &"trapspotter")
-				_at = Vector2i(depth, room.index)
-				return sim
-	fail_test("no seed has a %s on stages 1 to 3" % quest)
-	return null
+	var sim: Simulation = QuestBrink.before(quest, LEVEL)
+	if quest == WIRE:  # no starting class has Trapspotter for its own
+		sim.set_skill(ROGUE, &"trapspotter")
+	_at = QuestBrink.room_ahead(sim)
+	return sim
 
 
 ## The world over [param sim], with its effects and bubbles to speak in.
@@ -83,14 +66,6 @@ func _at_spot(id: int) -> bool:
 	var sprite: CharacterSprite = _world.character(id)
 	var spot: Vector2 = _world.quest_stage.goal_for(id, Vector2.INF)
 	return spot.is_finite() and sprite.position.distance_to(spot) <= QuestProps.ARRIVED
-
-
-## The beat of [param def]'s line [param text], or &"" when it has none.
-static func _beat_of(def: QuestDef, text: String) -> StringName:
-	for line: QuestLine in def.lines:
-		if line.text == text:
-			return line.beat
-	return &""
 
 
 static func _line_of(def: QuestDef, text: String) -> QuestLine:
@@ -152,8 +127,8 @@ func test_r1_each_job_has_its_pose() -> void:
 		var began: int = moves.cycles
 		var moved: bool = false
 		var cycle: float = CharacterMoves.LOOPS[move]
-		for i: int in roundi(cycle / FRAME) * 2 + 1:
-			moves.advance(FRAME)
+		for i: int in roundi(cycle / STEP) * 2 + 1:
+			moves.advance(STEP)
 			var lift: float = absf(sin(moves.turn)) * CharacterMoves.FOOT_REACH
 			assert_almost_eq(moves.shift.y, -lift, 0.001, "%s: the feet stay down" % move)
 			moved = moved or not moves.at_rest()

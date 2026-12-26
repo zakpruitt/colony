@@ -31,7 +31,7 @@ func before_each() -> void:
 
 func test_r1_the_world_shows_what_it_did() -> void:
 	var class_id: StringName = add_recruit_class()
-	var sim: Simulation = _full_party()
+	var sim: Simulation = full_party()
 	sim.set_auto_push(false)
 	for field: String in ["depth", "last_stable_depth", "deepest_depth", "target_depth"]:
 		sim.expedition.set(field, DEEP)
@@ -116,7 +116,7 @@ func test_r1_the_world_shows_what_it_did() -> void:
 
 
 func test_r2_the_cast_holds_who_stands() -> void:
-	var sim: Simulation = _full_party()
+	var sim: Simulation = full_party()
 	sim.set_auto_push(false)
 	for field: String in ["depth", "last_stable_depth", "deepest_depth", "target_depth"]:
 		sim.expedition.set(field, DEEP)
@@ -206,7 +206,7 @@ static func _note_made(made: Array[WeakRef], sprite: CharacterSprite) -> void:
 
 
 func test_r3_a_bolt_flies_and_lands() -> void:
-	var sim: Simulation = _full_party()
+	var sim: Simulation = full_party()
 	sim.set_auto_push(false)
 	for field: String in ["depth", "last_stable_depth", "deepest_depth", "target_depth"]:
 		sim.expedition.set(field, DEEP)

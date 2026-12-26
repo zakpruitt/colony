@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/resources_052_test_base.gd"
+extends ResourcesFixture
 ## Acceptance tests for specs/052-resources/spec.md, R1 to R8, one or more per requirement
 ## (R9 to R12 are in test_052_resources_kept.gd). R3 and R8 deliver the simulation's events one
 ## tick to a frame and many ticks to a frame.

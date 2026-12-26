@@ -212,6 +212,10 @@ func test_r6_still_frames_cost_nothing() -> void:
 
 func test_r7_the_help() -> void:
 	assert_lte(HelpPanel.IDEA.size(), 5)
+	for idea: String in HelpPanel.IDEA:
+		assert_lte(idea.length(), 100, "'%s' within 100 characters" % idea)
+		for class_id: StringName in Content.hero_class_ids():
+			var named: String = Content.hero_class(class_id).display_name
+			assert_false(idea.containsn(named), "true of every hero, no %s: '%s'" % [named, idea])
 	var line: String = HelpPanel.IDEA[HelpPanel.TOPICS.find("Camp")]
 	assert_string_contains(line, "more as new areas open")
-	assert_lte(line.length(), 100)

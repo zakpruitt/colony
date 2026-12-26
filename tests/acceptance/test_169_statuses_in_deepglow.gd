@@ -1,4 +1,4 @@
-extends "res://tests/unit/abilities_on_screen_test_base.gd"
+extends AbilityScreenFixture
 ## Spec 169: statuses in Deepglow, and a shield that follows its wearer. One [HitColours] answers
 ## for the marks, the hits and the abilities; a status's wash and motes are Deepglow colours; the
 ## wash keeps a dark figure dark; and a ward is drawn where its wearer's body is drawn.
@@ -59,22 +59,6 @@ static func _washed(colour: Color, look: ShaderMaterial) -> Color:
 	return Color(colour, 1.0).lerp(to, share)
 
 
-## Every opaque pixel [param sprite]'s parts draw, as the textures they draw hold it.
-static func _drawn_pixels(sprite: CharacterSprite) -> Array[Color]:
-	var found: Array[Color] = []
-	for part: Sprite2D in SpriteBounds.parts_of(sprite):
-		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if atlas == null:
-			continue
-		var image: Image = SpriteBounds.image_of(atlas.atlas).get_region(Rect2i(atlas.region))
-		for y: int in image.get_height():
-			for x: int in image.get_width():
-				var colour: Color = image.get_pixel(x, y)
-				if colour.a >= 0.5:
-					found.append(Color(colour, 1.0))
-	return found
-
-
 ## The places the marks painted on the last draw.
 func _painted() -> Array[Vector2i]:
 	var found: Array[Vector2i] = []
@@ -85,7 +69,7 @@ func _painted() -> Array[Vector2i]:
 
 ## Moves the effects on a frame and lets the marks draw.
 func _let_draw() -> void:
-	_fx.advance(FRAME)
+	_fx.advance(STEP)
 	await get_tree().process_frame
 
 
@@ -173,7 +157,7 @@ func _burning(id: int) -> ShaderMaterial:
 	var burn := _event(SimEvent.Kind.STATUS_BEGAN, MAGE, id, 30)
 	burn.status = AbilityEffect.Status.BURNING
 	_world.sim_event.emit(burn)
-	_fx.advance(FRAME)
+	_fx.advance(STEP)
 	return _world.character(id).look.figure
 
 
@@ -193,7 +177,7 @@ func test_r3_a_dark_figure_stays_dark() -> void:
 		var off: int = 0
 		var kept: int = 0
 		var far: float = 0.0
-		for colour: Color in _drawn_pixels(sprite):
+		for colour: Color in Pictures.pixels(sprite):
 			var shown: Color = _washed(colour, look)
 			if _brightest(colour) > ACTOR_LIT:
 				lit += 1

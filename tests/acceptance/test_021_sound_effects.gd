@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/021-sound-effects/spec.md, one per requirement (R1 is in Python:
 ## tools/tests/test_sfx.py).
 ##

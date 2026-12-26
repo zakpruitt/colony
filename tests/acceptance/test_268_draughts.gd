@@ -1,6 +1,10 @@
 extends ColonyTest
 ## Acceptance tests for specs/268-draughts/spec.md, one per requirement.
 
+const DRAUGHT_KINDS: Array[SimEvent.Kind] = [
+	SimEvent.Kind.DRAUGHT_POURED,
+	SimEvent.Kind.DRAUGHT_SPENT,
+]
 const SEED: int = 7
 const TONIC: StringName = &"tonic"
 const KEEN: StringName = &"keen_draught"
@@ -17,44 +21,6 @@ const TABLE: Array[Array] = [
 ## A draught of two game minutes, put among the draughts by [method _quick_draught], so a test can
 ## play the whole of one through the simulation.
 const QUICK: StringName = &"test_quick_draught"
-## The state hash of a new game of [constant SEED], new and after 3000 ticks, and its save's keys,
-## as test_255 recorded them on dev.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const TODAY_HASHES: Array[int] = [908131921, 1549397438]
-const TODAY_KEYS: Array[String] = [
-	"area",
-	"areas",
-	"artifacts",
-	"auto_buy",
-	"auto_push",
-	"bench",
-	"deepest_depth",
-	"forage_kept",
-	"gathered",
-	"gold",
-	"guardian_order",
-	"guardians_beaten",
-	"heroes",
-	"last_stable_depth",
-	"mastery",
-	"open_areas",
-	"pace",
-	"pets",
-	"resources",
-	"seed",
-	"side_paths",
-	"skills",
-	"target_depth",
-	"tick",
-	"upgrades",
-	"version",
-	"wardrobe",
-]
 
 var _quick_added: bool = false
 
@@ -82,16 +48,7 @@ static func _pour(sim: Simulation, id: StringName) -> Array[SimEvent]:
 	sim.drain_events()
 	sim.draughts.pour(id)
 	sim.step()
-	return _draught_events(sim.drain_events())
-
-
-## The events of the draughts' kinds among [param events].
-static func _draught_events(events: Array[SimEvent]) -> Array[SimEvent]:
-	var found: Array[SimEvent] = []
-	for e: SimEvent in events:
-		if e.kind in [SimEvent.Kind.DRAUGHT_POURED, SimEvent.Kind.DRAUGHT_SPENT]:
-			found.append(e)
-	return found
+	return _of_kinds(sim.drain_events(), DRAUGHT_KINDS)
 
 
 ## Every stat's multiplier in [param sim], by stat.
@@ -123,17 +80,6 @@ func _in_ember_deep() -> Simulation:
 	step_until(sim, func() -> bool: return sim.expedition.area == &"ember_deep", 600)
 	sim.drain_events()
 	return sim
-
-
-## The amount of the first event of [param kind] in [param sim] within
-## [param limit] ticks; -1 when none came.
-static func _first_amount(sim: Simulation, kind: SimEvent.Kind, limit: int) -> int:
-	for i: int in limit:
-		sim.step()
-		for e: SimEvent in sim.drain_events():
-			if e.kind == kind:
-				return e.amount
-	return -1
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -185,7 +131,7 @@ func test_r2_pouring() -> void:
 	assert_eq(sim.draughts.running(), &"", "nothing runs before the next step")
 	assert_eq(sim.works.material(TONIC), 25, "nothing paid before the next step")
 	sim.step()
-	var poured: Array[SimEvent] = _draught_events(sim.drain_events())
+	var poured: Array[SimEvent] = _of_kinds(sim.drain_events(), DRAUGHT_KINDS)
 	assert_eq(poured.size(), 1, "one event on the step")
 	if poured.size() == 1:
 		assert_eq(poured[0].kind, SimEvent.Kind.DRAUGHT_POURED, "it is poured")
@@ -256,8 +202,8 @@ func test_r3_what_it_does() -> void:
 		poured.draughts.pour(row[0] as StringName)
 		poured.step()
 		var kind: SimEvent.Kind = row[1]
-		var plain: int = _first_amount(twin, kind, 6000)
-		var raised: int = _first_amount(poured, kind, 6000)
+		var plain: int = _of_kind(run_until_told(twin, kind, 6000), kind)[0].amount
+		var raised: int = _of_kind(run_until_told(poured, kind, 6000), kind)[0].amount
 		assert_gt(plain, 0, "(a %s without)" % SimEvent.Kind.keys()[kind])
 		var expected: float = plain * (1.0 + (row[2] as float))
 		assert_gt(raised, plain, "%s: more under it" % row[0])
@@ -339,7 +285,7 @@ func test_r4_running_out() -> void:
 	assert_eq(sim.draughts.running(), QUICK, "running one tick before its length")
 	assert_eq(sim.draughts.ticks_left(), 1, "with a tick left")
 	sim.step()
-	var spent: Array[SimEvent] = _draught_events(sim.drain_events())
+	var spent: Array[SimEvent] = _of_kinds(sim.drain_events(), DRAUGHT_KINDS)
 	assert_eq(spent.size(), 1, "one event on the tick its length ends")
 	if spent.size() == 1:
 		assert_eq(spent[0].kind, SimEvent.Kind.DRAUGHT_SPENT, "it is spent")
@@ -347,7 +293,7 @@ func test_r4_running_out() -> void:
 		assert_eq(spent[0].source_id, Content.draught_ids().find(QUICK), "naming the draught")
 	assert_eq(sim.draughts.running(), &"", "nothing runs after")
 	assert_eq(sim.upgrades.multiplier(UpgradeDef.Stat.DAMAGE), ranks, "the ranks' alone again")
-	assert_eq(_draught_events(run_ticks(sim, 100)).size(), 0, "nothing renews it")
+	assert_eq(_of_kinds(run_ticks(sim, 100), DRAUGHT_KINDS).size(), 0, "nothing renews it")
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -428,15 +374,6 @@ func test_r6_saved() -> void:
 		bad["draught"] = refusal[0]
 		var problem: String = refusal[1]
 		assert_eq(Simulation.save_problems(bad), PackedStringArray([problem]), problem)
-
-	var fresh := Simulation.new(SEED)
-	var hashes: Array[int] = [fresh.state_hash()]
-	run_ticks(fresh, 3000)
-	hashes.append(fresh.state_hash())
-	assert_eq(hashes, TODAY_HASHES, "a fresh game's state hash is today's")
-	var keys: Array = fresh.to_save().keys()
-	keys.sort()
-	assert_eq(keys, TODAY_KEYS as Array, "a fresh game's save keys are today's")
 
 
 # --- R7 ------------------------------------------------------------------------

@@ -11,11 +11,6 @@ const CLAYPITS: StringName = &"claypits"
 const OLD_CRYPT: StringName = &"old_crypt"
 const GLOOP: StringName = &"gloop"
 const WICK: StringName = &"wick"
-## A fresh game's state hash from seed 7, and after 600 steps, on the code before the lines.
-const FRESH_HASH: int = 908131921
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const STEPPED_HASH: int = 584059314
 ## The talk's long stretches are played in steps of this many seconds.
 const TALK_STEP: float = 0.25
 
@@ -112,12 +107,6 @@ func test_r1_lines_as_data() -> void:
 	stranger.class_id = &"no_such_class"
 	for refused: CampTalkDef in [empty, long, stranger]:
 		assert_gt(refused.validate().size(), 0, "refused: '%s'" % refused.words.left(12))
-	# No rule of the simulation reads them: a fresh game is the game it was.
-	var sim := Simulation.new(7)
-	assert_eq(sim.state_hash(), FRESH_HASH, "a fresh game's hash is unchanged")
-	for i: int in 600:
-		sim.step()
-	assert_eq(sim.state_hash(), STEPPED_HASH, "and so is its hash 600 steps on")
 
 
 # --- R2 ------------------------------------------------------------------------

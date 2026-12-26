@@ -80,38 +80,6 @@ func _full_save() -> Dictionary:
 	return _through_json(data)
 
 
-## A save written by hand: two heroes, last stable depth 3, every later field at what a game
-## that never used it holds.
-func _first_save() -> Dictionary:
-	return {
-		"version": 13,
-		"seed": 99,
-		"tick": 5000,
-		"gold": 321,
-		"heroes":
-		[
-			{"class": "knight", "level": 4, "xp": 300, "talents": [], "used": [], "paragon": {}},
-			{"class": "mage", "level": 2, "xp": 60, "talents": [], "used": [], "paragon": {}},
-		],
-		"last_stable_depth": 3,
-		"deepest_depth": 4,
-		"target_depth": 4,
-		"auto_push": false,
-		"upgrades": {},
-		"auto_buy": false,
-		"pace": "steady",
-		"guardian_order": "challenge",
-		"side_paths": "explore",
-		"area": "mossy_hollow",
-		"areas": {},
-		"open_areas": ["mossy_hollow"],
-		"resources": {},
-		"guardians_beaten": [],
-		"bench": [],
-		"artifacts": [],
-	}
-
-
 ## The showcase in the tree, played by hand, cut to [param moment].
 func _showcase_at(moment: StringName) -> Showcase:
 	var showcase: Showcase = (load(SHOWCASE_SCENE) as PackedScene).instantiate() as Showcase
@@ -172,7 +140,7 @@ func test_r1_a_new_game_is_winding() -> void:
 
 func test_r2_a_save_comes_back_winding_with_its_progress() -> void:
 	var saves: Dictionary[String, Dictionary] = {
-		"a full save": _full_save(), "a first save": _first_save()
+		"a full save": _full_save(), "a first save": Saves.by_hand()
 	}
 	for what: String in saves:
 		var data: Dictionary = saves[what]
@@ -203,7 +171,7 @@ func test_r2_a_save_comes_back_winding_with_its_progress() -> void:
 
 
 func test_r2_from_save_alone_is_flat() -> void:
-	for data: Dictionary in [_full_save(), _first_save()]:
+	for data: Dictionary in [_full_save(), Saves.by_hand()]:
 		var alone: Simulation = Simulation.from_save(data)
 		assert_eq(alone.labyrinth.shape, FLAT, "with no shape a loaded simulation is flat")
 		var winding: Simulation = Simulation.from_save(data, WINDING)
@@ -219,7 +187,7 @@ func test_r2_from_save_alone_is_flat() -> void:
 
 
 func test_r3_time_away_is_played_winding() -> void:
-	var data: Dictionary = _first_save()
+	var data: Dictionary = Saves.by_hand()
 	data[Main.SAVED_AT_KEY] = Time.get_unix_time_from_system() - HOUR
 	assert_true(SaveStore.new(_path).write(data), "the stamped save is written")
 	var saved: Dictionary = SaveStore.new(_path).read_accepted(Main._is_good_save)
@@ -351,16 +319,3 @@ func test_r4_the_showcase_cuts_by_the_course() -> void:
 		showcase.advance(FRAME)
 	assert_eq(e.work.quest(), quest, "the quest: the party walks in and sets to it")
 	assert_eq(line.chamber_at(e.x), meant.index, "the quest: in the room meant")
-
-
-# --- R5 ------------------------------------------------------------------------
-
-
-func test_r5_the_preview_is_gone() -> void:
-	assert_false(ResourceLoader.exists("res://game/dev/winding.tscn"), "the scene does not exist")
-	assert_false(FileAccess.file_exists("res://game/dev/winding.tscn"), "nor its file")
-	assert_false(FileAccess.file_exists("res://game/dev/winding_preview.gd"), "nor its script")
-	var scripts: Dictionary[String, String] = {}
-	scripts_in("res://game", scripts)
-	for path: String in scripts:
-		assert_false(scripts[path].contains("WindingPreview"), "%s does not name it" % path)

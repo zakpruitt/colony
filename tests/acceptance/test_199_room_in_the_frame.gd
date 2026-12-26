@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/199-room-in-the-frame/spec.md, one per requirement (R4 is in
 ## tools/tests/, R5 in the pull request's perf tables, R6 is read): what a hero's frame shows and
 ## the stage list's scrolling and places are classes of their own, and nothing either shows
@@ -349,7 +349,7 @@ func _list_walk(room: Vector2i) -> void:
 	_reached["deep"] = list.scroll.first() == DEEP - StageList.ABOVE
 	list._notification(Control.NOTIFICATION_MOUSE_ENTER)
 	for notch: int in [1, 1, 1, -1]:
-		_notch(list, notch > 0, Vector2(list.width() / 2.0, StageList.RUNGS_TOP + 5.0))
+		_wheel_ladder(notch > 0, Vector2(list.width() / 2.0, StageList.RUNGS_TOP + 5.0))
 		for i: int in 6:
 			_hud.advance(STEP)
 			await _note_list("scrolled %d %d" % [notch, i])
@@ -358,11 +358,11 @@ func _list_walk(room: Vector2i) -> void:
 	_reached["scrolled"] = not list.scroll.is_following() and list.layout.arrow_rect().has_area()
 	assert_true(list.scroll.points_up(), "scrolled deeper: the arrow points up to the party")
 	for i: int in 20:
-		_notch(list, false, Vector2(list.width() / 2.0, StageList.RUNGS_TOP + 5.0))
+		_wheel_ladder(false, Vector2(list.width() / 2.0, StageList.RUNGS_TOP + 5.0))
 	_settle()
 	await _note_list("scrolled to the end")
 	for i: int in 40:
-		_notch(list, true, Vector2(list.width() / 2.0, StageList.RUNGS_TOP + 5.0))
+		_wheel_ladder(true, Vector2(list.width() / 2.0, StageList.RUNGS_TOP + 5.0))
 	_settle()
 	await _note_list("scrolled to the top")
 	_click_ladder(list.layout.arrow_rect().get_center())
@@ -390,14 +390,14 @@ func _list_walk(room: Vector2i) -> void:
 		if list.layout.mark_rect(depth, &"target").has_area():
 			_reached["target"] = true
 	var rung: Vector2 = list.layout.rung_rect(DEEP + 1).get_center()
-	_move_pointer(list, rung)
+	_point_at_ladder(rung)
 	for i: int in 50:
 		_hud.advance(STEP)
 		if i % 5 == 0:
 			await _note_list("on a rung %d" % i)
 	_reached["pointer on a rung"] = list.hint_text() == list.hover_text(DEEP + 1)
 	var mark: Vector2 = list.layout.mark_rect(DEEP + 2, &"target").get_center()
-	_move_pointer(list, mark)
+	_point_at_ladder(mark)
 	for i: int in 50:
 		_hud.advance(STEP)
 		if i % 5 == 0:
@@ -492,7 +492,7 @@ func _note_labels(root: Node, node: Node) -> void:
 					(
 						"  %s '%s' %s %s %s"
 						% [
-							_path_of(root, label),
+							path_under(root, label),
 							label.text,
 							_colour(label).to_html(),
 							_rect_text(label.get_rect()),
@@ -504,40 +504,9 @@ func _note_labels(root: Node, node: Node) -> void:
 		_note_labels(root, child)
 
 
-## [param node]'s path from [param root], a node named by the engine by its class and place
-## among its siblings instead.
-static func _path_of(root: Node, node: Node) -> String:
-	var parts: PackedStringArray = []
-	var at: Node = node
-	while at != root and at != null:
-		var named: String = String(at.name)
-		if named.begins_with("@"):
-			named = "%s#%d" % [at.get_class(), at.get_index()]
-		parts.insert(0, named)
-		at = at.get_parent()
-	return "/".join(parts)
-
-
 ## A rectangle to a tenth of a pixel.
 static func _rect_text(rect: Rect2) -> String:
 	return "(%.1f, %.1f, %.1f, %.1f)" % [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
-
-
-## One notch of the wheel over [param list] at [param at] (its own coordinates): down is deeper.
-func _notch(list: StageList, down: bool, at: Vector2) -> void:
-	for pressed: bool in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_WHEEL_DOWN if down else MOUSE_BUTTON_WHEEL_UP
-		event.pressed = pressed
-		event.position = at
-		list._gui_input(event)
-
-
-## The mouse moved over [param list] to [param at], its own coordinates.
-func _move_pointer(list: StageList, at: Vector2) -> void:
-	var event := InputEventMouseMotion.new()
-	event.position = at
-	list._gui_input(event)
 
 
 # --- Building ------------------------------------------------------------------

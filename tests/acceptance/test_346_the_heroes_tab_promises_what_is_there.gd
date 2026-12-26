@@ -13,21 +13,9 @@ const LONGEST: float = 39540.0
 # --- Helpers -------------------------------------------------------------------
 
 
-## The Heroes tab in [param room] with [param benched] at Camp and [param waiting] to join.
-func _heroes_on(
-	room: Vector2i, benched: Array[StringName], waiting: Array[StringName] = []
-) -> Main:
-	var main: Main = _main(room)
-	_bench_classes(main.simulation, benched)
-	main.simulation.party.artifacts.append_array(benched + waiting)
-	await _camp_on(main, ShopWindow.Page.HEROES)
-	return main
-
-
 ## Every word that shows under [param node], a line each.
 func _words_shown_under(node: Control) -> String:
-	var labels: Array[Label] = []
-	_labels(node, labels)
+	var labels: Array[Label] = _shown_labels(node)
 	var lines := PackedStringArray()
 	for label: Label in labels:
 		if label.is_visible_in_tree():
@@ -273,13 +261,14 @@ func test_r4_four_at_camp_fit() -> void:
 			assert_gte(card.size.y, 36.0, "a card as tall")
 			assert_eq(card.swap_button.size.y, 17.0, "a button as tall")
 		# Heroes out, their lines at their longest: one row of cards grows a line, then both do.
-		for id: int in [10, 12]:
+		for place: int in [0, 2]:
+			var class_id: StringName = main.simulation.party.bench[place].class_id
 			var ticks: int = GamePace.ticks_in(LONGEST)
-			main.simulation.gathering.restore(id, &"old_crypt", &"short_trip", ticks, 60, false)
+			var id: int = give_trip(main.simulation, class_id, ticks, &"old_crypt")
 			await _play_still(main)
 			var out: RosterCard = bench_card(shop.heroes, id)
 			assert_eq(out.trip_label.get_line_count(), 2, "setup: its line folds")
-			_fits(shop, "%s, hero %d sent too" % [room, id])
+			_fits(shop, "%s, the %s sent too" % [room, class_id])
 			assert_gte(out.size.y, 45.0, "a card with its line as tall")
 		# In the large window there is room, so the gaps stay as they were.
 		var cards: Array[RosterCard] = shop.heroes.field_cards

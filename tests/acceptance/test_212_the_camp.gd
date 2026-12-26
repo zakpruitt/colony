@@ -47,17 +47,10 @@ func _open_camp(room: Vector2i, page: ShopWindow.Page = ShopWindow.Page.UPGRADES
 ## not paid: eight heroes.
 func _eight(main: Main) -> void:
 	var sim: Simulation = main.simulation
-	for class_id: StringName in RECRUITED + [WAITING, WAITING_TOO]:
-		sim.party.artifacts.append(class_id)
-	for class_id: StringName in RECRUITED:
-		var def: HeroClassDef = Content.hero_class(class_id)
-		sim.party.gold = def.recruit_gold
-		sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)
-		sim.roster.recruit(class_id)
-		sim.step()
+	bring_to_camp(sim, RECRUITED)
+	sim.party.artifacts.append_array([WAITING, WAITING_TOO])
 	for hero: Hero in sim.party.roster():
 		hero.level = LATE_LEVEL
-	sim.drain_events()
 	sim.party.gold = 0
 	sim.upgrades.set_rank(BLADES, 5)
 	sim.upgrades.set_rank(ARMOR, 12)

@@ -1,11 +1,11 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/041-after-a-defeat/spec.md, one per requirement.
 ##
 ## Each test builds a World on a seeded simulation with the CombatEffects and the Hud on it, every
 ## _process turned off, and puts the party in the fight it is to lose by hand: just outside the
 ## Slime King's chamber on stage 5, or on a depth with ordinary monsters. Once the fight starts,
 ## every hero's fighter is put at 0 health, so the next tick loses it; nothing waits for a real
-## defeat.
+## defeat. That the note changes nothing (R7) is test_380_a_game_watched's.
 
 const SEED: int = 41
 const GUARDIAN_DEPTH: int = 5
@@ -15,7 +15,6 @@ const PARAGON_LEVEL: int = 31
 const TALENT_LEVEL: int = 8
 const DEEP: int = 7
 const SAFE: int = 4
-const STRONG_LEVEL: int = 40
 const RICH: int = 1_000_000
 
 
@@ -414,30 +413,3 @@ func test_r5_nothing_after_time_away() -> void:
 	_world.sync(STEP)
 	_hud.advance(STEP)
 	assert_false(_note().is_shown(), "no note for an old wipe")
-
-
-# --- R7 ------------------------------------------------------------------------
-
-
-func test_r7_nothing_else_changes() -> void:
-	var watched: Simulation = _sim
-	var plain := Simulation.new(SEED)
-	for sim: Simulation in [watched, plain]:
-		_sim = sim
-		before_guardian(_sim, GUARDIAN_DEPTH, 0.0, true, true)
-	_sim = watched
-	var shown: bool = false
-	var wipes: int = 0
-	for i: int in LIMIT_TICKS_5_MIN:
-		watched.step()
-		plain.step()
-		_world.sync(0.1)
-		_hud.advance(0.1)
-		shown = shown or _note().is_shown()
-		if plain.expedition.state == Expedition.State.REVIVING and wipes == 0:
-			wipes += 1
-		if i % 100 == 0:
-			assert_eq(watched.state_hash(), plain.state_hash(), "equal at tick %d" % i)
-	assert_eq(wipes, 1, "the party lost to the guardian on its own")
-	assert_true(shown, "and the note was shown")
-	assert_eq(watched.state_hash(), plain.state_hash(), "equal at the end")

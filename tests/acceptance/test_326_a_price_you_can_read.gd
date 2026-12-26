@@ -223,8 +223,7 @@ func test_r3_the_row_always_says_what_it_does() -> void:
 
 
 func _said_by(row: ShopRow) -> Array[Label]:
-	var found: Array[Label] = []
-	_labels(row, found)
+	var found: Array[Label] = _shown_labels(row)
 	return found
 
 
@@ -375,7 +374,7 @@ func test_r6_still_frames_cost_nothing_and_buying_is_as_it_was() -> void:
 	var row: ShopRow = Shelves.row_of(shop, PROVISIONS)
 	var drawn: Array[int] = [0]
 	for each: ShopRow in shop.rows:
-		each.buy_button.draw.connect(func() -> void: drawn[0] += 1)
+		draws_of(each.buy_button, drawn)
 	await _drawn_still(main)
 	var draws: int = row.draws
 	var measured: int = UiButton.measures

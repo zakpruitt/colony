@@ -84,8 +84,7 @@ func _check_title_bar(ui: UiRoot, window: UiWindow, what: String) -> void:
 	var bar: Control = window.title_bar
 	var title: Label = window.title_label
 	assert_eq(title.get_theme_font(&"font"), UiText.font(true), "%s: the title in bold" % what)
-	var hints: Array[Label] = []
-	_labels(bar, hints)
+	var hints: Array[Label] = _shown_labels(bar)
 	for label: Label in hints:
 		assert_false(label.text.contains("Esc"), "%s: no hint label (%s)" % [what, label.text])
 	var close: UiButton = window.close_button
@@ -367,7 +366,7 @@ func test_r6_a_resting_window_costs_nothing() -> void:
 	var windows: UiWindows = main.ui.windows
 	var journal: UiWindow = windows.window(UiRoot.JOURNAL)
 	var draws: Array[int] = [0]
-	journal.draw.connect(func() -> void: draws[0] += 1)
+	draws_of(journal, draws)
 	UiWindow.eases = true
 	assert_false(journal.is_processing(), "a window has no _process of its own")
 

@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/187-the-master-palette-leaves/spec.md. R1 to R3 are the art tool's
 ## (tools/tests/test_art_sheets.py); R5 is read and R6 is a clean tree after a bake. Here, R4:
 ## a mended wanderer's light is the mender's, watched in a stepped run of the quest.

@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Acceptance tests for specs/114-the-heroes-tab-at-camp/spec.md, one per requirement.
 ##
 ## Each test runs the main scene with its processing off and the UI layer laid out for a chosen
@@ -304,7 +304,7 @@ func test_r3_two_clicks() -> void:
 	_frame(main)
 	assert_eq(sim.roster.waiting(), [] as Array[Vector2i], "nothing was asked")
 	# Two clicks during a fight: the swap waits.
-	var battle: Battle = _fight(main)
+	var battle: Battle = _into_fight(main)
 	assert_not_null(battle, "setup: a fight")
 	_click(main, benched.swap_button)
 	_click(main, knight.swap_button)

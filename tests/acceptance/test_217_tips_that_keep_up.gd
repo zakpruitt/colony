@@ -7,7 +7,6 @@ extends ColonyTest
 
 enum Way { POINT, FOLLOW, WINDOW }
 
-const FRAME: float = 1.0 / 60.0
 const AWAY: Vector2 = Vector2(-100, -100)
 
 ## The tip tried, and its controls: the first inside a stand-in window, the second beside it.
@@ -84,7 +83,7 @@ func _onto(way: Way, control: Control) -> void:
 ## Shows [param control]'s tip from cold and lets it fade in whole.
 func _shown_whole(way: Way, control: Control) -> void:
 	_onto(way, control)
-	_tip.advance(UiTip.DELAY + FRAME)
+	_tip.advance(UiTip.DELAY + STEP)
 	_tip.advance(UiTip.FADE_SECONDS)
 
 
@@ -120,7 +119,7 @@ func test_r2_warm_no_rest() -> void:
 		_shown_whole(way, _first)
 		assert_eq(_tip.shown_text(), "First.", "%s: setup: the first shows" % named)
 		_onto(way, _second)
-		_tip.advance(FRAME)
+		_tip.advance(STEP)
 		assert_true(_tip.visible, "%s: from a showing tip: the next frame" % named)
 		assert_eq(_tip.shown_text(), "Second.", "%s: the second's words" % named)
 		assert_eq(_tip.modulate.a, 1.0, "%s: whole, no fade" % named)
@@ -128,13 +127,13 @@ func test_r2_warm_no_rest() -> void:
 		_tip.advance(0.4)
 		assert_false(_tip.visible, "%s: hidden off every control" % named)
 		_onto(way, _first)
-		_tip.advance(FRAME)
+		_tip.advance(STEP)
 		assert_eq(_tip.shown_text(), "First.", "%s: 0.4 s away: still at once" % named)
 		assert_eq(_tip.modulate.a, 1.0, "%s: 0.4 s away: whole" % named)
 		_onto(way, null)
 		_tip.advance(0.6)
 		_onto(way, _second)
-		_tip.advance(FRAME)
+		_tip.advance(STEP)
 		assert_false(_tip.visible, "%s: 0.6 s away: it rests again" % named)
 		_tip.advance(UiTip.DELAY)
 		assert_true(_tip.visible, "%s: after its rest" % named)
@@ -144,7 +143,7 @@ func test_r2_warm_no_rest() -> void:
 		mouse_button(on_second, true)
 		mouse_button(on_second, false)
 		_onto(way, _first)
-		_tip.advance(FRAME)
+		_tip.advance(STEP)
 		assert_eq(_tip.shown_text(), "First.", "%s: after a click: at once" % named)
 		assert_eq(_tip.modulate.a, 1.0, "%s: after a click: whole" % named)
 		_tip.advance(UiTip.DELAY + UiTip.FADE_SECONDS)  # shown whichever way it came
@@ -152,17 +151,17 @@ func test_r2_warm_no_rest() -> void:
 		mouse_button(on_first, true, MOUSE_BUTTON_WHEEL_DOWN)
 		mouse_button(on_first, false, MOUSE_BUTTON_WHEEL_DOWN)
 		_onto(way, _second)
-		_tip.advance(FRAME)
+		_tip.advance(STEP)
 		assert_eq(_tip.shown_text(), "Second.", "%s: after a wheel notch: at once" % named)
 		assert_eq(_tip.modulate.a, 1.0, "%s: after a wheel notch: whole" % named)
 		_onto(way, _first)
-		_tip.advance(FRAME)
+		_tip.advance(STEP)
 		assert_eq(_tip.shown_text(), "First.", "%s: setup: the first shows, warm" % named)
 		# The first's window closes under the pointer, and the pointer moves on before a frame
 		# passes (the GUI tells a window's tip first that the hidden control was left).
 		_window.visible = false
 		_onto(way, _second)
-		_tip.advance(FRAME)
+		_tip.advance(STEP)
 		assert_false(_tip.visible, "%s: after its window closed: it rests again" % named)
 		_tip.advance(UiTip.DELAY)
 		assert_eq(_tip.shown_text(), "Second.", "%s: after a close: after its rest" % named)
@@ -183,7 +182,7 @@ func test_r3_nothing_else_changes() -> void:
 	_onto(Way.POINT, _first)
 	_tip.advance(UiTip.FADE_SECONDS)
 	_onto(Way.POINT, _second)
-	_tip.advance(FRAME)
+	_tip.advance(STEP)
 	assert_eq(_tip.shown_title(), "Two", "setup: shown warm")
 	assert_eq(_tip.position, cold_at, "a warm tip stands where a cold one does")
 	_onto(Way.POINT, null)
@@ -203,7 +202,7 @@ func test_r3_nothing_else_changes() -> void:
 		_shown_whole(way, _first)
 		assert_true(_tip.visible, "%s: setup: warm" % named)
 		mouse_move(_second.get_global_rect().get_center())
-		_tip.advance(FRAME)
+		_tip.advance(STEP)
 		assert_false(_tip.visible, "%s: under a window: hidden at once" % named)
 		_tip.advance(1.0)
 		assert_false(_tip.visible, "%s: and stays hidden" % named)
@@ -217,7 +216,7 @@ func _check_a_still_tip_draws_nothing() -> void:
 	_make_tip(Way.POINT)
 	_shown_whole(Way.POINT, _first)
 	_onto(Way.POINT, _second)
-	_tip.advance(FRAME)
+	_tip.advance(STEP)
 	assert_eq(_tip.modulate.a, 1.0, "setup: shown warm, whole")
 	_tip.set_process(true)
 	await get_tree().process_frame

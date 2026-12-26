@@ -252,8 +252,7 @@ static func _need_of(resource: StringName) -> String:
 
 
 func _panel_words(panel: WorkshopPanel) -> Array[String]:
-	var labels: Array[Label] = []
-	_labels(panel, labels)
+	var labels: Array[Label] = _shown_labels(panel)
 	var words: Array[String] = []
 	for label: Label in labels:
 		words.append(label.text)
@@ -306,8 +305,7 @@ func test_r4_slots_you_can_count() -> void:
 		assert_true(panel.queue_button.disabled)
 		assert_false(panel.fill_button.is_visible_in_tree())
 		assert_eq(panel.queue_button.global_position, stood, "it does not move")
-		var labels: Array[Label] = []
-		_labels(rows.contents[2], labels)
+		var labels: Array[Label] = _shown_labels(rows.contents[2])
 		assert_eq(labels, [rows.held_label] as Array[Label], "the row's only words")
 
 

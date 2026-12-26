@@ -1,4 +1,4 @@
-extends "res://tests/unit/ability_kit_test_base.gd"
+extends AbilityKitFixture
 ## Spec 348: Shared Wall leaves the Knight's own shield its length, and an action that reaches
 ## anywhere is aimed as it starts. One that lands on nobody is spent, as before.
 
@@ -18,7 +18,7 @@ const FAR: float = 14.0
 func _next(battle: Battle, kind: SimEvent.Kind, source: int, ticks: int) -> SimEvent:
 	for i: int in ticks:
 		battle.step()
-		var found: Array[SimEvent] = _of(battle.drain_events(), kind, source)
+		var found: Array[SimEvent] = _of_kind(battle.drain_events(), kind, source)
 		if not found.is_empty():
 			return found[0]
 	return null
@@ -35,7 +35,7 @@ func test_r1_an_action_that_lands_on_nobody_is_spent() -> void:
 	assert_not_null(started, "the Whirl is wound up")
 	assert_lt(absf(foe.x - knight.x), 2.0, "with its enemy near")
 	foe.x = FAR
-	var events: Array[SimEvent] = _run(battle, started.amount)
+	var events: Array[SimEvent] = run_battle(battle, started.amount)
 	assert_null(knight.pending_action, "it has landed")
 	assert_eq(_used(events, WHIRL).size(), 0, "on nobody, so it is not told")
 	assert_eq(knight.action_ready_tick[WHIRL], battle.tick + 9 * TPS, "its cooldown runs")
@@ -52,7 +52,7 @@ func test_r2_shared_wall_leaves_the_knights_shield_its_length() -> void:
 		var guard: AbilityDef = Content.ability(GUARD).augmented(taken)
 		var knight: Combatant = _give(_hero(HERO, STILL), [guard])
 		var friend: Combatant = _hero(FRIEND, STILL)
-		var events: Array[SimEvent] = _run(_battle([knight, friend], [_dummy(FOE)]), 8 * TPS)
+		var events: Array[SimEvent] = run_battle(_battle([knight, friend], [_dummy(FOE)]), 8 * TPS)
 		var used: Array[SimEvent] = _used(events, GUARD)
 		assert_eq(used.size(), 1, "one Guard")
 		assert_eq(
@@ -65,7 +65,7 @@ func test_r2_shared_wall_leaves_the_knights_shield_its_length() -> void:
 ## The ticks a shield on [param bearer] ended on.
 func _shield_ends(events: Array[SimEvent], bearer: int) -> Array:
 	var ticks: Array = []
-	for event: SimEvent in _of(events, SimEvent.Kind.STATUS_ENDED):
+	for event: SimEvent in _of_kind(events, SimEvent.Kind.STATUS_ENDED):
 		if event.target_id == bearer and event.status == AbilityEffect.Status.SHIELDED:
 			ticks.append(event.tick)
 	return ticks
@@ -86,7 +86,7 @@ func test_r3_mend_lands_on_the_weakest_as_it_begins() -> void:
 	# Not ready until its first swing is over, so the Mend waits out that swing.
 	cleric.action_ready_tick[&"mend"] = 3
 	assert_not_null(_next(battle, SimEvent.Kind.PROJECTILE_LAUNCHED, HERO, 20), "its swing")
-	_run(battle, 2)
+	run_battle(battle, 2)
 	assert_null(cleric.pending_action, "waiting out the swing")
 	assert_eq(cleric.target_id, FRIEND, "with the weakest in mind")
 
@@ -131,5 +131,5 @@ func _waiting_with(ability: AbilityDef, foes: Array) -> Battle:
 	var battle: Battle = _battle([hero], foes)
 	hero.action_ready_tick[ability.id] = 0
 	hero.ready_tick = 11
-	_run(battle, 2)
+	run_battle(battle, 2)
 	return battle

@@ -1,10 +1,9 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/055-the-tree-on-the-sheet/spec.md, one per requirement, on the
 ## starters' four abilities ([HeroAbilitiesTab]) since spec 139: what spec 055 asked of the tree
 ## (drawn, each node's state, taking a node, the unspent points, the fresh start, paragon, the
 ## goal, the journal and the defeat note, a crowded frame, tooltips) holds for the columns. R9
-## (a path named in the hero's title) went with the paths: test_139's R7 shows the frame's tip
-## names none.
+## (a path named in the hero's title) went with the paths.
 ##
 ## Each test builds a World on a seeded simulation with the CombatEffects and the Hud on it, every
 ## _process turned off, and drives the hero window's Talents tab with mouse moves and clicks pushed
@@ -68,19 +67,6 @@ func _at(control: Control) -> Vector2:
 	return _ui.ui_to_world(centre) if _ui.is_ancestor_of(control) else centre
 
 
-func _hero(class_id: StringName) -> Hero:
-	for hero: Hero in _sim.party.heroes:
-		if hero.class_id == class_id:
-			return hero
-	return null
-
-
-## The first [param steps] nodes of [param class_id], in [method AbilityTree.nodes] order: its
-## later abilities first.
-func _walked(class_id: StringName, steps: int) -> Array[StringName]:
-	return AbilityTree.nodes(Content.hero_class(class_id)).slice(0, steps)
-
-
 ## Opens [param hero]'s window on its Talents tab as the player would: a click on its frame, then
 ## on the tab.
 func _open_talents(hero: Hero) -> void:
@@ -132,7 +118,7 @@ func _journal_has(sentence: String) -> bool:
 
 func test_r1_the_tree_is_drawn() -> void:
 	for class_id: StringName in CLASSES:
-		var hero: Hero = _hero(class_id)
+		var hero: Hero = hero_of(_sim.party, class_id)
 		var def: HeroClassDef = hero.def()
 		_open_talents(hero)
 		var tab: HeroAbilitiesTab = _tab()
@@ -171,7 +157,7 @@ func test_r1_the_tree_is_drawn() -> void:
 
 func test_r2_a_node_shows_its_state() -> void:
 	for class_id: StringName in [&"knight", &"mage"]:
-		var hero: Hero = _hero(class_id)
+		var hero: Hero = hero_of(_sim.party, class_id)
 		var later: Array[StringName] = hero.def().abilities.slice(1)
 		_open_talents(hero)
 		for ability_id: StringName in later:
@@ -194,7 +180,7 @@ func test_r2_a_node_shows_its_state() -> void:
 
 
 func test_r4_taking_a_node() -> void:
-	var knight: Hero = _hero(&"knight")
+	var knight: Hero = hero_of(_sim.party, &"knight")
 	set_level_keeping_health(knight, 4)  # three points
 	_open_talents(knight)
 	# A click on a node that can be taken asks, and Learn takes it.
@@ -234,7 +220,7 @@ func test_r4_taking_a_node() -> void:
 
 
 func test_r5_unspent_points_are_shown() -> void:
-	var knight: Hero = _hero(&"knight")
+	var knight: Hero = hero_of(_sim.party, &"knight")
 	set_level_keeping_health(knight, 3)
 	_open_talents(knight)
 	var sheet: HeroWindow = _sheet()
@@ -256,7 +242,7 @@ func test_r5_unspent_points_are_shown() -> void:
 
 
 func test_r6_a_fresh_start() -> void:
-	var knight: Hero = _hero(&"knight")
+	var knight: Hero = hero_of(_sim.party, &"knight")
 	set_level_keeping_health(knight, 8)
 	_sim.party.gold = 0
 	_open_talents(knight)
@@ -265,7 +251,7 @@ func test_r6_a_fresh_start() -> void:
 	assert_eq(reset.text, "Reset 800", "the price: 100 gold a level")
 	assert_true(reset.disabled, "nothing to reset: greyed")
 	assert_eq(points.reset_reason_label.text, "Nothing to reset", "with the reason")
-	knight.set_talents(_walked(&"knight", 3))
+	knight.set_talents(_first_nodes(&"knight", 3))
 	_hud.advance(STEP)
 	assert_true(reset.disabled, "too poor: greyed")
 	assert_eq(points.reset_reason_label.text, "Not enough gold", "with the reason")
@@ -281,10 +267,10 @@ func test_r6_a_fresh_start() -> void:
 	assert_eq(_tab().asking(), TalentPoints.Ask.RESET, "it asks")
 	assert_eq(points.ask_label.text, "Reset the Knight's tree for 800 gold?", "the question")
 	_frame()
-	assert_eq(knight.talents(), _walked(&"knight", 3), "asking resets nothing")
+	assert_eq(knight.talents(), _first_nodes(&"knight", 3), "asking resets nothing")
 	_click_and_show(points.not_yet_button)
 	_frame()
-	assert_eq(knight.talents(), _walked(&"knight", 3), "Not yet resets nothing")
+	assert_eq(knight.talents(), _first_nodes(&"knight", 3), "Not yet resets nothing")
 	_click_and_show(reset)
 	assert_eq(points.choose_button.text, "Reset", "the answer says what it does")
 	_click_and_show(points.choose_button)
@@ -294,7 +280,7 @@ func test_r6_a_fresh_start() -> void:
 	assert_eq(points.reset_reason_label.text, "Nothing to reset", "nothing left")
 	# A question never outlives what it asked: another tab, the window closed, a new price.
 	var gold: int = _sim.party.gold
-	knight.set_talents(_walked(&"knight", 3))
+	knight.set_talents(_first_nodes(&"knight", 3))
 	_hud.advance(STEP)
 	_click_and_show(reset)
 	assert_eq(_tab().asking(), TalentPoints.Ask.RESET, "asked again")
@@ -316,7 +302,7 @@ func test_r6_a_fresh_start() -> void:
 	assert_eq(_tab().asking(), TalentPoints.Ask.NOTHING, "a new price: the old question goes")
 	_tab().confirm()
 	_frame()
-	assert_eq(knight.talents(), _walked(&"knight", 3), "nothing reset at a price never read")
+	assert_eq(knight.talents(), _first_nodes(&"knight", 3), "nothing reset at a price never read")
 	assert_eq(_sim.party.gold, gold, "nothing charged")
 	assert_eq(reset.text, "Reset 1,700", "the new price shows")
 	# In a fight: an open question goes when the fight starts.
@@ -333,7 +319,7 @@ func test_r6_a_fresh_start() -> void:
 
 
 func test_r7_paragon() -> void:
-	var knight: Hero = _hero(&"knight")
+	var knight: Hero = hero_of(_sim.party, &"knight")
 	set_level_keeping_health(knight, 33)
 	_open_talents(knight)
 	assert_eq(_points().paragon_cells.size(), 3, "a medallion a stat")
@@ -346,7 +332,7 @@ func test_r7_paragon() -> void:
 
 
 func test_r8_the_game_points_at_it() -> void:
-	var knight: Hero = _hero(&"knight")
+	var knight: Hero = hero_of(_sim.party, &"knight")
 	var frame: HeroFrameView = _hud.frames[0]
 	_hud.advance(STEP)
 	assert_false(frame.marker.visible, "no point: no mark")
@@ -371,6 +357,10 @@ func test_r8_the_game_points_at_it() -> void:
 	_hud.advance(STEP)
 	_learn(&"whirl_of_coals")
 	assert_true(_journal_has("The Knight learns Whirl of Coals"), "the journal notes it")
+	var augment: AugmentDef = Content.ability(&"whirl_of_coals").augments[0]
+	_learn(AbilityTree.node_of(&"whirl_of_coals", augment.id))
+	var line: String = "The Knight learns %s, for Whirl of Coals" % augment.display_name
+	assert_true(_journal_has(line), "and an augment, with the ability it is for")
 	set_level_keeping_health(knight, 10)  # points to spend again
 	_sheet().close()
 	_hud.advance(STEP)
@@ -419,7 +409,7 @@ func test_r8_the_game_points_at_it() -> void:
 
 
 func test_r10_true_in_a_crowded_frame() -> void:
-	var knight: Hero = _hero(&"knight")
+	var knight: Hero = hero_of(_sim.party, &"knight")
 	_open_talents(knight)
 	var told: Array[SimEvent] = []
 	_world.sim_event.connect(func(event: SimEvent) -> void: told.append(event))
@@ -480,7 +470,7 @@ func test_r10_true_in_a_crowded_frame() -> void:
 
 func test_r11_it_fits_and_is_explained() -> void:
 	# Every control has a tooltip, one sentence (the UI layer's, spec 058).
-	var knight: Hero = _hero(&"knight")
+	var knight: Hero = hero_of(_sim.party, &"knight")
 	set_level_keeping_health(knight, 17)
 	_open_talents(knight)
 	var points: TalentPoints = _points()
@@ -492,7 +482,7 @@ func test_r11_it_fits_and_is_explained() -> void:
 		var text: String = _tip_text(control)
 		assert_ne(text, "", "%s has a tooltip" % control.name)
 		assert_true(text.ends_with("."), "%s: one sentence: %s" % [control.name, text])
-	knight.set_talents(_walked(&"knight", 3))
+	knight.set_talents(_first_nodes(&"knight", 3))
 	_sim.party.gold = RICH
 	_hud.advance(STEP)
 	_click_and_show(points.reset_button)

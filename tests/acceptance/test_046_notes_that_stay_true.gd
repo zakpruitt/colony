@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/046-notes-that-stay-true/spec.md, one per requirement (R10 is the
 ## amended tests of specs 041 and 045; R2's button went with spec 376).
 ##

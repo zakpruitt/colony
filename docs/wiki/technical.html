@@ -41,8 +41,8 @@ and every warning is an error. It is split in two, and the split is the most imp
   <tr><td><code>game/</code></td><td>Everything you see and hear: the world view, sprites, effects, sound, the UI layer and its windows, the showcase.</td><td>over 400 scripts, 90,000 lines</td><td>Reads the sim's state and events; changes the sim only through its commands.</td></tr>
   <tr><td><code>data/</code></td><td>All content as <code>.tres</code> resources: classes, abilities (each with its five augments), monsters, areas, upgrades, quests, requests, looks, pets and the rest, a folder for each kind.</td><td>over 250 files</td><td>Each kind has a <code>validate()</code>; the <code>data</code> step runs them all.</td></tr>
   <tr><td><code>assets/</code></td><td>Sprites (<code>.px</code> text sources and the PNG sheets baked from them), the two colour lists, sounds (<code>.sfx</code> recipes and the WAVs baked from them).</td><td></td><td>The style bible; the art and sound lints.</td></tr>
-  <tr><td><code>tests/</code></td><td>GUT tests: <code>unit/</code> and <code>acceptance/</code>, one acceptance test per spec requirement.</td><td>over 380 test scripts, 2,500 tests</td><td>Every test extends <code>ColonyTest</code>.</td></tr>
-  <tr><td><code>tools/</code></td><td><code>dev.py</code> (check, test, runs, shot, clip, sim, perf, import), whose parts are in <code>devkit/</code>, one file for each job, <code>art.py</code>, <code>sfx.py</code> and their tests.</td><td>over 60 scripts, 11,000 lines</td><td>Python standard library only.</td></tr>
+  <tr><td><code>tests/</code></td><td>GUT tests: <code>unit/</code> and <code>acceptance/</code>, one acceptance test per spec requirement.</td><td>over 380 test scripts, 2,400 tests</td><td>Every test extends <code>ColonyTest</code>.</td></tr>
+  <tr><td><code>tools/</code></td><td><code>dev.py</code> (check, test, record, runs, shot, clip, sim, perf, import), whose parts are in <code>devkit/</code>, one file for each job, <code>art.py</code>, <code>sfx.py</code> and their tests.</td><td>over 70 scripts, 12,000 lines</td><td>Python standard library only.</td></tr>
   <tr><td><code>specs/</code></td><td>One folder per spec, the template and the board.</td><td>over 370 specs</td><td></td></tr>
 </table></div>
 <h3>The simulation</h3>
@@ -53,8 +53,8 @@ time goes through <code>GamePace</code> to real seconds). Nothing in it rolls a 
 seeded from the game's seed and forked per purpose (loot, fights, the labyrinth), so the same seed and the
 same commands give the same game, tick for tick, which is what lets eight hours away be replayed in seconds,
 lets a test check a fight exactly, and lets <code>dev.py sim</code> measure balance without a window. A test
-(spec 023) checks that watching never changes the game: the same run with and without the view gives the
-same <code>state_hash()</code>.</p>
+checks that watching never changes the game: a busy game played with every window open and its twin that no
+one sees come to the same <code>state_hash()</code>.</p>
 <h3>Events out, commands in</h3>
 <p>The sim tells the rest of the game what happened as a stream of <strong>events</strong>
 (<code>SimEvent</code>, 49 kinds: a hit, a death, a level, a gate opened, a hero fielded ...), drained once
@@ -132,6 +132,12 @@ after the run. Nearly all of the time is the game itself being played a frame at
 <code>python tools/dev.py test --record-times</code> runs every test and writes
 <code>tests/test_times.json</code>, and <code>python tools/dev.py runs --record-times</code> writes
 <code>tools/tests/runs/times.json</code>, for the tests that play whole hours of the game.</p>
+<p>What every class, monster, drawn ability and figure is held to is one test over all of them
+(<code>test_380_every_class</code> and its sisters), so new content is held to it without a test of its own.
+Thirteen games are played and compared with how they went when last recorded, so a change that was not meant
+to alter how the game plays is seen to. Such numbers, which no one chose, are never typed into a test: they
+are in <code>tests/recorded/</code>, and <code>python tools/dev.py record</code> takes them all again after a
+change that was meant to move them, and says which did.</p>
 <div class="table-wrap"><table>
   <tr><th>Step</th><th>Checks</th></tr>
   <tr><td><code>format</code></td><td>gdformat and gdlint on every script (gdlint caps a class at 20 public methods and a file at 1,000 lines).</td></tr>
@@ -219,25 +225,12 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
 </ul>
 <h3>Pressure points</h3>
 <ul>
-  <li><strong>Method caps.</strong> gdlint allows 20 public methods a class. At 20 now:
-  <code>stage_list.gd</code>, <code>quest_props.gd</code>,
-  <code>hero_frame_view.gd</code> and four class drawers (Mage, Cleric, Tinker, Bard). At 19:
-  <code>tally_window.gd</code>,
-  <code>hero_window.gd</code>, <code>side_props.gd</code>, <code>class_drawer.gd</code> and the Ranger's and
-  Witch Doctor's drawers. The fix each time is a small read-only class beside
-  it (as <code>ClimbProgress</code> is for <code>Expedition</code>), which keeps classes small but spreads one
-  idea over several files. <code>simulation.gd</code>, <code>hero.gd</code> and <code>battle.gd</code> were
-  given room instead: the camp's and training's commands, a hero's paragon points and a fight's aim are
-  classes of their own, and the three are held to 17. So was <code>expedition.gd</code>: the chambers and the
-  work on a quest or gate are classes of their own, and it is held to 16. So were the world and a
-  character's sprite: who stands in the world (the cast), the bolts in flight, a sprite's colours and
-  how it sits are classes of their own, and <code>world.gd</code> and <code>character_sprite.gd</code> are
-  held to 17 public methods and 850 lines.</li>
-  <li><strong>Line caps.</strong> <code>expedition.gd</code> is about 745 of 800 lines, <code>combat_effects.gd</code>
-  736 of 750, <code>world.gd</code> about 640 of 850, <code>character_sprite.gd</code> about 770 of 850,
-  <code>hud.gd</code> 851 lines (held to 15 public
-  methods). Test files are held under 985 lines; <code>test_137</code> is at 979, <code>test_005</code> 974, <code>test_147</code> 970,
-  <code>test_158</code> 966.</li>
+  <li><strong>Caps.</strong> gdlint allows a class 20 public methods and a file 1,000 lines, and the scripts
+  that once grew too big (the simulation, a hero, a fight, the expedition, the world, the HUD, a character's
+  sprite, the effects) are held tighter, in <code>tools/devkit/caps.py</code>. The <code>harness</code> step
+  prints each script that is near its cap. The fix each time is a small class beside it (as
+  <code>ClimbProgress</code> is for <code>Expedition</code>), which keeps classes small but spreads one idea
+  over several files.</li>
   <li><strong>The picture sheet is full.</strong> The showcase's specimen of every class's pictures had its
   gaps narrowed to fit the eighth class; a ninth needs a new layout.</li>
   <li><strong>Four area looks.</strong> A fifth area works but looks like the first until it is given a look.</li>
@@ -246,10 +239,9 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
   <li><strong>The late game is hot.</strong> A fight at depth sends dozens of events a frame; anything per
   event or per frame must avoid measuring text, searching the tree or reading pixels (<code>CLAUDE.md</code>,
   "Code that runs per event").</li>
-  <li><strong>The check is long:</strong> the tests alone are some seventy minutes of play between them, and
-  about eleven in the eight processes a twenty-core machine runs them in; one script
-  (<code>test_020</code>'s guardians) is two minutes by itself, so no number of processes brings a run under
-  that. The runs of whole hours are another eleven.</li>
+  <li><strong>The check is long:</strong> the tests are some twenty-seven minutes of play between them, and
+  about five in the eight processes a twenty-core machine runs them in; the longest script is half a minute.
+  The runs of whole hours are another six.</li>
 </ul>
 
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>

@@ -4,11 +4,10 @@ extends ColonyTest
 ## The other requirements are tools and pages: tools/tests/test_wiki.py.
 
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
-const STEP: float = 1.0 / 30.0
+const FRAME: float = 1.0 / 30.0
 ## A moment with a caption, and the one whose fighters the showcase labels as well.
 const MOMENT: StringName = &"crit"
 const LABELLED: StringName = &"statuses"
-const LABELLED_SECONDS: float = 3.0
 
 
 func _played(hidden: bool) -> Showcase:
@@ -21,8 +20,7 @@ func _played(hidden: bool) -> Showcase:
 
 ## The showcase's own labels that are on screen with something to say.
 func _captions_seen(showcase: Showcase) -> Array[String]:
-	var labels: Array[Label] = []
-	_collect_labels(showcase.get_node("Caption"), labels)
+	var labels: Array[Label] = _labels_in(showcase.get_node("Caption"))
 	var said: Array[String] = []
 	for label: Label in labels:
 		if label.is_visible_in_tree() and label.text != "":
@@ -36,7 +34,7 @@ func test_r2_the_switch_is_off_unless_asked() -> void:
 	assert_false(fresh.captions_hidden, "off by default")
 	fresh.free()
 	showcase.skip_to(MOMENT)
-	showcase.advance(STEP)
+	showcase.advance(FRAME)
 	var said: Array[String] = _captions_seen(showcase)
 	assert_eq(said.size(), 1, "one caption shows")
 	assert_string_contains(said[0] if not said.is_empty() else "", Showcase.caption(MOMENT))
@@ -45,7 +43,7 @@ func test_r2_the_switch_is_off_unless_asked() -> void:
 func test_r2_a_showcase_with_the_switch_on_shows_no_caption() -> void:
 	var showcase: Showcase = _played(true)
 	showcase.skip_to(MOMENT)
-	showcase.advance(STEP)
+	showcase.advance(FRAME)
 	assert_eq(showcase.moment(), MOMENT, "the moment plays all the same")
 	assert_eq(
 		_captions_seen(showcase), [] as Array[String], "nothing of the showcase's is on screen"
@@ -55,12 +53,12 @@ func test_r2_a_showcase_with_the_switch_on_shows_no_caption() -> void:
 func test_r2_the_switch_can_be_turned_while_it_plays() -> void:
 	var showcase: Showcase = _played(false)
 	showcase.skip_to(MOMENT)
-	showcase.advance(STEP)
+	showcase.advance(FRAME)
 	showcase.captions_hidden = true
-	showcase.advance(STEP)
+	showcase.advance(FRAME)
 	assert_eq(_captions_seen(showcase), [] as Array[String], "hidden once turned on")
 	showcase.captions_hidden = false
-	showcase.advance(STEP)
+	showcase.advance(FRAME)
 	assert_eq(_captions_seen(showcase).size(), 1, "and back once turned off")
 
 
@@ -70,8 +68,8 @@ func test_r2_the_labels_under_the_fighters_are_hidden_too() -> void:
 		showcase.skip_to(LABELLED)
 		var waited: float = 0.0
 		while not showcase.evidence.get(LABELLED, false) and waited < Showcase.GIVE_UP_SECONDS:
-			showcase.advance(STEP)
-			waited += STEP
+			showcase.advance(FRAME)
+			waited += FRAME
 		assert_true(showcase.evidence.get(LABELLED, false) as bool, "every status is on a fighter")
 		if hidden:
 			assert_eq(_captions_seen(showcase), [] as Array[String], "no label under a fighter")

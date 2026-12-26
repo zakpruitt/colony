@@ -18,7 +18,9 @@ func _panels_at(room: Vector2i) -> Main:
 	sim.requests.restore(1, &"thin_the_hordes", sim.expedition.place, 300, 0)
 	sim.pets.restore(Content.pet_ids(), &"")
 	_bench_classes(sim, [&"ranger", &"bard"])
-	sim.gathering.restore(10, &"claypits", &"short_trip", 1000, 60, false)
+	sim.gathering.restore(
+		hero_of(sim.party, &"ranger").id, &"claypits", &"short_trip", 1000, 60, false
+	)
 	for id: StringName in [KILN, BREW]:
 		sim.works.restore_workshop(id, 2, 2, 1000, 10)
 	sim.works.great.restore(BEACON, 2)
@@ -147,7 +149,9 @@ func test_r4_gold_is_a_gain_a_choice_is_plain_and_what_is_built_ticked() -> void
 	_frame(main, 0)
 	assert_ne(shop.heroes.field_cards[0].swap_button.look(), &"offers", "a swap is a choice")
 	assert_ne(shop.heroes.bench_cards[1].trip_button.look(), &"offers", "so is Send")
-	main.simulation.gathering.restore(10, &"claypits", &"short_trip", 0, 60, true)
+	main.simulation.gathering.restore(
+		hero_of(main.simulation.party, &"ranger").id, &"claypits", &"short_trip", 0, 60, true
+	)
 	_frame(main, 0)
 	assert_eq(shop.heroes.bench_cards[0].trip_button.look(), &"offers", "Collect is a gain")
 	shop.set_page(ShopWindow.Page.PETS)

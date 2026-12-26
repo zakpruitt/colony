@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_062_test_base.gd"
+extends FrameNewsFixture
 ## Spec 208, the frame's foot: a hero's health as a thin line of its class's colour with the
 ## number under it, the button bar one plate of quiet buttons, the ticker a plain plate.
 

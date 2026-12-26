@@ -63,12 +63,8 @@ func _nap(main: Main) -> void:
 
 ## Puts a hero of [param class_id] on [param sim]'s bench and returns its id.
 func _recruit_to_bench(sim: Simulation, class_id: StringName) -> int:
-	var def: HeroClassDef = Content.hero_class(class_id)
-	sim.party.artifacts.append(class_id)
+	bring_to_camp(sim, [class_id])
 	sim.party.gold = RICH
-	sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)
-	sim.roster.recruit(class_id)
-	sim.step()
 	assert_eq(sim.party.bench[-1].class_id, class_id, "setup: benched")
 	return sim.party.bench[-1].id
 

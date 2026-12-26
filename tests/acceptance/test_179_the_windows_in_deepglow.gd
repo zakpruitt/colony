@@ -1,24 +1,7 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 179, the windows in Deepglow: a hero's things in its class's colour, gold for what you
 ## can take or afford, what you lack dim and underlined with dashes, a rank as pips of light.
 
-## The scripts of the windows outside game/ui/windows/, which the test reads whole.
-const SCRIPTS: Array[String] = [
-	"res://game/ui/ui_icon.gd",
-	"res://game/ui/font_specimen.gd",
-	"res://game/ui/picture_specimen.gd",
-	"res://game/ui/frame/hero_frame_view.gd",
-	"res://game/ui/frame/ticker.gd",
-	"res://game/hud/journal.gd",
-	"res://game/hud/tally.gd",
-	"res://game/hud/away_story.gd",
-	"res://game/hud/side_path_tally.gd",
-	"res://game/hud/side_path_words.gd",
-	"res://game/hud/cache_reader.gd",
-]
-const WINDOWS_FOLDER: String = "res://game/ui/windows"
-## The one file of the folder that is the shared pieces' (spec 177).
-const SHARED: String = "window_text.gd"
 const WINDOW_IDS: Array[StringName] = [
 	ShopWindow.ID, AreaMapWindow.ID, TallyWindow.ID, UiRoot.JOURNAL, UiRoot.ORDERS, UiRoot.HELP
 ]
@@ -140,38 +123,11 @@ func _window_colours(main: Main) -> Dictionary[String, Color]:
 
 
 func test_r1_no_state_colours() -> void:
-	var texts: Dictionary[String, String] = {}
-	scripts_in(WINDOWS_FOLDER, texts)
-	assert_gte(texts.size(), 25, "the windows' folder is read")
-	for path: String in texts.keys():
-		if path.ends_with(SHARED):
-			texts.erase(path)
-	for path: String in SCRIPTS:
-		texts[path] = FileAccess.get_file_as_string(path)
-		assert_false(texts[path].is_empty(), "%s is read" % path)
-	var scanned: int = 0
-	var palette := RegEx.new()
-	palette.compile("\\bPalette\\b")
-	for path: String in texts:
-		scanned += 1
-		var number: int = 0
-		for line: String in texts[path].split("\n"):
-			number += 1
-			var code: String = line.strip_edges()
-			if code.begins_with("#"):
-				continue
-			var where: String = "%s:%d" % [path, number]
-			assert_null(palette.search(code), "%s asks Palette" % where)
-			for named: String in DeepglowList.old_names_in(code):
-				fail_test("%s passes the old colour %s" % [where, named])
-	assert_gt(scanned, 0, "the windows' scripts are scanned")
-	var view: String = texts.get("res://game/ui/frame/hero_frame_view.gd", "")
-	assert_false(view.contains("GREEN_ABOVE") or view.contains("RED_BELOW"), "178's two go")
 	# Every window open in a fight: each colour on a label or drawn by a piece is the UI's.
 	var main: Main = _main(ROOM_LARGE)
 	raise_party(main.simulation, 12)
 	main.simulation.party.gold = RICH
-	assert_not_null(_fight(main), "setup: a fight")
+	assert_not_null(_into_fight(main), "setup: a fight")
 	for id: StringName in WINDOW_IDS:
 		main.ui.windows.open_window(id)
 	var pages: Array[HeroWindow.Page] = [HeroWindow.Page.HERO, HeroWindow.Page.TALENTS]
@@ -628,7 +584,7 @@ func test_r7_the_other_windows() -> void:
 	var sim: Simulation = main.simulation
 	# The tally in a fight.
 	main.ui.windows.open_window(TallyWindow.ID)
-	assert_not_null(_fight(main), "setup: a fight")
+	assert_not_null(_into_fight(main), "setup: a fight")
 	var tally: TallyWindow = _content(main, TallyWindow.ID) as TallyWindow
 	var heroes: Array[Hero] = sim.party.heroes
 	_frame(main, 40)

@@ -1,42 +1,15 @@
-extends "res://tests/support/hud_fixture.gd"
+extends StillFightFixture
 ## Spec 299: the moment of impact of Red Thread, Shadowstep, Orbit Darts and Bassline.
 ##
 ## One hero uses one ability against monsters that stand still and cannot die, the drawers
 ## following a hundredth of a second at a time, and what the class's drawer paints is read pixel
 ## by pixel. The hero stands to the left, so "behind the target" is to its right.
 
-const Sparks = preload("res://game/effects/cast_sparks.gd")
-const TICK: float = 0.1
 const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
-const FRAME: float = 0.01
 const THREAD: StringName = &"red_thread"
 const STEP_ID: StringName = &"shadowstep"
 const DARTS: StringName = &"orbit_darts"
 const BASS: StringName = &"bassline"
-
-var _hero: Hero
-var _drawer: ClassDrawer
-var _sparks: Sparks
-var _battle: Battle
-var _user: Combatant
-var _aim: Combatant
-## Game seconds played into the tick under way.
-var _into: float = 0.0
-
-
-func before_each() -> void:
-	super()
-	_sim = Simulation.new(175)
-	_build_world()
-	_frame(0)
-	var five: Callable = func() -> bool:
-		return _fighting() and _sim.expedition.battle.monsters.size() >= 5
-	assert_true(step_until(_sim, five, 20000))
-	_frame(0)
-	_frame(1)
-	_sparks = _world.class_drawers._sparks
-	_into = 0.0
-
 
 # --- Staging -------------------------------------------------------------------
 
@@ -46,84 +19,9 @@ func before_each() -> void:
 func _use_on_nearest(
 	class_id: StringName, skill: StringName, augments: Array[StringName] = [], apart: float = 1.6
 ) -> void:
-	_hero = stand_in(_sim.party, class_id, MAGE_PLACE)
-	var nodes: Array[StringName] = [skill]
-	for augment: StringName in augments:
-		nodes.append(AbilityTree.node_of(skill, augment))
-	_hero.set_talents(nodes)
-	_drawer = _world.class_drawers.drawer(class_id)
-	_drawer.clear()
-	_drawer.recording = true
-	_drawer.rng().seed = 41
-	_sparks.clear()
-	_fight_still(apart)
-	_tell_drawers(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, _sim.tick))
-	for choice: AbilityDef in _hero.combatant().abilities:
-		if choice.id == skill:
-			assert_true(BattleAbilities.use(_battle, _user, choice, _aim))
-	for event: SimEvent in _battle.drain_events():
-		event.tick = _sim.tick
-		_tell_drawers(event)
-
-
-## A battle where nobody strikes, moves or falls: the hero [param apart] tiles left of the one it
-## aims at, the other monsters to the right, the other heroes far to the left.
-func _fight_still(apart: float) -> void:
-	var heroes: Array[Combatant] = []
-	for hero: Hero in _sim.party.heroes:
-		heroes.append(hero.combatant())
-	var monsters: Array[Combatant] = []
-	for enemy: Combatant in _sim.expedition.battle.monsters:
-		monsters.append(Combatant.from_monster(Content.monster(enemy.def_id), 1, enemy.id))
-	var centre: float = _sim.expedition.chamber().rect.get_center().x
-	_battle = Battle.new(heroes, monsters, centre - 5, centre + 5, true, SimRng.new(12))
-	_sim.expedition.battle = _battle
-	_user = _battle.combatant(_hero.id)
-	_aim = null
-	var row: int = 1
-	for fighter: Combatant in _battle.fighters():
-		fighter.abilities = []
-		fighter.move_speed = 0.0
-		fighter.max_health = 100000
-		fighter.health = 40000
-		fighter.ready_tick = 10000
-		if fighter.team == Combatant.Team.HEROES:
-			fighter.x = centre - apart if fighter == _user else centre - 4.9
-		elif _aim == null and SpriteBounds.hover(_world.character(fighter.id)) <= 0.0:
-			_aim = fighter
-			fighter.x = centre
-		else:
-			fighter.x = centre + 1.2 + row * 0.9
-			row += 1
-		_world.character(fighter.id).position = Vector2(fighter.x * World.TILE, _drawer.floor_row())
-	assert_not_null(_aim, "a monster to aim at")
-
-
-func _tell_drawers(event: SimEvent) -> void:
-	_drawer._on_sim_event(event)
-	_fx.ability_effects.credit.observe(event)
-	_world.class_drawers._on_sim_event(event)
-
-
-## Plays [param seconds] of the game.
-func _play_for(seconds: float) -> void:
-	for frame: int in roundi(seconds / FRAME):
-		_into += FRAME
-		if _into >= TICK - 0.001:
-			_into = 0.0
-			_sim.step()
-			for event: SimEvent in _sim.drain_events():
-				_tell_drawers(event)
-		_world.class_drawers.advance(FRAME / GamePace.RATE, false)
-
-
-## Plays on until [param done] holds, 4 s at most.
-func _play_up_to(done: Callable) -> void:
-	for frame: int in 400:
-		if done.call():
-			return
-		_play_for(FRAME)
-	fail_test("it never came")
+	_apart = apart
+	_face_off(class_id, skill, false, augments)
+	_use_now(skill)
 
 
 ## The shape kept for the act named [param look], or null.
@@ -132,13 +30,9 @@ func _shape_of_act(look: StringName) -> RefCounted:
 	return _drawer.shape_of(act) if act != null else null
 
 
-## What the class's drawer paints now, its loose sparks let go first.
+## What the class's drawer paints now.
 func _drawer_pixels() -> Dictionary[Vector2i, Color]:
-	_drawer._fly_sparks(INF)
-	_drawer.queue_redraw()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	return _drawer.recorded.duplicate()
+	return await _picture(_drawer)
 
 
 ## The places of [param drawn] painted [param colour].
@@ -200,7 +94,7 @@ func _crowd() -> void:
 
 func test_r1_red_thread_is_torn_out() -> void:
 	_use_on_nearest(&"rogue", THREAD, [], 2.6)
-	_play_up_to(_torn)
+	_play_till(_torn)
 	var ink: DeepglowTone = _ink_of(THREAD)
 	var thread := _shape_of_act(&"thread") as RogueThread.Hooked
 	var way: Vector2 = (thread.out_at - thread.hand_at).normalized()
@@ -224,10 +118,10 @@ func test_r1_red_thread_is_torn_out() -> void:
 		edged = edged or _edged(drawn, black, ink.hot)
 		for place: Vector2i in black:
 			assert_lt(Vector2(place).distance_to(thread.out_at), 16.0, "the cut is on the target")
-		_play_for(FRAME)
+		_play_on(FRAME)
 	assert_gte(longest, 14.0, "a black cut across it")
 	assert_true(edged, "with hot edges")
-	_play_for(0.31)
+	_play_on(0.31)
 	assert_eq((await _drawer_pixels()).size(), 0, "nothing 0.4 s after")
 
 
@@ -235,7 +129,7 @@ func test_r2_shadowstep_strikes_from_the_dark() -> void:
 	_use_on_nearest(&"rogue", STEP_ID)
 	var rogue: CharacterSprite = _world.character(_hero.id)
 	var stood: Vector2 = rogue.position
-	_play_up_to(_stabbed)
+	_play_till(_stabbed)
 	var ink: DeepglowTone = _ink_of(STEP_ID)
 	# The smoke of the step is still rising where the shape stands: only the stab is read.
 	_drawer._acts.erase(_drawer.find(&"step", _hero.id))
@@ -268,11 +162,11 @@ func test_r2_shadowstep_strikes_from_the_dark() -> void:
 			assert_lt(shape[0].y, feet, "on the floor")
 		assert_eq(rogue.position, stood, "the Rogue's own figure is not moved")
 		assert_true(rogue.visible and rogue.modulate.a == 1.0, "nor hidden")
-		_play_for(FRAME)
+		_play_on(FRAME)
 	assert_gte(longest, 22.0, "a black slash")
 	assert_true(crossed, "across the target")
 	assert_gte(shape_seen, 0.1, "a dim shape behind the target")
-	_play_for(FRAME)
+	_play_on(FRAME)
 	assert_eq((await _drawer_pixels()).size(), 0, "nothing 0.35 s after")
 
 
@@ -305,10 +199,10 @@ func test_r3_orbit_darts_land_as_stars() -> void:
 	var look := _drawer._looks[DARTS] as MageDarts
 	var wide: Array[int] = []
 	for dart: int in orbit.left.size():
-		_play_up_to(func() -> bool: return orbit.left[dart] >= 0.0)
+		_play_till(func() -> bool: return orbit.left[dart] >= 0.0)
 		var share: float = 0.0
 		while share < 0.72:
-			_play_for(FRAME)
+			_play_on(FRAME)
 			share = (act.age - orbit.left[dart]) / MageDarts.FLIGHT
 		var head: Vector2 = look.dart_at(orbit.from[dart], act.at, act.facing, share)
 		var before: Vector2 = look.dart_at(orbit.from[dart], act.at, act.facing, share - 0.05)
@@ -319,7 +213,7 @@ func test_r3_orbit_darts_land_as_stars() -> void:
 			for way: Vector2i in SIDES:  # a pixel's rounding either side
 				lit = lit or flying.has(place + way)
 			assert_true(lit, "dart %d's streak, %d behind" % [dart, step])
-		_play_up_to(func() -> bool: return orbit.arrived[dart] == 1)
+		_play_till(func() -> bool: return orbit.arrived[dart] == 1)
 		var landed: Dictionary[Vector2i, Color] = await _drawer_pixels()
 		var arm: int = 0
 		while _reaches(landed, arm + 1):
@@ -330,7 +224,7 @@ func test_r3_orbit_darts_land_as_stars() -> void:
 		assert_gte(wide[dart], 9, "dart %d's star" % dart)
 	assert_gte(wide[-1], 15, "the last one's")
 	assert_gt(wide[-1], wide[0], "the largest")
-	_play_for(0.25)
+	_play_on(0.25)
 	assert_eq((await _drawer_pixels()).size(), 0, "gone 0.25 s after")
 
 
@@ -353,7 +247,7 @@ func test_r4_bassline_booms() -> void:
 ## ring came to be.
 func _boom(augments: Array[StringName]) -> Vector2i:
 	_use_on_nearest(&"bard", BASS, augments, 4.0)
-	_play_up_to(
+	_play_till(
 		func() -> bool: return (_shape_of_act(&"bars") as BardBassline.Bars).boom_since >= 0.0
 	)
 	var bars := _shape_of_act(&"bars") as BardBassline.Bars
@@ -392,9 +286,9 @@ func _boom(augments: Array[StringName]) -> Vector2i:
 				if place.y == floor_y - 4 and absi(place.x - x) <= half + 3:
 					low.append(place)
 			ring = roundi(_long(low, Vector2.RIGHT))
-		_play_for(FRAME)
+		_play_on(FRAME)
 	assert_almost_eq(ring, half * 2 + 1, 4, "a ring to the radius")
-	_play_for(FRAME)
+	_play_on(FRAME)
 	var after: Dictionary[Vector2i, Color] = await _drawer_pixels()
 	for out: int in range(-half, half + 1):
 		assert_lt(_top(after, x + out, floor_y), 8, "the column is down, %d out" % out)
@@ -419,16 +313,16 @@ func test_r5_nothing_else_moves() -> void:
 			var landed: bool = came.call()
 			assert_false(landed, "%s: not landed yet" % skill)
 			black += _places_in(await _drawer_pixels(), _drawer.dark).size()
-			_play_for(0.08)
+			_play_on(0.08)
 		assert_eq(black, 0, "%s: no black before its landing" % skill)
 		for crowded: bool in [false, true] as Array[bool]:
 			if crowded:
 				_use_on_nearest(&"rogue", skill)
-			_play_up_to(came)
+			_play_till(came)
 			if crowded:
 				_crowd()
 			await _drawer_pixels()  # the landing's own frame
-			_play_for(0.05)
+			_play_on(0.05)
 			var after: Dictionary[Vector2i, Color] = await _drawer_pixels()
 			var cut: int = _places_in(after, _drawer.dark).size()
 			assert_eq(cut > 10, not crowded, "%s: black, a crowd %s" % [skill, crowded])
@@ -446,4 +340,4 @@ func test_r5_nothing_else_moves() -> void:
 		var drawn: Dictionary[Vector2i, Color] = await _drawer_pixels()
 		assert_gt(drawn.size(), 0, "a fan")
 		assert_eq(_places_in(drawn, _drawer.dark).size(), 0, "as it was")
-		_play_for(0.05)
+		_play_on(0.05)

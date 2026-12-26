@@ -1,4 +1,5 @@
 class_name StandInAbilities
+extends RefCounted
 ## Abilities no class has, built in the test for the tests that use one as their example: a
 ## passive, a strike boost, a revive or a plain action whose numbers a test reads. Each is put
 ## into [Content] by [method install] and taken out again by [method remove]; nothing under

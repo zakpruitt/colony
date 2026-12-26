@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/033-depth-ladder/spec.md, one per requirement.
 ##
 ## Each test builds a World on a seeded simulation with the CombatEffects and the Hud on it, every
@@ -21,19 +21,6 @@ func before_each() -> void:
 # --- Helpers -------------------------------------------------------------------
 
 
-## Puts the expedition in a situation: the party on [param depth], the last stable depth
-## [param stable], the deepest ever [param deepest] and the target [param target].
-func _situation(depth: int, stable: int, deepest: int, target: int) -> void:
-	var e: Expedition = _sim.expedition
-	_sim.set_auto_push(false)
-	e.depth = depth
-	e.x = _sim.labyrinth.level(depth).chambers[0].rect.position.x
-	e.last_stable_depth = stable
-	e.deepest_depth = deepest
-	e.target_depth = target
-	_hud.advance(STEP)
-
-
 func _has(depth: int, mark: StringName) -> bool:
 	return _ladder().marks(depth).has(mark)
 
@@ -48,12 +35,6 @@ func _state(depth: int) -> StringName:
 	return found[0] if found.size() == 1 else &""
 
 
-func _hover_at(at: Vector2) -> void:
-	var event := InputEventMouseMotion.new()
-	event.position = at
-	_ladder()._gui_input(event)
-
-
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -64,7 +45,7 @@ func test_r1_ladder_of_depths() -> void:
 		return
 	assert_eq(StageList.RUNGS, 12, "twelve rungs")
 	for depth: int in [1, 5, 13, 40]:
-		_situation(depth, 1, depth, depth)
+		_on_ladder(depth, 1, depth, depth)
 		var first: int = ladder.scroll.first()
 		var what: String = "at depth %d (rungs %d to %d)" % [depth, first, first + 11]
 		assert_gte(first, 1, "%s: the top rung is a real depth" % what)
@@ -78,7 +59,7 @@ func test_r1_ladder_of_depths() -> void:
 				assert_lt(
 					above.position.y, ladder.layout.rung_rect(rung).position.y, "shallow at the top"
 				)
-	_situation(1, 1, 1, 1)
+	_on_ladder(1, 1, 1, 1)
 	assert_eq(ladder.scroll.first(), 1, "a new game starts at the top")
 
 	var rect: Rect2 = UiFormat.on_screen(ladder)
@@ -97,11 +78,11 @@ func test_r1_ladder_of_depths() -> void:
 		)
 
 	# Climbing a depth deeper scrolls the ladder a rung over a few frames, not in one jump.
-	_situation(12, 1, 12, 12)
+	_on_ladder(12, 1, 12, 12)
 	for i: int in 120:
 		_hud.advance(STEP)
 	var before: float = ladder.layout.rung_rect(13).position.y
-	_situation(13, 1, 13, 13)
+	_on_ladder(13, 1, 13, 13, false)
 	var moved: float = before - ladder.layout.rung_rect(13).position.y
 	assert_lt(moved, StageList.PITCH, "the ladder does not jump a whole rung in one frame")
 	for i: int in 120:
@@ -118,7 +99,7 @@ func test_r1_ladder_of_depths() -> void:
 
 
 func test_r2_rungs_say_what_they_are() -> void:
-	_situation(7, 3, 9, 8)
+	_on_ladder(7, 3, 9, 8)
 	assert_true(_has(7, &"party"), "the party's depth")
 	for depth: int in [1, 2, 3, 4, 5, 6, 8, 9, 10, 11]:
 		assert_false(_has(depth, &"party"), "only the party's depth has the party: %d" % depth)
@@ -162,7 +143,7 @@ func test_r2_rungs_say_what_they_are() -> void:
 
 func test_r3_click_to_steer() -> void:
 	var ladder: StageList = _ladder()
-	_situation(3, 3, 3, 3)
+	_on_ladder(3, 3, 3, 3)
 	ladder.click_depth(6)
 	assert_eq(
 		_hud.place_panel.target_label.text, "6", "the HUD's target shows the asked depth at once"
@@ -206,7 +187,7 @@ func test_r3_click_to_steer() -> void:
 
 func test_r4_hover_says_it() -> void:
 	var ladder: StageList = _ladder()
-	_situation(7, 3, 9, 8)
+	_on_ladder(7, 3, 9, 8)
 	var lines: Dictionary[int, String] = {
 		2: "Mossy Hollow 2: held",
 		3: "Mossy Hollow 3: safe, the party falls back here",
@@ -243,13 +224,13 @@ func test_r4_hover_says_it() -> void:
 	)
 
 	# Resting the mouse on a rung shows the line beside the ladder.
-	_situation(7, 3, 9, 8)
+	_on_ladder(7, 3, 9, 8)
 	# Spec 047 R1: the hover is the rung under the mouse as the rungs move, so the ladder comes to
 	# rest on the new depth before the mouse is put on rung 6.
 	for i: int in 120:
 		_hud.advance(STEP)
 	assert_false(ladder.hint.visible, "no line before the mouse rests on a rung")
-	_hover_at(ladder.layout.rung_rect(6).get_center())
+	_point_at_ladder(ladder.layout.rung_rect(6).get_center())
 	_hud.advance(STEP)
 	assert_false(ladder.hint.visible, "not at once: the mouse must rest, as for a HUD tooltip")
 	_hud.advance(UiTip.DELAY)
@@ -275,7 +256,7 @@ func test_r4_hover_says_it() -> void:
 func test_r5_it_can_be_hidden() -> void:
 	var ladder: StageList = _ladder()
 	assert_true(ladder.is_shown(), "shown at start")
-	_situation(3, 3, 3, 3)
+	_on_ladder(3, 3, 3, 3)
 	press(KEY_L)
 	_hud.advance(STEP)
 	assert_false(ladder.is_shown(), "L hides it")
@@ -299,7 +280,7 @@ func test_r5_it_can_be_hidden() -> void:
 func test_r6_stays_out_of_the_way() -> void:
 	var ladder: StageList = _ladder()
 	_sim.party.gold = 9_876_543
-	_situation(120, 119, 120, 123)
+	_on_ladder(120, 119, 120, 123)
 	var rect: Rect2 = UiFormat.on_screen(ladder)
 	assert_gte(rect.position.y, UiFormat.on_screen(_hud.purse).end.y, "below the purse")
 	for control: Control in [_hud.place_panel, _hud.purse]:
@@ -345,7 +326,7 @@ func test_r7_follows_the_simulation() -> void:
 	var ladder: StageList = _ladder()
 	var e: Expedition = _sim.expedition
 	# A wipe: the party is on Mossy Hollow 7 with depth 3 safe.
-	_situation(7, 3, 7, 7)
+	_on_ladder(7, 3, 7, 7)
 	for hero: Hero in _sim.party.heroes:
 		hero.health = 0
 	var wiped: Callable = func() -> bool: return e.state == Expedition.State.REVIVING

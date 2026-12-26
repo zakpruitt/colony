@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 232, a Looks page: a hero window's third page shows the hero large in what it wears, lists
 ## the cosmetics that fit it with their prices, tries one on under the pointer, wears and takes off
 ## with a click, and buys with two.

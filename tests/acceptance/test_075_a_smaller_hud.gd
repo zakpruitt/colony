@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/075-a-smaller-hud/spec.md, run on the main scene at both rooms. What
 ## the spec asks of the code's text (the HUD's public methods, a label's colour set one way) is
 ## held by the check's harness step.
@@ -94,7 +94,7 @@ func _assert_colour(label: Control, colour: StringName, what: String) -> void:
 
 func test_r2_nobody_borrows_from_the_hud() -> void:
 	# The formatting has its home, and says what it said.
-	assert_eq(UiFormat.group_thousands(1234567), "1,234,567")
+	assert_eq(UiFormat.group_thousands(1_234_567), "1,234,567")
 	assert_eq(UiFormat.group_thousands(-1234), "-1,234")
 	assert_eq(UiFormat.short_count(9_999), "9,999")
 	assert_eq(UiFormat.short_count(12_345), "12.3k")

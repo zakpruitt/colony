@@ -10,8 +10,6 @@ extends ColonyTest
 
 const ROOM_SMALL: Vector2i = Vector2i(960, 540)
 const ROOM_LARGE: Vector2i = Vector2i(1280, 720)
-## A frame at 60 frames a second.
-const STEP: float = 1.0 / 60.0
 
 ## Files for a test's settings and save (used by the tests that extend this).
 @warning_ignore("unused_private_class_variable")
@@ -78,6 +76,24 @@ func _frame(main: Main, ticks: int = 1, delta: float = STEP, parts: Array[String
 			fail_test("no part of a frame is called %s" % named[i])
 			continue
 		calls[i].call(delta)
+
+
+## Plays [param main] a tick a frame until [param done] returns true (true), or for [param ticks]
+## ticks (false).
+func _until(main: Main, done: Callable, ticks: int = LIMIT_TICKS) -> bool:
+	for i: int in ticks:
+		if done.call():
+			return true
+		_frame(main)
+	return done.call()
+
+
+## Plays [param main] until a fight is under way, and returns it: null, if none came.
+func _into_fight(main: Main) -> Battle:
+	var fighting: Callable = func() -> bool:
+		var run: Expedition = main.simulation.expedition
+		return run.battle != null and run.state == Expedition.State.FIGHTING
+	return main.simulation.expedition.battle if _until(main, fighting) else null
 
 
 ## Has class [param class_id] of [param sim] put on colourway [param id] at its next step, the
@@ -189,14 +205,6 @@ static func bench_card(tab: RosterTab, id: int) -> RosterCard:
 		if card.hero_id == id:
 			return card
 	return null
-
-
-## Appends to [param into] every Label under [param node] that is on show.
-func _labels(node: Node, into: Array[Label]) -> void:
-	for child: Node in node.get_children():
-		if child is Label and (child as Label).is_visible_in_tree():
-			into.append(child as Label)
-		_labels(child, into)
 
 
 ## Asserts that each of [param shown] (open windows on [param ui]'s layer) has at least

@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Acceptance tests for specs/237-what-a-look-costs/spec.md. R2 (the sim's --buy-looks) is tried
 ## in tools/tests/runs/test_sim_saves.py; R5 is the pull request's documents.
 

@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Compare actual drawer pixels at the same age and RNG seed. Each status must
 ## change the spell on the affected fighter even when no HUD mark is present.
 

@@ -9,68 +9,102 @@ Tests are GUT 9 scripts: functions named `test_*`, in files named `test_*.gd` un
 runs as several Godot processes at once, each with its own part of the scripts, so which scripts share a
 process (and its statics) depends on the machine: a test must pass whatever ran before it.
 
+## Is it tested already?
+
+What every class, monster, figure and system holds is one test over all of them, which finds new content by
+itself. Look here before writing the same for yours:
+
+| New | Held without a test of your own | What you write |
+|---|---|---|
+| A hero class | `test_380_every_class` (its numbers, its spender, every ability used, its nodes worth having, shown as itself, told in the wiki), `test_380_every_drawer` (each ability drawn, its later landings too), `test_380_every_figure` | its table, `tests/support/classes/<id>.gd` (a `ClassTable`), and a test of the looks only it has, on `DrawnAbilitiesFixture` |
+| A monster | `test_380_every_monster` (its sheet and light; hit, stalled, cancelled, unseen, dead), `test_380_every_figure` | a test of the moves only it makes, on `ScriptedMonsterFixture` |
+| A rule, a command, a kind of event | `test_380_recorded_games` (everything else plays as it did) | a place for it in the busy colony (`RecordedGames`), and its own test |
+| A window, a page, a piece of the Camp or the world | `test_380_a_game_watched` (a game shown plays as one no one sees) | what it shows and answers |
+
+A thing every one of them should hold is a check added there, not a copy in each one's script.
+
 ## Start from `ColonyTest`
 
-Every test script `extends ColonyTest` (`tests/colony_test.gd`), directly or through a per-spec
-base; `check`'s `harness` step fails on one under `tests/unit` or `tests/acceptance` that does not. `colony_test.gd` is near 984 lines, the most a test file may hold (the `harness` step says so): a line
-added there, a parameter too, is a line taken out of it elsewhere, or the helper goes on a fixture. It holds
-what the tests used to copy:
+Every test script `extends ColonyTest` (`tests/colony_test.gd`), itself or through a fixture; `check`'s
+`harness` step fails on one that does not. It holds what a test of anything may need (each says more above it):
 
-| Helper | Does |
+| For | Helpers |
 |---|---|
-| `press(keycode, shift = false)` | presses and releases a key, pushed into the viewport |
-| `mouse_move(at, held = false)` | moves the mouse, in the world's 640x360 pixels |
-| `mouse_button(at, pressed, button = LEFT)` | one press or release |
-| `click(at, button = LEFT)` | moves there and clicks; the mouse stays (move it away yourself if a hover would get in the way) |
-| `raise(hero, level)` / `raise_party(simulation, level)` | gains a level's experience (levelling up as in play) and full health |
-| `set_level_keeping_health(hero, level)` | sets level and experience outright: no levelling up, health untouched |
-| `set_party_level(simulation, level)` | the same for the whole party, then full health |
-| `step_until(simulation, done, limit)` | steps until `done` is true, checking first; fails the test after `limit` ticks |
-| `make_main()` | the main scene, instantiated, not in the tree, no save store or settings |
-| `save_path(tag = "", extension = "save")` | a per-process file under `user://`, deleted with its `.bak` and `.tmp` after each test and after the last |
-| `before_guardian(simulation, depth, back, reached, held)` | the party just short of `depth`'s guardian, walking in, auto-push off |
-| `run_ticks(simulation, ticks)`, `ticks_in(seconds)`, `_of_kind(events, kind)` | ticks with their events; seconds as ticks; the events of a kind |
-| `LIMIT_TICKS`, `LIMIT_TICKS_10_MIN`, `_5_MIN`, `_3_MIN`, `_90_S` | ceilings for a loop that waits on the simulation |
-
-A new class's tests (specs 117 to 120) share `ColonyTest`'s class helpers: `stand_in`, `_check_paths_win`
-and `_path_win_seconds` (the path fight), `_unseen_standing_in` and `_full_party` (every ability seen), each
-taking the place the class goes down in (`MAGE_PLACE`, or `CLERIC_PLACE` for a healer). Their built-battle
-helpers are not shared, and `_with_ally`, `_run_to_use`, `_strength` and `_lasted` already have two copies
-(`test_117` to `test_119`): a fifth class's test that copies one again fails `harness`. Move the helpers you
-need into `talent_tree_test_base.gd` (your spec's **Paths** must list it and the files losing their copy), or
-write ones of a different shape (`test_120` reads statuses from the fighters and durations from
-`STATUS_BEGAN`'s amount, which is the status's ticks).
+| Keys and the mouse | `press(keycode, shift)`, `mouse_move(at, held)`, `mouse_button(at, pressed, button)`, `click(at, button)`: pushed into the viewport, in the world's 640x360 pixels. The mouse stays where it clicked: move it away if a hover would get in the way |
+| Levels | `raise(hero, level)`, `raise_party(sim, level)` and `raise_spent(hero, level)` (its points spent) level up as in play; `set_level(hero, level)`, `set_level_keeping_health(hero, level)` and `set_party_level(sim, level)` set the level outright; `take_talent(sim, hero, node)` |
+| Who there is | `hero_of(party, class_id)`, `bench_hero(sim, def, level)`, `bench_others(sim, count)`, `bring_to_camp(sim, class_ids)`, `give_trip(sim, class_id, left)`, `stand_in(party, class_id, place)`, `full_party(classes)`, `class_parties()` (every class, in fours), `add_recruit_class()` |
+| Where the party is | `put_on_stage(sim, depth, deepest, stable)`, `before_guardian(sim, depth, back, reached)`, `guardian_fought(sim)`, `end_fight(sim)`, `winding_simulation(seed)`, `winding_labyrinth(seed, area)` |
+| Playing on | `run_ticks(sim, ticks)` and `run_battle(battle)` return the events told; `run_until_told(sim, kind, limit)` and `step_until(sim, done, limit)` fail the test at the limit |
+| Events | `_of_kind(events, kind, source)`, `_of_kinds`, `_kinds_of`, `_ticks_of`; `event_lines(events)`, to compare two runs as text |
+| Time | `STEP` (a frame), `FRAMES_PER_TICK`, `ticks_in(seconds)`, `LIMIT_TICKS` and the shorter `LIMIT_TICKS_…` for a wait |
+| The screen | `make_main()`, `_frames()` (waits for a draw), `draws_of(item)`, `_labels_in(node)`, `_shown_labels(node)`, `number_over(effects, target_id, …)`, `path_under(root, node)`, `to_bar_step`, `to_blink_whole`, `to_blink_dim` |
+| A figure | `sprite_part`, `rig_of`, `rig_feet`, `advance_for(sprite, seconds)`, `posed_monster(…)`, `as_first_sprite(make)` (the same phase whatever ran before) |
+| Files and data | `save_path(tag, extension)`, `_through_json(data)`, `_put_content(kind, id, def)`, `make_monster_def(overrides)`, `make_hero_def(role, overrides)` |
+| Numbers no one chose | `assert_as_recorded(what, found)`: see below |
 
 ## Then a fixture (`tests/support/`)
 
-A test that builds more than the simulation extends a fixture instead, which brings the build and the frame:
+A test that builds more than the simulation extends a fixture, which brings the build and the frame:
 
-| Fixture | Reach for it when the test | Gives |
+| Fixture | Reach for it when the test | Its own |
 |---|---|---|
-| `HudFixture` | drives a World, its CombatEffects and the Hud (and the UI layer) without `Main` | `_build_hud(with_ui, layered)`, `_make_hud(sim, …)`, `_frame(ticks, delta)` over `_frame_parts`, `_step_until(done)`, `_click_at` / `_click`, `_hear_events()` into `_events` |
+| `HudFixture` | drives a World, its CombatEffects and the Hud (and the UI layer) without `Main` | `_build_hud`, `_make_hud(sim)`, `_frame(ticks, delta)` over `_frame_parts`, `_step_until(done)`, `_click_at`, `_hear_events()` into `_events`, `GAME_STEP` |
 | `PlayFixture` (a `HudFixture`) | plays frames as the game does, a tick every `FRAMES_PER_TICK` | `_show(sim, with_effects, hurried)`, `_play_frame()`, `_play_until(kind)` |
-| `MainFixture` | needs the whole main scene in a UI room (`ROOM_SMALL`, `ROOM_LARGE`) | `_main(room)`, `_frame(main, ticks)` over `_frame_parts`, `_click(main, control)`, `_press`, `_drag` |
+| `MainFixture` | needs the whole main scene in a UI room (`ROOM_SMALL`, `ROOM_LARGE`) | `_main(room)`, `_frame(main, ticks)` over `_frame_parts`, `_until(…)`, `_click(main, control)`, `_press`, `_drag` |
 
-Extend one by its path (`extends "res://tests/support/hud_fixture.gd"`): the `harness` step follows
-`extends` by path or class name to check every script reaches `ColonyTest`.
+Most parts of the game have one of their own on top of these, with what their tests share: `CampFixture`,
+`WorksFixture`, `HeroWindowFixture`, `TalentTreeFixture`, `LooksFixture`, `FrameFixture`, `FrameNewsFixture`,
+`GoalsFixture`, `StillFightFixture` (two sides who stand still), `GuardianFixture`, `SidePathFixture`, `DarkStageFixture`, `CaveFixture`, `AbilityKitFixture` (abilities in a
+battle nobody watches), `AbilityScreenFixture`, `DrawnAbilitiesFixture`, `ScriptedMonsterFixture`,
+`MovesFixture`, `ResourcesFixture`. The comment under `extends` says what each is for.
+
+Beside them are classes a test asks without extending them: `Pictures` (the pixels a texture shows),
+`PxSource` (a `.px` file's colours by name), `PaintedStrokes` (what a drawer painted), `DeepglowList`,
+`Shelves` (the Camp's upgrades), `KeptReaches`, `StandInAbilities`, `FourAbilityClass`, `WeakGuardians`,
+`FlatRooms`, `BentLabyrinth`, `QuestBrink`, `Saves` (a save written by hand).
+
 Set what a frame moves and how long a wait lasts in `before_each` (`_frame_parts`, `_frame_ticks`,
 `_tick_seconds`, `_hud_each_tick`, `_step_limit`, `_mouse_rest`) rather than writing your own `_frame` or
 `_step_until`. A shared helper's limit is a claim the test makes ("within ten minutes"): when you move a
 script onto a fixture, keep the bounds it had, never the fixture's longer default. `tests/unit/test_fixtures.gd` pins what each one does.
 
 **When a second test needs a helper, put it on the fixture it belongs to, or on `ColonyTest`; do not copy
-it.** The `harness` step fails when a function of one name is defined in more than two test scripts; a name
-that is really several different helpers is listed in `tools/local_test_helpers.json` with why and the
-scripts that define it (another script defining it fails again). A helper
-that is one test's alone stays in that file. A copy that does something
-slightly different (another step order, a frame of the HUD after) is a local helper built on the shared one,
-not a change to the shared one. Do not name a local or a parameter after a `ColonyTest` method (`press`,
-`click`): it shadows it, a warning, so an error. A script that overrides `after_each` or `after_all` calls
-`super()` in it, or its `save_path` files are left behind. A constant named `MAIN_SCENE` is the base's.
+it.** The `harness` step holds the tests to one form:
 
-A spec whose tests share more than that gets a base of its own, named `*_test_base.gd` (GUT loads only
-`test_*.gd`, so a base named `test_…` is loaded as an empty test), that extends `ColonyTest` or the fixture
-its tests need, and holds only that spec's own helpers.
+- A function of one name is in no more than two test scripts. A name that is really several different helpers
+  is listed in `tools/local_test_helpers.json` with why and the scripts that define it (another script defining
+  it fails again).
+- What several scripts share is under `tests/support/`, with a `class_name` they extend or ask it by: no
+  script under `tests/unit/` or `tests/acceptance/` is anything but a test, and none loads another.
+- A member nothing uses is deleted with the last test that used it.
+
+A helper that is one test's alone stays in that file. A copy that does something slightly different (another
+step order, a frame of the HUD after) is a local helper built on the shared one, not a change to the shared
+one. Do not name a local, a parameter or a function after one of the base's (`press`, `click`): a local
+shadows it, a warning, so an error, and a function with other parameters does not compile. Before adding one to
+a base, search `tests/` for its name. A script that overrides `after_each` or `after_all` calls `super()` in
+it, or its `save_path` files are left behind. A constant named `MAIN_SCENE` is the base's.
+
+## Numbers no one chose
+
+A digest, a trace, a layout read off the screen: a number the test took from the game, so that it notices when
+it moves. It is never typed into a test (`harness` refuses one): `assert_as_recorded("what", found)` holds
+`str(found)` to `tests/recorded/<script>.json`, and one command takes every such number again:
+
+```
+python tools/dev.py record                 # all of them, and says which moved
+python tools/dev.py record --only=test_038  # one script's
+```
+
+- A change meant to alter nothing leaves `tests/recorded/` as it is: that is how a refactor is shown to be one.
+- A change meant to alter something takes the record once it is settled, reads what moved (what should not have
+  is a mistake found) and commits the files with it.
+- A long text is held by its length and digest. Taking the record also writes it whole under
+  `.shots/recorded/`: keep that folder from before the change, take it again after, and compare the two to see
+  what moved.
+- A number someone did choose stays in the test, with underscores if it is long (`5_800_000`).
+- A decimal goes on record through `Recorded.decimal(value, places)`: `%.2f` rounds 0.125 up on Windows and
+  down on CI's Linux. A sum of many frames differs there in its last digits too: leave it out, or round it.
 
 ```
 python tools/dev.py test                  # all tests, split over several Godot processes at once
@@ -91,11 +125,9 @@ no more than the free memory holds at 1.5 GB each, eight at most. Ctrl-C, or a p
 stops every Godot the run started. `check` runs its tests the same
 way. A failure is printed under its process (`[process 3/8 (alone: test --shard=3/8)]`), and that
 shard is the same scripts in the same order: run it to see the failure again. CI runs the suite as four
-shards side by side, each in two processes (`--shard=I/4 --jobs=2`). When a job or a part is much
+shards side by side, each in four processes (`--shard=I/4 --jobs=4`). When a job or a part is much
 slower than the others, run `test --record-times`: it writes the scripts' seconds into
-`tests/test_times.json`. That file names every test script with its seconds (a new script it does not list counts as the middle one of those listed) and
-lives under `tests/` because the tests of banned words (spec 141's reads every `.json` under `tools/`)
-do not read that folder: a script named for a removed id may be listed there and nowhere else.
+`tests/test_times.json` (a new script it does not list counts as the middle one of those listed).
 
 The tools have tests of their own, in Python (`tools/tests/`). Each module runs in a Python of its own, and one
 alone is `python -m unittest tests.test_rules`, from `tools/`. Those that need no Godot are the `tools` step, where
@@ -105,22 +137,21 @@ module it does not list counts as the middle one; `runs --record-times` writes i
 
 ## What makes a test slow
 
-Measured over the whole suite (spec 186; `test --times` measures it again). Under 2% of the time is
-waiting on a clock: the tests already step the thing they test. The time is work, and it is in three
-places.
+Hardly any of the suite's time is waiting on a clock: the tests step the thing they test. The time is work
+(`test --times` says whose), and it is in three places.
 
-- **Frames played.** A frame of a whole `Main` played by hand (`MainFixture._frame`) is about 4.5 ms and
-  a frame of a `World` with a fight in it more than that, so frames are what most slow tests are
-  made of. Play the frames the requirement needs: step the simulation alone to the moment (`step_until`, 15 ticks a millisecond), then build
-  the view and play only what is watched. Six frames a tick cost six times one: play them only when
-  the test is about what happens between ticks.
-- **Things built.** A `Main` is about 0.45 s to build (a second for the first in a process), a
-  `Simulation` 12 ms. A test that needs the sim alone builds no `Main`, one that needs a HUD takes
-  `HudFixture`, and a loop over classes or seeds builds its `Main` once outside the loop when the
-  cases cannot leak into each other.
+- **Frames played.** A frame of a whole `Main` played by hand (`MainFixture._frame`) is about 1 ms, several
+  with a fight or an open window in it, so frames are what most slow tests are made of. Play the frames the
+  requirement needs: step the simulation alone to the moment (`step_until`, some 20 ticks a millisecond),
+  then build the view and play only what is watched. Six frames a tick cost six times one: play them only
+  when the test is about what happens between ticks.
+- **Things built.** A `Main` is about a quarter of a second to build (twice that for the first in a process).
+  A test that needs the sim alone builds no `Main`, one that needs a HUD takes `HudFixture`, and a loop over
+  classes or seeds builds its `Main` once outside the loop when the cases cannot leak into each other.
 - **Long runs of the simulation.** Ten minutes of a fresh game are 0.4 s, and a late game several
   times that. A test that plays to a milestone over many seeds pays for every seed: keep the seeds
-  the requirement names (`PATH_SEEDS`), not more.
+  the requirement names (`PATH_SEEDS`), not more, and as few as still notice the broken code. Two hours of a
+  `Main` to show that a new piece of the Camp changes nothing is 10 s that `test_380_a_game_watched` has spent.
 
 - **Orphans GUT lists.** A test that plays frames by hand and never awaits one leaves everything the game
   `queue_free`d still waiting (the queue runs at the end of a real frame). GUT then lists each as an orphan,
@@ -134,9 +165,9 @@ or more, and wait for the end only while `is_catching_up()` holds: `wait_until` 
 soonest, and by then the driver has played a frame live, a dozen ticks in which a fight can end.
 
 Do not wait on the wall clock (`create_timer`, `wait_seconds`): give the thing its seconds
-(`advance(delta)`, `UiBar.tick`). An awaited real frame costs 7 ms headless (a Godot that cannot draw
-sleeps 6.9 ms in each), so await the two frames a `_draw` needs, not a hundred. A test over 5 seconds
-should be able to say what its last second proves.
+(`advance(delta)`, `UiBar.tick`). `test` runs Godot at a fixed 60 frames a second, so an awaited frame is a
+sixtieth of a second on every machine and follows at once; run by hand without `--fixed-fps 60`, Godot sleeps
+7 ms in each. A test over 5 seconds should be able to say what its last second proves.
 
 ## A test must be able to fail
 
@@ -162,19 +193,16 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
 - For "always" and "never" claims, run many seeds in a loop, and print the seed in the assertion message so a
   failure can be replayed.
 - Determinism has its own kind of test: run the same seed and commands twice and compare the whole state.
-- An "off changes nothing" test compares hashes recorded before the change. If `dev` changes the game after
-  you recorded, record again on it with your sim code set aside: commit your work, merge `origin/dev`,
-  `git checkout origin/dev -- sim`, run a throwaway recorder test that only uses `Simulation` (one that names
-  a `game/` class will not load against the old `sim/`), then `git checkout HEAD -- sim` and delete the
-  recorder.
-- A change to the default game (tuning, timing) breaks every recorded hash at once, and they are in several
-  files with different intervals (016 and 022 every 1500 ticks, 035 every 600, and others since). `grep -rn
-  RECORDED_HASHES tests/` and re-run each test's own loop; a later merge can bring in a new one.
-- A hash recorded on Windows is checked on CI's Linux, and a float written finer than it needs rounds
-  differently there: spec 191's monster fingerprints wrote a clock summed from sixtieths of a second to a
-  thousandth (1.512 here, 1.513 on CI) and failed eight monsters on CI alone. Hash what the test is about
-  (poses to a hundredth, as `test_161` does; floored pixels), never a running clock; when CI fails a hash
-  that passes locally, print the hashed lines in a throwaway commit and compare them line by line.
+- "Nothing else changes" needs no test of its own: the recorded games say it of every change
+  (`RecordedGames`; `docs/guides/simulation.md`). What is yours to test is that the
+  new thing off, unbought or unasked leaves a run equal to one that never heard of it: play both and compare
+  `state_hash()`.
+- What is recorded on Windows is checked on CI's Linux, and a float written finer than it needs rounds
+  differently there: a clock summed from sixtieths of a second and written to a thousandth (1.512 here, 1.513
+  on CI) once failed eight monsters on CI alone. Record what the test is about (poses to a hundredth, floored
+  pixels), never a running clock, and step by a frame whose sums fall on no edge between two pixels
+  (`test_380_every_figure`'s `FRAME`). When CI alone fails a digest, print its text in a throwaway commit and
+  compare it with yours under `.shots/recorded/`.
 - `pow()` itself rounds its last digit differently on the two, so a long run's gold drifts: seed 2 over 27
   real hours ended a coin apart in 180,300 with every other number the same (spec 274). A digest of a run
   of more than about 18 hours rounds the gold and leaves out `state_hash`, which holds it.
@@ -182,7 +210,7 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   `a < b` on two `StringName`s compares where the names are interned, so the order (and the hash) moves
   with whichever tests ran first in the process. Spec 199's stage-list walk passed alone and failed among
   the `test_1` scripts until it sorted by text.
-- A check of an ability's repeats (`ColonyTest._check_repeats`) only holds while each target outlives
+- A check of an ability's repeats (`test_380_every_class`'s `_check_repeats`) only holds while each target outlives
   them, and a party holding every node kills fast. Make the monsters 1000 times tougher with 1 damage and
   let the battle's 90-second limit end the fight (it ends as a loss, every hero falls at once), rather
   than tuning a multiplier that the next stronger class breaks. A watch of N ticks that asserts "no one
@@ -211,8 +239,8 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   the expedition until the next `Simulation.step()` moves it into the simulation's events, so a `World`
   synced before that step sees the new state with no event (a rest found "late", not set up). Step the sim
   once after such a call, then sync.
-- Code under `game/` that asks `World.catching_up()` must be listed in test_076's `CLEARING`, which only
-  allows clearing what runs. A view whose `animate` is called by the world gets a `catch_up()` the world
+- Code under `game/` that asks `World.catching_up()` must be among the homes of the harness's rule "a late
+  event" (`tools/devkit/rules.py`), which only allows clearing what runs. A view whose `animate` is called by the world gets a `catch_up()` the world
   calls in a stalled frame instead (`CampView`).
 - Content resources are loaded once and shared by every test in the run, so a test that changes one leaks
   into the tests after it. To break a def for a `validate()` check, copy it, and know that
@@ -242,9 +270,9 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   blinking, the walk's step), so the same frames give a head a pixel apart. A test comparing two copies
   sets `copy._phase = first._phase` first (spec 132's R6), and a cached measure made from a fresh sprite
   (`SpriteBounds.reach`) gives another answer once its cache is cleared, so compare it only with the cache.
-  To pin a reach against a number measured before a change, measure both with
-  `CharacterSprite._created` set to 0 and that sheet's cache entry erased (spec 134's R7), and set the
-  count back after.
+  What a figure measures is on record for every one of them (`test_380_every_figure`), made by
+  `ColonyTest.as_first_sprite` so that its phase is the same whatever ran before; a test that measures more
+  itself gives the shared measures back with a `KeptReaches`.
 - A mouse event pushed into the viewport (`get_viewport().push_input(event, true)`) does reach a HUD's
   `_gui_input` and its hover, but only if the HUD is on a `CanvasLayer` above GUT's own window (layer 128,
   whose panel otherwise takes every click) and not on the root canvas (where the world's camera moves it away
@@ -295,9 +323,8 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   frame four times as long) is too coarse to time anything by: call `_pace_frames(false)` before the
   part that counts frames.
 - A test that compares what the world draws with what placed it proves nothing (spec 048 R7). To measure where
-  a character's pixels are as drawn, walk its `Sprite2D` parts and map each opaque pixel of the part's
-  `AtlasTexture` region through `World.global_transform.affine_inverse() * part.global_transform`
-  (`test_038_rough_edges.gd`, `_drawn`).
+  a character's pixels are as drawn, ask `Pictures.covered_by(sprite, world)`, which maps each opaque pixel of
+  its parts through their own transforms.
 - A test that calls a Control's `_gui_input` directly must also send what the GUI sends around it: call
   `_notification(Control.NOTIFICATION_MOUSE_ENTER)` before the first motion and `NOTIFICATION_MOUSE_EXIT` when
   the mouse leaves. Since spec 047 the stage list (`StageList`, the depth ladder before spec 062) counts the
@@ -340,7 +367,7 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   assert `catching_up()` is false where it matters. The world's first sync is not catching up.
   An assert that nothing is drawn passes on its own while the world catches up (spec 138's first
   mid-fight check did, after one `sync` past `step_until`): pair it with the same event drawing
-  something once the case changes (`ColonyTest._check_layout_kept`).
+  something once the case changes (`test_380_every_drawer`'s `_check_landing`).
 - `UiMoment` runs its bursts and banners in its own `_process`, and a test's loop runs no frames: in a loop
   that drives the showcase or the world by hand, call `main.ui.moment.advance(dt)` (and `main.hud.advance(dt)`)
   each step, or no banner ever shows (spec 064 R14).
@@ -351,7 +378,7 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
 - A control past the first view of a `ScrollContainer` (a hero window's paragon medallions, spec 064) cannot
   be clicked until it is scrolled into view, and the container learns how tall its content has grown only a
   frame later. Before a real click there, `await` a frame, then push wheel events over the scroll until its
-  rect encloses the control (`talent_tree_test_base.gd`'s `_into_view`).
+  rect encloses the control (`TalentTreeFixture._into_view`).
 - A click that follows a click on something that changes under the mouse can miss: the strip under a talent
   tree shows the node under the mouse, so moving straight from a node to the strip's `Learn` finds the
   button hidden until the HUD's next frame. Move the mouse away and advance a frame first (`_point_away`).
@@ -369,8 +396,8 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   `.duplicate()` before changing a sheet's image.
 - A node's `name` is not its identity once a second one of that name joins the same parent: Godot
   renames it (`@Node2D@900`), so counting `FxPool` rings by `name == "LaterRing"` miscounts as soon as
-  two later landings overlap (spec 136's R5 first counted 68 "other" rings this way). Ask the pool by
-  budget instead (`World.fx.nodes(&"ring")`), as `test_136`'s `_rings` does.
+  two later landings overlap (68 "other" rings, once). Ask the pool by budget instead
+  (`World.fx.nodes(&"ring")`).
 
 ## Files
 
@@ -428,11 +455,10 @@ by value, not with `assert_eq` against ints.
   repeated `if x.size() == 1:` guards. `tests/acceptance/test_005_expedition_loop.gd` sits at exactly 1000:
   an update there must not add lines. The cap counts for `sim/` too: `sim/expedition/expedition.gd` is near
   it, so put a new rule's arithmetic on its def (spec 025's `QuestDef.reward_at`), not in the expedition.
-  When a spec's tests outgrow one file, move the helpers they share into a base with no tests of its own
-  (spec 050's `tests/unit/ability_kit_test_base.gd`, which `extends ColonyTest`) and have each test file
-  `extends "res://tests/unit/ability_kit_test_base.gd"`; a helper another spec could use goes on
-  `ColonyTest` instead. If GUT then says `Ignoring script ... because it does not extend GutTest`, the
-  script (or its parent) failed to parse: `check --only=compile` names the line.
+  When a spec's tests outgrow one file, the helpers they share go into a fixture under `tests/support/`
+  with a `class_name` (`python tools/dev.py import` makes its `.uid` and lets the others see it).
+  If GUT then says `Ignoring script ... because it does not extend GutTest`, the script (or its
+  parent) failed to parse: `check --only=compile` names the line.
 - To prove a test can fail, break the code with a change that still compiles: `if false:` is dead code, a
   warning, so the script stops loading and everything fails (or a `SceneTree` script hangs) for the wrong
   reason. Prefer `if <condition> and <something never true>:`.
@@ -464,9 +490,6 @@ by value, not with `assert_eq` against ints.
   a typed local first (`var health: int = case[1]`). A file near gdlint's 1000 lines: write enum values by
   name through a small setter (`_set_all(effect, {"lands": "TARGET"})`) rather than in full.
 - `[boot] FAIL`: the main scene printed an error while starting; the line is in the output.
-- `[harness] FAIL` says a test does not extend `ColonyTest` though its chain does: the `harness` step reads
-  only files git tracks, so a new base or fixture it extends is missing to it. `git add -N <file>` (or add
-  it) before running the step.
 - Something drawn row by row never shows, and nothing errors: a span worked out as `floori` or `ceili` of
   a division that can be infinite (a slope's cotangent at 0 or 90 degrees, a width over a zero height)
   is a huge negative `int` (what an x86 processor gives for a float too large for one; another may
@@ -498,7 +521,7 @@ by value, not with `assert_eq` against ints.
 - **A test cannot reach an `assert` in the code it tests.** A failed `assert` prints `SCRIPT ERROR:
   Assertion failed`, which fails the `tests` step whatever GUT's asserts say, and returns from the function
   there. Put the error a test checks in a `push_error` (`assert_push_error`) on a path the test takes, and
-  the `assert` on a path it does not (spec 161: `CharacterSprite.for_monster` pushes the error naming a
+  the `assert` on a path it does not (`CharacterSprite.for_monster` pushes the error naming a
   monster with no script and returns null; `MonsterLife.make` asserts).
 - **Two `StringName`s compare by where they are stored, not by their letters.** `a.name < b.name` (a
   node's name is a `StringName`) sorts in an order that changes from one process to the next, so a test
@@ -543,13 +566,6 @@ by value, not with `assert_eq` against ints.
 - A throwaway shot script that calls a static function through an instance gives a plain grey
   shot: `godot_console --headless --path . --check-only -s res://.shots/<script>.gd` prints the
   error.
-- `ColonyTest` is two under gdlint's cap of public methods: a new shared helper there is `static`
-  or private. A test that defines the same name with other parameters then fails to compile, so
-  search `tests/` for the name first. The blink clock's helpers are `to_blink_whole`,
-  `to_blink_dim` and `to_bar_step`; waiting for a draw is `_frames`.
-
-To reuse a static helper of another test script, call it as `preload(...).call(&"name", ...)`: a direct
-call on the preloaded `GDScript` is a typing error, so the script does not load.
 
 A test's `UiTip` follows no mouse, so `mouse_move` alone hovers nothing: a test of tips calls
 `main.ui.tip.point_at(<UI point>)` itself (it skips a control a clipping parent hides at that point).

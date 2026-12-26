@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Spec 091: on a winding stage everything that stands in the world stands in its own room, and
 ## the heroes, the camera, the target arrow and the crossing follow the course.
 
@@ -6,26 +6,6 @@ const KNIGHT: int = 1
 ## Seeds searched for a stage with the room a test needs.
 const SEEDS: int = 30
 const SCREEN_SIZE: Vector2 = Vector2(640, 360)
-const LEFT: Vector2i = Vector2i(-1, 0)
-const RIGHT: Vector2i = Vector2i(1, 0)
-
-## What a test found wrong, a line each: asserted empty at its end, so a fault in every frame is
-## told once.
-var _wrong: PackedStringArray = []
-
-
-func before_each() -> void:
-	_wrong = []
-
-
-func _mark_wrong(problem: String) -> void:
-	if _wrong.size() < 6:
-		_wrong.append(problem)
-
-
-func _assert_nothing_wrong(what: String) -> void:
-	assert_eq(_wrong.size(), 0, "%s:\n%s" % [what, "\n".join(_wrong)])
-	_wrong = []
 
 
 ## The feet pixel of a place in world tiles.
@@ -152,16 +132,16 @@ func test_r2_monsters_stand_on_their_rooms_floor() -> void:
 					populated += 1
 					var sprite: CharacterSprite = _world.character(monster.id)
 					if sprite == null:
-						_mark_wrong("%s: a monster with no sprite" % what)
+						_wrong.append("%s: a monster with no sprite" % what)
 						continue
 					if _world.feet_position(monster.id).y != _floor_line(room):
-						_mark_wrong("%s: feet at %s" % [what, sprite.position])
+						_wrong.append("%s: feet at %s" % [what, sprite.position])
 					if not room.rect.has_point(Vector2i(floori(monster.x), room.floor_row())):
-						_mark_wrong("%s: outside its room at column %s" % [what, monster.x])
+						_wrong.append("%s: outside its room at column %s" % [what, monster.x])
 					if room.floor_row() != level.floor_y:
 						off_the_first_floor += 1
 			assert_gt(populated, 0, "seed %d stage %d has monsters waiting" % [seed_value, stage])
-	_assert_nothing_wrong("every waiting monster's feet are on its room's floor line")
+	_nothing_wrong("every waiting monster's feet are on its room's floor line")
 	assert_gt(off_the_first_floor, 20, "many of them off the first room's floor")
 
 	# A fight in a room not on the first room's floor, lost, and the monsters walking back.
@@ -191,9 +171,9 @@ func test_r2_monsters_stand_on_their_rooms_floor() -> void:
 			if monster.is_alive() and sprite != null:
 				fought += 1
 				if sprite.position.y != line_y:
-					_mark_wrong("frame %d: fighter %d at %s" % [i, monster.id, sprite.position])
+					_wrong.append("frame %d: fighter %d at %s" % [i, monster.id, sprite.position])
 	assert_gt(fought, 60, "the fight was watched")
-	_assert_nothing_wrong("a fighter's feet are on its room's floor line")
+	_nothing_wrong("a fighter's feet are on its room's floor line")
 	assert_not_null(sim.expedition.battle, "the fight is still on")
 	if sim.expedition.battle == null:
 		return
@@ -216,10 +196,10 @@ func test_r2_monsters_stand_on_their_rooms_floor() -> void:
 			back += 1
 			walked += absf(sprite.position.x - before[id])
 			if sprite.position.y != line_y:
-				_mark_wrong("frame %d: survivor %d at %s" % [i, id, sprite.position])
+				_wrong.append("frame %d: survivor %d at %s" % [i, id, sprite.position])
 	assert_gt(back, 0, "monsters survived")
 	assert_gt(walked, TILE, "and walked back to their places")
-	_assert_nothing_wrong("a monster walking back keeps to its room's floor line")
+	_nothing_wrong("a monster walking back keeps to its room's floor line")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -253,15 +233,15 @@ func test_r3_a_hero_climbs_the_ladder_in_its_column() -> void:
 				var row: int = ceili((at.y - World.SETTLE) / TILE) - 1
 				var tile := Vector2i(floori(at.x / TILE), row)
 				if not _world.labyrinth_view.is_open(tile):
-					_mark_wrong("%s: hero %d in the earth at %s" % [what, hero.id, at])
+					_wrong.append("%s: hero %d in the earth at %s" % [what, hero.id, at])
 				if at.y > top + 0.5 and at.y < bottom - 0.5:
 					var so_far: int = between.get(hero.id, 0)
 					between[hero.id] = so_far + 1
 					if absf(at.x - rung) > 0.5:
-						_mark_wrong("%s: hero %d off the ladder at %s" % [what, hero.id, at])
+						_wrong.append("%s: hero %d off the ladder at %s" % [what, hero.id, at])
 					# Stopped on its way (the party rests, or works a quest), a hero waits on it.
 					if e.state == Expedition.State.TRAVELLING and not sprite._walking:
-						_mark_wrong("%s: hero %d not drawn climbing at %s" % [what, hero.id, at])
+						_wrong.append("%s: hero %d not drawn climbing at %s" % [what, hero.id, at])
 		var past: Callable = func() -> bool:
 			return e.x >= ends.y + 4.0 or e.state != Expedition.State.TRAVELLING
 		# Time for the walk, and for the longest quest worked on the way.
@@ -269,7 +249,7 @@ func test_r3_a_hero_climbs_the_ladder_in_its_column() -> void:
 		for hero: Hero in sim.party.heroes:
 			var seen: int = between.get(hero.id, 0)
 			assert_gt(seen, 60, "%s: hero %d was seen on the ladder" % [what, hero.id])
-	_assert_nothing_wrong("every hero in the open, and in the ladder's column between the floors")
+	_nothing_wrong("every hero in the open, and in the ladder's column between the floors")
 	assert_eq(ways.size(), 2, "a ladder was climbed down and one up")
 
 
@@ -295,7 +275,7 @@ func test_r3_heroes_face_left_in_a_room_walked_leftward() -> void:
 		for hero: Hero in sim.party.heroes:
 			var sprite: CharacterSprite = _world.character(hero.id)
 			if _faces(sprite) != -1 or not sprite._walking:
-				_mark_wrong("frame %d: hero %d faces right or stands" % [i, hero.id])
+				_wrong.append("frame %d: hero %d faces right or stands" % [i, hero.id])
 	assert_eq(e.state, Expedition.State.TRAVELLING, "it walked all the while")
 	assert_eq(e.chamber(), room, "in that room")
 	for hero: Hero in sim.party.heroes:
@@ -304,7 +284,7 @@ func test_r3_heroes_face_left_in_a_room_walked_leftward() -> void:
 			started[hero.id] - TILE,
 			"hero %d walked left" % hero.id
 		)
-	_assert_nothing_wrong("walking, every hero faces left")
+	_nothing_wrong("walking, every hero faces left")
 	assert_lt(
 		_world.camera.target.x,
 		_world.character(KNIGHT).position.x,
@@ -322,9 +302,9 @@ func test_r3_heroes_face_left_in_a_room_walked_leftward() -> void:
 			var sprite: CharacterSprite = _world.character(hero.id)
 			var toward: int = 1 if fire.x > sprite.position.x else -1
 			if i > 30 and _faces(sprite) != toward:
-				_mark_wrong("frame %d: hero %d rests facing away from the fire" % [i, hero.id])
+				_wrong.append("frame %d: hero %d rests facing away from the fire" % [i, hero.id])
 	assert_eq(e.state, Expedition.State.RESTING, "it rested all the while")
-	_assert_nothing_wrong("resting, every hero faces the fire")
+	_nothing_wrong("resting, every hero faces the fire")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -517,22 +497,22 @@ func _cross(what: String, from: Vector2, to: Vector2) -> bool:
 			var shown: float = sprite.modulate.a
 			var who: String = "%s, share %.2f, hero %d at %s" % [what, share, hero.id, at]
 			if dark and shown > 0.0:
-				_mark_wrong("%s: visible in the dark" % who)
+				_wrong.append("%s: visible in the dark" % who)
 			if share >= ZoneCrossing.OUT_SHARE:
 				if at != to or shown != 1.0:
-					_mark_wrong("%s: not standing at the arrival doorway %s" % [who, to])
+					_wrong.append("%s: not standing at the arrival doorway %s" % [who, to])
 			elif share >= ZoneCrossing.SWITCH_SHARE:
 				if shown != 0.0:
-					_mark_wrong("%s: drawn while the stage changes" % who)
+					_wrong.append("%s: drawn while the stage changes" % who)
 			else:
 				var gap: float = absf(at.x - from.x)
 				var want: float = clampf(
 					(gap - ZoneCrossing.GONE_WITHIN) / (TILE - ZoneCrossing.GONE_WITHIN), 0.0, 1.0
 				)
 				if at.y != from.y or gap > 4.0 * TILE:
-					_mark_wrong("%s: not by the leaving doorway %s" % [who, from])
+					_wrong.append("%s: not by the leaving doorway %s" % [who, from])
 				if not is_equal_approx(shown, want):
-					_mark_wrong("%s: shown %.2f, not %.2f by its distance" % [who, shown, want])
+					_wrong.append("%s: shown %.2f, not %.2f by its distance" % [who, shown, want])
 	var a_while: int = 7 * FRAMES_PER_TICK
 	assert_gt(dark_frames, a_while, "%s: the screen was dark a while" % what)
 	assert_gt(out_frames, a_while, "%s: and opened on the heroes" % what)
@@ -561,7 +541,7 @@ func test_r6_the_crossing_is_at_the_doorways() -> void:
 		assert_true(_cross(what, way_in, way_on), "%s: the party changes stage" % what)
 		assert_eq(sim.expedition.depth, 2, "%s: it is on stage 2" % what)
 		assert_eq(_world.shown_stage(), 2, "%s: which the world shows" % what)
-	_assert_nothing_wrong("through every crossing, heroes are drawn only at the doorways")
+	_nothing_wrong("through every crossing, heroes are drawn only at the doorways")
 
 
 func test_r6_a_journey_begun_while_arriving_keeps_the_heroes_at_the_doorway() -> void:
@@ -591,17 +571,17 @@ func test_r6_a_journey_begun_while_arriving_keeps_the_heroes_at_the_doorway() ->
 			break
 		frames += 1
 		if _world.shown_stage() != 3:
-			_mark_wrong("frame %d: the world shows stage %d" % [i, _world.shown_stage()])
+			_wrong.append("frame %d: the world shows stage %d" % [i, _world.shown_stage()])
 		if _world.journey.is_shown():
 			continue  # seen in the passage they walk, off the stage
 		at_the_door += 1
 		for hero: Hero in sim.party.heroes:
 			var at: Vector2 = _world.character(hero.id).position
 			if at.y != way_in.y or absf(at.x - way_in.x) > 4.0 * TILE:
-				_mark_wrong("frame %d: hero %d at %s, not by %s" % [i, hero.id, at, way_in])
+				_wrong.append("frame %d: hero %d at %s, not by %s" % [i, hero.id, at, way_in])
 	assert_gt(frames, 30, "the party was on its way to the other area a while")
 	assert_gt(at_the_door, 5, "and seen on the stage as the screen dimmed")
-	_assert_nothing_wrong("on the way, every hero stays by the doorway it was arriving at")
+	_nothing_wrong("on the way, every hero stays by the doorway it was arriving at")
 	# The first frame after the arrival: at the way in of the stage it arrives on.
 	assert_eq(e.place, &"claypits", "it has arrived")
 	assert_false(_world.journey.is_shown(), "out of the passage")
@@ -707,7 +687,7 @@ func test_r8_the_camera_follows_down_a_ladder() -> void:
 	var each: Callable = func() -> void:
 		var moved: float = (camera.position.y - last[0]) * way
 		if moved < 0.0 or moved > 6.0:
-			_mark_wrong("the camera moved %s in a frame at %s" % [moved * way, camera.position])
+			_wrong.append("the camera moved %s in a frame at %s" % [moved * way, camera.position])
 		steps[camera.position.y] = true
 		last[0] = camera.position.y
 	var past: Callable = func() -> bool:
@@ -716,7 +696,7 @@ func test_r8_the_camera_follows_down_a_ladder() -> void:
 	for i: int in 120:
 		_play_frame(false)
 		each.call()
-	_assert_nothing_wrong("the camera eases after the party, never back and never at a jump")
+	_nothing_wrong("the camera eases after the party, never back and never at a jump")
 	assert_eq(camera.position.y, rest_far, "and rests over the far floor")
 	assert_gt(steps.size(), 60, "having passed through many places between")
 
@@ -759,11 +739,11 @@ func test_r8_the_camera_follows_down_a_ladder() -> void:
 					continue
 				var body: Rect2 = SpriteBounds.body_rect(sprite, sprite.position)
 				if not view.encloses(body):
-					_mark_wrong(
+					_wrong.append(
 						"seed %d frame %d: fighter %d at %s" % [seed_value, i, fighter.id, body]
 					)
 		assert_eq(_world.camera.zoom, Vector2.ONE, "at zoom 1")
 		assert_gt(watched, 30, "seed %d: the fight was watched" % seed_value)
 		break
 	assert_true(found, "a seed has monsters on stage 1's lowest floor")
-	_assert_nothing_wrong("the whole fight is on screen")
+	_nothing_wrong("the whole fight is on screen")

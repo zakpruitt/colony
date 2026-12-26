@@ -13,27 +13,6 @@ var _fight_limit: int = Combatant.seconds_to_ticks(Expedition.BATTLE_LIMIT_SECON
 # --- Helpers -----------------------------------------------------------------
 
 
-func _hero_def(role: HeroClassDef.Role, overrides: Dictionary = {}) -> HeroClassDef:
-	var def := HeroClassDef.new()
-	def.id = &"test_hero"
-	def.display_name = "Test hero"
-	def.role = role
-	def.max_health = 100
-	def.damage = 10
-	def.armor = 0
-	def.attack_interval = 1.0
-	def.windup = 0.3
-	def.attack_range = 1.0
-	def.move_speed = 2.0
-	def.crit_chance = 0.0
-	def.heal_power = 0
-	def.health_per_level = 10
-	def.damage_per_level = 1
-	for key: String in overrides:
-		def.set(key, overrides[key])
-	return def
-
-
 func _typed(list: Array) -> Array[Combatant]:
 	var typed: Array[Combatant] = []
 	for c: Combatant in list:
@@ -111,7 +90,7 @@ func test_r1_same_side_keeps_spacing() -> void:
 func test_r2_held_back_fighters_still_strike() -> void:
 	# One hero that never finishes an attack, four melee monsters on it.
 	var hero := Combatant.from_hero(
-		_hero_def(HeroClassDef.Role.TANK, {"max_health": 100_000, "windup": NEVER}), 1, 1
+		make_hero_def(HeroClassDef.Role.TANK, {"max_health": 100_000, "windup": NEVER}), 1, 1
 	)
 	var monsters: Array[Combatant] = []
 	for i: int in 4:

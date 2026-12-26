@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/talent_tree_test_base.gd"
+extends TalentTreeFixture
 ## Spec 220, talents that scroll: more room between a tree's ranks, a page that scrolls where the
 ## window is shorter, the paragon medallions a centred band at the page's foot, ten paragon points
 ## with Shift, and a double click that learns.
@@ -17,8 +17,6 @@ const TO_LINE: float = 10.0
 const TO_CELLS: float = 6.0
 const CELL_GAP: float = 16.0
 const UNDER: float = 8.0
-## Paragon points a Shift puts in at once.
-const AT_ONCE: int = 10
 ## Frames a resting page is watched for.
 const QUIET_FRAMES: int = 60
 
@@ -109,12 +107,8 @@ func _quiet_draws(main: Main, node: Node) -> Array[String]:
 
 
 func test_r1_more_room() -> void:
-	var ids: Array[StringName] = tree_class_ids()
-	assert_gte(ids.size(), 8, "setup: eight classes")
 	for room: Vector2i in ROOMS:
-		for group: Array in [ids.slice(0, 4), ids.slice(4, 8)]:
-			var classes: Array[StringName] = []
-			classes.assign(group)
+		for classes: Array[StringName] in class_parties():
 			var main: Main = _party_of(classes, room)
 			for hero: Hero in main.simulation.party.heroes:
 				var shown: HeroWindow = await _talents_of(main, hero)
@@ -248,10 +242,7 @@ func test_r2_it_scrolls() -> void:
 	assert_eq(shown.scroll.scroll_vertical, 0, "a change of tab: at the top")
 	main.free()
 	# At 1280x720 with no paragon points, no class scrolls.
-	var ids: Array[StringName] = tree_class_ids()
-	for group: Array in [ids.slice(0, 4), ids.slice(4, 8)]:
-		var classes: Array[StringName] = []
-		classes.assign(group)
+	for classes: Array[StringName] in class_parties():
 		var large: Main = _party_of(classes, ROOM_LARGE)
 		for hero: Hero in large.simulation.party.heroes:
 			_all_learned(hero, 0)

@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/171-review-follow-ups/spec.md, one per requirement it tests here:
 ## where a gate's opener stands, the wanderer's sparkles, the glints' tones kept and the camp
 ## fire's colour. R5's tests are in test_168.

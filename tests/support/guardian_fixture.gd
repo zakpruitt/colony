@@ -1,5 +1,5 @@
 class_name GuardianFixture
-extends "res://tests/acceptance/frame_061_test_base.gd"
+extends FrameFixture
 ## A test of a guardian's move on screen: the whole main scene in the real fight of the guardian
 ## that has it, a tick a frame at the game's pace ([method _met_with], [method _play_on]). Nobody
 ## falls and the heroes hold their abilities back, so a wind-up ([method _begin_move]) runs to its

@@ -1,0 +1,128 @@
+class_name MovesFixture
+extends AbilityScreenFixture
+## A test of how a figure moves: a move read from a sprite's rig and its drawn pixels, an ordinary
+## swing, a hop, and fights in which every hero holds its class's full tree.
+
+
+func _hero_sprite(class_id: StringName) -> CharacterSprite:
+	var sprite: CharacterSprite = CharacterSprite.for_hero(class_id)
+	add_child_autofree(sprite)
+	sprite.set_process(false)
+	sprite.position = Vector2(200, 200)
+	return sprite
+
+
+## The biggest turn of any part of [param sprite] from its rest, in radians.
+func _part_turn(sprite: CharacterSprite) -> float:
+	var most: float = 0.0
+	for node: Node in rig_of(sprite).get_children():
+		most = maxf(most, absf((node as Node2D).rotation))
+	return most
+
+
+## The move's own share of [param sprite]'s pose is nothing.
+func _move_at_rest(sprite: CharacterSprite) -> bool:
+	return sprite.moves.at_rest()
+
+
+func _shares(a: Dictionary[Vector2i, bool], b: Dictionary[Vector2i, bool]) -> bool:
+	for pixel: Vector2i in a:
+		if b.has(pixel):
+			return true
+	return false
+
+
+## The box around [param sprite]'s pixels as drawn now, in world pixels.
+func _drawn_rect(sprite: CharacterSprite) -> Rect2:
+	var pixels: Dictionary[Vector2i, bool] = Pictures.covered_by(sprite, _world)
+	if pixels.is_empty():
+		return Rect2()
+	var low := Vector2i(1 << 30, 1 << 30)
+	var high := Vector2i(-(1 << 30), -(1 << 30))
+	for pixel: Vector2i in pixels:
+		low = Vector2i(mini(low.x, pixel.x), mini(low.y, pixel.y))
+		high = Vector2i(maxi(high.x, pixel.x), maxi(high.y, pixel.y))
+	return Rect2(Vector2(low), Vector2(high - low + Vector2i.ONE))
+
+
+func _swing(sprite: CharacterSprite, ranged: bool) -> Vector2:
+	sprite.play_attack(0.3, ranged)
+	var span := Vector2.ZERO
+	for i: int in 60:
+		sprite.advance(STEP)
+		var x: float = rig_of(sprite).position.x
+		span = Vector2(minf(span.x, x), maxf(span.y, x))
+	return span
+
+
+## How high hero [param id] hops in the next half second, from its moves' share of the pose.
+func _hop(id: int) -> float:
+	var sprite: CharacterSprite = _world.character(id)
+	var rise: float = -sprite.moves.shift.y
+	for i: int in 30:
+		_frame()
+		rise = maxf(rise, -sprite.moves.shift.y)
+	return rise
+
+
+## How far ahead of monster [param id], facing [param facing], each hot pixel its script draws
+## [param after] seconds after its blow lies, in world pixels: positive on the side it faces.
+func _hot_ahead_after_blow(id: StringName, facing: int, after: float) -> PackedFloat32Array:
+	# Made as the first sprite of the process, whatever ran before: a monster's sway starts from
+	# how many sprites were made before it, and the wraith's lamp sways its wisps' start with it.
+	var make: Callable = func() -> CharacterSprite: return CharacterSprite.for_monster(id)
+	var sprite: CharacterSprite = as_first_sprite(make) as CharacterSprite
+	add_child_autofree(sprite)
+	sprite.set_process(false)
+	sprite.position = Vector2(200, 200)
+	sprite.set_facing(facing)
+	sprite.advance(STEP)
+	var struck: Array[bool] = [false]
+	sprite.struck.connect(func() -> void: struck[0] = true)
+	sprite.play_attack(0.3, false)
+	while not struck[0]:
+		sprite.advance(STEP)
+	for i: int in roundi(after / STEP):
+		sprite.advance(STEP)
+	var life: MonsterLife = sprite.monster
+	life.moves.recording = true
+	life.moves.drawn.clear()
+	life.moves.drawn_at.clear()
+	life.moves.draw(life.body, null)
+	var ahead: PackedFloat32Array = []
+	var hot: Color = life.body.light.hot
+	# The script draws through the mirror, as MonsterLife._draw sets it.
+	var mirror: Node2D = sprite.get_node("Mirror") as Node2D
+	var place: Transform2D = life.get_global_transform() * mirror.transform
+	for i: int in life.moves.drawn_at.size():
+		if life.moves.drawn[i] == hot:
+			var at: Vector2 = place * (life.moves.drawn_at[i] + Vector2(0.5, 0.5))
+			ahead.append((at.x - sprite.global_position.x) * facing)
+	return ahead
+
+
+## What the Cleric's drawer draws now that reaches furthest, in world pixels, by act: each column
+## (Judgment's and Second Column's), Sunburst's rays still showing, each strip.
+func _cleric_boxes() -> Dictionary[Object, Rect2]:
+	var boxes: Dictionary[Object, Rect2] = {}
+	var drawer: ClericDrawer = _world.class_drawers.drawer(&"cleric") as ClericDrawer
+	if drawer == null:
+		return boxes
+	for act: ClassDrawer.Act in drawer.acts():
+		var light: ClericJudgment.Light = drawer.shape_of(act) as ClericJudgment.Light
+		var sun: ClericSunburst.Sun = drawer.shape_of(act) as ClericSunburst.Sun
+		var strip: ClericConsecrate.Strip = drawer.shape_of(act) as ClericConsecrate.Strip
+		if light != null and act.look != &"judge" and act.age < ClericJudgment.COLUMN_LIFE:
+			var wide: float = light.half * 2.0 + 1.0
+			boxes[act] = Rect2(act.at.x - light.half, light.top, wide, act.at.y - light.top)
+		elif sun != null:
+			var box := Rect2(act.at, Vector2.ZERO)
+			for k: int in sun.throws:
+				if act.age - sun.thrown[k] < ClericSunburst.RAY_LIFE:
+					for j: int in ClericSunburst.RAYS:
+						box = box.expand(sun.to[k * ClericSunburst.RAYS + j])
+			if box.has_area():
+				boxes[act] = box
+		elif strip != null:
+			boxes[act] = Rect2(act.at.x - strip.left, act.at.y - 3.0, strip.left + strip.right, 3.0)
+	return boxes

@@ -3,7 +3,8 @@ extends CampFixture
 ##
 ## Each runs the main scene with its processing off, laid out for a chosen room, gives a
 ## workshop the state it wants by hand (as a save would), opens the Camp, looks along it to the
-## workshop and plays it a frame at a time.
+## workshop and plays it a frame at a time. That it changes nothing counted (R7) is
+## test_380_a_game_watched's.
 
 const APOTHECARY: StringName = &"apothecary"
 const KILN: StringName = &"kiln"
@@ -20,8 +21,6 @@ const LEFT_048: int = roundi((48 * 60 + 40) * GamePace.TICKS_A_SECOND)
 const HALF: float = 28.0
 const BUBBLES: Array[StringName] = [&"bubbles_0", &"bubbles_1", &"bubbles_2", &"bubbles_3"]
 const MARKS: Array[StringName] = [&"stains", &"sign", &"gilt"]
-const HOUR_FRAMES: int = 60
-const HOUR_TICKS: int = 36_000
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -481,18 +480,3 @@ func test_r7_cost() -> void:
 	assert_eq(holder.transform, held, "still: not moved")
 	assert_eq(main.hud.shop.campsite.placings, placings, "still: nothing placed")
 	main.free()
-	# An hour with the Camp open counts what an hour closed does.
-	var hashes: Array[int] = []
-	for camp_open: bool in [true, false]:
-		main = _main(ROOM_SMALL)
-		var sim: Simulation = main.simulation
-		sim.expedition.travel.open[OLD_CRYPT] = true
-		sim.works.restore_workshop(APOTHECARY, 4, 4, 100, 30)
-		if camp_open:
-			main.ui.windows.open_window(ShopWindow.ID)
-		for i: int in HOUR_FRAMES:
-			_frame(main, HOUR_TICKS / HOUR_FRAMES)
-		assert_eq(main.hud.shop.is_open(), camp_open, "setup: the Camp open is %s" % camp_open)
-		hashes.append(sim.state_hash())
-		main.free()
-	assert_eq(hashes[0], hashes[1], "an hour with the Camp open counts what one without does")

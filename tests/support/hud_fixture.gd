@@ -11,11 +11,11 @@ extends ColonyTest
 ## - [method _step_until], a tick at a time until something holds, the world and HUD following.
 ## [PlayFixture] adds frames of play at 60 frames a second.
 
-## A frame at 60 frames a second.
-const STEP: float = 1.0 / 60.0
 ## The real seconds in which a sixtieth of a second of game time passes: a frame for a test that
 ## measures what plays in game time (an ability's drawing), whatever the game's pace.
 const GAME_STEP: float = STEP / GamePace.RATE
+## How many of those frames a tick lasts.
+const GAME_STEPS_PER_TICK: int = 60 / Simulation.TICKS_PER_SECOND
 ## Where [method _click_at] leaves the mouse unless a test says otherwise: clear of the HUD.
 const MOUSE_REST: Vector2 = Vector2(320, 200)
 ## The world's screen, which input and the HUD's places are in.
@@ -119,11 +119,9 @@ func _make_hud(
 	return _hud
 
 
-## From now on, every event the world tells of goes into [member _events] (emptied first, if
-## [param emptied]).
-func _hear_events(emptied: bool = true) -> void:
-	if emptied:
-		_events.clear()
+## From now on, every event the world tells of goes into [member _events], emptied first.
+func _hear_events() -> void:
+	_events.clear()
 	_world.sim_event.connect(func(event: SimEvent) -> void: _events.append(event))
 
 
@@ -133,21 +131,8 @@ func _hear_events(emptied: bool = true) -> void:
 ## Puts the party at the start of stage [param depth], hunting there, auto-push off, the stage
 ## reached and [param stable] the last held.
 func _hunting_on(depth: int, stable: int) -> void:
-	var e: Expedition = _sim.expedition
 	_sim.set_auto_push(false)
-	e.depth = depth
-	e.x = _sim.labyrinth.level(depth).chambers[0].rect.position.x
-	e.deepest_depth = maxi(e.deepest_depth, depth)
-	e.last_stable_depth = stable
-	e.target_depth = depth
-
-
-## The hero of [param class_id] going down, or null.
-func hero_of_class(class_id: StringName) -> Hero:
-	for hero: Hero in _sim.party.heroes:
-		if hero.class_id == class_id:
-			return hero
-	return null
+	put_on_stage(_sim, depth, maxi(_sim.expedition.deepest_depth, depth), stable)
 
 
 ## Every skill of [param simulation]'s party at its last rank, so no goal asks for the next one.
@@ -203,17 +188,6 @@ func _guardian_name(depth: int) -> String:
 	return Content.monster(_sim.expedition.chambers.guardian_of(depth)).display_name
 
 
-## True while [param sim]'s fight holds a guardian.
-static func _guardian_fought(sim: Simulation) -> bool:
-	var battle: Battle = sim.expedition.battle
-	if battle == null:
-		return false
-	for monster: Combatant in battle.monsters:
-		if Content.monster(monster.def_id).guardian:
-			return true
-	return false
-
-
 ## Plays until the next fight starts, then loses it: the party is wiped. True once it is.
 func _lose_next_fight() -> bool:
 	var fighting: Callable = func() -> bool: return _sim.expedition.battle != null
@@ -262,6 +236,12 @@ func _frame(ticks: int = -1, delta: float = NAN) -> void:
 	_world.sync(seconds)
 	for part: Callable in _frame_parts:
 		part.call(seconds)
+
+
+## Tells the world [param events] and shows a frame, no tick stepped.
+func _hear(events: Array[SimEvent]) -> void:
+	_sim._events.append_array(events)
+	_frame(0)
 
 
 ## Steps the simulation a tick at a time until [param done] returns true (true), or for
@@ -316,3 +296,45 @@ func _click_ladder(at: Vector2) -> void:
 		event.pressed = pressed
 		event.position = at
 		_ladder()._gui_input(event)
+
+
+## The party on stage [param depth], auto-push off, and the HUD told of it, the ladder at rest on it
+## unless not [param settled]: [param stable] is the last stage held, [param deepest] the deepest
+## reached and [param target] the one it heads for.
+func _on_ladder(depth: int, stable: int, deepest: int, target: int, settled: bool = true) -> void:
+	_sim.set_auto_push(false)
+	put_on_stage(_sim, depth, deepest, stable, target)
+	_hud.advance(STEP)
+	if settled:
+		_settle()
+
+
+## The mouse moved to [param at] over the stage ladder, a point of its own.
+func _point_at_ladder(at: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = at
+	_ladder()._gui_input(event)
+
+
+## One notch of the mouse wheel over the stage ladder at [param at], a point of its own: down is
+## deeper.
+func _wheel_ladder(down: bool, at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_WHEEL_DOWN if down else MOUSE_BUTTON_WHEEL_UP
+		event.pressed = pressed
+		event.position = at
+		_ladder()._gui_input(event)
+
+
+## Plays the effects alone for [param seconds].
+func _play_effects(seconds: float) -> void:
+	var left: float = seconds
+	while left > 0.0:
+		_fx.advance(minf(STEP, left))
+		left -= STEP
+
+
+## The particles of [param kind] in the air.
+func _particles(kind: StringName) -> Array[FxParticle]:
+	return _fx.particles().filter(func(particle: FxParticle) -> bool: return particle.kind == kind)

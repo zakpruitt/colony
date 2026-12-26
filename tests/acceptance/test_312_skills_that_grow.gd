@@ -1,8 +1,10 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/312-skills-that-grow/spec.md, one per requirement.
 ## R6 is in tools/tests/runs/test_sim_hours.py, its kiln in test_sim_works.py there; R8 (the
 ## pages) is the reviewer's.
 
+## Ticks a job is waited for.
+const WAIT: int = 600
 const KNIGHT: int = 1
 const ROGUE: int = 2
 const MAGE: int = 3
@@ -74,18 +76,6 @@ func _practice_for(rank: int) -> int:
 	return SkillRanks.RANK_AT[rank - 2] if rank > 1 else 0
 
 
-## Steps [param sim] until something of [param kind] is told, and returns all told by then.
-func _told_until(sim: Simulation, kind: SimEvent.Kind) -> Array[SimEvent]:
-	var told: Array[SimEvent] = []
-	for i: int in 600:
-		sim.step()
-		told.append_array(sim.drain_events())
-		if not _of_kind(told, kind).is_empty():
-			return told
-	fail_test("no %s in 600 ticks" % SimEvent.Kind.find_key(kind))
-	return told
-
-
 ## A winding game whose party stands before a side path with a gate of [param gate] kind, any
 ## skill learned, the rogue given the gate's when nobody holds it.
 func _gate_ahead(gate: StringName) -> Simulation:
@@ -115,16 +105,16 @@ func test_r1_use_is_practice() -> void:
 		for size: QuestDef.Size in [PLAIN, FINE, GRAND] if kind == CHEST else [PLAIN]:
 			var sim: Simulation = _quest_ahead(kind, size)
 			assert_eq(_practices(sim), {}, "setup: none at first")
-			_told_until(sim, SimEvent.Kind.QUEST_STARTED)
+			run_until_told(sim, SimEvent.Kind.QUEST_STARTED, WAIT)
 			assert_eq(_practices(sim), {}, "none for a quest begun")
-			_told_until(sim, SimEvent.Kind.QUEST_DONE)
+			run_until_told(sim, SimEvent.Kind.QUEST_DONE, WAIT)
 			var given: int = SkillRanks.SIZE_PRACTICE[size]
 			assert_eq(_practices(sim), {skill: given}, "%s of size %d" % [kind, size])
 	for gate: StringName in GATES:
 		var sim: Simulation = _gate_ahead(gate)
-		_told_until(sim, SimEvent.Kind.GATE_OPENED)
+		run_until_told(sim, SimEvent.Kind.GATE_OPENED, WAIT)
 		assert_eq(_practices(sim), {GATES[gate]: 1}, "%s opened" % gate)
-		_told_until(sim, SimEvent.Kind.CACHE_OPENED)
+		run_until_told(sim, SimEvent.Kind.CACHE_OPENED, WAIT)
 		assert_eq(_practices(sim), {GATES[gate]: 1}, "and nothing for its cache")
 
 	# Whoever led, and however many worked.
@@ -133,7 +123,7 @@ func test_r1_use_is_practice() -> void:
 		for hero: Hero in sim.party.heroes:
 			var skill: StringName = LOCKPICKER if holders.has(hero.id) else &"mender"
 			sim.set_skill(hero.id, skill)
-		var told: Array[SimEvent] = _told_until(sim, SimEvent.Kind.QUEST_DONE)
+		var told: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.QUEST_DONE, WAIT)
 		var lead: int = holders[0]
 		assert_eq(_of_kind(told, SimEvent.Kind.QUEST_DONE)[0].source_id, lead, "setup: who led")
 		assert_eq(_practices(sim), {LOCKPICKER: 1}, "%s worked" % [holders])
@@ -142,13 +132,13 @@ func test_r1_use_is_practice() -> void:
 	for kind: StringName in [CHEST, WIRE]:
 		var sim: Simulation = _quest_ahead(kind)
 		sim.set_skill(ROGUE, &"mender")
-		var told: Array[SimEvent] = _told_until(sim, SimEvent.Kind.QUEST_MISSED)
+		var told: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.QUEST_MISSED, WAIT)
 		var sprung: bool = _of_kind(told, SimEvent.Kind.QUEST_MISSED)[0].flag
 		assert_eq(sprung, kind == WIRE, "setup: %s passed or sprung" % kind)
 		assert_eq(_practices(sim), {}, "none for a %s nobody could do" % kind)
 	var sealed: Simulation = _gate_ahead(&"locked_gate")
 	sealed.set_skill(ROGUE, &"mender")
-	_told_until(sealed, SimEvent.Kind.GATE_SEALED)
+	run_until_told(sealed, SimEvent.Kind.GATE_SEALED, WAIT)
 	assert_eq(_practices(sealed), {}, "none for a gate sealed")
 
 
@@ -178,7 +168,7 @@ func test_r2_practice_makes_ranks() -> void:
 	for practice: int in [0, _practice_for(3) - 2, _practice_for(5), _practice_for(5) + 100]:
 		var sim: Simulation = _quest_ahead(CHEST)
 		_practise(sim, LOCKPICKER, practice)
-		var told: Array[SimEvent] = _told_until(sim, SimEvent.Kind.QUEST_DONE)
+		var told: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.QUEST_DONE, WAIT)
 		assert_eq(sim.party.skills.practice(LOCKPICKER), practice + 1, "setup: practised")
 		assert_eq(_of_kind(told, SimEvent.Kind.SKILL_RANKED).size(), 0, "none at %d" % practice)
 
@@ -189,7 +179,7 @@ func test_r2_practice_makes_ranks() -> void:
 func _check_ranked(sim: Simulation, skill: StringName, rank: int, done: SimEvent.Kind) -> void:
 	_practise(sim, skill, _practice_for(rank) - 1)
 	assert_eq(sim.party.skills.rank(skill), rank - 1, "setup: a rank short")
-	var told: Array[SimEvent] = _told_until(sim, done)
+	var told: Array[SimEvent] = run_until_told(sim, done, WAIT)
 	assert_eq(sim.party.skills.rank(skill), rank, "%s's rank" % skill)
 	var ranked: Array[SimEvent] = _of_kind(told, SimEvent.Kind.SKILL_RANKED)
 	assert_eq(ranked.size(), 1, "rank %d is told once" % rank)
@@ -234,7 +224,7 @@ func _job_ticks(sim: Simulation, worker: int, rank: int, start: SimEvent.Kind) -
 	sim.set_skill(ROGUE, &"mender")
 	sim.set_skill(worker, LOCKPICKER)
 	_practise(sim, LOCKPICKER, _practice_for(rank))
-	var told: Array[SimEvent] = _of_kind(_told_until(sim, start), start)
+	var told: Array[SimEvent] = _of_kind(run_until_told(sim, start, WAIT), start)
 	if told.is_empty():
 		return []
 	assert_eq(told[0].source_id, worker, "setup: who works")
@@ -268,7 +258,7 @@ func test_r4_a_higher_rank_finds_more() -> void:
 	for practice: int in [_practice_for(3) - 1, _practice_for(2)]:
 		var sim: Simulation = _quest_ahead(CHEST)
 		_practise(sim, LOCKPICKER, practice)
-		var told: Array[SimEvent] = _told_until(sim, SimEvent.Kind.QUEST_STARTED)
+		var told: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.QUEST_STARTED, WAIT)
 		ticks.append(_of_kind(told, SimEvent.Kind.QUEST_STARTED)[0].amount)
 	assert_eq(ticks[0], ticks[1], "its work is rank 2's")
 
@@ -277,7 +267,7 @@ func test_r4_a_higher_rank_finds_more() -> void:
 	for rank: int in RANKS:
 		var sim: Simulation = _gate_ahead(&"locked_gate")
 		_practise(sim, LOCKPICKER, _practice_for(rank))
-		var told: Array[SimEvent] = _told_until(sim, SimEvent.Kind.CACHE_OPENED)
+		var told: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.CACHE_OPENED, WAIT)
 		var paid: Array = []
 		for kind: SimEvent.Kind in [
 			SimEvent.Kind.GOLD_GAINED, SimEvent.Kind.XP_GAINED, SimEvent.Kind.RESOURCE_GAINED
@@ -295,7 +285,7 @@ func test_r4_a_higher_rank_finds_more() -> void:
 func _check_paid(sim: Simulation, def: QuestDef, size: QuestDef.Size, times: float) -> void:
 	var gold: int = sim.party.gold
 	var what: String = "%s of size %d, %.2f times" % [def.id, size, times]
-	var told: Array[SimEvent] = _told_until(sim, SimEvent.Kind.QUEST_DONE)
+	var told: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.QUEST_DONE, WAIT)
 	var level: int = sim.expedition.level_at(sim.expedition.depth)
 	var pay: int = roundi(def.reward_at(level, size) * times)
 	assert_eq(_of_kind(told, SimEvent.Kind.QUEST_DONE)[0].amount, pay, what + ": told")

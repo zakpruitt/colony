@@ -1,55 +1,17 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Spec 102: the party sets up a camp where it rests and sits round its fire; a hero who fell in a
 ## won fight lies there and gets up at the camp; every revival shows the same light and sparks.
 
 const KNIGHT: int = 1
 ## The hero that falls in the fights of R6 and R7.
 const FALLEN: int = 4
-const FRAME: float = 1.0 / 60.0
 const SHOWCASE: String = "res://game/dev/showcase.tscn"
-
-## What a test found wrong, a line each: asserted empty at its end.
-var _wrong: PackedStringArray = []
-
-
-func before_each() -> void:
-	_wrong = []
-
-
-func _mark_wrong(problem: String) -> void:
-	if _wrong.size() < 6:
-		_wrong.append(problem)
-
-
-func _assert_nothing_wrong(what: String) -> void:
-	assert_eq(_wrong.size(), 0, "%s:\n%s" % [what, "\n".join(_wrong)])
-	_wrong = []
 
 
 ## Plays [param seconds] of frames, the simulation stepping unless not [param stepping].
 func _play(seconds: float, stepping: bool = true) -> void:
-	for i: int in roundi(seconds / FRAME):
+	for i: int in roundi(seconds / STEP):
 		_play_frame(stepping)
-
-
-## The party, hurt, starts to rest where it stands.
-func _begin_rest() -> void:
-	for hero: Hero in _sim.party.heroes:
-		hero.health = maxi(1, hero.max_health() / 2)
-	_sim.expedition._start_rest()
-	# A step hands its REST_STARTED on, as the step a rest begins in does: the next frame tells it.
-	_sim.step()
-
-
-## Every hero is whole: the rest ends on the next tick.
-func _end_rest() -> void:
-	for hero: Hero in _sim.party.heroes:
-		hero.health = hero.max_health()
-	assert_true(_play_until(SimEvent.Kind.REST_ENDED, 20), "the rest ends")
-
-
-func _camp() -> CampView:
-	return _world.camp
 
 
 func _faces(sprite: CharacterSprite) -> int:
@@ -58,7 +20,7 @@ func _faces(sprite: CharacterSprite) -> int:
 
 ## The rectangle a camp sprite covers, in world pixels.
 func _rect_of(part: String) -> Rect2:
-	var sprite: Sprite2D = _camp().get_node(part)
+	var sprite: Sprite2D = _world.camp.get_node(part)
 	var local: Rect2 = sprite.get_rect()
 	return Rect2(sprite.global_position + local.position, local.size)
 
@@ -134,13 +96,13 @@ func _win_with_one_fallen(stale: bool = false) -> bool:
 func test_r1_a_camp_while_resting() -> void:
 	_show(ColonyTest.winding_simulation())
 	_play(0.5)
-	assert_false(_camp().is_shown(), "no camp before a rest")
-	var parts: Array[Node] = _camp().get_children()
+	assert_false(_world.camp.is_shown(), "no camp before a rest")
+	var parts: Array[Node] = _world.camp.get_children()
 	_begin_rest()
 	_play(1.0)
 	assert_eq(_sim.expedition.state, Expedition.State.RESTING, "the party rests")
-	assert_true(_camp().is_shown(), "a camp while it rests")
-	var fire: Vector2 = _camp().fire_feet()
+	assert_true(_world.camp.is_shown(), "a camp while it rests")
+	var fire: Vector2 = _world.camp.fire_feet()
 	var low: float = INF
 	var high: float = -INF
 	for hero: Hero in _sim.party.heroes:
@@ -153,16 +115,16 @@ func test_r1_a_camp_while_resting() -> void:
 	assert_gte(_rect_of("BedrollGreen").position.x, high, "a bedroll past the rightmost hero")
 	assert_eq(_rect_of("Logs").end.y, fire.y, "the fire stands on the floor")
 	for part: String in ["Logs", "Flame", "BedrollRed", "BedrollGreen"]:
-		assert_true((_camp().get_node(part) as Node2D).visible, "%s shown" % part)
+		assert_true((_world.camp.get_node(part) as Node2D).visible, "%s shown" % part)
 	_end_rest()
 	_play(1.0, false)
-	assert_false(_camp().is_shown(), "a second after the rest, no camp")
-	for part: Node in _camp().get_children():
+	assert_false(_world.camp.is_shown(), "a second after the rest, no camp")
+	for part: Node in _world.camp.get_children():
 		assert_false((part as CanvasItem).visible, "%s gone" % part.name)
 	_begin_rest()
 	_play(1.0)
-	assert_true(_camp().is_shown(), "a camp at the next rest")
-	assert_eq(_camp().get_children(), parts, "made of the same nodes")
+	assert_true(_world.camp.is_shown(), "a camp at the next rest")
+	assert_eq(_world.camp.get_children(), parts, "made of the same nodes")
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -174,7 +136,7 @@ func test_r2_heroes_face_the_fire() -> void:
 	_begin_rest()
 	_play(1.0)
 	var e: Expedition = _sim.expedition
-	var fire: Vector2 = _camp().fire_feet()
+	var fire: Vector2 = _world.camp.fire_feet()
 	for hero: Hero in _sim.party.heroes:
 		var sprite: CharacterSprite = _world.character(hero.id)
 		var toward: int = 1 if fire.x > sprite.position.x else -1
@@ -221,7 +183,7 @@ func test_r2_a_bent_line_keeps_its_places() -> void:
 	_play(1.0)
 	assert_eq(_sim.expedition.state, Expedition.State.RESTING, "the party rests")
 	var e: Expedition = _sim.expedition
-	var fire: Vector2 = _camp().fire_feet()
+	var fire: Vector2 = _world.camp.fire_feet()
 	var front: Hero = _sim.party.heroes[0]
 	assert_eq(fire.y, WorldPlaces.feet(e.hero_position(front.id)).y, "on the front hero's floor")
 	var off: int = 0
@@ -284,16 +246,16 @@ func test_r4_set_up_and_packed() -> void:
 	_play(0.5)
 	_begin_rest()
 	var shares: Array[float] = []
-	for i: int in ceili(CampView.CAMP_SETUP / FRAME) + 1:
+	for i: int in ceili(CampView.CAMP_SETUP / STEP) + 1:
 		_play_frame()
-		shares.append(_camp().setup_share())
+		shares.append(_world.camp.setup_share())
 	assert_lt(shares[0], 0.1, "a fresh rest sets up from nothing")
 	assert_eq(shares[-1], 1.0, "and is whole within CAMP_SETUP and a frame")
 	for i: int in range(1, shares.size()):
 		if shares[i] < shares[i - 1]:
-			_mark_wrong("frame %d: %f after %f" % [i, shares[i], shares[i - 1]])
-	_assert_nothing_wrong("it only rises")
-	for part: Node in _camp().get_children():
+			_wrong.append("frame %d: %f after %f" % [i, shares[i], shares[i - 1]])
+	_nothing_wrong("it only rises")
+	for part: Node in _world.camp.get_children():
 		assert_false(
 			_world.effects_layer.is_ancestor_of(part), "%s not a passing effect" % part.name
 		)
@@ -304,8 +266,8 @@ func test_r4_set_up_and_packed() -> void:
 	_begin_rest()
 	for i: int in World.STALL_TICKS + 2:
 		_sim.step()
-	_world.sync(FRAME)
-	assert_eq(_camp().setup_share(), 1.0, "a rest seen late is set up whole")
+	_world.sync(STEP)
+	assert_eq(_world.camp.setup_share(), 1.0, "a rest seen late is set up whole")
 	assert_true(_all_sat(), "with the heroes sitting")
 	_end_rest()
 	_play(1.0, false)
@@ -313,21 +275,21 @@ func test_r4_set_up_and_packed() -> void:
 	# A short rest packs from wherever it had got to.
 	_begin_rest()
 	_play(0.2)
-	var reached: float = _camp().setup_share()
+	var reached: float = _world.camp.setup_share()
 	assert_lt(reached, 1.0, "not set up yet")
 	for hero: Hero in _sim.party.heroes:
 		hero.health = hero.max_health()
 	var after: float = 1.0
 	for i: int in 20:
-		reached = _camp().setup_share()
+		reached = _world.camp.setup_share()
 		_play_frame()
 		if _sim.expedition.state != Expedition.State.RESTING:
-			after = _camp().setup_share()
+			after = _world.camp.setup_share()
 			break
 	assert_lt(reached, 1.0, "(the rest ended before the camp was whole)")
 	assert_lte(after, reached, "it packs from where it had got to")
 	_play(1.0, false)
-	assert_eq(_camp().setup_share(), 0.0, "and is packed")
+	assert_eq(_world.camp.setup_share(), 0.0, "and is packed")
 
 
 func test_r4_a_rest_found_after_time_away() -> void:
@@ -349,7 +311,7 @@ func test_r4_a_rest_found_after_time_away() -> void:
 	for i: int in 10:
 		if main.replay == null:
 			break
-		main._process(FRAME)
+		main._process(STEP)
 	assert_null(main.replay, "the replay is over")
 	assert_eq(main.simulation.expedition.state, Expedition.State.RESTING, "the party rests")
 	assert_eq(main.world.camp.setup_share(), 1.0, "the camp is whole on the first frame")
@@ -376,7 +338,7 @@ func test_r5_the_fire_gives_light() -> void:
 	assert_eq(added.size(), 1, "one light that was not there before")
 	if added.size() != 1:
 		return
-	var fire: Vector2 = _camp().fire_feet()
+	var fire: Vector2 = _world.camp.fire_feet()
 	assert_eq(added[0].position.x, fire.x, "over the fire's middle")
 	assert_between(added[0].position.y, fire.y - TILE, fire.y, "just above the fire")
 	assert_eq(added[0].base_radius, AmbienceLevel.CAMPFIRE_RADIUS, "a campfire's radius")
@@ -395,9 +357,9 @@ func test_r6_fallen_rise_at_camp() -> void:
 	var lay: int = 0
 	var rose: bool = false
 	var since_fall: float = 0.6
-	for i: int in roundi(8.0 / FRAME):
+	for i: int in roundi(8.0 / STEP):
 		_play_frame()
-		since_fall += FRAME
+		since_fall += STEP
 		var state: Expedition.State = _sim.expedition.state
 		if state == Expedition.State.FIGHTING:
 			continue
@@ -405,16 +367,16 @@ func test_r6_fallen_rise_at_camp() -> void:
 		if not _sim.party.hero(FALLEN).is_alive():
 			lay += 1
 			if not sprite.visible or not sprite.is_dead():
-				_mark_wrong("frame %d: hidden or up while dead" % i)
+				_wrong.append("frame %d: hidden or up while dead" % i)
 			var toppled: bool = since_fall > FallenParty.FALL_AT + FallenParty.TOPPLE_SECONDS
 			if toppled and absf(absf(sprite.rotation) - PI / 2.0) > 0.01:
-				_mark_wrong("frame %d: not on its back (%f)" % [i, sprite.rotation])
+				_wrong.append("frame %d: not on its back (%f)" % [i, sprite.rotation])
 		elif not rose:
 			rose = true
 			assert_true(_world.fallen_party.is_standing(FALLEN), "alive again, it rises")
 		if not sprite.visible:
-			_mark_wrong("frame %d: hidden" % i)
-	_assert_nothing_wrong("lying, then rising")
+			_wrong.append("frame %d: hidden" % i)
+	_nothing_wrong("lying, then rising")
 	assert_gt(lay, 0, "it lay there after the fight")
 	assert_true(rose, "and rose")
 	assert_eq(_sim.expedition.state, Expedition.State.RESTING, "the party still rests")
@@ -425,7 +387,7 @@ func test_r6_fallen_rise_at_camp() -> void:
 func test_r6_seen_late_it_sits() -> void:
 	_show(ColonyTest.winding_simulation())
 	assert_true(_win_with_one_fallen(true), "a fight with a fallen hero, seen late")
-	_world.sync(FRAME)
+	_world.sync(STEP)
 	var sprite: CharacterSprite = _world.character(FALLEN)
 	assert_true(sprite.visible, "shown")
 	assert_false(sprite.is_dead(), "alive")
@@ -435,8 +397,8 @@ func test_r6_seen_late_it_sits() -> void:
 	for i: int in 30:
 		_play_frame()
 		if _world.fallen_party.is_standing(FALLEN):
-			_mark_wrong("frame %d: rising" % i)
-	_assert_nothing_wrong("no rise later")
+			_wrong.append("frame %d: rising" % i)
+	_nothing_wrong("no rise later")
 
 
 # --- R7 ------------------------------------------------------------------------
@@ -446,7 +408,7 @@ func test_r7_one_revival_effect() -> void:
 	_show(ColonyTest.winding_simulation(), true)
 	assert_true(_win_with_one_fallen(), "a fight with a fallen hero")
 	var at_camp: Vector2i = Vector2i(-1, -1)
-	for i: int in roundi(8.0 / FRAME):
+	for i: int in roundi(8.0 / STEP):
 		_play_frame()
 		if _world.fallen_party.is_standing(FALLEN):
 			at_camp = _revival_at(_world.feet_position(FALLEN))
@@ -488,7 +450,7 @@ func test_r8_showcase_moments() -> void:
 	var rose: bool = false
 	showcase.skip_to(&"camp_rise")
 	while showcase.moment() == &"camp_rise" and showcase.elapsed < 60.0:
-		showcase.advance(FRAME)
+		showcase.advance(STEP)
 		for hero: Hero in showcase.main.simulation.party.heroes:
 			if world.fallen_party.is_standing(hero.id) and world.camp.setup_share() >= 1.0:
 				rose = true

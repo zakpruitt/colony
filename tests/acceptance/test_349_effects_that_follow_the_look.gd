@@ -52,7 +52,7 @@ func _knights_look(ability: StringName) -> AbilityLook:
 ## tick [param tick].
 func _sparks_of_a_blow(ability: StringName, tick: int) -> Dictionary[Color, bool]:
 	var drawer: KnightDrawer = _world.class_drawers.drawer(KNIGHT) as KnightDrawer
-	var knight: int = hero_of_class(KNIGHT).id
+	var knight: int = hero_of(_sim.party, KNIGHT).id
 	var foe: int = _sim.expedition.battle.monsters[0].id
 	var held: AbilityDef = Content.ability(ability)
 	var use := SimEvent.new(SimEvent.Kind.ABILITY_USED, tick, knight, foe)
@@ -87,7 +87,7 @@ func _puffs_at(rate: float) -> int:
 		_world.fx.advance(1.0)
 	assert_eq(effects.particles(&"dust"), 0, "(no dust left from before)")
 	var push := SimEvent.new(
-		SimEvent.Kind.ABILITY_USED, _sim.tick, hero_of_class(KNIGHT).id, _monster()
+		SimEvent.Kind.ABILITY_USED, _sim.tick, hero_of(_sim.party, KNIGHT).id, _monster()
 	)
 	push.ability_id = &"frost_nova"
 	effects._on_sim_event(push)
@@ -148,7 +148,7 @@ func test_r2_a_look_is_one_tone_throughout() -> void:
 			drawer.recording = true
 			drawer._looks[ability]._look_tone = tone
 			drawers[ability] = drawer
-			var fighter: Combatant = battle.combatant(hero_of_class(class_id).id)
+			var fighter: Combatant = battle.combatant(hero_of(_sim.party, class_id).id)
 			var kept: Array[AbilityDef] = []
 			for held: AbilityDef in all[fighter.id]:
 				if held.id == ability:
@@ -253,7 +253,7 @@ func test_r5_nothing_is_walked_or_drawn_with_nothing_to_show() -> void:
 	var battle: Battle = _held_fight([KNIGHT])
 	var marks: StatusMarks = _fx.ability_effects.marks
 	var draws: Array[int] = [0]
-	marks.draw.connect(func() -> void: draws[0] += 1)
+	draws_of(marks, draws)
 	_world.bolts.clear()
 	marks.book._on.clear()
 	for i: int in 3:
@@ -269,7 +269,7 @@ func test_r5_nothing_is_walked_or_drawn_with_nothing_to_show() -> void:
 	# A bolt in flight is walked, and leaves its trail; a status is drawn while it lasts, and once
 	# more to clear.
 	var foe: int = battle.monsters[0].id
-	var shooter: int = hero_of_class(KNIGHT).id
+	var shooter: int = hero_of(_sim.party, KNIGHT).id
 	_world.bolts.launch(
 		SimEvent.new(SimEvent.Kind.PROJECTILE_LAUNCHED, _sim.tick, shooter, foe, 30), 0.0
 	)

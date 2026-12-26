@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/068-a-button-bar-that-says-what-it-opens/spec.md, one per
 ## requirement. Each runs the main scene laid out for a room ([method UiRoot.set_room_for_test]),
 ## measures the bar's rectangles there and drives it with real clicks and keys (the helpers are in
@@ -376,11 +376,6 @@ func _check_tags(main: Main, what: String) -> void:
 	bar.refresh()
 	main.hud.hero_windows.close_all()
 	await _frames()
-
-
-## The box [param button] is drawn in at rest.
-func rest_of(button: UiButton) -> StyleBoxFlat:
-	return button.get_theme_stylebox(&"normal") as StyleBoxFlat
 
 
 # --- R4 ------------------------------------------------------------------------

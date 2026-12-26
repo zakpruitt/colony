@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends GoalsFixture
 ## Acceptance tests for specs/037-goals/spec.md, one per requirement.
 ##
 ## Each test builds a World on a seeded simulation with the CombatEffects and the Hud on it, every
@@ -7,7 +7,6 @@ extends "res://tests/support/hud_fixture.gd"
 ## it): the countdown is read from the expedition.
 
 const SEED: int = 37
-const STRONG_LEVEL: int = 40
 const TOP_BAND: float = 28.0
 
 
@@ -28,56 +27,11 @@ func _goals() -> Goals:
 ## Raises every hero to [param level], at full health.
 func _raise(level: int) -> void:
 	for hero: Hero in _sim.party.heroes:
-		_level(hero, level)
-
-
-## Raises [param hero] to [param level]. Unless [param keep_points], the paragon points the levels
-## bring (spec 051) are spent at once, so they ask nothing of the player; the talent points
-## always are (spec 055).
-func _level(hero: Hero, level: int, keep_points: bool = false) -> void:
-	hero.gain_xp(Hero.xp_for_level(level) - hero.xp)
-	_spend_talents(hero)
-	if not keep_points:
-		var quickness: TrainingDef.Stat = TrainingDef.Stat.QUICKNESS
-		hero.paragon.set_rank(quickness, hero.paragon.rank(quickness) + hero.paragon.points())
-	hero.health = hero.max_health()
-
-
-## Puts the expedition in a situation: the party on [param depth], the deepest ever
-## [param deepest], the last stable depth [param stable], auto-push on.
-func _situation(depth: int, deepest: int, stable: int) -> void:
-	var e: Expedition = _sim.expedition
-	e.depth = depth
-	e.x = _sim.labyrinth.level(depth).chambers[0].rect.position.x
-	e.deepest_depth = deepest
-	e.last_stable_depth = stable
-	e.target_depth = depth
-	e.auto_push = true
-	_hud.advance(STEP)
-	_past_celebration()
-
-
-## Lets any goal finished by jumping from one situation to the next have its moment and go.
-func _past_celebration() -> void:
-	_hud.advance(STEP)
-	_hud.advance(Goals.CELEBRATE_SECONDS + 0.1)
+		raise_spent(hero, level)
 
 
 func _emit(kind: SimEvent.Kind, amount: int, age: int = 0) -> void:
 	_world.sim_event.emit(SimEvent.new(kind, _sim.tick - age, -1, -1, amount))
-
-
-## The first hero whose class learns a microskill above level 1, and that microskill's level.
-func _learner() -> Array:
-	for hero: Hero in _sim.party.heroes:
-		var def: HeroClassDef = hero.def()
-		var lowest: int = 0
-		for level: int in def.microskill_levels:
-			if level > 1 and (lowest == 0 or level < lowest):
-				lowest = level
-		if lowest > 0:
-			return [hero, lowest]
-	return []
 
 
 func _microskill_at(hero: Hero, level: int) -> MicroskillDef:
@@ -167,7 +121,7 @@ func test_r2_goals_come_from_the_game() -> void:
 	# Every other hero has all their microskills: the learner's is the nearest.
 	for other: Hero in _sim.party.heroes:
 		if other != hero:
-			_level(other, STRONG_LEVEL)
+			raise_spent(other, STRONG_LEVEL)
 	hero.xp = 10
 	var skill_line: String = (
 		"%s learns %s at level %d" % [hero.def().display_name, skill.display_name, skill_level]
@@ -224,7 +178,7 @@ func test_r2_goals_come_from_the_game() -> void:
 	var strong: Hero = (
 		_sim.party.heroes[0] if hero != _sim.party.heroes[0] else _sim.party.heroes[1]
 	)
-	_level(strong, STRONG_LEVEL + 1, true)
+	raise_spent(strong, STRONG_LEVEL + 1, true)
 	_situation(2, 2, 2)
 	assert_eq(
 		goals.lines(),
@@ -236,14 +190,14 @@ func test_r2_goals_come_from_the_game() -> void:
 
 	# Train a hero once one has paragon points (spec 051), with how many; buy an upgrade once the
 	# gold is there, with the price.
-	_level(hero, STRONG_LEVEL)
-	_level(strong, STRONG_LEVEL + 1)
+	raise_spent(hero, STRONG_LEVEL)
+	raise_spent(strong, STRONG_LEVEL + 1)
 	master_skills(_sim)  # spec 317: no goal for a next rank
 	_sim.party.gold = 0
 	_situation(1, 1, 1)
 	assert_eq(goals.lines(), ["Reach Mossy Hollow 2"] as Array[String], "no gold, no gold goals")
 	var upgrade: int = _cheapest_upgrade()
-	_level(hero, STRONG_LEVEL + 2, true)
+	raise_spent(hero, STRONG_LEVEL + 2, true)
 	_sim.party.gold = upgrade
 	_hud.advance(STEP)
 	assert_eq(
@@ -341,13 +295,13 @@ func test_r3_finished_goal() -> void:
 	var skill: MicroskillDef = _microskill_at(hero, skill_level)
 	for other: Hero in _sim.party.heroes:
 		if other != hero:
-			_level(other, STRONG_LEVEL)
+			raise_spent(other, STRONG_LEVEL)
 	_past_celebration()
 	var who: String = hero.def().display_name
 	var skill_line: String = "%s learns %s at level %d" % [who, skill.display_name, skill_level]
 	var index: int = goals.lines().find(skill_line)
 	assert_ne(index, -1, "the microskill goal shows: %s" % [goals.lines()])
-	_level(hero, skill_level)
+	raise_spent(hero, skill_level)
 	_hud.advance(STEP)
 	assert_eq(goals.lines().find(skill_line), index, "it stays in its place")
 	assert_true(goals.is_finished(index), "with its tick")
@@ -396,7 +350,7 @@ func test_r4_frames_point_at_themselves() -> void:
 	if hero == _learner()[0]:
 		hero = _sim.party.heroes[2]
 	var frame: HeroFrameView = _hero_frame(hero)
-	_level(hero, AbilityTree.last_paying_level() + 1, true)
+	raise_spent(hero, AbilityTree.last_paying_level() + 1, true)
 	_hud.advance(STEP)
 	assert_true(frame.marker.is_visible_in_tree(), "a paragon point to spend")
 	assert_eq(frame.marker.count, 1, "it counts")
@@ -422,7 +376,7 @@ func test_r4_frames_point_at_themselves() -> void:
 	hero = learner[0]
 	frame = _hero_frame(hero)
 	var skill_level: int = learner[1]
-	_level(hero, skill_level)
+	raise_spent(hero, skill_level)
 	_hud.advance(STEP)
 	assert_false(frame.marker.visible, "a new microskill is no point to spend")
 	sheet = windows.window_of(hero.id)
@@ -449,13 +403,13 @@ func test_r5_explains_itself() -> void:
 	var hero: Hero = learner[0]
 	for other: Hero in _sim.party.heroes:
 		if other != hero:
-			_level(other, STRONG_LEVEL, true)
+			raise_spent(other, STRONG_LEVEL, true)
 	_sim.party.gold = 1_000_000
 	var seen: Dictionary[String, String] = {}
 	for deepest: int in [2, 1]:
 		_situation(deepest, deepest, deepest - 1)
 		if deepest == 1:
-			_level(hero, STRONG_LEVEL)
+			raise_spent(hero, STRONG_LEVEL)
 			master_skills(_sim)  # spec 317: no goal for a next rank
 			_past_celebration()
 		for i: int in goals.lines().size():

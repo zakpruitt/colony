@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/047-a-ladder-that-points-true/spec.md, one per requirement (R7 is in
 ## test_043_a_ladder_that_warns.gd, test_r3_dangerous_click).
 ##
@@ -21,20 +21,6 @@ func before_each() -> void:
 # --- Helpers -------------------------------------------------------------------
 
 
-## Puts the expedition in a situation: the party on [param depth], the last stable depth
-## [param stable], the deepest ever [param deepest] and the target [param target].
-func _situation(depth: int, stable: int, deepest: int, target: int) -> void:
-	var e: Expedition = _sim.expedition
-	_sim.set_auto_push(false)
-	e.depth = depth
-	e.x = _sim.labyrinth.level(depth).chambers[0].rect.position.x
-	e.last_stable_depth = stable
-	e.deepest_depth = deepest
-	e.target_depth = target
-	_hud.advance(STEP)
-	_settle()
-
-
 ## The top of the ladder as drawn, a depth (fractional while it scrolls), read from a rung's place.
 func _scroll() -> float:
 	return (StageList.RUNGS_TOP - _ladder().layout.rung_rect(0).position.y) / StageList.PITCH
@@ -46,22 +32,6 @@ func _enters() -> void:
 
 func _leaves() -> void:
 	_ladder()._notification(Control.NOTIFICATION_MOUSE_EXIT)
-
-
-func _move_to(at: Vector2) -> void:
-	var event := InputEventMouseMotion.new()
-	event.position = at
-	_ladder()._gui_input(event)
-
-
-## One notch of the mouse wheel over the ladder at [param at]: down is deeper.
-func _wheel(down: bool, at: Vector2) -> void:
-	for pressed: bool in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_WHEEL_DOWN if down else MOUSE_BUTTON_WHEEL_UP
-		event.pressed = pressed
-		event.position = at
-		_ladder()._gui_input(event)
 
 
 ## Checks that the outline and, while it shows, the hint are those of the rung under the mouse at
@@ -92,17 +62,17 @@ func _watch(at: Vector2, frames: int, what: String) -> void:
 
 func test_r1_hover_follows_the_rungs() -> void:
 	var ladder: StageList = _ladder()
-	_situation(8, 3, 20, 8)
+	_on_ladder(8, 3, 20, 8)
 	var at: Vector2 = ladder.layout.rung_rect(9).get_center()
 	_enters()
-	_move_to(at)
+	_point_at_ladder(at)
 	_hud.advance(UiTip.DELAY + STEP)
 	assert_eq(ladder.hovered, 9, "setup: the mouse rests on rung 9")
 	assert_true(ladder.hint.visible, "setup: its hint shows")
 	assert_true(ladder.hint_text().begins_with("Mossy Hollow 9:"), "setup: " + ladder.hint_text())
 
 	# A wheel notch under the still mouse: the rungs move up by one, the mouse is now over 10.
-	_wheel(true, at)
+	_wheel_ladder(true, at)
 	assert_true(_points_true(at, "the notch's own frame"), "on the notch's own frame")
 	_watch(at, 120, "a notch down")
 	assert_eq(ladder.hovered, 10, "the rung now under the mouse is outlined")
@@ -111,7 +81,7 @@ func test_r1_hover_follows_the_rungs() -> void:
 	assert_eq(ladder.hint_text(), ladder.hover_text(10), "the hint is rung 10's")
 
 	# A notch back up.
-	_wheel(false, at)
+	_wheel_ladder(false, at)
 	_watch(at, 120, "a notch up")
 	assert_eq(ladder.hovered, 9, "back on rung 9")
 
@@ -143,11 +113,11 @@ func test_r1_hover_follows_the_rungs() -> void:
 
 func test_r2_goes_back_to_following() -> void:
 	var ladder: StageList = _ladder()
-	_situation(8, 3, 20, 8)
+	_on_ladder(8, 3, 20, 8)
 	var inside: Vector2 = ladder.layout.rung_rect(9).get_center()
 	_enters()
-	_move_to(inside)
-	_wheel(true, inside)
+	_point_at_ladder(inside)
+	_wheel_ladder(true, inside)
 	_settle()
 	assert_false(ladder.scroll.is_following(), "setup: scrolled away")
 
@@ -164,12 +134,12 @@ func test_r2_goes_back_to_following() -> void:
 	var seconds: float = 0.0
 	var i: int = 0
 	while seconds < RETURN_SECONDS - 0.1:
-		_move_to(outside[i % outside.size()])
+		_point_at_ladder(outside[i % outside.size()])
 		_hud.advance(0.1)
 		seconds += 0.1
 		i += 1
 	assert_false(ladder.scroll.is_following(), "not before 5 seconds")
-	_move_to(outside[0])
+	_point_at_ladder(outside[0])
 	_hud.advance(0.2)
 	assert_true(ladder.scroll.is_following(), "after 5 seconds it follows the party again")
 
@@ -177,7 +147,7 @@ func test_r2_goes_back_to_following() -> void:
 	ladder.scroll.by(2)
 	_settle()
 	_enters()
-	_move_to(inside)
+	_point_at_ladder(inside)
 	_leaves()
 	_hud.advance(RETURN_SECONDS - 0.1)
 	assert_false(ladder.scroll.is_following(), "not before 5 seconds (window)")
@@ -187,7 +157,7 @@ func test_r2_goes_back_to_following() -> void:
 	# While the mouse is truly over the ladder, it stays put.
 	ladder.scroll.by(2)
 	_enters()
-	_move_to(inside)
+	_point_at_ladder(inside)
 	_hud.advance(RETURN_SECONDS + 1.0)
 	assert_false(ladder.scroll.is_following(), "the mouse over the ladder keeps it where it is")
 
@@ -197,12 +167,12 @@ func test_r2_goes_back_to_following() -> void:
 
 func test_r3_stays_where_put() -> void:
 	var ladder: StageList = _ladder()
-	_situation(8, 8, 20, 8)
+	_on_ladder(8, 8, 20, 8)
 	var top: int = ladder.scroll.first()
 	var at: Vector2 = ladder.layout.rung_rect(10).get_center()
 	_enters()
-	_move_to(at)
-	_wheel(true, at)
+	_point_at_ladder(at)
+	_wheel_ladder(true, at)
 	_settle()
 	assert_false(ladder.scroll.is_following(), "setup: one notch ahead")
 	assert_eq(ladder.scroll.first(), top + 1, "setup: one rung deeper")
@@ -227,7 +197,7 @@ func test_r3_stays_where_put() -> void:
 
 	# The timer: one notch ahead again, the mouse gone, the party descends onto the view.
 	_settle()
-	_wheel(true, at)
+	_wheel_ladder(true, at)
 	_settle()
 	assert_false(ladder.scroll.is_following(), "setup: one notch ahead again")
 	_leaves()
@@ -256,7 +226,7 @@ func _part_way() -> bool:
 		hero.gain_xp(Hero.xp_for_level(STRONG_LEVEL) - hero.xp)
 		hero.health = hero.max_health()
 	# Deepest 20, so the ladder has room to scroll below the party.
-	_situation(8, 8, 20, 9)
+	_on_ladder(8, 8, 20, 9)
 	for i: int in LIMIT_TICKS_10_MIN:
 		_sim.step()
 		for frame: int in 6:  # in frames, so the short ease is caught on its way
@@ -297,7 +267,7 @@ func test_r4_a_notch_is_a_rung() -> void:
 		var expected: int = floori(before) + 1 if down else floori(before)
 		var at: Vector2 = ladder.layout.rung_rect(10).get_center()
 		_enters()
-		_wheel(down, at)
+		_wheel_ladder(down, at)
 		assert_eq(ladder.scroll.first(), expected, "%s: to the next whole rung" % way)
 		_settle()
 		var moved: float = absf(_scroll() - before)
@@ -311,7 +281,7 @@ func test_r4_a_notch_is_a_rung() -> void:
 
 func test_r5_target_is_easy_to_find() -> void:
 	var ladder: StageList = _ladder()
-	_situation(7, 3, 9, 10)
+	_on_ladder(7, 3, 9, 10)
 	await _frames()
 	var arrow_colour: Color = ladder.drawn_colours.get(&"arrow", Color.MAGENTA)
 	var diamond_colour: Color = ladder.drawn_colours.get(&"diamond", Color.MAGENTA)
@@ -345,7 +315,7 @@ func test_r5_target_is_easy_to_find() -> void:
 			)
 
 	# The party on its target: both marks, one inside the other.
-	_situation(9, 3, 9, 9)
+	_on_ladder(9, 3, 9, 9)
 	var outer: Rect2 = ladder.layout.mark_rect(9, &"target")
 	var inner: Rect2 = ladder.layout.mark_rect(9, &"party")
 	assert_true(outer.has_area() and inner.has_area(), "both marks on one rung")
@@ -353,7 +323,7 @@ func test_r5_target_is_easy_to_find() -> void:
 
 	# The arrow back to the party never covers its diamond: the party in the top row...
 	ladder.scroll.follow()
-	_situation(2, 2, 20, 2)
+	_on_ladder(2, 2, 20, 2)
 	ladder.scroll.by(1)
 	_settle()
 	assert_eq(ladder.scroll.first(), 2, "setup: the party's rung at the top")
@@ -366,7 +336,7 @@ func test_r5_target_is_easy_to_find() -> void:
 	)
 	# ... and in the bottom row.
 	ladder.scroll.follow()
-	_situation(14, 14, 20, 14)
+	_on_ladder(14, 14, 20, 14)
 	ladder.scroll.by(-7)
 	_settle()
 	assert_eq(ladder.scroll.first() + StageList.RUNGS - 1, 14, "setup: the party's at the bottom")

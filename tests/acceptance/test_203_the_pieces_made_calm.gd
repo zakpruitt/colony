@@ -362,7 +362,7 @@ func test_r4_a_button_answers_the_mouse() -> void:
 	await _frames()
 	# Quiet frames draw nothing.
 	var drawn: Array[int] = [0]
-	button.draw.connect(func() -> void: drawn[0] += 1)
+	draws_of(button, drawn)
 	for frame: int in 30:
 		await get_tree().process_frame
 	assert_eq(drawn[0], 0, "30 quiet frames: no draw")

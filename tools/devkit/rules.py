@@ -11,7 +11,7 @@ import dataclasses
 import re
 from typing import Callable, Iterable
 
-from .tree import Tree, without_strings
+from .tree import Tree, without_strings, words_in
 
 
 def code(tree: Tree, script: str) -> str:
@@ -24,6 +24,11 @@ def bare_code(tree: Tree, script: str) -> str:
     return without_strings(tree.code(script))
 
 
+def words_shown(tree: Tree, script: str) -> str:
+    """What a script or a resource says to the player."""
+    return words_in(tree.code(script))
+
+
 def whole_text(tree: Tree, script: str) -> str:
     """A script with its comments."""
     return tree.text(script)
@@ -31,12 +36,12 @@ def whole_text(tree: Tree, script: str) -> str:
 
 @dataclasses.dataclass(frozen=True)
 class Rule:
-    """One thing the scripts [under] some folders do not say, but in its [homes]."""
+    """One thing the scripts and the resources [under] some folders do not say, but in its [homes]."""
 
     # The pattern of saying it, or what makes that pattern from the tree. `^` and `$` are a
     # line's ends.
     says: str | Callable[[Tree], str]
-    # Where it holds: every script whose path starts with one of these.
+    # Where it holds: every script and resource whose path starts with one of these.
     under: tuple[str, ...]
     # What a line that says it is told: what it does, and what to do instead. {0} is what the
     # pattern's first group caught.
@@ -49,7 +54,7 @@ class Rule:
         says = self.says if isinstance(self.says, str) else self.says(tree)
         pattern = re.compile(says, re.MULTILINE)
         found: dict[tuple[str, int], str] = {}
-        for script in tree.scripts_under(*self.under):
+        for script in tree.scripts_under(*self.under) + tree.content_under(*self.under):
             if script in self.homes:
                 continue
             text = self.reads(tree, script)
@@ -195,6 +200,29 @@ RULES: dict[str, Rule] = {
         told="connects to the world's sim_event itself; call world.listeners.hear(listener, kinds),"
         " naming the kinds it hears",
     ),
+    # An event heard late, or in a sync that catches up on a stall, starts nothing. The homes clear
+    # what they have running as the world catches up.
+    "a late event": Rule(
+        says=r"\bis_recent\(|\.catching_up\(\)",
+        under=("game/",),
+        homes=(
+            "game/world/world.gd",
+            "game/effects/classes/class_drawer.gd",
+            "game/effects/draught_motes.gd",
+            "game/effects/quest_effects.gd",
+            "game/entities/hero_cloth.gd",
+            "game/entities/hero_life.gd",
+            "game/entities/hero_sparks.gd",
+            "game/entities/monsters/monster_life.gd",
+            "game/ui/frame/milestones.gd",
+            "game/ui/ui_moment.gd",
+            "game/ui/ui_window.gd",
+            "game/ui/windows/shop_window.gd",
+            "game/world/camp_view.gd",
+        ),
+        told="asks for itself whether an event is late; ask World.may_animate(event) to start"
+        " something, and name the script a home of this rule if it clears what is running",
+    ),
     # The game has one pace and no speeds, in its comments too.
     "a game speed": Rule(
         says=r"(?i:(?<![a-z0-9])_?world\.speed\b|\bset_speed\b|\bcycle_speed\b)",
@@ -248,6 +276,28 @@ RULES: dict[str, Rule] = {
         told="writes a time's digits by hand; ask UiFormat.duration(seconds, is_countdown) for"
         " minutes and hours, or UiFormat.clock(seconds) for a countdown of seconds",
     ),
+    # What the party finds to do in a room is a quest, in every word. The home's is the label of a
+    # random fork, which every labyrinth's rooms are drawn from.
+    "a side quest": Rule(
+        says=r"(?i:(?:\b|_)side[ _-]?quest)",
+        under=("game/", "sim/"),
+        homes=("sim/expedition/chamber_rules.gd",),
+        reads=whole_text,
+        told="says side quest; the game calls it a quest",
+    ),
+    # A stage's way on is a doorway at its side: to the player the party goes on and back, by stages.
+    "a way down": Rule(
+        says=r"(?i:\b(deeper|descend\w*|climb\w*|depths?|shafts?)\b)",
+        under=("game/hud/", "game/effects/", "game/world/", "game/ui/", "game/dev/", "data/"),
+        reads=words_shown,
+        told="tells the player {0}; the party goes on and back, by stages",
+    ),
+    # A drawer's lists are made once: a landing builds nothing.
+    "a drawer's list": Rule(
+        says=r"\.resize\(0\)",
+        under=(DRAWERS,),
+        told="empties a list, which gives up its room; keep a count beside it, as LandingBook does",
+    ),
     # The setter sets a colour only on a change. The call may be wrapped over two lines.
     "a label's colour": Rule(
         says=r'add_theme_color_override\(\s*&?"font_color"',
@@ -271,6 +321,25 @@ RULES: dict[str, Rule] = {
         homes=("tests/colony_test.gd",),
         told="reaches into Content's lists, which every later script of the process reads; call"
         " ColonyTest._put_content(kind, id, def) and again with null when the test ends",
+    ),
+    # A number the game came to says nothing of what it should be, and a change meant to move it moves
+    # every copy: on one record, a command takes them all again.
+    "a number off the record": Rule(
+        says=r"(?<![\w.\"])\d{7,}\b|\b[0-9a-f]{32,}\b",
+        under=("tests/",),
+        told="holds a number the game came to; call ColonyTest.assert_as_recorded(what, found) and"
+        " `python tools/dev.py record` takes it (one that a person chose is written 1_000_000)",
+    ),
+    # What is shared has a name of its own, which says what it is for and outlives its file's path.
+    "a base by its path": Rule(
+        says=r'^extends\s+"',
+        under=("tests/",),
+        told="extends a script by its path; give that script a class_name and extend it by that",
+    ),
+    "another test's helper": Rule(
+        says=r"res://tests/(?:unit|acceptance)/",
+        under=("tests/",),
+        told="reaches into a test script; move what the two share to a script under tests/support/",
     ),
     # GUT counts none of these as a failure, so the test would seem to hold something.
     "a test left out": Rule(

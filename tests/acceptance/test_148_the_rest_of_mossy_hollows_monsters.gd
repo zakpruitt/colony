@@ -1,122 +1,23 @@
-extends "res://tests/support/dark_stage_fixture.gd"
+extends ScriptedMonsterFixture
 ## Spec 148: the spider, the goblin and the Slime King brought in as the world sheet draws them,
 ## each moved by a script of its own. Headless Godot draws nothing, so these read the poses, the
 ## textures and what a script records it drew.
 
-const SPEC_SHEETS: String = "res://specs/144-monsters-that-move-by-their-own-script/sheets"
-const MONSTERS: String = "res://assets/sprites/monsters"
 const AREA: StringName = &"mossy_hollow"
-const FRAME: float = 1.0 / 60.0
-const THREE: Array[StringName] = [&"spider", &"goblin", &"slime_king"]
-const SCRIPTED: Array[StringName] = [&"slime", &"cave_bat", &"spider", &"goblin", &"slime_king"]
 
 # --- Helpers -------------------------------------------------------------------
 
 
-func before_each() -> void:
-	super()
-	CharacterSprite._created = 0
-
-
-## What [param moves] draws of [param body] now: the places, with their colours.
-static func _pieces(moves: MonsterMoves, body: MonsterBody) -> Dictionary[Vector2, Color]:
-	moves.recording = true
-	moves.drawn.clear()
-	moves.drawn_at.clear()
-	moves.draw(body, null)
-	var found: Dictionary[Vector2, Color] = {}
-	for i: int in moves.drawn_at.size():
-		found[moves.drawn_at[i]] = moves.drawn[i]
-	return found
-
-
-## [param sheet_id]'s canvas, as drawn: every part's pixels over one another.
-static func _canvas(sheet_id: StringName) -> Image:
-	var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, sheet_id])
+## [param sheet] as drawn: every part's pixels over one another.
+static func _canvas(sheet: PixelSheet) -> Image:
 	var canvas: Image = null
 	for part_name: String in sheet.part_names:
-		var atlas: AtlasTexture = sheet.part(StringName(part_name))
-		var image: Image = SpriteBounds.image_of(atlas.atlas).duplicate() as Image
-		image.convert(Image.FORMAT_RGBA8)
-		var region: Image = image.get_region(Rect2i(atlas.region))
+		var image: Image = Pictures.shown(sheet.part(StringName(part_name)))
 		if canvas == null:
-			canvas = region
+			canvas = image
 		else:
-			canvas.blend_rect(region, Rect2i(Vector2i.ZERO, region.get_size()), Vector2i.ZERO)
+			canvas.blend_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i.ZERO)
 	return canvas
-
-
-## Every colour [param id]'s script draws through an idle and an attack is its area's light,
-## one of its cave colours or `fill`, opaque.
-func _check_colours(id: StringName) -> void:
-	var light: DeepglowTone = Deepglow.of_area(AREA)
-	var allowed: Array[Color] = [light.colour, light.hot, light.dim, Deepglow.colour(&"fill")]
-	for colour: Color in Deepglow.ramp(AREA):
-		allowed.append(colour)
-	var moves: MonsterMoves = MonsterMoves.of(id)
-	moves.recording = true
-	var since: float = INF
-	for step: int in 300:
-		var u: float = 0.0 if step < 100 else 1.2 + (step - 100) * 0.01
-		var posed: MonsterBody = posed_monster(moves, id, step * 0.02, u)
-		since += 0.02
-		posed.struck = since
-		posed.ceiling = 60.0
-		if absf(u - 2.0) < 0.005:
-			since = 0.0
-			posed.struck = 0.0
-			moves.landed(posed)
-		moves.draw(posed, null)
-	assert_gt(moves.drawn.size(), 50, "%s draws pieces" % id)
-	var wrong: int = 0
-	for colour: Color in moves.drawn:
-		if not allowed.has(colour) or colour.a != 1.0:
-			wrong += 1
-	assert_eq(wrong, 0, "%s: every piece in the area's light, its cave or fill, opaque" % id)
-
-
-# --- R1 ------------------------------------------------------------------------
-
-
-func test_r1_the_sheets_are_the_approved_ones() -> void:
-	for id: StringName in THREE:
-		var ours: PackedByteArray = FileAccess.get_file_as_bytes("%s/%s.px" % [MONSTERS, id])
-		var approved: PackedByteArray = FileAccess.get_file_as_bytes("%s/%s.px" % [SPEC_SHEETS, id])
-		assert_gt(approved.size(), 0, "%s: the approved sheet is there" % id)
-		assert_eq(ours, approved, "%s: the sheet is the approved one, byte for byte" % id)
-		var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, id])
-		assert_eq(sheet.palette, PixelSheet.DEEPGLOW, "%s: baked in the Deepglow palette" % id)
-	var king: Image = _canvas(&"slime_king")
-	var lit: int = 0
-	var light: DeepglowTone = Deepglow.of_area(AREA)
-	for y: int in king.get_height():
-		for x: int in king.get_width():
-			var colour: Color = king.get_pixel(x, y)
-			if colour.a == 0.0:
-				continue
-			for each: Color in [light.colour, light.hot]:
-				lit += 1 if colour.is_equal_approx(each) else 0
-	assert_eq(DeepglowList.strays(king), 0, "every pixel of the Slime King is a Deepglow colour")
-	assert_gt(lit, 20, "its crown and coins are in the area's light")
-
-
-# --- R2 ------------------------------------------------------------------------
-
-
-func test_r2_each_has_a_script_and_no_other_changed() -> void:
-	assert_true(MonsterMoves.of(&"spider") is SpiderMoves, "the spider has its script")
-	assert_true(MonsterMoves.of(&"goblin") is GoblinMoves, "the goblin has its script")
-	assert_true(MonsterMoves.of(&"slime_king") is SlimeKingMoves, "the Slime King has its script")
-	for id: StringName in THREE:
-		var sprite: CharacterSprite = autofree(CharacterSprite.for_monster(id))
-		assert_not_null(sprite.monster, "%s moves by it" % id)
-	for id: StringName in Content.monster_ids():
-		var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS, id])
-		var deepglow: bool = sheet != null and sheet.palette == PixelSheet.DEEPGLOW
-		if MonsterMoves.of(id) != null:
-			assert_true(deepglow, "%s has a script and a Deepglow sheet" % id)
-		else:
-			assert_false(deepglow, "%s has no script and no Deepglow sheet" % id)
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -124,7 +25,7 @@ func test_r2_each_has_a_script_and_no_other_changed() -> void:
 
 func test_r3_the_spider() -> void:
 	var spider: CharacterSprite = autofree(CharacterSprite.for_monster(&"spider"))
-	spider.advance(FRAME)
+	spider.advance(STEP)
 	assert_eq(spider.monster.hover(), 16.0, "it hangs 16 up")
 	assert_almost_eq(rig_feet(spider).y, 1.0 - 16.0, 2.01, "its feet 16 over the floor, bobbing")
 	var moves := SpiderMoves.new()
@@ -132,7 +33,7 @@ func test_r3_the_spider() -> void:
 	var t: float = 0.01
 	var idle: MonsterBody = posed_monster(moves, &"spider", t, 0.0)
 	idle.ceiling = 70.0
-	var drawn: Dictionary[Vector2, Color] = _pieces(moves, idle)
+	var drawn: Dictionary[Vector2, Color] = _drawn_now(moves, idle)
 	var back: int = roundi(idle.shift.y) - 32
 	var beads: Array[int] = []
 	for y: int in range(-70, back):
@@ -148,7 +49,7 @@ func test_r3_the_spider() -> void:
 		assert_eq(beads[i] - beads[i - 1], 7, "7 apart")
 	var later: MonsterBody = posed_monster(moves, &"spider", t + 0.05, 0.0)
 	later.ceiling = 70.0
-	var then: Dictionary[Vector2, Color] = _pieces(moves, later)
+	var then: Dictionary[Vector2, Color] = _drawn_now(moves, later)
 	for y: int in beads.slice(0, beads.size() - 1):
 		var lower := Vector2(0, y + 1)
 		assert_true(then.has(lower) and then[lower] == light.colour, "a moment later each is lower")
@@ -165,16 +66,16 @@ func test_r3_the_spider() -> void:
 	assert_eq((blow.figure() * Vector2(0.5, 1.0)).y, 1.0, "at the floor at the blow")
 	var biting: MonsterBody = posed_monster(moves, &"spider", 0.0, 2.1)
 	var fangs: Vector2 = biting.at_pixel(&"body", SpiderMoves.VENOM)
-	var bite: Dictionary[Vector2, Color] = _pieces(moves, biting)
+	var bite: Dictionary[Vector2, Color] = _drawn_now(moves, biting)
 	for under: Vector2 in [fangs + Vector2(0, 1), fangs + Vector2(-2, 1)]:
 		assert_true(bite.has(under) and bite[under] == light.hot, "a hot pixel under the fangs")
 	var bitten: MonsterBody = posed_monster(moves, &"spider", 0.0, 2.3)
-	var after: Dictionary[Vector2, Color] = _pieces(moves, bitten)
+	var after: Dictionary[Vector2, Color] = _drawn_now(moves, bitten)
 	assert_false(after.has(bitten.at_pixel(&"body", SpiderMoves.VENOM) + Vector2(0, 1)), "bit")
 	assert_eq(bitten.frame, 1, "its legs tucked as it climbs back")
 	blow.struck = 0.0
 	moves.landed(blow)
-	var webs: Dictionary[Vector2, Color] = _pieces(moves, blow)
+	var webs: Dictionary[Vector2, Color] = _drawn_now(moves, blow)
 	var feet: Vector2 = blow.shift.round() + Vector2(0, -16)
 	var furthest: float = -INF
 	for at: Vector2 in webs:
@@ -184,14 +85,13 @@ func test_r3_the_spider() -> void:
 		assert_true(webs.has(feet + end), "a line to %s" % end)
 	spider.monster.bits.clear()
 	spider.play_attack(0.8, false)
-	for i: int in roundi(0.8 / FRAME) - 1:
-		spider.advance(FRAME)
+	for i: int in roundi(0.8 / STEP) - 1:
+		spider.advance(STEP)
 	var before: int = spider.monster.bits.count()
 	assert_eq(spider.monster.body.struck, INF, "nothing thrown before the blow")
-	spider.advance(FRAME * 1.5)
+	spider.advance(STEP * 1.5)
 	assert_eq(spider.monster.body.struck, 0.0, "the lines begin at the blow")
 	assert_gte(spider.monster.bits.count(), before + SpiderMoves.MOTES, "and five motes")
-	_check_colours(&"spider")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -222,11 +122,11 @@ func test_r4_the_thread_ends_at_the_ceiling() -> void:
 	var spider: CharacterSprite = CharacterSprite.for_monster(&"spider")
 	_world.cast.add_child(spider)
 	spider.position = Vector2(found.x * TILE + 8.0, WorldPlaces.floor_line(chamber))
-	spider.advance(FRAME)
+	spider.advance(STEP)
 	var body: MonsterBody = spider.monster.body
 	var origin: float = spider.position.y + World.FEET_LIFT.y
 	assert_eq(body.ceiling, origin - found.y * TILE, "the ceiling is the shape's over its column")
-	var drawn: Dictionary[Vector2, Color] = _pieces(spider.monster.moves, body)
+	var drawn: Dictionary[Vector2, Color] = _drawn_now(spider.monster.moves, body)
 	var top: float = INF
 	for at: Vector2 in drawn:
 		if at.x == 0.0:
@@ -235,7 +135,7 @@ func test_r4_the_thread_ends_at_the_ceiling() -> void:
 	var moves := SpiderMoves.new()
 	var high: MonsterBody = posed_monster(moves, &"spider", 0.3, 0.0)
 	high.ceiling = 300.0
-	var long: Dictionary[Vector2, Color] = _pieces(moves, high)
+	var long: Dictionary[Vector2, Color] = _drawn_now(moves, high)
 	var back: int = roundi(high.shift.y) - 32
 	var length: int = 0
 	var light: DeepglowTone = Deepglow.of_area(AREA)
@@ -272,7 +172,7 @@ func test_r5_the_goblin() -> void:
 	assert_ne(
 		posed_monster(moves, &"goblin", 0.5, 0.0).turns[&"arm"], low.turns[&"arm"], "its arm sways"
 	)
-	var dripping: Dictionary[Vector2, Color] = _pieces(moves, low)
+	var dripping: Dictionary[Vector2, Color] = _drawn_now(moves, low)
 	var tip: Vector2 = low.at_pixel(&"arm", GoblinMoves.BLADE_TIP)
 	assert_true(dripping.has(tip), "a drip begins at the blade")
 	var wound: MonsterBody = posed_monster(moves, &"goblin", 0.0, 1.87)
@@ -288,7 +188,7 @@ func test_r5_the_goblin() -> void:
 	assert_gt(blow.lean, 0.0, "leaning in")
 	blow.struck = 0.0
 	moves.landed(blow)
-	var struck: Dictionary[Vector2, Color] = _pieces(moves, blow)
+	var struck: Dictionary[Vector2, Color] = _drawn_now(moves, blow)
 	var from: Vector2 = blow.shift.round()
 	assert_true(struck.has(from + GoblinMoves.STREAK_FROM), "a streak from the blade's place")
 	assert_true(struck.has(from + GoblinMoves.STREAK_TO), "to 20 forward")
@@ -297,18 +197,17 @@ func test_r5_the_goblin() -> void:
 	blow.t += 0.1
 	blow.struck += 0.1
 	var arc: int = 0
-	for at: Vector2 in _pieces(moves, blow):
+	for at: Vector2 in _drawn_now(moves, blow):
 		arc += 1 if at.y - from.y > -7.0 and at.x - from.x > 24.0 else 0
 	assert_gt(arc, 2, "an arc flies forward")
 	var goblin: CharacterSprite = autofree(CharacterSprite.for_monster(&"goblin"))
-	goblin.advance(FRAME)
+	goblin.advance(STEP)
 	goblin.play_attack(0.55, false)
-	for i: int in roundi(0.55 / FRAME) - 1:
-		goblin.advance(FRAME)
+	for i: int in roundi(0.55 / STEP) - 1:
+		goblin.advance(STEP)
 	var before: int = goblin.monster.bits.count()
-	goblin.advance(FRAME * 1.5)
+	goblin.advance(STEP * 1.5)
 	assert_gte(goblin.monster.bits.count(), before + GoblinMoves.MOTES, "six motes at the blow")
-	_check_colours(&"goblin")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -326,13 +225,13 @@ func test_r6_the_slime_king() -> void:
 	for bob: float in [-1.0, 0.0, 1.0]:
 		assert_true(bobs.has(bob), "the crown bobs, 1.5 pixels either way, rounded: %d" % bob)
 	assert_true(rocks.has(1.0) and rocks.has(-1.0), "and rocks both ways")
-	var canvas: Image = _canvas(&"slime_king")
-	var sheet: PixelSheet = PixelSheet.load_sheet("%s/slime_king.png" % MONSTERS)
+	var sheet: PixelSheet = MonsterMoves.sheet_of(&"slime_king")
+	var canvas: Image = _canvas(sheet)
 	var light: DeepglowTone = Deepglow.of_area(AREA)
 	for n: int in 6:
 		var t: float = n * PI / 3.4  # the breath at rest, the figure unsquashed
 		var body: MonsterBody = posed_monster(moves, &"slime_king", t, 0.0)
-		var drawn: Dictionary[Vector2, Color] = _pieces(moves, body)
+		var drawn: Dictionary[Vector2, Color] = _drawn_now(moves, body)
 		var dim: int = 0
 		for at: Vector2 in drawn:
 			var pixel := Vector2i(at) + sheet.pivot
@@ -365,7 +264,7 @@ func test_r6_the_slime_king() -> void:
 	assert_almost_eq(blow.shift.y, 0.0, 0.01, "down at the blow")
 	assert_almost_eq(blow.shift.x, 5.0, 0.01, "5 forward")
 	blow.t += 0.15
-	var without: Dictionary[Vector2, Color] = _pieces(moves, blow)
+	var without: Dictionary[Vector2, Color] = _drawn_now(moves, blow)
 	blow.t -= 0.15
 	blow.struck = 0.0
 	moves.landed(blow)
@@ -373,94 +272,16 @@ func test_r6_the_slime_king() -> void:
 	blow.struck += 0.15
 	var behind: bool = false
 	var ahead: bool = false
-	for at: Vector2 in _pieces(moves, blow):
+	for at: Vector2 in _drawn_now(moves, blow):
 		if at.y == 0.0 and not without.has(at):
 			behind = behind or at.x < blow.shift.x - 12.0
 			ahead = ahead or at.x > blow.shift.x + 12.0
 	assert_true(behind and ahead, "a wave along the floor both ways")
 	var king: CharacterSprite = autofree(CharacterSprite.for_monster(&"slime_king"))
-	king.advance(FRAME)
+	king.advance(STEP)
 	king.play_attack(0.7, false)
-	for i: int in roundi(0.7 / FRAME) - 1:
-		king.advance(FRAME)
+	for i: int in roundi(0.7 / STEP) - 1:
+		king.advance(STEP)
 	king.monster.bits.clear()
-	king.advance(FRAME * 1.5)
+	king.advance(STEP * 1.5)
 	assert_gte(king.monster.bits.count(), SlimeKingMoves.SPLASH, "twelve goo at the blow")
-	_check_colours(&"slime_king")
-
-
-# --- R7 ------------------------------------------------------------------------
-
-
-func test_r7_as_every_scripted_monster() -> void:
-	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1))
-	_play_frame(false)
-	var hero: Vector2 = _world.character(_sim.party.heroes[0].id).position
-	for id: StringName in THREE:
-		var sprite: CharacterSprite = CharacterSprite.for_monster(id)
-		_world.cast.add_child(sprite)
-		sprite.position = hero
-		sprite.advance(FRAME)
-		var material: ShaderMaterial = rig_of(sprite).material as ShaderMaterial
-		sprite.play_hit()
-		sprite.advance(0.02)
-		var flash: float = material.get_shader_parameter("flash")
-		assert_eq(flash, 1.0, "%s: a hit flashes it" % id)
-		advance_for(sprite, 0.4)
-		sprite.monster.body.shed(MonsterMoves.Bit.MOTE, Vector2.ZERO, Vector2.ZERO, 5.0)
-		assert_gt(sprite.monster.bits.count(), 0, "%s sheds while all is well" % id)
-		_world._catching_up = true
-		sprite.advance(FRAME)
-		assert_eq(sprite.monster.bits.count(), 0, "%s: a stall clears its bits" % id)
-		_world._catching_up = false
-		var moves: MonsterMoves = sprite.monster.moves
-		sprite.play_attack(moves.lead(), false)
-		advance_for(sprite, moves.lead() / 2.0)
-		sprite.cancel_attack()
-		advance_for(sprite, 1.0)
-		assert_eq(sprite.monster.body.struck, INF, "%s: a cancelled wind-up lands nothing" % id)
-		sprite.visible = false
-		var asked: int = sprite.monster.poses
-		advance_for(sprite, 0.2)
-		assert_eq(sprite.monster.poses, asked, "%s: unseen, its script is not run" % id)
-		assert_false(sprite.monster.is_visible_in_tree(), "%s: and nothing of it shows" % id)
-		sprite.visible = true
-		watch_signals(sprite)
-		var standing: float = rig_of(sprite).rotation
-		sprite.play_death()
-		advance_for(sprite, CharacterSprite.DEATH_TIME * 0.95)
-		assert_lt(rig_of(sprite).rotation, standing - 0.1, "%s: death topples it" % id)
-		assert_eq(sprite.monster.poses, asked, "%s: and stops its script" % id)
-		advance_for(sprite, CharacterSprite.DEATH_TIME * 0.1)
-		assert_signal_emitted(sprite, "died", "%s: a death plays out" % id)
-		sprite.queue_free()
-	var spider: CharacterSprite = autofree(CharacterSprite.for_monster(&"spider"))
-	var goblin: CharacterSprite = autofree(CharacterSprite.for_monster(&"goblin"))
-	for share: float in [CombatEffects.NUMBER_HEIGHT, CombatEffects.IMPACT_HEIGHT, 0.4]:
-		var on_spider: float = SpriteBounds.height_on(spider, share)
-		var on_goblin: float = SpriteBounds.height_on(goblin, share)
-		var tall_spider: float = SpriteBounds.canvas_height(spider) * share
-		var tall_goblin: float = SpriteBounds.canvas_height(goblin) * share
-		assert_eq(on_goblin, tall_goblin, "on a goblin where it was")
-		assert_eq(on_spider - tall_spider, on_goblin - tall_goblin + 16.0, "on a spider 16 higher")
-	# R3a: the rig, not each script, keeps a dead monster's pieces (a thread, a strand, a bubble)
-	# from being drawn or shed while it topples. Headless Godot still draws, so a frame shows it.
-	for id: StringName in SCRIPTED:
-		var sprite: CharacterSprite = CharacterSprite.for_monster(id)
-		_world.cast.add_child(sprite)
-		sprite.position = hero
-		var moves: MonsterMoves = sprite.monster.moves
-		moves.recording = true
-		moves.drawn.clear()
-		await wait_process_frames(3)
-		assert_gt(moves.drawn.size(), 0, "%s: its script draws while it lives" % id)
-		sprite.play_death()
-		await wait_process_frames(1)
-		moves.drawn.clear()
-		await wait_process_frames(3)
-		assert_eq(moves.drawn.size(), 0, "%s: dead, its script draws nothing as it topples" % id)
-		var had: int = sprite.monster.bits.count()
-		sprite.monster.body.shed(MonsterMoves.Bit.MOTE, Vector2.ZERO, Vector2.ZERO, 5.0)
-		assert_eq(sprite.monster.bits.count(), had, "%s: nor sheds" % id)
-		moves.recording = false
-		sprite.queue_free()

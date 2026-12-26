@@ -381,8 +381,7 @@ func test_r4_choices_without_the_hint() -> void:
 	)
 	assert_eq(at_comma, "2 ghouls...", "no comma before the dots")
 	# The hint is in no label, and lives in the tabs' tooltips.
-	var labels: Array[Label] = []
-	_collect_labels(tally, labels)
+	var labels: Array[Label] = _labels_in(tally)
 	for label: Label in labels:
 		assert_false(label.text.contains("Q E"), "no label holds the hint: '%s'" % label.text)
 	var keys: String = "%s change tab." % KeyBook.label(&"tabs")
@@ -451,6 +450,15 @@ func test_r5_a_heros_row() -> void:
 		assert_eq(tally.bars[i].fill, tint, "%s: the line in its class's colour" % what)
 		assert_eq(tally.bars[i].custom_minimum_size.y, 5.0, "%s: 5 pixels tall" % what)
 		assert_false(tally.bars[i].thin, "%s: a bar with a bright leading edge" % what)
+
+	# A row opened says what its hero did it with, in lines of that hero's colour.
+	tally.open_hero(heroes[1].id)
+	tally.advance(0.0)
+	assert_false(tally.ability_lines.is_empty(), "what the second hero hit with")
+	for line: Control in tally.ability_lines:
+		for bar: UiBar in line.find_children("*", "UiBar", true, false):
+			assert_eq(bar.fill, ClassTint.of(heroes[1]), "its line in its class's colour")
+	tally.open_hero(-1)
 
 	assert_eq(tally.value_labels[1].text, "200", "setup: 200")
 	assert_eq(_colour(tally.value_labels[1]), _ui_colour(&"bone"), "a number not 0 is bone")
@@ -530,8 +538,7 @@ func test_r6_both_rooms() -> void:
 			var seen: Rect2 = whole
 			if scrolling:
 				seen = (scrolls[0] as Control).get_global_rect()
-			var labels: Array[Label] = []
-			_labels(window.content, labels)
+			var labels: Array[Label] = _shown_labels(window.content)
 			for label: Label in labels:
 				if label.text.is_empty():
 					continue

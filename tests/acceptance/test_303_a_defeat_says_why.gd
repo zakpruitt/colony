@@ -12,12 +12,6 @@ const SAFE: int = 4
 const RICH: int = 1_000_000
 ## Health for a monster no hero can move by a thousandth in a tick.
 const VAST: int = 100_000_000
-## The state hash of each of R1's two runs as the wipe is told and 600 ticks on, recorded before the
-## wipe carried anything.
-## The last two re-recorded by spec 298, whose guardians have a move of their own.
-## All but the third again by spec 308, whose Spider has a trick.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const HASHES: Array[int] = [343812085, 25277639, 3953099411, 791497436]
 
 const TIMED_KING: String = "Ran out of time against the Slime King on Mossy Hollow 5"
 const BEATEN_KING: String = "Beaten by the Slime King on Mossy Hollow 5"
@@ -174,27 +168,6 @@ func test_r1_the_simulation_says_which() -> void:
 	wipe = _wipe_of(run_ticks(sim, 1))
 	assert_false(wipe.flag, "no fight")
 	assert_eq(wipe.amount, 0)
-
-	# Runs that lose to the limit, to ordinary monsters and to a guardian, are what they were.
-	var hashes: Array[int] = []
-	for guarded: bool in [false, true]:
-		sim = Simulation.new(SEED)
-		_sim = sim
-		if guarded:
-			before_guardian(sim, KING_STAGE, 0.0, true, true)
-		else:
-			_hunting_on(DEEP, SAFE)
-		step_until(sim, func() -> bool: return sim.expedition.battle != null, LIMIT_TICKS_90_S)
-		for monster: Combatant in sim.expedition.battle.monsters:
-			monster.max_health = RICH
-			monster.health = RICH
-			monster.damage = 0
-		step_until(sim, _down.bind(sim), _limit() + 5)
-		assert_eq(sim.expedition.wariness.left > 0, guarded, "setup: wary, with a share")
-		hashes.append(sim.state_hash())
-		run_ticks(sim, 600)
-		hashes.append(sim.state_hash())
-	assert_eq(hashes, HASHES, "the state as before")
 
 
 # --- R2 ------------------------------------------------------------------------

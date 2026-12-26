@@ -1,15 +1,13 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/251-the-living-camp/spec.md, one per requirement.
 ##
 ## Each runs the main scene with its processing off, laid out for a chosen room, recruits the
 ## heroes it wants onto the bench through the roster, opens the Camp and plays it a frame at a
-## time (helpers in MainFixture).
+## time (helpers in MainFixture). That it changes nothing counted (R1) is
+## test_380_a_game_watched's.
 
 const FOUR: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"]
 const RICH: int = 10_000_000
-## An hour of play, in frames of many ticks each.
-const HOUR_FRAMES: int = 60
-const HOUR_TICKS: int = 36_000
 const FIRE_SHEET: StringName = &"res://assets/sprites/ambience/campfire.png"
 const TENT_SHEET: StringName = &"res://assets/sprites/props/camp.png"
 const BED_SHEET: StringName = &"res://assets/sprites/ambience/bedroll.png"
@@ -17,28 +15,10 @@ const BED_SHEET: StringName = &"res://assets/sprites/ambience/bedroll.png"
 # --- Helpers -------------------------------------------------------------------
 
 
-## Recruits the heroes of [param classes] onto [param main]'s bench, in order, each through the
-## roster as the game does; the gold and resources it took are given back as they were.
-func _seat_bench(main: Main, classes: Array[StringName]) -> void:
-	var sim: Simulation = main.simulation
-	var gold: int = sim.party.gold
-	for class_id: StringName in classes:
-		sim.party.artifacts.append(class_id)
-		var def: HeroClassDef = Content.hero_class(class_id)
-		sim.party.gold = def.recruit_gold
-		if def.recruit_resource != &"":
-			sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)
-		sim.roster.recruit(class_id)
-		sim.step()
-	sim.drain_events()
-	sim.party.gold = gold
-	assert_eq(sim.party.bench.size(), classes.size(), "setup: the bench recruited")
-
-
 ## The main scene in [param room], [param classes] on its bench, the Camp open and drawn.
 func _camp_open(room: Vector2i, classes: Array[StringName] = []) -> Main:
 	var main: Main = _main(room)
-	_seat_bench(main, classes)
+	bring_to_camp(main.simulation, classes)
 	main.ui.windows.open_window(ShopWindow.ID)
 	_frame(main, 0)
 	await _frames()
@@ -70,25 +50,6 @@ func _still_frames(main: Main, count: int) -> void:
 	for i: int in count:
 		_frame(main, 0)
 		await get_tree().process_frame
-
-
-# --- R1 ------------------------------------------------------------------------
-
-
-func test_r1_nothing_counted_changes() -> void:
-	var hashes: Array[int] = []
-	for camp_open: bool in [true, false]:
-		var main: Main = _main(ROOM_SMALL)
-		_seat_bench(main, [&"ranger", &"bard"])
-		if camp_open:
-			main.ui.windows.open_window(ShopWindow.ID)
-		for i: int in HOUR_FRAMES:
-			_frame(main, HOUR_TICKS / HOUR_FRAMES)
-		assert_eq(main.hud.shop.is_open(), camp_open, "setup: the Camp open is %s" % camp_open)
-		assert_eq(main.simulation.tick, HOUR_TICKS + 2, "setup: an hour played")
-		hashes.append(main.simulation.state_hash())
-		main.free()
-	assert_eq(hashes[0], hashes[1], "an hour with the Camp open counts what an hour without does")
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -221,8 +182,7 @@ func test_r2_the_big_window() -> void:
 
 ## No label of [param window] cut, outside it, or over another.
 func _check_words(window: UiWindow, what: String) -> void:
-	var labels: Array[Label] = []
-	_labels(window.content, labels)
+	var labels: Array[Label] = _shown_labels(window.content)
 	var inside: Rect2 = window.get_global_rect()
 	for label: Label in labels:
 		var at: Rect2 = label.get_global_rect()
@@ -375,7 +335,7 @@ func test_r3_a_camp_under_an_open_sky() -> void:
 func test_r4_the_bench_at_the_fire() -> void:
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
-	_seat_bench(main, [&"ranger", &"bard", &"tinker"])
+	bring_to_camp(main.simulation, [&"ranger", &"bard", &"tinker"])
 	var colourway: StringName = _fitting(CosmeticDef.Kind.COLOURWAY, &"ranger")
 	var hat: StringName = _fitting(CosmeticDef.Kind.HAT, &"bard")
 	assert_ne(colourway, &"", "setup: a colourway for the ranger")

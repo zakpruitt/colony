@@ -77,9 +77,7 @@ const MARK_SCALE: float = 2.0
 const CLICK_TIP: String = "Click for details"
 ## No statuses, shown while no fighter bears one.
 const NO_STATUSES: Array[ShownStatus] = []
-## The experience line's colour on the frame, and the bone of the hero window's experience bar.
 const XP_LINE_COLOUR: StringName = UiColours.SOFT
-const XP_COLOUR: StringName = UiColours.BONE
 ## What a hero at the cap says in place of its XP numbers: at the start of its frame's tooltip,
 ## and in its window ([method HeroReadout.xp_words]).
 const LAST_LEVEL_WORDS: String = "Level %d, the last" % Hero.LEVEL_CAP

@@ -11,7 +11,7 @@ from . import shell
 from .tree import Tree, comments
 
 # Comment text that names a spec or a requirement, or tells history.
-HISTORY = r"(?i:\bspec \d|\bsince spec|\bthe old\b|\bas it was\b|\bas it did before\b)|\bR\d+\b"
+HISTORY = r"(?i:\bspecs? \d|\bsince spec|\bthe old\b|\bas it was\b|\bas it did before\b)|\bR\d+\b"
 # game/ is held to more: a comment pointing at "the spec" tells a reader no more than its number.
 GAME_HISTORY = HISTORY + r"|(?i:\bspecs?\b)"
 

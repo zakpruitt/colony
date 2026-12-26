@@ -1,11 +1,9 @@
-extends "res://tests/support/cave_fixture.gd"
+extends CaveFixture
 ## Acceptance tests for specs/166-the-caves-things-in-deepglow/spec.md, one per requirement with
 ## a test: the ambience sheets redrawn as Deepglow sheets, shown in each area's colours, and
 ## every light and mote of the caves coloured from Deepglow. The sheets are read as text, so a
 ## colour is checked by its name.
 
-## The quest props' test, whose readers of a `.px` source are used here as they are.
-const QUEST_PROPS_TEST := preload("res://tests/acceptance/test_164_quest_props_in_deepglow.gd")
 const DIR: String = "res://assets/sprites/ambience"
 const HOME: StringName = &"mossy_hollow"
 ## Every sheet, its canvas and its parts, as they are on `dev` before this spec.
@@ -189,18 +187,14 @@ const SEEDS: int = 8
 # --- Helpers -------------------------------------------------------------------
 
 
-static func _px(sheet: String) -> Dictionary:
-	return QUEST_PROPS_TEST._read_px("%s/%s.px" % [DIR, sheet])
-
-
-static func _named(px: Dictionary, part: String) -> Dictionary[Vector2i, String]:
-	return QUEST_PROPS_TEST._named_pixels(px, part)
+static func _px(sheet: String) -> PxSource:
+	return PxSource.new("%s/%s.px" % [DIR, sheet])
 
 
 ## The colour names of [param part] of [param px], each once.
-static func _names(px: Dictionary, part: String) -> Array[String]:
+static func _names(px: PxSource, part: String) -> Array[String]:
 	var found: Array[String] = []
-	var pixels: Dictionary[Vector2i, String] = _named(px, part)
+	var pixels: Dictionary[Vector2i, String] = px.pixels(part)
 	for at: Vector2i in pixels:
 		if not found.has(pixels[at]):
 			found.append(pixels[at])
@@ -293,17 +287,16 @@ func test_r1_every_sheet_is_deepglow_with_the_same_parts() -> void:
 	listed.sort()
 	assert_eq(files, listed, "the 25 sheets, and no other")
 	for sheet: String in SHEETS:
-		var px: Dictionary = _px(sheet)
-		var palette: String = px["palette"]
-		assert_eq(palette, PixelSheet.DEEPGLOW, "%s: a Deepglow source" % sheet)
+		var px: PxSource = _px(sheet)
+		assert_eq(px.palette, PixelSheet.DEEPGLOW, "%s: a Deepglow source" % sheet)
 		var baked: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [DIR, sheet])
 		assert_eq(baked.palette, PixelSheet.DEEPGLOW, "%s: baked from it" % sheet)
 		var wanted: Array = SHEETS[sheet]
 		var canvas: Vector2i = wanted[0]
 		var parts: Array = wanted[1]
 		assert_eq(baked.size, canvas, "%s: its canvas" % sheet)
-		assert_eq(Array(px["order"] as PackedStringArray), parts, "%s: its parts" % sheet)
-		for part: String in px["order"]:
+		assert_eq(Array(px.parts), parts, "%s: its parts" % sheet)
+		for part: String in px.parts:
 			var what: String = "%s %s" % [sheet, part]
 			var allowed: Array[String] = ["fill", "mid"]
 			var own: StringName = _area_of(sheet, part)
@@ -332,7 +325,7 @@ func test_r1_every_sheet_is_deepglow_with_the_same_parts() -> void:
 
 
 func test_r4_fire() -> void:
-	var torch: Dictionary = _px("torch")
+	var torch: PxSource = _px("torch")
 	for frame: int in 4:
 		for flame: Array in [["flame_%d" % frame, HOME], ["teal_%d" % frame, EMBER]]:
 			var part: String = flame[0]
@@ -345,11 +338,11 @@ func test_r4_fire() -> void:
 			assert_has(names, String(area) + "_light", "torch %s: a body of light" % part)
 			assert_has(names, String(area) + "_light_hot", "torch %s: a hot core" % part)
 			var white: int = 0
-			var pixels: Dictionary[Vector2i, String] = _named(torch, part)
+			var pixels: Dictionary[Vector2i, String] = torch.pixels(part)
 			for at: Vector2i in pixels:
 				white += 1 if pixels[at] == "white" else 0
 			assert_eq(white, 1, "torch %s: a pixel of white at its heart" % part)
-	var campfire: Dictionary = _px("campfire")
+	var campfire: PxSource = _px("campfire")
 	for frame: int in 4:
 		var part: String = "flame_%d" % frame
 		var names: Array[String] = _names(campfire, part)
@@ -402,9 +395,9 @@ func test_r4_fire() -> void:
 
 func test_r5_gold_and_glow() -> void:
 	for sheet: String in SHEETS:
-		var px: Dictionary = _px(sheet)
+		var px: PxSource = _px(sheet)
 		var gold: int = 0
-		for part: String in px["order"]:
+		for part: String in px.parts:
 			for colour: String in _names(px, part):
 				gold += 1 if colour.begins_with("gold") else 0
 		if GOLDEN.has(sheet):
@@ -450,9 +443,9 @@ func test_r5_gold_and_glow() -> void:
 
 
 func test_r6_eyes_in_the_dark() -> void:
-	var eyes: Dictionary = _px("eyes")
+	var eyes: PxSource = _px("eyes")
 	for part: String in ["small", "large"]:
-		var pixels: Dictionary[Vector2i, String] = _named(eyes, part)
+		var pixels: Dictionary[Vector2i, String] = eyes.pixels(part)
 		assert_eq(pixels.size(), 4, "%s: two pixels each" % part)
 		for at: Vector2i in pixels:
 			assert_eq(pixels[at], "mossy_hollow_light_hot", "%s: Mossy Hollow's hot light" % part)
@@ -479,14 +472,3 @@ func test_r6_eyes_in_the_dark() -> void:
 	world.labyrinth_view.area = HOME
 	world.eyes.watch({} as Dictionary[int, bool], 0.0)
 	assert_null(world.eyes.material, "back home, no swap again")
-
-
-# --- R7 ------------------------------------------------------------------------
-
-
-func test_r7_no_master_palette_in_the_caves() -> void:
-	var sources: Dictionary[String, String] = {}
-	scripts_in("res://game/ambience", sources)
-	assert_gt(sources.size(), 10, "the ambience's scripts read")
-	for path: String in sources:
-		assert_eq(sources[path].find("Palette.color("), -1, "%s: asks no Palette" % path)

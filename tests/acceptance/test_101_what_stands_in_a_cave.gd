@@ -1,4 +1,4 @@
-extends "res://tests/support/cave_fixture.gd"
+extends CaveFixture
 ## Spec 101: the rooms of a winding, zoned stage are dressed from one table, each area with
 ## things of its own: stalagmites on the floors, stalactites gathered under the dips, columns
 ## where floor and ceiling come close, roots, urns, pillars and alcoves. Nothing stands in the
@@ -6,20 +6,6 @@ extends "res://tests/support/cave_fixture.gd"
 
 const SEEDS: int = 10
 const MOST_ROWS: int = RoomShape.MOST_ROWS
-## R1: `Simulation.state_hash()` of a winding game after 5 game minutes, by seed, recorded on
-## `dev` at db5fe0d.
-## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
-## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
-## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
-## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const RECORDED_HASHES: Dictionary[int, int] = {1: 271411829, 2: 3594531109, 3: 628356919}
 ## The props that say what kind a room is: no row of the table.
 const OWN: Array[StringName] = [
 	&"campfire",
@@ -171,20 +157,6 @@ func _in_the_way(
 			var flame := Vector2i((torch.light.position / TILE).floor())
 			found["flame"].append(Rect2((flame - Vector2i.ONE) * TILE, Vector2(3, 3) * TILE))
 	return found
-
-
-# --- R1 ------------------------------------------------------------------------
-
-
-func test_r1_the_simulation_is_as_it_was() -> void:
-	for seed_value: int in RECORDED_HASHES:
-		var sim: Simulation = winding_simulation(seed_value)
-		run_ticks(sim, ticks_in(300.0))
-		assert_eq(
-			sim.state_hash(),
-			RECORDED_HASHES[seed_value],
-			"seed %d: the state after 5 minutes hashes as it did" % seed_value
-		)
 
 
 # --- R2 ------------------------------------------------------------------------

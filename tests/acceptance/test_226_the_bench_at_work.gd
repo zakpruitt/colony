@@ -14,49 +14,11 @@ const BLADES: StringName = &"sharp_blades"
 const LORE_RANK: int = 5
 const DRILL_RANKS: Array[int] = [0, 3, 5]
 const HOUR: float = 3600.0
-## A fresh game's state hash on seed [constant SEED], and after two minutes of play, measured
-## with dev.py sim on the code before the three upgrades.
-const FRESH_HASH: int = 908131921
-## Re-recorded by spec 227, whose kills by area are in the hash once there is one.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const PLAYED_HASH: int = 4255942883
 
 ## Deleted with its backup after each test and after the last one (ColonyTest).
 var _path: String = save_path()
 
 # --- Helpers -------------------------------------------------------------------
-
-
-## Puts [param count] heroes on [param sim]'s bench at level 1, full, of the classes not going
-## down, in class order, their artifacts found; returns them.
-static func _bench(sim: Simulation, count: int) -> Array[Hero]:
-	var made: Array[Hero] = []
-	var newest: int = 0
-	for hero: Hero in sim.party.roster():
-		newest = maxi(newest, hero.id)
-	for class_id: StringName in Content.hero_class_ids():
-		if made.size() >= count:
-			break
-		if sim.party.has_class(class_id):
-			continue
-		newest += 1
-		var hero := Hero.new(newest, Content.hero_class(class_id))
-		hero.upgrades = sim.upgrades
-		hero.health = hero.max_health()
-		sim.party.bench.append(hero)
-		if not sim.party.artifacts.has(class_id):
-			sim.party.artifacts.append(class_id)
-		made.append(hero)
-	return made
-
-
-## The first event of [param kind] in [param events], or null.
-static func _first_of(events: Array[SimEvent], kind: SimEvent.Kind) -> SimEvent:
-	for event: SimEvent in events:
-		if event.kind == kind:
-			return event
-	return null
 
 
 ## The amounts of XP given to hero [param hero_id] in [param events] from the first event of
@@ -79,19 +41,6 @@ static func _first_xp_from(events: Array[SimEvent], kind: SimEvent.Kind) -> int:
 		if seen and event.kind == SimEvent.Kind.XP_GAINED:
 			return event.amount
 	return -1
-
-
-## The events of [param sim] stepped until one of [param kind] is among them, at most
-## [param limit] ticks.
-func _until_kind(sim: Simulation, kind: SimEvent.Kind, limit: int) -> Array[SimEvent]:
-	var events: Array[SimEvent] = []
-	for i: int in limit:
-		sim.step()
-		events.append_array(sim.drain_events())
-		if _first_of(events, kind) != null:
-			return events
-	fail_test("no %s within %d ticks" % [SimEvent.Kind.keys()[kind], limit])
-	return events
 
 
 ## Checks what [param events] gave [param benched] from the first event of [param kind] on, the
@@ -140,7 +89,7 @@ func _check_cache_pay(sim: Simulation, events: Array[SimEvent], given: int, rank
 static func _drilled(sim: Simulation, rank: int) -> Array[Hero]:
 	sim.upgrades.set_rank(LORE, LORE_RANK)
 	sim.upgrades.set_rank(DRILL, rank)
-	var benched: Array[Hero] = _bench(sim, 2)
+	var benched: Array[Hero] = bench_others(sim, 2)
 	benched[1].level = Hero.LEVEL_CAP
 	benched[1].xp = Hero.xp_for_level(Hero.LEVEL_CAP)
 	return benched
@@ -218,8 +167,8 @@ func test_r2_drill_yard() -> void:
 	for rank: int in DRILL_RANKS:
 		var sim := Simulation.new(SEED)
 		var benched: Array[Hero] = _drilled(sim, rank)
-		var events: Array[SimEvent] = _until_kind(sim, SimEvent.Kind.XP_GAINED, ticks_in(120.0))
-		var given: int = _first_of(events, SimEvent.Kind.XP_GAINED).amount
+		var events: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.XP_GAINED, ticks_in(120.0))
+		var given: int = _of_kind(events, SimEvent.Kind.XP_GAINED)[0].amount
 		assert_ne(roundi(given * 0.27), roundi(given * 0.45), "(the kill's XP is large enough)")
 		_check_bench(events, SimEvent.Kind.XP_GAINED, benched, given, rank, "a kill's")
 	# A quest's.
@@ -228,8 +177,8 @@ func test_r2_drill_yard() -> void:
 		if sim == null:
 			return
 		var benched: Array[Hero] = _drilled(sim, rank)
-		var events: Array[SimEvent] = _until_kind(sim, SimEvent.Kind.QUEST_DONE, ticks_in(120.0))
-		var given: int = _first_of(events, SimEvent.Kind.QUEST_DONE).amount
+		var events: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.QUEST_DONE, ticks_in(120.0))
+		var given: int = _of_kind(events, SimEvent.Kind.QUEST_DONE)[0].amount
 		_check_bench(events, SimEvent.Kind.QUEST_DONE, benched, given, rank, "a quest's")
 	# A cache's.
 	var found: Vector2i = _find(1, false)
@@ -238,21 +187,23 @@ func test_r2_drill_yard() -> void:
 		raise_party(sim, QUEST_LEVEL)
 		_stand_before(sim, 1, found.y, 1)
 		var benched: Array[Hero] = _drilled(sim, rank)
-		var events: Array[SimEvent] = _until_kind(sim, SimEvent.Kind.CACHE_OPENED, ticks_in(240.0))
+		var events: Array[SimEvent] = run_until_told(
+			sim, SimEvent.Kind.CACHE_OPENED, ticks_in(240.0)
+		)
 		var given: int = _first_xp_from(events, SimEvent.Kind.CACHE_OPENED)
 		_check_bench(events, SimEvent.Kind.CACHE_OPENED, benched, given, rank, "a cache's")
 		_check_cache_pay(sim, events, given, rank)
 	# A level gained on the bench pays as any: its events, its talent point.
 	var learner := Simulation.new(SEED)
 	learner.upgrades.set_rank(DRILL, 5)
-	var hero: Hero = _bench(learner, 1)[0]
+	var hero: Hero = bench_others(learner, 1)[0]
 	var paying: int = 2
 	while not TalentRules.level_pays(paying) or hero.def().microskill_levels.has(paying):
 		paying += 1
 	hero.level = paying - 1
 	hero.xp = Hero.xp_for_level(paying) - 1
 	var points: int = hero.talent_points()
-	var learned: Array[SimEvent] = _until_kind(learner, SimEvent.Kind.XP_GAINED, ticks_in(120.0))
+	var learned: Array[SimEvent] = run_until_told(learner, SimEvent.Kind.XP_GAINED, ticks_in(120.0))
 	var told: Array[String] = []
 	var kinds: Array[SimEvent.Kind] = [
 		SimEvent.Kind.XP_GAINED,
@@ -289,7 +240,7 @@ func test_r3_foragers() -> void:
 	for benched: int in [0, 1, 4]:
 		for rank: int in [0, 5, 10]:
 			var sim := Simulation.new(SEED)
-			_bench(sim, benched)
+			bench_others(sim, benched)
 			sim.upgrades.set_rank(FORAGERS, rank)
 			var resource: StringName = Content.area(sim.expedition.place).resource
 			var percent: int = rank * 2 * benched
@@ -311,7 +262,7 @@ func test_r3_foragers() -> void:
 	# The kept fraction is saved and loaded: four drops of 2.2 are 8 with 0.8 kept, so a fifth
 	# makes 11, where 0.8 lost would make 10.
 	var saving := Simulation.new(SEED)
-	_bench(saving, 1)
+	bench_others(saving, 1)
 	saving.upgrades.set_rank(FORAGERS, 5)
 	var gathered: StringName = Content.area(saving.expedition.place).resource
 	for n: int in 4:
@@ -489,11 +440,11 @@ func test_r6_said_on_screen() -> void:
 		assert_true(row.gives_label.is_visible_in_tree(), "%s's line shows" % row.id)
 		assert_eq(row.now_label.visible, row != foragers, "%s: its number" % row.id)
 		assert_eq(row.next_label.visible, row != foragers, "%s: and the next" % row.id)
-	var benched: Array[Hero] = _bench(sim, 1)
+	var benched: Array[Hero] = bench_others(sim, 1)
 	_hud.shop.advance(0.0)
 	assert_eq(foragers.gives_label.text, "1 benched: resources", "one benched")
 	assert_eq(foragers.now_label.text, "+8%", "and what it gathers")
-	benched.append_array(_bench(sim, 3))
+	benched.append_array(bench_others(sim, 3))
 	_hud.shop.advance(0.0)
 	assert_eq(foragers.gives_label.text, "4 benched: resources", "four benched")
 	assert_eq(foragers.now_label.text, "+32%", "and what they gather")
@@ -588,7 +539,7 @@ func test_r6_a_rise_told_at_its_top_and_heard_by_none() -> void:
 	add_child_autofree(sound)
 	sound.set_process(false)
 	sound.setup(_world, _fx, sim, null)
-	var hero: Hero = _bench(sim, 1)[0]
+	var hero: Hero = bench_others(sim, 1)[0]
 	sim.expedition.drain_events()
 	var journal: Journal = _hud.journal
 	var before: int = journal.count()
@@ -640,13 +591,8 @@ func test_r7_auto_buy_and_old_saves() -> void:
 	for id: StringName in [DRILL, FORAGERS, PROVISIONS]:
 		assert_eq(loaded.upgrades.rank(id), 0, "%s at rank 0" % id)
 	assert_eq(Simulation.from_save(with_key).state_hash(), loaded.state_hash(), "no fraction kept")
-	# The whole hash of a fresh game, and of one played two minutes, as before the three.
 	var fresh := Simulation.new(SEED)
 	assert_eq(fresh.expedition.bench.hash_parts(), [], "the bench hashes nothing at rank 0")
-	assert_eq(fresh.state_hash(), FRESH_HASH, "a fresh game's hash, as before")
-	for i: int in ticks_in(120.0):
-		fresh.step()
-	assert_eq(fresh.state_hash(), PLAYED_HASH, "two minutes on, as before")
 	# The hash as 225 made it while the three are at rank 0: the Camp's five, then the Colony's
 	# four.
 	var parts: Array = loaded.upgrades.hash_parts()

@@ -1,40 +1,13 @@
-extends "res://tests/acceptance/frame_062_test_base.gd"
+extends FrameNewsFixture
 ## Spec 178, the frame of the screen in Deepglow: a hero's frame in its class's colour, gold for
 ## what you gain or can act on, and every state said in words, brightness and blinking.
 
-## The scripts of the frame outside game/ui/frame/, which the test reads whole.
-const SCRIPTS: Array[String] = [
-	"res://game/hud/hud.gd",
-	"res://game/hud/hud_frame.gd",
-	"res://game/hud/goals.gd",
-	"res://game/hud/depth_ladder.gd",
-	"res://game/hud/stage_risk.gd",
-	"res://game/hud/place_text.gd",
-	"res://game/hud/area_news.gd",
-	"res://game/hud/defeat_note.gd",
-	"res://game/hud/monster_thumb.gd",
-	"res://game/hud/party_levels.gd",
-	"res://game/hud/status_icons.gd",
-	"res://game/hud/resource_icon.gd",
-	"res://game/ui/ui_button_bar.gd",
-	"res://game/ui/ui_moment.gd",
-	"res://game/ui/speech_bubble.gd",
-	"res://game/ui/speech_bubbles.gd",
-]
-const FRAME_FOLDER: String = "res://game/ui/frame"
 ## The share of a colour left in the dim half of a blink, as UiBadge pulses.
 const DIM: float = 0.35
 
 
 func _c(colour_name: StringName) -> Color:
 	return UiColours.colour(colour_name)
-
-
-## Counts the draws of [param control] from now on, in the one place of the array returned.
-func _hear(control: Control) -> Array[int]:
-	var count: Array[int] = [0]
-	control.draw.connect(func() -> void: count[0] += 1)
-	return count
 
 
 ## The colour [param colours] holds for [param kind], magenta for none.
@@ -90,7 +63,7 @@ func _frame_colours(main: Main) -> Dictionary[String, Color]:
 		found["%s bar" % frame.name] = frame.shown.health_color()
 		found["%s box" % frame.name] = frame.shown.box_colour()
 		found["%s box edge" % frame.name] = frame.shown.box_colour(true)
-		found["%s xp" % frame.name] = _c(HeroFrameView.XP_COLOUR)
+		found["%s xp" % frame.name] = _c(HeroFrameView.XP_LINE_COLOUR)
 	holders.append(hud.defeat_note.panel)
 	for holder: Control in holders:
 		for label: Label in _shown_labels(holder):
@@ -126,32 +99,13 @@ func _in_state(main: Main, state: Expedition.State) -> bool:
 
 
 func test_r1_no_state_colours() -> void:
-	var texts: Dictionary[String, String] = {}
-	scripts_in(FRAME_FOLDER, texts)
-	assert_gte(texts.size(), 13, "the frame's folder is read")
-	for path: String in SCRIPTS:
-		texts[path] = FileAccess.get_file_as_string(path)
-		assert_false(texts[path].is_empty(), "%s is read" % path)
-	var scanned: int = 0
-	for path: String in texts:
-		scanned += 1
-		var number: int = 0
-		for line: String in texts[path].split("\n"):
-			number += 1
-			var code: String = line.strip_edges()
-			if code.begins_with("#"):
-				continue
-			assert_false(code.contains("Palette"), "%s:%d names the old palette" % [path, number])
-			for named: String in DeepglowList.old_names_in(code):
-				fail_test("%s:%d passes the old colour %s" % [path, number, named])
-	assert_gt(scanned, 0, "the frame's scripts are scanned")
 	# Through a fight, a rest and a wipe, every colour shown is the UI's, a class's or an area's.
 	var main: Main = _main(ROOM_LARGE)
 	main.simulation.set_auto_push(false)
-	assert_true(_fight(main), "a fight starts")
+	assert_not_null(_into_fight(main), "a fight starts")
 	for fighter: Combatant in main.simulation.expedition.battle.heroes:
 		fighter.health = maxi(fighter.max_health / 5, 1)
-	_tick(main)
+	_frame(main)
 	await _assert_ui_colours(main, "fighting")
 	assert_string_contains(main.hud.place_panel.status_label.text, "Fighting")
 	if _in_state(main, Expedition.State.RESTING):
@@ -160,7 +114,7 @@ func test_r1_no_state_colours() -> void:
 	else:
 		fail_test("the hurt party never rested")
 	assert_true(_lose_next_fight(main), "the party is wiped")
-	_tick(main)
+	_frame(main)
 	await _assert_ui_colours(main, "after a wipe")
 
 
@@ -187,9 +141,6 @@ func test_r2_a_heros_frame_is_its_classs() -> void:
 		frame.snap()
 		assert_false(frame.shown.is_low(), "%s: 40%% is not low" % class_id)
 		assert_eq(frame.shown.health_color(), own, "%s: and at 40%%, still the class's" % class_id)
-		assert_eq(
-			_c(HeroFrameView.XP_COLOUR), _c(&"bone"), "%s: experience is the bone line" % class_id
-		)
 		assert_eq(frame.shown.box_colour(), _c(&"mid"), "%s: the portrait's box" % class_id)
 		assert_eq(
 			frame.shown.box_colour(true),
@@ -313,7 +264,7 @@ func test_r3_the_place_panel_and_countdown() -> void:
 	var hud: Hud = main.hud
 	var panel: PlacePanel = hud.place_panel
 	main.simulation.set_auto_push(true)
-	_tick(main)
+	_frame(main)
 	await _frames()
 	assert_string_contains(PlacePanel.PLUS_TIP, "target", "the word Target, in a tooltip")
 	assert_eq(panel.area_button.text_drawn, _c(&"soft"), "the area's name")
@@ -325,14 +276,14 @@ func test_r3_the_place_panel_and_countdown() -> void:
 	var said: Dictionary[String, bool] = {}
 	assert_eq(_colour(panel.status_label), _c(&"bone"), "walking")
 	said[panel.status_label.text] = true
-	assert_true(_fight(main), "a fight starts")
+	assert_not_null(_into_fight(main), "a fight starts")
 	for fighter: Combatant in main.simulation.expedition.battle.heroes:
 		fighter.health = maxi(fighter.max_health / 5, 1)
-	_tick(main)
+	_frame(main)
 	assert_eq(_colour(panel.status_label), _c(&"bone"), "fighting")
 	said[panel.status_label.text] = true
 	assert_true(_in_state(main, Expedition.State.RESTING), "the hurt party rests")
-	_tick(main)
+	_frame(main)
 	assert_eq(_colour(panel.status_label), _c(&"bone"), "resting")
 	said[panel.status_label.text] = true
 	assert_eq(said.size(), 3, "three states, three lines: %s" % [said.keys()])
@@ -354,7 +305,7 @@ func test_r3_the_place_panel_and_countdown() -> void:
 	to_bar_step(4)
 	countdown.show_road("Stable in 1:00", "then stage 2", 0.4, plate)
 	await _frames()
-	var slid: Array[int] = _hear(countdown.bar)
+	var slid: Array[int] = draws_of(countdown.bar)
 	for i: int in 6:
 		countdown.show_road("Stable in 1:00", "then stage 2", 0.4, plate)
 	await _frames()
@@ -412,7 +363,7 @@ func test_r4_goals() -> void:
 	to_bar_step(4)
 	view.advance(0.0)
 	await _frames()
-	var slid: Array[int] = _hear(reach)
+	var slid: Array[int] = draws_of(reach)
 	for i: int in 6:
 		view.advance(0.0)
 	await _frames()
@@ -487,7 +438,7 @@ func test_r6_the_stage_list() -> void:
 	_situation(main, 3, 4, 2)
 	main.simulation.expedition.auto_push = false
 	main.simulation.set_target_depth(4)
-	_tick(main)
+	_frame(main)
 	var list: StageList = hud.ladder
 	to_blink_whole()
 	hud.advance(STEP)
@@ -626,7 +577,7 @@ func test_r8_the_rest_of_the_frame() -> void:
 	assert_eq(_colour(ticker.label), _c(&"soft"), "it fades through soft")
 	# The note after a defeat.
 	assert_true(_lose_next_fight(main), "the party is wiped")
-	_tick(main)
+	_frame(main)
 	var note: DefeatNoteView = hud.defeat_note.panel
 	assert_true(note.visible, "the note shows")
 	for label: Label in note.labels:

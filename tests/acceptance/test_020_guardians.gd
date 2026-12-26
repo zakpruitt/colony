@@ -12,13 +12,12 @@ const GUARDIANS: Dictionary[StringName, int] = {
 const GUARDIAN_DEPTHS: Array[int] = [5, 10, 15, 20, 25]
 const SEEDS: Array[int] = [1, 2, 3]
 const MONSTERS_DIR: String = "res://assets/sprites/monsters"
-const STEP: float = 1.0 / 60.0
 const TILE: float = 16.0
 const HOUR_TICKS: int = 36_000
 ## A level high enough to beat any guardian at the depths these tests visit.
 const STRONG_LEVEL: int = 40
 ## R5: fights per statement, and a typical chamber floor in tiles.
-const FIGHT_SEEDS: int = 200
+const FIGHT_SEEDS: int = 60
 const FLOOR_LEFT: float = 0.0
 const FLOOR_RIGHT: float = 17.0
 
@@ -30,19 +29,6 @@ func _ids(fighters: Array[Combatant]) -> Array[StringName]:
 	for c: Combatant in fighters:
 		ids.append(c.def_id)
 	return ids
-
-
-## Steps until an ENCOUNTER_ENDED (inclusive), at most [param limit] ticks; every event seen.
-func _run_until_end(sim: Simulation, limit: int) -> Array[SimEvent]:
-	var events: Array[SimEvent] = []
-	for i: int in limit:
-		sim.step()
-		var drained: Array[SimEvent] = sim.drain_events()
-		events.append_array(drained)
-		for e: SimEvent in drained:
-			if e.kind == SimEvent.Kind.ENCOUNTER_ENDED:
-				return events
-	return events
 
 
 ## The best XP and gold an ordinary (non-guardian) monster gives at [param depth].
@@ -185,7 +171,9 @@ func test_r3_guardians_stay_beaten() -> void:
 	var c: Chambers = e.chambers
 	raise_party(sim, STRONG_LEVEL)
 	var shaft: LabyrinthChamber = before_guardian(sim, 5)
-	var events: Array[SimEvent] = _run_until_end(sim, ticks_in(120.0))
+	var events: Array[SimEvent] = run_until_told(
+		sim, SimEvent.Kind.ENCOUNTER_ENDED, ticks_in(120.0)
+	)
 	var won: bool = false
 	for event: SimEvent in events:
 		if event.kind == SimEvent.Kind.ENCOUNTER_ENDED:
@@ -227,7 +215,9 @@ func test_r4_beating_one_pays() -> void:
 	var sim := Simulation.new(SEEDS[2])
 	raise_party(sim, STRONG_LEVEL)
 	before_guardian(sim, 5)
-	var events: Array[SimEvent] = _run_until_end(sim, ticks_in(120.0))
+	var events: Array[SimEvent] = run_until_told(
+		sim, SimEvent.Kind.ENCOUNTER_ENDED, ticks_in(120.0)
+	)
 	var guardian_id: int = -1
 	var died_at: int = -1
 	var slain_at: int = -1

@@ -4,7 +4,6 @@ extends CampFixture
 const ROOMS: Array[Vector2i] = [ROOM_LARGE, ROOM_SMALL]
 const BLADES: StringName = &"sharp_blades"
 const RAMPART: StringName = &"colony_rampart"
-const GLOWCAPS: StringName = &"glowcaps"
 const CLAY: StringName = &"clay"
 const BONES: StringName = &"old_bones"
 ## Sharp Blades' rank whose next asks 5 old bones.

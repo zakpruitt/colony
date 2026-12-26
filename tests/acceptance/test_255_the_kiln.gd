@@ -1,6 +1,11 @@
 extends ColonyTest
 ## Acceptance tests for specs/255-the-kiln/spec.md, one per requirement.
 
+const WORKS_KINDS: Array[SimEvent.Kind] = [
+	SimEvent.Kind.WORKSHOP_BUILT,
+	SimEvent.Kind.BATCH_QUEUED,
+	SimEvent.Kind.BATCH_FIRED,
+]
 const SEED: int = 7
 const KILN: StringName = &"kiln"
 const FIREBRICK: StringName = &"firebrick"
@@ -21,45 +26,6 @@ const CLAY: int = 40
 ## A kiln whose batches take two game minutes, put among the workshops by [method _quick_kiln], so
 ## a test can play its batches through the whole simulation.
 const QUICK: StringName = &"test_quick_kiln"
-## The state hash of a new game of [constant SEED], new and after 3000 ticks, and its save's keys,
-## recorded on dev before this spec changed anything.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const TODAY_HASHES: Array[int] = [908131921, 1549397438]
-const TODAY_KEYS: Array[String] = [
-	"area",
-	"areas",
-	"artifacts",
-	"auto_buy",
-	"auto_push",
-	"bench",
-	"deepest_depth",
-	"forage_kept",
-	"gathered",
-	"gold",
-	"guardian_order",
-	"guardians_beaten",
-	"heroes",
-	"last_stable_depth",
-	"mastery",
-	"open_areas",
-	"pace",
-	"pets",
-	"resources",
-	"seed",
-	"side_paths",
-	"target_depth",
-	"tick",
-	"upgrades",
-	"version",
-	"wardrobe",
-]
-## Real seconds in eight hours, in ticks at the game's pace.
-const EIGHT_HOURS: int = 8 * 3600 * 15
 
 var _quick_added: bool = false
 
@@ -106,29 +72,15 @@ func _built(level: int, id: StringName = KILN, batches: int = 0) -> Simulation:
 
 ## Steps [param sim] once and returns that step's events of the works' kinds.
 static func _works_step(sim: Simulation) -> Array[SimEvent]:
-	sim.step()
-	var found: Array[SimEvent] = []
-	for e: SimEvent in sim.drain_events():
-		if (
-			e.kind
-			in [SimEvent.Kind.WORKSHOP_BUILT, SimEvent.Kind.BATCH_QUEUED, SimEvent.Kind.BATCH_FIRED]
-		):
-			found.append(e)
-	return found
+	return _of_kinds(run_ticks(sim, 1), WORKS_KINDS)
 
 
-## What [param events] told, a row each: kind, tick, workshop, amount, flag (the works' events
-## name no target).
-static func _works_told(events: Array[SimEvent]) -> Array:
-	var told: Array = []
-	for e: SimEvent in events:
-		told.append([e.kind, e.tick, e.source_id, e.amount, e.flag])
-	return told
-
-
-## The kiln's place in [method Content.workshop_ids]: the source of its events.
-static func _kiln_place() -> int:
-	return Content.workshop_ids().find(KILN)
+## What workshop [param id] tells on [param tick], as [method ColonyTest.event_line] says it;
+## [param idle] when it has nothing left to fire.
+static func _works_line(
+	kind: String, tick: int, amount: int, id: StringName = KILN, idle: bool = false
+) -> String:
+	return "%s %d %d -1 %d %s" % [kind, tick, Content.workshop_ids().find(id), amount, idle]
 
 
 ## Puts [constant QUICK] among the workshops until the test ends: the kiln with batches of two
@@ -245,10 +197,8 @@ func test_r2_building() -> void:
 		sim.works.build(KILN)
 		assert_eq(sim.works.level(KILN), i, "not before the step")
 		var events: Array[SimEvent] = _works_step(sim)
-		var expected: Array = [
-			[SimEvent.Kind.WORKSHOP_BUILT, sim.tick, _kiln_place(), i + 1, false]
-		]
-		assert_eq(_works_told(events), expected, "level %d told" % (i + 1))
+		var expected: Array[String] = [_works_line("WORKSHOP_BUILT", sim.tick, i + 1)]
+		assert_eq(event_lines(events), expected, "level %d told" % (i + 1))
 		assert_eq(sim.works.level(KILN), i + 1, "level %d built" % (i + 1))
 		assert_eq(sim.party.gold, gold - (LEVELS[i][1] as int), "level %d paid" % (i + 1))
 	assert_eq(sim.party.gold, 5, "(all four paid)")
@@ -295,8 +245,8 @@ func test_r3_queueing() -> void:
 	assert_eq(sim.party.resource(&"clay"), CLAY, "not paid before the step")
 	assert_eq(sim.works.held(KILN), 0, "nor held")
 	var events: Array[SimEvent] = _works_step(sim)
-	var expected: Array = [[SimEvent.Kind.BATCH_QUEUED, sim.tick, _kiln_place(), 1, false]]
-	assert_eq(_works_told(events), expected, "queued, told")
+	var expected: Array[String] = [_works_line("BATCH_QUEUED", sim.tick, 1)]
+	assert_eq(event_lines(events), expected, "queued, told")
 	assert_eq([sim.party.resource(&"clay"), sim.party.resource(&"embers")], [0, 0], "paid")
 	assert_eq(_shop(sim), [1, 1, 108_000, false, 0], "into an idle kiln: firing on that step")
 	var first: int = sim.tick
@@ -343,7 +293,6 @@ func test_r3_queueing() -> void:
 func test_r4_firing() -> void:
 	var quick: WorkshopDef = _quick_kiln()
 	assert_eq(quick.batch_ticks(2), 1200, "(two game minutes)")
-	var place: int = Content.workshop_ids().find(QUICK)
 	var sim: Simulation = _built(2, QUICK, 2)
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.works.queue(QUICK)
@@ -367,17 +316,17 @@ func test_r4_firing() -> void:
 	assert_eq(_of_kind(seen, SimEvent.Kind.BATCH_FIRED), [] as Array[SimEvent], "not a tick early")
 	assert_eq(_shop(sim, QUICK), [2, 2, 1, false, 0], "a tick to go")
 	var events: Array[SimEvent] = _works_step(sim)
-	var expected: Array = [[SimEvent.Kind.BATCH_FIRED, started + 1200, place, 10, false]]
-	assert_eq(_works_told(events), expected, "fired on the tick its length ends")
+	var expected: Array[String] = [_works_line("BATCH_FIRED", started + 1200, 10, QUICK)]
+	assert_eq(event_lines(events), expected, "fired on the tick its length ends")
 	assert_eq(sim.works.material(FIREBRICK), 10, "the store up by 10")
 	assert_eq(_shop(sim, QUICK), [2, 1, 1200, false, 1], "the next starts on that tick")
 	seen.clear()
 	for i: int in 1200:
 		sim.step()
 		seen.append_array(sim.drain_events())
-	expected = [[SimEvent.Kind.BATCH_FIRED, started + 2400, place, 10, true]]
+	expected = [_works_line("BATCH_FIRED", started + 2400, 10, QUICK, true)]
 	assert_eq(
-		_works_told(_of_kind(seen, SimEvent.Kind.BATCH_FIRED)), expected, "the second, idle after"
+		event_lines(_of_kind(seen, SimEvent.Kind.BATCH_FIRED)), expected, "the second, idle after"
 	)
 	assert_eq(sim.works.material(FIREBRICK), 20, "the store up by 10 again")
 	assert_eq(_shop(sim, QUICK), [2, 0, 0, true, 2], "nothing left")
@@ -449,23 +398,56 @@ func test_r8_saved() -> void:
 	assert_eq(loaded.works.hash_parts(), sim.works.hash_parts(), "the works hash the same")
 	# Nothing built: none written, and a save without loads with nothing built.
 	var fresh := Simulation.new(SEED)
-	var keys: Array = fresh.to_save().keys()
-	keys.sort()
-	assert_eq(keys, TODAY_KEYS as Array, "a fresh game's save keys are today's")
 	var none: Simulation = Simulation.from_save(_through_json(fresh.to_save()))
 	assert_eq(_shop(none), [0, 0, 0, false, 0], "a save with no works loads unbuilt")
-	var hashes: Array[int] = [fresh.state_hash()]
-	for i: int in 3000:
-		fresh.step()
-	hashes.append(fresh.state_hash())
-	assert_eq(hashes, TODAY_HASHES, "a fresh game's state hash is today's")
 	var twin_a: Simulation = _built(1)
 	var twin_b: Simulation = _kiln_game()
 	for i: int in twin_a.tick - twin_b.tick:
 		twin_b.step()
 	assert_ne(twin_a.state_hash(), twin_b.state_hash(), "a built kiln is in the hash")
 	_check_bad_works(data)
-	_check_eight_hours(data)
+
+
+## A kiln with a batch under way and one waiting, saved, loaded and played through a time away at
+## once, stands as the same save's kiln stepped a tick at a time does: with the second under way,
+## and after a longer time with both fired, idle.
+func test_r8_a_time_away_fires_them() -> void:
+	_quick_kiln()
+	var sim: Simulation = _built(2, QUICK, 2)
+	sim.works.restore_material(FIREBRICK, 30)
+	sim.works.queue(QUICK)
+	sim.works.queue(QUICK)
+	run_ticks(sim, 301)
+	var data: Dictionary = _through_json(sim.to_save())
+	assert_eq(_shop(sim, QUICK), [2, 2, 1200 - 300, false, 0], "setup: mid-batch, one waiting")
+	_check_away(data, 120.0, [2, 1, 300, false, 1], [900])
+	_check_away(data, 240.0, [2, 0, 0, true, 2], [900, 2100])
+	var two: int = Content.workshop(KILN).batch_ticks(2) * 2
+	assert_lt(two, GamePace.ticks_in(8 * 3600.0), "two real batches fit in eight hours away")
+
+
+## The save [param data] played through [param seconds] of time away at once, through the whole
+## simulation, leaves the quick kiln at [param shop], as the works' own step does a tick at a time,
+## firing a batch [param fired] ticks after the save.
+func _check_away(data: Dictionary, seconds: float, shop: Array, fired: Array[int]) -> void:
+	var away: Simulation = Simulation.from_save(data)
+	var by_ticks: Simulation = Simulation.from_save(data)
+	var replay := AwayReplay.new(away, seconds)
+	while not replay.is_done():
+		replay.run(1 << 40)
+	assert_eq(_shop(away, QUICK), shop, "the kiln after %d seconds away" % seconds)
+	var bricks: int = away.works.material(FIREBRICK)
+	assert_eq(bricks, 30 + 10 * fired.size(), "the store up by 10 a batch")
+	var saved_at: int = SaveChecks.whole(data["tick"])
+	var fired_at: Array[int] = []
+	for i: int in replay.total_ticks:
+		for event: SimEvent in by_ticks.works.apply(saved_at + 1 + i):
+			if event.kind == SimEvent.Kind.BATCH_FIRED:
+				fired_at.append(event.tick - saved_at)
+	assert_eq(fired_at, fired, "a tick at a time: each fired at its end")
+	assert_eq(_shop(by_ticks, QUICK), shop, "the same kiln either way")
+	assert_eq(by_ticks.works.material(FIREBRICK), bricks, "and store")
+	assert_eq(away.tick, saved_at + replay.total_ticks, "(after the same ticks)")
 
 
 ## Each bad [code]works[/code] of [param good] (a kiln holding two) is refused by name.
@@ -536,29 +518,3 @@ static func _with(works: Dictionary, part: String, key: String, value: Variant) 
 static func _with_kiln(works: Dictionary, field: String, value: Variant) -> Dictionary:
 	((works["workshops"] as Dictionary)["kiln"] as Dictionary)[field] = value
 	return works
-
-
-## The save [param data], a kiln holding two batches, loaded and played through eight hours away
-## at once, through the whole simulation, has fired both and stands idle, as the same save's
-## kiln stepped a tick at a time does, each batch fired on the same tick. The tick at a time is
-## the works' own step: the whole simulation a second time would add twenty seconds to the suite.
-func _check_eight_hours(data: Dictionary) -> void:
-	var away: Simulation = Simulation.from_save(data)
-	var by_ticks: Simulation = Simulation.from_save(data)
-	var replay := AwayReplay.new(away, 8 * 3600.0)
-	assert_eq(replay.total_ticks, EIGHT_HOURS, "(eight hours away)")
-	while not replay.is_done():
-		replay.run(1 << 40)
-	assert_eq(_shop(away), [2, 0, 0, true, 2], "both fired, idle, after eight hours away")
-	assert_eq(away.works.material(FIREBRICK), 50, "the store up by 20")
-	var saved_at: int = SaveChecks.whole(data["tick"])
-	var fired_at: Array[int] = []
-	for i: int in EIGHT_HOURS:
-		for e: SimEvent in by_ticks.works.apply(saved_at + 1 + i):
-			if e.kind == SimEvent.Kind.BATCH_FIRED:
-				fired_at.append(e.tick)
-	var expected: Array[int] = [saved_at + 105_000, saved_at + 213_000]
-	assert_eq(fired_at, expected, "a tick at a time: each fired at its end")
-	assert_eq(_shop(away), _shop(by_ticks), "the same kiln either way")
-	assert_eq(away.works.material(FIREBRICK), by_ticks.works.material(FIREBRICK), "and store")
-	assert_eq(away.tick, saved_at + EIGHT_HOURS, "(after the same ticks)")

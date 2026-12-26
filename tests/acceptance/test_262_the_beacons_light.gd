@@ -1,4 +1,4 @@
-extends "res://tests/support/dark_stage_fixture.gd"
+extends DarkStageFixture
 ## Acceptance tests for specs/262-the-beacons-light/spec.md, one per requirement: each stage of
 ## the Beacon lights the labyrinth a step more, and changes nothing that is counted.
 ##

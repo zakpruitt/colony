@@ -10,27 +10,11 @@ const LEVEL: int = 20
 ## The monsters a made kill's frame needs, and the targets a found cast reaches.
 const KILLED: int = 3
 const REACHED: int = 4
-const KNIGHT: int = 1
 const MAGE: int = 3
 ## The numbers over a monster as a kill comes, and the blows of the kill.
 const SHOWING: int = 6
 const BLOWS: int = 4
 const COMET: StringName = &"comet_fall"
-## A colour for each number a test of the numbers' cost shows over one monster: blows of one
-## colour told together join (spec 205), and these must each be a number of its own.
-const HUES: Array[StringName] = [
-	&"white",
-	&"gold",
-	&"bone",
-	&"soft",
-	&"faint",
-	&"knight",
-	&"mage",
-	&"rogue",
-	&"cleric",
-	&"knight_hot",
-	&"mage_hot"
-]
 ## The listeners of the world's events, by script and method, in the order they hear one, as the
 ## game had them before each said what it hears.
 const ORDER: PackedStringArray = [
@@ -77,10 +61,10 @@ const ORDER: PackedStringArray = [
 ## Each event told, in order, and the listeners each was heard by, by script and method.
 var _told: Array[SimEvent] = []
 var _heard_by: Dictionary[SimEvent, PackedStringArray] = {}
-## What [method _made_frame] last saw its frame start, and the sheets' reaches it starts from.
+## What [method _made_frame] last saw its frame start, and the reaches each of its frames starts
+## from: none while a test has made none.
 var _made_print: PackedStringArray = []
-var _reaches_kept: Dictionary[String, float] = {}
-var _uncounted_kept: Dictionary[String, bool] = {}
+var _reaches: KeptReaches
 
 
 func before_each() -> void:
@@ -88,15 +72,12 @@ func before_each() -> void:
 	CharacterSprite._created = 0  # each sprite's phase, so what an effect starts from, is the same
 	_told.clear()
 	_heard_by.clear()
-	_reaches_kept.clear()
-	_uncounted_kept.clear()
+	_reaches = null
 
 
 func after_each() -> void:
-	if not (_reaches_kept.is_empty() and _uncounted_kept.is_empty()):
-		SpriteBounds.drop_unfinished()
-		SpriteBounds._reaches.assign(_reaches_kept)
-		SpriteBounds._uncounted.assign(_uncounted_kept)
+	if _reaches != null:
+		_reaches.give_back()
 	super()
 
 
@@ -338,16 +319,10 @@ func test_r2_listeners_hear_in_the_order_they_did() -> void:
 func _numbers_showing(main: Main) -> int:
 	var target: int = _alive(main)[0]
 	for i: int in SHOWING:
-		_number_on(main, target, 100 + i, i)
+		number_over(main.effects, target, 100 + i, i)
 		_frame(main, 0, STEP, [&"effects"])
 	assert_eq(main.effects.live_numbers(), SHOWING, "numbers are showing")
 	return target
-
-
-## A number of [param amount] over [param target_id] in [param main]'s fight, in the
-## [param index]th of [constant HUES], as a blow's.
-static func _number_on(main: Main, target_id: int, amount: int, index: int) -> void:
-	main.effects.numbers.show_number(target_id, amount, &"damage", HUES[index], false)
 
 
 func test_r3_the_box_around_a_showing_numbers_path_is_worked_out_once_a_frame() -> void:
@@ -355,7 +330,7 @@ func test_r3_the_box_around_a_showing_numbers_path_is_worked_out_once_a_frame() 
 	var target: int = _numbers_showing(main)
 	var made: int = FxText.bounds_made
 	for i: int in BLOWS:
-		_number_on(main, target, 2000 + i, SHOWING + i)
+		number_over(main.effects, target, 2000 + i, SHOWING + i)
 	# Each placing tried looks at every path showing: four of them, once each, before.
 	# Each blow's number but the last is one more showing for the blows after it.
 	assert_gt(FxText.bounds_made, made, "the boxes around the paths showing were worked out")
@@ -371,7 +346,7 @@ func test_r3_a_numbers_arc_is_worked_out_once_a_placing() -> void:
 	var target: int = _numbers_showing(main)
 	var arcs: int = NumberPlace.arcs_made
 	for i: int in BLOWS:
-		_number_on(main, target, 2000 + i, SHOWING + i)
+		number_over(main.effects, target, 2000 + i, SHOWING + i)
 	assert_gt(NumberPlace.arcs_made, arcs, "the new numbers' arcs were worked out")
 	assert_lte(NumberPlace.arcs_made - arcs, BLOWS, "once a number, its other side turned about")
 
@@ -405,12 +380,9 @@ func test_r4_a_cast_landing_on_four_starts_what_it_did() -> void:
 ## did before listeners named theirs. What the frame started is left in [member _made_print].
 ## The statics a frame's effects start from are set the same first.
 func _made_frame(monsters: int, events_of: Callable, every_kind: bool) -> Main:
-	if _reaches_kept.is_empty() and _uncounted_kept.is_empty():
-		_reaches_kept = SpriteBounds._reaches.duplicate()
-		_uncounted_kept = SpriteBounds._uncounted.duplicate()
-	SpriteBounds.drop_unfinished()
-	SpriteBounds._reaches.assign(_reaches_kept)
-	SpriteBounds._uncounted.assign(_uncounted_kept)
+	if _reaches == null:
+		_reaches = KeptReaches.new()
+	_reaches.give_back()
 	CharacterSprite._created = 0
 	UiBar._clock = 0.0
 	var main: Main = _fighting_main(monsters)

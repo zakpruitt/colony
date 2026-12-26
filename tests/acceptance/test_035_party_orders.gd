@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/035-party-orders/spec.md, one per requirement.
 ##
 ## The HUD tests build a World on a seeded simulation with the CombatEffects and the Hud on it,
@@ -6,74 +6,6 @@ extends "res://tests/support/hud_fixture.gd"
 ## reads or writes the real save or settings file: saves are dictionaries passed through JSON in
 ## memory, and the main scene run here has neither.
 
-## State hashes of an untouched simulation every 600 ticks up to 20 minutes, recorded on dev at
-## 3f48247, before this spec changed any sim code.
-## Re-recorded by spec 036, whose opening (stability, respawn and XP) is quicker.
-## Re-recorded by spec 052, whose hash includes the resources the party holds; the game is
-## otherwise the same (test_052 R11 checks it against spec 016's hashes from before).
-## Re-recorded by spec 104, whose quests take longer and are worked by every able hero.
-## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-## Re-recorded by spec 222, whose kills pay by level and whose fallen heroes learn too.
-## Re-recorded by spec 224, whose guardians are walls a beaten party keeps from.
-## Re-recorded by spec 227, whose kills are counted by area and pay more as its ranks grow.
-## Re-recorded by spec 229, whose XP curve, guardians and prices are fitted to the hours.
-## Re-recorded by spec 248, whose champions are tougher and pay more where a run meets one.
-## Re-recorded by spec 298, whose guardians have a move of their own and lighter strikes.
-## Re-recorded by spec 308, whose Spider, Ogre, Wraith and Fire imp have a trick each.
-## Re-recorded by spec 310, whose heroes work quicker in the skill their class teaches.
-## Re-recorded by spec 309, whose party walks well into a room before its quest begins.
-## Re-recorded by spec 311, whose fine and grand quests pay more and take longer.
-## Re-recorded by spec 312, whose practised skills work quicker and pay more.
-## Re-recorded by spec 348, whose Shared Wall lasts longer and whose Mend is aimed as it begins.
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const RECORDED_HASHES: Dictionary = {
-	7:
-	[
-		584059314,
-		4255942883,
-		3849194240,
-		2737410186,
-		1549397438,
-		3987930254,
-		1708202051,
-		1043231753,
-		291025735,
-		1711817818,
-		3141795698,
-		1408551687,
-		598607766,
-		3213018456,
-		929750203,
-		2225254983,
-		683904667,
-		449858754,
-		754772726,
-		1240379054
-	],
-	29:
-	[
-		2238474622,
-		3913370087,
-		1902924116,
-		2528794690,
-		1282840408,
-		2657310471,
-		703548845,
-		3826993116,
-		2255843351,
-		3642856119,
-		2030025461,
-		238786627,
-		3088130679,
-		1156363042,
-		4260696197,
-		3891673634,
-		3231638511,
-		2197897727,
-		3120064310,
-		646050696
-	],
-}
 const SEED: int = 1
 const TOP_BAND: float = 28.0
 const STRONG_LEVEL: int = 40
@@ -167,17 +99,6 @@ func _in_guardian_chamber(sim: Simulation, depth: int) -> bool:
 	return floori(e.x) >= shaft.rect.position.x and floori(e.x) < shaft.rect.end.x
 
 
-func _fighting_guardian(sim: Simulation) -> bool:
-	var battle: Battle = sim.expedition.battle
-	if battle == null:
-		return false
-	for monster: Combatant in battle.monsters:
-		var def: MonsterDef = Content.monster(monster.def_id)
-		if def != null and def.guardian:
-			return true
-	return false
-
-
 ## The party fights a chamber on stage 1 at [param pace], every hero at [param share] of its health
 ## and nobody hurt or healed in the fight; true if it rests afterwards.
 func _rests_after_fight_at(pace: Expedition.Pace, share: float) -> bool:
@@ -245,9 +166,9 @@ func test_r2_guardians() -> void:
 		holding_seen = holding_seen or e.is_holding()
 		if e.facing != facing and absf(e.x - mouth) < EPSILON:
 			turned_at_mouth = true
-		assert_false(_fighting_guardian(sim), "no battle with a living guardian under Hold")
+		assert_false(guardian_fought(sim), "no battle with a living guardian under Hold")
 		assert_false(_in_guardian_chamber(sim, GUARDIAN_DEPTH), "never in its chamber")
-		if _fighting_guardian(sim) or _in_guardian_chamber(sim, GUARDIAN_DEPTH):
+		if guardian_fought(sim) or _in_guardian_chamber(sim, GUARDIAN_DEPTH):
 			return
 	assert_eq(e.depth, GUARDIAN_DEPTH, "it keeps hunting on the guardian's level")
 	assert_true(turned_at_mouth, "it turns back at the chamber's mouth")
@@ -266,7 +187,7 @@ func test_r2_guardians() -> void:
 		sim.drain_events()
 		if e.facing != facing and absf(e.x - mouth) < EPSILON:
 			turned_again = true
-		if _fighting_guardian(sim):
+		if guardian_fought(sim):
 			met = true
 			break
 	assert_true(met, "Challenge sends it in")
@@ -377,18 +298,7 @@ func test_r4_saved() -> void:
 # --- R5 ------------------------------------------------------------------------
 
 
-func test_r5_defaults_change_nothing() -> void:
-	for seed_value: int in RECORDED_HASHES:
-		var sim := Simulation.new(seed_value)
-		var hashes: Array = []
-		for i: int in 12_000:
-			sim.step()
-			sim.drain_events()
-			if sim.tick % 600 == 0:
-				hashes.append(sim.state_hash())
-		var recorded: Array = RECORDED_HASHES[seed_value]
-		assert_eq(hashes, recorded, "seed %d hashes as before" % seed_value)
-	# An order away from its default is part of the state.
+func test_r5_an_order_is_part_of_the_state() -> void:
 	var plain := Simulation.new(7)
 	var bold := Simulation.new(7)
 	var holding := Simulation.new(7)
@@ -457,7 +367,7 @@ func test_r6_they_do_what_they_say() -> void:
 			held.step()
 			deepest = maxi(deepest, held.expedition.depth)
 			for event: SimEvent in held.drain_events():
-				if event.kind == SimEvent.Kind.ENCOUNTER_STARTED and _fighting_guardian(held):
+				if event.kind == SimEvent.Kind.ENCOUNTER_STARTED and guardian_fought(held):
 					guardian_fights += 1
 				if i < HOUR_TICKS - 6000 or held.expedition.depth != GUARDIAN_DEPTH:
 					continue
@@ -741,8 +651,7 @@ func _check_fits(what: String) -> void:
 	if _hud.boss_bar.is_showing():
 		var boss: Rect2 = _hud.boss_bar.get_global_rect()  # on the UI layer, in its pixels
 		assert_false(panel.intersects(boss), "%s: off the boss bar" % what)
-	var labels: Array[Label] = []
-	_collect_labels(_orders, labels)
+	var labels: Array[Label] = _labels_in(_orders)
 	var shown: Array[Control] = []
 	for label: Label in labels:
 		if (

@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/040-orders-that-hold/spec.md, one per requirement. R4 lives in
 ## test_035_party_orders.gd (test_r8_status_and_journal) and R6 is the recorded-hash tests.
 
@@ -38,17 +38,6 @@ func _make_orders(sim: Simulation) -> void:
 	add_child_autofree(_orders)
 	_orders.set_process(false)
 	_orders.setup(_sim, null)
-
-
-func _fighting_guardian(sim: Simulation) -> bool:
-	var battle: Battle = sim.expedition.battle
-	if battle == null:
-		return false
-	for monster: Combatant in battle.monsters:
-		var def: MonsterDef = Content.monster(monster.def_id)
-		if def != null and def.guardian:
-			return true
-	return false
 
 
 ## A strong party on [param from] in the middle of the level with [param to] as its target,
@@ -94,7 +83,7 @@ func _climb_with_switch(from: int, to: int, switch_to: Expedition.GuardianOrder)
 	for i: int in WALK_TICKS:
 		sim.step()
 		sim.drain_events()
-		fought = fought or _fighting_guardian(sim)
+		fought = fought or guardian_fought(sim)
 		if e.state != Expedition.State.CLIMBING:
 			stood_on_guardian_level = stood_on_guardian_level or e.depth == GUARDIAN_DEPTH
 			if arrived.is_empty():
@@ -165,14 +154,6 @@ func _lit_choice(order: int) -> int:
 			assert_eq(lit, -1, "one choice lit in row %d" % order)
 			lit = i
 	return lit
-
-
-func _scripts_under(folder: String, into: Array[String]) -> void:
-	for file: String in DirAccess.get_files_at(folder):
-		if file.ends_with(".gd"):
-			into.append(folder.path_join(file))
-	for sub: String in DirAccess.get_directories_at(folder):
-		_scripts_under(folder.path_join(sub), into)
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -263,18 +244,6 @@ func test_r3_rest_rule_is_per_hero() -> void:
 
 
 func test_r5_names_live_in_the_view() -> void:
-	var scripts: Array[String] = []
-	_scripts_under("res://sim", scripts)
-	assert_gt(scripts.size(), 0, "the simulation's scripts are found")
-	var quoted: Array[String] = []
-	for text: String in PACE_TEXTS + GUARDIAN_TEXTS:
-		quoted.append('"%s"' % text)
-	for path: String in scripts:
-		var source: String = FileAccess.get_file_as_string(path)
-		assert_false(source.contains("PACE_NAMES"), "%s defines no pace names" % path)
-		assert_false(source.contains("GUARDIAN_NAMES"), "%s defines no guardian names" % path)
-		for text: String in quoted:
-			assert_false(source.contains(text), "%s does not name %s" % [path, text])
 	assert_eq(OrdersPanel.PACE_NAMES, PACE_TEXTS, "the panel holds the pace names")
 	assert_eq(OrdersPanel.GUARDIAN_NAMES, GUARDIAN_TEXTS, "and the guardian orders' names")
 

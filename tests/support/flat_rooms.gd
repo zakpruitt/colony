@@ -1,4 +1,5 @@
 class_name FlatRooms
+extends RefCounted
 ## The rooms of a flat stage, whose course's distances are its world columns, found by the course.
 
 

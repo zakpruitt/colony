@@ -1,11 +1,10 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/267-tales-told/spec.md, one per requirement.
 ##
 ## Each runs the main scene with its processing off, puts heroes on the bench at level 50, sets
 ## their trips through the simulation's gathering (a trip back with a find and a tale as a save
 ## restores it, or one ended by the clock), opens the Camp and plays it a frame at a time.
 
-const MOSSY: StringName = &"mossy_hollow"
 const CLAYPITS: StringName = &"claypits"
 const SHORT: StringName = &"short_trip"
 const KILN: StringName = &"kiln"
@@ -32,18 +31,11 @@ func after_each() -> void:
 # --- Helpers -------------------------------------------------------------------
 
 
-## Puts a hero of each of [param defs] on [param sim]'s bench at [constant LEVEL], its artifact
-## found, with ids from 10 on; the Claypits open; stepped once.
+## Puts a hero of each of [param defs] on [param sim]'s bench at [constant LEVEL], the Claypits
+## open; stepped once.
 static func _bench(sim: Simulation, defs: Array[HeroClassDef]) -> void:
 	for def: HeroClassDef in defs:
-		var hero := Hero.new(10 + sim.party.bench.size(), def)
-		hero.upgrades = sim.upgrades
-		hero.level = LEVEL
-		hero.xp = Hero.xp_for_level(LEVEL)
-		hero.health = hero.max_health()
-		sim.party.bench.append(hero)
-		if not sim.party.artifacts.has(def.id):
-			sim.party.artifacts.append(def.id)
+		bench_hero(sim, def, LEVEL)
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.step()
 	sim.drain_events()
@@ -127,8 +119,7 @@ func test_r1_the_knack() -> void:
 	var line: String = "The Ranger has a knack for Mossy Hollow: a quarter more."
 	assert_eq(shop.tip.text_for(mossy), line, "the knack")
 	assert_eq(shop.tip.text_for(clay), "", "none on the other")
-	var shown: Array[Label] = []
-	_labels(panel, shown)
+	var shown: Array[Label] = _shown_labels(panel)
 	var told: int = 0
 	for label: Label in shown:
 		told += 1 if label.text.contains("knack") else 0

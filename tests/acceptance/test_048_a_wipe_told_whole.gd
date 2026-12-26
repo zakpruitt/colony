@@ -1,13 +1,12 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/048-a-wipe-told-whole/spec.md, one per requirement (R7 is in
 ## test_038_rough_edges.gd, test_r3_heroes_at_the_guardian).
 ##
 ## As in spec 038's tests, a World plays frames by hand as the game would at 60 frames a second:
 ## the simulation steps once every FRAMES_PER_TICK frames (the game's pace), and the world
-## moves on by FRAME. A stall is the simulation stepping several ticks before one long frame.
+## moves on by STEP. A stall is the simulation stepping several ticks before one long frame.
 
 const SEED: int = 1
-const FRAME: float = 1.0 / 60.0
 const HERO_IDS: Array[int] = [1, 2, 3, 4]
 const KNIGHT: int = 1
 const TICKS: int = Simulation.TICKS_PER_SECOND
@@ -196,7 +195,7 @@ func _stalled_while(what: String) -> void:
 	for i: int in _frames_played:
 		if i % FRAMES_PER_TICK == 0:
 			steady.step()
-		steady_world.sync(FRAME)
+		steady_world.sync(STEP)
 	assert_eq(steady.state_hash(), _sim.state_hash(), "the two are the same game")
 	_wipe(steady)
 	_wipe(_sim)
@@ -205,8 +204,8 @@ func _stalled_while(what: String) -> void:
 		for sim: Simulation in [steady, _sim]:
 			sim.step()
 		for i: int in FRAMES_PER_TICK:
-			steady_world.sync(FRAME)
-			_world.sync(FRAME)
+			steady_world.sync(STEP)
+			_world.sync(STEP)
 		frames += 1
 	var down_at: int = _sim.tick
 	# The story in ticks of game time, and the tick since the wipe at which the stall begins.
@@ -228,15 +227,15 @@ func _stalled_while(what: String) -> void:
 		for sim: Simulation in [steady, _sim]:
 			sim.step()
 		for i: int in FRAMES_PER_TICK:
-			steady_world.sync(FRAME)
-			_world.sync(FRAME)
+			steady_world.sync(STEP)
+			_world.sync(STEP)
 	assert_gt(ticks, World.STALL_TICKS, "a stall long enough to snap the sprites")
 	for i: int in ticks:
 		steady.step()
 		for j: int in FRAMES_PER_TICK:
-			steady_world.sync(FRAME)
+			steady_world.sync(STEP)
 		_sim.step()
-	_world.sync(ticks * FRAMES_PER_TICK * FRAME)
+	_world.sync(ticks * FRAMES_PER_TICK * STEP)
 	var gap: float = _world.camera.position.distance_to(steady_world.camera.position)
 	# A travel first seen on a snapped frame sets off from the hold's target, not from the few
 	# pixels short of it where the easing camera was: the two paths lie that far apart.
@@ -252,8 +251,8 @@ func _stalled_while(what: String) -> void:
 		for sim: Simulation in [steady, _sim]:
 			sim.step()
 		for j: int in FRAMES_PER_TICK:
-			steady_world.sync(FRAME)
-			_world.sync(FRAME)
+			steady_world.sync(STEP)
+			_world.sync(STEP)
 	gap = _world.camera.position.distance_to(steady_world.camera.position)
 	assert_lt(gap, 2.0, "and its clock went on through the stall (%s)" % what)
 	assert_eq(_sim.expedition.state, Expedition.State.REVIVING, "%s: before the revival" % what)
@@ -303,14 +302,14 @@ func test_r4_second_wipe_starts_clean() -> void:
 	_wipe(_sim)
 	assert_true(_play_until(SimEvent.Kind.PARTY_WIPED), "the party is wiped")
 	assert_true(_play_until(SimEvent.Kind.PARTY_REVIVED), "and revived")
-	for i: int in roundi(GamePace.real(FallenParty.STAND_SECONDS / 2.0) / FRAME):
+	for i: int in roundi(GamePace.real(FallenParty.STAND_SECONDS / 2.0) / STEP):
 		_play_frame()
 	var over: float = absf(_world.character(KNIGHT).rotation)
 	assert_true(_world.fallen_party.is_standing(KNIGHT), "the heroes are standing up")
 	assert_between(over, 0.2, PI / 2.0 - 0.2, "half way up")
 	_wipe(_sim)
 	assert_true(_play_until(SimEvent.Kind.PARTY_WIPED), "wiped again as they stand")
-	for i: int in roundi(0.5 / FRAME):
+	for i: int in roundi(0.5 / STEP):
 		_play_frame()
 	var floor_y: float = (_sim.labyrinth.level(_sim.expedition.depth).floor_y + 1) * TILE
 	for id: int in HERO_IDS:

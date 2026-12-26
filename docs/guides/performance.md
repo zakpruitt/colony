@@ -33,8 +33,8 @@ a stutter.
   frame piece that lays out on a kill asks `FrameInk.of` (kept widths); and a sprite out of sight
   is not posed (`CharacterSprite` poses it as it shows). To see which step fills a slow frame,
   print from a scratch copy of `tools/godot/perf_steps.gd` at the end of a body, not inside
-  `_lap`: a print there is timed into the next step. `test_076`'s R3 lists the functions that may
-  ask `World.catching_up()`: a new function that asks fails it, so ask inside one listed.
+  `_lap`: a print there is timed into the next step. Whether the world is catching up is asked by the
+  homes of the harness's rule "a late event" alone: the rest ask `World.may_animate`.
   A kill's frame (spec 198) is some thirty events and a hundred small things, none large: each of
   thirty-two listeners was called for every event, most returning at once (a listener now names
   its kinds, `World.listeners`); each number placed merged the box around every showing number's

@@ -1,3 +1,4 @@
+class_name CaveFixture
 extends ColonyTest
 ## For tests of what stands in the rooms of winding, zoned stages: the four areas, their stages
 ## as drawn and dressed, and the rooms and decorations of one.

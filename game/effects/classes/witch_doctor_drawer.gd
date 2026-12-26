@@ -16,9 +16,6 @@ extends ClassDrawer
 ## Where the head of the Witch Doctor's skull staff is from its feet, toward its facing and up.
 const STAFF: Vector2 = Vector2(7, -27)
 
-## How many later landings that reached someone have been handed to the looks.
-var _handed: int = 0
-
 
 func _init() -> void:
 	_book_asks_middles = true
@@ -40,23 +37,7 @@ func class_id() -> StringName:
 # --- For the looks ------------------------------------------------------------
 
 
-## How many later landings that reached someone have been drawn since the drawer was made.
-func landings_drawn() -> int:
-	return _handed
-
-
 ## Where the skull at the head of the staff of a Witch Doctor standing at [param feet], facing
 ## [param facing], is.
 static func staff_head(feet: Vector2, facing: float) -> Vector2:
 	return feet + Vector2(STAFF.x * facing, STAFF.y)
-
-
-# --- Inside -------------------------------------------------------------------
-
-# --- Inside -------------------------------------------------------------------
-
-
-## Counts the landing handed to its look.
-func _hand_on(landing: SimEvent, effect: AbilityEffect) -> void:
-	super(landing, effect)
-	_handed += 1

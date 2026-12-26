@@ -1,29 +1,18 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/054-zones-on-screen/spec.md, one per requirement. R9 is also in
 ## test_018_seeing_the_loop.gd (test_r2_showcase_plays_every_moment), which plays every moment.
 ##
 ## As in spec 048's tests, a World plays frames by hand as the game would at 60 frames a second:
 ## the simulation steps once every FRAMES_PER_TICK frames (the game's pace), and the world
-## moves on by FRAME.
+## moves on by STEP.
 
 const SEED: int = 1
-const FRAME: float = 1.0 / 60.0
 const HERO_IDS: Array[int] = [1, 2, 3, 4]
 const KNIGHT: int = 1
 ## A stage's band of world pixels, top to bottom.
 const BAND_PIXELS: float = Labyrinth.LEVEL_HEIGHT * TILE
 ## The words nothing on screen may say (R6), as whole words or their start.
 const DOWN_WORDS: String = "\\b(deeper|descend\\w*|climb\\w*|depths?|shafts?)\\b"
-## Where every text the player can see is written: the HUD, effects, world, UI and dev scenes'
-## scripts, and the content in data/ (each searched with the folders under it).
-const TEXT_DIRS: Array[String] = [
-	"res://game/hud/",
-	"res://game/effects/",
-	"res://game/world/",
-	"res://game/ui/",
-	"res://game/dev/",
-	"res://data/",
-]
 
 
 func before_each() -> void:
@@ -32,14 +21,6 @@ func before_each() -> void:
 
 
 # --- Helpers -------------------------------------------------------------------
-
-
-func _count(events: Array[SimEvent], kind: SimEvent.Kind) -> int:
-	var found: int = 0
-	for event: SimEvent in events:
-		if event.kind == kind:
-			found += 1
-	return found
 
 
 ## The middle of the doorway where the shaft from [param stage] leaves, in world pixels.
@@ -500,15 +481,6 @@ func _drawn_colour(visual: String) -> Color:
 	return Color(sum.x, sum.y, sum.z)
 
 
-## Adds every script and resource under [param dir] to [param paths].
-func _text_files(dir: String, paths: PackedStringArray) -> void:
-	for file: String in DirAccess.get_files_at(dir):
-		if file.ends_with(".gd") or file.ends_with(".tres"):
-			paths.append(dir + file)
-	for sub: String in DirAccess.get_directories_at(dir):
-		_text_files(dir + sub + "/", paths)
-
-
 func _distance(a: Color, b: Color) -> float:
 	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()
 
@@ -516,31 +488,10 @@ func _distance(a: Color, b: Color) -> float:
 # --- R6 ------------------------------------------------------------------------
 
 
+## What the HUD shows as the party goes on, comes back and is wiped; every text there is to show is
+## the harness's rule "a way down".
 func test_r6_nothing_says_down() -> void:
 	var down := RegEx.create_from_string("(?i)" + DOWN_WORDS)
-	var literal := RegEx.create_from_string('"([^"\\\\]|\\\\.)*"')
-	var found: PackedStringArray = []
-	var paths: PackedStringArray = []
-	for dir: String in TEXT_DIRS:
-		_text_files(dir, paths)
-	for path: String in paths:
-		var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
-		for n: int in lines.size():
-			var line: String = lines[n].strip_edges()
-			if line.begins_with("#") or "name = " in line or "push_error" in line:
-				continue
-			for match: RegExMatch in literal.search_all(line):
-				var text: String = match.get_string()
-				if match.get_start() > 0 and line[match.get_start() - 1] in ["&", "^"]:
-					continue  # a StringName or a NodePath, never shown
-				if "/" in text and " " not in text:
-					continue  # a path or a key such as "depth/<area>/<stage>", never shown
-				if down.search(text) != null:
-					found.append("%s:%d %s" % [path.get_file(), n + 1, text])
-	assert_gt(paths.size(), 80, "the scripts and content were read")
-	assert_eq(found, PackedStringArray(), "texts the player can see that say down")
-
-	# What the HUD shows as the party goes on, comes back and is wiped.
 	var main: Main = make_main()
 	add_child_autofree(main)
 	main.driver.set_process(false)
@@ -561,7 +512,7 @@ func test_r6_nothing_says_down() -> void:
 		step.call()
 		for i: int in 120 * FRAMES_PER_TICK:
 			_play_frame()
-			main.hud.advance(FRAME)
+			main.hud.advance(STEP)
 			if i % 10 == 0:
 				for label: Node in main.ui.find_children("*", "Label", true, false):
 					shown[(label as Label).text] = true
@@ -589,7 +540,7 @@ func test_r6_the_marker_and_the_ladder() -> void:
 		# On, it walks two seconds from the doorway back it stood at; then back, at once.
 		for i: int in 120 if way > 0 else FRAMES_PER_TICK:
 			_play_frame()
-			main.hud.advance(FRAME)
+			main.hud.advance(STEP)
 		# The game's stage winds, so the doorway it leaves by can be floors away: the arrow
 		# is right if the party then goes the way it pointed. Half a second on, the knight has
 		# walked to that side.
@@ -600,7 +551,7 @@ func test_r6_the_marker_and_the_ladder() -> void:
 		var from: float = _world.feet_position(KNIGHT).x
 		for i: int in 30:
 			_play_frame()
-			main.hud.advance(FRAME)
+			main.hud.advance(STEP)
 		assert_eq(_sim.expedition.state, Expedition.State.TRAVELLING, "the party walks on")
 		var walked: float = _world.feet_position(KNIGHT).x - from
 		assert_gt(absf(walked), TILE / 2.0, "the knight has walked on")
@@ -613,7 +564,7 @@ func test_r6_the_marker_and_the_ladder() -> void:
 	var moved: Array[String] = []
 	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
 		var events: Array[SimEvent] = _play_frame()
-		main.hud.advance(FRAME)
+		main.hud.advance(STEP)
 		var shown: int = _world.shown_stage()
 		var diamond: Rect2 = ladder.layout.mark_rect(_sim.expedition.depth, &"diamond")
 		if diamond.size == Vector2.ZERO:
@@ -648,7 +599,9 @@ func test_r7_true_in_a_crowded_frame() -> void:
 			sim.set_target_depth(1)
 			asked_back = true
 	var events: Array[SimEvent] = _play_frame_without_stepping()
-	assert_eq(_count(events, SimEvent.Kind.DEPTH_CHANGED), 2, "two changes of stage in the frame")
+	assert_eq(
+		_of_kind(events, SimEvent.Kind.DEPTH_CHANGED).size(), 2, "two changes of stage in the frame"
+	)
 	var e: Expedition = sim.expedition
 	assert_ne(e.state, Expedition.State.CLIMBING, "the party is between none")
 	assert_eq(_world.shown_stage(), e.depth, "the world shows the stage the party is on")
@@ -671,7 +624,7 @@ func test_r7_true_in_a_crowded_frame() -> void:
 ## One world frame with no step first (the steps were taken before it).
 func _play_frame_without_stepping() -> Array[SimEvent]:
 	var before: int = _events.size()
-	_world.sync(FRAME)
+	_world.sync(STEP)
 	return _events.slice(before)
 
 
@@ -830,7 +783,7 @@ func test_r9_in_the_showcase() -> void:
 	for moment: StringName in [&"climb_down", &"climb_up", &"four_areas"]:
 		showcase.skip_to(moment)
 		while showcase.moment() == moment and showcase.elapsed < 600.0:
-			showcase.advance(FRAME)
+			showcase.advance(STEP)
 			if moment == &"four_areas":
 				areas[showcase.main.world.labyrinth_view.area] = true
 			elif showcase.main.world.crossing.darkness() >= 1.0:

@@ -5,7 +5,6 @@ const H: int = Labyrinth.LEVEL_HEIGHT
 const W: int = Labyrinth.LEVEL_WIDTH
 const DEMO: String = "res://game/world/labyrinth_demo.tscn"
 const TILES_DIR: String = "res://assets/sprites/tiles/"
-const STEP: float = 1.0 / 60.0
 
 
 func _view(seed_value: int) -> LabyrinthView:

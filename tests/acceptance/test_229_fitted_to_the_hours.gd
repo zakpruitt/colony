@@ -77,6 +77,12 @@ const OLD_MAX_RANKS: Dictionary[StringName, int] = {
 	&"provisions": 8,
 }
 const OLD_GOLD: int = 12_345_678
+const OLD_RESOURCES: Dictionary[StringName, int] = {
+	&"embers": 1_024_459,
+	&"clay": 674,
+	&"old_bones": 3_959,
+	&"glowcaps": 12,
+}
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -181,6 +187,10 @@ func test_r5_old_saves_load_and_keep_their_ranks_and_levels() -> void:
 	var ranks: Dictionary = data["upgrades"]
 	for id: StringName in OLD_MAX_RANKS:
 		ranks[String(id)] = OLD_MAX_RANKS[id]
+	var held: Dictionary = {}
+	for id: StringName in OLD_RESOURCES:
+		held[String(id)] = OLD_RESOURCES[id]
+	data["resources"] = held
 	var areas: Array[String] = []
 	for id: StringName in Content.area_ids():
 		areas.append(String(id))
@@ -198,6 +208,8 @@ func test_r5_old_saves_load_and_keep_their_ranks_and_levels() -> void:
 	assert_eq(hero.xp, Hero.xp_for_level(OLD_LEVEL), "and starts it again")
 	for id: StringName in OLD_MAX_RANKS:
 		assert_eq(loaded.upgrades.rank(id), OLD_MAX_RANKS[id], "%s keeps its rank" % id)
+	for id: StringName in OLD_RESOURCES:
+		assert_eq(loaded.party.resource(id), OLD_RESOURCES[id], "%s are kept" % id)
 	var saved: Dictionary = _through_json(loaded.to_save())
 	var again: Simulation = Simulation.from_save(saved)
 	assert_not_null(again, "the new save loads")

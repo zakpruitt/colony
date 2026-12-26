@@ -42,7 +42,7 @@ func test_r1_the_row_grows_with_the_camp() -> void:
 			sim.expedition.travel.open[area] = true
 		sim.works.restore_workshop(KILN, 1, 0, 0, 0)
 		sim.works.restore_workshop(APOTHECARY, 1, 0, 0, 0)
-		sim.gathering.restore(10, &"claypits", &"short_trip", 0, 60, true)
+		give_trip(sim, &"ranger")
 		await _camp_on(main, ShopWindow.Page.WORKS)
 		assert_eq(_seen_tiles(strip), WorksTab.order(), "%s: all five" % room)
 		assert_true(button.is_visible_in_tree(), "%s: a haul to collect" % room)
@@ -117,10 +117,10 @@ func test_r5_still_frames_cost_nothing() -> void:
 	await _camp_on(main, ShopWindow.Page.WORKS)
 	var drawn: Array[int] = [0]
 	var card: ComingCard = shop.works.workshop_panel(APOTHECARY).coming
-	card.picture.draw.connect(func() -> void: drawn[0] += 1)
+	draws_of(card.picture, drawn)
 	shop.strip.sort_children.connect(func() -> void: drawn[0] += 1)
 	for tile: CampTile in shop.strip.tiles:
-		tile.draw.connect(func() -> void: drawn[0] += 1)
+		draws_of(tile, drawn)
 	var changes: int = WindowText.changes
 	var worded: int = shop.strip.worded
 	for i: int in 5:

@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/108-quest-callout/spec.md, one per requirement.
 ##
 ## Most find a flat stage whose room holds the quest wanted on its first visit, stand the party a
@@ -6,12 +6,8 @@ extends "res://tests/support/play_fixture.gd"
 ## FRAMES_PER_TICK frames) as the game does. A few tell the world an event of their own, stamped
 ## with the simulation's tick, to see what the effects make of it.
 
-const KNIGHT: int = 1
 const ROGUE: int = 2
-const MAGE: int = 3
 const CLERIC: int = 4
-## The second cleric, standing in for the mage.
-const SECOND_CLERIC: int = 5
 ## The level of every hero: each can do every quest of its class.
 const LEVEL: int = 6
 const WANDERER: StringName = &"hurt_wanderer"
@@ -22,37 +18,16 @@ const CALLOUTS: StringName = &"quest_callout"
 ## An ability a cleric is named for over its head.
 const NAMED: StringName = &"blessing"
 
-## Where [method _party_at] put the party: Vector2i(stage, chamber index).
-var _at: Vector2i = Vector2i(0, -1)
-
 # --- Helpers -------------------------------------------------------------------
 
 
-## A flat simulation whose party (every hero at [param level]) stands a step outside a room
-## holding [param quest] on its first visit, walking in, auto-push off. With [param clerics] the
-## mage is a second cleric (id SECOND_CLERIC), so two mend.
+## A party of [param level] a step outside a room holding [param quest]
+## ([method QuestBrink.before]); with [param clerics] the mage is a second cleric, so two mend.
 func _party_at(quest: StringName, clerics: bool = false, level: int = LEVEL) -> Simulation:
-	for seed_value: int in range(1, 1000):
-		var sim := Simulation.new(seed_value)
-		var e: Expedition = sim.expedition
-		for depth: int in range(1, 4):
-			for room: LabyrinthChamber in sim.labyrinth.level(depth).chambers:
-				if e.chambers.quest_in(depth, room.index) != quest:
-					continue
-				sim.set_auto_push(false)
-				e.depth = depth
-				e.target_depth = depth
-				e.deepest_depth = depth
-				e.x = room.rect.position.x - 0.1
-				e.facing = 1
-				if clerics:
-					var at: int = sim.party.heroes.find(sim.party.hero(MAGE))
-					sim.party.heroes[at] = Hero.new(SECOND_CLERIC, Content.hero_class(&"cleric"))
-				raise_party(sim, level)
-				_at = Vector2i(depth, room.index)
-				return sim
-	fail_test("no seed has a %s on stages 1 to 3" % quest)
-	return null
+	var sim: Simulation = QuestBrink.before(quest, level)
+	if clerics:
+		QuestBrink.second_cleric(sim)
+	return sim
 
 
 ## Two clerics a step outside a hurt wanderer, the world and its effects playing, up to the
@@ -303,7 +278,7 @@ func test_r6_it_does_not_crowd() -> void:
 	if word == null:
 		return
 	# Alone, and raised to where the lesson starts, so the lesson stacks just over it.
-	_world.fx.remove(_callout_over(SECOND_CLERIC))
+	_world.fx.remove(_callout_over(QuestBrink.SECOND_CLERIC))
 	word.screen_offset.y = -QuestEffects.LEARNED_RAISE + 4.0
 	_play_frame()
 	_emit_now(SimEvent.Kind.MICROSKILL_LEARNED, CLERIC, 2, LEVEL)

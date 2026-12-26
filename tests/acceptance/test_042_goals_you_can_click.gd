@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends GoalsFixture
 ## Acceptance tests for specs/042-goals-you-can-click/spec.md, one per requirement.
 ##
 ## Each test builds a World on a seeded simulation with the CombatEffects and the Hud on it, and
@@ -8,7 +8,6 @@ extends "res://tests/support/hud_fixture.gd"
 ## into the viewport at the line, as the window would send it.
 
 const SEED: int = 42
-const STRONG_LEVEL: int = 40
 const RICH: int = 1_000_000
 ## Where the mouse is when it is over nothing of the HUD's.
 const AWAY: Vector2 = Vector2(320, 200)
@@ -27,44 +26,13 @@ func after_each() -> void:
 # --- Helpers -------------------------------------------------------------------
 
 
-func _level(hero: Hero, level: int) -> void:
-	hero.gain_xp(Hero.xp_for_level(level) - hero.xp)
-	_spend_talents(hero)
-	hero.health = hero.max_health()
-
-
-## Puts the expedition in a situation (as spec 037's tests do) and lets any goal finished by the
-## jump have its moment and go.
-func _situation(depth: int, deepest: int, stable: int) -> void:
-	var e: Expedition = _sim.expedition
-	e.depth = depth
-	e.x = _sim.labyrinth.level(depth).chambers[0].rect.position.x
-	e.deepest_depth = deepest
-	e.last_stable_depth = stable
-	e.target_depth = depth
-	e.auto_push = true
-	_hud.advance(STEP)
-	_hud.advance(STEP)
-	_hud.advance(Goals.CELEBRATE_SECONDS + 0.1)
-
-
-## The first hero whose class learns a microskill above level 1, and that microskill's level.
-func _learner() -> Array:
-	for hero: Hero in _sim.party.heroes:
-		var def: HeroClassDef = hero.def()
-		for level: int in def.microskill_levels:
-			if level > 1:
-				return [hero, level]
-	return []
-
-
 ## A situation with one microskill goal: every hero but the learner has all of theirs.
 func _microskill_situation() -> Hero:
 	var learner: Array = _learner()
 	var hero: Hero = learner[0]
 	for other: Hero in _sim.party.heroes:
 		if other != hero:
-			_level(other, STRONG_LEVEL)
+			raise_spent(other, STRONG_LEVEL, true)
 	hero.xp = 10
 	return hero
 
@@ -73,7 +41,7 @@ func _microskill_situation() -> Hero:
 ## upgrade].
 func _gold_situation() -> void:
 	for hero: Hero in _sim.party.heroes:
-		_level(hero, STRONG_LEVEL)
+		raise_spent(hero, STRONG_LEVEL, true)
 	master_skills(_sim)  # spec 317: no goal for a next rank
 	_sim.party.gold = RICH
 	_situation(1, 1, 1)

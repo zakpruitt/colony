@@ -8,8 +8,6 @@ const HUMANOID_PARTS: PackedStringArray = ["body", "head", "arm", "weapon"]
 const HEROES_DIR: String = "res://assets/sprites/heroes"
 const MONSTERS_DIR: String = "res://assets/sprites/monsters"
 const DEMO: String = "res://game/entities/character_demo.tscn"
-## One frame at 60 frames a second: the step the tests drive animation with.
-const STEP: float = 1.0 / 60.0
 
 
 func _hero(id: StringName) -> CharacterSprite:
@@ -107,11 +105,6 @@ func _flash(character: CharacterSprite) -> float:
 		return -1.0
 	var value: float = material.get_shader_parameter("flash")
 	return value
-
-
-func _run(character: CharacterSprite, seconds: float) -> void:
-	for _frame: int in roundi(seconds / STEP):
-		character.advance(STEP)
 
 
 func test_r1_nine_sheets_exist_with_parts() -> void:
@@ -252,8 +245,8 @@ func test_r5_walkers_do_not_step_in_unison() -> void:
 		first.play_walk()
 		second.play_walk()
 		# Past the blend from standing, so only the walk itself is compared.
-		_run(first, 0.5)
-		_run(second, 0.5)
+		advance_for(first, 0.5)
+		advance_for(second, 0.5)
 		var largest_gap: float = 0.0
 		for _frame: int in roundi(1.0 / STEP):
 			first.advance(STEP)
@@ -266,12 +259,12 @@ func test_r5_walk_leans_toward_facing() -> void:
 	var knight: CharacterSprite = _hero(&"knight")
 	var body: Sprite2D = _part(knight, "body")
 	knight.play_walk()
-	_run(knight, 0.5)
+	advance_for(knight, 0.5)
 	# The top of the body's centre column is drawn over the pivot pixel when upright.
 	var top: Vector2 = Vector2(16.5, 13.0)
 	assert_gt(_drawn_at(knight, body, top).x, 0.5 + 0.5, "facing right, the walk leans right")
 	knight.set_facing(-1)
-	_run(knight, 0.5)
+	advance_for(knight, 0.5)
 	assert_lt(_drawn_at(knight, body, top).x, 0.5 - 0.5, "facing left, it leans left")
 
 
@@ -329,7 +322,7 @@ func test_r7_attack_has_windup_then_strike() -> void:
 	var slime_strikes: Array[int] = [0]
 	slime.struck.connect(func() -> void: slime_strikes[0] += 1)
 	slime.play_attack(0.3, false)
-	_run(slime, 1.2)
+	advance_for(slime, 1.2)
 	assert_eq(slime_strikes[0], 1, "a part-less monster's attack fires struck too")
 	# The skeleton moves by its own script too: it gathers itself and lunges.
 	var skeleton: CharacterSprite = _monster(&"skeleton")
@@ -357,16 +350,16 @@ func test_r7_cancel_attack_ends_the_windup_without_a_strike() -> void:
 		var strikes: Array[int] = [0]
 		character.struck.connect(func() -> void: strikes[0] += 1)
 		character.play_walk()
-		_run(character, 0.3)
+		advance_for(character, 0.3)
 		character.play_attack(0.6, false)
-		_run(character, 0.4)
+		advance_for(character, 0.4)
 		var rig: Node2D = swinger.get_parent() as Node2D
 		var shift_at_cancel: float = absf(rig.position.x)
 		assert_gt(shift_at_cancel, 0.5, "%s is wound up when cancelled" % id)
 		character.cancel_attack()
-		_run(character, 0.1)
+		advance_for(character, 0.1)
 		assert_between(absf(rig.position.x), 0.01, shift_at_cancel, "%s eases back" % id)
-		_run(character, 1.0)
+		advance_for(character, 1.0)
 		assert_eq(strikes[0], 0, "%s: a cancelled wind-up never strikes" % id)
 		assert_eq(rig.position.x, 0.0, "%s is back at rest" % id)
 		var swings: PackedFloat32Array = []
@@ -381,7 +374,7 @@ func test_r7_cancel_attack_ends_the_windup_without_a_strike() -> void:
 	var count: Array[int] = [0]
 	knight.struck.connect(func() -> void: count[0] += 1)
 	knight.play_attack(0.2, false)
-	_run(knight, 0.25)
+	advance_for(knight, 0.25)
 	assert_eq(count[0], 1)
 	knight.cancel_attack()
 	knight.advance(STEP)
@@ -410,17 +403,17 @@ func test_r8_hit_flashes_and_recoils() -> void:
 			away = minf(away, x * facing)
 		assert_eq(_flash(knight), 0.0, "the flash is off by 0.12 s")
 		assert_lt(away, -1.5, "knocked back away from its facing (%d)" % facing)
-		_run(knight, 0.6)
+		advance_for(knight, 0.6)
 		var rig: Node2D = _part(knight, "body").get_parent() as Node2D
 		assert_eq(rig.position, Vector2.ZERO, "and back again")
 
 	var walker: CharacterSprite = _hero(&"rogue")
 	var arm: Sprite2D = _part(walker, "arm")
 	walker.play_walk()
-	_run(walker, 0.5)
+	advance_for(walker, 0.5)
 	walker.play_hit()
 	assert_eq(_flash(walker), 1.0)
-	_run(walker, 0.6)
+	advance_for(walker, 0.6)
 	var swings: PackedFloat32Array = []
 	for _frame: int in roundi(1.0 / STEP):
 		walker.advance(STEP)
@@ -446,7 +439,7 @@ func test_r9_death_hides_and_signals_once() -> void:
 		character.play_death()
 		character.play_attack(0.2, false)
 		character.play_hit()
-		_run(character, 1.0)
+		advance_for(character, 1.0)
 		assert_eq(deaths.size(), 1, "%s: a second play_death() does nothing" % id)
 		assert_false(character.visible, "%s stays hidden" % id)
 		assert_true(character.is_dead())
@@ -495,16 +488,16 @@ func test_r10_parts_return_to_rest() -> void:
 	for id: StringName in Content.monster_ids():
 		var monster: CharacterSprite = _monster(id)
 		monster.play_hit()
-		_run(monster, 0.4)
+		advance_for(monster, 0.4)
 		monster.play_walk()
-		_run(monster, 1.3)
+		advance_for(monster, 1.3)
 		monster.set_facing(-1)
 		monster.play_attack(0.5, true)
-		_run(monster, 0.3)
+		advance_for(monster, 0.3)
 		monster.cancel_attack()
-		_run(monster, 0.2)
+		advance_for(monster, 0.2)
 		monster.play_idle()
-		_run(monster, 1.5)
+		advance_for(monster, 1.5)
 		var rig: Node2D = rig_of(monster)
 		var flash: float = (rig.material as ShaderMaterial).get_shader_parameter("flash")
 		assert_eq(flash, 0.0, "%s is not left flashing" % id)
@@ -524,28 +517,28 @@ func _play_sequence(character: CharacterSprite, sequence: int) -> void:
 	match sequence:
 		0:
 			character.play_attack(0.4, false)
-			_run(character, 1.5)
+			advance_for(character, 1.5)
 		1:
 			character.play_attack(0.25, true)
-			_run(character, 0.1)
+			advance_for(character, 0.1)
 			character.play_hit()
-			_run(character, 1.5)
+			advance_for(character, 1.5)
 		2:
 			character.play_walk()
-			_run(character, 1.3)
+			advance_for(character, 1.3)
 			character.play_hit()
-			_run(character, 0.4)
+			advance_for(character, 0.4)
 			character.set_facing(-1)
 			character.play_idle()
-			_run(character, 1.5)
+			advance_for(character, 1.5)
 		3:
 			character.play_walk()
 			character.play_attack(0.5, true)
-			_run(character, 0.3)
+			advance_for(character, 0.3)
 			character.cancel_attack()
-			_run(character, 0.2)
+			advance_for(character, 0.2)
 			character.play_idle()
-			_run(character, 1.5)
+			advance_for(character, 1.5)
 
 
 func test_r11_demo_runs() -> void:

@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/022-auto-buy/spec.md, one per requirement. Nothing here reads or
 ## writes a save file: saves are dictionaries passed through JSON in memory.
 
@@ -8,14 +8,6 @@ const SEED: int = 17
 var _hour_ticks: int = GamePace.ticks_in(3600.0)
 
 # --- Helpers -------------------------------------------------------------------
-
-
-func _events_of(events: Array[SimEvent], kind: SimEvent.Kind) -> Array[SimEvent]:
-	var found: Array[SimEvent] = []
-	for event: SimEvent in events:
-		if event.kind == kind:
-			found.append(event)
-	return found
 
 
 func _any_names(problems: PackedStringArray, field: String) -> bool:
@@ -70,7 +62,7 @@ func test_r2_buys_the_cheapest() -> void:
 	for i: int in 50:
 		sim.step()
 	var off_events: Array[SimEvent] = sim.drain_events()
-	assert_eq(_events_of(off_events, SimEvent.Kind.UPGRADE_BOUGHT).size(), 0, "nothing while off")
+	assert_eq(_of_kind(off_events, SimEvent.Kind.UPGRADE_BOUGHT).size(), 0, "nothing while off")
 	assert_false(sim.upgrades.any(), "no ranks while off")
 
 	sim.camp.set_auto_buy(true)
@@ -82,7 +74,7 @@ func test_r2_buys_the_cheapest() -> void:
 		var gold_before: int = sim.party.gold
 		sim.step()
 		assert_gte(sim.party.gold, 0, "gold never negative")
-		var bought: Array[SimEvent] = _events_of(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT)
+		var bought: Array[SimEvent] = _of_kind(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT)
 		assert_lte(bought.size(), 1, "at most one purchase a tick")
 		if bought.is_empty():
 			continue
@@ -115,9 +107,7 @@ func test_r2_buys_the_cheapest() -> void:
 	sim.drain_events()
 	for i: int in 50:
 		sim.step()
-	assert_eq(
-		_events_of(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).size(), 0, "off stops it"
-	)
+	assert_eq(_of_kind(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).size(), 0, "off stops it")
 
 	# Everything at the maximum: on, rich, and nothing to buy.
 	for id: StringName in ids:
@@ -127,7 +117,7 @@ func test_r2_buys_the_cheapest() -> void:
 	for i: int in 50:
 		sim.step()
 	assert_eq(
-		_events_of(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).size(),
+		_of_kind(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).size(),
 		0,
 		"nothing once all are at maximum"
 	)
@@ -152,7 +142,7 @@ func test_r3_works_while_away() -> void:
 	var purchases: int = 0
 	for i: int in _hour_ticks:
 		reference.step()
-		purchases += _events_of(reference.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).size()
+		purchases += _of_kind(reference.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).size()
 
 	var replay := AwayReplay.new(Simulation.from_save(saved), 3600.0)
 	while not replay.run(1_000_000):

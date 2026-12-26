@@ -1,13 +1,13 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/038-rough-edges-on-screen/spec.md, one per requirement.
 ##
 ## Each test builds a World with CombatEffects on a seeded simulation, their clocks turned off,
 ## and plays frames by hand as the game would at 60 frames a second: the simulation steps once
 ## every FRAMES_PER_TICK frames (the game's pace), and the world and the effects move on
-## by FRAME. A fallen hero lies on its back: its sprite turned a quarter turn (its rotation).
+## by STEP. A fallen hero lies on its back: its sprite turned a quarter turn (its rotation).
+## That watching changes nothing (R5) is test_380_a_game_watched's.
 
 const SEED: int = 1
-const FRAME: float = 1.0 / 60.0
 const HERO_IDS: Array[int] = [1, 2, 3, 4]
 const KNIGHT: int = 1
 const ROGUE: int = 2
@@ -17,57 +17,6 @@ const STRONG_LEVEL: int = 40
 ## guardian's (a tile), and the one behind it within two tiles.
 const CLOSE_PIXELS: float = 16.0
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
-## Monster sprite positions through the first fight of seed 1, every 15 sixtieths of a second of
-## game time (a tick each six), recorded with the world as it was before this spec (R5).
-## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-const MONSTER_REFERENCE: Array[Vector2] = [
-	Vector2(737.7199, 192.0),
-	Vector2(758.5199, 192.0),
-	Vector2(776.2266, 192.0),
-	Vector2(800.1199, 192.0),
-	Vector2(817.8266, 192.0),
-	Vector2(747.2176, 192.0),
-	Vector2(768.0176, 192.0),
-	Vector2(773.624, 192.0),
-	Vector2(809.6176, 192.0),
-	Vector2(815.2241, 192.0),
-	Vector2(744.8651, 192.0),
-	Vector2(765.6651, 192.0),
-	Vector2(758.7202, 192.0),
-	Vector2(807.2651, 192.0),
-	Vector2(800.3201, 192.0),
-	Vector2(741.2673, 192.0),
-	Vector2(762.0673, 192.0),
-	Vector2(743.5856, 192.0),
-	Vector2(803.6673, 192.0),
-	Vector2(785.1856, 192.0),
-	Vector2(739.8774, 192.0),
-	Vector2(757.9424, 192.0),
-	Vector2(736.3349, 192.0),
-	Vector2(799.5424, 192.0),
-	Vector2(768.5857, 192.0),
-	Vector2(739.8774, 187.0),
-	Vector2(754.1049, 192.0),
-	Vector2(735.3536, 192.0),
-	Vector2(795.7048, 192.0),
-	Vector2(753.2216, 192.0),
-	Vector2(739.8774, 185.9671),
-	Vector2(752.1838, 192.0),
-	Vector2(735.2, 192.0),
-	Vector2(791.5475, 192.0),
-	Vector2(745.9398, 192.0),
-	Vector2(739.8774, 183.0),
-	Vector2(749.175, 192.0),
-	Vector2(735.2, 191.0),
-	Vector2(787.7056, 192.0),
-	Vector2(744.9542, 192.0),
-]
-## The samples whose height is a pose in real time (a hop, a fall), which frames of game time
-## catch at another moment of it: their x is compared, their y is not.
-const POSED: Array[int] = [25, 30, 37]
-
-## The opaque pixels of each baked part, by its sheet and region (R3, spec 048 R7).
-var _part_pixels: Dictionary[String, Array] = {}
 
 
 func before_each() -> void:
@@ -99,22 +48,6 @@ func _party_in_view() -> bool:
 	return false
 
 
-## The party on depth 2, its depth 1 stable and depth 2 not, travelling: a wipe now revives it
-## on depth 1, a level up and part of the band away.
-func _travelling_on_depth_two() -> void:
-	_show(Simulation.new(SEED), true)
-	_sim.set_target_depth(2)
-	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
-		_play_frame()
-		var e: Expedition = _sim.expedition
-		if e.depth == 2 and e.state == Expedition.State.TRAVELLING:
-			break
-	for i: int in 60:
-		_play_frame()
-	assert_eq(_sim.expedition.depth, 2, "the party is on depth 2")
-	assert_eq(_sim.expedition.last_stable_depth, 1, "with depth 1 the last stable one")
-
-
 ## The party travelling on stage 1, 24 tiles or more from where it revives (the start chamber),
 ## with Auto off: a wipe now revives it on the same stage, part of the band away. The camera's
 ## travel is told on one stage; spec 054 R8 makes a revival on another a crossing (test_054).
@@ -138,58 +71,18 @@ static func _span(pixels: Dictionary[Vector2i, bool]) -> Vector2:
 	return span
 
 
-## The opaque pixels of a baked part, within its texture's region: read from the sheet's image
-## here, not from the helper that places the heroes (spec 048 R7).
-func _opaque_pixels(atlas: AtlasTexture) -> Array:
-	var key: String = "%s %s" % [atlas.atlas.resource_path, atlas.region]
-	if _part_pixels.has(key):
-		return _part_pixels[key]
-	var image: Image = atlas.atlas.get_image()
-	if image == null or image.is_empty():
-		var path: String = ProjectSettings.globalize_path(atlas.atlas.resource_path)
-		image = Image.load_from_file(path)
-	if image.is_compressed():
-		image.decompress()
-	var region := Rect2i(atlas.region)
-	var found: Array = []
-	for y: int in region.size.y:
-		for x: int in region.size.x:
-			if image.get_pixel(region.position.x + x, region.position.y + y).a >= 0.5:
-				found.append(Vector2(x, y))
-	_part_pixels[key] = found
-	return found
-
-
-## The world pixels [param sprite] covers as it is drawn now: each opaque pixel of each part shown,
-## through the part's, the rig's and the mirror's transforms (every pose: a lunge, a swing, a
-## knock back).
-func _drawn(sprite: CharacterSprite) -> Dictionary[Vector2i, bool]:
-	var covered: Dictionary[Vector2i, bool] = {}
-	if not sprite.visible:
-		return covered
-	var to_world: Transform2D = _world.global_transform.affine_inverse()
-	for node: Node in sprite.find_children("*", "Sprite2D", true, false):
-		var part: Sprite2D = node as Sprite2D
-		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if not part.is_visible_in_tree() or atlas == null or atlas.atlas == null:
-			continue
-		var drawn: Transform2D = to_world * part.global_transform
-		for pixel: Vector2 in _opaque_pixels(atlas):
-			var at: Vector2 = drawn * (part.offset + pixel + Vector2(0.5, 0.5))
-			covered[Vector2i(floori(at.x), floori(at.y))] = true
-	return covered
-
-
 ## Problems with the heroes against the guardian now: a hero's drawn pixels on the guardian's.
 func _overlaps() -> Array[String]:
 	var problems: Array[String] = []
 	var guardian: Combatant = GuardianSpacing.fighting_guardian(_sim)
 	if guardian == null or _world.character(guardian.id) == null:
 		return problems
-	var body: Dictionary[Vector2i, bool] = _drawn(_world.character(guardian.id))
+	var body: Dictionary[Vector2i, bool] = Pictures.covered_by(
+		_world.character(guardian.id), _world
+	)
 	for id: int in HERO_IDS:
 		var shared: int = 0
-		for pixel: Vector2i in _drawn(_world.character(id)):
+		for pixel: Vector2i in Pictures.covered_by(_world.character(id), _world):
 			if body.has(pixel):
 				shared += 1
 		if shared > 0:
@@ -207,7 +100,7 @@ func test_r1_wipe_leaves_the_party() -> void:
 	_wipe(_sim)
 	assert_true(_play_until(SimEvent.Kind.PARTY_WIPED), "the party is wiped")
 	# The collapse plays, then each hero lies where it fell, in its death pose.
-	for i: int in roundi(0.5 / FRAME):
+	for i: int in roundi(0.5 / STEP):
 		_play_frame()
 	var spots: Dictionary[int, Vector2] = {}
 	for id: int in HERO_IDS:
@@ -313,7 +206,7 @@ func test_r2_camera_tells_the_story() -> void:
 	var revived: bool = false
 	for i: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
 		var events: Array[SimEvent] = _play_frame()
-		seconds += FRAME * pace
+		seconds += STEP * pace
 		var now: Vector2 = _world.camera.position
 		var step: float = now.distance_to(last)
 		if began < 0.0 and _world.camera.is_travelling():
@@ -336,12 +229,12 @@ func test_r2_camera_tells_the_story() -> void:
 	assert_gt(arrived, 0.0, "it arrives at the revival's place")
 	assert_lt(arrived, seconds - 0.2, "before the heroes stand up there")
 	# Eased in and out at an average of TRAVEL_SPEED: never faster than 1.5 times that.
-	var bound: float = 1.5 * FallenParty.TRAVEL_SPEED * FRAME * pace + 1.0
+	var bound: float = 1.5 * FallenParty.TRAVEL_SPEED * STEP * pace + 1.0
 	assert_lte(fastest, bound, "never faster than its bound")
 	assert_lt(fastest, distance / 4.0, "never a cut")
 	# The revived party is where the camera went: it stays put as they stand up.
 	assert_true(_party_in_view(), "the revived heroes are in view")
-	for i: int in roundi(GamePace.real(FallenParty.STAND_SECONDS) / FRAME):
+	for i: int in roundi(GamePace.real(FallenParty.STAND_SECONDS) / STEP):
 		_play_frame()
 		assert_lte(_world.camera.position.distance_to(destination), 2.0, "the camera stays")
 
@@ -383,9 +276,9 @@ func _guardian_fight(depth: int, side: int) -> void:
 			break
 		problems.append_array(_overlaps())
 		var body: Rect2 = SpriteBounds.body_rect(body_sprite)
-		var drawn: Vector2 = _span(_drawn(body_sprite))
+		var drawn: Vector2 = _span(Pictures.covered_by(body_sprite, _world))
 		for id: int in closest:
-			var hero: Vector2 = _span(_drawn(_world.character(id)))
+			var hero: Vector2 = _span(Pictures.covered_by(_world.character(id), _world))
 			var gap: float = drawn.x - hero.y - 1.0 if side > 0 else hero.x - drawn.y - 1.0
 			closest[id] = minf(closest[id], gap)
 		# Each damage number on the guardian (the only monster: white or gold, not a hero's
@@ -398,9 +291,9 @@ func _guardian_fight(depth: int, side: int) -> void:
 			numbers[text] = true
 			# A number starts at one of its spots around the place over the target (spec 018).
 			var x: float = text.position_at(0.0).x
-			var reach: float = 4.0 * CombatEffects.NUMBER_STEP
+			var reach: float = 4.0 * NumberPlace.STEP
 			if x < body.position.x - reach or x > body.end.x + reach:
-				off_body.append("a number starts at x %.0f, off %s" % [x, body])
+				off_body.append("a number starts at x %s, off %s" % [x, body])
 		# The guardian, which every effect on it is placed by, stays where the simulation has it.
 		if absf(_world.cast.goals[guardian.id].x - guardian.x * TILE) > 0.01:
 			off_body.append("the guardian is not drawn where the simulation has it")
@@ -469,8 +362,8 @@ func _quest_far_away(level: int, quest: StringName) -> Vector2i:
 ## The sparkle parts the quest's glint shows over [param seconds] of frames.
 func _glint_parts(at: Vector2i, seconds: float) -> Dictionary[StringName, bool]:
 	var seen: Dictionary[StringName, bool] = {}
-	for i: int in roundi(seconds / FRAME):
-		_world.sync(FRAME)
+	for i: int in roundi(seconds / STEP):
+		_world.sync(STEP)
 		seen[_world.quest_props.at(at.x, at.y).glint_part()] = true
 	return seen
 
@@ -488,7 +381,7 @@ func test_r4_side_quests_in_the_dark() -> void:
 		"far out of the party's light"
 	)
 	assert_true(props.at(at.x, at.y).is_glinting(), "it glints in the dark")
-	var seen: Dictionary[StringName, bool] = _glint_parts(at, QuestProps.GLINT_PERIOD * 1.5)
+	var seen: Dictionary[StringName, bool] = _glint_parts(at, PropGlints.PERIOD * 1.5)
 	assert_true(seen.has(&"small") and seen.has(&"big"), "the glint swells and shrinks")
 	assert_true(seen.has(&""), "and fades between pulses: it pulses")
 	var glints: Node2D = props.get_node("Glints")
@@ -525,51 +418,28 @@ func test_r4_a_done_quest_loses_its_glint() -> void:
 	_play_frame()
 	assert_null(props.at(at.x, at.y).sprite, "the chest is gone")
 	assert_false(props.at(at.x, at.y).is_glinting(), "and its glint with it")
-	var seen: Dictionary[StringName, bool] = _glint_parts(at, QuestProps.GLINT_PERIOD)
+	var seen: Dictionary[StringName, bool] = _glint_parts(at, PropGlints.PERIOD)
 	assert_eq(seen.keys(), [&""] as Array[StringName], "nothing glints there")
 
 
 # --- R5 ------------------------------------------------------------------------
 
 
-func test_r5_nothing_else_moves() -> void:
-	var alone := Simulation.new(SEED)
-	var watched := Simulation.new(SEED)
-	_show(watched, true)
-	var ticks: int = 10 * 60 * Simulation.TICKS_PER_SECOND
-	for i: int in ticks:
-		alone.step()
-		watched.step()
-		_world.sync(1.0 / Simulation.TICKS_PER_SECOND)
-		_fx.advance(1.0 / Simulation.TICKS_PER_SECOND)
-	assert_eq(watched.state_hash(), alone.state_hash(), "watching changes nothing in ten minutes")
-
+## Where the monsters of the first fight stand as they come, fight and fall, every 15 frames of it.
+func test_r5_monsters_stand_as_recorded() -> void:
+	CharacterSprite._created = 0
 	_show(Simulation.new(SEED), true)
-	var trace: Array[Vector2] = []
-	var since: int = 0
-	var started: bool = false
-	# Frames of game time, as the samples were recorded: a tick each six, whatever the pace.
-	var frames: int = 0
-	while frames < LIMIT_TICKS_5_MIN * 6 and trace.size() < MONSTER_REFERENCE.size():
-		if frames % 6 == 0:
-			_sim.step()
-		_world.sync(GAME_STEP)
-		_fx.advance(GAME_STEP)
-		frames += 1
-		var battle: Battle = _sim.expedition.battle
-		started = started or battle != null
-		if not started:
-			continue
-		since += 1
-		if since % 15 != 0 or battle == null:
-			continue
-		for monster: Combatant in battle.monsters:
-			var sprite: CharacterSprite = _world.character(monster.id)
-			trace.append(sprite.position if sprite != null else Vector2(-1, -1))
-	assert_eq(trace.size(), MONSTER_REFERENCE.size(), "the same samples")
-	for i: int in mini(trace.size(), MONSTER_REFERENCE.size()):
-		var near: Vector2 = Vector2(0.01, INF if POSED.has(i) else 0.01)
-		assert_almost_eq(trace[i], MONSTER_REFERENCE[i], near, "sample %d" % i)
+	assert_true(_play_until(SimEvent.Kind.ENCOUNTER_STARTED), "setup: a fight")
+	var places: PackedStringArray = []
+	for frame: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
+		var fight: Battle = _sim.expedition.battle
+		if fight == null:
+			break
+		if frame % 15 == 0:
+			for monster: Combatant in fight.monsters:
+				places.append("%.1v" % _world.character(monster.id).position)
+		_play_frame()
+	assert_as_recorded("the monsters of the first fight", " ".join(places))
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -598,7 +468,7 @@ func test_r6_showcase() -> void:
 	var up: int = 0
 	var standing_seen: bool = false
 	while showcase.moment() in [&"wipe", &"revival"] and showcase.elapsed < 120.0:
-		showcase.advance(FRAME)
+		showcase.advance(STEP)
 		var state: Expedition.State = _sim.expedition.state
 		if state == Expedition.State.REVIVING and _saw(showcase, &"wipe"):
 			for id: int in HERO_IDS:
@@ -621,7 +491,7 @@ func test_r6_showcase() -> void:
 	var problems: Array[String] = []
 	var fighting: int = 0
 	while showcase.moment() == &"guardian_fight" and showcase.elapsed < 240.0:
-		showcase.advance(FRAME)
+		showcase.advance(STEP)
 		if GuardianSpacing.fighting_guardian(_sim) != null:
 			fighting += 1
 			problems.append_array(_overlaps())

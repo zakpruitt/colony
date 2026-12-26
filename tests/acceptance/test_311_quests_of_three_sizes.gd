@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/311-quests-of-three-sizes/spec.md, one per requirement.
 ##
 ## A quest of the kind and size wanted is found by its seed: the party is put a step outside its
@@ -80,15 +80,9 @@ func _stand_before(sim: Simulation, at: Vector2i) -> void:
 ## Steps [param sim] until an event of [param kind] is told, at most [param limit] ticks: that
 ## event, everything told since in [member _told].
 func _wait_for(sim: Simulation, kind: SimEvent.Kind, limit: int) -> SimEvent:
-	_told = []
-	for i: int in limit:
-		sim.step()
-		_told.append_array(sim.drain_events())
-		for event: SimEvent in _told:
-			if event.kind == kind:
-				return event
-	fail_test("no event %s in %d ticks" % [SimEvent.Kind.find_key(kind), limit])
-	return SimEvent.new()
+	_told = run_until_told(sim, kind, limit)
+	var heard: Array[SimEvent] = _of_kind(_told, kind)
+	return heard[0] if not heard.is_empty() else SimEvent.new()
 
 
 ## Whether a line of [param main]'s journal says [param sentence], whatever its time.

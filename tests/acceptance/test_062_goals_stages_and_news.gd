@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_062_test_base.gd"
+extends FrameNewsFixture
 ## Spec 062: the goals, the stage list, the ticker, the note after a defeat, the report after time
 ## away and the catching-up bar on the sharp layer, and the old HUD layer gone. Driven by real
 ## clicks, keys and wheel events pushed into the viewport, at both rooms.
@@ -571,17 +571,9 @@ func test_r8_nothing_lost() -> void:
 
 
 func test_r9_true_in_a_crowded_frame() -> void:
-	var main: Main = _main(ROOM_SMALL)
+	var main: Main = _caught_up()
 	var hud: Hud = main.hud
 	var sim: Simulation = main.simulation
-	raise_party(main.simulation, 6)
-	sim.set_auto_push(true)
-	assert_true(_fight(main), "a fight")
-	for i: int in 300:
-		sim.step()
-	main.world.sync(STEP)
-	main.effects.advance(STEP)
-	hud.advance(STEP)
 	var e: Expedition = sim.expedition
 	var shown: Array[String] = []
 	for row: GoalRow in hud.goals_view.rows:
@@ -614,7 +606,7 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	var fe: Expedition = fresh.simulation.expedition
 	before_guardian(fresh.simulation, GUARDIAN_DEPTH)
 	fe.last_stable_depth = GUARDIAN_DEPTH - 1
-	assert_true(_fight(fresh), "a guardian fight")
+	assert_not_null(_into_fight(fresh), "a guardian fight")
 	var guardian: String = Content.monster(fe.chambers.guardian_of(GUARDIAN_DEPTH)).display_name
 	for fighter: Combatant in fe.battle.heroes:
 		fighter.health = 0

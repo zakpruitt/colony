@@ -3,7 +3,6 @@ extends ColonyTest
 ## thins out into the dark along a smooth curve, drawn in dithered levels, with no rim.
 
 const LIGHT_SHADER: String = "res://game/ambience/light.gdshaderinc"
-const STEP: float = 1.0 / 60.0
 const TILE: int = LabyrinthView.TILE
 ## A dim colour, so a pool never saturates and the sums stay readable.
 const DIM := Color(0.3, 0.2, 0.1)

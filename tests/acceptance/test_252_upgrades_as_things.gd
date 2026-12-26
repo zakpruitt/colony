@@ -1,18 +1,15 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/252-upgrades-as-things/spec.md, one per requirement.
 ##
 ## Each runs the main scene with its processing off, laid out for a chosen room, sets the ranks it
-## wants by hand, opens the Camp and plays it a frame at a time (helpers in MainFixture).
+## wants by hand, opens the Camp and plays it a frame at a time (helpers in MainFixture). R7 is
+## test_380_a_game_watched's.
 
 const RICH: int = 1_000_000_000
 const BLADES: StringName = &"sharp_blades"
 const ARMOR: StringName = &"stout_armor"
 const TRADE: StringName = &"trade_post"
 const RAMPART: StringName = &"colony_rampart"
-const FIRE_SHEET: StringName = &"res://assets/sprites/ambience/campfire.png"
-## An hour of play, in frames of many ticks each.
-const HOUR_FRAMES: int = 60
-const HOUR_TICKS: int = 36_000
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -23,15 +20,7 @@ func _camp_ranked(room: Vector2i, rank: int = 0, bench: Array[StringName] = []) 
 	var main: Main = _main(room)
 	var sim: Simulation = main.simulation
 	_set_all(sim, rank)
-	for class_id: StringName in bench:
-		sim.party.artifacts.append(class_id)
-		var def: HeroClassDef = Content.hero_class(class_id)
-		sim.party.gold = def.recruit_gold
-		if def.recruit_resource != &"":
-			sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)
-		sim.roster.recruit(class_id)
-		sim.step()
-	sim.drain_events()
+	bring_to_camp(sim, bench)
 	sim.party.gold = 0
 	main.ui.windows.open_window(ShopWindow.ID)
 	_frame(main, 0)
@@ -52,17 +41,6 @@ static func _pay_for_all(sim: Simulation) -> void:
 	sim.party.gold = RICH
 	for id: StringName in Content.resource_ids():
 		sim.party.set_resource(id, RICH)
-
-
-## The opaque pixels of [param texture].
-static func _inked_pixels(texture: Texture2D) -> int:
-	var image: Image = texture.get_image()
-	var count: int = 0
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			if image.get_pixel(x, y).a > 0.0:
-				count += 1
-	return count
 
 
 ## The thing of [param id]'s size against the scene's scale: 1 at rest.
@@ -150,7 +128,7 @@ func test_r2_owned_things_grow() -> void:
 	for id: StringName in Content.upgrade_ids():
 		var counts: Array[int] = []
 		for look: int in [1, 2, 3]:
-			counts.append(_inked_pixels(sheet.part(StringName("%s_%d" % [id, look]))))
+			counts.append(Pictures.inked(sheet.part(StringName("%s_%d" % [id, look]))))
 		assert_gt(counts[1], counts[0], "%s: the second more than the first" % id)
 		assert_gt(counts[2], counts[1], "%s: the third more than the second" % id)
 	main.free()
@@ -412,25 +390,3 @@ func test_r6_a_still_camp() -> void:
 	_frame(main, 0)
 	assert_eq(things.textured, textured + 1, "a new look: one texture")
 	main.free()
-
-
-# --- R7 ------------------------------------------------------------------------
-
-
-func test_r7_nothing_counted_changes() -> void:
-	var hashes: Array[int] = []
-	for camp_open: bool in [true, false]:
-		var main: Main = _main(ROOM_SMALL)
-		_set_all(main.simulation, -1)
-		if camp_open:
-			main.ui.windows.open_window(ShopWindow.ID)
-		for i: int in HOUR_FRAMES:
-			_frame(main, HOUR_TICKS / HOUR_FRAMES)
-		assert_eq(main.hud.shop.is_open(), camp_open, "setup: the Camp open is %s" % camp_open)
-		if camp_open:
-			assert_true(
-				main.hud.shop.campsite.things.things[BLADES].visible, "setup: the things show"
-			)
-		hashes.append(main.simulation.state_hash())
-		main.free()
-	assert_eq(hashes[0], hashes[1], "an hour with the Camp open counts what an hour without does")

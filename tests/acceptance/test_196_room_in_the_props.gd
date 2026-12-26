@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/196-room-in-the-props/spec.md, one per requirement: a question
 ## about one prop is asked of the prop, which [QuestProps] and [SideProps] hand out, and nothing
 ## the world shows changes.

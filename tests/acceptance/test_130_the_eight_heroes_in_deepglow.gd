@@ -7,7 +7,6 @@ const SPEC_SHEETS: String = "res://specs/130-the-eight-heroes-in-deepglow/sheets
 const HEROES_DIR: String = "res://assets/sprites/heroes"
 const KNIGHT: int = 1
 const MAGE: int = 3
-const FRAME: float = 1.0 / 60.0
 ## The parts the rig has not met: they ride the body and never turn on their own. The Tinker's
 ## drone hovers on its own instead (spec 134).
 const EXTRAS: Dictionary[StringName, Array] = {
@@ -38,10 +37,6 @@ func _standing(class_id: StringName) -> CharacterSprite:
 	return sprite
 
 
-static func _rig(sprite: CharacterSprite) -> Node2D:
-	return sprite.get_node("Mirror/Rig") as Node2D
-
-
 static func _class_sheet(class_id: StringName) -> PixelSheet:
 	return PixelSheet.load_sheet("%s/%s.png" % [HEROES_DIR, class_id])
 
@@ -49,7 +44,7 @@ static func _class_sheet(class_id: StringName) -> PixelSheet:
 ## [param sprite]'s parts as they stand: offset, position and turn of each.
 static func _posed(sprite: CharacterSprite) -> Dictionary[StringName, Transform2D]:
 	var pose: Dictionary[StringName, Transform2D] = {}
-	for node: Node in _rig(sprite).get_children():
+	for node: Node in rig_of(sprite).get_children():
 		var part: Sprite2D = node as Sprite2D
 		pose[StringName(part.name)] = Transform2D(part.rotation, part.position + part.offset)
 	return pose
@@ -64,15 +59,15 @@ func _check_at_rest(
 		var moved: float = now[key].origin.distance_to(rest[key].origin)
 		assert_lte(moved, 1.0, "%s: %s back within a pixel (%.2f)" % [what, key, moved])
 		assert_almost_eq(now[key].get_rotation(), 0.0, 0.001, "%s: %s not turned" % [what, key])
-	var rig: Node2D = _rig(sprite)
+	var rig: Node2D = rig_of(sprite)
 	assert_lte(rig.position.length(), 1.0, "%s: the body back in place" % what)
 	assert_almost_eq(rig.rotation, 0.0, 0.001, "%s: the body upright" % what)
 	assert_almost_eq(rig.scale, Vector2.ONE, Vector2.ONE * 0.001, "%s: the body its size" % what)
 
 
 func _play_for(sprite: CharacterSprite, seconds: float) -> void:
-	for i: int in roundi(seconds / FRAME):
-		sprite.advance(FRAME)
+	for i: int in roundi(seconds / STEP):
+		sprite.advance(STEP)
 		if _drawn_pixels.has(sprite):
 			var sunk: int = _sunk.get(sprite, -1)
 			_sunk[sprite] = maxi(sunk, _lowest_pixel(sprite))
@@ -82,7 +77,7 @@ func _play_for(sprite: CharacterSprite, seconds: float) -> void:
 ## and the pixel's centre in that part's drawing.
 static func _pixels_of(sprite: CharacterSprite) -> Array[Array]:
 	var found: Array[Array] = []
-	for node: Node in _rig(sprite).get_children():
+	for node: Node in rig_of(sprite).get_children():
 		var part: Sprite2D = node as Sprite2D
 		var atlas: AtlasTexture = part.texture as AtlasTexture
 		var image: Image = SpriteBounds.image_of(atlas.atlas)
@@ -130,27 +125,11 @@ static func _figure(sheet: PixelSheet, class_id: StringName) -> Image:
 	var edge: Color = Deepglow.of_class(class_id).colour
 	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(sheet, edge, Color.BLACK)
 	var first: AtlasTexture = rimmed[StringName(sheet.part_names[0])] as AtlasTexture
-	var source: Image = _image(first.atlas)
+	var source: Image = Pictures.shown(first.atlas)
 	var figure: Image = Image.create_empty(sheet.size.x, sheet.size.y, false, Image.FORMAT_RGBA8)
 	for part: String in sheet.part_names:
 		figure.blend_rect(source, Rect2i(sheet.part(StringName(part)).region), Vector2i.ZERO)
 	return figure
-
-
-## The corner of the square of [param figure] that is [param picture], or -1,-1 if none is.
-static func _cut_from(figure: Image, picture: Image) -> Vector2i:
-	for y: int in figure.get_height() - picture.get_height() + 1:
-		for x: int in figure.get_width() - picture.get_width() + 1:
-			var region := Rect2i(Vector2i(x, y), picture.get_size())
-			if figure.get_region(region).get_data() == picture.get_data():
-				return Vector2i(x, y)
-	return -Vector2i.ONE
-
-
-static func _image(texture: Texture2D) -> Image:
-	var image: Image = SpriteBounds.image_of(texture)
-	image.convert(Image.FORMAT_RGBA8)
-	return image
 
 
 ## A world of its own over a party of [param classes], synced once: the sprites it makes.
@@ -202,8 +181,7 @@ func test_r2_every_class_is_drawn_as_itself() -> void:
 		var def: HeroClassDef = Content.hero_class(id)
 		assert_eq(def.looks_like, &"", "%s names no other class" % id)
 		assert_eq(def.look(), id, "%s is drawn as itself" % id)
-	for first: int in range(0, classes.size(), 4):
-		var four: Array[StringName] = classes.slice(first, first + 4)
+	for four: Array[StringName] in class_parties():
 		var world: World = _world_of(four)
 		var heroes: Array[Hero] = world.simulation.party.heroes
 		for place: int in four.size():
@@ -247,21 +225,21 @@ func test_r3_parts_in_file_order_and_extras_ride_the_body() -> void:
 		sprite.set_facing(-1)
 		var leaned: bool = false
 		for i: int in 40:
-			sprite.advance(FRAME)
-			leaned = leaned or absf(_rig(sprite).rotation) > 0.01
+			sprite.advance(STEP)
+			leaned = leaned or absf(rig_of(sprite).rotation) > 0.01
 			for extra: StringName in EXTRAS[id]:
 				var part: Sprite2D = sprite_part(sprite, extra)
-				assert_eq(part.get_parent(), _rig(sprite), "%s's %s rides the body" % [id, extra])
+				assert_eq(part.get_parent(), rig_of(sprite), "%s's %s rides the body" % [id, extra])
 				var now: Transform2D = _posed(sprite)[extra]
 				assert_eq(now, rest[extra], "%s's %s keeps its place on the body" % [id, extra])
 		assert_true(leaned, "%s leans as it walks" % id)
-		var mirror: Node2D = _rig(sprite).get_parent() as Node2D
+		var mirror: Node2D = rig_of(sprite).get_parent() as Node2D
 		assert_eq(mirror.scale, Vector2(-1, 1), "%s is mirrored" % id)
 		sprite.play_hit()
 		_play_for(sprite, 0.1)
 		sprite.play_move(&"spin", 0.2)
 		for i: int in 30:
-			sprite.advance(FRAME)
+			sprite.advance(STEP)
 			for extra: StringName in EXTRAS[id]:
 				assert_eq(
 					sprite_part(sprite, extra).rotation, 0.0, "%s's %s never turns" % [id, extra]
@@ -339,7 +317,7 @@ func test_r4_every_move_on_every_class() -> void:
 		monster.play_attack(0.3, false)
 		var lifted: float = 0.0
 		for i: int in 60:
-			monster.advance(FRAME)
+			monster.advance(STEP)
 			lifted = maxf(lifted, _lift(monster))
 		assert_eq(lifted, 0.0, "%s leans about its pivot, unlifted" % id)
 
@@ -362,11 +340,11 @@ func test_r4_every_move_on_every_class() -> void:
 func test_r4_a_lift_costs_nothing_standing_still() -> void:
 	for id: StringName in _classes():
 		var sprite: CharacterSprite = _standing(id)
-		sprite.advance(FRAME)
+		sprite.advance(STEP)
 		sprite.hulls.reads = 0
 		var worst: float = 0.0
-		for i: int in roundi(3.0 / FRAME):
-			sprite.advance(FRAME)
+		for i: int in roundi(3.0 / STEP):
+			sprite.advance(STEP)
 			worst = maxf(worst, absf(_lift(sprite) - _full_lift(sprite, id)))
 		assert_eq(sprite.hulls.reads, 0, "%s standing still turns no hulls" % id)
 		var swung: float = 0.0
@@ -375,8 +353,8 @@ func test_r4_a_lift_costs_nothing_standing_still() -> void:
 				sprite.play_walk()
 			else:
 				sprite.play_move(state, 0.3)
-			for i: int in roundi(1.0 / FRAME):
-				sprite.advance(FRAME)
+			for i: int in roundi(1.0 / STEP):
+				sprite.advance(STEP)
 				var full: float = _full_lift(sprite, id)
 				swung = maxf(swung, full)
 				worst = maxf(worst, absf(_lift(sprite) - full))
@@ -463,9 +441,9 @@ func test_r6_pictures_come_from_the_hero_sheet() -> void:
 		assert_same(HeroPortrait.of(id), picture, "%s: made once" % id)
 		var sheet: PixelSheet = _class_sheet(id)
 		var head: AtlasTexture = sheet.part(&"head")
-		var lit: Rect2i = _coloured(_image(head.atlas), Rect2i(head.region))
+		var lit: Rect2i = _coloured(Pictures.shown(head.atlas), Rect2i(head.region))
 		assert_ne(lit.size, Vector2i.ZERO, "%s's head has its colours" % id)
-		var cut: Vector2i = _cut_from(_figure(sheet, id), _image(picture))
+		var cut: Vector2i = Pictures.place_in(_figure(sheet, id), Pictures.shown(picture))
 		assert_ne(cut, -Vector2i.ONE, "%s: the picture is cut from the figure at rest" % id)
 		var window := Rect2i(cut, Vector2i(16, 16))
 		assert_true(window.encloses(lit), "%s: it holds the head's coloured pixels" % id)
@@ -489,15 +467,12 @@ func test_r6_pictures_come_from_the_hero_sheet() -> void:
 	assert_eq(RosterCard.PICTURE, Vector2(32, 32), "twice the source size at Camp")
 	assert_eq(TallyWindow.PORTRAIT, Vector2(16, 16), "the tally's (spec 213)")
 
-	var classes: Array[StringName] = _classes()
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
-		for first: int in range(0, classes.size(), 4):
+		for four: Array[StringName] in class_parties():
 			var main: Main = _main(room)
 			var heroes: Array[Hero] = main.simulation.party.heroes
 			for place: int in 4:
-				var hero: Hero = ColonyTest.stand_in(
-					main.simulation.party, classes[first + place], place
-				)
+				var hero: Hero = ColonyTest.stand_in(main.simulation.party, four[place], place)
 				main.hud.frames[place].show_hero(hero)
 			_frame(main)
 			for place: int in 4:
@@ -543,7 +518,7 @@ func test_r7_they_glow_flash_and_tint() -> void:
 		assert_ne((node as CanvasItem).visibility_layer & WorldGlow.LAYER, 0, "%s" % node.name)
 		node = node.get_parent()
 
-	var flash: ShaderMaterial = _rig(knight).material as ShaderMaterial
+	var flash: ShaderMaterial = rig_of(knight).material as ShaderMaterial
 	knight.play_hit()
 	knight.advance(0.01)
 	var flashed: float = flash.get_shader_parameter("flash")

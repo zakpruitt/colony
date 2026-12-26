@@ -116,13 +116,6 @@ static func _encloses(inner: Rect2, outer: Rect2) -> bool:
 	return outer.grow(0.5).encloses(inner)
 
 
-static func _labels_under(node: Node, into: Array[Label]) -> void:
-	if node is Label and (node as Label).is_visible_in_tree():
-		into.append(node as Label)
-	for child: Node in node.get_children():
-		_labels_under(child, into)
-
-
 ## A kiln's event reported [param ago] ticks back and heard in a frame of the world and the HUD.
 func _heard(main: Main, kind: SimEvent.Kind, amount: int, ago: int) -> void:
 	var sim: Simulation = main.simulation
@@ -197,8 +190,7 @@ func test_r1_a_fifth_tab_works() -> void:
 		assert_eq(right.size.x, float(ShopRow.WIDTH), "%s: the right column's width" % what)
 		assert_eq(right.position.x - left.end.x, 12.0, "%s: 12 between them" % what)
 		assert_eq(right.position.y, left.position.y, "%s: side by side" % what)
-		var labels: Array[Label] = []
-		_labels_under(kiln.get_node("Columns"), labels)
+		var labels: Array[Label] = _shown_labels(kiln.get_node("Columns"))
 		assert_gt(labels.size(), 20, "%s: (the tab's words)" % what)
 		for label: Label in labels:
 			var ink := Rect2(

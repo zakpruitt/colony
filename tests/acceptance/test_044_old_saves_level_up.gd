@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/044-old-saves-level-up/spec.md, one per requirement.
 
 const SEED: int = 44
@@ -22,25 +22,11 @@ func _old_save(class_text: String, level: int, xp: int) -> Dictionary:
 	return data
 
 
-func _hero_of(sim: Simulation, class_id: StringName) -> Hero:
-	for hero: Hero in sim.party.heroes:
-		if hero.class_id == class_id:
-			return hero
-	return null
-
-
 ## A hero of class [param class_id] made at [param level], to compare a loaded one with.
 func _fresh(class_id: StringName, level: int) -> Hero:
 	var hero := Hero.new(99, Content.hero_class(class_id))
 	hero.level = level
 	return hero
-
-
-func _kinds(events: Array[SimEvent]) -> Array[SimEvent.Kind]:
-	var kinds: Array[SimEvent.Kind] = []
-	for event: SimEvent in events:
-		kinds.append(event.kind)
-	return kinds
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -60,7 +46,7 @@ func test_r1_loaded_hero_has_its_level() -> void:
 	if sim == null:
 		return
 	for class_id: StringName in [&"knight", &"mage"]:
-		var hero: Hero = _hero_of(sim, class_id)
+		var hero: Hero = hero_of(sim.party, class_id)
 		var level_5: Hero = _fresh(class_id, 5)
 		assert_eq(hero.level, 5, "%s: the level its XP earns" % class_id)
 		assert_eq(hero.xp, OLD_XP, "%s: its XP kept" % class_id)
@@ -69,7 +55,7 @@ func test_r1_loaded_hero_has_its_level() -> void:
 		assert_eq(hero.microskills(), level_5.microskills(), "%s: its microskills" % class_id)
 		assert_eq(hero.combatant().damage, level_5.combatant().damage, "%s: its damage" % class_id)
 	assert_true(
-		_hero_of(sim, &"mage").has_microskill(_fresh(&"mage", 5).microskills()[0]),
+		hero_of(sim.party, &"mage").has_microskill(_fresh(&"mage", 5).microskills()[0]),
 		"the mage learned its level 4 microskill"
 	)
 	for hero: Hero in sim.party.heroes:
@@ -81,7 +67,7 @@ func test_r1_loaded_hero_has_its_level() -> void:
 		pass
 	for hero: Hero in sim.party.heroes:
 		assert_eq(replay.report.levels_gained[hero.id], 0, "the away report counts no levels")
-	var kinds: Array[SimEvent.Kind] = _kinds(sim.drain_events())
+	var kinds: Array[SimEvent.Kind] = _kinds_of(sim.drain_events())
 	assert_false(kinds.has(SimEvent.Kind.LEVEL_UP), "no level-up flashes")
 	assert_false(kinds.has(SimEvent.Kind.MICROSKILL_LEARNED), "no microskill flashes")
 
@@ -89,7 +75,7 @@ func test_r1_loaded_hero_has_its_level() -> void:
 	var played := Simulation.new(SEED)
 	for i: int in 1200:
 		played.step()
-	_hero_of(played, &"rogue").gain_xp(Hero.xp_for_level(6) + 7)
+	hero_of(played.party, &"rogue").gain_xp(Hero.xp_for_level(6) + 7)
 	var consistent: Dictionary = played.to_save()
 	var again: Simulation = Simulation.from_save(consistent)
 	assert_not_null(again, "a consistent save loads")
@@ -114,7 +100,7 @@ func test_r2_sheet_is_right_at_once() -> void:
 	if sim == null:
 		return
 	var hud: Hud = _make_hud(sim)
-	var knight: Hero = _hero_of(sim, &"knight")
+	var knight: Hero = hero_of(sim.party, &"knight")
 	var into: int = OLD_XP - Hero.xp_for_level(5)
 	var span: int = Hero.xp_for_level(6) - Hero.xp_for_level(5)
 	var fraction: float = float(into) / float(span)

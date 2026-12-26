@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/188-one-look-one-drawer/spec.md (R1's fingerprints are spec 175's
 ## test, R6 is spec 160's; R4 and R5 are shown by the rule's test in tools/tests/; R7 is read).
 ##
@@ -418,10 +418,7 @@ func test_r2_every_look_is_an_ability_look() -> void:
 
 
 func test_r3_a_drawer_draws_what_it_was_given() -> void:
-	var knight: int = -1
-	for hero: Hero in _sim.party.heroes:
-		if hero.class_id == &"knight":
-			knight = hero.id
+	var knight: int = hero_of(_sim.party, &"knight").id
 	_sim.party.hero(knight).set_talents(_every_node(&"knight"))
 	var made := OneLook.new()
 	_world.class_drawers.put(made)

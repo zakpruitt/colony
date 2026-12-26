@@ -14,11 +14,6 @@ const FORAGERS: StringName = &"foragers"
 const LEVEL: int = 12
 ## A party that kills in Ember Deep, where a kill's gold is large enough to see 4% of.
 const EMBER_LEVEL: int = 50
-## A fresh game's state hash on seed [constant SEED], and that of a save of two minutes' play
-## loaded, measured on dev before mastery.
-const FRESH_HASH: int = 908131921
-## Re-recorded by spec 351, whose party goes back to a gate it fought past and whose rooms wait.
-const LOADED_HASH: int = 1186419944
 ## The journal's line for Mossy Hollow's rank 3.
 const RANK_3_LINE: String = "Mossy Hollow mastered to rank 3: +12% gold and resources there"
 
@@ -68,22 +63,6 @@ func _first_ember_gold(sim: Simulation) -> int:
 				return event.amount
 	fail_test("no monster killed in two minutes")
 	return -1
-
-
-## One hero of a class not going down on [param sim]'s bench, at level 1.
-static func _one_benched(sim: Simulation) -> void:
-	var newest: int = 0
-	for hero: Hero in sim.party.roster():
-		newest = maxi(newest, hero.id)
-	for class_id: StringName in Content.hero_class_ids():
-		if not sim.party.has_class(class_id):
-			var hero := Hero.new(newest + 1, Content.hero_class(class_id))
-			hero.upgrades = sim.upgrades
-			hero.health = hero.max_health()
-			sim.party.bench.append(hero)
-			if not sim.party.artifacts.has(class_id):
-				sim.party.artifacts.append(class_id)
-			return
 
 
 ## The problems a save of [param sim] has with its mastery set to [param mastery].
@@ -251,7 +230,7 @@ func test_r3_what_a_rank_pays() -> void:
 	for each: Vector3i in rates:
 		var sim := Simulation.new(SEED)
 		if each.z == 1:
-			_one_benched(sim)
+			bench_others(sim, 1)
 			sim.upgrades.set_rank(FORAGERS, 5)
 		sim.expedition.mastery.restore(MOSSY, each.x)
 		sim.expedition.mastery.restore(CLAYPITS, each.y)
@@ -268,7 +247,7 @@ func test_r3_what_a_rank_pays() -> void:
 	# Rank 1 with Foragers' 10% is 1.144, not whole hundredths: fifty drops of 12 are 686.4,
 	# the leftover of each kept to the hundredth (under 0.01 lost a drop), not 684 of 1.14.
 	var exact := Simulation.new(SEED)
-	_one_benched(exact)
+	bench_others(exact, 1)
 	exact.upgrades.set_rank(FORAGERS, 5)
 	exact.expedition.mastery.restore(MOSSY, AreaMastery.KILLS)
 	assert_eq(ResourceDrops.amount_at(MonsterDef.Size.LARGE, 20), 12, "(a drop of 12)")
@@ -421,7 +400,6 @@ func test_r5_seen_on_the_map() -> void:
 
 func test_r6_old_saves_load() -> void:
 	assert_eq(Simulation.SAVE_VERSION, 13, "version 13")
-	assert_eq(Simulation.new(SEED).state_hash(), FRESH_HASH, "a fresh game hashes as on dev")
 	var data: Dictionary = _old_save()
 	assert_false(data.has("mastery"), "(a save without it)")
 	assert_eq(Simulation.save_problems(data), PackedStringArray(), "no problem")
@@ -431,7 +409,6 @@ func test_r6_old_saves_load() -> void:
 		return
 	for area: StringName in Content.area_ids():
 		assert_eq(loaded.expedition.mastery.kills(area), 0, "%s at 0 kills" % area)
-	assert_eq(loaded.state_hash(), LOADED_HASH, "hashed as on dev")
 	# An empty mastery, or one of no kills, is the same as none.
 	var none_yet: Array[Dictionary] = [{}, {"mossy_hollow": 0}, {"claypits": 0, "ember_deep": 0}]
 	for mastery: Dictionary in none_yet:
@@ -441,4 +418,4 @@ func test_r6_old_saves_load() -> void:
 		var kept: Simulation = Simulation.from_save(saved)
 		assert_not_null(kept, "%s: it loads" % mastery)
 		if kept != null:
-			assert_eq(kept.state_hash(), LOADED_HASH, "%s: hashed as without it" % mastery)
+			assert_eq(kept.state_hash(), loaded.state_hash(), "%s: hashed as without it" % mastery)

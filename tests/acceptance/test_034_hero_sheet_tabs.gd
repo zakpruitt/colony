@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/034-hero-sheet-tabs/spec.md, one per requirement. R8 is the existing
 ## suite (specs 026, 028 and 029) passing. Since spec 060 the sheet is a window per hero on the UI
 ## layer ([HeroWindow]), each keeping its own tab: these tests read the hero's window.

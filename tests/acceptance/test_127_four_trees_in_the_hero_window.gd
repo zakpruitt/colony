@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Acceptance tests for specs/127-four-trees-in-the-hero-window/spec.md, one per requirement.
 ##
 ## Each test plays the main scene laid out for a room, with spec 126's made-up class
