@@ -1,9 +1,9 @@
 # 381 — A letter measured once
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** The code, kept easy to add to
 - **Depends on:** 058, 061, 198, 379
-- **Pull request:** #378
+- **Pull request:** [#378](https://github.com/zakpruitt/colony/pull/378)
 
 ## Intent
 

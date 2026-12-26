@@ -1,9 +1,9 @@
 # 380 — Tests that share
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** The code, kept easy to add to
 - **Depends on:** 186, 328, 377, 379, 381
-- **Pull request:** #379
+- **Pull request:** [#379](https://github.com/zakpruitt/colony/pull/379)
 
 ## Intent
 

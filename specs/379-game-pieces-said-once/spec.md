@@ -1,6 +1,6 @@
 # 379 — Game pieces said once
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** The code, kept easy to add to
 - **Depends on:** 251, 252, 258, 261, 175, 188, 191, 306, 377
 - **Pull request:** [#377](https://github.com/zakpruitt/colony/pull/377)

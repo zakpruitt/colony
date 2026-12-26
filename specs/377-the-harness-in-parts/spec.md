@@ -1,6 +1,6 @@
 # 377 — The harness in parts
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** The harness, kept quick
 - **Depends on:** 077, 186, 327, 328
 - **Pull request:** [#376](https://github.com/zakpruitt/colony/pull/376)
