@@ -140,7 +140,7 @@ func test_r1_blows_that_land_together_join() -> void:
 	assert_false(NumberPlace.clashes(lone, lone.text, _fx.texts()), "(clear of it as it is)")
 	var measured: int = FxText.texts_measured
 	var paths: int = FxText.paths_made
-	_tell_now(SimEvent.Kind.HIT, ROGUE, monster, 77777770)
+	_tell_now(SimEvent.Kind.HIT, ROGUE, monster, 77_777_770)
 	# The new number's words, at its size and its first pop; nothing for the join tried.
 	assert_lte(FxText.texts_measured - measured, 2, "a join that does not happen measures nothing")
 	assert_lte(FxText.paths_made - paths, 2, "and works out no path but those the placing needs")

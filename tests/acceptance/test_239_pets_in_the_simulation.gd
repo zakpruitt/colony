@@ -34,15 +34,6 @@ func _made_fight(pet: StringName, count: int = 3, monster: Dictionary = {}) -> B
 	return Battle.new(heroes, monsters, 0.0, 12.0, true, SimRng.new(5), pet)
 
 
-## Steps [param battle] to its tick [param tick] and returns the events of those steps.
-func _battle_to(battle: Battle, tick: int) -> Array[SimEvent]:
-	var events: Array[SimEvent] = []
-	while battle.tick < tick and battle.result() == Battle.Result.ONGOING:
-		battle.step()
-		events.append_array(battle.drain_events())
-	return events
-
-
 ## The standing hero furthest toward the monsters (who face right here), and the monster nearest
 ## it: whom a pet that hurts aims at.
 func _nearest_the_front(battle: Battle) -> Combatant:
@@ -57,14 +48,6 @@ func _nearest_the_front(battle: Battle) -> Combatant:
 		if monster.is_alive() and closer:
 			nearest = monster
 	return nearest
-
-
-## The ticks of [param events] of [param kind].
-func _ticks_told(events: Array[SimEvent], kind: SimEvent.Kind) -> Array[int]:
-	var ticks: Array[int] = []
-	for e: SimEvent in _of_kind(events, kind):
-		ticks.append(e.tick)
-	return ticks
 
 
 ## A copy of pet [param id], changed by [param change].
@@ -90,13 +73,9 @@ func _fielded_events(sim: Simulation) -> Array[SimEvent]:
 	return _of_kind(sim.drain_events(), SimEvent.Kind.PET_FIELDED)
 
 
-## Every event of [param events] but the pets', as plain values.
-func _plain(events: Array[SimEvent]) -> Array:
-	var rows: Array = []
-	for e: SimEvent in events:
-		if e.kind not in PET_KINDS:
-			rows.append([e.kind, e.tick, e.source_id, e.target_id, e.amount, e.flag])
-	return rows
+## Every event of [param events] but the pets', as text.
+static func _but_pets(events: Array[SimEvent]) -> Array[String]:
+	return event_lines(events.filter(func(e: SimEvent) -> bool: return e.kind not in PET_KINDS))
 
 
 ## R1's breaks of a pet's drops.
@@ -166,10 +145,10 @@ func test_r2_three_pets() -> void:
 ## Gloop: every 8 s, first at 2 s, the monster nearest the front hero is slowed for 4 s by 1.5.
 func _check_gloop() -> void:
 	var battle: Battle = _made_fight(&"gloop")
-	var events: Array[SimEvent] = _battle_to(battle, 19)
+	var events: Array[SimEvent] = run_battle(battle, 19 - battle.tick)
 	assert_eq(_of_kind(events, SimEvent.Kind.PET_ACTED).size(), 0, "Gloop waits 2 s")
 	var aimed: Combatant = _nearest_the_front(battle)
-	events = _battle_to(battle, 20)
+	events = run_battle(battle, 20 - battle.tick)
 	var acted: Array[SimEvent] = _of_kind(events, SimEvent.Kind.PET_ACTED)
 	assert_eq(acted.size(), 1, "Gloop acts at 2 s")
 	if acted.size() != 1:
@@ -186,8 +165,10 @@ func _check_gloop() -> void:
 	var slowed: int = roundi(aimed.attack_interval_ticks * 1.5)
 	assert_eq(aimed.strike_interval_ticks(), slowed, "half as long again between its strikes")
 	assert_eq(battle.combatant(PetDef.COMBATANT_ID), battle.pet.fighter, "its source answers")
-	events = _battle_to(battle, 200)
-	assert_eq(_ticks_told(events, SimEvent.Kind.PET_ACTED), [100, 180] as Array[int], "every 8 s")
+	events = run_battle(battle, 200 - battle.tick)
+	assert_eq(
+		_ticks_of(_of_kind(events, SimEvent.Kind.PET_ACTED)), [100, 180] as Array[int], "every 8 s"
+	)
 
 
 ## Wick: every 8 s, first at 4 s, the standing hero lowest in health is healed 8% of its most;
@@ -222,8 +203,8 @@ func _check_wick() -> void:
 		assert_eq(healed[0].amount, roundi(rogue.max_health * 0.08), "8% of its maximum")
 	# Nobody heals the rogue but the pet, so it is still hurt 8 s on.
 	battle.heroes[3].heal_power = 0
-	var later: Array[SimEvent] = _battle_to(battle, 160)
-	assert_eq(_ticks_told(later, SimEvent.Kind.PET_ACTED), [141] as Array[int], "8 s on")
+	var later: Array[SimEvent] = run_battle(battle, 160 - battle.tick)
+	assert_eq(_ticks_of(_of_kind(later, SimEvent.Kind.PET_ACTED)), [141] as Array[int], "8 s on")
 
 
 ## Singe: every 6 s, first at 2 s, the monster nearest the front hero burns for 3 s, each second 0.6
@@ -235,13 +216,13 @@ func _check_singe() -> void:
 		total += hero.damage
 	var burn: int = roundi(roundi(total / 4.0) * 0.6)
 	assert_gt(burn, 1, "the burn is measured, not the least a hit is")
-	_battle_to(battle, 19)
+	run_battle(battle, 19 - battle.tick)
 	var aimed: Combatant = _nearest_the_front(battle)
 	for hero: Combatant in battle.heroes:
 		hero.damage *= 3
-	var events: Array[SimEvent] = _battle_to(battle, 60)
+	var events: Array[SimEvent] = run_battle(battle, 60 - battle.tick)
 	var acted: Array[SimEvent] = _of_kind(events, SimEvent.Kind.PET_ACTED)
-	assert_eq(_ticks_told(events, SimEvent.Kind.PET_ACTED), [20] as Array[int], "at 2 s")
+	assert_eq(_ticks_of(_of_kind(events, SimEvent.Kind.PET_ACTED)), [20] as Array[int], "at 2 s")
 	if acted.size() != 1:
 		return
 	assert_eq(acted[0].target_id, aimed.id, "on the monster nearest the front hero")
@@ -251,12 +232,16 @@ func _check_singe() -> void:
 		assert_eq(began[0].status, AbilityEffect.Status.BURNING, "burning")
 		assert_eq(began[0].amount, 30, "for 3 s")
 	var burns: Array[SimEvent] = _of_kind(events, SimEvent.Kind.HIT, PetDef.COMBATANT_ID)
-	assert_eq(_ticks_told(burns, SimEvent.Kind.HIT), [30, 40, 50] as Array[int], "each second")
+	assert_eq(
+		_ticks_of(_of_kind(burns, SimEvent.Kind.HIT)), [30, 40, 50] as Array[int], "each second"
+	)
 	for hit: SimEvent in burns:
 		assert_eq(hit.target_id, aimed.id)
 		assert_eq(hit.amount, burn, "0.6 of the mean damage as the fight began")
-	events = _battle_to(battle, 150)
-	assert_eq(_ticks_told(events, SimEvent.Kind.PET_ACTED), [80, 140] as Array[int], "every 6 s")
+	events = run_battle(battle, 150 - battle.tick)
+	assert_eq(
+		_ticks_of(_of_kind(events, SimEvent.Kind.PET_ACTED)), [80, 140] as Array[int], "every 6 s"
+	)
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -388,7 +373,7 @@ func test_r4_one_goes_down() -> void:
 
 func test_r5_never_in_the_way() -> void:
 	var battle: Battle = _made_fight(&"singe", 3, {"max_health": 20_000, "damage": 10})
-	var events: Array[SimEvent] = _battle_to(battle, Battle.MAX_TICKS)
+	var events: Array[SimEvent] = run_battle(battle)
 	assert_gt(_of_kind(events, SimEvent.Kind.PET_ACTED).size(), 3, "it acted")
 	var pet: Combatant = battle.pet.fighter
 	assert_false(battle.fighters().has(pet), "no fighter")
@@ -402,12 +387,12 @@ func test_r5_never_in_the_way() -> void:
 	assert_true(pet.statuses.is_empty(), "nothing on it")
 
 	var lost: Battle = _made_fight(&"wick", 4, {"max_health": 100_000, "damage": 60})
-	events = _battle_to(lost, Battle.MAX_TICKS)
+	events = run_battle(lost)
 	assert_eq(lost.result(), Battle.Result.MONSTERS_WON, "a party that falls has lost")
 	var last_death: int = 0
 	for e: SimEvent in _of_kind(events, SimEvent.Kind.DIED):
 		last_death = e.tick
-	var acted: Array[int] = _ticks_told(events, SimEvent.Kind.PET_ACTED)
+	var acted: Array[int] = _ticks_of(_of_kind(events, SimEvent.Kind.PET_ACTED))
 	assert_gt(acted.size(), 0, "Wick tended the party")
 	if not acted.is_empty():
 		assert_lte(acted.back() as int, last_death, "and acts only while a hero stands")
@@ -509,9 +494,9 @@ func test_r8_no_pet_no_change() -> void:
 		var fight: Battle = keeping.expedition.battle
 		plain.step()
 		keeping.step()
-		plain_events.append_array(_plain(plain.drain_events()))
+		plain_events.append_array(_but_pets(plain.drain_events()))
 		var kept: Array[SimEvent] = keeping.drain_events()
-		keeping_events.append_array(_plain(kept))
+		keeping_events.append_array(_but_pets(kept))
 		for e: SimEvent in _of_kind(kept, SimEvent.Kind.DIED):
 			var dead: Combatant = fight.combatant(e.source_id) if fight != null else null
 			if dead != null and dead.def_id == &"slime":

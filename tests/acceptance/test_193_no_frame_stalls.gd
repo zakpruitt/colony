@@ -34,7 +34,6 @@ const HUES: Array[StringName] = [
 	&"mage_hot"
 ]
 
-
 var _reaches: KeptReaches
 
 

@@ -44,14 +44,6 @@ func _words(kind: StringName) -> Array[String]:
 	return found
 
 
-func _guardian_events(kind: SimEvent.Kind) -> Array[SimEvent]:
-	var found: Array[SimEvent] = []
-	for event: SimEvent in _events:
-		if event.kind == kind:
-			found.append(event)
-	return found
-
-
 ## Starts the fight with the Slime King with a strong party; true once it has begun.
 func _start_guardian_fight(level: int = STRONG_LEVEL) -> bool:
 	raise_party(_sim, level)
@@ -112,7 +104,7 @@ func test_r2_boss_bar() -> void:
 
 	# Gone after the win.
 	assert_true(_play_until(SimEvent.Kind.ENCOUNTER_ENDED), "the fight ends")
-	assert_true(_guardian_events(SimEvent.Kind.ENCOUNTER_ENDED)[0].flag, "the heroes won")
+	assert_true(_of_kind(_events, SimEvent.Kind.ENCOUNTER_ENDED)[0].flag, "the heroes won")
 	assert_false(bar.is_showing(), "the bar is gone after a win")
 	assert_true(_play_until(SimEvent.Kind.ENCOUNTER_STARTED), "an ordinary fight starts")
 	_play_seconds(0.5)
@@ -144,7 +136,7 @@ func test_r3_guardian_death() -> void:
 	assert_gt(_world.camera._shake, CombatEffects.HERO_DEATH_SHAKE, "the camera shakes hard")
 	assert_almost_eq(_world._frozen, 0.2, 0.03, "animation freezes for about 0.2 s")
 	assert_does_not_have(started, &"monster_die", "no ordinary death sound")
-	var gold: SimEvent = _guardian_events(SimEvent.Kind.GOLD_GAINED)[0]
+	var gold: SimEvent = _of_kind(_events, SimEvent.Kind.GOLD_GAINED)[0]
 	assert_eq(gold.source_id, guardian_id, "the gold is the guardian's")
 
 	var coins: Array[FxCoin] = []
@@ -207,7 +199,7 @@ func test_r4_losing_is_marked() -> void:
 	var banners: Array[String] = _words(&"banner")
 	assert_has(banners, "OUT OF TIME", "OUT OF TIME shows: the fight ran to its limit")
 	assert_eq(_texts(&"slain").size(), 0, "no GUARDIAN SLAIN")
-	assert_eq(_guardian_events(SimEvent.Kind.GUARDIAN_SLAIN).size(), 0, "nothing claims a win")
+	assert_eq(_of_kind(_events, SimEvent.Kind.GUARDIAN_SLAIN).size(), 0, "nothing claims a win")
 	assert_does_not_have(_sound.drain_started(), &"guardian_slain", "no fanfare")
 
 

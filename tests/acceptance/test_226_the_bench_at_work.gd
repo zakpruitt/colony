@@ -21,14 +21,6 @@ var _path: String = save_path()
 # --- Helpers -------------------------------------------------------------------
 
 
-## The first event of [param kind] in [param events], or null.
-static func _first_of(events: Array[SimEvent], kind: SimEvent.Kind) -> SimEvent:
-	for event: SimEvent in events:
-		if event.kind == kind:
-			return event
-	return null
-
-
 ## The amounts of XP given to hero [param hero_id] in [param events] from the first event of
 ## [param kind] on.
 static func _xp_from(events: Array[SimEvent], kind: SimEvent.Kind, hero_id: int) -> Array[int]:
@@ -49,19 +41,6 @@ static func _first_xp_from(events: Array[SimEvent], kind: SimEvent.Kind) -> int:
 		if seen and event.kind == SimEvent.Kind.XP_GAINED:
 			return event.amount
 	return -1
-
-
-## The events of [param sim] stepped until one of [param kind] is among them, at most
-## [param limit] ticks.
-func _until_kind(sim: Simulation, kind: SimEvent.Kind, limit: int) -> Array[SimEvent]:
-	var events: Array[SimEvent] = []
-	for i: int in limit:
-		sim.step()
-		events.append_array(sim.drain_events())
-		if _first_of(events, kind) != null:
-			return events
-	fail_test("no %s within %d ticks" % [SimEvent.Kind.keys()[kind], limit])
-	return events
 
 
 ## Checks what [param events] gave [param benched] from the first event of [param kind] on, the
@@ -188,8 +167,8 @@ func test_r2_drill_yard() -> void:
 	for rank: int in DRILL_RANKS:
 		var sim := Simulation.new(SEED)
 		var benched: Array[Hero] = _drilled(sim, rank)
-		var events: Array[SimEvent] = _until_kind(sim, SimEvent.Kind.XP_GAINED, ticks_in(120.0))
-		var given: int = _first_of(events, SimEvent.Kind.XP_GAINED).amount
+		var events: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.XP_GAINED, ticks_in(120.0))
+		var given: int = _of_kind(events, SimEvent.Kind.XP_GAINED)[0].amount
 		assert_ne(roundi(given * 0.27), roundi(given * 0.45), "(the kill's XP is large enough)")
 		_check_bench(events, SimEvent.Kind.XP_GAINED, benched, given, rank, "a kill's")
 	# A quest's.
@@ -198,8 +177,8 @@ func test_r2_drill_yard() -> void:
 		if sim == null:
 			return
 		var benched: Array[Hero] = _drilled(sim, rank)
-		var events: Array[SimEvent] = _until_kind(sim, SimEvent.Kind.QUEST_DONE, ticks_in(120.0))
-		var given: int = _first_of(events, SimEvent.Kind.QUEST_DONE).amount
+		var events: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.QUEST_DONE, ticks_in(120.0))
+		var given: int = _of_kind(events, SimEvent.Kind.QUEST_DONE)[0].amount
 		_check_bench(events, SimEvent.Kind.QUEST_DONE, benched, given, rank, "a quest's")
 	# A cache's.
 	var found: Vector2i = _find(1, false)
@@ -208,7 +187,9 @@ func test_r2_drill_yard() -> void:
 		raise_party(sim, QUEST_LEVEL)
 		_stand_before(sim, 1, found.y, 1)
 		var benched: Array[Hero] = _drilled(sim, rank)
-		var events: Array[SimEvent] = _until_kind(sim, SimEvent.Kind.CACHE_OPENED, ticks_in(240.0))
+		var events: Array[SimEvent] = run_until_told(
+			sim, SimEvent.Kind.CACHE_OPENED, ticks_in(240.0)
+		)
 		var given: int = _first_xp_from(events, SimEvent.Kind.CACHE_OPENED)
 		_check_bench(events, SimEvent.Kind.CACHE_OPENED, benched, given, rank, "a cache's")
 		_check_cache_pay(sim, events, given, rank)
@@ -222,7 +203,7 @@ func test_r2_drill_yard() -> void:
 	hero.level = paying - 1
 	hero.xp = Hero.xp_for_level(paying) - 1
 	var points: int = hero.talent_points()
-	var learned: Array[SimEvent] = _until_kind(learner, SimEvent.Kind.XP_GAINED, ticks_in(120.0))
+	var learned: Array[SimEvent] = run_until_told(learner, SimEvent.Kind.XP_GAINED, ticks_in(120.0))
 	var told: Array[String] = []
 	var kinds: Array[SimEvent.Kind] = [
 		SimEvent.Kind.XP_GAINED,

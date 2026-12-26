@@ -50,15 +50,6 @@ static func _open_game() -> Simulation:
 	return sim
 
 
-## The board's events among [param events].
-static func _board_events(events: Array[SimEvent]) -> Array[SimEvent]:
-	var found: Array[SimEvent] = []
-	for e: SimEvent in events:
-		if BOARD_KINDS.has(e.kind):
-			found.append(e)
-	return found
-
-
 ## The first request of [param kind], with a material when [param with_material].
 static func _request_of(kind: RequestDef.Kind, with_material: bool = false) -> RequestDef:
 	for id: StringName in Content.request_ids():
@@ -117,6 +108,11 @@ static func _answers(requests: Requests) -> Array:
 			)
 		)
 	return all
+
+
+## Those of [param events] that are the notice board's.
+static func _board_events(events: Array[SimEvent]) -> Array[SimEvent]:
+	return _of_kinds(events, BOARD_KINDS)
 
 
 # --- R1 ------------------------------------------------------------------------

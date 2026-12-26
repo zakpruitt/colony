@@ -34,14 +34,15 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   Colony maxed by 5 to 10 hours.
 - **How the game plays is on record.** `RecordedGames` (`tests/support/recorded_games.gd`) plays thirteen
   games: flat and winding stages, every class, each guardian, an old save, and a busy colony whose player
-  uses everything there is. `tests/recorded_games.json` holds the state hash of each every 1,500 ticks, and
-  `test_380` fails with the first tick at which one plays otherwise. A change that alters nothing leaves
+  uses everything there is. `tests/recorded/test_380_recorded_games.json` holds the state hash of each every
+  1,500 ticks and a digest of what was told, so the first hash that differs says when a game began to play
+  otherwise. A change that alters nothing leaves
   the file as it is, which is how a refactor is shown to be one. A change that means to alter the game runs
-  `python tools/dev.py record-games` once its numbers are settled, reads which games moved (a game that
+  `python tools/dev.py record` once its numbers are settled, reads which games moved (a game that
   should not have is a mistake found), and commits the file with the change. After a merge that conflicts
   there, take either side and run it again.
   A new system belongs in the busy colony's player, and a new kind of event must be met by some game, or
-  `test_r4_between_them_they_meet_everything` says so. No test keeps a state hash of its own (`harness`).
+  `test_r4_between_them_they_meet_everything` says so. No test keeps a hash of its own (`harness`).
 - **A quest has a size.** One in seven is fine or grand (`Chambers.quest_size`) and
   pays 3 or 10 times as much, so a test that finds a quest by its seed and asserts its pay or its ticks
   asks for the size too (`QuestDef.Size.PLAIN`), or multiplies by the tables on `QuestDef`. A rule that tells

@@ -613,8 +613,12 @@ func _check_try_on(main: Main, page: HeroLooksPage) -> void:
 	if icon != null:
 		assert_true(icon.is_visible_in_tree(), "it shows")
 		var colours: Dictionary[String, int] = Pictures.colours(icon.texture)
-		assert_true(colours.has(Deepglow.colour(DUSKFIRE).to_html(false)), "the ability's icon, skinned")
-		assert_false(colours.has(Deepglow.colour(KNIGHT).to_html(false)), "none of the class's colour")
+		assert_true(
+			colours.has(Deepglow.colour(DUSKFIRE).to_html(false)), "the ability's icon, skinned"
+		)
+		assert_false(
+			colours.has(Deepglow.colour(KNIGHT).to_html(false)), "none of the class's colour"
+		)
 		var words: Rect2 = page.trying.get_global_rect()
 		var beside: Rect2 = icon.get_global_rect()
 		assert_lt(absf(beside.get_center().y - words.get_center().y), beside.size.y, "beside")

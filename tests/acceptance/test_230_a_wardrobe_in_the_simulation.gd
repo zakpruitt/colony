@@ -2,6 +2,11 @@ extends ColonyTest
 ## Acceptance tests for specs/230-a-wardrobe-in-the-simulation/spec.md (R5's rule about source
 ## text is a harness check, tried in tools/tests/test_rules.py).
 
+const WARDROBE_KINDS: Array[SimEvent.Kind] = [
+	SimEvent.Kind.COSMETIC_BOUGHT,
+	SimEvent.Kind.COSMETIC_WORN,
+	SimEvent.Kind.COSMETIC_TAKEN_OFF,
+]
 const SEED: int = 7
 ## R5's run: ten game minutes.
 const RUN_TICKS: int = 6000
@@ -58,19 +63,7 @@ func _sim(gold: int) -> Simulation:
 
 ## Steps [param sim] once and returns the wardrobe's events of that step.
 func _step_wardrobe(sim: Simulation) -> Array[SimEvent]:
-	sim.step()
-	var found: Array[SimEvent] = []
-	for e: SimEvent in sim.drain_events():
-		if (
-			e.kind
-			in [
-				SimEvent.Kind.COSMETIC_BOUGHT,
-				SimEvent.Kind.COSMETIC_WORN,
-				SimEvent.Kind.COSMETIC_TAKEN_OFF,
-			]
-		):
-			found.append(e)
-	return found
+	return _of_kinds(run_ticks(sim, 1), WARDROBE_KINDS)
 
 
 func _place(id: StringName) -> int:

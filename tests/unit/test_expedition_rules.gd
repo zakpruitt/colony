@@ -7,17 +7,6 @@ const SEED: int = 1234
 const EPSILON: float = 0.001
 
 
-## Steps until an event of [param kind] appears (that step included); returns that step's events.
-func _step_to_kind(sim: Simulation, kind: SimEvent.Kind, limit: int) -> Array[SimEvent]:
-	for i: int in limit:
-		sim.step()
-		var fresh: Array[SimEvent] = sim.drain_events()
-		if not _of_kind(fresh, kind).is_empty():
-			return fresh
-	fail_test("no %s within %d ticks" % [SimEvent.Kind.keys()[kind], limit])
-	return []
-
-
 ## Puts the party on depth 1 one step outside its first populated chamber, walking in.
 func _approach_first_fight(sim: Simulation) -> void:
 	var e: Expedition = sim.expedition
@@ -112,8 +101,8 @@ func test_r11_a_wipe_on_depth_1_revives_in_the_start_chamber() -> void:
 	sim.step()
 	for hero: Hero in sim.party.heroes:
 		hero.health = 0
-	_step_to_kind(sim, SimEvent.Kind.PARTY_WIPED, 5)
-	_step_to_kind(sim, SimEvent.Kind.PARTY_REVIVED, ticks_in(Expedition.REVIVE_SECONDS) + 1)
+	run_until_told(sim, SimEvent.Kind.PARTY_WIPED, 5)
+	run_until_told(sim, SimEvent.Kind.PARTY_REVIVED, ticks_in(Expedition.REVIVE_SECONDS) + 1)
 	var start: LabyrinthChamber = sim.expedition.chamber()
 	assert_not_null(start)
 	if start == null:
@@ -135,9 +124,9 @@ func test_r13_a_target_set_while_down_wins_over_the_fallback() -> void:
 	sim.step()
 	for hero: Hero in sim.party.heroes:
 		hero.health = 0
-	_step_to_kind(sim, SimEvent.Kind.PARTY_WIPED, 5)
+	run_until_told(sim, SimEvent.Kind.PARTY_WIPED, 5)
 	sim.set_target_depth(3)
-	var revived: Array[SimEvent] = _step_to_kind(
+	var revived: Array[SimEvent] = run_until_told(
 		sim, SimEvent.Kind.PARTY_REVIVED, ticks_in(Expedition.REVIVE_SECONDS) + 1
 	)
 	assert_eq(sim.expedition.depth, 1, "fell back to the last stable depth")

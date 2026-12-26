@@ -201,7 +201,7 @@ func test_r4_fight_order() -> void:
 	var fighter: Combatant = _kit._give(_kit._hero(1), actions)
 	var duel: Battle = _kit._battle([fighter], [_kit._dummy(10)])
 	var seen: Array[String] = []
-	for e: SimEvent in _kit._run(duel, 200):
+	for e: SimEvent in run_battle(duel, 200):
 		if e.source_id != 1:
 			continue
 		if e.kind == SimEvent.Kind.ABILITY_USED:

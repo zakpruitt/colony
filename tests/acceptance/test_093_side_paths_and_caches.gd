@@ -11,8 +11,6 @@ const GOLD_KILLS: float = 6.0
 const XP_KILLS: float = 3.0
 const DROPS: int = 3
 const REFILL_SECONDS: float = 600.0
-## The main route of 20 seeds and 6 stages, recorded on the code before this spec.
-const ROUTE_HASH: String = "cacbae58e5bbc4fe8db95b903945d3e775fac9db988ffd8542cd50e789a3cd63"
 ## A level at which every hero has every microskill of its class.
 const SKILLED: int = 12
 
@@ -103,7 +101,7 @@ func test_r1_the_main_route_is_unchanged() -> void:
 			for half: int in range(roundi(line.start * 2.0), roundi(line.end * 2.0) + 1):
 				parts.append([line.point_at(half / 2.0), line.chamber_at(half / 2.0)])
 			assert_gt(level.side_paths.size(), 0, "the levels hashed have side paths")
-	assert_eq(var_to_str(parts).sha256_text(), ROUTE_HASH, "the main routes are what they were")
+	assert_as_recorded("the main routes", var_to_str(parts))
 
 
 ## R1: the zoned view cuts the side paths out of the earth and draws their ladders, and a hero

@@ -51,6 +51,9 @@ incomplete, stop and report the question.
   `make_main()`, directly or through a fixture in `tests/support/` (`HudFixture`, `PlayFixture`,
   `MainFixture`: the build and the frame; the `godot-headless-test` skill says which). When a second test
   needs a helper, put it on the fixture or `ColonyTest` instead of copying it: `harness` fails on a third copy.
+  What every class, monster and drawer holds is one test over all of them (`test_380_every_…`): add to it.
+- **A number a test took from the game is on record**, not in the test: `assert_as_recorded` holds it to
+  `tests/recorded/`. A change that says it alters nothing leaves that folder alone.
 - **Tests that write files** take the path from `ColonyTest.save_path()`: per process, under `user://` (shared by
   every worktree on the machine), deleted with its backups in `after_each` and in `after_all` (a `Main` with a
   save store saves again when GUT frees it, which is after `after_each` has run). An override of either calls
@@ -59,8 +62,8 @@ incomplete, stop and report the question.
   machine), so which scripts share a process and its statics differs from machine to machine. A test passes
   whatever ran before it: one that stands on a static sets it first (`UiBar`'s clock; `CharacterSprite._created`,
   which gives each sprite its phase, so a sway measured to a pixel changes with how many sprites earlier
-  tests made; and `SpriteBounds`' reaches, as a reach first asked for counts as a sprite made, so
-  a test that hashes poses clears them and gives them back after, as `test_193` does). A slow test is frames played and things built, not waiting: `test --times` lists the
+  tests made; and `SpriteBounds`' reaches, as a reach first asked for counts as a sprite made: a test that
+  clears them gives them back with a `KeptReaches`). A slow test is frames played and things built, not waiting: `test --times` lists the
   slowest, and the `godot-headless-test` skill says what to do instead.
 - **Commit the `.uid` file** Godot creates next to every new script (the `harness` step checks).
 - **Godot runs headless and through `tools/dev.py`**, which sets timeouts. Never kill Godot processes by name:
@@ -114,7 +117,7 @@ its guide whole, and those sections of `docs/architecture.md` (162 KB: go by its
 | Lint the sounds (missing, stale, over 1.2 s, peak above -3 dB) | `python tools/sfx.py lint` |
 | Look at every sprite (the gallery) | `python tools/dev.py shot --scene=res://game/art/gallery.tscn --name=gallery` |
 | Run the simulation headless, print a JSON summary | `python tools/dev.py sim --seed=N --minutes=M` and what its player does: `--winding --travel --buy-upgrades --spend-talents` is the player `docs/balance.md` measures; `python tools/dev.py sim --help` tells every option (without `--winding` the stages are flat, not as the game plays them; hours are real hours) |
-| Record the games the simulation is held to again, after a change meant to alter how it plays: says which moved, writes `tests/recorded_games.json` | `python tools/dev.py record-games` |
+| Take again the numbers the tests hold the game to (how it plays, how figures stand), after a change meant to move them: says which moved, writes `tests/recorded/` | `python tools/dev.py record [--only=<part of a script name>]` |
 | Measure where a frame's script time goes (headless, JSON) | `python tools/dev.py perf [--save=<file>] [--seed=7] [--level=60] [--seconds=60] [--slow=8] [--top=N]` (see `docs/guides/performance.md`) |
 | Play every moment of the loop, labelled (rare ones too), and screenshot it | `python tools/dev.py shot --scene=res://game/dev/showcase.tscn --name=show --seconds=1 --count=135` |
 | Screenshot the running game (the whole window, 1280x720, or as a window of any size shows it) | `python tools/dev.py shot [--name=<n>] [--seconds=2] [--count=1] [--scene=res://…] [--ui-room=960x540 \| --window=1600x900]` → `.shots/<n>.png` |

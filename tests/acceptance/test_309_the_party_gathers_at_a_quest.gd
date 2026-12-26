@@ -5,6 +5,12 @@ extends MainFixture
 ## Most look over the first visits of several seeds' stages for rooms holding a quest, put the party
 ## a few tiles of course outside one, walking in from either end, and step the simulation.
 
+const QUEST_KINDS: Array[SimEvent.Kind] = [
+	SimEvent.Kind.QUEST_FOUND,
+	SimEvent.Kind.QUEST_STARTED,
+	SimEvent.Kind.QUEST_MISSED,
+	SimEvent.Kind.QUEST_DONE,
+]
 const FLAT := Labyrinth.Shape.FLAT
 const WINDING := Labyrinth.Shape.WINDING
 const CHEST: StringName = &"locked_chest"
@@ -84,19 +90,7 @@ func _step_to(sim: Simulation, kinds: Array[SimEvent.Kind], limit: int = 200) ->
 
 
 static func _about_quests(events: Array[SimEvent]) -> Array[SimEvent]:
-	var found: Array[SimEvent] = []
-	for event: SimEvent in events:
-		if (
-			event.kind
-			in [
-				SimEvent.Kind.QUEST_FOUND,
-				SimEvent.Kind.QUEST_STARTED,
-				SimEvent.Kind.QUEST_MISSED,
-				SimEvent.Kind.QUEST_DONE
-			]
-		):
-			found.append(event)
-	return found
+	return _of_kinds(events, QUEST_KINDS)
 
 
 ## How many living heroes of [param sim] stand outside the rectangle of the room at [param at].

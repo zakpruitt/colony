@@ -137,6 +137,13 @@ func test_r1_it_moves_by_a_script_of_its_own() -> void:
 		assert_eq(script.resource_path, "%s%s_moves.gd" % [MonsterMoves.DIR, id], "its own")
 
 
+func test_r1_one_with_no_script_is_an_error() -> void:
+	var sprite: CharacterSprite = CharacterSprite.for_monster(&"no_such_monster")
+	assert_null(sprite, "no sprite for it")
+	assert_push_error("no_such_monster has no script")
+	assert_push_error_count(1)
+
+
 func test_r1_what_it_draws_is_in_its_areas_light() -> void:
 	for id: StringName in Content.monster_ids():
 		var area: StringName = _home_of(id)

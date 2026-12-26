@@ -1,14 +1,12 @@
 class_name RecordedGames
 extends RefCounted
-## The games whose course is recorded in tests/recorded_games.json, a state hash every
-## [constant EVERY] ticks: the one place that says the simulation plays as it did.
+## The games whose course is on record ([Recorded]): the one place that says the simulation plays
+## as it did. A change that is meant to play otherwise takes the record again.
 ##
-## A change that is meant to play otherwise records them again, with
-## python tools/dev.py record-games, which says which games moved and from which tick on; the
-## commit says why. A new rule, command or piece of content that no game meets gets a place in one
-## of them, most often as something the busy colony's player asks for ([method _ask_everything]).
+## A new rule, command or piece of content that no game meets gets a place in one of them, most
+## often as something the busy colony's player asks for ([method _ask_everything]).
 
-const PATH: String = "res://tests/recorded_games.json"
+## Ticks between two of a game's states on record.
 const EVERY: int = 1500
 ## A save the game wrote at stage 3 of a winding game, before it had pets, cosmetics or a Camp.
 const OLD_SAVE: String = "res://tests/support/old_save.json"
@@ -61,48 +59,22 @@ static func all() -> Array[Game]:
 	return games
 
 
-## What [param game] comes to: its state hash every [constant EVERY] ticks. The kinds of event it
-## meets are added to [param met].
-static func play(game: Game, met: Dictionary[SimEvent.Kind, bool] = {}) -> Array[int]:
+## What [param game] comes to: the hash of its state every [constant EVERY] ticks, and one of all it
+## told of on the way. The kinds of event it meets are added to [param met].
+static func play(game: Game, met: Dictionary[SimEvent.Kind, bool] = {}) -> Dictionary:
 	var sim: Simulation = game.start.call()
-	var hashes: Array[int] = []
+	var states: Array[int] = []
+	var told: int = 0
 	for i: int in game.ticks:
 		if game.player.is_valid():
 			game.player.call(sim)
 		sim.step()
 		for event: SimEvent in sim.drain_events():
 			met[event.kind] = true
+			told = hash([told, ColonyTest.event_line(event)])
 		if i % EVERY == EVERY - 1:
-			hashes.append(sim.state_hash())
-	return hashes
-
-
-## The hashes on record, by the game's name.
-static func recorded() -> Dictionary[String, Array]:
-	var read: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-	var hashes: Dictionary[String, Array] = {}
-	for game: String in read:
-		var numbers: Array = read[game]
-		hashes[game] = numbers.map(func(number: float) -> int: return int(number))
-	return hashes
-
-
-## [param played], hashes by the game's name, as the record holds it: a game a line.
-static func written(played: Dictionary[String, Array]) -> String:
-	var lines: PackedStringArray = []
-	for game: String in played:
-		lines.append(' "%s": %s' % [game, JSON.stringify(played[game])])
-	return "{\n%s\n}\n" % ",\n".join(lines)
-
-
-## The tick by which [param game], come to [param now], had left the course [param record] holds of
-## it; 0 when it kept to it.
-static func moved_by(record: Dictionary[String, Array], game: String, now: Array) -> int:
-	var before: Array = record.get(game, [])
-	for i: int in maxi(before.size(), now.size()):
-		if i >= before.size() or i >= now.size() or before[i] != now[i]:
-			return (i + 1) * EVERY
-	return 0
+			states.append(sim.state_hash())
+	return {"states": states, "told": told}
 
 
 ## A colony on the Slime King's stage with means for everything: gold and goods, every pet and

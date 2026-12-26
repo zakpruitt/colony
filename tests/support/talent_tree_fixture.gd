@@ -9,7 +9,6 @@ const STALE_TICKS: int = 400
 ## A level with every talent point of a class of four abilities earned and three paragon points.
 const PARAGON_LEVEL: int = 27
 
-
 ## Whose fighters and battles a test here uses.
 var _kit: AbilityKitFixture
 

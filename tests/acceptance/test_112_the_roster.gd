@@ -31,20 +31,6 @@ static func _hero_ids(heroes: Array[Hero]) -> Array[int]:
 	return ids
 
 
-## One step of [param sim] and its events.
-static func _step(sim: Simulation) -> Array[SimEvent]:
-	sim.step()
-	return sim.drain_events()
-
-
-## [param events] as plain values, to compare two runs by.
-static func _plain(events: Array[SimEvent]) -> Array:
-	var plain: Array = []
-	for e: SimEvent in events:
-		plain.append([e.kind, e.tick, e.source_id, e.target_id, e.amount, e.flag, e.ability_id])
-	return plain
-
-
 ## A new game of [param seed_value] with the test class's artifact found, the party rich enough
 ## to pay its request.
 func _with_artifact(seed_value: int = 1, shape: Labyrinth.Shape = WINDING) -> Simulation:
@@ -60,7 +46,7 @@ func _with_artifact(seed_value: int = 1, shape: Labyrinth.Shape = WINDING) -> Si
 func _with_recruit(seed_value: int = 1, shape: Labyrinth.Shape = WINDING) -> Simulation:
 	var sim: Simulation = _with_artifact(seed_value, shape)
 	sim.roster.recruit(RECRUIT_CLASS)
-	_step(sim)
+	run_ticks(sim, 1)
 	return sim
 
 
@@ -196,7 +182,7 @@ func _seeded_find(seed_value: int, class_id: StringName) -> String:
 	var caches: int = 0
 	var expected: int = -1
 	for i: int in ticks_in(FIND_MINUTES * 60.0):
-		var events: Array[SimEvent] = _step(sim)
+		var events: Array[SimEvent] = run_ticks(sim, 1)
 		for e: SimEvent in _of_kind(events, SimEvent.Kind.CACHE_OPENED):
 			caches += 1
 			var roll: float = sim.expedition._rng.fork(_fork_label(sim, e)).next_float()
@@ -227,10 +213,10 @@ func _check_nothing_to_find() -> void:
 	var caches: int = 0
 	var differ: int = -1
 	for i: int in COMPARE_TICKS:
-		var plain_events: Array[SimEvent] = _step(plain)
-		var called_events: Array[SimEvent] = _step(called)
+		var plain_events: Array[SimEvent] = run_ticks(plain, 1)
+		var called_events: Array[SimEvent] = run_ticks(called, 1)
 		if (
-			_plain(plain_events) != _plain(called_events)
+			event_lines(plain_events) != event_lines(called_events)
 			or (plain.state_hash() != called.state_hash())
 		):
 			differ = called.tick
@@ -280,7 +266,7 @@ func test_r3_recruiting() -> void:
 	sim.party.gold = 1000
 	sim.party.set_resource(&"glowcaps", 50)
 	sim.roster.recruit(class_id)
-	var events: Array[SimEvent] = _step(sim)
+	var events: Array[SimEvent] = run_ticks(sim, 1)
 	var recruited: Array[SimEvent] = _of_kind(events, SimEvent.Kind.HERO_RECRUITED)
 	assert_eq(recruited.size(), 1, "recruited")
 	if recruited.size() != 1:
@@ -322,7 +308,7 @@ func _check_refused(sim: Simulation, what: String) -> void:
 	var gold: int = sim.party.gold
 	var glowcaps: int = sim.party.resource(&"glowcaps")
 	var size: int = sim.party.roster().size()
-	var events: Array[SimEvent] = _step(sim)
+	var events: Array[SimEvent] = run_ticks(sim, 1)
 	assert_eq(_of_kind(events, SimEvent.Kind.HERO_RECRUITED).size(), 0, "%s: no event" % what)
 	assert_eq(sim.party.gold, gold, "%s: no gold taken" % what)
 	assert_eq(sim.party.resource(&"glowcaps"), glowcaps, "%s: no glowcaps taken" % what)
@@ -387,14 +373,14 @@ func test_r4_choosing_the_four() -> void:
 	assert_eq(_hero_ids(sim.party.heroes), [1, 2, 3, 4] as Array[int], "the four of a new game")
 	assert_eq(_hero_ids(sim.party.bench), [FIRST_RECRUIT] as Array[int], "the recruit benched")
 	assert_true(sim.roster.waiting().is_empty(), "the stale one is gone")
-	assert_eq(_of_kind(_step(sim), SimEvent.Kind.HERO_FIELDED).size(), 0, "and never made")
+	assert_eq(_of_kind(run_ticks(sim, 1), SimEvent.Kind.HERO_FIELDED).size(), 0, "and never made")
 
 	# Bad ids do nothing.
 	for bad: Vector2i in [Vector2i(1, 2), Vector2i(FIRST_RECRUIT, FIRST_RECRUIT), Vector2i(99, 1)]:
 		sim.roster.swap(bad.x, bad.y)
 	sim.roster.swap(FIRST_RECRUIT, 99)
 	assert_true(sim.roster.waiting().is_empty(), "no bad swap waits")
-	assert_eq(_of_kind(_step(sim), SimEvent.Kind.HERO_FIELDED).size(), 0, "and none is made")
+	assert_eq(_of_kind(run_ticks(sim, 1), SimEvent.Kind.HERO_FIELDED).size(), 0, "and none is made")
 	assert_eq(_hero_ids(sim.party.heroes), [1, 2, 3, 4] as Array[int], "the four unchanged")
 
 
@@ -410,7 +396,7 @@ func _until_swapped(sim: Simulation, asked: Array[Vector2i]) -> Array[SimEvent]:
 			var last: Hero = sim.party.heroes[sim.party.heroes.size() - 1]
 			last.health = mini(last.health, 1)
 		states.append(state)
-		var heard: Array[SimEvent] = _of_kind(_step(sim), SimEvent.Kind.HERO_FIELDED)
+		var heard: Array[SimEvent] = _of_kind(run_ticks(sim, 1), SimEvent.Kind.HERO_FIELDED)
 		if not heard.is_empty():
 			assert_eq(state, Expedition.State.RESTING, "made on a step that began resting")
 			assert_false(
@@ -442,7 +428,7 @@ func test_r5_a_benched_hero() -> void:
 	var won: int = 0
 	var events: Array[SimEvent] = []
 	for i: int in LIMIT_TICKS:
-		var heard: Array[SimEvent] = _step(sim)
+		var heard: Array[SimEvent] = run_ticks(sim, 1)
 		events.append_array(heard)
 		for e: SimEvent in _of_kind(heard, SimEvent.Kind.ENCOUNTER_ENDED):
 			if e.flag:
@@ -482,14 +468,14 @@ func test_r5_a_benched_hero() -> void:
 	benched.party.gold = 5000
 	benched.party.set_resource(&"glowcaps", 50)
 	benched.roster.recruit(RECRUIT_CLASS)
-	_step(benched)
+	run_ticks(benched, 1)
 	var hero: Hero = benched.party.hero(FIRST_RECRUIT)
 	raise(hero, 32)
 	var later: Array[StringName] = Content.hero_class(RECRUIT_CLASS).abilities
 	var node: StringName = later[1]
 	benched.training.take_talent(FIRST_RECRUIT, node)
 	benched.training.spend_paragon(FIRST_RECRUIT, TrainingDef.Stat.POWER)
-	var taken: Array[SimEvent] = _step(benched)
+	var taken: Array[SimEvent] = run_ticks(benched, 1)
 	assert_eq(_of_kind(taken, SimEvent.Kind.TALENT_TAKEN, FIRST_RECRUIT).size(), 1, "a node")
 	assert_eq(_of_kind(taken, SimEvent.Kind.PARAGON_SPENT, FIRST_RECRUIT).size(), 1, "paragon")
 	assert_eq(hero.talents(), [node] as Array[StringName], "the node taken")
@@ -497,10 +483,12 @@ func test_r5_a_benched_hero() -> void:
 	# A node it cannot take yet is refused as it would be for a hero going down.
 	var shut: AugmentDef = Content.ability(later[2]).augments[0]
 	benched.training.take_talent(FIRST_RECRUIT, StringName("%s.%s" % [later[2], shut.id]))
-	assert_eq(_of_kind(_step(benched), SimEvent.Kind.TALENT_TAKEN).size(), 0, "shut, refused")
+	assert_eq(
+		_of_kind(run_ticks(benched, 1), SimEvent.Kind.TALENT_TAKEN).size(), 0, "shut, refused"
+	)
 	var gold: int = benched.party.gold
 	benched.training.reset_talents(FIRST_RECRUIT)
-	var reset: Array[SimEvent] = _of_kind(_step(benched), SimEvent.Kind.TALENTS_RESET)
+	var reset: Array[SimEvent] = _of_kind(run_ticks(benched, 1), SimEvent.Kind.TALENTS_RESET)
 	assert_eq(reset.size(), 1, "reset")
 	assert_eq(benched.party.gold, gold - Training.reset_price(hero), "for its price")
 	assert_true(hero.talents().is_empty(), "every node given back")
@@ -622,7 +610,10 @@ func test_r7_nothing_changes() -> void:
 			asked.roster.recruit(&"wizard")
 			asked.roster.swap(1, 2)
 			asked.roster.swap(9, 1)
-		if _plain(_step(plain)) != _plain(_step(asked)) or plain.state_hash() != asked.state_hash():
+		if (
+			event_lines(run_ticks(plain, 1)) != event_lines(run_ticks(asked, 1))
+			or plain.state_hash() != asked.state_hash()
+		):
 			differ = asked.tick
 			break
 	assert_eq(differ, -1, "a run that never recruits plays as before, tick for tick")

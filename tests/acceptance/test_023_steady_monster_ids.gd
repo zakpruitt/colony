@@ -62,15 +62,6 @@ func _storm(sim: Simulation) -> void:
 		e.hash_parts()
 
 
-func _event_parts(events: Array[SimEvent]) -> Array:
-	var parts: Array = []
-	for event: SimEvent in events:
-		parts.append(
-			[event.kind, event.tick, event.source_id, event.target_id, event.amount, event.flag]
-		)
-	return parts
-
-
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -105,8 +96,8 @@ func test_r2_watched_equals_unwatched() -> void:
 			watched.step()
 			unwatched.step()
 			_watch(watched)
-			var seen: Array = _event_parts(watched.drain_events())
-			var unseen: Array = _event_parts(unwatched.drain_events())
+			var seen: Array = event_lines(watched.drain_events())
+			var unseen: Array = event_lines(unwatched.drain_events())
 			events += seen.size()
 			if seen != unseen:
 				mismatches += 1

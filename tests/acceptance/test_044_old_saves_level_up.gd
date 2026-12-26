@@ -29,13 +29,6 @@ func _fresh(class_id: StringName, level: int) -> Hero:
 	return hero
 
 
-func _kinds(events: Array[SimEvent]) -> Array[SimEvent.Kind]:
-	var kinds: Array[SimEvent.Kind] = []
-	for event: SimEvent in events:
-		kinds.append(event.kind)
-	return kinds
-
-
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -74,7 +67,7 @@ func test_r1_loaded_hero_has_its_level() -> void:
 		pass
 	for hero: Hero in sim.party.heroes:
 		assert_eq(replay.report.levels_gained[hero.id], 0, "the away report counts no levels")
-	var kinds: Array[SimEvent.Kind] = _kinds(sim.drain_events())
+	var kinds: Array[SimEvent.Kind] = _kinds_of(sim.drain_events())
 	assert_false(kinds.has(SimEvent.Kind.LEVEL_UP), "no level-up flashes")
 	assert_false(kinds.has(SimEvent.Kind.MICROSKILL_LEARNED), "no microskill flashes")
 

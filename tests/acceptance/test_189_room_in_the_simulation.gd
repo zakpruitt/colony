@@ -70,7 +70,7 @@ func test_r1_every_command_is_applied_and_a_step_keeps_its_order() -> void:
 		sim.step()
 		var events: Array[SimEvent] = sim.drain_events()
 		if t in TOGETHER:
-			var first_four: Array[SimEvent.Kind] = _kinds_in_order(events.slice(0, 4))
+			var first_four: Array[SimEvent.Kind] = _kinds_of(events.slice(0, 4))
 			assert_eq(first_four, steps, "tick %d: camp, training, then auto-buy" % sim.tick)
 		for event: SimEvent in events:
 			counts[event.kind] = counts.get(event.kind, 0) + 1
@@ -93,14 +93,6 @@ func _has_none(object: Object, names: Array[StringName]) -> bool:
 	return true
 
 
-## The kinds of [param events], in order.
-static func _kinds_in_order(events: Array[SimEvent]) -> Array[SimEvent.Kind]:
-	var kinds: Array[SimEvent.Kind] = []
-	for event: SimEvent in events:
-		kinds.append(event.kind)
-	return kinds
-
-
 ## Puts status [param kind] on [param c] for a long while.
 static func _lay_status(c: Combatant, kind: AbilityEffect.Status) -> void:
 	c.statuses[kind] = CombatStatus.new(kind, c.id, &"probe", 1.0, 0, 1000)
@@ -116,7 +108,7 @@ func test_r2_the_camp_buys() -> void:
 	sim.step()
 	var bought: Array[SimEvent] = sim.drain_events()
 	assert_eq(sim.upgrades.rank(first), 1, "bought on the next step")
-	assert_eq(_kinds_in_order(bought).count(SimEvent.Kind.UPGRADE_BOUGHT), 1, "and told")
+	assert_eq(_kinds_of(bought).count(SimEvent.Kind.UPGRADE_BOUGHT), 1, "and told")
 	assert_eq(sim.party.gold, 0, "for its price")
 	camp.buy_upgrade(first)
 	sim.step()
@@ -152,7 +144,7 @@ func test_r3_training_applies_on_the_step() -> void:
 	training.reset_talents(hero.id)
 	assert_eq(hero.talents().size(), 0, "nothing before the step")
 	sim.step()
-	var told: Array[SimEvent.Kind] = _kinds_in_order(sim.drain_events())
+	var told: Array[SimEvent.Kind] = _kinds_of(sim.drain_events())
 	var asked: Array[SimEvent.Kind] = [
 		SimEvent.Kind.TALENT_TAKEN, SimEvent.Kind.PARAGON_SPENT, SimEvent.Kind.TALENTS_RESET
 	]
@@ -167,9 +159,7 @@ func test_r3_training_applies_on_the_step() -> void:
 	assert_true(step_until(sim, func() -> bool: return sim.expedition.battle != null, 20_000))
 	training.reset_talents(hero.id)
 	sim.step()
-	assert_false(
-		SimEvent.Kind.TALENTS_RESET in _kinds_in_order(sim.drain_events()), "not in a fight"
-	)
+	assert_false(SimEvent.Kind.TALENTS_RESET in _kinds_of(sim.drain_events()), "not in a fight")
 	assert_eq(hero.talents(), [node] as Array[StringName], "the node kept")
 	var moved: Array[StringName] = [&"take_talent", &"spend_paragon", &"reset_talents"]
 	assert_true(_has_none(sim, moved), "Simulation no longer declares the training commands")

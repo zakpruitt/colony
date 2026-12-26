@@ -181,13 +181,33 @@ EXAMPLES: dict[str, Example] = {
         ),
         told="ColonyTest._put_content",
     ),
-    "a recorded game": Example(
+    "a number off the record": Example(
         catches=(
             "const TODAY_HASHES: Array[int] = [2501038626, 1534072825]",
-            "const FRESH_HASH: int = 2501038626",
+            "\tassert_eq(sim.state_hash(), 2501038626)",
+            '\tassert_eq(picture.md5_text(), "cd95b2894d51b5cfd748c1c8a0681398")',
         ),
-        passes=("const HASH_EVERY: int = 600", "\tassert_eq(sim.state_hash(), twin.state_hash())"),
-        told="record-games",
+        passes=(
+            "const HASH_EVERY: int = 600",
+            "\tsim.party.gold = 1_000_000",
+            "\tassert_almost_eq(share, 0.33333333, 0.001)",
+            '\tfor digit: String in "0123456789":',
+            "\tassert_as_recorded(game, sim.state_hash())",
+        ),
+        told="assert_as_recorded",
+    ),
+    "a base by its path": Example(
+        catches=('extends "res://tests/support/hud_fixture.gd"',),
+        passes=("extends HudFixture", '## extends "a fixture"'),
+        told="class_name",
+    ),
+    "another test's helper": Example(
+        catches=(
+            'const HATS := preload("res://tests/acceptance/test_233_hats.gd")',
+            '\tvar hats: GDScript = load("res://tests/unit/test_hats.gd")',
+        ),
+        passes=('const SAVE: String = "res://tests/support/old_save.json"',),
+        told="tests/support/",
     ),
     "a test left out": Example(
         catches=(

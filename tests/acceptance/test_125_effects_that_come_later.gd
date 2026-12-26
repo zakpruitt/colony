@@ -28,7 +28,7 @@ func _one_action(effects: Array, foes: Array, others: Array = []) -> Battle:
 ## Steps [param battle] until its action has landed, and returns the tick it landed on.
 func _until_used(battle: Battle) -> int:
 	for i: int in 10:
-		var used: Array[SimEvent] = _used(_run(battle, 1), &"later")
+		var used: Array[SimEvent] = _used(run_battle(battle, 1), &"later")
 		if not used.is_empty():
 			return used[0].tick
 	fail_test("the action never landed")
@@ -37,12 +37,12 @@ func _until_used(battle: Battle) -> int:
 
 ## The HITs hero 1 deals in [param events].
 func _hits(events: Array[SimEvent]) -> Array[SimEvent]:
-	return _of(events, SimEvent.Kind.HIT, HERO)
+	return _of_kind(events, SimEvent.Kind.HIT, HERO)
 
 
 ## Steps [param battle] to the end of [param tick] and returns the events of the ticks stepped.
 func _to_tick(battle: Battle, tick: int) -> Array[SimEvent]:
-	return _run(battle, tick - battle.tick)
+	return run_battle(battle, tick - battle.tick)
 
 
 func _receivers_of(events: Array[SimEvent]) -> Array[int]:
@@ -85,7 +85,7 @@ func test_r2_the_others_land_at_once() -> void:
 	]
 	var battle: Battle = _one_action(effects, [_dummy(FOE)])
 	var hero: Combatant = battle.combatant(HERO)
-	var events: Array[SimEvent] = _run(battle, 2)
+	var events: Array[SimEvent] = run_battle(battle, 2)
 	var landed: int = _used(events, &"later")[0].tick
 	var now: Array[SimEvent] = _hits(events)
 	assert_eq(_ticks(now), [landed, landed], "the first and third land as the ability lands")
@@ -111,7 +111,7 @@ func test_r3_an_effect_repeats() -> void:
 
 func test_r3_repeats_from_the_moment_it_lands() -> void:
 	var battle: Battle = _one_action([_blow("TARGET", {"repeats": 2, "every": 0.3})], [_dummy(FOE)])
-	var events: Array[SimEvent] = _run(battle, 2)
+	var events: Array[SimEvent] = run_battle(battle, 2)
 	var landed: int = _used(events, &"later")[0].tick
 	events.append_array(_to_tick(battle, landed + 30))
 	assert_eq(_ticks(_hits(events)), [landed, landed + 3], "with no delay, the first lands at once")
@@ -161,8 +161,8 @@ func test_r4_a_floor_effect_lands_on_the_targets_side() -> void:
 	hero.x = 2.0
 	other.x = 2.5
 	battle.combatant(FOE).x = 2.2
-	var events: Array[SimEvent] = _run(battle, 12)
-	var healed: Array[SimEvent] = _of(events, SimEvent.Kind.HEALED, HERO)
+	var events: Array[SimEvent] = run_battle(battle, 12)
+	var healed: Array[SimEvent] = _of_kind(events, SimEvent.Kind.HEALED, HERO)
 	var whom: Array[int] = _targets(healed)
 	assert_eq(whom, [HERO, HERO + 1, HERO, HERO + 1], "both heroes, twice; never the monster")
 
@@ -188,7 +188,7 @@ func test_r5_a_later_hit_sets_passives_off() -> void:
 	var hero: Combatant = _give(_hero(HERO, STILL), [])
 	hero.abilities.assign([_action(&"later", [_blow("TARGET", {"delay": 0.5})]), marker])
 	var battle: Battle = _battle([hero], [_dummy(FOE, {"armor": 4})])
-	var events: Array[SimEvent] = _run(battle, 20)
+	var events: Array[SimEvent] = run_battle(battle, 20)
 	var hit: Array[SimEvent] = _hits(events)
 	assert_eq(_amounts(hit), [6], "armour counts")
 	assert_eq(_ticks(_used(events, &"lands")), _ticks(hit), "landing a hit sets its passive off")
@@ -233,10 +233,10 @@ func test_r6_the_view_is_told() -> void:
 	patch.every = 0.3
 	var battle: Battle = _one_action([_blow("TARGET"), patch], [_dummy(FOE)])
 	var place: float = battle.combatant(FOE).x
-	var events: Array[SimEvent] = _run(battle, 2)
+	var events: Array[SimEvent] = run_battle(battle, 2)
 	var landed: int = _used(events, &"later")[0].tick
 	events.append_array(_to_tick(battle, landed + 30))
-	var laid: Array[SimEvent] = _of(events, SimEvent.Kind.EFFECT_LAID)
+	var laid: Array[SimEvent] = _of_kind(events, SimEvent.Kind.EFFECT_LAID)
 	assert_eq(laid.size(), 1, "one EFFECT_LAID, for the floor effect only")
 	if laid.size() == 1:
 		assert_eq(laid[0].tick, landed, "as the ability lands")
@@ -247,7 +247,7 @@ func test_r6_the_view_is_told() -> void:
 		assert_eq(laid[0].amount, 6, "its life: to the last landing, six ticks")
 		assert_almost_eq(laid[0].radius, 1.0, 0.0001, "its size")
 		assert_gt(events.find(laid[0]), events.find(_used(events, &"later")[0]), "after the use")
-	var landings: Array[SimEvent] = _of(events, SimEvent.Kind.EFFECT_LANDED)
+	var landings: Array[SimEvent] = _of_kind(events, SimEvent.Kind.EFFECT_LANDED)
 	assert_eq(_ticks(landings), [landed + 3, landed + 6], "one EFFECT_LANDED for each landing")
 	for e: SimEvent in landings:
 		assert_eq([e.source_id, e.ability_id, e.target_id], [HERO, &"later", 1], "same names")
@@ -270,10 +270,10 @@ func test_r6_the_events_carry_the_size_the_fighter_has() -> void:
 	ability.augments.assign([wider])
 	var held: AbilityDef = ability.augmented([&"wider"] as Array[StringName])
 	var hero: Combatant = _give(_hero(HERO, STILL), [held])
-	var events: Array[SimEvent] = _run(_battle([hero], [_dummy(FOE)]), 10)
+	var events: Array[SimEvent] = run_battle(_battle([hero], [_dummy(FOE)]), 10)
 	var sizes: Dictionary[int, float] = {0: 1.5, 1: 0.0, 2: 3.5}
-	var laid: Array[SimEvent] = _of(events, SimEvent.Kind.EFFECT_LAID)
-	var landings: Array[SimEvent] = _of(events, SimEvent.Kind.EFFECT_LANDED)
+	var laid: Array[SimEvent] = _of_kind(events, SimEvent.Kind.EFFECT_LAID)
+	var landings: Array[SimEvent] = _of_kind(events, SimEvent.Kind.EFFECT_LANDED)
 	assert_eq(_targets(laid), [0, 1, 2], "each effect laid, the added one too")
 	assert_eq(_targets(landings), [0, 1, 2], "and each landed")
 	for e: SimEvent in laid + landings:
@@ -288,10 +288,12 @@ func test_r6_an_ability_that_lands_at_once_sends_neither() -> void:
 		_blow("TARGET"), _blow("ENEMIES"), _blow("AROUND_TARGET", {"radius": 2.0})
 	]
 	var battle: Battle = _one_action(effects, [_dummy(FOE)])
-	var events: Array[SimEvent] = _run(battle, 20)
+	var events: Array[SimEvent] = run_battle(battle, 20)
 	assert_eq(_used(events, &"later").size(), 1, "it was used")
-	assert_eq(_of(events, SimEvent.Kind.EFFECT_LAID), [] as Array[SimEvent], "no EFFECT_LAID")
-	assert_eq(_of(events, SimEvent.Kind.EFFECT_LANDED), [] as Array[SimEvent], "no EFFECT_LANDED")
+	assert_eq(_of_kind(events, SimEvent.Kind.EFFECT_LAID), [] as Array[SimEvent], "no EFFECT_LAID")
+	assert_eq(
+		_of_kind(events, SimEvent.Kind.EFFECT_LANDED), [] as Array[SimEvent], "no EFFECT_LANDED"
+	)
 
 
 # --- R7 ------------------------------------------------------------------------
@@ -301,15 +303,15 @@ func test_r7_the_end_of_the_fight_drops_what_waits() -> void:
 	var timing: Dictionary = {"delay": 0.5, "repeats": 3, "every": 0.5}
 	var effects: Array = [_blow("TARGET", {}, 3.0), _blow("ENEMIES", timing)]
 	var battle: Battle = _one_action(effects, [_dummy(FOE, {"max_health": 25})])
-	var events: Array[SimEvent] = _run(battle, 2)
+	var events: Array[SimEvent] = run_battle(battle, 2)
 	var landed: int = _used(events, &"later")[0].tick
 	assert_eq(battle.result(), Battle.Result.HEROES_WON, "the last monster fell as it landed")
 	assert_true(battle.echoes.is_empty(), "nothing waits once the fight is over")
-	var after: Array[SimEvent] = _run(battle, 30)
+	var after: Array[SimEvent] = run_battle(battle, 30)
 	after.append_array(battle.drain_events())
 	assert_eq(after, [] as Array[SimEvent], "no event after the end")
-	assert_eq(_of(events, SimEvent.Kind.EFFECT_LANDED), [] as Array[SimEvent], "none landed")
-	assert_eq(_ticks(_of(events, SimEvent.Kind.EFFECT_LAID)), [landed], "though one was laid")
+	assert_eq(_of_kind(events, SimEvent.Kind.EFFECT_LANDED), [] as Array[SimEvent], "none landed")
+	assert_eq(_ticks(_of_kind(events, SimEvent.Kind.EFFECT_LAID)), [landed], "though one was laid")
 
 
 func test_r7_ended_early_nothing_lands() -> void:
@@ -322,11 +324,15 @@ func test_r7_ended_early_nothing_lands() -> void:
 	assert_true(battle.echoes.is_empty(), "the time limit drops it")
 	var later: Array[SimEvent] = _to_tick(battle, landed + 30)
 	assert_eq(_hits(later), [] as Array[SimEvent], "it lands on no one")
-	assert_eq(_of(later, SimEvent.Kind.EFFECT_LANDED), [] as Array[SimEvent], "and is not told")
+	assert_eq(
+		_of_kind(later, SimEvent.Kind.EFFECT_LANDED), [] as Array[SimEvent], "and is not told"
+	)
 	assert_eq(hero.id, HERO)
 	var again: Battle = _battle([_hero(HERO, STILL)], [_dummy(FOE)])
 	assert_true(again.echoes.is_empty(), "a second battle starts with nothing waiting")
-	assert_eq(_hits(_run(again, 30)), [] as Array[SimEvent], "nothing of the first lands in it")
+	assert_eq(
+		_hits(run_battle(again, 30)), [] as Array[SimEvent], "nothing of the first lands in it"
+	)
 
 
 # --- R8 ------------------------------------------------------------------------

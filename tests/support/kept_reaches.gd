@@ -1,8 +1,7 @@
 class_name KeptReaches
 extends RefCounted
-## What [SpriteBounds] has measured and has still to count, as it stood when this was made, for a
-## test that clears it or measures more: [method give_back] in its after_each puts it as it was,
-## for the tests after it.
+## What [SpriteBounds] has measured and has still to count when this is made, for a test that clears
+## it or measures more: [method give_back], in its after_each, gives the tests after it the same.
 
 var _reaches: Dictionary[String, float] = SpriteBounds._reaches.duplicate()
 var _uncounted: Dictionary[String, bool] = SpriteBounds._uncounted.duplicate()

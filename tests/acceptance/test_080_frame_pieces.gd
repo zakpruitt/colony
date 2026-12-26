@@ -4,90 +4,6 @@ extends FrameFixture
 
 ## Frames an idle screen is watched for.
 const WATCHED_FRAMES: int = 120
-## Where each panel of the frame stood before the frame's pieces had a base type, by room and
-## moment: at rest, with a line in the ticker, on a journey (the countdown hidden) and in a
-## guardian fight (the boss bar up, with its name and health inside it). Recorded from the code as
-## it was, the purse and the stage list as spec 207 has them, the boss bar as spec 209 has it.
-const RECORDED: Dictionary[String, Dictionary] = {
-	"960x540 rest":
-	{
-		"countdown": Rect2(195, 26, 78, 13),
-		"goals": Rect2(6, 48, 273, 41),
-		"place": Rect2(6, 6, 273, 36),
-		"purse": Rect2(916, 6, 38, 24),
-		"stages": Rect2(817, 36, 137, 248),
-	},
-	"960x540 ticker":
-	{
-		"countdown": Rect2(195, 26, 78, 13),
-		"goals": Rect2(6, 48, 273, 41),
-		"place": Rect2(6, 6, 273, 36),
-		"purse": Rect2(916, 6, 38, 24),
-		"stages": Rect2(817, 36, 137, 248),
-		"ticker": Rect2(425, 463, 110, 19),
-	},
-	"960x540 journey":
-	{
-		"goals": Rect2(6, 48, 277, 41),
-		"place": Rect2(6, 6, 277, 36),
-		"purse": Rect2(916, 6, 38, 24),
-		"stages": Rect2(817, 36, 137, 248),
-		"ticker": Rect2(425, 463, 110, 19),
-	},
-	"960x540 guardian":
-	{
-		"boss": Rect2(346, 6, 268, 34),
-		"boss name": Rect2(6, 3, 69, 13),
-		"boss health": Rect2(173, 3, 38, 13),
-		"countdown": Rect2(172, 26, 72, 13),
-		"goals": Rect2(6, 48, 244, 45),
-		"place": Rect2(6, 6, 244, 36),
-		"purse": Rect2(916, 6, 38, 24),
-		"stages": Rect2(817, 36, 137, 248),
-	},
-	"1280x720 rest":
-	{
-		"countdown": Rect2(195, 26, 78, 13),
-		"goals": Rect2(6, 48, 273, 41),
-		"place": Rect2(6, 6, 273, 36),
-		"purse": Rect2(1236, 6, 38, 24),
-		"stages": Rect2(1137, 36, 137, 248),
-	},
-	"1280x720 ticker":
-	{
-		"countdown": Rect2(195, 26, 78, 13),
-		"goals": Rect2(6, 48, 273, 41),
-		"place": Rect2(6, 6, 273, 36),
-		"purse": Rect2(1236, 6, 38, 24),
-		"stages": Rect2(1137, 36, 137, 248),
-		"ticker": Rect2(585, 643, 110, 19),
-	},
-	"1280x720 journey":
-	{
-		"goals": Rect2(6, 48, 277, 41),
-		"place": Rect2(6, 6, 277, 36),
-		"purse": Rect2(1236, 6, 38, 24),
-		"stages": Rect2(1137, 36, 137, 248),
-		"ticker": Rect2(585, 643, 110, 19),
-	},
-	"1280x720 guardian":
-	{
-		"boss": Rect2(461, 6, 358, 34),
-		"boss name": Rect2(6, 3, 69, 13),
-		"boss health": Rect2(263, 3, 38, 13),
-		"countdown": Rect2(172, 26, 72, 13),
-		"goals": Rect2(6, 48, 244, 45),
-		"place": Rect2(6, 6, 244, 36),
-		"purse": Rect2(1236, 6, 38, 24),
-		"stages": Rect2(1137, 36, 137, 248),
-	},
-}
-## Where the first hero frame stood in each room; the others follow every FRAME_STEP pixels.
-const FIRST_FRAME: Dictionary[String, Vector2] = {
-	"960x540": Vector2(43, 486),
-	"1280x720": Vector2(203, 666),
-}
-const FRAME_STEP: float = 220.0
 
 ## How many times the goals said they were read again while watched.
 var _refreshes: int = 0
@@ -130,25 +46,18 @@ func _rects(main: Main) -> Dictionary[String, Rect2]:
 	return rects
 
 
-## Every piece of [param main]'s frame is where it stood in [param room] at [param moment].
+## Every piece of [param main]'s frame, the hero frames too, is where the record has it in
+## [param room] at [param moment].
 func _assert_where_it_was(main: Main, room: Vector2i, moment: String) -> void:
-	var what: String = "%s %s" % [_room_name(room), moment]
 	var rects: Dictionary[String, Rect2] = _rects(main)
-	var recorded: Dictionary = RECORDED[what]
-	var shown: Array = rects.keys()
-	shown.sort()
-	var kept: Array = recorded.keys()
-	kept.sort()
-	assert_eq(shown, kept, "%s: the same pieces show" % what)
-	for key: String in recorded:
-		var was: Rect2 = recorded[key]
-		var now: Rect2 = rects.get(key, Rect2())
-		assert_eq(now, was, "%s: the %s" % [what, key])
-	var at: Vector2 = FIRST_FRAME[_room_name(room)]
 	for i: int in main.hud.frames.size():
 		var frame: HeroFrameView = main.hud.frames[i]
-		var expected: Vector2 = at + Vector2(FRAME_STEP * i, 0)
-		assert_eq(frame.position, expected, "%s: hero frame %d" % [what, i])
+		rects["hero frame %d" % i] = Rect2(frame.position, frame.size)
+	var lines: PackedStringArray = []
+	for piece: String in rects:
+		var at: Rect2 = rects[piece]
+		lines.append("%s %s %s" % [piece, at.position, at.size])
+	assert_as_recorded("%s %s" % [_room_name(room), moment], ", ".join(lines))
 
 
 func _on_refreshed() -> void:

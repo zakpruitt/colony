@@ -189,8 +189,7 @@ func _check_burn(sprite: CharacterSprite, look: ShaderMaterial, dark: bool, labe
 			continue
 		darks += 1
 		var move: float = maxf(
-			absf(shown.r - colour.r),
-			maxf(absf(shown.g - colour.g), absf(shown.b - colour.b))
+			absf(shown.r - colour.r), maxf(absf(shown.g - colour.g), absf(shown.b - colour.b))
 		)
 		if not dark:
 			far = maxf(far, move)

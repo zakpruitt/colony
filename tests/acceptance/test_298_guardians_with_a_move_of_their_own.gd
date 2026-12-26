@@ -43,17 +43,6 @@ func _held_fight(def: MonsterDef) -> Battle:
 	return Battle.new(heroes, monsters, 0.0, 17.0, true, SimRng.new(298).fork("battle"))
 
 
-## The events of [param ticks] ticks of [param battle], or until it ends.
-func _stepped_events(battle: Battle, ticks: int) -> Array[SimEvent]:
-	var events: Array[SimEvent] = []
-	for i: int in ticks:
-		if battle.result() != Battle.Result.ONGOING:
-			break
-		battle.step()
-		events.append_array(battle.drain_events())
-	return events
-
-
 ## The events of [param events] that are of [param kind] and from the guardian.
 func _from_guardian(events: Array[SimEvent], kind: SimEvent.Kind) -> Array[SimEvent]:
 	var found: Array[SimEvent] = []
@@ -67,7 +56,7 @@ func _from_guardian(events: Array[SimEvent], kind: SimEvent.Kind) -> Array[SimEv
 func _until_started(battle: Battle) -> SimEvent:
 	for i: int in ticks_in(20.0):
 		var started: Array[SimEvent] = _from_guardian(
-			_stepped_events(battle, 1), SimEvent.Kind.ABILITY_STARTED
+			run_battle(battle, 1), SimEvent.Kind.ABILITY_STARTED
 		)
 		if not started.is_empty():
 			return started[0]
@@ -79,7 +68,7 @@ func _until_started(battle: Battle) -> SimEvent:
 
 func test_r1_a_monster_uses_its_abilities() -> void:
 	var def: MonsterDef = Content.monster(&"slime").duplicate() as MonsterDef
-	var plain: Array[SimEvent] = _stepped_events(_held_fight(def), ticks_in(5.0))
+	var plain: Array[SimEvent] = run_battle(_held_fight(def), ticks_in(5.0))
 	assert_gt(_from_guardian(plain, SimEvent.Kind.HIT).size(), 0, "a slime strikes")
 	assert_eq(_from_guardian(plain, SimEvent.Kind.ABILITY_STARTED).size(), 0, "and only that")
 
@@ -90,7 +79,7 @@ func test_r1_a_monster_uses_its_abilities() -> void:
 	if ability == null:
 		return
 	var battle: Battle = _held_fight(def)
-	var events: Array[SimEvent] = _stepped_events(battle, ticks_in(ability.cooldown * 2.0))
+	var events: Array[SimEvent] = run_battle(battle, ticks_in(ability.cooldown * 2.0))
 	var started: Array[SimEvent] = _from_guardian(events, SimEvent.Kind.ABILITY_STARTED)
 	var used: Array[SimEvent] = _from_guardian(events, SimEvent.Kind.ABILITY_USED)
 	assert_gt(used.size(), 0, "it uses its ability")
@@ -145,7 +134,7 @@ func test_r3_each_guardian_has_its_signature() -> void:
 		var burned: int = 0
 		var spared: int = 0
 		for i: int in ticks_in(FIGHT_SECONDS):
-			var events: Array[SimEvent] = _stepped_events(battle, 1)
+			var events: Array[SimEvent] = run_battle(battle, 1)
 			for event: SimEvent in _from_guardian(events, SimEvent.Kind.ABILITY_STARTED):
 				assert_gt(event.tick, ticks_in(5.0), "%s: not in the first seconds" % id)
 				var windup: float = float(event.amount) / Simulation.TICKS_PER_SECOND
@@ -215,10 +204,10 @@ func test_r4_a_signature_is_told() -> void:
 		assert_eq(started.ability_id, id, "named by its id")
 		var wait: int = ticks_in(Content.ability(id).windup)
 		assert_eq(started.amount, wait, "with its wind-up")
-		var before: Array[SimEvent] = _stepped_events(battle, wait - 1)
+		var before: Array[SimEvent] = run_battle(battle, wait - 1)
 		assert_eq(_from_guardian(before, SimEvent.Kind.ABILITY_USED).size(), 0, "not yet")
 		var kinds: Array[SimEvent.Kind] = []
-		for event: SimEvent in _stepped_events(battle, 1):
+		for event: SimEvent in run_battle(battle, 1):
 			if event.source_id == GUARDIAN_ID and event.ability_id == id:
 				kinds.append(event.kind)
 		assert_eq(kinds[0] if not kinds.is_empty() else -1, SimEvent.Kind.ABILITY_USED, "used")
@@ -236,7 +225,7 @@ func test_r4_a_signature_is_told() -> void:
 				stun.status = AbilityEffect.Status.STUNNED
 				stun.seconds = 1.0
 				BattleStatuses.apply(battle, battle.heroes[0], boss, stun, &"longshot")
-			var after: Array[SimEvent] = _stepped_events(battle, wait + 1)
+			var after: Array[SimEvent] = run_battle(battle, wait + 1)
 			var how: String = "killed" if felled else "stunned"
 			assert_eq(
 				_from_guardian(after, SimEvent.Kind.ABILITY_USED).size(), 0, "%s: %s" % [id, how]

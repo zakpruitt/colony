@@ -65,28 +65,6 @@ func _battle(heroes: Array, monsters: Array, seed_value: int = SEED) -> Battle:
 	)
 
 
-## Steps until the battle is over (or max_ticks), collecting every event.
-func _run(battle: Battle, max_ticks: int = Battle.MAX_TICKS + 10) -> Array[SimEvent]:
-	var events: Array[SimEvent] = battle.drain_events()
-	var ticks: int = 0
-	while battle.result() == Battle.Result.ONGOING and ticks < max_ticks:
-		battle.step()
-		events.append_array(battle.drain_events())
-		ticks += 1
-	return events
-
-
-func _ticks_of(events: Array[SimEvent]) -> Array[int]:
-	var ticks: Array[int] = []
-	for e: SimEvent in events:
-		ticks.append(e.tick)
-	return ticks
-
-
-func _describe(e: SimEvent) -> Array:
-	return [SimEvent.Kind.keys()[e.kind], e.tick, e.source_id, e.target_id, e.amount, e.flag]
-
-
 func _shipped_party(fourth: StringName = &"cleric") -> Array[Combatant]:
 	var party: Array[Combatant] = []
 	var ids: Array[StringName] = [&"knight", &"rogue", &"mage", fourth]
@@ -396,7 +374,7 @@ func test_r6_attack_rhythm() -> void:
 	var battle := _battle([hero], [target])
 	hero.x = 5.0
 	target.x = 6.0
-	var events: Array[SimEvent] = _run(battle, 30)
+	var events: Array[SimEvent] = run_battle(battle, 30)
 	assert_eq(
 		_ticks_of(_of_kind(events, SimEvent.Kind.ATTACK_STARTED, hero.id)),
 		[1, 9, 17, 25] as Array[int],
@@ -422,7 +400,7 @@ func test_r6_attack_rhythm() -> void:
 	quick.x = 7.0
 	weak.x = 8.0
 	other.x = 15.0
-	events = _run(battle, 20)
+	events = run_battle(battle, 20)
 	assert_false(weak.is_alive(), "the quick hero killed the weak monster")
 	var slow_starts: Array[SimEvent] = _of_kind(events, SimEvent.Kind.ATTACK_STARTED, slow.id)
 	assert_gte(slow_starts.size(), 2, "the slow hero started again")
@@ -438,7 +416,7 @@ func test_r6_attack_rhythm() -> void:
 			and e.kind != SimEvent.Kind.ATTACK_STARTED
 		):
 			fail_test(
-				"the slow hero's strike on the dead monster should be lost: %s" % [_describe(e)]
+				"the slow hero's strike on the dead monster should be lost: %s" % event_line(e)
 			)
 
 
@@ -454,7 +432,7 @@ func test_r7_melee_lands_at_once_projectiles_fly() -> void:
 	var battle := _battle([knight], [dummy])
 	knight.x = 5.0
 	dummy.x = 6.5
-	var events: Array[SimEvent] = _run(battle, 3)
+	var events: Array[SimEvent] = run_battle(battle, 3)
 	assert_eq(_ticks_of(_of_kind(events, SimEvent.Kind.HIT, knight.id)), [3] as Array[int])
 	assert_eq(_of_kind(events, SimEvent.Kind.PROJECTILE_LAUNCHED, knight.id).size(), 0)
 
@@ -466,7 +444,7 @@ func test_r7_melee_lands_at_once_projectiles_fly() -> void:
 	battle = _battle([mage], [dummy])
 	mage.x = 2.0
 	dummy.x = 8.0
-	events = _run(battle, 9)
+	events = run_battle(battle, 9)
 	var launches: Array[SimEvent] = _of_kind(events, SimEvent.Kind.PROJECTILE_LAUNCHED, mage.id)
 	assert_eq(_ticks_of(launches), [3] as Array[int], "launched on the strike tick")
 	if launches.size() == 1:
@@ -506,7 +484,7 @@ func test_r7_melee_lands_at_once_projectiles_fly() -> void:
 	tank.x = 9.0
 	killer.x = 2.0
 	tank.health = tank.max_health / 2
-	events = _run(battle, 10)
+	events = run_battle(battle, 10)
 	assert_false(healer.is_alive(), "the healer was killed at tick 4")
 	var heal_launch: Array[SimEvent] = _of_kind(
 		events, SimEvent.Kind.PROJECTILE_LAUNCHED, healer.id
@@ -535,7 +513,7 @@ func test_r7_melee_lands_at_once_projectiles_fly() -> void:
 	slayer.x = 7.0
 	victim.x = 8.0
 	bystander.x = 16.0
-	events = _run(battle, 10)
+	events = run_battle(battle, 10)
 	assert_eq(
 		_ticks_of(_of_kind(events, SimEvent.Kind.DIED)),
 		[3] as Array[int],
@@ -548,7 +526,7 @@ func test_r7_melee_lands_at_once_projectiles_fly() -> void:
 		assert_eq(shots[0].tick, 2)
 	for e: SimEvent in events:
 		if e.target_id == victim.id and e.tick > 3:
-			fail_test("nothing happens to the dead victim: %s" % [_describe(e)])
+			fail_test("nothing happens to the dead victim: %s" % event_line(e))
 	assert_eq(victim.health, 0, "health never goes below 0")
 
 
@@ -572,7 +550,7 @@ func test_r8_damage_and_healing_rules() -> void:
 		striker.x = 5.0
 		armoured.x = 6.0
 		var before: int = armoured.health
-		var events: Array[SimEvent] = _run(fight, 100)
+		var events: Array[SimEvent] = run_battle(fight, 100)
 		var dealt: int = 0
 		for hit: SimEvent in _of_kind(events, SimEvent.Kind.HIT, striker.id):
 			dealt += hit.amount
@@ -596,7 +574,9 @@ func test_r8_damage_and_healing_rules() -> void:
 	var battle := _battle([feeble], [wall])
 	feeble.x = 5.0
 	wall.x = 6.0
-	var feeble_hits: Array[SimEvent] = _of_kind(_run(battle, 100), SimEvent.Kind.HIT, feeble.id)
+	var feeble_hits: Array[SimEvent] = _of_kind(
+		run_battle(battle, 100), SimEvent.Kind.HIT, feeble.id
+	)
 	assert_gt(feeble_hits.size(), 5)
 	for hit: SimEvent in feeble_hits:
 		assert_eq(hit.amount, 1, "damage is never below 1")
@@ -690,9 +670,9 @@ func test_r9_death_and_result() -> void:
 				or e.kind == SimEvent.Kind.PROJECTILE_LAUNCHED
 			)
 			if acting and dead.has(e.source_id):
-				fail_test("the dead never act: %s" % [_describe(e)])
+				fail_test("the dead never act: %s" % event_line(e))
 			if e.kind != SimEvent.Kind.DIED and dead.has(e.target_id):
-				fail_test("the dead are never targeted: %s" % [_describe(e)])
+				fail_test("the dead are never targeted: %s" % event_line(e))
 			if e.kind == SimEvent.Kind.DIED:
 				assert_false(dead.has(e.source_id), "a combatant dies once")
 				var c: Combatant = battle.combatant(e.source_id)
@@ -716,7 +696,7 @@ func test_r9_death_and_result() -> void:
 	var lone := Combatant.from_hero(_hero_def(HeroClassDef.Role.MELEE, {"max_health": 20}), 1, 1)
 	var brute := Combatant.from_monster(make_monster_def({"max_health": 1000, "damage": 15}), 1, 10)
 	battle = _battle([lone], [brute])
-	_run(battle)
+	run_battle(battle)
 	assert_eq(battle.result(), Battle.Result.MONSTERS_WON)
 	assert_false(lone.is_alive())
 	assert_lt(battle.tick, Battle.MAX_TICKS)
@@ -774,22 +754,19 @@ func test_r10_events_tell_the_whole_story() -> void:
 	var h: int = hero.id
 	var m: int = spitter.id
 	# ATTACK_STARTED carries the wind-up in ticks: 1 for the hero, 2 for the spitter.
-	var expected: Array = [
-		["ATTACK_STARTED", 1, h, m, 1, false],
-		["ATTACK_STARTED", 1, m, h, 2, false],
-		["HIT", 2, h, m, 1, false],
-		["PROJECTILE_LAUNCHED", 3, m, h, 1, false],
-		["HIT", 4, m, h, 1, false],
-		["ATTACK_STARTED", 4, h, m, 1, false],
-		["HIT", 5, h, m, 1, false],
-		["ATTACK_STARTED", 7, h, m, 1, false],
-		["HIT", 8, h, m, 1, false],
-		["DIED", 8, m, -1, 0, false],
+	var expected: Array[String] = [
+		"ATTACK_STARTED 1 %d %d 1 false" % [h, m],
+		"ATTACK_STARTED 1 %d %d 2 false" % [m, h],
+		"HIT 2 %d %d 1 false" % [h, m],
+		"PROJECTILE_LAUNCHED 3 %d %d 1 false" % [m, h],
+		"HIT 4 %d %d 1 false" % [m, h],
+		"ATTACK_STARTED 4 %d %d 1 false" % [h, m],
+		"HIT 5 %d %d 1 false" % [h, m],
+		"ATTACK_STARTED 7 %d %d 1 false" % [h, m],
+		"HIT 8 %d %d 1 false" % [h, m],
+		"DIED 8 %d -1 0 false" % m,
 	]
-	var actual: Array = []
-	for e: SimEvent in events:
-		actual.append(_describe(e))
-	assert_eq_deep(actual, expected)
+	assert_eq(event_lines(events), expected)
 	assert_eq(battle.result(), Battle.Result.HEROES_WON)
 	assert_eq(battle.tick, 8)
 	assert_eq(hero.health, hero.max_health - 1)
@@ -798,7 +775,7 @@ func test_r10_events_tell_the_whole_story() -> void:
 # --- R11 -----------------------------------------------------------------------
 
 
-func _fight_story(seed_value: int) -> Array:
+func _fight_story(seed_value: int) -> Array[String]:
 	var battle := Battle.new(
 		_shipped_party(),
 		_shipped_monsters([[&"skeleton", 2, 2], [&"cave_bat", 2, 1], [&"spider", 1, 3]]),
@@ -807,20 +784,14 @@ func _fight_story(seed_value: int) -> Array:
 		true,
 		SimRng.new(seed_value)
 	)
-	var story: Array = []
-	for e: SimEvent in _run(battle):
-		story.append(_describe(e))
-	story.append(battle.result())
-	return story
+	return event_lines(run_battle(battle)) + ["result %d" % battle.result()]
 
 
 func test_r11_same_seed_same_fight() -> void:
-	var first: Array = _fight_story(SEED)
-	var second: Array = _fight_story(SEED)
+	var first: Array[String] = _fight_story(SEED)
 	assert_gt(first.size(), 20, "a real fight with many events")
-	assert_eq_deep(second, first)
-	var other: Array = _fight_story(SEED + 1)
-	assert_ne(str(other), str(first), "a different seed gives a different fight")
+	assert_eq(_fight_story(SEED), first)
+	assert_ne(_fight_story(SEED + 1), first, "a different seed gives a different fight")
 
 
 # --- R12 -----------------------------------------------------------------------

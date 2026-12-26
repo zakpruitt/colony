@@ -3,7 +3,7 @@ extends RefCounted
 ## A `.px` source as it is written, for a test that asks which colour of the list, by its name, a
 ## pixel is drawn in: the baked sheet holds only what the colour comes to.
 
-## The colours a prop's sheet may use, which is drawn once, in Mossy Hollow's light, and shown in its
+## The colours a prop's sheet may use: it is drawn once, in Mossy Hollow's light, and shown in its
 ## area's.
 const PROP_COLOURS: Array[String] = [
 	"fill",

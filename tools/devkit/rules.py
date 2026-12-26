@@ -310,13 +310,24 @@ RULES: dict[str, Rule] = {
         told="reaches into Content's lists, which every later script of the process reads; call"
         " ColonyTest._put_content(kind, id, def) and again with null when the test ends",
     ),
-    # Each change meant to alter how the game plays moves every such number: kept in one record, a
-    # command writes them all again.
-    "a recorded game": Rule(
-        says=r"^const\s+(\w*HASH(?:ES)?)\s*:\s*(?:int|Array|Dictionary)\b",
+    # A number the game came to says nothing of what it should be, and a change meant to move it moves
+    # every copy: on one record, a command takes them all again.
+    "a number off the record": Rule(
+        says=r"(?<![\w.\"])\d{7,}\b|\b[0-9a-f]{32,}\b",
         under=("tests/",),
-        told="{0} keeps a state hash of its own; add the game to RecordedGames.all(), and"
-        " `python tools/dev.py record-games` writes what it comes to",
+        told="holds a number the game came to; call ColonyTest.assert_as_recorded(what, found) and"
+        " `python tools/dev.py record` takes it (one that a person chose is written 1_000_000)",
+    ),
+    # What is shared has a name of its own, which says what it is for and outlives its file's path.
+    "a base by its path": Rule(
+        says=r'^extends\s+"',
+        under=("tests/",),
+        told="extends a script by its path; give that script a class_name and extend it by that",
+    ),
+    "another test's helper": Rule(
+        says=r"res://tests/(?:unit|acceptance)/",
+        under=("tests/",),
+        told="reaches into a test script; move what the two share to a script under tests/support/",
     ),
     # GUT counts none of these as a failure, so the test would seem to hold something.
     "a test left out": Rule(

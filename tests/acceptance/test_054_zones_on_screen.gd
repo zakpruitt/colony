@@ -33,14 +33,6 @@ func before_each() -> void:
 # --- Helpers -------------------------------------------------------------------
 
 
-func _count(events: Array[SimEvent], kind: SimEvent.Kind) -> int:
-	var found: int = 0
-	for event: SimEvent in events:
-		if event.kind == kind:
-			found += 1
-	return found
-
-
 ## The middle of the doorway where the shaft from [param stage] leaves, in world pixels.
 func _door_x(simulation: Simulation, stage: int) -> float:
 	return (simulation.labyrinth.shaft_column(stage) + Labyrinth.SHAFT_WIDTH / 2.0) * TILE
@@ -647,7 +639,9 @@ func test_r7_true_in_a_crowded_frame() -> void:
 			sim.set_target_depth(1)
 			asked_back = true
 	var events: Array[SimEvent] = _play_frame_without_stepping()
-	assert_eq(_count(events, SimEvent.Kind.DEPTH_CHANGED), 2, "two changes of stage in the frame")
+	assert_eq(
+		_of_kind(events, SimEvent.Kind.DEPTH_CHANGED).size(), 2, "two changes of stage in the frame"
+	)
 	var e: Expedition = sim.expedition
 	assert_ne(e.state, Expedition.State.CLIMBING, "the party is between none")
 	assert_eq(_world.shown_stage(), e.depth, "the world shows the stage the party is on")

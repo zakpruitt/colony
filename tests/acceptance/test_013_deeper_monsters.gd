@@ -91,11 +91,6 @@ func _pose(character: CharacterSprite, sheet: PixelSheet) -> Array:
 	return pose
 
 
-func _run(character: CharacterSprite, seconds: float) -> void:
-	for _frame: int in roundi(seconds / STEP):
-		character.advance(STEP)
-
-
 func test_r3_each_new_monster_builds_and_animates() -> void:
 	for id: StringName in NEW_MONSTERS:
 		var sheet: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [MONSTERS_DIR, id])
@@ -120,7 +115,7 @@ func test_r3_each_new_monster_builds_and_animates() -> void:
 		var strikes: Array[bool] = []
 		character.struck.connect(func() -> void: strikes.append(true))
 		character.play_idle()
-		_run(character, 1.0)
+		advance_for(character, 1.0)
 		character.play_walk()
 		# Watched over the whole second: at some phases a walk passes through the rest pose.
 		var walked: bool = false
@@ -128,15 +123,15 @@ func test_r3_each_new_monster_builds_and_animates() -> void:
 			character.advance(STEP)
 			walked = walked or _pose(character, sheet) != rest
 		character.play_idle()
-		_run(character, 0.5)
+		advance_for(character, 0.5)
 		var moved_in_attack: bool = false
 		character.play_attack(0.4, RANGED.has(id))
 		for _frame: int in roundi(0.45 / STEP):
 			character.advance(STEP)
 			moved_in_attack = moved_in_attack or _pose(character, sheet) != rest
-		_run(character, 1.0)
+		advance_for(character, 1.0)
 		character.play_hit()
-		_run(character, 1.0)
+		advance_for(character, 1.0)
 		assert_true(walked, "%s moves while walking" % id)
 		assert_true(moved_in_attack, "%s moves while attacking" % id)
 		assert_eq(strikes.size(), 1, "%s strikes once" % id)
@@ -145,7 +140,7 @@ func test_r3_each_new_monster_builds_and_animates() -> void:
 		var deaths: Array[bool] = []
 		character.died.connect(func() -> void: deaths.append(true))
 		character.play_death()
-		_run(character, 0.5)
+		advance_for(character, 0.5)
 		assert_eq(deaths.size(), 1, "%s dies" % id)
 		assert_false(character.visible, "%s is hidden once dead" % id)
 		character.revive()

@@ -30,7 +30,7 @@ func _thirty_minutes(watch: bool) -> Dictionary:
 				hero.health = 1
 		sim.step()
 		for event: SimEvent in sim.drain_events():
-			told.append("%d:%d:%d:%d" % [event.kind, event.tick, event.source_id, event.amount])
+			told.append(event_line(event))
 			match event.kind:
 				SimEvent.Kind.DEPTH_CHANGED:
 					stage = event.amount

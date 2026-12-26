@@ -15,18 +15,18 @@ from __future__ import annotations
 import argparse
 import sys
 
-from devkit import formatting, games, godot, gut, perf, shell, shots, sim, steps, tool_tests
+from devkit import formatting, godot, gut, perf, records, shell, shots, sim, steps, tool_tests
 
 # What adds each command, in the order --help lists them.
 COMMANDS = (
     steps.add_to,
     gut.add_to,
+    records.add_to,
     tool_tests.add_to,
     formatting.add_to,
     godot.add_to,
     shots.add_to,
     sim.add_to,
-    games.add_to,
     perf.add_to,
 )
 

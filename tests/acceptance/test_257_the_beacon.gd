@@ -31,15 +31,14 @@ static func _beacon_game(firebrick: int = 0) -> Simulation:
 	return sim
 
 
-## Steps [param sim] once and returns what that step's GREAT_WORK_RAISED events told, a row
-## each: tick, great work, stage reached.
-static func _raised_step(sim: Simulation) -> Array:
-	sim.step()
-	var told: Array = []
-	for e: SimEvent in sim.drain_events():
-		if e.kind == SimEvent.Kind.GREAT_WORK_RAISED:
-			told.append([e.tick, e.source_id, e.amount])
-	return told
+## What [param sim] tells of the great works on its next step.
+static func _raised_step(sim: Simulation) -> Array[String]:
+	return event_lines(_of_kind(run_ticks(sim, 1), SimEvent.Kind.GREAT_WORK_RAISED))
+
+
+## What is told on [param tick] of the Beacon raised to [param stage].
+static func _raised(tick: int, stage: int) -> String:
+	return "GREAT_WORK_RAISED %d 0 -1 %d false" % [tick, stage]
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -88,36 +87,40 @@ func test_r2_raising() -> void:
 	for i: int in STAGES.size():
 		sim.works.raise(BEACON)
 		assert_eq(sim.works.stage(BEACON), i, "stage %d not before the step" % (i + 1))
-		var told: Array = _raised_step(sim)
-		assert_eq(told, [[sim.tick, 0, i + 1]], "stage %d told" % (i + 1))
+		var told: Array[String] = _raised_step(sim)
+		assert_eq(told, [_raised(sim.tick, i + 1)] as Array[String], "stage %d told" % (i + 1))
 		held -= STAGES[i][1] as int
 		assert_eq(sim.works.stage(BEACON), i + 1, "stage %d built" % (i + 1))
 		assert_eq(sim.works.material(FIREBRICK), held, "stage %d paid from the store" % (i + 1))
 	assert_eq(held, 0, "(all four paid)")
 	sim.works.restore_material(FIREBRICK, 1000)
 	sim.works.raise(BEACON)
-	assert_eq(_raised_step(sim), [], "a fifth tells nothing")
+	assert_eq(_raised_step(sim), [] as Array[String], "a fifth tells nothing")
 	assert_eq(sim.works.stage(BEACON), 4, "a fifth builds nothing")
 	assert_eq(sim.works.material(FIREBRICK), 1000, "a fifth pays nothing")
 	# One short.
 	var short: Simulation = _beacon_game(FOOTING - 1)
 	short.works.raise(BEACON)
-	assert_eq(_raised_step(short), [], "one firebrick short tells nothing")
+	assert_eq(_raised_step(short), [] as Array[String], "one firebrick short tells nothing")
 	assert_eq(short.works.stage(BEACON), 0, "one short builds nothing")
 	assert_eq(short.works.material(FIREBRICK), FOOTING - 1, "one short pays nothing")
 	short.works.raise(&"no_such_work")
-	assert_eq(_raised_step(short), [], "an unknown great work does nothing")
+	assert_eq(_raised_step(short), [] as Array[String], "an unknown great work does nothing")
 	# Two in a step: both when both are paid, one when the second is not.
 	var both: Simulation = _beacon_game(FOOTING + TOWER)
 	both.works.raise(BEACON)
 	both.works.raise(BEACON)
-	var told_both: Array = _raised_step(both)
-	assert_eq(told_both, [[both.tick, 0, 1], [both.tick, 0, 2]], "two raised in one step")
+	var told_both: Array[String] = _raised_step(both)
+	var tick: int = both.tick
+	assert_eq(
+		told_both, [_raised(tick, 1), _raised(tick, 2)] as Array[String], "two raised in one step"
+	)
 	assert_eq([both.works.stage(BEACON), both.works.material(FIREBRICK)], [2, 0], "both paid")
 	var one: Simulation = _beacon_game(FOOTING + TOWER - 1)
 	one.works.raise(BEACON)
 	one.works.raise(BEACON)
-	assert_eq(_raised_step(one), [[one.tick, 0, 1]], "only the first can be paid")
+	var told_one: Array[String] = _raised_step(one)
+	assert_eq(told_one, [_raised(one.tick, 1)] as Array[String], "only the first can be paid")
 	assert_eq([one.works.stage(BEACON), one.works.material(FIREBRICK)], [1, TOWER - 1], "one paid")
 
 

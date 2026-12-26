@@ -1,6 +1,11 @@
 extends ColonyTest
 ## Acceptance tests for specs/255-the-kiln/spec.md, one per requirement.
 
+const WORKS_KINDS: Array[SimEvent.Kind] = [
+	SimEvent.Kind.WORKSHOP_BUILT,
+	SimEvent.Kind.BATCH_QUEUED,
+	SimEvent.Kind.BATCH_FIRED,
+]
 const SEED: int = 7
 const KILN: StringName = &"kiln"
 const FIREBRICK: StringName = &"firebrick"
@@ -69,29 +74,15 @@ func _built(level: int, id: StringName = KILN, batches: int = 0) -> Simulation:
 
 ## Steps [param sim] once and returns that step's events of the works' kinds.
 static func _works_step(sim: Simulation) -> Array[SimEvent]:
-	sim.step()
-	var found: Array[SimEvent] = []
-	for e: SimEvent in sim.drain_events():
-		if (
-			e.kind
-			in [SimEvent.Kind.WORKSHOP_BUILT, SimEvent.Kind.BATCH_QUEUED, SimEvent.Kind.BATCH_FIRED]
-		):
-			found.append(e)
-	return found
+	return _of_kinds(run_ticks(sim, 1), WORKS_KINDS)
 
 
-## What [param events] told, a row each: kind, tick, workshop, amount, flag (the works' events
-## name no target).
-static func _works_told(events: Array[SimEvent]) -> Array:
-	var told: Array = []
-	for e: SimEvent in events:
-		told.append([e.kind, e.tick, e.source_id, e.amount, e.flag])
-	return told
-
-
-## The kiln's place in [method Content.workshop_ids]: the source of its events.
-static func _kiln_place() -> int:
-	return Content.workshop_ids().find(KILN)
+## What workshop [param id] tells on [param tick], as [method ColonyTest.event_line] says it;
+## [param idle] when it has nothing left to fire.
+static func _works_line(
+	kind: String, tick: int, amount: int, id: StringName = KILN, idle: bool = false
+) -> String:
+	return "%s %d %d -1 %d %s" % [kind, tick, Content.workshop_ids().find(id), amount, idle]
 
 
 ## Puts [constant QUICK] among the workshops until the test ends: the kiln with batches of two
@@ -208,10 +199,8 @@ func test_r2_building() -> void:
 		sim.works.build(KILN)
 		assert_eq(sim.works.level(KILN), i, "not before the step")
 		var events: Array[SimEvent] = _works_step(sim)
-		var expected: Array = [
-			[SimEvent.Kind.WORKSHOP_BUILT, sim.tick, _kiln_place(), i + 1, false]
-		]
-		assert_eq(_works_told(events), expected, "level %d told" % (i + 1))
+		var expected: Array[String] = [_works_line("WORKSHOP_BUILT", sim.tick, i + 1)]
+		assert_eq(event_lines(events), expected, "level %d told" % (i + 1))
 		assert_eq(sim.works.level(KILN), i + 1, "level %d built" % (i + 1))
 		assert_eq(sim.party.gold, gold - (LEVELS[i][1] as int), "level %d paid" % (i + 1))
 	assert_eq(sim.party.gold, 5, "(all four paid)")
@@ -258,8 +247,8 @@ func test_r3_queueing() -> void:
 	assert_eq(sim.party.resource(&"clay"), CLAY, "not paid before the step")
 	assert_eq(sim.works.held(KILN), 0, "nor held")
 	var events: Array[SimEvent] = _works_step(sim)
-	var expected: Array = [[SimEvent.Kind.BATCH_QUEUED, sim.tick, _kiln_place(), 1, false]]
-	assert_eq(_works_told(events), expected, "queued, told")
+	var expected: Array[String] = [_works_line("BATCH_QUEUED", sim.tick, 1)]
+	assert_eq(event_lines(events), expected, "queued, told")
 	assert_eq([sim.party.resource(&"clay"), sim.party.resource(&"embers")], [0, 0], "paid")
 	assert_eq(_shop(sim), [1, 1, 108_000, false, 0], "into an idle kiln: firing on that step")
 	var first: int = sim.tick
@@ -306,7 +295,6 @@ func test_r3_queueing() -> void:
 func test_r4_firing() -> void:
 	var quick: WorkshopDef = _quick_kiln()
 	assert_eq(quick.batch_ticks(2), 1200, "(two game minutes)")
-	var place: int = Content.workshop_ids().find(QUICK)
 	var sim: Simulation = _built(2, QUICK, 2)
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.works.queue(QUICK)
@@ -330,17 +318,17 @@ func test_r4_firing() -> void:
 	assert_eq(_of_kind(seen, SimEvent.Kind.BATCH_FIRED), [] as Array[SimEvent], "not a tick early")
 	assert_eq(_shop(sim, QUICK), [2, 2, 1, false, 0], "a tick to go")
 	var events: Array[SimEvent] = _works_step(sim)
-	var expected: Array = [[SimEvent.Kind.BATCH_FIRED, started + 1200, place, 10, false]]
-	assert_eq(_works_told(events), expected, "fired on the tick its length ends")
+	var expected: Array[String] = [_works_line("BATCH_FIRED", started + 1200, 10, QUICK)]
+	assert_eq(event_lines(events), expected, "fired on the tick its length ends")
 	assert_eq(sim.works.material(FIREBRICK), 10, "the store up by 10")
 	assert_eq(_shop(sim, QUICK), [2, 1, 1200, false, 1], "the next starts on that tick")
 	seen.clear()
 	for i: int in 1200:
 		sim.step()
 		seen.append_array(sim.drain_events())
-	expected = [[SimEvent.Kind.BATCH_FIRED, started + 2400, place, 10, true]]
+	expected = [_works_line("BATCH_FIRED", started + 2400, 10, QUICK, true)]
 	assert_eq(
-		_works_told(_of_kind(seen, SimEvent.Kind.BATCH_FIRED)), expected, "the second, idle after"
+		event_lines(_of_kind(seen, SimEvent.Kind.BATCH_FIRED)), expected, "the second, idle after"
 	)
 	assert_eq(sim.works.material(FIREBRICK), 20, "the store up by 10 again")
 	assert_eq(_shop(sim, QUICK), [2, 0, 0, true, 2], "nothing left")

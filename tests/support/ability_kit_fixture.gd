@@ -101,17 +101,6 @@ func _battle(heroes: Array, monsters: Array, right: float = 16.0, seed_value := 
 	return Battle.new(_typed(heroes), _typed(monsters), 0.0, right, true, SimRng.new(seed_value))
 
 
-## Steps until the battle is over or [param ticks] have passed, collecting every event.
-func _run(battle: Battle, ticks: int = Battle.MAX_TICKS + 10) -> Array[SimEvent]:
-	var events: Array[SimEvent] = battle.drain_events()
-	var stepped: int = 0
-	while battle.result() == Battle.Result.ONGOING and stepped < ticks:
-		battle.step()
-		events.append_array(battle.drain_events())
-		stepped += 1
-	return events
-
-
 func _fx(does: String, lands: String, props: Dictionary = {}) -> AbilityEffect:
 	var effect := AbilityEffect.new()
 	_set_all(effect, {"does": does, "lands": lands})
@@ -163,17 +152,9 @@ func _give(c: Combatant, abilities: Array) -> Combatant:
 	return c
 
 
-func _of(events: Array[SimEvent], kind: SimEvent.Kind, source: int = -2) -> Array[SimEvent]:
-	var found: Array[SimEvent] = []
-	for e: SimEvent in events:
-		if e.kind == kind and (source == -2 or e.source_id == source):
-			found.append(e)
-	return found
-
-
 func _used(events: Array[SimEvent], id: StringName) -> Array[SimEvent]:
 	var found: Array[SimEvent] = []
-	for e: SimEvent in _of(events, SimEvent.Kind.ABILITY_USED):
+	for e: SimEvent in _of_kind(events, SimEvent.Kind.ABILITY_USED):
 		if e.ability_id == id:
 			found.append(e)
 	return found
@@ -197,15 +178,6 @@ func _ints(list: Array) -> Array[int]:
 	return typed
 
 
-func _line(e: SimEvent) -> String:
-	var kind: String = SimEvent.Kind.keys()[e.kind]
-	return "%s %d %d %d %d %s" % [kind, e.tick, e.source_id, e.target_id, e.amount, e.flag]
-
-
-func _full_line(e: SimEvent) -> String:
-	return "%s %s %d" % [_line(e), e.ability_id, e.status]
-
-
 ## The events of the tick of the first ABILITY_USED of [param id], from it on.
 func _landing(events: Array[SimEvent], id: StringName) -> Array[SimEvent]:
 	var used: Array[SimEvent] = _used(events, id)
@@ -223,7 +195,7 @@ func _landing(events: Array[SimEvent], id: StringName) -> Array[SimEvent]:
 ## returns the events of the two ticks it takes, in a room 16 tiles wide.
 func _use_once(hero: Combatant, ability: AbilityDef, others: Array, foes: Array) -> Array[SimEvent]:
 	_give(hero, [ability])
-	return _run(_battle([hero] + others, foes), 2)
+	return run_battle(_battle([hero] + others, foes), 2)
 
 
 ## Twelve abilities that between them do everything an ability can, by id.

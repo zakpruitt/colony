@@ -18,8 +18,7 @@ FOLDER = "tests"
 PREFIX = "test_"
 SUFFIX = ".gd"
 
-# Every test script's seconds. It is kept under tests/, which no test of banned words reads (tools/
-# is read): a script named for a removed id is listed in it.
+# Every test script's seconds.
 TIMES_FILE = "tests/test_times.json"
 TIMES = shares.Times(shell.ROOT / TIMES_FILE)
 
@@ -63,13 +62,19 @@ def scripts_under(root: Path = shell.ROOT) -> list[str]:
     return sorted(path.relative_to(root).as_posix() for path in found)
 
 
-def parts_of(only: str | None, shard: shares.Shard | None, jobs: int | None) -> list[Part]:
+def parts_of(
+    only: str | None,
+    shard: shares.Shard | None,
+    jobs: int | None,
+    scripts: list[str] | None = None,
+) -> list[Part]:
     """The suite, or the scripts whose name holds [only], or those of [shard] (both: those of
-    [shard] that [only] names), in as many parts as run at once: [jobs], or this machine's number
-    of them. A shard is one part unless [jobs] says otherwise, so it runs the same on every
-    machine. None at all when other shards hold what [only] names."""
+    [shard] that [only] names), or [scripts] themselves, in as many parts as run at once: [jobs],
+    or this machine's number of them. A shard is one part unless [jobs] says otherwise, so it runs
+    the same on every machine. None at all when other shards hold what [only] names."""
     every = scripts_under()
-    matching = [script for script in every if not only or only in Path(script).name]
+    named = bool(only or scripts)
+    matching = scripts or [script for script in every if not only or only in Path(script).name]
     if not matching:
         raise shell.StepFailed(f"--only={only} matches no test script")
     if shard:
@@ -77,17 +82,17 @@ def parts_of(only: str | None, shard: shares.Shard | None, jobs: int | None) -> 
         held = TIMES.split(every, count)[index - 1]
         if not held:
             raise shell.StepFailed(f"shard {index}/{count} holds no script: there are {len(every)}")
-        scripts = [script for script in held if script in matching]
-        split = min(jobs or 1, len(scripts))
+        chosen = [script for script in held if script in matching]
+        split = min(jobs or 1, len(chosen))
         if split < 2:
-            return [Part(scripts)] if scripts else []
-        parts = TIMES.split(scripts, split)
+            return [Part(chosen)] if chosen else []
+        parts = TIMES.split(chosen, split)
         return [Part(p, f"[shard {index}/{count}, process {i}/{split}] ") for i, p in enumerate(parts, 1)]
     split = min(jobs or shares.machine_jobs(), len(matching))
     if split < 2:
-        return [Part(matching if only else None)]
+        return [Part(matching if named else None)]
     # With every script, a part is the shard of that number: say how to run it alone.
-    alone = "" if only else " (alone: `test --shard={0}/{1}`)"
+    alone = "" if named else " (alone: `test --shard={0}/{1}`)"
     parts = TIMES.split(matching, split)
     return [Part(p, f"[process {i}/{split}{alone.format(i, split)}] ") for i, p in enumerate(parts, 1)]
 
@@ -97,6 +102,7 @@ def run(
     shard: shares.Shard | None = None,
     jobs: int | None = None,
     times: bool = False,
+    scripts: list[str] | None = None,
 ) -> Passed:
     """Run the GUT tests [parts_of] says, each part in a Godot of its own, all at the same time;
     raise StepFailed, with what each part that failed says under its name, unless all passed.
@@ -104,7 +110,7 @@ def run(
     A part whose tests fail lets the others finish. One that cannot (it ran out of time, flooded
     its output, or there is no Godot) stops them, and so does Ctrl-C.
     """
-    parts = parts_of(only, shard, jobs)
+    parts = parts_of(only, shard, jobs, scripts)
     if not parts:
         assert shard is not None
         said = f"no script in shard {shard[0]}/{shard[1]} matches {only!r}; other shards hold them"

@@ -19,7 +19,7 @@ step checks them all, so `check --only=harness` tells in seconds, and names a ro
 | `HeroFrameView` | What a hero's frame shows: `HeroFrameView.shown` (`HeroFrameShown`) |
 | `StageList` | Its scroll: `StageList.scroll` (`StageScroll`). Its places: `StageList.layout` (`StageLayout`, which asks the scroll, never the other way) |
 | `MonsterMoves` | A piece more than one monster's script draws: `MonsterPieces`, as a static taking the moves |
-| `ColonyTest`, a test file | A helper: a fixture in `tests/support/`. A whole check two scripts make: a test base (`talent_tree_test_base.gd` is one) |
+| `ColonyTest`, a test file | A helper: a fixture in `tests/support/`, or a class of its own there that a test asks (`Pictures`, `Shelves`). A check of every class, monster or drawer: the `test_380_every_…` script for them |
 
 What moving a part out has cost before:
 

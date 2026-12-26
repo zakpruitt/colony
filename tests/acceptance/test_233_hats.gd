@@ -88,7 +88,9 @@ static func _figure_in_hat(class_id: StringName, hat: StringName) -> Image:
 	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(
 		sheet, tone.colour, Color.BLACK
 	)
-	var source: Image = Pictures.shown((rimmed[StringName(sheet.part_names[0])] as AtlasTexture).atlas)
+	var source: Image = Pictures.shown(
+		(rimmed[StringName(sheet.part_names[0])] as AtlasTexture).atlas
+	)
 	var figure: Image = Image.create_empty(
 		sheet.size.x, sheet.size.y + OVER, false, Image.FORMAT_RGBA8
 	)
@@ -354,7 +356,9 @@ func test_r4_worn_on_the_head() -> void:
 	sprite.revive()
 	sprite.advance(0.0)
 	assert_same(sprite.look.crowned.node, hat, "risen, still on")
-	assert_almost_eq(_crown_and_hat(sprite, KNIGHT)[1], _crown_and_hat(sprite, KNIGHT)[0], Vector2.ONE * 0.01)
+	assert_almost_eq(
+		_crown_and_hat(sprite, KNIGHT)[1], _crown_and_hat(sprite, KNIGHT)[0], Vector2.ONE * 0.01
+	)
 
 	# Taken off at once: no node left but those it had.
 	MainFixture.wear_colourway(main.simulation, KNIGHT, LITTLE_CROWN, false)

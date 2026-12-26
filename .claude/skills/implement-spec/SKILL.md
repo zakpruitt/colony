@@ -134,10 +134,10 @@ request names the commit that holds the hash.
   the old result by hand (spec 170's portraits against `test_066`'s `_assert_whole_sprite`). Run the
   spec's listed tests again once the change is in, before the full check.
 
-- **A change to how a figure stands moves `test_161`'s fingerprints** (it hashes every hero's and
-  monster's poses through walks, attacks, a stun and a death). Run it as soon as the behaviour is in;
-  a fingerprint that moves when the spec's Paths do not list that test is a question for the lead,
-  not an edit.
+- **What the tests took from the game is on record** (`tests/recorded/`; the `godot-headless-test` skill,
+  "Numbers no one chose"): how every figure stands and moves, what every drawer draws, how the game plays.
+  Run the scripts that hold a record as soon as the behaviour is in. One that moves when the spec does not
+  say it should is a mistake found, or a question for the lead; never record it again to make it pass.
 
 ## 5. Finish
 
@@ -169,5 +169,5 @@ The lead sends findings back. Fix what must change, push to the same branch, and
 report: fixed (which commit), or not changed and why.
 
 A spec that alters how the game plays moves the recorded games: fit its constants from `sim` runs first, then
-run `python tools/dev.py record-games` once and commit `tests/recorded_games.json` with the change
-(`docs/guides/simulation.md`). A spec that says it changes nothing leaves that file alone.
+run `python tools/dev.py record` once, read what moved, and commit `tests/recorded/` with the change
+(`docs/guides/simulation.md`). A spec that says it changes nothing leaves that folder alone.

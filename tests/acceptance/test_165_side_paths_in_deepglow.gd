@@ -168,7 +168,9 @@ func test_r2_the_approved_designs() -> void:
 
 	# The rubble: the mock-up's heap with its glowcaps.
 	var rubble := PxSource.new("%s/rubble.px" % PROPS)
-	var heap: Dictionary[Vector2i, String] = _at_home(PxSource.new("%s/rubble.px" % MOCK).pixels("body"))
+	var heap: Dictionary[Vector2i, String] = _at_home(
+		PxSource.new("%s/rubble.px" % MOCK).pixels("body")
+	)
 	assert_true(
 		PxSource.holds(rubble.pixels("closed"), heap, true),
 		"the rubble's closed is the mock-up's heap"
@@ -183,7 +185,9 @@ func test_r2_the_approved_designs() -> void:
 	var seal := PxSource.new("%s/rune_seal.px" % PROPS)
 	var stone: Dictionary[Vector2i, String] = PxSource.new("%s/rune_seal.px" % MOCK).pixels("body")
 	var closed: Dictionary[Vector2i, String] = seal.pixels("closed")
-	assert_true(PxSource.holds(closed, stone, false), "the rune seal's closed is the mock-up's stone")
+	assert_true(
+		PxSource.holds(closed, stone, false), "the rune seal's closed is the mock-up's stone"
+	)
 	assert_eq(_rune_groups(closed), 6, "six runes round its middle")
 	var split: Dictionary[Vector2i, String] = seal.pixels("open")
 	var lit: int = 0

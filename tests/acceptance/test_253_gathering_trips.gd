@@ -1,6 +1,11 @@
 extends ColonyTest
 ## Acceptance tests for specs/253-gathering-trips/spec.md, one per requirement.
 
+const TRIP_KINDS: Array[SimEvent.Kind] = [
+	SimEvent.Kind.TRIP_STARTED,
+	SimEvent.Kind.TRIP_ENDED,
+	SimEvent.Kind.TRIP_COLLECTED,
+]
 const SEED: int = 7
 const MOSSY: StringName = &"mossy_hollow"
 const CLAYPITS: StringName = &"claypits"
@@ -52,23 +57,7 @@ static func _bench_ids(sim: Simulation) -> Array[int]:
 
 ## Steps [param sim] once and returns that step's events of the trips' kinds.
 static func _trip_step(sim: Simulation) -> Array[SimEvent]:
-	sim.step()
-	var found: Array[SimEvent] = []
-	for e: SimEvent in sim.drain_events():
-		if (
-			e.kind
-			in [SimEvent.Kind.TRIP_STARTED, SimEvent.Kind.TRIP_ENDED, SimEvent.Kind.TRIP_COLLECTED]
-		):
-			found.append(e)
-	return found
-
-
-## [param events] as plain rows: kind, tick, source, target, amount, flag.
-static func _rows(events: Array[SimEvent]) -> Array:
-	var rows: Array = []
-	for e: SimEvent in events:
-		rows.append([e.kind, e.tick, e.source_id, e.target_id, e.amount, e.flag])
-	return rows
+	return _of_kinds(run_ticks(sim, 1), TRIP_KINDS)
 
 
 ## Puts [constant QUICK] among the trips until the test ends: two game minutes, a haul of 60.
@@ -134,8 +123,10 @@ func test_r2_sending() -> void:
 	assert_eq(sim.gathering.state_of(first), Gathering.State.NONE, "nothing before the step")
 	var events: Array[SimEvent] = _trip_step(sim)
 	var place: int = Content.area_ids().find(MOSSY)
-	var expected: Array = [[SimEvent.Kind.TRIP_STARTED, sim.tick, first, place, 15, false]]
-	assert_eq(_rows(events), expected, "the next step starts it, to the party's own area")
+	var expected: Array[String] = [
+		"TRIP_STARTED %d %d %d %d %s" % [sim.tick, first, place, 15, false]
+	]
+	assert_eq(event_lines(events), expected, "the next step starts it, to the party's own area")
 	assert_eq(_trip_of(sim, first), [Gathering.State.OUT, MOSSY, SHORT, 108_000, 15], "out")
 	# Refused sends: each does nothing.
 	sim.gathering.send(1, MOSSY, SHORT)  # a hero going down
@@ -158,8 +149,8 @@ func test_r2_sending() -> void:
 	sim.gathering.send(ids[1], CLAYPITS, DAY)
 	events = _trip_step(sim)
 	place = Content.area_ids().find(CLAYPITS)
-	expected = [[SimEvent.Kind.TRIP_STARTED, sim.tick, ids[1], place, 24, false]]
-	assert_eq(_rows(events), expected, "a second hero sets out")
+	expected = ["TRIP_STARTED %d %d %d %d %s" % [sim.tick, ids[1], place, 24, false]]
+	assert_eq(event_lines(events), expected, "a second hero sets out")
 	assert_eq(sim.gathering.state_of(first), Gathering.State.OUT, "the first still out")
 	assert_eq(_trip_of(sim, ids[1]), [Gathering.State.OUT, CLAYPITS, DAY, 216_000, 24], "both out")
 
@@ -228,8 +219,10 @@ func test_r4_coming_back() -> void:
 	assert_eq(_of_kind(seen, SimEvent.Kind.TRIP_ENDED), [] as Array[SimEvent], "not yet back")
 	assert_eq(_trip_of(sim, id), [Gathering.State.OUT, MOSSY, QUICK, 1, 60], "a tick to go")
 	var events: Array[SimEvent] = _trip_step(sim)
-	var expected: Array = [[SimEvent.Kind.TRIP_ENDED, started + 1200, id, -1, 60, false]]
-	assert_eq(_rows(events), expected, "back on the tick its length ends")
+	var expected: Array[String] = [
+		"TRIP_ENDED %d %d %d %d %s" % [started + 1200, id, -1, 60, false]
+	]
+	assert_eq(event_lines(events), expected, "back on the tick its length ends")
 	assert_eq(_trip_of(sim, id), [Gathering.State.BACK, MOSSY, QUICK, 0, 60], "back, waiting")
 	assert_eq(sim.gathering.waiting(), 1, "one waits")
 	var told: int = 0
@@ -256,8 +249,8 @@ func test_r5_called_home() -> void:
 	sim.gathering.call_home(ids[0])
 	var events: Array[SimEvent] = _trip_step(sim)
 	assert_eq(sim.gathering.ticks_left(ids[1]), 432_000 - 108_000, "(the other out a quarter)")
-	var expected: Array = [[SimEvent.Kind.TRIP_ENDED, sim.tick, ids[0], -1, 9, true]]
-	assert_eq(_rows(events), expected, "called home a quarter of the way: a quarter of 36")
+	var expected: Array[String] = ["TRIP_ENDED %d %d %d %d %s" % [sim.tick, ids[0], -1, 9, true]]
+	assert_eq(event_lines(events), expected, "called home a quarter of the way: a quarter of 36")
 	assert_eq(_trip_of(sim, ids[0]), [Gathering.State.BACK, MOSSY, LONG, 0, 9], "back with it")
 	# Called home on the first tick: nothing.
 	var early: Simulation = _benched_game(1)
@@ -267,8 +260,8 @@ func test_r5_called_home() -> void:
 	early.drain_events()
 	early.gathering.call_home(id)
 	events = _trip_step(early)
-	expected = [[SimEvent.Kind.TRIP_ENDED, early.tick, id, -1, 0, true]]
-	assert_eq(_rows(events), expected, "called home on its first tick: a haul of nothing")
+	expected = ["TRIP_ENDED %d %d %d %d %s" % [early.tick, id, -1, 0, true]]
+	assert_eq(event_lines(events), expected, "called home on its first tick: a haul of nothing")
 	assert_eq(early.gathering.state_of(id), Gathering.State.BACK, "back, with nothing")
 	# Calling a hero who is back, or has none, does nothing.
 	early.gathering.call_home(id)
@@ -304,8 +297,10 @@ func test_r6_collecting() -> void:
 	sim.gathering.collect(ids[0])
 	var events: Array[SimEvent] = _trip_step(sim)
 	var place: int = Content.resource_ids().find(&"clay")
-	var expected: Array = [[SimEvent.Kind.TRIP_COLLECTED, sim.tick, ids[0], place, 60, false]]
-	assert_eq(_rows(events), expected, "collected")
+	var expected: Array[String] = [
+		"TRIP_COLLECTED %d %d %d %d %s" % [sim.tick, ids[0], place, 60, false]
+	]
+	assert_eq(event_lines(events), expected, "collected")
 	assert_eq(sim.party.resource(&"clay"), before + 60, "the party's clay rises by the haul")
 	assert_true(sim.camp.has_gathered(&"clay"), "clay counts as gathered")
 	assert_eq(_trip_of(sim, ids[0]), [Gathering.State.NONE, &"", &"", 0, 0], "no trip again")

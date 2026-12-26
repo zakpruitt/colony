@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Callable
 
-from . import caps, rules, shell, suite, words
+from . import caps, records, rules, shell, suite, words
 from .tree import Tree
 
 MONSTER_DATA = "data/monsters/"
@@ -89,6 +89,7 @@ CHECKS: tuple[Callable[[Tree], list[str]], ...] = (
     suite.helper_problems,
     suite.allowed_helper_problems,
     suite.unused_problems,
+    records.problems,
     monster_problems,
     rules.text_problems,
     home_problems,

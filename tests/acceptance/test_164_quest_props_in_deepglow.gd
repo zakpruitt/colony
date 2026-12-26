@@ -178,12 +178,8 @@ func test_r2_the_approved_designs() -> void:
 	var wanderer := PxSource.new("%s/wanderer.px" % PROPS)
 	var mock_wanderer := PxSource.new("%s/wanderer.px" % MOCK)
 	var hurt: Dictionary[Vector2i, String] = wanderer.pixels("hooded_hurt")
-	assert_true(
-		PxSource.holds(hurt, mock_wanderer.pixels("body"), true), "hooded_hurt: its figure"
-	)
-	assert_true(
-		PxSource.holds(hurt, mock_wanderer.pixels("lamp"), true), "hooded_hurt: its lamp"
-	)
+	assert_true(PxSource.holds(hurt, mock_wanderer.pixels("body"), true), "hooded_hurt: its figure")
+	assert_true(PxSource.holds(hurt, mock_wanderer.pixels("lamp"), true), "hooded_hurt: its lamp")
 
 	# The stone: the rune seal's look (a ring cut near its edge in the light's dim shade, over a
 	# base narrower than it), its runes lit one more at a time.

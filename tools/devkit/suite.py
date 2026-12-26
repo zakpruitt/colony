@@ -5,6 +5,7 @@ from __future__ import annotations
 import collections
 import json
 import re
+from pathlib import Path
 
 from .tree import Tree
 
@@ -12,7 +13,7 @@ TESTS = "tests/"
 # The shared test base, the one test script that may name a user:// path, and its class.
 BASE = "tests/colony_test.gd"
 BASE_CLASS = "ColonyTest"
-# The scripts that are tests or their bases, each of which reaches the base; and the fixtures.
+# The folders of the tests themselves, and that of what several of them share.
 TEST_FOLDERS = ("tests/unit/", "tests/acceptance/")
 FIXTURES = "tests/support/"
 
@@ -58,19 +59,25 @@ def clean_up_problems(tree: Tree) -> list[str]:
     ]
 
 
+def reaches_base(tree: Tree, script: str) -> bool:
+    """Whether [script] extends the base, itself or through its bases."""
+    extends = re.compile(rf"^extends\s+{BASE_CLASS}\b", re.MULTILINE)
+    return any(each == BASE or extends.search(tree.text(each)) for each in tree.lineage(script))
+
+
 def base_problems(tree: Tree) -> list[str]:
-    """Each script of TEST_FOLDERS that does not extend the base, itself or through its bases."""
+    """Each script of TEST_FOLDERS that is no test, or does not reach the base."""
     found: list[str] = []
     for script in tree.scripts_under(*TEST_FOLDERS):
-        extended = re.compile(rf"^extends\s+{BASE_CLASS}\b", re.MULTILINE)
-        if any(each == BASE or extended.search(tree.text(each)) for each in tree.lineage(script)):
-            continue
-        extends = re.search(r"^extends", tree.text(script), re.MULTILINE)
-        line = tree.text(script).count("\n", 0, extends.start()) + 1 if extends else 1
-        found.append(
-            f"{script}:{line}: does not extend {BASE_CLASS}; extend it, a fixture under"
-            f" {FIXTURES} or a base built on one"
-        )
+        if not Path(script).name.startswith("test_"):
+            found.append(f"{script}: is no test; what several tests share goes under {FIXTURES}")
+        elif not reaches_base(tree, script):
+            extends = re.search(r"^extends", tree.text(script), re.MULTILINE)
+            line = tree.text(script).count("\n", 0, extends.start()) + 1 if extends else 1
+            found.append(
+                f"{script}:{line}: does not extend {BASE_CLASS}; extend it, or a fixture under"
+                f" {FIXTURES}"
+            )
     return found
 
 
@@ -82,10 +89,12 @@ def functions_of(tree: Tree, script: str) -> list[str]:
 def helper_problems(tree: Tree) -> list[str]:
     """Each helper defined in more than MOST_COPIES test scripts, unless LOCAL_HELPERS lists its
     name with every script that defines it: a script the entry does not name is a copy like any
-    other. GUT's hooks and test_ functions are every script's own, and one that a script's own base
-    defines is that one, overridden."""
+    other. GUT's hooks and test_ functions are every script's own, one that a script's own base
+    defines is that one, overridden, and a class that is no test's base hands none of its own on."""
     defined: dict[str, set[str]] = {}
     for script in tree.scripts_under(TESTS):
+        if not reaches_base(tree, script):
+            continue
         bases = list(tree.lineage(script))[1:]
         inherited = {name for base in bases for name in functions_of(tree, base)}
         for name in functions_of(tree, script):
@@ -126,7 +135,7 @@ def unused_problems(tree: Tree) -> list[str]:
     member = re.compile(r"^(?:static\s+)?(func|const|var|class|enum|signal)\s+(\w+)", re.MULTILINE)
     found: list[str] = []
     for script in tree.scripts_under(TESTS):
-        is_test = script.rpartition("/")[2].startswith("test_")
+        is_test = Path(script).name.startswith("test_")
         bases = [named[base] for base in list(tree.lineage(script))[1:] if base in named]
         code = tree.code(script)
         for match in member.finditer(code):

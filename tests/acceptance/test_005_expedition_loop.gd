@@ -27,19 +27,6 @@ const EVERY_RUN: Array[SimEvent.Kind] = [
 # --- Helpers -------------------------------------------------------------------
 
 
-## Steps until an event of [param kind] appears (that step included), at most [param limit] ticks.
-func _run_until(sim: Simulation, kind: SimEvent.Kind, limit: int) -> Array[SimEvent]:
-	var events: Array[SimEvent] = []
-	for i: int in limit:
-		sim.step()
-		var fresh: Array[SimEvent] = sim.drain_events()
-		events.append_array(fresh)
-		if not _of_kind(fresh, kind).is_empty():
-			return events
-	fail_test("no %s within %d ticks" % [SimEvent.Kind.keys()[kind], limit])
-	return events
-
-
 func _level(sim: Simulation, depth: int) -> LabyrinthLevel:
 	return sim.labyrinth.level(depth)
 
@@ -183,7 +170,7 @@ func test_r3_descends_ascends_and_patrols() -> void:
 	var shaft: float = sim.labyrinth.shaft_column(1) + Labyrinth.SHAFT_WIDTH / 2.0  # spec 015
 
 	sim.set_target_depth(2)
-	var events: Array[SimEvent] = _run_until(sim, SimEvent.Kind.DEPTH_CHANGED, ticks_in(1800))
+	var events: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.DEPTH_CHANGED, ticks_in(1800))
 	assert_eq(e.depth, 2, "climbed down")
 	assert_eq(_of_kind(events, SimEvent.Kind.DEPTH_CHANGED)[0].amount, 2)
 	assert_almost_eq(e.x, shaft, EPSILON, "lands at the shaft's middle")
@@ -191,7 +178,7 @@ func test_r3_descends_ascends_and_patrols() -> void:
 	assert_eq(_of_kind(events, SimEvent.Kind.PARTY_WIPED).size(), 0)
 
 	sim.set_target_depth(1)
-	_run_until(sim, SimEvent.Kind.DEPTH_CHANGED, ticks_in(1800))
+	run_until_told(sim, SimEvent.Kind.DEPTH_CHANGED, ticks_in(1800))
 	assert_eq(e.depth, 1, "climbed back up")
 	assert_almost_eq(e.x, shaft, EPSILON, "arrives at the top of the shaft")
 
@@ -370,7 +357,7 @@ func test_r6_health_carries_into_and_out_of_battle() -> void:
 	assert_eq(fight.combatant(3).health, 30, "the mage enters with 30")
 	assert_eq(fight.combatant(2).health, sim.party.hero(2).max_health(), "a full hero enters full")
 
-	var events: Array[SimEvent] = _run_until(sim, SimEvent.Kind.ENCOUNTER_ENDED, 3000)
+	var events: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.ENCOUNTER_ENDED, 3000)
 	assert_true(_of_kind(events, SimEvent.Kind.ENCOUNTER_ENDED)[0].flag, "the heroes won")
 	for hero: Hero in sim.party.heroes:
 		assert_eq(
@@ -411,7 +398,7 @@ func test_r7_kills_pay_xp_and_gold() -> void:
 	sim.step()
 	var fight: Battle = sim.expedition.battle
 	var monsters: int = fight.monsters.size()
-	var events: Array[SimEvent] = _run_until(sim, SimEvent.Kind.ENCOUNTER_ENDED, 3000)
+	var events: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.ENCOUNTER_ENDED, 3000)
 	var gold: int = _check_rewards(fight, events, 1)
 	assert_eq(_of_kind(events, SimEvent.Kind.GOLD_GAINED).size(), monsters, "gold for every kill")
 	assert_eq(sim.party.gold, gold, "the party has all the gold")
@@ -442,7 +429,7 @@ func test_r7_kills_pay_xp_and_gold() -> void:
 				_approach(vault_sim, depth, room.index)
 				vault_sim.step()
 				var vault_fight: Battle = vault_sim.expedition.battle
-				var vault_events: Array[SimEvent] = _run_until(
+				var vault_events: Array[SimEvent] = run_until_told(
 					vault_sim, SimEvent.Kind.ENCOUNTER_ENDED, 3000
 				)
 				assert_gt(_of_kind(vault_events, SimEvent.Kind.GOLD_GAINED).size(), 0)
@@ -501,7 +488,7 @@ func test_r9_rest_heals_then_moves_on() -> void:
 	var e: Expedition = sim.expedition
 	_approach(sim, 1, _populated(sim, 1))
 	sim.party.hero(4).health = 0  # a dead hero forces a rest
-	var events: Array[SimEvent] = _run_until(sim, SimEvent.Kind.ENCOUNTER_ENDED, 3000)
+	var events: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.ENCOUNTER_ENDED, 3000)
 	assert_true(_of_kind(events, SimEvent.Kind.ENCOUNTER_ENDED)[0].flag, "the heroes won")
 	assert_eq(_of_kind(events, SimEvent.Kind.REST_STARTED).size(), 1, "rest starts")
 	assert_eq(e.state, Expedition.State.RESTING)
@@ -519,7 +506,7 @@ func test_r9_rest_heals_then_moves_on() -> void:
 		assert_eq(hero.health, expected, "hero %d heals at the rest rate" % hero.id)
 	assert_gt(sim.party.hero(4).health, 0, "the dead hero is healed too")
 
-	_run_until(sim, SimEvent.Kind.REST_ENDED, ticks_in(60))
+	run_until_told(sim, SimEvent.Kind.REST_ENDED, ticks_in(60))
 	for hero: Hero in sim.party.heroes:
 		assert_eq(hero.health, hero.max_health(), "hero %d full" % hero.id)
 	assert_eq(e.state, Expedition.State.TRAVELLING, "travel resumes")
@@ -530,7 +517,7 @@ func test_r9_rest_heals_then_moves_on() -> void:
 	healthy.step()
 	for m: Combatant in healthy.expedition.battle.monsters:
 		m.health = 1
-	var quick: Array[SimEvent] = _run_until(healthy, SimEvent.Kind.ENCOUNTER_ENDED, 3000)
+	var quick: Array[SimEvent] = run_until_told(healthy, SimEvent.Kind.ENCOUNTER_ENDED, 3000)
 	for hero: Hero in healthy.party.heroes:
 		assert_gte(float(hero.health), Expedition.REST_BELOW * hero.max_health())
 	assert_eq(_of_kind(quick, SimEvent.Kind.REST_STARTED).size(), 0, "no rest")
@@ -547,7 +534,7 @@ func test_r10_cleared_chamber_refills() -> void:
 	var index: int = _populated(sim, 1)
 	_approach(sim, 1, index)
 	e.target_depth = 2  # walk on and away after the fight
-	var events: Array[SimEvent] = _run_until(sim, SimEvent.Kind.ENCOUNTER_ENDED, 3000)
+	var events: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.ENCOUNTER_ENDED, 3000)
 	assert_true(_of_kind(events, SimEvent.Kind.ENCOUNTER_ENDED)[0].flag, "the heroes won")
 	var cleared: int = sim.tick
 	assert_false(c.is_populated(1, index), "empty once cleared")
@@ -583,7 +570,7 @@ func test_r11_wipe_falls_back_and_keeps_progress() -> void:
 	assert_not_null(fight)
 	if fight == null:
 		return
-	_run_until(sim, SimEvent.Kind.PARTY_WIPED, 3000)
+	run_until_told(sim, SimEvent.Kind.PARTY_WIPED, 3000)
 	var wiped_at: int = sim.tick
 	var gold: int = sim.party.gold
 	var progress: Array = []
@@ -652,24 +639,24 @@ func test_r12_last_stable_depth() -> void:
 	var leaver := _on_depth_two(60.0)
 	run_ticks(leaver, ticks_in(20))
 	leaver.set_target_depth(1)
-	_run_until(leaver, SimEvent.Kind.DEPTH_CHANGED, ticks_in(40))
+	run_until_told(leaver, SimEvent.Kind.DEPTH_CHANGED, ticks_in(40))
 	leaver.set_target_depth(2)
-	_run_until(leaver, SimEvent.Kind.DEPTH_CHANGED, ticks_in(300))
+	run_until_told(leaver, SimEvent.Kind.DEPTH_CHANGED, ticks_in(300))
 	var arrived: int = leaver.tick
-	_run_until(leaver, SimEvent.Kind.STABLE_DEPTH_REACHED, ticks_in(120))
+	run_until_told(leaver, SimEvent.Kind.STABLE_DEPTH_REACHED, ticks_in(120))
 	assert_eq(leaver.tick - arrived, ticks_in(60), "the count started again on return")
 
 	# A wipe restarts the count.
 	var wiped := _on_depth_two(60.0)
 	run_ticks(wiped, ticks_in(40))
 	_force_wipe(wiped)
-	_run_until(wiped, SimEvent.Kind.PARTY_REVIVED, ticks_in(30))
+	run_until_told(wiped, SimEvent.Kind.PARTY_REVIVED, ticks_in(30))
 	assert_eq(wiped.expedition.depth, 1, "fell back to depth 1")
 	assert_eq(wiped.expedition.last_stable_depth, 1, "depth 2 never became stable")
 	wiped.set_target_depth(2)
-	_run_until(wiped, SimEvent.Kind.DEPTH_CHANGED, ticks_in(600))
+	run_until_told(wiped, SimEvent.Kind.DEPTH_CHANGED, ticks_in(600))
 	var back: int = wiped.tick
-	_run_until(wiped, SimEvent.Kind.STABLE_DEPTH_REACHED, ticks_in(120))
+	run_until_told(wiped, SimEvent.Kind.STABLE_DEPTH_REACHED, ticks_in(120))
 	assert_eq(wiped.tick - back, ticks_in(60), "the time before the wipe did not count")
 
 	# It never moves shallower.
@@ -719,10 +706,10 @@ func test_r13_auto_push_and_commands() -> void:
 	fallen.expedition.stable_seconds = 30.0
 	run_ticks(fallen, ticks_in(20))
 	_force_wipe(fallen)
-	_run_until(fallen, SimEvent.Kind.PARTY_REVIVED, ticks_in(30))
+	run_until_told(fallen, SimEvent.Kind.PARTY_REVIVED, ticks_in(30))
 	assert_eq(fallen.expedition.depth, 1, "revived on the target depth")
 	var revived_at: int = fallen.tick
-	_run_until(fallen, SimEvent.Kind.TARGET_DEPTH_CHANGED, ticks_in(60))
+	run_until_told(fallen, SimEvent.Kind.TARGET_DEPTH_CHANGED, ticks_in(60))
 	assert_eq(fallen.tick - revived_at, ticks_in(30), "a full stable_seconds after the revival")
 
 
@@ -836,7 +823,7 @@ func test_r16_hero_positions() -> void:
 	var resting := Simulation.new(SEED)
 	_approach(resting, 1, _populated(resting, 1))
 	resting.party.hero(4).health = 0
-	_run_until(resting, SimEvent.Kind.REST_STARTED, 3000)
+	run_until_told(resting, SimEvent.Kind.REST_STARTED, 3000)
 	run_ticks(resting, 3)
 	var r: Expedition = resting.expedition
 	assert_eq(r.state, Expedition.State.RESTING)
@@ -902,7 +889,7 @@ func test_r17_deterministic_and_endless() -> void:
 			diverged = true
 	assert_eq(mismatches, 0, "same seed and commands: equal hashes at every tick")
 	assert_true(diverged, "a different command gives a different hash")
-	assert_eq(_describe_events(a.drain_events()), _describe_events(b.drain_events()))
+	assert_eq(event_lines(a.drain_events()), event_lines(b.drain_events()))
 
 	# The hash covers the party, the expedition and the battle.
 	var one := Simulation.new(SEED)
@@ -922,13 +909,6 @@ func test_r17_deterministic_and_endless() -> void:
 	two.party.hero(2).health += 1
 	two.expedition.last_stable_depth = 4
 	assert_ne(one.state_hash(), two.state_hash(), "expedition state")
-
-
-func _describe_events(events: Array[SimEvent]) -> Array:
-	var described: Array = []
-	for e: SimEvent in events:
-		described.append([e.kind, e.tick, e.source_id, e.target_id, e.amount, e.flag])
-	return described
 
 
 # --- R18 -----------------------------------------------------------------------

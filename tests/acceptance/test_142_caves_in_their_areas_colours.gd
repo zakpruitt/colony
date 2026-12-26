@@ -6,15 +6,6 @@ extends DarkStageFixture
 ## The earth sheets, in LabyrinthTiles.STRATA order, and the area each one wears.
 const SHEETS: Array[StringName] = [&"loam", &"clay", &"stone", &"deep"]
 const AREAS: Array[StringName] = [&"mossy_hollow", &"claypits", &"old_crypt", &"ember_deep"]
-## The MD5 of each sheet's opaque mask (one character a pixel, row by row over the whole PNG),
-## recorded from the sheets as they were before this spec. Loam's differs: its ceilings have no
-## pixel of shadow above the boundary.
-const MASKS: Dictionary[StringName, String] = {
-	&"loam": "c268ce1dd3aad10901238e43eb62f5f8",
-	&"clay": "9ffa7ea81b6612cd3abd068e668be735",
-	&"stone": "9ffa7ea81b6612cd3abd068e668be735",
-	&"deep": "9ffa7ea81b6612cd3abd068e668be735",
-}
 ## How many cave colours a sheet draws with: `_0` to `_4`.
 const CAVE_STEPS: int = 5
 
@@ -96,7 +87,10 @@ func test_r1_each_sheet_is_in_its_areas_cave_colours() -> void:
 		assert_eq(strays, [] as Array[String], "%s: only its own _0 to _4" % what)
 
 
-func test_r1_no_shape_moved() -> void:
+## An area's earth is every other's shapes in its own colours. Loam's ceilings alone have no shadow
+## above the boundary: it is open there, and nowhere else.
+func test_r1_every_sheet_is_cut_to_the_same_shapes() -> void:
+	var masks: Dictionary[StringName, PackedByteArray] = {}
 	for sheet_name: StringName in SHEETS:
 		var sheet: PixelSheet = _earth_sheet(sheet_name)
 		assert_eq(sheet.part_names, _part_names(), "%s: every part in its place" % sheet_name)
@@ -105,8 +99,17 @@ func test_r1_no_shape_moved() -> void:
 		for y: int in image.get_height():
 			for x: int in image.get_width():
 				mask.append(1 if image.get_pixel(x, y).a > 0.0 else 0)
-		var sum: String = mask.hex_encode().md5_text()
-		assert_eq(sum, MASKS[sheet_name], "%s: opaque exactly where it was" % sheet_name)
+		masks[sheet_name] = mask
+	assert_true(masks[&"clay"] == masks[&"stone"], "stone is opaque where clay is")
+	assert_true(masks[&"clay"] == masks[&"deep"], "and so is deep")
+	var open: int = 0
+	var extra: int = 0
+	for i: int in masks[&"clay"].size():
+		var more: int = masks[&"loam"][i] - masks[&"clay"][i]
+		extra += maxi(more, 0)
+		open += maxi(-more, 0)
+	assert_eq(extra, 0, "loam is opaque nowhere they are not")
+	assert_gt(open, 0, "and open at its ceilings")
 
 
 # --- R2 ------------------------------------------------------------------------

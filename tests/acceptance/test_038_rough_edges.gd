@@ -16,54 +16,6 @@ const STRONG_LEVEL: int = 40
 ## guardian's (a tile), and the one behind it within two tiles.
 const CLOSE_PIXELS: float = 16.0
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
-## Monster sprite positions through the first fight of seed 1, every 15 sixtieths of a second of
-## game time (a tick each six), recorded with the world as it was before this spec (R5).
-## Re-recorded by spec 139, whose new party fights with the starters' four abilities.
-const MONSTER_REFERENCE: Array[Vector2] = [
-	Vector2(737.7199, 192.0),
-	Vector2(758.5199, 192.0),
-	Vector2(776.2266, 192.0),
-	Vector2(800.1199, 192.0),
-	Vector2(817.8266, 192.0),
-	Vector2(747.2176, 192.0),
-	Vector2(768.0176, 192.0),
-	Vector2(773.624, 192.0),
-	Vector2(809.6176, 192.0),
-	Vector2(815.2241, 192.0),
-	Vector2(744.8651, 192.0),
-	Vector2(765.6651, 192.0),
-	Vector2(758.7202, 192.0),
-	Vector2(807.2651, 192.0),
-	Vector2(800.3201, 192.0),
-	Vector2(741.2673, 192.0),
-	Vector2(762.0673, 192.0),
-	Vector2(743.5856, 192.0),
-	Vector2(803.6673, 192.0),
-	Vector2(785.1856, 192.0),
-	Vector2(739.8774, 192.0),
-	Vector2(757.9424, 192.0),
-	Vector2(736.3349, 192.0),
-	Vector2(799.5424, 192.0),
-	Vector2(768.5857, 192.0),
-	Vector2(739.8774, 187.0),
-	Vector2(754.1049, 192.0),
-	Vector2(735.3536, 192.0),
-	Vector2(795.7048, 192.0),
-	Vector2(753.2216, 192.0),
-	Vector2(739.8774, 185.9671),
-	Vector2(752.1838, 192.0),
-	Vector2(735.2, 192.0),
-	Vector2(791.5475, 192.0),
-	Vector2(745.9398, 192.0),
-	Vector2(739.8774, 183.0),
-	Vector2(749.175, 192.0),
-	Vector2(735.2, 191.0),
-	Vector2(787.7056, 192.0),
-	Vector2(744.9542, 192.0),
-]
-## The samples whose height is a pose in real time (a hop, a fall), which frames of game time
-## catch at another moment of it: their x is compared, their y is not.
-const POSED: Array[int] = [25, 30, 37]
 
 ## The opaque pixels of each baked part, by its sheet and region (R3, spec 048 R7).
 var _part_pixels: Dictionary[String, Array] = {}
@@ -515,7 +467,7 @@ func test_r4_a_done_quest_loses_its_glint() -> void:
 # --- R5 ------------------------------------------------------------------------
 
 
-func test_r5_nothing_else_moves() -> void:
+func test_r5_watching_changes_nothing() -> void:
 	var alone := Simulation.new(SEED)
 	var watched := Simulation.new(SEED)
 	_show(watched, true)
@@ -527,32 +479,22 @@ func test_r5_nothing_else_moves() -> void:
 		_fx.advance(1.0 / Simulation.TICKS_PER_SECOND)
 	assert_eq(watched.state_hash(), alone.state_hash(), "watching changes nothing in ten minutes")
 
+
+## Where the monsters of the first fight stand as they come, fight and fall, every 15 frames of it.
+func test_r5_monsters_stand_as_recorded() -> void:
+	CharacterSprite._created = 0
 	_show(Simulation.new(SEED), true)
-	var trace: Array[Vector2] = []
-	var since: int = 0
-	var started: bool = false
-	# Frames of game time, as the samples were recorded: a tick each six, whatever the pace.
-	var frames: int = 0
-	while frames < LIMIT_TICKS_5_MIN * 6 and trace.size() < MONSTER_REFERENCE.size():
-		if frames % 6 == 0:
-			_sim.step()
-		_world.sync(GAME_STEP)
-		_fx.advance(GAME_STEP)
-		frames += 1
-		var battle: Battle = _sim.expedition.battle
-		started = started or battle != null
-		if not started:
-			continue
-		since += 1
-		if since % 15 != 0 or battle == null:
-			continue
-		for monster: Combatant in battle.monsters:
-			var sprite: CharacterSprite = _world.character(monster.id)
-			trace.append(sprite.position if sprite != null else Vector2(-1, -1))
-	assert_eq(trace.size(), MONSTER_REFERENCE.size(), "the same samples")
-	for i: int in mini(trace.size(), MONSTER_REFERENCE.size()):
-		var near: Vector2 = Vector2(0.01, INF if POSED.has(i) else 0.01)
-		assert_almost_eq(trace[i], MONSTER_REFERENCE[i], near, "sample %d" % i)
+	assert_true(_play_until(SimEvent.Kind.ENCOUNTER_STARTED), "setup: a fight")
+	var places: PackedStringArray = []
+	for frame: int in LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
+		var fight: Battle = _sim.expedition.battle
+		if fight == null:
+			break
+		if frame % 15 == 0:
+			for monster: Combatant in fight.monsters:
+				places.append("%.1v" % _world.character(monster.id).position)
+		_play_frame()
+	assert_as_recorded("the monsters of the first fight", " ".join(places))
 
 
 # --- R6 ------------------------------------------------------------------------

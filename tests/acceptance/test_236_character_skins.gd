@@ -263,7 +263,9 @@ func test_r3_worn_everywhere_the_hero_is() -> void:
 	var picture: Texture2D = HeroPortrait.of(KNIGHT, worn)
 	var bare: Texture2D = HeroPortrait.of(KNIGHT)
 	assert_ne(worn, &"", "what the picture wears names the skin")
-	assert_ne(Pictures.shown(picture).get_data(), Pictures.shown(bare).get_data(), "another picture")
+	assert_ne(
+		Pictures.shown(picture).get_data(), Pictures.shown(bare).get_data(), "another picture"
+	)
 	var at: Vector2i = Pictures.place_in(_figure_of(KNIGHT, skin), Pictures.shown(picture))
 	assert_ne(at, -Vector2i.ONE, "cut from the skin's figure")
 	var shown: HeroWindow = _open(main, knight, HeroWindow.Page.HERO)

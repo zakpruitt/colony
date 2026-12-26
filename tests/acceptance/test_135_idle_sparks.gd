@@ -17,17 +17,6 @@ const FIGURE: String = "res://assets/sprites/dev/deepglow_figure.png"
 const CLIMB_FRAMES: int = 4
 ## Frames for a camp to set up and its heroes to sit.
 const SETTLE_FRAMES: int = 40
-## Each class's box at rest, its reach and the MD5 of its picture's pixels, as on `dev`.
-const ON_DEV: Dictionary[StringName, Array] = {
-	&"knight": [Rect2i(-8, -31, 16, 32), 28.2900, "cd95b2894d51b5cfd748c1c8a0681398"],
-	&"mage": [Rect2i(-10, -31, 21, 32), 29.3462, "77786bdfa7e0d5e960604738371d698d"],
-	&"rogue": [Rect2i(-11, -29, 19, 30), 18.4157, "1cef9584f8806385932eab4048a94a22"],
-	&"cleric": [Rect2i(-8, -31, 18, 32), 30.3091, "1b9f3953691d345cae4a162e9b2410b5"],
-	&"ranger": [Rect2i(-15, -27, 25, 28), 22.5962, "13d34802066a93c2bf4265b8f5fd42aa"],
-	&"bard": [Rect2i(-10, -29, 19, 30), 19.5943, "801644a1685eb05dbd51fd3f13180c48"],
-	&"tinker": [Rect2i(-14, -28, 23, 29), 23.4715, "ba03e9f62b44347c1c53ca01e693aba4"],
-	&"witch_doctor": [Rect2i(-8, -30, 19, 31), 30.3304, "93a7781a734972f02ea7f7b1b8de3f3e"],
-}
 
 ## What each class shows, by kind: ["kept", how many show at once], ["every", seconds between
 ## starts] or ["rate", pieces started a second].
@@ -511,25 +500,24 @@ func test_r5_cheap() -> void:
 # --- R6 ------------------------------------------------------------------------
 
 
+## How high [param sprite]'s figure reaches, measured anew as the process's first sprite would be.
+static func _measured(sprite: CharacterSprite) -> float:
+	SpriteBounds._reaches.erase(sprite.look.sheet_path)
+	return as_first_sprite(SpriteBounds.reach.bind(sprite), 0)
+
+
 func test_r6_out_of_the_way() -> void:
 	for id: StringName in HEROES:
 		var sprite: CharacterSprite = _idle_hero(id)
+		var box: Rect2i = SpriteBounds.box_of(sprite)
+		var reach: float = _measured(sprite)
 		for i: int in roundi(5.0 / STEP):
 			_idle_frame(sprite)
 			if _sparks_of(sprite).alive() > 0 and i > 60:
 				break
 		assert_gt(_sparks_of(sprite).alive(), 0, "(%s: pieces alive)" % id)
-		var on_dev: Array = ON_DEV[id]
-		var box: Rect2i = on_dev[0]
-		var reach: float = on_dev[1]
-		var picture_sum: String = on_dev[2]
-		assert_eq(SpriteBounds.box_of(sprite), box, "%s: its box as on dev" % id)
-		SpriteBounds._reaches.erase(sprite.look.sheet_path)
-		var measure: Callable = func() -> float: return SpriteBounds.reach(sprite)
-		var reach_now: float = as_first_sprite(measure, 0)
-		assert_almost_eq(reach_now, reach, 0.001, "%s: its reach" % id)
-		var picture: PackedByteArray = HeroPortrait.of(id).get_image().get_data()
-		assert_eq(picture.hex_encode().md5_text(), picture_sum, "%s: its picture" % id)
+		assert_eq(SpriteBounds.box_of(sprite), box, "%s: its box is the figure's" % id)
+		assert_eq(_measured(sprite), reach, "%s: its reach too" % id)
 
 	var main: Main = _main()
 	for i: int in 30:

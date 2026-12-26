@@ -7,18 +7,6 @@ const SEED: int = 175
 ## Ticks each use is watched for in R1: the longest-lasting look (Consecrate's pyre) is over by
 ## then.
 const WATCH_TICKS: int = 100
-## A hash of each class's trace ([method _trace]). A class whose looks are changed on purpose is
-## recorded again; a new one is added here.
-const PRINTS: Dictionary[StringName, int] = {
-	&"knight": 1187527570,
-	&"ranger": 2311231816,
-	&"rogue": 1687531533,
-	&"mage": 4292169915,
-	&"tinker": 3251611925,
-	&"cleric": 2495818834,
-	&"bard": 2566211593,
-	&"witch_doctor": 1319338771,
-}
 
 
 func before_each() -> void:
@@ -50,18 +38,11 @@ func _trace() -> String:
 	return "\n".join(lines)
 
 
-## With [code]COLONY_175_TRACES[/code] naming a folder, each trace is written there, to compare.
-func test_r1_every_drawer_draws_as_before() -> void:
-	var folder: String = OS.get_environment("COLONY_175_TRACES")
-	for class_id: StringName in PRINTS:
+func test_r1_every_drawer_draws_as_recorded() -> void:
+	for class_id: StringName in Content.hero_class_ids():
 		_of_class(class_id, SEED)
 		_fight(_every_node(class_id))
-		var trace: String = _trace()
-		if folder != "":
-			var file := FileAccess.open("%s/%s.txt" % [folder, class_id], FileAccess.WRITE)
-			file.store_string(trace)
-			file.close()
-		assert_eq(hash(trace), PRINTS[class_id], "%s's drawer draws as it did" % class_id)
+		assert_as_recorded(class_id, _trace())
 
 
 ## For an undelayed and a delayed repeating effect: the tick the shared function gives is that of

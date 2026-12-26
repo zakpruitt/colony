@@ -414,11 +414,27 @@ static func ticks_in(seconds: float) -> int:
 static func _of_kind(
 	events: Array[SimEvent], kind: SimEvent.Kind, source: int = -2
 ) -> Array[SimEvent]:
-	var found: Array[SimEvent] = []
-	for e: SimEvent in events:
-		if e.kind == kind and (source == -2 or e.source_id == source):
-			found.append(e)
-	return found
+	return events.filter(
+		func(event: SimEvent) -> bool:
+			return event.kind == kind and (source == -2 or event.source_id == source)
+	)
+
+
+## The events of [param events] of any of [param kinds], in order.
+static func _of_kinds(events: Array[SimEvent], kinds: Array[SimEvent.Kind]) -> Array[SimEvent]:
+	return events.filter(func(event: SimEvent) -> bool: return kinds.has(event.kind))
+
+
+static func _kinds_of(events: Array[SimEvent]) -> Array[SimEvent.Kind]:
+	var kinds: Array[SimEvent.Kind] = []
+	kinds.assign(events.map(func(event: SimEvent) -> SimEvent.Kind: return event.kind))
+	return kinds
+
+
+static func _ticks_of(events: Array[SimEvent]) -> Array[int]:
+	var ticks: Array[int] = []
+	ticks.assign(events.map(func(event: SimEvent) -> int: return event.tick))
+	return ticks
 
 
 ## [param data] written as JSON and read back, as a save file holds it.
@@ -516,6 +532,49 @@ func zoned_view(labyrinth: Labyrinth, stage: int, area: StringName = &"") -> Lab
 	return view
 
 
+## What [param event] says, as text: its kind by name (so that a kind added among the others leaves
+## the rest as they were), its tick, source, target, amount and flag, and what else it carries.
+static func event_line(event: SimEvent) -> String:
+	var line: String = SimEvent.Kind.find_key(event.kind)
+	line += " %d %d %d" % [event.tick, event.source_id, event.target_id]
+	line += " %d %s" % [event.amount, event.flag]
+	if event.ability_id != &"":
+		line += " %s" % event.ability_id
+	if event.status >= 0:
+		line += " status %d" % event.status
+	if event.x != 0.0 or event.radius != 0.0:
+		line += " at %.3f within %.3f" % [event.x, event.radius]
+	if event.grade != 0:
+		line += " grade %d" % event.grade
+	return line
+
+
+## [method event_line] of each of [param events], to compare two runs by or a run with what it
+## should tell.
+static func event_lines(events: Array[SimEvent]) -> Array[String]:
+	var lines: Array[String] = []
+	lines.assign(events.map(event_line))
+	return lines
+
+
+## Holds [param found], which the game came to and no one chose, to what is on record for this
+## script as [param what] ([Recorded]).
+func assert_as_recorded(what: String, found: Variant) -> void:
+	var script: String = (get_script() as Script).resource_path
+	var text: String = str(found)
+	if Recorded.is_writing():
+		Recorded.keep(script, what, text)
+	var held: String = Recorded.of(script).get(what, "nothing on record")
+	assert_eq(
+		Recorded.as_held(text),
+		held,
+		(
+			"%s, as on record; if it is meant to move: python tools/dev.py record --only=%s"
+			% [what, script.get_file().get_basename()]
+		)
+	)
+
+
 ## Every Label under [param node], at any depth, in tree order.
 static func _labels_in(node: Node) -> Array[Label]:
 	var found: Array[Label] = []
@@ -538,12 +597,36 @@ func _delete_saved_files() -> void:
 				DirAccess.remove_absolute(path.get_base_dir().path_join(file))
 
 
-## Steps [param sim] [param ticks] times and returns every event those ticks produced.
+## Steps [param sim] [param ticks] times and returns every event told.
 static func run_ticks(sim: Simulation, ticks: int) -> Array[SimEvent]:
 	var events: Array[SimEvent] = []
 	for i: int in ticks:
 		sim.step()
 		events.append_array(sim.drain_events())
+	return events
+
+
+## Steps [param sim] until an event of [param kind] is told and returns every event told, those of
+## that step too. After [param limit] ticks without one, fails the test.
+func run_until_told(sim: Simulation, kind: SimEvent.Kind, limit: int) -> Array[SimEvent]:
+	var events: Array[SimEvent] = []
+	for i: int in limit:
+		var fresh: Array[SimEvent] = run_ticks(sim, 1)
+		events.append_array(fresh)
+		if _kinds_of(fresh).has(kind):
+			return events
+	fail_test("no %s within %d ticks" % [SimEvent.Kind.find_key(kind), limit])
+	return events
+
+
+## Steps [param battle] [param ticks] times, or until it is over, and returns every event told.
+static func run_battle(battle: Battle, ticks: int = Battle.MAX_TICKS + 10) -> Array[SimEvent]:
+	var events: Array[SimEvent] = battle.drain_events()
+	for i: int in ticks:
+		if battle.result() != Battle.Result.ONGOING:
+			break
+		battle.step()
+		events.append_array(battle.drain_events())
 	return events
 
 
@@ -589,8 +672,8 @@ static func rig_feet(sprite: CharacterSprite) -> Vector2:
 
 ## Advances [param sprite] by [param seconds] in frames of a sixtieth of a second.
 static func advance_for(sprite: CharacterSprite, seconds: float) -> void:
-	for i: int in roundi(seconds * 60.0):
-		sprite.advance(1.0 / 60.0)
+	for i: int in roundi(seconds / STEP):
+		sprite.advance(STEP)
 
 
 ## A body for monster [param id]'s sheet in [param area] at [param t] and [param u], posed by

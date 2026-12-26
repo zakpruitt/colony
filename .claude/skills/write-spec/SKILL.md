@@ -97,5 +97,5 @@ request so the reviewer reads the same spec the lane built.
   `test_068` fails on `camp`. Specs 355 and 370 each quoted a line with `camp` in it, and each
   lane's first CI run failed there.
 - **A spec that adds a key to the `sim` summary or a field to the save** greps `tools/tests/runs/` and
-  `tests/` for lists of exact keys first (`ADDS` and `ADDS_TO_A_ROW` in `test_sim_options.py`, `SAVE_KEYS`
-  in `test_093`, the saved fields in `test_014`): spec 221 stopped on such a list.
+  `tests/` for lists of exact keys first (`ADDS` and `ADDS_TO_A_ROW` in `test_sim_options.py`, `SAVED_ALWAYS`
+  and `SAVED_ONCE_THERE` in `test_380_recorded_games.gd`): spec 221 stopped on such a list.

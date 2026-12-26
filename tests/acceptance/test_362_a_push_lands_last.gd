@@ -58,7 +58,7 @@ func _foes_at(battle: Battle) -> Array[float]:
 ## The ids of those [param status] was put on in [param events].
 func _bearers(events: Array[SimEvent], status: AbilityEffect.Status) -> Array[int]:
 	var ids: Array[int] = []
-	for event: SimEvent in _of(events, SimEvent.Kind.STATUS_BEGAN):
+	for event: SimEvent in _of_kind(events, SimEvent.Kind.STATUS_BEGAN):
 		if event.status == status:
 			ids.append(event.target_id)
 	return ids
@@ -68,9 +68,9 @@ func _bearers(events: Array[SimEvent], status: AbilityEffect.Status) -> Array[in
 ## throws them, and leaves the one further off alone.
 func _check_guard(taken: Array[StringName]) -> void:
 	var battle: Battle = _staged(_augmented_in_order(GUARD, taken), [6.5, 4.0, 8.0])
-	var events: Array[SimEvent] = _landing(_run(battle, 6), GUARD)
+	var events: Array[SimEvent] = _landing(run_battle(battle, 6), GUARD)
 	var both: Array[int] = [NEAR, BESIDE]
-	assert_eq(_targets(_of(events, SimEvent.Kind.HIT)), both, "scorched: %s" % [taken])
+	assert_eq(_targets(_of_kind(events, SimEvent.Kind.HIT)), both, "scorched: %s" % [taken])
 	assert_eq(_bearers(events, AbilityEffect.Status.BURNING), both, "alight: %s" % [taken])
 	assert_eq(_bearers(events, AbilityEffect.Status.WEAKENED), both, "softer: %s" % [taken])
 	assert_eq(_foes_at(battle), [8.0, 2.5, 8.0] as Array[float], "thrown: %s" % [taken])
@@ -112,20 +112,20 @@ func test_r1_skyfalls_shockwave_follows_the_same_rule() -> void:
 	]
 	for taken: Array[StringName] in [in_data, push_first]:
 		var battle: Battle = _staged(_augmented_in_order(SKYFALL, taken), [6.0, 7.5, 8.8])
-		var events: Array[SimEvent] = _run(battle, 20)
+		var events: Array[SimEvent] = run_battle(battle, 20)
 		var landing: Array[SimEvent] = _landing(events, SKYFALL)
 		var ring: Array[int] = [NEAR, BESIDE]
-		assert_eq(_targets(_of(landing, SimEvent.Kind.HIT)), ring, "crushed: %s" % [taken])
+		assert_eq(_targets(_of_kind(landing, SimEvent.Kind.HIT)), ring, "crushed: %s" % [taken])
 		assert_eq(_bearers(landing, AbilityEffect.Status.STUNNED), [NEAR], "stunned")
 		assert_eq(_bearers(landing, AbilityEffect.Status.SLOWED), ring, "slowed")
 		assert_eq(_bearers(landing, AbilityEffect.Status.BURNING), ring, "alight")
 		assert_eq(_foes_at(battle), [7.5, 9.0, 10.3] as Array[float], "all three thrown")
-		var columns: Array[SimEvent] = _of(events, SimEvent.Kind.EFFECT_LANDED)
+		var columns: Array[SimEvent] = _of_kind(events, SimEvent.Kind.EFFECT_LANDED)
 		assert_eq(columns.size(), 2, "both columns rise")
 		for column: SimEvent in columns:
 			assert_almost_eq(column.x, 6.0, 0.001, "where it landed: %s" % [taken])
 			var hit: Array[int] = []
-			for event: SimEvent in _of(events, SimEvent.Kind.HIT, HERO):
+			for event: SimEvent in _of_kind(events, SimEvent.Kind.HIT, HERO):
 				if event.tick == column.tick and event.amount == 12:
 					hit.append(event.target_id)
 			assert_eq(hit, ring, "and reach those still over it: %s" % [taken])
@@ -136,7 +136,7 @@ func test_r1_a_push_that_waits_lands_after_what_waited_with_it() -> void:
 	var push: AbilityEffect = _fx("PUSH", "ENEMIES", late.merged({"push_tiles": 1.5}))
 	var slow: AbilityEffect = _st("SLOWED", 3.0, 1.5, "ENEMIES", late)
 	var battle: Battle = _staged(_action(&"late", [push, slow], {"aim": "SELF"}), [6.5, 4.0])
-	var events: Array[SimEvent] = _run(battle, 12)
+	var events: Array[SimEvent] = run_battle(battle, 12)
 	var landed: Array[int] = _effects_landed(events)
 	assert_eq(landed, [1, 0] as Array[int], "the slow, then the push, each by its own index")
 	assert_eq(_bearers(events, AbilityEffect.Status.SLOWED), [NEAR, BESIDE], "both slowed")
@@ -145,7 +145,7 @@ func test_r1_a_push_that_waits_lands_after_what_waited_with_it() -> void:
 
 ## The index of the effect of each landing in [param events], all on one tick.
 func _effects_landed(events: Array[SimEvent]) -> Array[int]:
-	var landed: Array[SimEvent] = _of(events, SimEvent.Kind.EFFECT_LANDED)
+	var landed: Array[SimEvent] = _of_kind(events, SimEvent.Kind.EFFECT_LANDED)
 	for event: SimEvent in landed:
 		assert_eq(event.tick, landed[0].tick, "on the same tick")
 	return _targets(landed)

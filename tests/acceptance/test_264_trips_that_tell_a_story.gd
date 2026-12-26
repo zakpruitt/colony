@@ -1,30 +1,12 @@
 extends ColonyTest
 ## Acceptance tests for specs/264-trips-that-tell-a-story/spec.md, one per requirement.
 
-## The trips' own tests, whose rows of events these share.
-const TRIPS_253 := preload("res://tests/acceptance/test_253_gathering_trips.gd")
 const SEED: int = 7
 const MOSSY: StringName = &"mossy_hollow"
 const CLAYPITS: StringName = &"claypits"
 const SHORT: StringName = &"short_trip"
 const DAY: StringName = &"day_trip"
 const LONG: StringName = &"long_trip"
-## What [method _scripted_trips] recorded on dev before this spec changed anything: the events'
-## rows, the hauls and the saves' hashes.
-const TODAY: Array = [
-	[
-		[57, 2, 6, 0, 15, false],
-		[57, 2, 5, 1, 24, false],
-		[57, 2, 7, 0, 36, false],
-		[58, 27003, 7, -1, 2, true],
-		[58, 108002, 6, -1, 15, false],
-		[59, 108003, 6, 0, 15, false],
-		[59, 108003, 7, 0, 2, false],
-	],
-	[[15, 24, 36], [15, 24, 2], [0, 24, 0], [17, 0, 0]],
-	# The saves' hashes again by spec 310, whose heroes save the skill they hold.
-	[2813221707, 2043928940, 1109109095],
-]
 ## R1's table: each class's knack.
 const KNACKS: Dictionary[StringName, StringName] = {
 	&"cleric": MOSSY,
@@ -560,24 +542,24 @@ func _scripted_trips() -> Array:
 	g.send(bard, CLAYPITS, DAY)
 	g.send(tinker, MOSSY, LONG)
 	sim.step()
-	rows.append_array(TRIPS_253._rows(sim.drain_events()))
+	rows.append_array(event_lines(sim.drain_events()))
 	hauls.append([g.haul_of(ranger), g.haul_of(bard), g.haul_of(tinker)])
 	saves.append(JSON.stringify(sim.to_save()).hash())
 	var tick: int = sim.tick
 	for i: int in 27_000:
 		tick += 1
-		rows.append_array(TRIPS_253._rows(g.apply(tick)))
+		rows.append_array(event_lines(g.apply(tick)))
 	g.call_home(tinker)
 	for i: int in 81_000:
 		tick += 1
-		rows.append_array(TRIPS_253._rows(g.apply(tick)))
+		rows.append_array(event_lines(g.apply(tick)))
 	hauls.append([g.haul_of(ranger), g.haul_of(bard), g.haul_of(tinker)])
 	saves.append(JSON.stringify(sim.to_save()).hash())
 	g.collect(ranger)
 	g.collect(tinker)
 	g.collect(bard)
 	tick += 1
-	rows.append_array(TRIPS_253._rows(g.apply(tick)))
+	rows.append_array(event_lines(g.apply(tick)))
 	hauls.append([g.haul_of(ranger), g.haul_of(bard), g.haul_of(tinker)])
 	hauls.append([sim.party.resource(&"glowcaps"), sim.party.resource(&"clay"), sim.party.gold])
 	saves.append(JSON.stringify(sim.to_save()).hash())
@@ -592,6 +574,6 @@ func test_r7_unchanged_without_them() -> void:
 	# A tale is a new line in a back trip's save: set aside, as no tale fitting, it is not.
 	_no_tales()
 	var got: Array = _scripted_trips()
-	assert_eq(got[0] as Array, TODAY[0] as Array, "the trips' events are today's")
-	assert_eq(got[1] as Array, TODAY[1] as Array, "the hauls are today's")
-	assert_eq(got[2] as Array, TODAY[2] as Array, "the saves are today's")
+	assert_as_recorded("the trips' events", got[0])
+	assert_as_recorded("the hauls", got[1])
+	assert_as_recorded("the saves", got[2])

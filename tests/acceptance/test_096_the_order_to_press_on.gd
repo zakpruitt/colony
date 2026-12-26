@@ -46,14 +46,6 @@ func _ordered(seed_value: int, order: Expedition.SidePaths, skilled: bool = true
 	return sim
 
 
-## How many of [param events] are a gate's or a cache's.
-func _gate_events(events: Array[SimEvent]) -> int:
-	var count: int = 0
-	for kind: SimEvent.Kind in GATE_KINDS:
-		count += _of_kind(events, kind).size()
-	return count
-
-
 ## Walks [param sim]'s party past side path [param index] of stage 1 going [param way] and
 ## checks it never stops or turns off and that nothing is told of a gate.
 func _walk_past(sim: Simulation, index: int, way: int, what: String) -> void:
@@ -66,7 +58,7 @@ func _walk_past(sim: Simulation, index: int, way: int, what: String) -> void:
 		assert_eq(e.side_path, -1, "%s: it does not turn off" % what)
 		assert_eq(e.state, Expedition.State.TRAVELLING, "%s: it does not stop" % what)
 	assert_gt((e.x - path.at) * way, 1.0, "%s: it walks past" % what)
-	assert_eq(_gate_events(events), 0, "%s: nothing is told of a gate" % what)
+	assert_eq(_of_kinds(events, GATE_KINDS).size(), 0, "%s: nothing is told of a gate" % what)
 	assert_true(SidePathRules.is_full(e, 1, index), "%s: its cache stays full" % what)
 
 

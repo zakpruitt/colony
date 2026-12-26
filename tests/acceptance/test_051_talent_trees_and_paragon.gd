@@ -8,6 +8,7 @@ extends HudFixture
 
 const SEED: int = 51
 const CLASSES: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
+
 # --- Helpers -------------------------------------------------------------------
 
 
@@ -91,18 +92,13 @@ func test_r5_abilities_take_effect() -> void:
 		var bare: Combatant = Combatant.from_hero(hero.def(), hero.level, hero.id)
 		bare.abilities.append_array(AbilityTree.loadout(hero.def(), [] as Array[StringName]))
 		plain.append(bare)
-	var lines: Array[PackedStringArray] = []
+	var lines: Array[Array] = []
 	for side: Array[Combatant] in [made, plain]:
 		var monsters: Array[Combatant] = []
 		for i: int in 3:
 			monsters.append(Combatant.from_monster(Content.monster(&"goblin"), 6, 100 + i))
 		var fight := Battle.new(side, monsters, 0.0, 12.0, true, SimRng.new(SEED))
-		var text := PackedStringArray()
-		while fight.result() == Battle.Result.ONGOING and fight.tick < 2000:
-			fight.step()
-			for e: SimEvent in fight.drain_events():
-				text.append("%d %d %d %d %d" % [e.kind, e.tick, e.source_id, e.target_id, e.amount])
-		lines.append(text)
+		lines.append(event_lines(run_battle(fight, 2000)))
 	assert_gt(lines[0].size(), 10, "a real fight")
 	assert_eq(lines[0], lines[1], "event for event")
 

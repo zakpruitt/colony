@@ -53,27 +53,6 @@ static func _xp_after(events: Array[SimEvent], kind: SimEvent.Kind) -> int:
 	return -1
 
 
-## The first event of [param kind] in [param events], or null.
-static func _first_of(events: Array[SimEvent], kind: SimEvent.Kind) -> SimEvent:
-	for event: SimEvent in events:
-		if event.kind == kind:
-			return event
-	return null
-
-
-## The events of [param sim] stepped until one of [param kind] is among them, at most
-## [param limit] ticks.
-func _until_kind(sim: Simulation, kind: SimEvent.Kind, limit: int) -> Array[SimEvent]:
-	var events: Array[SimEvent] = []
-	for i: int in limit:
-		sim.step()
-		events.append_array(sim.drain_events())
-		if _first_of(events, kind) != null:
-			return events
-	fail_test("no %s within %d ticks" % [SimEvent.Kind.keys()[kind], limit])
-	return events
-
-
 func _shop_row(id: StringName) -> ShopRow:
 	for row: ShopRow in _hud.shop.rows:
 		if row.id == id:
@@ -145,8 +124,8 @@ func test_r2_xp_and_the_swap() -> void:
 	for rank: int in [0, LORE_RANK]:
 		var sim := Simulation.new(SEED)
 		sim.upgrades.set_rank(LORE, rank)
-		var events: Array[SimEvent] = _until_kind(sim, SimEvent.Kind.XP_GAINED, ticks_in(120.0))
-		given.append(_first_of(events, SimEvent.Kind.XP_GAINED).amount)
+		var events: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.XP_GAINED, ticks_in(120.0))
+		given.append(_of_kind(events, SimEvent.Kind.XP_GAINED)[0].amount)
 	assert_ne(given[0], roundi(given[0] * LORE_FACTOR), "(the kill's XP is large enough to tell)")
 	assert_eq(given[1], roundi(given[0] * LORE_FACTOR), "a kill's XP times 1.2 at Deep Lore 5")
 
@@ -157,8 +136,8 @@ func test_r2_xp_and_the_swap() -> void:
 		if sim == null:
 			return
 		sim.upgrades.set_rank(LORE, rank)
-		var events: Array[SimEvent] = _until_kind(sim, SimEvent.Kind.QUEST_DONE, ticks_in(120.0))
-		var done: SimEvent = _first_of(events, SimEvent.Kind.QUEST_DONE)
+		var events: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.QUEST_DONE, ticks_in(120.0))
+		var done: SimEvent = _of_kind(events, SimEvent.Kind.QUEST_DONE)[0]
 		told.append(done.amount)
 		assert_eq(
 			_xp_after(events, SimEvent.Kind.QUEST_DONE),
@@ -175,7 +154,9 @@ func test_r2_xp_and_the_swap() -> void:
 		raise_party(sim, QUEST_LEVEL)
 		_stand_before(sim, 1, found.y, 1)
 		sim.upgrades.set_rank(LORE, rank)
-		var events: Array[SimEvent] = _until_kind(sim, SimEvent.Kind.CACHE_OPENED, ticks_in(240.0))
+		var events: Array[SimEvent] = run_until_told(
+			sim, SimEvent.Kind.CACHE_OPENED, ticks_in(240.0)
+		)
 		var paid: int = SidePathRules.xp_at(sim.expedition, 1)
 		var factor: float = LORE_FACTOR if rank > 0 else 1.0
 		assert_ne(paid, roundi(paid * LORE_FACTOR), "(the cache's XP is large enough to tell)")
@@ -209,11 +190,12 @@ func test_r3_the_first_four() -> void:
 	# id: stat, a rank, ranks, gold base and growth, resource base and growth, opened by; then
 	# the first and last ranks' gold and each resource.
 	var table: Dictionary[StringName, Array] = {
-		BANNER: [UpgradeDef.Stat.DAMAGE, 0.02, 50, 4000, 1.178, 1, 1.243, HOLLOW, 12251217, 42568],
+		BANNER:
+		[UpgradeDef.Stat.DAMAGE, 0.02, 50, 4000, 1.178, 1, 1.243, HOLLOW, 12_251_217, 42_568],
 		RAMPART:
-		[UpgradeDef.Stat.HEALTH, 0.02, 50, 4000, 1.178, 1, 1.243, CLAYPITS, 12251217, 42568],
+		[UpgradeDef.Stat.HEALTH, 0.02, 50, 4000, 1.178, 1, 1.243, CLAYPITS, 12_251_217, 42_568],
 		TRADE: [UpgradeDef.Stat.SWAP, 1.0, 2, 60000, 10.0, 20, 5.0, CLAYPITS, 600000, 100],
-		LORE: [UpgradeDef.Stat.XP, 0.04, 25, 10000, 1.3, 3, 1.39, &"old_crypt", 5428008, 8119],
+		LORE: [UpgradeDef.Stat.XP, 0.04, 25, 10000, 1.3, 3, 1.39, &"old_crypt", 5_428_008, 8119],
 	}
 	for id: StringName in table:
 		var row: Array = table[id]

@@ -41,8 +41,8 @@ const SAVED_ONCE_THERE: Array[String] = [
 	"draught", "plans", "requests", "skills", "trader", "trips", "works"
 ]
 
-## What each game came to and the kinds of event they met: [method _play] fills them, once.
-var _played: Dictionary[String, Array] = {}
+## What each game came to and the kinds of event they met: [method _play_all] fills them, once.
+var _played: Dictionary[String, Dictionary] = {}
 var _met: Dictionary[SimEvent.Kind, bool] = {}
 
 
@@ -55,12 +55,8 @@ func _play_all() -> void:
 
 func test_r4_every_game_plays_as_recorded() -> void:
 	_play_all()
-	var recorded: Dictionary[String, Array] = RecordedGames.recorded()
 	for game: String in _played:
-		var moved: int = RecordedGames.moved_by(recorded, game, _played[game])
-		var told: String = "%s plays otherwise by tick %d. If it is meant to: " % [game, moved]
-		assert_eq(moved, 0, told + "python tools/dev.py record-games")
-	assert_eq(recorded.keys(), _played.keys(), "these games on record and no other")
+		assert_as_recorded(game, _played[game])
 
 
 func test_r4_between_them_they_meet_everything() -> void:

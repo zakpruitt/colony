@@ -16,11 +16,8 @@ const BLADES: StringName = &"sharp_blades"
 const TWO: Array[StringName] = [&"ranger", &"bard"]
 ## Frames over which an ease of 0.2 seconds has surely arrived, at 60 a second.
 const EASED: int = 14
-## The backdrop dev painted for a scene of 792x149 at pan 0: how many rects, and the hash of
-## their rects and colours written out as text.
-const DEV_SIZE: Vector2 = Vector2(792, 149)
-const DEV_RECTS: int = 1135
-const DEV_PICTURE: int = 95398778
+## The scene's size as its backdrop is put on record.
+const RECORD_SIZE: Vector2 = Vector2(792, 149)
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -192,12 +189,10 @@ func test_r3_a_backdrop_with_depth() -> void:
 	var scene: CampScene = main.hud.shop.campsite
 	await _camp_frames(main, 2)
 	# The window gives the scene less height than the record was painted at.
-	scene.size = DEV_SIZE
+	scene.size = RECORD_SIZE
 	await _frames()
-	assert_eq(scene.size, DEV_SIZE, "setup: the size dev was recorded at")
-	assert_eq(scene.painted.size(), DEV_RECTS, "pan 0: as many rects as dev painted")
-	var written: String = "%s|%s" % [scene.painted, scene.painted_colours]
-	assert_eq(written.hash(), DEV_PICTURE, "pan 0: dev's rects and colours")
+	assert_eq(scene.size, RECORD_SIZE, "setup: the size the record was painted at")
+	assert_as_recorded("the backdrop at rest", "%s|%s" % [scene.painted, scene.painted_colours])
 	var layers: Array[StringName] = [
 		&"sky", &"stars", &"ridge", &"cliff", &"mouth", &"ground", &"pool"
 	]

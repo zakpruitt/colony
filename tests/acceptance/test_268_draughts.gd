@@ -1,6 +1,10 @@
 extends ColonyTest
 ## Acceptance tests for specs/268-draughts/spec.md, one per requirement.
 
+const DRAUGHT_KINDS: Array[SimEvent.Kind] = [
+	SimEvent.Kind.DRAUGHT_POURED,
+	SimEvent.Kind.DRAUGHT_SPENT,
+]
 const SEED: int = 7
 const TONIC: StringName = &"tonic"
 const KEEN: StringName = &"keen_draught"
@@ -44,16 +48,7 @@ static func _pour(sim: Simulation, id: StringName) -> Array[SimEvent]:
 	sim.drain_events()
 	sim.draughts.pour(id)
 	sim.step()
-	return _draught_events(sim.drain_events())
-
-
-## The events of the draughts' kinds among [param events].
-static func _draught_events(events: Array[SimEvent]) -> Array[SimEvent]:
-	var found: Array[SimEvent] = []
-	for e: SimEvent in events:
-		if e.kind in [SimEvent.Kind.DRAUGHT_POURED, SimEvent.Kind.DRAUGHT_SPENT]:
-			found.append(e)
-	return found
+	return _of_kinds(sim.drain_events(), DRAUGHT_KINDS)
 
 
 ## Every stat's multiplier in [param sim], by stat.
@@ -85,17 +80,6 @@ func _in_ember_deep() -> Simulation:
 	step_until(sim, func() -> bool: return sim.expedition.area == &"ember_deep", 600)
 	sim.drain_events()
 	return sim
-
-
-## The amount of the first event of [param kind] in [param sim] within
-## [param limit] ticks; -1 when none came.
-static func _first_amount(sim: Simulation, kind: SimEvent.Kind, limit: int) -> int:
-	for i: int in limit:
-		sim.step()
-		for e: SimEvent in sim.drain_events():
-			if e.kind == kind:
-				return e.amount
-	return -1
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -147,7 +131,7 @@ func test_r2_pouring() -> void:
 	assert_eq(sim.draughts.running(), &"", "nothing runs before the next step")
 	assert_eq(sim.works.material(TONIC), 25, "nothing paid before the next step")
 	sim.step()
-	var poured: Array[SimEvent] = _draught_events(sim.drain_events())
+	var poured: Array[SimEvent] = _of_kinds(sim.drain_events(), DRAUGHT_KINDS)
 	assert_eq(poured.size(), 1, "one event on the step")
 	if poured.size() == 1:
 		assert_eq(poured[0].kind, SimEvent.Kind.DRAUGHT_POURED, "it is poured")
@@ -218,8 +202,8 @@ func test_r3_what_it_does() -> void:
 		poured.draughts.pour(row[0] as StringName)
 		poured.step()
 		var kind: SimEvent.Kind = row[1]
-		var plain: int = _first_amount(twin, kind, 6000)
-		var raised: int = _first_amount(poured, kind, 6000)
+		var plain: int = _of_kind(run_until_told(twin, kind, 6000), kind)[0].amount
+		var raised: int = _of_kind(run_until_told(poured, kind, 6000), kind)[0].amount
 		assert_gt(plain, 0, "(a %s without)" % SimEvent.Kind.keys()[kind])
 		var expected: float = plain * (1.0 + (row[2] as float))
 		assert_gt(raised, plain, "%s: more under it" % row[0])
@@ -301,7 +285,7 @@ func test_r4_running_out() -> void:
 	assert_eq(sim.draughts.running(), QUICK, "running one tick before its length")
 	assert_eq(sim.draughts.ticks_left(), 1, "with a tick left")
 	sim.step()
-	var spent: Array[SimEvent] = _draught_events(sim.drain_events())
+	var spent: Array[SimEvent] = _of_kinds(sim.drain_events(), DRAUGHT_KINDS)
 	assert_eq(spent.size(), 1, "one event on the tick its length ends")
 	if spent.size() == 1:
 		assert_eq(spent[0].kind, SimEvent.Kind.DRAUGHT_SPENT, "it is spent")
@@ -309,7 +293,7 @@ func test_r4_running_out() -> void:
 		assert_eq(spent[0].source_id, Content.draught_ids().find(QUICK), "naming the draught")
 	assert_eq(sim.draughts.running(), &"", "nothing runs after")
 	assert_eq(sim.upgrades.multiplier(UpgradeDef.Stat.DAMAGE), ranks, "the ranks' alone again")
-	assert_eq(_draught_events(run_ticks(sim, 100)).size(), 0, "nothing renews it")
+	assert_eq(_of_kinds(run_ticks(sim, 100), DRAUGHT_KINDS).size(), 0, "nothing renews it")
 
 
 # --- R5 ------------------------------------------------------------------------

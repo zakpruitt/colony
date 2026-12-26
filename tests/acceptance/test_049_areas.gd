@@ -72,16 +72,7 @@ const STRONG_LEVEL: int = 60
 func _send(sim: Simulation, area: StringName, stage: int) -> Array[SimEvent]:
 	sim.expedition.travel.open[area] = true
 	sim.set_destination(area, stage)
-	var events: Array[SimEvent] = []
-	for i: int in JOURNEY_TICKS + 400:
-		sim.step()
-		var drained: Array[SimEvent] = sim.drain_events()
-		events.append_array(drained)
-		for event: SimEvent in drained:
-			if event.kind == SimEvent.Kind.AREA_CHANGED:
-				return events
-	fail_test("the party never arrived in %s" % area)
-	return events
+	return run_until_told(sim, SimEvent.Kind.AREA_CHANGED, JOURNEY_TICKS + 400)
 
 
 ## Health [param hero] gains in ten seconds of rest (the journey, as amended).
@@ -100,14 +91,6 @@ func _until_state(
 		sim.step()
 		seen.append_array(sim.drain_events())
 	return sim.expedition.state == state
-
-
-func _kinds(events: Array[SimEvent], kind: SimEvent.Kind) -> Array[SimEvent]:
-	var found: Array[SimEvent] = []
-	for event: SimEvent in events:
-		if event.kind == kind:
-			found.append(event)
-	return found
 
 
 ## A monster's numbers met at [param level] as the old rule made them at that depth.
@@ -415,7 +398,7 @@ func test_r4_on_the_way() -> void:
 		if arrived_on >= 0:
 			break
 	assert_eq(arrived_on - turned_on, JOURNEY_TICKS, "ten seconds from the turn")
-	assert_eq(_kinds(seen, SimEvent.Kind.AREA_CHANGED).size(), 1, "one arrival")
+	assert_eq(_of_kind(seen, SimEvent.Kind.AREA_CHANGED).size(), 1, "one arrival")
 	var e: Expedition = sim.expedition
 	assert_eq(e.place, &"old_crypt", "in the Old Crypt")
 	assert_eq(e.depth, 1, "at its safe stage")
@@ -439,7 +422,7 @@ func test_r4_leaves_rest_work_and_revival() -> void:
 	rester.step()
 	seen.append_array(rester.drain_events())
 	assert_eq(rester.expedition.state, Expedition.State.JOURNEYING, "it leaves the rest")
-	assert_eq(_kinds(seen, SimEvent.Kind.REST_ENDED).size(), 1, "and the rest ends")
+	assert_eq(_of_kind(seen, SimEvent.Kind.REST_ENDED).size(), 1, "and the rest ends")
 
 	# Working a quest: the party finishes it (QUEST_DONE), then leaves.
 	var worker: Simulation = null
@@ -459,7 +442,7 @@ func test_r4_leaves_rest_work_and_revival() -> void:
 	worker.set_destination(&"claypits", 1)
 	var done: Array[SimEvent] = []
 	assert_true(_until_state(worker, Expedition.State.JOURNEYING, 600, done), "then it leaves")
-	assert_eq(_kinds(done, SimEvent.Kind.QUEST_DONE).size(), 1, "after the work is done")
+	assert_eq(_of_kind(done, SimEvent.Kind.QUEST_DONE).size(), 1, "after the work is done")
 
 	# Down after a wipe: the party stands up first, then leaves.
 	var beaten := Simulation.new(5)
@@ -471,7 +454,7 @@ func test_r4_leaves_rest_work_and_revival() -> void:
 	beaten.set_destination(&"claypits", 1)
 	var waited: Array[SimEvent] = []
 	assert_true(_until_state(beaten, Expedition.State.JOURNEYING, 200, waited), "it leaves")
-	assert_eq(_kinds(waited, SimEvent.Kind.PARTY_REVIVED).size(), 1, "once it has stood up")
+	assert_eq(_of_kind(waited, SimEvent.Kind.PARTY_REVIVED).size(), 1, "once it has stood up")
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -509,9 +492,9 @@ func test_r6_guardians_open_areas() -> void:
 	assert_true(sim.expedition.travel.is_open(&"mossy_hollow"), "the first area is open")
 	before_guardian(sim, 5)
 	var events: Array[SimEvent] = run_ticks(sim, 3000)
-	var slain: Array[SimEvent] = _kinds(events, SimEvent.Kind.GUARDIAN_SLAIN)
+	var slain: Array[SimEvent] = _of_kind(events, SimEvent.Kind.GUARDIAN_SLAIN)
 	assert_eq(slain.size(), 1, "the Slime King is beaten")
-	var opened: Array[SimEvent] = _kinds(events, SimEvent.Kind.AREA_OPENED)
+	var opened: Array[SimEvent] = _of_kind(events, SimEvent.Kind.AREA_OPENED)
 	assert_eq(opened.size(), 1, "one event says an area opened")
 	if opened.size() == 1:
 		assert_eq(opened[0].amount, Content.area_ids().find(&"claypits"), "the Claypits")
@@ -523,8 +506,8 @@ func test_r6_guardians_open_areas() -> void:
 	raise_party(sim, STRONG_LEVEL)
 	before_guardian(sim, 5)
 	var again: Array[SimEvent] = run_ticks(sim, 3000)
-	assert_eq(_kinds(again, SimEvent.Kind.GUARDIAN_SLAIN).size(), 1, "beaten again")
-	assert_eq(_kinds(again, SimEvent.Kind.AREA_OPENED).size(), 0, "no second event")
+	assert_eq(_of_kind(again, SimEvent.Kind.GUARDIAN_SLAIN).size(), 1, "beaten again")
+	assert_eq(_of_kind(again, SimEvent.Kind.AREA_OPENED).size(), 0, "no second event")
 	# A later loss changes nothing.
 	var waited: int = 0
 	while sim.expedition.state == Expedition.State.FIGHTING and waited < 2000:
@@ -533,7 +516,7 @@ func test_r6_guardians_open_areas() -> void:
 	for hero: Hero in sim.party.heroes:
 		hero.health = 0
 	var lost: Array[SimEvent] = run_ticks(sim, 100)
-	assert_eq(_kinds(lost, SimEvent.Kind.PARTY_WIPED).size(), 1, "the party is wiped")
+	assert_eq(_of_kind(lost, SimEvent.Kind.PARTY_WIPED).size(), 1, "the party is wiped")
 	assert_true(sim.expedition.travel.is_open(&"claypits"), "still open after a loss")
 
 

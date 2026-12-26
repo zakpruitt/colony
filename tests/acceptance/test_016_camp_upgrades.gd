@@ -17,14 +17,6 @@ const EPSILON: float = 0.0001
 # --- Helpers -------------------------------------------------------------------
 
 
-func _events_of(events: Array[SimEvent], kind: SimEvent.Kind) -> Array[SimEvent]:
-	var found: Array[SimEvent] = []
-	for event: SimEvent in events:
-		if event.kind == kind:
-			found.append(event)
-	return found
-
-
 ## [last stable depth, wipes] after an hour of play, buying or not.
 func _hour(seed_value: int, buying: bool) -> Vector2i:
 	var sim := Simulation.new(seed_value)
@@ -41,7 +33,7 @@ func _hour(seed_value: int, buying: bool) -> Vector2i:
 			if cheapest != &"":
 				sim.camp.buy_upgrade(cheapest)
 		sim.step()
-		wipes += _events_of(sim.drain_events(), SimEvent.Kind.PARTY_WIPED).size()
+		wipes += _of_kind(sim.drain_events(), SimEvent.Kind.PARTY_WIPED).size()
 	return Vector2i(sim.expedition.last_stable_depth, wipes)
 
 
@@ -51,7 +43,7 @@ func _hour(seed_value: int, buying: bool) -> Vector2i:
 func test_r1_five_upgrades_are_valid() -> void:
 	var ids: Array[StringName] = Shelves.camp_ids()
 	assert_eq(ids.size(), UPGRADES.size(), "five Camp upgrades: %s" % [ids])
-	var last_order: int = -1000000
+	var last_order: int = -1_000_000
 	for i: int in UPGRADES.size():
 		var row: Array = UPGRADES[i]
 		var id: StringName = row[0]
@@ -111,7 +103,7 @@ func test_r3_buying_is_a_command() -> void:
 	sim.step()
 	assert_eq(sim.upgrades.rank(&"stout_armor"), 1, "bought at the next step")
 	assert_eq(sim.party.gold, 7, "the gold is taken")
-	var bought: Array[SimEvent] = _events_of(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT)
+	var bought: Array[SimEvent] = _of_kind(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT)
 	assert_eq(bought.size(), 1, "one event")
 	if bought.size() == 1:
 		assert_eq(bought[0].source_id, Content.upgrade_ids().find(&"stout_armor"))
@@ -124,14 +116,14 @@ func test_r3_buying_is_a_command() -> void:
 	sim.step()
 	assert_eq(sim.upgrades.rank(&"sharp_blades"), 0, "7 gold buys nothing")
 	assert_eq(sim.party.gold, 7, "no gold lost")
-	assert_true(_events_of(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).is_empty())
+	assert_true(_of_kind(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).is_empty())
 	sim.upgrades.set_rank(&"quick_march", 10)
 	sim.party.gold = 1_000_000
 	sim.camp.buy_upgrade(&"quick_march")
 	sim.step()
 	assert_eq(sim.upgrades.rank(&"quick_march"), 10, "no rank past the maximum")
 	assert_eq(sim.party.gold, 1_000_000, "no gold lost at the maximum")
-	assert_true(_events_of(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).is_empty())
+	assert_true(_of_kind(sim.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT).is_empty())
 
 	# Three commands with gold for two buy two, in order.
 	var other := Simulation.new(5)
@@ -145,7 +137,7 @@ func test_r3_buying_is_a_command() -> void:
 	other.step()
 	assert_eq(other.upgrades.rank(&"fat_purse"), 2, "two bought")
 	assert_eq(other.party.gold, 1, "paid for two")
-	var events: Array[SimEvent] = _events_of(other.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT)
+	var events: Array[SimEvent] = _of_kind(other.drain_events(), SimEvent.Kind.UPGRADE_BOUGHT)
 	assert_eq(events.size(), 2, "two events")
 	if events.size() == 2:
 		assert_eq(events[0].amount, 1)
@@ -260,10 +252,10 @@ func test_r4_upgrades_change_the_game() -> void:
 		# Kills before the area's first rank of mastery (spec 227), which adds a share of its own.
 		var unmastered: bool = poor.expedition.mastery.rank(poor.expedition.place) == 0
 		# Kills only: a quest's gold is not the purse's (its source is the worker).
-		for event: SimEvent in _events_of(poor.drain_events(), SimEvent.Kind.GOLD_GAINED):
+		for event: SimEvent in _of_kind(poor.drain_events(), SimEvent.Kind.GOLD_GAINED):
 			if event.source_id >= Expedition.FIRST_MONSTER_ID and unmastered:
 				poor_gold.append(event.amount)
-		for event: SimEvent in _events_of(rich.drain_events(), SimEvent.Kind.GOLD_GAINED):
+		for event: SimEvent in _of_kind(rich.drain_events(), SimEvent.Kind.GOLD_GAINED):
 			if event.source_id >= Expedition.FIRST_MONSTER_ID and unmastered:
 				rich_gold.append(event.amount)
 	assert_gt(poor_gold.size(), 5, "kills pay gold")

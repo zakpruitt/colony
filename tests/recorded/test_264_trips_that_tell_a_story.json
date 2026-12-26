@@ -1,0 +1,5 @@
+{
+ "the trips' events": "[\"TRIP_STARTED 2 6 0 15 false\", \"TRIP_STARTED 2 5 1 24 false\", \"TRIP_STARTED 2 7 0 36 false\", \"TRIP_ENDED 27003 7 -1 2 true\", \"TRIP_ENDED 108002 6 -1 15 false\", \"TRIP_COLLECTED 108003 6 0 15 false\", \"TRIP_COLLECTED 108003 7 0 2 false\"]",
+ "the hauls": "[[15, 24, 36], [15, 24, 2], [0, 24, 0], [17, 0, 0]]",
+ "the saves": "[2813221707, 2043928940, 1109109095]"
+}
