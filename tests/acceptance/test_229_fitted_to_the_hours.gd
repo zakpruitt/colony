@@ -1,6 +1,6 @@
 extends ColonyTest
 ## Acceptance tests for specs/229-fitted-to-the-hours/spec.md: R3's rules read from the data and
-## R5's old save. R1's flags and R6's early shape are tools/tests/godot/test_229_fitted.py; R2, R4
+## R5's old save. R1's flags are in tools/tests/runs/, R6's shape in its test_sim_hours.py; R2, R4
 ## and R6's tables are the pull request's and docs/balance.md's, from `python tools/dev.py sim`.
 
 const SEED: int = 229

@@ -1,6 +1,6 @@
 extends "res://tests/unit/abilities_on_screen_test_base.gd"
 ## Acceptance tests for specs/180-the-old-palette-leaves-the-game/spec.md, one per requirement
-## R2 to R7 (R8 is tools/tests/test_180_no_palette.py).
+## R2 to R7 (R8 is tools/tests/test_rules.py).
 ##
 ## Each builds a World on a seeded simulation with the CombatEffects that listen to it, tells the
 ## world an event (or lets a real battle's rules make it) and reads the colour of what the effects

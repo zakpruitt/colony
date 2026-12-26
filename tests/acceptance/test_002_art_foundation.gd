@@ -1,6 +1,6 @@
 extends ColonyTest
 ## Spec 002, art foundation: Godot's side of the sprite pipeline.
-## Baking and the lint are tested in tools/tests/test_art.py.
+## Baking and the lint are tested in tools/tests/test_art_sheets.py.
 
 const KNIGHT_PNG: String = "res://assets/sprites/heroes/knight.png"
 const KNIGHT_JSON: String = "res://assets/sprites/heroes/knight.json"

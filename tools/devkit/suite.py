@@ -1,0 +1,125 @@
+"""What the GUT test scripts are held to: files cleaned up, one base, no helper copied about."""
+
+from __future__ import annotations
+
+import json
+import re
+
+from .tree import Tree
+
+TESTS = "tests/"
+# The shared test base, the one test script that may name a user:// path, and its class.
+BASE = "tests/colony_test.gd"
+BASE_CLASS = "ColonyTest"
+# The scripts that are tests or their bases, each of which reaches the base; and the fixtures.
+TEST_FOLDERS = ("tests/unit/", "tests/acceptance/")
+FIXTURES = "tests/support/"
+
+# A helper defined in more test scripts than this belongs in a fixture or the base.
+MOST_COPIES = 2
+# The helper names allowed in more test scripts than that: {name: {"reason", "scripts"}}.
+LOCAL_HELPERS = "tools/local_test_helpers.json"
+# Functions every test script may define: GUT's hooks.
+HOOKS = ("before_all", "after_all", "before_each", "after_each")
+
+
+def own_path_problems(tree: Tree) -> list[str]:
+    """Each line of a test script that names a user:// path of its own, but in an assertion about
+    a game class's DEFAULT_PATH: ColonyTest.save_path hands them out and deletes them."""
+    found: list[str] = []
+    for script in tree.scripts_under(TESTS):
+        if script == BASE or "user://" not in tree.text(script):
+            continue
+        for number, line in enumerate(tree.text(script).splitlines(), 1):
+            literals = re.findall(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', line)
+            if not any("user://" in literal for literal in literals):
+                continue
+            if re.match(r"\s*assert_\w+\(", line) and "DEFAULT_PATH" in line:
+                continue
+            found.append(
+                f"{script}:{number}: a user:// path of its own; take one from"
+                f" {BASE_CLASS}.save_path(), which deletes it"
+            )
+    return found
+
+
+def clean_up_problems(tree: Tree) -> list[str]:
+    """Each test script that mentions user:// and cleans up in no after_all, its own or a base's
+    (a Main freed by GUT saves again after after_each)."""
+    after_all = re.compile(r"^func after_all\(", re.MULTILINE)
+    return [
+        f"{script}: mentions user:// but neither it nor a base it extends defines after_all"
+        for script in tree.scripts_under(TESTS)
+        if "user://" in tree.text(script)
+        and not any(after_all.search(tree.text(each)) for each in tree.lineage(script))
+    ]
+
+
+def base_problems(tree: Tree) -> list[str]:
+    """Each script of TEST_FOLDERS that does not extend the base, itself or through its bases."""
+    found: list[str] = []
+    for script in tree.scripts_under(*TEST_FOLDERS):
+        extended = re.compile(rf"^extends\s+{BASE_CLASS}\b", re.MULTILINE)
+        if any(each == BASE or extended.search(tree.text(each)) for each in tree.lineage(script)):
+            continue
+        extends = re.search(r"^extends", tree.text(script), re.MULTILINE)
+        line = tree.text(script).count("\n", 0, extends.start()) + 1 if extends else 1
+        found.append(
+            f"{script}:{line}: does not extend {BASE_CLASS}; extend it, a fixture under"
+            f" {FIXTURES} or a base built on one"
+        )
+    return found
+
+
+def helper_problems(tree: Tree) -> list[str]:
+    """Each helper defined in more than MOST_COPIES test scripts, unless LOCAL_HELPERS lists its
+    name with every script that defines it: a script the entry does not name is a copy like any
+    other. GUT's hooks and test_ functions are every script's own."""
+    defined: dict[str, set[str]] = {}
+    for script in tree.scripts_under(TESTS):
+        for name in re.findall(r"^(?:static\s+)?func\s+(\w+)", tree.text(script), re.MULTILINE):
+            if name not in HOOKS and not name.startswith("test_"):
+                defined.setdefault(name, set()).add(script)
+    allowed: dict[str, dict] = json.loads(tree.text(LOCAL_HELPERS)) if tree.has(LOCAL_HELPERS) else {}
+    found: list[str] = []
+    for name, scripts in sorted(defined.items()):
+        if len(scripts) <= MOST_COPIES:
+            continue
+        if name not in allowed:
+            found.append(
+                f"{name} is defined in {len(scripts)} test scripts ({', '.join(sorted(scripts))});"
+                f" share it from a fixture under {FIXTURES} or {BASE_CLASS}, or list it with its"
+                f" reason and scripts in {LOCAL_HELPERS}"
+            )
+            continue
+        unlisted = sorted(scripts - set(allowed[name]["scripts"]))
+        if unlisted:
+            found.append(
+                f"{name} is also defined in {', '.join(unlisted)}, which {LOCAL_HELPERS} does not"
+                " list for it; share it, or add the script to its entry if it is another helper"
+                " again"
+            )
+    return found
+
+
+def allowed_helper_problems(tree: Tree) -> list[str]:
+    """Each entry of LOCAL_HELPERS that allows more than there is: a name few scripts define, or a
+    script that does not define it."""
+    if not tree.has(LOCAL_HELPERS):
+        return []
+    found: list[str] = []
+    for name, entry in json.loads(tree.text(LOCAL_HELPERS)).items():
+        defines = re.compile(rf"^(?:static\s+)?func\s+{re.escape(name)}\(", re.MULTILINE)
+        gone = [
+            script
+            for script in entry["scripts"]
+            if not tree.has(script) or not defines.search(tree.text(script))
+        ]
+        if gone:
+            found.append(f"{LOCAL_HELPERS}: {name} is not defined in {', '.join(gone)}; take it off")
+        elif len(entry["scripts"]) <= MOST_COPIES or not entry["reason"].strip():
+            found.append(
+                f"{LOCAL_HELPERS}: {name} needs a reason and more than {MOST_COPIES} scripts, or"
+                " no entry"
+            )
+    return found

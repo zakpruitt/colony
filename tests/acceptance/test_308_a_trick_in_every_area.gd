@@ -1,6 +1,6 @@
 extends MainFixture
 ## Acceptance tests for specs/308-a-trick-in-every-area/spec.md, one per requirement.
-## R3 is in tools/tests/godot/test_328_the_game_by_the_hour.py; R5 is the reviewer's.
+## R3 is in tools/tests/runs/test_sim_hours.py; R5 is the reviewer's.
 
 const TRICKS: Dictionary[StringName, StringName] = {
 	&"spider": &"web",

@@ -1,7 +1,7 @@
 extends ColonyTest
 ## Acceptance test for spec 183 (the wiki shows the game moving), requirement R2: a showcase
 ## moment can be played with its caption hidden, so a clip or shot of it shows only the game.
-## The other requirements are tools and pages: tools/tests/test_183_wiki_media.py.
+## The other requirements are tools and pages: tools/tests/test_wiki.py.
 
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
 const STEP: float = 1.0 / 30.0

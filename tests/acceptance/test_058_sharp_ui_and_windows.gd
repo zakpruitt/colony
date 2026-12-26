@@ -680,7 +680,7 @@ func test_r8_three_panels_become_windows() -> void:
 
 
 func test_r9_screenshots_show_what_the_player_sees() -> void:
-	# The shot itself is tested in tools/tests/test_058_shot.py; here, that the tool draws the
+	# The shot itself is tested in tools/tests/runs/test_window.py; here, that the tool draws the
 	# layers as the window does.
 	# The shot's path to the layers (a viewport of the window's size) and the game's (the window
 	# itself) agree: the same UI room, scales and on-screen transform for the UI layer, and the

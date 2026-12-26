@@ -1,7 +1,7 @@
 extends CampFixture
 ## Acceptance tests for specs/329-said-one-way/spec.md, one per requirement (R1's in parts). R6 was
 ## dropped and R8 is the wiki's. The rule that no script writes a time's digits by hand is tried in
-## tools/tests/test_329_a_time_in_digits.py.
+## tools/tests/test_rules.py.
 
 const KILN: StringName = &"kiln"
 const APOTHECARY: StringName = &"apothecary"

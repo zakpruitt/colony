@@ -1,6 +1,6 @@
 extends "res://tests/support/hud_fixture.gd"
 ## Acceptance tests for specs/021-sound-effects/spec.md, one per requirement (R1 is in Python:
-## tools/tests/test_021_sound_effects.py).
+## tools/tests/test_sfx.py).
 ##
 ## Each test builds a World on a seeded simulation, the CombatEffects that listens to it and a
 ## SoundPlayer set up on both, with the world's and effects' _process turned off, feeds events

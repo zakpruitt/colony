@@ -33,13 +33,12 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "tools"))
+import dev
+from devkit import godot, shell, shots
 
-import dev  # noqa: E402
-
+ROOT = shell.ROOT
 WIKI = ROOT / "docs" / "wiki"
-SCENES = ROOT / ".shots" / "wiki"
+SCENES = shots.FOLDER / "wiki"
 DIRECTOR = "res://tools/godot/wiki_scene.gd"
 FPS = 30
 # A clip's bounds (the wiki stays light), and how much the wiki's folder may hold in all.
@@ -274,8 +273,8 @@ def scene_text(item: Media, probe: bool = False) -> str:
 
 def write_scene(item: Media, probe: bool = False) -> str:
     """Writes `item`'s scene under `.shots/wiki/`; returns its res:// path."""
-    SCENES.mkdir(parents=True, exist_ok=True)
-    (ROOT / ".shots" / ".gdignore").touch()
+    shots.make_folder()
+    SCENES.mkdir(exist_ok=True)
     name = f"{shot_name(item)}_probe" if probe else shot_name(item)
     (SCENES / f"{name}.tscn").write_text(scene_text(item, probe), encoding="utf-8", newline="\n")
     return f"res://.shots/wiki/{name}.tscn"
@@ -305,28 +304,25 @@ def clip_options(item: Media, scene: str) -> list[str]:
 def retake(item: Media) -> None:
     """Records `item` and puts its files in the wiki."""
     options = clip_options(item, write_scene(item))
-    args = dev.build_parser().parse_args(["clip", *options])
-    if dev.command_clip(args) != 0:
-        raise dev.StepFailed(f"{item.name}: not recorded")
-    shots = ROOT / ".shots"
+    shots.clip(dev.build_parser().parse_args(["clip", *options]))
     for file in item.files():
         target = WIKI / file
         target.parent.mkdir(exist_ok=True)
-        shutil.copyfile(shots / f"{shot_name(item)}{target.suffix}", target)
+        shutil.copyfile(shots.FOLDER / f"{shot_name(item)}{target.suffix}", target)
     if not item.still:
         size = (WIKI / item.files()[0]).stat().st_size
         if size > CLIP_BYTES:
-            raise dev.StepFailed(f"{item.name}: {size // 1024} KB, over {CLIP_BYTES // 1024} KB")
+            raise shell.StepFailed(f"{item.name}: {size // 1024} KB, over {CLIP_BYTES // 1024} KB")
 
 
 def probe(item: Media) -> str:
     """Plays a staged fight with no window and says the TIMES row it should have."""
     scene = write_scene(item, probe=True)
-    code, output = dev.godot(["--fixed-fps", str(FPS), "--quit-after", "600", scene], timeout=180)
-    lines = [line for line in output.splitlines() if line.startswith("[wiki] ")]
-    if code != 0 or not lines:
-        raise dev.StepFailed(f"{item.name}: the probe said nothing\n{dev.tail(output, 30)}")
-    read = json.loads(lines[-1][len("[wiki] ") :])
+    played = ["--fixed-fps", str(FPS), "--quit-after", "600", scene]
+    code, output = godot.headless(played, timeout=180)
+    if code != 0:
+        raise shell.StepFailed(f"{item.name}: exit {code}\n{shell.tail(output)}")
+    read = json.loads(godot.said(output, "[wiki] ")[-1])
     quiet = read["quiet"] if read["quiet"] >= 0 else CLIP_SECONDS[1]
     seconds = min(max(math.ceil((quiet + REST_SECONDS) * 2.0) / 2.0, CLIP_SECONDS[0]), CLIP_SECONDS[1])
     # The box is in the world's pixels; the window shows each as two.
@@ -353,13 +349,13 @@ def main() -> int:
             print(f"nothing is named {wanted}: see --list")
             return 1
     try:
-        dev.ensure_imported()
+        godot.ensure_imported()
         for item in items:
             if args.probe is None:
                 retake(item)
             elif item.staged():
                 print(probe(item), flush=True)
-    except dev.StepFailed as failure:
+    except shell.StepFailed as failure:
         print(failure)
         return 1
     return 0

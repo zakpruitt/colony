@@ -1,6 +1,6 @@
 extends ColonyTest
 ## Acceptance tests for specs/230-a-wardrobe-in-the-simulation/spec.md (R5's rule about source
-## text is a harness check, tried in tools/tests/test_230_no_power_in_the_wardrobe.py).
+## text is a harness check, tried in tools/tests/test_rules.py).
 
 const SEED: int = 7
 ## R5's run: ten game minutes.
