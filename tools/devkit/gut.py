@@ -25,8 +25,8 @@ TIMES = shares.Times(shell.ROOT / TIMES_FILE)
 # Where all that a failed part printed is kept: git ignores it.
 LOGS = shell.ROOT / ".shots"
 
-# The longest a part can be is the whole suite in one Godot (--jobs=1): 15 to 18 minutes on a quiet
-# machine, and it has taken 30 beside another lane's.
+# The longest a part can be is the whole suite in one Godot (--jobs=1): some 27 minutes on a quiet
+# machine, and more beside another lane's.
 PART_SECONDS = 2700
 # A frame is a sixtieth of a second on every machine, and the next follows at once: without this a
 # Godot with no window to draw sleeps 7 ms in each.
