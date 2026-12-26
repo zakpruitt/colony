@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/054-zones-on-screen/spec.md, one per requirement. R9 is also in
 ## test_018_seeing_the_loop.gd (test_r2_showcase_plays_every_moment), which plays every moment.
 ##

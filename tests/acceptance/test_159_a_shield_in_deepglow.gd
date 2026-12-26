@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Spec 159: a shield in Deepglow. A shielded fighter has a thin dome over it in its own colours,
 ## whole with a glint, then dashed, then dotted and dim as the shield is used, and a shield used up
 ## breaks into motes.

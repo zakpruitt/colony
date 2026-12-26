@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Spec 102: the party sets up a camp where it rests and sits round its fire; a hero who fell in a
 ## won fight lies there and gets up at the camp; every revival shows the same light and sparks.
 

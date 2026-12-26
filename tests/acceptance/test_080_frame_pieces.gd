@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_061_test_base.gd"
+extends FrameFixture
 ## Acceptance tests for specs/080-frame-pieces-and-an-idle-frame/spec.md, one per requirement, at
 ## both rooms.
 

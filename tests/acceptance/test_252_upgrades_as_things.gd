@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/252-upgrades-as-things/spec.md, one per requirement.
 ##
 ## Each runs the main scene with its processing off, laid out for a chosen room, sets the ranks it

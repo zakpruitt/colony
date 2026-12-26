@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Replay the same fight for each branch. Compare each node with just its prerequisites,
 ## with loose sparks, contact flashes and the shared status marks out of the picture.
 

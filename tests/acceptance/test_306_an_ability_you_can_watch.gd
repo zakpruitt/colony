@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 306, an ability you can watch: the hero in the hero window's picture is a living figure,
 ## and pointing at one of the four abilities has it do that ability's move, again and again.
 

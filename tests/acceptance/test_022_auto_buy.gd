@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/022-auto-buy/spec.md, one per requirement. Nothing here reads or
 ## writes a save file: saves are dictionaries passed through JSON in memory.
 

@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/304-big-words-keep-clear/spec.md, one per requirement.
 ##
 ## Each builds a World and the CombatEffects on it, tells the world events through

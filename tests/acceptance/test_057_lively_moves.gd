@@ -1,4 +1,4 @@
-extends "res://tests/unit/lively_moves_test_base.gd"
+extends MovesFixture
 ## Acceptance tests for specs/057-lively-moves/spec.md, one per requirement.
 ##
 ## They use spec 056's rig: a World on a seeded simulation with the CombatEffects that listen to
@@ -96,7 +96,7 @@ func test_r2_the_body_really_moves() -> void:
 ## Plays [param move] on a real sprite of [param class_id], frame by frame, and measures it.
 func _measure_move(class_id: StringName, move: StringName) -> void:
 	var sprite: CharacterSprite = _hero_sprite(class_id)
-	var rig: Node2D = _rig(sprite)
+	var rig: Node2D = rig_of(sprite)
 	sprite.advance(STEP)
 	assert_eq(rig.position, Vector2.ZERO, "at rest before")
 	var label: String = "%s's %s" % [class_id, move]
@@ -459,7 +459,7 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 	var swing: Vector2 = _swing(knight, false)
 	assert_lte(swing.x, -3.0, "the knight draws back 3 pixels or more")
 	assert_gte(swing.y, 4.0, "and steps in 4 pixels or more")
-	assert_eq(_rig(knight).position, Vector2.ZERO, "and settles")
+	assert_eq(rig_of(knight).position, Vector2.ZERO, "and settles")
 	assert_eq(CharacterSprite.STRIKE_TIME, 0.06, "the strike takes as long as before")
 	assert_eq(CharacterSprite.HOLD_TIME, 0.14, "")
 	assert_eq(CharacterSprite.SETTLE_TIME, 0.22, "")
@@ -472,9 +472,9 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 	for i: int in 60:
 		mage.advance(STEP)
 		if released[0]:
-			recoil = minf(recoil, _rig(mage).position.x)
+			recoil = minf(recoil, rig_of(mage).position.x)
 	assert_lte(recoil, -1.5, "the mage's shot kicks it back")
-	assert_eq(_rig(mage).position, Vector2.ZERO, "then it settles")
+	assert_eq(rig_of(mage).position, Vector2.ZERO, "then it settles")
 	# A monster's strike: the same draw back and step.
 	for monster_id: StringName in Content.monster_ids():
 		var monster: CharacterSprite = CharacterSprite.for_monster(monster_id)
@@ -483,15 +483,15 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 		if monster_id == &"clay_colossus":
 			# The Colossus stomps where it stands (test_150): up 3 in its wind-up, down at the blow.
 			monster.advance(STEP)
-			var standing: float = _rig(monster).position.y
+			var standing: float = rig_of(monster).position.y
 			var stomped: Array[float] = [INF]
-			monster.struck.connect(func() -> void: stomped[0] = _rig(monster).position.y)
+			monster.struck.connect(func() -> void: stomped[0] = rig_of(monster).position.y)
 			monster.play_attack(0.3, false)
 			var top: float = standing
 			for i: int in 60:
 				monster.advance(STEP)
 				if stomped[0] == INF:
-					top = minf(top, _rig(monster).position.y)
+					top = minf(top, rig_of(monster).position.y)
 			assert_lte(top, standing - 3.0, "the clay_colossus rises in its wind-up")
 			assert_almost_eq(stomped[0], standing, 0.1, "and is down on the floor at the blow")
 			continue
@@ -518,9 +518,9 @@ func test_r5_ordinary_fighting_has_more_bounce() -> void:
 			# The spider hangs over the floor and drops onto its target: further down.
 			monster.advance(STEP)
 			var axis: int = 1 if monster_id == &"spider" else 0
-			var rest: float = _rig(monster).position[axis]
+			var rest: float = rig_of(monster).position[axis]
 			var at_blow: Array[float] = [rest]
-			monster.struck.connect(func() -> void: at_blow[0] = _rig(monster).position[axis])
+			monster.struck.connect(func() -> void: at_blow[0] = rig_of(monster).position[axis])
 			var span: Vector2 = _swing(monster, false)
 			assert_gt(at_blow[0], rest + 3.0, "the %s is further toward its target" % monster_id)
 			if [&"skeleton", &"ghoul"].has(monster_id):
@@ -624,8 +624,8 @@ func test_r6_interrupted_cleanly() -> void:
 				sprite.position.distance_to(_world.cast.goals[id]), 0.0, 0.5, "%s: in place" % ender
 			)
 			if not sprite.is_dead():
-				assert_almost_eq(_rig(sprite).position.x, 0.0, 0.5, "%s: over it" % ender)
-				assert_gte(_rig(sprite).position.y, -CharacterSprite.STEP_HOP, "%s: down" % ender)
+				assert_almost_eq(rig_of(sprite).position.x, 0.0, 0.5, "%s: over it" % ender)
+				assert_gte(rig_of(sprite).position.y, -CharacterSprite.STEP_HOP, "%s: down" % ender)
 		assert_eq(_mage_acts(), 0, "%s: no spell visual left" % ender)
 		_wait(1.0)
 		assert_eq(_mage_acts(), 0, "%s: nor later" % ender)
@@ -663,9 +663,9 @@ func test_r6_a_move_ended_in_a_hit_stop_is_at_rest() -> void:
 		frames += 1
 	assert_false(knight.moves.is_moving(), "the move ends inside the hit-stop")
 	# Its body is already as the sprite poses it now, with nothing of the swing.
-	var shown: Transform2D = _rig(knight).transform
+	var shown: Transform2D = rig_of(knight).transform
 	knight.advance(0.0)
-	assert_eq(shown, _rig(knight).transform, "and the body lets go of the swing at once")
+	assert_eq(shown, rig_of(knight).transform, "and the body lets go of the swing at once")
 
 
 ## An action whose start was too old to move for (heard only as it lands) plays no move after.

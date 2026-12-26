@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 113: everything on screen follows a change of the four going down. The hero who leaves
 ## fades away, the one who comes in fades in at its place and says a line; the frames, the hero
 ## windows and the tally show the new four; a benched hero has a window of its own; the journal

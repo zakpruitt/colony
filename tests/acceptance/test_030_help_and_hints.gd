@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/030-help-and-hints/spec.md, one per requirement.
 ##
 ## Most tests build a World on a seeded simulation with the CombatEffects and the Hud on it, every
@@ -32,8 +32,6 @@ func after_each() -> void:
 	if bus >= 0:
 		AudioServer.set_bus_mute(bus, _was_muted)
 
-
-# --- Helpers -------------------------------------------------------------------
 
 # --- R1 ------------------------------------------------------------------------
 
@@ -432,8 +430,7 @@ func test_r6_it_fits() -> void:
 	assert_lte(rect.end.y, frames_top, "above the party frames %s" % rect)
 	assert_gte(rect.position.x, 0.0, "on screen %s" % rect)
 	assert_lte(rect.end.x, 960.0, "on screen %s" % rect)
-	var labels: Array[Label] = []
-	_collect_labels(window, labels)  # spec 214: the title is the window's; a key is in its cap
+	var labels: Array[Label] = _labels_in(window)
 	var shown: Array[Label] = []
 	for label: Label in labels:
 		if label.is_visible_in_tree() and not label.text.is_empty():

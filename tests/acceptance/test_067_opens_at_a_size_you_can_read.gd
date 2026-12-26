@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/067-opens-at-a-size-you-can-read/spec.md, one per requirement.
 ##
 ## A headless run has no real window to maximize, so what [WindowSettings] decides is tested

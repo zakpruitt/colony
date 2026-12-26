@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/254-gathering-on-screen/spec.md, one per requirement.
 ##
 ## Each runs the main scene with its processing off, puts heroes on the bench at a known level,
@@ -55,8 +55,7 @@ static func _card(tab: RosterTab, id: int) -> RosterCard:
 
 ## The texts of the labels on show under [param node].
 func _shown_words(node: Node) -> Array[String]:
-	var labels: Array[Label] = []
-	_labels(node, labels)
+	var labels: Array[Label] = _shown_labels(node)
 	var texts: Array[String] = []
 	for label: Label in labels:
 		texts.append(label.text)

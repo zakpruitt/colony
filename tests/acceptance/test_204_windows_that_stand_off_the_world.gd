@@ -84,8 +84,7 @@ func _check_title_bar(ui: UiRoot, window: UiWindow, what: String) -> void:
 	var bar: Control = window.title_bar
 	var title: Label = window.title_label
 	assert_eq(title.get_theme_font(&"font"), UiText.font(true), "%s: the title in bold" % what)
-	var hints: Array[Label] = []
-	_labels(bar, hints)
+	var hints: Array[Label] = _shown_labels(bar)
 	for label: Label in hints:
 		assert_false(label.text.contains("Esc"), "%s: no hint label (%s)" % [what, label.text])
 	var close: UiButton = window.close_button

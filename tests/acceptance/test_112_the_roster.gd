@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Spec 112: a colony of more heroes than the four who go down. A new class's artifact is found in
 ## a cache, its hero waits at camp until its request is paid, and the player chooses the four.
 

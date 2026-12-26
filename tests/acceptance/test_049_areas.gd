@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/049-areas/spec.md, one per requirement: the labyrinth is a set of
 ## areas, each with its own monsters, guardian and stages, and the party can be sent between them.
 

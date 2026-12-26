@@ -1,4 +1,4 @@
-extends "res://tests/support/dark_stage_fixture.gd"
+extends DarkStageFixture
 ## Acceptance tests for specs/097-rooms-dark-until-entered/spec.md, one per requirement: a
 ## winding stage's rooms dark until the party walks into them.
 ##

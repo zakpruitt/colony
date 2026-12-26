@@ -1,4 +1,4 @@
-extends "res://tests/unit/abilities_on_screen_test_base.gd"
+extends AbilityScreenFixture
 ## Spec 169: statuses in Deepglow, and a shield that follows its wearer. One [HitColours] answers
 ## for the marks, the hits and the abilities; a status's wash and motes are Deepglow colours; the
 ## wash keeps a dark figure dark; and a ward is drawn where its wearer's body is drawn.

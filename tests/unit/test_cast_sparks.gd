@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 
 const Sparks = preload("res://game/effects/cast_sparks.gd")
 

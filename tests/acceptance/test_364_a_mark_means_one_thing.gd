@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Acceptance tests for specs/364-a-mark-means-one-thing/spec.md: a hero's tag counts points to
 ## spend, a missing skill is said only when somebody could take it up, the place panel has no
 ## count, and a level the whole party gains is one line of the journal.

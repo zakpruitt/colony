@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 233: a hat is a small sheet pinned to the crown of a hero's head, moving with it, lit in
 ## the wearer's own colours, worn by any class, shown wherever the figure is and listed on the
 ## Looks page.

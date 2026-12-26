@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/302-a-settings-window/spec.md, one per requirement, on the main
 ## scene with real clicks and keys. No real window is changed: full screen is asked of a
 ## [WindowSettings] with a file of this test's own and no window.

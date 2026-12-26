@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_062_test_base.gd"
+extends FrameNewsFixture
 ## Spec 062: the goals, the stage list, the ticker, the note after a defeat, the report after time
 ## away and the catching-up bar on the sharp layer, and the old HUD layer gone. Driven by real
 ## clicks, keys and wheel events pushed into the viewport, at both rooms.

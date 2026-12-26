@@ -1,7 +1,8 @@
-extends "res://tests/support/hud_fixture.gd"
-## The rig of spec 056's acceptance tests (tests/acceptance/test_056_abilities_on_screen.gd): a
-## World on a seeded simulation, the CombatEffects that listen to it and, where asked, the Hud;
-## and the helpers that feed them events and measure what shows. Not a test script itself.
+class_name AbilityScreenFixture
+extends HudFixture
+## A test of what the screen shows of abilities: a World on a seeded simulation with the
+## CombatEffects that listen to it and, where asked, the Hud ([method _build]); a battle's events
+## or some of the test's own told to them; and what then shows, measured.
 
 const SEED: int = 56
 const KNIGHT: int = 1
@@ -18,8 +19,7 @@ const TREE_LEVEL: int = 24
 const TOUGHER: int = 8
 ## A shield as Bulwark puts it on (its real effect, so its strength can be known).
 const BULWARK_SHIELD: int = 1
-## Abilities no class has now that these tests use as examples, built for them
-## ([StandInAbilities]).
+## Abilities no class has that these tests use as examples ([StandInAbilities]).
 const STAND_INS: Array[StringName] = [
 	&"shield_bash",
 	&"ignite",
@@ -44,7 +44,7 @@ const STAND_INS: Array[StringName] = [
 	&"bloodthirst",
 	&"blizzard",
 ]
-## R8: how long a name or number may cover a health bar, in seconds: a moment.
+## The longest a name or number may cover a health bar, in seconds: a moment.
 const MOMENT: float = 0.1
 const BY: Dictionary[Tally.Measure, String] = {
 	Tally.Measure.DAMAGE: "damage", Tally.Measure.HEALING: "healing"
@@ -194,7 +194,12 @@ func _numbers() -> Array[FxText]:
 
 ## Every hero at [constant TREE_LEVEL] holding every node of its class, full health.
 func _full_trees() -> void:
-	for hero: Hero in _sim.party.heroes:
+	_full_trees_of(_sim)
+
+
+## As [method _full_trees], the heroes of [param simulation].
+static func _full_trees_of(simulation: Simulation) -> void:
+	for hero: Hero in simulation.party.heroes:
 		hero.gain_xp(Hero.xp_for_level(TREE_LEVEL) - hero.xp)
 		hero.set_talents(AbilityTree.nodes(hero.def()))
 		hero.health = hero.max_health()

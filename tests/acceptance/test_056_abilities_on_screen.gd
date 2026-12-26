@@ -1,4 +1,4 @@
-extends "res://tests/unit/abilities_on_screen_test_base.gd"
+extends AbilityScreenFixture
 ## Acceptance tests for specs/056-abilities-on-screen/spec.md, one per requirement.
 ##
 ## Each test builds a World on a seeded simulation with the CombatEffects that listen to it (and,

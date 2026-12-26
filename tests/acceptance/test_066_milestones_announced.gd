@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_061_test_base.gd"
+extends FrameFixture
 ## Acceptance tests for specs/066-milestones-announced/spec.md, one per requirement.
 ##
 ## Each test runs the main scene with its own processing off, laid out for a chosen room, and steps

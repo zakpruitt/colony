@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/resources_052_test_base.gd"
+extends ResourcesFixture
 ## Acceptance tests for specs/052-resources/spec.md, R9 to R12: what the save keeps, the
 ## headless comparison and determinism (R1 to R8 are in test_052_resources.gd).
 

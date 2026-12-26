@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 380, R3: what every hero class holds, whatever its abilities are. Its numbers are those of
 ## its table ([ClassTable]) and every node has its words; the spender fills its tree; a hero with
 ## the whole tree lands every repeat and leaves no ability unused; the nodes it has taken by the

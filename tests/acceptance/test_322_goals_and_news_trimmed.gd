@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/322-goals-and-news-trimmed/spec.md, R1 to R5 (R6 moves comments).
 ##
 ## Quests passed and ranks reached are told as events of the test's own, so each comes when it is

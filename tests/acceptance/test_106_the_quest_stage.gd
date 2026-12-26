@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/106-the-quest-stage/spec.md, one per requirement.
 ##
 ## Most find a flat stage whose room holds the quest wanted on its first visit, stand the party

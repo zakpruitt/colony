@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/200-one-pace/spec.md, one per requirement (R5a too). R2's hour of
 ## frames is in tests/unit/test_sim_driver.gd, and the two rules about source text (no speed named
 ## under game/, the pace said once) are in tools/tests/test_rules.py.

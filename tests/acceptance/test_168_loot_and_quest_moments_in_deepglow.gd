@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/168-loot-and-quest-moments-in-deepglow/spec.md, one per requirement:
 ## the coin, the resource icons and the quests' moments in Deepglow colours. The sheets are read as
 ## `.px` text, so a colour is checked by its name; the moments are watched in stepped runs.

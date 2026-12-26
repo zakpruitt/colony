@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/265-a-camp-with-room/spec.md, one per requirement.
 ##
 ## Each runs the main scene with its processing off at 960x540, recruits two heroes onto the

@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 216, the talents as icon trees: each ability a cluster, its icon large over its name and
 ## its augments as small icons branching under it, joined by lines that light as the hero takes
 ## them; a node's state is its frame, its words on its card.
@@ -323,8 +323,7 @@ func _check_clusters(tab: HeroAbilitiesTab, hero: Hero) -> void:
 			assert_gt(room.position.y, need.end.y, "%s: under its need" % augment.id)
 		for augment: AugmentDef in ability.augments:
 			names.append(augment.display_name)
-	var labels: Array[Label] = []
-	_labels(tab, labels)
+	var labels: Array[Label] = _shown_labels(tab)
 	for label: Label in labels:
 		assert_false(
 			names.has(label.text), "%s: no augment's name written: %s" % [what, label.text]

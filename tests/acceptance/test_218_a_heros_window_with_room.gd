@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 218, a hero's window with room: three quarters of the room's width in every room, centred
 ## at the top of the window area, its trees drawn larger with more air, whole when it is open
 ## alone, and laid out once for a change of room.

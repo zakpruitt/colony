@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/165-side-paths-in-deepglow/spec.md, one per requirement: the side
 ## paths' gates, their caches and the doorway redrawn as Deepglow sheets, shown in the light of
 ## their area. The sheets are read as text, so a colour is checked by its name.

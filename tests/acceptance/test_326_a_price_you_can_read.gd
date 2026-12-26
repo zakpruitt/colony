@@ -223,8 +223,7 @@ func test_r3_the_row_always_says_what_it_does() -> void:
 
 
 func _said_by(row: ShopRow) -> Array[Label]:
-	var found: Array[Label] = []
-	_labels(row, found)
+	var found: Array[Label] = _shown_labels(row)
 	return found
 
 

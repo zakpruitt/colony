@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_061_test_base.gd"
+extends FrameFixture
 ## Spec 301, the boss bar tells the fight: the time a guardian's fight has left as a line under its
 ## bar, where its health has to be by now as a notch on the bar, both in words in the tooltip, and
 ## the end of a fight that ran out of time marked.

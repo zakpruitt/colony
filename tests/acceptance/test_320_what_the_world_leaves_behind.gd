@@ -1,4 +1,4 @@
-extends "res://tests/support/guardian_fixture.gd"
+extends GuardianFixture
 ## Acceptance tests for specs/320-what-the-world-leaves-behind/spec.md, one per requirement.
 
 const NAMES: StringName = &"ability_name"

@@ -44,8 +44,7 @@ func _run_keen(main: Main, real_seconds: float) -> void:
 
 
 func _seen_words(panel: DraughtsPanel) -> Array[String]:
-	var labels: Array[Label] = []
-	_labels(panel, labels)
+	var labels: Array[Label] = _shown_labels(panel)
 	var said: Array[String] = []
 	for label: Label in labels:
 		said.append(label.text)
@@ -235,8 +234,7 @@ func _whole(main: Main, panel: DraughtsPanel, what: String) -> void:
 	var page: Rect2 = scroll.get_global_rect().grow(0.01)
 	for button: DraughtsPanel.PourButton in panel.pour_buttons:
 		assert_true(page.encloses(button.get_global_rect()), "%s: a button whole" % what)
-	var labels: Array[Label] = []
-	_labels(panel, labels)
+	var labels: Array[Label] = _shown_labels(panel)
 	for i: int in labels.size():
 		var ink: Rect2 = _ink_rect(labels[i])
 		assert_true(page.encloses(ink), "%s: '%s' whole" % [what, labels[i].text])

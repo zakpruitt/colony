@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/047-a-ladder-that-points-true/spec.md, one per requirement (R7 is in
 ## test_043_a_ladder_that_warns.gd, test_r3_dangerous_click).
 ##

@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/026-hero-sheet/spec.md, one per requirement. Since spec 060 the
 ## sheet is a window per hero on the UI layer ([HeroWindows]): these tests read the hero's window.
 

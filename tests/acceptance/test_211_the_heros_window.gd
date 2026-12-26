@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Spec 211, the hero's window: one calm header row, health and experience as on the frame, the
 ## tabs the only row under it, points to spend at the font's one size, trees with room and no
 ## boxes, a buy felt, the Stats and Skills pages in the same voice, and nothing drawn at rest.
@@ -23,8 +23,7 @@ func _knight_window(main: Main, page: HeroWindow.Page) -> HeroWindow:
 
 ## The label under [param root] that shows exactly [param text], or null.
 func _label_saying(root: Node, text: String) -> Label:
-	var found: Array[Label] = []
-	_labels(root, found)
+	var found: Array[Label] = _shown_labels(root)
 	for label: Label in found:
 		if label.text == text:
 			return label
@@ -79,8 +78,7 @@ func test_r1_the_header_is_one_block() -> void:
 	main.hud.hero_windows.open(knight.id)
 	main.hud.advance(STEP)
 	assert_eq(_colour(shown.title_label), UiColours.colour(tint), "in front again: its colour")
-	var labels: Array[Label] = []
-	_labels(shown.content, labels)
+	var labels: Array[Label] = _shown_labels(shown.content)
 	for label: Label in labels:
 		assert_ne(label.text, named, "no second label holds the name")
 	# The portrait in a 28x28 box as on the frame.
@@ -234,8 +232,7 @@ func test_r3_no_hint_line() -> void:
 	var knight: Hero = main.simulation.party.heroes[0]
 	raise(knight, 3)
 	var shown: HeroWindow = _knight_window(main, HeroWindow.Page.HERO)
-	var labels: Array[Label] = []
-	_labels(shown, labels)
+	var labels: Array[Label] = _shown_labels(shown)
 	for label: Label in labels:
 		for words: String in HINT_WORDS:
 			assert_false(label.text.contains(words), "no label says '%s'" % words)

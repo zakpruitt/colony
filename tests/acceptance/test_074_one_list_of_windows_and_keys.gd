@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/074-one-list-of-windows-and-keys/spec.md, run on the main scene at
 ## both rooms. That only KeyBook reads a key's echo is held by the check's harness step.
 

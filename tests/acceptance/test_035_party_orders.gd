@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/035-party-orders/spec.md, one per requirement.
 ##
 ## The HUD tests build a World on a seeded simulation with the CombatEffects and the Hud on it,
@@ -662,8 +662,7 @@ func _check_fits(what: String) -> void:
 	if _hud.boss_bar.is_showing():
 		var boss: Rect2 = _hud.boss_bar.get_global_rect()  # on the UI layer, in its pixels
 		assert_false(panel.intersects(boss), "%s: off the boss bar" % what)
-	var labels: Array[Label] = []
-	_collect_labels(_orders, labels)
+	var labels: Array[Label] = _labels_in(_orders)
 	var shown: Array[Control] = []
 	for label: Label in labels:
 		if (

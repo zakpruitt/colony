@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/188-one-look-one-drawer/spec.md (R1's fingerprints are spec 175's
 ## test, R6 is spec 160's; R4 and R5 are shown by the rule's test in tools/tests/; R7 is read).
 ##

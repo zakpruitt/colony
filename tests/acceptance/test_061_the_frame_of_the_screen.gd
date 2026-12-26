@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_061_test_base.gd"
+extends FrameFixture
 ## Acceptance tests for specs/061-the-frame-of-the-screen/spec.md, one per requirement: the place
 ## panel, the countdown, the purse, the hero frames, the boss bar and their tooltips on the sharp
 ## layer, driven by real clicks and keys at both rooms.

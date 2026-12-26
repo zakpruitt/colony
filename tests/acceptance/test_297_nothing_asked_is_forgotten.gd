@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/297-nothing-asked-is-forgotten/spec.md, one per requirement.
 
 const SEED: int = 5

@@ -207,14 +207,6 @@ static func bench_card(tab: RosterTab, id: int) -> RosterCard:
 	return null
 
 
-## Appends to [param into] every Label under [param node] that is on show.
-func _labels(node: Node, into: Array[Label]) -> void:
-	for child: Node in node.get_children():
-		if child is Label and (child as Label).is_visible_in_tree():
-			into.append(child as Label)
-		_labels(child, into)
-
-
 ## Asserts that each of [param shown] (open windows on [param ui]'s layer) has at least
 ## [param clear] pixels of its title bar's height not under a window in front of it.
 func _assert_titles_shown(

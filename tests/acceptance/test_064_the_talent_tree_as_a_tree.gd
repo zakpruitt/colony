@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/talent_tree_test_base.gd"
+extends TalentTreeFixture
 ## Acceptance tests for specs/064-the-talent-tree-as-a-tree/spec.md, the checks of it that are not
 ## about a path's tree, now on the Knight's tab of four abilities (spec 139): the points, taking a
 ## node, paragon, skills, nothing lost, a crowded frame and fitting both rooms. How a tab of four

@@ -1,4 +1,4 @@
-extends "res://tests/support/scripted_monster_fixture.gd"
+extends ScriptedMonsterFixture
 ## Spec 150: the mud golem, the clay hound, the ogre and the Clay Colossus brought in as the world
 ## sheet draws them, each moved by a script of its own. Headless Godot draws nothing, so these read
 ## the poses, the bits and what a script records it drew.

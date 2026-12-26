@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_062_test_base.gd"
+extends FrameNewsFixture
 ## Spec 209, the frame's middle: a guardian's bar as a thin line with its number beside it, the
 ## catch-up plate and the defeat note as plain plates, each easing as it comes and goes.
 

@@ -62,8 +62,7 @@ func _floor(main: Main) -> float:
 
 ## Every label on show under [param node].
 func _words_under(node: Node) -> Array[Label]:
-	var found: Array[Label] = []
-	_labels(node, found)
+	var found: Array[Label] = _shown_labels(node)
 	var with_text: Array[Label] = []
 	for label: Label in found:
 		if not label.text.is_empty():

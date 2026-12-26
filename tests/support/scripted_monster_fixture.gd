@@ -1,5 +1,5 @@
 class_name ScriptedMonsterFixture
-extends "res://tests/support/dark_stage_fixture.gd"
+extends DarkStageFixture
 ## A test of monsters moved by scripts of their own (docs/style-bible.md, "Monsters in Deepglow"):
 ## what a script records it drew, its bits, a sprite played to just before its blow, how far apart
 ## two poses are, and three attacks in a row at a monster's own interval. Headless Godot draws

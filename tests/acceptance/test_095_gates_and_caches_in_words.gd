@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Spec 095: gates and caches in words. The journal and the ticker, the tally, the away report,
 ## the microskill goal and the status line tell of side paths, each from the events it hears.
 

@@ -5,12 +5,12 @@ extends GutTest
 ## the main scene, and files of this process's own under user://, deleted after each test and
 ## after the last one.
 ##
-## A test script extends this, directly, through a fixture under tests/support/ ([HudFixture]
-## for a HUD over a simulation of its own, [MainFixture] for the main scene) or through a
-## per-spec base (`*_test_base.gd`) built on one. When a second test needs a helper, it moves here
-## or into a fixture rather than being copied: the harness check refuses a helper defined in
-## more than two test scripts. A script that overrides after_each or after_all calls super() in
-## it, or its files are left behind.
+## A test script extends this or a fixture under tests/support/ built on it, by its class name:
+## [HudFixture] for a HUD over a simulation of its own, [MainFixture] for the main scene, or one of
+## theirs for a window, a stage or a fight. When a second test needs a helper, it moves here or
+## into a fixture rather than being copied: the harness check refuses a helper defined in more than
+## two test scripts. A script that overrides after_each or after_all calls super() in it, or its
+## files are left behind.
 ##
 ## The helpers named with a leading underscore are for the scripts that extend this, which call
 ## them by those names.
@@ -274,6 +274,12 @@ static func _every_node(class_id: StringName) -> Array[StringName]:
 	return AbilityTree.nodes(Content.hero_class(class_id))
 
 
+## The first [param steps] nodes of [param class_id], as [method AbilityTree.nodes] lists them: each
+## can be taken once those before it are.
+static func _first_nodes(class_id: StringName, steps: int) -> Array[StringName]:
+	return AbilityTree.nodes(Content.hero_class(class_id)).slice(0, steps)
+
+
 ## A party of [param classes] (their artifacts found) at [constant FULL_LEVEL] with every node,
 ## standing at Mossy Hollow stage [param stage] with [constant FULL_UPGRADES].
 static func full_party(
@@ -510,12 +516,19 @@ func zoned_view(labyrinth: Labyrinth, stage: int, area: StringName = &"") -> Lab
 	return view
 
 
-## Every Label under [param node], at any depth, into [param into], in tree order.
-static func _collect_labels(node: Node, into: Array[Label]) -> void:
-	for child: Node in node.get_children():
-		if child is Label:
-			into.append(child)
-		_collect_labels(child, into)
+## Every Label under [param node], at any depth, in tree order.
+static func _labels_in(node: Node) -> Array[Label]:
+	var found: Array[Label] = []
+	found.assign(node.find_children("*", "Label", true, false))
+	return found
+
+
+## Those of [method _labels_in] on show with something to read.
+static func _shown_labels(node: Node) -> Array[Label]:
+	return _labels_in(node).filter(
+		func(label: Label) -> bool:
+			return label.is_visible_in_tree() and not label.text.strip_edges().is_empty()
+	)
 
 
 func _delete_saved_files() -> void:

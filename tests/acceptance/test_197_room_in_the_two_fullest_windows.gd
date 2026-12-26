@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/197-room-in-the-two-fullest-windows/spec.md, one per requirement:
 ## the hero window's choice of tab and the Tally's of measure and span are each a [UiChoice], the
 ## words each shows come from a class of their own, and nothing either window shows changes.

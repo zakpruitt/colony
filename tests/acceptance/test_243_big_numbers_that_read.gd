@@ -104,8 +104,7 @@ func test_r1_xp_in_thousands() -> void:
 
 ## The XP caption of [param shown]'s header.
 static func _caption_of(shown: HeroWindow) -> Label:
-	var found: Array[Label] = []
-	_collect_labels(shown, found)
+	var found: Array[Label] = _labels_in(shown)
 	for label: Label in found:
 		if label.name == &"XpCaption":
 			return label

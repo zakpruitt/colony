@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Spec 091: on a winding stage everything that stands in the world stands in its own room, and
 ## the heroes, the camera, the target arrow and the crossing follow the course.
 

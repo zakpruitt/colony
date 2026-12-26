@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Spec 372: the Journal is one width whatever its lines say, a long sentence going on to further
 ## lines of its row, and a window closed while its title bar is held stays where it was dragged.
 

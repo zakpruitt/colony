@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Spec 155: a wind-up's glow and a hit's flash keep a Deepglow figure dark, as a status's tint
 ## does (spec 152). The glow is the figure's own colour, its lit pixels take the glow and the
 ## flash as ever, and its dark ones keep their brightness under the glow and grey under the flash.

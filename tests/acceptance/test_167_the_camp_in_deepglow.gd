@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Spec 167: the camp in Deepglow: a dark tent behind the fire with a gold pennant, an ember fire
 ## throwing sparks, and the puffs of setting up and packing in Deepglow colours.
 

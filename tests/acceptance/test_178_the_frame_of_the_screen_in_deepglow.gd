@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_062_test_base.gd"
+extends FrameNewsFixture
 ## Spec 178, the frame of the screen in Deepglow: a hero's frame in its class's colour, gold for
 ## what you gain or can act on, and every state said in words, brightness and blinking.
 

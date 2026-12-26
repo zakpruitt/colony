@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/065-camp-upgrades-you-can-see/spec.md, one per requirement.
 ##
 ## Each test runs the main scene with its processing off and the UI layer laid out for a chosen
@@ -729,8 +729,7 @@ func test_r10_fits_both_rooms() -> void:
 					)
 				for i: int in 0 if card.is_short() else card.pips.count():
 					assert_true(box.encloses(card.pips.pip_rect(i)), "%s: pips fit" % what)
-				var labels: Array[Label] = []
-				_labels(card, labels)
+				var labels: Array[Label] = _shown_labels(card)
 				labels = labels.filter(
 					func(label: Label) -> bool: return label.is_visible_in_tree()
 				)

@@ -1,4 +1,4 @@
-extends "res://tests/support/dark_stage_fixture.gd"
+extends DarkStageFixture
 ## Acceptance tests for specs/142-caves-in-their-areas-colours/spec.md, one per requirement:
 ## each area's earth, floor and back wall drawn in its own cave colours, and its lamps in its
 ## own light.

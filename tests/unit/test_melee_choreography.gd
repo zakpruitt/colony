@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Compare the shapes themselves, without sparks, shared status marks or the hit flash.
 
 var _enemy: int

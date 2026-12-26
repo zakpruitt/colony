@@ -1,4 +1,4 @@
-extends "res://tests/support/cave_fixture.gd"
+extends CaveFixture
 ## Acceptance tests for specs/166-the-caves-things-in-deepglow/spec.md, one per requirement with
 ## a test: the ambience sheets redrawn as Deepglow sheets, shown in each area's colours, and
 ## every light and mote of the caves coloured from Deepglow. The sheets are read as text, so a

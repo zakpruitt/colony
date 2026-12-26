@@ -143,8 +143,7 @@ func test_r2_the_knack_is_its_star() -> void:
 	var shop: ShopWindow = main.hud.shop
 	var panel: TripPanel = shop.heroes.trip_panel
 	await _press_send(main, 3)
-	var labels: Array[Label] = []
-	_labels(panel, labels)
+	var labels: Array[Label] = _shown_labels(panel)
 	assert_gt(labels.size(), 0, "setup: the panel's words")
 	for label: Label in labels:
 		assert_false(label.text.contains("knack"), "no line of it: %s" % label.text)
@@ -211,8 +210,7 @@ func test_r4_no_loose_times_under_the_fire() -> void:
 	await _play_still(main)
 	var time := RegEx.create_from_string("\\d+ (h|min|s)\\b|\\d:\\d")
 	assert_not_null(time.search(LEFT_WORDS), "setup: it finds a time")
-	var labels: Array[Label] = []
-	_labels(scene, labels)
+	var labels: Array[Label] = _shown_labels(scene)
 	assert_gt(labels.size(), 0, "setup: the scene's words")
 	for label: Label in labels:
 		assert_null(time.search(label.text), "no time in the scene: %s" % label.text)

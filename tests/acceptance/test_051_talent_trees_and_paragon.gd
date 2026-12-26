@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/051-talent-trees-and-paragon/spec.md, one per requirement, on the
 ## starters' four abilities and their augments since spec 139 ([AbilityTree]: a point a level to
 ## level 24, paragon after). R11 (talents worth having) is test_139's R4. Spec 029's tests of gold

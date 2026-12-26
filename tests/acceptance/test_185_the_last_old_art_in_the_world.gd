@@ -1,4 +1,4 @@
-extends "res://tests/unit/abilities_on_screen_test_base.gd"
+extends AbilityScreenFixture
 ## Spec 185: the last old art in the world. The ladder, the surface, the XP mote and the spark are
 ## Deepglow sheets; a stun's stars are `bone` with a `white` centre; and mending motes rise in the
 ## colour of whoever put the mending on. (That every sheet is a Deepglow one is the art tool's.)

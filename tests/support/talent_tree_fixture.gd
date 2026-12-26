@@ -1,6 +1,7 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
-## What the acceptance tests of the talent tab (specs 064 and 109, now on the starters' four
-## abilities) share: their constants and helpers, on top of hero_windows_test_base.gd's.
+class_name TalentTreeFixture
+extends HeroWindowFixture
+## A test of the talents tab of a hero's window: tips and banners let rest, a node learned as a
+## player learns it, the paragon medallions; and fighters of the test's own, [AbilityKitFixture]'s.
 
 const SEED_TICKS: int = 5
 ## Ticks the simulation runs on before the world hears of it: what it reported is long past.
@@ -8,15 +9,14 @@ const STALE_TICKS: int = 400
 ## A level with every talent point of a class of four abilities earned and three paragon points.
 const PARAGON_LEVEL: int = 27
 
-## The fighters and battles of spec 050's tests, built by its kit.
-const Kit = preload("res://tests/unit/ability_kit_test_base.gd")
 
-var _kit: Kit
+## Whose fighters and battles a test here uses.
+var _kit: AbilityKitFixture
 
 
 func before_each() -> void:
 	super()
-	_kit = Kit.new()
+	_kit = AbilityKitFixture.new()
 
 
 func after_each() -> void:

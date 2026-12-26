@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/059-shop-map-and-tally-windows/spec.md, one per requirement.
 ##
 ## Each test runs the main scene with its processing off, the UI layer laid out for a chosen room,
@@ -555,8 +555,7 @@ func _stand_fitted(main: Main, room: Vector2i, ids: Array) -> void:
 		assert_true(
 			shown.size.x >= needed.x and shown.size.y >= needed.y, "%s fits its content" % id
 		)
-		var labels: Array[Label] = []
-		_labels(shown.content, labels)
+		var labels: Array[Label] = _shown_labels(shown.content)
 		for label: Label in labels:
 			var at: Rect2 = label.get_global_rect()
 			var where: String = "%s, %s: '%s' %s" % [room, id, label.text, at]

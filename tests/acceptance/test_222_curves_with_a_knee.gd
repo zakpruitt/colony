@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/222-curves-with-a-knee/spec.md, one per requirement (R7 is
 ## in tools/tests/runs/test_sim_hours.py).
 

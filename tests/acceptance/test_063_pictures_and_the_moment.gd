@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_062_test_base.gd"
+extends FrameNewsFixture
 ## Spec 063: a picture for everything a player can gain, the slot that shows one, the tooltip card,
 ## the burst and the banner that mark a gain, their sounds and the sheet that shows them all. The
 ## slot, card and banner are driven by real mouse events pushed into the viewport; R6 by real

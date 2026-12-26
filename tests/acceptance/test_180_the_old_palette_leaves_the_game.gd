@@ -1,4 +1,4 @@
-extends "res://tests/unit/abilities_on_screen_test_base.gd"
+extends AbilityScreenFixture
 ## Acceptance tests for specs/180-the-old-palette-leaves-the-game/spec.md, one per requirement
 ## R2 to R7 (R8 is tools/tests/test_rules.py).
 ##

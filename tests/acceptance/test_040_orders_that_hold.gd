@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/040-orders-that-hold/spec.md, one per requirement. R4 lives in
 ## test_035_party_orders.gd (test_r8_status_and_journal) and R6 is the recorded-hash tests.
 

@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Spec 343: a frame laid out again asks for the ticker's kept width, and what the frame knows of
 ## the area the events are in follows one lookup.
 

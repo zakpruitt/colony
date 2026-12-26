@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/251-the-living-camp/spec.md, one per requirement.
 ##
 ## Each runs the main scene with its processing off, laid out for a chosen room, recruits the
@@ -221,8 +221,7 @@ func test_r2_the_big_window() -> void:
 
 ## No label of [param window] cut, outside it, or over another.
 func _check_words(window: UiWindow, what: String) -> void:
-	var labels: Array[Label] = []
-	_labels(window.content, labels)
+	var labels: Array[Label] = _shown_labels(window.content)
 	var inside: Rect2 = window.get_global_rect()
 	for label: Label in labels:
 		var at: Rect2 = label.get_global_rect()

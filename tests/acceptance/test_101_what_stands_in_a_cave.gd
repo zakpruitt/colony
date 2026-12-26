@@ -1,4 +1,4 @@
-extends "res://tests/support/cave_fixture.gd"
+extends CaveFixture
 ## Spec 101: the rooms of a winding, zoned stage are dressed from one table, each area with
 ## things of its own: stalagmites on the floors, stalactites gathered under the dips, columns
 ## where floor and ceiling come close, roots, urns, pillars and alcoves. Nothing stands in the

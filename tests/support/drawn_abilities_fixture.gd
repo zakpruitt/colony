@@ -1,5 +1,5 @@
 class_name DrawnAbilitiesFixture
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## A test of what a class's drawer ([ClassDrawer]) shows of its four abilities: a World with its
 ## CombatEffects (no HUD) on a seeded simulation, a hero of the class ([method _of_class], called
 ## in before_all) in a real fight of five monsters that cannot fall and barely hurt, every other

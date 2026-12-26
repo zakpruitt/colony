@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Spec 090: the zoned view, the ambience and the camera's limits draw a winding stage whole (its
 ## rooms on their floors, its ladders, a doorway where the party arrives and where it leaves,
 ## light and dark to its full height). Its R7, a preview scene that played a winding game, went

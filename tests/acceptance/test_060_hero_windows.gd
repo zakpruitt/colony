@@ -1,9 +1,9 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Acceptance tests for specs/060-hero-windows/spec.md, one per requirement.
 ##
 ## Each test runs the main scene with its processing off, the UI layer laid out for a chosen room,
 ## and drives the hero windows with real clicks and keys pushed into the viewport (the helpers are
-## in hero_windows_test_base.gd and MainFixture); the simulation is stepped after each
+## [HeroWindowFixture]'s); the simulation is stepped after each
 ## command and checked.
 
 ## UI pixels a window is made shorter than its tallest tab, to see the tab scroll.
@@ -92,7 +92,7 @@ func test_r2_the_header() -> void:
 	assert_eq(shown.readout.line(&"class"), "Knight", "the class")
 	assert_eq(shown.class_label.get_theme_font(&"font"), UiText.font(true), "in bold")
 	set_level_keeping_health(knight, 10)
-	knight.set_talents(_walked(&"knight", 1, 1))
+	knight.set_talents(_first_nodes(&"knight", 1))
 	main.hud.advance(STEP)
 	assert_eq(shown.readout.line(&"class"), "Knight", "the class alone, whatever it holds")
 	assert_eq(shown.readout.line(&"role"), "Tank", "the role")
@@ -206,7 +206,7 @@ func test_r3_keys_reach_only_the_front_window() -> void:
 	sim.party.gold = RICH
 	var knight: Hero = _hero(main, &"knight")
 	set_level_keeping_health(knight, 36)
-	knight.set_talents(_walked(&"knight", 0, 4))
+	knight.set_talents(_first_nodes(&"knight", 4))
 	main.hud.advance(STEP)
 	_press(main, KEY_U)
 	_frame(main)
@@ -407,7 +407,7 @@ func test_r5_a_question_seen_without_scrolling() -> void:
 	# Paragon points: their medallions under the columns. The window is as tall as they need
 	# where the room holds it (spec 211), so a window shorter than that is made here to scroll.
 	set_level_keeping_health(mage, AbilityTree.last_paying_level() + 3)
-	mage.set_talents(_walked(&"mage", 0, 3))
+	mage.set_talents(_first_nodes(&"mage", 3))
 	var shown: HeroWindow = _open(main, mage, HeroWindow.Page.TALENTS)
 	main.hud.advance(STEP)
 	shown.set_body_height(shown.body_height() - SHORT_BY)
@@ -648,7 +648,7 @@ func test_r10_fits() -> void:
 			var hero: Hero = _hero(main, class_id)
 			for path: int in 3:  # each later ability held alone
 				set_level_keeping_health(hero, 33)
-				hero.set_talents(_walked(class_id, path, path + 1).slice(path))
+				hero.set_talents(_first_nodes(class_id, path + 1).slice(path))
 				var shown: HeroWindow = null
 				var one_size := Vector2.ZERO
 				for page: HeroWindow.Page in [HeroWindow.Page.HERO, HeroWindow.Page.TALENTS]:

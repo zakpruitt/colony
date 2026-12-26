@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/079-effect-nodes-and-room-in-big-files/spec.md, one per requirement.
 ##
 ## R1 (normal play looks and sounds the same) is the rest of the suite passing, R4's numbers

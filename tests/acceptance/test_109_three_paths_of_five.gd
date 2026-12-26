@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/talent_tree_test_base.gd"
+extends TalentTreeFixture
 ## Acceptance tests for specs/109-skill-paths-three-paths-of-five/spec.md, the checks of it that
 ## are not about paths, now on the starters' four abilities (spec 139): taking a node, the fight
 ## order and the order of use, a fresh start, saves, the data check and talents worth having.

@@ -1,5 +1,5 @@
 class_name SidePathFixture
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## A test of a winding stage's side paths: finding one, standing a party before it, and the
 ## checks of how one lies in its level.
 

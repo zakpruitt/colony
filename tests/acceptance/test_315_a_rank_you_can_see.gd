@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 315, a rank you can see: pips under each slot of the Skills row, the practice on the held
 ## skill's card, what is next in a slot's tip, and words over the hero who reached a rank.
 

@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/267-tales-told/spec.md, one per requirement.
 ##
 ## Each runs the main scene with its processing off, puts heroes on the bench at level 50, sets
@@ -119,8 +119,7 @@ func test_r1_the_knack() -> void:
 	var line: String = "The Ranger has a knack for Mossy Hollow: a quarter more."
 	assert_eq(shop.tip.text_for(mossy), line, "the knack")
 	assert_eq(shop.tip.text_for(clay), "", "none on the other")
-	var shown: Array[Label] = []
-	_labels(panel, shown)
+	var shown: Array[Label] = _shown_labels(panel)
 	var told: int = 0
 	for label: Label in shown:
 		told += 1 if label.text.contains("knack") else 0

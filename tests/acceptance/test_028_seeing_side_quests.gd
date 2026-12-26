@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/028-seeing-side-quests/spec.md, one per requirement.
 ##
 ## Most tests find a seed whose labyrinth has the quest wanted on its first visit, put the

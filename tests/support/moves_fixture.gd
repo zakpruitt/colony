@@ -1,13 +1,9 @@
-extends "res://tests/unit/abilities_on_screen_test_base.gd"
-## Spec 057's helpers for its acceptance tests (tests/acceptance/test_057_lively_moves.gd), on top
-## of spec 056's rig: reading a move from a sprite's Rig node and its drawn pixels, an ordinary
-## swing, a hop, and fights with every class's full tree.
+class_name MovesFixture
+extends AbilityScreenFixture
+## A test of how a figure moves: a move read from a sprite's rig and its drawn pixels, an ordinary
+## swing, a hop, and fights in which every hero holds its class's full tree.
 
 var _part_pixels: Dictionary[String, Array] = {}
-
-
-func _rig(sprite: CharacterSprite) -> Node2D:
-	return sprite.get_node("Mirror/Rig") as Node2D
 
 
 func _hero_sprite(class_id: StringName) -> CharacterSprite:
@@ -21,7 +17,7 @@ func _hero_sprite(class_id: StringName) -> CharacterSprite:
 ## The biggest turn of any part of [param sprite] from its rest, in radians.
 func _part_turn(sprite: CharacterSprite) -> float:
 	var most: float = 0.0
-	for node: Node in _rig(sprite).get_children():
+	for node: Node in rig_of(sprite).get_children():
 		most = maxf(most, absf((node as Node2D).rotation))
 	return most
 
@@ -95,7 +91,7 @@ func _swing(sprite: CharacterSprite, ranged: bool) -> Vector2:
 	var span := Vector2.ZERO
 	for i: int in 60:
 		sprite.advance(STEP)
-		var x: float = _rig(sprite).position.x
+		var x: float = rig_of(sprite).position.x
 		span = Vector2(minf(span.x, x), maxf(span.y, x))
 	return span
 
@@ -108,14 +104,6 @@ func _hop(id: int) -> float:
 		_frame()
 		rise = maxf(rise, -sprite.moves.shift.y)
 	return rise
-
-
-## Every hero of [param simulation] at [constant TREE_LEVEL] holding every node of its class.
-func _full_trees_of(simulation: Simulation) -> void:
-	for hero: Hero in simulation.party.heroes:
-		hero.gain_xp(Hero.xp_for_level(TREE_LEVEL) - hero.xp)
-		hero.set_talents(AbilityTree.nodes(hero.def()))
-		hero.health = hero.max_health()
 
 
 ## Steps [param simulation] (with a frame after each tick if [param watched]) to the end of its

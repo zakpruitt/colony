@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_062_test_base.gd"
+extends FrameNewsFixture
 ## Acceptance tests for specs/206-the-frames-left-side/spec.md: the place plate with the
 ## countdown as its foot, and the goals as rows on one plate, in both rooms.
 

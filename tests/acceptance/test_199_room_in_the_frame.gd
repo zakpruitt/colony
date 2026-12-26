@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/199-room-in-the-frame/spec.md, one per requirement (R4 is in
 ## tools/tests/, R5 in the pull request's perf tables, R6 is read): what a hero's frame shows and
 ## the stage list's scrolling and places are classes of their own, and nothing either shows

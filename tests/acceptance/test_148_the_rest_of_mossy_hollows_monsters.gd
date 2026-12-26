@@ -1,4 +1,4 @@
-extends "res://tests/support/scripted_monster_fixture.gd"
+extends ScriptedMonsterFixture
 ## Spec 148: the spider, the goblin and the Slime King brought in as the world sheet draws them,
 ## each moved by a script of its own. Headless Godot draws nothing, so these read the poses, the
 ## textures and what a script records it drew.

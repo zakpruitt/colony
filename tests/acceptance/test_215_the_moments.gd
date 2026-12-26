@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_061_test_base.gd"
+extends FrameFixture
 ## Acceptance tests for specs/215-the-moments/spec.md, one per requirement.
 ##
 ## A burst is read from what the moment paints: its strokes, recorded while [UiBar] records, with

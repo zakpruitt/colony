@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/205-words-that-find-room/spec.md, one per requirement.
 ##
 ## Each builds a World on a seeded simulation and the CombatEffects on it, both with their

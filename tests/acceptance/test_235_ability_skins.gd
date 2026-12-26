@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 235, ability skins: one ability of a hero drawn in a tone of its own, everything that
 ## ability's look paints and nothing else of the hero; kept, not looked up; listed on the Looks
 ## page, whose list scrolls.

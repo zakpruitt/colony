@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/talent_tree_test_base.gd"
+extends TalentTreeFixture
 ## Spec 220, talents that scroll: more room between a tree's ranks, a page that scrolls where the
 ## window is shorter, the paragon medallions a centred band at the page's foot, ten paragon points
 ## with Shift, and a double click that learns.

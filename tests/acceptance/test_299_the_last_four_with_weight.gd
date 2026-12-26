@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Spec 299: the moment of impact of Red Thread, Shadowstep, Orbit Darts and Bassline.
 ##
 ## One hero uses one ability against monsters that stand still and cannot die, the drawers

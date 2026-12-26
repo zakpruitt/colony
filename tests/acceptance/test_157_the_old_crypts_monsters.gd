@@ -1,4 +1,4 @@
-extends "res://tests/support/scripted_monster_fixture.gd"
+extends ScriptedMonsterFixture
 ## Spec 157: the skeleton, the ghoul, the wraith and the Bone Lord brought in as the world sheet
 ## draws them, each moved by a script of its own; after them every monster has one. Headless Godot
 ## draws nothing, so these read the poses, the bits and what a script records it drew.

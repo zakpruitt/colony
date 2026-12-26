@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/351-the-expedition-keeps-its-promises/spec.md, by requirement.
 
 const CHEST: StringName = &"locked_chest"

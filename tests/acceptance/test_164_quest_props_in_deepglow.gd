@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/164-quest-props-in-deepglow/spec.md, one per requirement: the five
 ## quest props and their dressing redrawn as Deepglow sheets, shown in the light of their area.
 ## Most read the `.px` sources as text, so a colour is checked by its name.

@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/108-quest-callout/spec.md, one per requirement.
 ##
 ## Most find a flat stage whose room holds the quest wanted on its first visit, stand the party a

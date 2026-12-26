@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 179, the windows in Deepglow: a hero's things in its class's colour, gold for what you
 ## can take or afford, what you lack dim and underlined with dashes, a rank as pips of light.
 

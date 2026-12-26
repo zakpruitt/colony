@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/314-a-quest-found/spec.md, one per requirement.
 ##
 ## Most put a flat party a step outside a room holding the quest wanted and play the world, its

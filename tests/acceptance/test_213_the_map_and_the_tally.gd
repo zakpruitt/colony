@@ -381,8 +381,7 @@ func test_r4_choices_without_the_hint() -> void:
 	)
 	assert_eq(at_comma, "2 ghouls...", "no comma before the dots")
 	# The hint is in no label, and lives in the tabs' tooltips.
-	var labels: Array[Label] = []
-	_collect_labels(tally, labels)
+	var labels: Array[Label] = _labels_in(tally)
 	for label: Label in labels:
 		assert_false(label.text.contains("Q E"), "no label holds the hint: '%s'" % label.text)
 	var keys: String = "%s change tab." % KeyBook.label(&"tabs")
@@ -530,8 +529,7 @@ func test_r6_both_rooms() -> void:
 			var seen: Rect2 = whole
 			if scrolling:
 				seen = (scrolls[0] as Control).get_global_rect()
-			var labels: Array[Label] = []
-			_labels(window.content, labels)
+			var labels: Array[Label] = _shown_labels(window.content)
 			for label: Label in labels:
 				if label.text.is_empty():
 					continue

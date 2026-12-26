@@ -1,4 +1,4 @@
-extends "res://tests/support/scripted_monster_fixture.gd"
+extends ScriptedMonsterFixture
 ## Spec 380, R1: what every monster holds, whatever its own script does: its sheet, the light it
 ## draws in, and how it is hit, cancelled, stalled, unseen and dead (R1, R2 and R7 of specs 144,
 ## 148, 150, 154 and 157). A monster added to [code]data/monsters/[/code] is held to all of it with

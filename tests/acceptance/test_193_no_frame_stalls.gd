@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/193-no-frame-stalls-on-a-fight/spec.md.
 ##
 ## R1 found two things. A fight's first frame measured how far each fighter's pixels reach

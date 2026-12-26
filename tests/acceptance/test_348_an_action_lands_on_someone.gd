@@ -1,4 +1,4 @@
-extends "res://tests/unit/ability_kit_test_base.gd"
+extends AbilityKitFixture
 ## Spec 348: Shared Wall leaves the Knight's own shield its length, and an action that reaches
 ## anywhere is aimed as it starts. One that lands on nobody is spent, as before.
 

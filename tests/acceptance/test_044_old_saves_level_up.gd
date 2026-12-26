@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/044-old-saves-level-up/spec.md, one per requirement.
 
 const SEED: int = 44

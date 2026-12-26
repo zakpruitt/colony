@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/075-a-smaller-hud/spec.md, run on the main scene at both rooms. What
 ## the spec asks of the code's text (the HUD's public methods, a label's colour set one way) is
 ## held by the check's harness step.

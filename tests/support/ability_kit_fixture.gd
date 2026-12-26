@@ -1,8 +1,8 @@
+class_name AbilityKitFixture
 extends ColonyTest
-## The fighters, abilities and event helpers the tests of spec 050 share. It has no tests of
-## its own; the acceptance tests and the unit tests of abilities extend it.
+## A test of abilities in a fight nobody watches: fighters and abilities built by the test, so that
+## no shipped data moves its numbers, a battle of them run to its end, and its events picked out.
 ##
-## The tests build their own fighters and abilities, so no shipped data can move the numbers.
 ## Ability damage and healing carry no roll, so their amounts are exact; ordinary strikes still
 ## roll, so the tests only bound them. Effects and abilities are written with the names of
 ## their enum values ("DAMAGE", "TARGET", "aim": "SELF") to keep them on one line.
@@ -51,7 +51,7 @@ func _monster_def(overrides: Dictionary) -> MonsterDef:
 	var def := MonsterDef.new()
 	def.id = &"test_monster"
 	def.display_name = "Test monster"
-	def.base_level = 1  # min_depth before spec 049
+	def.base_level = 1
 	def.max_health = 100
 	def.damage = 5
 	def.attack_interval = 1.0
@@ -226,10 +226,7 @@ func _use_once(hero: Combatant, ability: AbilityDef, others: Array, foes: Array)
 	return _run(_battle([hero] + others, foes), 2)
 
 
-# --- R9 ------------------------------------------------------------------------
-
-
-## The twelve abilities of R9, by id.
+## Twelve abilities that between them do everything an ability can, by id.
 func _twelve() -> Dictionary:
 	var t: Dictionary = {}
 	var effects: Array = [_fx("DAMAGE", "TARGET", {"multiplier": 1.5})]

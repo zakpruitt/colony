@@ -26,8 +26,7 @@ func _heroes_on(
 
 ## Every word that shows under [param node], a line each.
 func _words_shown_under(node: Control) -> String:
-	var labels: Array[Label] = []
-	_labels(node, labels)
+	var labels: Array[Label] = _shown_labels(node)
 	var lines := PackedStringArray()
 	for label: Label in labels:
 		if label.is_visible_in_tree():

@@ -1,5 +1,5 @@
 class_name PlayFixture
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## A test that watches the world play over a simulation of its own at 60 frames a second, a tick
 ## every [constant FRAMES_PER_TICK] frames (the game's pace): [method _show] makes the world (and,
 ## when asked, the CombatEffects), [method _play_frame] plays a frame and returns the events told

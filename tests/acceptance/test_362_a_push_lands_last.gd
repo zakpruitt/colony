@@ -1,4 +1,4 @@
-extends "res://tests/unit/ability_kit_test_base.gd"
+extends AbilityKitFixture
 ## Acceptance tests for specs/362-a-push-lands-last/spec.md: a push lands after what lands with it,
 ## and a class with an effect that can do nothing is refused.
 

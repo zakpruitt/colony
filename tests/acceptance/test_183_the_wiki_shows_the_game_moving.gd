@@ -20,8 +20,7 @@ func _played(hidden: bool) -> Showcase:
 
 ## The showcase's own labels that are on screen with something to say.
 func _captions_seen(showcase: Showcase) -> Array[String]:
-	var labels: Array[Label] = []
-	_collect_labels(showcase.get_node("Caption"), labels)
+	var labels: Array[Label] = _labels_in(showcase.get_node("Caption"))
 	var said: Array[String] = []
 	for label: Label in labels:
 		if label.is_visible_in_tree() and label.text != "":

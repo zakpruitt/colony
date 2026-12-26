@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/311-quests-of-three-sizes/spec.md, one per requirement.
 ##
 ## A quest of the kind and size wanted is found by its seed: the party is put a step outside its

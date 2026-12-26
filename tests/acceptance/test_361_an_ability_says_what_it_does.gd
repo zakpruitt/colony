@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Acceptance tests for specs/361-an-ability-says-what-it-does/spec.md, one per requirement it can
 ## test (R3, the wiki's numbers, is read against the data).
 

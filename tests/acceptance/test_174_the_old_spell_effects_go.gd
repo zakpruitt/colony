@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/174-the-old-spell-effects-go/spec.md: R1 and R6 (R5, that a drawn
 ## ability has no ring under it, is test_380_every_drawer's for every class; the others have none).
 

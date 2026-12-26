@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## The appearance of a party buff is tied to who received it. Abilities that hit
 ## several fighters together must still fit the drawer's small act budget.
 

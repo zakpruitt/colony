@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Acceptance tests for specs/114-the-heroes-tab-at-camp/spec.md, one per requirement.
 ##
 ## Each test runs the main scene with its processing off and the UI layer laid out for a chosen

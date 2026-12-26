@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/312-skills-that-grow/spec.md, one per requirement.
 ## R6 is in tools/tests/runs/test_sim_hours.py, its kiln in test_sim_works.py there; R8 (the
 ## pages) is the reviewer's.

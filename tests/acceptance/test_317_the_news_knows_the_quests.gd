@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/317-the-news-knows-the-quests/spec.md, one per requirement.
 ##
 ## Quests done and passed are told as events of the test's own, so each size comes when it is

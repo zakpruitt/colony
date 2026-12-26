@@ -1,4 +1,4 @@
-extends "res://tests/unit/ability_kit_test_base.gd"
+extends AbilityKitFixture
 ## Acceptance tests for specs/125-effects-that-come-later/spec.md, one per requirement.
 ## Each builds its own battle: hero 1 (damage 10, no armor anywhere, an ordinary strike that never
 ## finishes) uses one action, ready at once with a one-tick wind-up, on monsters that stand still

@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/367-large-numbers-read/spec.md, one per requirement.
 ##
 ## Each builds a World on a seeded simulation and the views on it, with their _process off, and

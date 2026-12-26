@@ -1,10 +1,7 @@
-extends "res://tests/support/hud_fixture.gd"
-## The fixture both of spec 052's acceptance test files extend: its constants, the HUD built
-## on a seeded simulation, and the helpers they share. It holds no tests itself.
-##
-## The view tests build a World on a seeded simulation with the CombatEffects and the Hud on it,
-## every _process turned off, on a canvas layer above GUT's (as Main has it), and drive them a
-## frame at a time.
+class_name ResourcesFixture
+extends HudFixture
+## A test of what the areas give: the Hud over a seeded simulation, a party sent to the Claypits,
+## and a long watch whose kills and drops are counted.
 
 const SEED: int = 42
 const MOSSY: StringName = &"mossy_hollow"
@@ -19,10 +16,10 @@ const EMBERS: StringName = &"embers"
 const STRONG_LEVEL: int = 25
 ## Where the mouse is when it is over nothing of the HUD's.
 const AWAY: Vector2 = Vector2(320, 200)
-## R10: minutes the Mossy-only party plays, and the most it may then take to hold clay.
+## Minutes a party plays in Mossy Hollow alone, and the most it may then take to hold clay.
 const MOSSY_MINUTES: float = 30.0
 const CLAY_MINUTES: float = 5.0
-## R2: kills of each size rolled for a drop.
+## Kills of each size rolled for a drop.
 const KILLS: int = 200
 
 var _heard: Array[SimEvent] = []
@@ -47,9 +44,8 @@ func _index(id: StringName) -> int:
 	return Content.resource_ids().find(id)
 
 
-## The tooltip shown after resting the mouse on [param control]: the UI layer's for a control in
-## a window (spec 059), the frame of the screen's otherwise (spec 061; spec 062: the note after a
-## defeat too).
+## The tooltip shown after resting the mouse on [param control]: the frame of the screen's for a
+## control of it or of the note after a defeat, the UI layer's for one in a window.
 func _tip(control: Control) -> String:
 	var framed: bool = _hud.screen_frame.is_ancestor_of(control)
 	if framed or _hud.defeat_note.panel.is_ancestor_of(control):
@@ -59,7 +55,7 @@ func _tip(control: Control) -> String:
 		_hud.frame_tip.point_at(UiTip.NOWHERE)
 		_hud.frame_tip.advance(0.0)
 		return shown
-	var card: UiTip.Card = _hud.shop.tip.card_for(control)  # spec 065: a shop card's is a card
+	var card: UiTip.Card = _hud.shop.tip.card_for(control)
 	return card.body if card != null else _hud.shop.tip.text_for(control)
 
 
@@ -77,7 +73,7 @@ func _watch(sim: Simulation, ticks: int) -> Dictionary:
 	var kills: Array = []
 	var drops: Dictionary = {}
 	var events: Array[SimEvent] = []
-	# The tick from which the area's mastery (spec 227) may add to a drop; -1 while it cannot.
+	# The tick from which the area's mastery may add to a drop; -1 while it cannot.
 	var mastered_at: int = -1
 	for i: int in ticks:
 		var fight: Battle = sim.expedition.battle

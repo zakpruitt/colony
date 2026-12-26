@@ -1,4 +1,4 @@
-extends "res://tests/colony_test.gd"
+extends ColonyTest
 ## Acceptance tests for specs/189-room-in-the-simulation/spec.md (R6 is shown by the caps' test
 ## in tools/tests/, R7 by the timings in the pull request, R8 is read).
 

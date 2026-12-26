@@ -1,6 +1,7 @@
-extends "res://tests/support/main_fixture.gd"
-## What the acceptance tests of spec 060 (the hero windows) share: their constants and helpers, on
-## top of MainFixture's. Kept apart so the tests' own file stays under gdlint's length.
+class_name HeroWindowFixture
+extends MainFixture
+## A test of a hero's window: a party of the test's own in the main scene, a window opened as a
+## player opens it, and whether what it shows fits and stands clear of the rest.
 
 const RICH: int = 1_000_000
 const CLASSES: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
@@ -33,12 +34,6 @@ static func _on_layer(control: Control, rect: Rect2) -> Rect2:
 
 func _hero(main: Main, class_id: StringName) -> Hero:
 	return hero_of(main.simulation.party, class_id)
-
-
-## The first [param steps] nodes of [param class_id], as [method AbilityTree.nodes] lists them (each
-## can be taken once those before it are); [param _path] is not read.
-func _walked(class_id: StringName, _path: int, steps: int) -> Array[StringName]:
-	return AbilityTree.nodes(Content.hero_class(class_id)).slice(0, steps)
 
 
 func _frame_of(main: Main, hero: Hero) -> HeroFrameView:
@@ -88,18 +83,6 @@ func _text_rect(label: Label) -> Rect2:
 		widest = maxi(widest, UiText.width(line, bold) - UiText.SPACING)
 	var at: Vector2 = label.get_global_rect().position
 	return Rect2(at, Vector2(widest, lines.size() * UiText.LINE_HEIGHT))
-
-
-## Every label of [param node]'s branch that shows text.
-func _shown_labels(node: Node) -> Array[Label]:
-	var all: Array[Control] = []
-	_controls(node, all)
-	var labels: Array[Label] = []
-	for control: Control in all:
-		var label: Label = control as Label
-		if label != null and label.is_visible_in_tree() and not label.text.strip_edges().is_empty():
-			labels.append(label)
-	return labels
 
 
 ## Checks that every text shown on [param shown]'s open tab and header is inside the window and the

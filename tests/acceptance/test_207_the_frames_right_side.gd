@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/frame_062_test_base.gd"
+extends FrameNewsFixture
 ## Acceptance tests for specs/207-the-frames-right-side/spec.md: a one-line purse whose counts
 ## roll, and a stage list that is a spine with ticks, in both rooms.
 

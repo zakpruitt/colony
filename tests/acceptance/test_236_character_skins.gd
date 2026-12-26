@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 236: a skin is a class's figure drawn anew on the class's rig, worn wherever the hero is
 ## drawn or measured, asked of one place (HeroLooks.sheet_of), listed first on the Looks page, and
 ## costing nothing on a still frame.

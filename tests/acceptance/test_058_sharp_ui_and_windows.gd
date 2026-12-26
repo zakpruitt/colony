@@ -1,4 +1,4 @@
-extends "res://tests/support/main_fixture.gd"
+extends MainFixture
 ## Acceptance tests for specs/058-sharp-ui-and-windows/spec.md, one per requirement (more for R5
 ## to R8, beside the old HUD, are in test_058_windows_beside_the_old_hud.gd).
 ##

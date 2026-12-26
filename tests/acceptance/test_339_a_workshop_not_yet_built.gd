@@ -42,8 +42,7 @@ static func _seen_parts(node: Node) -> Array:
 
 ## The words of every label seen in [param panel].
 func _words_seen(panel: WorkshopPanel) -> Array[String]:
-	var labels: Array[Label] = []
-	_labels(panel, labels)
+	var labels: Array[Label] = _shown_labels(panel)
 	var words: Array[String] = []
 	for label: Label in labels:
 		words.append(label.text)

@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/201-loose-ends-of-the-room-round/spec.md, one per requirement (R1's
 ## rule is tried in tools/tests/, R5 is the rest of the suite): a fight ended by hand, a chamber
 ## looked at, an expedition made alone, and the stage list's answers no other test holds.

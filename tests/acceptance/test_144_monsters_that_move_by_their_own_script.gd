@@ -1,4 +1,4 @@
-extends "res://tests/support/scripted_monster_fixture.gd"
+extends ScriptedMonsterFixture
 ## Spec 144: a monster moved by a script of its own, and the first two, the slime and the cave bat,
 ## brought in as the world sheet draws them. Headless Godot draws nothing, so these read the poses,
 ## the textures each part is drawn with and what a script records it drew.

@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/081-shared-test-fixtures/spec.md R2 and R3: each shared fixture does
 ## what the copies it replaced did.
 

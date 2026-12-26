@@ -1,5 +1,5 @@
 class_name DarkStageFixture
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## A test of a winding stage's rooms as the party finds them: a party arrived on a stage, the
 ## world shown over it with its ambience moved on each frame, and walks hurried from room to
 ## room.

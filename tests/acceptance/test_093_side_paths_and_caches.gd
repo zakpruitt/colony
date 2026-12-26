@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Spec 093: side paths off a winding stage's main route, each closed by a gate one microskill
 ## opens and ending in a cache room; the party takes every one it can open.
 

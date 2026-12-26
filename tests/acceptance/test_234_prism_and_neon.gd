@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/hero_windows_test_base.gd"
+extends HeroWindowFixture
 ## Spec 234: two effects any hero can wear over its colourway and under its hat, Prism (its
 ## colours turning through the wheel) and Neon (a harder, brighter line that flickers like a
 ## sign), done in the shaders the figure already has; and a hat counted over a head.

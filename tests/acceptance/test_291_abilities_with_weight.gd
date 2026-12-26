@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Spec 291: what a cast, a blow and the weakest ability of each class show.
 ##
 ## One hero uses one ability against five monsters that stand still and cannot die; what its

@@ -176,8 +176,7 @@ func test_r3_a_recipe_short_says_so_as_a_price_does() -> void:
 
 ## The words seen in [param row], left to right.
 func _words_in(row: Control) -> Array[String]:
-	var labels: Array[Label] = []
-	_labels(row, labels)
+	var labels: Array[Label] = _shown_labels(row)
 	var words: Array[String] = []
 	for label: Label in labels:
 		words.append(label.text)
@@ -203,8 +202,7 @@ func test_r4_a_workshop_not_yet_built_says_what_its_product_is_for() -> void:
 			if row == null:
 				continue
 			assert_true(row.is_visible_in_tree(), what + ": it shows")
-			var labels: Array[Label] = []
-			_labels(row, labels)
+			var labels: Array[Label] = _shown_labels(row)
 			assert_eq(labels.size(), 2, what + ": its name and what it says")
 			_says(labels[0], "For", UiColours.FAINT, what)
 			assert_eq(labels[1].text, said[id], what)

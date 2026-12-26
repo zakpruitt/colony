@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/096-the-order-to-press-on/spec.md, one per requirement: the third
 ## party order, Side paths, at Explore or Press on.
 ##

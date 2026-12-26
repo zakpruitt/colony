@@ -1,7 +1,8 @@
-extends "res://tests/support/main_fixture.gd"
-## What the acceptance tests of spec 061 (the frame of the screen on the sharp layer) share: their
-## constants and helpers, on top of MainFixture's. Kept apart so the tests' own file stays
-## under gdlint's length.
+class_name FrameFixture
+extends MainFixture
+## A test of the frame of the screen (the place panel, the purse, the boss bar, the heroes'
+## frames): the main scene with the effects of combat moved on with the HUD, a guardian's fight in
+## it, what a piece paints, and what is drawn over what.
 
 const STRONG_LEVEL: int = 30
 const ROOMS: Array[Vector2i] = [Vector2i(960, 540), Vector2i(1280, 720)]
@@ -146,18 +147,6 @@ func _ink(label: Label) -> Rect2:
 	var width: float = (UiText.width(label.text, bold) - UiText.SPACING) * scale
 	var at: Vector2 = label.get_global_rect().position
 	return Rect2(at, Vector2(width, UiText.LINE_HEIGHT * scale))
-
-
-## Every label of [param node]'s branch that shows text.
-func _shown_labels(node: Node) -> Array[Label]:
-	var all: Array[Control] = []
-	_controls(node, all)
-	var labels: Array[Label] = []
-	for control: Control in all:
-		var label: Label = control as Label
-		if label != null and label.is_visible_in_tree() and not label.text.strip_edges().is_empty():
-			labels.append(label)
-	return labels
 
 
 ## Rests the real mouse on [param control] (on the UI layer) until its tip shows, and returns the

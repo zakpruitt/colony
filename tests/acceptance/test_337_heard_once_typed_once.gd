@@ -1,4 +1,4 @@
-extends "res://tests/acceptance/talent_tree_test_base.gd"
+extends TalentTreeFixture
 ## Spec 337, heard once, typed once: a paragon point's flash is started by the hero windows alone,
 ## and the share of health the Orders panel names is the simulation's own.
 

@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/038-rough-edges-on-screen/spec.md, one per requirement.
 ##
 ## Each test builds a World with CombatEffects on a seeded simulation, their clocks turned off,

@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Spec 104: a quest takes 9.3 to 13.3 seconds, every living hero with its microskill works on it,
 ## the lowest id leading, and each helper shortens the work.
 

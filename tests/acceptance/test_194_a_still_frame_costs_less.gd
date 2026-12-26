@@ -1,4 +1,4 @@
-extends "res://tests/support/dark_stage_fixture.gd"
+extends DarkStageFixture
 ## Acceptance tests for specs/194-a-still-frame-costs-less/spec.md. Its bars on the `perf` tables
 ## (R1 to R4, R7) are measured, not tested; what is tested is that each piece works on a change
 ## and still shows the change in the frame it is heard.

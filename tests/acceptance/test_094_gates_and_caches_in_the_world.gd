@@ -1,4 +1,4 @@
-extends "res://tests/support/side_path_fixture.gd"
+extends SidePathFixture
 ## Acceptance tests for specs/094-gates-and-caches-in-the-world/spec.md, one per requirement:
 ## the gates and caches of a winding stage's side paths as the world draws them.
 ##

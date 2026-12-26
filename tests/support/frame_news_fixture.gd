@@ -1,7 +1,8 @@
-extends "res://tests/acceptance/frame_061_test_base.gd"
-## What the acceptance tests of spec 062 (goals, stages and news on the sharp layer) share, on top
-## of frame_061_test_base.gd's: situations, the draw order and a probe for clicks that go through.
-## Kept apart so the tests' own file stays under gdlint's length.
+class_name FrameNewsFixture
+extends FrameFixture
+## A test of the goals, the stages and the news in the frame of the screen: the party put on a
+## stage with goals of its own, a fight or a guardian lost, a game come back to after a while
+## away, and a probe for clicks that go through.
 
 const RICH: int = 1_000_000
 const GOAL_LEVEL: int = 40
@@ -15,8 +16,8 @@ var _away_settings: String = save_path("away", "settings")
 # --- Situations ----------------------------------------------------------------
 
 
-## Raises [param hero] to [param level] with its talent points spent (spec 055), and its paragon
-## points (spec 051) unless [param keep_paragon].
+## Raises [param hero] to [param level] with its talent points spent, and its paragon points
+## unless [param keep_paragon].
 func _level(hero: Hero, level: int, keep_paragon: bool = false) -> void:
 	hero.gain_xp(Hero.xp_for_level(level) - hero.xp)
 	_spend_talents(hero)
@@ -41,11 +42,11 @@ func _situation(main: Main, depth: int, deepest: int, stable: int) -> void:
 	main.hud.advance(Goals.CELEBRATE_SECONDS + 0.1)
 
 
-## Spec 042's situation: [Reach Mossy Hollow 2, Train a hero, Buy an upgrade].
+## Leaves [param main] with three goals: Reach Mossy Hollow 2, Train a hero, Buy an upgrade.
 func _gold_situation(main: Main) -> void:
 	for hero: Hero in main.simulation.party.heroes:
 		_level(hero, GOAL_LEVEL, true)
-	HudFixture.master_skills(main.simulation)  # spec 317: no goal for a next rank
+	HudFixture.master_skills(main.simulation)  # or a skill's next rank is a goal too
 	main.simulation.party.gold = RICH
 	_situation(main, 1, 1, 1)
 

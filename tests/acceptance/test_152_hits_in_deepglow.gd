@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Spec 152: what a hit does in Deepglow. A status keeps a dark figure dark, a hit's sparks and a
 ## heal's sparkles are the striker's colours, a heavy blow does not cover an ability a class's
 ## drawer draws, and a Deepglow monster bursts in its own colours and the area's.

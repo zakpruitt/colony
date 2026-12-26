@@ -1,4 +1,4 @@
-extends "res://tests/support/hud_fixture.gd"
+extends HudFixture
 ## Acceptance tests for specs/039-the-countdown-tells-the-truth/spec.md, one per requirement (R5,
 ## nothing else changes, is test_380_recorded_games's).
 ##

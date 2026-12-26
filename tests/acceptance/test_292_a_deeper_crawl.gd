@@ -1,4 +1,4 @@
-extends "res://tests/support/dark_stage_fixture.gd"
+extends DarkStageFixture
 ## Acceptance tests for specs/292-a-deeper-crawl/spec.md, one per requirement: what lies behind
 ## the caves' walls, the work on them, the light on the rock, each area's air, what answers the
 ## party, what stands in the tunnels and what a step throws up.

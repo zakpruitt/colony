@@ -1,4 +1,4 @@
-extends "res://tests/support/play_fixture.gd"
+extends PlayFixture
 ## Acceptance tests for specs/024-guardian-fights/spec.md, one per requirement.
 ##
 ## Each test builds a World on a seeded simulation, with the CombatEffects, the Hud (and its
