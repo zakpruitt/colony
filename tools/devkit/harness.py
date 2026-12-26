@@ -10,6 +10,7 @@ from . import caps, rules, shell, suite, words
 from .tree import Tree
 
 MONSTER_DATA = "data/monsters/"
+ARCHITECTURE = "docs/architecture.md"
 
 
 def uid_problems(tree: Tree) -> list[str]:
@@ -32,6 +33,28 @@ def monster_problems(tree: Tree) -> list[str]:
         script = f"{rules.MONSTERS}{monster}_moves.gd"
         if not tree.has(script):
             found.append(f"{path}: monster {monster} has no script: write {script}")
+    return found
+
+
+def doc_problems(tree: Tree) -> list[str]:
+    """Each constant of a class of sim/ that ARCHITECTURE names and a reader cannot look up: a
+    private one, or one that is not there."""
+    if not tree.has(ARCHITECTURE):
+        return []
+    constants: dict[str, set[str]] = {}
+    for script in tree.scripts_under("sim/"):
+        text = tree.text(script)
+        named = re.search(r"^class_name\s+(\w+)", text, re.MULTILINE)
+        if named:
+            constants[named[1]] = set(re.findall(r"^const (\w+)", text, re.MULTILINE))
+    found: list[str] = []
+    for number, line in enumerate(tree.text(ARCHITECTURE).splitlines(), 1):
+        for whose, constant in re.findall(r"\b([A-Z]\w*)\.(_?[A-Z][A-Z0-9_]*)\b", line):
+            if whose in constants and (constant[0] == "_" or constant not in constants[whose]):
+                found.append(
+                    f"{ARCHITECTURE}:{number}: names {whose}.{constant}, which is private or not"
+                    " there; name one a reader can look up"
+                )
     return found
 
 
@@ -68,6 +91,7 @@ CHECKS: tuple[Callable[[Tree], list[str]], ...] = (
     monster_problems,
     rules.text_problems,
     home_problems,
+    doc_problems,
     words.comment_problems,
     caps.problems,
 )

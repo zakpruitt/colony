@@ -195,6 +195,29 @@ RULES: dict[str, Rule] = {
         told="connects to the world's sim_event itself; call world.listeners.hear(listener, kinds),"
         " naming the kinds it hears",
     ),
+    # An event heard late, or in a sync that catches up on a stall, starts nothing. The homes clear
+    # what they have running as the world catches up.
+    "a late event": Rule(
+        says=r"\bis_recent\(|\.catching_up\(\)",
+        under=("game/",),
+        homes=(
+            "game/world/world.gd",
+            "game/effects/classes/class_drawer.gd",
+            "game/effects/draught_motes.gd",
+            "game/effects/quest_effects.gd",
+            "game/entities/hero_cloth.gd",
+            "game/entities/hero_life.gd",
+            "game/entities/hero_sparks.gd",
+            "game/entities/monsters/monster_life.gd",
+            "game/ui/frame/milestones.gd",
+            "game/ui/ui_moment.gd",
+            "game/ui/ui_window.gd",
+            "game/ui/windows/shop_window.gd",
+            "game/world/camp_view.gd",
+        ),
+        told="asks for itself whether an event is late; ask World.may_animate(event) to start"
+        " something, and name the script a home of this rule if it clears what is running",
+    ),
     # The game has one pace and no speeds, in its comments too.
     "a game speed": Rule(
         says=r"(?i:(?<![a-z0-9])_?world\.speed\b|\bset_speed\b|\bcycle_speed\b)",
@@ -247,6 +270,21 @@ RULES: dict[str, Rule] = {
         homes=("game/ui/ui_format.gd",),
         told="writes a time's digits by hand; ask UiFormat.duration(seconds, is_countdown) for"
         " minutes and hours, or UiFormat.clock(seconds) for a countdown of seconds",
+    ),
+    # What the party finds to do in a room is a quest, in every word. The home's is the label of a
+    # random fork, which every labyrinth's rooms are drawn from.
+    "a side quest": Rule(
+        says=r"(?i:(?:\b|_)side[ _-]?quest)",
+        under=("game/", "sim/"),
+        homes=("sim/expedition/chamber_rules.gd",),
+        reads=whole_text,
+        told="says side quest; the game calls it a quest",
+    ),
+    # A drawer's lists are made once: a landing builds nothing.
+    "a drawer's list": Rule(
+        says=r"\.resize\(0\)",
+        under=(DRAWERS,),
+        told="empties a list, which gives up its room; keep a count beside it, as LandingBook does",
     ),
     # The setter sets a colour only on a change. The call may be wrapped over two lines.
     "a label's colour": Rule(

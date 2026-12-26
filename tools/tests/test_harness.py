@@ -70,6 +70,24 @@ class Homes(unittest.TestCase):
         self.assertIn(f"{home}: declares no {names[0]},", problems[0])
 
 
+class Docs(unittest.TestCase):
+    def test_a_constant_that_cannot_be_looked_up_is_named(self) -> None:
+        tree = {
+            "sim/a.gd": "class_name Walk\nconst PACE: float = 1.0\nconst _STEP: int = 2\n",
+            "game/b.gd": "class_name Shown\n",
+            harness.ARCHITECTURE: (
+                "`Walk.PACE` tiles, as `Walk.State` and `SimEvent.Kind.HIT` say.\n"
+                "`Walk._STEP` at a time, `Walk.GONE` at the end; `Shown.WIDE` is the view's.\n"
+            ),
+        }
+        problems = harness.doc_problems(Tree(tree))
+        self.assertEqual(len(problems), 2, problems)
+        for problem, named in zip(problems, ("Walk._STEP", "Walk.GONE")):
+            self.assertIn(f"{harness.ARCHITECTURE}:2: names {named},", problem)
+        del tree[harness.ARCHITECTURE]
+        self.assertEqual(harness.doc_problems(Tree(tree)), [], "no document, nothing named")
+
+
 class TheStep(TempRepo):
     def step(self) -> tuple[str, str]:
         """What the step prints on this repository, and its summary."""

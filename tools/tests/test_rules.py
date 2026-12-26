@@ -49,6 +49,17 @@ EXAMPLES: dict[str, Example] = {
         ),
         told="listeners.hear",
     ),
+    "a late event": Example(
+        catches=(
+            "\tif world.is_recent(event) and not _still:",
+            "\tif _world.catching_up():",
+        ),
+        passes=(
+            "\tif world.may_animate(event):",
+            "\tvar catching_up: bool = _behind > 0",
+        ),
+        told="World.may_animate",
+    ),
     "a game speed": Example(
         catches=(
             "\tposition.x += delta * maxi(world.speed, 1)",
@@ -126,6 +137,21 @@ EXAMPLES: dict[str, Example] = {
         ),
         passes=("\treturn UiFormat.duration(seconds, true)", '\treturn "%d: %d" % [a, b]'),
         told="UiFormat.duration",
+    ),
+    "a side quest": Example(
+        catches=(
+            "## The side quest a room holds.",
+            "var _side_quest: StringName = &\"\"",
+            "\tvar props: SideQuestProps = null",
+            '\tlabel.text = "Side-quests done"',
+        ),
+        passes=("## Made beside QuestProps.", "\tvar quests_done: int = 0"),
+        told="calls it a quest",
+    ),
+    "a drawer's list": Example(
+        catches=("\t_told.resize(0)",),
+        passes=("\t_told.resize(ROOM)", "\t_told_count = 0"),
+        told="keep a count",
     ),
     "a label's colour": Example(
         catches=(

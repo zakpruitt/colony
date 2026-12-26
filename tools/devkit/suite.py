@@ -71,14 +71,22 @@ def base_problems(tree: Tree) -> list[str]:
     return found
 
 
+def functions_of(tree: Tree, script: str) -> list[str]:
+    """The names of the functions [script] itself defines."""
+    return re.findall(r"^(?:static\s+)?func\s+(\w+)", tree.text(script), re.MULTILINE)
+
+
 def helper_problems(tree: Tree) -> list[str]:
     """Each helper defined in more than MOST_COPIES test scripts, unless LOCAL_HELPERS lists its
     name with every script that defines it: a script the entry does not name is a copy like any
-    other. GUT's hooks and test_ functions are every script's own."""
+    other. GUT's hooks and test_ functions are every script's own, and one that a script's own base
+    defines is that one, overridden."""
     defined: dict[str, set[str]] = {}
     for script in tree.scripts_under(TESTS):
-        for name in re.findall(r"^(?:static\s+)?func\s+(\w+)", tree.text(script), re.MULTILINE):
-            if name not in HOOKS and not name.startswith("test_"):
+        bases = list(tree.lineage(script))[1:]
+        inherited = {name for base in bases for name in functions_of(tree, base)}
+        for name in functions_of(tree, script):
+            if name not in inherited and name not in HOOKS and not name.startswith("test_"):
                 defined.setdefault(name, set()).add(script)
     allowed: dict[str, dict] = json.loads(tree.text(LOCAL_HELPERS)) if tree.has(LOCAL_HELPERS) else {}
     found: list[str] = []

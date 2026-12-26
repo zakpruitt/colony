@@ -98,6 +98,16 @@ class Helpers(unittest.TestCase):
         hooks = "".join(f"\n\nfunc {hook}() -> void:\n\tpass\n" for hook in suite.HOOKS)
         self.assertEqual(suite.helper_problems(Tree({each: A_TEST + hooks for each in COPIES})), [])
 
+    def test_an_override_of_a_base_s_helper_is_not_a_copy(self) -> None:
+        base = "tests/support/a_fixture.gd"
+        by_path = HELPER.replace("extends ColonyTest", f'extends "res://{base}"')
+        by_name = HELPER.replace("extends ColonyTest", "extends AFixture")
+        texts = {base: "class_name AFixture\n" + HELPER, COPIES[0]: by_path, COPIES[1]: by_name}
+        self.assertEqual(suite.helper_problems(Tree({**texts, COPIES[2]: by_name})), [])
+        problems = suite.helper_problems(Tree({**texts, COPIES[2]: HELPER, "tests/unit/b.gd": HELPER}))
+        self.assertEqual(len(problems), 1, "the base's and two of their own")
+        self.assertNotIn(COPIES[0], problems[0])
+
     def test_a_name_may_be_allowed_in_the_scripts_it_lists(self) -> None:
         listed = list(COPIES)
         self.assertEqual(suite.helper_problems(self.tree(*COPIES, allowed=listed)), [])

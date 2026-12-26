@@ -76,7 +76,6 @@
       "tests/acceptance/test_007_character_sprites.gd",
       "tests/acceptance/test_026_hero_sheet.gd",
       "tests/acceptance/test_034_hero_sheet_tabs.gd",
-      "tests/acceptance/test_055_the_tree_on_the_sheet.gd",
       "tests/acceptance/test_072_content_table.gd",
       "tests/unit/ability_kit_test_base.gd"
     ]

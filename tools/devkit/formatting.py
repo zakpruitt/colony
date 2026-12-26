@@ -33,7 +33,7 @@ def gdtool(tool: str, options: list[str], files: list[str]) -> tuple[int, str]:
     """Run gdformat or gdlint on [files]: from PATH if installed, else through uvx.
 
     The files go in batches run side by side. Every batch is run; return the first exit code that
-    is not 0 (0 if all are) and every batch's output.
+    is not 0 (0 if all are) and the output of each batch that failed, or of every one if none did.
     """
     if shutil.which(tool):
         command = [tool, *options]
@@ -44,13 +44,13 @@ def gdtool(tool: str, options: list[str], files: list[str]) -> tuple[int, str]:
     _run_alone(command)
     parts = batches(command, files, shares.cores())
     works = [functools.partial(shell.run, [*command, *part], BATCH_SECONDS) for part in parts]
-    code, outputs = 0, []
+    code, outputs, complaints = 0, [], []
     for end in shell.at_once(works, shares.cores()):
         if isinstance(end, shell.StepFailed):
             raise end
         code = code or end[0]
-        outputs.append(end[1].strip())
-    return code, "\n".join(filter(None, outputs))
+        (complaints if end[0] else outputs).append(end[1].strip())
+    return code, "\n".join(filter(None, complaints or outputs))
 
 
 def _run_alone(command: list[str]) -> None:
