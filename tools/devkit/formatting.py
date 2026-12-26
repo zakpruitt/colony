@@ -6,6 +6,8 @@ import argparse
 import functools
 import shutil
 import subprocess
+import tempfile
+from pathlib import Path
 
 from . import shares, shell
 
@@ -39,6 +41,7 @@ def gdtool(tool: str, options: list[str], files: list[str]) -> tuple[int, str]:
         command = ["uvx", "--from", GDTOOLKIT, tool, *options]
     else:
         raise shell.StepFailed(f"{tool} not found: `pip install {GDTOOLKIT}` or install uv")
+    _run_alone(command)
     parts = batches(command, files, shares.cores())
     works = [functools.partial(shell.run, [*command, *part], BATCH_SECONDS) for part in parts]
     code, outputs = 0, []
@@ -48,6 +51,18 @@ def gdtool(tool: str, options: list[str], files: list[str]) -> tuple[int, str]:
         code = code or end[0]
         outputs.append(end[1].strip())
     return code, "\n".join(filter(None, outputs))
+
+
+def _run_alone(command: list[str]) -> None:
+    """Run [command] on a script of one line, before the batches.
+
+    gdtoolkit looks for its cache folder and then makes it: on a machine that has none, of several
+    started together all but one fail at that.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        script = Path(folder) / "one_line.gd"
+        script.write_text("extends Node\n", encoding="utf-8")
+        shell.run([*command, str(script)], BATCH_SECONDS)
 
 
 def batches(command: list[str], files: list[str], count: int) -> list[list[str]]:

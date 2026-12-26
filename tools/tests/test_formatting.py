@@ -27,7 +27,11 @@ class Format(TempFolder):
             self.write(script, "extends Node\n")
         self.write("addons/gut/not_ours.gd")
         self.assertGreater(len(" ".join(self.scripts)), WINDOWS_LIMIT)
+        # The commands that were given the project's scripts, and before each tool's the one that
+        # was given a script of its own: with how many ran beside it, how many before it.
         self.commands: list[list[str]] = []
+        self.lone_runs: list[tuple[list[str], int, int]] = []
+        self.under_way = 0
         self.lock = threading.Lock()
         # Each tool's problem scripts, and what it says of each.
         self.minds: dict[str, list[str]] = {"gdformat": [], "gdlint": []}
@@ -40,9 +44,15 @@ class Format(TempFolder):
 
     def run_tool(self, command: list[str], timeout: float) -> tuple[int, str]:
         with self.lock:
-            self.commands.append(command)
+            if any(script in command for script in self.scripts):
+                self.commands.append(command)
+            else:
+                self.lone_runs.append((command, self.under_way, len(self.commands)))
+            self.under_way += 1
         tool = self.tool_of(command)
         found = [script for script in self.minds[tool] if script in command]
+        with self.lock:
+            self.under_way -= 1
         return (1 if found else 0), "".join(f"{tool} minds {script}\n" for script in found)
 
     def tool_of(self, command: list[str]) -> str:
@@ -82,6 +92,14 @@ class Format(TempFolder):
         code, text = command("format")
         self.assertEqual(code, 1)
         self.assertIn(f"gdformat minds {self.scripts[0]}", text)
+
+    def test_one_goes_first_by_itself(self) -> None:
+        formatting.step()
+        self.assertEqual([self.tool_of(run[0]) for run in self.lone_runs], list(self.minds))
+        for tool, (_command, beside, before) in zip(self.minds, self.lone_runs):
+            self.assertEqual(beside, 0, f"{tool}: nothing runs beside it")
+            started = [self.tool_of(each) for each in self.commands[:before]]
+            self.assertNotIn(tool, started, f"{tool}: no batch is started before it")
 
     def test_it_leaves_no_windows_line_ends(self) -> None:
         crlf = self.root / self.scripts[3]
