@@ -12,13 +12,10 @@ extends RefCounted
 ## Every listener, in the order it connected, and the kinds each hears (none: every kind).
 var _listeners: Array[Callable] = []
 var _kinds: Array[PackedInt32Array] = []
-## Per kind, the listeners that hear it, in order. Made anew when a listener comes or goes, never
-## changed in place: an event being told goes on to those it was told to as it began.
+## Per kind, the listeners that hear it, in order; empty once a listener came or went, until the
+## next event. Made anew, never changed in place: an event being told goes on to those it was told
+## to as it began.
 var _by_kind: Array[Array] = []
-
-
-func _init() -> void:
-	_sort()
 
 
 ## Calls [param listener] with every event of [param kinds] from now on, after those connected
@@ -31,7 +28,7 @@ func hear(listener: Callable, kinds: Array[SimEvent.Kind] = []) -> void:
 	for kind: SimEvent.Kind in kinds:
 		heard.append(kind)
 	_kinds.append(heard)
-	_sort()
+	_by_kind = []
 
 
 ## [param listener] hears nothing more.
@@ -41,7 +38,7 @@ func stop(listener: Callable) -> void:
 		return
 	_listeners.remove_at(index)
 	_kinds.remove_at(index)
-	_sort()
+	_by_kind = []
 
 
 ## True while [param listener] listens.
@@ -69,6 +66,8 @@ func kinds_of(listener: Callable) -> Array[SimEvent.Kind]:
 ## Tells [param event] to each listener of its kind, in order. A listener whose object has been
 ## freed is dropped.
 func tell(event: SimEvent) -> void:
+	if _by_kind.is_empty():
+		_sort()
 	var gone: bool = false
 	for listener: Callable in _by_kind[event.kind]:
 		if listener.is_valid():
@@ -87,7 +86,7 @@ func _drop_freed() -> void:
 			_kinds.remove_at(index)
 			dropped = true
 	if dropped:
-		_sort()
+		_by_kind = []
 
 
 ## Makes the lists of who hears each kind again.

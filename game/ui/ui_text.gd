@@ -73,6 +73,9 @@ static var _fonts: Dictionary[bool, FontFile] = {}
 static var _images: Dictionary[bool, Image] = {}
 ## Each character's index on its sheet, by "is it the bold".
 static var _index: Dictionary[bool, Dictionary] = {}
+## Each character's advance, by "is it the bold": worked out from its pixels as the font is built,
+## as every label that changes is measured anew.
+static var _advances: Dictionary[bool, Dictionary] = {}
 
 
 ## The UI font, or its bold when [param bold] is true.
@@ -84,9 +87,13 @@ static func font(bold: bool = false) -> FontFile:
 
 ## How many UI pixels wide [param text] is: the sum of its characters' advances.
 static func width(text: String, bold: bool = false) -> int:
+	if not _advances.has(bold):
+		_build(bold)
+	var advances: Dictionary = _advances[bold]
 	var total: int = 0
 	for character: String in text:
-		total += advance(character, bold)
+		var wide: int = advances.get(character, 0)
+		total += wide
 	return total
 
 
@@ -94,13 +101,9 @@ static func width(text: String, bold: bool = false) -> int:
 ## ([constant DIGIT_ADVANCE] for a digit, [constant SPACE_ADVANCE] for a space, 0 for a character
 ## the font has no glyph for).
 static func advance(character: String, bold: bool = false) -> int:
-	if character == " ":
-		return SPACE_ADVANCE
-	if character.length() == 1 and character >= "0" and character <= "9":
-		return DIGIT_ADVANCE + (1 if bold else 0)
-	if not has_glyph(character, bold):
-		return 0
-	return drawn_width(character, bold) + SPACING
+	if not _advances.has(bold):
+		_build(bold)
+	return (_advances[bold] as Dictionary).get(character, 0)
 
 
 ## True if the font has a glyph for [param character].
@@ -180,6 +183,13 @@ static func _build(bold: bool) -> void:
 		if not character.is_empty():
 			index[character] = at
 	_index[bold] = index
+	var advances: Dictionary[String, int] = {}
+	for character: String in index:
+		advances[character] = drawn_width(character, bold) + SPACING
+	for digit: int in 10:
+		advances[str(digit)] = DIGIT_ADVANCE + (1 if bold else 0)
+	advances[" "] = SPACE_ADVANCE
+	_advances[bold] = advances
 	var made := FontFile.new()
 	made.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	made.generate_mipmaps = false
@@ -196,7 +206,7 @@ static func _build(bold: bool) -> void:
 	for character: String in index:
 		var code: int = character.unicode_at(0)
 		var at: int = index[character]
-		made.set_glyph_advance(0, SIZE, code, Vector2(advance(character, bold), 0))
+		made.set_glyph_advance(0, SIZE, code, Vector2(advances[character], 0))
 		made.set_glyph_offset(0, cache, code, Vector2(0, -CAP_HEIGHT))
 		made.set_glyph_size(0, cache, code, Vector2(CELL))
 		made.set_glyph_uv_rect(0, cache, code, Rect2(at * CELL.x, 0, CELL.x, CELL.y))
