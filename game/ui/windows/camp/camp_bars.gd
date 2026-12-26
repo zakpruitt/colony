@@ -1,9 +1,9 @@
 class_name CampBars
-extends Control
+extends CampPiece
 ## The bars standing in the camp's scene ([CampScene]) on the ground at the foot of what they
 ## measure: each workshop's batch in hand, each great work's next stage, how long the trader stays,
 ## and the trip of each hero out, at its pennant's foot. Their numbers are the strip's to tell
-## ([CampStrip]) and their tips'. It covers nothing and takes no mouse.
+## ([CampStrip]) and their tips'.
 
 ## UI pixels across a bar, its height, and from the ground to it.
 const WIDE: float = 48.0
@@ -15,18 +15,14 @@ const DROP: float = 3.0
 var bars: Dictionary[StringName, UiBar] = {}
 var seats: Array[UiBar] = []
 
-var _simulation: Simulation
-var _scene: CampScene
-
 
 func _init() -> void:
+	super()
 	name = "CampBars"
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func setup(simulation: Simulation, scene: CampScene) -> void:
-	_simulation = simulation
-	_scene = scene
+	super(simulation, scene)
 	for workshop_id: StringName in scene.workshops:
 		bars[workshop_id] = _bar(CampProgress.light_of(Content.workshop(workshop_id)), WIDE)
 	for work: CampGreatWork in scene.great_works:
@@ -36,7 +32,6 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 		seats.append(_bar(UiColours.BONE, SEAT_WIDE))
 
 
-## Shows each bar as the simulation has it now.
 func refresh() -> void:
 	var works: Works = _simulation.works
 	for id: StringName in _scene.workshops:
@@ -60,7 +55,6 @@ func refresh() -> void:
 			seats[seat].fraction = CampProgress.in_pixels(gone, SEAT_WIDE)
 
 
-## Stands every bar at the foot of what it measures, for the pan now.
 func place() -> void:
 	for id: StringName in bars:
 		var foot: Vector2 = _scene.place_of(id)

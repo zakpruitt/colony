@@ -639,7 +639,6 @@ func _keep_whole() -> void:
 
 func _hidden() -> void:
 	heroes.drop_choice()
-	campsite.things.stop_swells()
 	for row: ShopRow in rows:
 		row.show_under_mouse(false)
 

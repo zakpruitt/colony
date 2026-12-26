@@ -1,5 +1,5 @@
 class_name CampTales
-extends Control
+extends CampPiece
 ## The camp's voice ([CampScene]): a hero back from a trip with a tale says it ([TripTale]) in the
 ## game's speech bubble ([SpeechBubble]) over its head for [constant SECONDS], once as the Camp
 ## opens with it back ([method opened]) and at once if it comes back while the Camp is open. One
@@ -23,8 +23,6 @@ var bubble: SpeechBubble
 var speaking: int = -1
 var waiting: Array[int] = []
 
-var _simulation: Simulation
-var _scene: CampScene
 ## The tale each hero back was heard with since the Camp opened, by hero id: each is said once.
 var _heard: Dictionary[int, StringName] = {}
 ## UI pixels from the speaking hero's feet up to its bubble's tip.
@@ -32,21 +30,19 @@ var _rise: float = 0.0
 
 
 func _init() -> void:
+	super()
 	name = "Tales"
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Call once: the tales of [param simulation]'s heroes, said in [param scene].
 func setup(simulation: Simulation, scene: CampScene) -> void:
-	_simulation = simulation
-	_scene = scene
+	super(simulation, scene)
 	bubble = SpeechBubble.new()
 	bubble.two_lines = true
 	bubble.visible = false
 	add_child(bubble)
 
 
-## The Camp opens: every hero back with a tale will say it again, the first at once.
+## Every hero back with a tale will say it again, the first at once.
 func opened() -> void:
 	_heard.clear()
 	waiting.clear()

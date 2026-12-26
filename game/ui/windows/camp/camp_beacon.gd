@@ -29,7 +29,7 @@ func _init() -> void:
 func _make_under() -> void:
 	for part: StringName in BEAMS:
 		_beams.append(_sheet.part(part))
-	beam = _sprite(BEAMS[0], "Beam")
+	beam = sprite(_sheet, BEAMS[0], "Beam", _holder)
 	beam.visible = false
 
 

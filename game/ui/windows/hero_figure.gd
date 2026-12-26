@@ -35,9 +35,8 @@ static var _reaches: Dictionary[String, Rect2] = {}
 ## The hero's figure; null until it is first seen.
 var sprite: CharacterSprite
 
-var _life: HeroLife
-var _sparks: HeroSparks
-var _cloth: HeroCloth
+## What hangs on the figure and moves with it ([method WindowFigure.extras_of]).
+var _extras: Array[Node] = []
 ## The class whose figure it is and what that wears, as last told; put on when next seen.
 var _class: StringName = &""
 var _hero_class: StringName = &""
@@ -85,10 +84,7 @@ func fit() -> void:
 	while times > 1.0 and not _holds(times):
 		times -= 1.0
 	if sprite.scale.x != times:
-		sprite.scale = Vector2(times, times)
-		HeroMaterial.scale_to(sprite, times)
-		if _sparks != null:
-			(_sparks.material as ShaderMaterial).set_shader_parameter(HeroMaterial.PIXEL, times)
+		WindowFigure.scale_to(sprite, times)
 	sprite.position = _feet_at(times)
 
 
@@ -139,12 +135,7 @@ func advance(delta: float) -> void:
 	elif not _shown.is_empty():
 		_let_go(delta)
 	sprite.advance(delta)
-	if _life != null:
-		_life.advance(delta)
-	if _sparks != null:
-		_sparks.advance(delta)
-	if _cloth != null:
-		_cloth.step(delta)
+	WindowFigure.advance_extras(_extras, delta)
 
 
 func _notification(what: int) -> void:
@@ -232,28 +223,10 @@ func _put_on() -> void:
 
 
 func _make(sheet: String) -> void:
-	if not ResourceLoader.exists(sheet):
-		return
-	sprite = CharacterSprite.create(sheet)
+	sprite = WindowFigure.create(sheet)
 	if sprite == null:
 		return
-	sprite.process_mode = Node.PROCESS_MODE_DISABLED
-	# The world draws a Deepglow figure above its darkness; here it keeps the window's order, its
-	# ribbon first so it trails behind.
-	sprite.z_index = 0
-	sprite.z_as_relative = true
-	for child: Node in sprite.get_children():
-		if child is HeroCloth:
-			_cloth = child as HeroCloth
-			_cloth.z_index = 0
-			_cloth.z_as_relative = true
-		elif child is HeroSparks:
-			_sparks = child as HeroSparks
-	if _cloth != null:
-		sprite.move_child(_cloth, 0)
-	for child: Node in sprite.get_node(^"Mirror").get_children():
-		if child is HeroLife:
-			_life = child as HeroLife
+	_extras = WindowFigure.extras_of(sprite)
 	add_child(sprite)
 
 

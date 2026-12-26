@@ -1,5 +1,5 @@
 class_name CampWorkshop
-extends Control
+extends CampPiece
 ## A workshop in [CampScene] (the kiln, the apothecary), at its spot of [CampSpots], and from
 ## its keeper's level its keeper. What differs between workshops is a row of [method row_of]:
 ## its sheet and the parts on it, its keeper, its spot and the words of the keeper's tip.
@@ -14,11 +14,10 @@ extends Control
 ## keeper ([member keeper], on the heroes' rig) stands at the work facing it, and while a batch
 ## is made plays its attack at it every [constant WORK_EVERY] seconds.
 ##
-## It covers nothing itself (no size), so it takes no click; its boxes do, and their tips word
-## the workshop's state. [method refresh] changes what shows only when the level, the work or the
-## finish changed. Only [method advance] moves anything, and the scene calls it only while the
-## Camp is open: what rises, the keeper at [constant CampScene.CALM], a swell when a level is
-## bought ([method hear]) and a puff when a batch is done.
+## Its boxes' tips word the workshop's state. [method refresh] changes what shows only when the
+## level, the work or the finish changed. What moves is what rises, the keeper at
+## [constant CampScene.CALM], a swell when a level is bought ([method hear]) and a puff when a
+## batch is done.
 
 ## The workshop or its keeper was clicked.
 signal picked
@@ -57,9 +56,7 @@ var puff: Sprite2D
 var advances: int = 0
 var measured: int = 0
 
-var _simulation: Simulation
 var _world: World
-var _scene: CampScene
 var _id: StringName
 var _row: Row
 var _sheet: PixelSheet
@@ -74,13 +71,12 @@ var _level: int = 0
 var _working: bool = false
 ## Seconds until the keeper's next stroke while a batch is made.
 var _work_in: float = 0.0
-## Seconds of the swell and of the puff gone, or less than 0 while none plays.
-var _swell: float = -1.0
+var _swells: CampSwells
+## Seconds of the puff gone, or less than 0 while none plays.
 var _puff: float = -1.0
 var _seen := ShownValues.new()
-## The look's opaque pixels on the sheet's canvas, measured as it is set, and what a click does.
-var _inked: Rect2i = Rect2i()
-var _pick: Callable = Callable()
+## The look's ink about the spot, measured as it is set.
+var _ink: Rect2 = Rect2()
 
 
 ## What differs between workshops in the camp.
@@ -155,41 +151,36 @@ static func row_of(workshop_id: StringName) -> Row:
 	return row
 
 
-func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-
-## Call once, with [param scene] the scene it stands in. [param world] may be null: then every
-## event counts as fresh. A workshop with no row stands nowhere.
-func setup(simulation: Simulation, world: World, scene: CampScene, workshop_id: StringName) -> void:
-	_simulation = simulation
-	_world = world
-	_scene = scene
+## Workshop [param workshop_id], one [method row_of] has a row for. [param world] may be null: then
+## every event counts as fresh.
+func _init(workshop_id: StringName, world: World) -> void:
+	super()
 	_id = workshop_id
+	_world = world
 	_row = row_of(workshop_id)
-	var called: String = String(workshop_id).to_pascal_case()
-	name = "Camp" + called
+	name = "Camp" + String(workshop_id).to_pascal_case()
+
+
+func setup(simulation: Simulation, scene: CampScene) -> void:
+	super(simulation, scene)
+	var called: String = String(_id).to_pascal_case()
 	_sheet = PixelSheet.load_sheet(String(_row.sheet))
-	_pick = picked.emit
-	_holder = Node2D.new()
-	_holder.name = called
-	_holder.scale = Vector2.ONE * CampScene.SCALE
-	add_child(_holder)
-	body = _sprite(StringName(_row.looks + "_1"), "Body")
+	_holder = _holder_of(called)
+	_swells = CampSwells.new([_holder] as Array[Node2D])
+	body = sprite(_sheet, StringName(_row.looks + "_1"), "Body", _holder)
 	scene.light.wear(body)
 	for part: StringName in _row.marks:
-		finish.append(_sprite(part, String(part).capitalize()))
-	door = _sprite(_row.lit, "Door")
+		finish.append(sprite(_sheet, part, String(part).capitalize(), _holder))
+	door = sprite(_sheet, _row.lit, "Door", _holder)
 	for part: StringName in _row.rises:
 		_rises.append(_sheet.part(part))
-	smoke = _sprite(_row.rises[0], "Smoke")
-	puff = _sprite(_row.rises[0], "Puff")
+	smoke = sprite(_sheet, _row.rises[0], "Smoke", _holder)
+	puff = sprite(_sheet, _row.rises[0], "Puff", _holder)
 	puff.offset = -Vector2(_row.mouth)
 	puff.visible = false
-	box = _box(called + "Box")
-	keeper_box = _box("KeeperBox")
+	box = _box(called + "Box", picked.emit)
+	keeper_box = _box("KeeperBox", picked.emit)
 	visible = false
-	scene.resized.connect(place)
 
 
 ## Whether a batch is being made in it.
@@ -214,7 +205,6 @@ func add_tips(tips: UiTip) -> void:
 	tips.attach(box, _state_line, _title)
 
 
-## Shows the workshop as the simulation has it now; cheap when nothing it shows changed.
 func refresh() -> void:
 	if _simulation == null:
 		return
@@ -227,8 +217,6 @@ func refresh() -> void:
 		_show()
 
 
-## Runs what rises, the keeper, a swell and a puff on by [param delta] seconds. The scene calls
-## it only while the Camp is open.
 func advance(delta: float) -> void:
 	advances += 1
 	if _level == 0:
@@ -246,14 +234,7 @@ func advance(delta: float) -> void:
 				_work_in += WORK_EVERY
 				keeper.play_attack(WORK_WINDUP, false)
 		keeper.advance(delta * CampScene.CALM)
-	if _swell >= 0.0:
-		_swell += delta
-		var grown: float = 1.0
-		if _swell >= CampThings.SWELL_SECONDS:
-			_swell = -1.0
-		else:
-			grown += (CampThings.SWELL - 1.0) * sin(PI * _swell / CampThings.SWELL_SECONDS)
-		_holder.scale = Vector2.ONE * CampScene.SCALE * grown
+	_swells.advance(delta)
 	if _puff >= 0.0:
 		_puff += delta
 		_show_puff()
@@ -270,25 +251,16 @@ func hear(event: SimEvent) -> void:
 	if _level == 0:
 		return
 	if event.kind == SimEvent.Kind.WORKSHOP_BUILT:
-		_swell = 0.0
+		_swells.begin()
 	elif event.kind == SimEvent.Kind.BATCH_FIRED:
 		_puff = 0.0
 		_show_puff()
 
 
-## Ends a swell and a puff at once: what is cut off as the Camp closes does not play its rest
-## when it opens again.
 func stop() -> void:
-	_swell = -1.0
+	_swells.stop()
 	_puff = -1.0
-	if _holder != null:
-		_holder.scale = Vector2.ONE * CampScene.SCALE
-		puff.visible = false
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
-		stop()
+	puff.visible = false
 
 
 ## Shows the level's look, the lit part and what rises while a batch is made, the marks and the
@@ -302,7 +274,7 @@ func _show() -> void:
 		_free_keeper()
 		return
 	body.texture = _sheet.part(StringName("%s_%d" % [_row.looks, _level]))
-	_inked = body.texture.get_image().get_used_rect()
+	_ink = ink_of(_sheet, body.texture)
 	measured += 1
 	door.visible = _working
 	smoke.visible = _working
@@ -324,20 +296,14 @@ func _show() -> void:
 
 
 func _make_keeper() -> void:
-	keeper = CharacterSprite.create(String(_row.keeper_sheet))
+	keeper = WindowFigure.create(String(_row.keeper_sheet))
 	if keeper == null:
 		return
 	keeper.name = "Keeper"
-	keeper.scale = Vector2(CampScene.SCALE, CampScene.SCALE)
 	keeper.set_facing(-1)
-	# The scene's order, not the world's: it stands over its workshop, under the tents and fire.
-	keeper.z_index = 0
-	keeper.z_as_relative = true
-	HeroMaterial.scale_to(keeper, CampScene.SCALE)
-	# Only advance moves it, so a closed Camp costs nothing.
-	keeper.process_mode = Node.PROCESS_MODE_DISABLED
+	WindowFigure.scale_to(keeper, CampScene.SCALE)
 	add_child(keeper)
-	move_child(keeper, _holder.get_index() + 1)
+	move_child(keeper, _holder.get_index() + 1)  # over its workshop, under both boxes
 	keeper.play_idle()
 
 
@@ -347,23 +313,19 @@ func _free_keeper() -> void:
 		keeper = null
 
 
-## Stands the workshop and its keeper at the spot, each box over what it answers for.
 func place() -> void:
-	if _scene == null:
-		return
 	var foot: Vector2 = _scene.place_of(_row.spot)
 	_holder.position = foot
 	if _level == 0:
 		return
-	box.position = foot + Vector2(_inked.position - _sheet.pivot) * CampScene.SCALE
-	box.size = Vector2(_inked.size) * CampScene.SCALE
+	_cover(box, foot, _ink)
 	keeper_box.visible = keeper != null
 	if keeper == null:
 		return
 	var feet: Vector2 = foot + Vector2(_row.keeper_step * CampScene.SCALE, 0.0)
 	keeper.position = feet
-	keeper_box.position = feet - Vector2(KEEPER_BOX.x / 2.0, KEEPER_BOX.y) * CampScene.SCALE
-	keeper_box.size = KEEPER_BOX * CampScene.SCALE
+	var room: Vector2 = KEEPER_BOX * CampScene.SCALE
+	_cover(keeper_box, feet, Rect2(Vector2(-room.x / 2.0, -room.y), room))
 
 
 func _show_puff() -> void:
@@ -375,34 +337,6 @@ func _show_puff() -> void:
 	puff.visible = true
 	puff.scale = PUFF_FROM.lerp(PUFF_TO, share)
 	puff.modulate.a = 1.0 - share
-
-
-## A sprite of the sheet's [param part], its pivot at the workshop's spot, in the holder.
-func _sprite(part: StringName, node_name: String) -> Sprite2D:
-	var made := Sprite2D.new()
-	made.name = node_name
-	made.texture = _sheet.part(part)
-	made.centered = false
-	made.offset = -Vector2(_sheet.pivot)
-	made.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_holder.add_child(made)
-	return made
-
-
-func _box(node_name: String) -> Control:
-	var made := Control.new()
-	made.name = node_name
-	made.mouse_filter = Control.MOUSE_FILTER_STOP
-	made.gui_input.connect(_on_box_input.bind(made))
-	add_child(made)
-	return made
-
-
-## A click on [param from], either box, picks the workshop; the scene's [CampPan] hears it
-## first, as a drag begun there pans.
-func _on_box_input(event: InputEvent, from: Control) -> void:
-	if _scene.looking.hear(event, from, _pick):
-		accept_event()
 
 
 ## The workshop's name and its level's, as "Kiln, Woodpile"; the first level is named for the

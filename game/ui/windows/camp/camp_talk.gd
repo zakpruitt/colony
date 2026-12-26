@@ -1,5 +1,5 @@
 class_name CampTalk
-extends Control
+extends CampPiece
 ## The heroes at the camp's fire talking ([CampScene]): now and then one of them says a line of
 ## [CampTalkDef] in the game's speech bubble ([SpeechBubble]) over its head, and another may
 ## answer it.
@@ -48,8 +48,6 @@ var advances: int = 0
 ## Seconds until the next line may begin.
 var next_in: float = 0.0
 
-var _simulation: Simulation
-var _scene: CampScene
 ## Every line, made once.
 var _lines: Array[CampTalkDef] = []
 ## The tick of the last wipe heard, or -1 with none.
@@ -68,14 +66,12 @@ var _reply_in: float = 0.0
 
 
 func _init() -> void:
+	super()
 	name = "Talk"
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Call once: the heroes of [param simulation] talk in [param scene].
 func setup(simulation: Simulation, scene: CampScene) -> void:
-	_simulation = simulation
-	_scene = scene
+	super(simulation, scene)
 	rng.seed = hash([SEED, simulation.tick if simulation != null else 0])
 	for id: StringName in Content.camp_talk_ids():
 		_lines.append(Content.camp_talk(id))
@@ -86,7 +82,7 @@ func setup(simulation: Simulation, scene: CampScene) -> void:
 	next_in = _gap()
 
 
-## The Camp opens: whatever was said is gone, and nothing is said for [constant OPEN_HUSH].
+## Whatever was said is gone, and nothing is said for [constant OPEN_HUSH].
 func opened() -> void:
 	_hush()
 	_reply = ""
