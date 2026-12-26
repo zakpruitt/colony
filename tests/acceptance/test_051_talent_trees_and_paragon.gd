@@ -1,9 +1,9 @@
 extends HudFixture
 ## Acceptance tests for specs/051-talent-trees-and-paragon/spec.md, one per requirement, on the
 ## starters' four abilities and their augments since spec 139 ([AbilityTree]: a point a level to
-## level 24, paragon after). R11 (talents worth having) is test_139's R4. Spec 029's tests of gold
-## training were removed with it; the tests of the hero sheet, goals, defeat note and help that
-## named training were amended to spend paragon points. R1 to R4 (the trees' shape, points and
+## level 24, paragon after). R11 (talents worth having) is test_380_every_class's. Spec 029's tests
+## of gold training were removed with it; the tests of the hero sheet, goals, defeat note and help
+## that named training were amended to spend paragon points. R1 to R4 (the trees' shape, points and
 ## the rules for taking a node) are test_124's and test_126's for four abilities.
 
 const SEED: int = 51

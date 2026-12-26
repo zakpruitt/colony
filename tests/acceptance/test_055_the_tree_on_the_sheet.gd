@@ -3,8 +3,7 @@ extends HudFixture
 ## starters' four abilities ([HeroAbilitiesTab]) since spec 139: what spec 055 asked of the tree
 ## (drawn, each node's state, taking a node, the unspent points, the fresh start, paragon, the
 ## goal, the journal and the defeat note, a crowded frame, tooltips) holds for the columns. R9
-## (a path named in the hero's title) went with the paths: test_139's R7 shows the frame's tip
-## names none.
+## (a path named in the hero's title) went with the paths.
 ##
 ## Each test builds a World on a seeded simulation with the CombatEffects and the Hud on it, every
 ## _process turned off, and drives the hero window's Talents tab with mouse moves and clicks pushed

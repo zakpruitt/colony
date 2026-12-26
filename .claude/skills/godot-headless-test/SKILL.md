@@ -321,9 +321,8 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   frame four times as long) is too coarse to time anything by: call `_pace_frames(false)` before the
   part that counts frames.
 - A test that compares what the world draws with what placed it proves nothing (spec 048 R7). To measure where
-  a character's pixels are as drawn, walk its `Sprite2D` parts and map each opaque pixel of the part's
-  `AtlasTexture` region through `World.global_transform.affine_inverse() * part.global_transform`
-  (`test_038_rough_edges.gd`, `_drawn`).
+  a character's pixels are as drawn, ask `Pictures.covered_by(sprite, world)`, which maps each opaque pixel of
+  its parts through their own transforms.
 - A test that calls a Control's `_gui_input` directly must also send what the GUI sends around it: call
   `_notification(Control.NOTIFICATION_MOUSE_ENTER)` before the first motion and `NOTIFICATION_MOUSE_EXIT` when
   the mouse leaves. Since spec 047 the stage list (`StageList`, the depth ladder before spec 062) counts the

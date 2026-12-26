@@ -1,7 +1,7 @@
 extends ColonyTest
 ## Spec 170: a monster's script says how high its walk hops, the helpers the scripts shared word
-## for word are [MonsterMoves]' own, and nothing moves differently (spec 161's fingerprints, in
-## its own test, are the proof of that).
+## for word are [MonsterMoves]' own, and nothing moves differently (the poses on record, in
+## test_380_every_figure, are the proof of that).
 
 ## The monsters whose walk hopped 3 pixels on `dev`: on the floor, their sheet with no part named
 ## `head`. Every other monster's script says 1.5.

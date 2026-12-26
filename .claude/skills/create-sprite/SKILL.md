@@ -136,7 +136,7 @@ var hero: CharacterSprite = CharacterSprite.for_hero(&"knight")   # composed and
 The rig turns the whole body about the sheet's pivot, so feet that reach far either side of it sink
 through the floor in a lean (a heavy swing turns the body about 0.3 rad at 1.15x wide: a foot 5 pixels
 out sinks 2), and a staff that stands on the floor at rest goes through it when the arm swings down. A
-figure is lifted by what its lowest pixel would sink (`CharacterSprite._tip_lift`, from each part's
+figure is lifted by what its lowest pixel would sink (`SheetHulls.tip_lift`, from each part's
 convex hull); test a new one as spec 130's R4 test does (`_lowest_pixel`, every pixel of every part, not
 only the feet: a feet-only check missed the Cleric's staff sinking 5).
 `python tools/art.py bake` takes one `.px` path, or none for every source; a folder fails.
