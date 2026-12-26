@@ -248,7 +248,7 @@ func test_r5_nothing_on_screen_changes_by_it() -> void:
 	var met: Dictionary[Expedition.State, bool] = {}
 	# Weak enough to be hurt, rest and fall, on stages with quests and a guardian.
 	_make_hud(Simulation.new(SEED))
-	set_party_level(_sim, 4)
+	set_party_level(_sim, 3)
 	_hunting_on(3, 3)
 	_sim.set_auto_push(true)
 	_follow(4000, "a weak party", met)

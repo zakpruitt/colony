@@ -159,6 +159,77 @@ func test_r2_a_node_taken_mid_fight_changes_no_landing() -> void:
 	assert_gt(tried, 0, "abilities with two such augments")
 
 
+## The hero uses [param ability] and its target falls at once: the [param index]th effect, which
+## comes later around it, lands on those beside it, and shows where it fell.
+func _check_after_the_fall(ability: StringName, index: int) -> void:
+	var effect: AbilityEffect = _as_held(ability).effects[index]
+	var what: String = "%s's %s, effect %d" % [_class, ability, index]
+	_battle.echoes.clear()  # what the use before still had to land
+	_make_wanted(ability)
+	var used: SimEvent = _cast(ability)
+	if used == null:
+		return
+	_play_to(used.tick)
+	var target: Combatant = _battle.combatant(used.target_id)
+	for monster: Combatant in _battle.monsters:
+		if monster != target:
+			monster.move_speed = 0.0
+			monster.x = target.x + 0.5
+	target.health = 1
+	_battle.deal(_fighter(), target, 1, false, Battle.Via.PASSIVE)
+	_shown.clear()
+	_play_into(_tick_of(effect, used.tick))
+	var mine: Array[Shown] = _shown.filter(
+		func(s: Shown) -> bool:
+			return s.landing.ability_id == ability and s.landing.target_id == index
+	)
+	assert_eq(mine.size(), 1, "%s lands, and is drawn" % what)
+	if mine.is_empty():
+		return
+	var place: float = mine[0].landing.x * World.TILE
+	assert_almost_eq(place, target.x * World.TILE, 0.5, "%s: where the target fell" % what)
+	assert_false(mine[0].reached.has(target.id), "%s: not on the fallen" % what)
+	_play_frames(2)
+	var reach: float = (effect.radius + 1.0) * World.TILE
+	var near: int = 0
+	var astray: int = 0
+	var from: float = minf(place, _fighter().x * World.TILE) - reach - 3.0 * World.TILE
+	var to: float = maxf(place, _fighter().x * World.TILE) + reach + 3.0 * World.TILE
+	for pixel: Vector2i in await _snap():
+		near += 1 if absf(pixel.x - place) <= reach else 0
+		astray += 1 if pixel.x < from or pixel.x > to else 0
+	assert_gt(near, 0, "%s: something shows there" % what)
+	assert_eq(astray, 0, "%s: and nothing far from the fight" % what)
+
+
+func _left_standing() -> int:
+	var standing: Array[Combatant] = []
+	if _battle != null:
+		standing = _battle.monsters.filter(func(c: Combatant) -> bool: return c.is_alive())
+	return standing.size()
+
+
+func test_r2_what_lands_around_the_fallen_is_drawn_there() -> void:
+	var tried: int = 0
+	for class_id: StringName in Content.hero_class_ids():
+		_of_class(class_id, SEED)
+		var before: int = tried
+		for ability: StringName in Content.hero_class(class_id).abilities:
+			var held: Array[AbilityEffect] = Content.ability(ability).effects.duplicate()
+			for each: AugmentDef in Content.ability(ability).augments:
+				held.append_array(each.adds)
+			for index: int in held.size():
+				var around: bool = held[index].lands == AbilityEffect.Lands.AROUND_TARGET
+				if not around or not held[index].comes_later() or NOT_BOOKED.has(ability):
+					continue
+				if tried == before or _left_standing() < 3:
+					_fight(_every_node(class_id))
+				tried += 1
+				await _check_after_the_fall(ability, index)
+				_drawer().clear()
+	assert_gt(tried, 20, "later effects around a target")
+
+
 ## The hero's first ability with a later landing that hurts comes to its last with one monster left,
 ## which that kills: the landing is heard once the fight is over, and drawn.
 func test_r2_the_landing_that_ends_the_fight_is_drawn() -> void:

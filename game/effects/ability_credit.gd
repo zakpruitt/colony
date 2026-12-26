@@ -7,8 +7,8 @@ extends RefCounted
 ## A HIT, HEALED or MISSED event does not name its ability, so [method observe] reads the events
 ## around it. Within one tick a battle lets statuses work first, then lands shots, then lets each
 ## fighter act, and every ability's effects follow its ABILITY_USED. So a blow is, in this order:
-## [br]- a status working: its bearer has burning, bleeding or chilled (mending for a heal) that
-## works on this tick and has not yet worked in it;
+## [br]- a status working: its bearer has burning, bleeding or chilled (mending for a heal) of its
+## fighter's that works on this tick and has not yet worked in it;
 ## [br]- an ordinary strike or heal: its fighter's wind-up on that target (ATTACK_STARTED) or
 ## shot at it (PROJECTILE_LAUNCHED) is due; a passive that multiplies the strike (it is used just
 ## before the strike lands) takes the credit then;
@@ -35,8 +35,8 @@ var statuses: StatusBook = StatusBook.new()
 ## none), and the status credited (-1 for none). Neither: an ordinary strike or heal.
 var ability_id: StringName = &""
 var status: int = -1
-## For a status credited: the ability that put it on, when the blow's fighter is the one who did
-## (a blow of a status another fighter put on names none); [code]&""[/code] otherwise.
+## For a status credited: the ability of the blow's fighter that put it on last;
+## [code]&""[/code] otherwise.
 var status_ability: StringName = &""
 
 ## The tick the events now being read are on.
@@ -48,7 +48,7 @@ var _used: Dictionary[int, Array] = {}
 var _windups: Dictionary[int, Vector2i] = {}
 ## Per fighter: its shots in flight, each Vector2i(target id, the tick it lands on).
 var _shots: Dictionary[int, Array] = {}
-## The statuses that have worked in this tick, as "bearer:kind".
+## The statuses that have worked in this tick, as "bearer:kind:source".
 var _worked: Dictionary[String, bool] = {}
 
 
@@ -210,24 +210,20 @@ func _lose(id: int) -> void:
 		_shots[source] = kept
 
 
-## The status of [param event]'s target, one of [param working], that works in this tick and has
-## not yet, now marked as worked; -1 if there is none. One its fighter put there comes first.
+## The status of [param event]'s target, one of [param working], that works in this tick for the
+## event's fighter and has not yet, now marked as worked; -1 if there is none.
 func _worked_status(event: SimEvent, working: Array) -> int:
-	var fallback: int = -1
 	for kind: int in working:
 		var on: ShownStatus = statuses.find(event.target_id, kind)
-		var mark: String = "%d:%d" % [event.target_id, kind]
-		if on == null or _worked.has(mark) or not on.pulses_on(event.tick):
+		if on == null or not on.works_for(event.source_id, event.tick):
 			continue
-		if on.source_id == event.source_id:
-			_worked[mark] = true
-			status_ability = on.ability_id
-			return kind
-		if fallback < 0:
-			fallback = kind
-	if fallback >= 0:
-		_worked["%d:%d" % [event.target_id, fallback]] = true
-	return fallback
+		var mark: String = "%d:%d:%d" % [event.target_id, kind, event.source_id]
+		if _worked.has(mark):
+			continue
+		_worked[mark] = true
+		status_ability = on.ability_from(event.source_id)
+		return kind
+	return -1
 
 
 ## Takes off the wind-up or shot of [param source] at [param target] that is due now; false if

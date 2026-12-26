@@ -31,7 +31,7 @@ func abilities() -> Dictionary[StringName, Array]:
 			5.0,
 			0.2,
 			&"dash",
-			[_damage(L.TARGET, 1.5, 0.0, 0.0, 2, 0.2), _by_damage(L.TARGET, S.BLEEDING, 3.0, 0.5)]
+			[_damage(L.TARGET, 1.5, 0.0, 0.0, 2, 0.2), _by_damage(L.TARGET, S.BLEEDING, 3.0, 0.2)]
 		],
 		&"fan_of_knives":
 		[AIM.NEAREST_ENEMY, ANYWHERE, 8.0, 0.3, &"throw", [_damage(L.AROUND_TARGET, 1.5, 2.0)]],
@@ -51,7 +51,7 @@ func abilities() -> Dictionary[StringName, Array]:
 			9.0,
 			0.3,
 			&"throw",
-			[_by_damage(L.TARGET, S.BLEEDING, 3.0, 1.0), _damage(L.TARGET, 3.5, 0.0, 1.5)]
+			[_by_damage(L.TARGET, S.BLEEDING, 3.0, 0.3), _damage(L.TARGET, 3.5, 0.0, 1.5)]
 		],
 	}
 
@@ -61,7 +61,7 @@ func augments() -> Dictionary[StringName, Array]:
 		&"crossed_fangs":
 		[
 			[&"third_fang", &"", 0.0, [_damage(L.TARGET, 2.0, 0.0, 0.6)]],
-			[&"deep_cuts", &"", 0.0, [_by_damage(L.TARGET, S.BLEEDING, 5.0, 0.8)]],
+			[&"deep_cuts", &"", 0.0, [_by_damage(L.TARGET, S.BLEEDING, 5.0, 0.3)]],
 			[&"opening", &"", 0.0, [_status_on(L.TARGET, S.MARKED, 4.0, 1.2)]],
 			[&"flurry", &"third_fang", 0.0, [_damage(L.TARGET, 1.0, 0.0, 0.9, 4, 0.15)]],
 			[&"exposed", &"opening", 0.0, [_status_on(L.TARGET, S.WEAKENED, 4.0, 0.8)]],
@@ -69,7 +69,7 @@ func augments() -> Dictionary[StringName, Array]:
 		&"fan_of_knives":
 		[
 			[&"more_knives", &"", 0.0, [_damage(L.AROUND_TARGET, 1.0, 2.0, 0.4)]],
-			[&"barbed_tips", &"", 0.0, [_by_damage(L.AROUND_TARGET, S.BLEEDING, 4.0, 0.5, 2.0)]],
+			[&"barbed_tips", &"", 0.0, [_by_damage(L.AROUND_TARGET, S.BLEEDING, 4.0, 0.3, 2.0)]],
 			[&"pinning", &"", 0.0, [_status_on(L.AROUND_TARGET, S.SLOWED, 4.0, 1.4, 2.0)]],
 			[
 				&"knives_in_the_floor",
@@ -87,7 +87,7 @@ func augments() -> Dictionary[StringName, Array]:
 		&"shadowstep":
 		[
 			[&"slip_away", &"", 0.0, [_status_on(L.SELF, S.NIMBLE, 4.0, 0.5)]],
-			[&"throat_cut", &"", 0.0, [_by_damage(L.TARGET, S.BLEEDING, 4.0, 1.0, 0.0, 0.5)]],
+			[&"throat_cut", &"", 0.0, [_by_damage(L.TARGET, S.BLEEDING, 4.0, 0.4, 0.0, 0.5)]],
 			[
 				&"cull",
 				&"",
@@ -108,7 +108,7 @@ func augments() -> Dictionary[StringName, Array]:
 		],
 		&"red_thread":
 		[
-			[&"longer_thread", &"", 0.0, [_by_damage(L.TARGET, S.BLEEDING, 3.0, 1.0, 0.0, 1.5)]],
+			[&"longer_thread", &"", 0.0, [_by_damage(L.TARGET, S.BLEEDING, 3.0, 0.4, 0.0, 1.5)]],
 			[&"barbed", &"", 0.0, [_damage(L.TARGET, 1.0, 0.0, 0.3, 3, 0.5)]],
 			[&"snare", &"", 0.0, [_status_on(L.TARGET, S.SLOWED, 3.0, 1.5)]],
 			[

@@ -326,7 +326,8 @@ func test_r5_a_countdown_is_real_seconds() -> void:
 
 	# A status's seconds left, a journey's and an attack rate.
 	var stunned: AbilityEffect.Status = AbilityEffect.Status.STUNNED
-	var status := ShownStatus.new(stunned, 100, 100 + 3 * TICKS_A_SECOND)
+	var status := ShownStatus.new(stunned, 100)
+	status.end_tick = 100 + 3 * TICKS_A_SECOND
 	assert_string_ends_with(StatusIcons.describe([status], 100), " 3 s", "a status: 45 ticks")
 	var journey: int = Combatant.seconds_to_ticks(AreaTravel.JOURNEY_SECONDS)
 	var said: int = AreaMapRow.journey_seconds()

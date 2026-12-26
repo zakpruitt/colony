@@ -7,6 +7,10 @@ const NOT_MET: Dictionary[SimEvent.Kind, String] = {
 	SimEvent.Kind.REVIVED: "test_050: no ability of the game's own revives",
 	SimEvent.Kind.TRADER_LEFT: "test_279: he stays six hours",
 }
+## Those one of them meets only by luck, and the test that plays each.
+const BY_LUCK: Dictionary[SimEvent.Kind, String] = {
+	SimEvent.Kind.PET_FOUND: "test_239: one guardian in fifteen drops one",
+}
 ## What the save of a new game holds.
 const SAVED_ALWAYS: Array[String] = [
 	"area",
@@ -63,6 +67,8 @@ func test_r4_between_them_they_meet_everything() -> void:
 	_play_all()
 	for kind_name: String in SimEvent.Kind:
 		var kind: SimEvent.Kind = SimEvent.Kind[kind_name]
+		if BY_LUCK.has(kind):
+			continue
 		if NOT_MET.has(kind):
 			assert_false(_met.has(kind), "%s is met: take it off NOT_MET" % kind_name)
 		else:

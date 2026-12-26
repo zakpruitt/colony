@@ -158,9 +158,15 @@ actions that work from healing power give back a smaller and smaller share of a 
 does today: a hero who falls stays down until the camp after the fight.</p>
 <h2 id="statuses">Statuses</h2>
 <p>A status is a lasting effect on one fighter, shown by its icon over the fighter and on the hero's frame.
-Statuses last only as long as the fight. Putting the same status on again restarts its time and keeps the
-stronger amount. A status measured in points (a shield, burning, bleeding, chilled, mending) takes its size
-from the fighter who put it there: its damage, its healing power, or the receiver's maximum health.</p>
+Statuses last only as long as the fight. A status put on again keeps the stronger amount and the later end:
+a 1-second stun never cuts a 2-second one short. A status measured in points (a shield, burning, bleeding,
+chilled, mending) takes its size from the fighter who put it there: its damage, its healing power, or the
+receiver's maximum health.</p>
+<p><strong>What works each second adds up.</strong> Burning, bleeding, chilled and mending are made of parts, one
+for each effect of each fighter that left some. Each part lasts its own time at its own strength; the same
+effect again only starts its own part over. All of a fighter's parts land together once a second as one
+number. So a Rogue's Deep Cuts on a target its Throat Cut already opened hurts by both: 0.3 and 0.4 times
+its damage make one hit of 0.7 a second.</p>
 <div class="table-wrap"><table>
   <tr><th>Icon</th><th>Status</th><th></th><th>What it does</th><th>Abilities that put it on</th></tr>
   <tr><td><span class="spr" role="img" aria-label="Stunned" title="Stunned" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-0px 0;background-size:294px 21px"></span></td><td><strong>Stunned</strong></td><td>Hurts</td><td>Does nothing at all, and loses the strike or action it was winding up.</td><td>14: Deafen, Dizzy, Drawn In, Flash, Hamstring ...</td></tr>

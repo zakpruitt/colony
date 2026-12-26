@@ -3,20 +3,11 @@ extends RefCounted
 ## The rules of statuses in a battle: putting one on, its work each second, and its
 ## end. Stateless: everything lives on the [Combatant]s and the [Battle] passed in.
 
-## Statuses that do something each second.
-const _PULSING: Array[AbilityEffect.Status] = [
-	AbilityEffect.Status.BURNING,
-	AbilityEffect.Status.BLEEDING,
-	AbilityEffect.Status.MENDING,
-	AbilityEffect.Status.CHILLED,
-]
-
 
 ## Puts the status of [param effect], from [param source]'s ability [param ability_id], on
-## [param receiver]. The same status again restarts its time and keeps the stronger amount,
-## but not its once-a-second clock. A status in points worth nothing (a shield measured by a
-## healing power of 0, say) is not put on, and nothing lands on the dead or, from an enemy, on
-## the untouchable.
+## [param receiver] ([method CombatStatus.put_on]); one already on keeps its once-a-second clock.
+## A status in points worth nothing (a shield measured by a healing power of 0, say) is not put
+## on, and nothing lands on the dead or, from an enemy, on the untouchable.
 static func apply(
 	battle: Battle,
 	source: Combatant,
@@ -35,15 +26,11 @@ static func apply(
 		if amount <= 0.0:
 			return
 	var ticks: int = Combatant.seconds_to_ticks(effect.seconds)
-	var fresh := CombatStatus.new(effect.status, source.id, ability_id, amount, battle.tick, ticks)
-	var old: CombatStatus = receiver.status(effect.status)
-	if old != null and not old.weaker_than(amount):
-		fresh.amount = old.amount
-		fresh.source_id = old.source_id
-		fresh.ability_id = old.ability_id
-	if old != null:
-		fresh.pulse_tick = old.pulse_tick
-	receiver.statuses[effect.status] = fresh
+	var on: CombatStatus = receiver.status(effect.status)
+	if on == null:
+		on = CombatStatus.new(effect.status, source.id, ability_id, amount, battle.tick, ticks)
+		receiver.statuses[effect.status] = on
+	on.put_on(source.id, ability_id, effect, amount, battle.tick + ticks)
 	var began: SimEvent = battle.record(SimEvent.Kind.STATUS_BEGAN, source.id, receiver.id, ticks)
 	began.ability_id = ability_id
 	began.status = effect.status
@@ -59,7 +46,7 @@ static func pulse(battle: Battle) -> void:
 			var status: CombatStatus = c.statuses.get(kind, null)
 			if status == null or not c.is_alive():
 				continue
-			if kind in _PULSING and battle.tick >= status.pulse_tick:
+			if kind in AbilityEffect.EACH_SECOND and battle.tick >= status.pulse_tick:
 				if status.pulse_tick <= status.end_tick:
 					status.pulse_tick += Simulation.TICKS_PER_SECOND
 					_work(battle, c, status)
@@ -84,13 +71,19 @@ static func clear(battle: Battle, c: Combatant) -> void:
 		end(battle, c, kind)
 
 
+## One second of [param status] on [param bearer]: a blow, or for a mending a heal, from each
+## fighter who put some of it there.
 static func _work(battle: Battle, bearer: Combatant, status: CombatStatus) -> void:
-	var source: Combatant = battle.combatant(status.source_id)
-	if status.kind == AbilityEffect.Status.MENDING:
-		battle.heal(source, bearer, roundi(status.amount))
-		return
-	var dealt: int = maxi(1, roundi(status.amount * bearer.taken_multiplier()))
-	battle.deal(source, bearer, dealt, false, Battle.Via.STATUS)
+	var points: Dictionary[int, float] = status.each_second(battle.tick)
+	for source_id: int in points:
+		if not bearer.is_alive():
+			return
+		var source: Combatant = battle.combatant(source_id)
+		if status.kind == AbilityEffect.Status.MENDING:
+			battle.heal(source, bearer, roundi(points[source_id]))
+			continue
+		var dealt: int = maxi(1, roundi(points[source_id] * bearer.taken_multiplier()))
+		battle.deal(source, bearer, dealt, false, Battle.Via.STATUS)
 
 
 static func _base(scale: AbilityEffect.Scale, source: Combatant, receiver: Combatant) -> float:

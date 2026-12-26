@@ -62,6 +62,15 @@ func middle_of(id: int) -> Vector2:
 	return middle
 
 
+## Where what [param landing] does around fighter [param id] opens: on that fighter while it stands
+## (or where it last stood, with [member _keeps_fallen]); once it has fallen, as high over the place
+## the landing came down.
+func middle_round(id: int, landing: SimEvent) -> Vector2:
+	if standing(id) or (_keeps_fallen and _middles.has(id)):
+		return middle_of(id)
+	return Vector2(landing.x * World.TILE, floor_row() - NO_PICTURE * 0.5)
+
+
 ## The top of fighter [param id]'s picture, over its feet; the floor at x 0 when it is not shown.
 ## A hero in a hat that rises over its canvas: the hat's top, as the top of
 ## [method SpriteBounds.body_rect] (the box of the hat's pixels at rest is kept on the sprite,

@@ -17,7 +17,7 @@ does = 4
 scale = 0
 status = 3
 seconds = 3.0
-amount = 0.5
+amount = 0.4
 
 [sub_resource type="Resource" id="augment_1"]
 script = ExtResource("3")
@@ -34,7 +34,7 @@ does = 4
 scale = 0
 status = 3
 seconds = 4.0
-amount = 0.5
+amount = 0.3
 
 [sub_resource type="Resource" id="augment_2"]
 script = ExtResource("3")

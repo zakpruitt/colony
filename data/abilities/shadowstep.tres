@@ -40,7 +40,7 @@ does = 4
 scale = 0
 status = 4
 seconds = 4.0
-amount = 1.0
+amount = 0.4
 delay = 0.5
 
 [sub_resource type="Resource" id="augment_2"]

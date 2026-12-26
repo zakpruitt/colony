@@ -11,9 +11,10 @@ extends TinkerLook
 ## Long Belt's five more landings fire the same. Twin Barrels puts a second barrel on the turret
 ## and a second streak at each of its landings, to the fighter it struck. Tracer's shot is a
 ## longer white streak that leaves a dim line a moment. Last Round opens a square burst across its
-## radius round the target at its landing. Suppress locks bars on each fighter slowed.
+## radius round the target at its landing. Suppress locks bars on each fighter slowed ("locks"),
+## the turret gone with its target or not.
 ##
-## The turret waits on the fight; a streak begun and a burst play out.
+## The turret waits on the fight; a streak begun, a burst and the bars play out.
 
 
 ## What a turret keeps: where it stands, whether it has a second barrel, and the act's age at its
@@ -29,9 +30,13 @@ class Turret:
 	var twin_to: int = -1
 	var traced: float = -INF
 	var ammunition: int = 0
-	var suppressed := PackedInt32Array()
-	var slowed: float = -INF
 	var finale: float = -INF
+
+
+## The fighters Suppress slowed.
+class Locked:
+	extends TinkerLook.Kept
+	var on := PackedInt32Array()
 
 
 const ID: StringName = &"sentry"
@@ -56,6 +61,10 @@ const LIT: float = 0.1
 const CASING_BACK: Vector2 = Vector2(24, 54)
 const CASING_UP: Vector2 = Vector2(60, 90)
 const CASING_FALL: float = 420.0
+## Suppress' bars: the seconds they show, and how fast (pixels a second) and far they come down.
+const LOCK_LIFE: float = 0.85
+const LOCK_FALL: float = 13.0
+const LOCK_DOWN: float = 7.0
 const CASING_BOUNCE: float = 0.4
 const CASING_LIFE: float = 0.6
 ## Where a shot goes in: a square opening from and to these pixels from its middle to its sides,
@@ -100,6 +109,11 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 		var centre: Vector2 = round_target(act, event)
 		var half: float = maxf(event.radius, NEAR_TILE) * World.TILE
 		open_square(burst_at(event, centre), centre, half, BITS)
+	elif augment == &"suppress":
+		var locked := Locked.new()
+		for i: int in drawer.reached_count():
+			locked.on.append(drawer.reached(i))
+		drawer.keep(drawer.begin(&"locks", event, LOCK_LIFE), locked)
 	if turret == null:
 		return
 	match augment:
@@ -112,10 +126,6 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 			turret.twin_shot = act.age
 			turret.twin_to = drawer.reached(0)
 			turret.busy = maxf(turret.busy, act.age + STREAK)
-		&"suppress":
-			turret.slowed = act.age
-			for i: int in drawer.reached_count():
-				turret.suppressed.append(drawer.reached(i))
 		&"last_round":
 			turret.finale = act.age
 			turret.busy = maxf(turret.busy, act.age + STREAK)
@@ -138,6 +148,9 @@ func draw(act: ClassDrawer.Act) -> void:
 			TinkerPaint.line(drawer, act.at, end, tone().dim)
 			drawer.px(end, tone().colour)
 		TinkerPaint.outline(drawer, TinkerPaint.square(act.from, 3), tone().colour, 2)
+		return
+	if act.look == &"locks":
+		_draw_locks(act)
 		return
 	if act.look != &"turret":
 		super(act)
@@ -262,13 +275,18 @@ func _draw_rig(act: ClassDrawer.Act, turret: Turret) -> void:
 		var bullet := mast + Vector2(-f * (3.0 + 2 * (i % 5)), (i / 5) * 4 + 1)
 		TinkerPaint.line(drawer, bullet, bullet + Vector2.DOWN * 2, tone().dim)
 		drawer.px(bullet, tone().hot if i == 0 else tone().colour)
-	var age := act.age - turret.slowed
-	if age < 0.85:
-		for id: int in turret.suppressed:
-			if not drawer.standing(id):
-				continue
-			var lock := drawer.middle_of(id) + Vector2.DOWN * minf(7.0, age * 13.0)
-			for side: float in [-1.0, 1.0]:
-				var bar := lock + Vector2(side * 5, -3)
-				TinkerPaint.line(drawer, bar, lock, tone().colour)
-				TinkerPaint.line(drawer, bar + Vector2.UP * 3, lock + Vector2.UP * 3, tone().dim)
+
+
+## Suppress' bars, two chevrons that sink over each fighter it slowed while that one stands.
+func _draw_locks(act: ClassDrawer.Act) -> void:
+	var locked: Locked = drawer.shape_of(act) as Locked
+	if locked == null:
+		return
+	for id: int in locked.on:
+		if not drawer.standing(id):
+			continue
+		var lock := drawer.middle_of(id) + Vector2.DOWN * minf(LOCK_DOWN, act.age * LOCK_FALL)
+		for side: float in [-1.0, 1.0]:
+			var bar := lock + Vector2(side * 5, -3)
+			TinkerPaint.line(drawer, bar, lock, tone().colour)
+			TinkerPaint.line(drawer, bar + Vector2.UP * 3, lock + Vector2.UP * 3, tone().dim)

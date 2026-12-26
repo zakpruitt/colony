@@ -14,13 +14,14 @@ from tests.runs.playing import HOUR, PLAYER, mean, side_by_side, sim
 
 DATA = shell.ROOT / "data"
 WORKER = (*PLAYER, "--travel", "--recruit", "--rotate", "--gather", "--works", f"--series={HOUR}")
-# On FURTHEST Ember Deep opens near five, the kiln is built at ten, and by sixteen the tree is
-# watered, a draught is poured and two batches raise the Beacon's footing. On the others the kiln
-# is built, and the Beacon is not raised yet.
+# By the last hour the seeds have, between them, all that this player does: the kiln built near ten,
+# the tree watered, a draught poured and the Beacon's footing raised. Which seed gets how far turns
+# on the fights, so what must be met is looked for over the three.
 SEEDS = (1, 2, 3)
-FURTHEST = 2
-HOURS = 18
+HOURS = 20
 KILN_BETWEEN = (7.0, 12.0)
+# The kinds of thing a request asks for.
+ASKED = {"kills", "champions", "caches", "quests", "guardian"}
 
 # Plays the run's own player of the works over a game that has what each look is given: at each
 # look the clay it holds is set, the room and the batches it could pay are noted, and after the step
@@ -94,12 +95,11 @@ class TheWorks(unittest.TestCase):
             return sim(f"--seed={seed}", f"--minutes={HOURS * HOUR}", *WORKER)
 
         cls.runs = dict(zip(SEEDS, side_by_side(play, SEEDS)))
-        cls.furthest = cls.runs[FURTHEST]
 
     def test_the_bench_goes_on_trips(self) -> None:
-        run = self.furthest
-        self.assertGreater(run["trips"], 0)
-        self.assertGreater(sum(run["hauled"].values()), 0)
+        for seed, run in self.runs.items():
+            self.assertGreater(run["trips"], 0, f"seed {seed}")
+            self.assertGreater(sum(run["hauled"].values()), 0, f"seed {seed}")
 
     def test_the_kiln_is_built_in_its_hours(self) -> None:
         built = [run["kiln_levels"][0] for run in self.runs.values()]
@@ -108,13 +108,19 @@ class TheWorks(unittest.TestCase):
         self.assertLessEqual(mean(built), KILN_BETWEEN[1], built)
 
     def test_what_is_built_is_built_in_order(self) -> None:
-        run = self.furthest
         for works in ("kiln_levels", "beacon_stages", "apothecary_levels"):
-            self.assertEqual(len(run[works]), 4, f"{works}: an hour or null for each")
-            built = [hour for hour in run[works] if hour is not None]
-            self.assertTrue(built, f"{works}: the first was")
-            self.assertEqual(run[works][: len(built)], sorted(built), works)
-        self.assertGreater(run["beacon_stages"][0], run["kiln_levels"][0], "of the kiln's brick")
+            begun = 0
+            for seed, run in self.runs.items():
+                where = f"{works}, seed {seed}"
+                self.assertEqual(len(run[works]), 4, f"{where}: an hour or null for each")
+                built = [hour for hour in run[works] if hour is not None]
+                self.assertEqual(run[works][: len(built)], sorted(built), where)
+                begun += bool(built)
+            self.assertGreater(begun, 0, f"{works}: the first was, on some seed")
+        for seed, run in self.runs.items():
+            footing = run["beacon_stages"][0]
+            if footing is not None:
+                self.assertGreater(footing, run["kiln_levels"][0], f"seed {seed}: kiln's brick")
 
     def test_every_brick_is_accounted_for(self) -> None:
         batch = numbers("workshops/kiln.tres", "amount")[0]
@@ -143,14 +149,22 @@ class TheWorks(unittest.TestCase):
             self.assertEqual(run["series"][-1]["tonics"], held, f"seed {seed}")
 
     def test_the_second_round_is_played(self) -> None:
-        run = self.furthest
-        self.assertGreater(sum(run["draughts"].values()), 0)
-        self.assertGreater(run["draught_hours"], 0)
-        self.assertLessEqual(run["draught_hours"], HOURS - run["apothecary_levels"][0])
-        self.assertGreater(run["tree_tonics"], 0, "the tree is watered")
-        self.assertGreater(run["requests_dismissed"], 0, "requests elsewhere are taken down")
-        kinds = {"kills", "champions", "caches", "quests", "guardian"}
-        self.assertEqual(set(run["requests"]), kinds)
+        runs = self.runs.values()
+        self.assertGreater(sum(sum(run["draughts"].values()) for run in runs), 0, "one is poured")
+        self.assertGreater(sum(run["tree_tonics"] for run in runs), 0, "the tree is watered")
+        dismissed = sum(run["requests_dismissed"] for run in runs)
+        self.assertGreater(dismissed, 0, "requests elsewhere are taken down")
+        for seed, run in self.runs.items():
+            with self.subTest(seed=seed):
+                self.look_at_the_second_round(run)
+
+    def look_at_the_second_round(self, run: dict) -> None:
+        """What [run] tells of its draughts, requests and finds agrees with itself."""
+        poured = sum(run["draughts"].values())
+        self.assertEqual(run["draught_hours"] > 0, poured > 0, "one poured runs")
+        if poured > 0:
+            self.assertLessEqual(run["draught_hours"], HOURS - run["apothecary_levels"][0])
+        self.assertEqual(set(run["requests"]), ASKED)
         self.assertGreater(sum(run["requests"].values()), 0)
         self.assertGreater(run["request_gold"], 0)
         self.assertEqual(set(run["finds"]), {"purse", "windfall", "salvage"})

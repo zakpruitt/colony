@@ -2595,8 +2595,13 @@ it alone may leave `move` empty: that hint is for a hero's body.
   `HIT` with its true source, then the passives. Ability damage and healing carry no roll and never crit;
   ordinary strikes roll as before, multiplied by mighty or weakened and marked. Statuses in points (shield,
   burning, bleeding, chilled, mending) are a multiple of the fighter's damage or healing, or of the
-  receiver's maximum health, fixed when they are put on; one worth nothing is not put on. Putting a status
-  on again moves its end and keeps the stronger amount, but not its once-a-second clock.
+  receiver's maximum health, fixed when they are put on; one worth nothing is not put on. A status put on
+  again keeps the stronger amount and the later end, so nothing cuts it short. What works each second
+  (`AbilityEffect.EACH_SECOND`) adds up besides: a `CombatStatus.Dose` for each effect of each fighter that
+  put it on, with its own strength and end, the same effect again starting its own dose over. The status
+  has one clock, and on it each fighter deals one blow (or heal), the sum of its doses still on, so a
+  second bleed makes a number bigger rather than one more. `ShownStatus` keeps by the events until when
+  each fighter's part lasts, and `AbilityCredit` calls a blow a status's only for a fighter whose part is on.
 - **Effects that come later (spec 125).** An `AbilityEffect` with a `delay` (seconds after its ability
   lands), `repeats` (landings in all, `every` seconds apart, the first at the delay) or that lands on
   `GROUND` (everyone of the target's side within `radius` of where the target stood as the ability
@@ -2612,8 +2617,9 @@ it alone may leave `move` empty: that hint is for a hero's body.
   anyone acts, only while something waits. Each landing sends `EFFECT_LANDED` (the same names and
   place) before what it does and is worked out then through `BattleAbilities.land`, as an action's
   effect: the user's damage and statuses now, the receivers standing now, armour, the passives a hit
-  sets off. One aimed at its target (`TARGET`, `AROUND_TARGET`) lands on nobody, untold, once the target
-  is dead; any other lands though its user has fallen. `Battle.end` drops everything still waiting,
+  sets off. One on its target alone (`TARGET`) lands on nobody, untold, once the target is dead; one around
+  it (`AROUND_TARGET`) lands around where it fell, so a look takes its place from the event and not from the
+  target's figure, which may be gone. Any lands though its user has fallen. `Battle.end` drops everything still waiting,
   with no event, and nothing of it is saved.
 - **Nothing changes without abilities.** Every new roll (a passive's chance, a nimble dodge) happens only
   when an ability or a status asks for it, and every multiplier is exactly 1 without one, so the recorded

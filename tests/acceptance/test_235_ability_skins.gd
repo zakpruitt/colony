@@ -422,12 +422,13 @@ func _check_ticks(main: Main) -> void:
 	var effects: AbilityEffects = main.effects.ability_effects
 	var from: int = main.simulation.tick + 1
 	var each: int = Simulation.TICKS_PER_SECOND
-	var burn := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, from, knight.id, monster, each * 10)
-	burn.status = AbilityEffect.Status.BURNING
-	burn.ability_id = CLEAVE
-	main.world.sim_event.emit(burn)
+	for hero: Hero in [knight, mage] as Array[Hero]:
+		var burn := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, from, hero.id, monster, each * 10)
+		burn.status = AbilityEffect.Status.BURNING
+		burn.ability_id = hero.def().abilities[0]
+		main.world.sim_event.emit(burn)
 	var shown: ShownStatus = effects.credit.statuses.find(monster, AbilityEffect.Status.BURNING)
-	assert_eq(shown.source_id if shown != null else -1, knight.id, "setup: the Knight's burn shown")
+	assert_not_null(shown, "setup: the burn of both shown")
 	var skin: StringName = DUSKFIRE
 	var ticks: Array[Array] = [[knight, skin], [mage, &"mage"]]
 	for i: int in ticks.size():

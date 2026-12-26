@@ -85,9 +85,7 @@ func target_gone(act: ClassDrawer.Act) -> void:
 ## Where a burst of [param event]'s round the fighter [param act] is aimed at opens: on that
 ## fighter, or where the landing came down when the act has ended.
 func round_target(act: ClassDrawer.Act, event: SimEvent) -> Vector2:
-	if act != null:
-		return drawer.middle_of(act.target)
-	return Vector2(event.x * World.TILE, drawer.floor_row() - TinkerDrawer.NO_PICTURE * 0.5)
+	return drawer.middle_round(act.target if act != null else -1, event)
 
 
 ## A square burst of [param event]'s user and ability at [param centre]: the burst act it is
