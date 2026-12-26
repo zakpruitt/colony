@@ -103,6 +103,8 @@ python tools/dev.py record --only=test_038  # one script's
   `.shots/recorded/`: keep that folder from before the change, take it again after, and compare the two to see
   what moved.
 - A number someone did choose stays in the test, with underscores if it is long (`5_800_000`).
+- A decimal goes on record through `Recorded.decimal(value, places)`: `%.2f` rounds 0.125 up on Windows and
+  down on CI's Linux. A sum of many frames differs there in its last digits too: leave it out, or round it.
 
 ```
 python tools/dev.py test                  # all tests, split over several Godot processes at once

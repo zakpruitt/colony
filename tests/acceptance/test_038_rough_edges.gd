@@ -293,7 +293,7 @@ func _guardian_fight(depth: int, side: int) -> void:
 			var x: float = text.position_at(0.0).x
 			var reach: float = 4.0 * NumberPlace.STEP
 			if x < body.position.x - reach or x > body.end.x + reach:
-				off_body.append("a number starts at x %.0f, off %s" % [x, body])
+				off_body.append("a number starts at x %s, off %s" % [x, body])
 		# The guardian, which every effect on it is placed by, stays where the simulation has it.
 		if absf(_world.cast.goals[guardian.id].x - guardian.x * TILE) > 0.01:
 			off_body.append("the guardian is not drawn where the simulation has it")

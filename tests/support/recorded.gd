@@ -40,6 +40,14 @@ static func keep(script: String, what: String, text: String) -> void:
 		_write("%s/%s.txt" % [folder, what.validate_filename()], text)
 
 
+## [param value] to [param places] decimals, as text for the record. [code]%.2f[/code] will not
+## do: it rounds a number exactly half way ([code]0.125[/code]) up on Windows and to the even digit
+## on Linux, so that what is taken on one would not hold on the other.
+static func decimal(value: float, places: int) -> String:
+	var ones: float = 10 ** places
+	return "%.*f" % [places, roundf(value * ones) / ones]
+
+
 ## [param text] as a record holds it.
 static func as_held(text: String) -> String:
 	if text.length() <= LONGEST:

@@ -122,7 +122,7 @@ static func _pose_of(sprite: CharacterSprite) -> String:
 	var rig: Node2D = rig_of(sprite)
 	var mirror: Node2D = sprite.get_node("Mirror") as Node2D
 	var line: PackedStringArray = [
-		"%s %.2f %s" % [sprite.visible, mirror.scale.x, _where(rig)],
+		"%s %s %s" % [sprite.visible, _n(mirror.scale.x), _where(rig)],
 	]
 	var parts: Array[Sprite2D] = []
 	parts.assign(rig.get_children().filter(func(child: Node) -> bool: return child is Sprite2D))
@@ -139,7 +139,8 @@ static func _pose_of(sprite: CharacterSprite) -> String:
 ## nudge of each part of it.
 static func _body_of(body: MonsterBody) -> String:
 	# Not its clocks: a sum of frames is rounded one way on Windows and another on CI's Linux.
-	var line: String = "%s %.2f %s f%d" % [_v(body.shift), body.lean, _v(body.squash), body.frame]
+	var stance: Array = [_v(body.shift), _n(body.lean), _v(body.squash), body.frame]
+	var line: String = "%s %s %s f%d" % stance
 	var parts: Dictionary[String, bool] = {}
 	for part: StringName in body.turns.keys() + body.nudges.keys():
 		parts[String(part)] = true
@@ -147,7 +148,8 @@ static func _body_of(body: MonsterBody) -> String:
 	names.sort()
 	for part: String in names:
 		var nudge: Vector2 = body.nudges.get(StringName(part), Vector2.ZERO)
-		line += " %s:%.2f,%s" % [part, body.turns.get(StringName(part), 0.0), _v(nudge)]
+		var turn: float = body.turns.get(StringName(part), 0.0)
+		line += " %s:%s,%s" % [part, _n(turn), _v(nudge)]
 	return line
 
 
@@ -169,8 +171,12 @@ static func _picture_of(monster: MonsterLife) -> String:
 
 
 static func _where(node: Node2D) -> String:
-	return "%s %.2f %s" % [_v(node.position), node.rotation, _v(node.scale)]
+	return "%s %s %s" % [_v(node.position), _n(node.rotation), _v(node.scale)]
 
 
 static func _v(value: Vector2) -> String:
-	return "%.2f,%.2f" % [value.x, value.y]
+	return "%s,%s" % [_n(value.x), _n(value.y)]
+
+
+static func _n(value: float) -> String:
+	return Recorded.decimal(value, 2)

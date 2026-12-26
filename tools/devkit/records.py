@@ -18,6 +18,8 @@ from .tree import Tree
 FOLDER = "tests/recorded/"
 WRITING = "COLONY_RECORD"
 ASKS = re.compile(r"\bassert_as_recorded\(")
+# Windows and Linux print a number exactly half way (0.125 to two places) differently.
+DECIMAL = re.compile(r"%[+-]?\d*\.\d+f")
 
 
 def record_of(script: str) -> str:
@@ -32,15 +34,26 @@ def scripts_of(tree: Tree) -> list[str]:
 
 
 def problems(tree: Tree) -> list[str]:
-    """Each script of [tree] that asks for a record it has not, and each record none asks for."""
+    """Each script of [tree] that asks for a record it has not or prints a decimal as the machine it
+    runs on does, and each record none asks for."""
     asked = {record_of(script): script for script in scripts_of(tree)}
     kept = [path for path in tree.files if path.startswith(FOLDER)]
-    return [
-        f"{script}: nothing is on record for it; `python tools/dev.py record"
-        f" --only={Path(script).stem}` writes {record}"
-        for record, script in asked.items()
-        if record not in kept
-    ] + [f"{path}: no test asks for this record; delete it" for path in kept if path not in asked]
+    return (
+        [
+            f"{script}: nothing is on record for it; `python tools/dev.py record"
+            f" --only={Path(script).stem}` writes {record}"
+            for record, script in asked.items()
+            if record not in kept
+        ]
+        + [
+            f"{script}:{number}: a decimal goes on record through Recorded.decimal(value, places):"
+            f" {found[0]} rounds a half one way on Windows and another on Linux"
+            for script in asked.values()
+            for number, line in enumerate(tree.code(script).splitlines(), 1)
+            for found in DECIMAL.finditer(line)
+        ]
+        + [f"{path}: no test asks for this record; delete it" for path in kept if path not in asked]
+    )
 
 
 def take(scripts: list[str], root: Path = shell.ROOT) -> list[str]:

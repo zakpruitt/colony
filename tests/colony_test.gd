@@ -515,7 +515,9 @@ static func event_line(event: SimEvent) -> String:
 	if event.status >= 0:
 		line += " status %d" % event.status
 	if event.x != 0.0 or event.radius != 0.0:
-		line += " at %.3f within %.3f" % [event.x, event.radius]
+		line += (
+			" at %s within %s" % [Recorded.decimal(event.x, 3), Recorded.decimal(event.radius, 3)]
+		)
 	if event.grade != 0:
 		line += " grade %d" % event.grade
 	return line

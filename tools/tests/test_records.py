@@ -33,6 +33,13 @@ class WhoAsks(unittest.TestCase):
         self.assertIn("record --only=test_walk", first)
         self.assertIn("tests/recorded/test_gone.json: no test asks", second)
 
+    def test_a_decimal_is_printed_alike_on_every_machine(self) -> None:
+        texts = {WALK: ASKS + '\tprint("%.2f" % 0.125)\n', KEPT: "{}\n"}
+        (problem,) = records.problems(Tree(texts))
+        self.assertIn(f"{WALK}:6: a decimal goes on record through Recorded.decimal", problem)
+        texts[WALK] = ASKS + '\t# Not "%.2f".\n\tprint("%d %s" % [3, Recorded.decimal(0.125, 2)])\n'
+        self.assertEqual(records.problems(Tree(texts)), [])
+
     def test_the_game_and_the_command_mean_the_same_place(self) -> None:
         recorded = (shell.ROOT / "tests/support/recorded.gd").read_text(encoding="utf-8")
         self.assertIn(f'FOLDER: String = "res://{records.FOLDER}"', recorded)
