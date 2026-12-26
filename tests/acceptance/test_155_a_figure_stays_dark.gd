@@ -127,22 +127,6 @@ static func _move(from: Color, to: Color) -> float:
 	return maxf(absf(to.r - from.r), maxf(absf(to.g - from.g), absf(to.b - from.b)))
 
 
-## Every opaque pixel [param sprite]'s parts draw, as its sheet has it.
-static func _sheet_pixels(sprite: CharacterSprite) -> Array[Color]:
-	var found: Array[Color] = []
-	for part: Sprite2D in SpriteBounds.parts_of(sprite):
-		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if atlas == null:
-			continue
-		var image: Image = SpriteBounds.image_of(atlas.atlas).get_region(Rect2i(atlas.region))
-		for y: int in image.get_height():
-			for x: int in image.get_width():
-				var colour: Color = image.get_pixel(x, y)
-				if colour.a >= 0.5:
-					found.append(Color(colour, 1.0))
-	return found
-
-
 func _check_shader() -> void:
 	var source: String = CharacterSprite.FLASH_SHADER.code
 	var lines: PackedStringArray = [
@@ -234,7 +218,7 @@ func test_r2_the_glow_keeps_a_figure_dark() -> void:
 		var lit: int = 0
 		var off: int = 0
 		var far: float = 0.0
-		for colour: Color in _sheet_pixels(sprite):
+		for colour: Color in Pictures.pixels(sprite):
 			var shown: Color = _shaded(colour, look)
 			if _brightest(colour) > ACTOR_LIT or not dark:
 				lit += 1
@@ -265,8 +249,8 @@ static func _rim_pixels(sprite: CharacterSprite) -> Array[Color]:
 		var drawn: AtlasTexture = sprite._sheet.part(StringName(part.name)) as AtlasTexture
 		if rimmed == null or drawn == null or rimmed.atlas == drawn.atlas:
 			continue
-		var image: Image = SpriteBounds.image_of(rimmed.atlas).get_region(Rect2i(rimmed.region))
-		var sheet: Image = SpriteBounds.image_of(drawn.atlas).get_region(Rect2i(drawn.region))
+		var image: Image = Pictures.shown(rimmed)
+		var sheet: Image = Pictures.shown(drawn)
 		for y: int in image.get_height():
 			for x: int in image.get_width():
 				var colour: Color = image.get_pixel(x, y)
@@ -281,7 +265,7 @@ func _check_rim_and_mid(sprite: CharacterSprite, look: ShaderMaterial) -> void:
 	var rims: Array[Color] = _rim_pixels(sprite)
 	var mid: Color = Deepglow.colour(&"mid")
 	var mids: Array[Color] = []
-	for colour: Color in _sheet_pixels(sprite):
+	for colour: Color in Pictures.pixels(sprite):
 		if colour.to_html(false) == mid.to_html(false):
 			mids.append(colour)
 	assert_gt(rims.size(), 0, "the Knight has rim pixels")
@@ -304,7 +288,7 @@ func test_r3_a_flash_keeps_a_figure_dark() -> void:
 	var whites: int = 0
 	var fills: int = 0
 	var off: int = 0
-	for colour: Color in _sheet_pixels(sprite):
+	for colour: Color in Pictures.pixels(sprite):
 		var shown: Color = _shaded(colour, look)
 		if _brightest(colour) > ACTOR_LIT:
 			whites += 1

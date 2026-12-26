@@ -125,27 +125,11 @@ static func _figure(sheet: PixelSheet, class_id: StringName) -> Image:
 	var edge: Color = Deepglow.of_class(class_id).colour
 	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(sheet, edge, Color.BLACK)
 	var first: AtlasTexture = rimmed[StringName(sheet.part_names[0])] as AtlasTexture
-	var source: Image = _image(first.atlas)
+	var source: Image = Pictures.shown(first.atlas)
 	var figure: Image = Image.create_empty(sheet.size.x, sheet.size.y, false, Image.FORMAT_RGBA8)
 	for part: String in sheet.part_names:
 		figure.blend_rect(source, Rect2i(sheet.part(StringName(part)).region), Vector2i.ZERO)
 	return figure
-
-
-## The corner of the square of [param figure] that is [param picture], or -1,-1 if none is.
-static func _cut_from(figure: Image, picture: Image) -> Vector2i:
-	for y: int in figure.get_height() - picture.get_height() + 1:
-		for x: int in figure.get_width() - picture.get_width() + 1:
-			var region := Rect2i(Vector2i(x, y), picture.get_size())
-			if figure.get_region(region).get_data() == picture.get_data():
-				return Vector2i(x, y)
-	return -Vector2i.ONE
-
-
-static func _image(texture: Texture2D) -> Image:
-	var image: Image = SpriteBounds.image_of(texture)
-	image.convert(Image.FORMAT_RGBA8)
-	return image
 
 
 ## A world of its own over a party of [param classes], synced once: the sprites it makes.
@@ -457,9 +441,9 @@ func test_r6_pictures_come_from_the_hero_sheet() -> void:
 		assert_same(HeroPortrait.of(id), picture, "%s: made once" % id)
 		var sheet: PixelSheet = _class_sheet(id)
 		var head: AtlasTexture = sheet.part(&"head")
-		var lit: Rect2i = _coloured(_image(head.atlas), Rect2i(head.region))
+		var lit: Rect2i = _coloured(Pictures.shown(head.atlas), Rect2i(head.region))
 		assert_ne(lit.size, Vector2i.ZERO, "%s's head has its colours" % id)
-		var cut: Vector2i = _cut_from(_figure(sheet, id), _image(picture))
+		var cut: Vector2i = Pictures.place_in(_figure(sheet, id), Pictures.shown(picture))
 		assert_ne(cut, -Vector2i.ONE, "%s: the picture is cut from the figure at rest" % id)
 		var window := Rect2i(cut, Vector2i(16, 16))
 		assert_true(window.encloses(lit), "%s: it holds the head's coloured pixels" % id)

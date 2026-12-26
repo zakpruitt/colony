@@ -1,4 +1,4 @@
-extends HeroWindowFixture
+extends LooksFixture
 ## Spec 234: two effects any hero can wear over its colourway and under its hat, Prism (its
 ## colours turning through the wheel) and Neon (a harder, brighter line that flickers like a
 ## sign), done in the shaders the figure already has; and a hat counted over a head.
@@ -44,13 +44,6 @@ func _assert_wears(
 				on is float and absf(float(str(on)) - beat) < 0.0001,
 				"%s: the %s's beat" % [what, part]
 			)
-
-
-## Every node under [param node], itself first.
-static func _nodes_under(node: Node) -> Array[Node]:
-	var found: Array[Node] = [node]
-	found.append_array(node.find_children("*", "", true, false))
-	return found
 
 
 ## The value a constant of the flash shader is given in its code, or NAN when it has none.

@@ -292,26 +292,6 @@ func _scroll_down_over(main: Main, control: Control, turns: int) -> void:
 	await _frames()
 
 
-## Every colour of [param texture]'s image, as a set.
-static func _image_colours(texture: Texture2D) -> Dictionary:
-	var found: Dictionary = {}
-	if texture == null:
-		return found
-	var image: Image = texture.get_image()
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			var colour: Color = image.get_pixel(x, y)
-			if colour.a > 0.0:
-				colour.a = 1.0
-				found[Color(colour.r8 / 255.0, colour.g8 / 255.0, colour.b8 / 255.0)] = true
-	return found
-
-
-## True when [param colours] holds [param colour], to a byte.
-static func _holds(colours: Dictionary, colour: Color) -> bool:
-	return colours.has(Color(colour.r8 / 255.0, colour.g8 / 255.0, colour.b8 / 255.0))
-
-
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -632,9 +612,9 @@ func _check_try_on(main: Main, page: HeroLooksPage) -> void:
 	assert_not_null(icon, "an icon")
 	if icon != null:
 		assert_true(icon.is_visible_in_tree(), "it shows")
-		var colours: Dictionary = _image_colours(icon.texture)
-		assert_true(_holds(colours, Deepglow.colour(DUSKFIRE)), "the ability's icon, skinned")
-		assert_false(_holds(colours, Deepglow.colour(KNIGHT)), "none of the class's colour")
+		var colours: Dictionary[String, int] = Pictures.colours(icon.texture)
+		assert_true(colours.has(Deepglow.colour(DUSKFIRE).to_html(false)), "the ability's icon, skinned")
+		assert_false(colours.has(Deepglow.colour(KNIGHT).to_html(false)), "none of the class's colour")
 		var words: Rect2 = page.trying.get_global_rect()
 		var beside: Rect2 = icon.get_global_rect()
 		assert_lt(absf(beside.get_center().y - words.get_center().y), beside.size.y, "beside")

@@ -3,8 +3,6 @@ extends SidePathFixture
 ## paths' gates, their caches and the doorway redrawn as Deepglow sheets, shown in the light of
 ## their area. The sheets are read as text, so a colour is checked by its name.
 
-## The quest props' test, whose readers of a `.px` source are used here as they are.
-const QUEST_PROPS_TEST := preload("res://tests/acceptance/test_164_quest_props_in_deepglow.gd")
 const PROPS: String = "res://assets/sprites/props"
 const MOCK: String = "res://specs/164-quest-props-in-deepglow/sheet"
 ## Each sheet and the parts it must hold.
@@ -25,20 +23,6 @@ const HOME: StringName = &"mossy_hollow"
 const RUNE_REACH: float = 10.5
 
 # --- Helpers -------------------------------------------------------------------
-
-
-static func _px_of(path: String) -> Dictionary:
-	return QUEST_PROPS_TEST._read_px(path)
-
-
-static func _named(px: Dictionary, part: String) -> Dictionary[Vector2i, String]:
-	return QUEST_PROPS_TEST._named_pixels(px, part)
-
-
-static func _holds_named(
-	big: Dictionary[Vector2i, String], small: Dictionary[Vector2i, String], by_colour: bool
-) -> bool:
-	return QUEST_PROPS_TEST._holds_rows(big, small, by_colour)
 
 
 ## [param pixels] with the light of the areas the mock-up drew in named as Mossy Hollow's.
@@ -140,26 +124,24 @@ func _check_light(shown: Sprite2D, area: StringName, what: String) -> void:
 
 
 func test_r1_deepglow_sheets_with_the_same_parts() -> void:
-	var allowed: Array[String] = QUEST_PROPS_TEST.ALLOWED
 	for file: String in SHEETS:
-		var px: Dictionary = _px_of("%s/%s.px" % [PROPS, file])
-		var palette: String = px["palette"]
-		assert_eq(palette, PixelSheet.DEEPGLOW, "%s: a Deepglow source" % file)
+		var px := PxSource.new("%s/%s.px" % [PROPS, file])
+		assert_eq(px.palette, PixelSheet.DEEPGLOW, "%s: a Deepglow source" % file)
 		var baked: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [PROPS, file])
 		assert_eq(baked.palette, PixelSheet.DEEPGLOW, "%s: baked from it" % file)
-		var have: Array = Array(px["order"] as PackedStringArray)
+		var have: Array = Array(px.parts)
 		var wanted: Array = SHEETS[file].duplicate()
 		have.sort()
 		wanted.sort()
 		assert_eq(have, wanted, "%s: exactly its parts" % file)
 		for part: String in have:
-			var pixels: Dictionary[Vector2i, String] = _named(px, part)
+			var pixels: Dictionary[Vector2i, String] = px.pixels(part)
 			assert_gt(pixels.size(), 0, "%s %s: drawn" % [file, part])
 			var gold: int = 0
 			var others: Dictionary[String, bool] = {}
 			for at: Vector2i in pixels:
 				var colour: String = pixels[at]
-				if not allowed.has(colour):
+				if not PxSource.PROP_COLOURS.has(colour):
 					others[colour] = true
 				gold += 1 if colour.begins_with("gold") else 0
 			assert_eq(others.keys(), [], "%s %s: only the allowed colours" % [file, part])
@@ -174,36 +156,36 @@ func test_r1_deepglow_sheets_with_the_same_parts() -> void:
 
 func test_r2_the_approved_designs() -> void:
 	# The locked gate: the mock-up's rows, its lock gold.
-	var gate: Dictionary = _px_of("%s/locked_gate.px" % PROPS)
-	var mock_gate: Dictionary = _px_of("%s/locked_gate.px" % MOCK)
+	var gate := PxSource.new("%s/locked_gate.px" % PROPS)
+	var mock_gate := PxSource.new("%s/locked_gate.px" % MOCK)
 	assert_true(
-		_holds_named(_named(gate, "closed"), _named(mock_gate, "body"), true),
+		PxSource.holds(gate.pixels("closed"), mock_gate.pixels("body"), true),
 		"the locked gate's closed is the mock-up's gate"
 	)
 	assert_false(
-		_holds_named(_named(gate, "open"), _named(mock_gate, "body"), false), "open, it stands ajar"
+		PxSource.holds(gate.pixels("open"), mock_gate.pixels("body"), false), "open, it stands ajar"
 	)
 
 	# The rubble: the mock-up's heap with its glowcaps.
-	var rubble: Dictionary = _px_of("%s/rubble.px" % PROPS)
-	var heap: Dictionary[Vector2i, String] = _at_home(_named(_px_of("%s/rubble.px" % MOCK), "body"))
+	var rubble := PxSource.new("%s/rubble.px" % PROPS)
+	var heap: Dictionary[Vector2i, String] = _at_home(PxSource.new("%s/rubble.px" % MOCK).pixels("body"))
 	assert_true(
-		_holds_named(_named(rubble, "closed"), heap, true),
+		PxSource.holds(rubble.pixels("closed"), heap, true),
 		"the rubble's closed is the mock-up's heap"
 	)
-	var cleared: Dictionary[Vector2i, String] = _named(rubble, "open")
+	var cleared: Dictionary[Vector2i, String] = rubble.pixels("open")
 	var caps: int = 0
 	for at: Vector2i in cleared:
 		caps += 1 if _is_light(cleared[at]) else 0
 	assert_gt(caps, 0, "the rubble's caps still on the stones cleared aside")
 
 	# The rune seal: the mock-up's round stone with six runes round its middle; open, none lit.
-	var seal: Dictionary = _px_of("%s/rune_seal.px" % PROPS)
-	var stone: Dictionary[Vector2i, String] = _named(_px_of("%s/rune_seal.px" % MOCK), "body")
-	var closed: Dictionary[Vector2i, String] = _named(seal, "closed")
-	assert_true(_holds_named(closed, stone, false), "the rune seal's closed is the mock-up's stone")
+	var seal := PxSource.new("%s/rune_seal.px" % PROPS)
+	var stone: Dictionary[Vector2i, String] = PxSource.new("%s/rune_seal.px" % MOCK).pixels("body")
+	var closed: Dictionary[Vector2i, String] = seal.pixels("closed")
+	assert_true(PxSource.holds(closed, stone, false), "the rune seal's closed is the mock-up's stone")
 	assert_eq(_rune_groups(closed), 6, "six runes round its middle")
-	var split: Dictionary[Vector2i, String] = _named(seal, "open")
+	var split: Dictionary[Vector2i, String] = seal.pixels("open")
 	var lit: int = 0
 	for at: Vector2i in split:
 		lit += 1 if _is_light(split[at]) else 0

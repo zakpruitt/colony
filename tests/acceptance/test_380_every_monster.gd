@@ -118,7 +118,7 @@ func test_r1_its_sheet_is_in_its_areas_light() -> void:
 		var dark: Array[Color] = [Deepglow.colour(&"fill"), Deepglow.colour(&"mid")]
 		var counts: Array[int] = [0, 0, 0]  # dark, lit, any other
 		for part_name: String in sheet.part_names:
-			var image: Image = _part_image(sheet, StringName(part_name))
+			var image: Image = Pictures.shown(sheet.part(StringName(part_name)))
 			for y: int in image.get_height():
 				for x: int in image.get_width():
 					var pixel: Color = image.get_pixel(x, y)

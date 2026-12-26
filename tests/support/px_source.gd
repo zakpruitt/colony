@@ -3,6 +3,19 @@ extends RefCounted
 ## A `.px` source as it is written, for a test that asks which colour of the list, by its name, a
 ## pixel is drawn in: the baked sheet holds only what the colour comes to.
 
+## The colours a prop's sheet may use, which is drawn once, in Mossy Hollow's light, and shown in its
+## area's.
+const PROP_COLOURS: Array[String] = [
+	"fill",
+	"mid",
+	"mossy_hollow_light",
+	"mossy_hollow_light_hot",
+	"mossy_hollow_light_dim",
+	"gold",
+	"gold_hot",
+	"gold_dim",
+]
+
 var palette: String = ""
 ## The parts' names, in the order they are written.
 var parts: PackedStringArray = []

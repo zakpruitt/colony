@@ -22,18 +22,12 @@ static func _body_of(sprite: CharacterSprite) -> Node2D:
 	return sprite.get_node("Mirror/Rig") as Node2D
 
 
-static func _image(texture: Texture2D) -> Image:
-	var image: Image = SpriteBounds.image_of(texture)
-	image.convert(Image.FORMAT_RGBA8)
-	return image
-
-
 ## The figure drawn by [param textures] (one per part, in [param sheet]'s order) at rest.
 static func _composed(sheet: PixelSheet, textures: Array[Texture2D]) -> Image:
 	var figure: Image = Image.create_empty(sheet.size.x, sheet.size.y, false, Image.FORMAT_RGBA8)
 	for texture: Texture2D in textures:
 		var atlas: AtlasTexture = texture as AtlasTexture
-		figure.blend_rect(_image(atlas.atlas), Rect2i(atlas.region), Vector2i.ZERO)
+		figure.blend_rect(Pictures.shown(atlas.atlas), Rect2i(atlas.region), Vector2i.ZERO)
 	return figure
 
 
@@ -106,7 +100,7 @@ static func _in_world(sprite: CharacterSprite, sheet: PixelSheet) -> Dictionary[
 		if not part.visible:
 			continue
 		var atlas: AtlasTexture = part.texture as AtlasTexture
-		var image: Image = _image(atlas.atlas)
+		var image: Image = Pictures.shown(atlas.atlas)
 		var region := Rect2i(atlas.region)
 		for y: int in region.size.y:
 			for x: int in region.size.x:
@@ -258,8 +252,8 @@ func test_r4_the_shape_is_untouched() -> void:
 			)
 			assert_ne(drawn, own, "%s %s is drawn rimmed" % [id, part_name])
 			assert_eq(drawn.region, own.region, "%s %s: the same region" % [id, part_name])
-			var own_image: Image = _image(own.atlas).get_region(Rect2i(own.region))
-			var drawn_image: Image = _image(drawn.atlas).get_region(Rect2i(drawn.region))
+			var own_image: Image = Pictures.shown(own)
+			var drawn_image: Image = Pictures.shown(drawn)
 			var differ: int = 0
 			for y: int in own_image.get_height():
 				for x: int in own_image.get_width():
@@ -296,7 +290,7 @@ func _forget_bounds() -> void:
 
 
 func test_r5_the_picture_has_its_outline() -> void:
-	var picture: Image = _image(HeroPortrait.of(&"knight"))
+	var picture: Image = Pictures.shown(HeroPortrait.of(&"knight"))
 	var edge: Color = _edge_light(&"knight")
 	var outline: int = 0
 	var topped: Array[String] = []

@@ -34,21 +34,17 @@ const HUES: Array[StringName] = [
 	&"mage_hot"
 ]
 
-## The reaches measured, and those still to be counted, as the test found them.
-var _reaches_kept: Dictionary[String, float] = {}
-var _uncounted_kept: Dictionary[String, bool] = {}
+
+var _reaches: KeptReaches
 
 
 func before_each() -> void:
 	super()
-	_reaches_kept = SpriteBounds._reaches.duplicate()
-	_uncounted_kept = SpriteBounds._uncounted.duplicate()
+	_reaches = KeptReaches.new()
 
 
 func after_each() -> void:
-	SpriteBounds.drop_unfinished()
-	SpriteBounds._reaches.assign(_reaches_kept)
-	SpriteBounds._uncounted.assign(_uncounted_kept)
+	_reaches.give_back()
 	super()
 
 

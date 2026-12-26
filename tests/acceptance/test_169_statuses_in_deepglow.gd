@@ -59,22 +59,6 @@ static func _washed(colour: Color, look: ShaderMaterial) -> Color:
 	return Color(colour, 1.0).lerp(to, share)
 
 
-## Every opaque pixel [param sprite]'s parts draw, as the textures they draw hold it.
-static func _drawn_pixels(sprite: CharacterSprite) -> Array[Color]:
-	var found: Array[Color] = []
-	for part: Sprite2D in SpriteBounds.parts_of(sprite):
-		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if atlas == null:
-			continue
-		var image: Image = SpriteBounds.image_of(atlas.atlas).get_region(Rect2i(atlas.region))
-		for y: int in image.get_height():
-			for x: int in image.get_width():
-				var colour: Color = image.get_pixel(x, y)
-				if colour.a >= 0.5:
-					found.append(Color(colour, 1.0))
-	return found
-
-
 ## The places the marks painted on the last draw.
 func _painted() -> Array[Vector2i]:
 	var found: Array[Vector2i] = []
@@ -193,7 +177,7 @@ func test_r3_a_dark_figure_stays_dark() -> void:
 		var off: int = 0
 		var kept: int = 0
 		var far: float = 0.0
-		for colour: Color in _drawn_pixels(sprite):
+		for colour: Color in Pictures.pixels(sprite):
 			var shown: Color = _washed(colour, look)
 			if _brightest(colour) > ACTOR_LIT:
 				lit += 1

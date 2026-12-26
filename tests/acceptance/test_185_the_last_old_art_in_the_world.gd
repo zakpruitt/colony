@@ -41,14 +41,9 @@ func _deepglow_sheet(base: String, parts: PackedStringArray, size: Vector2i) -> 
 func _pixels_of(sheet: PixelSheet) -> Dictionary[String, int]:
 	var found: Dictionary[String, int] = {}
 	for part_name: String in sheet.part_names:
-		var atlas: AtlasTexture = sheet.part(StringName(part_name))
-		var image: Image = SpriteBounds.image_of(atlas.atlas).get_region(Rect2i(atlas.region))
-		for y: int in image.get_height():
-			for x: int in image.get_width():
-				var colour: Color = image.get_pixel(x, y)
-				if colour.a >= 0.5:
-					var key: String = colour.to_html(false)
-					found[key] = found.get(key, 0) + 1
+		var colours: Dictionary[String, int] = Pictures.colours(sheet.part(StringName(part_name)))
+		for html: String in colours:
+			found[html] = found.get(html, 0) + colours[html]
 	return found
 
 
@@ -122,8 +117,7 @@ func test_r2_the_surface() -> void:
 	)
 	if sheet == null:
 		return
-	var atlas: AtlasTexture = sheet.part(&"sky")
-	var image: Image = SpriteBounds.image_of(atlas.atlas).get_region(Rect2i(atlas.region))
+	var image: Image = Pictures.shown(sheet.part(&"sky"))
 	var fill: Color = Deepglow.colour(&"fill")
 	var far: float = 0.0
 	for y: int in image.get_height():

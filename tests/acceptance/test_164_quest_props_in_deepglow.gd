@@ -18,18 +18,8 @@ const CHEST: StringName = &"locked_chest"
 const DOOR: StringName = &"stuck_door"
 const STONE: StringName = &"rune_stone"
 const WANDERER: StringName = &"hurt_wanderer"
-## The sheets drawn in Mossy Hollow's light; and the colours they may use.
+## The sheets are drawn in Mossy Hollow's light.
 const HOME: StringName = &"mossy_hollow"
-const ALLOWED: Array[String] = [
-	"fill",
-	"mid",
-	"mossy_hollow_light",
-	"mossy_hollow_light_hot",
-	"mossy_hollow_light_dim",
-	"gold",
-	"gold_hot",
-	"gold_dim",
-]
 ## The only pieces of dressing with gold on them.
 const GOLDEN_PIECES: Array[String] = ["coins", "key"]
 
@@ -37,67 +27,6 @@ const GOLDEN_PIECES: Array[String] = ["coins", "key"]
 var _found_at: Vector2i = Vector2i(0, -1)
 
 # --- Helpers -------------------------------------------------------------------
-
-
-## A `.px` source read as text: "palette" (String), "colours" (symbol to name), "parts" (each
-## part's rows, by name) and "order" (the part names as written).
-static func _read_px(path: String) -> Dictionary:
-	var colours: Dictionary[String, String] = {}
-	var parts: Dictionary[String, PackedStringArray] = {}
-	var order: PackedStringArray = []
-	var palette: String = ""
-	var current: String = ""
-	for raw: String in FileAccess.get_file_as_string(path).split("\n"):
-		var line: String = raw.strip_edges()
-		if line.is_empty():
-			continue
-		if line.begins_with("["):
-			current = line.substr(1, line.find("]") - 1)
-			order.append(current)
-			parts[current] = PackedStringArray()
-		elif current != "":
-			parts[current].append(line)
-		elif line.begins_with("palette"):
-			palette = line.get_slice("=", 1).strip_edges()
-		elif line.begins_with("colour "):
-			var sides: PackedStringArray = line.substr(7).split("=")
-			colours[sides[0].strip_edges()] = sides[1].strip_edges()
-	return {"palette": palette, "colours": colours, "parts": parts, "order": order}
-
-
-## The opaque pixels of [param part] of [param px], each by its colour's name.
-static func _named_pixels(px: Dictionary, part: String) -> Dictionary[Vector2i, String]:
-	var found: Dictionary[Vector2i, String] = {}
-	var colours: Dictionary[String, String] = px["colours"]
-	var rows: PackedStringArray = (px["parts"] as Dictionary)[part]
-	for y: int in rows.size():
-		for x: int in rows[y].length():
-			var symbol: String = rows[y][x]
-			if symbol != ".":
-				found[Vector2i(x, y)] = colours.get(symbol, "?")
-	return found
-
-
-## Whether [param small] lies somewhere in [param big] whole: every pixel of it opaque there too
-## and, when [param by_colour], in the same colour (a black pixel of the mock-up may carry a gold
-## seam in ours).
-static func _holds_rows(
-	big: Dictionary[Vector2i, String], small: Dictionary[Vector2i, String], by_colour: bool
-) -> bool:
-	for dy: int in range(-40, 41):
-		for dx: int in range(-40, 41):
-			var shift := Vector2i(dx, dy)
-			var whole: bool = true
-			for at: Vector2i in small:
-				var ours: String = big.get(at + shift, "")
-				var theirs: String = small[at]
-				var same: bool = ours == theirs or (theirs == "fill" and ours.begins_with("gold"))
-				if ours == "" or (by_colour and not same):
-					whole = false
-					break
-			if whole:
-				return true
-	return false
 
 
 static func _top_named_row(pixels: Dictionary[Vector2i, String]) -> int:
@@ -195,24 +124,22 @@ func test_r1_deepglow_sheets_with_the_same_parts() -> void:
 			pieces.append(String(piece))
 	sheets[DRESSING_FILE] = pieces
 	for file: String in sheets:
-		var px: Dictionary = _read_px("%s/%s.px" % [PROPS, file])
-		var palette: String = px["palette"]
-		assert_eq(palette, PixelSheet.DEEPGLOW, "%s: a Deepglow source" % file)
+		var px := PxSource.new("%s/%s.px" % [PROPS, file])
+		assert_eq(px.palette, PixelSheet.DEEPGLOW, "%s: a Deepglow source" % file)
 		var baked: PixelSheet = PixelSheet.load_sheet("%s/%s.png" % [PROPS, file])
 		assert_eq(baked.palette, PixelSheet.DEEPGLOW, "%s: baked from it" % file)
-		var order: PackedStringArray = px["order"]
 		var wanted: Array = sheets[file].duplicate()
-		var have: Array = Array(order)
+		var have: Array = Array(px.parts)
 		wanted.sort()
 		have.sort()
 		assert_eq(have, wanted, "%s: exactly the parts asked for" % file)
-		for part: String in order:
-			var pixels: Dictionary[Vector2i, String] = _named_pixels(px, part)
+		for part: String in px.parts:
+			var pixels: Dictionary[Vector2i, String] = px.pixels(part)
 			var gold: int = 0
 			var others: Dictionary[String, bool] = {}
 			for at: Vector2i in pixels:
 				var colour: String = pixels[at]
-				if not ALLOWED.has(colour):
+				if not PxSource.PROP_COLOURS.has(colour):
 					others[colour] = true
 				gold += 1 if colour.begins_with("gold") else 0
 			assert_eq(others.keys(), [], "%s %s: only the allowed colours" % [file, part])
@@ -230,15 +157,15 @@ func test_r1_deepglow_sheets_with_the_same_parts() -> void:
 
 func test_r2_the_approved_designs() -> void:
 	# The chest: the mock-up's body and lid, shut over it.
-	var chest: Dictionary = _read_px("%s/chest.px" % PROPS)
-	var mock_chest: Dictionary = _read_px("%s/chest.px" % MOCK)
-	var shut: Dictionary[Vector2i, String] = _named_pixels(mock_chest, "body")
-	shut.merge(_named_pixels(mock_chest, "lid"), true)
-	var locked: Dictionary[Vector2i, String] = _named_pixels(chest, "plain_locked")
-	var opened: Dictionary[Vector2i, String] = _named_pixels(chest, "plain_open")
-	assert_true(_holds_rows(locked, shut, true), "plain_locked is the mock-up's chest")
+	var chest := PxSource.new("%s/chest.px" % PROPS)
+	var mock_chest := PxSource.new("%s/chest.px" % MOCK)
+	var shut: Dictionary[Vector2i, String] = mock_chest.pixels("body")
+	shut.merge(mock_chest.pixels("lid"), true)
+	var locked: Dictionary[Vector2i, String] = chest.pixels("plain_locked")
+	var opened: Dictionary[Vector2i, String] = chest.pixels("plain_open")
+	assert_true(PxSource.holds(locked, shut, true), "plain_locked is the mock-up's chest")
 	assert_true(
-		_holds_rows(opened, _named_pixels(mock_chest, "body"), true), "plain_open keeps its body"
+		PxSource.holds(opened, mock_chest.pixels("body"), true), "plain_open keeps its body"
 	)
 	assert_lt(_top_named_row(opened), _top_named_row(locked), "the open lid stands higher")
 	assert_gt(
@@ -248,20 +175,20 @@ func test_r2_the_approved_designs() -> void:
 	)
 
 	# The wanderer: the mock-up's figure and its lamp.
-	var wanderer: Dictionary = _read_px("%s/wanderer.px" % PROPS)
-	var mock_wanderer: Dictionary = _read_px("%s/wanderer.px" % MOCK)
-	var hurt: Dictionary[Vector2i, String] = _named_pixels(wanderer, "hooded_hurt")
+	var wanderer := PxSource.new("%s/wanderer.px" % PROPS)
+	var mock_wanderer := PxSource.new("%s/wanderer.px" % MOCK)
+	var hurt: Dictionary[Vector2i, String] = wanderer.pixels("hooded_hurt")
 	assert_true(
-		_holds_rows(hurt, _named_pixels(mock_wanderer, "body"), true), "hooded_hurt: its figure"
+		PxSource.holds(hurt, mock_wanderer.pixels("body"), true), "hooded_hurt: its figure"
 	)
 	assert_true(
-		_holds_rows(hurt, _named_pixels(mock_wanderer, "lamp"), true), "hooded_hurt: its lamp"
+		PxSource.holds(hurt, mock_wanderer.pixels("lamp"), true), "hooded_hurt: its lamp"
 	)
 
 	# The stone: the rune seal's look (a ring cut near its edge in the light's dim shade, over a
 	# base narrower than it), its runes lit one more at a time.
-	var stone: Dictionary = _read_px("%s/stone.px" % PROPS)
-	var tall: Dictionary[Vector2i, String] = _named_pixels(stone, "tall_dim")
+	var stone := PxSource.new("%s/stone.px" % PROPS)
+	var tall: Dictionary[Vector2i, String] = stone.pixels("tall_dim")
 	assert_gt(_count_named(tall, "mossy_hollow_light_dim"), 20, "tall_dim: its ring")
 	var widths: Dictionary[int, int] = {}
 	for at: Vector2i in tall:
@@ -272,7 +199,7 @@ func test_r2_the_approved_designs() -> void:
 	for look: StringName in QuestLooks.LOOKS[STONE]:
 		var before: int = 0
 		for rune: StringName in QuestProps.RUNES:
-			var lit: Dictionary[Vector2i, String] = _named_pixels(stone, "%s_%s" % [look, rune])
+			var lit: Dictionary[Vector2i, String] = stone.pixels("%s_%s" % [look, rune])
 			assert_gt(lit.size(), before, "%s_%s lights more than the last" % [look, rune])
 			assert_eq(
 				_count_named(lit, "mossy_hollow_light_hot"),
@@ -280,7 +207,7 @@ func test_r2_the_approved_designs() -> void:
 				"%s_%s: hot runes" % [look, rune]
 			)
 			before = lit.size()
-		var all_lit: Dictionary[Vector2i, String] = _named_pixels(stone, "%s_lit" % look)
+		var all_lit: Dictionary[Vector2i, String] = stone.pixels("%s_lit" % look)
 		assert_gte(
 			_count_named(all_lit, "mossy_hollow_light_hot"), before, "%s_lit: every rune lit" % look
 		)

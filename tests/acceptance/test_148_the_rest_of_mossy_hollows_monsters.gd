@@ -12,7 +12,7 @@ const AREA: StringName = &"mossy_hollow"
 static func _canvas(sheet: PixelSheet) -> Image:
 	var canvas: Image = null
 	for part_name: String in sheet.part_names:
-		var image: Image = _part_image(sheet, StringName(part_name))
+		var image: Image = Pictures.shown(sheet.part(StringName(part_name)))
 		if canvas == null:
 			canvas = image
 		else:

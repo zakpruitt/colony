@@ -13,20 +13,12 @@ const FOUR: Dictionary[StringName, StringName] = {
 }
 
 
-## Every colour of the pixels each part of [param sprite] draws, as html, by part name.
-func _part_colours(sprite: CharacterSprite) -> Dictionary[String, bool]:
-	var found: Dictionary[String, bool] = {}
+## Every colour (as html) the parts of [param sprite] are drawn with, its lamp and its pet too.
+func _part_colours(sprite: CharacterSprite) -> Dictionary[String, int]:
+	var found: Dictionary[String, int] = {}
 	for part: Sprite2D in _sprites_under(sprite):
-		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if atlas == null:
-			continue
-		var image: Image = SpriteBounds.image_of(atlas.atlas).get_region(Rect2i(atlas.region))
-		image.convert(Image.FORMAT_RGBA8)
-		for y: int in image.get_height():
-			for x: int in image.get_width():
-				var pixel: Color = image.get_pixel(x, y)
-				if pixel.a > 0.5:
-					found[pixel.to_html(false)] = true
+		if part.texture is AtlasTexture:
+			found.merge(Pictures.colours(part.texture))
 	return found
 
 
@@ -34,10 +26,7 @@ func _part_colours(sprite: CharacterSprite) -> Dictionary[String, bool]:
 func _part_bytes(sprite: CharacterSprite) -> Array[PackedByteArray]:
 	var found: Array[PackedByteArray] = []
 	for part: Sprite2D in _sprites_under(sprite):
-		var atlas: AtlasTexture = part.texture as AtlasTexture
-		var image: Image = SpriteBounds.image_of(atlas.atlas).get_region(Rect2i(atlas.region))
-		image.convert(Image.FORMAT_RGBA8)
-		found.append(image.get_data())
+		found.append(Pictures.shown(part.texture).get_data())
 	return found
 
 
@@ -74,24 +63,12 @@ func _tone_names(tone: DeepglowTone) -> Array[String]:
 
 
 ## Which of [param tone]'s colour, hot and dim (0, 1, 2) are among [param colours].
-func _drawn_in(colours: Dictionary[String, bool], tone: DeepglowTone) -> Array[int]:
+func _drawn_in(colours: Dictionary[String, int], tone: DeepglowTone) -> Array[int]:
 	var found: Array[int] = []
 	var names: Array[String] = _tone_names(tone)
 	for i: int in names.size():
 		if colours.has(names[i]):
 			found.append(i)
-	return found
-
-
-func _image_colours(texture: Texture2D) -> Dictionary[String, bool]:
-	var found: Dictionary[String, bool] = {}
-	var image: Image = texture.get_image()
-	image.convert(Image.FORMAT_RGBA8)
-	for y: int in image.get_height():
-		for x: int in image.get_width():
-			var pixel: Color = image.get_pixel(x, y)
-			if pixel.a > 0.5:
-				found[pixel.to_html(false)] = true
 	return found
 
 
@@ -110,7 +87,7 @@ func _main_with_tinker() -> Main:
 ## Asserts that [param sprite] of class [param class_id] shows no pixel in the class's colours
 ## (its lamp and pet too) and shows colourway [param id]'s.
 func _assert_dyed(sprite: CharacterSprite, class_id: StringName, id: StringName) -> void:
-	var shown: Dictionary[String, bool] = _part_colours(sprite)
+	var shown: Dictionary[String, int] = _part_colours(sprite)
 	for colour: String in _tone_names(HeroLooks.class_tone(class_id)):
 		assert_false(shown.has(colour), "no %s pixel left in the %s" % [colour, class_id])
 	assert_true(shown.has(Deepglow.colour(id).to_html(false)), "%s shows" % id)
@@ -221,7 +198,7 @@ func test_r3_the_hero_in_the_world_wears_it() -> void:
 	_frame(main)
 	assert_same(main.world.character(knight.id), sprite, "the same sprite")
 	assert_eq(_sprites_under(sprite), parts, "the same parts: no node rebuilt")
-	var colours: Dictionary[String, bool] = _part_colours(sprite)
+	var colours: Dictionary[String, int] = _part_colours(sprite)
 	for colour: String in _tone_names(own):
 		assert_false(colours.has(colour), "no pixel left in the knight's %s" % colour)
 	assert_eq(_drawn_in(colours, worn), drawn_in, "the colourway's colours, one for one")
@@ -330,14 +307,14 @@ func test_r5_its_pictures_wear_it() -> void:
 	var row: int = main.simulation.party.heroes.find(knight)
 	var pictures: Array[TextureRect] = [frame.icon, window.portrait, main.hud.tally.portraits[row]]
 	for picture: TextureRect in pictures:
-		assert_true(_image_colours(picture.texture).has(own.colour.to_html(false)), "class first")
+		assert_true(Pictures.colours(picture.texture).has(own.colour.to_html(false)), "class first")
 	var class_picture: PackedByteArray = HeroPortrait.of(KNIGHT).get_image().get_data()
 
 	wear_colourway(main.simulation, KNIGHT, VERDIGRIS)
 	_frame(main)
 	window.advance(0.0)
 	for picture: TextureRect in pictures:
-		var shown: Dictionary[String, bool] = _image_colours(picture.texture)
+		var shown: Dictionary[String, int] = Pictures.colours(picture.texture)
 		assert_true(shown.has(worn.colour.to_html(false)), "%s wears it" % picture.name)
 		assert_false(shown.has(own.colour.to_html(false)), "%s: no class colour" % picture.name)
 	var card: RosterCard = null
@@ -345,7 +322,7 @@ func test_r5_its_pictures_wear_it() -> void:
 		card = made if made.hero_id == knight.id else card
 	assert_not_null(card, "the Camp's Heroes tab has the knight's card")
 	assert_true(
-		_image_colours(card.picture.texture_normal).has(worn.colour.to_html(false)),
+		Pictures.colours(card.picture.texture_normal).has(worn.colour.to_html(false)),
 		"the camp's card"
 	)
 	var recruit := RosterCard.for_recruit(KNIGHT, 200.0)

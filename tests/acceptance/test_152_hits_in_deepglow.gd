@@ -179,35 +179,26 @@ func _check_burn(sprite: CharacterSprite, look: ShaderMaterial, dark: bool, labe
 	var far: float = 0.0
 	var off: int = 0
 	var darks: int = 0
-	for part: Sprite2D in SpriteBounds.parts_of(sprite):
-		var atlas: AtlasTexture = part.texture as AtlasTexture
-		if atlas == null:
+	for colour: Color in Pictures.pixels(sprite):
+		var shown: Color = _tinted(colour, tint, share, dark)
+		var washed: Color = colour.lerp(BURN, BURN_SHARE)
+		if maxf(colour.r, maxf(colour.g, colour.b)) > ACTOR_LIT:
+			lit += 1
+			if not shown.is_equal_approx(Color(washed, 1.0)):
+				off += 1
 			continue
-		var image: Image = SpriteBounds.image_of(atlas.atlas).get_region(Rect2i(atlas.region))
-		for y: int in image.get_height():
-			for x: int in image.get_width():
-				var colour: Color = image.get_pixel(x, y)
-				if colour.a < 0.5:
-					continue
-				var shown: Color = _tinted(colour, tint, share, dark)
-				var washed: Color = colour.lerp(BURN, BURN_SHARE)
-				if maxf(colour.r, maxf(colour.g, colour.b)) > ACTOR_LIT:
-					lit += 1
-					if not shown.is_equal_approx(Color(washed, 1.0)):
-						off += 1
-					continue
-				darks += 1
-				var move: float = maxf(
-					absf(shown.r - colour.r),
-					maxf(absf(shown.g - colour.g), absf(shown.b - colour.b))
-				)
-				if not dark:
-					far = maxf(far, move)
-					if not shown.is_equal_approx(Color(washed, 1.0)):
-						off += 1
-				elif colour.to_html(false) == fill.to_html(false):
-					fills += 1
-					far = maxf(far, move)
+		darks += 1
+		var move: float = maxf(
+			absf(shown.r - colour.r),
+			maxf(absf(shown.g - colour.g), absf(shown.b - colour.b))
+		)
+		if not dark:
+			far = maxf(far, move)
+			if not shown.is_equal_approx(Color(washed, 1.0)):
+				off += 1
+		elif colour.to_html(false) == fill.to_html(false):
+			fills += 1
+			far = maxf(far, move)
 	assert_true(fills > 0 or not dark, "%s has fill pixels" % label)
 	assert_gt(darks, 0, "%s has dark pixels" % label)
 	assert_gt(lit, 0, "%s has lit pixels" % label)

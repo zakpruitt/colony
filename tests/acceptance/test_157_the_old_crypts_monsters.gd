@@ -30,7 +30,7 @@ static func _sheet_pixel(id: StringName, body: MonsterBody, at: Vector2) -> Vect
 
 ## The opaque pixels of part [param part] of [param id]'s sheet.
 static func _opaque(id: StringName, part: StringName) -> Dictionary[Vector2i, bool]:
-	var region: Image = _part_image(MonsterMoves.sheet_of(id), part)
+	var region: Image = Pictures.shown(MonsterMoves.sheet_of(id).part(part))
 	var found: Dictionary[Vector2i, bool] = {}
 	for y: int in region.get_height():
 		for x: int in region.get_width():

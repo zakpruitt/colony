@@ -17,19 +17,6 @@ func before_each() -> void:
 	CharacterSprite._created = 0
 
 
-## Part [param part] of [param sheet] as it is drawn, by itself.
-static func _part_image(sheet: PixelSheet, part: StringName) -> Image:
-	return _drawn_part(sheet.part(part))
-
-
-## The picture [param texture] shows of the atlas it is cut from.
-static func _drawn_part(texture: Texture2D) -> Image:
-	var atlas: AtlasTexture = texture as AtlasTexture
-	var image: Image = SpriteBounds.image_of(atlas.atlas).duplicate() as Image
-	image.convert(Image.FORMAT_RGBA8)
-	return image.get_region(Rect2i(atlas.region))
-
-
 ## What [param moves] draws of [param body] now, place by place, with its colour.
 static func _drawn_now(moves: MonsterMoves, body: MonsterBody) -> Dictionary[Vector2, Color]:
 	moves.recording = true

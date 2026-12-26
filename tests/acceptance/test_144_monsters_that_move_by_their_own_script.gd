@@ -334,9 +334,9 @@ func test_r10_the_rim() -> void:
 	var slime: CharacterSprite = autofree(CharacterSprite.for_monster(&"slime"))
 	slime.area = AREA
 	var texture: Texture2D = sprite_part(slime, &"body").texture
-	var drawn: Image = _drawn_part(texture)
+	var drawn: Image = Pictures.shown(texture)
 	var sheet: PixelSheet = PixelSheet.load_sheet("%s/slime.png" % MONSTERS)
-	var own: Image = _drawn_part(sheet.part(&"body"))
+	var own: Image = Pictures.shown(sheet.part(&"body"))
 	var top: Color = Deepglow.colour(&"mossy_hollow_4") * 0.8
 	var side: Color = Deepglow.of_area(AREA).colour * 0.15
 	var near: float = 1.0 / 255.0
@@ -377,7 +377,7 @@ func test_r11_it_blinks() -> void:
 		var texture: Texture2D = sprite_part(slime, &"body").texture
 		if texture != last:
 			last = texture
-			colour = _drawn_part(texture).get_pixelv(eye)
+			colour = Pictures.shown(texture).get_pixelv(eye)
 		if colour.is_equal_approx(fill):
 			shut += step
 		else:

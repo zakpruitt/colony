@@ -103,20 +103,13 @@ static func _differing(a: Texture2D, b: Texture2D) -> Array[Vector2i]:
 
 ## The `e` and `E` pixels of [param part_name] in [param class_id]'s .px source.
 static func _eyes_in_source(class_id: StringName, part_name: String) -> Array[Vector2i]:
-	var text: String = FileAccess.get_file_as_string("%s/%s.px" % [HEROES_DIR, class_id])
 	var found: Array[Vector2i] = []
-	var row: int = -1
-	for line: String in text.split("\n"):
-		var trimmed: String = line.strip_edges()
-		if trimmed.begins_with("["):
-			row = 0 if trimmed.begins_with("[%s]" % part_name) else -1
-			continue
-		if row < 0 or trimmed.is_empty():
-			continue
-		for x: int in trimmed.length():
-			if trimmed[x] == "e" or trimmed[x] == "E":
-				found.append(Vector2i(x, row))
-		row += 1
+	var symbols: Dictionary[Vector2i, String] = (
+		PxSource.new("%s/%s.px" % [HEROES_DIR, class_id]).symbols(part_name)
+	)
+	for at: Vector2i in symbols:
+		if symbols[at].to_lower() == "e":
+			found.append(at)
 	return found
 
 
