@@ -62,10 +62,16 @@ func begin(run: Expedition, guarded: int, still_left: int = 0) -> void:
 func after_loss(
 	run: Expedition, survivors: Array[Combatant], fought: int, still_left: int = 0
 ) -> void:
-	for monster: Combatant in survivors:
-		if Content.monster(monster.def_id).guardian:
-			begin(run, fought, still_left)
-			return
+	if holds_guardian(survivors):
+		begin(run, fought, still_left)
+
+
+## True if a guardian is alive among [param monsters].
+static func holds_guardian(monsters: Array[Combatant]) -> bool:
+	for monster: Combatant in monsters:
+		if monster.is_alive() and Content.monster(monster.def_id).guardian:
+			return true
+	return false
 
 
 ## Ends the wariness now (WARY_ENDED), if there is one.

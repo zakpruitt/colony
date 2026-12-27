@@ -481,7 +481,8 @@ func _sentence(event: SimEvent) -> String:
 			# back to.
 			if defeat_note != null:
 				return defeat_note.journal_line(event)
-			var back_to: int = _simulation.expedition.last_stable_depth
+			var safe: int = _simulation.expedition.last_stable_depth
+			var back_to: int = Arrival.stage_after(_depth, safe, false)
 			var how: String = "Ran out of time" if event.flag else "Wiped"
 			sentence = "%s on %s, falling back to %s" % [how, _place(_depth), _place(back_to)]
 			if back_to == _depth:

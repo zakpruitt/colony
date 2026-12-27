@@ -262,9 +262,9 @@ func to_save() -> Dictionary:
 
 ## A simulation carrying on from saved progress, or null if [param data] has
 ## problems ([method save_problems] says which). Every hero stands up at the level its XP earns,
-## alive and full, where revival would put the party: at its last stable depth, travelling,
-## with every chamber freshly populated and no events pending. Every area's stages are of
-## [param shape], which no save holds: it is what the caller plays.
+## alive and full, travelling, where [method Arrival.from_save] puts the party, with every chamber
+## freshly populated and no events pending. Every area's stages are of [param shape], which no save
+## holds: it is what the caller plays.
 static func from_save(
 	data: Dictionary, shape: Labyrinth.Shape = Labyrinth.Shape.FLAT
 ) -> Simulation:

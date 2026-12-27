@@ -299,12 +299,13 @@ func wipe_line(event: SimEvent) -> String:
 
 ## The journal's line for the wipe [param event]: the first line and
 ## where the party falls back to, [code]Beaten by the Slime King on Mossy Hollow 5; falling back
-## to Mossy Hollow 4[/code], or [code]; regrouping there[/code] when it fell on its safe stage.
+## to Mossy Hollow 4[/code], or [code]; regrouping there[/code] when it stands up where it fell.
 func journal_line(event: SimEvent) -> String:
 	var line: String = wipe_line(event)
-	if _wipe_safe == _wipe_depth:
+	var back_to: int = Arrival.stage_after(_wipe_depth, _wipe_safe, _wipe_guardian != &"")
+	if back_to == _wipe_depth:
 		return line + "; regrouping there"
-	return line + "; falling back to %s" % _place(_wipe_safe)
+	return line + "; falling back to %s" % _place(back_to)
 
 
 ## Monster names as a crowd, grouped by name in the order met, lower case:

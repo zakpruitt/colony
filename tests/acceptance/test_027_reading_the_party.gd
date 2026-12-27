@@ -272,8 +272,8 @@ func test_r3_journal() -> void:
 	_emit(SimEvent.Kind.PARTY_WIPED, -1, -1, 0)
 	assert_eq(
 		journal.lines()[0],
-		said_at + "  Beaten on Mossy Hollow 7; regrouping there",
-		"on a stable depth"
+		said_at + "  Beaten on Mossy Hollow 7; falling back to Mossy Hollow 6",
+		"on a safe stage: the one before it (spec 384)"
 	)
 	_emit(SimEvent.Kind.GUARDIAN_SLAIN, 777, -1, 5)
 	var guardian_line: String = said_at + "  Slew the %s on Mossy Hollow 5" % slain.display_name

@@ -26,7 +26,7 @@ static func write(run: Expedition, data: Dictionary) -> void:
 		data["target_depth"] = travel.arrival_target(run)
 	elif run.state == Expedition.State.REVIVING and run._pending_target <= 0:
 		# What the revival will set: a load stands the party up without one.
-		data["target_depth"] = run.last_stable_depth
+		data["target_depth"] = mini(run.target_depth, run.falls_back_to())
 	var others: Dictionary = {}
 	for id: StringName in Content.area_ids():
 		var kept: Vector2i = travel.progress(run, id)

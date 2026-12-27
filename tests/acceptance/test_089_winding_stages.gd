@@ -592,6 +592,7 @@ func test_r6_a_wiped_party_comes_back_to_the_entry() -> void:
 	_wipe(sim)
 	sim.step()
 	assert_eq(e.state, Expedition.State.REVIVING, "the party is down")
+	var said: Vector3 = e.revival_place()
 	run_ticks(sim, ticks_in(Expedition.REVIVE_SECONDS) - 1)
 	assert_eq(e.state, Expedition.State.REVIVING, "until its time is up")
 	for i: int in sim.party.heroes.size():
@@ -609,7 +610,7 @@ func test_r6_a_wiped_party_comes_back_to_the_entry() -> void:
 	var places: Array[Vector2] = _in_line(line, line.entry, 1, sim.party.heroes.size())
 	for i: int in sim.party.heroes.size():
 		assert_eq(e.hero_position(sim.party.heroes[i].id), places[i], "hero %d in line" % i)
-	assert_eq(e.revival_place(), Vector3(line.entry, 2.0, 1.0), "as revival_place said")
+	assert_eq(said, Vector3(line.entry, 2.0, 1.0), "as revival_place said")
 
 	# Down while crossing: the heroes lie where they left from.
 	var crossing := Simulation.new(9, WINDING)
@@ -646,6 +647,7 @@ func _play(
 	for tick: int in RUN_MINUTES * 60 * TICKS:
 		var was_climbing: bool = e.state == Expedition.State.CLIMBING
 		var was_on: int = e.depth
+		var back_to: int = e.falls_back_to()
 		var cheapest: StringName = sim.upgrades.cheapest_affordable(sim.party)
 		if cheapest != &"":
 			sim.camp.buy_upgrade(cheapest)
@@ -683,7 +685,7 @@ func _play(
 					seen = []
 					revived_at = level.course.entry
 					tally["revivals"] += 1
-					if e.depth != e.last_stable_depth or e.x != revived_at or e.facing != 1:
+					if e.depth != back_to or e.x != revived_at or e.facing != 1:
 						wrong.append("%s: revived at %s" % [where, e.x])
 				SimEvent.Kind.ENCOUNTER_STARTED:
 					tally["fights"] += 1

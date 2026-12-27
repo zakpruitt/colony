@@ -52,6 +52,15 @@ func _reach_row() -> GoalRow:
 	return null
 
 
+## The party on [constant SAFE_STAGE] with Auto on, which counts there toward the next.
+func _count_on_the_safe_stage() -> void:
+	_hunting_on(SAFE_STAGE, SAFE_STAGE)
+	_sim.set_auto_push(true)
+	_hud.advance(STEP)
+	_hud.advance(Goals.CELEBRATE_SECONDS)  # the stages the setup reached
+	_hud.advance(STEP)
+
+
 ## True, or a failed test, as the goal of reaching stage [constant SAFE_STAGE] + 1 counts nothing:
 ## its words and its bar, as decided and as painted.
 func _is_not_counting(what: String) -> bool:
@@ -138,10 +147,10 @@ func test_r2_holding_names_its_reason() -> void:
 
 func test_r3_here_is_said_where_it_is_true() -> void:
 	var e: Expedition = _sim.expedition
-	_hunting_on(SAFE_STAGE, SAFE_STAGE)
+	_hunting_on(1, SAFE_STAGE)
 	e.target_depth = SAFE_STAGE + 1
 	_hud.advance(STEP)
-	assert_eq(_hud.countdown.note_label.text, "Stable", "setup: on the safe stage")
+	assert_eq(_hud.countdown.note_label.text, "Stable", "setup: on a safe stage")
 	assert_eq(
 		_road_tip(), "This stage is safe: a wipe comes back here.", "the stage a wipe comes to"
 	)
@@ -150,14 +159,14 @@ func test_r3_here_is_said_where_it_is_true() -> void:
 	e.target_depth = SAFE_STAGE + 1
 	_hud.advance(STEP)
 	assert_eq(_hud.countdown.note_label.text, "Stable", "setup: stable all the same")
-	var said: String = _road_tip()
+	assert_eq(_road_tip(), "A wipe comes back to stage %d." % (e.depth - 1), "the one before it")
 	assert_true(_lose_next_fight(), "setup: a wipe")
+	var fell: int = e.depth
 	assert_eq(_hud.countdown.note_label.text, "", "no note while reviving")
 	assert_false(_hud.countdown.visible, "as on a journey")
 	assert_eq(_hud.stable_text(), "", "nor any road to stable")
 	assert_true(_reaches(Expedition.State.TRAVELLING), "setup: it revives")
-	assert_eq(said, "A wipe comes back to stage %d." % e.depth, "the stage it was put on")
-	assert_eq(e.depth, SAFE_STAGE, "which is the safe one")
+	assert_eq(e.depth, fell - 1, "and there it is put (spec 384)")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -165,16 +174,13 @@ func test_r3_here_is_said_where_it_is_true() -> void:
 
 func test_r4_a_goal_does_not_count_down_a_push_that_is_not_coming() -> void:
 	var e: Expedition = _sim.expedition
-	_hunting_on(SAFE_STAGE, SAFE_STAGE)
-	_sim.set_auto_push(true)
-	_hud.advance(STEP)
-	_hud.advance(Goals.CELEBRATE_SECONDS)  # the stages the setup reached
-	_hud.advance(STEP)
+	_count_on_the_safe_stage()
 	assert_string_starts_with(_reach_row().detail_label.text, "in ", "setup: it counts")
 	assert_true(_lose_next_fight(), "setup: a wipe")
 	while e.state == Expedition.State.REVIVING and _is_not_counting("reviving"):
 		_frame()
 	assert_true(_reaches(Expedition.State.TRAVELLING), "setup: it revives")
+	_count_on_the_safe_stage()
 	assert_string_starts_with(_reach_row().detail_label.text, "in ", "it counts again")
 
 	# Down with its target further on: no push is coming then either.
@@ -185,6 +191,7 @@ func test_r4_a_goal_does_not_count_down_a_push_that_is_not_coming() -> void:
 	assert_true(_is_not_counting("down with a target further on"), "nor then")
 	assert_true(_reaches(Expedition.State.TRAVELLING), "setup: it revives")
 
+	_count_on_the_safe_stage()
 	_set_out()
 	var ticks: int = 0
 	while e.state == Expedition.State.JOURNEYING and _is_not_counting("on a journey"):

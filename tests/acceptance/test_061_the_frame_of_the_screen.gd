@@ -7,7 +7,7 @@ extends FrameFixture
 const OLD_TIPS: Dictionary[String, String] = {
 	"stage": "The stage the party is on now.",
 	"status": "What the party is doing right now, and why.",
-	"safe": "The last safe stage: a wipe sends the party back there.",
+	"safe": "The last safe stage: past it, a wipe sends the party back there.",
 	"target": "The stage the party is heading for.",
 	"minus": "Set the target one stage back.",
 	"plus": "Set the target one stage further.",

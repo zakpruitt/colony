@@ -203,8 +203,11 @@ party grows before it goes back</em>. Wariness is not saved: a loaded game tries
 <p>A wipe costs time, never progress. When every hero is down, or a fight is still going after 90
 seconds, the party is beaten. Five seconds later it stands up at full health on the area's last safe
 stage, which becomes its target, and starts counting that stage's time again. XP, levels, gold, resources,
-talents and paragon points are never lost. The monsters that won stay in their room, healed, until the party
-comes back for them. A note over <code>WIPED</code> says what beat the party and suggests what would help
+talents and paragon points are never lost.</p>
+<p>A party beaten on a safe stage, with new heroes in it say, steps back to the stage before, and again if that
+one beats it too, until it finds one it can hold. Only when the stage's own guardian won does it stay, as it
+keeps from the guardian afterwards. A party on its way to a stage nearer the top still goes there.</p>
+<p>The monsters that won stay in their room, healed, until the party comes back for them. A note over <code>WIPED</code> says what beat the party and suggests what would help
 (<a href="index.html#windows">After a defeat</a>).</p>
 <p>The two ways to lose ask for different things, so the game tells them apart. When the heroes fell, it says
 <em>Beaten by the Slime King</em>. When the time ran out with a hero still standing, the big word is
@@ -433,9 +436,9 @@ and says why in its log.</p>
 resources, each hero's class, level, XP, talents and paragon points, which four go down and who
 waits on the bench, the artifacts found, the area the party is in and each area's safe and furthest
 stage, the areas opened and the guardians beaten, the target, Auto and auto-buy, the three orders and each
-upgrade's rank. Loading stands the party up fresh and full at the doorway of its last safe stage, as after
-a wipe. A game saved while the party is down remembers the defeat: it goes on from the safe stage, not straight
-back at what beat it. A fight or quest in progress, positions and room timers are not kept.</p>
+upgrade's rank. Loading stands the party up fresh and full at the doorway of its last safe stage, or of
+its target if you had sent it nearer the top. A game saved while the party is down remembers the
+defeat: it goes on from where it would have stood up, not straight back at what beat it. A fight or quest in progress, positions and room timers are not kept.</p>
 <p>The save is at version 13. A save of any other version is refused: nothing
 brings an older save forward. So is one whose fields make no sense, rather than guessed at. The game then
 goes on from the backup if that one is good, and starts new if not. A save made before small content was changed

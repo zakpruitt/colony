@@ -139,7 +139,8 @@ func test_r2_a_beaten_party_is_wary() -> void:
 	assert_true(e.wariness.is_wary(), "still wary at the end")
 	assert_true(e.is_holding(), "and holding")
 
-	# Sent up through the guardian from the stage below it, beaten there: it stays below.
+	# Sent up through the guardian from the stage below it, beaten there: it stands up on the near
+	# side of it (spec 384), and goes on up.
 	sim = Simulation.new(SEED)
 	e = sim.expedition
 	set_party_level(sim, WEAK_LEVEL)
@@ -158,15 +159,15 @@ func test_r2_a_beaten_party_is_wary() -> void:
 	run_ticks(sim, 1)
 	# A lambda keeps the values it was made with: this one asks the second run.
 	var up: Callable = func() -> bool: return e.state != Expedition.State.REVIVING
-	assert_true(step_until(sim, up, LIMIT_TICKS), "revived below")
-	assert_true(e.is_holding(), "holding below the guardian")
+	assert_true(step_until(sim, up, LIMIT_TICKS), "revived")
+	assert_eq(e.depth, KING_STAGE, "on the guardian's stage")
 	var highest: int = e.depth
 	for i: int in ticks_in(120.0):
 		_step_level_held(sim, 1)
 		highest = mini(highest, e.depth)
 		fights += 1 if guardian_fought(sim) else 0  # ticks of a fight, here
-	assert_eq(highest, KING_STAGE + 1, "it stays below the guardian")
-	assert_eq(fights, 0, "and does not fight it")
+	assert_eq(highest, KING_STAGE - 1, "it gets where it was sent")
+	assert_eq(fights, 0, "and does not fight it again")
 
 
 # --- R3 ------------------------------------------------------------------------

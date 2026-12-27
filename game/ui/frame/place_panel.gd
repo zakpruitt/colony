@@ -45,7 +45,7 @@ const CUT: String = "..."
 ## Each control's tooltip.
 const STAGE_TIP: String = "The stage the party is on now."
 const STATUS_TIP: String = "What the party is doing right now, and why."
-const SAFE_TIP: String = "The last safe stage: a wipe sends the party back there."
+const SAFE_TIP: String = "The last safe stage: past it, a wipe sends the party back there."
 const TARGET_TIP: String = "The stage the party is heading for."
 const MINUS_TIP: String = "Set the target one stage back."
 const PLUS_TIP: String = "Set the target one stage further."
