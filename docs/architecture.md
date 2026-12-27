@@ -2037,6 +2037,8 @@ the order of the frame's work, and the jobs it orders are classes it holds.
 - **Where the feet are** (`PartyFeet`, `World.party_feet`): a hero's place as the simulation has it
   (at the doorway while the party changes stage), the doorway's, the middle of the heroes showing
   and the leader's id.
+- **Room at a guardian** (`GuardianSpacing`, in `_follow`): the heroes' goals are moved out of the fighting
+  guardian's body, but for one who lies fallen or is getting up (`FallenParty`): it walks over that one.
 
 A frame, in `World.sync`'s order: the stall and snap flags; the events drained; the state caught
 up (the stage shown, the stage ahead, the built levels, `cast.catch_up`); each event shown and

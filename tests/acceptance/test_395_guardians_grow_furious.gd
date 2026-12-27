@@ -38,6 +38,8 @@ const NEAR: int = 3
 ## level, which three would leave to luck.
 const FIGHTS: int = 3
 const MANY_FIGHTS: int = 12
+## The frames a guardian has to walk to the last hero standing, over those who fell before.
+const WALK: int = 90
 
 # --- R1 ------------------------------------------------------------------------
 
@@ -837,3 +839,50 @@ func test_r8_every_defeat() -> void:
 		if row.label == "Wipes":
 			rows.append(row.text())
 	assert_eq(rows, ["Wipes 3"] as Array[String], "the report")
+
+
+# --- R10 -----------------------------------------------------------------------
+
+
+## Fells [param fighter] of [param battle] with one blow of [param by]'s.
+static func _fell(battle: Battle, by: Combatant, fighter: Combatant) -> void:
+	battle.deal(by, fighter, fighter.health * 10, false, Battle.Via.STRIKE)
+
+
+func test_r10_the_fallen_lie_still() -> void:
+	var main: Main = _met_with(&"royal_slam")
+	var battle: Battle = main.simulation.expedition.battle
+	var boss: Combatant = _boss(main)
+	var figure: CharacterSprite = main.world.character(boss.id)
+	# All fall but the one furthest from the guardian, to whom it then walks: over the others.
+	var fallen: Array[Combatant] = battle.heroes.duplicate()
+	fallen.sort_custom(
+		func(a: Combatant, b: Combatant) -> bool: return absf(a.x - boss.x) < absf(b.x - boss.x)
+	)
+	var last: Combatant = fallen.pop_back()
+	for hero: Combatant in fallen:
+		_fell(battle, boss, hero)
+	var places: Dictionary[int, Vector2] = {}
+	var met: Dictionary[String, bool] = {}
+	var wrong: PackedStringArray = []
+	for i: int in WALK + ticks_in(FallenParty.STAND_SECONDS):
+		if i == WALK:
+			battle.revive(last, fallen[0], 0.5)  # the guardian over it, it gets up from there
+		var held: bool = i % 3 == 2
+		if held:
+			main.world.freeze(CombatEffects.CRIT_FREEZE)
+		_play_on(main, 1)
+		for hero: Combatant in fallen:
+			var lies: bool = main.world.fallen_party.is_lying(hero.id)
+			if not lies and not main.world.fallen_party.is_standing(hero.id):
+				continue
+			var who: String = "the %s %s" % [hero.def_id, "lying" if lies else "getting up"]
+			var at: Vector2 = main.world.feet_position(hero.id)
+			if not places.has(hero.id):
+				places[hero.id] = at
+			if at != places[hero.id]:
+				wrong.append("frame %d: %s, from %s to %s" % [i, who, places[hero.id], at])
+			if held and absf(figure.position.x - places[hero.id].x) < SpriteBounds.reach(figure):
+				met[who] = true
+	assert_eq(met.size(), 4, "(it stands over each of three, and one getting up, in a freeze)")
+	assert_eq(wrong, PackedStringArray(), "no hero who has fallen is moved")

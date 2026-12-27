@@ -5,7 +5,8 @@ extends RefCounted
 ## it. While a guardian fights, the world asks this where its heroes may stand: on their side of
 ## the guardian, no nearer than its body's edge, and each no nearer than [constant ROOM] to the
 ## hero in front of it on that side. Only the heroes' sprites move; the guardian, the monsters and
-## everything aimed at the guardian stay where they were.
+## everything aimed at the guardian stay where they were. A hero who lies fallen, or is getting up,
+## stays too: the guardian walks over it.
 ##
 ## The edge is where the guardian's pixels reach through its poses, its lunge included, and a
 ## hero stands back by as far as its own reach through its poses, its swing included
@@ -45,6 +46,8 @@ func space(world: World, goals: Dictionary[int, Vector2]) -> void:
 	var sides: Dictionary[int, Array] = {-1: [], 1: []}
 	for hero: Hero in world.simulation.party.heroes:
 		if world.character(hero.id) == null or not goals.has(hero.id):
+			continue
+		if world.fallen_party.is_lying(hero.id) or world.fallen_party.is_standing(hero.id):
 			continue
 		var offset: float = goals[hero.id].x - middle
 		var side: int = behind if is_zero_approx(offset) else (1 if offset > 0.0 else -1)
