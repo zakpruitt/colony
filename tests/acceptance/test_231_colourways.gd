@@ -73,13 +73,11 @@ func _drawn_in(colours: Dictionary[String, int], tone: DeepglowTone) -> Array[in
 
 
 ## A main scene whose party holds a tinker (a lamp and a drone) and a witch doctor beside the
-## knight and the cleric.
+## knight and the rogue.
 func _main_with_tinker() -> Main:
 	var sim: Simulation = Simulation.new(Main.SIMULATION_SEED, Main.STAGE_SHAPE)
 	stand_in(sim.party, &"tinker")
-	for place: int in sim.party.heroes.size():
-		if sim.party.heroes[place].class_id == &"rogue":
-			stand_in(sim.party, &"witch_doctor", place)
+	stand_in(sim.party, &"witch_doctor")
 	sim.party.artifacts.assign([&"tinker", &"witch_doctor"])
 	return _main_of(sim)
 

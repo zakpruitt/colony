@@ -6,11 +6,11 @@ extends RefCounted
 ## benched hero with no trip is sent, on the longest trip no longer than the look (the short trip
 ## for a look of two hours), to the open area of the resource the kiln's next batch is shortest of,
 ## else of the one the Colony's next rank is shortest of, else of the one the party holds least of.
-## Under --rotate a benched hero below the cap is kept at camp once the four going down are capped,
-## so the rotation can send it down. Then the kiln's next level is built if it can be paid, its
-## queue filled, and the Beacon's next stages raised while the store pays them. The camp's second
-## round is played at the same look by [member second_round] ([RoundPlayer]), which also sends a
-## hero to its knack area where that area's resource is short.
+## Under --rotate a benched hero whose turn it is to go down ([method RunPlayer.is_due]) is kept at
+## camp, so the rotation can send it down. Then the kiln's next level is built if it can be paid,
+## its queue filled, and the Beacon's next stages raised while the store pays them. The camp's
+## second round is played at the same look by [member second_round] ([RoundPlayer]), which also
+## sends a hero to its knack area where that area's resource is short.
 
 const KILN: StringName = &"kiln"
 const BEACON: StringName = &"beacon"
@@ -91,7 +91,7 @@ func look(sim: Simulation) -> bool:
 	var area: StringName = _area(sim, held)
 	var next: StringName = GatherPlayer.next_colony_rank(sim)
 	for hero: Hero in free:
-		if _kept_for_rotation(sim, hero):
+		if _rotating and RunPlayer.is_due(hero, sim):
 			continue
 		var to: StringName = second_round.area_for(sim, hero, held, area, next)
 		if to != &"":
@@ -184,16 +184,6 @@ static func _area(sim: Simulation, held: Dictionary[StringName, int]) -> StringN
 		if least == &"" or held[Content.area(id).resource] < held[Content.area(least).resource]:
 			least = id
 	return least
-
-
-## True when, under --rotate, [param hero] is one the rotation would send down now.
-func _kept_for_rotation(sim: Simulation, hero: Hero) -> bool:
-	if not _rotating or hero.at_cap():
-		return false
-	for fielded: Hero in sim.party.heroes:
-		if not fielded.at_cap():
-			return false
-	return true
 
 
 static func _firebrick() -> StringName:

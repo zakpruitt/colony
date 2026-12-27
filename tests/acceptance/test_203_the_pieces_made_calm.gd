@@ -238,9 +238,9 @@ func test_r2_a_button_has_five_looks() -> void:
 	assert_eq(row.buy_button.border_drawn, _named_colour(&"gold"), "drawn gold")
 	var card: RosterCard = RosterCard.for_recruit(&"mage", 300.0)
 	_themed(card)
-	card.show_recruit(Vector2i(5, 0), false)
+	card.show_recruit(Vector2i(5, 0), false, 1)
 	assert_false(card.recruit_button.offers, "short: Recruit does not offer")
-	card.show_recruit(Vector2i.ZERO, true)
+	card.show_recruit(Vector2i.ZERO, true, 1)
 	assert_true(card.recruit_button.offers, "can pay: Recruit offers")
 	assert_false(card.recruit_button.lit, "and is not chosen")
 

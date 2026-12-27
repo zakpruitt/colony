@@ -107,16 +107,14 @@ func test_r1_send() -> void:
 	var tab: RosterTab = shop.heroes
 	var panel: TripPanel = tab.trip_panel
 	for card: RosterCard in tab.field_cards:
-		assert_false(
-			card.trip_button.is_visible_in_tree(), "%s: no Gather going down" % card.class_id
-		)
+		assert_null(card.trip_button, "%s: no Gather going down" % card.class_id)
 	for card: RosterCard in tab.bench_cards:
 		assert_true(card.trip_button.is_visible_in_tree(), "%s: a Gather at camp" % card.class_id)
 		assert_eq(card.trip_button.text, RosterCard.GATHER, "%s: it says Gather" % card.class_id)
 		assert_lte(
-			card.trip_button.get_global_rect().end.x,
-			card.swap_button.get_global_rect().position.x,
-			"%s: left of the swap" % card.class_id
+			card.trip_button.get_global_rect().end.y,
+			card.swap_button.get_global_rect().position.y,
+			"%s: over the swap" % card.class_id
 		)
 	assert_false(panel.visible, "no panel at first")
 	var tinker: RosterCard = tab.bench_cards[0]
@@ -128,9 +126,7 @@ func test_r1_send() -> void:
 	assert_true(tinker.lit, "and lights the card")
 	assert_eq(tinker.trip_button.text, RosterCard.CANCEL, "its button cancels")
 	assert_gte(
-		panel.get_global_rect().position.y,
-		tab.bench_cards[-1].get_global_rect().end.y,
-		"the panel under the bench's cards"
+		panel.get_global_rect().position.y, tinker.get_global_rect().end.y, "the panel under it"
 	)
 	assert_has(_shown_words(panel), "Send the Tinker to gather", "its heading")
 	# The open areas only, in area order, each with its resource's icon and its name.
@@ -218,12 +214,10 @@ func test_r1_send() -> void:
 	assert_eq(_asked(sim), 0, "nothing asked")
 	_frame(main, 2)
 	assert_eq(g.state_of(mage.hero_id), Gathering.State.NONE, "the mage stays")
-	# No panel while a swap is chosen.
+	# Asked to go down, it is not to be sent.
 	mage.swap_button.pressed.emit()
-	assert_eq(tab.chosen(), mage.hero_id, "setup: a swap chosen")
-	assert_true(mage.trip_button.disabled, "Send off while a swap is chosen")
-	mage.trip_button.pressed.emit()
-	assert_false(panel.visible, "no panel while a swap is chosen")
+	assert_true(sim.roster.swap_waits(mage.hero_id), "setup: asked down")
+	assert_false(mage.trip_button.is_visible_in_tree(), "no Gather until it goes")
 	main.free()
 
 
@@ -241,10 +235,10 @@ func test_r2_a_hero_out() -> void:
 	var card: RosterCard = _card(shop.heroes, tinker)
 	assert_false(card.level_label.is_visible_in_tree(), "no Level N")
 	var line: Array[String] = _shown_words(card)
-	assert_has(line, "Gathering clay in the Claypits,\nback in 1 h 13 min", "where and how long")
+	assert_has(line, "In the Claypits, back in 1 h 13 min", "where and how long")
 	var words: Label = null
 	for label: Label in card.find_children("*", "Label", true, false):
-		if label.text.begins_with("Gathering"):
+		if label.text.begins_with("In the Claypits"):
 			words = label
 	assert_not_null(words, "the line is a label")
 	if words != null:
@@ -262,24 +256,19 @@ func test_r2_a_hero_out() -> void:
 	_frame(main, 1)
 	assert_eq(sim.gathering.state_of(tinker), Gathering.State.BACK, "called home")
 	assert_eq(sim.gathering.haul_of(tinker), 23, "with that haul")
-	# The longest words fit on the card beside its button.
+	# The longest words fit on the card, clear of its button.
 	sim.gathering.restore(tinker, &"old_crypt", SHORT, GamePace.ticks_in(39540.0), 60, false)
 	_frame(main, 0)
 	await _frames()
 	card = _card(shop.heroes, tinker)
-	var longest: String = "Gathering old bones in the Old Crypt, back in 10 h 59 min"
-	assert_eq(card.trip_label.text.replace("\n", " "), longest, "the longest words")
+	assert_eq(card.trip_label.text, "In the Old Crypt, back in 10 h 59 min", "the longest words")
 	var whole: Rect2 = card.get_global_rect()
-	assert_eq(whole.size.x, card.custom_minimum_size.x, "the card no wider")
-	var inked: float = 0.0
-	for part: String in card.trip_label.text.split("\n"):
-		inked = maxf(inked, UiText.width(part) - UiText.SPACING)
-	assert_lte(
-		card.trip_label.get_global_rect().position.x + inked,
-		card.trip_button.get_global_rect().position.x,
-		"the words clear of the button"
-	)
-	assert_true(whole.encloses(card.trip_button.get_global_rect()), "the button on the card")
+	assert_eq(whole.size.x, RosterRow.place_wide(ShopWindow.WIDE), "the card no wider")
+	var button: Rect2 = card.trip_button.get_global_rect()
+	var inked: Rect2 = _ink_rect(card.trip_label)
+	assert_true(whole.encloses(inked), "the words on the card")
+	assert_false(inked.intersects(button), "and clear of the button")
+	assert_true(whole.encloses(button), "the button on the card")
 	main.free()
 
 
@@ -435,7 +424,7 @@ func test_r6_time_reads() -> void:
 	assert_eq(shop.tip.text_for(box), tip % "1 h 12 min", "the pennant a minute on")
 	assert_has(
 		_shown_words(_card(shop.heroes, tinker)),
-		"Gathering clay in the Claypits,\nback in 1 h 12 min",
+		"In the Claypits, back in 1 h 12 min",
 		"the card a minute on"
 	)
 	# Closed: nothing worded, though the trip runs on.

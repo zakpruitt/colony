@@ -409,7 +409,7 @@ func test_r4_quiet_when_it_should_be() -> void:
 	for i: int in SETTLE_FRAMES:
 		_sparks_frame(with_bench)
 	var leaving: CharacterSprite = with_bench.world.character(KNIGHT)
-	sim.roster.swap(RECRUIT, KNIGHT)
+	sim.roster.swap(RECRUIT)
 	for i: int in roundi(RosterArrivals.FADE_SECONDS * 2.0 / STEP):
 		_sparks_frame(with_bench)
 	assert_false(is_instance_valid(leaving), "the knight's sprite is gone")

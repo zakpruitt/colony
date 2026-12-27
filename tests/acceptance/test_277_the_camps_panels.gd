@@ -147,7 +147,8 @@ func test_r4_gold_is_a_gain_a_choice_is_plain_and_what_is_built_ticked() -> void
 				assert_eq(row.buy_button.look(), &"offers" if row.affordable() else &"off")
 	shop.set_page(ShopWindow.Page.HEROES)
 	_frame(main, 0)
-	assert_ne(shop.heroes.field_cards[0].swap_button.look(), &"offers", "a swap is a choice")
+	assert_true(shop.heroes.bench_cards[1].swap_button.visible, "setup: one who can go down")
+	assert_ne(shop.heroes.bench_cards[1].swap_button.look(), &"offers", "a swap is a choice")
 	assert_ne(shop.heroes.bench_cards[1].trip_button.look(), &"offers", "so is Send")
 	main.simulation.gathering.restore(
 		hero_of(main.simulation.party, &"tinker").id, &"claypits", &"short_trip", 0, 60, true
@@ -179,9 +180,9 @@ func test_r5_cards_share_the_action_corner_and_bar_height() -> void:
 	_frame(main, 0)
 	await _frames()
 	var hero: RosterCard = shop.heroes.bench_cards[0]
-	var inset: Vector2 = hero.get_global_rect().end - hero.trip_button.get_global_rect().end
-	assert_gte(inset.x, 4.0)
-	assert_gte(inset.y, 4.0)
+	# At the top of its card's right end: the hero's line runs under it.
+	var inset: float = hero.get_global_rect().end.x - hero.trip_button.get_global_rect().end.x
+	assert_gte(inset, 4.0)
 	UiBar.painted.clear()
 	UiBar.painted_colours.clear()
 	UiBar.recording = true
@@ -190,7 +191,7 @@ func test_r5_cards_share_the_action_corner_and_bar_height() -> void:
 	UiBar.recording = false
 	var trip := Rect2()
 	for stroke: Rect2 in UiBar.painted:
-		if stroke.end.y == hero.size.y and stroke.end.x == hero.size.x - inset.x:
+		if stroke.end.y == hero.size.y and stroke.end.x == hero.size.x - inset:
 			trip = stroke
 	assert_eq(trip.size.y, UiBar.THIN_HEIGHT)
 	UiBar.painted.clear()
@@ -199,14 +200,14 @@ func test_r5_cards_share_the_action_corner_and_bar_height() -> void:
 	_frame(main, 0)
 	await _frames()
 	var pet: PetRow = shop.pets.rows[0]
-	assert_eq(pet.get_global_rect().end.x - pet.button.get_global_rect().end.x, inset.x)
+	assert_eq(pet.get_global_rect().end.x - pet.button.get_global_rect().end.x, inset)
 	var found := shop.pets.foot.get_parent().get_node("Bar") as UiBar
 	assert_eq(found.size.y, trip.size.y)
 	shop.set_page(ShopWindow.Page.REQUESTS)
 	_frame(main, 0)
 	await _frames()
 	var note: BoardNote = shop.board.notes[0]
-	assert_eq(note.get_global_rect().end - note.button.get_global_rect().end, inset)
+	assert_eq(note.get_global_rect().end - note.button.get_global_rect().end, Vector2.ONE * inset)
 	assert_eq(note.bar.size.y, trip.size.y)
 
 

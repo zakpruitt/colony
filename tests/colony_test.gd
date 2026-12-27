@@ -61,8 +61,8 @@ const RECRUIT_CLASS: StringName = &"test_recruit"
 
 ## The paths [method save_path] has handed out; each is deleted with its backup and temporary file.
 var _saved_paths: Array[String] = []
-## True while [constant RECRUIT_CLASS] is among the classes the data has.
-var _recruit_added: bool = false
+## The classes [method add_class_like] put among those the data has.
+var _made_classes: Array[StringName] = []
 ## The data's own recruited classes [method add_recruit_class] took out, put back after the test.
 var _hidden_classes: Dictionary[StringName, HeroClassDef] = {}
 
@@ -82,7 +82,7 @@ func before_each() -> void:
 func after_each() -> void:
 	UiWindow.eases = true
 	_delete_saved_files()
-	_remove_recruit_class()
+	_remove_made_classes()
 	_restore_hidden_classes()
 
 
@@ -90,7 +90,7 @@ func after_each() -> void:
 ## after after_each has run.
 func after_all() -> void:
 	_delete_saved_files()
-	_remove_recruit_class()
+	_remove_made_classes()
 	_restore_hidden_classes()
 
 
@@ -624,51 +624,63 @@ static func make_monster_def(overrides: Dictionary = {}) -> MonsterDef:
 
 
 ## Puts a class that can be recruited among the classes the data has, until the test ends: a copy
-## of the Knight under the id [constant RECRUIT_CLASS], its artifact the Test Whistle at chance
-## 0.12, priced 300 gold and 40 glowcaps, looking like the Knight, with copies of the Knight's
-## four abilities. Until the test ends it is the only class to find: the data's own recruited
-## classes are taken out. Returns its id.
-func add_recruit_class() -> StringName:
-	if _recruit_added:
-		return RECRUIT_CLASS
-	for class_id: StringName in Content.hero_class_ids():
-		if not Party.STARTING_CLASSES.has(class_id):
-			_hidden_classes[class_id] = Content.hero_class(class_id)
-	for class_id: StringName in _hidden_classes:
-		_put_content(Content.Kind.HEROES, class_id, null)
-	var def: HeroClassDef = Content.hero_class(&"knight").duplicate() as HeroClassDef
-	def.id = RECRUIT_CLASS
-	def.display_name = "Test Recruit"
-	def.artifact_name = "Test Whistle"
+## of [param like] under [param id], named [param display_name], of its role and drawn as it, with
+## copies of its abilities; its artifact is found at chance 0.12 and it asks 300 gold and 40
+## glowcaps. Returns its definition, for the test to change.
+func add_class_like(like: StringName, id: StringName, display_name: String) -> HeroClassDef:
+	var def: HeroClassDef = Content.hero_class(like).duplicate() as HeroClassDef
+	def.id = id
+	def.display_name = display_name
+	def.artifact_name = "%s's Trinket" % display_name
 	def.artifact_chance = 0.12
 	def.recruit_gold = 300
 	def.recruit_resource = &"glowcaps"
 	def.recruit_resource_count = 40
-	def.looks_like = &"knight"
-	# A class's abilities are its own: the recruit fights with copies of the Knight's.
+	def.looks_like = Content.hero_class(like).look()
+	# A class's abilities are its own: the copy fights with copies of them.
 	var own: Array[StringName] = []
-	for id: StringName in def.abilities:
-		var copy: AbilityDef = Content.ability(id).duplicate() as AbilityDef
-		copy.id = StringName("%s_%s" % [RECRUIT_CLASS, id])
+	for ability_id: StringName in def.abilities:
+		var copy: AbilityDef = Content.ability(ability_id).duplicate() as AbilityDef
+		copy.id = StringName("%s_%s" % [id, ability_id])
 		_put_content(Content.Kind.ABILITIES, copy.id, copy)
 		own.append(copy.id)
 	def.abilities = own
-	_put_content(Content.Kind.HEROES, RECRUIT_CLASS, def)
-	_recruit_added = true
+	_put_content(Content.Kind.HEROES, id, def)
+	_made_classes.append(id)
+	return def
+
+
+## Puts [constant RECRUIT_CLASS] among the classes the data has, until the test ends: a copy of the
+## Knight ([method add_class_like]), its artifact the Test Whistle. Until then it is the only class
+## to find: the data's own recruited classes are taken out. Returns its id.
+func add_recruit_class() -> StringName:
+	if _made_classes.has(RECRUIT_CLASS):
+		return RECRUIT_CLASS
+	keep_classes(Party.STARTING_CLASSES)
+	add_class_like(&"knight", RECRUIT_CLASS, "Test Recruit").artifact_name = "Test Whistle"
 	return RECRUIT_CLASS
 
 
-## Takes [constant RECRUIT_CLASS] out of the data again, if a test put it in.
-func _remove_recruit_class() -> void:
-	if not _recruit_added:
-		return
-	_recruit_added = false
-	for id: StringName in Content.hero_class(RECRUIT_CLASS).abilities:
-		_put_content(Content.Kind.ABILITIES, id, null)
-	_put_content(Content.Kind.HEROES, RECRUIT_CLASS, null)
+## Takes every class but [param kept] out of the data until the test ends: a test that counts who is
+## still to be found counts the same when the game has a hero more.
+func keep_classes(kept: Array[StringName]) -> void:
+	for class_id: StringName in Content.hero_class_ids():
+		if not kept.has(class_id):
+			_hidden_classes[class_id] = Content.hero_class(class_id)
+	for class_id: StringName in _hidden_classes:
+		_put_content(Content.Kind.HEROES, class_id, null)
 
 
-## Puts back the classes [method add_recruit_class] took out of the data.
+## Takes the classes [method add_class_like] made out of the data again.
+func _remove_made_classes() -> void:
+	for class_id: StringName in _made_classes:
+		for id: StringName in Content.hero_class(class_id).abilities:
+			_put_content(Content.Kind.ABILITIES, id, null)
+		_put_content(Content.Kind.HEROES, class_id, null)
+	_made_classes.clear()
+
+
+## Puts back the classes [method keep_classes] took out of the data.
 func _restore_hidden_classes() -> void:
 	for class_id: StringName in _hidden_classes:
 		_put_content(Content.Kind.HEROES, class_id, _hidden_classes[class_id])

@@ -3,10 +3,10 @@ extends RefCounted
 ## The colony's heroes in the save (the four going down, the bench and the artifacts found), kept
 ## apart from [Simulation] as [AreaSave] and [ResourceSave] are.
 ##
-## [code]heroes[/code] lists the heroes going down in formation order and [code]bench[/code] the
-## benched heroes in id order, each saved alike (class, level, XP, the microskill it holds and what
-## [TalentSave] keeps). A hero saved without a skill, or with one the game does not have, holds its
-## class's natural one.
+## [code]heroes[/code] lists the heroes going down, one for each role in the roles' order, and
+## [code]bench[/code] the benched heroes in id order, each saved alike (class, level, XP, the
+## microskill it holds and what [TalentSave] keeps). A hero saved without a skill, or with one the
+## game does not have, holds its class's natural one.
 ## [code]artifacts[/code] lists the class ids whose artifact has been found, in
 ## [method Content.hero_class_ids] order. Ids are not saved: on loading, the heroes going down take
 ## ids 1, 2 ... in their saved order, then the benched heroes the next ids in theirs.
@@ -47,10 +47,7 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 		listed = heroes
 		for i: int in listed.size():
 			_check_hero(problems, listed[i], "heroes[%d]" % i)
-		if listed.size() > Roster.FIELD_SIZE:
-			problems.append(
-				"heroes: %d going down, more than %d" % [listed.size(), Roster.FIELD_SIZE]
-			)
+		_check_four(problems, listed)
 	var bench: Variant = data.get("bench")
 	var benched: Array = []
 	if not (bench is Array):
@@ -122,6 +119,19 @@ static func _check_hero(problems: PackedStringArray, value: Variant, where: Stri
 	if SaveChecks.is_whole(saved.get("level")) and SaveChecks.whole(saved["level"]) >= 1:
 		level = SaveChecks.whole(saved["level"])
 	TalentSave.check(problems, saved, class_def, level, where)
+
+
+## Adds a problem when the saved heroes going down, [param listed], are not one for each role in the
+## roles' order. One of a class the game does not have is told of by [method _check_hero] alone.
+static func _check_four(problems: PackedStringArray, listed: Array) -> void:
+	var four: Array[Hero] = []
+	for entry: Variant in listed:
+		var def: HeroClassDef = Content.hero_class(StringName(_class_text(entry)))
+		if def == null:
+			return
+		four.append(Hero.new(four.size() + 1, def))
+	if not Party.is_one_of_each(four):
+		problems.append("heroes: not one hero for each role, in the roles' order")
 
 
 ## Adds a problem for each thing wrong with the saved [param value] of [code]artifacts[/code];

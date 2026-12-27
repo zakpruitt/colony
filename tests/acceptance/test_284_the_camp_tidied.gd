@@ -106,17 +106,18 @@ func test_r4_the_scene_shows() -> void:
 
 
 func test_r5_plain_words() -> void:
+	keep_classes(SEVEN)
 	var main: Main = _both_built(0, 0)
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.REQUESTS)
 	assert_eq(shop.board.notes[0].button.text, "Skip")
 	await _camp_on(main, ShopWindow.Page.HEROES)
-	var heading: Label = shop.heroes.waiting_heading
-	assert_eq(heading.text, "Found")
-	assert_false(heading.is_visible_in_tree(), "no one waits yet")
-	assert_true(shop.heroes.hidden_line.is_visible_in_tree(), "heroes are still out there")
+	var row: RosterRow = shop.heroes.rows[HeroClassDef.Role.SUPPORT]
+	assert_eq(row.beside.size(), 0, "no one waits yet")
+	assert_true(row.hidden_label.is_visible_in_tree(), "one is still out there")
 	main.simulation.party.artifacts.append(&"tinker")
 	await _play_still(main)
-	assert_true(heading.is_visible_in_tree(), "one waits")
+	assert_eq(row.beside.size(), 1, "one waits")
+	assert_false(row.hidden_label.is_visible_in_tree(), "and is out there no longer")
 	var everyone: Array[StringName] = []
 	for id: StringName in Content.hero_class_ids():
 		if not main.simulation.party.heroes.any(func(h: Hero) -> bool: return h.class_id == id):
@@ -125,8 +126,9 @@ func test_r5_plain_words() -> void:
 	main.simulation.party.artifacts.assign(everyone)
 	await _play_still(main)
 	assert_eq(main.simulation.roster.still_hidden(), 0, "setup: all have joined")
-	assert_false(heading.is_visible_in_tree(), "the section is gone")
-	assert_false(shop.heroes.hidden_line.is_visible_in_tree())
+	assert_eq(shop.heroes.recruit_cards.size(), 0, "no one waits")
+	for each: RosterRow in shop.heroes.rows:
+		assert_false(each.hidden_label.is_visible_in_tree(), "%s: none out there" % each.name)
 
 
 func test_r6_easier_to_read_and_hit() -> void:

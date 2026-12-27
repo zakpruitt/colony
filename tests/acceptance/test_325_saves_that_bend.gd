@@ -2,6 +2,8 @@ extends ColonyTest
 ## Acceptance tests for specs/325-saves-that-bend-and-less-in-the-simulation/spec.md.
 
 const SEEDS: Array[int] = [1, 2, 3]
+## The id of the benched hero in the saves that bend.
+const BENCHED: int = 5
 ## How many times each board, visit and room is drawn for a seed.
 const ROUNDS: int = 3
 ## What each of the four weighted draws gives, a line a seed. Content decides them: a request, a
@@ -81,19 +83,22 @@ static func _all_open(seed_value: int) -> Simulation:
 	return sim
 
 
-## [method _all_open]'s save through JSON, its fourth hero moved to the bench as hero 4.
+## [method _all_open]'s save through JSON, a tinker on the bench as hero [constant BENCHED].
 func _open_save() -> Dictionary:
-	var data: Dictionary = _through_json(_all_open(1).to_save())
-	var going_down: Array = data["heroes"]
-	(data["bench"] as Array).append(going_down.pop_back())
-	return data
+	var sim: Simulation = _all_open(1)
+	bench_hero(sim, Content.hero_class(&"tinker"), 1, BENCHED)
+	return _through_json(sim.to_save())
 
 
-## [method _open_save] with hero 4 back from a trip with a purse of 5 and a tale.
+## [method _open_save] with that hero back from a trip with a purse of 5 and a tale.
 func _with_trip() -> Dictionary:
 	var data: Dictionary = _open_save()
 	var trip: Dictionary = {
-		"hero": 4, "area": "mossy_hollow", "trip": "day_trip", "ticks_left": 0, "haul": 30
+		"hero": BENCHED,
+		"area": "mossy_hollow",
+		"trip": "day_trip",
+		"ticks_left": 0,
+		"haul": 30,
 	}
 	trip.merge({"back": true, "find": "purse", "find_amount": 5, "tale": "crypt_grave"})
 	data["trips"] = [trip]
@@ -146,11 +151,11 @@ func test_r1_a_tale_no_longer_told() -> void:
 	var sim: Simulation = _bent(data, "trips[0].tale")
 	if sim == null:
 		return
-	assert_eq(sim.gathering.state_of(4), Gathering.State.BACK, "the trip is home")
-	assert_eq(sim.gathering.tale_of(4), &"", "without its tale")
-	assert_eq(sim.gathering.haul_of(4), 30, "its haul kept")
-	assert_eq(sim.gathering.find_of(4), &"purse", "and its find")
-	assert_eq(sim.gathering.find_amount_of(4), 5, "whole")
+	assert_eq(sim.gathering.state_of(BENCHED), Gathering.State.BACK, "the trip is home")
+	assert_eq(sim.gathering.tale_of(BENCHED), &"", "without its tale")
+	assert_eq(sim.gathering.haul_of(BENCHED), 30, "its haul kept")
+	assert_eq(sim.gathering.find_of(BENCHED), &"purse", "and its find")
+	assert_eq(sim.gathering.find_amount_of(BENCHED), 5, "whole")
 
 
 func test_r1_a_find_no_longer_found() -> void:
@@ -159,11 +164,11 @@ func test_r1_a_find_no_longer_found() -> void:
 	var sim: Simulation = _bent(data, "trips[0].find")
 	if sim == null:
 		return
-	assert_eq(sim.gathering.find_of(4), &"", "the find is dropped")
-	assert_eq(sim.gathering.find_amount_of(4), 0, "with what it gave")
-	assert_eq(sim.gathering.tale_of(4), &"crypt_grave", "the tale kept")
+	assert_eq(sim.gathering.find_of(BENCHED), &"", "the find is dropped")
+	assert_eq(sim.gathering.find_amount_of(BENCHED), 0, "with what it gave")
+	assert_eq(sim.gathering.tale_of(BENCHED), &"crypt_grave", "the tale kept")
 	var caps_before: int = sim.party.resource(&"glowcaps")
-	sim.gathering.collect(4)
+	sim.gathering.collect(BENCHED)
 	sim.gathering.apply(sim.tick + 1)
 	assert_eq(sim.party.resource(&"glowcaps"), caps_before + 30, "and the haul is collected")
 

@@ -33,8 +33,8 @@ extends WindowContent
 ## banner with the upgrade's picture. A stale purchase starts none of it. The number keys buy a
 ## shelf's rows ([kbd]1[/kbd] its first) and [kbd]B[/kbd] switches auto-buy while the Camp is
 ## the front window on its Upgrades or Buildings tab (the window keys hear them); [kbd]Q[/kbd] and
-## [kbd]E[/kbd] change tab, and [kbd]Esc[/kbd] drops a choice of swap or closes the sending panel
-## on the Heroes tab (else it closes the window), while the Camp is in front. While it is
+## [kbd]E[/kbd] change tab, and [kbd]Esc[/kbd] closes the trip panel open on the Heroes tab (else
+## it closes the window), while the Camp is in front. While it is
 ## closed, it words nothing. A shelf out of sight only runs its rows' glints on, and is brought up
 ## to date as it comes into view. The tag on the bar's Camp button, summed again when the simulation
 ## has stepped and as the window closes, counts the upgrades the party can pay for, on either
@@ -58,8 +58,7 @@ enum Page { UPGRADES, COLONY, HEROES, PETS, WORKS, REQUESTS }
 ## The window's id and title (its key is its entry's, in [WindowBook]).
 const ID: StringName = &"shop"
 const TITLE: String = "Camp"
-## UI pixels between the tab row and the tab under it, and the room a scroll bar takes at the
-## right of the Heroes tab.
+## UI pixels between the tab row and the tab under it.
 const TABS_GAP: int = 4
 ## What the Works tab's row of tiles takes with the gap under it.
 const STRIP_TALL: float = CampTile.TALL + WorksTab.GAP
@@ -74,6 +73,7 @@ const ASKED_GAP: int = 6
 const ASKED_ROOM: float = 184.0
 ## The rows of a shelf the scene leaves room for at the window's default place.
 const ROWS_SHOWN: int = 3
+## UI pixels the Pets tab keeps clear at its right.
 const SCROLL_ROOM: float = 12.0
 ## The sentence beside the Auto-buy switch.
 const AUTO_BUY_LINE: String = "Buys the cheapest upgrade it can pay for"
@@ -536,13 +536,13 @@ func page() -> Page:
 	return _page
 
 
-## Shows tab [param which]: its button is lit and only its content shows. A choice of swap is
-## dropped. While the window is closed, it opens on that tab, whatever is left to buy there.
+## Shows tab [param which]: its button is lit and only its content shows, and the trip panel
+## closes. While the window is closed, it opens on that tab, whatever is left to buy there.
 func set_page(which: Page) -> void:
 	_asked = not is_open()
 	var comes: bool = _page != which and is_open()
 	_page = which
-	heroes.drop_choice()
+	heroes.close_panel()
 	if comes:
 		_come_into_view()
 	_show_page()
@@ -654,7 +654,7 @@ func _keep_whole() -> void:
 
 
 func _hidden() -> void:
-	heroes.drop_choice()
+	heroes.close_panel()
 	for row: ShopRow in rows:
 		row.show_under_mouse(false)
 
@@ -668,14 +668,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-## Esc with a choice of swap made, or the sending panel open, drops it; the window stays open (a
-## second Esc closes it). Heard before the windows hear it.
+## Esc with the trip panel open closes it; the window stays open (a second Esc closes it). Heard
+## before the windows hear it.
 func _input(event: InputEvent) -> void:
 	if not KeyBook.pressed(event, KEY_ESCAPE) or not _in_front():
 		return
-	if heroes.chosen() < 0 and not heroes.trip_panel.visible:
+	if not heroes.trip_panel.visible:
 		return
-	heroes.drop_choice()
+	heroes.close_panel()
 	get_viewport().set_input_as_handled()
 
 
@@ -694,7 +694,7 @@ func _build_heroes(simulation: Simulation, world: World) -> void:
 	heroes.moment = moment
 	heroes.trips = tabs.round_button.trips
 	heroes_scroll.add_child(heroes)
-	heroes.setup(simulation, world, WIDE - SCROLL_ROOM)
+	heroes.setup(simulation, world, WIDE)
 	heroes.minimum_size_changed.connect(_fit, CONNECT_DEFERRED)
 
 

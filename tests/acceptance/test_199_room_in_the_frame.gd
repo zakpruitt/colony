@@ -221,7 +221,7 @@ func _frames_walk(room: Vector2i) -> void:
 	for i: int in SETTLE_FRAMES:
 		_frame(1)
 	_note_frames("resting")
-	sim.roster.swap(RECRUIT, KNIGHT)
+	sim.roster.swap(RECRUIT)
 	for i: int in AFTER_SWAP:
 		_frame(1)
 		_note_frames("swapped %d" % i)

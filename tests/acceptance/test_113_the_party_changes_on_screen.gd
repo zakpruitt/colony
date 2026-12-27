@@ -50,11 +50,11 @@ func _camp_out(main: Main) -> void:
 	assert_eq(main.simulation.expedition.state, Expedition.State.RESTING, "the party rests")
 
 
-## Asks for [param coming] to go down in [param leaving]'s place and plays the frame of
+## Asks for [param coming] to go down in the other tank's place and plays the frame of
 ## [param ticks] ticks it is made in; true when it was.
-func _swap(main: Main, coming: int, leaving: int, ticks: int = 1) -> bool:
+func _swap(main: Main, coming: int, ticks: int = 1) -> bool:
 	_heard.clear()
-	main.simulation.roster.swap(coming, leaving)
+	main.simulation.roster.swap(coming)
 	_frame(main, ticks)
 	return not _of_kind(_heard, SimEvent.Kind.HERO_FIELDED).is_empty()
 
@@ -150,7 +150,7 @@ func test_r1_the_world_follows_a_swap() -> void:
 	var leaving: CharacterSprite = world.character(KNIGHT)
 	var fire_place: Vector2 = world.camp.goal_for(KNIGHT, Vector2.INF)
 	assert_true(world.camp.sits(KNIGHT), "the Knight sits at the fire")
-	assert_true(_swap(main, RECRUIT, KNIGHT), "the swap is made")
+	assert_true(_swap(main, RECRUIT), "the swap is made")
 	assert_false(world.catching_up(), "a frame that may animate")
 	assert_null(world.character(KNIGHT), "the Knight is no character any more")
 	assert_true(is_instance_valid(leaving) and leaving.is_inside_tree(), "its sprite fades")
@@ -176,7 +176,7 @@ func test_r1_the_world_follows_a_swap() -> void:
 	# A swap heard while catching up changes the sprites at once, with nothing else.
 	_run_for(main, 1.0)
 	assert_eq(_puffs(main), 0, "the puffs are over")
-	assert_true(_swap(main, KNIGHT, RECRUIT, World.STALL_TICKS + 5), "swapped back")
+	assert_true(_swap(main, KNIGHT, World.STALL_TICKS + 5), "swapped back")
 	assert_true(world.catching_up(), "a stalled frame")
 	assert_null(world.character(RECRUIT), "the recruit's sprite is gone at once")
 	var back: CharacterSprite = world.character(KNIGHT)
@@ -195,9 +195,9 @@ func test_r1_the_world_follows_a_swap() -> void:
 func test_r1_a_stall_ends_a_fade() -> void:
 	var main: Main = _with_recruit()
 	_camp_out(main)
-	assert_true(_swap(main, RECRUIT, KNIGHT), "the swap is made")
+	assert_true(_swap(main, RECRUIT), "the swap is made")
 	var leaving: CharacterSprite = main.world.character(RECRUIT)
-	assert_true(_swap(main, KNIGHT, RECRUIT), "and swapped back")
+	assert_true(_swap(main, KNIGHT), "and swapped back")
 	assert_true(is_instance_valid(leaving), "the recruit's sprite fades")
 	_frame(main, World.STALL_TICKS + 5)
 	assert_true(main.world.catching_up(), "a stalled frame")
@@ -209,7 +209,7 @@ func test_r1_a_hero_with_no_sheet_leaves_nothing_behind() -> void:
 	var main: Main = _with_recruit()
 	Content.hero_class(RECRUIT_CLASS).looks_like = &""  # no sheet of its own, none to borrow
 	_camp_out(main)
-	assert_true(_swap(main, RECRUIT, KNIGHT), "the swap is made")
+	assert_true(_swap(main, RECRUIT), "the swap is made")
 	_run_for(main, RosterArrivals.FADE_SECONDS * 2.0)
 	assert_null(main.world.character(RECRUIT), "no sprite could be made for the recruit")
 	assert_null(main.world.character(KNIGHT), "the Knight's is not the world's")
@@ -233,7 +233,7 @@ func test_r2_the_frames_follow() -> void:
 	set_level_keeping_health(sim.party.hero(RECRUIT), 7)
 	_camp_out(main)
 	_check_frames(main, "before")
-	assert_true(_swap(main, RECRUIT, KNIGHT), "the swap is made")
+	assert_true(_swap(main, RECRUIT), "the swap is made")
 	_check_frames(main, "after")
 	assert_eq(main.hud.frames[0].hero_id, RECRUIT, "the recruit in the Knight's frame")
 	assert_eq(main.hud.frames[0].level_label.text, "Lv 7", "with its level")
@@ -254,7 +254,7 @@ func test_r3_the_windows_follow() -> void:
 	var knight: Hero = sim.party.hero(KNIGHT)
 	var was: HeroWindow = _open(main, knight, HeroWindow.Page.TALENTS)
 	var at: Vector2 = was.position
-	assert_true(_swap(main, RECRUIT, KNIGHT), "the swap is made")
+	assert_true(_swap(main, RECRUIT), "the swap is made")
 	main.hud.advance(STEP)
 	var shown: HeroWindow = windows.window_of(RECRUIT)
 	assert_not_null(shown, "the recruit has a window")
@@ -314,7 +314,7 @@ func test_r3_the_windows_follow() -> void:
 
 	# The Knight goes down again: the bench window closes and its place's window shows it.
 	windows.open_hero(KNIGHT)
-	assert_true(_swap(main, KNIGHT, RECRUIT), "swapped back")
+	assert_true(_swap(main, KNIGHT), "swapped back")
 	main.hud.advance(STEP)
 	assert_false(bench.is_open(), "the bench window closes")
 	var place: HeroWindow = windows.window_of(KNIGHT)
@@ -389,7 +389,7 @@ func test_r4_the_tally_follows() -> void:
 	var counts: Tally = tally.tally
 	counts.observe(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, sim.tick, -1, -1, 0))
 	counts.observe(SimEvent.new(SimEvent.Kind.HIT, sim.tick, KNIGHT, 100, 70))
-	assert_true(_swap(main, RECRUIT, KNIGHT), "the swap is made")
+	assert_true(_swap(main, RECRUIT), "the swap is made")
 	main.hud.advance(STEP)
 	assert_eq(_tally_names(main), _names_of(sim.party.heroes), "the rows are the four")
 	assert_eq(tally.portraits[0].texture, HeroPortrait.of(&"knight"), "drawn as the Knight")
@@ -401,7 +401,7 @@ func test_r4_the_tally_follows() -> void:
 	# Straight back at the same camp, with no fight begun between: the Knight starts the fight
 	# under way at 0, and its session's counts are kept.
 	tally.spans.choose(Tally.Span.LAST_FIGHT)
-	assert_true(_swap(main, KNIGHT, RECRUIT), "swapped back")
+	assert_true(_swap(main, KNIGHT), "swapped back")
 	main.hud.advance(STEP)
 	assert_eq(_tally_names(main), _names_of(sim.party.heroes), "the four again")
 	assert_eq(_row_of(main, knight), "Knight 0 0%", "back in the fight under way at 0")
@@ -428,7 +428,7 @@ func test_r5_the_journal_says_it() -> void:
 	assert_true(_written(journal, "The Test Recruit joins the colony"), "the recruit")
 	assert_eq(journal.ticker_text(), "The Test Recruit joins the colony", "in the ticker")
 	_camp_out(main)
-	assert_true(_swap(main, RECRUIT, KNIGHT), "the swap is made")
+	assert_true(_swap(main, RECRUIT), "the swap is made")
 	var fielded: String = "The Test Recruit goes down in the Knight's place"
 	assert_string_ends_with(journal.lines()[0], fielded)
 	assert_eq(journal.ticker_text(), fielded, "in the ticker")
@@ -442,7 +442,7 @@ func test_r6_drawn_as_it_looks() -> void:
 	var sim: Simulation = main.simulation
 	main.ui.windows.open_window(TallyWindow.ID)
 	_camp_out(main)
-	assert_true(_swap(main, RECRUIT, KNIGHT), "the swap is made")
+	assert_true(_swap(main, RECRUIT), "the swap is made")
 	main.hud.advance(STEP)
 	var recruit: Hero = sim.party.hero(RECRUIT)
 	assert_eq(recruit.def().look(), &"knight", "the test class looks like the Knight")
@@ -467,7 +467,7 @@ func test_r6_drawn_as_it_looks() -> void:
 func _check_bench_picture(main: Main) -> void:
 	var windows: HeroWindows = main.hud.hero_windows
 	var knight: Hero = main.simulation.party.hero(KNIGHT)
-	assert_true(_swap(main, KNIGHT, RECRUIT), "swapped back")
+	assert_true(_swap(main, KNIGHT), "swapped back")
 	windows.open_hero(RECRUIT)
 	var bench: HeroWindow = windows.window_of(RECRUIT)
 	assert_eq(bench.portrait.texture if bench != null else null, HeroPortrait.of(&"knight"))
@@ -493,7 +493,7 @@ func test_r7_true_in_a_crowded_frame() -> void:
 	bard.xp = Hero.xp_for_level(bard.level + 1) - 1
 	var level: int = bard.level
 	_heard.clear()
-	sim.roster.swap(RECRUIT, KNIGHT)
+	sim.roster.swap(RECRUIT)
 	_frame(main, 300)
 	main.hud.advance(STEP)
 	assert_eq(_of_kind(_heard, SimEvent.Kind.HERO_FIELDED).size(), 1, "a swap in the frame")

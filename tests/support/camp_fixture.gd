@@ -8,6 +8,11 @@ extends MainFixture
 const BATCH_LONG: int = 1_000_000
 ## Frames over which an ease of the camp's pan has surely arrived, at 60 a second.
 const PAN_FRAMES: int = 14
+## The only classes in the game for a test that says who stands beside whom, or how many are still
+## to be found ([method keep_classes]), so a hero more in the game changes neither.
+const SEVEN: Array[StringName] = [
+	&"knight", &"rogue", &"bard", &"cleric", &"mage", &"tinker", &"witch_doctor"
+]
 
 
 ## The main scene in [param room], the area that opens [param workshop_id] open, the workshop at

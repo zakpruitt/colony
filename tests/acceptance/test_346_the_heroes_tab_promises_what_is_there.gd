@@ -1,14 +1,12 @@
 extends CampFixture
-## Acceptance tests for specs/346-the-heroes-tab-promises-what-is-there/spec.md, one per
-## requirement. R5 is the older suites', 212, 254, 267, 319 and 338 among them.
+## Acceptance test for specs/346-the-heroes-tab-promises-what-is-there/spec.md, R1. Its R2 to R4,
+## the instruction of a swap, the promises of an empty bench and the room for a choice, ended with
+## the rows of spec 390, whose test holds that everyone at camp fits; R5 is the older suites'.
 
-const BENCH: Array[StringName] = [&"tinker", &"mage", &"witch_doctor"]
 const TINKER: StringName = &"tinker"
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
 ## Words the price no longer takes on a waiting class's card.
 const REMOVED: Array[String] = ["Costs", "and ", "(have", "Recruit"]
-## Real seconds left whose words are the widest a trip has: 10 h 59 min.
-const LONGEST: float = 39540.0
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -21,24 +19,6 @@ func _words_shown_under(node: Control) -> String:
 		if label.is_visible_in_tree():
 			lines.append(label.text)
 	return "\n".join(lines)
-
-
-## Nothing to scroll on [param shop]'s Heroes tab, and every button on show whole in its page.
-func _fits(shop: ShopWindow, what: String) -> void:
-	var bar: VScrollBar = shop.heroes_scroll.get_v_scroll_bar()
-	assert_lte(bar.max_value, bar.page, "%s: nothing to scroll" % what)
-	assert_false(bar.visible, "%s: no scroll bar" % what)
-	var page: Rect2 = shop.heroes_scroll.get_global_rect()
-	var buttons: int = 0
-	for card: RosterCard in shop.heroes.field_cards + shop.heroes.bench_cards:
-		assert_true(page.grow(0.01).encloses(card.get_global_rect()), "%s: %s" % [what, card.name])
-		for button: UiButton in [card.swap_button, card.trip_button]:
-			if button.is_visible_in_tree():
-				buttons += 1
-				var at: Rect2 = button.get_global_rect()
-				assert_true(page.encloses(at), "%s: %s of %s" % [what, button.name, card.name])
-	var cards: int = shop.heroes.field_cards.size() + shop.heroes.bench_cards.size()
-	assert_gte(buttons, cards, "%s: setup: a button a card" % what)
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -84,7 +64,7 @@ func test_r1_a_recruits_price_is_its_button() -> void:
 		for word: String in REMOVED:
 			assert_false(said.contains(word), "no '%s' on the card: %s" % [word, said])
 		assert_eq(card.find_children("*", "CheckMark", true, false).size(), 0, "no tick")
-		for word: String in ["Tinker", card.trade_label.text, "Joins at level "]:
+		for word: String in ["Tinker", "Joins at level "]:
 			assert_string_contains(said, word)
 		_click(main, price)
 		_frame(main)
@@ -118,163 +98,4 @@ func test_r1_a_recruits_price_is_its_button() -> void:
 		assert_eq(sim.party.bench[0].class_id, TINKER, "the Tinker")
 		assert_eq(sim.party.gold, 0, "the gold paid")
 		assert_eq(sim.party.resource(def.recruit_resource), 0, "and the resource")
-		main.free()
-
-
-# --- R2 ------------------------------------------------------------------------
-
-
-func test_r2_the_instruction_stands_where_the_choice_is() -> void:
-	for room: Vector2i in ROOMS:
-		var main: Main = await _heroes_on(room, BENCH)
-		var shop: ShopWindow = main.hud.shop
-		var tab: RosterTab = shop.heroes
-		var tall: float = tab.get_combined_minimum_size().y
-		var knight: String = "Choose who replaces the Knight"
-		var tinker: String = "Choose who the Tinker replaces"
-		var ways: Dictionary[String, Label] = {knight: tab.bench_heading, tinker: tab.going_heading}
-		for words: String in ways:
-			var what: String = "%s, %s" % [room, words]
-			var heading: Label = ways[words]
-			var from: Array[RosterCard] = tab.bench_cards
-			if words == knight:
-				from = tab.field_cards
-			var place: int = from.find_custom(
-				func(card: RosterCard) -> bool: return card.class_id in [&"knight", TINKER]
-			)
-			from[place].swap_button.pressed.emit()
-			await _play_still(main)
-			assert_eq(shop.heroes_scroll.scroll_vertical, 0, "%s: nothing scrolled" % what)
-			var line: Label = tab.choosing_line
-			assert_eq(line.text, words, what)
-			assert_true(line.is_visible_in_tree(), "%s: shows" % what)
-			var at: Rect2 = line.get_global_rect()
-			var beside: Rect2 = heading.get_global_rect()
-			var page: Rect2 = shop.heroes_scroll.get_global_rect()
-			assert_true(page.encloses(at), "%s: inside the tab's room" % what)
-			assert_eq(at.get_center().y, beside.get_center().y, "%s: in the heading's row" % what)
-			assert_gt(at.position.x, beside.end.x, "%s: right of it" % what)
-			assert_gte(at.size.x, float(UiText.width(words)), "%s: whole" % what)
-			var rule: ColorRect = tab.rule_after(heading)
-			assert_gt(rule.get_global_rect().position.x, at.end.x, "%s: then the hairline" % what)
-			assert_eq(tab.get_combined_minimum_size().y, tall, "%s: no row of its own" % what)
-			tab.drop_choice()
-			await _play_still(main)
-			assert_false(line.is_visible_in_tree(), "%s: gone with the choice" % what)
-		main.free()
-
-
-func test_r2_a_scrolled_tab_brings_the_instruction_into_view() -> void:
-	var main: Main = await _heroes_on(ROOM_SMALL, [TINKER, &"mage"], [&"witch_doctor"])
-	var shop: ShopWindow = main.hud.shop
-	var tab: RosterTab = shop.heroes
-	var scroll: ScrollContainer = shop.heroes_scroll
-	var bar: VScrollBar = scroll.get_v_scroll_bar()
-	var foot: int = int(bar.max_value - bar.page)
-	assert_gt(foot, 20, "setup: more than the page holds")
-	# From a bench card with the tab at its foot, then from one going down: its row is in view.
-	var from: Dictionary[RosterCard, Label] = {
-		tab.bench_cards[0]: tab.going_heading, tab.field_cards[0]: tab.bench_heading
-	}
-	for card: RosterCard in from:
-		scroll.scroll_vertical = foot
-		await _play_still(main)
-		assert_eq(scroll.scroll_vertical, foot, "setup: at its foot")
-		var page: Rect2 = scroll.get_global_rect()
-		var seen: bool = page.encloses(from[card].get_global_rect())
-		assert_eq(seen, card.benched == false, "setup: whether the row is in view")
-		card.swap_button.pressed.emit()
-		await _play_still(main)
-		var what: String = tab.choosing_line.text
-		assert_true(tab.choosing_line.is_visible_in_tree(), "%s: shows" % what)
-		assert_true(page.encloses(tab.choosing_line.get_global_rect()), "%s: in view" % what)
-		if seen:
-			assert_eq(scroll.scroll_vertical, foot, "%s: nothing scrolled" % what)
-		tab.drop_choice()
-		await _play_still(main)
-	# The window moved low on the screen: its tab too short to show a card and At Camp at once.
-	var holder: UiWindow = main.ui.windows.window(ShopWindow.ID)
-	holder.place_at(holder.position + Vector2(0, 100), Vector2(ROOM_SMALL))
-	holder.moved.emit(holder)
-	await _play_still(main)
-	scroll.scroll_vertical = 0
-	await _play_still(main)
-	var short_page: Rect2 = scroll.get_global_rect()
-	assert_false(short_page.encloses(tab.bench_heading.get_global_rect()), "setup: out of view")
-	tab.field_cards[0].swap_button.pressed.emit()
-	await _play_still(main)
-	short_page = scroll.get_global_rect()
-	assert_true(short_page.encloses(tab.choosing_line.get_global_rect()), "At Camp: in view")
-	main.free()
-
-
-# --- R3 ------------------------------------------------------------------------
-
-
-func test_r3_nothing_promised_that_is_not_there() -> void:
-	for room: Vector2i in ROOMS:
-		var main: Main = await _heroes_on(room, [])
-		var tab: RosterTab = main.hud.shop.heroes
-		var hidden: int = main.simulation.roster.still_hidden()
-		assert_eq(hidden, 3, "setup: a new game")
-		assert_true(tab.empty_line.is_visible_in_tree(), "the empty line")
-		assert_eq(tab.empty_line.text, "No one at Camp.", "says only that")
-		assert_true(tab.hidden_line.is_visible_in_tree(), "who is still out there")
-		assert_eq(tab.hidden_line.text.replace("\n", " "), RosterTab.hidden_text(hidden))
-		var gap: float = (
-			tab.hidden_line.get_global_rect().position.y - tab.empty_line.get_global_rect().end.y
-		)
-		assert_between(gap, 0.0, 4.0, "%s: right under it" % room)
-		assert_false(tab.waiting_heading.is_visible_in_tree(), "no heading")
-		assert_false(_words_shown_under(tab).contains(RosterTab.WAITING_WORDS), "nor its words")
-		assert_false(_words_shown_under(tab).contains("Recruit"), "nor a word of recruiting")
-		# A class waits and can be paid for: both are true now.
-		var def: HeroClassDef = Content.hero_class(TINKER)
-		main.simulation.party.artifacts.append(TINKER)
-		main.simulation.party.gold = def.recruit_gold
-		main.simulation.party.set_resource(def.recruit_resource, def.recruit_resource_count)
-		await _play_still(main)
-		assert_eq(tab.empty_line.text, "No one at Camp. Recruit above.", "someone to recruit")
-		assert_true(tab.waiting_heading.is_visible_in_tree(), "under its heading")
-		assert_eq(tab.recruit_cards.size(), 1, "the one who waits")
-		main.free()
-		# Someone at Camp and none waiting: no heading either.
-		main = await _heroes_on(room, [TINKER])
-		tab = main.hud.shop.heroes
-		assert_false(tab.waiting_heading.is_visible_in_tree(), "none waiting: no heading")
-		assert_true(tab.hidden_line.is_visible_in_tree(), "but who is still out there")
-		main.free()
-
-
-# --- R4 ------------------------------------------------------------------------
-
-
-func test_r4_everyone_at_camp_fits() -> void:
-	for room: Vector2i in ROOMS:
-		var main: Main = await _heroes_on(room, BENCH)
-		var shop: ShopWindow = main.hud.shop
-		assert_eq(shop.heroes.recruit_cards.size(), 0, "setup: none waiting")
-		_fits(shop, "%s, at rest" % room)
-		shop.heroes.field_cards[0].swap_button.pressed.emit()
-		await _play_still(main)
-		_fits(shop, "%s, choosing" % room)
-		shop.heroes.drop_choice()
-		for card: RosterCard in shop.heroes.field_cards + shop.heroes.bench_cards:
-			assert_eq(card.picture_box.size, RosterCard.BOX, "a portrait as large as it was")
-			assert_gte(card.size.y, 36.0, "a card as tall")
-			assert_eq(card.swap_button.size.y, 17.0, "a button as tall")
-		# Heroes out, their lines at their longest: one row of cards grows a line, then both do.
-		for place: int in [0, 2]:
-			var class_id: StringName = main.simulation.party.bench[place].class_id
-			var ticks: int = GamePace.ticks_in(LONGEST)
-			var id: int = give_trip(main.simulation, class_id, ticks, &"old_crypt")
-			await _play_still(main)
-			var out: RosterCard = bench_card(shop.heroes, id)
-			assert_eq(out.trip_label.get_line_count(), 2, "setup: its line folds")
-			_fits(shop, "%s, the %s sent too" % [room, class_id])
-			assert_gte(out.size.y, 45.0, "a card with its line as tall")
-		# In the large window there is room, so the gaps stay as they were.
-		var cards: Array[RosterCard] = shop.heroes.field_cards
-		var gap: float = cards[2].get_rect().position.y - cards[0].get_rect().end.y
-		assert_eq(gap, 4.0 if room == ROOM_LARGE else 2.0, "%s: the gap of two cards" % room)
 		main.free()

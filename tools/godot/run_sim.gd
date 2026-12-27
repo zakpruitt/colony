@@ -37,9 +37,9 @@ extends SceneTree
 ## (auto-push off, --travel no longer moving it); the summary's "farm" gives the area, the real
 ## hours farming began and the area's kills then ("from_hours" and "kills_from", null if it never
 ## did).
-## With --rotate, once every hero going down is at [constant Hero.LEVEL_CAP], each benched hero
-## below it is sent down in place of one of them, the lowest first ([method Roster.swap]: made
-## when the party next rests at camp).
+## With --rotate, once a hero going down is at [constant Hero.LEVEL_CAP], a benched hero of its role
+## below it is sent down in its place, the lowest level first ([method Roster.swap]: made when the
+## party next rests at camp).
 ## With --gather, when the party holds the gold a class waiting at camp asks but not its resource,
 ## or the gold of the cheapest next rank of the Colony's shelf but cannot cover its resources even
 ## by a swap, it goes to the safe stage of the open area that gives the resource it is shortest of

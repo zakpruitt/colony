@@ -160,7 +160,7 @@ The picture is drawn in two layers, each in its own pixels.
   sheet and colourway, the colourway the hero's own class wears (`HeroPortrait.worn_by`), so a class
   drawn as another shows its own; the frame and the window cut theirs again on `changed`, never by
   asking each frame. Whoever makes a window or card
-  hands it the looks (`HeroWindows` each `HeroWindow`, `RosterTab` each hero's `RosterCard`), and
+  hands it the looks (`HeroWindows` each `HeroWindow`, `RosterRow` each hero's `RosterCard`), and
   one that holds a picture follows `changed` (`HeroPortrait.follow` for a row of them); nothing walks
   up the tree for them. A hero's ordinary bolt asks `HitColours.thrown_by` with the looks.
 - **Hats** (spec 233, `HeroHat`, `game/entities/hero_hat.gd`; the rule is the style bible's). A hat
@@ -349,7 +349,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
 - **Keys and the front window** (specs 059, 060): a window's keys act only while it is the front window
   of all (`UiWindows.front()`): 1 to 5 and B the shop's on its Upgrades tab, 1 to 3 a hero window's on
   its Talents tab, Q and E a hero window's, the tally's or the Camp's tabs (the Camp hears its own Q
-  and E, and an Esc that drops a choice of swap before `UiWindows` closes it). Tab opens the next hero's window in front whatever is in front,
+  and E, and an Esc that closes the trip panel before `UiWindows` closes it). Tab opens the next hero's window in front whatever is in front,
   Esc closes the front window (`UiWindows`), and a click anywhere on a window brings it to the front.
   `WindowKeys` (`game/ui/windows/window_keys.gd`, made by `UiRoot.setup`) hears them and asks
   `UiWindows.front()`; the `Hud` hears only its own (-, +, A, F3).
@@ -663,17 +663,23 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   change. Its default place is `WindowBook.top_right`; it may cover the goals, the stage list, the
   map and the tally. Number keys and `buy_row` buy from the shelf showing. The Heroes, Pets and
   Works tabs are given their width once, by `setup`.
+  The Heroes tab (`RosterTab`) is four `RosterRow`s (`game/ui/windows/camp/`), one for each role in the
+  roles' order, that change neither place nor height. A row stands the card of the hero going down
+  (`going`), under the role's name, and beside it one for each other of its role at camp or found
+  (`beside`), in the order the game lists its classes as the tab comes into view (`stand_as_listed`).
+  While it shows, a card keeps its place: the two of a swap trade theirs and a class found takes the next
+  free one. After the last, one line says how many are not found and never who (`hidden_label`). The places
+  are as wide in every row (`place_wide`), by how many the game has of its fullest role: two of 323 pixels
+  today, three of 214 once a role has three others. So a new class is its file and its pictures.
+  Every card is `RosterCard.TALL` whatever it holds, so the four rows take 193 of the small room's 196
+  pixels in every state; what a taller page has to spare, `_spread` shares among the gaps.
   Cards tint the landscape behind the portrait and show a recruit's artifact and arrival level; a
-  recruit's price is its button (`RosterCard.recruit_button`, a `PriceButton`). A swap's instruction
-  (`RosterTab.choosing_line`) moves into the heading row of the group to choose from. `RosterTab._fit_gaps`
-  closes the tab's gaps up and down where only that keeps it from scrolling (960x540, heroes out).
-  As the tab comes into view `_take_order` puts the classes that can be paid for first under `Found`, and
-  `Found` over `At Camp` if the bench is empty; both hold until it is next shown, whatever the purse does, so no
-  price moves under the pointer. The tab then scrolls to those cards (`_lead_to_payable`). A benched hero's card wears the frame's tag (`RosterCard.points_tag`).
-  `RosterTab` hears the world's
-  events itself and makes its `RosterCard`s again the moment the colony changes (`ARTIFACT_FOUND`,
+  recruit's price is its button (`RosterCard.recruit_button`, a `PriceButton`). The card going down has a
+  band of its class's colour and no button; one at camp has the frame's tag (`RosterCard.points_tag`) and
+  `Swap` only while its hero can go down now. `RosterTab` hears the world's events itself and has the rows
+  make their cards again the moment the colony changes (`RosterRow.follow`: `ARTIFACT_FOUND`,
   `HERO_RECRUITED`, `HERO_FIELDED`), open or not, so a burst lands on the new card in the frame it
-  is heard in; it words them only while it shows, and only when what they show changed. Its
+  is heard in; they word them only while the tab shows, and only when what they show changed. Its
   commands are `Roster.recruit` and `Roster.swap`; a picture opens `HeroWindows.open_hero`
   (`UiRoot.setup` hands it `hero_windows`, and `ShopWindow.moment` hands it the moment). The tag on
   the Camp button is the sum of `waiting_on(page)` over the tabs (specs 259 and 285): the ranks of
@@ -794,17 +800,18 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   opens at the fire even reopened while its close still eases out, and keeps its pan from tab to
   tab. A motion heard with the left button up forgets a press whose release went elsewhere.
 - **Gathering on screen** (spec 254): a bench card's `trip_button` (`RosterCard.show_trip`) reads
-  `Gather`, `Call home` or `Collect` from `Gathering.state_of`; `RosterTab` words it with the rest
+  `Gather`, `Call home` or `Collect` from `Gathering.state_of`; `RosterRow` words it with the rest
   (its `ShownValues` see the state, the real minutes left, `Gathering.called_haul` and the haul
   back, so a running trip rewords about once a minute), and the tip of `Call home` is the one
   `show_trip` was given (`RosterCard.trip_tip`). What a hero called home would bring is the
   simulation's: `Gathering.called_haul` counts the next step's tick, as the step takes it before
   the command, and shares `Gathering._cut` with the command itself. `Gather` opens
   `RosterTab.trip_panel` (a `TripPanel`, `game/ui/windows/camp/`), whose `sent` signal the tab turns
-  into `Gathering.send`; `Esc` (`ShopWindow._input`), `Cancel` and `drop_choice` close it. While it is
-  open the `Going down` group is hidden (`RosterTab._show_going`; every way of closing goes through
-  `_close_panel`, which shows it again), so all at Camp and the panel fit the small room. `refresh`
-  closes it when its hero is no longer at rest, as the round's `Send again` sends without the tab. Every ask
+  into `Gathering.send`; `Esc` (`ShopWindow._input`), `Cancel`, `Send` and leaving the tab close it. While
+  it is open the three other rows are hidden (every way of closing goes through `RosterTab.close_panel`,
+  which shows them again), so the row and the panel fit the small room. `refresh` closes it when its hero
+  is no longer at rest, as the round's `Send again` sends without the tab, and leaves it open for whatever
+  else the colony does. Every ask
   goes through `RosterTab._first_ask`, so a button pressed twice in a tick asks once. `TripPanel`'s
   statics word a trip for both views (`seconds_left` through `GamePace.real_of_ticks`,
   `haul_text`). `CampScene` sees each seated hero's trip
@@ -820,9 +827,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   report alike. `TripPanel` stars the knack area's button (an overridden `normal` stylebox moves its
   icon and words `STAR_ROOM` in; the star is painted from the button's `draw` signal and recorded
   in `star_drawn`), says the knack in that button's tip, opens on that area, and ends each trip's row
-  with `TripTale.chance_text`. `RosterTab` words a card back with `back_text` and its Collect's tip with
-  `collect_tip`, seeing the find and tale among what it is made from, and bursts the card on a fresh
-  `TRIP_FIND`. `CampTales`, a child of `CampScene` over the figures, keeps one `SpeechBubble` (the
+  with `TripTale.chance_text`. `RosterRow` words a card back with `back_text` and its Collect's tip with
+  `collect_tip`, seeing the find and tale among what it is made from, and `RosterTab` bursts the card on a
+  fresh `TRIP_FIND`. `CampTales`, a child of `CampScene` over the figures, keeps one `SpeechBubble` (the
   world's own, used without `SpeechBubbles`): `refresh` queues each seated hero back with a tale not
   heard since `opened` (from `look_from_start`), `advance` shows one at a time for 5 s and stands it
   at its seat's `place_of`, so it pans and clips with the scene, hidden while the seat is
@@ -1038,16 +1045,17 @@ loads on either with the same progress.
   `guardians_beaten[1]`); its optional `guardian_stages` (area id to the deepest stage whose guardian was
   beaten) keeps a beaten guardian from being a goal again. `SkillSave` (`sim/skill_save.gd`) keeps the optional `skills`
   (microskill id to practice) and refuses nothing: an unknown skill, or a count that is not above 0, is dropped. `PlansSave` (`sim/plans_save.gd`) keeps the optional
-  `plans`: the swaps waiting for a rest, by class, and a destination the party has not left for. `TalentSave` keeps each hero's `talents` (its nodes in the order taken, a legal
+  `plans`: the classes asked down and waiting for a camp, and a destination the party has not left for. `TalentSave` keeps each hero's `talents` (its nodes in the order taken, a legal
   order of its class's `AbilityTree` no longer than its level earns: `heroes[2].talents[4]`,
   `heroes[1].talents`), `used` (its actions, least recently used first) and `paragon` (stat id to
   points, known stats with whole points no more than its level earns: `heroes[2].paragon.luck`,
   `heroes[2].paragon`); a hero that holds `paths` is refused (`heroes[0].paths`). `RosterSave` writes,
-  reads and checks `heroes`, `bench` and `artifacts`: `heroes` holds the four going down in formation
-  order, `bench` the benched in id order, each hero saved alike, and `artifacts` the class ids found in
+  reads and checks `heroes`, `bench` and `artifacts`: `heroes` holds the four going down, one of each role in
+  the roles' order, `bench` the benched in id order, each hero saved alike, and `artifacts` the class ids found in
   `Content.hero_class_ids()` order. Ids are not saved: on loading the heroes going down take 1, 2 ...
   and the bench the next ids. Refused by name: `bench` missing or not a list, a benched hero with any
-  problem a hero going down would have (`bench[0].level`), more than four in `heroes`, a second hero of a
+  problem a hero going down would have (`bench[0].level`), `heroes` that are not one of each role in that order
+  (`Party.is_one_of_each`, which the roster asks too), a second hero of a
   class anywhere (`bench[1].class`), `artifacts` missing or not a list, an id in it that is not a class, a
   starting class or twice (`artifacts[1]`), and a hero of a new class whose artifact is not in it.
 - **The side path order (spec 096).** A third order, `Expedition.side_paths` (`EXPLORE`, the default, or
@@ -1346,8 +1354,9 @@ loads on either with the same progress.
   counts what they did and adds `firebrick` and `beacon` to each `--series` row after `SimSeries`
   has made it, so `SimSeries` knows nothing of the works. A command takes effect on the next step,
   so a hero with one tick left at a look is collected as back: the collect and the new send land on
-  the step it returns. Under `--rotate` a benched hero the rotation wants is not sent, as a hero
-  with a trip cannot be swapped. Without `--works` the run is untouched, to the state hash.
+  the step it returns. Under `--rotate` a benched hero whose turn to go down has come (`RunPlayer.is_due`: it
+  is below the level cap and the hero in its role's spot is at it) is not sent, as a hero with a trip
+  cannot be swapped. Without `--works` the run is untouched, to the state hash.
 - **A pet on screen (spec 240).** `World.pet` (`PetView`, `game/world/pet_view.gd`) shows the pet
   `Simulation.pets.fielded` names and nothing else. With none fielded and none fading it holds no
   node and `busy()` is false, so `World.sync` skips it and `WorldCast` adds nothing. Its figure
@@ -1953,13 +1962,13 @@ ability's other effects reached and any the simulation has moved off by half the
 
 ## The roster
 
-The colony may hold more heroes than the four who go down (spec 112). `Party.heroes` is still exactly the
-four going down, in formation order (by `HeroClassDef.Role`: `TANK`, `DAMAGE`, `SUPPORT`, `HEALER`; then id),
-and every system that reads it is unchanged; a new game's four (`Party.STARTING_CLASSES`) are one of each
-role. `Party.bench` holds the rest in id order, `Party.roster()` is both, and `Party.hero(id)` finds
-either. A benched hero does no quest and opens no gate, and earns XP only through the Drill Yard
-(spec 226, a share of the four's), but takes talent and paragon commands as one going down does. The colony holds one hero of each class, since every sentence
-names a hero by its class.
+The colony may hold more heroes than the four who go down (specs 112 and 390). `Party.heroes` is the four going
+down: one hero for each role in the roles' order (`HeroClassDef.Role`: `TANK`, `DAMAGE`, `SUPPORT`, `HEALER`),
+so a role's number is its hero's place in the list. `Party.is_one_of_each` alone says whether four are that, for
+the roster and the save. `Party.bench` holds the rest in id order, any number of a role, `Party.roster()` is
+both, and `Party.hero(id)` finds either. A benched hero does no quest and opens no gate, and earns XP only
+through the Drill Yard (spec 226, a share of the four's), but takes talent and paragon commands as one going
+down does. The colony holds one hero of each class, since every sentence names a hero by its class.
 
 - **Artifacts.** A class not in `Party.STARTING_CLASSES` names its artifact (`artifact_name`,
   `artifact_picture`), its chance per cache (`artifact_chance`) and its request (`recruit_gold`, and
@@ -1974,11 +1983,15 @@ names a hero by its class.
   the training commands. `recruit(class_id)` pays the request on the next step for a class that waits at camp
   (`is_waiting`: found, and none of it in the colony); the hero joins the bench at the level of the
   lowest going down with that level's XP, every point unspent (`HERO_RECRUITED`: source
-  the new id, one more than the largest, target the class's place, amount the gold). `swap(bench_id,
-  field_id)` waits (`waiting()`, saved by `PlansSave`) for the first step on which the party rests at camp, stands up
-  after a wipe or sets out on a journey (`SwapCamp.is_now`), then each swap still true is made: the newcomer stands at full health and the four are sorted again
-  (`HERO_FIELDED`: source in, target out). Bad ids do nothing, and so does a benched hero with a
-  gathering trip, out or back with its haul not collected ("Gathering trips", under "Saving").
+  the new id, one more than the largest, target the class's place, amount the gold). `swap(bench_id)` asks
+  for a hero at camp to go down in its role's spot, the one change of the four there is. It waits
+  (`waiting()`, the heroes asked down by id, saved by `PlansSave` as their classes) for the first step on
+  which the party rests at camp, stands up after a wipe or sets out on a journey (`SwapCamp.is_now`); then
+  each swap still possible is made: the newcomer stands at full health in the place of the one it replaces
+  (`HERO_FIELDED`: source in, target out). `_replaced_by` answers who that is, or nobody: for an id of no
+  hero at camp, for one with a gathering trip, out or back with its haul not collected ("Gathering trips",
+  under "Saving"), and where the four would not be one of each (`Party.is_one_of_each`). A spot already
+  asked for is not asked for again.
 - **The camp for a swap.** While one waits (`Expedition.swap_camp.waits`, set by `Roster` alone) the party camps after
   its next won fight, hurt or not, unless it is about to leave on a journey, and any camp made with one waiting
   lasts at least `SwapCamp.SECONDS` of game time, so it is seen. On screen a hero who comes in with a revival fades in

@@ -135,7 +135,7 @@ func test_r2_sending() -> void:
 	sim.gathering.send(ids[1], CLAYPITS, SHORT)  # a closed area
 	sim.gathering.send(ids[1], MOSSY, &"no_such_trip")  # an unknown trip
 	sim.gathering.send(ids[1], &"no_such_area", SHORT)  # an unknown area
-	sim.roster.swap(ids[2], 1)
+	sim.roster.swap(ids[2])
 	assert_true(sim.roster.swap_waits(ids[2]), "(a swap waits for camp)")
 	sim.gathering.send(ids[2], MOSSY, SHORT)  # named in a waiting swap
 	assert_eq(_trip_step(sim), [] as Array[SimEvent], "no refused send has an event")
@@ -356,13 +356,13 @@ func test_r7_out_of_the_party() -> void:
 	var id: int = _bench_ids(sim)[0]
 	sim.gathering.send(id, MOSSY, QUICK)
 	sim.step()
-	sim.roster.swap(id, 1)
-	assert_eq(sim.roster.waiting(), [] as Array[Vector2i], "no swap for a hero out")
+	sim.roster.swap(id)
+	assert_eq(sim.roster.waiting(), [] as Array[int], "no swap for a hero out")
 	for i: int in 1200:
 		sim.gathering.apply(sim.tick)
 	assert_eq(sim.gathering.state_of(id), Gathering.State.BACK, "(back)")
-	sim.roster.swap(id, 1)
-	assert_eq(sim.roster.waiting(), [] as Array[Vector2i], "nor for one back, not collected")
+	sim.roster.swap(id)
+	assert_eq(sim.roster.waiting(), [] as Array[int], "nor for one back, not collected")
 	# While out, it is a benched hero: the bench's XP share and the forage bonus.
 	sim.upgrades.set_rank(&"drill_yard", 3)
 	sim.upgrades.set_rank(&"foragers", 5)
@@ -382,8 +382,8 @@ func test_r7_out_of_the_party() -> void:
 	# Collected, the swap works.
 	sim.gathering.collect(id)
 	sim.step()
-	sim.roster.swap(id, 1)
-	assert_eq(sim.roster.waiting(), [Vector2i(id, 1)] as Array[Vector2i], "a swap once collected")
+	sim.roster.swap(id)
+	assert_eq(sim.roster.waiting(), [id] as Array[int], "a swap once collected")
 	# The last going down kept at 1 health while travelling, so its next won fight ends in a rest.
 	var fielded: Callable = func() -> bool:
 		if sim.expedition.state == Expedition.State.TRAVELLING:

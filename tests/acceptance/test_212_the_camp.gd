@@ -402,17 +402,15 @@ func test_r5_a_card_is_a_plain_plate() -> void:
 		assert_true(_is_bold(card.title_label), "%s: the name bold" % what)
 		assert_eq(_colour(card.level_label), UiColours.colour(&"soft"), "%s: the level soft" % what)
 		assert_eq(card.level_label.text, "Level %d" % hero.level, "%s: Level N" % what)
-		assert_false(card.swap_button.quiet, "%s: the swap a boxed button" % what)
-		var words: String = RosterCard.SWAP_IN if card.benched else RosterCard.SWAP_OUT
-		assert_eq(card.swap_button.text, words, "%s: what it swaps" % what)
-		assert_eq(card.swap_button.size.x, RosterCard.swap_wide(), "%s: one width" % what)
-		assert_almost_eq(
-			card.swap_button.get_global_rect().end.x,
-			card.get_global_rect().end.x - RosterCard.PAD,
-			0.5,
-			"%s: Swap at the right" % what
-		)
 		assert_eq(card.band_drawn, Rect2(), "%s: not lit" % what)
+		if not card.benched:
+			continue
+		for button: UiButton in [card.trip_button, card.swap_button]:
+			var named: String = "%s: %s" % [what, button.text]
+			assert_false(button.quiet, "%s: a boxed button" % named)
+			assert_eq(button.size.x, RosterCard.button_wide(), "%s: one width" % named)
+			var gap: float = card.get_global_rect().end.x - button.get_global_rect().end.x
+			assert_almost_eq(gap, float(RosterCard.PAD), 0.5, "%s: at the right" % named)
 	for heading: Label in [tab.going_heading, tab.bench_heading]:
 		assert_eq(_colour(heading), UiColours.colour(&"soft"), "%s: soft" % heading.text)
 		assert_true(_is_bold(heading), "%s: bold" % heading.text)
@@ -422,26 +420,18 @@ func test_r5_a_card_is_a_plain_plate() -> void:
 			assert_eq(rule.color, UiColours.colour(&"edge"), "%s: edge" % heading.text)
 			assert_eq(rule.size.y, 1.0, "%s: a hairline" % heading.text)
 			assert_gt(rule.position.x, heading.position.x, "%s: after the words" % heading.text)
-	# Chosen for a swap: lit, a 2-pixel bone line under it, the border still edge.
+	# Being sent on a trip: lit, a 2-pixel bone line under it, and still no frame.
 	var chosen: RosterCard = tab.bench_cards[0]
-	chosen.swap_button.pressed.emit()
+	chosen.trip_button.pressed.emit()
 	await _frames()
 	assert_true(chosen.lit, "lit")
 	assert_eq(chosen.band_drawn.size.y, 2.0, "a 2-pixel line")
 	assert_almost_eq(chosen.band_drawn.end.y, chosen.size.y - 1.0, 0.5, "under it")
 	assert_eq(chosen.band_colour, UiColours.colour(&"bone"), "bone")
 	var lit_plate: StyleBoxFlat = chosen.get_theme_stylebox(&"panel") as StyleBoxFlat
-	assert_eq(lit_plate.border_width_left, 0, "still unframed when chosen")
-	# Its button cancels; the other group's choose; its own group's are off.
-	assert_eq(chosen.swap_button.text, RosterCard.CANCEL, "the chosen card's button cancels")
-	assert_false(chosen.swap_button.disabled, "and can be pressed")
-	for card: RosterCard in tab.field_cards:
-		assert_eq(card.swap_button.text, RosterCard.CHOOSE, "%s: choose" % card.class_id)
-		assert_false(card.swap_button.disabled, "%s: on" % card.class_id)
-	for card: RosterCard in tab.bench_cards:
-		if card != chosen:
-			assert_true(card.swap_button.disabled, "%s: off in its group" % card.class_id)
-	assert_eq(chosen.swap_button.size.x, RosterCard.swap_wide(), "still one width")
+	assert_eq(lit_plate.border_width_left, 0, "still unframed when lit")
+	assert_eq(chosen.trip_button.text, RosterCard.CANCEL, "its button cancels")
+	assert_eq(chosen.trip_button.size.x, RosterCard.button_wide(), "still one width")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -465,11 +455,10 @@ func test_r6_a_recruit_offers_when_paid_for() -> void:
 	assert_eq(
 		_colour(card.title_label), UiColours.colour(ClassTint.of_look(def.look())), "its colour"
 	)
-	assert_eq(card.trade_label.text, "Trapspotter", "its trade")
 	assert_eq(
 		card.arrival_label.text, "Joins at level %d" % sim.roster.recruit_level(), "arrival level"
 	)
-	assert_eq(_colour(card.trade_label), UiColours.colour(&"soft"), "soft")
+	assert_eq(_colour(card.arrival_label), UiColours.colour(&"soft"), "soft")
 	# Without the price: off, and each part says what the party holds of it.
 	assert_true(card.recruit_button.disabled and not card.recruit_button.offers, "off without")
 	assert_eq(card.recruit_button.look(), &"off", "drawn off")
@@ -539,16 +528,6 @@ func test_r7_nothing_is_cut() -> void:
 			if room == ROOM_LARGE:
 				assert_false(bar_shows, "%s: room enough, no scroll bar" % what)
 				assert_false(cut, "%s: every card whole" % what)
-			# The sections follow each other with one gap.
-			var going_gap: float = (
-				tab.bench_heading.get_global_rect().position.y
-				- tab.field_cards[-1].get_global_rect().end.y
-			)
-			var bench_gap: float = (
-				tab.waiting_heading.get_global_rect().position.y
-				- tab.bench_cards[-1].get_global_rect().end.y
-			)
-			assert_eq(bench_gap, going_gap, "%s: no blank band before Found" % what)
 		# The window grows down to the bar's gap, never past it, on either tab.
 		var bar_top: float = main.ui.bar.rect_in(main.ui.room()).position.y
 		for page: ShopWindow.Page in [ShopWindow.Page.UPGRADES, ShopWindow.Page.HEROES]:
@@ -566,14 +545,14 @@ func test_r7_nothing_is_cut() -> void:
 				assert_false(
 					shop.heroes_scroll.get_v_scroll_bar().visible, "%s: no scroll bar" % what
 				)
-		# A swap chosen says whom to choose: the window keeps its height (spec 251: every tab takes the
-		# room down to the bar and scrolls past it).
+		# A hero being sent: the window keeps its height (spec 251: every tab takes the room down to
+		# the bar).
 		var tall: float = window.size.y
-		shop.heroes.bench_cards[0].swap_button.pressed.emit()
+		shop.heroes.bench_cards[0].trip_button.pressed.emit()
 		_frame(main, 0)
 		await _frames()
 		await _frames()
-		assert_true(shop.heroes.choosing_line.is_visible_in_tree(), "%s: setup: choosing" % room)
+		assert_true(shop.heroes.trip_panel.is_visible_in_tree(), "%s: setup: sending" % room)
 		assert_eq(window.size.y, tall, "%s: the window keeps its height" % room)
 		assert_lte(
 			window.get_global_rect().end.y,

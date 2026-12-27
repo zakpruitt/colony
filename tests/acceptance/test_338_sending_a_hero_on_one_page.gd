@@ -37,11 +37,13 @@ func _press_send(main: Main, place: int) -> void:
 	await _play_still(main)
 
 
-func _going_shows(tab: RosterTab, shows: bool, what: String) -> void:
-	assert_eq(tab.going_heading.is_visible_in_tree(), shows, "%s: the heading" % what)
-	assert_eq(tab.field_cards.size(), 4, "%s: setup: four going down" % what)
-	for card: RosterCard in tab.field_cards:
-		assert_eq(card.is_visible_in_tree(), shows, "%s: %s" % [what, card.class_id])
+## Every row of [param tab] shows, or only the one [param sent] stands in while it is not null.
+func _rows_show(tab: RosterTab, sent: RosterCard, what: String) -> void:
+	assert_true(tab.going_heading.is_visible_in_tree(), "%s: the heading" % what)
+	assert_eq(tab.rows.size(), 4, "%s: setup: four rows" % what)
+	for row: RosterRow in tab.rows:
+		var shows: bool = sent == null or row.beside.has(sent)
+		assert_eq(row.is_visible_in_tree(), shows, "%s: %s" % [what, row.name])
 
 
 ## Every control on show under [param node] lies inside [param page].
@@ -62,23 +64,22 @@ func test_r1_the_bench_and_the_panel_fit() -> void:
 		var main: Main = await _all_at_camp(room)
 		var shop: ShopWindow = main.hud.shop
 		var tab: RosterTab = shop.heroes
-		_going_shows(tab, true, "%s, closed" % room)
+		_rows_show(tab, null, "%s, closed" % room)
 		var places: Array[int] = [0, 1, 2, 2]
 		for turn: int in places.size():
 			var place: int = places[turn]
 			var what: String = "%s, the %s" % [room, BENCH[place]]
 			if turn == BENCH.size():
-				tab.drop_choice()
-				# The others out, the lines on their cards at their longest: the tallest the bench is.
+				tab.close_panel()
+				# The others out, the lines on their cards at their longest.
 				what += " with the others out"
 				for class_id: StringName in BENCH.slice(0, -1):
 					give_trip(main.simulation, class_id, GamePace.ticks_in(LONGEST), CRYPT)
 				await _play_still(main)
-				assert_string_contains(tab.bench_cards[0].trip_label.text, "\n", "setup: folded")
 			await _press_send(main, place)
 			assert_true(tab.trip_panel.is_visible_in_tree(), "%s: the panel" % what)
 			assert_true(tab.bench_heading.is_visible_in_tree(), "%s: At Camp" % what)
-			_going_shows(tab, false, what)
+			_rows_show(tab, tab.bench_cards[place], what)
 			assert_eq(tab.bench_cards.size(), BENCH.size(), "%s: all at Camp" % what)
 			var bar: VScrollBar = shop.heroes_scroll.get_v_scroll_bar()
 			assert_lte(bar.max_value, bar.page, "%s: nothing to scroll" % what)
@@ -106,19 +107,16 @@ func test_r1_the_party_is_back_however_it_closes() -> void:
 		"Esc": func() -> void: _press(main, KEY_ESCAPE),
 		"another tab": func() -> void: shop.set_page(ShopWindow.Page.PETS),
 		"the window closed": func() -> void: main.ui.windows.close_window(ShopWindow.ID),
-		"a swap begun": func() -> void: tab.bench_cards[1].swap_button.pressed.emit(),
-		"the colony changed":
-		func() -> void: bench_hero(main.simulation, Content.hero_class(&"bard")),
 		"sent": func() -> void: tab.trip_panel.send_buttons[0].pressed.emit(),
 		"Send again": func() -> void: again.pressed.emit(),
-		"a swap waiting":
-		func() -> void: sim.roster.swap(sim.party.bench[2].id, sim.party.heroes[0].id),
+		"asked down": func() -> void: tab.bench_cards[2].swap_button.pressed.emit(),
 	}
 	# Whom the panel is open for, by place on the bench: the first but where the way needs another.
-	var places: Dictionary[String, int] = {"Send again": 1, "a swap waiting": 2}
+	var places: Dictionary[String, int] = {"Send again": 1, "asked down": 2}
 	for way: String in ways:
-		await _press_send(main, places.get(way, 0) as int)
-		_going_shows(tab, false, "%s, before" % way)
+		var place: int = places.get(way, 0)
+		await _press_send(main, place)
+		_rows_show(tab, tab.bench_cards[place], "%s, before" % way)
 		if way == "Send again":
 			assert_eq(again.text, CampRound.AGAIN, "setup: the round sends again")
 		ways[way].call()
@@ -128,11 +126,40 @@ func test_r1_the_party_is_back_however_it_closes() -> void:
 		await _play_still(main)
 		assert_false(tab.trip_panel.is_visible_in_tree(), "%s: closes the panel" % way)
 		if shop.is_open() and shop.page() == ShopWindow.Page.HEROES:
-			_going_shows(tab, true, "%s, at once" % way)
+			_rows_show(tab, null, "%s, at once" % way)
 		await _camp_on(main, ShopWindow.Page.HEROES)
 		assert_false(tab.trip_panel.visible, "%s: it stays closed" % way)
-		_going_shows(tab, true, way)
-		tab.drop_choice()
+		_rows_show(tab, null, way)
+	main.free()
+
+
+## Someone found, joining or gone down meanwhile closes nothing while the hero can still be sent.
+func test_r1_it_stays_open_as_the_colony_changes() -> void:
+	var main: Main = await _heroes_on(ROOM_SMALL, [&"tinker"])
+	var sim: Simulation = main.simulation
+	var tab: RosterTab = main.hud.shop.heroes
+	await _press_send(main, 0)
+	var def: HeroClassDef = Content.hero_class(&"mage")
+	sim.party.gold = def.recruit_gold
+	sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)
+	var changes: Dictionary[String, Callable] = {
+		"a find": func() -> void: ArtifactFinds._find(sim.expedition, def.id, 1),
+		"a recruit": func() -> void: sim.roster.recruit(def.id),
+		"a swap": func() -> void: sim.roster.swap(hero_of(sim.party, def.id).id),
+	}
+	for change: String in changes:
+		changes[change].call()
+		if change == "a swap":
+			sim.expedition._start_rest()
+		_frame(main)
+		await _play_still(main)
+		assert_true(tab.trip_panel.is_visible_in_tree(), "%s: still open" % change)
+		_rows_show(tab, tab.rows[HeroClassDef.Role.SUPPORT].beside[0], change)
+	assert_true(sim.party.heroes.has(hero_of(sim.party, def.id)), "setup: the Mage went down")
+	tab.trip_panel.send_buttons[0].pressed.emit()
+	_frame(main)
+	var tinker: int = hero_of(sim.party, &"tinker").id
+	assert_eq(sim.gathering.state_of(tinker), Gathering.State.OUT, "and it is sent")
 	main.free()
 
 
@@ -223,7 +250,7 @@ func test_r4_no_loose_times_under_the_fire() -> void:
 		"its tip"
 	)
 	var card: RosterCard = main.hud.shop.heroes.bench_cards[0]
-	assert_string_ends_with(card.trip_label.text.replace("\n", " "), "back in " + LEFT_WORDS)
+	assert_string_ends_with(card.trip_label.text, "back in " + LEFT_WORDS)
 	_says(scene.names[1], "60 clay", UiColours.GOLD, "a sack's haul")
 	assert_eq(scene.names[2].text, "Witch Doctor", "a figure's name")
 	main.free()

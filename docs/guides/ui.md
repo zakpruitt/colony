@@ -29,7 +29,9 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   `UiButton` draws `lit` only with `toggle_mode` on, its default: a tab row that turns it off never shows
   its open tab. A `UiButton` without a key hint sets its own `custom_minimum_size.x` to 0 as it
   enters the tree, so a width given before is lost and, in a container, its words spill past its
-  plate: give it a fixed-size holder and anchor it full (`WorkshopPanel`'s level prices). The Camp's tab
+  plate: give it a fixed-size holder and anchor it full (`WorkshopPanel`'s level prices). One placed by
+  hand, in no container, keeps the size it had in the default font before it was on the layer: set its
+  `size` on its `ready` (`RosterCard._button`). The Camp's tab
   row is laid out again after a change of tab: a test that clicks a tab right after `Q` or `E`
   awaits a frame first, or the click lands where the button stood before.
 - **A colour on the UI layer is a `UiColours` name** (spec 177; `docs/style-bible.md`, "The UI in
@@ -176,15 +178,13 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   `clock`: `harness` fails on `%d:%02d` elsewhere under `game/`. `10 h 59 min` inks 61 UI pixels, so a place for a
   time is measured with that, not with digits. The frame's column can be as narrow as
   `GoalsView.MIN_WIDTH` (230): try a watch tile there, as a wider column hides words that meet. A
-  workshop's recipe row, short of both inputs, has 73 pixels to spare from its third level (`WorkshopRows.RECIPE_GAP`). A trip's
-  line on a hero card folds after its comma past 251 pixels, as it is meant to.
-  The Heroes tab with its sending panel open has 3 pixels to spare at 960x540 (193 of 196) when the other
-  two at Camp are out: every trip line folds, and each row of cards grows by 9. A line more in
-  `TripPanel` goes beside one already there (its heading shares the area buttons' line), and is tried with heroes
-  out, not only at rest.
-  With no panel open, four going down and three at Camp take 192 of the 196, and 210 with a folded line in both
-  rows of the bench: `RosterTab._fit_gaps` then closes the gaps to exactly 196. Nothing more fits there, so a word
-  about a group goes in its heading's row. Look at that tab with heroes out, not only at rest.
+  workshop's recipe row, short of both inputs, has 73 pixels to spare from its third level (`WorkshopRows.RECIPE_GAP`).
+  The Heroes tab is full: its four rows take 193 of the 196 pixels of its page at 960x540 whatever they hold (143
+  with the trip panel under the one row left), so nothing goes over or under a row. A word goes on a card, a line
+  more in `TripPanel` beside one already there. With three beside in a row a card is 214 pixels wide, and
+  its line starts 3 in: `Back with 67 old bones and a lost purse` inks 210, `In the Old Crypt, back in 10 h 59 min`
+  193. No role has three beside today, so try a new word on that tab with the made-up classes of `test_390`
+  (`_three_beside_each`) too.
   Words an upgrade or a draught gives go inside a sentence through `UiFormat.lower_first`, never
   `to_lower()`, which writes `xp`.
 - **A goal about something new** goes in a small class `Goals` asks (`StageGoals`, `CampGoal`, `SkillGoals`), handing it a

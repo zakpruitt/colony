@@ -1,7 +1,7 @@
 class_name TripPanel
 extends VBoxContainer
-## The sending panel on the Heroes tab ([RosterTab]), under the bench's cards while a benched
-## hero's [code]Gather[/code] is pressed: a heading ([code]Send the Tinker to gather[/code]), a
+## The sending panel on the Heroes tab ([RosterTab]), under the row of a hero at camp whose
+## [code]Gather[/code] is pressed: a heading ([code]Send the Tinker to gather[/code]), a
 ## button for each open area in [method Content.area_ids] order with its resource's icon and its
 ## name (one chosen, lit), and a row for each trip in [method Content.trip_ids] order: its name,
 ## its length in real time ([code]2 h[/code]), what this hero would bring back of the chosen

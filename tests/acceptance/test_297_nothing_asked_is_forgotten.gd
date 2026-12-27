@@ -2,7 +2,6 @@ extends HudFixture
 ## Acceptance tests for specs/297-nothing-asked-is-forgotten/spec.md, one per requirement.
 
 const SEED: int = 5
-const FIELDED: int = 2
 const NEXT: StringName = &"claypits"
 
 
@@ -23,16 +22,14 @@ func _reloaded(sim: Simulation) -> Simulation:
 func test_r1_a_waiting_swap_is_kept() -> void:
 	assert_false(_sim.to_save().has("plans"), "nothing waits, nothing is written")
 	var coming: Hero = bench_others(_sim, 1)[0]
-	var leaving: StringName = _sim.party.hero(FIELDED).class_id
-	_sim.roster.swap(coming.id, FIELDED)
+	_sim.roster.swap(coming.id)
 	assert_eq(_sim.roster.waiting().size(), 1, "setup: it waits for a rest")
 	var loaded: Simulation = _reloaded(_sim)
 	assert_eq(loaded.roster.waiting().size(), 1, "it still waits")
 	if loaded.roster.waiting().size() != 1:
 		return
-	var asked: Vector2i = loaded.roster.waiting()[0]
-	assert_eq(loaded.party.hero(asked.x).class_id, coming.class_id, "the same hero coming")
-	assert_eq(loaded.party.hero(asked.y).class_id, leaving, "for the same one")
+	var asked: int = loaded.roster.waiting()[0]
+	assert_eq(loaded.party.hero(asked).class_id, coming.class_id, "the same hero coming")
 	loaded.expedition.state = Expedition.State.RESTING
 	loaded.roster.apply(loaded.tick)
 	assert_true(
@@ -64,9 +61,9 @@ func test_r2_a_waiting_journey_is_kept() -> void:
 func test_r3_bad_plans_are_refused() -> void:
 	var refusals: Array[Array] = [
 		[[], "plans: not a dictionary of plans"],
-		[{"swaps": 3}, "plans.swaps: not a list of swaps"],
-		[{"swaps": [["knight"]]}, "plans.swaps[0]: not two hero classes"],
-		[{"swaps": [["knight", "no_such"]]}, "plans.swaps[0]: not two hero classes"],
+		[{"swaps": 3}, "plans.swaps: not a list of hero classes"],
+		[{"swaps": [["knight"]]}, "plans.swaps[0]: not a hero class"],
+		[{"swaps": ["mage", "no_such"]}, "plans.swaps[1]: not a hero class"],
 		[{"area": "no_such", "stage": 1}, "plans.area: unknown area 'no_such'"],
 		[{"area": "claypits", "stage": 0}, "plans.stage: below 1"],
 	]
@@ -75,11 +72,11 @@ func test_r3_bad_plans_are_refused() -> void:
 		data["plans"] = refusal[0]
 		var problem: String = refusal[1]
 		assert_eq(Simulation.save_problems(data), PackedStringArray([problem]), problem)
-	# A swap of heroes no longer where it says, and a closed area, are only dropped.
+	# A swap that can no longer be asked for, and a closed area, are only dropped.
 	var stale: Dictionary = _sim.to_save()
-	stale["plans"] = {"swaps": [["knight", "bard"]], "area": "claypits", "stage": 1}
+	stale["plans"] = {"swaps": ["knight"], "area": "claypits", "stage": 1}
 	var loaded: Simulation = Simulation.from_save(stale)
-	assert_eq(loaded.roster.waiting().size(), 0, "no swap of two who both go down")
+	assert_eq(loaded.roster.waiting().size(), 0, "no swap for one who goes down already")
 	assert_eq(loaded.expedition.travel.pending_area, &"", "no journey to a closed area")
 
 

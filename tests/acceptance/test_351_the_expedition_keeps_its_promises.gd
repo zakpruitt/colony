@@ -2,8 +2,10 @@ extends SidePathFixture
 ## Acceptance tests for specs/351-the-expedition-keeps-its-promises/spec.md, by requirement.
 
 const CHEST: StringName = &"locked_chest"
-const BENCHED: int = 5
 const KNIGHT: int = 1
+## The hero of [method _with_a_bench] at camp, a Mage, and the one in whose spot it goes down.
+const BENCHED: int = 5
+const ROGUE: int = 2
 const STRONG: int = 24
 ## The measured case: a stage held for a game hour, in which each seed passes by quests enough,
 ## looked at every so many ticks.
@@ -58,17 +60,7 @@ func _with_a_bench(level: int = STRONG) -> Simulation:
 	var sim: Simulation = winding_simulation(1)
 	set_party_level(sim, level)
 	sim.set_auto_push(false)
-	for id: StringName in Content.hero_class_ids():
-		if sim.party.has_class(id):
-			continue
-		var made := Hero.new(BENCHED, Content.hero_class(id))
-		made.upgrades = sim.party.upgrades
-		made.level = level
-		made.xp = Hero.xp_for_level(level)
-		made.health = made.max_health()
-		sim.party.artifacts.append(id)
-		sim.party.bench.append(made)
-		break
+	bench_hero(sim, Content.hero_class(&"mage"), level, BENCHED)
 	return sim
 
 
@@ -321,7 +313,7 @@ func test_r4_the_party_camps_for_a_waiting_swap() -> void:
 	var sim: Simulation = _with_a_bench()
 	var e: Expedition = sim.expedition
 	_events_until(sim, _in_a_fight.bind(e), LIMIT_TICKS_3_MIN)
-	sim.roster.swap(BENCHED, KNIGHT)
+	sim.roster.swap(BENCHED)
 	for hero: Hero in sim.party.heroes:
 		e.battle.combatant(hero.id).health = hero.max_health()
 	end_fight(sim)
@@ -329,7 +321,7 @@ func test_r4_the_party_camps_for_a_waiting_swap() -> void:
 	sim.drain_events()
 	sim.step()
 	assert_true(_goes_down(sim, BENCHED), "and the swap is made there")
-	assert_false(_goes_down(sim, KNIGHT), "in the other's place")
+	assert_false(_goes_down(sim, ROGUE), "in the other's place")
 	assert_eq(_of_kind(sim.drain_events(), SimEvent.Kind.HERO_FIELDED).size(), 1, "told")
 	var ticks: int = 1
 	while e.state == Expedition.State.RESTING and ticks < LIMIT_TICKS_90_S:
@@ -351,7 +343,7 @@ func test_r4_the_state_hash_tells_a_swap_is_waited_for() -> void:
 
 func test_r4_a_wiped_party_stands_up_with_the_new_hero() -> void:
 	var sim: Simulation = _with_a_bench()
-	sim.roster.swap(BENCHED, KNIGHT)
+	sim.roster.swap(BENCHED)
 	_wipe(sim)
 	sim.step()
 	assert_eq(sim.expedition.state, Expedition.State.REVIVING, "setup: down")
@@ -367,7 +359,7 @@ func test_r4_a_wiped_party_stands_up_with_the_new_hero() -> void:
 func test_r4_a_party_sets_out_with_the_new_hero() -> void:
 	var sim: Simulation = _with_a_bench()
 	sim.expedition.travel.open[&"claypits"] = true
-	sim.roster.swap(BENCHED, KNIGHT)
+	sim.roster.swap(BENCHED)
 	sim.step()
 	assert_false(_goes_down(sim, BENCHED), "it waits while the party walks")
 	sim.set_destination(&"claypits", 1)
@@ -375,9 +367,9 @@ func test_r4_a_party_sets_out_with_the_new_hero() -> void:
 	assert_eq(sim.expedition.state, Expedition.State.JOURNEYING, "it sets out")
 	assert_true(_goes_down(sim, BENCHED), "with the new hero")
 	# One asked for on the way waits: the party has set out already.
-	sim.roster.swap(KNIGHT, BENCHED)
+	sim.roster.swap(ROGUE)
 	sim.step()
-	assert_false(_goes_down(sim, KNIGHT), "one asked for on the way waits")
+	assert_false(_goes_down(sim, ROGUE), "one asked for on the way waits")
 
 
 func test_r4_nobody_hurt_and_no_swap_no_camp() -> void:
@@ -392,7 +384,7 @@ func test_r4_the_newcomer_does_not_rise_from_the_ground() -> void:
 	_show(sim)
 	for i: int in 10:
 		_play_frame()
-	sim.roster.swap(BENCHED, KNIGHT)
+	sim.roster.swap(BENCHED)
 	_wipe(sim)
 	assert_true(_play_until(SimEvent.Kind.PARTY_REVIVED), "it stands up again")
 	var fallen: FallenParty = _world.fallen_party
@@ -406,15 +398,15 @@ func test_r4_the_newcomer_does_not_rise_from_the_ground() -> void:
 
 ## With all four swapped nobody is left to rise, and the story still ends.
 func test_r4_four_newcomers_end_the_wipes_story() -> void:
+	add_class_like(&"knight", &"test_shield", "Shellback")
 	var sim: Simulation = _with_a_bench()
-	for id: int in range(BENCHED + 1, BENCHED + 4):
-		var made := Hero.new(id, Content.hero_class(&"knight"))
-		made.upgrades = sim.party.upgrades
-		sim.party.bench.append(made)
+	for class_id: StringName in [&"tinker", &"witch_doctor", &"test_shield"]:
+		bench_hero(sim, Content.hero_class(class_id))
 	_show(sim)
 	_play_frame()
-	for i: int in 4:
-		sim.roster.swap(BENCHED + i, sim.party.heroes[i].id)
+	for hero: Hero in sim.party.bench:
+		sim.roster.swap(hero.id)
+	assert_eq(sim.roster.waiting().size(), 4, "setup: a newcomer for each")
 	_wipe(sim)
 	assert_true(_play_until(SimEvent.Kind.PARTY_REVIVED), "it stands up again")
 	_pass_seconds(0.2)

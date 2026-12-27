@@ -72,7 +72,7 @@ func test_r1_the_world_shows_what_it_did() -> void:
 	sim.expedition._start_rest()
 	_note_frames(AFTER)
 	assert_gt(_times("sat"), 0, "the heroes sat at the camp")
-	sim.roster.swap(RECRUIT, sim.party.heroes[1].id)
+	sim.roster.swap(RECRUIT)
 	assert_true(_note_until(SimEvent.Kind.HERO_FIELDED), "the recruit comes down")
 	assert_not_null(_world.character(RECRUIT), "the recruit has a sprite")
 

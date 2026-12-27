@@ -26,23 +26,28 @@ func test_r6_a_game_watched_plays_as_one_unwatched() -> void:
 	await _play_beside(main, twin, noted)
 	assert_eq(main.simulation.state_hash(), twin.state_hash(), "with every window closed")
 	for turn: int in TURNS:
-		_turn_pages(main, turn)
+		var benched: Hero = _turn_pages(main, turn)
 		if turn == LOST_TURN:
 			_lose(main, twin)
 		await _play_beside(main, twin, noted)
 		assert_eq(main.simulation.state_hash(), twin.state_hash(), "turn %d of the pages" % turn)
 		for id: StringName in main.ui.windows.ids():
-			assert_true(main.ui.windows.is_open(id), "turn %d: %s is open" % [turn, id])
+			# The bench's window closes as the hero in it goes down.
+			var gone: bool = (
+				id == HeroWindows.BENCH_ID and not main.simulation.party.bench.has(benched)
+			)
+			assert_ne(main.ui.windows.is_open(id), gone, "turn %d: %s is open" % [turn, id])
 	assert_true(noted[0], "setup: the note of a defeat was shown")
 	for piece: CampPiece in main.hud.shop.campsite.pieces:
 		assert_true(piece.is_visible_in_tree(), "setup: the camp's %s was shown" % piece.name)
 
 
 ## Opens every window [param main] has, a hero's for each of the party and one of the bench, each
-## on the page after its last.
-func _turn_pages(main: Main, turn: int) -> void:
+## on the page after its last. Returns the benched hero shown.
+func _turn_pages(main: Main, turn: int) -> Hero:
 	var party: Party = main.simulation.party
-	main.hud.hero_windows.open_hero(party.bench[turn % party.bench.size()].id)
+	var benched: Hero = party.bench[turn % party.bench.size()]
+	main.hud.hero_windows.open_hero(benched.id)
 	for id: StringName in main.ui.windows.ids():
 		main.ui.windows.open_window(id)
 	assert_eq(ShopWindow.Page.size(), TURNS, "a turn for each page of the Camp")
@@ -51,6 +56,7 @@ func _turn_pages(main: Main, turn: int) -> void:
 	main.hud.tally.spans.next()
 	for hero: Hero in party.heroes:
 		main.hud.hero_windows.window_of(hero.id).pages.next()
+	return benched
 
 
 ## Both games [constant FRAMES] frames on, their player asking for the same: [param main]'s drawn as
