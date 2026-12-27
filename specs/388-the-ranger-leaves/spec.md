@@ -76,9 +76,10 @@ Roles, the starting party, find chances and prices, the Heroes tab, the second t
 ## Paths
 
 - `data/`, `assets/sprites/heroes/`, `assets/sprites/ui/`, `assets/style/deepglow.txt`
-- `game/effects/classes/`, `game/entities/`, `game/dev/`, and comments in `game/hud/journal.gd` and
-  `game/ui/windows/`
-- `tests/`, `tools/tests/runs/`, `tools/wiki_media.py`, `tools/godot/wiki_scene.gd`
+- `game/effects/classes/`, `game/entities/`, `game/dev/`, `game/ui/ui_icon.gd` (the sheet's row in `SHEETS`), and
+  comments in `game/hud/journal.gd` and `game/ui/windows/`
+- `tests/`, `tools/tests/runs/`, `tools/tests/test_art_sheets.py` and `test_wiki.py` (their counts of eight),
+  `tools/wiki_media.py`, `tools/godot/wiki_scene.gd`
 - `docs/architecture.md`, `docs/style-bible.md`, `docs/combat/`, `docs/guides/`, `docs/wiki/`
 - `specs/388-the-ranger-leaves/`
 
