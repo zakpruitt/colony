@@ -1653,9 +1653,10 @@ level 24 and 58,807,980 for level 100, `Hero.LEVEL_CAP`, the last; past it the c
 the cap gains no level, keeps no XP past that total and is told of none (`BenchWork.give`, through which
 `Expedition._give_xp` gives every XP, sends no `XP_GAINED`). A kill pays by the level it is killed at (`KillReward`): its XP times
 `KillReward.XP_GROWTH` (1.05) and the gold rolled times `GOLD_GROWTH` (1.08) a level past the monster's
-base level, rounded, before a vault's factor and the gold upgrade; `QuestDef.kill_value` grows each
-monster alike, so quests and caches follow. Every hero going down is given a kill's XP, and a rune stone's
-or a cache's, standing or fallen; a fallen one that levels stays at 0 health until revived. `python tools/dev.py sim
+base level, each counted as often as the area's deep pay says on that stage ("Areas", below) and rounded
+once, before a champion's factor, a vault's and the gold upgrade; `QuestDef.kill_value` grows each monster
+alike, so quests and caches follow, though not the deep pay. Every hero going down is given a kill's XP, and
+a rune stone's or a cache's, standing or fallen; a fallen one that levels stays at 0 health until revived. `python tools/dev.py sim
 --timeline` prints the game time of each first (level 2 and 5 of every hero, depth 2 and 5, the first
 affordable upgrade, the first guardian met and beaten), which is how the opening is measured.
 
@@ -1674,6 +1675,17 @@ its area's monsters that have appeared by its stage (`EncounterRoll`), and the g
 and every `GUARDIAN_EVERY` stages after. `AreaDef.validate` refuses an area with no monster from stage 1 (its
 fights would be empty) and a first guardian stage that is not a multiple of `GUARDIAN_EVERY` (the goals on
 screen look for a guardian only there).
+
+**Deep pay (spec 396).** A kill pays by the monster's kind and level, and an early area's monsters are worth
+little at any level: by that alone an hour held in Mossy Hollow gives under a third of the XP of an hour held
+at stages just as hard in Ember Deep. So on an area's deep stages a kill counts more than once:
+`AreaDef.deep_xp` times in XP and `deep_gold` times in gold from its `deep_stage` on, for good; once up to its
+first guardian's stage (`guardian_stage`), so the first way through is paid as the level says; and evenly more
+on each stage between (`AreaDef.xp_times(stage)` and `gold_times(stage)`, which `Expedition._reward` hands to
+`KillReward`). A guardian's and a champion's kill count like any other. Ember Deep, which the others are
+fitted to, has no deep pay (0, 1 and 1), and `AreaDef.validate` refuses an area with one of the three and not
+the rest. Quests, caches and drops take no notice of it: they go by the level and the stage alone.
+`docs/balance.md`, "After spec 396", says how an hour's pay is measured and how the numbers were fitted.
 
 **Champions (spec 248).** `ChamberRules.monsters_of` hands each visit's rolled monsters to
 `Champions.crown` (`sim/expedition/champions.gd`) with a stream forked beside the encounter's

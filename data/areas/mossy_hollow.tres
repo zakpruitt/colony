@@ -15,3 +15,6 @@ guardian_stage = 5
 guardian_level = 9
 opened_by = &""
 resource = &"glowcaps"
+deep_xp = 5.0
+deep_gold = 2.0
+deep_stage = 30

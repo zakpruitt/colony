@@ -10,10 +10,11 @@ from tests.runs.playing import AREAS, PLAYER, side_by_side, sim
 SEEDS = (1, 2, 3)
 SPAN = 25  # game minutes in a row of --series
 # The run is longer than the latest a tree may be full, so one full late is told apart from never.
-MINUTES = 720
-# The earliest and the latest a whole tree may be held, in game seconds. It is at 553 to 584
-# minutes on these seeds, and at 596 to 652 on seeds 4 to 6.
-FULL_BETWEEN = (510 * 60, 690 * 60)
+MINUTES = 600
+# The earliest and the latest a whole tree may be held, in game seconds. It is at 317 to 350
+# minutes on these seeds, and at 333 to 355 on seeds 4 to 6; with a kill counting no more on Mossy
+# Hollow's deep stages than on its first ones it would be at 547 to 577.
+FULL_BETWEEN = (290 * 60, 380 * 60)
 NODES = 23
 # The least level of every hero at a game minute.
 LEVEL_AT = {25: 8, 50: 10}

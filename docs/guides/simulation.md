@@ -107,6 +107,14 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   Three seeds' dice alone move a mean by up to 13%, twelve seeds' by 5%. A number that grows with the stage
   (what a quest pays) moves with how deep the dice took the party: the pay of a quest differed by 16% between
   two sets of seeds, the same pay told in fights won by 1%.
+- **Two areas' pay is compared in the same rooms.** A seed's rooms (how many, their quests and caches, who waits
+  in them) move what one held stage pays by some 20%, over three minutes or a whole hour alike, so more seeds steady
+  a measure and more ticks do not. `SharedRooms` in `test_396_equal_pay.gd` gives every area one seed's rooms, and
+  one area's share of another's pay then strays half as far. Count kills apart from the rest and one set of runs on
+  the unchanged game fits any factor on a kill. A short hold flatters an area that lives on quests and caches, all
+  of them fresh: Mossy Hollow's gold was 1.01 of Ember Deep's over three minutes and 0.92 over the hour. A test
+  keeps a few seeds that stand near the mean of many: a change to the fights moves what they say by some thousandths
+  (spec 392 did), where three seeds taken blind stray by 0.02 to 0.05.
 - **A played run is asked only for what it has with hours to spare.** A change to the fights moves the hour of
   everything gold buys. The first draught of a `--works` colony comes at hour 14 on one seed and past 36 on another,
   so "by hour 20, on some of three seeds" is false for a third of all picks of three seeds, and it failed a change that

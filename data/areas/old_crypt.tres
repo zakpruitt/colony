@@ -15,3 +15,6 @@ guardian_stage = 5
 guardian_level = 30
 opened_by = &"claypits"
 resource = &"old_bones"
+deep_xp = 1.4
+deep_gold = 1.35
+deep_stage = 10

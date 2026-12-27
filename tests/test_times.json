@@ -334,6 +334,7 @@
  "tests/acceptance/test_380_every_figure.gd": 1.5,
  "tests/acceptance/test_380_every_monster.gd": 1.7,
  "tests/acceptance/test_380_recorded_games.gd": 4.7,
+ "tests/acceptance/test_396_equal_pay.gd": 9.3,
  "tests/unit/test_ability_credit.gd": 0.2,
  "tests/unit/test_ability_fixes.gd": 0.1,
  "tests/unit/test_ability_tree.gd": 0.1,
