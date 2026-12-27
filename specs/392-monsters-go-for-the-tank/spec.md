@@ -17,7 +17,7 @@ fight: monsters go for the tank while it stands. The taunt has no job left and g
   whatever the tank has on it: on an untouchable tank the blow misses, and nobody else is struck in its place. A
   monster's move aimed at the nearest enemy goes the same way.
 - **R2. When the tank has fallen, or a party has none, a monster strikes the nearest hero it may aim at,** as today. A
-  wind-up already aimed at someone else lands there. A tank stood up again (Rise, a revive) is the one they turn to.
+  wind-up already aimed at someone else lands there. A tank stood up again by a revive is the one they turn to.
 - **R3. A move that says whom it is for keeps its aim:** the furthest, the weakest, everyone in the room, everyone near.
 - **R4. Heroes, and pets, aim as they do today.**
 - **R5. The taunt is gone.** Ember Guard shields the Knight and hurts those near it, and taunts nobody; its words say so.
