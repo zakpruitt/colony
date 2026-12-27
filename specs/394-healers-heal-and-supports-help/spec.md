@@ -1,6 +1,6 @@
 # 394 — Healers heal, supports help, the Mage keeps up
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 389, 392
 - **Pull request:** —

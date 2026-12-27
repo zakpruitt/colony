@@ -1,0 +1,67 @@
+# 397 — The four roles, fitted
+
+- **Status:** provisional
+- **Milestone:** Four roles, one hero each
+- **Depends on:** 390, 394, 395, 396
+- **Pull request:** —
+
+## Intent
+
+The last of the four roles' specs: with everything in, the last upgrades are priced for hour 250 again, the claims the
+design makes about parties become a check that every later change has to pass, and the pages that tell how the game works
+are read once from end to end and made true.
+
+## Requirements
+
+- **R1. No party is a trap, and every role counts, and CI says so.** By `parties` (391), as a test under
+  `tools/tests/runs/`: at each of the four guardians the hardest party of one hero for each role needs at most 7 levels
+  more than the easiest (in the lead's trial 4, 3, 6 and 6), and against the Clay Colossus leaving any one of the four
+  out costs every party at least 2. A new hero that breaks either fails the test, which names the guardian, the parties
+  and their levels.
+- **R2. The last upgrade is bought near hour 250.** War Banner's and Rampart's gold grows by 1.188 a rank (1.178 today),
+  or by what the lane's own games say, between 1.180 and 1.195. The player of "300 hours" in `docs/balance.md` with
+  `--works` buys the last of the Colony's ranks at a mean of 235 to 265 hours over seeds 1 to 3, none outside 215 to
+  300. In the lead's trial, with everything of 389 to 396 in: 288, 232 and 231, a mean of 250. (With 1.178 it was 244,
+  195 and 199, with 1.185 it was 263, 219 and 222.)
+- **R3. The first fifteen hours stay where 395 put them,** inside every band of `tools/tests/runs/test_sim_hours.py`.
+- **R4. `docs/balance.md` has one section for the four roles:** the hours of each guardian and milestone before the
+  milestone's first spec and now, the levels at which the eight parties beat each guardian, what each role is worth, and
+  what each hero does in a second; its "The targets" says seven heroes where it says eight, and points at that section.
+- **R5. The wiki is true from end to end.** Every page is read against the game: no Ranger, no `Striker` or `Caster`, no
+  taunt, no time limit, no swap of any hero for any other, no Mage as a starting hero, and the numbers of heroes,
+  guardians, areas and upgrades as the data has them. The front page says in two or three sentences what the four roles
+  are and why. Every picture and clip that shows something that changed is taken again (`tools/wiki_media.py`).
+- **R6. `docs/design/plan.md`'s "Four roles, one hero each" is what was built,** without "being built".
+
+## Acceptance
+
+| Requirement | Test | What it shows |
+|---|---|---|
+| R1 | `tools/tests/runs/test_parties.py`: `test_397_no_party_is_a_trap`, `test_397_every_role_counts` | as said, on the game's own data |
+| R2 | `tests/acceptance/test_225_the_colonys_shelf.gd` | the two rows' prices; the runs' hours are reported in the pull request |
+| R3 | `tools/tests/runs/test_sim_hours.py` | unchanged bands |
+| R5 | `tools/tests/test_wiki.py` | the words that must be nowhere in the wiki |
+
+## Notes for the lane
+
+- The 290-hour games take about half an hour, the three side by side: run them in the background, once, at the end.
+- `parties` for all guardians takes half a minute with four processes, `--without` for one of them about twenty seconds:
+  play each once for the module, and share it with the tests of 391.
+- `test_225` alone pins the two prices in gold (its table's last two columns are the last rank's). `test_326` and
+  `test_354` read those rows' resource prices, which stay.
+- Take the media on a quiet machine, and look at each before committing it.
+
+## Out of scope
+
+Any other number; a new hero; how heroes at camp level (398); how fast levels come.
+
+## Paths
+
+- `data/upgrades/colony_banner.tres`, `data/upgrades/colony_rampart.tres`
+- `tests/`, `tools/tests/`, `tools/wiki_media.py`, `tools/godot/wiki_scene.gd`
+- `docs/`
+- `specs/397-the-four-roles-fitted/`
+
+## Open questions
+
+None.
