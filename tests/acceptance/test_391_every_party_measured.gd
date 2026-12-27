@@ -9,9 +9,25 @@ const SEEDS: int = 6
 ## The first ticks of a walk of a step or two into the guardian's room, with room to spare.
 const WALKS_IN: int = 200
 const FAR_FROM_FALLING: int = 1_000_000_000
+## A level at which the first area's guardian falls to anyone, after some seconds.
+const EASY_LEVEL: int = 20
 
 ## The classes a test put among the data's, taken out after it.
 var _made_up: Array[StringName] = []
+
+
+## Fights that nobody plays: the first is won from the first level of [member won_from] on, the
+## second from the second, and so on.
+class LadderFights:
+	extends GuardianFights
+	var won_from: Array[int] = []
+
+	func at_level(classes: Array[StringName], level: int) -> Outcome:
+		var outcome := Outcome.new()
+		outcome.fought = classes
+		outcome.ticks = level
+		outcome.wins = won_from.filter(func(from: int) -> bool: return level >= from).size()
+		return outcome
 
 
 func after_each() -> void:
@@ -38,6 +54,61 @@ func test_r1_every_party_of_one_of_each() -> void:
 	made_up.append(_make_class(roles[2] as HeroClassDef.Role))
 	made_up.append(_make_class(roles[0] as HeroClassDef.Role))
 	assert_eq(_checked_parties(made_up), OF_ONE_ROLE, "a party for each of the three")
+
+
+func test_r1_the_level_told_is_the_lowest_that_wins() -> void:
+	var cap: int = Hero.LEVEL_CAP
+	# From which level each fight is won; the level told, 0 for none; how many are won there and at
+	# the level under it.
+	_check_ladder([12, 14, 15], 14, 2, 1)
+	_check_ladder([20, 20, 20], 20, 3, 0)
+	_check_ladder([1, 1, 1], 1, 3, 0)
+	_check_ladder([50, cap, cap + 1], cap, 2, 1)
+	_check_ladder([50, cap + 1, cap + 1], 0, 0, 1)
+	# Two of three, whatever the number of fights.
+	_check_ladder([30], 30, 1, 0)
+	_check_ladder([5, 6, 7, 8, 9], 8, 4, 3)
+
+
+func test_r1_a_level_is_a_fight_on_each_seed() -> void:
+	var area: AreaDef = Content.area(AreaTravel.first_area())
+	var camp: Upgrades = PartyStand.camp_at(area.id)
+	var fights := GuardianFights.new(area, camp, 3)
+	var by_hand := GuardianFights.Outcome.new()
+	var lengths: Dictionary[int, bool] = {}
+	for seed_value: int in [1, 2, 3] as Array[int]:
+		var heroes: Array[Hero] = PartyStand.party(Party.STARTING_CLASSES, EASY_LEVEL, camp)
+		var battle: Battle = fights.begin(seed_value, heroes)
+		GuardianFights.play(battle)
+		by_hand.add(battle)
+		lengths[battle.tick] = true
+	assert_eq(by_hand.wins, 3, "setup: they win each")
+	assert_gt(lengths.size(), 1, "setup: a seed's fight is its own")
+	var told: GuardianFights.Outcome = fights.at_level(Party.STARTING_CLASSES, EASY_LEVEL)
+	assert_eq(_came_to(told), _came_to(by_hand))
+	assert_eq(told.fought, Party.STARTING_CLASSES, "who fought")
+
+
+func test_r1_what_a_won_fight_tells() -> void:
+	var battle: CountedBattle = _still_battle()
+	var foe: Combatant = battle.monsters[0]
+	var outcome := GuardianFights.Outcome.new()
+	outcome.add(battle)
+	assert_eq(_came_to(outcome), [0, 0, 0, 0, {}], "a fight not won counts for nothing")
+
+	battle.deal(foe, battle.heroes[0], battle.heroes[0].max_health, false, Battle.Via.STRIKE)
+	battle.deal(foe, battle.heroes[1], 25, false, Battle.Via.STRIKE)
+	battle.deal(battle.heroes[1], foe, foe.max_health, false, Battle.Via.STRIKE)
+	# A battle finds out who has won at the end of a step.
+	battle.tick = 6
+	battle.step()
+	outcome.add(battle)
+	var most: int = battle.heroes[0].max_health
+	assert_eq(
+		_came_to(outcome),
+		[1, 7, 2 * most - 25, 3 * most, {battle.heroes[0].def_id: 1}],
+		"won, its ticks, the health left of all three, and the one who fell"
+	)
 
 
 func test_r1_a_fight_is_the_games() -> void:
@@ -100,6 +171,37 @@ func test_r3_what_a_shield_took_is_its_makers() -> void:
 	assert_eq(battle.dealt, expected, "a blow is its fighter's, and so is a status's")
 	assert_eq(battle.taken, {tank.id: 15, foe.id: 42}, "and the foe took both of theirs")
 
+	var did: Dictionary = {"deals": 40, "heals": 15, "shields": 30, "takes": 0}
+	assert_eq(battle.did(first.id), did, "what a row tells of a hero")
+	did = {"deals": 0, "heals": 0, "shields": 0, "takes": 15}
+	assert_eq(battle.did(tank.id), did, "and of one who only stood there")
+
+
+func test_r3_a_minute_is_watched_and_no_foe_falls() -> void:
+	var area: AreaDef = Content.area(AreaTravel.first_area())
+	var camp: Upgrades = PartyStand.camp_at(area.id)
+	var fights := GuardianFights.new(area, camp, 1)
+	var party: Array[Hero] = PartyStand.party(Party.STARTING_CLASSES, Hero.LEVEL_CAP, camp)
+	var stands: Array = party.map(func(hero: Hero) -> Array: return _stands(hero.combatant()))
+	for ordinary: bool in [false, true] as Array[bool]:
+		var battle: CountedBattle = fights.watch(
+			1, Party.STARTING_CLASSES, Hero.LEVEL_CAP, ordinary
+		)
+		var what: String = "against ordinary monsters" if ordinary else "against the guardian"
+		assert_eq(battle.tick, ticks_in(60.0), "%s: a minute of play" % what)
+		assert_eq(battle.heroes.map(_stands), stands, "%s: the party, under its Camp" % what)
+		var usual: int = 0
+		var took: int = 0
+		for foe: Combatant in battle.monsters:
+			var def: MonsterDef = Content.monster(foe.def_id)
+			assert_true(foe.is_alive(), "%s: %s stands" % [what, foe.def_id])
+			assert_ne(def.guardian, ordinary, "%s: %s is one" % [what, foe.def_id])
+			assert_eq(foe.level, area.level_at(area.guardian_stage), "%s: its level" % what)
+			usual += Combatant.from_monster(def, foe.level, foe.id).max_health
+			took += battle.taken.get(foe.id, 0)
+		assert_gt(took, 2 * usual, "%s: they took what would have felled them" % what)
+		assert_eq(battle.monsters.size(), 3 if ordinary else 1, "%s: how many" % what)
+
 
 # --- R4: how a party stands ---------------------------------------------------
 
@@ -149,6 +251,33 @@ func test_r4_all_four_are_at_one_level() -> void:
 
 
 # --- Helpers -------------------------------------------------------------------
+
+
+## A party whose fights are won from the levels [param won_from] on is told to win at [param level],
+## [param wins] of them, and [param lower] a level under it.
+func _check_ladder(won_from: Array[int], level: int, wins: int, lower: int) -> void:
+	var area: AreaDef = Content.area(AreaTravel.first_area())
+	var fights := LadderFights.new(area, Upgrades.new(), won_from.size())
+	fights.won_from = won_from
+	var found: Dictionary = fights.lowest_level(Party.STARTING_CLASSES)
+	# A ladder's fights last as many ticks as their level, so these say which level's are told.
+	assert_eq(
+		[found["level"], found["wins"], found["wins_a_level_lower"], found["ticks"]],
+		[level, wins, lower, level],
+		"fights won from %s on" % [won_from]
+	)
+	var fought: Array = found["fought"]
+	assert_eq(fought, Party.STARTING_CLASSES as Array, "%s: who fought" % [won_from])
+
+
+## Who a fighter is, and what its level and the Camp have made of it.
+static func _stands(c: Combatant) -> Array:
+	return [c.def_id, c.level, c.max_health, c.damage]
+
+
+## What [param outcome] counts of the fights won.
+func _came_to(outcome: GuardianFights.Outcome) -> Array:
+	return [outcome.wins, outcome.ticks, outcome.health, outcome.max_health, outcome.fallen]
 
 
 ## A class of [param role] put among the data's until the test ends; its id.
