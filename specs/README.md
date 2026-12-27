@@ -646,3 +646,4 @@ them runs one lane in `sim/combat/` at a time.
 | 396 | [Equally hard stages pay the same](396-equal-pay/spec.md) (the deep stages of the three older areas pay as much as Ember Deep's; the first way through as before): in-progress, provisional | 387 |
 | 397 | [The four roles, fitted](397-the-four-roles-fitted/spec.md) (the last upgrades priced for hour 250 again; CI fails a change that makes any party of four roles a trap or any role not matter; the wiki read from end to end): provisional | 390, 394, 395, 396 |
 | 398 | [Heroes at camp keep up](398-heroes-at-camp-keep-up/spec.md) (a hero at camp is given the party's XP, and the Drill Yard goes): draft, waits for Zak | 390, 394, 395 |
+| 399 | [A blow says what dealt it](399-a-blow-says-what-dealt-it/spec.md) (the battle names the ability behind every blow and heal, so the tally stops filing later landings under `Strikes`, and the class that guessed it goes): provisional, ready | 393 |
