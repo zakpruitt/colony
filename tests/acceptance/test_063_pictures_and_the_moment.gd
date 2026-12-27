@@ -343,7 +343,7 @@ func test_r5_the_banner() -> void:
 		moment.advance(0.15)
 		assert_eq(moment.shown_headline(), "", "%s: gone after 2.5 s" % what)
 		# A click on it is not its: it stays its time.
-		moment.announce(&"fat_purse", "Fat Purse, rank 1", "+5% gold from kills")
+		moment.announce(&"fat_purse", "Fat Purse, rank 1", "+5% gold")
 		moment.advance(0.3)
 		_click_ui(main.ui, moment.banner.get_global_rect().get_center())
 		moment.advance(0.0)

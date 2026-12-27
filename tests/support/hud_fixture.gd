@@ -166,6 +166,11 @@ func _line(sentence: String) -> int:
 	return _hud.goals.lines().find(sentence)
 
 
+## What the countdown's tooltip says.
+func _road_tip() -> String:
+	return _hud.frame_tip.text_for(_hud.countdown)
+
+
 ## The effect texts of [param kind] on show.
 func _texts(kind: StringName) -> Array[FxText]:
 	var found: Array[FxText] = []

@@ -201,13 +201,16 @@ static func _guardian_that_won(events: Array[SimEvent]) -> int:
 
 
 ## Counts the quest done that [param event] tells of, and keeps it as the best find when it is of a
-## larger size than the one kept, or of the same size and pays gold where that paid XP, or more.
+## larger size than the one kept, or of the same size and pays gold where that paid XP, or more; but
+## for one whose XP nobody was given.
 func _count_quest(event: SimEvent) -> void:
 	report.quests_done += 1
 	report.quests_fine += int(event.grade == QuestDef.Size.FINE)
 	report.quests_grand += int(event.grade == QuestDef.Size.GRAND)
 	var ids: Array[StringName] = Content.quest_ids()
 	if event.target_id < 0 or event.target_id >= ids.size():
+		return
+	if not _in_gold(event.target_id) and not PartyLevels.anyone_learns(simulation.party):
 		return
 	var best: Vector3i = report.best_find
 	var worth: Array[int] = [event.grade, _in_gold(event.target_id), event.amount]

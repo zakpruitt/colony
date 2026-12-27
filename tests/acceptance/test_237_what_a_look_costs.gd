@@ -190,7 +190,7 @@ func test_r6_one_glowcap() -> void:
 	# The tally's cache line and the map's held count.
 	var tally := SidePathTally.new()
 	tally._resources = {&"mossy_hollow": {&"glowcaps": 1}}
-	assert_string_contains(tally.lines()[1], "+1 glowcap,", "the tally's one glowcap")
+	assert_eq(tally.lines()[1], "+1 glowcap", "the tally's one glowcap")
 	var row: AreaMapRow = autofree(AreaMapRow.new(&"mossy_hollow"))
 	row.is_open = true
 	row.show_resource(1)

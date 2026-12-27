@@ -764,7 +764,7 @@ func _quest_sentence(event: SimEvent) -> String:
 			done = UiFormat.capital(sized(UiFormat.lower_first(done), event.grade))
 		var given: String = UiFormat.group_thousands(event.amount)
 		if quest.reward == QuestDef.Reward.XP:
-			if event.amount <= 0 or not _anyone_learns():
+			if event.amount <= 0 or not PartyLevels.anyone_learns(_simulation.party):
 				return done
 			return "%s: %s XP each" % [done, given]
 		return "%s: %s gold" % [done, given]
@@ -774,15 +774,6 @@ func _quest_sentence(event: SimEvent) -> String:
 	if event.flag:
 		return "Sprang a %s: needs %s" % [named, needs]
 	return "Passed a %s: needs %s" % [named, needs]
-
-
-## Whether XP does any hero going down some good: false once all are at the level cap, where a
-## quest's event still tells what it is worth but nobody is given it.
-func _anyone_learns() -> bool:
-	for hero: Hero in _simulation.party.heroes:
-		if not hero.at_cap():
-			return true
-	return false
 
 
 ## The sentence for a gate opened ([code]The Rogue picked a lock[/code]) or passed with nobody

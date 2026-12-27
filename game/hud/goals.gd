@@ -247,7 +247,7 @@ func flash(index: int) -> float:
 	return _shown[index].flash
 
 
-## What clicking the line at [param index] does: an upgrade opens the shop, training
+## What clicking the line at [param index] does: an upgrade opens the shop at it, training
 ## opens the sheet of the first hero with paragon points to spend on its Talents tab, a talent
 ## point opens its hero's sheet on the Talents tab, a
 ## skill's goal opens its hero's sheet on the Hero tab, a guardian opens the orders (or, when what
@@ -261,7 +261,7 @@ func press(index: int) -> void:
 	match goal.kind:
 		Kind.UPGRADE:
 			if _shop != null:
-				_shop.open()
+				_shop.open_at(cheapest_upgrade(_simulation))
 		Kind.TRAINING:
 			var in_training: Hero = trainee(_simulation.party)
 			if in_training != null:
@@ -346,16 +346,15 @@ func applicable() -> Array[Goal]:
 				"Click a hero's frame and spend its paragon points on its Talents tab."
 			)
 		)
-	var upgrade: int = cheapest_upgrade(_simulation)
-	_cheapest = upgrade
-	if upgrade > 0 and gold >= upgrade:
+	_cheapest = maxi(_simulation.upgrades.cost(cheapest_upgrade(_simulation)), 0)
+	if _cheapest > 0 and gold >= _cheapest:
 		found.append(
 			Goal.new(
 				"upgrade",
 				Kind.UPGRADE,
 				"Buy an upgrade",
 				-1.0,
-				"%s gold" % UiFormat.group_thousands(upgrade),
+				"%s gold" % UiFormat.group_thousands(_cheapest),
 				upgrade_hint()
 			)
 		)
@@ -370,17 +369,19 @@ func applicable() -> Array[Goal]:
 	return found
 
 
-## The cheapest price of any upgrade's next rank, of either shelf, or 0 if none can be bought from
-## [param simulation]'s shop. One not yet open, or whose resource the party lacks and cannot cover
-## with a swap, cannot.
-static func cheapest_upgrade(simulation: Simulation) -> int:
-	var cheapest: int = 0
+## The upgrade, of either shelf, whose next rank is the cheapest [param simulation]'s shop can sell,
+## whatever gold the party has; &"" if it can sell none. One not yet open, or whose resource the
+## party lacks and cannot cover with a swap, it cannot.
+static func cheapest_upgrade(simulation: Simulation) -> StringName:
+	var cheapest: StringName = &""
+	var least: int = 0
 	for id: StringName in Content.upgrade_ids():
 		var price: int = simulation.upgrades.cost(id)
 		if not simulation.upgrades.has_resource_for(id, simulation.party):
 			continue
-		if price > 0 and (cheapest == 0 or price < cheapest):
-			cheapest = price
+		if price > 0 and (cheapest == &"" or price < least):
+			cheapest = id
+			least = price
 	return cheapest
 
 

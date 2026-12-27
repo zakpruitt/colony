@@ -78,7 +78,7 @@ func test_r1_skill_goals_come_last() -> void:
 	# Two on one skill, so the skill nobody carries has its goal.
 	_sim.set_skill(hero_of(_sim.party, &"rogue").id, hero_of(_sim.party, &"knight").skill)
 	_pass_grand(&"lockpicker")
-	_sim.party.gold = Goals.cheapest_upgrade(_sim)
+	_sim.party.gold = _sim.upgrades.cost(Goals.cheapest_upgrade(_sim))
 	_hud.advance(STEP)
 	assert_eq(goals.count(), Goals.MOST)
 	assert_has(goals.lines(), "Train a hero")

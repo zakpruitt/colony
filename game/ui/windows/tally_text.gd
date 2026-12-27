@@ -233,10 +233,10 @@ static func show_quests(labels: Array[Label], values: ShownValues, window: Tally
 		show_lines(labels, quest_lines(window))
 
 
-## Shows [param lines] on [param labels], a line each, and hides the labels left over.
+## Shows [param lines] on [param labels], a line each, and hides an empty one's and those left over.
 static func show_lines(labels: Array[Label], lines: Array[String]) -> void:
 	for i: int in labels.size():
-		labels[i].visible = i < lines.size()
+		labels[i].visible = i < lines.size() and not lines[i].is_empty()
 		if i < lines.size():
 			labels[i].text = lines[i]
 

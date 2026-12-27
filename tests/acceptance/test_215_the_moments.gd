@@ -267,7 +267,7 @@ func test_r4_a_banner_arrives_and_leaves() -> void:
 	var banner: Panel = moment.banner
 	UiWindow.eases = true
 	moment.announce(&"sharp_blades", "Sharp Blades, rank 5", "+25% damage and healing")
-	moment.announce(&"fat_purse", "Fat Purse, rank 1", "+5% gold from kills")
+	moment.announce(&"fat_purse", "Fat Purse, rank 1", "+5% gold")
 	moment.advance(0.0)
 	assert_true(banner.visible, "it arrives")
 	assert_eq(moment.banner_raised_by, UiWindow.RISE, "drawn RISE above its place")

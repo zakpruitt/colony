@@ -245,7 +245,7 @@ func suggestions() -> Array[String]:
 
 
 ## What clicking button [param index] does, by the suggestion that button showed: opens the
-## Talents tab of a hero with talent points or of the hero it named, or opens the shop.
+## Talents tab of a hero with talent points or of the hero it named, or the shop at the upgrade.
 func press(index: int) -> void:
 	if index < 0 or index >= _shown.size():
 		return
@@ -258,7 +258,7 @@ func press(index: int) -> void:
 				hero_windows.open(_shown_trainee, HeroWindow.Page.TALENTS)
 		Help.UPGRADE:
 			if _shop != null:
-				_shop.open()
+				_shop.open_at(Goals.cheapest_upgrade(_simulation))
 	_update(0.0)
 
 
@@ -447,7 +447,7 @@ func _suggest() -> void:
 	_trainee = trainee.id if trainee != null else -1
 	if _trainee >= 0:
 		_helps.append(Help.TRAIN)
-	_cheapest = Goals.cheapest_upgrade(_simulation)
+	_cheapest = maxi(_simulation.upgrades.cost(Goals.cheapest_upgrade(_simulation)), 0)
 	if _cheapest > 0 and _cheapest <= _simulation.party.gold:
 		_helps.append(Help.UPGRADE)
 

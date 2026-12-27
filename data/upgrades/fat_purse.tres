@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"fat_purse"
 display_name = "Fat Purse"
-description = "+5% gold from kills"
+description = "+5% gold from kills, caches, requests and trades"
 order = 5
 stat = 4
 per_rank = 0.05
@@ -17,4 +17,4 @@ resource = &"embers"
 resource_from_rank = 3
 resource_base = 4
 resource_growth = 1.2
-gives = "Gold from kills"
+gives = "Gold"

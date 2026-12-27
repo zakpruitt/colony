@@ -5,12 +5,12 @@ extends FramePiece
 ## [code]Holding[/code]) stands at the right of the place plate's second row, [code]soft[/code] with
 ## the time in [code]bone[/code]; while the note counts, a line along the inside of the plate's
 ## bottom edge fills toward it in gold. What comes next ([code]then stage 4[/code], [code]staying on
-## stage 3[/code]) is the tooltip's second sentence, but for a holding party, whose first says it
-## ([member reason]). The texts are [PlaceWords]' ([method PlaceWords.stable_text]); this only draws
-## them. Hidden while there is nothing to say (on the way to another area, or reviving), when the
-## place plate keeps the note's room all the same ([method room]), so it does not change width. The
-## line is drawn again only when its filled length changes by a whole pixel, or its size or showing
-## changes.
+## stage 3[/code]) is the tooltip's second sentence; for a party a guardian keeps where it is, why
+## is ([member reason]), alone once it is [code]Holding[/code]. The texts are [PlaceWords]'
+## ([method PlaceWords.stable_text]); this only draws them. Hidden while there is nothing to say (on
+## the way to another area, or reviving), when the place plate keeps the note's room all the same
+## ([method room]), so it does not change width. The line is drawn again only when its filled length
+## changes by a whole pixel, or its size or showing changes.
 
 ## The line's height, in UI pixels.
 const LINE: float = 2.0
@@ -28,9 +28,9 @@ var time_label: Label
 var bar: Control
 ## What comes next, for the tooltip.
 var next_text: String = ""
-## The tooltip's first sentence while the note is [code]Holding[/code] or a plain
-## [code]Stable[/code], whose words the note alone does not decide ([method
-## HudFrame.road_reason]). The HUD sets it with the note.
+## Why the road stands as it does: the tooltip's first sentence while the note is
+## [code]Holding[/code] or a plain [code]Stable[/code], whose words the note alone does not decide
+## ([method HudFrame.road_reason]). The HUD sets it with the note.
 var reason: String = ""
 
 var _progress: float = 0.0
@@ -157,6 +157,8 @@ func _tip() -> String:
 		first = "Safe, and Auto is off: the party stays until Auto is on or the target is further."
 	if next_text.is_empty():
 		return first
+	if next_text == HudFrame.holding_next():
+		return "%s %s" % [first, reason]
 	return "%s %s." % [first, UiFormat.capital(next_text)]
 
 
