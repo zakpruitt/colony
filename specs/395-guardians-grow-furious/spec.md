@@ -101,6 +101,10 @@ For Zak's playtest: whether a guardian feels dangerous rather than timed, and wh
 - `FURY_ROSE` is heard by a listener the world already has: a new one would have to join `test_198`'s and `test_076`'s
   lists.
 - After the numbers are in, read the fights before recording: `python tools/dev.py parties` (391).
+- The hours' test plays its long games to hour 15 (`LONG_MINUTES`), where the Deep Maw now falls: they go on to hour 18
+  or so. Keep the module's time down as it is the slowest there is (fewer hours on the short seeds, or fewer of them).
+- `PartyStand.CAMP` (391) holds the Camp's ranks as each guardian first falls: take them again as its comment says, and
+  read `parties` once more after it.
 - No old save has to load.
 
 ## Out of scope
