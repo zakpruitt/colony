@@ -28,6 +28,8 @@ rule is strict, one of each role, always. What fills a role is open: any number 
   is the role's name, the hero going down and, beside it, the others of that role, under the headings `Going down` and
   `At Camp`. Those beside stand in the order the game lists its classes, and there is room for three. Gold coming in, a
   find, a recruit and a hero sent out move no row and no card that stood there; a swap made trades two cards of its row.
+  Pointed at, a role's name says its job in one line: `The tank: every monster goes for it while it stands.`, `Deals the
+  most damage by far.`, `Makes the whole party faster and stronger.` and `Mends whoever is hurt.`
 - **R4. What stands beside the hero going down:**
   - a hero at camp: its card as today (portrait, name, points tag, level or trip, `Gather`, `Call home` or `Collect`);
   - a hero found and not yet recruited: portrait, name, `Joins at level 12`, its artifact's picture and its price, the
@@ -81,7 +83,7 @@ In `tests/acceptance/test_390_four_spots_at_camp.gd` unless said.
 |---|---|---|
 | R1 | `test_r1_a_hero_goes_down_in_its_own_spot` | each role's second hero asked down replaces that role's hero and no other; asked twice, it goes once; an id going down, unknown, out on a trip or back uncollected asks for nothing; all four at once, in any order, stand in the roles' order |
 | R2 | `test_r2_a_save_holds_one_of_each` | two of a role, a role missing and the four out of order are each refused, naming `heroes`; a waiting swap comes back from a save; one for a hero already down is dropped |
-| R3 | `test_r3_four_rows_that_stay` | every row's place is the same with nobody found, after a find, a recruit, a send, a return and gold; a swap trades two cards |
+| R3 | `test_r3_four_rows_that_stay` | every row's place is the same with nobody found, after a find, a recruit, a send, a return and gold; a swap trades two cards; the four tips |
 | R4 | `test_r4_who_stands_beside` | each state's words and buttons; the line for one and for two not found, naming no class; the tank's side is empty |
 | R5 | `test_r5_one_click_swaps` | the button only where it can happen, on each of two beside; one press asks, the card says so, no button is left in the row; it is made at the next camp |
 | R6 | `test_r6_sending_from_a_row` | the panel under its row, the other three hidden, and back however it closes |
