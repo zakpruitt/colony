@@ -293,9 +293,8 @@ func _two_bleeds() -> void:
 
 ## A healer's ordinary heals fly to an ally that a mending of its works on.
 func _a_heal_beside_a_mending() -> void:
-	var healer: Combatant = _hero(
-		1, {"heal_power": 5, "attack_range": 6.0}, HeroClassDef.Role.HEALER
-	)
+	var healing: Dictionary = {"strikes_mend": true, "heal_power": 5, "attack_range": 6.0}
+	var healer: Combatant = _hero(1, healing, HeroClassDef.Role.HEALER)
 	var battle: Battle = _battle([healer, _hero(2, STILL)], [_dummy(FOE)])
 	battle.heroes[1].health = 10
 	var balm: AbilityEffect = _st("MENDING", 5.0, 0.4, "TARGET", {"scale": "FIGHTER_HEALING"})
@@ -333,6 +332,7 @@ func test_r2_the_tally_names_it() -> void:
 		var sim: Simulation = full_party(four, HARD_STAGE)
 		to_a_long_fight(sim)
 		var heroes: Array[Combatant] = sim.expedition.battle.heroes
+		heroes[1].health /= 2  # hurt enough for a Mend, and soon whole again
 		var told: Array[SimEvent] = sim.drain_events()
 		told = told.slice(_kinds_of(told).rfind(SimEvent.Kind.ENCOUNTER_STARTED))
 		told += run_until_told(sim, SimEvent.Kind.ENCOUNTER_ENDED, LIMIT_TICKS_5_MIN)

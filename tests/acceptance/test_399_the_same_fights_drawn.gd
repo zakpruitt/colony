@@ -77,6 +77,8 @@ func _long_fight(four: Array) -> Main:
 		if skin.kind == CosmeticDef.Kind.ABILITY_SKIN and classes.has(skin.hero_class):
 			wear_colourway(main.simulation, skin.hero_class, id)
 	to_a_long_fight(main.simulation)
+	# Hurt enough for a Mend, and soon whole again.
+	main.simulation.expedition.battle.heroes[1].health /= 2
 	_frame(main, 0, TICK_SECONDS)
 	return main
 
