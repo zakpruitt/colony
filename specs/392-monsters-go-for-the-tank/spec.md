@@ -1,9 +1,9 @@
 # 392 — Monsters go for the tank
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 387
-- **Pull request:** —
+- **Pull request:** [#389](https://github.com/zakpruitt/colony/pull/389)
 
 ## Intent
 

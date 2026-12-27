@@ -44,8 +44,8 @@ One to four heroes, each with a class. The first four:
 
 Fights happen in a chamber, on its floor, as a line: heroes come in from one side, monsters hold the other.
 Everyone picks a target, walks into range and attacks on a rhythm: a short wind-up, then the hit. Ranged
-attacks and heals travel as projectiles. Monsters go for the nearest hero, which is why the Knight walks in
-front. Nobody is controlled by the player.
+attacks and heals travel as projectiles. Monsters go for the tank while it stands, and for the nearest hero once it
+has fallen. Nobody is controlled by the player.
 
 ## The loop
 
