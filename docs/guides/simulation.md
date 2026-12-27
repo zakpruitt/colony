@@ -193,9 +193,10 @@ needs no change to the tool. With four processes, four parties against every gua
   under the Camp the measured player has when that guardian first falls. The level under it was fought too, and lost.
   `won` is how many of the fights at `level` it won, and of those `fight` is the mean length, `left` the share of
   its health the party had left and `fallen` who lay fallen, and in how many.
-- **A level is good to one.** The three fights are in three rooms on three sets of dice, the same for every party. On
-  twelve seeds two parties in three kept their level and the rest moved up by one. Before you act on a single level:
-  `--seeds=12`.
+- **A level is good to one, now and then to two.** The three fights are in three rooms on three sets of dice, the same
+  for every party. On twelve seeds two parties in three kept their level, and two in 32 moved by two. The fury makes a
+  close fight go either way: past Mossy Hollow a party wins up to seven of twelve at the level under its own. Before you
+  act on a single level: `--seeds=12`, and a test that asks who wins at one plays twelve fights too.
 - **`no <role>`** (`--without`) is how many more levels the other three need with that hero left out: what the role is
   worth. `never`, here or under `level`: the cap is not enough.
 - **`--heroes --level=N`** puts each class among the first heroes of the other roles, for 60 seconds against foes who
