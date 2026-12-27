@@ -35,6 +35,12 @@ const TITLE: String = "Party orders"
 ## The width of an order's name column, and of the line explaining its choice, in UI pixels.
 const NAME_WIDTH: int = 72
 const LINE_WIDTH: int = 360
+## What the Challenge card says, and its tooltip, while the party keeps from a guardian that beat
+## it: a click on it sends the party back at once.
+const WAITING: String = "Waiting after a loss: click to go now"
+const WAITING_TIP: String = (
+	"Beaten, the party keeps away for now. " + "It goes back by itself, or at once on a click."
+)
 ## The pixels between a row's name, its choices and its line; between two choices; above and
 ## below each hairline.
 const COLUMN_GAP: int = 8
@@ -73,7 +79,7 @@ static var _few_words: Array[Array] = [
 		_below("Rests below %d%% health", Expedition.Pace.BOLD)
 	],
 	["Fights them", "Keeps away"],
-	["Takes every side path", "Keeps to the main path"],
+	["Takes those it can open", "Keeps to the main path"],
 ]
 ## Each choice's tooltip, by order then value: one plain sentence.
 static var _tips: Array[Array] = [
@@ -180,7 +186,11 @@ class OrderCard:
 	const CHECK: Array[String] = ["....#", "...#.", "#.#..", ".#..."]
 
 	## What the choice does in a few words, drawn under its name.
-	var does: String = ""
+	var does: String = "":
+		set(words):
+			if words != does:
+				does = words
+				queue_redraw()
 	## What the last draw painted, for tests: the frame round the card (no area unless chosen)
 	## and the colour of the words saying what it does.
 	var frame_drawn: Rect2 = Rect2()
@@ -326,7 +336,7 @@ func setup(simulation: Simulation, tips: UiTip) -> void:
 			choices.add_child(button)
 			buttons.append(button)
 			if tips != null:
-				tips.attach(button, OrdersPanel.tip(order, value))
+				tips.attach(button, _tip_now.bind(order, value))
 		choice_buttons.append(buttons)
 		var explained: Label = UiText.label("", UiColours.SOFT)
 		explained.custom_minimum_size.x = LINE_WIDTH
@@ -347,7 +357,9 @@ func advance(_delta: float) -> void:
 		var shown: int = _lit(order)
 		var buttons: Array = choice_buttons[order]
 		for value: int in buttons.size():
-			(buttons[value] as UiButton).lit = value == shown
+			var card: OrderCard = buttons[value]
+			card.lit = value == shown
+			card.does = WAITING if _waits(order, value) else OrdersPanel.in_brief(order, value)
 		var text: String = ASKS[order]
 		if _pointed[order] >= 0:
 			text = OrdersPanel.sentence(order, _pointed[order])
@@ -407,6 +419,19 @@ static func in_brief(order: int, value: int) -> String:
 static func tip(order: int, value: int) -> String:
 	var text: String = _tips[order][value]
 	return text
+
+
+## The tooltip of one choice as things stand.
+func _tip_now(order: int, value: int) -> String:
+	return WAITING_TIP if _waits(order, value) else OrdersPanel.tip(order, value)
+
+
+## True of the Challenge card while that is the order and the party keeps from a guardian that beat
+## it.
+func _waits(order: int, value: int) -> bool:
+	if order != PartyOrders.GUARDIANS or value != Expedition.GuardianOrder.CHALLENGE:
+		return false
+	return _current(order) == value and _simulation.expedition.wariness.is_wary()
 
 
 func _hidden() -> void:

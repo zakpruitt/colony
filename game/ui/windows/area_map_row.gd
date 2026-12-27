@@ -187,7 +187,7 @@ static func text_width() -> int:
 	var widest: int = UiText.width("Safe 999, furthest 999")
 	for id: StringName in Content.area_ids():
 		var def: AreaDef = Content.area(id)
-		widest = maxi(widest, UiText.width("Stage 1 is level %d" % def.level_at(1)))
+		widest = maxi(widest, UiText.width(level_text(def)))
 		var plural: String = ResourceIcon.plural(def.resource)
 		var held: int = maxi(UiText.width("99,999 " + plural), UiText.width("Gives " + plural))
 		widest = maxi(widest, int(ResourceIcon.SIZE.x) + 3 + held)
@@ -345,13 +345,18 @@ func show_mastery(rank: int, filled: int) -> void:
 	mastery_bar.show_filled(filled)
 
 
-## What a rank of mastery says on the row, in plain words: [code]Mastery 3: +12% gold here[/code],
-## and before the first rank what the first will give.
+## The level its monsters start at: [code]Monsters from level 6[/code].
+static func level_text(def: AreaDef) -> String:
+	return "Monsters from level %d" % def.level_at(1)
+
+
+## What a rank of mastery says on the row, in plain words, of the gold and the resource alike:
+## [code]Mastery 3: +12% found here[/code], and before the first rank what the first will give.
 static func mastery_text(rank: int) -> String:
 	var share: int = roundi(AreaMastery.SHARE * 100.0)
 	if rank <= 0:
-		return "Mastery 0: next +%d%% gold" % share
-	return "Mastery %d: +%d%% gold here" % [rank, share * rank]
+		return "Mastery 0: next +%d%% found" % share
+	return "Mastery %d: +%d%% found here" % [rank, share * rank]
 
 
 ## The name of the colour of the area's light, its name's colour while it is open.

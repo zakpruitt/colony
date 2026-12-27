@@ -521,7 +521,7 @@ func _show_row(shown: AreaMapRow, scale_top: int) -> void:
 		tag_colour = UiColours.BONE
 	elif _is_waiting(id):
 		tag = _waiting_tag()
-	var level: String = "Stage 1 is level %d" % def.level_at(1)
+	var level: String = AreaMapRow.level_text(def)
 	var progress: Vector2i = _simulation.expedition.travel.progress_of(id)
 	var stages: String = "Not visited yet"
 	if progress.y > 0:
@@ -589,7 +589,7 @@ func _draw_tick() -> void:
 	tick_colour = colour
 
 
-## The word for how [param stage] of [param area_id] looks: "Safe", "Within reach" or
+## The word for how [param stage] of [param area_id] looks: "Easy", "Within reach" or
 ## "Dangerous" (its tooltip says the levels).
 func _risk_text(area_id: StringName, stage: int) -> String:
 	match risk(area_id, stage):
@@ -597,7 +597,7 @@ func _risk_text(area_id: StringName, stage: int) -> String:
 			return "Within reach"
 		DepthLadder.Risk.DANGEROUS:
 			return "Dangerous"
-	return "Safe"
+	return "Easy"
 
 
 # --- Tooltips ------------------------------------------------------------------
@@ -645,7 +645,7 @@ func _mastery_tip(area_id: StringName) -> String:
 func _row_tip(shown: AreaMapRow) -> String:
 	var def: AreaDef = Content.area(shown.area_id)
 	if shown.is_open:
-		return "Click to choose %s, then Go to send the party." % def.display_name
+		return "Click to choose %s: the button below sends the party." % def.display_name
 	return "Closed. %s." % shown.level_label.text
 
 
