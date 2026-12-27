@@ -227,9 +227,10 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   the `test_1` scripts until it sorted by text.
 - A check of an ability's repeats (`test_380_every_class`'s `_check_repeats`) only holds while each target outlives
   them, and a party holding every node kills fast. Make the monsters 1000 times tougher with 1 damage and
-  let the battle's 90-second limit end the fight (it ends as a loss, every hero falls at once), rather
-  than tuning a multiplier that the next stronger class breaks. A watch of N ticks that asserts "no one
-  falls" must stop before that limit (900 ticks).
+  let the battle's last tick end the fight (`Battle.MAX_TICKS`: it ends as a loss, every hero falls at once),
+  rather than tuning a multiplier that the next stronger class breaks. A watch of N ticks that asserts "no one
+  falls" must stop before it (3000 ticks), and a guardian grows furious all the while: hold its
+  `damage`, or keep the heroes whole each tick as `GuardianFixture._play_on` does.
 - An old ability id a test only used as its example can be built in the test: `StandInAbilities`
   (`tests/support/`) holds the starters' old abilities, installed through `_put_content` and removed in
   `after_all`.
