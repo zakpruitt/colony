@@ -23,10 +23,13 @@ const MAGE_ID: int = 3
 const CRACK: StringName = &"hidden_crack"
 const CRACK_NATURAL: int = 24
 const CRACK_PLAIN: int = 30
-## What a saved colony holds that a new one does not, and how one may know a class.
+## What a saved colony holds that a new one does not, and how one may know a class, by the place
+## in the save that names it.
 const SAVED_GOLD: int = 777
 const SAVED_TICKS: int = 50
-const KNOWN_AS: Array[String] = ["going down", "benched", "only found"]
+const KNOWN_AS: Dictionary[String, String] = {
+	"going down": "heroes[2].class", "benched": "bench[0].class", "only found": "artifacts[0]"
+}
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -202,6 +205,8 @@ func test_r4_a_save_with_a_ranger_is_set_aside() -> void:
 		assert_gt(problems.size(), 0, "%s: a Ranger's is refused" % known)
 		for problem: String in problems:
 			assert_true(problem.contains(GONE), "%s: for the Ranger: %s" % [known, problem])
+		var where: bool = "\n".join(problems).contains(KNOWN_AS[known])
+		assert_true(where, "%s: and says where: %s" % [known, problems])
 		assert_null(Simulation.from_save(data), "%s: it does not load" % known)
 
 		var main: Main = main_on_save(text)
