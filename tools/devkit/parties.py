@@ -41,7 +41,7 @@ def add_to(commands: argparse._SubParsersAction) -> None:
         "--heroes",
         action="store_true",
         help="instead, what each hero does in a second: among the first heroes of the other roles,"
-        " against one guardian (the last one --level is enough for, or --guardian's) and against"
+        " against one guardian (--guardian's, or the last one meant for --level or lower) and against"
         " three of its area's monsters, none of whom falls",
     )
     parties.add_argument("--level", type=whole, metavar="N", help="with --heroes, all four's level")
