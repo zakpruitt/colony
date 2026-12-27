@@ -2786,3 +2786,75 @@ new time.
 **An evening's play** ("After spec 396") still ends within three levels of Ember Deep's in every area: eight real hours
 from the hour the Deep Maw falls take the Claypits furthest ahead, by 0.9, 2.8 and 2.3 levels on seeds 1 to 3. In Mossy
 Hollow the party gets to stage 39, where it got to 34.
+
+## After spec 394: healers heal, supports help
+
+A Cleric healed 22 at level 1 and at level 100, a support's first abilities did little for the others, and the Mage
+dealt half of what the Rogue does in the same place. Now a healer gains 1 healing a level, Ballad hastes the party and
+Crescendo strengthens it with no talent taken, what healed or shielded among a support's augments hastes or strengthens
+the party in its place, and the Mage's numbers are up.
+
+**Which four go matters less.** The lowest level at which the Knight and three others beat each guardian
+(`python tools/dev.py parties`), before and now:
+
+| The Knight and | Slime King | Clay Colossus | Bone Lord | Deep Maw |
+|---|---|---|---|---|
+| Rogue, Bard, Cleric | 9 → 8 | 21 → 21 | 30 → 28 | 44 → 42 |
+| Rogue, Bard, Witch Doctor | 8 → 8 | 19 → 18 | 27 → 26 | 41 → 39 |
+| Rogue, Tinker, Cleric | 9 → 9 | 21 → 21 | 29 → 28 | 44 → 42 |
+| Rogue, Tinker, Witch Doctor | 8 → 8 | 20 → 19 | 27 → 26 | 41 → 39 |
+| Mage, Bard, Cleric | 12 → 9 | 27 → 21 | 38 → 29 | 56 → 44 |
+| Mage, Bard, Witch Doctor | 11 → 9 | 24 → 19 | 34 → 27 | 50 → 41 |
+| Mage, Tinker, Cleric | 12 → 10 | 27 → 22 | 37 → 29 | 55 → 43 |
+| Mage, Tinker, Witch Doctor | 11 → 10 | 24 → 20 | 34 → 27 | 50 → 41 |
+| Levels from the easiest to the hardest | 4 → 2 | 8 → 4 | 11 → 3 | 15 → 5 |
+
+What is left of it is mostly the healer: from the Claypits on, a party with the Witch Doctor wins 2 to 3 levels under
+the same one with the Cleric. Nobody falls to those guardians at these levels, so each is a race against 90 seconds, and
+the Witch Doctor deals 214 a second where the Cleric deals 84.
+
+**What a hero does in a second** at level 24 with every talent, against a Clay Colossus who does not fall
+(`python tools/dev.py parties --heroes --level=24`). "Adds" is how much more the other three deal than without it:
+
+| | Deals, before | Now | Adds, before | Now |
+|---|---|---|---|---|
+| The Knight | 192 | 214 | 24 | 30 |
+| The Rogue | 706 | 773 | 39 | 34 |
+| The Mage | 365 | 750 | -3 | 16 |
+| The Bard | 185 | 156 | 161 | 262 |
+| The Tinker | 234 | 266 | 73 | 151 |
+| The Cleric | 46 | 84 | 40 | 49 |
+| The Witch Doctor | 184 | 214 | 77 | 102 |
+
+The numbers were fitted to sixty seconds of damage against enemies who do not fall, at the same level, seeds 1 to 3
+(`tests/acceptance/test_394_healers_heal_and_supports_help.gd`):
+
+| | Before | Now |
+|---|---|---|
+| The Knight, the Rogue and the Cleric beside the Bard, over the three alone | 1.20, 1.20, 1.22 | 1.32, 1.33, 1.33 |
+| All four with the Tinker, over all four with the Bard | 0.95, 0.96, 0.95 | 1.00, 1.00, 1.00 |
+| All four with the Mage, over all four with the Rogue | 0.66, 0.67, 0.66 | 0.95, 0.94, 0.95 |
+| The same against three enemies | 0.92, 0.93, 0.92 | 1.22, 1.21, 1.22 |
+
+The hours of the runs `tools/tests/runs/test_sim_hours.py` holds:
+
+| Milestone | Before | After | Moved |
+|---|---|---|---|
+| | **seeds 1 to 12** | | |
+| The Slime King, the Claypits open | 0.367 h | 0.353 h | -3.8% |
+| Lowest of the four at level 10 | 0.390 h | 0.375 h | -3.8% |
+| Field Medicine maxed | 1.132 h | 1.065 h | -5.9% |
+| Quick March maxed | 1.262 h | 1.198 h | -5.1% |
+| The Clay Colossus, Old Crypt opens | 2.217 h | 2.012 h | -9.2% |
+| At level 24, and the talent tree full | 2.784 h | 2.691 h | -3.3% |
+| | **seeds 1 to 3** | | |
+| The Bone Lord, Ember Deep opens | 5.827 h | 5.093 h | -12.6% |
+| The Deep Maw | 12.840 h | 11.360 h | -11.5% |
+
+Every one is inside its window, but the Bone Lord's begins at 5.0 and the Deep Maw's at 11, so there is no room for a
+stronger party before the guardians are fitted to this one. The mean quest pays 0.292 of a fight's gold and 0.178 of its
+XP, and the party wipes 8.1 times a real hour, both as before.
+
+A party that never leaves Mossy Hollow holds every talent after 283 to 309 game minutes (seeds 1 to 6), where it took
+294 to 323. An evening's play ("After spec 396") still ends within three levels of Ember Deep's in every area, but only
+just: the Claypits end 1.0, 2.9 and 2.0 levels ahead on seeds 1 to 3, and the Old Crypt 1.6, 2.4 and 0.8.
