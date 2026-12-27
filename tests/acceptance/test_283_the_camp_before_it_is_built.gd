@@ -37,12 +37,12 @@ func test_r1_the_row_grows_with_the_camp() -> void:
 		var bar_top: float = main.ui.bar.rect_in(main.ui.room()).position.y
 		assert_almost_eq(bottom, bar_top - HudFrame.FRAME_GAP, 1.0, "%s: down to the bar" % room)
 		var alone: float = strip.tile_of(KILN).size.x
-		_bench_classes(sim, [&"ranger"] as Array[StringName])
+		_bench_classes(sim, [&"tinker"] as Array[StringName])
 		for area: StringName in Content.area_ids():
 			sim.expedition.travel.open[area] = true
 		sim.works.restore_workshop(KILN, 1, 0, 0, 0)
 		sim.works.restore_workshop(APOTHECARY, 1, 0, 0, 0)
-		give_trip(sim, &"ranger")
+		give_trip(sim, &"tinker")
 		await _camp_on(main, ShopWindow.Page.WORKS)
 		assert_eq(_seen_tiles(strip), WorksTab.order(), "%s: all five" % room)
 		assert_true(button.is_visible_in_tree(), "%s: a haul to collect" % room)

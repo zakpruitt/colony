@@ -6,11 +6,12 @@ extends DrawnAbilitiesFixture
 ## R2's and R5's cases tell events to a LandingBook by hand, in the order Battle.step records them
 ## (echoes, then projectiles landing), over a World standing in a real fight, and read what
 ## settle hands on. R4 plays real stepped fights, the monsters placed about a landing of the
-## Ranger's or the Rogue's so that it reaches all, none or one of them as the hero's own arrow or
+## Tinker's or the Rogue's so that it reaches all, none or one of them as the hero's own shot or
 ## blow lands on the same tick.
 
 const SEED: int = 160
-const VOLLEY: StringName = &"skyward_volley"
+const LOB: StringName = &"gadget_lob"
+const CLUSTER: StringName = &"cluster"
 const KNIVES: StringName = &"fan_of_knives"
 const KNIVES_IN_THE_FLOOR: StringName = &"knives_in_the_floor"
 ## Uses tried for each meeting R4 wants.
@@ -155,7 +156,7 @@ func _shown_at(tick: int, ability: StringName) -> Array[int]:
 	return found
 
 
-## The fighter the hero's own blow (told by [param told], its arrow's launch or its wind-up)
+## The fighter the hero's own blow (told by [param told], its shot's launch or its wind-up)
 ## lands on in the next tick, or -1.
 func _blow_lands_next(told: SimEvent.Kind) -> int:
 	for i: int in range(_heard.size() - 1, -1, -1):
@@ -334,9 +335,9 @@ func test_r2_the_rule() -> void:
 # --- R4 ------------------------------------------------------------------------
 
 
-func test_r4_the_ranger_and_the_rogue_gain_the_rule() -> void:
-	_fight_with(&"ranger", [])
-	_check_meetings(VOLLEY, SimEvent.Kind.PROJECTILE_LAUNCHED)
+func test_r4_the_tinker_and_the_rogue_hold_the_rule() -> void:
+	_fight_with(&"tinker", [CLUSTER])
+	_check_meetings(LOB, SimEvent.Kind.PROJECTILE_LAUNCHED)
 	_fight_with(&"rogue", [KNIVES_IN_THE_FLOOR])
 	_check_meetings(KNIVES, SimEvent.Kind.ATTACK_STARTED)
 

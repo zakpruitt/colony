@@ -6,7 +6,7 @@ extends MainFixture
 ## _process do in the game.
 
 const HEROES: Array[StringName] = [
-	&"knight", &"mage", &"rogue", &"cleric", &"ranger", &"bard", &"tinker", &"witch_doctor"
+	&"knight", &"mage", &"rogue", &"cleric", &"bard", &"tinker", &"witch_doctor"
 ]
 const KNIGHT: int = 1
 const ROGUE: int = 2

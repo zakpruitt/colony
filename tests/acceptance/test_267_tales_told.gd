@@ -6,6 +6,7 @@ extends MainFixture
 ## restores it, or one ended by the clock), opens the Camp and plays it a frame at a time.
 
 const CLAYPITS: StringName = &"claypits"
+const EMBER: StringName = &"ember_deep"
 const SHORT: StringName = &"short_trip"
 const KILN: StringName = &"kiln"
 const LEVEL: int = 50
@@ -94,43 +95,46 @@ func test_r1_the_knack() -> void:
 	plain.knack = &""
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
-	_bench(sim, [Content.hero_class(&"ranger"), plain])
+	_bench(sim, [Content.hero_class(&"tinker"), plain])
+	sim.expedition.travel.open[EMBER] = true
 	var shop: ShopWindow = await _open_camp(main, ShopWindow.Page.HEROES)
 	var tab: RosterTab = shop.heroes
 	var panel: TripPanel = tab.trip_panel
-	var ranger: int = sim.party.bench[0].id
-	bench_card(tab, ranger).trip_button.pressed.emit()
+	var tinker: int = sim.party.bench[0].id
+	bench_card(tab, tinker).trip_button.pressed.emit()
 	_frame(main, 0)
 	await _frames()
 	await _frames()
-	assert_eq(panel.area_buttons.size(), 2, "setup: Mossy Hollow and the Claypits open")
-	# The star: on Mossy Hollow's button, before its icon, and on no other.
-	var mossy: UiButton = panel.area_buttons[0]
+	assert_eq(panel.area_buttons.size(), 3, "setup: Mossy Hollow, the Claypits and Ember Deep")
+	# The star: on Ember Deep's button, before its icon, and on no other.
 	var clay: UiButton = panel.area_buttons[1]
-	assert_eq(panel.star_on, 0, "the star on the knack's button")
+	var ember: UiButton = panel.area_buttons[2]
+	assert_eq(panel.star_on, 2, "the star on the knack's button")
 	assert_true(panel.star_drawn.has_area(), "a star drawn")
 	assert_eq(panel.star_colour, UiColours.colour(UiColours.GOLD), "in gold")
-	assert_true(Rect2(Vector2.ZERO, mossy.size).encloses(panel.star_drawn), "on its button")
-	assert_lte(panel.star_drawn.end.x, mossy.icon_rect().position.x, "before its icon")
-	assert_gt(mossy.icon_rect().position.x, clay.icon_rect().position.x, "its icon moved over")
-	assert_gte(mossy.name_rect().position.x, mossy.icon_rect().end.x, "its words after the icon")
-	assert_lte(mossy.name_rect().end.x, mossy.size.x - UiTheme.BUTTON_PAD_X, "inside the button")
+	assert_true(Rect2(Vector2.ZERO, ember.size).encloses(panel.star_drawn), "on its button")
+	assert_lte(panel.star_drawn.end.x, ember.icon_rect().position.x, "before its icon")
+	assert_gt(ember.icon_rect().position.x, clay.icon_rect().position.x, "its icon moved over")
+	assert_gte(ember.name_rect().position.x, ember.icon_rect().end.x, "its words after the icon")
+	assert_lte(ember.name_rect().end.x, ember.size.x - UiTheme.BUTTON_PAD_X, "inside the button")
 	# The line, in the star's tip alone.
-	var line: String = "The Ranger has a knack for Mossy Hollow: a quarter more."
-	assert_eq(shop.tip.text_for(mossy), line, "the knack")
+	var line: String = "The Tinker has a knack for Ember Deep: a quarter more."
+	assert_eq(shop.tip.text_for(ember), line, "the knack")
 	assert_eq(shop.tip.text_for(clay), "", "none on the other")
 	var shown: Array[Label] = _shown_labels(panel)
 	var told: int = 0
 	for label: Label in shown:
 		told += 1 if label.text.contains("knack") else 0
 	assert_eq(told, 0, "no line of it on the panel")
-	assert_eq(panel.haul_labels[0].text, "about 18 glowcaps", "the knack counted in its haul")
+	ember.pressed.emit()
+	await _frames()
+	assert_eq(panel.haul_labels[0].text, "about 18 embers", "the knack counted in its haul")
 	# Another area: the line the same, the haul without the knack.
 	clay.pressed.emit()
 	await _frames()
-	assert_eq(shop.tip.text_for(mossy), line, "the tip names the knack, not the choice")
+	assert_eq(shop.tip.text_for(ember), line, "the tip names the knack, not the choice")
 	assert_eq(panel.haul_labels[0].text, "about 15 clay", "no knack in the Claypits")
-	assert_eq(panel.star_on, 0, "the star stays on Mossy Hollow")
+	assert_eq(panel.star_on, 2, "the star stays on Ember Deep")
 	# A class with no knack: no star, no tip.
 	var other: int = sim.party.bench[1].id
 	bench_card(tab, other).trip_button.pressed.emit()
@@ -162,7 +166,7 @@ func test_r2_the_chance() -> void:
 	assert_eq(TripTale.chance_text(0.0), "", "no chance, nothing")
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
-	_bench(sim, _classes([&"ranger"]))
+	_bench(sim, _classes([&"tinker"]))
 	var shop: ShopWindow = await _open_camp(main, ShopWindow.Page.HEROES)
 	var panel: TripPanel = shop.heroes.trip_panel
 	shop.heroes.bench_cards[0].trip_button.pressed.emit()
@@ -278,9 +282,9 @@ func test_r3_back_with_a_tale() -> void:
 func test_r4_the_camp_says_it() -> void:
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
-	_bench(sim, _classes([&"bard", &"ranger"]))
+	_bench(sim, _classes([&"bard", &"tinker"]))
 	var bard: int = sim.party.bench[0].id
-	var ranger: int = sim.party.bench[1].id
+	var tinker: int = sim.party.bench[1].id
 	_back(sim, bard, 18, &"", 0, HOUNDS)
 	var shop: ShopWindow = await _open_camp(main, ShopWindow.Page.UPGRADES)
 	var scene: CampScene = shop.campsite
@@ -310,17 +314,17 @@ func test_r4_the_camp_says_it() -> void:
 	_camp_for(shop, 2.0)
 	assert_eq(tales.speaking, -1, "not said again")
 	# One coming back while open speaks at once.
-	_back(sim, ranger, 15, &"", 0, &"ranger_deer")
+	_back(sim, tinker, 15, &"", 0, &"tinker_wheel")
 	shop.advance(STEP)
-	assert_eq(tales.speaking, ranger, "the ranger at once")
-	assert_eq(bubble.text, "The Ranger tracked a deer for an hour, then let it go.", "its tale")
+	assert_eq(tales.speaking, tinker, "the tinker at once")
+	assert_eq(bubble.text, "The Tinker fixed a squeaky wheel on a cart nobody owned.", "its tale")
 	# Two back, reopened: theirs in turn, in seat order.
 	shop.close()
 	_frame(main, 0)
 	main.ui.windows.open_window(ShopWindow.ID)
 	shop.advance(STEP)
 	assert_eq(tales.speaking, bard, "the bard first again, as the Camp opens")
-	assert_eq(tales.waiting, [ranger] as Array[int], "the ranger waits its turn")
+	assert_eq(tales.waiting, [tinker] as Array[int], "the tinker waits its turn")
 	# At a pan the bubble stands over the figure.
 	scene.reach = CampSpots.REACH + 300.0
 	scene.refresh()
@@ -329,14 +333,14 @@ func test_r4_the_camp_says_it() -> void:
 	assert_gt(scene.pan, 0.0, "setup: panned")
 	assert_almost_eq(bubble.tip().x, scene.place_of(&"seat_0").x, 1.0, "over the bard, panned")
 	_camp_for(shop, 4.1)
-	assert_eq(tales.speaking, ranger, "then the ranger")
-	var seat: int = scene.seated.find(ranger)
+	assert_eq(tales.speaking, tinker, "then the tinker")
+	var seat: int = scene.seated.find(tinker)
 	assert_almost_eq(bubble.tip().x, scene.place_of(CampScene.SEAT_SPOTS[seat]).x, 1.0, "its seat")
 	_camp_for(shop, 5.1)
 	assert_eq(tales.speaking, -1, "both told")
 	# No tale, no bubble.
 	_back(sim, bard, 18)
-	_back(sim, ranger, 15)
+	_back(sim, tinker, 15)
 	shop.close()
 	_frame(main, 0)
 	main.ui.windows.open_window(ShopWindow.ID)
@@ -352,12 +356,12 @@ func test_r4_the_camp_says_it() -> void:
 func test_r5_collected() -> void:
 	Content.trip(SHORT).find_chance = 0.0
 	var saved := Simulation.new(7)
-	_bench(saved, _classes([&"bard", &"ranger"]))
+	_bench(saved, _classes([&"bard", &"tinker"]))
 	_back(saved, saved.party.bench[0].id, 18, &"purse", 240, &"purse_under_a_stone")
 	var main: Main = _main_of(saved)
 	var sim: Simulation = main.simulation
 	var bard: int = sim.party.bench[0].id
-	var ranger: int = sim.party.bench[1].id
+	var tinker: int = sim.party.bench[1].id
 	assert_eq(sim.gathering.find_of(bard), &"purse", "setup: loaded with its find")
 	var shop: ShopWindow = await _open_camp(main, ShopWindow.Page.HEROES)
 	var journal: Journal = main.hud.journal
@@ -375,15 +379,15 @@ func test_r5_collected() -> void:
 	assert_true(main.hud.purse.is_landing(&""), "the gold glints at the purse")
 	assert_true(main.ui.moment.is_bursting(bench_card(shop.heroes, bard)), "the card lit")
 	# A tale without a find: a trip ended by the clock.
-	sim.gathering.restore(ranger, CLAYPITS, SHORT, 1, 15, false)
+	sim.gathering.restore(tinker, CLAYPITS, SHORT, 1, 15, false)
 	_frame(main, 1)
-	assert_eq(sim.gathering.state_of(ranger), Gathering.State.BACK, "setup: back by the clock")
-	var tale: String = TripTale.told(sim.gathering.tale_of(ranger), Content.hero_class(&"ranger"))
+	assert_eq(sim.gathering.state_of(tinker), Gathering.State.BACK, "setup: back by the clock")
+	var tale: String = TripTale.told(sim.gathering.tale_of(tinker), Content.hero_class(&"tinker"))
 	assert_false(tale.is_empty(), "setup: a tale drawn")
-	bench_card(shop.heroes, ranger).trip_button.pressed.emit()
+	bench_card(shop.heroes, tinker).trip_button.pressed.emit()
 	_frame(main, 1)
 	assert_eq(journal.sentence_of(0), tale + " +15 clay", "the tale, then the clay")
-	assert_false(main.ui.moment.is_bursting(bench_card(shop.heroes, ranger)), "no find, no light")
+	assert_false(main.ui.moment.is_bursting(bench_card(shop.heroes, tinker)), "no find, no light")
 	# No tale.
 	_back(sim, bard, 18)
 	_frame(main, 0)
@@ -398,7 +402,7 @@ func test_r5_collected() -> void:
 
 func test_r6_the_away_report() -> void:
 	Content.trip(SHORT).find_chance = 1.0
-	var classes: Array[StringName] = [&"ranger", &"bard", &"tinker", &"rogue", &"mage"]
+	var classes: Array[StringName] = [&"tinker", &"bard", &"witch_doctor", &"rogue", &"mage"]
 	for count: int in [1, 3, 5]:
 		var sim := Simulation.new(11)
 		_bench(sim, _classes(classes.slice(0, count)))
@@ -438,7 +442,7 @@ func test_r6_the_away_report() -> void:
 func test_r7_cost() -> void:
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
-	_bench(sim, _classes([&"bard", &"ranger"]))
+	_bench(sim, _classes([&"bard", &"tinker"]))
 	_back(sim, sim.party.bench[0].id, 18, &"purse", 240, &"purse_under_a_stone")
 	var shop: ShopWindow = await _open_camp(main, ShopWindow.Page.HEROES)
 	var scene: CampScene = shop.campsite

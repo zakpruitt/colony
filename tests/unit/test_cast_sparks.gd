@@ -38,7 +38,7 @@ func test_every_ability_uses_its_own_palette_and_catch_up_clears_contact() -> vo
 				assert_eq(sparks.flashes[0].palette, drawer._looks[ability].tone())
 			_world.class_drawers.advance(0.0, true)
 			assert_true(sparks.flashes.is_empty())
-	assert_eq(seen.size(), 32)
+	assert_eq(seen.size(), 28)
 
 
 func test_projectiles_arc_with_heals_higher_and_still_intercept_a_moving_target() -> void:

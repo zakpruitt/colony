@@ -4,11 +4,6 @@ extends HeroWindowFixture
 ## rest.
 
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
-## The eight classes, four to a party.
-const PARTIES: Array[Array] = [
-	[&"knight", &"rogue", &"mage", &"cleric"],
-	[&"ranger", &"tinker", &"witch_doctor", &"bard"],
-]
 ## UI pixels under a column's heading.
 const HEADING_GAP: float = 6.0
 ## Seconds a change flashes.
@@ -166,10 +161,8 @@ func test_r1_two_tabs() -> void:
 func test_r2_two_columns() -> void:
 	var edge: Color = UiColours.colour(&"edge")
 	for room: Vector2i in ROOMS:
-		for party: Array in PARTIES:
-			var ids: Array[StringName] = []
-			ids.assign(party)
-			var main: Main = _party_of(ids, room)
+		for party: Array[StringName] in class_parties():
+			var main: Main = _party_of(party, room)
 			_long_reasons(main)
 			for hero: Hero in main.simulation.party.heroes:
 				raise(hero, 60)

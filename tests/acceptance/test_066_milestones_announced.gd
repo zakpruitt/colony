@@ -85,7 +85,7 @@ func _headlines(main: Main, seconds: float = 8.0) -> Array[String]:
 	return shown
 
 
-## [param headlines] without those of an artifact found ([code]Found a Ranger's Whistle[/code]).
+## [param headlines] without those of an artifact found ([code]Found a Tinker's Wrench[/code]).
 func _not_finds(headlines: Array[String]) -> Array[String]:
 	var kept: Array[String] = []
 	for headline: String in headlines:

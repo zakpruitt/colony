@@ -10,7 +10,7 @@ const GUARD: StringName = &"ember_guard"
 const SKYFALL: StringName = &"skyfall"
 const CLEAVE: StringName = &"cinder_cleave"
 ## The classes whose looks are played through in a tone no class has.
-const PLAYED: Array[StringName] = [&"knight", &"rogue", &"ranger"]
+const PLAYED: Array[StringName] = [&"knight", &"rogue", &"tinker"]
 const FIGHT_LIMIT: int = 20_000
 const PHASE_TICKS: int = 110
 const TICK_FRAME: float = 1.0 / Simulation.TICKS_PER_SECOND / GamePace.RATE

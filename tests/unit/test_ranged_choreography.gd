@@ -2,7 +2,7 @@ extends HudFixture
 ## Compare actual drawer pixels at the same age and RNG seed. Each status must
 ## change the spell on the affected fighter even when no HUD mark is present.
 
-const CLASSES: Array[StringName] = [&"ranger", &"mage", &"tinker"]
+const CLASSES: Array[StringName] = [&"mage", &"tinker"]
 var _caster: int
 var _prey: int
 
@@ -61,7 +61,7 @@ func test_hostile_status_augments_change_their_targets_pixels() -> void:
 						continue
 					await _check_attachment(canvas, ability, talent.id, effect)
 					checked += 1
-	assert_eq(checked, 18)
+	assert_eq(checked, 12)
 
 
 func _check_attachment(

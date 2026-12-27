@@ -87,7 +87,7 @@ def capped(save: dict) -> None:
 
 def one_kill_short_of_the_cap(save: dict) -> None:
     raise_four(save, CAP - 1, cap_xp() - 1)
-    bench(save, [*BENCH, "ranger"], CAP)
+    bench(save, BENCH, CAP)
 
 
 def a_level_short_of_the_cap(save: dict) -> None:
@@ -95,9 +95,9 @@ def a_level_short_of_the_cap(save: dict) -> None:
     raise_four(save, CAP - 1)
 
 
-def seven_at_the_cap(save: dict) -> None:
+def six_at_the_cap(save: dict) -> None:
     raise_four(save, CAP)
-    bench(save, BENCH, CAP)
+    bench(save, BENCH[:-1], CAP)
 
 
 def gold_and_no_resource(save: dict) -> None:
@@ -149,7 +149,7 @@ RUNS: dict[str, tuple[Callable[[dict], None], tuple[str, ...]]] = {
     "rotated": (capped, (*ROTATING, "--rotate")),
     "capped by a kill": (one_kill_short_of_the_cap, ("--minutes=60", "--winding")),
     "not yet capped": (a_level_short_of_the_cap, ("--minutes=2", "--winding")),
-    "seven capped": (seven_at_the_cap, ("--minutes=2", "--winding")),
+    "six capped": (six_at_the_cap, ("--minutes=2", "--winding")),
     "never gathers": (gold_and_no_resource, GATHERING),
     "gathers": (gold_and_no_resource, (*GATHERING, "--gather")),
     "rich": (holding(100_000_000), RICH),
@@ -193,16 +193,16 @@ class FromASave(unittest.TestCase):
         self.assertLessEqual(set(BENCH), {hero["class"] for hero in rotated["heroes"]})
         self.assertEqual([hero["level"] for hero in rotated["bench"]], [CAP] * 3, "three went up")
 
-    def test_when_the_four_and_then_all_eight_are_capped(self) -> None:
+    def test_when_the_four_and_then_all_seven_are_capped(self) -> None:
         told = {name: self.runs[name]["milestones"] for name in RUNS if "capped" in name}
         by_a_kill = told["capped by a kill"]
         self.assertIsNotNone(by_a_kill["four_capped"])
-        self.assertEqual(by_a_kill["all_capped"], by_a_kill["four_capped"], "all eight with them")
+        self.assertEqual(by_a_kill["all_capped"], by_a_kill["four_capped"], "all seven with them")
         self.assertEqual(by_a_kill["level"]["100"], by_a_kill["four_capped"])
         self.assertIsNone(told["not yet capped"]["four_capped"])
         self.assertIsNone(told["not yet capped"]["all_capped"])
-        self.assertIsNotNone(told["seven capped"]["four_capped"])
-        self.assertIsNone(told["seven capped"]["all_capped"], "seven are not all eight")
+        self.assertIsNotNone(told["six capped"]["four_capped"])
+        self.assertIsNone(told["six capped"]["all_capped"], "six are not all seven")
 
     # --- Gathering ----------------------------------------------------------------------------
 

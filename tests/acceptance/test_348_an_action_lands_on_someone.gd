@@ -101,7 +101,7 @@ func test_r3_mend_lands_on_the_weakest_as_it_begins() -> void:
 
 func test_r3_an_action_from_anywhere_is_aimed_as_it_begins() -> void:
 	var foes: Array = [_dummy(FOE), _dummy(OTHER_FOE)]
-	var battle: Battle = _waiting_with(Content.ability(&"longshot"), foes)
+	var battle: Battle = _waiting_with(Content.ability(&"scan_beam"), foes)
 	var shooter: Combatant = battle.heroes[0]
 	assert_eq(shooter.target_id, OTHER_FOE, "the furthest")
 	assert_eq(shooter.chasing, &"", "an action not walked to keeps no target")

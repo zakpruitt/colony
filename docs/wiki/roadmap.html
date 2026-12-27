@@ -48,13 +48,13 @@
 <ul>
   <li>An ability can have augments that add effects, widen it, repeat it, land later or stay on the floor. A hero has four abilities and takes one node a level; at 24 the trees are full and paragon points begin.</li>
   <li>The hero window shows the four trees: an ability at the head of each column, its five augments under it.</li>
-  <li>Every class moved over: Ranger, Tinker, Witch Doctor, Bard, then Knight, Rogue, Mage and Cleric together. That is 32 abilities and 160 augments.</li>
-  <li>Deleted: the three-paths-of-five system, ranks by use, the 120 old abilities, and summons as fighters (the beast, turret and drone are drawn, not simulated). Saves are version 13 with no migration from before.</li>
+  <li>Every class moved over: Tinker, Witch Doctor, Bard, then Knight, Rogue, Mage and Cleric together. That is 28 abilities and 140 augments.</li>
+  <li>Deleted: the three-paths-of-five system, ranks by use, the 120 old abilities, and summons as fighters (the turret and drone are drawn, not simulated). Saves are version 13 with no migration from before.</li>
 </ul>
 <h3>3. Heroes (specs 130 to 135)</h3>
 <ul>
-  <li>The eight approved figures as sheets, with the rim light in the class colour.</li>
-  <li>A trailing ribbon, the moving materials (molten, starlight, blood, gilt, leaf, sound, data, spirit smoke), blinking eyes, the Tinker's drone, and each class's idle sparks.</li>
+  <li>The seven figures as sheets, with the rim light in the class colour.</li>
+  <li>A trailing ribbon, the moving materials (molten, starlight, blood, gilt, sound, data, spirit smoke), blinking eyes, the Tinker's drone, and each class's idle sparks.</li>
 </ul>
 <h3>4. Caves (specs 142, 145)</h3>
 <ul>
@@ -67,7 +67,7 @@
 <h3>6. Abilities drawn in the new style (specs 143, 146, 147, 151, 153, 156, 158)</h3>
 <ul>
   <li>One drawer a class paints its abilities in the class's colours, with a look for every augment's later landing.</li>
-  <li>Done: all eight classes.</li>
+  <li>Done: all seven classes.</li>
 </ul>
 <h3>7. Fights read as Deepglow (specs 152, 155, 159)</h3>
 <ul>
@@ -99,7 +99,7 @@
 <ol>
   <li><strong>Zak plays <code>dev</code>.</strong> Nothing since 2 December has been played. Look for the decisions below as you go; each is a small spec to change.</li>
   <li><strong>Iterate on the UI with Zak.</strong> The first pass (177 to 180) is the lead's, from the mock-up in <code>specs/177-the-ui-theme-in-deepglow/mock/ui-mock.html</code>.</li>
-  <li><strong>Small fight leftovers.</strong> Impact particles and crit sparks; abilities that do not move a body (the Ranger's beast, Shadowstep, Sunburst); a taller rubble; the soft spots below.</li>
+  <li><strong>Small fight leftovers.</strong> Impact particles and crit sparks; abilities that do not move a body (Shadowstep, Sunburst); a taller rubble; the soft spots below.</li>
   <li><strong>Feel left from the clean base.</strong> A kill's frame still passes 12 ms a few times in two minutes at level 60 (mostly the particles, coins and motes a kill makes). (Spec 205 settled the other two: blows that find no room for a number of their own add into the number over their target, and heroes levelling together share one LEVEL UP.)</li>
   <li><strong>Zak promotes <code>dev</code> to <code>main</code>.</strong></li>
 </ol>
@@ -109,7 +109,7 @@
   <li><strong>The UI pass (177 to 179):</strong> a first pass for Zak to iterate on. Things to look at: the column of <code>!</code> ticks on the stage list at level 1; the price on a Buy button in one colour (gold when you can pay, grey when not) with a dashed line under what is short; a tooltip's kind on its own line under the name; the dim step of a blinking mark; the pictures and icons, redrawn in Deepglow by spec 184 (which read and which do not is in its pull request).</li>
   <li><strong>Numbers that grow (205):</strong> blows on one target within 0.15 seconds show as one number that adds them up and pops a size larger as it grows. Does a growing number read as one big hit or as several?</li>
   <li><strong>The world's words (180):</strong> a hit on a monster is white, a critical hit gold, a hit on a hero its class colour, a heal's <code>+N</code> pale white, <code>WIPED</code> pale white, gains and <code>GUARDIAN SLAIN</code> gold, a guardian's line its area's light, an ability's name its hero's class colour, a miss grey. A heal differs from a hit only by its plus; the Rogue's colour is red, so a hit on the Rogue still reads as red for harm; a bolt is its caster's colour, heal or not.</li>
-  <li><strong>Abilities:</strong> 5 augments an ability, 23 nodes a class, full at 24. The beast, turret and drone are drawn, not fighters. Abilities do not move a hero's body (Sunburst does not lift the Cleric, Shadowstep does not move the Rogue, Eventide Rift does not squeeze its target).</li>
+  <li><strong>Abilities:</strong> 5 augments an ability, 23 nodes a class, full at 24. The turret and drone are drawn, not fighters. Abilities do not move a hero's body (Sunburst does not lift the Cleric, Shadowstep does not move the Rogue, Eventide Rift does not squeeze its target).</li>
   <li><strong>Monsters:</strong> no gold or ember on any monster, guardians included; the Slime King's crown keeps its shape in the area's light. The deep horror's tentacles close in on an attack; the Deep Maw's jaw numbers differ from the notes. Every monster eases into a wind-up that interrupts its last attack. The clay hound never trots home in a long fight.</li>
   <li><strong>Fights:</strong> death rings on monsters; no death pop; a faint hit flash on dark pixels (8%); wind-up glow in the class's or area's hot colour.</li>
   <li><strong>The shield's dome</strong> is the lead's design, not from a sheet. It stays put while a figure lunges out from under it, and the nearly spent step is faint on the Mage.</li>

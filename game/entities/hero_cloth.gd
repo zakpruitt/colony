@@ -25,7 +25,6 @@ const CLOTHS: Dictionary[StringName, Array] = {
 	&"mage": [Vector2i(18, 0), 7, 1.7],
 	&"rogue": [Vector2i(12, 14), 9, 1.9],
 	&"cleric": [Vector2i(9, 17), 6, 1.6],
-	&"ranger": [Vector2i(11, 14), 9, 1.9],
 	&"bard": [Vector2i(9, 16), 6, 1.6],
 	&"tinker": [Vector2i(8, 12), 5, 1.6],
 	&"witch_doctor": [Vector2i(9, 11), 7, 1.8],

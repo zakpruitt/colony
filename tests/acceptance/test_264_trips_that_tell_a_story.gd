@@ -4,19 +4,19 @@ extends ColonyTest
 const SEED: int = 7
 const MOSSY: StringName = &"mossy_hollow"
 const CLAYPITS: StringName = &"claypits"
+const EMBER: StringName = &"ember_deep"
 const SHORT: StringName = &"short_trip"
 const DAY: StringName = &"day_trip"
 const LONG: StringName = &"long_trip"
 ## R1's table: each class's knack.
 const KNACKS: Dictionary[StringName, StringName] = {
 	&"cleric": MOSSY,
-	&"ranger": MOSSY,
 	&"knight": CLAYPITS,
 	&"bard": CLAYPITS,
 	&"rogue": &"old_crypt",
 	&"witch_doctor": &"old_crypt",
-	&"mage": &"ember_deep",
-	&"tinker": &"ember_deep",
+	&"mage": EMBER,
+	&"tinker": EMBER,
 }
 ## Level to the plain haul of each trip (short, day, long) and the knack's.
 const KNACK_HAULS: Dictionary[int, Array] = {
@@ -109,7 +109,7 @@ static func _kills_gold(sim: Simulation, count: int) -> int:
 func test_r1_a_knack() -> void:
 	assert_eq(Gathering.KNACK_NUMERATOR, 5, "a quarter more: 5")
 	assert_eq(Gathering.KNACK_DENOMINATOR, 4, "over 4")
-	assert_eq(Content.hero_class_ids().size(), KNACKS.size(), "(eight classes)")
+	assert_eq(Content.hero_class_ids().size(), KNACKS.size(), "(seven classes)")
 	for class_id: StringName in KNACKS:
 		var def: HeroClassDef = Content.hero_class(class_id)
 		assert_eq(def.knack, KNACKS[class_id], "the %s's knack" % class_id)
@@ -117,31 +117,34 @@ func test_r1_a_knack() -> void:
 	var trips: Array[StringName] = [SHORT, DAY, LONG]
 	for level: int in KNACK_HAULS:
 		var sim: Simulation = _benched_game(level)
-		var ranger: int = hero_of(sim.party, &"ranger").id
+		var tinker: int = hero_of(sim.party, &"tinker").id
 		var g: Gathering = sim.gathering
-		assert_true(g.has_knack(ranger, MOSSY), "the ranger has a knack for Mossy Hollow")
-		assert_false(g.has_knack(ranger, CLAYPITS), "not for the Claypits")
-		assert_false(g.has_knack(ranger, &""), "nor for no area")
+		assert_true(g.has_knack(tinker, EMBER), "the tinker has a knack for Ember Deep")
+		assert_false(g.has_knack(tinker, CLAYPITS), "not for the Claypits")
+		assert_false(g.has_knack(tinker, &""), "nor for no area")
 		for i: int in 3:
 			var what: String = "level %d, %s" % [level, trips[i]]
 			var plain: int = KNACK_HAULS[level][0][i]
 			var knack: int = KNACK_HAULS[level][1][i]
-			assert_eq(g.haul_for(ranger, trips[i], MOSSY), knack, what + ": the knack's haul")
-			assert_eq(g.haul_for(ranger, trips[i], CLAYPITS), plain, what + ": another area")
-			assert_eq(g.haul_for(ranger, trips[i]), plain, what + ": no area, as today")
+			assert_eq(g.haul_for(tinker, trips[i], EMBER), knack, what + ": the knack's haul")
+			assert_eq(g.haul_for(tinker, trips[i], CLAYPITS), plain, what + ": another area")
+			assert_eq(g.haul_for(tinker, trips[i]), plain, what + ": no area, as today")
 	# Sent, the knack is in the haul fixed as the trip starts.
 	var sent: Simulation = _benched_game(50)
-	var ids: Array[int] = [hero_of(sent.party, &"ranger").id, hero_of(sent.party, &"tinker").id]
-	sent.gathering.send(ids[0], MOSSY, SHORT)
-	sent.gathering.send(ids[1], MOSSY, SHORT)
+	sent.expedition.travel.open[EMBER] = true
+	var ids: Array[int] = [
+		hero_of(sent.party, &"tinker").id, hero_of(sent.party, &"witch_doctor").id
+	]
+	sent.gathering.send(ids[0], EMBER, SHORT)
+	sent.gathering.send(ids[1], EMBER, SHORT)
 	sent.step()
 	var started: Array[SimEvent] = _of_kind(sent.drain_events(), SimEvent.Kind.TRIP_STARTED)
-	assert_eq(sent.gathering.haul_of(ids[0]), 18, "the ranger brings 18 from Mossy Hollow")
-	assert_eq(sent.gathering.haul_of(ids[1]), 15, "the tinker 15")
+	assert_eq(sent.gathering.haul_of(ids[0]), 18, "the tinker brings 18 from Ember Deep")
+	assert_eq(sent.gathering.haul_of(ids[1]), 15, "the witch doctor 15")
 	assert_eq(started.size(), 2, "(both set out)")
 	if started.size() == 2:
 		assert_eq([started[0].amount, started[1].amount], [18, 15], "and the events say so")
-	var unknown: HeroClassDef = Content.hero_class(&"ranger").duplicate() as HeroClassDef
+	var unknown: HeroClassDef = Content.hero_class(&"tinker").duplicate() as HeroClassDef
 	unknown.knack = &"no_such_area"
 	assert_true(" ".join(unknown.validate()).contains("knack"), "an unknown knack is refused")
 
@@ -197,9 +200,9 @@ func test_r3_finding() -> void:
 		bad.find_chance = wrong
 		assert_true(" ".join(bad.validate()).contains("find_chance"), "%s is refused" % wrong)
 	var sim: Simulation = _benched_game()
-	var ranger: int = hero_of(sim.party, &"ranger").id
+	var tinker: int = hero_of(sim.party, &"tinker").id
 	# No workshop built: about two in three find something, and none of it salvage.
-	var found: Dictionary = _many_trips(sim, ranger, 400, 1000)
+	var found: Dictionary = _many_trips(sim, tinker, 400, 1000)
 	var finds: int = 400 - (found.get("", 0) as int)
 	assert_between(finds, 220, 300, "about 260 of 400 long trips find something")
 	assert_eq(found.get("salvage", 0) as int, 0, "no salvage with no workshop built")
@@ -208,7 +211,7 @@ func test_r3_finding() -> void:
 	)
 	# The kiln built: the kinds near their weights.
 	sim.works.restore_workshop(&"kiln", 1, 0, 0, 0)
-	found = _many_trips(sim, ranger, 400, 9000)
+	found = _many_trips(sim, tinker, 400, 9000)
 	finds = 400 - (found.get("", 0) as int)
 	assert_between(finds, 220, 300, "about 260 again")
 	var shares: Dictionary[String, Array] = {
@@ -220,10 +223,10 @@ func test_r3_finding() -> void:
 	# Called home: nothing, however sure the trip.
 	_set_def(Content.trip(LONG), &"find_chance", 1.0)
 	for i: int in 20:
-		sim.gathering.restore(ranger, MOSSY, LONG, 1000, 36, false)
-		sim.gathering.call_home(ranger)
+		sim.gathering.restore(tinker, MOSSY, LONG, 1000, 36, false)
+		sim.gathering.call_home(tinker)
 		sim.gathering.apply(20_000 + i)
-		assert_eq(sim.gathering.find_of(ranger), &"", "a hero called home finds nothing")
+		assert_eq(sim.gathering.find_of(tinker), &"", "a hero called home finds nothing")
 	_check_twins()
 	_check_streams()
 
@@ -244,7 +247,7 @@ func _check_twins() -> void:
 	var stories: Array = []
 	for sim: Simulation in twins:
 		var tick: int = sim.tick
-		while sim.gathering.waiting() < 4:
+		while sim.gathering.waiting() < sim.party.bench.size():
 			tick += 1
 			sim.gathering.apply(tick)
 		var story: Array = []
@@ -270,8 +273,8 @@ func _check_streams() -> void:
 	for i: int in 3000:
 		with_trips.step()
 		without.step()
-	var ranger: int = hero_of(with_trips.party, &"ranger").id
-	assert_ne(with_trips.gathering.find_of(ranger), &"", "(a trip ended and found)")
+	var tinker: int = hero_of(with_trips.party, &"tinker").id
+	assert_ne(with_trips.gathering.find_of(tinker), &"", "(a trip ended and found)")
 	assert_eq(with_trips.party.hash_parts(), without.party.hash_parts(), "the party is the same")
 	assert_eq(
 		with_trips.expedition.hash_parts(),
@@ -336,13 +339,13 @@ func _check_ended_tales() -> void:
 					assert_true(tale.fits(area_id, hero.class_id, find, home), what + " fits")
 					assert_eq(tale.called_home, home, what + ": called home or not")
 					checked += 1
-	assert_eq(checked, 4 * 4 * 12, "(every trip checked)")
+	assert_eq(checked, 4 * 3 * 12, "(every trip checked)")
 	# No tale fits: none, and nothing fails.
 	_no_tales()
-	var ranger: int = hero_of(sim.party, &"ranger").id
-	_end_trip(sim, ranger, MOSSY, LONG, 36, tick + 1)
-	assert_eq(sim.gathering.state_of(ranger), Gathering.State.BACK, "back with no tale to tell")
-	assert_eq(sim.gathering.tale_of(ranger), &"", "and none told")
+	var tinker: int = hero_of(sim.party, &"tinker").id
+	_end_trip(sim, tinker, MOSSY, LONG, 36, tick + 1)
+	assert_eq(sim.gathering.state_of(tinker), Gathering.State.BACK, "back with no tale to tell")
+	assert_eq(sim.gathering.tale_of(tinker), &"", "and none told")
 
 
 func _check_tale_refusals() -> void:
@@ -370,39 +373,39 @@ func _check_tale_refusals() -> void:
 
 func test_r5_given_when_collected() -> void:
 	var sim: Simulation = _benched_game()
-	var ranger: int = hero_of(sim.party, &"ranger").id
+	var tinker: int = hero_of(sim.party, &"tinker").id
 	var gold: int = sim.party.gold
 	# A purse: gold worth 200 kills, as a request's pay is counted.
 	_only_find(&"purse")
-	_end_trip(sim, ranger, MOSSY, LONG, 36, 500)
+	_end_trip(sim, tinker, MOSSY, LONG, 36, 500)
 	var purse: int = _kills_gold(sim, 200)
-	assert_eq(sim.gathering.find_of(ranger), &"purse", "back with a purse")
-	assert_eq(sim.gathering.find_amount_of(ranger), purse, "worth 200 kills")
-	var told: Array = _collect(sim, ranger, 501)
+	assert_eq(sim.gathering.find_of(tinker), &"purse", "back with a purse")
+	assert_eq(sim.gathering.find_amount_of(tinker), purse, "worth 200 kills")
+	var told: Array = _collect(sim, tinker, 501)
 	assert_eq(told, [[SimEvent.Kind.TRIP_COLLECTED, 36], [SimEvent.Kind.TRIP_FIND, purse]], "told")
 	assert_eq(sim.party.gold, gold + purse, "the purse's gold given")
-	assert_eq(_collect(sim, ranger, 502), [], "nothing given twice")
+	assert_eq(_collect(sim, tinker, 502), [], "nothing given twice")
 	assert_eq(sim.party.gold, gold + purse, "the gold given once")
 	# A windfall: half the haul again, with the haul.
 	_only_find(&"windfall")
 	var glowcaps: int = sim.party.resource(&"glowcaps")
-	_end_trip(sim, ranger, MOSSY, LONG, 36, 600)
-	assert_eq(_story(sim, ranger).slice(0, 2), [&"windfall", 18], "back with half of 36 more")
-	told = _collect(sim, ranger, 601)
+	_end_trip(sim, tinker, MOSSY, LONG, 36, 600)
+	assert_eq(_story(sim, tinker).slice(0, 2), [&"windfall", 18], "back with half of 36 more")
+	told = _collect(sim, tinker, 601)
 	assert_eq(told, [[SimEvent.Kind.TRIP_COLLECTED, 54], [SimEvent.Kind.TRIP_FIND, 18]], "told")
 	assert_eq(sim.party.resource(&"glowcaps"), glowcaps + 54, "the haul and its windfall")
-	_end_trip(sim, ranger, MOSSY, SHORT, 1, 650)
-	assert_eq(sim.gathering.find_amount_of(ranger), 1, "a windfall of a tiny haul is at least 1")
-	_collect(sim, ranger, 651)
+	_end_trip(sim, tinker, MOSSY, SHORT, 1, 650)
+	assert_eq(sim.gathering.find_amount_of(tinker), 1, "a windfall of a tiny haul is at least 1")
+	_collect(sim, tinker, 651)
 	# Salvage: two firebrick for every 180 game minutes, into the store.
 	_only_find(&"salvage")
 	sim.works.restore_workshop(&"kiln", 1, 0, 0, 0)
 	var counts: Dictionary[StringName, int] = {SHORT: 2, DAY: 4, LONG: 8}
 	for trip_id: StringName in counts:
 		var store: int = sim.works.material(&"firebrick")
-		_end_trip(sim, ranger, MOSSY, trip_id, 10, 700)
-		assert_eq(_story(sim, ranger).slice(0, 2), [&"salvage", counts[trip_id]], "salvage")
-		told = _collect(sim, ranger, 701)
+		_end_trip(sim, tinker, MOSSY, trip_id, 10, 700)
+		assert_eq(_story(sim, tinker).slice(0, 2), [&"salvage", counts[trip_id]], "salvage")
+		told = _collect(sim, tinker, 701)
 		var expected: Array = [
 			[SimEvent.Kind.TRIP_COLLECTED, 10], [SimEvent.Kind.TRIP_FIND, counts[trip_id]]
 		]
@@ -410,28 +413,28 @@ func test_r5_given_when_collected() -> void:
 		assert_eq(sim.works.material(&"firebrick"), store + counts[trip_id], "into the store")
 	# A trip shorter than 180 game minutes still salvages one.
 	_set_def(Content.trip(SHORT), &"game_minutes", 120)
-	_end_trip(sim, ranger, MOSSY, SHORT, 10, 720)
-	assert_eq(_story(sim, ranger).slice(0, 2), [&"salvage", 1], "a short salvage is at least 1")
-	_collect(sim, ranger, 721)
+	_end_trip(sim, tinker, MOSSY, SHORT, 10, 720)
+	assert_eq(_story(sim, tinker).slice(0, 2), [&"salvage", 1], "a short salvage is at least 1")
+	_collect(sim, tinker, 721)
 	# The apothecary built too: it comes first among the workshops, so salvage is its tonic.
 	assert_eq(Content.workshop_ids()[0], &"apothecary", "(the apothecary sorts first)")
 	sim.works.restore_workshop(&"apothecary", 1, 0, 0, 0)
 	var bricks: int = sim.works.material(&"firebrick")
 	var tonics: int = sim.works.material(&"tonic")
-	_end_trip(sim, ranger, MOSSY, LONG, 10, 750)
-	_collect(sim, ranger, 751)
+	_end_trip(sim, tinker, MOSSY, LONG, 10, 750)
+	_collect(sim, tinker, 751)
 	assert_eq(sim.works.material(&"tonic"), tonics + 8, "the apothecary's tonic")
 	assert_eq(sim.works.material(&"firebrick"), bricks, "and no firebrick")
 	# No find: no TRIP_FIND.
 	for id: StringName in Content.trip_ids():
 		_set_def(Content.trip(id), &"find_chance", 0.0)
-	_end_trip(sim, ranger, MOSSY, LONG, 36, 800)
-	assert_eq(_story(sim, ranger).slice(0, 2), [&"", 0], "back with nothing")
-	assert_eq(_collect(sim, ranger, 801), [[SimEvent.Kind.TRIP_COLLECTED, 36]], "no TRIP_FIND")
+	_end_trip(sim, tinker, MOSSY, LONG, 36, 800)
+	assert_eq(_story(sim, tinker).slice(0, 2), [&"", 0], "back with nothing")
+	assert_eq(_collect(sim, tinker, 801), [[SimEvent.Kind.TRIP_COLLECTED, 36]], "no TRIP_FIND")
 	# While out and with no trip: nothing.
-	assert_eq(_story(sim, ranger), [&"", 0, &""], "no trip: nothing")
-	sim.gathering.restore(ranger, MOSSY, LONG, 500, 36, false)
-	assert_eq(_story(sim, ranger), [&"", 0, &""], "out: nothing yet")
+	assert_eq(_story(sim, tinker), [&"", 0, &""], "no trip: nothing")
+	sim.gathering.restore(tinker, MOSSY, LONG, 500, 36, false)
+	assert_eq(_story(sim, tinker), [&"", 0, &""], "out: nothing yet")
 
 
 ## Collects hero [param id]'s trip on [param tick] and returns the events as kind and amount,
@@ -453,12 +456,12 @@ func _collect(sim: Simulation, id: int, tick: int) -> Array:
 
 func test_r6_saved() -> void:
 	var sim: Simulation = _benched_game()
-	var ranger: int = hero_of(sim.party, &"ranger").id
+	var tinker: int = hero_of(sim.party, &"tinker").id
 	var bard: int = hero_of(sim.party, &"bard").id
 	_only_find(&"windfall")
-	_end_trip(sim, ranger, MOSSY, LONG, 36, 300)
+	_end_trip(sim, tinker, MOSSY, LONG, 36, 300)
 	sim.gathering.restore(bard, CLAYPITS, DAY, 900, 30, false)
-	var story: Array = _story(sim, ranger)
+	var story: Array = _story(sim, tinker)
 	assert_eq(story.slice(0, 2), [&"windfall", 18], "(back with a find)")
 	assert_ne(story[2] as StringName, &"", "(and a tale)")
 	var data: Dictionary = _through_json(sim.to_save())
@@ -473,20 +476,20 @@ func test_r6_saved() -> void:
 	var loaded: Simulation = Simulation.from_save(data)
 	assert_not_null(loaded, "it loads: %s" % ", ".join(Simulation.save_problems(data)))
 	if loaded != null:
-		assert_eq(_story(loaded, ranger), story, "the find, its amount and its tale load")
+		assert_eq(_story(loaded, tinker), story, "the find, its amount and its tale load")
 		var parts: Array = loaded.gathering.hash_parts()
 		assert_eq(parts, sim.gathering.hash_parts(), "the same trips, as the hash reads them")
 	# The hash holds the story.
 	var plain: Simulation = Simulation.from_save(data)
 	var hashed: int = plain.state_hash()
 	var tale: StringName = story[2]
-	plain.gathering.restore(ranger, MOSSY, LONG, 0, 36, true, &"windfall", 17, tale)
+	plain.gathering.restore(tinker, MOSSY, LONG, 0, 36, true, &"windfall", 17, tale)
 	assert_ne(plain.state_hash(), hashed, "a back trip's find amount is in the hash")
-	plain.gathering.restore(ranger, MOSSY, LONG, 0, 36, true, &"purse", 18, tale)
+	plain.gathering.restore(tinker, MOSSY, LONG, 0, 36, true, &"purse", 18, tale)
 	assert_ne(plain.state_hash(), hashed, "its find")
-	plain.gathering.restore(ranger, MOSSY, LONG, 0, 36, true, &"windfall", 18, &"crypt_grave")
+	plain.gathering.restore(tinker, MOSSY, LONG, 0, 36, true, &"windfall", 18, &"crypt_grave")
 	assert_ne(plain.state_hash(), hashed, "its tale")
-	plain.gathering.restore(ranger, MOSSY, LONG, 0, 36, true, &"windfall", 18, tale)
+	plain.gathering.restore(tinker, MOSSY, LONG, 0, 36, true, &"windfall", 18, tale)
 	assert_eq(plain.state_hash(), hashed, "(the same story, the same hash)")
 	# A save without the keys loads with none.
 	var bare: Dictionary = data.duplicate(true)
@@ -496,7 +499,7 @@ func test_r6_saved() -> void:
 	var old: Simulation = Simulation.from_save(bare)
 	assert_not_null(old, "a save without them loads")
 	if old != null:
-		assert_eq(_story(old, ranger), [&"", 0, &""], "with none")
+		assert_eq(_story(old, tinker), [&"", 0, &""], "with none")
 	_check_story_refused(data, back, out)
 
 
@@ -524,25 +527,25 @@ func _check_story_refused(data: Dictionary, back: Dictionary, out: Dictionary) -
 # --- R7 ------------------------------------------------------------------------
 
 
-## Two real hours of trips: a ranger to Mossy Hollow on the short trip, a bard to the Claypits on
-## the day trip and a tinker to Mossy Hollow on the long one, the tinker called home a quarter in,
-## the two back collected. What it records: every trip event as a row, each hero's haul at four
-## moments, and a hash of the save's text at three.
+## Two real hours of trips: a witch doctor to Mossy Hollow on the short trip, a bard to the
+## Claypits on the day trip and a tinker to Mossy Hollow on the long one, the tinker called home a
+## quarter in, the two back collected. What it records: every trip event as a row, each hero's haul
+## at four moments, and a hash of the save's text at three.
 func _scripted_trips() -> Array:
 	var sim: Simulation = _benched_game()
-	var ranger: int = hero_of(sim.party, &"ranger").id
+	var doctor: int = hero_of(sim.party, &"witch_doctor").id
 	var bard: int = hero_of(sim.party, &"bard").id
 	var tinker: int = hero_of(sim.party, &"tinker").id
 	var g: Gathering = sim.gathering
 	var rows: Array = []
 	var hauls: Array = []
 	var saves: Array = []
-	g.send(ranger, MOSSY, SHORT)
+	g.send(doctor, MOSSY, SHORT)
 	g.send(bard, CLAYPITS, DAY)
 	g.send(tinker, MOSSY, LONG)
 	sim.step()
 	rows.append_array(event_lines(sim.drain_events()))
-	hauls.append([g.haul_of(ranger), g.haul_of(bard), g.haul_of(tinker)])
+	hauls.append([g.haul_of(doctor), g.haul_of(bard), g.haul_of(tinker)])
 	saves.append(JSON.stringify(sim.to_save()).hash())
 	var tick: int = sim.tick
 	for i: int in 27_000:
@@ -552,14 +555,14 @@ func _scripted_trips() -> Array:
 	for i: int in 81_000:
 		tick += 1
 		rows.append_array(event_lines(g.apply(tick)))
-	hauls.append([g.haul_of(ranger), g.haul_of(bard), g.haul_of(tinker)])
+	hauls.append([g.haul_of(doctor), g.haul_of(bard), g.haul_of(tinker)])
 	saves.append(JSON.stringify(sim.to_save()).hash())
-	g.collect(ranger)
+	g.collect(doctor)
 	g.collect(tinker)
 	g.collect(bard)
 	tick += 1
 	rows.append_array(event_lines(g.apply(tick)))
-	hauls.append([g.haul_of(ranger), g.haul_of(bard), g.haul_of(tinker)])
+	hauls.append([g.haul_of(doctor), g.haul_of(bard), g.haul_of(tinker)])
 	hauls.append([sim.party.resource(&"glowcaps"), sim.party.resource(&"clay"), sim.party.gold])
 	saves.append(JSON.stringify(sim.to_save()).hash())
 	return [rows, hauls, saves]

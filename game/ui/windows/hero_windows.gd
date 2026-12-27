@@ -406,7 +406,7 @@ func _on_taken(event: SimEvent, moment: UiMoment) -> void:
 
 
 ## A node of a class of four abilities taken: on the hero's open tab it bursts, and a banner
-## names it ([code]Ranger learned Split Shaft[/code]) with the first sentence of what it does,
+## names it ([code]Tinker learned Cluster[/code]) with the first sentence of what it does,
 ## under its ability's picture.
 func _on_node_taken(hero: Hero, event: SimEvent, moment: UiMoment) -> void:
 	var augment: AugmentDef = AbilityTree.augment_of(event.ability_id)

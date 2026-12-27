@@ -8,7 +8,6 @@ Each hero has four actions. Each action has five augments. The checklists descri
 | [Rogue](rogue.md) | Crossed Fangs, Fan of Knives, Shadowstep, Red Thread | 20 |
 | [Mage](mage.md) | Star Lance, Comet Fall, Orbit Darts, Eventide Rift | 20 |
 | [Cleric](cleric.md) | Judgment, Mend, Consecrate, Sunburst | 20 |
-| [Ranger](ranger.md) | Longshot, Skyward Volley, Pounce, Thornsnare | 20 |
 | [Tinker](tinker.md) | Gadget Lob, Sentry, Scan Beam, Arc Welder | 20 |
 | [Bard](bard.md) | Ballad, Crescendo, Earworm, Bassline | 20 |
 | [Witch Doctor](witch_doctor.md) | Hex Swarm, Pinprick, Soul Siphon, Big Juju | 20 |

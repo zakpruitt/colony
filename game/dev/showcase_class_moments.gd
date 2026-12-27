@@ -20,9 +20,9 @@ const STAND_IN: int = 3
 const HEALER_STAND_IN: int = 4
 ## The trees' moment: the class of four abilities whose tab it opens, the level its hero stands
 ## at, the node it takes and the seconds before the click on it and before Learn.
-const TREES_CLASS: StringName = &"ranger"
+const TREES_CLASS: StringName = &"tinker"
 const TREES_LEVEL: int = 6
-const TREES_NODE: StringName = &"longshot.split_shaft"
+const TREES_NODE: StringName = &"gadget_lob.cluster"
 const TREES_CLICK: float = 0.15
 const TREES_LEARN: float = 0.4
 ## A fight of fewer monsters than this is ended in the moment of a class of four abilities, so an
@@ -67,7 +67,7 @@ func _begin_class(moments: ShowcaseMoments, current: StringName) -> void:
 	moments.cuts.cut_to_fight()
 
 
-## The trees' moment: the Ranger stands in at TREES_LEVEL holding nothing, its window open on its
+## The trees' moment: the Tinker stands in at TREES_LEVEL holding nothing, its window open on its
 ## Talents tab, out of a fight.
 func _begin_trees(moments: ShowcaseMoments, _current: StringName) -> void:
 	var main: Main = moments.main

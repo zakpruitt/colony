@@ -60,7 +60,7 @@ func test_r1_every_ability_has_a_move() -> void:
 	for id: StringName in Content.ability_ids():
 		if not STAND_INS.has(id):
 			ids.append(id)
-	assert_eq(ids.size(), 32, "the 32 abilities, every class's four")
+	assert_eq(ids.size(), 28, "the 28 abilities, every class's four")
 	var used: Dictionary[StringName, bool] = {}
 	for id: StringName in ids:
 		var ability: AbilityDef = Content.ability(id)

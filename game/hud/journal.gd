@@ -582,7 +582,7 @@ func _remember_back(hero_id: int) -> void:
 	_backs[hero_id] = back
 
 
-## The line for hero [param hero_id] called home before it had gathered anything: [code]The Ranger
+## The line for hero [param hero_id] called home before it had gathered anything: [code]The Tinker
 ## came home empty-handed[/code]; "" for no hero.
 func _empty_handed(hero_id: int) -> String:
 	var hero: Hero = _simulation.party.hero(hero_id)
@@ -591,8 +591,8 @@ func _empty_handed(hero_id: int) -> String:
 	return "%s came home empty-handed" % UiFormat.capital(TripTale.who(hero.def()))
 
 
-## The line for a trip collected: its tale, then what was given ([code]The Ranger sang the clay
-## hounds to sleep and dug in peace. +18 clay, +240 gold[/code]); with no tale, [code]The Ranger
+## The line for a trip collected: its tale, then what was given ([code]The Tinker sang the clay
+## hounds to sleep and dug in peace. +18 clay, +240 gold[/code]); with no tale, [code]The Tinker
 ## is back: +18 clay[/code].
 func _collected_sentence(event: SimEvent) -> String:
 	var hero: Hero = _simulation.party.hero(event.source_id)
@@ -659,9 +659,9 @@ static func mastery_line(area: StringName, rank: int) -> String:
 	)
 
 
-## The sentence for a class's artifact found ([code]Found a Ranger's Whistle: a Ranger waits at
-## camp[/code]), a hero recruited ([code]The Ranger joins the colony[/code]) or a hero gone down in
-## another's place ([code]The Ranger goes down in the Knight's place[/code]); "" when the event
+## The sentence for a class's artifact found ([code]Found a Tinker's Wrench: a Tinker waits at
+## camp[/code]), a hero recruited ([code]The Tinker joins the colony[/code]) or a hero gone down in
+## another's place ([code]The Tinker goes down in the Mage's place[/code]); "" when the event
 ## names no class or hero.
 func _roster_sentence(event: SimEvent) -> String:
 	if event.kind == SimEvent.Kind.ARTIFACT_FOUND:
@@ -716,8 +716,8 @@ func _talent_sentence(event: SimEvent) -> String:
 
 
 ## The sentence for node [param node_id] taken by the hero [param who] names, for a class of four
-## abilities: [code]The Ranger learns Pounce[/code] for an ability, [code]The Ranger learns Rend,
-## for Pounce[/code] for an augment; "" for a node that is neither.
+## abilities: [code]The Tinker learns Sentry[/code] for an ability, [code]The Tinker learns Tracer,
+## for Sentry[/code] for an augment; "" for a node that is neither.
 static func _node_sentence(who: String, node_id: StringName) -> String:
 	if Content.ability(node_id) != null:
 		return "The %s learns %s" % [who, HeroAbilitiesTab.node_name(node_id)]

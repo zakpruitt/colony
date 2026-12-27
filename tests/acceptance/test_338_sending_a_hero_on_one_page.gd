@@ -4,7 +4,7 @@ extends CampFixture
 
 const CRYPT: StringName = &"old_crypt"
 const TRIP: StringName = &"short_trip"
-const BENCH: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"]
+const BENCH: Array[StringName] = [&"tinker", &"bard", &"witch_doctor"]
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
 const CRYPT_KNACK: String = "The Witch Doctor has a knack for the Old Crypt: a quarter more."
 ## Real seconds left that read [constant LEFT_WORDS].
@@ -18,7 +18,7 @@ const LONGEST: float = 39540.0
 
 ## The Heroes tab in [param room] with [constant BENCH] at Camp and every area open but
 ## [param closed].
-func _four_at_camp(room: Vector2i, closed: StringName = &"") -> Main:
+func _all_at_camp(room: Vector2i, closed: StringName = &"") -> Main:
 	var main: Main = _main(room)
 	var sim: Simulation = main.simulation
 	for area: StringName in Content.area_ids():
@@ -59,11 +59,11 @@ func _all_inside(node: Control, page: Rect2, what: String) -> void:
 
 func test_r1_the_bench_and_the_panel_fit() -> void:
 	for room: Vector2i in ROOMS:
-		var main: Main = await _four_at_camp(room)
+		var main: Main = await _all_at_camp(room)
 		var shop: ShopWindow = main.hud.shop
 		var tab: RosterTab = shop.heroes
 		_going_shows(tab, true, "%s, closed" % room)
-		var places: Array[int] = [0, 1, 2, 3, 3]
+		var places: Array[int] = [0, 1, 2, 2]
 		for turn: int in places.size():
 			var place: int = places[turn]
 			var what: String = "%s, the %s" % [room, BENCH[place]]
@@ -71,7 +71,7 @@ func test_r1_the_bench_and_the_panel_fit() -> void:
 				tab.drop_choice()
 				# The others out, the lines on their cards at their longest: the tallest the bench is.
 				what += " with the others out"
-				for class_id: StringName in BENCH.slice(0, 3):
+				for class_id: StringName in BENCH.slice(0, -1):
 					give_trip(main.simulation, class_id, GamePace.ticks_in(LONGEST), CRYPT)
 				await _play_still(main)
 				assert_string_contains(tab.bench_cards[0].trip_label.text, "\n", "setup: folded")
@@ -79,7 +79,7 @@ func test_r1_the_bench_and_the_panel_fit() -> void:
 			assert_true(tab.trip_panel.is_visible_in_tree(), "%s: the panel" % what)
 			assert_true(tab.bench_heading.is_visible_in_tree(), "%s: At Camp" % what)
 			_going_shows(tab, false, what)
-			assert_eq(tab.bench_cards.size(), BENCH.size(), "%s: four at Camp" % what)
+			assert_eq(tab.bench_cards.size(), BENCH.size(), "%s: all at Camp" % what)
 			var bar: VScrollBar = shop.heroes_scroll.get_v_scroll_bar()
 			assert_lte(bar.max_value, bar.page, "%s: nothing to scroll" % what)
 			assert_false(bar.visible, "%s: no scroll bar" % what)
@@ -91,7 +91,7 @@ func test_r1_the_bench_and_the_panel_fit() -> void:
 
 
 func test_r1_the_party_is_back_however_it_closes() -> void:
-	var main: Main = await _four_at_camp(ROOM_SMALL)
+	var main: Main = await _all_at_camp(ROOM_SMALL)
 	var shop: ShopWindow = main.hud.shop
 	var tab: RosterTab = shop.heroes
 	var sim: Simulation = main.simulation
@@ -107,7 +107,8 @@ func test_r1_the_party_is_back_however_it_closes() -> void:
 		"another tab": func() -> void: shop.set_page(ShopWindow.Page.PETS),
 		"the window closed": func() -> void: main.ui.windows.close_window(ShopWindow.ID),
 		"a swap begun": func() -> void: tab.bench_cards[1].swap_button.pressed.emit(),
-		"the colony changed": func() -> void: main.simulation.party.bench.pop_back(),
+		"the colony changed":
+		func() -> void: bench_hero(main.simulation, Content.hero_class(&"mage")),
 		"sent": func() -> void: tab.trip_panel.send_buttons[0].pressed.emit(),
 		"Send again": func() -> void: again.pressed.emit(),
 		"a swap waiting":
@@ -139,10 +140,10 @@ func test_r1_the_party_is_back_however_it_closes() -> void:
 
 
 func test_r2_the_knack_is_its_star() -> void:
-	var main: Main = await _four_at_camp(ROOM_SMALL)
+	var main: Main = await _all_at_camp(ROOM_SMALL)
 	var shop: ShopWindow = main.hud.shop
 	var panel: TripPanel = shop.heroes.trip_panel
-	await _press_send(main, 3)
+	await _press_send(main, 2)
 	var labels: Array[Label] = _shown_labels(panel)
 	assert_gt(labels.size(), 0, "setup: the panel's words")
 	for label: Label in labels:
@@ -165,9 +166,9 @@ func test_r2_the_knack_is_its_star() -> void:
 	)
 	main.free()
 	# Its area closed: the first open one, and no star.
-	main = await _four_at_camp(ROOM_SMALL, CRYPT)
+	main = await _all_at_camp(ROOM_SMALL, CRYPT)
 	panel = main.hud.shop.heroes.trip_panel
-	await _press_send(main, 3)
+	await _press_send(main, 2)
 	assert_eq(panel.star_on, -1, "no star on a closed area")
 	assert_eq(panel.area_buttons.size(), Content.area_ids().size() - 1, "setup: one closed")
 	for i: int in panel.area_buttons.size():
@@ -180,7 +181,7 @@ func test_r2_the_knack_is_its_star() -> void:
 
 func test_r3_a_chance_says_its_number() -> void:
 	assert_eq(TripTale.chance_text(0.33), "a find: 33%")
-	var main: Main = await _four_at_camp(ROOM_SMALL)
+	var main: Main = await _all_at_camp(ROOM_SMALL)
 	var panel: TripPanel = main.hud.shop.heroes.trip_panel
 	await _press_send(main, 0)
 	var chances: Dictionary[String, float] = {}
@@ -200,13 +201,12 @@ func test_r3_a_chance_says_its_number() -> void:
 
 
 func test_r4_no_loose_times_under_the_fire() -> void:
-	var main: Main = await _four_at_camp(ROOM_SMALL)
+	var main: Main = await _all_at_camp(ROOM_SMALL)
 	var sim: Simulation = main.simulation
 	var scene: CampScene = main.hud.shop.campsite
 	var ticks: int = GamePace.ticks_in(LEFT)
 	give_trip(sim, BENCH[0], ticks)
-	give_trip(sim, BENCH[1], ticks)
-	give_trip(sim, BENCH[2])
+	give_trip(sim, BENCH[1])
 	await _play_still(main)
 	var time := RegEx.create_from_string("\\d+ (h|min|s)\\b|\\d:\\d")
 	assert_not_null(time.search(LEFT_WORDS), "setup: it finds a time")
@@ -214,17 +214,16 @@ func test_r4_no_loose_times_under_the_fire() -> void:
 	assert_gt(labels.size(), 0, "setup: the scene's words")
 	for label: Label in labels:
 		assert_null(time.search(label.text), "no time in the scene: %s" % label.text)
-	for seat: int in 2:
-		assert_not_null(scene.pennants[seat], "setup: a pennant at seat %d" % seat)
-		assert_eq(scene.names[seat].text, "", "seat %d: nothing under it" % seat)
-		assert_true(scene.bars.seats[seat].is_visible_in_tree(), "seat %d: its bar" % seat)
-		assert_eq(
-			_camp_tip(main, scene.figure_boxes[seat])[1],
-			"Gathering in the Claypits. Back in %s." % LEFT_WORDS,
-			"seat %d: its tip" % seat
-		)
-		var card: RosterCard = main.hud.shop.heroes.bench_cards[seat]
-		assert_string_ends_with(card.trip_label.text.replace("\n", " "), "back in " + LEFT_WORDS)
-	_says(scene.names[2], "60 clay", UiColours.GOLD, "a sack's haul")
-	assert_eq(scene.names[3].text, "Witch Doctor", "a figure's name")
+	assert_not_null(scene.pennants[0], "setup: a pennant at the seat of the one out")
+	assert_eq(scene.names[0].text, "", "nothing under it")
+	assert_true(scene.bars.seats[0].is_visible_in_tree(), "its bar")
+	assert_eq(
+		_camp_tip(main, scene.figure_boxes[0])[1],
+		"Gathering in the Claypits. Back in %s." % LEFT_WORDS,
+		"its tip"
+	)
+	var card: RosterCard = main.hud.shop.heroes.bench_cards[0]
+	assert_string_ends_with(card.trip_label.text.replace("\n", " "), "back in " + LEFT_WORDS)
+	_says(scene.names[1], "60 clay", UiColours.GOLD, "a sack's haul")
+	assert_eq(scene.names[2].text, "Witch Doctor", "a figure's name")
 	main.free()

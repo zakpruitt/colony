@@ -11,7 +11,6 @@ const MAGE: int = 3
 ## drone hovers on its own instead (spec 134).
 const EXTRAS: Dictionary[StringName, Array] = {
 	&"rogue": [&"cape"],
-	&"ranger": [&"cape", &"pet"],
 }
 ## The Deepglow colours a figure's black is drawn in (`assets/style/deepglow.txt`).
 const DARK: Array[StringName] = [&"fill", &"mid"]
@@ -149,7 +148,7 @@ func _world_of(classes: Array[StringName]) -> World:
 
 
 func test_r1_the_sheets_are_the_approved_ones() -> void:
-	assert_eq(_classes().size(), 8, "eight classes")
+	assert_eq(_classes().size(), 7, "seven classes")
 	for id: StringName in _classes():
 		var approved: PackedByteArray = FileAccess.get_file_as_bytes("%s/%s.px" % [SPEC_SHEETS, id])
 		var used: PackedByteArray = FileAccess.get_file_as_bytes("%s/%s.px" % [HEROES_DIR, id])

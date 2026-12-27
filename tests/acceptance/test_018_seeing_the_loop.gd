@@ -6,12 +6,11 @@ const FRAME: float = 1.0 / 30.0
 const SEED: int = 1
 const KNIGHT: int = 1
 ## The showcase's pass must end within this many seconds (90 at first; raised for spec 056's class
-## and status moments, which the lead allowed, and by 20 for spec 117's Ranger moment, about 11,
-## with room for the Bard's, and by 25 for spec 119's Tinker moment, the pass then 209 s; by 10
-## for spec 123's glow moment, about 1.5, the pass then 225.6 s,
-## and by 15 for spec 307's four guardians' moves,
-## and by 20 for spec 309's walk well into the room of each of the eight quests).
-const PASS_LIMIT: float = 270.0
+## and status moments, which the lead allowed, by 10 for spec 118's Bard moment, by 25 for spec
+## 119's Tinker moment, by 10 for spec 123's glow moment, by 15 for spec 307's four guardians'
+## moves, and by 20 for spec 309's walk well into the room of each of the eight quests; the pass
+## is 250 s).
+const PASS_LIMIT: float = 260.0
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
 
 # --- R1 ------------------------------------------------------------------------

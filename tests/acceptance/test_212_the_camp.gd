@@ -12,10 +12,9 @@ const MEDICINE: StringName = &"field_medicine"
 const MARCH: StringName = &"quick_march"
 const PURSE: StringName = &"fat_purse"
 const RICH: int = 10_000_000
-## The classes found on the late save, two recruited and two waiting.
-const RECRUITED: Array[StringName] = [&"ranger", &"bard"]
+## The classes found on the late save, two recruited and one waiting.
+const RECRUITED: Array[StringName] = [&"witch_doctor", &"bard"]
 const WAITING: StringName = &"tinker"
-const WAITING_TOO: StringName = &"witch_doctor"
 const LATE_LEVEL: int = 60
 
 # --- Helpers -------------------------------------------------------------------
@@ -42,13 +41,12 @@ func _open_camp(room: Vector2i, page: ShopWindow.Page = ShopWindow.Page.UPGRADES
 	return main
 
 
-## A late party, as on Zak's save: the four at [constant LATE_LEVEL], the Ranger and the Bard
-## recruited and at camp, the Tinker's and the Witch Doctor's artifacts found and their requests
-## not paid: eight heroes.
-func _eight(main: Main) -> void:
+## A late party, as on Zak's save: the four at [constant LATE_LEVEL], the Witch Doctor and the Bard
+## recruited and at camp, the Tinker's artifact found and its request not paid: seven heroes.
+func _seven(main: Main) -> void:
 	var sim: Simulation = main.simulation
 	bring_to_camp(sim, RECRUITED)
-	sim.party.artifacts.append_array([WAITING, WAITING_TOO])
+	sim.party.artifacts.append(WAITING)
 	for hero: Hero in sim.party.roster():
 		hero.level = LATE_LEVEL
 	sim.party.gold = 0
@@ -58,7 +56,7 @@ func _eight(main: Main) -> void:
 	sim.upgrades.set_rank(MARCH, 10)
 	sim.upgrades.set_rank(PURSE, 3)
 	assert_eq(sim.party.heroes.size() + sim.party.bench.size(), 6, "setup: six in the colony")
-	assert_eq(sim.roster.waiting_at_camp().size(), 2, "setup: two wait")
+	assert_eq(sim.roster.waiting_at_camp().size(), 1, "setup: one waits")
 
 
 ## Every rank of [param id]'s next price paid for: the gold and its resource, [param more] over.
@@ -467,7 +465,7 @@ func test_r6_a_recruit_offers_when_paid_for() -> void:
 	assert_eq(
 		_colour(card.title_label), UiColours.colour(ClassTint.of_look(def.look())), "its colour"
 	)
-	assert_eq(card.trade_label.text, "Lockpicker", "its trade")
+	assert_eq(card.trade_label.text, "Trapspotter", "its trade")
 	assert_eq(
 		card.arrival_label.text, "Joins at level %d" % sim.roster.recruit_level(), "arrival level"
 	)
@@ -504,7 +502,7 @@ func test_r6_a_recruit_offers_when_paid_for() -> void:
 func test_r7_nothing_is_cut() -> void:
 	for room: Vector2i in [ROOM_LARGE, ROOM_SMALL]:
 		var main: Main = _main(room)
-		_eight(main)
+		_seven(main)
 		main.ui.windows.open_window(ShopWindow.ID)
 		var shop: ShopWindow = main.hud.shop
 		var window: UiWindow = main.ui.windows.window(ShopWindow.ID)
@@ -528,7 +526,7 @@ func test_r7_nothing_is_cut() -> void:
 			var seen: Rect2 = scroll.get_global_rect()
 			var tab: RosterTab = shop.heroes
 			var cards: Array[RosterCard] = tab.field_cards + tab.bench_cards + tab.recruit_cards
-			assert_eq(cards.size(), 8, "%s: eight heroes" % what)
+			assert_eq(cards.size(), 7, "%s: seven heroes" % what)
 			var cut: bool = false
 			for card: RosterCard in cards:
 				cut = cut or not _inside(card.get_global_rect(), seen)

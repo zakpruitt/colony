@@ -1,12 +1,12 @@
 extends MainFixture
-## Spec 135: each class's idle extras, the small things that tell the eight apart when nothing is
+## Spec 135: each class's idle extras, the small things that tell them apart when nothing is
 ## happening. Headless Godot draws nothing, so these read the pieces the extras start and the
 ## pixels they lay out for their drawing. A lone sprite here processes nothing by itself: each
 ## frame poses it and moves its extras by hand, as the world and the extras' own _process do in
 ## the game.
 
 const HEROES: Array[StringName] = [
-	&"knight", &"mage", &"rogue", &"cleric", &"ranger", &"bard", &"tinker", &"witch_doctor"
+	&"knight", &"mage", &"rogue", &"cleric", &"bard", &"tinker", &"witch_doctor"
 ]
 const KNIGHT: int = 1
 const RECRUIT: int = 5
@@ -32,7 +32,6 @@ const SHOWS: Dictionary[StringName, Dictionary] = {
 	&"rogue": {&"glint": [&"every", 3.1], &"drop": [&"rate", 1.3], &"shard": [&"rate", 4.0]},
 	&"cleric":
 	{&"sun_spark": [&"kept", 4.0], &"mote": [&"rate", 3.0], &"robe_glint": [&"rate", 1.1]},
-	&"ranger": {&"firefly": [&"kept", 3.0], &"leaf": [&"rate", 0.9]},
 	&"bard": {&"note": [&"every", 0.55]},
 	&"tinker": {&"pack_spark": [&"rate", 3.6]},
 	&"witch_doctor": {&"spirit": [&"kept", 3.0], &"smoke": [&"rate", 3.0]},

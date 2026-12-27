@@ -687,6 +687,18 @@ func make_main() -> Main:
 	return MAIN_SCENE.instantiate() as Main
 
 
+## A [method make_main] in the tree that entered it with [param text] as its save, in this script's
+## own file ([method save_path]). Free it: it saves again as it goes.
+func main_on_save(text: String) -> Main:
+	var file: FileAccess = FileAccess.open(save_path(), FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	var main: Main = make_main()
+	main.save_store = SaveStore.new(save_path())
+	add_child(main)
+	return main
+
+
 ## A view of [param labyrinth] in the tree as the world makes it (each stage its own place, in
 ## the look of [param area]), with [param stage] built.
 func zoned_view(labyrinth: Labyrinth, stage: int, area: StringName = &"") -> LabyrinthView:

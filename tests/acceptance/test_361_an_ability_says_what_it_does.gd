@@ -2,13 +2,12 @@ extends HeroWindowFixture
 ## Acceptance tests for specs/361-an-ability-says-what-it-does/spec.md, one per requirement it can
 ## test (R3, the wiki's numbers, is read against the data).
 
-## What each of the seven augments says, by its node.
+## What each of the six augments says, by its node.
 const SAID: Dictionary[StringName, String] = {
 	&"star_lance.piercing_light": "The light bursts on the target and those beside it.",
 	&"judgment.wider_light": "The light strikes the target again and those beside it.",
 	&"orbit_darts.scatter": "The darts hit the target again and those beside it.",
 	&"earworm.singalong": "The target and those near it hear the tune and are hurt.",
-	&"longshot.pierce": "The arrow bursts through, hurting the target again and those beside it.",
 	&"crescendo.resonance": "The last wave also hurts the target and those near it.",
 	&"pinprick.shared_pain": "The hard pin hurts the target again and enemies near it.",
 }
@@ -114,7 +113,7 @@ func _marked_by(ability: AbilityDef) -> float:
 # --- R1 ------------------------------------------------------------------------
 
 
-func test_r1_seven_augments_name_the_target() -> void:
+func test_r1_six_augments_name_the_target() -> void:
 	for node: StringName in SAID:
 		assert_eq(AbilityTree.augment_of(node).description, SAID[node], String(node))
 

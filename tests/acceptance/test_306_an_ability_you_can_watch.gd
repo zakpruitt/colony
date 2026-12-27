@@ -2,10 +2,6 @@ extends HeroWindowFixture
 ## Spec 306, an ability you can watch: the hero in the hero window's picture is a living figure,
 ## and pointing at one of the four abilities has it do that ability's move, again and again.
 
-const EIGHT: Array[Array] = [
-	[&"knight", &"rogue", &"mage", &"cleric"],
-	[&"ranger", &"tinker", &"witch_doctor", &"bard"],
-]
 ## The spec's own numbers: the wait before a move, the rest between two, the most a leaving takes.
 const WAIT_SECONDS: float = 0.15
 const REST_SECONDS: float = 0.6
@@ -63,9 +59,7 @@ func _frames_until(main: Main, sprite: CharacterSprite, move: StringName) -> int
 
 func test_r1_the_figure_moves() -> void:
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
-		for ids: Array in EIGHT:
-			var party: Array[StringName] = []
-			party.assign(ids)
+		for party: Array[StringName] in class_parties():
 			var main: Main = _party_of(party, room)
 			_wear_one_of_each(main)
 			for hero: Hero in main.simulation.party.heroes:
@@ -151,11 +145,9 @@ func _check_sways(main: Main, shown: HeroWindow, what: String) -> void:
 ## must be: one scale up, a move would leave it.
 func test_r1_no_move_leaves_the_picture() -> void:
 	var hat: StringName = _tallest_hat()
-	var played: int = 0
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
-		for ids: Array in EIGHT:
-			var party: Array[StringName] = []
-			party.assign(ids)
+		var played: Dictionary[StringName, bool] = {}
+		for party: Array[StringName] in class_parties():
 			var main: Main = _party_of(party, room)
 			for hero: Hero in main.simulation.party.heroes:
 				wear_colourway(main.simulation, hero.class_id, hat)
@@ -164,10 +156,11 @@ func test_r1_no_move_leaves_the_picture() -> void:
 				var shown: HeroWindow = await _on_hero(main, hero)
 				assert_eq(_living_figure(shown).sprite.look.hat, hat, "setup: in the tallest hat")
 				_check_stays_inside(shown, "%s, %s" % [room, hero.class_id])
-				played += hero.def().abilities.size()
+				for ability: StringName in hero.def().abilities:
+					played[ability] = true
 				shown.close()
 			main.free()
-	assert_eq(played, 64, "all 32 abilities in both rooms")
+		assert_eq(played.size(), Content.ability_ids().size(), "%s: every ability" % room)
 
 
 ## The hat that stands highest over the crown it is on.
@@ -244,9 +237,7 @@ func _on_sheet(sprite: CharacterSprite, part: Sprite2D) -> Rect2:
 
 
 func test_r2_pointing_at_an_ability_plays_it() -> void:
-	for ids: Array in EIGHT:
-		var party: Array[StringName] = []
-		party.assign(ids)
+	for party: Array[StringName] in class_parties():
 		var main: Main = _party_of(party, ROOM_LARGE)
 		for hero: Hero in main.simulation.party.heroes:
 			var shown: HeroWindow = await _on_hero(main, hero)

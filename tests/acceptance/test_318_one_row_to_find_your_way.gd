@@ -8,7 +8,7 @@ const BEACON: StringName = CampStrip.BEACON
 const TREE: StringName = &"elder_tree"
 ## A workshop only this test's content has.
 const LOOM: StringName = &"loom"
-const RANGER: StringName = &"ranger"
+const TINKER: StringName = &"tinker"
 const CLAYPITS: StringName = &"claypits"
 const TRIP: StringName = &"short_trip"
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
@@ -31,18 +31,18 @@ func after_each() -> void:
 	super()
 
 
-## Both workshops built, every great work seen, a Ranger at Camp and the board open.
+## Both workshops built, every great work seen, a Tinker at Camp and the board open.
 func _late_camp(room: Vector2i) -> Main:
 	var main: Main = _both_built(0, 0, room)
-	_bench_classes(main.simulation, [RANGER] as Array[StringName])
+	_bench_classes(main.simulation, [TINKER] as Array[StringName])
 	open_board(main.simulation)
 	return main
 
 
-## The same with the Ranger back, its haul for the round's button to collect.
+## The same with the Tinker back, its haul for the round's button to collect.
 func _late_camp_with_a_haul(room: Vector2i) -> Main:
 	var main: Main = _late_camp(room)
-	give_trip(main.simulation, RANGER)
+	give_trip(main.simulation, TINKER)
 	return main
 
 
@@ -141,14 +141,14 @@ func test_r2_the_button_comes_with_what_it_could_collect() -> void:
 		var button: UiButton = shop.tabs.round_button.button
 		assert_false(button.is_visible_in_tree(), "a new camp has none")
 		if brings == "a hero":
-			_bench_classes(main.simulation, [RANGER] as Array[StringName])
+			_bench_classes(main.simulation, [TINKER] as Array[StringName])
 			main.simulation.expedition.travel.open[CLAYPITS] = true
 		else:
 			open_board(main.simulation)
 		await _play_still(main)
 		assert_false(button.is_visible_in_tree(), "%s: nothing to collect yet" % brings)
 		if brings == "a hero":
-			give_trip(main.simulation, RANGER)
+			give_trip(main.simulation, TINKER)
 		else:
 			var id: StringName = Content.request_ids()[0]
 			main.simulation.requests.restore(0, id, CLAYPITS, Content.request(id).count, 0)
@@ -343,8 +343,8 @@ func test_r5_one_count_of_what_waits() -> void:
 	sim = main.simulation
 	sim.expedition.travel.open[Content.workshop(KILN).opened_by] = true
 	sim.party.gold = Content.workshop(KILN).level_gold[0]
-	_bench_classes(sim, [RANGER] as Array[StringName])
-	give_trip(sim, RANGER)
+	_bench_classes(sim, [TINKER] as Array[StringName])
+	give_trip(sim, TINKER)
 	_count_again(main)
 	var sum: int = 0
 	for page: ShopWindow.Page in ShopWindow.Page.values():
@@ -424,11 +424,11 @@ func _states(sim: Simulation) -> Array[Callable]:
 						sim.works.great.restore(id, stage)
 						sim.works.restore_material(def.material, held)
 				)
-	var ranger: int = hero_of(sim.party, RANGER).id
+	var tinker: int = hero_of(sim.party, TINKER).id
 	for id: StringName in Content.trip_ids():
 		for left: int in [SOON, Content.trip(id).ticks()]:
-			states.append(sim.gathering.restore.bind(ranger, CLAYPITS, id, left, 60, false))
-	states.append(sim.gathering.restore.bind(ranger, CLAYPITS, TRIP, 0, 60, true))
+			states.append(sim.gathering.restore.bind(tinker, CLAYPITS, id, left, 60, false))
+	states.append(sim.gathering.restore.bind(tinker, CLAYPITS, TRIP, 0, 60, true))
 	states.append(sim.party.bench.clear)
 	for id: StringName in Content.request_ids():
 		var count: int = Content.request(id).count

@@ -4,7 +4,7 @@ extends RefCounted
 ## is worked out, for the Heroes tab's cards and trip panel, the camp's bubbles and tips, the
 ## journal and the away report.
 ##
-## A tale names its hero ([constant TaleDef.HERO]) as [code]the Ranger[/code], with a capital
+## A tale names its hero ([constant TaleDef.HERO]) as [code]the Tinker[/code], with a capital
 ## where a sentence starts. A find is named lower-cased ([code]a lost purse[/code]). What a trip
 ## gives is its haul, a windfall's extra counted in, then any gold or material its find adds.
 
@@ -16,7 +16,7 @@ const CHANCE_LINE: String = "a find: %d%%"
 const SENTENCE_ENDS: String = ".!?"
 
 
-## Who a tale names: [code]the Ranger[/code].
+## Who a tale names: [code]the Tinker[/code].
 static func who(def: HeroClassDef) -> String:
 	return "the %s" % def.display_name if def != null else "a hero"
 
@@ -109,15 +109,15 @@ static func chance_text(chance: float) -> String:
 	return CHANCE_LINE % roundi(chance * 100.0)
 
 
-## What the starred button's tip says of [param def]'s knack: [code]The Ranger has a knack for Mossy
-## Hollow: a quarter more.[/code]; "" for a class with none.
+## What the starred button's tip says of [param def]'s knack: [code]The Tinker has a knack for Ember
+## Deep: a quarter more.[/code]; "" for a class with none.
 static func knack_text(def: HeroClassDef) -> String:
 	if def == null or def.knack == &"":
 		return ""
 	return KNACK_LINE % [def.display_name, ResourceIcon.in_sentence(def.knack)]
 
 
-## The away report's line for a find: [code]The Ranger found a lost purse in Mossy
+## The away report's line for a find: [code]The Tinker found a lost purse in Mossy
 ## Hollow.[/code]
 static func found_text(def: HeroClassDef, find_id: StringName, area_id: StringName) -> String:
 	return (

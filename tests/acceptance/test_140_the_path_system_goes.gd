@@ -43,7 +43,7 @@ func test_r3_an_older_save_is_refused() -> void:
 		played.step()
 	var good: Dictionary = _through_json(played.to_save())
 	assert_not_null(Simulation.from_save(good), "the version 13 save loads")
-	var loaded: Main = _main_on(good)
+	var loaded: Main = main_on_save(JSON.stringify(good))
 	assert_eq(loaded.simulation.party.gold, SAVED_GOLD, "a Main loads the version 13 save")
 	assert_eq(loaded.simulation.tick, SAVED_TICKS, "at its time")
 	loaded.free()
@@ -70,7 +70,7 @@ func _check_refused(data: Dictionary, what: String, named: Array) -> void:
 	assert_true(naming, "%s: a problem names it: %s" % [what, Simulation.save_problems(data)])
 	var path: String = save_path()
 	var text: String = JSON.stringify(data)
-	var main: Main = _main_on(data)
+	var main: Main = main_on_save(text)
 	assert_eq(main.simulation.tick, 0, "%s: a new game starts" % what)
 	assert_eq(main.simulation.party.gold, 0, "%s: with no gold" % what)
 	var seed_value: int = main.simulation.to_save()["seed"]
@@ -80,15 +80,3 @@ func _check_refused(data: Dictionary, what: String, named: Array) -> void:
 	assert_eq(kept, text, "%s: the file is kept, though the new game saves" % what)
 	main.free()
 	_delete_saved_files()
-
-
-## A [Main] in the tree whose save file holds [param data].
-func _main_on(data: Dictionary) -> Main:
-	var path: String = save_path()
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	file.store_string(JSON.stringify(data))
-	file.close()
-	var main: Main = make_main()
-	main.save_store = SaveStore.new(path)
-	add_child(main)
-	return main

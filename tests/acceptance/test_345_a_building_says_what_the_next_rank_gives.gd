@@ -7,7 +7,7 @@ const DRILL: StringName = &"drill_yard"
 const FORAGERS: StringName = &"foragers"
 const PROVISIONS: StringName = &"provisions"
 const RICH: int = 100_000_000
-const BENCH: Array[StringName] = [&"knight", &"cleric", &"ranger", &"mage"]
+const BENCH: Array[StringName] = [&"knight", &"cleric", &"tinker", &"mage"]
 
 
 ## The Buildings tab with every guardian beaten and enough of each resource for any rank.

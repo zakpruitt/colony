@@ -29,7 +29,6 @@ const ORDER: PackedStringArray = [
 	"cleric_drawer.gd._on_sim_event",
 	"knight_drawer.gd._on_sim_event",
 	"mage_drawer.gd._on_sim_event",
-	"ranger_drawer.gd._on_sim_event",
 	"rogue_drawer.gd._on_sim_event",
 	"tinker_drawer.gd._on_sim_event",
 	"witch_doctor_drawer.gd._on_sim_event",

@@ -122,7 +122,9 @@ class ThePages(unittest.TestCase):
     def test_each_class_strikes_and_plays_each_ability(self) -> None:
         shown = media_of(PAGES["heroes.html"])
         classes = wiki_media.hero_classes()
-        self.assertEqual(len(classes), 8)
+        self.assertEqual(len(classes), 7)
+        parts = re.findall(r'<span id="(\w+)"></span>\n<h3>', PAGES["heroes.html"])
+        self.assertEqual(sorted(parts), sorted(classes), "a part of the page for each, and no other")
         for hero, abilities in classes.items():
             self.assertEqual(len(abilities), 4, hero)
             for name in ("strike", *abilities):
