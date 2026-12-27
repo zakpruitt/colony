@@ -31,13 +31,13 @@ The labyrinth is endless downward. It is made of **levels**, one per depth, stac
 
 ## The party
 
-One to four heroes, each with a class. The first four:
+Always four heroes, one for each role. A new game starts with the first hero of each:
 
 | Class | Role | Fights by |
 |---|---|---|
 | Knight | Tank | Standing in front, high health and armour, modest damage |
-| Rogue | Melee damage | Fast, hard hits, fragile |
-| Mage | Ranged damage | Slow, heavy bolts from the back |
+| Rogue | Damage | Fast, hard hits, fragile |
+| Bard | Support | Songs that make the whole party faster and stronger; weak attack |
 | Cleric | Healer | Healing whoever is most hurt; weak attack otherwise |
 
 ## A fight
