@@ -53,28 +53,28 @@ func clear() -> void:
 ## every node at the level that pays for the last.
 func _begin_class(moments: ShowcaseMoments, current: StringName) -> void:
 	var main: Main = moments.main
-	moments.settle_now()
-	moments._cut_to_area(AreaTravel.first_area())
+	moments.cuts.settle_now()
+	moments.cuts.cut_to_area(AreaTravel.first_area())
 	var class_id: StringName = Showcase.CLASS_MOMENTS.get(current, &"")
 	stand_up(main, class_id if not Party.STARTING_CLASSES.has(class_id) else &"")
 	for hero: Hero in main.simulation.party.heroes:
-		moments._set_level(hero, CLASS_LEVEL)
+		moments.cuts.set_level(hero, CLASS_LEVEL)
 		hero.set_talents([])
 		if class_id == hero.class_id:
-			moments._set_level(hero, AbilityTree.last_paying_level())
+			moments.cuts.set_level(hero, AbilityTree.last_paying_level())
 			hero.set_talents(AbilityTree.nodes(hero.def()))
-	moments.cut_to_depth(CLASS_STAGE, CLASS_STAGE)
-	moments.cut_to_fight()
+	moments.cuts.cut_to_depth(CLASS_STAGE, CLASS_STAGE)
+	moments.cuts.cut_to_fight()
 
 
 ## The trees' moment: the Ranger stands in at TREES_LEVEL holding nothing, its window open on its
 ## Talents tab, out of a fight.
 func _begin_trees(moments: ShowcaseMoments, _current: StringName) -> void:
 	var main: Main = moments.main
-	moments.settle_now()
+	moments.cuts.settle_now()
 	stand_up(main, TREES_CLASS)
 	var hero: Hero = main.simulation.party.hero(STAND_IN)
-	moments._set_level(hero, TREES_LEVEL)
+	moments.cuts.set_level(hero, TREES_LEVEL)
 	hero.set_talents([])
 	_tree_step = 0
 	main.hud.hero_windows.close_all()
@@ -160,8 +160,8 @@ func _watch_abilities(moments: ShowcaseMoments, current: StringName, event: SimE
 		var battle: Battle = expedition.battle
 		var few: bool = battle != null and battle.monsters.size() < TREES_MONSTERS
 		if not seen and (few or expedition.state != Expedition.State.FIGHTING):
-			moments.settle_now()
-			moments.cut_to_fight()
+			moments.cuts.settle_now()
+			moments.cuts.cut_to_fight()
 		return
 	var used: bool = event.kind == SimEvent.Kind.ABILITY_USED and event.source_id == STAND_IN
 	if used and main.world.may_animate(event):

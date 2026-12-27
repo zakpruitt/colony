@@ -58,49 +58,6 @@ const MAX_GLOW_LIGHTS: int = 2
 ## What a cache room's rolls are salted with, by its side path's place: past any chamber's index.
 const CACHE_SALT: int = 16
 
-# Motion.
-## Motes alive at most on one level of [constant Labyrinth.LEVEL_HEIGHT] rows, so five built
-## levels keep under 600 motes; a taller stage, built alone, has as many more as it is taller.
-const MAX_MOTES: int = 120
-const DUST_PER_TORCH: int = 4
-## How far from its torch a dust mote drifts, in pixels, and how fast.
-const DUST_RANGE: Vector2 = Vector2(46, 28)
-const DUST_LIFE: Vector2 = Vector2(3.0, 7.0)
-## Pixels a dust mote may stray from its home before it goes, and those a home keeps under a
-## ceiling: more than that.
-const DUST_STRAY: float = 4.0
-const DUST_CLEAR: float = 5.0
-## Seconds between embers from one torch, how long one lives and how fast it rises.
-const EMBER_EVERY: Vector2 = Vector2(0.8, 3.2)
-const CAMPFIRE_EMBER_EVERY: Vector2 = Vector2(0.15, 0.6)
-const EMBER_LIFE: Vector2 = Vector2(0.7, 1.4)
-const EMBER_RISE: Vector2 = Vector2(14.0, 26.0)
-## Embers a torch throws as it catches, and how far aside.
-const CATCH_EMBERS: int = 7
-const CATCH_SPREAD: float = 26.0
-## Seconds between drips from one spot, how long a drop swells before it falls, how fast things
-## fall, and the splash.
-const DRIP_EVERY: Vector2 = Vector2(2.5, 6.0)
-const DRIP_SWELL: float = 0.8
-const GRAVITY: float = 320.0
-const SPLASH_DROPS: int = 3
-const SPLASH_LIFE: float = 0.35
-## Seconds before the first critter and between critters, and how many can be about at once.
-const CRITTER_FIRST: Vector2 = Vector2(0.5, 3.0)
-const CRITTER_EVERY: Vector2 = Vector2(4.0, 10.0)
-const MAX_CRITTERS: int = 2
-const BEETLE_SPEED: float = 9.0
-## How near the party comes, in pixels, before a beetle runs, and how much faster it then goes.
-const BEETLE_WARY: float = 30.0
-const BEETLE_RUNS: float = 5.0
-const MOTH_LIFE: Vector2 = Vector2(6.0, 10.0)
-## The moth's circle round its torch: half its width and height, in pixels, and its speed.
-const MOTH_ORBIT: Vector2 = Vector2(11, 6)
-const MOTH_SPEED: float = 2.8
-## Seconds between glints on buried ore, and on a vault's gold.
-const GLINT_EVERY: Vector2 = Vector2(0.6, 2.0)
-const GLEAM_EVERY: Vector2 = Vector2(0.3, 0.9)
-const GLINT_LIFE: float = 0.45
 ## Rows of the open map's lamplight worked out in one part of a level being placed.
 const MAP_ROWS: int = 8
 ## Tries at standing a decoration made in one part of a level being placed.
@@ -131,8 +88,8 @@ var backdrop: AmbienceBackdrop
 var stirs: AmbienceStirs
 ## Buried things by world tile.
 var details: Dictionary[Vector2i, StringName] = {}
-## Everything small that moves.
-var motes: Array[AmbienceMote] = []
+## Everything small that moves in it.
+var motion := AmbienceMotion.new()
 ## The lights of this level's torches and props.
 var lights: Array[AmbienceLight] = []
 ## How much light reaches each tile of the band (one pixel per tile, red channel): all of it in
@@ -159,7 +116,6 @@ var _band: int
 var _tone: DeepglowTone
 ## The floor line, in world pixels, of the chamber being dressed.
 var _floor_px: float
-var _mote_cap: int = MAX_MOTES
 var _rng := RandomNumberGenerator.new()
 var _glow: Node2D
 var _buried: Node2D
@@ -168,26 +124,6 @@ var _time: float = 0.0
 ## them where its floor is whole (see [AmbienceClearings]).
 var _shaft_columns: Dictionary[int, bool] = {}
 var _incoming_columns: Dictionary[int, bool] = {}
-## Dust homes: per torch, the open rectangle its chamber gives it.
-var _rooms: Array[Rect2] = []
-var _room_floors: PackedFloat32Array = []
-## Things that throw embers (torches and the campfire), and seconds to the next ember of each.
-var _emitters: Array[AmbienceProp] = []
-var _ember_timers: PackedFloat32Array = []
-## Where drips fall from, the floor line each falls to and how often, and seconds to the next
-## drip of each.
-var _drip_from: PackedVector2Array = []
-var _drip_floors: PackedFloat32Array = []
-var _drip_every: PackedFloat32Array = []
-var _drip_timers: PackedFloat32Array = []
-## Floor spans a beetle can cross, as (from x, to x) in world pixels, and each one's floor line.
-var _spans: PackedVector2Array = []
-var _span_floors: PackedFloat32Array = []
-var _ores: Array[Vector2i] = []
-var _gleams: Array[AmbienceProp] = []
-var _critter_timer: float
-var _glint_timer: float
-var _gleam_timer: float
 ## Every torch and every prop, the route's and the cache rooms': what is lit, moved and drawn.
 var _all_torches: Array[AmbienceProp] = []
 var _all_props: Array[AmbienceProp] = []
@@ -197,12 +133,6 @@ var _glowing: Array[AmbienceProp] = []
 var _stepping: Array[AmbienceProp] = []
 ## Whether each torch was lit when this node was last asked to paint.
 var _torch_lit: PackedByteArray = []
-## Per dust home, the rectangle a mote of it may be in, and 1 where that holds no earth: a mote
-## inside it is then in the open without asking.
-var _strays: Array[Rect2] = []
-var _strays_open: PackedByteArray = []
-## The motes drawn over the darkness (embers and glints), in [member motes]' order.
-var _sparks: Array[AmbienceMote] = []
 var _motes_layer: Node2D
 var _sparks_layer: Node2D
 ## Whether the last frame left a mote on each of those layers: one more draw clears the last.
@@ -318,7 +248,7 @@ func _start(view: LabyrinthView, level: LabyrinthLevel) -> void:
 	add_child(backdrop)  # at once: a level dropped half placed frees it
 	_top = _map.top()
 	_rows = _map.rows()
-	_mote_cap = MAX_MOTES * _rows / Labyrinth.LEVEL_HEIGHT
+	motion.begin(_rng, _map, _shapes, _band)
 
 
 ## The first half of a chamber: its room as its props see it, its torches and what its kind holds.
@@ -364,10 +294,6 @@ func _list_placed() -> void:
 			_stepping.append(prop)
 	for torch: AmbienceProp in _all_torches:
 		_torch_lit.append(1 if torch.lit else 0)
-	for home: Rect2 in _rooms:
-		var stray: Rect2 = home.grow(DUST_STRAY)
-		_strays.append(stray)
-		_strays_open.append(1 if _all_open(stray) else 0)
 
 
 func _start_motion() -> void:
@@ -376,15 +302,7 @@ func _start_motion() -> void:
 	for prop: AmbienceProp in _all_props:
 		if prop.light != null:
 			lights.append(prop.light)
-	for emitter: int in _emitters.size():
-		_ember_timers.append(_rng.randf_range(0.0, EMBER_EVERY.y))
-	for room: int in _rooms.size():
-		for i: int in DUST_PER_TORCH:
-			var dust: AmbienceMote = _new_dust(room)
-			dust.age = _rng.randf_range(0.0, dust.life * 0.8)
-	_critter_timer = _rng.randf_range(CRITTER_FIRST.x, CRITTER_FIRST.y)
-	_glint_timer = _rng.randf_range(GLINT_EVERY.x, GLINT_EVERY.y)
-	_gleam_timer = _rng.randf_range(GLEAM_EVERY.x, GLEAM_EVERY.y)
+	motion.start(torches)
 
 
 func _add_layers() -> void:
@@ -428,18 +346,14 @@ func advance(delta: float) -> void:
 			flamed = true
 	for light: AmbienceLight in lights:
 		light.advance(_time)
-	_move_motes(delta)
-	_spawn_embers(delta)
-	_spawn_drips(delta)
-	_spawn_critters(delta)
-	_spawn_glints(delta)
+	motion.step(delta)
 	if flamed:
 		_glow.queue_redraw()
-	var drifting: bool = motes.size() > _sparks.size()
+	var drifting: bool = motion.motes.size() > motion.sparks.size()
 	if drifting or _motes_shown:
 		_motes_shown = drifting
 		_motes_layer.queue_redraw()
-	var sparking: bool = not _sparks.is_empty()
+	var sparking: bool = not motion.sparks.is_empty()
 	if sparking or _sparks_shown:
 		_sparks_shown = sparking
 		_sparks_layer.queue_redraw()
@@ -456,7 +370,7 @@ func relit() -> void:
 			_torch_lit[i] = lit
 			changed = true
 			if lit == 1 and _all_torches[i].light.swell != 1.0:  # catching, not lit at once
-				_throw_embers(_all_torches[i])
+				motion.throw_embers(_all_torches[i])
 	if changed:
 		repaints += 1
 		queue_redraw()
@@ -468,24 +382,17 @@ func stir(at: Vector2) -> void:
 	var lit: int = stirs.candles.size()
 	for prop: AmbienceProp in stirs.pass_by(at):
 		for fleck: AmbienceMote in stirs.flecks(prop, _floor_under(prop), _rng):
-			_add(fleck)
+			motion.add(fleck)
 	if stirs.candles.size() != lit:
 		_glow.queue_redraw()
-	for mote: AmbienceMote in motes:
-		if mote.kind != &"beetle" or mote.scared or mote.position.distance_to(at) > BEETLE_WARY:
-			continue
-		var span: Vector2 = _spans[mote.source]
-		mote.scared = true
-		mote.origin.x = span.y if mote.position.x > at.x else span.x
-		mote.velocity.x = signf(mote.origin.x - mote.position.x) * BEETLE_SPEED * BEETLE_RUNS
-		mote.life = mote.age + absf(mote.origin.x - mote.position.x) / absf(mote.velocity.x) + 1.0
+	motion.scare_from(at)
 
 
 ## A foot comes down at [param at] (world pixels, on a floor), going [param heading] (1 right, -1
 ## left): flecks of the area's ground go up behind it.
 func tread(at: Vector2, heading: int) -> void:
 	for fleck: AmbienceMote in AmbienceAir.trodden(_band, at, heading, _rng):
-		_add(fleck)
+		motion.add(fleck)
 
 
 ## The floor line what [param prop] gives up falls to, in world pixels: its own foot, or the
@@ -540,8 +447,8 @@ func _room(chamber: LabyrinthChamber, kept: Array[Rect2]) -> AmbienceRoom:
 	room.props = props
 	room.first_torch = torches.size()
 	room.first_prop = props.size()
-	room.emitters = _emitters
-	room.gleams = _gleams
+	room.emitters = motion.emitters
+	room.gleams = motion.gleams
 	return room
 
 
@@ -573,13 +480,13 @@ func _place_torches(chamber: LabyrinthChamber, most: int = 0) -> void:
 		)
 		torch.phase = (_roll(1, column) % 1000) / 1000.0
 		torches.append(torch)
-		_emitters.append(torch)
+		motion.emitters.append(torch)
 		var room := Rect2(rect.position * TILE, rect.size * TILE).grow(-3)
 		var home: Rect2 = room.intersection(
-			Rect2(torch.light.position - DUST_RANGE, DUST_RANGE * 2)
+			Rect2(torch.light.position - AmbienceMotion.DUST_RANGE, AmbienceMotion.DUST_RANGE * 2)
 		)
-		_rooms.append(AmbienceAir.home_of(_band, _under_ceiling(chamber, home), _floor_px))
-		_room_floors.append(_floor_px)
+		home = AmbienceAir.home_of(_band, _under_ceiling(chamber, home), _floor_px)
+		motion.add_home(home, _floor_px)
 
 
 ## A lit torch in world tile [param tile] of chamber [param chamber], as an area of look
@@ -630,17 +537,12 @@ func _place_details() -> void:
 	details = AmbienceBuried.place(_map, _band, depth, _seed)
 	for tile: Vector2i in details:
 		if AmbienceBuried.ORES.has(details[tile]):
-			_ores.append(tile)
+			motion.ores.append(tile)
 
 
 ## How much light reaches a world tile of this band: 1 in open space, less in the earth.
 func exposure_at(tile: Vector2i) -> float:
 	return _map.exposure_at(tile)
-
-
-## Where drips fall from, in world pixels.
-func drip_points() -> PackedVector2Array:
-	return _drip_from
 
 
 ## The ceiling line, in world pixels, over [param column] of [param chamber] as it is drawn.
@@ -654,32 +556,12 @@ func _ceiling_px(chamber: LabyrinthChamber, column: int) -> float:
 func _under_ceiling(chamber: LabyrinthChamber, home: Rect2) -> Rect2:
 	var lowest: float = home.position.y
 	for column: int in range(floori(home.position.x / TILE), ceili(home.end.x / TILE)):
-		lowest = maxf(lowest, _ceiling_px(chamber, column) + DUST_CLEAR)
+		lowest = maxf(lowest, _ceiling_px(chamber, column) + AmbienceMotion.DUST_CLEAR)
 	return home.grow_side(SIDE_TOP, home.position.y - lowest)
 
 
-## True if a mote at [param at] has drifted into the earth of a room cut to a shape.
-func _in_earth(at: Vector2) -> bool:
-	return _shapes != null and not _map.is_open(Vector2i((at / TILE).floor()))
-
-
-## True when no point of [param area] (world pixels) can be in the earth: every tile it touches
-## is open, or the rooms are not cut to shapes.
-func _all_open(area: Rect2) -> bool:
-	if _shapes == null:
-		return true
-	var from := Vector2i((area.position / TILE).floor())
-	var to := Vector2i((area.end / TILE).floor())
-	for y: int in range(from.y, to.y + 1):
-		for x: int in range(from.x, to.x + 1):
-			if not _map.is_open(Vector2i(x, y)):
-				return false
-	return true
-
-
-# --------------------------------------------------------------------- motion
-
-
+## Where the drip of [param chamber] falls from: its stalactite's tip, or else a spot of its ceiling
+## clear of the ladders.
 func _place_drips(chamber: LabyrinthChamber) -> void:
 	var rect: Rect2i = chamber.rect
 	var from: Vector2 = Vector2.INF
@@ -698,13 +580,10 @@ func _place_drips(chamber: LabyrinthChamber) -> void:
 				break
 	if from == Vector2.INF:
 		return
-	_drip_from.append(from)
-	_drip_floors.append(_floor_px)
-	var every: float = _rng.randf_range(DRIP_EVERY.x, DRIP_EVERY.y)
-	_drip_every.append(every)
-	_drip_timers.append(_rng.randf_range(0.2, every))
+	motion.add_drip(from, _floor_px)
 
 
+## The stretch of [param chamber]'s floor a beetle can cross, if it is long enough.
 func _place_span(chamber: LabyrinthChamber) -> void:
 	var rect: Rect2i = chamber.rect
 	var from: float = rect.position.x * TILE + 6
@@ -719,202 +598,7 @@ func _place_span(chamber: LabyrinthChamber) -> void:
 			else:
 				from = maxf(from, hole_to)
 	if to - from > TILE * 3:
-		_spans.append(Vector2(from, to))
-		_span_floors.append(_floor_px)
-
-
-func _add(mote: AmbienceMote) -> bool:
-	if motes.size() >= _mote_cap:
-		return false
-	motes.append(mote)
-	if mote.kind == &"ember" or mote.kind == &"glint":
-		_sparks.append(mote)
-	return true
-
-
-func _new_dust(room: int) -> AmbienceMote:
-	var area: Rect2 = _rooms[room]
-	var at := Vector2(
-		_rng.randf_range(area.position.x, area.end.x), _rng.randf_range(area.position.y, area.end.y)
-	)
-	var dust := AmbienceMote.new(&"dust", at, _rng.randf_range(DUST_LIFE.x, DUST_LIFE.y))
-	AmbienceAir.fill(dust, _band, area, _room_floors[room], _rng)
-	dust.phase = _rng.randf_range(0.0, TAU)
-	dust.source = room
-	_add(dust)
-	return dust
-
-
-func _move_motes(delta: float) -> void:
-	var landed: Array[AmbienceMote] = []
-	var gone: Array[AmbienceMote] = []
-	_sparks.clear()
-	for mote: AmbienceMote in motes:
-		var kind: StringName = mote.kind
-		var fell: bool = false
-		var spark: bool = false
-		mote.age += delta
-		# Dust first: most motes are dust.
-		if kind == &"dust":
-			var at: Vector2 = mote.position + mote.velocity * delta
-			at.x += sin(mote.age * 1.7 + mote.phase) * 2.0 * delta
-			mote.position = at
-			var home: int = mote.source
-			if not _strays[home].has_point(at) or (_strays_open[home] == 0 and _in_earth(at)):
-				mote.age = mote.life
-		elif kind == &"ember":
-			spark = true
-			mote.velocity.x += sin(mote.age * 9.0 + mote.phase) * 30.0 * delta
-			mote.position += mote.velocity * delta
-			if _in_earth(mote.position):
-				mote.age = mote.life
-		elif kind == &"glint":
-			spark = true
-		elif kind == &"fleck":
-			mote.velocity.y += mote.weight * delta
-			mote.position += mote.velocity * delta
-			if mote.position.y >= mote.origin.y - 1.0:
-				mote.position.y = mote.origin.y - 1.0
-				mote.velocity = Vector2.ZERO
-		elif kind == &"drip":
-			if mote.age > DRIP_SWELL:
-				mote.velocity.y += GRAVITY * delta
-				mote.position += mote.velocity * delta
-				if mote.position.y >= mote.origin.y - 1:
-					mote.position.y = mote.origin.y - 1
-					landed.append(mote)
-					fell = true
-		elif kind == &"splash":
-			mote.velocity.y += GRAVITY * delta
-			mote.position += mote.velocity * delta
-			mote.position.y = minf(mote.position.y, mote.origin.y - 1)
-		elif kind == &"beetle":
-			mote.position.x = move_toward(
-				mote.position.x, mote.origin.x, absf(mote.velocity.x) * delta
-			)
-			if is_equal_approx(mote.position.x, mote.origin.x):
-				mote.age = mote.life
-		elif kind == &"moth":
-			var angle: float = mote.phase + mote.age * MOTH_SPEED
-			var wander: float = sin(mote.age * 1.3) * 2.0
-			mote.position = (
-				mote.origin
-				+ Vector2(cos(angle) * (MOTH_ORBIT.x + wander), sin(angle) * MOTH_ORBIT.y)
-			)
-		if mote.age >= mote.life or fell:
-			gone.append(mote)
-		elif spark:
-			_sparks.append(mote)
-	for mote: AmbienceMote in gone:
-		motes.erase(mote)
-		if mote.kind == &"dust":
-			_new_dust(mote.source)
-	for drop: AmbienceMote in landed:
-		for i: int in SPLASH_DROPS:
-			var splash := AmbienceMote.new(&"splash", drop.position, SPLASH_LIFE)
-			splash.origin = drop.origin
-			splash.velocity = Vector2(_rng.randf_range(-22.0, 22.0), _rng.randf_range(-45.0, -25.0))
-			_add(splash)
-
-
-func _spawn_embers(delta: float) -> void:
-	for i: int in _emitters.size():
-		_ember_timers[i] -= delta
-		if _ember_timers[i] > 0.0 or not _emitters[i].lit:
-			continue
-		var emitter: AmbienceProp = _emitters[i]
-		var every: Vector2 = CAMPFIRE_EMBER_EVERY if emitter.name == &"campfire" else EMBER_EVERY
-		_ember_timers[i] = _rng.randf_range(every.x, every.y)
-		var top: Vector2 = emitter.light.position + Vector2(_rng.randf_range(-2.0, 2.0), -3)
-		if emitter.name == &"campfire":
-			top = emitter.rect.position + Vector2(12 + _rng.randf_range(-5.0, 5.0), 8)
-		var ember := AmbienceMote.new(&"ember", top, _rng.randf_range(EMBER_LIFE.x, EMBER_LIFE.y))
-		ember.velocity = Vector2(
-			_rng.randf_range(-5.0, 5.0), -_rng.randf_range(EMBER_RISE.x, EMBER_RISE.y)
-		)
-		ember.phase = _rng.randf_range(0.0, TAU)
-		_add(ember)
-
-
-## The burst of embers [param torch] throws as it catches.
-func _throw_embers(torch: AmbienceProp) -> void:
-	for i: int in CATCH_EMBERS:
-		var life: float = _rng.randf_range(EMBER_LIFE.x, EMBER_LIFE.y)
-		var ember := AmbienceMote.new(&"ember", torch.light.position + Vector2(0, -2), life)
-		ember.velocity = Vector2(
-			_rng.randf_range(-CATCH_SPREAD, CATCH_SPREAD),
-			-_rng.randf_range(EMBER_RISE.x, EMBER_RISE.y * 2.0)
-		)
-		ember.phase = _rng.randf_range(0.0, TAU)
-		_add(ember)
-
-
-func _spawn_drips(delta: float) -> void:
-	for i: int in _drip_from.size():
-		_drip_timers[i] -= delta
-		if _drip_timers[i] > 0.0:
-			continue
-		_drip_timers[i] = _drip_every[i]
-		var drip := AmbienceMote.new(&"drip", _drip_from[i], 10.0)
-		drip.origin = Vector2(_drip_from[i].x, _drip_floors[i])
-		_add(drip)
-
-
-func _spawn_critters(delta: float) -> void:
-	_critter_timer -= delta
-	if _critter_timer > 0.0:
-		return
-	_critter_timer = _rng.randf_range(CRITTER_EVERY.x, CRITTER_EVERY.y)
-	var about: int = 0
-	for mote: AmbienceMote in motes:
-		if mote.kind == &"beetle" or mote.kind == &"moth":
-			about += 1
-	if about >= MAX_CRITTERS:
-		return
-	var moth: bool = _rng.randf() < 0.5
-	if moth and not torches.is_empty():
-		var torch: AmbienceProp = torches[_rng.randi_range(0, torches.size() - 1)]
-		var flutter := AmbienceMote.new(
-			&"moth", torch.light.position, _rng.randf_range(MOTH_LIFE.x, MOTH_LIFE.y)
-		)
-		flutter.phase = _rng.randf_range(0.0, TAU)
-		flutter.position = (
-			flutter.origin + Vector2(cos(flutter.phase), sin(flutter.phase)) * MOTH_ORBIT
-		)
-		_add(flutter)
-	elif not _spans.is_empty():
-		var crossed: int = _rng.randi_range(0, _spans.size() - 1)
-		var span: Vector2 = _spans[crossed]
-		var floor_px: float = _span_floors[crossed]
-		var rightward: bool = _rng.randf() < 0.5
-		var start: float = span.x if rightward else span.y
-		var end: float = span.y if rightward else span.x
-		var beetle := AmbienceMote.new(
-			&"beetle", Vector2(start, floor_px - 1), absf(end - start) / BEETLE_SPEED + 1.0
-		)
-		beetle.origin = Vector2(end, floor_px - 1)
-		beetle.source = crossed
-		beetle.velocity = Vector2(signf(end - start) * BEETLE_SPEED, 0)
-		_add(beetle)
-
-
-func _spawn_glints(delta: float) -> void:
-	_glint_timer -= delta
-	if _glint_timer <= 0.0 and not _ores.is_empty():
-		_glint_timer = _rng.randf_range(GLINT_EVERY.x, GLINT_EVERY.y)
-		var tile: Vector2i = _ores[_rng.randi_range(0, _ores.size() - 1)]
-		var at := Vector2(tile * TILE) + Vector2(_rng.randi_range(5, 10), _rng.randi_range(5, 10))
-		_add(AmbienceMote.new(&"glint", at, GLINT_LIFE))
-	_gleam_timer -= delta
-	if _gleam_timer <= 0.0 and not _gleams.is_empty():
-		_gleam_timer = _rng.randf_range(GLEAM_EVERY.x, GLEAM_EVERY.y)
-		var gleam: AmbienceProp = _gleams[_rng.randi_range(0, _gleams.size() - 1)]
-		var area: Rect2 = gleam.rect
-		var spark := Vector2(
-			_rng.randf_range(area.position.x, area.end.x),
-			_rng.randf_range(area.end.y - 12, area.end.y - 3)
-		)
-		_add(AmbienceMote.new(&"glint", spark.round(), GLINT_LIFE))
+		motion.add_span(from, to, _floor_px)
 
 
 # -------------------------------------------------------------------- drawing
@@ -942,7 +626,7 @@ func _draw() -> void:
 
 
 func _draw_motes() -> void:
-	AmbienceMoteDraw.lit(_motes_layer, motes, _time, _tone)
+	AmbienceMoteDraw.lit(_motes_layer, motion.motes, _time, _tone)
 
 
 func _draw_glow() -> void:
@@ -954,7 +638,7 @@ func _draw_glow() -> void:
 
 
 func _draw_sparks() -> void:
-	AmbienceMoteDraw.glow(_sparks_layer, _sparks)
+	AmbienceMoteDraw.glow(_sparks_layer, motion.sparks)
 
 
 static func _draw_prop(canvas: CanvasItem, prop: AmbienceProp, texture: Texture2D) -> void:

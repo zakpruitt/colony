@@ -179,6 +179,14 @@ EXAMPLES: dict[str, Example] = {
         ),
         told="WindowText.set_colour",
     ),
+    "a scroll box": Example(
+        catches=("\tscroll = ScrollContainer.new()",),
+        passes=(
+            '\tscroll = WindowContent.scroll_box("Scroll")',
+            "\tvar scroll := get_parent() as ScrollContainer",
+        ),
+        told="WindowContent.scroll_box",
+    ),
     "a fight dropped": Example(
         catches=("\t_sim.expedition.battle = null", "\trun.battle=null"),
         passes=("\tend_fight(_sim)", "\tvar battle_seen: Battle = null", "\tbattle_seen = null"),

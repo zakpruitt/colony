@@ -1,6 +1,6 @@
 class_name RoundPlayer
 extends RefCounted
-## The camp's second round as the --works player ([WorksPlayer] in run_sim.gd) plays it at each
+## The camp's second round as the --works player ([WorksPlayer]) plays it at each
 ## look, and what it counted.
 ##
 ## At a look it builds the apothecary's next level when the gold left after the kiln's next (if
@@ -167,7 +167,7 @@ func hear(sim: Simulation, events: Array[SimEvent], series: SimSeries, salvage: 
 	var before: int = tonics
 	for event: SimEvent in events:
 		trader.hear(event)
-		tree.hear(event, _hours(sim.seconds()))
+		tree.hear(event, SimSeries.hours_of(sim))
 		match event.kind:
 			SimEvent.Kind.TRIP_FIND:
 				var find: FindDef = Content.find(Content.find_ids()[event.target_id])
@@ -181,7 +181,7 @@ func hear(sim: Simulation, events: Array[SimEvent], series: SimSeries, salvage: 
 					tonics += event.amount
 			SimEvent.Kind.WORKSHOP_BUILT:
 				if Content.workshop_ids()[event.source_id] == APOTHECARY:
-					apothecary_levels[event.amount - 1] = _hours(sim.seconds())
+					apothecary_levels[event.amount - 1] = SimSeries.hours_of(sim)
 			SimEvent.Kind.DRAUGHT_POURED:
 				draughts[String(Content.draught_ids()[event.source_id])] += 1
 			SimEvent.Kind.REQUEST_PAID:
@@ -234,8 +234,3 @@ static func _draught(sim: Simulation) -> StringName:
 
 static func _tonic() -> StringName:
 	return Content.workshop(APOTHECARY).output
-
-
-## [param seconds] of game time as real hours, to two decimals.
-static func _hours(seconds: float) -> float:
-	return roundf(GamePace.real(seconds) / 36.0) / 100.0

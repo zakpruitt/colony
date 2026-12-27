@@ -17,7 +17,7 @@ var _waiting: Dictionary[int, StringName] = {}
 
 ## Has the front two own and wear their first ability's skin, and cuts to a fight.
 func begin(moments: ShowcaseMoments) -> void:
-	moments.settle_now()
+	moments.cuts.settle_now()
 	var sim: Simulation = moments.main.simulation
 	_worn.clear()
 	_waiting.clear()
@@ -32,7 +32,7 @@ func begin(moments: ShowcaseMoments) -> void:
 		sim.wardrobe.wear(hero.class_id, skin)
 		_worn[hero.class_id] = skin
 		_waiting[hero.id] = Content.cosmetic(skin).ability
-	moments.cut_to_fight()
+	moments.cuts.cut_to_fight()
 
 
 ## The ability skin for the first ability of [param class_id], or &"" when it has none.

@@ -3,14 +3,14 @@ extends FramePiece
 ## Where the party is, at the top left, on the sharp layer: one plate of two rows. At its left the
 ## stage in large digits, standing across both rows. Right of it, the first row: the area's name as
 ## a quiet button (a click opens the area map) and the safe stage ([code]Safe 3[/code]); at the
-## row's right end the target between its [code]-[/code] and [code]+[/code] buttons, a hairline,
-## and the Auto switch. The second row says what the party is doing and why
-## ([method Hud.status_text]) from the left, and leaves room at its right for the [Countdown]'s
-## note, which the countdown draws over the plate. The texts are the HUD's; this only draws them,
-## and the HUD connects the buttons. A new safe stage steps [code]Safe N[/code] up in gold
-## ([method step_safe], run on by [method run_step]; [Milestones] calls both). It is as wide as the
-## goals' plate under it when that is wider ([method match_width]), and says when its width changes
-## ([signal widened]), so what stands on it moves in the same frame.
+## row's right end the target between its [code]-[/code] and [code]+[/code] buttons, a hairline, and
+## the Auto switch. The second row says what the party is doing and why
+## ([method PlaceWords.status_text]) from the left, and leaves room at its right for the
+## [Countdown]'s note, which the countdown draws over the plate. The texts are the HUD's; this only
+## draws them, and the HUD connects the buttons. A new safe stage steps [code]Safe N[/code] up in
+## gold ([method step_safe], run on by [method run_step]; [Milestones] calls both). It is as wide as
+## the goals' plate under it when that is wider ([method match_width]), and says when its width
+## changes ([signal widened]), so what stands on it moves in the same frame.
 
 ## The plate's width changed: the countdown on its foot, and the goals under it, follow.
 signal widened

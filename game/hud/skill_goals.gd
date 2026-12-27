@@ -1,37 +1,100 @@
 class_name SkillGoals
 extends RefCounted
-## The goals about the party's skills: the one it goes without though quests keep asking for it
-## ([method missing]), and the one nearest its next rank ([method next_rank]). [Goals] gives it the
-## events and places its goals among the others.
+## The goals about the party's skills: the one nearest to being learned ([method learning]), the one
+## it goes without though quests keep asking for it ([method missing]), and the one nearest its next
+## rank ([method next_rank]). [Goals] gives it the events and places its goals among the others.
 
 ## Quests passed for want of a skill before a goal says so, and how many of them one counts as, by
 ## its [enum QuestDef.Size].
 const PASSES: int = 3
 const COUNTS_AS: Array[int] = [1, 1, 3]
 
-## Moves on whenever a quest is counted: what [Goals] watches.
+## Moves on with every event a goal here is read from: what [Goals] watches.
 var changes: int = 0
 
 var _simulation: Simulation
 ## The quests passed for want of each skill since a hero going down last held it, by size.
 var _passed: Dictionary[StringName, Array] = {}
+## What each skill would open, of the gates the party has passed for want of it since it arrived on
+## its stage: the skill's id to the words ("opens rune seals").
+var _opens: Dictionary[StringName, String] = {}
 
 
 func _init(simulation: Simulation) -> void:
 	_simulation = simulation
 
 
-## Counts [param event] when it is a quest passed, or a hazard sprung, for want of a skill no hero
-## going down holds.
+## Remembers [param event] when it tells of a quest passed, a hazard sprung or a gate left sealed
+## for want of a skill.
 func observe(event: SimEvent) -> void:
-	if event.kind != SimEvent.Kind.QUEST_MISSED:
-		return
-	var ids: Array[StringName] = Content.microskill_ids()
-	if event.amount < 0 or event.amount >= ids.size() or _holder(ids[event.amount]) != null:
-		return
-	var by_size: Array = _passed.get_or_add(ids[event.amount], [0, 0, 0])
-	by_size[event.grade] += 1
-	changes += 1
+	match event.kind:
+		SimEvent.Kind.QUEST_MISSED:
+			_count_missed(event)
+		SimEvent.Kind.GATE_SEALED:
+			var gate: GateDef = SidePathWords.gate_at(event.target_id)
+			if gate != null and not _opens.has(gate.microskill):
+				_opens[gate.microskill] = SidePathWords.opens(gate)
+				changes += 1
+		# Arriving on a stage, the simulation tells of its sealed gates anew.
+		SimEvent.Kind.DEPTH_CHANGED, SimEvent.Kind.AREA_CHANGED, SimEvent.Kind.PARTY_REVIVED:
+			if not _opens.is_empty():
+				_opens.clear()
+				changes += 1
+
+
+## The goal for the microskill nearest to being learned by any hero: the least XP still to earn, the
+## first hero in formation order on a tie; null when every hero has the one it holds. A microskill
+## that would open a gate the party has passed on this stage comes before any other, and its
+## sentence says what it opens: [code]Mage learns Runereader at level 4: opens rune seals[/code];
+## its XP to go is then in its hint, the sentence taking the row's whole width.
+func learning() -> Goals.Goal:
+	var best: Hero = null
+	var best_level: int = 0
+	var best_skill: MicroskillDef = null
+	var best_left: int = 0
+	var best_opens: bool = false
+	for hero: Hero in _simulation.party.heroes:
+		var level: int = hero.def().skill_level()
+		var skill: MicroskillDef = Content.microskill(hero.skill)
+		if level <= hero.level or level > Hero.LEVEL_CAP or skill == null:
+			continue
+		var left: int = Hero.xp_for_level(level) - hero.xp
+		var wanted: bool = _opens.has(skill.id)
+		var nearer: bool = wanted == best_opens and left < best_left
+		if best == null or nearer or (wanted and not best_opens):
+			best = hero
+			best_level = level
+			best_skill = skill
+			best_left = left
+			best_opens = wanted
+	if best == null:
+		return null
+	var who: String = best.def().display_name
+	var needed: int = maxi(Hero.xp_for_level(best_level), 1)
+	var sentence: String = "%s learns %s at level %d" % [who, best_skill.display_name, best_level]
+	var left_text: String = "%s XP to go" % UiFormat.group_thousands(maxi(best_left, 0))
+	var how: String = (
+		"%s: %s, learned with XP from fights."
+		% [best_skill.display_name, UiFormat.lower_first(best_skill.description)]
+	)
+	# What it opens fills the row to its end, where the count would sit under it: the count
+	# goes to the tooltip.
+	if best_opens:
+		sentence = "%s: %s" % [sentence, _opens[best_skill.id]]
+		how = "%s %s." % [how, left_text]
+		left_text = ""
+	var goal := Goals.Goal.new(
+		_learning_key(best),
+		Goals.Kind.MICROSKILL,
+		sentence,
+		clampf(float(best.xp) / float(needed), 0.0, 1.0),
+		left_text,
+		how
+	)
+	goal.target = best_level
+	goal.hero_id = best.id
+	goal.done = "Goal: %s learned %s" % [who, best_skill.display_name]
+	return goal
 
 
 ## The goal for the skill the party goes without that it passed the most for
@@ -107,9 +170,13 @@ func next_rank() -> Goals.Goal:
 	return goal
 
 
-## True when [param goal], one of these, asked for a rank its skill now has.
-func is_reached(goal: Goals.Goal) -> bool:
-	return goal.target > 0 and _simulation.party.skills.rank(goal.skill) >= goal.target
+## True once the skill [param goal] is about is learned, or has reached the rank it asks for.
+func is_gained(goal: Goals.Goal) -> bool:
+	if goal.skill != &"":
+		return goal.target > 0 and _simulation.party.skills.rank(goal.skill) >= goal.target
+	var hero: Hero = _simulation.party.hero(goal.hero_id)
+	# One given another skill before it learned this one never learned it.
+	return hero != null and hero.level >= goal.target and goal.key == _learning_key(hero)
 
 
 ## True when two heroes of [param party] going down have learned the same skill, so one of them
@@ -121,6 +188,22 @@ static func doubled(party: Party) -> bool:
 ## [param skill_id] at [param rank], in words: [code]Lockpicker reached Adept[/code].
 static func reached(skill_id: StringName, rank: int) -> String:
 	return "%s reached %s" % [Content.microskill(skill_id).display_name, RankWords.name_of(rank)]
+
+
+## What makes [param hero]'s goal to learn the same goal: the hero and the skill it holds.
+static func _learning_key(hero: Hero) -> String:
+	return "skill/%d/%s" % [hero.id, hero.skill]
+
+
+## Counts [param event], a quest passed or a hazard sprung for want of a skill, when no hero going
+## down holds it.
+func _count_missed(event: SimEvent) -> void:
+	var ids: Array[StringName] = Content.microskill_ids()
+	if event.amount < 0 or event.amount >= ids.size() or _holder(ids[event.amount]) != null:
+		return
+	var by_size: Array = _passed.get_or_add(ids[event.amount], [0, 0, 0])
+	by_size[event.grade] += 1
+	changes += 1
 
 
 func _count(skill: StringName, size: int) -> int:

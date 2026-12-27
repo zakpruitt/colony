@@ -2,10 +2,8 @@ class_name ShowcaseMoments
 extends RefCounted
 ## How each of the [Showcase]'s moments begins and how it is known to have been seen, as its row
 ## in [constant Showcase.ROWS] names them (&"x" in the row calls [code]_begin_x[/code] or
-## [code]_watch_x[/code] here, or in [ShowcaseClassMoments] where that has it), and the cuts they
-## make: stepping the simulation to a fight, a depth, an area, the way on or a quest at once. A
-## cut that places the party gives it a distance along its stage's course and the way it travels
-## along it, never a world column. The showcase hands it its [Main].
+## [code]_watch_x[/code] here, or in [ShowcaseClassMoments] where that has it). The cuts they make
+## are [ShowcaseCuts]'. The showcase hands it its [Main].
 
 ## The areas of the band fights (one in each area after the first, each its own look), and the
 ## stage each is fought on there.
@@ -26,7 +24,7 @@ const GUARDIAN_DEPTH: int = Expedition.GUARDIAN_EVERY
 const GUARDIAN_LEVEL: int = 10
 ## Seconds the guardian's fight is watched before the guardian is made to fall.
 const GUARDIAN_WATCH: float = 3.2
-## The quest each quest moment walks into, and the depth its search starts from.
+## The quest each quest moment walks into.
 const QUEST_OF: Dictionary[StringName, StringName] = {
 	&"quest_chest": &"locked_chest",
 	&"quest_door": &"stuck_door",
@@ -38,48 +36,31 @@ const QUEST_OF: Dictionary[StringName, StringName] = {
 	&"tripwire_sprung": &"tripwire",
 	&"microskill_learned": &"rune_stone",
 }
-const QUEST_DEPTH: int = 2
-## The level of the heroes in the quest moments (each has then learned its skill), and the
-## deepest depth searched for a quest.
+## The level of the heroes in the quest moments: each has then learned its skill.
 const QUEST_LEVEL: int = 6
-const QUEST_SEARCH: int = 40
 ## Seconds of a quest's work the showcase lets run once the work begins.
 const QUEST_WORK_LEFT: float = 4.0
 ## The moments in which every hero can do every quest; in the others the rogue cannot.
 const QUESTS_DONE: Array[StringName] = [
 	&"quest_chest", &"quest_door", &"quest_stone", &"quest_wire", &"quest_grand", &"two_clerics"
 ]
-## The most visits looked ahead for a grand quest: one in some thousand is a grand chest.
-const GRAND_VISITS: int = 40000
 ## The rogue's id, and the level it learns its microskill at.
 const ROGUE: int = 2
 ## The hero that falls in the camp moment's fight (the mage) and gets up at the camp.
 const FALLS: int = 3
 const FIRST_SKILL_LEVEL: int = 2
-## How many tiles of course before a quest's chamber the party is put, at most: the find comes
-## at once, and the whole walk in is seen.
-const QUEST_APPROACH: float = 0.1
 ## How many tiles of course before the room that lights the party is put.
 const ROOM_APPROACH: float = 2.0
 ## The stage a room is seen to refill on: the first, whose rooms refill soonest.
 const REFILL_STAGE: int = 1
-## The side path moments: the stage their search starts from, the heroes' level (every
-## microskill learned), and how many tiles of course short of where the path leaves the party is
-## put.
-const GATE_DEPTH: int = 2
+## The side path moments: the heroes' level (every microskill learned), and how many tiles of course
+## short of where the path leaves the party is put.
 const GATE_LEVEL: int = 12
 const GATE_APPROACH: float = 2.5
 ## The gate a level-1 rogue learns to open within a fight or two: not the one to show sealed.
 const SOON_OPENED: StringName = &"locked_gate"
-## How many tiles of course outside a guardian's chamber the party is put.
-const GUARDIAN_APPROACH: float = 1.0
 ## The depth the climbs happen from (down to the next and back up).
 const CLIMB_DEPTH: int = 2
-## How many tiles of course short of the way on the cut to a climb stops, so the walk to the
-## doorway shows.
-const WAY_ON_APPROACH: float = 4.0
-## The most ticks stepped at once to cut to the next fight.
-const CUT_TICKS: int = 1200
 ## The area the map moments open and the journey goes to.
 const NEW_AREA: StringName = &"claypits"
 ## The map closes on a journey with this many ticks of it left.
@@ -113,8 +94,12 @@ const COLOURWAYS_WORN: float = 4.0
 const LOOKS_COLOURWAY: StringName = &"knight_verdigris"
 const LOOKS_DUE: Array[float] = [0.4, 1.4, 2.4]
 
-## The game the showcase runs.
-var main: Main
+## The game the showcase runs, and the cuts made in it.
+var main: Main:
+	set(value):
+		main = value
+		cuts.main = value
+var cuts: ShowcaseCuts = ShowcaseCuts.new()
 
 ## The moment being started or watched, and, while it is watched, the seconds it has shown and
 ## those since it was seen (-1 before).
@@ -205,9 +190,9 @@ func _begin_camp_rise(_current: StringName) -> void:
 
 
 func _begin_climb_down(_current: StringName) -> void:
-	settle_now()
-	cut_to_depth(CLIMB_DEPTH, CLIMB_DEPTH + 1)
-	_cut_to_way_on()
+	cuts.settle_now()
+	cuts.cut_to_depth(CLIMB_DEPTH, CLIMB_DEPTH + 1)
+	cuts.cut_to_way_on()
 
 
 func _begin_climb_up(_current: StringName) -> void:
@@ -228,68 +213,68 @@ func _begin_depth_stable(_current: StringName) -> void:
 
 func _begin_band(current: StringName) -> void:
 	main.simulation.expedition.stable_seconds = 600.0
-	settle_now()
+	cuts.settle_now()
 	for hero: Hero in main.simulation.party.heroes:
 		hero.level = BAND_LEVELS[current]
 		hero.health = hero.max_health()
-	_cut_to_area(BAND_AREAS[current])
-	cut_to_depth(BAND_STAGE, BAND_STAGE)
-	cut_to_fight()
+	cuts.cut_to_area(BAND_AREAS[current])
+	cuts.cut_to_depth(BAND_STAGE, BAND_STAGE)
+	cuts.cut_to_fight()
 
 
 func _begin_guardian(_current: StringName) -> void:
-	settle_now()
-	_cut_to_area(AreaTravel.first_area())
+	cuts.settle_now()
+	cuts.cut_to_area(AreaTravel.first_area())
 	for hero: Hero in main.simulation.party.heroes:
-		_set_level(hero, GUARDIAN_LEVEL)
-	cut_to_depth(GUARDIAN_DEPTH, GUARDIAN_DEPTH + 1)
-	_cut_to_guardian()
+		cuts.set_level(hero, GUARDIAN_LEVEL)
+	cuts.cut_to_depth(GUARDIAN_DEPTH, GUARDIAN_DEPTH + 1)
+	cuts.cut_to_guardian()
 
 
 func _begin_quest(current: StringName) -> void:
 	var sim: Simulation = main.simulation
 	_both_at_work = false
 	_called_out.clear()
-	settle_now()
+	cuts.settle_now()
 	_classes.stand_up(main, &"cleric" if current == &"two_clerics" else &"")
 	for hero: Hero in sim.party.heroes:
-		_set_level(hero, QUEST_LEVEL)
+		cuts.set_level(hero, QUEST_LEVEL)
 	var rogue: Hero = sim.party.hero(ROGUE)
 	# No starting class has a natural eye for traps: the rogue is given it to disarm one.
 	rogue.skill = &"trapspotter" if current == &"quest_wire" else rogue.def().natural_skill()
 	if current not in QUESTS_DONE:
 		# Nobody else picks locks: at level 1, neither does the rogue.
-		_set_level(rogue, 1)
+		cuts.set_level(rogue, 1)
 	if current == &"microskill_learned":
 		# One XP short of level 2, and Lockpicker: the rune stone's XP pays for it.
 		rogue.xp = Hero.xp_for_level(FIRST_SKILL_LEVEL) - 1
-	_cut_to_quest(QUEST_OF[current])
+	cuts.cut_to_quest(QUEST_OF[current], current == &"quest_grand")
 
 
 ## The party a few steps short of the widest room of its stage that it has not stood in, so the
 ## most torches catch.
 func _begin_room(_current: StringName) -> void:
-	settle_now()
+	cuts.settle_now()
 	var sim: Simulation = main.simulation
 	sim.set_auto_push(false)
-	cut_to_depth(sim.expedition.depth, sim.expedition.depth)
-	settle_now()
+	cuts.cut_to_depth(sim.expedition.depth, sim.expedition.depth)
+	cuts.settle_now()
 	var rooms: Array[LabyrinthChamber] = sim.labyrinth.level(sim.expedition.depth).chambers
 	var widest: LabyrinthChamber = rooms[1]
 	for room: LabyrinthChamber in rooms.slice(1):
 		if room.rect.size.x > widest.rect.size.x:
 			widest = room
-	stand_before(widest.index, ROOM_APPROACH)
+	cuts.stand_before(widest.index, ROOM_APPROACH)
 
 
 ## The party a few steps short of the first room of a stage near the surface that holds
 ## monsters: it clears the room, and is held a step outside it until the room has refilled.
 func _begin_refill(_current: StringName) -> void:
-	settle_now()
+	cuts.settle_now()
 	var sim: Simulation = main.simulation
 	sim.set_auto_push(false)
-	cut_to_depth(REFILL_STAGE, REFILL_STAGE)
-	settle_now()
+	cuts.cut_to_depth(REFILL_STAGE, REFILL_STAGE)
+	cuts.settle_now()
 	_refill_room = 1
 	while (
 		_refill_room < sim.labyrinth.level(REFILL_STAGE).chambers.size() - 2
@@ -298,16 +283,16 @@ func _begin_refill(_current: StringName) -> void:
 		_refill_room += 1
 	_room_lit = false
 	_held_at = -1.0
-	stand_before(_refill_room, ROOM_APPROACH)
+	cuts.stand_before(_refill_room, ROOM_APPROACH)
 
 
 ## A side path: the party a few steps short of one, able to open its gate (the rogue if nobody
 ## else is), or, for the sealed gate's moment, those who would learn its skill at level 1.
 func _begin_gate(current: StringName) -> void:
-	settle_now()
+	cuts.settle_now()
 	var sim: Simulation = main.simulation
 	var sealed: bool = current == &"gate_sealed"
-	for depth: int in range(GATE_DEPTH, QUEST_SEARCH + 1):
+	for depth: int in range(ShowcaseCuts.SEARCH_FROM, ShowcaseCuts.SEARCH_TO + 1):
 		var paths: Array[SidePath] = sim.labyrinth.level(depth).side_paths
 		for index: int in paths.size():
 			var gate: GateDef = Content.gate(paths[index].gate)
@@ -319,12 +304,12 @@ func _begin_gate(current: StringName) -> void:
 				hero.skill = hero.def().natural_skill()
 				var learns: bool = hero.skill == gate.microskill
 				held = held or learns
-				_set_level(hero, 1 if sealed and learns else GATE_LEVEL)
+				cuts.set_level(hero, 1 if sealed and learns else GATE_LEVEL)
 			if not held and not sealed:
 				sim.set_skill(ROGUE, gate.microskill)
 			sim.set_auto_push(false)
-			cut_to_depth(depth, depth)
-			settle_now()
+			cuts.cut_to_depth(depth, depth)
+			cuts.settle_now()
 			var line: StageCourse = PartyPlaces.course(sim.expedition)
 			sim.expedition.x = clampf(paths[index].at - GATE_APPROACH, line.start, line.end)
 			sim.expedition.facing = 1
@@ -333,9 +318,9 @@ func _begin_gate(current: StringName) -> void:
 
 ## The side path moments are over: the heroes sent back to level 1 are the others' level again.
 func end_gates() -> void:
-	settle_now()
+	cuts.settle_now()
 	for hero: Hero in main.simulation.party.heroes:
-		_set_level(hero, QUEST_LEVEL)
+		cuts.set_level(hero, QUEST_LEVEL)
 
 
 ## True while moment [param current] waits for the party to walk to a side path, to its gate or
@@ -348,14 +333,14 @@ func walks_to_a_gate(current: StringName) -> bool:
 		expedition.state == Expedition.State.FIGHTING
 		or expedition.state == Expedition.State.RESTING
 	):
-		settle_now()
+		cuts.settle_now()
 	return expedition.state == Expedition.State.TRAVELLING
 
 
 ## The shop's window, gold for a few ranks, and the first row bought: Sharp Blades' fifth rank,
 ## so the card bursts and a banner drops in.
 func _begin_shop(_current: StringName) -> void:
-	settle_now()
+	cuts.settle_now()
 	var sim: Simulation = main.simulation
 	sim.party.gold = SHOP_GOLD
 	sim.upgrades.set_rank(SHOP_UPGRADE, SHOP_RANK - 1)
@@ -368,14 +353,14 @@ func _begin_shop(_current: StringName) -> void:
 
 ## The Camp window on its Heroes tab: the four going down, and who waits at camp.
 func _begin_camp_heroes(_current: StringName) -> void:
-	settle_now()
+	cuts.settle_now()
 	main.hud.shop.set_page(ShopWindow.Page.HEROES)
 	main.hud.shop.open()
 
 
 ## The Knight's window on its Looks page, the party holding a colourway's price.
 func _begin_looks(_current: StringName) -> void:
-	settle_now()
+	cuts.settle_now()
 	var sim: Simulation = main.simulation
 	_looks_hero = -1
 	_looks_step = 0
@@ -404,14 +389,14 @@ func end_looks() -> void:
 
 
 func _begin_area_map(_current: StringName) -> void:
-	settle_now()
+	cuts.settle_now()
 	main.simulation.expedition.travel.open[NEW_AREA] = true
 	main.hud.area_map.open()
 	main.hud.area_map.choose(NEW_AREA)
 
 
 func _begin_journey(_current: StringName) -> void:
-	settle_now()
+	cuts.settle_now()
 	_map_on_the_way = false
 	main.simulation.expedition.travel.open[NEW_AREA] = true  # on its own too, after skip_to
 	main.hud.area_map.open()
@@ -420,10 +405,10 @@ func _begin_journey(_current: StringName) -> void:
 
 
 func _begin_four_areas(_current: StringName) -> void:
-	settle_now()
+	cuts.settle_now()
 	main.simulation.set_auto_push(false)
 	for hero: Hero in main.simulation.party.heroes:
-		_set_level(hero, AREA_LEVEL)
+		cuts.set_level(hero, AREA_LEVEL)
 	_area_turn = -1
 	_areas_seen.clear()
 
@@ -431,14 +416,14 @@ func _begin_four_areas(_current: StringName) -> void:
 ## A fight in the dark with the made-up Deepglow figure standing behind the knight.
 func _begin_glow(_current: StringName) -> void:
 	end_glow()
-	settle_now()
-	_cut_to_area(AreaTravel.first_area())
+	cuts.settle_now()
+	cuts.cut_to_area(AreaTravel.first_area())
 	for hero: Hero in main.simulation.party.heroes:
-		_set_level(hero, GLOW_LEVEL)
+		cuts.set_level(hero, GLOW_LEVEL)
 		if hero.class_id == &"mage":  # its spells: its four abilities
 			hero.set_talents(hero.def().abilities.slice(1))
-	cut_to_depth(GLOW_STAGE, GLOW_STAGE)
-	cut_to_fight()
+	cuts.cut_to_depth(GLOW_STAGE, GLOW_STAGE)
+	cuts.cut_to_fight()
 	_figure = CharacterSprite.create(GLOW_FIGURE)
 	main.world.get_node("Characters").add_child(_figure)
 	_place_figure()
@@ -459,27 +444,27 @@ func end_glow() -> void:
 ## A fight of at least two monsters, in which the Knight, holding Cinder Cleave's Backswing and
 ## Scorched Floor from before the fight, uses it: a patch burns the floor and a hit lands later.
 func _begin_later(_current: StringName) -> void:
-	settle_now()
+	cuts.settle_now()
 	var hero: Hero = main.simulation.party.hero(LATER_HERO)
 	if hero != null:
 		var held: Array[StringName] = []
 		for augment: StringName in LATER_AUGMENTS:
 			held.append(AbilityTree.node_of(LATER, augment))
 		hero.set_talents(held)
-	cut_to_fight()
+	cuts.cut_to_fight()
 	_later_battle = null
 
 
 ## A fight in which each of the four wears the first colourway that fits its class and a hat of
 ## its own, holding its class's abilities.
 func _begin_colourways(_current: StringName) -> void:
-	settle_now()
+	cuts.settle_now()
 	var sim: Simulation = main.simulation
 	_dressed.clear()
 	_used.clear()
 	var hats: Array[StringName] = HeroHat.ids()
 	for hero: Hero in sim.party.heroes:
-		_set_level(hero, GLOW_LEVEL)
+		cuts.set_level(hero, GLOW_LEVEL)
 		hero.set_talents(hero.def().abilities.slice(1))
 		for id: StringName in Content.cosmetic_ids():
 			var def: CosmeticDef = Content.cosmetic(id)
@@ -496,7 +481,7 @@ func _begin_colourways(_current: StringName) -> void:
 		sim.wardrobe.buy(hat)
 		sim.wardrobe.wear(hero.class_id, hat)
 		_hats[hero.class_id] = hat
-	cut_to_fight()
+	cuts.cut_to_fight()
 
 
 ## Takes the colourways and hats off, if still worn, and the abilities back.
@@ -521,7 +506,7 @@ func end_later_effects() -> void:
 
 ## The report after time away, as a window over the game.
 func _begin_away_report(_current: StringName) -> void:
-	settle_now()
+	cuts.settle_now()
 	main.away_window = main.ui.show_away(_away_report(), main.simulation.party, main.looks)
 
 
@@ -783,8 +768,8 @@ func _give_later() -> void:
 	if battle == null or battle == _later_battle:
 		return
 	if battle.monsters.size() < LATER_MONSTERS:
-		settle_now()
-		cut_to_fight()
+		cuts.settle_now()
+		cuts.cut_to_fight()
 		return
 	var fighter: Combatant = battle.combatant(LATER_HERO)
 	if fighter == null or not fighter.is_alive():
@@ -793,8 +778,8 @@ func _give_later() -> void:
 	for ability: AbilityDef in fighter.abilities:
 		held = ability if ability.id == LATER else held
 	if held == null or held.effects.size() <= _scorch_index():
-		settle_now()
-		cut_to_fight()
+		cuts.settle_now()
+		cuts.cut_to_fight()
 		return
 	_later_battle = battle
 	for monster: Combatant in battle.monsters:
@@ -811,128 +796,6 @@ func _watch_away_report(event: SimEvent) -> void:
 # --- Cuts ----------------------------------------------------------------------
 
 
-## Ends any fight and rest at once, stepping the simulation (the world snaps to the result).
-func settle_now() -> void:
-	var sim: Simulation = main.simulation
-	for i: int in CUT_TICKS:
-		var expedition: Expedition = sim.expedition
-		if expedition.state == Expedition.State.FIGHTING and expedition.battle != null:
-			for monster: Combatant in expedition.battle.monsters:
-				if monster.is_alive():
-					monster.health = 1
-		elif expedition.state == Expedition.State.RESTING:
-			for hero: Hero in sim.party.heroes:
-				hero.health = hero.max_health()
-		else:
-			return
-		sim.step()
-
-
-## Stands the party at the arrival point of [param depth], heading for [param target].
-func cut_to_depth(depth: int, target: int) -> void:
-	var sim: Simulation = main.simulation
-	var expedition: Expedition = sim.expedition
-	var deepest: int = maxi(expedition.deepest_depth, depth)
-	Arrival.from_save(expedition, sim.tick, depth, deepest, target, false)
-	for hero: Hero in sim.party.heroes:
-		hero.health = hero.max_health()
-	# More ticks at once than the world animates: it puts everything in place.
-	for i: int in World.STALL_TICKS + 1:
-		sim.step()
-
-
-## Steps the simulation until the party is in a fight.
-func cut_to_fight() -> void:
-	var sim: Simulation = main.simulation
-	for i: int in CUT_TICKS:
-		if sim.expedition.state == Expedition.State.FIGHTING:
-			return
-		sim.step()
-
-
-## Steps the simulation (ending any fight on the way at once) until the party is a few tiles of
-## course short of the way on from its stage, or leaving by it.
-func _cut_to_way_on() -> void:
-	var sim: Simulation = main.simulation
-	for i: int in CUT_TICKS:
-		var expedition: Expedition = sim.expedition
-		if expedition.state == Expedition.State.CLIMBING:
-			return
-		if expedition.state == Expedition.State.TRAVELLING and expedition.side_path < 0:
-			var way_on: float = PartyPlaces.course(expedition).exit
-			if absf(expedition.x - way_on) <= WAY_ON_APPROACH:
-				return
-		settle_now()
-		sim.step()
-
-
-## Puts the party a step outside the chamber of the guardian holding its stage's way on, walking
-## in.
-func _cut_to_guardian() -> void:
-	var line: StageCourse = PartyPlaces.course(main.simulation.expedition)
-	stand_before(ChamberRules.way_on_room(line), GUARDIAN_APPROACH)
-
-
-## Cuts to the first depth from QUEST_DEPTH holding [param quest] in a chamber (one walked into
-## along its floor if there is one), and puts the party a few tiles of course before that
-## chamber, walking in.
-func _cut_to_quest(quest: StringName) -> void:
-	var sim: Simulation = main.simulation
-	# A room walked into along its floor first: the party stops in it, in sight of the work.
-	for along_floor: bool in [true, false]:
-		for depth: int in range(QUEST_DEPTH, QUEST_SEARCH + 1):
-			var level: LabyrinthLevel = sim.labyrinth.level(depth)
-			var found: LabyrinthChamber = null
-			for room: LabyrinthChamber in level.chambers:
-				var line: StageCourse = level.course
-				var by_ladder: bool = line.on_ladder(line.stretch_of(room.index).x - 1.0)
-				if (
-					sim.expedition.chambers.quest_in(depth, room.index) == quest
-					and not (along_floor and by_ladder)
-				):
-					found = room
-					break
-			if found == null:
-				continue
-			sim.set_auto_push(false)
-			cut_to_depth(depth, depth)
-			settle_now()
-			if sim.expedition.chambers.quest_in(depth, found.index) != quest:
-				continue
-			if _moment == &"quest_grand":
-				_bring_grand(depth, found.index, quest)
-			stand_before(found.index, QUEST_APPROACH)
-			return
-
-
-## Puts that chamber on its next visit whose quest is [param quest] and grand.
-func _bring_grand(depth: int, index: int, quest: StringName) -> void:
-	var held: Chambers = main.simulation.expedition.chambers
-	var room: ChamberState = held.kept(depth, index)
-	held._records[Vector2i(depth, index)] = room
-	room.cleared_tick = -1
-	room.missed = false
-	for visit: int in range(room.visit, room.visit + GRAND_VISITS):
-		room.visit = visit
-		if held.quest_size(depth, index) == QuestDef.Size.GRAND:
-			if held.quest_in(depth, index) == quest:
-				return
-
-
-## Stands the party [param back] tiles of course before chamber [param index] of its stage,
-## nearer if that would be inside another chamber, travelling on along the course: it walks in
-## from the side the course comes from, off a tunnel or a ladder.
-func stand_before(index: int, back: float) -> void:
-	var expedition: Expedition = main.simulation.expedition
-	var line: StageCourse = PartyPlaces.course(expedition)
-	var first: float = line.stretch_of(index).x
-	var gap: float = back
-	while gap > 0.1 and line.chamber_at(first - gap) not in [-1, index]:
-		gap -= 0.5
-	expedition.x = maxf(first - maxf(gap, 0.1), line.start)
-	expedition.facing = 1
-
-
 ## The four areas' moment: each area in turn for AREA_SECONDS, cut to its first stage; seen once
 ## the party has stood in all four.
 func _show_areas() -> void:
@@ -944,27 +807,11 @@ func _show_areas() -> void:
 		return
 	if turn != _area_turn:
 		_area_turn = turn
-		_cut_to_area(ids[turn])
-		cut_to_depth(1, 1)
+		cuts.cut_to_area(ids[turn])
+		cuts.cut_to_depth(1, 1)
 	var expedition: Expedition = main.simulation.expedition
 	if expedition.state != Expedition.State.JOURNEYING:
 		_areas_seen[expedition.place] = true
-
-
-## Sends the party to area [param id] and steps the simulation (ending fights and rests on the way)
-## until it has arrived; the world shows the arrival as it would after a long frame.
-func _cut_to_area(id: StringName) -> void:
-	var sim: Simulation = main.simulation
-	if sim.expedition.place == id and sim.expedition.state != Expedition.State.JOURNEYING:
-		return
-	sim.expedition.travel.open[id] = true
-	sim.set_destination(id, 1)
-	for i: int in CUT_TICKS:
-		settle_now()
-		sim.step()
-		var there: bool = sim.expedition.place == id
-		if there and sim.expedition.state != Expedition.State.JOURNEYING:
-			return
 
 
 ## An evening's time away to tell of: gold, levels, a guardian, a quest, a microskill.
@@ -985,9 +832,3 @@ func _away_report() -> AwayReport:
 	for hero: Hero in main.simulation.party.heroes:
 		report.levels_gained[hero.id] = 2
 	return report
-
-
-func _set_level(hero: Hero, level: int) -> void:
-	hero.level = level
-	hero.xp = Hero.xp_for_level(level)
-	hero.health = hero.max_health()

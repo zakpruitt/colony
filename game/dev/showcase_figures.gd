@@ -16,7 +16,7 @@ var _fight_from: float = -1.0
 
 ## Has every hero whose class has a skin own and wear it, and cuts to a fight.
 func begin(moments: ShowcaseMoments) -> void:
-	moments.settle_now()
+	moments.cuts.settle_now()
 	var sim: Simulation = moments.main.simulation
 	_worn.clear()
 	_fight_from = -1.0
@@ -29,7 +29,7 @@ func begin(moments: ShowcaseMoments) -> void:
 			sim.wardrobe.buy(skin)
 		sim.wardrobe.wear(hero.class_id, skin)
 		_worn[hero.class_id] = skin
-	moments.cut_to_fight()
+	moments.cuts.cut_to_fight()
 
 
 ## The first skin that fits [param class_id], or &"" when it has none.

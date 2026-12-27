@@ -148,7 +148,10 @@ func test_r2_says_why() -> void:
 		lines[1],
 		(
 			"Heroes are level %d: about level %d can win"
-			% [_lowest_level(), Goals.guardian_level(Content.area(&"mossy_hollow"), GUARDIAN_DEPTH)]
+			% [
+				_lowest_level(),
+				StageGoals.guardian_level(Content.area(&"mossy_hollow"), GUARDIAN_DEPTH)
+			]
 		),
 		"the lowest level against the goals tracker's rule"
 	)
@@ -160,7 +163,7 @@ func test_r2_says_why() -> void:
 		hero.gain_xp(
 			(
 				Hero.xp_for_level(
-					Goals.guardian_level(Content.area(&"mossy_hollow"), GUARDIAN_DEPTH)
+					StageGoals.guardian_level(Content.area(&"mossy_hollow"), GUARDIAN_DEPTH)
 				)
 				- hero.xp
 			)

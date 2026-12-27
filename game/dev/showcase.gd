@@ -550,8 +550,8 @@ func _walks_to_a_fight() -> bool:
 ## still to be read. A fight with too few monsters is ended and the next one taken.
 func _put_on_statuses(battle: Battle) -> void:
 	if battle.monsters.size() < STATUS_MONSTERS:
-		_moments.settle_now()
-		_moments.cut_to_fight()
+		_moments.cuts.settle_now()
+		_moments.cuts.cut_to_fight()
 		return
 	# Spread out in their order and kept where they stand (each strikes from there, for 1), so
 	# every fighter's marks and label can be read.

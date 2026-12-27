@@ -437,14 +437,10 @@ func _lay_out(tip: UiTip, room: float) -> void:
 	var swelled: float = (UiMoment.POP - 1.0) / 2.0
 	var row_width: float = floorf(room_x / (1.0 + swelled))
 	var swell_room: float = ceilf(row_width * swelled)
-	list = ScrollContainer.new()
-	list.name = "List"
+	list = WindowContent.scroll_box("List")
 	list.position = Vector2(left - swell_room, 0)
 	list.custom_minimum_size = Vector2(_width - left + swell_room, tall)
 	list.size = list.custom_minimum_size
-	list.mouse_filter = Control.MOUSE_FILTER_PASS
-	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	list.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	add_child(list)
 	var listing := Control.new()
 	listing.name = "Rows"

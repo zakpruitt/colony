@@ -546,7 +546,7 @@ func test_r8_status_and_journal() -> void:
 	var wanted: String = "Holding at the %s" % guardian.display_name
 	assert_eq(wanted, "Holding at the Slime King", "the first guardian")
 	_hud.advance(0.0)
-	assert_eq(_hud.status_text(), wanted, "walking toward its chamber under Hold")
+	assert_eq(_hud.words.status_text(), wanted, "walking toward its chamber under Hold")
 	assert_eq(_hud.place_panel.status_label.text, wanted, "shown in the status line")
 	var turned: bool = false
 	var hunting_seen: bool = false
@@ -555,7 +555,7 @@ func test_r8_status_and_journal() -> void:
 		_frame(1, 0.0)
 		if _sim.expedition.state != Expedition.State.TRAVELLING:
 			continue
-		assert_eq(_hud.status_text(), wanted, "holding while travelling, tick %d" % i)
+		assert_eq(_hud.words.status_text(), wanted, "holding while travelling, tick %d" % i)
 		if _sim.expedition.facing != facing:
 			turned = true
 		elif turned:
@@ -568,13 +568,13 @@ func test_r8_status_and_journal() -> void:
 	_sim.set_guardian_order(CHALLENGE)
 	_frame(1, 0.0)
 	assert_eq(_sim.expedition.state, Expedition.State.TRAVELLING, "travelling under Challenge")
-	assert_eq(_hud.status_text(), "Heading on to stage 6", "heading on again")
+	assert_eq(_hud.words.status_text(), "Heading on to stage 6", "heading on again")
 	# With the target here, it only hunts.
 	_sim.set_guardian_order(HOLD)
 	_sim.set_target_depth(GUARDIAN_DEPTH)
 	_frame(1, 0.0)
 	assert_eq(_sim.expedition.state, Expedition.State.TRAVELLING, "travelling with the target here")
-	assert_eq(_hud.status_text(), "Hunting on stage 5", "not holding with the target here")
+	assert_eq(_hud.words.status_text(), "Hunting on stage 5", "not holding with the target here")
 
 	# The journal writes a line for an order change.
 	_sim.set_pace(BOLD)

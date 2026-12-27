@@ -396,13 +396,13 @@ func test_r6_journal_and_status() -> void:
 		return
 	_show(sim)
 	assert_true(_until(_working, 30), "working")
-	assert_eq(_hud.status_text(), "Working: Locked Chest", "the status line")
+	assert_eq(_hud.words.status_text(), "Working: Locked Chest", "the status line")
 	assert_eq(_hud.place_panel.status_label.text, "Working: Locked Chest", "as the panel shows it")
 	var gold: int = sim.party.gold
 	assert_true(_until(_not_working), "done")
 	var reward: int = sim.party.gold - gold
 	assert_has(_sentences(), "Chest opened: %d gold" % reward, "a done line with its gold")
-	assert_ne(_hud.status_text(), "Working: Locked Chest", "not once it is done")
+	assert_ne(_hud.words.status_text(), "Working: Locked Chest", "not once it is done")
 
 	sim = _before_quest(&"rune_stone")
 	_show(sim)

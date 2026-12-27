@@ -23,12 +23,12 @@ func begin(moments: ShowcaseMoments, move: StringName) -> void:
 	_met_at = -1.0
 	_made_ready = false
 	var area: AreaDef = area_of(move)
-	moments.settle_now()
-	moments._cut_to_area(area.id)
+	moments.cuts.settle_now()
+	moments.cuts.cut_to_area(area.id)
 	for hero: Hero in moments.main.simulation.party.heroes:
-		moments._set_level(hero, area.level_at(area.guardian_stage) + LEVELS_OVER)
-	moments.cut_to_depth(area.guardian_stage, area.guardian_stage + 1)
-	moments._cut_to_guardian()
+		moments.cuts.set_level(hero, area.level_at(area.guardian_stage) + LEVELS_OVER)
+	moments.cuts.cut_to_depth(area.guardian_stage, area.guardian_stage + 1)
+	moments.cuts.cut_to_guardian()
 
 
 ## True once the move has landed, told of [param event] (null: the frame's state),

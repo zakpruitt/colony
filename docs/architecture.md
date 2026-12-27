@@ -402,8 +402,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   for. `Put back` is `UiWindows.reset_places`.
 - **The frame of the screen** (spec 061, `game/ui/frame/`): `PlacePanel` and `Countdown` at the top left,
   `Purse` at the top right, `BossBarView` between them in a guardian fight, and a
-  `HeroFrameView` per hero along the bottom. The `Hud` builds them under `Hud.screen_frame`, keeps making
-  their texts (`status_text`, `_stable_parts`, `PlaceText`) and lays them out on a change; `UiRoot.setup`
+  `HeroFrameView` per hero along the bottom. The `Hud` builds them under `Hud.screen_frame`, hands them
+  their texts (the place panel's and the countdown's are `Hud.words`, a `PlaceWords`) and lays them out on a change; `UiRoot.setup`
   moves `screen_frame` onto the layer (`Hud.adopt_frame`, first child of `frame`, so windows draw over it)
   and `UiRoot._apply` sizes it to the room (`Hud.fit_frame`). A window under 960x540 (as a
   headless test's 640x360 is) has the frame laid out at 960x540 and drawn scaled down
@@ -418,7 +418,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   Spec 062 adds the rest of what the HUD shows: `GoalsView` (rows of `GoalRow`) under the
   place panel, drawing what the `Goals` node decides; `StageList` at the right edge under the purse,
   drawing what `DepthLadder` (a plain `RefCounted` of risks, marks and the target) works out (a stage's risk is
-  `StageRisk`'s, which the Map asks too: by the stage's level, or `Goals.guardian_level` until its guardian is
+  `StageRisk`'s, which the Map asks too: by the stage's level, or `StageGoals.guardian_level` until its guardian is
   beaten where that is the harder; during a journey there is no target to show, `shown_target()` 0); the
   `Ticker` above the hero frames, clear of the button bar, showing `Journal.ticker_text()`; the
   `DefeatNoteView`, which `DefeatNote` fills (up to three things to spend on, never an order; it lays it out only
@@ -465,13 +465,13 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   frame, catches them up after a stall and tips them once by walking the list. `HeroFrameView` is
   not one. An idle frame does no work: `Hud` lays the frame out only when the room changes or a
   piece's size or visibility does (`Hud.layouts` counts), words the status line and the road to
-  stable only when what they are made from changes (`Hud.worded`), `Goals` reads the goals again
+  stable only when what they are made from changes (`PlaceWords.worded`), `Goals` reads the goals again
   only then (`Goals.built` counts the goals made) and an open Talents tab words itself and reads
   its nodes' states only then (`HeroAbilitiesTab.worded`). "What they
-  are made from" is never the simulation's tick: `Hud._place_changed` sees a countdown by its whole
+  are made from" is never the simulation's tick: `PlaceWords._has_changed` sees a countdown by its whole
   real seconds and a rest by its whole percentage, as they are shown, so whatever `status_text`,
-  `_stable_parts` or `HudFrame.road_reason` starts to read is seen there too, or the words go stale.
-  The road's fill does move with the tick, and is worked out apart (`Hud._follow_road`), which also
+  `_road_parts` or `HudFrame.road_reason` starts to read is seen there too, or the words go stale.
+  The road's fill does move with the tick, and is worked out apart (`PlaceWords._follow_road`), which also
   says whether a tick or a command came: in a frame without one the words' values are not looked at.
   One owner advances each thing that
   moves: `Hud.advance` refreshes its `CrossingVeil` last, and `UiRoot.advance` runs its `UiMoment`
@@ -1083,9 +1083,9 @@ loads on either with the same progress.
   any guardian order. `WARY_BEGAN` and `WARY_ENDED` carry the guardian's stage. It is not saved, and it is
   a part of the state hash only while it holds, so a run that is never beaten hashes as before. Its
   `left`, outside the hash, is what the guardian had left when that fight ran out of time. The goal for that
-  guardian (`Goals._guardian_goal`) says the time left by the wall clock and the level that would end it. The
+  guardian (`StageGoals.next_guardian`) says the time left by the wall clock and the level that would end it. The
   level a guardian is said to want (that goal's count, the defeat note's reason) is
-  `Goals.guardian_level(area, stage)`: the area's `AreaDef.guardian_level`, measured, plus the stages past its
+  `StageGoals.guardian_level(area, stage)`: the area's `AreaDef.guardian_level`, measured, plus the stages past its
   first guardian.
 - **Commands by their part (spec 189).** A command the player gives goes to the field of `Simulation`
   for its part of the game, each with its own queue, applied in `Simulation.step` and returning its events
@@ -1340,7 +1340,7 @@ loads on either with the same progress.
   `World.catching_up()`, redrawn only when a mote moves a whole pixel. The away report keeps
   `draughts_spent` and `draught_waits`.
 - **The works in the headless run (spec 260).** `dev.py sim --works` plays trips, the kiln and the
-  Beacon through `WorksPlayer`, an inner class of `tools/godot/run_sim.gd` beside `GatherPlayer`:
+  Beacon through `WorksPlayer` (`tools/godot/works_player.gd`, beside `GatherPlayer`; `RunPlayer` plays both):
   a `look(sim)` every two real hours (`--works-look=H`) that only issues the commands a player
   would (`collect`, `send`, `build`, `queue`, `raise`), and a `hear` of each step's events that
   counts what they did and adds `firebrick` and `beacon` to each `--series` row after `SimSeries`
@@ -1493,7 +1493,7 @@ climb between stages keeps `x`, the shaft being one column through both. `Labyri
 are read by `game/` alone: nothing under `sim/expedition/` names them. The world (`game/world/`) reads
 no column from `Expedition.x` and no screen direction from `Expedition.facing` ("The party on a winding
 stage", below), and the showcase, when it cuts the party to a place, writes a course distance and the
-way along the course (`ShowcaseMoments._stand_before`: so far before a room's `stretch_of`, going on).
+way along the course (`ShowcaseCuts.stand_before`: so far before a room's `stretch_of`, going on).
 
 ## Winding stages
 
@@ -1622,8 +1622,10 @@ the quests done by size, the best of them (`best_find`: the larger size, then go
 and each `SKILL_RANKED` (`skill_ranks`). `Goals`
 keeps the gates heard sealed since the party arrived on its stage (cleared on `DEPTH_CHANGED`,
 `AREA_CHANGED` and `PARTY_REVIVED`, as the simulation tells them anew then) and its microskill goal
-prefers a skill that opens one. `SkillGoals` (`game/hud/skill_goals.gd`, asked by `Goals`) makes the
-two goals about the skills as a whole. `missing()` counts `QUEST_MISSED` by skill and grade while no hero
+prefers a skill that opens one. The goals are made by who knows their part, each asked by `Goals`:
+`StageGoals` (`game/hud/stage_goals.gd`) the guardian and the stage, `CampGoal` what the Camp can pay,
+`SkillGoals` (`game/hud/skill_goals.gd`) the skills: the one being learned (`learning()`) and the
+two about the skills as a whole. `missing()` counts `QUEST_MISSED` by skill and grade while no hero
 going down holds the skill (held is `Hero.skill`, learned or not) and forgets the count of one that is held;
 it is null unless two heroes going down have learned the same skill (`doubled()`, which the Hero page's
 `Nobody carries:` line asks too), and opens one of those. `next_rank()` is asked once there is no learning
@@ -1631,7 +1633,7 @@ goal. They stand last of all, the rank first, as they nearly always apply. Both 
 `Kind.MICROSKILL` (the row's picture and the Hero page a click opens), told apart by `Goal.skill`; `Goal.met` is
 the sentence a finished goal shows where its own would no longer be true. A rank reached is worded by
 `SkillGoals.reached` everywhere, and the journal writes it from `SKILL_RANKED` alone, never from the goal.
-The ranks' names, here and in the report and the tally, are `RankWords`'. `Hud.status_text` reads `Expedition.side_path` for the status.
+The ranks' names, here and in the report and the tally, are `RankWords`'. `PlaceWords.status_text` reads `Expedition.side_path` for the status.
 
 ## Pace by depth
 
@@ -2125,7 +2127,7 @@ hidden until the swap:
   has made ahead and places a part of it each `advance` (`AmbienceLevel.begin`, `work`, `finish`:
   eight rows of the lamplight map, the plan, a room's lamps and props, three tries of a room's
   dressing through `AmbienceDresser.begin` and `carry_on`, a cache, the tunnels, one torch's sheen,
-  the lists, the motion: 52 to 100 parts a stage, each under 1 ms once the sheets are loaded). Out of
+  the lists, the motion (`AmbienceMotion`): 52 to 100 parts a stage, each under 1 ms once the sheets are loaded). Out of
   the tree it is not drawn, lit or heard. On `level_built` for that stage the ambience finishes
   and adopts it; for any other stage it builds one at once, as before. The same seed places the
   same decoration either way.
@@ -2192,8 +2194,10 @@ earth above and below, and the ambience's open map, exposure map and buried deta
   a quest prop's place), no torch flame, no other prop and no earth. Decorations are drawing only, give
   no light (but for the area's glowing kinds, under `MAX_GLOW_LIGHTS`) and are rolled from the level's
   seed and the room alone. `AmbienceOpenMap` holds
-  the band's open tiles and how much lamplight reaches each. A level's motes are capped by its height
-  (`MAX_MOTES` for 16 rows).
+  the band's open tiles and how much lamplight reaches each. What moves by itself in a level, the dust,
+  the drips, the critters, the embers and the glints, is its `motion` (`AmbienceMotion`,
+  `game/ambience/ambience_motion.gd`): told as the level is built where each may be, then stepped. The
+  level draws it. Its motes are capped by the level's height (`MAX_MOTES` for 16 rows).
 - **A room is dark until the party has stood in it** (spec 097). `AmbienceRooms`
   (`game/ambience/ambience_rooms.gd`, `Ambience.rooms`) is the view's memory of the rooms lit on the
   stage shown, a route room by its index and a cache room by `CACHE` plus its side path's place;

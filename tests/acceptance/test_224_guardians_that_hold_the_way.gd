@@ -279,14 +279,14 @@ func test_r4b_the_level_a_guardian_wants_is_true() -> void:
 		var area: AreaDef = Content.area(id)
 		assert_eq(area.guardian_level, GUARDIAN_LEVELS[id], "%s names its level" % id)
 		assert_eq(
-			Goals.guardian_level(area, area.guardian_stage),
+			StageGoals.guardian_level(area, area.guardian_stage),
 			GUARDIAN_LEVELS[id],
 			"%s's first guardian wants it" % id
 		)
 	var mossy: AreaDef = Content.area(&"mossy_hollow")
 	var later: int = mossy.guardian_stage + Expedition.GUARDIAN_EVERY
 	assert_eq(
-		Goals.guardian_level(mossy, later),
+		StageGoals.guardian_level(mossy, later),
 		GUARDIAN_LEVELS[&"mossy_hollow"] + Expedition.GUARDIAN_EVERY,
 		"a later guardian adds the stages between"
 	)

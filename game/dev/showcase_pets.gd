@@ -35,7 +35,7 @@ var _moments: ShowcaseMoments
 
 ## Has the colony find every pet and the first go down with the party, which walks to a fight.
 func begin(moments: ShowcaseMoments) -> void:
-	moments.settle_now()
+	moments.cuts.settle_now()
 	var sim: Simulation = moments.main.simulation
 	_moments = moments
 	_turn = 0
@@ -58,8 +58,8 @@ func watch(main: Main, event: SimEvent, moment_time: float) -> bool:
 		return _turn >= ORDER.size()
 	var sim: Simulation = main.simulation
 	if event == null and sim.expedition.battle == null and moment_time - _walk_from > WALK_SECONDS:
-		_moments.settle_now()
-		_moments.cut_to_fight()
+		_moments.cuts.settle_now()
+		_moments.cuts.cut_to_fight()
 	var battle: Battle = sim.expedition.battle
 	if event == null and battle != null and not battle.monsters.is_empty():
 		_steer(battle)

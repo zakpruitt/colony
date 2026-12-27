@@ -343,8 +343,7 @@ func _build() -> void:
 	body.add_child(_empty)
 	for hero: Hero in _simulation.party.heroes:
 		_build_hero(hero)
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll = scroll_box("Scroll")
 	add_child(_scroll)
 	_lists = VBoxContainer.new()
 	_lists.add_theme_constant_override(&"separation", 3)

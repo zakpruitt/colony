@@ -198,12 +198,8 @@ func _init(simulation: Simulation, hero: Hero, place: int, tip: UiTip, wide: flo
 	_skills_seen = hero.microskills().size()
 	_build_header()
 	_build_tabs(tip)
-	scroll = ScrollContainer.new()
-	scroll.name = "Scroll"
+	scroll = WindowContent.scroll_box("Scroll")
 	scroll.position = Vector2(0, PAGE_Y)
-	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	body.add_child(scroll)
 	_holder = Control.new()
 	_holder.name = "Pages"

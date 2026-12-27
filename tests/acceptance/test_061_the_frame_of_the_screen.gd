@@ -43,7 +43,9 @@ func test_r1_the_place_panel() -> void:
 		)
 		assert_eq(panel.safe_label.text, "Safe 3")
 		assert_eq(panel.target_label.text, "3", "the target")
-		assert_eq(panel.status_label.text, hud.status_text(), "what the party is doing and why")
+		assert_eq(
+			panel.status_label.text, hud.words.status_text(), "what the party is doing and why"
+		)
 		for button: UiButton in [
 			panel.area_button, panel.minus_button, panel.plus_button, panel.auto_button
 		]:
@@ -114,7 +116,7 @@ func test_r2_the_countdown() -> void:
 			"Stable in " + UiFormat.clock(GamePace.real(e.seconds_to_stable()))
 		)
 		assert_true(countdown.bar.is_visible_in_tree(), "over its bar")
-		assert_almost_eq(countdown.progress(), hud.stable_progress(), 0.001, "filled as far")
+		assert_almost_eq(countdown.progress(), hud.words.stable_progress(), 0.001, "filled as far")
 		var bar: Rect2 = countdown.bar.get_global_rect()
 		assert_gt(bar.position.y, countdown.note_label.get_global_rect().position.y, "under it")
 		# Stable, staying on the stage.
@@ -132,7 +134,7 @@ func test_r2_the_countdown() -> void:
 		assert_true(countdown.bar.is_visible_in_tree(), "with its bar")
 		assert_eq(
 			"%s, %s" % [countdown.note_label.text, countdown.next_text],
-			hud.stable_text(),
+			hud.words.stable_text(),
 			"exactly the HUD's road to stable"
 		)
 		# Holding.
@@ -592,11 +594,11 @@ func test_r9_true_in_a_crowded_frame() -> void:
 	assert_eq(panel.stage_label.text, str(e.depth), "the stage")
 	assert_eq(panel.safe_label.text, "Safe %d" % e.last_stable_depth, "the safe stage")
 	assert_eq(panel.target_label.text, str(e.target_depth), "the target")
-	assert_eq(panel.status_label.text, hud.status_text(), "the status line")
+	assert_eq(panel.status_label.text, hud.words.status_text(), "the status line")
 	var road: String = hud.countdown.note_label.text
 	if not hud.countdown.next_text.is_empty():
 		road += ", " + hud.countdown.next_text
-	assert_eq(road, hud.stable_text(), "the countdown")
+	assert_eq(road, hud.words.stable_text(), "the countdown")
 	var flying: int = 0
 	for coin: FxCoin in main.effects.coins():
 		flying += coin.share

@@ -97,8 +97,10 @@ func test_r1_status_line() -> void:
 	var e: Expedition = _sim.expedition
 	_hud.advance(0.0)
 	assert_eq(e.state, Expedition.State.TRAVELLING)
-	assert_eq(_hud.status_text(), "Hunting on stage 1", "travelling at the target depth")
-	assert_eq(_hud.place_panel.status_label.text, _hud.status_text(), "the panel shows the line")
+	assert_eq(_hud.words.status_text(), "Hunting on stage 1", "travelling at the target depth")
+	assert_eq(
+		_hud.place_panel.status_label.text, _hud.words.status_text(), "the panel shows the line"
+	)
 
 	raise_party(_sim, STRONG_LEVEL)
 	_sim.set_auto_push(false)
@@ -106,31 +108,37 @@ func test_r1_status_line() -> void:
 	_sim.step()
 	_hud.advance(0.0)
 	assert_eq(e.state, Expedition.State.TRAVELLING)
-	assert_eq(_hud.status_text(), "Heading on to stage 2", "travelling toward a further target")
+	assert_eq(
+		_hud.words.status_text(), "Heading on to stage 2", "travelling toward a further target"
+	)
 
 	assert_true(_step_until(_in_state(Expedition.State.FIGHTING)), "a fight starts")
 	var count: int = _alive_monsters()
 	assert_gt(count, 1, "with several monsters")
-	assert_eq(_hud.status_text(), "Fighting %d monsters" % count, "fighting ordinary monsters")
+	assert_eq(
+		_hud.words.status_text(), "Fighting %d monsters" % count, "fighting ordinary monsters"
+	)
 	var healths: Array[int] = []
 	for monster: Combatant in e.battle.monsters:
 		healths.append(monster.health)
 	for monster: Combatant in e.battle.monsters.slice(1):
 		monster.health = 0
 	_hud.advance(0.0)
-	assert_eq(_hud.status_text(), "Fighting 1 monster", "one monster left")
+	assert_eq(_hud.words.status_text(), "Fighting 1 monster", "one monster left")
 	for i: int in healths.size():
 		e.battle.monsters[i].health = healths[i]  # the fight goes on as it was
 
 	assert_true(_step_until(_in_state(Expedition.State.CLIMBING)), "the party climbs")
-	assert_eq(_hud.status_text(), "Going on to stage 2", "crossing to the next stage (spec 054)")
+	assert_eq(
+		_hud.words.status_text(), "Going on to stage 2", "crossing to the next stage (spec 054)"
+	)
 	assert_true(_step_until(_at_depth(2)), "and arrives")
 	_walk_away()
 	_sim.set_target_depth(1)
 	assert_true(_step_until(_at_depth(2)), "on its way up, out of any fight")
-	assert_eq(_hud.status_text(), "Heading back to stage 1", "toward an earlier target")
+	assert_eq(_hud.words.status_text(), "Heading back to stage 1", "toward an earlier target")
 	assert_true(_step_until(_in_state(Expedition.State.CLIMBING)), "the party climbs back")
-	assert_eq(_hud.status_text(), "Going back to stage 1", "crossing back (spec 054)")
+	assert_eq(_hud.words.status_text(), "Going back to stage 1", "crossing back (spec 054)")
 	assert_true(_step_until(_at_depth(1)), "and arrives")
 
 	# Resting: a won fight leaves the party hurt.
@@ -139,22 +147,24 @@ func test_r1_status_line() -> void:
 	for fighter: Combatant in e.battle.heroes:
 		fighter.health = maxi(fighter.max_health / 4, 1)
 	assert_true(_step_until(_in_state(Expedition.State.RESTING)), "the party rests")
-	assert_eq(_hud.status_text(), "Resting, %d%% health" % _party_percent(), "with its health")
-	assert_string_contains(_hud.status_text(), "Resting")
+	assert_eq(
+		_hud.words.status_text(), "Resting, %d%% health" % _party_percent(), "with its health"
+	)
+	assert_string_contains(_hud.words.status_text(), "Resting")
 
 	# Wiped, once rested and on the move again.
 	assert_true(_step_until(_in_state(Expedition.State.TRAVELLING)), "the rest ends")
 	for hero: Hero in _sim.party.heroes:
 		hero.health = 0
 	assert_true(_step_until(_in_state(Expedition.State.REVIVING), 5), "the party is wiped")
-	assert_eq(_hud.status_text(), "Chased home! Regrouping", "wiped, reviving")
+	assert_eq(_hud.words.status_text(), "Chased home! Regrouping", "wiped, reviving")
 
 	# A guardian, once the party is back on its feet.
 	assert_true(_step_until(_in_state(Expedition.State.TRAVELLING)), "the party revives")
 	before_guardian(_sim, 5)
 	raise_party(_sim, STRONG_LEVEL)
 	assert_true(_step_until(_in_state(Expedition.State.FIGHTING)), "the guardian's fight starts")
-	assert_eq(_hud.status_text(), "Fighting the Slime King", "fighting a guardian")
+	assert_eq(_hud.words.status_text(), "Fighting the Slime King", "fighting a guardian")
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -168,7 +178,7 @@ func test_r2_road_to_stable() -> void:
 	_sim.set_auto_push(false)
 	_hud.advance(0.0)
 	# Spec 039 R2: at the target with auto-push off, the note says the party stays.
-	assert_eq(_hud.stable_text(), "Stable, staying on stage 1", "a stable depth reads Stable")
+	assert_eq(_hud.words.stable_text(), "Stable, staying on stage 1", "a stable depth reads Stable")
 	assert_false(_hud.countdown.bar.visible, "with no bar")
 
 	assert_true(_down_to_two(), "the party reaches depth 2")
@@ -176,20 +186,20 @@ func test_r2_road_to_stable() -> void:
 	_hud.advance(0.0)
 	assert_almost_eq(e.seconds_to_stable(), 30.0, 0.001, "the whole time is still to hold")
 	var whole: String = "Stable in " + UiFormat.clock(GamePace.real(30.0))
-	assert_eq(_hud.stable_text(), whole, "counting from the arrival, in real seconds")
+	assert_eq(_hud.words.stable_text(), whole, "counting from the arrival, in real seconds")
 	assert_true(_hud.countdown.bar.visible, "with its bar")
 	_step_until(func() -> bool: return _sim.tick >= arrived + 15)
 	assert_almost_eq(e.seconds_to_stable(), 28.5, 0.001, "1.5 s later")
 	var less: String = "Stable in " + UiFormat.clock(GamePace.real(28.5))
-	assert_eq(_hud.stable_text(), less, "the text counts down")
-	assert_almost_eq(_hud.stable_progress(), 1.5 / 30.0, 0.001, "and the bar fills")
+	assert_eq(_hud.words.stable_text(), less, "the text counts down")
+	assert_almost_eq(_hud.words.stable_progress(), 1.5 / 30.0, 0.001, "and the bar fills")
 
 	# Reading changes nothing.
 	var before: int = _sim.state_hash()
 	for i: int in 3:
 		e.seconds_to_stable()
-		_hud.stable_text()
-		_hud.status_text()
+		_hud.words.stable_text()
+		_hud.words.status_text()
 	assert_eq(_sim.state_hash(), before, "reading leaves the state hash unchanged")
 
 	# The simulation's own timing: the depth becomes stable exactly when the count runs out.
@@ -206,7 +216,7 @@ func test_r2_road_to_stable() -> void:
 	assert_eq(stable_at - started, predicted, "the count ends on the tick the depth turns stable")
 	_hud.advance(0.0)
 	assert_eq(e.seconds_to_stable(), 0.0, "0 at a stable depth")
-	assert_eq(_hud.stable_text(), "Stable, staying on stage 2", "Stable (spec 039 R2)")
+	assert_eq(_hud.words.stable_text(), "Stable, staying on stage 2", "Stable (spec 039 R2)")
 	assert_false(_hud.countdown.bar.visible, "no bar")
 
 	# Auto-push: what happens next.
@@ -214,11 +224,13 @@ func test_r2_road_to_stable() -> void:
 	e.target_depth = 2
 	_sim.set_auto_push(true)
 	_hud.advance(0.0)
-	assert_string_starts_with(_hud.stable_text(), "Stable in ", "not stable again")
-	assert_string_ends_with(_hud.stable_text(), ", then stage 3", "auto-push says what is next")
+	assert_string_starts_with(_hud.words.stable_text(), "Stable in ", "not stable again")
+	assert_string_ends_with(
+		_hud.words.stable_text(), ", then stage 3", "auto-push says what is next"
+	)
 	_sim.set_auto_push(false)
 	_hud.advance(0.0)
-	assert_eq(_hud.stable_text().find("then"), -1, "not with auto-push off")
+	assert_eq(_hud.words.stable_text().find("then"), -1, "not with auto-push off")
 
 
 # --- R3 ------------------------------------------------------------------------

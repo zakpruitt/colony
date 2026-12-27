@@ -184,9 +184,7 @@ static func close_in(windows: UiWindows) -> void:
 
 ## The holder of the counts and, beside them, the heroes with the sentences under them; it scrolls.
 func _make_story() -> ScrollContainer:
-	scroll = ScrollContainer.new()
-	scroll.name = "Scroll"
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll = WindowContent.scroll_box("Scroll")
 	_story = HBoxContainer.new()
 	_story.name = "Story"
 	_story.mouse_filter = Control.MOUSE_FILTER_IGNORE

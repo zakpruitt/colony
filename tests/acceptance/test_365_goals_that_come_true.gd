@@ -137,7 +137,7 @@ func test_r2_no_countdown_that_will_not_come_true() -> void:
 	row = _row_of(REACH)
 	assert_eq(row.detail_label.text, AFTER, "while the party keeps away")
 	var line: int = _line(REACH)
-	assert_eq(_hud.goals.hint(line), Goals.wary_hint(), "and its tooltip says why")
+	assert_eq(_hud.goals.hint(line), StageGoals.wary_hint(), "and its tooltip says why")
 	var share: float = float(KING_STAGE) / (KING_STAGE + 1)
 	for i: int in 30:
 		_frame()
@@ -161,7 +161,7 @@ func test_r2_the_hold_order_keeps_it_away_too() -> void:
 	_sim.set_guardian_order(Expedition.GuardianOrder.HOLD)
 	_frame()
 	assert_eq(_row_of(REACH).detail_label.text, AFTER, "under Hold")
-	assert_eq(_hud.goals.hint(_line(REACH)), Goals.holding_hint(), "and why")
+	assert_eq(_hud.goals.hint(_line(REACH)), StageGoals.holding_hint(), "and why")
 	# On a stage with no guardian of its own nothing keeps it from the next.
 	_hunting_on(KING_STAGE - 1, KING_STAGE - 1)
 	_sim.expedition.deepest_depth = KING_STAGE - 1

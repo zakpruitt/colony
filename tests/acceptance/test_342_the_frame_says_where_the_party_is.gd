@@ -130,7 +130,7 @@ func test_r2_holding_names_its_reason() -> void:
 	assert_true(_step_until(func() -> bool: return e.is_holding()), "setup: it keeps away")
 	assert_true(e.wariness.is_wary(), "setup: as it is wary")
 	assert_eq(_hud.countdown.note_label.text, "Holding", "the note")
-	assert_eq(_road_tip(), Goals.wary_hint(), "beaten: what the goal row says")
+	assert_eq(_road_tip(), StageGoals.wary_hint(), "beaten: what the goal row says")
 	assert_false(_road_tip().contains("Hold order"), "and nothing of the order")
 
 	_sim.set_guardian_order(Expedition.GuardianOrder.HOLD)
@@ -138,7 +138,7 @@ func test_r2_holding_names_its_reason() -> void:
 	assert_true(e.is_holding() and not e.wariness.is_wary(), "setup: now on the order")
 	assert_eq(_hud.countdown.note_label.text, "Holding", "the same note")
 	assert_eq(_road_tip(), HudFrame.holding_tip(), "the order, said once")
-	for tip: String in [Goals.wary_hint(), HudFrame.holding_tip()]:
+	for tip: String in [StageGoals.wary_hint(), HudFrame.holding_tip()]:
 		assert_eq(tip.count("Orders (O)"), 1, "one sentence sends it in: %s" % tip)
 
 
@@ -164,7 +164,7 @@ func test_r3_here_is_said_where_it_is_true() -> void:
 	var fell: int = e.depth
 	assert_eq(_hud.countdown.note_label.text, "", "no note while reviving")
 	assert_false(_hud.countdown.visible, "as on a journey")
-	assert_eq(_hud.stable_text(), "", "nor any road to stable")
+	assert_eq(_hud.words.stable_text(), "", "nor any road to stable")
 	assert_true(_reaches(Expedition.State.TRAVELLING), "setup: it revives")
 	assert_eq(e.depth, fell - 1, "and there it is put (spec 384)")
 
@@ -207,19 +207,26 @@ func test_r4_a_goal_does_not_count_down_a_push_that_is_not_coming() -> void:
 
 ## What the plate shows is what the words would be if made now.
 func _assert_up_to_date(what: String) -> bool:
-	var status: String = _hud._status
+	var status: String = _hud.words.status
 	var road: String = _hud.countdown.note_label.text
 	if not _hud.countdown.next_text.is_empty():
 		road = "%s, %s" % [road, _hud.countdown.next_text]
-	var right: bool = status == _hud.status_text() and road == _hud.stable_text()
+	var right: bool = status == _hud.words.status_text() and road == _hud.words.stable_text()
 	right = right and _hud.countdown.reason == HudFrame.road_reason(_sim.expedition)
 	if road.contains(COUNTS):
-		right = right and is_equal_approx(_hud.countdown.progress(), _hud.stable_progress())
+		right = right and is_equal_approx(_hud.countdown.progress(), _hud.words.stable_progress())
 	if not right:
 		fail_test(
 			(
 				"%s, tick %d: shows '%s' and '%s' for '%s' and '%s'"
-				% [what, _sim.tick, status, road, _hud.status_text(), _hud.stable_text()]
+				% [
+					what,
+					_sim.tick,
+					status,
+					road,
+					_hud.words.status_text(),
+					_hud.words.stable_text()
+				]
 			)
 		)
 	return right
@@ -237,7 +244,7 @@ func _follow(ticks: int, what: String, met: Dictionary[Expedition.State, bool]) 
 
 
 func test_r5_the_places_words_are_made_when_they_change() -> void:
-	var worded: int = _hud.worded
+	var worded: int = _hud.words.worded
 	var owed: float = 0.0
 	for i: int in PLAYED_FRAMES:
 		owed += STEP * GamePace.TICKS_A_SECOND
@@ -247,7 +254,7 @@ func test_r5_the_places_words_are_made_when_they_change() -> void:
 		_hud.advance(STEP)
 		if not _assert_up_to_date("frame %d" % i):
 			break
-	var made: int = _hud.worded - worded
+	var made: int = _hud.words.worded - worded
 	assert_between(made, 1, MOST_WORDED, "words made in %d frames" % PLAYED_FRAMES)
 
 

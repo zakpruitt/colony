@@ -278,7 +278,7 @@ func test_r6_no_sentence_spells_a_key_itself() -> void:
 		"The Hold order keeps the party from the guardian: Orders (O) sends it in.",
 		HudFrame.holding_next(): "Orders (O) to go in",
 		Goals.upgrade_hint(): "Open the Camp (U) and spend gold on the whole party.",
-		Goals.holding_hint():
+		StageGoals.holding_hint():
 		"The party is holding back on the Hold order: Orders (O) sends it in.",
 		AreaNews.visit_hint("The Claypits"):
 		"The Claypits is open: send the party there from the Map (W).",

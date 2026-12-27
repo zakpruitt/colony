@@ -371,7 +371,9 @@ func test_r5_the_status_names_the_gate() -> void:
 		var e: Expedition = _sim.expedition
 		_hud.advance(STEP)
 		var ours: Array[String] = [EXPLORING, WORKING[gate]]
-		assert_does_not_have(ours, _hud.status_text(), "%s: on the main course, neither" % gate)
+		assert_does_not_have(
+			ours, _hud.words.status_text(), "%s: on the main course, neither" % gate
+		)
 		var seen: Dictionary[String, int] = {}
 		var wrong: Array[String] = []
 		var been: bool = false
@@ -384,8 +386,10 @@ func test_r5_the_status_names_the_gate() -> void:
 			been = true
 			var want: String = WORKING[gate] if e.state == Expedition.State.WORKING else EXPLORING
 			seen[want] = seen.get(want, 0) + 1
-			if _hud.status_text() != want or _hud.place_panel.status_label.text != want:
-				wrong.append("tick %d: '%s', not '%s'" % [_sim.tick, _hud.status_text(), want])
+			if _hud.words.status_text() != want or _hud.place_panel.status_label.text != want:
+				wrong.append(
+					"tick %d: '%s', not '%s'" % [_sim.tick, _hud.words.status_text(), want]
+				)
 		assert_eq(wrong.size(), 0, "%s: the status all along:\n%s" % [gate, "\n".join(wrong)])
 		assert_eq(e.side_path, -1, "%s: the trip is over" % gate)
 		assert_eq(_of_kind(_events, SimEvent.Kind.CACHE_OPENED).size(), 1, "%s: a cache" % gate)
@@ -395,8 +399,8 @@ func test_r5_the_status_names_the_gate() -> void:
 		var explored: int = seen.get(EXPLORING, 0)
 		assert_almost_eq(worked, work, 1, "%s: named while worked" % gate)
 		assert_gt(explored, 20, "%s: exploring there and back" % gate)
-		assert_does_not_have(ours, _hud.status_text(), "%s: and neither once back" % gate)
-		assert_ne(_hud.status_text(), "Working", "%s: nor a bare 'Working'" % gate)
+		assert_does_not_have(ours, _hud.words.status_text(), "%s: and neither once back" % gate)
+		assert_ne(_hud.words.status_text(), "Working", "%s: nor a bare 'Working'" % gate)
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -446,7 +450,7 @@ func test_r6_a_new_gate_needs_only_its_line() -> void:
 	# Opened: the status and the journal, in the words any gate has until it has its own.
 	_at_gate(door.id, SKILLED)
 	assert_true(_until_heard(SimEvent.Kind.GATE_STARTED), "a Mender sets to work on it")
-	assert_eq(_hud.status_text(), "Opening a moss door", "the status names it")
+	assert_eq(_hud.words.status_text(), "Opening a moss door", "the status names it")
 	assert_true(_until_heard(SimEvent.Kind.GATE_OPENED), "and opens it")
 	assert_eq(_told("The Cleric opened a moss door"), 1, "the journal names it")
 

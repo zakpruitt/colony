@@ -16,6 +16,11 @@ step checks them all, so `check --only=harness` tells in seconds, and names a ro
 | `Works` (the camp's workshops and great works) | A small class it holds, as the great works' stages are `Works.great` (`GreatWorks`), or a static that takes the works, as those of `MaterialRules` are |
 | `QuestProps`, `SideProps` | A question about one prop: the prop they hand out (`QuestProps.at` a `QuestProp`, `SideProps.gate_at` and `cache_at` a `SideProp`). About the work on show: `QuestProps.work`, `SideProps.worked` |
 | `HeroWindow`, `TallyWindow` | A choice of tab, measure or span: a `UiChoice` (`HeroWindow.pages`, `TallyWindow.measures` and `spans`). A line, a colour, what a caption or a rolling number says and when it rewords: its words (`HeroWindow.readout`, a `HeroReadout`; `TallyWindow.text`, a `TallyText`) |
+| `Hud` | What the place panel and the countdown say: `Hud.words` (`PlaceWords`). A piece on the frame: a `FramePiece` (`Hud.add_piece`) |
+| `Goals` | A goal: the class that knows its part (`StageGoals`, `CampGoal`, `SkillGoals`) |
+| `AmbienceLevel` | What moves by itself: `AmbienceLevel.motion` (`AmbienceMotion`) |
+| `ShowcaseMoments` | Bringing the game to a place, a fight or a level: `ShowcaseMoments.cuts` (`ShowcaseCuts`) |
+| `tools/godot/run_sim.gd` | What the player does: `RunPlayer`. What is counted: `RunBook` |
 | `HeroFrameView` | What a hero's frame shows: `HeroFrameView.shown` (`HeroFrameShown`) |
 | `StageList` | Its scroll: `StageList.scroll` (`StageScroll`). Its places: `StageList.layout` (`StageLayout`, which asks the scroll, never the other way) |
 | `MonsterMoves` | A piece more than one monster's script draws: `MonsterPieces`, as a static taking the moves |

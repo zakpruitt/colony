@@ -298,7 +298,7 @@ func test_r6_the_game_plays_it() -> void:
 		if run.state == Expedition.State.WORKING:
 			break
 	assert_eq(run.work.quest(), &"locked_chest", "the party works at it")
-	assert_eq(main.hud.status_text(), "Working: grand Locked Chest")
+	assert_eq(main.hud.words.status_text(), "Working: grand Locked Chest")
 	assert_eq(main.hud.place_panel.status_label.text, "Working: grand Locked Chest", "the plate")
 	var gold: int = main.simulation.party.gold
 	for i: int in WORK_TICKS:

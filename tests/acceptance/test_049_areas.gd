@@ -655,7 +655,9 @@ func test_r9_screen_names_the_area() -> void:
 	assert_eq(hud.place_panel.area_button.text, "Mossy Hollow", "the depth panel names the area")
 	assert_eq(hud.ladder.hover_text(2).get_slice("\n", 0).get_slice(":", 0), "Mossy Hollow 2")
 	assert_eq(world.labyrinth_view.labyrinth, mossy, "the world shows Mossy Hollow")
-	assert_false(hud.status_text().contains("depth"), "no depths: %s" % hud.status_text())
+	assert_false(
+		hud.words.status_text().contains("depth"), "no depths: %s" % hud.words.status_text()
+	)
 	assert_true(
 		"\n".join(hud.goals.lines()).contains("Mossy Hollow"),
 		"a goal names the place: %s" % [hud.goals.lines()]
@@ -671,7 +673,7 @@ func test_r9_screen_names_the_area() -> void:
 			journeying = true
 			break
 	assert_true(journeying, "the party set off")
-	assert_eq(hud.status_text(), "On the way to The Claypits 1", "the status says where to")
+	assert_eq(hud.words.status_text(), "On the way to The Claypits 1", "the status says where to")
 
 	# There.
 	for i: int in JOURNEY_TICKS + 10:

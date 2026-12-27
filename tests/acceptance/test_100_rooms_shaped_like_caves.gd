@@ -553,7 +553,7 @@ func test_r7_the_ambience_follows_the_shape() -> void:
 				if prop.rect.position.y != ceiling * TILE - 2.0:
 					wrong.append("the %s at %s is not on its ceiling" % [prop.name, prop.rect])
 				seen["moved"] += 1 if ceiling != room.rect.position.y else 0
-			for from: Vector2 in dressed.drip_points():
+			for from: Vector2 in dressed.motion.drip_points():
 				var tile := Vector2i((from / TILE).floor())
 				if not view.is_open(tile) or view.is_open(tile + Vector2i.UP):
 					wrong.append("a drip falls from %s, which is no ceiling" % from)
@@ -577,7 +577,7 @@ func test_r7_the_ambience_follows_the_shape() -> void:
 			var buried_motes: int = 0
 			for i: int in 300:
 				ambience.advance(0.1)
-				for mote: AmbienceMote in dressed.motes:
+				for mote: AmbienceMote in dressed.motion.motes:
 					if mote.kind != &"ember" and mote.kind != &"dust":
 						continue
 					if not view.is_open(Vector2i((mote.position / TILE).floor())):

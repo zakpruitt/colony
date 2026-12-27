@@ -1,7 +1,7 @@
 class_name AmbienceMote
 extends RefCounted
 ## One small moving thing of the ambience: a dust mote, an ember, a water drip or its splash, a
-## glint, a fleck something threw up, or a critter. It is data; [AmbienceLevel] moves and draws
+## glint, a fleck something threw up, or a critter. It is data; [AmbienceMotion] moves
 ## it. Nothing in the game reads it: critters are decoration, not monsters.
 
 ## &"dust", &"ember", &"drip", &"splash", &"glint", &"fleck", &"beetle" or &"moth".
