@@ -1,9 +1,9 @@
 # 393 — The tally credits a buff to whoever gave it
 
-- **Status:** in-progress (provisional)
+- **Status:** landed, provisional
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 387
-- **Pull request:** —
+- **Pull request:** [#392](https://github.com/zakpruitt/colony/pull/392)
 
 ## Intent
 
