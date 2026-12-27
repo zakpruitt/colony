@@ -17,10 +17,11 @@ const RANKS: Dictionary[StringName, int] = {
 	&"sharp_blades": 25, &"stout_armor": 25, &"colony_banner": 18, &"colony_rampart": 18
 }
 ## How long each stage is held: five minutes by the clock, which tell the areas apart much as an
-## hour does.
+## hour does. They flatter Mossy Hollow, whose quests and caches are all fresh, by some 0.03.
 const HOLD_TICKS: int = 4500
 ## Three seeds that stand for many: held so long, each area's share of Ember Deep's pay is within
-## three hundredths of what sixty seeds give it.
+## three hundredths of what sixty seeds give it. Three others fail one time in five, so when a
+## change to the rooms or the quests fails this, measure many seeds before believing it.
 const HOLD_SEEDS: Array[int] = [58, 59, 60]
 ## How far from Ember Deep's an area's pay may be.
 const AN_EIGHTH: float = 0.125
@@ -175,7 +176,11 @@ func _check_kill(
 	given.assign(
 		_of_kind(told, SimEvent.Kind.XP_GAINED).map(func(e: SimEvent) -> int: return e.amount)
 	)
-	assert_eq(given, [xp, xp, xp, xp] as Array[int], "each hero's XP: " + what)
+	# Each hero going down has all of it, and then each at Camp its share.
+	var due: Array[int] = [xp, xp, xp, xp]
+	for hero: Hero in sim.party.bench:
+		due.append(roundi(xp * sim.upgrades.bench_share()))
+	assert_eq(given, due, "each hero's XP: " + what)
 	given.assign(
 		_of_kind(told, SimEvent.Kind.GOLD_GAINED).map(func(e: SimEvent) -> int: return e.amount)
 	)
@@ -216,6 +221,10 @@ func test_r2_deep_pay() -> void:
 			_check_kill(sim, area.monsters[0], times, true)
 			if EncounterRoll.guardian_at(area, stage) != &"":
 				_check_kill(sim, area.guardian, times)
+	var drilled: Simulation = _strong_on(&"mossy_hollow", 30)
+	drilled.upgrades.set_rank(&"drill_yard", 5)
+	bench_others(drilled, 1)
+	_check_kill(drilled, Content.area(&"mossy_hollow").monsters[0], TIMES[&"mossy_hollow"][30])
 	_check_the_rest_as_before()
 	_check_half_filled()
 
