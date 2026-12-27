@@ -18,8 +18,10 @@ func test_a_chord_composes_three_distinct_shapes_on_each_recipient() -> void:
 	_world.character(first).position.x = 120.0
 	_world.character(second).position.x = 180.0
 	var patterns: Array[Dictionary] = []
-	# The song's own haste, the stronger one of Marching Beat, and Rousing Chorus's might.
-	for held: StringName in [&"", &"marching_beat", &"rousing_chorus"]:
+	# The song's own haste, the plainest, the stronger one of Marching Beat, and Rousing Chorus's
+	# might, with the pixels each puts on a recipient at least.
+	var least: Dictionary[StringName, int] = {&"": 4, &"marching_beat": 10, &"rousing_chorus": 10}
+	for held: StringName in least:
 		bard.clear()
 		var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, 0, singer, singer)
 		used.ability_id = &"ballad"
@@ -48,7 +50,7 @@ func test_a_chord_composes_three_distinct_shapes_on_each_recipient() -> void:
 				if absi(pixel.x - x) < 17:
 					count += 1
 					isolated[pixel] = bard.recorded[pixel]
-			assert_gt(count, 4, "%s: a figure at the recipient, beyond the shared note" % held)
+			assert_gt(count, least[held], "%s: a figure, beyond the shared note" % held)
 		assert_does_not_have(patterns, isolated)
 		patterns.append(isolated)
 	bard.advance(0.0, true)

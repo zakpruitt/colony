@@ -165,7 +165,7 @@ func _healing_line(class_id: StringName, level: int) -> String:
 	var sim := Simulation.new(SEED)
 	var hero: Hero = hero_of(sim.party, class_id)
 	if hero == null:
-		hero = stand_in(sim.party, class_id, MAGE_PLACE)
+		hero = stand_in(sim.party, class_id)
 	set_level(hero, level)
 	_make_hud(sim)
 	var shown: HeroWindow = _open(hero.id)
@@ -209,6 +209,31 @@ func _drawn_by_pulses(host: BardLook.Pulse.Host) -> Dictionary[Vector2i, Color]:
 	return drawn
 
 
+## The pipes at each shoulder of the Bard's own figure, halfway through the picture [param part]
+## of the act of [param look], which is played on to it.
+func _pipes(look: StringName, part: StringName) -> int:
+	var host: BardLook.Pulse.Host = _shape_of(_sole(look)) as BardLook.Pulse.Host
+	var mighty: BardLook.Pulse.Group = null
+	for i: int in USE_LIMIT:
+		for group: BardLook.Pulse.Group in host.pulses if host != null else []:
+			mighty = group if group.part == part else mighty
+		if mighty != null:
+			break
+		_play_tick()
+	assert_not_null(mighty, "%s: a picture of it" % part)
+	if mighty == null:
+		return 0
+	mighty.ids = PackedInt32Array([_user])
+	mighty.since -= BardLook.Pulse.LIFE / 2.0
+	host.pulses.assign([mighty])
+	var columns: Array[Dictionary] = [{}, {}]
+	var middle: float = _drawer().middle_of(_user).x
+	for place: Vector2i in await _drawn_by_pulses(host):
+		columns[int(place.x > middle)][place.x] = true
+	assert_eq(columns[0].size(), columns[1].size(), "%s: as many at each shoulder" % part)
+	return columns[0].size()
+
+
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -218,7 +243,7 @@ func test_r1_healing_grows() -> void:
 		sim.upgrades.set_rank(BLADES, blades)
 		var bonus: float = 1.0 + blades * 0.05
 		for class_id: StringName in Content.hero_class_ids():
-			var hero: Hero = stand_in(sim.party, class_id, MAGE_PLACE)
+			var hero: Hero = stand_in(sim.party, class_id)
 			for i: int in LEVELS.size():
 				set_level(hero, LEVELS[i])
 				var plain: int = HEALING[class_id][i] if HEALING.has(class_id) else 0
@@ -398,3 +423,29 @@ func test_r7_words_and_pictures() -> void:
 	assert_eq(alone[1].size() + beat[1].size(), 0, "gone by then")
 	assert_gt(held[1].size(), 0, "but held longer with Held Note")
 	assert_gt(all[1].size(), held[1].size(), "Marching Beat's too")
+
+
+func test_r7_the_mightier_the_more_pipes() -> void:
+	_fight([&"rousing_chorus", &"standing_ovation"])
+	_cast(BALLAD)
+	assert_eq(await _pipes(&"song", &"rousing_chorus"), 2, "Rousing Chorus: two")
+	_cast(&"crescendo")
+	assert_eq(await _pipes(&"waves", &"crescendo"), 1, "Crescendo: a pipe at each shoulder")
+	assert_eq(await _pipes(&"waves", &"standing_ovation"), 3, "Standing Ovation: three")
+
+
+## With nothing held that outlasts them, the Bassline stays for its two pictures on the allies.
+func test_r7_groove_and_feel_the_beat_play_through() -> void:
+	_fight([&"groove", &"feel_the_beat"])
+	var used: SimEvent = _cast(&"bassline")
+	if used == null:
+		return
+	var act: ClassDrawer.Act = _sole(&"bars")
+	var bars: BardLook.Pulse.Host = _shape_of(act) as BardLook.Pulse.Host
+	_play_to(_tick_of(_added_effect(&"bassline"), used.tick))
+	assert_eq(bars.pulses.size(), 2, "a picture of each at the landing")
+	_hold_for(bars.pulses[0].since + BardLook.Pulse.LIFE - act.age - 0.05)
+	assert_has(_drawer().acts(), act, "still there as they end")
+	assert_gt((await _drawn_by_pulses(bars)).size(), 0, "and still drawn")
+	_hold_for(0.1)
+	assert_does_not_have(_drawer().acts(), act, "gone once they have")

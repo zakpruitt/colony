@@ -110,12 +110,14 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	if augment == &"the_drop":
 		Pulse.add(drawer, event, &"bars", augment, _sound)
+	var act: ClassDrawer.Act = drawer.find(&"bars", event.source_id)
 	if augment == &"groove" or augment == &"feel_the_beat":
 		Pulse.add(drawer, event, &"bars", augment, _chord)
+		if act != null:
+			act.life = maxf(act.life, act.age + Pulse.LIFE)
 		for i: int in drawer.reached_count():
 			note_over(drawer.reached(i), event.tick)
 		return
-	var act: ClassDrawer.Act = drawer.find(&"bars", event.source_id)
 	var bars: Bars = drawer.shape_of(act) as Bars if act != null else null
 	if bars == null:
 		return

@@ -60,6 +60,9 @@ const TUNE_TURNS: float = 0.7
 const TUNE_TEETH: float = 9.0
 const COG_HALF: int = 2
 const COG_AT: Vector2 = Vector2(8, 1)
+const COG_TEETH: Array[Vector2] = [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]
+## The two arms of a chevron, down and up from its tip.
+const ARMS: Array[float] = [-1.0, 1.0]
 ## Tiles: the least reach a square is drawn across.
 const NEAR_TILE: float = 0.5
 
@@ -230,7 +233,7 @@ func _draw_tune(act: ClassDrawer.Act) -> void:
 		var tip: Vector2 = at + Vector2(way * (3.0 + 12.0 * (share - TUNE_TURNS)), 0.0)
 		for k: int in 2:
 			var from: Vector2 = tip - Vector2(way * 4.0 * k, 0.0)
-			for side: float in [-1.0, 1.0]:
+			for side: float in ARMS:
 				var arm: Vector2 = from + Vector2(-3.0 * way, side * 3.0)
 				TinkerPaint.line(drawer, from, arm, tone().hot if k == 0 else tone().colour)
 
@@ -241,6 +244,6 @@ func _draw_cog(at: Vector2, half_on: bool) -> void:
 	TinkerPaint.outline(drawer, TinkerPaint.square(at, COG_HALF), tone().colour)
 	drawer.px(at, tone().hot)
 	var out: int = COG_HALF + 1
-	for tooth: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+	for tooth: Vector2 in COG_TEETH:
 		var on: Vector2 = tooth + tooth.orthogonal() if half_on else tooth
 		drawer.px(at + on * out, tone().hot)
