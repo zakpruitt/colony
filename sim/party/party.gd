@@ -6,7 +6,8 @@ extends RefCounted
 ## The classes a new party is made of, in formation order (tank first). Hero ids are 1, 2, ...
 const STARTING_CLASSES: Array[StringName] = [&"knight", &"rogue", &"bard", &"cleric"]
 
-## The heroes going down, in formation order: by [enum HeroClassDef.Role], then by id.
+## The heroes going down, in formation order: one for each [enum HeroClassDef.Role], each in its
+## role's place.
 var heroes: Array[Hero] = []
 var gold: int = 0
 ## The heroes not going down, in id order.
@@ -49,6 +50,17 @@ static func of_each_role(classes: Array[StringName]) -> Array[Array]:
 					fuller.append(joined)
 		parties = fuller
 	return parties
+
+
+## Whether [param four] are one hero for each role, in the roles' order: what the four going down
+## always are.
+static func is_one_of_each(four: Array[Hero]) -> bool:
+	if four.size() != HeroClassDef.Role.size():
+		return false
+	for place: int in four.size():
+		if four[place].def().role != place:
+			return false
+	return true
 
 
 ## The hero with this id, going down or benched, or null.

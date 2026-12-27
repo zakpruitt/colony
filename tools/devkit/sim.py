@@ -60,7 +60,7 @@ OPTIONS: dict[str, Option] = {
         "recruit each waiting class as soon as the party can pay; list the bench"
     ),
     "rotate": Option(
-        "once the four going down are at the level cap, send the benched heroes below it down"
+        "once a hero going down is at the level cap, send one of its role below it down for it"
     ),
     "gather": Option(
         "go back to an area for the resource a waiting recruit or the next Colony rank lacks"

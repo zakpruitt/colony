@@ -138,7 +138,7 @@ func test_r2_the_big_window() -> void:
 			)
 			if page == ShopWindow.Page.COLONY and room == ROOM_SMALL:
 				assert_true(shop.colony_scroll.get_v_scroll_bar().visible, "%s: scrolls" % on)
-		assert_eq(shop.heroes.size.x, 792.0 - ShopWindow.SCROLL_ROOM, "%s: Heroes across" % what)
+		assert_eq(shop.heroes.size.x, 792.0, "%s: Heroes across, with nothing to scroll" % what)
 		assert_eq(shop.pets.size.x, 792.0 - ShopWindow.SCROLL_ROOM, "%s: Pets across" % what)
 		# The longest words: none cut, none over another.
 		for id: StringName in Content.upgrade_ids():

@@ -101,7 +101,7 @@ func test_r2_called_home_with_nothing_a_hero_is_home() -> void:
 		assert_eq(sim.gathering.state_of(hero.id), Gathering.State.OUT, "%s: out again" % trip)
 		sim.gathering.call_home(hero.id)
 		sim.step()
-		sim.roster.swap(hero.id, sim.party.heroes[0].id)
+		sim.roster.swap(hero.id)
 		assert_true(sim.roster.swap_waits(hero.id), "%s: or free to go down" % trip)
 
 

@@ -1,12 +1,15 @@
 extends ColonyTest
 ## Unit tests for loading saved progress (Simulation.from_save, save_problems).
 
+## The four of [method _valid]: class, level and XP, one for each role in the roles' order.
+const FOUR: Array[Array] = [["knight", 1, 10], ["rogue", 2, 40], ["bard", 1, 0], ["cleric", 3, 100]]
 
-## A save written by hand: three heroes with nothing spent, every later field at what a game that
+
+## A save written by hand: four heroes with nothing spent, every later field at what a game that
 ## never used it holds.
 func _valid() -> Dictionary:
 	var heroes: Array = []
-	for hero: Array in [["cleric", 3, 100], ["knight", 1, 10], ["rogue", 2, 40]]:
+	for hero: Array in FOUR:
 		var paragon: Dictionary = {}
 		for training_id: StringName in Content.training_ids():
 			paragon[String(training_id)] = 0
@@ -86,14 +89,17 @@ func test_heroes_come_back_in_order_with_fresh_ids() -> void:
 	var seen: Array = []
 	for hero: Hero in sim.party.heroes:
 		seen.append([hero.id, String(hero.class_id), hero.level, hero.xp])
-	assert_eq(seen, [[1, "cleric", 3, 100], [2, "knight", 1, 10], [3, "rogue", 2, 40]])
+	var expected: Array = []
+	for i: int in FOUR.size():
+		expected.append([i + 1] + FOUR[i])
+	assert_eq(seen, expected)
 
 
 func test_problems_name_the_hero() -> void:
 	var data: Dictionary = _valid()
-	var rogue: Dictionary = (data["heroes"] as Array)[2]
+	var rogue: Dictionary = (data["heroes"] as Array)[1]
 	rogue["level"] = 0
-	assert_eq(Simulation.save_problems(data), PackedStringArray(["heroes[2].level: below 1"]))
+	assert_eq(Simulation.save_problems(data), PackedStringArray(["heroes[1].level: below 1"]))
 
 
 func test_saved_target_is_kept_without_a_change_event() -> void:
@@ -147,20 +153,21 @@ func test_a_save_with_charms_still_loads() -> void:
 	saved["charms"] = {"finds": {"bat_ear": 4, "knucklebone": 1}, "worn": {"knight": "bat_ear"}}
 	assert_eq(Simulation.save_problems(saved), PackedStringArray(), "the save is accepted")
 	var sim: Simulation = Simulation.from_save(saved)
-	assert_eq(sim.party.heroes.size(), 3, "and loads its party")
+	assert_eq(sim.party.heroes.size(), 4, "and loads its party")
 	assert_eq(sim.party.gold, 40, "and its gold")
 
 
 ## Trips written by hand, their numbers floats as JSON gives them, load on the benched hero they
-## name: its id is the one it takes on loading, after the three going down. A trip whose hero is
+## name: its id is the one it takes on loading, after the four going down. A trip whose hero is
 ## not saved is refused even when the bench is empty.
 func test_trips_load_on_the_hero_they_name() -> void:
 	var data: Dictionary = _valid()
-	var bard: Dictionary = ((data["heroes"] as Array)[0] as Dictionary).duplicate(true)
-	bard["class"] = "bard"
-	data["bench"] = [bard]
+	var tinker: Dictionary = ((data["heroes"] as Array)[0] as Dictionary).duplicate(true)
+	tinker["class"] = "tinker"
+	data["bench"] = [tinker]
+	data["artifacts"] = ["tinker"]
 	var trip: Dictionary = {
-		"hero": 4.0, "area": "mossy_hollow", "trip": "day_trip", "ticks_left": 500.0, "haul": 96.0
+		"hero": 5.0, "area": "mossy_hollow", "trip": "day_trip", "ticks_left": 500.0, "haul": 96.0
 	}
 	trip["back"] = false
 	data["trips"] = [trip]
@@ -169,16 +176,16 @@ func test_trips_load_on_the_hero_they_name() -> void:
 	assert_not_null(sim)
 	if sim == null:
 		return
-	assert_eq(sim.party.hero(4).class_id, &"bard", "(hero 4 is the benched bard)")
-	assert_eq(sim.gathering.state_of(4), Gathering.State.OUT, "out")
-	assert_eq(sim.gathering.ticks_left(4), 500, "with its ticks left")
-	assert_eq(sim.gathering.haul_of(4), 96, "and its haul")
+	assert_eq(sim.party.hero(5).class_id, &"tinker", "(hero 5 is the benched tinker)")
+	assert_eq(sim.gathering.state_of(5), Gathering.State.OUT, "out")
+	assert_eq(sim.gathering.ticks_left(5), 500, "with its ticks left")
+	assert_eq(sim.gathering.haul_of(5), 96, "and its haul")
 	var written: Array = _through_json(sim.to_save())["trips"]
 	assert_eq(written, [trip], "and written back the same")
 	data["bench"] = []
 	assert_eq(
 		Simulation.save_problems(data),
-		PackedStringArray(["trips[0].hero: unknown hero 4"]),
+		PackedStringArray(["trips[0].hero: unknown hero 5"]),
 		"no such hero"
 	)
 

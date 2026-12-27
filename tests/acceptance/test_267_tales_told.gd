@@ -192,7 +192,7 @@ func test_r2_the_chance() -> void:
 		)
 	# A chance of 0 shows nothing.
 	Content.trip(SHORT).find_chance = 0.0
-	shop.heroes.drop_choice()
+	shop.heroes.close_panel()
 	shop.heroes.bench_cards[0].trip_button.pressed.emit()
 	_frame(main, 0)
 	await _frames()
@@ -246,7 +246,7 @@ func test_r3_back_with_a_tale() -> void:
 		await _frames()
 		var card: RosterCard = bench_card(shop.heroes, id)
 		var what: String = "%s, %s" % [find, tale]
-		assert_eq(card.trip_label.text.replace("\n", " "), line, "%s: the card" % what)
+		assert_eq(card.trip_label.text, line, "%s: the card" % what)
 		assert_true(card.trip_label.is_visible_in_tree(), "%s: shown" % what)
 		assert_eq(card.trip_button.text, RosterCard.COLLECT, "%s: Collect" % what)
 		assert_eq(shop.tip.text_for(card.trip_button), tip, "%s: Collect's tip" % what)

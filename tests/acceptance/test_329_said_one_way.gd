@@ -135,7 +135,7 @@ func test_r1_the_camp() -> void:
 	assert_eq(TripPanel.length_text(Content.trip(TRIP)), "2 h", "a trip's length")
 	shop = await _camp_on(main, ShopWindow.Page.HEROES)
 	var card: RosterCard = bench_card(shop.heroes, hero_of(main.simulation.party, TINKER).id)
-	assert_string_ends_with(card.trip_label.text.replace("\n", " "), "back in " + LEFT_WORDS)
+	assert_string_ends_with(card.trip_label.text, "back in " + LEFT_WORDS)
 	var pennant: Control = shop.campsite.figure_boxes[0]
 	assert_eq(_camp_tip(main, pennant)[1], "Gathering in the Claypits. Back in %s." % LEFT_WORDS)
 	shop = await _camp_on(main, ShopWindow.Page.REQUESTS)
@@ -217,15 +217,12 @@ func test_r2_it_still_fits() -> void:
 		_whole_in(draughts.running_label, LONGEST_WORDS, draughts, at + ": the draught")
 		shop = await _camp_on(main, ShopWindow.Page.HEROES)
 		var card: RosterCard = bench_card(shop.heroes, hero_of(main.simulation.party, TINKER).id)
-		var alone: bool = false
 		for area: StringName in Content.area_ids():
 			for seconds: float in [LONGEST, MINUTE]:
 				give_trip(main.simulation, TINKER, GamePace.ticks_in(seconds), area)
 				await _play_still(main)
-				var one: bool = _trip_line_folds_once(card, "%s: %s, %s s" % [at, area, seconds])
-				alone = alone or one
-		assert_true(alone, at + ": a trip's line that fits stands on one line")
-		assert_eq(card.size.x, card.custom_minimum_size.x, at + ": the card no wider")
+				_trip_line_stands_whole(card, "%s: %s, %s s" % [at, area, seconds])
+		assert_eq(card.size.x, RosterRow.place_wide(ShopWindow.WIDE), at + ": the card no wider")
 		shop = await _camp_on(main, ShopWindow.Page.REQUESTS)
 		_whole_in(shop.trader.time_label, LONGEST_WORDS, shop.trader, at + ": the trader")
 		for note: BoardNote in shop.board.notes:
@@ -233,22 +230,13 @@ func test_r2_it_still_fits() -> void:
 		main.free()
 
 
-## The line of a hero out on a trip stands on one line of the card where its words fit before the
-## button, else on two, broken after its comma and nowhere else. True for one line.
-func _trip_line_folds_once(card: RosterCard, what: String) -> bool:
+## The words of a hero out on a trip stand on one line, whole on its card and clear of its button.
+func _trip_line_stands_whole(card: RosterCard, what: String) -> void:
 	var label: Label = card.trip_label
-	var room: float = card.trip_button.get_global_rect().position.x - _ink_rect(label).position.x
-	var lines: PackedStringArray = label.text.split("\n")
-	assert_eq(label.get_line_count(), lines.size(), what + ": wraps nowhere by itself")
-	assert_lte(lines.size(), 2, what + ": two lines at most")
-	for line: String in lines:
-		assert_lte(UiText.width(line), room, "%s: '%s' fits" % [what, line])
-	if lines.size() == 1:
-		return true
-	assert_string_ends_with(lines[0], ",", what + ": broken after its comma")
-	var whole: String = " ".join(lines)
-	assert_gt(UiText.width(whole), room - 2 * RosterCard.LINE_GAP, what + ": only as it must")
-	return false
+	var words: Rect2 = _ink_rect(label)
+	assert_eq(label.get_line_count(), 1, what + ": one line")
+	assert_true(card.get_global_rect().encloses(words), what + ": on its card")
+	assert_false(card.trip_button.get_global_rect().intersects(words), what + ": clear of it")
 
 
 ## The watch's tiles keep their words apart, stand inside it and lie over no other, and one whose

@@ -1,65 +1,77 @@
 class_name RosterCard
-extends PanelContainer
-## One card on the Camp window's Heroes tab ([RosterTab]): a hero of the colony, or a class
-## waiting at camp to be recruited. The name and the sky behind the portrait take the class colour.
+extends Panel
+## One card on the Camp window's Heroes tab, in its role's row ([RosterRow]): the hero going down, a
+## hero at camp, or a class found and waiting to be recruited. The name and the sky behind the
+## portrait take the class colour. It is [constant TALL] UI pixels tall whatever it says, its parts
+## placed by hand: the portrait in its box (a click on a hero's opens its window), the name in bold
+## beside it, a line under the name ([code]Level 12[/code] in [code]soft[/code]), and at the right
+## end what can be pressed. The card of the hero going down has nothing to press; it glows
+## stronger than the rest and has a line of its colour down its left edge.
 ##
-## A hero's card ([method for_hero]) shows its portrait in a [constant BOX]-pixel box (a click on
-## it opens the hero's window), its name in bold in its class's colour, under it
-## [code]Level N[/code] in [code]soft[/code] with a swap button at the card's right, as wide
-## whatever it says ([method show_swap]); the group's heading says where the hero is now. While a
-## swap of it waits, whom it swaps with and when ([constant SWAPS_WITH]) takes the level's
-## place and the button goes: there is nothing more to do until then. It is lit (a 2-pixel
-## [code]bone[/code] line along its bottom) while it is the choice a swap starts from.
+## A card beside the one going down is small ([member small]) where it is less than
+## [constant WHOLE_WIDE] across: its portrait is drawn at its own size and its line runs under it
+## from the card's edge, so the longest trip keeps to one line in a full row too.
 ##
-## A benched hero's card wears its frame's gold tag right of its name ([member points_tag]) while
-## it has points to spend; one going down has it on its frame alone.
+## A hero at camp ([method for_hero]) wears its frame's gold tag right of its name
+## ([member points_tag]) while it has points to spend. Its [member swap_button] shows only while it
+## can go down; once it is asked down the line says so in [code]bone[/code] ([constant ASKED]), and
+## there is nothing to press until it goes. Its [member trip_button] says [constant GATHER] while
+## the hero has no trip ([constant CANCEL] on a card that is [member lit]: the trip panel is open
+## for it); while it is out, [constant CALL_HOME], the line telling the trip; and once it is back
+## [constant COLLECT], offering, the line saying what it brought in the class's colour.
 ##
-## A benched hero's card has a trip button left of the swap ([method show_trip]):
-## [code]Gather[/code] while the hero has no trip; while it is out the trip's words take the
-## level's place in [code]soft[/code] and the one button is [code]Call home[/code]; once it is back
-## the words say what it brought in the class's colour and the one button is [code]Collect[/code],
-## offering.
-##
-## A waiting class's card ([method for_recruit]) is a row across the tab: the portrait, the name
-## in its class's colour, its trade (its microskills) in [code]soft[/code], the level it joins at
-## and its artifact, and at the right end its price, a [PriceButton] that recruits it: the gold
-## and, under it, the resource, what is short of either shown as the Camp's other prices show it.
-## It offers while the party can pay.
+## A waiting class's card ([method for_recruit]) says the level it joins at, its artifact's picture
+## after the words, and has its price at the right end, a [PriceButton] that recruits it: the gold
+## and, under it, the resource, what is short of either shown as the Camp's other prices show it. It
+## offers while the party can pay.
 
-## A left click on the card itself, not on its picture or a button.
-signal pressed
-
-## The card's words once a swap of its hero is asked for, with the class of the other hero.
-const SWAPS_WITH: String = "Swaps with the %s after the next fight"
-## The swap button's words: at rest on a card going down and on one at camp, on the card a swap
-## starts from, and on the cards it can be made with.
-const SWAP_OUT: String = "Swap out"
-const SWAP_IN: String = "Swap in"
-const CANCEL: String = "Cancel"
-const CHOOSE: String = "Choose"
-## The trip button's words: no trip, out, back.
+## The line of a hero asked down, until it goes.
+const ASKED: String = "Goes down after the next fight"
+const SWAP: String = "Swap"
+## The trip button's words: no trip, the panel open for the hero, out, back.
 const GATHER: String = "Gather"
+const CANCEL: String = "Cancel"
 const CALL_HOME: String = "Call home"
 const COLLECT: String = "Collect"
-## Where a trip's words too long for one line break.
-const TRIP_BREAK: String = ", "
-## UI pixels above and below the swap button's words.
+## UI pixels above and below the words of a card's button, and its height.
 const SWAP_PAD_Y: int = 2
-## UI pixels: the space inside the card's edge, and the gaps between its portrait and its words
-## and between the parts of a line.
+const BUTTON_TALL: int = UiText.LINE_HEIGHT + 2 * SWAP_PAD_Y
+## UI pixels from the card's top to its upper button, and from its lower one to the card's bottom.
+const BUTTON_TOP: int = 3
+## UI pixels: a card's height, the space inside its edge, the gap between its portrait and its
+## words, and the tops of its two lines.
+const TALL: float = 42.0
 const PAD: int = 4
 const GAP: int = 6
-const LINE_GAP: int = 4
-## UI pixels between a benched hero's name and its tag.
+const NAME_TOP: float = 13.0
+const LINE_TOP: float = 26.0
+## UI pixels from a hero's name to its tag, and from a waiting class's line to its artifact.
 const TAG_GAP: int = 6
-## UI pixels above and below a waiting class's price.
-const PRICE_PAD: int = 2
+const ARTIFACT_GAP: int = 4
 ## The portrait's box, and the portrait in its middle (its 16x16 art doubled).
 const BOX: Vector2 = Vector2(46, 36)
 const PICTURE: Vector2 = Vector2(32, 32)
+## The space inside a small card's edge, its box and its portrait.
+const SMALL_PAD: int = 3
+const SMALL_BOX: Vector2 = Vector2(24, 24)
+const SMALL_PICTURE: Vector2 = Vector2(16, 16)
+## The least width of a card that is not small: its portrait and, beside it, the longest line of a
+## hero back.
+const WHOLE_WIDE: float = 270.0
+## The width of a waiting class's price on a small card; on any other, a shelf's price's.
+const SMALL_PRICE: int = 88
 ## Heights along the near ridge, in UI pixels.
 const HILLS: Array[int] = [7, 9, 6, 4, 6, 3, 5, 8, 7, 6, 10, 8]
-## The line along the bottom of a lit card, in UI pixels tall.
+const HILL_WIDE: int = 4
+## The bands of the sky, in UI pixels tall.
+const SKY_BAND: int = 6
+## How much of its colour a card glows with at its left edge: the one going down or a lit one, and
+## any other.
+const GLOW: float = 0.16
+const GLOW_BESIDE: float = 0.08
+## The line down the left edge of the card of the one going down, and the line along the bottom of
+## a lit card, in UI pixels across.
+const DOWN_BAND: float = 2.0
 const LIT_BAND: float = 2.0
 ## The picture an artifact with none of its own shows (its part in the pictures' sheets).
 const SHARED_ARTIFACT: StringName = &"artifact"
@@ -68,31 +80,27 @@ const SHARED_ARTIFACT: StringName = &"artifact"
 var hero_id: int = -1
 ## The class shown: the hero's, or the one waiting.
 var class_id: StringName = &""
-## True on a benched hero's card.
+## True on the card of a hero at camp, which has the tag, the trip and the buttons.
 var benched: bool = false
+var small: bool = false
 ## The portrait's box, and the portrait in it; a click on a hero's opens its window.
 var picture_box: Control
 var picture: TextureButton
 ## The name in bold: the hero's class, or the waiting class's name.
 var title_label: Label
-## A hero's: its level, the mark that takes its place while a swap waits ([constant SWAPS_WITH]
-## or ""), and the swap button.
+## A hero's: its level, or [constant ASKED].
 var level_label: Label
-var mark_label: Label
-var swap_button: UiButton
-## A hero's: how many points it has to spend; shown on a benched hero's card, while it has any.
-## Its maker runs its pulse on.
+## How many points a hero at camp has to spend; hidden at none. Its maker runs its pulse on.
 var points_tag: UiBadge
-## Why the swap button is off; "" while it is on.
-var swap_tip: String = ""
-## A benched hero's: the trip button ([constant GATHER], [constant CALL_HOME] or [constant COLLECT];
-## hidden on a card going down), the words of its trip in the level's place, and the button's tip.
+var swap_button: UiButton
+## The trip button, the words of the trip in the level's place, and the button's tip.
 var trip_button: UiButton
 var trip_label: Label
 var trip_tip: String = ""
-## A waiting class's: its trade, the level it joins at, and its price, the button that recruits it.
-var trade_label: Label
+## A waiting class's: the level it joins at, its artifact's picture, and its price, the button that
+## recruits it.
 var arrival_label: Label
+var artifact: TextureRect
 var recruit_button: PriceButton
 ## What the last draw put along the bottom of a lit card, and its colour: no area while unlit.
 ## Tests read them.
@@ -105,7 +113,7 @@ var looks: HeroLooks
 ## How far along its hero's trip is, in the pixels of the bar along the card's bottom; below 0
 ## while the hero is not out.
 var progress: float = CampProgress.NONE
-## True while the card is the choice a swap starts from: drawn with a line along its bottom.
+## True while the trip panel is open for the hero: drawn with a line along its bottom.
 var lit: bool = false:
 	set(value):
 		if lit != value:
@@ -114,137 +122,76 @@ var lit: bool = false:
 
 ## The hero shown, whose class's looks its picture wears; null on a waiting class's card.
 var _hero: Hero
-## The name of the class's colour: the name's, and part of the portrait box's border.
+## The name of the class's colour.
 var _tint: StringName = UiColours.BONE
-## True while a swap of the hero waits: nothing to press until then.
-var _waiting: bool = false
+## Where the line under the name starts.
+var _line_left: float = 0.0
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var plate: StyleBoxFlat = UiTheme.box(UiColours.FILL, UiColours.EDGE, PAD, PAD)
+	var plate: StyleBoxFlat = UiTheme.box(UiColours.FILL, UiColours.EDGE)
 	plate.set_border_width_all(0)
-	plate.set_content_margin_all(0)
-	plate.content_margin_left = PAD
-	plate.content_margin_right = PAD
 	add_theme_stylebox_override(&"panel", plate)
 
 
-## A card for [param hero], at camp when [param at_camp], [param width] UI pixels wide.
-static func for_hero(hero: Hero, at_camp: bool, width: float) -> RosterCard:
+## A card for [param hero], at camp when [param at_camp], [param wide] UI pixels across.
+static func for_hero(hero: Hero, at_camp: bool, wide: float) -> RosterCard:
 	var made := RosterCard.new()
 	made.name = "Hero%d" % hero.id
 	made.hero_id = hero.id
-	made.class_id = hero.class_id
-	made._hero = hero
 	made.benched = at_camp
-	made._tint = ClassTint.of(hero)
-	made.custom_minimum_size.x = width
-	var whole: HBoxContainer = made._start(hero.def())
-	var words: VBoxContainer = made._words(whole)
-	made.title_label = _line(words, "Title", HeroAbilitiesTab.title(hero), made._tint, true)
-	# On the label, not in a row with it: the tag is taller than the words, and the card stays as tall.
+	made._hero = hero
+	made._start(hero.def(), wide, at_camp and wide < WHOLE_WIDE)
+	made.level_label = made._line("Level", "Level %d" % hero.level)
+	if not at_camp:
+		return made
+	# On the label, so it goes with the name; a pixel taller than a line, clear of the one under it.
 	made.points_tag = UiBadge.new()
+	made.points_tag.position.y = -1.0
 	made.title_label.add_child(made.points_tag)
-	# The button shares the level's line, so the name has the card's whole width.
-	var second: HBoxContainer = _row(words, LINE_GAP)
-	made.level_label = _line(second, "Level", "Level %d" % hero.level, UiColours.SOFT)
-	made.level_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	made.mark_label = _line(second, "Mark", "", UiColours.SOFT)
-	made.mark_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	made.mark_label.visible = false
-	made.trip_label = _line(second, "Trip", "", UiColours.SOFT)
-	made.trip_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	made.trip_label = made._line("TripLine", "")
 	made.trip_label.visible = false
-	var between := Control.new()
-	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	between.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	second.add_child(between)
-	made.trip_button = WindowText.button("Trip", GATHER)
-	var trip: UiButton = made.trip_button
-	trip.ready.connect(func() -> void: trip.custom_minimum_size.x = trip_wide())
-	ButtonRoom.tighten(trip, SWAP_PAD_Y)
-	trip.size_flags_vertical = Control.SIZE_SHRINK_END
-	trip.visible = at_camp
-	second.add_child(trip)
-	made.swap_button = WindowText.button("Swap", SWAP_IN if at_camp else SWAP_OUT)
-	# A button sizes itself to its words as it readies: the room is given after that.
-	var button: UiButton = made.swap_button
-	button.ready.connect(func() -> void: button.custom_minimum_size.x = swap_wide())
-	# Low enough to share the level's line without making the card taller than its portrait.
-	ButtonRoom.tighten(button, SWAP_PAD_Y)
-	made.swap_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	second.add_child(made.swap_button)
+	made.trip_button = made._button("Trip", GATHER)
+	made.swap_button = made._button("Swap", SWAP)
+	made.swap_button.position.y = TALL - BUTTON_TOP - BUTTON_TALL
 	return made
 
 
-## A card for [param waiting], a class whose artifact was found, [param width] UI pixels wide.
-static func for_recruit(waiting: StringName, width: float) -> RosterCard:
+## A card for [param waiting], a class whose artifact was found, [param wide] UI pixels across.
+static func for_recruit(waiting: StringName, wide: float) -> RosterCard:
 	var def: HeroClassDef = Content.hero_class(waiting)
 	var made := RosterCard.new()
 	made.name = "Recruit_%s" % waiting
-	made.class_id = waiting
-	made._tint = ClassTint.of_look(def.look())
-	made.custom_minimum_size.x = width
-	var whole: HBoxContainer = made._start(def)
-	var words: VBoxContainer = made._words(whole)
-	var head: HBoxContainer = _row(words, LINE_GAP)
-	made.title_label = _line(head, "Title", def.display_name, made._tint, true)
-	made.trade_label = _line(head, "Trade", trade_text(def), UiColours.SOFT)
-	made.trade_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	made.arrival_label = _line(head, "Arrival", "", UiColours.SOFT)
-	var artifact := TextureRect.new()
-	artifact.texture = artifact_of(def)
-	artifact.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(artifact)
+	made._start(def, wide, wide < WHOLE_WIDE)
+	made.arrival_label = made._line("Arrival", "")
+	made.artifact = TextureRect.new()
+	made.artifact.name = "Artifact"
+	made.artifact.texture = artifact_of(def)
+	made.artifact.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	made.add_child(made.artifact)
 	var button := PriceButton.new()
 	button.name = "Recruit"
 	# The price is drawn in the plain weight, so it is measured in it.
 	button.add_theme_font_override(&"font", UiText.font())
 	button.text = UiFormat.group_thousands(def.recruit_gold)
-	button.size = Vector2(ShopRow.BUTTON_WIDE, PriceButton.TALL[1 if _asks_resource(def) else 0])
+	var tall: float = PriceButton.TALL[1 if _asks_resource(def) else 0]
+	button.size = Vector2(SMALL_PRICE if made.small else ShopRow.BUTTON_WIDE, tall)
+	button.position.x = wide - made._edge() - button.size.x
+	button.position.y = floorf((TALL - tall) / 2.0)
 	made.recruit_button = button
-	# A button sizes itself to its words as it readies: a plain holder keeps its room.
-	var holder := Control.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.custom_minimum_size = button.size
-	holder.add_child(button)
-	var right := MarginContainer.new()
-	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	right.add_theme_constant_override(&"margin_top", PRICE_PAD)
-	right.add_theme_constant_override(&"margin_bottom", PRICE_PAD)
-	whole.add_child(right)
-	right.add_child(holder)
+	made.add_child(button)
 	return made
-
-
-## [param def]'s trade: its natural microskill's name, [code]Lockpicker[/code].
-static func trade_text(def: HeroClassDef) -> String:
-	var names: PackedStringArray = []
-	for id: StringName in def.microskills:
-		var skill: MicroskillDef = Content.microskill(id)
-		if skill != null:
-			names.append(skill.display_name)
-	return ", ".join(names)
 
 
 static func _asks_resource(def: HeroClassDef) -> bool:
 	return def.recruit_resource != &"" and def.recruit_resource_count > 0
 
 
-## The width every swap button takes, whatever it says: its longest words'.
-static func swap_wide() -> float:
+## The width every button of a hero's card takes, whatever it says: its longest words'.
+static func button_wide() -> float:
 	var widest: int = 0
-	for words: String in [SWAP_OUT, SWAP_IN, CANCEL, CHOOSE]:
-		widest = maxi(widest, UiText.width(words, true))
-	return widest + 2 * (UiTheme.BUTTON_PAD_X + 1)
-
-
-## The width every trip button takes, whatever it says: its longest words'.
-static func trip_wide() -> float:
-	var widest: int = 0
-	for words: String in [GATHER, CANCEL, CALL_HOME, COLLECT]:
+	for words: String in [GATHER, CANCEL, CALL_HOME, COLLECT, SWAP]:
 		widest = maxi(widest, UiText.width(words, true))
 	return widest + 2 * (UiTheme.BUTTON_PAD_X + 1)
 
@@ -289,88 +236,55 @@ static func _points_text(count: int, kind: String) -> String:
 	return "%d %s point%s" % [count, kind, "" if count == 1 else "s"]
 
 
-## Words a hero's card for [param hero]: its name and level or, while a swap of it waits, the mark
-## in the level's place that names the other hero's class, [param swaps_with] ("" for no swap).
-func show_hero(hero: Hero, swaps_with: String) -> void:
-	var waiting: bool = not swaps_with.is_empty()
+## Words a hero's card for [param hero]. At camp, [param asked] says it waits to go down and
+## [param can_swap] that it could be asked to.
+func show_hero(hero: Hero, can_swap: bool = false, asked: bool = false) -> void:
 	WindowText.set_text(title_label, HeroAbilitiesTab.title(hero))
-	WindowText.set_text(level_label, "Level %d" % hero.level)
-	WindowText.set_text(mark_label, SWAPS_WITH % swaps_with if waiting else "")
-	_show_points(HeroWindow.unspent(hero) if benched else 0)
-	_waiting = waiting
-	level_label.visible = not waiting
-	mark_label.visible = waiting
-	swap_button.visible = not waiting
-	if trip_button != null:
-		trip_button.visible = benched and not waiting
-
-
-## Shows [param count] points to spend on [member points_tag], right of the name; hidden at none.
-func _show_points(count: int) -> void:
-	points_tag.count = count
-	points_tag.visible = count > 0
+	WindowText.set_text(level_label, ASKED if asked else "Level %d" % hero.level)
+	WindowText.set_colour(level_label, UiColours.BONE if asked else UiColours.SOFT)
+	if not benched:
+		return
+	points_tag.count = HeroWindow.unspent(hero)
+	points_tag.visible = points_tag.count > 0
 	points_tag.position.x = UiText.width(title_label.text, true) + TAG_GAP
+	swap_button.visible = can_swap
+	trip_button.visible = not asked
 
 
-## Words the card and its buttons for the hero's trip: none, out or back. [param shown] is the
-## trip's words in the level's place ("" for none), [param tip] the trip button's tooltip. Call
-## after [method show_hero].
+## Words the card of a hero at camp for its trip: none, out or back. [param shown] is the trip's
+## words in the level's place ("" for none), [param tip] the trip button's tooltip.
 func show_trip(state: Gathering.State, shown: String, tip: String) -> void:
 	trip_tip = tip
-	var none: bool = state == Gathering.State.NONE
-	if not none:
-		WindowText.set_text(trip_label, _fitted(shown))
-		WindowText.set_colour(trip_label, UiColours.SOFT if state == Gathering.State.OUT else _tint)
-	trip_label.visible = not none
-	level_label.visible = none and not _waiting
-	swap_button.visible = none and not _waiting
-	trip_button.visible = benched and not _waiting
-	var words: String = GATHER
-	if state == Gathering.State.OUT:
-		words = CALL_HOME
-	elif state == Gathering.State.BACK:
-		words = COLLECT
+	WindowText.set_text(trip_label, shown)
+	var back: bool = state == Gathering.State.BACK
+	WindowText.set_colour(trip_label, _tint if back else UiColours.SOFT)
+	trip_label.visible = state != Gathering.State.NONE
+	level_label.visible = state == Gathering.State.NONE
+	var words: String = CANCEL if lit else GATHER
+	if state != Gathering.State.NONE:
+		words = COLLECT if back else CALL_HOME
 	if trip_button.text != words:
 		trip_button.text = words
-	trip_button.offers = state == Gathering.State.BACK
-	trip_button.disabled = false
+	trip_button.offers = back
 
 
 ## Shows [param share] of the hero's trip as a bar along the card's bottom, in the class's colour;
 ## none for [constant CampProgress.NONE]. Drawn again only when it moves by a pixel.
 func show_progress(share: float) -> void:
-	var wide: float = size.x - BOX.x - GAP - 2 * PAD
+	var wide: float = size.x - _line_left - _edge()
 	var shown: float = CampProgress.in_pixels(share, wide) if share >= 0.0 else CampProgress.NONE
 	if progress != shown:
 		progress = shown
 		queue_redraw()
 
 
-## [param shown] on one line if it fits beside the trip button, else broken after its
-## comma onto two.
-func _fitted(shown: String) -> String:
-	var room: float = custom_minimum_size.x - 2 * PAD - BOX.x - GAP - 2 * LINE_GAP - trip_wide()
-	if UiText.width(shown) <= room or not shown.contains(TRIP_BREAK):
-		return shown
-	return shown.replace(TRIP_BREAK, TRIP_BREAK.rstrip(" ") + "\n")
-
-
-## Words the swap button: [param words], off while there is a reason, [param why_off], which its
-## tip gives. The card a swap starts from is lit itself ([member lit]); its button only says
-## [constant CANCEL].
-func show_swap(words: String, why_off: String = "") -> void:
-	if swap_button.text != words:
-		swap_button.text = words
-	swap_tip = why_off
-	swap_button.disabled = not why_off.is_empty()
-
-
 ## Shows a waiting class's price from what it still lacks ([param lacking], from
 ## [method Roster.lacks]: gold, then its resource) and whether [param can_pay] it. [param level] is
 ## the level the hero would join at.
-func show_recruit(lacking: Vector2i, can_pay: bool, level: int = 0) -> void:
-	if level > 0:
-		WindowText.set_text(arrival_label, "Joins at level %d" % level)
+func show_recruit(lacking: Vector2i, can_pay: bool, level: int) -> void:
+	WindowText.set_text(arrival_label, "Joins at level %d" % level)
+	artifact.position.x = _line_left + arrival_label.size.x + ARTIFACT_GAP
+	artifact.position.y = TALL - artifact.texture.get_height()
 	var def: HeroClassDef = Content.hero_class(class_id)
 	var parts: Array[PricePart] = []
 	if _asks_resource(def):
@@ -396,25 +310,19 @@ func show_gold(lacking: Vector2i) -> void:
 	recruit_button.show_gold_lacking(lacking.x > 0)
 
 
-func _gui_input(event: InputEvent) -> void:
-	var button: InputEventMouseButton = event as InputEventMouseButton
-	if button == null or button.button_index != MOUSE_BUTTON_LEFT or not button.pressed:
-		return
-	accept_event()
-	pressed.emit()
-
-
 func _draw() -> void:
 	band_drawn = Rect2()
-	var glow: Color = UiColours.over(_tint, 0.16 if lit else 0.08)
+	var down: bool = hero_id >= 0 and not benched
+	var glow: Color = UiColours.over(_tint, GLOW if lit or down else GLOW_BESIDE)
 	for i: int in 10:
 		var w: float = floorf(size.x / 10)
 		var ink: Color = glow.lerp(UiColours.colour(UiColours.FILL), i / 9.0)
 		draw_rect(Rect2(i * w, 0, w, size.y), ink)
+	if down:
+		draw_rect(Rect2(0, 0, DOWN_BAND, size.y), UiColours.colour(_tint))
 	if progress >= 0.0:
-		var left: float = PAD + BOX.x + GAP
 		var tall: float = UiBar.THIN_HEIGHT
-		var along := Rect2(left, size.y - tall, size.x - left - PAD, tall)
+		var along := Rect2(_line_left, size.y - tall, size.x - _line_left - _edge(), tall)
 		var ink: Color = UiColours.colour(_tint)
 		UiBar.draw_bar(self, along, progress, ink, ink, ink)
 	if not lit:
@@ -424,24 +332,29 @@ func _draw() -> void:
 	draw_rect(band_drawn, band_colour)
 
 
-## Makes the card's row and its portrait of [param def] in its box; returns the row.
-func _start(def: HeroClassDef) -> HBoxContainer:
-	var whole: HBoxContainer = _row(self, GAP)
+## Sizes the card, [param wide] across, and gives it what every card has: the portrait of
+## [param def] in its box and the name.
+func _start(def: HeroClassDef, wide: float, is_small: bool) -> void:
+	class_id = def.id
+	small = is_small
+	size = Vector2(wide, TALL)
+	_tint = ClassTint.of_look(def.look())
 	picture_box = Control.new()
 	picture_box.name = "PictureBox"
 	picture_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	picture_box.custom_minimum_size = BOX
-	picture_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	picture_box.size = SMALL_BOX if small else BOX
+	picture_box.position.x = _edge()
+	picture_box.position.y = 1.0 if small else floorf((TALL - BOX.y) / 2.0)
 	picture_box.draw.connect(_draw_box)
-	whole.add_child(picture_box)
+	add_child(picture_box)
 	picture = TextureButton.new()
 	picture.name = "Picture"
 	picture.texture_normal = portrait(def)
 	picture.ignore_texture_size = true
 	picture.stretch_mode = TextureButton.STRETCH_SCALE
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	picture.position = ((BOX - PICTURE) / 2.0).floor()
-	picture.size = PICTURE
+	picture.size = SMALL_PICTURE if small else PICTURE
+	picture.position = ((picture_box.size - picture.size) / 2.0).floor()
 	if hero_id >= 0:
 		picture.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		picture.mouse_entered.connect(_pose.bind(-2))
@@ -452,11 +365,38 @@ func _start(def: HeroClassDef) -> HBoxContainer:
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture.focus_mode = Control.FOCUS_NONE
 	picture_box.add_child(picture)
-	return whole
+	var beside: float = picture_box.position.x + picture_box.size.x + GAP
+	_line_left = _edge() if small else beside
+	title_label = WindowText.label("Title", def.display_name, _tint, true)
+	title_label.position = Vector2(beside, NAME_TOP)
+	add_child(title_label)
+
+
+func _edge() -> float:
+	return SMALL_PAD if small else PAD
+
+
+## A line under the name, called [param line_name], saying [param text] in [code]soft[/code].
+func _line(line_name: String, text: String) -> Label:
+	var made: Label = WindowText.label(line_name, text, UiColours.SOFT)
+	made.position = Vector2(_line_left, LINE_TOP)
+	add_child(made)
+	return made
+
+
+## A button at the top of the card's right end, reading [param words].
+func _button(button_name: String, words: String) -> UiButton:
+	var made: UiButton = WindowText.button(button_name, words)
+	ButtonRoom.tighten(made, SWAP_PAD_Y)
+	made.position = Vector2(size.x - _edge() - button_wide(), BUTTON_TOP)
+	# A button takes its size as it readies, in the layer's font: its room is given after that.
+	made.ready.connect(func() -> void: made.size = Vector2(button_wide(), BUTTON_TALL))
+	add_child(made)
+	return made
 
 
 func _pose(offset: int) -> void:
-	picture.position.y = floorf((BOX.y - PICTURE.y) / 2) + offset
+	picture.position.y = floorf((picture_box.size.y - picture.size.y) / 2) + offset
 
 
 func _enter_tree() -> void:
@@ -480,56 +420,23 @@ func _on_looks_changed(changed: StringName) -> void:
 		picture.material = HeroPortrait.look_of(_hero, looks)
 
 
-## The column the card's words go in, taking the room its row leaves.
-func _words(whole: HBoxContainer) -> VBoxContainer:
-	var words := VBoxContainer.new()
-	words.name = "Words"
-	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.add_theme_constant_override(&"separation", 2)
-	# Keep the button clear of the progress bar even on a trip that wraps.
-	if hero_id >= 0:
-		var inset := MarginContainer.new()
-		inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		inset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		inset.add_theme_constant_override(&"margin_bottom", PAD)
-		whole.add_child(inset)
-		inset.add_child(words)
-		words.size_flags_vertical = Control.SIZE_SHRINK_END
-	else:
-		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		whole.add_child(words)
-	return words
-
-
-## The portrait's box: [code]mid[/code], its border the class's colour at
-## [constant BOX_EDGE_SHARE] over [code]edge[/code].
+## The portrait's box: a night sky lit from below in the class's colour, with three stars, a ridge
+## and the ground under the hero.
 func _draw_box() -> void:
+	var box: Vector2 = picture_box.size
 	var sky: Color = UiColours.over(_tint, 0.29, UiColours.MID)
 	var night: Color = UiColours.colour(UiColours.FILL)
-	for band: int in 6:
-		picture_box.draw_rect(Rect2(0, band * 6, BOX.x, 6), night.lerp(sky, band / 5.0))
-	for i: int in HILLS.size():
-		var width: int = 2 if i == HILLS.size() - 1 else 4
-		picture_box.draw_rect(Rect2(i * 4, BOX.y - HILLS[i], width, HILLS[i]), night)
+	var bands: int = int(box.y) / SKY_BAND
+	for band: int in bands:
+		var ink: Color = night.lerp(sky, float(band) / (bands - 1))
+		picture_box.draw_rect(Rect2(0, band * SKY_BAND, box.x, SKY_BAND), ink)
+	for i: int in ceili(box.x / HILL_WIDE):
+		var width: float = minf(HILL_WIDE, box.x - i * HILL_WIDE)
+		picture_box.draw_rect(Rect2(i * HILL_WIDE, box.y - HILLS[i], width, HILLS[i]), night)
 	for at: Vector2 in [Vector2(6, 12), Vector2(36, 6), Vector2(40, 18)]:
-		picture_box.draw_rect(Rect2(at, Vector2(2, 2)), sky)
-	picture_box.draw_rect(Rect2(10, 34, 26, 1), UiColours.colour(_tint))
-
-
-static func _row(parent: Control, separation: int) -> HBoxContainer:
-	var made := HBoxContainer.new()
-	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	made.add_theme_constant_override(&"separation", separation)
-	parent.add_child(made)
-	return made
-
-
-static func _line(
-	parent: Control, line_name: String, text: String, colour: StringName, bold: bool = false
-) -> Label:
-	var made: Label = UiText.label(text, colour, bold)
-	made.name = line_name
-	made.add_theme_constant_override(&"line_spacing", 0)
-	parent.add_child(made)
-	return made
+		if at.x < box.x:
+			picture_box.draw_rect(Rect2(at, Vector2(2, 2)), sky)
+	var stands: float = picture.position.x + 3.0
+	picture_box.draw_rect(
+		Rect2(stands, box.y - 2.0, box.x - 2.0 * stands, 1), UiColours.colour(_tint)
+	)

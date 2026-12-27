@@ -168,7 +168,7 @@ func test_r3_the_tinker_spots_traps() -> void:
 	raise_party(sim, QUEST_LEVEL)
 	var tinker: Hero = bench_hero(sim, def, QUEST_LEVEL)
 	assert_eq(_lowest_with(sim, &"trapspotter"), -1, "setup: nobody going down spots traps")
-	sim.roster.swap(tinker.id, ROGUE_ID)
+	sim.roster.swap(tinker.id)
 	run_until_told(sim, SimEvent.Kind.HERO_FIELDED, LIMIT_TICKS_5_MIN)
 	assert_has(sim.party.heroes, tinker, "setup: it goes down")
 	assert_eq(

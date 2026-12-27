@@ -1,6 +1,7 @@
 extends CampFixture
-## Acceptance tests for specs/356-the-heroes-tab-in-plain-words/spec.md, one per requirement. R6 is
-## the older suites', 254, 267, 284, 319, 338 and 346 among them.
+## Acceptance tests for specs/356-the-heroes-tab-in-plain-words/spec.md, one per requirement. R2 and
+## R3, whom a swap is with and what the headings promise, ended with the rows of spec 390; R6 is the
+## older suites', 254, 267, 284, 319, 338 and 346 among them.
 
 const BENCH: Array[StringName] = [&"tinker", &"mage", &"witch_doctor"]
 const TINKER: StringName = &"tinker"
@@ -8,10 +9,6 @@ const CLAYPITS: StringName = &"claypits"
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
 
 # --- Helpers -------------------------------------------------------------------
-
-
-static func _named_on_its_card(hero: Hero) -> String:
-	return Content.hero_class(hero.class_id).display_name
 
 
 ## Where each of [param shop]'s tabs stands.
@@ -38,88 +35,6 @@ func test_r1_the_card_says_gather() -> void:
 	assert_gt(tab.trip_panel.send_buttons.size(), 0, "setup: the panel's rows")
 	for button: UiButton in tab.trip_panel.send_buttons:
 		assert_eq(button.text, "Send", "a row sends")
-	main.free()
-
-
-# --- R2 ------------------------------------------------------------------------
-
-
-func test_r2_a_waiting_swap_names_who_and_when() -> void:
-	for room: Vector2i in ROOMS:
-		var main: Main = await _heroes_on(room, BENCH + ([&"knight"] as Array[StringName]))
-		var sim: Simulation = main.simulation
-		var tab: RosterTab = main.hud.shop.heroes
-		var tall: float = tab.field_cards[0].size.y
-		var wide: float = tab.field_cards[0].size.x
-		# Each of the four at Camp, a second Knight among them, for one going down: every class is
-		# named on a card.
-		var others: Dictionary[int, String] = {}
-		var named: Dictionary[String, bool] = {}
-		for i: int in sim.party.bench.size():
-			var coming: Hero = sim.party.bench[i]
-			var leaving: Hero = sim.party.heroes[i]
-			sim.roster.swap(coming.id, leaving.id)
-			others[coming.id] = _named_on_its_card(leaving)
-			others[leaving.id] = _named_on_its_card(coming)
-			named[others[coming.id]] = true
-			named[others[leaving.id]] = true
-		assert_eq(named.size(), Content.hero_class_ids().size(), "setup: every class")
-		await _play_still(main)
-		for card: RosterCard in tab.field_cards + tab.bench_cards:
-			var what: String = "%s, %s" % [room, card.class_id]
-			var says: String = "Swaps with the %s after the next fight" % others[card.hero_id]
-			var mark: Label = card.mark_label
-			assert_true(mark.is_visible_in_tree(), "%s: marked" % what)
-			assert_eq(mark.text, says, what)
-			assert_gte(mark.size.x, float(UiText.width(says)), "%s: whole" % what)
-			var inside: Rect2 = card.get_global_rect()
-			assert_true(inside.encloses(mark.get_global_rect()), "%s: on its card" % what)
-			assert_eq(card.size, Vector2(wide, tall), "%s: the card as large" % what)
-		main.free()
-
-
-func test_r2_only_the_two_who_swap_are_marked() -> void:
-	var main: Main = await _heroes_on(ROOM_SMALL, BENCH)
-	var sim: Simulation = main.simulation
-	var tab: RosterTab = main.hud.shop.heroes
-	# The second of the bench for the third of the four, from the cards themselves.
-	_click(main, tab.bench_cards[1].swap_button)
-	_click(main, tab.field_cards[2].swap_button)
-	await _play_still(main)
-	assert_eq(sim.roster.waiting().size(), 1, "setup: one swap waits")
-	for card: RosterCard in tab.field_cards + tab.bench_cards:
-		var says: String = ""
-		if card == tab.bench_cards[1]:
-			says = (
-				"Swaps with the %s after the next fight" % _named_on_its_card(sim.party.heroes[2])
-			)
-		elif card == tab.field_cards[2]:
-			says = "Swaps with the Mage after the next fight"
-		assert_eq(card.mark_label.text, says, "%s" % card.class_id)
-	main.free()
-
-
-# --- R3 ------------------------------------------------------------------------
-
-
-func test_r3_a_heading_promises_only_what_is_there() -> void:
-	var main: Main = await _heroes_on(ROOM_SMALL, [], [TINKER, &"witch_doctor"])
-	var sim: Simulation = main.simulation
-	var tab: RosterTab = main.hud.shop.heroes
-	var def: HeroClassDef = Content.hero_class(TINKER)
-	assert_true(tab.waiting_heading.is_visible_in_tree(), "two are found")
-	assert_eq(tab.waiting_heading.text, "Found", "and that is all it says")
-	assert_true(tab.empty_line.is_visible_in_tree(), "setup: no one at Camp")
-	assert_eq(tab.empty_line.text, "No one at Camp.", "neither can be paid for")
-	sim.party.gold = def.recruit_gold
-	await _play_still(main)
-	assert_eq(tab.empty_line.text, "No one at Camp.", "nor with the gold alone")
-	sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)
-	await _play_still(main)
-	assert_eq(tab.empty_line.text, "No one at Camp. Recruit above.", "one can")
-	sim.party.gold -= 1
-	await _play_still(main)
-	assert_eq(tab.empty_line.text, "No one at Camp.", "the gold spent: not now")
 	main.free()
 
 

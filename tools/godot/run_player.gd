@@ -105,22 +105,22 @@ func _recruit() -> void:
 			_sim.roster.recruit(class_id)
 
 
-## Once every hero of the four is at the cap, asks for each benched hero below it to go
-## down in place of one of them, the lowest benched first; nothing while a swap waits.
+## Asks for each hero at camp whose turn it is to go down ([method is_due]), the lowest level first:
+## of two for one spot that one goes, as the roster takes one at a time.
 func _rotate() -> void:
-	if not _sim.roster.waiting().is_empty():
-		return
-	for hero: Hero in _sim.party.heroes:
-		if not hero.at_cap():
-			return
-	var rising: Array[Hero] = []
-	for hero: Hero in _sim.party.bench:
-		if not hero.at_cap():
-			rising.append(hero)
-	rising.sort_custom(func(a: Hero, b: Hero) -> bool: return a.level < b.level)
-	var capped: Array[Hero] = _sim.party.heroes.duplicate()
-	for i: int in mini(rising.size(), capped.size()):
-		_sim.roster.swap(rising[i].id, capped[i].id)
+	var due: Array[Hero] = _sim.party.bench.filter(is_due.bind(_sim))
+	due.sort_custom(
+		func(a: Hero, b: Hero) -> bool:
+			return a.level < b.level or (a.level == b.level and a.id < b.id)
+	)
+	for hero: Hero in due:
+		_sim.roster.swap(hero.id)
+
+
+## True when --rotate sends [param hero], at camp in [param sim], down: it is below the cap and the
+## hero in its role's spot is at it.
+static func is_due(hero: Hero, sim: Simulation) -> bool:
+	return not hero.at_cap() and sim.party.heroes[hero.def().role].at_cap()
 
 
 ## The least gold any upgrade's next rank costs, open or not; past every price when each is at

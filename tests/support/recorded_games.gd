@@ -189,7 +189,7 @@ static func _ask_of_the_party(sim: Simulation, look: int) -> void:
 			Gathering.State.OUT:
 				sim.gathering.call_home(hero.id)
 			_ when look % 2 == 0:
-				sim.roster.swap(hero.id, out.id)
+				sim.roster.swap(hero.id)
 			_:
 				var area: StringName = _pick(sim.expedition.travel.open.keys(), look)
 				sim.gathering.send(hero.id, area, _pick(Content.trip_ids(), look))

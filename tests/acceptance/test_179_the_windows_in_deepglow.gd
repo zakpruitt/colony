@@ -489,7 +489,7 @@ func test_r5_the_camp_and_its_roster() -> void:
 	var one: RosterCard = shop.heroes.field_cards[0]
 	one.lit = true
 	await _frames()
-	assert_eq(_box(one).border_color, _ui(&"edge"), "the choice a swap starts from: still edge")
+	assert_eq(_box(one).border_color, _ui(&"edge"), "one lit: still edge")
 	assert_eq(one.band_colour, _ui(&"bone"), "a bone line under it")
 	one.lit = false
 	for card: RosterCard in shop.heroes.recruit_cards:

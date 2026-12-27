@@ -299,27 +299,20 @@ func test_r3_it_is_shown_as_itself() -> void:
 		main.free()
 
 
-## At a camp each recruit goes down in the place of the hero longest in the party, and each starter
-## after them.
+## At a camp each recruit goes down in its role's spot, and then each starter it sent to camp.
 func test_r3_a_swapped_in_hero_is_shown_as_itself() -> void:
 	var main: Main = _party_of(Party.STARTING_CLASSES, ROOM_LARGE)
 	var sim: Simulation = main.simulation
-	var party: Party = sim.party
-	var coming: Array[Hero] = bench_others(sim, Content.hero_class_ids().size())
-	coming.append_array(party.heroes)
-	var standing: Array[Hero] = party.heroes.duplicate()
+	bench_others(sim, Content.hero_class_ids().size())
 	main.ui.windows.open_window(TallyWindow.ID)
 	_frame(main)
-	for hero: Hero in coming:
-		var leaving: Hero = standing.pop_front()
-		standing.append(hero)
-		sim.expedition._start_rest()
-		sim.roster.swap(hero.id, leaving.id)
-		_frame(main)
-		# The party puts itself in order again, so its place need not be the one it took.
-		var place: int = party.heroes.find(hero)
-		assert_gte(place, 0, "the %s goes down for the %s" % [hero.class_id, leaving.class_id])
-		if place >= 0:
+	for turn: String in ["the recruits", "the starters again"]:
+		for hero: Hero in sim.party.bench.duplicate():
+			sim.expedition._start_rest()
+			sim.roster.swap(hero.id)
+			_frame(main)
+			var place: int = hero.def().role
+			assert_eq(sim.party.heroes[place], hero, "%s: the %s down" % [turn, hero.class_id])
 			_check_shown(main, place, "swapped in")
 
 

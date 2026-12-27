@@ -210,22 +210,12 @@ func test_r1_two_tabs() -> void:
 
 
 func test_r2_the_four_and_the_bench() -> void:
-	# No one at camp.
-	var plain: Main = _camp_main(ROOM_LARGE, true)
-	var empty: RosterTab = await _open_heroes(plain)
-	assert_eq(empty.bench_cards.size(), 0, "no bench cards")
-	assert_true(empty.empty_line.is_visible_in_tree(), "the empty line shows")
-	assert_eq(empty.empty_line.text, "No one at Camp.", "and says so")
-	plain.free()
 	var main: Main = _camp_main()
 	var sim: Simulation = main.simulation
 	await _recruited(main)
 	sim.party.heroes[0].level = 7
 	var tab: RosterTab = await _open_heroes(main)
 	_frame(main)
-	assert_false(tab.empty_line.is_visible_in_tree(), "no empty line with someone at camp")
-	assert_eq(tab.going_heading.text, "Going down", "the first group")
-	assert_eq(tab.bench_heading.text, "At Camp", "the second")
 	assert_eq(
 		_card_ids(tab.field_cards), _hero_ids(sim.party.heroes), "the four, in formation order"
 	)
@@ -240,9 +230,7 @@ func test_r2_the_four_and_the_bench() -> void:
 		assert_eq(card.title_label.text, HeroAbilitiesTab.title(hero), "%s title" % what)
 		assert_string_contains(card.title_label.text, hero.def().display_name, "%s class" % what)
 		assert_eq(card.level_label.text, "Level %d" % hero.level, "%s level" % what)
-		assert_eq(card.benched, sim.party.bench.has(hero), "%s: its group" % what)
-		var swap: String = RosterCard.SWAP_IN if card.benched else RosterCard.SWAP_OUT
-		assert_eq(card.swap_button.text, swap, "%s: its button says which way" % what)
+		assert_eq(card.benched, sim.party.bench.has(hero), "%s: at camp or not" % what)
 	assert_eq(tab.field_cards[0].level_label.text, "Level 7", "a level as it is now")
 	# A node taken: the title follows the hero's own, its class.
 	var knight: Hero = sim.party.hero(KNIGHT)
@@ -268,73 +256,6 @@ func test_r2_the_four_and_the_bench() -> void:
 # --- R3 ------------------------------------------------------------------------
 
 
-func test_r3_two_clicks() -> void:
-	var main: Main = _camp_main()
-	var sim: Simulation = main.simulation
-	await _recruited(main)
-	var tab: RosterTab = await _open_heroes(main)
-	var benched: RosterCard = tab.bench_cards[0]
-	var knight: RosterCard = _card_of(tab.field_cards, KNIGHT)
-	# The lit card's own button drops the choice.
-	_click(main, benched.swap_button)
-	assert_eq(tab.chosen(), RECRUIT, "a click lights the recruit")
-	assert_true(benched.lit, "its card is lit")
-	assert_eq(tab.choosing_line.text, "Choose who the Test Recruit replaces", "the line")
-	_click(main, benched.swap_button)
-	assert_eq(tab.chosen(), -1, "its own button drops it")
-	assert_false(benched.lit, "unlit")
-	assert_eq(tab.choosing_line.text, "", "no line")
-	# A swap in the same group is off; the other group's choose.
-	_click(main, knight.swap_button)
-	assert_eq(tab.chosen(), KNIGHT, "the Knight lit")
-	assert_eq(tab.choosing_line.text, "Choose who replaces the Knight", "from a card going down")
-	assert_eq(knight.swap_button.text, RosterCard.CANCEL, "its own button cancels")
-	assert_true(tab.field_cards[1].swap_button.disabled, "one in the same group is off")
-	assert_eq(benched.swap_button.text, RosterCard.CHOOSE, "one at camp chooses")
-	_click(main, tab.field_cards[1].swap_button)
-	assert_eq(tab.chosen(), KNIGHT, "an off button does nothing")
-	# A click on a card of the same group drops it.
-	_click(main, tab.field_cards[2].title_label)
-	assert_eq(tab.chosen(), -1, "a click on a card in the same group drops it")
-	# Esc drops it, and leaves the window open.
-	_click(main, benched.swap_button)
-	_press(main, KEY_ESCAPE)
-	assert_eq(tab.chosen(), -1, "Esc drops it")
-	assert_true(main.hud.shop.is_open(), "the Camp stays open")
-	_frame(main)
-	assert_eq(sim.roster.waiting(), [] as Array[Vector2i], "nothing was asked")
-	# Two clicks during a fight: the swap waits.
-	var battle: Battle = _into_fight(main)
-	assert_not_null(battle, "setup: a fight")
-	_click(main, benched.swap_button)
-	_click(main, knight.swap_button)
-	assert_eq(sim.roster.waiting(), [Vector2i(RECRUIT, KNIGHT)] as Array[Vector2i], "asked")
-	assert_eq(tab.chosen(), -1, "the light goes")
-	_frame(main)
-	assert_eq(
-		benched.mark_label.text, "Swaps with the Knight after the next fight", "the recruit marked"
-	)
-	assert_eq(
-		knight.mark_label.text, "Swaps with the Test Recruit after the next fight", "and the Knight"
-	)
-	assert_eq(tab.field_cards[1].mark_label.text, "", "no other")
-	assert_false(benched.swap_button.is_visible_in_tree(), "nothing more to do until then")
-	assert_false(knight.swap_button.is_visible_in_tree(), "on either card")
-	assert_true(tab.field_cards[1].swap_button.is_visible_in_tree(), "the others' still there")
-	var done: bool = step_until(
-		sim, func() -> bool: return sim.expedition.state != Expedition.State.FIGHTING, LIMIT_TICKS
-	)
-	assert_true(done, "setup: the fight ends")
-	_frame(main, 0)
-	_camp_out(main)
-	assert_eq(sim.roster.waiting(), [] as Array[Vector2i], "made at camp")
-	assert_true(sim.party.heroes.has(sim.party.hero(RECRUIT)), "the recruit goes down")
-	assert_eq(_card_ids(tab.bench_cards), [KNIGHT] as Array[int], "the Knight at camp")
-	assert_true(_card_ids(tab.field_cards).has(RECRUIT), "the recruit's card going down")
-	for card: RosterCard in tab.field_cards + tab.bench_cards:
-		assert_eq(card.mark_label.text, "", "no mark once made: %d" % card.hero_id)
-
-
 func test_r3_cards_move_in_the_frame_heard() -> void:
 	var main: Main = _camp_main()
 	var sim: Simulation = main.simulation
@@ -342,7 +263,6 @@ func test_r3_cards_move_in_the_frame_heard() -> void:
 	var tab: RosterTab = await _open_heroes(main)
 	_camp_out(main)
 	_click(main, tab.bench_cards[0].swap_button)
-	_click(main, _card_of(tab.field_cards, KNIGHT).swap_button)
 	var heard: Array[bool] = [false]
 	var check := func(event: SimEvent) -> void:
 		if event.kind == SimEvent.Kind.HERO_FIELDED:
@@ -362,31 +282,19 @@ func test_r3_cards_move_in_the_frame_heard() -> void:
 func test_r4_recruiting() -> void:
 	assert_true(UiIcon.has_picture(&"artifact"), "the shared artifact picture is found")
 	assert_eq(UiIcon.picture(&"artifact").get_size(), UiIcon.PICTURE_SIZE, "16x16")
-	assert_eq(
-		RosterTab.hidden_text(3),
-		"3 more heroes are out there. Their artifacts lie in caches down the side paths.",
-		"many hidden"
-	)
 	var main: Main = _camp_main()
 	var sim: Simulation = main.simulation
 	var def: HeroClassDef = Content.hero_class(RECRUIT_CLASS)
 	sim.party.gold = 0
 	var tab: RosterTab = await _open_heroes(main)
 	_frame(main)
-	assert_false(tab.waiting_heading.is_visible_in_tree(), "no section before a find")
+	var unfound: Label = tab.rows[def.role].hidden_label
 	assert_eq(tab.recruit_cards.size(), 0, "no one waits before a find")
-	assert_true(tab.hidden_line.is_visible_in_tree(), "only the hidden line")
-	assert_eq(
-		tab.hidden_line.text.replace("\n", " "),
-		"1 more hero is out there. Its artifact lies in caches down the side paths.",
-		"one hidden"
-	)
-	assert_false(tab.hidden_line.text.contains(def.display_name), "no hidden class named")
+	assert_true(unfound.is_visible_in_tree(), "only the line that one is out there")
+	assert_false(unfound.text.contains(def.display_name), "no hidden class named")
 	await _find(main)
 	assert_eq(tab.recruit_cards.size(), 1, "a card for the class waiting")
-	assert_eq(tab.waiting_heading.text, "Found", "the section")
-	assert_true(tab.waiting_heading.is_visible_in_tree(), "shows")
-	assert_false(tab.hidden_line.is_visible_in_tree(), "none hidden now")
+	assert_false(unfound.is_visible_in_tree(), "none hidden now")
 	var card: RosterCard = tab.recruit_cards[0]
 	assert_eq(card.class_id, RECRUIT_CLASS, "its class")
 	assert_eq(card.title_label.text, "Test Recruit", "its name")
@@ -439,13 +347,12 @@ func test_r4_recruiting() -> void:
 	assert_eq(sim.party.resource(GLOWCAPS), 0, "the caps paid")
 	assert_eq(tab.recruit_cards.size(), 0, "no one waits")
 	assert_eq(_card_ids(tab.bench_cards), [RECRUIT] as Array[int], "the recruit at camp")
-	assert_false(tab.hidden_line.is_visible_in_tree(), "every class has joined: no line")
-	assert_false(tab.waiting_heading.is_visible_in_tree(), "nor its heading")
+	assert_false(unfound.is_visible_in_tree(), "every class has joined: no line")
 	# A request of gold alone.
 	def.recruit_resource = &""
 	def.recruit_resource_count = 0
 	var plain: RosterCard = autofree(RosterCard.for_recruit(RECRUIT_CLASS, 300.0))
-	plain.show_recruit(Vector2i.ZERO, true)
+	plain.show_recruit(Vector2i.ZERO, true, 1)
 	assert_eq(plain.recruit_button.text, "300", "gold alone")
 	assert_eq(plain.recruit_button.parts.size(), 0, "and no resource")
 
@@ -489,7 +396,6 @@ func test_r5_moments() -> void:
 	_camp_out(main)
 	moment.advance(UiMoment.BANNER_SECONDS * 2)
 	_click(main, tab.bench_cards[0].swap_button)
-	_click(main, _card_of(tab.field_cards, KNIGHT).swap_button)
 	bursts = moment.bursts_seen()
 	_frame(main)
 	assert_eq(_card_ids(tab.bench_cards), [KNIGHT] as Array[int], "setup: swapped")
@@ -524,7 +430,6 @@ func test_r5_nothing_for_stale_ones() -> void:
 	assert_false(moment.holds("The Test Recruit joins the colony"), "no banner")
 	_camp_out(main)
 	_click(main, tab.bench_cards[0].swap_button)
-	_click(main, _card_of(tab.field_cards, KNIGHT).swap_button)
 	bursts = moment.bursts_seen()
 	_frame(main, STALE_TICKS)
 	await _frames()
@@ -586,7 +491,7 @@ func test_r6_fits() -> void:
 		var upgrades_height: float = bare.ui.windows.window(ShopWindow.ID).size.y
 		bare.free()
 		# Opened the first time straight onto Heroes, as the showcase does: the same height, and
-		# cards sized for the themed window.
+		# rows sized for the themed window.
 		var straight: Main = _camp_main(room, true)
 		straight.hud.shop.set_page(ShopWindow.Page.HEROES)
 		_press(straight, KEY_U)
@@ -594,11 +499,8 @@ func test_r6_fits() -> void:
 		await _frames()
 		var opened: UiWindow = straight.ui.windows.window(ShopWindow.ID)
 		assert_eq(opened.size.y, upgrades_height, "%s: as tall opened straight on Heroes" % room)
-		var heroes: RosterTab = straight.hud.shop.heroes
-		var half: float = (ShopWindow.WIDE - ShopWindow.SCROLL_ROOM) / 2.0
-		assert_almost_eq(
-			heroes.field_cards[0].size.x, half, RosterTab.CARD_GAP, "%s: cards fill the tab" % room
-		)
+		for row: RosterRow in straight.hud.shop.heroes.rows:
+			assert_eq(row.size.x, float(ShopWindow.WIDE), "%s: a row fills the tab" % room)
 		straight.free()
 		var main: Main = _camp_main(room)
 		var sim: Simulation = main.simulation
@@ -608,17 +510,13 @@ func test_r6_fits() -> void:
 		sim.party.gold = 0
 		await _find(main)
 		var tab: RosterTab = await _open_heroes(main)
-		_click(main, tab.field_cards[0].swap_button)
-		_frame(main, 0)
-		await _frames()
-		_check_tab(main, "%s, one waiting, a choice" % room)
+		_check_tab(main, "%s, one waiting" % room)
 		assert_eq(main.ui.bar.size, bar_size, "%s: the bar's size unchanged" % room)
 		await _recruited(main)
 		var benched: Hero = sim.party.hero(RECRUIT)
 		benched.level = 250
 		_longest_title(benched)
 		_click(main, tab.bench_cards[0].swap_button)
-		_click(main, tab.field_cards[0].swap_button)
 		_frame(main)
 		await _frames()
 		main.ui.moment.advance(UiMoment.BURST_SECONDS)  # the bursts over, the cards at rest
@@ -645,8 +543,8 @@ func test_r7_keys_help_wiki_showcase() -> void:
 		"112 The roster",
 		"113 The party changes on screen",
 		"114 The Heroes tab at camp",
-		"Swaps with the Knight after the next fight",
-		"<em>Found</em>",
+		"Goes down after the next fight",
+		"<em>Swap</em>",
 	]:
 		assert_true(wiki.contains(phrase), "the wiki tells of it: %s" % phrase)
 	var planned: int = wiki.find("Not built yet")

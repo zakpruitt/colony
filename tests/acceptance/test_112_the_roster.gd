@@ -168,7 +168,7 @@ func test_r2_found_in_caches() -> void:
 		report.append(_seeded_find(seed_value, class_id))
 	gut.p("\n".join(report))
 
-	_remove_recruit_class()
+	_remove_made_classes()
 	_check_nothing_to_find()
 
 
@@ -319,39 +319,39 @@ func _check_refused(sim: Simulation, what: String) -> void:
 
 
 ## R4: a swap waits for the party to rest at camp and is made on the first step that begins
-## resting, the four by role; a stale one is dropped, and bad ids do nothing.
+## resting, in the role's place; a stale one is dropped, and bad ids do nothing.
 func test_r4_choosing_the_four() -> void:
 	var sim: Simulation = _with_recruit(1, Labyrinth.Shape.FLAT)
 	var recruit: Hero = sim.party.hero(FIRST_RECRUIT)
-	var rogue: Hero = sim.party.hero(2)
-	raise(rogue, 32)
-	rogue.take_talent(&"fan_of_knives")
-	rogue.paragon.spend(TrainingDef.Stat.POWER)
-	var kept: Array = [rogue.level, rogue.xp, rogue.talents()]
+	var knight: Hero = sim.party.hero(1)
+	raise(knight, 32)
+	knight.take_talent(&"skyfall")
+	knight.paragon.spend(TrainingDef.Stat.POWER)
+	var kept: Array = [knight.level, knight.xp, knight.talents()]
 	recruit.health = 1
 	assert_eq(sim.expedition.state, Expedition.State.TRAVELLING, "travelling")
-	sim.roster.swap(FIRST_RECRUIT, 2)
-	var asked: Array[Vector2i] = [Vector2i(FIRST_RECRUIT, 2)]
+	sim.roster.swap(FIRST_RECRUIT)
+	var asked: Array[int] = [FIRST_RECRUIT]
 	assert_eq(sim.roster.waiting(), asked, "listed")
 	var made: Array[SimEvent] = _until_swapped(sim, asked)
 	assert_eq(made.size(), 1, "made at the rest")
 	if made.size() != 1:
 		return
 	assert_eq(made[0].source_id, FIRST_RECRUIT, "the hero who came in")
-	assert_eq(made[0].target_id, 2, "the hero who left")
-	# The recruit is a tank, as the Knight is: tanks first, then by id.
+	assert_eq(made[0].target_id, 1, "the hero who left")
+	# The recruit is a tank, as the Knight is.
 	assert_eq(
-		_hero_ids(sim.party.heroes), [1, FIRST_RECRUIT, 3, 4] as Array[int], "by role, then id"
+		_hero_ids(sim.party.heroes), [FIRST_RECRUIT, 2, 3, 4] as Array[int], "in the tank's place"
 	)
-	assert_eq(_hero_ids(sim.party.bench), [2] as Array[int], "the rogue is benched")
+	assert_eq(_hero_ids(sim.party.bench), [1] as Array[int], "the knight is benched")
 	assert_eq(recruit.health, recruit.max_health(), "comes in at full health")
 	# It fought until the rest, so it may have earned more; it lost nothing.
-	assert_eq([rogue.level, rogue.talents()], [kept[0], kept[2]], "the rogue keeps its level")
-	assert_gte(rogue.xp, kept[1] as int, "its XP")
-	assert_eq(rogue.paragon.rank(TrainingDef.Stat.POWER), 1, "and its paragon")
+	assert_eq([knight.level, knight.talents()], [kept[0], kept[2]], "the knight keeps its level")
+	assert_gte(knight.xp, kept[1] as int, "its XP")
+	assert_eq(knight.paragon.rank(TrainingDef.Stat.POWER), 1, "and its paragon")
 	assert_true(sim.roster.waiting().is_empty(), "nothing waits")
 
-	# Two asked after the rest: the second, for the same bench hero, goes stale.
+	# Asked after the rest, and stale by the next: its hero has a trip.
 	assert_true(
 		step_until(
 			sim,
@@ -360,25 +360,33 @@ func test_r4_choosing_the_four() -> void:
 		),
 		"the rest ends"
 	)
-	sim.roster.swap(2, FIRST_RECRUIT)
-	sim.roster.swap(2, 3)
-	asked = [Vector2i(2, FIRST_RECRUIT), Vector2i(2, 3)]
-	assert_eq(sim.roster.waiting(), asked, "both listed, in order")
-	made = _until_swapped(sim, asked)
-	assert_eq(made.size(), 1, "one swap made, the stale one dropped")
+	sim.roster.swap(1)
+	give_trip(sim, &"knight")
+	sim.expedition._start_rest()
+	assert_eq(_of_kind(run_ticks(sim, 1), SimEvent.Kind.HERO_FIELDED).size(), 0, "never made")
+	assert_true(sim.roster.waiting().is_empty(), "the stale one is gone")
+	sim.gathering.collect(1)
+	assert_true(
+		step_until(
+			sim,
+			func() -> bool: return sim.expedition.state != Expedition.State.RESTING,
+			LIMIT_TICKS_3_MIN
+		),
+		"that rest ends too"
+	)
+	sim.roster.swap(1)
+	made = _until_swapped(sim, [1] as Array[int])
+	assert_eq(made.size(), 1, "home again, it goes down")
 	if made.size() != 1:
 		return
-	assert_eq(made[0].source_id, 2, "the rogue came in")
+	assert_eq(made[0].source_id, 1, "the knight came in")
 	assert_eq(made[0].target_id, FIRST_RECRUIT, "the recruit left")
 	assert_eq(_hero_ids(sim.party.heroes), [1, 2, 3, 4] as Array[int], "the four of a new game")
 	assert_eq(_hero_ids(sim.party.bench), [FIRST_RECRUIT] as Array[int], "the recruit benched")
-	assert_true(sim.roster.waiting().is_empty(), "the stale one is gone")
-	assert_eq(_of_kind(run_ticks(sim, 1), SimEvent.Kind.HERO_FIELDED).size(), 0, "and never made")
 
 	# Bad ids do nothing.
-	for bad: Vector2i in [Vector2i(1, 2), Vector2i(FIRST_RECRUIT, FIRST_RECRUIT), Vector2i(99, 1)]:
-		sim.roster.swap(bad.x, bad.y)
-	sim.roster.swap(FIRST_RECRUIT, 99)
+	for bad: int in [1, 2, 99, -1]:
+		sim.roster.swap(bad)
 	assert_true(sim.roster.waiting().is_empty(), "no bad swap waits")
 	assert_eq(_of_kind(run_ticks(sim, 1), SimEvent.Kind.HERO_FIELDED).size(), 0, "and none is made")
 	assert_eq(_hero_ids(sim.party.heroes), [1, 2, 3, 4] as Array[int], "the four unchanged")
@@ -388,7 +396,7 @@ func test_r4_choosing_the_four() -> void:
 ## the party travels so that its next won fight ends in a rest. Checks that [param asked] waits,
 ## listed, through travel and the fight, and is made on the first step that begins resting.
 ## Returns the HERO_FIELDED events of that step.
-func _until_swapped(sim: Simulation, asked: Array[Vector2i]) -> Array[SimEvent]:
+func _until_swapped(sim: Simulation, asked: Array[int]) -> Array[SimEvent]:
 	var states: Array[Expedition.State] = []
 	for i: int in LIMIT_TICKS_5_MIN:
 		var state: Expedition.State = sim.expedition.state
@@ -419,12 +427,12 @@ func _until_swapped(sim: Simulation, asked: Array[Vector2i]) -> Array[SimEvent]:
 ## R5: a benched hero earns nothing and does nothing, and its tree is planned by command.
 func test_r5_a_benched_hero() -> void:
 	var sim: Simulation = _with_recruit(1, Labyrinth.Shape.FLAT)
-	sim.roster.swap(FIRST_RECRUIT, 2)
-	_until_swapped(sim, [Vector2i(FIRST_RECRUIT, 2)] as Array[Vector2i])
-	var rogue: Hero = sim.party.hero(2)
-	assert_eq(sim.party.bench, [rogue] as Array[Hero], "the rogue is benched")
-	raise(rogue, 4)
-	var before: Array = [rogue.level, rogue.xp]
+	sim.roster.swap(FIRST_RECRUIT)
+	_until_swapped(sim, [FIRST_RECRUIT] as Array[int])
+	var knight: Hero = sim.party.hero(1)
+	assert_eq(sim.party.bench, [knight] as Array[Hero], "the knight is benched")
+	raise(knight, 4)
+	var before: Array = [knight.level, knight.xp]
 	var won: int = 0
 	var events: Array[SimEvent] = []
 	for i: int in LIMIT_TICKS:
@@ -436,10 +444,10 @@ func test_r5_a_benched_hero() -> void:
 		if won >= 10:
 			break
 	assert_gte(won, 10, "ten fights won")
-	assert_eq([rogue.level, rogue.xp], before, "nothing earned")
+	assert_eq([knight.level, knight.xp], before, "nothing earned")
 	for e: SimEvent in events:
 		var by: bool = (
-			(e.kind == SimEvent.Kind.XP_GAINED and e.target_id == 2)
+			(e.kind == SimEvent.Kind.XP_GAINED and e.target_id == 1)
 			or (
 				(
 					[
@@ -450,10 +458,10 @@ func test_r5_a_benched_hero() -> void:
 					]
 					. has(e.kind)
 				)
-				and e.source_id == 2
+				and e.source_id == 1
 			)
 		)
-		assert_false(by, "the benched rogue in %s" % SimEvent.Kind.keys()[e.kind])
+		assert_false(by, "the benched knight in %s" % SimEvent.Kind.keys()[e.kind])
 		if by:
 			break
 	var gained: int = 0
@@ -501,11 +509,11 @@ func test_r5_a_benched_hero() -> void:
 ## new colony's save with neither, and refuses each bad value by name.
 func test_r6_saves() -> void:
 	var sim: Simulation = _with_recruit(1, Labyrinth.Shape.FLAT)
-	sim.roster.swap(FIRST_RECRUIT, 2)
-	_until_swapped(sim, [Vector2i(FIRST_RECRUIT, 2)] as Array[Vector2i])
-	var rogue: Hero = sim.party.hero(2)
-	raise(rogue, 6)
-	rogue.take_talent(&"fan_of_knives")
+	sim.roster.swap(FIRST_RECRUIT)
+	_until_swapped(sim, [FIRST_RECRUIT] as Array[int])
+	var knight: Hero = sim.party.hero(1)
+	raise(knight, 6)
+	knight.take_talent(&"skyfall")
 	var data: Dictionary = _through_json(sim.to_save())
 	assert_eq(SaveChecks.whole(data["version"]), 14, "version 14")
 	assert_eq(Simulation.SAVE_VERSION, 14)
@@ -521,15 +529,15 @@ func test_r6_saves() -> void:
 	for hero: Hero in loaded.party.heroes:
 		classes.append(hero.class_id)
 	assert_eq(
-		classes, [&"knight", RECRUIT_CLASS, &"bard", &"cleric"] as Array[StringName], "the four"
+		classes, [RECRUIT_CLASS, &"rogue", &"bard", &"cleric"] as Array[StringName], "the four"
 	)
 	assert_eq(_hero_ids(loaded.party.heroes), [1, 2, 3, 4] as Array[int], "ids 1 to 4 going down")
 	assert_eq(_hero_ids(loaded.party.bench), [5] as Array[int], "the next id on the bench")
 	var benched: Hero = loaded.party.bench[0]
-	assert_eq(benched.class_id, &"rogue", "the rogue benched")
-	assert_eq(benched.level, rogue.level, "its level")
-	assert_eq(benched.xp, rogue.xp, "its XP")
-	assert_eq(benched.talents(), rogue.talents(), "its talents")
+	assert_eq(benched.class_id, &"knight", "the knight benched")
+	assert_eq(benched.level, knight.level, "its level")
+	assert_eq(benched.xp, knight.xp, "its XP")
+	assert_eq(benched.talents(), knight.talents(), "its talents")
 	assert_eq(benched.upgrades, loaded.upgrades, "the camp's upgrades")
 	assert_eq(loaded.party.artifacts, [RECRUIT_CLASS] as Array[StringName], "the artifact")
 	assert_eq(_through_json(loaded.to_save()), data, "a round trip keeps it all")
@@ -551,25 +559,25 @@ func test_r6_saves() -> void:
 
 ## Each bad value of a save [param good] that has a bench and an artifact is refused by name.
 func _check_refusals(good: Dictionary) -> void:
-	var knight: Dictionary = (good["heroes"] as Array)[0]
-	var rogue: Dictionary = (good["bench"] as Array)[0]
+	var recruit: Dictionary = (good["heroes"] as Array)[0]
+	var knight: Dictionary = (good["bench"] as Array)[0]
 	var five: Array = (good["heroes"] as Array).duplicate(true)
-	five.append(rogue.duplicate(true))
-	var bad_level: Dictionary = rogue.duplicate(true)
+	five.append(knight.duplicate(true))
+	var bad_level: Dictionary = knight.duplicate(true)
 	bad_level["level"] = 0
 	var cases: Array[Array] = [
 		["bench", "bench", null],
-		["bench", "bench", "rogue"],
+		["bench", "bench", "knight"],
 		["bench[0].level", "bench", [bad_level]],
-		["bench[1].class", "bench", [rogue, rogue]],
-		["bench[1].class", "bench", [rogue, knight]],
+		["bench[1].class", "bench", [knight, knight]],
+		["bench[1].class", "bench", [knight, recruit]],
 		["heroes", "heroes", five],
 		["artifacts", "artifacts", null],
 		["artifacts", "artifacts", {}],
 		["artifacts[0]", "artifacts", ["wizard"]],
 		["artifacts[0]", "artifacts", ["knight"]],
 		["artifacts[1]", "artifacts", [String(RECRUIT_CLASS), String(RECRUIT_CLASS)]],
-		["heroes[1].class", "artifacts", []],
+		["heroes[0].class", "artifacts", []],
 	]
 	for case: Array in cases:
 		var data: Dictionary = good.duplicate(true)
@@ -608,8 +616,8 @@ func test_r7_nothing_changes() -> void:
 		if i % 50 == 0:
 			asked.roster.recruit(&"knight")
 			asked.roster.recruit(&"wizard")
-			asked.roster.swap(1, 2)
-			asked.roster.swap(9, 1)
+			asked.roster.swap(1)
+			asked.roster.swap(9)
 		if (
 			event_lines(run_ticks(plain, 1)) != event_lines(run_ticks(asked, 1))
 			or plain.state_hash() != asked.state_hash()

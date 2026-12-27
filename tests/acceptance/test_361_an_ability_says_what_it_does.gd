@@ -98,7 +98,7 @@ func _promised(class_id: StringName, augment: AugmentDef) -> int:
 ## The id of the hero of [param class_id] in [param sim]'s party, put there if there is none.
 func _id_of(sim: Simulation, class_id: StringName) -> int:
 	var hero: Hero = hero_of(sim.party, class_id)
-	return hero.id if hero != null else stand_in(sim.party, class_id, 1).id
+	return hero.id if hero != null else stand_in(sim.party, class_id).id
 
 
 ## How much harder [param ability]'s target is hurt for being marked by it: 1 where it marks nobody.
