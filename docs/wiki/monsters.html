@@ -204,13 +204,24 @@ seconds: each is two thirds of a real one.</p>
 <!-- /clips: ember_deep -->
 <h2 id="guardian-notes">Guardians in a fight</h2>
 <p>A guardian is one huge monster alone in the room with the doorway on, every fifth stage. It fights by
-the same rules as any monster, only far tougher: the Slime King has 16,500 health against a slime's 50.
-A fight still ends at 90 seconds, so a guardian's health is first a test of the party's damage: a party
-that meets one early cannot pass it, and comes back stronger (with its talents spent, a level-8 party
-loses to the Slime King and a level-30 party beats it). Each also has a <a href="#signatures">move of its own</a>. It
+the same rules as any monster, only far tougher (the Slime King has 16,500 health against a slime's 50), and it has
+two things no ordinary monster has: a <a href="#fury">fury</a> that grows with the fight, and a bigger
+<a href="#signatures">move of its own</a>. A party that meets one early cannot pass it, and comes back stronger (with
+its talents spent, a level-8 party loses to the Slime King and a level-30 party beats it). It
 drops its XP to every hero going down, a heap of gold and always 6 or more of the area's resource; its room
 then stays empty for 30 minutes of game time (20 by the clock). The first win over each one opens the next area. More on
 <a href="loop.html#guardians">The loop</a>.</p>
+<h3 id="fury">The longer the fight, the harder it hits</h3>
+<p>Every 10 seconds of game time into the fight (a little under 7 by the clock) a guardian's damage rises by 30% of
+what it began with: it hits 30% harder after 10 seconds, 60% after 20, nearly twice as hard after 30 and four times as
+hard after 100. Its strikes and its move rise together, and so does a burn it puts on from then on; its health
+does not. There is no time limit, but the party has to bring the guardian down before its blows are more than the
+heroes can take and mend. The guardian begins its next fight calm again.</p>
+<p>The bar at the top shows it. Under the guardian's health stands a row of twelve small marks: each time its fury
+rises one more lights in gold, white for the moment it does, and in the room the guardian flares, a ring of its
+area's light opening round it and sparks rising off it. After the twelfth (1:20 by the clock) the row stays full, and the
+fury goes on rising. Rest the mouse on the bar for the same in words: <em>The longer the fight, the harder it hits: 90%
+harder now.</em> When the party loses, the bar stays at the health the guardian had left as it fades.</p>
 <h3 id="signatures">A move of its own</h3>
 <p>Each guardian has one signature move, bigger than an ordinary monster's <a href="#tricks">trick</a>. It is used by the rules of a hero's
 <a href="combat.html#actions">action</a>: the guardian stops striking, winds the move up for long enough to
@@ -226,26 +237,16 @@ numbers here are on the stage each is first met.</p>
   <tr><td><strong>Bone Lord</strong></td><td>Grave Chill</td><td>1.5 s</td><td>Hits every hero for 0.8 times its damage (72) and <em>weakens</em> each for 2.5 seconds: 20% less damage dealt.</td></tr>
   <tr><td><strong>Deep Maw</strong></td><td>Ember Breath</td><td>1.5 s</td><td>Leaves every hero <em>burning</em> for 4 seconds, each second a quarter of its damage (53), through armor.</td></tr>
 </table></div>
-<p>The two in front feel the slam and the stun; those who fight from afar stand clear of them. Nothing a
-guardian does kills a party that is strong enough to win: what a move costs is time, a strike late or
-weak, and time is what the fight is short of.</p>
+<p>The two in front feel the slam and the stun; those who fight from afar stand clear of them. Besides its
+damage a move costs time, a strike late or weak, and the longer the fight, the harder the guardian hits.</p>
 <p>A move can be seen coming. As the wind-up begins the guardian swells and leans back, a rim of its area's
 light grows round it and motes are drawn in to it, faster as the blow nears. A ring closes under each hero
 the move will hit as things stand, and goes if the hero steps out of reach; under a hero the Quake will also
 stun it is wider and brighter. Ember Breath marks one band under them all. On the bar at the top the move's
-name takes the place of the guardian's, and a thin strip under the time line fills until the blow. If the
+name takes the place of the guardian's, and a thin strip under the row of marks fills until the blow. If the
 move is lost, all of it fades in a fifth of a second and nothing lands.</p>
 <div class="clips"><figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/move_royal_slam.png" width="960" height="512" aria-label="The Slime King swells, leaps and comes down in a ring of light."><source src="clips/move_royal_slam.mp4" type="video/mp4"></video><figcaption><strong>Royal Slam</strong>: a ring bursts along the floor and whoever it hits is thrown up.</figcaption></figure><figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/move_quake.png" width="960" height="512" aria-label="The Clay Colossus raises its arms and brings them down; the floor cracks."><source src="clips/move_quake.mp4" type="video/mp4"></video><figcaption><strong>Quake</strong>: the floor cracks from its feet through the party, and shakes for as long as the stun.</figcaption></figure><figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/move_grave_chill.png" width="960" height="512" aria-label="The Bone Lord raises its hands and pale shafts fall on the heroes."><source src="clips/move_grave_chill.mp4" type="video/mp4"></video><figcaption><strong>Grave Chill</strong>: a pale shaft on each hero, then frost for as long as it is weakened.</figcaption></figure><figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/move_ember_breath.png" width="960" height="512" aria-label="The Deep Maw breathes embers across the heroes."><source src="clips/move_ember_breath.mp4" type="video/mp4"></video><figcaption><strong>Ember Breath</strong>: embers sweep the party, and small ones cling to each hero while it burns.</figcaption></figure></div>
-<p>The bar at the top says whether the party is winning the race. The thin line under it is the time the
-fight has left, a minute by the clock: it empties from right to left, turns gold for the last quarter and
-blinks for the last tenth. The notch across the health bar is where the guardian's health has to be by now
-for it to fall in time. Health left of the notch means the party is ahead, and the notch is grey. Health
-right of it means the party is behind: the notch turns gold, and the stretch of bar past it goes dark, so
-its length is how far behind. There is no notch for the first tenth of the fight, while the party
-walks in. Rest the mouse on the bar for the same in words: <em>On pace to win with 12 s to
-spare</em>, or <em>Too slow: at this rate it lives with 23% left</em>. When the time does run out the line
-flashes white, and the bar stays at the health the guardian had left as it fades.</p>
-<figure class="shot"><a href="images/look_guardian.png"><img src="images/look_guardian.png" alt="The Slime King facing the party." width="1280" height="720" loading="lazy"></a><figcaption>The Slime King on Mossy Hollow 5, with its boss bar at the top and the time left as a line under it.</figcaption></figure>
+<figure class="shot"><a href="images/look_guardian.png"><img src="images/look_guardian.png" alt="The Slime King facing the party." width="1280" height="720" loading="lazy"></a><figcaption>The Slime King on Mossy Hollow 5, with its boss bar at the top and the marks of its fury in a row under its health.</figcaption></figure>
 <p>Every monster is one of Zak's Deepglow figures from the world sheet: a black silhouette lit in its
 area's one colour. Each moves by a script of its own, which poses its parts and draws what hangs off it
 (drips, smoke, trails, a wraith's lamp, the Bone Lord's circling hands and bone spikes) in that light.</p>
@@ -349,6 +350,7 @@ monsters slain). The showcase's last moment plays one: met, fought and slain.</p
     <li>248 Champions in the simulation</li>
     <li>249 Champions seen</li>
     <li>360 The Pets tab in real seconds</li>
+    <li>395 Guardians grow furious</li>
     <li>396 Equally hard stages pay the same</li>
   </ul>
 </aside>

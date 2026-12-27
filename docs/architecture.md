@@ -409,12 +409,11 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   headless test's 640x360 is) has the frame laid out at 960x540 and drawn scaled down
   by that fraction. `HudFrame.frames_line(room)` is the hero frames' true top in a room, and
   `UiRoot.frames_top()` the same in the window's coordinates: the button bar, the hero windows and the ticker
-  stand on it. How a guardian's fight stands against `Expedition.BATTLE_LIMIT_SECONDS` (the time left,
-  the health an even pace would have left, both in words) is a `FightPace` the `BossBarView` holds: it
-  reads the `Battle` each frame and keeps the last tick and health once the expedition lets the fight go.
-  The guardian's own move being wound up is a `MoveCount` beside it: its name and the share of the wind-up
-  gone by, read from the guardian's `pending_action` and `strike_tick`, and whether it landed (its `uses`
-  went up) or was lost.
+  stand on it. The `BossBarView` reads the guardian's `Combatant` each frame, its health and its fury
+  (`rises`, which light its pips, and `harder()`, for the tip), and keeps the last health seen once the
+  expedition lets the fight go. The guardian's own move being wound up is a `MoveCount` it holds: its name
+  and the share of the wind-up gone by, read from the guardian's `pending_action` and `strike_tick`, and
+  whether it landed (its `uses` went up) or was lost.
   Spec 062 adds the rest of what the HUD shows: `GoalsView` (rows of `GoalRow`) under the
   place panel, drawing what the `Goals` node decides; `StageList` at the right edge under the purse,
   drawing what `DepthLadder` (a plain `RefCounted` of risks, marks and the target) works out (a stage's risk is
@@ -1089,8 +1088,7 @@ loads on either with the same progress.
   `check`, each step after the commands, ends it on a level of the lowest of the four, after
   `Expedition.WARY_SECONDS`, in another area or with the guardian dead; `PendingOrders.apply` ends it on
   any guardian order. `WARY_BEGAN` and `WARY_ENDED` carry the guardian's stage. It is not saved, and it is
-  a part of the state hash only while it holds, so a run that is never beaten hashes as before. Its
-  `left`, outside the hash, is what the guardian had left when that fight ran out of time. The goal for that
+  a part of the state hash only while it holds, so a run that is never beaten hashes as before. The goal for that
   guardian (`StageGoals.next_guardian`) says the time left by the wall clock and the level that would end it. The
   level a guardian is said to want (that goal's count, the defeat note's reason) is
   `StageGoals.guardian_level(area, stage)`: the area's `AreaDef.guardian_level`, measured, plus the stages past its
@@ -1831,14 +1829,8 @@ fight. A fresh start
 (`reset_talents`) costs `Training.reset_price(hero)`, a price per level times the hero's level, is
 refused while `Expedition.battle` is set, and leaves paragon points alone. Events: `TALENT_POINT_GAINED`
 (from `Expedition._give_xp`, beside the `LEVEL_UP` that earned it), `TALENT_TAKEN` (with `ability_id`),
-`PARAGON_SPENT`, `TALENTS_RESET`. Auto-buy never spends a point. When the expedition's 90-second limit
-ends a fight, it calls `Battle.end()` first, so every status ends with its event and no monster goes back
-to its chamber carrying one. A wipe from such a fight says so: `PARTY_WIPED` has `flag` set and in `amount`
-the monsters' health left, in thousandths of all of theirs together (`LastWipe.left_at_limit`, read before
-the loss heals them); every other wipe carries false and 0. `Expedition.last_wipe` (`LastWipe`) keeps the same of
-the last wipe, unhashed and unsaved, for a view that did not hear it (the place plate after time away). Every view that tells a defeat words it by one of
-them (the share by `DefeatNote.share_text`). `AbilityDef.Condition.OTHER_ALLY_BELOW` is `ALLY_BELOW` without the fighter
-itself (no ability uses it now). A use is an `ABILITY_USED` with the fighter as source, strike boosts
+`PARAGON_SPENT`, `TALENTS_RESET`. Auto-buy never spends a point.
+`AbilityDef.Condition.OTHER_ALLY_BELOW` is `ALLY_BELOW` without the fighter itself (no ability uses it now). A use is an `ABILITY_USED` with the fighter as source, strike boosts
 included; `Battle.record_use` sends it and counts it in `Combatant.uses` (cleared by `reset_abilities`).
 `TalentSpender` (`tools/godot/`) is the headless run's way of spending (`dev.py sim --spend-talents`, and
 `dev.py parties` for a hero in no simulation):
@@ -2010,7 +2002,7 @@ parties to a spread asks the same function. The rest is in `tools/`:
   ranks that player holds as each guardian first falls. An area with no row is refused, unless `--camp=0`.
 - **`GuardianFights`** sets a `Battle` up as `Expedition` does: the guardian's room in the winding labyrinth of
   the seed's game, its monsters from `ChamberRules.monsters_of`, the heroes on the side the course comes in from,
-  `Expedition.BATTLE_LIMIT_SECONDS` to win it in. `test_r1_a_fight_is_the_games` compares the two line-ups. Its
+  and plays it to the battle's own end. `test_r1_a_fight_is_the_games` compares the two line-ups. Its
   dice are a stream no game draws from, the same for every party and level, so what differs is the party.
   `watch`, for `--heroes`, sets up the same fight or one against three ordinary monsters, and plays a minute of
   it in which no foe can fall.
@@ -2654,7 +2646,19 @@ it alone may leave `move` empty: that hint is for a hero's body.
   that an earlier receiver's passive killed is passed over. An **untouchable** fighter takes nothing
   hostile from an enemy, and enemies aim at someone else while anyone else on its side stands
   (`BattleAim.best_enemy`). `Battle.end()` ends every status with its event; the battle calls it as it ends,
-  and so does the expedition's time limit (spec 051).
+  so no monster goes back to its chamber carrying one.
+- **A guardian grows furious** (spec 395). Each time `Battle.FURY_SECONDS` of a fight have passed, before anyone
+  acts on that tick, a monster with a `MonsterDef.fury` above 0 (every guardian's, and nobody else's: `validate`
+  holds both) has its `Combatant.damage` raised by that share of what it came with (`Combatant.enrage`), and
+  `FURY_ROSE` says how many times it has risen. Whatever reads `damage` is stronger from then on, strikes and
+  moves alike; a status's points were fixed as it was put on. `reset_abilities` calms it for the next fight, so
+  until then `rises` and `harder()` still tell of the last one.
+- **A fight nobody has won by `Battle.MAX_TICKS` (300 seconds) is lost.** That is all the clock there is, for a
+  fight in which neither side can hurt the other. The battle leaves the heroes standing, and
+  `Expedition._overwhelm` has them fall, each with its `DIED`. How close a lost fight was is `PARTY_WIPED`'s
+  `amount`, the monsters' health left in thousandths of all of theirs together (`LastWipe.left_of`, read before
+  the loss heals them; 0 for a wipe outside a fight); `Expedition.last_wipe` keeps it, unhashed and unsaved. The
+  defeat note words it (`DefeatNote.share_text`), for a guardian alone.
 - **Monsters go for the tank** (spec 392). `BattleAim.nearest_enemy` is whom a fighter strikes. For a
   monster it is the party's tank while it stands (`tank_against`: the first hero of `Role.TANK` alive),
   wherever the others are and whatever the tank has on it: an untouchable one is still struck at, and the blow
@@ -2753,7 +2757,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   number (`asked`), which `perf` reports as `"numbers"`. A number keeps the true
   amount (`FxText.amount`) and writes it by `UiFormat.short_count`, as it appears and as it grows. When six numbers are showing, new ordinary
   numbers skip the opening pop and leave after 0.52 s. This is set before path placement. The beats of the loop (a level up, resting
-  z's, the WIPED and stable banners, a revival's light, a guardian's coming and fall) are
+  z's, the WIPED and stable banners, a revival's light, a guardian's coming, its flare as its fury rises
+  and its fall) are
   `LoopBeats`', which it makes and advances and which hears its own events. Heroes who level on one
   tick share one `LEVEL UP`, over the middle of them (`LoopBeats._level_words`), as they share a line
   of the journal. `LEVEL UP` and a

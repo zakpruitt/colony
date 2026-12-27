@@ -5,8 +5,8 @@ Read this before changing `sim/` or `data/`, or naming anything new.
 - **The guardians are walls** (spec 224): a young party loses to them, and a beaten party is wary,
   keeping from the guardian for ten game minutes or a level. A test whose subject is not a
   guardian's strength but needs one beaten (a run past the first guardian, a guardian's kill)
-  calls `WeakGuardians.lower(gut)` (`tests/support/`), which sets the four weak until that test
-  ends (a `before_all` that lowers calls `WeakGuardians.restore()` itself); a test that sends a
+  calls `WeakGuardians.lower(gut)` (`tests/support/`), which sets the four weak and calm until that
+  test ends (a `before_all` that lowers calls `WeakGuardians.restore()` itself); a test that sends a
   beaten party back at a guardian gives a guardian order first.
 
 - **A new `class_name` can be an inner class's name already**, which hides the global one in its
@@ -74,11 +74,10 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   order (`test_198`'s `ORDER`), and cost two rounds of CI. Before pushing a new `.tres`, run each script that
   names a sibling of it or what it is paid in (`grep -rliE "great_work|tonic|beacon" tests`), not only the
   spec's own. In a failed CI job read the whole "Run Summary": it lists every failure, one script after another.
-- **A guardian's fight is a race, not a brawl.** With the parties the game sends, nobody falls to a guardian;
-  a loss is the 90-second limit. So making its blows a quarter lighter (measured) moves no milestone, while
-  anything that costs the party its own (a slow, a stun, a weaken) does, and by jumps: a party that just
-  misses comes back ten game minutes or a level later, so 2% less damage dealt moved the Bone Lord by 10% of
-  its hour on one seed and 0% on another. Read a change on the mean of seeds 1 to 3, end
+- **A guardian's fight is a race against its fury** (`Combatant.enrage`): its blows grow until the heroes fall, so
+  both what the party deals and what the guardian deals move a milestone. They move it by jumps: a party that
+  just misses comes back ten game minutes or a level later, so 2% less damage dealt moved the Bone Lord by 10%
+  of its hour on one seed and 0% on another. Read a change on the mean of seeds 1 to 3, end
   the run with `--stop-beaten=ember_deep`, and leave the summary's `guardians` to say how much of what the
   heroes took was the signature's.
 - **A signature's `reach` is a plain strike's (1.5), not `anywhere`.** Its effects reach the whole room either
@@ -121,9 +120,9 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   broke nothing. Read the hour on some fifteen seeds before a test asks for it. What comes late is asked of a colony
   that starts with what it waits for: a new game's save, its gold, resources and areas changed (`rich_colony` in
   `test_sim_works.py`, the starts of `test_sim_saves.py`).
-- **Wipes an hour are the guardian's clock, not danger.** Every ordinary monster striking three times as hard left
-  them where they were; a party wary for half as long after a loss wiped 54% oftener. To see that ordinary
-  fights got harder, read the early milestones.
+- **Wipes an hour say how soon a beaten party tries its guardian again, not danger.** Every ordinary monster
+  striking three times as hard left them where they were; a party wary for half as long after a loss wiped 54%
+  oftener. To see that ordinary fights got harder, read the early milestones.
 - **The kiln's hour comes in steps of two**, as the works player looks every two hours: a purse some hundreds of
   gold short at one look builds it at the next. Its band (7 to 12 hours on the mean) needs a run with
   `--recruit --rotate --gather --works` of 1,085 minutes on each seed. Change an area's monsters from the last
@@ -133,10 +132,11 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   puts the party a step outside a quest's room steps until `QUEST_STARTED` or `QUEST_MISSED`, not once, or asks
   `QuestBrink.stand` (`tests/support/`), which leaves one step to go; one
   that moves the party by hand on the way (`x`, `depth`) ends the walk, and the quest is found anew.
-- **How a fight was lost is on `PARTY_WIPED`** (`flag`: the time limit; `amount`: the monsters' health left, in
-  thousandths), and `Expedition.last_wipe` keeps it for a view that did not hear it; never worked out by a view: by then the survivors are healed and the battle is gone. A
-  level-1 to 8 party mostly loses to a guardian on time, so a test of a lost guardian fight that wants the
-  heroes fallen puts them at 0 health itself (`HudFixture._lose_next_fight`).
+- **How close a lost fight was is on `PARTY_WIPED`** (`amount`: the monsters' health left, in thousandths), and
+  `Expedition.last_wipe` keeps it; a view never works it out: by then the survivors are healed and the battle is
+  gone. A test of a lost fight puts the heroes at 0 health itself (`HudFixture._lose_next_fight`), and one of a
+  fight nobody can win puts `battle.tick` just short of `Battle.MAX_TICKS`: the fury a guardian has by then comes
+  from the tick, so `rises` is right after such a jump.
 - **`Chambers.monsters_in` answers nothing for the chamber being fought in**, `ENCOUNTER_STARTED` included: who
   is in the fight is `Expedition.battle.monsters`, the dead among them.
 - **A hero holds one microskill, and it need not be its class's** (spec 310). Ask `hero.has_microskill(id)` for what
@@ -187,8 +187,8 @@ needs no change to the tool. With four processes, four parties against every gua
 
 - **`level`** is the lowest at which the party wins two of three fights, all four at that level, their points spent,
   under the Camp the measured player has when that guardian first falls. The level under it was fought too, and lost.
-  `won` is how many of the fights at `level` it won, and of those `fight` is the mean length (the game ends one at 90
-  seconds), `left` the share of its health the party had left and `fallen` who lay fallen, and in how many.
+  `won` is how many of the fights at `level` it won, and of those `fight` is the mean length, `left` the share of
+  its health the party had left and `fallen` who lay fallen, and in how many.
 - **A level is good to one.** The three fights are in three rooms on three sets of dice, the same for every party. On
   twelve seeds two parties in three kept their level and the rest moved up by one. Before you act on a single level:
   `--seeds=12`.
@@ -196,7 +196,9 @@ needs no change to the tool. With four processes, four parties against every gua
   worth. `never`, here or under `level`: the cap is not enough.
 - **`--heroes --level=N`** puts each class among the first heroes of the other roles, for 60 seconds against foes who
   do not fall, and prints a second of it: what it `deals`, `heals` and `takes`, what the `shields` it made absorbed
-  (whoever wore them), and what it `adds`: how much more the other three deal than they do without it.
+  (whoever wore them), and what it `adds`: how much more the other three deal than they do without it. A guardian's
+  fury rises in that minute as in any fight, so at the level it asks for the party falls before the minute is over:
+  read it some levels higher, where nobody falls.
 - **Read what a buff is worth against the guardian.** Against three monsters a fourth body alone moves `adds`, by how
   far apart the monsters come to stand and so how many an area skill lands on. In the Ember Deep at level 45 a hero who
   does nothing takes 460 a second from the others in the Cleric's place and gives them 540 in the Knight's; against the

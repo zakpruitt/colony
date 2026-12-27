@@ -1214,19 +1214,19 @@ and dangerous are said by the words the frame shows, by `bone` against `soft` or
   `1,234` in `bone` and ` / 2,000` in `faint`, no outline; under the row a bar 6 pixels tall, the plate's
   inner width, the light on `mid`. It behaves as a hero's line: lost health stays behind the fill in the
   light's dim and closes over 0.35 s (`TRAIL_SECONDS`), a hit flashes it `white` for 0.08 s, and a heal of
-  a tenth or more glints once. Two pixels under the bar a line 2 pixels tall and as wide, on `mid`, is the
-  time the fight has left: `faint`, `gold` for the last quarter, blinking for the last tenth. A notch one
-  pixel wide, reaching a pixel past the bar above and below, stands where the guardian's health would be on
-  an even fall to nothing at the limit (none in the first tenth): `faint` while the health is left of it,
-  `gold` while it is right of it, the fill between the two then in the light's dim up to its white leading
-  edge (which parts it from the trail). A fight that ran out of time flashes the time line `white` for
-  0.08 s; a guardian that won keeps the health it was last seen with. While the guardian winds its own
+  a tenth or more glints once. Two pixels under the bar a row of 12 pips 2 pixels tall and 2 apart, as wide
+  as the bar in all (`BossBarView.pips_rect`), is the guardian's fury: one lights in `gold` each time it
+  rises, `white` for its first 0.3 s (`PIP_SECONDS`), and the unlit are `mid`; past the twelfth the row stays
+  full. A guardian that won keeps the health it was last seen with. While the guardian winds its own
   move up, the move's name, bold in `white`, stands in place of the guardian's, and two pixels under the
-  time line a strip 2 pixels tall and as wide (`BossBarView.count_rect`) fills on `mid` in the light's hot
+  pips a strip 2 pixels tall and as wide (`BossBarView.count_rect`) fills on `mid` in the light's hot
   until the blow; it flashes `white` for 0.14 s as the move lands, or empties in 0.2 s if it is lost, and
   the plate is as it was. As a guardian's fight begins the plate fades in over 0.12 s while
   dropping 4 pixels to its place; as it ends (once the bar has emptied, on a kill) it fades out over
   0.2 s; while the world catches up it is simply there or gone. A still bar is not drawn again.
+  In the world the guardian flares as its fury rises (`LoopBeats._flare`): one round ring of its area's light
+  opens from its middle to 10 pixels past its body in 0.25 s, and 16 sparks of the light's colour, hot and dim rise off
+  it for under a second. No word, shake or sound goes with it.
 - **The ticker** is one line on a small plain plate (`fill`, an `edge` border, no marks) just above the
   hero frames, centred unless that would put it under the button bar. It is `bone`, with the first hero class it names in that class's colour;
   after 4 s it steps down `bone`, `soft`, `faint`, 0.2 s a step, never by opacity, and goes
