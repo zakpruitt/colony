@@ -181,6 +181,10 @@ sixtieth of a second on every machine and follows at once; run by hand without `
   fights ever meet, and nothing in the suite noticed (spec 400). Break what the test guards after such a move too.
   Where it no longer notices, stage the case by hand (`test_r2_names_part` in `test_400`) rather than look for
   seeds that have it.
+- **What is the same in every case a test plays may as well not be read by the code.** Every guardian's `fury` is 0.3,
+  so all of `test_395` passed with 0.3 written into the sum in its place: play one more case, a copied def with
+  another value, and hold it to that def's own number. A state is caught out the same way: with the safe stage always
+  the one above the guardian's, the wrong rule for where a beaten party falls back to gave the right stage.
 - Assert the outcome the requirement names. "No error occurred" and "the method was called" are not outcomes.
 - A comparison of a count with sums made in the test passes when both are 0. Spec 045's Healing check on the
   last fight passed with healing left out of it, because that fight had no healing; make the test wait for
