@@ -14,35 +14,10 @@ const STRONG: int = 60
 # --- Helpers -------------------------------------------------------------------
 
 
-## [param main]'s next frame comes [param seconds] after its last.
-func _sleep(main: Main, seconds: float) -> void:
-	main.driver.advance(roundi(seconds * SECOND))
-	await get_tree().process_frame
-
-
 ## The bar's next frame comes [param seconds] after its last.
 func _sleep_behind_the_bar(main: Main, seconds: float) -> void:
 	main._last_slice_usec -= roundi(seconds * SECOND)
 	main._catch_up()
-
-
-## Waits for the time away to be played, then lays the game out to be played by hand again.
-## Returns the tick the replay ended on.
-func _awake(main: Main) -> int:
-	var ended: Array[int] = []
-	main.caught_up.connect(
-		func(_report: AwayReport) -> void: ended.append(main.simulation.tick), CONNECT_ONE_SHOT
-	)
-	# A short time away can fit in one slice. Waiting after it has ended lets a frame be played live.
-	if main.is_catching_up():
-		await wait_until(func() -> bool: return not main.is_catching_up(), 60.0, "the bar fills")
-	main.driver.set_process(false)
-	main.world.set_process(false)
-	main.effects.set_process(false)
-	main.hud.set_process(false)
-	main.hud_layer.layer = 129
-	main.ui.layer = 130
-	return ended[0] if ended.size() == 1 else -1
 
 
 ## Plays [param main] a frame at a time until [param done] holds; false if it never does.

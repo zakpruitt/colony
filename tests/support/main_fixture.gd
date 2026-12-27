@@ -96,6 +96,31 @@ func _into_fight(main: Main) -> Battle:
 	return main.simulation.expedition.battle if _until(main, fighting) else null
 
 
+## [param main]'s next frame comes [param seconds] after its last, as when the machine slept.
+func _sleep(main: Main, seconds: float) -> void:
+	main.driver.advance(roundi(seconds * 1_000_000.0))
+	await get_tree().process_frame
+
+
+## Waits for the time away to be played, then lays the game out to be played by hand again.
+## Returns the tick the replay ended on (-1 if it had ended before).
+func _awake(main: Main) -> int:
+	var ended: Array[int] = []
+	main.caught_up.connect(
+		func(_report: AwayReport) -> void: ended.append(main.simulation.tick), CONNECT_ONE_SHOT
+	)
+	# A short time away can fit in one slice. Waiting after it has ended lets a frame be played live.
+	if main.is_catching_up():
+		await wait_until(func() -> bool: return not main.is_catching_up(), 60.0, "the bar fills")
+	main.driver.set_process(false)
+	main.world.set_process(false)
+	main.effects.set_process(false)
+	main.hud.set_process(false)
+	main.hud_layer.layer = 129
+	main.ui.layer = 130
+	return ended[0] if ended.size() == 1 else -1
+
+
 ## Has class [param class_id] of [param sim] put on colourway [param id] at its next step, the
 ## colony given the gold and buying it first if it has not; with [param on] false, take it off.
 static func wear_colourway(
