@@ -1,9 +1,9 @@
 # 389 — One hero for each role
 
-- **Status:** in-progress (provisional)
+- **Status:** landed, provisional
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 388
-- **Pull request:** —
+- **Pull request:** [#394](https://github.com/zakpruitt/colony/pull/394)
 
 ## Intent
 

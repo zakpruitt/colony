@@ -636,7 +636,7 @@ them runs one lane in `sim/combat/` at a time.
 | Spec | Status | Depends on |
 |---|---|---|
 | 388 | [The Ranger leaves](388-the-ranger-leaves/spec.md) (damage had three heroes for two places; everything only the Ranger used goes with it, and Trapspotter passes to the Tinker): landed, provisional ([#391](https://github.com/zakpruitt/colony/pull/391)) | 387 |
-| 389 | [One hero for each role](389-one-hero-for-each-role/spec.md) (Tank, Damage, Support, Healer; a new game starts with the Knight, the Rogue, the Bard and the Cleric, and the Mage is found; an older save is set aside): in-progress, provisional | 388 |
+| 389 | [One hero for each role](389-one-hero-for-each-role/spec.md) (Tank, Damage, Support, Healer; a new game starts with the Knight, the Rogue, the Bard and the Cleric, and the Mage is found; an older save is set aside): landed, provisional ([#394](https://github.com/zakpruitt/colony/pull/394)) | 388 |
 | 390 | [Four spots at camp](390-four-spots-at-camp/spec.md) (a row for each role in place of three groups and a two-step swap: any number of heroes to a role, one click swaps): in-progress, provisional | 389 |
 | 391 | [Every party, measured](391-every-party-measured/spec.md) (one command says at what level every party of four roles beats each guardian, what each role is worth and what each hero does a second; the specs that balance the roles are fitted with it): landed, provisional ([#390](https://github.com/zakpruitt/colony/pull/390)) | 387 |
 | 392 | [Monsters go for the tank](392-monsters-go-for-the-tank/spec.md) (while the tank stands every ordinary blow is aimed at it; the taunt has no job left and goes): landed, provisional ([#389](https://github.com/zakpruitt/colony/pull/389)) | 387 |
