@@ -490,7 +490,7 @@ by value, not with `assert_eq` against ints.
   a script the test loads, or a freed object touched): the failure's last lines say where.
 - A test that needs a party that *cannot* do a quest must stay robust to faster levelling (spec 036):
   a level-1 rogue can reach level 2 and learn Lockpicker on one walk. Pick a quest whose microskill comes
-  late (a rune stone, Runereader at mage level 4) rather than the locked chest.
+  late (a rune stone, Runereader at level 4) rather than the locked chest.
 - A test's `print` output is only in the log of a run that failed. To read a trace while debugging, end the
   test with a failing assertion and open the log, and delete the test (and its `.uid`) afterwards. GUT
   writes each failure twice there (as it runs and again in the summary): when you capture a recording this

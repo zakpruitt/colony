@@ -2756,20 +2756,24 @@ to the Slime King; the Bard in its place deals 45 and adds 18 to what the other 
 off for long: with the 19,000 health he had, the new four beat him at 0.479 hours (seeds 1 to 12), outside his window
 (0.25 to 0.45). He has 16,500 now.
 
-The hours of the runs `tools/tests/runs/test_sim_hours.py` holds:
+The hours of the runs `tools/tests/runs/test_sim_hours.py` holds. "Before" is the game as it was, with 396 in it,
+played again on the same seeds: the table in the test was older, and up to 4% off it.
 
-| Milestone | Before | After | Moved | May move |
-|---|---|---|---|---|
-| | **seeds 1 to 12** | | | |
-| The Slime King, the Claypits open | 0.353 h | 0.367 h | +4.0% | 8% |
-| Lowest of the four at level 10 | 0.376 h | 0.390 h | +3.7% | 8% |
-| Field Medicine maxed | 1.070 h | 1.132 h | +5.8% | 8% |
-| Quick March maxed | 1.200 h | 1.262 h | +5.2% | 8% |
-| The Clay Colossus, Old Crypt opens | 2.118 h | 2.217 h | +4.7% | 8% |
-| At level 24, and the talent tree full | 2.707 h | 2.784 h | +2.8% | 8% |
-| | **seeds 1 to 3** | | | |
-| The Bone Lord, Ember Deep opens | 5.693 h | 5.827 h | +2.4% | 15% |
-| The Deep Maw | 12.360 h | 12.840 h | +3.9% | 15% |
+| Milestone | Before | After | Moved |
+|---|---|---|---|
+| | **seeds 1 to 12** | | |
+| The Slime King, the Claypits open | 0.365 h | 0.367 h | +0.6% |
+| Lowest of the four at level 10 | 0.386 h | 0.390 h | +1.0% |
+| Field Medicine maxed | 1.029 h | 1.132 h | +10.0% |
+| Quick March maxed | 1.184 h | 1.262 h | +6.6% |
+| The Clay Colossus, Old Crypt opens | 2.137 h | 2.217 h | +3.7% |
+| At level 24, and the talent tree full | 2.720 h | 2.784 h | +2.4% |
+| | **seeds 1 to 3** | | |
+| The Bone Lord, Ember Deep opens | 5.700 h | 5.827 h | +2.2% |
+| The Deep Maw | 12.407 h | 12.840 h | +3.5% |
+
+Field Medicine's last rank comes six real minutes later. Half of that is the Mage, who asks 40 glowcaps to join, as
+both upgrades are paid in glowcaps. With the Star Chart never found they are done at 1.084 and 1.211 hours.
 
 The mean quest pays what it did, 0.295 of a fight's gold and 0.174 of its XP, and the party wipes 8.2 times a real hour,
 as before.
