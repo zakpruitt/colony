@@ -8,6 +8,10 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   calls `WeakGuardians.lower(gut)` (`tests/support/`), which sets the four weak and calm until that
   test ends (a `before_all` that lowers calls `WeakGuardians.restore()` itself); a test that sends a
   beaten party back at a guardian gives a guardian order first.
+- **A test that only plays on near a guardian hangs on who wins**, and breaks as a guardian's numbers move
+  though it never names one: a chamber seen to refill, a nap after which a portrait is read (a hero who is
+  down shows a skull), where the sprites stand in its fight. Give the party the `HOLD` order
+  (`sim.set_guardian_order`), or keep the heroes whole on every step of a fight that is only watched.
 
 - **A new `class_name` can be an inner class's name already**, which hides the global one in its
   file: the file fails to compile and only the `compile` step says so. Grep `class <Name>:` across
