@@ -1,16 +1,16 @@
 class_name Countdown
 extends FramePiece
-## The road to stable, as the place plate's foot, on the sharp layer: no plate of its own. Its
-## note ([code]Stable in 8:29[/code], [code]Further in 0:42[/code], [code]Stable[/code] or
-## [code]Holding[/code]) stands at the right of the place plate's second row, [code]soft[/code]
-## with the time in [code]bone[/code]; while the note counts, a line along the inside of the
-## plate's bottom edge fills toward it in gold. What comes next ([code]then stage 4[/code],
-## [code]staying on stage 3[/code]) is the tooltip's second sentence, but for a holding party, whose
-## first says it ([member reason]). The texts are the HUD's ([method Hud.stable_text]); this only
-## draws them. Hidden while there is nothing to say (on the way to another area, or reviving), when
-## the place plate keeps the note's room all the same ([method room]), so it does not change width.
-## The line is drawn again only when its filled length changes by a whole pixel, or its size or
-## showing changes.
+## The road to stable, as the place plate's foot, on the sharp layer: no plate of its own. Its note
+## ([code]Stable in 8:29[/code], [code]Further in 0:42[/code], [code]Stable[/code] or
+## [code]Holding[/code]) stands at the right of the place plate's second row, [code]soft[/code] with
+## the time in [code]bone[/code]; while the note counts, a line along the inside of the plate's
+## bottom edge fills toward it in gold. What comes next ([code]then stage 4[/code], [code]staying on
+## stage 3[/code]) is the tooltip's second sentence, but for a holding party, whose first says it
+## ([member reason]). The texts are [PlaceWords]' ([method PlaceWords.stable_text]); this only draws
+## them. Hidden while there is nothing to say (on the way to another area, or reviving), when the
+## place plate keeps the note's room all the same ([method room]), so it does not change width. The
+## line is drawn again only when its filled length changes by a whole pixel, or its size or showing
+## changes.
 
 ## The line's height, in UI pixels.
 const LINE: float = 2.0

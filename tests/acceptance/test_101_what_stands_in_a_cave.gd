@@ -531,12 +531,12 @@ func test_r6_dressed_to_size_and_its_own() -> void:
 			again.free()
 			# The budgets hold through half a minute of motion.
 			var cap: int = (
-				AmbienceLevel.MAX_MOTES * view.labyrinth.band_height() / Labyrinth.LEVEL_HEIGHT
+				AmbienceMotion.MAX_MOTES * view.labyrinth.band_height() / Labyrinth.LEVEL_HEIGHT
 			)
 			var most: int = 0
 			for i: int in 300:
 				dressed.advance(0.1)
-				most = maxi(most, dressed.motes.size())
+				most = maxi(most, dressed.motion.motes.size())
 			assert_lte(most, cap, "%s: the motes keep to their budget" % what)
 			var glows: int = 0
 			for light: AmbienceLight in dressed.lights:

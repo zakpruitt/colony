@@ -39,13 +39,13 @@ func begin(moments: ShowcaseMoments) -> void:
 	_crowned.clear()
 	_health_was.clear()
 	_damage_was.clear()
-	moments.settle_now()
+	moments.cuts.settle_now()
 	if _crown_stage(moments):
 		return
 	var depth: int = moments.main.simulation.expedition.depth
 	for stage: int in [depth, depth + 1]:
-		moments.cut_to_depth(stage, stage)
-		moments.settle_now()
+		moments.cuts.cut_to_depth(stage, stage)
+		moments.cuts.settle_now()
 		if _crown_stage(moments):
 			return
 
@@ -63,7 +63,7 @@ func watch(moments: ShowcaseMoments, event: SimEvent, moment_time: float) -> boo
 		elif event.kind == SimEvent.Kind.CHAMPION_SLAIN and event.source_id == champion_id:
 			slain = true
 	elif met_at < 0.0 and battle == null and moment_time > WALK_SECONDS:
-		moments.cut_to_fight()
+		moments.cuts.cut_to_fight()
 	elif met_at >= 0.0 and moment_time - met_at >= FIGHT_SECONDS:
 		var fighter: Combatant = battle.combatant(champion_id) if battle != null else null
 		if fighter != null and fighter.is_alive():
@@ -111,5 +111,5 @@ func _crown_stage(moments: ShowcaseMoments) -> bool:
 		if first < 0:
 			first = room.index
 	if first >= 0:
-		moments.stand_before(first, APPROACH)
+		moments.cuts.stand_before(first, APPROACH)
 	return first >= 0

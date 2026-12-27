@@ -27,7 +27,7 @@ static func lit(
 		elif kind == &"fleck":
 			canvas.draw_rect(Rect2(mote.position.round(), one), mote.colour)
 		elif kind == &"drip":
-			var swell: bool = mote.age < AmbienceLevel.DRIP_SWELL * 0.5
+			var swell: bool = mote.age < AmbienceMotion.DRIP_SWELL * 0.5
 			var drop := Vector2(1, 1 if swell else 2)
 			canvas.draw_rect(Rect2(mote.position.round(), drop), tone.colour)
 		elif kind == &"splash":

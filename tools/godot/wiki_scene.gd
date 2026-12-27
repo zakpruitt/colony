@@ -179,7 +179,7 @@ func _stage() -> void:
 		&"rest":
 			_stage_rest()
 		&"wipe":
-			_moments.settle_now()
+			_moments.cuts.settle_now()
 			_play(1.0)
 			_at(LEAD, _wipe)
 		&"guardian_arrival", &"guardian_death":
@@ -189,7 +189,7 @@ func _stage() -> void:
 		&"climb":
 			_moments.begin(&"climb_down", &"climb_down")
 		&"journey":
-			_moments.settle_now()
+			_moments.cuts.settle_now()
 			main.simulation.expedition.travel.open[&"claypits"] = true
 			main.simulation.set_destination(&"claypits", 1)
 			_wait_for(_travelling)
@@ -251,7 +251,7 @@ func _party_of(class_id: StringName, level: int) -> Hero:
 	var party: Party = main.simulation.party
 	var made := Hero.new(1, Content.hero_class(class_id))
 	made.upgrades = party.upgrades
-	_moments._set_level(made, level)
+	_moments.cuts.set_level(made, level)
 	var one: Array[Hero] = [made]
 	party.heroes.assign(one)
 	if main.world.character(made.id) != null:
@@ -264,7 +264,7 @@ func _party_of(class_id: StringName, level: int) -> Hero:
 func _fight(ids: Array[StringName], gap: float) -> Battle:
 	var sim: Simulation = main.simulation
 	var run: Expedition = sim.expedition
-	_moments.cut_to_fight()
+	_moments.cuts.cut_to_fight()
 	var room: LabyrinthChamber = sim.labyrinth.level(run.depth).chambers[run._battle_key.y]
 	var level: int = Content.area(run.place).level_at(run.depth)
 	var foes: Array[Combatant] = []
@@ -299,11 +299,11 @@ func _stand_still(fighter: Combatant) -> void:
 
 
 func _stage_hero() -> void:
-	_moments.settle_now()
-	_moments._cut_to_area(AreaTravel.first_area())
+	_moments.cuts.settle_now()
+	_moments.cuts.cut_to_area(AreaTravel.first_area())
 	var hero: Hero = _party_of(subject, HERO_LEVEL)
 	hero.set_talents([])
-	_moments.cut_to_depth(HERO_STAGE, HERO_STAGE)
+	_moments.cuts.cut_to_depth(HERO_STAGE, HERO_STAGE)
 	var battle: Battle = _fight(TARGETS, minf(hero.def().attack_range, FAR))
 	var fighter: Combatant = battle.heroes[0]
 	_actor = fighter.id
@@ -338,13 +338,13 @@ static func _wear_skin(sim: Simulation, class_id: StringName, ability_id: String
 func _stage_monster() -> void:
 	var def: MonsterDef = Content.monster(subject)
 	var area: StringName = _area_of(subject)
-	_moments.settle_now()
-	_moments._cut_to_area(area)
+	_moments.cuts.settle_now()
+	_moments.cuts.cut_to_area(area)
 	_party_of(&"knight", HERO_LEVEL)
 	var stage: int = Content.area(area).guardian_stage if def.guardian else MONSTER_STAGE
-	_moments.cut_to_depth(stage, stage)
+	_moments.cuts.cut_to_depth(stage, stage)
 	if def.guardian:
-		_moments._cut_to_guardian()
+		_moments.cuts.cut_to_guardian()
 	var battle: Battle = _fight([subject], WALK_UP + def.attack_range)
 	var hero: Combatant = battle.heroes[0]
 	hero.abilities = []
@@ -368,19 +368,19 @@ static func _area_of(monster: StringName) -> StringName:
 ## each hero holding every node of its tree, everyone held still.
 func _party_fight(sturdier: int) -> Battle:
 	var sim: Simulation = main.simulation
-	_moments.settle_now()
-	_moments._cut_to_area(AreaTravel.first_area())
+	_moments.cuts.settle_now()
+	_moments.cuts.cut_to_area(AreaTravel.first_area())
 	for hero: Hero in sim.party.heroes:
-		_moments._set_level(hero, AbilityTree.last_paying_level())
+		_moments.cuts.set_level(hero, AbilityTree.last_paying_level())
 		hero.set_talents(AbilityTree.nodes(hero.def()))
-	_moments.cut_to_depth(HERO_STAGE, HERO_STAGE)
-	_moments.cut_to_fight()
+	_moments.cuts.cut_to_depth(HERO_STAGE, HERO_STAGE)
+	_moments.cuts.cut_to_fight()
 	for i: int in 30:
 		var met: Battle = sim.expedition.battle
 		if met != null and met.monsters.size() >= PARTY_MONSTERS:
 			break
-		_moments.settle_now()
-		_moments.cut_to_fight()
+		_moments.cuts.settle_now()
+		_moments.cuts.cut_to_fight()
 	var battle: Battle = sim.expedition.battle
 	for monster: Combatant in battle.monsters:
 		monster.max_health *= sturdier
@@ -494,7 +494,7 @@ func _fell_guardian() -> void:
 func _stage_upgrade() -> void:
 	var sim: Simulation = main.simulation
 	var upgrade: StringName = ShowcaseMoments.SHOP_UPGRADE
-	_moments.settle_now()
+	_moments.cuts.settle_now()
 	sim.party.gold = ShowcaseMoments.SHOP_GOLD
 	sim.upgrades.set_rank(upgrade, ShowcaseMoments.SHOP_RANK - 1)
 	sim.party.set_resource(Content.upgrade(upgrade).resource, sim.upgrades.resource_cost(upgrade))
@@ -508,7 +508,7 @@ func _stage_upgrade() -> void:
 func _stage_recruit() -> void:
 	var sim: Simulation = main.simulation
 	var def: HeroClassDef = Content.hero_class(RECRUIT)
-	_moments.settle_now()
+	_moments.cuts.settle_now()
 	sim.party.artifacts.append(RECRUIT)
 	sim.party.gold = def.recruit_gold * 2
 	sim.party.set_resource(def.recruit_resource, def.recruit_resource_count * 2)
@@ -521,9 +521,9 @@ func _stage_recruit() -> void:
 ## The Knight's window on its Hero tab, every node learned but Cinder Cleave's last augment; the
 ## mouse comes to rest on Skyfall and leaves.
 func _stage_hero_page() -> void:
-	_moments.settle_now()
+	_moments.cuts.settle_now()
 	var hero: Hero = main.simulation.party.heroes[0]
-	_moments._set_level(hero, AbilityTree.last_paying_level())
+	_moments.cuts.set_level(hero, AbilityTree.last_paying_level())
 	var held: Array[StringName] = AbilityTree.nodes(hero.def())
 	var cleave: AbilityDef = Content.ability(hero.def().abilities[0])
 	var last: AugmentDef = cleave.augments.back()

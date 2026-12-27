@@ -22,7 +22,7 @@ var _fight_from: float = -1.0
 
 ## Dresses the two and cuts to a fight.
 func begin(moments: ShowcaseMoments) -> void:
-	moments.settle_now()
+	moments.cuts.settle_now()
 	var sim: Simulation = moments.main.simulation
 	_dressed.clear()
 	_fight_from = -1.0
@@ -38,7 +38,7 @@ func begin(moments: ShowcaseMoments) -> void:
 			sim.wardrobe.wear(hero.class_id, id)
 			worn.append(id)
 		_dressed[hero.class_id] = worn
-	moments.cut_to_fight()
+	moments.cuts.cut_to_fight()
 
 
 ## True once the two have been seen in a fight for [constant WORN_SECONDS], [param moment_time]

@@ -657,7 +657,7 @@ func _decoration_print(level: AmbienceLevel) -> Array:
 		var item: CanvasItem = child as CanvasItem
 		made.append([child.name, item.z_index, item.z_as_relative, item.material])
 	for list: Array[AmbienceProp] in [
-		level.torches, level.props, level.cache_torches, level.cache_props, level._emitters
+		level.torches, level.props, level.cache_torches, level.cache_props, level.motion.emitters
 	]:
 		made.append(list.size())
 		for prop: AmbienceProp in list:
@@ -686,13 +686,27 @@ func _decoration_print(level: AmbienceLevel) -> Array:
 	for light: AmbienceLight in level.lights:
 		made.append([light.kind, light.position, light.radius, light.energy, light.color])
 	made.append(level.details)
-	made.append(level.motes.size())
-	for mote: AmbienceMote in level.motes:
+	made.append(level.motion.motes.size())
+	for mote: AmbienceMote in level.motion.motes:
 		made.append([mote.kind, mote.position, mote.velocity, mote.life, mote.age, mote.phase])
-	made.append(level.drip_points())
+	made.append(level.motion.drip_points())
 	made.append(level.exposure.get_data())
-	made.append([level._rng.state, level._ember_timers, level._drip_timers, level._spans])
-	made.append([level._critter_timer, level._glint_timer, level._gleam_timer, level._strays])
+	made.append(
+		[
+			level._rng.state,
+			level.motion._ember_timers,
+			level.motion._drip_timers,
+			level.motion._spans
+		]
+	)
+	made.append(
+		[
+			level.motion._critter_timer,
+			level.motion._glint_timer,
+			level.motion._gleam_timer,
+			level.motion._strays
+		]
+	)
 	return made
 
 

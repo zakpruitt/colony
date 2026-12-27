@@ -53,7 +53,7 @@ func _reads_holding(what: String) -> void:
 	assert_gt(e.seconds_to_push(), 0.0, "%s: setup: the push is counted" % what)
 	assert_eq(_hud.countdown.note_label.text, HOLDING, "%s: the note" % what)
 	assert_eq(_hud.countdown.next_text, GO_IN, "%s: what comes next" % what)
-	assert_eq(_hud.stable_text(), "%s, %s" % [HOLDING, GO_IN], "%s: in one line" % what)
+	assert_eq(_hud.words.stable_text(), "%s, %s" % [HOLDING, GO_IN], "%s: in one line" % what)
 	assert_false(_hud.countdown.time_label.visible, "%s: no time" % what)
 	assert_false(_hud.countdown.bar.visible, "%s: no bar filling" % what)
 
@@ -122,7 +122,7 @@ func test_r1_wary_of_the_guardian_nothing_counts() -> void:
 	_counting_on(KING_STAGE)
 	assert_true(e.wariness.is_wary(), "setup: wary of it")
 	_reads_holding("wary")
-	assert_eq(_road_tip(), Goals.wary_hint(), "and why, as once the target has risen")
+	assert_eq(_road_tip(), StageGoals.wary_hint(), "and why, as once the target has risen")
 
 	# The guardian order given ends the wariness, and the count is back.
 	_sim.set_guardian_order(Expedition.GuardianOrder.CHALLENGE)

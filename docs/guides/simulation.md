@@ -9,11 +9,10 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   ends (a `before_all` that lowers calls `WeakGuardians.restore()` itself); a test that sends a
   beaten party back at a guardian gives a guardian order first.
 
-- **A new `class_name` can be an inner class's name already.** `tools/godot/run_sim.gd` keeps its
-  players as inner classes (`GatherPlayer` was `Gathering` until spec 253 named a sim class so), and
-  an inner class of that name hides the global one there, so the tool fails to compile and only the
-  `compile` step says so. Grep `class <Name>:` across `sim/`, `game/` and `tools/` before naming a
-  class; a spec that renames one lists the file in its Paths.
+- **A new `class_name` can be an inner class's name already**, which hides the global one in its
+  file: the file fails to compile and only the `compile` step says so. Grep `class <Name>:` across
+  `sim/`, `game/` and `tools/` before naming a class; a spec that renames one lists the file in its
+  Paths.
 - **Hours away through the whole simulation cost about 50 microseconds a tick.** Eight real hours
   are 432,000 ticks: an `AwayReplay` of them is some 21 seconds of a test, and the same hours stepped
   a second time for a tick-at-a-time twin double it (spec 255's first draft of `test_r8_saved` took 42).

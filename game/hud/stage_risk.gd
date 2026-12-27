@@ -22,14 +22,14 @@ static func judge(
 
 
 ## The level [param stage] of area [param area_id] is judged by: the one its guardian is balanced
-## for ([method Goals.guardian_level]) until the party of [param travel] has beaten it, the
+## for ([method StageGoals.guardian_level]) until the party of [param travel] has beaten it, the
 ## stage's own otherwise. Never under the stage's own: a guardian's stops at the heroes' cap.
 static func level_of(travel: AreaTravel, area_id: StringName, stage: int) -> int:
 	var area: AreaDef = Content.area(area_id)
 	if area == null:
 		return stage
 	if guardian_ahead(travel, area_id, stage) != null:
-		return maxi(Goals.guardian_level(area, stage), area.level_at(stage))
+		return maxi(StageGoals.guardian_level(area, stage), area.level_at(stage))
 	return area.level_at(stage)
 
 

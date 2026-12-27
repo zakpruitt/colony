@@ -290,7 +290,7 @@ func test_r4_everywhere_a_defeat_is_told() -> void:
 	_hud_over_a_party()
 	assert_true(_guardian_time_out(0.2345), "out of time against the king")
 	assert_eq(_defeat_told(), TIMED_KING + "; falling back to Mossy Hollow 4", "the journal")
-	assert_eq(_hud.status_text(), "Out of time! Regrouping", "the place plate")
+	assert_eq(_hud.words.status_text(), "Out of time! Regrouping", "the place plate")
 	assert_eq(_hud.place_panel.status_label.text, "Out of time! Regrouping", "as painted")
 	var goal: String = "Slime King: next try in 6:40, or at level %d" % (WEAK_LEVEL + 1)
 	assert_ne(_line(goal), -1, "the goal: %s" % [_hud.goals.lines()])
@@ -302,7 +302,7 @@ func test_r4_everywhere_a_defeat_is_told() -> void:
 
 	assert_true(_guardian_wipe(KING_STAGE), "beaten by the king")
 	assert_eq(_defeat_told(), BEATEN_KING + " (4 times); falling back to Mossy Hollow 4")
-	assert_eq(_hud.status_text(), "Chased home! Regrouping")
+	assert_eq(_hud.words.status_text(), "Chased home! Regrouping")
 	assert_ne(_line(goal), -1, "the goal: %s" % [_hud.goals.lines()])
 	assert_true(_until_standing())
 
@@ -314,7 +314,7 @@ func test_r4_everywhere_a_defeat_is_told() -> void:
 	_sim.step()
 	_sim.drain_events()
 	assert_true(_down(_sim), "setup: down")
-	assert_eq(_hud.status_text(), "Chased home! Regrouping", "not the last one's words")
+	assert_eq(_hud.words.status_text(), "Chased home! Regrouping", "not the last one's words")
 
 	# The time away: a loss to the limit and one to the king, played by the replay.
 	var sim := Simulation.new(SEED)
@@ -329,7 +329,7 @@ func test_r4_everywhere_a_defeat_is_told() -> void:
 	assert_eq(_wipes_row(replay.report, sim.party), "Wipes 1 (1 out of time)")
 	_make_hud(sim)
 	assert_true(_down(sim), "setup: the time away ends with the party down")
-	assert_eq(_hud.status_text(), "Out of time! Regrouping", "a wipe the HUD never heard of")
+	assert_eq(_hud.words.status_text(), "Out of time! Regrouping", "a wipe the HUD never heard of")
 	var found: bool = false
 	for said: String in _hud.goals.lines():
 		found = found or said.begins_with("Slime King: next try in ")

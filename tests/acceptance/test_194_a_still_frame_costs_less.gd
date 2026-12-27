@@ -319,7 +319,7 @@ func test_r2_the_level_is_painted_on_a_change() -> void:
 	var motes: int = 0
 	for i: int in WATCHED_FRAMES:
 		_play_frame(false)
-		motes = maxi(motes, level.motes.size())
+		motes = maxi(motes, level.motion.motes.size())
 		await get_tree().process_frame
 	assert_eq(_draws, 0, "the level is not drawn while nothing it paints changes")
 	assert_eq(level.repaints - asked, 0, "nor asked to be")
@@ -361,12 +361,12 @@ func test_r2_the_dust_drifts_every_frame() -> void:
 	for i: int in WATCHED_FRAMES:
 		var before: Dictionary[AmbienceMote, Vector2] = {}
 		var ages: Dictionary[AmbienceMote, float] = {}
-		for mote: AmbienceMote in level.motes:
+		for mote: AmbienceMote in level.motion.motes:
 			if mote.kind == &"dust":
 				before[mote] = mote.position
 				ages[mote] = mote.age
 		level.advance(STEP)
-		for mote: AmbienceMote in level.motes:
+		for mote: AmbienceMote in level.motion.motes:
 			if not before.has(mote):
 				continue
 			var age: float = ages[mote] + STEP
@@ -415,7 +415,7 @@ func test_r2_the_moving_layers_draw_as_they_move() -> void:
 		_play_frame(false)
 		var dust: bool = false
 		var spark: bool = false
-		for mote: AmbienceMote in level.motes:
+		for mote: AmbienceMote in level.motion.motes:
 			spark = spark or mote.kind == &"ember" or mote.kind == &"glint"
 			dust = dust or mote.kind == &"dust"
 		drifted += 1 if dust else 0

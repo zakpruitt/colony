@@ -238,7 +238,7 @@ func test_r2_the_place_plate_has_two_rows() -> void:
 			_colour(panel.status_label), UiColours.colour(&"bone"), "%s: the status bone" % what
 		)
 		assert_eq(panel.status_label.get_theme_font(&"font"), UiText.font(), "%s: plain" % what)
-		assert_eq(panel.status_label.text, hud.status_text(), "%s: whole when it fits" % what)
+		assert_eq(panel.status_label.text, hud.words.status_text(), "%s: whole when it fits" % what)
 		# A long safe stage makes the first row the wider and widens the plate; a new area does not.
 		var width_was: float = panel.size.x
 		main.simulation.expedition.last_stable_depth = 1_000_000_000

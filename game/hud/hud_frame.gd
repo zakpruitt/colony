@@ -18,7 +18,7 @@ const FRAME_GAP: float = 6.0
 ## The sheet of HUD icons: a skull and a coin.
 const ICONS_PATH: String = "res://assets/sprites/ui/hud_icons.png"
 ## The word for each expedition state. A state with no line of its own in
-## [method Hud.status_text] shows its word.
+## [method PlaceWords.status_text] shows its word.
 const STATE_WORDS: Dictionary[Expedition.State, String] = {
 	Expedition.State.TRAVELLING: "Travelling",
 	Expedition.State.FIGHTING: "Fighting",
@@ -65,7 +65,7 @@ static func road_reason(run: Expedition) -> String:
 	if run.is_holding():
 		if run.guardian_order == Expedition.GuardianOrder.HOLD:
 			return holding_tip()
-		return Goals.wary_hint()
+		return StageGoals.wary_hint()
 	var back_to: int = run.falls_back_to()
 	if run.depth == back_to:
 		return "This stage is safe: a wipe comes back here."

@@ -125,6 +125,15 @@ func _hidden() -> void:
 	pass
 
 
+## A box called [param scroll_name] whose content scrolls up and down, never sideways, and lets the
+## mouse through where nothing in it takes it.
+static func scroll_box(scroll_name: String) -> ScrollContainer:
+	var made := ScrollContainer.new()
+	made.name = scroll_name
+	made.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	return made
+
+
 ## Makes [param scroll] as tall as [param tall], what it holds, as far as the room above the
 ## button bar lets its window grow ([constant HudFrame.FRAME_GAP] short of the bar's top); past
 ## that it scrolls. Never under [constant FIT_LINES] lines where it holds more: a window too low

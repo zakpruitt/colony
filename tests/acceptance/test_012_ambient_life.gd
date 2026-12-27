@@ -202,7 +202,7 @@ func test_r2_torches() -> void:
 
 func _count_kind(level: AmbienceLevel, kind: StringName) -> int:
 	var count: int = 0
-	for mote: AmbienceMote in level.motes:
+	for mote: AmbienceMote in level.motion.motes:
 		if mote.kind == kind:
 			count += 1
 	return count
@@ -367,7 +367,7 @@ func test_r6_something_always_moves() -> void:
 		for i: int in roundi(20.0 / STEP):
 			ambience.advance(STEP)
 			for depth: int in [1, 2, 3]:
-				for mote: AmbienceMote in ambience.level(depth).motes:
+				for mote: AmbienceMote in ambience.level(depth).motion.motes:
 					seen[mote.kind] = true
 					if (
 						mote.kind in [&"beetle", &"moth"]
@@ -377,7 +377,7 @@ func test_r6_something_always_moves() -> void:
 			if i % 60 == 0:
 				assert_gt(ambience.particle_count(), 0, "something moves at %.0f s" % (i * STEP))
 		for torch: AmbienceProp in ambience.level(2).torches:
-			for mote: AmbienceMote in ambience.level(2).motes:
+			for mote: AmbienceMote in ambience.level(2).motion.motes:
 				if mote.kind == &"dust" and mote.position.distance_to(torch.light.position) < 64:
 					dust_near_torch = true
 		var where: String = "seed %d saw %s" % [seed_value, seen.keys()]

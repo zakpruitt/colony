@@ -149,25 +149,27 @@ func test_r2_stable_note() -> void:
 	var deeper: String = "Further in %s" % _clock(e.seconds_to_push())
 	assert_eq(_hud.countdown.note_label.text, deeper, "the note counts to the push")
 	assert_eq(_hud.countdown.next_text, "then stage 2", "and says what comes")
-	assert_eq(_hud.stable_text(), deeper + ", then stage 2", "the whole note")
+	assert_eq(_hud.words.stable_text(), deeper + ", then stage 2", "the whole note")
 	assert_true(_hud.countdown.bar.visible, "with its bar")
 	assert_almost_eq(
-		_hud.stable_progress(),
+		_hud.words.stable_progress(),
 		1.0 - e.seconds_to_push() / e.stable_seconds,
 		0.001,
 		"filling toward the push"
 	)
-	assert_lt(_hud.stable_progress(), 1.0, "not full")
+	assert_lt(_hud.words.stable_progress(), 1.0, "not full")
 
 	# Heading to another depth: the note is this depth's, with no then line.
 	_sim.set_auto_push(true)
 	_sim.set_target_depth(3)
 	_tick()
 	assert_ne(e.depth, e.target_depth, "heading down")
-	assert_eq(_hud.stable_text(), "Stable", "a stable depth, no then line")
+	assert_eq(_hud.words.stable_text(), "Stable", "a stable depth, no then line")
 	assert_false(_hud.countdown.bar.visible, "no bar")
 	_stand_on(2, 2, 1, 4, true)
-	assert_eq(_hud.stable_text(), "Stable in %s" % _clock(e.seconds_to_stable()), "not yet stable")
+	assert_eq(
+		_hud.words.stable_text(), "Stable in %s" % _clock(e.seconds_to_stable()), "not yet stable"
+	)
 	assert_true(_hud.countdown.bar.visible, "with its bar")
 
 	# Holding at a guardian.

@@ -240,13 +240,13 @@ func test_r5_idle_goals_build_nothing() -> void:
 		_refreshes = 0
 		var built: int = Goals.built
 		var asked: int = KeyBook.asked
-		var worded: int = hud.worded
+		var worded: int = hud.words.worded
 		for i: int in WATCHED_FRAMES:
 			hud.advance(STEP)
 		assert_eq(Goals.built - built, 0, "%s: no goal built" % what)
 		assert_lte(_refreshes, 1, "%s: the goals refreshed at most once" % what)
 		assert_eq(KeyBook.asked - asked, 0, "%s: KeyBook asked for nothing" % what)
-		assert_eq(hud.worded - worded, 0, "%s: no status worded" % what)
+		assert_eq(hud.words.worded - worded, 0, "%s: no status worded" % what)
 		main.free()
 
 

@@ -309,12 +309,9 @@ func _look_to(work_id: StringName) -> void:
 	campsite.show_spot(work_id if stands else CampWorkshop.APOTHECARY)
 
 
-## A tab's scroll, up and down only, added to the window. It keeps the room its bar takes.
+## A tab's scroll, added to the window. It keeps the room its bar takes.
 func _scroll(scroll_name: String, holder: Control = self) -> ScrollContainer:
-	var made := ScrollContainer.new()
-	made.name = scroll_name
-	made.mouse_filter = Control.MOUSE_FILTER_PASS
-	made.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var made: ScrollContainer = scroll_box(scroll_name)
 	made.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	holder.add_child(made)
 	return made

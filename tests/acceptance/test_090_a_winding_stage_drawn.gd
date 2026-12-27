@@ -376,7 +376,7 @@ func test_r5_every_room_is_dressed_on_its_own_floor() -> void:
 			# Half a minute of motion: what walks a floor or falls to one keeps to its own room's.
 			for i: int in 300:
 				ambience.advance(0.1)
-				for mote: AmbienceMote in dressed.motes:
+				for mote: AmbienceMote in dressed.motion.motes:
 					if mote.kind != &"beetle" and mote.kind != &"drip":
 						continue
 					var floor_y: float = mote.position.y + 1.0

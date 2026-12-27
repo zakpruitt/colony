@@ -237,7 +237,7 @@ func test_r4_the_showcase_cuts_by_the_course() -> void:
 	_assert_on_course(sim, "the way on")
 	assert_between(
 		e.x,
-		line.exit - ShowcaseMoments.WAY_ON_APPROACH,
+		line.exit - ShowcaseCuts.WAY_ON_APPROACH,
 		line.exit,
 		"the way on: a few tiles of course short of the exit"
 	)
@@ -300,9 +300,7 @@ func test_r4_the_showcase_cuts_by_the_course() -> void:
 	var meant: LabyrinthChamber = null
 	for room: LabyrinthChamber in level.chambers:
 		var stretch: Vector2 = line.stretch_of(room.index)
-		var before: bool = (
-			e.x < stretch.x and e.x >= stretch.x - ShowcaseMoments.QUEST_APPROACH - 1.0
-		)
+		var before: bool = e.x < stretch.x and e.x >= stretch.x - ShowcaseCuts.QUEST_APPROACH - 1.0
 		if before and e.chambers.quest_in(e.depth, room.index) == quest:
 			meant = room
 	assert_not_null(meant, "the quest: a few tiles of course before a room that holds it")

@@ -29,7 +29,6 @@ ASKED = {"kills", "champions", "caches", "quests", "guardian"}
 # other levels, which hold more, from the seventh.
 FEED = """extends SceneTree
 
-const RunSim := preload("res://tools/godot/run_sim.gd")
 const KILN: StringName = &"kiln"
 const CLAY: Array[int] = [0, 40, 40, 39, 80, 0, 400, 400, 60, 400, 400, 120]
 
@@ -39,7 +38,7 @@ func _init() -> void:
 	sim.set_auto_push(false)
 	for id: StringName in Content.area_ids():
 		sim.expedition.travel.open[id] = true
-	var player := RunSim.WorksPlayer.new(2.0, false, false, false, false)
+	var player := WorksPlayer.new(2.0, false, false, false, false)
 	var shop: WorkshopDef = Content.workshop(KILN)
 	var rows: Array[Dictionary] = []
 	for turn: int in CLAY.size():

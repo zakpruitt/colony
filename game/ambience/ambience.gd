@@ -247,7 +247,7 @@ func light_count() -> int:
 func particle_count() -> int:
 	var count: int = 0
 	for depth: int in _levels:
-		count += _levels[depth].motes.size()
+		count += _levels[depth].motion.motes.size()
 	return count
 
 

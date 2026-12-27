@@ -74,10 +74,7 @@ func _init() -> void:
 	name = "HelpPanel"
 	closes_away = false
 	add_theme_constant_override(&"separation", 0)
-	scroll = ScrollContainer.new()
-	scroll.name = "Scroll"
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll = scroll_box("Scroll")
 	add_child(scroll)
 	_body = VBoxContainer.new()
 	_body.name = "Body"

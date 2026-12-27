@@ -307,6 +307,12 @@ RULES: dict[str, Rule] = {
         " sets it only on a change",
     ),
     # A fight ends as a won fight ends, with the chamber, the state and the events it leaves.
+    "a scroll box": Rule(
+        says=r"\bScrollContainer\.new\(",
+        under=("game/ui/",),
+        homes=("game/ui/windows/window_content.gd",),
+        told="makes its own scroll box: ask WindowContent.scroll_box, which every window's is",
+    ),
     "a fight dropped": Rule(
         says=r"\.battle\s*=\s*null\b",
         under=("tests/",),

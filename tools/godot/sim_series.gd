@@ -117,6 +117,11 @@ func milestones() -> Dictionary:
 	return _milestones.duplicate(true)
 
 
+## The real hours [param sim] has lasted, to two decimals.
+static func hours_of(sim: Simulation) -> float:
+	return roundf(GamePace.real(sim.seconds()) / 36.0) / 100.0
+
+
 ## Each upgrade's rank, by id.
 static func upgrade_ranks(sim: Simulation) -> Dictionary:
 	var ranks: Dictionary = {}

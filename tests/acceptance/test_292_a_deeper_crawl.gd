@@ -37,7 +37,7 @@ func _second_stage(area: StringName) -> AmbienceLevel:
 
 static func _motes_of(level: AmbienceLevel, kind: StringName) -> Array[AmbienceMote]:
 	var found: Array[AmbienceMote] = []
-	for mote: AmbienceMote in level.motes:
+	for mote: AmbienceMote in level.motion.motes:
 		if mote.kind == kind:
 			found.append(mote)
 	return found
@@ -191,7 +191,7 @@ func test_r3_light_catches_the_rock() -> void:
 			torch.lit = false
 			assert_null(torch.shine(), "%s: none from a torch that is out" % area)
 		level.relit()
-		level.motes.clear()
+		level.motion.motes.clear()
 		var caught: AmbienceProp = level.torches[0]
 		caught.lit = true
 		caught.light.swell = 1.0
@@ -214,7 +214,9 @@ func test_r4_each_area_has_its_own_air() -> void:
 		var level: AmbienceLevel = _second_stage(area)
 		var air: Array[AmbienceMote] = _motes_of(level, &"dust")
 		assert_eq(
-			air.size(), level._rooms.size() * AmbienceLevel.DUST_PER_TORCH, "%s: as much" % area
+			air.size(),
+			level.motion._homes.size() * AmbienceMotion.DUST_PER_TORCH,
+			"%s: as much" % area
 		)
 		var up: int = 0
 		var down: int = 0
@@ -234,7 +236,7 @@ func test_r4_each_area_has_its_own_air() -> void:
 			&"old_crypt":
 				assert_gt(mist * 2, air.size(), "mist lies there")
 				for mote: AmbienceMote in air:
-					var under: float = level._room_floors[mote.source] - mote.position.y
+					var under: float = level.motion._home_floors[mote.source] - mote.position.y
 					assert_true(mote.wide <= 1 or under < 14.0, "along the floor")
 			_:
 				assert_eq(up, air.size(), "%s: it rises" % area)
@@ -276,20 +278,20 @@ func test_r5_the_cave_answers_the_party() -> void:
 	for step: int in range(-15, 16):
 		answers += stirs.pass_by(at - Vector2(step * 4, 0)).size()
 	assert_eq(answers, 2, "and once the next")
-	moss.motes.clear()
+	moss.motion.motes.clear()
 	moss.stir(at + Vector2(900, 0))
 	_walk_past(moss, at)
 	assert_gt(_motes_of(moss, &"fleck").size(), 0, "its spores go up")
 
-	moss.motes.clear()
-	var span: Vector2 = moss._spans[0]
+	moss.motion.motes.clear()
+	var span: Vector2 = moss.motion._spans[0]
 	var beetle := AmbienceMote.new(&"beetle", Vector2((span.x + span.y) / 2, 0), 60.0)
-	beetle.velocity = Vector2(AmbienceLevel.BEETLE_SPEED, 0)
+	beetle.velocity = Vector2(AmbienceMotion.BEETLE_SPEED, 0)
 	beetle.source = 0
-	moss.motes.append(beetle)
+	moss.motion.motes.append(beetle)
 	moss.stir(beetle.position + Vector2(10, 0))
 	assert_true(beetle.scared, "a beetle takes fright")
-	assert_lt(beetle.velocity.x, -AmbienceLevel.BEETLE_SPEED, "and runs from the party")
+	assert_lt(beetle.velocity.x, -AmbienceMotion.BEETLE_SPEED, "and runs from the party")
 
 
 # --- R6 ------------------------------------------------------------------------
