@@ -93,7 +93,7 @@ func _class(ids: Array[StringName]) -> HeroClassDef:
 	var def := HeroClassDef.new()
 	def.id = &"test_class"
 	def.display_name = "Test class"
-	def.role = HeroClassDef.Role.MELEE
+	def.role = HeroClassDef.Role.DAMAGE
 	def.max_health = 100
 	def.damage = 10
 	def.attack_interval = 1.0

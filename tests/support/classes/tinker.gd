@@ -5,7 +5,7 @@ extends ClassTable
 func fields() -> Dictionary:
 	return {
 		"display_name": "Tinker",
-		"role": ROLE.RANGED,
+		"role": ROLE.SUPPORT,
 		"max_health": 50,
 		"health_per_level": 7,
 		"damage": 6,

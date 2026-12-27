@@ -9,8 +9,8 @@ const BLADES: StringName = &"sharp_blades"
 const ARMOR: StringName = &"stout_armor"
 const ROLES: Dictionary[StringName, String] = {
 	&"knight": "Tank",
-	&"rogue": "Striker",
-	&"mage": "Caster",
+	&"rogue": "Damage",
+	&"bard": "Support",
 	&"cleric": "Healer",
 }
 const STAT_KEYS: Array[StringName] = [
@@ -145,7 +145,7 @@ func test_r2_who_they_are() -> void:
 			assert_true(sheet.portrait.is_visible_in_tree(), "%s: shown" % what)
 	assert_eq(sheet.readout.line(&"level"), "Level %d" % _hero(3).level)
 	sheet = _open(_hero(2).id)
-	assert_eq(sheet.readout.line(&"level"), "Level 4", "the mage's levels show")
+	assert_eq(sheet.readout.line(&"level"), "Level 4", "the bard's levels show")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -232,12 +232,14 @@ func test_r4_what_they_can_do() -> void:
 	assert_eq(sheet.readout.line(&"stat_range"), "Range Melee", "the knight fights in melee")
 	assert_eq(sheet.readout.line(&"stat_healing"), "", "and does not heal")
 	sheet = _open(_hero(2).id)
-	assert_eq(sheet.readout.line(&"stat_range"), "Range 7 tiles", "the mage casts from 7 tiles")
-	var slow: String = "Attack speed %.2f/s" % GamePace.a_second(1.0 / 2.6)
+	assert_eq(sheet.readout.line(&"stat_range"), "Range 5 tiles", "the bard plays from 5 tiles")
+	var speed: String = "Attack speed %.2f/s" % GamePace.a_second(1.0 / 1.3)
 	assert_eq(
-		sheet.readout.line(&"stat_attack_speed"), slow, "a wind-up of 0.6 game seconds and two more"
+		sheet.readout.line(&"stat_attack_speed"),
+		speed,
+		"a wind-up of 0.3 game seconds and one more"
 	)
-	assert_eq(sheet.readout.line(&"stat_crit"), "Crit chance 10%")
+	assert_eq(sheet.readout.line(&"stat_crit"), "Crit chance 5%")
 	sheet = _open(_hero(3).id)
 	assert_eq(sheet.readout.line(&"stat_healing"), "Healing 22", "the cleric heals")
 

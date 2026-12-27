@@ -86,7 +86,7 @@ func test_r1_artifact_and_request_as_data() -> void:
 		["recruit_resource", &"moonstone", "recruit_resource"],
 		["recruit_resource_count", -1, "recruit_resource_count"],
 		["recruit_resource_count", 0, "recruit_resource_count"],
-		["looks_like", &"bard", "looks_like"],
+		["looks_like", &"mage", "looks_like"],
 	]
 	for case: Array in cases:
 		var bad: HeroClassDef = good.duplicate() as HeroClassDef
@@ -112,7 +112,7 @@ func test_r1_artifact_and_request_as_data() -> void:
 	assert_true(_names(knight.validate(), "looks_like"), "a look that is not a class")
 	knight.looks_like = RECRUIT_CLASS
 	assert_true(_names(knight.validate(), "looks_like"), "a look that looks like another")
-	knight.looks_like = &"mage"
+	knight.looks_like = &"bard"
 	assert_eq(knight.validate(), PackedStringArray(), "a look that is a class of its own")
 
 
@@ -507,8 +507,8 @@ func test_r6_saves() -> void:
 	raise(rogue, 6)
 	rogue.take_talent(&"fan_of_knives")
 	var data: Dictionary = _through_json(sim.to_save())
-	assert_eq(SaveChecks.whole(data["version"]), 13, "version 13")
-	assert_eq(Simulation.SAVE_VERSION, 13)
+	assert_eq(SaveChecks.whole(data["version"]), 14, "version 14")
+	assert_eq(Simulation.SAVE_VERSION, 14)
 	var artifacts: Array = data["artifacts"]
 	assert_eq(artifacts, [String(RECRUIT_CLASS)], "the artifact found")
 	var bench: Array = data["bench"]
@@ -521,7 +521,7 @@ func test_r6_saves() -> void:
 	for hero: Hero in loaded.party.heroes:
 		classes.append(hero.class_id)
 	assert_eq(
-		classes, [&"knight", RECRUIT_CLASS, &"mage", &"cleric"] as Array[StringName], "the four"
+		classes, [&"knight", RECRUIT_CLASS, &"bard", &"cleric"] as Array[StringName], "the four"
 	)
 	assert_eq(_hero_ids(loaded.party.heroes), [1, 2, 3, 4] as Array[int], "ids 1 to 4 going down")
 	assert_eq(_hero_ids(loaded.party.bench), [5] as Array[int], "the next id on the bench")

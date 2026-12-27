@@ -292,10 +292,11 @@ func test_r4_the_order_of_use_is_kept() -> void:
 
 
 func test_r6_saves() -> void:
-	assert_eq(Simulation.SAVE_VERSION, 13)
+	assert_eq(Simulation.SAVE_VERSION, 14)
 	var sim := Simulation.new(SEED)
-	var mage: Hero = sim.party.heroes[2]
-	var cleric: Hero = sim.party.heroes[3]
+	sim.party.artifacts.append(&"mage")
+	var mage: Hero = stand_in(sim.party, &"mage")
+	var cleric: Hero = sim.party.heroes[CLERIC_PLACE]
 	raise(mage, 18)
 	raise(cleric, 27)
 	var order: Array[StringName] = [
@@ -316,29 +317,29 @@ func test_r6_saves() -> void:
 	assert_eq(mage.talents(), order, "taken in that order")
 	var data: Dictionary = sim.to_save()
 	var version: int = data["version"]
-	assert_eq(version, 13, "saved at version 13")
-	var saved_talents: Array = data["heroes"][2]["talents"]
+	assert_eq(version, 14, "saved at version 14")
+	var saved_talents: Array = data["heroes"][ROGUE_PLACE]["talents"]
 	assert_eq(saved_talents, _strings(order), "the order")
 	var back: Simulation = Simulation.from_save(_through_json(data))
 	assert_not_null(back, "loads: %s" % Simulation.save_problems(_through_json(data)))
 	if back == null:
 		return
-	assert_eq(back.party.heroes[2].talents(), order, "the nodes, in the order taken")
-	assert_eq(back.party.heroes[3].talents(), [&"judgment.halo"] as Array[StringName])
-	assert_eq(back.party.heroes[3].paragon.rank(TrainingDef.Stat.QUICKNESS), 2)
-	assert_eq(back.party.heroes[3].paragon.rank(TrainingDef.Stat.POWER), 1)
+	assert_eq(back.party.heroes[ROGUE_PLACE].talents(), order, "the nodes, in the order taken")
+	assert_eq(back.party.heroes[CLERIC_PLACE].talents(), [&"judgment.halo"] as Array[StringName])
+	assert_eq(back.party.heroes[CLERIC_PLACE].paragon.rank(TrainingDef.Stat.QUICKNESS), 2)
+	assert_eq(back.party.heroes[CLERIC_PLACE].paragon.rank(TrainingDef.Stat.POWER), 1)
 	var resaved: Array = back.to_save()["heroes"]
 	var first: Array = data["heroes"]
 	assert_eq(resaved, first, "the same again")
 
 	# Each bad value is refused by name.
 	var cases: Array = [
-		["heroes[2].talents[2]", 2, "talents", ["comet_fall", "orbit_darts", "no_such_node"]],
-		["heroes[2].talents[1]", 2, "talents", ["comet_fall", "eventide_rift.wider_rift"]],
-		["heroes[2].talents[1]", 2, "talents", ["comet_fall", "comet_fall.fourth_comet"]],
-		["heroes[2].talents[0]", 2, "talents", ["crossed_fangs.third_fang"]],
-		["heroes[2].talents[0]", 2, "talents", ["star_lance"]],
-		["heroes[1].talents[1]", 1, "talents", ["fan_of_knives", "fan_of_knives"]],
+		["heroes[1].talents[2]", 1, "talents", ["comet_fall", "orbit_darts", "no_such_node"]],
+		["heroes[1].talents[1]", 1, "talents", ["comet_fall", "eventide_rift.wider_rift"]],
+		["heroes[1].talents[1]", 1, "talents", ["comet_fall", "comet_fall.fourth_comet"]],
+		["heroes[1].talents[0]", 1, "talents", ["crossed_fangs.third_fang"]],
+		["heroes[1].talents[0]", 1, "talents", ["star_lance"]],
+		["heroes[1].talents[1]", 1, "talents", ["comet_fall", "comet_fall"]],
 		["heroes[0].paragon", 0, "paragon", {"power": 1}],
 	]
 	for case: Array in cases:

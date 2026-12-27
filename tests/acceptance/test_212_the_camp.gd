@@ -13,7 +13,7 @@ const MARCH: StringName = &"quick_march"
 const PURSE: StringName = &"fat_purse"
 const RICH: int = 10_000_000
 ## The classes found on the late save, two recruited and one waiting.
-const RECRUITED: Array[StringName] = [&"witch_doctor", &"bard"]
+const RECRUITED: Array[StringName] = [&"witch_doctor", &"mage"]
 const WAITING: StringName = &"tinker"
 const LATE_LEVEL: int = 60
 
@@ -41,7 +41,7 @@ func _open_camp(room: Vector2i, page: ShopWindow.Page = ShopWindow.Page.UPGRADES
 	return main
 
 
-## A late party, as on Zak's save: the four at [constant LATE_LEVEL], the Witch Doctor and the Bard
+## A late party, as on Zak's save: the four at [constant LATE_LEVEL], the Witch Doctor and the Mage
 ## recruited and at camp, the Tinker's artifact found and its request not paid: seven heroes.
 func _seven(main: Main) -> void:
 	var sim: Simulation = main.simulation

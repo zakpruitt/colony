@@ -10,9 +10,9 @@ const SEED: int = 1
 const TILE: float = 16.0
 const KNIGHT: int = 1
 const ROGUE: int = 2
-const MAGE: int = 3
+const BARD: int = 3
 const CLERIC: int = 4
-const HERO_IDS: Array[int] = [KNIGHT, ROGUE, MAGE, CLERIC]
+const HERO_IDS: Array[int] = [KNIGHT, ROGUE, BARD, CLERIC]
 
 
 ## A simulation whose drain_events also hands out events a test injects, and remembers
@@ -436,7 +436,7 @@ func test_r5_strike_due_as_its_target_dies_is_cut_short() -> void:
 	assert_eq(strikes[0], 0, "still winding up")
 	# The target dies from another hand on the very tick the knight's strike was due.
 	sim.injected = [
-		_event(SimEvent.Kind.HIT, t + 3, MAGE, target.id, 50),
+		_event(SimEvent.Kind.HIT, t + 3, BARD, target.id, 50),
 		_event(SimEvent.Kind.DIED, t + 3, target.id),
 	]
 	world.sync(STEP)
@@ -465,21 +465,21 @@ func test_r5_events_drive_fight_animation() -> void:
 	var second: Combatant = _waiting_monster(sim, world, first.id)
 	var t: int = sim.tick
 	var knight: CharacterSprite = world.character(KNIGHT)
-	var mage: CharacterSprite = world.character(MAGE)
+	var bard: CharacterSprite = world.character(BARD)
 	var rogue: CharacterSprite = world.character(ROGUE)
 	var monster: CharacterSprite = world.character(first.id)
 
 	sim.injected = [
 		_event(SimEvent.Kind.ATTACK_STARTED, t, KNIGHT, first.id, 7),
-		_event(SimEvent.Kind.ATTACK_STARTED, t, MAGE, first.id, 9),
+		_event(SimEvent.Kind.ATTACK_STARTED, t, BARD, first.id, 9),
 	]
 	world.sync(0.0)
 	assert_gte(knight._attack_time, 0.0, "the knight attacks")
 	assert_almost_eq(knight._windup, GamePace.real(0.7), 0.001, "with the event's wind-up")
 	assert_false(knight._ranged, "in melee")
-	assert_gte(mage._attack_time, 0.0, "the mage attacks")
-	assert_almost_eq(mage._windup, GamePace.real(0.9), 0.001, "with the event's wind-up")
-	assert_true(mage._ranged, "at range")
+	assert_gte(bard._attack_time, 0.0, "the bard attacks")
+	assert_almost_eq(bard._windup, GamePace.real(0.9), 0.001, "with the event's wind-up")
+	assert_true(bard._ranged, "at range")
 
 	sim.injected = [_event(SimEvent.Kind.HIT, t, KNIGHT, first.id, 5)]
 	world.sync(0.0)
@@ -502,7 +502,7 @@ func test_r5_events_drive_fight_animation() -> void:
 	# The encounter ends with an attack winding up and a bolt in flight.
 	sim.injected = [
 		_event(SimEvent.Kind.ATTACK_STARTED, t, ROGUE, second.id, 10),
-		_event(SimEvent.Kind.PROJECTILE_LAUNCHED, t, MAGE, second.id, 6),
+		_event(SimEvent.Kind.PROJECTILE_LAUNCHED, t, BARD, second.id, 6),
 	]
 	world.sync(0.0)
 	assert_gte(rogue._attack_time, 0.0, "the rogue winds up again")
@@ -521,7 +521,7 @@ func test_r6_projectiles_fly_and_arrive() -> void:
 	var world: World = _world(sim)
 	var target: Combatant = _waiting_monster(sim, world)
 	var t: int = sim.tick
-	sim.injected = [_event(SimEvent.Kind.PROJECTILE_LAUNCHED, t, MAGE, target.id, 4)]
+	sim.injected = [_event(SimEvent.Kind.PROJECTILE_LAUNCHED, t, BARD, target.id, 4)]
 	world.sync(0.0)
 	var bolts: Array[Bolt] = _bolts(world)
 	assert_eq(bolts.size(), 1, "the launch made a bolt")
@@ -530,7 +530,7 @@ func test_r6_projectiles_fly_and_arrive() -> void:
 	var bolt: Bolt = bolts[0]
 	var aim := Vector2(0, -World.AIM_HEIGHT)
 	var goal: Vector2 = world.feet_position(target.id) + aim
-	assert_almost_eq(bolt.position, world.feet_position(MAGE) + aim, Vector2.ONE, "from the mage")
+	assert_almost_eq(bolt.position, world.feet_position(BARD) + aim, Vector2.ONE, "from the bard")
 	world.sync(GamePace.real(0.2))
 	assert_gt(bolt.position.distance_to(goal), 4.0, "half way, it has not arrived")
 	world.sync(GamePace.real(0.2))

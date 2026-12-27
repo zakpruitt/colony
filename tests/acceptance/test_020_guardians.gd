@@ -244,8 +244,8 @@ func test_r4_beating_one_pays() -> void:
 
 
 func test_r5_wall_then_milestone() -> void:
-	# Levels that win at least 70% (12, 42) and that lose at least 70% (10 wins none, 11 wins 44%;
-	# 40 wins 14%), on the fight seeds, after spec 229's fit.
+	# Levels that win at least 70% (12; 42 wins 87%) and that lose at least 70% (10 wins none, 11
+	# wins all; 40 wins 2%), on the fight seeds, as spec 389's four fight.
 	var weak_5: float = _win_rate(&"slime_king", 5, 10)
 	var strong_5: float = _win_rate(&"slime_king", 5, 12)
 	var weak_10: float = _win_rate(&"clay_colossus", 10, 40)

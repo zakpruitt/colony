@@ -4,7 +4,7 @@ extends MainFixture
 const RICH: int = 10_000_000
 const KNIGHT: StringName = &"knight"
 const TINKER: StringName = &"tinker"
-const BARD: StringName = &"bard"
+const MAGE: StringName = &"mage"
 const HAT: StringName = &"wide_brim"
 const COLOURWAY: StringName = &"knight_verdigris"
 const NAP_SECONDS: float = 600.0
@@ -88,7 +88,7 @@ func _check_worn(main: Main, shown: HeroWindow, colourway: StringName, what: Str
 
 
 ## The ticks from one plain strike of [param hero] to the next, counted in a fight with a monster
-## that does not fall.
+## that does not fall, as each begins: a bolt lands sooner the nearer the monster has walked.
 func _ticks_between_strikes(hero: Hero) -> float:
 	var fighter: Combatant = hero.combatant()
 	fighter.abilities.clear()
@@ -97,13 +97,13 @@ func _ticks_between_strikes(hero: Hero) -> float:
 	foe.health = foe.max_health
 	foe.damage = 0
 	var battle := Battle.new([fighter], [foe], 0.0, 6.0, true, SimRng.new(3))
-	var hits: Array[int] = []
+	var begun: Array[int] = []
 	for i: int in 400:
 		battle.step()
-		if not _of_kind(battle.drain_events(), SimEvent.Kind.HIT, hero.id).is_empty():
-			hits.append(battle.tick)
-	assert_gt(hits.size(), 5, "setup: it strikes")
-	return (hits[-1] - hits[0]) / (hits.size() - 1.0) if hits.size() > 5 else 1.0
+		if not _of_kind(battle.drain_events(), SimEvent.Kind.ATTACK_STARTED, hero.id).is_empty():
+			begun.append(battle.tick)
+	assert_gt(begun.size(), 5, "setup: it strikes")
+	return (begun[-1] - begun[0]) / (begun.size() - 1.0) if begun.size() > 5 else 1.0
 
 
 ## The sentence of the first line whole on screen in [param view], and how far under the top of
@@ -124,7 +124,7 @@ func test_r1_the_attack_speed_is_the_one_fought_at() -> void:
 	var main: Main = _main()
 	var quickness: TrainingDef.Stat = TrainingDef.Stat.QUICKNESS
 	var cases: Array[Array] = [
-		[&"rogue", 0], [&"rogue", 3], [&"rogue", 4], [&"rogue", 15], [&"knight", 0], [&"mage", 0]
+		[&"rogue", 0], [&"rogue", 3], [&"rogue", 4], [&"rogue", 15], [&"knight", 0], [&"bard", 0]
 	]
 	var said: Dictionary[String, String] = {}
 	for case: Array in cases:
@@ -153,7 +153,7 @@ func test_r1_the_attack_speed_is_the_one_fought_at() -> void:
 				"rogue 4": "2.40/s",
 				"rogue 15": "3.11/s",
 				"knight 0": "0.94/s",
-				"mage 0": "0.58/s",
+				"bard 0": "1.15/s",
 			}
 			as Dictionary[String, String]
 		),
@@ -189,46 +189,52 @@ func test_r2_looks_show_from_the_first_frame() -> void:
 
 
 func test_r3_a_preview_plays_as_the_fight_does() -> void:
-	var sim := Simulation.new(1)
-	stand_in(sim.party, TINKER, 1)
-	stand_in(sim.party, BARD, 2)
-	var main: Main = _main_of(sim, ROOM_LARGE)
-	_frame(main)
-	for hero: Hero in main.simulation.party.heroes:
-		if not TRIED.has(hero.class_id):
-			continue
-		var ability: AbilityDef = Content.ability(Content.cosmetic(TRIED[hero.class_id]).ability)
-		main.hud.hero_windows.open(hero.id, HeroWindow.Page.LOOKS)
-		var page: HeroLooksPage = main.hud.hero_windows.window_of(hero.id).looks_page
-		page.try_on(TRIED[hero.class_id])
+	var tried: Dictionary[StringName, bool] = {}
+	for classes: Array[StringName] in class_parties():
+		var sim := Simulation.new(1)
+		for place: int in classes.size():
+			stand_in(sim.party, classes[place], place)
+		var main: Main = _main_of(sim, ROOM_LARGE)
+		_frame(main)
+		for hero: Hero in main.simulation.party.heroes:
+			if TRIED.has(hero.class_id):
+				_check_tried_on(main, hero)
+				tried[hero.class_id] = true
+		main.free()
+	assert_eq(tried.size(), TRIED.size(), "every one tried on")
 
-		var ticks: int = Combatant.seconds_to_ticks(ability.windup)
-		var tick: int = main.simulation.tick
-		var kind: SimEvent.Kind = SimEvent.Kind.ABILITY_STARTED
-		var event := SimEvent.new(kind, tick, hero.id, hero.id, ticks)
-		event.ability_id = ability.id
-		FightMoves.new().heard(main.world, event, true)
-		var fought: CharacterMoves = main.world.character(hero.id).moves
-		var tried: CharacterMoves = page.figure.moves
-		assert_not_null(fought._main, "%s: setup: it moves in the world" % ability.id)
-		assert_not_null(tried._main, "%s: it moves on the page" % ability.id)
-		if fought._main == null or tried._main == null:
-			continue
-		assert_almost_eq(tried._main.lead, fought._main.lead, 0.0001, "%s: wind-up" % ability.id)
-		assert_almost_eq(
-			tried._main.recover, fought._main.recover, 0.0001, "%s: recovery" % ability.id
-		)
-		for share: float in [0.5, 0.45, 0.2]:  # drawn back, about to strike, just after
-			for moves: CharacterMoves in [fought, tried]:
-				moves.advance(
-					fought._main.lead * share if moves == fought else tried._main.lead * share
-				)
-			assert_eq(tried.turns.keys(), fought.turns.keys(), "%s: the pose" % ability.id)
-			for part: StringName in tried.turns:
-				var turned: float = fought.turns.get(part, INF)
-				assert_almost_eq(
-					tried.turns[part], turned, 0.0001, "%s: its %s" % [ability.id, part]
-				)
+
+## The skin [constant TRIED] has for [param hero], tried on, plays its ability with the poses the
+## ability has in the world.
+func _check_tried_on(main: Main, hero: Hero) -> void:
+	var ability: AbilityDef = Content.ability(Content.cosmetic(TRIED[hero.class_id]).ability)
+	main.hud.hero_windows.open(hero.id, HeroWindow.Page.LOOKS)
+	var page: HeroLooksPage = main.hud.hero_windows.window_of(hero.id).looks_page
+	page.try_on(TRIED[hero.class_id])
+
+	var ticks: int = Combatant.seconds_to_ticks(ability.windup)
+	var tick: int = main.simulation.tick
+	var kind: SimEvent.Kind = SimEvent.Kind.ABILITY_STARTED
+	var event := SimEvent.new(kind, tick, hero.id, hero.id, ticks)
+	event.ability_id = ability.id
+	FightMoves.new().heard(main.world, event, true)
+	var fought: CharacterMoves = main.world.character(hero.id).moves
+	var tried: CharacterMoves = page.figure.moves
+	assert_not_null(fought._main, "%s: setup: it moves in the world" % ability.id)
+	assert_not_null(tried._main, "%s: it moves on the page" % ability.id)
+	if fought._main == null or tried._main == null:
+		return
+	assert_almost_eq(tried._main.lead, fought._main.lead, 0.0001, "%s: wind-up" % ability.id)
+	assert_almost_eq(tried._main.recover, fought._main.recover, 0.0001, "%s: recovery" % ability.id)
+	for share: float in [0.5, 0.45, 0.2]:  # drawn back, about to strike, just after
+		for moves: CharacterMoves in [fought, tried]:
+			moves.advance(
+				fought._main.lead * share if moves == fought else tried._main.lead * share
+			)
+		assert_eq(tried.turns.keys(), fought.turns.keys(), "%s: the pose" % ability.id)
+		for part: StringName in tried.turns:
+			var turned: float = fought.turns.get(part, INF)
+			assert_almost_eq(tried.turns[part], turned, 0.0001, "%s: its %s" % [ability.id, part])
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -317,17 +323,17 @@ func test_r5_the_bench_window_keeps_its_hero() -> void:
 	var alone: Dictionary = {}
 	var tinker: int = _recruit_to_bench(sim, TINKER)
 	alone = sim.to_save()
-	var bard: int = _recruit_to_bench(sim, BARD)
+	var mage: int = _recruit_to_bench(sim, MAGE)
 	var main: Main = _loaded(sim)
 	main.hud.hero_windows.open_hero(tinker)
-	main.hud.hero_windows.open_hero(bard)  # on the window already open
-	assert_eq(main.hud.hero_windows.open_ids(), [bard] as Array[int], "setup: the Bard's")
+	main.hud.hero_windows.open_hero(mage)  # on the window already open
+	assert_eq(main.hud.hero_windows.open_ids(), [mage] as Array[int], "setup: the Mage's")
 	main.free()
 
 	main = _loaded(null)
-	assert_eq(main.hud.hero_windows.open_ids(), [bard] as Array[int], "loaded: the same hero")
+	assert_eq(main.hud.hero_windows.open_ids(), [mage] as Array[int], "loaded: the same hero")
 	await _nap(main)
-	assert_eq(main.hud.hero_windows.open_ids(), [bard] as Array[int], "after a sleep: the same")
+	assert_eq(main.hud.hero_windows.open_ids(), [mage] as Array[int], "after a sleep: the same")
 	main.free()
 
 	# The hero it showed is not on the bench of this save.

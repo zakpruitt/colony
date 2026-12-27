@@ -22,7 +22,7 @@ const NAMED: StringName = &"blessing"
 
 
 ## A party of [param level] a step outside a room holding [param quest]
-## ([method QuestBrink.before]); with [param clerics] the mage is a second cleric, so two mend.
+## ([method QuestBrink.before]); with [param clerics] the bard is a second cleric, so two mend.
 func _party_at(quest: StringName, clerics: bool = false, level: int = LEVEL) -> Simulation:
 	var sim: Simulation = QuestBrink.before(quest, level)
 	if clerics:

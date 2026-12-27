@@ -100,7 +100,7 @@ static func _asked(sim: Simulation) -> int:
 
 
 func test_r1_send() -> void:
-	var main: Main = await _camp_on([&"tinker", &"bard"], ShopWindow.Page.HEROES)
+	var main: Main = await _camp_on([&"tinker", &"mage"], ShopWindow.Page.HEROES)
 	var sim: Simulation = main.simulation
 	sim.expedition.travel.open[EMBER] = true
 	var shop: ShopWindow = main.hud.shop
@@ -120,7 +120,7 @@ func test_r1_send() -> void:
 		)
 	assert_false(panel.visible, "no panel at first")
 	var tinker: RosterCard = tab.bench_cards[0]
-	var bard: RosterCard = tab.bench_cards[1]
+	var mage: RosterCard = tab.bench_cards[1]
 	tinker.trip_button.pressed.emit()
 	_frame(main, 0)
 	await _frames()
@@ -196,20 +196,20 @@ func test_r1_send() -> void:
 	assert_eq(g.area_of(tinker.hero_id), CLAYPITS, "in the Claypits")
 	assert_eq(g.trip_of(tinker.hero_id), SHORT, "on a short trip")
 	# Esc, Cancel and a tab change close it asking nothing.
-	bard = _card(tab, bard.hero_id)
-	bard.trip_button.pressed.emit()
-	assert_true(panel.visible, "setup: open for the bard")
+	mage = _card(tab, mage.hero_id)
+	mage.trip_button.pressed.emit()
+	assert_true(panel.visible, "setup: open for the mage")
 	assert_true(_card(tab, tinker.hero_id) == null or not _card(tab, tinker.hero_id).lit, "one lit")
 	_press(main, KEY_ESCAPE)
 	assert_false(panel.visible, "Esc closes it")
 	assert_true(shop.is_open(), "and leaves the Camp open")
-	assert_false(bard.lit, "the card unlit")
-	bard.trip_button.pressed.emit()
+	assert_false(mage.lit, "the card unlit")
+	mage.trip_button.pressed.emit()
 	assert_true(panel.visible, "setup: open again")
-	bard.trip_button.pressed.emit()
+	mage.trip_button.pressed.emit()
 	assert_false(panel.visible, "Cancel closes it")
-	assert_eq(bard.trip_button.text, RosterCard.GATHER, "and says Gather again")
-	bard.trip_button.pressed.emit()
+	assert_eq(mage.trip_button.text, RosterCard.GATHER, "and says Gather again")
+	mage.trip_button.pressed.emit()
 	shop.tab_buttons[ShopWindow.Page.UPGRADES].pressed.emit()
 	assert_false(panel.visible, "a tab change closes it")
 	shop.set_page(ShopWindow.Page.HEROES)
@@ -217,12 +217,12 @@ func test_r1_send() -> void:
 	assert_false(panel.visible, "and it stays closed")
 	assert_eq(_asked(sim), 0, "nothing asked")
 	_frame(main, 2)
-	assert_eq(g.state_of(bard.hero_id), Gathering.State.NONE, "the bard stays")
+	assert_eq(g.state_of(mage.hero_id), Gathering.State.NONE, "the mage stays")
 	# No panel while a swap is chosen.
-	bard.swap_button.pressed.emit()
-	assert_eq(tab.chosen(), bard.hero_id, "setup: a swap chosen")
-	assert_true(bard.trip_button.disabled, "Send off while a swap is chosen")
-	bard.trip_button.pressed.emit()
+	mage.swap_button.pressed.emit()
+	assert_eq(tab.chosen(), mage.hero_id, "setup: a swap chosen")
+	assert_true(mage.trip_button.disabled, "Send off while a swap is chosen")
+	mage.trip_button.pressed.emit()
 	assert_false(panel.visible, "no panel while a swap is chosen")
 	main.free()
 
@@ -231,7 +231,7 @@ func test_r1_send() -> void:
 
 
 func test_r2_a_hero_out() -> void:
-	var main: Main = await _camp_on([&"tinker", &"bard"], ShopWindow.Page.HEROES)
+	var main: Main = await _camp_on([&"tinker", &"mage"], ShopWindow.Page.HEROES)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
 	var tinker: int = sim.party.bench[0].id
@@ -287,7 +287,7 @@ func test_r2_a_hero_out() -> void:
 
 
 func test_r3_a_hero_back() -> void:
-	var main: Main = await _camp_on([&"tinker", &"bard"], ShopWindow.Page.HEROES)
+	var main: Main = await _camp_on([&"tinker", &"mage"], ShopWindow.Page.HEROES)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
 	var hero: Hero = sim.party.bench[0]
@@ -329,23 +329,23 @@ func test_r3_a_hero_back() -> void:
 
 
 func test_r4_a_pennant() -> void:
-	var main: Main = await _camp_on([&"tinker", &"bard"], ShopWindow.Page.UPGRADES)
+	var main: Main = await _camp_on([&"tinker", &"mage"], ShopWindow.Page.UPGRADES)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
 	var scene: CampScene = shop.campsite
 	var hero: Hero = sim.party.bench[0]
 	assert_not_null(scene.figures[0], "setup: the tinker at its seat")
-	var bard: CharacterSprite = scene.figures[1]
+	var mage: CharacterSprite = scene.figures[1]
 	_trip(sim, hero.id, LEFT_SECONDS, 60)
 	_frame(main, 0)
 	await _frames()
 	await _frames()
 	assert_eq(scene.seated[0], hero.id, "the seat still the tinker's")
 	assert_null(scene.figures[0], "no figure at the seat")
-	assert_not_null(scene.figures[1], "the bard still there")
-	assert_true(is_same(scene.figures[1], bard), "the bard's figure kept, not made again")
+	assert_not_null(scene.figures[1], "the mage still there")
+	assert_true(is_same(scene.figures[1], mage), "the mage's figure kept, not made again")
 	assert_eq(scene.pennants.size(), CampScene.SEATS, "a place a seat")
-	assert_null(scene.pennants[1], "no pennant at the bard's")
+	assert_null(scene.pennants[1], "no pennant at the mage's")
 	var pennant: CampMark = scene.pennants[0] as CampMark
 	assert_not_null(pennant, "a pennant at the tinker's seat")
 	if pennant == null:
@@ -374,7 +374,7 @@ func test_r4_a_pennant() -> void:
 
 
 func test_r5_a_sack() -> void:
-	var main: Main = await _camp_on([&"tinker", &"bard"], ShopWindow.Page.UPGRADES)
+	var main: Main = await _camp_on([&"tinker", &"mage"], ShopWindow.Page.UPGRADES)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
 	var scene: CampScene = shop.campsite
@@ -389,7 +389,7 @@ func test_r5_a_sack() -> void:
 	assert_null(scene.pennants[0], "no pennant")
 	var sack: CampMark = scene.sacks[0] as CampMark
 	assert_not_null(sack, "a sack at its feet")
-	assert_null(scene.sacks[1], "none at the bard's")
+	assert_null(scene.sacks[1], "none at the mage's")
 	if sack != null:
 		assert_true(sack.is_visible_in_tree(), "it shows")
 		assert_gt(sack.drawn.size(), 0, "drawn")
@@ -415,7 +415,7 @@ func test_r6_time_reads() -> void:
 	assert_eq(UiFormat.duration(4320.0, true), "1 h 12 min", "an hour and twelve minutes")
 	assert_eq(UiFormat.duration(300.0, true), "5 min", "five minutes")
 	assert_eq(UiFormat.duration(59.0, true), "1 min", "under one")
-	var main: Main = await _camp_on([&"tinker", &"bard"], ShopWindow.Page.HEROES)
+	var main: Main = await _camp_on([&"tinker", &"mage"], ShopWindow.Page.HEROES)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
 	var tinker: int = sim.party.bench[0].id
@@ -452,7 +452,7 @@ func test_r6_time_reads() -> void:
 
 func test_r7_it_follows() -> void:
 	var saved := Simulation.new(7)
-	_benched(saved, [&"tinker", &"bard", &"witch_doctor"])
+	_benched(saved, [&"tinker", &"mage", &"witch_doctor"])
 	var out: int = saved.party.bench[0].id
 	var back: int = saved.party.bench[1].id
 	_trip(saved, out, LEFT_SECONDS, 60)

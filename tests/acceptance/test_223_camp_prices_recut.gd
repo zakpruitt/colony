@@ -241,7 +241,7 @@ func test_r5_old_saves_load() -> void:
 		sim.upgrades.set_rank(id, old_max[id])
 	sim.party.gold = 123_456
 	var saved: Dictionary = sim.to_save()
-	assert_eq(saved["version"] as int, 13, "the version stays 13")
+	assert_eq(saved["version"] as int, Simulation.SAVE_VERSION, "the save's version")
 	var loaded: Simulation = Simulation.from_save(_through_json(saved))
 	assert_not_null(loaded, "it loads")
 	for id: StringName in old_max:

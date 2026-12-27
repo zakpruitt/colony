@@ -7,9 +7,9 @@ extends PlayFixture
 const SEED: int = 1
 const KNIGHT: int = 1
 const ROGUE: int = 2
-const MAGE: int = 3
+const BARD: int = 3
 const CLERIC: int = 4
-const EVERYONE: Array[int] = [KNIGHT, ROGUE, MAGE, CLERIC]
+const EVERYONE: Array[int] = [KNIGHT, ROGUE, BARD, CLERIC]
 ## How near its hero's feet, across, a spark of its level starts.
 const SPARK_NEAR: float = 11.0
 
@@ -68,7 +68,7 @@ func _frames_touching(words: Array[FxText], others: Array[FxText]) -> int:
 
 
 func test_r1_one_word_for_all_who_level_together() -> void:
-	var groups: Array[Array] = [EVERYONE, [CLERIC, KNIGHT], [ROGUE, MAGE], [MAGE]]
+	var groups: Array[Array] = [EVERYONE, [CLERIC, KNIGHT], [ROGUE, BARD], [BARD]]
 	for group: Array in groups:
 		var ids: Array[int] = []
 		ids.assign(group)
@@ -91,7 +91,7 @@ func test_r1_one_word_for_all_who_level_together() -> void:
 
 
 func test_r1_a_level_on_another_tick_has_its_own() -> void:
-	_level([KNIGHT, MAGE] as Array[int])
+	_level([KNIGHT, BARD] as Array[int])
 	_sim.step()
 	_level([ROGUE, CLERIC] as Array[int])
 	var words: Array[FxText] = _texts(&"banner")

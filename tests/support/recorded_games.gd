@@ -8,7 +8,8 @@ extends RefCounted
 
 ## Ticks between two of a game's states on record.
 const EVERY: int = 1500
-## A save the game wrote at stage 3 of a winding game, before it had pets, cosmetics or a Camp.
+## A save from stage 3 of a winding game, with none of the fields a save may leave out: no pets, no
+## cosmetics, no Camp.
 const OLD_SAVE: String = "res://tests/support/old_save.json"
 ## Mossy Hollow's stage where a full party ([method ColonyTest.full_party]) is hard pressed.
 const HARD_STAGE: int = 26
@@ -149,7 +150,7 @@ static func _restore_camp(sim: Simulation) -> void:
 	var trip: StringName = Content.trip_ids()[0]
 	var out: Hero = ColonyTest.bench_hero(sim, Content.hero_class(&"tinker"), BUSY_LEVEL)
 	sim.gathering.restore(out.id, here, trip, LOOK, 50, false)
-	var back: Hero = ColonyTest.bench_hero(sim, Content.hero_class(&"bard"), BUSY_LEVEL)
+	var back: Hero = ColonyTest.bench_hero(sim, Content.hero_class(&"mage"), BUSY_LEVEL)
 	sim.gathering.restore(back.id, here, trip, 0, 50, true, Content.find_ids()[0], 5)
 	sim.works.restore_workshop(&"kiln", 1, 1, LOOK, 0)
 	sim.draughts.restore(Content.draught_ids()[0], LOOK)

@@ -233,7 +233,7 @@ func _fallen_learn_from(source: StringName) -> void:
 
 func test_r6_old_saves_load() -> void:
 	var data: Dictionary = _through_json(Simulation.new(SEED).to_save())
-	assert_eq(SaveChecks.whole(data["version"]), 13, "the save's version is still 13")
+	assert_eq(SaveChecks.whole(data["version"]), Simulation.SAVE_VERSION, "the version")
 	var heroes: Array = data["heroes"]
 	heroes[0]["level"] = 60
 	heroes[0]["xp"] = 86_730

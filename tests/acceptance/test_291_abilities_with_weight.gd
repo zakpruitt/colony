@@ -107,7 +107,7 @@ func test_every_ability_gathers_in_its_own_tone() -> void:
 	var seen: int = 0
 	_sparks.clear()
 	for class_id: StringName in Content.hero_class_ids():
-		_hero = stand_in(_sim.party, class_id, MAGE_PLACE)
+		_hero = stand_in(_sim.party, class_id, BARD_PLACE)
 		var drawer: ClassDrawer = _world.class_drawers.drawer(class_id)
 		for skill: StringName in Content.hero_class(class_id).abilities:
 			var wind := SimEvent.new(SimEvent.Kind.ABILITY_STARTED, _sim.tick, _hero.id, 1)

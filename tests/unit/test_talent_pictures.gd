@@ -22,7 +22,7 @@ func test_every_augment_changes_the_drawers_picture() -> void:
 	await get_tree().process_frame
 	var checked: int = 0
 	for id: StringName in Content.hero_class_ids():
-		_caster = stand_in(_sim.party, id, MAGE_PLACE)
+		_caster = stand_in(_sim.party, id)
 		_canvas = _world.class_drawers.drawer(id)
 		_canvas.recording = true
 		for skill: StringName in _caster.def().abilities:

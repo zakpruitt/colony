@@ -155,10 +155,10 @@ func test_r3_front_line_order() -> void:
 			distances.append(_nearest_monster(battle, hero.x))
 		var side: String = "from the left" if from_left else "from the right"
 		gut.p("distances %s: %s" % [side, distances])
-		# The party is knight (tank), rogue (melee), mage (ranged), cleric (healer).
-		assert_lt(distances[0], distances[1], "tank before melee, %s" % side)
-		assert_lt(distances[1], distances[2], "melee before ranged, %s" % side)
-		assert_lt(distances[2], distances[3], "ranged before healer, %s" % side)
+		# The party is knight (tank), rogue (damage), bard (support), cleric (healer).
+		assert_lt(distances[0], distances[1], "tank before damage, %s" % side)
+		assert_lt(distances[1], distances[2], "damage before support, %s" % side)
+		assert_lt(distances[2], distances[3], "support before healer, %s" % side)
 
 
 # --- R4 ------------------------------------------------------------------------

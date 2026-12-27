@@ -13,15 +13,15 @@ static func _back_with(sim: Simulation, id: int, tale: StringName) -> void:
 	sim.gathering.restore(id, CLAYPITS, SHORT, 0, 18, true, &"", 0, tale)
 
 
-## A camp in [param room] whose bard is back with a tale and says it.
+## A camp in [param room] whose mage is back with a tale and says it.
 func _telling_camp(room: Vector2i) -> CampScene:
 	var main: Main = _main(room)
 	var sim: Simulation = main.simulation
 	sim.expedition.travel.open[CLAYPITS] = true
-	var ids: Array[int] = _bench_classes(sim, [&"bard"])
+	var ids: Array[int] = _bench_classes(sim, [&"mage"])
 	_back_with(sim, ids[0], HOUNDS)
 	var scene: CampScene = await _opened_camp(main)
-	assert_eq(scene.tales.speaking, ids[0], "setup: the bard speaks")
+	assert_eq(scene.tales.speaking, ids[0], "setup: the mage speaks")
 	return scene
 
 
@@ -118,13 +118,13 @@ func test_r4_a_tale_shows_only_with_its_speaker_in_view() -> void:
 		scene.pan = 0.0
 		scene.tales.advance(STEP)
 		assert_true(bubble.visible, "%s: back in view, it goes on" % room)
-		assert_almost_eq(bubble.tip().x, scene.place_of(&"seat_0").x, 1.0, "over the bard")
+		assert_almost_eq(bubble.tip().x, scene.place_of(&"seat_0").x, 1.0, "over the mage")
 
 
 func test_r4_small_talk_shows_only_with_its_speaker_in_view() -> void:
 	for room: Vector2i in ROOMS:
 		var main: Main = _main(room)
-		_bench_classes(main.simulation, [&"bard"])
+		_bench_classes(main.simulation, [&"mage"])
 		var scene: CampScene = await _opened_camp(main)
 		var bubble: SpeechBubble = scene.talk.bubble
 		scene.talk.say(0, "Is it soup again?")
@@ -138,7 +138,7 @@ func test_r4_small_talk_shows_only_with_its_speaker_in_view() -> void:
 		scene.pan = 0.0
 		scene.talk.advance(STEP)
 		assert_true(bubble.visible, "%s: back in view, it goes on" % room)
-		assert_almost_eq(bubble.tip().x, scene.place_of(&"seat_0").x, 1.0, "over the bard")
+		assert_almost_eq(bubble.tip().x, scene.place_of(&"seat_0").x, 1.0, "over the mage")
 		# Begun out of view, it does not show for even a frame.
 		_look_away(scene)
 		scene.talk.say(0, "It is always soup.")
@@ -160,7 +160,7 @@ func test_r4_no_tale_is_over_two_lines() -> void:
 
 func test_r4_no_small_talk_is_over_two_lines() -> void:
 	var main: Main = _main(ROOM_SMALL)
-	_bench_classes(main.simulation, [&"bard"])
+	_bench_classes(main.simulation, [&"mage"])
 	var scene: CampScene = await _opened_camp(main)
 	var wrapped: int = 0
 	for id: StringName in Content.camp_talk_ids():

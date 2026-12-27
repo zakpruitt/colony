@@ -457,10 +457,10 @@ func _collect(sim: Simulation, id: int, tick: int) -> Array:
 func test_r6_saved() -> void:
 	var sim: Simulation = _benched_game()
 	var tinker: int = hero_of(sim.party, &"tinker").id
-	var bard: int = hero_of(sim.party, &"bard").id
+	var mage: int = hero_of(sim.party, &"mage").id
 	_only_find(&"windfall")
 	_end_trip(sim, tinker, MOSSY, LONG, 36, 300)
-	sim.gathering.restore(bard, CLAYPITS, DAY, 900, 30, false)
+	sim.gathering.restore(mage, CLAYPITS, DAY, 900, 30, false)
 	var story: Array = _story(sim, tinker)
 	assert_eq(story.slice(0, 2), [&"windfall", 18], "(back with a find)")
 	assert_ne(story[2] as StringName, &"", "(and a tale)")
@@ -527,25 +527,25 @@ func _check_story_refused(data: Dictionary, back: Dictionary, out: Dictionary) -
 # --- R7 ------------------------------------------------------------------------
 
 
-## Two real hours of trips: a witch doctor to Mossy Hollow on the short trip, a bard to the
+## Two real hours of trips: a witch doctor to Mossy Hollow on the short trip, a mage to the
 ## Claypits on the day trip and a tinker to Mossy Hollow on the long one, the tinker called home a
 ## quarter in, the two back collected. What it records: every trip event as a row, each hero's haul
 ## at four moments, and a hash of the save's text at three.
 func _scripted_trips() -> Array:
 	var sim: Simulation = _benched_game()
 	var doctor: int = hero_of(sim.party, &"witch_doctor").id
-	var bard: int = hero_of(sim.party, &"bard").id
+	var mage: int = hero_of(sim.party, &"mage").id
 	var tinker: int = hero_of(sim.party, &"tinker").id
 	var g: Gathering = sim.gathering
 	var rows: Array = []
 	var hauls: Array = []
 	var saves: Array = []
 	g.send(doctor, MOSSY, SHORT)
-	g.send(bard, CLAYPITS, DAY)
+	g.send(mage, CLAYPITS, DAY)
 	g.send(tinker, MOSSY, LONG)
 	sim.step()
 	rows.append_array(event_lines(sim.drain_events()))
-	hauls.append([g.haul_of(doctor), g.haul_of(bard), g.haul_of(tinker)])
+	hauls.append([g.haul_of(doctor), g.haul_of(mage), g.haul_of(tinker)])
 	saves.append(JSON.stringify(sim.to_save()).hash())
 	var tick: int = sim.tick
 	for i: int in 27_000:
@@ -555,14 +555,14 @@ func _scripted_trips() -> Array:
 	for i: int in 81_000:
 		tick += 1
 		rows.append_array(event_lines(g.apply(tick)))
-	hauls.append([g.haul_of(doctor), g.haul_of(bard), g.haul_of(tinker)])
+	hauls.append([g.haul_of(doctor), g.haul_of(mage), g.haul_of(tinker)])
 	saves.append(JSON.stringify(sim.to_save()).hash())
 	g.collect(doctor)
 	g.collect(tinker)
-	g.collect(bard)
+	g.collect(mage)
 	tick += 1
 	rows.append_array(event_lines(g.apply(tick)))
-	hauls.append([g.haul_of(doctor), g.haul_of(bard), g.haul_of(tinker)])
+	hauls.append([g.haul_of(doctor), g.haul_of(mage), g.haul_of(tinker)])
 	hauls.append([sim.party.resource(&"glowcaps"), sim.party.resource(&"clay"), sim.party.gold])
 	saves.append(JSON.stringify(sim.to_save()).hash())
 	return [rows, hauls, saves]

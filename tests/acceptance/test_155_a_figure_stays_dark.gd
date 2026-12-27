@@ -10,7 +10,7 @@ extends HudFixture
 
 const SEED: int = 1
 const KNIGHT: int = 1
-const MAGE: int = 3
+const BARD: int = 3
 const AREA: StringName = &"mossy_hollow"
 ## Ids for monsters a test puts in the world itself.
 const PUT_ID: int = 900
@@ -68,7 +68,7 @@ func _wind_up(id: int) -> void:
 
 ## Fighter [param id] burning, its look handed to its shaders.
 func _burn(id: int) -> void:
-	var burn := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, _sim.tick, MAGE, id, 30, false)
+	var burn := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, _sim.tick, BARD, id, 30, false)
 	burn.status = AbilityEffect.Status.BURNING
 	_world.sim_event.emit(burn)
 	_fx.advance(STEP)
@@ -166,7 +166,7 @@ func test_r1_a_wind_up_glows_in_its_own_colour() -> void:
 		slime = PUT_ID + 2
 	var rows: Array = [
 		[KNIGHT, Deepglow.of_class(&"knight").hot, "a Knight"],
-		[MAGE, Deepglow.of_class(&"mage").hot, "a Mage"],
+		[BARD, Deepglow.of_class(&"bard").hot, "a Bard"],
 		[slime, Deepglow.of_area(AREA).hot, "a slime in Mossy Hollow"],
 	]
 	for row: Array in rows:

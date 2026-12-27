@@ -138,7 +138,7 @@ func test_r2_owned_things_grow() -> void:
 
 
 func test_r3_its_own_spot() -> void:
-	var three: Array[StringName] = [&"bard", &"tinker", &"witch_doctor"]
+	var three: Array[StringName] = [&"mage", &"tinker", &"witch_doctor"]
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
 		var main: Main = await _camp_ranked(room, -1, three)
 		var scene: CampScene = main.hud.shop.campsite

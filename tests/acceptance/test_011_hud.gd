@@ -4,7 +4,7 @@ extends HudFixture
 const SEED: int = 11
 const BOTTOM_BAND: float = 40.0
 const KNIGHT: int = 1
-const MAGE: int = 3
+const BARD: int = 3
 
 var _effects: CombatEffects
 
@@ -58,9 +58,9 @@ func test_r1_party_frames() -> void:
 	assert_almost_eq(frame.shown.shown_health(), 0.1, 0.001, "10%")
 	assert_true(frame.shown.is_low(), "low at 10%: the bar blinks in the class's colour")
 
-	var mage: Hero = _sim.party.hero(MAGE)
-	mage.level = 3
-	mage.xp = Hero.xp_for_level(3) + (Hero.xp_for_level(4) - Hero.xp_for_level(3)) / 4
+	var bard: Hero = _sim.party.hero(BARD)
+	bard.level = 3
+	bard.xp = Hero.xp_for_level(3) + (Hero.xp_for_level(4) - Hero.xp_for_level(3)) / 4
 	_hud.advance(0.5)
 	assert_almost_eq(
 		frames[2].shown.shown_xp(), 0.25, 0.01, "XP bar is the progress to the next level"
@@ -81,21 +81,21 @@ func test_r2_frames_react() -> void:
 	_hud.advance(0.016)
 	assert_eq(rogue_frame.shown.flash(), 0.0, "the others do not")
 
-	var mage: Hero = _sim.party.hero(MAGE)
-	var mage_frame: HeroFrameView = frames[2]
-	mage.xp = Hero.xp_for_level(2) - 1
+	var bard: Hero = _sim.party.hero(BARD)
+	var bard_frame: HeroFrameView = frames[2]
+	bard.xp = Hero.xp_for_level(2) - 1
 	_hud.advance(1.0)
-	assert_gt(mage_frame.shown.shown_xp(), 0.9, "nearly a level of XP")
-	assert_eq(mage_frame.shown.level_pulse(), 0.0, "no pulse yet")
-	mage.gain_xp(1 + (Hero.xp_for_level(3) - Hero.xp_for_level(2)) / 2)
-	_emit(SimEvent.Kind.LEVEL_UP, MAGE, 2)
+	assert_gt(bard_frame.shown.shown_xp(), 0.9, "nearly a level of XP")
+	assert_eq(bard_frame.shown.level_pulse(), 0.0, "no pulse yet")
+	bard.gain_xp(1 + (Hero.xp_for_level(3) - Hero.xp_for_level(2)) / 2)
+	_emit(SimEvent.Kind.LEVEL_UP, BARD, 2)
 	_hud.advance(0.016)
-	assert_gt(mage_frame.shown.level_pulse(), 0.0, "the level number pulses")
-	assert_lt(mage_frame.shown.shown_xp(), 0.2, "the XP bar restarts from empty")
-	assert_string_contains(mage_frame.level_label.text, "2", "showing the new level")
+	assert_gt(bard_frame.shown.level_pulse(), 0.0, "the level number pulses")
+	assert_lt(bard_frame.shown.shown_xp(), 0.2, "the XP bar restarts from empty")
+	assert_string_contains(bard_frame.level_label.text, "2", "showing the new level")
 	_hud.advance(1.0)
-	assert_almost_eq(mage_frame.shown.shown_xp(), 0.5, 0.02, "then fills to the new progress")
-	assert_eq(mage_frame.shown.level_pulse(), 0.0, "and the pulse ends")
+	assert_almost_eq(bard_frame.shown.shown_xp(), 0.5, 0.02, "then fills to the new progress")
+	assert_eq(bard_frame.shown.level_pulse(), 0.0, "and the pulse ends")
 
 
 # --- R3 ------------------------------------------------------------------------

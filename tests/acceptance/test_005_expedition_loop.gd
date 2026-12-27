@@ -105,7 +105,7 @@ func _force_wipe(sim: Simulation) -> void:
 
 func test_r1_new_simulation_starts_an_expedition() -> void:
 	var sim := Simulation.new(SEED)
-	var classes: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
+	var classes: Array[StringName] = [&"knight", &"rogue", &"bard", &"cleric"]
 	assert_eq(sim.party.heroes.size(), 4, "a party of four")
 	for i: int in sim.party.heroes.size():
 		var hero: Hero = sim.party.heroes[i]
@@ -354,7 +354,7 @@ func test_r6_health_carries_into_and_out_of_battle() -> void:
 	if fight == null:
 		return
 	assert_eq(fight.combatant(1).health, 10, "the knight enters with 10")
-	assert_eq(fight.combatant(3).health, 30, "the mage enters with 30")
+	assert_eq(fight.combatant(3).health, 30, "the bard enters with 30")
 	assert_eq(fight.combatant(2).health, sim.party.hero(2).max_health(), "a full hero enters full")
 
 	var events: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.ENCOUNTER_ENDED, 3000)

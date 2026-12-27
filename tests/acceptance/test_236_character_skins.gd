@@ -494,7 +494,9 @@ func test_r5_a_row_swollen_by_its_burst_stays_inside_the_list() -> void:
 func test_r6_costs_nothing_still() -> void:
 	SpriteBounds._reaches.clear()
 	SpriteBounds.drop_unfinished()
-	var main: Main = _main()
+	var sim := Simulation.new(1)
+	stand_in(sim.party, MAGE)
+	var main: Main = _main_of(sim)
 	_frame(main)
 	for i: int in 400:
 		_frame(main, 0)

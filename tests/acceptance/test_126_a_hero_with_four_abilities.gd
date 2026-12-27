@@ -9,8 +9,8 @@ const SECOND: StringName = FourAbilityClass.SECOND
 const THIRD: StringName = FourAbilityClass.THIRD
 const FOURTH: StringName = FourAbilityClass.FOURTH
 const FOUR: Array[StringName] = FourAbilityClass.FOUR
-## The place in the party's four the four-ability hero stands in: the Mage's.
-const PLACE: int = MAGE_PLACE
+## The place in the party's four the four-ability hero stands in: its role's, the Rogue's.
+const PLACE: int = ROGUE_PLACE
 const RICH: int = 100_000
 
 

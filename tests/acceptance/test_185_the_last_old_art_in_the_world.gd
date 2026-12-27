@@ -13,7 +13,7 @@ const SPARK: String = "res://assets/sprites/fx/spark"
 const TILE_SIZE: Vector2i = Vector2i(16, 16)
 ## R1: an area that is not the one the ladder is drawn in.
 const ELSEWHERE: StringName = &"claypits"
-## R6: the class that stands in for the Mage.
+## R6: the class that stands in for the Bard.
 const TINKER_CLASS: StringName = &"tinker"
 ## R5, R6: the ability a status is put on with; any one the game knows.
 const STATUS_ABILITY: StringName = &"shield_bash"
@@ -188,7 +188,7 @@ func test_r5_a_stuns_stars() -> void:
 
 
 func test_r6_mending_motes() -> void:
-	var tinker: Hero = stand_in(_sim.party, TINKER_CLASS, MAGE_PLACE)
+	var tinker: Hero = stand_in(_sim.party, TINKER_CLASS)
 	var monster: int = _monster()
 	assert_ne(monster, -1, "the world shows a monster")
 	var battle: Battle = _battle(monster)

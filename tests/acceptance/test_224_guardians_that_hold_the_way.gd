@@ -7,7 +7,7 @@ const KING_STAGE: int = 5
 const CHALLENGE: Expedition.GuardianOrder = Expedition.GuardianOrder.CHALLENGE
 ## R1's numbers: each guardian's health and damage.
 const WALLS: Dictionary[StringName, Vector2i] = {
-	&"slime_king": Vector2i(19_000, 42),
+	&"slime_king": Vector2i(16_500, 42),
 	&"clay_colossus": Vector2i(82_000, 160),
 	&"bone_lord": Vector2i(165_000, 90),
 	&"deep_maw": Vector2i(400_000, 210),

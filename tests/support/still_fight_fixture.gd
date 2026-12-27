@@ -43,7 +43,7 @@ func before_each() -> void:
 func _face_off(
 	class_id: StringName, skill: StringName, flying: bool, augments: Array[StringName] = []
 ) -> void:
-	_hero = stand_in(_sim.party, class_id, MAGE_PLACE)
+	_hero = stand_in(_sim.party, class_id)
 	var nodes: Array[StringName] = []
 	if skill != _hero.def().abilities[0]:
 		nodes.append(skill)

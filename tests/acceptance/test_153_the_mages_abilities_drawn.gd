@@ -69,7 +69,8 @@ func test_r2_star_lance() -> void:
 	var showing: int = _twinkling(kept, later)
 	_hold_for(0.25)
 	var gone: Dictionary[Vector2i, Color] = await _snap()
-	assert_gt(_beam_left(shot, path, kept), long * 0.8, "the beam, twinkles apart")
+	var clear: int = _clear_columns(path, kept)
+	assert_gt(_beam_left(shot, path, kept), clear * 0.8, "the beam, twinkles apart")
 	assert_eq(_beam_left(gone, path, kept), 0, "the beam gone by 0.4 s")
 	_hold_for(0.4)
 	var late: Dictionary[Vector2i, Color] = await _snap()
@@ -90,6 +91,17 @@ static func _beam_left(
 		var clear: bool = true
 		for spot: Vector2 in kept.twinkle_at:
 			clear = clear and Vector2(place).distance_to(spot) > 2.9
+		found += 1 if clear else 0
+	return found
+
+
+## How many columns of [param path] have none of [param kept]'s twinkles near.
+static func _clear_columns(path: Rect2i, kept: MageLance.Lance) -> int:
+	var found: int = 0
+	for x: int in range(path.position.x, path.end.x):
+		var clear: bool = true
+		for spot: Vector2 in kept.twinkle_at:
+			clear = clear and absf(spot.x - x) > 2.9
 		found += 1 if clear else 0
 	return found
 

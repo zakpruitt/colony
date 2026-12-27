@@ -330,9 +330,9 @@ func test_r4_sent_elsewhere() -> void:
 	assert_eq(e.target_depth, 3, "the stage asked for is the target")
 	assert_eq(e.x, Arrival.column(sim.labyrinth, 1), "at the start of the stage")
 	assert_ne(sim.labyrinth, before, "in the Claypits' own labyrinth")
-	var mage: Hero = sim.party.hero(2)
-	var rested: int = mini(mage.max_health(), 17 + _rested(mage))
-	assert_eq(mage.health, rested, "healed as ten seconds of rest would (amended)")
+	var rogue: Hero = sim.party.hero(2)
+	var rested: int = mini(rogue.max_health(), 17 + _rested(rogue))
+	assert_eq(rogue.health, rested, "healed as ten seconds of rest would (amended)")
 	assert_true(sim.party.any_alive(), "alive")
 
 	# Asked for a stage at or above the safe stage: arrives there.

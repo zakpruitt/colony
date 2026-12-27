@@ -4,7 +4,7 @@ extends RefCounted
 ## they carry.
 
 ## The classes a new party is made of, in formation order (tank first). Hero ids are 1, 2, ...
-const STARTING_CLASSES: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
+const STARTING_CLASSES: Array[StringName] = [&"knight", &"rogue", &"bard", &"cleric"]
 
 ## The heroes going down, in formation order: by [enum HeroClassDef.Role], then by id.
 var heroes: Array[Hero] = []

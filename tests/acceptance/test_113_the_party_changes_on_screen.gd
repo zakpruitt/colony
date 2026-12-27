@@ -485,13 +485,13 @@ func test_r7_true_in_a_crowded_frame() -> void:
 	for hero: Hero in sim.party.heroes:
 		windows.open(hero.id)
 	# A short rest begins: the swap is made on the frame's first tick, then the party walks on to
-	# its first fight and wins it, and the Mage, one XP short of a level, levels.
+	# its first fight and wins it, and the Bard, one XP short of a level, levels.
 	for hero: Hero in sim.party.heroes:
 		hero.health = hero.max_health() * 9 / 10
 	sim.expedition._start_rest()
-	var mage: Hero = sim.party.heroes[2]
-	mage.xp = Hero.xp_for_level(mage.level + 1) - 1
-	var level: int = mage.level
+	var bard: Hero = sim.party.heroes[2]
+	bard.xp = Hero.xp_for_level(bard.level + 1) - 1
+	var level: int = bard.level
 	_heard.clear()
 	sim.roster.swap(RECRUIT, KNIGHT)
 	_frame(main, 300)
@@ -499,7 +499,7 @@ func test_r7_true_in_a_crowded_frame() -> void:
 	assert_eq(_of_kind(_heard, SimEvent.Kind.HERO_FIELDED).size(), 1, "a swap in the frame")
 	assert_false(_of_kind(_heard, SimEvent.Kind.LEVEL_UP).is_empty(), "a level")
 	assert_false(_of_kind(_heard, SimEvent.Kind.ENCOUNTER_ENDED).is_empty(), "a fight")
-	assert_gt(mage.level, level, "the Mage levelled")
+	assert_gt(bard.level, level, "the Bard levelled")
 	_check_frames(main, "the frame")
 	for i: int in sim.party.heroes.size():
 		var hero: Hero = sim.party.heroes[i]

@@ -197,14 +197,12 @@ func test_r2_a_passive_is_still_passive() -> void:
 	passive.kind = AbilityDef.Kind.PASSIVE
 	_put_content(Content.Kind.ABILITIES, passive.id, passive)
 	assert_eq(HeroAbilitiesTab.kind_text(passive.id), "Passive", "the page")
-	var main: Main = _main()
-	for hero: Hero in main.simulation.party.heroes:
-		if hero.class_id != &"mage":
-			continue
-		var shown: HeroWindow = await _opened(main, hero, HeroWindow.Page.HERO)
-		assert_eq(shown.hero_page.actions._times[0].text, "Passive", "the row")
-		return
-	fail_test("setup: no Mage")
+	var simulation := Simulation.new(1)
+	stand_in(simulation.party, &"mage")
+	var main: Main = _main_of(simulation)
+	var mage: Hero = _hero(main, &"mage")
+	var shown: HeroWindow = await _opened(main, mage, HeroWindow.Page.HERO)
+	assert_eq(shown.hero_page.actions._times[0].text, "Passive", "the row")
 
 
 # --- R4 ------------------------------------------------------------------------

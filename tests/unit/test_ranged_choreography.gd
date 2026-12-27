@@ -16,7 +16,7 @@ func before_each() -> void:
 	step_until(_sim, group, LIMIT_TICKS)
 	_frame(0)
 	_frame(1)
-	_caster = _sim.party.heroes[MAGE_PLACE].id
+	_caster = _sim.party.heroes[BARD_PLACE].id
 	_prey = _sim.expedition.battle.monsters[0].id
 
 

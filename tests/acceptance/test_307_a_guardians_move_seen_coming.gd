@@ -437,16 +437,19 @@ func test_r5_a_lost_move_is_seen_to_fail() -> void:
 			var showing: int = _pieces_of(main, GuardianLook.TELL).size()
 			assert_gt(showing, 1, "%s: told of" % what)
 			var most: float = 1.0 if how == "nobody to hit" else 0.5
+			var let_go: bool = false
 			_told.clear()
 			if how == "nobody to hit":
 				_play_on(main, ticks - ticks / 2 - 1)
 				assert_false(_gather_of(main).is_lost(), "%s: told of to its end" % what)
+				# A swing may be let go in the last frame before its blow, and then it plays out.
+				let_go = main.world.character(_boss_id)._released
 			_lose(main, how)
 			_frame(main, 1, _tick_seconds, [&"effects", &"hud"])
 			for piece: Node2D in _pieces_of(main, GuardianLook.TELL):
 				assert_true((piece as FxTelling).is_lost(), "%s: it fades" % what)
 				assert_between((piece as FxTelling).strength(), 0.01, most, "from where it was")
-			assert_false(_guardian_swings(main), "%s: nor does it swing" % what)
+			assert_eq(_guardian_swings(main), let_go, "%s: nor does it begin to swing" % what)
 			var left: float = await _strip_share(main)
 			assert_between(left, 0.01, most + 0.05, "%s: the strip empties" % what)
 			for i: int in 3:

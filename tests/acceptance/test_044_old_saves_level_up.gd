@@ -36,16 +36,16 @@ func test_r1_loaded_hero_has_its_level() -> void:
 	assert_lt(Hero.xp_for_level(5), OLD_XP, "OLD_XP pays for level 5")
 	assert_gt(Hero.xp_for_level(6), OLD_XP, "but not level 6")
 	var data: Dictionary = _old_save("knight", 4, OLD_XP)
-	# The mage learns a microskill at level 4, so loading must give it one.
+	# The bard learns a microskill at level 4, so loading must give it one.
 	for saved: Dictionary in data["heroes"] as Array:
-		if saved["class"] == "mage":
+		if saved["class"] == "bard":
 			saved["level"] = 3
 			saved["xp"] = OLD_XP
 	var sim: Simulation = Simulation.from_save(data)
 	assert_not_null(sim, "the save loads")
 	if sim == null:
 		return
-	for class_id: StringName in [&"knight", &"mage"]:
+	for class_id: StringName in [&"knight", &"bard"]:
 		var hero: Hero = hero_of(sim.party, class_id)
 		var level_5: Hero = _fresh(class_id, 5)
 		assert_eq(hero.level, 5, "%s: the level its XP earns" % class_id)
@@ -55,8 +55,8 @@ func test_r1_loaded_hero_has_its_level() -> void:
 		assert_eq(hero.microskills(), level_5.microskills(), "%s: its microskills" % class_id)
 		assert_eq(hero.combatant().damage, level_5.combatant().damage, "%s: its damage" % class_id)
 	assert_true(
-		hero_of(sim.party, &"mage").has_microskill(_fresh(&"mage", 5).microskills()[0]),
-		"the mage learned its level 4 microskill"
+		hero_of(sim.party, &"bard").has_microskill(_fresh(&"bard", 5).microskills()[0]),
+		"the bard learned its level 4 microskill"
 	)
 	for hero: Hero in sim.party.heroes:
 		assert_lt(hero.xp, Hero.xp_for_level(hero.level + 1), "%s owes no level" % hero.class_id)

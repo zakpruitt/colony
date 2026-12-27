@@ -6,7 +6,7 @@
  "auto_push": true,
  "bench": [],
  "deepest_depth": 3,
- "gold": 226,
+ "gold": 210,
  "guardian_order": "challenge",
  "guardians_beaten": [],
  "heroes": [
@@ -19,8 +19,10 @@
     "toughness": 0
    },
    "talents": [],
-   "used": [],
-   "xp": 427
+   "used": [
+    "cinder_cleave"
+   ],
+   "xp": 365
   },
   {
    "class": "rogue",
@@ -31,11 +33,13 @@
     "toughness": 0
    },
    "talents": [],
-   "used": [],
-   "xp": 427
+   "used": [
+    "crossed_fangs"
+   ],
+   "xp": 365
   },
   {
-   "class": "mage",
+   "class": "bard",
    "level": 5,
    "paragon": {
     "power": 0,
@@ -43,8 +47,10 @@
     "toughness": 0
    },
    "talents": [],
-   "used": [],
-   "xp": 427
+   "used": [
+    "ballad"
+   ],
+   "xp": 365
   },
   {
    "class": "cleric",
@@ -55,21 +61,23 @@
     "toughness": 0
    },
    "talents": [],
-   "used": [],
-   "xp": 427
+   "used": [
+    "judgment"
+   ],
+   "xp": 365
   }
  ],
- "last_stable_depth": 3,
+ "last_stable_depth": 2,
  "open_areas": [
   "mossy_hollow"
  ],
  "pace": "steady",
  "resources": {
-  "glowcaps": 36
+  "glowcaps": 45
  },
  "seed": 1,
  "side_paths": "explore",
- "target_depth": 4,
+ "target_depth": 3,
  "tick": 3000,
  "upgrades": {
   "fat_purse": 0,
@@ -78,5 +86,5 @@
   "sharp_blades": 0,
   "stout_armor": 0
  },
- "version": 13
+ "version": 14
 }

@@ -452,7 +452,7 @@ func test_r7_saved_and_old_saves_load() -> void:
 	var data: Dictionary = sim.to_save()
 	var version: int = data["version"]
 	var saved: Dictionary = data["pets"]
-	assert_eq(version, 13, "the version stays")
+	assert_eq(version, Simulation.SAVE_VERSION, "the save's version")
 	assert_eq(saved, {"found": ["gloop", "singe"], "fielded": "singe"}, "the pets saved")
 	var loaded: Simulation = Simulation.from_save(_through_json(data))
 	assert_not_null(loaded, "it loads")

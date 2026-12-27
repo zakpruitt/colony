@@ -13,7 +13,7 @@ const EMBER_DEEP: StringName = &"ember_deep"
 const KILN: StringName = &"kiln"
 const BEACON: StringName = &"beacon"
 const BLADES: StringName = &"sharp_blades"
-const TWO: Array[StringName] = [&"tinker", &"bard"]
+const TWO: Array[StringName] = [&"tinker", &"mage"]
 ## Frames over which an ease of 0.2 seconds has surely arrived, at 60 a second.
 const EASED: int = 14
 ## The scene's size as its backdrop is put on record.

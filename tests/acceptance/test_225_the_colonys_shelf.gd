@@ -405,7 +405,7 @@ func test_r6_old_saves_load() -> void:
 	sim.expedition.travel.open[&"old_crypt"] = true
 	sim.upgrades.set_rank(BLADES, 4)
 	var saved: Dictionary = sim.to_save()
-	assert_eq(saved["version"] as int, 13, "the version stays 13")
+	assert_eq(saved["version"] as int, Simulation.SAVE_VERSION, "the save's version")
 	var ranks: Dictionary = saved["upgrades"]
 	for id: StringName in [BANNER, RAMPART, TRADE, LORE]:
 		ranks.erase(String(id))  # a save from before names none

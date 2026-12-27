@@ -1,10 +1,12 @@
 class_name ShowcaseFigures
 extends RefCounted
-## The skins' moment of the [Showcase]: every hero whose class has a skin (the Knight and the Mage)
-## wears it in a fight, for long enough to see each swing, cast and walk in it; then they are taken
-## off. Its row in [constant Showcase.ROWS] names &"figures", which the showcase hands here rather
-## than to [ShowcaseMoments].
+## The skins' moment of the [Showcase]: every hero whose class has a skin (the Knight, and the
+## Mage, who stands in for it) wears it in a fight, for long enough to see each swing, cast and walk
+## in it; then they are taken off. Its row in [constant Showcase.ROWS] names &"figures", which the
+## showcase hands here rather than to [ShowcaseMoments].
 
+## The class with a skin that a new game does not start with.
+const STAND_IN: StringName = &"mage"
 ## The seconds the skins are watched in a fight at least before the moment is seen.
 const WORN_SECONDS: float = 2.0
 
@@ -17,6 +19,7 @@ var _fight_from: float = -1.0
 ## Has every hero whose class has a skin own and wear it, and cuts to a fight.
 func begin(moments: ShowcaseMoments) -> void:
 	moments.cuts.settle_now()
+	moments.stand_up(STAND_IN)
 	var sim: Simulation = moments.main.simulation
 	_worn.clear()
 	_fight_from = -1.0
@@ -51,8 +54,10 @@ func watch(main: Main, moment_time: float) -> bool:
 	return moment_time - _fight_from >= WORN_SECONDS
 
 
-## Takes off what the moment put on.
-func end(main: Main) -> void:
+## Takes off what the moment put on, and the stand-in with it.
+func end(moments: ShowcaseMoments) -> void:
 	for class_id: StringName in _worn:
-		main.simulation.wardrobe.take_off(class_id, _worn[class_id])
+		moments.main.simulation.wardrobe.take_off(class_id, _worn[class_id])
 	_worn.clear()
+	moments.cuts.settle_now()
+	moments.stand_up(&"")

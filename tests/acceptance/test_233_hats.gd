@@ -22,7 +22,7 @@ const OVER: int = 16
 ## The four of a new game, and a hat for each.
 const FOUR: Dictionary[StringName, StringName] = {
 	&"knight": &"wide_brim",
-	&"mage": &"crown",
+	&"bard": &"crown",
 	&"rogue": &"horned_helm",
 	&"cleric": &"mushroom_cap",
 }

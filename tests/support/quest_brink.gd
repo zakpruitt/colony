@@ -32,12 +32,12 @@ static func room_ahead(sim: Simulation) -> Vector2i:
 	return Vector2i(e.depth, PartyPlaces.course(e).chamber_at(ahead))
 
 
-## Puts a second cleric, hero [constant SECOND_CLERIC], in the Mage's place at its level, so that
+## Puts a second cleric, hero [constant SECOND_CLERIC], in the Bard's place at its level, so that
 ## two mend.
 static func second_cleric(sim: Simulation) -> void:
 	var cleric := Hero.new(SECOND_CLERIC, Content.hero_class(&"cleric"))
-	ColonyTest.raise(cleric, sim.party.heroes[ColonyTest.MAGE_PLACE].level)
-	sim.party.heroes[ColonyTest.MAGE_PLACE] = cleric
+	ColonyTest.raise(cleric, sim.party.heroes[ColonyTest.BARD_PLACE].level)
+	sim.party.heroes[ColonyTest.BARD_PLACE] = cleric
 
 
 ## Moves [param sim]'s party, travelling a step outside a quest's room, to less than a stride short

@@ -1,10 +1,10 @@
 class_name BattleAim
 extends RefCounted
 ## Whom a fighter of a [Battle] aims at: its sides, who may be struck, the enemy it strikes and the
-## ally a healer heals. A field of [Battle]: it reads the battle's two sides and changes nothing,
-## and builds no list and no object a call.
+## ally a mending strike goes to. A field of [Battle]: it reads the battle's two sides and changes
+## nothing, and builds no list and no object a call.
 
-## A healer heals an ally below this share of its health.
+## A mending strike goes to an ally below this share of its health.
 const _HEAL_THRESHOLD: float = 0.8
 
 var _heroes: Array[Combatant]
@@ -83,8 +83,8 @@ func best_enemy(c: Combatant, aim: AbilityDef.Aim) -> Combatant:
 	return open if open != null else shut
 
 
-## The ally a healer [param c] would heal now: the living one with the lowest share of health,
-## if it is below [constant _HEAL_THRESHOLD]; or null.
+## The ally [param c], whose strikes mend, would strike now: the living one with the lowest share of
+## health, if it is below [constant _HEAL_THRESHOLD]; or null.
 func hurt_ally(c: Combatant) -> Combatant:
 	var hurt: Combatant = null
 	var lowest: float = _HEAL_THRESHOLD

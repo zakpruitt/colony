@@ -7,7 +7,7 @@ extends PlayFixture
 
 const KNIGHT: int = 1
 const ROGUE: int = 2
-const MAGE: int = 3
+const BARD: int = 3
 const CLERIC: int = 4
 ## The level of every hero: each can do every quest of its class.
 const LEVEL: int = 6
@@ -372,7 +372,7 @@ func test_r5_the_lines_come_at_the_beats() -> void:
 				if mine[0].class_id == &"cleric":
 					assert_eq(line.class_id, &"cleric", "a cleric's own line for %s" % line.beat)
 			&"watcher":
-				assert_has([KNIGHT, ROGUE, MAGE], speaker, "a sitting hero says '%s'" % line.text)
+				assert_has([KNIGHT, ROGUE, BARD], speaker, "a sitting hero says '%s'" % line.text)
 	assert_eq(beats, STORY, "the story in its order")
 	assert_eq(_story_lines(), said, "the same moment says the same lines")
 

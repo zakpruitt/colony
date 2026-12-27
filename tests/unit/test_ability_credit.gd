@@ -3,7 +3,7 @@ extends ColonyTest
 ## Its examples are abilities no class has now, built in the test ([StandInAbilities]).
 
 const KNIGHT: int = 1
-const MAGE: int = 3
+const BARD: int = 3
 const CLERIC: int = 4
 const FOE: int = Expedition.FIRST_MONSTER_ID + 1
 const OTHER_FOE: int = Expedition.FIRST_MONSTER_ID + 2
@@ -46,37 +46,37 @@ func _tell(
 
 
 func test_an_action_keeps_its_hits_past_a_passive_that_fires_between() -> void:
-	_tell(SimEvent.Kind.ABILITY_USED, 10, MAGE, FOE, 0, &"meteor")
-	_tell(SimEvent.Kind.HIT, 10, MAGE, FOE, 40)
+	_tell(SimEvent.Kind.ABILITY_USED, 10, BARD, FOE, 0, &"meteor")
+	_tell(SimEvent.Kind.HIT, 10, BARD, FOE, 40)
 	assert_eq(_credit.ability_id, &"meteor", "the first receiver")
-	_tell(SimEvent.Kind.ABILITY_USED, 10, MAGE, FOE, 0, &"ignite")
-	_tell(SimEvent.Kind.STATUS_BEGAN, 10, MAGE, FOE, 30, &"ignite", AbilityEffect.Status.BURNING)
-	_tell(SimEvent.Kind.HIT, 10, MAGE, OTHER_FOE, 40)
+	_tell(SimEvent.Kind.ABILITY_USED, 10, BARD, FOE, 0, &"ignite")
+	_tell(SimEvent.Kind.STATUS_BEGAN, 10, BARD, FOE, 30, &"ignite", AbilityEffect.Status.BURNING)
+	_tell(SimEvent.Kind.HIT, 10, BARD, OTHER_FOE, 40)
 	assert_eq(_credit.ability_id, &"meteor", "the second, after Ignite fired")
 
 
 func test_a_passive_that_deals_nothing_is_never_credited_with_damage() -> void:
-	_tell(SimEvent.Kind.ATTACK_STARTED, 0, MAGE, FOE, 5)
-	_tell(SimEvent.Kind.HIT, 5, MAGE, FOE, 20)
+	_tell(SimEvent.Kind.ATTACK_STARTED, 0, BARD, FOE, 5)
+	_tell(SimEvent.Kind.HIT, 5, BARD, FOE, 20)
 	assert_eq(_credit.ability_id, &"", "the strike")
-	_tell(SimEvent.Kind.ABILITY_USED, 5, MAGE, FOE, 0, &"wildfire")
+	_tell(SimEvent.Kind.ABILITY_USED, 5, BARD, FOE, 0, &"wildfire")
 	_tell(
 		SimEvent.Kind.STATUS_BEGAN,
 		5,
-		MAGE,
+		BARD,
 		OTHER_FOE,
 		30,
 		&"wildfire",
 		AbilityEffect.Status.BURNING
 	)
-	_tell(SimEvent.Kind.HIT, 5, MAGE, OTHER_FOE, 20)
+	_tell(SimEvent.Kind.HIT, 5, BARD, OTHER_FOE, 20)
 	assert_ne(_credit.ability_id, &"wildfire", "Wildfire deals nothing itself")
 	assert_eq(_credit.label(), AbilityCredit.STRIKES, "a blow begun before")
 
 
 func test_a_heal_goes_only_to_what_heals() -> void:
-	_tell(SimEvent.Kind.ABILITY_USED, 3, MAGE, FOE, 0, &"meteor")
-	_tell(SimEvent.Kind.HEALED, 3, MAGE, MAGE, 10)
+	_tell(SimEvent.Kind.ABILITY_USED, 3, BARD, FOE, 0, &"meteor")
+	_tell(SimEvent.Kind.HEALED, 3, BARD, BARD, 10)
 	assert_eq(_credit.ability_id, &"", "Meteor heals nobody")
 	assert_eq(_credit.label(true), AbilityCredit.HEALS, "an ordinary heal")
 	_tell(SimEvent.Kind.ABILITY_USED, 4, CLERIC, KNIGHT, 0, &"prayer")
@@ -129,27 +129,27 @@ func test_a_strike_is_told_from_the_rest() -> void:
 	_tell(SimEvent.Kind.ABILITY_USED, 12, KNIGHT, FOE, 0, &"whirlwind")
 	_tell(SimEvent.Kind.HIT, 12, KNIGHT, FOE, 30)
 	assert_false(_credit.strike, "nor an action's blow")
-	_tell(SimEvent.Kind.STATUS_BEGAN, 13, MAGE, FOE, 30, &"ignite", AbilityEffect.Status.BURNING)
-	_tell(SimEvent.Kind.HIT, 23, MAGE, FOE, 5)
+	_tell(SimEvent.Kind.STATUS_BEGAN, 13, BARD, FOE, 30, &"ignite", AbilityEffect.Status.BURNING)
+	_tell(SimEvent.Kind.HIT, 23, BARD, FOE, 5)
 	assert_false(_credit.strike, "nor a burn's")
-	_tell(SimEvent.Kind.HIT, 24, MAGE, FOE, 20)
+	_tell(SimEvent.Kind.HIT, 24, BARD, FOE, 20)
 	assert_true(_credit.strike, "one begun before the events were heard is a strike")
 
 
 func test_a_later_landing_is_no_strike() -> void:
 	# A bolt due on the tick its caster's meteor lands: the landing's blows are told first.
-	_tell(SimEvent.Kind.PROJECTILE_LAUNCHED, 0, MAGE, FOE, 6)
-	_tell(SimEvent.Kind.EFFECT_LANDED, 6, MAGE, 0, 0, &"meteor")
+	_tell(SimEvent.Kind.PROJECTILE_LAUNCHED, 0, BARD, FOE, 6)
+	_tell(SimEvent.Kind.EFFECT_LANDED, 6, BARD, 0, 0, &"meteor")
 	for foe: int in [FOE, OTHER_FOE]:
-		_tell(SimEvent.Kind.HIT, 6, MAGE, foe, 40)
+		_tell(SimEvent.Kind.HIT, 6, BARD, foe, 40)
 		assert_false(_credit.strike, "the landing's blow on %d" % foe)
 		assert_eq(_credit.label(), AbilityCredit.STRIKES, "though it goes by that name")
 	_tell(SimEvent.Kind.HIT, 6, KNIGHT, FOE, 15)
 	assert_true(_credit.strike, "another hero's blow is none of it")
-	_tell(SimEvent.Kind.HIT, 6, MAGE, FOE, 20)
+	_tell(SimEvent.Kind.HIT, 6, BARD, FOE, 20)
 	assert_true(_credit.strike, "its second on one foe is the bolt")
-	_tell(SimEvent.Kind.EFFECT_LANDED, 7, MAGE, 0, 0, &"meteor")
-	_tell(SimEvent.Kind.HIT, 8, MAGE, FOE, 20)
+	_tell(SimEvent.Kind.EFFECT_LANDED, 7, BARD, 0, 0, &"meteor")
+	_tell(SimEvent.Kind.HIT, 8, BARD, FOE, 20)
 	assert_true(_credit.strike, "and a landing is over with its tick")
 
 
@@ -158,9 +158,9 @@ func test_a_landing_that_strikes_no_one_leaves_the_strike() -> void:
 	_tell(SimEvent.Kind.HEALED, 3, CLERIC, KNIGHT, 30)
 	_tell(SimEvent.Kind.HIT, 3, CLERIC, FOE, 20)
 	assert_true(_credit.strike, "after a landing that healed")
-	_tell(SimEvent.Kind.EFFECT_LANDED, 5, MAGE, 0, 0, &"wildfire")
-	_tell(SimEvent.Kind.STATUS_BEGAN, 5, MAGE, FOE, 9, &"wildfire", AbilityEffect.Status.SLOWED)
-	_tell(SimEvent.Kind.HIT, 5, MAGE, FOE, 20)
+	_tell(SimEvent.Kind.EFFECT_LANDED, 5, BARD, 0, 0, &"wildfire")
+	_tell(SimEvent.Kind.STATUS_BEGAN, 5, BARD, FOE, 9, &"wildfire", AbilityEffect.Status.SLOWED)
+	_tell(SimEvent.Kind.HIT, 5, BARD, FOE, 20)
 	assert_true(_credit.strike, "after one that put a status on")
 
 
@@ -177,11 +177,11 @@ func test_a_shot_that_lands_beside_a_landing_is_not_kept() -> void:
 
 func test_a_bolt_that_lands_beside_a_landing_is_not_kept() -> void:
 	# A bolt at one foe lands on the tick of its caster's later landing on another.
-	_tell(SimEvent.Kind.PROJECTILE_LAUNCHED, 0, MAGE, FOE, 6)
-	_tell(SimEvent.Kind.EFFECT_LANDED, 6, MAGE, 0, 0, &"meteor")
-	_tell(SimEvent.Kind.HIT, 6, MAGE, OTHER_FOE, 40)
-	_tell(SimEvent.Kind.HIT, 6, MAGE, FOE, 20)
-	_tell(SimEvent.Kind.ABILITY_USED, 30, MAGE, FOE, 0, &"meteor")
-	_tell(SimEvent.Kind.HIT, 30, MAGE, FOE, 40)
+	_tell(SimEvent.Kind.PROJECTILE_LAUNCHED, 0, BARD, FOE, 6)
+	_tell(SimEvent.Kind.EFFECT_LANDED, 6, BARD, 0, 0, &"meteor")
+	_tell(SimEvent.Kind.HIT, 6, BARD, OTHER_FOE, 40)
+	_tell(SimEvent.Kind.HIT, 6, BARD, FOE, 20)
+	_tell(SimEvent.Kind.ABILITY_USED, 30, BARD, FOE, 0, &"meteor")
+	_tell(SimEvent.Kind.HIT, 30, BARD, FOE, 40)
 	assert_eq(_credit.ability_id, &"meteor", "the action's blow, not the bolt's")
 	assert_false(_credit.strike, "and no strike")

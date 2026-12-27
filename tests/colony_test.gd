@@ -28,9 +28,10 @@ const LIMIT_TICKS_10_MIN: int = 6000
 const LIMIT_TICKS_5_MIN: int = 3000
 const LIMIT_TICKS_3_MIN: int = 1800
 const LIMIT_TICKS_90_S: int = 900
-## The Mage's place in a new party's four (formation order), where a stand-in goes, and the
-## Cleric's, where a healer's goes.
-const MAGE_PLACE: int = 2
+## The places of the Rogue, the Bard and the Cleric in a new party's four (formation order). Each is
+## its role's, where [method stand_in] puts another hero of that role.
+const ROGUE_PLACE: int = 1
+const BARD_PLACE: int = 2
 const CLERIC_PLACE: int = 3
 ## The full party's play: level 30, every node, from Mossy Hollow stage 18, with the camp upgrades
 ## that `dev.py sim --seed=1 --minutes=120 --buy-upgrades --spend-talents --winding` bought.
@@ -235,13 +236,15 @@ static func hero_of(party: Party, class_id: StringName) -> Hero:
 	return null
 
 
-## Puts a hero of [param class_id] in place [param place] of [param party]'s four, in the place
-## of the hero standing there: with that hero's id and the party's camp upgrades, at level 1.
-## Returns it.
-static func stand_in(party: Party, class_id: StringName, place: int) -> Hero:
-	var made := Hero.new(party.heroes[place].id, Content.hero_class(class_id))
+## Puts a hero of [param class_id] in place [param place] of [param party]'s four (left out, its
+## role's: the Mage goes in the Rogue's), in the place of the hero standing there: with that hero's
+## id and the party's camp upgrades, at level 1. Returns it.
+static func stand_in(party: Party, class_id: StringName, place: int = -1) -> Hero:
+	var def: HeroClassDef = Content.hero_class(class_id)
+	var at: int = place if place >= 0 else int(def.role)
+	var made := Hero.new(party.heroes[at].id, def)
 	made.upgrades = party.upgrades
-	party.heroes[place] = made
+	party.heroes[at] = made
 	return made
 
 
@@ -328,18 +331,20 @@ static func full_party(
 	return Simulation.from_save(_through_json(data), Labyrinth.Shape.WINDING)
 
 
-## Every hero class in parties of four: the starting four, then the classes that are recruited, in
-## the content's order, a party short of four filled up with starters.
+## Every hero class in parties of one hero for each role: the starting four, then the classes that
+## are recruited, a role with nobody left to give it filled by its starter.
 static func class_parties() -> Array[Array]:
-	var recruited: Array[StringName] = []
-	for class_id: StringName in Content.hero_class_ids():
-		if not Party.STARTING_CLASSES.has(class_id):
-			recruited.append(class_id)
 	var parties: Array[Array] = [Party.STARTING_CLASSES]
-	for first: int in range(0, recruited.size(), 4):
-		var four: Array[StringName] = recruited.slice(first, first + 4)
-		four.append_array(Party.STARTING_CLASSES.slice(four.size()))
-		parties.append(four)
+	for class_id: StringName in Content.hero_class_ids():
+		if Party.STARTING_CLASSES.has(class_id):
+			continue
+		var place: int = Content.hero_class(class_id).role
+		var into: int = 1
+		while into < parties.size() and parties[into][place] != Party.STARTING_CLASSES[place]:
+			into += 1
+		if into == parties.size():
+			parties.append(Party.STARTING_CLASSES.duplicate())
+		parties[into][place] = class_id
 	return parties
 
 

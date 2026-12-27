@@ -108,7 +108,7 @@ func test_r2_numbers() -> void:
 		_at += 1
 		_say(SimEvent.Kind.HIT, monster, id, 3)
 		assert_eq(_newest_number().color, _class_colour(id), "a hit on hero %d: its class's" % id)
-	assert_ne(_class_colour(KNIGHT), _class_colour(MAGE), "the classes' colours differ")
+	assert_ne(_class_colour(KNIGHT), _class_colour(BARD), "the classes' colours differ")
 	_at += 1
 	_say(SimEvent.Kind.HEALED, CLERIC, KNIGHT, 9)
 	assert_eq(_newest_number().text, "+9", "a heal")
@@ -123,9 +123,9 @@ func test_r2_numbers() -> void:
 	foe.health = 100000
 	var burned: FxText = _burn_number(battle, knight, foe)
 	assert_eq(burned.color, _class_colour(KNIGHT), "a knight's burning: the knight's colour")
-	var mage: Combatant = battle.combatant(MAGE)
-	var scorched: FxText = _burn_number(battle, foe, mage)
-	assert_eq(scorched.color, _class_colour(MAGE), "a monster's burning on the mage: the mage's")
+	var bard: Combatant = battle.combatant(BARD)
+	var scorched: FxText = _burn_number(battle, foe, bard)
+	assert_eq(scorched.color, _class_colour(BARD), "a monster's burning on the bard: the bard's")
 	assert_eq(
 		_abilities().number_color(SimEvent.new(SimEvent.Kind.HIT, 0), UiColours.WHITE),
 		UiColours.WHITE,
@@ -261,7 +261,7 @@ func test_r5_abilities() -> void:
 
 	# A bolt: its caster's colour with a white head, heal or not; a monster's, the area's light.
 	var rows: Array = [
-		[MAGE, monster, false, _class_colour(MAGE), "the mage's bolt"],
+		[BARD, monster, false, _class_colour(BARD), "the bard's bolt"],
 		[CLERIC, KNIGHT, true, _class_colour(CLERIC), "the cleric's heal"],
 		[monster, KNIGHT, false, _area_light(), "a monster's bolt"],
 	]

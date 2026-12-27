@@ -77,7 +77,7 @@ func test_r3_bad_plans_are_refused() -> void:
 		assert_eq(Simulation.save_problems(data), PackedStringArray([problem]), problem)
 	# A swap of heroes no longer where it says, and a closed area, are only dropped.
 	var stale: Dictionary = _sim.to_save()
-	stale["plans"] = {"swaps": [["knight", "mage"]], "area": "claypits", "stage": 1}
+	stale["plans"] = {"swaps": [["knight", "bard"]], "area": "claypits", "stage": 1}
 	var loaded: Simulation = Simulation.from_save(stale)
 	assert_eq(loaded.roster.waiting().size(), 0, "no swap of two who both go down")
 	assert_eq(loaded.expedition.travel.pending_area, &"", "no journey to a closed area")

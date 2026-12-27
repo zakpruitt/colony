@@ -5,8 +5,8 @@ extends Node
 ## at its camp, a hero who fell in a won fight getting up at the camp, going on a stage and back
 ## (the crossing), a wipe and the revival, a stage becoming stable, a fight in each other area, a
 ## guardian's fight, each class's hero using its actions, every status on a row of fighters (each
-## labelled with its statuses), a made-up Deepglow figure glowing beside the knight while the mage's
-## spells land, the four in colourways and hats using abilities and taking them off, the Knight's
+## labelled with its statuses), a made-up Deepglow figure glowing beside the knight while the bard's
+## songs land, the four in colourways and hats using abilities and taking them off, the Knight's
 ## Cinder Cleave burning the floor and swinging back later, quests (each of the five done, two
 ## clerics mending a wanderer while the others sit and watch, one nobody can do, a tripwire sprung
 ## and a microskill learned), a dark room lighting as the party walks in (the black leaving it), a
@@ -73,7 +73,7 @@ const ROWS: Array[Array] = [
 	[&"later_effects", "A PATCH BURNS THE FLOOR, A HIT LANDS LATER", 1.4, &"later", &"later"],
 	[&"quest_chest", "A QUEST: THE ROGUE PICKS A LOCK", 1.0, &"quest", &"quest_done"],
 	[&"quest_door", "A QUEST: THE KNIGHT FORCES A DOOR", 1.0, &"quest", &"quest_done"],
-	[&"quest_stone", "A QUEST: THE MAGE READS A RUNE STONE", 1.0, &"quest", &"quest_done"],
+	[&"quest_stone", "A QUEST: THE BARD READS A RUNE STONE", 1.0, &"quest", &"quest_done"],
 	[&"quest_wire", "A QUEST: THE ROGUE DISARMS A TRIPWIRE", 1.0, &"quest", &"quest_done"],
 	[&"quest_grand", "A GRAND QUEST: A CHEST IN GOLD LIGHT", 2.6, &"quest", &"quest_done"],
 	[&"two_clerics", "TWO CLERICS MEND A WANDERER", 1.0, &"quest", &"both_mend"],
@@ -429,7 +429,7 @@ func _end_moment() -> void:
 		&"ability_skins":
 			_skins.end(main)
 		&"figure_skins":
-			_figures.end(main)
+			_figures.end(_moments)
 		&"looks":
 			_moments.end_looks()
 		&"later_effects":

@@ -8,7 +8,7 @@ const SKILLED: int = 12
 const OPENED: Dictionary[StringName, String] = {
 	&"locked_gate": "The Rogue picked a lock",
 	&"rubble": "The Knight cleared the rubble",
-	&"rune_seal": "The Mage read a rune seal",
+	&"rune_seal": "The Bard read a rune seal",
 	&"hidden_crack": "The Rogue found a hidden crack",
 }
 const WORKING: Dictionary[StringName, String] = {
@@ -320,20 +320,20 @@ func test_r3_the_away_report_tells_of_caches_and_sealed_gates() -> void:
 ## that skill and what it opens; with no such gate, or no hero to learn it, it is as it was.
 func test_r4_the_goal_names_the_gate_a_skill_would_open() -> void:
 	var plain: String = "Rogue learns Lockpicker at level 2"
-	var pointed: String = "Mage learns Runereader at level 4: opens rune seals"
+	var pointed: String = "Bard learns Runereader at level 4: opens rune seals"
 	_at_gate(&"rune_seal", 1)
 	var e: Expedition = _sim.expedition
 	assert_eq(_skill_goal(), plain, "before any gate, the nearest microskill")
 	assert_true(_until_heard(SimEvent.Kind.GATE_SEALED, 1, 20), "the party passes a rune seal")
 	assert_eq(_skill_goal(), pointed, "the goal names the skill that opens it")
-	var mage: Hero = hero_of(_sim.party, &"mage")
+	var bard: Hero = hero_of(_sim.party, &"bard")
 	var shown: Goals.Goal = null
 	for goal: Goals.Goal in _hud.goals.applicable():
 		if goal.kind == Goals.Kind.MICROSKILL:
 			shown = goal
-	assert_eq(shown.hero_id, mage.id, "it is the Mage's row")
-	assert_eq(shown.key, "skill/%d/runereader" % mage.id, "the row a microskill has always had")
-	assert_eq(shown.done, "Goal: Mage learned Runereader", "and its line when learned")
+	assert_eq(shown.hero_id, bard.id, "it is the Bard's row")
+	assert_eq(shown.key, "skill/%d/runereader" % bard.id, "the row a microskill has always had")
+	assert_eq(shown.done, "Goal: Bard learned Runereader", "and its line when learned")
 	assert_eq(shown.detail, "", "the sentence has the row: no count under its end")
 	assert_string_ends_with(shown.hint, " XP to go.", "the XP to go is in its tooltip")
 	assert_gt(shown.progress, -1.0, "and its bar still shows it")
@@ -348,7 +348,7 @@ func test_r4_the_goal_names_the_gate_a_skill_would_open() -> void:
 
 	# The one hero who could has learned it and lies dead: nobody will learn it.
 	_sim = winding_simulation(1)
-	var dead: Hero = hero_of(_sim.party, &"mage")
+	var dead: Hero = hero_of(_sim.party, &"bard")
 	raise(dead, SKILLED)
 	dead.health = 0
 	var path: SidePath = _stand_before(_sim, 1, 0, 1)

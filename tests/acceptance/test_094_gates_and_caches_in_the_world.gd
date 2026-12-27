@@ -14,7 +14,7 @@ const SKILLED: int = 12
 const WHO: Dictionary[StringName, Array] = {
 	&"locked_gate": ["Lockpicker", "Rogue", 2],
 	&"rubble": ["Strongarm", "Knight", 3],
-	&"rune_seal": ["Runereader", "Mage", 4],
+	&"rune_seal": ["Runereader", "Bard", 4],
 	&"hidden_crack": ["Trapspotter", "Rogue", 2],
 }
 

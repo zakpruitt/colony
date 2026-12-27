@@ -15,6 +15,7 @@ func fields() -> Dictionary:
 		"move_speed": 2.5,
 		"crit_chance": 0.05,
 		"heal_power": 22,
+		"strikes_mend": true,
 		"health_per_level": 10,
 		"damage_per_level": 1,
 		"microskills": [&"mender"],

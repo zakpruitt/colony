@@ -7,7 +7,7 @@ extends HudFixture
 ## the rules for taking a node) are test_124's and test_126's for four abilities.
 
 const SEED: int = 51
-const CLASSES: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
+const CLASSES: Array[StringName] = Party.STARTING_CLASSES
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -139,13 +139,13 @@ func test_r5_abilities_take_effect() -> void:
 
 func test_r6_paragon() -> void:
 	var sim := Simulation.new(SEED)
-	var mage: Hero = sim.party.heroes[2]
+	var bard: Hero = sim.party.heroes[2]
 	var cleric: Hero = sim.party.heroes[3]
 	var full: int = AbilityTree.last_paying_level()
 	assert_eq(full, 24, "the last talent point at level 24")
 	for level: int in [1, 23, 24, 25, 26, 30, 60]:
-		raise(mage, level)
-		assert_eq(mage.paragon.points(), maxi(level - full, 0), "level %d" % level)
+		raise(bard, level)
+		assert_eq(bard.paragon.points(), maxi(level - full, 0), "level %d" % level)
 	# The three stats, 3% a point, with no limit.
 	raise(cleric, full)
 	var base: Combatant = cleric.combatant()
@@ -376,34 +376,34 @@ func test_r8_gold_training_is_gone() -> void:
 
 func test_r9_saves() -> void:
 	var sim := Simulation.new(SEED)
-	var mage: Hero = sim.party.heroes[2]
+	var bard: Hero = sim.party.heroes[2]
 	var rogue: Hero = sim.party.heroes[1]
-	raise(mage, 34)
+	raise(bard, 34)
 	raise(rogue, 6)
-	for node: StringName in _full(&"comet_fall"):
-		sim.training.take_talent(mage.id, node)
+	for node: StringName in _full(&"crescendo"):
+		sim.training.take_talent(bard.id, node)
 	sim.training.take_talent(rogue.id, &"fan_of_knives")
-	sim.training.spend_paragon(mage.id, TrainingDef.Stat.QUICKNESS)
-	sim.training.spend_paragon(mage.id, TrainingDef.Stat.QUICKNESS)
-	sim.training.spend_paragon(mage.id, TrainingDef.Stat.POWER)
+	sim.training.spend_paragon(bard.id, TrainingDef.Stat.QUICKNESS)
+	sim.training.spend_paragon(bard.id, TrainingDef.Stat.QUICKNESS)
+	sim.training.spend_paragon(bard.id, TrainingDef.Stat.POWER)
 	sim.step()
 	var data: Dictionary = sim.to_save()
 	var version: int = data["version"]
 	assert_eq(version, Simulation.SAVE_VERSION, "the current version (7 when spec 051 landed)")
-	var saved_mage: Dictionary = data["heroes"][2]
+	var saved_bard: Dictionary = data["heroes"][2]
 	var names: Array = []
-	for node: StringName in _full(&"comet_fall"):
+	for node: StringName in _full(&"crescendo"):
 		names.append(String(node))
-	var saved_talents: Array = saved_mage["talents"]
+	var saved_talents: Array = saved_bard["talents"]
 	assert_eq(saved_talents, names, "the nodes, in order, by id")
-	var saved_paragon: Dictionary = saved_mage["paragon"]
+	var saved_paragon: Dictionary = saved_bard["paragon"]
 	assert_eq(saved_paragon, {"power": 1, "toughness": 0, "quickness": 2}, "by stat")
 	var parsed: Dictionary = JSON.parse_string(JSON.stringify(data))
 	var back: Simulation = Simulation.from_save(parsed)
 	assert_not_null(back, "loads: %s" % Simulation.save_problems(parsed))
 	if back == null:
 		return
-	assert_eq(back.party.heroes[2].talents(), _full(&"comet_fall"), "the nodes, in order")
+	assert_eq(back.party.heroes[2].talents(), _full(&"crescendo"), "the nodes, in order")
 	assert_eq(back.party.heroes[1].talents(), [&"fan_of_knives"] as Array[StringName])
 	assert_eq(back.party.heroes[1].talent_points(), 4, "unspent points from the level")
 	assert_eq(back.party.heroes[2].paragon.rank(TrainingDef.Stat.QUICKNESS), 2)
@@ -415,14 +415,14 @@ func test_r9_saves() -> void:
 
 	# Each bad value is refused by name (paragon: level 34 allows 10, its level less 24).
 	var cases: Array = [
-		["heroes[2].talents[1]", "talents", ["comet_fall", "comet_fall.fourth_comet"]],
-		["heroes[2].talents[0]", "talents", ["comet_fall.bigger_comets"]],
-		["heroes[2].talents[2]", "talents", ["comet_fall", "orbit_darts", "comet_fall"]],
-		["heroes[2].talents[1]", "talents", ["comet_fall", "star_lance"]],
+		["heroes[2].talents[1]", "talents", ["crescendo", "crescendo.standing_ovation"]],
+		["heroes[2].talents[0]", "talents", ["crescendo.fortissimo"]],
+		["heroes[2].talents[2]", "talents", ["crescendo", "earworm", "crescendo"]],
+		["heroes[2].talents[1]", "talents", ["crescendo", "ballad"]],
 		["heroes[2].talents[0]", "talents", ["fan_of_knives"]],
 		["heroes[2].talents[0]", "talents", ["no_such_node"]],
 		["heroes[2].talents[0]", "talents", [5]],
-		["heroes[2].talents", "talents", "comet_fall"],
+		["heroes[2].talents", "talents", "crescendo"],
 		["heroes[2].paragon.luck", "paragon", {"luck": 1}],
 		["heroes[2].paragon.power", "paragon", {"power": -1}],
 		["heroes[2].paragon.power", "paragon", {"power": 1.5}],

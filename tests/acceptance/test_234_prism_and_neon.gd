@@ -6,7 +6,7 @@ extends LooksFixture
 ## code for the numbers HeroEffects shares with it. How the effects look is the lane's shots.
 
 const KNIGHT: StringName = &"knight"
-const MAGE: StringName = &"mage"
+const BARD: StringName = &"bard"
 const VERDIGRIS: StringName = &"knight_verdigris"
 const PRISM: StringName = &"prism"
 const NEON: StringName = &"neon"
@@ -119,9 +119,9 @@ func test_r2_prism() -> void:
 	var main: Main = _main()
 	_frame(main)
 	var knight: Hero = _hero(main, KNIGHT)
-	var mage: Hero = _hero(main, MAGE)
+	var bard: Hero = _hero(main, BARD)
 	var sprite: CharacterSprite = main.world.character(knight.id)
-	var other: CharacterSprite = main.world.character(mage.id)
+	var other: CharacterSprite = main.world.character(bard.id)
 	_assert_wears(sprite, HeroEffects.Kind.NONE, 0.0, "at first")
 	var nodes_before: Array[Node] = _nodes_under(sprite)
 
@@ -144,10 +144,10 @@ func test_r2_prism() -> void:
 		assert_same(life.material, sprite.look.figure, "the drone and eyes draw in the figure's")
 	assert_eq(HeroMaterial.worn(sprite.look.figure), HeroMaterial.Kind.MOLTEN, "its material kept")
 
-	_wear(main, MAGE, PRISM)
-	var mage_beat: float = HeroEffects.beat_of(places.find(mage))
-	_assert_wears(other, HeroEffects.Kind.PRISM, mage_beat, "the mage's Prism")
-	assert_ne(knight_beat, mage_beat, "two heroes out of step by their places")
+	_wear(main, BARD, PRISM)
+	var bard_beat: float = HeroEffects.beat_of(places.find(bard))
+	_assert_wears(other, HeroEffects.Kind.PRISM, bard_beat, "the bard's Prism")
+	assert_ne(knight_beat, bard_beat, "two heroes out of step by their places")
 
 	_wear(main, KNIGHT, NEON)
 	_assert_wears(sprite, HeroEffects.Kind.NEON, knight_beat, "changed to Neon")

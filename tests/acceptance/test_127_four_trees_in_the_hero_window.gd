@@ -2,7 +2,7 @@ extends HeroWindowFixture
 ## Acceptance tests for specs/127-four-trees-in-the-hero-window/spec.md, one per requirement.
 ##
 ## Each test plays the main scene laid out for a room, with spec 126's made-up class
-## ([FourAbilityClass]) standing in the Mage's place, and drives its hero window with clicks and
+## ([FourAbilityClass]) standing in the Rogue's place, and drives its hero window with clicks and
 ## mouse motion pushed into the viewport; the simulation is stepped and checked after each.
 
 const CLASS: StringName = FourAbilityClass.CLASS
@@ -11,7 +11,7 @@ const SECOND: StringName = FourAbilityClass.SECOND
 const THIRD: StringName = FourAbilityClass.THIRD
 const FOURTH: StringName = FourAbilityClass.FOURTH
 const FOUR: Array[StringName] = FourAbilityClass.FOUR
-const PLACE: int = MAGE_PLACE
+const PLACE: int = ROGUE_PLACE
 ## Frames played after the game loads, so the next is an ordinary one.
 const SEED_FRAMES: int = 5
 ## Every node of the class: three heads and twenty rows.

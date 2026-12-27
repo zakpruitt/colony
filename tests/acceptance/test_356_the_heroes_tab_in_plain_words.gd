@@ -2,7 +2,7 @@ extends CampFixture
 ## Acceptance tests for specs/356-the-heroes-tab-in-plain-words/spec.md, one per requirement. R6 is
 ## the older suites', 254, 267, 284, 319, 338 and 346 among them.
 
-const BENCH: Array[StringName] = [&"tinker", &"bard", &"witch_doctor"]
+const BENCH: Array[StringName] = [&"tinker", &"mage", &"witch_doctor"]
 const TINKER: StringName = &"tinker"
 const CLAYPITS: StringName = &"claypits"
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
@@ -94,7 +94,7 @@ func test_r2_only_the_two_who_swap_are_marked() -> void:
 				"Swaps with the %s after the next fight" % _named_on_its_card(sim.party.heroes[2])
 			)
 		elif card == tab.field_cards[2]:
-			says = "Swaps with the Bard after the next fight"
+			says = "Swaps with the Mage after the next fight"
 		assert_eq(card.mark_label.text, says, "%s" % card.class_id)
 	main.free()
 

@@ -750,7 +750,7 @@ func _pass_sealed(
 
 ## R7: a cache left empty is not in the save: it is full again once the game is loaded.
 func test_r7_a_side_path_is_not_saved() -> void:
-	assert_eq(Simulation.SAVE_VERSION, 13, "the save's version")
+	assert_eq(Simulation.SAVE_VERSION, 14, "the save's version")
 	var found: Vector2i = _find(1, false)
 	var sim: Simulation = winding_simulation(found.x)
 	var e: Expedition = sim.expedition

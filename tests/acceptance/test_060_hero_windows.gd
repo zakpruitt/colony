@@ -133,7 +133,7 @@ func test_r2_the_header() -> void:
 func test_r3_tabs() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	var knight: Hero = _hero(main, &"knight")
-	var mage: Hero = _hero(main, &"mage")
+	var bard: Hero = _hero(main, &"bard")
 	set_level_keeping_health(knight, 3)
 	var first: HeroWindow = _open(main, knight, HeroWindow.Page.TALENTS)
 	var names: Array[String] = []
@@ -165,17 +165,17 @@ func test_r3_tabs() -> void:
 	_click(main, first.points.choose_button)
 	_frame(main)
 	assert_eq(first.talents_tag.text(), "1", "one left")
-	set_level_keeping_health(mage, 3)
-	var second: HeroWindow = _open(main, mage, HeroWindow.Page.TALENTS)
-	var learned: int = mage.microskills().size()
-	set_level_keeping_health(mage, 6)
+	set_level_keeping_health(bard, 3)
+	var second: HeroWindow = _open(main, bard, HeroWindow.Page.TALENTS)
+	var learned: int = bard.microskills().size()
+	set_level_keeping_health(bard, 6)
 	main.hud.advance(STEP)
-	var new_skills: int = mage.microskills().size() - learned
-	assert_gt(new_skills, 0, "the mage learns a microskill between levels 3 and 6")
+	var new_skills: int = bard.microskills().size() - learned
+	assert_gt(new_skills, 0, "the bard learns a microskill between levels 3 and 6")
 	assert_true(second.skills_tag.is_visible_in_tree(), "a tag on Hero: a new microskill")
 	assert_eq(second.skills_tag.text(), str(new_skills), "counting it")
 	# Q and E change the front window's tab only, wrapping.
-	assert_eq(main.ui.windows.front(), second, "the mage's in front")
+	assert_eq(main.ui.windows.front(), second, "the bard's in front")
 	_press(main, KEY_E)
 	assert_eq(second.pages.chosen(), HeroWindow.Page.LOOKS, "E: the next tab")
 	assert_eq(first.pages.chosen(), HeroWindow.Page.TALENTS, "the other keeps its own")
@@ -191,7 +191,7 @@ func test_r3_tabs() -> void:
 	_click_frame(main, knight)
 	_click_frame(main, knight)
 	assert_eq(first.pages.chosen(), HeroWindow.Page.TALENTS, "the knight's opens on Talents")
-	assert_eq(second.pages.chosen(), HeroWindow.Page.HERO, "the mage's on Hero")
+	assert_eq(second.pages.chosen(), HeroWindow.Page.HERO, "the bard's on Hero")
 	assert_true(first.abilities.is_visible_in_tree(), "showing it")
 	assert_false(first.stats.is_visible_in_tree(), "and only it")
 
@@ -386,29 +386,29 @@ func test_r5_keys_1_to_3_reach_only_the_front_window_on_talents() -> void:
 	_open(main, knight, HeroWindow.Page.TALENTS)
 	main.hud.advance(STEP)
 	# Keys 1 to 3 belong to the front hero window, on its Talents tab only.
-	var mage: Hero = _hero(main, &"mage")
-	set_level_keeping_health(mage, 33)
-	var front: HeroWindow = _open(main, mage, HeroWindow.Page.HERO)
-	assert_eq(main.ui.windows.front(), front, "the mage's in front, on Hero")
+	var bard: Hero = _hero(main, &"bard")
+	set_level_keeping_health(bard, 33)
+	var front: HeroWindow = _open(main, bard, HeroWindow.Page.HERO)
+	assert_eq(main.ui.windows.front(), front, "the bard's in front, on Hero")
 	_press(main, KEY_3)
 	_frame(main)
 	assert_eq(knight.paragon.rank(TrainingDef.Stat.QUICKNESS), 0, "not the window behind")
-	assert_eq(mage.paragon.rank(TrainingDef.Stat.QUICKNESS), 0, "not on Hero")
+	assert_eq(bard.paragon.rank(TrainingDef.Stat.QUICKNESS), 0, "not on Hero")
 	_click(main, front.tab_buttons[HeroWindow.Page.TALENTS])
 	_press(main, KEY_3)
 	_frame(main)
-	assert_eq(mage.paragon.rank(TrainingDef.Stat.QUICKNESS), 1, "the front one, on Talents")
+	assert_eq(bard.paragon.rank(TrainingDef.Stat.QUICKNESS), 1, "the front one, on Talents")
 
 
 func test_r5_a_question_seen_without_scrolling() -> void:
 	var main: Main = _main(ROOM_SMALL)
-	var mage: Hero = _hero(main, &"mage")
+	var bard: Hero = _hero(main, &"bard")
 	main.simulation.party.gold = RICH
 	# Paragon points: their medallions under the columns. The window is as tall as they need
 	# where the room holds it (spec 211), so a window shorter than that is made here to scroll.
-	set_level_keeping_health(mage, AbilityTree.last_paying_level() + 3)
-	mage.set_talents(_first_nodes(&"mage", 3))
-	var shown: HeroWindow = _open(main, mage, HeroWindow.Page.TALENTS)
+	set_level_keeping_health(bard, AbilityTree.last_paying_level() + 3)
+	bard.set_talents(_first_nodes(&"bard", 3))
+	var shown: HeroWindow = _open(main, bard, HeroWindow.Page.TALENTS)
 	main.hud.advance(STEP)
 	shown.set_body_height(shown.body_height() - SHORT_BY)
 	await _frames()
@@ -433,7 +433,7 @@ func test_r5_a_question_seen_without_scrolling() -> void:
 	assert_eq(shown.scroll.scroll_vertical, scrolled, "the view stays where it was")
 	_click(main, shown.points.choose_button)
 	_frame(main)
-	assert_eq(mage.talents(), [] as Array[StringName], "Reset sends it")
+	assert_eq(bard.talents(), [] as Array[StringName], "Reset sends it")
 
 
 # --- R6 ------------------------------------------------------------------------

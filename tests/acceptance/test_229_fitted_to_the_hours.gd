@@ -179,7 +179,7 @@ func test_r3_each_guardian_is_a_wall_until_its_level() -> void:
 
 func test_r5_old_saves_load_and_keep_their_ranks_and_levels() -> void:
 	var data: Dictionary = _through_json(Simulation.new(SEED).to_save())
-	assert_eq(SaveChecks.whole(data["version"]), 13, "the save's version is still 13")
+	assert_eq(SaveChecks.whole(data["version"]), Simulation.SAVE_VERSION, "the version")
 	data["gold"] = OLD_GOLD
 	var heroes: Array = data["heroes"]
 	heroes[0]["level"] = OLD_LEVEL

@@ -10,7 +10,8 @@ const LEVEL: int = 20
 ## The monsters a made kill's frame needs, and the targets a found cast reaches.
 const KILLED: int = 3
 const REACHED: int = 4
-const MAGE: int = 3
+## The Mage, who stands in the Rogue's place.
+const MAGE: int = 2
 ## The numbers over a monster as a kill comes, and the blows of the kill.
 const SHOWING: int = 6
 const BLOWS: int = 4
@@ -83,10 +84,12 @@ func after_each() -> void:
 # --- Helpers -------------------------------------------------------------------
 
 
-## A main scene whose party is of [constant LEVEL], in a fight with at least [param monsters]
-## monsters the world shows, at rest: every frame since has told nothing.
+## A main scene whose party is of [constant LEVEL], the Mage in it, in a fight with at least
+## [param monsters] monsters the world shows, at rest: every frame since has told nothing.
 func _fighting_main(monsters: int) -> Main:
-	var main: Main = _main(ROOM_SMALL)
+	var sim := Simulation.new(Main.SIMULATION_SEED)
+	stand_in(sim.party, &"mage")
+	var main: Main = _main_of(sim)
 	raise_party(main.simulation, LEVEL)
 	var enough: Callable = func() -> bool: return _alive(main).size() >= monsters
 	assert_true(step_until(main.simulation, enough, LIMIT_TICKS_5_MIN), "a fight of %d" % monsters)

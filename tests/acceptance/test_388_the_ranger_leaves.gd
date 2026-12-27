@@ -7,7 +7,7 @@ const CLASSES: Array[StringName] = [
 	&"bard", &"cleric", &"knight", &"mage", &"rogue", &"tinker", &"witch_doctor"
 ]
 ## The classes whose artifact a cache can hold.
-const IN_CACHES: Array[StringName] = [&"bard", &"tinker", &"witch_doctor"]
+const IN_CACHES: Array[StringName] = [&"mage", &"tinker", &"witch_doctor"]
 ## The Ranger, and what was its own: its abilities, looks and artifact.
 const GONE: StringName = &"ranger"
 const GONE_ABILITIES: Array[StringName] = [&"longshot", &"skyward_volley", &"pounce", &"thornsnare"]
@@ -18,7 +18,7 @@ const GONE_ARTIFACT: StringName = &"rangers_whistle"
 ## The rolls R1 looks at: so many caches of so many colonies.
 const ROLL_SEEDS: int = 40
 const ROLL_CACHES: int = 25
-const MAGE_ID: int = 3
+const BARD_ID: int = 3
 ## The ticks of a Hidden Crack's 3 seconds of work: by a natural, and by one who is not.
 const CRACK: StringName = &"hidden_crack"
 const CRACK_NATURAL: int = 24
@@ -65,7 +65,7 @@ func _saved_with_a_tinker(known: String) -> String:
 	run_ticks(sim, SAVED_TICKS)
 	sim.party.gold = SAVED_GOLD
 	if known == "going down":
-		stand_in(sim.party, &"tinker", MAGE_PLACE)
+		stand_in(sim.party, &"tinker")
 	elif known == "benched":
 		bench_hero(sim, Content.hero_class(&"tinker"))
 	sim.party.artifacts.assign([&"tinker"])
@@ -179,11 +179,11 @@ func test_r3_the_tinker_spots_traps() -> void:
 	# One who only chose the skill takes longer.
 	sim = winding_simulation(found.x)
 	raise_party(sim, QUEST_LEVEL)
-	sim.set_skill(MAGE_ID, &"trapspotter")
+	sim.set_skill(BARD_ID, &"trapspotter")
 	assert_eq(
 		_crack_opened(sim, found),
-		[MAGE_ID, CRACK_PLAIN, CRACK_PLAIN] as Array[int],
-		"by a Mage given the skill"
+		[BARD_ID, CRACK_PLAIN, CRACK_PLAIN] as Array[int],
+		"by a Bard given the skill"
 	)
 
 

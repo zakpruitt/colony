@@ -12,7 +12,7 @@ extends HudFixture
 const SEED: int = 1
 const KNIGHT: int = 1
 const ROGUE: int = 2
-const MAGE: int = 3
+const BARD: int = 3
 const CLERIC: int = 4
 const AREA: StringName = &"mossy_hollow"
 ## Ids for monsters a test puts in the world itself.
@@ -24,7 +24,7 @@ const DARK_MOVE: float = 0.08
 const BURN: Color = Color("ff8f66")
 const BURN_SHARE: float = 0.4
 ## R6: the combat and ability particles the seeded fight of [method _fight_particles] made on
-## dev before this spec.
+## dev before this spec, of the Knight, the Rogue, the Mage and the Cleric.
 const DEV_PARTICLES: int = 1429
 ## R6: the frames of that fight, each a [constant GAME_STEP], as it was when they were counted.
 const FIGHT_FRAMES: int = 3600
@@ -140,7 +140,7 @@ func _check_shader() -> void:
 
 ## Fighter [param id] burning, its look handed to its shader; that shader.
 func _burning(id: int) -> ShaderMaterial:
-	var burn := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, _sim.tick, MAGE, id, 30, false)
+	var burn := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, _sim.tick, BARD, id, 30, false)
 	burn.status = AbilityEffect.Status.BURNING
 	_world.sim_event.emit(burn)
 	_play_effects(STEP)
@@ -293,13 +293,13 @@ func test_r3_no_white_square_on_a_drawn_ability() -> void:
 	_world.class_drawers.put(TakingNothing.new(&"witch_doctor"))
 	assert_false(_world.class_drawers.takes(BASS), "with its drawer aside, none takes Big Juju")
 	assert_true(AbilityEffects.is_heavy(Content.ability(BASS)), "a heavy blow")
-	_tell_event(SimEvent.Kind.ABILITY_USED, MAGE, monster, 0, false, BASS)
-	_tell_event(SimEvent.Kind.HIT, MAGE, monster, 40)
+	_tell_event(SimEvent.Kind.ABILITY_USED, BARD, monster, 0, false, BASS)
+	_tell_event(SimEvent.Kind.HIT, BARD, monster, 40)
 	var heavies: Array[FxParticle] = _heavies()
 	assert_eq(heavies.size(), AbilityEffects.HEAVY_SHARDS + 1, "a flash and its shards")
-	var mage: DeepglowTone = Deepglow.of_class(&"mage")
+	var bard: DeepglowTone = Deepglow.of_class(&"bard")
 	var white: String = Deepglow.colour(&"white").to_html(false)
-	var allowed: Dictionary[String, bool] = _html(_tone_colours(mage))
+	var allowed: Dictionary[String, bool] = _html(_tone_colours(bard))
 	allowed[white] = true
 	var whites: int = 0
 	var flash: FxParticle = null
@@ -308,11 +308,11 @@ func test_r3_no_white_square_on_a_drawn_ability() -> void:
 			flash = particle
 			continue
 		var html: String = particle.color.to_html(false)
-		assert_true(allowed.has(html), "a shard in the Mage's colours or white, not %s" % html)
+		assert_true(allowed.has(html), "a shard in the Bard's colours or white, not %s" % html)
 		whites += 1 if html == white else 0
 	assert_not_null(flash, "the flash")
 	if flash != null:
-		assert_eq(flash.color, mage.hot, "the flash in the Mage's hot")
+		assert_eq(flash.color, bard.hot, "the flash in the Bard's hot")
 	assert_gt(whites, 0, "white among the shards")
 	assert_lte(whites, ceili(AbilityEffects.HEAVY_SHARDS / 4.0), "a quarter of them at most")
 
@@ -417,6 +417,9 @@ func test_r5_a_burst_in_the_areas_colours() -> void:
 
 
 func test_r6_no_more_particles_and_nothing_left() -> void:
+	_sim = Simulation.new(SEED)
+	stand_in(_sim.party, &"mage", BARD_PLACE)
+	_build_world()
 	var fight: Vector2i = _fight_particles()
 	gut.p("R6: %d particles, %d deaths" % [fight.x, fight.y])
 	assert_gt(fight.y, 0, "monsters died in the fight")

@@ -8,8 +8,7 @@ const CLEAVE: StringName = &"cinder_cleave"
 const SKYFALL: StringName = &"skyfall"
 const DUSKFIRE: StringName = &"cinder_cleave_duskfire"
 const VERDIGRIS: StringName = &"knight_verdigris"
-const FIRST_FOUR: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
-const LAST_FOUR: Array[StringName] = [&"bard", &"tinker", &"witch_doctor", &"cleric"]
+const FOUR: Array[StringName] = [&"knight", &"mage", &"bard", &"cleric"]
 const PRICE: int = 1_100_000
 ## The least share of the colour wheel between a skin's colour and its class's or a colourway's.
 const FAR: float = 60.0 / 360.0
@@ -349,10 +348,10 @@ func test_r2_a_skin_for_each_class() -> void:
 
 
 func test_r3_the_ability_wears_it() -> void:
-	await _check_classes(FIRST_FOUR)
-	await _check_classes(LAST_FOUR)
+	for classes: Array[StringName] in class_parties():
+		await _check_classes(classes)
 	# Worn, a colourway put on under it, and taken off, mid-fight.
-	var main: Main = _party(FIRST_FOUR)
+	var main: Main = _party(FOUR)
 	var battle: Battle = _hold_fight(main)
 	if battle == null:
 		return
@@ -436,11 +435,11 @@ func _check_ticks(main: Main) -> void:
 
 
 func test_r4_kept_not_looked_up() -> void:
-	var main: Main = _party(FIRST_FOUR)
+	var main: Main = _party(FOUR)
 	var battle: Battle = _hold_fight(main)
 	if battle == null:
 		return
-	for class_id: StringName in FIRST_FOUR:
+	for class_id: StringName in FOUR:
 		wear_colourway(main.simulation, class_id, _skin_of(class_id))
 	_frame(main)
 	var held: Dictionary[int, Array] = {}
@@ -450,16 +449,16 @@ func test_r4_kept_not_looked_up() -> void:
 	var asks: int = looks.ability_asks
 	var made: int = looks.tones_made
 	var drawn: Dictionary[StringName, int] = {}
-	for class_id: StringName in FIRST_FOUR:
+	for class_id: StringName in FOUR:
 		drawn[class_id] = main.world.class_drawers.drawer(class_id).drawn(_ability_at(class_id, 0))
 	for i: int in 300:
 		_frame(main, 1, TICK_SECONDS)
 		await get_tree().process_frame
 	var used: int = 0
-	for class_id: StringName in FIRST_FOUR:
+	for class_id: StringName in FOUR:
 		var now: int = main.world.class_drawers.drawer(class_id).drawn(_ability_at(class_id, 0))
 		used += 1 if now > drawn[class_id] else 0
-	assert_eq(used, FIRST_FOUR.size(), "every skinned ability was drawn in the fight")
+	assert_eq(used, FOUR.size(), "every skinned ability was drawn in the fight")
 	assert_eq(looks.ability_asks, asks, "no ability's tone asked for in 300 frames")
 	assert_eq(looks.tones_made, made, "no tone made")
 

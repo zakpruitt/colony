@@ -16,7 +16,7 @@ from tests.runs.playing import AREAS, side_by_side, sim
 
 DATA = shell.ROOT / "data"
 CAP = 100
-BENCH = ["bard", "tinker", "witch_doctor"]
+BENCH = ["mage", "tinker", "witch_doctor"]
 # The Ember Deep stage where a capped party of the four starting classes, with no upgrade or
 # talent, wins its fights hurt and so rests at camp, where a swap is made.
 ROTATE_STAGE = 8

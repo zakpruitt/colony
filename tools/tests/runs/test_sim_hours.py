@@ -38,19 +38,19 @@ SHORT_MINUTES = 4 * HOUR
 # guardian before it falls, so it has no row.
 EARLY_BAND = 0.08
 EARLY = {
-    "guardian_beaten.mossy_hollow": 0.353,
-    "level.10": 0.376,
-    "upgrade_maxed.field_medicine": 1.070,
-    "upgrade_maxed.quick_march": 1.200,
-    "guardian_beaten.claypits": 2.118,
-    "level.24": 2.707,
-    "tree_full": 2.707,
+    "guardian_beaten.mossy_hollow": 0.367,
+    "level.10": 0.390,
+    "upgrade_maxed.field_medicine": 1.132,
+    "upgrade_maxed.quick_march": 1.262,
+    "guardian_beaten.claypits": 2.217,
+    "level.24": 2.784,
+    "tree_full": 2.784,
 }
 # The same of every later milestone, over LONG_SEEDS.
 LATER_BAND = 0.15
 LATER = {
-    "guardian_beaten.old_crypt": 5.693,
-    "guardian_beaten.ember_deep": 12.360,
+    "guardian_beaten.old_crypt": 5.827,
+    "guardian_beaten.ember_deep": 12.840,
 }
 
 # The hours those come between whatever the tables say (the mean of LONG_SEEDS): the shape the game
@@ -75,10 +75,10 @@ SIGNATURE_SHARE = 0.2
 # long, it wipes half as often again) and says little of an ordinary fight's danger, which the early
 # hours above feel first.
 WIPES = {
-    "mossy_hollow": (9, 1.00),
-    "claypits": (46, 4.94),
-    "old_crypt": (92, 11.06),
-    "ember_deep": (223, 28.00),
+    "mossy_hollow": (10, 1.11),
+    "claypits": (49, 5.33),
+    "old_crypt": (91, 10.94),
+    "ember_deep": (220, 27.61),
 }
 WIPES_ENOUGH = 40
 WIPES_BAND = 0.2
