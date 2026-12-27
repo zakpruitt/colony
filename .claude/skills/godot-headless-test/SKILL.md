@@ -32,7 +32,7 @@ Every test script `extends ColonyTest` (`tests/colony_test.gd`), itself or throu
 |---|---|
 | Keys and the mouse | `press(keycode, shift)`, `mouse_move(at, held)`, `mouse_button(at, pressed, button)`, `click(at, button)`: pushed into the viewport, in the world's 640x360 pixels. The mouse stays where it clicked: move it away if a hover would get in the way |
 | Levels | `raise(hero, level)`, `raise_party(sim, level)` and `raise_spent(hero, level)` (its points spent) level up as in play; `set_level(hero, level)`, `set_level_keeping_health(hero, level)` and `set_party_level(sim, level)` set the level outright; `take_talent(sim, hero, node)` |
-| Who there is | `hero_of(party, class_id)`, `bench_hero(sim, def, level)`, `bench_others(sim, count)`, `bring_to_camp(sim, class_ids)`, `give_trip(sim, class_id, left)`, `stand_in(party, class_id, place)`, `full_party(classes)`, `class_parties()` (every class, in fours), `add_recruit_class()` |
+| Who there is | `hero_of(party, class_id)`, `bench_hero(sim, def, level)`, `bench_others(sim, count)`, `bring_to_camp(sim, class_ids)`, `give_trip(sim, class_id, left)`, `stand_in(party, class_id)` (in the place of the hero of its role; a place as the third argument takes another's), `full_party(classes)`, `class_parties()` (every class, in parties of one hero for each role), `add_recruit_class()`. A party's places are the roles in order, so of the starting four the Knight is hero 1, the Rogue 2, the Bard 3 and the Cleric 4 |
 | Where the party is | `put_on_stage(sim, depth, deepest, stable)`, `before_guardian(sim, depth, back, reached)`, `guardian_fought(sim)`, `end_fight(sim)`, `winding_simulation(seed)`, `winding_labyrinth(seed, area)` |
 | Playing on | `run_ticks(sim, ticks)` and `run_battle(battle)` return the events told; `run_until_told(sim, kind, limit)` and `step_until(sim, done, limit)` fail the test at the limit |
 | Events | `_of_kind(events, kind, source)`, `_of_kinds`, `_kinds_of`, `_ticks_of`; `event_lines(events)`, to compare two runs as text |
@@ -50,7 +50,7 @@ A test that builds more than the simulation extends a fixture, which brings the 
 |---|---|---|
 | `HudFixture` | drives a World, its CombatEffects and the Hud (and the UI layer) without `Main` | `_build_hud`, `_make_hud(sim)`, `_frame(ticks, delta)` over `_frame_parts`, `_step_until(done)`, `_click_at`, `_hear_events()` into `_events`, `GAME_STEP` |
 | `PlayFixture` (a `HudFixture`) | plays frames as the game does, a tick every `FRAMES_PER_TICK` | `_show(sim, with_effects, hurried)`, `_play_frame()`, `_play_until(kind)` |
-| `MainFixture` | needs the whole main scene in a UI room (`ROOM_SMALL`, `ROOM_LARGE`) | `_main(room)`, `_frame(main, ticks)` over `_frame_parts`, `_until(…)`, `_click(main, control)`, `_press`, `_drag` |
+| `MainFixture` | needs the whole main scene in a UI room (`ROOM_SMALL`, `ROOM_LARGE`) | `_main(room)`, `_main_of(simulation, room)` (a game the test set up, saved and loaded: the way in for a recruited class, whose artifact it adds), `_frame(main, ticks)` over `_frame_parts`, `_until(…)`, `_click(main, control)`, `_press`, `_drag` |
 
 Most parts of the game have one of their own on top of these, with what their tests share: `CampFixture`,
 `WorksFixture`, `HeroWindowFixture`, `TalentTreeFixture`, `LooksFixture`, `FrameFixture`, `FrameNewsFixture`,
@@ -279,6 +279,10 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   What a figure measures is on record for every one of them (`test_380_every_figure`), made by
   `ColonyTest.as_first_sprite` so that its phase is the same whatever ran before; a test that measures more
   itself gives the shared measures back with a `KeptReaches`.
+- A swing timed against the simulation's blow stands on the fight's dice. A sprite lets go in the frame before
+  the hit is told, and a crit by anyone holds every sprite's pose for four frames (`World.freeze`), so one blow
+  in a few lets go late. Which one moves with whoever is in the party: skip a blow in which `_world._frozen`
+  was above 0 (`test_200`'s R4), and ask `sprite._released` before saying a swing was cut short (`test_307`'s R5).
 - A mouse event pushed into the viewport (`get_viewport().push_input(event, true)`) does reach a HUD's
   `_gui_input` and its hover, but only if the HUD is on a `CanvasLayer` above GUT's own window (layer 128,
   whose panel otherwise takes every click) and not on the root canvas (where the world's camera moves it away
