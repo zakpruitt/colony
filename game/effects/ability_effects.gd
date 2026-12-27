@@ -31,6 +31,10 @@ extends Node
 ## Seconds a name shows, and how fast it drifts up, in pixels a second.
 const NAME_LIFE: float = 1.2
 const NAME_DRIFT: float = 8.0
+## Seconds after which a name has been read, and goes if it lies over a number.
+const NAME_READ: float = 0.6
+## A box that holds every place a text can be.
+const EVERYWHERE := Rect2(-1e6, -1e6, 2e6, 2e6)
 ## Pixels between the top of a fighter's head and its first name, room for the status marks
 ## between; and between two names stacked over one fighter.
 const NAME_RAISE: float = 12.0
@@ -174,7 +178,7 @@ func advance(delta: float) -> void:
 	_advance_glows(delta)
 	_advance_dust(delta)
 	marks.advance(delta)
-	_part_names(delta)
+	_tend_names(delta)
 
 
 ## Whether [param box] (world pixels) is inside the band between the HUD's top and bottom.
@@ -538,6 +542,7 @@ func _announce(id: int, ability: AbilityDef) -> void:
 		if text.follow_id == id:
 			if text.text == ability.display_name:
 				text.age = 0.0
+				text.life = NAME_LIFE
 				return
 			over.append(text)
 	var taken: Dictionary[int, bool] = {}
@@ -582,7 +587,7 @@ func _find_room(name_text: FxText) -> void:
 	var numbers: Array[FxText] = []
 	for node: Node2D in _world.fx.nodes(&"combat_text"):
 		var number := node as FxText
-		if number.kind == &"damage" or number.kind == &"heal":
+		if _is_number(number):
 			numbers.append(number)
 	var names: Array[FxText] = _names()
 	big_words.settle()
@@ -610,14 +615,26 @@ func _find_room(name_text: FxText) -> void:
 	_place_name(name_text)
 
 
-## Raises each name that an older one has come up against, as their fighters close on one another,
-## by up to [param delta] seconds of [constant NAME_LIFT]. None comes down again, so none jumps;
-## but while a big word shows, one below the older name goes down from it, as the word may be what
-## holds them there and it would be lifted through the older name to no end.
-func _part_names(delta: float) -> void:
-	if _world.fx.count(&"ability_name") < 2:
-		return
-	var names: Array[FxText] = _names()
+## Parts the names that have come up against one another, and has those that have been read make
+## room for the numbers. Called before the pool moves on, while every text is where the last frame
+## drew it: from inside the pool's advance a name would lie over numbers that no frame shows under
+## it. A name alone is found where the pool holds it, so a frame with one makes no list of them.
+func _tend_names(delta: float) -> void:
+	var count: int = _world.fx.count(&"ability_name")
+	if count == 1:
+		_make_room(_world.fx.touching(&"ability_name", EVERYWHERE))
+	elif count > 1:
+		var names: Array[FxText] = _names()
+		_part_names(names, delta)
+		for text: FxText in names:
+			_make_room(text)
+
+
+## Raises each of [param names] that an older one has come up against, as their fighters close on
+## one another, by up to [param delta] seconds of [constant NAME_LIFT]. None comes down again, so
+## none jumps; but while a big word shows, one below the older name goes down from it, as the word
+## may be what holds them there and it would be lifted through the older name to no end.
+func _part_names(names: Array[FxText], delta: float) -> void:
 	var beside: bool = not big_words.showing.is_empty()
 	for i: int in range(1, names.size()):
 		var box: Rect2 = names[i].rect().grow(1.0)
@@ -635,6 +652,30 @@ func _part_names(delta: float) -> void:
 			names[i].screen_offset.y -= minf(lift, NAME_LIFT * delta)
 		elif drop > 0.0:
 			names[i].screen_offset.y += minf(drop, NAME_LIFT * delta)
+
+
+## The name [param text] (or null) goes if it has been read and lies over a number: it blinks out
+## where it is, as at its end.
+func _make_room(text: FxText) -> void:
+	if text == null or text.age < NAME_READ or text.life - text.age <= FxText.BLINK_TIME:
+		return
+	if _is_on_number(text.rect()):
+		text.life = text.age + FxText.BLINK_TIME
+
+
+## Whether [param box] shares a pixel with a number as the last frame drew it: one made or grown
+## since then has moved on before it is seen so.
+func _is_on_number(box: Rect2) -> bool:
+	for node: Node2D in _world.fx.nodes(&"combat_text"):
+		var text := node as FxText
+		var drawn: bool = text.visible and text.age > maxf(text.grown_at, 0.0)
+		if drawn and _is_number(text) and text.rect().intersects(box):
+			return true
+	return false
+
+
+static func _is_number(text: FxText) -> bool:
+	return text.kind == &"damage" or text.kind == &"heal"
 
 
 ## The names showing, oldest first.
