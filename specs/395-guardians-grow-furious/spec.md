@@ -20,6 +20,8 @@ harder the longer the fight lasts, so damage and a support still matter and no f
   guardian has one above 0 and no other monster may. An ordinary fight has none.
 - **R2. The time limit goes.** No fight is lost at 90 seconds. A fight of any kind that nobody has won after 300 seconds
   of the game (`Battle.MAX_TICKS`, there today) is lost, and the heroes still standing fall as they do at the limit now.
+  A fight whose last monster falls on the same tick as the last hero is won: the party rests where it fell and gets up.
+  Today such a fight is told as both (`GUARDIAN SLAIN`, the next area opens, `WIPED`) and the guardian stands whole again.
 - **R3. The guardians, at their first stage** (health / damage / what their big move does; today's in brackets):
 
   | Guardian | Health | Damage | Big move |
@@ -78,10 +80,11 @@ In `tests/acceptance/test_395_guardians_grow_furious.gd`.
 |---|---|---|
 | R1 | `test_r1_fury_rises` | the damage of a strike, a move and a burn before and after each rise, at the first stage and at a deeper one; every guardian's data; an ordinary monster given a `fury` does not validate |
 | R2 | `test_r2_no_clock` | a guardian fight passes 90 seconds; one that nobody can win ends lost at 300, every hero fallen, with its events |
+| R2 | `test_r2_falling_together_is_won` | the last hero and a guardian fall on one tick: the fight is won, its room empty, nothing says a wipe (event, banner, note, journal, report), the party rests and all four get up |
 | R3, R4 | `test_r3_the_numbers` | the table; every ordinary monster's numbers as they were |
 | R3 | `test_r3_every_role_counts` | the starting party against the Clay Colossus at the level it asks for: whole it wins two fights of three; without its tank, its damage hero, its support or its healer it loses them (in the trial that costs 11, 13, 5 and 7 levels) |
 | R5 | `test_r5_the_level_it_asks_for` | as said, over 391's fights |
-| R6 | `test_r6_the_boss_bar` | the pips through a fight of thirteen rises, the tip's words, and that no time is drawn or told |
+| R6 | `test_r6_the_boss_bar` | the pips through a fight of thirteen rises, each drawn by the bar of itself (`draws`), the tip's words, and that no time is drawn or told |
 | R7 | `test_r7_it_flares` | one event a rise, one flare, none in a stall |
 | R8 | `test_r8_every_defeat` | the banner, the panel, the note, the journal and the report after a guardian and after ordinary monsters; the share against the battle's own |
 | R9 | the hours' test | hour 15, and the rest |
