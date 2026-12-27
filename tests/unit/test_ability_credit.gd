@@ -162,3 +162,26 @@ func test_a_landing_that_strikes_no_one_leaves_the_strike() -> void:
 	_tell(SimEvent.Kind.STATUS_BEGAN, 5, MAGE, FOE, 9, &"wildfire", AbilityEffect.Status.SLOWED)
 	_tell(SimEvent.Kind.HIT, 5, MAGE, FOE, 20)
 	assert_true(_credit.strike, "after one that put a status on")
+
+
+func test_a_shot_that_lands_beside_a_landing_is_not_kept() -> void:
+	# A heal's shot lands on the tick of its healer's own later landing, which struck a foe.
+	_tell(SimEvent.Kind.PROJECTILE_LAUNCHED, 0, CLERIC, KNIGHT, 6)
+	_tell(SimEvent.Kind.EFFECT_LANDED, 6, CLERIC, 0, 0, &"consecrate")
+	_tell(SimEvent.Kind.HIT, 6, CLERIC, FOE, 5)
+	_tell(SimEvent.Kind.HEALED, 6, CLERIC, KNIGHT, 20)
+	_tell(SimEvent.Kind.ABILITY_USED, 30, CLERIC, KNIGHT, 0, &"mend")
+	_tell(SimEvent.Kind.HEALED, 30, CLERIC, KNIGHT, 33)
+	assert_eq(_credit.label(true), "Mend", "the action's heal, not the shot's")
+
+
+func test_a_bolt_that_lands_beside_a_landing_is_not_kept() -> void:
+	# A bolt at one foe lands on the tick of its caster's later landing on another.
+	_tell(SimEvent.Kind.PROJECTILE_LAUNCHED, 0, MAGE, FOE, 6)
+	_tell(SimEvent.Kind.EFFECT_LANDED, 6, MAGE, 0, 0, &"meteor")
+	_tell(SimEvent.Kind.HIT, 6, MAGE, OTHER_FOE, 40)
+	_tell(SimEvent.Kind.HIT, 6, MAGE, FOE, 20)
+	_tell(SimEvent.Kind.ABILITY_USED, 30, MAGE, FOE, 0, &"meteor")
+	_tell(SimEvent.Kind.HIT, 30, MAGE, FOE, 40)
+	assert_eq(_credit.ability_id, &"meteor", "the action's blow, not the bolt's")
+	assert_false(_credit.strike, "and no strike")

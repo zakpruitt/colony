@@ -343,7 +343,7 @@ func roll(delta: float) -> void:
 
 
 ## The width of the abilities' name column: the longest name a line can have, an ability's,
-## a status's, or a strike's, a heal's or the others' line.
+## a status's, or a strike's, a heal's, the buffs' or the others' line.
 static func ability_name_width() -> int:
 	var widest: int = UiText.width("Others")
 	for id: StringName in Content.ability_ids():

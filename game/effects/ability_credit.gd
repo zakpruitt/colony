@@ -195,7 +195,7 @@ func _credit(event: SimEvent, working: Array, healing: bool) -> void:
 	if worked >= 0:
 		status = worked
 		return
-	var landing: bool = _is_landing(event)
+	var landing: bool = not healing and _is_landing(event)
 	var mine: Array = _used.get(event.source_id, [])
 	if not landing and _take_strike(event.source_id, event.target_id):
 		strike = not healing
@@ -276,13 +276,13 @@ func _worked_status(event: SimEvent, working: Array) -> int:
 func _take_strike(source: int, target: int) -> bool:
 	if _windups.has(source):
 		var windup: Vector2i = _windups[source]
-		if windup.x == target and windup.y <= _tick:
+		if windup.x == target and windup.y == _tick:
 			_windups.erase(source)
 			return true
 	var shots: Array = _shots.get(source, [])
 	for i: int in shots.size():
 		var shot: Vector2i = shots[i]
-		if shot.x == target and shot.y <= _tick:
+		if shot.x == target and shot.y == _tick:
 			shots.remove_at(i)
 			return true
 	return false

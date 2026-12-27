@@ -251,7 +251,7 @@ func _assert_up(id: int, why: String) -> void:
 	assert_false(_world.fallen_party.is_standing(id), "%s: risen" % why)
 
 
-## A shield as Bulwark puts it on: its real effect, so its strength can be known.
+## A shield as Bulwark puts it on: its real effect.
 func _bulwark_shield() -> AbilityEffect:
 	return Content.ability(&"bulwark").effects[0]
 
