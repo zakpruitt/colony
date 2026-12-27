@@ -30,7 +30,7 @@ extends ContentDef
 ## How many times over a kill's XP counts from [member deep_stage] on; 1 for an area that pays as
 ## its monsters do.
 @export var deep_xp: float = 1.0
-## How many times over its gold does.
+## How many times over a kill's gold counts there.
 @export var deep_gold: float = 1.0
 ## The stage from which a kill counts all of [member deep_xp] and [member deep_gold], above
 ## [member guardian_stage]; 0 for an area with neither.
