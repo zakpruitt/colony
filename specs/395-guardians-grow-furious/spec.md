@@ -21,7 +21,7 @@ harder the longer the fight lasts, so damage and a support still matter and no f
 - **R2. The time limit goes.** No fight is lost at 90 seconds. A fight of any kind that nobody has won after 300 seconds
   of the game (`Battle.MAX_TICKS`, there today) is lost, and the heroes still standing fall as they do at the limit now.
   A fight whose last monster falls on the same tick as the last hero is won: the party rests where it fell and gets up.
-  Today such a fight is told as both (`GUARDIAN SLAIN`, the next area opens, `WIPED`) and the guardian stands whole again.
+  Today it is told as both (`GUARDIAN SLAIN`, the next area opens, `WIPED`) and the guardian stands whole again.
 - **R3. The guardians, at their first stage** (health / damage / what their big move does; today's in brackets):
 
   | Guardian | Health | Damage | Big move |
