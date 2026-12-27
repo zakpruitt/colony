@@ -154,3 +154,11 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   stand anywhere in the tree. An effect that can do nothing (a widening with no radius, a burn under a second,
   healing power on a class with none) is refused by the class's `validate()` (`DefChecks.idle_problems`), not the
   ability's, as only the class knows its healing power.
+- **A `.tres` names an enum's value by its number** (`status = 7`, `role = 1`), and so does an event
+  (`SimEvent.status`). Taking a value out of `AbilityEffect.Status`, or putting one in anywhere but last, gives every
+  later one another meaning in each file that names it, and the files still load. Renumber the data in the same
+  commit. The class tables (`tests/support/classes/`) hold the heroes' by name and `test_392` everyone's, monsters'
+  and pets' too. Every recorded game's `told` moves with the numbers though no fight did: `states` says which games
+  play otherwise.
+- **Monsters go for the party's tank**, so a test in which a monster has to strike somebody else puts no
+  `Role.TANK` in the party, or one that has fallen. A hero made to stand by and be healed or shielded is no tank.
