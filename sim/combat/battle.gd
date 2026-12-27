@@ -175,8 +175,18 @@ func roll_chance(probability: float) -> bool:
 ## (a MISSED event, flagged), the rest is a HIT, and the passives it sets off answer.
 ## Returns the damage that got through. Nothing lands on the dead, or on the untouchable.
 ## [param chain] is how many passives deep the damage is (see [method BattleAbilities.fire]).
+## What dealt it, as both events say: [param by] ([member SimEvent.ability_id]), [param status] and
+## [param later]; an ordinary strike leaves the three out.
 func deal(
-	source: Combatant, target: Combatant, dealt: int, crit: bool, via: Via, chain: int = 0
+	source: Combatant,
+	target: Combatant,
+	dealt: int,
+	crit: bool,
+	via: Via,
+	chain: int = 0,
+	by: StringName = &"",
+	status: int = -1,
+	later: bool = false
 ) -> int:
 	if not target.is_alive() or aim.untouchable(source, target):
 		return 0
@@ -185,14 +195,15 @@ func deal(
 		var absorbed: int = mini(dealt, roundi(shield.amount))
 		shield.amount -= absorbed
 		dealt -= absorbed
-		record(SimEvent.Kind.MISSED, source.id, target.id, absorbed, true)
+		var missed: SimEvent = record(SimEvent.Kind.MISSED, source.id, target.id, absorbed, true)
+		_say_what(missed, by, status, later)
 		if shield.amount < 0.5:
 			BattleStatuses.end(self, target, AbilityEffect.Status.SHIELDED)
 		if dealt <= 0:
 			return 0
 	var before: float = target.health_fraction()
 	target.health = maxi(0, target.health - dealt)
-	record(SimEvent.Kind.HIT, source.id, target.id, dealt, crit)
+	_say_what(record(SimEvent.Kind.HIT, source.id, target.id, dealt, crit), by, status, later)
 	var left: float = target.health_fraction()
 	if target.health == 0:
 		_die(target)
@@ -201,13 +212,20 @@ func deal(
 
 
 ## [param source] heals [param target] by up to [param amount], never past its maximum; the
-## dead are not healed.
-func heal(source: Combatant, target: Combatant, amount: int) -> void:
+## dead are not healed. What healed it is told as [method deal] tells what dealt a blow.
+func heal(
+	source: Combatant,
+	target: Combatant,
+	amount: int,
+	by: StringName = &"",
+	status: int = -1,
+	later: bool = false
+) -> void:
 	if not target.is_alive():
 		return
 	var healed: int = maxi(mini(amount, target.max_health - target.health), 0)
 	target.health += healed
-	record(SimEvent.Kind.HEALED, source.id, target.id, healed)
+	_say_what(record(SimEvent.Kind.HEALED, source.id, target.id, healed), by, status, later)
 
 
 ## Moves [param target] [param tiles] away from [param source], inside the room.
@@ -229,6 +247,13 @@ func revive(source: Combatant, target: Combatant, share: float) -> void:
 	target.ready_tick = tick
 	target.pending_action = null
 	record(SimEvent.Kind.REVIVED, source.id, target.id, target.health)
+
+
+## Has [param event], a blow, a heal or a miss, say what dealt it.
+static func _say_what(event: SimEvent, by: StringName, status: int, later: bool) -> void:
+	event.ability_id = by
+	event.status = status
+	event.later = later
 
 
 func _line_up(heroes_from_left: bool) -> void:
@@ -508,17 +533,19 @@ func _apply(source: Combatant, target: Combatant, is_heal: bool) -> void:
 	var boosts: Array[AbilityDef] = BattleAbilities.strike_boosts(self, source, target)
 	var boost: float = 1.0
 	var steal: float = 0.0
+	var by: StringName = &""
 	for ability: AbilityDef in boosts:
 		record_use(source, target, ability)
+		by = ability.id
 		for effect: AbilityEffect in ability.effects:
 			if effect.on_strike:
 				boost *= effect.multiplier
 				steal += effect.life_steal
 	var raw: float = source.damage * roll * (2.0 if crit else 1.0) * source.dealt_multiplier()
 	raw = (raw * boost - target.armor) * target.taken_multiplier()
-	var dealt: int = deal(source, target, maxi(1, roundi(raw)), crit, Via.STRIKE)
+	var dealt: int = deal(source, target, maxi(1, roundi(raw)), crit, Via.STRIKE, 0, by)
 	if steal > 0.0 and dealt > 0 and source.is_alive():
-		heal(source, source, roundi(dealt * steal))
+		heal(source, source, roundi(dealt * steal), by)
 	for ability: AbilityDef in boosts:
 		BattleAbilities.use(self, source, ability, target, false)
 	BattleAbilities.fire(self, source, AbilityDef.Trigger.EVERY_NTH_STRIKE, target)

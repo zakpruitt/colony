@@ -10,6 +10,8 @@ extends RefCounted
 class Dose:
 	extends RefCounted
 	var source_id: int
+	## The ability by which its fighter put the status there last, this dose of it or another.
+	var ability_id: StringName
 	var effect: AbilityEffect
 	var points: float
 	var end_tick: int
@@ -69,11 +71,14 @@ func put_on(
 		return
 	var mine: Dose = null
 	for dose: Dose in doses:
-		if dose.source_id == source and dose.effect == effect:
-			mine = dose
+		if dose.source_id == source:
+			dose.ability_id = ability
+			if dose.effect == effect:
+				mine = dose
 	if mine == null:
 		mine = Dose.new()
 		mine.source_id = source
+		mine.ability_id = ability
 		mine.effect = effect
 		doses.append(mine)
 	mine.points = strength
@@ -92,3 +97,12 @@ func each_second(tick: int) -> Dictionary[int, float]:
 			still_on.append(dose)
 	doses = still_on
 	return points
+
+
+## The ability by which fighter [param source] put it there last, for a status that works each
+## second; [code]&""[/code] once none of theirs is on.
+func ability_from(source: int) -> StringName:
+	for dose: Dose in doses:
+		if dose.source_id == source:
+			return dose.ability_id
+	return &""

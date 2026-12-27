@@ -143,6 +143,7 @@ func test_r2_a_trick_is_told() -> void:
 		]
 		if LEAVES.has(id):
 			wanted.append_array([SimEvent.Kind.STATUS_BEGAN, SimEvent.Kind.STATUS_ENDED])
+		kinds.erase(SimEvent.Kind.HIT)  # its blows name it too
 		assert_eq(kinds.slice(0, wanted.size()), wanted, "%s: told in this order" % id)
 
 	_check_web_on_screen()

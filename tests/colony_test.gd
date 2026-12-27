@@ -537,6 +537,8 @@ static func event_line(event: SimEvent) -> String:
 		line += " %s" % event.ability_id
 	if event.status >= 0:
 		line += " status %d" % event.status
+	if event.later:
+		line += " later"
 	if event.x != 0.0 or event.radius != 0.0:
 		line += (
 			" at %s within %s" % [Recorded.decimal(event.x, 3), Recorded.decimal(event.radius, 3)]

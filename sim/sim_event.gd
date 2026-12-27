@@ -181,10 +181,19 @@ var amount: int = 0
 var flag: bool = false
 ## The [AbilityDef] id for ABILITY_STARTED, ABILITY_USED and STATUS_BEGAN (the ability that put
 ## the status there), for STATUS_ENDED, for EFFECT_LAID and EFFECT_LANDED; the node for
-## TALENT_TAKEN; empty otherwise.
+## TALENT_TAKEN; empty otherwise, but for HIT, HEALED and MISSED, where it is what dealt it (a
+## pet's ability goes by the pet's id):
+## [br]- the ability that did it, at once, later or as a passive, the life steal of its blow too;
+## [br]- for a status that worked, the ability by which that fighter put it there last;
+## [br]- for a strike that passives multiplied, and for what that strike healed, the last of them;
+## [br]- for an ordinary strike or heal, landed, dodged or missed, empty ([method is_ordinary]).
 var ability_id: StringName = &""
-## The [enum AbilityEffect.Status] for STATUS_BEGAN and STATUS_ENDED; -1 otherwise.
+## The [enum AbilityEffect.Status] for STATUS_BEGAN and STATUS_ENDED, and for a HIT, HEALED or
+## MISSED that a status dealt as it worked; -1 otherwise.
 var status: int = -1
+## For HIT, HEALED and MISSED: true when a later landing (EFFECT_LANDED) of the ability dealt it,
+## the first of one with no delay too, though that lands in the tick of the use.
+var later: bool = false
 ## For STATUS_BEGAN, how strong the status is as the battle measures it (points, a multiplier or a
 ## chance: [enum AbilityEffect.Status]). It is what this one effect gives, whatever is on already; 0
 ## otherwise.
@@ -216,3 +225,9 @@ func _init(
 	target_id = target
 	amount = amount_in
 	flag = flag_in
+
+
+## True if no ability and no status dealt this HIT, HEALED or MISSED: it is an ordinary strike's or
+## heal's, or a hazard's, which has no source.
+func is_ordinary() -> bool:
+	return ability_id == &"" and status < 0

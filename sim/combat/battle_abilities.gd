@@ -375,6 +375,7 @@ static func _apply(
 	receiver: Combatant,
 	chain: int
 ) -> void:
+	var later: bool = effect.comes_later()
 	match effect.does:
 		AbilityEffect.Does.DAMAGE:
 			var base: float = c.heal_power if effect.damage_from_healing else c.damage
@@ -386,14 +387,16 @@ static func _apply(
 				amount -= receiver.armor
 			amount *= receiver.taken_multiplier()
 			var via: Battle.Via = Battle.Via.ACTION if ability.is_action() else Battle.Via.PASSIVE
-			var dealt: int = battle.deal(c, receiver, maxi(1, roundi(amount)), false, via, chain)
+			var dealt: int = battle.deal(
+				c, receiver, maxi(1, roundi(amount)), false, via, chain, ability.id, -1, later
+			)
 			if effect.life_steal > 0.0 and dealt > 0 and c.is_alive():
-				battle.heal(c, c, roundi(dealt * effect.life_steal))
+				battle.heal(c, c, roundi(dealt * effect.life_steal), ability.id, -1, later)
 		AbilityEffect.Does.HEAL:
 			var base: float = receiver.max_health
 			if effect.scale == AbilityEffect.Scale.FIGHTER_HEALING:
 				base = c.heal_power
-			battle.heal(c, receiver, roundi(base * effect.multiplier))
+			battle.heal(c, receiver, roundi(base * effect.multiplier), ability.id, -1, later)
 		AbilityEffect.Does.PUSH:
 			battle.push(c, receiver, effect.push_tiles)
 		AbilityEffect.Does.REVIVE:
