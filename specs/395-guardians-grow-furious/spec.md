@@ -29,7 +29,7 @@ harder the longer the fight lasts, so damage and a support still matter and no f
   | Slime King | 14,300 (16,500) | 75 (42) | Royal Slam 0.8 (1.6) |
   | Clay Colossus | 78,000 (82,000) | 410 (160) | Quake 0.45 (0.8) |
   | Bone Lord | 162,000 (165,000) | 210 (90) | Grave Chill 1.2 (0.8) |
-  | Deep Maw | 460,000 (400,000) | 1,040 (210) | Ember Breath burns 0.13 a second (0.25) |
+  | Deep Maw | 480,000 (400,000) | 1,090 (210) | Ember Breath burns 0.13 a second (0.25) |
 
   Nothing else of theirs changes. Losing costs what it does today.
 - **R4. Ordinary rooms are as they are:** no ordinary monster's number changes.
@@ -51,7 +51,13 @@ harder the longer the fight lasts, so damage and a support still matter and no f
 - **R9. The hours.** The measured player beats the last guardian at hour 15 (its window becomes 13.5 to 16.5) and the
   other three inside theirs, the Bone Lord's beginning at 5.0 again; all recorded again
   (`tools/tests/runs/test_sim_hours.py`). In the lead's trial games, with 394's heroes, they fell at hours 0.36, 2.3,
-  5.7 and 15.4. If yours fall outside, the Deep Maw's health and damage may move together by up to a tenth.
+  5.7 and 15.4. The Deep Maw was fitted again on the lane's games of seeds 1 to 12, as the test's three are slow ones:
+  at 460,000 and 1,040 she fell at a mean of 13.6 hours, 5% stronger at 15.0.
+- **R10. Nobody lies where they should not.** A hero who has fallen lies still where it fell: a guardian that walks over
+  it moves it by no pixel (today it jumps aside for a frame or three, by 10 to 47 pixels, in the freeze of a critical
+  hit). A monster slain in a fight that a rest follows at once goes as it does after any other won fight (today it lies
+  on its side by the campfire until the rest is over, a guardian with its crown and all). During a fight the slain lie
+  as they do.
 
 ## Interfaces
 
@@ -88,6 +94,8 @@ In `tests/acceptance/test_395_guardians_grow_furious.gd`.
 | R7 | `test_r7_it_flares` | one event a rise, one flare, none in a stall |
 | R8 | `test_r8_every_defeat` | the banner, the panel, the note, the journal and the report after a guardian and after ordinary monsters; the share against the battle's own |
 | R9 | the hours' test | hour 15, and the rest |
+| R10 | `test_r10_the_fallen_lie_still` | a guardian walks over a fallen hero, with a critical hit's freeze on the way: the hero's place never changes |
+| R10 | `test_r10_the_slain_are_gone_by_the_rest` | a guardian, and a room's last monster and one slain before it, in a fight won by a hurt party: gone after the time a death takes; a hero who fell in it lies on till it gets up |
 
 For Zak's playtest: whether a guardian feels dangerous rather than timed, and whether the fury is read without the tip.
 
@@ -115,6 +123,8 @@ For Zak's playtest: whether a guardian feels dangerous rather than timed, and wh
 - `PartyStand.CAMP` (391) holds the Camp's ranks as each guardian first falls: take them again as its comment says, and
   read `parties` once more after it.
 - No old save has to load.
+- R10: `GuardianSpacing.space` may pass over whoever lies there. `FallenParty.animate` counts RESTING as down so that a
+  fallen hero lies on; only a hero has a rest to get up in.
 
 ## Out of scope
 
@@ -124,7 +134,7 @@ The heroes' numbers (394); what stages pay (396); the areas past the last guardi
 
 - `sim/combat/`, `sim/expedition/`, `sim/defs/monster_def.gd`, `sim/sim_event.gd`
 - `data/monsters/`, `data/monster_abilities/`, `data/areas/`
-- `game/ui/frame/`, `game/hud/`, `game/effects/`, `game/save/`, `game/dev/`
+- `game/ui/frame/`, `game/hud/`, `game/effects/`, `game/save/`, `game/dev/`, `game/world/`
 - `tests/`, `tools/tests/`, `tools/godot/`
 - `docs/`
 - `specs/395-guardians-grow-furious/`
