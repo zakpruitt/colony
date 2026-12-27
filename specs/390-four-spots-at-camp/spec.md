@@ -1,6 +1,6 @@
 # 390 — Four spots at camp
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 389
 - **Pull request:** —
