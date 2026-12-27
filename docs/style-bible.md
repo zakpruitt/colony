@@ -729,8 +729,8 @@ the frames) and `spark` (`white`), all Deepglow sheets.
   (`bone`) are words at 1x; a shield shows at most one `Blocked` a second, however many blows it takes.
 - **Status marks** (`assets/sprites/ui/status_icons.px`, one 7x7 part per status, named as the status, in
   the colour its status has in the world or `bone`; see "Pictures and icons") sit in a row 2 px over the
-  head: taunting (a `!`), marked (a target), mighty (a sword), weakened (a broken one), hasted (an arrow
-  up), slowed (an arrow down). The same marks are the hero frame's icons.
+  head: marked (a target), mighty (a sword), weakened (a broken one), hasted (an arrow up), slowed (an
+  arrow down). The same marks are the hero frame's icons.
 - **Stunned** is three stars circling the head, and the sprite stops moving. A star is drawn in code
   (`StatusMarks.STAR_RUNS`), the shape of the `stunned` mark: `bone` with a `white` centre.
 - **Shielded** (spec 159, `StatusMarks` and `WardArc`) is a ward, not a box: the upper half of an
@@ -1487,7 +1487,7 @@ named from `assets/style/deepglow.txt`, no outline. Spec 184's tests check what 
 - **Status icons** (`assets/sprites/ui/status_icons.px`, 7x7, one per status) are a shape in the colour
   the status has in the world (`StatusMarks`: burning `ember`, bleeding `rogue`, chilled `mage`) or in
   `bone` where the world gives it none (mending among them). The
-  fourteen differ in shape, as several share a colour.
+  thirteen differ in shape, as several share a colour.
 - **Resource icons** (spec 052) are 8x8 parts of `assets/sprites/ui/resource_icons.px`, a Deepglow sheet,
   one named for each resource's id, each in the light of the area it comes from (glowcaps Mossy Hollow's,
   clay the Claypits', old bones Old Crypt's), embers in `ember` on a dark coal, so a price tells you where to

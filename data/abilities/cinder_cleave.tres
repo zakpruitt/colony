@@ -15,7 +15,7 @@ script = ExtResource("2")
 lands = 0
 does = 4
 scale = 0
-status = 3
+status = 2
 seconds = 3.0
 amount = 0.4
 
@@ -32,7 +32,7 @@ lands = 1
 radius = 1.5
 does = 4
 scale = 0
-status = 3
+status = 2
 seconds = 4.0
 amount = 0.3
 

@@ -1,10 +1,10 @@
 # Status marks: one small mark per status, drawn over a fighter in the world and three to a
 # hero frame. Each is a 7x7 shape with no outline, in the colour its status has in the world
 # (burning ember, bleeding the rogue's, chilled the mage's) or in bone where the world gives it
-# none; the fourteen differ in shape, as several share a colour. Stunned is a star (three circle
-# the head), taunting a "!", shielded a shield, burning a flame, bleeding a drop, mending a
-# cross, hasted an arrow up, slowed an arrow down, mighty a sword, weakened a broken one, marked
-# a target, nimble the lines of a quick step, untouchable a ghost, chilled a snowflake.
+# none; the thirteen differ in shape, as several share a colour. Stunned is a star (three circle
+# the head), shielded a shield, burning a flame, bleeding a drop, mending a cross, hasted an arrow
+# up, slowed an arrow down, mighty a sword, weakened a broken one, marked a target, nimble the
+# lines of a quick step, untouchable a ghost, chilled a snowflake.
 category = ui
 size = 7x7
 palette = deepglow
@@ -29,15 +29,6 @@ ooooooo
 ..ooo..
 .oo.oo.
 .o...o.
-
-[taunting]
-..ooo..
-..ooo..
-..ooo..
-..ooo..
-...m...
-..ooo..
-..ooo..
 
 [shielded]
 ooooooo

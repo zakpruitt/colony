@@ -28,7 +28,7 @@ enum Scale {
 }
 
 ## The lasting effects an ability can leave on a fighter. Each status's [member amount] means:
-## [br]- STUNNED, TAUNTING: nothing.
+## [br]- STUNNED: nothing.
 ## [br]- SHIELDED: damage absorbed, times [member scale].
 ## [br]- BURNING, BLEEDING: damage each second (ignoring armor), times [member scale].
 ## [br]- MENDING: healing each second, times [member scale].
@@ -39,12 +39,12 @@ enum Scale {
 ## [br]- MARKED (above 1): damage taken, from statuses too, is multiplied by it.
 ## [br]- NIMBLE (0 to 1): the chance an ordinary strike misses.
 ## [br]- UNTOUCHABLE: nothing. No strike, action, passive or status damage from an enemy lands
-## on it, and enemies aim at someone else while anyone else on its side stands.
+## on it, and enemies aim at someone else while anyone else on its side stands; the party's tank
+## draws the monsters all the same ([method BattleAim.nearest_enemy]).
 ## [br]- CHILLED: damage each second (ignoring armor), times [member scale]; a status of its
 ## own, so the view can show it apart from burning and bleeding.
 enum Status {
 	STUNNED,
-	TAUNTING,
 	SHIELDED,
 	BURNING,
 	BLEEDING,
@@ -61,7 +61,6 @@ enum Status {
 
 ## Statuses that help their bearer; the others hurt it.
 const _HELPFUL: Array[Status] = [
-	Status.TAUNTING,
 	Status.SHIELDED,
 	Status.MENDING,
 	Status.HASTED,

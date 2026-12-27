@@ -59,8 +59,14 @@ static func ready_target(
 	return null
 
 
-## Whom [param c]'s action [param ability] aims at now, or null.
+## Whom [param c]'s action [param ability] aims at now, or null. One it is walking up to someone to
+## use keeps that target, but a monster's for the nearest is the tank's whenever the tank stands: it
+## turns back to one that has been stood up again.
 static func aim(battle: Battle, c: Combatant, ability: AbilityDef) -> Combatant:
+	if ability.aim == AbilityDef.Aim.NEAREST_ENEMY:
+		var tank: Combatant = battle.aim.tank_against(c)
+		if tank != null:
+			return tank
 	if c.chasing == ability.id:
 		var kept: Combatant = battle.combatant(c.target_id)
 		if kept != null and kept.is_alive():

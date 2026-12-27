@@ -49,11 +49,7 @@ func abilities() -> Dictionary[StringName, Array]:
 			12.0,
 			0.3,
 			&"brace",
-			[
-				_of_health(L.SELF, S.SHIELDED, 5.0, 0.2),
-				_status_on(L.SELF, S.TAUNTING, 5.0, 0.0),
-				_damage(L.ENEMIES, 1.0, 2.0)
-			]
+			[_of_health(L.SELF, S.SHIELDED, 5.0, 0.2), _damage(L.ENEMIES, 1.0, 2.0)]
 		],
 		&"whirl_of_coals":
 		[

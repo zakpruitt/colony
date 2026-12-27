@@ -410,13 +410,13 @@ func test_r5_the_words() -> void:
 	await _let_draw()
 	assert_eq(_marks().drawn(KNIGHT), ["ward:thin"] as Array[String], "thin")
 	for kind: int in [
-		AbilityEffect.Status.BURNING, AbilityEffect.Status.STUNNED, AbilityEffect.Status.TAUNTING
+		AbilityEffect.Status.BURNING, AbilityEffect.Status.STUNNED, AbilityEffect.Status.MIGHTY
 	]:
 		_hear_ward(SimEvent.Kind.STATUS_BEGAN, KNIGHT, kind, LONG)
 	await _let_draw()
 	assert_eq(
 		_marks().drawn(KNIGHT),
-		["ward:thin", "mote:burning", "mark:taunting", "star", "star", "star"] as Array[String],
+		["ward:thin", "mote:burning", "mark:mighty", "star", "star", "star"] as Array[String],
 		"the other words as on dev"
 	)
 	for word: String in _marks().drawn(KNIGHT):

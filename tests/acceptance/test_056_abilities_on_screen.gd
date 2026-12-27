@@ -274,7 +274,6 @@ func test_r3_statuses_can_be_seen() -> void:
 	}
 	var drawn_as: Dictionary[int, String] = {
 		AbilityEffect.Status.STUNNED: "star",
-		AbilityEffect.Status.TAUNTING: "mark:taunting",
 		AbilityEffect.Status.SHIELDED: "ward:whole",
 		AbilityEffect.Status.BURNING: "mote:burning",
 		AbilityEffect.Status.BLEEDING: "mote:bleeding",
@@ -717,20 +716,21 @@ func test_r7_marks_follow_the_events_not_the_fight() -> void:
 	_sim.expedition.battle = battle
 	var knight: Combatant = battle.combatant(KNIGHT)
 	var foe: Combatant = battle.combatant(monster)
-	BattleStatuses.apply(battle, knight, knight, _status(AbilityEffect.Status.TAUNTING), &"taunt")
+	var hasted: AbilityEffect = _status(AbilityEffect.Status.HASTED)
+	BattleStatuses.apply(battle, knight, knight, hasted, &"battle_hymn")
 	var held_back: Array[SimEvent] = battle.drain_events()
 	_frame()
 	assert_eq(_marks().shown(KNIGHT), [] as Array[int], "not shown before its event is heard")
 	for event: SimEvent in held_back:
 		event.tick += _base
 	_tell(held_back)
-	assert_eq(_marks().shown(KNIGHT), [AbilityEffect.Status.TAUNTING] as Array[int], "then shown")
-	BattleStatuses.end(battle, knight, AbilityEffect.Status.TAUNTING)
+	assert_eq(_marks().shown(KNIGHT), [AbilityEffect.Status.HASTED] as Array[int], "then shown")
+	BattleStatuses.end(battle, knight, AbilityEffect.Status.HASTED)
 	held_back = battle.drain_events()
 	_frame()
 	assert_eq(
 		_marks().shown(KNIGHT),
-		[AbilityEffect.Status.TAUNTING] as Array[int],
+		[AbilityEffect.Status.HASTED] as Array[int],
 		"shown until its end is heard"
 	)
 	for event: SimEvent in held_back:

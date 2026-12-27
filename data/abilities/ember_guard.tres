@@ -9,16 +9,9 @@ script = ExtResource("2")
 lands = 2
 does = 4
 scale = 2
-status = 2
-seconds = 5.0
-amount = 0.2
-
-[sub_resource type="Resource" id="effect_2"]
-script = ExtResource("2")
-lands = 2
-does = 4
 status = 1
 seconds = 5.0
+amount = 0.2
 
 [sub_resource type="Resource" id="effect_3"]
 script = ExtResource("2")
@@ -31,7 +24,7 @@ script = ExtResource("2")
 lands = 2
 does = 4
 scale = 2
-status = 5
+status = 4
 seconds = 5.0
 amount = 0.03
 
@@ -62,7 +55,7 @@ lands = 4
 radius = 2.0
 does = 4
 scale = 0
-status = 3
+status = 2
 seconds = 4.0
 amount = 0.3
 
@@ -78,7 +71,7 @@ script = ExtResource("2")
 lands = 4
 radius = 2.0
 does = 4
-status = 9
+status = 8
 seconds = 4.0
 amount = 0.8
 
@@ -95,7 +88,7 @@ script = ExtResource("2")
 lands = 3
 does = 4
 scale = 2
-status = 2
+status = 1
 seconds = 5.0
 amount = 0.1
 
@@ -111,10 +104,10 @@ adds = Array[ExtResource("2")]([SubResource("effect_8")])
 script = ExtResource("1")
 id = &"ember_guard"
 display_name = "Ember Guard"
-description = "A shield of embers draws enemies in and scorches those close."
+description = "A shield of embers guards the Knight and scorches enemies close by."
 move = &"brace"
 kind = 0
-effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3")])
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_3")])
 augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
 cooldown = 12.0
 windup = 0.3

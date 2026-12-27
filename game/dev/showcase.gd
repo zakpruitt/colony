@@ -141,7 +141,7 @@ const TREES_TOUGHER: int = 12
 ## each monster (by place in the fight; the last also takes any left over), the ability each is
 ## said to come from, and how long each lasts. The fight needs this many monsters at least.
 const HERO_STATUSES: Array[Array] = [
-	[AbilityEffect.Status.TAUNTING, AbilityEffect.Status.SHIELDED],
+	[AbilityEffect.Status.SHIELDED],
 	[AbilityEffect.Status.UNTOUCHABLE, AbilityEffect.Status.HASTED],
 	[AbilityEffect.Status.NIMBLE, AbilityEffect.Status.MIGHTY],
 	[AbilityEffect.Status.MENDING],
@@ -157,7 +157,6 @@ const MONSTER_STATUSES: Array[Array] = [
 const CHILL_SAMPLE: StringName = &"chill_sample"
 const STATUS_FROM: Dictionary[int, StringName] = {
 	AbilityEffect.Status.STUNNED: &"skyfall",
-	AbilityEffect.Status.TAUNTING: &"ember_guard",
 	AbilityEffect.Status.SHIELDED: &"ember_guard",
 	AbilityEffect.Status.BURNING: &"cinder_cleave",
 	AbilityEffect.Status.BLEEDING: &"crossed_fangs",

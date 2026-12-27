@@ -13,7 +13,7 @@ multiplier = 0.8
 script = ExtResource("2")
 lands = 4
 does = 4
-status = 9
+status = 8
 seconds = 2.5
 amount = 0.8
 

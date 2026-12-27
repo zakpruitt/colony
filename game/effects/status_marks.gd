@@ -6,8 +6,8 @@ extends Node2D
 ##
 ## - stunned: three stars circling the head, bone with a white centre, and the sprite held
 ##   still ([member CharacterSprite.held]);
-## - taunting, marked, mighty, weakened, hasted, slowed: their marks in a row over the head (a
-##   red "!", a target, a bright or a broken sword, an arrow up or down);
+## - marked, mighty, weakened, hasted, slowed: their marks in a row over the head (a target, a
+##   bright or a broken sword, an arrow up or down);
 ## - shielded: a thin dome over the body in the wearer's own light ([WardArc]), drawn where the
 ##   rig draws the body ([method SpriteSeat.rig_shift]: it lunges, is knocked back and hops
 ##   with its wearer), whole with a
@@ -31,7 +31,6 @@ const MARK: int = 7
 const MARK_GAP: float = 2.0
 ## The statuses shown as marks over the head, in the row's order.
 const ROW: Array[AbilityEffect.Status] = [
-	AbilityEffect.Status.TAUNTING,
 	AbilityEffect.Status.MARKED,
 	AbilityEffect.Status.MIGHTY,
 	AbilityEffect.Status.WEAKENED,
@@ -115,7 +114,7 @@ var _shown: Dictionary[int, Array] = {}
 var _looked: Dictionary[int, bool] = {}
 ## Whether there was anything to draw last frame: once it has gone, one more draw clears it.
 var _marked: bool = false
-## What the last draw drew on each fighter, as words ("star", "mark:taunting",
+## What the last draw drew on each fighter, as words ("star", "mark:hasted",
 ## "ward:whole", "mote:burning"): the tests read what is truly drawn.
 var _drawn: Dictionary[int, Array] = {}
 ## Per shielded fighter drawn: its ward's shape and colours.

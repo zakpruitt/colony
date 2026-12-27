@@ -32,7 +32,6 @@ func _ability(kind: AbilityDef.Kind, effect: AbilityEffect) -> AbilityDef:
 func test_each_status_amount_must_do_something() -> void:
 	var good: Dictionary = {
 		AbilityEffect.Status.STUNNED: 0.0,
-		AbilityEffect.Status.TAUNTING: 0.0,
 		AbilityEffect.Status.SHIELDED: 0.2,
 		AbilityEffect.Status.BURNING: 0.2,
 		AbilityEffect.Status.BLEEDING: 0.2,

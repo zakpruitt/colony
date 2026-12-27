@@ -17,8 +17,6 @@ const FIGHT_LIMIT_TICKS: int = 20_000
 const TREE_LEVEL: int = 24
 ## How many times their health the monsters of a watched fight have, so it lasts.
 const TOUGHER: int = 8
-## A shield as Bulwark puts it on (its real effect, so its strength can be known).
-const BULWARK_SHIELD: int = 1
 ## Abilities no class has that these tests use as examples ([StandInAbilities]).
 const STAND_INS: Array[StringName] = [
 	&"shield_bash",
@@ -29,7 +27,6 @@ const STAND_INS: Array[StringName] = [
 	&"frost_nova",
 	&"whirlwind",
 	&"meteor",
-	&"taunt",
 	&"smoke_step",
 	&"prayer",
 	&"mark_for_death",
@@ -254,9 +251,9 @@ func _assert_up(id: int, why: String) -> void:
 	assert_false(_world.fallen_party.is_standing(id), "%s: risen" % why)
 
 
-## Bulwark's shield effect.
+## A shield as Bulwark puts it on: its real effect, so its strength can be known.
 func _bulwark_shield() -> AbilityEffect:
-	return Content.ability(&"bulwark").effects[BULWARK_SHIELD]
+	return Content.ability(&"bulwark").effects[0]
 
 
 ## The share of its tint [param sprite] is drawn with, and its opacity, as the screen has them.

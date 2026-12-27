@@ -2595,6 +2595,13 @@ it alone may leave `move` empty: that hint is for a hero's body.
   hostile from an enemy, and enemies aim at someone else while anyone else on its side stands
   (`BattleAim.best_enemy`). `Battle.end()` ends every status with its event; the battle calls it as it ends,
   and so does the expedition's time limit (spec 051).
+- **Monsters go for the tank** (spec 392). `BattleAim.nearest_enemy` is whom a fighter strikes. For a
+  monster it is the party's tank while it stands (`tank_against`: the first hero of `Role.TANK` alive),
+  wherever the others are and whatever the tank has on it: an untouchable one is still struck at, and the blow
+  misses. For a hero, and for a monster with no tank before it, it is the nearest it may aim at (`best_enemy`).
+  A monster's move for the nearest enemy goes the same way, and turns to a tank stood up again while the
+  monster is still walking up to someone else; a wind-up begun lands where it was aimed. A move for the
+  furthest or the weakest keeps its aim, and a pet asks `best_enemy`.
 - **Nothing on the tick builds a list** (spec 078). `Battle.fighters()` is the one list of both
   sides, made as the battle is; the passives and statuses walk it. A target is chosen in one pass
   (`Battle.aim`, a `BattleAim`: `nearest_enemy`, `best_enemy`, the first in its side's order on a tie;
