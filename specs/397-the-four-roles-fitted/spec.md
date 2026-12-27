@@ -32,6 +32,9 @@ are read once from end to end and made true.
   guardians, areas and upgrades as the data has them. The front page says in two or three sentences what the four roles
   are and why. Every picture and clip that shows something that changed is taken again (`tools/wiki_media.py`).
 - **R6. `docs/design/plan.md`'s "Four roles, one hero each" is what was built,** without "being built".
+- **R7. Help says the rule.** Between `Party` and `Camp`, Help's "The idea" has a fourth line, as short as the others:
+  `Roles  One tank, one damage, one support, one healer: swap them at the Camp.` At 960x540 Help stays whole, inside
+  the room and without a scroll bar.
 
 ## Acceptance
 
@@ -41,6 +44,7 @@ are read once from end to end and made true.
 | R2 | `tests/acceptance/test_225_the_colonys_shelf.gd` | the two rows' prices; the runs' hours are reported in the pull request |
 | R3 | `tools/tests/runs/test_sim_hours.py` | unchanged bands |
 | R5 | `tools/tests/test_wiki.py` | the words that must be nowhere in the wiki |
+| R7 | `tests/acceptance/test_363_help_says_what_to_do_first.gd` | the four lines, each on one line, and no scroll bar |
 
 ## Notes for the lane
 
@@ -65,6 +69,7 @@ Any other number; a new hero; how heroes at camp level (398); how fast levels co
 
 - `data/upgrades/colony_banner.tres`, `data/upgrades/colony_rampart.tres`
 - `tests/`, `tools/tests/`, `tools/wiki_media.py`, `tools/godot/wiki_scene.gd`
+- `game/ui/windows/help_panel.gd`
 - `docs/`
 - `specs/397-the-four-roles-fitted/`
 
