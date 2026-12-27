@@ -94,6 +94,12 @@ For Zak's playtest: whether a guardian feels dangerous rather than timed, and wh
   `guardian_wariness.gd` (`left`), `game/ui/frame/fight_pace.gd`, `boss_bar_view.gd`, `game/hud/defeat_note.gd`,
   `place_words.gd`, `journal.gd`, `away_story.gd`, `game/effects/loop_beats.gd`, `game/save/away_replay.gd`,
   `away_report.gd`; tests 015, 020, 024, 041, 224, 229, 301, 303, 320, 365 and `tests/unit/test_expedition_rules.gd`.
+- 391's tool knows it too: `GuardianFights.play` stops at it (`tools/godot/guardian_fights.gd`) and its test asks that it
+  does; from here on they stop where the battle does. `docs/guides/ui.md` ("How long a fight has left") and the
+  architecture page tell of it as well.
+- `parties --heroes` watches a minute of a guardian that cannot fall, which is longer than most won fights last. With the
+  fury in, a party at the level the guardian asks for falls before the minute is over and every number shrinks: read it
+  some levels higher, where nobody falls, and say so in `docs/guides/simulation.md` where the tool is told.
 - `Battle.MAX_TICKS` ends a fight as the monsters' win and leaves the standing heroes on their feet: only
   `Expedition._overwhelm` makes them fall today.
 - `PARTY_WIPED` says in `flag` whether the time ran out: the flag goes, `amount` keeps the share left, now of every lost

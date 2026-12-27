@@ -49,6 +49,9 @@ are read once from end to end and made true.
   play each once for the module, and share it with the tests of 391.
 - `test_225` alone pins the two prices in gold (its table's last two columns are the last rank's). `test_326` and
   `test_354` read those rows' resource prices, which stay.
+- No test holds the wiki's hand-counted tables (which abilities put on each status in `combat.html`, looks, tales, camp
+  talk): count them again from `data/`. A picture or a clip is not compared with the game either, only its file's name:
+  388 left one of the Ranger's in until it was reviewed, so go by what each one plays (`tools/godot/wiki_scene.gd`).
 - Take the media on a quiet machine, and look at each before committing it.
 
 ## Out of scope
