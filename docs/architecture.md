@@ -2661,7 +2661,8 @@ it alone may leave `move` empty: that hint is for a hero's body.
   `BattleStatuses._work`) hands `deal` and `heal` what it is, and `HIT`, `HEALED` and `MISSED` say it: the
   ability (`SimEvent.ability_id`), the status that worked (`SimEvent.status`, with the ability by which that
   fighter put it there last), whether a later landing dealt it (`SimEvent.later`), and nothing for an
-  ordinary strike or heal (`SimEvent.is_ordinary`). No view works it out from the events around it. Ability
+  ordinary strike or heal (`SimEvent.is_ordinary`). No view works it out from the events around it but the
+  drawers' `LandingBook`, which tells a hero's own shot from the blows of a landing in the same tick. Ability
   damage and healing carry no roll and never crit; ordinary strikes roll as before, multiplied by mighty or
   weakened and marked. Statuses in points (shield,
   burning, bleeding, chilled, mending) are a multiple of the fighter's damage or healing, or of the
