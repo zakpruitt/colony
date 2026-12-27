@@ -16,10 +16,11 @@ const LEVEL: int = 54
 const RANKS: Dictionary[StringName, int] = {
 	&"sharp_blades": 25, &"stout_armor": 25, &"colony_banner": 18, &"colony_rampart": 18
 }
-const HOLD_TICKS: int = 6000
-## Three seeds that stand for many: between them, each area's share of Ember Deep's pay is within
+## How long each stage is held: five minutes by the clock, which tell the areas apart as an hour does.
+const HOLD_TICKS: int = 4500
+## Three seeds that stand for many: held so long, each area's share of Ember Deep's pay is within
 ## three hundredths of what sixty seeds give it.
-const HOLD_SEEDS: Array[int] = [7, 8, 9]
+const HOLD_SEEDS: Array[int] = [58, 59, 60]
 ## How far from Ember Deep's an area's pay may be.
 const AN_EIGHTH: float = 0.125
 
