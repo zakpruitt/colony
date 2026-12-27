@@ -1,9 +1,9 @@
 # 394 — Healers heal, supports help, the Mage keeps up
 
-- **Status:** in-progress (provisional)
+- **Status:** landed, provisional
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 389, 392
-- **Pull request:** —
+- **Pull request:** [#397](https://github.com/zakpruitt/colony/pull/397)
 
 ## Intent
 
