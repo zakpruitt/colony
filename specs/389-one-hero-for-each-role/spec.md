@@ -1,6 +1,6 @@
 # 389 — One hero for each role
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 388
 - **Pull request:** —
