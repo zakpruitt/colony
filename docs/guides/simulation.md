@@ -113,8 +113,8 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   one area's share of another's pay then strays half as far. Count kills apart from the rest and one set of runs on
   the unchanged game fits any factor on a kill. A short hold flatters an area that lives on quests and caches, all
   of them fresh: Mossy Hollow's gold was 1.01 of Ember Deep's over three minutes and 0.92 over the hour. A test
-  keeps a few seeds that stand near the mean of many: a change to the fights hardly moves their shares (by 0.004 at
-  most over spec 392), where three other seeds move them by 0.02 to 0.05.
+  keeps a few seeds that stand near the mean of many: a change to the fights moves what they say by some thousandths
+  (spec 392 did), where three seeds taken blind stray by 0.02 to 0.05.
 - **A played run is asked only for what it has with hours to spare.** A change to the fights moves the hour of
   everything gold buys. The first draught of a `--works` colony comes at hour 14 on one seed and past 36 on another,
   so "by hour 20, on some of three seeds" is false for a third of all picks of three seeds, and it failed a change that
