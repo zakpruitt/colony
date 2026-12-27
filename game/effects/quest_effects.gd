@@ -104,7 +104,8 @@ const REWARD_COLOURS: Dictionary[QuestDef.Reward, StringName] = {
 	QuestDef.Reward.XP: UiColours.BONE,
 }
 
-## The big words showing, these among them: every word at [constant DONE_SCALE] or larger.
+## The big words showing, these among them: every word at [constant DONE_SCALE] or larger, and a
+## lesson.
 var big_words := BigWords.new()
 ## What a done quest throws.
 var payout: QuestPayout
@@ -372,7 +373,8 @@ func _ranked(hero_id: int, skill_index: int, rank: int) -> void:
 
 
 ## [param said], with the name of the skill at [param skill_index] put in it, over hero
-## [param hero_id]: clear of every word over a hero, and of each of [param also].
+## [param hero_id]: clear of every word over a hero, of the abilities' names showing and of each of
+## [param also]. Numbers and names that come while it shows keep off it.
 func _lesson(hero_id: int, skill_index: int, said: String, also: Array[Node2D] = []) -> void:
 	var skills: Array[StringName] = Content.microskill_ids()
 	if skill_index < 0 or skill_index >= skills.size() or _world.character(hero_id) == null:
@@ -392,7 +394,9 @@ func _lesson(hero_id: int, skill_index: int, said: String, also: Array[Node2D] =
 		callouts = _world.fx.nodes(CALLOUT_BUDGET)
 		_stack(text, callouts)
 	callouts.append_array(also)
+	callouts.append_array(_world.fx.nodes(&"ability_name"))
 	LoopBeats.clear_of_words(text, _world, callouts)
+	big_words.add(text)
 
 
 ## "QUEST!" pops over hero [param hero_id], who takes something on; one already there starts

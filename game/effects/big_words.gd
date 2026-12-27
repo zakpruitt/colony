@@ -1,7 +1,7 @@
 class_name BigWords
 extends RefCounted
 ## The big words showing: those of [LoopBeats] (a level up, a stable stage, the wipe's, a
-## guardian's) and of [QuestEffects] (a quest done, a trap sprung, "QUEST!"). Numbers
+## guardian's) and of [QuestEffects] (a quest done, a trap sprung, "QUEST!", a lesson). Numbers
 ## ([FightNumbers]) and abilities' names ([AbilityEffects]) made while one shows keep off its
 ## place ([method FxText.cover_at]).
 ##

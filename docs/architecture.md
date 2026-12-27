@@ -2679,17 +2679,20 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   amount (`FxText.amount`) and writes it by `UiFormat.short_count`, as it appears and as it grows. When six numbers are showing, new ordinary
   numbers skip the opening pop and leave after 0.52 s. This is set before path placement. The beats of the loop (a level up, resting
   z's, the WIPED and stable banners, a revival's light, a guardian's coming and fall) are
-  `LoopBeats`', which it makes and advances and which hears its own events. `LEVEL UP` and a
+  `LoopBeats`', which it makes and advances and which hears its own events. Heroes who level on one
+  tick share one `LEVEL UP`, over the middle of them (`LoopBeats._level_words`), as they share a line
+  of the journal. `LEVEL UP` and a
   hero's `Learned ...` stack (`LoopBeats.clear_of_words`): each starts 2 pixels above the highest
-  such word it would touch, allowing for the two rising at their own speeds. The big words
-  (`LoopBeats`' and `QuestEffects`' at twice the font's size or more) are in `BigWords`
+  such word it would touch, allowing for the two rising at their own speeds, and a `Learned ...` above
+  the abilities' names showing too. The big words
+  (`LoopBeats`', and `QuestEffects`' lessons and what is twice the font's size or more) are in `BigWords`
   (`game/effects/big_words.gd`, held as `FightNumbers.big_words` and handed to the names' and quests'
   effects): whoever makes one adds it, and it goes as it leaves the world. A number's path
   shares no pixel with the place one keeps (`FxText.cover_at`), a name made after it finds a spot off
   it and steps aside if carried onto it (`AbilityEffects._keep_name`), never onto another name: with no
   place clear of both it touches the word (`BigWords.way_off`). Words fixed to the
   screen are put where the camera is now before anything is placed (`BigWords.settle`). `LEVEL UP`
-  takes the first of its place and four rows above it that is clear of the numbers and names showing
+  takes the first of its place and seven rows above it that is clear of the numbers and names showing
   (`LoopBeats._find_row`): for as long as both show if a row is, or else as they are now. While a big
   word shows, a number's whole path is kept inside the band between the HUD's edges (`WordBand`), as
   the band moves what leaves it, and beside one it tries `NumberPlace.BESIDE_SPOTS`: as many
