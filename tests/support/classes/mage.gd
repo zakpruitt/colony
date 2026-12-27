@@ -6,16 +6,16 @@ func fields() -> Dictionary:
 	return {
 		"display_name": "Mage",
 		"role": ROLE.DAMAGE,
-		"max_health": 45,
+		"max_health": 55,
 		"damage": 18,
 		"armor": 0,
-		"attack_interval": 2.0,
+		"attack_interval": 1.4,
 		"windup": 0.6,
 		"attack_range": 7.0,
 		"move_speed": 2.5,
 		"crit_chance": 0.1,
-		"health_per_level": 6,
-		"damage_per_level": 3,
+		"health_per_level": 8,
+		"damage_per_level": 4,
 		"microskills": [&"runereader"],
 		"microskill_levels": [4],
 		"artifact_name": "Mage's Star Chart",
@@ -30,7 +30,7 @@ func fields() -> Dictionary:
 
 func abilities() -> Dictionary[StringName, Array]:
 	return {
-		&"star_lance": [AIM.NEAREST_ENEMY, ANYWHERE, 6.0, 0.6, &"cast", [_damage(L.TARGET, 1.25)]],
+		&"star_lance": [AIM.NEAREST_ENEMY, ANYWHERE, 6.0, 0.6, &"cast", [_damage(L.TARGET, 2.5)]],
 		&"comet_fall":
 		[
 			AIM.NEAREST_ENEMY,
@@ -70,8 +70,8 @@ func augments() -> Dictionary[StringName, Array]:
 		[
 			[&"piercing_light", &"", 0.0, [_damage(L.AROUND_TARGET, 1.0, 1.5)]],
 			[&"lingering_glare", &"", 0.0, [_by_damage(L.TARGET, S.BURNING, 4.0, 0.3)]],
-			[&"twin_lance", &"", 0.0, [_damage(L.TARGET, 1.5, 0.0, 0.5)]],
-			[&"third_star", &"twin_lance", 0.0, [_damage(L.TARGET, 2.0, 0.0, 1.0)]],
+			[&"twin_lance", &"", 0.0, [_damage(L.TARGET, 2.5, 0.0, 0.5)]],
+			[&"third_star", &"twin_lance", 0.0, [_damage(L.TARGET, 3.0, 0.0, 1.0)]],
 			[&"blinding", &"lingering_glare", 0.0, [_status_on(L.TARGET, S.WEAKENED, 4.0, 0.8)]],
 		],
 		&"comet_fall":

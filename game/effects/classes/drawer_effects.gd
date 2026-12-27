@@ -52,16 +52,19 @@ static func own_later(ability: AbilityDef, does: AbilityEffect.Does) -> AbilityE
 
 
 ## The effects an augmented ability holds may be copies (a widened radius): the same effect is
-## one with the same delay, repeats, does, status and landing.
+## one with the same delay, repeats, landing and does, and the same status as strong for as long
+## (two augments of one ability may put on one status).
 static func _same(a: AbilityEffect, b: AbilityEffect) -> bool:
 	if a == b:
 		return true
 	return (
 		a.delay == b.delay
 		and a.repeats == b.repeats
+		and a.lands == b.lands
 		and a.does == b.does
 		and a.status == b.status
-		and a.lands == b.lands
+		and a.seconds == b.seconds
+		and a.amount == b.amount
 	)
 
 

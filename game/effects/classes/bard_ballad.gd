@@ -7,10 +7,14 @@ extends BardLook
 ## reaches the target a halo stands on it for [constant DrawerEffects.HALO_LIFE] and the note passes
 ## through it: a deep arc opens out of its far side for [constant BEAT_LIFE].
 ##
+## Its haste raises a note over each ally and sends a chevron forward at its feet: one picture on
+## each, however many of the song's hastes reach it. With Marching Beat held it is three chevrons,
+## and with Held Note it plays [constant HELD_TIMES] times.
+##
 ## Third Verse and Encore keep the arcs leaving until their last landing, a halo at each; with
-## Third Verse held a note rides out among the arcs every [constant VERSE_APART]. Marching Beat,
-## Soothing Verse and Rousing Chorus raise a note over each ally they reach. Arcs stop leaving
-## when the target falls or the fight ends; an arc in the air, a halo and the notes play out.
+## Third Verse held a note rides out among the arcs every [constant VERSE_APART]. Rousing Chorus
+## raises pipes at each ally's shoulders. Arcs stop leaving when the target falls or the fight
+## ends; an arc in the air, a halo and the notes play out.
 
 
 ## What one Ballad shows as it goes.
@@ -28,6 +32,9 @@ class Song:
 	var verse: bool = false
 	var encore_from: float = INF
 	var shed: float = 0.0
+	## The picture of its haste on each ally ([method BardLook._chord]), and how often it plays.
+	var haste: StringName = ID
+	var haste_times: int = 1
 	## The halos standing: where and from what age, the first [member halos].
 	var halo_at := PackedVector2Array()
 	var halo_since := PackedFloat32Array()
@@ -54,7 +61,8 @@ const BEAT_DEEP: int = 4
 ## Third Verse's notes: seconds apart and pixels a second toward the target.
 const VERSE_APART: float = 0.26
 const VERSE_SPEED: float = 78.0
-## The augments whose landings keep the arcs leaving.
+## How often the haste's picture plays with Held Note held.
+const HELD_TIMES: int = 2
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -69,9 +77,14 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var encore: AbilityEffect = DrawerEffects.added_by(ability, &"encore")
 	if encore != null:
 		song.encore_from = encore.delay - FLIGHT
+	if DrawerEffects.added_by(ability, &"marching_beat") != null:
+		song.haste = &"marching_beat"
+	if DrawerEffects.added_by(ability, &"held_note") != null:
+		song.haste_times = HELD_TIMES
 	song.halo_at.resize(BardLook.MOST)
 	song.halo_since.resize(BardLook.MOST)
 	var life: float = song.last + FLIGHT + DrawerEffects.HALO_LIFE + 0.2
+	life = maxf(life, Pulse.LIFE * song.haste_times)
 	var act: ClassDrawer.Act = drawer.begin(&"song", event, life)
 	drawer.keep(act, song)
 
@@ -90,15 +103,15 @@ func landed(event: SimEvent, _effect: AbilityEffect, _augment: StringName) -> vo
 			return
 
 
-## Marching Beat, Soothing Verse and Rousing Chorus: a note over each ally reached.
+## The haste and Rousing Chorus: on each ally reached, with a note over it. Each of the song's
+## hastes comes with an event of its own, but their one picture is of all that its Bard holds.
 func status(event: SimEvent) -> void:
-	match event.status:
-		AbilityEffect.Status.HASTED:
-			Pulse.add(drawer, event, &"song", &"marching_beat", _chord)
-		AbilityEffect.Status.MENDING:
-			Pulse.add(drawer, event, &"song", &"soothing_verse", _chord)
-		AbilityEffect.Status.MIGHTY:
-			Pulse.add(drawer, event, &"song", &"rousing_chorus", _chord)
+	var act: ClassDrawer.Act = drawer.find(&"song", event.source_id)
+	var song: Song = drawer.shape_of(act) as Song if act != null else null
+	if song != null and event.status == AbilityEffect.Status.HASTED:
+		Pulse.add(drawer, event, &"song", song.haste, _chord, song.haste_times)
+	elif event.status == AbilityEffect.Status.MIGHTY:
+		Pulse.add(drawer, event, &"song", &"rousing_chorus", _chord)
 	if event.target_id < Expedition.FIRST_MONSTER_ID:
 		note_over(event.target_id, event.tick)
 

@@ -23,8 +23,8 @@ const AT_SOMEONE: Array[SimEvent.Kind] = [
 	SimEvent.Kind.HIT,
 	SimEvent.Kind.MISSED,
 ]
-## Every status each ability leaves, its own and then each augment's, and each pet's, as they were
-## while there was a taunt: only Ember Guard's own has gone.
+## Every status each ability leaves, its own and then each augment's, and each pet's: none of them
+## a taunt.
 const STATUSES: Dictionary[StringName, String] = {
 	&"cinder_cleave": "burning; searing_edge: burning",
 	&"skyfall": "stunned; heavy_landing: slowed; afterburn: burning",
@@ -43,14 +43,14 @@ const STATUSES: Dictionary[StringName, String] = {
 	&"mend": "lasting_mend: mending; ward: shielded; stand_firm: mighty",
 	&"consecrate": "blessed_floor: mending; sanctified: shielded",
 	&"sunburst": "blinding_rays: weakened; warm_light: mending; high_noon: stunned; rise: shielded",
-	&"ballad": "marching_beat: hasted; soothing_verse: mending; rousing_chorus: mighty",
-	&"crescendo": "deafen: stunned; standing_ovation: mighty",
+	&"ballad": "hasted; marching_beat: hasted; held_note: hasted; rousing_chorus: mighty",
+	&"crescendo": "mighty; deafen: stunned; standing_ovation: mighty",
 	&"earworm": "weakened; catchy: weakened; off_beat: slowed; dizzy: stunned",
-	&"bassline": "the_drop: stunned; groove: hasted; feel_the_beat: shielded",
+	&"bassline": "the_drop: stunned; groove: hasted; feel_the_beat: mighty",
 	&"gadget_lob": "shock_coil: stunned",
 	&"sentry": "tracer: marked; suppress: slowed",
 	&"scan_beam": "marked; weak_point: weakened; wide_scan: marked; readout: mighty",
-	&"arc_welder": "slag: bleeding; flash: stunned; patch_up: mending",
+	&"arc_welder": "slag: bleeding; flash: stunned; tune_up: hasted",
 	&"hex_swarm":
 	(
 		"bleeding; lingering_hex: bleeding; spreading_swarm: bleeding; wither: weakened; "

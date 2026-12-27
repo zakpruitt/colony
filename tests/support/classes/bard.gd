@@ -16,7 +16,6 @@ func fields() -> Dictionary:
 		"move_speed": 2.5,
 		"crit_chance": 0.05,
 		"armor": 1,
-		"heal_power": 10,
 		"microskills": [&"runereader"],
 		"microskill_levels": [4],
 		"knack": &"claypits",
@@ -32,7 +31,7 @@ func abilities() -> Dictionary[StringName, Array]:
 			6.0,
 			0.5,
 			&"cast",
-			[_damage(L.TARGET, 1.5, 0.0, 0.5, 2, 0.4)]
+			[_damage(L.TARGET, 1.0, 0.0, 0.5, 2, 0.4), _status_on(L.ALLIES, S.HASTED, 5.0, 0.85)]
 		],
 		&"crescendo":
 		[
@@ -43,8 +42,9 @@ func abilities() -> Dictionary[StringName, Array]:
 			&"shout",
 			[
 				_damage(L.TARGET, 0.8, 0.0, 0.3),
-				_damage(L.TARGET, 1.5, 0.0, 0.7),
-				_damage(L.TARGET, 3.5, 0.0, 1.1)
+				_damage(L.TARGET, 1.0, 0.0, 0.7),
+				_damage(L.TARGET, 2.0, 0.0, 1.1),
+				_status_on(L.ALLIES, S.MIGHTY, 5.0, 1.1, 0.0, 1.1)
 			]
 		],
 		&"earworm":
@@ -63,7 +63,7 @@ func abilities() -> Dictionary[StringName, Array]:
 			11.0,
 			0.6,
 			&"heavy_swing",
-			[_damage(L.AROUND_TARGET, 3.0, 1.5, 0.5)]
+			[_damage(L.AROUND_TARGET, 2.0, 1.5, 0.5)]
 		],
 	}
 
@@ -72,22 +72,22 @@ func augments() -> Dictionary[StringName, Array]:
 	return {
 		&"ballad":
 		[
-			[&"third_verse", &"", 0.0, [_damage(L.TARGET, 1.5, 0.0, 1.3)]],
-			[&"marching_beat", &"", 0.0, [_status_on(L.ALLIES, S.HASTED, 4.0, 0.85)]],
-			[&"soothing_verse", &"", 0.0, [_status_on(L.ALLIES, S.MENDING, 4.0, 0.2)]],
-			[&"encore", &"third_verse", 0.0, [_damage(L.TARGET, 1.0, 0.0, 1.8, 3, 0.3)]],
-			[&"rousing_chorus", &"marching_beat", 0.0, [_status_on(L.ALLIES, S.MIGHTY, 4.0, 1.15)]],
+			[&"third_verse", &"", 0.0, [_damage(L.TARGET, 1.0, 0.0, 1.3)]],
+			[&"marching_beat", &"", 0.0, [_status_on(L.ALLIES, S.HASTED, 5.0, 0.75)]],
+			[&"held_note", &"", 0.0, [_status_on(L.ALLIES, S.HASTED, 8.0, 0.85)]],
+			[&"encore", &"third_verse", 0.0, [_damage(L.TARGET, 0.7, 0.0, 1.8, 3, 0.3)]],
+			[&"rousing_chorus", &"marching_beat", 0.0, [_status_on(L.ALLIES, S.MIGHTY, 5.0, 1.15)]],
 		],
 		&"crescendo":
 		[
-			[&"fortissimo", &"", 0.0, [_damage(L.TARGET, 4.0, 0.0, 1.5)]],
+			[&"fortissimo", &"", 0.0, [_damage(L.TARGET, 2.5, 0.0, 1.5)]],
 			[&"resonance", &"", 0.0, [_damage(L.AROUND_TARGET, 1.5, 1.5, 1.1)]],
 			[&"deafen", &"", 0.0, [_status_on(L.TARGET, S.STUNNED, 1.0, 0.0, 0.0, 1.1)]],
 			[
 				&"standing_ovation",
 				&"fortissimo",
 				0.0,
-				[_status_on(L.ALLIES, S.MIGHTY, 4.0, 1.2, 0.0, 1.5)]
+				[_status_on(L.ALLIES, S.MIGHTY, 5.0, 1.2, 0.0, 1.5)]
 			],
 			[&"echo", &"resonance", 0.0, [_damage(L.AROUND_TARGET, 1.0, 2.0, 1.6)]],
 		],
@@ -103,13 +103,13 @@ func augments() -> Dictionary[StringName, Array]:
 		[
 			[&"the_drop", &"", 0.0, [_status_on(L.AROUND_TARGET, S.STUNNED, 1.0, 0.0, 1.5, 0.5)]],
 			[&"sub_bass", &"", 1.0, []],
-			[&"groove", &"", 0.0, [_status_on(L.ALLIES, S.HASTED, 4.0, 0.85, 0.0, 0.5)]],
+			[&"groove", &"", 0.0, [_status_on(L.ALLIES, S.HASTED, 5.0, 0.85, 0.0, 0.5)]],
 			[&"reverb", &"sub_bass", 0.0, [_damage(L.GROUND, 1.2, 2.0, 1.1)]],
 			[
 				&"feel_the_beat",
 				&"groove",
 				0.0,
-				[_status_on(L.ALLIES, S.SHIELDED, 4.0, 0.5, 0.0, 0.5)]
+				[_status_on(L.ALLIES, S.MIGHTY, 5.0, 1.15, 0.0, 0.5)]
 			],
 		],
 	}

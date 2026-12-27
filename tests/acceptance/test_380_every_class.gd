@@ -10,10 +10,12 @@ extends HeroWindowFixture
 ## The most lines a description takes on its card.
 const CARD_LINES: int = 2
 ## The fight a hero's spent nodes must win and the bare party loses: Old Crypt's guardian, made
-## weak ([WeakGuardians]), against a party of [constant PARTY_LEVEL], on this many battle seeds.
+## weak ([WeakGuardians]), against a party of [constant PARTY_LEVEL], on this many battle seeds. The
+## party is old enough that a Witch Doctor's nodes are worth more to it than the Cleric whose place
+## it takes: at level 13 they are not.
 const GUARDIAN: StringName = &"bone_lord"
-const GUARDIAN_LEVEL: int = 15
-const PARTY_LEVEL: int = 13
+const GUARDIAN_LEVEL: int = 21
+const PARTY_LEVEL: int = 22
 const BATTLES: int = 5
 const WINS: int = 3
 ## A fight in which nothing falls: how many times its health each monster has, and the ticks
@@ -199,9 +201,10 @@ func _wins(class_id: StringName) -> int:
 	return wins
 
 
+## Where the party is hard pressed: Mend waits for an ally below 70% of its health.
 func test_r3_a_full_tree_starves_no_ability() -> void:
 	for classes: Array[StringName] in class_parties():
-		var sim: Simulation = full_party(classes)
+		var sim: Simulation = full_party(classes, RecordedGames.HARD_STAGE)
 		var held: Dictionary[String, int] = {}
 		for hero: Hero in sim.party.heroes:
 			for id: StringName in hero.def().abilities:

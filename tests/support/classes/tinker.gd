@@ -91,7 +91,7 @@ func augments() -> Dictionary[StringName, Array]:
 			[&"weak_point", &"", 0.0, [_status_on(L.TARGET, S.WEAKENED, 4.0, 0.75)]],
 			[&"wide_scan", &"", 0.0, [_status_on(L.AROUND_TARGET, S.MARKED, 5.0, 1.25, 2.0)]],
 			[&"overload", &"lock_on", 0.0, [_damage(L.AROUND_TARGET, 1.2, 1.5, 1.9)]],
-			[&"readout", &"weak_point", 0.0, [_status_on(L.ALLIES, S.MIGHTY, 4.0, 1.2, 0.0, 0.9)]],
+			[&"readout", &"weak_point", 0.0, [_status_on(L.ALLIES, S.MIGHTY, 6.0, 1.25, 0.0, 0.9)]],
 		],
 		&"arc_welder":
 		[
@@ -99,6 +99,6 @@ func augments() -> Dictionary[StringName, Array]:
 			[&"slag", &"", 0.0, [_by_damage(L.TARGET, S.BLEEDING, 4.0, 0.4, 0.0, 1.0)]],
 			[&"flash", &"", 0.0, [_status_on(L.AROUND_TARGET, S.STUNNED, 1.0, 0.0, 1.0, 1.0)]],
 			[&"chain_arc", &"long_arc", 0.0, [_damage(L.NEAREST_ENEMY, 0.8, 0.0, 1.2, 2, 0.3)]],
-			[&"patch_up", &"slag", 0.0, [_by_damage(L.ALLIES, S.MENDING, 4.0, 0.3, 0.0, 1.0)]],
+			[&"tune_up", &"slag", 0.0, [_status_on(L.ALLIES, S.HASTED, 5.0, 0.85, 0.0, 1.0)]],
 		],
 	}

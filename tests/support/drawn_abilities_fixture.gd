@@ -358,7 +358,8 @@ func _fell(id: int) -> void:
 
 
 ## The hero holds its four abilities and [param augments] ([method _nodes]) from now on, as a
-## fight begins, and nothing shows.
+## fight begins, and nothing shows. For what is told by hand: the fighter in this fight goes on
+## with the abilities it began it with ([method _fight]).
 func _hold(augments: Array[StringName] = []) -> void:
 	_drawer().clear()
 	_sim.party.hero(_user).set_talents(_nodes(augments))

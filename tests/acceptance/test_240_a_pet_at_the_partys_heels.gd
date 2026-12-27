@@ -347,6 +347,8 @@ func _shots() -> int:
 ## it shows and counts.
 func _whole_fight(id: StringName) -> void:
 	_sim = _with_pet(winding_simulation(3), id)
+	# No song: whose the points a buff adds are is test_393's.
+	stand_in(_sim.party, &"mage", BARD_PLACE)
 	raise_party(_sim, 6)
 	_build_hud()
 	_hear_events()

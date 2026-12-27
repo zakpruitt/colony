@@ -10,6 +10,8 @@ class Group:
 	var part: StringName
 	var ids := PackedInt32Array()
 	var paint: Callable
+	## How often it plays through, one time after the other.
+	var times: int = 1
 
 
 class Host:
@@ -17,13 +19,20 @@ class Host:
 	var pulses: Array[Group] = []
 
 
+## Game seconds a flourish plays through in.
 const LIFE: float = 0.78
 
 
 ## Immediate statuses arrive one fighter at a time. A delayed effect comes
-## with the list of those it reached.
+## with the list of those it reached. A fighter has one flourish of a part a tick,
+## however many effects of that part reach it.
 static func add(
-	by: ClassDrawer, event: SimEvent, look: StringName, part: StringName, paint: Callable
+	by: ClassDrawer,
+	event: SimEvent,
+	look: StringName,
+	part: StringName,
+	paint: Callable,
+	times: int = 1
 ) -> void:
 	var act: ClassDrawer.Act = by.find(look, event.source_id)
 	var host: Host = by.shape_of(act) as Host if act != null else null
@@ -38,6 +47,7 @@ static func add(
 		group = Group.new()
 		group.part = part
 		group.paint = paint
+		group.times = times
 		group.since = act.age
 		group.tick = event.tick
 		host.pulses.append(group)
@@ -55,8 +65,8 @@ static func show(by: ClassDrawer, act: ClassDrawer.Act) -> void:
 		return
 	for group: Group in host.pulses:
 		var t: float = (act.age - group.since) / LIFE
-		if t >= 1.0:
+		if t >= group.times:
 			continue
 		for id: int in group.ids:
 			if by.standing(id):
-				group.paint.call(group.part, id, t)
+				group.paint.call(group.part, id, fmod(t, 1.0))

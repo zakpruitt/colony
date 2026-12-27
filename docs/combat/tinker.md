@@ -36,4 +36,4 @@ Each entry links the mechanics in `data/abilities` to what the drawer shows. Tim
 - [x] **Slag** (`slag`) drips molten blocks from the weld on the bleeding target.
 - [x] **Flash** (`flash`) adds a sharp, double-width white perimeter around the area stunned for a tenth of a second.
 - [x] **Chain Arc** (`chain_arc`) sends two branches to the nearest enemy. Each doubles back in a loop when both ends share a target.
-- [x] **Patch Up** (`patch_up`) draws repair crosses inside rising squares, with side plates closing on each ally as mending begins.
+- [x] **Tune Up** (`tune_up`) sets a small cog turning at each ally's hands at the weld, faster and faster until it flings two chevrons forward: they strike faster.

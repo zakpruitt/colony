@@ -576,22 +576,22 @@ func test_r9_welders_augments() -> void:
 	_play_frames(GAME_STEPS_PER_TICK)
 	var gone: Dictionary[Vector2i, Color] = await _snap()
 	assert_false(_sides_of(gone, burst.at[at], radius, 0), "gone in a tenth of a second")
-	_fight([&"slag", &"patch_up"])
+	_fight([&"slag", &"tune_up"])
 	var living: Array[int] = []
 	for hero: Combatant in _battle.heroes:
 		if hero.is_alive():
 			living.append(hero.id)
 	used = _cast(WELDER)
-	_play_into(_tick_of(_added_effect(WELDER, &"patch_up"), used.tick))
-	var mended: TinkerWelder.Mended = _shape_of(_sole(&"patch")) as TinkerWelder.Mended
+	_play_into(_tick_of(_added_effect(WELDER, &"tune_up"), used.tick))
+	var tuned: TinkerWelder.Tuned = _shape_of(_sole(&"tune")) as TinkerWelder.Tuned
 	var over: Array[int] = []
-	over.assign(Array(mended.over))
+	over.assign(Array(tuned.over))
 	over.sort()
 	living.sort()
-	assert_eq(over, living, "Patch Up: a square over each living ally mended")
-	var squares: Dictionary[Vector2i, Color] = await _snap()
+	assert_eq(over, living, "Tune Up: a cog at each living ally's hands")
+	var cogs: Dictionary[Vector2i, Color] = await _snap()
 	for id: int in living:
-		assert_gt(_lit(squares, _about(id, 6), [_tone().colour]), 6, "over %d" % id)
+		assert_gt(_lit(cogs, _about(id, 11), [_tone().colour]), 6, "at %d's" % id)
 
 
 # --- R10 -----------------------------------------------------------------------

@@ -8,11 +8,14 @@ extends BardLook
 ## a wave along the floor under the target and [constant BURST_NOTES] notes thrown up. A wave
 ## whose landing reached no one blinks out where it is and does not burst.
 ##
+## With the last of its own waves the party grows mighty: a pipe rises at each shoulder of every
+## ally it reaches and a note over it.
+##
 ## Fortissimo adds a fourth wave, 4 pixels deep, and the burst is at its landing. Resonance
 ## widens the burst's floor wave to its radius and throws sparks off each fighter beside the
 ## target it struck. Echo rolls a wider wave out along the floor at its landing from where the
-## target stood, across its radius. Standing Ovation raises a note over each ally it reaches.
-## Deafen closes two arcs on the target.
+## target stood, across its radius. Standing Ovation raises three pipes at each shoulder of the
+## party and a note over each. Deafen closes two arcs on the target.
 ##
 ## A wave already begun, a burst and the notes play out at the fight's end; one not yet begun
 ## does not begin.
@@ -87,7 +90,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var plain: AbilityDef = Content.ability(ID)
 	var delays: Array[float] = []
 	for i: int in plain.effects.size():
-		delays.append(ability.effects[i].delay)
+		if ability.effects[i].does == AbilityEffect.Does.DAMAGE:
+			delays.append(ability.effects[i].delay)
 	var fourth: AbilityEffect = DrawerEffects.added_by(ability, &"fortissimo")
 	if fourth != null:
 		delays.append(fourth.delay)
@@ -115,7 +119,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	if augment == &"deafen" or augment == &"resonance":
 		Pulse.add(drawer, event, &"waves", augment, _sound)
-	if augment == &"standing_ovation":
+	if effect.lands == AbilityEffect.Lands.ALLIES:
 		Pulse.add(drawer, event, &"waves", augment, _chord)
 		for i: int in drawer.reached_count():
 			note_over(drawer.reached(i), event.tick)

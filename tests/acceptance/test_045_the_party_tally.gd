@@ -20,8 +20,12 @@ const SESSION: Tally.Span = Tally.Span.SESSION
 var _save_path: String = save_path()
 
 
+## The Mage goes in the Bard's place: the sums made here count a blow for the hero who struck it,
+## and what a song adds to one is test_393's.
 func before_each() -> void:
-	_make_hud(Simulation.new(SEED), true, Vector2i.ZERO, true)
+	var sim := Simulation.new(SEED)
+	stand_in(sim.party, &"mage", BARD_PLACE)
+	_make_hud(sim, true, Vector2i.ZERO, true)
 	_hear_events()
 
 

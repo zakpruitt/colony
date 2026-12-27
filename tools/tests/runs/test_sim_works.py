@@ -15,16 +15,19 @@ from tests.runs.playing import AREAS, HOUR, PLAYER, mean, side_by_side, sim
 
 DATA = shell.ROOT / "data"
 WORKER = (*PLAYER, "--travel", "--recruit", "--rotate", "--gather", "--works", f"--series={HOUR}")
-# The colonies that live by their fights, asked for what they have with hours to spare: on fifteen
-# seeds the kiln stands by hour 12 and the apothecary by hour 10. The first bricks and tonics can
-# take until hour 18, so those are looked for over the three.
+# The colonies that live by their fights, asked for what they have with hours to spare: on twelve
+# seeds the kiln and the apothecary stand by hour 12. The first tonics can take until hour 18, so
+# those are looked for over the three. Bricks are asked of the rich colony: by the time the kiln
+# stands here the upgrades have had the clay, a haul brings 36 of the 40 a batch takes, and ten
+# of the twelve seeds fire none in these hours.
 SEEDS = (1, 2, 3)
 HOURS = 20
 KILN_BETWEEN = (7.0, 12.0)
 # When such a colony has made enough for the rest turns on what its fights leave it at each look:
 # the first draught is poured at hour 14 on one seed and not yet at 36 on another. One that wants
 # for nothing has every price at hand at every look, so its hours are the works' own: on any seed
-# the Beacon's footing stands at hour 6, and by hour 10 the tree is watered and a draught poured.
+# the kiln has fired and the Beacon's footing stands at hour 6, and by hour 10 the tree is watered
+# and a draught poured.
 RICH_HOURS = 12
 # The kinds of thing a request asks for.
 ASKED = {"kills", "champions", "caches", "quests", "guardian"}
@@ -138,13 +141,14 @@ class TheWorks(unittest.TestCase):
         self.assertLessEqual(mean(built), KILN_BETWEEN[1], built)
 
     def test_a_colony_that_lives_by_its_fights_sets_to_work(self) -> None:
-        fired = brewed = 0
+        brewed = 0
         for seed, run in self.runs.items():
             self.assertIsNotNone(run["apothecary_levels"][0], f"seed {seed}: the apothecary stands")
-            fired += run["batches"]
             brewed += run["tonics"] - self.found(run, "tonic")
-        self.assertGreater(fired, 0, "between them they have fired bricks")
-        self.assertGreater(brewed, 0, "and brewed tonics")
+        self.assertGreater(brewed, 0, "between them they have brewed tonics")
+
+    def test_a_kiln_with_clay_to_spare_fires_bricks(self) -> None:
+        self.assertGreater(self.rich["batches"], 0)
 
     def test_what_is_built_is_built_in_order(self) -> None:
         for name, run in self.every_run().items():

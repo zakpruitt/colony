@@ -1809,7 +1809,9 @@ less what was spent. `Hero.combatant()` hands the fighter its loadout. Of its re
 target, a fighter uses the one ready the longest; a tie goes to the one it used least recently
 (`Hero.used`, the hero's order of use, which every combatant of the hero shares and the battle moves an
 action to the end of; saved as `used`), then to that order (`BattleAbilities.choose`). After an action its
-next swing is a plain strike (`Combatant.swung_since_action`). `Hero.combatant()` also multiplies its
+next swing is a plain strike (`Combatant.swung_since_action`). Each level adds the class's
+`health_per_level`, `damage_per_level` and `heal_per_level` (0 for one that heals nobody;
+`Combatant.from_hero`). `Hero.combatant()` also multiplies its
 damage and healing, maximum health and attack speed by `1 + points * TrainingDef.per_rank` (3%) of
 Power, Toughness and Quickness, after the camp upgrades. Attack speed shortens the wind-up and the wait
 after it alike (`Combatant.quicken`); a wait need not be whole ticks, and what rounding one leaves is put on
@@ -1906,8 +1908,12 @@ moment of four abilities.
 
 **The Bard moves over (spec 138).** `data/heroes/bard.tres` lists `ballad`, `crescendo`, `earworm`
 and `bassline`; its talent tree and its fifteen songs are gone (Crescendo's id is kept for a new
-ability). All four strike enemies; its party buffs (haste, might, mending, shields) are augments, shown
-by the status marks every hero already carries. `BardDrawer` draws all four. The showcase's `bard_actions` is a moment of four abilities.
+ability). All four strike enemies, and the Bard heals, mends and shields nobody: what it does for its
+party is haste (Ballad's own, Marching Beat, Held Note, Groove) and might (Crescendo's own, Rousing
+Chorus, Standing Ovation, Feel the Beat). Two of one status on a hero are one, as strong as the stronger
+and as long as the longer, so an augment adds to a song by being stronger or longer than it. The status
+marks every hero already carries show them, and a picture of its own on each ally for each song
+(`BardLook._chord`). `BardDrawer` draws all four. The showcase's `bard_actions` is a moment of four abilities.
 A test that tells of a later landing builds its event with `ColonyTest._effect_landed`.
 
 **The Witch Doctor moves over (spec 137).** `data/heroes/witch_doctor.tres` lists `hex_swarm`,
@@ -2805,7 +2811,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   The layer also holds one `Gather` a caster, the
   light on the floor through a wind-up: begun, thrown and lost by `ClassDrawers` as it hears the ability
   start, be used, or its caster fall or be stunned. Catch-up clears the layer. `RecipientPulse` lets a spell draw
-  short status accents on several recipients in one act. The [combat checklists](combat/README.md)
+  short status accents on several recipients in one act, played again for a status that is held longer. The [combat checklists](combat/README.md)
   describe the shapes and timings.
   The helpers the drawers share have one home each (spec 175): `ClassDrawer` keeps the table from an
   effect to the augment that adds it (`_augment_of`) and the shapes a look worked out for each act,

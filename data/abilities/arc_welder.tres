@@ -90,17 +90,16 @@ adds = Array[ExtResource("2")]([SubResource("effect_6")])
 script = ExtResource("2")
 lands = 3
 does = 4
-scale = 0
-status = 4
-seconds = 4.0
-amount = 0.3
+status = 5
+seconds = 5.0
+amount = 0.85
 delay = 1.0
 
 [sub_resource type="Resource" id="augment_5"]
 script = ExtResource("3")
-id = &"patch_up"
-display_name = "Patch Up"
-description = "The welder patches up every ally a little at a time."
+id = &"tune_up"
+display_name = "Tune Up"
+description = "The welder tunes every ally's gear, and they strike faster."
 needs = &"slag"
 adds = Array[ExtResource("2")]([SubResource("effect_7")])
 

@@ -18,6 +18,7 @@ crit_chance = 0.05
 heal_power = 16
 health_per_level = 9
 damage_per_level = 1
+heal_per_level = 1
 microskills = Array[StringName]([&"mender"])
 microskill_levels = Array[int]([4])
 artifact_name = "Witch Doctor's Mask"

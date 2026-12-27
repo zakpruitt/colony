@@ -12,8 +12,9 @@ extends BardLook
 ##
 ## Sub Bass widens the column, the ring and the wave with the radius. Reverb raises bars again
 ## across its radius round where the boom was at its landing, and lets them fall. Groove and Feel
-## the Beat raise a note over each ally they reach; Feel the Beat's shield shows through the shared
-## shield look and The Drop drives bars down over each stunned enemy.
+## the Beat raise a note over each ally they reach: Groove bounces chevrons at its feet, Feel the
+## Beat has two bars jump at each of its shoulders. The Drop drives bars down over each stunned
+## enemy.
 ##
 ## Racing bars end with the fight; falling bars, the column, a ring, a wave and the notes play out.
 
@@ -109,12 +110,14 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	if augment == &"the_drop":
 		Pulse.add(drawer, event, &"bars", augment, _sound)
+	var act: ClassDrawer.Act = drawer.find(&"bars", event.source_id)
 	if augment == &"groove" or augment == &"feel_the_beat":
 		Pulse.add(drawer, event, &"bars", augment, _chord)
+		if act != null:
+			act.life = maxf(act.life, act.age + Pulse.LIFE)
 		for i: int in drawer.reached_count():
 			note_over(drawer.reached(i), event.tick)
 		return
-	var act: ClassDrawer.Act = drawer.find(&"bars", event.source_id)
 	var bars: Bars = drawer.shape_of(act) as Bars if act != null else null
 	if bars == null:
 		return

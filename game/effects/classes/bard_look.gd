@@ -14,6 +14,10 @@ const EIGHTHS: Vector3 = Vector3(24, 12, 12)
 const NOTE_LIFE: float = 0.9
 ## Fighters a look keeps a piece for, at most; and halos a use keeps.
 const MOST: int = 16
+## The pipes at each shoulder of an ally made mighty: more the stronger it is.
+const PIPES: Dictionary[StringName, int] = {
+	&"crescendo": 1, &"rousing_chorus": 2, &"standing_ovation": 3
+}
 
 var drawer: BardDrawer
 ## The allies a note has risen over in a tick.
@@ -142,50 +146,48 @@ func _upbeat(act: ClassDrawer.Act) -> void:
 				drawer.px(p + Vector2.UP * h, bright)
 
 
-## Speed, strength and healing occupy the feet, shoulders and chest.
+## Speed shows at the feet and strength at the shoulders, so a full chord leaves the face clear.
 func _chord(part: StringName, id: int, t: float) -> void:
 	var feet: Vector2 = drawer.world().character(id).position
 	var mid: Vector2 = drawer.middle_of(id)
 	# Stagger a full chord so the front of the party stays legible.
 	if part == &"rousing_chorus":
 		t = (t - 0.18) / 0.82
-	elif part == &"soothing_verse":
-		t = (t - 0.1) / 0.82
-	elif part == &"marching_beat":
+	elif part == &"ballad" or part == &"marching_beat":
 		t /= 0.74
 	if t < 0.0 or t > 1.0:
 		return
 	var beat: float = sin(PI * t)
 	var light: Color = tone().colour if t < 0.68 else tone().dim
 	match part:
-		&"marching_beat", &"groove":
+		&"ballad", &"marching_beat", &"groove":
 			var way: float = drawer.world().character(id).seat.facing
-			for k: int in 3:
+			for k: int in 1 if part == &"ballad" else 3:
 				var row: float = sin(t * TAU + k) * 2.0 if part == &"groove" else 0.0
 				var tip := feet + Vector2(way * (t * 15.0 - 2.0 - k * 5.0), -5.0 + row)
 				for s: int in [-1, 1]:
 					drawer.px_line(tip, tip + Vector2(-3.0 * way, s * 3.0) * beat, light)
-		&"soothing_verse":
-			for s: int in [-1, 1]:
-				var note := mid + Vector2(s * 8.0 * beat, 10.0 - 18.0 * t)
-				var arm := Vector2.UP * 3.0 * beat
-				drawer.px_line(note - arm, note + arm, light)
-				drawer.px_line(note - arm.orthogonal(), note + arm.orthogonal(), tone().dim)
-				drawer.px(note, tone().hot)
-		&"rousing_chorus", &"standing_ovation":
+		&"crescendo", &"rousing_chorus", &"standing_ovation":
+			# A pipe alone is drawn bright, or it is lost beside its ally.
+			var alone: bool = PIPES[part] == 1
 			for s: int in [-1, 1]:
 				var peak := mid + Vector2(s * (8.0 + 3.0 * beat), 5.0 - t * 16.0)
-				for k: int in 3 if part == &"standing_ovation" else 2:
+				for k: int in PIPES[part]:
 					var base := peak + Vector2(s * k * 2, 2 * k)
-					drawer.px_line(base, base + Vector2(0, 8.0 * beat), tone().dim)
-					drawer.px(base, light)
+					drawer.px_line(
+						base, base + Vector2(0, 8.0 * beat), light if alone else tone().dim
+					)
+					drawer.px(base, tone().hot if alone else light)
 		&"feel_the_beat":
 			for s: int in [-1, 1]:
-				var p := mid + Vector2(s * (15.0 - 6.0 * beat), 0)
-				drawer.px_line(p + Vector2.UP * 8.0 * beat, p + Vector2.DOWN * 5.0 * beat, light)
-				drawer.px_line(
-					p + Vector2.DOWN * 5.0 * beat, p + Vector2(-s * 6, 10) * beat, tone().colour
-				)
+				for k: int in 2:
+					var foot := mid + Vector2(s * (9 + 3 * k), 6)
+					var high: float = (12.0 - 4.0 * k) * absf(sin(PI * (t * 2.0 - k * 0.15)))
+					for step: int in range(0, roundi(high), 2):
+						drawer.px(foot + Vector2.UP * step, tone().dim)
+						drawer.px(foot + Vector2(s, -step), tone().dim)
+					drawer.px(foot + Vector2.UP * high, light)
+					drawer.px(foot + Vector2(s, -high), light)
 
 
 func _sound(part: StringName, id: int, t: float) -> void:

@@ -80,7 +80,7 @@ or it happens while the game is closed, so a fight seen and a fight unseen end t
   back as health (no ability has one today).</li>
   <li><strong>Armor</strong> is taken off after everything else is multiplied, point for point, so it
   matters most against many small hits: a crystal beetle's 14 armor turns a Rogue's 8-damage strike into
-  the minimum of 1, while a Mage's 30-damage blast loses less than half.</li>
+  the minimum of 1, while a Mage's 34-damage blast loses less than half.</li>
   <li><strong>Marked</strong> multiplies whatever is left (Scan Beam makes it 1.25).</li>
   <li><strong>Dodging.</strong> A target that is <em>nimble</em> has that chance to make an ordinary strike
   miss; a miss sets off nothing. An <em>untouchable</em> one cannot be hit at all.</li>
@@ -93,9 +93,9 @@ action's multiplier (some actions grow when the target is low on health), times 
 armor unless the action goes through armor, times marked. A few measure their damage from the fighter's
 healing power instead (the Cleric's Judgment, Consecrate and Sunburst).</p>
 <h3>Worked example</h3>
-<p>A level 5 Mage (18 + 4 x 3 = 30 damage) strikes a goblin on Mossy Hollow 4 (1 armor). With an average
-roll the strike is 30, less 1 armor: 29. On a crit it is 59. A Star Lance (1.25 times damage, no roll, no
-crit) deals 37.5 - 1 = 36.5, rounded to 37; with Lingering Glare the goblin then burns at 0.3 times damage, 9 a second for 4
+<p>A level 5 Mage (18 + 4 x 4 = 34 damage) strikes a goblin on Mossy Hollow 4 (1 armor). With an average
+roll the strike is 34, less 1 armor: 33. On a crit it is 67. A Star Lance (2.5 times damage, no roll, no
+crit) deals 85 - 1 = 84; with Lingering Glare the goblin then burns at 0.3 times damage, 10 a second for 4
 seconds, through armor.</p>
 <h2 id="actions">Actions, passives and healing</h2>
 <p>A hero fights with its class's first ability from level 1, and with each of the other three once it
@@ -152,9 +152,10 @@ the same 0.85 to 1.15 roll, and while anyone is that hurt it uses no action aime
 hurt it strikes like anyone else. It is the only class whose swing mends: the Witch Doctor, a Healer too, always
 strikes the enemy, and heals by its abilities. Healing never takes a hero past full; only health actually
 restored is counted on the tally.</p>
-<p>Healing power is a class's own number (22 for a Cleric, 16 for a Witch Doctor, 10 for a Bard) and does
-<em>not</em> grow with level: only Sharp Blades and the Power paragon stat raise it. Health totals do grow, so
-actions that work from healing power give back a smaller and smaller share of a hero's health as levels climb.</p>
+<p>Healing power is a class's own number, and only two classes have any: 22 for a Cleric and 16 for a Witch
+Doctor at level 1, and 1 more with each level. Sharp Blades and the Power paragon stat multiply it, as they do
+damage. Health grows faster than that, so a heal gives back a smaller share of a hero's health as levels climb:
+one heal of a Cleric's is about 15% of a Knight's health at level 1 and 8% at level 24.</p>
 <p>Out of a fight the party heals by <a href="loop.html#rest">resting</a>.</p>
 <h3>Reviving</h3>
 <p>An ability could stand a fallen hero back up in the fight with a share of its health, but no class's
@@ -173,13 +174,13 @@ its damage make one hit of 0.7 a second.</p>
 <div class="table-wrap"><table>
   <tr><th>Icon</th><th>Status</th><th></th><th>What it does</th><th>Abilities that put it on</th></tr>
   <tr><td><span class="spr" role="img" aria-label="Stunned" title="Stunned" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-0px 0;background-size:273px 21px"></span></td><td><strong>Stunned</strong></td><td>Hurts</td><td>Does nothing at all, and loses the strike or action it was winding up.</td><td>12: Deafen, Dizzy, Drawn In, Flash, Hamstring ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Shielded" title="Shielded" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-21px 0;background-size:273px 21px"></span></td><td><strong>Shielded</strong></td><td>Helps</td><td>Absorbs damage before health does, point for point, until it is used up or its time ends.</td><td>7: Ember Guard, Feel the Beat, Rise, Sanctified, Shared Wall ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Shielded" title="Shielded" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-21px 0;background-size:273px 21px"></span></td><td><strong>Shielded</strong></td><td>Helps</td><td>Absorbs damage before health does, point for point, until it is used up or its time ends.</td><td>6: Ember Guard, Rise, Sanctified, Shared Wall, Star Ward ...</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Burning" title="Burning" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-42px 0;background-size:273px 21px"></span></td><td><strong>Burning</strong></td><td>Hurts</td><td>Takes damage each second, through armor.</td><td>6: Afterburn, Cinder Cleave, Kindle, Lingering Glare, Ring of Fire ...</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Bleeding" title="Bleeding" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-63px 0;background-size:273px 21px"></span></td><td><strong>Bleeding</strong></td><td>Hurts</td><td>Takes damage each second, through armor.</td><td>11: Barbed Tips, Crossed Fangs, Deep Cuts, Hex Swarm, Lingering Hex ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Mending" title="Mending" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-84px 0;background-size:273px 21px"></span></td><td><strong>Mending</strong></td><td>Helps</td><td>Heals each second.</td><td>9: Banked Coals, Blessed Floor, Bloodheat, Halo, Lasting Mend ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Hasted" title="Hasted" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-105px 0;background-size:273px 21px"></span></td><td><strong>Hasted</strong></td><td>Helps</td><td>The wait after each strike is multiplied by the amount (0.85 means a wait 15% shorter). The wind-up stays the same.</td><td>2: Groove, Marching Beat</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Mending" title="Mending" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-84px 0;background-size:273px 21px"></span></td><td><strong>Mending</strong></td><td>Helps</td><td>Heals each second.</td><td>7: Banked Coals, Blessed Floor, Bloodheat, Halo, Lasting Mend ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Hasted" title="Hasted" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-105px 0;background-size:273px 21px"></span></td><td><strong>Hasted</strong></td><td>Helps</td><td>The wait after each strike is multiplied by the amount (0.85 means a wait 15% shorter). The wind-up stays the same.</td><td>5: Ballad, Groove, Held Note, Marching Beat, Tune Up</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Slowed" title="Slowed" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-126px 0;background-size:273px 21px"></span></td><td><strong>Slowed</strong></td><td>Hurts</td><td>The wait after each strike is multiplied by the amount (1.4 means a wait 40% longer). The wind-up stays the same, so a slowed monster stands longer between blows and the blow itself comes as quickly.</td><td>9: Eventide Rift, Heavy Landing, Hollow, Off Beat, Pinning ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Mighty" title="Mighty" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-147px 0;background-size:273px 21px"></span></td><td><strong>Mighty</strong></td><td>Helps</td><td>The damage of its strikes and actions is multiplied by the amount; burning, bleeding and chilled it leaves are not.</td><td>6: Afterglow, Readout, Rousing Chorus, Skull's Favour, Stand Firm ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Mighty" title="Mighty" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-147px 0;background-size:273px 21px"></span></td><td><strong>Mighty</strong></td><td>Helps</td><td>The damage of its strikes and actions is multiplied by the amount; burning, bleeding and chilled it leaves are not.</td><td>8: Afterglow, Crescendo, Feel the Beat, Readout, Rousing Chorus ...</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Weakened" title="Weakened" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-168px 0;background-size:273px 21px"></span></td><td><strong>Weakened</strong></td><td>Hurts</td><td>The damage of its strikes and actions is multiplied by the amount (below 1); burning, bleeding and chilled it leaves are not.</td><td>12: Blinding, Blinding Rays, Catchy, Drain Strength, Dread ...</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Marked" title="Marked" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-189px 0;background-size:273px 21px"></span></td><td><strong>Marked</strong></td><td>Hurts</td><td>The damage it takes, from strikes, actions and statuses alike, is multiplied by the amount.</td><td>7: Guiding Star, Opening, Scan Beam, Sentence, Tracer ...</td></tr>
   <tr><td><span class="spr" role="img" aria-label="Nimble" title="Nimble" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-210px 0;background-size:273px 21px"></span></td><td><strong>Nimble</strong></td><td>Helps</td><td>The amount is the chance an ordinary strike at it misses.</td><td>1: Slip Away</td></tr>
@@ -342,8 +343,8 @@ its damage make one hit of 0.7 a second.</p>
   each hero it helps. <em>Arc Welder</em>: a jagged arc flickers between the tip of the Tinker's wrench
   and the target, sparks showering off at each landing; at the weld it goes white and thick for an
   instant and the target bursts. Long Arc sparks four more times, Chain Arc jumps a second arc to another
-  monster, Flash holds a white square across its reach for a tenth of a second, and Patch Up raises a
-  small square over each hero it mends. A landing that reaches no one draws nothing, and what waits on
+  monster, Flash holds a white square across its reach for a tenth of a second, and Tune Up sets a small
+  cog turning at each hero's hands, faster and faster until it flings two chevrons forward. A landing that reaches no one draws nothing, and what waits on
   the fight (the turret, the scan, the arc, the wire) goes when it ends.</li>
   <li><strong>The Cleric's four.</strong> Drawn in the Cleric's gilt: gold rings passing down over a hero,
   columns of light and straight rays. <em>Judgment</em>: through the wind-up a double ring lies on the floor
@@ -366,12 +367,13 @@ its damage make one hit of 0.7 a second.</p>
   <li><strong>The Bard's four.</strong> Drawn in the Bard's pink: arcs of sound, a staff of lines, notes
   and bars rising along the floor. <em>Ballad</em>: small arcs of sound leave the Bard's instrument one
   after another and fly to the target, and a halo opens over it each time the song lands, an arc
-  passing out of its far side. Third Verse and
-  Encore keep the arcs coming longer, and Marching Beat, Soothing Verse and Rousing Chorus raise a note
-  over each hero they help. <em>Crescendo</em>: three arcs, each deeper and faster than the last, run to
-  the target, each arriving just as it lands; the loudest bursts on the floor in a wave and four notes.
+  passing out of its far side. As it starts a note rises over every hero and a chevron runs forward at its
+  feet: the party strikes faster. Marching Beat makes it three chevrons and Held Note plays them twice; Third
+  Verse and Encore keep the arcs coming longer, and Rousing Chorus raises two organ pipes at each shoulder. <em>Crescendo</em>: three arcs, each deeper and faster than the last, run to
+  the target, each arriving just as it lands; the loudest bursts on the floor in a wave and four notes. With
+  the third a bright pipe rises at each shoulder of every hero: the party hits harder.
   Fortissimo adds a fourth, loudest wave, Resonance widens the burst and sparks the monsters beside,
-  Echo rolls a wider wave along the floor, and Standing Ovation raises a note over each hero.
+  Echo rolls a wider wave along the floor, and Standing Ovation raises three pipes at each shoulder.
   <em>Earworm</em>: a staff of three wavy lines grows from the instrument to the furthest monster, notes
   riding along it and circling the monster's head; each time it lands a note pops off and a ring pulses on
   the floor. At the end it pulls back, a halo stands at the monster's feet and six notes fly. Stuck in the
@@ -379,7 +381,8 @@ its damage make one hit of 0.7 a second.</p>
   one off each it strikes. <em>Bassline</em>: a row of bars like a music player's races along the floor
   from the Bard to the target, tallest at its front; when it lands a column of bars booms up at the target,
   a ring and a wave run along the floor and three notes fly, and the bars fall away. Sub Bass widens all three, Reverb raises the bars again, and
-  Groove and Feel the Beat raise a note over each hero.</li>
+  Groove bounces chevrons at each hero's feet and Feel the Beat has two stacks of bars jump at its
+  shoulders.</li>
   <li><strong>The Witch Doctor's four.</strong> Drawn in the Witch Doctor's violet, from the skull at the
   head of its staff: spirits, a little doll and its pins, a coil of smoke and a great skull.
   <em>Hex Swarm</em>: while it winds up six spirits with glowing heads and short tails leave the staff
@@ -433,6 +436,7 @@ its damage make one hit of 0.7 a second.</p>
     <li>163 The Witch Doctor's abilities, drawn</li>
     <li>180 The old palette leaves the game</li>
     <li>362 A push lands last</li>
+    <li>394 Healers heal, supports help, the Mage keeps up</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="loop.html">&larr; The loop</a><a href="heroes.html">Heroes &rarr;</a></nav>
