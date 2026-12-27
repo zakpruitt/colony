@@ -168,3 +168,36 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   play otherwise.
 - **Monsters go for the party's tank**, so a test in which a monster has to strike somebody else puts no
   `Role.TANK` in the party, or one that has fallen. A hero made to stand by and be healed or shielded is no tank.
+
+## Measuring the parties
+
+`python tools/dev.py parties` fights every party of one hero for each role against each area's guardian. Run it before
+and after a change to what a class, an ability, a guardian or the Camp's damage and health do, and for a new class, which
+needs no change to the tool. With four processes, four parties against every guardian take 20 seconds, 40 with
+`--without`, and `--heroes` takes 10; twice the parties take twice as long. While you fit a number,
+`--guardian=claypits` is enough.
+
+- **`level`** is the lowest at which the party wins two of three fights, all four at that level, their points spent,
+  under the Camp the measured player has when that guardian first falls. The level under it was fought too, and lost.
+  `won` is how many of the fights at `level` it won, and of those `fight` is the mean length (the game ends one at 90
+  seconds), `left` the share of its health the party had left and `fallen` who lay fallen, and in how many.
+- **A level is good to one.** The three fights are in three rooms on three sets of dice, the same for every party. On
+  twelve seeds two parties in three kept their level and the rest moved up by one. Before you act on a single level:
+  `--seeds=12`.
+- **`no <role>`** (`--without`) is how many more levels the other three need with that hero left out: what the role is
+  worth. `never`, here or under `level`: the cap is not enough.
+- **`--heroes --level=N`** puts each class among the first heroes of the other roles, for 60 seconds against foes who
+  do not fall, and prints a second of it: what it `deals`, `heals` and `takes`, what the `shields` it made absorbed
+  (whoever wore them), and what it `adds`: how much more the other three deal than they do without it.
+- **Read what a buff is worth against the guardian.** Against three monsters a fourth body alone moves `adds`, by how
+  far apart the monsters come to stand and so how many an area skill lands on. In the Ember Deep at level 45 a hero who
+  does nothing takes 460 a second from the others in the Cleric's place and gives them 540 in the Knight's; against the
+  guardian it is 50 at most, in every place and area. Compare heroes of one role in that table, and no more.
+- **`adds` is a difference of two fights, so it is the least steady number.** At level 45, where a party deals some
+  4,500 a second, three seeds put it some 30 at most from what forty say against the guardian, and 160 against the
+  monsters.
+- **Read `fallen without it` before `adds`.** The fallen deal nothing, so a healer who keeps the tank standing is given
+  all that the tank goes on to deal.
+- **A foe who does not fall is never low on health**: the Rogue's Shadowstep has no bonus in those tables.
+- **The Camp's ranks are a table**, `PartyStand.CAMP` (`tools/godot/party_stand.gd`), whose comment says how to take them
+  again. Do so when a spec moves what that player buys by a guardian; a new area needs a row.

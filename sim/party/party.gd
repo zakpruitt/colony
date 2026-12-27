@@ -34,6 +34,23 @@ func _init() -> void:
 		heroes.append(hero_made)
 
 
+## Every party of one hero for each role that [param classes] can make: class ids in the roles'
+## order, front first. None while a role has no class.
+static func of_each_role(classes: Array[StringName]) -> Array[Array]:
+	var nobody: Array[StringName] = []
+	var parties: Array[Array] = [nobody]
+	for role: int in HeroClassDef.Role.values():
+		var fuller: Array[Array] = []
+		for begun: Array[StringName] in parties:
+			for id: StringName in classes:
+				if Content.hero_class(id).role == role:
+					var joined: Array[StringName] = begun.duplicate()
+					joined.append(id)
+					fuller.append(joined)
+		parties = fuller
+	return parties
+
+
 ## The hero with this id, going down or benched, or null.
 func hero(id: int) -> Hero:
 	for h: Hero in heroes:

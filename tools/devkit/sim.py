@@ -191,10 +191,11 @@ def table(summary: dict) -> str:
     return "\n".join(lines)
 
 
-def rows_table(rows: list[dict]) -> list[str]:
-    """[rows] in the COLUMNS they hold, under a header, each cell to the right of its column."""
+def rows_table(rows: list[dict], shown: tuple[Column, ...] = COLUMNS) -> list[str]:
+    """[rows] in those of the columns [shown] that they hold, under a header, each cell to the right
+    of its column."""
     held = rows[0] if rows else {}
-    columns = [column for column in COLUMNS if column.only_with is None or column.only_with in held]
+    columns = [column for column in shown if column.only_with is None or column.only_with in held]
     cells = [[column.header for column in columns]]
     cells += [[column.cell(row) for column in columns] for row in rows]
     widths = [max(len(line[i]) for line in cells) for i in range(len(columns))]
