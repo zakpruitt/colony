@@ -2746,3 +2746,39 @@ does seed 1 played for 300 hours with `--rotate --gather --works`, as the player
 an older area's stages 1 to 5. What moves is the hours of a party that goes on past the first guardian of an older area:
 one that never leaves Mossy Hollow holds every talent after 317 to 355 game minutes in place of 547 to 577
 (`tools/tests/runs/test_sim_home.py`), still later than one that goes on to the next areas (230 to 274).
+
+## After spec 389: one hero for each role
+
+A new game starts with the Knight, the Rogue, the Bard and the Cleric, and the Mage is found, as the Tinker and the
+Witch Doctor are. What a hero does in a fight did not change, only who is there. At level 10 the Mage deals 72 a second
+to the Slime King; the Bard in its place deals 45 and adds 18 to what the other three deal
+(`python tools/dev.py parties --heroes --level=10`). A guardian is a race against 90 seconds, so that little puts him
+off for long: with the 19,000 health he had, the new four beat him at 0.479 hours (seeds 1 to 12), outside his window
+(0.25 to 0.45). He has 16,500 now.
+
+The hours of the runs `tools/tests/runs/test_sim_hours.py` holds:
+
+| Milestone | Before | After | Moved | May move |
+|---|---|---|---|---|
+| | **seeds 1 to 12** | | | |
+| The Slime King, the Claypits open | 0.353 h | 0.367 h | +4.0% | 8% |
+| Lowest of the four at level 10 | 0.376 h | 0.390 h | +3.7% | 8% |
+| Field Medicine maxed | 1.070 h | 1.132 h | +5.8% | 8% |
+| Quick March maxed | 1.200 h | 1.262 h | +5.2% | 8% |
+| The Clay Colossus, Old Crypt opens | 2.118 h | 2.217 h | +4.7% | 8% |
+| At level 24, and the talent tree full | 2.707 h | 2.784 h | +2.8% | 8% |
+| | **seeds 1 to 3** | | | |
+| The Bone Lord, Ember Deep opens | 5.693 h | 5.827 h | +2.4% | 15% |
+| The Deep Maw | 12.360 h | 12.840 h | +3.9% | 15% |
+
+The mean quest pays what it did, 0.295 of a fight's gold and 0.174 of its XP, and the party wipes 8.2 times a real hour,
+as before.
+
+**What else the King's health moves.** He stands on every fifth stage of Mossy Hollow, so a party that never leaves it
+is quicker: it holds every talent after 294 to 323 game minutes (seeds 1 to 6), where the four before took 317 to 355.
+With his 19,000 the new four would take 323 to 353, so all of it is his. `tools/tests/runs/test_sim_home.py` holds the
+new time.
+
+**An evening's play** ("After spec 396") still ends within three levels of Ember Deep's in every area: eight real hours
+from the hour the Deep Maw falls take the Claypits furthest ahead, by 0.9, 2.8 and 2.3 levels on seeds 1 to 3. In Mossy
+Hollow the party gets to stage 39, where it got to 34.
