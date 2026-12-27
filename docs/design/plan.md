@@ -38,10 +38,28 @@ Design pillars:
 ## Party and classes
 
 - Heroes are recruited with a set class, then specialised through talents.
-- v1 classes: a small classic set, for example Tank, Healer, Melee DPS and Ranged/Caster DPS.
-- Party balance matters: a party with no healer should struggle at depth.
 - Item drops are randomised from the start, with standardised base types and random rolls.
-- Later: rare recruitable classes (for example a Witch Doctor) found by chance. These are flavourful and different, **never** best-in-slot or required.
+
+### Four roles, one hero each (decided 2026-12-27, being built)
+
+A party is one tank, one damage hero, one support and one healer, always: a wrong party cannot be made. Who fills a
+role is free and mostly taste: every party of four roles should beat a guardian within about five levels of every
+other. A role may have any number of heroes to pick from, and the roles need not have as many as each other; a new
+hero is a file under `data/heroes/` that names its role.
+
+| Role | What it is for | Heroes |
+|---|---|---|
+| Tank | Monsters go for it while it stands; only it can take a guardian's ordinary hits | Knight |
+| Damage | Kills | Rogue, Mage |
+| Support | Buffs the party or marks its enemies, worth about a second damage hero | Bard, Tinker |
+| Healer | Mends, or shields before the blow lands; answers a guardian's big move | Cleric, Witch Doctor |
+
+- The first hero of each role starts a new game. The others are found, all of them equally easy to find.
+- Ordinary rooms stay safe for any full party, and a defeat costs a few seconds and a step back, so the game can be
+  left running.
+- The Ranger left: it was the closest to the Mage, and both fought from the back.
+- Drawn and waiting, not being built: the Shellback and other tanks, the Reaper and the Enforcer (damage), the
+  Clockmaker and the Lamplighter (support), the Druid and the Shepherd (healers).
 
 ## The labyrinth
 
@@ -82,8 +100,8 @@ Built in the economy pass (specs 221 to 237 and 244), and measured by one comman
 - **Two shelves of upgrades.** The Camp's five are bought with gold and, from their later ranks, a
   resource; the Colony's seven open as guardians fall and cost gold and every resource, a missing
   resource paid in others through a swap. The Camp is maxed near 40 hours and the Colony near 265.
-- **A bench.** Four later classes are recruited for gold and a resource and level on the bench; the
-  four going down are swapped out once at the cap.
+- **A bench.** The other heroes of each role are recruited for gold and a resource and levels on the
+  bench; the four going down are swapped out once at the cap.
 - **Cosmetics, the endgame's gold sink.** Colourways, hats, effects, ability skins and skins, owned by
   the colony and worn by class, change how a hero looks and nothing it can do. Each kind is priced by
   hours of a player's income at the point of the game it is meant for: a first colourway is an hour's

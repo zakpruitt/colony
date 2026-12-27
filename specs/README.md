@@ -621,3 +621,20 @@ suite to CI.
 | 385 | [Room in the largest files](385-room-in-the-largest-files/spec.md) (the HUD, the goals, the showcase's moments, a stage's decoration and the script the balance numbers come from stood within 70 lines of the 1,000 a file may have; each is split by job and held there; the windows ask one place for a scroll box; nothing the game does changes): landed ([#386](https://github.com/zakpruitt/colony/pull/386)), provisional | 377, 379, 381 |
 | 386 | [Words that lead where they say](386-words-that-lead-where-they-say/spec.md) (`Buy an upgrade` opens the Camp at that upgrade; the tally and the away report leave out what came to nothing; the countdown does not promise a stage whose way the guardian bars): landed ([#387](https://github.com/zakpruitt/colony/pull/387)), provisional | 385 |
 | 387 | [One LEVEL UP for the party](387-one-level-up-for-the-party/spec.md) (heroes who level on the same tick share one word over the middle of them, clear of the fight; it was a ladder of four, the lowest on the numbers; `Learned …` keeps clear of the names): landed ([#388](https://github.com/zakpruitt/colony/pull/388)), provisional | 205, 304, 316 |
+
+### Four roles, one hero each (2026-12-27 on)
+
+Zak chose a party of one tank, one damage hero, one support and one healer, always, and approved the plan: the roles
+and the Camp's four spots (388 to 390); monsters go for the tank; healing that grows; buffs; the Mage brought up to
+the Rogue; guardians that hit harder with no clock; equal pay in every area; the hours fitted. The new heroes drawn on
+the roster page wait. On the evening of 2026-12-27 Zak authorised an unattended run for all of it: "make all the code
+changes necessary to enforce this 4 party 4 roles requirement", "rigid but flexible", "change any other game mechanics
+that may need to support this change going forward", with up to five Opus lanes at once. So these are provisional, land
+on `dev` and wait for his playtest. 388 to 390 share most of their tests, so they are built one after another; beside
+them runs one lane in `sim/combat/` at a time.
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 388 | [The Ranger leaves](388-the-ranger-leaves/spec.md) (damage had three heroes for two places; everything only the Ranger used goes with it, and Trapspotter passes to the Tinker): in-progress, provisional | 387 |
+| 389 | [One hero for each role](389-one-hero-for-each-role/spec.md) (Tank, Damage, Support, Healer; a new game starts with the Knight, the Rogue, the Bard and the Cleric, and the Mage is found; an older save is set aside): provisional | 388 |
+| 390 | [Four spots at camp](390-four-spots-at-camp/spec.md) (four rows of two heroes in place of three groups and a two-step swap: one click swaps a hero with the other of its role): draft | 389 |
