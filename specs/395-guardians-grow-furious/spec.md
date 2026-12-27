@@ -1,6 +1,6 @@
 # 395 — Guardians grow furious, and the clock goes
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 392, 394
 - **Pull request:** —
