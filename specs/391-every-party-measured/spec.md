@@ -1,9 +1,9 @@
 # 391 — Every party, measured
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 387
-- **Pull request:** —
+- **Pull request:** [#390](https://github.com/zakpruitt/colony/pull/390)
 
 ## Intent
 
