@@ -3,8 +3,8 @@ extends Node2D
 ## Turns simulation events into impact: damage and heal numbers, hit sparks, a shake and
 ## a hit-stop on a crit, monsters bursting, coins bouncing out and flying to the purse, XP motes,
 ## bolt trails and a guardian's burst. The numbers are [FightNumbers]'; the beats of the
-## loop (a level up, rest, a wipe, a revival, a stable stage, a guardian's coming and its fall)
-## are [LoopBeats]'.
+## loop (a level up, rest, a wipe, a revival, a stable stage, a guardian's coming, its fury and its
+## fall) are [LoopBeats]'.
 ##
 ## It listens to [signal World.sim_event] and makes its effects through the world's [FxPool]
 ## ([member World.fx]), on [member World.effects_layer], so they move with the world. Everything
@@ -573,7 +573,8 @@ func new_particle(kind: StringName, allowance: int = 0) -> FxParticle:
 
 
 ## A round ring of [param colour] opening from [param at] out to [param reach] pixels in
-## [constant RING_LIFE]: a Deepglow monster's burst, or a wave of a guardian's.
+## [constant RING_LIFE]: a Deepglow monster's burst, a wave of a guardian's, or its flare as its
+## fury rises.
 func open_ring(at: Vector2, colour: Color, reach: float) -> void:
 	var ring := FxRing.new()
 	ring.name = "Ring"
