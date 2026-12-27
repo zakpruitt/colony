@@ -20,4 +20,5 @@ xp = 1200
 gold_min = 560
 gold_max = 700
 guardian = true
+fury = 0.3
 abilities = Array[StringName]([&"grave_chill"])

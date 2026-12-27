@@ -20,4 +20,5 @@ xp = 2400
 gold_min = 1200
 gold_max = 1500
 guardian = true
+fury = 0.3
 abilities = Array[StringName]([&"ember_breath"])

@@ -21,6 +21,7 @@ func test_a_lowered_guardian_is_weak() -> void:
 	WeakGuardians.lower(gut)
 	var king: MonsterDef = Content.monster(&"slime_king")
 	assert_eq(Vector2i(king.max_health, king.damage), WeakGuardians.WEAK[&"slime_king"], "weak")
+	assert_eq(king.fury, 0.0, "and calm")
 	assert_eq(
 		Content.monster(&"deep_maw").max_health, WeakGuardians.WEAK[&"deep_maw"].x, "all four"
 	)
@@ -32,6 +33,7 @@ func test_b_the_next_test_starts_with_the_data_numbers() -> void:
 	assert_eq(next, KING, "before_each saw the data's numbers again")
 	var maw: MonsterDef = Content.monster(&"deep_maw")
 	assert_eq(Vector2i(maw.max_health, maw.damage), Vector2i(400_000, 210), "every guardian")
+	assert_gt(maw.fury, 0.0, "and its fury")
 
 
 func test_c_a_before_all_puts_them_back_itself() -> void:

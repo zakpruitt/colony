@@ -83,6 +83,7 @@ enum Kind {
 	SKILL_CHOSEN,
 	QUEST_FOUND,
 	SKILL_RANKED,
+	FURY_ROSE,
 }
 
 var kind: Kind
@@ -173,6 +174,7 @@ var target_id: int = -1
 ## For the trader's kinds ([Trader]): TRADER_CAME: the ticks he stays; TRADER_LEFT: the trades done
 ## on the visit; TRADE_DONE: how much he gave, with [member source_id] the offer's place and
 ## [member target_id] the trade's place in [method Content.trade_ids].
+## For FURY_ROSE: how many times the fury of [member source_id], a guardian, has risen in the fight.
 var amount: int = 0
 ## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
 ## "the fight reached the time limit with a hero standing" for PARTY_WIPED;

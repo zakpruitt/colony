@@ -20,4 +20,5 @@ xp = 450
 gold_min = 260
 gold_max = 320
 guardian = true
+fury = 0.3
 abilities = Array[StringName]([&"royal_slam"])

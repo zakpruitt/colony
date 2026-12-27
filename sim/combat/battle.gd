@@ -19,6 +19,9 @@ enum Result { ONGOING, HEROES_WON, MONSTERS_WON }
 enum Via { STRIKE, ACTION, PASSIVE, STATUS }
 
 const MAX_TICKS: int = 3000
+## Each time this many seconds of the fight have passed, a guardian's fury rises
+## ([method Combatant.enrage]).
+const FURY_SECONDS: float = 10.0
 const _PROJECTILE_SPEED: float = 12.0  # tiles per second
 const MELEE_REACH: float = 1.5  # strikes at or under this range land at once
 ## A damage or heal roll is the base value times a number in this range.
@@ -102,6 +105,7 @@ func step() -> void:
 	tick += 1
 	if tick == 1:
 		BattleAbilities.fight_starts(self)
+	_raise_fury()
 	BattleStatuses.pulse(self)
 	if not echoes.is_empty():
 		BattleEchoes.pulse(self)
@@ -282,6 +286,18 @@ func _line_up(heroes_from_left: bool) -> void:
 	for i: int in monsters.size():
 		var share: float = (i + 0.5) / monsters.size()
 		monsters[i].x = clampf(middle + (far - middle) * share, _left, _right)
+
+
+## Raises the fury of each monster that has one, on the ticks it rises: before anyone acts, so what
+## lands on that tick is as heavy already.
+func _raise_fury() -> void:
+	var every: int = Combatant.seconds_to_ticks(FURY_SECONDS)
+	if tick % every != 0:
+		return
+	for c: Combatant in monsters:
+		if c.fury > 0.0 and c.is_alive():
+			c.enrage(tick / every)
+			record(SimEvent.Kind.FURY_ROSE, c.id, -1, c.rises)
 
 
 ## Lands every projectile due this tick, in the order they were launched, and keeps the rest in

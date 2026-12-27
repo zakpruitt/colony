@@ -102,6 +102,7 @@ func test_r4_a_beaten_guardian_is_not_a_goal_again() -> void:
 
 
 func test_r4_a_fight_won_is_what_counts() -> void:
+	WeakGuardians.lower(gut)
 	for hero: Hero in _sim.party.heroes:
 		hero.gain_xp(Hero.xp_for_level(60) - hero.xp)
 		hero.health = hero.max_health()

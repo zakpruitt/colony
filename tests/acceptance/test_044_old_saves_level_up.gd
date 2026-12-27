@@ -176,7 +176,8 @@ func test_r4_deep_refill() -> void:
 	assert_not_null(sim, "the deep game loads")
 	if sim == null:
 		return
-	# Play until the party clears a plain chamber at depth 10.
+	# Play until the party clears a plain chamber at depth 10, which no guardian chases it from.
+	sim.set_guardian_order(Expedition.GuardianOrder.HOLD)
 	var chamber: int = -1
 	var cleared_at: int = -1
 	var limit: int = sim.tick + 30 * 60 * Simulation.TICKS_PER_SECOND

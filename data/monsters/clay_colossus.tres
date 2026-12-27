@@ -20,4 +20,5 @@ xp = 700
 gold_min = 340
 gold_max = 420
 guardian = true
+fury = 0.3
 abilities = Array[StringName]([&"quake"])
