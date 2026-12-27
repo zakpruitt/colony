@@ -94,8 +94,8 @@ var target_id: int = -1
 ## wind-up in ticks for ATTACK_STARTED. For the expedition's events: the chamber
 ## index (ENCOUNTER_STARTED, ENCOUNTER_ENDED), XP or gold gained, the new level
 ## (LEVEL_UP), or the depth (DEPTH_CHANGED, PARTY_REVIVED, STABLE_DEPTH_REACHED,
-## TARGET_DEPTH_CHANGED). For PARTY_WIPED: the monsters' health left, in thousandths of their
-## maximum together, at least 1 after a fight lost to the time limit; 0 unless [member flag].
+## TARGET_DEPTH_CHANGED). For PARTY_WIPED: what the monsters had left as the last hero fell, in
+## thousandths of all they came with ([method LastWipe.left_of]); 0 for a wipe outside a fight.
 ## For UPGRADE_BOUGHT: the new rank, with [member source_id]
 ## the upgrade's position in [method Content.upgrade_ids]. For GUARDIAN_SLAIN: the depth,
 ## with [member source_id] the guardian's combatant id.
@@ -177,7 +177,6 @@ var target_id: int = -1
 ## For FURY_ROSE: how many times the fury of [member source_id], a guardian, has risen in the fight.
 var amount: int = 0
 ## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
-## "the fight reached the time limit with a hero standing" for PARTY_WIPED;
 ## "a hazard sprang" for QUEST_MISSED; "a living hero has the microskill" for QUEST_FOUND;
 ## "a shield absorbed it" for MISSED.
 var flag: bool = false

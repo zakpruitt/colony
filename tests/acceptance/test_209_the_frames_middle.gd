@@ -83,21 +83,22 @@ func test_r1_a_guardians_bar_is_thin() -> void:
 	var now_end: float = bar.health_label.position.x + FrameInk.of(now) + UiText.SPACING
 	assert_eq(now_end, bar.most_label.position.x, "now just before the rest")
 	assert_eq(bar.health_label.position.y, bar.name_label.position.y, "on the name's row")
-	# What is painted is the bar and the time line under it (spec 301): the light on mid, no
-	# outline strokes round a number. Each draw makes two drawing calls, their tubes (nothing
-	# trails at full health).
+	# What is painted is the bar and the pips under it (spec 395): the light on mid, no outline
+	# strokes round a number. Each draw makes one drawing call for the bar's tube and one a pip
+	# (nothing trails at full health).
 	await _frames()
 	var draws_before: int = bar.draws
 	var calls_before: int = bar.draw_calls
 	var strokes: Array[Array] = await _strokes_of(bar)
 	assert_gt(bar.draws, draws_before, "(it was drawn)")
 	var calls: int = bar.draw_calls - calls_before
-	assert_eq(calls, 2 * (bar.draws - draws_before), "two calls a draw: the bar and the line")
+	var each: int = 1 + BossBarView.PIPS
+	assert_eq(calls, each * (bar.draws - draws_before), "calls a draw: the bar and its pips")
 	assert_gt(strokes.size(), 0, "the bar is painted")
 	for stroke: Array in strokes:
 		var rect: Rect2 = stroke[0]
-		var inside: bool = bar.bar_rect().encloses(rect) or bar.time_rect().encloses(rect)
-		assert_true(inside, "only the bar and the line are painted: %s" % [stroke])
+		var inside: bool = bar.bar_rect().encloses(rect) or bar.pips_rect().encloses(rect)
+		assert_true(inside, "only the bar and its pips are painted: %s" % [stroke])
 	assert_has(strokes, [bar.bar_rect(), UiColours.colour(UiColours.MID)], "its track in mid")
 	var light: Color = UiColours.of_area(place).colour
 	assert_eq(_in_colour(strokes, light).size(), 1, "its fill in the light")

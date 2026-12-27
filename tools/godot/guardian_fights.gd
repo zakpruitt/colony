@@ -1,9 +1,9 @@
 class_name GuardianFights
 extends RefCounted
 ## Parties against one area's guardian, where it first stands. A fight is a [Battle] in the room a
-## winding game of its seed has there, with what that game puts in it, played to its end or to the
-## time limit an [Expedition] gives it; or watched for a minute, with foes who do not fall
-## ([method watch]). A seed's room and dice are the same for every party and level.
+## winding game of its seed has there, with what that game puts in it, played to its end; or watched
+## for a minute, with foes who do not fall ([method watch]). A seed's room and dice are the same for
+## every party and level.
 
 ## How long a fight is watched, in seconds of play.
 const WATCHED_SECONDS: float = 60.0
@@ -129,10 +129,9 @@ func begin(seed_value: int, heroes: Array[Hero], foes: Array[Combatant] = []) ->
 	)
 
 
-## Plays [param battle] to its end or for [param seconds] of play: left out, the most an
-## [Expedition] gives a fight, after which the heroes have lost it.
-static func play(battle: Battle, seconds: float = Expedition.BATTLE_LIMIT_SECONDS) -> void:
-	for tick: int in Combatant.seconds_to_ticks(seconds):
+## Plays [param battle] to its end, or for no more than [param ticks] of it.
+static func play(battle: Battle, ticks: int = Battle.MAX_TICKS) -> void:
+	for tick: int in ticks:
 		if battle.result() != Battle.Result.ONGOING:
 			return
 		battle.step()
@@ -152,7 +151,7 @@ func watch(
 	for foe: Combatant in battle.monsters:
 		foe.max_health = NEVER_FALLS
 		foe.health = NEVER_FALLS
-	play(battle, WATCHED_SECONDS)
+	play(battle, Combatant.seconds_to_ticks(WATCHED_SECONDS))
 	return battle
 
 

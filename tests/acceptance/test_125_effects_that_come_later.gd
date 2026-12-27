@@ -321,7 +321,7 @@ func test_r7_ended_early_nothing_lands() -> void:
 	var landed: int = _until_used(battle)
 	assert_false(battle.echoes.is_empty(), "a landing waits")
 	battle.end()
-	assert_true(battle.echoes.is_empty(), "the time limit drops it")
+	assert_true(battle.echoes.is_empty(), "the end drops it")
 	var later: Array[SimEvent] = _to_tick(battle, landed + 30)
 	assert_eq(_hits(later), [] as Array[SimEvent], "it lands on no one")
 	assert_eq(

@@ -1,7 +1,7 @@
 class_name LoopBeats
 extends RefCounted
 ## The beats of the loop on screen: LEVEL UP over the heroes who level together, each with its
-## rising sparks, z's drifting up from resting heroes, the WIPED (or OUT OF TIME) and stage-stable
+## rising sparks, z's drifting up from resting heroes, the WIPED and stage-stable
 ## banners, the light and sparks of every revival (the party's, a revive in a fight, a hero getting
 ## up at the camp), and a guardian's coming (its name and the depth it guards) and its fall
 ## (GUARDIAN SLAIN).
@@ -65,7 +65,7 @@ var _levelled: Array[int] = []
 ## Resting, and each hero's seconds to its next z.
 var _resting: bool = false
 var _z_in: Dictionary[int, float] = {}
-## WIPED or OUT OF TIME, until the party stands; the pool may have freed it.
+## WIPED, until the party stands; the pool may have freed it.
 var _defeat: FxText
 ## A revival seen this frame, shown once the world has put the heroes back on their feet.
 var _revival_due: bool = false
@@ -178,9 +178,8 @@ func _on_sim_event(event: SimEvent) -> void:
 		SimEvent.Kind.PARTY_WIPED:
 			_resting = false
 			if recent:
-				var defeat: String = "OUT OF TIME" if event.flag else "WIPED"
 				var lasts: float = GamePace.real(Expedition.REVIVE_SECONDS)
-				_defeat = _banner(defeat, UiColours.BONE, 3, lasts, Vector2.ZERO)
+				_defeat = _banner("WIPED", UiColours.BONE, 3, lasts, Vector2.ZERO)
 		SimEvent.Kind.PARTY_REVIVED:
 			# After a stall the frames' seconds fall behind the clock's, so the word may be left.
 			if is_instance_valid(_defeat):

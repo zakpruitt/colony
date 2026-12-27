@@ -7,6 +7,9 @@ extends RefCounted
 ## was given. Everything that happens is recorded as a [SimEvent] stamped with
 ## the battle tick (the first step is tick 1).
 ##
+## A fight nobody has won by [constant MAX_TICKS] ends as the monsters' win, whoever still stands.
+## Nothing hurries it before that but a guardian's fury ([constant FURY_SECONDS]).
+##
 ## Two things happen without an event, and the view must not wait for one:
 ## [br]- When the battle ends, wind-ups still pending, projectiles still in
 ## flight and effects still waiting to land ([BattleEchoes]) are dropped.
@@ -123,7 +126,7 @@ func step() -> void:
 
 
 ## Ends every status (STATUS_ENDED) and drops every effect still waiting to land. The battle does
-## this as it ends; whatever stops a fight early (the expedition's time limit) calls it too.
+## this as it ends.
 func end() -> void:
 	BattleEchoes.clear(self)
 	for c: Combatant in _fighters:

@@ -70,7 +70,7 @@ func _knocked(main: Main) -> Array[int]:
 	return ids
 
 
-## The strokes of the boss bar in the strip under its time line.
+## The strokes of the boss bar in the strip under its pips.
 func _strip(main: Main) -> Array[Array]:
 	var found: Array[Array] = []
 	for stroke: Array in await _strokes_of(main.hud.boss_bar):
@@ -271,7 +271,7 @@ func test_r3_the_boss_bar_counts_it_in() -> void:
 		var main: Main = _met_with(move)
 		var bar: BossBarView = main.hud.boss_bar
 		var plate: Vector2 = bar.size
-		var line: Rect2 = bar.time_rect()
+		var pips: Rect2 = bar.pips_rect()
 		assert_eq(await _strip_share(main), -1.0, "%s: no strip at rest" % move)
 		assert_true(bar.name_label.visible, "the guardian's name")
 		var ticks: int = _begin_move(main, move)
@@ -288,8 +288,8 @@ func test_r3_the_boss_bar_counts_it_in() -> void:
 			)
 		assert_eq(bar.size, plate, "the plate does not grow")
 		assert_eq(bar.size.y, BossBarView.HEIGHT, "nor is it taller")
-		assert_eq(bar.time_rect(), line, "the time line stays where it was")
-		assert_gt(bar.count_rect().position.y, line.end.y, "the strip clear of it")
+		assert_eq(bar.pips_rect(), pips, "the pips stay where they were")
+		assert_gt(bar.count_rect().position.y, pips.end.y, "the strip clear of them")
 		assert_lt(bar.count_rect().end.y, bar.size.y - 1.0, "inside the plate")
 		_play_on(main, 1)
 		var strokes: Array[Array] = await _strip(main)

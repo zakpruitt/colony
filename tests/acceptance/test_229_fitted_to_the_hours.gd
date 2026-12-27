@@ -89,7 +89,7 @@ const OLD_RESOURCES: Dictionary[StringName, int] = {
 
 ## How many of [constant FIGHTS] fights a party of the four starting classes at [param level],
 ## every talent and paragon point spent as `dev.py sim --spend-talents` spends them, with
-## [param ranks] of the upgrades, wins in time against [param area]'s guardian at its stage.
+## [param ranks] of the upgrades, wins against [param area]'s guardian at its stage.
 func _wins(area: AreaDef, level: int, ranks: Dictionary) -> int:
 	var sim := Simulation.new(SEED)
 	for key: Variant in ranks:
@@ -102,7 +102,6 @@ func _wins(area: AreaDef, level: int, ranks: Dictionary) -> int:
 		hero.paragon.spend(TrainingDef.Stat.POWER, hero.paragon.points())
 	var def: MonsterDef = Content.monster(area.guardian)
 	var at: int = area.base_level + area.guardian_stage - 1
-	var limit: int = Combatant.seconds_to_ticks(Expedition.BATTLE_LIMIT_SECONDS)
 	var won: int = 0
 	for fight_seed: int in range(1, FIGHTS + 1):
 		var heroes: Array[Combatant] = []
@@ -113,7 +112,7 @@ func _wins(area: AreaDef, level: int, ranks: Dictionary) -> int:
 		var fight := Battle.new(
 			heroes, boss, FLOOR_LEFT, FLOOR_RIGHT, true, SimRng.new(fight_seed).fork("battle")
 		)
-		while fight.result() == Battle.Result.ONGOING and fight.tick < limit:
+		while fight.result() == Battle.Result.ONGOING:
 			fight.step()
 			fight.drain_events()
 		if fight.result() == Battle.Result.HEROES_WON:

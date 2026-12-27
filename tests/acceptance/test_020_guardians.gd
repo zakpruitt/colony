@@ -41,13 +41,12 @@ func _best_ordinary(depth: int) -> Vector2i:
 	return best
 
 
-## The share of FIGHT_SEEDS fights a party of four at [param level] wins in time against the
+## The share of FIGHT_SEEDS fights a party of four at [param level] wins against the
 ## guardian [param id] met at [param depth]. Spec 049: the Clay Colossus now stands at the
 ## Claypits' stage 5, which is level 10, the depth it held before. Spec 224's walls are beaten
 ## only with abilities: the party has spent its level's talent points.
 func _win_rate(id: StringName, depth: int, level: int) -> float:
 	var def: MonsterDef = Content.monster(id)
-	var limit: int = Combatant.seconds_to_ticks(Expedition.BATTLE_LIMIT_SECONDS)
 	var wins: int = 0
 	var party: Array[Hero] = Simulation.new(1).party.heroes
 	for hero: Hero in party:
@@ -62,7 +61,7 @@ func _win_rate(id: StringName, depth: int, level: int) -> float:
 		var fight := Battle.new(
 			heroes, boss, FLOOR_LEFT, FLOOR_RIGHT, true, SimRng.new(seed_value).fork("battle")
 		)
-		while fight.result() == Battle.Result.ONGOING and fight.tick < limit:
+		while fight.result() == Battle.Result.ONGOING:
 			fight.step()
 			fight.drain_events()
 		if fight.result() == Battle.Result.HEROES_WON:

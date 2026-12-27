@@ -101,10 +101,7 @@ static func rows(report: AwayReport, party: Party) -> Array[Row]:
 	if report.champions_slain > 0:
 		made.append(Row.new("Champions slain", UiFormat.group_thousands(report.champions_slain)))
 	if report.wipes > 0:
-		var wipes: String = str(report.wipes)
-		if report.wipes_out_of_time > 0:
-			wipes += " (%d out of time)" % report.wipes_out_of_time
-		made.append(Row.new("Wipes", wipes))
+		made.append(Row.new("Wipes", str(report.wipes)))
 	_quest_rows(report, made)
 	for hero: Hero in party.heroes:
 		var gained: int = report.levels_gained.get(hero.id, 0)

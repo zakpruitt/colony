@@ -69,7 +69,7 @@ func test_r11_a_fight_past_the_limit_overwhelms_the_party() -> void:
 		m.max_health = 1_000_000
 		m.health = m.max_health
 		m.damage = 1
-	var limit: int = ticks_in(Expedition.BATTLE_LIMIT_SECONDS)
+	var limit: int = Battle.MAX_TICKS
 	while fight.tick < limit - 1:
 		sim.step()
 		sim.drain_events()

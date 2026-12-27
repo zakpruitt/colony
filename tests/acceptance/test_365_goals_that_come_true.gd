@@ -7,7 +7,7 @@ const KING_STAGE: int = 5
 const LATER_STAGE: int = 10
 const WEAK_LEVEL: int = 6
 const CLAYPITS: StringName = &"claypits"
-## A guardian no blow can dent, for a fight lost to the clock.
+## A guardian no blow can dent, for a fight nobody wins.
 const VAST: int = 100_000_000
 const WARY: String = "Slime King: next try in 6:40, or at level 7"
 const REACH: String = "Reach Mossy Hollow 6"
@@ -34,8 +34,8 @@ func _hud_over_a_party(level: int = WEAK_LEVEL) -> void:
 	_make_hud(sim, true, UiRoot.MIN_ROOM, true)
 
 
-## Rides to the Slime King and loses to the limit with [param left] of its health left, a share.
-func _guardian_time_out(left: float) -> bool:
+## Rides to the Slime King and stands against it until the fight is cut off.
+func _guardian_outlasts() -> bool:
 	_sim.set_guardian_order(_sim.expedition.guardian_order)
 	before_guardian(_sim, KING_STAGE, 0.0, true, true)
 	if not _step_until(_fighting):
@@ -43,8 +43,8 @@ func _guardian_time_out(left: float) -> bool:
 	var battle: Battle = _sim.expedition.battle
 	for monster: Combatant in battle.monsters:
 		monster.max_health = VAST
-		monster.health = roundi(VAST * left)
-	battle.tick = Combatant.seconds_to_ticks(Expedition.BATTLE_LIMIT_SECONDS) - 1
+		monster.health = VAST
+	battle.tick = Battle.MAX_TICKS - 1
 	return _step_until(func() -> bool: return _sim.expedition.state == Expedition.State.REVIVING)
 
 
@@ -86,17 +86,16 @@ func _wary_goal_at(level: int, stage: int = KING_STAGE) -> String:
 
 func test_r1_a_guardians_goal_keeps_its_name() -> void:
 	_hud_over_a_party()
-	assert_true(_guardian_time_out(0.51), "setup: out of time")
-	assert_not_null(_row_of(WARY), "after the time ran out")
+	assert_true(_guardian_outlasts(), "setup: a fight cut off")
+	assert_not_null(_row_of(WARY), "after a fight nobody won")
 	var note: String = "\n".join(_hud.defeat_note.lines())
-	assert_string_contains(note, "Ran out of time against the Slime King", "the note says how")
-	assert_string_contains(note, "51%", "and by how much")
+	assert_string_contains(note, "Beaten by the Slime King", "the note says so")
 	assert_true(_until_standing())
 
 	assert_true(_guardian_wipe(KING_STAGE), "setup: a wipe")
 	assert_not_null(_row_of(WARY), "after the heroes fell")
 	note = "\n".join(_hud.defeat_note.lines())
-	assert_string_contains(note, "Beaten by the Slime King", "the note says how")
+	assert_string_contains(note, "Beaten by the Slime King", "the note says so")
 
 
 func test_r1_the_level_is_the_one_that_ends_the_wait() -> void:

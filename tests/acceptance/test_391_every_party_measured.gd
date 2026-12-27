@@ -130,7 +130,7 @@ func test_r1_a_fight_is_the_games() -> void:
 	assert_eq(from_left.size(), 2, "setup: rooms come into from the left and from the right")
 
 
-func test_r1_a_fight_ends_at_the_games_limit() -> void:
+func test_r1_a_fight_ends_where_the_games_does() -> void:
 	var area: AreaDef = Content.area(AreaTravel.first_area())
 	var fights := GuardianFights.new(area, Upgrades.new(), 1)
 	var heroes: Array[Hero] = PartyStand.party(Party.STARTING_CLASSES, 1, Upgrades.new())
@@ -139,8 +139,8 @@ func test_r1_a_fight_ends_at_the_games_limit() -> void:
 		fighter.max_health = FAR_FROM_FALLING
 		fighter.health = FAR_FROM_FALLING
 	GuardianFights.play(endless)
-	assert_eq(endless.tick, ticks_in(Expedition.BATTLE_LIMIT_SECONDS), "it ends at the limit")
-	assert_eq(endless.result(), Battle.Result.ONGOING, "and nobody has won it")
+	assert_eq(endless.tick, Battle.MAX_TICKS, "a fight nobody can win is played to its last tick")
+	assert_eq(endless.result(), Battle.Result.MONSTERS_WON, "and lost")
 
 
 # --- R3: what a hero does -----------------------------------------------------

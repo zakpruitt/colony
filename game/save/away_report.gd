@@ -26,9 +26,8 @@ var area_after: StringName
 var kills: int
 ## Champions slain ([Champions]), counted among [member kills] too.
 var champions_slain: int
-## Times the whole party fell, and how many of those were fights lost to the time limit.
+## Times the whole party fell.
 var wipes: int
-var wipes_out_of_time: int
 ## Camp upgrades auto-buy bought.
 var upgrades_bought: int
 ## Guardians slain, and the monster def id of the deepest one, or &"".

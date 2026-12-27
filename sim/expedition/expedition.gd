@@ -29,8 +29,6 @@ const REST_BELOW: float = 0.6
 const REST_HEAL_PER_SECOND: float = 0.04
 const RESPAWN_SECONDS: float = 90.0  # from DepthTiming.DEEP_DEPTH down; less nearer the surface
 const REVIVE_SECONDS: float = 5.0
-## A fight that lasts this long overwhelms the party (it is wiped).
-const BATTLE_LIMIT_SECONDS: float = 90.0
 const FIRST_MONSTER_ID: int = 100
 ## Monster ids are built from where the monster waits (see [method monster_id]): room for this many
 ## chambers on a level, visits to a chamber before its ids come round again, and monsters in one
@@ -550,19 +548,15 @@ func _start_battle(room: LabyrinthChamber) -> void:
 func _fight() -> void:
 	battle.step()
 	_take_battle_events()
-	var out_of_time: bool = battle.tick >= Combatant.seconds_to_ticks(BATTLE_LIMIT_SECONDS)
-	if out_of_time and battle.result() != Battle.Result.HEROES_WON:
-		# Every status ends with its event before the heroes fall.
-		battle.end()
-		_take_battle_events()
-		var left: int = LastWipe.left_at_limit(battle)
+	if battle.result() == Battle.Result.ONGOING:
+		return
+	var won: bool = battle.result() == Battle.Result.HEROES_WON
+	if not won:
 		_overwhelm()
-		_end_battle(false, left)
-	elif battle.result() != Battle.Result.ONGOING:
-		_end_battle(battle.result() == Battle.Result.HEROES_WON)
+	_end_battle(won)
 
 
-## Every hero still standing falls: the fight ran too long.
+## Every hero still standing in a lost fight falls: it went on for [constant Battle.MAX_TICKS].
 func _overwhelm() -> void:
 	for fighter: Combatant in battle.heroes:
 		if fighter.is_alive():
@@ -622,8 +616,8 @@ func _give_xp(hero: Hero, base: int) -> int:
 	return bench.give(hero, _party.upgrades.xp_of(base))
 
 
-## Ends the fight; [param left] is [method LastWipe.left_at_limit]'s for one lost.
-func _end_battle(won: bool, left: int = 0) -> void:
+## Ends the fight: the party goes on from one won, or rests, and one lost wipes it.
+func _end_battle(won: bool) -> void:
 	for hero: Hero in _party.heroes:
 		var fighter: Combatant = battle.combatant(hero.id)
 		hero.health = clampi(fighter.health, 0, hero.max_health()) if won else 0
@@ -649,6 +643,7 @@ func _end_battle(won: bool, left: int = 0) -> void:
 			state = State.TRAVELLING
 		return
 	# Lost (every hero down): the surviving monsters stay, healed.
+	var left: int = LastWipe.left_of(fought.monsters)
 	var survivors: Array[Combatant] = []
 	for monster: Combatant in fought.monsters:
 		if monster.is_alive():
@@ -662,7 +657,7 @@ func _end_battle(won: bool, left: int = 0) -> void:
 	for fighter: Combatant in fought.heroes:
 		_fallen[fighter.id] = Vector2(fighter.x, room.floor_row())
 	_wipe(left, GuardianWariness.holds_guardian(survivors))
-	wariness.after_loss(self, survivors, level.depth, left)
+	wariness.after_loss(self, survivors, level.depth)
 
 
 # --- Rest, wipe and revival ----------------------------------------------------
@@ -685,8 +680,8 @@ func _rest() -> void:
 		state = State.TRAVELLING
 
 
-## The party is down; [param left] is above 0 only after a fight that ran out of time
-## ([method LastWipe.left_at_limit]), and [param to_guardian] says its stage's guardian won.
+## The party is down; [param left] is what the monsters it lost to had left
+## ([method LastWipe.left_of]), and [param to_guardian] says its stage's guardian won.
 func _wipe(left: int = 0, to_guardian: bool = false) -> void:
 	if state != State.REVIVING and _fallen.is_empty():
 		for rank: int in _party.heroes.size():
@@ -699,7 +694,7 @@ func _wipe(left: int = 0, to_guardian: bool = false) -> void:
 	_revive_tick = _tick + Combatant.seconds_to_ticks(REVIVE_SECONDS)
 	_back_to = Arrival.stage_after(depth, last_stable_depth, to_guardian)
 	last_wipe.left = left
-	_emit(SimEvent.Kind.PARTY_WIPED, -1, -1, left, left > 0)
+	_emit(SimEvent.Kind.PARTY_WIPED, -1, -1, left)
 
 
 func _revive() -> void:

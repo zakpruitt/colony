@@ -119,7 +119,6 @@ func run(budget_usec: int) -> bool:
 					report.microskills_learned.append(Vector2i(event.source_id, event.target_id))
 				SimEvent.Kind.PARTY_WIPED:
 					report.wipes += 1
-					report.wipes_out_of_time += 1 if event.flag else 0
 					if _streak != null:
 						_streak.lost(_area, _guardian_that_won(events))
 				SimEvent.Kind.UPGRADE_BOUGHT:
