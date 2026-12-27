@@ -1,6 +1,6 @@
 # 396 — Equally hard stages pay the same
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 387
 - **Pull request:** —
