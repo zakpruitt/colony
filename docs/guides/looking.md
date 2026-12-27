@@ -34,6 +34,9 @@ script that extends a scene's script by path and awaits in its `_ready` shot gre
 extend the `class_name` and do the late work in `_process` on a counted frame. Such a script is for
 `dev.py shot` only: played with plain `godot` it is a played `Main`, which opens and writes the player's save.
 A subclass of `Showcase` cannot declare a constant its parent has (a parse error, so a grey shot).
+Where a scene has someone fall, leave it to a blow of the fight's own (put its health at 1): a monster felled
+by hand between the step and the world's `sync` is out of the fight before its `DIED` is told, and its sprite is
+gone with no fall.
 A `clip` is steady only if something steps the sim by `delta`: `SimDriver` steps by the wall clock, so a
 recorded scene extends `Showcase` or leaves its drivers to `shot.gd`'s clip mode; the wiki's scenes are
 `tools/godot/wiki_scene.gd`, which no check step runs, so retake (`python tools/wiki_media.py`) after
