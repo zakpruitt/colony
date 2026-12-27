@@ -166,6 +166,8 @@ sets time limits; the check needs Godot 4.7.2 and Python on the PATH, and <code>
   <tr><td>Check the sounds (missing, stale, over 1.2 s, peak above -3 dB)</td><td><code>python tools/sfx.py lint</code></td></tr>
   <tr><td>Look at every sprite (the gallery)</td><td><code>python tools/dev.py shot --scene=res://game/art/gallery.tscn --name=gallery</code></td></tr>
   <tr><td>Run the game with no window and print a JSON summary</td><td><code>python tools/dev.py sim --seed=N --minutes=M</code></td></tr>
+  <tr><td>Fight every party of one hero for each role against each area's guardian and print the level it wins at; with <code>--without</code>, what each role is worth</td><td><code>python tools/dev.py parties</code><br><code>python tools/dev.py parties --without</code></td></tr>
+  <tr><td>Print what each hero deals, heals, shields, takes and adds to the others in a second, at a level</td><td><code>python tools/dev.py parties --heroes --level=30</code></td></tr>
   <tr><td>Screenshot the running game into <code>.shots/</code> (the whole window, 1280x720)</td><td><code>python tools/dev.py shot --name=look --seconds=5</code></td></tr>
   <tr><td>The same, as a 1920x1080 window shows it (the UI's smallest room)</td><td><code>python tools/dev.py shot --name=look --ui-room=960x540</code></td></tr>
   <tr><td>Screenshot every moment of the showcase, labelled</td><td><code>python tools/dev.py shot --scene=res://game/dev/showcase.tscn --name=show --seconds=1 --count=135</code></td></tr>

@@ -173,6 +173,13 @@ The whole game, three hundred hours, is <code>python tools/dev.py sim --seed=1 -
 25 minutes on a desktop: <code>--rotate</code> sends the benched heroes down once the four are at level
 100, and <code>--gather</code> goes back to an area for a resource a recruit or the Colony's next rank
 lacks. The targets and today's numbers are in <code>docs/balance.md</code>.</p>
+<p>So is what the choice of heroes is worth: <code>python tools/dev.py parties</code> takes every party of one
+hero for each role, all four at one level with their points spent, and finds the lowest level at which it wins
+two of three fights against each area's guardian, in about half a minute. The levels between the easiest party
+and the hardest say how much the choice matters. With <code>--without</code> each party fights again with one
+of its four left out, which says how many levels that role is worth. <code>--heroes --level=30</code> prints
+what each hero deals, heals, shields and takes in a second of a fight, and how much more the other three deal
+because it is there, which is what a buff is worth.</p>
 <h2 id="media">Retaking the wiki's pictures and clips</h2>
 <p>Every picture and clip on these pages is recorded from the game by one script, so that when the game's
 look changes they can all be taken again:</p>
@@ -217,7 +224,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
 <h3>What is good</h3>
 <ul>
   <li><strong>A pure, seeded sim.</strong> Fights and runs are exact and repeatable; balance is measured,
-  not guessed (<code>dev.py sim</code>); time away is free.</li>
+  not guessed (<code>dev.py sim</code>, <code>dev.py parties</code>); time away is free.</li>
   <li><strong>One table for each kind of thing.</strong> Content kinds, keys, windows, frame pieces, effects,
   room decorations and caps each have one place to add a row, and a test or check that holds it.</li>
   <li><strong>Tests named for requirements.</strong> About 1,300 of them, and a harness that turns each
@@ -269,6 +276,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
     <li>183 The wiki shows the game moving</li>
     <li>186 The tests run in half the time</li>
     <li>221 The economy, measured by one command</li>
+    <li>391 Every party, measured</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="gallery.html">&larr; Pictures</a><a href="roadmap.html">Roadmap &rarr;</a></nav>

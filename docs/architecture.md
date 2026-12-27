@@ -1817,7 +1817,8 @@ the last wipe, unhashed and unsaved, for a view that did not hear it (the place 
 them (the share by `DefeatNote.share_text`). `AbilityDef.Condition.OTHER_ALLY_BELOW` is `ALLY_BELOW` without the fighter
 itself (no ability uses it now). A use is an `ABILITY_USED` with the fighter as source, strike boosts
 included; `Battle.record_use` sends it and counts it in `Combatant.uses` (cleared by `reset_abilities`).
-`TalentSpender` (`tools/godot/`) is the headless run's way of spending (`dev.py sim --spend-talents`):
+`TalentSpender` (`tools/godot/`) is the headless run's way of spending (`dev.py sim --spend-talents`, and
+`dev.py parties` for a hero in no simulation):
 for each point, the first node of `AbilityTree.open`, and every paragon point into Power. An
 `AbilityEffect` with `damage_from_healing` deals its multiplier times the fighter's healing power (the
 Cleric's Judgment, Consecrate and Sunburst).
@@ -1964,6 +1965,26 @@ names a hero by its class.
   lasts at least `SwapCamp.SECONDS` of game time, so it is seen. On screen a hero who comes in with a revival fades in
   at its place while the others rise (`FallenParty.revived` asks `RosterArrivals.is_new`).
 - **Hash.** `Party.hash_parts` adds the bench and the artifacts only while either holds something.
+
+## The parties, measured
+
+`python tools/dev.py parties` (spec 391) measures what the choice of heroes is worth; `docs/guides/simulation.md`
+says when to run it and how to read it. `Party.of_each_role(classes)` works out every party of one hero for each
+role from `HeroClassDef.role`, so a new class is measured without a change to the tool, and a test that holds the
+parties to a spread asks the same function. The rest is in `tools/`:
+
+- **`PartyStand`** makes a hero as the measured player's game has it at a level: its points spent by
+  `TalentSpender.spend_alone` (the nodes `spend` asks a simulation for), under the Camp of `CAMP`, a table of the
+  ranks that player holds as each guardian first falls. An area with no row is refused, unless `--camp=0`.
+- **`GuardianFights`** sets a `Battle` up as `Expedition` does: the guardian's room in the winding labyrinth of
+  the seed's game, its monsters from `ChamberRules.monsters_of`, the heroes on the side the course comes in from,
+  `Expedition.BATTLE_LIMIT_SECONDS` to win it in. `test_r1_a_fight_is_the_games` compares the two line-ups. Its
+  dice are a stream no game draws from, the same for every party and level, so what differs is the party.
+- **`CountedBattle`** counts what each fighter does as `Battle.record` tells it, so no rule of damage is written a
+  second time; a shield's maker is read off the status, which still stands when its `MISSED` is recorded.
+- **`parties.gd`** numbers the rows of the whole question and makes those of its `--shard=I/N`;
+  `tools/devkit/parties.py` starts the processes and puts the rows back in order. Godot hands over whole numbers
+  only and Python does the dividing, so the same command prints the same on every machine with any `--jobs`.
 
 ## The world's parts and a frame's order
 
