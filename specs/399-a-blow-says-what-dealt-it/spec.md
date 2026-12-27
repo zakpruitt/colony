@@ -1,6 +1,6 @@
 # 399 — A blow says what dealt it
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 393
 - **Pull request:** —
