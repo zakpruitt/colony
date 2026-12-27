@@ -2871,7 +2871,7 @@ when the last hero falls.
 | The Slime King | 16,500 → 14,300 | 42 → 75 | Royal Slam 1.6 → 0.8 | 9 |
 | The Clay Colossus | 82,000 → 78,000 | 160 → 410 | Quake 0.8 → 0.45 | 22 |
 | The Bone Lord | 165,000 → 162,000 | 90 → 210 | Grave Chill 0.8 → 1.2 | 30 → 31 |
-| The Deep Maw | 400,000 → 460,000 | 210 → 1,040 | Ember Breath 0.25 → 0.13 a second | 45 → 51 |
+| The Deep Maw | 400,000 → 480,000 | 210 → 1,090 | Ember Breath 0.25 → 0.13 a second | 45 → 52 |
 
 **Every one of the four counts.** The lowest level at which the four who start win two of three fights, and how many
 levels more the other three need when one stays at camp (`python tools/dev.py parties --without`), before and now:
@@ -2881,15 +2881,15 @@ levels more the other three need when one stays at camp (`python tools/dev.py pa
 | The Slime King | 8 → 9 | 1 → 3 | 10 → 5 | 2 → 1 | 3 → 4 |
 | The Clay Colossus | 21 → 23 | 2 → 9 | 16 → 11 | 5 → 3 | 1 → 5 |
 | The Bone Lord | 28 → 31 | 4 → 8 | 23 → 16 | 7 → 6 | 2 → 13 |
-| The Deep Maw | 42 → 50 | 5 → 40 | 34 → 27 | 11 → 7 | 2 → 16 |
+| The Deep Maw | 42 → 52 | 5 → 41 | 34 → 27 | 11 → 7 | 2 → 16 |
 
 Three fights are few, and near its level a guardian is a matter of luck. Of 24 fights at the level each asks for, the
-four win 24, 22, 24 and 16; with any one of them at camp the other three win none, against any guardian. Told from
-twelve fights in place of three, 22 of the 32 levels (eight parties, four guardians) are the same and none moves by more
-than two.
+four win 24, 22, 24 and 19 (12 a level lower, against the Deep Maw); with any one of them at camp the other three win
+none, against any guardian. Told from twelve fights in place of three, 24 of the 32 levels (eight parties, four guardians)
+are the same and none moves by more than two.
 
 **Which four go** matters as much as it did: of the eight parties of one hero for each role the easiest and the hardest
-win at 9 and 12, 20 and 24, 29 and 33, and 49 and 55 (8 and 10, 18 and 22, 26 and 29, and 39 and 44 before). A won
+win at 9 and 12, 20 and 24, 29 and 33, and 51 and 58 (8 and 10, 18 and 22, 26 and 29, and 39 and 44 before). A won
 fight lasts 40 to 85 seconds of the game at those levels, where it took 78 to 90 and only the Slime King felled anyone.
 Now the Knight lies fallen at the end of one in three, and against every guardian.
 
@@ -2906,23 +2906,25 @@ The hours of the runs `tools/tests/runs/test_sim_hours.py` holds:
 | At level 24, and the talent tree full | 2.691 h | 2.614 h | -2.9% |
 | | **seeds 1 to 3** | | |
 | The Bone Lord, Ember Deep opens | 5.093 h | 5.367 h | +5.4% |
-| The Deep Maw | 11.360 h | 14.300 h | +25.9% |
-| Lowest of the four at level 50 | | 16.430 h | |
+| The Deep Maw | 11.360 h | 15.017 h | +32.2% |
+| Lowest of the four at level 50 | | 16.300 h | |
 
 The Deep Maw is meant for hour 15 and her window is 13.5 to 16.5 now. Seeds 1 to 3 are slow ones: over seeds 1 to 12
-the Bone Lord falls at 4.92 hours and the Deep Maw at 13.58. The party is at level 45 to 48 when she falls, where it was
-at 43. That is a little under what she asks for: it tries her again and again on the way there, and one try goes well.
+the Bone Lord falls at 4.92 hours and the Deep Maw at 14.76, between 13.19 and 16.47. Health and damage together are what
+moves her: 4% less of the one and 5% of the other (460,000 and 1,040) had her fall at 13.58. The party is at level 48 or
+49 when she falls, where it was at 43. That is three or four under what she asks for: it tries her again and again on
+the way there, and one try goes well.
 
-The party wipes 8.4 times a real hour, where it wiped 8.1 times. The mean quest pays 0.301 of a fight's gold and 0.173 of
+The party wipes 8.5 times a real hour, where it wiped 8.1 times. The mean quest pays 0.293 of a fight's gold and 0.177 of
 its XP, where it paid 0.292 and 0.178.
 
 **What a guardian deals.** In the fight each falls in, the heroes take 2.5 times what they took from the Slime King, 4
-times from the Clay Colossus, 7 from the Bone Lord and 8 from the Deep Maw (seeds 1 to 3 together). Its big move and what
+times from the Clay Colossus, 7 from the Bone Lord and 9 from the Deep Maw (seeds 1 to 3 together). Its big move and what
 that leaves deal 34, 57, 61 and 63% of it, where they dealt 55, 78, 59 and 72%, both as counted since spec 399, which
 gives a burn that a shield ate to the move that lit it.
 
 **The rest holds.** An evening's play ("After spec 396") still ends within three levels of Ember Deep's in every area:
-eight real hours from the hour the Deep Maw falls end 0.9 and 2.6 levels ahead in the Claypits on seeds 1 and 2, and 1.3
-behind on seed 3; the Old Crypt ends 0.2, 0.9 and 0.2 ahead and Mossy Hollow 1.1 behind, 0.2 ahead and 2.0 behind. A
+eight real hours from the hour the Deep Maw falls end, on seeds 1 to 3, 0.4 levels behind and 2.6 and 0.6 ahead in the
+Claypits, 0.7 behind, 0.8 ahead and level in the Old Crypt, and 1.0 behind, 0.2 ahead and 2.1 behind in Mossy Hollow. A
 party that never leaves Mossy Hollow holds every talent after 277 to 310 game minutes (seeds 1 to 6), where it took 283
 to 309.

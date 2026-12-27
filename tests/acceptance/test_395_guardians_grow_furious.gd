@@ -27,11 +27,11 @@ const GUARDIANS: Dictionary[StringName, Array] = {
 	&"slime_king": [14_300, 75, &"royal_slam", 0.8],
 	&"clay_colossus": [78_000, 410, &"quake", 0.45],
 	&"bone_lord": [162_000, 210, &"grave_chill", 1.2],
-	&"deep_maw": [460_000, 1_040, &"ember_breath", 0.13],
+	&"deep_maw": [480_000, 1_090, &"ember_breath", 0.13],
 }
 ## The level each area's guardian asks for, in the areas' order, and how far from it the starting
 ## party may first beat it.
-const ASKED_FOR: Array[int] = [9, 22, 31, 51]
+const ASKED_FOR: Array[int] = [9, 22, 31, 52]
 const NEAR: int = 3
 ## How many fights of a party against a guardian, each with a room and dice of its own, say at what
 ## level it wins (as many as `dev.py parties` plays), and how many say how often it wins at one

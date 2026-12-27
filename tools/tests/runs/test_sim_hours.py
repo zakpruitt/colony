@@ -51,8 +51,8 @@ EARLY = {
 LATER_BAND = 0.15
 LATER = {
     "guardian_beaten.old_crypt": 5.367,
-    "guardian_beaten.ember_deep": 14.300,
-    "level.50": 16.430,
+    "guardian_beaten.ember_deep": 15.017,
+    "level.50": 16.300,
 }
 
 # The hours those come between whatever the tables say (the mean of LONG_SEEDS): the shape the game
@@ -79,7 +79,7 @@ WIPES = {
     "mossy_hollow": (10, 1.06),
     "claypits": (50, 4.94),
     "old_crypt": (84, 10.00),
-    "ember_deep": (335, 41.00),
+    "ember_deep": (338, 41.00),
 }
 WIPES_ENOUGH = 40
 WIPES_BAND = 0.2
@@ -93,7 +93,7 @@ OF_THE_TIME = ("spider", "wraith")
 # won gives beside the quests', which grows with the stage as a quest's pay does. With every quest
 # paying as a plain one these are near 0.21 and 0.13, and with skill ranks paying nothing more 0.20
 # and 0.12, so either alone is outside the band.
-QUEST_WORTH = {"gold": 0.301, "xp": 0.173}
+QUEST_WORTH = {"gold": 0.293, "xp": 0.177}
 QUEST_BAND = 0.15
 
 # The skills of the starting four; nobody of theirs has Trapspotter.
