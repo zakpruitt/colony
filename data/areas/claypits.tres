@@ -15,3 +15,6 @@ guardian_stage = 5
 guardian_level = 22
 opened_by = &"mossy_hollow"
 resource = &"clay"
+deep_xp = 1.95
+deep_gold = 1.45
+deep_stage = 15

@@ -586,18 +586,19 @@ func _take_battle_events() -> void:
 
 
 ## XP for every hero going down, standing or fallen, and the bench's share of it, and gold for the
-## party, both grown by the level [param dead] was killed at ([KillReward]), the gold by the
-## area's mastery too, which counts the kill.
+## party, both grown by the level [param dead] was killed at ([KillReward]) and by the area's deep
+## pay on its stage, the gold by the area's mastery too, which counts the kill.
 func _reward(dead: Combatant) -> void:
 	var def: MonsterDef = Content.monster(dead.def_id)
 	Champions.on_slain(self, dead)
-	var xp: int = KillReward.xp(def, dead.level) * Champions.xp_times(dead)
+	var xp: int = KillReward.xp(def, dead.level, _here.xp_times(_battle_key.x))
+	xp *= Champions.xp_times(dead)
 	for hero: Hero in _party.heroes:
 		if _give_xp(hero, xp) > 0:
 			battle.combatant(hero.id).grow_into(hero.combatant(), true)
 	bench.teach(xp)
 	var rolled: int = _loot_rng.next_int(def.gold_min, def.gold_max)
-	var gold: int = KillReward.gold(rolled, def, dead.level)
+	var gold: int = KillReward.gold(rolled, def, dead.level, _here.gold_times(_battle_key.x))
 	if _labyrinth.level(_battle_key.x).chambers[_battle_key.y].kind == LabyrinthChamber.Kind.VAULT:
 		gold *= _VAULT_GOLD_FACTOR
 	gold *= Champions.gold_times(dead)
