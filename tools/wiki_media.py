@@ -170,7 +170,7 @@ def hero_classes() -> dict[str, list[str]]:
     found = {}
     for path in sorted((ROOT / "data" / "heroes").glob("*.tres")):
         found[data_value(path, "id")] = data_list(path, "abilities")
-    first = ["knight", "rogue", "mage", "cleric"]
+    first = ["knight", "rogue", "bard", "cleric"]
     return {name: found[name] for name in [*first, *sorted(set(found) - set(first))]}
 
 
@@ -195,7 +195,7 @@ def fight(name: str, kind: str, subject: str, detail: str = "") -> Media:
 def moments() -> list[Media]:
     """The game's moments, each the whole window: the clips, then the pictures."""
     clips = [
-        Media("fight", "fight", seconds=6.0),
+        Media("fight", "fight", seconds=5.0),
         Media("crit", "crit", seconds=4.5, crop="360,224,640,360", bare=True),
         Media("guardian_arrival", "guardian_arrival", seconds=6.0),
         Media("guardian_death", "guardian_death", seconds=5.0),
