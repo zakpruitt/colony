@@ -7,7 +7,7 @@
 script = ExtResource("2")
 lands = 4
 does = 0
-multiplier = 0.8
+multiplier = 0.45
 
 [sub_resource type="Resource" id="effect_2"]
 script = ExtResource("2")

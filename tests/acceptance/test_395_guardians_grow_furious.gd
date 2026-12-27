@@ -20,9 +20,24 @@ const DEEPER: int = 10
 const PIPS: int = 12
 ## Seconds that bring the bar, its trail and any flash to rest.
 const REST: float = 1.0
-## Health for a monster no blow can move by a thousandth.
-const VAST: int = 100_000_000
 const ONWARD: String = "The longer the fight, the harder it hits"
+## Each guardian at its first stage: health, damage, its move and how strong that is, a share of its
+## damage (Ember Breath's each second).
+const GUARDIANS: Dictionary[StringName, Array] = {
+	&"slime_king": [14_300, 75, &"royal_slam", 0.8],
+	&"clay_colossus": [78_000, 410, &"quake", 0.45],
+	&"bone_lord": [162_000, 210, &"grave_chill", 1.2],
+	&"deep_maw": [460_000, 1_040, &"ember_breath", 0.13],
+}
+## The level each area's guardian asks for, in the areas' order, and how far from it the starting
+## party may first beat it.
+const ASKED_FOR: Array[int] = [9, 22, 31, 51]
+const NEAR: int = 3
+## How many fights of a party against a guardian, each with a room and dice of its own, say at what
+## level it wins (as many as `dev.py parties` plays), and how many say how often it wins at one
+## level, which three would leave to luck.
+const FIGHTS: int = 3
+const MANY_FIGHTS: int = 12
 
 # --- R1 ------------------------------------------------------------------------
 
@@ -62,7 +77,7 @@ func _check_strikes(id: StringName, level: int) -> void:
 		met[risen] = true
 		var due: float = before[i].amount * (1.0 + SHARE * risen)
 		if absf(hits[i].amount - due) > 3.0:
-			wrong.append("tick %d: %d, not %.1f" % [hits[i].tick, hits[i].amount, due])
+			wrong.append("tick %d: %d, not %s" % [hits[i].tick, hits[i].amount, due])
 	assert_eq(met.size(), RISES + 1, "(it strikes before the first rise and after each)")
 	assert_eq(wrong, PackedStringArray(), "%s at level %d: its strikes" % [id, level])
 
@@ -103,7 +118,7 @@ func _check_move(id: StringName, level: int) -> void:
 			assert_gt(found.size(), 0, "(%s reaches someone)" % move.id)
 			for each: float in found:
 				if absf(each - due) > 1.5:
-					wrong.append("tick %d: %.1f, not %.1f" % [battle.tick, each, due])
+					wrong.append("tick %d: %s, not %s" % [battle.tick, each, due])
 	assert_eq(met.size(), RISES + 1, "(it is used before the first rise and after each)")
 	assert_eq(wrong, PackedStringArray(), "%s at level %d: %s" % [id, level, move.id])
 
@@ -217,8 +232,8 @@ static func _hold_until(sim: Simulation, until: int, left: int) -> Array[SimEven
 		for hero: Combatant in battle.heroes:
 			hero.health = hero.max_health
 		for monster: Combatant in battle.monsters:
-			monster.max_health = VAST
-			monster.health = VAST / 1000 * left
+			monster.max_health = NEVER_FALLS
+			monster.health = NEVER_FALLS / 1000 * left
 		told.append_array(run_ticks(sim, 1))
 	return told
 
@@ -390,6 +405,96 @@ func test_r2_falling_together_is_won() -> void:
 		assert_gt(hero.health, 0, "%s arrives standing" % hero.class_id)
 
 
+# --- R3, R4, R5 ----------------------------------------------------------------
+
+
+## Every number of [param def] that is not what a new one of its kind has, by name, but for those
+## named in [param but].
+static func _numbers_of(def: Resource, but: Array[StringName] = []) -> String:
+	var parts: PackedStringArray = []
+	var plain: Object = (def.get_script() as GDScript).new()
+	for property: Dictionary in def.get_property_list():
+		var field: StringName = property["name"]
+		var usage: int = property["usage"]
+		var kind: Variant.Type = property["type"]
+		var counts: bool = kind in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL]
+		if not counts or not usage & PROPERTY_USAGE_SCRIPT_VARIABLE or but.has(field):
+			continue
+		if def.get(field) == plain.get(field):
+			continue
+		var told: String = str(def.get(field))
+		if kind == TYPE_FLOAT:
+			told = Recorded.decimal(def.get(field) as float, 3)
+		parts.append("%s %s" % [field, told])
+	return ", ".join(parts)
+
+
+## What a monster is made of: its own numbers and those of each move of its and of the move's
+## effects. A guardian's health and damage are left out, and how strong its move is.
+static func _made_of(def: MonsterDef) -> String:
+	var own: Array[StringName] = []
+	var strength: Array[StringName] = []
+	if def.guardian:
+		own.assign([&"max_health", &"damage"])
+		strength.assign([&"multiplier", &"amount"])
+	var lines: PackedStringArray = [_numbers_of(def, own)]
+	for id: StringName in def.abilities:
+		var move: AbilityDef = Content.ability(id)
+		lines.append("%s: %s" % [id, _numbers_of(move)])
+		for effect: AbilityEffect in move.effects:
+			lines.append("- " + _numbers_of(effect, strength))
+			strength.clear()
+	return "\n".join(lines)
+
+
+func test_r3_the_numbers() -> void:
+	for id: StringName in Content.monster_ids():
+		var def: MonsterDef = Content.monster(id)
+		assert_eq(def.guardian, GUARDIANS.has(id), "%s: a guardian or not" % id)
+		# All else of a guardian's, and everything of any other monster, is as it was.
+		assert_as_recorded(id, _made_of(def))
+		if not def.guardian:
+			continue
+		assert_eq(def.abilities.size(), 1, "%s: one move" % id)
+		var first: AbilityEffect = Content.ability(def.abilities[0]).effects[0]
+		var burns: bool = first.does == AbilityEffect.Does.STATUS
+		var strength: float = first.amount if burns else first.multiplier
+		assert_eq([def.max_health, def.damage, def.abilities[0], strength], GUARDIANS[id], id)
+		if burns:
+			assert_eq(first.status, AbilityEffect.Status.BURNING, "%s: it burns" % id)
+
+
+## [param count] fights of the area [param area_id]'s guardian against parties that stand as the
+## measured player's do when it first falls.
+static func _fights_of(area_id: StringName, count: int) -> GuardianFights:
+	return GuardianFights.new(Content.area(area_id), PartyStand.camp_at(area_id), count)
+
+
+func test_r3_every_role_counts() -> void:
+	var area: AreaDef = Content.area(&"claypits")
+	var fights: GuardianFights = _fights_of(area.id, MANY_FIGHTS)
+	var level: int = area.guardian_level
+	var two_of_three: int = MANY_FIGHTS * 2 / 3
+	var whole: int = fights.at_level(Party.STARTING_CLASSES, level).wins
+	assert_gte(whole, two_of_three, "the four win two of three at level %d" % level)
+	for left_out: StringName in Party.STARTING_CLASSES:
+		var three: Array[StringName] = Party.STARTING_CLASSES.duplicate()
+		three.erase(left_out)
+		var wins: int = fights.at_level(three, level).wins
+		assert_lt(wins, two_of_three, "without the %s they lose" % left_out)
+
+
+func test_r5_the_level_it_asks_for() -> void:
+	for i: int in Content.area_ids().size():
+		var area: AreaDef = Content.area(Content.area_ids()[i])
+		assert_eq(area.guardian_level, ASKED_FOR[i], "%s: the level asked for" % area.id)
+		var found: Dictionary = _fights_of(area.id, FIGHTS).lowest_level(Party.STARTING_CLASSES)
+		var beats: int = found["level"]
+		assert_between(
+			beats, ASKED_FOR[i] - NEAR, ASKED_FOR[i] + NEAR, "%s: where they beat it" % area.id
+		)
+
+
 # --- R6 ------------------------------------------------------------------------
 
 
@@ -556,9 +661,6 @@ func test_r7_it_flares() -> void:
 			assert_eq(_sparks_in(main, light), 0, "%s: and its sparks" % what)
 		# In a stall the rise is told and the bar shows it; nothing flares.
 		_told.clear()
-		for fighter: Combatant in battle.fighters():
-			fighter.max_health = VAST
-			fighter.health = VAST
 		_frame(main, 2 * RISE, _tick_seconds, [&"effects", &"hud"])
 		assert_eq(_of_kind(_told, SimEvent.Kind.FURY_ROSE).size(), 2, "%s: two rises told" % move)
 		assert_eq(boss.rises, 4, "(%s: it has risen)" % move)
@@ -591,8 +693,8 @@ func _lose_a_fight(main: Main, guarded: bool, left: int, late: bool = false) -> 
 	assert_not_null(fight, "setup: a fight")
 	assert_eq(guardian_fought(sim), guarded, "setup: of its kind")
 	for monster: Combatant in fight.monsters:
-		monster.max_health = VAST
-		monster.health = VAST / 1000 * left + VAST / 2000
+		monster.max_health = NEVER_FALLS
+		monster.health = NEVER_FALLS / 1000 * left + NEVER_FALLS / 2000
 	for hero: Combatant in fight.heroes:
 		hero.health = hero.max_health if late else 0
 	if late:
@@ -690,8 +792,8 @@ func test_r8_every_defeat() -> void:
 	assert_not_null(fight, "setup: a fight on stage 7")
 	assert_gt(fight.monsters.size(), 1, "setup: with several")
 	for monster: Combatant in fight.monsters:
-		monster.max_health = VAST
-		monster.health = VAST / 2
+		monster.max_health = NEVER_FALLS
+		monster.health = NEVER_FALLS / 2
 	fight.monsters[0].health = 0
 	fight.monsters[0].state = Combatant.State.DEAD
 	for hero: Combatant in fight.heroes:

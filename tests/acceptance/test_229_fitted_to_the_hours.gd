@@ -6,57 +6,6 @@ extends ColonyTest
 const SEED: int = 229
 ## Fights a guardian is tried in, each on its own stream.
 const FIGHTS: int = 12
-const FLOOR_LEFT: float = 0.0
-const FLOOR_RIGHT: float = 17.0
-const COMBATANT_ID: int = 100
-## The ranks the fitted run of seed 1 held as each area's guardian first fell, by area: the
-## party a guardian is balanced for.
-const RANKS_AT_FALL: Dictionary[StringName, Dictionary] = {
-	&"mossy_hollow":
-	{
-		&"sharp_blades": 6,
-		&"stout_armor": 5,
-		&"field_medicine": 5,
-		&"quick_march": 5,
-		&"fat_purse": 5,
-	},
-	&"claypits":
-	{
-		&"sharp_blades": 17,
-		&"stout_armor": 17,
-		&"field_medicine": 10,
-		&"quick_march": 10,
-		&"fat_purse": 17,
-		&"colony_banner": 4,
-	},
-	&"old_crypt":
-	{
-		&"sharp_blades": 20,
-		&"stout_armor": 20,
-		&"field_medicine": 10,
-		&"quick_march": 10,
-		&"fat_purse": 20,
-		&"colony_banner": 10,
-		&"colony_rampart": 10,
-		&"foragers": 3,
-		&"drill_yard": 1,
-	},
-	&"ember_deep":
-	{
-		&"sharp_blades": 25,
-		&"stout_armor": 25,
-		&"field_medicine": 10,
-		&"quick_march": 10,
-		&"fat_purse": 24,
-		&"colony_banner": 19,
-		&"colony_rampart": 19,
-		&"trade_post": 1,
-		&"deep_lore": 8,
-		&"foragers": 7,
-		&"drill_yard": 3,
-		&"provisions": 3,
-	},
-}
 ## The levels R5's save was made at, and the XP the curve before this spec asked for each:
 ## 20 (n - 1) + 3 (n - 1)^2 n^2 / 10.
 const OLD_LEVEL: int = 60
@@ -85,40 +34,6 @@ const OLD_RESOURCES: Dictionary[StringName, int] = {
 }
 
 # --- Helpers -------------------------------------------------------------------
-
-
-## How many of [constant FIGHTS] fights a party of the four starting classes at [param level],
-## every talent and paragon point spent as `dev.py sim --spend-talents` spends them, with
-## [param ranks] of the upgrades, wins against [param area]'s guardian at its stage.
-func _wins(area: AreaDef, level: int, ranks: Dictionary) -> int:
-	var sim := Simulation.new(SEED)
-	for key: Variant in ranks:
-		var id: StringName = key
-		var rank: int = ranks[key]
-		sim.upgrades.set_rank(id, rank)
-	for hero: Hero in sim.party.heroes:
-		raise(hero, level)
-		_spend_talents(hero)
-		hero.paragon.spend(TrainingDef.Stat.POWER, hero.paragon.points())
-	var def: MonsterDef = Content.monster(area.guardian)
-	var at: int = area.base_level + area.guardian_stage - 1
-	var won: int = 0
-	for fight_seed: int in range(1, FIGHTS + 1):
-		var heroes: Array[Combatant] = []
-		for hero: Hero in sim.party.heroes:
-			heroes.append(hero.combatant())
-		var boss: Array[Combatant] = [Combatant.from_monster(def, at, COMBATANT_ID)]
-		boss[0].x = (FLOOR_LEFT + FLOOR_RIGHT) / 2.0
-		var fight := Battle.new(
-			heroes, boss, FLOOR_LEFT, FLOOR_RIGHT, true, SimRng.new(fight_seed).fork("battle")
-		)
-		while fight.result() == Battle.Result.ONGOING:
-			fight.step()
-			fight.drain_events()
-		if fight.result() == Battle.Result.HEROES_WON:
-			won += 1
-	return won
-
 
 # --- R3 ------------------------------------------------------------------------
 
@@ -157,12 +72,14 @@ func test_r3_each_share_in_words_is_its_own() -> void:
 		)
 
 
+## The four who start, with the Camp the measured player holds as the guardian falls, in the
+## guardian's own room.
 func test_r3_each_guardian_is_a_wall_until_its_level() -> void:
 	for id: StringName in Content.area_ids():
 		var area: AreaDef = Content.area(id)
-		var ranks: Dictionary = RANKS_AT_FALL[id]
-		var at_base: int = _wins(area, area.base_level, ranks)
-		var at_guardian: int = _wins(area, area.guardian_level, ranks)
+		var fights := GuardianFights.new(area, PartyStand.camp_at(id), FIGHTS)
+		var at_base: int = fights.at_level(Party.STARTING_CLASSES, area.base_level).wins
+		var at_guardian: int = fights.at_level(Party.STARTING_CLASSES, area.guardian_level).wins
 		gut.p(
 			(
 				"%s: %d of %d at level %d, %d at %d"
