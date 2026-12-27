@@ -197,6 +197,11 @@ func test_r6_journal_keeps_what_it_said() -> void:
 	assert_true(_until_standing(), "the heroes stand")
 	_hunting_on(SAFE, SAFE)
 	assert_true(_lose_next_fight(), "the party loses on its safe depth")
+	back = "; falling back to Mossy Hollow %d" % (SAFE - 1)
+	assert_eq(_journal_sentence(), _first_line() + back, "a stage further back (spec 384)")
+	assert_true(_until_standing(), "the heroes stand")
+	_hunting_on(1, SAFE)
+	assert_true(_lose_next_fight(), "the party loses on the first stage")
 	assert_eq(_journal_sentence(), _first_line() + "; regrouping there", "no fall back there")
 
 

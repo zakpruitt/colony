@@ -66,9 +66,10 @@ static func road_reason(run: Expedition) -> String:
 		if run.guardian_order == Expedition.GuardianOrder.HOLD:
 			return holding_tip()
 		return Goals.wary_hint()
-	if run.depth == run.last_stable_depth:
+	var back_to: int = run.falls_back_to()
+	if run.depth == back_to:
 		return "This stage is safe: a wipe comes back here."
-	return "A wipe comes back to stage %d." % run.last_stable_depth
+	return "A wipe comes back to stage %d." % back_to
 
 
 ## What the countdown says comes next while the party holds.

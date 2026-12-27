@@ -991,8 +991,10 @@ monsters killed in each area (`mastery`, spec 227).
 Positions, a fight in progress, chamber timers and
 random streams are not saved: `Simulation.from_save(data)` makes a new simulation from the seed and stands the
 party up the way revival does (`Arrival.from_save`), alive and full at the arrival point of its last
-stable depth, with every chamber freshly populated. A save made while the party is down holds the target its
-revival will set (`AreaSave.write`), the last stable depth unless another was asked for since. The shape of the stages is not saved either: it is
+stable depth, or of its target where that is nearer the top, with every chamber freshly populated. A save
+made while the party is down holds the target its revival will set (`AreaSave.write`): the stage it stands
+up on (`Expedition.falls_back_to`, by the one rule of `Arrival.stage_after`), one nearer the top that it was
+on its way to, or another asked for since. The shape of the stages is not saved either: it is
 what the caller plays (`from_save(data, shape)`, flat unless told; "Winding stages", below), so a save
 loads on either with the same progress.
 

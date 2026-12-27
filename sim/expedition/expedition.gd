@@ -159,6 +159,8 @@ var _climb_to_y: float = 0.0
 var _rest_ticks: int = 0
 var _rest_start: Dictionary[int, int] = {}
 var _revive_tick: int = 0
+## The stage the party stands up on, decided as it falls. Of no meaning while it is not down.
+var _back_to: int = 1
 ## Where each hero fell in the last wipe, in world tiles.
 var _fallen: Dictionary[int, Vector2] = {}
 
@@ -290,11 +292,21 @@ func seconds_to_stable() -> float:
 	return DepthTiming.stable_left(self, _tick, _depth_since, _timer_depth)
 
 
+## The stage the party stands up on if it is beaten now, or, while it is down, the one it will
+## ([method Arrival.stage_after]).
+func falls_back_to() -> int:
+	if state == State.REVIVING:
+		return _back_to
+	var to_guardian: bool = battle != null and GuardianWariness.holds_guardian(battle.monsters)
+	return Arrival.stage_after(depth, last_stable_depth, to_guardian)
+
+
 ## Where the party arrives when revived: course distance (x), depth (y), facing (z). Changes
 ## nothing.
 func revival_place() -> Vector3:
-	var line: StageCourse = _labyrinth.level(last_stable_depth).course
-	return Vector3(line.entry, last_stable_depth, Arrival.facing(line, line.entry))
+	var back_to: int = falls_back_to()
+	var line: StageCourse = _labyrinth.level(back_to).course
+	return Vector3(line.entry, back_to, Arrival.facing(line, line.entry))
 
 
 ## Seconds until auto-push raises the target depth; 0.0 when it is off or the party is
@@ -348,6 +360,8 @@ func hash_parts() -> Array:
 	parts.append_array(bench.hash_parts())
 	parts.append_array(swap_camp.hash_parts(self))
 	parts.append_array(mastery.hash_parts())
+	if state == State.REVIVING:
+		parts.append(["back to", _back_to])
 	return parts
 
 
@@ -646,7 +660,7 @@ func _end_battle(won: bool, left: int = 0) -> void:
 	_fallen.clear()
 	for fighter: Combatant in fought.heroes:
 		_fallen[fighter.id] = Vector2(fighter.x, room.floor_row())
-	_wipe(left)
+	_wipe(left, GuardianWariness.holds_guardian(survivors))
 	wariness.after_loss(self, survivors, level.depth, left)
 
 
@@ -671,8 +685,8 @@ func _rest() -> void:
 
 
 ## The party is down; [param left] is above 0 only after a fight that ran out of time
-## ([method LastWipe.left_at_limit]).
-func _wipe(left: int = 0) -> void:
+## ([method LastWipe.left_at_limit]), and [param to_guardian] says its stage's guardian won.
+func _wipe(left: int = 0, to_guardian: bool = false) -> void:
 	if state != State.REVIVING and _fallen.is_empty():
 		for rank: int in _party.heroes.size():
 			var id: int = _party.heroes[rank].id
@@ -682,6 +696,7 @@ func _wipe(left: int = 0) -> void:
 	state = State.REVIVING
 	work.walk.leave()
 	_revive_tick = _tick + Combatant.seconds_to_ticks(REVIVE_SECONDS)
+	_back_to = Arrival.stage_after(depth, last_stable_depth, to_guardian)
 	last_wipe.left = left
 	_emit(SimEvent.Kind.PARTY_WIPED, -1, -1, left, left > 0)
 
@@ -690,14 +705,14 @@ func _revive() -> void:
 	_fallen.clear()
 	for hero: Hero in _party.heroes:
 		hero.health = hero.max_health()
-	var back_to: int = last_stable_depth
+	var back_to: int = falls_back_to()
 	_emit(SimEvent.Kind.PARTY_REVIVED, -1, -1, back_to)
 	if depth != back_to:
 		depth = back_to
 		_emit(SimEvent.Kind.DEPTH_CHANGED, -1, -1, depth)
 	_place(Arrival.column(_labyrinth, depth))
 	_restart_depth_count(_tick)
-	_set_target(back_to)
+	_set_target(mini(target_depth, back_to))  # one on its way up still goes there
 	# A target asked for while the party was down comes after the fallback, so it wins.
 	if _pending_target > 0:
 		_set_target(_pending_target)

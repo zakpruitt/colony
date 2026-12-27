@@ -355,9 +355,9 @@ func test_r5_revival_place() -> void:
 
 
 func test_r6_far_cut_waits() -> void:
-	_show(Simulation.new(SEED))
-	_sim.expedition.last_stable_depth = 8
-	_sim.expedition.deepest_depth = 8
+	var deep := Simulation.new(SEED)
+	put_on_stage(deep, 8, 8, 1)
+	_show(deep)
 	for i: int in 30:
 		_play_frame()
 	_wipe(_sim)
@@ -378,7 +378,7 @@ func test_r6_far_cut_waits() -> void:
 		var now: Vector2 = _world.camera.position
 		if cut_at < 0.0 and now.distance_to(last) > 3.0 * screen:
 			cut_at = seconds
-			built = _world.labyrinth_view.built_depths().has(8)
+			built = _world.labyrinth_view.built_depths().has(1)
 			dark = _world.crossing.darkness()
 		if _has(events, SimEvent.Kind.PARTY_REVIVED):
 			revived = true
@@ -388,7 +388,7 @@ func test_r6_far_cut_waits() -> void:
 		last = now
 	assert_true(revived, "the party is revived")
 	assert_eq(away.slice(0, 3), [] as Array[String], "until the cut the camera is on the fallen")
-	# Spec 054 R8: stage 8 is another stage, so the cut is the crossing's, at the revival itself and
+	# Spec 054 R8: stage 1 is another stage, so the cut is the crossing's, at the revival itself and
 	# under a dark screen (it came shortly before the revival in spec 048).
 	var revive_at: float = Expedition.REVIVE_SECONDS
 	assert_between(cut_at, revive_at - 0.05, revive_at + 0.05, "it cuts by the revival")

@@ -251,16 +251,16 @@ func test_r3_the_stage_is_remembered_until_left() -> void:
 	_walk_until(crossed.bind(STAGE), "the party crosses on again")
 	assert_eq(_lit_rooms("back on the stage"), [0] as Array[int], "the stage was forgotten")
 	assert_eq(flared[0], 0, "no flare on arriving by a crossing")
-	# A revival on the stage the party fell on.
+	# A revival on the stage the party fell on, the first (spec 384).
 	_world.free()
-	_watch_rooms(_arrived(SEED, STAGE, STAGE + 1), true)
-	var fighting := func() -> bool: return _sim.expedition.battle != null and _party_room() > 0
+	_watch_rooms(_arrived(SEED, 1, 2), true)
+	var fighting := func() -> bool: return _sim.expedition.battle != null and _settled_in(1)
 	_walk_until(fighting, "the party walks into a fight")
 	assert_gt(_lit_rooms("before the wipe").size(), 1, "more rooms than one are lit")
 	for fighter: Combatant in _sim.expedition.battle.heroes:
 		fighter.health = 0
 	assert_true(_play_until(SimEvent.Kind.PARTY_REVIVED, 200), "the party is revived")
-	assert_eq(_sim.expedition.depth, STAGE, "on the stage it fell on")
+	assert_eq(_sim.expedition.depth, 1, "on the stage it fell on")
 	assert_eq(_ambience.rooms.flares(), 0, "no flare at a revival")
 	assert_eq(_lit_rooms("revived"), [_party_room()] as Array[int], "only the room it rises in")
 	# A journey.

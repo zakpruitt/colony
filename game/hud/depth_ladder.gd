@@ -116,7 +116,8 @@ func hover_parts(depth: int) -> PackedStringArray:
 	elif shown.has(&"visited"):
 		what = "visited"
 	if shown.has(&"safe"):
-		what = "safe, the party falls back here"
+		var here: bool = _simulation.expedition.falls_back_to() == depth
+		what = "safe, the party falls back here" if here else "the last safe stage"
 	if shown.has(&"party"):
 		what = "the party is here"
 	if shown.has(&"guardian"):

@@ -16,9 +16,8 @@ func _world(sim: Simulation) -> World:
 
 func test_a_far_revival_is_a_cut() -> void:
 	var sim := Simulation.new(1)
+	put_on_stage(sim, 8, 8, 1)
 	var world: World = _world(sim)
-	sim.expedition.last_stable_depth = 8
-	sim.expedition.deepest_depth = 8
 	for i: int in 30:
 		world.sync(STEP)
 	_wipe(sim)
@@ -37,7 +36,7 @@ func test_a_far_revival_is_a_cut() -> void:
 			dark_at_cut = false
 		biggest = maxf(biggest, step)
 		last = world.camera.position
-		built_there = built_there or world.labyrinth_view.built_depths().has(8)
+		built_there = built_there or world.labyrinth_view.built_depths().has(1)
 	var screens: float = 3.0 * world.get_viewport_rect().size.y
 	assert_gt(biggest, screens, "more than three screens away: the camera cuts")
 	assert_true(built_there, "and the labyrinth is built where it cut to")

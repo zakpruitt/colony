@@ -285,8 +285,8 @@ func test_r3_the_party_opens_a_gate_and_comes_back() -> void:
 	assert_false(SidePathRules.is_full(run, 1, ahead.y), "which is empty behind it")
 
 
-## R3: a party that is not moving along the course (stood at the doorway it leaves by, as a
-## loaded game whose target is below its safe stage) turns onto no side path and is told of no
+## R3: a party that is not moving along the course (stood at the doorway it leaves by, as one is
+## that stands up on its way to a stage nearer the top) turns onto no side path and is told of no
 ## gate, wherever on the stage they are.
 func test_r3_a_party_standing_still_takes_no_side_path() -> void:
 	for skilled: bool in [true, false]:
@@ -295,7 +295,8 @@ func test_r3_a_party_standing_still_takes_no_side_path() -> void:
 		var e: Expedition = sim.expedition
 		if skilled:
 			raise_party(sim, SKILLED)
-		Arrival.from_save(e, sim.tick, 3, 3, 1, false)
+		Arrival.from_save(e, sim.tick, 3, 3, 3, false)
+		e.target_depth = 1
 		var paths: Array[SidePath] = sim.labyrinth.level(3).side_paths
 		assert_eq(e.depth, 3, "%s: the party stands on its safe stage" % what)
 		assert_eq(PartyPlaces.walk_goal(e, false), e.x, "%s: where it is going from" % what)
