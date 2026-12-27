@@ -29,7 +29,10 @@ const TAB_NAMES: Array[String] = ["Damage", "Healing", "Taken"]
 const SPAN_NAMES: Array[String] = ["Last fight", "Session"]
 ## The tooltips of the tabs and the switch, in those orders. Events carry a blow's whole size.
 const TAB_TIPS: Array[String] = [
-	"Damage each hero dealt to monsters, overkill on a killing blow included.",
+	(
+		"Damage each hero dealt to monsters, overkill on a killing blow included."
+		+ " What a buff added counts for the hero who gave it."
+	),
 	"Health each hero gave back to the party, not counting healing past full health.",
 	"Damage each hero took from monsters and sprung traps, overkill on a last blow included.",
 ]
@@ -143,6 +146,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	_area = simulation.expedition.place
 	_depth = simulation.expedition.depth
 	tally.side_paths.area = _area
+	tally.buffs.party = simulation.party
 	_build()
 	if world != null:
 		world.listeners.hear(_on_sim_event)

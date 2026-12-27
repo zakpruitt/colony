@@ -349,7 +349,7 @@ static func ability_name_width() -> int:
 	for id: StringName in Content.ability_ids():
 		var ability: AbilityDef = Content.ability(id)
 		widest = maxi(widest, UiText.width(ability.display_name))
-	for named: String in [AbilityCredit.STRIKES, AbilityCredit.HEALS]:
+	for named: String in [AbilityCredit.STRIKES, AbilityCredit.HEALS, AbilityCredit.BUFFS]:
 		widest = maxi(widest, UiText.width(named))
 	for kind: int in AbilityEffect.Status.size():
 		widest = maxi(widest, UiText.width(ShownStatus.status_name(kind)))
