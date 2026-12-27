@@ -193,15 +193,13 @@ func fight_text() -> String:
 
 
 ## The quests of [param window]'s session, a line for each hero who has done any, by size once one
-## was more than plain ([code]Rogue: 4 quests (2 plain, 1 fine, 1 grand)[/code]); then, once the
-## party has practised any skill, each skill's rank ([code]Lockpicker: Adept[/code]). None in the
-## last fight's span.
+## was more than plain ([code]Rogue: 4 quests (2 plain, 1 fine, 1 grand)[/code]). None in the last
+## fight's span.
 static func quest_lines(window: TallyWindow) -> Array[String]:
 	var lines: Array[String] = []
 	if window.spans.chosen() != Tally.Span.SESSION:
 		return lines
-	var party: Party = window._simulation.party
-	for hero: Hero in party.heroes:
+	for hero: Hero in window._simulation.party.heroes:
 		var count: int = window.tally.quests(hero.id)
 		if count <= 0:
 			continue
@@ -215,10 +213,6 @@ static func quest_lines(window: TallyWindow) -> Array[String]:
 			split = ""
 		var noun: String = "quest" if count == 1 else "quests"
 		lines.append("%s: %d %s%s" % [hero.def().display_name, count, noun, split])
-	if party.skills.any():
-		for id: StringName in Content.microskill_ids():
-			var rank: String = RankWords.name_of(party.skills.rank(id))
-			lines.append("%s: %s" % [Content.microskill(id).display_name, rank])
 	return lines
 
 
@@ -228,10 +222,6 @@ static func see_quests(values: ShownValues, window: TallyWindow) -> void:
 	for hero: Hero in window._simulation.party.heroes:
 		values.see(hero.id)
 		values.see(window.tally.quests(hero.id))
-	var skills: SkillRanks = window._simulation.party.skills
-	values.see(skills.any())
-	for id: StringName in Content.microskill_ids():
-		values.see(skills.rank(id))
 
 
 ## Shows [method quest_lines] on [param labels] when [param values], what they were last made
@@ -286,7 +276,7 @@ static func ability_names(amounts: Dictionary[String, int]) -> Array[String]:
 
 
 ## True when anything the rows show differs from the last look: the choices, the open hero, the
-## heroes and their numbers, their quests, the skills' ranks and the side paths.
+## heroes and their numbers, their quests and the side paths.
 func changed() -> bool:
 	var measure: Tally.Measure = _window.measures.chosen() as Tally.Measure
 	var span: Tally.Span = _window.spans.chosen() as Tally.Span

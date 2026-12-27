@@ -12,6 +12,7 @@ extends TalentTreeFixture
 
 ## Three of the Knight's nodes, each open once the one before is held.
 const THREE: Array[StringName] = [&"skyfall", &"skyfall.crater", &"cinder_cleave.wide_arc"]
+const ASKS: String = "Take back the Knight's talents for %s gold? Paragon points stay."
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -74,13 +75,13 @@ func test_r7_points() -> void:
 	# The reset, with its price and reasons, asks first.
 	main.simulation.party.gold = 0
 	main.hud.advance(STEP)
-	assert_eq(points.reset_button.text, "Reset 300", "its price")
+	assert_eq(points.reset_button.text, "Reset: 300 gold", "its price")
 	assert_eq(points.reset_reason_label.text, "Not enough gold", "and why not")
 	main.simulation.party.gold = RICH
 	main.hud.advance(STEP)
 	_click(main, points.reset_button)
 	assert_eq(tab.asking(), TalentPoints.Ask.RESET, "it asks")
-	assert_eq(points.ask_label.text, "Reset the Knight's tree for 300 gold?", "at its price")
+	assert_eq(points.ask_label.text, ASKS % "300", "at its price")
 	_click(main, points.not_yet_button)
 	_frame(main)
 	assert_eq(knight.talents().size(), 2, "nothing reset")
@@ -349,7 +350,7 @@ func test_r11_nothing_lost() -> void:
 	set_level_keeping_health(knight, PARAGON_LEVEL + 1)
 	main.hud.advance(STEP)
 	_click(main, points.reset_button)
-	assert_eq(points.ask_label.text, "Reset the Knight's tree for 2,800 gold?", "with its price")
+	assert_eq(points.ask_label.text, ASKS % "2,800", "with its price")
 	_click(main, points.choose_button)
 	_frame(main)
 	assert_eq(knight.talents(), [] as Array[StringName], "reset_talents, read and answered")

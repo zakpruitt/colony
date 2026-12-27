@@ -20,6 +20,7 @@ const CLASSES: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
 ## The UI layer's room (spec 058): two hero windows side by side, clear of the frames' line.
 const ROOM: Vector2i = Vector2i(1280, 720)
 const GUARDIAN_DEPTH: int = 5
+const ASKS: String = "Take back the Knight's talents for %s gold? Paragon points stay."
 
 
 func before_each() -> void:
@@ -248,7 +249,7 @@ func test_r6_a_fresh_start() -> void:
 	_open_talents(knight)
 	var points: TalentPoints = _points()
 	var reset: UiButton = points.reset_button
-	assert_eq(reset.text, "Reset 800", "the price: 100 gold a level")
+	assert_eq(reset.text, "Reset: 800 gold", "the price: 100 gold a level")
 	assert_true(reset.disabled, "nothing to reset: greyed")
 	assert_eq(points.reset_reason_label.text, "Nothing to reset", "with the reason")
 	knight.set_talents(_first_nodes(&"knight", 3))
@@ -265,7 +266,7 @@ func test_r6_a_fresh_start() -> void:
 	# It asks first.
 	_click_and_show(reset)
 	assert_eq(_tab().asking(), TalentPoints.Ask.RESET, "it asks")
-	assert_eq(points.ask_label.text, "Reset the Knight's tree for 800 gold?", "the question")
+	assert_eq(points.ask_label.text, ASKS % "800", "the question")
 	_frame()
 	assert_eq(knight.talents(), _first_nodes(&"knight", 3), "asking resets nothing")
 	_click_and_show(points.not_yet_button)
@@ -296,7 +297,7 @@ func test_r6_a_fresh_start() -> void:
 	reset = points.reset_button
 	assert_eq(_tab().asking(), TalentPoints.Ask.NOTHING, "the window closed: gone")
 	_click_and_show(reset)
-	assert_eq(points.ask_label.text, "Reset the Knight's tree for 800 gold?", "asked at 800")
+	assert_eq(points.ask_label.text, ASKS % "800", "asked at 800")
 	set_level_keeping_health(knight, 17)
 	_hud.advance(STEP)
 	assert_eq(_tab().asking(), TalentPoints.Ask.NOTHING, "a new price: the old question goes")
@@ -304,7 +305,7 @@ func test_r6_a_fresh_start() -> void:
 	_frame()
 	assert_eq(knight.talents(), _first_nodes(&"knight", 3), "nothing reset at a price never read")
 	assert_eq(_sim.party.gold, gold, "nothing charged")
-	assert_eq(reset.text, "Reset 1,700", "the new price shows")
+	assert_eq(reset.text, "Reset: 1,700 gold", "the new price shows")
 	# In a fight: an open question goes when the fight starts.
 	_click_and_show(reset)
 	assert_eq(_tab().asking(), TalentPoints.Ask.RESET, "asked before the fight")

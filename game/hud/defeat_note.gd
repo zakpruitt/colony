@@ -404,7 +404,7 @@ func _reason() -> String:
 		var area: AreaDef = Content.area(_wipe_area)
 		var wanted: int = Goals.guardian_level(area, _wipe_depth) if area != null else 0
 		if lowest < wanted:
-			return "Heroes are level %d; it is balanced for about %d" % [lowest, wanted]
+			return "Heroes are level %d: about level %d can win" % [lowest, wanted]
 		var points: int = PartyLevels.unspent(_simulation.party)
 		if points > 0:
 			var word: String = "point is" if points == 1 else "points are"

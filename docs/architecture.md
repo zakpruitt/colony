@@ -2029,8 +2029,8 @@ none keeps a hero for good, each keeps a place in the line and shows whoever sta
   down. Places are held by window, not by hero (`_place_of`); the bench window holds none of them
   and does not count toward them, but has its own default, cascaded on the first place
   (`_place_bench`), so the four place windows sit where they always did.
-- **The tally.** `Tally.quests(hero, size)` counts by `QuestDef.Size`; `TallyText.quest_lines` words them and
-  each skill's rank, read from `Party.skills`, in labels the window makes once.
+- **The tally.** `Tally.quests(hero, size)` counts by `QuestDef.Size`; `TallyText.quest_lines` words them, in
+  labels the window makes once.
   Counts stay by hero id for the session; `HERO_FIELDED` clears only the incoming
   hero's last fight. `TallyWindow` rows are places too (`_row_ids`, a press opens the row's hero).
 - **The journal** writes `ARTIFACT_FOUND`, `HERO_RECRUITED` and `HERO_FIELDED`.

@@ -139,9 +139,11 @@ class Waiting:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(label)
 
-	## Words the line under the scene.
+	## Words the line under the scene. The label keeps the width its column gives it, which centres
+	## the words.
 	func say(words: String) -> void:
-		WindowText.set_text(label, words)
+		if label.text != words:
+			label.text = words
 
 	## The blade stays planted in the ridge while the party has nothing to count.
 	func _draw_relic(scene: Control) -> void:

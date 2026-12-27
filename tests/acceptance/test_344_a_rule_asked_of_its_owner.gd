@@ -93,7 +93,7 @@ func test_r2_the_points_line_words_the_levels_that_pay() -> void:
 		5: "Next point at level 6",
 		23: "Next point at level 24",
 		24: "No points left",
-		60: "No points left",
+		60: "36 paragon points to spend, below",
 	}
 	for level: int in said:
 		set_level_keeping_health(hero, level)
