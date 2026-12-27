@@ -26,7 +26,8 @@ rule is strict, one of each role, always. What fills a role is open: any number 
   dropped on loading, as today. The save's version stays 14.
 - **R3. The Heroes tab is four rows,** `Tank`, `Damage`, `Support` and `Healer`, always in that order and place. A row
   is the role's name, the hero going down and, beside it, the others of that role, under the headings `Going down` and
-  `At Camp`. Those beside stand in the order the game lists its classes, and there is room for three. Gold coming in, a
+  `At Camp`. Those beside stand in the order the game lists its classes, as the tab comes into view, and there is room
+  for three; while it is looked at only the two cards of a swap move, and a class found takes the next free place. Gold coming in, a
   find, a recruit and a hero sent out move no row and no card that stood there; a swap made trades two cards of its row.
   Pointed at, a role's name says its job in one line: `The tank: every monster goes for it while it stands.`, `Deals the
   most damage by far.`, `Makes the whole party faster and stronger.` and `Mends whoever is hurt.`
@@ -114,7 +115,8 @@ back a swap already asked for.
 
 - `sim/party/party.gd`, `sim/party/roster.gd`, `sim/roster_save.gd`, `sim/plans_save.gd`
 - `game/ui/windows/roster_tab.gd`, `roster_card.gd`, `shop_window.gd`, `game/ui/windows/camp/`, `game/dev/`
-- `tools/godot/run_player.gd`, `tools/godot/wiki_scene.gd`
+- `tools/godot/run_player.gd`, `tools/godot/wiki_scene.gd`; for `--rotate` (R8) also `tools/godot/works_player.gd` (whom
+  `--works` keeps home for it), `tools/godot/run_sim.gd` and `tools/devkit/sim.py` (what they say of it)
 - `tests/`, `tools/tests/runs/`
 - `docs/architecture.md`, `docs/guides/`, `docs/wiki/`
 - `specs/390-four-spots-at-camp/`
