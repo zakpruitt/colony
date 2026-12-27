@@ -74,7 +74,7 @@ func landed(_event: SimEvent, _effect: AbilityEffect, _augment: StringName) -> v
 	pass
 
 
-## A blow or heal ([param event], a HIT or HEALED) was credited to the ability.
+## The use of the ability dealt a blow or heal ([param event], a HIT or HEALED) there and then.
 func struck(_event: SimEvent) -> void:
 	pass
 

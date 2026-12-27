@@ -96,7 +96,7 @@ func test_r2_an_action_looks_different_from_a_strike() -> void:
 	assert_eq(_abilities().particles(&"heavy"), 0, "an ordinary blow, even a crit, is not heavy")
 	_wait(1.0)
 	var bash := _event(SimEvent.Kind.ABILITY_USED, KNIGHT, monster, 0, &"shield_bash")
-	var blow := _event(SimEvent.Kind.HIT, KNIGHT, monster, 45)
+	var blow := _event(SimEvent.Kind.HIT, KNIGHT, monster, 45, &"shield_bash")
 	bash.tick += 2
 	blow.tick += 2
 	_tell([bash, blow])
@@ -119,14 +119,14 @@ func test_r2_an_action_looks_different_from_a_strike() -> void:
 	assert_almost_eq(_abilities().rings()[0].position.x, target.position.x, 1.0, "from the target")
 
 	# Meteor's every blow lands heavy, though Ignite fires between two of them.
-	var first_blow: Array[SimEvent] = [_event(SimEvent.Kind.HIT, BARD, monster, 40)]
+	var first_blow: Array[SimEvent] = [_event(SimEvent.Kind.HIT, BARD, monster, 40, &"meteor")]
 	_tell(first_blow)
 	var one: int = _abilities().particles(&"heavy")
 	assert_gt(one, 0, "the first receiver's blow is heavy")
 	var ignite := _event(SimEvent.Kind.ABILITY_USED, BARD, monster, 0, &"ignite")
 	var burning := _event(SimEvent.Kind.STATUS_BEGAN, BARD, monster, 30, &"ignite")
 	burning.status = AbilityEffect.Status.BURNING
-	_tell([ignite, burning, _event(SimEvent.Kind.HIT, BARD, monster, 40)])
+	_tell([ignite, burning, _event(SimEvent.Kind.HIT, BARD, monster, 40, &"meteor")])
 	assert_gt(_abilities().particles(&"heavy"), one, "and so is the next, after Ignite")
 	var ended := _event(SimEvent.Kind.STATUS_ENDED, BARD, monster, 0, &"ignite")
 	ended.status = AbilityEffect.Status.BURNING
@@ -534,11 +534,13 @@ func test_r6_the_tally_knows_abilities() -> void:
 				var ability: AbilityDef = by_name.get(each, null)
 				if ability == null:
 					continue
-				var healing: bool = measure == Tally.Measure.HEALING
-				var fits: bool = (
-					AbilityCredit.heals(ability) if healing else AbilityCredit.damages(ability)
-				)
-				if not fits:
+				var does: AbilityEffect.Does = AbilityEffect.Does.DAMAGE
+				if measure == Tally.Measure.HEALING:
+					does = AbilityEffect.Does.HEAL
+				var its: Array[AbilityEffect] = ability.effects.duplicate()
+				for augment: AugmentDef in ability.augments:
+					its.append_array(augment.adds)
+				if not its.any(func(effect: AbilityEffect) -> bool: return effect.does == does):
 					problems.append("%s on hero %d's %s" % [each, id, BY[measure]])
 	assert_eq(problems, [] as Array[String], "no line names an ability that does not do it")
 	assert_has(named, AbilityCredit.STRIKES, "ordinary strikes have their line")

@@ -43,11 +43,9 @@ func _deal(
 	tally: TallyWindow, tick: int, hero_id: int, amount: int, ability_id: StringName = &""
 ) -> void:
 	var foe: int = Expedition.FIRST_MONSTER_ID
-	if ability_id != &"":
-		var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, tick, hero_id, foe, 0)
-		used.ability_id = ability_id
-		tally.text.observe(used)
-	tally.text.observe(SimEvent.new(SimEvent.Kind.HIT, tick, hero_id, foe, amount))
+	var blow := SimEvent.new(SimEvent.Kind.HIT, tick, hero_id, foe, amount)
+	blow.ability_id = ability_id
+	tally.text.observe(blow)
 
 
 ## The open hero's ability lines as they stand in the window: "<name> <number> <bar's percent>".

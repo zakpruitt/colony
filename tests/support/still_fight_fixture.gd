@@ -110,7 +110,6 @@ func _use_now(skill: StringName) -> void:
 
 func _tell_drawers(event: SimEvent) -> void:
 	_drawer._on_sim_event(event)
-	_fx.ability_effects.credit.observe(event)
 	_world.class_drawers._on_sim_event(event)
 
 

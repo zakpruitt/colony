@@ -23,10 +23,10 @@ extends RefCounted
 ## A hero is any id below [constant Expedition.FIRST_MONSTER_ID]. The side paths' gates and caches
 ## are counted by [member side_paths].
 ##
-## Each hero's damage dealt and healing done is also kept by what dealt or gave it (an ability, a
-## status working, an ordinary strike or heal, its buffs on others), as an [AbilityCredit] reading
-## the same events works it out. Its [member AbilityCredit.statuses] are the statuses the hero
-## frames show.
+## Each hero's damage dealt and healing done is also kept by what dealt or gave it (an ability,
+## its later landings too, a status working, an ordinary strike or heal, its buffs on others), under
+## the key an [AbilityCredit] has for each event. Its [member AbilityCredit.statuses] are the
+## statuses the hero frames show.
 
 ## What is counted.
 enum Measure { DAMAGE, HEALING, TAKEN }
@@ -35,7 +35,7 @@ enum Span { LAST_FIGHT, SESSION }
 
 ## The tick the counting began at: the session's start.
 var start_tick: int = 0
-## What each blow and heal was, and the statuses on every fighter.
+## What each blow and heal goes by, and the statuses on every fighter.
 var credit: AbilityCredit = AbilityCredit.new()
 ## Whose damage each point of a blow is. It needs the party whose events are heard.
 var buffs: BuffCredit = BuffCredit.new()

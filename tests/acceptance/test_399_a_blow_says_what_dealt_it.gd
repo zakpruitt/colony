@@ -5,7 +5,15 @@ extends AbilityKitFixture
 ## test_399_the_same_fights_drawn's and the drawers' own tests', R5 test_380_recorded_games's.
 
 const FOE: int = Expedition.FIRST_MONSTER_ID
+const DAMAGE: Tally.Measure = Tally.Measure.DAMAGE
+const HEALING: Tally.Measure = Tally.Measure.HEALING
+const LAST: Tally.Span = Tally.Span.LAST_FIGHT
+const HASTED: AbilityEffect.Status = AbilityEffect.Status.HASTED
+const MARKED: AbilityEffect.Status = AbilityEffect.Status.MARKED
+const MIGHTY: AbilityEffect.Status = AbilityEffect.Status.MIGHTY
 const SHIELDED: AbilityEffect.Status = AbilityEffect.Status.SHIELDED
+## The statuses that share a blow with the hero who gave them.
+const BUFFS: Array[int] = [MIGHTY, MARKED, HASTED]
 const BLOWS: Array[SimEvent.Kind] = [SimEvent.Kind.HIT, SimEvent.Kind.HEALED, SimEvent.Kind.MISSED]
 ## Of the fighters in a staged fight: none falls, and none but one acts.
 const STURDY: Dictionary = {
@@ -15,11 +23,16 @@ const STURDY: Dictionary = {
 	"attack_range": 1000.0,
 	"move_speed": 0.0
 }
+## The stage the parties of every node are hard pressed on.
+const HARD_STAGE: int = 26
+const FOUR: Array[StringName] = [&"knight", &"rogue", &"bard", &"cleric"]
 
 ## Of the staged fight in hand: each blow that said something else than what dealt it, and by what
 ## dealt it the most events one of its blows was told in (two for one a shield absorbed a part of).
 var _wrong: Array[String] = []
 var _dealt_by: Dictionary[String, int] = {}
+## The heroes' abilities used in the played fights.
+var _played: Dictionary[StringName, bool] = {}
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -308,3 +321,144 @@ func _a_pet() -> void:
 		its.effects = [Content.pet(id).effect]
 		var words: Array[String] = _to_be_told(its).keys()
 		assert_eq(said, words.slice(1), "%s names itself" % id)  # the first is the strikes'
+
+
+# --- R2 ------------------------------------------------------------------------
+
+
+func test_r2_the_tally_names_it() -> void:
+	for classes: Array in class_parties():
+		var four: Array[StringName] = []
+		four.assign(classes)
+		var sim: Simulation = full_party(four, HARD_STAGE)
+		to_a_long_fight(sim)
+		var heroes: Array[Combatant] = sim.expedition.battle.heroes
+		var told: Array[SimEvent] = sim.drain_events()
+		told = told.slice(_kinds_of(told).rfind(SimEvent.Kind.ENCOUNTER_STARTED))
+		told += run_until_told(sim, SimEvent.Kind.ENCOUNTER_ENDED, LIMIT_TICKS_5_MIN)
+		# Told without the buffs that would share them, so that each blow is whole.
+		var tally := Tally.new()
+		for event: SimEvent in told:
+			if event.kind != SimEvent.Kind.STATUS_BEGAN or not event.status in BUFFS:
+				tally.observe(event)
+		for hero: Combatant in heroes:
+			_lines_are_its_own(tally, hero, told)
+	assert_eq(_played.size(), 4 * Content.hero_class_ids().size(), "setup: each ability was used")
+
+
+## Each line [param hero] has in [param tally] is the sum of its blows or heals in [param told] that
+## say that they are of it, each ability it used has one, and those that say nothing are as many as
+## the strikes the battle counted.
+func _lines_are_its_own(tally: Tally, hero: Combatant, told: Array[SimEvent]) -> void:
+	var sums: Dictionary[Tally.Measure, Dictionary] = {DAMAGE: {}, HEALING: {}}
+	var used: Array[StringName] = []
+	var strikes: int = 0
+	for event: SimEvent in told:
+		if event.source_id != hero.id:
+			continue
+		if event.kind == SimEvent.Kind.ABILITY_USED and not used.has(event.ability_id):
+			used.append(event.ability_id)
+		if not event.kind in BLOWS:
+			continue
+		var heals: bool = event.kind == SimEvent.Kind.HEALED
+		strikes += int(event.is_ordinary() and not heals)
+		var line: String = "Heals" if heals else "Strikes"
+		if event.status >= 0:
+			line = ShownStatus.status_name(event.status)
+		elif event.ability_id != &"":
+			line = Content.ability(event.ability_id).display_name
+		if event.kind != SimEvent.Kind.MISSED:
+			var lines: Dictionary = sums[HEALING if heals else DAMAGE]
+			lines[line] = lines.get(line, 0) + event.amount
+	var who: String = hero.def_id
+	assert_eq(strikes, hero.strikes, "%s: its ordinary strikes, as the battle counts them" % who)
+	for id: StringName in used:
+		_played[id] = true
+		var line: String = Content.ability(id).display_name
+		var has: bool = sums[DAMAGE].has(line) or sums[HEALING].has(line)
+		assert_true(has, "%s: a line named %s" % [who, line])
+	for measure: Tally.Measure in sums:
+		var lines: Dictionary = tally.by_ability(hero.id, measure, LAST)
+		assert_eq(lines, sums[measure], "%s: %s" % [who, Tally.Measure.find_key(measure)])
+
+
+# --- R3 ------------------------------------------------------------------------
+
+
+func test_r3_the_same_totals() -> void:
+	var sim: Simulation = full_party(FOUR, 19)
+	before_guardian(sim, 20, 0.0, true, true)
+	var told: Array[SimEvent] = run_until_told(
+		sim, SimEvent.Kind.ENCOUNTER_STARTED, LIMIT_TICKS_90_S
+	)
+	assert_true(guardian_fought(sim), "setup: a guardian's fight")
+	told.append_array(run_until_told(sim, SimEvent.Kind.ENCOUNTER_ENDED, LIMIT_TICKS_3_MIN))
+	var tally := Tally.new()
+	tally.buffs.party = sim.party
+	var book := StatusBook.new()
+	var healed: Dictionary[int, int] = {}
+	var dealt: int = 0
+	var hasted: Dictionary[bool, int] = {true: 0, false: 0}
+	for event: SimEvent in told:
+		var before: Dictionary[int, int] = _damage_of(tally, sim.party)
+		book.observe(event)
+		tally.observe(event)
+		if event.source_id < 0 or event.source_id >= PetDef.COMBATANT_ID:
+			continue
+		if event.kind == SimEvent.Kind.HEALED:
+			healed[event.source_id] = healed.get(event.source_id, 0) + event.amount
+		if event.kind != SimEvent.Kind.HIT:
+			continue
+		dealt += event.amount
+		hasted[event.is_ordinary()] += int(book.find(event.source_id, HASTED) != null)
+		var parts: Dictionary[int, float] = _parts_of(event, book, sim.party)
+		var after: Dictionary[int, int] = _damage_of(tally, sim.party)
+		for id: int in after:
+			var points: int = after[id] - before[id]
+			var part: float = parts.get(id, 0.0)
+			if absf(points - part) >= 1.0:
+				_wrong.append("%s: hero %d has %d, not %f" % [event_line(event), id, points, part])
+	assert_eq(_wrong.slice(0, 5), [] as Array[String], "%d blows shared wrong" % _wrong.size())
+	assert_gt(hasted[true], 20, "setup: strikes under a haste")
+	assert_gt(hasted[false], 20, "setup: and other blows")
+	var total: int = 0
+	for hero: Hero in sim.party.heroes:
+		total += tally.value(hero.id, DAMAGE, LAST)
+		var its: int = healed.get(hero.id, 0)
+		assert_eq(tally.value(hero.id, HEALING, LAST), its, "%s: its heals" % hero.class_id)
+	assert_eq(total, dealt, "the party's damage is the sum of its blows")
+
+
+static func _damage_of(tally: Tally, party: Party) -> Dictionary[int, int]:
+	var found: Dictionary[int, int] = {}
+	for hero: Hero in party.heroes:
+		found[hero.id] = tally.value(hero.id, DAMAGE, LAST)
+	return found
+
+
+## Whose the points of [param blow] are by spec 393, not yet in whole points: the one who struck
+## keeps the blow divided by all that the buffs in [param book] multiply it by, and the rest is
+## shared by what each multiplies it by above 1.
+static func _parts_of(blow: SimEvent, book: StatusBook, party: Party) -> Dictionary[int, float]:
+	var above: Dictionary[int, float] = {}
+	var times: float = 1.0
+	for kind: int in BUFFS:
+		var on: ShownStatus = book.find(blow.target_id if kind == MARKED else blow.source_id, kind)
+		var idle: bool = kind == MIGHTY and blow.status >= 0
+		if on == null or idle or (kind == HASTED and not blow.is_ordinary()):
+			continue
+		var factor: float = on.amount
+		if kind == HASTED:
+			var its: HeroClassDef = party.hero(blow.source_id).def()
+			var swing: float = its.windup + its.attack_interval
+			factor = swing / (its.windup + its.attack_interval * on.amount)
+		times *= factor
+		above[on.source_id] = above.get(on.source_id, 0.0) + factor - 1.0
+	var parts: Dictionary[int, float] = {blow.source_id: blow.amount / times}
+	var shared: float = 0.0
+	for id: int in above:
+		shared += above[id]
+	for id: int in above:
+		var added: float = (blow.amount - blow.amount / times) * above[id] / shared
+		parts[id] = parts.get(id, 0.0) + added
+	return parts

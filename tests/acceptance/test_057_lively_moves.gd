@@ -438,7 +438,7 @@ func test_r4_a_spell_shows_only_on_whom_it_reached() -> void:
 	_tell(
 		[
 			_event(SimEvent.Kind.ABILITY_USED, CLERIC, reached, 0, &"judgment"),
-			_event(SimEvent.Kind.HIT, CLERIC, reached, 40),
+			_event(SimEvent.Kind.HIT, CLERIC, reached, 40, &"judgment"),
 		]
 	)
 	var columns: Dictionary[Object, Rect2] = _cleric_boxes()
@@ -746,7 +746,7 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 			_event(SimEvent.Kind.ABILITY_STARTED, BARD, monster, 6, &"bassline"),
 			_event(SimEvent.Kind.ABILITY_USED, ROGUE, monster, 0, &"fan_of_knives"),
 			_event(SimEvent.Kind.ABILITY_USED, CLERIC, monster, 0, &"judgment"),
-			_event(SimEvent.Kind.HIT, CLERIC, monster, 20),
+			_event(SimEvent.Kind.HIT, CLERIC, monster, 20, &"judgment"),
 			crit,
 		]
 		if won:

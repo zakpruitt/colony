@@ -27,10 +27,10 @@ func split(blow: SimEvent, credit: AbilityCredit) -> Dictionary[int, int]:
 	_times = 1.0
 	_above.clear()
 	if _is_hero(striker):
-		if credit.status < 0:
+		if blow.status < 0:
 			_count(credit.statuses.find(striker, AbilityEffect.Status.MIGHTY), striker)
 		_count(credit.statuses.find(blow.target_id, AbilityEffect.Status.MARKED), striker)
-		if credit.strike:
+		if blow.is_ordinary():
 			_count(credit.statuses.find(striker, AbilityEffect.Status.HASTED), striker)
 	if _above.is_empty():
 		return {striker: blow.amount}
