@@ -1,9 +1,9 @@
 # 387 — One LEVEL UP for the party
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** What there is, made clean
 - **Depends on:** 205, 304, 316
-- **Pull request:** —
+- **Pull request:** [#388](https://github.com/zakpruitt/colony/pull/388)
 
 ## Intent
 

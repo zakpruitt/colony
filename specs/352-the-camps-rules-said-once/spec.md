@@ -1,9 +1,9 @@
 # 352 — The Camp's rules, said once
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 253, 264, 271, 323, 325, 370, 383
-- **Pull request:** —
+- **Pull request:** [#384](https://github.com/zakpruitt/colony/pull/384)
 
 ## Intent
 

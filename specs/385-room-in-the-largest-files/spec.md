@@ -1,9 +1,9 @@
 # 385 — Room in the largest files
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** The code, kept easy to add to
 - **Depends on:** 377, 379, 381
-- **Pull request:** —
+- **Pull request:** [#386](https://github.com/zakpruitt/colony/pull/386)
 
 ## Intent
 

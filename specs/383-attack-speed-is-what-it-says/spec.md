@@ -1,9 +1,9 @@
 # 383 — Attack speed is what it says
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** What there is, made clean
 - **Depends on:** 016, 029, 051, 268, 382
-- **Pull request:** —
+- **Pull request:** [#383](https://github.com/zakpruitt/colony/pull/383)
 
 ## Intent
 

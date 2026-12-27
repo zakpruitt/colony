@@ -1,9 +1,9 @@
 # 374 — The Map and Orders say what happens
 
-- **Status:** in-progress (provisional)
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 359, 365
-- **Pull request:** —
+- **Pull request:** [#380](https://github.com/zakpruitt/colony/pull/380)
 
 ## Intent
 

@@ -1,9 +1,9 @@
 # 386 — Words that lead where they say
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** What there is, made clean
 - **Depends on:** 385
-- **Pull request:** —
+- **Pull request:** [#387](https://github.com/zakpruitt/colony/pull/387)
 
 ## Intent
 

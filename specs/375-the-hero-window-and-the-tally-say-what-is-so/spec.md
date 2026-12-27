@@ -1,9 +1,9 @@
 # 375 — The hero window and the Tally say what is so
 
-- **Status:** in-progress (provisional)
+- **Status:** landed, provisional
 - **Milestone:** Read back and made plain
 - **Depends on:** 361, 364
-- **Pull request:** —
+- **Pull request:** [#381](https://github.com/zakpruitt/colony/pull/381)
 
 ## Intent
 

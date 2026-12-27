@@ -1,9 +1,9 @@
 # 382 — Every talent counts
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** What there is, made clean
 - **Depends on:** 050, 056, 125, 348, 361, 362
-- **Pull request:** —
+- **Pull request:** [#382](https://github.com/zakpruitt/colony/pull/382)
 
 ## Intent
 

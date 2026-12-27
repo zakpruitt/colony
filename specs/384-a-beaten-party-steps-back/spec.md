@@ -1,9 +1,9 @@
 # 384 — A beaten party steps back
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** What there is, made clean
 - **Depends on:** 005, 014, 049, 342, 352
-- **Pull request:** —
+- **Pull request:** [#385](https://github.com/zakpruitt/colony/pull/385)
 
 ## Intent
 
