@@ -209,19 +209,22 @@ func test_r5_paragon_and_aim() -> void:
 	assert_true(_has_none(hero, gone), "Hero no longer declares them")
 
 	var knight: Combatant = Combatant.from_hero(Content.hero_class(&"knight"), 10, 1)
+	var rogue: Combatant = Combatant.from_hero(Content.hero_class(&"rogue"), 10, 2)
 	var near: Combatant = Combatant.from_monster(Content.monster(&"slime"), 1, 100)
 	var far: Combatant = Combatant.from_monster(Content.monster(&"slime"), 1, 101)
-	var heroes: Array[Combatant] = [knight]
+	var heroes: Array[Combatant] = [rogue, knight]
 	var monsters: Array[Combatant] = [near, far]
 	var battle := Battle.new(heroes, monsters, 0.0, 14.0, true, SimRng.new(SEED))
 	var aim: BattleAim = battle.aim
 	knight.x = 0.0
 	knight.attack_range = 2.0
+	rogue.x = 0.5
 	near.x = 1.0
 	far.x = 6.0
 	assert_true(is_same(aim.allies_of(knight), battle.heroes), "the battle's own list")
 	assert_eq(aim.nearest_enemy(knight), near, "the nearest")
-	assert_eq(aim.nearest_enemy(near), knight, "a monster's, the tank")
+	assert_eq(aim.nearest_enemy(near), knight, "a monster's, the tank, past a nearer hero")
+	assert_eq(aim.best_enemy(near, AbilityDef.Aim.NEAREST_ENEMY), rogue, "(the nearer one)")
 	_lay_status(near, AbilityEffect.Status.UNTOUCHABLE)
 	assert_true(aim.untouchable(knight, near), "untouchable")
 	assert_eq(aim.best_enemy(knight, AbilityDef.Aim.NEAREST_ENEMY), far, "passed over")

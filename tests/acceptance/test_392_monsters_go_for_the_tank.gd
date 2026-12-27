@@ -337,9 +337,10 @@ func test_r3_a_move_keeps_its_aim() -> void:
 	for id: StringName in Content.monster_ability_ids():
 		moves.append(Content.ability(id))
 	assert_gt(moves.size(), 0, "the monsters have moves")
-	# What no monster's move does today: the furthest, the weakest, and those round each.
+	# What no monster's move does today: the furthest, the weakest, those round each, and the
+	# nearest while another is aimed at.
 	for aim: String in ["NEAREST_ENEMY", "FURTHEST_ENEMY", "WEAKEST_ENEMY"]:
-		for lands: String in ["TARGET", "AROUND_TARGET", "GROUND", "ENEMIES"]:
+		for lands: String in ["TARGET", "AROUND_TARGET", "GROUND", "ENEMIES", "NEAREST_ENEMY"]:
 			var effects: Array = [_fx("DAMAGE", lands, {"radius": 1.0})]
 			moves.append(_action(StringName("%s_%s" % [aim, lands]), effects, {"aim": aim}))
 	for move: AbilityDef in moves:
