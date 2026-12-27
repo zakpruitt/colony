@@ -407,6 +407,18 @@ static func before_guardian(
 	return shaft
 
 
+## Steps [param sim] to the start of its next fight of three monsters or more and gives the monsters
+## twenty times their health and the heroes three, so that it lasts.
+func to_a_long_fight(sim: Simulation) -> void:
+	var begins: Callable = func() -> bool:
+		var battle: Battle = sim.expedition.battle
+		return battle != null and battle.tick <= 1 and battle.monsters.size() >= 3
+	assert_true(step_until(sim, begins, LIMIT_TICKS), "setup: a fight of three monsters")
+	for fighter: Combatant in sim.expedition.battle.fighters():
+		fighter.max_health *= 3 if fighter.team == Combatant.Team.HEROES else 20
+		fighter.health = fighter.max_health
+
+
 ## True while [param sim]'s fight holds a guardian.
 static func guardian_fought(sim: Simulation) -> bool:
 	return CombatEffects.battle_guardian(sim) != null
