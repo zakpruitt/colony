@@ -143,13 +143,6 @@ const ROWS: Dictionary = {
 			{
 				"lands": AbilityEffect.Lands.SELF,
 				"does": AbilityEffect.Does.STATUS,
-				"status": AbilityEffect.Status.TAUNTING,
-				"seconds": 4.0,
-				"amount": 0.0
-			},
-			{
-				"lands": AbilityEffect.Lands.SELF,
-				"does": AbilityEffect.Does.STATUS,
 				"scale": AbilityEffect.Scale.RECEIVER_MAX_HEALTH,
 				"status": AbilityEffect.Status.SHIELDED,
 				"seconds": 6.0,
@@ -473,27 +466,6 @@ const ROWS: Dictionary = {
 				"status": AbilityEffect.Status.NIMBLE,
 				"seconds": 3.0,
 				"amount": 0.5
-			}
-		],
-	},
-	&"taunt":
-	{
-		"move": &"shout",
-		"kind": AbilityDef.Kind.ACTION,
-		"cooldown": 12.0,
-		"windup": 0.2,
-		"ready_at_start": true,
-		"aim": AbilityDef.Aim.SELF,
-		"condition": AbilityDef.Condition.ENEMIES_AT_LEAST,
-		"condition_count": 2,
-		"effects":
-		[
-			{
-				"lands": AbilityEffect.Lands.SELF,
-				"does": AbilityEffect.Does.STATUS,
-				"status": AbilityEffect.Status.TAUNTING,
-				"seconds": 4.0,
-				"amount": 0.0
 			}
 		],
 	},

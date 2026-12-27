@@ -17,7 +17,7 @@ every = 0.4
 script = ExtResource("2")
 lands = 0
 does = 4
-status = 9
+status = 8
 seconds = 4.0
 amount = 0.8
 
@@ -42,7 +42,7 @@ script = ExtResource("2")
 lands = 1
 radius = 1.5
 does = 4
-status = 9
+status = 8
 seconds = 4.0
 amount = 0.8
 
@@ -57,7 +57,7 @@ adds = Array[ExtResource("2")]([SubResource("effect_4")])
 script = ExtResource("2")
 lands = 0
 does = 4
-status = 7
+status = 6
 seconds = 4.0
 amount = 1.4
 

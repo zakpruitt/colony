@@ -22,7 +22,7 @@ Each check covers an ability or talent in `data/abilities`. Timings are in game 
 
 ## Ember Guard
 
-- [x] **Ember Guard** (`ember_guard`) raises three heated plates into a curved shield with a diamond boss. A hit flares the wall and sends a ring out from its face. The shield and taunt marks carry the longer statuses.
+- [x] **Ember Guard** (`ember_guard`) raises three heated plates into a curved shield with a diamond boss. A hit flares the wall and sends a ring out from its face. The shield mark carries the longer status.
 - [x] **Banked Coals** (`banked_coals`) lifts paired healing crosses in alternating columns around the Knight for the mending duration.
 - [x] **Bash Back** (`bash_back`) thrusts a second sheet of flame forward to the push radius.
 - [x] **Kindle** (`kindle`) curls fire around each burning enemy as the shield strikes.

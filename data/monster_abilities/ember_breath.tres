@@ -8,7 +8,7 @@ script = ExtResource("2")
 lands = 4
 does = 4
 scale = 0
-status = 3
+status = 2
 seconds = 4.0
 amount = 0.25
 

@@ -210,25 +210,22 @@ func test_r5_paragon_and_aim() -> void:
 
 	var knight: Combatant = Combatant.from_hero(Content.hero_class(&"knight"), 10, 1)
 	var near: Combatant = Combatant.from_monster(Content.monster(&"slime"), 1, 100)
-	var taunting: Combatant = Combatant.from_monster(Content.monster(&"slime"), 1, 101)
+	var far: Combatant = Combatant.from_monster(Content.monster(&"slime"), 1, 101)
 	var heroes: Array[Combatant] = [knight]
-	var monsters: Array[Combatant] = [near, taunting]
+	var monsters: Array[Combatant] = [near, far]
 	var battle := Battle.new(heroes, monsters, 0.0, 14.0, true, SimRng.new(SEED))
 	var aim: BattleAim = battle.aim
 	knight.x = 0.0
 	knight.attack_range = 2.0
 	near.x = 1.0
-	taunting.x = 1.5
+	far.x = 6.0
 	assert_true(is_same(aim.allies_of(knight), battle.heroes), "the battle's own list")
 	assert_eq(aim.nearest_enemy(knight), near, "the nearest")
-	_lay_status(taunting, AbilityEffect.Status.TAUNTING)
-	assert_eq(aim.nearest_enemy(knight), taunting, "a taunting enemy in reach")
-	taunting.x = 6.0
-	assert_eq(aim.nearest_enemy(knight), near, "not one out of reach")
+	assert_eq(aim.nearest_enemy(near), knight, "a monster's, the tank")
 	_lay_status(near, AbilityEffect.Status.UNTOUCHABLE)
 	assert_true(aim.untouchable(knight, near), "untouchable")
-	assert_eq(aim.best_enemy(knight, AbilityDef.Aim.NEAREST_ENEMY), taunting, "passed over")
-	_lay_status(taunting, AbilityEffect.Status.UNTOUCHABLE)
+	assert_eq(aim.best_enemy(knight, AbilityDef.Aim.NEAREST_ENEMY), far, "passed over")
+	_lay_status(far, AbilityEffect.Status.UNTOUCHABLE)
 	assert_eq(aim.best_enemy(knight, AbilityDef.Aim.NEAREST_ENEMY), near, "unless all are")
 	knight.health = 1
 	assert_eq(aim.hurt_ally(knight), knight, "a hurt ally")

@@ -15,7 +15,7 @@ damage_from_healing = true
 script = ExtResource("2")
 lands = 3
 does = 4
-status = 5
+status = 4
 seconds = 3.0
 amount = 0.1
 
@@ -45,7 +45,7 @@ adds = Array[ExtResource("2")]([SubResource("effect_3")])
 script = ExtResource("2")
 lands = 0
 does = 4
-status = 9
+status = 8
 seconds = 4.0
 amount = 0.8
 
@@ -77,7 +77,7 @@ adds = Array[ExtResource("2")]([SubResource("effect_5")])
 script = ExtResource("2")
 lands = 0
 does = 4
-status = 10
+status = 9
 seconds = 4.0
 amount = 1.2
 

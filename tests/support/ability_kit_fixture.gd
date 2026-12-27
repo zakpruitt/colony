@@ -206,7 +206,7 @@ func _twelve() -> Dictionary:
 	var props: Dictionary = {"anywhere": false, "reach": 1.0, "cooldown": 6.0, "windup": 0.4}
 	t["shield_bash"] = _action(&"shield_bash", effects, props)
 	props = {"aim": "SELF", "cooldown": 8.0, "windup": 0.2}
-	t["taunt"] = _action(&"taunt", [_st("TAUNTING", 4.0, 0.0, "SELF")], props)
+	t["war_cry"] = _action(&"war_cry", [_st("MIGHTY", 4.0, 1.5, "SELF")], props)
 	props = {"anywhere": false, "reach": 1.0, "cooldown": 5.0}
 	props.merge({"condition": "ENEMIES_AT_LEAST", "condition_count": 2})
 	t["whirlwind"] = _action(&"whirlwind", [_fx("DAMAGE", "ENEMIES", {"radius": 2.0})], props)

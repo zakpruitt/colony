@@ -28,7 +28,7 @@ adds = Array[ExtResource("2")]([SubResource("effect_2")])
 script = ExtResource("2")
 lands = 0
 does = 4
-status = 5
+status = 4
 seconds = 4.0
 amount = 0.2
 
@@ -43,7 +43,7 @@ adds = Array[ExtResource("2")]([SubResource("effect_3")])
 script = ExtResource("2")
 lands = 0
 does = 4
-status = 2
+status = 1
 seconds = 4.0
 amount = 0.8
 
@@ -73,7 +73,7 @@ adds = Array[ExtResource("2")]([SubResource("effect_5")])
 script = ExtResource("2")
 lands = 0
 does = 4
-status = 8
+status = 7
 seconds = 4.0
 amount = 1.15
 

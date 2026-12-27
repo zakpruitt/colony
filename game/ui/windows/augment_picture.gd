@@ -30,7 +30,6 @@ const SPREAD: Array[AbilityEffect.Lands] = [
 ## The picture of each status an augment leaves.
 const STATUSES: Dictionary[AbilityEffect.Status, StringName] = {
 	AbilityEffect.Status.STUNNED: &"augment_stunned",
-	AbilityEffect.Status.TAUNTING: &"augment_taunting",
 	AbilityEffect.Status.SHIELDED: &"augment_shielded",
 	AbilityEffect.Status.BURNING: &"augment_burning",
 	AbilityEffect.Status.BLEEDING: &"augment_bleeding",

@@ -35,7 +35,6 @@ const SHEETS: Dictionary[String, Array] = {
 	"status_icons":
 	[
 		"stunned",
-		"taunting",
 		"shielded",
 		"burning",
 		"bleeding",
@@ -230,7 +229,7 @@ func test_r4_icons() -> void:
 		var twin: String = shapes[shape] if shapes.has(shape) else ""
 		assert_false(shapes.has(shape), "status %s is not the shape of %s" % [part, twin])
 		shapes[shape] = part
-	assert_eq(shapes.size(), 14, "fourteen statuses, fourteen shapes")
+	assert_eq(shapes.size(), 13, "thirteen statuses, thirteen shapes")
 	for status: int in AbilityEffect.Status.size():
 		assert_not_null(StatusMarks.icon(status), "status %d has its mark" % status)
 

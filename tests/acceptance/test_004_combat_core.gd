@@ -432,7 +432,8 @@ func test_r7_melee_lands_at_once_projectiles_fly() -> void:
 		"lands 5 ticks later"
 	)
 
-	# A heal in flight lands although the healer is killed meanwhile.
+	# A heal in flight lands although the healer is killed meanwhile. The one it heals is no tank,
+	# whom the killer would go for.
 	var healer := Combatant.from_hero(
 		make_hero_def(
 			HeroClassDef.Role.HEALER, {"windup": 0.1, "attack_range": 10.0, "heal_power": 10}
@@ -440,7 +441,7 @@ func test_r7_melee_lands_at_once_projectiles_fly() -> void:
 		1,
 		1
 	)
-	var tank := Combatant.from_hero(make_hero_def(HeroClassDef.Role.TANK, {"damage": 1}), 1, 2)
+	var hurt := Combatant.from_hero(make_hero_def(HeroClassDef.Role.MELEE, {"damage": 1}), 1, 2)
 	var killer := Combatant.from_monster(
 		make_monster_def(
 			{
@@ -454,11 +455,11 @@ func test_r7_melee_lands_at_once_projectiles_fly() -> void:
 		1,
 		10
 	)
-	battle = _battle([healer, tank], [killer])
+	battle = _battle([healer, hurt], [killer])
 	healer.x = 3.0
-	tank.x = 9.0
+	hurt.x = 9.0
 	killer.x = 2.0
-	tank.health = tank.max_health / 2
+	hurt.health = hurt.max_health / 2
 	events = run_battle(battle, 10)
 	assert_false(healer.is_alive(), "the healer was killed at tick 4")
 	var heal_launch: Array[SimEvent] = _of_kind(

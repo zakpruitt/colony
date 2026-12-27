@@ -36,13 +36,23 @@ func untouchable(source: Combatant, target: Combatant) -> bool:
 	return target.has_status(AbilityEffect.Status.UNTOUCHABLE)
 
 
-## The enemy [param c] strikes at: a taunting one it can reach, else the nearest it may aim at
-## (see [method best_enemy]); or null.
+## The enemy [param c] strikes at: for a monster the party's tank while it stands
+## ([method tank_against]), else the nearest it may aim at (see [method best_enemy]); or null.
 func nearest_enemy(c: Combatant) -> Combatant:
-	var taunter: Combatant = _taunter(c)
-	if taunter != null:
-		return taunter
-	return best_enemy(c, AbilityDef.Aim.NEAREST_ENEMY)
+	var tank: Combatant = tank_against(c)
+	return tank if tank != null else best_enemy(c, AbilityDef.Aim.NEAREST_ENEMY)
+
+
+## The party's tank, if [param c] is a monster and the tank stands, else null. It draws the
+## monsters wherever it is and whatever is on it: one that is untouchable is still aimed at, and
+## the blow misses.
+func tank_against(c: Combatant) -> Combatant:
+	if c.team == Combatant.Team.HEROES:
+		return null
+	for hero: Combatant in _heroes:
+		if hero.role == HeroClassDef.Role.TANK and hero.is_alive():
+			return hero
+	return null
 
 
 ## The living enemy [param c] may aim at that is nearest, weakest (the lowest share of health) or
@@ -83,21 +93,3 @@ func hurt_ally(c: Combatant) -> Combatant:
 			hurt = ally
 			lowest = ally.health_fraction()
 	return hurt
-
-
-## The nearest living enemy with a taunt that [param c] can reach (as a melee fighter's reach is
-## counted over the shoulders of its side), or null.
-func _taunter(c: Combatant) -> Combatant:
-	var found: Combatant = null
-	var best: float = INF
-	var reach: float = (
-		c.attack_range + Battle.MIN_SPACING * (allies_of(c).size() - 1) + Battle.EPSILON
-	)
-	for enemy: Combatant in enemies_of(c):
-		if not enemy.is_alive() or not enemy.has_status(AbilityEffect.Status.TAUNTING):
-			continue
-		var distance: float = absf(enemy.x - c.x)
-		if distance <= reach and distance < best:
-			found = enemy
-			best = distance
-	return found

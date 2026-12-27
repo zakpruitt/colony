@@ -363,17 +363,6 @@ func test_r5_statuses() -> void:
 	assert_eq(_ticks(_of_kind(events, SimEvent.Kind.ATTACK_STARTED, 10)), _ints([1, 32]))
 	assert_eq(_ticks(_of_kind(events, SimEvent.Kind.STATUS_ENDED)), _ints([32]))
 
-	# Taunting: the shooter aims at the taunter at the back, not at the tank in front.
-	var taunt: AbilityDef = _passive(&"taunt", "FIGHT_STARTS", [_st("TAUNTING", 5.0, 0, "SELF")])
-	for taunting: bool in [true, false]:
-		var back: Combatant = _hero(1, STILL, HeroClassDef.Role.RANGED)
-		if taunting:
-			_give(back, [taunt])
-		var tank: Combatant = _hero(2, STILL, HeroClassDef.Role.TANK)
-		events = run_battle(_battle([back, tank], [_shooter(10)]), 1)
-		var aimed: Array[int] = _targets(_of_kind(events, SimEvent.Kind.ATTACK_STARTED, 10))
-		assert_eq(aimed, _ints([1 if taunting else 2]), "taunting: %s" % taunting)
-
 	# Shielded: 20 points absorbed, then the spent shield ends and hits land.
 	var shield: Array = [_st("SHIELDED", 100.0, 0.2, "SELF", BY_HEALTH)]
 	hero = _give(_hero(1, STILL), [_passive(&"shield", "FIGHT_STARTS", shield)])
@@ -549,7 +538,7 @@ func test_r8_deterministic() -> void:
 	for i: int in 2:
 		var battle: Battle = _plain_battle(SEED + 7)
 		_give_twelve(battle.combatant(1), ["prayer", "guardian_angel", "battle_hymn"])
-		_give_twelve(battle.combatant(2), ["shield_bash", "taunt", "last_stand"])
+		_give_twelve(battle.combatant(2), ["shield_bash", "war_cry", "last_stand"])
 		_give_twelve(battle.combatant(3), ["backstab", "finisher", "chain_spark", "whirlwind"])
 		_give_twelve(battle.combatant(4), ["fireball", "frost_nova"])
 		_give(battle.combatant(101), [_marker(&"maybe", "IS_HIT", {"chance": 0.5})])
@@ -591,22 +580,18 @@ func test_r9_the_twelve() -> void:
 	)
 	assert_eq(after[0], stun_at + 20, "the next strike waits out the stun")
 
-	# Taunt: the shooter turns from the tank to the archer at the back.
-	var archer: Combatant = _give_twelve(_hero(1, STILL, HeroClassDef.Role.RANGED), ["taunt"])
-	var tank: Combatant = _hero(2, STILL, HeroClassDef.Role.TANK)
-	events = run_battle(_battle([archer, tank], [_shooter(10, {"damage": 1})]), 20)
-	var aims: Array[int] = _targets(_of_kind(events, SimEvent.Kind.ATTACK_STARTED, 10))
-	assert_eq(aims[0], 2, "the tank, before the taunt")
-	assert_eq(aims[aims.size() - 1], 1, "Taunt: the taunter after it")
-	# A biter that has to walk up and strike the tank cannot reach the archer: it does not turn.
-	archer = _give_twelve(_hero(1, STILL, HeroClassDef.Role.RANGED), ["taunt"])
-	tank = _hero(2, STILL, HeroClassDef.Role.TANK)
-	biter = _shooter(10, {"attack_range": 1.0, "move_speed": 4.0, "damage": 1})
-	events = run_battle(_battle([archer, tank], [biter]), 40)
-	assert_true(archer.has_status(AbilityEffect.Status.TAUNTING), "it is taunting")
-	aims = _targets(_of_kind(events, SimEvent.Kind.ATTACK_STARTED, 10))
-	assert_gt(aims.size(), 0, "the biter struck while it taunted")
-	assert_eq(aims, _ints(aims.map(func(_t: int) -> int: return 2)), "only the tank it reaches")
+	# War Cry: for 4 seconds its strikes of 10 are half as strong again.
+	hero = _give_twelve(_hero(1), ["war_cry"])
+	events = run_battle(_battle([hero], [_dummy(10)], 2.0), 70)
+	landing = _landing(events, &"war_cry")
+	began = _of_kind(landing, SimEvent.Kind.STATUS_BEGAN, 1)
+	assert_eq(_targets(began), _ints([1]), "War Cry, on itself")
+	var until: int = began[0].tick + began[0].amount
+	var struck: Dictionary[bool, int] = {true: 0, false: 0}
+	for e: SimEvent in _of_kind(events, SimEvent.Kind.HIT, 1):
+		struck[e.tick <= until] += 1
+		assert_eq(e.amount >= 13, e.tick <= until, "%d at tick %d" % [e.amount, e.tick])
+	assert_gt(mini(struck[true], struck[false]), 0, "strikes while it lasts and after")
 
 	# Whirlwind: in a 4-tile room monsters stand at 2.33, 3 and 3.67; from 1.33 it reaches two.
 	hero = _give_twelve(_hero(1), ["whirlwind"])

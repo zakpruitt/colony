@@ -60,22 +60,18 @@ func _mixed_fight(rng: SimRng) -> Battle:
 	return battle
 
 
-## Puts taunts and untouchability on and off at random, now and then on a whole side at once.
+## Puts untouchability on and off at random, now and then on a whole side at once.
 func _shake_statuses(battle: Battle, rng: SimRng) -> void:
 	var everyone: Array[Combatant] = battle.heroes + battle.monsters
 	var whole_side: bool = battle.tick % 50 == 10
 	var side: Array[Combatant] = battle.monsters if rng.chance(0.5) else battle.heroes
+	var kind: AbilityEffect.Status = AbilityEffect.Status.UNTOUCHABLE
 	for c: Combatant in everyone:
-		for kind: AbilityEffect.Status in [
-			AbilityEffect.Status.UNTOUCHABLE, AbilityEffect.Status.TAUNTING
-		]:
-			var put_on: bool = rng.chance(0.06)
-			if whole_side and kind == AbilityEffect.Status.UNTOUCHABLE and side.has(c):
-				put_on = true
-			if put_on:
-				c.statuses[kind] = CombatStatus.new(kind, c.id, &"probe", 1.0, battle.tick, 15)
-			elif rng.chance(0.04):
-				c.statuses.erase(kind)
+		var put_on: bool = rng.chance(0.06)
+		if put_on or (whole_side and side.has(c)):
+			c.statuses[kind] = CombatStatus.new(kind, c.id, &"probe", 1.0, battle.tick, 15)
+		elif rng.chance(0.04):
+			c.statuses.erase(kind)
 		# Some wounds, so shares of health differ and sometimes match.
 		if c.is_alive() and rng.chance(0.05):
 			c.health = maxi(1, c.health - c.max_health / 4)
@@ -98,26 +94,14 @@ func _aimable(battle: Battle, c: Combatant) -> Array[Combatant]:
 	return shut if open.is_empty() else open
 
 
-## The nearest taunting enemy [param c] can reach, else the nearest it may aim at.
+## For a monster the tank while it stands (spec 392), else the nearest [param c] may aim at.
 func _nearest(battle: Battle, c: Combatant) -> Combatant:
-	var allies: Array[Combatant] = battle.heroes
-	var enemies: Array[Combatant] = battle.monsters
 	if c.team == Combatant.Team.MONSTERS:
-		allies = battle.monsters
-		enemies = battle.heroes
-	var reach: float = c.attack_range + Battle.MIN_SPACING * (allies.size() - 1) + Battle.EPSILON
+		for hero: Combatant in battle.heroes:
+			if hero.role == HeroClassDef.Role.TANK and hero.is_alive():
+				return hero
 	var found: Combatant = null
 	var best: float = INF
-	for enemy: Combatant in enemies:
-		if not enemy.is_alive() or not enemy.has_status(AbilityEffect.Status.TAUNTING):
-			continue
-		var distance: float = absf(enemy.x - c.x)
-		if distance <= reach and distance < best:
-			found = enemy
-			best = distance
-	if found != null:
-		return found
-	best = INF
 	for enemy: Combatant in _aimable(battle, c):
 		if absf(enemy.x - c.x) < best:
 			found = enemy

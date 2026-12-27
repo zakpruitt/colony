@@ -30,7 +30,6 @@ const KINDS: Array[StringName] = [
 	&"augment_push",
 	&"augment_revive",
 	&"augment_stunned",
-	&"augment_taunting",
 	&"augment_shielded",
 	&"augment_burning",
 	&"augment_bleeding",
@@ -213,8 +212,8 @@ func test_r1_every_augment_has_a_picture() -> void:
 		assert_eq(
 			AugmentPicture.of(_made(&"made_bursts", burst)), &"augment_bursts", "repeats %d" % lands
 		)
-	# Twenty-two pictures, each its own and 16x16.
-	assert_eq(KINDS.size(), 22, "twenty-two pictures")
+	# Twenty-one pictures, each its own and 16x16.
+	assert_eq(KINDS.size(), 21, "twenty-one pictures")
 	var seen: Dictionary[String, StringName] = {}
 	for kind: StringName in KINDS:
 		assert_true(UiIcon.has_picture(kind), "%s: in UiIcon's sheets" % kind)
