@@ -103,7 +103,7 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   on purpose records its row again there (`python -m tests.runs.test_sim_hours`, from `tools/`, prints the tables);
   it does not add a table, a band or a run of its own. A new question about that player (`--winding --travel
   --buy-upgrades --spend-talents --recruit`) reads the runs that module has: the row of its hour (`at`), on seeds 1
-  to 3 for 1350 game minutes. The modules beside it each play a player of their own once (at home, working the camp,
+  to 3 for 1710 game minutes. The modules beside it each play a player of their own once (at home, working the camp,
   from a save): a new question goes to the one that plays it.
 - **A band is tried on a second set of seeds and on a broken game before it is trusted** (spec 328). Copy the tree
   into `.shots/`, take the guarded rule out there and run the module: a band that still passes guards nothing.
