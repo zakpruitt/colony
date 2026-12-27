@@ -80,6 +80,13 @@ func _tell_now(
 	_world.sim_event.emit(SimEvent.new(kind, _sim.tick, source, target, amount, crit))
 
 
+## The name of the [param index]th ability of hero [param id], as it uses it.
+func _name_over(id: int, index: int = 0) -> void:
+	var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, _sim.tick, id, id, 0)
+	used.ability_id = Content.hero_class(_sim.party.hero(id).class_id).abilities[index]
+	_world.sim_event.emit(used)
+
+
 ## Whether [param events] hold one of [param kind].
 static func _has(events: Array[SimEvent], kind: SimEvent.Kind) -> bool:
 	for event: SimEvent in events:

@@ -37,19 +37,6 @@ func _fight_over(id: int) -> void:
 	_name_over(id)
 
 
-## The name of the [param index]th ability of hero [param id], as it uses it.
-func _name_over(id: int, index: int = 0) -> void:
-	var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, _sim.tick, id, id, 0)
-	used.ability_id = Content.hero_class(_sim.party.hero(id).class_id).abilities[index]
-	_world.sim_event.emit(used)
-
-
-func _names_showing() -> Array[FxText]:
-	var found: Array[FxText] = []
-	found.assign(_world.fx.nodes(&"ability_name"))
-	return found
-
-
 ## The numbers and names showing.
 func _small() -> Array[FxText]:
 	var found: Array[FxText] = _texts(&"damage")

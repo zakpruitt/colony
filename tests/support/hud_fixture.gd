@@ -180,6 +180,13 @@ func _texts(kind: StringName) -> Array[FxText]:
 	return found
 
 
+## The names of abilities on show, oldest first.
+func _names_showing() -> Array[FxText]:
+	var found: Array[FxText] = []
+	found.assign(_world.fx.nodes(&"ability_name"))
+	return found
+
+
 ## The top of the highest hero frame on [param hud] (null: the test's HUD), on the 640x360 screen.
 func _frames_top(hud: Hud = null) -> float:
 	var top: float = SCREEN.y

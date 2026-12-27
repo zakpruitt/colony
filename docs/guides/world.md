@@ -118,6 +118,17 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   band is drawn off its anchor near the screen's edges, so say so as it is added (`banded`), and test
   a word's place high on the screen and at zoom 2, not only in the middle.
 
+- **Ask what a text lies over before the pool moves on, and only of what has been drawn.** A text's own
+  `follow` is called half-way through `FxPool.advance`: what was added before it stands in this frame, what
+  was added after it still in the last, so a name asked there went for numbers that no frame showed under it
+  (spec 400). `AbilityEffects.advance` runs before the pool's, so in `_tend_names` every text is as the last
+  frame drew it, but for a number made since (its `age` is 0) or grown by a blow since (its `grown_at` is its
+  `age`): each moves on before it is seen so, and the next frame can ask of it.
+- **A text that goes before its time has its `life` cut, never its `age` moved on.** `FxText` works out where it
+  is drawn from its age, so a name whose age is moved to its last blinks hops 3 pixels up as it goes, and
+  whoever asked where it will be (`rects_ahead`) was told wrong. What starts a text again gives it its whole life
+  back as well as its age (`AbilityEffects._announce`).
+
 - **On a journey the heroes' sprites are not on the stage** (`World.journey`, `JourneyView`). While
   `is_shown()` they walk a strip over the labyrinth, at rows below 0, and the ambience is hidden.
   Whatever asks the stage about a hero's sprite's place (a tile open, a room, a tread) gets no

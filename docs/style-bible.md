@@ -704,8 +704,11 @@ the frames) and `spark` (`white`), all Deepglow sheets.
   outlined all round in `fill` (one font pixel) as well as its shadow so it reads against any wall, in the
   fighter's colour (a hero's class colour, a monster's most vivid sheet colour). At most two stack over one
   fighter. Leave at least 8 px between their baselines. At wind-up a name can take a higher row
-  to clear a neighbour and keeps that offset as it rises. Names, words and damage numbers are kept inside the
-  band between the frame's top and bottom bands (`HudFrame.TOP_BAND`, `BOTTOM_BAND`).
+  to clear a neighbour and keeps that offset as it rises. A name has been read after 0.6 s
+  (`AbilityEffects.NAME_READ`): from then on it goes as soon as it lies over a damage or heal number, from where
+  it is, with the last blinks of any word. A younger one stays, and one over no number has its 1.2 s. Names,
+  words and damage numbers are kept inside the band between the frame's top and bottom bands
+  (`HudFrame.TOP_BAND`, `BOTTOM_BAND`).
 - **Wind-up.** An action's wind-up lights the sprite, pulsing between a quarter and three-fifths at
   6 Hz, for exactly the wind-up's length. An ordinary strike's wind-up is never lit. A hero glows in its
   class's `_hot`, a monster in the `_hot` of the area's light, and only their lit pixels move toward it:
