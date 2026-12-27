@@ -192,14 +192,14 @@ func test_r1_numbers_and_names_keep_clear() -> void:
 
 
 func test_r1_near_the_edge_of_the_screen() -> void:
-	# Close up, four levels in one tick: the band pushes the words down from where they rise to.
+	# Close up, four levels in one tick: the band pushes their word down from where it rises to.
 	_world.camera.zoom = Vector2(2, 2)
 	_world.camera.position = _world.feet_position(ROGUE).round()
 	_check_a_party_levelling("close up")
 	# Seven of the forty found no room when numbers did not keep off the words.
 	assert_lte(_fx.numbers.lost, 7, "and as many blows are numbered as with no word to keep off")
 
-	# Heroes high on the screen: the words, and the numbers over them, come against the band.
+	# Heroes high on the screen: the word, and the numbers over it, come against the band.
 	_world.camera.zoom = Vector2.ONE
 	for above: float in [80.0, 100.0]:
 		_world.camera.position = _world.feet_position(ROGUE).round() + Vector2(0, above)
@@ -208,13 +208,13 @@ func test_r1_near_the_edge_of_the_screen() -> void:
 
 
 ## A level each for [param ids] in one tick, then blows, heals and names over them for as long as
-## the words show: none made then is drawn on one of those, but a number grown for want of room.
+## their word shows: none made then is drawn on it, but a number grown for want of room.
 func _check_a_party_levelling(what: String, ids: Array[int] = [1, 2, 3, 4]) -> void:
 	_world.fx.clear()
 	for id: int in ids:
 		_tell_now(SimEvent.Kind.LEVEL_UP, -1, id, 2)
 	var big: Array[FxText] = _texts(&"banner")
-	assert_eq(big.size(), ids.size(), "%s: a word each" % what)
+	assert_eq(big.size(), 1, "%s: one word" % what)
 	var frames: int = 0
 	var made: int = 0
 	var crossed: int = 0
@@ -233,7 +233,7 @@ func _check_a_party_levelling(what: String, ids: Array[int] = [1, 2, 3, 4]) -> v
 		if not on.is_empty():
 			crossed += 1
 			first = on if first.is_empty() else first
-	assert_gt(frames, 60, "%s: the words show" % what)
+	assert_gt(frames, 60, "%s: the word shows" % what)
 	assert_gte(made, 2 * ids.size(), "%s: over numbers and names" % what)
 	assert_eq(crossed, 0, "%s: frames with one on a word: %s" % [what, first])
 
@@ -380,8 +380,8 @@ func test_r2_a_big_word_finds_a_row() -> void:
 	assert_eq(crossed, "", "and it is clear of both while it shows")
 	_world.fx.clear()
 
-	# All five taken: its usual place.
-	_stand_still(&"damage", "8888", usual + Vector2(0, 40), 20)
+	# Every row taken: its usual place.
+	_stand_still(&"damage", "8888", usual + Vector2(0, 40), 26)
 	assert_eq(_raise(LEVEL_UP)[0].position, usual, "none clear: its usual place")
 	_world.fx.clear()
 

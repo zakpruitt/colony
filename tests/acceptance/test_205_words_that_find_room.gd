@@ -247,8 +247,9 @@ func test_r5_words_over_heroes_stack() -> void:
 	_play_still(1.5)
 	assert_eq(_level_ups().size(), 0)
 
-	# Four in one tick: four lines, apart, each over its hero, upward in party order.
+	# Four, a tick each: four lines, apart, each over its hero, upward in the order told.
 	for id: int in HEROES:
+		_sim.step()
 		_tell_now(SimEvent.Kind.LEVEL_UP, -1, id, 5)
 	var words: Array[FxText] = _level_ups()
 	assert_eq(words.size(), 4, "four lines")
@@ -256,7 +257,7 @@ func test_r5_words_over_heroes_stack() -> void:
 		var feet: Vector2 = _world.feet_position(HEROES[i])
 		assert_almost_eq(words[i].position.x, feet.x, 1.0, "over its own hero")
 		if i > 0:
-			assert_lt(words[i].position.y, words[i - 1].position.y, "upward in party order")
+			assert_lt(words[i].position.y, words[i - 1].position.y, "upward in the order told")
 	var frames: int = 0
 	var crossed: String = ""
 	while _level_ups().size() == 4 and crossed.is_empty():
@@ -270,6 +271,7 @@ func test_r5_words_over_heroes_stack() -> void:
 	assert_not_null(_world.quest_props, "the world shows quests")
 	_tell_now(SimEvent.Kind.LEVEL_UP, -1, MAGE, 6)
 	_tell_now(SimEvent.Kind.MICROSKILL_LEARNED, MAGE, 0, 6)
+	_sim.step()
 	_tell_now(SimEvent.Kind.MICROSKILL_LEARNED, KNIGHT, 1, 6)
 	_tell_now(SimEvent.Kind.LEVEL_UP, -1, KNIGHT, 6)
 	var together: Array[FxText] = _level_ups()

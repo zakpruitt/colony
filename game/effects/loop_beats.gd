@@ -1,22 +1,23 @@
 class_name LoopBeats
 extends RefCounted
-## The beats of the loop on screen: LEVEL UP over a hero with its rising sparks, z's drifting up
-## from resting heroes, the WIPED (or OUT OF TIME) and stage-stable banners, the light and sparks
-## of every revival (the party's, a revive in a fight, a hero getting up at the camp), and a
-## guardian's coming (its name and the depth it guards) and its fall (GUARDIAN SLAIN).
+## The beats of the loop on screen: LEVEL UP over the heroes who level together, each with its
+## rising sparks, z's drifting up from resting heroes, the WIPED (or OUT OF TIME) and stage-stable
+## banners, the light and sparks of every revival (the party's, a revive in a fight, a hero getting
+## up at the camp), and a guardian's coming (its name and the depth it guards) and its fall
+## (GUARDIAN SLAIN).
 ##
 ## It hears [signal World.sim_event] itself and makes its texts and particles through
 ## [CombatEffects], which made it and advances it once a frame.
 
 const LEVEL_UP_TIME: float = 1.2
 const LEVEL_UP_PARTICLES: int = 22
-## LEVEL UP's font multiple, and how far above the hero's feet it sits, in pixels: clear of the
-## numbers that leap from the hero's chest.
+## LEVEL UP's font multiple, and how far above the heroes' feet it sits, in pixels: clear of the
+## numbers that leap from a hero's chest.
 const LEVEL_UP_SCALE: int = 2
 const LEVEL_UP_RAISE: float = 44.0
 ## The rows above its place LEVEL UP may take when numbers or names are there, and the pixels
-## between two ([method _find_row]): the last is over the highest place a name takes.
-const LEVEL_UP_ROWS: int = 4
+## between two ([method _find_row]): the last is over four heroes struck and healed at once.
+const LEVEL_UP_ROWS: int = 7
 const LEVEL_UP_ROW: float = 14.0
 ## The pool's budgets of the words over heroes that stack ([method clear_of_words]): LEVEL UP's
 ## and a lesson's, and the pixels kept clear between two of them.
@@ -57,6 +58,10 @@ var _simulation: Simulation
 ## Shared with the combat effects, so what they throw goes on as one sequence.
 var _rng: RandomNumberGenerator
 var _spark_texture: Texture2D
+## The last LEVEL UP shown, the tick its heroes levelled on, and who they are.
+var _level_word: FxText
+var _levelled_at: int = -1
+var _levelled: Array[int] = []
 ## Resting, and each hero's seconds to its next z.
 var _resting: bool = false
 var _z_in: Dictionary[int, float] = {}
@@ -156,7 +161,7 @@ func _on_sim_event(event: SimEvent) -> void:
 	match event.kind:
 		SimEvent.Kind.LEVEL_UP:
 			if recent:
-				_level_up(event.target_id)
+				_level_up(event.target_id, event.tick)
 		SimEvent.Kind.REST_STARTED:
 			_resting = true
 			_z_in.clear()
@@ -193,7 +198,7 @@ func _on_sim_event(event: SimEvent) -> void:
 				_banner(words, UiColours.GOLD, 2, BANNER_LIFE_STABLE, Vector2(0, -STABLE_RAISE))
 
 
-func _level_up(hero_id: int) -> void:
+func _level_up(hero_id: int, tick: int) -> void:
 	var hero: CharacterSprite = _world.character(hero_id)
 	if hero == null:
 		return
@@ -214,26 +219,45 @@ func _level_up(hero_id: int) -> void:
 		bit.start(
 			feet + Vector2(_rng.randf_range(-11.0, 11.0), -_rng.randf_range(0.0, 8.0)).round()
 		)
-	_fx.quest_effects.after_find(_level_words.bind(hero_id))
+	_fx.quest_effects.after_find(_level_words.bind(hero_id, tick))
 
 
-func _level_words(hero_id: int) -> void:
+## LEVEL UP for hero [param hero_id], who levelled on [param tick]: a word of its own, or the one
+## showing for others of that tick, moved to be over the middle of them all.
+func _level_words(hero_id: int, tick: int) -> void:
 	if _world.character(hero_id) == null:
 		return
-	var words: FxText = _fx.new_text(&"banner")
-	words.text = "LEVEL UP"
-	words.color = UiColours.colour(UiColours.GOLD)
-	words.scale_factor = LEVEL_UP_SCALE
-	# Over every number, so a fight's numbers never hide it.
-	words.z_index = 2
-	words.life = LEVEL_UP_TIME
-	words.velocity = Vector2(0, -6)
-	words.follow_id = hero_id
-	words.screen_offset = Vector2(0, -LEVEL_UP_RAISE)
-	words.start(_world.character(hero_id).position + words.screen_offset)
-	clear_of_words(words, _world)
-	_find_row(words)
-	_show_big(words, true)
+	var showing: bool = is_instance_valid(_level_word) and _world.fx.has(_level_word)
+	var joins: bool = showing and tick == _levelled_at
+	if not joins:
+		_levelled_at = tick
+		_levelled.clear()
+		_level_word = _fx.new_text(&"banner")
+		_level_word.text = "LEVEL UP"
+		_level_word.color = UiColours.colour(UiColours.GOLD)
+		_level_word.scale_factor = LEVEL_UP_SCALE
+		# Over every number, so a fight's numbers never hide it.
+		_level_word.z_index = 2
+		_level_word.life = LEVEL_UP_TIME
+		_level_word.velocity = Vector2(0, -6)
+	_levelled.append(hero_id)
+	_put_over(_level_word, _levelled)
+	clear_of_words(_level_word, _world)
+	_find_row(_level_word)
+	if not joins:
+		_show_big(_level_word, true)
+
+
+## Puts [param words] at LEVEL UP's height over the middle of heroes [param ids], to keep that place
+## by the last of them: the one furthest back moves about least in a fight.
+func _put_over(words: FxText, ids: Array[int]) -> void:
+	var stand := Rect2(_world.feet_position(ids[0]), Vector2.ZERO)
+	for id: int in ids:
+		stand = stand.expand(_world.feet_position(id))
+	var over := Vector2(stand.get_center().x, stand.position.y - LEVEL_UP_RAISE)
+	words.follow_id = ids[-1]
+	words.screen_offset = over - _world.feet_position(words.follow_id)
+	words.start(over)
 
 
 ## Shows [param words] as a big word ([BigWords]), [param banded] if [CombatEffects] keeps it in
@@ -243,7 +267,7 @@ func _show_big(words: FxText, banded: bool = false) -> void:
 	_fx.numbers.big_words.add(words, banded)
 
 
-## Moves [param words], over their hero, to the first of their place and [constant LEVEL_UP_ROWS]
+## Moves [param words], over heroes, to the first of their place and [constant LEVEL_UP_ROWS]
 ## rows above it that is in view and clear of the numbers and names showing, for as long as both
 ## show; failing that, clear of them now; failing that, their place. A row on another word is
 ## passed over.
