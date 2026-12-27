@@ -146,7 +146,7 @@ func _assert_cut_holds(class_id: StringName, hat: StringName) -> void:
 
 func test_r1_a_crown_on_every_head() -> void:
 	var classes: Array[StringName] = Content.hero_class_ids()
-	assert_eq(classes.size(), 8, "eight classes")
+	assert_eq(classes.size(), 7, "seven classes")
 	for class_id: StringName in classes:
 		var path: String = _hero_sheet(class_id)
 		var crown: Vector2i = HeroHat.crown_of(path)

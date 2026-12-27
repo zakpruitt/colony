@@ -1,11 +1,11 @@
 class_name CharacterDemo
 extends Node2D
-## Shows the whole cast (the eight heroes, every monster and the guardians) cycling together
+## Shows the whole cast (the heroes, every monster and the guardians) cycling together
 ## through idle, walk, melee attack, ranged attack, hit and death, then reappearing: heroes
 ## facing right, monsters facing left, at 2x with their names, and once more below at their real
 ## size. The guardians stand at the end of the monster rows at
 ## their real size, which is already as big as a large monster at 2x.
-## Each hero trails its ribbon ([HeroCloth]), drawn at its figure's size, so all eight show
+## Each hero trails its ribbon ([HeroCloth]), drawn at its figure's size, so they all show
 ## side by side as they stand, walk, strike and fall, and each wears its class's moving material
 ## ([HeroMaterial]) in its own pixels, the zoomed ones' twice the size. Each blinks, and the
 ## Tinker's drone hovers beside it with its blades spinning and its pack lamp blinking
@@ -18,7 +18,7 @@ extends Node2D
 ## The cycle is timed so those ten shots catch a wind-up, its strike, and the white flash of a hit.
 
 const HEROES: Array[StringName] = [
-	&"knight", &"rogue", &"mage", &"cleric", &"ranger", &"bard", &"tinker", &"witch_doctor"
+	&"knight", &"rogue", &"mage", &"cleric", &"bard", &"tinker", &"witch_doctor"
 ]
 ## Every monster, by the depth it first appears at: the loam band's on the first row, the deeper
 ## bands' on the second.
@@ -165,7 +165,7 @@ func _advance_moves(delta: float) -> void:
 	_move_label.text = "move: %s" % String(move).replace("_", " ")
 
 
-## The characters in the named rows: the eight heroes, then every monster.
+## The characters in the named rows: the heroes, then every monster.
 func characters() -> Array[CharacterSprite]:
 	return _cast
 

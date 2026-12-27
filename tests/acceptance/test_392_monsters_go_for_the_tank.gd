@@ -43,10 +43,6 @@ const STATUSES: Dictionary[StringName, String] = {
 	&"mend": "lasting_mend: mending; ward: shielded; stand_firm: mighty",
 	&"consecrate": "blessed_floor: mending; sanctified: shielded",
 	&"sunburst": "blinding_rays: weakened; warm_light: mending; high_noon: stunned; rise: shielded",
-	&"longshot": "pinning_arrow: stunned",
-	&"skyward_volley": "barbed_heads: bleeding; pinned_down: slowed",
-	&"pounce": "rend: bleeding; maul: weakened; howl: mighty",
-	&"thornsnare": "stunned; open_wounds: marked; healing_blossom: mending",
 	&"ballad": "marching_beat: hasted; soothing_verse: mending; rousing_chorus: mighty",
 	&"crescendo": "deafen: stunned; standing_ovation: mighty",
 	&"earworm": "weakened; catchy: weakened; off_beat: slowed; dizzy: stunned",
@@ -179,7 +175,7 @@ func _name(status: int) -> String:
 
 
 ## Every status the ability or pet [param id] leaves, as [constant STATUSES] writes them; "gone"
-## for one the game has no more.
+## for one that is not in the game, as no row there says.
 func _left_by(id: StringName) -> String:
 	if Content.pet(id) != null:
 		return "; ".join(_statuses_left([Content.pet(id).effect]))
@@ -430,14 +426,8 @@ func test_r4_heroes_aim_as_before() -> void:
 
 func test_r5_no_taunt() -> void:
 	assert_does_not_have(AbilityEffect.Status, "TAUNTING", "no such status")
-	var held: int = 0
 	for id: StringName in STATUSES:
-		var left: String = _left_by(id)
-		# A class that has left the game since took its abilities with it.
-		if left != "gone":
-			held += 1
-			assert_eq(left, STATUSES[id], "%s's statuses" % id)
-	assert_gt(held, 0, "they were read")
+		assert_eq(_left_by(id), STATUSES[id], "%s's statuses" % id)
 
 	# Ember Guard shields the Knight and hurts those near it, and says so.
 	var guard: AbilityDef = Content.ability(&"ember_guard")

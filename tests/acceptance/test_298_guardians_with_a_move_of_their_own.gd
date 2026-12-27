@@ -100,7 +100,7 @@ func test_r2_monster_abilities_are_their_own_data() -> void:
 	wanted.append_array(TRICKS)
 	wanted.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	assert_eq(ids, wanted, "the monsters' abilities, sorted")
-	assert_eq(Content.ability_ids().size(), 32, "the heroes' are 32 as ever")
+	assert_eq(Content.ability_ids().size(), 28, "the heroes' 28 and none of theirs")
 	for id: StringName in wanted:
 		var ability: AbilityDef = Content.ability(id)
 		assert_not_null(ability, "%s is found" % id)
@@ -224,7 +224,7 @@ func test_r4_a_signature_is_told() -> void:
 				stun.does = AbilityEffect.Does.STATUS
 				stun.status = AbilityEffect.Status.STUNNED
 				stun.seconds = 1.0
-				BattleStatuses.apply(battle, battle.heroes[0], boss, stun, &"longshot")
+				BattleStatuses.apply(battle, battle.heroes[0], boss, stun, &"gadget_lob")
 			var after: Array[SimEvent] = run_battle(battle, wait + 1)
 			var how: String = "killed" if felled else "stunned"
 			assert_eq(

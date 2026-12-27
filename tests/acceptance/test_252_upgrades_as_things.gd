@@ -138,9 +138,9 @@ func test_r2_owned_things_grow() -> void:
 
 
 func test_r3_its_own_spot() -> void:
-	var four: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"]
+	var three: Array[StringName] = [&"bard", &"tinker", &"witch_doctor"]
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
-		var main: Main = await _camp_ranked(room, -1, four)
+		var main: Main = await _camp_ranked(room, -1, three)
 		var scene: CampScene = main.hud.shop.campsite
 		var things: CampThings = scene.things
 		var what: String = "%s" % room
@@ -197,7 +197,7 @@ func test_r3_its_own_spot() -> void:
 					"%s: %s and %s apart" % [what, ground[a], ground[b]]
 				)
 		# Under the figures, and the palisade behind every other thing.
-		assert_eq(scene.figures.size(), 4, "setup: four at the fire")
+		assert_eq(scene.figures.size(), 3, "setup: three at the fire")
 		for figure: CharacterSprite in scene.figures:
 			assert_lt(things.get_index(), figure.get_index(), "%s: under %s" % [what, figure.name])
 		for tent: Sprite2D in scene.tents:
@@ -292,7 +292,7 @@ func test_r4_a_rank_bought_is_seen() -> void:
 
 
 func test_r5_a_thing_answers() -> void:
-	var main: Main = await _camp_ranked(ROOM_SMALL, 0, [&"ranger"])
+	var main: Main = await _camp_ranked(ROOM_SMALL, 0, [&"tinker"])
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
 	var scene: CampScene = shop.campsite
@@ -340,7 +340,7 @@ func test_r5_a_thing_answers() -> void:
 	assert_eq(shop.page(), ShopWindow.Page.UPGRADES, "the Upgrades tab")
 	# A figure in front of a thing takes the click.
 	var figure: Control = scene.figure_boxes[0]
-	assert_true(figure.is_visible_in_tree(), "setup: the ranger stands")
+	assert_true(figure.is_visible_in_tree(), "setup: the tinker stands")
 	var under: Control = things.boxes[first.id]
 	under.position = figure.position
 	under.size = figure.size

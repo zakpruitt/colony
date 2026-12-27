@@ -16,7 +16,7 @@ func fields() -> Dictionary:
 		"move_speed": 2.5,
 		"crit_chance": 0.05,
 		"armor": 2,
-		"microskills": [&"lockpicker"],
+		"microskills": [&"trapspotter"],
 		"microskill_levels": [3],
 		"artifact_name": "Tinker's Wrench",
 		"artifact_picture": &"tinkers_wrench",

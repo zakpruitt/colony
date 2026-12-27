@@ -803,7 +803,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `RosterTab.trip_panel` (a `TripPanel`, `game/ui/windows/camp/`), whose `sent` signal the tab turns
   into `Gathering.send`; `Esc` (`ShopWindow._input`), `Cancel` and `drop_choice` close it. While it is
   open the `Going down` group is hidden (`RosterTab._show_going`; every way of closing goes through
-  `_close_panel`, which shows it again), so four at Camp and the panel fit the small room. `refresh`
+  `_close_panel`, which shows it again), so all at Camp and the panel fit the small room. `refresh`
   closes it when its hero is no longer at rest, as the round's `Send again` sends without the tab. Every ask
   goes through `RosterTab._first_ask`, so a button pressed twice in a tick asks once. `TripPanel`'s
   statics word a trip for both views (`seconds_left` through `GamePace.real_of_ticks`,
@@ -815,7 +815,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   is benched makes every seat again. The words under a seat (haul or name, none under a pennant) are
   `_word_name`'s, worked out again only when a trip's state or haul changes; the time left is the tip's.
 - **Tales told** (spec 267). `TripTale` (`game/ui/windows/camp/`) is the one place a trip's knack,
-  chance, find and tale are worded: `told` fills a tale's `{hero}` with `who` (`the Ranger`, a
+  chance, find and tale are worded: `told` fills a tale's `{hero}` with `who` (`the Tinker`, a
   capital where a sentence starts) for the card, the bubble, the tips, the journal and the away
   report alike. `TripPanel` stars the knack area's button (an overridden `normal` stylebox moves its
   icon and words `STAR_ROOM` in; the star is painted from the button's `draw` signal and recorded
@@ -969,7 +969,7 @@ definitions' `order` then id, `BY_AREA` for resources); each definition is liste
 copies it (`.duplicate()`) first.
 
 Heroes' abilities and monsters' are two kinds of one class (`data/abilities/`, `data/monster_abilities/`),
-because `ability_ids()` means the heroes' 32 to everything that lists them. `Content.ability(id)` finds
+because `ability_ids()` means the heroes' 28 to everything that lists them. `Content.ability(id)` finds
 either, `monster_ability_ids()` lists the monsters', and an id in both folders is an error at load (the
 row's `apart_from`).
 
@@ -1824,9 +1824,8 @@ Cleric's Judgment, Consecrate and Sunburst).
 
 ## Abilities with augments
 
-Spec 124 adds the shapes the talent trees are replaced by. The Ranger lives by them (spec 129), then the
-Tinker (spec 136), the Witch Doctor (spec 137), the Bard (spec 138) and, since spec 139, the Knight, the
-Rogue, the Mage and the Cleric: every class. A class lists four abilities (`HeroClassDef.abilities`, `ABILITIES`), all actions, each of one
+Every class lives by the shapes spec 124 added: the Tinker (spec 136), the Witch Doctor (spec 137), the
+Bard (spec 138), the Knight, the Rogue, the Mage and the Cleric (spec 139). A class lists four abilities (`HeroClassDef.abilities`, `ABILITIES`), all actions, each of one
 class only. Each holds five augments (`AbilityDef.augments`, `AUGMENTS`; an `AugmentDef` is a sub-resource
 of its ability's `.tres`): an id, a name, a line, the augment of the same ability it `needs` (or none), the
 effects it `adds` and the tiles it `widens`. An augment does nothing else: `AbilityDef.augmented(taken)`
@@ -1874,27 +1873,23 @@ for its line is broken once, as the node is built (`AbilityNode.broken`, inside 
 with a padlock), draws itself and emits `clicked`; a click on an open node with a point asks
 `Learn <name>?` in the top row, and `Learn` sends `Training.take_talent`. A node taken goes to
 `HeroWindows._on_node_taken`: it bursts on that hero's tab when the tab is open, and a banner names it
-with the first sentence of its line, under its ability's picture (`Ranger learned Split Shaft` /
-`A second arrow follows the first.`). `HeroAbilitiesTab.title` is a hero's title on its window and its
+with the first sentence of its line, under its ability's picture (`Tinker learned Cluster` /
+`Three small charges pop on the floor where it lands.`). `HeroAbilitiesTab.title` is a hero's title on its window and its
 roster card (its class), and `kind_text` an ability's kind on its card. The made-up four-ability class
 the tests use is `FourAbilityClass` (`tests/support/`).
 
-**The Ranger moves over (spec 129).** `data/heroes/ranger.tres` lists `longshot`, `skyward_volley`,
-`pounce` and `thornsnare`; it has no talent tree (the beast of Pounce is drawn as part of the
-ability). Its pictures are the four parts of `pictures_ranger`. On screen `RangerDrawer` draws all
-four beside its move, later landings too. The words name nodes by their names and never a path or a
-rank: the journal tells every node taken (`The Ranger learns Rend, for Pounce`), the frame tip and the
-titles are the class alone and `PictureSpecimen` groups its four abilities. The
-showcase's `ranger_actions` gives the stand-in every node (`ShowcaseClassMoments._begin_class`, at the
-level that pays the last) and is seen once it has used all four; `ability_trees` opens its tab and takes
-a node with the tab's own `press_node` and `confirm`. A stand-in's window is shown again as its class
-(`ShowcaseClassMoments._redraw`).
+The words name nodes by their names and never a path or a rank: the journal tells every node taken
+(`The Tinker learns Cluster, for Gadget Lob`), the frame tip and the titles are the class alone and
+`PictureSpecimen` groups a class's four abilities. A class's showcase moment (`tinker_actions`) gives the
+stand-in every node (`ShowcaseClassMoments._begin_class`, at the level that pays the last) and is seen
+once it has used all four; `ability_trees` opens the Tinker's tab and takes a node with the tab's own
+`press_node` and `confirm`. A stand-in's window is shown again as its class (`ShowcaseClassMoments._redraw`).
 
 **The Tinker moves over (spec 136).** `data/heroes/tinker.tres` lists `gadget_lob`, `sentry`,
 `scan_beam` and `arc_welder`, its talent tree and its machines gone with their abilities. The
 sentry is drawn, not a fighter: it stands again for each of its later landings on one fighter
 (`EFFECT_LANDED`, radius 0). `TinkerDrawer` draws all four. The showcase's `tinker_actions` is a
-moment of four abilities, as `ranger_actions` is.
+moment of four abilities.
 
 **The Bard moves over (spec 138).** `data/heroes/bard.tres` lists `ballad`, `crescendo`, `earworm`
 and `bassline`; its talent tree and its fifteen songs are gone (Crescendo's id is kept for a new
@@ -1916,7 +1911,7 @@ every class's data is held to is said once, by `test_380_every_class` over each 
 and `whirl_of_coals`; `rogue.tres` `crossed_fangs`, `fan_of_knives`, `shadowstep` and `red_thread`
 (the last two ids of the old Rogue kept for new abilities); `mage.tres` `star_lance`, `comet_fall`,
 `orbit_darts` and `eventide_rift`; `cleric.tres` `judgment`, `mend`, `consecrate` and `sunburst`. Their
-abilities are the only ones in `data/abilities/`, which holds the 32 of the eight classes; no
+abilities are the only ones in `data/abilities/`, which holds the 28 of the seven classes; no
 class has paths, and a new game's four each fight with their first ability from level 1. The Cleric is still the one `HEALER`: below 80% its swing heals and it
 holds back what is aimed at an enemy; Judgment, Consecrate and Sunburst measure their damage from its
 healing power (`damage_from_healing`). On screen each class's drawer draws its four (below).
@@ -2743,8 +2738,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   (an act carries its look, `Act.shown_by`). Under it are two layers a look also reaches through its
   drawer: `DrawerCanvas` (`drawer_canvas.gd`: the pixels, a `line` and a `ring`, whole or in `dashes`,
   the sparks, `world`, `rng`, `floor_row`, `tone`) and `DrawerFighters` (`drawer_fighters.gd`: `height_of`, `middle_of`, `head_of`,
-  `standing`). A class that differs overrides one hook and calls `super` (the Ranger tells `ending`
-  only to an act that waits on the fight) or sets a value in its `_init` (`_slack`, `_whole_side`
+  `standing`). A class that differs overrides one hook and calls `super` or sets a value in its `_init` (`_slack`, `_whole_side`
   and `_book_asks_middles` for its book; `_keeps_bare` and `_keeps_fallen` for its measures).
   `ClassDrawer` takes its later landings from a `LandingBook` (`landing_book.gd`), made in `setup`
   for a drawer with a look: it tells the book every event from a `World.listeners` connection for
@@ -2756,7 +2750,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   landing's reach, and leaves out fighters past a ground or area landing's radius and the drawer's
   slack. What differs by class (the slack, the landings that land on a whole side) is given to the
   book as it is made. No drawer keeps landings of its own (`check`'s `harness` step).
-  `ClassDrawers` owns a contact layer (`game/effects/cast_sparks.gd`) behind the eight drawers.
+  `ClassDrawers` owns a contact layer (`game/effects/cast_sparks.gd`) behind the drawers.
   `AbilityCredit` supplies immediate hits and heals. For delayed effects `ClassDrawer._show_landing`
   forwards only events the book assigned to that landing. One target takes at most one flash of each
   kind per frame, with 32 flashes total; a flash is heavy when its hit is at least

@@ -2,8 +2,7 @@ extends CampFixture
 ## Acceptance tests for specs/356-the-heroes-tab-in-plain-words/spec.md, one per requirement. R6 is
 ## the older suites', 254, 267, 284, 319, 338 and 346 among them.
 
-const BENCH: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"]
-const RANGER: StringName = &"ranger"
+const BENCH: Array[StringName] = [&"tinker", &"bard", &"witch_doctor"]
 const TINKER: StringName = &"tinker"
 const CLAYPITS: StringName = &"claypits"
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
@@ -47,20 +46,24 @@ func test_r1_the_card_says_gather() -> void:
 
 func test_r2_a_waiting_swap_names_who_and_when() -> void:
 	for room: Vector2i in ROOMS:
-		var main: Main = await _heroes_on(room, BENCH)
+		var main: Main = await _heroes_on(room, BENCH + ([&"knight"] as Array[StringName]))
 		var sim: Simulation = main.simulation
 		var tab: RosterTab = main.hud.shop.heroes
 		var tall: float = tab.field_cards[0].size.y
 		var wide: float = tab.field_cards[0].size.x
-		# Each of the four at Camp for one going down: every class is named on a card.
+		# Each of the four at Camp, a second Knight among them, for one going down: every class is
+		# named on a card.
 		var others: Dictionary[int, String] = {}
-		for i: int in BENCH.size():
+		var named: Dictionary[String, bool] = {}
+		for i: int in sim.party.bench.size():
 			var coming: Hero = sim.party.bench[i]
 			var leaving: Hero = sim.party.heroes[i]
 			sim.roster.swap(coming.id, leaving.id)
 			others[coming.id] = _named_on_its_card(leaving)
 			others[leaving.id] = _named_on_its_card(coming)
-		assert_eq(others.size(), Content.hero_class_ids().size(), "setup: every class")
+			named[others[coming.id]] = true
+			named[others[leaving.id]] = true
+		assert_eq(named.size(), Content.hero_class_ids().size(), "setup: every class")
 		await _play_still(main)
 		for card: RosterCard in tab.field_cards + tab.bench_cards:
 			var what: String = "%s, %s" % [room, card.class_id]
@@ -100,10 +103,10 @@ func test_r2_only_the_two_who_swap_are_marked() -> void:
 
 
 func test_r3_a_heading_promises_only_what_is_there() -> void:
-	var main: Main = await _heroes_on(ROOM_SMALL, [], [RANGER, TINKER])
+	var main: Main = await _heroes_on(ROOM_SMALL, [], [TINKER, &"witch_doctor"])
 	var sim: Simulation = main.simulation
 	var tab: RosterTab = main.hud.shop.heroes
-	var def: HeroClassDef = Content.hero_class(RANGER)
+	var def: HeroClassDef = Content.hero_class(TINKER)
 	assert_true(tab.waiting_heading.is_visible_in_tree(), "two are found")
 	assert_eq(tab.waiting_heading.text, "Found", "and that is all it says")
 	assert_true(tab.empty_line.is_visible_in_tree(), "setup: no one at Camp")
@@ -161,9 +164,9 @@ func test_r4_no_button_that_does_nothing() -> void:
 func test_r5_missing_gold_is_bright() -> void:
 	var bone: Color = UiColours.colour(UiColours.BONE)
 	var faint: Color = UiColours.colour(UiColours.FAINT)
-	var main: Main = await _heroes_on(ROOM_SMALL, [], [RANGER])
+	var main: Main = await _heroes_on(ROOM_SMALL, [], [TINKER])
 	var sim: Simulation = main.simulation
-	var def: HeroClassDef = Content.hero_class(RANGER)
+	var def: HeroClassDef = Content.hero_class(TINKER)
 	var price: PriceButton = main.hud.shop.heroes.recruit_cards[0].recruit_button
 	sim.party.gold = floori(def.recruit_gold / 2.0)
 	sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)

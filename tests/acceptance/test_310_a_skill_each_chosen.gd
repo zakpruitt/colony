@@ -7,7 +7,7 @@ const ROGUE: int = 2
 const MAGE: int = 3
 ## A hero put on the bench, and its class.
 const BENCHED: int = 5
-const BENCHED_CLASS: StringName = &"ranger"
+const BENCHED_CLASS: StringName = &"tinker"
 const CHEST: StringName = &"locked_chest"
 ## Each class's natural skill, and the level its heroes learn theirs at.
 const NATURAL: Dictionary[StringName, Array] = {
@@ -15,9 +15,8 @@ const NATURAL: Dictionary[StringName, Array] = {
 	&"cleric": [&"mender", 3],
 	&"knight": [&"strongarm", 3],
 	&"mage": [&"runereader", 4],
-	&"ranger": [&"trapspotter", 4],
 	&"rogue": [&"lockpicker", 2],
-	&"tinker": [&"lockpicker", 3],
+	&"tinker": [&"trapspotter", 3],
 	&"witch_doctor": [&"mender", 4],
 }
 ## The ticks of an 11.3-second quest: by a natural, by one who is not, by a natural and a helper,
@@ -136,7 +135,7 @@ func test_r1_a_hero_holds_one_skill() -> void:
 		[
 			[KNIGHT, _place_of(&"mender"), 3],
 			[ROGUE, _place_of(&"lockpicker"), 2],
-			[BENCHED, _place_of(&"runereader"), 4],
+			[BENCHED, _place_of(&"runereader"), 3],
 		],
 		"each learned the one it holds, once, at its class's level"
 	)

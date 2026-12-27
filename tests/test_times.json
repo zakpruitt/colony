@@ -118,7 +118,6 @@
  "tests/acceptance/test_144_monsters_that_move_by_their_own_script.gd": 0.4,
  "tests/acceptance/test_145_soft_light.gd": 0.4,
  "tests/acceptance/test_146_the_knights_abilities_drawn.gd": 3.8,
- "tests/acceptance/test_147_the_rangers_abilities_drawn.gd": 4.4,
  "tests/acceptance/test_148_the_rest_of_mossy_hollows_monsters.gd": 0.2,
  "tests/acceptance/test_150_the_claypits_monsters.gd": 0.3,
  "tests/acceptance/test_151_the_rogues_abilities_drawn.gd": 5.2,

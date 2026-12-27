@@ -47,7 +47,7 @@ func test_every_augment_changes_the_drawers_picture() -> void:
 				)
 				checked += 1
 		_canvas.recording = false
-	assert_eq(checked, 160)
+	assert_eq(checked, 140)
 
 
 ## Targets stay put and cannot die. An injured ally and enemies both in and out of

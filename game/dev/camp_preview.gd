@@ -1,12 +1,12 @@
 extends Node
-## A development scene: the game with the Camp open over it, four heroes recruited onto the
-## bench: the first and the last standing at the fire, the second out gathering (a pennant at its
-## seat) and the third back with a sack at its feet. Every [constant PHASE] seconds it moves on
-## to the next of six looks, so a shot each phase shows each: the camp with them on the
-## Upgrades tab, the Heroes tab with the last one's sending panel open, the camp with no one, the
-## first at the fire saying a line ([CampTalk]), the last answering it, and the camp looked along
-## to its trophies. Three pets are found, the first going down, so two laze by the fire, and
-## every area's guardian is beaten, so all four trophies stand.
+## A development scene: the game with the Camp open over it, three heroes recruited onto the
+## bench: the first standing at the fire, the second out gathering (a pennant at its seat) and the
+## third back with a sack at its feet. Every [constant PHASE] seconds it moves on to the next of
+## six looks, so a shot each phase shows each: the camp with them on the Upgrades tab, the Heroes
+## tab with the first one's sending panel open, the camp with no one, the first saying a line
+## ([CampTalk]), the third answering it, and the camp looked along to its trophies. Three pets are
+## found, the first going down, so two laze by the fire, and every area's guardian is beaten, so
+## all four trophies stand.
 ## Every upgrade goes from none owned to rank 1 to its top with them, a step a phase
 ## ([constant RANKS]). The kiln stands at the next of its four levels each phase, firing for the
 ## first four phases and idle for the next four, then with all its finish earned
@@ -19,8 +19,8 @@ extends Node
 ## [code]python tools/dev.py shot --scene=res://game/dev/camp_preview.tscn --seconds=2
 ## --count=6[/code] (add [code]--ui-room=960x540[/code] for the small room).
 
-## The four recruited onto the bench, in order.
-const BENCH: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"]
+## The three recruited onto the bench, in order.
+const BENCH: Array[StringName] = [&"bard", &"tinker", &"witch_doctor"]
 ## Every upgrade's rank in each phase, in turn: -1 for its top.
 const RANKS: Array[int] = [0, 1, -1]
 ## Seconds each look stays.
@@ -118,8 +118,8 @@ func _process(delta: float) -> void:
 	elif look == 1:
 		shop.set_page(ShopWindow.Page.HEROES)
 		shop.advance(0.0)
-		var last: RosterCard = shop.heroes.bench_cards[-1]
-		last.trip_button.pressed.emit()
+		var first: RosterCard = shop.heroes.bench_cards[0]
+		first.trip_button.pressed.emit()
 	elif _away.is_empty():
 		var work: StringName = WORKS[(phase / 3) % WORKS.size()]
 		shop.show_work(work)
@@ -128,7 +128,7 @@ func _process(delta: float) -> void:
 		party.bench.clear()
 
 
-## The talking looks: the first at the fire says [constant LINE], then the last answers it; then
+## The talking looks: the first at the fire says [constant LINE], then the third answers it; then
 ## the camp looks along to the trophies.
 func _talk(look: int) -> void:
 	var shop: ShopWindow = main.hud.shop
@@ -138,6 +138,6 @@ func _talk(look: int) -> void:
 		shop.campsite.pan_to(0.0)
 		shop.campsite.talk.say(0, line.words)
 	elif look == 4:
-		shop.campsite.talk.say(3, line.reply)
+		shop.campsite.talk.say(2, line.reply)
 	else:
 		shop.campsite.pan_to(float(CampSpots.at(&"trophy_0") + CampSpots.at(&"trophy_3")) / 2.0)

@@ -114,7 +114,7 @@ func test_r5_plain_words() -> void:
 	assert_eq(heading.text, "Found")
 	assert_false(heading.is_visible_in_tree(), "no one waits yet")
 	assert_true(shop.heroes.hidden_line.is_visible_in_tree(), "heroes are still out there")
-	main.simulation.party.artifacts.append(&"ranger")
+	main.simulation.party.artifacts.append(&"tinker")
 	await _play_still(main)
 	assert_true(heading.is_visible_in_tree(), "one waits")
 	var everyone: Array[StringName] = []

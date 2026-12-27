@@ -7,6 +7,8 @@ extends MainFixture
 
 const MOSSY: StringName = &"mossy_hollow"
 const CLAYPITS: StringName = &"claypits"
+## The Tinker has a knack for it.
+const EMBER: StringName = &"ember_deep"
 const SHORT: StringName = &"short_trip"
 const LEVEL: int = 50
 ## Real seconds left that read "1 h 13 min", with 45 s to spare before "1 h 12 min".
@@ -98,8 +100,9 @@ static func _asked(sim: Simulation) -> int:
 
 
 func test_r1_send() -> void:
-	var main: Main = await _camp_on([&"ranger", &"bard"], ShopWindow.Page.HEROES)
+	var main: Main = await _camp_on([&"tinker", &"bard"], ShopWindow.Page.HEROES)
 	var sim: Simulation = main.simulation
+	sim.expedition.travel.open[EMBER] = true
 	var shop: ShopWindow = main.hud.shop
 	var tab: RosterTab = shop.heroes
 	var panel: TripPanel = tab.trip_panel
@@ -116,26 +119,26 @@ func test_r1_send() -> void:
 			"%s: left of the swap" % card.class_id
 		)
 	assert_false(panel.visible, "no panel at first")
-	var ranger: RosterCard = tab.bench_cards[0]
+	var tinker: RosterCard = tab.bench_cards[0]
 	var bard: RosterCard = tab.bench_cards[1]
-	ranger.trip_button.pressed.emit()
+	tinker.trip_button.pressed.emit()
 	_frame(main, 0)
 	await _frames()
 	assert_true(panel.is_visible_in_tree(), "Send shows the panel")
-	assert_true(ranger.lit, "and lights the card")
-	assert_eq(ranger.trip_button.text, RosterCard.CANCEL, "its button cancels")
+	assert_true(tinker.lit, "and lights the card")
+	assert_eq(tinker.trip_button.text, RosterCard.CANCEL, "its button cancels")
 	assert_gte(
 		panel.get_global_rect().position.y,
 		tab.bench_cards[-1].get_global_rect().end.y,
 		"the panel under the bench's cards"
 	)
-	assert_has(_shown_words(panel), "Send the Ranger to gather", "its heading")
+	assert_has(_shown_words(panel), "Send the Tinker to gather", "its heading")
 	# The open areas only, in area order, each with its resource's icon and its name.
 	var open: Array[StringName] = []
 	for id: StringName in Content.area_ids():
 		if sim.expedition.travel.is_open(id):
 			open.append(id)
-	assert_eq(open, [MOSSY, CLAYPITS] as Array[StringName], "setup: two areas open")
+	assert_eq(open, [MOSSY, CLAYPITS, EMBER] as Array[StringName], "setup: three areas open")
 	assert_eq(panel.area_buttons.size(), open.size(), "a button an open area")
 	for i: int in open.size():
 		var button: UiButton = panel.area_buttons[i]
@@ -143,7 +146,7 @@ func test_r1_send() -> void:
 		assert_eq(
 			button.icon, ResourceIcon.texture(Content.area(open[i]).resource), "%s: icon" % open[i]
 		)
-		assert_eq(button.lit, i == 0, "%s: the first chosen" % open[i])
+		assert_eq(button.lit, open[i] == EMBER, "%s: the one of its knack chosen" % open[i])
 		assert_gt(button.icon_rect().size.x, 0.0, "%s: setup: the icon drawn" % open[i])
 		assert_gte(
 			button.name_rect().position.x,
@@ -170,33 +173,33 @@ func test_r1_send() -> void:
 		assert_has(texts, def.display_name, "%s: its name" % trips[i])
 		var hours: int = roundi(GamePace.real(def.game_minutes * 60.0) / 3600.0)
 		assert_has(texts, "%d h" % hours, "%s: its length" % trips[i])
-		var haul: int = sim.gathering.haul_for(ranger.hero_id, trips[i], &"mossy_hollow")
+		var haul: int = sim.gathering.haul_for(tinker.hero_id, trips[i], EMBER)
 		assert_eq(
 			panel.haul_labels[i].text,
-			"about %d %s" % [haul, ResourceIcon.named(&"glowcaps", haul)],
-			"%s: its haul of the first area's resource" % trips[i]
+			"about %d %s" % [haul, ResourceIcon.named(&"embers", haul)],
+			"%s: its haul of the chosen area's resource" % trips[i]
 		)
 	assert_eq(
-		panel.haul_labels[0].text, "about 18 glowcaps", "a level 50's short trip, with its knack"
+		panel.haul_labels[0].text, "about 18 embers", "a level 50's short trip, with its knack"
 	)
 	# Another area: the hauls name its resource.
 	panel.area_buttons[1].pressed.emit()
 	assert_true(panel.area_buttons[1].lit, "the Claypits chosen")
-	assert_false(panel.area_buttons[0].lit, "Mossy Hollow not")
+	assert_false(panel.area_buttons[2].lit, "Ember Deep not")
 	assert_eq(panel.haul_labels[0].text, "about 15 clay", "the hauls in clay")
 	# A row's Send starts that trip.
 	panel.send_buttons[0].pressed.emit()
 	assert_false(panel.visible, "sending closes the panel")
 	_frame(main, 1)
 	var g: Gathering = sim.gathering
-	assert_eq(g.state_of(ranger.hero_id), Gathering.State.OUT, "the ranger is out")
-	assert_eq(g.area_of(ranger.hero_id), CLAYPITS, "in the Claypits")
-	assert_eq(g.trip_of(ranger.hero_id), SHORT, "on a short trip")
+	assert_eq(g.state_of(tinker.hero_id), Gathering.State.OUT, "the tinker is out")
+	assert_eq(g.area_of(tinker.hero_id), CLAYPITS, "in the Claypits")
+	assert_eq(g.trip_of(tinker.hero_id), SHORT, "on a short trip")
 	# Esc, Cancel and a tab change close it asking nothing.
 	bard = _card(tab, bard.hero_id)
 	bard.trip_button.pressed.emit()
 	assert_true(panel.visible, "setup: open for the bard")
-	assert_true(_card(tab, ranger.hero_id) == null or not _card(tab, ranger.hero_id).lit, "one lit")
+	assert_true(_card(tab, tinker.hero_id) == null or not _card(tab, tinker.hero_id).lit, "one lit")
 	_press(main, KEY_ESCAPE)
 	assert_false(panel.visible, "Esc closes it")
 	assert_true(shop.is_open(), "and leaves the Camp open")
@@ -228,14 +231,14 @@ func test_r1_send() -> void:
 
 
 func test_r2_a_hero_out() -> void:
-	var main: Main = await _camp_on([&"ranger", &"bard"], ShopWindow.Page.HEROES)
+	var main: Main = await _camp_on([&"tinker", &"bard"], ShopWindow.Page.HEROES)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
-	var ranger: int = sim.party.bench[0].id
-	_trip(sim, ranger, LEFT_SECONDS, 60)
+	var tinker: int = sim.party.bench[0].id
+	_trip(sim, tinker, LEFT_SECONDS, 60)
 	_frame(main, 0)
 	await _frames()
-	var card: RosterCard = _card(shop.heroes, ranger)
+	var card: RosterCard = _card(shop.heroes, tinker)
 	assert_false(card.level_label.is_visible_in_tree(), "no Level N")
 	var line: Array[String] = _shown_words(card)
 	assert_has(line, "Gathering clay in the Claypits,\nback in 1 h 13 min", "where and how long")
@@ -253,17 +256,17 @@ func test_r2_a_hero_out() -> void:
 	var gone: int = length - GamePace.ticks_in(LEFT_SECONDS)
 	var cut: int = 60 * gone / length
 	assert_eq(cut, 23, "setup: 23 clay for the time out")
-	assert_eq(sim.gathering.called_haul(ranger), cut, "setup: as the simulation says")
+	assert_eq(sim.gathering.called_haul(tinker), cut, "setup: as the simulation says")
 	assert_eq(shop.tip.text_for(card.trip_button), "Comes home now with 23 clay", "its tip's haul")
 	card.trip_button.pressed.emit()
 	_frame(main, 1)
-	assert_eq(sim.gathering.state_of(ranger), Gathering.State.BACK, "called home")
-	assert_eq(sim.gathering.haul_of(ranger), 23, "with that haul")
+	assert_eq(sim.gathering.state_of(tinker), Gathering.State.BACK, "called home")
+	assert_eq(sim.gathering.haul_of(tinker), 23, "with that haul")
 	# The longest words fit on the card beside its button.
-	sim.gathering.restore(ranger, &"old_crypt", SHORT, GamePace.ticks_in(39540.0), 60, false)
+	sim.gathering.restore(tinker, &"old_crypt", SHORT, GamePace.ticks_in(39540.0), 60, false)
 	_frame(main, 0)
 	await _frames()
-	card = _card(shop.heroes, ranger)
+	card = _card(shop.heroes, tinker)
 	var longest: String = "Gathering old bones in the Old Crypt, back in 10 h 59 min"
 	assert_eq(card.trip_label.text.replace("\n", " "), longest, "the longest words")
 	var whole: Rect2 = card.get_global_rect()
@@ -284,7 +287,7 @@ func test_r2_a_hero_out() -> void:
 
 
 func test_r3_a_hero_back() -> void:
-	var main: Main = await _camp_on([&"ranger", &"bard"], ShopWindow.Page.HEROES)
+	var main: Main = await _camp_on([&"tinker", &"bard"], ShopWindow.Page.HEROES)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
 	var hero: Hero = sim.party.bench[0]
@@ -326,25 +329,25 @@ func test_r3_a_hero_back() -> void:
 
 
 func test_r4_a_pennant() -> void:
-	var main: Main = await _camp_on([&"ranger", &"bard"], ShopWindow.Page.UPGRADES)
+	var main: Main = await _camp_on([&"tinker", &"bard"], ShopWindow.Page.UPGRADES)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
 	var scene: CampScene = shop.campsite
 	var hero: Hero = sim.party.bench[0]
-	assert_not_null(scene.figures[0], "setup: the ranger at its seat")
+	assert_not_null(scene.figures[0], "setup: the tinker at its seat")
 	var bard: CharacterSprite = scene.figures[1]
 	_trip(sim, hero.id, LEFT_SECONDS, 60)
 	_frame(main, 0)
 	await _frames()
 	await _frames()
-	assert_eq(scene.seated[0], hero.id, "the seat still the ranger's")
+	assert_eq(scene.seated[0], hero.id, "the seat still the tinker's")
 	assert_null(scene.figures[0], "no figure at the seat")
 	assert_not_null(scene.figures[1], "the bard still there")
 	assert_true(is_same(scene.figures[1], bard), "the bard's figure kept, not made again")
 	assert_eq(scene.pennants.size(), CampScene.SEATS, "a place a seat")
 	assert_null(scene.pennants[1], "no pennant at the bard's")
 	var pennant: CampMark = scene.pennants[0] as CampMark
-	assert_not_null(pennant, "a pennant at the ranger's seat")
+	assert_not_null(pennant, "a pennant at the tinker's seat")
 	if pennant == null:
 		main.free()
 		return
@@ -360,7 +363,7 @@ func test_r4_a_pennant() -> void:
 	assert_null(scene.sacks[0], "no sack while out")
 	assert_eq(scene.names[0].text, "", "no time under it")
 	var tip: Array[String] = _seat_tip(shop, scene.figure_boxes[0])
-	assert_eq(tip[0], "Ranger, level %d" % LEVEL, "the tip's class and level")
+	assert_eq(tip[0], "Tinker, level %d" % LEVEL, "the tip's class and level")
 	assert_eq(tip[1], "Gathering in the Claypits. Back in 1 h 13 min.", "where and how long")
 	_click(main, scene.figure_boxes[0])
 	assert_eq(shop.page(), ShopWindow.Page.HEROES, "a click shows the Heroes tab")
@@ -371,7 +374,7 @@ func test_r4_a_pennant() -> void:
 
 
 func test_r5_a_sack() -> void:
-	var main: Main = await _camp_on([&"ranger", &"bard"], ShopWindow.Page.UPGRADES)
+	var main: Main = await _camp_on([&"tinker", &"bard"], ShopWindow.Page.UPGRADES)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
 	var scene: CampScene = shop.campsite
@@ -398,7 +401,7 @@ func test_r5_a_sack() -> void:
 		scene.names[0].get_theme_color(&"font_color"), UiColours.colour(UiColours.GOLD), "in gold"
 	)
 	var tip: Array[String] = _seat_tip(shop, scene.figure_boxes[0])
-	assert_eq(tip[0], "Ranger, level %d" % LEVEL, "the tip's class and level")
+	assert_eq(tip[0], "Tinker, level %d" % LEVEL, "the tip's class and level")
 	assert_true(tip[1].ends_with("Back with 60 clay."), "the tip ends with the haul: %s" % tip[1])
 	_click(main, scene.figure_boxes[0])
 	assert_eq(shop.page(), ShopWindow.Page.HEROES, "a click shows the Heroes tab")
@@ -412,26 +415,26 @@ func test_r6_time_reads() -> void:
 	assert_eq(UiFormat.duration(4320.0, true), "1 h 12 min", "an hour and twelve minutes")
 	assert_eq(UiFormat.duration(300.0, true), "5 min", "five minutes")
 	assert_eq(UiFormat.duration(59.0, true), "1 min", "under one")
-	var main: Main = await _camp_on([&"ranger", &"bard"], ShopWindow.Page.HEROES)
+	var main: Main = await _camp_on([&"tinker", &"bard"], ShopWindow.Page.HEROES)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
-	var ranger: int = sim.party.bench[0].id
+	var tinker: int = sim.party.bench[0].id
 	# 45 s from the next whole minute: 30 s reword nothing.
-	_trip(sim, ranger, LEFT_SECONDS, 60)
+	_trip(sim, tinker, LEFT_SECONDS, 60)
 	_frame(main, 0)
 	var box: Control = shop.campsite.figure_boxes[0]
 	var tip: String = "Gathering in the Claypits. Back in %s."
 	assert_eq(shop.tip.text_for(box), tip % "1 h 13 min", "setup: the pennant's tip")
 	var before: int = WindowText.changes
-	_trip_on(main, ranger, LEFT_SECONDS, 30)
+	_trip_on(main, tinker, LEFT_SECONDS, 30)
 	assert_eq(WindowText.changes, before, "30 real seconds of a trip reword no label")
 	assert_eq(shop.tip.text_for(box), tip % "1 h 13 min", "still 1 h 13 min")
 	# Past the minute, the card and the pennant's tip reword.
-	_trip_on(main, ranger, LEFT_SECONDS - 30, 30)
+	_trip_on(main, tinker, LEFT_SECONDS - 30, 30)
 	assert_gt(WindowText.changes, before, "the minute's change reworded")
 	assert_eq(shop.tip.text_for(box), tip % "1 h 12 min", "the pennant a minute on")
 	assert_has(
-		_shown_words(_card(shop.heroes, ranger)),
+		_shown_words(_card(shop.heroes, tinker)),
 		"Gathering clay in the Claypits,\nback in 1 h 12 min",
 		"the card a minute on"
 	)
@@ -449,7 +452,7 @@ func test_r6_time_reads() -> void:
 
 func test_r7_it_follows() -> void:
 	var saved := Simulation.new(7)
-	_benched(saved, [&"ranger", &"bard", &"tinker"])
+	_benched(saved, [&"tinker", &"bard", &"witch_doctor"])
 	var out: int = saved.party.bench[0].id
 	var back: int = saved.party.bench[1].id
 	_trip(saved, out, LEFT_SECONDS, 60)
@@ -499,5 +502,5 @@ func test_r7_it_follows() -> void:
 	assert_eq(_card(shop.heroes, out).trip_button.text, RosterCard.GATHER, "an ordinary card")
 	assert_not_null(scene.figures[0], "a figure again")
 	assert_null(scene.sacks[0], "no sack")
-	assert_eq(scene.names[0].text, "Ranger", "its name again")
+	assert_eq(scene.names[0].text, "Tinker", "its name again")
 	main.free()

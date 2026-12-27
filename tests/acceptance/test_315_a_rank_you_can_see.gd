@@ -9,7 +9,6 @@ const IN_SECOND: int = 17
 const AT_THIRD: int = 40
 const HALF_THIRD: int = 75
 const AT_FIFTH: int = 250
-const NEW_PARTY: Array[StringName] = [&"ranger", &"tinker", &"witch_doctor", &"bard"]
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -354,7 +353,7 @@ func _tell_level_up(main: Main, id: int) -> void:
 
 func test_r5_it_fits() -> void:
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE] as Array[Vector2i]:
-		for party: Array[StringName] in [CLASSES, NEW_PARTY] as Array[Array]:
+		for party: Array[StringName] in class_parties():
 			var main: Main = _party_of(party, room)
 			for practice: int in [0, AT_FIFTH - 1, AT_FIFTH]:
 				for skill: StringName in Content.microskill_ids():

@@ -9,7 +9,7 @@ const SKYFALL: StringName = &"skyfall"
 const DUSKFIRE: StringName = &"cinder_cleave_duskfire"
 const VERDIGRIS: StringName = &"knight_verdigris"
 const FIRST_FOUR: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
-const LAST_FOUR: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"]
+const LAST_FOUR: Array[StringName] = [&"bard", &"tinker", &"witch_doctor", &"cleric"]
 const PRICE: int = 1_100_000
 ## The least share of the colour wheel between a skin's colour and its class's or a colourway's.
 const FAR: float = 60.0 / 360.0
@@ -246,23 +246,7 @@ func _check_classes(classes: Array[StringName]) -> void:
 		var what: String = "%s's %s" % [hero.class_id, _ability_at(hero.class_id, 1)]
 		assert_true(colours.has(own.colour), "%s: drawn in the class's colour" % what)
 		assert_eq(_strays(colours, own), [] as Array[String], "%s: and no skin's" % what)
-	if classes.has(&"ranger"):
-		_check_bursts(main)
 	main.free()
-
-
-## The Ranger's bursts in [param main], through colourways put on and taken off: its drawer keeps
-## the colours of the tones in use and no tone the looks have left behind.
-func _check_bursts(main: Main) -> void:
-	var drawer: RangerDrawer = main.world.class_drawers.drawer(&"ranger") as RangerDrawer
-	var longshot: StringName = _ability_at(&"ranger", 0)
-	for i: int in 6:
-		for id: StringName in [&"ranger_autumn", &"ranger_frostpine"]:
-			wear_colourway(main.simulation, &"ranger", id, i % 2 == 0)
-			_frame(main)
-			drawer.burst(Vector2.ZERO, 1, 0.0, drawer.tone())
-			drawer.burst(Vector2.ZERO, 1, 0.0, main.world.looks.ability_tone(&"ranger", longshot))
-	assert_lte(drawer._bursts.size(), 2, "the ranger's bursts keep only the tones in use")
 
 
 ## The look of the newest act of [param ability] [param drawer] shows, or null.
@@ -329,9 +313,9 @@ func test_r1_an_ability_skin_is_a_tone_for_one_ability() -> void:
 # --- R2 ------------------------------------------------------------------------
 
 
-func test_r2_eight_skins() -> void:
+func test_r2_a_skin_for_each_class() -> void:
 	var skins: Array[StringName] = _skins()
-	assert_eq(skins.size(), 8, "eight ability skins")
+	assert_eq(skins.size(), 7, "seven ability skins")
 	var classes: Array[StringName] = []
 	var last_effect: int = -1
 	var ids: Array[StringName] = Content.cosmetic_ids()

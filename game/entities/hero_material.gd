@@ -8,7 +8,7 @@ extends RefCounted
 ## are all there. This only chooses which material a sprite wears, once, as it is made: nothing
 ## is set for it per frame or per event ([member parameters_set] counts what is set).
 
-enum Kind { NONE, MOLTEN, STARLIGHT, BLOOD, GILT, LEAF, SOUND, DATA, SPIRIT }
+enum Kind { NONE, MOLTEN, STARLIGHT, BLOOD, GILT, SOUND, DATA, SPIRIT }
 
 ## Class id -> its material.
 const KINDS: Dictionary[StringName, Kind] = {
@@ -16,7 +16,6 @@ const KINDS: Dictionary[StringName, Kind] = {
 	&"mage": Kind.STARLIGHT,
 	&"rogue": Kind.BLOOD,
 	&"cleric": Kind.GILT,
-	&"ranger": Kind.LEAF,
 	&"bard": Kind.SOUND,
 	&"tinker": Kind.DATA,
 	&"witch_doctor": Kind.SPIRIT,

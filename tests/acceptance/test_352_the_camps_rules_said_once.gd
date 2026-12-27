@@ -117,7 +117,7 @@ func test_r2_called_home_with_something_it_waits() -> void:
 
 
 func test_r2_the_screen_says_so() -> void:
-	var main: Main = await _heroes_on(ROOM_SMALL, [&"ranger"] as Array[StringName])
+	var main: Main = await _heroes_on(ROOM_SMALL, [&"tinker"] as Array[StringName])
 	var sim: Simulation = main.simulation
 	var card: RosterCard = main.hud.shop.heroes.bench_cards[0]
 	var trip: StringName = Content.trip_ids()[0]
@@ -130,7 +130,7 @@ func test_r2_the_screen_says_so() -> void:
 	_frame(main)
 	await _play_still(main)
 	assert_eq(card.trip_button.text, "Gather", "home, with nothing to collect")
-	assert_eq(main.hud.journal.sentence_of(0), "The Ranger came home empty-handed", "told")
+	assert_eq(main.hud.journal.sentence_of(0), "The Tinker came home empty-handed", "told")
 	assert_eq(main.hud.journal.tone_of(0), UiColours.SOFT, "as a loss is")
 	main.free()
 

@@ -56,7 +56,7 @@ milliseconds a frame (the driver, `World.sync` without its listeners, the effect
 script's `_process`, each `sim_event` listener by event kind, each script's `_draw` with its calls a
 frame), the steps of `World.sync` and `Hud.advance`, and every frame over `--slow` (8 ms) with its
 three largest parts and the events heard in it. `--top=N` prints the N largest parts as a table.
-The party `perf` raises is the first four classes, so it never draws a Bard, Ranger, Tinker or Witch
+The party `perf` raises is the first four classes, so it never draws a Bard, Tinker or Witch
 Doctor: to weigh one of their looks, pass a `--save` whose party holds the class (and, for a new game,
 its artifact alone in `artifacts`: a starting class there is refused).
 A fresh game hides most costs: without `--save` it plays a new game whose party is raised to

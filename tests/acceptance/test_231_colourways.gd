@@ -13,7 +13,7 @@ const FOUR: Dictionary[StringName, StringName] = {
 }
 
 
-## Every colour (as html) the parts of [param sprite] are drawn with, its lamp and its pet too.
+## Every colour (as html) the parts of [param sprite] are drawn with, its lamp too.
 func _part_colours(sprite: CharacterSprite) -> Dictionary[String, int]:
 	var found: Dictionary[String, int] = {}
 	for part: Sprite2D in _sprites_under(sprite):
@@ -72,20 +72,20 @@ func _drawn_in(colours: Dictionary[String, int], tone: DeepglowTone) -> Array[in
 	return found
 
 
-## A main scene whose party holds a tinker and a ranger (a lamp, a drone and a pet) beside the
-## knight and the mage.
+## A main scene whose party holds a tinker (a lamp and a drone) and a witch doctor beside the
+## knight and the cleric.
 func _main_with_tinker() -> Main:
 	var sim: Simulation = Simulation.new(Main.SIMULATION_SEED, Main.STAGE_SHAPE)
 	stand_in(sim.party, &"tinker", MAGE_PLACE)
 	for place: int in sim.party.heroes.size():
 		if sim.party.heroes[place].class_id == &"rogue":
-			stand_in(sim.party, &"ranger", place)
-	sim.party.artifacts.assign([&"ranger", &"tinker"])
+			stand_in(sim.party, &"witch_doctor", place)
+	sim.party.artifacts.assign([&"tinker", &"witch_doctor"])
 	return _main_of(sim)
 
 
 ## Asserts that [param sprite] of class [param class_id] shows no pixel in the class's colours
-## (its lamp and pet too) and shows colourway [param id]'s.
+## (its lamp too) and shows colourway [param id]'s.
 func _assert_dyed(sprite: CharacterSprite, class_id: StringName, id: StringName) -> void:
 	var shown: Dictionary[String, int] = _part_colours(sprite)
 	for colour: String in _tone_names(HeroLooks.class_tone(class_id)):
@@ -117,7 +117,7 @@ func test_r1_a_colourways_colours_are_in_the_one_list() -> void:
 			var made_dim: float = bases[channel] * 0.42
 			assert_almost_eq(hots[channel], made_hot, 1.0 / 255.0, "%s's hot, as a class's" % id)
 			assert_almost_eq(dims[channel], made_dim, 1.0 / 255.0, "%s's dim" % id)
-	assert_eq(count, 16, "the sixteen colourways")
+	assert_eq(count, 14, "the fourteen colourways")
 
 
 func test_r2_one_answer_for_a_heros_colour() -> void:
@@ -167,7 +167,9 @@ func test_r3_the_hero_in_the_world_wears_it() -> void:
 	var knight: Hero = hero_of(main.simulation.party, KNIGHT)
 	var sprite: CharacterSprite = main.world.character(knight.id)
 	var tinker: CharacterSprite = main.world.character(hero_of(main.simulation.party, &"tinker").id)
-	var ranger: CharacterSprite = main.world.character(hero_of(main.simulation.party, &"ranger").id)
+	var doctor: CharacterSprite = main.world.character(
+		hero_of(main.simulation.party, &"witch_doctor").id
+	)
 	var own: DeepglowTone = HeroLooks.class_tone(KNIGHT)
 	var worn: DeepglowTone = Deepglow.of_colourway(VERDIGRIS)
 	var cloth: HeroCloth = _ribbon_on(sprite)
@@ -185,7 +187,7 @@ func test_r3_the_hero_in_the_world_wears_it() -> void:
 	var cloth_before: Array[Color] = _cloth_colours(cloth)
 	var sparks_before: PackedColorArray = sparks.colours()
 	var tinker_before: Array[PackedByteArray] = _part_bytes(tinker)
-	var ranger_before: Array[PackedByteArray] = _part_bytes(ranger)
+	var doctor_before: Array[PackedByteArray] = _part_bytes(doctor)
 	var drawn_in: Array[int] = _drawn_in(_part_colours(sprite), own)
 	assert_true(drawn_in.has(0), "the knight is drawn in its class's colour")
 	assert_eq(sprite.look.rim, own.colour, "its rim is the class's")
@@ -194,7 +196,7 @@ func test_r3_the_hero_in_the_world_wears_it() -> void:
 
 	wear_colourway(main.simulation, KNIGHT, VERDIGRIS)
 	wear_colourway(main.simulation, &"tinker", &"tinker_redline")
-	wear_colourway(main.simulation, &"ranger", &"ranger_frostpine")
+	wear_colourway(main.simulation, &"witch_doctor", &"witch_doctor_bonefire")
 	_frame(main)
 	assert_same(main.world.character(knight.id), sprite, "the same sprite")
 	assert_eq(_sprites_under(sprite), parts, "the same parts: no node rebuilt")
@@ -203,7 +205,7 @@ func test_r3_the_hero_in_the_world_wears_it() -> void:
 		assert_false(colours.has(colour), "no pixel left in the knight's %s" % colour)
 	assert_eq(_drawn_in(colours, worn), drawn_in, "the colourway's colours, one for one")
 	_assert_dyed(tinker, &"tinker", &"tinker_redline")
-	_assert_dyed(ranger, &"ranger", &"ranger_frostpine")
+	_assert_dyed(doctor, &"witch_doctor", &"witch_doctor_bonefire")
 	var life: HeroLife = tinker.get_node("Mirror/Life") as HeroLife
 	var blades: Color = life.get(&"_colour")
 	assert_eq(blades, Deepglow.colour(&"tinker_redline"), "the drone's blades")
@@ -234,11 +236,11 @@ func test_r3_the_hero_in_the_world_wears_it() -> void:
 
 	wear_colourway(main.simulation, KNIGHT, VERDIGRIS, false)
 	wear_colourway(main.simulation, &"tinker", &"tinker_redline", false)
-	wear_colourway(main.simulation, &"ranger", &"ranger_frostpine", false)
+	wear_colourway(main.simulation, &"witch_doctor", &"witch_doctor_bonefire", false)
 	_frame(main)
 	assert_eq(_part_bytes(sprite), bytes_before, "taken off: the knight's pixels as they were")
 	assert_eq(_part_bytes(tinker), tinker_before, "the tinker's")
-	assert_eq(_part_bytes(ranger), ranger_before, "the ranger's")
+	assert_eq(_part_bytes(doctor), doctor_before, "the witch doctor's")
 	blades = life.get(&"_colour")
 	assert_eq(blades, HeroLooks.class_tone(&"tinker").colour, "the drone's again")
 	assert_eq(sprite.look.rim, own.colour, "the rim")

@@ -533,11 +533,6 @@ func _over_floor(a: float, b: float, tall: int, spare: int = 0) -> Rect2i:
 	return Rect2i(left, _floor_row() - tall, roundi(absf(b - a)) + spare * 2, tall)
 
 
-## The box [param tall] pixels up from the floor across [param act]'s reach, each side of it.
-func _across(act: ClassDrawer.Act, tall: int, spare: int = 0) -> Rect2i:
-	return _over_floor(act.at.x - act.reach, act.at.x + act.reach, tall, spare)
-
-
 ## The floor's line in the fight.
 func _floor_y() -> float:
 	return WorldPlaces.fight_line(_sim.expedition)

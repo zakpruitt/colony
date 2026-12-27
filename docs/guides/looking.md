@@ -16,8 +16,9 @@ print it): run `python tools/dev.py check --only=compile` on it. A throwaway sce
 committed: write it and its script under `.shots/` (`--scene=res://.shots/<name>.tscn` loads it), which git
 ignores and no check step reads. To shoot one showcase moment without the minute before it, make that throwaway scene a script that
 `extends Showcase` and calls `skip_to(&"<moment>")` after `super._ready()`. The full showcase command
-(`--seconds=1 --count=135`) is 135 seconds of play and ends near moment 26 of 60 (the Ranger's): a
-moment after it (the glow, later effects, the quests, the windows) is only seen that way. A `shot`
+(`--seconds=1 --count=135`) is 135 seconds of play of the 250 the whole pass takes, and ends near moment
+33 of 59 (`quest_wire`): a moment after it (the grand quest, the gates, the windows, the guardians' moves)
+is only seen that way. A `shot`
 run beside the whole test suite can time out (195 s) partway: run shots on a quiet machine, and never beside a test in the same worktree: both import the project, and the test then fails on a class "not declared in the current scope". The first frame of a `shot`
 is as long as the scene took to load, so the world catches up in it and starts nothing for its events: what
 begins a moment (a found quest's stir, a plea) is missing from every picture after it. Take a `clip`, whose
@@ -63,6 +64,6 @@ the moment's label and compare the UI, not by file number or a pixel diff.
 - **A wiki picture is the whole 1280x720 window made by `tools/wiki_media.py`**: `test_wiki.py` (the
   `tools` step) fails a hand-made or cropped one. The `harness` step counts a private test helper's
   name defined in three scripts as a copy even when the helpers differ: name one for what it does
-  (`_scroll_down_over`, not `_wheel`). A test that makes a party of the four later classes through
-  a save sets `party.artifacts` to those classes too, or `Simulation.save_problems` refuses the
+  (`_scroll_down_over`, not `_wheel`). A test that puts classes who are found and recruited in
+  a party through a save sets `party.artifacts` to those classes too, or `Simulation.save_problems` refuses the
   save and `Main` quietly starts the first four.

@@ -2,10 +2,11 @@ extends CampFixture
 ## Acceptance tests for specs/369-the-heroes-tab-leads-to-who-can-join/spec.md, one per
 ## requirement. R6 is the older suites', 114, 212, 319, 338, 346 and 356 among them.
 
-const RANGER: StringName = &"ranger"
 const BARD: StringName = &"bard"
 const TINKER: StringName = &"tinker"
 const WITCH_DOCTOR: StringName = &"witch_doctor"
+## Benched beside the Mage going down, to fill the bench: no class is found of it.
+const SECOND_MAGE: StringName = &"mage"
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
 const WIKI: String = "res://docs/wiki/heroes.html"
 
@@ -82,43 +83,43 @@ static func _tag_on(card: RosterCard) -> UiBadge:
 
 
 func test_r1_who_can_join_comes_first() -> void:
-	var main: Main = _colony_in(ROOM_LARGE, [], [RANGER, BARD, TINKER, WITCH_DOCTOR])
+	var main: Main = _colony_in(ROOM_LARGE, [], [WITCH_DOCTOR, BARD, TINKER])
 	var sim: Simulation = main.simulation
 	sim.party.gold = 0
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.HEROES)
 	var tab: RosterTab = shop.heroes
-	var usual: Array[StringName] = [BARD, RANGER, TINKER, WITCH_DOCTOR]
+	var usual: Array[StringName] = [BARD, TINKER, WITCH_DOCTOR]
 	assert_eq(_found_down(tab), usual, "none can be paid for: the classes' order")
 	_can_pay(sim, TINKER)
 	await _show_again(main)
 	assert_true(sim.roster.can_recruit(TINKER), "setup: the Tinker can")
 	assert_eq(RosterTab.recruitable(sim), 1, "setup: and no other")
-	var one: Array[StringName] = [TINKER, BARD, RANGER, WITCH_DOCTOR]
+	var one: Array[StringName] = [TINKER, BARD, WITCH_DOCTOR]
 	assert_eq(_found_down(tab), one, "the Tinker first, the rest as they were")
-	_can_pay(sim, BARD)
+	_can_pay(sim, WITCH_DOCTOR)
 	await _show_again(main)
-	var two: Array[StringName] = [BARD, TINKER, RANGER, WITCH_DOCTOR]
+	var two: Array[StringName] = [TINKER, WITCH_DOCTOR, BARD]
 	assert_eq(_found_down(tab), two, "two can: each group in the classes' order")
 	# The price on the first card is its own.
 	_click(main, tab.recruit_cards[0].recruit_button)
 	_frame(main)
 	assert_eq(sim.party.bench.size(), 1, "a press recruits")
-	assert_eq(sim.party.bench[0].class_id, BARD, "the one it stands on")
+	assert_eq(sim.party.bench[0].class_id, TINKER, "the one it stands on")
 	sim.party.gold = 0
 	await _show_again(main)
-	var left: Array[StringName] = [RANGER, TINKER, WITCH_DOCTOR]
+	var left: Array[StringName] = [BARD, WITCH_DOCTOR]
 	assert_eq(_found_down(tab), left, "the gold spent: the classes' order again")
 	main.free()
 
 
 func test_r1_the_order_holds_while_the_tab_shows() -> void:
-	var main: Main = _colony_in(ROOM_LARGE, [], [RANGER, BARD, TINKER])
+	var main: Main = _colony_in(ROOM_LARGE, [], [BARD, TINKER])
 	var sim: Simulation = main.simulation
 	sim.party.gold = 0
 	_can_pay(sim, TINKER)
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.HEROES)
 	var tab: RosterTab = shop.heroes
-	var held: Array[StringName] = [TINKER, BARD, RANGER]
+	var held: Array[StringName] = [TINKER, BARD]
 	assert_eq(_found_down(tab), held, "setup: the Tinker leads")
 	var price: PriceButton = _found_card(tab, TINKER).recruit_button
 	var at: Rect2 = price.get_global_rect()
@@ -127,11 +128,12 @@ func test_r1_the_order_holds_while_the_tab_shows() -> void:
 	assert_true(_found_card(tab, BARD).recruit_button.offers, "the Bard's own button follows")
 	assert_eq(_found_down(tab), held, "and no card moves")
 	assert_eq(price.get_global_rect(), at, "the Tinker's price stays under the pointer")
-	# One found while the tab shows comes last.
+	# One found while the tab shows comes last, though it can join and the Bard no longer can.
 	sim.party.artifacts.append(WITCH_DOCTOR)
 	_can_pay(sim, WITCH_DOCTOR)
+	sim.party.set_resource(Content.hero_class(BARD).recruit_resource, 0)
 	await _play_still(main)
-	var grown: Array[StringName] = [TINKER, BARD, RANGER, WITCH_DOCTOR]
+	var grown: Array[StringName] = [TINKER, BARD, WITCH_DOCTOR]
 	assert_eq(_found_down(tab), grown, "one more found: under the rest")
 	# The Camp shut and opened again on the tab takes the order anew.
 	main.ui.windows.close_window(ShopWindow.ID)
@@ -140,7 +142,7 @@ func test_r1_the_order_holds_while_the_tab_shows() -> void:
 	assert_false(tab.is_visible_in_tree(), "setup: out of sight")
 	main.ui.windows.open_window(ShopWindow.ID)
 	await _play_still(main)
-	var next: Array[StringName] = [BARD, TINKER, WITCH_DOCTOR, RANGER]
+	var next: Array[StringName] = [TINKER, WITCH_DOCTOR, BARD]
 	assert_eq(_found_down(tab), next, "shown again: all who can join lead")
 	main.free()
 
@@ -150,7 +152,7 @@ func test_r1_the_order_holds_while_the_tab_shows() -> void:
 
 func test_r2_with_nobody_at_camp_found_stands_above() -> void:
 	for room: Vector2i in ROOMS:
-		var main: Main = _colony_in(room, [], [RANGER, BARD])
+		var main: Main = _colony_in(room, [], [TINKER, BARD])
 		_can_pay(main.simulation, BARD)
 		var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.HEROES)
 		var tab: RosterTab = shop.heroes
@@ -178,7 +180,7 @@ func test_r2_with_nobody_at_camp_found_stands_above() -> void:
 
 func test_r2_a_full_bench_scrolls_to_who_can_join() -> void:
 	for room: Vector2i in ROOMS:
-		var main: Main = _colony_in(room, [BARD, TINKER, WITCH_DOCTOR], [RANGER])
+		var main: Main = _colony_in(room, [BARD, SECOND_MAGE, WITCH_DOCTOR], [TINKER])
 		var sim: Simulation = main.simulation
 		sim.party.gold = 0
 		# None can join: the tab opens at its top.
@@ -187,10 +189,10 @@ func test_r2_a_full_bench_scrolls_to_who_can_join() -> void:
 		assert_eq(scroll.scroll_vertical, 0, "%s: nobody to lead to" % room)
 		shop.set_page(ShopWindow.Page.UPGRADES)
 		await _play_still(main)
-		_can_pay(sim, RANGER)
+		_can_pay(sim, TINKER)
 		shop.set_page(ShopWindow.Page.HEROES)
 		await _play_still(main)
-		_in_view(main, RANGER, "%s, its tab chosen" % room)
+		_in_view(main, TINKER, "%s, its tab chosen" % room)
 		# Scrolled away by hand it stays there; opened again it leads there again.
 		scroll.scroll_vertical = 0
 		await _play_still(main)
@@ -199,26 +201,26 @@ func test_r2_a_full_bench_scrolls_to_who_can_join() -> void:
 		await _play_still(main)
 		shop.set_page(ShopWindow.Page.HEROES)
 		await _play_still(main)
-		_in_view(main, RANGER, "%s, chosen again" % room)
+		_in_view(main, TINKER, "%s, chosen again" % room)
 		main.free()
 
 
 func test_r2_two_who_can_join_are_both_in_view() -> void:
-	var main: Main = _colony_in(ROOM_SMALL, [WITCH_DOCTOR], [RANGER, BARD, TINKER])
+	var main: Main = _colony_in(ROOM_SMALL, [SECOND_MAGE], [WITCH_DOCTOR, BARD, TINKER])
 	main.simulation.party.gold = 0
 	await _camp_on(main, ShopWindow.Page.HEROES)
-	var usual: Array[StringName] = [BARD, RANGER, TINKER]
+	var usual: Array[StringName] = [BARD, TINKER, WITCH_DOCTOR]
 	assert_eq(_found_down(main.hud.shop.heroes), usual, "setup: laid out in the classes' order")
-	_can_pay(main.simulation, RANGER)
 	_can_pay(main.simulation, TINKER)
+	_can_pay(main.simulation, WITCH_DOCTOR)
 	await _show_again(main)
-	_in_view(main, RANGER, "the first of two")
-	_in_view(main, TINKER, "the second")
+	_in_view(main, TINKER, "the first of two")
+	_in_view(main, WITCH_DOCTOR, "the second")
 	main.free()
 
 
 func test_r2_the_camp_opened_on_the_tab_leads_there_too() -> void:
-	var main: Main = _colony_in(ROOM_SMALL, [TINKER, WITCH_DOCTOR], [RANGER, BARD])
+	var main: Main = _colony_in(ROOM_SMALL, [SECOND_MAGE, WITCH_DOCTOR], [TINKER, BARD])
 	_can_pay(main.simulation, BARD)
 	main.hud.shop.set_page(ShopWindow.Page.HEROES)
 	main.ui.windows.open_window(ShopWindow.ID)

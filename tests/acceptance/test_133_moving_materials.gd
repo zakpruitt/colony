@@ -1,11 +1,11 @@
 extends MainFixture
-## Spec 133: each class's colour moves as its own material (molten, starlight, blood, gilt, leaf,
+## Spec 133: each class's colour moves as its own material (molten, starlight, blood, gilt,
 ## sound, data, spirit smoke) on a hero's lit pixels and its ribbon. Headless Godot draws nothing,
 ## so these prove the wiring: the kind each sprite's shader holds, the shader's thresholds and its
 ## world position, and that nothing is set for it while the game runs. The shots prove the look.
 
 const HEROES: Array[StringName] = [
-	&"knight", &"mage", &"rogue", &"cleric", &"ranger", &"bard", &"tinker", &"witch_doctor"
+	&"knight", &"mage", &"rogue", &"cleric", &"bard", &"tinker", &"witch_doctor"
 ]
 const KNIGHT: int = 1
 
@@ -59,7 +59,7 @@ func test_r1_each_class_has_its_material() -> void:
 		assert_ne(kind, HeroMaterial.Kind.NONE, "%s has a material" % class_id)
 		assert_false(kinds.has(kind), "%s's is its own" % class_id)
 		kinds[kind] = class_id
-	assert_eq(kinds.size(), 8, "eight different kinds")
+	assert_eq(kinds.size(), 7, "seven different kinds")
 	assert_eq(HeroMaterial.of(&"no_such_class"), HeroMaterial.Kind.NONE, "an unknown id has none")
 	assert_eq(HeroMaterial.of(&"knight"), HeroMaterial.Kind.MOLTEN, "the knight is molten")
 	assert_eq(HeroMaterial.of(&"witch_doctor"), HeroMaterial.Kind.SPIRIT, "spirit smoke")

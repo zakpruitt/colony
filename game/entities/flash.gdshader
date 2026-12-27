@@ -85,11 +85,6 @@ const float GILT_EVERY = 64.0;
 const float GILT_SWEEP = 34.0;
 const vec3 GILT_SHINE = vec3(1.0, 0.98, 0.84);
 const vec3 GILT_AMBER = vec3(1.0, 0.62, 0.2);
-// Leaf: light through leaves, dappled and stirring in a breeze, drifting sideways.
-const float LEAF_SCALE = 0.34;
-const float LEAF_DRIFT = 3.0;
-const vec3 LEAF_LIME = vec3(0.9, 1.0, 0.3);
-const vec3 LEAF_GREEN = vec3(0.1, 0.72, 0.36);
 // Sound: a wave travels through it in steps, and it all jumps on the beat.
 const float SOUND_STEPS = 9.0;
 const float SOUND_BEATS = 2.2;
@@ -199,16 +194,6 @@ vec3 gilt(vec3 c, vec2 p, float t) {
 	return vnoise(vec2(p.x * 0.3, p.y * 0.3 + t * 0.4)) < 0.4 ? tone(c, GILT_AMBER, 0.7) : c;
 }
 
-vec3 leaf(vec3 c, vec2 p, float t) {
-	float n = vnoise(vec2(p.x - t * LEAF_DRIFT, p.y + sin(t * 0.8 + p.x * 0.2)) * LEAF_SCALE);
-	if (n > 0.6) {
-		return tone(c, LEAF_LIME, 0.8);
-	} else if (n < 0.4) {
-		return tone(c, LEAF_GREEN, 0.75);
-	}
-	return c;
-}
-
 vec3 sound(vec3 c, vec2 p, float t) {
 	float pulse = pow(1.0 - fract(t * SOUND_BEATS), 3.0);
 	float w = sin(p.x * 0.8 - floor(t * SOUND_STEPS) * 0.9 + sin(p.y * 0.5));
@@ -298,12 +283,10 @@ vec3 worn(vec3 c, vec2 p, float t) {
 		case 4:
 			return gilt(c, p, t);
 		case 5:
-			return leaf(c, p, t);
-		case 6:
 			return sound(c, p, t);
-		case 7:
+		case 6:
 			return data(c, p, t);
-		case 8:
+		case 7:
 			return spirit(c, p, t);
 	}
 	return c;

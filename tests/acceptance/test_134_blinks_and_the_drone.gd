@@ -6,7 +6,7 @@ extends MainFixture
 
 const HEROES_DIR: String = "res://assets/sprites/heroes"
 const CLASSES: Array[StringName] = [
-	&"knight", &"mage", &"rogue", &"cleric", &"ranger", &"bard", &"tinker", &"witch_doctor"
+	&"knight", &"mage", &"rogue", &"cleric", &"bard", &"tinker", &"witch_doctor"
 ]
 const KNIGHT: int = 1
 ## Where a lone sprite stands, its feet on this row.

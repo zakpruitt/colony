@@ -145,10 +145,8 @@ func play(
 	var slot := Slot.new()
 	slot.move = move
 	# Keep the move's lead, interrupt rules and recovery even when the weapon
-	# needs a different grip or the blow leaves in a different direction.
+	# needs a different grip.
 	match ability:
-		&"longshot", &"skyward_volley":
-			slot.pose = _bow_release
 		&"ballad", &"bassline":
 			slot.pose = _downbeat
 		&"pinprick":
@@ -256,26 +254,6 @@ func at_rest() -> bool:
 # Each takes its slot and adds to the pose with _add. Angles: a part's turn below zero lifts the
 # arm forward and up (a weapon held up turns back over the shoulder); above zero it chops forward
 # and down. The body's x is toward its facing; y below zero is up.
-
-
-## The bow stays level for Longshot and tilts skyward for the arcing volley.
-func _bow_release(slot: Slot) -> void:
-	var high: bool = slot.move == &"channel"
-	var draw: float = smoothstep(0.0, 0.8, slot.before())
-	var snap: float = smoothstep(0.87, 1.0, slot.before())
-	var v: float = slot.after()
-	var hold: float = 1.0 - smoothstep(0.18, 1.0, v)
-	var pull: float = draw * (1.0 - snap)
-	var kick: float = snap * (1.0 - smoothstep(0.0, 0.55, v))
-	var up: float = draw * hold if high else 0.0
-	_add_body(
-		Vector2(-3.0 * pull - 1.5 * kick, -2.0 * up),
-		-0.11 * pull - 0.14 * up,
-		_squash(0.07 * pull - 0.05 * kick)
-	)
-	_add_turn(&"arm", -0.32 * pull - 0.75 * up + 0.16 * kick)
-	_add_turn(&"weapon", 0.42 * pull - 0.35 * up - 0.29 * kick)
-	_add_turn(&"head", 0.16 * pull - 0.18 * up)
 
 
 ## The wrist sweeps across the strings as the body comes down on the beat.

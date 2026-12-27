@@ -59,13 +59,13 @@ func test_r4_the_mended_wanderers_light_is_the_menders() -> void:
 	assert_eq(sim.party.heroes[CLERIC_PLACE].class_id, &"cleric", "the Cleric mends")
 	_check_mending(sim, &"cleric", "a Cleric's mending")
 
-	# A Ranger taught to mend, in the Cleric's place: the party's only mender.
+	# A Tinker taught to mend, in the Cleric's place: the party's only mender.
 	sim = _party_short_of(WANDERER)
-	var made: Hero = stand_in(sim.party, &"ranger", CLERIC_PLACE)
+	var made: Hero = stand_in(sim.party, &"tinker", CLERIC_PLACE)
 	made.skill = MENDER
 	raise(made, QUEST_LEVEL)
 	assert_eq(sim.party.heroes_with_microskill(MENDER), [made] as Array[Hero], "only it mends")
-	_check_mending(sim, &"ranger", "a Ranger's mending")
+	_check_mending(sim, &"tinker", "a Tinker's mending")
 
 	# A wanderer told done by no hero the world knows: its light in bone and white.
 	sim = _party_short_of(WANDERER)

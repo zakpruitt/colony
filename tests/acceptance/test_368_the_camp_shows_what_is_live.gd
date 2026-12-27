@@ -11,7 +11,7 @@ const WORKS: ShopWindow.Page = ShopWindow.Page.WORKS
 const REQUESTS: ShopWindow.Page = ShopWindow.Page.REQUESTS
 const DRILL: StringName = &"drill_yard"
 const FORAGERS: StringName = &"foragers"
-const BENCH: Array[StringName] = [&"knight", &"cleric", &"ranger", &"mage"]
+const BENCH: Array[StringName] = [&"knight", &"cleric", &"tinker", &"mage"]
 const RICH: int = 100_000_000
 
 

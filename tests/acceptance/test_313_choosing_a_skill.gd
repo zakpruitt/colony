@@ -4,22 +4,10 @@ extends HeroWindowFixture
 ## nobody going down carries.
 
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
-## The eight classes, four to a party.
-const PARTIES: Array[Array] = [
-	[&"knight", &"rogue", &"mage", &"cleric"],
-	[&"ranger", &"tinker", &"witch_doctor", &"bard"],
-]
 ## The side of a slot, in UI pixels.
 const SLOT: Vector2 = Vector2(28, 28)
 
 # --- Helpers -------------------------------------------------------------------
-
-
-## A main of the classes of [param party], in the order they stand.
-func _main_with(party: Array, room: Vector2i) -> Main:
-	var ids: Array[StringName] = []
-	ids.assign(party)
-	return _party_of(ids, room)
 
 
 ## The slot of [param skill] in [param shown]'s row, found by its place among the skills.
@@ -333,9 +321,9 @@ func test_r5_a_tip_is_worded_once() -> void:
 
 func test_r4_r5_the_bench_does_not_count() -> void:
 	var simulation := Simulation.new(1)
-	var ranger := Hero.new(10, Content.hero_class(&"ranger"))
-	simulation.party.bench.append(ranger)
-	simulation.party.artifacts.append(&"ranger")
+	var tinker := Hero.new(10, Content.hero_class(&"tinker"))
+	simulation.party.bench.append(tinker)
+	simulation.party.artifacts.append(&"tinker")
 	var main: Main = _main_of(simulation, ROOM_LARGE)
 	assert_eq(main.simulation.party.bench.size(), 1, "setup: one at Camp")
 	assert_eq(main.simulation.party.bench[0].skill, &"trapspotter", "setup: holding the fifth")
@@ -363,8 +351,8 @@ func test_r4_r5_the_bench_does_not_count() -> void:
 
 func test_r6_it_fits() -> void:
 	for room: Vector2i in ROOMS:
-		for party: Array in PARTIES:
-			var main: Main = _main_with(party, room)
+		for party: Array[StringName] in class_parties():
+			var main: Main = _party_of(party, room)
 			for hero: Hero in main.simulation.party.heroes:
 				var shown: HeroWindow = _open(main, hero, HeroWindow.Page.HERO)
 				for level: int in [1, 60]:

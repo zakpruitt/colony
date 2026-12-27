@@ -1,6 +1,6 @@
 class_name HeroSparks
 extends Node2D
-## Each class's idle extras (docs/style-bible.md): the small, few, slow things that tell the eight
+## Each class's idle extras (docs/style-bible.md): the small, few, slow things that tell them
 ## apart when nothing is happening. A glint climbs the Knight's blade and sparks lift off it, stars
 ## twinkle on the Mage's robe, notes drift up from the Bard, spirits wheel round the Witch Doctor's
 ## staff. What each class shows, where, how often and for how long is [constant EXTRAS].
@@ -16,7 +16,7 @@ extends Node2D
 ## scale (the world's, for a hero in the [World]), drawn through the inverse of the sprite's
 ## transform as the ribbon is. A piece fixed to the figure (a glint, a star, anything at the tip)
 ## is placed anew each frame from the part it is on, posed and mirrored as drawn; a loose one (a
-## risen spark, a note, a leaf, smoke, a drop) keeps its place in the world as the hero moves on.
+## risen spark, a note, smoke, a drop) keeps its place in the world as the hero moves on.
 ## A fixed piece goes no lower than the row the hero stands on, a loose one no lower than the row
 ## it stood on as the piece started. It draws with a material of its own, and the sprite hands it
 ## the figure's tint and glow as they change; it takes the figure's fade. Pieces live in arrays
@@ -27,9 +27,7 @@ extends Node2D
 ## stars twinkling at fixed points, pieces circling a point, or pieces started at a rate.
 enum How { RUN, TWINKLE, ORBIT, EMIT }
 ## How a piece is drawn.
-enum Look {
-	GLINT, STAR, DOT, SPIRIT, FIREFLY, SPARK, MOTE, NOTE, LEAF, SMOKE, DROP, SHARD, RAY, CROSS
-}
+enum Look { GLINT, STAR, DOT, SPIRIT, SPARK, MOTE, NOTE, SMOKE, DROP, SHARD, RAY, CROSS }
 
 const MAX_PIECES: int = 24
 ## The most pixels one piece draws: a glint's cross at its widest.
@@ -73,13 +71,12 @@ const DROP_COOLED: float = 0.5
 ## it is, `part` is the part it starts on or rides (empty: the feet, which mirror but do not lean).
 ## Points are canvas pixels of the class's 32x32 sheet at rest; the feet are its pivot, 15,31.
 ## RUN: a white pixel `from` -> `to` over `life` seconds every `every`. TWINKLE: `points`, each with
-## its `phases`, at `sin(pace t + 2.3 phase)`. ORBIT: `count` pieces round `at`, `radius` (and
-## `radius_step` more each), `pace` (and `pace_step` more each) radians a second, `gap` radians
-## apart, its height turning `rise` times as fast, with a tail of `tail` pixels `tail_gap` apart, a
-## `wobble` of pixels, shown while `sin(2.2 t + 1.9 i)` is above `shown`. EMIT: `burst` pieces
-## `rate` times a second (exactly every `every` seconds, if given) from `at` plus up to `spread`,
-## moving at `speed` plus up to `speed_spread` pixels a second (x turned with the facing), pulled
-## down by `fall`, living `life` plus up to `life_spread` seconds; `fixed` rides the part instead.
+## its `phases`, at `sin(pace t + 2.3 phase)`. ORBIT: `count` pieces round `at`, `radius` away,
+## `pace` radians a second, `gap` radians apart, with a tail of `tail` pixels `tail_gap` apart and a
+## `wobble` of pixels. EMIT: `burst` pieces `rate` times a second (exactly every `every` seconds, if
+## given) from `at` plus up to `spread`, moving at `speed` plus up to `speed_spread` pixels a second
+## (x turned with the facing), pulled down by `fall`, living `life` plus up to `life_spread`
+## seconds; `fixed` rides the part instead.
 const EXTRAS: Dictionary[StringName, Array] = {
 	&"knight":
 	[
@@ -225,36 +222,6 @@ const EXTRAS: Dictionary[StringName, Array] = {
 			"rate": 1.1,
 		},
 	],
-	&"ranger":
-	[
-		{
-			"kind": &"firefly",
-			"how": How.ORBIT,
-			"look": Look.FIREFLY,
-			"part": &"",
-			"at": Vector2(13, 15),
-			"count": 3,
-			"radius": Vector2(12, 8),
-			"radius_step": Vector2(3, 2),
-			"pace": 0.9,
-			"pace_step": 0.23,
-			"gap": 2.4,
-			"rise": 1.6,
-			"shown": -0.35,
-		},
-		{
-			"kind": &"leaf",
-			"how": How.EMIT,
-			"look": Look.LEAF,
-			"part": &"",
-			"at": Vector2(5, 1),
-			"spread": Vector2(16, 6),
-			"speed": Vector2(-7, 8),
-			"speed_spread": Vector2(4, 4),
-			"life": 2.2,
-			"rate": 0.9,
-		},
-	],
 	&"bard":
 	[
 		{
@@ -392,16 +359,12 @@ class Extra:
 	var points: Array[Vector2] = []
 	var phases: Array[float] = []
 	var pace: float
-	var pace_step: float
 	var count: int
 	var radius: Vector2
-	var radius_step: Vector2
 	var gap: float
-	var rise: float
 	var tail: int
 	var tail_gap: float
 	var wobble: float
-	var shown: float
 
 	func _init(row: Dictionary) -> void:
 		kind = row["kind"]
@@ -426,18 +389,14 @@ class Extra:
 		for phase: float in row.get("phases", []):
 			phases.append(phase)
 		pace = row.get("pace", 0.0)
-		pace_step = row.get("pace_step", 0.0)
 		count = row.get("count", 0)
 		if how == How.TWINKLE:
 			count = points.size()
 		radius = row.get("radius", Vector2.ZERO)
-		radius_step = row.get("radius_step", Vector2.ZERO)
 		gap = row.get("gap", 0.0)
-		rise = row.get("rise", 1.0)
 		tail = row.get("tail", 1)
 		tail_gap = row.get("tail_gap", 0.0)
 		wobble = row.get("wobble", 0.0)
-		shown = row.get("shown", -2.0)
 
 	## True for a row whose pieces are kept showing, started anew as each ends.
 	func kept() -> bool:
@@ -755,7 +714,7 @@ func _lay_piece(piece: int) -> void:
 				elif q > STAR_LIT:
 					star = tone.colour
 				_put(_on_part(piece, extra.points[member]), star)
-		Look.DOT, Look.SPIRIT, Look.FIREFLY:
+		Look.DOT, Look.SPIRIT:
 			_lay_orbit(piece, extra)
 		Look.CROSS:
 			var opened: float = sin(share * PI)
@@ -772,20 +731,14 @@ func _lay_piece(piece: int) -> void:
 			_lay_loose(piece, extra, share)
 
 
-## Lays out a piece of an orbiting row: a dot, a spirit with its tail, or a firefly.
+## Lays out a piece of an orbiting row: a dot, or a spirit with its tail.
 func _lay_orbit(piece: int, extra: Extra) -> void:
 	var member: int = _member_of[piece]
-	if extra.look == Look.FIREFLY and sin(2.2 * _clock + 1.9 * member) <= extra.shown:
-		return
 	var centre: Vector2 = _posed[_row_of[piece]] * (extra.at + Vector2(0.5, 0.5))
-	var radius: Vector2 = extra.radius + extra.radius_step * member
-	var pace: float = extra.pace + extra.pace_step * member
 	var lift: float = extra.wobble * sin(1.3 * _clock + member)
 	for link: int in extra.tail:
-		var turn: float = _clock * pace + member * extra.gap - link * extra.tail_gap
-		var spot := Vector2(
-			cos(turn) * radius.x * _facing, sin(turn * extra.rise) * radius.y + lift
-		)
+		var turn: float = _clock * extra.pace + member * extra.gap - link * extra.tail_gap
+		var spot := Vector2(cos(turn) * extra.radius.x * _facing, sin(turn) * extra.radius.y + lift)
 		var colour: Color = _tone.hot
 		if extra.look == Look.DOT and member % 2 == 1:
 			colour = _tone.colour
@@ -794,8 +747,8 @@ func _lay_orbit(piece: int, extra: Extra) -> void:
 		_put((centre + spot).floor(), colour)
 
 
-## Lays out a loose piece, [param share] of the way through its life: a spark, a mote, a note, a
-## leaf, smoke, a drop, a shard or a ray.
+## Lays out a loose piece, [param share] of the way through its life: a spark, a mote, a note,
+## smoke, a drop, a shard or a ray.
 func _lay_loose(piece: int, extra: Extra, share: float) -> void:
 	var at: Vector2 = _at[piece]
 	var age: float = _age[piece]
@@ -825,11 +778,6 @@ func _lay_loose(piece: int, extra: Extra, share: float) -> void:
 			var foot: Vector2 = Vector2(at.x + sin(age * 5.0 + _seed[piece]) * 2.0, at.y).round()
 			for index: int in NOTE.size():
 				_put(foot + NOTE[index], tone.hot if index >= NOTE_FLAG else tone.colour)
-		Look.LEAF:
-			var sway: float = age * 4.0 + _seed[piece]
-			var leaf: Vector2 = Vector2(at.x + sin(sway) * 3.0, at.y).round()
-			_put(leaf, tone.colour)
-			_put(leaf + Vector2(1.0 if cos(sway) > 0.0 else -1.0, -1.0), tone.dim)
 		Look.RAY:
 			var way := Vector2(cos(RAY_ANGLE) * _facing, sin(RAY_ANGLE))
 			var ray: Color = Color.WHITE if share < 0.4 else tone.colour

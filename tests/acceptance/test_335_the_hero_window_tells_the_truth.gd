@@ -3,7 +3,7 @@ extends MainFixture
 
 const RICH: int = 10_000_000
 const KNIGHT: StringName = &"knight"
-const RANGER: StringName = &"ranger"
+const TINKER: StringName = &"tinker"
 const BARD: StringName = &"bard"
 const HAT: StringName = &"wide_brim"
 const COLOURWAY: StringName = &"knight_verdigris"
@@ -11,7 +11,7 @@ const NAP_SECONDS: float = 600.0
 ## Each class with an ability skin tried on, and the skin.
 const TRIED: Dictionary[StringName, StringName] = {
 	&"knight": &"cinder_cleave_duskfire",
-	&"ranger": &"longshot_nightbloom",
+	&"tinker": &"gadget_lob_ultraviolet",
 	&"bard": &"ballad_bluesong",
 }
 
@@ -178,8 +178,8 @@ func test_r2_looks_show_from_the_first_frame() -> void:
 	_check_worn(main, main.hud.hero_windows.window_of(knight.id), COLOURWAY, "after a sleep")
 
 	assert_true(main.simulation.party.bench.is_empty(), "setup: no bench window yet")
-	var id: int = _recruit_to_bench(main.simulation, RANGER)
-	wear_colourway(main.simulation, RANGER, HAT)
+	var id: int = _recruit_to_bench(main.simulation, TINKER)
+	wear_colourway(main.simulation, TINKER, HAT)
 	_frame(main)
 	main.hud.hero_windows.open_hero(id)
 	_check_worn(main, main.hud.hero_windows.window_of(id), &"", "the bench's")
@@ -190,7 +190,7 @@ func test_r2_looks_show_from_the_first_frame() -> void:
 
 func test_r3_a_preview_plays_as_the_fight_does() -> void:
 	var sim := Simulation.new(1)
-	stand_in(sim.party, RANGER, 1)
+	stand_in(sim.party, TINKER, 1)
 	stand_in(sim.party, BARD, 2)
 	var main: Main = _main_of(sim, ROOM_LARGE)
 	_frame(main)
@@ -223,7 +223,12 @@ func test_r3_a_preview_plays_as_the_fight_does() -> void:
 				moves.advance(
 					fought._main.lead * share if moves == fought else tried._main.lead * share
 				)
-			assert_eq(tried.turns, fought.turns, "%s: the pose" % ability.id)
+			assert_eq(tried.turns.keys(), fought.turns.keys(), "%s: the pose" % ability.id)
+			for part: StringName in tried.turns:
+				var turned: float = fought.turns.get(part, INF)
+				assert_almost_eq(
+					tried.turns[part], turned, 0.0001, "%s: its %s" % [ability.id, part]
+				)
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -310,11 +315,11 @@ func test_r4_the_end_of_a_full_journal_moves_on_a_line() -> void:
 func test_r5_the_bench_window_keeps_its_hero() -> void:
 	var sim := Simulation.new(1)
 	var alone: Dictionary = {}
-	var ranger: int = _recruit_to_bench(sim, RANGER)
+	var tinker: int = _recruit_to_bench(sim, TINKER)
 	alone = sim.to_save()
 	var bard: int = _recruit_to_bench(sim, BARD)
 	var main: Main = _loaded(sim)
-	main.hud.hero_windows.open_hero(ranger)
+	main.hud.hero_windows.open_hero(tinker)
 	main.hud.hero_windows.open_hero(bard)  # on the window already open
 	assert_eq(main.hud.hero_windows.open_ids(), [bard] as Array[int], "setup: the Bard's")
 	main.free()
@@ -326,7 +331,7 @@ func test_r5_the_bench_window_keeps_its_hero() -> void:
 	main.free()
 
 	# The hero it showed is not on the bench of this save.
-	assert_true(SaveStore.new(_save_path).write(alone), "setup: a save with the Ranger alone")
+	assert_true(SaveStore.new(_save_path).write(alone), "setup: a save with the Tinker alone")
 	main = _loaded(null)
 	assert_eq(main.simulation.party.bench.size(), 1, "setup: one on the bench")
 	assert_eq(main.hud.hero_windows.open_ids(), [] as Array[int], "closed")

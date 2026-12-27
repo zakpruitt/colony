@@ -6,7 +6,7 @@ extends MainFixture
 ## time (helpers in MainFixture). That it changes nothing counted (R1) is
 ## test_380_a_game_watched's.
 
-const FOUR: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"]
+const THREE: Array[StringName] = [&"bard", &"tinker", &"witch_doctor"]
 const RICH: int = 10_000_000
 const FIRE_SHEET: StringName = &"res://assets/sprites/ambience/campfire.png"
 const TENT_SHEET: StringName = &"res://assets/sprites/props/camp.png"
@@ -58,7 +58,7 @@ func _still_frames(main: Main, count: int) -> void:
 func test_r2_the_big_window() -> void:
 	var alone_tall: float = 0.0
 	for room: Vector2i in [ROOM_SMALL, ROOM_LARGE]:
-		var main: Main = await _camp_open(room, FOUR)
+		var main: Main = await _camp_open(room, THREE)
 		var sim: Simulation = main.simulation
 		var ui: UiRoot = main.ui
 		var shop: ShopWindow = main.hud.shop
@@ -335,12 +335,12 @@ func test_r3_a_camp_under_an_open_sky() -> void:
 func test_r4_the_bench_at_the_fire() -> void:
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
-	bring_to_camp(main.simulation, [&"ranger", &"bard", &"tinker"])
-	var colourway: StringName = _fitting(CosmeticDef.Kind.COLOURWAY, &"ranger")
+	bring_to_camp(main.simulation, [&"tinker", &"bard", &"witch_doctor"])
+	var colourway: StringName = _fitting(CosmeticDef.Kind.COLOURWAY, &"tinker")
 	var hat: StringName = _fitting(CosmeticDef.Kind.HAT, &"bard")
-	assert_ne(colourway, &"", "setup: a colourway for the ranger")
+	assert_ne(colourway, &"", "setup: a colourway for the tinker")
 	assert_ne(hat, &"", "setup: a hat for the bard")
-	wear_colourway(sim, &"ranger", colourway)
+	wear_colourway(sim, &"tinker", colourway)
 	wear_colourway(sim, &"bard", hat)
 	_frame(main, 2)
 	main.ui.windows.open_window(ShopWindow.ID)
@@ -348,7 +348,7 @@ func test_r4_the_bench_at_the_fire() -> void:
 	await _frames()
 	var scene: CampScene = main.hud.shop.campsite
 	var looks: HeroLooks = main.world.looks
-	assert_eq(looks.colourway_of(&"ranger"), colourway, "setup: the ranger wears it")
+	assert_eq(looks.colourway_of(&"tinker"), colourway, "setup: the tinker wears it")
 	assert_eq(looks.hat_of(&"bard"), hat, "setup: the bard wears it")
 	assert_eq(scene.figures.size(), 3, "three at the fire")
 	for i: int in 3:
@@ -372,23 +372,23 @@ func test_r4_the_bench_at_the_fire() -> void:
 			"%s: in its class's colour" % what
 		)
 		assert_gt(scene.names[i].position.y, figure.position.y, "%s: under it" % what)
-	assert_eq(scene.figures[0].look.colourway, colourway, "the ranger in its colourway")
+	assert_eq(scene.figures[0].look.colourway, colourway, "the tinker in its colourway")
 	assert_eq(scene.figures[1].look.hat, hat, "the bard in its hat")
 	# A look bought shows at once.
-	var tinker_hat: StringName = _fitting(CosmeticDef.Kind.HAT, &"tinker")
-	wear_colourway(sim, &"tinker", tinker_hat)
+	var doctor_hat: StringName = _fitting(CosmeticDef.Kind.HAT, &"witch_doctor")
+	wear_colourway(sim, &"witch_doctor", doctor_hat)
 	_frame(main, 2)
-	assert_eq(scene.figures[2].look.hat, tinker_hat, "the tinker's hat on at once")
+	assert_eq(scene.figures[2].look.hat, doctor_hat, "the witch doctor's hat on at once")
 	# A figure advanced 1 s has moved its breath 0.6 s.
 	var breath: float = scene.figures[0]._time
 	scene.advance(1.0)
 	assert_almost_eq(scene.figures[0]._time - breath, 0.6, 0.0001, "breathing at 0.6 pace")
-	# A swap: the ranger goes down, a hero of the four comes to the fire.
-	var ranger: Hero = sim.party.bench[0]
+	# A swap: the tinker goes down, a hero of the four comes to the fire.
+	var tinker: Hero = sim.party.bench[0]
 	var leaving: Hero = sim.party.heroes[0]
-	sim.party.bench.erase(ranger)
+	sim.party.bench.erase(tinker)
 	sim.party.heroes.erase(leaving)
-	sim.party.heroes.append(ranger)
+	sim.party.heroes.append(tinker)
 	sim.party.bench.append(leaving)
 	sim.party.bench.sort_custom(func(a: Hero, b: Hero) -> bool: return a.id < b.id)
 	_frame(main, 0)
@@ -398,7 +398,7 @@ func test_r4_the_bench_at_the_fire() -> void:
 			scene.figures[i].look.hero_class, sim.party.bench[i].class_id, "seat %d follows" % i
 		)
 		assert_eq(scene.seated[i], sim.party.bench[i].id, "seat %d's hero" % i)
-	assert_false(scene.seated.has(ranger.id), "the ranger left its seat")
+	assert_false(scene.seated.has(tinker.id), "the tinker left its seat")
 	# No bench: the fire burns with no one at it.
 	sim.party.bench.clear()
 	_frame(main, 0)
@@ -413,13 +413,13 @@ func test_r4_the_bench_at_the_fire() -> void:
 
 
 func test_r6_a_figure_answers() -> void:
-	var main: Main = await _camp_open(ROOM_SMALL, [&"ranger", &"bard"])
+	var main: Main = await _camp_open(ROOM_SMALL, [&"tinker", &"bard"])
 	var shop: ShopWindow = main.hud.shop
 	var scene: CampScene = shop.campsite
-	var ranger: Hero = main.simulation.party.bench[0]
+	var tinker: Hero = main.simulation.party.bench[0]
 	assert_eq(shop.page(), ShopWindow.Page.UPGRADES, "setup: on Upgrades")
 	var box: Control = scene.figure_boxes[0]
-	assert_true(box.is_visible_in_tree(), "setup: the ranger's figure answers")
+	assert_true(box.is_visible_in_tree(), "setup: the tinker's figure answers")
 	assert_true(
 		box.get_global_rect().has_point(
 			scene.get_global_rect().position + scene.figures[0].position + Vector2(0, -20)
@@ -429,7 +429,7 @@ func test_r6_a_figure_answers() -> void:
 	# Its tip.
 	shop.tip.point_at(box.get_global_rect().get_center())
 	shop.tip.advance(UiTip.DELAY + 0.05)
-	assert_eq(shop.tip.shown_title(), "Ranger, level %d" % ranger.level, "the class and level")
+	assert_eq(shop.tip.shown_title(), "Tinker, level %d" % tinker.level, "the class and level")
 	assert_eq(shop.tip.shown_text(), "At Camp", "and where it is")
 	shop.tip.point_at(UiTip.NOWHERE)
 	# A click on the sky does nothing.
@@ -453,7 +453,7 @@ func test_r6_a_figure_answers() -> void:
 
 
 func test_r7_a_still_camp() -> void:
-	var main: Main = await _camp_open(ROOM_SMALL, [&"ranger", &"bard"])
+	var main: Main = await _camp_open(ROOM_SMALL, [&"tinker", &"bard"])
 	var shop: ShopWindow = main.hud.shop
 	var scene: CampScene = shop.campsite
 	assert_eq(scene.figures.size(), 2, "setup: two at the fire")

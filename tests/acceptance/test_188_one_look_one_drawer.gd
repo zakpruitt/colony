@@ -14,24 +14,18 @@ const CLEAVE: StringName = &"cinder_cleave"
 ## Backswing's effect among Cinder Cleave's, as a hero holding every node has them.
 const BACKSWING: int = 3
 const WITH_A_BOOK: Array[StringName] = [
-	&"bard", &"cleric", &"mage", &"ranger", &"rogue", &"tinker", &"witch_doctor"
+	&"bard", &"cleric", &"mage", &"rogue", &"tinker", &"witch_doctor"
 ]
 
 var _hero: int = -1
 
 
-class RangerSpy:
-	extends RangerLook
+class KnightSpy:
+	extends AbilityLook
 	var told: Array[String] = []
 
 	func started(_event: SimEvent, _ability: AbilityDef) -> void:
 		told.append("started")
-
-	func status(_event: SimEvent) -> void:
-		told.append("status")
-
-	func ending(_act: ClassDrawer.Act) -> void:
-		told.append("ending")
 
 
 class RogueSpy:
@@ -200,7 +194,6 @@ func _check_the_books() -> void:
 		&"cleric": LandingBook.ANYWHERE,
 		&"mage": LandingBook.ANYWHERE,
 		&"witch_doctor": LandingBook.ANYWHERE,
-		&"ranger": RangerDrawer.REACH_SLACK,
 		&"rogue": RogueDrawer.REACH_SLACK,
 		&"tinker": TinkerDrawer.REACH_SLACK,
 	}
@@ -249,20 +242,6 @@ func _check_the_bards_notes() -> void:
 
 ## Whom the fight's end is told to, the lob in the air, and the heights the Tinker keeps.
 func _check_the_fights_end() -> void:
-	var ranger: RangerDrawer = _drawer_of(&"ranger") as RangerDrawer
-	var arrows := RangerSpy.new(ranger)
-	ranger.clear()
-	ranger._looks[RangerLongshot.ID] = arrows
-	var used: SimEvent = _told_now(SimEvent.Kind.ABILITY_USED, RangerLongshot.ID, _hero)
-	ranger.begin(&"plain", used, 5.0)
-	ranger.fight_over()
-	assert_does_not_have(arrows.told, "ending", "a Ranger's act with no end tick is not told")
-	var waits: ClassDrawer.Act = ranger.begin(&"waits", used, 5.0)
-	waits.end_tick = _sim.tick + 100
-	ranger.fight_over()
-	assert_eq(arrows.told.count("ending"), 1, "one that waits on the fight is")
-	ranger.clear()
-
 	var mage: MageDrawer = _drawer_of(&"mage") as MageDrawer
 	var stars := MageSpy.new(mage)
 	mage.clear()
@@ -274,7 +253,7 @@ func _check_the_fights_end() -> void:
 	mage.height_of(_hero)
 	assert_true(mage._heights.has(_hero), "a height is kept")
 	mage.fight_over()
-	assert_eq(stars.told.count("ending"), 2, "another's every act is told")
+	assert_eq(stars.told.count("ending"), 2, "every act is told of the fight's end")
 	assert_does_not_have(mage.acts(), wind, "a wind-up's act ends with the fight")
 	assert_false(mage._heights.has(_hero), "and the heights are let go")
 	mage.clear()
@@ -307,12 +286,12 @@ func _check_clear() -> void:
 
 ## Whose look hears a wind-up.
 func _check_wind_ups() -> void:
-	var ranger: RangerDrawer = _drawer_of(&"ranger") as RangerDrawer
-	var arrows := RangerSpy.new(ranger)
-	ranger._looks[RangerLongshot.ID] = arrows
-	var ability: AbilityDef = Content.ability(RangerLongshot.ID)
-	ranger._started(_told_now(SimEvent.Kind.ABILITY_STARTED, RangerLongshot.ID, UNSEEN), ability)
-	assert_eq(arrows.told.count("started"), 1, "a Ranger's wind-up with no sprite reaches it")
+	var knight: KnightDrawer = _drawer_of(&"knight") as KnightDrawer
+	var coals := KnightSpy.new()
+	knight._looks[CLEAVE] = coals
+	var ability: AbilityDef = Content.ability(CLEAVE)
+	knight._started(_told_now(SimEvent.Kind.ABILITY_STARTED, CLEAVE, UNSEEN), ability)
+	assert_eq(coals.told.count("started"), 1, "a Knight's wind-up with no sprite reaches it")
 
 	var mage: MageDrawer = _drawer_of(&"mage") as MageDrawer
 	var stars := MageSpy.new(mage)
@@ -347,17 +326,11 @@ func _check_blows() -> void:
 
 ## What each drawer does with the world's events.
 func _check_events() -> void:
-	var ranger: RangerDrawer = _drawer_of(&"ranger") as RangerDrawer
-	var arrows := RangerSpy.new(ranger)
-	ranger._looks[RangerLongshot.ID] = arrows
-	ranger._on_sim_event(_told_now(SimEvent.Kind.STATUS_BEGAN, RangerLongshot.ID, _hero, _hero))
-	assert_eq(arrows.told.count("status"), 0, "the Ranger's only tells its book")
-
 	var rogue: RogueDrawer = _drawer_of(&"rogue") as RogueDrawer
 	var cuts := RogueSpy.new(rogue)
 	rogue._looks[RogueFangs.ID] = cuts
 	rogue._on_sim_event(_told_now(SimEvent.Kind.STATUS_BEGAN, RogueFangs.ID, _hero, _hero))
-	assert_eq(cuts.told.count("status"), 1, "another's tells a look of a status outside a landing")
+	assert_eq(cuts.told.count("status"), 1, "a look is told of a status outside a landing")
 	rogue._on_sim_event(_told_now(SimEvent.Kind.STATUS_BEGAN, RogueFangs.ID, UNSEEN, _hero))
 	assert_eq(cuts.told.count("status"), 1, "(not one from a fighter with no sprite)")
 
@@ -411,7 +384,7 @@ func test_r2_every_look_is_an_ability_look() -> void:
 			assert_ne(look, drawer._no_look, "%s: %s has a look of its own" % [class_id, ability])
 			looks += 1 if look is AbilityLook else 0
 		assert_eq(drawer.abilities(), abilities, "%s: it draws its class's four" % class_id)
-	assert_eq(looks, 32, "32 looks in all")
+	assert_eq(looks, 28, "28 looks in all")
 
 
 # --- R3 ------------------------------------------------------------------------

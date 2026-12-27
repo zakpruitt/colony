@@ -20,8 +20,6 @@ const COLOURWAYS: Array[Array] = [
 	[&"rogue_viper", "Viper", &"rogue"],
 	[&"cleric_moonlit", "Moonlit", &"cleric"],
 	[&"cleric_rosewater", "Rosewater", &"cleric"],
-	[&"ranger_autumn", "Autumn", &"ranger"],
-	[&"ranger_frostpine", "Frostpine", &"ranger"],
 	[&"bard_goldenvoice", "Goldenvoice", &"bard"],
 	[&"bard_seafoam", "Seafoam", &"bard"],
 	[&"tinker_brasswork", "Brasswork", &"tinker"],
@@ -163,7 +161,7 @@ func test_r2_the_first_colourways() -> void:
 	for id: StringName in Content.cosmetic_ids():
 		if Content.cosmetic(id).kind == CosmeticDef.Kind.COLOURWAY:
 			colourways.append(id)
-	assert_eq(colourways, expected, "the sixteen colourways, two a class, in order")
+	assert_eq(colourways, expected, "the fourteen colourways, two a class, in order")
 	var per_class: Dictionary[StringName, int] = {}
 	for row: Array in COLOURWAYS:
 		var id: StringName = row[0]
@@ -225,7 +223,7 @@ func test_r4_wearing() -> void:
 	for id: StringName in [&"knight_verdigris", &"knight_frostforged", &"mage_sunfire"]:
 		w.buy(id)
 	w.buy(&"cleric_moonlit")
-	w.buy(&"ranger_autumn")
+	w.buy(&"tinker_brasswork")
 	assert_eq(_step_wardrobe(sim).size(), 5, "five bought")
 	assert_true(w.fits(&"knight", &"knight_verdigris"), "the knight's colourway fits it")
 	assert_false(w.fits(&"knight", &"mage_sunfire"), "the mage's does not")
@@ -273,11 +271,11 @@ func test_r4_wearing() -> void:
 	assert_eq(cleric.class_id, &"cleric", "the cleric goes to the bench")
 	sim.party.bench.append(cleric)
 	w.wear(&"cleric", &"cleric_moonlit")
-	w.wear(&"ranger", &"ranger_autumn")
+	w.wear(&"tinker", &"tinker_brasswork")
 	assert_eq(_step_wardrobe(sim).size(), 2, "both worn")
 	assert_eq(w.worn(&"cleric", CosmeticDef.Kind.COLOURWAY), &"cleric_moonlit", "on the bench")
-	assert_false(sim.party.has_class(&"ranger"), "the ranger is not recruited")
-	assert_eq(w.worn(&"ranger", CosmeticDef.Kind.COLOURWAY), &"ranger_autumn", "kept for it")
+	assert_false(sim.party.has_class(&"tinker"), "the tinker is not recruited")
+	assert_eq(w.worn(&"tinker", CosmeticDef.Kind.COLOURWAY), &"tinker_brasswork", "kept for it")
 
 	# Who a cosmetic fits, for the kinds the data does not hold yet.
 	var hat: CosmeticDef = _copy_as(CosmeticDef.Kind.HAT, &"", &"")

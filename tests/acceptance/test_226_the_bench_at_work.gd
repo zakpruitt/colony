@@ -237,7 +237,7 @@ func test_r3_foragers() -> void:
 	assert_eq(def.max_rank, 10, "ten ranks")
 	assert_almost_eq(def.per_rank, 0.02, 0.000001, "2% a rank")
 	var drop: int = ResourceDrops.amount_at(MonsterDef.Size.LARGE, 1)
-	for benched: int in [0, 1, 4]:
+	for benched: int in [0, 1, 3]:
 		for rank: int in [0, 5, 10]:
 			var sim := Simulation.new(SEED)
 			bench_others(sim, benched)
@@ -444,10 +444,10 @@ func test_r6_said_on_screen() -> void:
 	_hud.shop.advance(0.0)
 	assert_eq(foragers.gives_label.text, "1 benched: resources", "one benched")
 	assert_eq(foragers.now_label.text, "+8%", "and what it gathers")
-	benched.append_array(bench_others(sim, 3))
+	benched.append_array(bench_others(sim, 2))
 	_hud.shop.advance(0.0)
-	assert_eq(foragers.gives_label.text, "4 benched: resources", "four benched")
-	assert_eq(foragers.now_label.text, "+32%", "and what they gather")
+	assert_eq(foragers.gives_label.text, "3 benched: resources", "three benched")
+	assert_eq(foragers.now_label.text, "+24%", "and what they gather")
 	sim.upgrades.set_rank(DRILL, 5)
 	_hud.shop.advance(0.0)
 	assert_eq(drill.now_label.text, "45%", "a rank rewords it")

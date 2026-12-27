@@ -8,7 +8,6 @@ const SHEETS: Dictionary[String, Array] = {
 	"pictures_rogue": ["crossed_fangs", "fan_of_knives", "shadowstep", "red_thread"],
 	"pictures_mage": ["star_lance", "comet_fall", "orbit_darts", "eventide_rift"],
 	"pictures_cleric": ["judgment", "mend", "consecrate", "sunburst"],
-	"pictures_ranger": ["longshot", "skyward_volley", "pounce", "thornsnare"],
 	"pictures_bard": ["ballad", "crescendo", "earworm", "bassline"],
 	"pictures_tinker": ["gadget_lob", "sentry", "scan_beam", "arc_welder"],
 	"pictures_witch_doctor": ["hex_swarm", "pinprick", "soul_siphon", "big_juju"],
@@ -29,8 +28,7 @@ const SHEETS: Dictionary[String, Array] = {
 	],
 	"pictures_paragon": ["power", "toughness", "quickness"],
 	"pictures_skills": ["lockpicker", "mender", "runereader", "strongarm", "trapspotter"],
-	"pictures_artifacts":
-	["artifact", "rangers_whistle", "bards_lute", "tinkers_wrench", "witch_doctors_mask"],
+	"pictures_artifacts": ["artifact", "bards_lute", "tinkers_wrench", "witch_doctors_mask"],
 	"hud_icons": ["skull", "coin"],
 	"status_icons":
 	[
@@ -59,7 +57,6 @@ const LIGHT: Dictionary[String, StringName] = {
 	"pictures_rogue": &"rogue",
 	"pictures_mage": &"mage",
 	"pictures_cleric": &"cleric",
-	"pictures_ranger": &"ranger",
 	"pictures_bard": &"bard",
 	"pictures_tinker": &"tinker",
 	"pictures_witch_doctor": &"witch_doctor",
@@ -87,7 +84,7 @@ const INK: String = "181425"
 
 
 func test_r1_every_sheet_is_a_deepglow_sheet() -> void:
-	assert_eq(SHEETS.size(), 15, "the fifteen sheets")
+	assert_eq(SHEETS.size(), 14, "the fourteen sheets")
 	for sheet_name: String in SHEETS:
 		var source: String = FileAccess.get_file_as_string(FOLDER + sheet_name + ".px")
 		assert_true(

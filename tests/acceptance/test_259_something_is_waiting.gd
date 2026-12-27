@@ -53,11 +53,11 @@ func after_each() -> void:
 # --- Helpers -------------------------------------------------------------------
 
 
-## A new game of [constant SEED] with a ranger and a bard on the bench at level 50, the Claypits
+## A new game of [constant SEED] with a tinker and a bard on the bench at level 50, the Claypits
 ## and Ember Deep open, holding no gold, clay or embers; stepped once.
 static func _game() -> Simulation:
 	var sim := Simulation.new(SEED)
-	for class_id: StringName in [&"ranger", &"bard"]:
+	for class_id: StringName in [&"tinker", &"bard"]:
 		bench_hero(sim, Content.hero_class(class_id), 50)
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.expedition.travel.open[EMBER_DEEP] = true

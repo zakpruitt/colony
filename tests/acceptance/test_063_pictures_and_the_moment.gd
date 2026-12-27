@@ -507,8 +507,8 @@ func test_r9_a_sheet_to_look_at() -> void:
 	add_child_autofree(specimen)
 	specimen.ui.set_room_for_test(ROOM_LARGE)
 	specimen.lay_out()
-	# The four a new game starts with, then the recruited classes (spec 117) in the order of
-	# their pictures' sheets (spec 118: the Bard's after the Ranger's).
+	# The four a new game starts with, then the recruited classes in the order of their pictures'
+	# sheets.
 	var groups: Array[String] = []
 	var recruited: Array[String] = []
 	for sheet: String in UiIcon.SHEETS:

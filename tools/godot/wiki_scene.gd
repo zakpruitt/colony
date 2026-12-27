@@ -53,7 +53,7 @@ const AFTER: float = 2.0
 ## The same after a quest: the party still in its room, the payout going on round it.
 const QUEST_AFTER: float = 0.9
 ## The class recruited, and the seconds into their clips a click is made.
-const RECRUIT: StringName = &"ranger"
+const RECRUIT: StringName = &"tinker"
 const CLICK: float = 0.8
 const LEARN: float = 1.8
 ## When the mouse comes to rest on an ability and leaves it, the window long open.

@@ -20,7 +20,7 @@ func _put_on(
 	effect.does = AbilityEffect.Does.STATUS
 	effect.status = status
 	effect.seconds = 1.0
-	BattleStatuses.apply(main.simulation.expedition.battle, source, receiver, effect, &"longshot")
+	BattleStatuses.apply(main.simulation.expedition.battle, source, receiver, effect, &"gadget_lob")
 
 
 func _gather_of(main: Main) -> FxGather:

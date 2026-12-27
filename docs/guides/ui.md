@@ -179,10 +179,10 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   workshop's recipe row, short of both inputs, has 73 pixels to spare from its third level (`WorkshopRows.RECIPE_GAP`). A trip's
   line on a hero card folds after its comma past 251 pixels, as it is meant to.
   The Heroes tab with its sending panel open has 3 pixels to spare at 960x540 (193 of 196) when the other
-  three at Camp are out: every trip line folds, and each row of cards grows by 9. A line more in
+  two at Camp are out: every trip line folds, and each row of cards grows by 9. A line more in
   `TripPanel` goes beside one already there (its heading shares the area buttons' line), and is tried with heroes
   out, not only at rest.
-  With no panel open, four going down and four at Camp take 192 of the 196, and 210 with a folded line in both
+  With no panel open, four going down and three at Camp take 192 of the 196, and 210 with a folded line in both
   rows of the bench: `RosterTab._fit_gaps` then closes the gaps to exactly 196. Nothing more fits there, so a word
   about a group goes in its heading's row. Look at that tab with heroes out, not only at rest.
   Words an upgrade or a draught gives go inside a sentence through `UiFormat.lower_first`, never

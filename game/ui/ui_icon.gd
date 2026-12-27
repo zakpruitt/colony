@@ -42,7 +42,6 @@ const SHEETS: Array[String] = [
 	"res://assets/sprites/ui/pictures_rogue.png",
 	"res://assets/sprites/ui/pictures_mage.png",
 	"res://assets/sprites/ui/pictures_cleric.png",
-	"res://assets/sprites/ui/pictures_ranger.png",
 	"res://assets/sprites/ui/pictures_bard.png",
 	"res://assets/sprites/ui/pictures_tinker.png",
 	"res://assets/sprites/ui/pictures_witch_doctor.png",

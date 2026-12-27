@@ -3,13 +3,13 @@ extends CampFixture
 
 const KILN: StringName = &"kiln"
 const APOTHECARY: StringName = &"apothecary"
-const RANGER: StringName = &"ranger"
+const TINKER: StringName = &"tinker"
 const CLAYPITS: StringName = &"claypits"
 const TRIP: StringName = &"short_trip"
 const HAUL: int = 60
 
 
-## A game with every area open, nothing in the purse, both workshops built and idle and a Ranger
+## A game with every area open, nothing in the purse, both workshops built and idle and a Tinker
 ## at Camp.
 func _idle_camp(room: Vector2i = ROOM_SMALL) -> Main:
 	var main: Main = _main(room)
@@ -19,7 +19,7 @@ func _idle_camp(room: Vector2i = ROOM_SMALL) -> Main:
 	for id: StringName in Content.resource_ids():
 		sim.party.set_resource(id, 0)
 	sim.party.gold = 0
-	_bench_classes(sim, [RANGER])
+	_bench_classes(sim, [TINKER])
 	sim.works.restore_workshop(KILN, 2, 0, 0, 0)
 	sim.works.restore_workshop(APOTHECARY, 2, 0, 0, 0)
 	return main
@@ -46,7 +46,7 @@ func test_r1_what_runs_is_on_the_main_screen() -> void:
 		_fire_half(sim)
 		var trip: int = Content.trip(TRIP).ticks()
 		sim.gathering.restore(
-			hero_of(sim.party, RANGER).id, CLAYPITS, TRIP, floori(trip / 2.0), HAUL, false
+			hero_of(sim.party, TINKER).id, CLAYPITS, TRIP, floori(trip / 2.0), HAUL, false
 		)
 		await _watched(main)
 		assert_true(watch.is_visible_in_tree(), "%s: it shows" % room)
@@ -65,7 +65,7 @@ func test_r1_what_runs_is_on_the_main_screen() -> void:
 func test_r2_what_waits_is_gold() -> void:
 	var main: Main = _idle_camp()
 	var sim: Simulation = main.simulation
-	sim.gathering.restore(hero_of(sim.party, RANGER).id, CLAYPITS, TRIP, 0, HAUL, true)
+	sim.gathering.restore(hero_of(sim.party, TINKER).id, CLAYPITS, TRIP, 0, HAUL, true)
 	for id: StringName in Content.workshop(KILN).inputs:
 		sim.party.set_resource(id, 1000)
 	await _watched(main)
@@ -80,7 +80,7 @@ func test_r3_a_click_opens_the_camp_there() -> void:
 	var main: Main = _idle_camp()
 	_fire_half(main.simulation)
 	main.simulation.gathering.restore(
-		hero_of(main.simulation.party, RANGER).id, CLAYPITS, TRIP, 0, HAUL, true
+		hero_of(main.simulation.party, TINKER).id, CLAYPITS, TRIP, 0, HAUL, true
 	)
 	await _watched(main)
 	var shop: ShopWindow = main.hud.shop

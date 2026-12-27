@@ -2,8 +2,8 @@ extends CampFixture
 ## Acceptance tests for specs/346-the-heroes-tab-promises-what-is-there/spec.md, one per
 ## requirement. R5 is the older suites', 212, 254, 267, 319 and 338 among them.
 
-const BENCH: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor"]
-const RANGER: StringName = &"ranger"
+const BENCH: Array[StringName] = [&"tinker", &"bard", &"witch_doctor"]
+const TINKER: StringName = &"tinker"
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
 ## Words the price no longer takes on a waiting class's card.
 const REMOVED: Array[String] = ["Costs", "and ", "(have", "Recruit"]
@@ -37,7 +37,8 @@ func _fits(shop: ShopWindow, what: String) -> void:
 				buttons += 1
 				var at: Rect2 = button.get_global_rect()
 				assert_true(page.encloses(at), "%s: %s of %s" % [what, button.name, card.name])
-	assert_gte(buttons, 8, "%s: setup: a button a card" % what)
+	var cards: int = shop.heroes.field_cards.size() + shop.heroes.bench_cards.size()
+	assert_gte(buttons, cards, "%s: setup: a button a card" % what)
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -45,9 +46,9 @@ func _fits(shop: ShopWindow, what: String) -> void:
 
 func test_r1_a_recruits_price_is_its_button() -> void:
 	for room: Vector2i in ROOMS:
-		var main: Main = await _heroes_on(room, [], [RANGER])
+		var main: Main = await _heroes_on(room, [], [TINKER])
 		var sim: Simulation = main.simulation
-		var def: HeroClassDef = Content.hero_class(RANGER)
+		var def: HeroClassDef = Content.hero_class(TINKER)
 		var card: RosterCard = main.hud.shop.heroes.recruit_cards[0]
 		sim.party.gold = def.recruit_gold
 		sim.party.set_resource(def.recruit_resource, 12)
@@ -58,17 +59,19 @@ func test_r1_a_recruits_price_is_its_button() -> void:
 			return
 		assert_eq(price, card.recruit_button, "the card's one button")
 		assert_eq(card.find_children("*", "UiButton", true, false).size(), 1, "and no other")
-		assert_eq(price.text, "300", "the gold's number")
+		assert_eq(price.text, "800", "the gold's number")
 		assert_true(price.coin_drawn.has_area(), "after its coin")
 		assert_eq(price.parts.size(), 1, "the resource")
 		assert_eq(price.parts[0].id, def.recruit_resource, "its own")
-		assert_eq(price.parts[0].words, "12/40", "held of asked")
+		assert_eq(price.parts[0].words, "12/30", "held of asked")
 		assert_eq(price.parts[0].state, PricePart.State.LACKING, "short of it")
 		assert_eq(price.parts[0].picture, ResourceIcon.texture(def.recruit_resource), "its picture")
 		assert_true(price.parts[0].picture_drawn.has_area(), "drawn")
 		assert_true(price.disabled and not price.offers, "off while short")
 		assert_eq(
-			_camp_tip(main, price)[1], "Recruit the Ranger. Needs 28 more Glowcaps.", "why, its tip"
+			_camp_tip(main, price)[1],
+			"Recruit the Tinker. Needs 18 more Old bones.",
+			"why, its tip"
 		)
 		var ends: float = card.get_global_rect().end.x - price.get_global_rect().end.x
 		assert_between(ends, 0.0, 8.0, "%s: the card ends in it" % room)
@@ -76,26 +79,26 @@ func test_r1_a_recruits_price_is_its_button() -> void:
 		# What is held moves: so does the button.
 		sim.party.set_resource(def.recruit_resource, 13)
 		await _play_still(main)
-		assert_eq(price.parts[0].words, "13/40", "one more found")
+		assert_eq(price.parts[0].words, "13/30", "one more found")
 		var said: String = _words_shown_under(card)
 		for word: String in REMOVED:
 			assert_false(said.contains(word), "no '%s' on the card: %s" % [word, said])
 		assert_eq(card.find_children("*", "CheckMark", true, false).size(), 0, "no tick")
-		for word: String in ["Ranger", card.trade_label.text, "Joins at level "]:
+		for word: String in ["Tinker", card.trade_label.text, "Joins at level "]:
 			assert_string_contains(said, word)
 		_click(main, price)
 		_frame(main)
 		assert_true(sim.party.bench.is_empty(), "short: a press recruits no one")
 		# Short of gold alone: how much of it is held is the bar at the button's foot.
 		sim.party.set_resource(def.recruit_resource, def.recruit_resource_count)
-		sim.party.gold = 150
+		sim.party.gold = 400
 		await _play_still(main)
 		assert_true(price.disabled, "short of gold: off")
-		assert_eq(price.saved, PriceButton.saved_pixels(150, 300, price.size.x), "half the bar")
+		assert_eq(price.saved, PriceButton.saved_pixels(400, 800, price.size.x), "half the bar")
 		assert_true(price.gold_lacking, "and its number says so")
-		sim.party.gold = 225
+		sim.party.gold = 600
 		await _play_still(main)
-		assert_eq(price.saved, PriceButton.saved_pixels(225, 300, price.size.x), "and more")
+		assert_eq(price.saved, PriceButton.saved_pixels(600, 800, price.size.x), "and more")
 		sim.party.set_resource(def.recruit_resource, 0)
 		await _play_still(main)
 		assert_true(price.gold_lacking, "short of both: the gold's number says so")
@@ -107,12 +110,12 @@ func test_r1_a_recruits_price_is_its_button() -> void:
 		assert_false(price.disabled, "on")
 		assert_true(price.offers, "offering")
 		assert_eq(price.saved, -1, "no bar")
-		assert_eq(price.parts[0].words, "40", "all of it held")
-		assert_string_starts_with(_camp_tip(main, price)[1], "Recruit the Ranger")
+		assert_eq(price.parts[0].words, "30", "all of it held")
+		assert_string_starts_with(_camp_tip(main, price)[1], "Recruit the Tinker")
 		_click(main, price)
 		_frame(main)
 		assert_eq(sim.party.bench.size(), 1, "a press recruits")
-		assert_eq(sim.party.bench[0].class_id, RANGER, "the Ranger")
+		assert_eq(sim.party.bench[0].class_id, TINKER, "the Tinker")
 		assert_eq(sim.party.gold, 0, "the gold paid")
 		assert_eq(sim.party.resource(def.recruit_resource), 0, "and the resource")
 		main.free()
@@ -128,8 +131,8 @@ func test_r2_the_instruction_stands_where_the_choice_is() -> void:
 		var tab: RosterTab = shop.heroes
 		var tall: float = tab.get_combined_minimum_size().y
 		var knight: String = "Choose who replaces the Knight"
-		var ranger: String = "Choose who the Ranger replaces"
-		var ways: Dictionary[String, Label] = {knight: tab.bench_heading, ranger: tab.going_heading}
+		var tinker: String = "Choose who the Tinker replaces"
+		var ways: Dictionary[String, Label] = {knight: tab.bench_heading, tinker: tab.going_heading}
 		for words: String in ways:
 			var what: String = "%s, %s" % [room, words]
 			var heading: Label = ways[words]
@@ -137,7 +140,7 @@ func test_r2_the_instruction_stands_where_the_choice_is() -> void:
 			if words == knight:
 				from = tab.field_cards
 			var place: int = from.find_custom(
-				func(card: RosterCard) -> bool: return card.class_id in [&"knight", RANGER]
+				func(card: RosterCard) -> bool: return card.class_id in [&"knight", TINKER]
 			)
 			from[place].swap_button.pressed.emit()
 			await _play_still(main)
@@ -162,7 +165,7 @@ func test_r2_the_instruction_stands_where_the_choice_is() -> void:
 
 
 func test_r2_a_scrolled_tab_brings_the_instruction_into_view() -> void:
-	var main: Main = await _heroes_on(ROOM_SMALL, [RANGER, &"bard"], [&"tinker", &"witch_doctor"])
+	var main: Main = await _heroes_on(ROOM_SMALL, [TINKER, &"bard"], [&"witch_doctor"])
 	var shop: ShopWindow = main.hud.shop
 	var tab: RosterTab = shop.heroes
 	var scroll: ScrollContainer = shop.heroes_scroll
@@ -213,7 +216,7 @@ func test_r3_nothing_promised_that_is_not_there() -> void:
 		var main: Main = await _heroes_on(room, [])
 		var tab: RosterTab = main.hud.shop.heroes
 		var hidden: int = main.simulation.roster.still_hidden()
-		assert_eq(hidden, 4, "setup: a new game")
+		assert_eq(hidden, 3, "setup: a new game")
 		assert_true(tab.empty_line.is_visible_in_tree(), "the empty line")
 		assert_eq(tab.empty_line.text, "No one at Camp.", "says only that")
 		assert_true(tab.hidden_line.is_visible_in_tree(), "who is still out there")
@@ -226,8 +229,8 @@ func test_r3_nothing_promised_that_is_not_there() -> void:
 		assert_false(_words_shown_under(tab).contains(RosterTab.WAITING_WORDS), "nor its words")
 		assert_false(_words_shown_under(tab).contains("Recruit"), "nor a word of recruiting")
 		# A class waits and can be paid for: both are true now.
-		var def: HeroClassDef = Content.hero_class(RANGER)
-		main.simulation.party.artifacts.append(RANGER)
+		var def: HeroClassDef = Content.hero_class(TINKER)
+		main.simulation.party.artifacts.append(TINKER)
 		main.simulation.party.gold = def.recruit_gold
 		main.simulation.party.set_resource(def.recruit_resource, def.recruit_resource_count)
 		await _play_still(main)
@@ -236,7 +239,7 @@ func test_r3_nothing_promised_that_is_not_there() -> void:
 		assert_eq(tab.recruit_cards.size(), 1, "the one who waits")
 		main.free()
 		# Someone at Camp and none waiting: no heading either.
-		main = await _heroes_on(room, [RANGER])
+		main = await _heroes_on(room, [TINKER])
 		tab = main.hud.shop.heroes
 		assert_false(tab.waiting_heading.is_visible_in_tree(), "none waiting: no heading")
 		assert_true(tab.hidden_line.is_visible_in_tree(), "but who is still out there")
@@ -246,7 +249,7 @@ func test_r3_nothing_promised_that_is_not_there() -> void:
 # --- R4 ------------------------------------------------------------------------
 
 
-func test_r4_four_at_camp_fit() -> void:
+func test_r4_everyone_at_camp_fits() -> void:
 	for room: Vector2i in ROOMS:
 		var main: Main = await _heroes_on(room, BENCH)
 		var shop: ShopWindow = main.hud.shop

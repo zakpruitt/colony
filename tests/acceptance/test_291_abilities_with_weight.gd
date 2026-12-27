@@ -118,7 +118,7 @@ func test_every_ability_gathers_in_its_own_tone() -> void:
 				_sparks.gathers[0].palette, (drawer._looks[skill] as AbilityLook).tone(), skill
 			)
 			seen += 1
-	assert_eq(seen, 32)
+	assert_eq(seen, 28)
 
 
 func test_r2_a_heavy_blow_looks_heavy() -> void:
@@ -202,61 +202,6 @@ func test_r6_comet_fall_lands() -> void:
 	assert_gt(_lit_in(await _picture(_drawer), high, hot), 25, "rays stand over the landing")
 	_play_on(MageComet.RAYS_LIFE)
 	assert_eq(_lit_in(await _picture(_drawer), high, hot), 0, "and are gone")
-
-
-func test_r7_skyward_volley_rains() -> void:
-	_cast_at(&"ranger", &"skyward_volley")
-	var streak: int = 0
-	var stood: int = 0
-	var floor_y: int = roundi(_drawer.floor_row())
-	_play_till(func() -> bool: return not _sparks.flashes.is_empty())
-	for step: int in 20:
-		var drawn: Dictionary[Vector2i, Color] = await _picture(_drawer)
-		var white: Dictionary[int, int] = {}
-		for place: Vector2i in drawn:
-			if place.y >= floor_y - 8 and drawn[place] == Color.WHITE:
-				white[place.x] = white.get(place.x, 0) + 1
-		streak = maxi(streak, _tallest(drawn, floor_y - 8))
-		for x: int in white:
-			stood = maxi(stood, white[x])
-		_play_on(0.02)
-	assert_gt(streak, 22, "a long streak behind an arrow")
-	assert_gte(stood, 6, "a white line where one goes in")
-
-
-## The rows the tallest unbroken line of [param drawn] covers above row [param under].
-func _tallest(drawn: Dictionary[Vector2i, Color], under: int) -> int:
-	var tallest: int = 0
-	var seen: Dictionary[Vector2i, bool] = {}
-	for start: Vector2i in drawn:
-		var next: Array[Vector2i] = [start]
-		var rows := Vector2i(start.y, start.y)
-		while not next.is_empty():
-			var place: Vector2i = next.pop_back()
-			if seen.has(place) or place.y >= under or not drawn.has(place):
-				continue
-			seen[place] = true
-			rows = Vector2i(mini(rows.x, place.y), maxi(rows.y, place.y))
-			for x: int in [-1, 0, 1]:
-				for y: int in [-1, 0, 1]:
-					next.append(place + Vector2i(x, y))
-		tallest = maxi(tallest, rows.y - rows.x + 1)
-	return tallest
-
-
-func test_r8_pounce_tears() -> void:
-	_cast_at(&"ranger", &"pounce")
-	_play_on(0.1)
-	var drawn: Dictionary[Vector2i, Color] = await _picture(_drawer)
-	var box := Rect2i(_middle() - Vector2i(16, 16), Vector2i(33, 33))
-	assert_gt(_lit_in(drawn, box, [_drawer.dark] as Array[Color]), 8, "black behind the cuts")
-	var top: int = 1000
-	var low: int = 0
-	for place: Vector2i in drawn:
-		if box.has_point(place):
-			top = mini(top, place.y)
-			low = maxi(low, place.y)
-	assert_gte(low - top, 20, "tall cuts")
 
 
 func test_r9_ballad_reaches() -> void:

@@ -6,7 +6,7 @@ extends CampFixture
 
 const CLAYPITS: StringName = &"claypits"
 const SHORT: StringName = &"short_trip"
-const CLASSES: Array[StringName] = [&"ranger", &"bard"]
+const CLASSES: Array[StringName] = [&"tinker", &"bard"]
 const HAUL: int = 18
 
 
@@ -146,10 +146,10 @@ func _check_off(main: Main, cards: Array[RosterCard], why: String, what: String)
 
 
 func test_r3_a_swap_is_offered_only_where_it_can_happen() -> void:
-	var main: Main = await _heroes_open([&"ranger"])
+	var main: Main = await _heroes_open([&"tinker"])
 	var sim: Simulation = main.simulation
 	var tab: RosterTab = main.hud.shop.heroes
-	var ranger: int = sim.party.bench[0].id
+	var tinker: int = sim.party.bench[0].id
 	var first: RosterCard = tab.field_cards[0]
 	assert_false(first.swap_button.disabled, "one free at camp: Swap out is on")
 	assert_eq(
@@ -162,18 +162,18 @@ func test_r3_a_swap_is_offered_only_where_it_can_happen() -> void:
 	assert_false(tab.bench_cards[0].swap_button.disabled, "that can be pressed")
 	_check_off(main, tab.field_cards.slice(1), RosterTab.CHOOSING_FIRST, "choosing")
 	# The hero sent away from elsewhere while it was the only one to choose: the choice goes.
-	sim.gathering.send(ranger, CLAYPITS, SHORT)
+	sim.gathering.send(tinker, CLAYPITS, SHORT)
 	_frame(main)
 	assert_eq(tab.chosen(), -1, "no one left to choose: the choice is dropped")
 	_check_off(main, tab.field_cards, RosterTab.BENCH_BUSY, "on a trip")
-	_bring_back(sim, ranger)
+	_bring_back(sim, tinker)
 	_frame(main, 0)
 	_check_off(main, tab.field_cards, RosterTab.BENCH_BACK, "back with a haul")
-	sim.gathering.collect(ranger)
+	sim.gathering.collect(tinker)
 	_frame(main)
 	assert_false(first.swap_button.disabled, "collected: on again")
 	# The one at camp already waits to swap.
-	sim.roster.swap(ranger, first.hero_id)
+	sim.roster.swap(tinker, first.hero_id)
 	_frame(main, 0)
 	assert_false(first.swap_button.is_visible_in_tree(), "setup: the swap waits")
 	_check_off(main, tab.field_cards, RosterTab.BENCH_BUSY, "the one at camp waiting")
@@ -189,7 +189,7 @@ func test_r3_a_swap_is_offered_only_where_it_can_happen() -> void:
 
 ## All four going down wait to swap: a fifth hero at camp has no one to replace.
 func _check_all_going_down_wait() -> void:
-	var five: Array[StringName] = [&"ranger", &"bard", &"tinker", &"witch_doctor", &"knight"]
+	var five: Array[StringName] = [&"tinker", &"bard", &"witch_doctor", &"mage", &"knight"]
 	var main: Main = await _heroes_open(five)
 	var sim: Simulation = main.simulation
 	var tab: RosterTab = main.hud.shop.heroes

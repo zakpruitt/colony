@@ -11,7 +11,7 @@ const FOOT: float = 8.0
 ## UI pixels between the centres of two augments side by side, by the content's width (spec 220).
 const APART: Dictionary[float, float] = {720.0: 64.0, 960.0: 76.0}
 ## Every augment in data/abilities/.
-const AUGMENTS: int = 160
+const AUGMENTS: int = 140
 ## Frames a resting page is watched for.
 const QUIET_FRAMES: int = 60
 ## Where in a blink the shared clock is set before a count of draws against it: this many
@@ -232,7 +232,7 @@ func test_r1_every_augment_has_a_picture() -> void:
 	assert_eq(AugmentPicture.of(kind), &"augment_heal", "one in the augments' sheet too")
 	# A picture of the same id in any other sheet (an upgrade, a microskill, an artifact) is a
 	# stranger's: the augment keeps its kind's.
-	for stranger: StringName in [&"fat_purse", &"lockpicker", &"rangers_whistle", &"power"]:
+	for stranger: StringName in [&"fat_purse", &"lockpicker", &"tinkers_wrench", &"power"]:
 		assert_true(UiIcon.has_picture(stranger), "setup: %s has a picture" % stranger)
 		var named: AugmentDef = _made(stranger, _effect(AbilityEffect.Does.DAMAGE))
 		assert_eq(AugmentPicture.of(named), &"augment_strike", "%s: not a stranger's" % stranger)

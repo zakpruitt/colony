@@ -1,6 +1,6 @@
 class_name ClassDrawers
 extends RefCounted
-## The eight class drawers ([ClassDrawer]), one a class, and what they are told.
+## The class drawers ([ClassDrawer]), one a class, and what they are told.
 ##
 ## The [World] makes them ([member World.class_drawers]), puts each beside its effects layer and
 ## advances them after each sync's events. [CombatEffects] has them hear the world's events after
@@ -14,13 +14,12 @@ extends RefCounted
 ## [AbilityEffects] asks [method takes] and draws no ring or heavy blow for an ability a drawer
 ## has taken.
 
-## The eight drawers by class id, in Content.hero_class_ids() order.
+## The drawers by class id, in Content.hero_class_ids() order.
 const SCRIPTS: Dictionary[StringName, Script] = {
 	&"bard": preload("res://game/effects/classes/bard_drawer.gd"),
 	&"cleric": preload("res://game/effects/classes/cleric_drawer.gd"),
 	&"knight": preload("res://game/effects/classes/knight_drawer.gd"),
 	&"mage": preload("res://game/effects/classes/mage_drawer.gd"),
-	&"ranger": preload("res://game/effects/classes/ranger_drawer.gd"),
 	&"rogue": preload("res://game/effects/classes/rogue_drawer.gd"),
 	&"tinker": preload("res://game/effects/classes/tinker_drawer.gd"),
 	&"witch_doctor": preload("res://game/effects/classes/witch_doctor_drawer.gd"),
@@ -40,7 +39,7 @@ var _taken: Dictionary[int, Array] = {}
 var _held: Dictionary[int, Dictionary] = {}
 
 
-## Call once: makes the eight drawers beside [param world]'s effects layer (before it, so under
+## Call once: makes the drawers beside [param world]'s effects layer (before it, so under
 ## the numbers and names).
 func setup(world: World) -> void:
 	_world = world
