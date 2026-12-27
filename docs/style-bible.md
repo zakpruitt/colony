@@ -19,7 +19,6 @@ The game is drawn in **Deepglow**.
   | Rogue | `rogue`, blood red | `#e3183c` |
   | Mage | `mage`, blue | `#4aa8ff` |
   | Cleric | `cleric`, pale gold | `#ffe08a` |
-  | Ranger | `ranger`, green | `#7dff5a` |
   | Bard | `bard`, pink | `#ff6fd0` |
   | Tinker | `tinker`, teal | `#2ff5d0` |
   | Witch Doctor | `witch_doctor`, violet | `#b07bff` |
@@ -112,7 +111,6 @@ The worked example is in "Workflow".
 | `rogue` | `heroes/rogue.px` | cape, body, head, weapon (dagger), arm | 12,14, 9 x 1.9 |
 | `mage` | `heroes/mage.px` | body, head, weapon (staff), arm | 18,0 (the hat tip), 7 x 1.7 |
 | `cleric` | `heroes/cleric.px` | body, head, weapon, arm | 9,17, 6 x 1.6 |
-| `ranger` | `heroes/ranger.px` | cape, body, head, weapon, arm, pet | 11,14, 9 x 1.9 |
 | `bard` | `heroes/bard.px` | body, head, weapon, arm | 9,16, 6 x 1.6 |
 | `tinker` | `heroes/tinker.px` | body, head, weapon, arm, drone | 8,12, 5 x 1.6 |
 | `witch_doctor` | `heroes/witch_doctor.px` | body, head, weapon, arm | 9,11, 7 x 1.8 |
@@ -151,12 +149,12 @@ Each is a 32x32 Deepglow sheet in `fill`, `mid` and its class's three colours.
   its body, shows `tinker_dim` for 1.0 s of every 1.3 s. Both are drawn as a copy of the part's texture with
   those pixels changed, so they ride the part.
 - Each class has idle extras (spec 135, `HeroSparks.EXTRAS`, one table): a glint up the Knight's and
-  the Rogue's blade, the Mage's seven stars, sparks wheeling round the Cleric's sun, the Ranger's
-  fireflies and leaves, the Bard's notes, the Tinker's falling sparks, the Witch Doctor's spirits and
-  smoke. They are whole pixels in the class's colour, `_hot`, `_dim` and `white` only, at most 24 to a
-  hero, never faded: a loose piece blinks out over the last fifth of its life. What sits on the figure
-  rides its part; what has left it stays in the world and stops at the floor it left. They take a
-  status's tint, a wind-up's glow and a fade with the figure, but not a hit's white.
+  the Rogue's blade, the Mage's seven stars, sparks wheeling round the Cleric's sun, the Bard's
+  notes, the Tinker's falling sparks, the Witch Doctor's spirits and smoke. They are whole pixels in
+  the class's colour, `_hot`, `_dim` and `white` only, at most 24 to a hero, never faded: a loose piece
+  blinks out over the last fifth of its life. What sits on the figure rides its part; what has left it
+  stays in the world and stops at the floor it left. They take a status's tint, a wind-up's glow and a
+  fade with the figure, but not a hit's white.
 
 ### The rim light
 
@@ -182,12 +180,12 @@ where it shows. A cape drawn in a sheet is its own part and is not the ribbon.
 ### Moving materials
 
 `HeroMaterial`, the constants in `game/entities/flash.gdshader` (spec 133). A hero's colour is a material
-that moves: knight molten metal, mage starlight, rogue blood, cleric gilt, ranger leaf, bard sound, tinker
+that moves: knight molten metal, mage starlight, rogue blood, cleric gilt, bard sound, tinker
 data, witch doctor spirit smoke (the formulas are `specs/133-moving-materials/materials.md`). It changes
 only lit pixels: brightest channel above 0.5 on the figure, above 0.2 on the ribbon, and not near white
 (darkest channel above 0.86 of the brightest), so `fill`, `mid`, `_dim`, the rim and a near-white `_hot`
 stay as drawn. Its tones keep a pixel's brightest channel scaled by the tone's own (a dark tone such as the
-rogue's deep red or the ranger's green darkens it); the mage's stars, the cleric's shine and the tinker's
+rogue's deep red darkens it); the mage's stars, the cleric's shine and the tinker's
 data change brightness on purpose. The pattern is laid over the world in whole world pixels, so a hero
 walks through it. The eyes take it too: a baked sheet cannot tell an eye from another lit pixel. Monsters
 and the class pictures have none.
@@ -199,7 +197,7 @@ in another colour: a line `<id>`, `<id>_hot` and `<id>_dim` in the Deepglow list
 are (`_hot` 72% of the way to white, `_dim` 42% of the colour). Worn, it stands wherever the class's
 colour stood on the hero: the sheet's class colours, eyes and the Tinker's lamp included (a copy of
 the sheet with those three colours swapped, made once a colourway), the rim, the ribbon, the idle
-extras, the drone's blades and the Ranger's pet, and the moving material, whose hue is turned by the
+extras, the drone's blades, and the moving material, whose hue is turned by the
 angle from the class's colour to the colourway's while its pattern stays the class's. What a hero
 throws takes it too: its numbers, its ability's name, its wind-up glow, its abilities' drawn colour
 and a quest's mending light. Its picture in the frames, windows, camp cards and tally wears it. A
@@ -815,38 +813,6 @@ its shape, movement, timing or recipients.
   - *Whirl of Coals*: a turning ring (17 to 20 out, 230 degrees, an inner one dimmer) over a floor ellipse
     until the last spin, sparks from each struck, and a floor wave at the heavy blow,
     when the ring flies apart outward in six pieces, gone in 0.3 s.
-- **The Ranger's four** (`RangerDrawer`, a look each in `ranger_longshot.gd`, `ranger_volley.gd`,
-  `ranger_pounce.gd`, `ranger_snare.gd`). A look works its shape out once as its act begins (where the
-  leaves start, where each volley arrow will come down, each vine's height and lean) and keeps it beside the
-  act; a later landing is drawn only if a blow, a heal or a status follows it in its tick.
-  - **Longshot:** a hot point grows at the bow through the wind-up; at the use a white-headed streak
-    crosses to the target in under 0.1 s and is eaten from its tail by 0.3 s, a dozen leaves shed along it
-    drifting down for 1.5 s; an arrow stays in the target (a dim shaft, a hot head) for 1.5 s, ten sparks
-    from each fighter struck. Split Shaft: a second streak and arrow beside the first; Pierce: the streak
-    runs on past the target to its radius; Thorn Burst: thorns stand up from the floor 2 tiles either side
-    of the target for 0.65 s; Leaf Whirl: leaves circle low over the floor for the patch's life, hot at each
-    landing.
-  - **Skyward Volley:** three streaks go up from the bow into the dark; marks blink on the floor where the
-    arrows will come down, two a landing, across the radius held; at each landing its two arrows come down
-    steeply onto their marks and stay stuck in the floor (a shaft, green for 0.4 s and then dim, a hot
-    nock) for 2 s, a 30-pixel streak behind each as it falls, a white line standing where it goes in, a few
-    sparks and a leaf at each. Second Flight adds its landings' marks and arrows; Wide Sky spreads them; Last
-    Arrow is one arrow twice as thick with a ring of the class colour opening under it; with Barbed Heads
-    or Pinned Down the shafts stay for the patch's life, their nocks flaring white at each landing.
-  - **Pounce:** two rings rise over the Ranger (the whistle); a streak leaves the heel along the floor and
-    arcs up onto the target; a claw mark of three parallel cuts (22 tall, three pixels wide at the
-    waist, a black edge behind each as it opens) crosses it, another the other way at the second bite; a dimmer streak bounds home to the heel in two hops (0.4 s). The beast drawn at the heel
-    does not move. Third Claw: a third mark; Second Beast: a second streak and claws on the other enemy it
-    reached (none when it reached the pounce's own target); Howl: a ring from the heel and a rising ring
-    over each living ally.
-  - **Thornsnare:** four to six vines climb out of the floor round the target to at most its shoulder over
-    0.4 s, wavering; their tips bloom (a hot pixel, a dim cross) a moment before the landing; at it the
-    thorns bite inward, short hot lines, and the vines sink over 0.3 s. Spreading Roots stands them across
-    the wider radius; Second Bloom keeps them for a second bite; Briar Patch stands low briars 3.5 tiles
-    either side for the patch's life, biting at each landing; Healing Blossom opens a bloom over each living
-    ally.
-  - What waits on the fight (marks, vines, the whirl, briars, a patch's shafts) ends with it; a streak, an
-    arrow coming down and a claw already begun play out.
 - **The Rogue's four** (`RogueDrawer`, a look each in `rogue_fangs.gd`, `rogue_knives.gd`, `rogue_step.gd`,
   `rogue_thread.gd`, all made from `RogueLook`). Straight cuts and drops, quick, close and red: a drop is a
   spark that falls and lies on the floor a moment (1.1 s in all).
@@ -1459,7 +1425,7 @@ named from `assets/style/deepglow.txt`, no outline. Spec 184's tests check what 
   `fill` is never left without its lit edge. A thing that is light itself (a sun, a beam, a flame) may
   be mostly its colour's steps.
 - **Pictures** (spec 063) are 16x16 parts of `assets/sprites/ui/pictures_<group>.px` (category `ui`;
-  groups `knight`, `rogue`, `mage`, `cleric`, `ranger`, `bard`, `tinker`, `witch_doctor`, `upgrades`,
+  groups `knight`, `rogue`, `mage`, `cleric`, `bard`, `tinker`, `witch_doctor`, `upgrades`,
   `paragon`, `skills`, `artifacts`, listed in `UiIcon.SHEETS`), one per thing a player can gain, named for
   its id and found by it (`UiIcon.picture(id)`). Each shows what the thing is or does. New content needs
   a part named for its id (spec 063's R1 test fails without one).
