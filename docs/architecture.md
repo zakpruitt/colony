@@ -213,8 +213,8 @@ The picture is drawn in two layers, each in its own pixels.
   (`spark_colours`); a drawer's shared helpers that paint (a spray, a drop, a shower, a burst, a
   leaf, a floor wave) must be given the look's tone, and only a thrown note may leave it out for
   the class's. The blows:
-  `AbilityEffects` tells `HitColours` the blow it is about to show (`telling(source, ability)`,
-  the ability from `AbilityCredit`, a status's blows from the status that made them), and
+  `AbilityEffects` tells `HitColours` the blow it is about to show (`telling(source, ability)`, the
+  ability its event names, but none for a later landing's, which keeps the hero's colours), and
   `HitColours.of` and `name_of` answer the skin's kit and name for that hero's blows alone, kept per
   ability when the looks change; the callout's name asks the same. Nothing is looked up per frame
   or per event.
@@ -2079,8 +2079,10 @@ none keeps a hero for good, each keeps a place in the line and shows whoever sta
   (`_place_bench`), so the four place windows sit where they always did.
 - **The tally.** `Tally.quests(hero, size)` counts by `QuestDef.Size`; `TallyText.quest_lines` words them, in
   labels the window makes once.
+  A blow or a heal is on the line of what its event says dealt it (`AbilityCredit.key`): an ability's name for all
+  it did, its later landings too, a status's own, `Strikes` or `Heals` for the ordinary ones and nothing else.
   A hero's blow counts point by point for whoever's it is (`Tally.buffs`, a `BuffCredit`): the buffs of
-  others on it (mighty, marked, and hasted on what `AbilityCredit.strike` calls an ordinary strike) are
+  others on it (mighty, marked, and hasted on an ordinary strike, `SimEvent.is_ordinary`) are
   factors, the one who struck keeps the blow divided by all of them, and each giver has its share of the
   rest under `AbilityCredit.BUFFS`. A tally whose blows may be hasted is given the party (`buffs.party`),
   whose classes say how long a swing is.
@@ -2655,17 +2657,23 @@ it alone may leave `move` empty: that hint is for a hero's body.
   aim at. How deep passives are setting off passives travels with the call (`chain`, through
   `Battle.deal`, `BattleAbilities.fire` and `use`), so nothing holds it between calls.
 - **All damage** goes through `Battle.deal`: a shield absorbs first (a `MISSED` event, flagged), then the
-  `HIT` with its true source, then the passives. Ability damage and healing carry no roll and never crit;
-  ordinary strikes roll as before, multiplied by mighty or weakened and marked. Statuses in points (shield,
+  `HIT` with its true source, then the passives. Whoever deals or heals (the strike, `BattleAbilities._apply`,
+  `BattleStatuses._work`) hands `deal` and `heal` what it is, and `HIT`, `HEALED` and `MISSED` say it: the
+  ability (`SimEvent.ability_id`), the status that worked (`SimEvent.status`, with the ability by which that
+  fighter put it there last), whether a later landing dealt it (`SimEvent.later`), and nothing for an
+  ordinary strike or heal (`SimEvent.is_ordinary`). No view works it out from the events around it. Ability
+  damage and healing carry no roll and never crit; ordinary strikes roll as before, multiplied by mighty or
+  weakened and marked. Statuses in points (shield,
   burning, bleeding, chilled, mending) are a multiple of the fighter's damage or healing, or of the
   receiver's maximum health, fixed when they are put on; one worth nothing is not put on. A status put on
   again keeps the stronger amount and the later end, so nothing cuts it short. What works each second
   (`AbilityEffect.EACH_SECOND`) adds up besides: a `CombatStatus.Dose` for each effect of each fighter that
   put it on, with its own strength and end, the same effect again starting its own dose over. The status
   has one clock, and on it each fighter deals one blow (or heal), the sum of its doses still on, so a
-  second bleed makes a number bigger rather than one more. `ShownStatus` keeps by the events how strong a
-  status is (`SimEvent.strength`: no view works it out from an ability) and until when each fighter's part
-  lasts, and `AbilityCredit` calls a blow a status's only for a fighter whose part is on.
+  second bleed makes a number bigger rather than one more. That blow names the ability by which its fighter
+  put the status there last (`CombatStatus.ability_from`), though the status itself goes by its strongest
+  part's. `ShownStatus` keeps by the events how strong a status is (`SimEvent.strength`: no view works it
+  out from an ability).
 - **Effects that come later (spec 125).** An `AbilityEffect` with a `delay` (seconds after its ability
   lands), `repeats` (landings in all, `every` seconds apart, the first at the delay) or that lands on
   `GROUND` (everyone of the target's side within `radius` of where the target stood as the ability
@@ -2689,7 +2697,7 @@ it alone may leave `move` empty: that hint is for a hero's body.
   when an ability or a status asks for it, and every multiplier is exactly 1 without one, so the recorded
   hashes stand. Events: `ABILITY_STARTED`, `ABILITY_USED`, `STATUS_BEGAN`, `STATUS_ENDED`, `MISSED`,
   `REVIVED`, `EFFECT_LAID`, `EFFECT_LANDED`, with `SimEvent.ability_id`, `SimEvent.status`,
-  `SimEvent.strength`, `SimEvent.x` and `SimEvent.radius`.
+  `SimEvent.strength`, `SimEvent.later`, `SimEvent.x` and `SimEvent.radius`.
 
 ## Moves and spells on screen
 
@@ -2770,7 +2778,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   `WorldListeners.tell` to its own `sim_event` first, so an event a test emits on the signal still
   reaches every listener, and whatever else connects to the signal (tests, tools) hears it after
   them. A fight's busiest frame tells some thirty events to some thirty listeners: most hear a few
-  kinds, and those that keep something from every event (`AbilityEffects`' credit, each
+  kinds, and those that keep something from every event (`AbilityEffects`' statuses, each
   `ClassDrawer`'s book, `StatusMarks`' event before, the journal, the tally, the milestones, the
   goals) hear every kind (spec 198). `World.guardians` (`GuardianRecord`) knows which fighters are
   guardians, updated from events, for the sounds and the combat effects alike; a change of area empties
@@ -2779,7 +2787,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   ranged shot recoils; none of it changes a tick.
 - **Each class's abilities, drawn** (specs 143, 160, 188). `ClassDrawers` (`game/effects/classes/`),
   made by the `World` (`World.class_drawers`), holds one `ClassDrawer` a class and tells it of its
-  abilities' wind-ups, uses, later landings and credited blows; nothing else draws those abilities.
+  abilities' wind-ups, uses, later landings and the blows a use dealt there and then; nothing else
+  draws those abilities.
   To draw a class's abilities, write a look for each ability, a class that extends `AbilityLook`
   (`ability_look.gd`: the hooks `started`, `used`, `landed`, `struck`, `status`, `laid`,
   `status_ended`, `tick`, `ending` and `draw`, each doing nothing until overridden), and add each to
@@ -2801,9 +2810,11 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   landing's reach, and leaves out fighters past a ground or area landing's radius and the drawer's
   slack. What differs by class (the slack, the landings that land on a whole side) is given to the
   book as it is made. No drawer keeps landings of its own (`check`'s `harness` step).
-  `ClassDrawers` owns a contact layer (`game/effects/cast_sparks.gd`) behind the drawers.
-  `AbilityCredit` supplies immediate hits and heals. For delayed effects `ClassDrawer._show_landing`
-  forwards only events the book assigned to that landing. One target takes at most one flash of each
+  `ClassDrawers` owns a contact layer (`game/effects/cast_sparks.gd`) behind the drawers. It takes the hits
+  and heals a use dealt there and then (`ClassDrawers.dealt_at_once`, by the ability the event names; the
+  first landing of an effect with no delay is the use's own), and for delayed effects
+  `ClassDrawer._show_landing` forwards only events the book assigned to that landing. One target takes at
+  most one flash of each
   kind per frame, with 32 flashes total; a flash is heavy when its hit is at least
   `AbilityEffects.HEAVY` times the striker's damage. While more than two show, a heavy one is drawn as an
   ordinary one, and a look that cuts black at its landing asks `DrawerFighters.crowded` once, as it is first drawn, and
