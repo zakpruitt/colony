@@ -1,9 +1,9 @@
 # 400 — A name makes room for a number
 
-- **Status:** in-progress (provisional)
+- **Status:** landed, provisional
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 394, 399
-- **Pull request:** —
+- **Pull request:** [#399](https://github.com/zakpruitt/colony/pull/399)
 
 ## Intent
 
