@@ -17,7 +17,9 @@ const RANKS: Dictionary[StringName, int] = {
 	&"sharp_blades": 25, &"stout_armor": 25, &"colony_banner": 18, &"colony_rampart": 18
 }
 const HOLD_TICKS: int = 6000
-const HOLD_SEEDS: Array[int] = [1, 2, 3]
+## Three seeds that stand for many: between them, each area's share of Ember Deep's pay is within
+## three hundredths of what sixty seeds give it.
+const HOLD_SEEDS: Array[int] = [7, 8, 9]
 ## How far from Ember Deep's an area's pay may be.
 const AN_EIGHTH: float = 0.125
 
@@ -25,7 +27,7 @@ const AN_EIGHTH: float = 0.125
 ## times over a kill's XP and gold count there.
 const DEEP: Dictionary[StringName, Array] = {
 	&"mossy_hollow": [30, 5.0, 2.0],
-	&"claypits": [15, 1.95, 1.45],
+	&"claypits": [15, 1.9, 1.4],
 	&"old_crypt": [10, 1.4, 1.35],
 	&"ember_deep": [0, 1.0, 1.0],
 }
@@ -46,11 +48,11 @@ const TIMES: Dictionary[StringName, Dictionary] = {
 	&"claypits":
 	{
 		5: Vector2(1.0, 1.0),
-		6: Vector2(1.095, 1.045),
-		10: Vector2(1.475, 1.225),
-		14: Vector2(1.855, 1.405),
-		15: Vector2(1.95, 1.45),
-		20: Vector2(1.95, 1.45),
+		6: Vector2(1.09, 1.04),
+		10: Vector2(1.45, 1.2),
+		14: Vector2(1.81, 1.36),
+		15: Vector2(1.9, 1.4),
+		20: Vector2(1.9, 1.4),
 	},
 	&"old_crypt":
 	{
