@@ -73,7 +73,7 @@ func _set_all(target: Object, props: Dictionary) -> void:
 		target.set(key, value)
 
 
-func _hero(id: int, overrides: Dictionary = {}, role := HeroClassDef.Role.MELEE) -> Combatant:
+func _hero(id: int, overrides: Dictionary = {}, role := HeroClassDef.Role.DAMAGE) -> Combatant:
 	return Combatant.from_hero(_hero_def(role, overrides), 1, id)
 
 

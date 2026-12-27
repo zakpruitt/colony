@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"witch_doctor"
 display_name = "Witch Doctor"
-role = 2
+role = 3
 max_health = 60
 damage = 5
 armor = 1
@@ -22,7 +22,7 @@ microskills = Array[StringName]([&"mender"])
 microskill_levels = Array[int]([4])
 artifact_name = "Witch Doctor's Mask"
 artifact_picture = &"witch_doctors_mask"
-artifact_chance = 0.02
+artifact_chance = 0.05
 recruit_gold = 1200
 recruit_resource = &"embers"
 recruit_resource_count = 25

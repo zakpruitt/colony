@@ -370,10 +370,10 @@ func test_r7_the_event_says_how_strong() -> void:
 		var effect: AbilityEffect = row[1]
 		# Measures no two of which are alike, so that each tells which it was made of.
 		var giver: Combatant = Combatant.from_hero(
-			make_hero_def(HeroClassDef.Role.RANGED, {"damage": 137, "heal_power": 61}), 1, _bard
+			make_hero_def(HeroClassDef.Role.SUPPORT, {"damage": 137, "heal_power": 61}), 1, _bard
 		)
 		var friend: Combatant = Combatant.from_hero(
-			make_hero_def(HeroClassDef.Role.MELEE, {"max_health": 907}), 1, _rogue
+			make_hero_def(HeroClassDef.Role.DAMAGE, {"max_health": 907}), 1, _rogue
 		)
 		var foe: Combatant = Combatant.from_monster(make_monster_def({"max_health": 1709}), 1, FOE)
 		var heroes: Array[Combatant] = [giver, friend]
@@ -402,7 +402,7 @@ func _two_of_one_kind() -> void:
 		make_hero_def(HeroClassDef.Role.TANK, {"max_health": 1000}), 1, _knight
 	)
 	var friend: Combatant = Combatant.from_hero(
-		make_hero_def(HeroClassDef.Role.MELEE, {"max_health": 500}), 1, _rogue
+		make_hero_def(HeroClassDef.Role.DAMAGE, {"max_health": 500}), 1, _rogue
 	)
 	var foe: Combatant = Combatant.from_monster(make_monster_def(), 1, FOE)
 	var heroes: Array[Combatant] = [knight, friend]

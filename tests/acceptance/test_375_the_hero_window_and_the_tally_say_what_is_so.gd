@@ -90,10 +90,9 @@ func test_r3_reset_says_what_it_costs_and_what_it_keeps() -> void:
 func test_r3_the_longest_question_fits() -> void:
 	for room: Vector2i in ROOMS:
 		for id: StringName in Content.hero_class_ids():
-			var party: Array[StringName] = [&"knight", &"rogue", &"mage", id]
-			if CLASSES.has(id):
-				party = CLASSES
-			var main: Main = _party_of(party, room)
+			var simulation := Simulation.new(1)
+			stand_in(simulation.party, id)
+			var main: Main = _main_of(simulation, room)
 			var hero: Hero = _hero(main, id)
 			main.simulation.party.gold = RICH
 			set_level(hero, TOP_LEVEL)

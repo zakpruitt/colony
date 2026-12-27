@@ -242,7 +242,7 @@ func test_r2_the_hero_window() -> void:
 
 func test_r3_talent_nodes() -> void:
 	var main: Main = _main(ROOM_LARGE)
-	var hero: Hero = _hero(main, &"mage")
+	var hero: Hero = _hero(main, &"bard")
 	raise(hero, 12)
 	var tint: StringName = ClassTint.of(hero)
 	var shown: HeroWindow = _on_page(main, hero, HeroWindow.Page.TALENTS)
@@ -346,7 +346,7 @@ func test_r3_talent_nodes() -> void:
 
 func test_r4_tooltips_of_a_heros_things() -> void:
 	var main: Main = _main(ROOM_LARGE)
-	var hero: Hero = _hero(main, &"mage")
+	var hero: Hero = _hero(main, &"bard")
 	raise(hero, 12)
 	var tint: StringName = ClassTint.of(hero)
 	var tab: HeroAbilitiesTab = _on_page(main, hero, HeroWindow.Page.TALENTS).abilities

@@ -46,7 +46,7 @@ const QUESTS_DONE: Array[StringName] = [
 ]
 ## The rogue's id, and the level it learns its microskill at.
 const ROGUE: int = 2
-## The hero that falls in the camp moment's fight (the mage) and gets up at the camp.
+## The hero that falls in the camp moment's fight (the bard) and gets up at the camp.
 const FALLS: int = 3
 const FIRST_SKILL_LEVEL: int = 2
 ## How many tiles of course before the room that lights the party is put.
@@ -176,6 +176,12 @@ func watch(
 	return _seen
 
 
+## A hero of [param class_id] stands in for the one of its role; with &"" the party is the four it
+## began with again ([method ShowcaseClassMoments.stand_up]).
+func stand_up(class_id: StringName) -> void:
+	_classes.stand_up(main, class_id)
+
+
 # --- How each moment begins ---------------------------------------------------
 
 
@@ -236,7 +242,7 @@ func _begin_quest(current: StringName) -> void:
 	_both_at_work = false
 	_called_out.clear()
 	cuts.settle_now()
-	_classes.stand_up(main, &"cleric" if current == &"two_clerics" else &"")
+	stand_up(&"cleric" if current == &"two_clerics" else &"")
 	for hero: Hero in sim.party.heroes:
 		cuts.set_level(hero, QUEST_LEVEL)
 	var rogue: Hero = sim.party.hero(ROGUE)
@@ -420,7 +426,7 @@ func _begin_glow(_current: StringName) -> void:
 	cuts.cut_to_area(AreaTravel.first_area())
 	for hero: Hero in main.simulation.party.heroes:
 		cuts.set_level(hero, GLOW_LEVEL)
-		if hero.class_id == &"mage":  # its spells: its four abilities
+		if hero.class_id == &"bard":  # its songs: its four abilities
 			hero.set_talents(hero.def().abilities.slice(1))
 	cuts.cut_to_depth(GLOW_STAGE, GLOW_STAGE)
 	cuts.cut_to_fight()
@@ -429,10 +435,10 @@ func _begin_glow(_current: StringName) -> void:
 	_place_figure()
 
 
-## Takes the made-up figure out of the world, and the mage's spells for the moment.
+## Takes the made-up figure out of the world, and the bard's songs for the moment.
 func end_glow() -> void:
 	for hero: Hero in main.simulation.party.heroes:
-		if hero.class_id == &"mage":
+		if hero.class_id == &"bard":
 			hero.set_talents([])
 	if _figure == null:
 		return
@@ -707,13 +713,13 @@ func _watch_four_areas(event: SimEvent) -> void:
 		_show_areas()
 
 
-## The glow's moment: the figure keeps behind the knight, and is seen once the mage casts.
+## The glow's moment: the figure keeps behind the knight, and is seen once the bard plays.
 func _watch_glow(event: SimEvent) -> void:
 	_place_figure()
 	if event == null or event.kind != SimEvent.Kind.ABILITY_USED:
 		return
 	var hero: Hero = main.simulation.party.hero(event.source_id)
-	_seen = hero != null and hero.class_id == &"mage" and main.world.may_animate(event)
+	_seen = hero != null and hero.class_id == &"bard" and main.world.may_animate(event)
 
 
 ## Stands the made-up figure behind the knight, facing as it does.

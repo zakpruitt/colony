@@ -7,7 +7,7 @@ extends SidePathFixture
 const WAIT: int = 600
 const KNIGHT: int = 1
 const ROGUE: int = 2
-const MAGE: int = 3
+const BARD: int = 3
 const CHEST: StringName = &"locked_chest"
 const STONE: StringName = &"rune_stone"
 const WIRE: StringName = &"tripwire"
@@ -16,7 +16,7 @@ const PLAIN: QuestDef.Size = QuestDef.Size.PLAIN
 const FINE: QuestDef.Size = QuestDef.Size.FINE
 const GRAND: QuestDef.Size = QuestDef.Size.GRAND
 ## The ranks looked at, and at each the ticks of an 11.3-second chest and of the Locked Gate's 4
-## seconds: by the Rogue, whose natural skill it is, and by the Mage, whose it is not.
+## seconds: by the Rogue, whose natural skill it is, and by the Bard, whose it is not.
 const RANKS: Array[int] = [1, 3, 5]
 const CHEST_NATURAL: Array[int] = [90, 73, 61]
 const CHEST_PLAIN: Array[int] = [113, 87, 71]
@@ -118,7 +118,7 @@ func test_r1_use_is_practice() -> void:
 		assert_eq(_practices(sim), {GATES[gate]: 1}, "and nothing for its cache")
 
 	# Whoever led, and however many worked.
-	for holders: Array in [[ROGUE, MAGE], [MAGE], [KNIGHT, MAGE]]:
+	for holders: Array in [[ROGUE, BARD], [BARD], [KNIGHT, BARD]]:
 		var sim: Simulation = _quest_ahead(CHEST)
 		for hero: Hero in sim.party.heroes:
 			var skill: StringName = LOCKPICKER if holders.has(hero.id) else &"mender"
@@ -203,7 +203,7 @@ func test_r3_a_higher_rank_works_quicker() -> void:
 	assert_eq(Content.quest(CHEST).work_seconds, 11.3, "setup: an 11.3-second quest")
 	assert_eq(Content.gate(&"locked_gate").work_seconds, 4.0, "setup: a 4-second gate")
 	for i: int in RANKS.size():
-		for worker: int in [ROGUE, MAGE]:
+		for worker: int in [ROGUE, BARD]:
 			var natural: bool = worker == ROGUE
 			var what: String = "rank %d, %s" % [RANKS[i], "a natural" if natural else "alone"]
 			var chest: int = (CHEST_NATURAL if natural else CHEST_PLAIN)[i]

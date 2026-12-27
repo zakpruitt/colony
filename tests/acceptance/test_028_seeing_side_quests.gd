@@ -9,7 +9,7 @@ extends HudFixture
 const FRAME: float = 1.0 / Simulation.TICKS_PER_SECOND
 const KNIGHT: int = 1
 const ROGUE: int = 2
-const MAGE: int = 3
+const BARD: int = 3
 const CLERIC: int = 4
 ## [quest, its prop's sheet, the words when done, the reward's colour].
 const QUESTS: Array = [
@@ -24,7 +24,7 @@ const MICROSKILLS: Array = [
 	[&"rogue", "Lockpicker", 2, "Opens locks"],
 	[&"knight", "Strongarm", 3, "Forces what is stuck"],
 	[&"cleric", "Mender", 3, "Patches up strangers"],
-	[&"mage", "Runereader", 4, "Reads old runes"],
+	[&"bard", "Runereader", 4, "Reads old runes"],
 ]
 
 var _sound: SoundPlayer
@@ -357,14 +357,14 @@ func test_r4_a_miss_says_what_was_needed() -> void:
 
 
 func test_r5_learning_is_marked() -> void:
-	# The mage reads a rune stone; the XP takes the rogue to level 2, and Lockpicker.
+	# The bard reads a rune stone; the XP takes the rogue to level 2, and Lockpicker.
 	var sim: Simulation = _before_quest(&"rune_stone", 4)
 	if sim == null:
 		return
 	set_level(sim.party.hero(ROGUE), 1)
 	sim.party.hero(ROGUE).xp = Hero.xp_for_level(2) - 1
 	_show(sim)
-	assert_true(_until(_working, 30), "the mage reads")
+	assert_true(_until(_working, 30), "the bard reads")
 	_sound.drain_started()
 	assert_true(_until(_not_working), "and finishes")
 	assert_eq(sim.party.hero(ROGUE).level, 2, "the rogue reached level 2")
@@ -434,7 +434,7 @@ func test_r7_sheet_lists_microskills() -> void:
 		_hud.hero_windows.window_of(hero.id).pages.choose(HeroWindow.Page.HERO)
 	var sheet: HeroWindow
 	var ids: Dictionary[StringName, int] = {
-		&"knight": KNIGHT, &"rogue": ROGUE, &"mage": MAGE, &"cleric": CLERIC
+		&"knight": KNIGHT, &"rogue": ROGUE, &"bard": BARD, &"cleric": CLERIC
 	}
 	for row: Array in MICROSKILLS:
 		var class_id: StringName = row[0]

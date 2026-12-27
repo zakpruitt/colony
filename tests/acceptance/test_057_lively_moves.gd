@@ -26,9 +26,9 @@ const SAME_TICK_FRAMES: int = 60 / TPS
 const TICK_SECONDS: float = 1.0 / TPS
 ## R4: real abilities, and the hero that uses each.
 const SPELLS: Array[Array] = [
-	[&"orbit_darts", MAGE],
-	[&"comet_fall", MAGE],
-	[&"star_lance", MAGE],
+	[&"bassline", BARD],
+	[&"crescendo", BARD],
+	[&"earworm", BARD],
 	[&"cinder_cleave", KNIGHT],
 	[&"mend", CLERIC],
 	[&"judgment", CLERIC],
@@ -579,24 +579,24 @@ func test_r6_interrupted_cleanly() -> void:
 		_tell(
 			[
 				_event(SimEvent.Kind.ABILITY_STARTED, KNIGHT, monster, 5, &"shield_bash"),
-				_event(SimEvent.Kind.ABILITY_STARTED, MAGE, monster, 6, &"star_lance"),
+				_event(SimEvent.Kind.ABILITY_STARTED, BARD, monster, 6, &"bassline"),
 			]
 		)
 		_wait_game(0.3)
 		var knight: CharacterSprite = _world.character(KNIGHT)
 		assert_lt(knight.moves.shift.y, -2.0, "%s: the knight is in the air" % ender)
-		assert_gt(_mage_acts(), 0, "%s: the lance's aim is drawn" % ender)
+		assert_gt(_bard_acts(), 0, "%s: the song's aim is drawn" % ender)
 		_at += 1
 		var told: Array[SimEvent] = []
 		match ender:
 			"stun":
-				for id: int in [KNIGHT, MAGE]:
+				for id: int in [KNIGHT, BARD]:
 					var stun := _event(SimEvent.Kind.STATUS_BEGAN, monster, id, 20, &"")
 					stun.status = AbilityEffect.Status.STUNNED
 					told.append(stun)
 			"death":
 				told.append(_event(SimEvent.Kind.DIED, KNIGHT, -1))
-				told.append(_event(SimEvent.Kind.DIED, MAGE, -1))
+				told.append(_event(SimEvent.Kind.DIED, BARD, -1))
 			"fight end":
 				told.append(_event(SimEvent.Kind.ENCOUNTER_ENDED, -1, -1))
 			"wipe":
@@ -606,7 +606,7 @@ func test_r6_interrupted_cleanly() -> void:
 			"area":
 				told.append(_event(SimEvent.Kind.AREA_CHANGED, -1, -1))
 		_tell(told)
-		for id: int in [KNIGHT, MAGE]:
+		for id: int in [KNIGHT, BARD]:
 			var sprite: CharacterSprite = _world.character(id)
 			assert_true(_move_at_rest(sprite), "%s: the move ends at once" % ender)
 			assert_false(sprite.moves.is_moving(), "%s: over" % ender)
@@ -617,9 +617,9 @@ func test_r6_interrupted_cleanly() -> void:
 			if not sprite.is_dead():
 				assert_almost_eq(rig_of(sprite).position.x, 0.0, 0.5, "%s: over it" % ender)
 				assert_gte(rig_of(sprite).position.y, -CharacterSprite.STEP_HOP, "%s: down" % ender)
-		assert_eq(_mage_acts(), 0, "%s: no spell visual left" % ender)
+		assert_eq(_bard_acts(), 0, "%s: no spell visual left" % ender)
 		_wait(1.0)
-		assert_eq(_mage_acts(), 0, "%s: nor later" % ender)
+		assert_eq(_bard_acts(), 0, "%s: nor later" % ender)
 
 
 func test_r6_a_held_hero_starts_no_move() -> void:
@@ -730,12 +730,12 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 		_tell(
 			[
 				_event(SimEvent.Kind.ABILITY_STARTED, KNIGHT, monster, 5, &"shield_bash"),
-				_event(SimEvent.Kind.ABILITY_STARTED, MAGE, monster, 6, &"star_lance"),
+				_event(SimEvent.Kind.ABILITY_STARTED, BARD, monster, 6, &"bassline"),
 			]
 		)
 		_wait(0.3)
 		assert_true(_world.character(KNIGHT).moves.is_moving(), "%s: a move under way" % label)
-		assert_gt(_mage_acts(), 0, "%s: a spell under way" % label)
+		assert_gt(_bard_acts(), 0, "%s: a spell under way" % label)
 		# Ticks go by with no frame; the frame after them hears events a tick old.
 		_sim._tick += World.STALL_TICKS + 4
 		_at = -1
@@ -743,7 +743,7 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 		crit.flag = true
 		var late: Array[SimEvent] = [
 			_event(SimEvent.Kind.ABILITY_STARTED, ROGUE, monster, 5, &"backstab"),
-			_event(SimEvent.Kind.ABILITY_STARTED, MAGE, monster, 6, &"star_lance"),
+			_event(SimEvent.Kind.ABILITY_STARTED, BARD, monster, 6, &"bassline"),
 			_event(SimEvent.Kind.ABILITY_USED, ROGUE, monster, 0, &"fan_of_knives"),
 			_event(SimEvent.Kind.ABILITY_USED, CLERIC, monster, 0, &"judgment"),
 			_event(SimEvent.Kind.HIT, CLERIC, monster, 20),
@@ -757,19 +757,19 @@ func test_r7_a_stall_starts_nothing_and_leaves_nothing() -> void:
 		_sim._events.append_array(late)
 		_world.sync(STEP)
 		# Before the effects move on: nothing was started for the events past.
-		var started: int = _world.class_drawers.drawer(&"mage").drawn(&"star_lance") - 1  # its first aim
+		var started: int = _world.class_drawers.drawer(&"bard").drawn(&"bassline") - 1  # its first aim
 		assert_eq(started, 0, "%s: no spell starts for them" % label)
 		_fx.advance(STEP)
 		for id: int in _world.cast.sprites:
 			var sprite: CharacterSprite = _world.character(id)
 			assert_eq(sprite.moves.names(), [] as Array[StringName], "%s: %d still" % [label, id])
 			assert_true(_move_at_rest(sprite), "%s: %d at rest" % [label, id])
-		assert_eq(_mage_acts(), 0, "%s: no spell visual left" % label)
+		assert_eq(_bard_acts(), 0, "%s: no spell visual left" % label)
 
 
-## The acts the Mage's drawer is showing.
-func _mage_acts() -> int:
-	return _world.class_drawers.drawer(&"mage").acts().size()
+## The acts the Bard's drawer is showing.
+func _bard_acts() -> int:
+	return _world.class_drawers.drawer(&"bard").acts().size()
 
 
 func _shortened_by_the_pace() -> void:

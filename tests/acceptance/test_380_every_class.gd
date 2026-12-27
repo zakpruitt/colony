@@ -12,8 +12,8 @@ const CARD_LINES: int = 2
 ## The fight a hero's spent nodes must win and the bare party loses: Old Crypt's guardian, made
 ## weak ([WeakGuardians]), against a party of [constant PARTY_LEVEL], on this many battle seeds.
 const GUARDIAN: StringName = &"bone_lord"
-const GUARDIAN_LEVEL: int = 16
-const PARTY_LEVEL: int = 14
+const GUARDIAN_LEVEL: int = 15
+const PARTY_LEVEL: int = 13
 const BATTLES: int = 5
 const WINS: int = 3
 ## A fight in which nothing falls: how many times its health each monster has, and the ticks
@@ -176,14 +176,14 @@ func test_r3_its_nodes_win_a_fight_the_bare_party_loses() -> void:
 
 
 ## How many of [constant BATTLES] the starting four win, no one holding a node but the hero of
-## [param class_id] (no one, if empty), in the Mage's place if it is not one of the four: it has the
-## nodes [TalentSpender] takes with its level's points.
+## [param class_id] (no one, if empty), standing in for the starter of its role if it is not one of
+## the four: it has the nodes [TalentSpender] takes with its level's points.
 func _wins(class_id: StringName) -> int:
 	var wins: int = 0
 	for seed_value: int in BATTLES:
 		var party := Party.new()
 		if class_id != &"" and not Party.STARTING_CLASSES.has(class_id):
-			stand_in(party, class_id, MAGE_PLACE)
+			stand_in(party, class_id)
 		var heroes: Array[Combatant] = []
 		for hero: Hero in party.heroes:
 			raise(hero, PARTY_LEVEL)
@@ -254,14 +254,14 @@ func _check_used(
 # --- Its strikes ---------------------------------------------------------------
 
 
-## A healer's ordinary strike heals an ally who is hurt; any other hero's hurts the enemy, whatever
-## its healing power.
-func test_r3_only_a_healers_strikes_heal() -> void:
+## The ordinary strike of a class whose strikes mend heals an ally who is hurt; any other hero's
+## hurts the enemy, whatever its role and its healing power.
+func test_r3_only_a_mending_strike_heals() -> void:
 	for class_id: StringName in Content.hero_class_ids():
 		var party := Party.new()
 		var hero: Hero = hero_of(party, class_id)
 		if hero == null:
-			hero = stand_in(party, class_id, CLERIC_PLACE)
+			hero = stand_in(party, class_id)
 		var heroes: Array[Combatant] = []
 		for each: Hero in party.heroes:
 			heroes.append(each.combatant())
@@ -278,7 +278,7 @@ func test_r3_only_a_healers_strikes_heal() -> void:
 				if e.source_id == hero.id and e.ability_id == &"":
 					healed += 1 if e.kind == SimEvent.Kind.HEALED else 0
 					struck += 1 if e.kind == SimEvent.Kind.HIT else 0
-		var heals: bool = hero.def().role == HeroClassDef.Role.HEALER
+		var heals: bool = hero.def().strikes_mend
 		assert_eq(healed > 0, heals, "the %s's strikes heal: %d" % [class_id, healed])
 		assert_eq(struck > 0, not heals, "the %s's strikes hurt: %d" % [class_id, struck])
 

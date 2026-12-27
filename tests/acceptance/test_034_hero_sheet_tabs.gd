@@ -141,7 +141,8 @@ func test_r3_three_tabs() -> void:
 		var talents: bool = page == HeroWindow.Page.TALENTS
 		var skills: bool = page == HeroWindow.Page.HERO
 		var damage: String = stat_text.get_slice(" ", 1)
-		assert_eq(_text_shown(sheet, "Damage"), stats, "the stat names only on Hero %s" % on)
+		# Not "Damage", which is the rogue's role too: the header says that on every tab.
+		assert_eq(_text_shown(sheet, "Crit chance"), stats, "the stat names only on Hero %s" % on)
 		assert_eq(_text_shown(sheet, damage), stats, "and their values %s" % on)
 		assert_eq(sheet.abilities.is_visible_in_tree(), talents, "the tree only on Talents %s" % on)
 		# Spec 060 R6: a card, its name over what it does.

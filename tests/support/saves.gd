@@ -14,7 +14,7 @@ static func by_hand() -> Dictionary:
 		"heroes":
 		[
 			{"class": "knight", "level": 4, "xp": 300, "talents": [], "used": [], "paragon": {}},
-			{"class": "mage", "level": 2, "xp": 60, "talents": [], "used": [], "paragon": {}},
+			{"class": "bard", "level": 2, "xp": 60, "talents": [], "used": [], "paragon": {}},
 		],
 		"last_stable_depth": 3,
 		"deepest_depth": 4,

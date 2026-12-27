@@ -16,7 +16,8 @@ var id: int
 var team: Team
 ## The id of the HeroClassDef or MonsterDef this was made from.
 var def_id: StringName
-var role: HeroClassDef.Role  # MELEE or RANGED for monsters, by range
+## A hero's, from its class. A monster has none, and nothing asks for it.
+var role: HeroClassDef.Role
 var level: int  # the hero's level, or the monster's
 var x: float
 var health: int
@@ -33,6 +34,8 @@ var armor: int
 var crit_chance: float
 ## Healing before the roll; 0 for those who do not heal.
 var heal_power: int
+## Whether its ordinary strike goes to a hurt ally first ([member HeroClassDef.strikes_mend]).
+var strikes_mend: bool = false
 ## Tiles.
 var attack_range: float
 ## Tiles per second.
@@ -90,6 +93,7 @@ static func from_hero(def: HeroClassDef, hero_level: int, combatant_id: int) -> 
 	c.max_health = def.max_health + def.health_per_level * growth
 	c.damage = def.damage + def.damage_per_level * growth
 	c.heal_power = def.heal_power
+	c.strikes_mend = def.strikes_mend
 	c._set_common(
 		def.armor,
 		def.crit_chance,
@@ -109,9 +113,6 @@ static func from_monster(def: MonsterDef, monster_level: int, combatant_id: int)
 	c.id = combatant_id
 	c.team = Team.MONSTERS
 	c.def_id = def.id
-	c.role = HeroClassDef.Role.MELEE
-	if def.attack_range > Battle.MELEE_REACH:
-		c.role = HeroClassDef.Role.RANGED
 	c.level = monster_level
 	c.max_health = roundi(def.max_health * scale)
 	c.damage = roundi(def.damage * scale)

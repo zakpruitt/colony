@@ -11,7 +11,7 @@ const SHORT: StringName = &"short_trip"
 const KILN: StringName = &"kiln"
 const LEVEL: int = 50
 const HOUNDS: StringName = &"claypits_hounds"
-const HOUNDS_TOLD: String = "The Bard sang the clay hounds to sleep and dug in peace."
+const HOUNDS_TOLD: String = "The Mage sang the clay hounds to sleep and dug in peace."
 
 ## Each trip's chance of a find as the data has it, put back after each test.
 var _chances: Dictionary[StringName, float] = {}
@@ -91,7 +91,7 @@ static func _lines_of(rows: Array[AwayStory.Row]) -> Array[String]:
 
 
 func test_r1_the_knack() -> void:
-	var plain: HeroClassDef = Content.hero_class(&"bard").duplicate() as HeroClassDef
+	var plain: HeroClassDef = Content.hero_class(&"mage").duplicate() as HeroClassDef
 	plain.knack = &""
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
@@ -206,7 +206,7 @@ func test_r2_the_chance() -> void:
 func test_r3_back_with_a_tale() -> void:
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
-	_bench(sim, _classes([&"bard"]))
+	_bench(sim, _classes([&"mage"]))
 	sim.works.restore_workshop(KILN, 1, 0, 0, 0)
 	var shop: ShopWindow = await _open_camp(main, ShopWindow.Page.HEROES)
 	var id: int = sim.party.bench[0].id
@@ -217,21 +217,21 @@ func test_r3_back_with_a_tale() -> void:
 			240,
 			&"purse_under_a_stone",
 			"Back with 18 clay and a lost purse",
-			"The Bard found a purse under a stone, its owner long gone.\n18 clay and 240 gold",
+			"The Mage found a purse under a stone, its owner long gone.\n18 clay and 240 gold",
 		],
 		[
 			&"windfall",
 			9,
 			&"windfall_rich_seam",
 			"Back with 27 clay, a windfall",
-			"The Bard struck a rich seam and could barely carry it home.\n27 clay",
+			"The Mage struck a rich seam and could barely carry it home.\n27 clay",
 		],
 		[
 			&"salvage",
 			4,
 			&"salvage_old_cart",
 			"Back with 18 clay and salvage",
-			"The Bard came back with a broken cart's worth of salvage.\n18 clay and 4 firebrick",
+			"The Mage came back with a broken cart's worth of salvage.\n18 clay and 4 firebrick",
 		],
 		[&"", 0, &"", "Back with 18 clay", "18 clay"],
 	]
@@ -266,7 +266,7 @@ func test_r3_back_with_a_tale() -> void:
 	salvaged = bench_card(shop.heroes, id)
 	assert_eq(
 		shop.tip.text_for(salvaged.trip_button),
-		"The Bard came back with a broken cart's worth of salvage.\n18 clay and 4 tonics",
+		"The Mage came back with a broken cart's worth of salvage.\n18 clay and 4 tonics",
 		"what collecting gives now"
 	)
 	var tonics: int = sim.works.material(&"tonic")
@@ -282,23 +282,23 @@ func test_r3_back_with_a_tale() -> void:
 func test_r4_the_camp_says_it() -> void:
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
-	_bench(sim, _classes([&"bard", &"tinker"]))
-	var bard: int = sim.party.bench[0].id
+	_bench(sim, _classes([&"mage", &"tinker"]))
+	var mage: int = sim.party.bench[0].id
 	var tinker: int = sim.party.bench[1].id
-	_back(sim, bard, 18, &"", 0, HOUNDS)
+	_back(sim, mage, 18, &"", 0, HOUNDS)
 	var shop: ShopWindow = await _open_camp(main, ShopWindow.Page.UPGRADES)
 	var scene: CampScene = shop.campsite
 	var tales: CampTales = scene.tales
 	var bubble: SpeechBubble = tales.bubble
-	# On opening: the tale over the bard's head.
-	assert_eq(tales.speaking, bard, "the bard speaks as the Camp opens")
+	# On opening: the tale over the mage's head.
+	assert_eq(tales.speaking, mage, "the mage speaks as the Camp opens")
 	assert_true(bubble.is_visible_in_tree(), "a bubble shows")
 	assert_eq(bubble.text, HOUNDS_TOLD, "its tale")
 	assert_true(scene.is_ancestor_of(bubble), "in the scene, clipped with it")
 	_camp_for(shop, 0.5)
 	var feet: Vector2 = scene.place_of(&"seat_0")
 	var box: Rect2 = scene.figure_boxes[0].get_rect()
-	assert_almost_eq(bubble.tip().x, feet.x, 1.0, "over the bard's seat")
+	assert_almost_eq(bubble.tip().x, feet.x, 1.0, "over the mage's seat")
 	assert_lt(bubble.tip().y, feet.y - 24.0, "over its head")
 	assert_gt(bubble.tip().y, box.position.y - 12.0, "near it")
 	assert_true(bubble.get_rect().end.y <= bubble.tip().y, "the panel over its tail's tip")
@@ -323,7 +323,7 @@ func test_r4_the_camp_says_it() -> void:
 	_frame(main, 0)
 	main.ui.windows.open_window(ShopWindow.ID)
 	shop.advance(STEP)
-	assert_eq(tales.speaking, bard, "the bard first again, as the Camp opens")
+	assert_eq(tales.speaking, mage, "the mage first again, as the Camp opens")
 	assert_eq(tales.waiting, [tinker] as Array[int], "the tinker waits its turn")
 	# At a pan the bubble stands over the figure.
 	scene.reach = CampSpots.REACH + 300.0
@@ -331,7 +331,7 @@ func test_r4_the_camp_says_it() -> void:
 	scene.pan_to(80.0)
 	_camp_for(shop, 1.0)
 	assert_gt(scene.pan, 0.0, "setup: panned")
-	assert_almost_eq(bubble.tip().x, scene.place_of(&"seat_0").x, 1.0, "over the bard, panned")
+	assert_almost_eq(bubble.tip().x, scene.place_of(&"seat_0").x, 1.0, "over the mage, panned")
 	_camp_for(shop, 4.1)
 	assert_eq(tales.speaking, tinker, "then the tinker")
 	var seat: int = scene.seated.find(tinker)
@@ -339,7 +339,7 @@ func test_r4_the_camp_says_it() -> void:
 	_camp_for(shop, 5.1)
 	assert_eq(tales.speaking, -1, "both told")
 	# No tale, no bubble.
-	_back(sim, bard, 18)
+	_back(sim, mage, 18)
 	_back(sim, tinker, 15)
 	shop.close()
 	_frame(main, 0)
@@ -356,20 +356,20 @@ func test_r4_the_camp_says_it() -> void:
 func test_r5_collected() -> void:
 	Content.trip(SHORT).find_chance = 0.0
 	var saved := Simulation.new(7)
-	_bench(saved, _classes([&"bard", &"tinker"]))
+	_bench(saved, _classes([&"mage", &"tinker"]))
 	_back(saved, saved.party.bench[0].id, 18, &"purse", 240, &"purse_under_a_stone")
 	var main: Main = _main_of(saved)
 	var sim: Simulation = main.simulation
-	var bard: int = sim.party.bench[0].id
+	var mage: int = sim.party.bench[0].id
 	var tinker: int = sim.party.bench[1].id
-	assert_eq(sim.gathering.find_of(bard), &"purse", "setup: loaded with its find")
+	assert_eq(sim.gathering.find_of(mage), &"purse", "setup: loaded with its find")
 	var shop: ShopWindow = await _open_camp(main, ShopWindow.Page.HEROES)
 	var journal: Journal = main.hud.journal
 	# A tale with a find: one line, the gold glints at the purse, the card lights.
-	var card: RosterCard = bench_card(shop.heroes, bard)
+	var card: RosterCard = bench_card(shop.heroes, mage)
 	card.trip_button.pressed.emit()
 	_frame(main, 1)
-	var line: String = "The Bard found a purse under a stone, its owner long gone. +18 clay, +240 gold"
+	var line: String = "The Mage found a purse under a stone, its owner long gone. +18 clay, +240 gold"
 	assert_eq(journal.sentence_of(0), line, "the tale and what was given")
 	assert_eq(journal.tone_of(0), UiColours.GOLD, "a gain")
 	var lines: int = 0
@@ -377,7 +377,7 @@ func test_r5_collected() -> void:
 		lines += 1 if journal.sentence_of(i).contains("+18 clay") else 0
 	assert_eq(lines, 1, "one line")
 	assert_true(main.hud.purse.is_landing(&""), "the gold glints at the purse")
-	assert_true(main.ui.moment.is_bursting(bench_card(shop.heroes, bard)), "the card lit")
+	assert_true(main.ui.moment.is_bursting(bench_card(shop.heroes, mage)), "the card lit")
 	# A tale without a find: a trip ended by the clock.
 	sim.gathering.restore(tinker, CLAYPITS, SHORT, 1, 15, false)
 	_frame(main, 1)
@@ -389,11 +389,11 @@ func test_r5_collected() -> void:
 	assert_eq(journal.sentence_of(0), tale + " +15 clay", "the tale, then the clay")
 	assert_false(main.ui.moment.is_bursting(bench_card(shop.heroes, tinker)), "no find, no light")
 	# No tale.
-	_back(sim, bard, 18)
+	_back(sim, mage, 18)
 	_frame(main, 0)
-	bench_card(shop.heroes, bard).trip_button.pressed.emit()
+	bench_card(shop.heroes, mage).trip_button.pressed.emit()
 	_frame(main, 1)
-	assert_eq(journal.sentence_of(0), "The Bard is back: +18 clay", "no tale")
+	assert_eq(journal.sentence_of(0), "The Mage is back: +18 clay", "no tale")
 	main.free()
 
 
@@ -402,7 +402,7 @@ func test_r5_collected() -> void:
 
 func test_r6_the_away_report() -> void:
 	Content.trip(SHORT).find_chance = 1.0
-	var classes: Array[StringName] = [&"tinker", &"bard", &"witch_doctor", &"rogue", &"mage"]
+	var classes: Array[StringName] = [&"tinker", &"mage", &"witch_doctor", &"rogue", &"bard"]
 	for count: int in [1, 3, 5]:
 		var sim := Simulation.new(11)
 		_bench(sim, _classes(classes.slice(0, count)))
@@ -442,7 +442,7 @@ func test_r6_the_away_report() -> void:
 func test_r7_cost() -> void:
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
-	_bench(sim, _classes([&"bard", &"tinker"]))
+	_bench(sim, _classes([&"mage", &"tinker"]))
 	_back(sim, sim.party.bench[0].id, 18, &"purse", 240, &"purse_under_a_stone")
 	var shop: ShopWindow = await _open_camp(main, ShopWindow.Page.HEROES)
 	var scene: CampScene = shop.campsite

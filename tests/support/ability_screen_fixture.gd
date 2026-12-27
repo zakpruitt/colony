@@ -7,9 +7,9 @@ extends HudFixture
 const SEED: int = 56
 const KNIGHT: int = 1
 const ROGUE: int = 2
-const MAGE: int = 3
+const BARD: int = 3
 const CLERIC: int = 4
-const HERO_IDS: Array[int] = [KNIGHT, ROGUE, MAGE, CLERIC]
+const HERO_IDS: Array[int] = [KNIGHT, ROGUE, BARD, CLERIC]
 const TPS: int = Simulation.TICKS_PER_SECOND
 ## The most ticks these tests wait for a fight, or for one to end.
 const FIGHT_LIMIT_TICKS: int = 20_000

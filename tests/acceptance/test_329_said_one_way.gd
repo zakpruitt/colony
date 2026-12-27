@@ -29,7 +29,7 @@ func _all_running(room: Vector2i, seconds: float) -> Main:
 	var sim: Simulation = main.simulation
 	for area: StringName in Content.area_ids():
 		sim.expedition.travel.open[area] = true
-	_bench_classes(sim, [TINKER, &"bard"])
+	_bench_classes(sim, [TINKER, &"mage"])
 	_restore_times(sim, seconds)
 	return main
 

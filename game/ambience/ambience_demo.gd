@@ -28,7 +28,7 @@ const STOP_SECONDS: float = 3.0
 const LEAD_IN: float = 1.5
 ## How many tiles the leader walks during a stop.
 const WALK_TILES: float = 3.5
-const PARTY: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
+const PARTY: Array[StringName] = [&"knight", &"rogue", &"bard", &"cleric"]
 const MONSTERS: Array[StringName] = [&"spider", &"slime", &"skeleton"]
 ## Pixels between the heroes' feet.
 const SPACING: float = 17.0

@@ -20,7 +20,7 @@ extends Node
 ## --count=6[/code] (add [code]--ui-room=960x540[/code] for the small room).
 
 ## The three recruited onto the bench, in order.
-const BENCH: Array[StringName] = [&"bard", &"tinker", &"witch_doctor"]
+const BENCH: Array[StringName] = [&"mage", &"tinker", &"witch_doctor"]
 ## Every upgrade's rank in each phase, in turn: -1 for its top.
 const RANKS: Array[int] = [0, 1, -1]
 ## Seconds each look stays.

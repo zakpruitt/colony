@@ -4,7 +4,7 @@ extends CampFixture
 
 const CRYPT: StringName = &"old_crypt"
 const TRIP: StringName = &"short_trip"
-const BENCH: Array[StringName] = [&"tinker", &"bard", &"witch_doctor"]
+const BENCH: Array[StringName] = [&"tinker", &"mage", &"witch_doctor"]
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
 const CRYPT_KNACK: String = "The Witch Doctor has a knack for the Old Crypt: a quarter more."
 ## Real seconds left that read [constant LEFT_WORDS].
@@ -95,8 +95,8 @@ func test_r1_the_party_is_back_however_it_closes() -> void:
 	var shop: ShopWindow = main.hud.shop
 	var tab: RosterTab = shop.heroes
 	var sim: Simulation = main.simulation
-	# The Bard collected from its card, so the round's button can send it where it was.
-	var bard: int = give_trip(sim, &"bard")
+	# The Mage collected from its card, so the round's button can send it where it was.
+	var mage: int = give_trip(sim, &"mage")
 	await _play_still(main)
 	tab.bench_cards[1].trip_button.pressed.emit()
 	_frame(main, 1)
@@ -108,7 +108,7 @@ func test_r1_the_party_is_back_however_it_closes() -> void:
 		"the window closed": func() -> void: main.ui.windows.close_window(ShopWindow.ID),
 		"a swap begun": func() -> void: tab.bench_cards[1].swap_button.pressed.emit(),
 		"the colony changed":
-		func() -> void: bench_hero(main.simulation, Content.hero_class(&"mage")),
+		func() -> void: bench_hero(main.simulation, Content.hero_class(&"bard")),
 		"sent": func() -> void: tab.trip_panel.send_buttons[0].pressed.emit(),
 		"Send again": func() -> void: again.pressed.emit(),
 		"a swap waiting":
@@ -124,7 +124,7 @@ func test_r1_the_party_is_back_however_it_closes() -> void:
 		ways[way].call()
 		if way == "Send again":
 			_frame(main, 1)
-			assert_eq(sim.gathering.state_of(bard), Gathering.State.OUT, "setup: the Bard is out")
+			assert_eq(sim.gathering.state_of(mage), Gathering.State.OUT, "setup: the Mage is out")
 		await _play_still(main)
 		assert_false(tab.trip_panel.is_visible_in_tree(), "%s: closes the panel" % way)
 		if shop.is_open() and shop.page() == ShopWindow.Page.HEROES:

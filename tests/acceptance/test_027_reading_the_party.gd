@@ -8,7 +8,7 @@ extends HudFixture
 const SEED: int = 1
 const STRONG_LEVEL: int = 40
 const KNIGHT: int = 1
-const MAGE: int = 3
+const BARD: int = 3
 
 var _main: Main
 var _was_muted: bool = false
@@ -266,8 +266,8 @@ func test_r3_journal() -> void:
 	assert_eq(
 		journal.lines()[0], said_at + "  Mossy Hollow 2 is now stable", "a depth becoming stable"
 	)
-	_emit(SimEvent.Kind.LEVEL_UP, -1, MAGE, 4)
-	assert_eq(journal.lines()[0], said_at + "  Mage reached level 4", "a level up")
+	_emit(SimEvent.Kind.LEVEL_UP, -1, BARD, 4)
+	assert_eq(journal.lines()[0], said_at + "  Bard reached level 4", "a level up")
 	_sim.expedition.depth = 7
 	_sim.expedition.last_stable_depth = 3
 	_hud.advance(0.0)

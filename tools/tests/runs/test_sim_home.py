@@ -11,10 +11,11 @@ SEEDS = (1, 2, 3)
 SPAN = 25  # game minutes in a row of --series
 # The run is longer than the latest a tree may be full, so one full late is told apart from never.
 MINUTES = 600
-# The earliest and the latest a whole tree may be held, in game seconds. It is at 317 to 350
-# minutes on these seeds, and at 333 to 355 on seeds 4 to 6; with a kill counting no more on Mossy
-# Hollow's deep stages than on its first ones it would be at 547 to 577.
-FULL_BETWEEN = (290 * 60, 380 * 60)
+# The earliest and the latest a whole tree may be held, in game seconds. It is at 294 to 314
+# minutes on these seeds, and at 309 to 323 on seeds 4 to 6; with a kill counting no more on Mossy
+# Hollow's deep stages than on its first ones it would be at 512 to 551. The Slime King stands on
+# every fifth stage there: 13% less health on him brings it 8% sooner.
+FULL_BETWEEN = (270 * 60, 350 * 60)
 NODES = 23
 # The least level of every hero at a game minute.
 LEVEL_AT = {25: 8, 50: 10}

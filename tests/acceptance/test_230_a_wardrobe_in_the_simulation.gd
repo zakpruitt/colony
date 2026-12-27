@@ -330,7 +330,7 @@ func test_r6_saved_and_old_saves_load() -> void:
 	fresh.step()
 	var data: Dictionary = fresh.to_save()
 	var version: int = data["version"]
-	assert_eq(version, 13, "the version stays 13")
+	assert_eq(version, Simulation.SAVE_VERSION, "the save's version")
 	var nothing: Dictionary = data["wardrobe"]
 	assert_eq(nothing, {"owned": [], "worn": {}}, "nothing owned or worn")
 	var hashed: int = hash(

@@ -5,7 +5,7 @@ extends ClassTable
 func fields() -> Dictionary:
 	return {
 		"display_name": "Witch Doctor",
-		"role": ROLE.RANGED,
+		"role": ROLE.HEALER,
 		"max_health": 60,
 		"health_per_level": 9,
 		"damage": 5,
@@ -21,7 +21,7 @@ func fields() -> Dictionary:
 		"microskill_levels": [4],
 		"artifact_name": "Witch Doctor's Mask",
 		"artifact_picture": &"witch_doctors_mask",
-		"artifact_chance": 0.02,
+		"artifact_chance": 0.05,
 		"recruit_gold": 1200,
 		"recruit_resource": &"embers",
 		"recruit_resource_count": 25,

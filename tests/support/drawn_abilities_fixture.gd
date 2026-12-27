@@ -81,7 +81,7 @@ func _fight(augments: Array[StringName] = [], hurt: bool = false) -> void:
 	_sim = Simulation.new(_fight_seed)
 	var hero: Hero = hero_of(_sim.party, _class)
 	if hero == null:
-		hero = stand_in(_sim.party, _class, MAGE_PLACE)
+		hero = stand_in(_sim.party, _class)
 		_sim.party.artifacts.assign([_class])
 	_user = hero.id
 	hero.set_talents(_nodes(augments))

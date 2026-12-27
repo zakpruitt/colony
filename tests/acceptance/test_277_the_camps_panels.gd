@@ -17,7 +17,7 @@ func _panels_at(room: Vector2i) -> Main:
 	sim.requests.restore(0, &"cull_the_nests", sim.expedition.place, 3, 0)
 	sim.requests.restore(1, &"thin_the_hordes", sim.expedition.place, 300, 0)
 	sim.pets.restore(Content.pet_ids(), &"")
-	_bench_classes(sim, [&"tinker", &"bard"])
+	_bench_classes(sim, [&"tinker", &"mage"])
 	sim.gathering.restore(
 		hero_of(sim.party, &"tinker").id, &"claypits", &"short_trip", 1000, 60, false
 	)

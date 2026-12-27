@@ -16,7 +16,7 @@ const RICH: int = 1_000_000
 ## Where the mouse is when it is over nothing of the HUD's.
 const AWAY: Vector2 = Vector2(420, 200)
 const NOWHERE: Vector2 = Vector2(-1000, -1000)
-const CLASSES: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
+const CLASSES: Array[StringName] = Party.STARTING_CLASSES
 ## The UI layer's room (spec 058): two hero windows side by side, clear of the frames' line.
 const ROOM: Vector2i = Vector2i(1280, 720)
 const GUARDIAN_DEPTH: int = 5
@@ -157,7 +157,7 @@ func test_r1_the_tree_is_drawn() -> void:
 
 
 func test_r2_a_node_shows_its_state() -> void:
-	for class_id: StringName in [&"knight", &"mage"]:
+	for class_id: StringName in [&"knight", &"bard"]:
 		var hero: Hero = hero_of(_sim.party, class_id)
 		var later: Array[StringName] = hero.def().abilities.slice(1)
 		_open_talents(hero)

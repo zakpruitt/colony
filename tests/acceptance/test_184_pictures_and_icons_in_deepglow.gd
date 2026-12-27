@@ -28,7 +28,7 @@ const SHEETS: Dictionary[String, Array] = {
 	],
 	"pictures_paragon": ["power", "toughness", "quickness"],
 	"pictures_skills": ["lockpicker", "mender", "runereader", "strongarm", "trapspotter"],
-	"pictures_artifacts": ["artifact", "bards_lute", "tinkers_wrench", "witch_doctors_mask"],
+	"pictures_artifacts": ["artifact", "mages_star_chart", "tinkers_wrench", "witch_doctors_mask"],
 	"hud_icons": ["skull", "coin"],
 	"status_icons":
 	[

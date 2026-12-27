@@ -154,7 +154,7 @@ func test_r2_deepglow_status_colours() -> void:
 ## Fighter [param id] burning, its look handed to its shader; that shader. The world is not
 ## synced, so a monster a test put in it stays.
 func _burning(id: int) -> ShaderMaterial:
-	var burn := _event(SimEvent.Kind.STATUS_BEGAN, MAGE, id, 30)
+	var burn := _event(SimEvent.Kind.STATUS_BEGAN, BARD, id, 30)
 	burn.status = AbilityEffect.Status.BURNING
 	_world.sim_event.emit(burn)
 	_fx.advance(STEP)

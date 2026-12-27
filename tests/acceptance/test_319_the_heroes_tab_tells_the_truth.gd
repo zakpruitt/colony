@@ -6,7 +6,7 @@ extends CampFixture
 
 const CLAYPITS: StringName = &"claypits"
 const SHORT: StringName = &"short_trip"
-const CLASSES: Array[StringName] = [&"tinker", &"bard"]
+const CLASSES: Array[StringName] = [&"tinker", &"mage"]
 const HAUL: int = 18
 
 
@@ -107,7 +107,7 @@ func test_r1_two_cards_can_swell_at_once() -> void:
 
 
 func test_r2_the_scene_and_the_card_say_the_same_haul() -> void:
-	var main: Main = await _heroes_open([&"bard"])
+	var main: Main = await _heroes_open([&"mage"])
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
 	var id: int = sim.party.bench[0].id
@@ -189,7 +189,7 @@ func test_r3_a_swap_is_offered_only_where_it_can_happen() -> void:
 
 ## All four going down wait to swap: a fifth hero at camp has no one to replace.
 func _check_all_going_down_wait() -> void:
-	var five: Array[StringName] = [&"tinker", &"bard", &"witch_doctor", &"mage", &"knight"]
+	var five: Array[StringName] = [&"tinker", &"mage", &"witch_doctor", &"bard", &"knight"]
 	var main: Main = await _heroes_open(five)
 	var sim: Simulation = main.simulation
 	var tab: RosterTab = main.hud.shop.heroes

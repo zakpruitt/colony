@@ -314,9 +314,9 @@ func test_r5_a_tip_is_worded_once() -> void:
 	var first: UiTip.Card = main.ui.tip.card_for(slot)
 	main.hud.advance(STEP)
 	assert_same(main.ui.tip.card_for(slot), first, "the same card while nobody changes skill")
-	main.simulation.set_skill(_hero(main, &"mage").id, &"trapspotter")
+	main.simulation.set_skill(_hero(main, &"bard").id, &"trapspotter")
 	main.hud.advance(STEP)
-	assert_eq(main.ui.tip.card_for(slot).stand, "Held by the Mage", "worded again on a change")
+	assert_eq(main.ui.tip.card_for(slot).stand, "Held by the Bard", "worded again on a change")
 
 
 func test_r4_r5_the_bench_does_not_count() -> void:

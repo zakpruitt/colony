@@ -291,8 +291,8 @@ func test_r4_bad_data_is_refused() -> void:
 		listed[field] = [1]
 		cases.append([field, listed])
 	var cases_by_value: Array = [
-		["version", "version", 14],
-		["class", "heroes", [{"class": "bard", "level": 1, "xp": 0}]],
+		["version", "version", Simulation.SAVE_VERSION + 1],
+		["class", "heroes", [{"class": "mage", "level": 1, "xp": 0}]],
 		["level", "heroes", [{"class": "knight", "level": 0, "xp": 0}]],
 		["xp", "heroes", [{"class": "knight", "level": 1, "xp": -5}]],
 		["level", "heroes", [{"class": "knight", "level": 1.5, "xp": 0}]],

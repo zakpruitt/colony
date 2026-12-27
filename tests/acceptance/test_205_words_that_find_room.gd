@@ -8,9 +8,9 @@ extends PlayFixture
 const SEED: int = 1
 const KNIGHT: int = 1
 const ROGUE: int = 2
-const MAGE: int = 3
+const BARD: int = 3
 const CLERIC: int = 4
-const HEROES: Array[int] = [KNIGHT, ROGUE, MAGE, CLERIC]
+const HEROES: Array[int] = [KNIGHT, ROGUE, BARD, CLERIC]
 
 
 func before_each() -> void:
@@ -103,7 +103,7 @@ func test_r1_blows_that_land_together_join() -> void:
 	_tell_now(SimEvent.Kind.HIT, ROGUE, monster, 12, true)
 	_tell_now(SimEvent.Kind.HIT, KNIGHT, monster, 5)
 	assert_eq(_numbers(&"damage").size(), 2, "a crit and a hit: two numbers")
-	_tell_now(SimEvent.Kind.HIT, MAGE, monster, 30, true)
+	_tell_now(SimEvent.Kind.HIT, BARD, monster, 30, true)
 	var crits: Array[FxText] = _numbers(&"damage").filter(
 		func(text: FxText) -> bool: return text.text.ends_with("!")
 	)
@@ -269,8 +269,8 @@ func test_r5_words_over_heroes_stack() -> void:
 
 	# A lesson with LEVEL UP, either first.
 	assert_not_null(_world.quest_props, "the world shows quests")
-	_tell_now(SimEvent.Kind.LEVEL_UP, -1, MAGE, 6)
-	_tell_now(SimEvent.Kind.MICROSKILL_LEARNED, MAGE, 0, 6)
+	_tell_now(SimEvent.Kind.LEVEL_UP, -1, BARD, 6)
+	_tell_now(SimEvent.Kind.MICROSKILL_LEARNED, BARD, 0, 6)
 	_sim.step()
 	_tell_now(SimEvent.Kind.MICROSKILL_LEARNED, KNIGHT, 1, 6)
 	_tell_now(SimEvent.Kind.LEVEL_UP, -1, KNIGHT, 6)

@@ -1018,8 +1018,8 @@ loads on either with the same progress.
   hero whose saved paragon points number more than its level earns (one saved past the cap) gets them all
   back unspent (`TalentSave.read`). None of these refuses a save, and a save written after loads
   unchanged.
-- **One version.** `SAVE_VERSION` is 13. A save of any other version, or of none, is refused with a
-  problem that names its version (`version: version 12, not 13`), and `Main` goes on from the
+- **One version.** `SAVE_VERSION` is 14. A save of any other version, or of none, is refused with a
+  problem that names its version (`version: version 13, not 14`), and `Main` goes on from the
   backup if that is accepted, else starts new. Each refused or damaged file is renamed beside the save
   (`colony.save.refused`, then `.refused.2`), where nothing writes over it. Nothing brings an older save forward (spec 140, as Zak decided on 2026-11-30): a new format
   raises the version and leaves the saves before it to be refused. Unknown extra top-level keys are
@@ -1115,7 +1115,7 @@ loads on either with the same progress.
   `harness` step's `NO_WARDROBE_FOLDERS`), so a dressed game plays as an undressed one. It adds a
   hash part only once something is owned. `WardrobeSave` (`sim/wardrobe_save.gd`) keeps
   `wardrobe`: `{"owned": [ids in content order], "worn": {class id: {slot: id}}}`; a save without
-  the key loads with nothing owned or worn, so the version stays 13. Refused by name: an unknown id
+  the key loads with nothing owned or worn. Refused by name: an unknown id
   or one listed twice (`wardrobe.owned[2]`), an unknown class, and a worn cosmetic that is unknown,
   not owned, does not fit its class or sits in the wrong slot (`wardrobe.worn.knight.hat`).
 - **Pets (spec 239).** Pets are content (`PetDef`, `data/pets/`, `Content.pet_ids()` by `order`
@@ -1138,8 +1138,8 @@ loads on either with the same progress.
   it, and its damage is the heroes' mean as the fight began. The pets add a hash part only once one
   is found (and the battle's pet one while it fights), and nothing else: a game with a pet found and
   none fielded plays as one with none. `PetSave` (`sim/pet_save.gd`) keeps `pets`:
-  `{"found": [ids in content order], "fielded": id or ""}`; a save without the key loads with none,
-  so the version stays 13. Refused by name: an unknown id or one listed twice (`pets.found[1]`) and
+  `{"found": [ids in content order], "fielded": id or ""}`; a save without the key loads with none.
+  Refused by name: an unknown id or one listed twice (`pets.found[1]`) and
   a fielded pet not found (`pets.fielded`).
 - **Gathering trips (spec 253).** Trips are content (`TripDef`, `data/trips/`, `Content.trip_ids()`
   by `order`): a length in game minutes (`ticks()`) and the `haul` a level 50 hero brings back.
@@ -1157,7 +1157,7 @@ loads on either with the same progress.
   weakly to ask `swap_waits`. It adds a hash part only while a trip exists. `TripSave`
   (`sim/trip_save.gd`) keeps `trips`, written only while one exists, one entry a hero in bench order:
   `{"hero", "area", "trip", "ticks_left", "haul", "back"}`, where `hero` is the id the hero takes on
-  loading (ids are not saved, above). A save without it loads with none, so the version stays 13.
+  loading (ids are not saved, above). A save without it loads with none.
   Refused by name: an unknown hero, one going down or one twice (`trips[1].hero`), an unknown area or
   trip, a negative `ticks_left` or `haul`, and a `back` that is not true or false.
 - **Trips that tell a story (spec 264).** A class's `knack` (`HeroClassDef`, an area id) adds a
@@ -1196,7 +1196,7 @@ loads on either with the same progress.
   the level then: a batch keeps the length it started with. It adds a hash part only once a workshop is
   built. `WorksSave` (`sim/works_save.gd`) keeps `works`, written only then:
   `{"workshops": {id: {"level", "held", "ticks_left", "fired"}}, "materials": {id: count}}`. A save
-  without it loads with nothing built, so the version stays 13. Refused by name: an unknown workshop
+  without it loads with nothing built. Refused by name: an unknown workshop
   or material, a level below 1 or past the last, and any negative
   number (`works.workshops.kiln.held`).
 - **The Beacon (spec 257).** A great work is content (`GreatWorkDef`, `data/great_works/`, listed by
@@ -1912,20 +1912,20 @@ A test that tells of a later landing builds its event with `ColonyTest._effect_l
 
 **The Witch Doctor moves over (spec 137).** `data/heroes/witch_doctor.tres` lists `hex_swarm`,
 `pinprick`, `soul_siphon` and `big_juju`; its talent tree, its fifteen abilities and its five totems
-are gone. Its role is `RANGED`: its swing heals no one, and its
+are gone. It is a `HEALER` whose swing heals no one (`strikes_mend` is the Cleric's alone): its
 healing power only sizes the bleeding and mending its abilities give. Soul Siphon draws three hits from
 its target and heals every ally three times as it does. `WitchDoctorDrawer` draws all four. The
 showcase's `witch_doctor_actions` is a
-moment of four abilities, the Witch Doctor standing in for the Mage as any `RANGED` class does. What
-every class's data is held to is said once, by `test_380_every_class` over each class's `ClassTable`
-(`tests/support/classes/`).
+moment of four abilities, the Witch Doctor standing in for the Cleric: a class a new game does not start
+with takes the place of the hero of its role. What every class's data is held to is said once, by
+`test_380_every_class` over each class's `ClassTable` (`tests/support/classes/`).
 
 **The starters move over (spec 139).** `knight.tres` lists `cinder_cleave`, `skyfall`, `ember_guard`
 and `whirl_of_coals`; `rogue.tres` `crossed_fangs`, `fan_of_knives`, `shadowstep` and `red_thread`
 (the last two ids of the old Rogue kept for new abilities); `mage.tres` `star_lance`, `comet_fall`,
 `orbit_darts` and `eventide_rift`; `cleric.tres` `judgment`, `mend`, `consecrate` and `sunburst`. Their
 abilities are the only ones in `data/abilities/`, which holds the 28 of the seven classes; no
-class has paths, and a new game's four each fight with their first ability from level 1. The Cleric is still the one `HEALER`: below 80% its swing heals and it
+class has paths, and a new game's four each fight with their first ability from level 1. The Cleric is the one class with `strikes_mend`: while an ally is below 80% its swing heals and it
 holds back what is aimed at an enemy; Judgment, Consecrate and Sunburst measure their damage from its
 healing power (`damage_from_healing`). On screen each class's drawer draws its four (below).
 Their pictures are the four parts of each starter's
@@ -1948,8 +1948,9 @@ ability's other effects reached and any the simulation has moved off by half the
 ## The roster
 
 The colony may hold more heroes than the four who go down (spec 112). `Party.heroes` is still exactly the
-four going down, in formation order (by `HeroClassDef.Role`, then id), and every system that reads it is
-unchanged; `Party.bench` holds the rest in id order, `Party.roster()` is both, and `Party.hero(id)` finds
+four going down, in formation order (by `HeroClassDef.Role`: `TANK`, `DAMAGE`, `SUPPORT`, `HEALER`; then id),
+and every system that reads it is unchanged; a new game's four (`Party.STARTING_CLASSES`) are one of each
+role. `Party.bench` holds the rest in id order, `Party.roster()` is both, and `Party.hero(id)` finds
 either. A benched hero does no quest and opens no gate, and earns XP only through the Drill Yard
 (spec 226, a share of the four's), but takes talent and paragon commands as one going down does. The colony holds one hero of each class, since every sentence
 names a hero by its class.
@@ -2642,8 +2643,8 @@ it alone may leave `move` empty: that hint is for a hero's body.
 - **Nothing on the tick builds a list** (spec 078). `Battle.fighters()` is the one list of both
   sides, made as the battle is; the passives and statuses walk it. A target is chosen in one pass
   (`Battle.aim`, a `BattleAim`: `nearest_enemy`, `best_enemy`, the first in its side's order on a tie;
-  it holds the battle's two sides and builds nothing a call), a healer's hurt
-  ally is asked for once a tick, and `BattleAbilities.ready_target` says whom one action would
+  it holds the battle's two sides and builds nothing a call), the hurt ally of one whose
+  strikes mend is asked for once a tick, and `BattleAbilities.ready_target` says whom one action would
   aim at. How deep passives are setting off passives travels with the call (`chain`, through
   `Battle.deal`, `BattleAbilities.fire` and `use`), so nothing holds it between calls.
 - **All damage** goes through `Battle.deal`: a shield absorbs first (a `MISSED` event, flagged), then the

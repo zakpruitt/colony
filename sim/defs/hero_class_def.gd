@@ -3,7 +3,8 @@ extends ContentDef
 ## A hero class: the numbers a level-1 hero of this class fights with, and how
 ## they grow per level. One .tres file per class under res://data/heroes.
 
-enum Role { TANK, MELEE, RANGED, HEALER }
+## What a class is in a party of four; the line stands in this order, the tank in front.
+enum Role { TANK, DAMAGE, SUPPORT, HEALER }
 
 ## How many abilities a class that lists them lists.
 const ABILITIES: int = 4
@@ -25,6 +26,8 @@ const NOT_NEGATIVE: Array[StringName] = [
 @export var move_speed: float  # tiles per second
 @export var crit_chance: float  # 0 to 1
 @export var heal_power: int  # 0 for classes that do not heal
+## Its ordinary strike goes to the most hurt ally below the healing threshold, before any enemy.
+@export var strikes_mend: bool = false
 @export var health_per_level: int
 @export var damage_per_level: int
 ## The class's natural microskill, and the hero level its heroes learn their skill at: exactly one
@@ -81,8 +84,8 @@ func validate() -> PackedStringArray:
 		id, display_name, max_health, damage, attack_interval, attack_range, move_speed, crit_chance
 	)
 	problems.append_array(DefChecks.negative_problems(self, NOT_NEGATIVE))
-	if role == Role.HEALER and heal_power < 1:
-		problems.append("heal_power %d is below 1 for a HEALER" % heal_power)
+	if strikes_mend and heal_power < 1:
+		problems.append("heal_power %d is below 1 for a class whose strikes mend" % heal_power)
 	if microskills.size() != 1:
 		problems.append("microskills has %d entries, not 1" % microskills.size())
 	if microskill_levels.size() != 1:

@@ -2,7 +2,7 @@ extends CampFixture
 ## Acceptance tests for specs/346-the-heroes-tab-promises-what-is-there/spec.md, one per
 ## requirement. R5 is the older suites', 212, 254, 267, 319 and 338 among them.
 
-const BENCH: Array[StringName] = [&"tinker", &"bard", &"witch_doctor"]
+const BENCH: Array[StringName] = [&"tinker", &"mage", &"witch_doctor"]
 const TINKER: StringName = &"tinker"
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
 ## Words the price no longer takes on a waiting class's card.
@@ -165,7 +165,7 @@ func test_r2_the_instruction_stands_where_the_choice_is() -> void:
 
 
 func test_r2_a_scrolled_tab_brings_the_instruction_into_view() -> void:
-	var main: Main = await _heroes_on(ROOM_SMALL, [TINKER, &"bard"], [&"witch_doctor"])
+	var main: Main = await _heroes_on(ROOM_SMALL, [TINKER, &"mage"], [&"witch_doctor"])
 	var shop: ShopWindow = main.hud.shop
 	var tab: RosterTab = shop.heroes
 	var scroll: ScrollContainer = shop.heroes_scroll

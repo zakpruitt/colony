@@ -130,7 +130,7 @@ func test_r1_a_goal_for_what_the_party_goes_without() -> void:
 	_make_hud(_learned(), true, Vector2i.ZERO, true)
 	var goals: Goals = _hud.goals
 	# Two on one skill, or none could change (spec 322 R2).
-	_sim.set_skill(hero_of(_sim.party, &"mage").id, hero_of(_sim.party, &"knight").skill)
+	_sim.set_skill(hero_of(_sim.party, &"bard").id, hero_of(_sim.party, &"knight").skill)
 	_hud.advance(STEP)
 	assert_eq(_starting("Nobody"), -1, "nothing passed, no such goal")
 
@@ -168,7 +168,7 @@ func test_r1_a_goal_for_what_the_party_goes_without() -> void:
 
 	# The Rogue's own skill is now the one nobody holds: a single grand one is enough, and the
 	# click opens the Rogue, whose natural skill it is and who shares the one it has (spec 322 R2).
-	_sim.set_skill(hero_of(_sim.party, &"mage").id, &"trapspotter")
+	_sim.set_skill(hero_of(_sim.party, &"bard").id, &"trapspotter")
 	assert_ne(first, rogue, "setup: the Rogue is not the first")
 	_tell_and_step(_passed(&"lockpicker", GRAND))
 	line = _line(NEEDS % ["Lockpicker", 1, ""])
@@ -208,14 +208,14 @@ func test_r2_a_goal_for_the_next_rank() -> void:
 	var rogue: Hero = hero_of(_sim.party, &"rogue")
 	_practise(&"lockpicker", 7)
 	# While a hero going down is below its learning level, what it learns next stands there.
-	var late: Hero = hero_of(_sim.party, &"mage")
+	var late: Hero = hero_of(_sim.party, &"bard")
 	for hero: Hero in _sim.party.heroes:
 		if hero != late:
 			raise(hero, 6)
 			_spend_talents(hero)
 	_hud.advance(STEP)
 	_hud.advance(Goals.CELEBRATE_SECONDS + 0.1)
-	var place: int = _starting("Mage learns Runereader")
+	var place: int = _starting("Bard learns Runereader")
 	assert_ne(place, -1, "the learning goal: %s" % [goals.lines()])
 	assert_eq(_starting("Lockpicker"), -1, "and no rank yet")
 	raise(late, 6)
@@ -341,17 +341,17 @@ func test_r4_the_tally_counts_them() -> void:
 	tally.spans.choose(Tally.Span.SESSION)
 	_hud.advance(STEP)
 	var rogue: int = hero_of(_sim.party, &"rogue").id
-	var mage: int = hero_of(_sim.party, &"mage").id
+	var bard: int = hero_of(_sim.party, &"bard").id
 	_tell_and_step(_done(&"locked_chest", PLAIN, 40, rogue))
 	_tell_and_step(_done(&"locked_chest", PLAIN, 40, rogue))
 	assert_has(tally.text.rows(), "Rogue: 2 quests", "all plain")
 	_tell_and_step(_done(&"locked_chest", FINE, 120, rogue))
 	_tell_and_step(_done(&"locked_chest", GRAND, 400, rogue))
-	_tell_and_step(_done(&"rune_stone", GRAND, 400, mage))
+	_tell_and_step(_done(&"rune_stone", GRAND, 400, bard))
 	var rows: Array[String] = tally.text.rows()
 	var wanted: Array[String] = [
 		"Rogue: 4 quests (2 plain, 1 fine, 1 grand)",
-		"Mage: 1 quest (1 grand)",
+		"Bard: 1 quest (1 grand)",
 	]
 	var after_heroes: int = _sim.party.heroes.size() + 1
 	assert_eq(rows.slice(after_heroes), wanted, "the quests, and nothing else")
@@ -360,8 +360,8 @@ func test_r4_the_tally_counts_them() -> void:
 	_tell_and_step(SimEvent.new(SimEvent.Kind.HIT, 0, rogue, Expedition.FIRST_MONSTER_ID, 25))
 	assert_eq(tally.tally.value(rogue, Tally.Measure.DAMAGE, Tally.Span.SESSION), 25, "it counted")
 	assert_eq(tally._quest_labels[0].text, "kept", "not reworded for a blow")
-	_tell_and_step(_done(&"rune_stone", PLAIN, 40, mage))
-	assert_has(tally.text.rows(), "Mage: 2 quests (1 plain, 1 grand)", "it follows a quest")
+	_tell_and_step(_done(&"rune_stone", PLAIN, 40, bard))
+	assert_has(tally.text.rows(), "Bard: 2 quests (1 plain, 1 grand)", "it follows a quest")
 	assert_eq(tally._quest_labels[0].text, wanted[0], "and words them again")
 	tally.spans.choose(Tally.Span.LAST_FIGHT)
 	_hud.advance(STEP)

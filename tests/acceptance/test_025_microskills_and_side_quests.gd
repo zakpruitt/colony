@@ -9,13 +9,13 @@ const MICROSKILLS: Array = [
 	[&"lockpicker", &"rogue", 2, "Opens locks"],
 	[&"strongarm", &"knight", 3, "Forces what is stuck"],
 	[&"mender", &"cleric", 3, "Patches up strangers"],
-	[&"runereader", &"mage", 4, "Reads old runes"],
+	[&"runereader", &"bard", 4, "Reads old runes"],
 	[&"trapspotter", &"tinker", 3, "Sees a trap before it sees you"],
 ]
 ## The other classes that are recruited, not started with, and the microskill each learns at a
 ## level (spec 117): [microskill, class, level].
 const RECRUITED_LEARNERS: Array = [
-	[&"runereader", &"bard", 4],
+	[&"runereader", &"mage", 4],
 	[&"mender", &"witch_doctor", 4],
 ]
 ## [quest, microskill, reward, kills worth, share of max health lost when it springs].
@@ -28,7 +28,7 @@ const QUESTS: Array = [
 ]
 ## Hero ids of the starting party, by class, and of the tinker who stands in for its rogue.
 const HERO_OF_CLASS: Dictionary[StringName, int] = {
-	&"knight": 1, &"rogue": 2, &"mage": 3, &"cleric": 4, &"tinker": 2
+	&"knight": 1, &"rogue": 2, &"bard": 3, &"cleric": 4, &"tinker": 2
 }
 ## A reward "worth N kills" is within this share of N times a kill's mean value at that depth.
 const KILL_SLACK: float = 0.25

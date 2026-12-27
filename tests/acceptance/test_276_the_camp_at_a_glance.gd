@@ -5,7 +5,7 @@ const KILN: StringName = &"kiln"
 const APOTHECARY: StringName = &"apothecary"
 const BEACON: StringName = &"beacon"
 const TINKER: StringName = &"tinker"
-const BARD: StringName = &"bard"
+const MAGE: StringName = &"mage"
 const CLAYPITS: StringName = &"claypits"
 const TRIP: StringName = &"short_trip"
 const HAUL: int = 60
@@ -21,7 +21,7 @@ func _stocked_works(room: Vector2i = ROOM_SMALL) -> Main:
 	for id: StringName in Content.resource_ids():
 		sim.party.set_resource(id, 0)
 	sim.party.gold = 0
-	_bench_classes(sim, [TINKER, BARD])
+	_bench_classes(sim, [TINKER, MAGE])
 	sim.works.restore_workshop(KILN, 2, 0, 0, 0)
 	sim.works.restore_workshop(APOTHECARY, 2, 0, 0, 0)
 	return main
@@ -97,7 +97,7 @@ func test_r3_one_button_collects_and_sends_again() -> void:
 	var button: UiButton = main.hud.shop.tabs.round_button.button
 	assert_false(button.is_visible_in_tree(), "nothing to collect, no one to send again")
 	sim.gathering.restore(hero_of(sim.party, TINKER).id, CLAYPITS, TRIP, 0, HAUL, true)
-	sim.gathering.restore(hero_of(sim.party, BARD).id, CLAYPITS, TRIP, 0, HAUL, true)
+	sim.gathering.restore(hero_of(sim.party, MAGE).id, CLAYPITS, TRIP, 0, HAUL, true)
 	var id: StringName = Content.request_ids()[0]
 	sim.requests.restore(0, id, CLAYPITS, Content.request(id).count, 0)
 	_frame(main, 0)
@@ -246,7 +246,7 @@ func test_r7_the_camp_has_a_rank() -> void:
 	var rank: int = CampRank.rank_of(CampRank.points(sim), whole)
 	assert_gt(rank, 0)
 	assert_eq(scene.rank_plate.title.text, CampRank.NAMES[rank], "it grows while looked at")
-	_bench_classes(sim, [TINKER, BARD, &"witch_doctor"])
+	_bench_classes(sim, [TINKER, MAGE, &"witch_doctor"])
 	for id: StringName in Content.workshop_ids():
 		var def: WorkshopDef = Content.workshop(id)
 		sim.works.restore_workshop(id, def.levels(), 0, 0, def.finish_at[-1])

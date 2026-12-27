@@ -66,8 +66,8 @@ const TAB_TIPS: Array[String] = [
 ## The role of each class, in one word.
 const ROLE_WORDS: Dictionary[HeroClassDef.Role, String] = {
 	HeroClassDef.Role.TANK: "Tank",
-	HeroClassDef.Role.MELEE: "Striker",
-	HeroClassDef.Role.RANGED: "Caster",
+	HeroClassDef.Role.DAMAGE: "Damage",
+	HeroClassDef.Role.SUPPORT: "Support",
 	HeroClassDef.Role.HEALER: "Healer",
 }
 ## What a benched hero is doing.

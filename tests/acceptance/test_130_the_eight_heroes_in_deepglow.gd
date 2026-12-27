@@ -6,7 +6,6 @@ extends MainFixture
 const SPEC_SHEETS: String = "res://specs/130-the-eight-heroes-in-deepglow/sheets"
 const HEROES_DIR: String = "res://assets/sprites/heroes"
 const KNIGHT: int = 1
-const MAGE: int = 3
 ## The parts the rig has not met: they ride the body and never turn on their own. The Tinker's
 ## drone hovers on its own instead (spec 134).
 const EXTRAS: Dictionary[StringName, Array] = {
@@ -398,9 +397,11 @@ func test_r5_bubbles_clear_the_tallest_hat() -> void:
 			highest = mini(highest, SpriteBounds.opaque(other.part(StringName(part))).position.y)
 	assert_eq(hat, highest, "no figure stands higher than the Mage's hat")
 
-	var main: Main = _main(ROOM_LARGE)
+	var sim := Simulation.new(Main.SIMULATION_SEED)
+	var wearer: int = ColonyTest.stand_in(sim.party, &"mage").id
+	var main: Main = _main_of(sim, ROOM_LARGE)
 	_frame(main)
-	var mage: CharacterSprite = main.world.character(MAGE)
+	var mage: CharacterSprite = main.world.character(wearer)
 	assert_eq(SpriteBounds.sheet_of(mage).resource_path, "%s/mage.png" % HEROES_DIR, "the mage")
 	assert_eq(SpriteBounds.box_of(mage).position.y, hat - sheet.pivot.y, "bounds top: the hat")
 	var body: Rect2 = SpriteBounds.body_rect(mage)
@@ -409,9 +410,9 @@ func test_r5_bubbles_clear_the_tallest_hat() -> void:
 	var mark_row: float = body.position.y - StatusMarks.MARK_GAP - StatusMarks.MARK
 	assert_lt(mark_row + StatusMarks.MARK, hat_top + 0.5, "a mark's row clears the hat")
 
-	main.world.say(MAGE, "Mind the hat.")
+	main.world.say(wearer, "Mind the hat.")
 	_frame(main, 0)
-	var bubble: SpeechBubble = main.ui.bubbles.bubble_of(MAGE)
+	var bubble: SpeechBubble = main.ui.bubbles.bubble_of(wearer)
 	assert_not_null(bubble, "the mage says it")
 	if bubble != null:
 		assert_eq(

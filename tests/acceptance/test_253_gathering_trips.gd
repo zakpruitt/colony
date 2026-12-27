@@ -163,7 +163,7 @@ func test_r3_the_haul() -> void:
 	for level: int in HAULS:
 		var sim: Simulation = _benched_game(3, level)
 		var ids: Array[int] = _bench_ids(sim)
-		# Mossy Hollow: none of the bard, the tinker and the witch doctor has a knack for it.
+		# Mossy Hollow: none of the mage, the tinker and the witch doctor has a knack for it.
 		for i: int in 3:
 			var haul: int = HAULS[level][i]
 			var what: String = "level %d, %s" % [level, trips[i]]
@@ -277,7 +277,6 @@ func test_r6_collecting() -> void:
 	_quick_trip()
 	var sim: Simulation = _benched_game(2)
 	var ids: Array[int] = _bench_ids(sim)
-	ids.reverse()  # the tinker first: the bard has a knack for the Claypits
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.upgrades.set_rank(&"foragers", 10)  # gathers more of a drop, never of a haul
 	assert_false(sim.camp.has_gathered(&"clay"), "(no clay yet)")
@@ -316,7 +315,7 @@ func test_r6_collecting() -> void:
 func _check_spent_at_once() -> void:
 	var quick: TripDef = Content.trip(QUICK)
 	var sim: Simulation = _benched_game(2)
-	var id: int = _bench_ids(sim)[1]  # the tinker: the bard has a knack for the Claypits
+	var id: int = _bench_ids(sim)[0]
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.gathering.send(id, CLAYPITS, QUICK)
 	sim.step()
@@ -401,7 +400,7 @@ func test_r8_saved() -> void:
 	# Bench ids 7, 9 and 11 load as 5, 6 and 7: a trip follows its hero.
 	var sim := Simulation.new(SEED)
 	var ids: Array[int] = [7, 9, 11]
-	var classes: Array[StringName] = [&"bard", &"tinker", &"witch_doctor"]
+	var classes: Array[StringName] = [&"mage", &"tinker", &"witch_doctor"]
 	for i: int in ids.size():
 		bench_hero(sim, Content.hero_class(classes[i]), 50, ids[i])
 	sim.step()

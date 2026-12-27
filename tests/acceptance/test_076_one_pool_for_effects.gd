@@ -7,7 +7,7 @@ extends ColonyTest
 
 const SEED: int = 1
 const KNIGHT: int = 1
-const MAGE: int = 3
+const BARD: int = 3
 
 var _main: Main
 ## Level ups sent so far, so each is to a new level.
@@ -200,7 +200,7 @@ func _resource(tick: int, monster: int) -> Array[SimEvent]:
 
 
 func _bolt(tick: int, monster: int) -> Array[SimEvent]:
-	return [SimEvent.new(SimEvent.Kind.PROJECTILE_LAUNCHED, tick, MAGE, monster, 20)]
+	return [SimEvent.new(SimEvent.Kind.PROJECTILE_LAUNCHED, tick, BARD, monster, 20)]
 
 
 func _learned(tick: int, _monster_id: int) -> Array[SimEvent]:

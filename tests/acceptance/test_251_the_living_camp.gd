@@ -6,7 +6,7 @@ extends MainFixture
 ## time (helpers in MainFixture). That it changes nothing counted (R1) is
 ## test_380_a_game_watched's.
 
-const THREE: Array[StringName] = [&"bard", &"tinker", &"witch_doctor"]
+const THREE: Array[StringName] = [&"mage", &"tinker", &"witch_doctor"]
 const RICH: int = 10_000_000
 const FIRE_SHEET: StringName = &"res://assets/sprites/ambience/campfire.png"
 const TENT_SHEET: StringName = &"res://assets/sprites/props/camp.png"
@@ -335,13 +335,13 @@ func test_r3_a_camp_under_an_open_sky() -> void:
 func test_r4_the_bench_at_the_fire() -> void:
 	var main: Main = _main(ROOM_SMALL)
 	var sim: Simulation = main.simulation
-	bring_to_camp(main.simulation, [&"tinker", &"bard", &"witch_doctor"])
+	bring_to_camp(main.simulation, [&"tinker", &"mage", &"witch_doctor"])
 	var colourway: StringName = _fitting(CosmeticDef.Kind.COLOURWAY, &"tinker")
-	var hat: StringName = _fitting(CosmeticDef.Kind.HAT, &"bard")
+	var hat: StringName = _fitting(CosmeticDef.Kind.HAT, &"mage")
 	assert_ne(colourway, &"", "setup: a colourway for the tinker")
-	assert_ne(hat, &"", "setup: a hat for the bard")
+	assert_ne(hat, &"", "setup: a hat for the mage")
 	wear_colourway(sim, &"tinker", colourway)
-	wear_colourway(sim, &"bard", hat)
+	wear_colourway(sim, &"mage", hat)
 	_frame(main, 2)
 	main.ui.windows.open_window(ShopWindow.ID)
 	_frame(main, 0)
@@ -349,7 +349,7 @@ func test_r4_the_bench_at_the_fire() -> void:
 	var scene: CampScene = main.hud.shop.campsite
 	var looks: HeroLooks = main.world.looks
 	assert_eq(looks.colourway_of(&"tinker"), colourway, "setup: the tinker wears it")
-	assert_eq(looks.hat_of(&"bard"), hat, "setup: the bard wears it")
+	assert_eq(looks.hat_of(&"mage"), hat, "setup: the mage wears it")
 	assert_eq(scene.figures.size(), 3, "three at the fire")
 	for i: int in 3:
 		var hero: Hero = sim.party.bench[i]
@@ -373,7 +373,7 @@ func test_r4_the_bench_at_the_fire() -> void:
 		)
 		assert_gt(scene.names[i].position.y, figure.position.y, "%s: under it" % what)
 	assert_eq(scene.figures[0].look.colourway, colourway, "the tinker in its colourway")
-	assert_eq(scene.figures[1].look.hat, hat, "the bard in its hat")
+	assert_eq(scene.figures[1].look.hat, hat, "the mage in its hat")
 	# A look bought shows at once.
 	var doctor_hat: StringName = _fitting(CosmeticDef.Kind.HAT, &"witch_doctor")
 	wear_colourway(sim, &"witch_doctor", doctor_hat)
@@ -413,7 +413,7 @@ func test_r4_the_bench_at_the_fire() -> void:
 
 
 func test_r6_a_figure_answers() -> void:
-	var main: Main = await _camp_open(ROOM_SMALL, [&"tinker", &"bard"])
+	var main: Main = await _camp_open(ROOM_SMALL, [&"tinker", &"mage"])
 	var shop: ShopWindow = main.hud.shop
 	var scene: CampScene = shop.campsite
 	var tinker: Hero = main.simulation.party.bench[0]
@@ -453,7 +453,7 @@ func test_r6_a_figure_answers() -> void:
 
 
 func test_r7_a_still_camp() -> void:
-	var main: Main = await _camp_open(ROOM_SMALL, [&"tinker", &"bard"])
+	var main: Main = await _camp_open(ROOM_SMALL, [&"tinker", &"mage"])
 	var shop: ShopWindow = main.hud.shop
 	var scene: CampScene = shop.campsite
 	assert_eq(scene.figures.size(), 2, "setup: two at the fire")

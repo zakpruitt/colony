@@ -5,7 +5,7 @@ extends ClassTable
 func fields() -> Dictionary:
 	return {
 		"display_name": "Mage",
-		"role": ROLE.RANGED,
+		"role": ROLE.DAMAGE,
 		"max_health": 45,
 		"damage": 18,
 		"armor": 0,
@@ -18,6 +18,12 @@ func fields() -> Dictionary:
 		"damage_per_level": 3,
 		"microskills": [&"runereader"],
 		"microskill_levels": [4],
+		"artifact_name": "Mage's Star Chart",
+		"artifact_picture": &"mages_star_chart",
+		"artifact_chance": 0.05,
+		"recruit_gold": 300,
+		"recruit_resource": &"glowcaps",
+		"recruit_resource_count": 40,
 		"knack": &"ember_deep",
 	}
 

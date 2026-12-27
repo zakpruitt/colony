@@ -238,7 +238,7 @@ func _line_up(heroes_from_left: bool) -> void:
 	var far: float = _right if heroes_from_left else _left
 	var middle: float = (_left + _right) / 2.0
 
-	# Front of the formation first: TANK, MELEE, RANGED, HEALER, keeping the
+	# Front of the formation first: TANK, DAMAGE, SUPPORT, HEALER, keeping the
 	# given order within a role. sort_custom is not stable, so the index breaks ties.
 	var order: Array[int] = []
 	for i: int in heroes.size():
@@ -296,9 +296,9 @@ func _act(c: Combatant) -> void:
 		c.state = Combatant.State.IDLE
 		c.pending_action = null
 
-	# Asked once a tick: a healer with an ally to heal uses no action aimed at an enemy, and
-	# strikes at that ally.
-	var hurt: Combatant = aim.hurt_ally(c) if c.role == HeroClassDef.Role.HEALER else null
+	# Asked once a tick: one whose strikes mend, with an ally to heal, uses no action aimed at an
+	# enemy, and strikes at that ally.
+	var hurt: Combatant = aim.hurt_ally(c) if c.strikes_mend else null
 	if not c.abilities.is_empty() and _try_action(c, hurt != null):
 		return
 	var target: Combatant = hurt if hurt != null else aim.nearest_enemy(c)
@@ -456,7 +456,7 @@ func _spacing(side: Array[Combatant]) -> float:
 
 
 ## True if hero [param ally] stands in front of hero [param c]: both attack the same enemy
-## and the ally's role is further forward (tank, melee, ranged, healer), or the same and earlier.
+## and the ally's role is further forward (tank, damage, support, healer), or the same and earlier.
 func _leads(ally: Combatant, c: Combatant) -> bool:
 	if c.team != Combatant.Team.HEROES or ally.target_id != c.target_id:
 		return false

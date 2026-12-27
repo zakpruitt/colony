@@ -92,7 +92,7 @@ func test_r2_actions() -> void:
 	var hurt: Combatant = _hero(2, {}, HeroClassDef.Role.TANK)
 	hurt.health = 40
 	_give(healer, [_action(&"mend", mend, {"aim": "WEAKEST_ALLY"})])
-	var others: Array = [hurt, _hero(3, {}, HeroClassDef.Role.RANGED)]
+	var others: Array = [hurt, _hero(3, {}, HeroClassDef.Role.SUPPORT)]
 	events = run_battle(_battle([healer] + others, [_dummy(10)]), 1)
 	assert_eq(_targets(_of_kind(events, SimEvent.Kind.ABILITY_STARTED)), _ints([2]), "WEAKEST_ALLY")
 
@@ -224,7 +224,7 @@ func test_r3_passives() -> void:
 	assert_eq(_ticks(_used(events, &"low")), _ints([crossed]), "once, as it fell")
 
 	# An ally dies: aimed at the fallen.
-	var watcher: Combatant = _hero(1, STILL, HeroClassDef.Role.RANGED)
+	var watcher: Combatant = _hero(1, STILL, HeroClassDef.Role.SUPPORT)
 	_give(watcher, [_marker(&"grief", "ALLY_DIES")])
 	var front: Combatant = _hero(2, STILL, HeroClassDef.Role.TANK)
 	front.health = 1
@@ -343,7 +343,7 @@ func test_r4_effects() -> void:
 		if lands in ["SELF", "ALLIES"]:
 			effect = _st("NIMBLE", 2.0, 0.5, lands, radius)
 		var monsters: Array = [_dummy(10), _dummy(11), _dummy(12)]
-		var archer: Combatant = _hero(2, {}, HeroClassDef.Role.RANGED)
+		var archer: Combatant = _hero(2, {}, HeroClassDef.Role.SUPPORT)
 		var land: AbilityDef = _action(&"land", [effect])
 		var events: Array[SimEvent] = _use_once(_hero(1), land, [archer], monsters)
 		var expected: Array = place[2]
@@ -510,11 +510,12 @@ func test_r6_events() -> void:
 
 func _plain_battle(seed_value: int) -> Battle:
 	var healer: Dictionary = {"heal_power": 9, "attack_range": 5.0, "damage": 4}
+	healer["strikes_mend"] = true
 	var archer: Dictionary = {"attack_range": 6.0, "crit_chance": 0.2, "attack_interval": 1.4}
 	var heroes: Array[Combatant] = [_hero(1, healer, HeroClassDef.Role.HEALER)]
 	heroes.append(_hero(2, {"max_health": 160, "armor": 2}, HeroClassDef.Role.TANK))
 	heroes.append(_hero(3, {"crit_chance": 0.3, "damage": 13}))
-	heroes.append(_hero(4, archer, HeroClassDef.Role.RANGED))
+	heroes.append(_hero(4, archer, HeroClassDef.Role.SUPPORT))
 	var brute: Dictionary = {"max_health": 70, "damage": 9, "crit_chance": 0.2}
 	var shell: Dictionary = {"max_health": 60, "damage": 7, "armor": 1}
 	var spitter: Dictionary = {"max_health": 50, "damage": 6, "attack_range": 5.0}
@@ -664,7 +665,7 @@ func test_r9_the_twelve() -> void:
 	# Prayer: once an ally is under 60%, every ally is healed by the healing power.
 	var priest: Combatant = _hero(1, {"heal_power": 10}, HeroClassDef.Role.HEALER)
 	var hurt: Combatant = _hero(2, {}, HeroClassDef.Role.TANK)
-	var scratched: Combatant = _hero(3, {}, HeroClassDef.Role.RANGED)
+	var scratched: Combatant = _hero(3, {}, HeroClassDef.Role.SUPPORT)
 	hurt.health = 50
 	scratched.health = 95
 	events = run_battle(
@@ -685,7 +686,7 @@ func test_r9_the_twelve() -> void:
 	assert_eq(_of_kind(events, SimEvent.Kind.DIED, 2).size(), 2, "once, not twice")
 
 	# Battle Hymn: every ally hasted as the fight starts.
-	var bard: Combatant = _give_twelve(_hero(1, {}, HeroClassDef.Role.RANGED), ["battle_hymn"])
+	var bard: Combatant = _give_twelve(_hero(1, {}, HeroClassDef.Role.SUPPORT), ["battle_hymn"])
 	events = run_battle(_battle([bard, _hero(2, {}, HeroClassDef.Role.TANK)], [_dummy(10)]), 1)
 	var hymn: Array[SimEvent] = _of_kind(events, SimEvent.Kind.STATUS_BEGAN, 1)
 	assert_eq(_targets(hymn), _ints([1, 2]), "Battle Hymn")
@@ -696,16 +697,16 @@ func test_r9_the_twelve() -> void:
 # --- The amendment after the review of pull request 50 --------------------------
 
 
-## An action may wait for an enemy within some tiles, without walking to make it true; a
-## healer with a hurt ally heals before it uses a damaging action.
+## An action may wait for an enemy within some tiles, without walking to make it true; one whose
+## strikes mend heals a hurt ally before it uses a damaging action.
 func test_r2_amended_conditions() -> void:
 	var nova: AbilityDef = _twelve()["frost_nova"]
 	var far_sight: Dictionary = {"attack_range": 20.0}
-	var archer: Combatant = _give(_hero(1, far_sight, HeroClassDef.Role.RANGED), [nova])
+	var archer: Combatant = _give(_hero(1, far_sight, HeroClassDef.Role.SUPPORT), [nova])
 	var events: Array[SimEvent] = run_battle(_battle([archer], [_dummy(10)]), 60)
 	assert_eq(_used(events, &"frost_nova").size(), 0, "nobody near, no Frost Nova")
 	assert_eq(archer.x, 0.0, "and the mage did not walk to make one near")
-	archer = _give(_hero(1, far_sight, HeroClassDef.Role.RANGED), [nova])
+	archer = _give(_hero(1, far_sight, HeroClassDef.Role.SUPPORT), [nova])
 	var biter: Combatant = _dummy(10, {"attack_range": 1.0, "move_speed": 2.0})
 	var battle: Battle = _battle([archer], [biter])
 	var started: Array[SimEvent] = []
@@ -717,7 +718,7 @@ func test_r2_amended_conditions() -> void:
 
 	var smite: AbilityDef = _action(&"smite", [_fx("DAMAGE", "TARGET")])
 	for health: int in [50, 100]:
-		var priest: Dictionary = {"heal_power": 10, "attack_range": 5.0}
+		var priest: Dictionary = {"strikes_mend": true, "heal_power": 10, "attack_range": 5.0}
 		var healer: Combatant = _give(_hero(1, priest, HeroClassDef.Role.HEALER), [smite])
 		var tank: Combatant = _hero(2, STILL, HeroClassDef.Role.TANK)
 		tank.health = health
@@ -789,7 +790,7 @@ func test_r5_amended_statuses() -> void:
 		_passive(&"spite", "IS_HIT", [_fx("DAMAGE", "ENEMIES")]),
 	]
 	var rogue: Combatant = _give(_hero(1, STILL), [vanish])
-	var archer: Combatant = _hero(2, {"attack_range": 20.0}, HeroClassDef.Role.RANGED)
+	var archer: Combatant = _hero(2, {"attack_range": 20.0}, HeroClassDef.Role.SUPPORT)
 	var foe: Combatant = _give(_shooter(10, {"max_health": 1000, "damage": 1}), foe_kit)
 	var events: Array[SimEvent] = run_battle(_battle([rogue, archer], [foe]), 60)
 	var on_rogue: Array[SimEvent] = []

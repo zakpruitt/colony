@@ -76,7 +76,7 @@ func test_r2_a_refused_file_is_kept() -> void:
 	main.free()
 	assert_eq(_aside(), [".refused"] as Array[String], "set aside")
 	assert_eq(FileAccess.get_file_as_string(_path + ".refused"), first, "no save writes over it")
-	var second: String = JSON.stringify(_refused(14))
+	var second: String = JSON.stringify(_refused(Simulation.SAVE_VERSION + 1))
 	var third: String = JSON.stringify(_refused(11))
 	_write_save_file(_path, second)
 	_write_save_file(_path + ".bak", third)

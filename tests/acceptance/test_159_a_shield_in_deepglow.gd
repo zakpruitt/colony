@@ -10,7 +10,7 @@ extends HudFixture
 
 const SEED: int = 1
 const KNIGHT: int = 1
-const MAGE: int = 3
+const BARD: int = 3
 const AREA: StringName = &"mossy_hollow"
 ## Ids for monsters a test puts in the world itself, far enough apart that their wards do not meet.
 const BAT: int = 950
@@ -186,10 +186,10 @@ func test_r2_in_its_own_light() -> void:
 	_set_monster_at(&"slime", SLIME, 5.0)
 	var lights: Dictionary[int, Color] = {
 		KNIGHT: Deepglow.of_class(&"knight").colour,
-		MAGE: Deepglow.of_class(&"mage").colour,
+		BARD: Deepglow.of_class(&"bard").colour,
 		SLIME: Deepglow.of_area(AREA).colour,
 	}
-	var names: Dictionary[int, String] = {KNIGHT: "Knight", MAGE: "Mage", SLIME: "slime"}
+	var names: Dictionary[int, String] = {KNIGHT: "Knight", BARD: "Bard", SLIME: "slime"}
 	for id: int in lights:
 		_shield(id)
 	await _let_draw()

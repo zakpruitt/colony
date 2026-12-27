@@ -3,7 +3,7 @@ extends ColonyTest
 ## before_each sees the data's own numbers.
 
 ## The Slime King's health and damage as the data has them.
-const KING := Vector2i(19_000, 42)
+const KING := Vector2i(16_500, 42)
 
 ## The Slime King's numbers as each before_each saw them, in order.
 var _seen: Array[Vector2i] = []

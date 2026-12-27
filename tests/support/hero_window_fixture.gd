@@ -4,7 +4,7 @@ extends MainFixture
 ## player opens it, and whether what it shows fits and stands clear of the rest.
 
 const RICH: int = 1_000_000
-const CLASSES: Array[StringName] = [&"knight", &"rogue", &"mage", &"cleric"]
+const CLASSES: Array[StringName] = Party.STARTING_CLASSES
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
 const WIKI: String = "res://docs/wiki/heroes.html"
 

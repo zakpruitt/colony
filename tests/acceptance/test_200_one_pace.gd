@@ -182,6 +182,7 @@ func test_r4_a_move_keeps_its_shape() -> void:
 		)
 		var let_go: int = -1
 		var fell: int = -1
+		var held: bool = false
 		for frame: int in range(1, begun.amount * FRAMES_PER_TICK + 2 * FRAMES_PER_TICK):
 			for event: SimEvent in _play_frame():
 				var blow: bool = (
@@ -191,10 +192,11 @@ func test_r4_a_move_keeps_its_shape() -> void:
 				)
 				if blow and fell < 0:
 					fell = frame
+			held = held or _world._frozen > 0.0
 			if let_go < 0 and sprite._released:
 				let_go = frame
-		if fell < 0:
-			continue  # dropped: its target fell first
+		if fell < 0 or held:
+			continue  # dropped, as its target fell first; or every pose held by a crit's hit-stop
 		checked += 1
 		assert_eq(fell, begun.amount * FRAMES_PER_TICK, "the blow falls on its tick")
 		assert_almost_eq(let_go, fell, 1, "and the sprite lets go in that frame")

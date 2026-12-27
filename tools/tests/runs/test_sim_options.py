@@ -88,7 +88,7 @@ class Runs(unittest.TestCase):
     def test_a_plain_run(self) -> None:
         run = self.runs["plain"]
         self.assertEqual((run["seed"], run["minutes"]), (1, 3))
-        self.assertEqual([hero["class"] for hero in run["heroes"]], ["knight", "rogue", "mage", "cleric"])
+        self.assertEqual([hero["class"] for hero in run["heroes"]], ["knight", "rogue", "bard", "cleric"])
         for hero in run["heroes"]:
             self.assertEqual(set(hero), {"class", "level", "xp", "talents", "full_at"})
             self.assertGreaterEqual(hero["level"], 1)

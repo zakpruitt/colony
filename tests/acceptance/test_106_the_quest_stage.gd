@@ -38,7 +38,7 @@ var _at: Vector2i = Vector2i(0, -1)
 
 
 ## A party of level LEVEL a step outside a room holding [param quest] ([method QuestBrink.before]);
-## with [param clerics] the mage is a second cleric, so two mend.
+## with [param clerics] the bard is a second cleric, so two mend.
 func _before(quest: StringName, clerics: bool = false) -> Simulation:
 	var sim: Simulation = QuestBrink.before(quest, LEVEL)
 	if clerics:
@@ -269,7 +269,7 @@ func test_r4_the_props_have_states() -> void:
 	if sim == null:
 		return
 	_show(sim)
-	assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 60), "the mage reads")
+	assert_true(_play_until(SimEvent.Kind.QUEST_STARTED, 60), "the bard reads")
 	var props: QuestProps = _world.quest_props
 	var seen: Dictionary[int, bool] = {}
 	while _working():

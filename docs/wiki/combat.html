@@ -40,10 +40,10 @@ one line: the heroes come in from the side they entered by and the monsters stan
 half of the room. It is played out by the simulation in ticks, ten to a game second (fifteen pass in a real second), the same whether you watch it
 or it happens while the game is closed, so a fight seen and a fight unseen end the same way.</p>
 <ul>
-  <li><strong>The line-up.</strong> The heroes stand front to back by role: the Tank first, then Strikers,
-  Casters and Healers (the order of the four within a role is the order they are in the party). Each fighter
-  keeps at least 0.6 tiles from the next of its side. Nothing forces a party to hold one of each role: four
-  Casters can go down together, they will just stand in a row with nobody in front.</li>
+  <li><strong>The line-up.</strong> The heroes stand front to back by role: Tank, Damage,
+  Support, Healer (two of one role stand in the order they are in the party). Each fighter
+  keeps at least 0.6 tiles from the next of its side. Nothing forces a party to hold one of each role: one
+  with no Tank can go down too, it will just stand in a row with nobody in front.</li>
   <li><strong>Reach.</strong> A fighter with a reach of 1.5 tiles or less is <em>melee</em>: its strike
   lands at once. Anyone with more reach (a Mage at 7, a spider at 5) shoots: its strike flies at 12 tiles
   a second and lands when it arrives. Fighters walk up until their target is in reach, and a melee fighter
@@ -126,7 +126,7 @@ health below a share, and so on) and it has someone to aim at. Of the ready ones
   <li>on a tie, the one used least recently (one never used comes first);</li>
   <li>then the one its class lists first.</li>
 </ol>
-<p>After every action the next swing is always an ordinary strike (or, for a healer, an ordinary heal), so
+<p>After every action the next swing is always an ordinary strike (or, for the Cleric, an ordinary heal), so
 a fighter with many actions still strikes between them. Every hero's action is ready as the fight begins; a
 cooldown counts from when the action lands. An action has its own wind-up (usually 0.3 seconds) and its own
 reach; a stunned fighter loses the action it was winding up.</p>
@@ -146,11 +146,12 @@ hit, makes a kill, is hit, falls below a share of its health, when an ally dies,
 strikes. Many have a chance, and some go off only once a fight. A passive can set off another passive (a
 crit that kills, say), at most four deep.</p>
 <h3>Healing</h3>
-<p>A <strong>healer</strong> (the Cleric) heals instead of striking whenever a hero is
+<p>The <strong>Cleric</strong> heals instead of striking whenever a hero is
 below 80% health: its ordinary swing goes to the most hurt hero and heals them by its healing power, with
 the same 0.85 to 1.15 roll, and while anyone is that hurt it uses no action aimed at an enemy. When no one is
-hurt it strikes like anyone else. Healing never takes a hero past full; only health actually restored is
-counted on the tally.</p>
+hurt it strikes like anyone else. It is the only class whose swing mends: the Witch Doctor, a Healer too, always
+strikes the enemy, and heals by its abilities. Healing never takes a hero past full; only health actually
+restored is counted on the tally.</p>
 <p>Healing power is a class's own number (22 for a Cleric, 16 for a Witch Doctor, 10 for a Bard) and does
 <em>not</em> grow with level: only Sharp Blades and the Power paragon stat raise it. Health totals do grow, so
 actions that work from healing power give back a smaller and smaller share of a hero's health as levels climb.</p>
@@ -205,7 +206,7 @@ its damage make one hit of 0.7 a second.</p>
   number that adds up their true amounts, and pops a size larger for a moment each time it grows; a blow that finds no room for a
   number of its own is added to the newest number over its target the same way, so every blow's damage is on screen.</li>
   <li><strong>Names.</strong> An action's name rises over the hero who used it, in that hero's class colour.
-  A bolt in flight is its caster's colour with a white head, heal or not.</li>
+  A bolt in flight is the colour of whoever shot it with a white head, heal or not.</li>
   <li><strong>Marks.</strong> Pale bone stars circle a stunned monster's head; up to three status icons show on a
   hero's frame. A stunned monster stops what it was doing and comes to rest: in 0.15 seconds it eases out
   of its leap, hop or swoop to the way it stands (or floats) when idle, and stays quite still under its
@@ -237,7 +238,7 @@ its damage make one hit of 0.7 a second.</p>
   resource rises as its icon, drawn in the light of the area it comes from (glowcaps in Mossy Hollow's pale
   green, clay in the Claypits' peach, old bones in Old Crypt's pale lilac, embers glowing on a dark coal), so a
   price tells you where to go.</li>
-  <li><strong>Whose colours.</strong> A hit's sparks and flash are the striker's: a hero's class colours
+  <li><strong>Whose colours.</strong> A hit's sparks and flash are those of whoever struck: a hero's class colours
   (a crit's its hot colour and white), a monster's the light of the area. A heal sparkles in the healer's
   colour and white (the area's light for a heal with no hero behind it). A heavy blow's flash is the
   hero's hot colour, and none shows at all for an ability its class draws itself. A monster bursts in its own colours and the area's light, with a puff in the area's dim and a ring
@@ -406,7 +407,7 @@ its damage make one hit of 0.7 a second.</p>
   <li><strong>Sound.</strong> Each strike, crit, heal, death, level and ability kind has a short sound
   (<span class="tag placeholder">Placeholder sound</span>).</li>
 </ul>
-<figure class="shot"><a href="images/fight.png"><img src="images/fight.png" alt="A fight on Mossy Hollow 2." width="1280" height="720" loading="lazy"></a><figcaption>A fight on Mossy Hollow 2: <em>Fighting 5 monsters</em> on the place panel, the four in their line by role, and damage numbers rising: white over the monsters, a hero's own colour over a hero.</figcaption></figure>
+<figure class="shot"><a href="images/fight.png"><img src="images/fight.png" alt="A fight on Mossy Hollow 2." width="1280" height="720" loading="lazy"></a><figcaption>A fight on Mossy Hollow 2: <em>Fighting 4 monsters</em> on the place panel, the four in their line by role, and damage numbers rising: white over the monsters, a hero's own colour over a hero.</figcaption></figure>
 
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
   <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>

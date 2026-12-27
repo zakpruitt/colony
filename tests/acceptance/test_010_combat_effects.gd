@@ -9,7 +9,7 @@ extends HudFixture
 const SEED: int = 1
 const KNIGHT: int = 1
 const ROGUE: int = 2
-const MAGE: int = 3
+const BARD: int = 3
 const CLERIC: int = 4
 
 var _collected: Array[int] = []
@@ -258,13 +258,13 @@ func test_r7_xp_motes() -> void:
 	var monster: int = _monster()
 	var from: Vector2 = _world.feet_position(monster)
 	_emit(SimEvent.Kind.DIED, monster)
-	_emit(SimEvent.Kind.XP_GAINED, -1, MAGE, 25)
+	_emit(SimEvent.Kind.XP_GAINED, -1, BARD, 25)
 	var motes: Array[FxMote] = _fx.motes().duplicate()
 	assert_gte(motes.size(), 1, "motes rise from the monster")
 	for mote: FxMote in motes:
-		assert_eq(mote.hero_id, MAGE, "for the hero who gained it")
+		assert_eq(mote.hero_id, BARD, "for the hero who gained it")
 		assert_lt(mote.position.distance_to(from), 16.0, "starting at the monster")
-	var hero: Vector2 = _world.feet_position(MAGE)
+	var hero: Vector2 = _world.feet_position(BARD)
 	var closest: float = INF
 	var waited: float = 0.0
 	while not _fx.motes().is_empty() and waited < 3.0:

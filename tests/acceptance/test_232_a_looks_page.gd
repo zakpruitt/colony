@@ -243,13 +243,13 @@ func test_r3_the_cosmetics_that_fit() -> void:
 	assert_true(_is(first.state, UiColours.BONE), "in bone")
 	assert_true(main.ui.tip.text_for(first).contains("take it off"), "a click takes it off")
 	# Another class's window lists that class's alone.
-	var mage: Hero = _hero(main, &"mage")
-	_open(main, mage, HeroWindow.Page.LOOKS)
+	var bard: Hero = _hero(main, &"bard")
+	_open(main, bard, HeroWindow.Page.LOOKS)
 	main.hud.advance(STEP)
-	var mage_ids: Array[StringName] = []
-	for row: HeroLooksPage.Row in _window(main, mage).looks_page.rows:
-		mage_ids.append(row.id)
-	assert_eq(mage_ids, _fitting(&"mage"), "the mage's own")
+	var bard_ids: Array[StringName] = []
+	for row: HeroLooksPage.Row in _window(main, bard).looks_page.rows:
+		bard_ids.append(row.id)
+	assert_eq(bard_ids, _fitting(&"bard"), "the bard's own")
 
 
 # --- R4 ------------------------------------------------------------------------

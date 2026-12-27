@@ -369,7 +369,7 @@ func _glint_parts(at: Vector2i, seconds: float) -> Dictionary[StringName, bool]:
 
 
 func test_r4_side_quests_in_the_dark() -> void:
-	# A rune stone: the mage reads runes only from level 4, out of reach of a level-1 party's walk
+	# A rune stone: the bard reads runes only from level 4, out of reach of a level-1 party's walk
 	# (a level-1 rogue can be level 2, a Lockpicker, by the time it reaches a chest).
 	var at: Vector2i = _quest_far_away(1, &"rune_stone")
 	var props: QuestProps = _world.quest_props

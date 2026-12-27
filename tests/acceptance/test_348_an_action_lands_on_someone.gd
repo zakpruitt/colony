@@ -75,7 +75,7 @@ func _shield_ends(events: Array[SimEvent], bearer: int) -> Array:
 
 
 func test_r3_mend_lands_on_the_weakest_as_it_begins() -> void:
-	var numbers: Dictionary = {"heal_power": 1, "attack_range": 20.0}
+	var numbers: Dictionary = {"strikes_mend": true, "heal_power": 1, "attack_range": 20.0}
 	var cleric: Combatant = _hero(HERO, numbers, HeroClassDef.Role.HEALER)
 	_give(cleric, [Content.ability(&"mend")])
 	var first: Combatant = _hero(FRIEND, STILL)

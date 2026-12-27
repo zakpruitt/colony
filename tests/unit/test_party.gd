@@ -6,7 +6,7 @@ func _def() -> HeroClassDef:
 	var def := HeroClassDef.new()
 	def.id = &"test_hero"
 	def.display_name = "Test hero"
-	def.role = HeroClassDef.Role.MELEE
+	def.role = HeroClassDef.Role.DAMAGE
 	def.max_health = 100
 	def.damage = 10
 	def.health_per_level = 10

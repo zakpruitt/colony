@@ -578,7 +578,7 @@ func test_r7_auto_buy_and_old_saves() -> void:
 	old.upgrades.set_rank(BLADES, 4)
 	old.upgrades.set_rank(BANNER, 1)
 	var saved: Dictionary = old.to_save()
-	assert_eq(saved["version"] as int, 13, "the version stays 13")
+	assert_eq(saved["version"] as int, Simulation.SAVE_VERSION, "the save's version")
 	var ranks: Dictionary = saved["upgrades"]
 	for id: StringName in [DRILL, FORAGERS, PROVISIONS]:
 		ranks.erase(String(id))

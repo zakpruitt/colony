@@ -538,7 +538,7 @@ func _stage_hero_page() -> void:
 
 
 func _talents_tab() -> HeroAbilitiesTab:
-	return main.hud.hero_windows.window_of(ShowcaseClassMoments.STAND_IN).abilities
+	return ShowcaseClassMoments.trees_tab(main)
 
 
 func _click_node() -> void:

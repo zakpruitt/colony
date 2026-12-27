@@ -7,8 +7,8 @@ const VERDIGRIS: StringName = &"knight_verdigris"
 ## The four of a new game, and a colourway for each.
 const FOUR: Dictionary[StringName, StringName] = {
 	&"knight": &"knight_verdigris",
-	&"mage": &"mage_sunfire",
 	&"rogue": &"rogue_viper",
+	&"bard": &"bard_goldenvoice",
 	&"cleric": &"cleric_rosewater",
 }
 
@@ -76,7 +76,7 @@ func _drawn_in(colours: Dictionary[String, int], tone: DeepglowTone) -> Array[in
 ## knight and the cleric.
 func _main_with_tinker() -> Main:
 	var sim: Simulation = Simulation.new(Main.SIMULATION_SEED, Main.STAGE_SHAPE)
-	stand_in(sim.party, &"tinker", MAGE_PLACE)
+	stand_in(sim.party, &"tinker")
 	for place: int in sim.party.heroes.size():
 		if sim.party.heroes[place].class_id == &"rogue":
 			stand_in(sim.party, &"witch_doctor", place)
@@ -276,11 +276,11 @@ func test_r4_what_the_hero_does_wears_it() -> void:
 	assert_not_null(on_hero, "a number on the knight")
 	if on_hero != null:
 		assert_eq(on_hero.color, worn.colour, "a blow's number on the hero is its colourway's")
-	var mage: Hero = hero_of(main.simulation.party, &"mage")
-	assert_eq(effects.hit_colours.of(mage.id).colour, Deepglow.colour(&"mage"), "the mage's own")
+	var bard: Hero = hero_of(main.simulation.party, &"bard")
+	assert_eq(effects.hit_colours.of(bard.id).colour, Deepglow.colour(&"bard"), "the bard's own")
 	var bolts: Bolts = main.world.bolts
 	var before: int = bolts.flying.size()
-	for shooter: Hero in [knight, mage]:
+	for shooter: Hero in [knight, bard]:
 		bolts.launch(
 			SimEvent.new(
 				SimEvent.Kind.PROJECTILE_LAUNCHED, main.simulation.tick, shooter.id, knight.id, 15
@@ -291,8 +291,8 @@ func test_r4_what_the_hero_does_wears_it() -> void:
 	if bolts.flying.size() == before + 2:
 		var knights: Color = bolts.flying[before].color
 		assert_eq(knights, worn.colour, "the knight's ordinary bolt is its colourway's")
-		var mages: Color = bolts.flying[before + 1].color
-		assert_eq(mages, Deepglow.colour(&"mage"), "the mage's is its class's")
+		var bards: Color = bolts.flying[before + 1].color
+		assert_eq(bards, Deepglow.colour(&"bard"), "the bard's is its class's")
 	assert_eq(
 		effects.ability_effects.hit_colours.name_of(knight.id), VERDIGRIS, "a callout and a glow"
 	)

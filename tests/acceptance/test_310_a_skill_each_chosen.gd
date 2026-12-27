@@ -4,7 +4,7 @@ extends SidePathFixture
 
 const KNIGHT: int = 1
 const ROGUE: int = 2
-const MAGE: int = 3
+const BARD: int = 3
 ## A hero put on the bench, and its class.
 const BENCHED: int = 5
 const BENCHED_CLASS: StringName = &"tinker"
@@ -171,7 +171,7 @@ func test_r3_the_player_chooses() -> void:
 	var sim: Simulation = _party_short_of(CHEST)
 	var bench: Hero = _with_bench(sim)
 	sim.drain_events()
-	_choose(sim, {ROGUE: &"strongarm", MAGE: &"lockpicker", BENCHED: &"mender"})
+	_choose(sim, {ROGUE: &"strongarm", BARD: &"lockpicker", BENCHED: &"mender"})
 	assert_eq(
 		sim.party.hero(ROGUE).microskills(), [&"strongarm"] as Array[StringName], "had at once"
 	)
@@ -185,7 +185,7 @@ func test_r3_the_player_chooses() -> void:
 		chosen,
 		[
 			[ROGUE, _place_of(&"strongarm"), 0],
-			[MAGE, _place_of(&"lockpicker"), 0],
+			[BARD, _place_of(&"lockpicker"), 0],
 			[BENCHED, _place_of(&"mender"), 0],
 		],
 		"each choice is told"
@@ -204,14 +204,14 @@ func test_r3_the_player_chooses() -> void:
 	# The new holder does the quest, alone; its skill changed part way, it works on.
 	var e: Expedition = sim.expedition
 	events = _events_until(sim, func() -> bool: return e.state == Expedition.State.WORKING, 200)
-	assert_eq(QuestWork.workers(e), [MAGE] as Array[int], "the Mage picks the lock")
-	_choose(sim, {MAGE: &"runereader", ROGUE: &"lockpicker"})
+	assert_eq(QuestWork.workers(e), [BARD] as Array[int], "the Bard picks the lock")
+	_choose(sim, {BARD: &"runereader", ROGUE: &"lockpicker"})
 	events = _work_through(sim)
 	assert_eq(QuestWork.workers(e), [] as Array[int], "done")
 	var done: Array[SimEvent] = _of_kind(events, SimEvent.Kind.QUEST_DONE)
 	assert_eq(done.size(), 1, "the chest is opened")
 	if done.size() == 1:
-		assert_eq(done[0].source_id, MAGE, "by whom it was begun")
+		assert_eq(done[0].source_id, BARD, "by whom it was begun")
 
 	# With the skill given away and nobody else holding it, the chest is passed.
 	sim = _party_short_of(CHEST)
@@ -234,20 +234,20 @@ func test_r4_a_natural_works_quicker() -> void:
 	assert_eq(QuestWork.NATURAL_SHARE, 0.25)
 	assert_eq(Content.quest(CHEST).work_seconds, 11.3, "setup: an 11.3-second quest")
 	assert_eq(_chest_ticks({}, [ROGUE]), CHEST_NATURAL, "a natural alone")
-	assert_eq(_chest_ticks({ROGUE: &"mender", MAGE: &"lockpicker"}, [MAGE]), CHEST_PLAIN, "one not")
+	assert_eq(_chest_ticks({ROGUE: &"mender", BARD: &"lockpicker"}, [BARD]), CHEST_PLAIN, "one not")
 	assert_eq(
-		_chest_ticks({MAGE: &"lockpicker"}, [ROGUE, MAGE]), CHEST_NATURAL_HELPED, "with a helper"
+		_chest_ticks({BARD: &"lockpicker"}, [ROGUE, BARD]), CHEST_NATURAL_HELPED, "with a helper"
 	)
 	assert_eq(
 		_chest_ticks(
-			{ROGUE: &"mender", KNIGHT: &"lockpicker", MAGE: &"lockpicker"}, [KNIGHT, MAGE]
+			{ROGUE: &"mender", KNIGHT: &"lockpicker", BARD: &"lockpicker"}, [KNIGHT, BARD]
 		),
 		CHEST_PLAIN_HELPED,
 		"two who are not"
 	)
 	assert_eq(_gate_ticks({}, ROGUE), GATE_NATURAL, "a gate by a natural")
 	assert_eq(
-		_gate_ticks({ROGUE: &"mender", MAGE: &"lockpicker"}, MAGE), GATE_PLAIN, "and by one not"
+		_gate_ticks({ROGUE: &"mender", BARD: &"lockpicker"}, BARD), GATE_PLAIN, "and by one not"
 	)
 
 
@@ -269,7 +269,7 @@ func test_r5_the_skill_is_saved() -> void:
 	assert_eq(loaded.party.hero(KNIGHT).skill, &"lockpicker", "the Knight's comes back")
 	assert_true(loaded.party.hero(KNIGHT).has_microskill(&"lockpicker"), "to be used")
 	assert_eq(loaded.party.hero(BENCHED).skill, &"mender", "and the bench's")
-	assert_eq(loaded.party.hero(MAGE).skill, &"runereader", "and one never chosen")
+	assert_eq(loaded.party.hero(BARD).skill, &"runereader", "and one never chosen")
 
 	for wrong: Variant in [null, "juggling", 5]:
 		var old: Dictionary = saved.duplicate(true)

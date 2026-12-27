@@ -47,25 +47,25 @@ func test_r1_an_ability_is_announced() -> void:
 	_wait(AbilityEffects.NAME_LIFE)
 	assert_eq(_abilities().names_over(KNIGHT), [] as Array[String], "briefly")
 
-	# Passives that fire are named too, in the mage's colour; never more than two stack.
+	# Passives that fire are named too, in the bard's colour; never more than two stack.
 	var fired: Array[SimEvent] = []
 	for ability: StringName in [&"ignite", &"chain_spark", &"wildfire"]:
-		fired.append(_event(SimEvent.Kind.ABILITY_USED, MAGE, monster, 0, ability))
+		fired.append(_event(SimEvent.Kind.ABILITY_USED, BARD, monster, 0, ability))
 	_tell(fired)
 	assert_eq(
-		_abilities().names_over(MAGE),
+		_abilities().names_over(BARD),
 		["Wildfire", "Chain Spark"] as Array[String],
 		"the two newest names stack, newest nearest; the oldest made way"
 	)
 	for text: FxText in _abilities().texts():
-		if text.follow_id == MAGE:
-			assert_eq(text.color, UiColours.colour(&"mage"), "in the mage's colour")
-	_tell([_event(SimEvent.Kind.ABILITY_USED, MAGE, monster, 0, &"wildfire")])
-	assert_eq(_abilities().names_over(MAGE).size(), 2, "a name again starts again, not a third")
+		if text.follow_id == BARD:
+			assert_eq(text.color, UiColours.colour(&"bard"), "in the bard's colour")
+	_tell([_event(SimEvent.Kind.ABILITY_USED, BARD, monster, 0, &"wildfire")])
+	assert_eq(_abilities().names_over(BARD).size(), 2, "a name again starts again, not a third")
 	for i: int in 5:
-		_tell([_event(SimEvent.Kind.ABILITY_USED, MAGE, monster, 0, &"ignite")])
-		_tell([_event(SimEvent.Kind.ABILITY_USED, MAGE, monster, 0, &"chain_spark")])
-		assert_lte(_abilities().names_over(MAGE).size(), 2, "never more than two")
+		_tell([_event(SimEvent.Kind.ABILITY_USED, BARD, monster, 0, &"ignite")])
+		_tell([_event(SimEvent.Kind.ABILITY_USED, BARD, monster, 0, &"chain_spark")])
+		assert_lte(_abilities().names_over(BARD).size(), 2, "never more than two")
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -115,20 +115,20 @@ func test_r2_an_action_looks_different_from_a_strike() -> void:
 	assert_almost_eq(ring.reach, 2.0 * World.TILE, 0.01, "as far as Whirlwind reaches")
 	_wait(1.0)
 	assert_eq(_abilities().rings().size(), 0, "gone")
-	_tell([_event(SimEvent.Kind.ABILITY_USED, MAGE, monster, 0, &"meteor")])
+	_tell([_event(SimEvent.Kind.ABILITY_USED, BARD, monster, 0, &"meteor")])
 	assert_almost_eq(_abilities().rings()[0].position.x, target.position.x, 1.0, "from the target")
 
 	# Meteor's every blow lands heavy, though Ignite fires between two of them.
-	var first_blow: Array[SimEvent] = [_event(SimEvent.Kind.HIT, MAGE, monster, 40)]
+	var first_blow: Array[SimEvent] = [_event(SimEvent.Kind.HIT, BARD, monster, 40)]
 	_tell(first_blow)
 	var one: int = _abilities().particles(&"heavy")
 	assert_gt(one, 0, "the first receiver's blow is heavy")
-	var ignite := _event(SimEvent.Kind.ABILITY_USED, MAGE, monster, 0, &"ignite")
-	var burning := _event(SimEvent.Kind.STATUS_BEGAN, MAGE, monster, 30, &"ignite")
+	var ignite := _event(SimEvent.Kind.ABILITY_USED, BARD, monster, 0, &"ignite")
+	var burning := _event(SimEvent.Kind.STATUS_BEGAN, BARD, monster, 30, &"ignite")
 	burning.status = AbilityEffect.Status.BURNING
-	_tell([ignite, burning, _event(SimEvent.Kind.HIT, MAGE, monster, 40)])
+	_tell([ignite, burning, _event(SimEvent.Kind.HIT, BARD, monster, 40)])
 	assert_gt(_abilities().particles(&"heavy"), one, "and so is the next, after Ignite")
-	var ended := _event(SimEvent.Kind.STATUS_ENDED, MAGE, monster, 0, &"ignite")
+	var ended := _event(SimEvent.Kind.STATUS_ENDED, BARD, monster, 0, &"ignite")
 	ended.status = AbilityEffect.Status.BURNING
 	_tell([ended])
 	_at += 10
@@ -151,23 +151,23 @@ func test_r2_an_action_looks_different_from_a_strike() -> void:
 	# round its target), before the fight is even looked at.
 	_wait(1.0)
 	_at += 10
-	var nova := _event(SimEvent.Kind.ABILITY_USED, MAGE, monster, 0, &"frost_nova")
-	var slowed := _event(SimEvent.Kind.STATUS_BEGAN, MAGE, monster, 30, &"frost_nova")
+	var nova := _event(SimEvent.Kind.ABILITY_USED, BARD, monster, 0, &"frost_nova")
+	var slowed := _event(SimEvent.Kind.STATUS_BEGAN, BARD, monster, 30, &"frost_nova")
 	slowed.status = AbilityEffect.Status.SLOWED
 	_tell([nova, slowed])
 	assert_gt(_abilities().particles(&"dust"), 0, "dust kicks at the pushed one's feet")
-	var unslowed := _event(SimEvent.Kind.STATUS_ENDED, MAGE, monster, 0, &"frost_nova")
+	var unslowed := _event(SimEvent.Kind.STATUS_ENDED, BARD, monster, 0, &"frost_nova")
 	unslowed.status = AbilityEffect.Status.SLOWED
 	_tell([unslowed])
 	# And the pushed slide to their new place.
 	_wait(1.0)
 	var battle: Battle = _battle(monster)
 	_sim.expedition.battle = battle
-	var mage: Combatant = battle.combatant(MAGE)
+	var bard: Combatant = battle.combatant(BARD)
 	var pushed: Combatant = battle.combatant(monster)
-	mage.x = pushed.x - 1.0
+	bard.x = pushed.x - 1.0
 	var before: float = target.position.x
-	battle.push(mage, pushed, 1.5)
+	battle.push(bard, pushed, 1.5)
 	_frame()
 	var moved: float = absf(target.position.x - before)
 	assert_gt(moved, 0.0, "it starts sliding")

@@ -23,7 +23,7 @@ class Choice:
 ## condition holds and which have someone to aim at, the one ready the longest; a tie goes to the
 ## one used least recently ([member Combatant.used], never used first), then to the earlier in
 ## [member Combatant.abilities]. None until [param c] has swung once since its last action. With
-## [param heal_first] (a healer with an ally to heal) it uses none aimed at an enemy.
+## [param heal_first] (its strikes mend, and an ally is hurt) it uses none aimed at an enemy.
 static func choose(battle: Battle, c: Combatant, heal_first: bool) -> Choice:
 	if not c.swung_since_action:
 		return null
@@ -44,8 +44,8 @@ static func choose(battle: Battle, c: Combatant, heal_first: bool) -> Choice:
 
 
 ## Whom [param c] would use [param ability] on now, or null unless it is an action off cooldown
-## with someone to aim at and its condition holds. With [param heal_first] (a healer with an
-## ally to heal) an action aimed at an enemy is not ready.
+## with someone to aim at and its condition holds. With [param heal_first] (its strikes mend, and
+## an ally is hurt) an action aimed at an enemy is not ready.
 static func ready_target(
 	battle: Battle, c: Combatant, ability: AbilityDef, heal_first: bool
 ) -> Combatant:

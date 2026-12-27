@@ -2,11 +2,11 @@ extends CampFixture
 ## Acceptance tests for specs/369-the-heroes-tab-leads-to-who-can-join/spec.md, one per
 ## requirement. R6 is the older suites', 114, 212, 319, 338, 346 and 356 among them.
 
-const BARD: StringName = &"bard"
+const MAGE: StringName = &"mage"
 const TINKER: StringName = &"tinker"
 const WITCH_DOCTOR: StringName = &"witch_doctor"
-## Benched beside the Mage going down, to fill the bench: no class is found of it.
-const SECOND_MAGE: StringName = &"mage"
+## Benched beside the Bard going down, to fill the bench: no class is found of it.
+const SECOND_BARD: StringName = &"bard"
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
 const WIKI: String = "res://docs/wiki/heroes.html"
 
@@ -83,22 +83,22 @@ static func _tag_on(card: RosterCard) -> UiBadge:
 
 
 func test_r1_who_can_join_comes_first() -> void:
-	var main: Main = _colony_in(ROOM_LARGE, [], [WITCH_DOCTOR, BARD, TINKER])
+	var main: Main = _colony_in(ROOM_LARGE, [], [WITCH_DOCTOR, MAGE, TINKER])
 	var sim: Simulation = main.simulation
 	sim.party.gold = 0
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.HEROES)
 	var tab: RosterTab = shop.heroes
-	var usual: Array[StringName] = [BARD, TINKER, WITCH_DOCTOR]
+	var usual: Array[StringName] = [MAGE, TINKER, WITCH_DOCTOR]
 	assert_eq(_found_down(tab), usual, "none can be paid for: the classes' order")
 	_can_pay(sim, TINKER)
 	await _show_again(main)
 	assert_true(sim.roster.can_recruit(TINKER), "setup: the Tinker can")
 	assert_eq(RosterTab.recruitable(sim), 1, "setup: and no other")
-	var one: Array[StringName] = [TINKER, BARD, WITCH_DOCTOR]
+	var one: Array[StringName] = [TINKER, MAGE, WITCH_DOCTOR]
 	assert_eq(_found_down(tab), one, "the Tinker first, the rest as they were")
 	_can_pay(sim, WITCH_DOCTOR)
 	await _show_again(main)
-	var two: Array[StringName] = [TINKER, WITCH_DOCTOR, BARD]
+	var two: Array[StringName] = [TINKER, WITCH_DOCTOR, MAGE]
 	assert_eq(_found_down(tab), two, "two can: each group in the classes' order")
 	# The price on the first card is its own.
 	_click(main, tab.recruit_cards[0].recruit_button)
@@ -107,33 +107,33 @@ func test_r1_who_can_join_comes_first() -> void:
 	assert_eq(sim.party.bench[0].class_id, TINKER, "the one it stands on")
 	sim.party.gold = 0
 	await _show_again(main)
-	var left: Array[StringName] = [BARD, WITCH_DOCTOR]
+	var left: Array[StringName] = [MAGE, WITCH_DOCTOR]
 	assert_eq(_found_down(tab), left, "the gold spent: the classes' order again")
 	main.free()
 
 
 func test_r1_the_order_holds_while_the_tab_shows() -> void:
-	var main: Main = _colony_in(ROOM_LARGE, [], [BARD, TINKER])
+	var main: Main = _colony_in(ROOM_LARGE, [], [MAGE, TINKER])
 	var sim: Simulation = main.simulation
 	sim.party.gold = 0
 	_can_pay(sim, TINKER)
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.HEROES)
 	var tab: RosterTab = shop.heroes
-	var held: Array[StringName] = [TINKER, BARD]
+	var held: Array[StringName] = [TINKER, MAGE]
 	assert_eq(_found_down(tab), held, "setup: the Tinker leads")
 	var price: PriceButton = _found_card(tab, TINKER).recruit_button
 	var at: Rect2 = price.get_global_rect()
-	_can_pay(sim, BARD)
+	_can_pay(sim, MAGE)
 	await _play_still(main)
-	assert_true(_found_card(tab, BARD).recruit_button.offers, "the Bard's own button follows")
+	assert_true(_found_card(tab, MAGE).recruit_button.offers, "the Mage's own button follows")
 	assert_eq(_found_down(tab), held, "and no card moves")
 	assert_eq(price.get_global_rect(), at, "the Tinker's price stays under the pointer")
-	# One found while the tab shows comes last, though it can join and the Bard no longer can.
+	# One found while the tab shows comes last, though it can join and the Mage no longer can.
 	sim.party.artifacts.append(WITCH_DOCTOR)
 	_can_pay(sim, WITCH_DOCTOR)
-	sim.party.set_resource(Content.hero_class(BARD).recruit_resource, 0)
+	sim.party.set_resource(Content.hero_class(MAGE).recruit_resource, 0)
 	await _play_still(main)
-	var grown: Array[StringName] = [TINKER, BARD, WITCH_DOCTOR]
+	var grown: Array[StringName] = [TINKER, MAGE, WITCH_DOCTOR]
 	assert_eq(_found_down(tab), grown, "one more found: under the rest")
 	# The Camp shut and opened again on the tab takes the order anew.
 	main.ui.windows.close_window(ShopWindow.ID)
@@ -142,7 +142,7 @@ func test_r1_the_order_holds_while_the_tab_shows() -> void:
 	assert_false(tab.is_visible_in_tree(), "setup: out of sight")
 	main.ui.windows.open_window(ShopWindow.ID)
 	await _play_still(main)
-	var next: Array[StringName] = [TINKER, WITCH_DOCTOR, BARD]
+	var next: Array[StringName] = [TINKER, WITCH_DOCTOR, MAGE]
 	assert_eq(_found_down(tab), next, "shown again: all who can join lead")
 	main.free()
 
@@ -152,11 +152,11 @@ func test_r1_the_order_holds_while_the_tab_shows() -> void:
 
 func test_r2_with_nobody_at_camp_found_stands_above() -> void:
 	for room: Vector2i in ROOMS:
-		var main: Main = _colony_in(room, [], [TINKER, BARD])
-		_can_pay(main.simulation, BARD)
+		var main: Main = _colony_in(room, [], [TINKER, MAGE])
+		_can_pay(main.simulation, MAGE)
 		var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.HEROES)
 		var tab: RosterTab = shop.heroes
-		_in_view(main, BARD, "%s, nobody at Camp" % room)
+		_in_view(main, MAGE, "%s, nobody at Camp" % room)
 		assert_eq(shop.heroes_scroll.scroll_vertical, 0, "%s: nothing scrolled" % room)
 		var found: Rect2 = tab.waiting_heading.get_global_rect()
 		var camp: Rect2 = tab.bench_heading.get_global_rect()
@@ -165,10 +165,10 @@ func test_r2_with_nobody_at_camp_found_stands_above() -> void:
 		assert_gt(camp.position.y, last.end.y, "%s: At Camp under Found" % room)
 		assert_eq(tab.empty_line.text, "No one at Camp. Recruit above.", "and says where")
 		# One joins: the sections keep their places until the tab is next shown.
-		_click(main, _found_card(tab, BARD).recruit_button)
+		_click(main, _found_card(tab, MAGE).recruit_button)
 		_frame(main)
 		await _play_still(main)
-		assert_eq(tab.bench_cards.size(), 1, "setup: the Bard joined")
+		assert_eq(tab.bench_cards.size(), 1, "setup: the Mage joined")
 		assert_eq(tab.waiting_heading.get_global_rect(), found, "%s: Found stays" % room)
 		var under: float = tab.bench_heading.get_global_rect().position.y
 		assert_gt(under, found.position.y, "%s: At Camp still under it" % room)
@@ -180,7 +180,7 @@ func test_r2_with_nobody_at_camp_found_stands_above() -> void:
 
 func test_r2_a_full_bench_scrolls_to_who_can_join() -> void:
 	for room: Vector2i in ROOMS:
-		var main: Main = _colony_in(room, [BARD, SECOND_MAGE, WITCH_DOCTOR], [TINKER])
+		var main: Main = _colony_in(room, [MAGE, SECOND_BARD, WITCH_DOCTOR], [TINKER])
 		var sim: Simulation = main.simulation
 		sim.party.gold = 0
 		# None can join: the tab opens at its top.
@@ -206,10 +206,10 @@ func test_r2_a_full_bench_scrolls_to_who_can_join() -> void:
 
 
 func test_r2_two_who_can_join_are_both_in_view() -> void:
-	var main: Main = _colony_in(ROOM_SMALL, [SECOND_MAGE], [WITCH_DOCTOR, BARD, TINKER])
+	var main: Main = _colony_in(ROOM_SMALL, [SECOND_BARD], [WITCH_DOCTOR, MAGE, TINKER])
 	main.simulation.party.gold = 0
 	await _camp_on(main, ShopWindow.Page.HEROES)
-	var usual: Array[StringName] = [BARD, TINKER, WITCH_DOCTOR]
+	var usual: Array[StringName] = [MAGE, TINKER, WITCH_DOCTOR]
 	assert_eq(_found_down(main.hud.shop.heroes), usual, "setup: laid out in the classes' order")
 	_can_pay(main.simulation, TINKER)
 	_can_pay(main.simulation, WITCH_DOCTOR)
@@ -220,14 +220,14 @@ func test_r2_two_who_can_join_are_both_in_view() -> void:
 
 
 func test_r2_the_camp_opened_on_the_tab_leads_there_too() -> void:
-	var main: Main = _colony_in(ROOM_SMALL, [SECOND_MAGE, WITCH_DOCTOR], [TINKER, BARD])
-	_can_pay(main.simulation, BARD)
+	var main: Main = _colony_in(ROOM_SMALL, [SECOND_BARD, WITCH_DOCTOR], [TINKER, MAGE])
+	_can_pay(main.simulation, MAGE)
 	main.hud.shop.set_page(ShopWindow.Page.HEROES)
 	main.ui.windows.open_window(ShopWindow.ID)
 	await _play_still(main)
 	assert_true(main.hud.shop.is_open(), "setup: open")
 	assert_gt(main.hud.shop.heroes_scroll.scroll_vertical, 0, "scrolled")
-	_in_view(main, BARD, "opened on Heroes")
+	_in_view(main, MAGE, "opened on Heroes")
 	main.free()
 
 
@@ -236,7 +236,7 @@ func test_r2_the_camp_opened_on_the_tab_leads_there_too() -> void:
 
 func test_r3_a_benched_heros_points_show_on_its_card() -> void:
 	for room: Vector2i in ROOMS:
-		var main: Main = _colony_in(room, [BARD, TINKER])
+		var main: Main = _colony_in(room, [MAGE, TINKER])
 		var sim: Simulation = main.simulation
 		var tinker: Hero = sim.party.bench[1]
 		tinker.level = 1
@@ -244,16 +244,16 @@ func test_r3_a_benched_heros_points_show_on_its_card() -> void:
 		assert_eq(HeroWindow.unspent(tinker), 0, "setup: the Tinker has none")
 		var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.HEROES)
 		var tab: RosterTab = shop.heroes
-		var bard: Hero = sim.party.bench[0]
-		var points: int = bard.talent_points()
-		assert_gt(points, 1, "setup: the Bard has points")
+		var mage: Hero = sim.party.bench[0]
+		var points: int = mage.talent_points()
+		assert_gt(points, 1, "setup: the Mage has points")
 		var card: RosterCard = tab.bench_cards[0]
 		var tag: UiBadge = _tag_on(card)
-		assert_not_null(tag, "%s: the Bard's tag" % room)
+		assert_not_null(tag, "%s: the Mage's tag" % room)
 		if tag == null:
 			main.free()
 			return
-		assert_eq(tag.count, HeroWindow.unspent(bard), "%s: its count" % room)
+		assert_eq(tag.count, HeroWindow.unspent(mage), "%s: its count" % room)
 		assert_true(card.get_global_rect().encloses(tag.get_global_rect()), "on its card")
 		var name_end: float = (
 			card.title_label.get_global_rect().position.x
@@ -270,34 +270,34 @@ func test_r3_a_benched_heros_points_show_on_its_card() -> void:
 			assert_null(_tag_on(down), "one going down wears it on its frame")
 		# The tooltips.
 		var told: String = "Level 20. %d talent points unspent." % points
-		assert_eq(_camp_tip(main, card.title_label)[1], told, "the Bard's tooltip")
+		assert_eq(_camp_tip(main, card.title_label)[1], told, "the Mage's tooltip")
 		assert_eq(_camp_tip(main, plain.title_label)[1], "Level 1.", "the Tinker's: no points")
 		# Past the last talent, paragon points count too, on the tag and in words.
-		raise(bard, 80)
+		raise(mage, 80)
 		await _play_still(main)
-		assert_gt(bard.paragon.points(), 1, "setup: paragon points")
-		assert_eq(_tag_on(card).count, HeroWindow.unspent(bard), "both kinds")
+		assert_gt(mage.paragon.points(), 1, "setup: paragon points")
+		assert_eq(_tag_on(card).count, HeroWindow.unspent(mage), "both kinds")
 		told = (
 			"Level 80. %d talent points and %d paragon points unspent."
-			% [bard.talent_points(), bard.paragon.points()]
+			% [mage.talent_points(), mage.paragon.points()]
 		)
 		assert_eq(_camp_tip(main, card.title_label)[1], told, "both kinds told")
 		main.free()
 
 
 func test_r3_the_tag_goes_with_the_last_point() -> void:
-	var main: Main = _colony_in(ROOM_SMALL, [BARD])
-	var bard: Hero = main.simulation.party.bench[0]
-	bard.level = 80
-	bard.xp = Hero.xp_for_level(80)
-	bard.set_talents(AbilityTree.nodes(bard.def()))
-	assert_eq(bard.talent_points(), 0, "setup: every talent taken")
+	var main: Main = _colony_in(ROOM_SMALL, [MAGE])
+	var mage: Hero = main.simulation.party.bench[0]
+	mage.level = 80
+	mage.xp = Hero.xp_for_level(80)
+	mage.set_talents(AbilityTree.nodes(mage.def()))
+	assert_eq(mage.talent_points(), 0, "setup: every talent taken")
 	var stat: TrainingDef.Stat = TrainingDef.Stat.POWER
-	bard.paragon.spend(stat, bard.paragon.points() - 1)
+	mage.paragon.spend(stat, mage.paragon.points() - 1)
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.HEROES)
 	var card: RosterCard = shop.heroes.bench_cards[0]
 	assert_eq(_tag_on(card).count, 1, "one paragon point left")
-	bard.paragon.spend(stat)
+	mage.paragon.spend(stat)
 	await _play_still(main)
 	assert_null(_tag_on(card), "the last one spent with the tab open: no tag")
 	assert_eq(_camp_tip(main, card.title_label)[1], "Level 80.", "nor a word of points")
@@ -305,7 +305,7 @@ func test_r3_the_tag_goes_with_the_last_point() -> void:
 
 
 func test_r3_the_tag_pulses_as_a_frames_does() -> void:
-	var main: Main = _colony_in(ROOM_SMALL, [BARD])
+	var main: Main = _colony_in(ROOM_SMALL, [MAGE])
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.HEROES)
 	var tag: UiBadge = _tag_on(shop.heroes.bench_cards[0])
 	assert_not_null(tag, "setup: a tag")

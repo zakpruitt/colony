@@ -126,11 +126,11 @@ func test_r2_nobody_carries_only_when_one_can_change() -> void:
 	assert_eq(_first_with(NOBODY, goals.lines()), -1, "apart again: %s" % [goals.lines()])
 
 	# A click opens one of the two who share a skill: the missing skill's natural...
-	var mage: Hero = hero_of(_sim.party, &"mage")
-	_sim.set_skill(mage.id, own)
+	var bard: Hero = hero_of(_sim.party, &"bard")
+	_sim.set_skill(bard.id, own)
 	_sim.set_skill(hero_of(_sim.party, &"knight").id, &"trapspotter")
 	_pass_grand(&"runereader")
-	_assert_nobody_opens(mage, "the natural, though the Rogue is before it")
+	_assert_nobody_opens(bard, "the natural, though the Rogue is before it")
 	# ...or, when the natural is not one of them, the first.
 	_pass_grand(&"strongarm")
 	_pass_grand(&"strongarm")

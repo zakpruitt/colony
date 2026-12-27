@@ -8,7 +8,7 @@ extends PlayFixture
 const SEED: int = 1
 const KNIGHT: int = 1
 const ROGUE: int = 2
-const MAGE: int = 3
+const BARD: int = 3
 const GUARDIAN_DEPTH: int = 5
 ## The big words, by what makes each; the guardian's name and line come from a fight of its own.
 const LEVEL_UP: StringName = &"level up"
@@ -336,7 +336,7 @@ func _check_pushed(word: FxText, named: FxText, what: String) -> void:
 
 
 ## [param word], the one of [param big], laid over the Knight; then, if it is fixed to the
-## screen, over the Mage by a camera that has moved since the word was last put in its place.
+## screen, over the Bard by a camera that has moved since the word was last put in its place.
 func _check_under(big: Array[FxText], word: FxText, what: StringName) -> void:
 	_lay_over(word, KNIGHT)
 	_fx.advance(0.0)
@@ -349,8 +349,8 @@ func _check_under(big: Array[FxText], word: FxText, what: StringName) -> void:
 	_world.camera.position.y += 150.0
 	big = _raise(what)
 	_fx.advance(STEP)
-	_lay_over(big[0], MAGE)
-	_check_kept_off(big, MAGE, "%s, the camera moved" % what)
+	_lay_over(big[0], BARD)
+	_check_kept_off(big, BARD, "%s, the camera moved" % what)
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -501,7 +501,7 @@ func test_r4_it_costs_nothing_a_frame() -> void:
 	_fx.advance(STEP)
 	_tell_now(SimEvent.Kind.HIT, -1, KNIGHT, 40)
 	assert_eq(FxText.stills_made, stills + 1, "and worked out again when the camera moves it")
-	_fight_over(MAGE)
+	_fight_over(BARD)
 	_raise(LEVEL_UP)
 	for i: int in 8:
 		_fx.advance(STEP)  # past every pop, so each size has been measured

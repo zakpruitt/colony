@@ -23,9 +23,11 @@ var _named: int = 0
 var _furthest: float = 0.0
 
 
-## The heroes at LEVEL with their talents spent, in a fight of four monsters or more.
+## The Knight, the Rogue, the Mage and the Cleric, whose fights the shares below were measured in,
+## at LEVEL with their talents spent, in a fight of four monsters or more.
 func _grown(seed_value: int = SEED) -> Simulation:
 	var sim := Simulation.new(seed_value)
+	stand_in(sim.party, &"mage", BARD_PLACE)
 	for hero: Hero in sim.party.heroes:
 		hero.gain_xp(Hero.xp_for_level(LEVEL) - hero.xp)
 	TalentSpender.spend(sim)

@@ -164,7 +164,7 @@ func test_r2_a_goal_is_never_late_in_any_state() -> void:
 	assert_gt(_sim.party.heroes[0].level, level, "a level gained on the way")
 	# Weak enough to be hurt, rest and fall, on stages with quests and a guardian.
 	set_party_level(_sim, 4)
-	_hunting_on(3, 3)
+	_hunting_on(4, 4)
 	_give("Auto on", func() -> void: _sim.set_auto_push(true))
 	_play_up_to_date("a weak party", 3000, met, never)
 	assert_true(_guardian_wipe(GUARDIAN_STAGE), "setup: beaten by the guardian")
