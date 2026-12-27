@@ -1,9 +1,9 @@
 # 396 — Equally hard stages pay the same
 
-- **Status:** in-progress (provisional)
+- **Status:** landed, provisional
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 387
-- **Pull request:** —
+- **Pull request:** [#393](https://github.com/zakpruitt/colony/pull/393)
 
 ## Intent
 
@@ -26,6 +26,9 @@ of what it needs there and of taste. Nobody earns less than today.
   | The Claypits | 15 | 1.85 | 1.4 |
   | The Old Crypt | 10 | 1.4 | 1.35 |
   | Ember Deep | none | 1 | 1 |
+
+  As built, fitted to a whole hour at each set: 5 and 2 in Mossy Hollow, 1.9 and 1.4 in the Claypits, the Old Crypt's
+  as above.
 
   A guardian's and a champion's kill count as any other. Quests, caches and what monsters drop stay as they are.
 - **R3. The first way through is as it was.** Stages 1 to 5 of every area pay to the point what they pay today, so the
