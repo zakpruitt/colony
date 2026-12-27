@@ -118,6 +118,7 @@ func test_r2_a_sleep_keeps_the_sessions_counts() -> void:
 	# The same game, played with nobody watching and nobody asleep.
 	var twin := Simulation.new(Main.SIMULATION_SEED, Main.STAGE_SHAPE)
 	var counted := Tally.new()
+	counted.buffs.party = twin.party
 	counted.side_paths.area = twin.expedition.place
 	for sim: Simulation in [main.simulation, twin]:
 		raise_party(sim, 12)

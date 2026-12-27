@@ -2,7 +2,7 @@
 them.
 
 The player buys, spends, recruits and follows the areas on winding stages. On seeds 1 to 3 it plays
-fifteen real hours (the Deep Maw falls near twelve), a row every 5 game minutes and every fight
+fifteen real hours (the Deep Maw falls past eleven), a row every 5 game minutes and every fight
 watched; on seeds 4 to 12 it plays the first four.
 
 A test of this player reads these runs: one asked at some hour reads the row of that hour (`at`),
@@ -38,24 +38,24 @@ SHORT_MINUTES = 4 * HOUR
 # guardian before it falls, so it has no row.
 EARLY_BAND = 0.08
 EARLY = {
-    "guardian_beaten.mossy_hollow": 0.367,
-    "level.10": 0.390,
-    "upgrade_maxed.field_medicine": 1.132,
-    "upgrade_maxed.quick_march": 1.262,
-    "guardian_beaten.claypits": 2.217,
-    "level.24": 2.784,
-    "tree_full": 2.784,
+    "guardian_beaten.mossy_hollow": 0.353,
+    "level.10": 0.375,
+    "upgrade_maxed.field_medicine": 1.065,
+    "upgrade_maxed.quick_march": 1.198,
+    "guardian_beaten.claypits": 2.012,
+    "level.24": 2.691,
+    "tree_full": 2.691,
 }
 # The same of every later milestone, over LONG_SEEDS.
 LATER_BAND = 0.15
 LATER = {
-    "guardian_beaten.old_crypt": 5.827,
-    "guardian_beaten.ember_deep": 12.840,
+    "guardian_beaten.old_crypt": 5.093,
+    "guardian_beaten.ember_deep": 11.360,
 }
 
 # The hours those come between whatever the tables say (the mean of LONG_SEEDS): the shape the game
-# is fitted to. The Deep Maw is meant for hour 15 and falls near 12, over seeds 1 to 12, so its
-# window begins at 11: how long the game should take is still to be settled (docs/balance.md).
+# is fitted to. The Deep Maw is meant for hour 15 and falls past 11, so its window begins there: how
+# long the game should take is still to be settled (docs/balance.md).
 WINDOWS = {
     "guardian_beaten.mossy_hollow": (0.25, 0.45),
     "guardian_beaten.claypits": (1.6, 2.6),
@@ -75,10 +75,10 @@ SIGNATURE_SHARE = 0.2
 # long, it wipes half as often again) and says little of an ordinary fight's danger, which the early
 # hours above feel first.
 WIPES = {
-    "mossy_hollow": (10, 1.11),
-    "claypits": (49, 5.33),
-    "old_crypt": (91, 10.94),
-    "ember_deep": (220, 27.61),
+    "mossy_hollow": (9, 1.00),
+    "claypits": (43, 4.78),
+    "old_crypt": (78, 9.44),
+    "ember_deep": (236, 29.78),
 }
 WIPES_ENOUGH = 40
 WIPES_BAND = 0.2
@@ -92,7 +92,7 @@ OF_THE_TIME = ("spider", "wraith")
 # won gives beside the quests', which grows with the stage as a quest's pay does. With every quest
 # paying as a plain one these are near 0.21 and 0.13, and with skill ranks paying nothing more 0.20
 # and 0.12, so either alone is outside the band.
-QUEST_WORTH = {"gold": 0.295, "xp": 0.174}
+QUEST_WORTH = {"gold": 0.292, "xp": 0.178}
 QUEST_BAND = 0.15
 
 # The skills of the starting four; nobody of theirs has Trapspotter.

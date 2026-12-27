@@ -157,6 +157,8 @@ func test_r1_each_gate_stands_closed_then_open() -> void:
 				break
 		assert_true(_off_path(), "%s: the party walks back through it" % kind)
 		assert_true(_shows(gate, kind, &"open"), "%s: open while the cache is empty" % kind)
+		# Past every gate from here on, or it may turn to this one again as the cache refills.
+		_sim.set_side_paths(Expedition.SidePaths.PRESS_ON)
 		var run: Expedition = _sim.expedition
 		_unseen_until(func() -> bool: return SidePathRules.is_full(run, found.y, found.z), 7000)
 		_world.sync(STEP)

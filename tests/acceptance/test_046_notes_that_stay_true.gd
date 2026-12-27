@@ -18,7 +18,7 @@ const RICH: int = 1_000_000
 
 func before_each() -> void:
 	_step_limit = LIMIT_TICKS_5_MIN
-	_sim = Simulation.new(SEED)
+	_sim = _songless()
 	_build_hud()
 	_hear_events()
 
@@ -30,6 +30,14 @@ func after_each() -> void:
 
 
 # --- Helpers -------------------------------------------------------------------
+
+
+## A new game with the Mage in the Bard's place: a blow here counts whole for the hero who struck
+## it, and what a song adds to one is test_393's.
+static func _songless() -> Simulation:
+	var sim := Simulation.new(SEED)
+	stand_in(sim.party, &"mage", BARD_PLACE)
+	return sim
 
 
 func _note() -> DefeatNote:
@@ -211,7 +219,7 @@ func test_r6_journal_keeps_what_it_said() -> void:
 func test_r7_started_mid_fight() -> void:
 	# The game opened in the middle of a fight: the simulation runs into one with nothing
 	# watching, blows are struck, and only then is the HUD made.
-	var running := Simulation.new(SEED)
+	var running: Simulation = _songless()
 	var struck: int = 0
 	for i: int in LIMIT_TICKS_5_MIN:
 		running.step()
