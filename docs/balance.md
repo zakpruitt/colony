@@ -2686,3 +2686,63 @@ Points come with levels past the talents, so a game's first hours hardly know th
 | Lowest of the four at level 24 | 2.707 h | 2.725 h | +0.7% | 0.4% |
 | The Bone Lord, Ember Deep opens | 5.107 h | 5.133 h | +0.5% | 0.6% |
 | The Deep Maw | 11.713 h | 11.723 h | +0.1% | 0.7% |
+
+## After spec 396: an hour is worth as much in every area
+
+A kill pays by the monster's kind and level, so nothing paid like Ember Deep, and a party strong enough for it lost by
+going anywhere else. Four sets of stages ask the same of a party: Ember Deep 6 to 9, the Old Crypt 11 to 14, the
+Claypits 16 to 19 and Mossy Hollow 31 to 34. An area's deep stages now count a kill more than once (`AreaDef`'s deep
+pay), once up to its first guardian's stage, evenly more on each stage after it, and in full from its `deep_stage` on:
+
+| Area | In full from stage | XP | Gold |
+|---|---|---|---|
+| Mossy Hollow | 30 | 5 | 2 |
+| The Claypits | 15 | 1.9 | 1.4 |
+| The Old Crypt | 10 | 1.4 | 1.35 |
+| Ember Deep | | 1 | 1 |
+
+What a real hour (54,000 ticks) held on each set gives the first four heroes at level 54, with 25 ranks of Sharp Blades
+and Stout Armor and 18 of War Banner and Rampart: the mean of its four stages on seeds 301 to 324, which had no part in
+fitting the numbers. Nobody was beaten and nobody gained a level. "Share" is of what Ember Deep's set gives.
+
+| Held for an hour | XP a hero, before | Share | Now | Share | Gold, before | Share | Now | Share |
+|---|---|---|---|---|---|---|---|---|
+| Ember Deep 6 to 9 | 178,300 | | 178,300 | | 105,300 | | 105,300 | |
+| The Old Crypt 11 to 14 | 125,900 | 0.71 | 170,700 | 0.96 | 79,400 | 0.75 | 101,100 | 0.96 |
+| The Claypits 16 to 19 | 91,900 | 0.52 | 163,100 | 0.91 | 73,400 | 0.70 | 96,200 | 0.91 |
+| Mossy Hollow 31 to 34 | 50,100 | 0.28 | 165,200 | 0.93 | 66,700 | 0.63 | 97,800 | 0.93 |
+
+A share is good to 0.02 or so. The numbers were fitted on other seeds with every area in the same rooms, which halves
+the dice: there the hour gives 0.94 and 0.95 in the Old Crypt, 0.90 and 0.90 in the Claypits, 0.93 and 0.92 in Mossy
+Hollow. The first ones tried, 4.6 and 1.9 for Mossy Hollow and 1.85 for the Claypits' XP, gave 0.86 and 0.89 and 0.88
+and 0.90, at or past the edge of the eighth they are held to. Mossy Hollow's have to be larger than the gap they close,
+as quests and caches, which are paid as before, are 42% of the XP and 53% of the gold there and 7% and 16% in Ember
+Deep.
+
+**An evening's play.** A save at the hour the Deep Maw falls (seeds 1 to 3), sent to each area for eight real hours with
+Auto on:
+
+```
+python tools/dev.py sim --seed=N --minutes=2600 --winding --travel --buy-upgrades --spend-talents --recruit --stop-beaten=ember_deep --write-save=maw.json
+python tools/dev.py sim --save=maw.json --area=AREA --minutes=720 --winding --buy-upgrades --spend-talents --recruit
+```
+
+The level the four end at, with the part of the next one they have:
+
+| Sent to | Seed 1, before | Now | Seed 2, before | Now | Seed 3, before | Now | Safe stage at the end |
+|---|---|---|---|---|---|---|---|
+| Ember Deep | 53.8 | 53.8 | 51.5 | 51.5 | 52.8 | 52.8 | 9 |
+| The Old Crypt | 52.0 | 54.7 | 50.9 | 53.1 | 51.4 | 53.5 | 19 |
+| The Claypits | 50.9 | 55.0 | 50.6 | 54.2 | 50.6 | 55.2 | 24 |
+| Mossy Hollow | 48.2 | 52.6 | 47.0 | 51.8 | 47.0 | 50.6 | 34 |
+
+The Claypits come out ahead of Ember Deep, by 2.8 levels at most, since the party climbs until a guardian holds it,
+and that is after stage 24 there and after stage 9 in Ember Deep. An evening may differ by three levels, so there is no
+room for more: 1.95 and 1.45 there gave 3.1 on seed 2.
+
+**What did not move.** The measured player leaves each area as its first guardian falls, so nothing before the Deep Maw
+moves: seeds 1 to 3 played to its fall end in the same state, to the last number, with and without the deep pay. So
+does seed 1 played for 300 hours with `--rotate --gather --works`, as the player who goes back for a resource stands on
+an older area's stages 1 to 5. What moves is the hours of a party that goes on past the first guardian of an older area:
+one that never leaves Mossy Hollow holds every talent after 317 to 355 game minutes in place of 547 to 577
+(`tools/tests/runs/test_sim_home.py`), still later than one that goes on to the next areas (230 to 274).
