@@ -635,7 +635,7 @@ them runs one lane in `sim/combat/` at a time.
 
 | Spec | Status | Depends on |
 |---|---|---|
-| 388 | [The Ranger leaves](388-the-ranger-leaves/spec.md) (damage had three heroes for two places; everything only the Ranger used goes with it, and Trapspotter passes to the Tinker): in-progress, provisional | 387 |
+| 388 | [The Ranger leaves](388-the-ranger-leaves/spec.md) (damage had three heroes for two places; everything only the Ranger used goes with it, and Trapspotter passes to the Tinker): landed, provisional ([#391](https://github.com/zakpruitt/colony/pull/391)) | 387 |
 | 389 | [One hero for each role](389-one-hero-for-each-role/spec.md) (Tank, Damage, Support, Healer; a new game starts with the Knight, the Rogue, the Bard and the Cleric, and the Mage is found; an older save is set aside): in-progress, provisional | 388 |
 | 390 | [Four spots at camp](390-four-spots-at-camp/spec.md) (a row for each role in place of three groups and a two-step swap: any number of heroes to a role, one click swaps): provisional, ready | 389 |
 | 391 | [Every party, measured](391-every-party-measured/spec.md) (one command says at what level every party of four roles beats each guardian, what each role is worth and what each hero does a second; the specs that balance the roles are fitted with it): in-progress, provisional | 387 |

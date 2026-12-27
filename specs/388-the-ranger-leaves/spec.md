@@ -1,9 +1,9 @@
 # 388 — The Ranger leaves
 
-- **Status:** provisional
+- **Status:** landed, provisional
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 387
-- **Pull request:** —
+- **Pull request:** [#391](https://github.com/zakpruitt/colony/pull/391)
 
 ## Intent
 
