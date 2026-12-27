@@ -447,14 +447,29 @@ func _check_row(bar: BossBarView, what: String) -> void:
 	assert_eq(gaps[-1], gaps[0], "%s: evenly" % what)
 
 
-## Brings [param main]'s guardian fight to its rise [param rise], everyone whole, and shows the
-## frame it comes in.
-func _to_rise(main: Main, rise: int) -> void:
+## Stays everyone's hand in [param main]'s fight, and plays on until nothing on the bar moves.
+func _hold_all(main: Main) -> void:
+	for i: int in RISE / 2:
+		for fighter: Combatant in main.simulation.expedition.battle.fighters():
+			fighter.ready_tick = FAR
+		_frame(main)
+
+
+## Brings [param main]'s guardian fight to its rise [param rise], everyone whole and nobody acting,
+## and shows the frame it comes in. Returns how often the bar was drawn for it, by its own asking.
+func _to_rise(main: Main, rise: int) -> int:
 	var battle: Battle = main.simulation.expedition.battle
-	battle.tick = rise * RISE - 1
+	battle.tick = rise * RISE - 2
 	for fighter: Combatant in battle.fighters():
 		fighter.health = fighter.max_health
 	_frame(main)
+	await _frames()
+	var before: int = main.hud.boss_bar.draws
+	await _frames()
+	assert_eq(main.hud.boss_bar.draws, before, "(the bar is at rest)")
+	_frame(main)
+	await _frames()
+	return main.hud.boss_bar.draws - before
 
 
 func test_r6_the_boss_bar() -> void:
@@ -464,6 +479,7 @@ func test_r6_the_boss_bar() -> void:
 		if main == null:
 			continue
 		main.ui.set_process(false)
+		_hold_all(main)
 		var bar: BossBarView = main.hud.boss_bar
 		assert_eq(bar.size.y, BossBarView.HEIGHT, "%s: the plate no taller" % room)
 		await _check_row(bar, str(room))
@@ -472,9 +488,13 @@ func test_r6_the_boss_bar() -> void:
 		assert_eq(tip, "%s\n%s." % [BossBarView.TIP, ONWARD], "%s: its tip" % room)
 		for rise: int in range(1, PIPS + 2):
 			var lit: int = mini(rise, PIPS)
-			_to_rise(main, rise)
+			var fresh: int = int(rise <= PIPS)  # past the twelfth nothing on the bar changes
+			assert_eq(await _to_rise(main, rise), fresh, "%s: rise %d is drawn" % [room, rise])
 			await _check_pips(bar, lit, rise <= PIPS, "%s: rise %d comes" % [room, rise])
+			var before: int = bar.draws
 			bar.advance(REST)
+			await _frames()
+			assert_eq(bar.draws - before, fresh, "%s: and its flash's end, %d" % [room, rise])
 			await _check_pips(bar, lit, false, "%s: rise %d is there" % [room, rise])
 			tip = main.hud.frame_tip.text_for(bar)
 			var harder: String = "%s: %d%% harder now." % [ONWARD, 30 * rise]
@@ -490,7 +510,7 @@ func test_r6_the_boss_bar() -> void:
 		var dim: Color = UiColours.of_area(main.simulation.expedition.place).dim
 		assert_eq(_in_colour(strokes, dim).size(), 0, "%s: no shortfall" % room)
 		# After a stall the row shows the present: no pip is new.
-		_to_rise(main, 3)
+		await _to_rise(main, 3)
 		bar.catch_up()
 		await _check_pips(bar, 3, false, "%s: after a stall" % room)
 		main.free()
