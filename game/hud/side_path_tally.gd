@@ -79,20 +79,24 @@ func areas() -> Array[StringName]:
 
 
 ## What is counted in area [param in_area], or in every area (&""), as two lines: [code]2 gates,
-## 2 caches[/code] and [code]+240 gold, +18 glowcaps, 80 XP[/code].
+## 2 caches[/code] and [code]+240 gold, +18 glowcaps, 80 XP[/code]. The second leaves out what came
+## to nothing (XP at the level cap), and is "" while no cache has paid.
 func lines(in_area: StringName = &"") -> Array[String]:
 	var gates: int = count(Count.GATES, in_area)
 	var caches: int = count(Count.CACHES, in_area)
-	var paid: PackedStringArray = [
-		"+%s gold" % UiFormat.group_thousands(count(Count.GOLD, in_area))
-	]
+	var paid: PackedStringArray = []
+	var gold: int = count(Count.GOLD, in_area)
+	if gold > 0:
+		paid.append("+%s gold" % UiFormat.group_thousands(gold))
 	var held: Dictionary[StringName, int] = resources(in_area)
 	for resource: StringName in held:
 		var gained: int = held[resource]
 		paid.append(
 			"+%s %s" % [UiFormat.group_thousands(gained), ResourceIcon.named(resource, gained)]
 		)
-	paid.append("%s XP" % UiFormat.group_thousands(count(Count.XP, in_area)))
+	var xp: int = count(Count.XP, in_area)
+	if xp > 0:
+		paid.append("%s XP" % UiFormat.group_thousands(xp))
 	return [
 		(
 			"%d gate%s, %d cache%s"

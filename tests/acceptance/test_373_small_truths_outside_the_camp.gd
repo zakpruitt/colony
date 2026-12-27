@@ -41,10 +41,6 @@ func _counting_on(stage: int) -> void:
 	_frame()
 
 
-func _road_tip() -> String:
-	return _hud.frame_tip.text_for(_hud.countdown)
-
-
 ## The road to stable as painted: the note and what comes next.
 func _reads_holding(what: String) -> void:
 	var e: Expedition = _sim.expedition

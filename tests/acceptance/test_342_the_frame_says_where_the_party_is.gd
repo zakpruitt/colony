@@ -39,10 +39,6 @@ func _set_out() -> void:
 	assert_true(_reaches(Expedition.State.JOURNEYING), "setup: on its way")
 
 
-func _road_tip() -> String:
-	return _hud.frame_tip.text_for(_hud.countdown)
-
-
 ## The row of the goal to reach the next stage, as painted, or null.
 func _reach_row() -> GoalRow:
 	for row: GoalRow in _hud.goals_view.rows:
@@ -212,7 +208,7 @@ func _assert_up_to_date(what: String) -> bool:
 	if not _hud.countdown.next_text.is_empty():
 		road = "%s, %s" % [road, _hud.countdown.next_text]
 	var right: bool = status == _hud.words.status_text() and road == _hud.words.stable_text()
-	right = right and _hud.countdown.reason == HudFrame.road_reason(_sim.expedition)
+	right = right and _hud.countdown.reason == _hud.words.road_reason()
 	if road.contains(COUNTS):
 		right = right and is_equal_approx(_hud.countdown.progress(), _hud.words.stable_progress())
 	if not right:

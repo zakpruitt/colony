@@ -180,7 +180,7 @@ func setup(simulation: Simulation, world: World) -> void:
 	campsite.setup(simulation, world)
 	campsite.custom_minimum_size = Vector2(WIDE, CampScene.LEAST_TALL)
 	campsite.hero_picked.connect(_on_hero_picked)
-	campsite.things.thing_picked.connect(_on_thing_picked)
+	campsite.things.thing_picked.connect(show_upgrade)
 	for id: StringName in campsite.workshops:
 		campsite.workshops[id].picked.connect(show_work.bind(id))
 	for work: CampGreatWork in campsite.great_works:
@@ -512,6 +512,25 @@ func _buy_on(on: Page, index: int) -> void:
 		_asks.add(row.id, _simulation.tick)
 
 
+## Shows the tab of upgrade [param id]'s shelf, scrolled to its row.
+func show_upgrade(id: StringName) -> void:
+	var tab: Page = _tab_of(id)
+	set_page(tab)
+	for row: ShopRow in rows:
+		if row.id == id:
+			# The tab was hidden: its rows are laid out only at the end of this frame.
+			var scroll: ScrollContainer = colony_scroll if tab == Page.COLONY else upgrades_scroll
+			scroll.ensure_control_visible.call_deferred(row)
+			break
+
+
+## Opens the window at the row of upgrade [param id], or for &"" on the tab it was left on.
+func open_at(id: StringName) -> void:
+	open()
+	if id != &"":
+		show_upgrade(id)
+
+
 ## The tab showing (or the one that will show when the window next opens).
 func page() -> Page:
 	return _page
@@ -688,18 +707,6 @@ func _on_tab_pressed(which: int) -> void:
 
 func _on_hero_picked(_hero_id: int) -> void:
 	set_page(Page.HEROES)
-
-
-## Shows the tab of upgrade [param id]'s shelf, scrolled to its row.
-func _on_thing_picked(id: StringName) -> void:
-	var tab: Page = _tab_of(id)
-	set_page(tab)
-	for row: ShopRow in rows:
-		if row.id == id:
-			# The tab was hidden: its rows are laid out only at the end of this frame.
-			var scroll: ScrollContainer = colony_scroll if tab == Page.COLONY else upgrades_scroll
-			scroll.ensure_control_visible.call_deferred(row)
-			break
 
 
 ## Sizes the scene and the tabs. The scene is as tall as the room under the window's default

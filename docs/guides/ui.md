@@ -82,7 +82,7 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   on to its end first (`HeroFigure._let_go`). A closed window's contents are hidden, so they draw nothing, but
   their `_process` still runs.
   `ScrollContainer.ensure_control_visible` on a tab shown that same moment does nothing: its rows
-  have no place until the frame's layout. Defer it (`ShopWindow._on_thing_picked`). Overlapping
+  have no place until the frame's layout. Defer it (`ShopWindow.show_upgrade`). Overlapping
   boxes answer `UiTip.point_at` by the
   order they were given tips, not their order in the tree: give the hindmost its tip last
   (`CampScene.add_tips` goes through its pieces from the front).
