@@ -12,9 +12,9 @@ const LONG_MINUTES: int = 180
 ## How long a run with auto-buy on waits for the first guardian to fall.
 const WATCHED_MINUTES: int = 480
 ## Spec 224's guardians are walls: the game minutes between which the middle one of the five seeds
-## beats the Slime King, spending no talents, with auto-buy on. One seed's minute is dice (260 to
-## 477, and one of fifteen seeds past 480); the middle one's is 310 on seeds 1 to 5, 296 on 6 to 10
-## and 373 on 11 to 15.
+## beats the Slime King, spending no talents, with auto-buy on. One seed's minute is dice (243 to
+## 407, and one of fifteen seeds past 480); the middle one's is 299 on seeds 1 to 5, 290 on 6 to 10
+## and 294 on 11 to 15.
 const MIDDLE_BEATEN_MINUTES: Vector2 = Vector2(270.0, 390.0)
 ## Average gold and XP of one kill at depths 10 and 20 (QuestDef.kill_value), grown by spec 222
 ## and the XP regrown by spec 229.
