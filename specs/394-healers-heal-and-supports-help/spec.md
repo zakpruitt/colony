@@ -37,12 +37,13 @@ brings the Mage up to the Rogue. It is numbers and what a few augments do: no ne
   | · Feel the Beat | every ally is shielded | **mighty 1.15 for 5 s**, with the boom |
 
 - **R3. The Tinker's Patch Up becomes Tune Up** (`tune_up`, still after Slag): at the hot weld every ally is hasted at
-  0.85 for 5 s, where they mended. Nothing else of the Tinker's changes.
+  0.85 for 5 s, where they mended. Its Readout makes them mighty at 1.25 for 6 s (1.2 for 4 s today). Nothing else of the
+  Tinker's changes.
 - **R4. A support heals nobody.** No ability or augment of the Bard or the Tinker heals, mends or shields anyone. The
   Bard's healing number (10) is 0, and its hero window shows no healing.
 - **R5. What a support is worth.** Against one enemy that does not fall, for 60 seconds at level 24 with every talent,
   the Knight, the Rogue and the Cleric together deal between 1.25 and 1.45 times with the Bard beside them what they
-  deal without it.
+  deal without it. The whole party of four deals as much with the Tinker as with the Bard, within a tenth.
 - **R6. The Mage keeps up with the Rogue.** 55 health and 8 a level (45 and 6 today), 18 damage and 4 a level (3), a
   wait of 1.4 s after a strike (2.0); Star Lance 2.5 times its damage (1.25), Twin Lance 2.5 (1.5), Third Star 3.0
   (2.0). In the fight of R5 with the Bard and the Cleric, a party with the Mage deals between 0.85 and 1.1 times what it
@@ -73,9 +74,9 @@ In `tests/acceptance/test_394_healers_heal_and_supports_help.gd`.
 |---|---|---|
 | R1 | `test_r1_healing_grows` | every class's healing at levels 1, 24 and 45, plain and with Sharp Blades; a heal strike, a prayer, a shield and a Judgment follow it; the hero window's number |
 | R2 | `test_r2_the_songs` | the table above against the data; in a fight every ally is hasted by a level 1 Ballad, and Held Note and Marching Beat together give the stronger haste for the longer time |
-| R3 | `test_r3_tune_up` | every ally hasted at the weld |
+| R3 | `test_r3_tune_up` | every ally hasted at the weld; Readout's numbers |
 | R4 | `test_r4_supports_do_not_heal` | every effect of every ability and augment of the two; no healing in the Bard's window |
-| R5 | `test_r5_what_the_bard_adds` | as said, over three seeds |
+| R5 | `test_r5_what_a_support_adds` | as said, over three seeds |
 | R6 | `test_r6_the_mage_keeps_up` | the numbers, and both comparisons over three seeds |
 | R7 | `test_r7_words_and_pictures` | the sentences; one haste picture an ally a song, with one, two and all three of the haste effects |
 | R8 | the hours' test | recorded again, inside the windows |
@@ -88,6 +89,7 @@ For Zak's playtest: whether the Bard reads as the one that makes the others fast
   `bard_ballad.gd`, `bard_bassline.gd` and `tinker_welder.gd` draw them. A haste event says which ability it came of, not
   which augment: the ability as the fighter holds it does.
 - `tests/support/classes/` holds the lists of what every class's abilities do.
+- `test_392` lists by name the statuses every ability puts on: the augments that change here change there.
 - Record the games and the hours once, after the behaviour is in and read (`python tools/dev.py record`,
   `python -m tests.runs.test_sim_hours` from `tools/`).
 - Saved talents name their augments. No old save has to load; add no conversion.
@@ -99,7 +101,8 @@ The guardians, the time limit, the Cleric's and the Witch Doctor's own abilities
 ## Paths
 
 - `sim/defs/hero_class_def.gd`, `sim/combat/combatant.gd`
-- `data/heroes/`, `data/abilities/ballad.tres`, `crescendo.tres`, `bassline.tres`, `arc_welder.tres`, `star_lance.tres`
+- `data/heroes/`, `data/abilities/ballad.tres`, `crescendo.tres`, `bassline.tres`, `arc_welder.tres`, `scan_beam.tres`,
+  `star_lance.tres`
 - `game/effects/classes/`, `game/ui/windows/hero_stats_tab.gd`, `game/dev/`, `assets/sprites/ui/`
 - `tests/`, `tools/tests/runs/`
 - `docs/combat/`, `docs/style-bible.md`, `docs/architecture.md`, `docs/guides/`, `docs/balance.md`, `docs/wiki/`
