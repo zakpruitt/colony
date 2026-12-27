@@ -1,8 +1,8 @@
 class_name HealthBefore
 extends RefCounted
-## Every hero's maximum health, noted before something changes it (an upgrade's rank, a draught
-## poured or spent) so that their health follows: make one, make the change, then call
-## [method raise] or [method hold].
+## Every hero's maximum health, noted before something changes what the whole party is worth (an
+## upgrade's rank, a draught poured or spent) so that their health follows, and the fighters of a
+## fight under way: make one, make the change, then call [method raise] or [method hold].
 
 var _party: Party
 var _expedition: Expedition
@@ -17,34 +17,25 @@ func _init(party: Party, expedition: Expedition) -> void:
 		_maxima[hero.id] = hero.max_health()
 
 
-## Heals every standing hero going down, and its fighter mid-battle, by the maximum it gained.
+## Heals every standing hero going down, and its fighter mid-battle, by the maximum it gained; the
+## fighter has its new numbers.
 func raise() -> void:
 	for hero: Hero in _party.heroes:
-		var gain: int = hero.max_health() - _maxima[hero.id]
-		if gain == 0:
-			continue
 		if hero.is_alive():
-			hero.health += gain
-		var fighter: Combatant = _fighter(hero.id)
-		if fighter != null:
-			fighter.max_health += gain
-			if fighter.is_alive():
-				fighter.health += gain
+			hero.health += hero.max_health() - _maxima[hero.id]
+		_grow(hero, true)
 
 
-## Holds every hero's health, and its fighter's mid-battle, to the maximum it lost.
+## Holds every hero's health, and its fighter's mid-battle, to the maximum it lost; the fighter has
+## its new numbers.
 func hold() -> void:
 	for hero: Hero in _party.roster():
-		var loss: int = _maxima[hero.id] - hero.max_health()
-		if loss == 0:
-			continue
 		hero.health = mini(hero.health, hero.max_health())
-		var fighter: Combatant = _fighter(hero.id)
-		if fighter != null:
-			fighter.max_health -= loss
-			fighter.health = mini(fighter.health, fighter.max_health)
+		_grow(hero, false)
 
 
-func _fighter(hero_id: int) -> Combatant:
+func _grow(hero: Hero, heals: bool) -> void:
 	var fight: Battle = _expedition.battle
-	return fight.combatant(hero_id) if fight != null else null
+	var fighter: Combatant = fight.combatant(hero.id) if fight != null else null
+	if fighter != null:
+		fighter.grow_into(hero.combatant(), heals)

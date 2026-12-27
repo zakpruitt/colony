@@ -579,17 +579,8 @@ func _reward(dead: Combatant) -> void:
 	Champions.on_slain(self, dead)
 	var xp: int = KillReward.xp(def, dead.level) * Champions.xp_times(dead)
 	for hero: Hero in _party.heroes:
-		if _give_xp(hero, xp) == 0:
-			continue
-		# The hero fights on with its new numbers, healed by the health it gained; a fallen one
-		# stays down until it is revived.
-		var fighter: Combatant = battle.combatant(hero.id)
-		var grown: Combatant = hero.combatant()
-		if fighter.is_alive():
-			fighter.health += grown.max_health - fighter.max_health
-		fighter.max_health = grown.max_health
-		fighter.damage = grown.damage
-		fighter.level = hero.level
+		if _give_xp(hero, xp) > 0:
+			battle.combatant(hero.id).grow_into(hero.combatant(), true)
 	bench.teach(xp)
 	var rolled: int = _loot_rng.next_int(def.gold_min, def.gold_max)
 	var gold: int = KillReward.gold(rolled, def, dead.level)

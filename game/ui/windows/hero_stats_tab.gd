@@ -102,7 +102,7 @@ func refresh() -> void:
 	_show(&"stat_damage", UiFormat.group_thousands(fighter.damage), power)
 	_show(&"stat_armor", str(fighter.armor), none)
 	var strikes: float = 1.0 / GamePace.real_of_ticks(fighter.plain_strike_ticks())
-	_show(&"stat_attack_speed", "%.1f/s" % strikes, quick)
+	_show(&"stat_attack_speed", "%.2f/s" % strikes, quick)
 	_show(&"stat_crit", "%d%%" % roundi(def.crit_chance * 100.0), none)
 	var reach: String = "Melee"
 	if def.attack_range > Battle.MELEE_REACH:

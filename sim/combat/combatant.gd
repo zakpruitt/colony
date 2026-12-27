@@ -3,7 +3,8 @@ extends RefCounted
 ## One fighter in a battle, made from a hero class or a monster definition.
 ##
 ## Durations from the data are turned into ticks once, here, so the battle
-## only ever counts ticks.
+## only ever counts ticks. The wait between strikes may be a part of a tick longer than a whole
+## number of them, which [method take_wait] makes good over the strikes that follow.
 
 enum Team { HEROES, MONSTERS }
 enum State { IDLE, MOVING, WINDUP, DEAD }
@@ -37,7 +38,8 @@ var attack_range: float
 ## Tiles per second.
 var move_speed: float
 var windup_ticks: int
-var attack_interval_ticks: int
+## Ticks from a blow to the next wind-up, with no status on the fighter; not rounded.
+var attack_interval: float
 
 ## Set by the battle: the tick the current wind-up strikes on.
 var strike_tick: int = -1
@@ -70,6 +72,10 @@ var strikes: int = 0
 ## Set by the battle: false from an action until the next swing lands (a strike or a heal), so
 ## an action is always followed by a plain swing.
 var swung_since_action: bool = true
+
+## The part of a tick, at most half of one, that the waits so far fell short by; below 0 they went
+## over.
+var _tick_owed: float = 0.0
 
 
 ## A hero of class [param def] at [param hero_level] (1 or more).
@@ -152,19 +158,46 @@ func status(kind: AbilityEffect.Status) -> CombatStatus:
 	return statuses.get(kind, null)
 
 
-## Ticks from a strike to the next wind-up, after haste and slow.
-func strike_interval_ticks() -> int:
-	if statuses.is_empty():
-		return attack_interval_ticks
-	var times: float = _status_amount(AbilityEffect.Status.HASTED, 1.0)
-	times *= _status_amount(AbilityEffect.Status.SLOWED, 1.0)
-	return maxi(1, roundi(attack_interval_ticks * times))
+## Makes this fighter strike [param times] as often: a wind-up and the wait after it take that much
+## less time together, the wind-up in whole ticks and the wait what is left.
+func quicken(times: float) -> void:
+	var swing: float = plain_strike_ticks() / times
+	windup_ticks = maxi(1, roundi(windup_ticks / times))
+	attack_interval = maxf(1.0, swing - windup_ticks)
 
 
-## Ticks from one blow of a plain strike to the next, with no status on the fighter and no action
-## used: the interval is waited out from the blow, and the next wind-up starts after it.
-func plain_strike_ticks() -> int:
-	return windup_ticks + attack_interval_ticks
+## The ticks to wait from a blow landing now to the next wind-up, after haste and slow: at least 1.
+## Asked once a blow, as what rounding leaves over is put on the next wait.
+func take_wait() -> int:
+	var wait: float = attack_interval
+	if not statuses.is_empty():
+		wait *= _status_amount(AbilityEffect.Status.HASTED, 1.0)
+		wait *= _status_amount(AbilityEffect.Status.SLOWED, 1.0)
+	wait += _tick_owed
+	var whole: int = maxi(1, roundi(wait))
+	_tick_owed = clampf(wait - whole, -0.5, 0.5)
+	return whole
+
+
+## Ticks from one blow of a plain strike to the next, on average, with no status on the fighter and
+## no action used: the interval is waited out from the blow, and the next wind-up starts after it.
+func plain_strike_ticks() -> float:
+	return windup_ticks + attack_interval
+
+
+## Fights on with the numbers of [param now], the same hero as it would enter a fight now: its
+## level, damage, healing, most health and speed. While it stands it is healed by the most health it
+## gained if [param heals]; health over the new most is lost.
+func grow_into(now: Combatant, heals: bool) -> void:
+	if heals and is_alive():
+		health += maxi(now.max_health - max_health, 0)
+	level = now.level
+	max_health = now.max_health
+	health = mini(health, max_health)
+	damage = now.damage
+	heal_power = now.heal_power
+	windup_ticks = now.windup_ticks
+	attack_interval = now.attack_interval
 
 
 ## What the damage this fighter deals is multiplied by (mighty, weakened).
@@ -181,8 +214,8 @@ func taken_multiplier() -> float:
 
 
 ## Clears what one fight leaves on the fighter: statuses, the action in hand, cooldowns
-## (each action ready at the start, or one cooldown in), once-a-fight passives, the uses counted
-## and the strike count.
+## (each action ready at the start, or one cooldown in), once-a-fight passives, the uses counted,
+## the strike count and the part of a tick its waits owe.
 func reset_abilities() -> void:
 	pending_action = null
 	uses.clear()
@@ -191,6 +224,7 @@ func reset_abilities() -> void:
 	spent.clear()
 	strikes = 0
 	swung_since_action = true
+	_tick_owed = 0.0
 	action_ready_tick.clear()
 	for ability: AbilityDef in abilities:
 		if ability.is_action():
@@ -217,4 +251,4 @@ func _set_common(
 	attack_range = range_in
 	move_speed = speed_in
 	windup_ticks = seconds_to_ticks(windup_seconds)
-	attack_interval_ticks = seconds_to_ticks(interval_seconds)
+	attack_interval = seconds_to_ticks(interval_seconds)

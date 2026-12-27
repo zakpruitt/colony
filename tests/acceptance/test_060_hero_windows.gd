@@ -327,7 +327,7 @@ func test_r4_stats_with_reasons() -> void:
 	var speed: float = 1.0 / GamePace.real_of_ticks(cleric.combatant().plain_strike_ticks())
 	assert_eq(
 		shown.readout.line(&"stat_attack_speed"),
-		"Attack speed %.1f/s +3%% Quickness" % speed,
+		"Attack speed %.2f/s +3%% Quickness" % speed,
 		"attack speed from Quickness"
 	)
 	assert_eq(

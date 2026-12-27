@@ -189,7 +189,7 @@ func _expected_stats(hero: Hero) -> Dictionary[StringName, String]:
 		stats[&"stat_damage"] += _bonus(power, BLADES)
 	stats[&"stat_armor"] = "Armor %d" % fighter.armor
 	stats[&"stat_attack_speed"] = (
-		"Attack speed %.1f/s" % GamePace.a_second(1.0 / (def.windup + def.attack_interval))
+		"Attack speed %.2f/s" % GamePace.a_second(1.0 / (def.windup + def.attack_interval))
 	)
 	stats[&"stat_crit"] = "Crit chance %d%%" % roundi(def.crit_chance * 100.0)
 	var reach: String = "Melee"
@@ -233,7 +233,7 @@ func test_r4_what_they_can_do() -> void:
 	assert_eq(sheet.readout.line(&"stat_healing"), "", "and does not heal")
 	sheet = _open(_hero(2).id)
 	assert_eq(sheet.readout.line(&"stat_range"), "Range 7 tiles", "the mage casts from 7 tiles")
-	var slow: String = "Attack speed %.1f/s" % GamePace.a_second(1.0 / 2.6)
+	var slow: String = "Attack speed %.2f/s" % GamePace.a_second(1.0 / 2.6)
 	assert_eq(
 		sheet.readout.line(&"stat_attack_speed"), slow, "a wind-up of 0.6 game seconds and two more"
 	)

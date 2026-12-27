@@ -357,7 +357,7 @@ func _use(c: Combatant, target: Combatant) -> void:
 	var action: AbilityDef = c.pending_action
 	c.pending_action = null
 	c.state = Combatant.State.IDLE
-	c.ready_tick = tick + c.strike_interval_ticks()
+	c.ready_tick = tick + c.take_wait()
 	c.action_ready_tick[action.id] = tick + Combatant.seconds_to_ticks(action.cooldown, 0)
 	c.swung_since_action = false
 	c.used.erase(action.id)
@@ -481,7 +481,7 @@ func _walk_to(c: Combatant, place: float) -> void:
 func _strike(c: Combatant, target: Combatant) -> void:
 	c.swung_since_action = true
 	c.state = Combatant.State.IDLE
-	c.ready_tick = tick + c.strike_interval_ticks()
+	c.ready_tick = tick + c.take_wait()
 	var is_heal: bool = c.team == target.team
 	if not is_heal and c.attack_range <= MELEE_REACH:
 		_apply(c, target, false)

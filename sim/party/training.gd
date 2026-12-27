@@ -117,11 +117,7 @@ func _paragon(hero: Hero, entry: Asked, tick: int, events: Array[SimEvent]) -> v
 	var fight: Battle = _expedition.battle
 	var fighter: Combatant = fight.combatant(hero.id) if fight != null else null
 	if fighter != null:
-		var grown: Combatant = hero.combatant()
-		fighter.max_health = grown.max_health
-		fighter.damage = grown.damage
-		fighter.heal_power = grown.heal_power
-		fighter.attack_interval_ticks = grown.attack_interval_ticks
+		fighter.grow_into(hero.combatant(), false)
 	var position: int = Content.training_ids().find(TalentRules.stat_def(stat).id)
 	var rank: int = hero.paragon.rank(stat)
 	events.append(SimEvent.new(SimEvent.Kind.PARAGON_SPENT, tick, hero.id, position, rank))

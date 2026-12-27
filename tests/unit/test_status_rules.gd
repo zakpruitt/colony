@@ -37,7 +37,8 @@ func test_multipliers_are_exactly_one_without_statuses() -> void:
 	var c: Combatant = _fighter()
 	assert_eq(c.dealt_multiplier(), 1.0)
 	assert_eq(c.taken_multiplier(), 1.0)
-	assert_eq(c.strike_interval_ticks(), c.attack_interval_ticks)
+	assert_eq(c.take_wait(), 10, "its own wait")
+	assert_eq(c.take_wait(), 10, "and again")
 	assert_false(c.has_status(AbilityEffect.Status.STUNNED))
 
 
@@ -45,7 +46,8 @@ func test_statuses_multiply() -> void:
 	var c: Combatant = _fighter()
 	_put(c, AbilityEffect.Status.HASTED, 0.5)
 	_put(c, AbilityEffect.Status.SLOWED, 1.5)
-	assert_eq(c.strike_interval_ticks(), 8, "10 ticks times 0.5 times 1.5, rounded")
+	var waits: Array[int] = [c.take_wait(), c.take_wait(), c.take_wait(), c.take_wait()]
+	assert_eq(waits, [8, 7, 8, 7] as Array[int], "10 ticks times 0.5 times 1.5, on average")
 	_put(c, AbilityEffect.Status.MIGHTY, 2.0)
 	_put(c, AbilityEffect.Status.WEAKENED, 0.5)
 	assert_eq(c.dealt_multiplier(), 1.0, "might and weakness cancel")

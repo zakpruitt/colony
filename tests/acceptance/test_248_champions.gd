@@ -133,9 +133,7 @@ func test_r2_tougher() -> void:
 		assert_eq(champion.health, champion.max_health, "%s: and full" % kind)
 		assert_eq(champion.damage, roundi(plain.damage * 1.4), "%s: 1.4 times the damage" % kind)
 		assert_eq(champion.armor, plain.armor, "%s: the rest as its kind" % kind)
-		assert_eq(
-			champion.attack_interval_ticks, plain.attack_interval_ticks, "%s: its pace" % kind
-		)
+		assert_eq(champion.plain_strike_ticks(), plain.plain_strike_ticks(), "%s: its pace" % kind)
 
 
 # --- R3 ------------------------------------------------------------------------

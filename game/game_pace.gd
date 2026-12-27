@@ -21,8 +21,8 @@ static func real(game_seconds: float) -> float:
 
 
 ## The real seconds [param ticks] of the simulation last.
-static func real_of_ticks(ticks: int) -> float:
-	return float(ticks) / TICKS_A_SECOND
+static func real_of_ticks(ticks: float) -> float:
+	return ticks / TICKS_A_SECOND
 
 
 ## How many times a real second what happens [param a_game_second] times in a game second

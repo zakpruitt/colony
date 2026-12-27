@@ -135,7 +135,7 @@ func combatant() -> Combatant:
 	c.health = clampi(health, 0, c.max_health)
 	var quickness: float = paragon.multiplier(TrainingDef.Stat.QUICKNESS)
 	if quickness != 1.0:
-		c.attack_interval_ticks = Combatant.seconds_to_ticks(_def.attack_interval / quickness)
+		c.quicken(quickness)
 	c.abilities.append_array(_held_loadout())
 	c.used = used
 	return c
