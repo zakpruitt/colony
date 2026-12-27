@@ -35,7 +35,7 @@ func _opened_at(main: Main, page: ShopWindow.Page, work: StringName, what: Strin
 
 func test_r1_the_watch_and_the_report_open_the_camp_at_the_thing() -> void:
 	var main: Main = _both_built(20, 12)
-	main.simulation.requests.open_board()
+	open_board(main.simulation)
 	_frame(main, 1)
 	var opens: Dictionary[StringName, ShopWindow.Page] = {
 		KILN: ShopWindow.Page.WORKS,

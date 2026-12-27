@@ -197,7 +197,10 @@ func _draw_offers(tick: int) -> void:
 	var choices: Array[StringName] = []
 	for id: StringName in Content.trade_ids():
 		var def: TradeDef = Content.trade(id)
-		if _is_known_here(def.wants) and _is_known_here(def.gives) and has_use(def.gives):
+		var gives: StringName = def.gives
+		if not (_is_known_here(def.wants) and _is_known_here(gives)):
+			continue
+		if MaterialRules.has_use(_works, gives):
 			choices.append(id)
 	for place: int in PLACES:
 		if choices.is_empty():
@@ -224,20 +227,4 @@ func _is_known_here(thing: StringName) -> bool:
 	for area: StringName in _expedition.travel.open_ids():
 		if Content.area(area).resource == thing:
 			return true
-	return Works.maker_of(_works, thing) != &""
-
-
-## False for a material that only great works take, once every one that takes it is finished.
-func has_use(thing: StringName) -> bool:
-	for id: StringName in Content.draught_ids():
-		if Content.draught(id).material == thing:
-			return true
-	var taken_by_any: bool = false
-	for id: StringName in Content.great_work_ids():
-		var def: GreatWorkDef = Content.great_work(id)
-		if def.material != thing:
-			continue
-		taken_by_any = true
-		if _works.stage(id) < def.stages():
-			return true
-	return not taken_by_any
+	return MaterialRules.maker_of(_works, thing) != &""

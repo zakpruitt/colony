@@ -236,7 +236,7 @@ static func countdown(ticks: int) -> String:
 
 
 ## What a built workshop with no batch in hand reads: [code]Idle[/code], or [code]Done[/code]
-## when what it makes is not [param wanted] any more ([method Trader.has_use]).
+## when what it makes is not [param wanted] any more ([method MaterialRules.has_use]).
 static func rest_word(wanted: bool) -> String:
 	return IDLE if wanted else DONE
 
@@ -406,7 +406,7 @@ func _word() -> bool:
 	_shown.see(_saved(level))
 	_shown.see(works.material(_def.output))
 	_shown.see(works.fired(id))
-	_shown.see(_simulation.trader.has_use(_def.output))
+	_shown.see(MaterialRules.has_use(_simulation.works, _def.output))
 	if not _shown.changed():
 		return false
 	WindowText.set_colour(heading, UiColours.BONE if open else UiColours.FAINT)

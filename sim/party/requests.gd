@@ -19,8 +19,6 @@ const DISMISSED_MINUTES: int = 180
 ## [constant OWN_AREA_DENOMINATOR], when that area can take it.
 const OWN_AREA_NUMERATOR: int = 2
 const OWN_AREA_DENOMINATOR: int = 3
-## Game minutes an empty place waits before it tries again when no request could be drawn.
-const RETRY_MINUTES: int = 60
 
 const _HAND_IN: int = 0
 const _DISMISS: int = 1
@@ -143,12 +141,6 @@ func restore(place: int, id: StringName, area: StringName, progress: int, wait: 
 	_waits[place] = wait if id == &"" else 0
 
 
-## Opens the board with its places empty and waiting for nothing: they fill on the next step.
-## Nothing when it is open.
-func open_board() -> void:
-	_open = true
-
-
 ## Called by [method Simulation.step] with the events the expedition stepped this tick, after it
 ## stepped: opens the board once a guardian is beaten, a tick off each empty place's wait, then
 ## the hand-ins and take-downs asked for, in order, then what [param events] count, then a request
@@ -250,30 +242,23 @@ func _empty(place: int, minutes: int) -> void:
 
 
 ## Draws a request and its area for the empty [param place] from the game's seed, the place and
-## the tick. When none can be drawn the place waits [constant RETRY_MINUTES]. Returns
-## [param told] as [method _count] does.
+## the tick: one not on the board, whose material, if it pays one, is made and still has a use. The
+## content has enough that need nothing first for one always to be left. Returns [param told] as
+## [method _count] does.
 func _post(place: int, tick: int, told: Array[SimEvent]) -> Array[SimEvent]:
 	var rng: SimRng = SimRng.new(_seed).fork("request/%d/%d" % [place, tick])
 	var open: Array[StringName] = _expedition.travel.open_ids()
-	var beaten: Array[StringName] = []
-	for area: StringName in open:
-		if _expedition.travel.is_beaten(area):
-			beaten.append(area)
+	var beaten: Array[StringName] = open.filter(_expedition.travel.is_beaten)
 	var choices: Array[StringName] = []
 	var weights: PackedInt32Array = []
 	for id: StringName in Content.request_ids():
 		var def: RequestDef = Content.request(id)
-		if _ids.has(id):
-			continue
-		if def.material != &"" and Works.maker_of(_works, def.material) == &"":
+		if _ids.has(id) or not _can_pay(def.material):
 			continue
 		if def.kind == RequestDef.Kind.GUARDIAN and beaten.is_empty():
 			continue
 		choices.append(id)
 		weights.append(def.weight)
-	if choices.is_empty() or open.is_empty():
-		_waits[place] = Simulation.minutes_to_ticks(RETRY_MINUTES)
-		return told
 	var chosen: StringName = choices[rng.weighted(weights)]
 	var areas: Array[StringName] = (
 		beaten if Content.request(chosen).kind == RequestDef.Kind.GUARDIAN else open
@@ -287,6 +272,15 @@ func _post(place: int, tick: int, told: Array[SimEvent]) -> Array[SimEvent]:
 	var index: int = Content.request_ids().find(chosen)
 	told.append(SimEvent.new(SimEvent.Kind.REQUEST_POSTED, tick, place, index, 0))
 	return told
+
+
+## True for no material (&""), and for one that a built workshop makes and something still takes.
+func _can_pay(material: StringName) -> bool:
+	if material == &"":
+		return true
+	return (
+		MaterialRules.maker_of(_works, material) != &"" and MaterialRules.has_use(_works, material)
+	)
 
 
 ## The area a request is posted in, drawn from [param rng] among [param areas], those that can

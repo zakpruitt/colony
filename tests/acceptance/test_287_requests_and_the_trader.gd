@@ -11,7 +11,7 @@ func _asked(room: Vector2i = ROOM_LARGE) -> Main:
 	var sim: Simulation = main.simulation
 	for area: StringName in Content.area_ids():
 		sim.expedition.travel.open[area] = true
-	sim.requests.open_board()
+	open_board(sim)
 	_frame(main, 1)
 	var offers: Array[StringName] = Content.trade_ids().slice(0, Trader.PLACES)
 	sim.trader.restore(true, 100_000, offers, [false, false, false] as Array[bool])

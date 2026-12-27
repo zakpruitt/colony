@@ -141,7 +141,7 @@ func test_r3_the_trader_takes_no_room_before_he_can_come() -> void:
 	for room: Vector2i in ROOMS:
 		var main: Main = _main(room)
 		var sim: Simulation = main.simulation
-		sim.requests.open_board()
+		open_board(sim)
 		var shop: ShopWindow = await _camp_on(main, REQUESTS)
 		var trader: TraderTab = shop.trader
 		var what: String = "%s" % room
@@ -167,7 +167,7 @@ func test_r3_the_trader_takes_no_room_before_he_can_come() -> void:
 func test_r4_request_cards_line_up() -> void:
 	for room: Vector2i in ROOMS:
 		var main: Main = _main(room)
-		main.simulation.requests.open_board()
+		open_board(main.simulation)
 		var shop: ShopWindow = await _camp_on(main, REQUESTS)
 		var notes: Array[BoardNote] = shop.board.notes
 		var long: RequestDef = Content.request(&"empty_the_caches")
@@ -263,9 +263,9 @@ func test_r5_a_draught_is_a_use_and_a_finished_tree_is_not_the_last() -> void:
 	_raise_all(main.simulation, TREE)
 	_frame(main, 1)
 	assert_true(main.hud.shop.waits.works.has(APOTHECARY), "tonics are still poured")
-	assert_true(main.simulation.trader.has_use(&"tonic"))
+	assert_true(MaterialRules.has_use(main.simulation.works, &"tonic"))
 	_raise_all(main.simulation, BEACON)
-	assert_false(main.simulation.trader.has_use(&"firebrick"))
+	assert_false(MaterialRules.has_use(main.simulation.works, &"firebrick"))
 
 
 func test_r5_the_away_report_leaves_it_out() -> void:

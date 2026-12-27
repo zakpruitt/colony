@@ -41,7 +41,7 @@ static func work_waits(simulation: Simulation, id: StringName) -> bool:
 		return at.can_build(id)
 	if not at.idle(id) or not at.can_queue(id):
 		return false
-	return simulation.trader.has_use(Content.workshop(id).output)
+	return MaterialRules.has_use(at, Content.workshop(id).output)
 
 
 ## Counts what waits, if the simulation has stepped since the last count.

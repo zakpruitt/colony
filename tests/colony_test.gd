@@ -273,6 +273,12 @@ static func bench_others(sim: Simulation, count: int, level: int = 1) -> Array[H
 	return made
 
 
+## Opens [param sim]'s notice board, as a beaten guardian does: its places are empty, and fill on
+## the next step.
+static func open_board(sim: Simulation) -> void:
+	sim.requests.restore(0, &"", &"", 0, 0)
+
+
 ## Recruits each of [param class_ids] onto [param sim]'s bench through the roster, as the player
 ## does, a step each; the purse holds what it held before, and what the steps told is dropped.
 static func bring_to_camp(sim: Simulation, class_ids: Array[StringName]) -> void:

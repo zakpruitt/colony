@@ -357,7 +357,7 @@ func _state_line() -> String:
 		return ""
 	var works: Works = _simulation.works
 	var def: WorkshopDef = Content.workshop(_id)
-	var wanted: bool = _simulation.trader.has_use(def.output)
+	var wanted: bool = MaterialRules.has_use(_simulation.works, def.output)
 	return WorkshopPanel.state_text(def, works.held(_id), works.ticks_left(_id), wanted)
 
 

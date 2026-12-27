@@ -32,7 +32,7 @@ func _fill(main: Main) -> void:
 		sim.pets.give(id)
 	for id: StringName in Content.workshop_ids():
 		sim.works.restore_workshop(id, 1, 1, BATCH_LONG, 3)
-	sim.requests.open_board()
+	open_board(sim)
 	_frame(main, 1)
 	var offers: Array[StringName] = Content.trade_ids().slice(0, Trader.PLACES)
 	sim.trader.restore(true, 100_000, offers, [false, false, false] as Array[bool])
@@ -106,7 +106,7 @@ static func _open_first(sim: Simulation, page: ShopWindow.Page) -> void:
 		WORKS:
 			sim.expedition.travel.open[Content.workshop(WorksTab.order()[0]).opened_by] = true
 		REQUESTS:
-			sim.requests.open_board()
+			open_board(sim)
 
 
 func test_r1_a_tab_with_nothing_in_it_yet_is_faint() -> void:

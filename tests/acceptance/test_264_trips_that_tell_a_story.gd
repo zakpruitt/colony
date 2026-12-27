@@ -98,10 +98,9 @@ static func _story(sim: Simulation, id: int) -> Array:
 	return [g.find_of(id), g.find_amount_of(id), g.tale_of(id)]
 
 
-## The gold of [param count] average kills of the stage [param sim]'s party is on, at least 1.
+## The gold of [param count] average kills as [param sim]'s requests pay them, at least 1.
 static func _kills_gold(sim: Simulation, count: int) -> int:
-	var kill: Vector2 = QuestDef.kill_value(sim.expedition.level_at(sim.expedition.depth))
-	return maxi(roundi(count * kill.x), 1)
+	return maxi(roundi(count * sim.expedition.travel.kill_gold()), 1)
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -373,12 +372,12 @@ func test_r5_given_when_collected() -> void:
 	var sim: Simulation = _benched_game()
 	var ranger: int = hero_of(sim.party, &"ranger").id
 	var gold: int = sim.party.gold
-	# A purse: gold worth 200 kills of the party's stage.
+	# A purse: gold worth 200 kills, as a request's pay is counted.
 	_only_find(&"purse")
 	_end_trip(sim, ranger, MOSSY, LONG, 36, 500)
 	var purse: int = _kills_gold(sim, 200)
 	assert_eq(sim.gathering.find_of(ranger), &"purse", "back with a purse")
-	assert_eq(sim.gathering.find_amount_of(ranger), purse, "worth 200 kills here")
+	assert_eq(sim.gathering.find_amount_of(ranger), purse, "worth 200 kills")
 	var told: Array = _collect(sim, ranger, 501)
 	assert_eq(told, [[SimEvent.Kind.TRIP_COLLECTED, 36], [SimEvent.Kind.TRIP_FIND, purse]], "told")
 	assert_eq(sim.party.gold, gold + purse, "the purse's gold given")

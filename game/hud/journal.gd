@@ -12,19 +12,18 @@ extends Node
 ## ([method PetsTab.journal_line]), a champion slain ([method champion_line]), an order changed, a
 ## talent point gained, a node taken, and the first of each resource gathered, each upgrade a
 ## guardian slain opens, once, each rank of an area's mastery gained ([method mastery_line]), and a
-## gathering trip collected, its tale and what it gave ([method _collected_sentence]), and a draught
-## poured and run out ([DraughtWords]): the tale and
-## the find are kept as the hero comes back, since the simulation forgets them as it gives them; a
-## request of the notice board done and one handed in ([RequestWords]), whose gold, fresh, glints
-## at the purse. A
-## benched hero's level up is written at most once a real minute ([constant BENCH_SECONDS]), at the
-## level it stands at (one reward may raise it several), and its talent points and microskills not
-## at all, so a bench at the Drill Yard cannot fill the journal. The newest line shows in the ticker
-## just above the party frames for [constant TICKER_SECONDS], then fades through quieter colours and
-## goes; events too old to animate ([method World.is_recent]) are written but not shown there. The
-## list of lines is on the UI layer: the Journal window ([kbd]J[/kbd]) is a [JournalView] of this
-## journal, told by [signal written]; the ticker is there too ([Ticker]), from [method ticker_text]
-## and [method ticker_colour].
+## gathering trip collected, its tale and what it gave ([method _collected_sentence]): the tale and
+## the find are kept as the hero comes back, since the simulation forgets them as it gives them. One
+## called home before it had gathered anything is told as it ends. Also a draught poured and run out
+## ([DraughtWords]), and a request of the notice board done and one handed in ([RequestWords]),
+## whose gold, fresh, glints at the purse. A benched hero's level up is written at most once a real
+## minute ([constant BENCH_SECONDS]), at the level it stands at (one reward may raise it several),
+## and its talent points and microskills not at all, so a bench at the Drill Yard cannot fill the
+## journal. The newest line shows in the ticker just above the party frames for
+## [constant TICKER_SECONDS], then fades through quieter colours and goes; events too old to animate
+## ([method World.is_recent]) are written but not shown there. The list of lines is on the UI layer:
+## the Journal window ([kbd]J[/kbd]) is a [JournalView] of this journal, told by [signal written];
+## the ticker is there too ([Ticker]), from [method ticker_text] and [method ticker_colour].
 ##
 ## A level every hero going down gains on one tick is one line ([method party_line]): the lines
 ## already written for it, a hero's level and its talent point, are taken back as the last of the
@@ -121,6 +120,7 @@ const TONES: Dictionary[SimEvent.Kind, StringName] = {
 	SimEvent.Kind.MASTERY_GAINED: UiColours.GOLD,
 	SimEvent.Kind.PET_FOUND: UiColours.GOLD,
 	SimEvent.Kind.CHAMPION_SLAIN: UiColours.GOLD,
+	SimEvent.Kind.TRIP_ENDED: UiColours.SOFT,
 	SimEvent.Kind.TRIP_COLLECTED: UiColours.GOLD,
 	SimEvent.Kind.DRAUGHT_POURED: UiColours.GOLD,
 	SimEvent.Kind.DRAUGHT_SPENT: UiColours.SOFT,
@@ -531,6 +531,8 @@ func _sentence(event: SimEvent) -> String:
 			sentence = champion_line(event.amount)
 		SimEvent.Kind.TRIP_ENDED:
 			_remember_back(event.source_id)
+			if event.flag and event.amount == 0:
+				sentence = _empty_handed(event.source_id)
 		SimEvent.Kind.TRIP_COLLECTED:
 			sentence = _collected_sentence(event)
 		SimEvent.Kind.TRIP_FIND:
@@ -577,6 +579,15 @@ func _remember_back(hero_id: int) -> void:
 	back.find = gathering.find_of(hero_id)
 	back.amount = gathering.find_amount_of(hero_id)
 	_backs[hero_id] = back
+
+
+## The line for hero [param hero_id] called home before it had gathered anything: [code]The Ranger
+## came home empty-handed[/code]; "" for no hero.
+func _empty_handed(hero_id: int) -> String:
+	var hero: Hero = _simulation.party.hero(hero_id)
+	if hero == null:
+		return ""
+	return "%s came home empty-handed" % UiFormat.capital(TripTale.who(hero.def()))
 
 
 ## The line for a trip collected: its tale, then what was given ([code]The Ranger sang the clay

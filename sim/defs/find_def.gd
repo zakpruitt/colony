@@ -4,9 +4,10 @@ extends ContentDef
 ## among the finds, and given with the trip's haul when it is collected. One .tres file per find
 ## under res://data/finds.
 
-## What a find gives: gold worth [member amount] average kills of the party's stage; that many
-## percent more of the trip's haul; or that many of a workshop's material for every
-## [constant MATERIAL_MINUTES] game minutes of the trip, at least 1.
+## What a find gives: gold worth [member amount] average kills at the best of the open areas' last
+## safe stages ([method AreaTravel.kill_gold]), as a request pays; that many percent more of the
+## trip's haul; or that many of a workshop's material for every [constant MATERIAL_MINUTES] game
+## minutes of the trip, at least 1.
 enum Kind { GOLD, HAUL, MATERIAL }
 
 ## The game minutes of trip that each [member amount] of a MATERIAL find is given for.

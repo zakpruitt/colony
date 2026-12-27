@@ -116,8 +116,8 @@ static func of_event(event: SimEvent) -> DraughtDef:
 
 
 ## True once a workshop whose output a draught is priced in is built: the Works tab offers the
-## draughts from then. It asks from the workshops' side, not [method Works.maker_of] a draught: it
-## runs on every step ([method waits]), and an unbuilt workshop is passed over at once.
+## draughts from then. It asks from the workshops' side, not [method MaterialRules.maker_of] a
+## draught: it runs on every step ([method waits]), and an unbuilt workshop is passed over at once.
 static func offered(works: Works) -> bool:
 	for id: StringName in Content.workshop_ids():
 		if works.level(id) <= 0:

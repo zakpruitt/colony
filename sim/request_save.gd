@@ -2,11 +2,11 @@ class_name RequestSave
 extends RefCounted
 ## The notice board in the save, kept apart from [Simulation] as [TripSave] is.
 ##
-## [code]requests[/code] is [code]{"open", "places"}[/code], with [code]places[/code] one entry a
-## place on the board, in order: [code]{"request", "area", "progress", "wait"}[/code], the request
-## and its area empty ([code]""[/code]) for an empty place, whose [code]wait[/code] is the ticks
-## until it fills. It is written only once the board is open; a save without it loads with the
-## board shut, and opens it at once if a guardian is beaten in it.
+## [code]requests[/code] is [code]{"places"}[/code], one entry a place on the board, in order:
+## [code]{"request", "area", "progress", "wait"}[/code], the request and its area empty
+## ([code]""[/code]) for an empty place, whose [code]wait[/code] is the ticks until it fills. It is
+## written only once the board is open; a save without it loads with the board shut, and the first
+## step opens it if a guardian is beaten ([method Requests.apply]).
 
 
 ## The board of [param sim] as plain values, written into [param data]; nothing while it is shut.
@@ -27,21 +27,16 @@ static func write(sim: Simulation, data: Dictionary) -> void:
 				}
 			)
 		)
-	data["requests"] = {"open": true, "places": places}
+	data["requests"] = {"places": places}
 
 
-## Gives [param sim] the board of [param data], already checked, after its areas are read; with
-## none, the board opens if a guardian is beaten. A request the content no longer has leaves its
-## place empty, to fill on the first step, and a progress past its request's count is held to it.
+## Gives [param sim] the board of [param data], already checked, if it has one. A request the
+## content no longer has leaves its place empty, to fill on the first step, and a progress past its
+## request's count is held to it.
 static func read(sim: Simulation, data: Dictionary) -> void:
 	if not data.has("requests"):
-		if not sim.expedition.travel.guardians_beaten.is_empty():
-			sim.requests.open_board()
 		return
-	var saved: Dictionary = data["requests"]
-	if not (saved["open"] as bool):
-		return
-	var places: Array = saved["places"]
+	var places: Array = (data["requests"] as Dictionary)["places"]
 	for place: int in Requests.PLACES:
 		var entry: Dictionary = places[place]
 		var where: String = "requests.places[%d]" % place
@@ -67,12 +62,9 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 		return
 	var value: Variant = data["requests"]
 	if not (value is Dictionary):
-		problems.append("requests: not a board (open, places)")
+		problems.append("requests: not a board (places)")
 		return
-	var saved: Dictionary = value
-	if typeof(saved.get("open")) != TYPE_BOOL:
-		problems.append("requests.open: missing or not true or false")
-	var places: Variant = saved.get("places")
+	var places: Variant = (value as Dictionary).get("places")
 	if not (places is Array) or (places as Array).size() != Requests.PLACES:
 		problems.append("requests.places: not a list of %d places" % Requests.PLACES)
 		return
