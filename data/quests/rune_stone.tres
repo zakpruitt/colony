@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestDef" load_steps=14 format=3]
+[gd_resource type="Resource" script_class="QuestDef" load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://sim/defs/quest_def.gd" id="1"]
 [ext_resource type="Script" path="res://sim/defs/quest_line.gd" id="2"]
@@ -23,6 +23,13 @@ beat = &"arrive"
 speaker = &"worker"
 class_id = &"mage"
 text = "Hush now, the stone is speaking."
+
+[sub_resource type="Resource" id="line_11"]
+script = ExtResource("2")
+beat = &"arrive"
+speaker = &"worker"
+class_id = &"bard"
+text = "Ooh, this one's meant to be sung."
 
 [sub_resource type="Resource" id="line_3"]
 script = ExtResource("2")
@@ -91,4 +98,4 @@ reward = 1
 reward_factor = 1.7
 miss_damage = 0.0
 work_move = &"read"
-lines = Array[ExtResource("2")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9"), SubResource("line_10")])
+lines = Array[ExtResource("2")]([SubResource("line_0"), SubResource("line_1"), SubResource("line_2"), SubResource("line_11"), SubResource("line_3"), SubResource("line_4"), SubResource("line_5"), SubResource("line_6"), SubResource("line_7"), SubResource("line_8"), SubResource("line_9"), SubResource("line_10")])
