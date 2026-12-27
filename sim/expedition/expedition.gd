@@ -48,6 +48,9 @@ const DEN_MONSTERS: Vector2i = Vector2i(4, 5)
 const VAULT_MONSTERS: Vector2i = Vector2i(2, 3)
 ## Gold from a monster killed in a VAULT is multiplied by this.
 const _VAULT_GOLD_FACTOR: int = 2
+## The states in which a party with nobody standing is wiped: a fight's own end tells whether it
+## was lost, and a rest or a journey stands the fallen up.
+const _AFOOT: Array[State] = [State.TRAVELLING, State.CLIMBING, State.WORKING]
 ## Slack for comparing positions reached by adding up float steps.
 const _EPSILON: float = 0.0001
 
@@ -211,7 +214,7 @@ func step(tick: int) -> void:
 			work.step(self)
 		State.JOURNEYING:
 			_areas.journey(self)
-	if state != State.FIGHTING and state != State.REVIVING and not _party.any_alive():
+	if _AFOOT.has(state) and not _party.any_alive():
 		_wipe()
 	chambers.stood = PartyPlaces.room_held(self, chambers.stood)
 	_count_time()

@@ -284,6 +284,112 @@ func test_r2_no_clock() -> void:
 		)
 
 
+## Leaves [param battle] one hero standing, and that one and every monster a breath of life and a
+## burn: nobody can act, and all of them fall on one tick, a second from now.
+static func _to_the_brink(battle: Battle) -> void:
+	var burn := AbilityEffect.new()
+	burn.does = AbilityEffect.Does.STATUS
+	burn.status = AbilityEffect.Status.BURNING
+	burn.scale = AbilityEffect.Scale.FIGHTER_DAMAGE
+	burn.seconds = 4.0
+	burn.amount = 1.0
+	var last: Combatant = battle.heroes[0]
+	for fighter: Combatant in battle.fighters():
+		if fighter.team == Combatant.Team.HEROES and fighter != last:
+			fighter.health = 0
+			fighter.state = Combatant.State.DEAD
+			continue
+		var by: Combatant = battle.monsters[0] if fighter == last else last
+		BattleStatuses.apply(battle, by, fighter, burn, &"ember_breath")
+		fighter.health = 1
+		fighter.ready_tick = FAR
+
+
+## What [param main] says of a wipe or a defeat now: the banner's words, the note's lines, the
+## place panel's and the journal's.
+func _said_of_a_defeat(main: Main) -> PackedStringArray:
+	var said: PackedStringArray = []
+	for text: FxText in main.effects.texts():
+		if text.kind == &"banner" and text.text == "WIPED":
+			said.append(text.text)
+	said.append_array(PackedStringArray(main.hud.defeat_note.lines()))
+	if main.hud.words.status_text().contains("Regrouping"):
+		said.append(main.hud.words.status_text())
+	for i: int in main.hud.journal.count():
+		if main.hud.journal.sentence_of(i).begins_with("Beaten"):
+			said.append(main.hud.journal.sentence_of(i))
+	return said
+
+
+func test_r2_falling_together_is_won() -> void:
+	for guarded: bool in [true, false]:
+		var what: String = "a guardian's" if guarded else "an ordinary fight"
+		var main: Main = _main()
+		main.world.sim_event.connect(func(event: SimEvent) -> void: _told.append(event))
+		var sim: Simulation = main.simulation
+		var run: Expedition = sim.expedition
+		if guarded:
+			before_guardian(sim, KING_STAGE, 0.0, true, true)
+		var battle: Battle = _into_fight(main)
+		assert_not_null(battle, "setup: a fight")
+		assert_eq(guardian_fought(sim), guarded, "setup: of its kind")
+		var room: Vector2i = run.chambers.fought
+		_to_the_brink(battle)
+		_told.clear()
+		assert_true(_until(main, func() -> bool: return run.battle == null, RISE), "(it ends)")
+		var fell: Array[SimEvent] = _of_kind(_told, SimEvent.Kind.DIED)
+		assert_eq(fell.size(), 1 + battle.monsters.size(), "(he and all of them fall)")
+		assert_eq(fell[0].tick, fell[-1].tick, "(on one tick)")
+
+		# It is won: its room is empty, and nothing tells of a wipe.
+		var ends: Array[SimEvent] = _of_kind(_told, SimEvent.Kind.ENCOUNTER_ENDED)
+		assert_eq(ends.size(), 1, "%s: over once" % what)
+		assert_true(ends[0].flag, "%s: won" % what)
+		assert_eq(run.chambers.monsters_in(room.x, room.y).size(), 0, "%s: an empty room" % what)
+		assert_eq(_of_kind(_told, SimEvent.Kind.PARTY_WIPED).size(), 0, "%s: no wipe" % what)
+		assert_eq(_said_of_a_defeat(main), PackedStringArray(), "%s: nor a word of one" % what)
+		var slain: Array[SimEvent] = _of_kind(_told, SimEvent.Kind.GUARDIAN_SLAIN)
+		assert_eq(slain.size(), int(guarded), "%s: the guardian slain" % what)
+		assert_eq(run.travel.is_beaten(run.area), guarded, "%s: and beaten" % what)
+
+		# The party rests where it fell, and all four get up.
+		assert_eq(run.state, Expedition.State.RESTING, "%s: they rest" % what)
+		var place: Vector2 = Vector2(run.depth, run.x)
+		for hero: Hero in sim.party.heroes:
+			assert_eq(hero.health, 0, "%s: %s is down" % [what, hero.class_id])
+			assert_true(main.world.character(hero.id).is_dead(), "%s: and lies there" % what)
+		var rested: Callable = func() -> bool: return run.state != Expedition.State.RESTING
+		assert_true(_until(main, rested, LIMIT_TICKS_90_S), "%s: the rest ends" % what)
+		assert_eq(run.state, Expedition.State.TRAVELLING, "%s: they go on" % what)
+		assert_eq(Vector2(run.depth, run.x), place, "%s: from there" % what)
+		for hero: Hero in sim.party.heroes:
+			assert_eq(hero.health, hero.max_health(), "%s: %s is whole" % [what, hero.class_id])
+			assert_false(main.world.fallen_party.is_lying(hero.id), "%s: and up" % what)
+		assert_eq(_said_of_a_defeat(main), PackedStringArray(), "%s: still not a word" % what)
+		main.free()
+
+	# The time away counts the guardian, and no wipe.
+	var away := Simulation.new(SEED)
+	_to_the_brink(_into_a_fight(away, true))
+	var replay := AwayReplay.new(away, 2.0)
+	replay.run(1_000_000)
+	assert_true(replay.is_done(), "setup: the two seconds are played")
+	var counted: Array[int] = [replay.report.guardians_slain, replay.report.wipes]
+	assert_eq(counted, [1, 0] as Array[int], "the report")
+
+	# With a journey asked for it leaves from the floor, and arrives on its feet. A young party: the
+	# first ticks on the way heal none of them by a whole point.
+	var bound := Simulation.new(SEED)
+	bound.expedition.travel.open[&"claypits"] = true
+	_to_the_brink(_into_a_fight(bound, true))
+	set_party_level(bound, 1)
+	bound.set_destination(&"claypits", 1)
+	var told: Array[SimEvent] = run_until_told(bound, SimEvent.Kind.AREA_CHANGED, 2 * RISE)
+	assert_eq(_of_kind(told, SimEvent.Kind.PARTY_WIPED).size(), 0, "no wipe on the way")
+	for hero: Hero in bound.party.heroes:
+		assert_gt(hero.health, 0, "%s arrives standing" % hero.class_id)
+
+
 # --- R6 ------------------------------------------------------------------------
 
 

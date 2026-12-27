@@ -2653,6 +2653,9 @@ it alone may leave `move` empty: that hint is for a hero's body.
   `FURY_ROSE` says how many times it has risen. Whatever reads `damage` is stronger from then on, strikes and
   moves alike; a status's points were fixed as it was put on. `reset_abilities` calms it for the next fight, so
   until then `rises` and `harder()` still tell of the last one.
+- **The heroes win once no monster stands**, though their last fell on the same tick (`Battle._check_end`). Such
+  a party rests where it lies and gets up, as one who fell in any won fight does: `Expedition` wipes a party with
+  nobody standing only while it walks, climbs or works (`_AFOOT`), never at a camp or on a journey.
 - **A fight nobody has won by `Battle.MAX_TICKS` (300 seconds) is lost.** That is all the clock there is, for a
   fight in which neither side can hurt the other. The battle leaves the heroes standing, and
   `Expedition._overwhelm` has them fall, each with its `DIED`. How close a lost fight was is `PARTY_WIPED`'s

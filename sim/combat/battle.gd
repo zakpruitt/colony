@@ -7,8 +7,9 @@ extends RefCounted
 ## was given. Everything that happens is recorded as a [SimEvent] stamped with
 ## the battle tick (the first step is tick 1).
 ##
-## A fight nobody has won by [constant MAX_TICKS] ends as the monsters' win, whoever still stands.
-## Nothing hurries it before that but a guardian's fury ([constant FURY_SECONDS]).
+## The heroes win once no monster stands, though the last of them fell on that very tick. A fight
+## nobody has won by [constant MAX_TICKS] ends as the monsters' win, whoever still stands. Nothing
+## hurries it before that but a guardian's fury ([constant FURY_SECONDS]).
 ##
 ## Two things happen without an event, and the view must not wait for one:
 ## [br]- When the battle ends, wind-ups still pending, projectiles still in
@@ -589,11 +590,12 @@ func _lose_aim(gone: Combatant) -> void:
 				c.pending_action = null
 
 
+## The monsters are asked of first: a last hero who falls with the last of them has won.
 func _check_end() -> void:
-	if not _any_alive(heroes):
-		_result = Result.MONSTERS_WON
-	elif not _any_alive(monsters):
+	if not _any_alive(monsters):
 		_result = Result.HEROES_WON
+	elif not _any_alive(heroes):
+		_result = Result.MONSTERS_WON
 
 
 func _any_alive(side: Array[Combatant]) -> bool:
