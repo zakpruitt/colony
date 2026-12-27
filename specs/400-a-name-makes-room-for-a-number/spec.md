@@ -1,6 +1,6 @@
 # 400 — A name makes room for a number
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 394, 399
 - **Pull request:** —
