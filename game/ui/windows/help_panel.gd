@@ -16,10 +16,11 @@ extends WindowContent
 ## What to do first, a short sentence a topic, and each topic's word before it, in order.
 const IDEA: Array[String] = [
 	"Explores and fights by itself, even while the game is closed.",
+	"One tank, one damage, one support, one healer: swap them at the Camp.",
 	"Spend the party's gold there: upgrades first, more as new areas open.",
 	"A gold tag on a hero's frame counts points to spend: click the hero.",
 ]
-const TOPICS: Array[String] = ["Party", "Camp", "Heroes"]
+const TOPICS: Array[String] = ["Party", "Roles", "Camp", "Heroes"]
 const TITLE: String = "Help"
 const FOOTER: String = (
 	"Click a hero for its stats and talents, and to pick its skill and looks."

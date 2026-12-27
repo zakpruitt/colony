@@ -216,6 +216,8 @@ func test_r7_the_help() -> void:
 		assert_lte(idea.length(), 100, "'%s' within 100 characters" % idea)
 		for class_id: StringName in Content.hero_class_ids():
 			var named: String = Content.hero_class(class_id).display_name
-			assert_false(idea.containsn(named), "true of every hero, no %s: '%s'" % [named, idea])
+			# As a word of its own: there is a mage in "damage".
+			var word: RegEx = RegEx.create_from_string("(?i)\\b%ss?\\b" % named)
+			assert_null(word.search(idea), "true of every hero, no %s: '%s'" % [named, idea])
 	var line: String = HelpPanel.IDEA[HelpPanel.TOPICS.find("Camp")]
 	assert_string_contains(line, "more as new areas open")
