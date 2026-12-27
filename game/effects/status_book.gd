@@ -6,18 +6,8 @@ extends RefCounted
 ## mark outlives the fight it was put on in. It reads nothing but the events, and changes nothing.
 ##
 ## As the battle does, a status put on again keeps its once-a-second clock
-## ([method ShownStatus.put_on]). Its strength is worked out from its ability and the fighters'
-## measures ([member power]); a shield's left is worn down by the blows the flagged MISSED events
-## say it absorbed.
-
-## How strong a status from fighter [code]source[/code] on fighter
-## [code]receiver[/code] is, as a multiple of [code]scale[/code] ([enum AbilityEffect.Scale]):
-## func(source: int, receiver: int, scale: int) -> float. Unset, strengths are not known.
-var power: Callable
-## The ability [code]id[/code] as fighter [code]source[/code] has it in the fight:
-## func(source: int, id: StringName) -> AbilityDef. Unset, the one
-## [method AbilityCredit.ability_of] finds.
-var held: Callable
+## ([method ShownStatus.put_on]). How strong it is its event says ([member SimEvent.strength]); a
+## shield's left is worn down by the blows the flagged MISSED events say it absorbed.
 
 ## Fighter id to status kind to what the events have said of it.
 var _on: Dictionary[int, Dictionary] = {}
@@ -33,11 +23,11 @@ func observe(event: SimEvent) -> void:
 				on = ShownStatus.new(event.status as AbilityEffect.Status, event.tick)
 				mine[event.status] = on
 			var until: int = event.tick + event.amount
-			on.put_on(event.source_id, event.ability_id, until, _strength(event))
+			on.put_on(event.source_id, event.ability_id, until, event.strength)
 			_on[event.target_id] = mine
 		SimEvent.Kind.MISSED:
 			var shield: ShownStatus = find(event.target_id, AbilityEffect.Status.SHIELDED)
-			if event.flag and shield != null and shield.amount >= 0.0:
+			if event.flag and shield != null:
 				shield.amount = maxf(shield.amount - event.amount, 0.0)
 		SimEvent.Kind.STATUS_ENDED:
 			var mine: Dictionary = _on.get(event.target_id, {})
@@ -70,37 +60,12 @@ func find(id: int, kind: int) -> ShownStatus:
 	return status
 
 
-## The share of fighter [param id]'s shield still to absorb, from 0 to 1 (1 when unknown).
+## The share of fighter [param id]'s shield still to absorb, from 0 to 1 (1 with none on it).
 func shield_left(id: int) -> float:
 	var shield: ShownStatus = find(id, AbilityEffect.Status.SHIELDED)
-	if shield == null or shield.full <= 0.0 or shield.amount < 0.0:
+	if shield == null or shield.full <= 0.0:
 		return 1.0
 	return clampf(shield.amount / shield.full, 0.0, 1.0)
-
-
-## How strong the status [param event] puts on is, as [method BattleStatuses.apply] works it out
-## from its ability's effect; -1 when that cannot be known.
-func _strength(event: SimEvent) -> float:
-	var ability: AbilityDef = (
-		held.call(event.source_id, event.ability_id)
-		if held.is_valid()
-		else AbilityCredit.ability_of(event.ability_id)
-	)
-	if ability == null:
-		return -1.0
-	for effect: AbilityEffect in ability.effects:
-		if effect.does != AbilityEffect.Does.STATUS or effect.status != event.status:
-			continue
-		if not effect.status in AbilityEffect.IN_POINTS:
-			return effect.amount
-		if not power.is_valid():
-			return -1.0
-		var base: float = power.call(event.source_id, event.target_id, effect.scale)
-		var amount: float = effect.amount * base
-		if effect.status == AbilityEffect.Status.SHIELDED:
-			amount = roundf(amount)
-		return amount
-	return -1.0
 
 
 ## Every fighter with a status on it.

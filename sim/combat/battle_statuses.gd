@@ -34,6 +34,7 @@ static func apply(
 	var began: SimEvent = battle.record(SimEvent.Kind.STATUS_BEGAN, source.id, receiver.id, ticks)
 	began.ability_id = ability_id
 	began.status = effect.status
+	began.strength = amount
 
 
 ## Lets every status in the battle work and end, on its tick: damage or healing each whole

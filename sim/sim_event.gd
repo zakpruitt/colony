@@ -185,6 +185,10 @@ var flag: bool = false
 var ability_id: StringName = &""
 ## The [enum AbilityEffect.Status] for STATUS_BEGAN and STATUS_ENDED; -1 otherwise.
 var status: int = -1
+## For STATUS_BEGAN, how strong the status is as the battle measures it (points, a multiplier or a
+## chance: [enum AbilityEffect.Status]). It is what this one effect gives, whatever is on already; 0
+## otherwise.
+var strength: float = 0.0
 ## A place on the battle's floor, in tiles: where the effect is centred for EFFECT_LAID and
 ## EFFECT_LANDED; 0 otherwise.
 var x: float = 0.0
