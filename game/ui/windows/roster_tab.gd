@@ -43,7 +43,7 @@ const HEADING_GAP: int = 6
 ## One for each role, in the roles' order.
 var rows: Array[RosterRow] = []
 ## The rows' cards: of the heroes going down, by role; of those at camp, by hero id; and of the
-## classes waiting, as the game lists them.
+## classes waiting, by role.
 var field_cards: Array[RosterCard] = []
 var bench_cards: Array[RosterCard] = []
 var recruit_cards: Array[RosterCard] = []
@@ -202,9 +202,6 @@ func _follow_colony() -> void:
 	bench_cards.sort_custom(
 		func(a: RosterCard, b: RosterCard) -> bool: return a.hero_id < b.hero_id
 	)
-	recruit_cards.sort_custom(
-		func(a: RosterCard, b: RosterCard) -> bool: return a.class_id < b.class_id
-	)
 
 
 func _on_card_made(card: RosterCard) -> void:
@@ -260,7 +257,10 @@ func _waiting_tip(class_id: StringName) -> String:
 
 
 func _card_of(hero_id: int) -> RosterCard:
-	for card: RosterCard in field_cards + bench_cards:
+	for card: RosterCard in field_cards:
+		if card.hero_id == hero_id:
+			return card
+	for card: RosterCard in bench_cards:
 		if card.hero_id == hero_id:
 			return card
 	return null

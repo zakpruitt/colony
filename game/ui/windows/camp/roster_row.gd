@@ -105,8 +105,6 @@ func follow() -> bool:
 		else:
 			made = RosterCard.for_recruit(class_id, place_wide(size.x))
 		beside.append(_add(made))
-	if not is_visible_in_tree():
-		stand_as_listed()
 	_place(unfound)
 	_worded_from = ShownValues.new()
 	return true
@@ -270,11 +268,8 @@ func _show_at_camp(card: RosterCard) -> void:
 	var id: int = card.hero_id
 	var gathering: Gathering = _simulation.gathering
 	var state: Gathering.State = gathering.state_of(id)
-	var free: bool = state == Gathering.State.NONE and going != null
-	var spot_waits: bool = going != null and _simulation.roster.swap_waits(going.hero_id)
-	card.show_hero(
-		_simulation.party.hero(id), free and not spot_waits, _simulation.roster.swap_waits(id)
-	)
+	var roster: Roster = _simulation.roster
+	card.show_hero(_simulation.party.hero(id), roster.can_swap(id), roster.swap_waits(id))
 	match state:
 		Gathering.State.OUT:
 			var left: String = UiFormat.duration(TripPanel.seconds_left(_simulation, id), true)

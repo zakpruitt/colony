@@ -408,6 +408,7 @@ func _haul_taken(sim: Simulation, class_id: StringName) -> void:
 ## Those beside stand as the game lists its classes when the tab comes into view, and while it is
 ## looked at only a swap's two cards move, a class found taking the next free place.
 func test_r3_those_beside_keep_their_places_while_looked_at() -> void:
+	keep_classes(SEVEN)
 	_three_beside_each()
 	var first: StringName = &"test_1_1"
 	var second: StringName = &"test_1_2"
@@ -448,6 +449,49 @@ func test_r3_those_beside_keep_their_places_while_looked_at() -> void:
 	main.free()
 
 
+## The open tab is brought up to date every frame: a card is worded when what it tells changes, and
+## left alone until then.
+func test_r3_a_card_is_worded_only_on_a_change() -> void:
+	var main: Main = await _heroes_on(ROOM_SMALL, [MAGE])
+	var tab: RosterTab = main.hud.shop.heroes
+	if _rows(main).is_empty():
+		return
+	var words: Label = _card_named(tab, MAGE).level_label
+	var hero: Hero = hero_of(main.simulation.party, MAGE)
+	words.text = "left alone"
+	tab.refresh()
+	assert_eq(words.text, "left alone", "nothing changed: not worded")
+	raise(hero, hero.level + 1)
+	tab.refresh()
+	assert_eq(words.text, "Level %d" % hero.level, "a level more: worded")
+	main.free()
+
+
+## Nor does a find move them while their row steps aside for the trip panel of another.
+func test_r3_a_find_moves_no_card_of_a_row_out_of_sight() -> void:
+	keep_classes(SEVEN)
+	_three_beside_each()
+	var main: Main = await _heroes_on(ROOM_SMALL, [TINKER])
+	var tab: RosterTab = main.hud.shop.heroes
+	if _rows(main).is_empty():
+		return
+	var row: RosterRow = tab.rows[HeroClassDef.Role.DAMAGE]
+	var found: Array[StringName] = [&"test_1_2", &"test_1_1", MAGE]
+	for class_id: StringName in found:
+		if class_id == MAGE:
+			_click(main, _card_named(tab, TINKER).trip_button)
+			await _at_rest_again(main)
+			assert_false(row.is_visible_in_tree(), "setup: the row steps aside")
+		ArtifactFinds._find(main.simulation.expedition, class_id, 1)
+		_frame(main)
+		await _at_rest_again(main)
+	_press(main, KEY_ESCAPE)
+	await _at_rest_again(main)
+	assert_true(row.is_visible_in_tree(), "setup: the row is back")
+	assert_eq(_beside(row), found, "in the order found, the last in the last place")
+	main.free()
+
+
 ## [param main]'s Heroes tab left for another and shown again.
 func _look_away(main: Main) -> void:
 	main.hud.shop.set_page(ShopWindow.Page.UPGRADES)
@@ -460,6 +504,7 @@ func _look_away(main: Main) -> void:
 
 
 func test_r4_who_stands_beside() -> void:
+	keep_classes(SEVEN)
 	add_class_like(CLERIC, &"test_herbalist", "Herbalist")
 	var main: Main = await _heroes_on(ROOM_SMALL, [])
 	main.ui.tip.set_process(false)
@@ -841,6 +886,20 @@ func test_r8_the_lower_of_two_goes_down_first() -> void:
 	set_level(mage, Hero.LEVEL_CAP)
 	player.play(0)
 	assert_eq(sim.roster.waiting(), [] as Array[int], "all of the role at the cap: none goes again")
+
+
+## The works send whom the rotation leaves at camp, and keep home who goes down next.
+func test_r8_the_works_keep_home_who_goes_down_next() -> void:
+	for rotating: bool in [false, true]:
+		var sim := Simulation.new(1)
+		var mage: int = bench_hero(sim, Content.hero_class(MAGE), 60).id
+		var tinker: int = bench_hero(sim, Content.hero_class(TINKER), 60).id
+		set_level(sim.party.heroes[ROGUE_PLACE], Hero.LEVEL_CAP)
+		WorksPlayer.new(2.0, rotating, false, false, false).look(sim)
+		sim.step()
+		var kept: Gathering.State = Gathering.State.NONE if rotating else Gathering.State.OUT
+		assert_eq(sim.gathering.state_of(mage), kept, "rotating %s: the Mage" % rotating)
+		assert_eq(sim.gathering.state_of(tinker), Gathering.State.OUT, "and the Tinker is sent")
 
 
 # --- R9 ------------------------------------------------------------------------

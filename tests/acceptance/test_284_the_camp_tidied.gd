@@ -106,6 +106,7 @@ func test_r4_the_scene_shows() -> void:
 
 
 func test_r5_plain_words() -> void:
+	keep_classes(SEVEN)
 	var main: Main = _both_built(0, 0)
 	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.REQUESTS)
 	assert_eq(shop.board.notes[0].button.text, "Skip")

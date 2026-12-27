@@ -60,17 +60,7 @@ func _with_a_bench(level: int = STRONG) -> Simulation:
 	var sim: Simulation = winding_simulation(1)
 	set_party_level(sim, level)
 	sim.set_auto_push(false)
-	for id: StringName in Content.hero_class_ids():
-		if sim.party.has_class(id):
-			continue
-		var made := Hero.new(BENCHED, Content.hero_class(id))
-		made.upgrades = sim.party.upgrades
-		made.level = level
-		made.xp = Hero.xp_for_level(level)
-		made.health = made.max_health()
-		sim.party.artifacts.append(id)
-		sim.party.bench.append(made)
-		break
+	bench_hero(sim, Content.hero_class(&"mage"), level, BENCHED)
 	return sim
 
 
@@ -410,7 +400,8 @@ func test_r4_the_newcomer_does_not_rise_from_the_ground() -> void:
 func test_r4_four_newcomers_end_the_wipes_story() -> void:
 	add_class_like(&"knight", &"test_shield", "Shellback")
 	var sim: Simulation = _with_a_bench()
-	bench_others(sim, 3)
+	for class_id: StringName in [&"tinker", &"witch_doctor", &"test_shield"]:
+		bench_hero(sim, Content.hero_class(class_id))
 	_show(sim)
 	_play_frame()
 	for hero: Hero in sim.party.bench:

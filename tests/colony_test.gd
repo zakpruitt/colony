@@ -656,13 +656,19 @@ func add_class_like(like: StringName, id: StringName, display_name: String) -> H
 func add_recruit_class() -> StringName:
 	if _made_classes.has(RECRUIT_CLASS):
 		return RECRUIT_CLASS
+	keep_classes(Party.STARTING_CLASSES)
+	add_class_like(&"knight", RECRUIT_CLASS, "Test Recruit").artifact_name = "Test Whistle"
+	return RECRUIT_CLASS
+
+
+## Takes every class but [param kept] out of the data until the test ends: a test that counts who is
+## still to be found counts the same when the game has a hero more.
+func keep_classes(kept: Array[StringName]) -> void:
 	for class_id: StringName in Content.hero_class_ids():
-		if not Party.STARTING_CLASSES.has(class_id):
+		if not kept.has(class_id):
 			_hidden_classes[class_id] = Content.hero_class(class_id)
 	for class_id: StringName in _hidden_classes:
 		_put_content(Content.Kind.HEROES, class_id, null)
-	add_class_like(&"knight", RECRUIT_CLASS, "Test Recruit").artifact_name = "Test Whistle"
-	return RECRUIT_CLASS
 
 
 ## Takes the classes [method add_class_like] made out of the data again.
@@ -674,7 +680,7 @@ func _remove_made_classes() -> void:
 	_made_classes.clear()
 
 
-## Puts back the classes [method add_recruit_class] took out of the data.
+## Puts back the classes [method keep_classes] took out of the data.
 func _restore_hidden_classes() -> void:
 	for class_id: StringName in _hidden_classes:
 		_put_content(Content.Kind.HEROES, class_id, _hidden_classes[class_id])

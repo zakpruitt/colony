@@ -44,11 +44,15 @@ func recruit(class_id: StringName) -> void:
 ## it after its next won fight. An id of no hero at camp does nothing, nor one with a trip
 ## ([Gathering]), nor any hero for a spot already asked for.
 func swap(bench_id: int) -> void:
+	if can_swap(bench_id):
+		_swaps.append(bench_id)
+		_expedition.swap_camp.waits = true
+
+
+## Whether [method swap] would take hero [param bench_id] now.
+func can_swap(bench_id: int) -> bool:
 	var leaving: Hero = _replaced_by(_party.hero(bench_id))
-	if leaving == null or swap_waits(leaving.id):
-		return
-	_swaps.append(bench_id)
-	_expedition.swap_camp.waits = true
+	return leaving != null and not swap_waits(leaving.id)
 
 
 ## The heroes at camp asked down and not yet gone, by id, in the order asked.
