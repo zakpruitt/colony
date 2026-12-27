@@ -140,7 +140,7 @@ static func maker(def: GreatWorkDef) -> WorkshopDef:
 
 ## True once [param def] can be seen in [param works]: its maker is built.
 static func seen(def: GreatWorkDef, works: Works) -> bool:
-	return Works.maker_of(works, def.material) != &""
+	return MaterialRules.maker_of(works, def.material) != &""
 
 
 ## Stage [param index]'s (from 0) price in its material: [code]60 firebrick[/code].

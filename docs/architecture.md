@@ -681,7 +681,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `works_waiting()` (the works that wait). `CampWaits` (`ShopWindow.waits`) counts those and the
   board's. `CampWaits.work_waits` alone says whether a work waits, for the count and for its tile
   (`CampReadings`), so a tile is gold exactly when it is counted: a workshop that can be built, or is `idle` and
-  `can_queue` while something takes its product (`Trader.has_use`), a draught to pour, a great work that `can_raise`. Nothing they
+  `can_queue` while something takes its product (`MaterialRules.has_use`), a draught to pour, a great work that `can_raise`. Nothing they
   read moves but in a step, so `CampWaits.refresh`, called every frame, counts all three when
   `Simulation.tick` is not the one it last counted at, whatever events were told, and asks nothing on
   any other frame. The closed window's tag is summed on the same fact, and on the frame the window closes
@@ -1146,7 +1146,8 @@ loads on either with the same progress.
   benched hero with no trip and in no waiting swap, to an open area; the haul is fixed then,
   `haul * (50 + level) / 100` rounded down. Each step first takes a tick off every trip out, so a
   trip sent on tick T is back on T + `ticks()` (`TRIP_ENDED`), then applies the commands in order:
-  `call_home` ends one out with the share of its haul its ticks out earned (`TRIP_ENDED`, flag set),
+  `call_home` ends one out with the share of its haul its ticks out earned (`TRIP_ENDED`, flag set; a
+  share of 0 leaves the hero no trip, and the `Journal` says so),
   `collect` gives the party a waiting haul (`TRIP_COLLECTED`) and marks its resource gathered at
   once (`Camp.note_given`, nothing for a haul of 0), so an auto-buy that spends it all on that step
   does not hide it. A hero with a trip stays in `Party.bench`, so the Drill Yard's share and the
@@ -1166,7 +1167,7 @@ loads on either with the same progress.
   it draws from `SimRng.new(seed).fork("trip/<class id>/<tick>")`, a stream nothing else touches:
   a trip that ran its length finds with `TripDef.find_chance`, by weight (`FindDef.draw`; MATERIAL
   weighs 0 while no workshop is built), its amount fixed then (`Gathering._find_amount`: a purse is
-  `QuestDef.kill_value` of the party's stage times `amount`, as a cache's gold is counted); then any
+  `AreaTravel.kill_gold` times `amount`, as a request's pay is counted); then any
   trip takes a tale drawn evenly from those that fit (`TaleDef.draw`; none fitting is none).
   `Gathering` is given the seed and `Works` as it is made, so `Simulation` makes `works` first.
   `collect` gives a windfall with the haul (one `TRIP_COLLECTED`), a purse to `Party.gold` and
@@ -1185,8 +1186,9 @@ loads on either with the same progress.
   after `Gathering.apply`: `build(id)` buys the next level on the next step (`WORKSHOP_BUILT`) once
   `opened_by` is open and the gold is there; `queue(id)` adds a batch (`BATCH_QUEUED`), paid then, while
   the level holds more. What gives or takes a material calls `add_material(material, n)`, at once (a
-  negative `n` takes; more than is held is an error and takes nothing), and `Works.maker_of(works, material)`
-  is the built workshop that makes one. Each step first takes a tick off the
+  negative `n` takes; more than is held is an error and takes nothing). `MaterialRules` says of a
+  material which built workshop makes it (`maker_of`) and whether anything still takes it (`has_use`:
+  not once every great work that takes it is finished), for the trader, the board and the screen. Each step first takes a tick off the
   batch firing in each workshop, so a batch started on tick T fires on T + its ticks (`BATCH_FIRED`,
   flag set when the workshop is idle after) and the next waiting starts on that tick with the length of
   the level then: a batch keeps the length it started with. It adds a hash part only once a workshop is
@@ -1242,17 +1244,16 @@ loads on either with the same progress.
   `PAID_MINUTES`; `dismiss`: one not done, `DISMISSED_MINUTES`), counts the events (a request posted
   this step counts from the next), and fills each empty place whose wait is over: a request drawn by
   weight from those not on the board (a `GUARDIAN` one only while an open area's guardian is beaten,
-  one with a material only when a built workshop's `output` is it) and an area of the open
+  one with a material only when a built workshop makes it and something still takes it; the four that
+  ask for neither always leave one to draw) and an area of the open
   ones (the beaten ones for `GUARDIAN`), the party's own two times in three (`Requests._area_for`), from `SimRng.new(seed).fork("request/<place>/<tick>")`.
   `gold_at` is `gold_kills` average kills at the best of the open areas' last safe stages (`AreaTravel.kill_gold`, the trader's too, so
-  walking changes no price; it keeps its last answer until an open area's safe stage or the areas open change), at least 1, grown by the gold multiplier and the mastery of the request's own area. A place with
-  nothing to draw waits `RETRY_MINUTES` before it tries again. Events:
+  walking changes no price; it keeps its last answer until an open area's safe stage or the areas open change), at least 1, grown by the gold multiplier and the mastery of the request's own area. Events:
   `REQUEST_POSTED`, `REQUEST_DONE`, `REQUEST_PAID` (`amount` the gold) and `REQUEST_DISMISSED`, each
   with `source_id` the place and `target_id` the request's place in `Content.request_ids()`. It adds a
   hash part only once open. `RequestSave` (`sim/request_save.gd`) writes `requests`
-  (`{"open", "places"}`, each place `{"request", "area", "progress", "wait"}`) only once open, and is
-  read after `AreaSave`: a save without it opens the board at once (empty places, filled on the first
-  step) when a guardian is beaten in it. Refused by name: an unknown area, a request in two
+  (`{"places"}`, each `{"request", "area", "progress", "wait"}`) only once open, and is read after
+  `AreaSave`; a save without it that has a beaten guardian opens the board on its first step. Refused by name: an unknown area, a request in two
   places, a progress or a wait below 0, an area not among `open_areas`, and
   a `GUARDIAN` request for an area not in `guardians_beaten` (`requests.places[i].…`).
 - **The trader (specs 279, 280).** `Simulation.trader` (`Trader`, `sim/party/trader.gd`) is stepped last
@@ -1295,7 +1296,7 @@ loads on either with the same progress.
   ask for the output; not one of `names`), the first level's price the panel's one button. `Makes` is the recipe as icons and numbers
   (`recipe_labels`: each input's amount, worded as a `PricePart` is, `3/150` while short, then the output's) and
   `every` a batch's length; the batch's row is named by the def's `working` or by `WorkshopPanel.rest_word` (`Idle`, or `Done` once
-  `Trader.has_use` says nothing takes the product: the tile and `state_text` ask the same), its bar and then
+  `MaterialRules.has_use` says nothing takes the product: the tile and `state_text` ask the same), its bar and then
   the countdown or why there is none (`needs 16 more glowcaps, from Mossy Hollow`: `source_of`); `Queue` is the slots (`QueueSlots`, a box a slot for its tooltip),
   the count and the two buttons (what the next batch needs while one is in hand is the note of the batch
   button's tooltip, `next_needs`); then `In store` and `Looks`, whose bar is the batches made of the next

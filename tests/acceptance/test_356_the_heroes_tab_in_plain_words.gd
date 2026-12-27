@@ -129,7 +129,7 @@ func test_r4_no_button_that_does_nothing() -> void:
 		var sim: Simulation = main.simulation
 		var shop: ShopWindow = main.hud.shop
 		var button: UiButton = shop.tabs.round_button.button
-		sim.requests.open_board()
+		open_board(sim)
 		sim.expedition.travel.open[CLAYPITS] = true
 		await _play_still(main)
 		assert_false(button.is_visible_in_tree(), "%s: nothing to collect, no one to send" % room)

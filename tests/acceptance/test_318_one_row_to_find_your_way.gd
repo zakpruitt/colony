@@ -35,7 +35,7 @@ func after_each() -> void:
 func _late_camp(room: Vector2i) -> Main:
 	var main: Main = _both_built(0, 0, room)
 	_bench_classes(main.simulation, [RANGER] as Array[StringName])
-	main.simulation.requests.open_board()
+	open_board(main.simulation)
 	return main
 
 
@@ -144,7 +144,7 @@ func test_r2_the_button_comes_with_what_it_could_collect() -> void:
 			_bench_classes(main.simulation, [RANGER] as Array[StringName])
 			main.simulation.expedition.travel.open[CLAYPITS] = true
 		else:
-			main.simulation.requests.open_board()
+			open_board(main.simulation)
 		await _play_still(main)
 		assert_false(button.is_visible_in_tree(), "%s: nothing to collect yet" % brings)
 		if brings == "a hero":

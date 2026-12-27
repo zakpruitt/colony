@@ -86,7 +86,7 @@ func test_r3_so_does_the_shut_board() -> void:
 	_check_coming(coming, says, shop, "the board")
 	assert_eq(coming.title.text, "The notice board")
 	assert_gte(shop.board.shut_label.get_global_rect().position.y, coming.get_global_rect().end.y)
-	main.simulation.requests.open_board()
+	open_board(main.simulation)
 	await _camp_on(main, ShopWindow.Page.REQUESTS)
 	assert_false(coming.is_visible_in_tree(), "open, it goes")
 

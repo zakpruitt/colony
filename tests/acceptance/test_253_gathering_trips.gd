@@ -262,13 +262,13 @@ func test_r5_called_home() -> void:
 	events = _trip_step(early)
 	expected = ["TRIP_ENDED %d %d %d %d %s" % [early.tick, id, -1, 0, true]]
 	assert_eq(event_lines(events), expected, "called home on its first tick: a haul of nothing")
-	assert_eq(early.gathering.state_of(id), Gathering.State.BACK, "back, with nothing")
+	assert_eq(early.gathering.state_of(id), Gathering.State.NONE, "home, with nothing to give")
 	# Calling a hero who is back, or has none, does nothing.
-	early.gathering.call_home(id)
-	early.gathering.call_home(1)
-	assert_eq(_trip_step(early), [] as Array[SimEvent], "nothing more")
-	assert_eq(early.gathering.state_of(id), Gathering.State.BACK, "still back")
-	assert_eq(early.gathering.state_of(1), Gathering.State.NONE, "and the other has none")
+	sim.gathering.call_home(ids[0])
+	sim.gathering.call_home(1)
+	assert_eq(_trip_step(sim), [] as Array[SimEvent], "nothing more")
+	assert_eq(sim.gathering.state_of(ids[0]), Gathering.State.BACK, "still back")
+	assert_eq(sim.gathering.state_of(1), Gathering.State.NONE, "and the other has none")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -412,6 +412,8 @@ func test_r8_saved() -> void:
 	sim.step()
 	for i: int in 3000:
 		sim.step()
+	for i: int in 6000:
+		sim.gathering.apply(sim.tick)
 	sim.gathering.call_home(ids[2])
 	sim.step()
 	var data: Dictionary = _through_json(sim.to_save())
@@ -430,7 +432,7 @@ func test_r8_saved() -> void:
 		assert_eq(_trip_of(loaded, twin.id), _trip_of(sim, hero.id), what + "'s trip loads")
 	assert_eq(loaded.gathering.state_of(5), Gathering.State.OUT, "(one out)")
 	assert_eq(loaded.gathering.state_of(7), Gathering.State.BACK, "(one back)")
-	assert_eq(loaded.gathering.haul_of(7), 24 * 3001 / 216_000, "(with what it brought)")
+	assert_eq(loaded.gathering.haul_of(7), 24 * 9001 / 216_000, "(with what it brought)")
 	# No trips: none written, and a save without loads with none.
 	var fresh := Simulation.new(SEED)
 	var none: Simulation = Simulation.from_save(_through_json(fresh.to_save()))
@@ -555,8 +557,8 @@ func _check_eight_hours() -> void:
 # --- Gathering.called_haul (spec 254) ------------------------------------------
 
 
-## Gathering.called_haul is what a hero called home on the next step holds: at the start, part
-## way and with a tick left; 0 for a hero not out.
+## Gathering.called_haul is what a hero called home on the next step holds: at the start, when it is
+## nothing and the trip is over, part way and with a tick left; 0 for a hero not out.
 func test_called_haul_is_what_call_home_leaves() -> void:
 	# Ticks gone of the long trip's 432,000 when asked: none, a third and a bit, all but one.
 	for gone: int in [0, 144_001, 431_999]:
@@ -570,7 +572,8 @@ func test_called_haul_is_what_call_home_leaves() -> void:
 		var said: int = sim.gathering.called_haul(id)
 		sim.gathering.call_home(id)
 		sim.step()
-		assert_eq(sim.gathering.state_of(id), Gathering.State.BACK, "%d gone: back" % gone)
+		var holds: Gathering.State = Gathering.State.BACK if said > 0 else Gathering.State.NONE
+		assert_eq(sim.gathering.state_of(id), holds, "%d gone: back" % gone)
 		assert_eq(said, sim.gathering.haul_of(id), "%d gone: what it holds" % gone)
 		assert_eq(sim.gathering.called_haul(id), 0, "%d gone: 0 once back" % gone)
 	var none: Simulation = _benched_game(1)

@@ -13,7 +13,7 @@ step checks them all, so `check --only=harness` tells in seconds, and names a ro
 | `CharacterSprite` | Its looks: `CharacterSprite.look` (`SpriteLook`). Its sitting and its rig's shift: `CharacterSprite.seat` (`SpriteSeat`). Its sheet's hulls: `SheetHulls` |
 | `Simulation`, `Hero`, `Battle` | A command the player gives: the field of `Simulation` for its part (`camp`, `training`, `roster`; `docs/standards.md`) |
 | `Expedition` | A question about a chamber: `Expedition.chambers` (`Chambers`). About the work in hand (a quest or a gate): `Expedition.work` (`QuestWork`). Another read-only helper: a small class of its own under `sim/expedition/`, as `ClimbProgress` is |
-| `Works` (the camp's workshops and great works) | A small class it holds, as the great works' stages are `Works.great` (`GreatWorks`), or a static that takes the works, as `Works.maker_of` is: gdlint does not count statics |
+| `Works` (the camp's workshops and great works) | A small class it holds, as the great works' stages are `Works.great` (`GreatWorks`), or a static that takes the works, as those of `MaterialRules` are |
 | `QuestProps`, `SideProps` | A question about one prop: the prop they hand out (`QuestProps.at` a `QuestProp`, `SideProps.gate_at` and `cache_at` a `SideProp`). About the work on show: `QuestProps.work`, `SideProps.worked` |
 | `HeroWindow`, `TallyWindow` | A choice of tab, measure or span: a `UiChoice` (`HeroWindow.pages`, `TallyWindow.measures` and `spans`). A line, a colour, what a caption or a rolling number says and when it rewords: its words (`HeroWindow.readout`, a `HeroReadout`; `TallyWindow.text`, a `TallyText`) |
 | `HeroFrameView` | What a hero's frame shows: `HeroFrameView.shown` (`HeroFrameShown`) |

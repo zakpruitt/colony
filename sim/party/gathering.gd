@@ -5,8 +5,9 @@ extends RefCounted
 ##
 ## A trip's haul of the area's resource is fixed as it starts, by the hero's level then. It runs
 ## on ticks, whatever the party does; on the tick its length ends the hero is back, and the haul
-## waits with it, never lost, until it is collected. A hero with a trip stays on the bench, as a
-## benched hero in every other way, but is not swapped in ([method Roster.swap]).
+## waits with it, never lost, until it is collected. One called home before it has gathered anything
+## has nothing to wait with: its trip is over. A hero with a trip stays on the bench, as a benched
+## hero in every other way, but is not swapped in ([method Roster.swap]).
 ##
 ## A class's knack ([member HeroClassDef.knack]) adds a quarter to a haul from its area. On the tick
 ## a trip ends it takes a tale ([TaleDef]), and one that ran its whole length may turn up a find
@@ -89,7 +90,8 @@ func send(hero_id: int, area_id: StringName, trip_id: StringName) -> void:
 
 
 ## Asks to end hero [param hero_id]'s trip on the next step, if it is out, with
-## [constant SimEvent.Kind.TRIP_ENDED]: its haul is cut to the share of the trip it was out.
+## [constant SimEvent.Kind.TRIP_ENDED]: its haul is cut to the share of the trip it was out. Cut
+## to 0, the hero has no trip after.
 func call_home(hero_id: int) -> void:
 	_asked.append([Asked.CALL_HOME, hero_id, &"", &""])
 
@@ -242,6 +244,8 @@ func apply(tick: int) -> Array[SimEvent]:
 				var trip: Trip = _trips.get(hero_id)
 				if trip != null and not trip.back:
 					_end(hero_id, trip, _cut(trip, trip.ticks_left), true, tick, events)
+					if trip.haul == 0:
+						_trips.erase(hero_id)
 			Asked.COLLECT:
 				_collect(hero_id, tick, events)
 	return events if not events.is_empty() else _none
@@ -354,8 +358,7 @@ func _find_amount(find: FindDef, trip: Trip, def: TripDef) -> int:
 		return 0
 	match find.kind:
 		FindDef.Kind.GOLD:
-			var kill: Vector2 = QuestDef.kill_value(_expedition.level_at(_expedition.depth))
-			return maxi(roundi(find.amount * kill.x), 1)
+			return maxi(roundi(find.amount * _expedition.travel.kill_gold()), 1)
 		FindDef.Kind.HAUL:
 			return maxi(trip.haul * find.amount / 100, 1)
 	return maxi(find.amount * (def.game_minutes / FindDef.MATERIAL_MINUTES), 1)

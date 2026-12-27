@@ -196,15 +196,6 @@ func add_material(material_id: StringName, count: int) -> void:
 		_materials[material_id] = left
 
 
-## The first built workshop of [param works], in [method Content.workshop_ids], that makes material
-## [param material_id]; &"" when none does.
-static func maker_of(works: Works, material_id: StringName) -> StringName:
-	for id: StringName in Content.workshop_ids():
-		if Content.workshop(id).output == material_id and works.level(id) > 0:
-			return id
-	return &""
-
-
 ## Called by [method Simulation.step] after [method Gathering.apply]: a tick off every batch
 ## firing (fired on the tick its length ends, the next starting then), then the commands asked
 ## for, in order. Returns the events, stamped [param tick]; on a step with nothing done, a shared

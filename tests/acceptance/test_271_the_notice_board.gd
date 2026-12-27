@@ -483,14 +483,14 @@ func test_r7_saved() -> void:
 	assert_eq(_answers(loaded.requests), _answers(sim.requests), "the same board")
 	assert_eq(loaded.requests.hash_parts(), sim.requests.hash_parts(), "the same hash parts")
 
-	# An old save, a guardian beaten in it: the board opens at once, and fills.
+	# A save with no board, a guardian beaten in it: the first step opens the board and fills it.
 	var old: Dictionary = saved.duplicate(true)
 	old.erase("requests")
 	var opened: Simulation = Simulation.from_save(old)
 	assert_not_null(opened, "a save without it loads")
 	if opened != null:
-		assert_true(opened.requests.is_open(), "with the board open")
 		opened.step()
+		assert_true(opened.requests.is_open(), "and opens the board")
 		for place: int in Requests.PLACES:
 			assert_ne(opened.requests.request_at(place), &"", "place %d filled" % place)
 	var never := Simulation.new(SEED)
@@ -499,12 +499,9 @@ func test_r7_saved() -> void:
 	assert_false(shut.requests.is_open(), "a save with no guardian beaten loads shut")
 
 	var good: Dictionary = saved["requests"]
-	var not_open: Dictionary = good.duplicate(true)
-	not_open["open"] = "yes"
 	var refusals: Array[Array] = [
-		["not a board", "requests: not a board (open, places)"],
-		[not_open, "requests.open: missing or not true or false"],
-		[{"open": true, "places": []}, "requests.places: not a list of 3 places"],
+		["not a board", "requests: not a board (places)"],
+		[{"places": []}, "requests.places: not a list of 3 places"],
 	]
 	var going_id: String = String(going.id)
 	var bad_places: Array[Array] = [

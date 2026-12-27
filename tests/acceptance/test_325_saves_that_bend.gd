@@ -332,13 +332,13 @@ func test_r4_a_weighted_draw() -> void:
 
 func test_r4_who_makes_a_material() -> void:
 	var works: Works = Simulation.new(1).works
-	assert_eq(Works.maker_of(works, &"tonic"), &"", "none is built")
+	assert_eq(MaterialRules.maker_of(works, &"tonic"), &"", "none is built")
 	works.restore_workshop(&"kiln", 1, 0, 0, 0)
-	assert_eq(Works.maker_of(works, &"tonic"), &"", "the kiln does not make it")
+	assert_eq(MaterialRules.maker_of(works, &"tonic"), &"", "the kiln does not make it")
 	works.restore_workshop(&"apothecary", 1, 0, 0, 0)
-	assert_eq(Works.maker_of(works, &"tonic"), &"apothecary")
-	assert_eq(Works.maker_of(works, &"firebrick"), &"kiln")
-	assert_eq(Works.maker_of(works, &"no_such_material"), &"")
+	assert_eq(MaterialRules.maker_of(works, &"tonic"), &"apothecary")
+	assert_eq(MaterialRules.maker_of(works, &"firebrick"), &"kiln")
+	assert_eq(MaterialRules.maker_of(works, &"no_such_material"), &"")
 
 
 func test_r4_game_minutes_in_ticks() -> void:

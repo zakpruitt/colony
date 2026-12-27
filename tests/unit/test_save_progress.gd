@@ -270,7 +270,7 @@ func test_a_board_loads_as_written() -> void:
 		{"request": "", "area": "", "progress": 0.0, "wait": 900.0},
 		{"request": "lend_a_hand", "area": "mossy_hollow", "progress": 4.0, "wait": 0.0},
 	]
-	data["requests"] = {"open": true, "places": places}
+	data["requests"] = {"places": places}
 	assert_eq(Simulation.save_problems(data), PackedStringArray(), "the save is accepted")
 	var sim: Simulation = Simulation.from_save(data)
 	assert_not_null(sim)

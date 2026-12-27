@@ -153,7 +153,9 @@ down). No upgrade, mastery or Forager changes it.</p>
 </table></div>
 <p>A hero back from a trip waits at camp with its haul for as long as it takes, and the haul is never
 lost; collecting it gives it to the party. A hero can be called home early, with the share of the haul
-the time out has earned (a quarter of the way through a long trip at level 50: 9). A hero with a trip,
+the time out has earned (a quarter of the way through a long trip at level 50: 9). Called home before there is
+one whole thing to bring, the hero is simply home, free to go down or out again, and the journal says <em>The
+Ranger came home empty-handed</em>. A hero with a trip,
 out or back with a haul not collected, cannot be swapped into the four, and gives up nothing: it still
 earns the Drill Yard's share of XP and counts for the Foragers. Trips are kept in the save, and so are a
 journey waiting for a fight to end and a <a href="heroes.html#roster">swap</a> not yet made (it is made at the party's
@@ -175,7 +177,7 @@ two and two long trips in three. A hero called home finds nothing. Which find is
 it is given with the haul when the haul is collected.</p>
 <div class="table-wrap"><table>
   <tr><th>Find</th><th>Weight</th><th>Gives</th></tr>
-  <tr><td>A lost purse</td><td>50</td><td>Gold worth 200 average kills of the stage the party is on as the trip ends</td></tr>
+  <tr><td>A lost purse</td><td>50</td><td>Gold worth 200 average kills at the best safe stage of all the open areas, wherever the party is as the trip ends (as a <a href="#board">request</a> pays)</td></tr>
   <tr><td>A windfall</td><td>35</td><td>Half the trip's haul again (at least 1)</td></tr>
   <tr><td>Salvage</td><td>35</td><td>2 of the material of the first built workshop (firebrick with only the kiln, tonics once the apothecary is built, as it comes first) for every 180 game minutes of the trip: 2, 4 or 8. Only once a workshop is built</td></tr>
 </table></div>
@@ -218,7 +220,8 @@ resource (<em>about 15 clay</em>), its own <code>Send</code> and its chance of a
 or another tab closes the panel and sends no one; while you are choosing a swap there is no panel.
 A hero out reads <em>Gathering clay in the Claypits, back in 1 h 12 min</em> in place of its level
 (real time, rounded up to the minute: <em>1 min</em> at the end), and its one button is
-<code>Call home</code>, whose tip says what it would bring now. A hero back reads <em>Back with 15
+<code>Call home</code>, whose tip says what it would bring now (<em>Comes home now with 5 clay</em>, or
+<em>with nothing</em>). A hero back reads <em>Back with 15
 clay</em> in its class's colour, with what it found after it, and its one button is
 <code>Collect</code>, in gold.</p>
 <p>In the camp scene a hero who is out leaves its seat empty but for a pennant, a pole with a flag
@@ -394,8 +397,9 @@ minutes) before a new request is pinned. A request not done can be taken down; i
 game minutes (two real hours). A done one cannot be taken down. Which request comes, and for which
 area, is drawn by weight from those not already up. Two times in three it asks in the area
 the party is in, else in one of the other open areas; a guardian request only names an area whose
-guardian has fallen, and a request paying a material only comes once a built workshop makes it. The
-board is kept in the save, and an older save with a guardian beaten opens it at once. Nothing on the
+guardian has fallen, and a request paying a material only comes once a built workshop makes it, and while
+something still takes it: with the Beacon finished none pays firebrick. The board is kept in the save, and
+an older save with a guardian beaten opens it at once. Nothing on the
 board changes a fight, a drop or a price.</p>
 <div class="table-wrap"><table class="num">
   <tr><th>Asks for, in its area</th><th>Count</th><th>Gold, in kills</th><th>And</th></tr>

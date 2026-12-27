@@ -349,7 +349,7 @@ static func _icon(row: HBoxContainer, thing: StringName) -> TextureRect:
 
 ## True while something still takes what the workshop makes.
 func _wanted() -> bool:
-	return _simulation.trader.has_use(_def.output)
+	return MaterialRules.has_use(_simulation.works, _def.output)
 
 
 ## The time left of the batch in hand while [param held] are held; with none, that nothing takes

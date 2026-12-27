@@ -534,13 +534,14 @@ func _show_trip(card: RosterCard) -> void:
 			var left: String = UiFormat.duration(seconds, true)
 			var resource: StringName = Content.area(area).resource
 			var called: int = gathering.called_haul(id)
+			var haul: String = TripPanel.haul_text(_simulation, id, called)
 			card.show_trip(
 				state,
 				(
 					"Gathering %s in %s, back in %s"
 					% [ResourceIcon.plural(resource), ResourceIcon.in_sentence(area), left]
 				),
-				"Comes home now with %s" % TripPanel.haul_text(_simulation, id, called)
+				"Comes home now with %s" % (haul if called > 0 else "nothing")
 			)
 		Gathering.State.BACK:
 			card.show_trip(
