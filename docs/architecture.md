@@ -1980,11 +1980,15 @@ parties to a spread asks the same function. The rest is in `tools/`:
   the seed's game, its monsters from `ChamberRules.monsters_of`, the heroes on the side the course comes in from,
   `Expedition.BATTLE_LIMIT_SECONDS` to win it in. `test_r1_a_fight_is_the_games` compares the two line-ups. Its
   dice are a stream no game draws from, the same for every party and level, so what differs is the party.
+  `watch`, for `--heroes`, sets up the same fight or one against three ordinary monsters, and plays a minute of
+  it in which no foe can fall.
 - **`CountedBattle`** counts what each fighter does as `Battle.record` tells it, so no rule of damage is written a
   second time; a shield's maker is read off the status, which still stands when its `MISSED` is recorded.
 - **`parties.gd`** numbers the rows of the whole question and makes those of its `--shard=I/N`;
   `tools/devkit/parties.py` starts the processes and puts the rows back in order. Godot hands over whole numbers
   only and Python does the dividing, so the same command prints the same on every machine with any `--jobs`.
+  Who fought whom is read off the battles, not off what was asked for, so a test sees a fight with the wrong
+  heroes in it.
 
 ## The world's parts and a frame's order
 

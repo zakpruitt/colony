@@ -31,5 +31,15 @@ func record(
 	return super(kind, source, target, amount, flag)
 
 
+## What the fighter with this id did, by the names the tables give it.
+func did(id: int) -> Dictionary[String, int]:
+	return {
+		"deals": dealt.get(id, 0),
+		"heals": healed.get(id, 0),
+		"shields": absorbed.get(id, 0),
+		"takes": taken.get(id, 0),
+	}
+
+
 static func _add(counts: Dictionary[int, int], id: int, amount: int) -> void:
 	counts[id] = counts.get(id, 0) + amount

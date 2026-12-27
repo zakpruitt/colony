@@ -17,12 +17,14 @@ FOUR = ["knight", "rogue", "bard", "cleric"]
 OTHER = ["knight", "mage", "bard", "cleric"]
 
 
-def row(at: int, classes: list[str], level: int, left_out: int = -1, **more: object) -> dict:
-    """A party's row as parties.gd prints it: it wins at [level], or at none when that is 0."""
+def row(at: int, classes: list[str], level: int, without: int | None = None, **more: object) -> dict:
+    """A party's row as parties.gd prints it, the hero at place [without] left out: it wins at
+    [level], or at none when that is 0."""
     won = 3 if level else 0
     return {
         "at": at, "area": "mossy_hollow", "guardian": "slime_king", "stage": 5,
-        "guardian_level": 9, "roles": ROLES, "classes": classes, "left_out": left_out,
+        "guardian_level": 9, "roles": ROLES, "ticks_per_second": 10, "classes": classes,
+        "fought": [name for place, name in enumerate(classes) if place != without],
         "level": level, "wins": won, "wins_a_level_lower": 1, "ticks": 400 * won,
         "health": 250 * won, "max_health": 1000 * won, "fallen": {}, **more,
     }
@@ -43,10 +45,12 @@ def hero_row(at: int, hero: str, against: str, **more: object) -> dict:
     """A class's row as parties.gd prints it: three fights of a minute."""
     return {
         "at": at, "area": "claypits", "guardian": "clay_colossus", "stage": 5,
-        "guardian_level": 22, "roles": ROLES, "class": hero, "against": against,
+        "guardian_level": 22, "roles": ROLES, "ticks_per_second": 10, "class": hero,
+        "against": against,
         "foes": ["clay_colossus"] if against == "guardian" else ["mud_golem", "clay_hound", "ogre"],
-        "classes": [*FOUR[:2], hero, FOUR[3]], "ticks": 1800, "deals": 1800, "heals": 90,
-        "shields": 45, "takes": 9, "others": 9000, "others_without": 7200, "party_deals": 10800,
+        "classes": [*FOUR[:2], hero, FOUR[3]], "others": [*FOUR[:2], FOUR[3]],
+        "fights": 3, "ticks": 1800, "deals": 1800, "heals": 90, "shields": 45, "takes": 9,
+        "others_beside": 9000, "others_without": 7200, "party_deals": 10800,
         "fallen": {}, "fallen_without": {"rogue": 3}, **more,
     }
 
@@ -54,7 +58,7 @@ def hero_row(at: int, hero: str, against: str, **more: object) -> dict:
 HEROES = [
     hero_row(0, "bard", "guardian"),
     hero_row(1, "bard", "monsters", deals=3600, party_deals=12600),
-    hero_row(2, "tinker", "guardian", others=5400, party_deals=7200, fallen={"rogue": 1}),
+    hero_row(2, "tinker", "guardian", others_beside=5400, party_deals=7200, fallen={"rogue": 1}),
     hero_row(3, "tinker", "monsters"),
 ]
 
@@ -129,9 +133,11 @@ class TheObject(unittest.TestCase):
     def test_what_a_hero_does_in_a_second(self) -> None:
         told = parties.heroes_told(HEROES)
         self.assertEqual((told["area"], told["guardian"]), ("claypits", "clay_colossus"))
+        self.assertEqual(told["seconds"], 60, "how long each of the three fights was watched")
         self.assertEqual([hero["class"] for hero in told["heroes"]], ["bard", "tinker"])
         bard = told["heroes"][0]
         self.assertEqual((bard["role"], bard["classes"]), ("SONG", FOUR))
+        self.assertEqual(bard["others"], ["knight", "rogue", "cleric"])
         does = bard["against"]["guardian"]
         self.assertEqual(
             {name: does[name] for name in ("deals", "heals", "shields", "takes", "adds")},

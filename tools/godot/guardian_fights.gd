@@ -2,13 +2,22 @@ class_name GuardianFights
 extends RefCounted
 ## Parties against one area's guardian, where it first stands. A fight is a [Battle] in the room a
 ## winding game of its seed has there, with what that game puts in it, played to its end or to the
-## time limit an [Expedition] gives it. A seed's room and dice are the same for every party and
-## level.
+## time limit an [Expedition] gives it; or watched for a minute, with foes who do not fall
+## ([method watch]). A seed's room and dice are the same for every party and level.
+
+## How long a fight is watched, in seconds of play.
+const WATCHED_SECONDS: float = 60.0
+## How many ordinary monsters a party is watched against.
+const ORDINARY_MONSTERS: int = 3
+## The health of a foe that does not fall.
+const NEVER_FALLS: int = 1_000_000_000
 
 
 ## What a party's fights at one level came to.
 class Outcome:
 	extends RefCounted
+	## The class of each hero who fought them, front first.
+	var fought: Array[StringName] = []
 	var wins: int = 0
 	## Of the fights won, all together: their ticks, the health the party had left and its most.
 	var ticks: int = 0
@@ -18,6 +27,7 @@ class Outcome:
 	var fallen: Dictionary[StringName, int] = {}
 
 	func add(battle: Battle) -> void:
+		fought = GuardianFights.classes_in(battle)
 		if battle.result() != Battle.Result.HEROES_WON:
 			return
 		wins += 1
@@ -51,9 +61,11 @@ func lowest_level(classes: Array[StringName]) -> Dictionary:
 	var won_at: int = Hero.LEVEL_CAP + 1
 	var lost := Outcome.new()
 	var won := Outcome.new()
+	var fought: Array[StringName] = []
 	while won_at - lost_at > 1:
 		var level: int = (lost_at + won_at) / 2
 		var outcome: Outcome = at_level(classes, level)
+		fought = outcome.fought
 		if outcome.wins >= needed:
 			won_at = level
 			won = outcome
@@ -61,6 +73,7 @@ func lowest_level(classes: Array[StringName]) -> Dictionary:
 			lost_at = level
 			lost = outcome
 	return {
+		"fought": fought,
 		"level": won_at if won_at <= Hero.LEVEL_CAP else 0,
 		"wins": won.wins,
 		"wins_a_level_lower": lost.wins,
@@ -125,8 +138,49 @@ static func play(battle: Battle, seconds: float = Expedition.BATTLE_LIMIT_SECOND
 		battle.step()
 
 
+## The fight of [param classes], all at [param level], on seed [param seed_value], after
+## [constant WATCHED_SECONDS] of play: against the guardian or, if [param ordinary], against
+## [constant ORDINARY_MONSTERS] of its area's other monsters. None of the foes can fall, so it ends
+## sooner only if every hero does.
+func watch(
+	seed_value: int, classes: Array[StringName], level: int, ordinary: bool
+) -> CountedBattle:
+	var foes: Array[Combatant] = []
+	if ordinary:
+		foes = _ordinary_monsters()
+	var battle: CountedBattle = begin(seed_value, PartyStand.party(classes, level, _camp), foes)
+	for foe: Combatant in battle.monsters:
+		foe.max_health = NEVER_FALLS
+		foe.health = NEVER_FALLS
+	play(battle, WATCHED_SECONDS)
+	return battle
+
+
+## The class of each hero of [param battle], front first.
+static func classes_in(battle: Battle) -> Array[StringName]:
+	var classes: Array[StringName] = []
+	for hero: Combatant in battle.heroes:
+		classes.append(hero.def_id)
+	return classes
+
+
 ## Adds one to [param counts] for the class of each hero of [param battle] who lies fallen.
 static func count_fallen(battle: Battle, counts: Dictionary[StringName, int]) -> void:
 	for hero: Combatant in battle.heroes:
 		if not hero.is_alive():
 			counts[hero.def_id] = counts.get(hero.def_id, 0) + 1
+
+
+## Ordinary monsters of the area as the guardian's stage has them, one of each kind that has
+## appeared by then, the first kinds again if there are fewer.
+func _ordinary_monsters() -> Array[Combatant]:
+	var kinds: Array[StringName] = []
+	for i: int in area.monsters.size():
+		if area.monster_stages[i] <= area.guardian_stage:
+			kinds.append(area.monsters[i])
+	var monsters: Array[Combatant] = []
+	for i: int in ORDINARY_MONSTERS:
+		var def: MonsterDef = Content.monster(kinds[i % kinds.size()])
+		var level: int = area.level_at(area.guardian_stage)
+		monsters.append(Combatant.from_monster(def, level, Expedition.FIRST_MONSTER_ID + i))
+	return monsters

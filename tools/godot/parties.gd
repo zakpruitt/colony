@@ -9,22 +9,16 @@ extends SceneTree
 ## each, on a line that starts with "[parties] ". Every row holds its place among all the rows
 ## ("at"), so they can be put in order again.
 ##
-## A row is a party against a guardian: the lowest level it wins at and what its fights there came
-## to ([method GuardianFights.lowest_level]). With --without four more follow each, one hero left
-## out of the four ("left_out", its place in "classes"; -1 for nobody).
+## A row is a party ("classes") against a guardian: who of it fought ("fought"), the lowest level
+## they win at and what their fights there came to ([method GuardianFights.lowest_level]). With
+## --without four more follow each, with one hero left out of the four.
 ##
-## With --heroes a row is a class among the first heroes of the other roles, all at --level, against
-## the guardian or against three of its area's ordinary monsters ("against"), none of whom falls,
-## for a minute of play a seed: the damage it dealt, the health it gave back, the damage its shields
-## absorbed and the damage it took, the damage the other three dealt beside it ("others") and
-## without it ("others_without"), and all the damage their foes took ("party_deals"). Without
-## --guardian it is the last guardian meant for that level or a lower one.
-
-## How long a fight of --heroes is watched, in seconds of play.
-const WATCHED_SECONDS: float = 60.0
-const ORDINARY_MONSTERS: int = 3
-## The health of a foe that does not fall.
-const NEVER_FALLS: int = 1_000_000_000
+## With --heroes a row is a class among the first heroes of the other roles, all at --level, watched
+## against the guardian or against three of its area's ordinary monsters ("against") on each seed
+## ([method GuardianFights.watch]): what it did ([method CountedBattle.did]), who the other three
+## are ("others"), the damage they dealt beside it ("others_beside") and without it
+## ("others_without"), and all the damage their foes took ("party_deals"). Without --guardian it is
+## the last guardian meant for that level or a lower one.
 
 var _seeds: int = 3
 var _uses_camp: bool = true
@@ -80,11 +74,8 @@ func _areas(options: Dictionary[String, String]) -> Array[AreaDef]:
 
 
 func _fights_in(area: AreaDef) -> GuardianFights:
-	return GuardianFights.new(area, _camp_at(area), _seeds)
-
-
-func _camp_at(area: AreaDef) -> Upgrades:
-	return PartyStand.camp_at(area.id) if _uses_camp else Upgrades.new()
+	var camp: Upgrades = PartyStand.camp_at(area.id) if _uses_camp else Upgrades.new()
+	return GuardianFights.new(area, camp, _seeds)
 
 
 ## True if the row at [param place] is this process's to make.
@@ -101,6 +92,7 @@ func _row_of(area: AreaDef, place: int) -> Dictionary:
 		"stage": area.guardian_stage,
 		"guardian_level": area.guardian_level,
 		"roles": HeroClassDef.Role.keys(),
+		"ticks_per_second": Simulation.TICKS_PER_SECOND,
 	}
 
 
@@ -122,7 +114,6 @@ func _party_rows(areas: Array[AreaDef], without: bool) -> Array[Dictionary]:
 					fighting.remove_at(left_out)
 				var row: Dictionary = _row_of(area, place)
 				row["classes"] = classes
-				row["left_out"] = left_out
 				row.merge(fights.lowest_level(fighting))
 				rows.append(row)
 	return rows
@@ -172,74 +163,42 @@ func _watched(
 	var three: Array[StringName] = four.duplicate()
 	three.remove_at(place)
 	var does: Dictionary[String, int] = {
-		"ticks": 0,
+		"fights": _seeds,
+		"ticks": _seeds * Combatant.seconds_to_ticks(GuardianFights.WATCHED_SECONDS),
 		"deals": 0,
 		"heals": 0,
 		"shields": 0,
 		"takes": 0,
-		"others": 0,
-		"party_deals": 0,
+		"others_beside": 0,
 		"others_without": 0,
+		"party_deals": 0,
 	}
-	var foes: Array[StringName] = []
+	var told: Dictionary = {}
 	var fallen: Dictionary[StringName, int] = {}
 	var fallen_without: Dictionary[StringName, int] = {}
 	for seed_value: int in range(1, _seeds + 1):
-		var with_it: CountedBattle = _watch(fights, four, level, ordinary, seed_value)
-		var without: CountedBattle = _watch(fights, three, level, ordinary, seed_value)
+		var with_it: CountedBattle = fights.watch(seed_value, four, level, ordinary)
+		var without: CountedBattle = fights.watch(seed_value, three, level, ordinary)
+		told["classes"] = GuardianFights.classes_in(with_it)
+		told["others"] = GuardianFights.classes_in(without)
+		told["foes"] = with_it.monsters.map(func(foe: Combatant) -> StringName: return foe.def_id)
 		var id: int = with_it.heroes[place].id
-		does["ticks"] += Combatant.seconds_to_ticks(WATCHED_SECONDS)
-		does["deals"] += with_it.dealt.get(id, 0)
-		does["heals"] += with_it.healed.get(id, 0)
-		does["shields"] += with_it.absorbed.get(id, 0)
-		does["takes"] += with_it.taken.get(id, 0)
+		var did: Dictionary[String, int] = with_it.did(id)
+		for what: String in did:
+			does[what] += did[what]
 		for hero: Combatant in with_it.heroes:
 			if hero.id != id:
-				does["others"] += with_it.dealt.get(hero.id, 0)
+				does["others_beside"] += with_it.dealt.get(hero.id, 0)
 		for hero: Combatant in without.heroes:
 			does["others_without"] += without.dealt.get(hero.id, 0)
-		foes.clear()
 		for foe: Combatant in with_it.monsters:
-			foes.append(foe.def_id)
 			does["party_deals"] += with_it.taken.get(foe.id, 0)
 		GuardianFights.count_fallen(with_it, fallen)
 		GuardianFights.count_fallen(without, fallen_without)
-	var told: Dictionary = {
-		"classes": four, "foes": foes, "fallen": fallen, "fallen_without": fallen_without
-	}
+	told["fallen"] = fallen
+	told["fallen_without"] = fallen_without
 	told.merge(does)
 	return told
-
-
-## A fight of [param classes] watched for its time, against foes who do not fall.
-func _watch(
-	fights: GuardianFights, classes: Array[StringName], level: int, ordinary: bool, seed_value: int
-) -> CountedBattle:
-	var heroes: Array[Hero] = PartyStand.party(classes, level, _camp_at(fights.area))
-	var foes: Array[Combatant] = []
-	if ordinary:
-		foes = _ordinary_monsters(fights.area)
-	var battle: CountedBattle = fights.begin(seed_value, heroes, foes)
-	for foe: Combatant in battle.monsters:
-		foe.max_health = NEVER_FALLS
-		foe.health = NEVER_FALLS
-	GuardianFights.play(battle, WATCHED_SECONDS)
-	return battle
-
-
-## Three of [param area]'s ordinary monsters as the guardian's stage has them, one of each kind that
-## has appeared by then, the first kinds again if there are fewer.
-func _ordinary_monsters(area: AreaDef) -> Array[Combatant]:
-	var kinds: Array[StringName] = []
-	for i: int in area.monsters.size():
-		if area.monster_stages[i] <= area.guardian_stage:
-			kinds.append(area.monsters[i])
-	var monsters: Array[Combatant] = []
-	for i: int in ORDINARY_MONSTERS:
-		var def: MonsterDef = Content.monster(kinds[i % kinds.size()])
-		var level: int = area.level_at(area.guardian_stage)
-		monsters.append(Combatant.from_monster(def, level, Expedition.FIRST_MONSTER_ID + i))
-	return monsters
 
 
 ## The --name=value options after the "--" on the command line.

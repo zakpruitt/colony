@@ -13,7 +13,6 @@ from . import godot, shares, shell, sim
 
 # The longest one process may take over its share of the fights.
 SHARE_SECONDS = 1800
-TICKS_PER_SECOND = 10
 
 
 def whole(text: str) -> int:
@@ -136,7 +135,7 @@ def parties_told(rows: list[dict]) -> dict:
         about = {name: row[name] for name in ("area", "guardian", "stage", "guardian_level")}
         parties = guardians.setdefault(row["area"], {**about, "parties": []})["parties"]
         # A party's own row comes first, and those with one left out after it.
-        if row["left_out"] < 0:
+        if row["fought"] == row["classes"]:
             parties.append(party_told(row))
         else:
             left_out = left_out_told(row, parties[-1]["level"])
@@ -155,23 +154,24 @@ def party_told(row: dict) -> dict:
     mean share of its health left and in how many of them each hero had fallen."""
     wins = row["wins"]
     return {
-        "classes": row["classes"],
+        "classes": row["fought"],
         "level": row["level"] or None,
         "wins": wins,
         "wins_a_level_lower": row["wins_a_level_lower"],
-        "seconds": round(row["ticks"] / TICKS_PER_SECOND / wins, 1) if wins else None,
+        "seconds": round(row["ticks"] / row["ticks_per_second"] / wins, 1) if wins else None,
         "health_left": round(row["health"] / row["max_health"], 3) if wins else None,
         "fallen": row["fallen"],
     }
 
 
 def left_out_told(row: dict, whole_party: int | None) -> dict:
-    """The other three of a party that wins at level [whole_party], by their row: who is left out,
-    the level they win at and how many more that is."""
+    """The other three of a party that wins at level [whole_party], by their row: which of its
+    classes did not fight, the level the three win at and how many more that is."""
     level = row["level"] or None
+    left_out = next(name for name in row["classes"] if name not in row["fought"])
     return {
-        "role": row["roles"][row["left_out"]],
-        "class": row["classes"][row["left_out"]],
+        "role": row["roles"][row["classes"].index(left_out)],
+        "class": left_out,
         "level": level,
         "more": levels_more(level, whole_party),
     }
@@ -241,13 +241,15 @@ def fallen_text(fallen: dict[str, int]) -> str:
 
 
 def heroes_told(rows: list[dict]) -> dict:
-    """Every class and what it does in a second of play against the guardian and against the
-    monsters ("against"), with who those are ("foes")."""
+    """Every class, the four it was watched in ("classes"), the other three as they fought without
+    it ("others") and what it does in a second of play against the guardian and against the monsters
+    ("against"); with who those are ("foes") and how long each fight was watched ("seconds")."""
     about: dict = {}
     foes: dict[str, list[str]] = {}
     heroes: dict[str, dict] = {}
     for row in in_order(rows):
         about = {name: row[name] for name in ("area", "guardian", "stage")}
+        about["seconds"] = row["ticks"] / row["ticks_per_second"] / row["fights"]
         foes[row["against"]] = row["foes"]
         hero = heroes.setdefault(
             row["class"],
@@ -255,6 +257,7 @@ def heroes_told(rows: list[dict]) -> dict:
                 "class": row["class"],
                 "role": row["roles"][row["classes"].index(row["class"])],
                 "classes": row["classes"],
+                "others": row["others"],
                 "against": {},
             },
         )
@@ -268,11 +271,11 @@ def a_second_of(row: dict) -> dict:
     deals."""
 
     def each(total: int) -> float:
-        return round(total * TICKS_PER_SECOND / row["ticks"], 2) + 0.0  # never a -0.0
+        return round(total * row["ticks_per_second"] / row["ticks"], 2) + 0.0  # never a -0.0
 
     return {
         **{name: each(row[name]) for name in ("deals", "heals", "shields", "takes")},
-        "adds": each(row["others"] - row["others_without"]),
+        "adds": each(row["others_beside"] - row["others_without"]),
         "others_without": each(row["others_without"]),
         "party_deals": each(row["party_deals"]),
         "fallen": row["fallen"],
