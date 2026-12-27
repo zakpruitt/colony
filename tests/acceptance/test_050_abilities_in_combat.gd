@@ -445,7 +445,7 @@ func test_r5_statuses() -> void:
 	assert_false(misses[0].flag, "a miss, not an absorb")
 	assert_eq(hero.health, 100)
 
-	# Applied again: the time restarts, the stronger amount stays, nothing stacks.
+	# Applied again: the later end and the stronger amount stay, nothing stacks.
 	var twice: Array = [
 		_st("HASTED", 2.0, 0.5, "SELF"),
 		_st("HASTED", 3.0, 0.8, "SELF"),
@@ -459,7 +459,7 @@ func test_r5_statuses() -> void:
 	assert_eq(hasted.amount, 0.5, "the stronger haste stays")
 	assert_eq(hasted.end_tick, 32, "for the later time")
 	assert_eq(mighty.amount, 1.5, "a stronger might replaces the weaker")
-	assert_eq(mighty.end_tick, 12, "and its time starts again")
+	assert_eq(mighty.end_tick, 22, "and a shorter one cuts nothing off")
 	assert_eq(hero.statuses.size(), 2, "no stacking")
 	var burn: AbilityEffect = _st("BURNING", 3.0, 0.5, "TARGET", BY_DAMAGE)
 	hero = _give(_hero(1, STILL), [_action(&"burn", [burn, burn])])

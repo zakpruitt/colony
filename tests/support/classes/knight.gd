@@ -31,7 +31,7 @@ func abilities() -> Dictionary[StringName, Array]:
 			6.0,
 			0.4,
 			&"heavy_swing",
-			[_damage(L.AROUND_TARGET, 1.0, 1.5), _by_damage(L.TARGET, S.BURNING, 3.0, 0.5)]
+			[_damage(L.AROUND_TARGET, 1.0, 1.5), _by_damage(L.TARGET, S.BURNING, 3.0, 0.4)]
 		],
 		&"skyfall":
 		[
@@ -62,7 +62,8 @@ func abilities() -> Dictionary[StringName, Array]:
 			9.0,
 			0.4,
 			&"spin",
-			[_damage(L.ENEMIES, 0.8, 2.0, 0.0, 3, 0.3), _damage(L.ENEMIES, 2.5, 2.0, 1.0)]
+			[_damage(L.ENEMIES, 0.8, 2.0, 0.0, 3, 0.3), _damage(L.ENEMIES, 2.5, 2.0, 1.0)],
+			{"condition": AbilityDef.Condition.ENEMY_WITHIN, "condition_tiles": 2.0}
 		],
 	}
 
@@ -72,7 +73,7 @@ func augments() -> Dictionary[StringName, Array]:
 		&"cinder_cleave":
 		[
 			[&"wide_arc", &"", 0.5, []],
-			[&"searing_edge", &"", 0.0, [_by_damage(L.AROUND_TARGET, S.BURNING, 4.0, 0.5, 1.5)]],
+			[&"searing_edge", &"", 0.0, [_by_damage(L.AROUND_TARGET, S.BURNING, 4.0, 0.3, 1.5)]],
 			[&"backswing", &"", 0.0, [_damage(L.AROUND_TARGET, 1.5, 1.5, 0.5)]],
 			[&"third_cut", &"backswing", 0.0, [_damage(L.AROUND_TARGET, 2.0, 1.5, 1.0)]],
 			[&"scorched_floor", &"searing_edge", 0.0, [_damage(L.GROUND, 0.8, 1.5, 1.0, 3, 1.0)]],
@@ -86,7 +87,7 @@ func augments() -> Dictionary[StringName, Array]:
 				&"afterburn",
 				&"flame_columns",
 				0.0,
-				[_by_damage(L.AROUND_TARGET, S.BURNING, 4.0, 0.5, 1.5)]
+				[_by_damage(L.AROUND_TARGET, S.BURNING, 4.0, 0.3, 1.5)]
 			],
 			[&"shockwave", &"heavy_landing", 0.0, [_push(L.AROUND_TARGET, 1.5, 2.5)]],
 		],
@@ -94,7 +95,7 @@ func augments() -> Dictionary[StringName, Array]:
 		[
 			[&"banked_coals", &"", 0.0, [_of_health(L.SELF, S.MENDING, 5.0, 0.03)]],
 			[&"bash_back", &"", 0.0, [_push(L.ENEMIES, 1.5, 2.0)]],
-			[&"kindle", &"", 0.0, [_by_damage(L.ENEMIES, S.BURNING, 4.0, 0.5, 2.0)]],
+			[&"kindle", &"", 0.0, [_by_damage(L.ENEMIES, S.BURNING, 4.0, 0.3, 2.0)]],
 			[&"stagger", &"bash_back", 0.0, [_status_on(L.ENEMIES, S.WEAKENED, 4.0, 0.8, 2.0)]],
 			[&"shared_wall", &"banked_coals", 0.0, [_of_health(L.ALLIES, S.SHIELDED, 5.0, 0.1)]],
 		],
@@ -103,7 +104,7 @@ func augments() -> Dictionary[StringName, Array]:
 			[&"second_wind", &"", 0.0, [_damage(L.ENEMIES, 0.8, 2.0, 1.3, 3, 0.3)]],
 			[&"wave", &"", 0.0, [_damage(L.ENEMIES, 1.5, 3.5, 1.0)]],
 			[&"bloodheat", &"", 0.0, [_of_health(L.SELF, S.MENDING, 4.0, 0.02)]],
-			[&"ring_of_fire", &"wave", 0.0, [_by_damage(L.ENEMIES, S.BURNING, 4.0, 0.5, 3.5, 1.0)]],
+			[&"ring_of_fire", &"wave", 0.0, [_by_damage(L.ENEMIES, S.BURNING, 4.0, 0.4, 3.5, 1.0)]],
 			[&"last_ember", &"second_wind", 0.0, [_damage(L.ENEMIES, 3.0, 2.0, 2.2)]],
 		],
 	}

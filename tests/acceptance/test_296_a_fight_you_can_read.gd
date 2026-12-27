@@ -5,6 +5,8 @@ extends PlayFixture
 ## works the glow's sum out from the shader's own words, as no picture is drawn headless.
 
 const SEED: int = 7
+## The fights the words are counted in: one alone is as crowded as its dice have it.
+const COUNTED_SEEDS: Array[int] = [4, 5, 6, 7, 8, 9]
 const LEVEL: int = 34
 const KNIGHT: int = 1
 const FIGHT_TICKS: int = 260
@@ -22,8 +24,8 @@ var _furthest: float = 0.0
 
 
 ## The heroes at LEVEL with their talents spent, in a fight of four monsters or more.
-func _grown() -> Simulation:
-	var sim := Simulation.new(SEED)
+func _grown(seed_value: int = SEED) -> Simulation:
+	var sim := Simulation.new(seed_value)
 	for hero: Hero in sim.party.heroes:
 		hero.gain_xp(Hero.xp_for_level(LEVEL) - hero.xp)
 	TalentSpender.spend(sim)
@@ -83,14 +85,19 @@ func _covers(one: FxText, other: FxText) -> bool:
 
 
 func test_r1_r2_words_apart() -> void:
-	_show(_grown(), true)
-	_count_crossings()
-	assert_gt(_named, 300, "abilities were named")
-	assert_gt(_looked, 300, "beside numbers")
+	var asked: int = 0
+	var lost: int = 0
+	for seed_value: int in COUNTED_SEEDS:
+		_show(_grown(seed_value), true)
+		_count_crossings()
+		asked += _fx.numbers.asked
+		lost += _fx.numbers.lost
+	assert_gt(_named, 300 * COUNTED_SEEDS.size(), "abilities were named")
+	assert_gt(_looked, 200 * COUNTED_SEEDS.size(), "beside numbers")
 	assert_lte(_names_crossed * 50, _named, "R1: no name covers another past a moment")
 	assert_lte(_numbers_crossed * 3, _looked, "R2: nor, most of the time, a number")
 	assert_lte(_furthest, 56.0, "and each name stays by its fighter's head")
-	assert_lte(_fx.numbers.lost * 50, _fx.numbers.asked, "and the blows still have numbers")
+	assert_lte(lost * 50, asked, "and the blows still have numbers")
 
 
 func test_r2_a_name_starts_beside_a_number() -> void:

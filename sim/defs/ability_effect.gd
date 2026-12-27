@@ -73,6 +73,8 @@ const _HELPFUL: Array[Status] = [
 const IN_POINTS: Array[Status] = [
 	Status.SHIELDED, Status.BURNING, Status.BLEEDING, Status.MENDING, Status.CHILLED
 ]
+## Statuses that hurt or mend each second, and so add up ([CombatStatus.Dose]).
+const EACH_SECOND: Array[Status] = [Status.BURNING, Status.BLEEDING, Status.MENDING, Status.CHILLED]
 
 @export var lands: Lands = Lands.TARGET
 ## Tiles. For AROUND_TARGET, ALLIES and ENEMIES; 0 means only the target, or everyone.

@@ -185,10 +185,10 @@ steady swing; it is built to be hit so nobody else is. A new game starts with on
 <p>The Knight lives by <strong>four abilities</strong>, as every class does: it knows <strong>Cinder Cleave</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of the other three or one of their twenty <strong>augments</strong>. An augment waits until its ability is known, and two of each five wait for another augment of the same ability; 23 points learn it all. Its four are fire and weight: a burning cleave through those round its target, a leap that crashes down and stuns, a guard of embers that draws every enemy onto its shield, and three burning spins ending in a heavy blow.</p>
 <div class="table-wrap"><table class="abilities">
   <tr><th></th><th>Ability</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Cinder Cleave" title="Cinder Cleave" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-0px 0;background-size:128px 32px"></span></td><td>Cinder Cleave</td><td>A burning swing: 1x damage to everyone within 1.5 tiles of the target, and the target burns for 3 s, 0.5x damage a second.</td><td class="small-print">4 s cooldown, wind-up 0.4 s, the nearest enemy, within 1.5 tiles; known from level 1</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Cinder Cleave" title="Cinder Cleave" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-0px 0;background-size:128px 32px"></span></td><td>Cinder Cleave</td><td>A burning swing: 1x damage to everyone within 1.5 tiles of the target, and the target burns for 3 s, 0.4x damage a second.</td><td class="small-print">4 s cooldown, wind-up 0.4 s, the nearest enemy, within 1.5 tiles; known from level 1</td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Skyfall" title="Skyfall" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-32px 0;background-size:128px 32px"></span></td><td>Skyfall</td><td>The Knight leaps and crashes down on the nearest enemy: 3x damage to everyone within 1.5 tiles of it, and it is stunned for 1 s.</td><td class="small-print">6.7 s cooldown, wind-up 0.5 s, the nearest enemy, from anywhere</td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Ember Guard" title="Ember Guard" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-64px 0;background-size:128px 32px"></span></td><td>Ember Guard</td><td>A shield of embers: the Knight is shielded for 5 s (20% of its health) and taunts for 5 s, so every enemy that can reach it strikes it; every enemy within 2 tiles of it takes 1x damage.</td><td class="small-print">8 s cooldown, wind-up 0.3 s, itself</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Whirl of Coals" title="Whirl of Coals" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-96px 0;background-size:128px 32px"></span></td><td>Whirl of Coals</td><td>Three burning spins, 0.3 s apart: 0.8x damage to every enemy within 2 tiles each time, then a heavy blow at 1 s: 2.5x damage within 2 tiles.</td><td class="small-print">6 s cooldown, wind-up 0.4 s, the nearest enemy, within 1.5 tiles</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Whirl of Coals" title="Whirl of Coals" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-96px 0;background-size:128px 32px"></span></td><td>Whirl of Coals</td><td>Three burning spins, 0.3 s apart: 0.8x damage to every enemy within 2 tiles each time, then a heavy blow at 1 s: 2.5x damage within 2 tiles.</td><td class="small-print">6 s cooldown, wind-up 0.4 s, the nearest enemy, once one is within 2 tiles</td></tr>
 </table></div>
 <!-- clips: knight -->
 <p>The Knight in the game, on a goblin and a spider in Mossy Hollow that stand still for it. Each clip is the ability alone, with no augment, and plays while it is on screen.</p>
@@ -197,24 +197,24 @@ steady swing; it is built to be hit so nobody else is. A new game starts with on
 <div class="table-wrap"><table class="abilities">
   <tr><th>Ability</th><th>Augment</th><th>Needs</th><th>What it adds</th></tr>
   <tr><td>Cinder Cleave</td><td>Wide Arc</td><td>&ndash;</td><td>The swing reaches 0.5 tiles further round.</td></tr>
-  <tr><td>Cinder Cleave</td><td>Searing Edge</td><td>&ndash;</td><td>Everyone within 1.5 tiles of the target burns for 4 s: 0.5x damage a second.</td></tr>
+  <tr><td>Cinder Cleave</td><td>Searing Edge</td><td>&ndash;</td><td>Everyone within 1.5 tiles of the target burns for 4 s: 0.3x damage a second.</td></tr>
   <tr><td>Cinder Cleave</td><td>Backswing</td><td>&ndash;</td><td>A second swing at 0.5 s: 1.5x damage within 1.5 tiles of the target.</td></tr>
   <tr><td>Cinder Cleave</td><td>Third Cut</td><td>Backswing</td><td>A third swing at 1 s: 2x damage within 1.5 tiles of the target.</td></tr>
   <tr><td>Cinder Cleave</td><td>Scorched Floor</td><td>Searing Edge</td><td>The floor where the target stood burns three times, a second apart from 1 s: 0.8x damage within 1.5 tiles each time.</td></tr>
   <tr><td>Skyfall</td><td>Crater</td><td>&ndash;</td><td>The landing, and every patch of the ability, is 0.5 tiles wider.</td></tr>
   <tr><td>Skyfall</td><td>Flame Columns</td><td>&ndash;</td><td>Two columns of fire rise where it lands, at 0.4 s and 0.8 s: 1.2x damage within 2.5 tiles each.</td></tr>
   <tr><td>Skyfall</td><td>Heavy Landing</td><td>&ndash;</td><td>Everyone within 1.5 tiles of the target is slowed for 4 s (waits 40% longer after each strike).</td></tr>
-  <tr><td>Skyfall</td><td>Afterburn</td><td>Flame Columns</td><td>Everyone within 1.5 tiles of the target burns for 4 s: 0.5x damage a second.</td></tr>
+  <tr><td>Skyfall</td><td>Afterburn</td><td>Flame Columns</td><td>Everyone within 1.5 tiles of the target burns for 4 s: 0.3x damage a second.</td></tr>
   <tr><td>Skyfall</td><td>Shockwave</td><td>Heavy Landing</td><td>Everyone within 2.5 tiles of the target is thrown back 1.5 tiles.</td></tr>
   <tr><td>Ember Guard</td><td>Banked Coals</td><td>&ndash;</td><td>The Knight mends for 5 s: 3% of its health a second.</td></tr>
   <tr><td>Ember Guard</td><td>Bash Back</td><td>&ndash;</td><td>Every enemy within 2 tiles is thrown back 1.5 tiles.</td></tr>
-  <tr><td>Ember Guard</td><td>Kindle</td><td>&ndash;</td><td>Every enemy within 2 tiles burns for 4 s: 0.5x damage a second.</td></tr>
+  <tr><td>Ember Guard</td><td>Kindle</td><td>&ndash;</td><td>Every enemy within 2 tiles burns for 4 s: 0.3x damage a second.</td></tr>
   <tr><td>Ember Guard</td><td>Stagger</td><td>Bash Back</td><td>Every enemy within 2 tiles is weakened for 4 s: it deals 20% less damage.</td></tr>
   <tr><td>Ember Guard</td><td>Shared Wall</td><td>Banked Coals</td><td>Every ally is shielded for 5 s: 10% of its health.</td></tr>
   <tr><td>Whirl of Coals</td><td>Second Wind</td><td>&ndash;</td><td>Three more spins, 0.3 s apart from 1.3 s: 0.8x damage within 2 tiles each.</td></tr>
   <tr><td>Whirl of Coals</td><td>Wave</td><td>&ndash;</td><td>The heavy blow sends a wave further out: at 1 s, 1.5x damage to every enemy within 3.5 tiles.</td></tr>
   <tr><td>Whirl of Coals</td><td>Bloodheat</td><td>&ndash;</td><td>The Knight mends for 4 s: 2% of its health a second.</td></tr>
-  <tr><td>Whirl of Coals</td><td>Ring of Fire</td><td>Wave</td><td>At 1 s every enemy within 3.5 tiles burns for 4 s: 0.5x damage a second.</td></tr>
+  <tr><td>Whirl of Coals</td><td>Ring of Fire</td><td>Wave</td><td>At 1 s every enemy within 3.5 tiles burns for 4 s: 0.4x damage a second.</td></tr>
   <tr><td>Whirl of Coals</td><td>Last Ember</td><td>Second Wind</td><td>One last great blow at 2.2 s: 3x damage to every enemy within 2 tiles.</td></tr>
 </table></div>
 
@@ -243,10 +243,10 @@ to side paths.</p>
 <p>The Rogue lives by <strong>four abilities</strong>: it knows <strong>Crossed Fangs</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of the other three or one of their twenty <strong>augments</strong>. An augment waits until its ability is known, and two of each five wait for another augment of the same ability; 23 points learn it all. Its four are blades and blood: two quick cuts that leave a wound, a fan of knives through a pack, a step through shadow onto the weakest foe, and a blade on a red thread thrown in and torn back out.</p>
 <div class="table-wrap"><table class="abilities">
   <tr><th></th><th>Ability</th><th>What it does</th><th>When</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Crossed Fangs" title="Crossed Fangs" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-0px 0;background-size:128px 32px"></span></td><td>Crossed Fangs</td><td>Two quick cuts, 0.2 s apart: 1.5x damage each, and the target bleeds for 3 s, 0.5x damage a second.</td><td class="small-print">3.3 s cooldown, wind-up 0.2 s, the nearest enemy, within 1.5 tiles; known from level 1</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Crossed Fangs" title="Crossed Fangs" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-0px 0;background-size:128px 32px"></span></td><td>Crossed Fangs</td><td>Two quick cuts, 0.2 s apart: 1.5x damage each, and the target bleeds for 3 s, 0.2x damage a second.</td><td class="small-print">3.3 s cooldown, wind-up 0.2 s, the nearest enemy, within 1.5 tiles; known from level 1</td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Fan of Knives" title="Fan of Knives" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-32px 0;background-size:128px 32px"></span></td><td>Fan of Knives</td><td>A fan of knives: 1.5x damage to the nearest enemy and everyone within 2 tiles of it.</td><td class="small-print">5.3 s cooldown, wind-up 0.3 s, the nearest enemy, from anywhere</td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Shadowstep" title="Shadowstep" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-64px 0;background-size:128px 32px"></span></td><td>Shadowstep</td><td>The Rogue slips into shadow, untouchable for 1.5 s, then stabs the weakest enemy at 0.5 s: 4x damage.</td><td class="small-print">6.7 s cooldown, wind-up 0.3 s, the weakest enemy, from anywhere</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Red Thread" title="Red Thread" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-96px 0;background-size:128px 32px"></span></td><td>Red Thread</td><td>A blade on a red thread: the target bleeds for 3 s, 1x damage a second, and at 1.5 s the blade is torn back out: 3.5x damage.</td><td class="small-print">6 s cooldown, wind-up 0.3 s, the nearest enemy, from anywhere</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Red Thread" title="Red Thread" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-96px 0;background-size:128px 32px"></span></td><td>Red Thread</td><td>A blade on a red thread: the target bleeds for 3 s, 0.3x damage a second, and at 1.5 s the blade is torn back out: 3.5x damage.</td><td class="small-print">6 s cooldown, wind-up 0.3 s, the nearest enemy, from anywhere</td></tr>
 </table></div>
 <!-- clips: rogue -->
 <p>The Rogue in the game, on a goblin and a spider in Mossy Hollow that stand still for it. Each clip is the ability alone, with no augment, and plays while it is on screen.</p>
@@ -255,21 +255,21 @@ to side paths.</p>
 <div class="table-wrap"><table class="abilities">
   <tr><th>Ability</th><th>Augment</th><th>Needs</th><th>What it adds</th></tr>
   <tr><td>Crossed Fangs</td><td>Third Fang</td><td>&ndash;</td><td>A third cut at 0.6 s: 2x damage.</td></tr>
-  <tr><td>Crossed Fangs</td><td>Deep Cuts</td><td>&ndash;</td><td>The target bleeds for 5 s: 0.8x damage a second.</td></tr>
+  <tr><td>Crossed Fangs</td><td>Deep Cuts</td><td>&ndash;</td><td>The target bleeds for 5 s: 0.3x damage a second.</td></tr>
   <tr><td>Crossed Fangs</td><td>Opening</td><td>&ndash;</td><td>The target is marked for 4 s: it takes 20% more damage.</td></tr>
   <tr><td>Crossed Fangs</td><td>Flurry</td><td>Third Fang</td><td>Four fast cuts, 0.2 s apart from 0.9 s (0.15 s in the data, which the game rounds to its tenths of a second): 1x damage each.</td></tr>
   <tr><td>Crossed Fangs</td><td>Exposed</td><td>Opening</td><td>The target is weakened for 4 s: it deals 20% less damage.</td></tr>
   <tr><td>Fan of Knives</td><td>More Knives</td><td>&ndash;</td><td>A second fan at 0.4 s: 1x damage within 2 tiles of the target.</td></tr>
-  <tr><td>Fan of Knives</td><td>Barbed Tips</td><td>&ndash;</td><td>Everyone within 2 tiles of the target bleeds for 4 s: 0.5x damage a second.</td></tr>
+  <tr><td>Fan of Knives</td><td>Barbed Tips</td><td>&ndash;</td><td>Everyone within 2 tiles of the target bleeds for 4 s: 0.3x damage a second.</td></tr>
   <tr><td>Fan of Knives</td><td>Pinning</td><td>&ndash;</td><td>Everyone within 2 tiles of the target is slowed for 4 s (waits 40% longer after each strike).</td></tr>
   <tr><td>Fan of Knives</td><td>Knives in the Floor</td><td>More Knives</td><td>Knives left in the floor cut three times, a second apart from 1 s: 0.6x damage within 2 tiles each time.</td></tr>
   <tr><td>Fan of Knives</td><td>Hamstring</td><td>Pinning</td><td>Everyone within 2 tiles of the target is stunned for 1 s.</td></tr>
   <tr><td>Shadowstep</td><td>Slip Away</td><td>&ndash;</td><td>The Rogue is nimble for 4 s from when Shadowstep lands: half the ordinary strikes at it miss (not actions). Nothing can hit it for the first 1.5 s, so the dodging lasts 2.5 s once it can be hit again.</td></tr>
-  <tr><td>Shadowstep</td><td>Throat Cut</td><td>&ndash;</td><td>At 0.5 s the target bleeds for 4 s: 1x damage a second.</td></tr>
+  <tr><td>Shadowstep</td><td>Throat Cut</td><td>&ndash;</td><td>At 0.5 s the target bleeds for 4 s: 0.4x damage a second.</td></tr>
   <tr><td>Shadowstep</td><td>Cull</td><td>&ndash;</td><td>A second strike at 0.5 s: 2x damage, three times as much on a target below 30% health.</td></tr>
   <tr><td>Shadowstep</td><td>Twist the Knife</td><td>Throat Cut</td><td>The knife turns at 1 s: 2.5x damage.</td></tr>
   <tr><td>Shadowstep</td><td>Smoke Bomb</td><td>Slip Away</td><td>At 0.5 s everyone within 2 tiles of the target is weakened for 4 s: it deals 20% less damage.</td></tr>
-  <tr><td>Red Thread</td><td>Longer Thread</td><td>&ndash;</td><td>At 1.5 s the target bleeds again for 3 s: 1x damage a second.</td></tr>
+  <tr><td>Red Thread</td><td>Longer Thread</td><td>&ndash;</td><td>At 1.5 s the target bleeds again for 3 s: 0.4x damage a second.</td></tr>
   <tr><td>Red Thread</td><td>Barbed</td><td>&ndash;</td><td>The thread's barbs cut three times, 0.5 s apart from 0.3 s: 1x damage each.</td></tr>
   <tr><td>Red Thread</td><td>Snare</td><td>&ndash;</td><td>The target is slowed for 3 s (waits 50% longer after each strike).</td></tr>
   <tr><td>Red Thread</td><td>Rip</td><td>Barbed</td><td>A last tug at 1.8 s: 3x damage, through armor.</td></tr>

@@ -85,6 +85,8 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 				mended.over.append(id)
 		drawer.keep(patch, mended)
 	var act: ClassDrawer.Act = drawer.find_of(&"arc", event.source_id, ID)
+	if augment == &"flash":
+		_flash(event, round_target(act, event))
 	var arc: Held = drawer.shape_of(act) as Held if act != null else null
 	if arc == null:
 		return
@@ -114,15 +116,19 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 			arc.chained = act.age
 			arc.chain_to = drawer.reached(0)
 			flare_for(act, arc, event, CHAIN)
-		&"flash":
-			var middle: Vector2 = drawer.middle_of(act.target)
-			var flash: ClassDrawer.Act = burst_at(event, middle)
-			var burst: TinkerBurst = drawer.shape_of(flash) as TinkerBurst
-			if burst != null:
-				var half: float = maxf(event.radius, NEAR_TILE) * World.TILE
-				burst.square(middle, flash.age, half, TinkerBurst.Kind.FLASH)
-				flash.life = maxf(flash.life, burst.ends())
 	seen_last(act, event)
+
+
+## Flash's white square of [param landing], across its radius with its middle at [param centre]. It
+## shows though the arc went with its target.
+func _flash(landing: SimEvent, centre: Vector2) -> void:
+	var flash: ClassDrawer.Act = burst_at(landing, centre)
+	var burst: TinkerBurst = drawer.shape_of(flash) as TinkerBurst
+	if burst == null:
+		return
+	var half: float = maxf(landing.radius, NEAR_TILE) * World.TILE
+	burst.square(centre, flash.age, half, TinkerBurst.Kind.FLASH)
+	flash.life = maxf(flash.life, burst.ends())
 
 
 func tick(act: ClassDrawer.Act, _delta: float) -> void:

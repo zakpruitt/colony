@@ -5,10 +5,10 @@ extends RefCounted
 ## nothing over. A fight's end, a wipe, a change of area or of stage clears the book as well, so no
 ## mark outlives the fight it was put on in. It reads nothing but the events, and changes nothing.
 ##
-## As the battle does, a status put on again keeps its once-a-second clock and moves its end, and
-## takes the new source and ability only when it is stronger. Its strength is worked out from its
-## ability and the fighters' measures ([member power]); a shield's left is worn down by the
-## blows the flagged MISSED events say it absorbed.
+## As the battle does, a status put on again keeps its once-a-second clock
+## ([method ShownStatus.put_on]). Its strength is worked out from its ability and the fighters'
+## measures ([member power]); a shield's left is worn down by the blows the flagged MISSED events
+## say it absorbed.
 
 ## How strong a status from fighter [code]source[/code] on fighter
 ## [code]receiver[/code] is, as a multiple of [code]scale[/code] ([enum AbilityEffect.Scale]):
@@ -28,25 +28,12 @@ func observe(event: SimEvent) -> void:
 	match event.kind:
 		SimEvent.Kind.STATUS_BEGAN:
 			var mine: Dictionary = _on.get(event.target_id, {})
-			var old: ShownStatus = mine.get(event.status, null)
-			var strength: float = _strength(event)
-			if old != null:
-				# Put on again: its time moves and its clock stays; a stronger one takes over.
-				old.end_tick = event.tick + event.amount
-				if old.weaker_than(strength):
-					old.source_id = event.source_id
-					old.ability_id = event.ability_id
-					old.amount = strength
-					old.full = strength
-			else:
-				var fresh := ShownStatus.new(
-					event.status as AbilityEffect.Status, event.tick, event.tick + event.amount
-				)
-				fresh.source_id = event.source_id
-				fresh.ability_id = event.ability_id
-				fresh.amount = strength
-				fresh.full = strength
-				mine[event.status] = fresh
+			var on: ShownStatus = mine.get(event.status, null)
+			if on == null:
+				on = ShownStatus.new(event.status as AbilityEffect.Status, event.tick)
+				mine[event.status] = on
+			var until: int = event.tick + event.amount
+			on.put_on(event.source_id, event.ability_id, until, _strength(event))
 			_on[event.target_id] = mine
 		SimEvent.Kind.MISSED:
 			var shield: ShownStatus = find(event.target_id, AbilityEffect.Status.SHIELDED)

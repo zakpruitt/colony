@@ -210,7 +210,7 @@ func test_r5_a_dead_target_takes_nothing() -> void:
 	battle.deal(battle.combatant(HERO), battle.combatant(FOE), 5000, false, Battle.Via.PASSIVE)
 	battle.drain_events()
 	later = _to_tick(battle, landed + 20)
-	assert_eq(_hits(later), [] as Array[SimEvent], "nor one around it")
+	assert_eq(_targets(_hits(later)), [FOE + 1], "one around it lands on whoever is there")
 
 
 func test_r5_the_user_dead_it_still_lands() -> void:
