@@ -1,9 +1,9 @@
 # 390 — Four spots at camp
 
-- **Status:** in-progress (provisional)
+- **Status:** landed, provisional
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 389
-- **Pull request:** —
+- **Pull request:** [#396](https://github.com/zakpruitt/colony/pull/396)
 
 ## Intent
 
