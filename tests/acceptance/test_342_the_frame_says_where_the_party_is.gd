@@ -256,9 +256,11 @@ func test_r5_the_places_words_are_made_when_they_change() -> void:
 
 func test_r5_nothing_on_screen_changes_by_it() -> void:
 	var met: Dictionary[Expedition.State, bool] = {}
-	# Weak enough to be hurt, rest and fall, on stages with quests and a guardian.
+	# Weak enough to be hurt and fall, careful enough to rest at a scratch, on stages with quests
+	# and a guardian.
 	_make_hud(Simulation.new(SEED))
 	set_party_level(_sim, 3)
+	_sim.set_pace(Expedition.Pace.CAUTIOUS)
 	_hunting_on(3, 3)
 	_sim.set_auto_push(true)
 	_follow(4000, "a weak party", met)

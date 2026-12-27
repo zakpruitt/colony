@@ -2,14 +2,14 @@ class_name GuardianFixture
 extends FrameFixture
 ## A test of a guardian's move on screen: the whole main scene in the real fight of the guardian
 ## that has it, a tick a frame at the game's pace ([method _met_with], [method _play_on]). Nobody
-## falls, as no blow can fell anyone, and the heroes hold their abilities back, so a wind-up
+## falls, as no blow can fell a hero, and the heroes hold their abilities back, so a wind-up
 ## ([method _begin_move]) runs to its end unless the test ends it.
 
 const MOVES: Array[StringName] = [&"royal_slam", &"quake", &"grave_chill", &"ember_breath"]
 ## Ticks into the fight before a test begins: the heroes are at their places by then.
 const SETTLE: int = 40
 const FAR: int = 1_000_000
-## Everyone's health in such a fight: a guardian fells a hero of a young party with one blow.
+## A hero's health in such a fight: a guardian fells one of a young party with a blow or two.
 const NEVER_FALLS: int = 100_000_000
 
 ## A tick in seconds on the wall.
@@ -47,8 +47,8 @@ func _met_with(move: StringName) -> Main:
 		_until(main, func() -> bool: return _boss(main) != null), "setup: %s's fight" % move
 	)
 	_boss_id = _boss(main).id
-	for fighter: Combatant in sim.expedition.battle.fighters():
-		fighter.max_health = NEVER_FALLS
+	for hero: Combatant in sim.expedition.battle.heroes:
+		hero.max_health = NEVER_FALLS
 	main.world.sim_event.connect(func(event: SimEvent) -> void: _told.append(event))
 	_play_on(main, SETTLE)
 	return main
