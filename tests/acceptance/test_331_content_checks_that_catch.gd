@@ -72,7 +72,9 @@ func test_r2_nothing_of_a_monster_is_negative() -> void:
 
 func test_r2_nothing_of_a_hero_class_is_negative() -> void:
 	var hero_class: HeroClassDef = Content.hero_class(HERO_CLASS)
-	for field: String in ["health_per_level", "damage_per_level", "armor", "heal_power"]:
+	var numbers: Array[String] = ["health_per_level", "damage_per_level", "heal_per_level"]
+	numbers.append_array(["armor", "heal_power"])
+	for field: String in numbers:
 		_assert_refused(hero_class, field, -1)
 		_assert_taken(hero_class, field, 0)
 	_assert_refused(hero_class, "windup", -0.1)

@@ -92,7 +92,7 @@ static func from_hero(def: HeroClassDef, hero_level: int, combatant_id: int) -> 
 	c.level = hero_level
 	c.max_health = def.max_health + def.health_per_level * growth
 	c.damage = def.damage + def.damage_per_level * growth
-	c.heal_power = def.heal_power
+	c.heal_power = def.heal_power + def.heal_per_level * growth
 	c.strikes_mend = def.strikes_mend
 	c._set_common(
 		def.armor,

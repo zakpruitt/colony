@@ -15,21 +15,30 @@ delay = 0.3
 script = ExtResource("2")
 lands = 0
 does = 0
-multiplier = 1.5
+multiplier = 1.0
 delay = 0.7
 
 [sub_resource type="Resource" id="effect_3"]
 script = ExtResource("2")
 lands = 0
 does = 0
-multiplier = 3.5
+multiplier = 2.0
 delay = 1.1
 
 [sub_resource type="Resource" id="effect_4"]
 script = ExtResource("2")
+lands = 3
+does = 4
+status = 7
+seconds = 5.0
+amount = 1.1
+delay = 1.1
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
 lands = 0
 does = 0
-multiplier = 4.0
+multiplier = 2.5
 delay = 1.5
 
 [sub_resource type="Resource" id="augment_1"]
@@ -37,9 +46,9 @@ script = ExtResource("3")
 id = &"fortissimo"
 display_name = "Fortissimo"
 description = "A fourth wave, the loudest, hits the target."
-adds = Array[ExtResource("2")]([SubResource("effect_4")])
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
 
-[sub_resource type="Resource" id="effect_5"]
+[sub_resource type="Resource" id="effect_6"]
 script = ExtResource("2")
 lands = 1
 radius = 1.5
@@ -52,9 +61,9 @@ script = ExtResource("3")
 id = &"resonance"
 display_name = "Resonance"
 description = "The last wave also hurts the target and those near it."
-adds = Array[ExtResource("2")]([SubResource("effect_5")])
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
 
-[sub_resource type="Resource" id="effect_6"]
+[sub_resource type="Resource" id="effect_7"]
 script = ExtResource("2")
 lands = 0
 does = 4
@@ -66,14 +75,14 @@ script = ExtResource("3")
 id = &"deafen"
 display_name = "Deafen"
 description = "The last wave stuns the target for a moment."
-adds = Array[ExtResource("2")]([SubResource("effect_6")])
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
 
-[sub_resource type="Resource" id="effect_7"]
+[sub_resource type="Resource" id="effect_8"]
 script = ExtResource("2")
 lands = 3
 does = 4
 status = 7
-seconds = 4.0
+seconds = 5.0
 amount = 1.2
 delay = 1.5
 
@@ -81,11 +90,11 @@ delay = 1.5
 script = ExtResource("3")
 id = &"standing_ovation"
 display_name = "Standing Ovation"
-description = "After the loudest wave the party hits harder."
+description = "After the loudest wave the party hits harder still."
 needs = &"fortissimo"
-adds = Array[ExtResource("2")]([SubResource("effect_7")])
+adds = Array[ExtResource("2")]([SubResource("effect_8")])
 
-[sub_resource type="Resource" id="effect_8"]
+[sub_resource type="Resource" id="effect_9"]
 script = ExtResource("2")
 lands = 1
 radius = 2.0
@@ -99,16 +108,16 @@ id = &"echo"
 display_name = "Echo"
 description = "An echo rolls out wider and hurts them again."
 needs = &"resonance"
-adds = Array[ExtResource("2")]([SubResource("effect_8")])
+adds = Array[ExtResource("2")]([SubResource("effect_9")])
 
 [resource]
 script = ExtResource("1")
 id = &"crescendo"
 display_name = "Crescendo"
-description = "Three waves of sound, each bigger, hit the nearest enemy harder."
+description = "Three waves, each bigger, hit the nearest enemy; the party hits harder."
 move = &"shout"
 kind = 0
-effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3")])
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3"), SubResource("effect_4")])
 augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
 cooldown = 9.0
 windup = 0.6

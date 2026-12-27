@@ -10,7 +10,7 @@ enum Role { TANK, DAMAGE, SUPPORT, HEALER }
 const ABILITIES: int = 4
 ## The numbers that may be 0 and never less.
 const NOT_NEGATIVE: Array[StringName] = [
-	&"health_per_level", &"damage_per_level", &"armor", &"windup", &"heal_power"
+	&"health_per_level", &"damage_per_level", &"heal_per_level", &"armor", &"windup", &"heal_power"
 ]
 
 @export var id: StringName
@@ -30,6 +30,7 @@ const NOT_NEGATIVE: Array[StringName] = [
 @export var strikes_mend: bool = false
 @export var health_per_level: int
 @export var damage_per_level: int
+@export var heal_per_level: int  # 0 for classes that do not heal
 ## The class's natural microskill, and the hero level its heroes learn their skill at: exactly one
 ## of each ([method natural_skill], [method skill_level]).
 @export var microskills: Array[StringName] = []

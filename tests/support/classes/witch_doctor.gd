@@ -10,6 +10,7 @@ func fields() -> Dictionary:
 		"health_per_level": 9,
 		"damage": 5,
 		"damage_per_level": 1,
+		"heal_per_level": 1,
 		"attack_interval": 1.2,
 		"windup": 0.4,
 		"attack_range": 6.0,

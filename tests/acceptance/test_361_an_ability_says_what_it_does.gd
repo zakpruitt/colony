@@ -110,6 +110,16 @@ func _marked_by(ability: AbilityDef) -> float:
 	return 1.0
 
 
+## How much harder [param augment] of [param ability] hits for the might the ability has given its
+## user by then: 1 where it gives none.
+func _mighty_by(ability: AbilityDef, augment: AugmentDef) -> float:
+	for effect: AbilityEffect in ability.effects:
+		if effect.does == AbilityEffect.Does.STATUS and effect.delay <= augment.adds[0].delay:
+			if effect.status == AbilityEffect.Status.MIGHTY:
+				return effect.amount
+	return 1.0
+
+
 # --- R1 ------------------------------------------------------------------------
 
 
@@ -130,7 +140,7 @@ func test_r1_the_target_is_hurt_as_they_say() -> void:
 		var plain: Array[int] = _hurt_by(class_id, ability.augmented(held))
 		held.append(augment.id)
 		var more: Array[int] = _hurt_by(class_id, ability.augmented(held))
-		var promised: int = _promised(class_id, augment)
+		var promised: int = roundi(_promised(class_id, augment) * _mighty_by(ability, augment))
 		assert_gt(promised, 0, "%s: setup: it does damage" % node)
 		assert_gt(plain[0], 0, "%s: setup: the ability alone hurts its target" % node)
 		assert_eq(plain[1], 0, "%s: setup: and nobody beside it" % node)

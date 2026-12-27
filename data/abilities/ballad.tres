@@ -8,16 +8,24 @@
 script = ExtResource("2")
 lands = 0
 does = 0
-multiplier = 1.5
+multiplier = 1.0
 delay = 0.5
 repeats = 2
 every = 0.4
 
 [sub_resource type="Resource" id="effect_2"]
 script = ExtResource("2")
+lands = 3
+does = 4
+status = 5
+seconds = 5.0
+amount = 0.85
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
 lands = 0
 does = 0
-multiplier = 1.5
+multiplier = 1.0
 delay = 1.3
 
 [sub_resource type="Resource" id="augment_1"]
@@ -25,43 +33,43 @@ script = ExtResource("3")
 id = &"third_verse"
 display_name = "Third Verse"
 description = "A third arc of sound strikes the target."
-adds = Array[ExtResource("2")]([SubResource("effect_2")])
-
-[sub_resource type="Resource" id="effect_3"]
-script = ExtResource("2")
-lands = 3
-does = 4
-status = 5
-seconds = 4.0
-amount = 0.85
-
-[sub_resource type="Resource" id="augment_2"]
-script = ExtResource("3")
-id = &"marching_beat"
-display_name = "Marching Beat"
-description = "The whole party strikes faster for a while."
 adds = Array[ExtResource("2")]([SubResource("effect_3")])
 
 [sub_resource type="Resource" id="effect_4"]
 script = ExtResource("2")
 lands = 3
 does = 4
-status = 4
-seconds = 4.0
-amount = 0.2
+status = 5
+seconds = 5.0
+amount = 0.75
 
-[sub_resource type="Resource" id="augment_3"]
+[sub_resource type="Resource" id="augment_2"]
 script = ExtResource("3")
-id = &"soothing_verse"
-display_name = "Soothing Verse"
-description = "The whole party mends a little at a time for a while."
+id = &"marching_beat"
+display_name = "Marching Beat"
+description = "The party strikes faster still."
 adds = Array[ExtResource("2")]([SubResource("effect_4")])
 
 [sub_resource type="Resource" id="effect_5"]
 script = ExtResource("2")
+lands = 3
+does = 4
+status = 5
+seconds = 8.0
+amount = 0.85
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"held_note"
+display_name = "Held Note"
+description = "The song goes on, and the party strikes faster for longer."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
 lands = 0
 does = 0
-multiplier = 1.0
+multiplier = 0.7
 delay = 1.8
 repeats = 3
 every = 0.3
@@ -72,14 +80,14 @@ id = &"encore"
 display_name = "Encore"
 description = "Three quick arcs more strike the target."
 needs = &"third_verse"
-adds = Array[ExtResource("2")]([SubResource("effect_5")])
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
 
-[sub_resource type="Resource" id="effect_6"]
+[sub_resource type="Resource" id="effect_7"]
 script = ExtResource("2")
 lands = 3
 does = 4
 status = 7
-seconds = 4.0
+seconds = 5.0
 amount = 1.15
 
 [sub_resource type="Resource" id="augment_5"]
@@ -88,16 +96,16 @@ id = &"rousing_chorus"
 display_name = "Rousing Chorus"
 description = "The whole party hits harder for a while."
 needs = &"marching_beat"
-adds = Array[ExtResource("2")]([SubResource("effect_6")])
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
 
 [resource]
 script = ExtResource("1")
 id = &"ballad"
 display_name = "Ballad"
-description = "Arcs of sound fly at the nearest enemy and strike it twice."
+description = "Arcs of sound strike the nearest enemy twice; the party strikes faster."
 move = &"cast"
 kind = 0
-effects = Array[ExtResource("2")]([SubResource("effect_1")])
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
 augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
 cooldown = 6.0
 windup = 0.5

@@ -85,8 +85,8 @@ script = ExtResource("2")
 lands = 3
 does = 4
 status = 7
-seconds = 4.0
-amount = 1.2
+seconds = 6.0
+amount = 1.25
 delay = 0.9
 
 [sub_resource type="Resource" id="augment_5"]

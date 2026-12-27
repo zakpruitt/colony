@@ -18,6 +18,7 @@ func fields() -> Dictionary:
 		"strikes_mend": true,
 		"health_per_level": 10,
 		"damage_per_level": 1,
+		"heal_per_level": 1,
 		"microskills": [&"mender"],
 		"microskill_levels": [3],
 		"knack": &"mossy_hollow",
