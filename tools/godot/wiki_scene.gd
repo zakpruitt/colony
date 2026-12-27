@@ -52,10 +52,14 @@ const CRIT_SECONDS: float = 2.0
 const AFTER: float = 2.0
 ## The same after a quest: the party still in its room, the payout going on round it.
 const QUEST_AFTER: float = 0.9
-## The class recruited, and the seconds into their clips a click is made.
+## The class recruited, one already at camp beside it, and the seconds into their clips a click is
+## made.
 const RECRUIT: StringName = &"tinker"
+const AT_CAMP: StringName = &"mage"
 const CLICK: float = 0.8
 const LEARN: float = 1.8
+## When the one recruited is asked to go down, the banner of its joining read.
+const ASK_DOWN: float = 3.0
 ## When the mouse comes to rest on an ability and leaves it, the window long open.
 const HOVER: float = 1.2
 const HOVER_ENDS: float = 3.8
@@ -504,18 +508,30 @@ func _stage_upgrade() -> void:
 	_at(CLICK, main.hud.shop.buy_row.bind(0))
 
 
-## The Camp window on its Heroes tab, a class waiting at camp with its request payable.
+## The Camp window on its Heroes tab, a hero at camp and another found with its price payable: it is
+## recruited, then asked to go down.
 func _stage_recruit() -> void:
 	var sim: Simulation = main.simulation
 	var def: HeroClassDef = Content.hero_class(RECRUIT)
 	_moments.cuts.settle_now()
-	sim.party.artifacts.append(RECRUIT)
+	var at_camp := Hero.new(sim.party.heroes.size() + 1, Content.hero_class(AT_CAMP))
+	at_camp.upgrades = sim.party.upgrades
+	at_camp.health = at_camp.max_health()
+	sim.party.bench.append(at_camp)
+	sim.party.artifacts.append_array([AT_CAMP, RECRUIT])
 	sim.party.gold = def.recruit_gold * 2
 	sim.party.set_resource(def.recruit_resource, def.recruit_resource_count * 2)
 	main.hud.shop.set_page(ShopWindow.Page.HEROES)
 	main.hud.shop.open()
 	_play(1.0)
 	_at(CLICK, sim.roster.recruit.bind(RECRUIT))
+	_at(ASK_DOWN, _ask_recruit_down)
+
+
+func _ask_recruit_down() -> void:
+	for card: RosterCard in main.hud.shop.heroes.bench_cards:
+		if card.class_id == RECRUIT:
+			card.swap_button.pressed.emit()
 
 
 ## The Knight's window on its Hero tab, every node learned but Cinder Cleave's last augment; the

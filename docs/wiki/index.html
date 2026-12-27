@@ -185,7 +185,7 @@ sets time limits; the check needs Godot 4.7.2 and Python on the PATH, and <code>
   <tr><td><code>--target-depth=3</code></td><td>Sets that target stage at the start</td></tr>
   <tr><td><code>--stable-seconds=120</code></td><td>Makes every stage safe after that long</td></tr>
   <tr><td><code>--timeline</code></td><td>Adds when each first happened: level 2, level 5, stage 2, stage 5, the first upgrade, the first guardian met and beaten</td></tr>
-  <tr><td><code>--rotate</code></td><td>Once the four going down are at level 100, sends the benched heroes below it down in their place, the lowest first</td></tr>
+  <tr><td><code>--rotate</code></td><td>Once the hero of a role going down is at level 100, sends one of its role below it down in its place, the lowest first; the other roles stay as they are</td></tr>
   <tr><td><code>--gather</code></td><td>When the party has the gold for a waiting recruit or the next Colony rank but not its resource, goes to the area that gives it, then back</td></tr>
   <tr><td><code>--works</code></td><td>Plays the camp works as a player who looks in every two hours: collects every hero back from a trip, sends every benched hero on a short trip for what the kiln or the Colony's next rank is shortest of, builds the kiln's next level when the gold is there, keeps its queue full and raises the Beacon's next stage when the firebrick is there. The summary adds the trips, the hauls, the batches, the firebrick and when each kiln level and Beacon stage was built</td></tr>
   <tr><td><code>--works-look=4</code></td><td>With <code>--works</code>, looks in every 4 real hours instead of every two (and sends the longest trip that fits)</td></tr>
@@ -317,8 +317,8 @@ beat it, the Challenge card reads <em>Waiting after a loss: click to go now</em>
 or a click). The Upgrades and Buildings tabs buy the two shelves of upgrades with gold and resources
 (<kbd>1</kbd> to <kbd>7</kbd>, auto-buy with <kbd>B</kbd>): see
 <a href="camp.html#window">Camp and gold</a>. The Pets tab sends one pet down with the party and hints at
-those not found yet: see <a href="monsters.html#pets">Pets</a>. The Heroes tab shows the four going down and the heroes at
-camp, swaps them, and recruits the heroes waiting there: see <a href="heroes.html#roster">Heroes</a>.
+those not found yet: see <a href="monsters.html#pets">Pets</a>. The Heroes tab has a row for each role: the hero going down,
+the others at camp to swap in for it, and those found and not yet recruited: see <a href="heroes.html#four">Heroes</a>.
 The Works tab builds the workshops, queues their batches and raises the Beacon, one work at a time from
 a row: see <a href="camp.html#kiln">the kiln</a>, <a href="camp.html#apothecary">the apothecary</a>
 and <a href="camp.html#beacon">the Beacon</a>.</p>
