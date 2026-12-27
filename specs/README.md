@@ -640,3 +640,4 @@ them runs one lane in `sim/combat/` at a time.
 | 390 | [Four spots at camp](390-four-spots-at-camp/spec.md) (a row for each role in place of three groups and a two-step swap: any number of heroes to a role, one click swaps): provisional, ready | 389 |
 | 391 | [Every party, measured](391-every-party-measured/spec.md) (one command says at what level every party of four roles beats each guardian, what each role is worth and what each hero does a second; the specs that balance the roles are fitted with it): in-progress, provisional | 387 |
 | 392 | [Monsters go for the tank](392-monsters-go-for-the-tank/spec.md) (while the tank stands every ordinary blow is aimed at it; the taunt has no job left and goes): in-progress, provisional | 387 |
+| 393 | [The tally credits a buff to whoever gave it](393-the-tally-credits-a-buff/spec.md) (the part of a blow that a song or a mark added counts for the support, not for the one who struck): in-progress, provisional | 387 |
