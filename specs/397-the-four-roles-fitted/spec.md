@@ -35,6 +35,10 @@ are read once from end to end and made true.
 - **R7. Help says the rule.** Between `Party` and `Camp`, Help's "The idea" has a fourth line, as short as the others:
   `Roles  One tank, one damage, one support, one healer: swap them at the Camp.` At 960x540 Help stays whole, inside
   the room and without a scroll bar.
+- **R8. What a new hero takes is told in one place,** a row of `docs/standards.md` that names each thing and where it
+  goes, in the order to do it: its role, artifact and price; its four abilities and the class that draws them; its
+  figure, portrait and colours; its table under `tests/support/classes/`; its place in the wiki; and last
+  `python tools/dev.py parties`, which R1 holds it to. The party, the Camp and the save need nothing for it (390, R9).
 
 ## Acceptance
 
@@ -44,6 +48,7 @@ are read once from end to end and made true.
 | R2 | `tests/acceptance/test_225_the_colonys_shelf.gd` | the two rows' prices; the runs' hours are reported in the pull request |
 | R3 | `tools/tests/runs/test_sim_hours.py` | unchanged bands |
 | R5 | `tools/tests/test_wiki.py` | the words that must be nowhere in the wiki |
+| R8 | read by the reviewer against what the seven classes have | nothing a class has is missing from the row |
 | R7 | `tests/acceptance/test_363_help_says_what_to_do_first.gd` | the four lines, each on one line, and no scroll bar |
 
 ## Notes for the lane
