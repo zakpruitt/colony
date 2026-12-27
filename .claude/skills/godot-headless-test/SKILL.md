@@ -179,6 +179,12 @@ sixtieth of a second on every machine and follows at once; run by hand without `
 - A comparison of a count with sums made in the test passes when both are 0. Spec 045's Healing check on the
   last fight passed with healing left out of it, because that fight had no healing; make the test wait for
   data that has something in it (spec 046 found this by breaking the code on purpose).
+- **A tool that measures needs a test that it measured what it was asked to.** Numbers that add up are not
+  that: with the wrong hero left out, the hero still in the fight "without" it, or the guardian standing for
+  three ordinary monsters, spec 391's rows added up and 15 tests passed. Have a row say what was measured,
+  read off the thing itself and not off the request (who fought, against whom, for how long), and hold that
+  to the question. Then hold the numbers to how each option must move them: a higher level deals more, no
+  Camp needs a higher level. Break one line for each option and see which test says so.
 - When you break code on purpose to see a test fail, keep it compiling: a mutant that leaves a parameter or
   a local unused is a warning, so an error, and then every test that touches the class fails at once for
   the wrong reason (`Invalid call ... in base 'Nil'` by the thousand). Use the parameter
