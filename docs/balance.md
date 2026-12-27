@@ -2667,3 +2667,22 @@ to 3, which are slow ones: 12.71 before, 12.36 now. The window in `tools/tests/r
 hours for now, so that it holds the game that is, until it is settled how long the game should take. One number would
 bring it back: with 450,000 health in place of 400,000 the Deep Maw falls at 13.52 hours over the same twelve seeds
 (14.30 on seeds 1 to 3), and nothing before it moves.
+
+## After spec 383: attack speed is what it says
+
+A point of Quickness says 3% more strikes. It shortened only the wait after a strike, and in whole tenths of a second,
+so ten points gave a Rogue 17%, a Bard 18%, a Knight, a Cleric, a Witch Doctor and a Tinker 23%, a Mage 24% and a
+Ranger 27% where they say 30, and the 76 a hero can have gave 75 to 133% where they say 228. A slow of 40% was 38 to 43
+by the monster. Every one is what it says now, the wind-up growing shorter with the wait.
+
+Points come with levels past the talents, so a game's first hours hardly know them. Over seeds 1 to 12, as after spec
+382:
+
+| Milestone | Before | After | Moved | Give or take |
+|---|---|---|---|---|
+| The Slime King, the Claypits open | 0.352 h | 0.366 h | +3.8% | 3.1% |
+| Lowest of the four at level 10 | 0.376 h | 0.386 h | +2.7% | 2.8% |
+| The Clay Colossus, Old Crypt opens | 2.118 h | 2.132 h | +0.7% | 1.5% |
+| Lowest of the four at level 24 | 2.707 h | 2.725 h | +0.7% | 0.4% |
+| The Bone Lord, Ember Deep opens | 5.107 h | 5.133 h | +0.5% | 0.6% |
+| The Deep Maw | 11.713 h | 11.723 h | +0.1% | 0.7% |

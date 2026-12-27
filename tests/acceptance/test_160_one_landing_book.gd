@@ -191,7 +191,7 @@ func _landed_at(tick: int, ability: StringName) -> bool:
 ## the blow is not aimed at. Returns (the tick, the blow's target), or (-1, -1).
 func _meet(ability: StringName, told: SimEvent.Kind, meeting: StringName) -> Vector2i:
 	for attempt: int in ATTEMPTS:
-		_fighter().attack_interval_ticks = 2 + attempt % 3  # its blows at different paces
+		_fighter().attack_interval = 2 + attempt % 3  # its blows at different paces
 		_place_all(_battle.monsters[0].x)
 		for i: int in 10 + attempt % 3:  # their pictures come to their places
 			_play_tick()

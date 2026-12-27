@@ -89,7 +89,7 @@ func _check_worn(main: Main, shown: HeroWindow, colourway: StringName, what: Str
 
 ## The ticks from one plain strike of [param hero] to the next, counted in a fight with a monster
 ## that does not fall.
-func _ticks_between_strikes(hero: Hero) -> int:
+func _ticks_between_strikes(hero: Hero) -> float:
 	var fighter: Combatant = hero.combatant()
 	fighter.abilities.clear()
 	var foe: Combatant = Combatant.from_monster(Content.monster(&"slime"), 1, 100)
@@ -103,7 +103,7 @@ func _ticks_between_strikes(hero: Hero) -> int:
 		if not _of_kind(battle.drain_events(), SimEvent.Kind.HIT, hero.id).is_empty():
 			hits.append(battle.tick)
 	assert_gt(hits.size(), 5, "setup: it strikes")
-	return (hits[5] - hits[1]) / 4 if hits.size() > 5 else 1
+	return (hits[-1] - hits[0]) / (hits.size() - 1.0) if hits.size() > 5 else 1.0
 
 
 ## The sentence of the first line whole on screen in [param view], and how far under the top of
@@ -139,7 +139,7 @@ func test_r1_the_attack_speed_is_the_one_fought_at() -> void:
 			var shown: HeroWindow = main.hud.hero_windows.window_of(hero.id)
 			var text: String = shown.stats.value_labels[&"stat_attack_speed"].text
 			var struck: float = 1.0 / GamePace.real_of_ticks(_ticks_between_strikes(hero))
-			assert_eq(text, "%.1f/s" % struck, "%s with %d" % [class_id, points])
+			assert_almost_eq(text.to_float(), struck, 0.011, "%s with %d" % [class_id, points])
 			said["%s %d" % [class_id, points]] = text
 			var reason: String = shown.stats.reason_labels[&"stat_attack_speed"].text
 			var expected: String = "+%d%% Quickness" % (points * 3) if points > 0 else ""
@@ -148,12 +148,12 @@ func test_r1_the_attack_speed_is_the_one_fought_at() -> void:
 		said,
 		(
 			{
-				"rogue 0": "2.1/s",
-				"rogue 3": "2.1/s",
-				"rogue 4": "2.5/s",
-				"rogue 15": "3.0/s",
-				"knight 0": "0.9/s",
-				"mage 0": "0.6/s",
+				"rogue 0": "2.14/s",
+				"rogue 3": "2.34/s",
+				"rogue 4": "2.40/s",
+				"rogue 15": "3.11/s",
+				"knight 0": "0.94/s",
+				"mage 0": "0.58/s",
 			}
 			as Dictionary[String, String]
 		),

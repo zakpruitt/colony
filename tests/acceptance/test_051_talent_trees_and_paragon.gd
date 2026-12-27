@@ -182,12 +182,8 @@ func test_r6_paragon() -> void:
 	bonus = cleric.paragon.multiplier(TrainingDef.Stat.TOUGHNESS)
 	assert_eq(grown.max_health, roundi(levelled.max_health * bonus), "Toughness: +33% health")
 	bonus = cleric.paragon.multiplier(TrainingDef.Stat.QUICKNESS)
-	assert_eq(
-		grown.attack_interval_ticks,
-		Combatant.seconds_to_ticks(cleric.def().attack_interval / bonus),
-		"Quickness: 33% faster"
-	)
-	assert_lt(grown.attack_interval_ticks, levelled.attack_interval_ticks)
+	var faster: float = levelled.plain_strike_ticks() / grown.plain_strike_ticks()
+	assert_almost_eq(faster, bonus, 0.0001, "Quickness: +33% strikes")
 	assert_ne(base.damage, grown.damage)
 	for id: StringName in ids:
 		var def: TrainingDef = Content.training(id)
@@ -209,7 +205,7 @@ func test_r6_paragon() -> void:
 	var fighter: Combatant = battle.combatant(knight.id)
 	var damage: int = fighter.damage
 	var health: int = fighter.max_health
-	var interval: int = fighter.attack_interval_ticks
+	var swing: float = fighter.plain_strike_ticks()
 	fresh.training.spend_paragon(knight.id, TrainingDef.Stat.POWER)
 	fresh.training.spend_paragon(knight.id, TrainingDef.Stat.TOUGHNESS)
 	for point: int in 6:
@@ -220,7 +216,7 @@ func test_r6_paragon() -> void:
 	assert_gt(fighter.damage, damage, "higher")
 	assert_eq(fighter.max_health, knight.max_health(), "Toughness: its health now")
 	assert_gt(fighter.max_health, health, "higher")
-	assert_lt(fighter.attack_interval_ticks, interval, "Quickness: faster now")
+	assert_lt(fighter.plain_strike_ticks(), swing, "Quickness: faster now")
 
 
 ## A HUD over [param sim], as spec 034's tests build it, with the UI layer over it for the hero

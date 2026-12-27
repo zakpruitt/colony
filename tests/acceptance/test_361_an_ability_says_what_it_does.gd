@@ -49,7 +49,7 @@ func _class_with(ability_id: StringName) -> StringName:
 func _caster(class_id: StringName) -> Combatant:
 	var made: Combatant = Combatant.from_hero(Content.hero_class(class_id), LEVEL, 1)
 	made.crit_chance = 0.0
-	made.attack_interval_ticks = LIMIT_TICKS
+	made.attack_interval = LIMIT_TICKS
 	return made
 
 

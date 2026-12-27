@@ -334,18 +334,13 @@ func test_r5_a_countdown_is_real_seconds() -> void:
 	assert_between(said * TICKS_A_SECOND - journey, 0, TICKS_A_SECOND - 1, "a journey's seconds")
 	assert_string_contains(AreaMapRow.ON_THE_WAY % said, "%d s" % said)
 	var knight: Hero = _sim.party.heroes[0]
-	var rate: float = (
-		knight.paragon.multiplier(TrainingDef.Stat.QUICKNESS) / knight.def().attack_interval
-	)
 	var window: HeroWindow = _open(knight.id)
 	_hud.advance(STEP)
-	var between: int = Combatant.seconds_to_ticks(1.0 / rate)
-	between += Combatant.seconds_to_ticks(knight.def().windup)
-	var per_second: float = TICKS_A_SECOND / float(between)
+	var per_second: float = TICKS_A_SECOND / knight.combatant().plain_strike_ticks()
 	assert_almost_eq(
 		window.stats.value_labels[&"stat_attack_speed"].text.to_float(),
 		per_second,
-		0.06,
+		0.006,
 		"attacks a real second"
 	)
 

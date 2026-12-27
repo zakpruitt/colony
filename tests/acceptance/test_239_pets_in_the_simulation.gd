@@ -162,8 +162,8 @@ func _check_gloop() -> void:
 	assert_eq(began[0].amount, 40, "for 4 s")
 	assert_lt(events.find(acted[0]), events.find(began[0]), "told before what it does")
 	assert_almost_eq(aimed.status(AbilityEffect.Status.SLOWED).amount, 1.5, 0.0001)
-	var slowed: int = roundi(aimed.attack_interval_ticks * 1.5)
-	assert_eq(aimed.strike_interval_ticks(), slowed, "half as long again between its strikes")
+	var slowed: int = roundi(aimed.attack_interval * 1.5)
+	assert_eq(aimed.take_wait(), slowed, "half as long again between its strikes")
 	assert_eq(battle.combatant(PetDef.COMBATANT_ID), battle.pet.fighter, "its source answers")
 	events = run_battle(battle, 200 - battle.tick)
 	assert_eq(

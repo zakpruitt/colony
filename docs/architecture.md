@@ -1794,8 +1794,12 @@ target, a fighter uses the one ready the longest; a tie goes to the one it used 
 action to the end of; saved as `used`), then to that order (`BattleAbilities.choose`). After an action its
 next swing is a plain strike (`Combatant.swung_since_action`). `Hero.combatant()` also multiplies its
 damage and healing, maximum health and attack speed by `1 + points * TrainingDef.per_rank` (3%) of
-Power, Toughness and Quickness, after the camp upgrades. A node taken mid-fight waits for the next fight; a
-paragon point spent mid-fight changes the fighter at once, as spec 029's training did. A fresh start
+Power, Toughness and Quickness, after the camp upgrades. Attack speed shortens the wind-up and the wait
+after it alike (`Combatant.quicken`); a wait need not be whole ticks, and what rounding one leaves is put on
+the next (`Combatant.take_wait`), so haste, slow and Quickness are what they say over a fight. Whatever makes
+a hero stronger in the middle of a fight, a level, a paragon point, an upgrade or a draught, reaches its
+fighter at once by one way, `Combatant.grow_into(hero.combatant(), heals)`; a node taken waits for the next
+fight. A fresh start
 (`reset_talents`) costs `Training.reset_price(hero)`, a price per level times the hero's level, is
 refused while `Expedition.battle` is set, and leaves paragon points alone. Events: `TALENT_POINT_GAINED`
 (from `Expedition._give_xp`, beside the `LEVEL_UP` that earned it), `TALENT_TAKEN` (with `ability_id`),
