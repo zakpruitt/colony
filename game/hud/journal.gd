@@ -661,7 +661,7 @@ static func mastery_line(area: StringName, rank: int) -> String:
 
 ## The sentence for a class's artifact found ([code]Found a Tinker's Wrench: a Tinker waits at
 ## camp[/code]), a hero recruited ([code]The Tinker joins the colony[/code]) or a hero gone down in
-## another's place ([code]The Tinker goes down in the Mage's place[/code]); "" when the event
+## another's place ([code]The Tinker goes down in the Bard's place[/code]); "" when the event
 ## names no class or hero.
 func _roster_sentence(event: SimEvent) -> String:
 	if event.kind == SimEvent.Kind.ARTIFACT_FOUND:
