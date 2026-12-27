@@ -54,7 +54,8 @@ A test that builds more than the simulation extends a fixture, which brings the 
 
 Most parts of the game have one of their own on top of these, with what their tests share: `CampFixture`,
 `WorksFixture`, `HeroWindowFixture`, `TalentTreeFixture`, `LooksFixture`, `FrameFixture`, `FrameNewsFixture`,
-`GoalsFixture`, `StillFightFixture` (two sides who stand still), `GuardianFixture`, `SidePathFixture`, `DarkStageFixture`, `CaveFixture`, `AbilityKitFixture` (abilities in a
+`GoalsFixture`, `StillFightFixture` (two sides who stand still), `CrowdedFightFixture` (the words over a fight:
+any four grown heroes, or one name with a number laid on it), `GuardianFixture`, `SidePathFixture`, `DarkStageFixture`, `CaveFixture`, `AbilityKitFixture` (abilities in a
 battle nobody watches), `AbilityScreenFixture`, `DrawnAbilitiesFixture`, `ScriptedMonsterFixture`,
 `MovesFixture`, `ResourcesFixture`. The comment under `extends` says what each is for.
 
@@ -175,6 +176,11 @@ sixtieth of a second on every machine and follows at once; run by hand without `
   failed has not been shown to test anything.
 - For a change to existing behaviour, put the old value back (copy the file aside; do not `git checkout` over
   uncommitted work), see the test fail, restore.
+- **A test sent to another party, other seeds or another stage can pass and check less.** With a Mage in the party
+  `test_296` failed when names over fighters no longer parted; with a new game's four no two names of its six
+  fights ever meet, and nothing in the suite noticed (spec 400). Break what the test guards after such a move too.
+  Where it no longer notices, stage the case by hand (`test_r2_names_part` in `test_400`) rather than look for
+  seeds that have it.
 - Assert the outcome the requirement names. "No error occurred" and "the method was called" are not outcomes.
 - A comparison of a count with sums made in the test passes when both are 0. Spec 045's Healing check on the
   last fight passed with healing left out of it, because that fight had no healing; make the test wait for
