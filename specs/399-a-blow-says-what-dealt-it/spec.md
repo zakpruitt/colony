@@ -1,9 +1,9 @@
 # 399 — A blow says what dealt it
 
-- **Status:** in-progress (provisional)
+- **Status:** landed, provisional
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 393
-- **Pull request:** —
+- **Pull request:** [#395](https://github.com/zakpruitt/colony/pull/395)
 
 ## Intent
 
@@ -25,6 +25,7 @@ of their own or by an augment. The battle knows what dealt each blow. With this 
   was later.
 - **R2. The tally names every blow and heal by it.** The later landings of an ability are under its name, with what it
   did at once; `Strikes` and `Heals` hold ordinary strikes and heals and nothing else. A status keeps its line.
+  The window has a line for each of the seven a hero can have (four abilities, strikes, a status, buffs; six before).
 - **R3. Who has a blow stays.** Every hero's total and the party's are what they were, to the point, but for haste, which
   now counts on every ordinary strike (393 misses about one in a hundred) and on nothing else.
 - **R4. The screen draws what it drew.** Same drawers, sparks, dust and colours of numbers for the same fight.
