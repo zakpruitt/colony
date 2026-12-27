@@ -95,7 +95,6 @@ func _arrange(ability: AbilityDef, nodes: Array[StringName]) -> Battle:
 ## The same order as the world listeners, without unrelated effects or the HUD.
 func _tell_drawer(event: SimEvent) -> void:
 	_canvas._on_sim_event(event)
-	_fx.ability_effects.credit.observe(event)
 	_world.class_drawers._on_sim_event(event)
 
 

@@ -406,12 +406,9 @@ func test_r3_a_drawer_draws_what_it_was_given() -> void:
 	assert_false(_world.class_drawers.takes(&"skyfall"), "and nothing else of its class")
 	_tell_world([SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, _sim.tick, -1, -1)])
 	var monster: int = _first_monster()
-	_tell_world(
-		[
-			_told_now(SimEvent.Kind.ABILITY_USED, CLEAVE, knight, monster),
-			SimEvent.new(SimEvent.Kind.HIT, _sim.tick, knight, monster, 5),
-		]
-	)
+	var blow := SimEvent.new(SimEvent.Kind.HIT, _sim.tick, knight, monster, 5)
+	blow.ability_id = CLEAVE
+	_tell_world([_told_now(SimEvent.Kind.ABILITY_USED, CLEAVE, knight, monster), blow])
 	var landing: SimEvent = _effect_landed(
 		_sim, knight, CLEAVE, BACKSWING, _sim.expedition.battle.monsters[0].x
 	)

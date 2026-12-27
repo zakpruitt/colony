@@ -70,7 +70,8 @@ func _init() -> void:
 	visibility_layer |= WorldGlow.LAYER
 
 
-## Takes an immediate hit from AbilityCredit or a later one settled by LandingBook.
+## Takes a blow or heal that a use of ability [param id] dealt there and then, or one of a later
+## landing that the drawer's [LandingBook] settled.
 func contact(drawer: ClassDrawer, event: SimEvent, id: StringName) -> void:
 	if event.kind != SimEvent.Kind.HIT and event.kind != SimEvent.Kind.HEALED:
 		return

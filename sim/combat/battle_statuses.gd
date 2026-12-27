@@ -80,11 +80,12 @@ static func _work(battle: Battle, bearer: Combatant, status: CombatStatus) -> vo
 		if not bearer.is_alive():
 			return
 		var source: Combatant = battle.combatant(source_id)
+		var by: StringName = status.ability_from(source_id)
 		if status.kind == AbilityEffect.Status.MENDING:
-			battle.heal(source, bearer, roundi(points[source_id]))
+			battle.heal(source, bearer, roundi(points[source_id]), by, status.kind)
 			continue
 		var dealt: int = maxi(1, roundi(points[source_id] * bearer.taken_multiplier()))
-		battle.deal(source, bearer, dealt, false, Battle.Via.STATUS)
+		battle.deal(source, bearer, dealt, false, Battle.Via.STATUS, 0, by, status.kind)
 
 
 static func _base(scale: AbilityEffect.Scale, source: Combatant, receiver: Combatant) -> float:

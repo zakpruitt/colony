@@ -17,6 +17,10 @@ const MEASURED: int = 40 * TPS
 const REST: int = 10 * TPS
 ## Health no hero wears down.
 const ENDLESS: int = 100_000_000
+## The statuses that hurt each second.
+const HURTING: Array[AbilityEffect.Status] = [
+	AbilityEffect.Status.BURNING, AbilityEffect.Status.BLEEDING, AbilityEffect.Status.CHILLED
+]
 
 
 ## Two heroes who do nothing of themselves, against [param foes].
@@ -121,8 +125,9 @@ func test_r2_the_tally_names_each_blow() -> void:
 	for event: SimEvent in run_battle(battle, 3 * TPS):
 		credit.observe(event)
 		if event.kind == SimEvent.Kind.HIT:
-			named.append("%d %d %s" % [event.tick, event.source_id, credit.label()])
-			abilities.append(credit.status_ability)
+			var line: String = AbilityCredit.name_of(credit.key(), false)
+			named.append("%d %d %s" % [event.tick, event.source_id, line])
+			abilities.append(event.ability_id)
 	assert_eq(
 		named, ["11 1 Bleeding", "11 2 Bleeding", "21 1 Bleeding"] as Array[String], "each a bleed"
 	)
@@ -130,10 +135,11 @@ func test_r2_the_tally_names_each_blow() -> void:
 	# Hero 2's bleed is over, so a blow of its on the next second is no bleed, though the foe bleeds.
 	_lay_on(battle, HERO, FOE, _bleed(3.0, 0.5), &"one")
 	_lay_on(battle, FRIEND, FOE, _bleed(1.0, 0.5), &"theirs")
-	for event: SimEvent in run_battle(battle, TPS):
+	run_battle(battle, 2 * TPS)
+	battle.deal(battle.combatant(FRIEND), battle.combatant(FOE), 9, false, Battle.Via.STRIKE)
+	for event: SimEvent in battle.drain_events():
 		credit.observe(event)
-	credit.observe(SimEvent.new(SimEvent.Kind.HIT, battle.tick + TPS, FRIEND, FOE, 9))
-	assert_eq(credit.label(), AbilityCredit.STRIKES, "an ordinary strike")
+	assert_eq(AbilityCredit.name_of(credit.key(), false), AbilityCredit.STRIKES, "a strike")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -256,7 +262,7 @@ func _measured(
 			elif event.kind == SimEvent.Kind.ABILITY_USED:
 				found.z += 1
 			elif event.kind == SimEvent.Kind.STATUS_BEGAN:
-				found.y += int(event.status in AbilityCredit.HURTING)
+				found.y += int(event.status in HURTING)
 	return found
 
 
@@ -270,7 +276,7 @@ func test_r6_each_talent_gives_what_it_says() -> void:
 			for augment: AugmentDef in ability.augments:
 				for each: AbilityEffect in augment.adds:
 					var is_status: bool = each.does == AbilityEffect.Does.STATUS
-					if not is_status or not each.status in AbilityCredit.HURTING:
+					if not is_status or not each.status in HURTING:
 						continue
 					seen += 1
 					var foes: int = maxi(ability.condition_count, 1)

@@ -45,12 +45,13 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   listener's name in order (`ORDER`) and `test_076`'s R4 wants each named `_on_sim_event` (or
   `hear`, the looks'): a spec that adds one names both in its paths.
 
-- **The events do not say what dealt a blow.** A `HIT` names its fighter and its target: `AbilityCredit`
-  works out the rest from the events before it. It calls the blows of an ability's later landings
-  (`EFFECT_LANDED`) `Strikes`, and those are most of what some abilities deal (five of six of the Bard's
-  blows on a guardian), so do not judge an ability by its line on the tally; `AbilityCredit.strike` tells the
-  two apart. How strong a status is its event does say (`SimEvent.strength`): one a test makes by hand sets
-  it, or the shield holds nothing and the buff adds nothing.
+- **An event says what dealt a blow; ask it, and work nothing out from the events before it.** `HIT`,
+  `HEALED` and `MISSED` name the ability (`ability_id`), the status that worked (`status`) and whether a later
+  landing dealt it (`later`); an ordinary strike or heal names none (`SimEvent.is_ordinary`). The first
+  landing of an effect with no delay (Crossed Fangs' first cut) is `later` too, though it falls in the tick
+  of the use: whether the use itself dealt a blow, `ClassDrawers.dealt_at_once` says. A blow a test makes by
+  hand names its ability, or the tally files it under `Strikes` and no drawer hears of it. How strong a
+  status is its event says as well (`strength`): left out, the shield holds nothing and the buff adds nothing.
 
 - **A class's abilities are drawn by a look each, added to its drawer** (`game/effects/classes/`,
   spec 188). Write a look per ability extending `AbilityLook` (through the class's base, such as

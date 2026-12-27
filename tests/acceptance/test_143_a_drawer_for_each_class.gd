@@ -345,7 +345,7 @@ func test_r7_cinder_cleave() -> void:
 	_use(CLEAVE, -2, [_foe_ids()[0]])
 	var first: int = _drawer().sparks() - sparks
 	assert_between(first, 12, 20, "about sixteen sparks from the one struck")
-	_hear([_by_hero(SimEvent.Kind.HIT, &"", _foe_ids()[1], 5)])
+	_hear([_by_hero(SimEvent.Kind.HIT, CLEAVE, _foe_ids()[1], 5)])
 	var second: int = _drawer().sparks() - sparks - first
 	assert_between(second, 12, 20, "and as many from the next")
 	_hold_for(3.0)

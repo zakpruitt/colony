@@ -491,12 +491,12 @@ func test_r6_events() -> void:
 	var expected: Array[String] = [
 		"ABILITY_STARTED 1 1 10 4 false bash",
 		"ABILITY_USED 5 1 10 0 false bash",
-		"HIT 5 1 10 10 false",
+		"HIT 5 1 10 10 false bash",
 		"ABILITY_USED 5 1 10 0 false echo",
 		"STATUS_BEGAN 5 1 1 10 false echo status %d" % mighty,
 		"STATUS_BEGAN 5 1 10 10 false bash status %d" % burning,
 		"STATUS_ENDED 15 1 1 0 false echo status %d" % mighty,
-		"HIT 15 1 10 3 false",
+		"HIT 15 1 10 3 false bash status %d" % burning,
 		"STATUS_ENDED 15 1 10 0 false bash status %d" % burning,
 	]
 	assert_eq(

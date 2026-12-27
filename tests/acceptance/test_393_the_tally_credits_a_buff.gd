@@ -82,6 +82,9 @@ func _buffs_told(kinds: Array, striker: int) -> Array[SimEvent]:
 func _blow_told(deed: String, striker: int, amount: int = BLOW) -> Array[SimEvent]:
 	var told: Array[SimEvent] = []
 	var before: int = LANDS_AT - 2
+	var blow: SimEvent = _battle_event(SimEvent.Kind.HIT, LANDS_AT, striker, FOE, amount)
+	blow.ability_id = FAN if deed != "strike" else &""
+	blow.later = deed == "landing"
 	match deed:
 		"strike":
 			told.append(_battle_event(SimEvent.Kind.ATTACK_STARTED, before, striker, FOE, 2))
@@ -98,7 +101,8 @@ func _blow_told(deed: String, striker: int, amount: int = BLOW) -> Array[SimEven
 					SimEvent.Kind.STATUS_BEGAN, put_on, striker, FOE, 40, FAN, kind, amount
 				)
 			)
-	told.append(_battle_event(SimEvent.Kind.HIT, LANDS_AT, striker, FOE, amount))
+			blow.status = kind
+	told.append(blow)
 	return told
 
 

@@ -41,6 +41,30 @@ func test_every_ability_uses_its_own_palette_and_catch_up_clears_contact() -> vo
 	assert_eq(seen.size(), 28)
 
 
+## Which ability's use the drawers say dealt a blow of fighter 2's on tick [param tick].
+func _dealt_at_once(
+	tick: int, ability: StringName, later: bool = false, status: int = -1
+) -> StringName:
+	var blow := SimEvent.new(SimEvent.Kind.HIT, tick, 2, 7, 5)
+	blow.ability_id = ability
+	blow.later = later
+	blow.status = status
+	return _world.class_drawers.dealt_at_once(blow)
+
+
+func test_a_use_has_its_own_blows_and_no_later_ones() -> void:
+	var cuts: StringName = &"crossed_fangs"
+	var used := SimEvent.new(SimEvent.Kind.ABILITY_USED, 10, 2, 7)
+	used.ability_id = cuts
+	_world.sim_event.emit(used)
+	assert_eq(_dealt_at_once(10, cuts), cuts, "what it does at once")
+	assert_eq(_dealt_at_once(10, cuts, true), cuts, "a first landing that waits for nothing")
+	assert_eq(_dealt_at_once(12, cuts, true), &"", "its next")
+	assert_eq(_dealt_at_once(10, &"red_thread", true), &"", "another ability's, laid before")
+	assert_eq(_dealt_at_once(10, cuts, false, AbilityEffect.Status.BLEEDING), &"", "its bleed's")
+	assert_eq(_dealt_at_once(10, &""), &"", "a strike's")
+
+
 func test_projectiles_arc_with_heals_higher_and_still_intercept_a_moving_target() -> void:
 	var start := Vector2(100, 12)
 	var target := Vector2(20, 12)

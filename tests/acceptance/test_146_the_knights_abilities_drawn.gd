@@ -236,7 +236,7 @@ func test_r4_ember_guard() -> void:
 	wall = newest  # the second use's, which the blows are credited to
 	assert_lt(older.flared, 0.0, "(the first use's wall does not flare)")
 	assert_gte(newest.flared, 0.0, "the blow flares the wall")
-	_hear([_by_hero(SimEvent.Kind.HIT, &"", _foe_ids()[2])])
+	_hear([_by_hero(SimEvent.Kind.HIT, GUARD, _foe_ids()[2])])
 	assert_eq(_drawer().acts().size(), 2, "once for all it struck")
 	var face := Vector2(wall.at.x + toward * 19.0, wall.at.y)
 	assert_gte(_drawer().sparks() - sparks, KnightGuard.FACE_SPARKS, "sparks fly from its face")

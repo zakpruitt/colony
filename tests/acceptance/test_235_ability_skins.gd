@@ -189,7 +189,7 @@ func _check_kit(main: Main, hero: Hero, skin: DeepglowTone, own: DeepglowTone) -
 	_effects_settle(main)
 	_tell_world(main, SimEvent.Kind.ABILITY_STARTED, hero.id, monster, first)
 	_tell_world(main, SimEvent.Kind.ABILITY_USED, hero.id, monster, first)
-	_tell_world(main, SimEvent.Kind.HIT, hero.id, monster, &"")
+	_tell_world(main, SimEvent.Kind.HIT, hero.id, monster, first)
 	var sparks: Dictionary = _blow_sparks(main)
 	assert_true(sparks.has(skin.colour), "%s: its ability's blow throws the skin's sparks" % what)
 	assert_eq(_strays(sparks, skin), [] as Array[String], "%s: and no other colour" % what)
@@ -410,7 +410,7 @@ func _check_ticks(main: Main) -> void:
 		burn.status = AbilityEffect.Status.BURNING
 		burn.ability_id = hero.def().abilities[0]
 		main.world.sim_event.emit(burn)
-	var shown: ShownStatus = effects.credit.statuses.find(monster, AbilityEffect.Status.BURNING)
+	var shown: ShownStatus = effects.statuses.find(monster, AbilityEffect.Status.BURNING)
 	assert_not_null(shown, "setup: the burn of both shown")
 	var skin: StringName = DUSKFIRE
 	var ticks: Array[Array] = [[knight, skin], [mage, &"mage"]]
@@ -418,9 +418,10 @@ func _check_ticks(main: Main) -> void:
 		var hero: Hero = ticks[i][0]
 		var wanted: StringName = ticks[i][1]
 		var tick := SimEvent.new(SimEvent.Kind.HIT, from + each * (i + 1), hero.id, monster, 7)
+		tick.status = AbilityEffect.Status.BURNING
+		tick.ability_id = hero.def().abilities[0]
 		main.world.sim_event.emit(tick)
 		var what: String = "%s's burn ticking" % hero.class_id
-		assert_eq(effects.credit.status, AbilityEffect.Status.BURNING, "setup: %s" % what)
 		assert_eq(effects.number_color(tick, UiColours.BONE), wanted, "%s: its number" % what)
 		var kit: HitColours.Kit = effects.hit_colours.of(hero.id)
 		var own: Color = (

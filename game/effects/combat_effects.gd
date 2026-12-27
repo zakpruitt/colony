@@ -178,7 +178,7 @@ func setup(world: World, simulation: Simulation) -> void:
 	resource_effects.setup(world, _screen_to_world)
 	resource_effects.keep = ability_effects.keep_drop_in_band
 	if world.class_drawers != null:
-		world.class_drawers.listen(ability_effects.credit)  # after the credit has read each event
+		world.class_drawers.listen()  # after the ability effects, which give a blow its colours
 
 
 ## Advances every effect, the world's whole [FxPool] last. Called every frame; tests call it.

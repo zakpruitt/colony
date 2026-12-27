@@ -4,13 +4,14 @@ extends RefCounted
 ##
 ## The [World] makes them ([member World.class_drawers]), puts each beside its effects layer and
 ## advances them after each sync's events. [CombatEffects] has them hear the world's events after
-## [AbilityEffects] ([method listen]), whose [AbilityCredit] says what each blow and heal was.
+## [AbilityEffects] ([method listen]).
 ## For an ability a drawer takes, and for an event [method World.may_animate] allows, its drawer
 ## is told of the wind-up beginning, the use (the ability as its user holds it, augments and
 ## all), each later landing (its effect, counted as [LaterLayout] counts them) and each blow or
-## heal credited to it. A wipe and a change of stage or area clear every drawer; a fight's end
-## ends only what waited on the fight (a wind-up's acts, a patch), so the blow that ends it is
-## seen; a fighter that dies or is stunned loses what it began in its wind-up.
+## heal its use dealt there and then ([method dealt_at_once]). A wipe and a change of stage or
+## area clear every drawer; a fight's end ends only what waited on the fight (a wind-up's acts, a
+## patch), so the blow that ends it is seen; a fighter that dies or is stunned loses what it began
+## in its wind-up.
 ## [AbilityEffects] asks [method takes] and draws no ring or heavy blow for an ability a drawer
 ## has taken.
 
@@ -27,13 +28,14 @@ const SCRIPTS: Dictionary[StringName, Script] = {
 
 var _world: World
 var _sparks := preload("res://game/effects/cast_sparks.gd").new()
-var _credit: AbilityCredit
 var _layout: LaterLayout
 var _drawers: Dictionary[StringName, ClassDrawer] = {}
 ## The same drawers in a list, gone through each frame and event without making one.
 var _list: Array[ClassDrawer] = []
 ## The drawer of each ability taken.
 var _taking: Dictionary[StringName, ClassDrawer] = {}
+## Per fighter: the last ability it used, as the event of it.
+var _uses: Dictionary[int, SimEvent] = {}
 ## Per hero id: the nodes it held as the fight began, and the abilities as it held them then.
 var _taken: Dictionary[int, Array] = {}
 var _held: Dictionary[int, Dictionary] = {}
@@ -53,10 +55,8 @@ func setup(world: World) -> void:
 		_place(made)
 
 
-## From now on the drawers hear the world's events, after whatever reads them into
-## [param credit] (the [AbilityEffects]' [AbilityCredit]).
-func listen(credit: AbilityCredit) -> void:
-	_credit = credit
+## From now on the drawers hear the world's events, after whatever listens to them already.
+func listen() -> void:
 	_world.listeners.hear(
 		_on_sim_event,
 		[
@@ -108,6 +108,19 @@ func held_by(id: int, ability_id: StringName) -> AbilityDef:
 	return held[ability_id]
 
 
+## The ability whose use dealt [param event], a blow or a heal, there and then; [code]&""[/code] for
+## a status's, an ordinary strike's or heal's, and a later landing's. The first landing of an effect
+## with no delay, which comes in the tick of the use, is the use's own.
+func dealt_at_once(event: SimEvent) -> StringName:
+	if event.status >= 0:
+		return &""
+	if event.later:
+		var use: SimEvent = _uses.get(event.source_id, null)
+		if use == null or use.tick != event.tick or use.ability_id != event.ability_id:
+			return &""
+	return event.ability_id
+
+
 ## Puts [param made] in the place of its class's drawer, the one there freed: a test's stand-in.
 func put(made: ClassDrawer) -> void:
 	var old: ClassDrawer = _drawers.get(made.class_id(), null)
@@ -144,7 +157,10 @@ func _place(made: ClassDrawer) -> void:
 
 func _on_sim_event(event: SimEvent) -> void:
 	match event.kind:
-		SimEvent.Kind.ABILITY_STARTED, SimEvent.Kind.ABILITY_USED:
+		SimEvent.Kind.ABILITY_STARTED:
+			_tell_use(event)
+		SimEvent.Kind.ABILITY_USED:
+			_uses[event.source_id] = event
 			_tell_use(event)
 		SimEvent.Kind.EFFECT_LANDED:
 			if takes(event.ability_id) and _world.may_animate(event):
@@ -152,10 +168,10 @@ func _on_sim_event(event: SimEvent) -> void:
 				if effect != null:
 					_taking[event.ability_id]._landed(event, effect)
 		SimEvent.Kind.HIT, SimEvent.Kind.HEALED:
-			var credited: StringName = _credit.ability_id if _credit != null else &""
-			if takes(credited) and _world.may_animate(event):
-				_taking[credited]._struck(event, credited)
-				_sparks.contact(_taking[credited], event, credited)
+			var ability_id: StringName = dealt_at_once(event)
+			if takes(ability_id) and _world.may_animate(event):
+				_taking[ability_id]._struck(event, ability_id)
+				_sparks.contact(_taking[ability_id], event, ability_id)
 		SimEvent.Kind.DIED:
 			_lose(event.source_id)
 		SimEvent.Kind.STATUS_BEGAN:
@@ -163,6 +179,7 @@ func _on_sim_event(event: SimEvent) -> void:
 				_lose(event.target_id)
 		SimEvent.Kind.ENCOUNTER_STARTED:
 			_layout.began()
+			_uses.clear()
 			_taken.clear()
 			_held.clear()
 			for hero: Hero in _world.simulation.party.heroes:

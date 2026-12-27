@@ -40,8 +40,8 @@ const SPAN_TIPS: Array[String] = [
 	"Count only the last fight, or the one under way.",
 	"Count everything since the game was opened or loaded.",
 ]
-## The most ability lines an open hero shows; past it, the smallest are summed as "Others".
-const BY_ABILITY_LINES: int = 6
+## The most lines an open hero shows (four abilities, strikes, a status, buffs), else "Others".
+const BY_ABILITY_LINES: int = 7
 ## What an open line shows on the Taken tab, which is not counted by ability.
 const TAKEN_NOTE: String = "Not counted by ability."
 const ROW_TIP: String = "Click to see this hero's numbers by ability."

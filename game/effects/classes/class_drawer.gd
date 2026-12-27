@@ -4,8 +4,8 @@ extends DrawerFighters
 ## colours and white. A class's drawer names its class ([method class_id]) and adds a look for
 ## each ability it draws ([method add_look], in its [code]_init[/code]); for those abilities, and
 ## only those, [ClassDrawers] tells it of the wind-up beginning, the use, each later landing with
-## the effect that landed and each blow or heal credited to the ability, and it hands each to the
-## ability's [AbilityLook]. Nothing else draws those abilities.
+## the effect that landed and each blow or heal the use dealt there and then, and it hands each to
+## the ability's [AbilityLook]. Nothing else draws those abilities.
 ##
 ## What it shows is made of acts and sparks. An act is one thing happening (a cut, a column, a
 ## patch on the floor): it has a place, an age and a life, and its look draws it from its age and
@@ -146,7 +146,8 @@ func _landed(event: SimEvent, effect: AbilityEffect) -> void:
 	_book.open(event, effect)
 
 
-## A blow or heal ([param event], a HIT or HEALED) was credited to [param ability_id].
+## The use of [param ability_id] dealt a blow or heal ([param event], a HIT or HEALED) there and
+## then ([method ClassDrawers.dealt_at_once]).
 func _struck(event: SimEvent, ability_id: StringName) -> void:
 	_looks[ability_id].struck(event)
 

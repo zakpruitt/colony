@@ -212,6 +212,9 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
 - `pow()` itself rounds its last digit differently on the two, so a long run's gold drifts: seed 2 over 27
   real hours ended a coin apart in 180,300 with every other number the same (spec 274). A digest of a run
   of more than about 18 hours rounds the gold and leaves out `state_hash`, which holds it.
+- A record of what the screen shows needs the camera's shake seeded: `main.world.camera._rng.seed = 1` before the
+  first frame. Nothing else seeds it, and whatever flies to a place on the HUD (a coin, a drop) is placed through
+  the shaken camera, so the same fight's picture differed from one process to the next (spec 399).
 - A fingerprint that writes a dictionary's `StringName` keys sorts them by `String(a) < String(b)`:
   `a < b` on two `StringName`s compares where the names are interned, so the order (and the hash) moves
   with whichever tests ran first in the process. Spec 199's stage-list walk passed alone and failed among

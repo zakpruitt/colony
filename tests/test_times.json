@@ -335,6 +335,8 @@
  "tests/acceptance/test_380_every_monster.gd": 1.7,
  "tests/acceptance/test_380_recorded_games.gd": 4.7,
  "tests/acceptance/test_396_equal_pay.gd": 9.3,
+ "tests/acceptance/test_399_a_blow_says_what_dealt_it.gd": 0.6,
+ "tests/acceptance/test_399_the_same_fights_drawn.gd": 5.9,
  "tests/unit/test_ability_credit.gd": 0.2,
  "tests/unit/test_ability_fixes.gd": 0.1,
  "tests/unit/test_ability_tree.gd": 0.1,

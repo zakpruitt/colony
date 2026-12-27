@@ -14,8 +14,8 @@ extends Node
 ##   slide. A heal shows the heal effect
 ##   [CombatEffects] already draws for every HEALED, and a revive stands the fallen hero up
 ##   ([method FallenParty.stand]), even one revived in the frame it fell.
-## - The statuses are [StatusMarks], drawn from [member AbilityCredit.statuses]; a status's
-##   damage number takes the colour of the hero who put it there ([method number_color]).
+## - The statuses are [StatusMarks], drawn from [member statuses]; a status's damage number takes
+##   the colour of the hero who put it there ([method number_color]).
 ## - A strike that misses shows [code]Miss[/code], damage a shield absorbs [code]Blocked[/code]
 ##   (once a second for one shield, however many blows it takes).
 ## - A champion met is called out ([ChampionEffects]), and names over a champion stand over its
@@ -103,8 +103,8 @@ const STATUS_COLORS: Dictionary[int, StringName] = {
 	AbilityEffect.Status.CHILLED: &"mage_hot",
 }
 
-## What each blow and heal was, and the statuses on every fighter.
-var credit: AbilityCredit = AbilityCredit.new()
+## The statuses on every fighter.
+var statuses: StatusBook = StatusBook.new()
 ## The marks of the statuses, beside the effects layer.
 var marks: StatusMarks
 ## Whose colours a heavy blow and a ward take: [CombatEffects]' own, or one of its own when it
@@ -137,8 +137,6 @@ var _pushing: Dictionary[int, StringName] = {}
 var _push_tick: int = -1
 ## Per fighter: the tick a Blocked last showed over it.
 var _blocked: Dictionary[int, int] = {}
-## The last HIT heard, for [method number_color].
-var _last_hit: SimEvent
 
 
 ## Call once, before the first advance, and before [CombatEffects] listens to [param world].
@@ -163,7 +161,7 @@ func setup(world: World, simulation: Simulation) -> void:
 		_world.add_child(marks)
 		_world.move_child(marks, _world.effects_layer.get_index())
 	marks.hit_colours = hit_colours  # one object answers whose light it is, for the whole fight
-	marks.setup(world, credit.statuses)
+	marks.setup(world, statuses)
 
 
 ## Advances the glows, the dust and the marks by [param delta] real seconds; the pool moves the
@@ -197,8 +195,8 @@ func keep_drop_in_band(icon: FxResource) -> void:
 ## burning, bleeding or chilled status did, the class's of the hero who put the status there;
 ## [param fallback] otherwise, and when no hero did.
 func number_color(event: SimEvent, fallback: StringName) -> StringName:
-	if event == _last_hit and STATUS_COLORS.has(credit.status):
-		var own: StringName = hit_colours.name_of(event.source_id, _credited())
+	if STATUS_COLORS.has(event.status):
+		var own: StringName = hit_colours.name_of(event.source_id, event.ability_id)
 		return fallback if own == UiColours.WHITE else own
 	return fallback
 
@@ -254,9 +252,11 @@ func is_glowing(id: int) -> bool:
 
 
 func _on_sim_event(event: SimEvent) -> void:
-	credit.observe(event)
+	statuses.observe(event)
 	if event.kind == SimEvent.Kind.HIT or event.kind == SimEvent.Kind.HEALED:
-		hit_colours.telling(event.source_id, _credited())
+		var of_status: bool = event.status >= 0
+		var dealt_by: StringName = event.ability_id if of_status else _dealt_at_once(event)
+		hit_colours.telling(event.source_id, dealt_by)
 	else:
 		hit_colours.telling(-1, &"")
 	var recent: bool = _world.may_animate(event)
@@ -270,7 +270,6 @@ func _on_sim_event(event: SimEvent) -> void:
 		SimEvent.Kind.ABILITY_USED:
 			_used(event, recent)
 		SimEvent.Kind.HIT:
-			_last_hit = event
 			if recent:
 				_heavy(event)
 		SimEvent.Kind.MISSED:
@@ -350,6 +349,11 @@ func _used(event: SimEvent, recent: bool) -> void:
 			break
 
 
+## The ability whose use dealt [param event] there and then ([method ClassDrawers.dealt_at_once]).
+func _dealt_at_once(event: SimEvent) -> StringName:
+	return _world.class_drawers.dealt_at_once(event) if _world.class_drawers != null else &""
+
+
 ## [param ability_id] as fighter [param id] holds it, augments and all
 ## ([method ClassDrawers.held_by]).
 func _held_ability(id: int, ability_id: StringName) -> AbilityDef:
@@ -389,11 +393,10 @@ static func is_heavy(ability: AbilityDef) -> bool:
 ## A heavy blow's flash in its striker's hot and shards in its colours and white
 ## ([member hit_colours]); none for an ability with a look of its own, which is the blow.
 func _heavy(event: SimEvent) -> void:
-	if credit.ability_id == &"":
+	var ability_id: StringName = _dealt_at_once(event)
+	if ability_id == &"" or _has_look(ability_id):
 		return
-	if _has_look(credit.ability_id):
-		return
-	if not is_heavy(_held_ability(event.source_id, credit.ability_id)):
+	if not is_heavy(_held_ability(event.source_id, ability_id)):
 		return
 	var kit: HitColours.Kit = hit_colours.of(event.source_id)
 	var target: CharacterSprite = _world.character(event.target_id)
@@ -450,7 +453,7 @@ func _pushed_by(event: SimEvent) -> void:
 		SimEvent.Kind.STATUS_BEGAN:
 			landed = event.ability_id == ability
 		SimEvent.Kind.HIT, SimEvent.Kind.MISSED:
-			landed = credit.ability_id == ability
+			landed = event.status < 0 and event.ability_id == ability
 	if landed and event.target_id >= 0 and _are_foes(event.source_id, event.target_id):
 		_dust[event.target_id] = DUST_SECONDS
 
@@ -523,12 +526,6 @@ func _died(id: int) -> void:
 
 
 # --- Names ---------------------------------------------------------------------
-
-
-## The ability the blow or heal just observed is of: the one credited, or the one whose status
-## its own fighter put on and which worked now; &"" for an ordinary strike or heal.
-func _credited() -> StringName:
-	return credit.ability_id if credit.status < 0 else credit.status_ability
 
 
 ## Names [param ability] over fighter [param id]: a name already showing there starts again; a

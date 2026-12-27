@@ -332,7 +332,7 @@ func _by_hero(
 func _use(ability: StringName, target: int = -2, struck: Array[int] = []) -> void:
 	var events: Array[SimEvent] = [_by_hero(SimEvent.Kind.ABILITY_USED, ability, target)]
 	for id: int in struck:
-		events.append(_by_hero(SimEvent.Kind.HIT, &"", id, 5))
+		events.append(_by_hero(SimEvent.Kind.HIT, ability, id, 5))
 	_hear(events)
 
 

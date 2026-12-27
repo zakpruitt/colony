@@ -131,7 +131,6 @@ class Watched:
 	const MINUTES: int = 900
 
 	var rows: Dictionary[StringName, Dictionary] = {}
-	var _credit := AbilityCredit.new()
 	var _fight: Battle
 	var _here: Array[StringName] = []
 
@@ -163,13 +162,12 @@ class Watched:
 	func drain_events() -> Array[SimEvent]:
 		var events: Array[SimEvent] = super()
 		for event: SimEvent in events:
-			_credit.observe(event)
 			if event.kind != SimEvent.Kind.HIT or event.target_id >= Expedition.FIRST_MONSTER_ID:
 				continue
 			for id: StringName in _here:
 				rows[id]["taken"] += event.amount
 				var from: Combatant = _fight.combatant(event.source_id)
-				if _credit.key() != "" and from != null and from.def_id == id:
+				if event.ability_id != &"" and from != null and from.def_id == id:
 					rows[id]["by_trick"] += event.amount
 		return events
 
