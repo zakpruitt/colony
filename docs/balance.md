@@ -2738,7 +2738,7 @@ The level the four end at, with the part of the next one they have:
 
 The Claypits come out ahead of Ember Deep, by 2.8 levels at most, since the party climbs until a guardian holds it,
 and that is after stage 24 there and after stage 9 in Ember Deep. An evening may differ by three levels, so there is no
-room for more: 1.95 and 1.45 there gave 3.1 on seed 2.
+room for more: 1.95 and 1.45 there gave 3.0 on seed 2.
 
 **What did not move.** The measured player leaves each area as its first guardian falls, so nothing before the Deep Maw
 moves: seeds 1 to 3 played to its fall end in the same state, to the last number, with and without the deep pay. So
