@@ -18,8 +18,8 @@ const FLOOR: float = 6.0
 ## A stage this much deeper than an area's first guardian has one too.
 const DEEPER: int = 10
 const PIPS: int = 12
-## Seconds that bring the bar, its trail and any flash to rest.
-const REST: float = 1.0
+## Seconds a new pip is white.
+const PIP_WHITE: float = 0.3
 const ONWARD: String = "The longer the fight, the harder it hits"
 ## Each guardian at its first stage: health, damage, its move and how strong that is, a share of its
 ## damage (Ember Breath's each second).
@@ -57,10 +57,11 @@ static func _long_fight(def: MonsterDef, level: int) -> Battle:
 	return Battle.new(heroes, monsters, 0.0, FLOOR, true, SimRng.new(SEED))
 
 
-## A guardian's strikes against those of one that never grows furious, in the same fight: each is
-## as much heavier as the fury has risen by then.
-func _check_strikes(id: StringName, level: int) -> void:
-	var furious := Content.monster(id).duplicate() as MonsterDef
+## The strikes of a guardian made of [param def] against those of one that never grows furious, in
+## the same fight: each is as much heavier as its own fury has risen by then.
+func _check_strikes(def: MonsterDef, level: int) -> void:
+	var id: StringName = def.id
+	var furious := def.duplicate() as MonsterDef
 	furious.abilities = []
 	var calm := furious.duplicate() as MonsterDef
 	calm.fury = 0.0
@@ -77,7 +78,7 @@ func _check_strikes(id: StringName, level: int) -> void:
 	for i: int in mini(hits.size(), before.size()):
 		var risen: int = hits[i].tick / RISE
 		met[risen] = true
-		var due: float = before[i].amount * (1.0 + SHARE * risen)
+		var due: float = before[i].amount * (1.0 + def.fury * risen)
 		if absf(hits[i].amount - due) > 3.0:
 			wrong.append("tick %d: %d, not %s" % [hits[i].tick, hits[i].amount, due])
 	assert_eq(met.size(), RISES + 1, "(it strikes before the first rise and after each)")
@@ -166,12 +167,16 @@ func test_r1_fury_rises() -> void:
 		var area: AreaDef = Content.area(area_id)
 		for stage: int in [area.guardian_stage, area.guardian_stage + DEEPER]:
 			assert_eq(EncounterRoll.guardian_at(area, stage), area.guardian, "(its stage)")
-			_check_strikes(area.guardian, area.level_at(stage))
+			_check_strikes(Content.monster(area.guardian), area.level_at(stage))
 			_check_move(area.guardian, area.level_at(stage))
 	_check_burning(Content.monster(&"deep_maw").base_level)
+	# How much a rise adds is the guardian's own.
+	var king: MonsterDef = Content.monster(&"slime_king")
+	var fiercer := king.duplicate() as MonsterDef
+	fiercer.fury = 0.5
+	_check_strikes(fiercer, king.base_level)
 
 	# Each rise is told, once, on its tick, and the next fight begins with the damage of the first.
-	var king: MonsterDef = Content.monster(&"slime_king")
 	var battle: Battle = _long_fight(king, KING_STAGE)
 	var boss: Combatant = battle.combatant(BOSS)
 	var told: Array[SimEvent] = run_battle(battle, 3 * RISE - 1)
@@ -599,7 +604,10 @@ func test_r6_the_boss_bar() -> void:
 			assert_eq(await _to_rise(main, rise), fresh, "%s: rise %d is drawn" % [room, rise])
 			await _check_pips(bar, lit, rise <= PIPS, "%s: rise %d comes" % [room, rise])
 			var before: int = bar.draws
-			bar.advance(REST)
+			bar.advance(PIP_WHITE - STEP - 0.01)
+			await _frames()
+			assert_eq(bar.draws, before, "%s: and is new for a while, %d" % [room, rise])
+			bar.advance(0.02)
 			await _frames()
 			assert_eq(bar.draws - before, fresh, "%s: and its flash's end, %d" % [room, rise])
 			await _check_pips(bar, lit, false, "%s: rise %d is there" % [room, rise])
@@ -685,7 +693,7 @@ func _sparks_in(main: Main, light: DeepglowTone) -> int:
 
 ## Plays [param main] into its next fight, the guardian of stage 5 if [param guarded], and loses it
 ## with [param left] thousandths of its monsters' health left: the heroes fallen, or with
-## [param late] still standing as the time is up. Returns the wipe.
+## [param late] still standing as the time is up, on a stage that is safe. Returns the wipe.
 func _lose_a_fight(main: Main, guarded: bool, left: int, late: bool = false) -> SimEvent:
 	var sim: Simulation = main.simulation
 	if guarded:
@@ -701,6 +709,7 @@ func _lose_a_fight(main: Main, guarded: bool, left: int, late: bool = false) -> 
 		hero.health = hero.max_health if late else 0
 	if late:
 		fight.tick = Battle.MAX_TICKS - 1
+		sim.expedition.last_stable_depth = sim.expedition.depth
 	_told.clear()
 	_frame(main)
 	var wipes: Array[SimEvent] = _of_kind(_told, SimEvent.Kind.PARTY_WIPED)
@@ -752,7 +761,10 @@ func test_r8_every_defeat() -> void:
 		var what: String = "cut off" if late else "fallen"
 		var wipe: SimEvent = _lose_a_fight(main, true, 234, late)
 		assert_eq([wipe.amount, wipe.flag], [234, false], "%s: the share he had left" % what)
-		assert_eq(main.simulation.expedition.last_wipe.left, 234, "%s: as kept" % what)
+		var run: Expedition = main.simulation.expedition
+		assert_eq(run.last_wipe.left, 234, "%s: as kept" % what)
+		# No further back than it was, where his own stage is safe.
+		assert_eq(run.falls_back_to(), KING_STAGE if late else KING_STAGE - 1, "%s: back to" % what)
 		_check_told(main, beaten + (" (2 times)" if late else ""), what)
 		var level: String = "Heroes are level %d: about level %d can win" % [WEAK_LEVEL, wanted]
 		assert_eq(note.lines().slice(1), [level] as Array[String], "%s: the level" % what)
