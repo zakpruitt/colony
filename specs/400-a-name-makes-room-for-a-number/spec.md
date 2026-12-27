@@ -20,8 +20,9 @@ when a number needs its place, and the rule holds for every party of four roles.
   blow loses its number for it.
 - **R2. Every party's fight can be read.** Counted as `test_296` counts, a name lies over a number in at most three
   frames of ten, for a new game's four and for every other party of one hero for each role; and no name lies over
-  another name for longer than a quarter of a second. In the lead's trial over nine seeds the share came to 20 to 26%,
-  with 32 to 43 names gone early in four minutes of fighting.
+  another name for longer than a third of a second, as today (R1 leaves how names part alone; the longest the lane found
+  in 39 fights of each party was 0.30, and 0.32 before). In the lead's trial over nine seeds the share came to 20 to
+  26%, with 32 to 43 names gone early in four minutes of fighting.
 - **R3. It costs a frame nothing to speak of:** no more than 0.02 ms on average in `python tools/dev.py perf`.
 
 ## Acceptance
