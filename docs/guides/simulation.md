@@ -107,6 +107,12 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   Three seeds' dice alone move a mean by up to 13%, twelve seeds' by 5%. A number that grows with the stage
   (what a quest pays) moves with how deep the dice took the party: the pay of a quest differed by 16% between
   two sets of seeds, the same pay told in fights won by 1%.
+- **A played run is asked only for what it has with hours to spare.** A change to the fights moves the hour of
+  everything gold buys. The first draught of a `--works` colony comes at hour 14 on one seed and past 36 on another,
+  so "by hour 20, on some of three seeds" is false for a third of all picks of three seeds, and it failed a change that
+  broke nothing. Read the hour on some fifteen seeds before a test asks for it. What comes late is asked of a colony
+  that starts with what it waits for: a new game's save, its gold, resources and areas changed (`rich_colony` in
+  `test_sim_works.py`, the starts of `test_sim_saves.py`).
 - **Wipes an hour are the guardian's clock, not danger.** Every ordinary monster striking three times as hard left
   them where they were; a party wary for half as long after a loss wiped 54% oftener. To see that ordinary
   fights got harder, read the early milestones.
@@ -138,8 +144,8 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   `1 + pace(skill)` instead. Every quest done is in the state hash as practice, so any change to who does which quest
   moves every recorded game that meets one.
 - **A change to what a journey or an area does is measured over 300 hours**, with `--gather --works`: after hour 160
-  that run changes area many times an hour to gather for the last Colony ranks, and the tools' tests all stop at 27
-  hours, before it begins. To learn which of two rules moved a milestone, copy the tree into `.shots/`, take one rule
+  that run changes area many times an hour to gather for the last Colony ranks, and the tools' tests all stop within
+  24 hours, before it begins. To learn which of two rules moved a milestone, copy the tree into `.shots/`, take one rule
   out there and play the same seed; a staged scene can show the opposite of the real run.
 - **Do not let an action that lands on nobody keep its cooldown** (spec 348 built it and took it out). A Whirl of
   Coals lost because its enemy stands past its two tiles looks like a cooldown wasted, but `BattleAbilities.choose`
