@@ -12,8 +12,9 @@ extends BardLook
 ##
 ## Sub Bass widens the column, the ring and the wave with the radius. Reverb raises bars again
 ## across its radius round where the boom was at its landing, and lets them fall. Groove and Feel
-## the Beat raise a note over each ally they reach; Feel the Beat's shield shows through the shared
-## shield look and The Drop drives bars down over each stunned enemy.
+## the Beat raise a note over each ally they reach: Groove bounces chevrons at its feet, Feel the
+## Beat has two bars jump at each of its shoulders. The Drop drives bars down over each stunned
+## enemy.
 ##
 ## Racing bars end with the fight; falling bars, the column, a ring, a wave and the notes play out.
 

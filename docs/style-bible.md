@@ -895,8 +895,8 @@ its shape, movement, timing or recipients.
   - **Arc Welder:** a jagged arc (seven points, jagging anew twelve times a second) joins the wrench's tip
     and the target, sparks showering off the weld point at each landing; at the weld the arc goes white
     and thick for 0.12 s and a square burst opens on the target. Long Arc sparks the same; Chain Arc: a
-    second arc to the fighter it struck; Flash: a white square across its radius for 0.1 s; Patch Up: a
-    small rising square over each ally mended.
+    second arc to the fighter it struck; Flash: a white square across its radius for 0.1 s; Tune Up: a
+    small cog at each ally's hands, turning ever faster until it flings two chevrons forward.
   - What waits on the fight (the turret, the scan, the arc, the wire) ends with it; a gadget in the air,
     a streak, a flare its last landing began and a burst play out.
 - **The Cleric's four** (`ClericDrawer`, a look each in `cleric_judgment.gd`, `cleric_mend.gd`,
@@ -940,15 +940,18 @@ its shape, movement, timing or recipients.
   the glow; nothing is drawn on or under the floor's row.
   - **Ballad:** from the use to its last landing a short arc leaves the instrument every 0.13 s and flies
     to the target's middle in 0.4 s, growing, hot as it leaves and blinking out as it arrives; a halo
-    opens on the target at each landing that reaches it and a deep arc opens out of its far side. Third Verse and Encore keep the arcs leaving
-    through their landings, Third Verse with a note riding among them; Marching Beat, Soothing Verse and
-    Rousing Chorus raise a note over each ally they reach.
+    opens on the target at each landing that reaches it and a deep arc opens out of its far side. Its haste is
+    one picture on each ally a song: a note over it and a chevron run forward at its feet; three chevrons
+    with Marching Beat, and played twice with Held Note. Third Verse and Encore keep the arcs leaving
+    through their landings, Third Verse with a note riding among them; Rousing Chorus raises two pipes at
+    each of an ally's shoulders.
   - **Crescendo:** three arcs (1, 2 and 3 pixels deep), each faster than the one before, leave the
     instrument so that each reaches the target as its landing is due, notes rising off the Bard as they
     start; each holds there 0.12 s, blinking. The loudest one's landing bursts: a wave along the floor
-    under the target and four notes. Fortissimo adds a fourth wave, 4 deep, and the burst is its;
+    under the target and four notes. With the third a pipe rises at each of an ally's shoulders, bright as
+    it is alone, and a note over it. Fortissimo adds a fourth wave, 4 deep, and the burst is its;
     Resonance widens the burst to its radius and sparks each fighter beside it struck; Echo rolls a wider
-    floor wave at its landing; Standing Ovation raises a note over each ally.
+    floor wave at its landing; Standing Ovation raises three pipes a shoulder and a note over each ally.
   - **Earworm:** a staff of three wavy lines, 3 pixels apart (the middle in the class colour, the outer
     two dim), grows from the instrument to the target (the furthest enemy) in 0.4 s, notes riding along
     it and circling the target's head while landings remain; at each landing a note pops off the target
@@ -963,7 +966,10 @@ its shape, movement, timing or recipients.
     last (thin dim rungs under two full steps, so it is not a pale slab through the glow); a flat ring and a
     wave run along the floor to the radius and three notes are thrown; the racing bars fall over 0.6 s. Sub
     Bass widens the column, the ring and the wave; Reverb
-    raises bars again round the boom at its landing; Groove and Feel the Beat raise a note over each ally.
+    raises bars again round the boom at its landing; Groove and Feel the Beat raise a note over each ally,
+    Groove with three bouncing chevrons at its feet, Feel the Beat with two stacks of bars jumping at each
+    shoulder. What the Bard gives the party is speed, at the feet, and strength, at the shoulders: nothing
+    of its is a cross or a shield.
   - What waits on the fight (the staff, arcs still to leave, racing bars) ends with it; an arc or wave
     under way, a burst, falling bars, a halo and the notes play out.
 - **The Witch Doctor's four** (`WitchDoctorDrawer`, a look each in `witch_doctor_hex_swarm.gd`,

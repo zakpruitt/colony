@@ -74,6 +74,9 @@ func test_r2_ballad() -> void:
 	var box := Rect2i(
 		mini(roundi(from.x), roundi(song.aim.x)) - 12, _floor_row() - 50, long + 24, 48
 	)
+	# The arcs alone: the haste on the allies before the Bard is test_394's.
+	song.pulses.clear()
+	_drawer().notes().clear()
 	var leaving: Dictionary[Vector2i, Color] = await _snap()
 	var near: int = _farthest(leaving, box, roundi(from.x), way)
 	assert_gt(near, -1, "an arc between the Bard and the target from the use")
@@ -195,9 +198,13 @@ func test_r4_crescendo() -> void:
 	assert_eq(waves.burst_since, -INF, "a wave whose landing reached no one makes no burst")
 
 
+## The blow of wave [param k]: the ability's own, then Fortissimo's.
 func _effect_of(k: int) -> AbilityEffect:
-	var def: AbilityDef = Content.ability(CRESCENDO)
-	return def.effects[k] if k < def.effects.size() else _added_effect(CRESCENDO, &"fortissimo")
+	var blows: Array[AbilityEffect] = []
+	for effect: AbilityEffect in Content.ability(CRESCENDO).effects:
+		if effect.does == AbilityEffect.Does.DAMAGE:
+			blows.append(effect)
+	return blows[k] if k < blows.size() else _added_effect(CRESCENDO, &"fortissimo")
 
 
 # --- R5 ------------------------------------------------------------------------

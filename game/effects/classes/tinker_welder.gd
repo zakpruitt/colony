@@ -9,11 +9,11 @@ extends TinkerLook
 ##
 ## Long Arc's four more landings shower sparks the same, the arc held through them. Chain Arc
 ## jumps a second arc from the target to the fighter it struck at each of its two landings. Flash
-## holds a white square across its radius for a tenth of a second at its landing. Patch Up raises a
-## small square of the class colour over each ally it mends ("patch"). Slag drips from the
-## weld as beads of hot metal.
+## holds a white square across its radius for a tenth of a second at its landing. Tune Up sets a cog
+## turning at the hands of each ally it reaches, ever faster until it flings two chevrons forward
+## ("tune"). Slag drips from the weld as beads of hot metal.
 ##
-## The arc waits on the fight; an overload, a chain begun, a burst and the squares play out.
+## The arc waits on the fight; an overload, a chain begun, a burst and the cogs play out.
 
 
 ## What an arc keeps: the act's age at its overload and at Chain Arc's jump (-INF for none), and
@@ -27,8 +27,8 @@ class Held:
 	var pulse: float = -INF
 
 
-## The allies Patch Up mended.
-class Mended:
+## The allies Tune Up reached.
+class Tuned:
 	extends TinkerLook.Kept
 	var over := PackedInt32Array()
 
@@ -53,10 +53,13 @@ const WELD_HALF: float = 13.0
 const BITS: int = 14
 ## Seconds a chained arc shows.
 const CHAIN: float = 0.15
-## Patch Up: its seconds, the pixels its squares rise and their size from middle to side.
-const PATCH_LIFE: float = 0.7
-const PATCH_RISE: float = 10.0
-const PATCH_HALF: int = 2
+## Tune Up: its seconds, the share of them its cogs turn for and by how many teeth in all; a cog's
+## size from middle to side, and where it is from an ally's middle, toward its facing and down.
+const TUNE_LIFE: float = 0.8
+const TUNE_TURNS: float = 0.7
+const TUNE_TEETH: float = 9.0
+const COG_HALF: int = 2
+const COG_AT: Vector2 = Vector2(8, 1)
 ## Tiles: the least reach a square is drawn across.
 const NEAR_TILE: float = 0.5
 
@@ -76,14 +79,14 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 
 
 func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
-	if augment == &"patch_up":
-		var patch: ClassDrawer.Act = drawer.begin(&"patch", event, PATCH_LIFE)
-		var mended := Mended.new()
+	if augment == &"tune_up":
+		var tune: ClassDrawer.Act = drawer.begin(&"tune", event, TUNE_LIFE)
+		var tuned := Tuned.new()
 		for i: int in drawer.reached_count():
 			var id: int = drawer.reached(i)
 			if drawer.standing(id):
-				mended.over.append(id)
-		drawer.keep(patch, mended)
+				tuned.over.append(id)
+		drawer.keep(tune, tuned)
 	var act: ClassDrawer.Act = drawer.find_of(&"arc", event.source_id, ID)
 	if augment == &"flash":
 		_flash(event, round_target(act, event))
@@ -161,8 +164,8 @@ func draw(act: ClassDrawer.Act) -> void:
 				drawer.px(act.from + pole * side, Color.WHITE)
 		&"arc":
 			_draw_arc(act)
-		&"patch":
-			_draw_patch(act)
+		&"tune":
+			_draw_tune(act)
 		_:
 			super(act)
 
@@ -209,23 +212,35 @@ func _draw_arc(act: ClassDrawer.Act) -> void:
 			TinkerPaint.arc(drawer, act.at, to, POINTS, key + 2, OUTER, tone().hot)
 
 
-## Over each ally Patch Up mended, a small square of the class colour rising, blinking out at
-## the end.
-func _draw_patch(act: ClassDrawer.Act) -> void:
-	var mended: Mended = drawer.shape_of(act) as Mended
-	if mended == null:
+## At the hands of each ally tuned: a cog turning ever faster, then two chevrons flung forward.
+func _draw_tune(act: ClassDrawer.Act) -> void:
+	var tuned: Tuned = drawer.shape_of(act) as Tuned
+	if tuned == null:
 		return
-	var share: float = act.age / PATCH_LIFE
-	if share > 0.75 and int(act.age * 18.0) % 2 == 1:
-		return
-	var rise: float = roundf(PATCH_RISE * share)
-	for id: int in mended.over:
+	var share: float = act.age / TUNE_LIFE
+	var turning: float = share / TUNE_TURNS
+	for id: int in tuned.over:
 		if not drawer.standing(id):
 			continue
-		var at: Vector2 = drawer.middle_of(id) - Vector2(0.0, rise)
-		TinkerPaint.outline(drawer, TinkerPaint.square(at, PATCH_HALF), tone().colour)
-		TinkerPaint.line(drawer, at + Vector2.UP, at + Vector2.DOWN, tone().hot)
-		TinkerPaint.line(drawer, at + Vector2.LEFT, at + Vector2.RIGHT, tone().hot)
-		for side: float in [-1.0, 1.0]:
-			var edge := at + Vector2(side * (4.0 + 4 * (1.0 - share)), 0)
-			TinkerPaint.line(drawer, edge + Vector2.UP * 3, edge + Vector2.DOWN * 3, tone().dim)
+		var way: float = drawer.world().character(id).seat.facing
+		var at: Vector2 = drawer.middle_of(id) + Vector2(COG_AT.x * way, COG_AT.y)
+		if turning < 1.0:
+			_draw_cog(at, int(turning * turning * TUNE_TEETH) % 2 == 1)
+			continue
+		var tip: Vector2 = at + Vector2(way * (3.0 + 12.0 * (share - TUNE_TURNS)), 0.0)
+		for k: int in 2:
+			var from: Vector2 = tip - Vector2(way * 4.0 * k, 0.0)
+			for side: float in [-1.0, 1.0]:
+				var arm: Vector2 = from + Vector2(-3.0 * way, side * 3.0)
+				TinkerPaint.line(drawer, from, arm, tone().hot if k == 0 else tone().colour)
+
+
+## A cog about [param at]: a square with a hot middle and four teeth, at its sides or, half a tooth
+## on, at its corners.
+func _draw_cog(at: Vector2, half_on: bool) -> void:
+	TinkerPaint.outline(drawer, TinkerPaint.square(at, COG_HALF), tone().colour)
+	drawer.px(at, tone().hot)
+	var out: int = COG_HALF + 1
+	for tooth: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+		var on: Vector2 = tooth + tooth.orthogonal() if half_on else tooth
+		drawer.px(at + on * out, tone().hot)

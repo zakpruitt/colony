@@ -1,23 +1,23 @@
 # Bard combat checklist
 
-Each wind-up foreshadows the shape of the music. Party buffs occupy different parts of the body so that a full chord still leaves room to read faces and numbers.
+Each wind-up foreshadows the shape of the music. The Bard makes the party faster and stronger, never healthier: speed shows at an ally's feet and strength at its shoulders, so that a full chord still leaves room to read faces and numbers.
 
 ## Ballad
 
-- [x] **Ballad** (`ballad`) folds two notes together at the instrument. Arcs alternate above and below the line of fire. Each of two hits opens a halo on the target.
+- [x] **Ballad** (`ballad`) folds two notes together at the instrument. Arcs alternate above and below the line of fire. Each of two hits opens a halo on the target. As it starts, one chevron runs forward at the feet of every ally: they are hasted. It is one picture on each ally a song, whichever of its three hastes reach them.
 - [x] **Third Verse** (`third_verse`) sets notes riding on the crests and carries the song through a third hit.
-- [x] **Marching Beat** (`marching_beat`) drives three chevrons forward at the feet of every ally granted haste.
-- [x] **Soothing Verse** (`soothing_verse`) sweeps two healing crosses up each mending ally.
+- [x] **Marching Beat** (`marching_beat`) drives three chevrons forward at every ally's feet in place of the one, for the stronger haste.
+- [x] **Held Note** (`held_note`) plays the chevrons through a second time, one or three as the song has them, for the haste that lasts longer.
 - [x] **Encore** (`encore`) doubles the arcs and increases their swing for three quick follow-up strikes.
 - [x] **Rousing Chorus** (`rousing_chorus`) raises paired organ pipes by each ally's shoulders as attack power increases.
 
 ## Crescendo
 
-- [x] **Crescendo** (`crescendo`) compresses three arcs at the instrument. Three waves race outward with increasing speed, thickness and trailing bars. The loudest bursts into notes and a floor wave.
+- [x] **Crescendo** (`crescendo`) compresses three arcs at the instrument. Three waves race outward with increasing speed, thickness and trailing bars. The loudest bursts into notes and a floor wave. With the last of the three, one bright pipe rises at each shoulder of every ally: they hit harder.
 - [x] **Fortissimo** (`fortissimo`) builds a fourth, fastest wave with three trailing bars. The burst waits for this last hit.
 - [x] **Resonance** (`resonance`) opens paired waves at the nearby enemies struck on beat three and widens the burst to the splash radius.
 - [x] **Deafen** (`deafen`) clamps two pairs of arcs inward on the stunned target on beat three.
-- [x] **Standing Ovation** (`standing_ovation`) raises three pipes at each shoulder when the fourth wave grants party strength.
+- [x] **Standing Ovation** (`standing_ovation`) raises three pipes at each shoulder when the fourth wave makes the party stronger still.
 - [x] **Echo** (`echo`) rolls a wider floor wave tipped with reverse arcs on the delayed second splash.
 
 ## Earworm
@@ -36,6 +36,6 @@ Each wind-up foreshadows the shape of the music. Party buffs occupy different pa
 - [x] **Sub Bass** (`sub_bass`) carries the peaks and floor wave one tile farther on either side. Reverb's radius grows too.
 - [x] **Groove** (`groove`) gives the haste arrows a bouncing rhythm at each ally's feet.
 - [x] **Reverb** (`reverb`) raises a second bank of bars from the ground at the original impact point.
-- [x] **Feel the Beat** (`feel_the_beat`) draws angular sound baffles around each ally granted a shield.
+- [x] **Feel the Beat** (`feel_the_beat`) makes two stacks of bars jump twice at each shoulder of every ally as the boom gives them strength.
 
 See `test_magic_choreography` and acceptance test 162 for the distinct buff shapes, timings, reach and cancellation.
