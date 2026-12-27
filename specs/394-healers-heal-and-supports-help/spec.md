@@ -93,6 +93,13 @@ For Zak's playtest: whether the Bard reads as the one that makes the others fast
 - Record the games and the hours once, after the behaviour is in and read (`python tools/dev.py record`,
   `python -m tests.runs.test_sim_hours` from `tools/`).
 - Saved talents name their augments. No old save has to load; add no conversion.
+- Older tests that hang on how strong the party is are fitted to it again, keeping what they claim: the levels that lose
+  to a guardian and beat it (`test_020` R5), the minute the middle seed beats the first (`test_036` R6), the weak Bone
+  Lord a bare party loses to and each class's nodes beat (`test_380_every_class`). 395 fits them once more.
+- `test_380_every_class` also asks that a grown party uses every ability. Mend waits for an ally below 70% of its health,
+  which grown healing no longer lets happen on that easy stage: play a stage that hurts, and leave the count of 5.
+- Tests that count a blow for whoever struck it (`test_045`, `test_240` R4, `test_321` R2) meet a Bard whose haste the
+  tally credits: they count as the tally does, or play a party without a support when buffs are not what they are about.
 
 ## Out of scope
 
