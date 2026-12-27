@@ -10,6 +10,9 @@ extends Node
 ## stall, or finding the party already down after time away), the story starts from where the
 ## time since the wipe has got to.
 ##
+## A monster slain falls and lies in the same way while its fight goes on, and is gone once that is
+## won.
+##
 ## A revival on another stage is a crossing instead: the camera holds on the fallen
 ## while the screen dims ([ZoneCrossing]) and cuts to the revival as it happens, so the view never
 ## travels up or down.
@@ -255,8 +258,8 @@ func feet_of(id: int, at: Vector2) -> Vector2:
 	return at
 
 
-## Animates hero [param id]'s [param sprite] by [param delta] real seconds if it is fallen or
-## rising, and returns true; returns false (the world animates it) otherwise.
+## Animates [param sprite], hero or monster [param id]'s, by [param delta] real seconds if it lies
+## fallen or is rising, and returns true; returns false (the world animates it) otherwise.
 func animate(id: int, sprite: CharacterSprite, delta: float) -> bool:
 	if _standing.has(id):
 		return _rise(id, sprite, delta)
@@ -269,14 +272,16 @@ func animate(id: int, sprite: CharacterSprite, delta: float) -> bool:
 		# Out of sight already (a death not acted out): it has fallen all the way.
 		_dying[id] = 0.0 if sprite.visible else FALL_AT + TOPPLE_SECONDS
 	var expedition: Expedition = _world.simulation.expedition
-	# The party rests after a fight it won: one who fell lies on until the rest heals it.
 	var down: bool = expedition.state == Expedition.State.REVIVING
-	down = down or expedition.state == Expedition.State.RESTING
 	down = down or (expedition.state == Expedition.State.FIGHTING and expedition.battle != null)
+	if expedition.state == Expedition.State.RESTING:
+		# A hero who fell in a fight won lies on until the rest heals it. No rest heals a monster,
+		# so one goes as it does when none follows its fight.
+		down = id < Expedition.FIRST_MONSTER_ID
 	if not down:
 		if _spots.has(id):
-			# Down no longer with no rise (a journey stands the fallen): its collapse ends out of
-			# sight, as it would have.
+			# Down no longer with no rise (a journey stands the fallen, the slain's fight is won): its
+			# collapse ends out of sight, as it would have.
 			_forget(id, sprite)
 			sprite.advance(CharacterSprite.DEATH_TIME)
 			return true

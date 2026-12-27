@@ -886,3 +886,85 @@ func test_r10_the_fallen_lie_still() -> void:
 				met[who] = true
 	assert_eq(met.size(), 4, "(it stands over each of three, and one getting up, in a freeze)")
 	assert_eq(wrong, PackedStringArray(), "no hero who has fallen is moved")
+
+
+## Plays [param ticks] frames of [param main], a tick each at the game's pace; the room comes out of
+## the dark, as one slain unseen would be gone at once.
+func _play_by_ticks(main: Main, ticks: int) -> void:
+	for i: int in ticks:
+		_frame(main, 1, _tick_seconds, [&"effects", &"hud"])
+		main.world.ambience.advance(_tick_seconds)
+
+
+## For how many frames each monster of a fight is still there once it is won, in the order they
+## fall, all but the last a good while before its end. A party that is [param hurt] has lost one of
+## its own in it, and rests at once.
+func _frames_left(guarded: bool, hurt: bool) -> Array[int]:
+	var what: String = (
+		"%s, %s" % ["a guardian" if guarded else "a room", "hurt" if hurt else "whole"]
+	)
+	var main: Main = _main()
+	var sim: Simulation = main.simulation
+	raise_party(sim, STRONG_LEVEL)
+	if guarded:
+		before_guardian(sim, KING_STAGE, 0.0, true, true)
+	else:
+		put_on_stage(sim, 7, 7, 4)
+		_frame(main, 0)
+	var battle: Battle = _into_fight(main)
+	var slain: Array[Combatant] = battle.monsters
+	var lost: Combatant = battle.heroes[1]
+	assert_eq(slain.size() == 1, guarded, "setup: a guardian alone, a room of several")
+	for fighter: Combatant in battle.fighters():
+		fighter.ready_tick = FAR
+	if hurt:
+		_fell(battle, slain[0], lost)
+	for monster: Combatant in slain.slice(0, -1):
+		_fell(battle, battle.heroes[0], monster)
+	_play_by_ticks(main, ticks_in(2.0))
+	for monster: Combatant in slain.slice(0, -1):
+		var body: CharacterSprite = main.world.character(monster.id)
+		assert_true(body != null and body.visible, "%s: one slain in it is there" % what)
+		assert_almost_eq(absf(body.rotation), PI / 2.0, 0.01, "%s: on its side" % what)
+	for hero: Combatant in battle.heroes:
+		hero.health = mini(hero.health, hero.max_health / 5) if hurt else hero.health
+	_fell(battle, battle.heroes[0], slain[-1])
+
+	var frames: Array[int] = []
+	frames.resize(slain.size())
+	var lay: int = 0
+	var wrong: PackedStringArray = []
+	for i: int in ticks_in(5.0):
+		_play_by_ticks(main, 1)
+		var rests: bool = sim.expedition.state == Expedition.State.RESTING
+		if sim.expedition.battle != null or rests != hurt:
+			wrong.append("frame %d: %s" % [i, sim.expedition.state])
+		for each: int in slain.size():
+			var body: CharacterSprite = main.world.character(slain[each].id)
+			if body != null:
+				frames[each] = i + 1
+				if body.rotation != 0.0:
+					wrong.append("frame %d: the %s lies there" % [i, slain[each].def_id])
+		# A hero who fell lies on, in sight, until the rest has it alive.
+		if not sim.party.hero(lost.id).is_alive():
+			lay += 1
+			var seen: bool = main.world.character(lost.id).visible
+			if not seen or not main.world.fallen_party.is_lying(lost.id):
+				wrong.append("frame %d: the %s does not lie there" % [i, lost.def_id])
+	assert_eq(wrong, PackedStringArray(), "%s: once it is won" % what)
+	assert_eq(lay > 0, hurt, "%s: a hero lies on" % what)
+	assert_false(main.world.character(lost.id).is_dead(), "%s: and gets up" % what)
+	main.free()
+	return frames
+
+
+func test_r10_the_slain_are_gone_by_the_rest() -> void:
+	for guarded: bool in [true, false]:
+		var what: String = "a guardian" if guarded else "a room's monsters"
+		var hurt: Array[int] = _frames_left(guarded, true)
+		assert_eq(hurt, _frames_left(guarded, false), "%s: as after a fight with no rest" % what)
+		var death: float = CharacterSprite.DEATH_TIME
+		death += CombatEffects.GUARDIAN_FREEZE if guarded else 0.0
+		assert_between(hurt[-1], 1, ceili(death / _tick_seconds) + 1, "%s: the last falls" % what)
+		for frames: int in hurt.slice(0, -1):
+			assert_eq(frames, 0, "%s: the others go at once" % what)

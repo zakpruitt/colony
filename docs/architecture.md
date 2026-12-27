@@ -2400,9 +2400,9 @@ the fire burns `Ambience.set_camp_light` keeps one more light in `Ambience.light
   the rig shorter and lower about the feet, the head bowed, the weapon laid down behind. `World._act`
   sits a hero that stands at its camp place.
 - **The fallen of a won fight** lie on while the party rests (`FallenParty.animate` counts RESTING as
-  down). When the simulation has one alive again, `WorldCast.settle_heroes` calls
-  `FallenParty.rise_at_camp`, the same rise as a revive in a fight, which emits `rose_at_camp`; seen late
-  (`_snap_all`) it is let go upright at once (`FallenParty.let_go`).
+  down for a hero; the slain, whom no rest heals, go as after a fight with none). When the simulation has one
+  alive again, `WorldCast.settle_heroes` calls `FallenParty.rise_at_camp`, the same rise as a revive in a
+  fight, which emits `rose_at_camp`; seen late (`_snap_all`) it is let go upright at once (`FallenParty.let_go`).
 - **One revival effect**: `LoopBeats.revival_effect(hero_id)` (two columns of light and
   `REVIVAL_SPARKS` rising sparks at the hero's feet) for `rose_at_camp`, a `REVIVED` and each hero of a
   `PARTY_REVIVED`, each only for an event `may_animate` allows.
