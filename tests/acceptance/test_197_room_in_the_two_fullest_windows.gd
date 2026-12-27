@@ -73,15 +73,18 @@ func test_r1_the_tally_shows_what_it_did() -> void:
 	main.hud.advance(STEP)
 	var line: String = tally.text.rows()[0]
 	assert_true(line.begins_with("Session: 1 fight in "), "one fight, said once: %s" % line)
-	# Past six abilities, the smallest are one line, "Others", with what they add up to.
+	# A hero has seven at most: four abilities, strikes, a status and buffs. Past them the smallest
+	# are one line, "Others", with what they add up to.
 	var amounts: Dictionary[String, int] = {}
-	for i: int in 8:
+	for i: int in 7:
 		amounts["Ability %d" % i] = 80 - 10 * i
-	var names: Array[String] = TallyText.ability_names(amounts)
-	var wanted: Array[String] = ["Ability 0", "Ability 1", "Ability 2", "Ability 3", "Ability 4"]
-	wanted.append("Others")
-	assert_eq(names, wanted, "five abilities and the others")
-	assert_eq(amounts["Others"], 30 + 20 + 10, "the others summed")
+	var names: Array[String] = []
+	names.assign(amounts.keys())
+	assert_eq(TallyText.ability_names(amounts), names, "seven, each its own")
+	amounts["Ability 7"] = 10
+	names[6] = "Others"
+	assert_eq(TallyText.ability_names(amounts), names, "of eight, six and the others")
+	assert_eq(amounts["Others"], 20 + 10, "the others summed")
 
 
 # --- R2 ------------------------------------------------------------------------
