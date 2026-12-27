@@ -2060,6 +2060,11 @@ none keeps a hero for good, each keeps a place in the line and shows whoever sta
   (`_place_bench`), so the four place windows sit where they always did.
 - **The tally.** `Tally.quests(hero, size)` counts by `QuestDef.Size`; `TallyText.quest_lines` words them, in
   labels the window makes once.
+  A hero's blow counts point by point for whoever's it is (`Tally.buffs`, a `BuffCredit`): the buffs of
+  others on it (mighty, marked, and hasted on what `AbilityCredit.strike` calls an ordinary strike) are
+  factors, the one who struck keeps the blow divided by all of them, and each giver has its share of the
+  rest under `AbilityCredit.BUFFS`. A tally whose blows may be hasted is given the party (`buffs.party`),
+  whose classes say how long a swing is.
   Counts stay by hero id for the session; `HERO_FIELDED` clears only the incoming
   hero's last fight. `TallyWindow` rows are places too (`_row_ids`, a press opens the row's hero).
 - **The journal** writes `ARTIFACT_FOUND`, `HERO_RECRUITED` and `HERO_FIELDED`.
@@ -2638,8 +2643,9 @@ it alone may leave `move` empty: that hint is for a hero's body.
   (`AbilityEffect.EACH_SECOND`) adds up besides: a `CombatStatus.Dose` for each effect of each fighter that
   put it on, with its own strength and end, the same effect again starting its own dose over. The status
   has one clock, and on it each fighter deals one blow (or heal), the sum of its doses still on, so a
-  second bleed makes a number bigger rather than one more. `ShownStatus` keeps by the events until when
-  each fighter's part lasts, and `AbilityCredit` calls a blow a status's only for a fighter whose part is on.
+  second bleed makes a number bigger rather than one more. `ShownStatus` keeps by the events how strong a
+  status is (`SimEvent.strength`: no view works it out from an ability) and until when each fighter's part
+  lasts, and `AbilityCredit` calls a blow a status's only for a fighter whose part is on.
 - **Effects that come later (spec 125).** An `AbilityEffect` with a `delay` (seconds after its ability
   lands), `repeats` (landings in all, `every` seconds apart, the first at the delay) or that lands on
   `GROUND` (everyone of the target's side within `radius` of where the target stood as the ability
@@ -2663,7 +2669,7 @@ it alone may leave `move` empty: that hint is for a hero's body.
   when an ability or a status asks for it, and every multiplier is exactly 1 without one, so the recorded
   hashes stand. Events: `ABILITY_STARTED`, `ABILITY_USED`, `STATUS_BEGAN`, `STATUS_ENDED`, `MISSED`,
   `REVIVED`, `EFFECT_LAID`, `EFFECT_LANDED`, with `SimEvent.ability_id`, `SimEvent.status`,
-  `SimEvent.x` and `SimEvent.radius`.
+  `SimEvent.strength`, `SimEvent.x` and `SimEvent.radius`.
 
 ## Moves and spells on screen
 

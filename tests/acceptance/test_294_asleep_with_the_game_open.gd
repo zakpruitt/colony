@@ -6,9 +6,6 @@ const SECOND: int = 1_000_000
 const HOUR: float = 3600.0
 const CLAYPITS: StringName = &"claypits"
 
-## The tick the last replay ended on.
-var _ended_at: int = -1
-
 
 func after_each() -> void:
 	_forget_files()
@@ -26,25 +23,6 @@ func _forget_files() -> void:
 			DirAccess.remove_absolute(path)
 
 
-## [param main]'s next frame comes [param seconds] after its last.
-func _sleep(main: Main, seconds: float) -> void:
-	main.driver.advance(roundi(seconds * SECOND))
-	await get_tree().process_frame
-
-
-## Waits for the hours to be played, then stops the driver, so the ticks can be counted.
-func _awake(main: Main) -> void:
-	var ended: Array[int] = []
-	main.caught_up.connect(
-		func(_report: AwayReport) -> void: ended.append(main.simulation.tick), CONNECT_ONE_SHOT
-	)
-	await wait_until(func() -> bool: return not main.is_catching_up(), 60.0, "the hours end")
-	main.driver.set_process(false)
-	main.hud_layer.layer = 129
-	main.ui.layer = 130
-	_ended_at = ended[0] if ended.size() == 1 else -1
-
-
 func test_r1_a_long_sleep_is_played() -> void:
 	var main: Main = _main()
 	var before: int = main.simulation.tick
@@ -52,8 +30,8 @@ func test_r1_a_long_sleep_is_played() -> void:
 	assert_true(main.is_catching_up(), "the hour is being played")
 	assert_not_null(main.catch_up_bar, "behind the bar")
 	assert_null(main.world, "with no world to show it")
-	await _awake(main)
-	assert_eq(_ended_at, before + GamePace.ticks_in(HOUR), "every tick of it")
+	var ended: int = await _awake(main)
+	assert_eq(ended, before + GamePace.ticks_in(HOUR), "every tick of it")
 	assert_null(main.catch_up_bar, "the bar goes")
 	assert_almost_eq(main.away_report.seconds, HOUR, 0.001, "the report tells of the hour")
 	assert_true(main.away_window.is_open(), "and opens")

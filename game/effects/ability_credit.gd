@@ -18,12 +18,19 @@ extends RefCounted
 ## (Meteor, then Ignite on its first receiver) keeps the rest;
 ## [br]- otherwise an ordinary strike or heal (one begun before the events were heard).
 ##
+## The blows of an ability's later landing (EFFECT_LANDED) go by the name of ordinary strikes too,
+## but [member strike] tells them apart: they are the first of the fighter's on each target after
+## its landing in that tick, unless what landed was a heal or a status. A strike on one the landing
+## did not reach, on the tick it landed, is taken for the landing's.
+##
 ## A wind-up that is lost (an action begun instead, a stun, or a death on either side) is
 ## forgotten, so it never takes a later blow.
 
 ## The names of ordinary blows and heals, as the tally shows them.
 const STRIKES: String = "Strikes"
 const HEALS: String = "Heals"
+## The name, and the key, of what a hero's buffs added to the blows of others ([BuffCredit]).
+const BUFFS: String = "Buffs"
 ## The statuses that work each second, by what they do.
 const HURTING: Array[AbilityEffect.Status] = [
 	AbilityEffect.Status.BURNING, AbilityEffect.Status.BLEEDING, AbilityEffect.Status.CHILLED
@@ -35,6 +42,9 @@ var statuses: StatusBook = StatusBook.new()
 ## none), and the status credited (-1 for none). Neither: an ordinary strike or heal.
 var ability_id: StringName = &""
 var status: int = -1
+## Whether it was an ordinary strike, one that a passive multiplied among them: no heal is, nor a
+## blow of an ability's later landing.
+var strike: bool = false
 ## For a status credited: the ability of the blow's fighter that put it on last;
 ## [code]&""[/code] otherwise.
 var status_ability: StringName = &""
@@ -50,6 +60,9 @@ var _windups: Dictionary[int, Vector2i] = {}
 var _shots: Dictionary[int, Array] = {}
 ## The statuses that have worked in this tick, as "bearer:kind:source".
 var _worked: Dictionary[String, bool] = {}
+## The later landing whose blows are being told (null for none), and whom they have struck.
+var _landing: SimEvent
+var _landed_on: Array[int] = []
 
 
 ## Reads [param event]: notes what it says of statuses, wind-ups, shots and abilities, and for a
@@ -59,6 +72,7 @@ func observe(event: SimEvent) -> void:
 		_tick = event.tick
 		_used.clear()
 		_worked.clear()
+		_landing = null
 	statuses.observe(event)
 	match event.kind:
 		SimEvent.Kind.ATTACK_STARTED:
@@ -68,6 +82,7 @@ func observe(event: SimEvent) -> void:
 		SimEvent.Kind.STATUS_BEGAN:
 			if event.status == AbilityEffect.Status.STUNNED:
 				_windups.erase(event.target_id)  # a stunned fighter loses its wind-up
+			_gives_no_blow(event)
 		SimEvent.Kind.DIED:
 			_lose(event.source_id)
 		SimEvent.Kind.PROJECTILE_LAUNCHED:
@@ -81,13 +96,18 @@ func observe(event: SimEvent) -> void:
 				var mine: Array = _used.get(event.source_id, [])
 				mine.append([event.ability_id, -1 if ability.is_action() else _takes(ability)])
 				_used[event.source_id] = mine
+		SimEvent.Kind.EFFECT_LANDED:
+			_landing = event
+			_landed_on.clear()
 		SimEvent.Kind.HIT:
 			_credit(event, HURTING, false)
 		SimEvent.Kind.HEALED:
+			_gives_no_blow(event)
 			_credit(event, [AbilityEffect.Status.MENDING], true)
 		SimEvent.Kind.MISSED:
 			ability_id = &""
 			status = -1
+			strike = true
 			if event.flag:
 				_credit(event, HURTING, false)  # a blow a shield absorbed: still that blow
 			else:
@@ -117,6 +137,8 @@ func key() -> String:
 static func name_of(credit_key: String, healing: bool) -> String:
 	if credit_key.is_empty():
 		return HEALS if healing else STRIKES
+	if credit_key == BUFFS:
+		return BUFFS
 	if credit_key.begins_with("status:"):
 		return ShownStatus.status_name(int(credit_key.get_slice(":", 1)))
 	var ability: AbilityDef = ability_of(StringName(credit_key))
@@ -168,12 +190,15 @@ func _credit(event: SimEvent, working: Array, healing: bool) -> void:
 	ability_id = &""
 	status = -1
 	status_ability = &""
+	strike = false
 	var worked: int = _worked_status(event, working)
 	if worked >= 0:
 		status = worked
 		return
+	var landing: bool = not healing and _is_landing(event)
 	var mine: Array = _used.get(event.source_id, [])
-	if _take_strike(event.source_id, event.target_id):
+	if not landing and _take_strike(event.source_id, event.target_id):
+		strike = not healing
 		# A passive that multiplies the strike was used just before it lands.
 		var last: Array = mine[mine.size() - 1] if not mine.is_empty() else [&"", 0]
 		var last_id: StringName = last[0]
@@ -193,6 +218,26 @@ func _credit(event: SimEvent, working: Array, healing: bool) -> void:
 			used[1] = takes - 1
 		ability_id = used_id
 		return
+	strike = not healing and not landing
+
+
+## Whether [param event] is a blow of the later landing now being told. A blow a shield absorbs a
+## part of is told twice, by its MISSED and then its HIT.
+func _is_landing(event: SimEvent) -> bool:
+	if _landing == null or _landing.source_id != event.source_id:
+		return false
+	if _landed_on.has(event.target_id):
+		return false
+	if event.kind == SimEvent.Kind.HIT:
+		_landed_on.append(event.target_id)
+	return true
+
+
+## Has the landing being told strike no one, as [param event] (a heal, or a status beginning) is
+## what it did, or comes after a landing that reached nobody.
+func _gives_no_blow(event: SimEvent) -> void:
+	if _landing != null and _landing.source_id == event.source_id and _landed_on.is_empty():
+		_landing = null
 
 
 ## Forgets every wind-up and shot of fighter [param id], who fell, and those aimed at it.
@@ -231,13 +276,13 @@ func _worked_status(event: SimEvent, working: Array) -> int:
 func _take_strike(source: int, target: int) -> bool:
 	if _windups.has(source):
 		var windup: Vector2i = _windups[source]
-		if windup.x == target and windup.y <= _tick:
+		if windup.x == target and windup.y == _tick:
 			_windups.erase(source)
 			return true
 	var shots: Array = _shots.get(source, [])
 	for i: int in shots.size():
 		var shot: Vector2i = shots[i]
-		if shot.x == target and shot.y <= _tick:
+		if shot.x == target and shot.y == _tick:
 			shots.remove_at(i)
 			return true
 	return false

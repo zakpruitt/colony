@@ -5,7 +5,9 @@ extends RefCounted
 ## the simulation's events one at a time through [method observe] and changes nothing.
 ##
 ## What counts, from [SimEvent]: [constant SimEvent.Kind.HIT] from a hero to a monster is damage
-## dealt by its source; a [constant SimEvent.Kind.HIT] on a hero is damage taken by its target
+## dealt by its source, but for what the buffs of other heroes added to it, which is damage dealt by
+## the heroes who gave them ([member buffs]);
+## a [constant SimEvent.Kind.HIT] on a hero is damage taken by its target
 ## (a sprung hazard's too, which has no source, in the session only: it is never part of a fight);
 ## [constant SimEvent.Kind.HEALED] from a hero to a hero is healing done by its source. A heal's
 ## amount is what the target gained, already stopped at full health by the battle, so healing
@@ -22,8 +24,9 @@ extends RefCounted
 ## are counted by [member side_paths].
 ##
 ## Each hero's damage dealt and healing done is also kept by what dealt or gave it (an ability, a
-## status working, or an ordinary strike or heal), as an [AbilityCredit] reading the same events
-## works it out. Its [member AbilityCredit.statuses] are the statuses the hero frames show.
+## status working, an ordinary strike or heal, its buffs on others), as an [AbilityCredit] reading
+## the same events works it out. Its [member AbilityCredit.statuses] are the statuses the hero
+## frames show.
 
 ## What is counted.
 enum Measure { DAMAGE, HEALING, TAKEN }
@@ -34,6 +37,8 @@ enum Span { LAST_FIGHT, SESSION }
 var start_tick: int = 0
 ## What each blow and heal was, and the statuses on every fighter.
 var credit: AbilityCredit = AbilityCredit.new()
+## Whose damage each point of a blow is. It needs the party whose events are heard.
+var buffs: BuffCredit = BuffCredit.new()
 ## The side paths' counting: gates, caches and what the caches paid, by area.
 var side_paths: SidePathTally = SidePathTally.new()
 
@@ -72,11 +77,11 @@ func observe(event: SimEvent) -> void:
 		SimEvent.Kind.HIT:
 			if _is_hero(event.target_id):
 				_add(Measure.TAKEN, event.target_id, event.amount, event.source_id >= 0)
-			elif event.target_id >= Expedition.FIRST_MONSTER_ID:
-				_dealt(Measure.DAMAGE, event)
+			elif event.target_id >= Expedition.FIRST_MONSTER_ID and _is_hero(event.source_id):
+				_struck(event)
 		SimEvent.Kind.HEALED:
-			if _is_hero(event.target_id):
-				_dealt(Measure.HEALING, event)
+			if _is_hero(event.target_id) and _is_hero(event.source_id):
+				_dealt(Measure.HEALING, event.source_id, event.amount, credit.key())
 		SimEvent.Kind.QUEST_DONE:
 			if _is_hero(event.source_id):
 				var by_size: Array = _quests.get_or_add(event.source_id, [0, 0, 0])
@@ -114,8 +119,9 @@ func share(hero_id: int, measure: Measure, span: Span) -> float:
 
 
 ## The hero's [param measure] (damage or healing) over [param span] by what dealt or
-## gave it, as name to amount, largest first: [code]{"Strikes": 950, "Whirlwind": 412}[/code].
-## Empty for the damage taken.
+## gave it, as name to amount, largest first: [code]{"Strikes": 950, "Whirlwind": 412}[/code]. What
+## its buffs added to the blows of others is under [constant AbilityCredit.BUFFS]. Empty for the
+## damage taken.
 func by_ability(hero_id: int, measure: Measure, span: Span) -> Dictionary[String, int]:
 	var found: Dictionary[String, int] = {}
 	if measure == Measure.TAKEN:
@@ -214,19 +220,19 @@ func _add(measure: Measure, hero_id: int, amount: int, in_last_fight: bool) -> v
 		table[hero_id] = before + amount
 
 
-## Counts [param event]'s amount of [param measure] (damage or healing) to its source, a hero.
-## Nothing for any other source.
-func _dealt(measure: Measure, event: SimEvent) -> void:
-	var hero_id: int = event.source_id
-	if not _is_hero(hero_id):
-		return
-	_add(measure, hero_id, event.amount, true)
-	_add_credit(measure, hero_id, event.amount, credit.key())
+## Counts [param blow], a hero's HIT on a monster, each point of it once.
+func _struck(blow: SimEvent) -> void:
+	var points: Dictionary[int, int] = buffs.split(blow, credit)
+	for hero_id: int in points:
+		var its_own: bool = hero_id == blow.source_id
+		var credit_key: String = credit.key() if its_own else AbilityCredit.BUFFS
+		_dealt(Measure.DAMAGE, hero_id, points[hero_id], credit_key)
 
 
-## Adds [param amount] of [param measure] to [param hero_id]'s line under [param credit_key]
-## ([method AbilityCredit.key]), in the session and the last fight.
-func _add_credit(measure: Measure, hero_id: int, amount: int, credit_key: String) -> void:
+## Adds [param amount] of [param measure] (damage or healing) to [param hero_id]'s, and to its line
+## under [param credit_key] ([method AbilityCredit.key]), in the session and the last fight.
+func _dealt(measure: Measure, hero_id: int, amount: int, credit_key: String) -> void:
+	_add(measure, hero_id, amount, true)
 	for span: int in Span.size():
 		var table: Dictionary = _by_ability[span][measure]
 		var mine: Dictionary = table.get(hero_id, {})

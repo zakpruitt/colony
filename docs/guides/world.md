@@ -45,6 +45,13 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   listener's name in order (`ORDER`) and `test_076`'s R4 wants each named `_on_sim_event` (or
   `hear`, the looks'): a spec that adds one names both in its paths.
 
+- **The events do not say what dealt a blow.** A `HIT` names its fighter and its target: `AbilityCredit`
+  works out the rest from the events before it. It calls the blows of an ability's later landings
+  (`EFFECT_LANDED`) `Strikes`, and those are most of what some abilities deal (five of six of the Bard's
+  blows on a guardian), so do not judge an ability by its line on the tally; `AbilityCredit.strike` tells the
+  two apart. How strong a status is its event does say (`SimEvent.strength`): one a test makes by hand sets
+  it, or the shield holds nothing and the buff adds nothing.
+
 - **A class's abilities are drawn by a look each, added to its drawer** (`game/effects/classes/`,
   spec 188). Write a look per ability extending `AbilityLook` (through the class's base, such as
   `MageLook`, where it has one) and add each in the drawer's `_init` (`add_look(id, look)`).

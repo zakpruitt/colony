@@ -15,9 +15,9 @@ const AREA: StringName = &"mossy_hollow"
 ## Ids for monsters a test puts in the world itself, far enough apart that their wards do not meet.
 const BAT: int = 950
 const SLIME: int = 951
-## An ability whose first status is a shield measured by its bearer's health, so the shield's
-## strength, and the share of it left, can be known.
+## The ability the shields come of, and the points each can absorb: thirds of it are whole points.
 const SHIELDING: StringName = &"ember_guard"
+const HOLDS: float = 30.0
 ## A status's length in ticks, long enough not to time out during a test.
 const LONG: int = 6000
 const SIDE: int = 3
@@ -54,6 +54,8 @@ func _hear_ward(
 	event.status = status
 	if kind == SimEvent.Kind.STATUS_BEGAN or kind == SimEvent.Kind.STATUS_ENDED:
 		event.ability_id = SHIELDING if status == AbilityEffect.Status.SHIELDED else &""
+	if kind == SimEvent.Kind.STATUS_BEGAN:
+		event.strength = HOLDS
 	_world.sim_event.emit(event)
 
 
@@ -362,22 +364,13 @@ func test_r4_it_breaks() -> void:
 	_fx.advance(0.31)
 	assert_eq(_motes().size(), 0, "and they go")
 
-	# A shield of unknown strength that times out after a partial block simply goes.
-	var unknown := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, _sim.tick, KNIGHT, KNIGHT, LONG)
-	unknown.status = AbilityEffect.Status.SHIELDED
-	_world.sim_event.emit(unknown)
-	await _let_draw()
-	_hear_ward(SimEvent.Kind.MISSED, KNIGHT, -1, 3, true)
-	_hear_ward(
-		SimEvent.Kind.STATUS_ENDED, KNIGHT, AbilityEffect.Status.SHIELDED, 0, false, _sim.tick + 5
-	)
-	assert_eq(_motes().size(), 0, "unknown strength, timed out later: none")
-	_world.sim_event.emit(unknown)
+	# An end on the blow's own tick, but not straight after it, is not a break either.
+	_shield(KNIGHT)
 	await _let_draw()
 	_hear_ward(SimEvent.Kind.MISSED, KNIGHT, -1, 3, true)
 	_hear_ward(SimEvent.Kind.HIT, KNIGHT, -1, 2)
 	_hear_ward(SimEvent.Kind.STATUS_ENDED, KNIGHT, AbilityEffect.Status.SHIELDED)
-	assert_eq(_motes().size(), 0, "unknown strength, an end not straight after the blow: none")
+	assert_eq(_motes().size(), 0, "an end not straight after the blow throws none")
 
 	# A stale shield's end throws none.
 	var old: int = _sim.tick - 900

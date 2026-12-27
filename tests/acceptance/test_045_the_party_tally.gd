@@ -498,8 +498,9 @@ func test_r6_explains_itself() -> void:
 		var text: String = _tip_of(control)
 		assert_ne(text, "", "%s has a tooltip" % control.name)
 		assert_true(text.ends_with("."), "%s: a sentence: %s" % [control.name, text])
-		assert_false(
-			text.trim_suffix(".").contains(". "), "%s: only one: %s" % [control.name, text]
-		)
+		# The Damage tab's has a second by spec 393: whose the damage a buff added is.
+		var sentences: int = 2 if control == tally.tab_buttons[DAMAGE] else 1
+		var found: int = text.trim_suffix(".").split(". ").size()
+		assert_eq(found, sentences, "%s: its sentences: %s" % [control.name, text])
 		assert_false(seen.has(text), "%s says what another says" % control.name)
 		seen[text] = true

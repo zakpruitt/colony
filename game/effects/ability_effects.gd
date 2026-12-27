@@ -164,8 +164,6 @@ func setup(world: World, simulation: Simulation) -> void:
 		_world.move_child(marks, _world.effects_layer.get_index())
 	marks.hit_colours = hit_colours  # one object answers whose light it is, for the whole fight
 	marks.setup(world, credit.statuses)
-	credit.statuses.power = _power
-	credit.statuses.held = _held
 
 
 ## Advances the glows, the dust and the marks by [param delta] real seconds; the pool moves the
@@ -513,47 +511,6 @@ func _miss(event: SimEvent) -> void:
 func _keep_word(text: FxText) -> bool:
 	text.position += _band_shift(text.rect())
 	return true
-
-
-## What a status's strength is a multiple of ([enum AbilityEffect.Scale]), for fighter
-## [param source]'s status on [param receiver]: their damage, healing power or maximum health,
-## measures that do not change in a fight ([member StatusBook.power]).
-func _power(source: int, receiver: int, scale: int) -> float:
-	var measured: Combatant = _measures(
-		receiver if scale == AbilityEffect.Scale.RECEIVER_MAX_HEALTH else source
-	)
-	if measured == null:
-		return 0.0
-	match scale:
-		AbilityEffect.Scale.FIGHTER_DAMAGE:
-			return measured.damage
-		AbilityEffect.Scale.FIGHTER_HEALING:
-			return measured.heal_power
-	return measured.max_health
-
-
-## The ability [param id] as fighter [param source] has it in the fight, else as the data has it
-## ([member StatusBook.held]).
-func _held(source: int, id: StringName) -> AbilityDef:
-	var battle: Battle = _simulation.expedition.battle
-	var fighter: Combatant = battle.combatant(source) if battle != null else null
-	if fighter != null:
-		for ability: AbilityDef in fighter.abilities:
-			if ability.id == id:
-				return ability
-	return AbilityCredit.ability_of(id)
-
-
-## Fighter [param id]'s measures: its fighter in the fight, a hero's own, or a waiting monster's.
-func _measures(id: int) -> Combatant:
-	var battle: Battle = _simulation.expedition.battle
-	var fighter: Combatant = battle.combatant(id) if battle != null else null
-	if fighter != null:
-		return fighter
-	var hero: Hero = _simulation.party.hero(id)
-	if hero != null:
-		return hero.combatant()
-	return _world.cast.monsters.get(id, null)
 
 
 func _died(id: int) -> void:
