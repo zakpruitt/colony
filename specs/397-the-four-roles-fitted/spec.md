@@ -1,6 +1,6 @@
 # 397 — The four roles, fitted
 
-- **Status:** provisional
+- **Status:** in-progress (provisional)
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 390, 394, 395, 396
 - **Pull request:** —
@@ -38,7 +38,8 @@ are read once from end to end and made true.
 - **R8. What a new hero takes is told in one place,** a row of `docs/standards.md` that names each thing and where it
   goes, in the order to do it: its role, artifact and price; its four abilities and the class that draws them; its
   figure, portrait and colours; its table under `tests/support/classes/`; its place in the wiki; and last
-  `python tools/dev.py parties`, which R1 holds it to. The party, the Camp and the save need nothing for it (390, R9).
+  `python tools/dev.py parties`, which R1 holds it to; and the tests that list every class, which each want a line of
+  its own. The party, the Camp and the save need nothing for it (390, R9).
 
 ## Acceptance
 
@@ -56,6 +57,9 @@ are read once from end to end and made true.
 - The 290-hour games take about half an hour, the three side by side: run them in the background, once, at the end.
 - `parties` for all guardians takes half a minute with four processes, `--without` for one of them about twenty seconds:
   play each once for the module, and share it with the tests of 391.
+- For R8, 390's reviewer added a hero of each role as data files alone: the game compiled, found, recruited, swapped and
+  fought with all four. What failed was `test_131`, `test_233`, `test_306`, `test_cast_sparks` and `test_talent_pictures`
+  (a class wants its own pictures), and `test_389`, `test_310` (R1) and `test_253` (R6), which list or count the classes.
 - `test_225` alone pins the two prices in gold (its table's last two columns are the last rank's). `test_326` and
   `test_354` read those rows' resource prices, which stay.
 - No test holds the wiki's hand-counted tables (which abilities put on each status in `combat.html`, looks, tales, camp
