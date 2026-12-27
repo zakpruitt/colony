@@ -82,6 +82,13 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   game) silently never shows, and a test that uses a stand-in with the effect built in passes. A push
   sends no event either: read whom it threw as `AbilityEffects._dust_thrown` does.
 
+- **An effect put on an ability in `data/` can change what a look that never names it draws.** A look may take
+  each of its ability's own effects for one of its shapes (Crescendo drew a wave of sound for each, so a buff
+  with the last wave came out as a fourth), and `DrawerEffects.added_by` tells an augment by the first
+  effect it adds, so two augments of one ability must not add the same one. Before you write the data, read
+  what the look does with `.effects`, and count only the kind it draws (`Does.DAMAGE`). `test_349`, `test_162`
+  and `tests/unit/test_talent_pictures.gd` catch the slip.
+
 - **A monster's move with a look of its own is a file in `game/effects/monsters/`** and a row of
   `GuardianLooks.SCRIPTS`: extend `GuardianLook`, say what lands (`_land`), what it does to each hero
   struck (`_strike`) and what it leaves (`_leave`, `_hang`); the wind-up comes with it. Work out how far
