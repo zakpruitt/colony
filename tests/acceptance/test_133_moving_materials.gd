@@ -1,10 +1,95 @@
 extends MainFixture
 ## Spec 133: each class's colour moves as its own material (molten, starlight, blood, gilt,
-## sound, data, spirit smoke) on a hero's lit pixels and its ribbon. Headless Godot draws nothing,
-## so these prove the wiring: the kind each sprite's shader holds, the shader's thresholds and its
-## world position, and that nothing is set for it while the game runs. The shots prove the look.
+## sound, data, spirit smoke) on a hero's lit pixels and its ribbon. Spec 405 R1 gives the eight of
+## the roster page theirs. Headless Godot draws nothing, so these prove the wiring: the kind each
+## sprite's shader holds, the shader's thresholds and its world position, the formulas of the
+## eight, and that nothing is set for it while the game runs. The shots prove the look.
 
 const KNIGHT: int = 1
+
+## Spec 405's eight materials, as its materials.md writes them: the shader's function, the numbers
+## it works out ([name, formula]) and what it paints in order ([when, tone, how far]; a tone of ""
+## leaves the colour as it is, and a when of "" is every pixel left). As the shader says them with
+## its constants put in and its spaces taken out.
+const EIGHT: Dictionary[StringName, Dictionary] = {
+	&"shellback":
+	{
+		"draws": "horn",
+		"works": [["s", "mod(p.x*0.8+p.y*0.5-t*6.0,19.0)"]],
+		"paints":
+		[
+			["s<1.8", "1.0,1.0,0.86", 0.85],
+			["s<5.0", "1.0,0.86,0.4", 0.6],
+			["s>13.0", "1.0,0.4,0.06", 0.6]
+		],
+	},
+	&"charmer":
+	{
+		"draws": "scales",
+		"works":
+		[["s", "mod(p.x*0.6+p.y-t*9.0,23.0)"], ["e", "mod(p.x+2.0*mod(floor(p.y/2.0),2.0),4.0)"]],
+		"paints": [["s<2.0", "1.0,1.0,0.78", 0.8], ["e<1.0", "0.42,0.6,0.04", 0.65]],
+	},
+	&"reaper":
+	{
+		"draws": "moonlight",
+		"works": [["n", "vnoise(vec2(p.x*0.09+t*0.35,p.y*0.16+7.0))"]],
+		"paints":
+		[
+			["n>0.68&&max(c.r,max(c.g,c.b))>0.66", "0.95,0.97,1.0", 0.85],
+			["n>0.55", "0.72,0.78,1.0", 0.6],
+			["n<0.34", "0.3,0.34,1.0", 0.7],
+		],
+	},
+	&"enforcer":
+	{
+		"draws": "ice",
+		"works":
+		[["s", "mod(p.x*0.7+p.y-t*11.0,31.0)"], ["n", "vnoise(vec2(p.x*0.16,p.y*0.2+3.0))"]],
+		"paints":
+		[["s<2.2", "1.0", 0.95], ["s<5.0", "0.8,0.95,1.0", 0.7], ["n<0.36", "0.42,0.74,1.0", 0.6]],
+	},
+	&"lamplighter":
+	{
+		"draws": "wisp_fire",
+		"works": [["g", "vnoise(vec2(t*7.0,3.0))*0.5+vnoise(vec2(p.x*0.3+9.0,p.y*0.34+t*4.2))"]],
+		"paints":
+		[
+			["g>0.92", "0.94,1.0,1.0", 0.85],
+			["g>0.72", "", 0.0],
+			["g<0.5", "0.04,0.5,0.78", 0.75],
+			["", "0.5,1.0,0.84", 0.55],
+		],
+	},
+	&"clockmaker":
+	{
+		"draws": "clockwork",
+		"works": [["s", "mod(p.x+p.y-floor(t*3.0)*4.0,23.0)"]],
+		"paints":
+		[
+			["s<2.0", "1.0", 0.9],
+			["s<6.0", "1.0,0.86,0.94", 0.6],
+			["s>16.0", "0.98,0.42,0.74", 0.55]
+		],
+	},
+	&"druid":
+	{
+		"draws": "leaf",
+		"works": [["n", "vnoise(vec2(p.x-t*3.0,p.y+sin(t*0.8+p.x*0.2))*0.34)"]],
+		"paints": [["n>0.6", "0.9,1.0,0.3", 0.8], ["n<0.4", "0.1,0.72,0.36", 0.75]],
+	},
+	&"shepherd":
+	{
+		"draws": "wool",
+		"works": [["n", "vnoise(vec2(p.x*0.42+sin(t*0.8)*0.4,p.y*0.42+t*0.22))"]],
+		"paints":
+		[
+			["n>0.7", "1.0,0.98,1.0", 0.85],
+			["n>0.52", "0.9,0.82,1.0", 0.6],
+			["n<0.32", "0.56,0.4,1.0", 0.6],
+		],
+	},
+}
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -28,10 +113,10 @@ func _made(sprite: CharacterSprite) -> CharacterSprite:
 	return sprite
 
 
-## The body of the shader function [param function] in [param source], from its opening brace to
-## the one that closes it; empty when there is none.
-static func _function(source: String, function: String) -> String:
-	var start: int = source.find("void %s()" % function)
+## The body of the shader function [param function], of type [param returns], in [param source],
+## from its opening brace to the one that closes it; empty when there is none.
+static func _function(source: String, function: String, returns: String = "void") -> String:
+	var start: int = source.find("%s %s(" % [returns, function])
 	if start < 0:
 		return ""
 	var open: int = source.find("{", start)
@@ -44,6 +129,38 @@ static func _function(source: String, function: String) -> String:
 			if depth == 0:
 				return source.substr(open, at - open + 1)
 	return ""
+
+
+## [param code], shader code, with the constants of [param source] put in for their names, and
+## without its spaces.
+static func _spelled_out(code: String, source: String) -> String:
+	var spelled: String = code
+	var constant: RegEx = RegEx.create_from_string("const (?:float|vec\\d) (\\w+) = ([^;]+);")
+	for found: RegExMatch in constant.search_all(source):
+		var name_alone: RegEx = RegEx.create_from_string("\\b%s\\b" % found.get_string(1))
+		spelled = name_alone.sub(spelled, found.get_string(2), true)
+	return RegEx.create_from_string("\\s+").sub(spelled, "", true)
+
+
+## How near white [param colour] is: its darkest channel as a share of its brightest.
+static func _whiteness(colour: Color) -> float:
+	return minf(colour.r, minf(colour.g, colour.b)) / maxf(colour.r, maxf(colour.g, colour.b))
+
+
+## What a material of EIGHT paints where: its if's, in order, as the shader says them.
+static func _painted(paints: Array) -> String:
+	var said: String = ""
+	for paint: Array in paints:
+		var when: String = paint[0]
+		var tone: String = paint[1]
+		var share: float = paint[2]
+		var does: String = "returnc;"
+		if not tone.is_empty():
+			does = "returntone(c,vec3(%s),%s);" % [tone, share]
+		if when.is_empty():
+			return said + does + "}"
+		said += ("if(%s){%s}" if said.is_empty() else "elseif(%s){%s}") % [when, does]
+	return said + "returnc;}"
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -67,6 +184,42 @@ func test_r1_each_class_has_its_material() -> void:
 			"%s's sprite holds its kind" % class_id
 		)
 	assert_push_error_count(0)
+
+
+func test_405_r1_the_eight_have_materials_of_their_own() -> void:
+	var source: String = CharacterSprite.FLASH_SHADER.code
+	var worn: String = _function(source, "worn", "vec3")
+	var kinds: Dictionary[HeroMaterial.Kind, StringName] = {}
+	for class_id: StringName in HeroMaterial.KINDS:
+		var kind: HeroMaterial.Kind = HeroMaterial.of(class_id)
+		assert_false(kinds.has(kind), "%s's is its own" % class_id)
+		kinds[kind] = class_id
+	for class_id: StringName in EIGHT:
+		var row: Dictionary = EIGHT[class_id]
+		var draws: String = row["draws"]
+		var kind: HeroMaterial.Kind = HeroMaterial.of(class_id)
+		assert_ne(kind, HeroMaterial.Kind.NONE, "%s has a material" % class_id)
+		assert_string_contains(
+			worn, "case %d:\n\t\t\treturn %s(c, p, t);" % [kind, draws], "%s's" % class_id
+		)
+		var body: String = _spelled_out(_function(source, draws, "vec3"), source)
+		for formula: Array in row["works"]:
+			var number: String = "float%s=%s;" % formula
+			assert_string_contains(body, number, "%s: %s" % [class_id, formula[0]])
+		var paints: Array = row["paints"]
+		assert_string_ends_with(body, _painted(paints), "%s: its tones" % class_id)
+	# Ice is near white itself, and wears its material all the same; bone and its own hot do not.
+	var spares: float = _spelled_out("NEAR_WHITE", source).to_float()
+	var ice_spares: float = _spelled_out("ICE_NEAR_WHITE", source).to_float()
+	assert_string_contains(
+		worn,
+		"hero_material == %d ? ICE_NEAR_WHITE : NEAR_WHITE" % HeroMaterial.of(&"enforcer"),
+		"for this kind alone"
+	)
+	var tone: DeepglowTone = Deepglow.of_class(&"enforcer")
+	assert_between(_whiteness(tone.colour), spares, ice_spares, "its colour wears the ice")
+	assert_gt(_whiteness(tone.hot), ice_spares, "its hot is left alone")
+	assert_gt(_whiteness(Deepglow.colour(&"bone")), ice_spares, "and so is bone")
 
 
 # --- R2, R3 --------------------------------------------------------------------

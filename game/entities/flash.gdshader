@@ -53,10 +53,12 @@ uniform float champion_share : hint_range(0.0, 1.0) = 0.0;
 
 // A pixel wears the material when its brightest channel is above this (a figure's) or
 // OVERLAY_LIT (a ribbon's), unless it is near white: its darkest channel above NEAR_WHITE of its
-// brightest.
+// brightest. The Enforcer's ice is near white itself, so ICE_NEAR_WHITE lets its colour through and
+// spares bone and its hot.
 const float ACTOR_LIT = 0.5;
 const float OVERLAY_LIT = 0.2;
 const float NEAR_WHITE = 0.86;
+const float ICE_NEAR_WHITE = 0.88;
 // The share of a flash a dark pixel of a Deepglow figure takes.
 const float DARK_FLASH = 0.08;
 
@@ -98,6 +100,53 @@ const float DATA_DIM = 0.62;
 // Spirit smoke: slow curls rise through it, pale where they are thick.
 const vec3 SPIRIT_PALE = vec3(0.93, 0.86, 1.0);
 const vec3 SPIRIT_DEEP = vec3(0.4, 0.16, 0.86);
+// Horn: broad bands of light turn round the shell.
+const float HORN_BAND = 19.0;
+const float HORN_TURN = 6.0;
+const vec3 HORN_SHINE = vec3(1.0, 1.0, 0.86);
+const vec3 HORN_GOLD = vec3(1.0, 0.86, 0.4);
+const vec3 HORN_DEEP = vec3(1.0, 0.4, 0.06);
+// Scales: rows of them, each row set between those of the next, and a slow shine slides over them.
+const float SCALE_ROW = 2.0;
+const float SCALE_WIDTH = 4.0;
+const float SCALES_EVERY = 23.0;
+const float SCALES_SLIDE = 9.0;
+const vec3 SCALES_SHINE = vec3(1.0, 1.0, 0.78);
+const vec3 SCALES_EDGE = vec3(0.42, 0.6, 0.04);
+// Moonlight: thin cloud goes slowly over it.
+const float MOON_DRIFT = 0.35;
+const float MOON_BRIGHT = 0.66;
+const vec3 MOON_WHITE = vec3(0.95, 0.97, 1.0);
+const vec3 MOON_PALE = vec3(0.72, 0.78, 1.0);
+const vec3 MOON_DEEP = vec3(0.3, 0.34, 1.0);
+// Ice: a hard shine slides over it, blue in the depths.
+const float ICE_EVERY = 31.0;
+const float ICE_SLIDE = 11.0;
+const vec3 ICE_SHINE = vec3(0.8, 0.95, 1.0);
+const vec3 ICE_DEEP = vec3(0.42, 0.74, 1.0);
+// Wisp fire: it gutters like a lamp in a draught.
+const float WISP_GUTTER = 7.0;
+const float WISP_RISE = 4.2;
+const vec3 WISP_WHITE = vec3(0.94, 1.0, 1.0);
+const vec3 WISP_PALE = vec3(0.5, 1.0, 0.84);
+const vec3 WISP_DEEP = vec3(0.04, 0.5, 0.78);
+// Clockwork: its shine does not slide, it ticks.
+const float CLOCK_EVERY = 23.0;
+const float CLOCK_TICKS = 3.0;
+const float CLOCK_STEP = 4.0;
+const vec3 CLOCK_ROSE = vec3(1.0, 0.86, 0.94);
+const vec3 CLOCK_DEEP = vec3(0.98, 0.42, 0.74);
+// Leaf: light through leaves, drifting sideways.
+const float LEAF_SCALE = 0.34;
+const float LEAF_DRIFT = 3.0;
+const vec3 LEAF_SUN = vec3(0.9, 1.0, 0.3);
+const vec3 LEAF_SHADE = vec3(0.1, 0.72, 0.36);
+// Wool: soft curls that stir.
+const float WOOL_CURL = 0.42;
+const float WOOL_RISE = 0.22;
+const vec3 WOOL_WHITE = vec3(1.0, 0.98, 1.0);
+const vec3 WOOL_PALE = vec3(0.9, 0.82, 1.0);
+const vec3 WOOL_DEEP = vec3(0.56, 0.4, 1.0);
 // The effects' numbers, HeroEffects' own (its comments say what each is).
 const float EFFECT_DARK = 0.2;
 const float PRISM_SECONDS = 8.0;
@@ -237,6 +286,101 @@ vec3 spirit(vec3 c, vec2 p, float t) {
 	return c;
 }
 
+vec3 horn(vec3 c, vec2 p, float t) {
+	float s = mod(p.x * 0.8 + p.y * 0.5 - t * HORN_TURN, HORN_BAND);
+	if (s < 1.8) {
+		return tone(c, HORN_SHINE, 0.85);
+	} else if (s < 5.0) {
+		return tone(c, HORN_GOLD, 0.6);
+	} else if (s > 13.0) {
+		return tone(c, HORN_DEEP, 0.6);
+	}
+	return c;
+}
+
+vec3 scales(vec3 c, vec2 p, float t) {
+	float s = mod(p.x * 0.6 + p.y - t * SCALES_SLIDE, SCALES_EVERY);
+	float e = mod(p.x + SCALE_ROW * mod(floor(p.y / SCALE_ROW), 2.0), SCALE_WIDTH);
+	if (s < 2.0) {
+		return tone(c, SCALES_SHINE, 0.8);
+	} else if (e < 1.0) {
+		return tone(c, SCALES_EDGE, 0.65);
+	}
+	return c;
+}
+
+vec3 moonlight(vec3 c, vec2 p, float t) {
+	float n = vnoise(vec2(p.x * 0.09 + t * MOON_DRIFT, p.y * 0.16 + 7.0));
+	if (n > 0.68 && max(c.r, max(c.g, c.b)) > MOON_BRIGHT) {
+		return tone(c, MOON_WHITE, 0.85);
+	} else if (n > 0.55) {
+		return tone(c, MOON_PALE, 0.6);
+	} else if (n < 0.34) {
+		return tone(c, MOON_DEEP, 0.7);
+	}
+	return c;
+}
+
+vec3 ice(vec3 c, vec2 p, float t) {
+	float s = mod(p.x * 0.7 + p.y - t * ICE_SLIDE, ICE_EVERY);
+	float n = vnoise(vec2(p.x * 0.16, p.y * 0.2 + 3.0));
+	if (s < 2.2) {
+		return tone(c, vec3(1.0), 0.95);
+	} else if (s < 5.0) {
+		return tone(c, ICE_SHINE, 0.7);
+	} else if (n < 0.36) {
+		return tone(c, ICE_DEEP, 0.6);
+	}
+	return c;
+}
+
+vec3 wisp_fire(vec3 c, vec2 p, float t) {
+	float g = vnoise(vec2(t * WISP_GUTTER, 3.0)) * 0.5
+			+ vnoise(vec2(p.x * 0.3 + 9.0, p.y * 0.34 + t * WISP_RISE));
+	if (g > 0.92) {
+		return tone(c, WISP_WHITE, 0.85);
+	} else if (g > 0.72) {
+		return c;
+	} else if (g < 0.5) {
+		return tone(c, WISP_DEEP, 0.75);
+	}
+	return tone(c, WISP_PALE, 0.55);
+}
+
+vec3 clockwork(vec3 c, vec2 p, float t) {
+	float s = mod(p.x + p.y - floor(t * CLOCK_TICKS) * CLOCK_STEP, CLOCK_EVERY);
+	if (s < 2.0) {
+		return tone(c, vec3(1.0), 0.9);
+	} else if (s < 6.0) {
+		return tone(c, CLOCK_ROSE, 0.6);
+	} else if (s > 16.0) {
+		return tone(c, CLOCK_DEEP, 0.55);
+	}
+	return c;
+}
+
+vec3 leaf(vec3 c, vec2 p, float t) {
+	float n = vnoise(vec2(p.x - t * LEAF_DRIFT, p.y + sin(t * 0.8 + p.x * 0.2)) * LEAF_SCALE);
+	if (n > 0.6) {
+		return tone(c, LEAF_SUN, 0.8);
+	} else if (n < 0.4) {
+		return tone(c, LEAF_SHADE, 0.75);
+	}
+	return c;
+}
+
+vec3 wool(vec3 c, vec2 p, float t) {
+	float n = vnoise(vec2(p.x * WOOL_CURL + sin(t * 0.8) * 0.4, p.y * WOOL_CURL + t * WOOL_RISE));
+	if (n > 0.7) {
+		return tone(c, WOOL_WHITE, 0.85);
+	} else if (n > 0.52) {
+		return tone(c, WOOL_PALE, 0.6);
+	} else if (n < 0.32) {
+		return tone(c, WOOL_DEEP, 0.6);
+	}
+	return c;
+}
+
 // `c` as hue, saturation and brightness (its brightest channel), each from 0 up to 1.
 vec3 hsv_of(vec3 c) {
 	vec4 k = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -270,7 +414,8 @@ bool is_lit(vec3 c) {
 // The colour `c` of the whole world pixel `p` shows at `t` seconds, in the material worn.
 vec3 worn(vec3 c, vec2 p, float t) {
 	float bright = max(c.r, max(c.g, c.b));
-	if (!is_lit(c) || min(c.r, min(c.g, c.b)) > NEAR_WHITE * bright) {
+	float white = hero_material == 11 ? ICE_NEAR_WHITE : NEAR_WHITE;
+	if (!is_lit(c) || min(c.r, min(c.g, c.b)) > white * bright) {
 		return c;
 	}
 	switch (hero_material) {
@@ -288,6 +433,22 @@ vec3 worn(vec3 c, vec2 p, float t) {
 			return data(c, p, t);
 		case 7:
 			return spirit(c, p, t);
+		case 8:
+			return horn(c, p, t);
+		case 9:
+			return scales(c, p, t);
+		case 10:
+			return moonlight(c, p, t);
+		case 11:
+			return ice(c, p, t);
+		case 12:
+			return wisp_fire(c, p, t);
+		case 13:
+			return clockwork(c, p, t);
+		case 14:
+			return leaf(c, p, t);
+		case 15:
+			return wool(c, p, t);
 	}
 	return c;
 }

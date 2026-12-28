@@ -8,7 +8,24 @@ extends RefCounted
 ## are all there. This only chooses which material a sprite wears, once, as it is made: nothing
 ## is set for it per frame or per event ([member parameters_set] counts what is set).
 
-enum Kind { NONE, MOLTEN, STARLIGHT, BLOOD, GILT, SOUND, DATA, SPIRIT }
+enum Kind {
+	NONE,
+	MOLTEN,
+	STARLIGHT,
+	BLOOD,
+	GILT,
+	SOUND,
+	DATA,
+	SPIRIT,
+	HORN,
+	SCALES,
+	MOONLIGHT,
+	ICE,
+	WISP_FIRE,
+	CLOCKWORK,
+	LEAF,
+	WOOL,
+}
 
 ## Class id -> its material.
 const KINDS: Dictionary[StringName, Kind] = {
@@ -19,6 +36,14 @@ const KINDS: Dictionary[StringName, Kind] = {
 	&"bard": Kind.SOUND,
 	&"tinker": Kind.DATA,
 	&"witch_doctor": Kind.SPIRIT,
+	&"shellback": Kind.HORN,
+	&"charmer": Kind.SCALES,
+	&"reaper": Kind.MOONLIGHT,
+	&"enforcer": Kind.ICE,
+	&"lamplighter": Kind.WISP_FIRE,
+	&"clockmaker": Kind.CLOCKWORK,
+	&"druid": Kind.LEAF,
+	&"shepherd": Kind.WOOL,
 }
 ## The shader's parameters: the kind worn, whether the pixels are a ribbon's (lit from a lower
 ## brightness), and how many canvas units one world pixel covers.
