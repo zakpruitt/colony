@@ -10,9 +10,11 @@ const GUARD: StringName = &"ember_guard"
 const SKYFALL: StringName = &"skyfall"
 const CLEAVE: StringName = &"cinder_cleave"
 ## How many classes play in one fight, and the skin of no cosmetic, which puts a tone no class has
-## on their looks.
+## on a look.
 const A_PARTY: int = 4
 const NOBODYS: StringName = &"nobodys"
+## The looks that show whatever is played: each blow on the Shellback runs into its shell.
+const ALWAYS_SHOWN: Array[StringName] = [&"give_it_back"]
 const FIGHT_LIMIT: int = 20_000
 const PHASE_TICKS: int = 110
 const TICK_FRAME: float = 1.0 / Simulation.TICKS_PER_SECOND / GamePace.RATE
@@ -130,9 +132,10 @@ func test_r1_sparks_take_the_colourway_worn_now() -> void:
 # --- R2 ------------------------------------------------------------------------
 
 
-## Every ability of every finished class, all its nodes held, is played through a fight with the
-## looks of its class in a tone nobody has: each pixel and each spark is of that tone or of what the
-## class mixes from it ([method ClassTable.mixed_colours]), white, or the cut's black.
+## Every ability of every finished class, all its nodes held, is played through a fight with its
+## look in a tone nobody has: each pixel and each spark is of that tone or of what the class mixes
+## from it ([method ClassTable.mixed_colours]), white, or the cut's black. A look is dressed as its
+## turn comes, so that one painting in the tone of another yet to come is seen.
 func test_r2_a_look_is_one_tone_throughout() -> void:
 	var classes: Array[StringName] = finished_classes()
 	for first: int in range(0, classes.size(), A_PARTY):
@@ -144,13 +147,6 @@ func _play_in_one_tone(classes: Array[StringName]) -> void:
 	var tone: DeepglowTone = _tone_of_nobody()
 	var allowed: Array[Color] = [tone.hot, tone.dim, Color.WHITE, Deepglow.colour(&"fill")]
 	_world.looks._skin_tones[NOBODYS] = tone
-	for class_id: StringName in classes:
-		var looks: Dictionary[StringName, AbilityLook] = (
-			_world.class_drawers.drawer(class_id)._looks
-		)
-		for ability: StringName in looks:
-			_world.looks._wear_skin(class_id, ability, NOBODYS)
-			looks[ability].dress()
 	var all: Dictionary[int, Array] = {}
 	for fighter: Combatant in battle.heroes:
 		all[fighter.id] = fighter.abilities.duplicate()
@@ -163,6 +159,10 @@ func _play_in_one_tone(classes: Array[StringName]) -> void:
 			var drawer: ClassDrawer = _world.class_drawers.drawer(class_id)
 			drawer.clear()
 			drawer.recording = true
+			for look: StringName in drawer._looks:
+				if look == ability or ALWAYS_SHOWN.has(look):
+					_world.looks._wear_skin(class_id, look, NOBODYS)
+					drawer._looks[look].dress()
 			drawers[ability] = drawer
 			its_own[ability] = [tone.colour] + ClassTable.of(class_id).mixed_colours(tone)
 			var fighter: Combatant = battle.combatant(hero_of(_sim.party, class_id).id)
