@@ -31,7 +31,7 @@ func _mending_colours(sim: Simulation) -> Dictionary[String, bool]:
 ## Each class's colour, as HTML, by class.
 static func _class_colours() -> Dictionary[String, StringName]:
 	var found: Dictionary[String, StringName] = {}
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in classes_drawn():
 		var tone: DeepglowTone = Deepglow.of_class(class_id)
 		for colour: Color in [tone.colour, tone.hot]:
 			found[colour.to_html(false)] = class_id

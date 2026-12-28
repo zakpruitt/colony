@@ -1,9 +1,12 @@
 extends SceneTree
-## Every party of one hero for each role ([method Party.of_each_role]) against the guardian of every
-## area, where it first stands ([GuardianFights]); or what each hero does in a party.
+## Every party of one hero for each role ([method Party.of_each_role]) the classes in play make,
+## against the guardian of every area, where it first stands ([GuardianFights]); or what each hero
+## does in a party. With --hero only what tells one hero's worth: the four a new game starts with
+## and the same four with it in its role's place, or it and that role's first hero. It may be one
+## not in play.
 ##
 ## Run: python tools/dev.py parties [--guardian=claypits] [--without] [--heroes --level=N]
-##      [--camp=0] [--seeds=3]
+##      [--hero=mage] [--camp=0] [--seeds=3]
 ## which passes the same options here as --name=value, gives each of several processes its
 ## --shard=I/N of the work, and makes one object or table of what they print: a JSON list of rows
 ## each, on a line that starts with "[parties] ". Every row holds its place among all the rows
@@ -41,9 +44,9 @@ func _init() -> void:
 		return
 	var rows: Array[Dictionary] = []
 	if options.has("heroes"):
-		rows = _hero_rows(_guardian_for(options, level), level)
+		rows = _hero_rows(_watched_classes(options), _guardian_for(options, level), level)
 	else:
-		rows = _party_rows(_areas(options), options.has("without"))
+		rows = _party_rows(_classes(options), _areas(options), options.has("without"))
 	print("[parties] " + JSON.stringify(rows))
 	quit(0)
 
@@ -57,9 +60,33 @@ func _problem(options: Dictionary[String, String], level: int) -> String:
 			return "PartyStand.CAMP has no ranks for '%s': take them, or give --camp=0" % area.id
 	if options.has("heroes") and (level < 1 or level > Hero.LEVEL_CAP):
 		return "no level %d: they go from 1 to %d (--level)" % [level, Hero.LEVEL_CAP]
-	if Party.of_each_role(Content.hero_class_ids()).is_empty():
+	if options.has("hero") and Content.hero_class(StringName(options["hero"])) == null:
+		return "unknown hero '%s' (--hero)" % options["hero"]
+	if Party.of_each_role(_classes(options)).is_empty():
 		return "no party can be made: a role has no hero"
 	return ""
+
+
+## The classes the parties are made of: those in play; with --hero, the four a new game starts with
+## and that one.
+func _classes(options: Dictionary[String, String]) -> Array[StringName]:
+	if not options.has("hero"):
+		return Content.classes_in_play()
+	var classes: Array[StringName] = Party.STARTING_CLASSES.duplicate()
+	var hero := StringName(options["hero"])
+	if not classes.has(hero):
+		classes.append(hero)
+	return classes
+
+
+## The classes watched one by one: those of [method _classes], with --hero only that one and its
+## role's first hero.
+func _watched_classes(options: Dictionary[String, String]) -> Array[StringName]:
+	var classes: Array[StringName] = _classes(options)
+	if not options.has("hero"):
+		return classes
+	var role: HeroClassDef.Role = Content.hero_class(StringName(options["hero"])).role
+	return classes.filter(func(id: StringName) -> bool: return Content.hero_class(id).role == role)
 
 
 ## The areas whose guardian is fought: the one asked for (null if there is none of that id), or all.
@@ -99,21 +126,24 @@ func _row_of(area: AreaDef, place: int) -> Dictionary:
 # --- Every party ----------------------------------------------------------------
 
 
-func _party_rows(areas: Array[AreaDef], without: bool) -> Array[Dictionary]:
+## Every party that [param classes] make against the guardian of each of [param areas].
+func _party_rows(
+	classes: Array[StringName], areas: Array[AreaDef], without: bool
+) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	var place: int = -1
 	for area: AreaDef in areas:
 		var fights: GuardianFights = _fights_in(area)
-		for classes: Array[StringName] in Party.of_each_role(Content.hero_class_ids()):
-			for left_out: int in range(-1, classes.size() if without else 0):
+		for party: Array[StringName] in Party.of_each_role(classes):
+			for left_out: int in range(-1, party.size() if without else 0):
 				place += 1
 				if not _is_mine(place):
 					continue
-				var fighting: Array[StringName] = classes.duplicate()
+				var fighting: Array[StringName] = party.duplicate()
 				if left_out >= 0:
 					fighting.remove_at(left_out)
 				var row: Dictionary = _row_of(area, place)
-				row["classes"] = classes
+				row["classes"] = party
 				row.merge(fights.lowest_level(fighting))
 				rows.append(row)
 	return rows
@@ -133,12 +163,13 @@ func _guardian_for(options: Dictionary[String, String], level: int) -> AreaDef:
 	return found
 
 
-func _hero_rows(area: AreaDef, level: int) -> Array[Dictionary]:
+## What each of [param classes] does against [param area]'s guardian and monsters, by role.
+func _hero_rows(classes: Array[StringName], area: AreaDef, level: int) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	var fights: GuardianFights = _fights_in(area)
 	var place: int = -1
 	for role: int in HeroClassDef.Role.values():
-		for class_id: StringName in Content.hero_class_ids():
+		for class_id: StringName in classes:
 			if Content.hero_class(class_id).role != role:
 				continue
 			for against: String in ["guardian", "monsters"]:

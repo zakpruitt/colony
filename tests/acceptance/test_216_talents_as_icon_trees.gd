@@ -10,8 +10,6 @@ const DEV_HEIGHT_WITH_MEDALLIONS: float = 414.0
 const FOOT: float = 8.0
 ## UI pixels between the centres of two augments side by side, by the content's width (spec 220).
 const APART: Dictionary[float, float] = {720.0: 64.0, 960.0: 76.0}
-## Every augment in data/abilities/.
-const AUGMENTS: int = 140
 ## Frames a resting page is watched for.
 const QUIET_FRAMES: int = 60
 ## Where in a blink the shared clock is set before a count of draws against it: this many
@@ -183,7 +181,7 @@ func test_r1_every_augment_has_a_picture() -> void:
 			assert_true(
 				UiIcon.has_picture(picture), "%s: '%s' is a picture" % [augment.id, picture]
 			)
-	assert_eq(count, AUGMENTS, "every augment")
+	assert_eq(count, 5 * Content.ability_ids().size(), "every augment, five an ability")
 	# One of each kind.
 	var made: Dictionary[StringName, AugmentDef] = {}
 	var does: Dictionary[StringName, AbilityEffect.Does] = {

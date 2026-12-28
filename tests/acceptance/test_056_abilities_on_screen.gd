@@ -911,7 +911,7 @@ func test_r9_in_the_showcase() -> void:
 			for kind: int in AbilityEffect.Status.size():
 				assert_has(labels, ShownStatus.status_name(kind), "labelled on the row")
 		else:
-			var class_id: StringName = Showcase.CLASS_MOMENTS[moment]
+			var class_id: StringName = Showcase.class_of(moment)
 			var actions: int = 0
 			for ability_id: StringName in Content.hero_class(class_id).abilities:
 				var ability: AbilityDef = Content.ability(ability_id)

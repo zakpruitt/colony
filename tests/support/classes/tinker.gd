@@ -102,3 +102,11 @@ func augments() -> Dictionary[StringName, Array]:
 			[&"tune_up", &"slag", 0.0, [_status_on(L.ALLIES, S.HASTED, 5.0, 0.85, 0.0, 1.0)]],
 		],
 	}
+
+
+func colourways() -> Dictionary[StringName, String]:
+	return {&"tinker_brasswork": "Brasswork", &"tinker_redline": "Redline"}
+
+
+func extras() -> Dictionary[StringName, Array]:
+	return {&"pack_spark": [&"rate", 3.6]}

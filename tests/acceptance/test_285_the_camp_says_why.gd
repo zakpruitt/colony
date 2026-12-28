@@ -115,9 +115,7 @@ func test_r3_the_tabs_account_for_the_button() -> void:
 	var main: Main = _funded(1_000_000)
 	var sim: Simulation = main.simulation
 	sim.works.restore_workshop(KILN, 1, 0, 0, 0)
-	for id: StringName in Content.hero_class_ids():
-		if not sim.party.heroes.any(func(h: Hero) -> bool: return h.class_id == id):
-			sim.party.artifacts.append(id)
+	sim.party.artifacts.append_array(classes_to_find())
 	var shop: ShopWindow = main.hud.shop
 	shop.pets._unseen[Content.pet_ids()[0]] = true  # as one found is
 	_frame(main, 1)

@@ -8,6 +8,7 @@ import contextlib
 import io
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -127,6 +128,21 @@ class TheTool(unittest.TestCase):
         self.assertEqual(self.run_it("--list")[1].split(), [f for item in EVERY for f in item.files()])
         self.assertEqual(self.run_it("--only=no_such")[0], 1)
 
+    def test_402_it_takes_the_classes_in_play(self) -> None:
+        starters = ["knight", "rogue", "bard", "cleric"]
+        chances = {**{name: "" for name in starters}, "found": "0.05", "to_come": "0.0"}
+        with tempfile.TemporaryDirectory() as folder:
+            heroes = Path(folder) / "data" / "heroes"
+            heroes.mkdir(parents=True)
+            for name, chance in chances.items():
+                lines = [f'id = &"{name}"', f'abilities = Array[StringName]([&"{name}_blow"])']
+                lines += [f"artifact_chance = {chance}"] if chance else []
+                (heroes / f"{name}.tres").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            with mock.patch.object(wiki_media, "ROOT", Path(folder)):
+                classes = wiki_media.hero_classes()
+        self.assertEqual(list(classes), [*starters, "found"], "not one that no cache holds")
+        self.assertEqual(classes["found"], ["found_blow"])
+
     def test_the_technical_page_says_how(self) -> None:
         for said in (
             "Retaking the wiki's pictures and clips",
@@ -163,11 +179,12 @@ class ThePages(unittest.TestCase):
         said = words_of(PAGES["index.html"].partition("What the game holds today")[2])
         data = shell.ROOT / "data"
         held = {folder.name: len(list(folder.glob("*.tres"))) for folder in data.iterdir()}
+        classes = wiki_media.hero_classes()
         shelves = [wiki_media.data_value(u, "shelf") for u in (data / "upgrades").glob("*.tres")]
         guardians = len(wiki_media.areas())
         for words in (
-            f"{held['heroes']} hero classes",
-            f"{held['abilities']} abilities",
+            f"{len(classes)} hero classes",
+            f"{sum(map(len, classes.values()))} abilities",
             f"{held['areas']} areas with {held['monsters'] - guardians} kinds of monster"
             f" and {guardians} guardians",
             f"{held['resources']} resources",
@@ -203,7 +220,6 @@ class ThePages(unittest.TestCase):
     def test_each_class_strikes_and_plays_each_ability(self) -> None:
         shown = media_of(PAGES["heroes.html"])
         classes = wiki_media.hero_classes()
-        self.assertEqual(len(classes), 7)
         parts = re.findall(r'<span id="(\w+)"></span>\n<h3>', PAGES["heroes.html"])
         self.assertEqual(sorted(parts), sorted(classes), "a part of the page for each, and no other")
         for hero, abilities in classes.items():

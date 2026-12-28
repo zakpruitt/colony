@@ -4,9 +4,6 @@ extends MainFixture
 ## so these prove the wiring: the kind each sprite's shader holds, the shader's thresholds and its
 ## world position, and that nothing is set for it while the game runs. The shots prove the look.
 
-const HEROES: Array[StringName] = [
-	&"knight", &"mage", &"rogue", &"cleric", &"bard", &"tinker", &"witch_doctor"
-]
 const KNIGHT: int = 1
 
 # --- Helpers -------------------------------------------------------------------
@@ -54,16 +51,15 @@ static func _function(source: String, function: String) -> String:
 
 func test_r1_each_class_has_its_material() -> void:
 	var kinds: Dictionary[HeroMaterial.Kind, StringName] = {}
-	for class_id: StringName in HEROES:
+	for class_id: StringName in HeroMaterial.KINDS:
 		var kind: HeroMaterial.Kind = HeroMaterial.of(class_id)
 		assert_ne(kind, HeroMaterial.Kind.NONE, "%s has a material" % class_id)
 		assert_false(kinds.has(kind), "%s's is its own" % class_id)
 		kinds[kind] = class_id
-	assert_eq(kinds.size(), 7, "seven different kinds")
 	assert_eq(HeroMaterial.of(&"no_such_class"), HeroMaterial.Kind.NONE, "an unknown id has none")
 	assert_eq(HeroMaterial.of(&"knight"), HeroMaterial.Kind.MOLTEN, "the knight is molten")
 	assert_eq(HeroMaterial.of(&"witch_doctor"), HeroMaterial.Kind.SPIRIT, "spirit smoke")
-	for class_id: StringName in HEROES:
+	for class_id: StringName in HeroMaterial.KINDS:
 		var sprite: CharacterSprite = _made(CharacterSprite.for_hero(class_id))
 		assert_eq(
 			HeroMaterial.worn(_look(sprite)),

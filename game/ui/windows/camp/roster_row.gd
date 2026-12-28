@@ -9,7 +9,7 @@ extends Control
 ## Those beside stand in the order the game lists its classes ([method Content.hero_class_ids]) as
 ## the tab comes into view ([method stand_as_listed]). While it shows each keeps its place: the two
 ## of a swap trade theirs, and a class found takes the next free one. The places are as wide in
-## every row, the widest that hold all the game has of any role, two at the least and
+## every row, the widest that hold all the game has in play of any role, two at the least and
 ## [constant PLACES] at the most.
 ##
 ## The row makes its cards ([method follow]) and words them ([method refresh]). What pressing them
@@ -137,9 +137,10 @@ func refresh(sending: int) -> void:
 ## The width of a place beside the one going down, in a row [param wide] UI pixels across.
 static func place_wide(wide: float) -> float:
 	var fullest: int = 2
+	var in_play: Array[StringName] = Content.classes_in_play()
 	for of_role: HeroClassDef.Role in HeroClassDef.Role.values():
 		var others: int = -1
-		for class_id: StringName in Content.hero_class_ids():
+		for class_id: StringName in in_play:
 			others += 1 if Content.hero_class(class_id).role == of_role else 0
 		fullest = clampi(others, fullest, PLACES)
 	return floorf((wide - GOING_WIDE - GAP - (fullest - 1) * CARD_GAP) / fullest)

@@ -71,7 +71,8 @@ func test_r1_the_figure_moves() -> void:
 			main.free()
 
 
-## Puts a hat and a colourway on the first hero's class, so one figure of the four is dressed.
+## Puts a hat and a colourway, if there is one for it, on the first hero's class, so one figure of
+## the four is dressed.
 func _wear_one_of_each(main: Main) -> void:
 	var hero: Hero = main.simulation.party.heroes[0]
 	var wardrobe: Wardrobe = main.simulation.wardrobe
@@ -82,7 +83,8 @@ func _wear_one_of_each(main: Main) -> void:
 				break
 	_frame(main, 2)
 	assert_false(main.world.looks.hat_of(hero.class_id).is_empty(), "setup: a hat")
-	assert_false(main.world.looks.colourway_of(hero.class_id).is_empty(), "setup: a colourway")
+	var coloured: bool = not main.world.looks.colourway_of(hero.class_id).is_empty()
+	assert_eq(coloured, ClassTable.dressed().has(hero.class_id), "setup: a colourway")
 
 
 ## The figure of [param shown] stands where the still picture did, as big and in the same clothes.

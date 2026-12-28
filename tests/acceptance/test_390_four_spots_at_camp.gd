@@ -91,19 +91,12 @@ static func _saved_with(classes: Array[StringName]) -> Dictionary:
 func _three_beside_each() -> void:
 	for role: int in HeroClassDef.Role.values():
 		var others: int = -1
-		for class_id: StringName in Content.hero_class_ids():
+		for class_id: StringName in classes_in_play():
 			others += 1 if Content.hero_class(class_id).role == role else 0
 		assert_lte(others, RosterRow.PLACES, "%s: room for all the game has" % ROLE_WORDS[role])
 		for i: int in range(others, RosterRow.PLACES):
 			var id := StringName("test_%d_%d" % [role, i])
 			add_class_like(Party.STARTING_CLASSES[role], id, NAMES[i])
-
-
-## Every class of the game but the four a new party is made of, in the game's order.
-static func _others() -> Array[StringName]:
-	return Content.hero_class_ids().filter(
-		func(id: StringName) -> bool: return not Party.STARTING_CLASSES.has(id)
-	)
 
 
 ## The tab's four rows, or none (and a failure) while it has not got them.
@@ -522,7 +515,7 @@ func test_r4_who_stands_beside() -> void:
 			assert_eq(row.hidden_label.text.replace("\n", " "), lines[i], ROLE_WORDS[i])
 	var tank: RosterRow = tab.rows[HeroClassDef.Role.TANK]
 	assert_eq(_said_on(tank).size(), 3, "a tank has none beside: %s" % [_said_on(tank)])
-	for class_id: StringName in _others():
+	for class_id: StringName in classes_to_find():
 		var unfound: HeroClassDef = Content.hero_class(class_id)
 		for told: String in _said_on(tab):
 			assert_false(told.contains(unfound.display_name), "%s: not named" % class_id)
@@ -722,7 +715,7 @@ func test_r7_nor_with_three_beside_in_every_row() -> void:
 func _never_scrolls(with: String) -> void:
 	for room: Vector2i in ROOMS:
 		var named: String = "%s, %s" % [room, with]
-		var main: Main = await _heroes_on(room, [], _others())
+		var main: Main = await _heroes_on(room, [], classes_to_find())
 		var sim: Simulation = main.simulation
 		if _rows(main).is_empty():
 			return
@@ -734,7 +727,7 @@ func _never_scrolls(with: String) -> void:
 		_pay_for(sim, WITCH_DOCTOR)
 		await _at_rest_again(main)
 		_fits(main, tall, "%s, one that can be paid for" % named)
-		for class_id: StringName in _others():
+		for class_id: StringName in classes_to_find():
 			bench_hero(sim, Content.hero_class(class_id), Hero.LEVEL_CAP)
 		await _at_rest_again(main)
 		_fits(main, tall, "%s, all at camp" % named)
@@ -746,17 +739,17 @@ func _never_scrolls(with: String) -> void:
 		_fits(main, tall, "%s, one of each asked down" % named)
 		main.free()
 		# Trips: every one of them out with the longest words, then back with the longest.
-		main = await _heroes_on(room, _others())
+		main = await _heroes_on(room, classes_to_find())
 		sim = main.simulation
-		for class_id: StringName in _others():
+		for class_id: StringName in classes_to_find():
 			give_trip(sim, class_id, GamePace.ticks_in(LONGEST), CRYPT)
 		await _at_rest_again(main)
-		for class_id: StringName in _others():
+		for class_id: StringName in classes_to_find():
 			var out: RosterCard = _card_named(main.hud.shop.heroes, class_id)
 			assert_eq(out.trip_label.text, LONGEST_TRIP, "%s, %s: on one line" % [named, class_id])
 		_fits(main, tall, "%s, all out" % named)
 		await _each_panel_fits(main, tall, "%s, the others out" % named, true)
-		for class_id: StringName in _others():
+		for class_id: StringName in classes_to_find():
 			_come_back(sim, class_id)
 		await _at_rest_again(main)
 		_fits(main, tall, "%s, all back" % named)

@@ -79,7 +79,7 @@ static func play(game: Game, met: Dictionary[SimEvent.Kind, bool] = {}) -> Dicti
 
 
 ## A colony on the Slime King's stage with means for everything: gold and goods, every pet and
-## every class's artifact found, two areas open that the king does not open; and something about
+## every artifact there is to find, two areas open that the king does not open; and something about
 ## to come of each part of the Camp, one [constant LOOK] in.
 static func busy_colony() -> Simulation:
 	var data: Dictionary = _new_game(380, WINDING).to_save()
@@ -97,9 +97,7 @@ static func busy_colony() -> Simulation:
 		sim.party.skills.train(id, SkillRanks.RANK_AT[0] - 1)
 	for id: StringName in Content.pet_ids():
 		sim.pets.give(id)
-	for id: StringName in Content.hero_class_ids():
-		if not sim.party.has_class(id):
-			sim.party.artifacts.append(id)
+	sim.party.artifacts.append_array(ColonyTest.classes_to_find())
 	for area: StringName in [&"old_crypt", &"ember_deep"]:
 		sim.expedition.travel.open[area] = true
 	_restore_camp(sim)

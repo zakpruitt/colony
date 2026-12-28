@@ -9,16 +9,6 @@ const BARD: int = 3
 const BENCHED: int = 5
 const BENCHED_CLASS: StringName = &"tinker"
 const CHEST: StringName = &"locked_chest"
-## Each class's natural skill, and the level its heroes learn theirs at.
-const NATURAL: Dictionary[StringName, Array] = {
-	&"bard": [&"runereader", 4],
-	&"cleric": [&"mender", 3],
-	&"knight": [&"strongarm", 3],
-	&"mage": [&"runereader", 4],
-	&"rogue": [&"lockpicker", 2],
-	&"tinker": [&"trapspotter", 3],
-	&"witch_doctor": [&"mender", 4],
-}
 ## The ticks of an 11.3-second quest: by a natural, by one who is not, by a natural and a helper,
 ## and by two who are not.
 const CHEST_NATURAL: int = 90
@@ -101,10 +91,10 @@ func _place_of(skill: StringName) -> int:
 
 
 func test_r1_a_hero_holds_one_skill() -> void:
-	assert_eq(Content.hero_class_ids().size(), NATURAL.size(), "every class is listed")
-	for class_id: StringName in NATURAL:
-		var natural: StringName = NATURAL[class_id][0]
-		var level: int = NATURAL[class_id][1]
+	for class_id: StringName in Content.hero_class_ids():
+		var told: Array = ClassTable.of(class_id).natural()
+		var natural: StringName = told[0]
+		var level: int = told[1]
 		var hero := Hero.new(1, Content.hero_class(class_id))
 		assert_eq(hero.skill, natural, "a new %s holds its class's skill" % class_id)
 		assert_true(hero.is_natural(), "its natural one")
@@ -146,11 +136,12 @@ func test_r1_a_hero_holds_one_skill() -> void:
 
 
 func test_r2_a_class_names_one_natural_skill() -> void:
-	for class_id: StringName in NATURAL:
+	for class_id: StringName in Content.hero_class_ids():
 		var def: HeroClassDef = Content.hero_class(class_id)
 		assert_eq(def.validate(), PackedStringArray(), "%s is valid" % class_id)
 		assert_eq([def.microskills.size(), def.microskill_levels.size()], [1, 1], "one of each")
-		assert_eq([def.natural_skill(), def.skill_level()], NATURAL[class_id], "%s's" % class_id)
+		var told: Array = ClassTable.of(class_id).natural()
+		assert_eq([def.natural_skill(), def.skill_level()], told, "%s's" % class_id)
 	var skills: Array[StringName] = [&"lockpicker", &"trapspotter"]
 	var levels: Array[int] = [2, 6]
 	for count: int in [0, 1, 2]:
@@ -285,7 +276,8 @@ func test_r5_the_skill_is_saved() -> void:
 		if loaded == null:
 			continue
 		for hero: Hero in loaded.party.roster():
-			assert_eq([hero.skill], NATURAL[hero.class_id].slice(0, 1), "%s: natural" % [wrong])
+			var natural: StringName = ClassTable.of(hero.class_id).natural()[0]
+			assert_eq(hero.skill, natural, "%s: natural" % [wrong])
 
 
 # --- R6 ------------------------------------------------------------------------

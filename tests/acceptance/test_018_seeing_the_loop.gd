@@ -5,12 +5,10 @@ extends ColonyTest
 const FRAME: float = 1.0 / 30.0
 const SEED: int = 1
 const KNIGHT: int = 1
-## The showcase's pass must end within this many seconds (90 at first; raised for spec 056's class
-## and status moments, which the lead allowed, by 10 for spec 118's Bard moment, by 25 for spec
-## 119's Tinker moment, by 10 for spec 123's glow moment, by 15 for spec 307's four guardians'
-## moves, and by 20 for spec 309's walk well into the room of each of the eight quests; the pass
-## is 250 s).
-const PASS_LIMIT: float = 260.0
+## The showcase's pass must end within this many seconds, and so many more for each class's own
+## moment (it takes 212 s without them, and the longest of them 9 s).
+const PASS_LIMIT: float = 220.0
+const CLASS_LIMIT: float = 10.0
 const SHOWCASE_SCENE: String = "res://game/dev/showcase.tscn"
 
 # --- R1 ------------------------------------------------------------------------
@@ -80,10 +78,11 @@ func test_r2_showcase_plays_every_moment() -> void:
 	showcase.moment_started.connect(func(moment: StringName) -> void: seen.append(moment))
 	add_child_autofree(showcase)
 	showcase.set_process(false)
-	while not showcase.done and showcase.elapsed < PASS_LIMIT:
+	var limit: float = PASS_LIMIT + CLASS_LIMIT * finished_classes().size()
+	while not showcase.done and showcase.elapsed < limit:
 		showcase.advance(FRAME)
 	assert_true(showcase.done, "the pass finishes")
-	assert_lt(showcase.elapsed, PASS_LIMIT, "within %d seconds" % PASS_LIMIT)
+	assert_lt(showcase.elapsed, limit, "within %d seconds" % limit)
 	assert_eq(seen, Showcase.names(), "every moment, in order")
 	for moment: StringName in Showcase.names():
 		var happened: bool = showcase.evidence.get(moment, false)

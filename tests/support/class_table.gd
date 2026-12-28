@@ -1,10 +1,10 @@
 class_name ClassTable
 extends RefCounted
-## A hero class's numbers as the tests hold them, to check the data against: its own fields, its
-## four abilities and their augments. A class's table is a script named for its id under
-## [constant FOLDER], extending this; test_380_every_class asks each class in
-## [code]data/heroes/[/code] for its own. A field a table leaves out is what a new resource of its
-## kind has.
+## A hero class as the tests hold it, to check the game against: its own fields, its four abilities
+## and their augments, and what a test over every class has to know of this one. A class's table is
+## a script named for its id under [constant FOLDER], extending this; test_380_every_class asks each
+## class in [code]data/heroes/[/code] for its own. A field a table leaves out is what a new resource
+## of its kind has.
 
 const FOLDER: String = "res://tests/support/classes"
 const L := AbilityEffect.Lands
@@ -24,6 +24,15 @@ const NOT_FIELDS: Array[String] = [
 static func of(class_id: StringName) -> ClassTable:
 	var path: String = "%s/%s.gd" % [FOLDER, class_id]
 	return (load(path) as GDScript).new() if ResourceLoader.exists(path) else null
+
+
+## The finished classes with outfits to buy: all but those whose tables say they have none.
+static func dressed() -> Array[StringName]:
+	return Content.hero_class_ids().filter(
+		func(id: StringName) -> bool:
+			var table: ClassTable = of(id)
+			return table != null and Content.hero_class(id).is_finished() and table.has_outfits()
+	)
 
 
 # --- What a table gives ---------------------------------------------------------
@@ -46,6 +55,54 @@ func abilities() -> Dictionary[StringName, Array]:
 ## name ([code]{"strengthens": 0.5}[/code], [code]{"crits": true}[/code]).
 func augments() -> Dictionary[StringName, Array]:
 	return {}
+
+
+## Its two colourways and their names, the cheaper first.
+func colourways() -> Dictionary[StringName, String]:
+	return {}
+
+
+## The small things that show about it as it stands ([HeroSparks]), by kind: [&"kept", how many
+## show at once], [&"every", seconds between starts] or [&"rate", pieces started a second].
+func extras() -> Dictionary[StringName, Array]:
+	return {}
+
+
+# What a finished class goes without its table says here: left unsaid, the tests ask for it.
+
+
+## Whether it trails a ribbon of cloth ([HeroCloth]).
+func has_ribbon() -> bool:
+	return true
+
+
+## Whether small things show about it as it stands: those of [method extras].
+func has_extras() -> bool:
+	return true
+
+
+## Whether there are outfits of its own to buy: those of [method colourways], and a skin for its
+## first ability.
+func has_outfits() -> bool:
+	return true
+
+
+# --- What follows from it --------------------------------------------------------
+
+
+## The value of [param named] among [method fields], or, unsaid, a new definition's.
+func value_of(named: String) -> Variant:
+	return fields().get(named, HeroClassDef.new().get(named))
+
+
+## The class's natural skill and the level its heroes learn one at.
+func natural() -> Array:
+	return [(value_of("microskills") as Array)[0], (value_of("microskill_levels") as Array)[0]]
+
+
+## What a hero of it heals by at [param level].
+func healing_at(level: int) -> int:
+	return (value_of("heal_power") as int) + (value_of("heal_per_level") as int) * (level - 1)
 
 
 # --- The rows of an effect -------------------------------------------------------
@@ -245,7 +302,8 @@ static func _by_kept(
 # --- The check ------------------------------------------------------------------
 
 
-## What of [param def] and its abilities is not as this table has it, one line each.
+## What of [param def] and its abilities is not as this table has it, one line each; and, of a
+## finished class, what the table neither lists nor says it goes without.
 func problems(def: HeroClassDef) -> PackedStringArray:
 	var found: PackedStringArray = _differences(def, HeroClassDef.new(), fields(), def.id)
 	var rows: Dictionary[StringName, Array] = abilities()
@@ -258,6 +316,12 @@ func problems(def: HeroClassDef) -> PackedStringArray:
 			continue
 		found.append_array(_ability_problems(ability, rows[id]))
 		found.append_array(_augment_problems(ability, augments().get(id, []) as Array))
+	if def.is_finished():
+		var listed: String = "%s: %s: %s, and its table lists %d"
+		if has_extras() == extras().is_empty():
+			found.append(listed % [def.id, "has_extras", has_extras(), extras().size()])
+		if has_outfits() == colourways().is_empty():
+			found.append(listed % [def.id, "has_outfits", has_outfits(), colourways().size()])
 	return found
 
 

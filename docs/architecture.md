@@ -589,7 +589,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   each held to 17 public methods by the `harness` step (rows in `CAPS`).
 - **Pictures and the moment** (spec 063, `game/ui/`): every ability, upgrade, paragon stat and microskill
   has a 16x16 picture, a part named for its id in one of `assets/sprites/ui/pictures_<group>.png`;
-  `UiIcon.picture(id)` finds it, and no rule or data field names it. `UiIcon` is the framed slot (owned,
+  `UiIcon.picture(id)` finds it, and no rule or data field names it. The shared sheets are listed in
+  `UiIcon.SHEETS`; a class's four pictures stand in `pictures_<class>.png`, which `UiIcon.class_sheet` finds by
+  the class's id. All are read at the first picture asked for, as the screen is built. `UiIcon` is the framed slot (owned,
   ready, locked, closed, choice; square or cut; a count; lit under the mouse; `clicked`), its pulse run by its
   owner's `advance`. `UiTip.attach_card` gives a control a card (`UiTip.Card`: picture, title, kind, body,
   stand) in place of a plain tip; a later `attach` replaces it, and a freed control is forgotten. `UiMoment` (`UiRoot.moment`, made by `UiRoot.setup` after the windows, so
@@ -976,7 +978,7 @@ definitions' `order` then id, `BY_AREA` for resources); each definition is liste
 copies it (`.duplicate()`) first.
 
 Heroes' abilities and monsters' are two kinds of one class (`data/abilities/`, `data/monster_abilities/`),
-because `ability_ids()` means the heroes' 28 to everything that lists them. `Content.ability(id)` finds
+because `ability_ids()` means the heroes' to everything that lists them. `Content.ability(id)` finds
 either, `monster_ability_ids()` lists the monsters', and an id in both folders is an error at load (the
 row's `apart_from`).
 
@@ -1902,16 +1904,18 @@ the tests use is `FourAbilityClass` (`tests/support/`).
 
 The words name nodes by their names and never a path or a rank: the journal tells every node taken
 (`The Tinker learns Cluster, for Gadget Lob`), the frame tip and the titles are the class alone and
-`PictureSpecimen` groups a class's four abilities. A class's showcase moment (`tinker_actions`) gives the
-stand-in every node (`ShowcaseClassMoments._begin_class`, at the level that pays the last) and is seen
-once it has used all four; `ability_trees` opens the Tinker's tab and takes a node with the tab's own
-`press_node` and `confirm`. A stand-in's window is shown again as its class (`ShowcaseClassMoments._redraw`).
+`PictureSpecimen` groups a class's four abilities. The showcase has a moment for each finished class
+(`tinker_actions`, the class's id before `Showcase.CLASS_MOMENT`), which stands in no table: `Showcase.rows` puts
+them after `CLASSES_AFTER`, in the classes' order. It gives the class's hero every node
+(`ShowcaseClassMoments._begin_class`, at the level that pays the last), hurts the front hero so that one who mends has
+someone to mend, and is seen once the hero has used all four; `ability_trees` opens the Tinker's tab and takes a node
+with the tab's own `press_node` and `confirm`. A stand-in's window is shown again as its class
+(`ShowcaseClassMoments._redraw`).
 
 **The Tinker moves over (spec 136).** `data/heroes/tinker.tres` lists `gadget_lob`, `sentry`,
 `scan_beam` and `arc_welder`, its talent tree and its machines gone with their abilities. The
 sentry is drawn, not a fighter: it stands again for each of its later landings on one fighter
-(`EFFECT_LANDED`, radius 0). `TinkerDrawer` draws all four. The showcase's `tinker_actions` is a
-moment of four abilities.
+(`EFFECT_LANDED`, radius 0). `TinkerDrawer` draws all four.
 
 **The Bard moves over (spec 138).** `data/heroes/bard.tres` lists `ballad`, `crescendo`, `earworm`
 and `bassline`; its talent tree and its fifteen songs are gone (Crescendo's id is kept for a new
@@ -1920,31 +1924,29 @@ party is haste (Ballad's own, Marching Beat, Held Note, Groove) and might (Cresc
 Chorus, Standing Ovation, Feel the Beat). Two of one status on a hero are one, as strong as the stronger
 and as long as the longer, so an augment adds to a song by being stronger or longer than it. The status
 marks every hero already carries show them, and a picture of its own on each ally for each song
-(`BardLook._chord`). `BardDrawer` draws all four. The showcase's `bard_actions` is a moment of four abilities.
+(`BardLook._chord`). `BardDrawer` draws all four.
 A test that tells of a later landing builds its event with `ColonyTest._effect_landed`.
 
 **The Witch Doctor moves over (spec 137).** `data/heroes/witch_doctor.tres` lists `hex_swarm`,
 `pinprick`, `soul_siphon` and `big_juju`; its talent tree, its fifteen abilities and its five totems
-are gone. It is a `HEALER` whose swing heals no one (`strikes_mend` is the Cleric's alone): its
+are gone. It is a `HEALER` whose swing heals no one (it has no `strikes_mend`): its
 healing power only sizes the bleeding and mending its abilities give. Soul Siphon draws three hits from
-its target and heals every ally three times as it does. `WitchDoctorDrawer` draws all four. The
-showcase's `witch_doctor_actions` is a
-moment of four abilities, the Witch Doctor standing in for the Cleric: a class a new game does not start
+its target and heals every ally three times as it does. `WitchDoctorDrawer` draws all four. In its moment of
+the showcase it stands in for the Cleric: a class a new game does not start
 with takes the place of the hero of its role. What every class's data is held to is said once, by
 `test_380_every_class` over each class's `ClassTable` (`tests/support/classes/`).
 
 **The starters move over (spec 139).** `knight.tres` lists `cinder_cleave`, `skyfall`, `ember_guard`
 and `whirl_of_coals`; `rogue.tres` `crossed_fangs`, `fan_of_knives`, `shadowstep` and `red_thread`
 (the last two ids of the old Rogue kept for new abilities); `mage.tres` `star_lance`, `comet_fall`,
-`orbit_darts` and `eventide_rift`; `cleric.tres` `judgment`, `mend`, `consecrate` and `sunburst`. Their
-abilities are the only ones in `data/abilities/`, which holds the 28 of the seven classes; no
-class has paths, and a new game's four each fight with their first ability from level 1. The Cleric is the one class with `strikes_mend`: while an ally is below 80% its swing heals and it
-holds back what is aimed at an enemy; Judgment, Consecrate and Sunburst measure their damage from its
-healing power (`damage_from`). On screen each class's drawer draws its four (below).
-Their pictures are the four parts of each starter's
-`pictures_<class>` sheet, each an older picture kept under its new name. The showcase shows no path:
-each class moment gives its hero every node, and the moment that opened a path tree is gone. A save
-holding a starter's old talents is refused and the game starts new.
+`orbit_darts` and `eventide_rift`; `cleric.tres` `judgment`, `mend`, `consecrate` and `sunburst`.
+`data/abilities/` holds the classes' abilities and no other; no
+class has paths, and a new game's four each fight with their first ability from level 1. The swing of a class with
+`strikes_mend` (the Cleric) heals while an ally is below 80%, and holds back what is aimed at an enemy; Judgment,
+Consecrate and Sunburst measure their damage from the Cleric's healing power (`damage_from`). On screen each
+class's drawer draws its four (below). Their pictures are the four parts of each starter's `pictures_<class>` sheet,
+each an older picture kept under its new name. A save holding a starter's old talents is refused and the game starts
+new.
 
 **Which effect a later landing is** (`LaterLayout`, `game/effects/later_layout.gd`). An
 `EFFECT_LANDED`'s index counts its ability's own effects, then each held augment's adds, in order.
@@ -1968,13 +1970,24 @@ both, and `Party.hero(id)` finds either. A benched hero does no quest and opens 
 the four's XP (`BenchWork.keep_up`, "The bench at work") and takes talent and paragon commands as one going
 down does. The colony holds one hero of each class, since every sentence names a hero by its class.
 
+- **A class is built in steps, and comes into play last.** `Content.hero_class_ids()` gives every class in the data. One
+  with its four `abilities` is finished (`HeroClassDef.is_finished()`); one with none is still being built, and has
+  numbers, a figure and nothing else. A class is in play (`in_play()`, `Content.classes_in_play()`) if a new game starts
+  with it or its `artifact_chance` is above 0, and an unfinished one may not be (`validate()`). Whatever a player meets
+  goes by the classes in play: what a cache may hold, the Heroes tab with its count of those still hidden
+  (`Roster.is_hidden`, `RosterRow`), the most the camp's rank can reach (`CampRank.most`), and the tools that count or
+  measure (`sim`, `parties`, `tools/wiki_media.py`). Whatever shows or checks a hero takes any class: a tool, a scene
+  or a test may put one not in play into a party, where it fights and is drawn as every other. Its other files stand
+  under its id, and no list names it: its drawer ("Each class's abilities, drawn", below), its pictures
+  (`UiIcon.class_sheet`), its moment of the showcase. In the tests, "each hero" is `ColonyTest.finished_classes()` or
+  `classes_in_play()`.
 - **Artifacts.** A class not in `Party.STARTING_CLASSES` names its artifact (`artifact_name`,
   `artifact_picture`), its chance per cache (`artifact_chance`) and its request (`recruit_gold`, and
   optionally `recruit_resource_count` of `recruit_resource`); `looks_like` names a class it is drawn as
-  until it has its own pictures (`HeroClassDef.look()`). `ArtifactFinds.on_cache` (`sim/expedition/`),
+  until it has its own figure (`HeroClassDef.look()`). `ArtifactFinds.on_cache` (`sim/expedition/`),
   called once by `SidePathWalk._pay` after the cache's events, forks a stream for that cache alone
-  (`artifact/<area>/<stage>/<side path>/<tick>`), draws one number and walks the classes not yet found
-  in `Content.hero_class_ids()` order adding up their chances: the first whose total passes it is found
+  (`artifact/<area>/<stage>/<side path>/<tick>`), draws one number and walks the classes in play not yet found,
+  in the classes' order, adding up their chances: the first whose total passes it is found
   (`Party.artifacts`, `ARTIFACT_FOUND`: source the opener, target the class's place). With no class left
   to find nothing is forked, so no roll, hash or baseline changes while the data has none.
 - **Commands.** `Simulation.roster` (`Roster`, `sim/party/roster.gd`), applied in `Simulation.step` after
@@ -2001,7 +2014,8 @@ down does. The colony holds one hero of each class, since every sentence names a
 `python tools/dev.py parties` (spec 391) measures what the choice of heroes is worth; `docs/guides/simulation.md`
 says when to run it and how to read it. `Party.of_each_role(classes)` works out every party of one hero for each
 role from `HeroClassDef.role`, so a new class is measured without a change to the tool, and a test that holds the
-parties to a spread asks the same function. The rest is in `tools/`:
+parties to a spread asks the same function. It is handed the classes in play; with `--hero=<id>`, the four a new game
+starts with and that one, in play or not, which make two parties (one, for a starter). The rest is in `tools/`:
 
 - **`PartyStand`** makes a hero as the measured player's game has it at a level: its points spent by
   `TalentSpender.spend_alone` (the nodes `spend` asks a simulation for), under the Camp of `CAMP`, a table of the
@@ -2854,7 +2868,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
 - **Each class's abilities, drawn** (specs 143, 160, 188). `ClassDrawers` (`game/effects/classes/`),
   made by the `World` (`World.class_drawers`), holds one `ClassDrawer` a class and tells it of its
   abilities' wind-ups, uses, later landings and the blows a use dealt there and then; nothing else
-  draws those abilities.
+  draws those abilities. A class's is the script `<class id>_drawer.gd` beside it (`script_of`), loaded as the
+  world is set up; the abilities of a class without one get the general effects' rings.
   To draw a class's abilities, write a look for each ability, a class that extends `AbilityLook`
   (`ability_look.gd`: the hooks `started`, `used`, `landed`, `struck`, `status`, `laid`,
   `status_ended`, `tick`, `ending` and `draw`, each doing nothing until overridden), and add each to

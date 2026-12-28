@@ -314,7 +314,6 @@ func test_r1_an_ability_skin_is_a_tone_for_one_ability() -> void:
 
 func test_r2_a_skin_for_each_class() -> void:
 	var skins: Array[StringName] = _skins()
-	assert_eq(skins.size(), 7, "seven ability skins")
 	var classes: Array[StringName] = []
 	var last_effect: int = -1
 	var ids: Array[StringName] = Content.cosmetic_ids()
@@ -339,16 +338,16 @@ func test_r2_a_skin_for_each_class() -> void:
 		for other: Color in others:
 			assert_gte(_apart(colour, other), FAR, "%s far from %s" % [id, other.to_html(false)])
 	classes.sort()
-	var every: Array[StringName] = Content.hero_class_ids().duplicate()
+	var every: Array[StringName] = ClassTable.dressed()
 	every.sort()
-	assert_eq(classes, every, "one for each class")
+	assert_eq(classes, every, "one for each class with colourways")
 
 
 # --- R3 ------------------------------------------------------------------------
 
 
 func test_r3_the_ability_wears_it() -> void:
-	for classes: Array[StringName] in class_parties():
+	for classes: Array[StringName] in class_parties(ClassTable.dressed()):
 		await _check_classes(classes)
 	# Worn, a colourway put on under it, and taken off, mid-fight.
 	var main: Main = _party(FOUR)

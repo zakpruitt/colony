@@ -44,9 +44,12 @@ Copy `specs/TEMPLATE.md` to `specs/NNN-slug/spec.md` (next free number) and add 
   A spec that adds content (monsters, classes, items) must also fence in the existing tests that count or
   compare *all* of that content (`grep -rn "monster_ids()\|hero_class_ids()" tests/`): spec 013 stopped twice on
   "five monsters" counts in tests 004 and 005 that its Paths did not allow it to touch.
-  A spec that takes a class out, or its pictures, must also fence in `game/ui/ui_icon.gd` (the sheet's row
-  in `SHEETS`) and the counts in `tools/tests/test_art_sheets.py` and `test_wiki.py`: spec 388 stopped a lane
-  on the three.
+  Nothing lists the hero classes, but a spec that takes one out must fence in all that names it
+  (`grep -rl "<its id>" game data tools tests assets docs`): its rows in `HeroCloth`, `HeroMaterial`,
+  `HeroSparks` and `HeroLife`, its colours in `deepglow.txt`, its artifact's part of `pictures_artifacts.px`,
+  its words and looks in `data/`, its clips in `tools/wiki_media.py`, and whatever chose that one hero to
+  show or test (the showcase's Talents tab, `tools/godot/wiki_scene.gd`, `tools/tests/`): spec 388 stopped a
+  lane on three such files.
   A spec that adds a saved field must fence in `tests/unit/test_save_progress.gd` (its round trip lists
   every field a loaded hero saves), and one that changes what a hero may take must fence in
   `game/dev/showcase_moments.gd` (its talent moment takes a node): spec 110 had to touch both.

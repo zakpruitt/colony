@@ -5,9 +5,6 @@ extends MainFixture
 ## itself: each frame poses it and moves its ribbon by hand, as the world and the ribbon's own
 ## _process do in the game.
 
-const HEROES: Array[StringName] = [
-	&"knight", &"mage", &"rogue", &"cleric", &"bard", &"tinker", &"witch_doctor"
-]
 const KNIGHT: int = 1
 const ROGUE: int = 2
 const RECRUIT: int = 5
@@ -142,7 +139,7 @@ func _all_down(main: Main) -> bool:
 
 
 func test_r1_each_class_has_its_ribbon() -> void:
-	for class_id: StringName in HEROES:
+	for class_id: StringName in HeroCloth.CLOTHS:
 		var row: Array = HeroCloth.CLOTHS[class_id]
 		var sprite: CharacterSprite = _lone(class_id)
 		var cloth: HeroCloth = _cloth_of(sprite)
@@ -365,7 +362,7 @@ func test_r4_never_under_the_floor_never_in_the_bounds() -> void:
 		)
 
 	# Nothing a hero's size decides is moved by it.
-	for class_id: StringName in HEROES:
+	for class_id: StringName in HeroCloth.CLOTHS:
 		var hero_sprite: CharacterSprite = _lone(class_id)
 		var sheet: PixelSheet = PixelSheet.load_sheet(
 			"%s/%s.png" % [CharacterSprite.HEROES_DIR, class_id]

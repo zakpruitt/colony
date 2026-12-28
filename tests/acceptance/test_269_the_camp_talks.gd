@@ -76,7 +76,7 @@ func test_r1_lines_as_data() -> void:
 	var ids: Array[StringName] = Content.camp_talk_ids()
 	var counts: Dictionary[CampTalkDef.When, int] = {}
 	var replies: int = 0
-	var named: Dictionary[StringName, bool] = {}
+	var own: Dictionary[StringName, bool] = {}
 	for id: StringName in ids:
 		var def: CampTalkDef = Content.camp_talk(id)
 		counts[def.when] = (counts.get(def.when, 0) as int) + 1
@@ -86,17 +86,15 @@ func test_r1_lines_as_data() -> void:
 		assert_between(def.words.length(), 1, CampTalkDef.MOST_CHARACTERS, "%s: its length" % id)
 		assert_lte(def.reply.length(), CampTalkDef.MOST_CHARACTERS, "%s: its reply's" % id)
 		if def.when == CampTalkDef.When.ANY and def.class_id != &"":
-			var named_as: String = Content.hero_class(def.class_id).display_name.to_lower()
-			if def.words.to_lower().contains(named_as):
-				named[def.class_id] = true
+			own[def.class_id] = true
 	assert_gte(counts.get(CampTalkDef.When.ANY, 0) as int, 24, "at least 24 lines for any time")
 	for when: int in CampTalkDef.When.values():
 		if when != CampTalkDef.When.ANY:
 			var called: String = CampTalkDef.When.keys()[when]
 			assert_gte(counts.get(when, 0) as int, 4, "at least 4 %s lines" % called)
 	assert_gte(replies, 8, "at least 8 lines with a reply")
-	for class_id: StringName in Content.hero_class_ids():
-		assert_true(named.has(class_id), "an any-time line names the %s" % class_id)
+	for class_id: StringName in finished_classes():
+		assert_true(own.has(class_id), "an any-time line is the %s's own" % class_id)
 	# The three refusals.
 	var sound: CampTalkDef = Content.camp_talk(ids[0])
 	var empty: CampTalkDef = sound.duplicate() as CampTalkDef

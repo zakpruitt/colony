@@ -38,10 +38,14 @@ func after_each() -> void:
 
 
 ## A new game of [constant SEED] with [param count] heroes at [param level] on its bench, of the
-## classes not going down; stepped once.
+## classes not going down that have no knack for Mossy Hollow or the Claypits, where they are sent;
+## stepped once.
 static func _benched_game(count: int, level: int = 50) -> Simulation:
 	var sim := Simulation.new(SEED)
-	bench_others(sim, count, level)
+	for class_id: StringName in classes_to_find():
+		var def: HeroClassDef = Content.hero_class(class_id)
+		if sim.party.bench.size() < count and not [MOSSY, CLAYPITS].has(def.knack):
+			bench_hero(sim, def, level)
 	sim.step()
 	sim.drain_events()
 	return sim
@@ -163,7 +167,6 @@ func test_r3_the_haul() -> void:
 	for level: int in HAULS:
 		var sim: Simulation = _benched_game(3, level)
 		var ids: Array[int] = _bench_ids(sim)
-		# Mossy Hollow: none of the mage, the tinker and the witch doctor has a knack for it.
 		for i: int in 3:
 			var haul: int = HAULS[level][i]
 			var what: String = "level %d, %s" % [level, trips[i]]

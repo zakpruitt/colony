@@ -4,19 +4,14 @@ extends ColonyTest
 ## Most tests find a seed whose labyrinth has the quest wanted on its first visit, put the
 ## party one step outside that chamber walking in, and step the simulation.
 
-## [microskill, class, level learned at, description].
+## [microskill, a class that learns it, description]. The level it does so at is in the class's
+## table ([method ClassTable.natural]).
 const MICROSKILLS: Array = [
-	[&"lockpicker", &"rogue", 2, "Opens locks"],
-	[&"strongarm", &"knight", 3, "Forces what is stuck"],
-	[&"mender", &"cleric", 3, "Patches up strangers"],
-	[&"runereader", &"bard", 4, "Reads old runes"],
-	[&"trapspotter", &"tinker", 3, "Sees a trap before it sees you"],
-]
-## The other classes that are recruited, not started with, and the microskill each learns at a
-## level (spec 117): [microskill, class, level].
-const RECRUITED_LEARNERS: Array = [
-	[&"runereader", &"mage", 4],
-	[&"mender", &"witch_doctor", 4],
+	[&"lockpicker", &"rogue", "Opens locks"],
+	[&"strongarm", &"knight", "Forces what is stuck"],
+	[&"mender", &"cleric", "Patches up strangers"],
+	[&"runereader", &"bard", "Reads old runes"],
+	[&"trapspotter", &"tinker", "Sees a trap before it sees you"],
 ]
 ## [quest, microskill, reward, kills worth, share of max health lost when it springs].
 const QUESTS: Array = [
@@ -127,9 +122,7 @@ func test_r1_microskills() -> void:
 	assert_eq(Content.microskill_ids().size(), MICROSKILLS.size(), "five microskills")
 	for row: Array in MICROSKILLS:
 		var id: StringName = row[0]
-		var class_id: StringName = row[1]
-		var level: int = row[2]
-		var description: String = row[3]
+		var description: String = row[2]
 		var def: MicroskillDef = Content.microskill(id)
 		assert_not_null(def, "%s loads" % id)
 		if def == null:
@@ -137,32 +130,14 @@ func test_r1_microskills() -> void:
 		assert_eq(def.validate(), PackedStringArray(), "%s is valid" % id)
 		assert_false(def.display_name.is_empty(), "%s has a name" % id)
 		assert_eq(def.description, description, "%s's description" % id)
-		var class_def: HeroClassDef = Content.hero_class(class_id)
-		var at: int = class_def.microskills.find(id)
-		assert_gte(at, 0, "%s learns %s" % [class_id, id])
-		if at >= 0:
-			var learned_at: int = class_def.microskill_levels[at]
-			assert_eq(learned_at, level, "%s learns %s at %d" % [class_id, id, level])
 	for class_id: StringName in Content.hero_class_ids():
 		var class_def: HeroClassDef = Content.hero_class(class_id)
 		assert_eq(class_def.validate(), PackedStringArray(), "%s is valid" % class_id)
-		var expected: Array[StringName] = []
-		for row: Array in MICROSKILLS + RECRUITED_LEARNERS:
-			var learner: StringName = row[1]
-			var id: StringName = row[0]
-			if learner == class_id:
-				expected.append(id)
-		assert_eq(class_def.microskills, expected, "%s's list" % class_id)
-	for row: Array in RECRUITED_LEARNERS:
-		var skill: StringName = row[0]
-		var learner: StringName = row[1]
-		var class_def: HeroClassDef = Content.hero_class(learner)
-		var at: int = class_def.microskills.find(skill)
-		var level: int = row[2]
+		assert_eq(class_def.microskills.size(), 1, "%s learns one" % class_id)
 		assert_eq(
-			class_def.microskill_levels[at] if at >= 0 else -1,
-			level,
-			"%s learns %s at %d" % [learner, skill, level]
+			[class_def.microskills[0], class_def.microskill_levels[0]],
+			ClassTable.of(class_id).natural(),
+			"%s's, and its level" % class_id
 		)
 
 	# A hero has one exactly from its level.
@@ -170,7 +145,7 @@ func test_r1_microskills() -> void:
 	for row: Array in MICROSKILLS:
 		var id: StringName = row[0]
 		var class_id: StringName = row[1]
-		var level: int = row[2]
+		var level: int = ClassTable.of(class_id).natural()[1]
 		var hero: Hero = _learner_in(party, class_id)
 		set_level(hero, level - 1)
 		assert_false(hero.has_microskill(id), "not %s at level %d" % [id, level - 1])
@@ -230,7 +205,7 @@ func _with_and_without(row: Array) -> void:
 		var skill_id: StringName = skill_row[0]
 		if skill_id == skill:
 			learner_class = skill_row[1]
-			learner_level = skill_row[2]
+			learner_level = ClassTable.of(learner_class).natural()[1]
 
 	# With it.
 	var sim: Simulation = _before_quest(id, 6)

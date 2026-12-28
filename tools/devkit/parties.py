@@ -1,6 +1,7 @@
-"""`parties`: every party of one hero for each role that the classes can make, against the guardians;
-or, with --heroes, what each hero does in a party. tools/godot/parties.gd plays the fights, in several
-Godot processes at once, and prints a row for each thing asked; here they become one object or tables.
+"""`parties`: every party of one hero for each role that the classes in play can make, against the
+guardians; or, with --heroes, what each hero does in a party. --hero asks either of one hero alone,
+beside the starter of its role. tools/godot/parties.gd plays the fights, in several Godot processes at
+once, and prints a row for each thing asked; here they become one object or tables.
 """
 
 from __future__ import annotations
@@ -44,6 +45,13 @@ def add_to(commands: argparse._SubParsersAction) -> None:
         " three of its area's monsters, none of whom falls",
     )
     parties.add_argument("--level", type=whole, metavar="N", help="with --heroes, all four's level")
+    parties.add_argument(
+        "--hero",
+        metavar="ID",
+        help="only two parties: the four a new game starts with, and those four with this hero (an id"
+        " in data/heroes, in play or not yet) in its role's place; with --heroes, this hero and the"
+        " starter of its role",
+    )
     parties.add_argument(
         "--camp",
         type=int,
@@ -93,6 +101,8 @@ def options_of(args: argparse.Namespace) -> list[str]:
     said = [f"--camp={args.camp}", f"--seeds={args.seeds}"]
     if args.guardian:
         said.append(f"--guardian={args.guardian}")
+    if args.hero:
+        said.append(f"--hero={args.hero}")
     if args.without:
         said.append("--without=true")
     if args.heroes:

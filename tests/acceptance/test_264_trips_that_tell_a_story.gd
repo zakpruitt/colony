@@ -8,16 +8,6 @@ const EMBER: StringName = &"ember_deep"
 const SHORT: StringName = &"short_trip"
 const DAY: StringName = &"day_trip"
 const LONG: StringName = &"long_trip"
-## R1's table: each class's knack.
-const KNACKS: Dictionary[StringName, StringName] = {
-	&"cleric": MOSSY,
-	&"knight": CLAYPITS,
-	&"bard": CLAYPITS,
-	&"rogue": &"old_crypt",
-	&"witch_doctor": &"old_crypt",
-	&"mage": EMBER,
-	&"tinker": EMBER,
-}
 ## Level to the plain haul of each trip (short, day, long) and the knack's.
 const KNACK_HAULS: Dictionary[int, Array] = {
 	1: [[7, 12, 18], [8, 15, 22]],
@@ -30,8 +20,6 @@ const FINDS: Dictionary[StringName, Array] = {
 	&"windfall": ["A windfall", 35, FindDef.Kind.HAUL, 50],
 	&"salvage": ["Salvage", 35, FindDef.Kind.MATERIAL, 2],
 }
-## The longest class name, as a hero is named in a tale.
-const LONGEST_HERO: String = "the Witch Doctor"
 
 ## Every value [method _set_def] changed, to put back: [def, property, old value].
 var _changed: Array[Array] = []
@@ -39,11 +27,20 @@ var _changed: Array[Array] = []
 var _tales_kept: Dictionary[StringName, Resource] = {}
 
 
-## A new game of [constant SEED] with a hero of every class not going down on its bench at
+## The longest name a hero has in a tale.
+static func _longest_hero() -> String:
+	var longest: String = ""
+	for class_id: StringName in Content.hero_class_ids():
+		var named: String = "the " + Content.hero_class(class_id).display_name
+		longest = named if named.length() > longest.length() else longest
+	return longest
+
+
+## A new game of [constant SEED] with a hero of every class there is to find on its bench at
 ## [param level], the Claypits open; stepped once.
 static func _benched_game(level: int = 50) -> Simulation:
 	var sim := Simulation.new(SEED)
-	bench_others(sim, Content.hero_class_ids().size(), level)
+	bench_others(sim, classes_to_find().size(), level)
 	sim.expedition.travel.open[CLAYPITS] = true
 	sim.step()
 	sim.drain_events()
@@ -109,10 +106,10 @@ static func _kills_gold(sim: Simulation, count: int) -> int:
 func test_r1_a_knack() -> void:
 	assert_eq(Gathering.KNACK_NUMERATOR, 5, "a quarter more: 5")
 	assert_eq(Gathering.KNACK_DENOMINATOR, 4, "over 4")
-	assert_eq(Content.hero_class_ids().size(), KNACKS.size(), "(seven classes)")
-	for class_id: StringName in KNACKS:
+	for class_id: StringName in Content.hero_class_ids():
 		var def: HeroClassDef = Content.hero_class(class_id)
-		assert_eq(def.knack, KNACKS[class_id], "the %s's knack" % class_id)
+		var knack: StringName = ClassTable.of(class_id).value_of("knack")
+		assert_eq(def.knack, knack, "the %s's knack" % class_id)
 		assert_eq(def.validate(), PackedStringArray(), "the %s is sound" % class_id)
 	var trips: Array[StringName] = [SHORT, DAY, LONG]
 	for level: int in KNACK_HAULS:
@@ -295,7 +292,7 @@ func test_r4_tales() -> void:
 		var tale: TaleDef = Content.tale(id)
 		assert_eq(tale.key(), id, "%s found by its id" % id)
 		assert_eq(tale.validate(), PackedStringArray(), "%s is sound" % id)
-		var told: String = tale.told(LONGEST_HERO)
+		var told: String = tale.told(_longest_hero())
 		assert_true(told.length() <= 70, "%s fits 70 characters: %s" % [id, told])
 		if tale.called_home:
 			called += 1 if tale.area == &"" and tale.class_id == &"" else 0
@@ -309,7 +306,7 @@ func test_r4_tales() -> void:
 		assert_true(by_area.get(area_id, 0) as int >= 4, "four tales of %s" % area_id)
 	for find_id: StringName in Content.find_ids():
 		assert_true(by_find.get(find_id, 0) as int >= 2, "two tales of %s" % find_id)
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in finished_classes():
 		assert_true(by_class.get(class_id, 0) as int >= 1, "a tale of the %s" % class_id)
 	assert_true(called >= 3, "three tales of a hero called home")
 	_check_tale_refusals()
@@ -339,7 +336,8 @@ func _check_ended_tales() -> void:
 					assert_true(tale.fits(area_id, hero.class_id, find, home), what + " fits")
 					assert_eq(tale.called_home, home, what + ": called home or not")
 					checked += 1
-	assert_eq(checked, 4 * 3 * 12, "(every trip checked)")
+	var trips: int = Content.area_ids().size() * sim.party.bench.size() * 12
+	assert_eq(checked, trips, "(every trip checked)")
 	# No tale fits: none, and nothing fails.
 	_no_tales()
 	var tinker: int = hero_of(sim.party, &"tinker").id

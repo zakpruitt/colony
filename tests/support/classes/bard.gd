@@ -113,3 +113,11 @@ func augments() -> Dictionary[StringName, Array]:
 			],
 		],
 	}
+
+
+func colourways() -> Dictionary[StringName, String]:
+	return {&"bard_goldenvoice": "Goldenvoice", &"bard_seafoam": "Seafoam"}
+
+
+func extras() -> Dictionary[StringName, Array]:
+	return {&"note": [&"every", 0.55]}

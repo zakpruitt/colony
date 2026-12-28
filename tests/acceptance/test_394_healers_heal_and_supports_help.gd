@@ -7,12 +7,9 @@ const BALLAD: StringName = &"ballad"
 const BLADES: StringName = &"sharp_blades"
 const TANK: HeroClassDef.Role = HeroClassDef.Role.TANK
 const HASTED: AbilityEffect.Status = AbilityEffect.Status.HASTED
-## The levels R1 names and what a class heals by at each; a class not here heals by nothing.
+## The levels R1 names, and what the Cleric heals by at each.
 const LEVELS: Array[int] = [1, 24, 45]
-const HEALING: Dictionary[StringName, Array] = {
-	&"cleric": [22, 45, 66],
-	&"witch_doctor": [8, 54, 96],
-}
+const HEALING: Array[int] = [22, 45, 66]
 ## The effects of R2's table: a blow as its share of the Bard's damage, how often it lands and the
 ## seconds after the use it comes; a status by its name, its strength and the seconds it lasts.
 const SONGS: Dictionary[StringName, Array] = {
@@ -244,15 +241,15 @@ func test_r1_healing_grows() -> void:
 		var bonus: float = 1.0 + blades * 0.05
 		for class_id: StringName in Content.hero_class_ids():
 			var hero: Hero = stand_in(sim.party, class_id)
-			for i: int in LEVELS.size():
-				set_level(hero, LEVELS[i])
-				var plain: int = HEALING[class_id][i] if HEALING.has(class_id) else 0
-				var what: String = "%s at level %d, %d Blades" % [class_id, LEVELS[i], blades]
+			for level: int in LEVELS:
+				set_level(hero, level)
+				var plain: int = ClassTable.of(class_id).healing_at(level)
+				var what: String = "%s at level %d, %d Blades" % [class_id, level, blades]
 				assert_eq(hero.combatant().heal_power, roundi(plain * bonus), what)
 
 	# What is made from it, by the Cleric: a strike that heals, a prayer, a shield, a Judgment.
 	for i: int in LEVELS.size():
-		var heals: int = HEALING[&"cleric"][i]
+		var heals: int = HEALING[i]
 		var what: String = "at level %d" % LEVELS[i]
 		var cleric: Combatant = Combatant.from_hero(Content.hero_class(&"cleric"), LEVELS[i], 1)
 		var hurt: Combatant = Combatant.from_hero(
@@ -278,7 +275,7 @@ func test_r1_healing_grows() -> void:
 
 	for i: int in LEVELS.size():
 		var line: String = _healing_line(&"cleric", LEVELS[i])
-		assert_eq(line, "Healing %d" % HEALING[&"cleric"][i], "its window, level %d" % LEVELS[i])
+		assert_eq(line, "Healing %d" % HEALING[i], "its window, level %d" % LEVELS[i])
 
 
 static func _amounts_of(events: Array[SimEvent], kind: SimEvent.Kind) -> Array:

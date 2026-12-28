@@ -10,23 +10,6 @@ const WARDROBE_KINDS: Array[SimEvent.Kind] = [
 const SEED: int = 7
 ## R5's run: ten game minutes.
 const RUN_TICKS: int = 6000
-## The colourways R2 brings: id, name, class, in the spec's order, two a class.
-const COLOURWAYS: Array[Array] = [
-	[&"knight_verdigris", "Verdigris", &"knight"],
-	[&"knight_frostforged", "Frostforged", &"knight"],
-	[&"mage_sunfire", "Sunfire", &"mage"],
-	[&"mage_blood_moon", "Blood Moon", &"mage"],
-	[&"rogue_nightshade", "Nightshade", &"rogue"],
-	[&"rogue_viper", "Viper", &"rogue"],
-	[&"cleric_moonlit", "Moonlit", &"cleric"],
-	[&"cleric_rosewater", "Rosewater", &"cleric"],
-	[&"bard_goldenvoice", "Goldenvoice", &"bard"],
-	[&"bard_seafoam", "Seafoam", &"bard"],
-	[&"tinker_brasswork", "Brasswork", &"tinker"],
-	[&"tinker_redline", "Redline", &"tinker"],
-	[&"witch_doctor_bonefire", "Bonefire", &"witch_doctor"],
-	[&"witch_doctor_bloodhex", "Bloodhex", &"witch_doctor"],
-]
 const FIRST_PRICE: int = 230_000
 const SECOND_PRICE: int = 1_000_000
 
@@ -154,33 +137,38 @@ func test_r1_a_cosmetic_is_data() -> void:
 
 
 func test_r2_the_first_colourways() -> void:
-	var expected: Array[StringName] = []
-	for row: Array in COLOURWAYS:
-		expected.append(row[0] as StringName)
 	var colourways: Array[StringName] = []
 	for id: StringName in Content.cosmetic_ids():
 		if Content.cosmetic(id).kind == CosmeticDef.Kind.COLOURWAY:
 			colourways.append(id)
-	assert_eq(colourways, expected, "the fourteen colourways, two a class, in order")
-	var per_class: Dictionary[StringName, int] = {}
-	for row: Array in COLOURWAYS:
-		var id: StringName = row[0]
-		var def: CosmeticDef = Content.cosmetic(id)
-		assert_not_null(def, "%s is there" % id)
-		if def == null:
+	assert_gt(colourways.size(), 0, "there are colourways")
+	for class_id: StringName in ClassTable.dressed():
+		var named: Dictionary[StringName, String] = ClassTable.of(class_id).colourways()
+		assert_eq(named.size(), 2, "two for the %s" % class_id)
+		if named.is_empty():
 			continue
-		var class_id: StringName = row[2]
-		assert_eq(def.display_name, row[1] as String, "%s's name" % id)
-		assert_eq(def.kind, CosmeticDef.Kind.COLOURWAY, "%s is a colourway" % id)
-		assert_eq(def.hero_class, class_id, "%s fits the %s" % [id, class_id])
-		assert_eq(def.ability, &"", "%s dresses no ability" % id)
-		var first: bool = not per_class.has(class_id)
-		per_class[class_id] = per_class.get(class_id, 0) + 1
-		assert_eq(def.price, FIRST_PRICE if first else SECOND_PRICE, "%s's price" % id)
-		assert_false(def.description.is_empty(), "%s says its colour" % id)
-		assert_false(def.description.contains("\n"), "in one line")
-	for class_id: StringName in Content.hero_class_ids():
-		assert_eq(per_class.get(class_id, 0) as int, 2, "two for the %s" % class_id)
+		var at: int = colourways.find(named.keys()[0])
+		assert_eq(
+			colourways.slice(at, at + 2) if at >= 0 else [],
+			named.keys(),
+			"the %s's, one after the other" % class_id
+		)
+		var price: int = FIRST_PRICE
+		for id: StringName in named:
+			colourways.erase(id)
+			var def: CosmeticDef = Content.cosmetic(id)
+			assert_not_null(def, "%s is there" % id)
+			if def == null:
+				continue
+			assert_eq(def.display_name, named[id], "%s's name" % id)
+			assert_eq(def.kind, CosmeticDef.Kind.COLOURWAY, "%s is a colourway" % id)
+			assert_eq(def.hero_class, class_id, "%s fits the %s" % [id, class_id])
+			assert_eq(def.ability, &"", "%s dresses no ability" % id)
+			assert_eq(def.price, price, "%s's price" % id)
+			price = SECOND_PRICE
+			assert_false(def.description.is_empty(), "%s says its colour" % id)
+			assert_false(def.description.contains("\n"), "in one line")
+	assert_eq(colourways, [] as Array[StringName], "and no colourway but those")
 
 
 func test_r3_buying() -> void:
@@ -295,11 +283,7 @@ func test_r5_no_power() -> void:
 	dressed.party.gold += gift
 	var bought: Array[StringName] = []
 	for hero: Hero in dressed.party.heroes:
-		var id: StringName = &""
-		for row: Array in COLOURWAYS:
-			if row[2] == hero.class_id:
-				id = row[0]
-				break
+		var id: StringName = ClassTable.of(hero.class_id).colourways().keys()[0]
 		bought.append(id)
 		dressed.wardrobe.buy(id)
 		dressed.wardrobe.wear(hero.class_id, id)

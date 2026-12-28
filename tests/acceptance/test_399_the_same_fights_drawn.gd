@@ -1,6 +1,6 @@
 extends MainFixture
 ## R4 of specs/399-a-blow-says-what-dealt-it/spec.md: every blow and heal shows on the screen as
-## what dealt it. Both parties, with every node and their abilities' skins on, play a long fight a
+## what dealt it. Every party, with every node and its abilities' skins on, plays a long fight a
 ## tick a frame. What the use of an ability deals there and then has a contact on whoever it
 ## reached, and no other blow makes one; that, and what a status does, is in the colours of the skin
 ## the ability wears, a later landing's and a strike's in the hero's own. And whoever the blow of a
@@ -84,6 +84,8 @@ func _long_fight(four: Array) -> Main:
 
 
 func test_r4_a_blow_shows_as_what_dealt_it() -> void:
+	var dressed: Array[StringName] = ClassTable.dressed()
+	var asked: int = 0
 	for four: Array in class_parties():
 		var main: Main = _long_fight(four)
 		_uses.clear()
@@ -94,10 +96,14 @@ func test_r4_a_blow_shows_as_what_dealt_it() -> void:
 			_frame(main, 1, TICK_SECONDS)
 		var what: String = " ".join(four)
 		assert_eq(_amiss.slice(0, 5), [] as Array[String], "%s: %d amiss" % [what, _amiss.size()])
-		# A strike's, a later landing's, and a use's and a status's in both colours.
-		assert_eq(_shown_as.size(), 6, "%s: every way a blow shows" % what)
+		# A strike's, a later landing's, and a use's and a status's in both colours: of four who
+		# each have a skin to wear.
+		if four.all(dressed.has):
+			asked += 1
+			assert_eq(_shown_as.size(), 6, "%s: every way a blow shows" % what)
 		main.free()
-	assert_eq(_played.size(), 4 * Content.hero_class_ids().size(), "setup: each ability was used")
+	assert_gt(asked, 0, "setup: a party in skins")
+	assert_eq(_played.size(), 4 * finished_classes().size(), "setup: each ability was used")
 
 
 ## Told by hand, as a foe that a push's blow reached is thrown too, but for one at a wall: in the

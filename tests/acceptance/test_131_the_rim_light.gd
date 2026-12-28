@@ -119,7 +119,7 @@ static func _in_world(sprite: CharacterSprite, sheet: PixelSheet) -> Dictionary[
 
 func test_r1_the_outline_is_lifted() -> void:
 	var top: Color = _top_light(AREA)
-	for id: StringName in Content.hero_class_ids():
+	for id: StringName in classes_drawn():
 		var sheet: PixelSheet = _hero_sheet(id)
 		var own: Image = _own_figure(sheet)
 		var drawn: Image = _drawn_figure(_hero_in(id), sheet)
@@ -242,7 +242,7 @@ func test_r3_made_once_and_rides_the_part() -> void:
 
 
 func test_r4_the_shape_is_untouched() -> void:
-	for id: StringName in Content.hero_class_ids():
+	for id: StringName in classes_drawn():
 		var sheet: PixelSheet = _hero_sheet(id)
 		var sprite: CharacterSprite = _hero_in(id)
 		for part_name: String in sheet.part_names:

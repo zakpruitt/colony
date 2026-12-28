@@ -145,9 +145,7 @@ func _assert_cut_holds(class_id: StringName, hat: StringName) -> void:
 
 
 func test_r1_a_crown_on_every_head() -> void:
-	var classes: Array[StringName] = Content.hero_class_ids()
-	assert_eq(classes.size(), 7, "seven classes")
-	for class_id: StringName in classes:
+	for class_id: StringName in classes_drawn():
 		var path: String = _hero_sheet(class_id)
 		var crown: Vector2i = HeroHat.crown_of(path)
 		assert_ne(crown, -Vector2i.ONE, "%s's sheet names its crown" % class_id)
@@ -469,7 +467,7 @@ func test_r6_everywhere_the_figure_is() -> void:
 	# Every class in the tallest hat holds the hat's top row and its eyes, the eyes winning.
 	var tallest: StringName = _tallest_hat()
 	assert_eq(tallest, &"horned_helm", "setup: the tallest hat")
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in classes_drawn():
 		_assert_cut_holds(class_id, tallest)
 	MainFixture.wear_colourway(main.simulation, KNIGHT, LITTLE_CROWN, false)
 	_frame(main)

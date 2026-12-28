@@ -10,9 +10,8 @@ extends RefCounted
 ## effects that are stronger, else a wider reach.
 
 ## The pictures of the kinds that are not a status.
-## The sheet of the kinds' pictures, and the name a class's own sheet has.
+## The sheet of the kinds' pictures.
 const SHEET: String = "res://assets/sprites/ui/pictures_augments.png"
-const CLASS_SHEET: String = "res://assets/sprites/ui/pictures_%s.png"
 const STRIKE: StringName = &"augment_strike"
 const STRIKES: StringName = &"augment_strikes"
 const BURST: StringName = &"augment_burst"
@@ -98,11 +97,9 @@ static func _owned() -> Dictionary[StringName, bool]:
 	_read = true
 	var paths: Array[String] = [SHEET]
 	for class_id: StringName in Content.hero_class_ids():
-		paths.append(CLASS_SHEET % class_id)
+		paths.append(UiIcon.class_sheet(class_id))
 	for path: String in paths:
-		if not UiIcon.SHEETS.has(path):
-			continue
-		var sheet: PixelSheet = PixelSheet.load_sheet(path)
+		var sheet: PixelSheet = PixelSheet.load_sheet(path) if path != "" else null
 		if sheet == null:
 			continue
 		for part: String in sheet.part_names:

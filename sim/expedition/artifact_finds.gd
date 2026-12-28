@@ -26,11 +26,11 @@ static func on_cache(run: Expedition, opener: int) -> void:
 			return
 
 
-## The classes not in [constant Party.STARTING_CLASSES] whose artifact [param party] has not
-## found, in [method Content.hero_class_ids] order.
+## The classes in play and not in [constant Party.STARTING_CLASSES] whose artifact [param party] has
+## not found, in [method Content.hero_class_ids] order.
 static func _candidates(party: Party) -> Array[StringName]:
 	var found: Array[StringName] = []
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in Content.classes_in_play():
 		if not Party.STARTING_CLASSES.has(class_id) and not party.artifacts.has(class_id):
 			found.append(class_id)
 	return found

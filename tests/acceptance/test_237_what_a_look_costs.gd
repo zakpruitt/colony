@@ -100,7 +100,7 @@ func test_r1_priced_by_income() -> void:
 		assert_eq(second.price, SECOND_COLOURWAY, "%s: the second colourway" % second.id)
 		counted += 2
 	assert_eq(counted, Content.cosmetic_ids().size(), "every cosmetic priced")
-	assert_eq(by_class.size(), Content.hero_class_ids().size(), "every class has colourways")
+	assert_eq(by_class.size(), ClassTable.dressed().size(), "as many classes as have colourways")
 
 
 # --- R3 ------------------------------------------------------------------------

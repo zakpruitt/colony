@@ -17,7 +17,8 @@ const SHOWING: int = 6
 const BLOWS: int = 4
 const COMET: StringName = &"comet_fall"
 ## The listeners of the world's events, by script and method, in the order they hear one, as the
-## game had them before each said what it hears.
+## game had them before each said what it hears; but for the classes' drawers, which hear one after
+## [constant BEFORE_DRAWERS], in the classes' order ([method _order]).
 const ORDER: PackedStringArray = [
 	"hero_looks.gd.hear",
 	"beacon_light.gd._on_sim_event",
@@ -25,14 +26,7 @@ const ORDER: PackedStringArray = [
 	"side_props.gd._on_sim_event",
 	"quest_props.gd._on_sim_event",
 	"quest_story.gd._on_sim_event",
-	"camp_view.gd._on_sim_event",
-	"bard_drawer.gd._on_sim_event",
-	"cleric_drawer.gd._on_sim_event",
-	"knight_drawer.gd._on_sim_event",
-	"mage_drawer.gd._on_sim_event",
-	"rogue_drawer.gd._on_sim_event",
-	"tinker_drawer.gd._on_sim_event",
-	"witch_doctor_drawer.gd._on_sim_event",
+	BEFORE_DRAWERS,
 	"guardian_looks.gd._on_sim_event",
 	"roster_arrivals.gd._on_sim_event",
 	"pet_view.gd._on_sim_event",
@@ -57,6 +51,7 @@ const ORDER: PackedStringArray = [
 	"hero_windows.gd._on_sim_event",
 	"milestones.gd._on_sim_event",
 ]
+const BEFORE_DRAWERS: String = "camp_view.gd._on_sim_event"
 
 ## Each event told, in order, and the listeners each was heard by, by script and method.
 var _told: Array[SimEvent] = []
@@ -65,6 +60,17 @@ var _heard_by: Dictionary[SimEvent, PackedStringArray] = {}
 ## from: none while a test has made none.
 var _made_print: PackedStringArray = []
 var _reaches: KeptReaches
+
+
+## [constant ORDER] with the drawers of the finished classes in their place.
+static func _order() -> PackedStringArray:
+	var order: PackedStringArray = []
+	for listener: String in ORDER:
+		order.append(listener)
+		if listener == BEFORE_DRAWERS:
+			for class_id: StringName in finished_classes():
+				order.append("%s_drawer.gd._on_sim_event" % class_id)
+	return order
 
 
 func before_each() -> void:
@@ -302,7 +308,7 @@ func test_r2_listeners_hear_in_the_order_they_did() -> void:
 			break
 	for kind: SimEvent.Kind in wanted:
 		assert_true(seen.has(kind), "a %s was heard" % SimEvent.Kind.keys()[kind])
-	assert_eq(order, ORDER, "the listeners, in their order")
+	assert_eq(order, _order(), "the listeners, in their order")
 	for event: SimEvent in _told:
 		var heard: PackedStringArray = _heard_by.get(event, PackedStringArray())
 		var last: int = -1

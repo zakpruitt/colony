@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="HeroClassDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/hero_class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lamplighter"
+display_name = "Lamplighter"
+role = 2
+max_health = 60
+damage = 4
+armor = 1
+attack_interval = 1.2
+windup = 0.4
+attack_range = 5.0
+move_speed = 2.5
+crit_chance = 0.1
+heal_power = 0
+health_per_level = 8
+damage_per_level = 1
+microskills = Array[StringName]([&"trapspotter"])
+microskill_levels = Array[int]([3])
+artifact_name = "Lamplighter's Matchbox"
+artifact_picture = &"lamplighters_matchbox"
+artifact_chance = 0.0
+recruit_gold = 800
+recruit_resource = &"old_bones"
+recruit_resource_count = 30
+looks_like = &"bard"
+knack = &"old_crypt"

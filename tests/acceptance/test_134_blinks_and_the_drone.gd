@@ -5,9 +5,6 @@ extends MainFixture
 ## sprite here processes nothing by itself: each frame poses it by hand, as the world does.
 
 const HEROES_DIR: String = "res://assets/sprites/heroes"
-const CLASSES: Array[StringName] = [
-	&"knight", &"mage", &"rogue", &"cleric", &"bard", &"tinker", &"witch_doctor"
-]
 const KNIGHT: int = 1
 ## Where a lone sprite stands, its feet on this row.
 const SPOT: Vector2 = Vector2(200, 160)
@@ -142,7 +139,7 @@ func test_r1_the_game_reads_them() -> void:
 	assert_eq(eyes, _eyes_in_source(&"knight", "head"), "the e and E of its head")
 	assert_eq(knight.eyes(&"arm"), [] as Array[Vector2i], "its arm has none")
 	assert_eq(_baked_sheet(&"tinker").eyes(&"head"), [] as Array[Vector2i], "the Tinker's has none")
-	for id: StringName in CLASSES:
+	for id: StringName in classes_drawn():
 		var sheet: PixelSheet = _baked_sheet(id)
 		for part_name: String in sheet.part_names:
 			assert_eq(

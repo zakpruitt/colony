@@ -79,7 +79,6 @@ func test_r1_artifact_and_request_as_data() -> void:
 	assert_eq(good.look(), &"knight", "the test class is drawn as the Knight")
 	var cases: Array[Array] = [
 		["artifact_name", "", "artifact_name"],
-		["artifact_chance", 0.0, "artifact_chance"],
 		["artifact_chance", -0.1, "artifact_chance"],
 		["artifact_chance", 1.01, "artifact_chance"],
 		["recruit_gold", 0, "recruit_gold"],
@@ -603,7 +602,7 @@ func test_r7_nothing_changes() -> void:
 	assert_true(sim.party.bench.is_empty(), "nobody benched")
 	assert_true(sim.party.artifacts.is_empty(), "no artifact found")
 	assert_eq(sim.party.roster(), sim.party.heroes, "the colony is the four")
-	var to_find: int = Content.hero_class_ids().size() - Party.STARTING_CLASSES.size()
+	var to_find: int = classes_to_find().size()
 	assert_eq(sim.roster.still_hidden(), to_find, "every class to find is still hidden")
 
 	var plain: Simulation = winding_simulation(3)

@@ -172,5 +172,7 @@ class TheGames(Sheets):
     def test_every_hero_blinks_but_the_tinker_who_wears_goggles(self) -> None:
         sheets = (shell.ROOT / "assets" / "sprites" / "heroes").glob("*.px")
         heroes = {sheet.stem: art.parse_px(sheet.read_text(encoding="utf-8")) for sheet in sheets}
-        self.assertEqual(len(heroes), 7)
+        classes = (shell.ROOT / "data" / "heroes").glob("*.tres")
+        themselves = {path.stem for path in classes if "\nlooks_like = " not in path.read_text(encoding="utf-8")}
+        self.assertEqual(themselves - set(heroes), set(), "drawn as themselves, with no figure")
         self.assertEqual([name for name, own in heroes.items() if not art.eye_pixels(own)], ["tinker"])

@@ -36,21 +36,17 @@ enum State { OWNED, READY, LOCKED, CLOSED, CHOICE }
 ## A square frame, or one with its corners cut (for actions and passives).
 enum Shape { SQUARE, CUT }
 
-## The sheets of pictures, one 16x16 part per thing, named for its id (assets/sprites/ui/).
+## The sheets of pictures, one 16x16 part per thing, named for its id (assets/sprites/ui/), but
+## for those of the classes ([method class_sheet]).
 const SHEETS: Array[String] = [
-	"res://assets/sprites/ui/pictures_knight.png",
-	"res://assets/sprites/ui/pictures_rogue.png",
-	"res://assets/sprites/ui/pictures_mage.png",
-	"res://assets/sprites/ui/pictures_cleric.png",
-	"res://assets/sprites/ui/pictures_bard.png",
-	"res://assets/sprites/ui/pictures_tinker.png",
-	"res://assets/sprites/ui/pictures_witch_doctor.png",
 	"res://assets/sprites/ui/pictures_upgrades.png",
 	"res://assets/sprites/ui/pictures_paragon.png",
 	"res://assets/sprites/ui/pictures_skills.png",
 	"res://assets/sprites/ui/pictures_artifacts.png",
 	"res://assets/sprites/ui/pictures_augments.png",
 ]
+## A class's own sheet, by its id: a picture for each of its abilities.
+const CLASS_SHEET: String = "res://assets/sprites/ui/pictures_%s.png"
 ## A picture's own size, in pixels.
 const PICTURE_SIZE: Vector2 = Vector2(16, 16)
 ## The frame's width round the picture, large and small: an edge and a pixel of the fill, or
@@ -167,6 +163,12 @@ func _init(
 	mouse_entered.connect(_set_lit.bind(true))
 	mouse_exited.connect(_set_lit.bind(false))
 	_apply()
+
+
+## The path of class [param class_id]'s own sheet of pictures, or "" for a class that has none.
+static func class_sheet(class_id: StringName) -> String:
+	var path: String = CLASS_SHEET % class_id
+	return path if ResourceLoader.exists(path) else ""
 
 
 ## The picture of the thing with id [param picture_id], or null when there is none.
@@ -420,13 +422,18 @@ func _apply() -> void:
 	_over.queue_redraw()
 
 
-## Reads every sheet once: each part is the picture of the thing it is named for, and each pet's
-## first part its picture.
+## Reads every sheet once, the classes' first: each part is the picture of the thing it is named
+## for, and each pet's first part its picture.
 static func _load() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	for path: String in SHEETS:
+	var paths: Array[String] = []
+	for class_id: StringName in Content.hero_class_ids():
+		var own: String = class_sheet(class_id)
+		if own != "":
+			paths.append(own)
+	for path: String in paths + SHEETS:
 		var sheet: PixelSheet = PixelSheet.load_sheet(path)
 		if sheet == null:
 			push_error("UiIcon: no sheet at %s" % path)

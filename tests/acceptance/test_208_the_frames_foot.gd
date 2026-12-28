@@ -65,7 +65,7 @@ func test_r1_a_heros_frame_laid_out_anew() -> void:
 	assert_eq(HeroFrameView.XP_LINE, Rect2(1, 46, 212, 1), "the experience line")
 	var simulation := Simulation.new(1)
 	var holder: Control = _holder()
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in finished_classes():
 		var hero: Hero = stand_in(simulation.party, class_id, 0)
 		raise(hero, 2)
 		_spend_talents(hero)

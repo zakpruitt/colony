@@ -39,7 +39,7 @@ func _trace() -> String:
 
 
 func test_r1_every_drawer_draws_as_recorded() -> void:
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in finished_classes():
 		_of_class(class_id, SEED)
 		_fight(_every_node(class_id))
 		assert_as_recorded(class_id, _trace())

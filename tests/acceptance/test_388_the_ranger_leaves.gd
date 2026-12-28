@@ -3,11 +3,6 @@ extends SidePathFixture
 ## recorded games ([code]test_380_recorded_games[/code]) and by the hours of
 ## [code]python tools/dev.py runs --only=test_sim_hours[/code].
 
-const CLASSES: Array[StringName] = [
-	&"bard", &"cleric", &"knight", &"mage", &"rogue", &"tinker", &"witch_doctor"
-]
-## The classes whose artifact a cache can hold.
-const IN_CACHES: Array[StringName] = [&"mage", &"tinker", &"witch_doctor"]
 ## The Ranger, and what was its own: its abilities, looks and artifact.
 const GONE: StringName = &"ranger"
 const GONE_ABILITIES: Array[StringName] = [&"longshot", &"skyward_volley", &"pounce", &"thornsnare"]
@@ -75,8 +70,8 @@ func _saved_with_a_tinker(known: String) -> String:
 # --- R1 ------------------------------------------------------------------------
 
 
-func test_r1_seven_classes() -> void:
-	assert_eq(Content.hero_class_ids(), CLASSES, "the classes")
+func test_r1_the_ranger_is_no_class() -> void:
+	assert_does_not_have(Content.hero_class_ids(), GONE, "the classes")
 	for ability: StringName in GONE_ABILITIES:
 		assert_null(Content.ability(ability), "no %s" % ability)
 	for look: StringName in GONE_LOOKS:
@@ -87,9 +82,13 @@ func test_r1_seven_classes() -> void:
 	for class_id: StringName in Content.hero_class_ids():
 		artifacts.append(Content.hero_class(class_id).artifact_picture)
 	assert_does_not_have(artifacts, GONE_ARTIFACT, "no class is brought by its whistle")
+	var shown: Array[StringName] = []
+	for moment: StringName in Showcase.names():
+		if String(moment).ends_with(Showcase.CLASS_MOMENT):
+			shown.append(StringName(String(moment).trim_suffix(Showcase.CLASS_MOMENT)))
 	assert_eq(
-		_sorted_names(Showcase.CLASS_MOMENTS.values()),
-		_sorted_names(Content.hero_class_ids()),
+		_sorted_names(shown),
+		_sorted_names(finished_classes()),
 		"the showcase shows each class, and no other"
 	)
 
@@ -106,7 +105,7 @@ func test_r1_seven_classes() -> void:
 			sim.party.artifacts.clear()
 	assert_eq(
 		_sorted_names(found.keys()),
-		_sorted_names(IN_CACHES),
+		_sorted_names(classes_to_find()),
 		"what %d caches held: %s" % [ROLL_SEEDS * ROLL_CACHES, found]
 	)
 
@@ -115,19 +114,27 @@ func test_r1_seven_classes() -> void:
 
 
 func test_r2_nothing_is_kept_for_it() -> void:
-	# Each table with a row a class has the classes there are, so one that goes takes its rows.
+	assert_null(ClassDrawers.script_of(GONE), "no drawer of its")
+	# Each table with a row a class has rows of the classes there are, so one that goes takes its
+	# rows; and a finished one has all it should.
 	var tables: Dictionary[String, Dictionary] = {
-		"a drawer": ClassDrawers.SCRIPTS,
 		"a ribbon": HeroCloth.CLOTHS,
 		"a material": HeroMaterial.KINDS,
 		"idle extras": HeroSparks.EXTRAS,
 	}
 	for what: String in tables:
-		assert_eq(
-			_sorted_names(tables[what].keys()),
-			_sorted_names(Content.hero_class_ids()),
-			"each class has %s, and no other" % what
-		)
+		for class_id: StringName in tables[what]:
+			assert_has(Content.hero_class_ids(), class_id, "%s of a class there is" % what)
+	for class_id: StringName in finished_classes():
+		var table: ClassTable = ClassTable.of(class_id)
+		var due: Dictionary[String, bool] = {
+			"a ribbon": table.has_ribbon(),
+			"a material": true,
+			"idle extras": table.has_extras(),
+		}
+		for what: String in tables:
+			var has: bool = tables[what].has(class_id)
+			assert_eq(has, due[what], "the %s: %s, as its table says" % [class_id, what])
 	# So does each material, and each way to draw an extra, have a class.
 	var worn: Array = HeroMaterial.KINDS.values()
 	for kind: String in HeroMaterial.Kind.keys():

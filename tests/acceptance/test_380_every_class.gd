@@ -3,7 +3,8 @@ extends HeroWindowFixture
 ## its table ([ClassTable]) and every node has its words; the spender fills its tree; a hero with
 ## the whole tree lands every repeat and leaves no ability unused; the nodes it has taken by the
 ## party's level win a fight the bare party loses; and it is shown under its name, in its colour. A
-## class added to [code]data/heroes/[/code] is held to it with no test of its own but its table.
+## class added to [code]data/heroes/[/code] is held to it with no test of its own but its table: to
+## its numbers at once, to the rest once it has its four abilities.
 ## (R1 to R4 and R7 of specs 129 and 136 to 139, and the recruiting of 117 to 120; that its
 ## abilities are drawn is test_380_every_drawer's.)
 
@@ -61,7 +62,7 @@ func test_r3_an_ability_is_one_classs() -> void:
 
 func test_r3_every_node_has_its_words() -> void:
 	var width: float = UiTip.CARD_WIDTH - UiTip.CARD_PICTURE.x - UiTip.CARD_GAP
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in finished_classes():
 		var def: HeroClassDef = Content.hero_class(class_id)
 		var names: Dictionary[String, bool] = {}
 		for node: StringName in def.abilities.slice(0, 1) + AbilityTree.nodes(def):
@@ -169,7 +170,7 @@ func _check_repeats(events: Array[SimEvent], hero: Hero) -> void:
 func test_r3_its_nodes_win_a_fight_the_bare_party_loses() -> void:
 	assert_eq(_wins(&""), 0, "the bare party never beats the %s in 90 s" % GUARDIAN)
 	var told: PackedStringArray = []
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in finished_classes():
 		var wins: int = _wins(class_id)
 		var says: String = "with a %s's nodes, %d of %d" % [class_id, wins, BATTLES]
 		assert_gte(wins, WINS, says)
@@ -303,7 +304,9 @@ func test_r3_it_is_shown_as_itself() -> void:
 func test_r3_a_swapped_in_hero_is_shown_as_itself() -> void:
 	var main: Main = _party_of(Party.STARTING_CLASSES, ROOM_LARGE)
 	var sim: Simulation = main.simulation
-	bench_others(sim, Content.hero_class_ids().size())
+	for class_id: StringName in finished_classes():
+		if not sim.party.has_class(class_id):
+			bench_hero(sim, Content.hero_class(class_id))
 	main.ui.windows.open_window(TallyWindow.ID)
 	_frame(main)
 	for turn: String in ["the recruits", "the starters again"]:
@@ -347,7 +350,7 @@ func _check_shown(main: Main, place: int, how: String) -> void:
 
 func test_r3_the_wiki_tells_of_it() -> void:
 	var page: String = FileAccess.get_file_as_string(WIKI).replace("&rsquo;", "'")
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in classes_in_play():
 		var def: HeroClassDef = Content.hero_class(class_id)
 		var told: Array[String] = ["<h3>%s</h3>" % def.display_name]
 		if not Party.STARTING_CLASSES.has(class_id):
