@@ -200,6 +200,10 @@ needs no change to the tool. With four processes, four parties against every gua
 `--without`, and `--heroes` takes 10; twice the parties take twice as long. While you fit a number,
 `--guardian=claypits` is enough.
 
+It takes the classes in play. **`--hero=<id>`** measures one hero alone, in play or not: two parties, the four a new game
+starts with and the same four with this hero in its role's place (for a starter, only the four), or with `--heroes` it
+and the starter of its role. So a hero is fitted before a cache may hold it, against the one it is weighed by.
+
 - **`level`** is the lowest at which the party wins two of three fights, all four at that level, their points spent,
   under the Camp the measured player has when that guardian first falls. The level under it was fought too, and lost.
   `won` is how many of the fights at `level` it won, and of those `fight` is the mean length, `left` the share of

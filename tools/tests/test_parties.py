@@ -199,8 +199,9 @@ class TheCommand(unittest.TestCase):
         options = ran(WITHOUT, "--guardian=claypits", "--without", "--camp=0", "--seeds=5")[2].told[0]
         for option in ("--guardian=claypits", "--without=true", "--camp=0", "--seeds=5"):
             self.assertIn(option, options)
-        options = ran(HEROES, "--heroes", "--level=30")[2].told[0]
-        for option in ("--heroes=true", "--level=30", "--camp=1", "--seeds=3"):
+        self.assertNotIn("--hero=", " ".join(options), "none asked for")
+        options = ran(HEROES, "--heroes", "--level=30", "--hero=tinker")[2].told[0]
+        for option in ("--heroes=true", "--level=30", "--camp=1", "--seeds=3", "--hero=tinker"):
             self.assertIn(option, options)
 
     def test_options_that_do_not_go_together_are_refused(self) -> None:

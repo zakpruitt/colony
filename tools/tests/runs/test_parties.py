@@ -21,13 +21,30 @@ COLOSSUS = "claypits"
 # leaving any one of its four out must cost a party against the Clay Colossus.
 MOST_LEVELS_BETWEEN = 6
 LEAST_A_ROLE_IS_WORTH = 2
-# The places of three of the roles, front first.
+# The places of three of the roles, front first, and the four a new game starts with.
 TANK, DAMAGE, HEALER = 0, 1, 3
+STARTERS = ["knight", "rogue", "bard", "cleric"]
 # One seed's fights with no Camp, and two levels' of what each hero does in the second area. The
 # higher one names no area: it lies between what the second and the third guardian are meant for. At
 # the lower one a party with no tank does not last a third of the minute.
 NO_CAMP = (f"--guardian={AREA}", "--seeds=1", "--camp=0")
 HEROES = ("--heroes", "--level=25", "--seeds=1")
+
+
+def classes_by_role(in_play: bool = True) -> list[list[str]]:
+    """The classes of each role, front first, as the files in data/heroes/ have them: those in play,
+    which a new game starts with or a cache may hold, or the others."""
+    roles: list[list[str]] = [[] for _ in STARTERS]
+    for path in sorted((shell.ROOT / "data" / "heroes").glob("*.tres")):
+        fields = dict(re.findall(r"^(\w+) = (\S+)$", path.read_text(encoding="utf-8"), re.MULTILINE))
+        found = float(fields.get("artifact_chance", 0)) > 0
+        if (path.stem in STARTERS or found) == in_play:
+            roles[int(fields.get("role", 0))].append(path.stem)
+    return roles
+
+
+# A class no cache holds yet, if there is one.
+WAITING = next(iter(itertools.chain(*classes_by_role(in_play=False))), None)
 RUNS: dict[str, tuple[str, ...]] = {
     "every guardian": ("--jobs=4",),
     "one left out": (f"--guardian={COLOSSUS}", "--without", "--jobs=4"),
@@ -37,7 +54,14 @@ RUNS: dict[str, tuple[str, ...]] = {
     "heroes": (*HEROES, "--jobs=1"),
     "heroes, shared": (*HEROES, "--jobs=3"),
     "younger heroes": ("--heroes", "--level=5", "--guardian=claypits", "--seeds=2", "--jobs=2"),
+    "one hero": (f"--guardian={AREA}", "--hero=mage", "--seeds=1", "--jobs=2"),
+    "a starter": (f"--guardian={AREA}", "--hero=cleric", "--seeds=1", "--jobs=1"),
+    "one hero, left out": (*NO_CAMP, "--hero=mage", "--without", "--jobs=2"),
+    "one hero watched": (*HEROES, "--hero=mage", "--jobs=2"),
 }
+if WAITING:
+    RUNS["one not in play"] = (*NO_CAMP, f"--hero={WAITING}", "--jobs=1")
+    RUNS["one not in play, watched"] = (*HEROES, f"--hero={WAITING}", "--jobs=1")
 
 
 def parties(*options: str) -> str:
@@ -49,13 +73,9 @@ def parties(*options: str) -> str:
     return lines[0]
 
 
-def classes_by_role() -> list[list[str]]:
-    """The classes of each role, front first, as the files in data/heroes/ have them."""
-    roles: dict[int, list[str]] = {}
-    for path in sorted((shell.ROOT / "data" / "heroes").glob("*.tres")):
-        role = re.search(r"^role = (\d+)$", path.read_text(encoding="utf-8"), re.MULTILINE)
-        roles.setdefault(int(role[1]) if role else 0, []).append(path.stem)
-    return [roles[role] for role in sorted(roles)]
+def with_hero(name: str, role: int) -> tuple[str, ...]:
+    """The four a new game starts with, [name] in the place of the one of its [role]."""
+    return tuple(name if place == role else starter for place, starter in enumerate(STARTERS))
 
 
 class Runs(unittest.TestCase):
@@ -228,6 +248,37 @@ class Runs(unittest.TestCase):
     def test_r5_the_same_with_one_process_and_with_three(self) -> None:
         for name in ("no camp", "heroes"):
             self.assertEqual(self.said[name], self.said[f"{name}, shared"], name)
+
+    def test_402_one_hero_and_its_roles_starter(self) -> None:
+        # The two parties, which fight as they do among all.
+        levels, every = self.levels("one hero"), self.levels("one seed")
+        self.assertEqual(list(levels), [tuple(STARTERS), with_hero("mage", DAMAGE)])
+        self.assertEqual(levels, {party: every[party] for party in levels})
+        self.assertEqual(list(self.levels("a starter")), [tuple(STARTERS)], "for a starter, the four")
+        for party in self.guardian("one hero, left out")["parties"]:
+            self.assertEqual([row["class"] for row in party["without"]], party["classes"])
+        # And the two watched, as among all.
+        watched = {hero["class"]: hero for hero in self.told["one hero watched"]["heroes"]}
+        self.assertEqual(list(watched), ["rogue", "mage"])
+        among_all = {hero["class"]: hero for hero in self.told["heroes"]["heroes"]}
+        self.assertEqual(watched, {name: among_all[name] for name in watched})
+
+    @unittest.skipUnless(WAITING, "every class is in play")
+    def test_402_one_hero_that_no_cache_holds(self) -> None:
+        roles = classes_by_role(in_play=False)
+        role = next(place for place, names in enumerate(roles) if WAITING in names)
+        levels = self.levels("one not in play")
+        self.assertEqual(list(levels), [tuple(STARTERS), with_hero(WAITING, role)])
+        self.assertTrue(all(level is not None for level in levels.values()), levels)
+        self.assertNotIn(WAITING, itertools.chain(*self.levels("every guardian")), "asked for alone")
+        watched = [hero["class"] for hero in self.told["one not in play, watched"]["heroes"]]
+        self.assertEqual(watched, [STARTERS[role], WAITING])
+
+    def test_402_a_hero_there_is_none_of(self) -> None:
+        done = dev("parties", "--hero=nobody", "--json", "--jobs=2")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("unknown hero 'nobody'", done.stdout + done.stderr)
+        self.assertNotIn("{", done.stdout, "and no numbers")
 
     def test_r6_a_guardian_there_is_none_of(self) -> None:
         done = dev("parties", "--guardian=nowhere", "--json", "--jobs=2")
