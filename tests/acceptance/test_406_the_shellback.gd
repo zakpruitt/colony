@@ -1,8 +1,182 @@
-extends DrawnAbilitiesFixture
-## Acceptance tests for specs/406-the-shellback/spec.md: a figure is lent whole, a frame at a time
-## (R8).
+extends HeroCardsFixture
+## Acceptance tests for specs/406-the-shellback/spec.md: what its cards say is so in a fight (R2), a
+## figure is lent whole, a frame at a time (R8), and it gives back only what it has (R9). R1 is
+## test_380_every_class with the Shellback's table, R6 and R7 the tests over every hero, and R5 the
+## tables of `dev.py parties` in the pull request.
 
 const SEED: int = 406
+const GIVE: StringName = &"give_it_back"
+## What each ability does in a fight, second by second, bare and with its five augments: what its
+## card and theirs say. The Shellback deals 10, each hero has 1,000 health, and the enemies stand 1,
+## 3 and 6 tiles from it, the last the strongest ([method _make_ready]).
+const SEEN: Dictionary[StringName, Array] = {
+	&"duck_in":
+	[
+		[
+			"0.0 shellback shielded 300.00",
+			"1.0 enemy 1 hits shellback's shield for 100",
+			"1.0 shellback shielded 200.00",
+			"3.0 shellback hits enemy 1 for 25",
+			"3.0 shellback shielded no more",
+		],
+		[
+			"0.0 rogue shielded 200.00",
+			"0.0 shellback mending 40.00",
+			"0.0 shellback shielded 300.00",
+			"0.5 shellback hits enemy 1 for 6",
+			"1.0 enemy 1 hits shellback's shield for 100",
+			"1.0 shellback heals shellback by 40",
+			"1.0 shellback shielded 200.00",
+			"1.5 shellback hits enemy 1 for 6",
+			"2.0 shellback heals shellback by 40",
+			"2.5 shellback hits enemy 1 for 6",
+			"3.0 shellback heals shellback by 40",
+			"3.0 shellback hits enemy 1 for 25",
+			"3.0 enemy 1 is moved +1.5",
+			"3.0 rogue shielded no more",
+			"3.0 shellback mending no more",
+			"3.0 shellback shielded no more",
+			"3.2 shellback shielded 200.00",
+			"6.2 shellback shielded no more",
+		],
+	],
+	&"rollout":
+	[
+		[
+			"0.4 shellback hits enemy 1 for 15",
+			"0.4 shellback hits enemy 2 for 15",
+			"0.4 shellback hits enemy 3 for 15",
+			"1.1 shellback hits enemy 1 for 15",
+			"1.1 shellback hits enemy 2 for 15",
+			"1.1 shellback hits enemy 3 for 15",
+		],
+		[
+			"0.4 shellback hits enemy 1 for 21",
+			"0.4 shellback hits enemy 2 for 21",
+			"0.4 shellback hits enemy 3 for 21",
+			"0.4 enemy 1 slowed 1.40",
+			"0.4 enemy 1 stunned",
+			"0.4 enemy 2 slowed 1.40",
+			"0.4 enemy 2 stunned",
+			"0.4 enemy 3 slowed 1.40",
+			"0.4 enemy 3 stunned",
+			"1.1 shellback hits enemy 1 for 21",
+			"1.1 shellback hits enemy 2 for 21",
+			"1.1 shellback hits enemy 3 for 21",
+			"1.1 enemy 1 marked 1.15",
+			"1.1 enemy 2 marked 1.15",
+			"1.1 enemy 3 marked 1.15",
+			"1.4 enemy 1 stunned no more",
+			"1.4 enemy 2 stunned no more",
+			"1.4 enemy 3 stunned no more",
+			"1.8 shellback hits enemy 1 for 23",
+			"1.8 shellback hits enemy 2 for 23",
+			"1.8 shellback hits enemy 3 for 23",
+			"4.4 enemy 1 slowed no more",
+			"4.4 enemy 2 slowed no more",
+			"4.4 enemy 3 slowed no more",
+			"5.1 enemy 1 marked no more",
+			"5.1 enemy 2 marked no more",
+			"5.1 enemy 3 marked no more",
+		],
+	],
+	&"slick":
+	[
+		[
+			"0.0 enemy 1 slowed 1.40",
+			"0.0 enemy 2 slowed 1.40",
+			"1.0 shellback hits enemy 1 for 25",
+			"1.0 shellback hits enemy 2 for 25",
+			"1.0 enemy 1 is moved +1.5",
+			"1.0 enemy 2 is moved +1.5",
+			"4.0 enemy 1 slowed no more",
+			"4.0 enemy 2 slowed no more",
+		],
+		[
+			"0.0 bard mending 15.00",
+			"0.0 cleric mending 15.00",
+			"0.0 enemy 1 blinded 0.30",
+			"0.0 enemy 1 slowed 1.40",
+			"0.0 enemy 1 stunned",
+			"0.0 enemy 2 blinded 0.30",
+			"0.0 enemy 2 slowed 1.40",
+			"0.0 rogue mending 15.00",
+			"0.0 shellback mending 15.00",
+			"1.0 shellback heals shellback by 15",
+			"1.0 shellback heals rogue by 15",
+			"1.0 shellback heals bard by 15",
+			"1.0 shellback heals cleric by 15",
+			"1.0 shellback hits enemy 1 for 25",
+			"1.0 shellback hits enemy 2 for 25",
+			"1.0 enemy 1 is moved +1.5",
+			"1.0 enemy 2 is moved +1.5",
+			"1.5 shellback hits enemy 1 for 8",
+			"1.5 enemy 1 stunned no more",
+			"2.0 shellback heals shellback by 15",
+			"2.0 shellback heals rogue by 15",
+			"2.0 shellback heals bard by 15",
+			"2.0 shellback heals cleric by 15",
+			"2.3 shellback hits enemy 1 for 8",
+			"3.0 shellback heals shellback by 15",
+			"3.0 shellback heals rogue by 15",
+			"3.0 shellback heals bard by 15",
+			"3.0 shellback heals cleric by 15",
+			"3.1 shellback hits enemy 1 for 8",
+			"4.0 shellback heals shellback by 15",
+			"4.0 shellback heals rogue by 15",
+			"4.0 shellback heals bard by 15",
+			"4.0 shellback heals cleric by 15",
+			"4.0 enemy 1 blinded no more",
+			"4.0 enemy 2 blinded no more",
+			"4.0 enemy 2 slowed no more",
+			"4.5 shellback hits enemy 1 for 15",
+			"5.0 shellback heals shellback by 15",
+			"5.0 shellback heals rogue by 15",
+			"5.0 shellback heals bard by 15",
+			"5.0 shellback heals cleric by 15",
+			"5.0 bard mending no more",
+			"5.0 cleric mending no more",
+			"5.0 rogue mending no more",
+			"5.0 shellback mending no more",
+			"8.0 enemy 1 slowed no more",
+		],
+	],
+	&"give_it_back":
+	[
+		[
+			"0.3 shellback hits enemy 1 for 160",
+			"0.3 shellback hits enemy 2 for 160",
+			"0.3 shellback hits enemy 3 for 160",
+		],
+		[
+			"0.3 shellback hits enemy 1 for 160",
+			"0.3 shellback hits enemy 2 for 160",
+			"0.3 shellback hits enemy 3 for 160",
+			"0.3 shellback heals shellback by 16",
+			"0.3 shellback heals rogue by 16",
+			"0.3 shellback heals bard by 16",
+			"0.3 shellback heals cleric by 16",
+			"0.3 enemy 1 blinded 0.50",
+			"0.3 enemy 2 blinded 0.50",
+			"0.3 enemy 3 blinded 0.50",
+			"0.5 shellback hits enemy 3 for 160",
+			"0.5 bard shielded 16.00",
+			"0.5 cleric shielded 16.00",
+			"0.5 rogue shielded 16.00",
+			"0.5 shellback shielded 16.00",
+			"0.9 shellback hits enemy 1 for 80",
+			"0.9 shellback hits enemy 2 for 80",
+			"0.9 shellback hits enemy 3 for 80",
+			"3.3 enemy 1 blinded no more",
+			"3.3 enemy 2 blinded no more",
+			"3.3 enemy 3 blinded no more",
+			"5.5 bard shielded no more",
+			"5.5 cleric shielded no more",
+			"5.5 rogue shielded no more",
+			"5.5 shellback shielded no more",
+		],
+	],
+}
 ## How far a figure is squeezed here, across and down.
 const SQUEEZED := Vector2(0.6, 0.4)
 ## Monsters that stand on the floor, float over it and guard an area.
@@ -11,7 +185,34 @@ const MONSTERS: Array[StringName] = [&"goblin", &"cave_bat", &"slime_king"]
 
 func before_all() -> void:
 	super()
-	_of_class(&"knight", SEED)
+	_of_class(&"shellback", SEED)
+
+
+# --- R2 ------------------------------------------------------------------------
+
+
+func test_r2_each_card_is_true() -> void:
+	_check_cards(SEEN)
+
+
+## Enemies stand within 2 tiles, within 4 and further off, everybody is hurt, the Rogue the most,
+## and the Shellback has kept two blows of 100, half of the second in a shield.
+func _make_ready(ability: StringName) -> void:
+	for i: int in 3:
+		_battle.monsters[i].x = _fighter().x + [1.0, 3.0, 6.0][i]
+	for hero: Combatant in _battle.heroes:
+		hero.health = 600
+	_battle.heroes[1].health = 400
+	if ability == GIVE:
+		_strike(_battle.monsters[0], _fighter(), 100)
+		_shielded(_fighter(), 50)
+		_strike(_battle.monsters[0], _fighter(), 100)
+
+
+## A blow comes while it hides.
+func _strike_into(ability: StringName, ticks: int) -> void:
+	if ability == &"duck_in" and ticks == 9:
+		_strike(_battle.monsters[0], _fighter(), 100)
 
 
 # --- R8 ------------------------------------------------------------------------
@@ -161,3 +362,40 @@ static func _box_over(sprite: CharacterSprite) -> Rect2i:
 		var spot := Rect2i(pixel - Vector2i(sprite.position), Vector2i.ONE)
 		box = box.merge(spot) if box.has_area() else spot
 	return box
+
+
+# --- R9 ------------------------------------------------------------------------
+
+
+## However long Give It Back has been ready, below its share of kept damage it does something else;
+## at it, it is used. What a shield took of a blow is kept too.
+func test_r9_it_waits_for_something_to_give() -> void:
+	_fight()
+	var gives: AbilityDef = Content.ability(GIVE)
+	assert_eq(gives.condition, AbilityDef.Condition.KEPT_AT_LEAST, "it waits for what it keeps")
+	var enough: int = roundi(gives.condition_share * 1000)
+	for kept: int in [0, enough - 1, enough]:
+		_calm()
+		if kept > 0:
+			_shielded(_fighter(), enough / 2)
+			_strike(_battle.monsters[0], _fighter(), kept)
+		var begun: StringName = _first_begun(GIVE)
+		assert_true(_four.has(begun), "with %d of %d kept it begins one" % [kept, enough])
+		assert_eq(begun == GIVE, kept == enough, "with %d of %d kept: %s" % [kept, enough, begun])
+
+
+## The ability the hero begins next with all four ready, [param longest] the longest.
+func _first_begun(longest: StringName) -> StringName:
+	_fighter().ready_tick = _battle.tick
+	_fighter().swung_since_action = true
+	for ability: StringName in _four:
+		var since: int = 2 if ability == longest else 1
+		_fighter().action_ready_tick[ability] = _battle.tick - since
+	_heard.clear()
+	for i: int in USE_LIMIT:
+		_play_tick()
+		for event: SimEvent in _heard:
+			if event.kind == SimEvent.Kind.ABILITY_STARTED and event.source_id == _user:
+				_hush()
+				return event.ability_id
+	return &""

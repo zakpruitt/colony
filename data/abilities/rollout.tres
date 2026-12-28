@@ -1,0 +1,101 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 1.5
+delay = 0.4
+repeats = 2
+every = 0.7
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 6
+seconds = 4.0
+amount = 1.4
+delay = 0.4
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"slime_trail"
+display_name = "Slime Trail"
+description = "The floor it rolled over is slimy and slows enemies."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 0
+seconds = 1.0
+delay = 0.4
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"bowled_over"
+display_name = "Bowled Over"
+description = "Everyone it hits is stunned for a moment."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"rolling_faster"
+display_name = "Rolling Faster"
+description = "It rolls faster, and hits harder both ways."
+strengthens = 0.4
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 2.0
+delay = 1.8
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"off_the_wall"
+display_name = "Off the Wall"
+description = "It bounces off the wall and rolls through a third time."
+needs = &"rolling_faster"
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 9
+seconds = 4.0
+amount = 1.15
+delay = 1.1
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"flattened"
+display_name = "Flattened"
+description = "Whoever it rolled over takes more damage for a while."
+needs = &"bowled_over"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[resource]
+script = ExtResource("1")
+id = &"rollout"
+display_name = "Rollout"
+description = "Rolls through the whole line in its shell, and back through it."
+move = &"dash"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 9.0
+windup = 0.4
+ready_at_start = true
+aim = 0
+anywhere = true
+condition = 4
+condition_tiles = 2.0

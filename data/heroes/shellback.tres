@@ -20,6 +20,7 @@ health_per_level = 17
 damage_per_level = 1
 microskills = Array[StringName]([&"strongarm"])
 microskill_levels = Array[int]([3])
+abilities = Array[StringName]([&"duck_in", &"rollout", &"slick", &"give_it_back"])
 artifact_name = "Shellback's Old Shell"
 artifact_picture = &"shellbacks_old_shell"
 artifact_chance = 0.0

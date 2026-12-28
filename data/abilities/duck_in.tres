@@ -1,0 +1,121 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 2
+does = 4
+scale = 2
+status = 1
+seconds = 3.0
+amount = 0.3
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 4
+radius = 2.0
+does = 0
+multiplier = 2.5
+delay = 3.0
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 8
+does = 4
+scale = 2
+status = 1
+seconds = 3.0
+amount = 0.2
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"room_for_one_more"
+display_name = "Room for One More"
+description = "The most hurt ally gets a shield as well."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 4
+radius = 2.0
+does = 0
+multiplier = 0.6
+delay = 0.5
+repeats = 3
+every = 1.0
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"hard_edge"
+display_name = "Hard Edge"
+description = "The edge of the shell cuts enemies close by while it hides."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 2
+does = 4
+scale = 2
+status = 4
+seconds = 3.0
+amount = 0.04
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"sleep_it_off"
+display_name = "Sleep It Off"
+description = "It mends while it's inside."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 4
+radius = 2.0
+does = 2
+push_tiles = 1.5
+delay = 3.0
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"spring_back"
+display_name = "Spring Back"
+description = "The shock throws enemies back."
+needs = &"hard_edge"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 2
+does = 4
+scale = 2
+status = 1
+seconds = 3.0
+amount = 0.2
+delay = 3.2
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"twice_shy"
+display_name = "Twice Shy"
+description = "It looks round, and ducks in once more."
+needs = &"sleep_it_off"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[resource]
+script = ExtResource("1")
+id = &"duck_in"
+display_name = "Duck In"
+description = "Hides in its shell, which takes the blows, then pops out with a shock."
+move = &"brace"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 11.0
+windup = 0.3
+ready_at_start = true
+aim = 4
+condition = 4
+condition_tiles = 2.0

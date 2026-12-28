@@ -1,0 +1,110 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 0.8
+delay = 0.3
+damage_from = 3
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 3
+does = 1
+multiplier = 0.08
+scale = 3
+delay = 0.3
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"for_the_others"
+display_name = "For the Others"
+description = "Part of what it kept heals every ally."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 0.4
+delay = 0.9
+damage_from = 3
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"twice_round"
+display_name = "Twice Round"
+description = "The burst goes round again, half as strong."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 13
+seconds = 3.0
+amount = 0.5
+delay = 0.3
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"too_bright"
+display_name = "Too Bright"
+description = "It blinds them, and half their strikes miss for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 7
+does = 0
+multiplier = 0.8
+delay = 0.5
+damage_from = 3
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"bill_for_the_boss"
+display_name = "Bill for the Boss"
+description = "The strongest enemy takes the burst twice."
+needs = &"twice_round"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 3
+does = 4
+scale = 3
+status = 1
+seconds = 5.0
+amount = 0.08
+delay = 0.5
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"small_change"
+display_name = "Small Change"
+description = "What's left over is a small shield for every ally."
+needs = &"for_the_others"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"give_it_back"
+display_name = "Give It Back"
+description = "The shell keeps the damage it takes, then lets go of it all at once."
+move = &"channel"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 12.0
+windup = 0.5
+ready_at_start = true
+aim = 0
+anywhere = true
+condition = 7
+condition_share = 0.15
