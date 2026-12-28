@@ -1,9 +1,12 @@
 class_name CharmerDrawer
 extends ClassDrawer
-## The looks of the Charmer's abilities, all of them its snake's doing: the skin it slips out of, the
-## loops round the party, the dance and the meal. Each ability's look is a [CharmerLook] of its own,
-## which this hands the ability's events and acts to; here is what the four share: the canvas behind
-## the figures ([CharmerBehind]) and the blows struck at the heroes.
+## The looks of the Charmer's abilities, its snake's doing all of them: the skin it slips out of,
+## the loops round the party, the dance and the meal. Each ability's look is a [CharmerLook] of its
+## own, which this hands the ability's events and acts to; here is what the four share: the canvas
+## behind the figures ([CharmerBehind]) and what of the fight every look hears.
+
+## What of the fight each look hears, whoever's it is: a blow that met nobody, or a shield.
+const HEARD: Array[SimEvent.Kind] = [SimEvent.Kind.MISSED]
 
 var _behind := CharmerBehind.new()
 
@@ -24,6 +27,21 @@ func setup(stage: World) -> void:
 	super(stage)
 	_behind.stand_behind(self)
 	add_child(_behind)
+
+
+func _on_sim_event(event: SimEvent) -> void:
+	super(event)
+	if event.kind in HEARD and _here() and _world.may_animate(event):
+		for look: AbilityLook in _looks.values():
+			(look as CharmerLook).heard(event)
+
+
+## True while a hero of the class is in the party.
+func _here() -> bool:
+	for hero: Hero in _world.simulation.party.heroes:
+		if hero.class_id == class_id():
+			return true
+	return false
 
 
 func _draw() -> void:
