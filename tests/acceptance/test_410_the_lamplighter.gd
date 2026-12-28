@@ -1,6 +1,7 @@
 extends HeroCardsFixture
 ## Acceptance tests for specs/410-the-lamplighter/spec.md: what its cards say is so in a fight (R2),
-## each move is seen on its beat (R3) and lets go of its figure (R4).
+## each move is seen on its beat (R3) and lets go of its figure (R4); and the size of the numbers of
+## all the critical hits it brings (R8).
 ## The tests over every hero hold R1, R6 and R7, and the tables of `dev.py parties` R5.
 
 const SEED: int = 400
@@ -932,3 +933,46 @@ func test_r6_its_moment_in_the_showcase_shows_all_four() -> void:
 	while showcase.moment() == &"lamplighter_actions":
 		showcase.advance(STEP)
 	assert_has(showcase.evidence, &"lamplighter_actions", "each of its four was used")
+
+
+# --- R8 ------------------------------------------------------------------------
+
+
+## A critical hit is written large while no other shows that is large, and at the ordinary size
+## else; those that hit one enemy together are one number.
+func test_r8_a_large_number_stays_rare() -> void:
+	_fight()
+	_calm()
+	_stand_apart(LIT, FURTHER)
+	for what: String in TABLE.HITS:
+		var hits: Array = TABLE.HITS[what][0]
+		var words: Array = TABLE.HITS[what][1]
+		_hit_together(hits)
+		assert_eq(_gold_numbers(), words, what)
+		while not _texts(&"damage").is_empty():
+			_play_frames(1)
+	_hit_together([Vector2i(0, 120)])
+	while _texts(&"damage")[0].age < 0.7:  # it shows for one tick more
+		_play_frames(1)
+	_hit_together([Vector2i(1, 30)])
+	assert_eq(_gold_numbers(), ["120! large", "30!"], "one while it shows")
+	_hit_together([Vector2i(1, 40)])
+	assert_eq(_gold_numbers(), ["70! large"], "one as it has gone, on one that is not large")
+
+
+func _hit_together(hits: Array) -> void:
+	for hit: Vector2i in hits:
+		_battle.record(SimEvent.Kind.HIT, _user, _foe_ids()[hit.x], hit.y).flag = true
+	_end_tick()
+	_play_frames(1)
+
+
+## The numbers of the critical hits that show, all of them gold, the large ones on top.
+func _gold_numbers() -> Array[String]:
+	var found: Array[String] = []
+	for number: FxText in _texts(&"damage"):
+		assert_eq(number.color, UiColours.colour(UiColours.GOLD), "%s is gold" % number.text)
+		var large: bool = number.scale_factor > CombatEffects.NUMBER_SCALE
+		assert_eq(number.z_index, 1 if large else 0, "%s, over the others" % number.text)
+		found.append(number.text + (" large" if large else ""))
+	return found

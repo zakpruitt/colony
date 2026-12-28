@@ -68,9 +68,11 @@ var jolt: Vector2 = Vector2.ZERO
 var outline: bool = false
 ## Its place in a stack of texts over one fighter, 0 lowest.
 var slot: int = 0
-## A number's: the fighter it is over (it does not follow it), and the amount it shows.
+## A number's: the fighter it is over (it does not follow it), the amount it shows, and whether it
+## is a critical hit's, whatever its size.
 var over_id: int = -1
 var amount: int = 0
+var critical: bool = false
 ## The age at which it last took an amount ([FightNumbers]), or -1: for
 ## [constant FightNumbers.POP_SECONDS] from then it is drawn a multiple larger, about its middle.
 var grown_at: float = -1.0

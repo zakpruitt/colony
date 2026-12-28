@@ -2,12 +2,16 @@ class_name FightNumbers
 extends RefCounted
 ## The damage and heal numbers of a fight. A blow or a heal is shown in a new number over its
 ## target, started where its whole path is clear of the numbers showing ([NumberPlace]), or in a
-## number already showing there: one of its kind, colour and size not yet
-## [constant JOIN_SECONDS] old takes its amount unless, grown, its path would clash with another
-## number's; and when no step is clear (or at [constant CombatEffects.MAX_NUMBERS]) the newest of
-## its kind and colour over that target does, clash or not ([member FxText.crowded]).
+## number already showing there: one of its kind and colour not yet [constant JOIN_SECONDS] old
+## takes its amount unless, grown, its path would clash with another number's; and when no step is
+## clear (or at [constant CombatEffects.MAX_NUMBERS]) the newest of its kind and colour over that
+## target does, clash or not ([member FxText.crowded]).
 ## A number that takes an amount pops ([member FxText.grown_at]). Only a blow whose target has no
 ## such number and no room is shown in none: it is counted in [member lost].
+##
+## A critical hit's number is large while no other shows that is large, and of the others' size
+## else: so large ones stay few, and leave the names and the numbers beside them their room, also
+## where half of all hits are critical. None is made smaller as it shows.
 ##
 ## A new number keeps clear of the abilities' names too while there is a step that does; with none
 ## it may cross a name, never another number nor a big word ([member big_words]).
@@ -16,7 +20,7 @@ extends RefCounted
 ## heal's number. Joining looks only at the numbers in the pool, which it reads once a blow, and
 ## measures no words: a grown number's box comes from its characters' widths.
 
-## A blow joins a number of its kind, colour and size over its target younger than this.
+## A blow joins a number of its kind and colour over its target younger than this.
 const JOIN_SECONDS: float = 0.15
 ## Seconds a number that took an amount is drawn a font multiple larger.
 const POP_SECONDS: float = 0.08
@@ -69,31 +73,34 @@ func show_number(
 		return
 	asked += 1
 	var color: Color = UiColours.colour(color_name)
-	var factor: int = CombatEffects.CRIT_SCALE if crit else CombatEffects.NUMBER_SCALE
 	big_words.settle()
 	var showing: Array[FxText] = _fx.texts()
 	big_words.join(showing)
 	var count: int = 0
+	var large: bool = crit
 	var fresh: Array[FxText] = []
 	var newest: FxText = null
 	for text: FxText in showing:
 		if text.kind != &"damage" and text.kind != &"heal":
 			continue
 		count += 1
+		if text.scale_factor > CombatEffects.NUMBER_SCALE:
+			large = false
 		if text.over_id != target_id or text.kind != kind or text.color != color:
 			continue
 		newest = text
-		if text.scale_factor == factor and text.age < JOIN_SECONDS:
+		if text.age < JOIN_SECONDS:
 			fresh.append(text)
 	# The newest first; trying one measures no words ([method FxText.rects_grown]).
 	for index: int in range(fresh.size() - 1, -1, -1):
-		if _joined_clear(fresh[index], amount, showing):
+		if _joined_clear(fresh[index], amount, large, showing):
 			return
 	if count < CombatEffects.MAX_NUMBERS:
-		if _placed(target_id, target, amount, kind, color, factor, showing, count >= BUSY):
+		var busy: bool = count >= BUSY
+		if _placed(target_id, target, amount, kind, color, crit, large, showing, busy):
 			return
 	if newest != null:
-		_join(newest, amount, _words(newest, newest.amount + amount))
+		_join(newest, amount, _words(newest, newest.amount + amount), large)
 		newest.crowded = true
 		return
 	lost += 1
@@ -110,15 +117,17 @@ func live() -> int:
 	return count
 
 
-## A new number over [param target], placed so its whole path stays clear of [param showing]
-## and on screen, and shown: false, and nothing shown, when no step is clear.
+## A new number over [param target], a critical hit's if [param crit] and written [param large] or
+## not, placed so its whole path stays clear of [param showing] and on screen, and shown: false, and
+## nothing shown, when no step is clear.
 func _placed(
 	target_id: int,
 	target: CharacterSprite,
 	amount: int,
 	kind: StringName,
 	color: Color,
-	factor: int,
+	crit: bool,
+	large: bool,
 	showing: Array[FxText],
 	busy: bool
 ) -> bool:
@@ -126,15 +135,15 @@ func _placed(
 	var base: Vector2 = target.position + Vector2(0, -roundf(height) - HEADROOM)
 	var number: FxText = _fx.new_text(kind)
 	number.over_id = target_id
-	number.scale_factor = factor
+	number.scale_factor = CombatEffects.CRIT_SCALE if large else CombatEffects.NUMBER_SCALE
+	number.critical = crit
 	number.amount = amount
 	number.text = _words(number, amount)
 	number.color = color
-	# A crit is drawn over every other number.
-	var crit: bool = factor > CombatEffects.NUMBER_SCALE
-	number.z_index = 1 if crit else 0
-	number.life = CombatEffects.CRIT_LIFE if crit else CombatEffects.NUMBER_LIFE
-	if busy and not crit:
+	# A large one is drawn over every other.
+	number.z_index = 1 if large else 0
+	number.life = CombatEffects.CRIT_LIFE if large else CombatEffects.NUMBER_LIFE
+	if busy and not large:
 		number.pops = false
 		number.life = BUSY_LIFE
 	number.gravity = CombatEffects.NUMBER_GRAVITY
@@ -165,21 +174,27 @@ func _placed(
 	return false
 
 
-## [param number] takes [param amount] if, grown, its path stays clear of the other numbers in
-## [param showing] ([method NumberPlace.clashes]); false, its amount and words untouched, otherwise.
-## The number is not changed to find out, so nothing it keeps is worked out again for a join
-## that does not happen.
-func _joined_clear(number: FxText, amount: int, showing: Array[FxText]) -> bool:
+## [param number] takes [param amount] if, grown ([method _join]), its path stays clear of the other
+## numbers in [param showing] ([method NumberPlace.clashes]); false, and nothing about it changed,
+## otherwise. What it keeps of its path is not worked out again for a join that does not happen.
+func _joined_clear(number: FxText, amount: int, large: bool, showing: Array[FxText]) -> bool:
 	var words: String = _words(number, number.amount + amount)
+	var was: int = number.scale_factor
+	if large:
+		number.scale_factor = CombatEffects.CRIT_SCALE
 	if NumberPlace.clashes(number, words, showing):
+		number.scale_factor = was
 		return false
-	_join(number, amount, words)
+	_join(number, amount, words, large)
 	return true
 
 
 ## [param number] takes [param amount] where it is, with the life it has left, and pops, showing
-## [param words] for the sum.
-func _join(number: FxText, amount: int, words: String) -> void:
+## [param words] for the sum, from now on [param large] if it was not.
+func _join(number: FxText, amount: int, words: String, large: bool) -> void:
+	if large:
+		number.scale_factor = CombatEffects.CRIT_SCALE
+		number.z_index = 1
 	number.amount += amount
 	number.text = words
 	number.grown_at = number.age
@@ -191,4 +206,4 @@ static func _words(number: FxText, amount: int) -> String:
 	var written: String = UiFormat.short_count(amount)
 	if number.kind == &"heal":
 		return "+" + written
-	return written + ("!" if number.scale_factor > CombatEffects.NUMBER_SCALE else "")
+	return written + ("!" if number.critical else "")

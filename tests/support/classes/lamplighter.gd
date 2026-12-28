@@ -233,6 +233,16 @@ const LASTS: Dictionary[StringName, StringName] = {
 	&"dazzle": &"dazzle",
 	&"pass_the_flame": &"flame",
 }
+## Critical hits that land together, in the order they come, each on which enemy (x) and how hard
+## (y); and how they are written.
+const HITS: Dictionary[String, Array] = {
+	"the smaller last": [[Vector2i(0, 120), Vector2i(1, 30)], ["120! large", "30!"]],
+	"the smaller first": [[Vector2i(0, 30), Vector2i(1, 120)], ["30! large", "120!"]],
+	"on one enemy, the smaller last": [[Vector2i(0, 120), Vector2i(0, 30)], ["150! large"]],
+	"on one enemy, the smaller first": [[Vector2i(0, 30), Vector2i(0, 120)], ["150! large"]],
+	"two of them on the second enemy":
+	[[Vector2i(0, 120), Vector2i(1, 70), Vector2i(1, 60)], ["120! large", "130!"]],
+}
 ## The ends of a row in which nothing is drawn ([method along_row]).
 const NOWHERE := Vector2i(100_000, -100_000)
 

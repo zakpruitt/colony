@@ -75,7 +75,8 @@ or it happens while the game is closed, so a fight seen and a fight unseen end t
   6 + 9 = 15 damage before those.</li>
   <li><strong>Roll.</strong> Every strike's damage is multiplied by a random number from 0.85 to 1.15.</li>
   <li><strong>Critical hits.</strong> Each fighter has a chance to crit (5% for a Knight, 20% for a Rogue,
-  25% for the Bone Lord); a crit doubles the damage before armor. A crit shows as a bigger number.</li>
+  25% for the Bone Lord); a crit doubles the damage before armor. A crit's number is gold with a
+  <code>!</code>, and larger than the others while no other large one shows.</li>
   <li><strong>Armor</strong> is taken off after everything else is multiplied, point for point, so it
   matters most against many small hits: a crystal beetle's 14 armor takes a third off a level 20 Rogue's
   strike of 44, and a seventh off a level 20 Mage's of 94.</li>
@@ -205,7 +206,7 @@ a guardian as on any monster.</p>
 </table></div>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/tinker_scan_beam.png" width="800" height="448" aria-label="The Tinker's Scan Beam marks a spider; the mark stays over it, then goes."><source src="clips/tinker_scan_beam.mp4" type="video/mp4"></video><figcaption>A status going on and wearing off: the Tinker's Scan Beam marks the spider, the red mark stands over it for its 5 seconds, and is gone when they are up.</figcaption></figure>
 <h2 id="look">What a fight looks like</h2>
-<figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/crit.png" width="640" height="360" aria-label="A party of four lands critical hits on spiders and a slime."><source src="clips/crit.mp4" type="video/mp4"></video><figcaption>Critical hits: the number is larger, gold, and ends in an exclamation mark.</figcaption></figure>
+<figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/crit.png" width="640" height="360" aria-label="A party of four lands critical hits on spiders and a slime."><source src="clips/crit.mp4" type="video/mp4"></video><figcaption>Critical hits: the number is gold, ends in an exclamation mark, and is larger while no other large one shows.</figcaption></figure>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/guardian_arrival.png" width="1280" height="720" aria-label="The party walks in on the Slime King and its name is shown."><source src="clips/guardian_arrival.mp4" type="video/mp4"></video><figcaption>A guardian's arrival: the party walks into the Slime King's room, its name and <em>Guardian of Mossy Hollow 5</em> stand over the room, and its bar appears at the top, the marks of its fury in a row under it.</figcaption></figure>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/guardian_death.png" width="1280" height="720" aria-label="The Slime King dies and the words Guardian slain cross the screen."><source src="clips/guardian_death.mp4" type="video/mp4"></video><figcaption>A guardian's death: the Slime King bursts, <em>GUARDIAN SLAIN</em> crosses the screen, and its gold spills across the floor.</figcaption></figure>
 <figure class="shot"><a href="images/talents.png"><img src="images/talents.png" alt="A hero window on the Talents tab with four ability columns." width="1280" height="720" loading="lazy"></a><figcaption>The Tinker's four abilities and the branches that change how they work. See <a href="heroes.html#window">the hero window</a>.</figcaption></figure>
@@ -215,8 +216,10 @@ a guardian as on any monster.</p>
   spins for Whirl of Coals, the Mage raises its staff to cast Star Lance, the Cleric prays for Mend. Heroes walk, fall, sit at camp
   and get up again.</li>
   <li><strong>Numbers.</strong> Damage rises from the one hit: white on a monster, the hero's own class colour on
-  a hero, larger and gold with a <code>!</code> for a crit, and for damage over time the class colour of
-  the hero who set it; healing rises in pale bone as <code>+12</code>. A large one is written as the purse is: grouped below ten
+  a hero, gold with a <code>!</code> for a crit, and for damage over time the class colour of
+  the hero who set it; healing rises in pale bone as <code>+12</code>. A crit's number is half as large again while no
+  other of that size shows, and as large as the rest beside one, so that in a party whose every second hit is critical
+  the names and the other numbers can still be read. A high one is written as the purse is: grouped below ten
   thousand (<code>1,344</code>) and shortened from there (<code>14.5k</code>, <code>1.2M</code>). A miss is a quiet grey-blue
   <code>Miss</code>, a blow a shield took a pale <code>Blocked</code>. Numbers are placed so they do not cover each other.
   Blows that land on one target within 0.15 seconds of each other (of the same colour, and crit with crit) show as one

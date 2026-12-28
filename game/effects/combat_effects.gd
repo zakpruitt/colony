@@ -22,10 +22,10 @@ const MAX_NUMBERS: int = 40
 const MAX_PARTICLES: int = FxPool.COMBAT
 
 # Numbers.
-## Font multiples of a number, and of a crit.
+## Font multiples of a number, and of a large one, a crit's ([FightNumbers] says when it is large).
 const NUMBER_SCALE: int = 2
 const CRIT_SCALE: int = 3
-## Seconds a number lives, and a crit (both under 0.8).
+## Seconds a number lives, and a large one (both under 0.8).
 const NUMBER_LIFE: float = 0.7
 const CRIT_LIFE: float = 0.78
 ## A number's leap upward and drift sideways, in pixels per second, and its fall.
