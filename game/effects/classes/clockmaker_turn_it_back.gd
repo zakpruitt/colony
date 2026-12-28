@@ -155,7 +155,7 @@ const SCAR_OPENS: float = 0.15
 func started(event: SimEvent, ability: AbilityDef) -> void:
 	var act: ClassDrawer.Act = drawer.begin(&"pulling", event, ability.windup + 0.1)
 	drawer.keep(act, _read(ability))
-	drawer.take_figure(act)
+	drawer.figures.take(act)
 	_watch_the_ally(act)
 
 
@@ -167,7 +167,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	turning.closes = last + LANDS
 	var act: ClassDrawer.Act = drawer.begin(&"turned", event, turning.closes + CLOSES)
 	drawer.keep(act, turning)
-	drawer.take_figure(act)
+	drawer.figures.take(act)
 	var pulling: ClassDrawer.Act = drawer.find(&"pulling", event.source_id)
 	if pulling != null:
 		_go_on(turning, pulling)
@@ -558,7 +558,7 @@ func _draw_rings(act: ClassDrawer.Act, turning: Turning, pull: Pull) -> void:
 ## The watch on its chain, going round backwards over the hand, and in again.
 func _draw_watch(act: ClassDrawer.Act) -> void:
 	var winding: bool = act.look == &"pulling"
-	if not drawer.has_figure(act) or (not winding and act.age >= SWINGS_ON):
+	if drawer.figures.of(act) == null or (not winding and act.age >= SWINGS_ON):
 		return
 	var hand: Vector2 = hand_of(act)
 	var since: float = act.age if winding else act.age + act.life

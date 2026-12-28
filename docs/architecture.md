@@ -3009,8 +3009,9 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   short status accents on several recipients in one act, played again for a status that is held longer. The [combat checklists](combat/README.md)
   describe the shapes and timings.
   The helpers the drawers share have one home each (spec 175): `ClassDrawer` keeps the table from an
-  effect to the augment that adds it (`_augment_of`) and the shapes a look worked out for each act,
-  let go as the act ends (`_shapes`, `_let_go`); `DrawerEffects` answers the tick of an effect's last
+  effect to the augment that adds it (`_augment_of`), the shapes a look worked out for each act,
+  let go as the act ends (`_shapes`, `_let_go`), and which act has the figure of each of its class's heroes
+  (`figures`), taken back by a stun, a fall, another ability and the fight's end; `DrawerEffects` answers the tick of an effect's last
   landing (`last_landing`, the tick of its last `EFFECT_LANDED`) and finds the effect an augment adds
   (`added_by`) or the ability's own later one (`own_later`), and draws the `halo` a kindness opens;
   `TickMarks` keeps a look from marking a fighter twice in a tick; `DrawerMath` holds the curves

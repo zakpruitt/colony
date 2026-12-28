@@ -135,13 +135,13 @@ const RISING_LIFE: float = 0.7
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
-	var act: ClassDrawer.Act = begin(&"pour", event, ability.windup + SLACK)
+	var act: ClassDrawer.Act = drawer.begin(&"pour", event, ability.windup + SLACK)
 	act.reach = ability.effects[0].radius * World.TILE
-	drawer.take_figure(act)
+	drawer.figures.take(act)
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
-	var act: ClassDrawer.Act = begin(&"film", event, 0.0)
+	var act: ClassDrawer.Act = drawer.begin(&"film", event, 0.0)
 	var film: Film = _lay_out(act, ability)
 	var pour: ClassDrawer.Act = drawer.find(&"pour", event.source_id)
 	if pour != null:
@@ -209,7 +209,7 @@ func status(event: SimEvent) -> void:
 func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"film", event.source_id)
 	if act == null:
-		act = begin(&"film", event, 0.0)
+		act = drawer.begin(&"film", event, 0.0)
 		_lay_out(act, drawer.world().class_drawers.held_by(event.source_id, ID))
 		act.age = effect.delay
 	var film := drawer.shape_of(act) as Film
@@ -554,7 +554,7 @@ func _draw_footing(id: int, one: Footing, age: float) -> void:
 
 ## It sits down into the slime it pours, and drops of it fly out ahead.
 func _pour(act: ClassDrawer.Act, delta: float) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null:
 		return
 	var share: float = DrawerMath.ease_out(_wound(act) * 2.0)
@@ -577,7 +577,7 @@ func _pour(act: ClassDrawer.Act, delta: float) -> void:
 ## Slides it back, in and home, its shell held out ahead of it; and lets go of it when it is home or
 ## no longer this act's.
 func _slide(act: ClassDrawer.Act, sliding: ShellbackSliding, delta: float) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	var shell: ShellbackShell = sliding.shell
 	if sprite == null or act.age >= sliding.at_home():
 		act.life = 0.0
@@ -645,7 +645,7 @@ func _spray(act: ClassDrawer.Act, sliding: ShellbackSliding, delta: float) -> vo
 
 
 func _draw_slide(act: ClassDrawer.Act, sliding: ShellbackSliding) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null or not sliding.is_under_way(act.age):
 		return
 	_hold_out(act, sliding, sprite)

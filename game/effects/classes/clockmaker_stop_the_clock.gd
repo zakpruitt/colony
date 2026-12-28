@@ -121,7 +121,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var stopping: ClassDrawer.Act = drawer.find(&"stopping", event.source_id)
 	if stopping != null:
 		stopping.life = stopping.age
-	drawer.take_figure(act)
+	drawer.figures.take(act)
 	click(act)
 
 
@@ -237,7 +237,7 @@ func _go_on(act: ClassDrawer.Act, stop: Stop) -> void:
 		return
 	stop.closes = act.age
 	act.life = act.age + maxf(CLOSES, WAVE)
-	if drawer.has_figure(act):
+	if drawer.figures.of(act) != null:
 		click(act)
 
 
@@ -434,7 +434,7 @@ func _draw_burst(at: Vector2, share: float, heavy: bool) -> void:
 ## The watch hangs in the air beside the Clockmaker, wherever that goes, and falls back into its
 ## hand as time goes on.
 func _draw_watch(act: ClassDrawer.Act, stop: Stop) -> void:
-	if not drawer.has_figure(act) or act.age >= stop.closes + FLIES:
+	if drawer.figures.of(act) == null or act.age >= stop.closes + FLIES:
 		return
 	var hand: Vector2 = hand_of(act)
 	var facing: float = facing_of(act.source)

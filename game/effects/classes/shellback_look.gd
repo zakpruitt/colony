@@ -70,38 +70,28 @@ func mended(_event: SimEvent) -> void:
 	pass
 
 
-## Begins an act as [method ClassDrawer.begin] does. One aimed at nobody but its own hero, as
-## every landing is, faces the way that one's figure does.
-func begin(look: StringName, event: SimEvent, life: float) -> ClassDrawer.Act:
-	var act: ClassDrawer.Act = drawer.begin(look, event, life)
-	var sprite: CharacterSprite = drawer.world().character(act.source)
-	if sprite != null and (act.target < 0 or act.target == act.source):
-		act.facing = sprite.seat.facing
-	return act
-
-
 ## The wind-up of [param event] has the figure go into its shell, all through it: the act
 ## [constant GOING_IN], which [method wind] ticks and [method draw_winding] draws.
 func wind_in(event: SimEvent, ability: AbilityDef) -> void:
-	var act: ClassDrawer.Act = begin(GOING_IN, event, ability.windup + SLACK)
+	var act: ClassDrawer.Act = drawer.begin(GOING_IN, event, ability.windup + SLACK)
 	var closing := Closed.new()
 	closing.shell.facing = act.facing
 	closing.shell.lie_at(act.from.x + AHEAD * act.facing, act.from.y)
 	drawer.keep(act, closing)
-	drawer.take_figure(act)
+	drawer.figures.take(act)
 
 
 ## The figure goes into its shell, the eyes first and then the rest of it, as far as [param act] is
 ## through its wind-up.
 func wind(act: ClassDrawer.Act) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite != null:
 		ShellbackFigure.go_in(sprite, _wound(act))
 
 
 ## The shell comes down from the arm to the floor as the figure goes into it, and rolls with it.
 func draw_winding(act: ClassDrawer.Act) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null:
 		return
 	var shell: ShellbackShell = (drawer.shape_of(act) as Closed).shell
@@ -116,7 +106,7 @@ func draw_winding(act: ClassDrawer.Act) -> void:
 ## The use of [param event] shows the closed shell of [param closed] for [param life] seconds, in an
 ## act named [param look] that has the figure from now on. It goes on from where the wind-up has it.
 func close(look: StringName, event: SimEvent, closed: Closed, life: float = INF) -> ClassDrawer.Act:
-	var act: ClassDrawer.Act = begin(look, event, life)
+	var act: ClassDrawer.Act = drawer.begin(look, event, life)
 	var going: ClassDrawer.Act = drawer.find(GOING_IN, event.source_id)
 	if going != null:
 		going.life = 0.0
@@ -125,7 +115,7 @@ func close(look: StringName, event: SimEvent, closed: Closed, life: float = INF)
 		closed.shell.facing = act.facing
 		closed.shell.lie_at(act.from.x + AHEAD * act.facing, act.from.y)
 	drawer.keep(act, closed)
-	drawer.take_figure(act)
+	drawer.figures.take(act)
 	return act
 
 

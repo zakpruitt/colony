@@ -75,13 +75,13 @@ func _on_figure(act: ClassDrawer.Act, place: Vector2) -> Vector2:
 
 
 ## Has the watch out of the Clockmaker's hand in this frame, for [param act] to draw in the air:
-## true while the act has its figure ([method ClockmakerDrawer.has_figure]). Asked for in every
-## frame it is out ([method CharacterSprite.hold_pose]).
+## true while the act has its figure ([member ClassDrawer.figures]). Asked for in every frame it is
+## out ([method CharacterSprite.hold_pose]).
 func watch_is_out(act: ClassDrawer.Act) -> bool:
-	if not drawer.has_figure(act):
-		return false
-	drawer.world().character(act.source).hold_pose(BARE)
-	return true
+	var sprite: CharacterSprite = drawer.figures.of(act)
+	if sprite != null:
+		sprite.hold_pose(BARE)
+	return sprite != null
 
 
 ## The watch of the Clockmaker of [param act] clicks.
