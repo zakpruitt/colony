@@ -36,7 +36,7 @@ func stand(
 	canvas: DrawerCanvas, sprite: CharacterSprite, up: float, away: float, lit: Color
 ) -> void:
 	var feet: Vector2 = sprite.position
-	var tall: float = lerpf(FLAT, _taller(sprite), up)
+	var tall: float = lerpf(FLAT, _taller(_height(sprite)), up)
 	var leans: float = -away * (1.0 - up) * THROWN
 	var stands := Transform2D(
 		Vector2(WIDER, 0.0), Vector2(leans, tall), feet + Vector2(away * OFF, 0.0)
@@ -83,26 +83,41 @@ static func hold(
 	share: float,
 	lit: Color
 ) -> void:
-	var tall: float = _height(sprite) * _taller(sprite)
+	var tall: float = _height(sprite)
+	tall *= _taller(tall)
 	var thick: int = clampi(roundi(half / PER_THICK), THICK.x, THICK.y)
 	for side: int in 2:
 		var way: float = -1.0 if side == 0 else 1.0
 		var shoulder := Vector2(middle.x + way * (half + OUTSIDE), sprite.position.y)
 		shoulder.y -= tall * SHOULDER
 		var hand: Vector2 = shoulder.lerp(middle + Vector2(way * half * REACHES, 0.0), share)
-		canvas.line(shoulder + Vector2.UP, hand + Vector2.UP, lit)
-		for row: int in thick:
-			canvas.line(shoulder + Vector2(0.0, row), hand + Vector2(0.0, row), canvas.dark)
-		canvas.line(shoulder + Vector2(0.0, thick), hand + Vector2(0.0, thick), lit)
+		_arm(canvas, Vector2i(shoulder.round()), Vector2i(hand.round()), thick, lit)
 		for finger: int in 3:
 			var tip: Vector2 = hand + Vector2(-way * (2 - absi(finger - 1)), finger * 2 - 1)
 			canvas.px(tip, canvas.dark)
 			canvas.px(tip + Vector2(-way, 0.0), lit)
 
 
-## How many times as tall as [param sprite] its shadow is.
-static func _taller(sprite: CharacterSprite) -> float:
-	return clampf(1.0 + LOOKS_OVER / _height(sprite), TALLER.x, TALLER.y)
+## An arm from [param from] to [param to], [param thick] pixels thick and black between two edges in
+## [param lit]: laid a column at a time, as far down as it goes in that.
+static func _arm(
+	canvas: DrawerCanvas, from: Vector2i, to: Vector2i, thick: int, lit: Color
+) -> void:
+	var wide: int = maxi(absi(to.x - from.x), 1)
+	for column: int in absi(to.x - from.x) + 1:
+		var x: int = from.x + column * signi(to.x - from.x)
+		var enters: float = lerpf(from.y, to.y, clampf((column - 0.5) / wide, 0.0, 1.0))
+		var leaves: float = lerpf(from.y, to.y, clampf((column + 0.5) / wide, 0.0, 1.0))
+		var top: int = roundi(minf(enters, leaves))
+		var rows: int = maxi(roundi(maxf(enters, leaves)) - top, 1)
+		canvas.px_rect(Rect2i(x, top - 1, 1, 1), lit)
+		canvas.px_rect(Rect2i(x, top, 1, thick), canvas.dark)
+		canvas.px_rect(Rect2i(x, top + thick, 1, rows), lit)
+
+
+## How many times as tall as a figure [param height] pixels high its shadow is.
+static func _taller(height: float) -> float:
+	return clampf(1.0 + LOOKS_OVER / height, TALLER.x, TALLER.y)
 
 
 static func _height(sprite: CharacterSprite) -> float:

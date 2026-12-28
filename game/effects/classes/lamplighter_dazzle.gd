@@ -94,6 +94,7 @@ const RIM_OFF: float = 12.0
 const RIM_FROM: float = 4.0
 const RIM_TALL: int = 24
 const RIM_BOWS: float = 3.0
+const RIM_HOT: float = 0.3
 const RIM_RUNS: float = 30.0
 ## The light on an edge is white for so long, and as long after each second.
 const WHITE_FOR: float = 0.2
@@ -103,10 +104,28 @@ const LIES_IN: float = 0.14
 const ARMS_FROM: float = 0.1
 const ARMS_IN: float = 0.14
 
+## How far each pixel of the rim bows, from its foot up; and the upright runs that they make: how
+## far one bows, its first pixel and how many, and whether it is hot.
+var _bows := PackedInt32Array()
+var _runs: Array[Vector3i] = []
+var _runs_hot: Array[bool] = []
 ## The feet of all who stand in the light of a flash, and where an edge is, in this frame.
 var _feet := PackedFloat32Array()
 var _edge := PackedVector2Array()
 var _shade := LamplighterShade.new()
+
+
+func _init(by: LamplighterDrawer) -> void:
+	super(by)
+	for up: int in RIM_TALL:
+		var share: float = (up + 0.5) / RIM_TALL
+		var bow: int = roundi(RIM_BOWS * sin(share * PI))
+		var hot: bool = absf(share - 0.5) < RIM_HOT
+		if up == 0 or bow != _bows[-1] or hot != _runs_hot[-1]:
+			_runs.append(Vector3i(bow, up, 0))
+			_runs_hot.append(hot)
+		_bows.append(bow)
+		_runs[-1].z += 1
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
@@ -453,15 +472,16 @@ func _draw_edge(id: int, act: ClassDrawer.Act, left: float, since: float) -> voi
 
 ## The rim before ally [param id]: a thin bow, and a light that runs up it.
 func _draw_rim(id: int, act: ClassDrawer.Act) -> void:
-	var x: float = roundf(feet_of(id).x) + act.facing * RIM_OFF
-	var runs: int = int(act.age * RIM_RUNS + id * 7) % (RIM_TALL * 2)
-	for up: int in RIM_TALL:
-		var share: float = (up + 0.5) / RIM_TALL
-		var bow: float = roundf(RIM_BOWS * sin(share * PI))
-		var colour: Color = tone().hot if absf(share - 0.5) < 0.3 else tone().colour
-		if absi(up - runs) < 2:
-			colour = Color.WHITE
-		drawer.px(Vector2(x + act.facing * bow, drawer.floor_row() - RIM_FROM - up), colour)
+	var way: int = int(act.facing)
+	var x: int = roundi(feet_of(id).x) + way * int(RIM_OFF)
+	var foot: int = roundi(drawer.floor_row() - RIM_FROM)
+	for index: int in _runs.size():
+		var run: Vector3i = _runs[index]
+		var there := Rect2i(x + way * run.x, foot - run.y - run.z + 1, 1, run.z)
+		drawer.px_rect(there, tone().hot if _runs_hot[index] else tone().colour)
+	var light: int = int(act.age * RIM_RUNS + id * 7) % (RIM_TALL * 2)
+	for up: int in range(maxi(light - 1, 0), mini(light + 2, RIM_TALL)):
+		drawer.px(Vector2(x + way * _bows[up], foot - up), Color.WHITE)
 
 
 ## The blow of enemy [param id], which is alone, goes all the way round it, from before it over its
