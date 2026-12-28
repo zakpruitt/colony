@@ -12,8 +12,10 @@ extends FxText
 ## Seconds it shows, and pixels it rises in each.
 const LIFE: float = 0.7
 const RISE: float = 11.0
-## The budget of the [FxPool] it is held under: that of the abilities' names.
+## The budget of the [FxPool] it is held under: that of the abilities' names. It is never over
+## what is held under this or as a number.
 const BUDGET: StringName = &"ability_name"
+const NUMBERS: StringName = &"combat_text"
 ## Where it may stand, in pixels from the place it is said at, the nearest first.
 const SPOTS: Array[Vector2] = [
 	Vector2(0, 0),
@@ -43,6 +45,13 @@ var hero_id: int = -1
 var _world: World
 ## The place it is said at: the middle of its foot, before it rises.
 var _said_at: Vector2
+## The band the words of a fight keep to, its own box and the seconds of the advance under way, as
+## [method _is_on_me] reads them.
+var _band: Rect2
+var _mine: Rect2
+var _step: float = 0.0
+## Asked of every text written in every frame, so made once.
+var _on_me: Callable = _is_on_me
 
 
 ## Hero [param id] says [param said] in [param world] at [param at], the middle of the word's foot
@@ -69,7 +78,8 @@ static func say(world: World, said: String, at: Vector2, id: int) -> void:
 	word.hero_id = id
 	word._world = world
 	word._said_at = at
-	if word._find_room(0.0):
+	word._band = WordBand.of(world.camera)
+	if word._find_room():
 		world.fx.add(word, BUDGET)
 	else:
 		word.free()
@@ -80,55 +90,68 @@ static func say(world: World, said: String, at: Vector2, id: int) -> void:
 func advance(delta: float) -> bool:
 	if delta > STALL or not super(delta):
 		return false
-	_stand()
-	return not _is_on(_written(0.0, delta)) or _find_room(delta)
+	_step = delta
+	_band = WordBand.of(_world.camera)
+	_keep_in_band()
+	if _world.fx.any(NUMBERS, _on_me) or _world.fx.any(BUDGET, _on_me):
+		return _find_room()
+	return true
 
 
-## Puts it at its place, [member screen_offset] from where it is said and inside the band the words
-## of a fight keep to.
-func _stand() -> void:
-	set_anchor(_said_at + screen_offset)
-	position += WordBand.shift(rect(), WordBand.of(_world.camera))
+## Moves it into the band, where its box is then [member _mine].
+func _keep_in_band() -> void:
+	_mine = rect()
+	var shift: Vector2 = WordBand.shift(_mine, _band)
+	_mine.position += shift
+	position += shift
 
 
 ## Moves it to the first of [constant SPOTS] where it lies on nothing written, now or at any of
-## [constant LOOKS]; false when each has something. [param delta] as [method _written] has it.
-func _find_room(delta: float) -> bool:
+## [constant LOOKS]; false when each has something.
+func _find_room() -> bool:
 	var taken: Array[Rect2] = []
 	for later: float in LOOKS:
 		if age + later >= life:
 			break
-		for there: Rect2 in _written(later, delta):
-			there.position.y += RISE * later  # as far down as the word will have risen by then
-			taken.append(there)
+		for budget: StringName in [NUMBERS, BUDGET]:
+			for node: Node2D in _world.fx.nodes(budget):
+				var there: Rect2 = _written(node as FxText, later)
+				if there.has_area():
+					there.position.y += RISE * later  # as far as the word will have risen by then
+					taken.append(there)
 	for spot: Vector2 in SPOTS:
 		screen_offset = spot
-		_stand()
-		if not _is_on(taken):
+		set_anchor(_said_at + spot)
+		_keep_in_band()
+		if not _lies_on(taken):
 			return true
 	return false
 
 
-func _is_on(taken: Array[Rect2]) -> bool:
-	var mine: Rect2 = rect()
+func _lies_on(taken: Array[Rect2]) -> bool:
 	for there: Rect2 in taken:
-		if there.intersects(mine):
+		if there.intersects(_mine):
 			return true
 	return false
 
 
-## The boxes of the numbers and the words shown with them, of the names and of the other small
-## words, in [param later] seconds. In the pool's advance by [param delta] seconds the texts made
-## after this one have still to move on.
-func _written(later: float, delta: float) -> Array[Rect2]:
-	var found: Array[Rect2] = []
-	var within: Rect2 = WordBand.of(_world.camera)
-	for budget: StringName in [&"combat_text", BUDGET]:
-		for node: Node2D in _world.fx.nodes(budget):
-			var other := node as FxText
-			var at_age: float = other.age + later + (delta if other.order > order else 0.0)
-			if other != self and at_age < other.life:
-				var there: Rect2 = other.rect_at(at_age)
-				there.position += WordBand.shift(there, within)
-				found.append(there)
-	return found
+## Whether [param node], a number or a word, is written over this now. Most are further to a side
+## than so many characters reach, popped, which costs less to tell than where their box is.
+func _is_on_me(node: Node2D) -> bool:
+	var other := node as FxText
+	var reaches: float = other.text.length() * PixelText.SIZE * (other.scale_factor + 1) / 2.0
+	if absf(other.position.x - position.x) > reaches + _mine.size.x:
+		return false
+	var there: Rect2 = _written(other, 0.0)
+	return there.has_area() and there.intersects(_mine)
+
+
+## The box of [param other] in [param later] seconds, an empty one for a text that is over by then
+## and for this word. In the pool's advance the texts made after this one have still to move on.
+func _written(other: FxText, later: float) -> Rect2:
+	var at_age: float = other.age + later + (_step if other.order > order else 0.0)
+	if other == self or at_age >= other.life:
+		return Rect2()
+	var there: Rect2 = other.rect_at(at_age)
+	there.position += WordBand.shift(there, _band)
+	return there
