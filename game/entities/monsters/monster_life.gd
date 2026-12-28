@@ -32,6 +32,8 @@ const HOME: StringName = &"mossy_hollow"
 const SCREEN_MARGIN: float = 16.0
 ## Real seconds a monster takes to come to its rest pose when a stun begins.
 const STUN_SETTLE: float = 0.15
+## How far one that hangs from a thread can lean before that tears, in radians.
+const TEARS: float = 0.5
 
 ## How many sets of frame textures have been made in this process.
 static var made: int = 0
@@ -138,6 +140,15 @@ static func make(
 func take_phase(phase: float) -> void:
 	body.t = phase * T_SPREAD
 	_blink_start = phase * BLINK_EVERY
+
+
+## What its script draws goes through this, from the feet in the sheet's pixels to its sprite's
+## place: turned and moved as its Mirror is, and squeezed with its figure about where that stands
+## ([SpriteLoans]).
+func drawn_through() -> Transform2D:
+	var share: Vector2 = _squeezed()
+	var feet: Vector2 = body.figure() * Vector2(0.5, 1.0)
+	return _mirror.transform * Transform2D(0.0, share, 0.0, feet * (Vector2.ONE - share))
 
 
 ## How many pixels its figure floats over its feet.
@@ -311,15 +322,31 @@ func _draw() -> void:
 	if not _sprite.visible:
 		return
 	if not _dead():
-		draw_set_transform_matrix(_mirror.transform)
+		var over: float = body.ceiling
+		if _is_torn_loose():
+			body.ceiling = 0.0
+		draw_set_transform_matrix(drawn_through())
 		moves.draw(body, self)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
+		body.ceiling = over
 	for index: int in bits.count():
 		var colour: Color = bits.colour(index, body.light, _cave, _fill)
 		if colour.a <= 0.0:
 			continue
 		var size: Vector2 = Vector2(2, 2) if bits.big(index) else Vector2.ONE
 		draw_rect(Rect2(bits.place(index).floor() - _sprite.position, size), colour)
+
+
+## True while the thread it hangs from has no hold on it: whoever has its figure on loan has it
+## pressed flat or turned over.
+func _is_torn_loose() -> bool:
+	return _hangs and (_squeezed() != Vector2.ONE or absf(_mirror.rotation) > TEARS)
+
+
+## How much of its width and of its height its figure is drawn at by whoever has that on loan.
+func _squeezed() -> Vector2:
+	var character: CharacterSprite = _sprite as CharacterSprite
+	return character.loans.squeezed if character != null else Vector2.ONE
 
 
 ## A stun begins: its attack ends with no blow, and from anything but its idle it eases to rest

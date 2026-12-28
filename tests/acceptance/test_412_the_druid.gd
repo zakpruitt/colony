@@ -38,6 +38,8 @@ const LIES_STILL: int = 18
 const SHUDDERS: int = 6
 const SHUDDERS_OVER: float = 0.35
 const SHOWCASE: String = "res://game/dev/showcase.tscn"
+## How flat a monster is pressed for R8.
+const PRESSED := Vector2(1.4, 0.3)
 
 
 func before_all() -> void:
@@ -608,6 +610,56 @@ func test_r6_its_moment_in_the_showcase_shows_all_four() -> void:
 	while showcase.moment() == moment:
 		showcase.advance(STEP)
 	assert_has(showcase.evidence, moment, "each of its four was used")
+
+
+# --- R8 ------------------------------------------------------------------------
+
+
+## A monster that a look has pressed flat is flat whole: what its own script draws on it goes with
+## its figure, a skeleton's rags as an imp's flame. A spider has torn its thread, as when it is
+## thrown. Once nobody asks for that any more each is as it was.
+func test_r8_flat_whole() -> void:
+	for id: StringName in Content.monster_ids():
+		var sprite: CharacterSprite = CharacterSprite.for_monster(id)
+		add_child_autofree(sprite)
+		sprite.set_process(false)
+		sprite.advance(STEP)
+		var stands: float = _highest(await _drawn_on(sprite))
+		var tall: float = -SpriteBounds.box_of(sprite).position.y
+		sprite.loans.squeeze(PRESSED)
+		var lies: float = _highest(await _drawn_on(sprite))
+		var top: float = sprite.monster.hover() + tall * PRESSED.y
+		assert_lte(lies, top + 1.0, "%s: nothing it draws is higher than its figure" % id)
+		for frame: int in 2:
+			sprite.advance(STEP)
+		var after: float = _highest(await _drawn_on(sprite))
+		assert_almost_eq(after, stands, 3.0, "%s: it is whole again" % id)
+		if id == &"spider":
+			var near: float = sprite.monster.hover() + 2.0 * tall
+			assert_gt(after, near, "%s: (it hangs from a thread)" % id)
+			sprite.loans.move_figure(Vector2.ZERO, PI)
+			for at: Vector2 in await _drawn_on(sprite):
+				assert_lt(at.length(), near, "%s: thrown, it has none" % id)
+
+
+## Every pixel that the script of [param sprite] draws, from its feet, in the first frame in which
+## it draws something.
+func _drawn_on(sprite: CharacterSprite) -> PackedVector2Array:
+	var moves: MonsterMoves = sprite.monster.moves
+	moves.recording = true
+	moves.drawn_at.clear()
+	while moves.drawn_at.is_empty():
+		sprite.monster.body.t += STEP
+		sprite.monster.queue_redraw()
+		await wait_process_frames(2)
+	return sprite.monster.drawn_through() * moves.drawn_at
+
+
+static func _highest(places: PackedVector2Array) -> float:
+	var highest: float = -INF
+	for at: Vector2 in places:
+		highest = maxf(highest, -at.y)
+	return highest
 
 
 # --- What is drawn --------------------------------------------------------------
