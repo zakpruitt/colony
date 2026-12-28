@@ -172,10 +172,11 @@ party in that area at its safe stage once the Deep Maw falls (from the start wit
 and <code>--table</code> prints those rows and the milestones (each area opened and its guardian beaten,
 the trees full, levels 10 to 100, the upgrades maxed) as text, in real hours at the game's one pace.
 The whole game, three hundred hours, is <code>python tools/dev.py sim --seed=1 --minutes=27000
---buy-upgrades --spend-talents --winding --travel --recruit --rotate --gather --series=900</code>, some
-25 minutes on a desktop: <code>--rotate</code> sends a hero at camp down once the one of its role going down
-is at level 100, and <code>--gather</code> goes back to an area for a resource a recruit or the Colony's next rank
-lacks. The targets and today's numbers are in <code>docs/balance.md</code>.</p>
+--buy-upgrades --spend-talents --winding --travel --recruit --rotate --gather --works --series=900</code>, some
+17 minutes on a desktop: <code>--rotate</code> sends a hero at camp down once the one of its role going down
+is at level 100, <code>--gather</code> goes back to an area for a resource a recruit or the Colony's next rank
+lacks, and <code>--works</code> has the heroes at camp gather and the works built and fed. The targets and
+today's numbers are in <code>docs/balance.md</code>: the last section says where the game stands.</p>
 <p>So is what the choice of heroes is worth: <code>python tools/dev.py parties</code> takes every party of one
 hero for each role, all four at one level with their points spent, and finds the lowest level at which it wins
 two of three fights against each area's guardian, in about half a minute. The levels between the easiest party
