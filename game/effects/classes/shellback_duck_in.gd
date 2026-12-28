@@ -288,9 +288,7 @@ func _draw_shell(act: ClassDrawer.Act, hiding: Hiding) -> void:
 	)
 	shell.facing = sprite.seat.facing
 	shell.kept = kept_by(act.source)
-	var feet: Vector2 = feet_of(sprite)
-	var hop: float = _hop_of(act, hiding)
-	shell.roll_to(feet.x + AHEAD * shell.facing, feet.y - hop)
+	lay_by(shell, feet_of(sprite) - Vector2(0.0, _hop_of(act, hiding)))
 	var rolled: float = shell.turn
 	var since: float = act.age - hiding.struck
 	if since < ROCKS:
@@ -373,7 +371,7 @@ func _draw_z(act: ClassDrawer.Act) -> void:
 	if drawer.find(&"shell", act.source) == null:
 		over = drawer.height_of(act.source)
 	var way := Vector2(DRIFTS * share, -RISES * DrawerMath.ease_out(share)) + Z_FROM
-	way.x = (way.x + AHEAD + sin(TAU * share)) * act.facing
+	way.x = (way.x + sin(TAU * share)) * act.facing
 	var corner: Vector2 = act.from + way - Vector2(size * 0.5, over + size * 0.5)
 	for shadow: bool in [true, false]:
 		var at := Vector2i(corner.round()) + (Vector2i.ONE if shadow else Vector2i.ZERO)

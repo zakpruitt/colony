@@ -17,7 +17,7 @@ const BARE: StringName = &"bare"
 ## Where the middle of its shell is on the Shellback's sheet, and the part of the figure it is on.
 const ON_SHEET := Vector2(21.5, 20.5)
 const ARM: NodePath = ^"Mirror/Rig/arm"
-## The middle of the closed shell from the figure's feet, the way it faces.
+## How far ahead of the feet the middle of a shell no bigger than on its arm lies on the floor.
 const AHEAD: float = 5.0
 ## Going in: the shares of the way there by which its eyes are in and from which the rest of it
 ## follows, and how much of its width and height is left then, all of it behind the shell.
@@ -87,6 +87,13 @@ func on_arm(sprite: CharacterSprite) -> Vector2:
 ## Where the feet of [param sprite] are, as a blow or its own strike has moved it.
 func feet_of(sprite: CharacterSprite) -> Vector2:
 	return sprite.position + Vector2(sprite.seat.rig_shift().x, minf(sprite.moves.shift.y, 0.0))
+
+
+## Has [param shell], as big as it is now, lie on the floor by [param feet], rolled there from where
+## it was: a whole one at its hero's own place, a smaller one so much nearer to where its arm has it.
+func lay_by(shell: ShellbackShell, feet: Vector2) -> void:
+	var small: float = inverse_lerp(ShellbackShell.WHOLE, ShellbackShell.ON_ARM, shell.radius)
+	shell.roll_to(feet.x + AHEAD * shell.facing * clampf(small, 0.0, 1.0), feet.y)
 
 
 ## What the hero with [param id] has kept of the damage dealt to it, as a share of its health.

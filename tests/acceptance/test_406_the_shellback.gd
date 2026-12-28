@@ -181,8 +181,7 @@ const SEEN: Dictionary[StringName, Array] = {
 ## Where the enemies stand while what is drawn is looked at, in tiles from the Shellback: the first
 ## alone within 2 of it, and none near enough to another for what is drawn at both to meet.
 const APART: Array[float] = [1.9, 6.0, 10.0]
-## The closed shell: its middle ahead of the feet, and the pixels across and up that it covers.
-const AHEAD: int = 5
+## The pixels across and up that the closed shell covers, at its hero's own place.
 const SHELL: int = 23
 ## Of a circle that size, how many pixels at least are the shell's.
 const MOST_OF_IT: int = 360
@@ -252,17 +251,16 @@ func test_r3_its_eyes_go_in_while_asked() -> void:
 	life.advance(1.0)
 	var eyes: ShellbackCompanion = sprite.companion
 	for share: float in [0.0, 0.5, 1.0, 0.0]:
-		for i: int in 3:
+		var out: Array[float] = [0.0, 0.0]  # the furthest, as an eye may be blinking
+		for i: int in 20:
 			if share > 0.0:
 				eyes.draw_in(share)
 			life.advance(RiderBeat.EVERY)
+			for eye: int in 2:
+				out[eye] = maxf(out[eye], eyes.eye_out(eye) if i > 1 else 0.0)
+		var left: float = 1.0 - ShellbackCompanion.DRAWN_IN * share
 		for eye: int in 2:
-			assert_almost_eq(
-				eyes.eye_out(eye),
-				1.0 - ShellbackCompanion.DRAWN_IN * share,
-				0.01,
-				"%.1f in" % share
-			)
+			assert_almost_eq(out[eye], left, 0.01, "eye %d, %.1f in" % [eye, share])
 
 
 ## Its eyes go in, then the rest of it, and the shell stands there, as big as a hero. It rocks at a
@@ -375,8 +373,7 @@ func _check_seen_at(reached: Array[int], what: String) -> void:
 
 ## Where the closed shell stands.
 func _shell_box() -> Rect2i:
-	var sprite: CharacterSprite = _world.character(_user)
-	var middle: int = roundi(sprite.position.x) + AHEAD * sprite.seat.facing
+	var middle: int = roundi(_feet_of(_user).x)
 	return Rect2i(middle - SHELL / 2, _floor_row() - SHELL, SHELL, SHELL)
 
 
