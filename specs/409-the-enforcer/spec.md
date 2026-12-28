@@ -84,7 +84,7 @@ the big one, with a flash.
 | **Frozen Puck** `frozen_puck` | Whoever it hits is slower for a while. | enemies: slowed 1.4, 4 s at 0.3 s | The puck smokes with cold, and ice sets round their feet. |
 | **Top Corner** `top_corner` | The big one is always a critical hit. | crits | It rises on the way and goes in under the bar: a frame of light round the last enemy. |
 | **Deflection** `deflection`<br>needs One-Timer | It flies off the first one into those beside it. | target and those within 2 of it: ×0.7 damage at 0.5 s | The streak breaks at the first enemy and goes on at an angle. |
-| **Broken Stick** `broken_stick`<br>needs Top Corner | The stick breaks, and the splinters leave them bleeding. | enemies: bleeding ×0.25 of its damage a second, 4 s at 1.2 s | The blade of the stick flies off with the last shot, in splinters. It has a new one by the next move. |
+| **Broken Stick** `broken_stick`<br>needs Top Corner | The stick breaks, and the splinters leave them bleeding. | enemies: bleeding ×0.25 of its damage a second, 4 s at 1.6 s | The blade of the stick flies off with the last shot (the One-Timer's, if it has that) and comes down on them in splinters. It has a new one by the next move. |
 
 ### Into the Boards (`into_the_boards`)
 
