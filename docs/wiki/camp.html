@@ -75,18 +75,18 @@ and owns it for good; a class then wears it, so it stays on a hero on the bench 
 not yet recruited. A class wears one of each kind: a colourway, an effect, a hat, a skin, and a skin
 for each of its four abilities. Putting one on replaces whatever was in its place. Two games of one
 seed, one of them dressed, play out exactly alike. The game keeps what is owned and worn in the save.</p>
-<p>Each kind has one price, set by how long a player takes to earn it: hours of the gold an hour a
-party makes at that point of the game (the average of three simulated players), so a first colourway can be
-had early and the effects are the last things to buy. A player who buys every upgrade first and then saves for looks
-owns the whole wardrobe some 40 to 60 hours after the Colony's last rank.</p>
+<p>Each kind has one price, set by how long a player takes to earn it, so a first colourway can be
+had early and the effects are the last things to buy. <em>Worth</em> is that price in hours of the gold a party makes
+by then (the average of three simulated players). A player who buys every upgrade first and then saves for looks
+owns the whole wardrobe some 30 to 45 hours after the Colony's last rank.</p>
 <div class="table-wrap"><table>
   <tr><th>Kind</th><th>Which</th><th>Price in gold</th><th>Worth</th></tr>
-  <tr><td>A class's first <a href="heroes.html#colourways">colourway</a></td><td>Knight: Verdigris. Rogue: Nightshade. Mage: Sunfire. Cleric: Moonlit. Bard: Goldenvoice. Tinker: Brasswork. Witch Doctor: Bonefire</td><td>230,000</td><td>1 hour of gold at 10 hours</td></tr>
+  <tr><td>A class's first <a href="heroes.html#colourways">colourway</a></td><td>Knight: Verdigris. Rogue: Nightshade. Mage: Sunfire. Cleric: Moonlit. Bard: Goldenvoice. Tinker: Brasswork. Witch Doctor: Bonefire</td><td>230,000</td><td>Under 1 hour of gold at 10 hours</td></tr>
   <tr><td>A <a href="heroes.html#hats">hat</a>, for any class</td><td>Wide Brim, Little Crown, Horned Helm, Mushroom Cap</td><td>360,000</td><td>1 hour of gold at 20 hours</td></tr>
   <tr><td>A class's second colourway</td><td>Knight: Frostforged. Rogue: Viper. Mage: Blood Moon. Cleric: Rosewater. Bard: Seafoam. Tinker: Redline. Witch Doctor: Bloodhex</td><td>1,000,000</td><td>2 hours of gold at 40 hours</td></tr>
-  <tr><td>An <a href="heroes.html#ability-skins">ability skin</a>, for a class's first ability</td><td>Knight: Duskfire. Rogue: Frostbite. Mage: Emerald. Cleric: Jade. Bard: Bluesong. Tinker: Ultraviolet. Witch Doctor: Ghostlight</td><td>1,100,000</td><td>2 hours of gold at 60 hours</td></tr>
-  <tr><td>A <a href="heroes.html#skins">skin</a></td><td>Knight: Warden. Mage: Stargazer</td><td>5,800,000</td><td>5 hours of gold at 100 hours</td></tr>
-  <tr><td>An <a href="heroes.html#effects">effect</a>, for any class</td><td>Prism, Neon</td><td>12,000,000</td><td>10 hours of gold at 100 hours</td></tr>
+  <tr><td>An <a href="heroes.html#ability-skins">ability skin</a>, for a class's first ability</td><td>Knight: Duskfire. Rogue: Frostbite. Mage: Emerald. Cleric: Jade. Bard: Bluesong. Tinker: Ultraviolet. Witch Doctor: Ghostlight</td><td>1,100,000</td><td>Under 2 hours of gold at 60 hours</td></tr>
+  <tr><td>A <a href="heroes.html#skins">skin</a></td><td>Knight: Warden. Mage: Stargazer</td><td>5,800,000</td><td>4 hours of gold at 120 hours</td></tr>
+  <tr><td>An <a href="heroes.html#effects">effect</a>, for any class</td><td>Prism, Neon</td><td>12,000,000</td><td>9 hours of gold at 120 hours</td></tr>
 </table></div>
 <p>What each looks like is on <a href="heroes.html#colourways">Heroes</a>. They are tried on, bought, put on and taken
 off on each hero window's <a href="heroes.html#looks">Looks</a> tab: a buy takes two clicks.</p>
@@ -434,10 +434,10 @@ stays. The stages are kept in the save.</p>
 the gold or the XP: what it gives is light, and something to see.</p>
 <p><strong>How long it takes.</strong> Played by the headless run as someone who looks in every two
 hours (collecting the bench's hauls and sending them out again, building, keeping the kiln full), over
-seeds 1, 2 and 3: the kiln is built at about 9 hours, its Clay store at about 70, the Beacon's footing
-at about 17 hours and its light at about 208. The bench's trips bring some 7,700 to 8,400 clay in 300
-hours, most of what the kiln burns, and the rest of the game keeps its pace: no milestone of the
-economy moves by more than 2%. The numbers are in <code>docs/balance.md</code>, "After spec 260", "After spec 274" and "After spec 312".</p>
+seeds 1, 2 and 3: the kiln is built at about 10 hours, its Clay store at about 70, the Beacon's footing
+at about 27 hours and its light at about 216. The bench's trips bring some 7,900 clay in 300
+hours, more than the 6,600 the kiln burns; the rest goes to the Colony's ranks. How the works were fitted
+is in <code>docs/balance.md</code>, "After spec 260", "After spec 274" and "After spec 312".</p>
 <p>Its light reaches the labyrinth: what each stage does there is on
 <a href="loop.html">The loop</a>, under the stage's black.</p>
 <p><strong>Raising it.</strong> Once the kiln is built, its tile opens <em>The Beacon</em> on the Works tab,
@@ -683,15 +683,15 @@ glowcaps, 8 embers and 6 old bones and no Trade Post (four for one), the 2 clay 
 embers give 5 and the old bones 3.</p>
 <p>War Banner's and Rampart's prices start small and grow by a quarter a rank: their last ranks ask
 over 42,000 of each resource, and Deep Lore's last over 8,000. No party holds that much of the
-old areas' resources while it fights in Ember Deep, so the embers it gathers there (some 15,000 an
-hour late on) pay for the rest through the swap, two embers for one once the Trade Post is built, and
+old areas' resources while it fights in Ember Deep, so the embers it gathers there (some 16,000 to 22,000
+an hour late on) pay for the rest through the swap, two embers for one once the Trade Post is built, and
 when even that falls short the party goes back to the old areas to gather. A party that buys every
-rank as it can holds about half the embers it has gathered at 100 hours, and the Colony is maxed
-between 235 and 290 hours of play.</p>
+rank as it can holds about three fifths of the embers it has gathered at 100 hours, and the Colony is maxed
+after some 240 to 285 hours of play.</p>
 <div class="table-wrap"><table>
   <tr><th></th><th>Upgrade</th><th>Raises</th><th>Each rank</th><th>Top rank</th><th>First rank costs</th><th>Gold growth</th><th>Each resource, first rank</th><th>Resource growth</th><th>Opened by</th></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="War Banner" title="War Banner" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-160px 0;background-size:384px 32px"></span></td><td><strong>War Banner</strong></td><td>Damage and healing</td><td>+2% a rank</td><td>50</td><td>4,000</td><td>x1.178</td><td>1</td><td>x1.243</td><td>The Slime King (Mossy Hollow)</td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Rampart" title="Rampart" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-192px 0;background-size:384px 32px"></span></td><td><strong>Rampart</strong></td><td>Maximum health</td><td>+2% a rank</td><td>50</td><td>4,000</td><td>x1.178</td><td>1</td><td>x1.243</td><td>The Clay Colossus (The Claypits)</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="War Banner" title="War Banner" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-160px 0;background-size:384px 32px"></span></td><td><strong>War Banner</strong></td><td>Damage and healing</td><td>+2% a rank</td><td>50</td><td>4,000</td><td>x1.188</td><td>1</td><td>x1.243</td><td>The Slime King (Mossy Hollow)</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Rampart" title="Rampart" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-192px 0;background-size:384px 32px"></span></td><td><strong>Rampart</strong></td><td>Maximum health</td><td>+2% a rank</td><td>50</td><td>4,000</td><td>x1.188</td><td>1</td><td>x1.243</td><td>The Clay Colossus (The Claypits)</td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Trade Post" title="Trade Post" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-224px 0;background-size:384px 32px"></span></td><td><strong>Trade Post</strong></td><td>The swap</td><td>One fewer a rank</td><td>2</td><td>60,000</td><td>x10</td><td>20</td><td>x5</td><td>The Clay Colossus (The Claypits)</td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Deep Lore" title="Deep Lore" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-256px 0;background-size:384px 32px"></span></td><td><strong>Deep Lore</strong></td><td>XP from everything</td><td>+4% a rank</td><td>25</td><td>10,000</td><td>x1.3</td><td>3</td><td>x1.39</td><td>The Bone Lord (The Old Crypt)</td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Foragers" title="Foragers" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-288px 0;background-size:384px 32px"></span></td><td><strong>Foragers</strong></td><td>Resources, for each benched hero</td><td>+2% a rank, a benched hero</td><td>10</td><td>8,000</td><td>x1.45</td><td>3</td><td>x1.3</td><td>The Slime King (Mossy Hollow)</td></tr>
@@ -720,16 +720,16 @@ between 235 and 290 hours of play.</p>
 <div class="table-wrap"><table class="num">
   <tr><th>Rank</th><th>Gold</th><th>Each resource</th><th>Gives in all</th><th>Gold in all</th><th>Each resource in all</th></tr>
   <tr><td>0 to 1</td><td>4,000</td><td>1</td><td>+2%</td><td>4,000</td><td>1</td></tr>
-  <tr><td>4 to 5</td><td>7,703</td><td>2</td><td>+10%</td><td>28,505</td><td>8</td></tr>
-  <tr><td>9 to 10</td><td>17,473</td><td>7</td><td>+20%</td><td>93,165</td><td>33</td></tr>
-  <tr><td>14 to 15</td><td>39,636</td><td>21</td><td>+30%</td><td>239,841</td><td>105</td></tr>
-  <tr><td>19 to 20</td><td>89,913</td><td>62</td><td>+40%</td><td>572,568</td><td>315</td></tr>
-  <tr><td>24 to 25</td><td>203,961</td><td>185</td><td>+50%</td><td>1,327,337</td><td>943</td></tr>
-  <tr><td>29 to 30</td><td>462,672</td><td>549</td><td>+60%</td><td>3,039,482</td><td>2,805</td></tr>
-  <tr><td>34 to 35</td><td>1,049,542</td><td>1,629</td><td>+70%</td><td>6,923,374</td><td>8,331</td></tr>
-  <tr><td>39 to 40</td><td>2,380,819</td><td>4,835</td><td>+80%</td><td>15,733,733</td><td>24,727</td></tr>
-  <tr><td>44 to 45</td><td>5,400,734</td><td>14,346</td><td>+90%</td><td>35,719,464</td><td>73,379</td></tr>
-  <tr><td>49 to 50</td><td>12,251,217</td><td>42,568</td><td>+100%</td><td>81,055,806</td><td>217,741</td></tr>
+  <tr><td>4 to 5</td><td>7,968</td><td>2</td><td>+10%</td><td>29,072</td><td>8</td></tr>
+  <tr><td>9 to 10</td><td>18,854</td><td>7</td><td>+20%</td><td>97,866</td><td>33</td></tr>
+  <tr><td>14 to 15</td><td>44,616</td><td>21</td><td>+30%</td><td>260,659</td><td>105</td></tr>
+  <tr><td>19 to 20</td><td>105,578</td><td>62</td><td>+40%</td><td>645,886</td><td>315</td></tr>
+  <tr><td>24 to 25</td><td>249,836</td><td>185</td><td>+50%</td><td>1,557,474</td><td>943</td></tr>
+  <tr><td>29 to 30</td><td>591,203</td><td>549</td><td>+60%</td><td>3,714,626</td><td>2,805</td></tr>
+  <tr><td>34 to 35</td><td>1,399,004</td><td>1,629</td><td>+70%</td><td>8,819,240</td><td>8,331</td></tr>
+  <tr><td>39 to 40</td><td>3,310,558</td><td>4,835</td><td>+80%</td><td>20,898,633</td><td>24,727</td></tr>
+  <tr><td>44 to 45</td><td>7,833,997</td><td>14,346</td><td>+90%</td><td>49,482,917</td><td>73,379</td></tr>
+  <tr><td>49 to 50</td><td>18,538,115</td><td>42,568</td><td>+100%</td><td>117,123,837</td><td>217,741</td></tr>
 </table></div>
 <h4><span class="spr pic" aria-hidden="true" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_upgrades.png);background-position:-224px 0;background-size:384px 32px"></span> Trade Post</h4>
 <div class="table-wrap"><table class="num">
@@ -965,6 +965,7 @@ carries a gold tag, which blinks, counting everything that waits on its tabs.</p
     <li>368 The Camp shows what is live</li>
     <li>370 Works and Requests show what is there</li>
     <li>390 Four spots at camp</li>
+    <li>397 The four roles, fitted</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>
