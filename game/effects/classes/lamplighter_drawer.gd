@@ -6,7 +6,7 @@ extends ClassDrawer
 ## that land and miss while anything of the drawer's shows.
 ##
 ## As a fight begins it reads where light lies on what each hero holds ([LamplighterWeapons]) and
-## where moths sit on each monster ([LamplighterPerches]), so that nothing is read in the fight.
+## what its looks find on each monster ([LamplighterBody]), so that nothing is read in the fight.
 
 ## What of the fight each look hears, whoever's it is.
 const HEARD: Array[SimEvent.Kind] = [SimEvent.Kind.HIT, SimEvent.Kind.MISSED]
@@ -18,6 +18,7 @@ func _init() -> void:
 	_book_asks_middles = true
 	add_look(LamplighterLitGround.ID, LamplighterLitGround.new(self))
 	add_look(LamplighterMoths.ID, LamplighterMoths.new(self))
+	add_look(LamplighterDazzle.ID, LamplighterDazzle.new(self))
 
 
 func class_id() -> StringName:
@@ -48,7 +49,7 @@ func _read_figures() -> void:
 	for hero: Combatant in battle.heroes:
 		LamplighterWeapons.learn(_world.character(hero.id))
 	for monster: Combatant in battle.monsters:
-		LamplighterPerches.learn(_world.character(monster.id))
+		LamplighterBody.learn(_world.character(monster.id))
 
 
 func _is_one(hero: Combatant) -> bool:

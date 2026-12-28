@@ -24,10 +24,9 @@ class Out:
 	## Till when dust falls round the target's eyes, and till when the holes in it are seen.
 	var dust: float = 0.0
 	var holes: float = 0.0
-	## When the first of them are on the next enemy, how long they stay there, and the lot that is
-	## on its way.
+	## What marks the next enemy, when the first of them are there, and the lot that is on its way.
+	var further: AbilityEffect
 	var next: float = INF
-	var stays: float = 0.0
 	var onward: LamplighterCloud
 
 
@@ -115,11 +114,11 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	out.dust = blinds.seconds if blinds != null else 0.0
 	var weakens: AbilityEffect = DrawerEffects.added_by(ability, MOTH_EATEN)
 	out.holes = weakens.seconds if weakens != null else 0.0
-	var next: AbilityEffect = DrawerEffects.added_by(ability, TO_THE_NEXT_LIGHT)
-	if next != null:
-		out.next = next.delay
-		out.stays = next.seconds
-	act.life = act.age + mark + out.stays + LONGEST
+	act.life = act.age + mark + LONGEST
+	out.further = DrawerEffects.added_by(ability, TO_THE_NEXT_LIGHT)
+	if out.further != null:
+		out.next = out.further.delay
+		act.life += out.further.seconds
 
 
 ## Begins the act for [param event], the use due in [param due] seconds.
@@ -129,8 +128,9 @@ func _send(event: SimEvent, ability: AbilityDef, due: float) -> ClassDrawer.Act:
 	out.from = due
 	out.clouds.append(LamplighterCloud.sent(event.target_id, MANY, 0.0, act.salt))
 	out.clouds[0].eats = DrawerEffects.added_by(ability, MOTH_EATEN) != null
-	if DrawerEffects.added_by(ability, SECOND_CLOUD) != null:
-		var other: int = _another(event.source_id, event.target_id)
+	var second: AbilityEffect = DrawerEffects.added_by(ability, SECOND_CLOUD)
+	if second != null:
+		var other: int = one_found(second, event.source_id, event.target_id)
 		if other >= 0:
 			out.clouds.append(LamplighterCloud.sent(other, MORE, 0.0, act.salt + 1))
 	var swoops: AbilityEffect = DrawerEffects.added_by(ability, THE_BIG_MOTH)
@@ -230,7 +230,7 @@ func _move_on(act: ClassDrawer.Act, out: Out, index: int, now: float, lamp: Vect
 	var goes_on: bool = index == 0 and cloud.on == act.target and out.next < INF
 	var to: int = -1
 	if goes_on and now >= out.next - LamplighterCloud.FIRST:
-		to = _another(act.source, act.target)
+		to = one_found(out.further, act.source, act.target)
 	var leaves: bool = now >= cloud.leaves or not (goes_on or drawer.standing(cloud.on))
 	if to < 0 and not leaves:
 		return
@@ -238,7 +238,7 @@ func _move_on(act: ClassDrawer.Act, out: Out, index: int, now: float, lamp: Vect
 	out.clouds[index] = sent
 	if to >= 0:
 		sent.sure = true
-		sent.leaves = out.next + out.stays
+		sent.leaves = out.next + out.further.seconds
 		sent.follow(drawer, 0.0)
 		out.onward = sent
 
@@ -257,16 +257,6 @@ func ending(act: ClassDrawer.Act) -> void:
 	out.holes = 0.0
 	if out.big != null:
 		out.big.follow(Vector2.ZERO, 0.0, now, true, lamp)
-
-
-## The nearest enemy of fighter [param source] but [param target], as an effect that lands on
-## another would find it now, or -1.
-func _another(source: int, target: int) -> int:
-	var battle: Battle = drawer.world().simulation.expedition.battle
-	if battle == null or battle.combatant(source) == null or battle.combatant(target) == null:
-		return -1
-	var other: Combatant = battle.aim.another(battle.combatant(source), battle.combatant(target))
-	return other.id if other != null else -1
 
 
 ## How far the figure of fighter [param id] reaches to either side.
@@ -335,7 +325,7 @@ func _draw_moth(at: Vector2, index: int, now: float, sits: bool) -> void:
 ## Dust falls round the eyes of the one they sit on, from over its head.
 func _draw_dust(act: ClassDrawer.Act, now: float) -> void:
 	var sprite: CharacterSprite = drawer.world().character(act.target)
-	var top: Vector2 = LamplighterPerches.of(sprite.look.drawn_sheet).top_of(sprite)
+	var top: Vector2 = LamplighterBody.of(sprite.look.drawn_sheet).top_of(sprite)
 	for index: int in DUST:
 		var turn: float = now / DUST_LIFE + float(index) / DUST
 		var share: float = fposmod(turn, 1.0)
@@ -348,15 +338,15 @@ func _draw_dust(act: ClassDrawer.Act, now: float) -> void:
 
 ## The holes they have eaten by [param now] in the one they sit on, [param sprite].
 func _draw_holes(sprite: CharacterSprite, now: float) -> void:
-	var perches: LamplighterPerches = LamplighterPerches.of(sprite.look.drawn_sheet)
-	_holes.resize(perches.holes.size())
-	perches.bring_to_world(sprite, perches.holes, _holes)
+	var body: LamplighterBody = LamplighterBody.of(sprite.look.drawn_sheet)
+	_holes.resize(body.holes.size())
+	body.bring_to_world(sprite, body.holes, _holes)
 	for index: int in _holes.size():
 		var since: float = now - index * EATS_IN
 		if since < 0.0:
 			return
 		var at := Vector2i(_holes[index])
-		lay(drawer, _big_hole if index < perches.big_holes else _little_hole, at)
+		lay(drawer, _big_hole if index < body.big_holes else _little_hole, at)
 		if since < NEW:
 			drawer.px_rect(Rect2i(at - Vector2i.ONE, Vector2i(3, 3)), Color.WHITE)
 

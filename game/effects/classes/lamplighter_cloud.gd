@@ -1,7 +1,7 @@
 class_name LamplighterCloud
 extends RefCounted
 ## A lot of moths on one trip: they set off one after another, from the lamp or from where they
-## were, fly over in loops, and sit on a monster ([LamplighterPerches]) till they set off on the
+## were, fly over in loops, and sit on a monster ([LamplighterBody]) till they set off on the
 ## next, or are home and gone. For whom it has no seat, those fly round it. Times are seconds after
 ## the use of the ability they fly for.
 
@@ -101,12 +101,12 @@ func follow(drawer: ClassDrawer, delta: float) -> void:
 	var sprite: CharacterSprite = drawer.world().character(on) if on >= 0 else null
 	if sprite == null or (sprite.is_dead() and not _seats.is_empty()):
 		return
-	var perches: LamplighterPerches = LamplighterPerches.of(sprite.look.drawn_sheet)
+	var body: LamplighterBody = LamplighterBody.of(sprite.look.drawn_sheet)
 	_middle = drawer.middle_of(on)
 	_half = SpriteBounds.half_width(sprite)
-	var places: PackedVector2Array = perches.seats_by_holes if eats else perches.seats
+	var places: PackedVector2Array = body.seats_by_holes if eats else body.seats
 	_seats.resize(places.size())
-	perches.bring_to_world(sprite, places, _seats)
+	body.bring_to_world(sprite, places, _seats)
 
 
 ## True once every one of them is home.

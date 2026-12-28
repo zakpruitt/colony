@@ -30,7 +30,8 @@ class Light:
 	var lent := Lent.new()
 	var for_all: bool = false
 	var at_night: bool = false
-	## When each spark lands and how many have; when it flares.
+	## What a spark does, when each of them lands and how many have; when it flares.
+	var spark: AbilityEffect
 	var sparks := PackedFloat32Array()
 	var landed: int = 0
 	var flares: float = INF
@@ -122,6 +123,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	light.for_all = DrawerEffects.added_by(ability, ROOM_FOR_EVERYONE) != null
 	light.at_night = DrawerEffects.added_by(ability, NIGHT_LIGHT) != null
 	var sparks: AbilityEffect = DrawerEffects.added_by(ability, FLYING_SPARKS)
+	light.spark = sparks
 	for i: int in maxi(sparks.repeats, 1) if sparks != null else 0:
 		light.sparks.append(sparks.delay + i * sparks.every)
 	var flare: AbilityEffect = DrawerEffects.added_by(ability, LAST_FLARE)
@@ -402,7 +404,7 @@ func _draw_motes(act: ClassDrawer.Act, light: Light, open: Vector2, ends: Vector
 
 ## A spark [param share] of its way from the pool to the enemy that its blow lands on.
 func _draw_spark(act: ClassDrawer.Act, light: Light, share: float) -> void:
-	var foe: int = nearest_to(act.source)
+	var foe: int = one_found(light.spark, act.source, act.target)
 	if foe < 0:
 		return
 	var to: Vector2 = drawer.middle_of(foe)

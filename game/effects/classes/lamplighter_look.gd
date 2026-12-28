@@ -101,12 +101,30 @@ func feet_of(id: int, otherwise: Vector2 = Vector2.ZERO) -> Vector2:
 	return sprite.position if sprite != null else otherwise
 
 
-## The nearest enemy of fighter [param id], as an effect that lands on it would find it now, or -1.
-func nearest_to(id: int) -> int:
+## The one fighter that [param effect] of fighter [param id]'s, used on fighter [param target],
+## would find now, or -1.
+func one_found(effect: AbilityEffect, id: int, target: int = -1) -> int:
+	var battle: Battle = drawer.world().simulation.expedition.battle
+	var user: Combatant = battle.combatant(id) if battle != null else null
+	if user == null:
+		return -1
+	var aimed: Combatant = battle.combatant(target) if target >= 0 else null
+	var found: Combatant = BattleAbilities.one_found(battle, user, effect, aimed)
+	return found.id if found != null else -1
+
+
+## The way enemy [param id] faces: 1 to the right, -1 to the left.
+func way_of(id: int) -> float:
+	var sprite: CharacterSprite = drawer.world().character(id)
+	return LamplighterBody.of(sprite.look.drawn_sheet).way_of(sprite) if sprite != null else -1.0
+
+
+## True for a guardian.
+func is_guardian(id: int) -> bool:
 	var battle: Battle = drawer.world().simulation.expedition.battle
 	var fighter: Combatant = battle.combatant(id) if battle != null else null
-	var found: Combatant = battle.aim.nearest_enemy(fighter) if fighter != null else null
-	return found.id if found != null else -1
+	var def: MonsterDef = Content.monster(fighter.def_id) if fighter != null else null
+	return def != null and def.guardian
 
 
 ## The place [param share] of the way from [param from] to [param to], over a bow [param high]
