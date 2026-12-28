@@ -33,8 +33,9 @@ kill, a quest and a cache). Over hours 10 to 100 of three measured games those a
   does not change, nor does any hour `tools/tests/runs/test_sim_hours.py` holds leave its band.
 - **R3. The Drill Yard goes:** its data, its row in the Colony's tab, its thing in the camp, its pictures, its line in
   the journal as it opens, and in the code `Stat.BENCH_XP` and `Upgrades.bench_share`. The Colony's tab sells the other
-  six, in today's order. What each costs, gives and is opened by does not change, and everything else in the camp stands
-  where it stands today.
+  six, in today's order, by the number keys 1 to 6, as Help says too (`KeyBook.ROWS`). What each costs, gives and is
+  opened by does not change, and everything else in the camp stands where it stands today. With six rows the tab no longer
+  scrolls in the smallest window (960x540), which is as it should be.
 - **R4. An older save is set aside,** as spec 389 has it: the save's version goes up by one, and no conversion is
   written.
 - **R5. It is not told seven times.** A level, a talent point or a skill gained by a hero at camp is written nowhere in
@@ -81,7 +82,9 @@ In `tests/acceptance/test_398_heroes_at_camp_keep_up.gd`.
 | R6 | in `tools/tests/runs/test_sim_options.py` | `--rotate` is refused as an option nobody knows |
 
 The older tests that hold today's rule follow it: what they check of the Drill Yard goes, or is checked with another
-upgrade where the Drill Yard only stood for any upgrade (`test_368`). `test_sim_hours.py` holds that those at camp stand
+upgrade where the Drill Yard only stood for any upgrade (`test_368`). A trial of R1 and R3 broke tests in just these
+files: 030, 112, 225, 226, 229, 251, 252, 253, 264, 329, 345, 368, 371, 380 and 396 (251, 252 and 368 because the
+Colony's tab no longer scrolls). `test_sim_hours.py` holds that those at camp stand
 at the level of the lowest of the four in place of "grows behind them". Numbers on record that move because those at
 camp have other levels are taken again with `python tools/dev.py record`.
 
@@ -99,12 +102,12 @@ price, spending the points of a hero at camp for the player, and hero quests.
 - `data/upgrades/`
 - `assets/sprites/props/camp_things.*`, `assets/sprites/ui/pictures_upgrades.*`
 - `game/hud/journal.gd`, `game/hud/cache_reader.gd`, `game/audio/sound_player.gd` (only if R5 asks for it),
-  `game/ui/windows/camp/camp_spots.gd`, `game/ui/windows/shop_row.gd`, `game/dev/`
+  `game/ui/windows/camp/camp_spots.gd`, `game/ui/windows/shop_row.gd`, `game/ui/key_book.gd`, `game/dev/`
 - `tools/godot/run_player.gd`, `tools/godot/run_sim.gd`, `tools/godot/works_player.gd`, `tools/godot/gather_player.gd`,
   `tools/godot/round_player.gd`, `tools/devkit/sim.py`, `tools/tests/`
 - `tests/acceptance/test_398_heroes_at_camp_keep_up.gd`, `tests/recorded/`, `tests/support/`, `tests/unit/`
-- `tests/acceptance/`: 093, 096, 109, 112, 114, 184, 212, 225, 226, 229, 253, 270, 329, 345, 368, 371, 390, 396, and any
-  other that names the Drill Yard, `teach`, `bench_share`, `BENCH_XP` or version 14
+- `tests/acceptance/`: 030, 093, 096, 109, 112, 114, 184, 212, 225, 226, 229, 251, 252, 253, 264, 270, 329, 345, 368,
+  371, 380, 390, 396, and any other that names the Drill Yard, `teach`, `bench_share`, `BENCH_XP` or version 14
 - `docs/architecture.md`, `docs/balance.md`, `docs/guides/simulation.md`, `docs/wiki/`
 
 ## Open questions
