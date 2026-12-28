@@ -1750,7 +1750,7 @@ keeps the old names: `Expedition.depth`, `target_depth`, `last_stable_depth` and
 of the area the party is in. A stage's level is `base level + stage - 1` (`Expedition.level_at`): monsters
 are made at that level (`Combatant.from_monster`, growing from `MonsterDef.base_level`, which kept the
 numbers of the old `min_depth`), and `QuestDef.reward_at` reads it. Health and damage grow by 12% a level
-(`Combatant.DEPTH_GROWTH`), a guardian's damage by 4% (`GUARDIAN_DAMAGE_GROWTH`): what a party can heal grows
+(`Combatant.DEPTH_GROWTH`), a guardian's damage by 8% (`GUARDIAN_DAMAGE_GROWTH`): what a party can heal grows
 by less than 12% a level, and only a guardian's fight lasts long enough for that to decide it.
 The timers to become safe and to refill
 a chamber (`DepthTiming`) go by the stage number instead, so every area's first stage is safe in a minute.

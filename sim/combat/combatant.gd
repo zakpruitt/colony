@@ -13,7 +13,7 @@ enum State { IDLE, MOVING, WINDUP, DEAD }
 ## guardian's damage grows by [constant GUARDIAN_DAMAGE_GROWTH] in its place.
 const DEPTH_GROWTH: float = 1.12
 ## What a guardian's damage grows by for each level above the one it first stands at.
-const GUARDIAN_DAMAGE_GROWTH: float = 1.04
+const GUARDIAN_DAMAGE_GROWTH: float = 1.08
 
 var id: int
 var team: Team

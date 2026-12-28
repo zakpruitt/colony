@@ -473,7 +473,7 @@ func test_r2_a_later_guardian_hits_less_hard() -> void:
 			for deeper: int in DEEPER:
 				var what: String = "%s, %d levels on" % [id, deeper]
 				var met: Combatant = Combatant.from_monster(def, level + deeper, FOE)
-				var by: float = pow(1.04 if def.guardian else 1.12, deeper)
+				var by: float = pow(1.08 if def.guardian else 1.12, deeper)
 				assert_eq(met.damage, roundi(def.damage * by), "%s: its damage" % what)
 				var health: int = roundi(def.max_health * pow(1.12, deeper))
 				assert_eq(met.max_health, health, "%s: its health" % what)
