@@ -102,11 +102,12 @@ price, spending the points of a hero at camp for the player, and hero quests.
 - `data/upgrades/`
 - `assets/sprites/props/camp_things.*`, `assets/sprites/ui/pictures_upgrades.*`
 - `game/hud/journal.gd`, `game/hud/cache_reader.gd`, `game/audio/sound_player.gd` (only if R5 asks for it),
-  `game/ui/windows/camp/camp_spots.gd`, `game/ui/windows/shop_row.gd`, `game/ui/key_book.gd`, `game/dev/`
+  `game/ui/windows/camp/camp_spots.gd`, `game/ui/windows/shop_row.gd`, `game/ui/key_book.gd`,
+  `game/ui/windows/window_keys.gd` (its 7), `game/dev/`
 - `tools/godot/run_player.gd`, `tools/godot/run_sim.gd`, `tools/godot/works_player.gd`, `tools/godot/gather_player.gd`,
   `tools/godot/round_player.gd`, `tools/devkit/sim.py`, `tools/tests/`
 - `tests/acceptance/test_398_heroes_at_camp_keep_up.gd`, `tests/recorded/`, `tests/support/`, `tests/unit/`
-- `tests/acceptance/`: 030, 093, 096, 109, 112, 114, 184, 212, 225, 226, 229, 251, 252, 253, 264, 270, 329, 345, 368,
+- `tests/acceptance/`: 030, 065, 074, 302 (the last three for the label `1-7` alone), 093, 096, 109, 112, 114, 184, 212, 225, 226, 229, 251, 252, 253, 264, 270, 329, 345, 368,
   371, 380, 390, 396, and any other that names the Drill Yard, `teach`, `bench_share`, `BENCH_XP` or version 14
 - `docs/architecture.md`, `docs/balance.md`, `docs/guides/simulation.md`, `docs/wiki/`
 
