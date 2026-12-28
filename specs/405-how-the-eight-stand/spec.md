@@ -1,9 +1,9 @@
 # 405 — How the eight stand
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 404
-- **Pull request:** —
+- **Pull request:** [#405](https://github.com/zakpruitt/colony/pull/405)
 
 ## Intent
 
