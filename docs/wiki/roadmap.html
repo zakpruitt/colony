@@ -23,113 +23,53 @@
   </ul></nav>
 </header>
 <main>
-<h1>Roadmap: the Deepglow round</h1>
-<p class="lede">Written 2026-12-02, when work paused. The goal Zak set: the whole game in the Deepglow art style (black figures, one colour a class, very dark caves lit in each area's colour, bright thin effects), with the new ability system: four abilities a class, a tree of five augments under each.</p>
+<h1>Roadmap</h1>
+<p class="lede">Where Colony stands, what was built last, what waits for Zak, and what could come after. Written on 27 December 2026, as the four roles were finished.</p>
 <nav class="contents" aria-label="On this page"><p>On this page</p><ol>
-    <li><a href="#where-we-are-in-one-paragraph">Where we are in one paragraph</a></li>
-    <li><a href="#done">Done</a></li>
-    <li><a href="#paused">The clean base</a></li>
-    <li><a href="#what-is-left-in-order">What is left, in order</a></li>
-    <li><a href="#decisions-the-lead-made-that-zak-has-not-confirmed">Decisions the lead made that Zak has not confirmed</a></li>
-    <li><a href="#soft-spots-seen-in-shots">Soft spots seen in shots</a></li>
-    <li><a href="#housekeeping">Housekeeping</a></li>
+    <li><a href="#stands">Where it stands</a></li>
+    <li><a href="#rounds">The rounds so far</a></li>
+    <li><a href="#waiting">Waiting for Zak</a></li>
+    <li><a href="#after">What could come after</a></li>
 </ol></nav>
-<p>Everything below is on <code>dev</code> as provisional specs. Nothing of this round is on <code>main</code>: Zak has not playtested it. The board with every spec and pull request is <code>specs/README.md</code>.</p>
-<h2 id="where-we-are-in-one-paragraph">Where we are in one paragraph</h2>
-<p>The art round is finished: the whole game is in Deepglow, every class fights with four abilities and their augment trees, and the old systems and art are deleted. A clean-up round followed (specs 188 to 203) that gave the code room to grow, made frames cheaper and replaced the speed button with one pace. Nothing is being built. What is left needs Zak: play <code>dev</code>, judge the decisions below, then promote it to <code>main</code>.</p>
-<h2 id="done">Done</h2>
-<h3>1. The foundation (specs 121 to 123)</h3>
-<ul>
-  <li>A second colour list and sprite sheets that name their own colours.</li>
-  <li>One place the game asks for a class's three colours or an area's light.</li>
-  <li>The glow: a blurred picture of whatever is lit, added over the world.</li>
-</ul>
-<h3>2. The talent revamp (specs 124 to 129, 136 to 141)</h3>
-<ul>
-  <li>An ability can have augments that add effects, widen it, repeat it, land later or stay on the floor. A hero has four abilities and takes one node a level; at 24 the trees are full and paragon points begin.</li>
-  <li>The hero window shows the four trees: an ability at the head of each column, its five augments under it.</li>
-  <li>Every class moved over: Tinker, Witch Doctor, Bard, then Knight, Rogue, Mage and Cleric together. That is 28 abilities and 140 augments.</li>
-  <li>Deleted: the three-paths-of-five system, ranks by use, the 120 old abilities, and summons as fighters (the turret and drone are drawn, not simulated). A save of any other version is refused, with no migration from before.</li>
-</ul>
-<h3>3. Heroes (specs 130 to 135)</h3>
-<ul>
-  <li>The seven figures as sheets, with the rim light in the class colour.</li>
-  <li>A trailing ribbon, the moving materials (molten, starlight, blood, gilt, sound, data, spirit smoke), blinking eyes, the Tinker's drone, and each class's idle sparks.</li>
-</ul>
-<h3>4. Caves (specs 142, 145)</h3>
-<ul>
-  <li>The four areas' earth in their own cave colours, and soft light without rings.</li>
-</ul>
-<h3>5. Monsters (specs 144, 148, 150, 154, 157)</h3>
-<ul>
-  <li>Every monster is a sheet plus a script of its own moves, taken from the approved mock-up: Mossy Hollow (5), the Claypits (4), Ember Deep (4), the Old Crypt (4).</li>
-</ul>
-<h3>6. Abilities drawn in the new style (specs 143, 146, 147, 151, 153, 156, 158)</h3>
-<ul>
-  <li>One drawer a class paints its abilities in the class's colours, with a look for every augment's later landing.</li>
-  <li>Done: all seven classes.</li>
-</ul>
-<h3>7. Fights read as Deepglow (specs 152, 155, 159)</h3>
-<ul>
-  <li>Hits and heals in the colours of the hero behind them, death bursts in the area's.</li>
-  <li>A wind-up glows in the figure's own colour and a hit whitens only its lit pixels, so a dark figure is never washed out.</li>
-  <li>A shield is a thin dome in the wearer's colour that wears from whole to dashed to dotted, and breaks into motes. The cyan box is gone.</li>
-</ul>
-<h3>8. Every class drawn, the world in Deepglow (specs 160 to 166, 169)</h3>
-<ul>
-  <li>One landing book tells every drawer whom a later landing reached; the old monster rig is gone.</li>
-  <li>The Bard and the Witch Doctor have their own drawers: no class uses the old ability looks.</li>
-  <li>Quest props, the side paths' gates, caches and doorway, and the caves' 22 ambience sheets, torches, eyes and rest camp are dark shapes in the area's light, with gold only where there is something to gain.</li>
-  <li>Statuses take Deepglow colours on lit pixels only, and the shield's dome follows its wearer.</li>
-</ul>
-<h3>9. The camp, loot and quest moments (specs 167, 168)</h3>
-<ul>
-  <li>A rest shows a dark tent with a waving gold pennant, ember sparks rising from the fire, and dust and smoke in Deepglow colours.</li>
-  <li>The coin is gold and each resource icon is in the light of the area it comes from. A kill's coins flash in the area's light, then are gold; a quest's dust, flares and sparks take the light of the area the party is in.</li>
-  <li>A mended wanderer's heal sparkles and light are in the colour of the hero who mends it, and white (spec 187). The XP motes beside loot are bone with a white core (spec 185).</li>
-</ul>
-<h2 id="paused">The clean base</h2>
-<p>After the art round came a clean-up round, specs 188 to 203 (2026-12-06 to 12-11). Nothing is being built now.</p>
-<ul>
-  <li><strong>One pace.</strong> No speed button: the game runs at 1.5 times the old normal speed, open or closed, and up to 8 hours are played when you come back. Every time shown is in real seconds.</li>
-  <li><strong>Room to grow.</strong> Every part of the code that had hit the checker's limit (20 public methods or 1000 lines) was split into small parts with one job each, and tighter limits keep them there.</li>
-  <li><strong>Smoother frames.</strong> No stall as a fight begins; a stage is built ahead, so a crossing went from about 100 ms to under 10; on the level-60 save the game's own code takes about 1.9 ms of a frame's 16.7.</li>
-</ul>
-<h2 id="what-is-left-in-order">What is left, in order</h2>
+<h2 id="stands">Where it stands</h2>
+<p>The game plays from the first fight to level 100 and on: four areas with a guardian each, seven heroes, a camp
+with its workshops and great works, quests, pets and looks. The last guardian falls after about 15 hours, and the last
+upgrade is bought after about 250.</p>
+<p>All of it is on the branch <code>dev</code>. <code>main</code> is still the empty project of November, and moves only
+when Zak has played <code>dev</code> and says so. Every piece of work has a spec and a pull request of its own:
+<code>specs/README.md</code> lists them all.</p>
+<h2 id="rounds">The rounds so far</h2>
+<p>What came before 30 November (the labyrinth, fights, areas, talents, the first windows) is in the board's older rows.</p>
+<div class="table-wrap"><table>
+  <tr><th>From</th><th>Round</th><th>What it did</th></tr>
+  <tr><td>30 Nov</td><td>Deepglow</td><td>The whole game drawn in one look: black figures, a colour for each hero, each area in its own light. Four <a href="heroes.html#classes">abilities</a> a hero, each with five augments.</td></tr>
+  <tr><td>8 Dec</td><td>A clean base</td><td>The code split into small parts with one job each, frames made cheaper, and one pace in place of a speed button.</td></tr>
+  <tr><td>14 Dec</td><td>The screen</td><td>Every <a href="index.html#windows">window</a>, bar and panel drawn again to be read at a glance.</td></tr>
+  <tr><td>15 Dec</td><td>Gold and looks</td><td>Levels up to 100, <a href="camp.html">prices</a> fitted to hours of play, and hats, colours and effects to buy.</td></tr>
+  <tr><td>16 Dec</td><td>Pets and champions</td><td>Three <a href="monsters.html#pets">pets</a> to find, and now and then a stronger monster among the ordinary ones.</td></tr>
+  <tr><td>20 Dec</td><td>The Camp</td><td>Gathering trips, the kiln and the apothecary, the Beacon and the Elder Tree, the notice board and the trader: see <a href="camp.html">Camp and gold</a>.</td></tr>
+  <tr><td>23 Dec</td><td>Refining</td><td>No new systems: what was there made clearer, and faults put right. Quests and skills made simpler, one chosen <a href="levels.html#skills">skill</a> a hero.</td></tr>
+  <tr><td>27 Dec</td><td>Four roles</td><td>One tank, one damage hero, one support and one healer, always (<a href="heroes.html#roster">Heroes</a>). Monsters go for the tank, healing grows with levels, a support's buffs count as its own in the tally, guardians <a href="monsters.html#fury">hit harder the longer a fight lasts</a> in place of a clock, and the four areas pay about alike.</td></tr>
+</table></div>
+<h2 id="waiting">Waiting for Zak</h2>
 <ol>
-  <li><strong>Zak plays <code>dev</code>.</strong> Nothing since 2 December has been played. Look for the decisions below as you go; each is a small spec to change.</li>
-  <li><strong>Iterate on the UI with Zak.</strong> The first pass (177 to 180) is the lead's, from the mock-up in <code>specs/177-the-ui-theme-in-deepglow/mock/ui-mock.html</code>.</li>
-  <li><strong>Small fight leftovers.</strong> Impact particles and crit sparks; abilities that do not move a body (Shadowstep, Sunburst); a taller rubble; the soft spots below.</li>
-  <li><strong>Feel left from the clean base.</strong> A kill's frame still passes 12 ms a few times in two minutes at level 60 (mostly the particles, coins and motes a kill makes). (Spec 205 settled the other two: blows that find no room for a number of their own add into the number over their target, and heroes levelling together share one LEVEL UP.)</li>
-  <li><strong>Zak promotes <code>dev</code> to <code>main</code>.</strong></li>
+  <li><strong>Play <code>dev</code>.</strong> The four roles are what changed most. If it is right, <code>main</code> can move.</li>
+  <li><strong>Should heroes waiting at camp level along with the party?</strong> They fall 10 to 17 levels behind, which
+  costs more than the choice between two heroes of a role, so nobody would swap by taste. The Drill Yard would go, as
+  everyone would get what it gives. Written as spec 398, not started.</li>
+  <li><strong>How long should the climb to level 100 take,</strong> and the talents on the way? There are three
+  proposals and nothing is built.</li>
+  <li><strong>Should an area fill up again when the party steps out and back?</strong> It does today, its guardian and
+  every cache. Spec 333 stops it: built, and waiting in pull request 331.</li>
+  <li><strong>Which new hero comes next?</strong> Several are drawn as prototypes and none is built: more tanks, the
+  Reaper and the Enforcer for damage, the Clockmaker and the Lamplighter for support, the Druid and the Shepherd to
+  heal. Each fits into its role's spot at the Camp as the game stands.</li>
 </ol>
-<h2 id="decisions-the-lead-made-that-zak-has-not-confirmed">Decisions the lead made that Zak has not confirmed</h2>
-<p>Look for these when you play. Each can be changed with a small spec.</p>
-<ul>
-  <li><strong>The UI pass (177 to 179):</strong> a first pass for Zak to iterate on. Things to look at: the column of <code>!</code> ticks on the stage list at level 1; the price on a Buy button in one colour (gold when you can pay, grey when not) with a dashed line under what is short; a tooltip's kind on its own line under the name; the dim step of a blinking mark; the pictures and icons, redrawn in Deepglow by spec 184 (which read and which do not is in its pull request).</li>
-  <li><strong>Numbers that grow (205):</strong> blows on one target within 0.15 seconds show as one number that adds them up and pops a size larger as it grows. Does a growing number read as one big hit or as several?</li>
-  <li><strong>The world's words (180):</strong> a hit on a monster is white, a critical hit gold, a hit on a hero its class colour, a heal's <code>+N</code> pale white, <code>WIPED</code> pale white, gains and <code>GUARDIAN SLAIN</code> gold, a guardian's line its area's light, an ability's name its hero's class colour, a miss grey. A heal differs from a hit only by its plus; the Rogue's colour is red, so a hit on the Rogue still reads as red for harm; a bolt is the colour of the hero who shot it, heal or not.</li>
-  <li><strong>Abilities:</strong> 5 augments an ability, 23 nodes a class, full at 24. The turret and drone are drawn, not fighters. Abilities do not move a hero's body (Sunburst does not lift the Cleric, Shadowstep does not move the Rogue, Eventide Rift does not squeeze its target).</li>
-  <li><strong>Monsters:</strong> no gold or ember on any monster, guardians included; the Slime King's crown keeps its shape in the area's light. The deep horror's tentacles close in on an attack; the Deep Maw's jaw numbers differ from the notes. Every monster eases into a wind-up that interrupts its last attack. The clay hound never trots home in a long fight.</li>
-  <li><strong>Fights:</strong> death rings on monsters; no death pop; a faint hit flash on dark pixels (8%); wind-up glow in the class's or area's hot colour.</li>
-  <li><strong>The shield's dome</strong> is the lead's design, not from a sheet. It stays put while a figure lunges out from under it, and the nearly spent step is faint on the Mage.</li>
-  <li><strong>Caves:</strong> the back wall is lighter than the rock.</li>
-  <li><strong>Costs near their limits:</strong> a room of eight Old Crypt monsters (+0.3 ms at the 99th percentile against a 0.35 limit); four Clerics casting constantly (0.72 ms of drawing against 1 ms).</li>
-</ul>
-<h2 id="soft-spots-seen-in-shots">Soft spots seen in shots</h2>
-<ul>
-  <li>The Rogue's cross and stab are hard to see at melee distance; Orbit Darts' stars are faint.</li>
-  <li>Judgment's column blooms white for its first two frames.</li>
-  <li>The Tinker's turret stands on the side it faces even if the enemies are behind.</li>
-  <li>Hits on small monsters read mostly through sparks and numbers.</li>
-</ul>
-<h2 id="housekeeping">Housekeeping</h2>
-<ul>
-  <li>Clean as of 14 December: only <code>dev</code> and <code>main</code>, no worktrees, no open pull requests. <code>.shots/</code> keeps only the art sources, the glow lab and the copies of Zak's save used to measure frames.</li>
-  <li>Harness changes made by lanes, for Zak to read: <code>CLAUDE.md</code> and the skills under <code>.claude/skills/</code>.</li>
-</ul>
+<h2 id="after">What could come after</h2>
+<p>Things the game has room for and nobody has begun are listed at the end of
+<a href="index.html#now">Start here</a>.</p>
 <nav class="pager" aria-label="Next and previous page"><a href="technical.html">&larr; Technical</a><span></span></nav>
-<footer>This page is <code>docs/wiki/roadmap.html</code>, part of Colony's wiki, written from <code>docs/deepglow-roadmap.md</code> on 2 December 2026, brought up to date on 14 December. The board with every spec is <code>specs/README.md</code>.</footer>
+<footer>This page is <code>docs/wiki/roadmap.html</code>, part of Colony's wiki, written by hand. The board with every spec is <code>specs/README.md</code>.</footer>
 </main>
 </body>
 </html>
