@@ -234,6 +234,25 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 		await _check_stop_the_clock(taken == 1)
 
 
+## An ally whose sprite was freed and made again in the fight strikes again as that one stands.
+func test_r3_the_ghost_of_one_drawn_anew() -> void:
+	_fight([])
+	_calm()
+	var ally: Combatant = _battle.heroes[1]
+	for made: int in 2:
+		if made == 1:
+			_world.cast.remove(ally.id)
+			_play_to(_sim.tick + 1)
+		_strike(ally, _battle.monsters[0], 40)
+		_play_to(_sim.tick + 2)
+	_play_into(_cast(&"once_more").tick + 1)
+	var called: Array[ClockmakerGhost] = _ghosts()
+	assert_eq(called.size(), 1, "its ghost is called")
+	for ghost: ClockmakerGhost in called:
+		assert_gt(ghost.first.count, 0, "drawn back as it was")
+		assert_gt(ghost.second.count, 0, "and struck out")
+
+
 ## A clock face opens round the ally as the watch winds up and clicks. Each blow that happens again
 ## is a ghost of whoever struck it, drawing back as the hand jumps, and striking on its tick.
 func _check_once_more(all: bool) -> void:

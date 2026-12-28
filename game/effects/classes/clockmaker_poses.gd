@@ -25,10 +25,18 @@ class LastBlow:
 	var count: int = 0
 
 
+## One fighter's figure: its parts, and the sprite they are of, by its instance. A sprite made
+## again under the same id is another one.
+class Figure:
+	extends RefCounted
+	var sprite: int = 0
+	var parts: Array[Sprite2D] = []
+
+
 var _world: World
 var _blows: Dictionary[int, LastBlow] = {}
-## Each fighter's parts, found once a fight.
-var _parts: Dictionary[int, Array] = {}
+## Each fighter's, looked through once a fight.
+var _figures: Dictionary[int, Figure] = {}
 
 
 func _init(stage: World) -> void:
@@ -38,18 +46,6 @@ func _init(stage: World) -> void:
 ## The last blow of fighter [param id] in this fight, or null.
 func of(id: int) -> LastBlow:
 	return _blows.get(id, null)
-
-
-## The parts of fighter [param id]'s figure, or none when it is not shown.
-func parts_of(id: int) -> Array[Sprite2D]:
-	var found: Array[Sprite2D] = []
-	var sprite: CharacterSprite = _world.character(id)
-	if sprite == null:
-		return found
-	if not _parts.has(id):
-		_parts[id] = SpriteBounds.parts_of(sprite)
-	found.assign(_parts[id])
-	return found
 
 
 ## Notes the blow [param event] tells of, if it is one a fighter struck itself, there and then.
@@ -78,7 +74,7 @@ func advance(delta: float) -> void:
 
 func clear() -> void:
 	_blows.clear()
-	_parts.clear()
+	_figures.clear()
 
 
 func _note(event: SimEvent, far: bool) -> void:
@@ -101,8 +97,15 @@ func _note(event: SimEvent, far: bool) -> void:
 
 func _take(pose: ClockmakerPose, id: int) -> void:
 	var sprite: CharacterSprite = _world.character(id)
-	if sprite != null:
-		pose.take(parts_of(id), sprite.global_position)
+	if sprite == null:
+		return
+	var figure: Figure = _figures.get(id, null)
+	if figure == null or figure.sprite != sprite.get_instance_id():
+		figure = Figure.new()
+		figure.sprite = sprite.get_instance_id()
+		figure.parts = SpriteBounds.parts_of(sprite)
+		_figures[id] = figure
+	pose.take(figure.parts, sprite.global_position)
 
 
 ## True for a fighter whose ordinary strike is a shot.
