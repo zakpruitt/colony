@@ -148,6 +148,7 @@ func launch(event: SimEvent) -> bool:
 		if fighter == null or _world.character(event.source_id) == null:
 			return false
 		_set_out(event, event.tick - fighter.windup_ticks, fighter.windup_ticks, event.amount)
+		_began()
 	lands = event.tick + event.amount
 	leaves = minf(leaves, event.tick)
 	_thrown = true
@@ -262,13 +263,10 @@ func on_figure(key: StringName, pixel: Vector2) -> Vector2:
 	return _world.to_local(part.global_transform * centre) - HeroCompanion.CENTRE
 
 
-## The pixel that its hero's companion is on, in its place ([method HeroCompanion.place]).
+## Where its hero's companion is, in its place ([method HeroCompanion.place]).
 func companion_at() -> Vector2:
 	var sprite: CharacterSprite = _world.character(hero)
-	if sprite == null or sprite.companion == null:
-		return from
-	var mirrored: bool = (sprite.get_node("Mirror") as Node2D).scale.x < 0.0
-	return sprite.companion.place() - Vector2(1.0 if mirrored else 0.0, 0.0)
+	return from if sprite == null or sprite.companion == null else sprite.companion.place()
 
 
 ## Where what comes from its hero's side strikes the other: [param into] pixels inside its body, as
@@ -309,7 +307,7 @@ func _falls_on() -> float:
 	return leaves
 
 
-## Its hero has begun to wind up.
+## Its hero has begun to wind up; also as its shot leaves, when nothing was heard of its wind-up.
 func _began() -> void:
 	pass
 

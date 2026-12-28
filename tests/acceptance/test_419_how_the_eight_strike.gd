@@ -2,7 +2,9 @@ extends StrikeFixture
 ## Spec 419: each of the eight new heroes strikes in a way of its own.
 
 ## The heroes that strike in a way of their own.
-const EIGHT: Array[StringName] = [&"reaper", &"enforcer", &"lamplighter", &"clockmaker", &"druid"]
+const EIGHT: Array[StringName] = [
+	&"reaper", &"enforcer", &"lamplighter", &"clockmaker", &"druid", &"shepherd"
+]
 const TODAY: Array[StringName] = [&"knight", &"mage", &"rogue", &"cleric", &"bard"]
 ## The tiles a strike is seen from, and the reach of who strikes: a blow, and a shot from close by,
 ## from the middle and from as far as any.
@@ -63,6 +65,15 @@ func _assert_told_once() -> void:
 		_play_frame()
 	var lost: Array[StringName] = [&"_lost", &"_began"]
 	assert_eq(strike.told, lost, "told of a wind-up lost, and of the next")
+	_stand_off(&"knight", 3.0)
+	strike.told.clear()
+	var events: Array[SimEvent] = []
+	while _ours(events, SimEvent.Kind.ATTACK_STARTED).is_empty():
+		_sim.step()
+		events = _sim.drain_events()
+	_play_to(SimEvent.Kind.PROJECTILE_LAUNCHED)
+	var unheard: Array[StringName] = [&"_began", &"_threw"]
+	assert_eq(strike.told, unheard, "told of a shot whose wind-up nobody heard of")
 
 
 ## The hero's shot flies with no bolt, no trail and nothing else in the effects' way, and lands with
@@ -309,8 +320,9 @@ func test_r4_each_as_the_page_shows_it() -> void:
 		&"reaper": _see_the_mist,
 		&"enforcer": _see_the_puck,
 		&"lamplighter": _see_the_flame,
-		&"clockmaker": _see_the_frames_of_a_strike,
+		&"clockmaker": _see_the_watch,
 		&"druid": _see_the_log,
+		&"shepherd": _see_the_lamb,
 	}
 	# The pixel of its figure that each strikes from.
 	var grips: Dictionary[StringName, Array] = {
@@ -319,6 +331,7 @@ func test_r4_each_as_the_page_shows_it() -> void:
 		&"lamplighter": [&"weapon", LamplighterCompanion.WICK],
 		&"clockmaker": [&"weapon", Vector2(21, 19)],
 		&"druid": [&"arm", Vector2(18, 16)],
+		&"shepherd": [&"arm", Vector2(18, 16)],
 	}
 	for class_id: StringName in EIGHT:
 		assert_true(looks.has(class_id), "%s is looked at" % class_id)
@@ -338,6 +351,7 @@ func test_r4_each_as_the_page_shows_it() -> void:
 			looks[class_id].call(frames, what)
 			_nothing_wrong(what)
 	_see_the_bonk()
+	_see_the_lamb_turn()
 	await _see_them_painted()
 	assert_push_error_count(0)
 
@@ -411,7 +425,7 @@ func _see_the_flame(frames: Array[StrikeFrame], what: String) -> void:
 
 ## The Clockmaker's: the hand is empty (its pose bare), the watch goes round it once on the chain,
 ## further and further out, lashes out and is back where the hand holds it.
-func _see_the_frames_of_a_strike(frames: Array[StrikeFrame], what: String) -> void:
+func _see_the_watch(frames: Array[StrikeFrame], what: String) -> void:
 	for frame: StrikeFrame in frames:
 		if frame.pose != &"bare":
 			_wrong.append("a watch in its hand too")
@@ -440,6 +454,41 @@ func _see_the_log(frames: Array[StrikeFrame], what: String) -> void:
 	assert_gt(top, 20.0, "%s: over its head" % what)
 	var down: StrikeFrame = _at_stage(frames, HeroStrike.Stage.BACK)[0]
 	assert_gt(down.ahead(), 18.0, "%s: down before it" % what)
+
+
+## The Shepherd's: the lamb, gone from its place, runs past its hero along the floor and up only as
+## it gets there, kicking up dust, and trots back to its place behind.
+func _see_the_lamb(frames: Array[StrikeFrame], what: String) -> void:
+	for frame: StrikeFrame in frames:
+		var over: float = frame.from.y - 4.5 - frame.at.y
+		var runs: bool = frame.stage == HeroStrike.Stage.OUT and frame.share < 0.6
+		runs = runs or (frame.stage == HeroStrike.Stage.BACK and frame.share > 0.6)
+		if not frame.taken:
+			_wrong.append("a lamb in its place too")
+		if frame.pose != &"" or not frame.seen:
+			_wrong.append("its figure is not its own")
+		if runs and (over < -0.5 or over > 5.5):
+			_wrong.append("%.1f over the floor, %.2f into %d" % [over, frame.share, frame.stage])
+	var out: Array[StrikeFrame] = _at_stage(frames, HeroStrike.Stage.OUT)
+	_assert_goes_on(out, what)
+	assert_lt(frames[0].ahead(), -5.0, "%s: from behind its hero" % what)
+	assert_lt(frames[-1].ahead(), -5.0, "%s: and back there" % what)
+	assert_gt(out[-1].sparks, 2, "%s: kicking up dust" % what)
+
+
+## The Shepherd's lamb goes with its head down, and turns round to come home.
+func _see_the_lamb_turn() -> void:
+	_stand_off(&"shepherd", 4.0)
+	var strike := _strike() as ShepherdStrike
+	_play_to_stage(HeroStrike.Stage.OUT)
+	assert_true(strike.lamb.visible, "the Shepherd: its lamb is off")
+	assert_eq(strike.lamb.scale.x, 1.0, "the Shepherd: at the one it strikes")
+	assert_gt(strike.nods, 0, "the Shepherd: its head down")
+	_play_to_stage(HeroStrike.Stage.BACK)
+	while strike.gone_by(strike.lands, strike.home) < 0.5:
+		_play_frame()
+	assert_eq(strike.lamb.scale.x, -1.0, "the Shepherd: and home again")
+	assert_eq(strike.nods, 0, "the Shepherd: its head up")
 
 
 ## The Druid turns to a hurt friend behind it and bonks them on the head, over whoever stands

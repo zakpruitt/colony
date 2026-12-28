@@ -65,26 +65,35 @@ func setup(stage_of: World) -> void:
 
 
 func _began() -> void:
-	_left = companion_at()
+	_left = _under_the_stick()
 	_is_down = false
 
 
 func _threw() -> void:
-	_chip(_left, CHIPS, way)
+	_chip(_lies(), CHIPS, way)
 
 
 func _borrow(sprite: CharacterSprite) -> void:
 	sprite.companion.take()
 
 
+## The pixel that the puck is on as its hero plays with it.
+func _under_the_stick() -> Vector2:
+	return companion_at() - Vector2(1.0 if way < 0.0 else 0.0, 0.0)
+
+
+## The pixel that it lies on before the stick hits it.
+func _lies() -> Vector2:
+	return from + Vector2(LIES.x * way, LIES.y)
+
+
 func _place() -> void:
-	var lies: Vector2 = from + Vector2(LIES.x * way, LIES.y)
 	var there: Vector2 = near_side(INTO)
 	match stage:
 		Stage.WINDING:
-			at = _left.lerp(lies, minf(gone_by(began, leaves) * 2.0, 1.0))
+			at = _left.lerp(_lies(), minf(gone_by(began, leaves) * 2.0, 1.0))
 		Stage.OUT:
-			at = run_at(lies, there, gone_by(leaves, lands), LEAPS)
+			at = run_at(_lies(), there, gone_by(leaves, lands), LEAPS)
 		Stage.BACK:
 			at = _come_back(there, gone_by(lands, home))
 	_lay_ice()
@@ -92,7 +101,7 @@ func _place() -> void:
 
 ## Where the puck is with [param gone] of its way back from [param there] behind it.
 func _come_back(there: Vector2, gone: float) -> Vector2:
-	var stick: Vector2 = companion_at()
+	var stick: Vector2 = _under_the_stick()
 	var hop: float = minf(HOP_BACK, absf(there.x - stick.x) * HOP_SHARE)
 	var lands_at := Vector2(there.x - way * hop, from.y + LIES.y)
 	if gone >= HOP:
