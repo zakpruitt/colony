@@ -27,14 +27,13 @@ const GLINT: int = 6
 const BLUR_ON: int = 21
 const BLUR_OFF: int = 3
 ## The eyes, each to its side of the middle: where its stalk leaves the shell, under the rim, where
-## it ends over it, how much lower the one ahead is and how far both lean the way they look; the
-## points of a stalk, and how much of its colour is in it, over the dim.
+## it ends over it, how much lower the one ahead is and how far both lean the way they look; and the
+## points of a stalk.
 const ROOT := Vector2(1.5, 2.0)
 const END := Vector2(4.5, -7.0)
 const LOWER: float = 1.5
 const LEANS: float = 1.5
 const STALK_POINTS: int = 6
-const STALK: float = 0.4
 ## How far out a stalk is at least for its eye to show.
 const EYE_FROM: float = 0.34
 
@@ -148,7 +147,7 @@ func paint_eyes(
 		for point: int in STALK_POINTS:
 			var share: float = out * (point + 1.0) / STALK_POINTS
 			var next: Vector2 = root.lerp(bend, share).lerp(bend.lerp(end, share), share).round()
-			canvas.line(tip, next, worn.dim.lerp(worn.colour, STALK))
+			canvas.line(tip, next, worn.dim)
 			tip = next
 		if out < EYE_FROM:
 			continue
