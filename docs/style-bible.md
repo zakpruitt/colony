@@ -263,7 +263,8 @@ a black head over the black of a cave at 1x.
 Every hero sheet names its **crown** in its header, `crown = x,y` **(lint)**: a pixel of its head
 part, in a column the head has pixels in, which a hat's base row covers. Choose it on the top of the
 head as it is drawn (a helm's crown, a hood's top, the tip of a mage's hat), so a hat sits on the
-figure and not in the air. The hat is a node under the head part: it turns, bobs, sways, falls and
+figure and not in the air; two rows lower where something of the figure stands over its head, so the
+Shellback's eyes look out over a hat and the Reaper's blade hides none of one. The hat is a node under the head part: it turns, bobs, sways, falls and
 rises with the head, mirrors with the figure, takes its flash, tint and glow, and is rimmed as the
 figure is (its edges lifted to the wearer's colour, its top to the cave's light). A class's picture
 in a hat (in the frames, windows, tally and Camp cards) is cut to hold the hat's top row and the
