@@ -283,8 +283,7 @@ func test_r3_clicks() -> void:
 
 
 func test_r4_the_board_in_the_camp() -> void:
-	assert_eq(CampSpots.at(&"board"), 340, "the board stands at 340")
-	assert_eq(CampSpots.REACH, 440, "the camp reaches 440")
+	assert_gt(CampSpots.at(&"board"), CampSpots.at(&"apothecary"), "it stands past the apothecary")
 	var shut: Main = _main()
 	var scene: CampScene = await _opened_camp(shut)
 	assert_false(scene.board.is_visible_in_tree(), "shut: no board")

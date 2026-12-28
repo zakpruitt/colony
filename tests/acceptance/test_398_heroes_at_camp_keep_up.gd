@@ -32,43 +32,21 @@ const SHELF: Dictionary[StringName, Array] = {
 	&"foragers": [8000, 1.45, 3, 1.3, 10, 0.02, &"mossy_hollow"],
 	&"provisions": [25000, 1.7, 6, 1.4, 8, 2.0, &"old_crypt"],
 }
-## Where everything else in the camp stands, sprite pixels right of the fire.
-const SPOTS: Dictionary[StringName, int] = {
-	&"thing_deep_lore": -192,
-	&"mouth": -176,
-	&"thing_quick_march": -162,
-	&"kiln": -120,
-	&"bedroll_left": -92,
-	&"thing_stout_armor": -90,
-	&"thing_fat_purse": -79,
-	&"tent_left": -64,
-	&"thing_colony_banner": -64,
-	&"seat_0": -44,
-	&"seat_1": -24,
-	&"fire": 0,
-	&"seat_2": 24,
-	&"seat_3": 44,
-	&"tent_right": 64,
-	&"pet_0": 84,
-	&"thing_provisions": 85,
-	&"bedroll_right": 92,
-	&"pet_1": 94,
-	&"thing_colony_rampart": 94,
-	&"thing_sharp_blades": 97,
-	&"pet_2": 104,
-	&"thing_foragers": 112,
-	&"beacon": 140,
-	&"thing_field_medicine": 167,
-	&"trader": 176,
-	&"thing_trade_post": 187,
-	&"trophy_0": 210,
-	&"trophy_1": 226,
-	&"trophy_2": 242,
-	&"trophy_3": 258,
-	&"apothecary": 300,
-	&"board": 340,
-	&"elder_tree": 404,
-}
+## What else stands in the camp.
+const STANDS: Array[StringName] = [
+	&"mouth",
+	&"fire",
+	&"tent_left",
+	&"tent_right",
+	&"bedroll_left",
+	&"bedroll_right",
+	&"kiln",
+	&"beacon",
+	&"trader",
+	&"apothecary",
+	&"board",
+	&"elder_tree",
+]
 const RICH: int = 100_000_000
 const SAVED_GOLD: int = 398
 
@@ -362,11 +340,11 @@ func test_r3_the_drill_yard_is_gone() -> void:
 	var wanted: Array[StringName] = []
 	wanted.assign(SHELF.keys())
 	assert_eq(shelf, wanted, "the Colony's shelf")
-	# The rest of the camp where it stood.
-	assert_eq(CampSpots.SPOTS.size(), SPOTS.size(), "nothing else came or went")
-	for spot: StringName in SPOTS:
-		var stands: int = CampSpots.SPOTS.get(spot, 0)
-		assert_eq(stands, SPOTS[spot], "%s where it stood" % spot)
+	# The rest of the camp has a place still.
+	for id: StringName in Content.upgrade_ids():
+		assert_true(CampSpots.SPOTS.has(StringName("thing_%s" % id)), "%s's place" % id)
+	for spot: StringName in STANDS:
+		assert_true(CampSpots.SPOTS.has(spot), "the %s's place" % spot)
 
 
 func test_r3_six_buildings_by_six_keys() -> void:

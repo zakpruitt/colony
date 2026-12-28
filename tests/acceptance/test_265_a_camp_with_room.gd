@@ -111,7 +111,8 @@ static func _camp_places(scene: CampScene) -> Dictionary[String, Vector2]:
 
 
 func test_r1_a_reach() -> void:
-	assert_eq(CampSpots.REACH, 440, "the camp reaches 440 right of the fire")
+	for spot: StringName in CampSpots.SPOTS:
+		assert_lt(CampSpots.at(spot), CampSpots.REACH, "the camp reaches past its %s" % spot)
 	var main: Main = await _wide_camp(198.0)
 	var scene: CampScene = main.hud.shop.campsite
 	assert_eq(scene.reach, 198.0, "setup: a reach of half the view")

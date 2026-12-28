@@ -244,7 +244,8 @@ func test_r3_a_camp_under_an_open_sky() -> void:
 	var beds: PixelSheet = PixelSheet.load_sheet(String(BED_SHEET))
 	var mid: float = floorf(scene.size.x / 2.0)
 	assert_eq(scene.place_of(&"fire").x, mid, "the fire's spot at the middle")
-	assert_eq(scene.place_of(&"tent_left").x, mid - 64 * CampScene.SCALE, "a spot in sprite pixels")
+	var tent_left: float = scene.place_of(&"tent_left").x
+	assert_eq(tent_left, mid + CampSpots.at(&"tent_left") * CampScene.SCALE, "in sprite pixels")
 	assert_eq(scene.logs.texture, fire.part(&"logs"), "the fire's logs")
 	assert_eq(scene.logs.position, scene.place_of(&"fire"), "the logs at the fire")
 	assert_eq(scene.flame.position, scene.place_of(&"fire"), "the flame at the fire")

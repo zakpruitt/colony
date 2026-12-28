@@ -116,7 +116,7 @@ func test_r4_he_stands_in_the_camp() -> void:
 	assert_not_null(trader.figure)
 	assert_true(trader.figure.is_visible_in_tree())
 	assert_between(
-		CampSpots.at(CampTrader.SPOT), CampSpots.at(&"beacon"), CampSpots.at(&"trophy_0")
+		CampSpots.at(CampTrader.SPOT), CampSpots.at(&"tent_right"), CampSpots.at(&"beacon")
 	)
 	var stay: UiBar = scene.bars.bars[CampTrader.SPOT]
 	assert_true(stay.is_visible_in_tree())
