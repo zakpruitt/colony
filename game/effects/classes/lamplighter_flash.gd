@@ -3,8 +3,9 @@ extends RefCounted
 ## The flash of the Lamplighter's lamp: rays drawn into it before it goes off ([method gather]),
 ## then white at the lamp for a moment, long thin rays that fly off it, the longest toward the
 ## enemies, and a ring ([method draw]). The floor is lit for as long, but where the shadows of all
-## who stand on it are thrown along it, away from the lamp ([method light_floor]). Short, thin and
-## never the whole window, so that numbers stay readable over it.
+## who stand on it are thrown along it, away from the lamp ([method light_floor]). Neither the rays
+## nor the lit floor go past the walls. Short, thin and never the whole window, so that numbers stay
+## readable over it.
 
 ## Its seconds, and those of the white at the lamp, with how far that reaches.
 const LASTS: float = 0.42
@@ -36,6 +37,23 @@ const FLOOR_LIT: float = 0.7
 const SHADOW: Vector2 = Vector2(8, 20)
 const SHADOW_FAR: float = 0.12
 
+## The way each ray goes and how far off the lamp the room ends there; the first and the last
+## column of its floor.
+var _ways := PackedVector2Array()
+var _ends := PackedFloat32Array()
+var _walls: Vector2
+
+
+## Goes off at [param lamp] in the room of [param stage], whose floor is open between
+## [param walls]. [param salt] is its steady randomness.
+func _init(stage: World, lamp: Vector2, walls: Vector2, salt: int) -> void:
+	_walls = walls
+	var room: Array = ClericDrawer.room_of(stage)
+	for i: int in RAYS:
+		var turned: float = TAU * i / RAYS + 0.2 * LamplighterLook.chance(salt, i)
+		_ways.append(Vector2.from_angle(turned))
+		_ends.append(lamp.distance_to(ClericDrawer.ray_end(room, lamp, _ways[i])))
+
 
 ## Draws the light gathering at [param lamp], [param share] of the way to the flash.
 static func gather(canvas: DrawerCanvas, tone: DeepglowTone, lamp: Vector2, share: float) -> void:
@@ -50,7 +68,7 @@ static func gather(canvas: DrawerCanvas, tone: DeepglowTone, lamp: Vector2, shar
 
 ## Draws the flash at [param age] off [param lamp], [param facing] the enemies. [param salt] is its
 ## steady randomness.
-static func draw(
+func draw(
 	canvas: DrawerCanvas, tone: DeepglowTone, lamp: Vector2, facing: float, age: float, salt: int
 ) -> void:
 	var share: float = age / LASTS
@@ -63,13 +81,14 @@ static func draw(
 		colour = tone.hot
 	var out: float = DrawerMath.ease_out(share)
 	for i: int in RAYS:
-		var chance: float = LamplighterLook.chance(salt, i)
-		var way: Vector2 = Vector2.from_angle(TAU * i / RAYS + 0.2 * chance)
-		var long: float = lerpf(RAY.x, RAY.y, chance)
+		var way: Vector2 = _ways[i]
+		var long: float = lerpf(RAY.x, RAY.y, LamplighterLook.chance(salt, i))
 		if way.x * facing > 0.0 and absf(way.y) < AHEAD:
 			long *= LONGER
 		var from: float = RAY_FROM + RAY_FLIES * out
-		_ray(canvas, lamp + way * from, lamp + way * (from + long * (1.0 - share)), colour)
+		var to: float = minf(from + long * (1.0 - share), _ends[i])
+		if from < to:
+			_ray(canvas, lamp + way * from, lamp + way * to, colour)
 	var size := Vector2.ONE * lerpf(RING.x, RING.y, out)
 	var gaps: int = roundi(share * RING_GAPS)
 	var dashed: Vector3 = Vector3.ZERO
@@ -82,7 +101,7 @@ static func draw(
 
 ## Lights the floor to both sides of [param lamp] at [param age], but for a shadow behind each of
 ## those that stand with their feet at [param feet].
-static func light_floor(
+func light_floor(
 	canvas: DrawerCanvas, tone: DeepglowTone, lamp: Vector2, age: float, feet: PackedFloat32Array
 ) -> void:
 	var open: float = 1.0 - DrawerMath.ease_out((age - FLOOR_WHOLE) / (LASTS - FLOOR_WHOLE))
@@ -90,21 +109,27 @@ static func light_floor(
 	if reach < 4:
 		return
 	var row: int = roundi(canvas.floor_row()) - 2
-	var x: int = roundi(lamp.x)
-	canvas.line(Vector2(x - reach, row), Vector2(x + reach, row), tone.dim, 3, 2)
-	canvas.line(Vector2(x - reach, row + 1), Vector2(x + reach, row + 1), tone.dim)
-	var lit: int = roundi(reach * FLOOR_LIT)
-	canvas.px_rect(Rect2i(x - lit, row, lit * 2 + 1, 2), tone.colour)
-	lit = roundi(reach * FLOOR_HOT)
+	var ends: Vector2 = _within(lamp.x, reach)
+	canvas.line(Vector2(ends.x, row), Vector2(ends.y, row), tone.dim, 3, 2)
+	canvas.line(Vector2(ends.x, row + 1), Vector2(ends.y, row + 1), tone.dim)
+	ends = _within(lamp.x, reach * FLOOR_LIT)
+	canvas.px_rect(Rect2i(int(ends.x), row, int(ends.y - ends.x) + 1, 2), tone.colour)
+	ends = _within(lamp.x, reach * FLOOR_HOT)
 	var hot: Color = Color.WHITE if age < WHITE_FOR else tone.hot
-	canvas.px_rect(Rect2i(x - lit, row, lit * 2 + 1, 2), hot)
+	canvas.px_rect(Rect2i(int(ends.x), row, int(ends.y - ends.x) + 1, 2), hot)
+	ends = _within(lamp.x, reach)
 	for stands: float in feet:
 		var off: float = stands - lamp.x
-		if absf(off) > reach:
+		if stands < ends.x or stands > ends.y:
 			continue
 		var long: int = roundi(clampf(SHADOW.x + absf(off) * SHADOW_FAR, SHADOW.x, SHADOW.y) * open)
 		var at: int = roundi(stands) - (long if off < 0.0 else 0)
 		canvas.px_rect(Rect2i(at, row, long, 2), canvas.dark)
+
+
+## The columns [param reach] pixels to either side of [param x], but none past a wall.
+func _within(x: float, reach: float) -> Vector2:
+	return Vector2(maxf(x - reach, _walls.x), minf(x + reach, _walls.y)).round()
 
 
 ## A thin ray, as far as it is over the floor.

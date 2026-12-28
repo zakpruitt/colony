@@ -24,6 +24,8 @@ class Light:
 	var goes: bool = true
 	var feet: float = 0.0
 	var stood: float = 0.0
+	## The first and the last column of the floor that it lies on.
+	var walls: Vector2
 	## When the pool is gone, and the beam; 0 for no beam.
 	var pool: float = 0.0
 	var beam: float = 0.0
@@ -130,6 +132,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	light.flares = flare.delay if flare != null else INF
 	var act: ClassDrawer.Act = begin(&"light", event, maxf(light.pool, light.beam))
 	light.x = act.at.x
+	light.walls = walls_beside(Vector2(light.x, drawer.floor_row() - 2.0))
 	drawer.keep(act, light)
 
 
@@ -285,7 +288,7 @@ static func _lies(act: ClassDrawer.Act, light: Light) -> bool:
 
 
 ## The ends on the floor of what lies there, open as it is at the age of [param act]: the pool, or
-## the beam's foot; both 0 when nothing does.
+## the beam's foot, no further than the walls; both 0 when nothing does.
 func _open_ends(act: ClassDrawer.Act, light: Light) -> Vector2:
 	var lies: bool = _lies(act, light)
 	if not lies and not _beams(act, light):
@@ -299,7 +302,7 @@ func _open_ends(act: ClassDrawer.Act, light: Light) -> Vector2:
 				var feet: float = feet_of(id).x
 				ends.x = minf(ends.x, lerpf(light.x - half, feet - PAST_FEET, out))
 				ends.y = maxf(ends.y, lerpf(light.x + half, feet + PAST_FEET, out))
-	return ends
+	return Vector2(maxf(ends.x, light.walls.x), minf(ends.y, light.walls.y))
 
 
 ## [param open] ([method _open_ends]) as far as it has closed, or drawn together for the flare, at
@@ -346,7 +349,8 @@ func draw_behind(act: ClassDrawer.Act, canvas: LamplighterBehind) -> void:
 		if light.beam - act.age > CLOSES or not DrawerMath.blinked(act.age):
 			canvas.lay(LamplighterPool.beam(x, shimmer), Vector2i(x, row), shade)
 	elif _lies(act, light):
-		var size: int = LamplighterPool.size_within(minf(light.x - ends.x, HALF))
+		var half: float = minf(light.x - ends.x, ends.y - light.x)
+		var size: int = LamplighterPool.size_within(minf(half, HALF))
 		canvas.lay(LamplighterPool.dome(size, x, shimmer), Vector2i(x, row), shade)
 	if _lies(act, light) and light.for_all:
 		for id: int in light.lent.until:

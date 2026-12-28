@@ -117,7 +117,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var gathers: ClassDrawer.Act = drawer.find(&"gathers", event.source_id)
 	if gathers != null:
 		gathers.life = gathers.age
-	begin(&"flash", event, LamplighterFlash.LASTS)
+	_go_off(event)
 	var act: ClassDrawer.Act = begin(ID, event, LamplighterFlash.LASTS)
 	var dazzled := Dazzled.new()
 	var wrong: AbilityEffect = DrawerEffects.added_by(ability, WRONG_ONE)
@@ -168,9 +168,17 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 		drawer.keep(begin(&"cuts", event, CUT), cuts)
 
 
+## The shutter opens for one flash.
+func _go_off(event: SimEvent) -> void:
+	var act: ClassDrawer.Act = begin(&"flash", event, LamplighterFlash.LASTS)
+	var lamp: Vector2 = lamp_of(act)
+	var walls: Vector2 = walls_beside(Vector2(lamp.x, drawer.floor_row() - 2.0))
+	drawer.keep(act, LamplighterFlash.new(drawer.world(), lamp, walls, act.salt))
+
+
 ## The shutter goes once more, and those it reaches are blinded for [param seconds].
 func _flash_again(event: SimEvent, seconds: float) -> void:
-	begin(&"flash", event, LamplighterFlash.LASTS)
+	_go_off(event)
 	var act: ClassDrawer.Act = drawer.find(ID, event.source_id)
 	if act == null:
 		act = begin(ID, event, seconds)
@@ -311,7 +319,8 @@ func draw(act: ClassDrawer.Act) -> void:
 			var share: float = act.age / maxf(act.life - SLACK, 0.01)
 			LamplighterFlash.gather(drawer, tone(), lamp_of(act), minf(share, 1.0))
 		&"flash":
-			LamplighterFlash.draw(drawer, tone(), lamp_of(act), act.facing, act.age, act.salt)
+			var flash: LamplighterFlash = drawer.shape_of(act)
+			flash.draw(drawer, tone(), lamp_of(act), act.facing, act.age, act.salt)
 		&"cuts":
 			_draw_cuts(act)
 		ID:
@@ -358,7 +367,8 @@ func draw_behind(act: ClassDrawer.Act, canvas: LamplighterBehind) -> void:
 		if battle != null:
 			_add_feet(battle.heroes)
 			_add_feet(battle.monsters)
-		LamplighterFlash.light_floor(canvas, tone(), lamp_of(act), act.age, _feet)
+		var flash: LamplighterFlash = drawer.shape_of(act)
+		flash.light_floor(canvas, tone(), lamp_of(act), act.age, _feet)
 	var dazzled: Dazzled = drawer.shape_of(act) as Dazzled
 	if dazzled == null:
 		return

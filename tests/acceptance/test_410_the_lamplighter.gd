@@ -23,6 +23,9 @@ const SWING: int = 3
 const WIDE: float = 1000.0
 const FURTHER: Array[float] = [4.0, 8.0, 12.0]
 const BESIDE: Array[float] = [4.0, 5.9, 12.0]
+## How far the Lamplighter stands from the wall behind it, in tiles: the last of its party is half a
+## tile from that, and the first enemy as far from the other.
+const IN_ROOM: float = 7.5
 ## Three moments of each move at which it is cut short, in ticks after its use: in its wind-up, and
 ## twice while it goes on.
 const MOMENTS: Dictionary[StringName, Array] = {
@@ -106,13 +109,28 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 		await _check_moths(all)
 		await _check_pass_the_flame(all)
 		await _check_dazzle(all)
+		if all:
+			await _check_the_pool_ends_at_a_wall()
 
 
-## The calm fight goes the way of [member _way].
+## The calm fight goes the way of [member _way], with the party and the first enemy in the room.
 func _stand_apart(ability: StringName, apart: Array[float] = APART) -> void:
 	super(ability, apart)
 	if _way < 0:
 		_turn_about()
+	var walls: Vector2i = _walls()
+	var behind: float = walls.x if _way > 0 else walls.y + 1
+	var by: float = behind / World.TILE + IN_ROOM * _way - _fighter().x
+	for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
+		fighter.x += by
+		_world.character(fighter.id).position.x = fighter.x * World.TILE
+	_frame(0)
+
+
+## The first and the last column of pixels of the room that the fight is in.
+func _walls() -> Vector2i:
+	var room: Rect2i = ClericDrawer.room_of(_world)[0]
+	return Vector2i(Vector2(room.position.x, room.end.x) * World.TILE) - Vector2i(0, 1)
 
 
 ## Whatever a hero holds has pixels that can shine and places for a flame, in every pose but those
@@ -211,11 +229,14 @@ func _check_moths(all: bool) -> void:
 	if all:
 		await _check_the_big_moth(from, strongest)
 		await _check_holes(from, strongest)
-		_play_to(from + 48)
+		_play_to(from + 49)
+		var out_there: float = _feet_of(strongest).x - 22.0 * _way
+		var between: Rect2i = _over_floor(out_there, _feet_of(beside).x + 22.0 * _way, 70)
+		assert_gt(_lit(await _snap(), between), 5, "they are on their way to the next")
 	else:
 		await _check_they_flutter(from + 20, strongest)
 		_play_to(from + 53)
-	assert_gt(_flying(await _snap()), 5, "they are on their way again")
+		assert_gt(_flying(await _snap()), 5, "they are on their way home")
 	if all:
 		_play_into(from + 50)
 		drawn = await _snap()
@@ -258,14 +279,18 @@ func _sitting(drawn: Dictionary[Vector2i, Color], id: int) -> float:
 	return float(found) / seats.size()
 
 
-## The big one is in the middle of fighter [param id] as each of its three blows lands, and out
-## beside it a quarter of the way to the next.
+## The big one dives and is in the middle of fighter [param id] as each of its three blows lands,
+## and out beside it a quarter of the way to the next.
 func _check_the_big_moth(from: int, id: int) -> void:
 	for blow: int in 3:
+		_play_to(from + 9 + 12 * blow)
+		var dives: int = _big_moth_at(await _snap(), id)
 		_play_into(from + 10 + 12 * blow)
 		var struck: int = _big_moth_at(await _snap(), id)
 		_play_to(from + 14 + 12 * blow)
-		assert_gt(struck, _big_moth_at(await _snap(), id) + 15, "it strikes: %d" % blow)
+		var out: int = _big_moth_at(await _snap(), id)
+		assert_gt(dives, out + 15, "it dives: %d" % blow)
+		assert_gt(struck, out + 15, "it strikes: %d" % blow)
 
 
 ## Of [param drawn], the lit pixels where the big one is as it strikes fighter [param id].
@@ -353,12 +378,17 @@ func _check_dazzle(all: bool) -> void:
 func _check_the_flash(first: int, what: String) -> void:
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
 	assert_gt(_lit(drawn, _air_to(first)), 20, "%s: rays in the air" % what)
+	var light: Array[Color] = [Color.WHITE, _tone().hot, _tone().colour]
+	for side: int in 2:
+		var past: int = 6 if side == 1 else -6
+		var rock: Rect2i = _over_floor(_walls()[side] + past, _walls()[side] + past * 5, 70)
+		assert_eq(_lit(drawn, rock, light), 0, "%s: none of it in the rock" % what)
 	for id: int in [first, _battle.heroes[1].id] as Array[int]:
 		var feet := Vector2i(roundi(_feet_of(id).x), _floor_row() - 1)
 		var away := Vector2i(1 if feet.x > _feet_of(_user).x else -1, 0)
-		var light: Color = drawn.get(feet - away * 4, Color.BLACK)
+		var before: Color = drawn.get(feet - away * 4, Color.BLACK)
 		var shadow: Color = drawn.get(feet + away * 4, Color.WHITE)
-		assert_true(_any().has(light), "%s: light before %s" % [what, _name_of(id)])
+		assert_true(_any().has(before), "%s: light before %s" % [what, _name_of(id)])
 		# One that stands up from there may lay the edge of its own over it.
 		var dark: Array[Color] = [_drawer().dark, _tone().dim]
 		assert_has(dark, shadow, "%s: a shadow behind %s" % [what, _name_of(id)])
@@ -621,6 +651,16 @@ func _over_hand(id: int) -> Rect2i:
 	return Rect2i(Vector2i(hand) - Vector2i(5, 9), Vector2i(11, 9))
 
 
+## The last of the party stands by the wall: the pool that runs out under it ends there.
+func _check_the_pool_ends_at_a_wall() -> void:
+	_play_a_move(LIT, 4)
+	var drawn: Dictionary[Vector2i, Color] = await _in_front()
+	var column := Rect2i(_walls()[0 if _way > 0 else 1], _floor_row() - 5, 1, 5)
+	assert_gt(_lit(drawn, column), 0, "the pool goes as far as the wall")
+	column.position.x -= _way
+	assert_eq(_lit(drawn, column), 0, "and no further")
+
+
 ## The pool lies under the ally, or with [param all] under everyone, and so does what each of them
 ## holds shine: all of it, on nobody else.
 func _check_lies_under(all: bool, ally: int) -> void:
@@ -632,10 +672,30 @@ func _check_lies_under(all: bool, ally: int) -> void:
 		var who: String = _name_of(hero.id)
 		assert_eq(feet > ends.x and feet < ends.y, under, "the pool is under %s" % who)
 		assert_eq(_shine(drawn, hero.id) > 3, under, "what %s holds shines" % who)
+		var light: Rect2i = _over_floor(feet, feet, 16, 6).grow_side(SIDE_BOTTOM, -4)
+		assert_eq(await _behind_in(light) > 9, under, "light stands behind %s" % who)
+	assert_gt(_motes(drawn, 2 if all else 1), 2, "motes go up")
+	assert_eq(_motes(drawn, 2) > 0, all, "which are bigger at night")
+	var above: float = _feet_of(ally).x
+	var over_head: Rect2i = _over_floor(above, above, 54, 3).grow_side(SIDE_BOTTOM, -44)
+	assert_eq(_bright(drawn, over_head) > 4, all, "a small light is over its head")
 	var middle: float = (ends.x + ends.y) / 2.0
 	if not all:
 		assert_almost_eq(middle, _feet_of(ally).x, 2.0, "its middle is the ally's place")
 		assert_between(ends.y - ends.x, 50, 62, "and it is as wide as it opens")
+
+
+## The motes in [param drawn] that are [param size] pixels a side, with nothing next to them.
+func _motes(drawn: Dictionary[Vector2i, Color], size: int) -> int:
+	var found: int = 0
+	for place: Vector2i in drawn:
+		var alone: bool = place.y < _floor_row() - 5
+		for x: int in range(-1, size + 1):
+			for y: int in range(-1, size + 1):
+				var its_own: bool = mini(x, y) >= 0 and maxi(x, y) < size
+				alone = alone and drawn.has(place + Vector2i(x, y)) == its_own
+		found += 1 if alone else 0
+	return found
 
 
 ## Each spark is on its way out of the pool, and at the nearest enemy alone as its blow lands.
@@ -649,6 +709,7 @@ func _check_flying_sparks(from: int) -> void:
 		assert_gt(_lit(await _in_front(), way), 8, "%d: it is on its way" % lands)
 		_play_into(from + lands)
 		await _check_seen_at(near, "a spark at %d" % lands)
+		assert_gt(_bright(await _in_front(), _about(near[0])), 4, "%d: a star there" % lands)
 		_play_to(from + lands + 4)
 
 
@@ -660,6 +721,9 @@ func _check_last_flare(from: int, ally: int) -> void:
 	assert_lt(ends.y - ends.x, 60, "the pool has drawn together")
 	assert_between(roundi(_feet_of(ally).x), ends.x, ends.y, "under the ally")
 	await _check_seen_at([], "before the flare")
+	_play_into(from + 39)
+	var runs: Rect2i = _over_floor(_feet_of(ally).x, _feet_of(_foe_ids()[2]).x, 8)
+	assert_gt(_bright(await _in_front(), runs.grow_side(SIDE_BOTTOM, -3)), 4, "it runs out")
 	_play_into(from + 40)
 	await _check_seen_at(_foe_ids().slice(0, 3), "the flare")
 
@@ -700,6 +764,12 @@ func _run_in(ticks: int) -> void:
 			if hero.id != _user:
 				hero.x += 0.2 * _way
 		_play_tick()
+
+
+## How many pixels lie in [param box] behind the figures alone, in this frame.
+func _behind_in(box: Rect2i) -> int:
+	var all: int = _lit(await _snap(), box)
+	return all - _lit(await _in_front(), box)
 
 
 ## What the drawer has over the figures in this frame.

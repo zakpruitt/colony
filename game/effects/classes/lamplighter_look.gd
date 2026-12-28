@@ -111,6 +111,15 @@ func feet_of(id: int, otherwise: Vector2 = Vector2.ZERO) -> Vector2:
 	return sprite.position if sprite != null else otherwise
 
 
+## The first and the last column that are open beside [param at] in the room as drawn; with no end
+## to either side for one who is not in it yet.
+func walls_beside(at: Vector2) -> Vector2:
+	var room: Array = ClericDrawer.room_of(drawer.world())
+	var left: float = ClericDrawer.ray_end(room, at, Vector2.LEFT).x
+	var right: float = ClericDrawer.ray_end(room, at, Vector2.RIGHT).x - 1.0
+	return Vector2(left, right) if left < right else Vector2(-INF, INF)
+
+
 ## The one fighter that [param effect] of fighter [param id]'s, used on fighter [param target],
 ## would find now, or -1.
 func one_found(effect: AbilityEffect, id: int, target: int = -1) -> int:
