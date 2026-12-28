@@ -76,6 +76,14 @@ func _hero_of(class_id: StringName) -> CharacterSprite:
 	return sprite
 
 
+## Two heroes of [param class_id] made as if at one moment, so they breathe and blink as one.
+func _twins(class_id: StringName) -> Array[CharacterSprite]:
+	var count: int = CharacterSprite._created
+	var one: CharacterSprite = _hero_of(class_id)
+	CharacterSprite._created = count
+	return [one, _hero_of(class_id)]
+
+
 static func _life_of(sprite: CharacterSprite) -> HeroLife:
 	return sprite.get_node("Mirror/Life") as HeroLife
 
@@ -357,7 +365,7 @@ func test_r6_a_pose_is_held() -> void:
 			hero.hold_pose(&"")
 			_assert_drawn_with(hero, own, "%s let go" % what)
 			_assert_turns_about_its_own(hero, id, pose, poses[pose])
-		_assert_let_go(hero, own, poses.keys()[0] as StringName, id)
+			_assert_let_go(id, pose)
 	assert_push_error_count(0)
 
 
@@ -454,37 +462,49 @@ func _assert_turns_about_its_own(
 	_live_awake(hero, 1.5)
 
 
-## Asserts that [param hero] is itself again ([param own]) after each thing that ends a pose.
-func _assert_let_go(
-	hero: CharacterSprite,
-	own: Dictionary[StringName, Texture2D],
-	pose: StringName,
-	class_id: StringName
-) -> void:
+## Asserts that whatever ends [param pose] leaves a hero of [param class_id] as its twin, which did
+## the same and held none: drawn with the same pictures, each part standing where the twin's does.
+func _assert_let_go(class_id: StringName, pose: StringName) -> void:
+	var twins: Array[CharacterSprite] = _twins(class_id)
+	var hero: CharacterSprite = twins[0]
+	var what: String = "%s %s" % [class_id, pose]
 	hero.hold_pose(pose)
-	assert_ne(_textures(hero), own, "(%s holds %s)" % [class_id, pose])
+	assert_ne(_textures(hero), _textures(twins[1]), "(%s is held)" % what)
 	hero.hold_pose(&"a_pose_nobody_drew")
-	_assert_drawn_with(hero, own, "%s in a pose nobody drew" % class_id)
+	_assert_as_its_twin(twins, "%s, then a pose nobody drew" % what)
 
 	hero.hold_pose(pose)
-	hero.play_death()
-	_assert_drawn_with(hero, own, "%s falling" % class_id)
-	hero.hold_pose(pose)
-	_assert_drawn_with(hero, own, "%s, asked for one where it lies" % class_id)
-	hero.advance(1.0)
-	hero.revive()
-	_assert_drawn_with(hero, own, "%s risen" % class_id)
-	assert_eq(hero.look.pose, &"", "%s risen holds none" % class_id)
+	for one: CharacterSprite in twins:
+		one.play_death()
+	_assert_as_its_twin(twins, "%s, struck down" % what)
+	var turned: float = 0.0
+	while twins[1].visible:
+		for one: CharacterSprite in twins:
+			one.advance(4.0 * STEP)
+		turned = maxf(turned, absf(sprite_part(hero, &"arm").rotation))
+		hero.hold_pose(pose)
+		_assert_as_its_twin(twins, "%s, asked for one as it falls" % what)
+	assert_gt(turned, 0.5, "(%s: its arm turns as it falls)" % what)
+	for one: CharacterSprite in twins:
+		one.revive()
+	_assert_as_its_twin(twins, "%s, risen" % what)
+	assert_eq(hero.look.pose, &"", "%s, risen: it holds none" % what)
 
 	hero.hold_pose(pose)
 	hero.visible = false
 	hero.visible = true
-	_assert_drawn_with(hero, own, "%s hidden and shown" % class_id)
+	twins[1]._apply_pose()
+	_assert_as_its_twin(twins, "%s, hidden and shown" % what)
 	hero.hold_pose(pose)
 	var parent: Node = hero.get_parent()
 	parent.remove_child(hero)
 	parent.add_child(hero)
-	_assert_drawn_with(hero, own, "%s taken out of the world" % class_id)
+	_assert_as_its_twin(twins, "%s, taken out of the world" % what)
+
+
+func _assert_as_its_twin(twins: Array[CharacterSprite], what: String) -> void:
+	_assert_drawn_with(twins[0], _textures(twins[1]), what)
+	assert_eq(_stood_at(twins[0]), _stood_at(twins[1]), "%s: each part in its place" % what)
 
 
 func test_r6_a_pose_wears_what_the_hero_wears() -> void:
