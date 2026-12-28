@@ -6,7 +6,6 @@ extends ColonyTest
 const NOT_MET: Dictionary[SimEvent.Kind, String] = {
 	SimEvent.Kind.REVIVED: "test_050: no ability of the game's own revives",
 	SimEvent.Kind.TRADER_LEFT: "test_279: he stays six hours",
-	SimEvent.Kind.BLOW_WAITS: "test_403: no ability of the game's stops anyone",
 }
 ## Those one of them meets only by luck, and the test that plays each.
 const BY_LUCK: Dictionary[SimEvent.Kind, String] = {
