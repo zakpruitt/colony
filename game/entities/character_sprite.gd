@@ -47,27 +47,27 @@ const STRIKE_TIME: float = 0.06
 const HOLD_TIME: float = 0.14
 ## Seconds to settle back from the follow-through to rest.
 const SETTLE_TIME: float = 0.22
-## How far the arm turns back (melee) or up (ranged) when wound up, and forward when struck.
-const MELEE_WINDUP_TURN: float = 1.2
-const MELEE_STRIKE_TURN: float = 1.0
-const RANGED_WINDUP_TURN: float = 1.2
-const RANGED_STRIKE_TURN: float = 0.5
-## How much further the weapon turns at the hand, back when wound up and forward when struck.
-## A ranged wind-up turns it the other way, so the arm lifts it high but keeps it upright.
-const WEAPON_WINDUP_TURN: float = 0.5
-const WEAPON_STRIKE_TURN: float = 0.35
-const WEAPON_RANGED_WINDUP_TURN: float = -0.6
-## How many pixels the body shifts back while winding up and forward on the strike: a clear draw
-## back and a step in. A shot instead kicks the body back by RANGED_RECOIL.
-const BODY_WINDUP_SHIFT: float = 3.5
-const BODY_STRIKE_SHIFT: float = 4.5
-const RANGED_WINDUP_SHIFT: float = 1.5
-const RANGED_RECOIL: float = 2.5
+## How an attack moves a figure that has an arm, wound up (x) and struck (y): the turn of its arm
+## and of its weapon at the hand, and how far its body leans, in radians, forward above 0; and how
+## many pixels the body shifts forward. A blow draws back and steps in; a shot lifts the weapon
+## upright and kicks the body back. A class with a strike of its own ([HeroStrike]) has its own.
+const MELEE_SWING: Dictionary[StringName, Vector2] = {
+	&"arm": Vector2(-1.2, 1.0),
+	&"weapon": Vector2(-0.5, 0.35),
+	&"lean": Vector2(-0.05, 0.07),
+	&"shift": Vector2(-3.5, 4.5),
+}
+const RANGED_SWING: Dictionary[StringName, Vector2] = {
+	&"arm": Vector2(-1.2, 0.5),
+	&"weapon": Vector2(0.6, 0.35),
+	&"lean": Vector2(-0.05, 0.07),
+	&"shift": Vector2(-1.5, -2.5),
+}
 ## The furthest the arm and the weapon turn, back (x) and forward (y), however the
 ## layers of a pose add up, so a weapon never swings through the floor.
 const ARM_LIMITS: Vector2 = Vector2(-2.8, 1.3)
 const WEAPON_LIMITS: Vector2 = Vector2(-1.2, 0.7)
-## How many pixels a character with no arm or weapon gathers back and then lunges.
+## How many pixels a character with no arm gathers back and then lunges.
 const LUNGE_BACK: float = 3.0
 const LUNGE_FORWARD: float = 7.0
 
@@ -158,6 +158,7 @@ var _walk_time: float = 0.0
 var _attack_time: float = -1.0
 var _windup: float = 0.0
 var _ranged: bool = false
+var _swing: Dictionary[StringName, Vector2] = {}
 var _released: bool = false
 ## Seconds since a wind-up was cancelled, or -1 when none is easing back; and where on the attack
 ## curve it was when cancelled.
@@ -255,15 +256,18 @@ func play_walk() -> void:
 		_walking = true
 
 
-## Winds up for [param windup_seconds] (drawing back, or raising the weapon if [param ranged]),
-## strikes past the rest pose, emitting [signal struck], and settles back. A character with no
-## arm or weapon lunges with its whole body instead.
-func play_attack(windup_seconds: float, ranged: bool) -> void:
+## Winds up for [param windup_seconds] (drawing back, or raising the weapon if [param ranged], or as
+## [param swing] has it), strikes past the rest pose, emitting [signal struck], and settles back. A
+## character with no arm lunges with its whole body instead.
+func play_attack(
+	windup_seconds: float, ranged: bool, swing: Dictionary[StringName, Vector2] = {}
+) -> void:
 	if _dead:
 		return
 	_attack_time = 0.0
 	_windup = maxf(windup_seconds, 0.0)
 	_ranged = ranged
+	_swing = swing
 	_released = false
 	_cancel_time = -1.0
 	if monster != null:
@@ -692,24 +696,20 @@ func _attack_curve() -> float:
 func _pose_attack(curve: float) -> void:
 	var back: float = maxf(-curve, 0.0)
 	var forward: float = maxf(curve, 0.0)
-	if _parts.has(&"arm") or _parts.has(&"weapon"):
-		var windup_turn: float = RANGED_WINDUP_TURN if _ranged else MELEE_WINDUP_TURN
-		var strike_turn: float = RANGED_STRIKE_TURN if _ranged else MELEE_STRIKE_TURN
-		var turn: float = forward * strike_turn - back * windup_turn
-		if _parts.has(&"arm"):
-			_turn(&"arm", turn)
-			var cock: float = WEAPON_RANGED_WINDUP_TURN if _ranged else WEAPON_WINDUP_TURN
-			_turn(&"weapon", forward * WEAPON_STRIKE_TURN - back * cock)
-		else:
-			_turn(&"weapon", turn)
-		if _ranged:
-			_rig_shift.x -= forward * RANGED_RECOIL + back * RANGED_WINDUP_SHIFT
-		else:
-			_rig_shift.x += forward * BODY_STRIKE_SHIFT - back * BODY_WINDUP_SHIFT
-		_rig_turn += 0.07 * forward - 0.05 * back
+	if _parts.has(&"arm"):
+		var usual: Dictionary[StringName, Vector2] = RANGED_SWING if _ranged else MELEE_SWING
+		var swing: Dictionary[StringName, Vector2] = usual if _swing.is_empty() else _swing
+		for key: StringName in swing:
+			var by: float = forward * swing[key].y + back * swing[key].x
+			if key == &"lean":
+				_rig_turn += by
+			elif key == &"shift":
+				_rig_shift.x += by
+			else:
+				_turn(key, by)
 		_turn(&"head", 0.12 * forward - 0.1 * back)
 		return
-	# No arm or weapon: gather back and squat, then lunge stretched out with the whole body.
+	# No arm: gather back and squat, then lunge stretched out with the whole body.
 	_rig_shift.x += forward * LUNGE_FORWARD - back * LUNGE_BACK
 	_rig_scale *= Vector2(1.0 + 0.15 * back + 0.18 * forward, 1.0 - 0.18 * back - 0.1 * forward)
 	_rig_turn += 0.12 * forward

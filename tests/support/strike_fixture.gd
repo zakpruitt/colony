@@ -1,0 +1,130 @@
+class_name StrikeFixture
+extends PlayFixture
+## A test of how a hero strikes ([HeroStrike]): one of a class and a monster that stand where the
+## test has them ([method _stand_off]), in a fight of the world's in which nobody else does anything
+## and nobody falls of itself. Its strikes are the battle's own, one after another, in frames as the
+## game plays them ([method _play_frame]).
+
+## Far enough off that nothing set to it comes in a test.
+const NEVER: int = 100_000
+const ENDLESS: int = 1_000_000
+
+## The one that strikes, the one it strikes at, and one more behind that, as the battle has them.
+var _user: Combatant
+var _aim: Combatant
+var _other: Combatant
+var _battle: Battle:
+	get:
+		return _sim.expedition.battle
+## The next monster's id: no two stand-offs have a monster in common.
+var _next_id: int = Expedition.FIRST_MONSTER_ID + 700_000
+
+
+## Two real frames, in which the particles the strikes retired are freed.
+func after_each() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	super()
+
+
+## A world over a fight in the first room that has one, its CombatEffects with it when
+## [param with_effects].
+func _open_fight(with_effects: bool = true) -> void:
+	var sim := Simulation.new(175)
+	var meets: Callable = func() -> bool: return sim.expedition.battle != null
+	assert_true(step_until(sim, meets, 20_000), "setup: a fight")
+	_show(sim, with_effects)
+	_play_frame(false)
+
+
+## A new fight: the hero of [param class_id] [param tiles] left of a [param monster] and one more a
+## tile behind it, everyone where they stand and the hero about to strike, within [param reach]: a
+## blow's, or a shot's. The other heroes stand beyond the monsters, where none of them leads it.
+func _stand_off(
+	class_id: StringName, tiles: float, reach: float = 5.0, monster: StringName = &"slime"
+) -> void:
+	_world.bolts.clear()  # as the last fight ends
+	var place: int = Content.hero_class(class_id).role
+	if _sim.party.heroes[place].class_id != class_id:
+		_world.cast.remove(stand_in(_sim.party, class_id).id)
+	var heroes: Array[Combatant] = []
+	for hero: Hero in _sim.party.heroes:
+		heroes.append(hero.combatant())
+	var monsters: Array[Combatant] = []
+	for i: int in 2:
+		monsters.append(Combatant.from_monster(Content.monster(monster), 1, _next_id))
+		_next_id += 1
+	var centre: float = _sim.expedition.chamber().rect.get_center().x
+	_sim.expedition.battle = Battle.new(
+		heroes, monsters, centre - 9.0, centre + 9.0, true, SimRng.new(12)
+	)
+	for fighter: Combatant in _battle.fighters():
+		fighter.abilities = []
+		fighter.move_speed = 0.0
+		fighter.attack_range = 50.0
+		fighter.crit_chance = 0.0
+		fighter.max_health = ENDLESS
+		fighter.health = ENDLESS
+		fighter.ready_tick = NEVER
+	_user = _battle.heroes[place]
+	_aim = monsters[0]
+	_other = monsters[1]
+	_user.x = centre - 2.5
+	_aim.x = _user.x + tiles
+	_other.x = _aim.x + 1.0
+	for i: int in heroes.size():
+		if heroes[i] != _user:
+			heroes[i].x = _other.x + 2.0 + i
+	_user.attack_range = reach
+	_user.strikes_mend = false
+	_user.ready_tick = _battle.tick + 1
+	_events.clear()
+	_play_frame(false)
+	for fighter: Combatant in _battle.fighters():
+		var stands := Vector2(fighter.x * TILE, WorldPlaces.fight_line(_sim.expedition))
+		_world.character(fighter.id).position = stands
+
+
+## The hero's sprite.
+func _striker() -> CharacterSprite:
+	return _world.character(_user.id)
+
+
+## The class's own strike, or null.
+func _strike() -> HeroStrike:
+	return _world.bolts.strike_of(_sim.party.hero(_user.id).class_id)
+
+
+## The hero's [param kind] events among [param events].
+func _ours(events: Array[SimEvent], kind: SimEvent.Kind) -> Array[SimEvent]:
+	return _of_kind(events, kind, _user.id)
+
+
+## Plays frames until the hero's next event of [param kind], [param each] called after every one
+## before it, when given; that event, or null and a failed test after 60 ticks.
+func _play_to(kind: SimEvent.Kind, each: Callable = Callable()) -> SimEvent:
+	for i: int in 60 * _tick_frames:
+		var told: Array[SimEvent] = _ours(_play_frame(), kind)
+		if not told.is_empty():
+			return told[0]
+		if each.is_valid():
+			each.call()
+	fail_test("no %s came" % SimEvent.Kind.find_key(kind))
+	return null
+
+
+## Plays frames until the hero's strike is at [param stage]; whether it came to it.
+func _play_to_stage(stage: HeroStrike.Stage) -> bool:
+	for i: int in 60 * _tick_frames:
+		if _strike().stage == stage:
+			return true
+		_play_frame()
+	return false
+
+
+## Whether nothing of the hero's is out: its figure is its own and its companion is with it.
+func _is_whole() -> bool:
+	var sprite: CharacterSprite = _striker()
+	var alone: bool = sprite.companion == null or not sprite.companion.taken
+	var mirror := sprite.get_node("Mirror") as Node2D
+	return alone and sprite.look.pose == &"" and mirror.visible and mirror.rotation == 0.0
