@@ -4,7 +4,7 @@ extends SceneTree
 ## Run: godot --headless --path . -s res://tools/godot/run_sim.gd -- --seed=1 --minutes=10
 ##      [--target-depth=3] [--stable-seconds=120] [--buy-upgrades=true] [--timeline=true]
 ##      [--area=claypits] [--spend-talents=true] [--winding=true] [--travel=true] [--series=E]
-##      [--recruit=true] [--farm=mossy_hollow] [--rotate=true] [--gather=true]
+##      [--recruit=true] [--farm=mossy_hollow] [--gather=true]
 ##      [--save=<file>] [--write-save=<file>] [--stop-beaten=ember_deep] [--pet=gloop]
 ##      [--buy-looks=true] [--works=true] [--works-look=H] [--no-knacks=true] [--no-round=true]
 ##      [--no-trader=true] [--no-tree=true]
@@ -37,9 +37,6 @@ extends SceneTree
 ## (auto-push off, --travel no longer moving it); the summary's "farm" gives the area, the real
 ## hours farming began and the area's kills then ("from_hours" and "kills_from", null if it never
 ## did).
-## With --rotate, once a hero going down is at [constant Hero.LEVEL_CAP], a benched hero of its role
-## below it is sent down in its place, the lowest level first ([method Roster.swap]: made when the
-## party next rests at camp).
 ## With --gather, when the party holds the gold a class waiting at camp asks but not its resource,
 ## or the gold of the cheapest next rank of the Colony's shelf but cannot cover its resources even
 ## by a swap, it goes to the safe stage of the open area that gives the resource it is shortest of
@@ -167,7 +164,6 @@ func _player(sim: Simulation, options: Dictionary[String, String]) -> RunPlayer:
 	player.spends_talents = options.has("spend-talents")
 	player.travels = options.has("travel")
 	player.recruits = options.has("recruit")
-	player.rotates = options.has("rotate")
 	player.farm = StringName(_option(options, "farm", ""))
 	if options.has("farm") and options.has("area"):
 		player.start_farming()
@@ -180,7 +176,6 @@ func _player(sim: Simulation, options: Dictionary[String, String]) -> RunPlayer:
 			. new(
 				# dev.py refuses a look of no time; one under a tick here is a look every tick.
 				_option(options, "works-look", "2").to_float(),
-				player.rotates,
 				rounds,
 				not options.has("no-trader"),
 				not options.has("no-tree")
@@ -198,8 +193,7 @@ func _run(sim: Simulation, player: RunPlayer, options: Dictionary[String, String
 	var minutes: float = _option(options, "minutes", "10").to_float()
 	var span: float = _option(options, "series", "0").to_float()
 	var stop_beaten := StringName(_option(options, "stop-beaten", ""))
-	var benched: bool = player.recruits or player.rotates
-	var series := SimSeries.new(sim, span, benched, player.buys_looks)
+	var series := SimSeries.new(sim, span, player.recruits, player.buys_looks)
 	var book := RunBook.new(sim)
 	var seed_value: int = _option(options, "seed", "1").to_int()
 	for index: int in roundi(minutes * 60.0 * Simulation.TICKS_PER_SECOND):
@@ -233,7 +227,7 @@ func _run(sim: Simulation, player: RunPlayer, options: Dictionary[String, String
 		summary["pets"] = {"fielded": sim.pets.fielded, "found": sim.pets.found()}
 	if player.buys_looks:
 		summary["wardrobe_full"] = series.wardrobe_full
-	if benched:
+	if player.recruits:
 		summary["bench"] = sim.party.bench.map(_hero_row)
 	player.tell(summary)
 	return summary

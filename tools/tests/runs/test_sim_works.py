@@ -14,7 +14,7 @@ from devkit import godot, shell
 from tests.runs.playing import AREAS, HOUR, PLAYER, mean, side_by_side, sim
 
 DATA = shell.ROOT / "data"
-WORKER = (*PLAYER, "--travel", "--recruit", "--rotate", "--gather", "--works", f"--series={HOUR}")
+WORKER = (*PLAYER, "--travel", "--recruit", "--gather", "--works", f"--series={HOUR}")
 # The colonies that live by their fights, asked for what they have with hours to spare: on twelve
 # seeds the kiln and the apothecary stand by hour 12. The first tonics can take until hour 18, so
 # those are looked for over the three. Bricks are asked of the rich colony: by the time the kiln
@@ -47,7 +47,7 @@ func _init() -> void:
 	sim.set_auto_push(false)
 	for id: StringName in Content.area_ids():
 		sim.expedition.travel.open[id] = true
-	var player := WorksPlayer.new(2.0, false, false, false, false)
+	var player := WorksPlayer.new(2.0, false, false, false)
 	var shop: WorkshopDef = Content.workshop(KILN)
 	var rows: Array[Dictionary] = []
 	for turn: int in CLAY.size():
