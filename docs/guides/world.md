@@ -90,7 +90,9 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **An effect that shows what an ability does asks `ClassDrawers.held_by`, never `Content.ability`**: the
   bare ability lacks everything its augments add, so what only an augment brings (every push in the
   game) silently never shows, and a test that uses a stand-in with the effect built in passes. A push
-  sends no event either: read whom it threw as `AbilityEffects._dust_thrown` does.
+  sends no event either: read whom it threw as `AbilityEffects._dust_thrown` does. `held_by` reads the
+  hero's talents: a throwaway scene that puts an augment only on the `Combatant` plays the fight with
+  it and the look without, so give it to the `Hero` too (`set_talents`, `AbilityTree.node_of`).
 
 - **An effect put on an ability in `data/` can change what a look that never names it draws.** A look may take
   each of its ability's own effects for one of its shapes (Crescendo drew a wave of sound for each, so a buff

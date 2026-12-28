@@ -233,7 +233,8 @@ and the starter of its role. So a hero is fitted before a cache may hold it, aga
   `runs` step (`test_parties`; `test_sim_hours`, when each first falls; `test_sim_home`, how long a whole tree takes in
   Mossy Hollow, where the Slime King stands on every fifth stage), and the GUT scripts `test_020`, `test_024`,
   `test_049`, `test_229` (who wins at the level an area asks for), `test_298`, `test_380_recorded_games`, `test_395` and
-  `test_weak_guardians`.
+  `test_weak_guardians`. No test sees the wiki's clips of its blows, which show the numbers: retake `monster_<id>` and
+  `move_<its move>` (`docs/guides/looking.md`).
 - **When one of the runs turns red, your number is wrong and not its limit.** How fast talents, levels and gold come is
   Zak's to change. With a later guardian's damage growing by 4% a level the party at home held every talent 10 to 15
   game minutes before `test_sim_home` allows it, and the four were at level 100 at hour 107 in place of 120: the fit was
