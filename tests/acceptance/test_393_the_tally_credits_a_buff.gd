@@ -373,6 +373,7 @@ func test_r7_the_event_says_how_strong() -> void:
 		var id: StringName = row[0]
 		var effect: AbilityEffect = row[1]
 		# Measures no two of which are alike, so that each tells which it was made of.
+		var kept: int = 83
 		var giver: Combatant = Combatant.from_hero(
 			make_hero_def(HeroClassDef.Role.SUPPORT, {"damage": 137, "heal_power": 61}), 1, _bard
 		)
@@ -383,7 +384,7 @@ func test_r7_the_event_says_how_strong() -> void:
 		var heroes: Array[Combatant] = [giver, friend]
 		var battle := Battle.new(heroes, [foe] as Array[Combatant], 0.0, 16.0, true, rng)
 		var bearer: Combatant = friend if effect.is_helpful() else foe
-		BattleStatuses.apply(battle, giver, bearer, effect, id)
+		BattleStatuses.apply(battle, giver, bearer, effect, id, kept)
 		var began: Array[SimEvent] = _of_kind(battle.drain_events(), SimEvent.Kind.STATUS_BEGAN)
 		var what: String = "%s's %s" % [id, ShownStatus.status_name(effect.status)]
 		assert_eq(began.size(), 1, "%s is put on" % what)
