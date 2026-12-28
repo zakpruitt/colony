@@ -9,12 +9,14 @@ extends Node2D
 ## child of the sprite's Mirror, so it is drawn behind the figure, mirrors with its hero and fades
 ## with it; what shows before the figure it draws on [member front] ([method _open_front]). Both
 ## draw in the figure's material: a status's tint, a hit's white and its hero's colourway and effect
-## are on them as on the figure. It holds no [Sprite2D], so it is not counted in the figure's bounds
-## ([SpriteBounds]), and neither is a part of the sheet that it plays itself ([method _take_part]).
+## are on them as on the figure. Nothing it draws is a [Sprite2D] cut from the sheet, so it is not
+## counted in the figure's bounds ([SpriteBounds]), and neither is a part of the sheet that it plays
+## itself ([method _take_part]).
 ##
 ## The hero's [HeroLife] moves it on once a frame ([method advance]), but not while the world
-## catches up after a stall, tells it how its hero is posed ([method pose]) and hands it the parts'
-## textures and the colours worn ([method dress], [method dye]).
+## catches up after a stall, tells it how its hero is posed ([method pose]) and when it blinks
+## ([method blink]), and hands it the parts' textures and the colours worn ([method dress],
+## [method dye]).
 ##
 ## The drawer of an ability or a strike may show it in its place: from [method take] until
 ## [method give_back] nothing of it is drawn, and [method place] says where it was.
@@ -106,22 +108,28 @@ func place() -> Vector2:
 	var home: Node2D = _sprite.get_parent() as Node2D
 	if home != null:
 		seen = home.transform * seen
-	return seen * _head()
+	return seen * head()
 
 
 ## Moves it on by [param delta] seconds. Its hero's [HeroLife] calls this once a frame.
 func advance(delta: float) -> void:
-	if not is_visible_in_tree():
+	if not _mirror.is_visible_in_tree():
 		return
 	clock += delta
 	_follow_fall()
-	_move(delta)
+	if not taken:
+		_move(delta)
 
 
 ## Its hero is posed: how far it walks ([param walking], 0 to 1), and whether it has fallen.
 func pose(fallen: bool, walking: float) -> void:
 	_fallen = fallen
 	_walking = walking
+
+
+## Its hero's eyes shut, or open again: one with eyes of its own blinks with them.
+func blink(_shut: bool) -> void:
+	pass
 
 
 ## The figure's parts are drawn with [param _textures] from now on, by the parts' names.
@@ -149,7 +157,7 @@ func _move(_delta: float) -> void:
 
 ## The point [method place] tells, in this node's pixels: its hero's feet, unless a script says
 ## otherwise.
-func _head() -> Vector2:
+func head() -> Vector2:
 	return Vector2.ZERO
 
 
@@ -164,14 +172,18 @@ func _open_front(drawer: Callable) -> void:
 
 
 ## Takes part [param key] of the sheet off the figure, to be drawn here instead: it is posed, given
-## textures and measured with the figure's parts no longer.
-func _take_part(key: StringName) -> void:
+## textures and measured with the figure's parts no longer, and is not seen. What is returned holds
+## the picture drawn here, which must not be a region of the sheet: the bounds count those.
+func _take_part(key: StringName) -> Sprite2D:
 	var part: Sprite2D = _parts.get(key, null)
 	if part == null:
-		return
+		return null
 	_parts.erase(key)
 	part.texture = null
 	part.visible = false
+	# The floor was found under every part of the sheet, this one with them.
+	_sprite.hulls.find_floor(_parts, SheetHulls.of(_sheet, HeroPoses.path_of(_sheet)), _sheet)
+	return part
 
 
 ## Stands [param item] (this, or [member front]) upright on the floor its hero stands or lies on,

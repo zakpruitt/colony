@@ -188,6 +188,8 @@ func _show() -> void:
 		_shut = shut
 		for key: StringName in _eyed:
 			_give(key, shut)
+		if companion != null:
+			companion.blink(shut)
 	if _lamp:
 		var dim: bool = fposmod(_clock, LAMP_EVERY) >= LAMP_LIT
 		if dim != _dim:

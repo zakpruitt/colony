@@ -2,7 +2,7 @@ class_name ShepherdCompanion
 extends HeroCompanion
 ## The Shepherd's lamb: the sheet's `pet`, on legs that move. It stands behind its hero and hops
 ## twice in a row every few seconds, runs when its hero walks, and lies down when it falls, out of
-## the way of its hero's back, at its head.
+## the way of its hero's back, at its head. It blinks as its hero does.
 
 enum Stance { STANDING, GATHERED, STRETCHED, LYING }
 
@@ -27,11 +27,18 @@ const ASIDE: float = 26.0
 ## Seconds after its hero's fall it lies down, when the hero has not toppled over by then.
 const LIES_AFTER: float = 0.2
 
+## Per rimmed texture of the part, the lamb's picture with its eyes open and with them shut.
+static var _pictures: Dictionary[Texture2D, Array] = {}
+
 ## How it holds its legs, and how many whole pixels over the floor it is.
 var stance: Stance = Stance.STANDING
 var lift: float = 0.0
 
-var _texture: AtlasTexture
+## The sheet's part, which holds the picture drawn now, of the part's whole canvas.
+var _lamb: Sprite2D
+var _open: Texture2D
+var _shut: Texture2D
+var _blinking: bool = false
 ## Pixels it stands further back than its place.
 var _aside: float = 0.0
 ## Seconds into its bound: it lands before it stands still.
@@ -40,14 +47,26 @@ var _fell_for: float = 0.0
 
 
 func dress(textures: Dictionary[StringName, Texture2D]) -> void:
-	_texture = textures.get(PART, null) as AtlasTexture
+	var pair: Array = _pictures_of(textures.get(PART, null) as AtlasTexture)
+	if pair.is_empty():
+		return
+	_open = pair[0]
+	_shut = pair[1]
+	blink(_blinking)
+
+
+func blink(shut: bool) -> void:
+	_blinking = shut
+	if _lamb == null:
+		return
+	_lamb.texture = _shut if shut else _open
 	queue_redraw()
 
 
 ## Draws it on [param canvas] in [param pose], its hero's feet at [param feet] when it stands in its
 ## place, as it draws itself.
 func draw_on(canvas: CanvasItem, pose_held: Stance, feet: Vector2) -> void:
-	if _texture == null:
+	if _lamb == null or _lamb.texture == null:
 		return
 	var corner: Vector2 = feet - Vector2(_sheet.pivot)
 	var sunk := Vector2.ZERO
@@ -65,7 +84,7 @@ func draw_on(canvas: CanvasItem, pose_held: Stance, feet: Vector2) -> void:
 
 
 func _begin() -> void:
-	_take_part(PART)
+	_lamb = _take_part(PART)
 
 
 func _move(delta: float) -> void:
@@ -109,7 +128,7 @@ func _show(held: Stance, high: float, aside: float) -> void:
 	queue_redraw()
 
 
-func _head() -> Vector2:
+func head() -> Vector2:
 	return NOSE - Vector2(_sheet.pivot) - Vector2(_aside, lift)
 
 
@@ -119,7 +138,26 @@ func _draw() -> void:
 
 ## Draws [param piece] of the part's canvas with the canvas's corner at [param corner].
 func _draw_piece(canvas: CanvasItem, piece: Rect2, corner: Vector2) -> void:
-	var region := Rect2(_texture.region.position + piece.position, piece.size)
 	canvas.draw_texture_rect_region(
-		_texture.atlas, Rect2(corner + piece.position, piece.size), region
+		_lamb.texture, Rect2(corner + piece.position, piece.size), piece
 	)
+
+
+## The lamb's two pictures cut from [param rimmed], its part as the figure's parts are lit: its eyes
+## open and shut. Made once for each; empty for no picture.
+func _pictures_of(rimmed: AtlasTexture) -> Array:
+	if rimmed == null:
+		return []
+	if _pictures.has(rimmed):
+		return _pictures[rimmed]
+	var pair: Array = []
+	var sheet: Image = SpriteBounds.image_of(rimmed.atlas)
+	if sheet != null:
+		var picture: Image = sheet.get_region(Rect2i(rimmed.region))
+		picture.convert(Image.FORMAT_RGBA8)
+		pair.append(ImageTexture.create_from_image(picture))
+		for eye: Vector2i in _sheet.eyes(PART):
+			picture.set_pixelv(eye, Deepglow.colour(&"fill"))
+		pair.append(ImageTexture.create_from_image(picture))
+	_pictures[rimmed] = pair
+	return pair

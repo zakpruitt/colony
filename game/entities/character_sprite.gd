@@ -496,7 +496,6 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 			HeroMaterial.wear(look.figure, HeroMaterial.of(class_id))
 			_add_sparks(class_id)
 			_add_cloth(class_id)
-		hulls.find_floor(_parts, SheetHulls.of(sheet, sheet_path), sheet)
 	if sheet_path.begins_with(MONSTERS_DIR + "/"):
 		var id := StringName(sheet_path.get_file().get_basename())
 		monster = MonsterLife.make(id, self, sheet, _mirror, _rig, _parts, _phase)
