@@ -78,6 +78,10 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   order (`test_198`'s `ORDER`), and cost two rounds of CI. Before pushing a new `.tres`, run each script that
   names a sibling of it or what it is paid in (`grep -rliE "great_work|tonic|beacon" tests`), not only the
   spec's own. In a failed CI job read the whole "Run Summary": it lists every failure, one script after another.
+- **An upgrade, a recruit or a pet more or less moves the four's XP,** with no rule of XP touched. The camp's rank
+  (`CampRank`) asks a share of all there is to build, and each rank gives every hero 2% more. Without the Drill Yard (68
+  things to 65) the third rank came three to five real minutes sooner, and seeds 1 to 3 played on differently from hour
+  1. To know why two measured games part, find the first row of `--series` that differs and what differs in it.
 - **A guardian's fight is a race against its fury** (`Combatant.enrage`): its blows grow until the heroes fall, so
   both what the party deals and what the guardian deals move a milestone. They move it by jumps: a party that
   just misses comes back ten game minutes or a level later, so 2% less damage dealt moved the Bone Lord by 10%
