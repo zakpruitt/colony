@@ -4,7 +4,7 @@ extends HeroCardsFixture
 ## The tests over every hero hold R1, R6 and R7, and the tables of `dev.py parties` R5.
 
 const SEED: int = 400
-## What its cards promise, second by second, is with its numbers.
+## What its cards promise, second by second, and when to cut each move short is with its numbers.
 const TABLE := preload("res://tests/support/classes/lamplighter.gd")
 const SHOWCASE: String = "res://game/dev/showcase.tscn"
 ## Ticks after a won fight till what shone is out, and till the moths are home.
@@ -26,21 +26,6 @@ const BESIDE: Array[float] = [4.0, 5.9, 12.0]
 ## How far the Lamplighter stands from the wall behind it, in tiles: the last of its party is half a
 ## tile from that, and the first enemy as far from the other.
 const IN_ROOM: float = 7.5
-## Three moments of each move at which it is cut short, in ticks after its use: in its wind-up, and
-## twice while it goes on.
-const MOMENTS: Dictionary[StringName, Array] = {
-	&"lit_ground": [-1, 8, 30],
-	&"moths": [-1, 12, 44],
-	&"dazzle": [-1, 4, 12],
-	&"pass_the_flame": [-1, 3, 58],
-}
-## What of each move goes on the longest.
-const LASTS: Dictionary[StringName, StringName] = {
-	&"lit_ground": &"light",
-	&"moths": &"moths",
-	&"dazzle": &"dazzle",
-	&"pass_the_flame": &"flame",
-}
 ## Ticks after a use by which the last of any move has landed.
 const LAST_LANDING: int = 66
 ## The ends of what lies on the floor when nothing does.
@@ -303,15 +288,25 @@ func _check_they_flutter(at: int, id: int) -> void:
 ## where it was as the drawer read it: by the time it is drawn any part of it may have breathed a
 ## pixel up or down.
 func _sitting(drawn: Dictionary[Vector2i, Color], id: int) -> float:
-	var sprite: CharacterSprite = _world.character(id)
-	var body: LamplighterBody = LamplighterBody.of(sprite.look.drawn_sheet)
-	var seats: PackedVector2Array = body.seats.duplicate()
-	body.bring_to_world(sprite, body.seats, seats)
+	return _share_lit(drawn, id, _body(id).seats, 1)
+
+
+func _body(id: int) -> LamplighterBody:
+	return LamplighterBody.of(_world.character(id).look.drawn_sheet)
+
+
+## The share of [param places] on the body of fighter [param id] that are lit in [param drawn], at
+## most [param off] pixels up or down from there.
+func _share_lit(
+	drawn: Dictionary[Vector2i, Color], id: int, places: PackedVector2Array, off: int = 0
+) -> float:
+	var spots: PackedVector2Array = places.duplicate()
+	_body(id).bring_to_world(_world.character(id), places, spots)
 	var found: int = 0
-	for seat: Vector2 in seats:
-		var near := Rect2i(Vector2i(seat) + Vector2i.UP, Vector2i(1, 3))
+	for spot: Vector2 in spots:
+		var near := Rect2i(Vector2i(spot) + Vector2i.UP * off, Vector2i(1, 1 + off * 2))
 		found += 1 if _lit(drawn, near, _any()) > 0 else 0
-	return float(found) / seats.size()
+	return float(found) / spots.size()
 
 
 ## The big one dives and is in the middle of fighter [param id] as each of its three blows lands,
@@ -336,11 +331,10 @@ func _big_moth_at(drawn: Dictionary[Vector2i, Color], id: int) -> int:
 ## One more hole is in fighter [param id] each second from the use on.
 func _check_holes(from: int, id: int) -> void:
 	_play_to(from + 44)
-	var sprite: CharacterSprite = _world.character(id)
-	var body: LamplighterBody = LamplighterBody.of(sprite.look.drawn_sheet)
+	var body: LamplighterBody = _body(id)
 	var holes: PackedVector2Array = body.holes.duplicate()
 	assert_eq(holes.size(), 5, "one for each second")
-	body.bring_to_world(sprite, body.holes, holes)
+	body.bring_to_world(_world.character(id), body.holes, holes)
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
 	for hole: Vector2 in holes:
 		assert_true(drawn.has(Vector2i(hole)), "a hole at %s" % hole)
@@ -516,25 +510,14 @@ func _check_edges_burn(from: int, foes: Array[int]) -> void:
 	assert_lt(await _edges_lit(foes), 0.1, "and then none")
 
 
-## The share of the edges of [param foes] that glows.
+## The share of the edges of [param foes] toward the lamp that glows.
 func _edges_lit(foes: Array[int]) -> float:
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
 	var found: float = 0.0
 	for id: int in foes:
-		found += _edge_lit(drawn, id) / foes.size()
+		var edge: PackedVector2Array = _body(id).edge_of(_world.character(id), _way < 0)
+		found += _share_lit(drawn, id, edge) / foes.size()
 	return found
-
-
-## The share of the edge of fighter [param id] toward the lamp that is lit in [param drawn].
-func _edge_lit(drawn: Dictionary[Vector2i, Color], id: int) -> float:
-	var sprite: CharacterSprite = _world.character(id)
-	var body: LamplighterBody = LamplighterBody.of(sprite.look.drawn_sheet)
-	var edge: PackedVector2Array = body.edge_of(sprite, _way < 0).duplicate()
-	body.bring_to_world(sprite, body.edge_of(sprite, _way < 0), edge)
-	var found: int = 0
-	for spot: Vector2 in edge:
-		found += 1 if _any().has(drawn.get(Vector2i(spot), _drawer().dark)) else 0
-	return float(found) / edge.size()
 
 
 ## A rim stands before each hero, or with [param there] false before none.
@@ -553,9 +536,8 @@ func _rim_place(id: int) -> Rect2i:
 
 ## The lit pixels of [param drawn] over the head of fighter [param id].
 func _over_head(drawn: Dictionary[Vector2i, Color], id: int) -> int:
-	var sprite: CharacterSprite = _world.character(id)
-	var top: Vector2 = LamplighterBody.of(sprite.look.drawn_sheet).top_of(sprite)
-	return _lit(drawn, Rect2i(roundi(sprite.position.x) - 14, roundi(top.y) - 12, 32, 9))
+	var top: Vector2 = _body(id).top_of(_world.character(id))
+	return _lit(drawn, Rect2i(roundi(_feet_of(id).x) - 14, roundi(top.y) - 12, 32, 9))
 
 
 ## An enemy that is alone swings its blow all the way round itself, over its head, and is cut.
@@ -870,10 +852,10 @@ func _shine(drawn: Dictionary[Vector2i, Color], id: int) -> int:
 ## has sent out still lands where it is seen.
 func test_r4_it_lets_go() -> void:
 	_tick_frames = 1
-	for ability: StringName in MOMENTS:
+	for ability: StringName in _four:
 		_fight(_five_of_each())
 		_check_it_goes_along(ability)
-		_check_it_lets_go(ability, MOMENTS[ability], &"moths" if ability == LIT else LIT)
+		_check_it_lets_go(ability, TABLE.MOMENTS[ability], &"moths" if ability == LIT else LIT)
 		_fight(_five_of_each())
 		_check_nothing_is_left(ability)
 		_fight(_five_of_each())
@@ -909,7 +891,7 @@ func _check_it_goes_along(ability: StringName) -> void:
 			_hear([SimEvent.new(SimEvent.Kind.ATTACK_STARTED, _sim.tick, _user, foe, at)])
 			assert_true(_world.character(_user).is_attacking(), "(it strikes)")
 		var what: String = "%s, a step and a strike, %d" % [ability, later]
-		assert_not_null(_drawer().find(LASTS[ability], _user), "%s: it goes on" % what)
+		assert_not_null(_drawer().find(TABLE.LASTS[ability], _user), "%s: it goes on" % what)
 		_check_it_is_whole(what)
 	_let_it_be()
 
@@ -917,7 +899,7 @@ func _check_it_goes_along(ability: StringName) -> void:
 ## Once a fight is won in the middle of [param ability] what shone is out, and the moths are home
 ## soon after.
 func _check_nothing_is_left(ability: StringName) -> void:
-	var middle: int = MOMENTS[ability][1]
+	var middle: int = TABLE.MOMENTS[ability][1]
 	_play_a_move(ability, middle)
 	_fell_all()
 	for later: int in HOME_IN:
@@ -952,7 +934,7 @@ func _check_what_is_out_still_lands(ability: StringName) -> void:
 		"stunned": _stunned,
 		"fallen": _fell.bind(_user),
 		"a stretch is skipped": _frame.bind(World.STALL_TICKS + 1),
-		"its target falls": _fell_target.bind(LASTS[ability]),
+		"its target falls": _fell_target.bind(TABLE.LASTS[ability]),
 	}
 	for way: String in ways:
 		_play_a_move(ability, 0)

@@ -218,6 +218,21 @@ const SEEN: Dictionary[StringName, Array] = {
 		],
 	],
 }
+## Three moments of each move at which it is cut short, in ticks after its use: in its wind-up, and
+## twice while it goes on.
+const MOMENTS: Dictionary[StringName, Array] = {
+	&"lit_ground": [-1, 8, 30],
+	&"moths": [-1, 12, 44],
+	&"dazzle": [-1, 4, 12],
+	&"pass_the_flame": [-1, 3, 58],
+}
+## What of each move goes on the longest.
+const LASTS: Dictionary[StringName, StringName] = {
+	&"lit_ground": &"light",
+	&"moths": &"moths",
+	&"dazzle": &"dazzle",
+	&"pass_the_flame": &"flame",
+}
 
 
 func fields() -> Dictionary:
