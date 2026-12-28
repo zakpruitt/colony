@@ -1,7 +1,8 @@
 """`parties`: every party of one hero for each role that the classes in play can make, against the
 guardians; or, with --heroes, what each hero does in a party. --hero asks either of one hero alone,
-beside the starter of its role. tools/godot/parties.gd plays the fights, in several Godot processes at
-once, and prints a row for each thing asked; here they become one object or tables.
+beside the starter of its role, and --pairs plays a few of the parties that stand for all.
+tools/godot/parties.gd plays the fights, in several Godot processes at once, and prints a row for each
+thing asked; here they become one object or tables.
 """
 
 from __future__ import annotations
@@ -36,6 +37,13 @@ def add_to(commands: argparse._SubParsersAction) -> None:
         "--without",
         action="store_true",
         help="each party again with one of its four left out, once for each role",
+    )
+    parties.add_argument(
+        "--pairs",
+        action="store_true",
+        help="only a few of those parties, in which every two heroes of different roles meet at least"
+        " once: what the checks play. Ask for all, without it, before a hero comes into play and after"
+        " the last number of a fit",
     )
     parties.add_argument(
         "--heroes",
@@ -86,12 +94,17 @@ def command(args: argparse.Namespace) -> None:
         told |= parties_told(rows)
     if args.json:
         print(json.dumps(told))
-    else:
-        print("\n\n".join(hero_tables(told) if args.heroes else party_tables(told)))
+        return
+    tables = hero_tables(told) if args.heroes else party_tables(told)
+    if args.pairs:
+        tables.insert(0, pairs_text(told))
+    print("\n\n".join(tables))
 
 
 def options_of(args: argparse.Namespace) -> list[str]:
     """What parties.gd is given; raise StepFailed for options that do not go together."""
+    if args.pairs and (args.hero or args.heroes):
+        raise shell.StepFailed("--hero and --heroes choose their own parties: not with --pairs")
     if args.heroes and args.level is None:
         raise shell.StepFailed("--heroes needs --level=N, the level of all four")
     if args.level is not None and not args.heroes:
@@ -103,6 +116,8 @@ def options_of(args: argparse.Namespace) -> list[str]:
         said.append(f"--guardian={args.guardian}")
     if args.hero:
         said.append(f"--hero={args.hero}")
+    if args.pairs:
+        said.append("--pairs=true")
     if args.without:
         said.append("--without=true")
     if args.heroes:
@@ -136,12 +151,16 @@ def in_order(rows: list[dict]) -> list[dict]:
 
 
 def parties_told(rows: list[dict]) -> dict:
-    """Every party by guardian: the level it wins at and how, what leaving each of its four out costs
-    if that was asked, and of each guardian the easiest party, the hardest and the levels between."""
+    """How many parties were played ("played") and how many there are without --pairs ("of"), and
+    each by guardian: the level it wins at and how, what leaving each of its four out costs if that
+    was asked, and of each guardian the easiest party, the hardest and the levels between."""
     guardians: dict[str, dict] = {}
     roles: list[str] = []
+    played: set[tuple[str, ...]] = set()
+    of = 0
     for row in in_order(rows):
-        roles = row["roles"]
+        roles, of = row["roles"], row["of"]
+        played.add(tuple(row["classes"]))
         about = {name: row[name] for name in ("area", "guardian", "stage", "guardian_level")}
         parties = guardians.setdefault(row["area"], {**about, "parties": []})["parties"]
         # A party's own row comes first, and those with one left out after it.
@@ -155,7 +174,7 @@ def parties_told(rows: list[dict]) -> dict:
         for name, party in (("easiest", ranked[0]), ("hardest", ranked[-1])):
             guardian[name] = {"classes": party["classes"], "level": party["level"]}
         guardian["levels_between"] = levels_more(ranked[-1]["level"], ranked[0]["level"])
-    return {"roles": roles, "guardians": list(guardians.values())}
+    return {"played": len(played), "of": of, "roles": roles, "guardians": list(guardians.values())}
 
 
 def party_told(row: dict) -> dict:
@@ -195,6 +214,12 @@ def levels_more(level: int | None, than: int | None) -> int | None:
 def easiest_first(parties: list[dict]) -> list[dict]:
     """[parties] by the level they win at, those that never do last."""
     return sorted(parties, key=lambda party: (party["level"] is None, party["level"]))
+
+
+def pairs_text(told: dict) -> str:
+    """What the parties of --pairs are, and of how many."""
+    how_many = f"{told['played']} of {told['of']} parties"
+    return f"{how_many}: every two heroes of different roles meet in one of them"
 
 
 def party_tables(told: dict) -> list[str]:

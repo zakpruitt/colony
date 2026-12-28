@@ -1,12 +1,13 @@
 extends SceneTree
 ## Every party of one hero for each role ([method Party.of_each_role]) the classes in play make,
 ## against the guardian of every area, where it first stands ([GuardianFights]); or what each hero
-## does in a party. With --hero only what tells one hero's worth: the four a new game starts with
-## and the same four with it in its role's place, or it and that role's first hero. It may be one
-## not in play.
+## does in a party. With --pairs only the few of those parties that stand for all
+## ([method PartyStand.few_for_all]). With --hero only what tells one hero's worth: the four a new
+## game starts with and the same four with it in its role's place, or it and that role's first hero.
+## It may be one not in play.
 ##
-## Run: python tools/dev.py parties [--guardian=claypits] [--without] [--heroes --level=N]
-##      [--hero=mage] [--camp=0] [--seeds=3]
+## Run: python tools/dev.py parties [--guardian=claypits] [--pairs] [--without]
+##      [--heroes --level=N] [--hero=mage] [--camp=0] [--seeds=3]
 ## which passes the same options here as --name=value, gives each of several processes its
 ## --shard=I/N of the work, and makes one object or table of what they print: a JSON list of rows
 ## each, on a line that starts with "[parties] ". Every row holds its place among all the rows
@@ -14,7 +15,8 @@ extends SceneTree
 ##
 ## A row is a party ("classes") against a guardian: who of it fought ("fought"), the lowest level
 ## they win at and what their fights there came to ([method GuardianFights.lowest_level]). With
-## --without four more follow each, with one hero left out of the four.
+## --without four more follow each, with one hero left out of the four. Each says how many parties
+## there are without --pairs ("of").
 ##
 ## With --heroes a row is a class among the first heroes of the other roles, all at --level, watched
 ## against the guardian or against three of its area's ordinary monsters ("against") on each seed
@@ -46,7 +48,7 @@ func _init() -> void:
 	if options.has("heroes"):
 		rows = _hero_rows(_watched_classes(options), _guardian_for(options, level), level)
 	else:
-		rows = _party_rows(_classes(options), _areas(options), options.has("without"))
+		rows = _party_rows(options)
 	print("[parties] " + JSON.stringify(rows))
 	quit(0)
 
@@ -126,16 +128,17 @@ func _row_of(area: AreaDef, place: int) -> Dictionary:
 # --- Every party ----------------------------------------------------------------
 
 
-## Every party that [param classes] make against the guardian of each of [param areas].
-func _party_rows(
-	classes: Array[StringName], areas: Array[AreaDef], without: bool
-) -> Array[Dictionary]:
+## Every party, or with --pairs the few that stand for all, against each guardian asked for.
+func _party_rows(options: Dictionary[String, String]) -> Array[Dictionary]:
+	var classes: Array[StringName] = _classes(options)
+	var every: Array[Array] = Party.of_each_role(classes)
+	var played: Array[Array] = PartyStand.few_for_all(classes) if options.has("pairs") else every
 	var rows: Array[Dictionary] = []
 	var place: int = -1
-	for area: AreaDef in areas:
+	for area: AreaDef in _areas(options):
 		var fights: GuardianFights = _fights_in(area)
-		for party: Array[StringName] in Party.of_each_role(classes):
-			for left_out: int in range(-1, party.size() if without else 0):
+		for party: Array[StringName] in played:
+			for left_out: int in range(-1, party.size() if options.has("without") else 0):
 				place += 1
 				if not _is_mine(place):
 					continue
@@ -144,6 +147,7 @@ func _party_rows(
 					fighting.remove_at(left_out)
 				var row: Dictionary = _row_of(area, place)
 				row["classes"] = party
+				row["of"] = every.size()
 				row.merge(fights.lowest_level(fighting))
 				rows.append(row)
 	return rows

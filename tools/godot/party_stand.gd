@@ -2,7 +2,8 @@ class_name PartyStand
 extends RefCounted
 ## Heroes as the measured player's game (`python tools/dev.py sim --winding --travel --buy-upgrades
 ## --spend-talents --recruit`) has them at a level: their points spent as [TalentSpender] spends
-## them, under the Camp that player holds when a guardian first falls to it.
+## them, under the Camp that player holds when a guardian first falls to it. And which few parties
+## stand for all ([method few_for_all]).
 
 ## That Camp, by area: the ranks that reach a fight (damage and healing, and health), the middle one
 ## of seeds 1 to 3. To take them again, give that command --stop-beaten=<area> too: they are its
@@ -46,3 +47,45 @@ static func party(classes: Array[StringName], level: int, camp: Upgrades) -> Arr
 	for class_id: StringName in classes:
 		heroes.append(hero(heroes.size() + 1, class_id, level, camp))
 	return heroes
+
+
+## A few of the parties [param classes] make ([method Party.of_each_role]) that stand for all of
+## them: every two heroes of different roles are together in at least one. The first is of each
+## role's first hero, one that a new game starts with before any other; each after it is the one in
+## which the most pairs meet that have not yet, of equals the first. None while a role has nobody.
+##
+## No fewer can do it than the two largest roles multiplied. These come to one and a half times as
+## many at most: so it was on every cast of up to six heroes a role.
+static func few_for_all(classes: Array[StringName]) -> Array[Array]:
+	var starting: Array[StringName] = Party.STARTING_CLASSES.filter(classes.has)
+	var others: Array[StringName] = classes.filter(
+		func(id: StringName) -> bool: return not starting.has(id)
+	)
+	var every: Array[Array] = Party.of_each_role(starting + others)
+	var unmet: Dictionary[Array, bool] = {}
+	for four: Array[StringName] in every:
+		for pair: Array in _pairs_in(four):
+			unmet[pair] = true
+	var is_unmet: Callable = func(pair: Array) -> bool: return unmet.has(pair)
+	var few: Array[Array] = []
+	while not unmet.is_empty():
+		var next: Array[StringName] = []
+		var most: int = 0
+		for four: Array[StringName] in every:
+			var meeting: int = _pairs_in(four).filter(is_unmet).size()
+			if meeting > most:
+				most = meeting
+				next = four
+		few.append(next)
+		for pair: Array in _pairs_in(next):
+			unmet.erase(pair)
+	return few
+
+
+## Every two heroes of [param four], the one further to the front first.
+static func _pairs_in(four: Array[StringName]) -> Array[Array]:
+	var pairs: Array[Array] = []
+	for place: int in four.size():
+		for behind: int in range(place + 1, four.size()):
+			pairs.append([four[place], four[behind]])
+	return pairs
