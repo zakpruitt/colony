@@ -20,8 +20,8 @@ extends DrawerFighters
 ## wind-up ends has only the wind-up to get there.
 ##
 ## It has nothing to undo as it ends: what it borrows is lent for a frame ([SpriteLoans]), and
-## what it shows is painted from nothing. While one of its hero's abilities has the figure or the
-## companion it does not begin, and lets go; that strike is a streak ([member declined]).
+## what it shows is painted from nothing. While a drawer has its hero's figure, or some of it, it
+## gives way: that strike is a swing and a streak like any other's ([member declined]).
 
 enum Stage {
 	## Nothing shows but sparks still flying.
@@ -86,8 +86,6 @@ var _swings_home: bool = false
 ## True once its shot has left, and once its blow has been told of.
 var _thrown: bool = false
 var _landed: bool = false
-## Whether it borrowed anything of its hero's in the last frame.
-var _borrowed: bool = false
 ## How far each body struck in this fight reaches, by id: measured once, as the heights are.
 var _halves: Dictionary[int, float] = {}
 ## The parts of its hero's figure, of the sprite they were last asked of.
@@ -122,12 +120,10 @@ func setup(stage_of: World) -> void:
 
 ## Its hero winds up ([param event], an ATTACK_STARTED), and its shot will take [param flight]
 ## ticks from where the two stand (0 for a blow that lands as the wind-up ends). False, and nothing
-## shows, when it cannot show this strike: the last one's shot is in the air yet, or an ability has
-## the figure or the companion.
+## shows, while the last one's shot is still in the air.
 func begin(event: SimEvent, flight: int) -> bool:
 	var sprite: CharacterSprite = _world.character(event.source_id)
-	var lent: bool = sprite == null or (_is_lent(sprite) and not _borrowed)
-	if lent or stage == Stage.OUT:
+	if sprite == null or stage == Stage.OUT:
 		declined = event.tick + event.amount
 		return false
 	_set_out(event, event.tick, event.amount, flight)
@@ -205,19 +201,27 @@ func fight_over() -> void:
 
 
 ## It is [param tick] now, [param delta] real seconds after the last frame: how far the strike has
-## got, and what it borrows in this frame. Called before the heroes move on.
+## got, and whether it goes on. Called once the drawers have moved on, before the heroes do.
 func advance(delta: float, tick: float) -> void:
 	now = tick
-	if stage != Stage.REST and _is_over():
-		let_go()
 	if stage != Stage.REST:
-		_move_on()
-	_borrowed = stage != Stage.REST
-	if _borrowed:
-		_borrow(_world.character(hero))
+		var sprite: CharacterSprite = _world.character(hero)
+		if sprite != null and sprite.loans.is_lent():
+			_give_way(sprite)
+		elif _is_over(sprite):
+			let_go()
+		else:
+			_move_on()
 	if sparks() > 0:
 		_fly_sparks(delta * GamePace.RATE)
 		_redraw()
+
+
+## Asks for what the strike borrows in this frame: called when every strike has seen whether its
+## hero is somebody else's.
+func borrow() -> void:
+	if stage != Stage.REST:
+		_borrow(_world.character(hero))
 
 
 ## Everyone is where this frame has them: where what it throws is, and its picture.
@@ -365,27 +369,22 @@ func _move_on() -> void:
 		_end()
 
 
-## True once there is something to stop the strike for: its hero is gone, down or walking, an
-## ability has its figure or its companion in this frame, or its wind-up ended with nothing thrown.
-func _is_over() -> bool:
+## A drawer has the figure of [param sprite], its hero's, or some of it: nothing shows of the strike
+## from now on, and before its shot has left it is a streak, its hero swinging as any other would.
+func _give_way(sprite: CharacterSprite) -> void:
+	var winding: bool = now < due
+	let_go()
+	if winding:
+		sprite.play_attack(_seconds_to(due), lands > due)
+
+
+## True once there is something to stop the strike for: [param sprite], its hero's, is gone or down,
+## its hero walks, or its wind-up ended with nothing thrown.
+func _is_over(sprite: CharacterSprite) -> bool:
 	var fighter: Combatant = _fighter(hero)
-	var sprite: CharacterSprite = _world.character(hero)
 	if fighter == null or sprite == null or sprite.is_dead():
 		return true
-	if fighter.state == Combatant.State.MOVING or _is_asked_for(sprite):
-		return true
-	return lands > due and not _thrown and now >= due
-
-
-## True while [param sprite] is lent to someone: what was asked for in the last frame.
-static func _is_lent(sprite: CharacterSprite) -> bool:
-	var companion: HeroCompanion = sprite.companion
-	return not sprite.look.pose.is_empty() or (companion != null and companion.taken)
-
-
-## True when someone has asked for [param sprite]'s pose or companion in this frame already.
-static func _is_asked_for(sprite: CharacterSprite) -> bool:
-	return sprite.loans._pose or sprite.loans._companion
+	return fighter.state == Combatant.State.MOVING or (lands > due and not _thrown and now >= due)
 
 
 ## The real seconds from the tick shown to [param tick]; 0 for one gone by.

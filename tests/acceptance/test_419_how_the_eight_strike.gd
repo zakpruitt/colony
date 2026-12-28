@@ -255,27 +255,40 @@ func _assert_comes_home_from_a_kill(class_id: StringName) -> void:
 	assert_eq(_strike().target, _other.id, "%s: and goes out again" % class_id)
 
 
-## While an ability has the figure or the companion, a strike is a streak; the one after is the
-## hero's own again.
+## While a look has its hero's figure, or some of it, a strike is a swing and a streak; the one
+## after is the hero's own again.
 func _assert_an_ability_has_the_figure(class_id: StringName) -> void:
-	var takes: Array[Callable] = [func() -> void: _striker().hold_pose(&"bare")]
-	if _with_companion(class_id):
-		takes.append(func() -> void: _striker().companion.take())
-	for take: Callable in takes:
+	var takes: Dictionary[String, Callable] = {
+		"a pose": func() -> void: _striker().hold_pose(&"bare"),
+		"the figure": func() -> void: _striker().loans.hide_figure(),
+		"it squeezed": func() -> void: _striker().loans.squeeze(Vector2(0.5, 0.5)),
+		"it elsewhere": func() -> void: _striker().loans.move_figure(Vector2(9.0, 0.0)),
+	}
+	if _striker().companion != null:
+		takes["the companion"] = func() -> void: _striker().companion.take()
+	var drawer := AskingDrawer.new()
+	_world.class_drawers.put(drawer)
+	for what: String in takes:
+		var told: String = "%s, a look has %s" % [class_id, what]
 		_stand_off(class_id, 3.0)
-		for i: int in 60 * _tick_frames:
-			take.call()
-			if not _ours(_play_frame(), SimEvent.Kind.PROJECTILE_LAUNCHED).is_empty():
-				break
-		assert_eq(_strike().stage, HeroStrike.Stage.REST, "%s: not shown" % class_id)
-		assert_eq(_world.bolts.flying.size(), 1, "%s: a streak" % class_id)
+		drawer.asks = takes[what]
 		_play_to(SimEvent.Kind.ATTACK_STARTED)
-		assert_eq(_strike().stage, HeroStrike.Stage.WINDING, "%s: its own again" % class_id)
-		assert_eq(_world.bolts.flying.size(), 0, "%s: no streak beside it" % class_id)
-
-
-static func _with_companion(class_id: StringName) -> bool:
-	return HeroCompanion.script_of(class_id) != null
+		assert_eq(_strike().stage, HeroStrike.Stage.REST, "%s: not shown" % told)
+		assert_true(_striker().is_attacking(), "%s: it swings" % told)
+		_play_to(SimEvent.Kind.PROJECTILE_LAUNCHED)
+		assert_eq(_strike().stage, HeroStrike.Stage.REST, "%s: not shown at all" % told)
+		assert_eq(_world.bolts.flying.size(), 1, "%s: a streak" % told)
+		_play_to(SimEvent.Kind.HIT)
+		drawer.asks = Callable()
+		_play_to(SimEvent.Kind.ATTACK_STARTED)
+		assert_eq(_strike().stage, HeroStrike.Stage.WINDING, "%s: its own again" % told)
+		drawer.asks = takes[what]
+		_play_frame()
+		_play_frame(false)
+		drawer.asks = Callable()
+		_play_frame(false)
+		assert_eq(_strike().stage, HeroStrike.Stage.REST, "%s: it gives way" % told)
+		assert_true(_is_whole(), "%s: and leaves nothing" % told)
 
 
 # --- R6 ------------------------------------------------------------------------

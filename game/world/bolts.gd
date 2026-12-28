@@ -128,6 +128,8 @@ func advance_strikes(delta: float, catching_up: bool) -> void:
 		if catching_up:
 			strike.let_go()
 		strike.advance(delta, tick + _part)
+	for strike: HeroStrike in _drawn:
+		strike.borrow()
 
 
 ## Moves every bolt on by [param delta] seconds toward where its target now is, and frees those
