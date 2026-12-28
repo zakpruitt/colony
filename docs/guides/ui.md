@@ -97,6 +97,11 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   `.bind` in the handler is one made for every mouse move), and its `place` runs every frame of a
   pan: it reads what was kept as its look was set, never `get_image()`, a format or a measure. A
   private method named `_set` (or `_get`) overrides `Object`'s and fails to parse.
+  Where a thing of the camp stands is `CampSpots`' to say and no test's, as one that comes moves its neighbours:
+  a test asks `CampSpots.at`, and looks along to the thing before it clicks it or waits for the hero by it to
+  speak (a click out of view hits nothing, and a hero there is hidden and says nothing). Which ground is a
+  hero's, at every rank of everything, `test_416`'s `test_r3_clear_of_everything_at_every_rank` tells, with the
+  widest figure of the data on every place: a shot shows only who happens to stand there.
   A `SpeechBubble` works alone, outside `SpeechBubbles`: `start`, `advance` each frame and `place`
   with the holder's size as its room (`CampTales`, a child of the scene, so the scene clips it). To
   draw a mark before a `UiButton`'s icon, give it a copy of its `normal` stylebox with a wider left
