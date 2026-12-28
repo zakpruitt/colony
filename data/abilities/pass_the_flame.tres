@@ -1,0 +1,118 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 12
+seconds = 6.0
+amount = 0.25
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 4
+scale = 0
+status = 2
+seconds = 4.0
+amount = 0.8
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 12
+seconds = 6.0
+amount = 0.4
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"hotter_and_hotter"
+display_name = "Hotter and Hotter"
+description = "It burns hotter: still more critical hits."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 12
+seconds = 10.0
+amount = 0.25
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"keep_it_going"
+display_name = "Keep It Going"
+description = "The flame stays on their weapons for longer."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 3
+does = 4
+scale = 2
+status = 4
+seconds = 6.0
+amount = 0.015
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"warm_hands"
+display_name = "Warm Hands"
+description = "It warms their hands, and every ally mends a little."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 1
+radius = 2.0
+does = 4
+scale = 0
+status = 2
+seconds = 4.0
+amount = 0.6
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"jumping_flame"
+display_name = "Jumping Flame"
+description = "The burn jumps to the enemies beside it."
+needs = &"hotter_and_hotter"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 5
+does = 0
+multiplier = 0.8
+delay = 6.0
+repeats = 4
+every = 0.1
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"last_throw"
+display_name = "Last Throw"
+description = "As it dies down, each ally throws it at an enemy."
+needs = &"keep_it_going"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[resource]
+script = ExtResource("1")
+id = &"pass_the_flame"
+display_name = "Pass the Flame"
+description = "A flame goes from weapon to weapon: more critical hits, and a burn."
+move = &"cast"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 12.0
+windup = 0.5
+ready_at_start = true
+aim = 0
+anywhere = true
