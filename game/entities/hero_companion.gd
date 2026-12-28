@@ -220,7 +220,7 @@ func _open_canvas(drawer: Callable, over: StringName = &"") -> Node2D:
 	canvas.material = material
 	canvas.visibility_layer = visibility_layer
 	canvas.draw.connect(drawer)
-	var carrier: Sprite2D = _parts.get(over, null)
+	var carrier: Sprite2D = null if over.is_empty() else _parts[over]
 	(carrier if carrier != null else _mirror).add_child(canvas)
 	_canvases.append(canvas)
 	_ridden.append(over)
