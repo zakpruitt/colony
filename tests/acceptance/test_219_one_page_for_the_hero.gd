@@ -60,6 +60,13 @@ static func _fresh_event(
 	main.world.sim_event.emit(event)
 
 
+## Sends [param hero]'s reaching [param level] to [param main]'s world as a fresh event: a level
+## names its hero as its target.
+static func _fresh_level(main: Main, hero: Hero, level: int) -> void:
+	var tick: int = main.simulation.tick
+	main.world.sim_event.emit(SimEvent.new(SimEvent.Kind.LEVEL_UP, tick, -1, hero.id, level))
+
+
 func _is(label: Label, colour: StringName) -> bool:
 	return _colour(label) == UiColours.colour(colour)
 
@@ -321,7 +328,7 @@ func test_r4_what_just_changed() -> void:
 	assert_true(_is(card.name_label, &"gold_hot"), "the card's name flashes gold_hot")
 	# A level with Hero open: the values it changed flash.
 	set_level_keeping_health(knight, 4)
-	_fresh_event(main, SimEvent.Kind.LEVEL_UP, knight, -1, 4)
+	_fresh_level(main, knight, 4)
 	main.hud.advance(STEP)
 	assert_true(_is(value, &"gold_hot"), "health's value flashes gold_hot")
 	var crit: Label = shown.stats.value_labels[&"stat_crit"]
@@ -339,20 +346,20 @@ func test_r4_what_just_changed() -> void:
 	shown.pages.choose(HeroWindow.Page.TALENTS)
 	main.hud.advance(STEP)
 	set_level_keeping_health(knight, 5)
-	_fresh_event(main, SimEvent.Kind.LEVEL_UP, knight, -1, 5)
+	_fresh_level(main, knight, 5)
 	main.hud.advance(STEP)
 	shown.pages.choose(HeroWindow.Page.HERO)
 	main.hud.advance(STEP)
 	assert_true(value.text.length() > 0 and _is(value, &"bone"), "hidden: at rest at once")
 	# An old event (a catch-up's): nothing flashes.
 	set_level_keeping_health(knight, 6)
-	var old := SimEvent.new(SimEvent.Kind.LEVEL_UP, 0, knight.id, -1, 6)
+	var old := SimEvent.new(SimEvent.Kind.LEVEL_UP, 0, -1, knight.id, 6)
 	main.world.sim_event.emit(old)
 	main.hud.advance(STEP)
 	assert_true(_is(value, &"bone"), "a stale level: at rest")
 	# Hidden mid-flash: back at rest.
 	set_level_keeping_health(knight, 7)
-	_fresh_event(main, SimEvent.Kind.LEVEL_UP, knight, -1, 7)
+	_fresh_level(main, knight, 7)
 	main.hud.advance(STEP)
 	assert_true(_is(value, &"gold_hot"), "setup: flashing")
 	shown.close()

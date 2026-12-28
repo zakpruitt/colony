@@ -471,7 +471,7 @@ func _on_microskill(event: SimEvent, moment: UiMoment) -> void:
 func _flash_stats(event: SimEvent) -> void:
 	for shown: HeroWindow in _all:
 		var everyone: bool = event.kind == SimEvent.Kind.UPGRADE_BOUGHT
-		if (everyone or shown.hero_id == event.source_id) and shown == _showing(shown.hero_id):
+		if (everyone or shown.hero_id == event.target_id) and shown == _showing(shown.hero_id):
 			shown.hero_page.flash_stats()
 
 

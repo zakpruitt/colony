@@ -457,3 +457,33 @@ func test_r5_a_level_is_told_once() -> void:
 	]
 	assert_eq(_growth_told(before), alone, "one going down is told of")
 	assert_eq(sound.drain_started().count(&"level_up"), 1, "and heard")
+
+
+# --- R8 ------------------------------------------------------------------------
+
+
+func test_r8_a_level_flashes_its_heros_stats() -> void:
+	# Two of the four and one at camp, the window of each open on its Hero tab.
+	var sim := Simulation.new(SEED)
+	raise_party(sim, LEVELS[0])
+	var heroes: Array[Hero] = sim.party.heroes.slice(0, 2)
+	heroes.append(bench_hero(sim, Content.hero_class(RECRUIT), LEVELS[0]))
+	_make_hud(sim, true, Vector2i(1280, 720))
+	for hero: Hero in heroes:
+		_hud.hero_windows.open(hero.id, HeroWindow.Page.HERO)
+	_frame(0)
+	for gaining: Hero in heroes:
+		var short: int = Hero.xp_for_level(gaining.level + 1) - gaining.xp
+		sim.expedition.bench.give(gaining, short, sim.party.bench.has(gaining))
+		_hear(sim.expedition.drain_events())  # just what the simulation tells of a level
+		for hero: Hero in heroes:
+			var shown: HeroWindow = _hud.hero_windows.window_of(hero.id)
+			assert_true(shown.is_open(), "setup: the %s's window is open" % hero.class_id)
+			var health: Label = shown.stats.value_labels[&"stat_health"]
+			var tone: StringName = &"gold_hot" if hero == gaining else &"bone"
+			assert_eq(
+				_colour(health),
+				UiColours.colour(tone),
+				"the %s's level, on the %s's tab: %s" % [gaining.class_id, hero.class_id, tone]
+			)
+		_frame(0, HeroPage.FLASH_SECONDS)  # the flash over
