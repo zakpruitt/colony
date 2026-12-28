@@ -329,7 +329,7 @@ static func _stuns_of(ability: AbilityDef) -> Array[Array]:
 
 ## Puts [param class_id]'s hero, holding [param held] of [param ability], before five monsters that
 ## stand still; with [param shaken] they are guardians who were stunned a moment ago.
-func _face_guardians(class_id: StringName, ability: StringName, held: Array, shaken: bool) -> void:
+func _face_five(class_id: StringName, ability: StringName, held: Array, shaken: bool) -> void:
 	var augments: Array[StringName] = []
 	augments.assign(held)
 	_face_off(class_id, ability, false, augments)
@@ -349,7 +349,7 @@ func _face_guardians(class_id: StringName, ability: StringName, held: Array, sha
 func _pictures(
 	class_id: StringName, ability: StringName, held: Array, delay: float, shaken: bool
 ) -> Array[Dictionary]:
-	_face_guardians(class_id, ability, held, shaken)
+	_face_five(class_id, ability, held, shaken)
 	_use_now(ability)
 	_play_on(delay)
 	var pictures: Array[Dictionary] = []
@@ -417,10 +417,12 @@ func test_r1_a_looks_ending_does_not_wait_for_a_stun_to_take() -> void:
 	for class_id: StringName in Content.hero_class_ids():
 		for id: StringName in Content.hero_class(class_id).abilities:
 			for held: Array in _stuns_of(Content.ability(id)):
-				_face_guardians(class_id, id, held, true)
+				_face_five(class_id, id, held, true)
 				_use_now(id)
 				assert_gt(_drawer.acts().size(), 0, "setup: %s shows" % id)
-				assert_eq(_cut_short(4.0), [] as Array[StringName], "%s %s" % [id, held])
+				var cut: Array[StringName] = _cut_short(4.0)
+				var how: String = "%s with %s: gone in one frame, with no ending" % [id, held]
+				assert_eq(cut, [] as Array[StringName], how)
 
 
 ## An Earworm whose tune ends with Dizzy, on a guardian that shakes it off: on Dizzy's tick the
@@ -432,7 +434,7 @@ func test_r1_an_earworm_ends_with_dizzy_shaken_off() -> void:
 	var due: float = Content.ability(&"earworm").augmented(held).effects.back().delay
 	for shaken: bool in [false, true]:
 		var what: String = "shaken off" if shaken else "taken"
-		_face_guardians(&"bard", &"earworm", held, shaken)
+		_face_five(&"bard", &"earworm", held, shaken)
 		_use_now(&"earworm")
 		var act: ClassDrawer.Act = _drawer.acts()[0]
 		var staff := _drawer.shape_of(act) as BardEarworm.Staff
