@@ -683,6 +683,6 @@ Zak's machine; each hero's spec holds what it needs of it.
 | 413 | [The Shepherd](413-the-shepherd/spec.md) (a healer with wool, milk and sheep: Fleece, Warm Milk, Counting Sheep, The Whole Flock): provisional | 402, 403, 404, 405, 419, 420 |
 | 414 | [The whole cast comes in](414-the-whole-cast-comes-in/spec.md) (the eight can be found and the Tinker and the Witch Doctor leave the game, with everything that was theirs): provisional | 406 to 413, 416 |
 | 415 | [Outfits for the eight](415-outfits-for-the-eight/spec.md) (two colourways and an effect for the first ability of each, as today's heroes have): provisional | 404 to 413 |
-| 416 | [The Camp with the whole cast](416-the-camp-with-the-whole-cast/spec.md) (nine have a place in the camp and on the Heroes tab, and three at a time go gathering): provisional | 398, 402 |
+| 416 | [The Camp with the whole cast](416-the-camp-with-the-whole-cast/spec.md) (nine have a place in the camp and on the Heroes tab, and three at a time go gathering): in-progress | 398, 402 |
 | 417 | [The whole cast, fitted](417-the-whole-cast-fitted/spec.md) (108 parties within 5 levels of each other, the nine found one after the other through the first 18 hours, the game as long as it is meant to be): provisional | 414 |
 | 418 | [The wiki with the whole cast](418-the-wiki-with-the-whole-cast/spec.md) (thirteen heroes with their clips, and the new rules told once): provisional | 415, 417 |

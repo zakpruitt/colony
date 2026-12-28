@@ -1,6 +1,6 @@
 # 416 — The Camp with the whole cast
 
-- **Status:** provisional
+- **Status:** in-progress, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 398, 402
 - **Pull request:** —
@@ -25,7 +25,9 @@ This makes room for nine, and keeps the errands and the income what they are wit
   five more about the camp in the open between the things there (by the tent, the kiln, the board, the trader's, the
   tree), facing what they stand by, none hidden and none in front of a thing that can be pressed, at every rank of every
   upgrade and building. A pennant stands for one who is out, a sack for a haul, as at the fire. Each lives its idle life
-  there, says its lines, and can be pointed at and pressed.
+  there, says its lines, and can be pointed at and pressed. The nine who are not among a new game's four may all be there
+  at once, so the places are as far apart as the widest of the thirteen figures and what goes with it (the Shepherd's
+  lamb, 405) ask.
 - **R4. It costs what it did.** The Camp open with nine at camp takes no more than twice the frame time it takes with
   three, and nothing while it is closed.
 - **R5. A role's hidden heroes** are told of in its row as today ("2 more are out there. Their artifacts lie in caches
