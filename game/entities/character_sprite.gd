@@ -47,10 +47,9 @@ const STRIKE_TIME: float = 0.06
 const HOLD_TIME: float = 0.14
 ## Seconds to settle back from the follow-through to rest.
 const SETTLE_TIME: float = 0.22
-## How an attack moves a figure that has an arm, wound up (x) and struck (y): the turn of its arm
-## and of its weapon at the hand, and how far its body leans, in radians, forward above 0; and how
-## many pixels the body shifts forward. A blow draws back and steps in; a shot lifts the weapon
-## upright and kicks the body back. A class with a strike of its own ([HeroStrike]) has its own.
+## How an attack moves a figure that has an arm, wound up (x) and struck (y): how far its arm, its
+## weapon at the hand and its body turn, in radians, forward above 0, and how many pixels it shifts
+## forward. A blow draws back and steps in; a shot lifts the weapon upright and kicks the body back.
 const MELEE_SWING: Dictionary[StringName, Vector2] = {
 	&"arm": Vector2(-1.2, 1.0),
 	&"weapon": Vector2(-0.5, 0.35),
@@ -63,6 +62,7 @@ const RANGED_SWING: Dictionary[StringName, Vector2] = {
 	&"lean": Vector2(-0.05, 0.07),
 	&"shift": Vector2(-1.5, -2.5),
 }
+const NO_SWING: Dictionary[StringName, Vector2] = {}
 ## The furthest the arm and the weapon turn, back (x) and forward (y), however the
 ## layers of a pose add up, so a weapon never swings through the floor.
 const ARM_LIMITS: Vector2 = Vector2(-2.8, 1.3)
@@ -158,7 +158,11 @@ var _walk_time: float = 0.0
 var _attack_time: float = -1.0
 var _windup: float = 0.0
 var _ranged: bool = false
-var _swing: Dictionary[StringName, Vector2] = {}
+## How this attack moves the figure ([constant MELEE_SWING]).
+var _arm_swing: Vector2 = Vector2.ZERO
+var _weapon_swing: Vector2 = Vector2.ZERO
+var _lean_swing: Vector2 = Vector2.ZERO
+var _shift_swing: Vector2 = Vector2.ZERO
 var _released: bool = false
 ## Seconds since a wind-up was cancelled, or -1 when none is easing back; and where on the attack
 ## curve it was when cancelled.
@@ -256,18 +260,20 @@ func play_walk() -> void:
 		_walking = true
 
 
-## Winds up for [param windup_seconds] (drawing back, or raising the weapon if [param ranged], or as
-## [param swing] has it), strikes past the rest pose, emitting [signal struck], and settles back. A
-## character with no arm lunges with its whole body instead.
-func play_attack(
-	windup_seconds: float, ranged: bool, swing: Dictionary[StringName, Vector2] = {}
-) -> void:
+## Winds up for [param windup_seconds], strikes past the rest pose, emitting [signal struck], and
+## settles back: as [param swing] has it, or else as a blow does, or a shot when [param ranged].
+func play_attack(windup_seconds: float, ranged: bool, swing := NO_SWING) -> void:
 	if _dead:
 		return
 	_attack_time = 0.0
 	_windup = maxf(windup_seconds, 0.0)
 	_ranged = ranged
-	_swing = swing
+	var usual: Dictionary[StringName, Vector2] = RANGED_SWING if ranged else MELEE_SWING
+	var drawn: Dictionary[StringName, Vector2] = usual if swing.is_empty() else swing
+	_arm_swing = drawn.get(&"arm", Vector2.ZERO)
+	_weapon_swing = drawn.get(&"weapon", Vector2.ZERO)
+	_lean_swing = drawn.get(&"lean", Vector2.ZERO)
+	_shift_swing = drawn.get(&"shift", Vector2.ZERO)
 	_released = false
 	_cancel_time = -1.0
 	if monster != null:
@@ -697,17 +703,11 @@ func _pose_attack(curve: float) -> void:
 	var back: float = maxf(-curve, 0.0)
 	var forward: float = maxf(curve, 0.0)
 	if _parts.has(&"arm"):
-		var usual: Dictionary[StringName, Vector2] = RANGED_SWING if _ranged else MELEE_SWING
-		var swing: Dictionary[StringName, Vector2] = usual if _swing.is_empty() else _swing
-		for key: StringName in swing:
-			var by: float = forward * swing[key].y + back * swing[key].x
-			if key == &"lean":
-				_rig_turn += by
-			elif key == &"shift":
-				_rig_shift.x += by
-			else:
-				_turn(key, by)
+		_turn(&"arm", forward * _arm_swing.y + back * _arm_swing.x)
+		_turn(&"weapon", forward * _weapon_swing.y + back * _weapon_swing.x)
 		_turn(&"head", 0.12 * forward - 0.1 * back)
+		_rig_turn += forward * _lean_swing.y + back * _lean_swing.x
+		_rig_shift.x += forward * _shift_swing.y + back * _shift_swing.x
 		return
 	# No arm: gather back and squat, then lunge stretched out with the whole body.
 	_rig_shift.x += forward * LUNGE_FORWARD - back * LUNGE_BACK
