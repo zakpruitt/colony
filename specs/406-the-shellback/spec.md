@@ -228,6 +228,7 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `tests/support/hero_cards_fixture.gd`, `tests/acceptance/test_411_the_clockmaker.gd` (to stand on it)
 - `game/dev/showcase_class_moments.gd` (what its moment has to bring about for each of its four to be seen: a hurt ally,
   damage kept)
+- `game/effects/ability_effects.gd` (the dust of a push that comes later than the use: kicked up as it lands)
 - `docs/combat/shellback.md`
 - `game/entities/sprite_loans.gd`, `game/entities/character_sprite.gd` and what else R8 needs under `game/entities/`,
   `docs/style-bible.md`, `docs/guides/world.md`
