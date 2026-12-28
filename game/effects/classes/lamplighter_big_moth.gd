@@ -1,9 +1,9 @@
 class_name LamplighterBigMoth
 extends RefCounted
 ## The one of the Lamplighter's moths that is as big as a hero's head. It comes out of the lamp with
-## the others and circles a monster, before it and behind it by turns; at each of its blows it dives
-## through it and is up again on the far side, and after the last it flies home. Times are seconds
-## after the use.
+## the others and goes round a monster: at each of its blows it dives through it and is up again on
+## the far side, and it comes back before it for the next. After the last it flies home. Times are
+## seconds after the use.
 
 ## Its wings up, level and down: `#` black, `m` dim, `o` the colour, `O` hot, `W` white.
 const UP: Array[String] = [
@@ -136,11 +136,6 @@ func pose(now: float) -> int:
 	return BEAT[posmod(int(now * BEATS), BEAT.size())]
 
 
-## True while it goes round behind the monster.
-func is_behind(now: float) -> bool:
-	return now > THERE and now < home and _dive(now) <= 0.0 and sin(_angle(now)) < 0.0
-
-
 ## Where its middle is at [param now], the lamp at [param lamp].
 func place(now: float, lamp: Vector2) -> Vector2:
 	if now >= home:
@@ -153,8 +148,8 @@ func place(now: float, lamp: Vector2) -> Vector2:
 	return _middle + out * (1.0 - _dive(now))
 
 
-## Round its circle, in radians: a quarter before its furthest back as each blow lands, so that it
-## dives from the near side and comes up on the far one.
+## Round its circle, in radians: at its top as each blow lands, so that it dives from the near side
+## and comes up on the far one.
 func _angle(now: float) -> float:
 	return TAU * (now - blows[0]) / _turn - PI / 2.0
 

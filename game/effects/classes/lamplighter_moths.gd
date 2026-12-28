@@ -294,17 +294,8 @@ func draw(act: ClassDrawer.Act) -> void:
 			var at: Vector2 = cloud.moth_at(index, now, lamp)
 			if at != LamplighterCloud.GONE:
 				_draw_moth(at.round(), index, now, cloud.sits(index, now))
-	if out.big != null and out.big.is_out(now) and not out.big.is_behind(now):
+	if out.big != null and out.big.is_out(now):
 		lay(drawer, _big[out.big.pose(now)], Vector2i(out.big.place(now, lamp).round()))
-
-
-func draw_behind(act: ClassDrawer.Act, canvas: LamplighterBehind) -> void:
-	var out: Out = drawer.shape_of(act) as Out
-	if out == null or out.big == null:
-		return
-	var now: float = act.age - out.from
-	if out.big.is_out(now) and out.big.is_behind(now):
-		lay(canvas, _big[out.big.pose(now)], Vector2i(out.big.place(now, lamp_of(act)).round()))
 
 
 ## A moth, its body on [param at]: its wings beat, or open and shut slowly while it sits.
