@@ -101,11 +101,14 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   writes both each frame. A test without a `World` asks before each `advance` of the sprite, as the world has it.
   When a move needs only some of a companion (the snake's head, but not its tail), let the companion lend that part
   the same way: a method that calls `loans.ask_companion()` and sets a flag, which its `give_back` clears
-  (`CharmerCompanion.take_head`, `ReaperCompanion.climb`).
+  (`CharmerCompanion.take_head`, `ReaperCompanion.come_apart`).
 - **Which act has the hero's figure is `ClassDrawer.figures`'**, and no other borrows it. An act that wants it takes it
   as it begins, in the wind-up as at the use (`figures.take(act)`), and asks for it in every frame (`figures.of(act)`):
   the sprite, or null once a stun, a fall, another ability, another act of its own or the fight's end has taken it. What
   else the act shows goes on without it. A drawer with an `_started` of its own calls `super` for it.
+- **A move that swings again later says in every frame until then that it has the figure**, though it changes nothing of
+  it (`loans.squeeze(Vector2.ONE)`, `ReaperLook._keep`). Its hero's next strike winds up 14 ticks after the use, 7 with
+  the strongest haste, takes the figure off with it and gives way only to a look that has something of it (`is_lent`).
 
 - **A class's own strike** (`<class id>_strike.gd`, a `HeroStrike`; `docs/standards.md`), and any look that throws
   something its hero has about it:
@@ -146,6 +149,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **What is only away for a while is not lent.** A hero strikes with the plain swing for as long as anything of it is
   lent, so what flies elsewhere for seconds, and is no part of the strike, is let out some other way
   (`LamplighterCompanion.let_moths_out`).
+- **The events of the tick a fight is won in are told when there is no fight any more.** `started` and `used` may find
+  `expedition.battle` null, and `chamber()` is null in a tunnel. Ask `simulation.party` for the heroes and
+  `drawer.standing` for who is there, and draw nothing at a place that nobody was found at. `HeroCardsFixture` tells a
+  wind-up and a use that way (`_check_it_lets_go`).
 - **An act faces where it goes, and one that goes nowhere as its hero does** (`ClassDrawer.begin`): one aimed at its own
   hero, or begun for a landing within a few pixels of it, as the landing's place and the figure's are seldom the same.
 - **What a look lays on a hero's figure has to be nearly white to keep its colour.** The figure's shader paints the
