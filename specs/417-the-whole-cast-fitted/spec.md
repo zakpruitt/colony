@@ -2,7 +2,7 @@
 
 - **Status:** provisional
 - **Milestone:** The whole cast
-- **Depends on:** 414, 421
+- **Depends on:** 414, 421, 422
 - **Pull request:** —
 
 ## Intent
@@ -14,24 +14,8 @@ play, and the game is as long as it is meant to be.
 ## Requirements
 
 - **R1. No party is a trap.** Of the 108 parties of one hero for each role, the hardest wins at each guardian at most 5
-  levels later than the easiest (`python tools/dev.py parties --seeds=12`). The checks play the twelve parties below, in
-  which every two heroes of different roles meet, and fail past 6.
-
-  | | | | |
-  |---|---|---|---|
-  | knight | rogue | bard | cleric |
-  | knight | mage | clockmaker | druid |
-  | knight | reaper | lamplighter | druid |
-  | knight | enforcer | clockmaker | shepherd |
-  | shellback | rogue | lamplighter | shepherd |
-  | shellback | mage | bard | shepherd |
-  | shellback | reaper | clockmaker | cleric |
-  | shellback | enforcer | bard | druid |
-  | charmer | rogue | clockmaker | druid |
-  | charmer | mage | lamplighter | cleric |
-  | charmer | reaper | bard | shepherd |
-  | charmer | enforcer | lamplighter | cleric |
-
+  levels later than the easiest (`python tools/dev.py parties --seeds=12`, the Deep Maw at 48). The check plays the
+  twelve of `--pairs` (422) on three seeds and fails past 6.
 - **R2. Every role counts,** as before: leaving any one of the four at camp costs a party at least 2 levels at the Clay
   Colossus and after, for each of the twelve.
 - **R3. The nine are found one after the other.** All have the same `artifact_chance`. For the player `docs/balance.md`
@@ -54,7 +38,7 @@ play, and the game is as long as it is meant to be.
 
 | Requirement | Test | What it shows |
 |---|---|---|
-| R1, R2 | `tools/tests/runs/test_parties.py` | the twelve in place of today's eight, and that every two heroes of different roles are among them |
+| R1, R2 | `tools/tests/runs/test_parties.py` | its two limits, as R1 and R2 have them, for the twelve |
 | R3 | `tests/acceptance/test_417_the_whole_cast_fitted.gd` | one chance for all nine; over ten thousand caches from many seeds, how many it takes to the first, the fifth and the ninth |
 | R4 | `test_r4_no_price_asks_for_embers`, same file | from the data |
 | R5 | `tools/tests/runs/test_sim_hours.py` | its bands |

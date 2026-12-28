@@ -2,7 +2,7 @@
 
 - **Status:** provisional
 - **Milestone:** The whole cast
-- **Depends on:** 406, 407, 408, 409, 410, 411, 412, 413, 416
+- **Depends on:** 406, 407, 408, 409, 410, 411, 412, 413, 416, 422
 - **Pull request:** —
 
 Zak, 2026-12-27: "lets move onto implementing the new characters and removing the old ones".
@@ -23,6 +23,11 @@ bring any of them, and the wiki tells of each. The Tinker and the Witch Doctor l
   tree; the front page's counts. Every number is the data's. What the new moves' rules are is told in 418.
 - **R3. Nothing else moves.** The heroes of today fight, look and cost as before. What a recorded game finds in its
   caches changes, and is recorded again.
+- **R4. The parties' check knows that the fit is still to come.** Each of the eight was fitted beside the four a new
+  game starts with, and no two of them beside each other. Where a party of `parties --pairs` (422) is further from the
+  easiest than `test_parties.py` allows, or a role is worth less in it, the check allows what is measured, with a line
+  that says it is 417's to set back. A party that never wins, or a role that is worth nothing, is not allowed: stop and
+  say so.
 
 ## Acceptance
 
@@ -33,7 +38,9 @@ In `tests/acceptance/test_414_the_whole_cast_comes_in.gd`.
 | R1 | `test_r1_a_cache_may_bring_any_of_them` | over many caches each class a new game does not start with is found once, and none twice |
 | R2 | `tools/tests/test_wiki.py`, `test_380_every_class`, `test_389` | they ask the wiki for each class in play |
 
-R3 by the recorded figures and fights: no line of a hero of today moves but in the games that open caches.
+R3 by the recorded figures and fights: no line of a hero of today moves but in the games that open caches. R4 by
+`tools/tests/runs/test_parties.py`, and in the pull request the table of `parties --pairs --without --seeds=12` at each
+guardian.
 
 ## Notes for the lane
 
@@ -55,6 +62,7 @@ rules and its last reading (418), the two who leave (421).
 ## Paths
 
 - `data/heroes/` (the eight's `artifact_chance`), `tests/support/classes/` (the same)
+- `tools/tests/runs/test_parties.py` (its two limits)
 - `docs/wiki/`, `tools/wiki_media.py`, `tools/godot/wiki_scene.gd`, `tools/godot/wiki_*.gd`, `tools/tests/test_wiki.py`
 - `tests/acceptance/test_414_the_whole_cast_comes_in.gd`, `tests/recorded/`, `tests/support/recorded_games.gd`, and an
   older test that fails because there are more classes in play
