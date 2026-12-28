@@ -23,6 +23,21 @@ const BETWEEN: float = 2.0
 const IN_FRONT: Array[float] = [8.5, 12.5, 16.5]
 ## And while the oak stands over the party, where its crown and its bough are not over them.
 const OFF_THE_OAK: Array[float] = [11.0, 14.5, 18.0]
+## When each is cut short: as it winds up, soon after its use, and well into what it still does.
+const MOMENTS: Dictionary[StringName, Array] = {
+	SEEDLING: [-1, 8, 30],
+	BARKSKIN: [-1, 10, 50],
+	OAK: [-1, 8, 30],
+	STAG: [-1, 4, 12],
+}
+## The ticks in which all that any of the four has sent out has landed, and those in which what is
+## still in the air at a fight's end is gone.
+const ALL_LANDED: int = 68
+const LIES_STILL: int = 18
+## How far a guardian shudders, in pixels, and how far it is over at most.
+const SHUDDERS: int = 6
+const SHUDDERS_OVER: float = 0.35
+const SHOWCASE: String = "res://game/dev/showcase.tscn"
 
 
 func before_all() -> void:
@@ -97,6 +112,50 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 			await _check_barkskin()
 			await _check_old_oak()
 			await _check_great_stag()
+
+
+## Whatever its moves do to the others, all augments taken, a guardian shudders and stays on its
+## feet, as big as it is.
+func test_r3_a_guardian_stays_on_its_feet() -> void:
+	_fight(_five_of_each())
+	_calm()
+	var guardian: Combatant = _battle.monsters[0]
+	guardian.def_id = &"slime_king"
+	_world.cast.remove(guardian.id)
+	_world.guardians.note(_sim)
+	for ability: StringName in [SEEDLING, STAG]:
+		_stand_apart(ability)
+		_battle.monsters[0].max_health *= 3  # the strongest, whom the horns take
+		_battle.monsters[0].health = _battle.monsters[0].max_health
+		var from: int = _cast(ability).tick
+		var sprite: CharacterSprite = _world.character(guardian.id)
+		var figure: Node2D = sprite.get_node(^"Mirror")
+		var off: float = 0.0
+		var over: float = 0.0
+		var flat: float = 1.0
+		while _sim.tick < from + 50:
+			_play_frames()
+			off = maxf(off, _off_its_place(guardian.id).length())
+			over = maxf(over, absf(figure.rotation))
+			flat = minf(flat, sprite.loans.squeezed.y)
+		assert_between(off, 1.0, float(SHUDDERS), "%s: it shudders" % ability)
+		assert_lt(over, SHUDDERS_OVER, "%s: and stays on its feet" % ability)
+		assert_almost_eq(flat, 1.0, 0.05, "%s: as big as it is" % ability)
+
+
+## A move whose use the game skipped, as after a hitch, lands where it would have, bare and with
+## its five augments.
+func test_r3_what_lands_unannounced_is_in_its_place() -> void:
+	for all: bool in [false, true]:
+		var augments: Array[StringName] = []
+		if all:
+			augments = _five_of_each()
+		_fight(augments)
+		for ability: StringName in _four:
+			await _check_what_lands_unannounced(ability)
+			_stand_apart(ability)
+			_skip_its_use(ability)
+			await _check_what_lands_is_seen("%s, unannounced" % ability)
 
 
 ## A seed flies from the log to the weakest ally's head, and a plant comes up there and on nobody
@@ -462,7 +521,114 @@ func _check_a_nut_at(tick: int, at: int) -> void:
 			assert_eq(nut > 3, id == at and before == 0, "%d: a nut at %s" % [tick, _name_of(id)])
 
 
+# --- R4 ------------------------------------------------------------------------
+
+
+## Cut short in any way, at any moment of a move, it has all its parts again at once, and so have
+## those that its move had. What it has sent out still lands, and a step or a strike of its own ends
+## nothing.
+func test_r4_it_lets_go() -> void:
+	_tick_frames = 1
+	for ability: StringName in _four:
+		_fight(_five_of_each())
+		for falls: bool in [false, true]:
+			_play_a_move(ability, 0)
+			if falls:
+				_strike(_battle.monsters[0], _fighter(), ENDLESS)
+				_play_tick()
+			else:
+				_stunned()
+			await _check_what_lands_is_seen("%s, %s" % [ability, "fallen" if falls else "stunned"])
+			_let_it_be()
+		_check_it_goes_along(ability)
+		_check_it_walks_on(ability)
+		_fight(_five_of_each())
+		_check_it_lets_go(ability, MOMENTS[ability], BARKSKIN if ability == OAK else OAK)
+	_check_it_lets_go_of_them()
+
+
+## In the middle of [param ability] the fight walks it a step and has it strike: all of the move
+## goes on.
+func _check_it_goes_along(ability: StringName) -> void:
+	_play_a_move(ability, 8)
+	var showing: int = _drawer().acts().size()
+	_fighter().x += 0.5
+	_fighter().attack_range = LONGEST  # it strikes from where it stands
+	_fighter().state = Combatant.State.IDLE
+	_fighter().ready_tick = _battle.tick
+	_heard.clear()
+	for later: int in 8:
+		_play_tick()
+		assert_eq(_drawer().acts().size(), showing, "%s, %d: it goes on" % [ability, later])
+		_check_it_is_whole("%s, a step and a strike, %d" % [ability, later])
+	var strikes := func(event: SimEvent) -> bool: return event.kind == SimEvent.Kind.ATTACK_STARTED
+	assert_true(_heard.any(strikes), "%s: (it strikes)" % ability)
+	_let_it_be()
+
+
+## The fight is won in the middle of [param ability], the party walks on, and soon nothing of it is
+## left where the enemies stood.
+func _check_it_walks_on(ability: StringName) -> void:
+	var middle: int = MOMENTS[ability][1]
+	_play_a_move(ability, middle)
+	for hero: Combatant in _battle.heroes:
+		hero.health = hero.max_health
+	_fell_all()
+	var stood: float = _feet_of(_user).x
+	for later: int in LIES_STILL:
+		_play_tick()
+	assert_gt(absf(_feet_of(_user).x - stood), 16.0, "%s: (the party walks on)" % ability)
+	assert_eq(_drawer().acts().size(), 0, "%s: and nothing of it goes on" % ability)
+
+
+## Those the stag has trodden flat lie there though the Druid is stunned. At the end of the fight
+## all stand as they are at once.
+func _check_it_lets_go_of_them() -> void:
+	_fight(_five_of_each())
+	_play_a_move(STAG, 12)
+	_stunned()
+	var enemies: Array[int] = _foe_ids().slice(0, 3)
+	assert_lt(_world.character(enemies[0]).loans.squeezed.y, 0.5, "it lies flat")
+	assert_eq(_thrown(), enemies.slice(2), "and the strongest is up in the air")
+	_hear_the_end()
+	assert_eq(_thrown(), [] as Array[int], "nobody is")
+	for id: int in enemies:
+		assert_eq(_world.character(id).loans.squeezed, Vector2.ONE, "%s stands" % _name_of(id))
+
+
+# --- R6 ------------------------------------------------------------------------
+
+
+func test_r6_its_moment_in_the_showcase_shows_all_four() -> void:
+	var showcase: Showcase = (load(SHOWCASE) as PackedScene).instantiate() as Showcase
+	add_child_autofree(showcase)
+	showcase.set_process(false)
+	var moment := StringName("druid" + Showcase.CLASS_MOMENT)
+	showcase.skip_to(moment)
+	while showcase.moment() == moment:
+		showcase.advance(STEP)
+	assert_has(showcase.evidence, moment, "each of its four was used")
+
+
 # --- What is drawn --------------------------------------------------------------
+
+
+## Whatever lands from now on is seen on that tick at everyone it reaches: at an enemy over its
+## figure, at an ally over it or behind.
+func _check_what_lands_is_seen(what: String) -> void:
+	_shown.clear()
+	for later: int in ALL_LANDED * _tick_frames:
+		var before: int = _shown.size()
+		_play_frames()
+		for shown: Shown in _shown.slice(before):
+			for id: int in shown.reached:
+				var drawn: Dictionary[Vector2i, Color] = await _snap()
+				if _foe_ids().has(id):
+					drawn = await _over_figures()
+				var seen: int = _lit(drawn, _round(id).merge(_about(id, 10)))
+				var lands: String = "%s's effect %d" % [what, shown.landing.target_id]
+				assert_gt(seen, 0, "%s: at %s" % [lands, _name_of(id)])
+	assert_gt(_shown.size(), 0, "%s: it lands" % what)
 
 
 ## What lies over the figures: a tree, a stag and grass stand behind them.

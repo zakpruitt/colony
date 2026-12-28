@@ -167,10 +167,12 @@ func still_on(source: int, ability_id: StringName) -> int:
 ## The seconds that had gone by since its use as [param event], a landing of [param effect], came:
 ## worked out from what is still to land of that use, or taken for the last of it.
 func age_of_use(event: SimEvent, effect: AbilityEffect) -> float:
-	var battle: Battle = drawer.world().simulation.expedition.battle
+	var simulation: Simulation = drawer.world().simulation
+	var battle: Battle = simulation.expedition.battle
 	var last: int = DrawerEffects.last_landing(effect, 0)
 	var every: int = maxi(Combatant.seconds_to_ticks(effect.every), 1)
 	if battle != null:
+		var came: int = battle.tick - (simulation.tick - event.tick)  # by the fight's own clock
 		for echo: BattleEchoes.Echo in battle.echoes:
 			if echo.user.id != event.source_id or echo.ability.id != event.ability_id:
 				continue
@@ -178,7 +180,7 @@ func age_of_use(event: SimEvent, effect: AbilityEffect) -> float:
 			var used_at: int = (
 				to_last - DrawerEffects.last_landing(echo.ability.effects[echo.index], 0)
 			)
-			var since: int = event.tick - used_at
+			var since: int = came - used_at
 			if since <= last and (last - since) % every == 0:
 				return float(since) / Simulation.TICKS_PER_SECOND
 	return float(last) / Simulation.TICKS_PER_SECOND
