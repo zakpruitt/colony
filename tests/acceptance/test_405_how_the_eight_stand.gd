@@ -62,6 +62,38 @@ func test_r2_extras_by_the_clock() -> void:
 	assert_push_error_count(0)
 
 
+## A leaf, a mote, a drip, a wisp of cold air: what is loose stays where it is in the world in every
+## frame of a run, those its beat lets pass among them; the Druid's lit antlers go with their hero.
+func test_r2_what_is_loose_stays_in_the_world() -> void:
+	var loose: Dictionary[StringName, StringName] = {
+		&"druid": &"leaf",
+		&"lamplighter": &"mote",
+		&"shepherd": &"tuft",
+		&"enforcer": &"breath",
+		&"reaper": &"cold_air",
+		&"shellback": &"drip",
+	}
+	for class_id: StringName in loose:
+		var sprite: CharacterSprite = _alone(class_id)
+		var sparks := sprite.get_node("Sparks") as HeroSparks
+		var strays: Dictionary[StringName, float] = {}
+		sprite.play_walk()
+		var frames: int = 0
+		while frames < 60:
+			sprite.position.x += World.RUN_SPEED * STEP
+			_let_live(sprite, STEP)
+			sparks.advance(STEP)
+			if sparks._drawn > sparks._own:  # something loose is seen
+				frames += 1
+				await get_tree().process_frame  # which draws it
+				_note_strays(sparks, strays)
+		var gone: float = strays[strays.keys()[-1]]
+		assert_gt(sparks.started(loose[class_id]), 0, "(%s: a %s)" % [class_id, loose[class_id]])
+		assert_lt(gone, NEAR, "%s: a %s stays where it is" % [class_id, loose[class_id]])
+		if class_id == &"druid":
+			assert_gt(strays[&"Sparks"], 1.0, "its antlers' lights go with it")
+
+
 ## The six tips of the Druid's antlers light and fade, each in its own time.
 func _assert_antlers() -> void:
 	var druid: CharacterSprite = _alone(&"druid")
@@ -335,28 +367,6 @@ func _assert_shows(class_id: StringName, sprite: CharacterSprite, up: bool) -> v
 	var there: Dictionary[String, bool] = CompanionPictures.goes_out(sprite)
 	for what: String in there:
 		assert_eq(there[what], up, "%s: %s" % [said, what])
-
-
-## What a fallen hero trails lies on the floor it lies on, and so does the lamb, upright.
-func _assert_on_the_floor(class_id: StringName, place: int) -> void:
-	var sprite: CharacterSprite = _sprite_at(place)
-	var feet: Vector2 = _world.feet_position(_sim.party.heroes[place].id)
-	var trail: PackedVector2Array = []
-	if class_id == &"charmer":
-		trail = (sprite.companion as CharmerCompanion).tail.pixels()
-	else:
-		for i: int in 60:
-			sprite.look.ribbon.step(STEP)
-		trail = sprite.look.ribbon.pixels()
-	var lowest: float = -INF
-	for pixel: Vector2 in trail:
-		lowest = maxf(lowest, pixel.y)
-	assert_between(lowest, feet.y - 3.0, feet.y, "%s: what it trails lies too" % class_id)
-	if class_id == &"shepherd":
-		var lamb: HeroCompanion = sprite.companion
-		var drawn: Transform2D = _world.global_transform.affine_inverse() * lamb.global_transform
-		assert_almost_eq(drawn.get_rotation(), 0.0, NEAR, "the lamb is not turned with its hero")
-		assert_almost_eq(drawn.origin.y, feet.y + World.FEET_LIFT.y, NEAR, "on the same floor")
 
 
 # --- R4 ------------------------------------------------------------------------

@@ -134,6 +134,46 @@ static func _count_starts(
 	return found
 
 
+## What a fallen hero trails lies on the floor it lies on, and so does the lamb, upright.
+func _assert_on_the_floor(class_id: StringName, place: int) -> void:
+	var sprite: CharacterSprite = _sprite_at(place)
+	var feet: Vector2 = _world.feet_position(_sim.party.heroes[place].id)
+	var trail: PackedVector2Array = []
+	if class_id == &"charmer":
+		trail = (sprite.companion as CharmerCompanion).tail.pixels()
+	else:
+		for i: int in 60:
+			sprite.look.ribbon.step(STEP)
+		trail = sprite.look.ribbon.pixels()
+	var lowest: float = -INF
+	for pixel: Vector2 in trail:
+		lowest = maxf(lowest, pixel.y)
+	assert_between(lowest, feet.y - 3.0, feet.y, "%s: what it trails lies too" % class_id)
+	if class_id == &"shepherd":
+		var lamb: HeroCompanion = sprite.companion
+		var drawn: Transform2D = _world.global_transform.affine_inverse() * lamb.global_transform
+		assert_almost_eq(drawn.get_rotation(), 0.0, NEAR, "the lamb is not turned with its hero")
+		assert_almost_eq(drawn.origin.y, feet.y + World.FEET_LIFT.y, NEAR, "on the same floor")
+
+
+## Notes in [param strays], by the canvases' names, how far what each canvas of [param sparks] shows
+## has gone in the world since it drew it, at the most: the canvas of the loose pieces comes last.
+func _note_strays(sparks: HeroSparks, strays: Dictionary[StringName, float]) -> void:
+	var home: Node2D = sparks.get_parent().get_parent() as Node2D
+	var canvases: Array[Node2D] = [sparks]
+	canvases.assign([sparks] + sparks.find_children("*", "Node2D", true, false))
+	for canvas: Node2D in canvases:
+		var lies: Callable = func() -> Vector2:
+			return (home.global_transform.affine_inverse() * canvas.global_transform).origin
+		if not canvas.has_meta(&"drawn_at"):
+			canvas.set_meta(&"drawn_at", lies.call())
+			canvas.draw.connect(func() -> void: canvas.set_meta(&"drawn_at", lies.call()))
+		var at: Vector2 = lies.call()
+		var drawn_at: Vector2 = canvas.get_meta(&"drawn_at")
+		var most: float = strays.get(canvas.name, 0.0)
+		strays[canvas.name] = maxf(most, at.distance_to(drawn_at))
+
+
 ## The highest and the lowest row that [param sprite] covers, from its feet's: its figure but for
 ## part [param without].
 func _rows_of(sprite: CharacterSprite, without: StringName = &"weapon") -> Vector2i:

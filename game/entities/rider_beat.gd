@@ -4,7 +4,8 @@ extends RefCounted
 ## its companion ([HeroCompanion]). It moves every [constant EVERY], and at once as its hero turns
 ## round. All of it is whole pixels that change a few times a second, and in a frame it lets pass
 ## it goes along with its hero, whose children they are: no eye misses that frame, and it costs a
-## hero half as much.
+## hero half as much. What is loose in the world (a leaf, a drip) must not go along: it would jump
+## back in the next, so [HeroSparks] keeps it where it is in every frame.
 
 ## Seconds from one move to the next: every other frame at 60 a second.
 const EVERY: float = 0.03

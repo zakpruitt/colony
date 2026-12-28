@@ -185,8 +185,9 @@ The picture is drawn in two layers, each in its own pixels.
 - **The beat** (`RiderBeat`, `game/entities/rider_beat.gd`). A resting hero is posed anew every frame, so nothing
   that hangs on it can wait for its hero to change. So a companion, a ribbon and the extras move every `EVERY`
   seconds, every other frame at 60 a second, and at once as the hero turns round; in the frame between they go
-  along with the sprite, whose children they are. The ribbons and extras of seven classes (`EVERY_FRAME`) move
-  every frame.
+  along with the sprite, whose children they are. The extras' loose pieces do not: they have a canvas of their own
+  (`Aloft`, under the `Sparks`), kept in every frame where the world is, by the inverse of the sprite's transform. The
+  ribbons and extras of seven classes (`EVERY_FRAME`) move every frame.
 - **Colourways** (spec 231, `HeroLooks`, `game/art/hero_looks.gd`; the rule is the style bible's).
   The one answer to "what colour is this hero": `Main` makes a `HeroLooks` from the simulation's
   `Wardrobe` before the `World` (a `World` made alone makes its own) and hands it to the `World`, the

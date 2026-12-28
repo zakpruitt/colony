@@ -18,6 +18,8 @@ extends Node2D
 ## transform as the ribbon is. A piece fixed to the figure (a glint, a star, anything at the tip)
 ## is placed anew each frame from the part it is on, posed and mirrored as drawn; a loose one (a
 ## risen spark, a note, smoke, a drop) keeps its place in the world as the hero moves on.
+## Where a class's beat lets frames pass ([RiderBeat]), what is fixed goes with the figure in them,
+## and what is loose, on a canvas of its own, stays where it is in the world.
 ## A fixed piece goes no lower than the row the hero stands on, a loose one no lower than the row
 ## it stood on as the piece started. It draws with a material of its own, and the sprite hands it
 ## the figure's tint and glow as they change; it takes the figure's fade. Pieces live in arrays
@@ -46,6 +48,9 @@ enum Look {
 	RAY,
 	CROSS,
 }
+
+## Which pieces are laid out in one go: all of them, those fixed to the figure, or the loose ones.
+enum Lay { ALL, FIXED, LOOSE }
 
 ## Class id -> its rows ([constant HeroExtras.ROWS]).
 const EXTRAS: Dictionary[StringName, Array] = HeroExtras.ROWS
@@ -129,11 +134,17 @@ var _alive: int = 0
 var _top: int = 0
 var _missing: int = 0
 
-## The pixels drawn and their colours, the first [member _drawn] of them.
+## The pixels drawn and their colours, the first [member _drawn] of them. Of those, the first
+## [member _own] are drawn here and the rest on [member _aloft].
 var _pixels: PackedVector2Array = []
 var _colours: PackedColorArray = []
 var _drawn: int = 0
+var _own: int = 0
 var _changed: bool = false
+## The canvas of the loose pieces, kept where the world is, for a class whose beat lets frames pass;
+## null for one that draws them here with the rest. And the sprite's transform it was last kept by.
+var _aloft: Node2D
+var _kept_under: Transform2D = Transform2D.IDENTITY
 
 ## Per row, the transform from its part's canvas to the world, whether nothing of it shows, and the
 ## frame both were read for, counted in [member _frame]; and the frame the floor was read for.
@@ -284,6 +295,8 @@ static func make(
 		var held: bool = extra.part.is_empty() or parts.has(extra.part)
 		if held or (extra.part == HeroExtras.COMPANION and sparks._companion != null):
 			sparks._rows.append(extra)
+			if sparks._beat != null and not extra.fixed and sparks._aloft == null:
+				sparks._open_aloft()
 	sparks._lay_out()
 	return sparks
 
@@ -379,6 +392,7 @@ func advance(delta: float) -> void:
 	if _beat != null:
 		seconds = _beat.due(_mirror, seconds)
 		if seconds < 0.0:
+			_keep_aloft()
 			return
 	_clock += seconds
 	_frame += 1
@@ -404,8 +418,34 @@ func _draw() -> void:
 			* Transform2D(0.0, Vector2(_zoom, _zoom), 0.0, Vector2.ZERO)
 		)
 	)
-	for index: int in _drawn:
+	for index: int in _own:
 		draw_rect(Rect2(_pixels[index], Vector2.ONE), _colours[index])
+
+
+func _draw_aloft() -> void:
+	_aloft.draw_set_transform(Vector2.ZERO, 0.0, Vector2(_zoom, _zoom))
+	for index: int in range(_own, _drawn):
+		_aloft.draw_rect(Rect2(_pixels[index], Vector2.ONE), _colours[index])
+
+
+## Makes the canvas of the loose pieces.
+func _open_aloft() -> void:
+	_aloft = Node2D.new()
+	_aloft.name = "Aloft"
+	_aloft.material = material
+	_aloft.visibility_layer = visibility_layer
+	_aloft.draw.connect(_draw_aloft)
+	add_child(_aloft)
+
+
+## Keeps the loose pieces where they are in the world, however far their hero has gone on.
+func _keep_aloft() -> void:
+	if _drawn == _own:
+		return
+	var under: Transform2D = _sprite.transform
+	if under != _kept_under:
+		_kept_under = under
+		_aloft.transform = under.affine_inverse()
 
 
 ## Makes its arrays, once.
@@ -605,28 +645,52 @@ func _start(row: int, member: int) -> void:
 
 
 ## Lays out every live piece's pixels, and asks for a redraw when they, or where the sprite
-## stands, changed. Most pieces are one pixel, laid here; the pieces of a row mostly follow each
-## other, so what a row says is read as the row changes.
+## stands, changed.
 func _lay_pixels() -> void:
-	var before: int = _drawn
+	var own: int = _own
+	var loose: int = _drawn - _own
 	_drawn = 0
 	_changed = false
 	if _alive > 0:
 		_read_stance()
+	var loose_from: int = _lay_pieces(Lay.ALL if _aloft == null else Lay.FIXED, 0)
+	_own = _drawn
+	if _own != own or _changed or (_own > 0 and _sprite.transform != _drawn_under):
+		queue_redraw()
+	if _aloft == null:
+		return
+	_changed = false
+	_lay_pieces(Lay.LOOSE, loose_from)
+	if _drawn - _own != loose or _changed:
+		_aloft.queue_redraw()
+	_keep_aloft()
+
+
+## Lays out the pixels of [param which] of the live pieces from place [param from] on, after those
+## laid before, and returns the place of the first it passed by. Most pieces are one pixel, laid
+## here; the pieces of a row mostly follow each other, so what a row says is read as the row
+## changes.
+func _lay_pieces(which: Lay, from: int) -> int:
+	var first: int = _top
 	var most: int = _pixels.size()
 	var seen: int = -1
+	var passed: bool = false
 	var extra: Extra = null
 	var posed: Transform2D
-	for piece: int in _top:
+	for piece: int in range(from, _top):
 		var row: int = _row_of[piece]
 		if row < 0:
 			continue
 		if row != seen:
 			seen = row
 			extra = _rows[row]
-			if extra.fixed:
+			passed = which == (Lay.LOOSE if extra.fixed else Lay.FIXED)
+			if extra.fixed and not passed:
 				posed = _pose_of(row)
 				_read_floor()
+		if passed:
+			first = mini(first, piece)
+			continue
 		var at: Vector2
 		var colour: Color
 		if extra.twinkles:
@@ -661,8 +725,7 @@ func _lay_pixels() -> void:
 				_colours[_drawn] = colour
 				_changed = true
 			_drawn += 1
-	if _drawn != before or _changed or (_drawn > 0 and _sprite.transform != _drawn_under):
-		queue_redraw()
+	return first
 
 
 ## Lays out the pixels of [param piece], which rides its part, as [param posed]: a glint, a light
