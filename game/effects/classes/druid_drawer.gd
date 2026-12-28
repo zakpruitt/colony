@@ -33,6 +33,11 @@ func setup(stage: World) -> void:
 	add_child(_behind)
 
 
+## The acts showing, oldest first, themselves and no copy: to be read in a frame.
+func showing() -> Array[Act]:
+	return _acts
+
+
 func _on_sim_event(event: SimEvent) -> void:
 	super(event)
 	if event.kind == SimEvent.Kind.ENCOUNTER_STARTED:

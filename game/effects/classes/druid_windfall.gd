@@ -23,8 +23,10 @@ const STAYS: float = 0.5
 ## The ring as it lands: its seconds, and its size at first and at most.
 const RINGS: float = 0.3
 const RINGS_WIDE := Vector2(2.0, 9.0)
-## The seconds in which the leaf goes.
+## The seconds in which the leaf goes, and those in which one goes with the oak that has not come
+## down yet.
 const GOES: float = 0.2
+const LEFT_OUT: float = 0.3
 
 ## The leaf as it lies flat and as it tilts, and the acorn when it is small and ripe.
 const FLAT: Array[String] = [
@@ -103,10 +105,19 @@ func land(ids: PackedInt32Array, age: float) -> void:
 	is_sure = true
 
 
-## Paints those of [param look]'s oak, whose foot is at [param foot], at [param age].
-func paint(look: DruidLook, foot: Vector2, age: float, salt: int) -> void:
+## How long after its landing nothing of it is left.
+func lasts() -> float:
+	return BOUNCES + STAYS if is_acorn else LIES
+
+
+## Paints those of [param look]'s oak, whose foot is at [param foot], at [param age], [param gone]
+## after that began to go: one that has landed by then stays as long as any.
+func paint(look: DruidLook, foot: Vector2, age: float, salt: int, gone: float) -> void:
 	var since: float = age - lands
 	if since < -ahead() or (since > DruidLook.SLACK and not is_sure):
+		return
+	var there: float = 1.0 if is_sure else 1.0 - clampf(gone / LEFT_OUT, 0.0, 1.0)
+	if there <= 0.0:
 		return
 	for i: int in to.size():
 		if not look.drawer.standing(to[i]):
@@ -114,18 +125,18 @@ func paint(look: DruidLook, foot: Vector2, age: float, salt: int) -> void:
 		var head: Vector2 = look.crown_of(to[i])
 		var from := Vector2(head.x, minf(foot.y - FROM, head.y - 6.0))
 		if is_acorn:
-			_paint_acorn(look, from, head, since, 1 if (i + salt) % 2 == 0 else -1)
+			_paint_acorn(look, from, head, since, there, 1 if (i + salt) % 2 == 0 else -1)
 		else:
-			_paint_leaf(look, from, head, since, DruidLook.chance(salt, i) * TAU)
+			_paint_leaf(look, from, head, since, there, DruidLook.chance(salt, i) * TAU)
 		look.paint_ring(head, since / RINGS, RINGS_WIDE)
 
 
-func _paint_leaf(look: DruidLook, from: Vector2, head: Vector2, since: float, turn: float) -> void:
+func _paint_leaf(
+	look: DruidLook, from: Vector2, head: Vector2, since: float, there: float, turn: float
+) -> void:
 	if since >= LIES:
 		return
-	var there: float = 1.0
-	if since >= LIES - GOES:
-		there = (LIES - since) / GOES
+	there = minf(there, (LIES - since) / GOES)
 	var share: float = clampf(1.0 + since / SINKS, 0.0, 1.0)
 	var swing: float = turn + share * SWINGS * TAU
 	var at: Vector2 = from.lerp(head, share)
@@ -135,13 +146,15 @@ func _paint_leaf(look: DruidLook, from: Vector2, head: Vector2, since: float, tu
 	stamp.paint(look.drawer, look.inks, at, goes < 0.0, there)
 
 
-func _paint_acorn(look: DruidLook, from: Vector2, head: Vector2, since: float, side: int) -> void:
+func _paint_acorn(
+	look: DruidLook, from: Vector2, head: Vector2, since: float, there: float, side: int
+) -> void:
 	if since < -DROPS:
-		var hangs: float = since + DROPS + RIPENS
-		(_green if hangs < SMALL_FOR else _acorn).paint(look.drawer, look.inks, from)
+		var hangs: DruidStamp = _green if since + DROPS + RIPENS < SMALL_FOR else _acorn
+		hangs.paint(look.drawer, look.inks, from, false, there)
 	elif since < 0.0:
 		var share: float = 1.0 + since / DROPS
-		_acorn.paint(look.drawer, look.inks, from.lerp(head, share * share))
+		_acorn.paint(look.drawer, look.inks, from.lerp(head, share * share), false, there)
 	elif since < BOUNCES + STAYS:
 		var share: float = minf(since / BOUNCES, 1.0)
 		var on_floor := Vector2(head.x + side * BOUNCES_FAR, look.drawer.floor_row() - 1.0)

@@ -110,7 +110,7 @@ func paint_marks(look: DruidLook, id: int, age: float) -> void:
 	if age < _tossed + TOSSED or look.drawer.world().guardians.has(id):
 		return
 	var feet: Vector2 = look.drawer.world().character(id).position
-	for side: int in [-1, 1]:
+	for side: int in DruidLook.SIDES:
 		var at := Vector2(feet.x + side * APART, look.drawer.floor_row() - HOOF_UP)
 		_hoof.paint(look.drawer, look.inks, at)
 

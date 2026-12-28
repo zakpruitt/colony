@@ -2,7 +2,7 @@ class_name DruidSquirrel
 extends RefCounted
 ## The squirrel in the Druid's Old Oak. It sits on a bough on the enemies' side, at the edge of the
 ## crown, winds up before each of its nuts and throws it: that is at the enemy on its beat, and
-## drops off it.
+## drops off it. As the crown goes it ducks back down behind its bough, and that goes in.
 
 ## Seconds after the crown sprouts at which its bough comes out of the leaves and those that takes;
 ## then it comes up itself.
@@ -21,9 +21,11 @@ const FALLS: float = 0.3
 const OUT: float = 11.0
 const HIGH: float = 37.0
 const HAND := Vector2(7.0, -6.0)
-## The bough it sits on: how far that begins inside the crown and ends past the squirrel.
+## The bough it sits on: how far that begins inside the crown and ends past the squirrel, and its
+## three rows from the back to the front: black round one of colour.
 const BOUGH_IN: float = 26.0
 const BOUGH_OUT: float = 8.0
+const BOUGH_ROWS: Array[int] = [2, 0, 1]
 
 const SITS: Array[String] = [
 	"..ooo...........",
@@ -131,24 +133,32 @@ func stop() -> void:
 	aim = -1
 
 
-## Seconds from [param age] to the next nut's landing, one just due counted; INF for none.
+## Seconds from [param age] to the next nut's landing, a little below 0 while one just due is not
+## told of; INF for none.
 func _until_next(age: float) -> float:
 	for lands: float in throws:
-		if lands > age and lands > struck_at + DruidLook.SLACK:
+		if lands > maxf(age, struck_at) - DruidLook.SLACK and not _is_told(lands):
 			return lands - age
 	return INF
 
 
+## Whether the nut due at [param lands] is the last that struck.
+func _is_told(lands: float) -> bool:
+	return lands <= struck_at + DruidLook.SLACK
+
+
 ## Paints it and its bough on [param canvas], behind the figures, at [param age], [param sprouted]
-## seconds after the crown sprouted.
-func paint(look: DruidLook, canvas: DruidBehind, age: float, sprouted: float) -> void:
+## seconds after the crown sprouted and [param gone] after that began to go.
+func paint(look: DruidLook, canvas: DruidBehind, age: float, sprouted: float, gone: float) -> void:
 	var since: float = sprouted - LEAVES
+	if gone > 0.0:
+		since = minf(since, COMES + UP) - gone
 	if since < 0.0:
 		return
 	var out: float = DrawerMath.ease_out(since / COMES)
 	var from := Vector2(at.x - way * BOUGH_IN, at.y + 3.0)
 	var tip := Vector2(at.x + way * BOUGH_OUT, at.y + 1.0)
-	for row: int in [2, 0, 1]:
+	for row: int in BOUGH_ROWS:
 		var ink: Color = look.inks[0 if row != 1 else 2]
 		canvas.line(from + Vector2(0, row), from.lerp(tip, out) + Vector2(0, row), ink)
 	if since < COMES:
@@ -168,8 +178,8 @@ func paint_nut(look: DruidLook, age: float) -> void:
 	var next: float = _until_next(age)
 	if next <= FLIES and aim >= 0 and look.drawer.world().character(aim) != null:
 		var hand: Vector2 = at + Vector2(HAND.x * way, HAND.y)
-		var share: float = 1.0 - next / FLIES
-		var to: Vector2 = look.drawer.middle_of(aim)
+		var share: float = minf(1.0 - next / FLIES, 1.0)
+		var to: Vector2 = look.body_of(aim)
 		for i: int in 3:
 			var trail: float = share - 0.09 * (i + 1)
 			if trail > 0.0:

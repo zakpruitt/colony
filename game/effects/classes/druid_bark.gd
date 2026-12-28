@@ -94,7 +94,7 @@ static func make_ready() -> void:
 		_turns[by_height[turn]] = turn
 	_twig = DruidStamp.new(PackedStringArray(TWIG), Vector2i(0, 3))
 	_leaf = DruidStamp.new(PackedStringArray(LEAF), Vector2i(0, 2))
-	_chips = DruidLeaves.new(DruidLeaves.CHIP, 2, 19.0, 13.0, 1.1, 36.0)
+	_chips = DruidLeaves.new(DruidLeaves.CHIP, 2, 19.0, 13.0, 1.0, 36.0)
 
 
 ## A coat for fighter [param on], thin with [param thin], or [param one] plate alone, whose first

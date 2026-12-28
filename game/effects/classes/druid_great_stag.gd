@@ -30,7 +30,8 @@ class Shown:
 	var trampled: Dictionary[int, DruidTrampled] = {}
 	## Where leaves were let go, and when (z).
 	var flurries: Array[Vector3] = []
-	## When the fight ended.
+	## When the fight ended, and when the deer go out for that.
+	var ended: float = INF
 	var goes: float = INF
 
 
@@ -102,8 +103,8 @@ const FLURRY: float = 1.0
 const HOOF_SPARKS: float = 42.0
 const BLOW_SPARKS: int = 4
 const HIND_SPARKS: int = 2
-## The seconds in which all of it goes at a fight's end.
-const FADES: float = 0.3
+## How long the deer run on once a fight has ended, before they go out.
+const RUNS_ON: float = 0.3
 
 const LEAF: Array[Array] = [
 	["...###", ".##oO#", "#oOOo#", "#moo#.", "#m##..", ".#...."],
@@ -238,7 +239,7 @@ func _strike(act: ClassDrawer.Act, shown: Shown, augment: StringName) -> void:
 	var small: bool = augment == THE_HERD
 	blow.size = HIND_SIZE if small else HORNS_SIZE if augment == ON_THE_HORNS else 1.0
 	for i: int in drawer.reached_count():
-		var place: Vector2 = drawer.reached_at(i, true)
+		var place: Vector2 = body_of(drawer.reached(i))
 		blow.places.append(place)
 		_throw_sparks(place, blow.way, HIND_SPARKS if small else BLOW_SPARKS)
 		var one: DruidTrampled = _one(shown, drawer.reached(i))
@@ -275,15 +276,16 @@ func status_ended(event: SimEvent) -> void:
 			shown.grass.keep_down(sprite.position.x, act.age)
 
 
-## It goes out where it is.
+## The deer run on a little and go out. Nobody is thrown or lies flat any more.
 func ending(act: ClassDrawer.Act) -> void:
 	if act.look != &"stag":
 		return
 	var shown := drawer.shape_of(act) as Shown
-	shown.goes = act.age
+	shown.ended = act.age
+	shown.goes = act.age + RUNS_ON
 	shown.withers = minf(shown.withers, act.age)
 	shown.trampled.clear()
-	act.life = act.age + FADES
+	act.life = act.age + FLURRY
 
 
 # --- As it runs ---------------------------------------------------------------
@@ -294,9 +296,10 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 		return
 	var shown := drawer.shape_of(act) as Shown
 	var run: DruidRun = shown.run
-	if shown.goes == INF:
-		run.follow(act.age, _middles(act), _end_of_way(act, run), delta)
+	if act.age < minf(shown.goes, run.is_gone()):
 		_shed(act, shown, delta)
+	if shown.ended == INF:
+		run.follow(act.age, _middles(act), _end_of_way(act, run), delta)
 		if shown.grass != null and act.age < run.is_gone():
 			shown.grass.come_up_to(run.place(act.age), run.way, act.age)
 		if _is_over(shown, act.age):
@@ -308,8 +311,6 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 ## Sparks off its hooves, and leaves wherever it has something to do.
 func _shed(act: ClassDrawer.Act, shown: Shown, delta: float) -> void:
 	var run: DruidRun = shown.run
-	if act.age >= run.is_gone():
-		return
 	var x: float = run.place(act.age)
 	var way: float = run.facing(act.age)
 	var random: RandomNumberGenerator = drawer.rng()
@@ -317,17 +318,26 @@ func _shed(act: ClassDrawer.Act, shown: Shown, delta: float) -> void:
 		var off := Vector2(-way * random.randf_range(10.0, 60.0), -random.randf_range(30.0, 70.0))
 		var foot := Vector2(x - way * random.randf_range(0.0, 12.0), drawer.floor_row() - 2.0)
 		drawer.spark(foot, off, spark_colours()[random.randi() % 3], 0.4, 180.0, 0.3)
-	for when: float in [
-		COMES_OUT / 2.0,
-		run.heals,
-		run.strikes - DruidRun.LOWERS,
-		run.strikes,
-		run.at_end(),
-		run.strikes_again,
-		run.heals_again
-	]:
-		if act.age >= when and act.age - delta < when:
-			shown.flurries.append(Vector3(x + way * 6.0, drawer.floor_row() - 14.0, act.age))
+	if _does_something(run, act.age - delta, act.age):
+		shown.flurries.append(Vector3(x + way * 6.0, drawer.floor_row() - 14.0, act.age))
+
+
+## True if between ages [param from] and [param to] it came out of the ring, healed or struck,
+## lowered its antlers for that or was at the end of its way.
+static func _does_something(run: DruidRun, from: float, to: float) -> bool:
+	return (
+		_is_in(COMES_OUT / 2.0, from, to)
+		or _is_in(run.heals, from, to)
+		or _is_in(run.strikes - DruidRun.LOWERS, from, to)
+		or _is_in(run.strikes, from, to)
+		or _is_in(run.at_end(), from, to)
+		or _is_in(run.strikes_again, from, to)
+		or _is_in(run.heals_again, from, to)
+	)
+
+
+static func _is_in(when: float, from: float, to: float) -> bool:
+	return to >= when and from < when
 
 
 ## True once nothing that [param shown] has is to be seen any more.
@@ -339,7 +349,10 @@ func _is_over(shown: Shown, age: float) -> bool:
 		last = maxf(last, shown.withers + DruidGrass.lasts())
 	if age < last:
 		return false
-	return shown.trampled.values().all(func(one: DruidTrampled) -> bool: return one.is_over(age))
+	for id: int in shown.trampled:
+		if not shown.trampled[id].is_over(age):
+			return false
+	return true
 
 
 ## The x of the first and of the last who stand of the allies or of the enemies; [param otherwise]
@@ -533,8 +546,8 @@ func _draw_strokes(blow: Strokes, share: float) -> void:
 	var tail: float = clampf(share * 1.6 - 0.6, 0.0, 1.0)
 	var ink: Color = inks[3] if share < 0.4 else inks[2]
 	for place: Vector2 in blow.places:
-		var from: Vector2 = place + Vector2(0.0, 8.0 * blow.size)
-		for tine: int in [-1, 1]:
+		var from := Vector2(place.x, minf(place.y + 8.0 * blow.size, drawer.floor_row() - 1.0))
+		for tine: int in SIDES:
 			var way := Vector2(tine * STROKE_WIDE + blow.way * 4.0, -STROKE_HIGH) * blow.size
 			way.y *= 1.0 if tine == blow.way else 0.7
 			var at: Vector2 = from + Vector2(tine * 3.0, 0.0)

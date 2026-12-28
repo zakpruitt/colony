@@ -36,8 +36,8 @@ const EVERGREEN: StringName = &"evergreen"
 const HEARTWOOD: StringName = &"heartwood"
 ## A coat whose end nobody told of bursts so long after it.
 const LATE: float = 0.12
-## The act is kept for so long after its last coat is due to end.
-const AFTER: float = 1.1
+## The act is kept for so long after its last coat is due to end, or a fight has.
+const AFTER: float = 1.0
 ## The ring as it flies apart: its seconds and its size, at first and at most.
 const BLASTS: float = 0.45
 const BLASTS_WIDE := Vector2(14.0, 38.0)
@@ -61,11 +61,16 @@ const RINGS_FROM := Vector2(3.0, 6.0)
 const RINGS_TO := Vector2(19.0, 22.0)
 ## The crumbs that fly at each blow it takes.
 const CRUMBS: int = 4
-## The shards: seconds on their way and stuck in the enemy, how many are for each, and how long.
+## The shards: seconds on their way, those they are stuck in the enemy, or in one that falls to
+## them, how many are for each, and how long.
 const FLIES: float = 0.2
 const STICKS: float = 0.35
+const STICKS_IN_THE_FALLEN: float = 0.12
 const SHARDS: int = 3
 const SHARD_LONG: float = 7.0
+## How far apart they are over an enemy, at most, and of its height.
+const SHARDS_APART: float = 14.0
+const SHARDS_ON: float = 0.7
 
 
 ## Works out its pictures. Call as a drawer is set up.
@@ -154,6 +159,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 			coats.worn[0].burst(act.age)
 			coats.shards_to = those_reached()
 			coats.shards_from = minf(coats.shards_from, act.age - FLIES)
+			coats.splinters = null
 		EVERGREEN:
 			coats.worn.append(DruidBark.new(drawer.reached(0), act.age, true))
 			coats.worn[-1].salt = act.salt + 5
@@ -174,14 +180,15 @@ func _late(event: SimEvent, effect: AbilityEffect) -> ClassDrawer.Act:
 	return act
 
 
-## Nothing more comes of it: every coat falls to pieces, and no shard is on its way any more.
+## Nothing more comes of it: every coat falls to pieces, and shards that have not landed yet do not.
 func ending(act: ClassDrawer.Act) -> void:
 	if act.look != &"bark":
 		act.end_tick = 0
 		return
 	var coats := drawer.shape_of(act) as Coats
+	if coats.splinters != null:
+		coats.shards_to.clear()
 	coats.splinters = null
-	coats.shards_to.clear()
 	for coat: DruidBark in coats.worn:
 		coat.crumble(act.age)
 	act.life = minf(act.life, act.age + AFTER)
@@ -235,7 +242,7 @@ func _send_shards(act: ClassDrawer.Act, coats: Coats) -> void:
 ## The newest act that has a coat on fighter [param id]; null for none.
 func _newest_on(id: int) -> ClassDrawer.Act:
 	var found: ClassDrawer.Act = null
-	for act: ClassDrawer.Act in drawer.acts():
+	for act: ClassDrawer.Act in drawer.showing():
 		if act.look == &"bark" and _coat_on(act, id) != null:
 			found = act
 	return found
@@ -259,7 +266,7 @@ func draw(act: ClassDrawer.Act) -> void:
 	var left: bool = act.facing < 0.0
 	for coat: DruidBark in coats.worn:
 		if drawer.standing(coat.bearer):
-			coat.at = _middle_of(coat.bearer)
+			coat.at = body_of(coat.bearer)
 		if act.look == &"bark" and coat.bursts == INF and coat.crumbles == INF:
 			if _newest_on(coat.bearer) != act:
 				continue  # a newer use has grown its own there
@@ -271,12 +278,6 @@ func draw(act: ClassDrawer.Act) -> void:
 		paint_ring(coats.worn[0].at, (act.age - coats.worn[0].bursts) / BLASTS, BLASTS_WIDE)
 		_draw_light(coats, act.age)
 		_draw_shards(act, coats)
-
-
-## The middle of fighter [param id]'s body as it is drawn now.
-func _middle_of(id: int) -> Vector2:
-	var sprite: CharacterSprite = drawer.world().character(id)
-	return (drawer.middle_of(id) + sprite.seat.rig_shift()).round()
 
 
 ## Heartwood: rings that come from the middle and go out through the plates.
@@ -312,7 +313,7 @@ func _draw_light(coats: Coats, age: float) -> void:
 	var share: float = (age - coats.lit_at) / RUNS
 	if share < 0.0 or share >= 1.0 or not drawer.standing(coats.lit_on):
 		return
-	var middle: int = roundi(_middle_of(coats.lit_on).x)
+	var middle: int = roundi(body_of(coats.lit_on).x)
 	var edge: int = roundi(drawer.floor_row() - 1.0 - share * RUNS_HIGH)
 	for row: int in RUNS_ROWS:
 		var y: int = edge + row
@@ -334,11 +335,14 @@ func _draw_shards(act: ClassDrawer.Act, coats: Coats) -> void:
 	var from: Vector2 = coats.worn[0].at
 	for i: int in coats.shards_to.size():
 		var id: int = coats.shards_to[i]
-		if drawer.world().character(id) == null:
+		var sprite: CharacterSprite = drawer.world().character(id)
+		var sticks: float = STICKS if drawer.standing(id) else STICKS_IN_THE_FALLEN
+		if sprite == null or since >= FLIES + sticks:
 			continue
+		var apart: float = minf(SHARDS_ON * SpriteBounds.box_of(sprite).size.y, SHARDS_APART)
 		for shard: int in SHARDS:
-			var high: float = (chance(act.salt + shard, i) - 0.5) * 14.0
-			var to: Vector2 = drawer.middle_of(id) + Vector2((shard - 1) * 3.0, high)
+			var high: float = (chance(act.salt + shard, i) - 0.5) * apart
+			var to: Vector2 = body_of(id) + Vector2((shard - 1) * 3.0, high)
 			var start: Vector2 = (
 				from + (to - from).normalized() * 14.0 + Vector2(0.0, (shard - 1) * 8.0)
 			)
@@ -348,7 +352,7 @@ func _draw_shards(act: ClassDrawer.Act, coats: Coats) -> void:
 			var tail: Vector2 = tip - way * SHARD_LONG
 			if since < FLIES:
 				drawer.line(tail - way * SHARD_LONG, tail, inks[1])
-			elif chance(act.salt, shard + 8 * i) < (since - FLIES) / STICKS:
+			elif chance(act.salt, shard + 8 * i) < (since - FLIES) / sticks:
 				continue
 			drawer.line(tail, tip, inks[2])
 			drawer.line(tip - way * 2.0, tip, inks[4] if since < FLIES + 0.06 else inks[3])

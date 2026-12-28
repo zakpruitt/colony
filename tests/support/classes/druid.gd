@@ -351,3 +351,8 @@ func has_outfits() -> bool:
 
 func extras() -> Dictionary[StringName, Array]:
 	return {&"antler": [&"kept", 6.0], &"leaf": [&"rate", 0.9]}
+
+
+## The green its looks paint in most: under the glow the colour itself would be white.
+func mixed_colours(tone: DeepglowTone) -> Array[Color]:
+	return [tone.dim.lerp(tone.colour, DruidLook.UNDER_GLOW)]

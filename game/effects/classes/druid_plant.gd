@@ -39,7 +39,8 @@ const LEAVES: Array[float] = [0.35, 0.62]
 const BUDS: float = 0.6
 const SWELLS: float = 0.45
 ## The seconds from its opening at which each frame of the flower begins, those it keeps its petals
-## for, those it stands bare, and those it takes to wither.
+## for, those it stands bare, and those it takes to wither. One that withers as it opens is open
+## first.
 const FRAMES: Array[float] = [0.0, 0.04, 0.09, 0.15, 0.28]
 const KEEPS: float = 0.6
 const BARE: float = 0.15
@@ -99,8 +100,9 @@ var bare: float = INF
 var withers: float = INF
 var salt: int = 0
 
-## Whether it still has the petals it opened with.
+## Whether it still has the petals it opened with, and whether it keeps them to its end.
 var _petalled: bool = false
+var _keeps_petals: bool = false
 var _flown: Array[Flown] = []
 
 
@@ -128,7 +130,7 @@ static func make_ready() -> void:
 	]
 	_heart = DruidStamp.new(PackedStringArray(HEART), Vector2i(2, 2))
 	_shed = DruidLeaves.new(DruidLeaves.LEAF, 7, 16.0, 13.0, 0.8)
-	_petals = DruidLeaves.new(DruidLeaves.PETAL, 6, 22.0, 14.0, 1.1, 20.0)
+	_petals = DruidLeaves.new(DruidLeaves.PETAL, 6, 22.0, 14.0, 1.0, 20.0)
 
 
 # --- What becomes of it ---------------------------------------------------------
@@ -155,14 +157,23 @@ func open(age: float) -> void:
 		withers = age + KEEPS + BARE
 
 
-## It goes, from [param age] on, if it is not on its way already.
+## It goes, from [param age] on or once it is open, if it is not on its way already.
 func wither(age: float) -> void:
-	withers = minf(withers, age)
+	var opens: float = reopened if reopened < INF else opened
+	withers = minf(withers, maxf(age, opens + FRAMES[-1]) if opens < INF else age)
+
+
+## Nothing more comes of it from [param age] on: it goes as it is, its petals with it.
+func end(age: float) -> void:
+	wither(age)
+	_keeps_petals = true
 
 
 ## Lets its petals fly once it has kept them long enough, or as it withers.
 func shed(age: float) -> void:
-	if _petalled and age >= minf((reopened if reopened < INF else opened) + KEEPS, withers):
+	if not _petalled or _keeps_petals:
+		return
+	if age >= minf((reopened if reopened < INF else opened) + KEEPS, withers):
 		_petalled = false
 		_let_fly(_petals, age)
 

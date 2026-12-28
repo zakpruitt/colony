@@ -39,12 +39,10 @@ class Bed:
 	## The effects of Dandelion and Pollen as its hero holds them.
 	var dandelion: AbilityEffect
 	var cloud: AbilityEffect
-
 	## When the last landing is that needs no bearer; 0 for none.
-	func last_alone() -> float:
-		var last: float = dandelion.delay if dandelion != null else 0.0
-		last = maxf(last, cloud.delay if cloud != null else 0.0)
-		return maxf(last, jaws.bites[-1] if jaws != null else 0.0)
+	var last_alone: float = 0.0
+	## When the fight ended: what was to land after that does not.
+	var ended: float = INF
 
 
 const ID: StringName = &"seedling"
@@ -71,8 +69,11 @@ const DROPS: int = 6
 const DROPS_WIDE: float = 7.0
 ## A plant that has had no heal so long after one was due grows without.
 const LATE: float = 0.12
-## The act is kept for so long after its last landing: until the last petal lies still.
+## The act is kept for so long after its last landing, and after a fight's end: until the last petal
+## lies still. What was yet to land then goes out in so many seconds.
 const AFTER: float = 1.7
+const ENDS: float = 1.0
+const GOES_OUT: float = 0.25
 ## The parachutes: seconds the clock keeps them, how high their way is bowed, at least and at most,
 ## and how long each stays where it lands.
 const HELD: float = 0.1
@@ -132,15 +133,22 @@ func _lay_out(act: ClassDrawer.Act, ability: AbilityDef, bearer: int) -> Bed:
 	var bed := Bed.new()
 	bed.opens = DrawerEffects.own_later(ability, AbilityEffect.Does.HEAL).delay
 	bed.dandelion = DrawerEffects.added_by(ability, DANDELION)
-	bed.floats = bed.dandelion.delay if bed.dandelion != null else INF
+	if bed.dandelion != null:
+		bed.floats = bed.dandelion.delay
+		bed.last_alone = bed.floats
 	bed.cloud = DrawerEffects.added_by(ability, POLLEN)
-	bed.pollen = bed.cloud.delay if bed.cloud != null else INF
-	var twice: AbilityEffect = DrawerEffects.added_by(ability, BLOOMS_TWICE)
-	bed.again = twice.delay if twice != null else INF
+	if bed.cloud != null:
+		bed.pollen = bed.cloud.delay
+		bed.last_alone = maxf(bed.last_alone, bed.pollen)
 	var bites: AbilityEffect = DrawerEffects.added_by(ability, SNAPDRAGON)
-	bed.jaws = DruidJaws.new(bites) if bites != null else null
-	var last: float = maxf(bed.opens, bed.last_alone())
-	act.life = maxf(last, bed.again if bed.again < INF else 0.0) + AFTER
+	if bites != null:
+		bed.jaws = DruidJaws.new(bites)
+		bed.last_alone = maxf(bed.last_alone, bed.jaws.bites[-1])
+	act.life = maxf(bed.opens, bed.last_alone) + AFTER
+	var twice: AbilityEffect = DrawerEffects.added_by(ability, BLOOMS_TWICE)
+	if twice != null:
+		bed.again = twice.delay
+		act.life = maxf(act.life, bed.again + AFTER)
 	drawer.keep(act, bed)
 	_plant(act, bed, bearer, ability.effects[0])
 	bed.plants[0].due_again = bed.again
@@ -200,7 +208,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 			bed.sneezers = those_reached()
 			bed.sneezed = act.age
 		SNAPDRAGON:
-			bed.jaws.snap(act.age, drawer.reached_at(0, true))
+			bed.jaws.snap(act.age, body_of(drawer.reached(0)))
 
 
 ## One whose use the game skipped finds what was planted as it would stand by then, on whom the use
@@ -221,19 +229,19 @@ func _late(event: SimEvent, effect: AbilityEffect) -> ClassDrawer.Act:
 	return act
 
 
-## Nothing more comes of it: its plants wither, and nothing is on its way any more.
+## Nothing more comes of it: its plants wither, and what is still on its way goes out. What has just
+## landed is seen to its end.
 func ending(act: ClassDrawer.Act) -> void:
 	if act.look != &"plant":
 		act.end_tick = 0
 		return
 	var bed := drawer.shape_of(act) as Bed
-	bed.dandelion = null
-	bed.cloud = null
-	bed.jaws = null
+	bed.ended = act.age
+	if bed.jaws != null:
+		bed.jaws.stop(act.age)
 	for plant: DruidPlant in bed.plants:
-		plant.due_again = INF
-		plant.wither(act.age)
-	act.life = minf(act.life, act.age + AFTER)
+		plant.end(act.age)
+	act.life = minf(act.life, act.age + ENDS)
 
 
 func tick(act: ClassDrawer.Act, delta: float) -> void:
@@ -242,6 +250,13 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 	var bed := drawer.shape_of(act) as Bed
 	for plant: DruidPlant in bed.plants:
 		_tend(plant, bed, act.age, delta)
+	if act.age < bed.ended:
+		_find_them(act, bed)
+	_have_them_sneeze(act, bed)
+
+
+## Finds whom what leaves the plants now is for.
+func _find_them(act: ClassDrawer.Act, bed: Bed) -> void:
 	if bed.dandelion != null and bed.float_to.is_empty() and act.age >= bed.opens:
 		if act.age < bed.floats:
 			bed.float_to = all_found(act, bed.dandelion)
@@ -250,7 +265,6 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 			bed.cloud_to = all_found(act, bed.cloud)
 	if bed.jaws != null and bed.jaws.still_aim(act.age):
 		_aim(act, bed)
-	_have_them_sneeze(act, bed)
 
 
 ## [param plant] is carried along by its bearer, grows when a heal is late, and opens in its time,
@@ -260,20 +274,21 @@ func _tend(plant: DruidPlant, bed: Bed, age: float, delta: float) -> void:
 	if drawer.standing(plant.bearer):
 		plant.carry(sprite.position.x - plant.stood, delta)
 		plant.stood = sprite.position.x
-	elif plant != bed.plants[0] or age > bed.last_alone():
+	elif plant != bed.plants[0] or age > bed.last_alone:
 		plant.wither(age)
-	if plant.opened == INF and plant.steps < mini(floori(age - LATE), plant.of):
-		plant.grow(age)
-	var told: bool = plant == bed.plants[0]  # by its own landing
-	if plant.opened == INF and age >= bed.opens + (LATE if told else 0.0):
-		plant.open(age)
+	if plant.opened == INF and age < plant.withers:
+		if plant.steps < mini(floori(age - LATE), plant.of):
+			plant.grow(age)
+		var told: bool = plant == bed.plants[0]  # by its own landing
+		if age >= bed.opens + (LATE if told else 0.0):
+			plant.open(age)
 	plant.shed(age)
 
 
 func _aim(act: ClassDrawer.Act, bed: Bed) -> void:
 	var held: AbilityDef = drawer.world().class_drawers.held_by(act.source, ID)
 	var nearest: int = one_found(act, DrawerEffects.added_by(held, SNAPDRAGON))
-	bed.jaws.aimed = drawer.middle_of(nearest) if nearest >= 0 else Vector2.INF
+	bed.jaws.aimed = body_of(nearest) if nearest >= 0 else Vector2.INF
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -286,11 +301,14 @@ func draw(act: ClassDrawer.Act) -> void:
 		plant.root = _root_of(plant)
 		var jawed: bool = bed.jaws != null and plant == bed.plants[0]
 		var bites: bool = jawed and act.age >= DruidJaws.GROWN and plant.opened == INF
-		_draw_rings(plant, act.age)
+		paint_ring(plant.root, act.age / LANDS, LANDS_WIDE)
+		_draw_burst(plant, act.age, act.age - plant.opened)
+		_draw_burst(plant, act.age, act.age - plant.reopened)
 		plant.paint(self, act.age, left, bites)
-		if jawed and plant.withers > act.age:
+		if jawed and act.age < plant.withers + DruidPlant.WITHERS:
 			bed.jaws.paint(self, plant.top(act.age), act.age, left)
-		_draw_light(plant, act.age)
+		_draw_light(plant, act.age - plant.opened)
+		_draw_light(plant, act.age - plant.reopened)
 	_draw_parachutes(act, bed)
 	_draw_cloud(act, bed)
 	_draw_sneezes(act, bed)
@@ -327,42 +345,44 @@ func _draw_seeds(act: ClassDrawer.Act, seeds: Seeds) -> void:
 # --- On the head ------------------------------------------------------------------
 
 
-## A ring opens where the seed has landed, and a bigger one as the plant opens.
-func _draw_rings(plant: DruidPlant, age: float) -> void:
-	paint_ring(plant.root, age / LANDS, LANDS_WIDE)
-	for from: float in [plant.opened, plant.reopened]:
-		if from <= age:
-			paint_ring(plant.top(age) - Vector2(0.0, 3.0), (age - from) / BURSTS, BURSTS_WIDE)
+## A ring opens about [param plant], which opened [param since] seconds before [param age].
+func _draw_burst(plant: DruidPlant, age: float, since: float) -> void:
+	if since >= 0.0 and since < BURSTS:
+		paint_ring(plant.top(age) - Vector2(0.0, 3.0), since / BURSTS, BURSTS_WIDE)
 
 
-## Light falls from the flower down the one that has it, as that is healed.
-func _draw_light(plant: DruidPlant, age: float) -> void:
-	if not drawer.standing(plant.bearer):
+## Light falls from the flower, open for [param since] seconds, down the one that has it, as that is
+## healed.
+func _draw_light(plant: DruidPlant, since: float) -> void:
+	if since < 0.0 or since >= FALLS or not drawer.standing(plant.bearer):
 		return
-	for from: float in [plant.opened, plant.reopened]:
-		var since: float = age - from
-		if since < 0.0 or since >= FALLS:
+	for i: int in DROPS:
+		var share: float = (since - 0.03 * (i * 5 % DROPS)) / (FALLS - 0.18)
+		if share <= 0.0 or share >= 1.0:
 			continue
-		for i: int in DROPS:
-			var share: float = (since - 0.03 * (i * 5 % DROPS)) / (FALLS - 0.18)
-			if share <= 0.0 or share >= 1.0:
-				continue
-			var aside: float = lerpf(-DROPS_WIDE, DROPS_WIDE, (i + 0.5) / DROPS)
-			var at := Vector2(
-				plant.root.x + aside, lerpf(plant.root.y - 8.0, drawer.floor_row() - 3.0, share)
-			)
-			drawer.px_rect(Rect2i(Vector2i(at.round()), Vector2i(1, 2)), inks[3])
-			drawer.px(at + Vector2(0.0, 2.0), inks[4])
+		var aside: float = lerpf(-DROPS_WIDE, DROPS_WIDE, (i + 0.5) / DROPS)
+		var at := Vector2(
+			plant.root.x + aside, lerpf(plant.root.y - 8.0, drawer.floor_row() - 3.0, share)
+		)
+		drawer.px_rect(Rect2i(Vector2i(at.round()), Vector2i(1, 2)), inks[3])
+		drawer.px(at + Vector2(0.0, 2.0), inks[4])
 
 
 # --- What it sends out ------------------------------------------------------------
+
+
+## How much is left at [param age] of what is to land at [param lands], from 1 down to 0: less than
+## all of it only once the fight has ended before that.
+static func _left_of(bed: Bed, age: float, lands: float) -> float:
+	return 1.0 - clampf((age - bed.ended) / GOES_OUT, 0.0, 1.0) if bed.ended < lands else 1.0
 
 
 ## A parachute floats to each ally from the open clock, and sinks onto its head.
 func _draw_parachutes(act: ClassDrawer.Act, bed: Bed) -> void:
 	var opened: float = bed.plants[0].opened
 	var leaves: float = opened + HELD
-	if bed.dandelion == null or act.age < leaves or act.age >= bed.floats + SETTLES:
+	var there: float = _left_of(bed, act.age, bed.floats)
+	if there <= 0.0 or act.age < leaves or act.age >= bed.floats + SETTLES:
 		return
 	var from: Vector2 = bed.plants[0].top(act.age) - Vector2(0.0, 6.0)
 	var share: float = clampf((act.age - leaves) / maxf(bed.floats - leaves, 0.001), 0.0, 1.0)
@@ -372,14 +392,15 @@ func _draw_parachutes(act: ClassDrawer.Act, bed: Bed) -> void:
 		var to: Vector2 = crown_of(bed.float_to[i])
 		var high: float = lerpf(FLOATS_HIGH.x, FLOATS_HIGH.y, chance(act.salt, i))
 		var sways := Vector2(sin(act.age * 9.0 + i * 2.0) * 2.0 * (1.0 - share), 0.0)
-		_parachute.paint(drawer, inks, over(from, to, share, high) + sways)
+		_parachute.paint(drawer, inks, over(from, to, share, high) + sways, false, there)
 		paint_ring(to, (act.age - bed.floats) / SETTLES, LANDS_WIDE)
 
 
 ## A cloud leaves the bud, a swarm of motes for each enemy, and hangs about their heads.
 func _draw_cloud(act: ClassDrawer.Act, bed: Bed) -> void:
 	var since: float = act.age - bed.pollen + DRIFTS
-	if bed.cloud == null or since < 0.0 or since >= DRIFTS + HANGS:
+	var there: float = _left_of(bed, act.age, minf(bed.pollen, bed.sneezed))
+	if since < 0.0 or since >= DRIFTS + HANGS:
 		return
 	var from: Vector2 = bed.plants[0].top(act.age) - Vector2(0.0, 3.0)
 	for i: int in bed.cloud_to.size():
@@ -389,7 +410,7 @@ func _draw_cloud(act: ClassDrawer.Act, bed: Bed) -> void:
 		for mote: int in MOTES:
 			var share: float = clampf((since - LAGS * mote) / (DRIFTS - LAGS * MOTES), 0.0, 1.0)
 			var left: float = DRIFTS + HANGS * (0.4 + 0.6 * chance(act.salt, mote)) - since
-			if share <= 0.0 or left <= 0.0:
+			if share <= 0.0 or left <= 0.0 or float(mote) / MOTES >= there:
 				continue
 			var turn: float = act.age * 4.0 + mote * 2.4 + i
 			var wide: float = lerpf(SWIRLS.x, SWIRLS.y, share) * (0.5 + 0.5 * chance(mote, i))
@@ -401,11 +422,11 @@ func _draw_cloud(act: ClassDrawer.Act, bed: Bed) -> void:
 
 ## They draw breath as the cloud comes, and sneeze: they jerk toward the party, a big one less.
 func _have_them_sneeze(act: ClassDrawer.Act, bed: Bed) -> void:
-	if bed.cloud == null:
-		return
 	var breath: float = clampf((act.age - bed.pollen + BREATH) / BREATH, 0.0, 1.0)
 	var since: float = act.age - bed.sneezed
-	if breath <= 0.0 or since >= SNEEZE or (bed.sneezed == INF and act.age > bed.pollen + LATE):
+	if breath <= 0.0 or since >= SNEEZE:
+		return
+	if bed.sneezed == INF and act.age >= minf(bed.pollen + LATE, bed.ended):
 		return
 	for id: int in bed.cloud_to if bed.sneezed == INF else bed.sneezers:
 		if not drawer.standing(id):
@@ -440,4 +461,4 @@ func _draw_sneezes(act: ClassDrawer.Act, bed: Bed) -> void:
 func _face_of(id: int) -> Vector2:
 	var sprite: CharacterSprite = drawer.world().character(id)
 	var out: float = minf(SpriteBounds.half_width(sprite) * 0.5, 8.0)
-	return drawer.middle_of(id) + Vector2(sprite.seat.facing * out, -3.0)
+	return body_of(id) + Vector2(sprite.seat.facing * out, -3.0)

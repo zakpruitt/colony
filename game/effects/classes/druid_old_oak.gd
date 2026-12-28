@@ -71,6 +71,8 @@ const ROOTS: float = 6.0
 const ASIDE: Array[float] = [0.0, -8.0, 8.0, -16.0, 16.0, -24.0, 24.0]
 const BOUGHS_FROM: float = 19.0
 const BOUGHS_TO: float = 36.0
+## How far out each bough of a side reaches, as a share of the crown.
+const BOUGHS: Array[float] = [0.35, 0.72]
 ## The light of a heal: seconds before it in which it goes up the trunk, those of its fall before
 ## and after, how far over the floor it falls from, how many drops of it fall on each, how wide, and
 ## how long one is.
@@ -242,7 +244,8 @@ func _late(event: SimEvent, effect: AbilityEffect) -> ClassDrawer.Act:
 	return act
 
 
-## Nothing more comes of it: it goes now, and what was on its way does not land.
+## Nothing more comes of it: it goes now, and what was on its way does not land. What has just
+## landed is seen to its end.
 func ending(act: ClassDrawer.Act) -> void:
 	if act.look != &"oak":
 		act.end_tick = 0
@@ -250,6 +253,9 @@ func ending(act: ClassDrawer.Act) -> void:
 	var oak := drawer.shape_of(act) as Oak
 	oak.goes = minf(oak.goes, act.age)
 	act.life = oak.goes + FADES
+	for each: DruidWindfall in oak.windfalls:
+		if each.is_sure:
+			act.life = maxf(act.life, each.lands + each.lasts())
 	if oak.squirrel != null:
 		oak.squirrel.stop()
 	if not oak.is_sure:
@@ -312,12 +318,14 @@ func draw_behind(act: ClassDrawer.Act, canvas: DruidBehind) -> void:
 		_draw_boughs(oak, canvas, act.age - SPROUTS)
 	_draw_trunk(oak, canvas, act.age, beat)
 	oak.crown.paint(self, canvas, oak.foot, act.age - SPROUTS, act.age - beat + CLIMBS / 2.0, gone)
-	if oak.squirrel != null and gone < 0.0:
-		oak.squirrel.paint(self, canvas, act.age, act.age - SPROUTS)
+	if oak.squirrel != null:
+		oak.squirrel.paint(self, canvas, act.age, act.age - SPROUTS, gone)
 	for i: int in oak.healed:
-		var falls: DruidLeaves = _fall if i < oak.beats.size() - 1 else _last_fall
-		var since: float = act.age - oak.beats[i]
-		falls.paint(canvas, inks, oak.foot - Vector2(0.0, 40.0), since, act.salt + i)
+		var is_last: bool = i == oak.beats.size() - 1
+		var there: float = 1.0 if is_last else 1.0 - clampf(gone / FADES, 0.0, 1.0)
+		var falls: DruidLeaves = _last_fall if is_last else _fall
+		var from: Vector2 = oak.foot - Vector2(0.0, 40.0)
+		falls.paint(canvas, inks, from, act.age - oak.beats[i], act.salt + i, 0, there)
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -330,8 +338,7 @@ func draw(act: ClassDrawer.Act) -> void:
 		_draw_falling(act, oak, oak.light_to, act.age - oak.lands, false)
 	_draw_falling(act, oak, oak.shade_on, act.age - oak.shade_falls, true)
 	for each: DruidWindfall in oak.windfalls:
-		if act.age < oak.goes or each.is_sure:
-			each.paint(self, oak.foot, act.age, act.salt)
+		each.paint(self, oak.foot, act.age, act.salt, act.age - oak.goes)
 	if oak.squirrel != null:
 		oak.squirrel.paint_nut(self, act.age)
 
@@ -348,7 +355,7 @@ static func _beat_at(oak: Oak, age: float) -> float:
 ## The lights that run along the floor from both ends of the party to where the trunk will come.
 func _draw_lights_run(act: ClassDrawer.Act, oak: Oak, canvas: DruidBehind) -> void:
 	var share: float = clampf(act.age / RUNS, 0.0, 1.0)
-	for side: int in [-1, 1]:
+	for side: int in SIDES:
 		var from: float = oak.foot.x + side * oak.half
 		var to: Vector2 = Vector2(lerpf(from, oak.foot.x, share * share), oak.foot.y)
 		var tail: Vector2 = Vector2(lerpf(from, to.x, share), oak.foot.y)
@@ -383,8 +390,8 @@ func _draw_boughs(oak: Oak, canvas: DruidBehind, since: float) -> void:
 	if since <= 0.0:
 		return
 	var fork: Vector2 = oak.foot - Vector2(0.0, BOUGHS_FROM)
-	for side: int in [-1, 1]:
-		for reach: float in [0.35, 0.72]:
+	for side: int in SIDES:
+		for reach: float in BOUGHS:
 			var to := Vector2(side * oak.half * reach, BOUGHS_FROM - BOUGHS_TO) * out
 			canvas.line(fork + Vector2(side, 1), fork + to + Vector2(0, 1), inks[0])
 			canvas.line(fork + Vector2(side, 0), fork + to, inks[2])

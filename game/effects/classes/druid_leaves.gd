@@ -44,21 +44,24 @@ func _init(
 
 ## Paints them on [param canvas] in [param inks] ([member DruidLook.inks]), [param since] seconds
 ## after they were let go at [param from], all to one [param side] if that is given; [param salt] is
-## what sets one flurry off from another.
+## what sets one flurry off from another. Of all there are only [param there], from 1 down to 0, are
+## left, for what goes before its time.
 func paint(
 	canvas: DrawerCanvas,
 	inks: PackedColorArray,
 	from: Vector2,
 	since: float,
 	salt: int,
-	side: int = 0
+	side: int = 0,
+	there: float = 1.0
 ) -> void:
 	if since <= 0.0 or since >= _life:
 		return
 	var floor_at: float = canvas.floor_row() - 1.0
 	var gone: float = 1.0 - exp(-DRAG * since)
 	for i: int in _count:
-		if since >= _life * (0.6 + 0.4 * DruidLook.chance(salt, i + 64)):
+		var lasts: float = DruidLook.chance(salt, i + 64)
+		if since >= _life * (0.6 + 0.4 * lasts) or lasts >= there:
 			continue
 		var aside: float = (i + 0.2 + 0.6 * DruidLook.chance(salt, i)) / _count * 2.0 - 1.0
 		if side != 0:

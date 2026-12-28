@@ -22,7 +22,7 @@ func stand_behind(by: DruidDrawer) -> void:
 func _draw() -> void:
 	recording = _drawer.recording
 	recorded.clear()
-	for act: ClassDrawer.Act in _drawer._acts:
+	for act: ClassDrawer.Act in _drawer.showing():
 		var look: DruidLook = act.shown_by as DruidLook
 		if look != null:
 			look.draw_behind(act, self)

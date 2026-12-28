@@ -17,6 +17,8 @@ const UNDER_GLOW: float = 0.62
 const SLACK: float = 0.1
 ## An enemy no wider than this each way moves as far as any ([method lightness]).
 const SMALL: float = 11.0
+## To the left and to the right.
+const SIDES: Array[int] = [-1, 1]
 
 var drawer: DruidDrawer
 ## The colours it paints in, in the order of [constant DruidStamp.INKS], those of what flashes,
@@ -89,6 +91,24 @@ func crown_of(id: int) -> Vector2:
 	if hat.has_area():
 		crown.y = mini(crown.y, sprite.look.drawn_sheet.pivot.y + hat.position.y)
 	return on_figure(sprite, HEAD, Vector2(crown.x, crown.y - 1))
+
+
+## The middle of fighter [param id]'s body as it is drawn now: gone along with its own strike and
+## with whatever a look does to its figure. [method DrawerFighters.middle_of] is over its feet, and
+## over the head of a low one.
+func body_of(id: int) -> Vector2:
+	var sprite: CharacterSprite = drawer.world().character(id)
+	if sprite == null:
+		return drawer.middle_of(id)
+	var hovers: float = drawer.hover_of(id)
+	var up: float = sprite.position.y - drawer.middle_of(id).y - hovers
+	up = minf(up, -SpriteBounds.box_of(sprite).get_center().y) * sprite.loans.squeezed.y
+	var half := Vector2(0.5, 0.0)  # its pixel's middle is the same whichever way it is turned
+	var at: Vector2 = half + sprite.seat.posed - Vector2(0.0, hovers + up)
+	if sprite.monster != null:
+		at += sprite.monster.body.shift
+	var figure := sprite.get_node(^"Mirror") as Node2D
+	return (sprite.transform * (figure.transform * at) - half).round()
 
 
 ## Where the thick end of the log of the Druid of [param act] is.

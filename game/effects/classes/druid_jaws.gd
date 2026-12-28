@@ -70,6 +70,11 @@ var bitten := PackedVector2Array()
 ## Where they are aimed.
 var aimed: Vector2 = Vector2.INF
 
+## When they are back from their last bite and gone; never, once they were stopped, and when that
+## was.
+var _until: float = INF
+var _stopped: float = INF
+
 
 ## Works out their pictures. Call as a drawer is set up.
 static func make_ready() -> void:
@@ -85,6 +90,7 @@ func _init(effect: AbilityEffect) -> void:
 	for i: int in maxi(effect.repeats, 1):
 		bites.append(effect.delay + i * effect.every)
 		bitten.append(Vector2.INF)
+	_until = bites[-1] + HOLDS + BACK
 
 
 ## The bite due at [param age] has landed on somebody at [param at].
@@ -92,10 +98,11 @@ func snap(age: float, at: Vector2) -> void:
 	bitten[_nearest_bite(age)] = at
 
 
-## True while they are off their plant at [param age].
-func are_out(age: float) -> bool:
-	var since: float = age - bites[_nearest_bite(age)]
-	return since > -DARTS and since < HOLDS + BACK and _goes_to(_nearest_bite(age)) != Vector2.INF
+## No bite comes after [param age]: they are drawn back from wherever they are, and go with their
+## plant.
+func stop(age: float) -> void:
+	_stopped = age
+	_until = INF
 
 
 ## True while they still aim, for the bite they are out for at [param age].
@@ -103,29 +110,20 @@ func still_aim(age: float) -> bool:
 	return age < bites[_nearest_bite(age)]
 
 
-## True once they are back from their last bite at [param age].
-func are_done(age: float) -> bool:
-	return age >= bites[-1] + HOLDS + BACK
-
-
 ## Paints them for [param look] at [param age]: at home on their plant, whose top is at
 ## [param home], or on their way.
 func paint(look: DruidLook, home: Vector2, age: float, left: bool) -> void:
-	if age < GROWN or are_done(age):
+	if age < GROWN or age >= _until:
 		return
-	if not are_out(age):
+	var which: int = _nearest_bite(minf(age, _stopped))
+	var out: float = _how_far(which, age)
+	if out <= 0.0:
 		var yawns: bool = fmod(age, YAWNS) < YAWN and age > BIG
 		var at_home: DruidStamp = _small if age < BIG else _half if yawns else _shut
 		at_home.paint(look.drawer, look.inks, home - Vector2(0.0, 3.0), left)
 		return
-	var which: int = _nearest_bite(age)
 	var since: float = age - bites[which]
 	var to: Vector2 = _goes_to(which)
-	var out: float = 1.0
-	if since < 0.0:
-		out = pow(1.0 + since / DARTS, 1.6)
-	elif since >= HOLDS:
-		out = 1.0 - DrawerMath.ease_out((since - HOLDS) / BACK)
 	var tip: Vector2 = _paint_stalk(look, home, to, out)
 	var there: DruidStamp = _shut
 	if since < 0.0:
@@ -133,6 +131,18 @@ func paint(look: DruidLook, home: Vector2, age: float, left: bool) -> void:
 	there.paint(look.drawer, look.inks, tip, to.x < home.x)
 	if since >= 0.0 and bitten[which] != Vector2.INF:
 		_paint_snap(look, to, since)
+
+
+## How far off their plant they are at [param age] for bite [param which], from 0 to 1 where they
+## bite: they dart out, hold on, and are drawn back.
+func _how_far(which: int, age: float) -> float:
+	if _goes_to(which) == Vector2.INF:
+		return 0.0
+	var turns: float = bites[which] + HOLDS
+	if bitten[which] == Vector2.INF:
+		turns = minf(turns, _stopped)
+	var darts: float = clampf(1.0 + (minf(age, turns) - bites[which]) / DARTS, 0.0, 1.0)
+	return pow(darts, 1.6) * (1.0 - DrawerMath.ease_out((age - turns) / BACK))
 
 
 ## The stalk from [param home], [param out] of the way to [param to]; where it ends.
