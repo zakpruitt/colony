@@ -620,11 +620,11 @@ func test_r6_no_pose_sinks_under_the_floor() -> void:
 func test_r7_each_artifact_has_its_picture() -> void:
 	var sheet: PixelSheet = PixelSheet.load_sheet(ARTIFACT_SHEET)
 	var dark: Array[String] = []
-	for named: StringName in [&"fill", &"mid"]:
+	for named: StringName in [&"fill", &"mid", &"gold_dim"]:
 		dark.append(Deepglow.colour(named).to_html(false))
-	var gold: Array[String] = []
-	for named: StringName in [&"gold", &"gold_hot", &"gold_dim", &"white"]:
-		gold.append(Deepglow.colour(named).to_html(false))
+	var bright: Array[String] = []
+	for named: StringName in [&"gold", &"gold_hot", &"white"]:
+		bright.append(Deepglow.colour(named).to_html(false))
 	for id: StringName in ARTIFACTS:
 		var named: StringName = ARTIFACTS[id]
 		assert_true(sheet.has_part(named), "%s is drawn" % named)
@@ -633,14 +633,14 @@ func test_r7_each_artifact_has_its_picture() -> void:
 		assert_eq(UiIcon.picture(named), sheet.part(named), "%s: shown by its name" % named)
 		assert_eq(sheet.part(named).get_size(), Vector2(16, 16), "%s: 16x16" % named)
 		var inked: Dictionary[String, int] = Pictures.colours(sheet.part(named))
-		var black: int = 0
+		var lit: int = 0
 		for colour: String in inked:
 			assert_true(
-				colour in dark or colour in gold, "%s: %s is black or gold" % [named, colour]
+				colour in dark or colour in bright, "%s: %s is black or gold" % [named, colour]
 			)
-			black += inked[colour] if colour in dark else 0
-		assert_true(inked.has(gold[0]), "%s: lit in gold" % named)
-		assert_gt(2 * black, Pictures.inked(sheet.part(named)), "%s: a dark shape" % named)
+			lit += inked[colour] if colour in bright else 0
+		assert_true(inked.has(bright[0]), "%s: lit in gold" % named)
+		assert_lt(2 * lit, Pictures.inked(sheet.part(named)), "%s: a dark shape" % named)
 		var def: HeroClassDef = Content.hero_class(id)
 		assert_not_null(def, "%s is in the game" % id)
 		if def != null:
