@@ -1,0 +1,125 @@
+class_name ShepherdCompanion
+extends HeroCompanion
+## The Shepherd's lamb: the sheet's `pet`, on legs that move. It stands behind its hero and hops
+## twice in a row every few seconds, runs when its hero walks, and lies down when it falls, out of
+## the way of its hero's back, at its head.
+
+enum Stance { STANDING, GATHERED, STRETCHED, LYING }
+
+const PART: StringName = &"pet"
+## On the part's canvas: its body, its two legs, and where its nose is.
+const BODY: Rect2 = Rect2(0, 25, 9, 5)
+const HIND_LEG: Rect2 = Rect2(1, 30, 1, 2)
+const FORE_LEG: Rect2 = Rect2(4, 30, 1, 2)
+const NOSE: Vector2 = Vector2(8.5, 27.5)
+## The pair of hops: the seconds from one to the next, when in them it comes, and how long and how
+## high each hop is.
+const HOPS_EVERY: float = 5.0
+const HOPS_AT: float = 3.0
+const HOP_SECONDS: float = 0.35
+const HOP_HEIGHT: float = 5.0
+## Bounds a second as it runs, how high each is, and the height its legs are stretched from.
+const BOUNDS_PER_SECOND: float = 5.0
+const BOUND_HEIGHT: float = 4.0
+const STRETCHED_FROM: float = 2.0
+## How many pixels it runs back from under a hero falling onto it.
+const ASIDE: float = 26.0
+## Seconds after its hero's fall it lies down, when the hero has not toppled over by then.
+const LIES_AFTER: float = 0.2
+
+## How it holds its legs, and how many whole pixels over the floor it is.
+var stance: Stance = Stance.STANDING
+var lift: float = 0.0
+
+var _texture: AtlasTexture
+## Pixels it stands further back than its place.
+var _aside: float = 0.0
+## Seconds into its bound: it lands before it stands still.
+var _bound: float = 0.0
+var _fell_for: float = 0.0
+
+
+func dress(textures: Dictionary[StringName, Texture2D]) -> void:
+	_texture = textures.get(PART, null) as AtlasTexture
+	queue_redraw()
+
+
+## Draws it on [param canvas] in [param pose], its hero's feet at [param feet] when it stands in its
+## place, as it draws itself.
+func draw_on(canvas: CanvasItem, pose_held: Stance, feet: Vector2) -> void:
+	if _texture == null:
+		return
+	var corner: Vector2 = feet - Vector2(_sheet.pivot)
+	var sunk := Vector2.ZERO
+	if pose_held == Stance.LYING:
+		sunk.y = HIND_LEG.size.y  # its legs are under it
+	else:
+		var spread: float = 0.0
+		if pose_held == Stance.STRETCHED:
+			spread = 1.0
+		elif pose_held == Stance.GATHERED:
+			spread = -1.0
+		_draw_piece(canvas, HIND_LEG, corner + Vector2(-spread, 0.0))
+		_draw_piece(canvas, FORE_LEG, corner + Vector2(spread, 0.0))
+	_draw_piece(canvas, BODY, corner + sunk)
+
+
+func _begin() -> void:
+	_take_part(PART)
+
+
+func _move(delta: float) -> void:
+	_stand(self)
+	var over: float = absf(sin(_sprite.rotation))
+	_fell_for = _fell_for + delta if _fallen else 0.0
+	var held: Stance = Stance.STANDING
+	var high: float = 0.0
+	var toppling: bool = over > 0.0 and over < 1.0
+	if over >= 1.0 or (_fell_for >= LIES_AFTER and not toppling):
+		held = Stance.LYING
+		_bound = 0.0
+	elif toppling or _walking > 0.0 or _bound > 0.0:
+		var before: float = _bound
+		_bound = fposmod(_bound + delta * BOUNDS_PER_SECOND, 1.0)
+		if _bound < before and not toppling and _walking <= 0.0:
+			_bound = 0.0  # landed, with nowhere to run
+		else:
+			high = roundf(BOUND_HEIGHT * sin(PI * _bound))
+			held = Stance.STRETCHED if high >= STRETCHED_FROM else Stance.GATHERED
+	else:
+		high = roundf(HOP_HEIGHT * _hop_share())
+	_show(held, high, roundf(ASIDE * over))
+
+
+## How high in its hop it is, from 0 to 1.
+func _hop_share() -> float:
+	var into: float = (fposmod(clock, HOPS_EVERY) - HOPS_AT) / HOP_SECONDS
+	if into <= 0.0 or into >= 2.0:
+		return 0.0
+	var share: float = fposmod(into, 1.0)
+	return 4.0 * share * (1.0 - share)
+
+
+func _show(held: Stance, high: float, aside: float) -> void:
+	if held == stance and high == lift and aside == _aside:
+		return
+	stance = held
+	lift = high
+	_aside = aside
+	queue_redraw()
+
+
+func _head() -> Vector2:
+	return NOSE - Vector2(_sheet.pivot) - Vector2(_aside, lift)
+
+
+func _draw() -> void:
+	draw_on(self, stance, Vector2(-_aside, -lift))
+
+
+## Draws [param piece] of the part's canvas with the canvas's corner at [param corner].
+func _draw_piece(canvas: CanvasItem, piece: Rect2, corner: Vector2) -> void:
+	var region := Rect2(_texture.region.position + piece.position, piece.size)
+	canvas.draw_texture_rect_region(
+		_texture.atlas, Rect2(corner + piece.position, piece.size), region
+	)

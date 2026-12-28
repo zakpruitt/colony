@@ -419,6 +419,7 @@ static func make(
 	var sparks := HeroSparks.new()
 	sparks.name = "Sparks"
 	sparks.process_priority = PROCESS_PRIORITY
+	sparks.visibility_layer |= WorldGlow.LAYER
 	sparks._mirror = mirror
 	sparks._rig = rig
 	sparks._parts = parts

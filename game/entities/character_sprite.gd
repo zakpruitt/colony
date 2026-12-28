@@ -133,6 +133,8 @@ var area: StringName = &"":
 var monster: MonsterLife
 ## A champion's mark, on its sprite ([method ChampionMark.put_on]); null on any other.
 var champion: ChampionMark
+## The class's companion; null for a class with none.
+var companion: HeroCompanion
 
 var _sheet: PixelSheet
 var _mirror: Node2D
@@ -494,6 +496,7 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 			HeroMaterial.wear(look.figure, HeroMaterial.of(class_id))
 			_add_sparks(class_id)
 			_add_cloth(class_id)
+		hulls.find_floor(_parts, SheetHulls.of(sheet, sheet_path), sheet)
 	if sheet_path.begins_with(MONSTERS_DIR + "/"):
 		var id := StringName(sheet_path.get_file().get_basename())
 		monster = MonsterLife.make(id, self, sheet, _mirror, _rig, _parts, _phase)
@@ -522,20 +525,19 @@ func _set_area(shown: StringName) -> void:
 		monster.set_area(shown)
 
 
-## Gives a hero of class [param class_id] its life ([HeroLife]): its blinks, and a drone that
-## hovers on its own beside the body, taken off the rig.
+## Gives a hero of class [param class_id] its companion, if its class has one, and its life
+## ([HeroLife]), which moves it on: its blinks, and a drone that hovers beside the body.
 func _add_life(class_id: StringName) -> void:
+	companion = HeroCompanion.make(class_id, self, _sheet, _parts, _phase)
 	_life = HeroLife.make(class_id, _sheet, _parts, _rig, _created - 1, _phase)
-	_life.visibility_layer |= WorldGlow.LAYER
+	_life.companion = companion
 	_mirror.add_child(_life)
 
 
-## Gives a hero of class [param class_id] its idle extras ([HeroSparks]), drawn over the figure
-## and in the picture of what glows.
+## Gives a hero of class [param class_id] its idle extras ([HeroSparks]), drawn over the figure.
 func _add_sparks(class_id: StringName) -> void:
 	_sparks = HeroSparks.make(class_id, _sheet, _mirror, _rig, _parts, _created - 1)
 	if _sparks != null:
-		_sparks.visibility_layer |= WorldGlow.LAYER
 		add_child(_sparks)
 		look.sparks = _sparks
 
@@ -628,7 +630,7 @@ func _apply_pose() -> void:
 	_rig.position = _rig_shift
 	seat.posed = _rig_shift
 	if _life != null:
-		_life.pose(flash > 0.0, _dead, _rig.transform)
+		_life.pose(flash > 0.0, _dead, _rig.transform, _walk_weight)
 	if _sparks != null:
 		_sparks.pose(flash > 0.0, _dead)
 

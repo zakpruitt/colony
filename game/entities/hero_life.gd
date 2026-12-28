@@ -42,6 +42,10 @@ static var made: int = 0
 ## lamp dim, by part name.
 static var _kept: Dictionary[Texture2D, Dictionary] = {}
 
+## What lives beside the figure, moved on, posed, dressed and dyed with it; null for a class with
+## none.
+var companion: HeroCompanion
+
 ## Seconds of its life, standing still while the world catches up.
 var _clock: float = 0.0
 ## Seconds between blinks, and how far into that cycle its clock starts.
@@ -90,6 +94,7 @@ static func make(
 	var life := HeroLife.new()
 	life.name = "Life"
 	life.process_priority = PROCESS_PRIORITY
+	life.visibility_layer |= WorldGlow.LAYER
 	life.material = rig.material
 	life._sheet = sheet
 	life._every = BLINK_EVERY[place % BLINK_EVERY.size()]
@@ -128,6 +133,8 @@ func dress(rimmed: Dictionary[StringName, Texture2D], sheet: PixelSheet) -> void
 	for key: StringName in _parts:
 		var shown: bool = _shut if _eyed.has(key) else _dim
 		_give(key, shown)
+	if companion != null:
+		companion.dress(rimmed)
 
 
 ## Takes [param tone]'s colours for the drone's blades and the lamp while dim: a hero's colourway
@@ -137,6 +144,8 @@ func dye(tone: DeepglowTone) -> void:
 	if _colour != tone.colour:
 		_colour = tone.colour
 		queue_redraw()
+	if companion != null:
+		companion.dye(tone)
 
 
 ## Moves its clock on by [param delta] seconds, unless the world is catching up, and shows what
@@ -144,15 +153,19 @@ func dye(tone: DeepglowTone) -> void:
 func advance(delta: float) -> void:
 	if not _stalled():
 		_clock += delta
+		if companion != null:
+			companion.advance(delta)
 	_show()
 
 
 ## Shows the figure as posed: flashing white when [param flashing], fallen when [param fallen], its
-## body posed by [param body].
-func pose(flashing: bool, fallen: bool, body: Transform2D) -> void:
+## body posed by [param body], [param walking] of the way (0 to 1) into its walk.
+func pose(flashing: bool, fallen: bool, body: Transform2D, walking: float = 0.0) -> void:
 	_flashing = flashing
 	_fallen = fallen
 	_body = body
+	if companion != null:
+		companion.pose(fallen, walking)
 	_show()
 
 
