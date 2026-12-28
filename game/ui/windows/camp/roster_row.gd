@@ -9,8 +9,8 @@ extends Control
 ## Those beside stand in the order the game lists its classes ([method Content.hero_class_ids]) as
 ## the tab comes into view ([method stand_as_listed]). While it shows each keeps its place: the two
 ## of a swap trade theirs, and a class found takes the next free one. The places are as wide in
-## every row, the widest that hold all the game has in play of any role, two at the least and
-## [constant PLACES] at the most.
+## every row, the widest that hold all there are of any role, in play or in the colony already, two
+## at the least and [constant PLACES] at the most ([method place_wide]).
 ##
 ## The row makes its cards ([method follow]) and words them ([method refresh]). What pressing them
 ## does is the tab's, told of each as it is made ([signal card_made]).
@@ -34,6 +34,10 @@ const JOBS: Dictionary[HeroClassDef.Role, String] = {
 ## The line for one not found, and for more.
 const ONE_HIDDEN: String = "One more is out there. Its artifact lies in a cache down a side path."
 const MORE_HIDDEN: String = "%d more are out there. Their artifacts lie in caches down side paths."
+## The tip of a hero's Gather while each of [constant Gathering.PACKS] packs is taken: by who is
+## out, or with one of them back, whose pack is free once its haul is collected.
+const PACKS_TAKEN: String = "Three are out already."
+const PACK_WAITS: String = "Collect from one who is back first."
 
 var role: HeroClassDef.Role
 var role_label: Label
@@ -45,6 +49,8 @@ var hidden_label: Label
 
 var _simulation: Simulation
 var _looks: HeroLooks
+## The width of a place beside the one going down.
+var _wide: float = 0.0
 ## Who the cards were last made for, and what their words were made from.
 var _made_for: Array = []
 var _worded_from := ShownValues.new()
@@ -70,9 +76,11 @@ func setup(
 	add_child(role_label)
 
 
-## Makes the row's cards again if who stands in it changed; true if it did.
+## Makes the row's cards again if who stands in it, or how wide its places are, changed; true if
+## it did.
 func follow() -> bool:
 	var party: Party = _simulation.party
+	_wide = place_wide(size.x, party)
 	var down: Hero = party.heroes[role] if role < party.heroes.size() else null
 	var at_camp: Array[StringName] = []
 	var found: Array[StringName] = []
@@ -86,7 +94,7 @@ func follow() -> bool:
 			found.append(class_id)
 		elif _simulation.roster.is_hidden(class_id):
 			unfound += 1
-	var now: Array = [down.id if down != null else -1, at_camp, found, unfound]
+	var now: Array = [down.id if down != null else -1, at_camp, found, unfound, _wide]
 	if now == _made_for:
 		return false
 	_made_for = now
@@ -101,9 +109,9 @@ func follow() -> bool:
 		var hero: Hero = _benched(class_id)
 		var made: RosterCard
 		if hero != null:
-			made = RosterCard.for_hero(hero, true, place_wide(size.x))
+			made = RosterCard.for_hero(hero, true, _wide)
 		else:
-			made = RosterCard.for_recruit(class_id, place_wide(size.x))
+			made = RosterCard.for_recruit(class_id, _wide)
 		beside.append(_add(made))
 	_place(unfound)
 	_worded_from = ShownValues.new()
@@ -134,20 +142,27 @@ func refresh(sending: int) -> void:
 		card.show_progress(CampProgress.trip(gathering, card.hero_id) if out else CampProgress.NONE)
 
 
-## The width of a place beside the one going down, in a row [param wide] UI pixels across.
-static func place_wide(wide: float) -> float:
+## The width of a place beside the one going down, in a row [param wide] UI pixels across: of all
+## in play and, given [param party], whoever else its colony has or found.
+static func place_wide(wide: float, party: Party = null) -> float:
 	var fullest: int = 2
-	var in_play: Array[StringName] = Content.classes_in_play()
 	for of_role: HeroClassDef.Role in HeroClassDef.Role.values():
 		var others: int = -1
-		for class_id: StringName in in_play:
-			others += 1 if Content.hero_class(class_id).role == of_role else 0
+		for class_id: StringName in Content.hero_class_ids():
+			var def: HeroClassDef = Content.hero_class(class_id)
+			if def.role == of_role and (def.in_play() or _is_in(party, class_id)):
+				others += 1
 		fullest = clampi(others, fullest, PLACES)
 	return floorf((wide - GOING_WIDE - GAP - (fullest - 1) * CARD_GAP) / fullest)
 
 
+## True when [param party]'s colony has a hero of [param class_id], or its artifact.
+static func _is_in(party: Party, class_id: StringName) -> bool:
+	return party != null and (party.has_class(class_id) or party.artifacts.has(class_id))
+
+
 func _place_left(place: int) -> float:
-	return GOING_WIDE + GAP + place * (place_wide(size.x) + CARD_GAP)
+	return GOING_WIDE + GAP + place * (_wide + CARD_GAP)
 
 
 ## The hero at camp of class [param class_id], or null.
@@ -207,6 +222,7 @@ func _word(sending: int) -> void:
 	var roster: Roster = _simulation.roster
 	_worded_from.begin()
 	_worded_from.see(sending)
+	_worded_from.see(_why_not())
 	if going != null:
 		_see_hero(going.hero_id)
 	for card: RosterCard in beside:
@@ -287,4 +303,13 @@ func _show_at_camp(card: RosterCard) -> void:
 				state, TripTale.back_text(_simulation, id), TripTale.collect_tip(_simulation, id)
 			)
 		_:
-			card.show_trip(state, "", "")
+			var why_not: String = _why_not()
+			card.show_trip(state, "", why_not, not why_not.is_empty())
+
+
+## Why a hero with no trip cannot be sent on one; "" while it can.
+func _why_not() -> String:
+	var gathering: Gathering = _simulation.gathering
+	if gathering.packs_out() < Gathering.PACKS:
+		return ""
+	return PACK_WAITS if gathering.waiting() > 0 else PACKS_TAKEN

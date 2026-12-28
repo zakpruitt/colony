@@ -401,7 +401,8 @@ func test_r7_the_scenes_clicks() -> void:
 		var box: Control = case[0]
 		var work: StringName = case[1]
 		shop.set_page(ShopWindow.Page.UPGRADES)
-		_frame(main, 0)
+		shop.campsite.pan_to(CampSpots.at(work))
+		_frame(main, 0, CampPan.EASE_SECONDS)
 		await _frames()
 		assert_true(box.is_visible_in_tree(), "(%s answers)" % box.name)
 		_click(main, box)

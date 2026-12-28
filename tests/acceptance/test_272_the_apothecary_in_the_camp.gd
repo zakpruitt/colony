@@ -35,7 +35,7 @@ func _shop_of(main: Main) -> CampWorkshop:
 func _apothecary_in_view(
 	room: Vector2i, level: int, held: int = 0, brewed: int = 0, left: int = LONG
 ) -> Main:
-	return await _workshop_camp(room, APOTHECARY, level, held, brewed, left, true)
+	return await _workshop_camp(room, APOTHECARY, level, held, brewed, left)
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -87,8 +87,8 @@ func test_r1_one_class_for_a_workshop() -> void:
 
 
 func test_r2_the_apothecarys_four_looks() -> void:
-	assert_gte(CampSpots.REACH, 350, "the camp reaches 350 or more")
-	assert_eq(CampSpots.at(APOTHECARY), 300, "the apothecary stands 300 right of the fire")
+	assert_gt(CampSpots.at(APOTHECARY), CampSpots.at(&"beacon"), "it stands past the Beacon")
+	assert_lt(CampSpots.at(APOTHECARY) + HALF, float(CampSpots.REACH), "inside the camp's reach")
 	var sheet: PixelSheet = _workshop_sheet(APOTHECARY)
 	assert_not_null(sheet, "the sheet is baked")
 	if sheet == null:
@@ -343,9 +343,11 @@ func test_r5_they_answer_the_mouse() -> void:
 	)
 	# A click on either shows the Works tab on the apothecary.
 	for box: Control in [workshop.box, workshop.keeper_box]:
-		shop.set_page(ShopWindow.Page.UPGRADES)
-		shop.works.choose(KILN)
-		_frame(main, 0)
+		shop.show_work(KILN)
+		shop.set_page(ShopWindow.Page.HEROES)
+		shop.campsite.show_spot(APOTHECARY)
+		_eased(main)
+		await _frames()
 		_click(main, box)
 		assert_eq(shop.page(), ShopWindow.Page.WORKS, "%s: the Works tab" % box.name)
 		assert_eq(shop.works.chosen(), APOTHECARY, "%s: the apothecary chosen" % box.name)
@@ -391,11 +393,9 @@ func test_r6_found() -> void:
 		sim.works.restore_workshop(APOTHECARY, 2, 0, 0, 0)
 		var shop: ShopWindow = main.hud.shop
 		main.ui.windows.open_window(ShopWindow.ID)
-		shop.set_page(ShopWindow.Page.WORKS)
-		shop.works.choose(KILN)
-		_frame(main, 0)
-		await _frames()
-		_frame(main, 0)
+		shop.show_work(KILN)
+		shop.campsite.pan_to(0.0)
+		_eased(main)
 		await _frames()
 		var scene: CampScene = shop.campsite
 		var view := Rect2(Vector2.ZERO, scene.size)
@@ -404,25 +404,24 @@ func test_r6_found() -> void:
 		assert_false(
 			view.encloses(_inked_rect(apothecary.body, scene)), "%s setup: not in view" % room
 		)
-		# A work already wholly in view: the pan stays.
-		var painted: int = scene.backdrops
-		_click(main, shop.strip.tile_of(KILN))
-		for i: int in PAN_FRAMES:
-			_frame(main, 0)
-		await _frames()
-		assert_eq(shop.works.chosen(), KILN, "%s: the kiln chosen again" % room)
-		assert_eq(scene.pan, 0.0, "%s: the kiln in view, the pan stays" % room)
-		assert_eq(scene.backdrops, painted, "%s: nothing eased" % room)
 		for work: StringName in [APOTHECARY, KILN, APOTHECARY]:
 			_click(main, shop.strip.tile_of(work))
 			assert_eq(shop.works.chosen(), work, "%s: %s chosen" % [room, work])
-			for i: int in PAN_FRAMES:
-				_frame(main, 0)
+			_eased(main)
 			await _frames()
 			assert_true(
 				view.encloses(_inked_rect(scene.workshops[work].body, scene)),
 				"%s: %s wholly in view at pan %s" % [room, work, scene.pan]
 			)
+		# A work already wholly in view: the pan stays.
+		var pan: float = scene.pan
+		var painted: int = scene.backdrops
+		_click(main, shop.strip.tile_of(APOTHECARY))
+		_eased(main)
+		await _frames()
+		assert_eq(shop.works.chosen(), APOTHECARY, "%s: chosen again" % room)
+		assert_eq(scene.pan, pan, "%s: in view, the pan stays" % room)
+		assert_eq(scene.backdrops, painted, "%s: nothing eased" % room)
 		main.free()
 
 

@@ -6,7 +6,9 @@ extends VBoxContainer
 ## height: the hero going down in the role's spot, under the heading [code]Going down[/code], and
 ## beside it the others of the role, under [code]At Camp[/code]. Each heading is bold
 ## [code]soft[/code] with an [code]edge[/code] hairline after it to the end of what it heads
-## ([method rule_after]). Pointed at, a role's name says its job, a hero's card its level and its
+## ([method rule_after]). Once more heroes are at camp than there are packs
+## ([constant Gathering.PACKS]), how many are taken stands after [code]At Camp[/code]
+## ([member packs_label]). Pointed at, a role's name says its job, a hero's card its level and its
 ## points, and a waiting class's the artifact found and the level the hero would arrive at. A click
 ## on a hero's picture opens its window ([method HeroWindows.open_hero]).
 ##
@@ -18,9 +20,10 @@ extends VBoxContainer
 ## the other rows step aside. A line's [code]Send[/code] there asks [method Gathering.send] and
 ## closes it, as [code]Cancel[/code], [kbd]Esc[/kbd] with the Camp in front ([ShopWindow]) and
 ## leaving the tab do asking nothing. It closes too when its hero is sent or asked down from
-## elsewhere ([CampRound]). A hero out is called home ([method Gathering.call_home]) and one back
-## collected ([method Gathering.collect]) from the same button; a button pressed twice in one tick
-## asks once.
+## elsewhere ([CampRound]), and as the last pack goes to another: the other heroes' buttons are
+## dull until a haul is collected. A hero out is called home ([method Gathering.call_home]) and one
+## back collected ([method Gathering.collect]) from the same button; a button pressed twice in one
+## tick asks once.
 ##
 ## A row's cards are made again the moment who stands in it changes (a find, a recruit, a swap), in
 ## the frame the event is heard in, open or not; their words are brought up to date every frame the
@@ -34,6 +37,7 @@ extends VBoxContainer
 
 const GOING_WORDS: String = "Going down"
 const BENCH_WORDS: String = "At Camp"
+const PACKS_WORDS: String = "%d of %d out"
 ## The least and the most UI pixels between the tab's parts, and those between a heading's words
 ## and its hairline.
 const PART_GAP: int = 3
@@ -49,6 +53,8 @@ var bench_cards: Array[RosterCard] = []
 var recruit_cards: Array[RosterCard] = []
 var going_heading: Label
 var bench_heading: Label
+## How many heroes have a trip of how many can, hidden while everyone at camp can.
+var packs_label: Label
 ## Opens a hero's window from its picture; given by [UiRoot], null without one.
 var hero_windows: HeroWindows
 ## Marks the colony's changes: bursts and banners. Given through [ShopWindow]; null for none.
@@ -66,8 +72,9 @@ var _tip: UiTip
 var _sending: int = -1
 ## The tick each hero's trip button last asked the simulation on.
 var _asked_at: Dictionary[int, int] = {}
-## Who is in the colony, as the rows were last told of.
+## Who is in the colony, as the rows were last told of, and what the packs' line was made from.
 var _made_from: ShownValues = ShownValues.new()
+var _packs_from: ShownValues = ShownValues.new()
 
 
 func _init() -> void:
@@ -104,6 +111,8 @@ func setup(simulation: Simulation, world: World, width: float) -> void:
 	(going_heading.get_parent() as Control).custom_minimum_size.x = RosterRow.GOING_WIDE
 	bench_heading = _heading(headings, "AtCamp", BENCH_WORDS)
 	(bench_heading.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	packs_label = WindowText.label("Packs", "", UiColours.SOFT)
+	bench_heading.add_sibling(packs_label)
 	for role: HeroClassDef.Role in HeroClassDef.Role.values():
 		var row := RosterRow.new()
 		row.card_made.connect(_on_card_made)
@@ -142,7 +151,8 @@ func add_tips(tips: UiTip) -> void:
 ## what changed.
 func refresh() -> void:
 	_follow_colony()
-	if _sending >= 0 and not _at_rest(_sending):
+	_count_packs()
+	if _sending >= 0 and not _can_go(_sending):
 		close_panel()
 	for row: RosterRow in rows:
 		row.refresh(_sending)
@@ -202,6 +212,19 @@ func _follow_colony() -> void:
 	bench_cards.sort_custom(
 		func(a: RosterCard, b: RosterCard) -> bool: return a.hero_id < b.hero_id
 	)
+
+
+## Words how many of the packs are taken; nothing while there is one for each hero at camp.
+func _count_packs() -> void:
+	var at_camp: int = _simulation.party.bench.size()
+	var out: int = _simulation.gathering.packs_out()
+	_packs_from.begin()
+	_packs_from.see(at_camp)
+	_packs_from.see(out)
+	if not _packs_from.changed():
+		return
+	packs_label.visible = at_camp > Gathering.PACKS
+	WindowText.set_text(packs_label, PACKS_WORDS % [out, Gathering.PACKS])
 
 
 func _on_card_made(card: RosterCard) -> void:
@@ -325,13 +348,15 @@ func _first_ask(hero_id: int) -> bool:
 	return true
 
 
-## True while hero [param hero_id] is at camp with no trip and is not asked down.
-func _at_rest(hero_id: int) -> bool:
+## True while hero [param hero_id] could be sent gathering: at camp with no trip, not asked down,
+## and a pack free.
+func _can_go(hero_id: int) -> bool:
 	var card: RosterCard = _card_of(hero_id)
 	return (
 		card != null
 		and card.benched
 		and _simulation.gathering.state_of(hero_id) == Gathering.State.NONE
+		and _simulation.gathering.packs_out() < Gathering.PACKS
 		and not _simulation.roster.swap_waits(hero_id)
 	)
 

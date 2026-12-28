@@ -54,7 +54,8 @@ A test that builds more than the simulation extends a fixture, which brings the 
 | `MainFixture` | needs the whole main scene in a UI room (`ROOM_SMALL`, `ROOM_LARGE`) | `_main(room)`, `_main_of(simulation, room)` (a game the test set up, saved and loaded: the way in for a recruited class, whose artifact it adds), `_frame(main, ticks)` over `_frame_parts`, `_until(…)`, `_click(main, control)`, `_press`, `_drag` |
 
 Most parts of the game have one of their own on top of these, with what their tests share: `CampFixture`,
-`WorksFixture`, `HeroWindowFixture`, `TalentTreeFixture`, `LooksFixture`, `FrameFixture`, `FrameNewsFixture`,
+`RosterFixture` (the Heroes tab), `CastFixture` (nine at camp, everything in it at any rank), `WorksFixture`,
+`HeroWindowFixture`, `TalentTreeFixture`, `LooksFixture`, `FrameFixture`, `FrameNewsFixture`,
 `GoalsFixture`, `StillFightFixture` (two sides who stand still), `CrowdedFightFixture` (the words over a fight:
 any four grown heroes, or one name with a number laid on it), `GuardianFixture`, `SidePathFixture`, `DarkStageFixture`, `CaveFixture`, `AbilityKitFixture` (abilities in a
 battle nobody watches), `QuietFightFixture` (one in which nobody does anything of itself, so a blow, a status or a

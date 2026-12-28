@@ -17,16 +17,15 @@ const SEVEN: Array[StringName] = [
 
 ## The main scene in [param room], the area that opens [param workshop_id] open, the workshop at
 ## [param level] holding [param held] batches (the one in hand with [param left] ticks to go)
-## and having made [param made], the Camp open and drawn. With [param in_view] the camp then
-## looks along to the workshop, as near as it can.
+## and having made [param made], the Camp open, looked along to the workshop as near as it can be,
+## and drawn.
 func _workshop_camp(
 	room: Vector2i,
 	workshop_id: StringName,
 	level: int,
 	held: int = 0,
 	made: int = 0,
-	left: int = BATCH_LONG,
-	in_view: bool = false
+	left: int = BATCH_LONG
 ) -> Main:
 	var main: Main = _main(room)
 	var sim: Simulation = main.simulation
@@ -36,13 +35,17 @@ func _workshop_camp(
 	main.ui.windows.open_window(ShopWindow.ID)
 	_frame(main, 0)
 	await _frames()
-	if in_view:
-		main.hud.shop.campsite.pan_to(CampSpots.at(workshop_id))
-		for i: int in PAN_FRAMES:
-			_frame(main, 0)
+	main.hud.shop.campsite.pan_to(CampSpots.at(workshop_id))
+	_eased(main)
 	_frame(main, 0)
 	await _frames()
 	return main
+
+
+## Frames of [param main] enough for the camp to stand still again.
+func _eased(main: Main) -> void:
+	for i: int in PAN_FRAMES:
+		_frame(main, 0)
 
 
 ## Puts a hero of each class of [param class_ids] on [param sim]'s bench at level 20; returns their

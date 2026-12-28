@@ -4,7 +4,9 @@ extends Control
 ## a bar to the next, which glints as something new counts while it shows. Its own dark plate keeps
 ## the stars and the Beacon behind it out of its words.
 
-const WIDE: float = 148.0
+## As wide as the longest name and what it gives ask, no wider: in the least scene the head of a
+## hero by the left tent comes up beside it.
+const WIDE: float = 132.0
 const TALL: float = 24.0
 const BAR_TALL: int = 3
 const PAD: float = 6.0

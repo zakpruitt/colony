@@ -105,6 +105,13 @@ party was sent there or fell seconds before; in situ a part costs about twice wh
 measures, so set a budget from a `perf` run; and timings taken while another lane runs the suite
 are rough.
 
+`perf` opens no window. What an open one costs a frame is weighed in a throwaway test on its fixture that times
+the window's `advance` over some hundred frames, in turns with what it is compared to. End it with `fail_test`:
+`dev.py test` keeps what a script printed only when it fails (`.shots/tests_1.log`). Then delete it and its `.uid`.
+What is hidden never draws, and `draws_of(item)` hears that item and none of its children, so a count of a window's
+own draws can hold 0 to 0. A test that something costs little holds that what does not show is not moved: read the
+clocks of its whole branch before and after a frame (`CastFixture._clocks_of`, `test_416`'s `test_r4_what_it_costs`).
+
 What is not a frame of play (a window being made, a test) is weighed with the engine's own profiler, which
 works headless: `godot_console --headless -d --profiling --path . -s <script.gd> < /dev/null` prints, about
 once a second and for each long frame, every function's calls and its time, with and without what it calls.

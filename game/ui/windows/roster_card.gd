@@ -16,9 +16,10 @@ extends Panel
 ## ([member points_tag]) while it has points to spend. Its [member swap_button] shows only while it
 ## can go down; once it is asked down the line says so in [code]bone[/code] ([constant ASKED]), and
 ## there is nothing to press until it goes. Its [member trip_button] says [constant GATHER] while
-## the hero has no trip ([constant CANCEL] on a card that is [member lit]: the trip panel is open
-## for it); while it is out, [constant CALL_HOME], the line telling the trip; and once it is back
-## [constant COLLECT], offering, the line saying what it brought in the class's colour.
+## the hero has no trip, dull while it cannot be sent ([constant CANCEL] on a card that is
+## [member lit]: the trip panel is open for it); while it is out, [constant CALL_HOME], the line
+## telling the trip; and once it is back [constant COLLECT], offering, the line saying what it
+## brought in the class's colour.
 ##
 ## A waiting class's card ([method for_recruit]) says the level it joins at, its artifact's picture
 ## after the words, and has its price at the right end, a [PriceButton] that recruits it: the gold
@@ -252,8 +253,9 @@ func show_hero(hero: Hero, can_swap: bool = false, asked: bool = false) -> void:
 
 
 ## Words the card of a hero at camp for its trip: none, out or back. [param shown] is the trip's
-## words in the level's place ("" for none), [param tip] the trip button's tooltip.
-func show_trip(state: Gathering.State, shown: String, tip: String) -> void:
+## words in the level's place ("" for none), [param tip] the trip button's tooltip, and with
+## [param dull] pressing the button does nothing.
+func show_trip(state: Gathering.State, shown: String, tip: String, dull: bool = false) -> void:
 	trip_tip = tip
 	WindowText.set_text(trip_label, shown)
 	var back: bool = state == Gathering.State.BACK
@@ -266,6 +268,7 @@ func show_trip(state: Gathering.State, shown: String, tip: String) -> void:
 	if trip_button.text != words:
 		trip_button.text = words
 	trip_button.offers = back
+	trip_button.disabled = dull
 
 
 ## Shows [param share] of the hero's trip as a bar along the card's bottom, in the class's colour;

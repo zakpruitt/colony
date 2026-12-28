@@ -359,7 +359,7 @@ func test_r1_a_moment_for_each_finished_class() -> void:
 
 
 ## Every class with a figure of its own stands in the cast demo, a row of them at a time, under its
-## name; and the camp preview brings three no new game starts with.
+## name; and the camp preview brings as many no new game starts with as the camp has places for.
 func test_r1_the_demo_and_the_preview_take_the_heroes_there_are() -> void:
 	for class_id: StringName in FIGURES:
 		add_class_like(KNIGHT, class_id, "Figure").looks_like = &""
@@ -384,7 +384,10 @@ func test_r1_the_demo_and_the_preview_take_the_heroes_there_are() -> void:
 	var at_camp: Array[StringName] = []
 	for hero: Hero in (preview.get("main") as Main).simulation.party.bench:
 		at_camp.append(hero.class_id)
-	assert_eq(at_camp, classes_to_find().slice(0, 3), "the first three no new game starts with")
+	var others: Array[StringName] = Content.hero_class_ids().filter(
+		func(id: StringName) -> bool: return not Party.STARTING_CLASSES.has(id)
+	)
+	assert_eq(at_camp, others.slice(0, CampScene.SEATS), "a full camp no new game starts with")
 
 
 ## The classes of the heroes [param demo] shows now, from the left: each whole on the screen, clear

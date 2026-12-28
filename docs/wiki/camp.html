@@ -120,7 +120,8 @@ together; what they add short of a whole one is kept for the next drop of that r
 resource held.</p>
 <h3 id="trips">Gathering trips</h3>
 <p>A hero on the bench can be sent on a trip to any open area, the one the party is in too, and comes
-back with some of that area's resource. Any number can be out at once, one trip each. A trip runs on the
+back with some of that area's resource. The colony has three packs, so at most three heroes are out at once,
+however many wait at camp; one back with its haul keeps its pack until the haul is collected. A trip runs on the
 game's own clock whatever the party does (fighting, resting, wiped or on a journey), and while the game
 is closed too: the time away is played through, so a trip that ends while you are away is back when you
 return. The haul is fixed as the trip starts, by the hero's level then: the table's haul at level 50,
@@ -178,8 +179,8 @@ called home and one for each class. Finds and tales are kept in the save.</p>
   what collecting gives: <em>18 clay and 240 gold</em>, <em>18 clay and 4 firebrick</em>.</li>
   <li><strong>At the fire.</strong> In the camp scene the hero says its tale in a speech bubble over its
   head for 5 seconds: once as the Camp opens with it back, and at once if it comes back while the Camp
-  is open. One bubble shows at a time, on two lines at most, and only while
-  its hero is in view as you look along the camp; another hero's waits its turn. Pointing at the hero (or its
+  is open. One bubble shows at a time, on two lines at most; another hero's waits its turn, and one whose
+  hero is out of view waits until you look along the camp to it and the camp stands still. Pointing at the hero (or its
   sack) shows the tale under what the tip said before.</li>
   <li><strong>Collected.</strong> The journal writes one line, the tale and what was given: <em>The
   Bard sang the clay hounds to sleep and dug in peace. +18 clay</em>, with a find <em>+18 clay, +240
@@ -198,15 +199,19 @@ time (<em>2 h</em>, <em>4 h</em>, <em>8 h</em>), what this hero would bring of t
 resource (<em>about 15 clay</em>), its own <code>Send</code> and its chance of a find (see
 <a href="#tales-told">Tales told</a>). <code>Cancel</code>, <kbd>Esc</kbd>
 or another tab closes the panel and sends no one.
+With three out, or back and not collected, the others' <code>Gather</code> is dull and its tip says
+<em>Three are out already.</em>, or <em>Collect from one who is back first.</em> while one of them has come
+back. Once more than three heroes are at camp, how many of the three packs are taken
+stands beside the heading: <em>2 of 3 out</em>.
 A hero out reads <em>In the Claypits, back in 1 h 12 min</em> in place of its level
 (real time, rounded up to the minute: <em>1 min</em> at the end), and its one button is
 <code>Call home</code>, whose tip says what it would bring now (<em>Comes home now with 5 clay</em>, or
 <em>with nothing</em>). A hero back reads <em>Back with 15
 clay</em> in its class's colour, with what it found after it, and its one button is
 <code>Collect</code>, in gold.</p>
-<p>In the camp scene a hero who is out leaves its seat empty but for a pennant, a pole with a flag
+<p>In the camp scene a hero who is out leaves its place empty but for a pennant, a pole with a flag
 in its class's colour, and the bar of its trip at its foot. Pointing at it says
-<em>Gathering in the Claypits. Back in 1 h 12 min.</em> A hero back stands at its seat again with a sack at
+<em>Gathering in the Claypits. Back in 1 h 12 min.</em> A hero back stands at its place again with a sack at
 its feet and what it brought under it in gold. Click either for the Heroes tab. The times on the cards
 and in the tips change once a minute, and only while the Camp is open.</p>
 <p>Each hero back with a haul adds one to the Camp button's gold tag, and the Heroes tab's button
@@ -240,7 +245,8 @@ each with its picture, a short value and a bar. The value is the time left on a 
 panel shows under the row, its tile lit, and the camp looks along to the work. A tile is gold while its work waits for you. A
 workshop whose area is still closed has its tile too, dim, reading <em>Closed</em>; the other three come once they can be used. The
 tab opens on the first work that waits, else on the one it showed last, else on the first workshop
-whose area is open. Clicking the kiln in the camp opens it on the kiln, the Beacon on the Beacon.</p>
+whose area is open. Whatever brings the tab up, the camp looks along to that work, so you see it grow as you
+build. Clicking the kiln in the camp opens it on the kiln, the Beacon on the Beacon.</p>
 <p>A workshop's panel reads the same for each, in its own words: the kiln fires, the apothecary brews. For
 the kiln: until Ember Deep is open it shows only the kiln's name, dim, what it will do, and <em>Opens when
 the Bone Lord falls</em>. Open but not built, it shows its name, what it will make, the <strong>Makes</strong> row
@@ -269,8 +275,8 @@ below as a built one has it, and what that is <strong>For</strong> (<em>the Beac
 <p>The right column has the level built at its top (<em>level 2 of 4</em>) and under it one row a level, with what it gives (<em>Holds 2 batches</em>, <em>A batch takes
 1 h 30 min</em>): a tick for each level built and the gold price of the next, a button that lights once the
 colony can pay. The levels after the next are faint. A level built rolls the level's name. The countdown changes once a real minute.</p>
-<p><strong>The kiln in the camp.</strong> Left of the tents, once built, the kiln stands in the camp
-and looks like its level: a clay oven, then a brick kiln with a woodpile, then the potter's works under
+<p><strong>The kiln in the camp.</strong> Right of the Beacon (look along the camp to see it), once built, the
+kiln stands in the camp and looks like its level: a clay oven, then a brick kiln with a woodpile, then the potter's works under
 a roof with a shelf of pots, then the great kiln with two chimneys and a lean-to full of pots. Its fire
 door is in the same place in all four. While a batch fires the door glows and smoke rises from the
 chimney (four frames a second); idle, the door is dark and there is no smoke. Use leaves its marks:
@@ -312,8 +318,8 @@ on the game's clock and while the game is closed, nothing to collect; it counts 
 then, <strong>For</strong> <em>draughts and the Elder Tree</em> while it is not built, the glowcaps' icon and 20, the old bones' icon and 20, then the tonics' icon and 6 in its
 <strong>Makes</strong> row, <strong>Brewing</strong> for the batch in hand, <em>needs 8 more glowcaps, from Mossy Hollow</em>,
 <em>18 tonics</em> in store and <em>13 more batches change how it looks</em>.</p>
-<p><strong>The apothecary in the camp.</strong> Far right of the fire, past the Beacon (300 sprite
-pixels out, so look along the camp to see it), the apothecary stands once built and looks like its
+<p><strong>The apothecary in the camp.</strong> Far right of the fire, past the trophies (look along the camp
+to see it), the apothecary stands once built and looks like its
 level: a cauldron on a tripod under a hide awning, then a drying rack of caps and bones beside it, then
 a timber hut with a shelf of jars and the cauldron at its door, then the hut with a cellar hatch, a
 second cauldron and a chimney. It is drawn black with Mossy Hollow's green and bone-pale detail. While
@@ -326,8 +332,7 @@ standing easy while it is idle. Point at the apothecary for its level and state 
 Herbalist</em>: <em>Brewing a batch, done in 48 min</em>, or <em>Idle</em>), at the herbalist for
 <em>Keeps the apothecary: a batch takes 1 h 30 min</em>; clicking either opens the Works tab on the
 apothecary. A level bought while the Camp is open swells it in its new look. Choosing a work by
-its tile that stands out of view (the apothecary, or the kiln once you have looked away from it)
-glides the camp to it.</p>
+its tile glides the camp to it when it stands out of view.</p>
 <div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The apothecary, level 1: a cauldron under a hide awning" title="Apothecary" style="width:112px;height:88px;background-image:url(sprites/props/camp_apothecary.png);background-position:-0px 0;background-size:1344px 88px"></span></span><figcaption><strong>Apothecary</strong>A cauldron under an awning</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The apothecary, level 2: a drying rack beside it" title="Drying rack" style="width:112px;height:88px;background-image:url(sprites/props/camp_apothecary.png);background-position:-112px 0;background-size:1344px 88px"></span></span><figcaption><strong>Drying rack</strong>Caps and bones drying</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The apothecary, level 3: a timber hut" title="Herbalist" style="width:112px;height:88px;background-image:url(sprites/props/camp_apothecary.png);background-position:-224px 0;background-size:1344px 88px"></span></span><figcaption><strong>Herbalist</strong>A hut with a shelf of jars</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The apothecary, level 4: the cellar" title="Cellar" style="width:112px;height:88px;background-image:url(sprites/props/camp_apothecary.png);background-position:-336px 0;background-size:1344px 88px"></span></span><figcaption><strong>Cellar</strong>A cellar hatch, two cauldrons, a chimney</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The herbalist" title="The herbalist" style="width:64px;height:64px;background-image:url(sprites/keepers/herbalist.png),url(sprites/keepers/herbalist.png),url(sprites/keepers/herbalist.png),url(sprites/keepers/herbalist.png);background-position:-192px 0,-128px 0,-64px 0,-0px 0;background-size:256px 64px,256px 64px,256px 64px,256px 64px"></span></span><figcaption><strong>The herbalist</strong>Keeps the apothecary</figcaption></figure></div>
 <h2 id="draughts">Draughts</h2>
 <p>What tonics are for. Twelve tonics from the apothecary's store pour a draught: a boon to the whole party
@@ -450,8 +455,8 @@ window the pictures above the track show how the tower grows.</p>
 <p>Under the track you can see how many more batches you need, rounded up
 (<em>27 more batches.</em>); once you have enough, the gold button says so. Until the first stage of any great work
 is raised, the line there also says <em>A trader comes to the Camp once a great work is begun.</em></p>
-<p><strong>The Beacon in the camp.</strong> Right of the tents, once the kiln is built, the Beacon's plot is
-marked out with stakes and rope. Each stage raised stands there: a stone footing, the tower under
+<p><strong>The Beacon in the camp.</strong> Between the Trade Post and the kiln, once the kiln is built, the
+Beacon's plot is marked out with stakes and rope. Each stage raised stands there: a stone footing, the tower under
 scaffold, the tower with its lamp room's window lit, and the finished Beacon with braziers on its
 footing and its lamp burning, the tallest building in the camp. At the last stage a beam turns over the
 camp, a loop of four frames two a second, the lamp's glow swelling and easing with it, over the sky and
@@ -496,7 +501,7 @@ workshop makes, and no firebrick once the Beacon is finished.</p>
 <p>An average kill is one at the last safe stage of whichever open area pays the most, wherever the party is, so gold
 offers grow as it holds deeper stages and walking elsewhere changes no price.</p>
 <p><strong>On screen.</strong> Until a great work can be seen on the Works tab (a workshop that makes for one is built) the
-Requests tab says nothing of him; then it says what will bring him. While he is here he stands between the Beacon and the trophies with his pack and his
+Requests tab says nothing of him; then it says what will bring him. While he is here he stands right of the tents, by the Trade Post, with his pack and his
 lantern, a bar of his stay at his feet; if the Camp is open as he comes, he walks in. The Requests tab,
 under the board's notes, shows how long he stays and a card for each offer, read as a recipe (<em>60 old bones &gt; 45
 glowcaps</em>), with a thin bar and what you hold of what he wants (<em>29 / 90</em>, or short, <em>3,636M / 3,637M</em>, once the numbers are too long; the bar is full and gold when you can pay) and <em>Trade</em>, gold then too. A taken offer says <em>You have 29</em> and <em>Traded</em>. Point at <em>Trade</em> for how much
@@ -776,11 +781,11 @@ on the Camp button. It is the big window: 798 pixels of the UI across, 6 of them
 and most of it is the camp itself, a scene over the tabs. It stays in one place on every tab.</p>
 <p id="strip"><strong>Collect all.</strong> The tabs are the one row between the scene and what a tab holds. At
 its right end, whichever tab is open, stands a button that shows only while it has something to do: <em>Collect all</em> collects every hero back and hands in every request done; it
-never spends anything. After that it reads <em>Send again</em> and sends the same heroes where they last were (the
-game remembers that only while it is open). With nothing to collect and no one to send it is gone, and the tabs stay where they are.</p>
+never spends anything. After that it reads <em>Send again</em> and sends the heroes who came back last, as many as there are
+packs free, where they last were (the game remembers that only while it is open). With nothing to collect and no one to send it is gone, and the tabs stay where they are.</p>
 <p id="watch"><strong>On the main screen.</strong> With the Camp closed, what it has running stands under the goals
 at the top left: a tile with a bar and the time left for each batch, for the trip soonest home and for the trader's stay, and a gold one
-for anything that waits for you (the great works share one: the one you can pay for, else the first not finished), but for a thing to build that the goals above already name. They stand two to a line; one whose words need more room has the line to itself. Click one to open the Camp there. With nothing running there is nothing to see;
+for anything that waits for you (the great works share one: the one you can pay for, else the first not finished), but for a thing to build that the goals above already name. They stand two to a line; one whose words need more room has the line to itself. Click one to open the Camp there (<em>Gathering</em> looks along to the first hero who is back). With nothing running there is nothing to see;
 <kbd>G</kbd> hides it with the goals.</p>
 <p id="rank"><strong>The camp's rank.</strong> At the scene's top left the camp has a rank: Campfire, Bivouac,
 Outpost, Hamlet, Village, Stronghold, Haven, and Colony once everything is built. Its bar fills with everything
@@ -797,23 +802,28 @@ of the labyrinth in a cliff. The campfire burns in the middle (its flame changes
 a warm pool of light on the ground, a tent either side with a bedroll by it. Whatever burns gives light in its own colour: the fire, the kiln and
 the cauldron while they work, the Beacon's doorway and later its lamp, whose beam sweeps over the camp, the
 trader's lantern and the Elder Tree. It falls on the ground and on the near edge of everything built. The heroes at camp (three
-at most, with seven in all) stand either side of the fire, facing it, as the game's own
+at most, with seven in all) stand in it as the game's own
 figures at twice their size, dressed as their class is (skin, colourway, hat and effect), breathing
-and blinking at 0.6 of the game's pace, with the class's name under each in its colour. A hero
+and blinking at 0.6 of the game's pace, with the class's name under each in its colour. There is a place for nine:
+the first four either side of the fire, facing it, and five more about the camp, each looking at what it stands by:
+the left tent, the Trade Post, the kiln, the notice board and the Elder Tree. A hero
 swapped into the party leaves its place and the one swapped out takes one; with no one at camp the
 fire burns alone. Point at a hero for its class and level (<em>At Camp</em>); click it for the Heroes tab.
 Everything is drawn on a grid of two UI pixels to a sprite pixel; a taller window shows more sky. The
 scene is never shorter than 120 pixels nor taller than 204 (about 120 in the smallest room); the tabs
 take the room under it down to the button bar and scroll past it, so opened under hero windows the
-tab is shorter, never the scene. With the Camp closed the scene moves and draws nothing.
-The camp is wider than its window: the cliff is its left end, and it reaches 440 sprite pixels right
+tab is shorter, never the scene. With the Camp closed the scene moves and draws nothing, and open it moves only
+the heroes in view.
+The camp is wider than its window: the cliff is its left end, and it reaches 666 sprite pixels right
 of the fire, to <a href="#tree">the Elder Tree</a> (in the
 smallest room the window shows 198 each side of the middle). All of it is a first pass of the art. Look along it: drag it with the left button (a press that moves less than 4
-pixels is still a click), turn the wheel over it (24 sprite pixels a notch), or press the quiet arrow
-at either edge (120 a press; its tip says <em>More of the Camp</em>). The wheel and the arrows glide
+pixels is still a click), turn the wheel over it (48 sprite pixels a notch), or press the quiet arrow
+at either edge (160 a press, three from end to end; its tip says <em>More of the Camp</em>). The wheel and the arrows glide
 there over 0.2 seconds. The ground, the cliff and everything standing move with you, the far ridge at
 a quarter of the speed and the sky and stars not at all, so the camp slides in front of the distance.
-The Camp opens at the fire each time, and keeps where you looked while it stays open.
+The Camp opens at the fire each time. The Works tab looks along to the work it shows, the Upgrades and
+Buildings tabs back to the fire, where everything they buy stands, and the Requests tab's button to the notice
+board; else the camp keeps where you looked while it stays open.
 The Heroes tab is on <a href="heroes.html#roster">Heroes</a>, the Pets tab under
 <a href="monsters.html#pets">Pets</a>, the Works tab under <a href="#kiln">the kiln</a>.</p>
 <p><strong>The upgrades, standing in the camp.</strong> Every upgrade the colony owns stands in the
@@ -825,8 +835,8 @@ at a thing for its upgrade and rank (<em>Rank 12 of 30</em>); click it for its t
 Buildings, scrolled to its row.</p>
 <div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Sharp Blades: a weapon rack" title="Sharp Blades" style="width:104px;height:96px;background-image:url(sprites/props/camp_things.png);background-position:-208px 0;background-size:3432px 96px"></span></span><figcaption><strong>Sharp Blades</strong>A weapon rack</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Stout Armor: an armour stand" title="Stout Armor" style="width:104px;height:96px;background-image:url(sprites/props/camp_things.png);background-position:-520px 0;background-size:3432px 96px"></span></span><figcaption><strong>Stout Armor</strong>An armour stand</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Field Medicine: a healer's chest, herbs drying over it" title="Field Medicine" style="width:104px;height:96px;background-image:url(sprites/props/camp_things.png);background-position:-832px 0;background-size:3432px 96px"></span></span><figcaption><strong>Field Medicine</strong>A healer's chest, herbs drying over it</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Quick March: a signpost by the mouth" title="Quick March" style="width:104px;height:96px;background-image:url(sprites/props/camp_things.png);background-position:-1144px 0;background-size:3432px 96px"></span></span><figcaption><strong>Quick March</strong>A signpost by the mouth</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Fat Purse: a strongbox" title="Fat Purse" style="width:104px;height:96px;background-image:url(sprites/props/camp_things.png);background-position:-1456px 0;background-size:3432px 96px"></span></span><figcaption><strong>Fat Purse</strong>A strongbox</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="War Banner: a banner behind the left tent" title="War Banner" style="width:104px;height:96px;background-image:url(sprites/props/camp_things.png);background-position:-1768px 0;background-size:3432px 96px"></span></span><figcaption><strong>War Banner</strong>A banner behind the left tent</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Rampart: a palisade along the horizon" title="Rampart" style="width:104px;height:96px;background-image:url(sprites/props/camp_things.png);background-position:-2080px 0;background-size:3432px 96px"></span></span><figcaption><strong>Rampart</strong>A palisade along the horizon</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Deep Lore: a standing stone carved with runes" title="Deep Lore" style="width:104px;height:96px;background-image:url(sprites/props/camp_things.png);background-position:-2392px 0;background-size:3432px 96px"></span></span><figcaption><strong>Deep Lore</strong>A standing stone carved with runes</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Foragers: baskets and a drying rack" title="Foragers" style="width:104px;height:96px;background-image:url(sprites/props/camp_things.png);background-position:-2704px 0;background-size:3432px 96px"></span></span><figcaption><strong>Foragers</strong>Baskets and a drying rack</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Provisions: barrels and sacks" title="Provisions" style="width:104px;height:96px;background-image:url(sprites/props/camp_things.png);background-position:-3016px 0;background-size:3432px 96px"></span></span><figcaption><strong>Provisions</strong>Barrels and sacks</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Trade Post: a market stall" title="Trade Post" style="width:104px;height:96px;background-image:url(sprites/props/camp_things.png);background-position:-3328px 0;background-size:3432px 96px"></span></span><figcaption><strong>Trade Post</strong>A market stall</figcaption></figure></div>
 <p id="talk"><strong>The camp talks.</strong> While the Camp is open, now and then (every 14 to 22
-seconds) one of the heroes standing at the fire says something in a speech bubble over its head, on two
-lines at most and only while that hero is in view, and sometimes another answers it a second after. What they say fits the speaker's class and what is going
+seconds) one of the heroes in view says something in a speech bubble over its head, on two
+lines at most, and sometimes another in view answers it a second after. What they say fits the speaker's class and what is going
 on: most often anything at all (<em>Is it soup again?</em> / <em>It is always soup.</em>), but two
 times in three, when one fits, a line about the moment: the party fighting a guardian (<em>They are at
 the guardian. I can feel it in my teeth.</em>), beaten in the last minute (<em>Back at the mouth again.
@@ -839,8 +849,8 @@ it closed nothing at all. The lines are data, 52 of them (<code>data/camp_talk/<
 not going down with the party lazes just past the right tent, in front of what stands there, at the
 scene's size and the camp's calm pace, doing its little habits. Choose another on the Pets
 tab and they swap at once. Point at one for its name (<em>At Camp</em>); click it for the Pets tab.</p>
-<p id="trophies"><strong>Trophies.</strong> Each guardian beaten leaves a trophy at the camp's edge,
-right of the Trade Post (210 to 258 sprite pixels out, so look along the camp to see them): a post with
+<p id="trophies"><strong>Trophies.</strong> Each guardian beaten leaves a trophy in the camp, between the
+kiln and the apothecary (look along the camp to see them): a post with
 something of the guardian on it, lit in its area's light. Point at one for <em>The Slime King,
 beaten</em> and the area under it. One beaten while the Camp is open swells for a moment.</p>
 <div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The Slime King, beaten: a crown of slime on a post" title="The Slime King, beaten" style="width:36px;height:60px;background-image:url(sprites/props/camp_trophies.png);background-position:-0px 0;background-size:144px 60px"></span></span><figcaption><strong>Mossy Hollow</strong>A crown of slime</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The Clay Colossus, beaten: a clay fist on a post" title="The Clay Colossus, beaten" style="width:36px;height:60px;background-image:url(sprites/props/camp_trophies.png);background-position:-36px 0;background-size:144px 60px"></span></span><figcaption><strong>The Claypits</strong>A clay fist</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The Bone Lord, beaten: the bone lord's skull on a post" title="The Bone Lord, beaten" style="width:36px;height:60px;background-image:url(sprites/props/camp_trophies.png);background-position:-72px 0;background-size:144px 60px"></span></span><figcaption><strong>The Old Crypt</strong>The Bone Lord's skull</figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="The Deep Maw, beaten: a jawbone and tooth of the maw on a post" title="The Deep Maw, beaten" style="width:36px;height:60px;background-image:url(sprites/props/camp_trophies.png);background-position:-108px 0;background-size:144px 60px"></span></span><figcaption><strong>Ember Deep</strong>A jawbone and tooth of the Maw</figcaption></figure></div>
@@ -958,6 +968,7 @@ carries a gold tag, which blinks, counting everything that waits on its tabs.</p
     <li>390 Four spots at camp</li>
     <li>397 The four roles, fitted</li>
     <li>398 Heroes at camp keep up</li>
+    <li>416 The Camp with the whole cast</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="levels.html">&larr; Levels and skills</a><a href="monsters.html">Monsters &rarr;</a></nav>

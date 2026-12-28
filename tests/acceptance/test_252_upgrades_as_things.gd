@@ -25,6 +25,8 @@ func _camp_ranked(
 	_set_all(sim, rank)
 	bring_to_camp(sim, bench)
 	sim.party.gold = 0
+	# Asked for: with every upgrade at its top the window would open on another tab, looking elsewhere.
+	main.hud.shop.set_page(ShopWindow.Page.UPGRADES)
 	main.ui.windows.open_window(ShopWindow.ID)
 	_frame(main, 0)
 	await _frames()

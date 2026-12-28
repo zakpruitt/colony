@@ -163,7 +163,7 @@ func test_r2_the_button_comes_with_what_it_could_collect() -> void:
 			main.simulation.step()
 			await _play_still(main)
 			assert_eq(button.text, CampRound.AGAIN)
-			assert_string_contains(_camp_tip(main, button)[1], "Sends each hero")
+			assert_string_contains(_camp_tip(main, button)[1], "came back last")
 		main.free()
 
 

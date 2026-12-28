@@ -9,6 +9,9 @@ extends RefCounted
 ## has nothing to wait with: its trip is over. A hero with a trip stays on the bench, as a benched
 ## hero in every other way, but is not swapped in ([method Roster.swap]).
 ##
+## The colony has [constant PACKS] packs, and a trip takes one until its haul is collected: what the
+## game's prices are fitted to is what three heroes bring, however many wait at camp.
+##
 ## A class's knack ([member HeroClassDef.knack]) adds a quarter to a haul from its area. On the tick
 ## a trip ends it takes a tale ([TaleDef]), and one that ran its whole length may turn up a find
 ## ([FindDef]) with its [member TripDef.find_chance]; both are drawn from a stream of the game's
@@ -18,6 +21,8 @@ extends RefCounted
 enum State { NONE, OUT, BACK }
 enum Asked { SEND, CALL_HOME, COLLECT }
 
+## How many heroes may have a trip at a time, out or back with a haul.
+const PACKS: int = 3
 ## The level at which a hero brings back a trip's whole [member TripDef.haul].
 const HAUL_LEVEL: int = 50
 ## A hero sent to its class's knack area brings this over [constant KNACK_DENOMINATOR] of the haul.
@@ -83,8 +88,9 @@ func _init(
 
 
 ## Asks to send benched hero [param hero_id] to area [param area_id] on trip [param trip_id], on
-## the next step, with [constant SimEvent.Kind.TRIP_STARTED]. Nothing happens unless the hero is
-## benched, has no trip and is named in no waiting swap, the area is open and the trip exists.
+## the next step, with [constant SimEvent.Kind.TRIP_STARTED]. Nothing happens unless a pack is free
+## then, the hero is benched, has no trip and is named in no waiting swap, the area is open and the
+## trip exists.
 func send(hero_id: int, area_id: StringName, trip_id: StringName) -> void:
 	_asked.append([Asked.SEND, hero_id, area_id, trip_id])
 
@@ -192,8 +198,13 @@ func any() -> bool:
 	return not _trips.is_empty()
 
 
-## Gives hero [param hero_id] a trip as a save holds it ([TripSave]), already checked; a find and
-## a tale only when back.
+## How many heroes have a trip, out or back with a haul: of [constant PACKS], the packs taken.
+func packs_out() -> int:
+	return _trips.size()
+
+
+## Gives hero [param hero_id] a trip as a save holds it ([TripSave]), already checked, whatever the
+## packs taken; a find and a tale only when back.
 func restore(
 	hero_id: int,
 	area_id: StringName,
@@ -291,7 +302,7 @@ func _send(
 
 
 func _can_send(hero_id: int, area_id: StringName, trip_id: StringName) -> bool:
-	if _trips.has(hero_id) or Content.trip(trip_id) == null:
+	if _trips.has(hero_id) or packs_out() >= PACKS or Content.trip(trip_id) == null:
 		return false
 	if not _expedition.travel.is_open(area_id):
 		return false

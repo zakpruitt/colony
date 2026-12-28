@@ -18,7 +18,8 @@ const PARTS: Array[String] = [
 
 
 ## The main scene in [param room], Ember Deep open, the kiln at [param level], the Beacon at
-## [param stage] with [param firebrick] in store, the Camp open on [param page] and drawn.
+## [param stage] with [param firebrick] in store, the Camp open on [param page], looked along to the
+## Beacon and drawn.
 func _beacon_camp(
 	room: Vector2i,
 	level: int,
@@ -37,7 +38,8 @@ func _beacon_camp(
 	main.hud.shop.set_page(page)
 	_frame(main, 0)
 	await _frames()
-	_frame(main, 0)
+	main.hud.shop.campsite.pan_to(CampSpots.at(BEACON))
+	_frame(main, 0, CampPan.EASE_SECONDS)
 	await _frames()
 	return main
 
