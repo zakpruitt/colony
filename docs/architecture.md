@@ -1025,8 +1025,8 @@ loads on either with the same progress.
   hero whose saved paragon points number more than its level earns (one saved past the cap) gets them all
   back unspent (`TalentSave.read`). None of these refuses a save, and a save written after loads
   unchanged.
-- **One version.** `SAVE_VERSION` is 14. A save of any other version, or of none, is refused with a
-  problem that names its version (`version: version 13, not 14`), and `Main` goes on from the
+- **One version.** `SAVE_VERSION` is 15. A save of any other version, or of none, is refused with a
+  problem that names its version (`version: version 14, not 15`), and `Main` goes on from the
   backup if that is accepted, else starts new. Each refused or damaged file is renamed beside the save
   (`colony.save.refused`, then `.refused.2`), where nothing writes over it. Nothing brings an older save forward (spec 140, as Zak decided on 2026-11-30): a new format
   raises the version and leaves the saves before it to be refused. Unknown extra top-level keys are
@@ -1159,8 +1159,8 @@ loads on either with the same progress.
   share of 0 leaves the hero no trip, and the `Journal` says so),
   `collect` gives the party a waiting haul (`TRIP_COLLECTED`) and marks its resource gathered at
   once (`Camp.note_given`, nothing for a haul of 0), so an auto-buy that spends it all on that step
-  does not hide it. A hero with a trip stays in `Party.bench`, so the Drill Yard's share and the
-  Foragers count it; `Roster.swap` refuses it (`Roster.gathering`), and `Gathering` holds the roster
+  does not hide it. A hero with a trip stays in `Party.bench`, so it keeps up with the four
+  (`BenchWork.keep_up`) and the Foragers count it; `Roster.swap` refuses it (`Roster.gathering`), and `Gathering` holds the roster
   weakly to ask `swap_waits`. It adds a hash part only while a trip exists. `TripSave`
   (`sim/trip_save.gd`) keeps `trips`, written only while one exists, one entry a hero in bench order:
   `{"hero", "area", "trip", "ticks_left", "haul", "back"}`, where `hero` is the id the hero takes on
@@ -1353,9 +1353,7 @@ loads on either with the same progress.
   counts what they did and adds `firebrick` and `beacon` to each `--series` row after `SimSeries`
   has made it, so `SimSeries` knows nothing of the works. A command takes effect on the next step,
   so a hero with one tick left at a look is collected as back: the collect and the new send land on
-  the step it returns. Under `--rotate` a benched hero whose turn to go down has come (`RunPlayer.is_due`: it
-  is below the level cap and the hero in its role's spot is at it) is not sent, as a hero with a trip
-  cannot be swapped. Without `--works` the run is untouched, to the state hash.
+  the step it returns. Without `--works` the run is untouched, to the state hash.
 - **A pet on screen (spec 240).** `World.pet` (`PetView`, `game/world/pet_view.gd`) shows the pet
   `Simulation.pets.fielded` names and nothing else. With none fielded and none fading it holds no
   node and `busy()` is false, so `World.sync` skips it and `WorldCast` adds nothing. Its figure
@@ -1767,21 +1765,23 @@ but each one's own price and its last one) pays `Upgrades.swap_rate()` for each 
 `payment` takes the most spare first. `swap_rate()` is `SWAP_RATE` less the ranks of upgrades
 raising `SWAP` (Trade Post), never below 2. Every XP a hero is given goes through
 `Expedition._give_xp`, which multiplies it by the `XP` stat (Deep Lore). The state hash lists the
-Colony's ranks after the Camp's only once one is bought, and the bench's and the time away's three
-(spec 226) in a part of their own only once one of them is.
+Colony's ranks after the Camp's only once one is bought, and the Foragers' and Provisions' (spec 226)
+in a part of their own only once one of them is.
 
-The bench at work (spec 226). Three more Colony upgrades raise `BENCH_XP`, `FORAGE` and `AWAY`.
-`Expedition.bench`, a `BenchWork`, gives any hero its XP and the events of its levels (`give`); told
-of every XP the four are given (`teach`: a kill's in `_reward`, a quest's in `QuestWork`, a cache's
-in `SidePathWalk`), it gives each benched hero below the cap that XP after Deep Lore times
-`Upgrades.bench_share()` (Drill Yard), rounded; that share's `XP_GAINED` has its `flag` set, so a
-reader of a reward (`CacheReader`) counts the four alone. Every resource the party is given passes through it
-too (`ResourceDrops._give` asks `forage`): times one and `Upgrades.forage_bonus(benched)`, worked in
+The bench at work (specs 226 and 398). `Expedition.bench`, a `BenchWork`, gives any hero its XP and the
+events of its levels (`give`). Told each time the four have been given XP (`keep_up`: a kill's in
+`_reward`, a quest's in `QuestWork`, a cache's in `SidePathWalk`), it gives each benched hero with less
+than the least any of the four has just what it is short of that, on a trip or not, and one with as much or
+more nothing: nobody at camp is behind, and none is ahead by it. That `XP_GAINED` has its `flag` set, so a
+reader of a reward (`CacheReader`) counts the four alone; the journal writes nothing of a benched hero's
+levels, talent points and microskills, and the `SoundPlayer` plays nothing for them.
+Two more Colony upgrades raise `FORAGE` and `AWAY`. Every resource the party is given passes through the
+`BenchWork` too (`ResourceDrops._give` asks `forage`): times one and `Upgrades.forage_bonus(benched)`, worked in
 hundredths, what is left over kept for that resource and added to its next. The kept hundredths are
 saved (`forage_kept`, `ResourceSave`) and in the state hash only while one is kept. Provisions lengthens
-the time away (`Simulation.away_cap_seconds`). The journal writes a benched hero's level-up at most once
-a real minute, at the level reached, and none of its talent points or microskills; the
-`SoundPlayer` plays nothing for it. The Buildings tab scrolls at the Upgrades tab's height. The Camp window's Buildings tab lists the
+the time away (`Simulation.away_cap_seconds`). The Buildings tab is as tall as the Upgrades tab and holds
+its six rows whole; both scroll only in the smallest room with the Camp opened over hero windows, which stand
+it lower. The Camp window's Buildings tab lists the
 shelf (`ShopWindow.Page.COLONY`); the journal tells of an upgrade opened once, on the guardian
 slain that opened it. On screen, the `Purse` (spec 061) shows
 the counts and `ResourceEffects` (made by `CombatEffects`) sends a drop's icons rising from the monster to it.
@@ -1959,8 +1959,8 @@ The colony may hold more heroes than the four who go down (specs 112 and 390). `
 down: one hero for each role in the roles' order (`HeroClassDef.Role`: `TANK`, `DAMAGE`, `SUPPORT`, `HEALER`),
 so a role's number is its hero's place in the list. `Party.is_one_of_each` alone says whether four are that, for
 the roster and the save. `Party.bench` holds the rest in id order, any number of a role, `Party.roster()` is
-both, and `Party.hero(id)` finds either. A benched hero does no quest and opens no gate, and earns XP only
-through the Drill Yard (spec 226, a share of the four's), but takes talent and paragon commands as one going
+both, and `Party.hero(id)` finds either. A benched hero does no quest and opens no gate, but it keeps up with
+the four's XP (`BenchWork.keep_up`, "The bench at work") and takes talent and paragon commands as one going
 down does. The colony holds one hero of each class, since every sentence names a hero by its class.
 
 - **Artifacts.** A class not in `Party.STARTING_CLASSES` names its artifact (`artifact_name`,

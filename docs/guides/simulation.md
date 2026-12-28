@@ -129,7 +129,7 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   oftener. To see that ordinary fights got harder, read the early milestones.
 - **The kiln's hour comes in steps of two**, as the works player looks every two hours: a purse some hundreds of
   gold short at one look builds it at the next. Its band (7 to 12 hours on the mean) needs a run with
-  `--recruit --rotate --gather --works` of 1,085 minutes on each seed. Change an area's monsters from the last
+  `--recruit --gather --works` of 1,085 minutes on each seed. Change an area's monsters from the last
   area back: a Fire imp's numbers move the kiln and none of the guardians before Ember Deep.
 - **A quest begins well after its room is entered** (spec 309): `QUEST_FOUND` comes at the door, the start or
   the miss when the party stands at the quest's place with everyone in, up to some 50 ticks later. A test that
