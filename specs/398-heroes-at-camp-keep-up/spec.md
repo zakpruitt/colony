@@ -30,7 +30,9 @@ kill, a quest and a cache). Over hours 10 to 100 of three measured games those a
   collected. It gains the levels, the talent points and the skill that come with that XP as any hero does. A hero at
   camp that has as much or more is given nothing and loses nothing, and at the level cap nobody is given any.
 - **R2. The four are given what they are given today,** whoever waits at camp: the XP of a kill, a quest and a cache
-  does not change, nor does any hour `tools/tests/runs/test_sim_hours.py` holds leave its band.
+  does not change, nor does any hour `tools/tests/runs/test_sim_hours.py` holds leave its band. The camp's rank stays a
+  share of all there is to build (`CampRank`), which is less without the Drill Yard: for some five minutes near hour 1 the
+  camp stands a rank earlier than today, and its 2% more XP with it. That is meant.
 - **R3. The Drill Yard goes:** its data, its row in the Colony's tab, its thing in the camp, its pictures, its line in
   the journal as it opens, and in the code `Stat.BENCH_XP` and `Upgrades.bench_share`. The Colony's tab sells the other
   six, in today's order, by the number keys 1 to 6, as Help says too (`KeyBook.ROWS`). What each costs, gives and is
