@@ -55,6 +55,49 @@ static func _life_of(sprite: CharacterSprite) -> HeroLife:
 	return sprite.get_node("Mirror/Life") as HeroLife
 
 
+## How many pieces of each of [param kinds] the extras of [param sprite] start in [param seconds].
+static func _count_starts(
+	sprite: CharacterSprite, kinds: Array[StringName], seconds: float
+) -> Array[int]:
+	var sparks := sprite.get_node_or_null("Sparks") as HeroSparks
+	for i: int in roundi(seconds / STEP):
+		sprite.advance(STEP)
+		_life_of(sprite).advance(STEP)
+		if sparks != null:
+			sparks.advance(STEP)
+	var found: Array[int] = []
+	for kind: StringName in kinds:
+		found.append(sparks.started(kind) if sparks != null else 0)
+	return found
+
+
+## The rows from the lowest to the highest that [param ink] has a pixel on, in column [param x].
+static func _rows_at(ink: PixelInk, x: int) -> Array[int]:
+	var found: Array[int] = []
+	for pixel: Vector2 in ink.pixels():
+		if int(pixel.x) == x and not found.has(int(pixel.y)):
+			found.append(int(pixel.y))
+	found.sort()
+	return found
+
+
+## The least and the most of [param values], as x and y.
+static func _range_of(values: Array[float]) -> Vector2:
+	var found := Vector2(INF, -INF)
+	for value: float in values:
+		found = Vector2(minf(found.x, value), maxf(found.y, value))
+	return found
+
+
+## The seconds, of [param step] each, at which [param states] goes from false to true.
+static func _rises(states: Array[bool], step: float = STEP) -> Array[float]:
+	var found: Array[float] = []
+	for i: int in range(1, states.size()):
+		if states[i] and not states[i - 1]:
+			found.append(i * step)
+	return found
+
+
 ## The classes with a companion: those with a script of their own for it.
 static func _with_companions() -> Array[StringName]:
 	var found: Array[StringName] = []
@@ -93,8 +136,6 @@ static func _same_tone(first: DeepglowTone, second: DeepglowTone) -> bool:
 ## A simulation whose healer is a hero of [param class_id], at the start of a long fight, its world
 ## shown.
 func _fight_with(class_id: StringName) -> void:
-	if not Content.hero_class_ids().has(class_id):
-		add_class_like(&"cleric", class_id, "Stand-in").looks_like = &""
 	var sim := Simulation.new(1)
 	stand_in(sim.party, class_id, HEALER)
 	to_a_long_fight(sim)
@@ -110,6 +151,145 @@ func _healer() -> CharacterSprite:
 func _live(stepping: bool = true) -> void:
 	_play_frame(stepping)
 	_life_of(_healer()).advance(_frame_seconds)
+
+
+# --- R2 ------------------------------------------------------------------------
+
+
+func test_r2_extras_by_the_clock() -> void:
+	# What starts at a time of its own, over a minute: [least, most].
+	var shown: Dictionary[StringName, Dictionary] = {
+		&"druid": {&"leaf": [40, 80]},
+		&"lamplighter": {&"mote": [80, 160]},
+		&"clockmaker": {&"eyeglass": [13, 14]},
+		&"shepherd": {&"tuft": [28, 60]},
+		&"enforcer": {&"chip": [200, 400], &"breath": [70, 75]},
+		&"reaper": {&"glint": [19, 20], &"cold_air": [80, 200]},
+		&"shellback": {&"spiral": [16, 17], &"back_light": [14, 15], &"drip": [22, 48]},
+	}
+	for class_id: StringName in shown:
+		var kinds: Array[StringName] = []
+		kinds.assign(shown[class_id].keys())
+		var counts: Array[int] = _count_starts(_alone(class_id), kinds, 60.0)
+		for i: int in kinds.size():
+			var bounds: Array = shown[class_id][kinds[i]]
+			var least: int = bounds[0]
+			var most: int = bounds[1]
+			assert_between(counts[i], least, most, "%s: a %s now and then" % [class_id, kinds[i]])
+	_assert_antlers()
+	_assert_lamp()
+	_assert_watch()
+	assert_push_error_count(0)
+
+
+## The six tips of the Druid's antlers light and fade, each in its own time.
+func _assert_antlers() -> void:
+	var druid: CharacterSprite = _alone(&"druid")
+	var sparks := druid.get_node_or_null("Sparks") as HeroSparks
+	assert_not_null(sparks, "the druid has its extras")
+	if sparks == null:
+		return
+	var tone: DeepglowTone = HeroLooks.class_tone(&"druid")
+	var lit: Dictionary[int, Array] = {}
+	for i: int in roundi(10.0 / STEP):
+		druid.advance(STEP)
+		sparks.advance(STEP)
+		var tips: PackedVector2Array = sparks.places(&"antler")
+		assert_eq(tips.size(), 6, "six tips")
+		if tips.size() != 6:
+			return
+		for tip: int in 6:
+			var colour: Color = Color.TRANSPARENT
+			var at: int = sparks.pixels().find(tips[tip])
+			if at >= 0:
+				colour = sparks.colours()[at]
+			if not lit.has(tip):
+				lit[tip] = []
+			lit[tip].append(colour)
+	var first_lit: Dictionary[int, bool] = {}
+	for tip: int in 6:
+		assert_has(lit[tip], tone.hot, "tip %d lights" % tip)
+		assert_has(lit[tip], tone.dim, "tip %d fades" % tip)
+		first_lit[lit[tip].find(tone.hot)] = true
+	assert_gt(first_lit.size(), 3, "each in its own time: %s" % [first_lit.keys()])
+
+
+## Three moths circle the Lamplighter's lamp, beating their wings; its flame breathes; the floor
+## under it is lit 13 pixels to each side.
+func _assert_lamp() -> void:
+	var sprite: CharacterSprite = _alone(&"lamplighter")
+	var lamp: LamplighterCompanion = sprite.companion as LamplighterCompanion
+	assert_not_null(lamp, "a lamp with moths")
+	if lamp == null:
+		return
+	assert_eq(LamplighterCompanion.MOTHS, 3, "three moths")
+	var beats: Array[Array] = [[], [], []]
+	var across: Array[Array] = [[], [], []]
+	var flames: Dictionary[String, bool] = {}
+	var lights: Dictionary[int, bool] = {}
+	var reach := Vector2(INF, -INF)
+	var lamp_x: Array[float] = [0.0]
+	var watch: Callable = func() -> void:
+		lamp_x[0] = lamp.head().x
+		for moth: int in 3:
+			across[moth].append(lamp.moth_at(moth).x - lamp.head().x)
+			beats[moth].append(lamp.wings_up(moth))
+		flames[str(lamp.flame.pixels()) + str(lamp.flame._colours)] = true
+		lights[lamp.light.pixels().size()] = true
+	_let_live(sprite, 12.0, watch)
+	for moth: int in 3:
+		var out: Array[float] = []
+		out.assign(across[moth])
+		var span: Vector2 = _range_of(out)
+		assert_between(span.y, 6.0, 10.5, "moth %d: 7 to 10 pixels out (%s)" % [moth, span])
+		assert_between(-span.x, 6.0, 10.5, "moth %d: and to the other side" % moth)
+		var up: Array[bool] = []
+		up.assign(beats[moth])
+		assert_between(_rises(up).size(), 60, 100, "moth %d: beats 7 times a second" % moth)
+	assert_gt(flames.size(), 1, "the flame breathes")
+	assert_gt(lights.size(), 1, "and its light with it")
+	for pixel: Vector2 in lamp.light.pixels():
+		assert_eq(pixel.y, 1.0, "on the floor's top row")
+		reach = Vector2(minf(reach.x, pixel.x), maxf(reach.y, pixel.x))
+	assert_between(floorf(lamp_x[0]) - reach.x, 9.0, 13.0, "13 pixels back at the most")
+	assert_between(reach.y - floorf(lamp_x[0]), 9.0, 13.0, "and 13 on")
+
+
+## The hand of the Clockmaker's watch goes round in six seconds, in twelve steps; its eyeglass
+## flashes for 0.3 seconds.
+func _assert_watch() -> void:
+	var sprite: CharacterSprite = _alone(&"clockmaker")
+	var watch: ClockmakerCompanion = sprite.companion as ClockmakerCompanion
+	assert_not_null(watch, "a watch that goes")
+	if watch == null:
+		return
+	var ends: Array[Vector2] = []
+	var changes: Array[int] = [0]
+	var see: Callable = func() -> void:
+		var pixels: PackedVector2Array = watch.hand.pixels()
+		if pixels.is_empty():
+			return
+		var end: Vector2 = pixels[-1] - pixels[0]
+		if ends.is_empty() or ends[-1] != end:
+			changes[0] += 1
+			ends.append(end)
+	_let_live(sprite, 6.0, see)
+	assert_between(changes[0], 12, 13, "twelve steps in six seconds")
+	var turned: float = 0.0
+	for i: int in range(1, ends.size()):
+		turned += wrapf(ends[i].angle() - ends[i - 1].angle(), -PI, PI)
+	assert_almost_eq(turned, TAU, TAU / 6.0, "once round, clockwise")
+	sprite.hold_pose(&"bare")
+	_let_live(sprite, STEP)
+	assert_eq(watch.hand.pixels().size(), 0, "no hand with the watch out of its hands")
+	var row: Dictionary = {}
+	for extra: Dictionary in HeroSparks.EXTRAS.get(&"clockmaker", []):
+		if extra["kind"] == &"eyeglass":
+			row = extra
+	var flash: float = row.get("life", 0.0)
+	var every: float = row.get("every", 0.0)
+	assert_eq(flash, 0.3, "the eyeglass flashes for 0.3 s")
+	assert_eq(every, 4.4, "every 4.4 s")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -248,6 +428,116 @@ func test_r3_down_and_up_with_its_hero() -> void:
 	assert_eq(companion.transform, Transform2D.IDENTITY, "where the figure stands")
 
 
+# --- R4 ------------------------------------------------------------------------
+
+
+func test_r4_the_scarf_is_a_snake() -> void:
+	var sprite: CharacterSprite = _alone(&"charmer")
+	var snake: CharmerCompanion = sprite.companion as CharmerCompanion
+	assert_not_null(snake, "a snake")
+	if snake == null:
+		return
+	for child: Node in sprite.get_children():
+		assert_false(child is HeroCloth, "in place of a ribbon")
+	assert_eq(HeroMaterial.worn(snake.material), HeroMaterial.Kind.SCALES, "in scales")
+	_let_live(sprite, 2.0)
+
+	# Its tail: 15 links of 2 pixels, behind its hero, hanging and swinging more than cloth.
+	var links: PackedVector2Array = snake.links()
+	assert_eq(links.size(), 15, "15 links")
+	if links.size() != 15:
+		return
+	var hangs: Array[float] = []
+	var long: Array[float] = []
+	var trail: Callable = func() -> void:
+		var length: float = 0.0
+		for i: int in range(1, links.size()):
+			length += snake.links()[i].distance_to(snake.links()[i - 1])
+		long.append(length)
+		hangs.append(snake.links()[14].y - snake.links()[0].y)
+	_let_live(sprite, 5.0, trail)
+	var stretch: Vector2 = _range_of(long)
+	assert_between(stretch.x, 24.0, 36.0, "links of 2 pixels (%s in all)" % stretch)
+	var hang: Vector2 = _range_of(hangs)
+	assert_gt((hang.x + hang.y) / 2.0, 14.0 * HeroChain.DROP, "it hangs lower than cloth")
+	var swing_of_cloth: float = 2.0 * (HeroChain.WAVE_HEIGHT + 14.0 * HeroChain.WAVE_GROWTH)
+	assert_gt(hang.y - hang.x, swing_of_cloth, "and swings more")
+	for i: int in range(1, 15):
+		assert_lt(snake.links()[i].x, snake.links()[0].x, "link %d trails behind" % i)
+	var standing: float = snake.links()[0].x - snake.links()[14].x
+	sprite.play_walk()
+	var run: Callable = func() -> void: sprite.position.x += World.RUN_SPEED * STEP
+	_let_live(sprite, 1.0, run)
+	assert_gt(snake.links()[0].x - snake.links()[14].x, standing, "running, further behind")
+	sprite.play_idle()
+	_let_live(sprite, 1.0)
+
+	# Three pixels thick over the hood, one at the end of its tail.
+	var thick: int = _rows_at(snake.neck, 0).size()
+	assert_eq(thick, 3, "three pixels thick where it lies over the hood")
+	var end := Vector2i(snake.links()[14].floor())
+	var thin: int = 0
+	for pixel: Vector2 in snake.tail.pixels():
+		thin = maxi(thin, 1 if Vector2i(pixel) == end else 0)
+	assert_eq(thin, 1, "its tail reaches the last link")
+	for beside: Vector2i in [Vector2i.UP, Vector2i.LEFT]:
+		assert_eq(snake.tail.colour_at(end + beside).a, 0.0, "one pixel thick at the end")
+	_assert_bands(sprite, snake)
+	_assert_its_head(sprite, snake)
+	assert_push_error_count(0)
+
+
+## Bands of its colour run along the snake, to the tail: one is on the hood's front first, then
+## further back.
+func _assert_bands(sprite: CharacterSprite, snake: CharmerCompanion) -> void:
+	var tone: DeepglowTone = HeroLooks.class_tone(&"charmer")
+	var ahead: Array[bool] = []
+	var behind: Array[bool] = []
+	var see: Callable = func() -> void:
+		for column: int in [0, -3]:
+			var lit: bool = false
+			for row: int in _rows_at(snake.neck, column):
+				lit = lit or snake.neck.colour_at(Vector2i(column, row)) == tone.colour
+			(ahead if column == 0 else behind).append(lit)
+	_let_live(sprite, 4.0, see)
+	var first: Array[float] = _rises(ahead)
+	var then: Array[float] = _rises(behind)
+	assert_between(first.size(), 3, 6, "a band a second goes by: %s" % [first])
+	var later: int = 0
+	for at: float in first:
+		for seen: float in then:
+			if seen > at and seen < at + 0.7:
+				later += 1
+				break
+	assert_gte(later, first.size() - 1, "three pixels on, a little later: %s" % [then])
+
+
+## Its head looks out over the Charmer's, sways, looks back now and then and flicks its tongue.
+func _assert_its_head(sprite: CharacterSprite, snake: CharmerCompanion) -> void:
+	var tone: DeepglowTone = HeroLooks.class_tone(&"charmer")
+	var xs: Array[float] = []
+	var ys: Array[float] = []
+	var backs: Array[bool] = []
+	var tongues: Array[bool] = []
+	var see: Callable = func() -> void:
+		xs.append(snake.head().x)
+		ys.append(snake.head().y)
+		backs.append(snake.looking_back)
+		var tongue: bool = false
+		for pixel: Vector2 in snake.neck.pixels():
+			if absf(pixel.x - floorf(snake.head().x)) >= 4.0 and pixel.y <= snake.head().y + 2.0:
+				tongue = tongue or snake.neck.colour_at(Vector2i(pixel)) == tone.hot
+		tongues.append(tongue)
+	_let_live(sprite, 21.0, see)
+	var over: Vector2 = _range_of(ys)
+	assert_lt(over.y, -26.0, "over the Charmer's head (%s)" % over)
+	var across: Vector2 = _range_of(xs)
+	assert_gt(across.x, 2.0, "looking out ahead of it")
+	assert_between(across.y - across.x, 1.5, 4.0, "it sways (%s)" % across)
+	assert_eq(_rises(backs).size(), 3, "it looks back every 7 seconds")
+	assert_between(_rises(tongues).size(), 7, 30, "and flicks its tongue")
+
+
 # --- R5 ------------------------------------------------------------------------
 
 
@@ -303,3 +593,228 @@ func test_r5_the_lamb_on_its_own_legs() -> void:
 	sprite.revive()
 	_let_live(sprite, 0.2)
 	assert_eq(lamb.stance, ShepherdCompanion.Stance.STANDING, "and gets up")
+
+
+# --- R6 ------------------------------------------------------------------------
+
+
+func test_r6_the_reaper_stands_in_its_own_mist() -> void:
+	var sprite: CharacterSprite = _alone(&"reaper")
+	var mist: ReaperCompanion = sprite.companion as ReaperCompanion
+	assert_not_null(mist, "a bank of mist")
+	if mist == null:
+		return
+	_let_live(sprite, 1.0)
+	var bank: Rect2 = ReaperCompanion.BANK
+	assert_between(-bank.position.x, 22.0, 24.0, "22 pixels back")
+	assert_between(bank.end.x, 21.0, 24.0, "and 22 on")
+	assert_between(-bank.position.y, 12.0, 14.0, "up to 12 high")
+	assert_eq(bank.end.y, 1.0, "on the floor")
+
+	# The figure stands in it: its last rows, its ribbon's end and the lower bank before it are
+	# worked out in its own shader, which leaves its bright pixels as they are.
+	var look: ShaderMaterial = sprite.look.figure
+	assert_eq(mist.thick, 1.0, "as thick as it gets")
+	assert_true(_given(look, &"mist", 1.0), "the figure is in the mist")
+	assert_true(_given(look, &"mist_feet", sprite.global_position), "about its feet")
+	assert_true(_given(sprite.look.cloth, &"mist", 1.0), "its ribbon comes apart too")
+	var code: String = CharacterSprite.FLASH_SHADER.code
+	var numbers: Dictionary[String, String] = {
+		"MIST_BACK": "vec2(22.0, 12.0)",
+		"MIST_FRONT": "vec2(17.0, 6.0)",
+		"MIST_HEM": "11.0",
+		"MIST_SPARES": "0.7",
+	}
+	for named: String in numbers:
+		assert_string_contains(code, "%s = %s;" % [named, numbers[named]])
+	var sheet: PixelSheet = PixelSheet.load_sheet(HeroLooks.sheet_for(&"reaper", &""))
+	var tone: DeepglowTone = HeroLooks.class_tone(&"reaper")
+	for shown: Color in [tone.colour, tone.hot]:
+		assert_gt(maxf(shown.r, maxf(shown.g, shown.b)), 0.7, "its eyes and blade are spared")
+	for eye: Vector2i in sheet.eyes(&"head"):
+		var colour: Color = Pictures.shown(sheet.part(&"head")).get_pixelv(eye)
+		assert_true(colour.is_equal_approx(tone.hot), "(its eyes are of its hot)")
+
+	# Always moving, by its own clock.
+	var was: Variant = look.get_shader_parameter(&"mist_clock")
+	_let_live(sprite, STEP)
+	assert_false(_given(look, &"mist_clock", was), "it moves on")
+
+	# It goes out as its hero falls or is taken, and the robe is whole then.
+	sprite.play_death()
+	_let_live(sprite, 1.0)
+	assert_eq(mist.thick, 0.0, "gone as it lies")
+	assert_true(_given(look, &"mist", 0.0), "and the robe is whole")
+	sprite.revive()
+	_let_live(sprite, 1.0)
+	assert_eq(mist.thick, 1.0, "and back")
+	mist.take()
+	assert_true(_given(look, &"mist", 0.0), "taken, it is not on the figure either")
+	mist.give_back()
+	_let_live(sprite, STEP)
+	assert_true(_given(look, &"mist", 1.0), "given back, it is")
+	assert_push_error_count(0)
+	for class_id: StringName in [&"knight", &"druid"]:
+		var other: ShaderMaterial = _alone(class_id).look.figure
+		assert_true(_given(other, &"mist", null), "%s is in no mist" % class_id)
+
+
+# --- R7 ------------------------------------------------------------------------
+
+
+func test_r7_the_enforcer_brings_its_own_ice() -> void:
+	var sprite: CharacterSprite = _alone(&"enforcer")
+	var rink: EnforcerCompanion = sprite.companion as EnforcerCompanion
+	assert_not_null(rink, "its ice")
+	if rink == null:
+		return
+	_let_live(sprite, 1.0)
+	var reach := Vector2(INF, -INF)
+	var on: Dictionary[int, bool] = {}
+	for pixel: Vector2 in rink.ice.pixels():
+		assert_eq(pixel.y, 1.0, "on the floor's top row")
+		reach = Vector2(minf(reach.x, pixel.x), maxf(reach.y, pixel.x))
+		on[int(pixel.x)] = true
+	assert_between(-reach.x, 12.0, 15.0, "15 pixels back")
+	assert_between(reach.y, 16.0, 19.0, "and 19 on")
+	var gaps: int = 0
+	for x: int in range(-15, 20):
+		if x >= -9 and x <= 13:
+			assert_true(on.has(x), "whole in the middle (%d)" % x)
+		elif not on.has(x):
+			gaps += 1
+	assert_gt(gaps, 2, "thinning at its ends")
+
+	# The glint slides along it; the puck runs to and fro, and the stick sways with it.
+	var glints: Array[float] = []
+	var pucks: Array[float] = []
+	var turns: Array[float] = []
+	var stick: Sprite2D = sprite_part(sprite, &"weapon")
+	var brightest: Color = HeroLooks.class_tone(&"enforcer").hot
+	var see: Callable = func() -> void:
+		for pixel: Vector2 in rink.ice.pixels():
+			if rink.ice.colour_at(Vector2i(pixel)) == brightest:
+				glints.append(pixel.x)
+				break
+		pucks.append(rink.head().x)
+		turns.append(stick.rotation)
+	_let_live(sprite, 6.0, see)
+	var slid: Vector2 = _range_of(glints)
+	assert_gt(slid.y - slid.x, 20.0, "a glint slides along the ice (%s)" % slid)
+	var run: Vector2 = _range_of(pucks)
+	assert_between(run.x, 7.0, 9.0, "the puck runs back (%s)" % run)
+	assert_between(run.y, 15.0, 18.0, "and out")
+	var middle: float = 0.0
+	for turn: float in turns:
+		middle += turn / turns.size()
+	var together: float = 0.0
+	for i: int in pucks.size():
+		together += (pucks[i] - 12.0) * (turns[i] - middle)
+	assert_lt(together, 0.0, "the stick's blade goes the way of the puck")
+	var sway: Vector2 = _range_of(turns)
+	assert_between(sway.y - sway.x, 0.05, 0.2, "a little (%s)" % sway)
+
+	sprite.play_walk()
+	_let_live(sprite, 1.0)
+	assert_eq(rink.ice.pixels().size(), 0, "no ice while it walks")
+	sprite.play_idle()
+	_let_live(sprite, 1.0)
+	assert_gt(rink.ice.pixels().size(), 25, "and there again where it stands")
+	assert_push_error_count(0)
+
+
+# --- R8 ------------------------------------------------------------------------
+
+
+func test_r8_the_shellbacks_eyes_go_their_own_ways() -> void:
+	var sprite: CharacterSprite = _alone(&"shellback")
+	var snail: ShellbackCompanion = sprite.companion as ShellbackCompanion
+	assert_not_null(snail, "eyes on stalks")
+	if snail == null:
+		return
+	assert_false(sprite_part(sprite, &"stalks").visible, "the sheet's stalks stand still, unseen")
+	assert_eq(SpriteBounds.box_of(sprite).position.y, -31, "and are of its height")
+	var at: Array[Array] = [[], []]
+	var out: Array[Array] = [[], []]
+	var looks: Array[Dictionary] = [{}, {}]
+	var tone: DeepglowTone = HeroLooks.class_tone(&"shellback")
+	var see: Callable = func() -> void:
+		for eye: int in 2:
+			at[eye].append(snail.eye_at(eye))
+			out[eye].append(snail.eye_out(eye) > 0.9)
+			for x: int in 2:
+				var pixel := Vector2i(snail.eye_at(eye)) + Vector2i(x, 1)
+				if snail.stalks.colour_at(pixel) == tone.hot:
+					looks[eye][x] = true
+	_let_live(sprite, 60.0, see)
+	var together: int = 0
+	for i: int in range(20, at[0].size(), 20):
+		var one: Vector2 = at[0][i] - at[0][i - 20]
+		var other: Vector2 = at[1][i] - at[1][i - 20]
+		together += 1 if one == other and one != Vector2.ZERO else 0
+	assert_lt(together, 20, "each to its own time (%d of 180 alike)" % together)
+	for eye: int in 2:
+		var xs: Array[float] = []
+		for place: Vector2 in at[eye]:
+			xs.append(place.x)
+		var sway: Vector2 = _range_of(xs)
+		assert_between(sway.y - sway.x, 1.0, 5.0, "eye %d sways a pixel or so" % eye)
+		var shown: Array[bool] = []
+		shown.assign(out[eye])
+		var most: int = 13 if eye == 0 else 11
+		assert_between(_rises(shown).size(), most - 2, most, "eye %d draws in and out" % eye)
+		assert_eq(looks[eye].size(), 2, "eye %d looks about" % eye)
+
+	# A wave runs along its foot.
+	var places: Dictionary[String, bool] = {}
+	var wave: Callable = func() -> void:
+		var lit: Array[int] = []
+		for pixel: Vector2 in snail.foot.pixels():
+			if snail.foot.colour_at(Vector2i(pixel)) == tone.colour:
+				lit.append(int(pixel.x))
+		places[str(lit)] = true
+	_let_live(sprite, 1.0, wave)
+	assert_between(places.size(), 6, 7, "a wave runs along its foot, six pixels long")
+
+	# The slime behind it: 13 pixels, thinning.
+	var near: int = 0
+	var far: int = 0
+	for pixel: Vector2 in snail.slime.pixels():
+		assert_eq(pixel.y, 0.0, "on the floor")
+		assert_between(pixel.x, -28.0, -15.0, "behind it, 13 pixels")
+		near += 1 if pixel.x > -22.0 else 0
+		far += 1 if pixel.x <= -22.0 else 0
+	assert_gt(far, 0, "a trail of slime")
+	assert_gt(near, far, "thinning")
+	assert_push_error_count(0)
+
+
+# --- R9 ------------------------------------------------------------------------
+
+
+func test_r9_nothing_is_made_in_a_fight() -> void:
+	for class_id: StringName in EIGHT:
+		_fight_with(class_id)
+		var sprite: CharacterSprite = _healer()
+		var riders: Array[Node] = WindowFigure.extras_of(sprite)
+		assert_eq(sprite.companion != null, class_id != &"druid", "%s's companion" % class_id)
+		for i: int in 60:
+			_ride(riders)
+		var nodes: int = sprite.find_children("*", "", true, false).size()
+		var made: int = 0
+		for i: int in 240:
+			made += _ride(riders)
+		assert_eq(made, 0, "%s: no object made in four seconds of a fight" % class_id)
+		assert_eq(
+			sprite.find_children("*", "", true, false).size(), nodes, "%s: nor a node" % class_id
+		)
+	assert_push_error_count(0)
+
+
+## A frame of play, then [param riders] moved on and asked for their drawing as they are in the
+## game; returns how many objects that made.
+func _ride(riders: Array[Node]) -> int:
+	_play_frame(true)
+	var before: float = Performance.get_monitor(Performance.OBJECT_COUNT)
+	WindowFigure.advance_extras(riders, _frame_seconds)
+	return int(Performance.get_monitor(Performance.OBJECT_COUNT) - before)
