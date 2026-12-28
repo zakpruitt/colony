@@ -51,7 +51,7 @@ var _four: Array[StringName] = []
 var _heard: Array[SimEvent] = []
 var _shown: Array[Shown] = []
 ## The frames a tick is shown in. A test that only counts what shows takes one, set before its
-## fight.
+## fight; the next test has them all again.
 var _tick_frames: int = GAME_STEPS_PER_TICK
 ## The next frame's place in its tick: at 0 it steps one.
 var _tick_frame: int = 0
@@ -65,6 +65,11 @@ func _of_class(class_id: StringName, seed_value: int) -> void:
 	_class = class_id
 	_fight_seed = seed_value
 	_four = Content.hero_class(class_id).abilities.duplicate()
+
+
+func before_each() -> void:
+	super()
+	_tick_frames = GAME_STEPS_PER_TICK
 
 
 ## Two real frames, in which the particles the fights retired are freed: GUT lists every one that
