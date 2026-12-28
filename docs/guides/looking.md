@@ -64,6 +64,10 @@ the moment's label and compare the UI, not by file number or a pixel diff.
 - **A clip in which a new effect is simply missing may be a script that did not compile**: the game plays on
   without it and `clip` prints nothing. Run `check --only=compile` before a round of clips.
 
+- **A change meant to alter no picture is held against frames.** A `clip` of a staged fight with no crit and no
+  kill (their shake is never the same twice) comes out the same twice, so
+  `ffmpeg -i <clip> -f framemd5 -` of one from before and one from after names every frame that differs.
+
 - **The wiki's clips hold numbers**: a blow, a heal, a health bar. A spec that moves a hero's, an ability's or a
   monster's numbers leaves its clips untrue though nothing looks different, so retake them
   (`python tools/wiki_media.py --only=<name>`). Ask `--probe=<name>` first whether they are still long enough: a

@@ -76,6 +76,13 @@ ribbon. The eight with companions are held to what the Tinker's drone, sparks an
   run on the machine moves both by a third.
 - To see which function it is, the engine's profiler over a scene of sixteen of one hero (below) counts
   the calls and the time of each.
+- **Weigh one script by itself, in play.** `perf`'s totals swing by a fifth with the other lanes' runs, and a
+  canvas drawn by a function connected to its `draw` counts for the item drawn before it. A script made in
+  memory that extends the one to weigh, times each function others call around its `super()`, and stands in
+  the list it is loaded from (`HeroStrike._scripts`, `ClassDrawers._scripts`) before the world is made tells
+  it to a few microseconds. Weigh a drawer of today the same way to have something to hold it against, take
+  turns, and go by the least of the rounds. An arc of two hundred pixels that asks a `Callable` for each
+  costs twice what the same arc does gone through in place.
 
 ## Measuring a stutter
 
