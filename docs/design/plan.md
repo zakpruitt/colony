@@ -44,7 +44,7 @@ Design pillars:
 
 Specs 388 to 397, 399 and 400, decided on 2026-12-27. A party is one tank, one damage hero, one support and one
 healer, always: a wrong party cannot be made. Who fills a role is free and mostly taste: every mix of the seven heroes
-beats a guardian within a few levels of every other (3 to 6 as measured), and a party that leaves one of the four out
+beats a guardian within a few levels of every other (3 or 4 as measured), and a party that leaves one of the four out
 needs more levels for it, so every role counts. CI holds both, by `python tools/dev.py parties`.
 
 | Role | What it is for | Heroes |
@@ -104,14 +104,14 @@ Built in the economy pass (specs 221 to 237 and 244), and measured by one comman
   both. Levels stop at 100.
 - **Two shelves of upgrades.** The Camp's five are bought with gold and, from their later ranks, a
   resource; the Colony's seven open as guardians fall and cost gold and every resource, a missing
-  resource paid in others through a swap. The Camp is maxed near 40 hours and the Colony near 265.
+  resource paid in others through a swap. The Camp is maxed near 36 hours and the Colony near 254.
 - **A bench.** The other heroes of each role are recruited for gold and a resource and levels on the
   bench; the four going down are swapped out once at the cap.
 - **Cosmetics, the endgame's gold sink.** Colourways, hats, effects, ability skins and skins, owned by
   the colony and worn by class, change how a hero looks and nothing it can do. Each kind is priced by
   hours of a player's income at the point of the game it is meant for: a first colourway is an hour's
   gold at 10 hours, an effect ten hours' gold at 100 (`docs/standards.md`, "What a look costs"). A
-  player who buys every rank first owns the whole wardrobe 40 to 60 hours after the Colony's last.
+  player who buys every rank first owns the whole wardrobe 30 to 45 hours after the Colony's last.
 
 ## Pets (built)
 
@@ -126,7 +126,7 @@ Specs 245 to 249. Nothing new dropped after about the fifteenth hour of a game p
 is one more thing to keep meeting. A champion is an ordinary monster, one in 40 from an area's
 second stage on, crowned and gold-lined: 4 times the health, 1.4 times the damage, 3 times the gold, twice
 the XP and the resource, and ten times the chance of its kind's pet. It is for the find, not
-for speed: the Colony is still maxed near 257 hours.
+for speed.
 
 ## Later phases (out of v1)
 
