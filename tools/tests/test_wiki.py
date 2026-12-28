@@ -185,6 +185,25 @@ class ThePages(unittest.TestCase):
         ):
             self.assertRegex(said, rf"\b{re.escape(words)}\b")
 
+    def test_397_every_sprite_is_the_games_sheet_drawn_whole(self) -> None:
+        folder = WIKI / "sprites"
+        copies = {path.relative_to(WIKI).as_posix(): path for path in folder.rglob("*.png")}
+        for name, copy in copies.items():
+            sheet = shell.ROOT / "assets" / name
+            if sheet.exists():
+                same = copy.read_bytes() == sheet.read_bytes()
+                self.assertTrue(same, f"copy assets/{name} over docs/wiki/{name}, which is older")
+        sizes = {name: png_size(copy) for name, copy in copies.items()}
+        for page, text in PAGES.items():
+            for style in re.findall(r'<span class="spr\b[^>]*? style="([^"]*)"', text):
+                sheets = re.findall(r"url\(([^)]+)\)", style)
+                drawn = re.findall(r"(\d+)px (\d+)px", style.partition("background-size:")[2])
+                self.assertEqual(len(drawn), len(sheets), f"{page}: a size for each sheet: {style}")
+                for name, size in zip(sheets, drawn):
+                    times = int(size[0]) // sizes[name][0]
+                    whole = tuple(f"{times * side}" for side in sizes[name])
+                    self.assertEqual(size, whole, f"{page} stretches {name}")
+
     def test_each_class_strikes_and_plays_each_ability(self) -> None:
         shown = media_of(PAGES["heroes.html"])
         classes = wiki_media.hero_classes()
