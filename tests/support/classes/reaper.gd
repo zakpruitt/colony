@@ -253,6 +253,11 @@ func extras() -> Dictionary[StringName, Array]:
 	return {&"glint": [&"every", 3.1], &"cold_air": [&"rate", 2.1]}
 
 
+## Its cuts on one that bleeds, once they are no longer fresh.
+func mixed_colours(tone: DeepglowTone) -> Array[Color]:
+	return [tone.colour.darkened(0.45)]
+
+
 ## The blow of [param row], 2.5 times as hard on one below 35% of its health.
 static func _far_harder(row: Dictionary) -> Dictionary:
 	return row.merged({"low_health_below": 0.35, "low_multiplier": 2.5})

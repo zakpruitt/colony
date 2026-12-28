@@ -129,10 +129,14 @@ const OLD: float = 0.45
 const GLINTS: float = 1.6
 const GLINT_RESTS: float = 3.0
 
+## The colour of a cut that is no longer fresh.
+var _old: Color
+
 
 func dress() -> void:
 	super()
 	drawer.fog.dye(tone())
+	_old = tone().colour.darkened(OLD)
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
@@ -511,9 +515,7 @@ func _heal(act: ClassDrawer.Act, wounds: Wounds) -> void:
 
 
 func _draw_wounds(act: ClassDrawer.Act, wounds: Wounds) -> void:
-	var lit: Color = tone().colour
-	if act.age - wounds.last > FRESH:
-		lit = lit.darkened(OLD)
+	var lit: Color = _old if act.age - wounds.last > FRESH else tone().colour
 	for id: int in wounds.lines:
 		var bleeds: bool = act.age < wounds.until or has_status(id, AbilityEffect.Status.BLEEDING)
 		if not bleeds or not drawer.standing(id):
