@@ -245,7 +245,9 @@ func test_r3_an_augment_adds_effects_and_widens() -> void:
 
 func test_r4_a_class_lists_four_abilities_or_none() -> void:
 	assert_eq(HeroClassDef.ABILITIES, 4)
-	assert_eq(_class([]).validate(), PackedStringArray(), "none validates")
+	var unfinished: HeroClassDef = _class([])
+	unfinished.artifact_chance = 0.0
+	assert_eq(unfinished.validate(), PackedStringArray(), "none validates, while no cache holds it")
 	var four: HeroClassDef = _four_class()
 	assert_eq(four.validate(), PackedStringArray(), "four with five augments each validate")
 
