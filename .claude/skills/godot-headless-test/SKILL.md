@@ -360,6 +360,10 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
 - A test that compares what the world draws with what placed it proves nothing (spec 048 R7). To measure where
   a character's pixels are as drawn, ask `Pictures.covered_by(sprite, world)`, which maps each opaque pixel of
   its parts through their own transforms.
+- A test that measures a figure can be green for weeks and then red in somebody else's pull request. When a sprite
+  breathes, hops or tucks its legs goes by how many were made before it in its process (`CharacterSprite._created`),
+  and any new script in the suite changes which ones share a process. Set the count to 0 before the test builds its
+  world. To find out whether a test needs that, set it to 1, 2 and so on up to 24 there and run the script for each.
 - A canvas that draws nothing, or on the wrong side, fails nothing by itself: headless Godot paints no picture. But
   it knows what was drawn. After two real frames `RenderingServer.debug_canvas_item_get_rect(canvas.get_canvas_item())`
   is the room of all a canvas drew, empty for none (`StrikeFixture._drawn_on`).

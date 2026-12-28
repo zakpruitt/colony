@@ -104,9 +104,9 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
     and in the next frame reads as a drawer that has the hero (`is_lent`), so that the strike gives way to itself.
   - Set back in `_began` whatever one strike leaves behind. A strike may go from its way home straight into the next
     wind-up, with no frame of `REST` or call of `_lost` between, and its wind-up may never have been heard of.
-  - Two in three of a new game's strikes are cut across: the target falls to somebody else, the hero walks on, the
-    fight ends. So the way home from anywhere (`turned`, `there`) and from there into the next wind-up (`late`) is seen
-    as often as the whole strike. Look at both, with the hero standing and walking.
+  - One in four of a new game's strikes loses its target on the way out, and as many have their hero walk on, or the
+    fight end, just as they have landed. So the way home from anywhere (`turned`, `there`), after a hero that walks, and
+    into the next wind-up (`late`) is seen as often as the whole strike. Look at each of them.
   - Work out both ends of its way anew in each frame, from `on_figure`, `from` and `mark`: its hero steps, its target is
     knocked back or flies.
   - A figure is drawn a row up (`World.FEET_LIFT`). The floor's top row is `from.y`, a figure's last row `from.y - 1`:
