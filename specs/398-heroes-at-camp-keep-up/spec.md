@@ -1,6 +1,6 @@
 # 398 — Heroes at camp keep up
 
-- **Status:** approved (2026-12-27)
+- **Status:** in-progress
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 390, 394, 395, 397
 - **Pull request:** —
