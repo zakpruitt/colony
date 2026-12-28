@@ -2,8 +2,9 @@ class_name EnforcerCompanion
 extends HeroCompanion
 ## The ice the Enforcer brings with it: where it stands, the floor's top row shines for some pixels
 ## to each side, thinning at its ends, with a glint sliding along it, and a puck runs to and fro
-## under its stick, which sways with it. The ice spreads as it comes to stand, and is gone while it
-## walks and while it lies fallen. A drawer takes the puck, and the ice stays.
+## under its stick, which sways with it unless a blow, a move or a pose has the stick. The ice
+## spreads as it comes to stand, and is gone while it walks, sits, or lies fallen. A drawer takes
+## the puck, and the ice stays.
 
 const STICK: StringName = &"weapon"
 ## How far the ice reaches behind the feet and before them, in pixels, and over how many it thins
@@ -24,12 +25,13 @@ const GLINT: int = 2
 const GLINT_EVERY: int = 37
 const GLINT_PACE: float = 9.0
 ## The puck: the pixel it runs about, how far to each side at the most, and how fast, in radians a
-## second; its reach comes and goes. The stick turns by this many radians with it.
+## second; its reach comes and goes. The stick turns by STICK_SWAY radians with it: by more, its
+## blade would dip under the floor.
 const PUCK: Vector2 = Vector2(12, -1)
 const PUCK_REACH: float = 4.5
 const PUCK_PACE: float = 5.2
 const PUCK_EASES: float = 1.1
-const STICK_SWAY: float = 0.045
+const STICK_SWAY: float = 0.04
 
 ## The ice, on the floor's top row.
 var ice := PixelInk.new()
@@ -52,6 +54,11 @@ func head() -> Vector2:
 	return _puck_canvas.position
 
 
+## Chips fly from the puck while it runs.
+func sheds() -> bool:
+	return super() and _spread >= 1.0
+
+
 func dye(worn: DeepglowTone) -> void:
 	super(worn)
 	_laid = Vector3i.MIN
@@ -72,11 +79,11 @@ func _taken_things() -> Array[Node2D]:
 
 func _move(delta: float) -> void:
 	_stand(self)
-	var stands: bool = _walking <= 0.0 and not down
+	var stands: bool = _walking <= 0.0 and not down and not _sprite.sitting
 	var over: float = SPREAD_TIME if stands else MELT_TIME
 	_spread = move_toward(_spread, 1.0 if stands else 0.0, delta / over)
 	var swing: float = sin(PUCK_PACE * clock) if _spread > 0.0 else 0.0
-	_turn = 0.0 if taken else -STICK_SWAY * swing * _spread
+	_turn = -STICK_SWAY * swing * _spread
 	_let_see(_puck_canvas, _spread >= 1.0)
 	var runs: float = PUCK_REACH * swing * (0.6 + 0.4 * sin(PUCK_EASES * clock))
 	var at := Vector2(PUCK.x + roundf(runs), PUCK.y)
@@ -100,9 +107,17 @@ func _draw() -> void:
 func _follow_pose() -> void:
 	var kept: float = _turned if _posed == _sprite.posed else 0.0
 	_posed = _sprite.posed
-	_turned = _turn
-	if _turn != kept:
-		_parts[STICK].rotation += _turn - kept
+	_turned = 0.0 if _is_stick_busy() else _turn
+	if _turned != kept:
+		_parts[STICK].rotation += _turned - kept
+
+
+## Whether its hero does more with the stick than hold it to the puck.
+func _is_stick_busy() -> bool:
+	if taken or _walking > 0.0 or _sprite.sitting or _sprite.is_attacking():
+		return true
+	var anew: bool = HeroPoses.drawn_anew(_sprite.look.drawn_sheet, STICK)
+	return anew or _sprite.moves.is_moving()
 
 
 func _lay_ice() -> void:

@@ -706,7 +706,12 @@ func test_r7_the_enforcer_brings_its_own_ice() -> void:
 	var turns: Array[float] = []
 	var stick: Sprite2D = sprite_part(sprite, &"weapon")
 	var brightest: Color = HeroLooks.class_tone(&"enforcer").hot
+	var lowest: Array[int] = [-100]
+	var sink: Callable = func() -> void:
+		for pixel: Vector2i in Pictures.covered_by(sprite, sprite):
+			lowest[0] = maxi(lowest[0], pixel.y)
 	var see: Callable = func() -> void:
+		sink.call()
 		for pixel: Vector2 in rink.ice.pixels():
 			if rink.ice.colour_at(Vector2i(pixel)) == brightest:
 				glints.append(pixel.x)
@@ -728,10 +733,19 @@ func test_r7_the_enforcer_brings_its_own_ice() -> void:
 	assert_lt(together, 0.0, "the stick's blade goes the way of the puck")
 	var sway: Vector2 = _range_of(turns)
 	assert_between(sway.y - sway.x, 0.05, 0.2, "a little (%s)" % sway)
+	# A blow and a pose hold the stick themselves.
+	for pose: StringName in [&"", &"swing"]:
+		sprite.hold_pose(pose)
+		for i: int in 8:
+			sprite.play_attack(0.3, false)
+			_let_live(sprite, 1.3, sink)
+	sprite.hold_pose(&"")
+	assert_eq(lowest[0], 0, "its blade on the floor, never under it")
 
 	sprite.play_walk()
 	_let_live(sprite, 1.0)
 	assert_eq(rink.ice.pixels().size(), 0, "no ice while it walks")
+	assert_false(rink.sheds(), "nor a chip off it")
 	sprite.play_idle()
 	_let_live(sprite, 1.0)
 	assert_gt(rink.ice.pixels().size(), 25, "and there again where it stands")
