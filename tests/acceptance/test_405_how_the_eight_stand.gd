@@ -565,6 +565,7 @@ func test_r6_the_reaper_stands_in_its_own_mist() -> void:
 		"MIST_FRONT": "vec2(17.0, 6.0)",
 		"MIST_HEM": "11.0",
 		"MIST_SPARES": "0.7",
+		"MIST_FLASH": "0.6",  # a hit whitens it no more than this, and less where it is thin
 	}
 	for named: String in numbers:
 		assert_string_contains(code, "%s = %s;" % [named, numbers[named]])

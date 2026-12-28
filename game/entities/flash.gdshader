@@ -30,7 +30,7 @@
 // A hero that stands in mist (ReaperCompanion: `mist`) has it worked out here too, about its feet
 // and by the companion's clock: a bank behind the figure, on a quad of its own, and a lower one
 // before it, over the figure's dark pixels and beside it on the same quad. The robe's last rows
-// and the end of its ribbon come apart into it.
+// and the end of its ribbon come apart into it. A flash whitens it as thinly as it stands.
 shader_type canvas_item;
 
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
@@ -171,6 +171,8 @@ const float MIST_FRONT_FROM = 40.0;
 // How bright mist is at its thinnest, as bright as a lit cave wall, on which it would show as holes
 // if it were darker; and how much brighter where it is thick.
 const vec2 MIST_LIT = vec2(0.32, 0.62);
+// The share of a flash that mist takes where it is thickest; less where it is thinner.
+const float MIST_FLASH = 0.6;
 // The rows over the floor in which the robe comes apart, more and more; a pixel brighter than
 // MIST_SPARES (an eye, the blade) shows through it all. The ribbon frays from MIST_RIBBON.x pixels
 // behind the feet, all of the way at MIST_RIBBON.y more.
@@ -419,7 +421,7 @@ vec3 wool(vec3 c, vec2 p, float t) {
 	return c;
 }
 
-// How bright a bank of mist that reaches `size` to a side and up is at `t` seconds, `off` pixels
+// How thick a bank of mist that reaches `size` to a side and up is at `t` seconds, `off` pixels
 // from its middle and `high` over the floor's first row, in the world's column `x`; 0 where it
 // shows nothing.
 float bank(float x, float off, float high, vec2 size, float thick, float t) {
@@ -431,12 +433,19 @@ float bank(float x, float off, float high, vec2 size, float thick, float t) {
 	float n = 0.8 * vnoise(vec2(x * 0.09 - t * 0.6, high * 0.26 + t * 0.14))
 			+ 0.4 * vnoise(vec2(x * 0.23 + t * 0.35, high * 0.42 + 9.0));
 	float here = n * ends * thick * (1.0 - high / top);
-	return here < 0.12 + 0.34 * dither(vec2(x, high)) ? 0.0 : MIST_LIT.x + MIST_LIT.y * here;
+	return here < 0.12 + 0.34 * dither(vec2(x, high)) ? 0.0 : here;
+}
+
+// The colour of mist that is `thick`.
+vec3 mist_at(float thick) {
+	return mist_colour.rgb * (MIST_LIT.x + MIST_LIT.y * thick);
 }
 
 // The colour `c` in the mist, `at` whole pixels from the one its hero's feet are on, or no colour
-// (w of 0) where the mist has taken the pixel; `behind` on the quad behind the figure.
-vec4 in_mist(vec3 c, vec2 at, bool behind) {
+// (w of 0) where the mist has taken the pixel; `behind` on the quad behind the figure. `veil` is
+// how thick the mist is that shows in its place, 0 where none does.
+vec4 in_mist(vec3 c, vec2 at, bool behind, out float veil) {
+	veil = 0.0;
 	float x = at.x + floor(mist_feet.x / material_pixel);
 	float high = -at.y;
 	float t = mist_clock;
@@ -449,8 +458,8 @@ vec4 in_mist(vec3 c, vec2 at, bool behind) {
 			t * MIST_FRONT_PACE + MIST_FRONT_FROM);
 	if (behind) {
 		float back = bank(x, at.x - MIST_BACK_AT, high, MIST_BACK, MIST_BACK_THICK * mist, t);
-		float shown = front > 0.0 ? front : back;
-		return vec4(mist_colour.rgb * shown, shown > 0.0 ? 1.0 : 0.0);
+		veil = front > 0.0 ? front : back;
+		return vec4(mist_at(veil), veil > 0.0 ? 1.0 : 0.0);
 	}
 	if (max(c.r, max(c.g, c.b)) > MIST_SPARES) {
 		return vec4(c, 1.0);
@@ -459,7 +468,8 @@ vec4 in_mist(vec3 c, vec2 at, bool behind) {
 	if (vnoise(vec2(x * 0.4 + t * 0.8, -high * 0.3 - t * 1.3)) < down * down * 1.05 * mist) {
 		return vec4(c, 0.0);
 	}
-	return vec4(front > 0.0 ? mist_colour.rgb * front : c, 1.0);
+	veil = front;
+	return vec4(front > 0.0 ? mist_at(front) : c, 1.0);
 }
 
 // `c` as hue, saturation and brightness (its brightest channel), each from 0 up to 1.
@@ -579,8 +589,9 @@ void fragment() {
 		vec3 painted = worn(own, floor(world_spot / material_pixel), TIME);
 		shade = painted == own ? shade : turned(painted, material_turn);
 	}
+	float veil = 0.0;
 	if (behind || mist > 0.0) {
-		vec4 seen = in_mist(shade, floor((world_spot - mist_feet) / material_pixel), behind);
+		vec4 seen = in_mist(shade, floor((world_spot - mist_feet) / material_pixel), behind, veil);
 		lit = shade == seen.rgb ? lit : is_lit(seen.rgb);
 		shade = seen.rgb;
 		COLOR.a *= seen.a;
@@ -599,6 +610,9 @@ void fragment() {
 	} else {
 		shade = mix(shade, tint.rgb, tint_share);
 		shade = mix(shade, glow_color.rgb, glow);
+	}
+	if (veil > 0.0) {
+		white = flash * min(veil, 1.0) * MIST_FLASH;
 	}
 	COLOR = vec4(mix(shade, vec3(1.0), white), COLOR.a);
 }

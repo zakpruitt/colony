@@ -218,8 +218,8 @@ effect as the figure does, and is rimmed round the outline it then has. The gall
 
   It is drawn as the figure is, in whole pixels of the class's tone and `fill`, a `fill` edge lifted as
   the rim lifts one, and it is part of the hero: it mirrors with it, wears its colourway, its material and
-  its effect, and takes a tint and a hit's white. It keeps to the floor, and it lies down, or goes out, as its
-  hero falls. What lies on the floor thins in the world's dither (`HeroCompanion.dither`) by the world's own
+  its effect, and takes a tint and a hit's white (the mist as thinly as it stands, or a blow would show a white
+  mound and no hero). It keeps to the floor, and it lies down, or goes out, as its hero falls. What lies on the floor thins in the world's dither (`HeroCompanion.dither`) by the world's own
   columns, so the floor shows through and the pattern stays where it is as the hero walks. A wide pale thing
   (the mist, the ice) is kept off the glow (`WorldGlow.LAYER`), which would make a white slab of it.
 
