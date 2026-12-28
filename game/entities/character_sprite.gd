@@ -503,8 +503,7 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 		add_child(monster)
 
 
-## Rests each part where [param sheet] has it, to turn about its own pivot there, over the floor
-## under them all.
+## Rests each part where [param sheet] has it, to turn about its own pivot, over the floor.
 func _rest_on(sheet: PixelSheet) -> void:
 	for key: StringName in _parts:
 		var pivot: Vector2i = sheet.part_pivot(RIDES.get(key, key) as StringName)
@@ -655,12 +654,13 @@ func _reset_pose() -> void:
 func _pose_breath(weight: float) -> void:
 	if weight <= 0.0:
 		return
-	var breath: float = sin(TAU * (_time / BREATH_PERIOD + _phase))
-	var lagged: float = sin(TAU * (_time / BREATH_PERIOD + _phase) - 0.7)
-	_nudge(&"head", Vector2(0, roundf(weight * (0.5 - 0.5 * breath))))
-	var arm_drop: float = roundf(weight * (0.5 - 0.5 * lagged))
-	_nudge(&"arm", Vector2(0, arm_drop))
-	_nudge(&"weapon", Vector2(0, arm_drop))
+	var cycle: float = TAU * (_time / BREATH_PERIOD + _phase)
+	_nudge(&"head", Vector2(0, roundf(weight * (0.5 - 0.5 * sin(cycle)))))
+	var drop := Vector2(0, roundf(weight * (0.5 - 0.5 * sin(cycle - 0.7))))
+	_nudge(&"arm", drop)
+	# A staff that stands on the floor stays there, the hand moving on it.
+	if hulls.tip_lift(0.0, Vector2.ONE, {}, {&"weapon": drop}) == 0.0:
+		_nudge(&"weapon", drop)
 
 
 ## The walk layer, at [param weight] (it blends in and out over WALK_BLEND).

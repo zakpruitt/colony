@@ -660,3 +660,23 @@ func test_r7_each_artifact_has_its_picture() -> void:
 				"%s and %s are told apart" % [sheet.part_names[i], sheet.part_names[j]]
 			)
 	assert_push_error_count(0)
+
+
+# --- R8 ------------------------------------------------------------------------
+
+
+## A staff may stand on the floor (the Reaper's scythe, the Shepherd's crook): it stays there as the
+## hand on it breathes, and does not lift the hero off its feet.
+func test_r8_feet_stay_on_the_floor_in_a_breath() -> void:
+	for id: StringName in Content.hero_class_ids():
+		var hero: CharacterSprite = _hero_of(id)
+		var hands: Dictionary[float, bool] = {}
+		var off: int = 0
+		var frames: int = roundi(2.0 * CharacterSprite.BREATH_PERIOD / STEP)
+		for i: int in frames:
+			hero.advance(STEP)
+			hands[sprite_part(hero, &"arm").offset.y] = true
+			off += int(rig_of(hero).position != Vector2.ZERO)
+		assert_eq(hands.size(), 2, "(%s breathes)" % id)
+		assert_eq(off, 0, "%s: off its feet in this many of %d frames" % [id, frames])
+	assert_push_error_count(0)

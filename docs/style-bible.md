@@ -161,8 +161,9 @@ Lamplighter's flame).
   a leg.
 - Characters face right; the game mirrors them to face left.
 - A hero's part names say how the game moves them (`game/entities/character_sprite.gd`): `head`, `arm`
-  and `weapon` bob and swing, the head and arm sinking a pixel as it breathes. A monster's parts are moved
-  by its script, whatever they are called ("Monsters in Deepglow").
+  and `weapon` bob and swing, each sinking a pixel as it breathes, but for a staff that stands on the floor:
+  the hand moves on that. A monster's parts are moved by its script, whatever they are called ("Monsters in
+  Deepglow").
 
 ### Poses
 
