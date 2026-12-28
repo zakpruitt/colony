@@ -9,6 +9,9 @@ extends DrawnAbilitiesFixture
 ## time an ability is used ([method _make_ready]), what the others do while it goes on
 ## ([method _strike_into]), and how what happens is worded ([method _worded]).
 ##
+## For how a move is drawn the same fight stands wide apart ([method _stand_apart]), and
+## [method _check_it_lets_go] holds that whatever cuts a move short, its hero is whole again.
+##
 ## What lives beside the hero moves on with every frame, as in the game: its companion, its blinks.
 
 ## Ticks in which a strike begun and a bolt in the air have come down.
@@ -17,6 +20,11 @@ const LAST_BLOWS: int = 20
 ## ticks; none lasts longer than the second number.
 const OVER_AFTER: int = 10
 const LONGEST: int = 300
+## Where the enemies stand while what is drawn is looked at, in tiles from the hero: the first
+## alone within 2 of it, and none near enough to another for what is drawn at both to meet.
+const APART: Array[float] = [1.9, 6.0, 10.0]
+## The ticks a party that has won is watched for as it walks on.
+const WALKS_ON: int = 40
 ## How the fight's events are told: by whom, to whom, how much.
 const SAID: Dictionary[SimEvent.Kind, String] = {
 	SimEvent.Kind.HIT: "%s hits %s for %d",
@@ -194,6 +202,32 @@ func _calm() -> void:
 	_fighter().heal_power = mini(_fighter().heal_power, 10)
 
 
+## The calm fight made ready for [param ability], the enemies [param apart] tiles from the hero and
+## its allies further behind it.
+func _stand_apart(ability: StringName, apart: Array[float] = APART) -> void:
+	_calm()
+	_make_ready(ability)
+	for i: int in 3:
+		_battle.monsters[i].x = _fighter().x + apart[i]
+	var behind: float = 3.0
+	for hero: Combatant in _battle.heroes:
+		if hero.id != _user:
+			hero.x = _fighter().x - behind
+			behind += 2.0
+	_frame(0)
+	for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
+		_world.character(fighter.id).position.x = fighter.x * World.TILE
+
+
+## Plays the calm fight, wide apart, to [param after] ticks after a use of [param ability].
+func _play_a_move(ability: StringName, after: int) -> void:
+	_stand_apart(ability)
+	var began: int = _cast(ability, SimEvent.Kind.ABILITY_STARTED).tick
+	_end_tick()
+	var windup: int = Combatant.seconds_to_ticks(Content.ability(ability).windup)
+	_play_to(began + windup + after)
+
+
 ## Nobody strikes from here on, and nobody walks.
 func _hold_still() -> void:
 	for fighter: Combatant in _battle.fighters():
@@ -230,3 +264,94 @@ static func _lines(of: Array) -> Array[String]:
 	var lines: Array[String] = []
 	lines.assign(of)
 	return lines
+
+
+# --- What is drawn ---------------------------------------------------------------
+
+
+## The colours of whatever the class draws but black.
+func _any() -> Array[Color]:
+	return [_tone().dim, _tone().colour, _tone().hot, Color.WHITE]
+
+
+## Of [param drawn], the pixels in [param box] of one of [param colours].
+static func _only(
+	drawn: Dictionary[Vector2i, Color], box: Rect2i, colours: Array[Color]
+) -> Dictionary[Vector2i, Color]:
+	var found: Dictionary[Vector2i, Color] = {}
+	for place: Vector2i in drawn:
+		if box.has_point(place) and colours.has(drawn[place]):
+			found[place] = drawn[place]
+	return found
+
+
+## True while the hero's figure is drawn.
+func _is_out() -> bool:
+	return (_world.character(_user).get_node(^"Mirror") as Node2D).visible
+
+
+# --- It lets go ------------------------------------------------------------------
+
+
+## However the hero's [param ability] is cut short, at each of [param moments] (ticks after its use,
+## below 0 in its wind-up), the hero has all its parts again at once; [param another] is what it
+## begins instead. The fight is won in the end, in the middle of one more.
+func _check_it_lets_go(ability: StringName, moments: Array, another: StringName) -> void:
+	var ways: Dictionary[String, Callable] = {
+		"stunned": _stunned,
+		"fallen": _fell.bind(_user),
+		"begins another": _begins.bind(another),
+		"the fight is over": _hear_the_end,
+		"a stretch is skipped": _frame.bind(World.STALL_TICKS + 1),
+	}
+	for after: int in moments:
+		for way: String in ways:
+			if after < 0 and way == "begins another":
+				continue  # it winds one up at a time
+			_play_a_move(ability, after)
+			ways[way].call()
+			_check_it_is_whole("%s, at %d: %s" % [ability, after, way])
+			_let_it_be()
+	var middle: int = moments[1]
+	_play_a_move(ability, middle)
+	_fell_all()
+	for i: int in WALKS_ON:
+		_play_tick()
+		if _battle == null:
+			_check_it_is_whole("%s: walking on, %d" % [ability, i])
+
+
+## The hero's figure is drawn, as big as it is, in no pose, its companion beside it.
+func _check_it_is_whole(what: String) -> void:
+	var sprite: CharacterSprite = _world.character(_user)
+	assert_true(_is_out(), "%s: it is drawn" % what)
+	assert_eq(sprite.loans.squeezed, Vector2.ONE, "%s: as big as it is" % what)
+	assert_eq(sprite.look.pose, &"", "%s: in no pose" % what)
+	var alone: bool = sprite.companion != null and sprite.companion.taken
+	assert_false(alone, "%s: with its companion" % what)
+
+
+## The first enemy stuns the hero.
+func _stunned() -> void:
+	var stun := AbilityEffect.new()
+	stun.does = AbilityEffect.Does.STATUS
+	stun.status = AbilityEffect.Status.STUNNED
+	stun.seconds = 0.2
+	BattleStatuses.apply(_battle, _battle.monsters[0], _fighter(), stun, &"")
+	_play_tick()
+
+
+func _begins(ability: StringName) -> void:
+	_make_ready(ability)
+	_cast(ability, SimEvent.Kind.ABILITY_STARTED)
+
+
+## The fight goes on as if nothing had been: the hero stands, and nothing is under way.
+func _let_it_be() -> void:
+	if _world.character(_user).is_dead():
+		_fighter().health = _fighter().max_health
+		_fighter().state = Combatant.State.IDLE
+		_hear([SimEvent.new(SimEvent.Kind.REVIVED, _sim.tick, _user, _user)])
+	_battle.echoes.clear()
+	_drawer().clear()
+	_play_to(_sim.tick + LAST_BLOWS)

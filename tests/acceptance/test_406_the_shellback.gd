@@ -178,10 +178,7 @@ const SEEN: Dictionary[StringName, Array] = {
 		],
 	],
 }
-## Where the enemies stand while what is drawn is looked at, in tiles from the Shellback: the first
-## alone within 2 of it, and none near enough to another for what is drawn at both to meet.
-const APART: Array[float] = [1.9, 6.0, 10.0]
-## And for Slick two of them within 4.
+## Where the enemies stand for Slick, in tiles from the Shellback: two of them within 4.
 const TWO_NEAR: Array[float] = [1.9, 3.6, 7.0]
 ## The pixels of floor ahead of the Shellback that Slick covers: 4 tiles.
 const SLIMED: int = 64
@@ -578,24 +575,6 @@ func _shell_in(drawn: Dictionary[Vector2i, Color]) -> Rect2i:
 	return box
 
 
-## The calm fight made ready for [param ability], the enemies [param apart].
-func _stand_apart(ability: StringName, apart: Array[float] = APART) -> void:
-	_calm()
-	_make_ready(ability)
-	for i: int in 3:
-		_battle.monsters[i].x = _fighter().x + apart[i]
-	for i: int in 3:
-		_battle.heroes[i + 1].x = _fighter().x - 3.0 - 2.0 * i
-	_frame(0)
-	for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
-		_world.character(fighter.id).position.x = fighter.x * World.TILE
-
-
-## True while the Shellback's figure is drawn.
-func _is_out() -> bool:
-	return (_world.character(_user).get_node(^"Mirror") as Node2D).visible
-
-
 ## What the drawer has in this frame lies on each fighter of [param reached] and on no enemy else,
 ## slime on the floor left out.
 func _check_seen_at(reached: Array[int], what: String) -> void:
@@ -618,17 +597,6 @@ func _coil(drawn: Dictionary[Vector2i, Color]) -> Dictionary[Vector2i, Color]:
 	return _only(drawn, _shell_box().grow(-4), _any())
 
 
-## Of [param drawn], the pixels in [param box] of one of [param colours].
-static func _only(
-	drawn: Dictionary[Vector2i, Color], box: Rect2i, colours: Array[Color]
-) -> Dictionary[Vector2i, Color]:
-	var found: Dictionary[Vector2i, Color] = {}
-	for place: Vector2i in drawn:
-		if box.has_point(place) and colours.has(drawn[place]):
-			found[place] = drawn[place]
-	return found
-
-
 ## How high over the floor the wave of [param drawn] stands behind the Shellback.
 func _wave_tall(drawn: Dictionary[Vector2i, Color]) -> int:
 	var tall: int = 0
@@ -641,81 +609,17 @@ func _wave_tall(drawn: Dictionary[Vector2i, Color]) -> int:
 	return tall
 
 
-func _any() -> Array[Color]:
-	return [_tone().dim, _tone().colour, _tone().hot, Color.WHITE]
-
-
 # --- R4 ------------------------------------------------------------------------
 
 
 ## Cut short in any way, at any moment of a move, it has all its parts again at once. What the
 ## fight does with it in the middle of one, a step or a strike of its own, cuts nothing short.
 func test_r4_it_lets_go() -> void:
-	var ways: Dictionary[String, Callable] = {
-		"stunned": _stunned,
-		"fallen": func() -> void: _fell(_user),
-		"begins another": _begins_another,
-		"the fight is over": _hear_the_end,
-		"a stretch is skipped": _skip_a_stretch,
-	}
 	for ability: StringName in MOMENTS:
 		_fight(_five_of_each())
-		for after: int in MOMENTS[ability]:
-			for way: String in ways:
-				if after < 0 and way == "begins another":
-					continue  # it winds one up at a time
-				_play_a_move(ability, after)
-				ways[way].call()
-				_check_it_is_whole("%s, at %d: %s" % [ability, after, way])
-				_let_it_be()
 		await _check_it_goes_along(ability)
-		_check_the_party_walks_on(ability)
-
-
-## Plays the calm fight to [param after] ticks after a use of [param ability].
-func _play_a_move(ability: StringName, after: int) -> void:
-	_stand_apart(ability)
-	var began: int = _cast(ability, SimEvent.Kind.ABILITY_STARTED).tick
-	_end_tick()
-	var windup: int = Combatant.seconds_to_ticks(Content.ability(ability).windup)
-	_play_to(began + windup + after)
-
-
-func _check_it_is_whole(what: String) -> void:
-	var sprite: CharacterSprite = _world.character(_user)
-	assert_true(_is_out(), "%s: it is drawn" % what)
-	assert_eq(sprite.loans.squeezed, Vector2.ONE, "%s: as big as it is" % what)
-	assert_eq(sprite.look.pose, &"", "%s: with its shell" % what)
-	assert_false(sprite.companion.taken, "%s: and its slime" % what)
-
-
-func _stunned() -> void:
-	var stun := AbilityEffect.new()
-	stun.does = AbilityEffect.Does.STATUS
-	stun.status = AbilityEffect.Status.STUNNED
-	stun.seconds = 0.2
-	BattleStatuses.apply(_battle, _battle.monsters[0], _fighter(), stun, &"")
-	_play_tick()
-
-
-func _begins_another() -> void:
-	_fighter().memory.kept = 200
-	_cast(GIVE, SimEvent.Kind.ABILITY_STARTED)
-
-
-func _skip_a_stretch() -> void:
-	_frame(World.STALL_TICKS + 1)
-
-
-## The fight goes on as if nothing had been: everybody stands, and nothing is under way.
-func _let_it_be() -> void:
-	if _world.character(_user).is_dead():
-		_fighter().health = 1000
-		_fighter().state = Combatant.State.IDLE
-		_hear([SimEvent.new(SimEvent.Kind.REVIVED, _sim.tick, _user, _user)])
-	_battle.echoes.clear()
-	_drawer().clear()
-	_play_to(_sim.tick + LAST_BLOWS)
+		_check_it_lets_go(ability, MOMENTS[ability], GIVE)
+		assert_eq(_acts_of(&"shell").size(), 0, "%s: no shell stays behind" % ability)
 
 
 ## In the middle of its move the fight walks it a step and has it strike: the figure stays in, the
@@ -743,17 +647,6 @@ func _check_it_goes_along(ability: StringName) -> void:
 	assert_eq(_feet_of(_user).x, stood + World.TILE / 2.0, "(it has walked)")
 	var home: float = shell.get_center().x
 	assert_almost_eq(home, _feet_of(_user).x, 9.0, "%s: it comes out where it is" % ability)
-
-
-## The fight is won in the middle of its move, and the party walks on.
-func _check_the_party_walks_on(ability: StringName) -> void:
-	_play_a_move(ability, 5)
-	_fell_all()
-	for i: int in 40:
-		_play_tick()
-		if _battle == null:
-			_check_it_is_whole("%s, %d: walking on" % [ability, i])
-			assert_eq(_acts_of(&"shell").size(), 0)
 
 
 # --- R8 ------------------------------------------------------------------------
