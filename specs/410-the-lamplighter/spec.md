@@ -46,8 +46,9 @@ brings it until all eight are done (414).
   critical hits that show, only the biggest is written large. One that comes and is bigger takes the size over, and the
   number that had it goes on at the ordinary size, as any does after it has popped; one that is smaller is written at
   the ordinary size, gold and with its `!` as ever. Two on one enemy at once are one number, as they always were. A name
-  gives way to a number once it has shown for 0.5 seconds (0.6 before). With that every party of one hero for each role
-  can be read as spec 400 counts it, and over 13 fights no party is above 29%.
+  gives way to a number once it has shown for 0.5 seconds (0.6 before), and goes in one blink of 0.1 seconds: the second
+  blink of a name that ends by itself would lay it over the number once more. With that every party of one hero for each
+  role can be read as spec 400 counts it, and no party is above 29%, as the mean of four counts of 13 fights.
 
 ## Its numbers
 
@@ -230,7 +231,7 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
   to two. This hero's four are one gesture, the lantern raised)
 - `docs/combat/lamplighter.md`
 - R8 only: `game/effects/fight_numbers.gd`, `game/effects/combat_effects.gd`, `game/effects/fx_text.gd` and
-  `game/effects/ability_effects.gd` (how long a name shows before it gives way); any older test that asks for a large
+  `game/effects/ability_effects.gd` (when a name gives way, and how it goes then); any older test that asks for a large
   number where two critical hits fall together, for where one starts or for the time a name has; `docs/style-bible.md`,
   `docs/architecture.md` and `docs/wiki/combat.html` (what they say of numbers and names)
 
