@@ -2971,8 +2971,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   goals) hear every kind (spec 198). `World.guardians` (`GuardianRecord`) knows which fighters are
   guardians, updated from events, for the sounds and the combat effects alike; a change of area empties
   it, as ids do not name the area.
-- An ordinary strike's draw back and step are stronger (`BODY_WINDUP_SHIFT`, `BODY_STRIKE_SHIFT`) and a
-  ranged shot recoils; none of it changes a tick.
+- An ordinary strike draws its hero back and steps it in by the shifts of `CharacterSprite.MELEE_SWING`, and a
+  ranged shot recoils by those of `RANGED_SWING`; none of it changes a tick.
 - **Each class's abilities, drawn** (specs 143, 160, 188). `ClassDrawers` (`game/effects/classes/`),
   made by the `World` (`World.class_drawers`), holds one `ClassDrawer` a class and tells it of its
   abilities' wind-ups, uses, later landings and the blows a use dealt there and then; nothing else
@@ -3029,12 +3029,21 @@ other); it is a view hint that no rule reads and the state hash leaves out.
 - **A class's own strike, drawn** (spec 419). A class with a script `game/effects/classes/<class id>_strike.gd`
   (`HeroStrike.script_of`) strikes in its own way; nothing else names it. The rest swing
   (`CharacterSprite.play_attack`) and throw a `Bolt`. `Bolts` makes each with the world, so that nothing is made or
-  loaded in a fight, and tells it of its hero's wind-up (`begin`), shot (`launch`) and blow (`land`), and of what cuts it
-  short (`let_go`: its hero or its target fallen, an ability begun, a stun, the end of the fight).
-  It goes by the simulation's clock, the tick with the part of the next one gone by, and never by seconds of its own:
+  loaded in a fight: what a script works out once it works out as it is made or set up (an arc's points, its class's
+  colours, the ground's) or as its hero is dressed (the paint of the snake's body, `CharmerCompanion`).
+  `Bolts` tells it of its hero's wind-up (`begin`, with the flight the battle gives it, `Battle.flight_of`), shot
+  (`launch`) and blow (`land`). It goes by the simulation's clock, the tick with the part of the next one gone by, and
+  never by seconds of its own:
   it is on its way from `leaves`, at its target from the frame in which the tick its blow lands on is stepped (`lands`),
   and back by `home`, before its hero may wind up again. So one heard late is shown from where it would be. A blow that
   lands as the wind-up ends has only the wind-up to get there.
+  A strike ends before its time in one of two ways. Its hero falls, is stunned or begins an ability, has its sprite taken
+  by another, or the party is put somewhere else (`World._snap_all`): nothing of it is seen in that very frame
+  (`let_go`). Or only its point is gone (`turn_back`): its target falls, the fight ends, its wind-up ends with nothing
+  thrown. Then what is out (`_is_out`) turns round where it is (`there`, `turned`) and goes home as after a blow, in as
+  much of that time as it is far out; a flame or an arc, which has no way home, goes out there. Its hero may walk on and
+  face where it goes meanwhile; a shot thrown at one that still stands flies on and lands. When its hero strikes again
+  before it is home, the new strike takes it up from where it is (`late`) and has it back by the time it throws.
   The base (`HeroStrike`, `hero_strike.gd`) keeps that clock and, for each frame, where the two stand (`from`, `foot`,
   `mark` where a blow strikes, `half` how far that body reaches, `way`). A class's script says in its `_init` how long
   its ways are and how its figure swings (`_least_out`, `_most_back`, `_swing`), and fills in hooks: `_borrow` asks for

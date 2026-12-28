@@ -206,9 +206,9 @@ func fell(id: int) -> void:
 		turn_back()
 
 
-## The strike has lost its point: the one it strikes fell to another, its hero walks on or the
-## fight is over. What is out goes home from where it is; nothing else of it shows from now on. One
-## that has landed is on its way home as it is.
+## The strike has lost its point: the one it strikes fell to another, the fight is over, or its
+## wind-up ended with nothing thrown. What is out goes home from where it is; nothing else of it
+## shows from now on. One that has landed is on its way home as it is.
 func turn_back() -> void:
 	if stage == Stage.REST or stage == Stage.BACK or _landed:
 		return

@@ -787,7 +787,9 @@ the frames) and `spark` (`white`), all Deepglow sheets.
 
   Whatever flies is in the class's three tones and its own black, with `white` for fangs, eyes or a flame's heart. Its
   front edge touches the body where a blow strikes it, on the tick the blow lands, and it is home before its hero winds
-  up again. What it leaves (drops, chips, sparks, dust) falls, and is gone in about half a second. What runs on the
+  up again. When the one it was for falls to another, or its hero walks on, it goes home from where it is, and a flame
+  or an arc goes out there; nothing vanishes from one frame to the next but with a hero that falls, is stunned or uses an
+  ability. What it leaves (drops, chips, sparks, dust) falls, and is gone in about half a second. What runs on the
   floor stands on it as a figure does, and is up in the air only to hit one that floats or stands higher. The number,
   the flash and the small burst of a hit are as for any other blow.
 - **The rest of the world's marks.** The target arrow (`TargetMarker`, 9x10, drawn in code) is `gold` with
