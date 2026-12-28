@@ -1,14 +1,26 @@
 class_name DruidStamp
 extends RefCounted
 ## A small picture that the Druid's looks lay down: rows of letters ([constant INKS]), any other a
-## gap, kept as runs of one ink and painted by one of its pixels.
+## gap, kept as runs of one ink and painted by one of its pixels. One with many runs is drawn in one
+## stroke, whose colours are worked out once for each set of inks ([method dress]).
 
 ## The letters: black, the ability's dim, its colour as lines are painted in it, its hot and white
 ## ([member DruidLook.inks]).
 const INKS: String = "#moOW"
+## With no more runs than this it is painted run by run.
+const FEW: int = 8
+
+## Every picture made, and the sets of inks they have colours for.
+static var _made: Array[DruidStamp] = []
+static var _dressed: Dictionary[PackedColorArray, bool] = {}
 
 ## Each run as its column and row from the picture's own pixel, its length and its ink.
 var _runs: Array[Vector4i] = []
+## The lowest of its rows.
+var _lowest: int = 0
+## The runs as lines through their middles, and their colours by the inks they are painted in.
+var _lines := PackedVector2Array()
+var _colours: Dictionary[PackedColorArray, PackedColorArray] = {}
 
 
 ## The picture of [param rows], held by its pixel [param by].
@@ -23,27 +35,64 @@ func _init(rows: PackedStringArray, by: Vector2i) -> void:
 			var ink: int = INKS.find(row[from])
 			if ink >= 0:
 				_runs.append(Vector4i(from - by.x, y - by.y, x - from, ink))
+				_lowest = y - by.y
+	if _runs.size() > FEW:
+		for run: Vector4i in _runs:
+			_lines.append(Vector2(run.x, run.y + 0.5))
+			_lines.append(Vector2(run.x + run.z, run.y + 0.5))
+		_made.append(self)
+
+
+## Works out the colours of every picture made for each of [param sets] of inks. Call as a drawer is
+## set up or its class changes what it wears.
+static func dress(sets: Array[PackedColorArray]) -> void:
+	for inks: PackedColorArray in sets:
+		if _dressed.has(inks):
+			continue
+		_dressed[inks] = true
+		for stamp: DruidStamp in _made:
+			stamp._colours_in(inks)
 
 
 ## Paints it on [param canvas] in [param inks], its own pixel at [param at], turned round with
 ## [param left], as far down as the floor; [param there] of it (0 to 1), the rest left out by the
-## world's dither.
+## world's dither, and none of it above row [param top].
 func paint(
 	canvas: DrawerCanvas,
 	inks: PackedColorArray,
 	at: Vector2,
 	left: bool = false,
-	there: float = 1.0
+	there: float = 1.0,
+	top: int = -1_000_000
 ) -> void:
 	var place := Vector2i(at.round())
 	var floor_at: int = roundi(canvas.floor_row())
+	var whole: bool = there >= 1.0 and place.y + _lowest < floor_at and place.y + _runs[0].y >= top
+	if whole and not _lines.is_empty() and not canvas.recording:
+		canvas.draw_set_transform(
+			Vector2(place.x + 1 if left else place.x, place.y), 0.0, Vector2(-1 if left else 1, 1)
+		)
+		canvas.draw_multiline_colors(_lines, _colours_in(inks), 1.0)
+		canvas.draw_set_transform(Vector2.ZERO)
+		return
 	for run: Vector4i in _runs:
 		var from := Vector2i(1 - run.x - run.z if left else run.x, run.y) + place
 		if from.y >= floor_at:
 			return  # its rows go down
+		if from.y < top:
+			continue
 		if there >= 1.0:
 			canvas.px_rect(Rect2i(from, Vector2i(run.z, 1)), inks[run.w])
 			continue
 		for x: int in range(from.x, from.x + run.z):
 			if HeroCompanion.dither(x, from.y) < there:
 				canvas.px_rect(Rect2i(x, from.y, 1, 1), inks[run.w])
+
+
+func _colours_in(inks: PackedColorArray) -> PackedColorArray:
+	if not _colours.has(inks):
+		var worn := PackedColorArray()
+		for run: Vector4i in _runs:
+			worn.append(inks[run.w])
+		_colours[inks] = worn
+	return _colours[inks]

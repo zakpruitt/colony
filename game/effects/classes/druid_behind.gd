@@ -17,11 +17,13 @@ func stand_behind(by: DruidDrawer) -> void:
 	visibility_layer |= WorldGlow.LAYER
 
 
-## What it paints is of its drawer's picture, for the tests that read that.
+## What it paints is of its drawer's picture, for the tests that read that, wherever the drawer has
+## painted nothing over it.
 func _draw() -> void:
 	recording = _drawer.recording
-	recorded = _drawer.recorded
+	recorded.clear()
 	for act: ClassDrawer.Act in _drawer._acts:
 		var look: DruidLook = act.shown_by as DruidLook
 		if look != null:
 			look.draw_behind(act, self)
+	_drawer.recorded.merge(recorded)

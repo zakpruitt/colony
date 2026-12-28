@@ -7,6 +7,7 @@ extends HeroCardsFixture
 const SEED: int = 10
 const SEEDLING: StringName = &"seedling"
 const BARKSKIN: StringName = &"barkskin"
+const OAK: StringName = &"old_oak"
 const STAG: StringName = &"great_stag"
 ## What its cards promise, second by second, is with its numbers.
 const TABLE := preload("res://tests/support/classes/druid.gd")
@@ -20,6 +21,8 @@ const HARDLY_HURT: int = 850
 const FROM_THE_WALL: float = 2.0
 const BETWEEN: float = 2.0
 const IN_FRONT: Array[float] = [8.5, 12.5, 16.5]
+## And while the oak stands over the party, where its crown and its bough are not over them.
+const OFF_THE_OAK: Array[float] = [11.0, 14.5, 18.0]
 
 
 func before_all() -> void:
@@ -87,9 +90,11 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 		if all:
 			await _check_the_whole_seedling()
 			await _check_the_whole_barkskin()
+			await _check_the_whole_oak()
 		else:
 			await _check_seedling()
 			await _check_barkskin()
+			await _check_old_oak()
 
 
 ## A seed flies from the log to the weakest ally's head, and a plant comes up there and on nobody
@@ -261,7 +266,134 @@ func _check_the_whole_barkskin() -> void:
 	assert_eq((await _snap()).size(), 0, "and nothing is left")
 
 
+## Lights run along the floor as the Druid winds up, and a trunk comes out of the floor in the
+## middle of the party, then a crown over every head. With each heal light falls on each ally, and
+## on nobody between two. After the last it goes from the top down.
+func _check_old_oak() -> void:
+	_stand_apart(OAK, OFF_THE_OAK)
+	_cast(OAK, SimEvent.Kind.ABILITY_STARTED)
+	_play_tick()
+	var floor_strip := Rect2i(roundi(_feet_of(_user).x) - 20, _floor_row() - 2, 160, 2)
+	assert_gt(_lit(await _snap(), floor_strip), 6, "lights run along the floor")
+	var from: int = _cast(OAK).tick
+	_play_to(from + 1)
+	var foot := Vector2i((_shape_of(_sole(&"oak")) as DruidOldOak.Oak).foot)
+	var trunk := Rect2i(foot - Vector2i(4, 25), Vector2i(9, 26))
+	var over := Rect2i(foot.x - 60, _floor_row() - 80, 121, 80 - 40)
+	assert_gt(_lit(await _snap(), trunk), 40, "a trunk comes up")
+	assert_eq(_lit(await _snap(), over), 0, "before its crown")
+	for heal: int in [8, 18, 28, 38]:
+		_play_to(from + heal - 4)
+		var before: Dictionary[Vector2i, Color] = await _snap()
+		assert_gt(_lit(before, over), 600, "%d: the crown is there" % heal)
+		for id: int in _ally_ids():
+			assert_gt(_lit(before, _over_head(id)), 60, "over %s" % _name_of(id))
+			var early: int = _lit(before, _legs_of(id), [Color.WHITE])
+			assert_eq(early, 0, "no light on %s yet" % _name_of(id))
+		_play_into(from + heal)
+		var healed: Array[int] = _named_at(from + heal, SimEvent.Kind.HEALED)
+		assert_eq(healed.size(), _ally_ids().size(), "%d: all are healed" % heal)
+		for id: int in healed:
+			var light: int = _unlike(before, await _snap(), _head_of(id).grow(8))
+			assert_gt(light, 8, "%d: light falls on %s" % [heal, _name_of(id)])
+		await _check_seen_at([], "%d: the light" % heal)
+		_play_frames(2)
+		for id: int in healed:
+			var light: int = _lit(await _snap(), _legs_of(id), [Color.WHITE])
+			assert_gt(light, 1, "down %s" % _name_of(id))
+	var top: int = _topmost(await _snap())
+	_play_to(from + 42)
+	assert_gt(_topmost(await _snap()), top + 5, "it goes from the top")
+	assert_gt(_lit(await _snap(), trunk), 40, "down")
+	_play_to(from + 60)
+	assert_eq((await _snap()).size(), 0, "and nothing is left")
+
+
+## With its augments a shade reaches out over the enemies and falls on each of them, a nut is at the
+## nearest on each of its beats and at nobody between, a leaf lies on each head as the shields come,
+## the trunk is thicker after each heal, and at the end an acorn is on each head and bounces off it.
+func _check_the_whole_oak() -> void:
+	_stand_apart(OAK, OFF_THE_OAK)
+	var enemies: Array[int] = _foe_ids().slice(0, 3)
+	var from: int = _cast(OAK).tick
+	_play_to(from + 2)
+	for id: int in enemies:
+		assert_eq(_lit(await _snap(), _over_head(id)), 0, "no shade over %s yet" % _name_of(id))
+	_play_into(from + 8)
+	_play_frames(2)
+	for id: int in enemies:
+		assert_gt(_lit(await _snap(), _over_head(id)), 80, "a shade over %s" % _name_of(id))
+		assert_gt(_lit(await _snap(), _legs_of(id)), 3, "which falls on %s" % _name_of(id))
+	await _check_a_nut_at(from + 12, enemies[0])
+	_play_into(from + 15)
+	var leaves: Dictionary[Vector2i, Color] = await _snap()
+	await _check_a_nut_at(from + 19, enemies[0])
+	_play_to(from + 25)
+	for id: int in _ally_ids():
+		var leaf: int = _unlike(leaves, await _snap(), _head_of(id))
+		assert_gt(leaf, 25, "a leaf was on %s" % _name_of(id))
+	var foot := Vector2i((_shape_of(_sole(&"oak")) as DruidOldOak.Oak).foot)
+	var wide: Array[int] = []
+	for beat: int in [25, 36, 46, 56, 61]:
+		_play_to(from + beat)
+		wide.append(_longest_run(await _snap(), foot.y - 12, foot.x - 20, foot.x + 20))
+	for i: int in 4:
+		assert_gt(wide[i + 1], wide[i], "a ring thicker with each heal: %s" % str(wide))
+	var before: Dictionary[Vector2i, Color] = await _snap()
+	assert_eq(_lit(before, _over_head(enemies[1])), 0, "the shade is gone")
+	_play_into(from + 64)
+	var acorns: Dictionary[Vector2i, Color] = await _snap()
+	for id: int in _ally_ids():
+		assert_gt(_unlike(before, acorns, _head_of(id)), 25, "an acorn on %s" % _name_of(id))
+	_play_to(from + 70)
+	for id: int in _ally_ids():
+		var beside := Rect2i(_mid(id) - Vector2i(18, 0), Vector2i(37, 15))
+		assert_gt(_lit(await _snap(), beside, [Color.WHITE]), 1, "off %s" % _name_of(id))
+	_play_to(from + 82)
+	assert_eq((await _snap()).size(), 0, "and nothing is left")
+
+
+## A nut is at fighter [param at] and at no other enemy on tick [param tick], and at none before it.
+func _check_a_nut_at(tick: int, at: int) -> void:
+	for before: int in [3, 0]:
+		_play_into(tick - before)
+		for id: int in _foe_ids().slice(0, 3):
+			var nut: int = _bright(await _snap(), _about(id, 7))
+			assert_eq(nut > 3, id == at and before == 0, "%d: a nut at %s" % [tick, _name_of(id)])
+
+
 # --- What is drawn --------------------------------------------------------------
+
+
+## The box about the legs of hero [param id], under any bough, and the one that whatever lies on
+## its head is in.
+func _legs_of(id: int) -> Rect2i:
+	return Rect2i(roundi(_feet_of(id).x) - 6, _floor_row() - 17, 13, 15)
+
+
+func _head_of(id: int) -> Rect2i:
+	var look := _drawer()._looks[OAK] as DruidLook
+	return Rect2i(Vector2i(look.crown_of(id)) - Vector2i(6, 9), Vector2i(13, 10))
+
+
+## How many places in [param box] are not the same in [param a] as in [param b].
+static func _unlike(
+	a: Dictionary[Vector2i, Color], b: Dictionary[Vector2i, Color], box: Rect2i
+) -> int:
+	var found: int = 0
+	for y: int in range(box.position.y, box.end.y):
+		for x: int in range(box.position.x, box.end.x):
+			var place := Vector2i(x, y)
+			found += 1 if a.get(place, Color.BLACK) != b.get(place, Color.BLACK) else 0
+	return found
+
+
+## The topmost row of [param drawn].
+static func _topmost(drawn: Dictionary[Vector2i, Color]) -> int:
+	var top: int = 1_000_000
+	for place: Vector2i in drawn:
+		top = mini(top, place.y)
+	return top
 
 
 ## The box that a coat of bark on hero [param id] fills.

@@ -19,9 +19,12 @@ const SLACK: float = 0.1
 const SMALL: float = 11.0
 
 var drawer: DruidDrawer
-## The colours it paints in, in the order of [constant DruidStamp.INKS], and those of what flashes.
+## The colours it paints in, in the order of [constant DruidStamp.INKS], those of what flashes,
+## those of leaves that light goes through, and those of leaves in the shade.
 var inks := PackedColorArray()
 var lit := PackedColorArray()
+var bright := PackedColorArray()
+var shade := PackedColorArray()
 
 
 func _init(by: DruidDrawer) -> void:
@@ -33,6 +36,9 @@ func dress() -> void:
 	var worn: DeepglowTone = tone()
 	inks = [drawer.dark, worn.dim, worn.dim.lerp(worn.colour, UNDER_GLOW), worn.hot, Color.WHITE]
 	lit = [drawer.dark, worn.hot, Color.WHITE, Color.WHITE, Color.WHITE]
+	bright = [drawer.dark, inks[2], worn.hot, worn.hot, Color.WHITE]
+	shade = [drawer.dark, drawer.dark, worn.dim, worn.dim, worn.dim]
+	DruidStamp.dress([inks, lit, bright, shade])
 
 
 ## Paints on [param _canvas], behind the figures, what [param _act] shows there at its age.
@@ -86,6 +92,33 @@ func crown_of(id: int) -> Vector2:
 func log_of(act: ClassDrawer.Act) -> Vector2:
 	var sprite: CharacterSprite = drawer.world().character(act.source)
 	return on_figure(sprite, LOG, LOG_END) if sprite != null else act.from
+
+
+## How many pixels the room is high over a spot of its floor, [param aside] pixels beside
+## [param foot].
+func room_over(aside: float, foot: Vector2) -> float:
+	var stage: World = drawer.world()
+	var at := Vector2(foot.x + aside, foot.y)
+	var view: LabyrinthView = stage.labyrinth_view
+	return foot.y - view.ceiling_over(view.to_local(stage.to_global(at)))
+
+
+## True if the floor under [param place], a spot on it, is earth, and not a shaft that a ladder
+## goes down.
+func has_ground(place: Vector2) -> bool:
+	var stage: World = drawer.world()
+	var view: LabyrinthView = stage.labyrinth_view
+	var under: Vector2 = view.to_local(stage.to_global(place + Vector2(0.0, World.TILE / 2.0)))
+	return not view.is_open(Vector2i((under / World.TILE).floor()))
+
+
+## On which side of [param x] fighter [param id] stands: 1 to the right, -1 to the left, or
+## [param otherwise] for none.
+func side_of(id: int, x: float, otherwise: float) -> float:
+	var sprite: CharacterSprite = drawer.world().character(id)
+	if sprite == null or sprite.position.x == x:
+		return otherwise
+	return signf(sprite.position.x - x)
 
 
 # --- Whom it finds ------------------------------------------------------------

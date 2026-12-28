@@ -1,0 +1,181 @@
+class_name DruidCrown
+extends RefCounted
+## The crown of the Druid's Old Oak: clumps of leaves in two rows, as wide as the party it stands
+## behind, each kept under the ceiling over it. They come out from the top of the trunk, those in
+## the middle first, bob and are bright as light goes through them ([method paint]), and are gone in
+## two steps, the topmost first.
+
+## How high over the floor the two rows of clumps are, how much higher the middle of each is than
+## its ends, about how far apart the clumps of a row stand, and how far one is off that at most.
+const LOWER: float = 38.0
+const UPPER: float = 48.0
+const ARCHES: float = 3.0
+const APART: float = 18.0
+const ASTRAY: float = 2.5
+## The sizes a clump has, at the ends and in the middle of the lower row and of the upper, and how
+## much more light each has on it; how many kinds of each there are, and the size of a bud.
+const SIZES: Array[int] = [10, 12, 12, 13]
+const LIGHT: Array[float] = [-0.07, -0.07, 0.01, 0.01]
+const KINDS: int = 3
+const BUD: int = 6
+## How much wider than high one is.
+const WIDER: float = 1.12
+## Seconds a clump takes to come to its place, those in which it is a bud, and those the outermost
+## comes after the middle.
+const COMES: float = 0.24
+const BUDS: float = 0.07
+const SPREADS: float = 0.18
+## The seconds light takes from the middle to the ends, and those a clump is bright and a pixel
+## lower with it.
+const LIGHTS: float = 0.12
+const BRIGHT: float = 0.1
+## The seconds from the topmost clump's going to the lowest's, and those it is half there.
+const GOES: float = 0.3
+const HALF: float = 0.1
+
+## The clumps by size and kind: whole, and with half their pixels gone; and the bud.
+static var _whole: Array[DruidStamp] = []
+static var _thin: Array[DruidStamp] = []
+static var _bud: DruidStamp
+
+## Where each clump is, from the trunk's foot, the size and kind it is of, and how far from the
+## middle and from the top of the crown it is (0 to 1).
+var _places := PackedVector2Array()
+var _which := PackedInt32Array()
+var _out := PackedFloat32Array()
+var _down := PackedFloat32Array()
+
+
+## Works out its pictures. Call as a drawer is set up.
+static func make_ready() -> void:
+	if _bud != null:
+		return
+	for i: int in SIZES.size():
+		for kind: int in KINDS:
+			var salt: int = SIZES[i] * 10 + i * 100 + kind
+			_whole.append(_clump(SIZES[i], salt, LIGHT[i], false))
+			_thin.append(_clump(SIZES[i], salt, LIGHT[i], true))
+	_bud = _clump(BUD, 7, 0.0, false)
+
+
+## A crown that reaches [param half] pixels to each side of its trunk, no clump of it over
+## [param ceiling], which gives how high over the floor the room is so far from the trunk.
+func _init(half: float, salt: int, ceiling: Callable) -> void:
+	var lower: int = maxi(roundi((2.0 * half - 20.0) / APART) + 1, 3)
+	_lay_row(lower - 1, half - 20.0, UPPER, 3, salt, ceiling)
+	_lay_row(lower, half - 10.0, LOWER, 1, salt + 32, ceiling)
+	var highest: float = INF
+	var lowest: float = -INF
+	for place: Vector2 in _places:
+		highest = minf(highest, place.y)
+		lowest = maxf(lowest, place.y)
+	for place: Vector2 in _places:
+		_out.append(minf(absf(place.x) / half, 1.0))
+		_down.append((place.y - highest) / maxf(lowest - highest, 1.0))
+
+
+## [param count] clumps to [param reach] pixels each way, [param high] over the floor, of size
+## [param size] in the middle and the one below it at the ends.
+func _lay_row(
+	count: int, reach: float, high: float, size: int, salt: int, ceiling: Callable
+) -> void:
+	for i: int in count:
+		var share: float = (2.0 * i / (count - 1) - 1.0) if count > 1 else 0.0
+		var big: int = size if absf(share) < 0.99 else size - 1
+		var x: float = share * reach + (DruidLook.chance(salt, i + 8) - 0.5) * 2.0 * ASTRAY
+		var y: float = high + ARCHES * (1.0 - share * share)
+		y += (DruidLook.chance(salt, i + 16) - 0.5) * 2.0 * ASTRAY
+		var room: float = ceiling.call(x)
+		y = minf(y, room - SIZES[big] - 1.0)
+		_places.append(Vector2(x, -y).round())
+		_which.append(big * KINDS + int(DruidLook.chance(salt, i) * KINDS))
+
+
+## Paints it on [param canvas] for [param look], its trunk's foot at [param foot], [param since]
+## seconds after it sprouted, [param lit] after light last came into it, and [param gone] after it
+## began to go.
+func paint(
+	look: DruidLook, canvas: DrawerCanvas, foot: Vector2, since: float, lit: float, gone: float
+) -> void:
+	for i: int in _places.size():
+		var came: float = since - _out[i] * SPREADS
+		var goes: float = gone - _down[i] * GOES
+		if came < 0.0 or goes >= HALF:
+			continue
+		var share: float = DruidLook.back_out(came / COMES)
+		var place: Vector2 = _places[i]
+		var at := Vector2(place.x * share, place.y * (0.85 + 0.15 * share))
+		var shone: float = lit - _out[i] * LIGHTS
+		var bright: bool = shone >= 0.0 and shone < BRIGHT
+		at.y += 1.0 if bright else 0.0
+		var stamp: DruidStamp = _whole[_which[i]]
+		if came < BUDS:
+			stamp = _bud
+		elif goes >= 0.0:
+			stamp = _thin[_which[i]]
+		stamp.paint(canvas, look.bright if bright else look.inks, foot + at)
+
+
+## Paints it as the shade of another crown on [param canvas] for [param look]: thin and dark, about
+## [param foot]. It reaches out from the trunk at [param trunk] as [param share] goes from 0 to 1,
+## and is gone from [param gone] 0 on, the topmost first.
+func paint_shade(
+	look: DruidLook, canvas: DrawerCanvas, foot: Vector2, share: float, gone: float, trunk: float
+) -> void:
+	var near: float = INF
+	var far: float = 0.0
+	for place: Vector2 in _places:
+		var off: float = absf(foot.x + place.x - trunk)
+		near = minf(near, off)
+		far = maxf(far, off)
+	var reach: float = lerpf(near, far, share)
+	for i: int in _places.size():
+		var at: Vector2 = foot + _places[i]
+		if absf(at.x - trunk) > reach or gone >= _down[i] * GOES:
+			continue
+		at.x += posmod(int(at.x + at.y), 2)  # two whose gaps don't meet would be black together
+		_thin[_which[i]].paint(canvas, look.shade, at)
+
+
+## A clump of leaves [param size] pixels high each way of its middle: dark inside, with patches of
+## light, more of them for more [param light], a ragged edge and black round it; [param thin]: with
+## every other pixel gone.
+static func _clump(size: int, salt: int, light: float, thin: bool) -> DruidStamp:
+	var half := Vector2i(ceili(size * WIDER) + 1, size + 1)
+	var rows := PackedStringArray()
+	for y: int in range(-half.y, half.y + 1):
+		var row: String = ""
+		for x: int in range(-half.x, half.x + 1):
+			var gap: bool = thin and posmod(x + y, 2) == 0
+			row += "." if gap else _leaf_at(Vector2(x, y), size, salt, light)
+		rows.append(row)
+	return DruidStamp.new(rows, half)
+
+
+static func _leaf_at(spot: Vector2, size: int, salt: int, light: float) -> String:
+	var off: float = Vector2(spot.x / (size * WIDER), spot.y / size).length()
+	var patch: float = _noise(spot * Vector2(0.34, 0.42), salt)
+	if off > 1.0 or (off > 0.88 and patch < 0.4):
+		return "#" if off <= 1.0 + 1.2 / size else "."
+	# Lit from above: its upper edge and the patches there are the brightest.
+	patch += light - 0.12 * spot.y / size
+	if patch > 0.86:
+		return "O"
+	if patch > 0.7 or (off > 0.87 and spot.y < -0.2 * size):
+		return "o"
+	return "m" if patch > 0.56 or off > 0.87 else "#"
+
+
+## A share from 0 to 1 that changes smoothly over the plane, by whole steps of it.
+static func _noise(at: Vector2, salt: int) -> float:
+	var cell := Vector2i(at.floor())
+	var into: Vector2 = at - Vector2(cell)
+	into = into * into * (Vector2(3.0, 3.0) - 2.0 * into)
+	var top: float = lerpf(_corner(cell, salt), _corner(cell + Vector2i(1, 0), salt), into.x)
+	var under := cell + Vector2i(0, 1)
+	var low: float = lerpf(_corner(under, salt), _corner(under + Vector2i(1, 0), salt), into.x)
+	return lerpf(top, low, into.y)
+
+
+static func _corner(cell: Vector2i, salt: int) -> float:
+	return DruidLook.chance(salt * 1009 + cell.y, cell.x)
