@@ -12,7 +12,7 @@ Clockmaker finds the time for more of them, and now and then it takes one back.
 
 It stands in the game's data already, unfinished (402), with its figure (404). This spec makes it a whole hero: its
 numbers, four abilities with five augments each, how every one of them looks, its words. It is not in play yet: no cache
-brings it until all eight are done (417).
+brings it until all eight are done (414).
 
 ## Requirements
 
