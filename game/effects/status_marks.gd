@@ -123,7 +123,7 @@ var _drawn: Dictionary[int, Array] = {}
 ## Per shielded fighter drawn: its ward's shape and colours.
 var _wards: Dictionary[int, Ward] = {}
 ## The event heard last: a shield's end straight after a blow its shield took, on that fighter
-## and in that tick, is the battle using it up ([method Battle.deal] records them so).
+## and in that tick, is the battle using it up ([method Battle.land_blow] records them so).
 var _last_heard: SimEvent
 var _white: Color = Deepglow.colour(&"white")
 var _bone: Color = Deepglow.colour(&"bone")
@@ -239,9 +239,7 @@ func _look(sprite: CharacterSprite, kinds: Array[int]) -> void:
 		AbilityEffect.Status.NIMBLE in kinds or AbilityEffect.Status.UNTOUCHABLE in kinds
 	)
 	sprite.look.set_status(tint, share, FADE if faded else 1.0)
-	sprite.held = false
-	for kind: int in AbilityEffect.HOLDING:
-		sprite.held = sprite.held or kind in kinds
+	sprite.held = AbilityEffect.Status.STUNNED in kinds or AbilityEffect.Status.STOPPED in kinds
 
 
 func _draw() -> void:

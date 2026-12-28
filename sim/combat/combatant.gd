@@ -163,8 +163,11 @@ func has_status(kind: AbilityEffect.Status) -> bool:
 	return statuses.has(kind)
 
 
-## True if a status holds this fighter ([constant AbilityEffect.HOLDING]).
+## True if a status holds this fighter ([constant AbilityEffect.HOLDING]). Asked of everyone every
+## tick, and most have none.
 func is_held() -> bool:
+	if statuses.is_empty():
+		return false
 	for kind: AbilityEffect.Status in AbilityEffect.HOLDING:
 		if statuses.has(kind):
 			return true
