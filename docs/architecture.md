@@ -174,14 +174,18 @@ The picture is drawn in two layers, each in its own pixels.
   hero (`_taken_things`: the snake, the lamb, the moths, the puck, the slime, the mist) and leaves what is on the
   figure or the floor; it lives on, and is back where it would be by now.
 - **What a sprite lends** (`SpriteLoans`, `game/entities/sprite_loans.gd`, `CharacterSprite.loans`). Whoever draws a
-  move of a hero may borrow its companion (`HeroCompanion.take`) and a pose of its figure
-  (`CharacterSprite.hold_pose`), a frame at a time: it asks in every frame that needs them, and in the first in which
-  nobody does they are back. So nothing has to be undone by a move that is cut short, and most are cut short without
-  the look hearing of it (a stun, a fall, a stall, another area, one act too many). `World.sync` moves the drawers on
-  before the sprites, so the frame ends for it as the first thing of `CharacterSprite.advance`; in a frame that leaves
-  the sprite as it is (a hit-stop, a hero that lies fallen), as its `HeroLife` moves on. A look asks
-  `World.character(id)` for the sprite each time and never keeps one: it may have been freed or made again. Of two who
-  ask for a pose the last has it. `give_back()` and `hold_pose(&"")` let go at once, for whoever else asked too.
+  move of a hero may borrow its companion (`HeroCompanion.take`), a pose of its figure (`CharacterSprite.hold_pose`)
+  and the figure whole, a monster's too: not drawn (`hide_figure`, which hides the Mirror, the ribbon, the extras and
+  a monster's bits, and none of what stands for the fighter: the marks, a champion's crown and bar, its box) or
+  squeezed about its feet (`squeeze`, a factor of the rig's scale). All of it is lent a frame at a time: it asks in
+  every frame that needs them, and in the first in which nobody does they are back. So nothing has to be undone by a
+  move that is cut short, and most are cut short without the look hearing of it (a stun, a fall, a stall, another
+  area, one act too many). `World.sync` moves the drawers on before the sprites, so the frame ends for it as the first
+  thing of `CharacterSprite.advance`; in a frame that leaves the sprite as it is (a hit-stop, a hero that lies
+  fallen), as its `HeroLife` moves on. A look asks `World.character(id)` for the sprite each time and never keeps one:
+  it may have been freed or made again. Of two who ask for a pose the last has it. `give_back()` and `hold_pose(&"")`
+  let go at once, for whoever else asked too. One that falls, is hidden or leaves the tree is whole and in no pose at
+  once (`let_go`), and lends neither as it lies.
 - **The beat** (`RiderBeat`, `game/entities/rider_beat.gd`). A resting hero is posed anew every frame, so nothing
   that hangs on it can wait for its hero to change. So a companion, a ribbon and the extras move every `EVERY`
   seconds, every other frame at 60 a second, and at once as the hero turns round; in the frame between they go
