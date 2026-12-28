@@ -185,8 +185,10 @@ card, its tree and its pictures. Set them beside the page's own (below).
   the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
 - `QuietFightFixture` (`tests/support/quiet_fight_fixture.gd`) is a fight in which nobody does anything of itself: what
   R2 and R4 ask is shown there, one ability at a time.
-- No recorded game plays the Clockmaker before it is in play, so `BLOW_WAITS` stays in `NOT_MET`
-  (`test_380_recorded_games`) until 414.
+- The recorded games play every finished class, in play or not (`class_parties`), so they meet `BLOW_WAITS` from here
+  on: its row comes out of `NOT_MET` (`test_380_recorded_games`). `test_r3_every_repeat_lands` (`test_380_every_class`)
+  hurts its front hero for one tick in 850, which whoever acts only on a hurt ally may miss: it keeps that hero hurt for
+  3 seconds instead.
 - `docs/combat/README.md`, the style bible's "Ability drawers" and `docs/guides/world.md` are what a drawer has to hold
   to. The Bard's (`game/effects/classes/bard_*.gd`) is a good one to read first.
 - Other heroes are being built beside this one. Stay in your own files; if two of you meet in `tests/recorded/`, rebase
@@ -209,6 +211,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
   them, `docs/guides/world.md`, `docs/standards.md` (R8)
 - `tests/support/classes/clockmaker.gd`, `tests/acceptance/test_411_the_clockmaker.gd`, `tests/recorded/` (its own
   lines)
+- `tests/acceptance/test_380_recorded_games.gd` (`NOT_MET`), `tests/acceptance/test_380_every_class.gd` (how long the
+  front hero is kept hurt)
 - `docs/combat/clockmaker.md`
 
 ## Open questions

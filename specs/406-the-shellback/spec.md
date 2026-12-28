@@ -182,8 +182,13 @@ card, its tree and its pictures. Set them beside the page's own (below).
   R2 and R4 ask is shown there, one ability at a time.
 - `docs/combat/README.md`, the style bible's "Ability drawers" and `docs/guides/world.md` are what a drawer has to hold
   to. The Bard's (`game/effects/classes/bard_*.gd`) is a good one to read first.
-- Other heroes are being built beside this one. Stay in your own files; if two of you meet in `tests/recorded/`, rebase
-  and `record` again. The lead adds the hero's row to `docs/combat/README.md`.
+- Its data alone makes it a finished class, and every test over all of those asks for its drawer, its pictures and its
+  extras at once: the branch is red until they are there. Run `test_380_every_class` and `test_380_recorded_games` right
+  after the data.
+- Other heroes are being built beside this one. Stay in your own files. The recorded games play all the new heroes on
+  `dev` in parties together (`class_parties`), so take them again after your last number (`python tools/dev.py record
+  --only=test_380_recorded_games`), and once more if another hero lands before yours: two that are right apart are wrong
+  together. The lead adds the hero's row to `docs/combat/README.md`.
 
 ## Out of scope
 

@@ -37,7 +37,6 @@ R3 by the recorded figures and fights: no line of a hero of today moves but in t
 
 ## Notes for the lane
 
-- `BLOW_WAITS` comes out of `NOT_MET` (`test_380_recorded_games`): a recorded game meets the Clockmaker now.
 - `python tools/wiki_media.py --only=<class id>` makes a class's clips. A clip is at most 400 KB and all of `docs/wiki/`
   at most 20 MB (`WIKI_BYTES` in `tools/tests/test_wiki.py`, 16 today): raise it here. Three at a time are as many as
   the machine takes well.
