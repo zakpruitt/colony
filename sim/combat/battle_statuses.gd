@@ -22,7 +22,8 @@ static func apply(
 	kept: int = 0
 ) -> void:
 	var shut_out: bool = not effect.is_helpful() and battle.aim.untouchable(source, receiver)
-	if shut_out or not receiver.is_alive() or _shakes_off(battle, receiver, effect.status):
+	var ticks: int = Combatant.seconds_to_ticks(effect.seconds)
+	if shut_out or not receiver.is_alive() or _shakes_off(battle, receiver, effect.status, ticks):
 		return
 	var amount: float = effect.amount
 	if effect.status in AbilityEffect.IN_POINTS:
@@ -31,7 +32,6 @@ static func apply(
 			amount = roundi(amount)
 		if amount <= 0.0:
 			return
-	var ticks: int = Combatant.seconds_to_ticks(effect.seconds)
 	var on: CombatStatus = receiver.status(effect.status)
 	if on == null:
 		on = CombatStatus.new(effect.status, source.id, ability_id, amount, battle.tick, ticks)
@@ -84,12 +84,16 @@ static func clear(battle: Battle, c: Combatant) -> void:
 		end(battle, c, kind)
 
 
-## True if the status [param kind] would not take hold of [param c] now: a stun on a guardian that
-## is stunned, or was less than [constant SHAKES_OFF_SECONDS] ago. A stopped clock is no stun.
-static func _shakes_off(battle: Battle, c: Combatant, kind: int) -> bool:
+## True if the status [param kind] would not take hold of [param c] now, for [param ticks]: a stun
+## on a guardian that is stunned, or was less than [constant SHAKES_OFF_SECONDS] ago. Those that
+## land on one tick are one stun, as long as the longest. A stopped clock is no stun.
+static func _shakes_off(battle: Battle, c: Combatant, kind: int, ticks: int) -> bool:
 	if kind != AbilityEffect.Status.STUNNED or not c.is_guardian():
 		return false
-	return c.has_status(AbilityEffect.Status.STUNNED) or battle.tick < c.memory.steady_until
+	var on: CombatStatus = c.status(kind)
+	if on == null:
+		return battle.tick < c.memory.steady_until
+	return battle.tick > on.begin_tick or battle.tick + ticks <= on.end_tick
 
 
 ## Lands each blow that waited on [param c], in the order they came, [param times] as hard, until

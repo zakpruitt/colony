@@ -24,6 +24,8 @@ var ability_id: StringName
 ## The strongest put on. Points for SHIELDED (what is left to absorb) and what works each second;
 ## a multiplier or a chance for the others (see [enum AbilityEffect.Status]).
 var amount: float
+## The tick it took hold; put on again while it is on, it keeps it.
+var begin_tick: int
 ## The tick it ends on: the last of its [member doses]' ends for a status that has them.
 var end_tick: int
 ## The next tick a status that works each second does so.
@@ -37,13 +39,14 @@ func _init(
 	source: int,
 	ability: StringName,
 	amount_in: float,
-	begin_tick: int,
+	begin_tick_in: int,
 	ticks: int
 ) -> void:
 	kind = kind_in
 	source_id = source
 	ability_id = ability
 	amount = amount_in
+	begin_tick = begin_tick_in
 	end_tick = begin_tick + ticks
 	pulse_tick = begin_tick + Simulation.TICKS_PER_SECOND
 

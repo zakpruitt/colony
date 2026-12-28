@@ -2761,9 +2761,11 @@ it alone may leave `move` empty: that hint is for a hero's body.
 - **A guardian shakes off stuns** (spec 420). While one (`Combatant.is_guardian`) is stunned, and for
   `BattleStatuses.SHAKES_OFF_SECONDS` after that stun has ended, `BattleStatuses.apply` puts no other on it:
   the one that is on keeps its end and its giver, and no `STATUS_BEGAN` is told, so nothing that listens
-  shows a stun or credits one. All else the ability does lands as ever, and its use counts. The end is the
-  only thing kept (`FightMemory.steady_until`, set by `BattleStatuses.end`). A stopped clock is no stun: it
-  always takes hold, and a stun may begin beneath it.
+  shows a stun or credits one. Those that land on one tick are one stun, as long as the longest whichever comes
+  first (an ability's own effects land before those its augments add): on the tick the one that is on took hold
+  (`CombatStatus.begin_tick`), one that lasts longer is put on over it, as on any fighter. All else the ability
+  does lands as ever, and its use counts. The end is the only thing kept (`FightMemory.steady_until`, set by
+  `BattleStatuses.end`). A stopped clock is no stun: it always takes hold, and a stun may begin beneath it.
 - **The heroes win once no monster stands**, though their last fell on the same tick (`Battle._check_end`). Such
   a party rests where it lies and gets up, as one who fell in any won fight does: `Expedition` wipes a party with
   nobody standing only while it walks, climbs or works (`_AFOOT`), never at a camp or on a journey.

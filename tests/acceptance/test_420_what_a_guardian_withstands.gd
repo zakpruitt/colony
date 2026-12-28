@@ -84,20 +84,77 @@ func test_r1_a_guardian_shakes_off_stuns() -> void:
 			fail_test("%d ticks after it ended a stun takes hold" % after)
 			break
 		assert_eq(_statuses(battle, 1), NOTHING, "nothing is told, %d ticks after" % after)
-	# One 5.1 seconds after it does, for its full time, and those after that do not.
-	_statuses(battle, 1)
-	assert_eq(battle.tick, 21 + SHAKES_OFF + 1, "setup: the tick")
+	# One exactly five seconds after it does, for its full time, and those after that do not.
+	assert_eq(battle.tick, 21 + SHAKES_OFF, "setup: the tick")
 	_put_status(battle, SECOND, "STUNNED", 3.0)
 	var held: Array[String] = [
-		_status_line(72, SECOND, STUNNED, 30), _status_line(102, SECOND, STUNNED)
+		_status_line(71, SECOND, STUNNED, 30), _status_line(101, SECOND, STUNNED)
 	]
-	assert_eq(_statuses(battle, 31), held, "the next one holds it as ever")
+	assert_eq(_statuses(battle, 30), held, "the next one holds it as ever")
 	_put_status(battle, FIRST, "STUNNED", 1.0)
 	assert_eq(_statuses(battle, 1), NOTHING, "and it shakes off the one after that")
+	_check_two_at_once(1.0, 3.0)
+	_check_two_at_once(3.0, 1.0)
+	_check_two_at_once(2.0, 2.0)
+	_check_those_beside_it()
 	_check_what_else_it_is_hit_with()
 	_check_the_stopped_clock()
 	_check_everyone_else()
 	_check_the_games_own()
+
+
+## Two stuns of [param first] and [param second] seconds that land on one tick are one, and the
+## longest holds: two heroes' or one ability's. The second is told only if it lasts longer, the five
+## seconds count from the end of the longest, and a longer one a tick later is shaken off.
+func _check_two_at_once(first: float, second: float) -> void:
+	var what: String = "%s seconds, then %s on the same tick" % [first, second]
+	var battle: Battle = _quiet_with(FURY)
+	var foe: Combatant = battle.monsters[0]
+	var told: Array[String] = [_status_line(1, FIRST, STUNNED, ticks_in(first))]
+	if second > first:
+		told.append(_status_line(1, SECOND, STUNNED, ticks_in(second)))
+	_put_status(battle, FIRST, "STUNNED", first)
+	_put_status(battle, SECOND, "STUNNED", second)
+	assert_eq(_statuses(battle, 1), told, "%s: told" % what)
+	_put_status(battle, SECOND, "STUNNED", 9.0)
+	var ends: int = 1 + ticks_in(maxf(first, second))
+	var over: Array[String] = [_status_line(ends, FIRST, STUNNED)]
+	assert_eq(_statuses(battle, ends - 2), over, "%s: held as long as the longest" % what)
+	run_battle(battle, SHAKES_OFF - 1)
+	_put_status(battle, SECOND, "STUNNED", 1.0)
+	assert_false(foe.is_held(), "%s: 4.9 seconds after its end" % what)
+	run_battle(battle, 1)
+	_put_status(battle, SECOND, "STUNNED", 1.0)
+	assert_true(foe.is_held(), "%s: 5 seconds after its end" % what)
+	# The same from one ability: its own, and the one an augment adds.
+	var both: Array[AbilityEffect] = [
+		_kit._st("STUNNED", first, 0.0, "TARGET"), _kit._st("STUNNED", second, 0.0, "TARGET")
+	]
+	battle = _quiet_with(FURY)
+	var lines: Array[String] = _kit._told_by(battle, SECOND, _kit._action(&"both", both), FOE)
+	assert_eq(lines.size(), 1 + told.size(), "%s, of one ability: told" % what)
+	assert_eq(battle.monsters[0].status(STUNNED).end_tick, ends, "%s: and as long" % what)
+
+
+## One stun over a guardian that shakes stuns off and the two monsters beside it: they are held, and
+## nothing is told of the guardian.
+func _check_those_beside_it() -> void:
+	var battle: Battle = _kit._quiet(2, 3)
+	battle.monsters[0].fury = FURY
+	_put_status(battle, FIRST, "STUNNED", 1.0)
+	run_battle(battle, 12)
+	var wave: AbilityDef = _kit._action(&"wave", [_kit._st("STUNNED", 2.0, 0.0, "ENEMIES")])
+	assert_eq(
+		_kit._told_by(battle, SECOND, wave, FOE),
+		[
+			"ABILITY_USED 13 2 11 0 false wave",
+			"STATUS_BEGAN 13 2 12 20 false wave status %d" % STUNNED,
+			"STATUS_BEGAN 13 2 13 20 false wave status %d" % STUNNED,
+		],
+		"the two beside it are stunned"
+	)
+	var held: Array = battle.monsters.map(func(c: Combatant) -> bool: return c.is_held())
+	assert_eq(held, [false, true, true], "and it is not")
 
 
 ## An action that hurts, stuns now, stuns later, slows and pushes, on a guardian that shakes stuns
