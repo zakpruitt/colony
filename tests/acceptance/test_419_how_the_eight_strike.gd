@@ -216,6 +216,9 @@ func test_r3_nothing_is_left_behind() -> void:
 		_assert_lets_go(class_id, back, "its hero walks", _walk)
 		_assert_comes_home_from_a_kill(class_id)
 		_assert_an_ability_has_the_figure(class_id)
+	_assert_lets_go_of_a_friend("the healer falls", func() -> void: _battle._die(_user))
+	_assert_lets_go_of_a_friend("the friend falls", _fell_the_target)
+	_assert_lets_go_of_a_friend("the fight ends", _hear_of.bind(SimEvent.Kind.ENCOUNTER_ENDED))
 	assert_push_error_count(0)
 
 
@@ -268,6 +271,23 @@ func _fell_the_target() -> void:
 func _walk() -> void:
 	_aim.x += 8.0
 	_other.x += 8.0
+
+
+## A strike that mends lets go of the friend it has come down on, too: they are as tall as ever.
+func _assert_lets_go_of_a_friend(what: String, cut: Callable) -> void:
+	_stand_off(&"druid", 3.0)
+	_hurt_a_friend(1.2)
+	_play_to(SimEvent.Kind.HEALED)
+	var friend: CharacterSprite = _world.character(_aim.id)
+	while friend.loans.squeezed == Vector2.ONE and _own_strike().stage == HeroStrike.Stage.BACK:
+		_play_frame()
+	assert_ne(friend.loans.squeezed, Vector2.ONE, "(a friend is squashed, %s)" % what)
+	cut.call()
+	for i: int in 2:
+		_play_frame()
+	assert_eq(friend.loans.squeezed, Vector2.ONE, "a friend is themselves: %s" % what)
+	assert_true(_play_to_stage(HeroStrike.Stage.REST), "and it is soon over: %s" % what)
+	assert_eq(friend.loans.squeezed, Vector2.ONE, "a friend stays themselves: %s" % what)
 
 
 ## A strike that kills comes home all the same: its target fell to it.
