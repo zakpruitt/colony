@@ -189,9 +189,9 @@ each on its figure.
 ### Eyes, lamps and extras
 
 - A hero's `e` and `E` pixels (in the class's colour or its `_hot`), on whichever part they are drawn, blink to
-  `fill` for 0.11 s once every 3.1, 3.7 or 4.3 s, never during a hit's flash or a fall. The Tinker's pack lamp, `tinker_hot` at 7,14 of
-  its body, shows `tinker_dim` for 1.0 s of every 1.3 s. Both are drawn as a copy of the part's texture with
-  those pixels changed, so they ride the part.
+  `fill` for 0.11 s once every 3.1, 3.7 or 4.3 s, never during a hit's flash or a fall. The Tinker's pack
+  lamp, `tinker_hot` at 7,14 of its body, shows `tinker_dim` for 1.0 s of every 1.3 s. Both are drawn as a
+  copy of the part's texture with those pixels changed, so they ride the part.
 - Each class has idle extras (spec 135, `HeroSparks.EXTRAS`, one table): a glint up the Knight's and
   the Rogue's blade, the Mage's seven stars, sparks wheeling round the Cleric's sun, the Bard's
   notes, the Tinker's falling sparks, the Witch Doctor's spirits and smoke. They are whole pixels in
@@ -265,9 +265,10 @@ Every hero sheet names its **crown** in its header, `crown = x,y` **(lint)**: a 
 part, in a column the head has pixels in, which a hat's base row covers. Choose it on the top of the
 head as it is drawn (a helm's crown, a hood's top, the tip of a mage's hat), so a hat sits on the
 figure and not in the air; two rows lower where something of the figure stands over its head, so the
-Shellback's eyes look out over a hat and the Reaper's blade hides none of one. The hat is a node under the head part: it turns, bobs, sways, falls and
-rises with the head, mirrors with the figure, takes its flash, tint and glow, and is rimmed as the
-figure is (its edges lifted to the wearer's colour, its top to the cave's light). A class's picture
+Shellback's eyes look out over a hat and the Reaper's blade hides none of one. The hat is a node under
+the head part: it turns, bobs, sways, falls and rises with the head, mirrors with the figure, takes its
+flash, tint and glow, and is rimmed as the figure is (its edges lifted to the wearer's colour, its top to
+the cave's light). A class's picture
 in a hat (in the frames, windows, tally and Camp cards) is cut to hold the hat's top row and the
 head down to two rows under its eyes, a tall head losing its chin; where both cannot fit, the eyes
 win and the hat's top is cut. A class in no hat keeps its own cut, pixel for pixel. A crown high on
@@ -1491,10 +1492,11 @@ named from `assets/style/deepglow.txt`, no outline. Spec 184's tests check what 
   `bone` (`soft` its dim step), with `gold` only on what is gold in the thing itself (the purse's coin).
   Paragon and artifacts are lit in `gold`. Microskills (`pictures_skills`) are lit in `bone`.
 - **A class's picture** is cut from its hero sheet by `HeroPortrait.of` (the parts laid over one another,
-  the square round the head, moved to keep every pixel of the class's colour on it and then its eyes, on the head or,
-  with none there, on whatever part has them), so a new class needs no picture of its own. A head whose colours span
-  more than the square is centred on them (the Druid's antlers). `assets/sprites/ui/hud_icons.px` (category `ui`) holds the `skull` for a fallen hero,
-  `bone` shaded in `soft` with sockets of `fill`, and the `coin` by the gold, in `gold`'s steps.
+  the square round the head, moved to keep every pixel of the class's colour on it and then its eyes, on the
+  head or, with none there, on whatever part has them), so a new class needs no picture of its own. A head
+  whose colours span more than the square is centred on them (the Druid's antlers).
+  `assets/sprites/ui/hud_icons.px` (category `ui`) holds the `skull` for a fallen hero, `bone` shaded in
+  `soft` with sockets of `fill`, and the `coin` by the gold, in `gold`'s steps.
 - **Augment pictures** (`assets/sprites/ui/pictures_augments.px`, 16x16, one of the shared sheets) stand
   for an augment with no picture of its own id (`AugmentPicture.of`), by what its first added effect
   does: `augment_strike`, `augment_strikes`, `augment_burst`, `augment_bursts`, `augment_heal`,
