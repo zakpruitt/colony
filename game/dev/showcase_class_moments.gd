@@ -1,17 +1,16 @@
 class_name ShowcaseClassMoments
 extends RefCounted
 ## The class moments of the [Showcase]: how each begins and how it is known to have been seen,
-## for the rows of [constant Showcase.ROWS] that name them (&"x" calls [code]_begin_x[/code] or
+## for the rows of [method Showcase.rows] that name them (&"x" calls [code]_begin_x[/code] or
 ## [code]_watch_x[/code] here, before [ShowcaseMoments] is asked), and the stand-in that takes
 ## the place of the hero of its role. [ShowcaseMoments] hands each call itself and reads
 ## [member seen] after a watch.
 
-## In a class's moment: the heroes' level, how many different moves
-## the class's hero's abilities make (an action's among them) before its moment is seen, and the
-## stage of the fight.
+## In a class's moment: the heroes' level, the stage of the fight, and the fewest monsters in it (a
+## fight of fewer is ended, so an ability that waits for two enemies is seen).
 const CLASS_LEVEL: int = 14
-const CLASS_MOVES_SEEN: int = 2
 const CLASS_STAGE: int = 2
+const CLASS_MONSTERS: int = 2
 ## The hero a second cleric takes the place of while two clerics mend a wanderer (the bard).
 const SECOND_CLERIC_FOR: int = 3
 ## The trees' moment: the class of four abilities whose tab it opens, the level its hero stands
@@ -21,18 +20,11 @@ const TREES_LEVEL: int = 6
 const TREES_NODE: StringName = &"gadget_lob.cluster"
 const TREES_CLICK: float = 0.15
 const TREES_LEARN: float = 0.4
-## A fight of fewer monsters than this is ended in the moment of a class of four abilities, so an
-## ability that waits for two enemies is seen.
-const TREES_MONSTERS: int = 2
 ## Set by a watch once its moment has been seen.
 var seen: bool = false
-## A class's moment: the moves of the abilities its hero has used so far, and whether
-## one was an action.
-var _moves_used: Dictionary[StringName, bool] = {}
-var _actions_used: bool = false
 ## The hero a stand-in stands in for, while it does; null otherwise.
 var _stood_down: Hero = null
-## The moment of a class of four abilities: those its hero has used.
+## A class's moment: the abilities its hero has used so far.
 var _abilities_used: Dictionary[StringName, bool] = {}
 ## The trees' moment: 0 before the click on its node, 1 once clicked, 2 once Learn is pressed.
 var _tree_step: int = 0
@@ -40,8 +32,6 @@ var _tree_step: int = 0
 
 ## Forgets what the last moment saw, as a new one begins.
 func clear() -> void:
-	_moves_used.clear()
-	_actions_used = false
 	_abilities_used.clear()
 
 
@@ -51,7 +41,7 @@ func _begin_class(moments: ShowcaseMoments, current: StringName) -> void:
 	var main: Main = moments.main
 	moments.cuts.settle_now()
 	moments.cuts.cut_to_area(AreaTravel.first_area())
-	var class_id: StringName = Showcase.CLASS_MOMENTS.get(current, &"")
+	var class_id: StringName = Showcase.class_of(current)
 	stand_up(main, class_id if not Party.STARTING_CLASSES.has(class_id) else &"")
 	for hero: Hero in main.simulation.party.heroes:
 		moments.cuts.set_level(hero, CLASS_LEVEL)
@@ -152,33 +142,18 @@ static func _redraw(main: Main, id: int) -> void:
 		shown.show_hero(hero)
 
 
-func _watch_class(moments: ShowcaseMoments, current: StringName, event: SimEvent) -> void:
-	var main: Main = moments.main
-	if event == null or event.kind != SimEvent.Kind.ABILITY_USED:
-		return
-	var ability: AbilityDef = Content.ability(event.ability_id)
-	var hero: Hero = main.simulation.party.hero(event.source_id)
-	if ability == null or hero == null or not main.world.may_animate(event):
-		return
-	if hero.class_id == Showcase.CLASS_MOMENTS[current]:
-		_moves_used[ability.move] = true
-		_actions_used = _actions_used or ability.is_action()
-		if _actions_used and _moves_used.size() >= CLASS_MOVES_SEEN:
-			seen = true
-
-
-## The moment of a class of four abilities: seen once its hero has used each of the four. Until
-## then the party is never out of a fight: one of fewer than [constant TREES_MONSTERS] monsters is
-## ended, and the next is cut to at once, with no walk to it.
+## A class's moment: seen once its hero has used each of its four abilities. Until then the party
+## is never out of a fight: one of fewer than [constant CLASS_MONSTERS] monsters is ended, and the
+## next is cut to at once, with no walk to it.
 func _watch_abilities(moments: ShowcaseMoments, current: StringName, event: SimEvent) -> void:
 	var main: Main = moments.main
-	var hero: Hero = _hero_of(main, Showcase.CLASS_MOMENTS[current])
+	var hero: Hero = _hero_of(main, Showcase.class_of(current))
 	if hero == null:
 		return
 	if event == null:
 		var expedition: Expedition = main.simulation.expedition
 		var battle: Battle = expedition.battle
-		var few: bool = battle != null and battle.monsters.size() < TREES_MONSTERS
+		var few: bool = battle != null and battle.monsters.size() < CLASS_MONSTERS
 		if not seen and (few or expedition.state != Expedition.State.FIGHTING):
 			moments.cuts.settle_now()
 			moments.cuts.cut_to_fight()

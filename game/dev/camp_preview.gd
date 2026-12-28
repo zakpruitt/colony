@@ -19,8 +19,8 @@ extends Node
 ## [code]python tools/dev.py shot --scene=res://game/dev/camp_preview.tscn --seconds=2
 ## --count=6[/code] (add [code]--ui-room=960x540[/code] for the small room).
 
-## The three recruited onto the bench, in order.
-const BENCH: Array[StringName] = [&"mage", &"tinker", &"witch_doctor"]
+## How many are recruited onto the bench: the first in play that no new game starts with.
+const BENCH: int = 3
 ## Every upgrade's rank in each phase, in turn: -1 for its top.
 const RANKS: Array[int] = [0, 1, -1]
 ## Seconds each look stays.
@@ -65,7 +65,10 @@ func _ready() -> void:
 	add_child(main)
 	main.save_store = null
 	var sim: Simulation = main.simulation
-	for class_id: StringName in BENCH:
+	var others: Array[StringName] = Content.classes_in_play().filter(
+		func(id: StringName) -> bool: return not Party.STARTING_CLASSES.has(id)
+	)
+	for class_id: StringName in others.slice(0, BENCH):
 		sim.party.artifacts.append(class_id)
 		var def: HeroClassDef = Content.hero_class(class_id)
 		sim.party.gold = def.recruit_gold

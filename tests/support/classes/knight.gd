@@ -104,3 +104,11 @@ func augments() -> Dictionary[StringName, Array]:
 			[&"last_ember", &"second_wind", 0.0, [_damage(L.ENEMIES, 3.0, 2.0, 2.2)]],
 		],
 	}
+
+
+func colourways() -> Dictionary[StringName, String]:
+	return {&"knight_verdigris": "Verdigris", &"knight_frostforged": "Frostforged"}
+
+
+func extras() -> Dictionary[StringName, Array]:
+	return {&"glint": [&"every", 2.6], &"spark": [&"rate", 5.0]}

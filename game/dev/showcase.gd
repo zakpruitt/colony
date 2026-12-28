@@ -4,7 +4,7 @@ extends Node
 ## screen: travel, a hero saying a line in a chat bubble, a crit, a kill, a heal, a level up, a rest
 ## at its camp, a hero who fell in a won fight getting up at the camp, going on a stage and back
 ## (the crossing), a wipe and the revival, a stage becoming stable, a fight in each other area, a
-## guardian's fight, each class's hero using its actions, every status on a row of fighters (each
+## guardian's fight, each class's hero using its four, every status on a row of fighters (each
 ## labelled with its statuses), a made-up Deepglow figure glowing beside the knight while the bard's
 ## songs land, the four in colourways and hats using abilities and taking them off, the Knight's
 ## Cinder Cleave burning the floor and swinging back later, quests (each of the five done, two
@@ -40,6 +40,7 @@ signal finished
 ## [ShowcaseSkins]', &"figures" [ShowcaseFigures]', &"pets" [ShowcasePets]', &"champion"
 ## [ShowcaseChampion]'s and &"guardians" [ShowcaseGuardians]'; &"" for nothing), and how it
 ## is known to have been seen: an event of that kind, or &"x", which calls _watch_x there.
+## Each class's own moment is not here: [method rows] has them all.
 const ROWS: Array[Array] = [
 	[&"travelling", "TRAVELLING IN A TUNNEL", 1.0, &"", &"travelling"],
 	[&"chat_bubble", "A CHAT BUBBLE OVER A WALKING HERO", 1.5, &"chat_bubble", &"chat_bubble"],
@@ -59,13 +60,6 @@ const ROWS: Array[Array] = [
 	[&"deep_fight", "A FIGHT IN EMBER DEEP, FOR EMBERS", 1.5, &"band", &"band"],
 	# The fight, then the guardian falls and its banner shows.
 	[&"guardian_fight", "A GUARDIAN HOLDS THE WAY ON", 7.0, &"guardian", &"guardian"],
-	[&"knight_actions", "THE KNIGHT'S ACTIONS", 1.2, &"class", &"class"],
-	[&"rogue_actions", "THE ROGUE'S ACTIONS", 1.2, &"class", &"class"],
-	[&"mage_actions", "THE MAGE'S ACTIONS", 1.2, &"class", &"class"],
-	[&"cleric_actions", "THE CLERIC'S ACTIONS", 1.2, &"class", &"class"],
-	[&"witch_doctor_actions", "THE WITCH DOCTOR'S FOUR, EVERY NODE", 0.8, &"class", &"abilities"],
-	[&"tinker_actions", "THE TINKER: FOUR ABILITIES, EVERY NODE", 0.8, &"class", &"abilities"],
-	[&"bard_actions", "THE BARD: FOUR ABILITIES, EVERY NODE", 0.8, &"class", &"abilities"],
 	[&"ability_trees", "THE TINKER'S TALENTS TAB: A NODE TAKEN", 0.6, &"trees", &"trees"],
 	[&"statuses", "EVERY STATUS, ON A ROW OF FIGHTERS", 2.0, &"class", &"statuses"],
 	[&"glow", "A DEEPGLOW FIGURE GLOWS BESIDE THE KNIGHT", 0.8, &"glow", &"glow"],
@@ -119,22 +113,18 @@ const TOUGHER: int = 3
 ## Where the showcase's Main would keep a save: a per-process name under user:// that is only
 ## ever read (it does not exist), never written. The store is dropped as soon as Main is ready.
 const NO_SAVE_PATH: String = "user://showcase_no_save_%d.json"
-## Each class's moment; its hero holds every node there.
-const CLASS_MOMENTS: Dictionary[StringName, StringName] = {
-	&"knight_actions": &"knight",
-	&"rogue_actions": &"rogue",
-	&"mage_actions": &"mage",
-	&"cleric_actions": &"cleric",
-	&"bard_actions": &"bard",
-	&"tinker_actions": &"tinker",
-	&"witch_doctor_actions": &"witch_doctor",
-}
-## How many times their health the monsters of a class's moment have, so the hero's actions are
-## seen.
-const CLASS_TOUGHER: int = 6
-## The same for the moment of a class of four abilities, longer still: one fight holds all four
-## used, the last some seconds in, each with every augment.
-const TREES_TOUGHER: int = 12
+## The moment the classes' own come after, one for each with its four abilities, in the classes'
+## order: its hero, holding every node, uses each of the four. Such a moment's name is the class's
+## id and this; its label, of the class's name; and the seconds it goes on once seen.
+const CLASSES_AFTER: StringName = &"guardian_fight"
+const CLASS_MOMENT: String = "_actions"
+const CLASS_LABEL: String = "THE %s'S FOUR ABILITIES"
+const CLASS_LINGER: float = 0.8
+## How many times their health the monsters of a class's moment have: they last while its hero,
+## at the level that pays for every node, uses all four of its abilities on them.
+const CLASS_TOUGHER: int = 40
+## The same for a moment that shows what heroes wear, so that some of their actions are seen.
+const WORN_TOUGHER: int = 6
 ## In the statuses' moment, the statuses on each hero (by place in the party) and on
 ## each monster (by place in the fight; the last also takes any left over), the ability each is
 ## said to come from (&"sample" for one that no ability leaves), and how long each lasts. The fight
@@ -192,6 +182,8 @@ var captions_hidden: bool = false:
 		if _caption != null:
 			(_caption.get_parent() as CanvasLayer).visible = not value
 
+## The pass's moments, as [method rows] gave them.
+var _rows: Array[Array] = rows()
 var _moment_time: float = 0.0
 ## Seconds since the moment's evidence appeared, or -1 before it does.
 var _since_evidence: float = -1.0
@@ -242,10 +234,27 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 
+## Every moment's row, in order, each as [constant ROWS] has them: those, and after
+## [constant CLASSES_AFTER] one for each class that has its four abilities.
+static func rows() -> Array[Array]:
+	var found: Array[Array] = []
+	for row: Array in ROWS:
+		found.append(row)
+		if row[0] != CLASSES_AFTER:
+			continue
+		for class_id: StringName in Content.hero_class_ids():
+			var def: HeroClassDef = Content.hero_class(class_id)
+			if def.is_finished():
+				var named := StringName(class_id + CLASS_MOMENT)
+				var label: String = CLASS_LABEL % def.display_name.to_upper()
+				found.append([named, label, CLASS_LINGER, &"class", &"abilities"])
+	return found
+
+
 ## The moments' names, in order.
 static func names() -> Array[StringName]:
 	var found: Array[StringName] = []
-	for row: Array in ROWS:
+	for row: Array in rows():
 		found.append(row[0])
 	return found
 
@@ -253,7 +262,13 @@ static func names() -> Array[StringName]:
 ## What the label says during moment [param wanted], or "" for no moment.
 static func caption(wanted: StringName) -> String:
 	var index: int = names().find(wanted)
-	return ROWS[index][1] if index >= 0 else ""
+	return rows()[index][1] if index >= 0 else ""
+
+
+## The class whose own moment [param wanted] is, or &"" for any other.
+static func class_of(wanted: StringName) -> StringName:
+	var class_id := StringName(String(wanted).trim_suffix(CLASS_MOMENT))
+	return class_id if class_id != wanted and Content.hero_class(class_id) != null else &""
 
 
 ## Starts the moment [param wanted] now, skipping those before it (for tests and a quick look).
@@ -272,7 +287,7 @@ func moment() -> StringName:
 
 ## The row of the moment showing now (see [constant ROWS]), or an empty one.
 func _row() -> Array:
-	return ROWS[moment_index] if moment_index >= 0 and moment_index < ROWS.size() else []
+	return _rows[moment_index] if moment_index >= 0 and moment_index < _rows.size() else []
 
 
 ## Moves the showcase on by [param delta] seconds: steers the simulation, steps it, and brings
@@ -316,7 +331,7 @@ func _next_moment() -> void:
 		_caption.text = "THE SHOWCASE IS OVER"
 		finished.emit()
 		return
-	_caption.text = "%d/%d  %s" % [moment_index + 1, ROWS.size(), row[1]]
+	_caption.text = "%d/%d  %s" % [moment_index + 1, _rows.size(), row[1]]
 	var how: StringName = row[3]
 	if how == &"effects":
 		_effects.begin(_moments)
@@ -469,23 +484,20 @@ func _steer() -> void:
 			if _steered.has(key):
 				return
 			_steered[key] = true
-			var front: Combatant = battle.heroes[0]
-			if front.is_alive():
-				front.health = maxi(1, front.max_health * 2 / 5)
+			_hurt_front(battle)
 		_ when (
-			CLASS_MOMENTS.has(moment())
+			class_of(moment()) != &""
 			or moment() in [&"colourways", &"effects", &"ability_skins", &"figure_skins"]
 		):
 			if _steered.has(key):
 				return
 			_steered[key] = true
+			var of_class: bool = class_of(moment()) != &""
 			for monster: Combatant in battle.monsters:
-				var tougher: int = CLASS_TOUGHER
-				var shown: StringName = CLASS_MOMENTS.get(moment(), &"")
-				if not shown.is_empty() and Content.hero_class(shown).abilities.size() > 0:
-					tougher = TREES_TOUGHER
-				monster.max_health = monster.max_health * tougher
+				monster.max_health *= CLASS_TOUGHER if of_class else WORN_TOUGHER
 				monster.health = monster.max_health
+			if of_class:
+				_hurt_front(battle)  # someone to mend, for a class that waits for one
 		&"statuses":
 			if not _steered.has(key):
 				_steered[key] = true
@@ -512,6 +524,13 @@ func _steer() -> void:
 				for monster: Combatant in battle.monsters:
 					if monster.is_alive():
 						monster.health = 1
+
+
+## The front hero of [param battle] is hurt, so that whoever mends mends it.
+static func _hurt_front(battle: Battle) -> void:
+	var front: Combatant = battle.heroes[0]
+	if front.is_alive():
+		front.health = maxi(1, front.max_health * 2 / 5)
 
 
 func _on_sim_event(event: SimEvent) -> void:

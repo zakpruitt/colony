@@ -120,3 +120,11 @@ func augments() -> Dictionary[StringName, Array]:
 			[&"tangle", &"snare", 0.0, [_status_on(L.AROUND_TARGET, S.SLOWED, 3.0, 1.5, 1.5)]],
 		],
 	}
+
+
+func colourways() -> Dictionary[StringName, String]:
+	return {&"rogue_nightshade": "Nightshade", &"rogue_viper": "Viper"}
+
+
+func extras() -> Dictionary[StringName, Array]:
+	return {&"glint": [&"every", 3.1], &"drop": [&"rate", 1.3], &"shard": [&"rate", 4.0]}

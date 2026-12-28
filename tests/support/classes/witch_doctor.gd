@@ -126,3 +126,11 @@ func augments() -> Dictionary[StringName, Array]:
 			[&"skulls_favour", &"dread", 0.0, [_status_on(L.ALLIES, S.MIGHTY, 4.0, 1.2, 0.0, 0.8)]],
 		],
 	}
+
+
+func colourways() -> Dictionary[StringName, String]:
+	return {&"witch_doctor_bonefire": "Bonefire", &"witch_doctor_bloodhex": "Bloodhex"}
+
+
+func extras() -> Dictionary[StringName, Array]:
+	return {&"spirit": [&"kept", 3.0], &"smoke": [&"rate", 3.0]}

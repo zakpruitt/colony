@@ -60,7 +60,7 @@ func test_r1_every_ability_has_a_move() -> void:
 	for id: StringName in Content.ability_ids():
 		if not STAND_INS.has(id):
 			ids.append(id)
-	assert_eq(ids.size(), 28, "the 28 abilities, every class's four")
+	assert_eq(ids.size(), 4 * finished_classes().size(), "every class's four")
 	var used: Dictionary[StringName, bool] = {}
 	for id: StringName in ids:
 		var ability: AbilityDef = Content.ability(id)
@@ -870,12 +870,12 @@ func test_r9_in_the_showcase_and_the_cast_demo() -> void:
 		assert_true(shown, "labelled %s" % move)
 
 	var scene: PackedScene = load("res://game/dev/showcase.tscn")
-	for moment: StringName in Showcase.CLASS_MOMENTS:
+	for class_id: StringName in finished_classes():
 		# A showcase of its own for each: one class's moment runs on into the next's.
 		var showcase: Showcase = scene.instantiate() as Showcase
 		add_child_autofree(showcase)
 		showcase.set_process(false)
-		var class_id: StringName = Showcase.CLASS_MOMENTS[moment]
+		var moment := StringName(class_id + Showcase.CLASS_MOMENT)
 		var own: Dictionary[StringName, bool] = {}
 		for ability_id: StringName in Content.hero_class(class_id).abilities:
 			own[Content.ability(ability_id).move] = true

@@ -157,6 +157,7 @@ func after_each() -> void:
 		PixelSheet._cache.erase(path)
 	for named: StringName in _colours:
 		Deepglow._by_name.erase(named)
+	ClassDrawers._scripts.erase(FILED)
 	_sheets.clear()
 	_colours.clear()
 	_files.clear()
@@ -261,6 +262,151 @@ func _tell_use(main: Main, id: int, ability: StringName, target: int) -> void:
 		event.ability_id = ability
 		main.simulation._events.append(event)
 	_frame(main, 0, STEP, [&"effects"])
+
+
+# --- R1 ------------------------------------------------------------------------
+
+
+func test_r1_a_drawer_and_pictures_are_found_by_id() -> void:
+	add_class_like(KNIGHT, FILED, "Filed")
+	add_class_like(KNIGHT, BARE, "Bare")
+	_put_files(FILED)
+	_forget_pictures()
+	var main: Main = _main(ROOM_LARGE)
+	# The world and the screen stand and no tick has been played: what is not here by now would be
+	# read in a fight.
+	assert_eq(main.simulation.tick, 0, "setup: nothing has been played")
+	assert_true(UiIcon._loaded, "the pictures are read with the screen")
+	var drawers: ClassDrawers = main.world.class_drawers
+	for class_id: StringName in Content.hero_class_ids():
+		var drawn: bool = ResourceLoader.exists(DRAWER % class_id)
+		var pictured: bool = ResourceLoader.exists(PICTURES % class_id)
+		var drawer: ClassDrawer = drawers.drawer(class_id)
+		assert_eq(drawer != null, drawn, "%s: a drawer, if it has the file" % class_id)
+		if drawer != null:
+			assert_eq(drawer.class_id(), class_id, "%s: the drawer is its own" % class_id)
+		assert_eq(
+			UiIcon.class_sheet(class_id),
+			PICTURES % class_id if pictured else "",
+			"%s: its sheet of pictures, if it has the file" % class_id
+		)
+		for ability: StringName in Content.hero_class(class_id).abilities:
+			assert_eq(drawers.takes(ability), drawn, "%s: drawn by its class's" % ability)
+			assert_eq(UiIcon._pictures.has(ability), pictured, "%s: its picture is read" % ability)
+	for class_id: StringName in finished_classes():
+		if class_id != BARE:
+			assert_not_null(drawers.drawer(class_id), "%s has a drawer" % class_id)
+			assert_ne(UiIcon.class_sheet(class_id), "", "%s has pictures" % class_id)
+
+	# Each fights: the one's use goes to its drawer, the other's is a ring on the floor.
+	var party: Party = main.simulation.party
+	stand_in(party, FILED)
+	stand_in(party, BARE, ROGUE_PLACE)
+	var battle: Battle = _into_fight(main)
+	assert_not_null(battle, "setup: a fight")
+	if battle == null:
+		return
+	var read: int = UiIcon._pictures.size()
+	var foe: int = battle.monsters[0].id
+	var rings: Callable = main.effects.ability_effects.rings
+	for place: int in [0, ROGUE_PLACE]:
+		var hero: Hero = party.heroes[place]
+		var before: int = (rings.call() as Array).size()
+		_tell_use(main, hero.id, hero.def().abilities[0], foe)
+		var more: int = (rings.call() as Array).size() - before
+		assert_eq(more, 1 if hero.class_id == BARE else 0, "%s: rings" % hero.class_id)
+	assert_eq(UiIcon._pictures.size(), read, "no picture is read in a fight")
+
+	# A slot for a thing with no picture is a plain frame, and an artifact's the one all share.
+	var bare: HeroClassDef = Content.hero_class(BARE)
+	bare.artifact_picture = &"test_trinket"
+	assert_null(UiIcon.new(bare.abilities[0]).picture_rect.texture, "a plain frame")
+	var shared: Texture2D = UiIcon.picture(RosterCard.SHARED_ARTIFACT)
+	assert_not_null(shared, "setup: there is a shared picture")
+	assert_eq(RosterCard.artifact_of(bare), shared, "its artifact's placeholder")
+
+
+func test_r1_a_moment_for_each_finished_class() -> void:
+	add_class_like(KNIGHT, BARE, "Bare")
+	_add_unbuilt(KNIGHT, UNBUILT, "Unbuilt")
+	var wanted: Array[String] = []
+	for class_id: StringName in finished_classes():
+		wanted.append("%s_actions" % class_id)
+	assert_has(wanted, "%s_actions" % BARE, "setup: the made class is finished")
+	var shown: Array[String] = []
+	for moment: StringName in Showcase.names():
+		if String(moment).ends_with("_actions"):
+			shown.append(String(moment))
+			var named: String = String(moment).trim_suffix("_actions")
+			var def: HeroClassDef = Content.hero_class(StringName(named))
+			assert_not_null(def, "%s is a class's" % moment)
+			if def != null:
+				var says: String = Showcase.caption(moment)
+				assert_string_contains(says, def.display_name.to_upper(), "the caption names it")
+	assert_eq(shown, wanted, "a moment for each, in the classes' order, and none unbuilt")
+
+	var showcase: Showcase = SHOWCASE.instantiate() as Showcase
+	add_child_autofree(showcase)
+	showcase.set_process(false)
+	var moment: StringName = StringName("%s_actions" % BARE)
+	showcase.skip_to(moment)
+	assert_eq(showcase.moment(), moment, "its moment begins")
+	assert_not_null(hero_of(showcase.main.simulation.party, BARE), "with its hero in the party")
+	var start: float = showcase.elapsed
+	while showcase.moment() == moment and showcase.elapsed - start < Showcase.GIVE_UP_SECONDS:
+		showcase.advance(1.0 / 30.0)
+	assert_true(showcase.evidence.get(moment, false) as bool, "and its four abilities are seen")
+
+
+## Every class with a figure of its own stands in the cast demo, a row of them at a time, under its
+## name; and the camp preview brings three no new game starts with.
+func test_r1_the_demo_and_the_preview_take_the_heroes_there_are() -> void:
+	for class_id: StringName in FIGURES:
+		add_class_like(KNIGHT, class_id, "Figure").looks_like = &""
+		_put_figure(class_id)
+	var wanted: Array[StringName] = classes_drawn()
+	assert_gt(wanted.size(), 8, "setup: more than a row of them")
+	var demo: CharacterDemo = DEMO.instantiate() as CharacterDemo
+	add_child_autofree(demo)
+	demo.set_process(false)
+	var stood: Array[StringName] = []
+	for cycle: int in wanted.size():
+		if stood.size() == wanted.size():
+			break
+		stood.append_array(_row_of_the_demo(demo))
+		demo.advance(CharacterDemo.CYCLE_SECONDS)
+	stood.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	assert_eq(stood, wanted, "each stands in it once")
+
+	var preview: Node = PREVIEW.instantiate()
+	add_child_autofree(preview)
+	preview.set_process(false)
+	var at_camp: Array[StringName] = []
+	for hero: Hero in (preview.get("main") as Main).simulation.party.bench:
+		at_camp.append(hero.class_id)
+	assert_eq(at_camp, classes_to_find().slice(0, 3), "the first three no new game starts with")
+
+
+## The classes of the heroes [param demo] shows now, from the left: each whole on the screen, clear
+## of the one before it, over its name.
+func _row_of_the_demo(demo: CharacterDemo) -> Array[StringName]:
+	var row: Array[StringName] = []
+	var names: Dictionary[float, String] = {}
+	for label: Label in demo.find_children("*", "Label", true, false):
+		if not label.is_queued_for_deletion():
+			names[label.position.x + label.size.x / 2.0] = label.text
+	var last: float = 0.0
+	for figure: CharacterSprite in demo.characters():
+		var class_id: StringName = HeroLooks.class_drawn_by(figure.look.sheet_path)
+		if class_id == &"":
+			continue
+		row.append(class_id)
+		assert_gt(figure.position.x, last, "%s: right of the one before" % class_id)
+		assert_lt(figure.position.x, CharacterDemo.SCREEN.x, "%s: on the screen" % class_id)
+		last = figure.position.x
+		var named: String = names.get(figure.position.x, "")
+		assert_eq(named, String(class_id).replace("_", " "), "%s: over its name" % class_id)
+	return row
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -400,6 +546,10 @@ func test_r4_the_eight_stand_in_the_data() -> void:
 		)
 		assert_eq(def.display_name.to_lower(), String(class_id), "%s: its name" % class_id)
 		assert_eq(def.validate(), PackedStringArray(), "%s is usable" % class_id)
+		var drawn_as: HeroClassDef = Content.hero_class(def.look())
+		assert_not_null(drawn_as, "%s is drawn as a class there is" % class_id)
+		if drawn_as != null:
+			assert_eq(drawn_as.role, def.role, "%s: as one of its role" % class_id)
 		# Its table says how far it is built: the lane that draws its abilities writes them there.
 		var table: ClassTable = ClassTable.of(class_id)
 		assert_not_null(table, "%s has a table" % class_id)

@@ -104,3 +104,16 @@ func augments() -> Dictionary[StringName, Array]:
 			],
 		],
 	}
+
+
+func colourways() -> Dictionary[StringName, String]:
+	return {&"mage_sunfire": "Sunfire", &"mage_blood_moon": "Blood Moon"}
+
+
+func extras() -> Dictionary[StringName, Array]:
+	return {
+		&"hat_star": [&"kept", 2.0],
+		&"robe_star": [&"kept", 5.0],
+		&"orb_mote": [&"kept", 2.0],
+		&"falling_star": [&"rate", 0.45],
+	}

@@ -2,7 +2,7 @@ class_name Gallery
 extends Control
 ## Shows every baked sheet under assets/sprites/ so a person can judge the art: each part at 4x,
 ## the parts composed at 4x and at 1x, on a mid-dark background, with the sheet's name. A hat is
-## shown besides on every class's figure, on its crown in the class's colours, at
+## shown besides on every class's figure of its own, on its crown in the class's colours, at
 ## [constant WORN_ZOOM]; every hero's figure in each effect ([HeroEffects]), at work; and a skin
 ## beside its class's own figure. A pet's parts are its poses: its composed picture is its first,
 ## and it is shown besides at the Knight's heels, at 4x and at 1x, to judge it beside a hero.
@@ -99,7 +99,8 @@ func _sheet_row(png_path: String, sheet: PixelSheet) -> Control:
 	if png_path.get_base_dir() == CosmeticDef.HATS_DIR:
 		var hat: StringName = StringName(png_path.get_file().get_basename())
 		for class_id: StringName in Content.hero_class_ids():
-			cells.add_child(_cell(_worn(hat, class_id), "on the %s" % class_id))
+			if Content.hero_class(class_id).look() == class_id:
+				cells.add_child(_cell(_worn(hat, class_id), "on the %s" % class_id))
 	return row
 
 

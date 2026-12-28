@@ -27,3 +27,8 @@ func fields() -> Dictionary:
 		"looks_like": &"knight",
 		"knack": &"ember_deep",
 	}
+
+
+## Its scarf is alive, and no cloth.
+func has_ribbon() -> bool:
+	return false

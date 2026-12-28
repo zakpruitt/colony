@@ -86,25 +86,29 @@ func _land_made_up(index: int) -> void:
 # --- R1 ------------------------------------------------------------------------
 
 
-func test_r1_eight_drawers_and_what_each_is_told() -> void:
+func test_r1_a_drawer_each_and_what_it_is_told() -> void:
 	var taken_by: Dictionary[StringName, StringName] = {}
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in finished_classes():
 		var drawer: ClassDrawer = _world.class_drawers.drawer(class_id)
 		assert_not_null(drawer, "%s has a drawer" % class_id)
 		if drawer == null:
 			continue
 		assert_eq(drawer.class_id(), class_id, "%s's drawer is its class's" % class_id)
-		var script: Script = ClassDrawers.SCRIPTS[class_id]
 		var made_by: Script = drawer.get_script()
+		var script: Script = ClassDrawers.script_of(class_id)
 		assert_eq(made_by, script, "%s's drawer is its script's" % class_id)
 		var own: Array[StringName] = Content.hero_class(class_id).abilities
 		for ability: StringName in drawer.abilities():
 			assert_has(own, ability, "%s's drawer draws only its class's abilities" % class_id)
 			assert_false(taken_by.has(ability), "%s is taken by one drawer only" % ability)
 			taken_by[ability] = class_id
-	assert_eq(
-		ClassDrawers.SCRIPTS.keys(), Content.hero_class_ids() as Array, "in the classes' order"
+	var made: Array[StringName] = []
+	for each: ClassDrawer in _world.class_drawers._list:
+		made.append(each.class_id())
+	var drawn: Array[StringName] = Content.hero_class_ids().filter(
+		func(id: StringName) -> bool: return ClassDrawers.script_of(id) != null
 	)
+	assert_eq(made, drawn, "one over another in the classes' order")
 	assert_has(_drawer().abilities(), CLEAVE, "the Knight's draws Cinder Cleave")
 	assert_true(_world.class_drawers.takes(CLEAVE), "Cinder Cleave is taken")
 	_world.class_drawers.put(TakingNothing.new(&"witch_doctor"))

@@ -257,8 +257,9 @@ func test_r6_the_caption_clears_the_bar() -> void:
 	ui.set_room_for_test(Vector2i(960, 540))
 	showcase.advance(SHOW_FRAME)
 	var bar: Rect2 = _bar_on_screen(ui)
-	for index: int in Showcase.ROWS.size():
-		caption.text = "%d/%d  %s" % [index + 1, Showcase.ROWS.size(), Showcase.ROWS[index][1]]
+	var rows: Array[Array] = Showcase.rows()
+	for index: int in rows.size():
+		caption.text = "%d/%d  %s" % [index + 1, rows.size(), rows[index][1]]
 		var shown: Rect2 = _caption_on_screen(caption)
 		assert_false(shown.intersects(bar), "at 960x540, %s clears the bar" % caption.text)
 		assert_gte(shown.position.x, 0.0, "and starts on screen")

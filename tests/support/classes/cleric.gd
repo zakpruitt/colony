@@ -99,3 +99,11 @@ func augments() -> Dictionary[StringName, Array]:
 			[&"rise", &"warm_light", 0.0, [_status_on(L.ALLIES, S.SHIELDED, 4.0, 0.5)]],
 		],
 	}
+
+
+func colourways() -> Dictionary[StringName, String]:
+	return {&"cleric_moonlit": "Moonlit", &"cleric_rosewater": "Rosewater"}
+
+
+func extras() -> Dictionary[StringName, Array]:
+	return {&"sun_spark": [&"kept", 4.0], &"mote": [&"rate", 3.0], &"robe_glint": [&"rate", 1.1]}

@@ -239,6 +239,21 @@ static func classes_in_play() -> Array[StringName]:
 	return Content.classes_in_play()
 
 
+## Those in play that no new game starts with: found in a cache, and recruited.
+static func classes_to_find() -> Array[StringName]:
+	return classes_in_play().filter(
+		func(id: StringName) -> bool: return not Party.STARTING_CLASSES.has(id)
+	)
+
+
+## Every class drawn as itself, with its four abilities or not yet: one without a figure of its own
+## looks like another.
+static func classes_drawn() -> Array[StringName]:
+	return Content.hero_class_ids().filter(
+		func(id: StringName) -> bool: return Content.hero_class(id).look() == id
+	)
+
+
 ## The hero of [param class_id] in [param party]'s colony, going down or benched, or null: it has at
 ## most one of a class.
 static func hero_of(party: Party, class_id: StringName) -> Hero:
@@ -278,11 +293,11 @@ static func bench_hero(sim: Simulation, def: HeroClassDef, level: int = 1, id: i
 	return made
 
 
-## [method bench_hero] for the first [param count] classes the colony has no hero of, in the
+## [method bench_hero] for the first [param count] classes in play the colony has no hero of, in the
 ## content's order; returns them.
 static func bench_others(sim: Simulation, count: int, level: int = 1) -> Array[Hero]:
 	var made: Array[Hero] = []
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in classes_in_play():
 		if made.size() < count and not sim.party.has_class(class_id):
 			made.append(bench_hero(sim, Content.hero_class(class_id), level))
 	return made
@@ -343,20 +358,25 @@ static func full_party(
 	return Simulation.from_save(_through_json(data), Labyrinth.Shape.WINDING)
 
 
-## Every hero class in parties of one hero for each role: the starting four, then the classes that
-## are recruited, a role with nobody left to give it filled by its starter.
-static func class_parties() -> Array[Array]:
+## [param classes] (every finished one, unsaid) in parties of one hero for each role: the starting
+## four, then those that are recruited, a role with nobody left to give it filled by its starter.
+## Those not in play stand in parties of their own, after the others: a hero on its way in moves
+## nobody who is.
+static func class_parties(classes: Array[StringName] = finished_classes()) -> Array[Array]:
 	var parties: Array[Array] = [Party.STARTING_CLASSES]
-	for class_id: StringName in Content.hero_class_ids():
-		if Party.STARTING_CLASSES.has(class_id):
-			continue
-		var place: int = Content.hero_class(class_id).role
-		var into: int = 1
-		while into < parties.size() and parties[into][place] != Party.STARTING_CLASSES[place]:
-			into += 1
-		if into == parties.size():
-			parties.append(Party.STARTING_CLASSES.duplicate())
-		parties[into][place] = class_id
+	for in_play: bool in [true, false]:
+		var first: int = parties.size()
+		for class_id: StringName in classes:
+			var def: HeroClassDef = Content.hero_class(class_id)
+			if def.in_play() != in_play or Party.STARTING_CLASSES.has(class_id):
+				continue
+			var starter: StringName = Party.STARTING_CLASSES[def.role]
+			var into: int = first
+			while into < parties.size() and parties[into][def.role] != starter:
+				into += 1
+			if into == parties.size():
+				parties.append(Party.STARTING_CLASSES.duplicate())
+			parties[into][def.role] = class_id
 	return parties
 
 

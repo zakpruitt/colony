@@ -507,18 +507,12 @@ func test_r9_a_sheet_to_look_at() -> void:
 	add_child_autofree(specimen)
 	specimen.ui.set_room_for_test(ROOM_LARGE)
 	specimen.lay_out()
-	# The four a new game starts with, then the recruited classes in the order of their pictures'
-	# sheets.
+	# The four a new game starts with, then the classes that are recruited.
 	var groups: Array[String] = []
 	var recruited: Array[String] = []
-	for sheet: String in UiIcon.SHEETS:
-		for class_id: StringName in Content.hero_class_ids():
-			var own: bool = sheet.ends_with("/pictures_%s.png" % class_id)
-			if own and not Party.STARTING_CLASSES.has(class_id):
-				recruited.append(Content.hero_class(class_id).display_name)
-	for class_id: StringName in Content.hero_class_ids():
-		if Party.STARTING_CLASSES.has(class_id):
-			groups.append(Content.hero_class(class_id).display_name)
+	for class_id: StringName in finished_classes():
+		var starts: bool = Party.STARTING_CLASSES.has(class_id)
+		(groups if starts else recruited).append(Content.hero_class(class_id).display_name)
 	groups.append_array(recruited)
 	groups.append_array(["Upgrades", "Paragon", "Skills"])
 	assert_eq(specimen.group_names(), groups, "grouped by class, upgrades, paragon and skills")

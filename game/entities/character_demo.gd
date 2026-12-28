@@ -5,6 +5,8 @@ extends Node2D
 ## facing right, monsters facing left, at 2x with their names, and once more below at their real
 ## size. The guardians stand at the end of the monster rows at
 ## their real size, which is already as big as a large monster at 2x.
+## The heroes are the classes that have a figure of their own ([method heroes]); of more than a row
+## of them, each cycle shows the next.
 ## Each hero trails its ribbon ([HeroCloth]), drawn at its figure's size, so they all show
 ## side by side as they stand, walk, strike and fall, and each wears its class's moving material
 ## ([HeroMaterial]) in its own pixels, the zoomed ones' twice the size. Each blinks, and the
@@ -15,11 +17,9 @@ extends Node2D
 ## turn, its name under it, in a loop of its own.
 ## Run: python tools/dev.py shot --scene=res://game/entities/character_demo.tscn --name=cast
 ##      --seconds=0.7 --count=10
-## The cycle is timed so those ten shots catch a wind-up, its strike, and the white flash of a hit.
+## The cycle is timed so those ten shots catch a wind-up, its strike, and the white flash of a hit;
+## ten more show the next row of heroes.
 
-const HEROES: Array[StringName] = [
-	&"knight", &"rogue", &"mage", &"cleric", &"bard", &"tinker", &"witch_doctor"
-]
 ## Every monster, by the depth it first appears at: the loam band's on the first row, the deeper
 ## bands' on the second.
 const MONSTERS: Array[StringName] = [
@@ -39,7 +39,8 @@ const MONSTERS: Array[StringName] = [
 ]
 ## The guardians, by the depth they guard. Shown at real size only.
 const GUARDIANS: Array[StringName] = [&"slime_king", &"clay_colossus", &"bone_lord", &"deep_maw"]
-## How many zoomed monsters stand on each row.
+## How many zoomed heroes stand in the row at once, and monsters on each of theirs.
+const HEROES_PER_ROW: int = 8
 const MONSTERS_PER_ROW: int = 9
 ## Seconds for one whole cycle of the animations.
 const CYCLE_SECONDS: float = 7.0
@@ -78,6 +79,10 @@ const MOVER: StringName = &"knight"
 const MOVER_SPOT: Vector2 = Vector2(60, 84)
 
 var _clock: float = 0.0
+## The heroes standing now, which row of all of them they are, and the names under the cast.
+var _heroes: Array[StringName] = []
+var _hero_row: int = -1
+var _names: Array[Label] = []
 var _cast: Array[CharacterSprite] = []
 var _real_size: Array[CharacterSprite] = []
 var _stage: Node2D
@@ -86,6 +91,16 @@ var _phase_label: Label
 var _mover: CharacterSprite
 var _move_label: Label
 var _move_clock: float = -1.0
+
+
+## Every class drawn as itself: those a new game starts with, then the others.
+static func heroes() -> Array[StringName]:
+	var own: Array[StringName] = Content.hero_class_ids().filter(
+		func(id: StringName) -> bool: return Content.hero_class(id).look() == id
+	)
+	var starts: Callable = func(id: StringName) -> bool: return Party.STARTING_CLASSES.has(id)
+	var others: Callable = func(id: StringName) -> bool: return not Party.STARTING_CLASSES.has(id)
+	return own.filter(starts) + own.filter(others)
 
 
 ## Seconds the whole loop of moves takes: one slot for each move of the set.
@@ -109,7 +124,7 @@ func _ready() -> void:
 	_stage = Node2D.new()
 	_stage.name = "Stage"
 	add_child(_stage)
-	_add_names()
+	_label("real size", Vector2(8, REAL_SIZE_FLOOR - 52))
 	_mover = CharacterSprite.for_hero(MOVER)
 	_mover.name = "Mover"
 	_mover.position = MOVER_SPOT
@@ -200,15 +215,20 @@ func _run_event(event: StringName) -> void:
 				character.play_death()
 
 
+## The cast stands afresh, with the next row of heroes.
 func _rebuild() -> void:
 	for character: CharacterSprite in _cast + _real_size:
 		character.queue_free()
 	_cast.clear()
 	_real_size.clear()
+	var all: Array[StringName] = heroes()
+	_hero_row = (_hero_row + 1) % ceili(float(all.size()) / HEROES_PER_ROW)
+	_heroes = all.slice(_hero_row * HEROES_PER_ROW, (_hero_row + 1) * HEROES_PER_ROW)
+	_name_cast()
 	var ids: Array[StringName] = _cast_ids()
 	for index: int in ids.size():
 		var id: StringName = ids[index]
-		var hero: bool = index < HEROES.size()
+		var hero: bool = index < _heroes.size()
 		var zoomed: CharacterSprite = _make(id, hero)
 		zoomed.position = _zoomed_spot(index)
 		_cast.append(zoomed)
@@ -239,21 +259,24 @@ func _make(id: StringName, hero: bool) -> CharacterSprite:
 	return character
 
 
-func _add_names() -> void:
+func _name_cast() -> void:
+	for label: Label in _names:
+		label.queue_free()
+	_names.clear()
 	var ids: Array[StringName] = _cast_ids()
 	for index: int in ids.size():
-		var spacing: float = HERO_SPACING if index < HEROES.size() else MONSTER_SPACING
+		var spacing: float = HERO_SPACING if index < _heroes.size() else MONSTER_SPACING
 		var label: Label = _label(String(ids[index]).replace("_", " "), Vector2.ZERO)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.size = Vector2(spacing, 10)
 		label.position = _zoomed_spot(index) + Vector2(-spacing / 2.0, 5)
-	_label("real size", Vector2(8, REAL_SIZE_FLOOR - 52))
+		_names.append(label)
 
 
-## The heroes, then the monsters, then the guardians.
+## The heroes standing now, then the monsters, then the guardians.
 func _cast_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
-	ids.append_array(HEROES)
+	ids.append_array(_heroes)
 	ids.append_array(MONSTERS)
 	ids.append_array(GUARDIANS)
 	return ids
@@ -262,9 +285,9 @@ func _cast_ids() -> Array[StringName]:
 ## Where the zoomed character [param index] stands: heroes on the top floor, monsters on the
 ## floors below, MONSTERS_PER_ROW to a row.
 func _zoomed_spot(index: int) -> Vector2:
-	if index < HEROES.size():
+	if index < _heroes.size():
 		return Vector2(roundf(HERO_LEFT + index * HERO_SPACING), HERO_FLOOR)
-	var monster: int = index - HEROES.size()
+	var monster: int = index - _heroes.size()
 	var row: int = monster / MONSTERS_PER_ROW
 	var column: int = monster % MONSTERS_PER_ROW
 	var in_row: int = mini(
@@ -275,7 +298,7 @@ func _zoomed_spot(index: int) -> Vector2:
 
 
 func _real_size_left() -> float:
-	return roundf((SCREEN.x - (HEROES.size() + MONSTERS.size() - 1) * REAL_SIZE_SPACING) / 2.0)
+	return roundf((SCREEN.x - (_heroes.size() + MONSTERS.size() - 1) * REAL_SIZE_SPACING) / 2.0)
 
 
 func _label(text: String, at: Vector2) -> Label:

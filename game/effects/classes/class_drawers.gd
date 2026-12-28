@@ -2,6 +2,9 @@ class_name ClassDrawers
 extends RefCounted
 ## The class drawers ([ClassDrawer]), one a class, and what they are told.
 ##
+## A class's drawer is the script named for its id beside this one ([constant DRAWER]), found as
+## the world is built. The abilities of a class without one are drawn by [AbilityEffects].
+##
 ## The [World] makes them ([member World.class_drawers]), puts each beside its effects layer and
 ## advances them after each sync's events. [CombatEffects] has them hear the world's events after
 ## [AbilityEffects] ([method listen]).
@@ -15,16 +18,11 @@ extends RefCounted
 ## [AbilityEffects] asks [method takes] and draws no ring or heavy blow for an ability a drawer
 ## has taken.
 
-## The drawers by class id, in Content.hero_class_ids() order.
-const SCRIPTS: Dictionary[StringName, Script] = {
-	&"bard": preload("res://game/effects/classes/bard_drawer.gd"),
-	&"cleric": preload("res://game/effects/classes/cleric_drawer.gd"),
-	&"knight": preload("res://game/effects/classes/knight_drawer.gd"),
-	&"mage": preload("res://game/effects/classes/mage_drawer.gd"),
-	&"rogue": preload("res://game/effects/classes/rogue_drawer.gd"),
-	&"tinker": preload("res://game/effects/classes/tinker_drawer.gd"),
-	&"witch_doctor": preload("res://game/effects/classes/witch_doctor_drawer.gd"),
-}
+## The script of a class's drawer, by its id.
+const DRAWER: String = "res://game/effects/classes/%s_drawer.gd"
+
+## Each script found, by class id: kept, so that a world built later reads none again.
+static var _scripts: Dictionary[StringName, GDScript] = {}
 
 var _world: World
 var _sparks := preload("res://game/effects/cast_sparks.gd").new()
@@ -49,10 +47,19 @@ func setup(world: World) -> void:
 	world.add_child(_sparks)
 	if world.effects_layer != null:
 		world.move_child(_sparks, world.effects_layer.get_index())
-	for class_id: StringName in SCRIPTS:
-		var script: GDScript = SCRIPTS[class_id]
-		var made: ClassDrawer = script.new()
-		_place(made)
+	for class_id: StringName in Content.hero_class_ids():
+		var script: GDScript = script_of(class_id)
+		if script != null:
+			var made: ClassDrawer = script.new()
+			_place(made)
+
+
+## The script of class [param class_id]'s drawer, or null for a class that has none.
+static func script_of(class_id: StringName) -> GDScript:
+	var path: String = DRAWER % class_id
+	if not _scripts.has(class_id) and ResourceLoader.exists(path):
+		_scripts[class_id] = load(path)
+	return _scripts.get(class_id, null)
 
 
 ## From now on the drawers hear the world's events, after whatever listens to them already.
