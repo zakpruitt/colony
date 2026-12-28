@@ -137,6 +137,14 @@ func test_r3_what_lands_unannounced_is_in_its_place() -> void:
 		_fight(augments)
 		for ability: StringName in _four:
 			await _check_what_lands_unannounced(ability)
+	# With no key seen in an ally's back there are no doors over one: the bird strikes, no more.
+	_stand_apart(&"wind_up")
+	var used: int = _skip_its_use(&"wind_up")
+	_play_into(_blows_to_come(&"wind_up", used)[-1])
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	var on_it: int = _lit(drawn, _about(_battle.monsters[0].id))
+	assert_gt(on_it, 0, "the bird strikes")
+	assert_eq(drawn.size() - on_it, 0, "and has no doors to go back to")
 
 
 ## An ally whose sprite was made again in the fight strikes again as that one stands.
@@ -243,16 +251,21 @@ func _check_wind_up(all: bool) -> void:
 
 
 ## A clock face opens behind the ally and runs backwards, and the enemy that struck it last goes to
-## it again and is pulled back past its place, there as the blow lands on it. What comes later is
-## seen on that same enemy, but the blow before, which goes back to who dealt it.
+## it again and is pulled back past its place, there as the blow lands on it, whose number has gone
+## over to it. What comes later is seen on that same enemy, but the blow before, which goes back to
+## who dealt it: the one that stands furthest off.
 func _check_turn_it_back(all: bool) -> void:
 	_stand_apart(TURN)
 	var ally: int = _battle.heroes[3].id
 	var foes: Array[Combatant] = _battle.monsters
+	_strike(foes[2], _battle.heroes[3], 35)
+	_strike(foes[1], _battle.heroes[3], 25)
 	_cast(TURN, SimEvent.Kind.ABILITY_STARTED)
+	assert_almost_eq(_gone(25, ally, foes[1].id), 0.0, 0.1, "the last blow's number is at the ally")
 	_play_to(_sim.tick + 1)
 	assert_gt(_nearer(foes[1].id, ally), 6.0, "the enemy that struck last goes to the ally again")
 	assert_eq(_nearer(foes[0].id, ally), 0.0, "and no other")
+	assert_between(_gone(25, ally, foes[1].id), 0.6, 0.9, "and the number goes over to it")
 	var from: int = _cast(TURN).tick
 	assert_eq(_word_said(), "CLICK", "the watch clicks")
 	assert_lt(_nearer(foes[1].id, ally), -4.0, "it is pulled back past where it stands")
@@ -262,9 +275,12 @@ func _check_turn_it_back(all: bool) -> void:
 	_play_into(from + 2)
 	assert_between(_nearer(foes[1].id, ally), -1.0, 0.0, "it stands in its place again")
 	if all:
-		_check_pulled_again(from, 4, foes[0].id, ally)
+		assert_between(
+			_gone(35, ally, foes[2].id), 0.1, 0.6, "the number of the blow before goes too"
+		)
+		_check_pulled_again(from, 4, foes[2].id, ally)
 		# The one that struck last has its first scar.
-		await _check_seen_at([foes[0].id, foes[1].id], "turn_it_back, 4")
+		await _check_seen_at([foes[1].id, foes[2].id], "turn_it_back, 4")
 		_play_into(from + 7)
 		assert_gt(_nearer(foes[1].id, ally), 4.0, "it steps forward")
 		assert_eq(_word_said(), "?", "and wonders")
@@ -290,6 +306,15 @@ func _check_pulled_again(from: int, after: int, id: int, ally: int) -> void:
 	assert_gt(_nearer(id, ally), 4.0, "%d: it is nearer the ally" % (after - 2))
 	_play_into(from + after)
 	assert_lt(_nearer(id, ally), -4.0, "%d: and is pulled back" % after)
+
+
+## Which share of the way from over fighter [param ally] to over enemy [param id] the number of the
+## undone blow that took [param took] has gone; -1 if none is seen.
+func _gone(took: int, ally: int, id: int) -> float:
+	for node: Node2D in _world.fx.nodes(&"clockmaker_number"):
+		if node.visible and (node as FxText).text == str(took):
+			return inverse_lerp(_feet_of(ally).x, _feet_of(id).x, node.position.x)
+	return -1.0
 
 
 ## How many pixels nearer fighter [param to] than it stands fighter [param id] is drawn.
@@ -736,6 +761,7 @@ func test_r9_the_one_it_turned_back() -> void:
 	assert_eq(_got(HIT, at + 9), [Vector2i(foes[1].id, 30)] as Array[Vector2i], "and again")
 	_check_what_is_gone_is_let_be(ally, foes)
 	_check_one_felled_by_its_own_blow(ally, foes)
+	await _check_the_fallen_is_let_lie()
 
 
 ## One that has fallen since is struck no more, nor anyone in its place; and a blow come since is
@@ -755,25 +781,38 @@ func _check_what_is_gone_is_let_be(ally: Combatant, foes: Array[Combatant]) -> v
 
 
 ## The striker falls to its own blow, sent back: what is left lands on nobody, though two more stand
-## beside it, and it does not go to the ally again.
+## beside it.
 func _check_one_felled_by_its_own_blow(ally: Combatant, foes: Array[Combatant]) -> void:
-	for seen: bool in [false, true]:
-		_calm()
-		ally.health = 500
-		_strike(foes[1], ally, 30)
-		_strike(foes[1], ally, 20)
-		foes[1].health = 20
-		if seen:
-			_play_into(_cast(TURN).tick + 7)
-			assert_ne(_word_said(), "?", "and none steps forward and wonders")
-			assert_eq(_nearer(foes[1].id, ally.id), 0.0, "nor is the fallen drawn going there")
-		else:
-			var told: Array[String] = [
-				"0.0 clockmaker heals knight by 20",
-				"0.0 clockmaker hits enemy 2 for 20",
-				"0.4 clockmaker heals knight by 30",
-			]
-			assert_eq(_watched(TURN), told, "nobody else is struck, weakened or bleeds")
+	_calm()
+	ally.health = 500
+	_strike(foes[1], ally, 30)
+	_strike(foes[1], ally, 20)
+	foes[1].health = 20
+	var told: Array[String] = [
+		"0.0 clockmaker heals knight by 20",
+		"0.0 clockmaker hits enemy 2 for 20",
+		"0.4 clockmaker heals knight by 30",
+	]
+	assert_eq(_watched(TURN), told, "nobody else is struck, weakened or bleeds")
+
+
+## Nor is anything seen of what is left at the one that fell: the number of the blow before does not
+## go to it, it wonders at nothing, and no rings pull at it.
+func _check_the_fallen_is_let_lie() -> void:
+	_fight([&"further_back", &"havent_we_met", &"much_younger", &"old_scars"])
+	_stand_apart(TURN)
+	var ally: Combatant = _battle.heroes[3]
+	var foe: Combatant = _battle.monsters[1]
+	_strike(foe, ally, 35)
+	_strike(foe, ally, 25)
+	foe.health = 25
+	var from: int = _cast(TURN).tick
+	for after: int in [3, 7, 8]:
+		_play_into(from + after)
+		assert_eq(_gone(35, ally.id, foe.id), -1.0, "%d: no number goes to the fallen" % after)
+		assert_ne(_word_said(), "?", "%d: it does not wonder" % after)
+		assert_eq(_lit(await _snap(), _about(foe.id)), 0, "%d: nothing pulls at it" % after)
+	assert_false(foe.is_alive(), "setup: it has fallen")
 
 
 # --- R10 -----------------------------------------------------------------------

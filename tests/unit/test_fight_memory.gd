@@ -199,6 +199,25 @@ func test_nobody_stands_in_for_one_that_its_own_blow_fells() -> void:
 	)
 
 
+## Of the blows on several allies that an ability undoes later, one on an ally that has fallen since
+## stays: nobody feels it, and the others are undone all the same.
+func test_nothing_is_undone_on_one_that_has_fallen_since() -> void:
+	var battle: Battle = _quiet(2, 2)
+	_blow(battle, FOE, FRIEND, 7)
+	_blow(battle, FOE_2, USER, 5)
+	var every: AbilityDef = _action(
+		&"every", [_fx("UNDO", "ALLIES", {"delay": 0.2})], {"aim": "SELF"}
+	)
+	_told_by(battle, USER, every, USER)
+	_blow(battle, FOE, FRIEND, 10_000)
+	battle.drain_events()
+	assert_eq(
+		event_lines(run_battle(battle, 2)).slice(1),
+		["HEALED 3 1 1 5 false every later", "HIT 3 1 12 5 false every later"],
+		"only the one who stands has its health back, and only its striker pays"
+	)
+
+
 ## An action that undoes the last two blows on an ally, the second later, and does more to who
 ## struck it, at once and later.
 func _turn() -> AbilityDef:
