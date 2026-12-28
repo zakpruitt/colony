@@ -119,6 +119,11 @@ request names the commit that holds the hash.
   `git reset --soft origin/dev` to regroup your commits takes in every commit `dev` gained since your
   base as deletions of your own (spec 260's lane met 258's files "deleted"). Reset to the hash you
   branched or rebased on (`git merge-base HEAD origin/dev` before any fetch), then rebase.
+- **Every worktree shares one memory of settled conflicts too** (`rerere`, `.git/rr-cache`): what you settle in a trial
+  merge is settled the same way, unasked, in the next lane's rebase. Try one with
+  `git -c rerere.enabled=false merge ...`.
+- **`check | tail -3 && git commit` commits a check that failed**: the exit code is `tail`'s. Write the log to a file
+  and look at the check's own.
 - **A `dev.py sim` run reads `data/` once, at its start.** To measure "before" numbers beside your
   changed ones, put the old `.tres` back (`git checkout origin/dev -- data/...`), start the run, wait
   a minute and restore yours; `git checkout` stages the old file, so `git add` yours after. At most

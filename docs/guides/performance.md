@@ -82,7 +82,8 @@ ribbon. The eight with companions are held to what the Tinker's drone, sparks an
   the list it is loaded from (`HeroStrike._scripts`, `ClassDrawers._scripts`) before the world is made tells
   it to a few microseconds. Weigh a drawer of today the same way to have something to hold it against, take
   turns, and go by the least of the rounds. An arc of two hundred pixels that asks a `Callable` for each
-  costs twice what the same arc does gone through in place.
+  costs twice what the same arc does gone through in place. Rims laid pixel by pixel were half a frame of the
+  Lamplighter's Dazzle (0.35 ms); laid as upright runs, a tenth of it.
 - **Some things that read like a question make an object each time.** `LabyrinthView.zone_look()` makes a
   `ZoneLook`, and `HeroLooks.tone_of` a tone at the first ask for a colourway: ask as the drawer is set up and
   keep the answer. `for x in [a, b]` makes an array at every pass (0.16 microseconds; `range(a, b, step)` 0.05).

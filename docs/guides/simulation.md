@@ -265,6 +265,9 @@ and the starter of its role. So a hero is fitted before a cache may hold it, aga
   the tree starts, many numbers at once, and play those you like on 144 seeds beside the 48 of the row. Cooldowns
   first, then health: they leave every card as it reads, and an ordinary fight, over in 3 to 4 seconds, does not
   notice.
+- **A wait shorter than one round of its four changes nothing.** A hero strikes between two abilities, so with all
+  four ready it uses one every 1.5 (Rogue), 2.4 (Bard), 3.2 (Knight) or 4 seconds (Mage), and each comes round after
+  four times that. The Lamplighter's first waits, 10 to 12 seconds, lay under its 13: it never waited for one.
 - **`no <role>`** (`--without`) is how many more levels the other three need with that hero left out: what the role is
   worth. `never`, here or under `level`: the cap is not enough.
 - **`--heroes --level=N`** puts each class among the first heroes of the other roles, for 60 seconds against foes who
