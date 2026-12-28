@@ -163,7 +163,7 @@ card, its tree and its pictures. Set them beside the page's own (below).
   `tests/support/classes/` (its outfits come with 415).
 - **How it looked when Zak picked it:** `C:/Users/pruit/Desktop/dev/colony/.shots/roster_page/` (its README says how).
   `node look.js <out.png> <scale> <WxHxFLOOR> <times> ab_lamp_<1 to 4> [columns]`, run in that folder, draws the four
-  abilities at any moment, and `abilities.js` (from "the Lamplighter" on)` is their code. The augments were only ever
+  abilities at any moment, and `abilities.js` (from "the Lamplighter" on) is their code. The augments were only ever
   words: they are yours to draw, in the same hand. `specs/405-how-the-eight-stand/page.js` explains the page's names.
 - Its help has to be readable: while an ally is keen (403) the light on its weapon says so, and the numbers of its
   critical hits do the rest. No second sign for the same thing.

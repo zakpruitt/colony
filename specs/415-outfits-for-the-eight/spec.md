@@ -50,7 +50,7 @@ new ones from the data.
 
 Skins (a figure drawn anew), new hats, prices of today's outfits.
 
-## Notes
+## Notes for the lane
 
 - The Reaper's mist (405, `flash.gdshader`) lets a pixel through when its brightest channel is over 0.7
   (`MIST_SPARES`), which is how its eyes and its blade stay seen. Both colourways above pass; one made darker would
