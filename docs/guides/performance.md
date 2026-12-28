@@ -55,7 +55,10 @@ ribbon. The eight with companions are held to what the Tinker's drone, sparks an
 
 - **A resting hero is posed anew every frame**, so neither `CharacterSprite.posed` nor a part's transform tells
   that it stands still: only a stunned one is left as it is. What hangs on a hero moves at its beat
-  (`RiderBeat`), and in the frame between it rides along as a child of the sprite.
+  (`RiderBeat`), and in the frame between it rides along as a child of the sprite. Only what is on the figure
+  may: a leaf or a drip that belongs to the world goes a pixel forward with a walking hero and jumps back,
+  thirty times a second, which no still picture shows. Give it a canvas whose transform is the inverse of the
+  sprite's (`HeroSparks._keep_aloft`), and look at the frames of a 60 fps clip with the ground held still.
 - **`draw_multiline_colors` with a width makes one primitive a line**, some 0.1 microseconds each, a transparent
   one too: hand it shorter arrays (`PixelTube`), not clear colours. A run of one colour is one line (`PixelInk.run`).
 - **What moves a pixel a few times a second is laid when it does**: keep the step it was laid for (a floored
