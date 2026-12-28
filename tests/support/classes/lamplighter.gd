@@ -31,12 +31,12 @@ func fields() -> Dictionary:
 func abilities() -> Dictionary[StringName, Array]:
 	return {
 		&"lit_ground":
-		[AIM.DAMAGE_ALLY, ANYWHERE, 10.0, 0.4, &"cast", [_status_on(L.TARGET, S.KEEN, 4.0, 1.0)]],
+		[AIM.DAMAGE_ALLY, ANYWHERE, 14.0, 0.4, &"cast", [_status_on(L.TARGET, S.KEEN, 4.0, 1.0)]],
 		&"moths":
 		[
 			AIM.STRONGEST_ENEMY,
 			ANYWHERE,
-			11.0,
+			14.0,
 			0.4,
 			&"cast",
 			[_status_on(L.TARGET, S.MARKED, 5.0, 1.3)]
@@ -45,7 +45,7 @@ func abilities() -> Dictionary[StringName, Array]:
 		[
 			AIM.NEAREST_ENEMY,
 			ANYWHERE,
-			12.0,
+			24.0,
 			0.5,
 			&"cast",
 			[_status_on(L.ENEMIES, S.BLINDED, 2.5, 1.0)]
@@ -54,7 +54,7 @@ func abilities() -> Dictionary[StringName, Array]:
 		[
 			AIM.NEAREST_ENEMY,
 			ANYWHERE,
-			12.0,
+			16.0,
 			0.5,
 			&"cast",
 			[_status_on(L.ALLIES, S.KEEN, 6.0, 0.25), _by_damage(L.TARGET, S.BURNING, 4.0, 0.8)]
