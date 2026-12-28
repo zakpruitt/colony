@@ -241,7 +241,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	for id: int in sown_on:
 		_sow(field, id, 0.0, field.reaps[0], 1.0)
 	drawer.keep(act, field)
-	drawer.take_figure(act)
+	drawer.figures.take(act)
 	if field.blind_until > 0.0:
 		_plant(field, act.facing)
 	var pecks: AbilityEffect = DrawerEffects.added_by(ability, CROWS)
@@ -407,7 +407,7 @@ func _tend(act: ClassDrawer.Act, field: Field) -> void:
 			_fell_bed(bed, act.age, act.facing)
 	if field.reaped >= field.reaps.size():
 		return
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null:
 		return
 	# The strike in between is one from where it stands: from further off it would not be back.
@@ -489,7 +489,7 @@ func _draw_field(act: ClassDrawer.Act, field: Field) -> void:
 		for id: int in field.held:
 			if drawer.standing(id) and has_status(id, AbilityEffect.Status.STUNNED):
 				_draw_roots(id, act.age)
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite != null and field.swung >= 0:
 		draw_smear(sprite, _swung, act.age - field.reaps[0])
 	if field.next != null:

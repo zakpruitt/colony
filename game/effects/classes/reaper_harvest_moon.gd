@@ -295,7 +295,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		moon.bites = act.age + moon.bite.delay
 	moon.wanes = moon.swings[-1] + STAYS
 	act.life = moon.wanes + WANES
-	drawer.take_figure(act)
+	drawer.figures.take(act)
 
 
 ## The moon of [param event]'s use, to be up in [param up] seconds, between the first of the
@@ -363,7 +363,7 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 		_throw_dust(moon)
 	if act.age >= _drops_at(moon):
 		_run_wolf(act, moon, delta)
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null or moon.used == INF or act.age > moon.swings[-1] + SMEAR_GONE:
 		return
 	# The strike in between is one from where it stands: from further off it would not be back.
@@ -538,7 +538,7 @@ func _draw_what_comes_of(act: ClassDrawer.Act, moon: Moon) -> void:
 		var falls: bool = act.age < _drops_at(moon) + DROPS
 		var shown: Array[Vector4i] = _wolf_runs if runs or falls else _wolf_gathers
 		draw_stamp(drawer, shown, moon.wolf, act.facing < 0.0, drawer.floor_row())
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if moon.used == INF or sprite == null:
 		return
 	draw_smear(sprite, _swung, act.age - moon.used)

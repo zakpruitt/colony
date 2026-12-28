@@ -72,7 +72,7 @@ static func through(
 	var past := Vector2(far + toward * (COMES_BACK_FROM if back else RUNS_PAST), 0.0)
 	past.y = middle.y + slope * (past.x - middle.x)
 	var hand := Vector2(near - toward * RUNS_PAST, middle.y)
-	var reaper: CharacterSprite = look.drawer.figure_of(act)
+	var reaper: CharacterSprite = look.drawer.figures.of(act)
 	if reaper != null:
 		hand = reaper.position + LEAVES_AT * Vector2(toward, 1.0)
 	cut.from = past if back else hand

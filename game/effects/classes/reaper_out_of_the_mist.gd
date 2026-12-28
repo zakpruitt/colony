@@ -140,7 +140,7 @@ func started(event: SimEvent, ability: AbilityDef) -> void:
 	var mist: Mist = _mist_of(ability)
 	mist.wound = windup_of(event)
 	drawer.keep(act, mist)
-	drawer.take_figure(act)
+	drawer.figures.take(act)
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -155,7 +155,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		going.life = 0.0
 	var act: ClassDrawer.Act = drawer.begin(&"mist", event, mist.back + THINS)
 	drawer.keep(act, mist)
-	drawer.take_figure(act)
+	drawer.figures.take(act)
 
 
 ## What [param ability] has coming, as its user holds it.
@@ -277,7 +277,7 @@ func _let_it_go(act: ClassDrawer.Act, mist: Mist) -> void:
 
 ## The figure comes apart as it winds up, and the mist runs ahead.
 func _go_in(act: ClassDrawer.Act, mist: Mist) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null:
 		return
 	_roll(act, mist, act.age - mist.wound)
@@ -296,7 +296,7 @@ func _be_apart(sprite: CharacterSprite, share: float) -> void:
 
 ## The mist lies over them, and the figure is in it.
 func _stay(act: ClassDrawer.Act, mist: Mist) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null and act.age < mist.back and act.age > _last_cut(mist):
 		_let_it_go(act, mist)
 	if act.age < minf(mist.goes, mist.back) + THINS:
@@ -378,7 +378,7 @@ func _clear_of_its_own(act: ClassDrawer.Act, x: float) -> float:
 
 ## While it winds up its two eyes are the last of it.
 func _draw_what_is_left(act: ClassDrawer.Act) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite != null and act.age >= (drawer.shape_of(act) as Mist).wound * 0.6:
 		draw_eyes(sprite, 1.0, tone().hot)
 
@@ -386,7 +386,7 @@ func _draw_what_is_left(act: ClassDrawer.Act) -> void:
 ## Its eyes open in the mist before each cut, wide at first; and with Whetstone a spark runs along
 ## the blade.
 func _draw_eyes_and_blade(act: ClassDrawer.Act, mist: Mist) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null or act.age > mist.back - COMES_BACK:
 		return
 	var next: int = _cut_near(mist, act.age)

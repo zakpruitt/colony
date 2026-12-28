@@ -140,7 +140,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	_find(straw, event.target_id, drawer.middle_of(event.target_id), 0.0)
 	var act: ClassDrawer.Act = drawer.begin(&"straw", event, straw.falls + SMEAR_GONE)
 	drawer.keep(act, straw)
-	drawer.take_figure(act)
+	drawer.figures.take(act)
 
 
 func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
@@ -165,7 +165,7 @@ func ending(act: ClassDrawer.Act) -> void:
 func tick(act: ClassDrawer.Act, _delta: float) -> void:
 	if act.look == &"straw":
 		var straw := drawer.shape_of(act) as Straw
-		var sprite: CharacterSprite = drawer.figure_of(act)
+		var sprite: CharacterSprite = drawer.figures.of(act)
 		var until: float = straw.falls - act.age
 		if sprite != null and not straw.swung and straw.falls > 0.0 and until < DRAWN_BACK:
 			straw.swung = true
@@ -230,7 +230,7 @@ func _draw_lights(act: ClassDrawer.Act) -> void:
 
 
 func _draw_straw(act: ClassDrawer.Act, straw: Straw) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	for found: Found in straw.cuts:
 		if drawer.standing(found.id):
 			found.at = drawer.middle_of(found.id)
