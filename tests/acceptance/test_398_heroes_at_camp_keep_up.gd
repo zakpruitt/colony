@@ -219,12 +219,23 @@ func _growth_told(before: int) -> Array[String]:
 	return lines
 
 
+## The sounds of a gain [param sound] has started since it was last asked, in order.
+static func _gains_heard(sound: SoundPlayer) -> Array[StringName]:
+	var heard: Array[StringName] = []
+	for started: StringName in sound.drain_started():
+		if started in [&"level_up", UiMoment.SMALL_SOUND, UiMoment.GRAND_SOUND]:
+			heard.append(started)
+	return heard
+
+
 ## Plays until the four are next given XP, [param sound]'s clock running on with the ticks, so that
-## its voices come free. Returns what was told.
+## its voices come free, and the banners after it: one put up then is dropping in. Returns what was
+## told.
 func _until_given(sound: SoundPlayer) -> Array[SimEvent]:
 	_events.clear()
 	var given: Callable = func() -> bool:
 		sound._process(_tick_seconds)
+		_ui.moment.advance(_tick_seconds)
 		return _of_kind(_events, SimEvent.Kind.XP_GAINED).any(
 			func(event: SimEvent) -> bool: return not event.flag
 		)
@@ -418,6 +429,8 @@ func test_r5_a_level_is_told_once() -> void:
 	add_child_autofree(sound)
 	sound.set_process(false)
 	sound.setup(_world, _fx, sim, null)
+	_ui.moment.world = _world  # as Main gives them
+	_ui.moment.sound = sound
 	var before: int = _hud.journal.count()
 	var events: Array[SimEvent] = _until_given(sound)
 	for hero: Hero in sim.party.roster():
@@ -426,15 +439,24 @@ func test_r5_a_level_is_told_once() -> void:
 	assert_has(_told_of(events, three[2].id), learned, "setup: one at camp learned its skill")
 	var party: Array[String] = [Journal.party_line(level)]
 	assert_eq(_growth_told(before), party, "the party's line alone")
-	assert_eq(sound.drain_started().count(&"level_up"), 1, "one sound")
+	assert_eq(_gains_heard(sound), [&"level_up"] as Array[StringName], "one sound")
+	assert_eq(_ui.moment.shown_headline(), "", "and no banner")
 
-	# Those at camp alone, twice over a real minute apart: levels, points and skills, not a word.
+	# Those at camp alone, twice over a real minute apart: levels, points and skills, not a word. The
+	# second time the window of one is open, and marks what it learned without a sound.
 	var none: Array[String] = []
+	var silence: Array[StringName] = []
+	var shown: HeroWindow = null
 	for i: int in 2:
 		run_ticks(sim, GamePace.ticks_in(61.0))
 		_frame(0)
+		_ui.moment.advance(0.0)
 		for hero: Hero in three:
 			set_level(hero, 1)
+		if i == 1:
+			_hud.hero_windows.open_hero(three[1].id)
+			_hud.hero_windows.open(three[1].id, HeroWindow.Page.HERO)
+			shown = _hud.hero_windows.window_of(three[1].id)
 		before = _hud.journal.count()
 		sound.drain_started()
 		events = _until_given(sound)
@@ -442,21 +464,31 @@ func test_r5_a_level_is_told_once() -> void:
 			assert_eq(hero.level, level, "setup: the %s many levels up" % hero.class_id)
 			assert_gt(_told_of(events, hero.id).size(), level, "setup: and all of it told")
 		assert_eq(_growth_told(before), none, "nothing of those at camp")
-		assert_false(sound.drain_started().has(&"level_up"), "and not a sound")
+		assert_eq(_gains_heard(sound), silence, "and not a sound")
+		assert_eq(_ui.moment.shown_headline(), "", "nor a banner")
+		assert_eq(_ui.moment.waiting(), 0, "nor one to come")
+	var slot: UiIcon = shown.skills.slot_of(three[1].def().natural_skill())
+	assert_true(_ui.moment.is_bursting(slot), "setup: the open window marks the skill")
 
-	# One of the four alone, as today.
+	# One of the four alone, as today: a level, its point and its skill.
 	sound._process(1.0)
 	before = _hud.journal.count()
 	var knight: Hero = sim.party.heroes[0]
+	set_level(knight, knight.def().skill_level() - 1)
 	sim.expedition.bench.give(knight, Hero.xp_for_level(knight.level + 1) - knight.xp)
 	_hear(sim.expedition.drain_events())
+	_ui.moment.advance(STEP)
 	var named: String = knight.def().display_name
+	var skill: MicroskillDef = Content.microskill(knight.def().natural_skill())
 	var alone: Array[String] = [
 		"%s reached level %d" % [named, knight.level],
 		"The %s has a talent point to spend" % named,
+		"%s learned %s" % [named, skill.display_name],
 	]
 	assert_eq(_growth_told(before), alone, "one going down is told of")
-	assert_eq(sound.drain_started().count(&"level_up"), 1, "and heard")
+	assert_eq(_ui.moment.shown_headline(), alone[2], "with a banner")
+	var gains: Array[StringName] = [&"level_up", UiMoment.GRAND_SOUND]
+	assert_eq(_gains_heard(sound), gains, "and heard")
 
 
 # --- R8 ------------------------------------------------------------------------
