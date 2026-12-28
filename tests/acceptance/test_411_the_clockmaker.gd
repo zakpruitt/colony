@@ -11,6 +11,127 @@ const HEALED := SimEvent.Kind.HEALED
 const BEGAN := SimEvent.Kind.STATUS_BEGAN
 ## Ticks in which a strike begun and a bolt in the air have come down.
 const LAST_BLOWS: int = 20
+## What a tick of the fight can tell of besides the statuses: how it is said ([method _watched]).
+const SAID: Dictionary[SimEvent.Kind, String] = {
+	SimEvent.Kind.HIT: "%s hits %s for %d",
+	SimEvent.Kind.HEALED: "%s heals %s by %d",
+	SimEvent.Kind.MISSED: "%s misses %s",
+	SimEvent.Kind.BLOW_WAITS: "%s's blow on %s waits, %d",
+	SimEvent.Kind.REVIVED: "%s stands %s up with %d",
+}
+## What each ability does in a fight, second by second, bare and with its five augments: what its
+## card and theirs say. The Clockmaker deals 10, each hero has 1,000 health, enemy 1 is the nearest
+## and enemy 3 the strongest ([method _calm]).
+const SEEN: Dictionary[StringName, Array] = {
+	&"wind_up":
+	[
+		[
+			"0.0 rogue hasted 0.80",
+			"1.5 rogue hasted 0.65",
+			"3.0 rogue hasted 0.50",
+			"6.0 rogue hasted no more",
+		],
+		[
+			"0.0 knight hasted 0.70",
+			"0.0 rogue hasted 0.80",
+			"0.0 rogue nimble 0.25",
+			"1.0 clockmaker hits enemy 1 for 8",
+			"1.0 rogue hasted 0.50",
+			"2.3 clockmaker hits enemy 1 for 8",
+			"3.6 clockmaker hits enemy 1 for 8",
+			"4.9 clockmaker hits enemy 1 for 8",
+			"6.0 clockmaker hits enemy 1 for 30",
+			"6.0 knight hasted no more",
+			"6.0 rogue hasted no more",
+			"6.0 rogue nimble no more",
+		],
+	],
+	&"once_more":
+	[
+		[
+			"0.3 clockmaker hits enemy 2 for 40",
+			"0.8 clockmaker hits enemy 2 for 40",
+		],
+		[
+			"0.0 enemy 1 blinded 1.00",
+			"0.3 clockmaker hits enemy 2 for 60",
+			"0.8 clockmaker hits enemy 2 for 60",
+			"0.8 clockmaker hits enemy 1 for 11",
+			"0.8 clockmaker hits enemy 2 for 40",
+			"0.8 clockmaker hits enemy 1 for 12",
+			"0.8 clockmaker hits enemy 3 for 13",
+			"1.3 clockmaker hits enemy 2 for 40",
+			"1.7 clockmaker hits enemy 2 for 60",
+			"2.0 enemy 1 misses knight",
+			"3.0 enemy 1 blinded no more",
+		],
+	],
+	&"turn_it_back":
+	[
+		[
+			"0.0 clockmaker heals cleric by 20",
+			"0.0 clockmaker hits enemy 2 for 20",
+		],
+		[
+			"0.0 clockmaker heals cleric by 20",
+			"0.0 clockmaker hits enemy 2 for 20",
+			"0.0 clockmaker stands rogue up with 250",
+			"0.0 enemy 2 bleeding 8.00",
+			"0.0 enemy 2 weakened 0.75",
+			"0.4 clockmaker heals cleric by 30",
+			"0.4 clockmaker hits enemy 1 for 30",
+			"0.9 clockmaker hits enemy 2 for 30",
+			"1.0 clockmaker hits enemy 2 for 8",
+			"2.0 clockmaker hits enemy 2 for 8",
+			"3.0 clockmaker hits enemy 2 for 8",
+			"4.0 clockmaker hits enemy 2 for 8",
+			"5.0 clockmaker hits enemy 2 for 8",
+			"5.0 enemy 2 bleeding no more",
+			"5.0 enemy 2 weakened no more",
+		],
+	],
+	&"stop_the_clock":
+	[
+		[
+			"0.0 enemy 1 stopped 1.00",
+			"0.0 enemy 2 stopped 1.00",
+			"0.0 enemy 3 stopped 1.00",
+			"0.5 rogue's blow on enemy 1 waits, 20",
+			"1.0 knight's blow on enemy 2 waits, 40",
+			"2.0 rogue hits enemy 1 for 20",
+			"2.0 knight hits enemy 2 for 40",
+			"2.0 enemy 1 stopped no more",
+			"2.0 enemy 2 stopped no more",
+			"2.0 enemy 3 stopped no more",
+		],
+		[
+			"0.0 enemy 1 stopped 1.25",
+			"0.0 enemy 2 stopped 1.25",
+			"0.0 enemy 3 stopped 1.25",
+			"0.5 rogue's blow on enemy 1 waits, 20",
+			"1.0 knight's blow on enemy 2 waits, 40",
+			"1.0 clockmaker heals knight by 60",
+			"1.0 clockmaker heals rogue by 60",
+			"1.0 clockmaker heals clockmaker by 60",
+			"1.0 clockmaker heals cleric by 60",
+			"2.0 enemy 3 stunned",
+			"3.2 rogue hits enemy 1 for 25",
+			"3.2 knight hits enemy 2 for 50",
+			"3.2 enemy 1 slowed 1.40",
+			"3.2 enemy 1 stopped no more",
+			"3.2 enemy 2 slowed 1.40",
+			"3.2 enemy 2 stopped no more",
+			"3.2 enemy 3 slowed 1.40",
+			"3.2 enemy 3 stopped no more",
+			"4.2 enemy 3 stunned no more",
+			"7.2 enemy 1 slowed no more",
+			"7.2 enemy 2 slowed no more",
+			"7.2 enemy 3 slowed no more",
+		],
+	],
+}
+## Seconds after which nothing of any of the four is left.
+const ALL_DONE: float = 8.0
 ## The furthest a small word stands from the place it is said at, in pixels, and the most it rises.
 const NEAR: float = 30.0
 const RISES: float = 14.0
@@ -19,6 +140,141 @@ const RISES: float = 14.0
 func before_all() -> void:
 	super()
 	_of_class(&"clockmaker", SEED)
+
+
+# --- R2 ------------------------------------------------------------------------
+
+
+func test_r2_each_card_is_true() -> void:
+	for taken: int in 2:
+		var augments: Array[StringName] = []
+		if taken == 1:
+			augments = _five_of_each()
+		_fight(augments)
+		for ability: StringName in _four:
+			_calm()
+			_make_ready(ability)
+			var whole: String = "%s, %s" % [ability, "all five taken" if taken == 1 else "bare"]
+			assert_eq(_watched(ability), _lines(SEEN[ability][taken] as Array), whole)
+	_check_it_strikes_faster_and_faster()
+
+
+## What the cards of Once More and Turn It Back stand on has happened, everybody is hurt, and the
+## Rogue, who is to be stood up, has fallen; the heroes strike into the stopped clock, and enemy 1
+## strikes while it is blinded.
+func _make_ready(ability: StringName) -> void:
+	var foes: Array[Combatant] = _battle.monsters
+	var knight: Combatant = _battle.heroes[0]
+	var rogue: Combatant = _battle.heroes[1]
+	var cleric: Combatant = _battle.heroes[3]
+	for hero: Combatant in _battle.heroes:
+		hero.health = 600
+	knight.health = 500
+	match ability:
+		&"once_more":
+			_strike(rogue, foes[1], 100)
+			_strike(rogue, foes[1], 40)
+			_strike(knight, foes[0], 11)
+			_strike(_fighter(), foes[0], 12)
+			_strike(cleric, foes[2], 13)
+		&"turn_it_back":
+			cleric.health = 400
+			_strike(foes[0], cleric, 30)
+			_strike(foes[1], cleric, 20)
+			rogue.health = 0
+			rogue.state = Combatant.State.DEAD
+
+
+## What somebody watching the fight would tell of the hero's [param ability], from its use until
+## [constant ALL_DONE] seconds after it, each line led by its second: who strikes, heals and stands
+## up whom, whose blow misses or waits, and then who has which status, changed or no more.
+func _watched(ability: StringName) -> Array[String]:
+	var told: Array[String] = []
+	var had: Dictionary[String, String] = {}
+	_heard.clear()
+	var from: int = _cast(ability).tick
+	_hold_still()
+	for ticks: int in roundi(ALL_DONE * Simulation.TICKS_PER_SECOND) + 1:
+		_play_to(from + ticks)
+		var at: String = "%.1f " % (float(ticks) / Simulation.TICKS_PER_SECOND)
+		for event: SimEvent in _heard:
+			if event.tick == from + ticks and SAID.has(event.kind):
+				var said: String = SAID[event.kind]
+				var fighters: Array = [_name_of(event.source_id), _name_of(event.target_id)]
+				told.append(at + said % (fighters + [event.amount]).slice(0, said.count("%")))
+		var has: Dictionary[String, String] = _statuses()
+		var lines: Array[String] = []
+		for bearer: String in has:
+			if not had.has(bearer) or had[bearer] != has[bearer]:
+				lines.append(at + bearer + has[bearer])
+		for bearer: String in had:
+			if not has.has(bearer):
+				lines.append(at + bearer + " no more")
+		lines.sort()
+		told.append_array(lines)
+		had = has
+		_strike_into(ability, ticks)
+	return told
+
+
+## What the others do while the hero's ability [param ability] goes on, [param ticks] after it.
+func _strike_into(ability: StringName, ticks: int) -> void:
+	var foes: Array[Combatant] = _battle.monsters
+	if ability == &"stop_the_clock" and ticks == 4:
+		_strike(_battle.heroes[1], foes[0], 20)
+	elif ability == &"stop_the_clock" and ticks == 9:
+		_strike(_battle.heroes[0], foes[1], 40)
+	elif foes[0].has_status(AbilityEffect.Status.BLINDED):
+		if ticks == 16:
+			foes[0].ready_tick = _battle.tick
+			foes[0].windup_ticks = 3
+		elif ticks == 20:
+			_hold_still()
+
+
+## Every status in the fight, as "rogue hasted" and how strong it is.
+func _statuses() -> Dictionary[String, String]:
+	var found: Dictionary[String, String] = {}
+	for fighter: Combatant in _battle.fighters():
+		for kind: int in fighter.statuses:
+			var its_name: String = AbilityEffect.Status.find_key(kind)
+			var amount: float = fighter.statuses[kind].amount
+			found["%s %s" % [_name_of(fighter.id), its_name.to_lower()]] = (
+				"" if kind == AbilityEffect.Status.STUNNED else " %.2f" % amount
+			)
+	return found
+
+
+## Fighter [param id] in a line told: a hero by its class, a monster by its place.
+func _name_of(id: int) -> String:
+	for i: int in _battle.monsters.size():
+		if _battle.monsters[i].id == id:
+			return "enemy %d" % (i + 1)
+	return String(_battle.combatant(id).def_id)
+
+
+## The Rogue's strikes come closer together as the key turns, and closer still once it is
+## overwound.
+func _check_it_strikes_faster_and_faster() -> void:
+	var gaps: Array[Array] = []
+	for taken: StringName in [&"none", &"overwound"]:
+		_fight([taken])
+		_calm()
+		var from: int = _cast(&"wind_up").tick
+		_battle.heroes[1].ready_tick = _battle.tick
+		_play_to(from + 60)
+		var struck: Array[int] = []
+		for event: SimEvent in _heard:
+			if event.kind == HIT and event.source_id == _battle.heroes[1].id:
+				struck.append(event.tick - from)
+		var apart: Array[int] = []
+		for i: int in range(1, struck.size()):
+			apart.append(struck[i] - struck[i - 1])
+		gaps.append(apart)
+	gut.p("ticks between the Rogue's strikes: %s, overwound %s" % gaps)
+	for apart: Array[int] in gaps:
+		assert_gt(apart[0] + apart[1], apart[-1] + apart[-2], "it strikes faster and faster")
+	assert_gt(gaps[1].size(), gaps[0].size(), "overwound, it strikes more often")
 
 
 # --- R8 ------------------------------------------------------------------------
@@ -201,7 +457,7 @@ func test_r9_the_one_it_turned_back() -> void:
 	_calm()
 	var ally: Combatant = _battle.heroes[0]
 	var foes: Array[Combatant] = _battle.monsters
-	ally.health = ally.max_health / 2
+	ally.health = 500
 	_strike(foes[0], ally, 30)
 	_strike(foes[1], ally, 20)
 	_shielded(ally, 50)
@@ -218,8 +474,7 @@ func test_r9_the_one_it_turned_back() -> void:
 	assert_eq(_got(HEALED, at + 4), [Vector2i(ally.id, 30)] as Array[Vector2i], "the one before")
 	assert_eq(_got(HIT, at + 4), [Vector2i(foes[0].id, 30)] as Array[Vector2i], "at who dealt that")
 	_play_to(at + 9)
-	var thrice: int = roundi(_fighter().damage * 3.0)
-	assert_eq(_got(HIT, at + 9), [Vector2i(foes[1].id, thrice)] as Array[Vector2i], "and again")
+	assert_eq(_got(HIT, at + 9), [Vector2i(foes[1].id, 30)] as Array[Vector2i], "and again")
 	_check_what_is_gone_is_let_be(ally, foes)
 
 
@@ -227,6 +482,7 @@ func test_r9_the_one_it_turned_back() -> void:
 ## not the one before it, though there was none.
 func _check_what_is_gone_is_let_be(ally: Combatant, foes: Array[Combatant]) -> void:
 	_calm()
+	ally.health = 500
 	_strike(foes[1], ally, 20)
 	var at: int = _cast(TURN).tick
 	assert_eq(_got(HIT, at), [Vector2i(foes[1].id, 20)] as Array[Vector2i], "setup: it is undone")
@@ -242,13 +498,33 @@ func _check_what_is_gone_is_let_be(ally: Combatant, foes: Array[Combatant]) -> v
 
 
 ## From here on nobody in the fight does anything of itself, but the hero what it is let
-## ([method _cast]); what was done before is forgotten, and everybody is whole.
+## ([method _cast]); what was done before is forgotten, and everybody is whole. The Clockmaker deals
+## 10 and a hero has 1,000 health; three enemies stand, the first the nearest, in reach of the
+## Knight and the Rogue, and the third the strongest.
 func _calm() -> void:
 	_hold_still()
 	_play_to(_sim.tick + LAST_BLOWS)
+	_hold_still()  # a strike that has just landed set when its fighter's next is due
 	for fighter: Combatant in _battle.fighters():
 		fighter.statuses.clear()
 		fighter.memory = FightMemory.new()
+		fighter.armor = 0
+		fighter.crit_chance = 0.0
+	var middle: float = _sim.expedition.chamber().rect.get_center().x
+	for i: int in _battle.heroes.size():
+		var hero: Combatant = _battle.heroes[i]
+		hero.max_health = 1000
+		hero.health = 1000
+		hero.state = Combatant.State.IDLE
+		hero.x = middle - 1.0 - i
+	for i: int in _battle.monsters.size():
+		var foe: Combatant = _battle.monsters[i]
+		foe.max_health = ENDLESS * (2 if i == 2 else 1)
+		foe.health = foe.max_health if i < 3 else 0
+		foe.state = Combatant.State.IDLE if i < 3 else Combatant.State.DEAD
+		foe.x = middle + i
+		foe.attack_range = Battle.MELEE_REACH
+	_fighter().damage = 10
 
 
 ## Nobody strikes from here on, and nobody walks.
@@ -283,3 +559,18 @@ func _got(kind: SimEvent.Kind, tick: int) -> Array[Vector2i]:
 		if its and event.kind == kind and event.tick == tick:
 			found.append(Vector2i(event.target_id, event.amount))
 	return found
+
+
+## Every augment of the hero's four abilities.
+func _five_of_each() -> Array[StringName]:
+	var found: Array[StringName] = []
+	for ability: StringName in _four:
+		for each: AugmentDef in Content.ability(ability).augments:
+			found.append(each.id)
+	return found
+
+
+static func _lines(of: Array) -> Array[String]:
+	var lines: Array[String] = []
+	lines.assign(of)
+	return lines
