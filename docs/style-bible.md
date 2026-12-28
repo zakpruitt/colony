@@ -186,6 +186,10 @@ An ability's drawer holds one with `CharacterSprite.hold_pose(pose)`, asked for 
 away. `&""` lets go at once. A pose moves, blinks, flashes, takes a tint and wears the hero's colourway, skin, hat and
 effect as the figure does, and is rimmed round the outline it then has. The gallery shows each on its figure.
 
+A figure that is somewhere else for a moment (in its shell, in the mist, in a snake) isn't drawn, or is squeezed about
+its feet on its way there (`SpriteLoans.hide_figure`, `squeeze`), and is lent the same way. What it went into is drawn
+by the look, as big as the figure or bigger: a fighter is never gone from the picture. Its marks stay over it.
+
 ### Eyes, lamps and extras
 
 - A hero's `e` and `E` pixels (in the class's colour or its `_hot`), on whichever part they are drawn, blink to

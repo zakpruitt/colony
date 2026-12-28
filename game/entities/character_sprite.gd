@@ -114,8 +114,8 @@ var moves: CharacterMoves = CharacterMoves.new()
 var look: SpriteLook = SpriteLook.new()
 ## How far it sits, and how far its rig has moved its body.
 var seat: SpriteSeat = SpriteSeat.new()
-## Its companion and its pose, as they are lent a frame at a time.
-var loans: SpriteLoans = SpriteLoans.new(self)
+## Its companion, its pose and its whole figure, as they are lent a frame at a time.
+var loans: SpriteLoans = SpriteLoans.new(self, _apply_pose)
 ## The floor under a Deepglow figure, from its sheet's hulls.
 var hulls: SheetHulls = SheetHulls.new()
 ## How many times its parts were posed: a frame whose pose would be the last one's adds none.
@@ -240,7 +240,7 @@ func _notification(what: int) -> void:
 		if _pose_due:
 			_apply_pose()
 	elif what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_EXIT_TREE:
-		hold_pose(&"")
+		loans.let_go()
 
 
 ## Stands still, breathing. Ends a walk; an attack or a hit in progress plays on.
@@ -423,7 +423,7 @@ func _end_all() -> void:
 	_attack_time = -1.0
 	_cancel_time = -1.0
 	_hit_time = -1.0
-	hold_pose(&"")
+	loans.let_go()
 
 
 ## True while nothing but its breath moves it: not held, walking, sitting, attacking, hit or dying.
@@ -582,7 +582,7 @@ func _apply_pose() -> void:
 	moves.pose()
 	_rig_shift += moves.shift
 	_rig_turn += moves.turn
-	_rig_scale *= moves.scale
+	_rig_scale *= moves.scale * loans.squeezed
 	for key: StringName in moves.turns:
 		_turn(key, moves.turns[key])
 	# Layers add up (a passive's move over a strike): the arm and weapon keep within their reach.
@@ -626,7 +626,7 @@ func _apply_pose() -> void:
 	# A rise the pose already has (a hop) counts toward the lift; a drop (sitting) stays.
 	var lift: float = hulls.tip_lift(_rig_turn, _rig_scale, _part_turn, _part_nudge)
 	_rig_shift.y -= maxf(lift + minf(_rig_shift.y, 0.0), 0.0)
-	_rig.position = _rig_shift
+	_rig.position = _rig_shift + loans.foothold()
 	seat.posed = _rig_shift
 	if _life != null:
 		_life.pose(flash > 0.0, _dead, _rig.transform, _walk_weight)
