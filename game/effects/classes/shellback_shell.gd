@@ -1,0 +1,173 @@
+class_name ShellbackShell
+extends RefCounted
+## The Shellback's shell with nobody in sight, as its looks paint it: a black disc with a dim rim,
+## and on it the coil, of which the part that what its hero has kept has lit is hot, from the rim
+## inwards. Two eyes may look over the rim ([method paint_eyes]). It turns as it rolls along
+## ([method roll_to]). The pixels of a disc and of its coil are worked out once a size and turn.
+
+## From its middle to its rim, in pixels: on its hero's arm, and with the hero in it.
+const ON_ARM: float = 6.5
+const WHOLE: float = 11.5
+## The coil: the angle its end at the rim is at as the shell lies at rest, the radians from there to
+## its middle at most, how far those two are from the rim and from the middle, and the pixels from
+## one turn of it to the next at least, which leaves a small shell fewer.
+const COIL_END: float = 1.1
+const COIL: float = 12.2
+const COIL_TO: float = 2.6
+const COIL_FROM: float = 0.6
+const COIL_APART: float = 2.6
+## Into how many turns a whole one is told apart.
+const TURNS: int = 48
+## The pixels at the end of the coil's light that are white.
+const FRONT: int = 2
+## The eyes, each to its side of the middle: where its stalk leaves the shell, under the rim, where
+## it ends over it, how much lower the one ahead is and how far both lean the way they look; the
+## points of a stalk, and how much of its colour is in it, over the dim.
+const ROOT := Vector2(1.5, 2.0)
+const END := Vector2(4.5, -7.0)
+const LOWER: float = 1.5
+const LEANS: float = 1.5
+const STALK_POINTS: int = 6
+const STALK: float = 0.4
+## How far out a stalk is at least for its eye to show.
+const EYE_FROM: float = 0.34
+
+## By its size in half pixels.
+static var _discs: Dictionary[int, Disc] = {}
+
+## Its middle, and how far that is from the rim.
+var middle: Vector2 = Vector2.ZERO
+var radius: float = ON_ARM
+## How far it has turned, in radians: 0 as it lies on its hero's sheet.
+var turn: float = 0.0
+## Which way its hero faces: a shell carried to the left is the mirror of one carried to the right.
+var facing: float = 1.0
+## How much of the coil is lit, from 0 to 1.
+var kept: float = 0.0
+
+
+## The pixels of a shell of one size, from its middle: the rows of its disc, the runs of its rim, and
+## those of its coil by its turn, from the rim to the middle.
+class Disc:
+	extends RefCounted
+	var rows: Array[Rect2i] = []
+	var rim: Array[Rect2i] = []
+	var coils: Dictionary[int, PackedVector2Array] = {}
+
+
+## Has it lie on the row over [param floor_row], its middle at [param x], turned as far as it has
+## rolled to come there.
+func roll_to(x: float, floor_row: float) -> void:
+	turn += (x - middle.x) * facing / radius
+	lie_at(x, floor_row)
+
+
+## Has it lie on the row over [param floor_row], its middle at [param x].
+func lie_at(x: float, floor_row: float) -> void:
+	middle = Vector2(x, floor_row - 1.0 - floorf(radius))
+
+
+## Paints it on [param canvas] in [param worn]'s colours, its rim in [param rim].
+func paint(canvas: DrawerCanvas, worn: DeepglowTone, rim: Color) -> void:
+	var disc: Disc = _disc_of(radius)
+	var at := Vector2i(middle.round())
+	for row: Rect2i in disc.rows:
+		canvas.px_rect(Rect2i(at + row.position, row.size), canvas.dark)
+	for run: Rect2i in disc.rim:
+		canvas.px_rect(Rect2i(at + run.position, run.size), rim)
+	var coil: PackedVector2Array = _coil_of(disc, radius, turn)
+	var lit: int = roundi(clampf(kept, 0.0, 1.0) * coil.size())
+	var white: int = lit - FRONT if lit < coil.size() else 0
+	for i: int in coil.size():
+		var colour: Color = worn.colour
+		if i < lit:
+			colour = Color.WHITE if i >= white else worn.hot
+		canvas.px(Vector2(at) + coil[i] * Vector2(facing, 1.0), colour)
+
+
+## Paints the coil alone, as light, wound up [param share] of the way from its end at the rim.
+func paint_coil(canvas: DrawerCanvas, worn: DeepglowTone, share: float) -> void:
+	var coil: PackedVector2Array = _coil_of(_disc_of(radius), radius, turn)
+	for i: int in roundi(coil.size() * clampf(share, 0.0, 1.0)):
+		var at: Vector2 = middle.round() + coil[i] * Vector2(facing, 1.0)
+		canvas.px(at, worn.hot if i < coil.size() / 2 else worn.colour)
+
+
+## Paints its two eyes, [param out] of the way over its rim (1 all the way), each going its own way as
+## [param clock] runs and both looking [param way]: 1 ahead, -1 back, more to lean over further. To be
+## painted before the shell.
+func paint_eyes(
+	canvas: DrawerCanvas, worn: DeepglowTone, out: float, clock: float, way: float
+) -> void:
+	if out <= 0.0:
+		return
+	var top: Vector2 = middle.round() - Vector2(0.0, floorf(radius))
+	var ahead: bool = facing * way > 0.0
+	for side: float in [-1.0, 1.0]:
+		var root: Vector2 = top + ROOT * Vector2(side, 1.0)
+		var sway := Vector2(sin(2.6 * clock + side) * 1.2, sin(3.1 * clock + 2.0 * side) * 0.6)
+		var end: Vector2 = top + END * Vector2(side, 1.0) + sway
+		end += Vector2(LEANS * facing * way, LOWER if side == facing else 0.0)
+		var bend := Vector2(end.x, root.y - 1.0)
+		var tip: Vector2 = root
+		for point: int in STALK_POINTS:
+			var share: float = out * (point + 1.0) / STALK_POINTS
+			var next: Vector2 = root.lerp(bend, share).lerp(bend.lerp(end, share), share).round()
+			canvas.line(tip, next, worn.dim.lerp(worn.colour, STALK))
+			tip = next
+		if out < EYE_FROM:
+			continue
+		var corner := Vector2i(tip) - Vector2i(1 if side < 0.0 else 0, 2)
+		canvas.px_rect(Rect2i(corner, Vector2i(2, 2)), worn.colour)
+		canvas.px(Vector2(corner) + Vector2(1.0 if ahead else 0.0, 1.0), worn.hot)
+
+
+static func _disc_of(size: float) -> Disc:
+	var key: int = roundi(size * 2.0)
+	if not _discs.has(key):
+		_discs[key] = _made(key / 2.0)
+	return _discs[key]
+
+
+static func _made(size: float) -> Disc:
+	var disc := Disc.new()
+	var tall: int = floori(size)
+	for y: int in range(-tall, tall + 1):
+		var wide: int = _half_row(size, y)
+		var inside: int = _half_row(size - 1.0, y)
+		disc.rows.append(Rect2i(-wide, y, wide * 2 + 1, 1))
+		if inside < 0:
+			disc.rim.append(Rect2i(-wide, y, wide * 2 + 1, 1))
+			continue
+		var run: int = maxi(wide - inside, 1)
+		disc.rim.append(Rect2i(-wide, y, run, 1))
+		disc.rim.append(Rect2i(wide - run + 1, y, run, 1))
+	return disc
+
+
+## The pixels each way from the middle in row [param y] of a disc of [param size]; -1 for none.
+static func _half_row(size: float, y: int) -> int:
+	var left: float = size * size - y * y
+	return floori(sqrt(left)) if left >= 0.0 else -1
+
+
+## How far the coil of a shell of [param size] turns, in radians.
+static func coil_turns(size: float) -> float:
+	return minf(COIL, TAU * (size - COIL_TO - COIL_FROM) / COIL_APART)
+
+
+static func _coil_of(disc: Disc, size: float, turned: float) -> PackedVector2Array:
+	var step: int = posmod(roundi(turned / TAU * TURNS), TURNS)
+	if not disc.coils.has(step):
+		var coil := PackedVector2Array()
+		var turns: float = coil_turns(size)
+		var count: int = ceili(turns * size)
+		for i: int in count + 1:
+			var share: float = float(i) / count
+			var angle: float = COIL_END + TAU * step / TURNS - share * turns
+			var out: float = lerpf(size - COIL_TO, 0.0, share) + COIL_FROM
+			var pixel: Vector2 = (Vector2.from_angle(angle) * out).round()
+			if not coil.has(pixel):
+				coil.append(pixel)
+		disc.coils[step] = coil
+	return disc.coils[step]

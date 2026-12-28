@@ -8,6 +8,8 @@ extends DrawnAbilitiesFixture
 ## A hero's test has its own say in the methods here that it overrides: what has happened by the
 ## time an ability is used ([method _make_ready]), what the others do while it goes on
 ## ([method _strike_into]), and how what happens is worded ([method _worded]).
+##
+## What lives beside the hero moves on with every frame, as in the game: its companion, its blinks.
 
 ## Ticks in which a strike begun and a bolt in the air have come down.
 const LAST_BLOWS: int = 20
@@ -25,6 +27,21 @@ const SAID: Dictionary[SimEvent.Kind, String] = {
 }
 ## And a blow, or as much of it, that a shield took.
 const INTO_A_SHIELD: String = "%s hits %s's shield for %d"
+
+
+func _fight(augments: Array[StringName] = [], hurt: bool = false) -> void:
+	super(augments, hurt)
+	_frame_parts.append(_live_on)
+
+
+## The hero's own life moves on by a frame, after the world as in the game, and by no other.
+func _live_on(delta: float) -> void:
+	var sprite: CharacterSprite = _world.character(_user)
+	if sprite == null:
+		return
+	var life := sprite.get_node("Mirror/Life") as HeroLife
+	life.set_process(false)
+	life.advance(delta)
 
 
 ## Each of the hero's four abilities, bare and with its five augments, does what [param seen] says
