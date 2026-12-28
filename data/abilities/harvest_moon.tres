@@ -1,0 +1,102 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 3.5
+delay = 1.2
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 2.5
+delay = 2.2
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"new_moon"
+display_name = "New Moon"
+description = "The moon grows back, and it swings again."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 0
+seconds = 1.2
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"moonstruck"
+display_name = "Moonstruck"
+description = "Enemies stare at the moon and forget to strike."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 7
+seconds = 5.0
+amount = 1.15
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"by_moonlight"
+display_name = "By Moonlight"
+description = "Allies hit harder for as long as it's up."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 7
+does = 0
+multiplier = 2.5
+delay = 1.8
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"lone_wolf"
+display_name = "Lone Wolf"
+description = "A wolf made of light bites the strongest enemy."
+needs = &"new_moon"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 6
+seconds = 4.0
+amount = 1.4
+delay = 1.2
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"cold_light"
+display_name = "Cold Light"
+description = "Whoever it hits is slower for a while."
+needs = &"moonstruck"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"harvest_moon"
+display_name = "Harvest Moon"
+description = "A full moon comes up, and it pulls the edge off for one huge swing."
+move = &"heavy_swing"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 14.0
+windup = 0.8
+ready_at_start = true
+aim = 0
+anywhere = true

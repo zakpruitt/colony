@@ -1,0 +1,95 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 2.8
+delay = 2.0
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"good_year"
+display_name = "Good Year"
+description = "The corn grows taller, and the cut hits harder."
+strengthens = 0.4
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 0.3
+delay = 0.5
+repeats = 3
+every = 0.5
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"crows"
+display_name = "Crows"
+description = "Crows come for the corn, and peck at whoever it grows on."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 0
+seconds = 1.0
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"deep_roots"
+display_name = "Deep Roots"
+description = "The corn holds them where they are for a moment."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 1.8
+delay = 3.6
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"second_crop"
+display_name = "Second Crop"
+description = "It grows back once and is cut again."
+needs = &"good_year"
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 13
+seconds = 3.0
+amount = 0.5
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"scarecrow"
+display_name = "Scarecrow"
+description = "Half of their strikes go at the scarecrow."
+needs = &"crows"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[resource]
+script = ExtResource("1")
+id = &"sow_and_reap"
+display_name = "Sow and Reap"
+description = "Corn grows on every enemy. Then it's all cut at once."
+move = &"heavy_swing"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 11.0
+windup = 0.4
+ready_at_start = true
+aim = 0
+anywhere = true
