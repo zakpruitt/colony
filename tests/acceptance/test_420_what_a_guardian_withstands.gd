@@ -420,7 +420,8 @@ func test_r1_a_looks_ending_does_not_wait_for_a_stun_to_take() -> void:
 				_face_five(class_id, id, held, true)
 				_use_now(id)
 				assert_gt(_drawer.acts().size(), 0, "setup: %s shows" % id)
-				var cut: Array[StringName] = _cut_short(4.0)
+				# The longest is the Shellback's Slick: its film lies for 4 s, then dries.
+				var cut: Array[StringName] = _cut_short(5.0)
 				var how: String = "%s with %s: gone in one frame, with no ending" % [id, held]
 				assert_eq(cut, [] as Array[StringName], how)
 
