@@ -3,6 +3,8 @@ extends Node2D
 ## The ribbon a hero trails in its class's colour (docs/style-bible.md): a short chain of links
 ## that hangs from a point on the hero's head and lags behind it as it stands, runs and turns.
 ##
+## Its links lag as [HeroChain] has them.
+##
 ## A child of its [CharacterSprite], made and told what it rides by the sprite
 ## ([method make]); it reads the posed head each frame, so it leans, squashes, lifts, bobs and
 ## mirrors as the figure does, and it draws with the sprite's copy of the figure's flash material
@@ -49,21 +51,6 @@ const JUMP_RUNS: float = 2.0
 ## Under the heroes' figures ([constant World.DEEPGLOW_Z]), over the darkness and the flames' glow
 ## it shares a z with (the characters come after them), under the veil.
 const Z: int = World.DEEPGLOW_Z - 1
-## How much lower than the one before each link rests, in pixels; a hero lying on the floor
-## lets it hang a whole link length lower instead.
-const DROP: float = 0.5
-## The wave along the ribbon: radians a second, radians from one link to the next, and its
-## height in pixels at the anchor and how much that grows each link.
-const WAVE_SPEED: float = 5.0
-const WAVE_SHIFT: float = 0.8
-const WAVE_HEIGHT: float = 0.5
-const WAVE_GROWTH: float = 0.12
-## The share of its gap a link has still to close after a second of easing; each link further
-## out eases EASE_FADE more slowly.
-const EASE_LEFT: float = 1e-7
-const EASE_FADE: float = 0.03
-## No link is further than this many link lengths from the one before.
-const STRETCH: float = 1.5
 ## The colour runs from hot at the anchor to the class colour over HOT_SHARE of the length, then
 ## down to the class colour times END_SHADE at the end.
 const HOT_SHARE: float = 0.3
@@ -74,14 +61,13 @@ const UNDER_SHADE: float = 0.8
 const UNDER_SHARE: float = 0.75
 ## After the World (1) and its glow (10): the heroes are placed and posed this frame.
 const PROCESS_PRIORITY: int = 20
-## The most pixels one segment can cover, both rows: a link at most STRETCH of the longest link
-## length away, and one more row where the floor holds it.
-const SEGMENT_PIXELS: int = 12
 
 var _links: PackedVector2Array = []
-## Per link, the colour of its segment's first row and of its second (transparent for none).
+## Per link, the colour of its segment's first row and of its second (transparent for none), and
+## how many links from the first have a second.
 var _colours: PackedColorArray = []
 var _under: PackedColorArray = []
+var _deep: int = 0
 var _length: float = 0.0
 ## True for a ribbon two rows deep.
 var _two_rows: bool = true
@@ -98,10 +84,11 @@ var _laid: bool = false
 var _time: float = 0.0
 ## Where along its wave this ribbon starts, in radians: two heroes of one class wave apart.
 var _wave_phase: float = 0.0
-## The pixels drawn this frame and their colours, the first [member _drawn] of them.
-var _pixels: PackedVector2Array = []
-var _pixel_colours: PackedColorArray = []
-var _drawn: int = 0
+## The first row's pixels this frame, each a line through its middle from its left edge to its
+## right, with its colour and its second row's.
+var _lines: PackedVector2Array = []
+var _line_colours: PackedColorArray = []
+var _line_unders: PackedColorArray = []
 
 
 ## The ribbon of class [param class_id], drawn from [param sheet], riding [param head] under
@@ -139,8 +126,6 @@ static func make(
 	cloth._links.resize(count)
 	cloth._two_rows = not ONE_ROW.has(class_id)
 	cloth._paint(HeroLooks.class_tone(class_id), count, cloth._two_rows)
-	cloth._pixels.resize(count * SEGMENT_PIXELS)
-	cloth._pixel_colours.resize(count * SEGMENT_PIXELS)
 	return cloth
 
 
@@ -157,17 +142,27 @@ func links() -> PackedVector2Array:
 	return _links
 
 
-## The pixels the ribbon draws, in the same pixels as [method links].
+## The pixels the ribbon draws, in the same pixels as [method links]: its second row's, then its
+## first's.
 func pixels() -> PackedVector2Array:
-	return _pixels.slice(0, _drawn)
+	var found: PackedVector2Array = []
+	for index: int in _line_unders.size():
+		if _line_unders[index].a > 0.0:
+			found.append(_lines[2 * index].floor() + Vector2.DOWN)
+	for index: int in _line_colours.size():
+		found.append(_lines[2 * index].floor())
+	return found
 
 
 ## The colour the ribbon draws at [param pixel] (the one on top), transparent where it draws none.
 func colour_at(pixel: Vector2i) -> Color:
 	var found: Color = Color.TRANSPARENT
-	for index: int in _drawn:
-		if Vector2i(_pixels[index]) == pixel:
-			found = _pixel_colours[index]
+	for index: int in _line_unders.size():
+		if _line_unders[index].a > 0.0 and Vector2i(_lines[2 * index]) + Vector2i.DOWN == pixel:
+			found = _line_unders[index]
+	for index: int in _line_colours.size():
+		if Vector2i(_lines[2 * index]) == pixel:
+			found = _line_colours[index]
 	return found
 
 
@@ -182,7 +177,8 @@ func _process(delta: float) -> void:
 
 ## Moves the ribbon on by [param delta] seconds (at most [constant MAX_STEP]): each link eases
 ## toward its place behind the one before. Laid out straight instead on its first frame, after
-## the hero was placed somewhere new (see [constant JUMP]), and while the world catches up.
+## the hero was placed somewhere new (see [constant JUMP]), and while the world catches up. A hero
+## lying on the floor lets it hang a whole link length lower a link.
 ## Called once a frame; tests call it directly.
 func step(delta: float) -> void:
 	if _sprite == null or not is_visible_in_tree():
@@ -191,48 +187,39 @@ func step(delta: float) -> void:
 		modulate = _mirror.modulate
 	var zoom: float = maxf(absf(_sprite.scale.y), 0.001)
 	var anchor: Vector2 = _anchor_now(zoom)
-	var floor_edge: float = SpriteBounds.floor_edge(_sprite, _box, _mirror.scale.x < 0.0)
-	floor_edge = floorf(floor_edge / zoom)  # in the ribbon's pixels
-	var behind: float = 1.0 if _mirror.scale.x < 0.0 else -1.0
-	var drop: float = lerpf(DROP, _length, absf(sin(_sprite.rotation)))
-	var count: int = _links.size()
+	var mirrored: bool = _mirror.scale.x < 0.0
+	# In the ribbon's pixels, the middle of the lowest row it may lie on.
+	var lowest: float = floorf(SpriteBounds.floor_edge(_sprite, _box, mirrored) / zoom) - 0.5
+	var behind: float = _length if mirrored else -_length
+	var drop: float = lerpf(HeroChain.DROP, _length, absf(sin(_sprite.rotation)))
 	var jump: float = maxf(JUMP, JUMP_RUNS * World.RUN_SPEED * GamePace.RATE * delta / zoom)
 	var placed: bool = not _laid or anchor.distance_to(_links[0]) > jump
 	if placed or (_world != null and _world.catching_up()):
 		_laid = true
-		var along: Vector2 = Vector2(behind * _length, drop).normalized() * _length
-		for index: int in count:
-			_links[index] = _above_floor(anchor + along * index, index, floor_edge)
+		var gap: Vector2 = Vector2(behind, drop).normalized() * _length
+		HeroChain.lay(_links, anchor, gap, lowest, _deep)
 	else:
 		var seconds: float = minf(delta, MAX_STEP)
 		_time += seconds
-		_links[0] = _above_floor(anchor, 0, floor_edge)
-		var reach: float = STRETCH * _length
-		for index: int in range(1, count):
-			var before: Vector2 = _links[index - 1]
-			var wave: float = sin(_time * WAVE_SPEED - index * WAVE_SHIFT + count + _wave_phase)
-			wave *= WAVE_HEIGHT + WAVE_GROWTH * index
-			var target: Vector2 = before + Vector2(behind * _length, drop + wave)
-			var share: float = 1.0 - pow(EASE_LEFT, seconds * (1.0 - EASE_FADE * index))
-			var at: Vector2 = _links[index].lerp(target, share)
-			at = before + (at - before).limit_length(reach)
-			_links[index] = _above_floor(at, index, floor_edge)
+		var turn: float = _time * HeroChain.WAVE_SPEED + _links.size() + _wave_phase
+		HeroChain.swing(_links, anchor, Vector2(behind, drop), seconds, turn, 1.0, lowest, _deep)
 	_raster()
 	queue_redraw()
 
 
 func _draw() -> void:
-	if _sprite == null:
+	if _sprite == null or _line_colours.is_empty():
 		return
 	var zoom: float = maxf(absf(_sprite.scale.y), 0.001)
-	draw_set_transform_matrix(
-		(
-			_sprite.transform.affine_inverse()
-			* Transform2D(0.0, Vector2(zoom, zoom), 0.0, Vector2.ZERO)
-		)
+	var grid: Transform2D = (
+		_sprite.transform.affine_inverse()
+		* Transform2D(0.0, Vector2(zoom, zoom), 0.0, Vector2.ZERO)
 	)
-	for index: int in _drawn:
-		draw_rect(Rect2(_pixels[index], Vector2.ONE), _pixel_colours[index])
+	if _two_rows:  # the second row first, so the first is drawn over it
+		draw_set_transform_matrix(grid.translated_local(Vector2.DOWN))
+		draw_multiline_colors(_lines, _line_unders, 1.0)
+	draw_set_transform_matrix(grid)
+	draw_multiline_colors(_lines, _line_colours, 1.0)
 
 
 ## Where the anchor is now, the head posed as it is, in the ribbon's pixels.
@@ -243,18 +230,12 @@ func _anchor_now(zoom: float) -> Vector2:
 	return posed * (_head.offset + _anchor) / zoom
 
 
-## [param at] kept above the floor whose bottom edge is [param floor_edge], with room under it for
-## link [param index]'s second row.
-func _above_floor(at: Vector2, index: int, floor_edge: float) -> Vector2:
-	var under: float = 1.0 if _under[index].a > 0.0 else 0.0
-	return Vector2(at.x, minf(at.y, floor_edge - 0.5 - under))
-
-
 ## Sets each link's colours from [param tone]: hot to the class colour to its END_SHADE, and the
 ## second row along the first UNDER_SHARE when [param two_rows].
 func _paint(tone: DeepglowTone, count: int, two_rows: bool) -> void:
 	_colours.resize(count)
 	_under.resize(count)
+	_deep = 0
 	var end: Color = _shade(tone.colour, END_SHADE)
 	for index: int in count:
 		var along: float = float(index) / float(maxi(count - 1, 1))
@@ -266,37 +247,39 @@ func _paint(tone: DeepglowTone, count: int, two_rows: bool) -> void:
 		_colours[index] = colour
 		var under: bool = two_rows and along < UNDER_SHARE
 		_under[index] = _shade(colour, UNDER_SHADE) if under else Color.TRANSPARENT
+		if under:
+			_deep = index + 1
 
 
-## Lays the links' pixels into [member _pixels]: each segment in its far link's colour, the
-## second rows first so the first row is drawn over them.
+## Lays the links' pixels into [member _lines]: each segment in its far link's colours.
 func _raster() -> void:
-	_drawn = 0
-	_raster_row(true)
-	_raster_row(false)
-
-
-func _raster_row(under: bool) -> void:
-	var from: Vector2i = Vector2i(_links[0].floor())
-	_put_pixel(from, 0, under)
+	var from: Vector2 = _links[0].floor()
+	var most: int = _links.size() * 4
+	_lines.resize(2 * most)
+	_line_colours.resize(most)
+	_line_unders.resize(most)
+	_lines[0] = Vector2(from.x, from.y + 0.5)
+	_lines[1] = Vector2(from.x + 1.0, from.y + 0.5)
+	_line_colours[0] = _colours[0]
+	_line_unders[0] = _under[0]
+	var drawn: int = 1
 	for index: int in range(1, _links.size()):
-		var to: Vector2i = Vector2i(_links[index].floor())
-		var steps: int = maxi(absi(to.x - from.x), absi(to.y - from.y))
+		var to: Vector2 = _links[index].floor()
+		var way: Vector2 = to - from
+		var steps: int = int(maxf(absf(way.x), absf(way.y)))
+		var colour: Color = _colours[index]
+		var under: Color = _under[index]
 		for i: int in range(1, steps + 1):
-			var at: Vector2 = Vector2(from).lerp(Vector2(to), float(i) / float(steps))
-			_put_pixel(Vector2i(at.round()), index, under)
+			var at: Vector2 = (from + way * (float(i) / steps)).round()
+			_lines[2 * drawn] = Vector2(at.x, at.y + 0.5)
+			_lines[2 * drawn + 1] = Vector2(at.x + 1.0, at.y + 0.5)
+			_line_colours[drawn] = colour
+			_line_unders[drawn] = under
+			drawn += 1
 		from = to
-
-
-func _put_pixel(pixel: Vector2i, index: int, under: bool) -> void:
-	if _drawn >= _pixels.size():
-		return
-	var colour: Color = _under[index] if under else _colours[index]
-	if colour.a <= 0.0:
-		return
-	_pixels[_drawn] = Vector2(pixel + (Vector2i.DOWN if under else Vector2i.ZERO))
-	_pixel_colours[_drawn] = colour
-	_drawn += 1
+	_lines.resize(2 * drawn)
+	_line_colours.resize(drawn)
+	_line_unders.resize(drawn)
 
 
 static func _shade(colour: Color, share: float) -> Color:
