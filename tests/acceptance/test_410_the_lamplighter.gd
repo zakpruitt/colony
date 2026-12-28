@@ -55,6 +55,11 @@ func before_all() -> void:
 	_of_class(&"lamplighter", SEED)
 
 
+func before_each() -> void:
+	super()
+	_way = 1
+
+
 # --- R2 ------------------------------------------------------------------------
 
 
@@ -150,6 +155,36 @@ func test_r3_whatever_a_hero_holds_can_be_lit() -> void:
 				assert_gt(held.lit.size(), 1, "%s: something shines" % what)
 				assert_gt(held.flames.size(), 0, "%s: a flame stands on it" % what)
 			assert_ne(held.hand, Vector2.ZERO, "%s %s: a hand holds it" % [class_id, pose])
+
+
+## A guardian is too heavy to be sent at its neighbour or turned round with its blow: it shudders
+## where it stands.
+func test_r3_a_guardian_stays_in_its_place() -> void:
+	_fight(_five_of_each())
+	_calm()
+	var guardian: Combatant = _battle.monsters[0]
+	guardian.def_id = &"slime_king"
+	_world.cast.remove(guardian.id)
+	_world.guardians.note(_sim)
+	_stand_apart(DAZZLE, FURTHER)
+	_check_it_shudders(guardian.id, _cast(DAZZLE).tick + 17, "it goes for nobody")
+	_miss(guardian.id)
+	_check_it_shudders(guardian.id, _sim.tick + 5, "it does not turn round")
+
+
+## Till tick [param till] fighter [param id] is a pixel from its place at times and never further,
+## and neither turned nor squeezed.
+func _check_it_shudders(id: int, till: int, what: String) -> void:
+	var sprite: CharacterSprite = _world.character(id)
+	var figure := sprite.get_node(^"Mirror") as Node2D
+	var off: float = 0.0
+	var as_it_is: bool = true
+	while _sim.tick < till:
+		_play_frames(1)
+		off = maxf(off, absf(_leans(id)))
+		as_it_is = as_it_is and figure.rotation == 0.0 and sprite.loans.squeezed == Vector2.ONE
+	assert_eq(off, 1.0, "%s: it shudders" % what)
+	assert_true(as_it_is, "%s: and stands as it did" % what)
 
 
 ## The light falls out of the lamp and is at the ally's feet as it lands. A pool of it opens there,
@@ -345,8 +380,11 @@ func _check_dazzle(all: bool) -> void:
 	_play_to(from + 5)
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
 	assert_eq(_lit(drawn, _round_the_lamp()), 0, "the flash is over")
+	var before_them: Dictionary[Vector2i, Color] = await _in_front()
 	for id: int in foes:
 		assert_eq(_over_head(drawn, id) > 5, all, "a shadow over %s" % _name_of(id))
+		var arms: int = _lit(before_them, _about(id, 7), [_drawer().dark])
+		assert_eq(arms > 3, all, "its arms round %s" % _name_of(id))
 	await _check_the_rims(all, "half a second")
 	if all:
 		await _check_they_go_wrong(from, foes)
@@ -378,6 +416,8 @@ func _check_dazzle(all: bool) -> void:
 func _check_the_flash(first: int, what: String) -> void:
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
 	assert_gt(_lit(drawn, _air_to(first)), 20, "%s: rays in the air" % what)
+	var faces: float = _drawer().find(&"flash", _user).facing
+	assert_eq(faces, float(_way), "%s: the longest toward them" % what)
 	var light: Array[Color] = [Color.WHITE, _tone().hot, _tone().colour]
 	for side: int in 2:
 		var past: int = 6 if side == 1 else -6
@@ -408,16 +448,27 @@ func _check_it_turns_round(from: int, id: int) -> void:
 	var behind: Rect2i = _over_floor(edge + 2.0 * _way, edge + 16.0 * _way, 20)
 	_play_to(from + 12)
 	assert_eq(_lit(await _snap(), behind), 0, "nothing is behind it")
-	_battle.call(&"_apply", _battle.combatant(id), _battle.heroes[0], false)
-	_play_frames(1)
-	assert_eq([_heard[-1].kind, _heard[-1].source_id], [SimEvent.Kind.MISSED, id], "it misses")
-	var missed: int = _heard[-1].tick
+	var missed: int = _miss(id)
 	_play_to(missed + 2)
 	assert_lt(sprite.loans.squeezed.x, 0.0, "it has turned round")
 	assert_gt(_lit(await _snap(), behind), 5, "its blow comes down behind it")
 	_play_to(missed + 5)
 	assert_eq(sprite.loans.squeezed, Vector2.ONE, "it faces them again")
 	assert_eq(_lit(await _snap(), behind), 0, "and the blow is over")
+
+
+## Enemy [param id], blinded and seeing nothing at all, strikes at a hero. The tick it misses in.
+func _miss(id: int) -> int:
+	_end_tick()
+	var from: int = _heard.size()
+	_battle.combatant(id).status(AbilityEffect.Status.BLINDED).amount = 1.0
+	_battle.call(&"_apply", _battle.combatant(id), _battle.heroes[0], false)
+	_play_frames(1)
+	for told: SimEvent in _heard.slice(from):
+		if told.kind == SimEvent.Kind.MISSED and told.source_id == id:
+			return told.tick
+	fail_test("%s misses" % _name_of(id))
+	return _sim.tick
 
 
 ## The shadows are gone once nobody is stunned. Each of [param foes] is on its way to the one beside
@@ -577,18 +628,27 @@ func _check_pass_the_flame(all: bool) -> void:
 	assert_eq(_sparks_by(_user, false), 0, "and no blow throws sparks")
 
 
-## With [param all] it hops over from the first of [param foes] to the second, which has an ember
-## until then.
+## It hops over from the first ally to the second, and with [param all] from the first of
+## [param foes] to the second, which has an ember until then.
 func _check_it_jumps(all: bool, foes: Array[int]) -> void:
 	var over: Rect2i = _air_between(_feet_of(foes[0]).x, _feet_of(foes[1]).x)
-	var hops: int = 0
-	var ember: int = _lit(await _snap(), _about(foes[1], 12))
-	for frame: int in 4:
+	var heroes: Array[Combatant] = _battle.heroes
+	var along: Rect2i = _air_between(_feet_of(heroes[0].id).x, _feet_of(heroes[1].id).x)
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	var ember: int = _lit(drawn, _about(foes[1], 12))
+	var hops := Vector2i.ZERO
+	var ring: int = 0
+	var look := _drawer().find(&"flame", _user).shown_by as LamplighterLook
+	for frame: int in 8:
 		_play_frames()
-		hops = maxi(hops, _lit(await _snap(), over.grow_side(SIDE_BOTTOM, -14)))
-	assert_eq(hops > 3, all, "it hops over")
-	_play_frames(4)
-	assert_eq(_lit(await _snap(), _about(foes[1], 12)) > ember + 6, all, "and burns there")
+		drawn = await _snap()
+		hops.x = maxi(hops.x, _lit(drawn, over.grow_side(SIDE_BOTTOM, -14)))
+		hops.y = maxi(hops.y, _lit(drawn, along))
+		ring = maxi(ring, _lit(drawn, _about(foes[0], 14), [look.lines.colour]))
+	assert_gt(ring, 20, "a ring where it arrives")
+	assert_eq(hops.x > 3, all, "it hops over")
+	assert_gt(hops.y, 3, "and along the party")
+	assert_eq(_lit(drawn, _about(foes[1], 12)) > ember + 6, all, "and burns there")
 
 
 ## Each of [param party] has thrown its flame, one after another, by the time the first blow lands,
