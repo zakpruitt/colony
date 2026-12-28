@@ -37,7 +37,7 @@ enum Condition {
 enum Trigger {
 	FIGHT_STARTS,  ## target: the fighter (an effect may land on the nearest enemy instead)
 	LANDS_HIT,  ## an ordinary strike or an action's damage; target: the one struck
-	LANDS_CRIT,  ## an ordinary strike that crits; target: the one struck
+	LANDS_CRIT,  ## an ordinary strike or an action's damage that crits; target: the one struck
 	KILLS,  ## target: the one killed
 	IS_HIT,  ## by an ordinary strike or an action's damage; target: the striker
 	FALLS_BELOW,  ## below [member trigger_share] of health; target: the fighter
@@ -103,14 +103,17 @@ func augment(augment_id: StringName) -> AugmentDef:
 	return null
 
 
-## This ability with the augments in [param taken] applied: their effects after its own, in the
-## order the augments stand, and every effect with a radius above 0 wider by what they widen.
-## An id that is not one of its augments is ignored; with none taken, the ability itself. The
-## copy carries no augments, so augmenting it again changes nothing. The stored ability and its
-## effects are never changed.
+## This ability with the augments in [param taken] applied: its own effects changed as each says
+## ([member AugmentDef.strengthens], [member AugmentDef.crits]), theirs after them, in the order the
+## augments stand, and every effect with a radius above 0 wider by what they widen. An id that is
+## not one of its augments is ignored; with none taken, the ability itself. The copy carries no
+## augments, so augmenting it again changes nothing. The stored ability and its effects are never
+## changed.
 func augmented(taken: Array[StringName]) -> AbilityDef:
 	var added: Array[AbilityEffect] = []
 	var widen: float = 0.0
+	var stronger: float = 1.0
+	var crits: bool = false
 	var any: bool = false
 	for each: AugmentDef in augments:
 		if each == null or not taken.has(each.id):
@@ -118,10 +121,12 @@ func augmented(taken: Array[StringName]) -> AbilityDef:
 		any = true
 		added.append_array(each.adds)
 		widen += each.widens
+		stronger *= 1.0 + each.strengthens
+		crits = crits or each.crits
 	if not any:
 		return self
 	var copy: AbilityDef = duplicate()
-	var all: Array[AbilityEffect] = effects.duplicate()
+	var all: Array[AbilityEffect] = _own_changed(stronger, crits)
 	all.append_array(added)
 	if widen != 0.0:
 		for i: int in all.size():
@@ -132,6 +137,48 @@ func augmented(taken: Array[StringName]) -> AbilityDef:
 	copy.effects = all
 	copy.augments = []
 	return copy
+
+
+## The ability's own effects, those that damage, heal or repeat a blow [param stronger] times as
+## strong, and with [param crits] the last blow of them critical; copies of those it changes.
+func _own_changed(stronger: float, crits: bool) -> Array[AbilityEffect]:
+	var own: Array[AbilityEffect] = effects.duplicate()
+	var last: int = _last_blow() if crits else -1
+	for i: int in own.size():
+		var stronger_too: bool = stronger != 1.0 and _strengthened(own[i])
+		if i != last and not stronger_too:
+			continue
+		own[i] = own[i].duplicate()
+		if stronger_too:
+			own[i].multiplier *= stronger
+		own[i].critical = own[i].critical or i == last
+	return own
+
+
+## True if an augment that strengthens the ability changes [param effect], one of its own.
+static func _strengthened(effect: AbilityEffect) -> bool:
+	if effect == null:
+		return false
+	return (
+		effect.does
+		in [AbilityEffect.Does.DAMAGE, AbilityEffect.Does.HEAL, AbilityEffect.Does.REPEAT]
+	)
+
+
+## The place in [member effects] of the one that deals the ability's last blow, by when it lands for
+## the last time and then by their order; -1 when none deals damage.
+func _last_blow() -> int:
+	var last: int = -1
+	var lands_at: float = 0.0
+	for i: int in effects.size():
+		var effect: AbilityEffect = effects[i]
+		if effect == null or effect.does != AbilityEffect.Does.DAMAGE:
+			continue
+		var at: float = effect.delay + effect.every * (effect.repeats - 1)
+		if last < 0 or at >= lands_at:
+			last = i
+			lands_at = at
+	return last
 
 
 ## True if this ability is an action.
@@ -191,10 +238,13 @@ func _effect_problems(effect: AbilityEffect, where: String) -> PackedStringArray
 	if effect == null:
 		problems.append("%s is empty" % where)
 		return problems
-	for problem: String in effect.validate():
+	var heros: bool = not Content.monster_ability_ids().has(id)
+	for problem: String in effect.validate(heros):
 		problems.append("%s: %s" % [where, problem])
 	if effect.on_strike and not _strikes():
 		problems.append("%s: only a passive on a strike can multiply it" % where)
+	if effect.critical and not is_action():
+		problems.append("%s: only an action's blow is always critical" % where)
 	if effect.comes_later() and not is_action():
 		problems.append("%s: only an action's effect waits, repeats or lands on the floor" % where)
 	var side: String = _side_problem(effect)
@@ -226,12 +276,28 @@ func _augment_problems() -> PackedStringArray:
 			problems.append("%s: the id is in the tree twice" % where)
 		seen[each.id] = true
 		problems.append_array(_needs_problems(each, where))
-		if each.adds.is_empty() and each.widens == 0.0:
-			problems.append("%s: it changes nothing" % where)
-		if each.widens < 0.0:
-			problems.append("%s: widens %s is negative" % [where, each.widens])
+		problems.append_array(_change_problems(each, where))
 		for j: int in each.adds.size():
 			problems.append_array(_effect_problems(each.adds[j], "%s: adds[%d]" % [where, j]))
+	return problems
+
+
+## Why [param each] changes nothing of the ability, or not what it says, or nothing.
+func _change_problems(each: AugmentDef, where: String) -> PackedStringArray:
+	var problems := PackedStringArray()
+	var changes: bool = each.widens != 0.0 or each.strengthens != 0.0 or each.crits
+	if each.adds.is_empty() and not changes:
+		problems.append("%s: it changes nothing" % where)
+	if each.widens < 0.0:
+		problems.append("%s: widens %s is negative" % [where, each.widens])
+	if each.strengthens < 0.0:
+		problems.append("%s: strengthens %s is negative" % [where, each.strengthens])
+	elif each.strengthens > 0.0 and not effects.any(_strengthened):
+		problems.append("%s: it strengthens, but no effect of the ability's own" % where)
+	if each.crits:
+		var last: int = _last_blow()
+		if not is_action() or last < 0 or effects[last].critical:
+			problems.append("%s: it crits, but no blow of the ability's own" % where)
 	return problems
 
 
@@ -310,8 +376,11 @@ func _side_problem(effect: AbilityEffect) -> String:
 		return "" if fallen_ally else "a revive that can never find a fallen ally"
 	if effect.lands == AbilityEffect.Lands.TARGET and target_is_dead:
 		return "it lands on a target that is already dead"
+	var of_an_ally: bool = is_action() and aims_at_ally()
+	if effect.lands == AbilityEffect.Lands.ITS_STRIKER and not of_an_ally:
+		return "it lands on who struck its target, so it is an action's aimed at an ally"
 	var on_allies: bool = effect.lands in [AbilityEffect.Lands.SELF, AbilityEffect.Lands.ALLIES]
-	if on_target:
+	if on_target or effect.lands == AbilityEffect.Lands.ANOTHER:
 		on_allies = aims_at_ally()
 	if effect.is_helpful() and not on_allies:
 		return "it helps the enemy"

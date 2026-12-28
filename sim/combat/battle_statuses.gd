@@ -7,20 +7,22 @@ extends RefCounted
 ## Puts the status of [param effect], from [param source]'s ability [param ability_id], on
 ## [param receiver] ([method CombatStatus.put_on]); one already on keeps its once-a-second clock.
 ## A status in points worth nothing (a shield measured by a healing power of 0, say) is not put
-## on, and nothing lands on the dead or, from an enemy, on the untouchable.
+## on, and nothing lands on the dead or, from an enemy, on the untouchable. [param kept] is the
+## damage the ability spent ([method BattleAbilities.measure]).
 static func apply(
 	battle: Battle,
 	source: Combatant,
 	receiver: Combatant,
 	effect: AbilityEffect,
-	ability_id: StringName
+	ability_id: StringName,
+	kept: int = 0
 ) -> void:
 	var shut_out: bool = not effect.is_helpful() and battle.aim.untouchable(source, receiver)
 	if shut_out or not receiver.is_alive():
 		return
 	var amount: float = effect.amount
 	if effect.status in AbilityEffect.IN_POINTS:
-		amount *= _base(effect.scale, source, receiver)
+		amount *= BattleAbilities.measure(effect.scale, source, receiver, kept)
 		if effect.status == AbilityEffect.Status.SHIELDED:
 			amount = roundi(amount)
 		if amount <= 0.0:
@@ -55,7 +57,8 @@ static func pulse(battle: Battle) -> void:
 				end(battle, c, kind)
 
 
-## Takes the status [param kind] off [param c], with a STATUS_ENDED event.
+## Takes the status [param kind] off [param c], with a STATUS_ENDED event. As it stops being
+## stopped, the blows that waited on it land.
 static func end(battle: Battle, c: Combatant, kind: int) -> void:
 	var status: CombatStatus = c.statuses.get(kind, null)
 	if status == null:
@@ -64,12 +67,26 @@ static func end(battle: Battle, c: Combatant, kind: int) -> void:
 	var ended: SimEvent = battle.record(SimEvent.Kind.STATUS_ENDED, status.source_id, c.id)
 	ended.ability_id = status.ability_id
 	ended.status = kind
+	if kind == AbilityEffect.Status.STOPPED:
+		_land_waiting(battle, c, status.amount)
 
 
-## Takes every status off [param c].
+## Takes every status off [param c], and drops the blows that wait on it.
 static func clear(battle: Battle, c: Combatant) -> void:
+	c.memory.waiting.clear()
 	for kind: int in c.statuses.keys():
 		end(battle, c, kind)
+
+
+## Lands each blow that waited on [param c], in the order they came, [param times] as hard, until
+## one kills it ([method clear] drops the rest) or a passive one of them set off has stopped it
+## anew.
+static func _land_waiting(battle: Battle, c: Combatant, times: float) -> void:
+	var waiting: Array[Blow] = c.memory.waiting
+	while not waiting.is_empty() and not c.has_status(AbilityEffect.Status.STOPPED):
+		var blow: Blow = waiting.pop_front()
+		blow.amount = roundi(blow.amount * times)
+		battle.land_blow(battle.combatant(blow.source_id), c, blow)
 
 
 ## One second of [param status] on [param bearer]: a blow, or for a mending a heal, from each
@@ -86,12 +103,3 @@ static func _work(battle: Battle, bearer: Combatant, status: CombatStatus) -> vo
 			continue
 		var dealt: int = maxi(1, roundi(points[source_id] * bearer.taken_multiplier()))
 		battle.deal(source, bearer, dealt, false, Battle.Via.STATUS, 0, by, status.kind)
-
-
-static func _base(scale: AbilityEffect.Scale, source: Combatant, receiver: Combatant) -> float:
-	match scale:
-		AbilityEffect.Scale.FIGHTER_DAMAGE:
-			return source.damage
-		AbilityEffect.Scale.FIGHTER_HEALING:
-			return source.heal_power
-	return receiver.max_health

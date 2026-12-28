@@ -197,6 +197,12 @@ var status: int = -1
 ## For HIT, BLOW_WAITS, HEALED and MISSED: true when a later landing (EFFECT_LANDED) of the ability
 ## dealt it, the first of one with no delay too, though that lands in the tick of the use.
 var later: bool = false
+## For a critical HIT: of the chance it had to be critical, the share that a keen status gave
+## ([member Blow.keen]); 0 otherwise.
+var keen: float = 0.0
+## For HIT: true for a blow that happened again or struck back for one undone
+## ([member Blow.again]), which no status of its source's has made stronger.
+var again: bool = false
 ## For STATUS_BEGAN, how strong the status is as the battle measures it (points, a multiplier or a
 ## chance: [enum AbilityEffect.Status]). It is what this one effect gives, whatever is on already; 0
 ## otherwise.

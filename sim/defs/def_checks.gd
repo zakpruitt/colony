@@ -9,13 +9,6 @@ const _BY_THE_SECOND: Array[AbilityEffect.Status] = [
 	AbilityEffect.Status.BLEEDING,
 	AbilityEffect.Status.MENDING,
 ]
-## Where an effect may land that reaches as far as its radius; the others land on one fighter.
-const _BY_RADIUS: Array[AbilityEffect.Lands] = [
-	AbilityEffect.Lands.AROUND_TARGET,
-	AbilityEffect.Lands.ALLIES,
-	AbilityEffect.Lands.ENEMIES,
-	AbilityEffect.Lands.GROUND,
-]
 
 
 ## Problems with a definition's id, display name and, when [param text_field] is not empty, the
@@ -104,7 +97,7 @@ static func _has_radius(ability: AbilityDef, augment: AugmentDef) -> bool:
 		taken.append(step.id)
 		step = ability.augment(step.needs)
 	for effect: AbilityEffect in ability.augmented(taken).effects:
-		if effect != null and effect.radius > 0.0 and effect.lands in _BY_RADIUS:
+		if effect != null and effect.radius > 0.0 and effect.lands in AbilityEffect.BY_RADIUS:
 			return true
 	return false
 
@@ -119,19 +112,6 @@ static func _idle_effect(
 	if lasting and effect.status in _BY_THE_SECOND and effect.seconds < 1.0:
 		var label: String = str(AbilityEffect.Status.keys()[effect.status]).to_lower()
 		problems.append("%s: %s pays by the second, but lasts %s" % [where, label, effect.seconds])
-	if heal_power <= 0 and _by_healing(effect):
+	if heal_power <= 0 and effect.is_measured_by(AbilityEffect.Scale.FIGHTER_HEALING):
 		problems.append("%s: measured by healing power, and the class has none" % where)
 	return problems
-
-
-## True if the size of [param effect] is a multiple of its user's healing power.
-static func _by_healing(effect: AbilityEffect) -> bool:
-	match effect.does:
-		AbilityEffect.Does.DAMAGE:
-			return effect.damage_from == AbilityEffect.Scale.FIGHTER_HEALING
-		AbilityEffect.Does.HEAL:
-			return effect.scale == AbilityEffect.Scale.FIGHTER_HEALING
-		AbilityEffect.Does.STATUS:
-			var healing: bool = effect.scale == AbilityEffect.Scale.FIGHTER_HEALING
-			return healing and effect.status in AbilityEffect.IN_POINTS
-	return false

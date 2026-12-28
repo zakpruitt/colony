@@ -104,6 +104,8 @@ const IN_POINTS: Array[Status] = [Status.SHIELDED, Status.BURNING, Status.BLEEDI
 const EACH_SECOND: Array[Status] = [Status.BURNING, Status.BLEEDING, Status.MENDING]
 ## Statuses whose bearer does nothing, and loses the wind-up it was in.
 const HOLDING: Array[Status] = [Status.STUNNED, Status.STOPPED]
+## Where an effect may land that reaches as far as [member radius]; the others land on one fighter.
+const BY_RADIUS: Array[Lands] = [Lands.AROUND_TARGET, Lands.ALLIES, Lands.ENEMIES, Lands.GROUND]
 
 @export var lands: Lands = Lands.TARGET
 ## Tiles. For AROUND_TARGET, ALLIES and ENEMIES; 0 means only the target, or everyone.
@@ -163,14 +165,32 @@ func is_helpful() -> bool:
 	return false
 
 
-## One line per problem; empty when the effect can do something.
-func validate() -> PackedStringArray:
+## True if the size of what this effect does is a multiple of [param by].
+func is_measured_by(by: Scale) -> bool:
+	match does:
+		Does.DAMAGE:
+			return damage_from == by
+		Does.HEAL:
+			return scale == by
+		Does.STATUS:
+			return scale == by and status in IN_POINTS
+	return false
+
+
+## One line per problem; empty when the effect can do something. [param heros] says that it is a
+## hero's: nobody else keeps the damage it takes.
+func validate(heros: bool = false) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if radius < 0.0:
 		problems.append("radius %s is negative" % radius)
+	if is_measured_by(Scale.KEPT) and not heros:
+		problems.append("an effect measured by kept damage is a hero's alone")
 	problems.append_array(_timing_problems())
+	problems.append_array(_misplaced())
 	match does:
 		Does.DAMAGE:
+			if damage_from == Scale.RECEIVER_MAX_HEALTH:
+				problems.append("damage_from is never the receiver's maximum health")
 			if multiplier <= 0.0:
 				problems.append("damage multiplier %s is not positive" % multiplier)
 			if low_health_below < 0.0 or low_health_below >= 1.0:
@@ -184,22 +204,21 @@ func validate() -> PackedStringArray:
 			if on_strike and damage_from != Scale.FIGHTER_DAMAGE:
 				problems.append("a multiplied strike comes from the fighter's damage alone")
 		Does.HEAL:
-			problems.append_array(_damage_only())
 			if multiplier <= 0.0:
 				problems.append("heal multiplier %s is not positive" % multiplier)
 			if scale == Scale.FIGHTER_DAMAGE:
 				problems.append("a heal is a multiple of healing power or maximum health")
 		Does.PUSH:
-			problems.append_array(_damage_only())
 			if push_tiles <= 0.0:
 				problems.append("push_tiles %s is not positive" % push_tiles)
 		Does.REVIVE:
-			problems.append_array(_damage_only())
 			if revive_share <= 0.0 or revive_share > 1.0:
 				problems.append("revive_share %s is outside 0 to 1" % revive_share)
 		Does.STATUS:
-			problems.append_array(_damage_only())
 			problems.append_array(_status_problems())
+		Does.REPEAT, Does.UNDO:
+			if multiplier <= 0.0:
+				problems.append("a blow's multiplier %s is not positive" % multiplier)
 	return problems
 
 
@@ -221,10 +240,16 @@ func _timing_problems() -> PackedStringArray:
 	return problems
 
 
-func _damage_only() -> PackedStringArray:
-	if damage_from != Scale.FIGHTER_DAMAGE:
-		return PackedStringArray(["damage_from is set on an effect that is not DAMAGE"])
-	return PackedStringArray()
+## The fields that are set and mean nothing for what the effect does.
+func _misplaced() -> PackedStringArray:
+	var problems := PackedStringArray()
+	if does != Does.DAMAGE and damage_from != Scale.FIGHTER_DAMAGE:
+		problems.append("damage_from is set on an effect that is not DAMAGE")
+	if does != Does.DAMAGE and critical:
+		problems.append("critical is set on an effect that is not DAMAGE")
+	if does != Does.REPEAT and best:
+		problems.append("best is set on an effect that is not REPEAT")
+	return problems
 
 
 func _status_problems() -> PackedStringArray:
@@ -242,8 +267,10 @@ func _status_problems() -> PackedStringArray:
 			fine = amount > 1.0
 		Status.HASTED, Status.WEAKENED:
 			fine = amount > 0.0 and amount < 1.0
-		Status.NIMBLE:
+		Status.NIMBLE, Status.KEEN, Status.BLINDED:
 			fine = amount > 0.0 and amount <= 1.0
+		Status.STOPPED:
+			fine = amount >= 1.0
 	if not fine:
 		problems.append("%s amount %s does nothing" % [label, amount])
 	return problems
