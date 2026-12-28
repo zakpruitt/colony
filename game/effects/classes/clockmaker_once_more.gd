@@ -26,6 +26,8 @@ class Beat:
 class Again:
 	extends RefCounted
 	var beats: Array[Beat] = []
+	## When they land, each moment once: All of You's come with one of the ally's own.
+	var moments := PackedFloat32Array()
 	var whole: bool = false
 	## The act's age as the face began to go.
 	var closes: float = INF
@@ -78,6 +80,14 @@ const AWAY: float = 0.15
 const TURNS_IN: float = 0.2
 const TURN_WIDE: Vector2 = Vector2(10, 3)
 
+## The arc being drawn, for the callable that gives each of its pixels its colour, which is made
+## once: how much of it is gone from its tail, its light, whether it still flares, and the floor.
+var _arc_tail: float = 0.0
+var _arc_light: Color = Color.WHITE
+var _arc_flares: bool = false
+var _arc_floor: int = 0
+var _arc_paint: Callable = _arc_colour
+
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.begin(&"opening", event, ability.windup + LEADS)
@@ -93,6 +103,9 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	for augment: StringName in [AND_AGAIN, THE_GOOD_ONE, ALL_OF_YOU]:
 		_add_beats(again, DrawerEffects.added_by(ability, augment), augment)
 	again.beats.sort_custom(func(a: Beat, b: Beat) -> bool: return a.at < b.at)
+	for beat: Beat in again.beats:
+		if again.moments.is_empty() or not is_equal_approx(again.moments[-1], beat.at):
+			again.moments.append(beat.at)
 	var last: float = again.beats[-1].at
 	var act: ClassDrawer.Act = drawer.begin(&"again", event, last + PAST_LAST * 0.1 + CLOSES)
 	again.closes = last + CLOSES * 0.5
@@ -110,7 +123,7 @@ func _add_beats(again: Again, effect: AbilityEffect, augment: StringName) -> voi
 		again.beats.append(beat)
 
 
-## Out of Step has it look the wrong way.
+## Out of Step has it look the wrong way: the way it does not look now, at every blow.
 func status(event: SimEvent) -> void:
 	if event.status != AbilityEffect.Status.BLINDED:
 		return
@@ -118,14 +131,16 @@ func status(event: SimEvent) -> void:
 	var again: Again = drawer.shape_of(act) as Again if act != null else null
 	if again == null:
 		return
-	var lost: ClassDrawer.Act = drawer.begin(&"lost", event, again.beats[-1].at + LATE + TURNS_IN)
+	var lost: ClassDrawer.Act = drawer.begin(&"lost", event, again.moments[-1] + LATE + TURNS_IN)
 	drawer.keep(lost, again)
-	for i: int in again.beats.size():
-		var from: float = 0.0 if i == 0 else maxf(again.beats[i].at - AWAY, 0.0)
-		var until: float = again.beats[i].at + LATE
-		ClockmakerTouch.lay(
-			drawer, event.target_id, ClockmakerTouch.Does.TURNS, lost, until - from, from
+	var wrong: int = -roundi(facing_of(event.target_id))
+	for i: int in again.moments.size():
+		var at: float = again.moments[i]
+		var from: float = at - AWAY if i > 0 else 0.0
+		var away: ClockmakerTouch = ClockmakerTouch.lay(
+			drawer, event.target_id, ClockmakerTouch.Does.LOOKS, lost, at + LATE - from, from
 		)
+		away.side = wrong
 
 
 func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
@@ -182,6 +197,8 @@ func _aimed_at(ghost: ClockmakerGhost) -> Vector2:
 
 
 func tick(act: ClassDrawer.Act, _delta: float) -> void:
+	if act.look == &"lost" and not drawer.standing(act.target):
+		act.life = act.age
 	if act.look != &"again":
 		return
 	var again: Again = drawer.shape_of(act) as Again
@@ -271,11 +288,12 @@ func _draw_small_faces(canvas: DrawerCanvas, since: float, floor_at: float) -> v
 		return
 	var open: float = clampf(since / LEADS, 0.0, 1.0)
 	var gone: float = clampf((since - LEADS - CLOSES) / CLOSES, 0.0, 1.0)
-	for id: int in _allies():
-		var middle: Vector2 = feet_of(id) - Vector2(0.0, SMALL_UP)
-		ClockmakerDial.paint(
-			canvas, middle, SMALL_SIZE, lines, -since, SHORT_FROM, open, gone, floor_at
-		)
+	for hero: Hero in drawer.world().simulation.party.heroes:
+		if drawer.standing(hero.id):
+			var middle: Vector2 = feet_of(hero.id) - Vector2(0.0, SMALL_UP)
+			ClockmakerDial.paint(
+				canvas, middle, SMALL_SIZE, lines, -since, SHORT_FROM, open, gone, floor_at
+			)
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -293,8 +311,8 @@ func draw(act: ClassDrawer.Act) -> void:
 func _draw_turns(act: ClassDrawer.Act) -> void:
 	var again: Again = drawer.shape_of(act) as Again
 	var middle: Vector2 = feet_of(act.target, act.at) - Vector2(0.0, TURN_WIDE.y + 2.0)
-	for beat: Beat in again.beats:
-		var since: float = act.age - beat.at - LATE
+	for at: float in again.moments:
+		var since: float = act.age - at - LATE
 		if since < 0.0 or since >= TURNS_IN:
 			continue
 		var share: float = since / TURNS_IN
@@ -327,10 +345,14 @@ func _draw_streak(from: Vector2, to: Vector2, share: float, light: Color) -> voi
 ## The arc of a weapon about [param at], from over the head down before it, thinner from its tail
 ## on.
 func _draw_arc(at: Vector2, way: float, share: float, light: Color) -> void:
-	var tail: float = DrawerMath.ease_out(share)
-	var floor_at: int = roundi(drawer.floor_row())
-	var paint := func(along: float, across: float, place: Vector2i) -> Color:
-		if along < tail or place.y >= floor_at or across < 0.6 * (1.0 - along):
-			return DrawerCanvas.NONE
-		return Color.WHITE if along > 0.8 and share < 0.5 else light
-	drawer.px_crescent(at, ARC.x, ARC.y, -70.0 * way, 90.0 * way, paint)
+	_arc_tail = DrawerMath.ease_out(share)
+	_arc_light = light
+	_arc_flares = share < 0.5
+	_arc_floor = roundi(drawer.floor_row())
+	drawer.px_crescent(at, ARC.x, ARC.y, -70.0 * way, 90.0 * way, _arc_paint)
+
+
+func _arc_colour(along: float, across: float, place: Vector2i) -> Color:
+	if along < _arc_tail or place.y >= _arc_floor or across < 0.6 * (1.0 - along):
+		return DrawerCanvas.NONE
+	return Color.WHITE if _arc_flares and along > 0.8 else _arc_light

@@ -1,10 +1,12 @@
 extends HeroCardsFixture
 ## Acceptance tests for specs/411-the-clockmaker/spec.md: what its cards say is so in a fight (R2),
-## each move is drawn on its beat (R3) and lets go (R4), a small word (R8), and that Turn It Back
-## keeps to the enemy it turned back (R9). R1 is test_380_every_class with the Clockmaker's table,
-## R6 and R7 the tests over every hero, and R5 the tables of `dev.py parties` in the pull request.
+## each move is drawn on its beat (R3) and lets go (R4), a small word (R8), that Turn It Back keeps
+## to the enemy it turned back (R9), and that two of them wait for a blow (R10). R1 is
+## test_380_every_class with the Clockmaker's table, R6 and R7 the tests over every hero, and R5 the
+## tables of `dev.py parties` in the pull request.
 
 const SEED: int = 411
+const ONCE: StringName = &"once_more"
 const TURN: StringName = &"turn_it_back"
 const STOP: StringName = &"stop_the_clock"
 const HIT := SimEvent.Kind.HIT
@@ -234,7 +236,7 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 		await _check_stop_the_clock(taken == 1)
 
 
-## An ally whose sprite was freed and made again in the fight strikes again as that one stands.
+## An ally whose sprite was made again in the fight strikes again as that one stands.
 func test_r3_the_ghost_of_one_drawn_anew() -> void:
 	_fight([])
 	_calm()
@@ -256,20 +258,25 @@ func test_r3_the_ghost_of_one_drawn_anew() -> void:
 ## A clock face opens round the ally as the watch winds up and clicks. Each blow that happens again
 ## is a ghost of whoever struck it, drawing back as the hand jumps, and striking on its tick.
 func _check_once_more(all: bool) -> void:
-	_stood_apart(&"once_more")
+	_stood_apart(ONCE)
 	var ally: Combatant = _battle.heroes[1]
-	_cast(&"once_more", SimEvent.Kind.ABILITY_STARTED)
+	var nearest: CharacterSprite = _world.character(_battle.monsters[0].id)
+	var looked: int = nearest.seat.facing
+	_cast(ONCE, SimEvent.Kind.ABILITY_STARTED)
 	_play_to(_sim.tick + 1)
 	var round_it := Vector2(_feet_of(ally.id).x, _floor_row() - 16)
 	assert_between(_rim_seen(await _snap(), round_it, 21), 0.1, 0.9, "a face opens round the ally")
-	var from: int = _cast(&"once_more").tick
+	var from: int = _cast(ONCE).tick
 	assert_gt(_rim_seen(await _snap(), round_it, 21), 0.9, "and stands as it is used")
 	assert_eq(_word_said(), "CLICK", "the watch clicks")
 	var beats: Dictionary[int, Array] = {3: [ally.id], 8: [ally.id]}
 	if all:
 		beats = {3: [ally.id], 8: _ally_ids() + [ally.id], 13: [ally.id], 17: [ally.id]}
+	var away: Array[int] = []
 	for after: int in 25:
 		_play_into(from + after)
+		if nearest.seat.facing != looked:
+			away.append(after)
 		var new: Array[int] = []
 		for ghost: ClockmakerGhost in _ghosts():
 			if ghost.struck_at >= 0.0 and ghost.age - ghost.struck_at < 1.5 * _frame_of_game():
@@ -282,6 +289,8 @@ func _check_once_more(all: bool) -> void:
 		assert_eq(new, due as Array[int], "%d: whose ghosts strike" % after)
 		if not due.is_empty():
 			await _check_seen_at(_named_at(from + after), "once_more, %d" % after)
+	var wrong: Array = [0, 1, 2, 3, 4, 7, 8, 9, 12, 13, 14, 16, 17, 18] if all else []
+	assert_eq(away, wrong as Array[int], "the nearest enemy looks the wrong way at each blow")
 	assert_lt(_rim_seen(await _snap(), round_it, 21), 0.1, "the face has gone")
 
 
@@ -461,11 +470,6 @@ func _check_after_it_stood(from: int) -> void:
 	assert_eq(_washed(strongest), 0.0, "and the strongest moves again")
 
 
-## How far fighter [param id]'s figure is washed in another colour, 0 to 1.
-func _washed(id: int) -> float:
-	return _world.character(id).look.shown_tint()
-
-
 ## What the drawer has over the figures in this frame.
 func _in_front() -> Dictionary[Vector2i, Color]:
 	var behind: Node2D = _drawer().get_node("Behind")
@@ -501,17 +505,6 @@ func _rim_seen(drawn: Dictionary[Vector2i, Color], middle: Vector2, size: int) -
 		over += 1
 		seen += 1 if _lit(drawn, Rect2i(at - Vector2i.ONE, Vector2i(3, 3))) > 0 else 0
 	return float(seen) / over
-
-
-## A frame's seconds of game time.
-func _frame_of_game() -> float:
-	return 1.0 / Simulation.TICKS_PER_SECOND / _tick_frames
-
-
-## The word the hero is saying, or nothing.
-func _word_said() -> String:
-	var word: SmallWord = _word_of(_user)
-	return word.text if word != null else ""
 
 
 ## The ghosts showing.
@@ -630,19 +623,19 @@ func _check_it_goes_along(ability: StringName) -> void:
 	assert_true(_heard.any(strikes), "setup: it strikes")
 
 
-## The fight is won in the middle of [param ability], and the party walks on.
+## The fight is won in the middle of [param ability], the party walks on, and soon nothing of it is
+## left where the enemies stood.
 func _check_it_walks_on(ability: StringName) -> void:
 	_begin_again(ability, 2)
 	for hero: Combatant in _battle.heroes:
 		hero.health = hero.max_health
 	_fell_all()
 	var stood: float = _feet_of(_user).x
-	for later: int in 200:
+	for later: int in 10:
 		_play_tick()
 		assert_false(_is_bare(), "%s, %d after the fight" % [ability, later])
-		if _feet_of(_user).x > stood + 32.0:
-			return
-	fail_test("setup: the party walks on")
+	assert_gt(absf(_feet_of(_user).x - stood), 16.0, "setup: the party walks on")
+	assert_eq(_drawer().acts().size(), 0, "%s: and nothing of it goes on" % ability)
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -686,7 +679,7 @@ func test_r8_a_small_word() -> void:
 	_build_world()
 	_frame_parts = [_fx.advance]
 	_frame(0)
-	await _check_word_alone()
+	_check_word_alone()
 	_check_word_by_a_number()
 	_check_word_by_a_name()
 	_check_one_at_a_time()
@@ -719,7 +712,6 @@ func _check_word_alone() -> void:
 		assert_almost_eq(seen, 0.7, 1.5 * STEP, "gone in 0.7 seconds")
 		assert_between(at.y - top, 3.0, RISES, "it has risen a little")
 	assert_eq(hots.size(), 4, "four heroes, four colours")
-	await get_tree().process_frame
 
 
 ## A word said where a number is stands beside it, one a number comes over steps aside or goes, and
@@ -849,22 +841,6 @@ func _is_said(word: SmallWord, what: String) -> bool:
 	return word != null
 
 
-## The small words showing, oldest first, and hero [param id]'s, or null.
-func _small_words() -> Array[SmallWord]:
-	var found: Array[SmallWord] = []
-	for node: Node2D in _world.fx.nodes(SmallWord.BUDGET):
-		if node is SmallWord:
-			found.append(node as SmallWord)
-	return found
-
-
-func _word_of(id: int) -> SmallWord:
-	for word: SmallWord in _small_words():
-		if word.hero_id == id:
-			return word
-	return null
-
-
 ## A place over hero [param id]'s head, where nothing else is written.
 func _open_place(id: int) -> Vector2:
 	return (_world.feet_position(id) + Vector2(0, -44)).round()
@@ -915,6 +891,7 @@ func test_r9_the_one_it_turned_back() -> void:
 	_play_to(at + 9)
 	assert_eq(_got(HIT, at + 9), [Vector2i(foes[1].id, 30)] as Array[Vector2i], "and again")
 	_check_what_is_gone_is_let_be(ally, foes)
+	_check_one_felled_by_its_own_blow(ally, foes)
 
 
 ## One that has fallen since is struck no more, nor anyone in its place; and a blow come since is
@@ -933,6 +910,65 @@ func _check_what_is_gone_is_let_be(ally: Combatant, foes: Array[Combatant]) -> v
 		assert_eq(_got(HIT, at + later), [] as Array[Vector2i], "%d later: nobody struck" % later)
 
 
+## The striker falls to its own blow, sent back: what is left lands on nobody, though two more stand
+## beside it, and it does not go to the ally again.
+func _check_one_felled_by_its_own_blow(ally: Combatant, foes: Array[Combatant]) -> void:
+	for seen: bool in [false, true]:
+		_calm()
+		ally.health = 500
+		_strike(foes[1], ally, 30)
+		_strike(foes[1], ally, 20)
+		foes[1].health = 20
+		if seen:
+			_play_into(_cast(TURN).tick + 7)
+			assert_ne(_word_said(), "?", "and none steps forward and wonders")
+			assert_eq(_nearer(foes[1].id, ally.id), 0.0, "nor is the fallen drawn going there")
+		else:
+			var told: Array[String] = [
+				"0.0 clockmaker heals knight by 20",
+				"0.0 clockmaker hits enemy 2 for 20",
+				"0.4 clockmaker heals knight by 30",
+			]
+			assert_eq(_watched(TURN), told, "nobody else is struck, weakened or bleeds")
+
+
+# --- R10 -----------------------------------------------------------------------
+
+
+## The two that go by a blow of the one they are for are not begun while that one has none, though
+## another has, and are the next thing the Clockmaker does once it has.
+func test_r10_it_waits_for_a_blow() -> void:
+	for taken: int in 2:
+		var augments: Array[StringName] = []
+		if taken == 1:
+			augments = _five_of_each()
+		_fight(augments)
+		var foe: Combatant = _battle.monsters[0]
+		var knight: Combatant = _battle.heroes[0]
+		var rogue: Combatant = _battle.heroes[1]
+		_check_it_waits(ONCE, _strike.bind(knight, foe, 10), _strike.bind(rogue, foe, 10))
+		_check_it_waits(TURN, _strike.bind(foe, knight, 10), _strike.bind(foe, rogue, 10))
+
+
+## [param ability] for the Rogue, which is hurt but by no blow, is not begun while only
+## [param of_another]'s blow has been, and is once [param of_its] own has.
+func _check_it_waits(ability: StringName, of_another: Callable, of_its: Callable) -> void:
+	_calm()
+	_battle.heroes[1].health = 500
+	of_another.call()
+	_let(ability)
+	var from: int = _heard.size()
+	_play_to(_sim.tick + 12)
+	assert_null(_heard_since(from, ability, SimEvent.Kind.ABILITY_STARTED), "%s waits" % ability)
+	assert_not_null(_heard_since(from, &"", SimEvent.Kind.ATTACK_STARTED), "it strikes meanwhile")
+	of_its.call()
+	_let(ability)
+	_play_to(_sim.tick + 1)
+	var begun: SimEvent = _heard_since(from, ability, SimEvent.Kind.ABILITY_STARTED)
+	var whom: int = begun.target_id if begun != null else -1
+	assert_eq(whom, _battle.heroes[1].id, "%s is begun right after it" % ability)
+
+
 # --- A quiet fight --------------------------------------------------------------
 
 
@@ -946,14 +982,3 @@ func _stood_apart(ability: StringName) -> void:
 	_play_to(_sim.tick + LAST_BLOWS)
 	_make_ready(ability)
 	_play_to(_sim.tick + LAST_BLOWS)
-
-
-## Whom the hero's ability gave a [param kind] in tick [param tick], and how much of it: no status's
-## burn or bleeding.
-func _got(kind: SimEvent.Kind, tick: int) -> Array[Vector2i]:
-	var found: Array[Vector2i] = []
-	for event: SimEvent in _heard:
-		var its: bool = event.source_id == _user and event.ability_id != &"" and event.status < 0
-		if its and event.kind == kind and event.tick == tick:
-			found.append(Vector2i(event.target_id, event.amount))
-	return found

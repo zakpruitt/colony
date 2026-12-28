@@ -6,7 +6,7 @@ extends FxNode
 ## it. Its place and its size a figure lends itself ([SpriteLoans]).
 
 enum Does {
-	TURNS,  ## it looks the other way
+	LOOKS,  ## it looks to one side ([member side])
 	PALES,  ## its lit pixels lose their colour
 }
 
@@ -16,9 +16,10 @@ const BUDGET: StringName = &"clockmaker_touch"
 const PALE: StringName = &"bone"
 const PALED: float = 0.72
 
-## Whose figure, and what is done to it.
+## Whose figure, what is done to it, and the side it looks to: 1 right, -1 left.
 var of: int = -1
-var does: Does = Does.TURNS
+var does: Does = Does.LOOKS
+var side: int = 1
 ## The act it waits on, and the game seconds it lasts at most. Its age is below 0 until it begins.
 var act: ClassDrawer.Act = null
 var life: float = INF
@@ -64,8 +65,8 @@ func advance(delta: float) -> bool:
 	if age < 0.0:
 		return true
 	match does:
-		Does.TURNS:
-			sprite.set_facing(-roundi(sprite.seat.facing))
+		Does.LOOKS:
+			sprite.set_facing(side)
 		Does.PALES:
 			sprite.look.set_status(Deepglow.colour(PALE), PALED, sprite.look._fade)
 	return true

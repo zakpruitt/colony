@@ -39,14 +39,12 @@ class Turning:
 	var pulled: Array[int] = []
 	## The one whose blow the use undoes.
 	var first: Pull = null
-	## The blow before the last on the ally, as the ability winds up, or null.
-	var before: Blow = null
 	## Which side of the ally its striker is on, and so the face.
 	var side: float = 1.0
 	## When Further Back and Haven't We Met land; never without.
 	var further: float = INF
 	var meets: float = INF
-	## Who steps forward again, or -1 until that is known, and whether it has wondered.
+	## Who steps forward again, or -1 for nobody, and whether it has wondered.
 	var met: int = -1
 	var wonders: bool = false
 	var younger: bool = false
@@ -117,7 +115,7 @@ const STEPS: float = 0.45
 const STOPS: float = 0.3
 const GOES_BACK: float = 0.16
 const STEP: float = 8.0
-const WORD_UP: float = 5.0
+const WORD_UP: float = 10.0
 const HANDS_STEP: float = 0.12
 const HANDS_BACK: float = 0.6
 ## The watch on its chain: rounds a second, how far out it is, and how long after the use it is out.
@@ -174,9 +172,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	if pulling != null:
 		_go_on(turning, pulling)
 	click(act)
-	if turning.further < INF and turning.before != null:
-		var pull: Pull = _pull(act, turning.before.source_id, turning.further)
-		_carry_number(act, pull, turning.before)
+	_begin_what_comes_later(act, turning)
 
 
 ## What was drawn as the ability wound up goes on in [param turning], whose act's age begins now.
@@ -184,7 +180,6 @@ func _go_on(turning: Turning, pulling: ClassDrawer.Act) -> void:
 	var wound: Turning = drawer.shape_of(pulling) as Turning
 	pulling.life = pulling.age
 	turning.side = wound.side
-	turning.before = wound.before
 	turning.first = wound.first
 	for pull: Pull in wound.pulls:
 		pull.begins -= pull.lands
@@ -194,25 +189,54 @@ func _go_on(turning: Turning, pulling: ClassDrawer.Act) -> void:
 		turning.add(pull)
 
 
+## Whom the use is still to strike is settled as it is used ([BattleAbilities.Past]): the one who
+## feels the blow before, and the one that is met again. One that has just fallen is neither.
+func _begin_what_comes_later(act: ClassDrawer.Act, turning: Turning) -> void:
+	var battle: Battle = drawer.world().simulation.expedition.battle
+	if battle == null:
+		return
+	for echo: BattleEchoes.Echo in battle.echoes:
+		if echo.user.id != act.source or echo.ability.id != ID:
+			continue
+		var effect: AbilityEffect = echo.ability.effects[echo.index]
+		if effect.lands == AbilityEffect.Lands.ITS_STRIKER and echo.target.is_alive():
+			_meet_again(act, turning, echo.target.id)
+		elif effect.does == AbilityEffect.Does.UNDO:
+			for undone: BattleAbilities.Undone in echo.undone[0] as Array[BattleAbilities.Undone]:
+				if undone.felt_by != null and undone.felt_by.is_alive():
+					var pull: Pull = _pull(act, undone.felt_by.id, turning.further)
+					_carry_number(act, pull, undone.blow)
+
+
+## Haven't We Met has [param who] step forward again, and be pulled back.
+func _meet_again(act: ClassDrawer.Act, turning: Turning, who: int) -> void:
+	turning.met = who
+	var again: Pull = _pull(act, who, turning.meets)
+	again.begins = turning.meets - STEPS
+	again.caught = turning.meets - GOES_BACK
+	again.far = STEP
+
+
 ## The blow that will be undone is the last on the ally as the ability lands. One may still come
-## while it winds up: the enemy that goes to the ally is from then on the one that dealt that.
+## while it winds up, and whoever dealt it may fall: from then on another enemy goes to the ally.
 func _watch_the_ally(act: ClassDrawer.Act) -> void:
 	var turning: Turning = drawer.shape_of(act) as Turning
 	var battle: Battle = drawer.world().simulation.expedition.battle
 	var ally: Combatant = battle.combatant(act.target) if battle != null else null
 	if ally == null or ally.memory.hurts.is_empty():
 		return
-	var hurts: Array[Blow] = ally.memory.hurts
-	turning.before = hurts[-2] if hurts.size() > 1 else null
-	if turning.first != null and turning.first.blow == hurts[-1]:
+	var last: Blow = ally.memory.hurts[-1]
+	var who: int = last.source_id if drawer.standing(last.source_id) else nearest_to(act.source)
+	var first: Pull = turning.first
+	if who < 0 or (first != null and first.blow == last and first.who == who):
 		return
-	if turning.first == null:
-		var apart: float = feet_of(hurts[-1].source_id).x - feet_of(act.target).x
+	if first == null:
+		var apart: float = feet_of(who).x - feet_of(act.target).x
 		turning.side = signf(apart) if apart != 0.0 else 1.0
 	else:
-		turning.first.let_go = act.age
-	turning.first = _pull(act, hurts[-1].source_id, act.life - 0.1)
-	_carry_number(act, turning.first, hurts[-1])
+		first.let_go = act.age
+	turning.first = _pull(act, who, act.life - 0.1)
+	_carry_number(act, turning.first, last)
 
 
 ## Enemy [param who] goes to the ally of [param act] and is pulled back as a blow lands on it, at
@@ -280,6 +304,7 @@ func _carry_number(act: ClassDrawer.Act, pull: Pull, blow: Blow) -> void:
 	number.scale_factor = CombatEffects.NUMBER_SCALE
 	number.pops = false
 	number.life = GamePace.real(pull.lands)
+	number.text = str(blow.took)
 	number.follow = _carry.bind(act, pull)
 	number.visible = false
 	drawer.world().fx.add(number, NUMBERS)
@@ -293,7 +318,6 @@ func _carry(number: FxText, act: ClassDrawer.Act, pull: Pull) -> bool:
 	if not drawer.standing(pull.who):
 		return false
 	number.visible = act.age >= pull.begins
-	number.text = str(pull.blow.took)
 	var share: float = smoothstep(pull.begins, pull.lands, act.age)
 	var over: Vector2 = drawer.head_of(act.target).lerp(drawer.head_of(pull.who), share)
 	number.set_anchor(over - Vector2(0.0, NUMBER_UP))
@@ -311,29 +335,6 @@ func struck(event: SimEvent) -> void:
 		if turning.first != null:
 			turning.first.let_go = 0.0
 		turning.first = _pull(act, event.target_id, 0.0)
-	if turning.meets < INF:
-		_meet_again(act, turning, event.target_id)
-
-
-## Haven't We Met has [param who] step forward again, and be pulled back.
-func _meet_again(act: ClassDrawer.Act, turning: Turning, who: int) -> void:
-	turning.met = who
-	var again: Pull = _pull(act, who, turning.meets)
-	again.begins = turning.meets - STEPS
-	again.caught = turning.meets - GOES_BACK
-	again.far = STEP
-
-
-## With no blow undone, that is whoever would be struck as one that struck the ally.
-func _find_who_is_met(act: ClassDrawer.Act, turning: Turning) -> void:
-	var battle: Battle = drawer.world().simulation.expedition.battle
-	var user: Combatant = battle.combatant(act.source) if battle != null else null
-	var ally: Combatant = battle.combatant(act.target) if battle != null else null
-	if user == null or ally == null:
-		return
-	var striker: Combatant = battle.aim.striker_of(user, ally)
-	if striker != null:
-		_meet_again(act, turning, striker.id)
 
 
 func landed(event: SimEvent, _effect: AbilityEffect, _augment: StringName) -> void:
@@ -402,12 +403,18 @@ func tick(act: ClassDrawer.Act, _delta: float) -> void:
 	elif act.look == &"turned":
 		if act.age < SWINGS_ON:
 			watch_is_out(act)
-		if turning.meets < INF and turning.met < 0:
-			_find_who_is_met(act, turning)
 		_wonder(act, turning)
 	if turning != null:
+		_let_go_of_the_fallen(act, turning)
 		for who: int in turning.pulled:
 			draw_aside(who, _aside(act, turning, who, act.age))
+
+
+## One that has fallen is pulled no more, and does not go to the ally again.
+func _let_go_of_the_fallen(act: ClassDrawer.Act, turning: Turning) -> void:
+	for pull: Pull in turning.pulls:
+		if act.age < minf(pull.lands, pull.let_go) and not drawer.standing(pull.who):
+			pull.let_go = act.age
 
 
 ## The enemy is smaller for as long as it is younger; with one that has fallen all of it is over.
@@ -495,7 +502,7 @@ static func _long_at(act: ClassDrawer.Act, turning: Turning, winding: bool) -> f
 	long -= BACK_AFTER * DrawerMath.ease_out(minf(act.age / RUNS_ON, 1.0))
 	if turning.further < INF:
 		long -= BACK_FURTHER * smoothstep(0.0, turning.further, act.age)
-	if turning.meets < INF:
+	if turning.met >= 0:
 		var at: float = turning.meets
 		long += HANDS_STEP * smoothstep(at - STEPS, at - STOPS, act.age)
 		long -= (HANDS_STEP + HANDS_BACK) * smoothstep(at - GOES_BACK, at, act.age)

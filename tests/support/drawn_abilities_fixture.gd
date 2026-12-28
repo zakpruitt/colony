@@ -252,6 +252,11 @@ func _play_into(tick: int) -> void:
 		_play_frames()
 
 
+## A frame's seconds of game time.
+func _frame_of_game() -> float:
+	return 1.0 / Simulation.TICKS_PER_SECOND / _tick_frames
+
+
 ## Shows frames for [param seconds], no tick stepped.
 func _hold_for(seconds: float) -> void:
 	for i: int in roundi(seconds * Simulation.TICKS_PER_SECOND * _tick_frames):
@@ -290,6 +295,17 @@ func _named_at(tick: int, kind: SimEvent.Kind = SimEvent.Kind.HIT) -> Array[int]
 		var ours: bool = event.kind == kind and event.source_id == _user
 		if ours and event.tick == tick and not found.has(event.target_id):
 			found.append(event.target_id)
+	return found
+
+
+## Whom the hero's ability gave a [param kind] in tick [param tick], and how much of it: no status's
+## burn or bleeding.
+func _got(kind: SimEvent.Kind, tick: int) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	for event: SimEvent in _heard:
+		var its: bool = event.source_id == _user and event.ability_id != &"" and event.status < 0
+		if its and event.kind == kind and event.tick == tick:
+			found.append(Vector2i(event.target_id, event.amount))
 	return found
 
 
@@ -454,6 +470,33 @@ func _sole(look: StringName) -> ClassDrawer.Act:
 ## What the drawer worked out for [param act]; null for none.
 func _shape_of(act: ClassDrawer.Act) -> RefCounted:
 	return _drawer().shape_of(act) if act != null else null
+
+
+## The small words showing, oldest first, and hero [param id]'s, or null.
+func _small_words() -> Array[SmallWord]:
+	var found: Array[SmallWord] = []
+	for node: Node2D in _world.fx.nodes(SmallWord.BUDGET):
+		if node is SmallWord:
+			found.append(node as SmallWord)
+	return found
+
+
+func _word_of(id: int) -> SmallWord:
+	for word: SmallWord in _small_words():
+		if word.hero_id == id:
+			return word
+	return null
+
+
+## The word the hero is saying, or nothing.
+func _word_said() -> String:
+	var word: SmallWord = _word_of(_user)
+	return word.text if word != null else ""
+
+
+## How far fighter [param id]'s figure is washed in another colour, 0 to 1.
+func _washed(id: int) -> float:
+	return _world.character(id).look.shown_tint()
 
 
 ## The drawer draws once more and is read: every pixel it put, by place.
