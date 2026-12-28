@@ -148,7 +148,7 @@ static func _whiteness(colour: Color) -> float:
 
 
 ## What a material of EIGHT paints where: its if's, in order, as the shader says them.
-static func _painted(paints: Array) -> String:
+static func _spelled_tones(paints: Array) -> String:
 	var said: String = ""
 	for paint: Array in paints:
 		var when: String = paint[0]
@@ -207,7 +207,7 @@ func test_405_r1_the_eight_have_materials_of_their_own() -> void:
 			var number: String = "float%s=%s;" % formula
 			assert_string_contains(body, number, "%s: %s" % [class_id, formula[0]])
 		var paints: Array = row["paints"]
-		assert_string_ends_with(body, _painted(paints), "%s: its tones" % class_id)
+		assert_string_ends_with(body, _spelled_tones(paints), "%s: its tones" % class_id)
 	# Ice is near white itself, and wears its material all the same; bone and its own hot do not.
 	var spares: float = _spelled_out("NEAR_WHITE", source).to_float()
 	var ice_spares: float = _spelled_out("ICE_NEAR_WHITE", source).to_float()
