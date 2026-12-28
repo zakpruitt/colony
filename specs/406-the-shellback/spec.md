@@ -24,8 +24,11 @@ brings it until all eight are done (417).
 - **R3. Each move is drawn** as "Shows" says, by a look of its own in the Shellback's drawer: the first shape leads the
   eye to where it will go, what lands is seen on the tick it lands, on whoever it lands on and nobody else, and each
   augment changes the picture. A status is worn by the one who has it, in the shared marks.
-- **R4. It lets go.** A stun, a fall, another move, a walk, the end of the fight and a stretch the game skips each end
-  what is drawn, at any moment of any of the four; the figure has all its parts again.
+- **R4. It lets go.** Whatever holds its figure (a pose, the whole of it) ends at once with a stun, a fall, another of
+  its abilities, the end of the fight, a stretch the game skips and the party's walk on, at any moment of any of the
+  four: it has all its parts again. In a fight a hero steps and strikes between its abilities, so most that last over a
+  second meet a step or a strike: those end only a stance it would glide or swing in, and the rest goes along to where
+  the fight takes it. What it has sent out and still lands is drawn as it lands, whatever has become of the Shellback.
 - **R5. An even choice.** With the Shellback in the Knight's place, a new game's four win at each guardian no more than
   2 levels later or sooner than with the Knight (3 at one of the four), and without it the other three need at least 2
   levels more at the Clay Colossus and after (`python tools/dev.py parties --hero=shellback --without --seeds=12`). The
@@ -36,6 +39,13 @@ brings it until all eight are done (417).
   heroes' have.
 - **R7. It costs what the others cost:** its acts and sparks a tick stay within what the seven of today have on record
   (`test_175`), and nothing is made or loaded in a fight.
+- **R8. A figure is lent whole.** As a pose and a companion are (405, R10), a frame at a time: whoever draws a move may
+  ask that a hero's or a monster's figure isn't drawn, with all that hangs on it, or that it is drawn squeezed about its
+  feet. Its bars, its marks and its place stay. The Charmer's swallowed enemy and the Reaper in its mist need the same
+  (407, 408): it is built first, as one commit of its own, and pushed as soon as it stands.
+- **R9. It gives back only what it has.** An ability can wait until its hero has kept a share of its maximum health: a
+  condition like those there are, its share data. `Give It Back` waits so, with the smallest share that makes a burst
+  worth seeing (0.1 to begin with).
 
 ## Its numbers
 
@@ -144,8 +154,10 @@ In `tests/acceptance/test_406_the_shellback.gd`.
 | R1 | `test_380_every_class`, with `tests/support/classes/shellback.gd` | every number and need |
 | R2 | `test_r2_each_card_is_true` | for each ability, bare and with all five: who is hurt, healed and changed, in a fight |
 | R3 | `test_r3_each_move_is_seen_on_its_beat`, and `test_talent_pictures` | each landing drawn on its tick at the one it reached; every augment changes the drawing |
-| R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability |
+| R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability; a step and a strike in the middle of each |
 | R6, R7 | the tests over every hero (175, 184, 264, 269, 291 and the rest) | they take it in by itself |
+| R8 | `test_r8_a_figure_is_lent_whole` | a hero and a monster: not drawn, squeezed, and whole again in the first frame nobody asks |
+| R9 | `test_r9_it_waits_for_something_to_give` | below the share it does something else; at it, it is used; a share outside 0 to 1 is refused |
 
 R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
 
@@ -164,14 +176,12 @@ card, its tree and its pictures. Set them beside the page's own (below).
   `node look.js <out.png> <scale> <WxHxFLOOR> <times> ab_shell_<1 to 4> [columns]`, run in that folder, draws the four
   abilities at any moment, and `moves/shell.js` is their code. The augments were only ever words: they are yours to
   draw, in the same hand. `specs/405-how-the-eight-stand/page.js` explains the page's names.
-- While it is in its shell the figure itself is not drawn: the shell is, by the look. `hold_pose(&"bare")` (404) takes
-  the shell off its arm for the moments in which the look draws it.
+- While it is in its shell the figure itself is not drawn (R8): the shell is, by the look, and it rolls along where the
+  fight walks it. `hold_pose(&"bare")` (404) takes the shell off its arm for the moments in which the look draws it. An
+  ordinary strike from inside is drawn from the shell.
 - The light in the spiral is the share of its maximum health the shell has kept (403's count): the one thing about a
   fight this hero shows all the time. It is drawn on the shell's own pixels, follows a wounded colour and a colourway,
   and is dark at the start of a fight.
-- An ability cannot wait until enough is kept (403 has no such condition): `Give It Back` is used when it is ready, and
-  with little in the shell the look shows a small spiral. If it goes off empty too often to be liked, say so with how
-  often, and what you would change.
 - Read each card against its whole tree before drawing anything: an augment that makes a move last longer can break
   another's "at the end" or "while", and whoever an effect looks up as it lands late is often somebody else in a crowd.
   `C:/Users/pruit/Desktop/dev/colony/.shots/cast/lab_back.gd` is the Clockmaker's lab for that, some 100 lines that play
@@ -203,6 +213,10 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `assets/sprites/ui/pictures_shellback.*`
 - `tests/support/classes/shellback.gd`, `tests/acceptance/test_406_the_shellback.gd`, `tests/recorded/` (its own lines)
 - `docs/combat/shellback.md`
+- `game/entities/sprite_loans.gd`, `game/entities/character_sprite.gd` and what else R8 needs under `game/entities/`,
+  `docs/style-bible.md`, `docs/guides/world.md`
+- `sim/defs/ability_def.gd`, `sim/combat/battle_abilities.gd`, `tests/unit/test_ability_validation.gd`,
+  `tests/support/class_table.gd` if a row needs it, `docs/guides/simulation.md`, `docs/architecture.md` (R9)
 
 ## Open questions
 

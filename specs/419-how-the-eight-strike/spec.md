@@ -23,7 +23,8 @@ looks is each hero's own.
   late (a stall, a window minimised) is shown from where it would be, or not at all.
 - **R3. It lets go cleanly.** A target that dies in between, a hero that falls, is stunned, uses an ability, or walks,
   and a fight that ends: nothing is left hanging in the air, the figure has all its parts again, and its companion is
-  back with it.
+  back with it. A strike begun while one of its hero's abilities holds its figure or its companion is the streak of
+  today: a hero strikes between its abilities, so most that last over a second meet one.
 - **R4. The eight:**
 
   | Hero | Its strike |
@@ -60,7 +61,7 @@ In `tests/acceptance/test_419_how_the_eight_strike.gd`.
 |---|---|---|
 | R1 | `test_r1_a_class_draws_its_own_strike` | found by id; told of each strike once; no streak beside it; the five that stay strike as before |
 | R2 | `test_r2_it_lands_with_the_blow` | at 1.4, 3 and 5 tiles, what is thrown is at the target on the blow's tick; back before the next; heard late |
-| R3 | `test_r3_nothing_is_left_behind` | each way a strike can be cut short, for all eight |
+| R3 | `test_r3_nothing_is_left_behind` | each way a strike can be cut short, for all eight; one begun while an ability has the figure |
 | R4, R5 | `test_r4_each_as_the_page_shows_it` | the pose, the companion and the act of each, by the clock |
 | R6 | `test_r6_nothing_is_made_in_a_fight` | nodes and allocations over a fight |
 

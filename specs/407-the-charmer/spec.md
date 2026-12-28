@@ -24,9 +24,12 @@ brings it until all eight are done (417).
 - **R3. Each move is drawn** as "Shows" says, by a look of its own in the Charmer's drawer: the first shape leads the
   eye to where it will go, what lands is seen on the tick it lands, on whoever it lands on and nobody else, and each
   augment changes the picture. A status is worn by the one who has it, in the shared marks.
-- **R4. It lets go.** A stun, a fall, another move, a walk, the end of the fight and a stretch the game skips each end
-  what is drawn, at any moment of any of the four; the figure has all its parts again, and its companion is back with
-  it.
+- **R4. It lets go.** Whatever holds its figure (a pose, its companion, the whole of it) ends at once with a stun, a
+  fall, another of its abilities, the end of the fight, a stretch the game skips and the party's walk on, at any moment
+  of any of the four: it has all its parts again, and its companion is back with it. In a fight a hero steps and strikes
+  between its abilities, so most that last over a second meet a step or a strike: those end only a stance it would glide
+  or swing in, and the rest goes along to where the fight takes it. What it has sent out and still lands is drawn as it
+  lands, whatever has become of the Charmer.
 - **R5. An even choice.** With the Charmer in the Knight's place, a new game's four win at each guardian no more than 2
   levels later or sooner than with the Knight (3 at one of the four), and without it the other three need at least 2
   levels more at the Clay Colossus and after (`python tools/dev.py parties --hero=charmer --without --seeds=12`). The
@@ -147,7 +150,7 @@ In `tests/acceptance/test_407_the_charmer.gd`.
 | R1 | `test_380_every_class`, with `tests/support/classes/charmer.gd` | every number and need |
 | R2 | `test_r2_each_card_is_true` | for each ability, bare and with all five: who is hurt, healed and changed, in a fight |
 | R3 | `test_r3_each_move_is_seen_on_its_beat`, and `test_talent_pictures` | each landing drawn on its tick at the one it reached; every augment changes the drawing |
-| R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability |
+| R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability; a step and a strike in the middle of each |
 | R6, R7 | the tests over every hero (175, 184, 264, 269, 291 and the rest) | they take it in by itself |
 
 R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
@@ -171,8 +174,9 @@ card, its tree and its pictures. Set them beside the page's own (below).
   end) leaves it round the Charmer's neck.
 - An untouchable tank still draws the monsters (`BattleAim.nearest_enemy`), so their blows go at the skin: that is what
   `Shed Skin` shows. Where the simulation has the Charmer stays where it is; only its picture steps back.
-- An enemy that was swallowed is a stunned one that isn't drawn: its bars and marks stay where the snake is. It is back
-  the moment the stun ends, it dies, or the fight does.
+- An enemy that was swallowed is a stunned one whose figure isn't drawn (a loan, 406 R8: one commit, to take from its
+  branch if it hasn't landed): its bars and marks stay where the snake is. It is back the moment the stun ends, it dies,
+  or the fight does.
 - Read each card against its whole tree before drawing anything: an augment that makes a move last longer can break
   another's "at the end" or "while", and whoever an effect looks up as it lands late is often somebody else in a crowd.
   `C:/Users/pruit/Desktop/dev/colony/.shots/cast/lab_back.gd` is the Clockmaker's lab for that, some 100 lines that play
