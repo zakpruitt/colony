@@ -51,7 +51,7 @@ every = 1.0
 script = ExtResource("3")
 id = &"hard_edge"
 display_name = "Hard Edge"
-description = "The edge of the shell cuts enemies close by while it hides."
+description = "The edge of the shell cuts enemies close by, three times."
 adds = Array[ExtResource("2")]([SubResource("effect_4")])
 
 [sub_resource type="Resource" id="effect_5"]
@@ -67,7 +67,7 @@ amount = 0.04
 script = ExtResource("3")
 id = &"sleep_it_off"
 display_name = "Sleep It Off"
-description = "It mends while it's inside."
+description = "It has a nap inside, and mends."
 adds = Array[ExtResource("2")]([SubResource("effect_5")])
 
 [sub_resource type="Resource" id="effect_6"]

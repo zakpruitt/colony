@@ -7,11 +7,11 @@ All through a fight the light in the spiral is the share of its health that it h
 ## Duck In
 
 - [x] **Duck In** (`duck_in`) draws the eyes in and squeezes the rest after them into the shell, which swells to a hero's size. It rocks at every blow, and between two of them two eyes come up over the rim and look. With the shock it is out with a hop, and a ring and a wave go out from it along the floor.
-- [x] **Room for One More** (`room_for_one_more`) closes a small shell round the most hurt ally for as long as its shield holds, and breaks it with that.
-- [x] **Hard Edge** (`hard_edge`) spins the shell round once at each cut, its rim white, and a flat edge runs out from it with a stroke over each enemy it cut.
+- [x] **Room for One More** (`room_for_one_more`) closes a small shell round the most hurt ally for the seconds its shield is given for, and breaks it before that if the shield gives out. One that a stronger shield takes the place of leaves the shell there for its time.
+- [x] **Hard Edge** (`hard_edge`) spins the shell round once at each of its three cuts, its rim white, and a flat edge runs out from it with a stroke over each enemy it cut.
 - [x] **Sleep It Off** (`sleep_it_off`) lets a small z rise out of the shell at each heal.
 - [x] **Spring Back** (`spring_back`) doubles the wave's height and has it carry drops of slime as the shock throws enemies back.
-- [x] **Twice Shy** (`twice_shy`) brings out the eyes alone with the shock. They look back, then ahead, and the shell closes again for the second shield.
+- [x] **Twice Shy** (`twice_shy`) brings out the eyes alone with the shock. They look back, then ahead, and the shell closes again for the second shield. In there a second time it neither cuts nor mends.
 
 ## Rollout
 

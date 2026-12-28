@@ -48,7 +48,7 @@ adds = Array[ExtResource("2")]([SubResource("effect_3")])
 script = ExtResource("3")
 id = &"rolling_faster"
 display_name = "Rolling Faster"
-description = "It rolls faster, and hits harder both ways."
+description = "It spins faster, and hits harder both ways."
 strengthens = 0.4
 
 [sub_resource type="Resource" id="effect_4"]
