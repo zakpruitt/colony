@@ -186,6 +186,9 @@ card, its tree and its pictures. Set them beside the page's own (below).
   another's "at the end" or "while", and whoever an effect looks up as it lands late is often somebody else in a crowd.
   `C:/Users/pruit/Desktop/dev/colony/.shots/cast/lab_back.gd` is the Clockmaker's lab for that, some 100 lines that play
   many fights in 25 seconds: copy it and ask it your own questions.
+- Which act has the hero's figure, until a stun, a fall, another ability or the fight's end takes it, is written here
+  and in 411. Whichever of the two lands second moves it into `ClassDrawer`, has both stand on it, and says so in the
+  guide: six heroes will want it.
 - What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
   the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
 - `QuietFightFixture` (`tests/support/quiet_fight_fixture.gd`) is a fight of the simulation alone in which nobody does
@@ -212,6 +215,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `data/heroes/shellback.tres`, `data/abilities/` (its four), `data/tales/shellback_*.tres`,
   `data/camp_talk/shellback_*.tres`
 - `game/effects/classes/shellback_*.gd`
+- `game/effects/classes/class_drawer.gd`, `game/effects/classes/clockmaker_drawer.gd` (which act has the figure, if 411
+  landed first)
 - `game/entities/companions/shellback_companion.gd` (what a move needs of it, asked for a frame at a time)
 - `assets/sprites/ui/pictures_shellback.*`
 - `tests/support/classes/shellback.gd`, `tests/acceptance/test_406_the_shellback.gd`, `tests/recorded/` (its own lines)

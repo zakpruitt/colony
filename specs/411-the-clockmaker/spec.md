@@ -184,6 +184,9 @@ card, its tree and its pictures. Set them beside the page's own (below).
   have, and a bigger one for a critical one.
 - A ghost is the ally's own figure in the pose of that blow, in the Clockmaker's colour: taken from the sprite, not
   drawn again. It belongs to the pool of effects.
+- Which act has the hero's figure, until a stun, a fall, another ability or the fight's end takes it, is written here
+  and in 406. Whichever of the two lands second moves it into `ClassDrawer`, has both stand on it, and says so in the
+  guide: six heroes will want it.
 - What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
   the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
 - `QuietFightFixture` (`tests/support/quiet_fight_fixture.gd`) is a fight in which nobody does anything of itself: what
@@ -207,6 +210,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `data/heroes/clockmaker.tres`, `data/abilities/` (its four), `data/tales/clockmaker_*.tres`,
   `data/camp_talk/clockmaker_*.tres`
 - `game/effects/classes/clockmaker_*.gd`
+- `game/effects/classes/class_drawer.gd`, `game/effects/classes/shellback_drawer.gd` (which act has the figure, if 406
+  landed first)
 - `game/entities/companions/clockmaker_companion.gd` (what a move needs of it, asked for a frame at a time)
 - `assets/sprites/ui/pictures_clockmaker.*`
 - `sim/combat/fight_memory.gd`, `sim/combat/battle_echoes.gd`, `sim/combat/battle_abilities.gd`, `docs/architecture.md`,
