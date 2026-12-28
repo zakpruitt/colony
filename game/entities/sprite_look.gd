@@ -93,6 +93,8 @@ var _area: StringName = &""
 var _life: HeroLife
 var _sprite: Node2D
 var _mirror: Node2D
+## Rests the sprite's parts as the sheet it is given has them.
+var _rest: Callable
 ## True when a status's or a wind-up's look was given while out of sight and not yet handed.
 var _due: bool = false
 ## The flash last handed to the shaders.
@@ -105,12 +107,13 @@ var _glow_colour: Color = Color.WHITE
 
 
 ## Makes the material of [param sprite], drawn from [param sheet] under [param mirror], with no
-## look on.
-func setup(sprite: Node2D, sheet: PixelSheet, mirror: Node2D) -> void:
+## look on; [param rest] rests its parts as another sheet has them.
+func setup(sprite: Node2D, sheet: PixelSheet, mirror: Node2D, rest: Callable) -> void:
 	_sheet = sheet
 	drawn_sheet = sheet
 	_sprite = sprite
 	_mirror = mirror
+	_rest = rest
 	figure = ShaderMaterial.new()
 	figure.shader = CharacterSprite.FLASH_SHADER
 	figure.set_shader_parameter("flash", 0.0)
@@ -326,10 +329,7 @@ func _put_on_skin(id: StringName) -> void:
 	sheet_path = path
 	draw_rim(_parts, _area, _life)
 	pose = held
-	var character: CharacterSprite = _sprite as CharacterSprite
-	if character != null:
-		var hulls: Dictionary = SheetHulls.of(drawn_sheet, HeroPoses.path_of(drawn_sheet))
-		character.hulls.find_floor(_parts, hulls, drawn_sheet)
+	_rest.call(drawn_sheet)
 
 
 ## Draws the hero in pose [param id] at once, or in none if its class has not got it.

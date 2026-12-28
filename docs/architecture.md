@@ -240,11 +240,12 @@ The picture is drawn in two layers, each in its own pixels.
   measured ahead (`SpriteBounds.reach_due`'s stand-in); `CharacterSprite._build` learns a sheet's class from its path
   (`HeroLooks.class_drawn_by`, a skin's class's look) and so makes a hero from a skin's sheet as from
   its class's. `WorldCast` makes a hero from `sheet_of` and hands a change to its sprites as
-  `SpriteLook.skin`: the look swaps its sheet, finds the floor on the skin's hulls
-  (`SheetHulls.find_floor`, at the rest the sheet gives, whatever the pose) and draws the rim again,
-  in the colourway worn, so the parts take the skin's textures (named for the skin's path, so
-  `SpriteBounds`' body box and reach are the skin's: a skin put on notes its reach to be measured
-  ahead) and the hat moves to the same crown (`HeroHat.put_on` again on a new sheet, the node kept).
+  `SpriteLook.skin`: the look swaps its sheet, has the sprite rest its parts as that sheet has them
+  (`CharacterSprite._rest_on`: their pivots, the weapon's place in the hand and the floor on its hulls,
+  whatever the pose) and draws the rim again, in the colourway worn, so the parts take the skin's
+  textures (named for the skin's path, so `SpriteBounds`' body box and reach are the skin's: a skin put
+  on notes its reach to be measured ahead) and the hat moves to the same crown (`HeroHat.put_on` again on
+  a new sheet, the node kept).
   No node is made or freed; `HeroLife`, `HeroSparks`, `HeroCloth`, the moves and the ability looks
   are the class's, as the rig is. `HeroPortrait.worn_by` names the skin after
   `HeroPortrait.SKIN_MARK`, and the portrait is cut from the skin's sheet by the same rule.
@@ -2088,7 +2089,8 @@ It keeps the path of the sheet the figure is drawn from (`sheet_path`, set as th
 skin goes on), which `SpriteBounds.reach` and `box_of` answer by: no frame searches the sprite's tree.
 Its seat is `CharacterSprite.seat` (`SpriteSeat`): how far it sits (`shown`, `snap`) and how far the
 rig moved its body (`rig_shift`). A Deepglow sheet's hulls are `SheetHulls` (`CharacterSprite.hulls`):
-read once a sheet (`SheetHulls.of`), and for one sprite the floor under them (`tip_lift`).
+read once a sheet (`SheetHulls.of`), and for one sprite the floor under them (`tip_lift`, and `stands`: whether
+a part is on it at rest, as a staff is).
 
 ## Views that follow the party
 

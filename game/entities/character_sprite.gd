@@ -103,10 +103,6 @@ const SIT_BOW: float = 0.25
 const SIT_ARM: float = -0.2
 const SIT_WEAPON: float = -1.6
 
-## A part that turns, bobs and lies down with another, as if drawn on it: a snail's eyes are on
-## stalks that stand on its head.
-const RIDES: Dictionary[StringName, StringName] = {&"stalks": &"head"}
-
 ## How far apart in their cycles two characters created one after another start (a fraction of a
 ## cycle: the golden ratio spreads any number of them evenly).
 const PHASE_SPREAD: float = 0.618034
@@ -148,6 +144,8 @@ var _sparks: HeroSparks
 var _parts: Dictionary[StringName, Sprite2D] = {}
 var _rest_position: Dictionary[StringName, Vector2] = {}
 var _rest_offset: Dictionary[StringName, Vector2] = {}
+## Where the weapon's pivot is relative to the arm's, so the weapon turns with the arm.
+var _weapon_from_arm: Vector2 = Vector2.ZERO
 
 var _phase: float = 0.0
 ## How many pixels a monster on the floor rises on each step, as its script said when it was made.
@@ -466,7 +464,7 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 	add_child(_mirror)
 	_rig = Node2D.new()
 	_rig.name = "Rig"
-	look.setup(self, sheet, _mirror)
+	look.setup(self, sheet, _mirror, _rest_on)
 	look.sheet_path = sheet_path
 	seat.setup(self, _apply_pose)
 	_rig.material = look.figure
@@ -503,12 +501,13 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 		add_child(monster)
 
 
-## Rests each part where [param sheet] has it, to turn about its own pivot, over the floor.
+## Rests each part as [param sheet] has it, about its pivot (stalks: the head's), over the floor.
 func _rest_on(sheet: PixelSheet) -> void:
 	for key: StringName in _parts:
-		var pivot: Vector2i = sheet.part_pivot(RIDES.get(key, key) as StringName)
+		var pivot: Vector2i = sheet.part_pivot(&"head" if key == &"stalks" else key)
 		_rest_offset[key] = -Vector2(pivot)
 		_rest_position[key] = Vector2(pivot - sheet.pivot)
+	_weapon_from_arm = Vector2(sheet.part_pivot(&"weapon") - sheet.part_pivot(&"arm"))
 	if look.is_deepglow():
 		hulls.find_floor(_parts, SheetHulls.of(sheet, HeroPoses.path_of(sheet)), sheet)
 
@@ -612,14 +611,15 @@ func _apply_pose() -> void:
 	for key: StringName in _parts:
 		if key == HeroLife.DRONE and _life != null:
 			continue  # it hovers at rest in its life, which places it
-		var lead: StringName = RIDES.get(key, key)
 		var part: Sprite2D = _parts[key]
-		part.offset = _rest_offset[key] + _nudge_of(lead)
-		part.transform = Transform2D(_turn_of(lead), _rest_position[key])
+		part.offset = _rest_offset[key] + _nudge_of(key)
+		part.transform = Transform2D(_turn_of(key), _rest_position[key])
 	if _parts.has(&"arm") and _parts.has(&"weapon"):
-		var grip: Vector2 = _rest_position[&"weapon"] - _rest_position[&"arm"]
-		var in_hand := Transform2D(_turn_of(&"weapon"), grip)
+		var in_hand := Transform2D(_turn_of(&"weapon"), _weapon_from_arm)
 		_parts[&"weapon"].transform = _parts[&"arm"].transform * in_hand
+	if _parts.has(&"stalks"):  # a snail's eyes are on them: they ride its head as if drawn on it
+		_parts[&"stalks"].offset = _parts[&"head"].offset
+		_parts[&"stalks"].transform = _parts[&"head"].transform
 	# The hat rides the head's node, which its breath does not move: it follows the nudge.
 	look.crowned.follow(_nudge_of(&"head"))
 	# A rise the pose already has (a hop) counts toward the lift; a drop (sitting) stays.
@@ -659,7 +659,7 @@ func _pose_breath(weight: float) -> void:
 	var drop := Vector2(0, roundf(weight * (0.5 - 0.5 * sin(cycle - 0.7))))
 	_nudge(&"arm", drop)
 	# A staff that stands on the floor stays there, the hand moving on it.
-	if drop.y > 0.0 and hulls.tip_lift(0.0, Vector2.ONE, {}, {&"weapon": drop}) == 0.0:
+	if not hulls.stands(&"weapon"):
 		_nudge(&"weapon", drop)
 
 

@@ -143,8 +143,8 @@ Lamplighter's flame).
   the hand over the grip), and the game moves the parts in code (bob, swing, recoil). Parts are drawn in file
   order, later on top. A part the rig has no motion for (a hero's `cape` or `pet`) stands where the
   sheet puts it and moves only as the body does: it leans, squashes, mirrors, flashes and falls with it.
-- A part can ride another (`CharacterSprite.RIDES`): the Shellback's `stalks`, its eyes at their tips, turn, bob
-  and lie down with its `head`, about the head's pivot, as if drawn on it.
+- A `stalks` part rides the `head`: the Shellback's eyes are at the tips of its own, and `CharacterSprite` gives
+  them the head's place and turn in every pose, so they bob, turn and lie down as if drawn on it.
 - A hero's `drone` hovers on its own (spec 134, `HeroLife`): it keeps its place beside the hero,
   mirrored with it, bobbing `round(2 sin(3.2 t))` pixels, flashes and tints with the body and falls with
   it, and its blades are a row one pixel above its top in the class's colour, its whole width (canvas x 1
