@@ -140,6 +140,14 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   whoever asked where it will be (`rects_ahead`) was told wrong. What starts a text again gives it its whole life
   back as well as its age (`AbilityEffects._announce`).
 
+- **A move says a small word with one call**, `SmallWord.say(world, "TICK", at, hero_id)`, from a look's hook or
+  from whatever draws a class's strike; `at` is the middle of the word's foot in the world's pixels, so a word over
+  a head goes 10 pixels above it (`head_of`). The colour, the room beside a number, the stall and the end are the
+  word's own. A hero has one at a time: the next takes the last one's place, so say one word for what happens in
+  one moment, and leave 0.2 seconds between two that are to be read. It is held among the names of abilities (the
+  budget `ability_name`), where a number looks for room beside it: a test that counts the names showing skips what
+  `is SmallWord`.
+
 - **On a journey the heroes' sprites are not on the stage** (`World.journey`, `JourneyView`). While
   `is_shown()` they walk a strip over the labyrinth, at rows below 0, and the ambience is hidden.
   Whatever asks the stage about a hero's sprite's place (a tile open, a room, a tread) gets no
