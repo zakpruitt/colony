@@ -70,12 +70,7 @@ func augments() -> Dictionary[StringName, Array]:
 	return {
 		&"seedling":
 		[
-			[
-				&"two_seeds",
-				&"",
-				0.0,
-				[_status_on(L.ANOTHER, S.MENDING, 3.0, 0.12), _heal(L.ANOTHER, 0.9, 3.0)]
-			],
+			[&"two_seeds", &"", 0.0, [_status_on(L.ANOTHER, S.MENDING, 3.0, 0.42)]],
 			[&"dandelion", &"", 0.0, [_heal(L.ALLIES, 0.3, 3.4)]],
 			[&"pollen", &"", 0.0, [_status_on(L.ENEMIES, S.BLINDED, 3.0, 0.35, 0.0, 3.0)]],
 			[&"blooms_twice", &"dandelion", 0.0, [_heal(L.TARGET, 0.9, 4.5)]],

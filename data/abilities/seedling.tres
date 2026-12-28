@@ -25,23 +25,16 @@ lands = 8
 does = 4
 status = 4
 seconds = 3.0
-amount = 0.12
-
-[sub_resource type="Resource" id="effect_4"]
-script = ExtResource("2")
-lands = 8
-does = 1
-multiplier = 0.9
-delay = 3.0
+amount = 0.42
 
 [sub_resource type="Resource" id="augment_1"]
 script = ExtResource("3")
 id = &"two_seeds"
 display_name = "Two Seeds"
 description = "Another ally gets one too."
-adds = Array[ExtResource("2")]([SubResource("effect_3"), SubResource("effect_4")])
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
 
-[sub_resource type="Resource" id="effect_5"]
+[sub_resource type="Resource" id="effect_4"]
 script = ExtResource("2")
 lands = 3
 does = 1
@@ -53,9 +46,9 @@ script = ExtResource("3")
 id = &"dandelion"
 display_name = "Dandelion"
 description = "As it opens its seeds drift to every ally and heal them."
-adds = Array[ExtResource("2")]([SubResource("effect_5")])
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
 
-[sub_resource type="Resource" id="effect_6"]
+[sub_resource type="Resource" id="effect_5"]
 script = ExtResource("2")
 lands = 4
 does = 4
@@ -69,9 +62,9 @@ script = ExtResource("3")
 id = &"pollen"
 display_name = "Pollen"
 description = "Enemies sneeze, and miss some of their strikes."
-adds = Array[ExtResource("2")]([SubResource("effect_6")])
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
 
-[sub_resource type="Resource" id="effect_7"]
+[sub_resource type="Resource" id="effect_6"]
 script = ExtResource("2")
 lands = 0
 does = 1
@@ -84,9 +77,9 @@ id = &"blooms_twice"
 display_name = "Blooms Twice"
 description = "It closes, and opens once more."
 needs = &"dandelion"
-adds = Array[ExtResource("2")]([SubResource("effect_7")])
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
 
-[sub_resource type="Resource" id="effect_8"]
+[sub_resource type="Resource" id="effect_7"]
 script = ExtResource("2")
 lands = 5
 does = 0
@@ -102,7 +95,7 @@ id = &"snapdragon"
 display_name = "Snapdragon"
 description = "The flower bites the nearest enemy."
 needs = &"pollen"
-adds = Array[ExtResource("2")]([SubResource("effect_8")])
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
 
 [resource]
 script = ExtResource("1")
