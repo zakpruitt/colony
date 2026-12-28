@@ -89,6 +89,7 @@ func _fight(augments: Array[StringName] = [], hurt: bool = false) -> void:
 		_sim.party.artifacts.assign([_class])
 	_user = hero.id
 	hero.set_talents(_nodes(augments))
+	CharacterSprite._created = 0  # each figure's phase, where a bat's wings are, is the same
 	_build_world()
 	_tick_frame = 0
 	_frame_ticks = 0
