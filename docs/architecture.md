@@ -80,13 +80,14 @@ The picture is drawn in two layers, each in its own pixels.
 - **Poses** (`HeroPoses`, `game/entities/hero_poses.gd`; the rule is the style bible's). A drawer borrows one with
   `CharacterSprite.hold_pose(pose)` ("What a sprite lends"). A pose is a `PixelSheet` of its own (`PosedSheet`): the
   figure's parts in the figure's order, those the pose names taken from the class's second sheet
-  (`HeroLooks.poses_for`) with their pivots, in one image. So the dye, the rim, the shut eyes and the hulls are worked out for it by the code that
-  works them out for the figure, and its outline is lit round the parts as they then stand. Its texture is known by
-  the figure's path, `HeroPoses.MARK` and the pose, since all of those are kept by a texture's path. The poses of a
-  sheet (a class's own, or a skin's) are composed as the first hero drawn from it is made, and `SpriteLook.draw_rim`
-  dresses every one of them each time it dresses the figure: `SpriteLook.pose` then only hands over textures, and the
-  sprite rests its parts on the new pivots and floor. The figure's box (`SpriteBounds`) stays its own in any pose, so
-  its bars do not jump. A pose is let go as the hero falls, as its sprite is hidden and as it leaves the tree.
+  (`HeroLooks.poses_for`) with their pivots, in one image. So the dye, the rim, the shut eyes and the hulls are
+  worked out for it by the code that works them out for the figure, and its outline is lit round the parts as they
+  then stand. Its texture is known by the figure's path, `HeroPoses.MARK` and the pose, since all of those are kept by
+  a texture's path. The poses of a sheet (a class's own, or a skin's) are composed as the first hero drawn from it is
+  made, and `SpriteLook.draw_rim` dresses every one of them each time it dresses the figure: `SpriteLook.pose` then
+  only hands over textures, and the sprite rests its parts on the new pivots and floor. The figure's box
+  (`SpriteBounds`) stays its own in any pose, so its bars do not jump. A pose is let go as the hero falls, as its
+  sprite is hidden and as it leaves the tree.
 - **Trailing cloth** (spec 132, `HeroCloth`, `game/entities/hero_cloth.gd`). A `CharacterSprite` of a
   hero's sheet whose class has a row in `HeroCloth.CLOTHS` makes a `HeroCloth` as its last child (on
   the glow layer) and hands it the mirror, the rig, the head, the flash material and its own phase,
