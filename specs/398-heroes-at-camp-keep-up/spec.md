@@ -116,7 +116,8 @@ price, spending the points of a hero at camp for the player, and hero quests.
   `tools/godot/round_player.gd`, `tools/devkit/sim.py`, `tools/tests/`
 - `tests/acceptance/test_398_heroes_at_camp_keep_up.gd`, `tests/recorded/`, `tests/support/`, `tests/unit/`
 - `tests/acceptance/`: 030, 065, 074, 302 (the last three for the label `1-7` alone), 093, 096, 109, 112, 114, 184, 212, 225, 226, 229, 251, 252, 253, 264, 270, 329, 345, 368,
-  371, 380, 390, 396, and any other that names the Drill Yard, `teach`, `bench_share`, `BENCH_XP` or version 14
+  371, 380, 390, 396, 219 (R8: its four levels are made up with the hero as their source, which the simulation never
+  sends; they are turned round and what it checks stays), and any other that names the Drill Yard, `teach`, `bench_share`, `BENCH_XP` or version 14
 - `docs/architecture.md`, `docs/balance.md`, `docs/guides/simulation.md`, `docs/design/plan.md` (the Colony's seven, the
   swap at the cap), `docs/wiki/`
 
