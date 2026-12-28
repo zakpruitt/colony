@@ -377,7 +377,7 @@ func advance(delta: float) -> void:
 		return
 	var seconds: float = minf(delta, MAX_STEP)
 	if _beat != null:
-		seconds = _beat.due(_sprite, _mirror, _rig, seconds)
+		seconds = _beat.due(_mirror, seconds)
 		if seconds < 0.0:
 			return
 	_clock += seconds

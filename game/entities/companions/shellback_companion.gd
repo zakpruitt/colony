@@ -43,11 +43,16 @@ const SLIME_FADE: float = 0.03
 const GLINT_EVERY: int = 9
 const GLINT_PACE: float = 5.0
 
-## The stalks and eyes, on the head's canvas; the foot, on the body's; and the slime, here.
+## The stalks and eyes, on the head's canvas; the foot, on the body's; and the slime, here, without
+## the glint on it.
 var stalks := PixelInk.new()
 var foot := PixelInk.new()
 var slime := PixelInk.new()
 
+## The slime for each place it may begin at in the world's dither, and none of it.
+var _slimes: Array[PixelInk] = []
+var _dry := PixelInk.new()
+var _glint := PixelInk.new()
 var _on_head: Node2D
 var _on_body: Node2D
 ## Per eye: the pixel its stalk ends on, how far out it is (0 to 1) and whether it looks ahead.
@@ -82,10 +87,12 @@ func dye(worn: DeepglowTone) -> void:
 	_look = -1
 	_crest = -1
 	_slid = Vector2i.MIN
+	_paint_slime()
 
 
 func _begin() -> void:
 	_edge = _rimmed(tone, Color.BLACK)
+	_paint_slime()
 	_parts[STALKS].visible = false
 	_on_head = _open_canvas(func() -> void: stalks.draw_on(_on_head), HEAD)
 	_on_body = _open_canvas(func() -> void: foot.draw_on(_on_body), BODY)
@@ -116,6 +123,7 @@ func _move(delta: float) -> void:
 
 func _draw() -> void:
 	slime.draw_on(self)
+	_glint.draw_on(self)
 
 
 ## Moves each eye on, and lays them anew when one has moved a pixel, or [param anew].
@@ -181,17 +189,32 @@ func _lay_foot() -> void:
 	_on_body.queue_redraw()
 
 
+## Lays the slime where the world's dither has it, with its glint as far along as it is by now.
 func _lay_slime() -> void:
-	slime.clear()
+	slime = _dry
+	_glint.clear()
 	if not down:
-		var facing: int = int(_mirror.scale.x)
-		for i: int in SLIME_LENGTH:
-			var x: int = -SLIME_FROM - i
-			var column: int = x + facing * _slid.y
-			if dither(column, 1) < float(i) / SLIME_LENGTH:
-				continue
-			var shade: float = SLIME_SHADE - SLIME_FADE * i
-			var glints: bool = posmod(column + _slid.x, GLINT_EVERY) == 0
-			var dull: Color = tone.colour * Color(shade, shade, shade)
-			slime.put(Vector2(x, 0.0), tone.hot if glints else dull)
+		var column: int = int(_mirror.scale.x) * _slid.y
+		slime = _slimes[posmod(column, _slimes.size())]
+		var from: int = posmod(column + _slid.x - SLIME_FROM, GLINT_EVERY)
+		for i: int in range(from, SLIME_LENGTH, GLINT_EVERY):
+			if _has_slime(column, i):
+				_glint.put(Vector2(-SLIME_FROM - i, 0.0), tone.hot)
 	queue_redraw()
+
+
+## Paints the slime in the colours worn, for each place in the dither.
+func _paint_slime() -> void:
+	_slimes.clear()
+	for start: int in 4:
+		var ink := PixelInk.new()
+		for i: int in SLIME_LENGTH:
+			if _has_slime(start, i):
+				var shade: float = SLIME_SHADE - SLIME_FADE * i
+				ink.put(Vector2(-SLIME_FROM - i, 0.0), tone.colour * Color(shade, shade, shade))
+		_slimes.append(ink)
+
+
+## Whether pixel [param i] of the trail is there, the feet on column [param column].
+static func _has_slime(column: int, i: int) -> bool:
+	return dither(column - SLIME_FROM - i, 1) >= float(i) / SLIME_LENGTH

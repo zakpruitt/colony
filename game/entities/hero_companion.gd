@@ -16,8 +16,8 @@ extends Node2D
 ## The hero's [HeroLife] calls it once a frame ([method advance]), with no time gone by while the
 ## world catches up after a stall, tells it how its hero is posed ([method pose]) and when it
 ## blinks ([method blink]), and hands it the parts' textures and the colours worn ([method dress],
-## [method dye]). What a companion shows moves in whole pixels, a few a second: it moves on every
-## frame while its hero does, and at a beat of its own while the hero stands ([RiderBeat]).
+## [method dye]). What a companion shows moves in whole pixels, a few a second, at a beat of its own
+## ([RiderBeat]).
 ##
 ## The drawer of an ability or a strike may show it in its place: from [method take] until
 ## [method give_back] it is not drawn, though it lives on, and [method place] says where it is. What
@@ -125,13 +125,11 @@ func place() -> Vector2:
 ## Moves it on by [param delta] seconds, or only keeps it by its hero for 0. Its hero's [HeroLife]
 ## calls this once a frame.
 func advance(delta: float) -> void:
-	if not _mirror.is_visible_in_tree():
-		return
-	clock += delta
 	_follow_pose()
-	var seconds: float = _beat.due(_sprite, _mirror, _rig, delta)
-	if seconds < 0.0:
+	var seconds: float = _beat.due(_mirror, delta)
+	if seconds < 0.0 or not _mirror.is_visible_in_tree():
 		return
+	clock += seconds
 	_follow_fall()
 	_move(seconds)
 

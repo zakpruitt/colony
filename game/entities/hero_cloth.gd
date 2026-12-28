@@ -171,14 +171,14 @@ func _process(delta: float) -> void:
 ## when its class's beat ([RiderBeat]) has it wait; while the world catches up it is laid out
 ## straight. Called once a frame; tests call it directly.
 func step(delta: float) -> void:
+	if _beat != null:
+		delta = _beat.due(_mirror, delta)
+		if delta < 0.0:
+			return
 	if _sprite == null or not is_visible_in_tree():
 		return
 	if modulate != _mirror.modulate:
 		modulate = _mirror.modulate
-	if _beat != null:
-		delta = _beat.due(_sprite, _mirror, _rig, delta)
-		if delta < 0.0:
-			return
 	var anchor: Vector2 = _anchor_now(HeroChain.zoom_of(_sprite))
 	var held: bool = _world != null and _world.catching_up()
 	_chain.follow(_sprite, _mirror.scale.x < 0.0, anchor, delta, _wave_phase, held)
