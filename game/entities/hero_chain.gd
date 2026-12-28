@@ -39,10 +39,12 @@ var deep: int = 0
 var sway: float = 1.0
 
 ## A link's length, how much lower than the one before each rests, and its hero's body at rest,
-## facing right, in pixels from the pivot pixel: what a fallen hero lies on.
+## facing right, in pixels from the pivot pixel: what a fallen hero lies on. The body is read from
+## the sheet as the chain is first hung, when its hero has all that belongs to it.
 var _length: float
 var _drop: float
 var _box: Rect2
+var _sheet: PixelSheet
 var _time: float = 0.0
 
 
@@ -52,7 +54,7 @@ func _init(sheet: PixelSheet, count: int, length: float, drop: float = DROP) -> 
 	links.resize(count)
 	_length = length
 	_drop = drop
-	_box = _body_box(sheet)
+	_sheet = sheet
 
 
 ## Moves it on by [param delta] seconds (at most [constant MAX_STEP]) as it hangs from
@@ -64,6 +66,8 @@ func follow(
 	hero: Node2D, mirrored: bool, anchor: Vector2, delta: float, phase: float, held: bool = false
 ) -> void:
 	var zoom: float = zoom_of(hero)
+	if not laid:
+		_box = _body_box(_sheet, hero as CharacterSprite)
 	# The middle of the lowest row a link may lie on.
 	var lowest: float = floorf(SpriteBounds.floor_edge(hero, _box, mirrored) / zoom) - 0.5
 	var behind: float = _length if mirrored else -_length
@@ -121,10 +125,14 @@ func _swing(anchor: Vector2, gap: Vector2, seconds: float, turn: float, lowest: 
 		links[index] = before
 
 
-## The opaque pixels of [param sheet]'s parts at rest, facing right, from its pivot pixel.
-static func _body_box(sheet: PixelSheet) -> Rect2:
+## The opaque pixels of [param sheet]'s parts at rest, facing right, from its pivot pixel, but for
+## those that [param hero]'s companion plays off the figure.
+static func _body_box(sheet: PixelSheet, hero: CharacterSprite) -> Rect2:
+	var beside: HeroCompanion = hero.companion if hero != null else null
 	var box := Rect2i()
 	for part_name: String in sheet.part_names:
+		if beside != null and beside.plays(StringName(part_name)):
+			continue
 		var part: Rect2i = SpriteBounds.opaque(sheet.part(StringName(part_name)))
 		if part.size == Vector2i.ZERO:
 			continue

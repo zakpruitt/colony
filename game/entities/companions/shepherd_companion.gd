@@ -24,8 +24,10 @@ const BOUND_HEIGHT: float = 4.0
 const STRETCHED_FROM: float = 2.0
 ## How many pixels it runs back from under a hero falling onto it.
 const ASIDE: float = 26.0
-## Seconds after its hero's fall it lies down, when the hero has not toppled over by then.
+## Seconds after its hero's fall it lies down, when the hero has not toppled over by then; and how
+## far over a hero is on its back, the sine of its turn, which a node keeps only so exactly.
 const LIES_AFTER: float = 0.2
+const TOPPLED: float = 0.999
 
 ## Per rimmed texture of the part, the lamb's picture with its eyes open and with them shut.
 static var _pictures: Dictionary[Texture2D, Array] = {}
@@ -94,8 +96,8 @@ func _move(delta: float) -> void:
 	_fell_for = _fell_for + delta if _fallen else 0.0
 	var held: Stance = Stance.STANDING
 	var high: float = 0.0
-	var toppling: bool = over > 0.0 and over < 1.0
-	if over >= 1.0 or (_fell_for >= LIES_AFTER and not toppling):
+	var toppling: bool = over > 0.0 and over < TOPPLED
+	if over >= TOPPLED or (_fell_for >= LIES_AFTER and not toppling):
 		held = Stance.LYING
 		_bound = 0.0
 	elif toppling or _walking > 0.0 or _bound > 0.0:

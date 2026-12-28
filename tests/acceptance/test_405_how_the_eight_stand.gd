@@ -423,9 +423,19 @@ func test_r3_down_and_up_with_its_hero() -> void:
 		_live()
 	assert_almost_eq(absf(sprite.rotation), PI / 2.0, NEAR, "its hero lies on its back")
 	assert_true(companion.down, "and it lies too")
+	var lamb: ShepherdCompanion = companion as ShepherdCompanion
+	assert_eq(lamb.stance, ShepherdCompanion.Stance.LYING, "its legs under it")
+	assert_eq(lamb.lift, 0.0, "and still")
 	var drawn: Transform2D = _world.global_transform.affine_inverse() * companion.global_transform
 	assert_almost_eq(drawn.get_rotation(), 0.0, NEAR, "upright, not turned with its hero")
 	assert_almost_eq(drawn.origin.y, feet.y + World.FEET_LIFT.y, NEAR, "on the same floor")
+	var ribbon: HeroCloth = sprite.look.ribbon
+	for i: int in 60:
+		ribbon.step(STEP)
+	var lowest: float = -INF
+	for pixel: Vector2 in ribbon.pixels():
+		lowest = maxf(lowest, pixel.y)
+	assert_between(lowest, feet.y - 3.0, feet.y, "and so does its ribbon")
 	assert_true(_play_until(SimEvent.Kind.PARTY_REVIVED), "the party is revived")
 	var rose: bool = false
 	for i: int in 120:
