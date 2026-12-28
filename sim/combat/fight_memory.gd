@@ -1,8 +1,8 @@
 class_name FightMemory
 extends RefCounted
 ## What a fighter remembers of the fight it is in, for the effects that ask for it: its own blows,
-## those that struck it, the damage it has kept, and those that wait while it is stopped. Made anew
-## for each fight ([method Combatant.reset_abilities]).
+## those that struck it, the damage it has kept, those that wait while it is stopped, and until when
+## it shakes off stuns. Made anew for each fight ([method Combatant.reset_abilities]).
 
 ## How many of the blows that took its health a fighter remembers.
 const BLOWS_BACK: int = 3
@@ -23,6 +23,9 @@ var kept: int = 0
 var waiting: Array[Blow] = []
 ## True once it has been stood up in this fight.
 var stood_up: bool = false
+## The first tick after its last stun on which a guardian can be stunned again
+## ([constant BattleStatuses.SHAKES_OFF_SECONDS]).
+var steady_until: int = 0
 
 ## How many blows have waited on it in this fight.
 var _held: int = 0

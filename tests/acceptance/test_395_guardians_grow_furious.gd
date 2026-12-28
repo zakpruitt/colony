@@ -25,9 +25,9 @@ const ONWARD: String = "The longer the fight, the harder it hits"
 ## damage (Ember Breath's each second).
 const GUARDIANS: Dictionary[StringName, Array] = {
 	&"slime_king": [14_300, 75, &"royal_slam", 0.8],
-	&"clay_colossus": [78_000, 410, &"quake", 0.45],
-	&"bone_lord": [162_000, 210, &"grave_chill", 1.2],
-	&"deep_maw": [480_000, 1_090, &"ember_breath", 0.13],
+	&"clay_colossus": [78_000, 350, &"quake", 0.45],
+	&"bone_lord": [162_000, 170, &"grave_chill", 1.2],
+	&"deep_maw": [480_000, 840, &"ember_breath", 0.13],
 }
 ## The level each area's guardian asks for, in the areas' order, and how far from it the starting
 ## party may first beat it.
@@ -63,15 +63,13 @@ func _check_strikes(def: MonsterDef, level: int) -> void:
 	var id: StringName = def.id
 	var furious := def.duplicate() as MonsterDef
 	furious.abilities = []
-	var calm := furious.duplicate() as MonsterDef
-	calm.fury = 0.0
+	var calm: Battle = _long_fight(furious, level)
+	calm.combatant(BOSS).fury = 0.0
 	var ticks: int = RISES * RISE + RISE / 2
 	var hits: Array[SimEvent] = _of_kind(
 		run_battle(_long_fight(furious, level), ticks), SimEvent.Kind.HIT, BOSS
 	)
-	var before: Array[SimEvent] = _of_kind(
-		run_battle(_long_fight(calm, level), ticks), SimEvent.Kind.HIT, BOSS
-	)
+	var before: Array[SimEvent] = _of_kind(run_battle(calm, ticks), SimEvent.Kind.HIT, BOSS)
 	assert_eq(_ticks_of(hits), _ticks_of(before), "%s at %d: the same strikes" % [id, level])
 	var wrong: PackedStringArray = []
 	var met: Dictionary[int, bool] = {}

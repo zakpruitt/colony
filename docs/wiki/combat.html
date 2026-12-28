@@ -106,7 +106,7 @@ ordinary monster in each area has a <a href="monsters.html#tricks">trick</a>: th
 ogre's Club Sweep hits all in reach, the wraith's Wither weakens and the fire imp's Ember Spit burns, each
 after a wind-up of 0.4 to 1 second. The four guardians have a bigger move: the Slime King's Royal Slam slows, the Clay Colossus's Quake stuns, the Bone Lord's Grave
 Chill weakens and the Deep Maw's Ember Breath burns. Theirs is not ready as the fight begins, and it has a wind-up of 1.5 to 2 seconds, so it can be
-seen coming, and a stun during it stops it. Their numbers are on
+seen coming, and a stun during it stops it, if the guardian does not <a href="#shakes-off">shake the stun off</a>. Their numbers are on
 <a href="monsters.html#signatures">Monsters</a>.</p>
 <p>What tells you one is coming: a rim of light growing on the guardian, a ring on the floor under each
 hero it will hit, and its name with a filling strip on the bar at the top. Here is each a moment before it
@@ -180,6 +180,10 @@ for each effect of each fighter that left some. Each part lasts its own time at 
 effect again only starts its own part over. All of a fighter's parts land together once a second as one
 number. So a Rogue's Deep Cuts on a target its Throat Cut already opened hurts by both: 0.3 and 0.4 times
 its damage make one hit of 0.7 a second.</p>
+<p id="shakes-off"><strong>A guardian shakes off stuns.</strong> While a guardian is stunned, and for 5 seconds of
+game time after that (a little over 3 by the clock), no other stun takes hold of it: the one that is on lasts no
+longer, nothing shows, and the rest of the ability lands as ever. The next stun after that holds it for its full
+time. Every other status works on a guardian as on any monster.</p>
 <div class="table-wrap"><table>
   <tr><th>Icon</th><th>Status</th><th></th><th>What it does</th><th>Abilities that put it on</th></tr>
   <tr><td><span class="spr" role="img" aria-label="Stunned" title="Stunned" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-0px 0;background-size:315px 21px"></span></td><td><strong>Stunned</strong></td><td>Hurts</td><td>Does nothing at all, and loses the strike or action it was winding up.</td><td>12: Deafen, Dizzy, Drawn In, Flash, Hamstring ...</td></tr>
@@ -317,6 +321,7 @@ its damage make one hit of 0.7 a second.</p>
     <li>395 Guardians grow furious</li>
     <li>400 A name makes room for a number</li>
     <li>403 New words for what a move does</li>
+    <li>420 What a guardian withstands</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="loop.html">&larr; The loop</a><a href="heroes.html">Heroes &rarr;</a></nav>

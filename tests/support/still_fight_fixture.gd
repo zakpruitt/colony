@@ -39,7 +39,8 @@ func before_each() -> void:
 
 ## Puts [param class_id]'s hero, holding [param skill] and [param augments] of it, in the fight,
 ## [member _apart] tiles left of the first monster that flies or not, by [param flying]; the other
-## monsters stand to its right, the other heroes far to the left.
+## monsters stand to its right, the other heroes far to the left. The play starts on a whole tick,
+## so two casts one after the other are told alike.
 func _face_off(
 	class_id: StringName, skill: StringName, flying: bool, augments: Array[StringName] = []
 ) -> void:
@@ -56,6 +57,7 @@ func _face_off(
 	_drawer.rng().seed = 41
 	_sparks.clear()
 	_sparks.recording = true
+	_into = 0.0
 	_stand_still(flying)
 	_tell_drawers(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, _sim.tick))
 

@@ -93,10 +93,14 @@ func _until_state(
 	return sim.expedition.state == state
 
 
-## A monster's numbers met at [param level] as the old rule made them at that depth.
+## A monster's numbers met at [param level] as the old rule made them at that depth, but for a
+## guardian's damage, which grows more slowly (spec 420).
 func _old_strength(def: MonsterDef, old_min: int, level: int) -> Vector2i:
-	var scale: float = pow(OLD_GROWTH, maxi(level - old_min, 0))
-	return Vector2i(roundi(def.max_health * scale), roundi(def.damage * scale))
+	var above: int = maxi(level - old_min, 0)
+	var harder: float = Combatant.GUARDIAN_DAMAGE_GROWTH if def.guardian else OLD_GROWTH
+	return Vector2i(
+		roundi(def.max_health * pow(OLD_GROWTH, above)), roundi(def.damage * pow(harder, above))
+	)
 
 
 func _rects(labyrinth: Labyrinth, depth: int) -> Array[Rect2i]:

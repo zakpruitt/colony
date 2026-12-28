@@ -333,7 +333,7 @@ func _raise_fury() -> void:
 	if tick % every != 0:
 		return
 	for c: Combatant in monsters:
-		if c.fury > 0.0 and c.is_alive():
+		if c.is_guardian() and c.is_alive():
 			c.enrage(tick / every)
 			record(SimEvent.Kind.FURY_ROSE, c.id, -1, c.rises)
 
