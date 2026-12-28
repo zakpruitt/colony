@@ -46,8 +46,8 @@ play, and the game is as long as it is meant to be.
   the mean of seeds 1 to 3 the four are at level 100 within a tenth of hour 120.
 - **R8. The level the game names is true.** On each of a guardian's later stands (every fifth stage, up to the Deep
   Maw's stage 20) the level the game says it is for (`StageGoals.guardian_level`, one more a stage today) is within 4 of
-  the one the measured party first wins at. Today it is right on stage 10 and says 67 on stage 20, where the party needs
-  88.
+  the one the measured party first wins at. Since 420 it says 57, 62 and 67 on stages 10, 15 and 20 of Ember Deep, where
+  the party wins at 60 or 61, at 78 to 80 and at 100.
 - **R7. The checks stay quick:** `runs` takes no more than a minute longer than before, in all.
 
 ## Acceptance
@@ -73,6 +73,10 @@ of the 108 at each guardian and which they are; what each of the thirteen is wor
   not a guardian. When a pair is, look at what the two take from each other.
 - The measured player (`tools/godot/works_player.gd`) sends the first three at camp out to gather, whatever their knack:
   with nine there it should pick as a player would, before anything is measured.
+- What 420 left close to its limits: the party that never leaves Mossy Hollow holds every talent after 281 to 287 game
+  minutes on the three seeds `test_sim_home.py` plays, and after 255 on seed 4 (270 are allowed), so whatever makes the
+  Slime King's later stands easier can trip it; the Colony's last upgrade came at hours 274, 219 and 203; and the Deep
+  Maw is measured on 48 seeds, as twelve are luck there (`docs/guides/simulation.md`).
 - Two or three heroes may be better in one place than another: that is taste. A hero in nearly all of the hardest
   parties, or of the easiest, is what this is for.
 

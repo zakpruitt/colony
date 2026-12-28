@@ -1,9 +1,9 @@
 # 420 — What a guardian withstands
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 398, 403
-- **Pull request:** —
+- **Pull request:** [#407](https://github.com/zakpruitt/colony/pull/407)
 
 ## Intent
 
@@ -56,7 +56,7 @@ const SHAKES_OFF_SECONDS: float = 5.0
 
 # sim/combat/combatant.gd
 ## What a guardian's damage grows by for each level above the one it first stands at.
-const GUARDIAN_DAMAGE_GROWTH: float = 1.04
+const GUARDIAN_DAMAGE_GROWTH: float = 1.08
 ```
 
 What a fighter has to remember for it is where 403 keeps what a fighter remembers of a fight.
