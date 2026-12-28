@@ -334,6 +334,7 @@
  "tests/acceptance/test_380_every_figure.gd": 1.5,
  "tests/acceptance/test_380_every_monster.gd": 1.7,
  "tests/acceptance/test_380_recorded_games.gd": 4.7,
+ "tests/acceptance/test_395_guardians_grow_furious.gd": 18.5,
  "tests/acceptance/test_396_equal_pay.gd": 9.3,
  "tests/acceptance/test_399_a_blow_says_what_dealt_it.gd": 0.6,
  "tests/acceptance/test_399_the_same_fights_drawn.gd": 5.9,

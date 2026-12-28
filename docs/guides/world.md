@@ -139,6 +139,11 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   their line on that tick, up to eight tiles from where they waited, and the sprites run there over the
   next half dozen ticks. A test that holds a sprite to its place starts a game second into the fight; that
   it is bound to the simulation's own `Combatant` (`World.cast.monsters`) holds on every frame.
+- **A frame held by a hit-stop still places every sprite.** `World.sync` runs `_follow` in it and skips the
+  animation, `FallenParty.animate` too, which puts a fallen hero back on its spot. So whatever moves a goal
+  in `_follow` leaves alone a hero who lies or gets up (`is_lying`, `is_standing`), or it jumps for as long as
+  the freeze lasts, and a test sees that only in a held frame: `World.freeze(CombatEffects.CRIT_FREEZE)`
+  every third one (`test_395`'s R10).
 - **Letting the fallen go does not end a wipe's story.** `FallenParty.let_go` stands up one hero; the story
   ends when the last one rises by itself, and until then `aims_camera` holds the camera at the revival. What
   cuts a rise short for the whole party also calls `revived(FallenParty.STAND_SECONDS)`, or the camera never

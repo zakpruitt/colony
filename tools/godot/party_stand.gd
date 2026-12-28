@@ -13,7 +13,7 @@ const CAMP: Dictionary[StringName, Dictionary] = {
 	&"old_crypt":
 	{&"sharp_blades": 21, &"stout_armor": 20, &"colony_banner": 10, &"colony_rampart": 10},
 	&"ember_deep":
-	{&"sharp_blades": 25, &"stout_armor": 25, &"colony_banner": 18, &"colony_rampart": 18},
+	{&"sharp_blades": 26, &"stout_armor": 26, &"colony_banner": 20, &"colony_rampart": 20},
 }
 
 

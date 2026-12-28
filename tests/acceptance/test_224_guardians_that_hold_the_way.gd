@@ -5,27 +5,12 @@ extends HudFixture
 const SEED: int = 1
 const KING_STAGE: int = 5
 const CHALLENGE: Expedition.GuardianOrder = Expedition.GuardianOrder.CHALLENGE
-## R1's numbers: each guardian's health and damage.
-const WALLS: Dictionary[StringName, Vector2i] = {
-	&"slime_king": Vector2i(16_500, 42),
-	&"clay_colossus": Vector2i(82_000, 160),
-	&"bone_lord": Vector2i(165_000, 90),
-	&"deep_maw": Vector2i(400_000, 210),
-}
 const WEAK_LEVEL: int = 8
 const STRONG_LEVEL: int = 30
 ## The words the goal for the Slime King says at the moment of the loss: 600 game seconds are
 ## 400 real ones.
 const WARY_AT_LOSS: String = "Slime King: next try in 6:40, or at level 9"
 const WARY_LINE: String = "Wary of the Slime King, the party grows before it goes back"
-## R4b's levels: each area's first guardian falls near this level in spec 229's fitted runs, the
-## lowest at which a party with that run's ranks wins most fights (test_229's R3).
-const GUARDIAN_LEVELS: Dictionary[StringName, int] = {
-	&"mossy_hollow": 9,
-	&"claypits": 22,
-	&"old_crypt": 30,
-	&"ember_deep": 45,
-}
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -91,11 +76,8 @@ func _ends_on_next_step(sim: Simulation, why: String) -> void:
 # --- R1 ------------------------------------------------------------------------
 
 
+## What they come to; the numbers themselves are the table of test_395's R3.
 func test_r1_the_guardians_numbers() -> void:
-	for id: StringName in WALLS:
-		var def: MonsterDef = Content.monster(id)
-		assert_eq(def.max_health, WALLS[id].x, "%s's health" % id)
-		assert_eq(def.damage, WALLS[id].y, "%s's damage" % id)
 	for level: int in [WEAK_LEVEL, STRONG_LEVEL]:
 		var sim := Simulation.new(SEED)
 		raise_party(sim, level)
@@ -274,20 +256,20 @@ func test_r4_the_party_says_so() -> void:
 # --- R4b -----------------------------------------------------------------------
 
 
+## The levels themselves are test_395's R5.
 func test_r4b_the_level_a_guardian_wants_is_true() -> void:
-	for id: StringName in GUARDIAN_LEVELS:
+	for id: StringName in Content.area_ids():
 		var area: AreaDef = Content.area(id)
-		assert_eq(area.guardian_level, GUARDIAN_LEVELS[id], "%s names its level" % id)
 		assert_eq(
 			StageGoals.guardian_level(area, area.guardian_stage),
-			GUARDIAN_LEVELS[id],
-			"%s's first guardian wants it" % id
+			area.guardian_level,
+			"%s's first guardian wants the level the area names" % id
 		)
 	var mossy: AreaDef = Content.area(&"mossy_hollow")
 	var later: int = mossy.guardian_stage + Expedition.GUARDIAN_EVERY
 	assert_eq(
 		StageGoals.guardian_level(mossy, later),
-		GUARDIAN_LEVELS[&"mossy_hollow"] + Expedition.GUARDIAN_EVERY,
+		mossy.guardian_level + Expedition.GUARDIAN_EVERY,
 		"a later guardian adds the stages between"
 	)
 	var unnamed: AreaDef = mossy.duplicate() as AreaDef
@@ -300,7 +282,7 @@ func test_r4b_the_level_a_guardian_wants_is_true() -> void:
 	set_party_level(sim, WEAK_LEVEL)
 	_make_hud(sim, false)
 	assert_true(_guardian_wipe(KING_STAGE), "beaten by the Slime King")
-	var wanted: int = GUARDIAN_LEVELS[&"mossy_hollow"]
+	var wanted: int = mossy.guardian_level
 	var line: int = _hud.goals.lines().find(WARY_AT_LOSS)
 	assert_ne(line, -1, "the guardian's goal: %s" % [_hud.goals.lines()])
 	assert_eq(_hud.goals.detail(line), "level %d of about %d" % [WEAK_LEVEL, wanted], "its count")

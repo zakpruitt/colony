@@ -41,13 +41,12 @@ func _best_ordinary(depth: int) -> Vector2i:
 	return best
 
 
-## The share of FIGHT_SEEDS fights a party of four at [param level] wins in time against the
+## The share of FIGHT_SEEDS fights a party of four at [param level] wins against the
 ## guardian [param id] met at [param depth]. Spec 049: the Clay Colossus now stands at the
 ## Claypits' stage 5, which is level 10, the depth it held before. Spec 224's walls are beaten
 ## only with abilities: the party has spent its level's talent points.
 func _win_rate(id: StringName, depth: int, level: int) -> float:
 	var def: MonsterDef = Content.monster(id)
-	var limit: int = Combatant.seconds_to_ticks(Expedition.BATTLE_LIMIT_SECONDS)
 	var wins: int = 0
 	var party: Array[Hero] = Simulation.new(1).party.heroes
 	for hero: Hero in party:
@@ -62,7 +61,7 @@ func _win_rate(id: StringName, depth: int, level: int) -> float:
 		var fight := Battle.new(
 			heroes, boss, FLOOR_LEFT, FLOOR_RIGHT, true, SimRng.new(seed_value).fork("battle")
 		)
-		while fight.result() == Battle.Result.ONGOING and fight.tick < limit:
+		while fight.result() == Battle.Result.ONGOING:
 			fight.step()
 			fight.drain_events()
 		if fight.result() == Battle.Result.HEROES_WON:
@@ -244,23 +243,22 @@ func test_r4_beating_one_pays() -> void:
 
 
 func test_r5_wall_then_milestone() -> void:
-	# Levels that win at least 70% (11 wins all, 39 wins 97%) and that lose at least 70% (9 and 37
-	# win none), on the fight seeds, as the four fight with spec 394's songs. Between them level 10
-	# wins 58% and level 38 wins 47%.
-	var weak_5: float = _win_rate(&"slime_king", 5, 9)
-	var strong_5: float = _win_rate(&"slime_king", 5, 11)
-	var weak_10: float = _win_rate(&"clay_colossus", 10, 37)
-	var strong_10: float = _win_rate(&"clay_colossus", 10, 39)
+	# Levels that win at least 70% (12 wins 87%, 47 wins 93%) and that lose at least 70% (10 wins
+	# none, 39 wins 7%), on the fight seeds, against spec 395's guardians, with no Camp.
+	var weak_5: float = _win_rate(&"slime_king", 5, 10)
+	var strong_5: float = _win_rate(&"slime_king", 5, 12)
+	var weak_10: float = _win_rate(&"clay_colossus", 10, 39)
+	var strong_10: float = _win_rate(&"clay_colossus", 10, 47)
 	gut.p(
 		(
-			"guardian win rates: depth 5 lv9 %.2f lv11 %.2f; depth 10 lv37 %.2f lv39 %.2f"
+			"guardian win rates: depth 5 lv10 %.2f lv12 %.2f; depth 10 lv39 %.2f lv47 %.2f"
 			% [weak_5, strong_5, weak_10, strong_10]
 		)
 	)
-	assert_lte(weak_5, 0.3, "level 9 loses to the Slime King at least 70% of the time")
-	assert_gte(strong_5, 0.7, "level 11 beats the Slime King at least 70% of the time")
-	assert_lte(weak_10, 0.3, "level 37 loses to the Clay Colossus at least 70% of the time")
-	assert_gte(strong_10, 0.7, "level 39 beats the Clay Colossus at least 70% of the time")
+	assert_lte(weak_5, 0.3, "level 10 loses to the Slime King at least 70% of the time")
+	assert_gte(strong_5, 0.7, "level 12 beats the Slime King at least 70% of the time")
+	assert_lte(weak_10, 0.3, "level 39 loses to the Clay Colossus at least 70% of the time")
+	assert_gte(strong_10, 0.7, "level 47 beats the Clay Colossus at least 70% of the time")
 
 
 # --- R6 ------------------------------------------------------------------------

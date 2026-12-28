@@ -7,6 +7,10 @@ extends RefCounted
 ## was given. Everything that happens is recorded as a [SimEvent] stamped with
 ## the battle tick (the first step is tick 1).
 ##
+## The heroes win once no monster stands, though the last of them fell on that very tick. A fight
+## nobody has won by [constant MAX_TICKS] ends as the monsters' win, whoever still stands. Nothing
+## hurries it before that but a guardian's fury ([constant FURY_SECONDS]).
+##
 ## Two things happen without an event, and the view must not wait for one:
 ## [br]- When the battle ends, wind-ups still pending, projectiles still in
 ## flight and effects still waiting to land ([BattleEchoes]) are dropped.
@@ -19,6 +23,9 @@ enum Result { ONGOING, HEROES_WON, MONSTERS_WON }
 enum Via { STRIKE, ACTION, PASSIVE, STATUS }
 
 const MAX_TICKS: int = 3000
+## Each time this many seconds of the fight have passed, a guardian's fury rises
+## ([method Combatant.enrage]).
+const FURY_SECONDS: float = 10.0
 const _PROJECTILE_SPEED: float = 12.0  # tiles per second
 const MELEE_REACH: float = 1.5  # strikes at or under this range land at once
 ## A damage or heal roll is the base value times a number in this range.
@@ -102,6 +109,7 @@ func step() -> void:
 	tick += 1
 	if tick == 1:
 		BattleAbilities.fight_starts(self)
+	_raise_fury()
 	BattleStatuses.pulse(self)
 	if not echoes.is_empty():
 		BattleEchoes.pulse(self)
@@ -119,7 +127,7 @@ func step() -> void:
 
 
 ## Ends every status (STATUS_ENDED) and drops every effect still waiting to land. The battle does
-## this as it ends; whatever stops a fight early (the expedition's time limit) calls it too.
+## this as it ends.
 func end() -> void:
 	BattleEchoes.clear(self)
 	for c: Combatant in _fighters:
@@ -282,6 +290,18 @@ func _line_up(heroes_from_left: bool) -> void:
 	for i: int in monsters.size():
 		var share: float = (i + 0.5) / monsters.size()
 		monsters[i].x = clampf(middle + (far - middle) * share, _left, _right)
+
+
+## Raises the fury of each monster that has one, on the ticks it rises: before anyone acts, so what
+## lands on that tick is as heavy already.
+func _raise_fury() -> void:
+	var every: int = Combatant.seconds_to_ticks(FURY_SECONDS)
+	if tick % every != 0:
+		return
+	for c: Combatant in monsters:
+		if c.fury > 0.0 and c.is_alive():
+			c.enrage(tick / every)
+			record(SimEvent.Kind.FURY_ROSE, c.id, -1, c.rises)
 
 
 ## Lands every projectile due this tick, in the order they were launched, and keeps the rest in
@@ -570,11 +590,12 @@ func _lose_aim(gone: Combatant) -> void:
 				c.pending_action = null
 
 
+## The monsters are asked of first: a last hero who falls with the last of them has won.
 func _check_end() -> void:
-	if not _any_alive(heroes):
-		_result = Result.MONSTERS_WON
-	elif not _any_alive(monsters):
+	if not _any_alive(monsters):
 		_result = Result.HEROES_WON
+	elif not _any_alive(heroes):
+		_result = Result.MONSTERS_WON
 
 
 func _any_alive(side: Array[Combatant]) -> bool:

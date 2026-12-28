@@ -197,7 +197,7 @@ func test_r4_losing_is_marked() -> void:
 	_play_frame()
 	assert_false(_hud.boss_bar.is_showing(), "the bar is gone")
 	var banners: Array[String] = _words(&"banner")
-	assert_has(banners, "OUT OF TIME", "OUT OF TIME shows: the fight ran to its limit")
+	assert_has(banners, "WIPED", "WIPED shows, as after any fight")
 	assert_eq(_texts(&"slain").size(), 0, "no GUARDIAN SLAIN")
 	assert_eq(_of_kind(_events, SimEvent.Kind.GUARDIAN_SLAIN).size(), 0, "nothing claims a win")
 	assert_does_not_have(_sound.drain_started(), &"guardian_slain", "no fanfare")

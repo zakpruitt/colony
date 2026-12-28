@@ -7,8 +7,8 @@ const SEED: int = 1234
 const EPSILON: float = 0.0001
 ## A duration long enough that it never comes round in a test.
 const NEVER: float = 100_000.0
-## Steps a fight here is given to end: as many ticks as the expedition lets a battle run.
-var _fight_limit: int = Combatant.seconds_to_ticks(Expedition.BATTLE_LIMIT_SECONDS)
+## Steps a fight here is given to end: 90 seconds of play.
+var _fight_limit: int = ticks_in(90.0)
 
 # --- Helpers -----------------------------------------------------------------
 

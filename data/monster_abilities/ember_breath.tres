@@ -10,7 +10,7 @@ does = 4
 scale = 0
 status = 2
 seconds = 4.0
-amount = 0.25
+amount = 0.13
 
 [resource]
 script = ExtResource("1")

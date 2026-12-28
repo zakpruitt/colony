@@ -30,6 +30,9 @@ const NOT_NEGATIVE: Array[StringName] = [&"gold_min", &"gold_max", &"xp", &"armo
 ## A guardian holds an area's way on at its guardian stages and never appears in an ordinary
 ## encounter.
 @export var guardian: bool = false
+## The share of its first damage a guardian's hits gain every [constant Battle.FURY_SECONDS] of a
+## fight; 0 for the rest.
+@export var fury: float = 0.0
 ## The ids of the abilities this monster fights with, in the order it tries them; empty for most.
 @export var abilities: Array[StringName] = []
 
@@ -49,6 +52,10 @@ func validate() -> PackedStringArray:
 		problems.append("gold_min %d is above gold_max %d" % [gold_min, gold_max])
 	if base_level < 1:
 		problems.append("base_level %d is below 1" % base_level)
+	if guardian and fury <= 0.0:
+		problems.append("fury %s is not above 0: a guardian's is" % fury)
+	elif not guardian and fury != 0.0:
+		problems.append("fury %s: only a guardian may have one" % fury)
 	for ability_id: StringName in abilities:
 		if not Content.monster_ability_ids().has(ability_id):
 			problems.append("abilities: %s is not a monster ability" % ability_id)

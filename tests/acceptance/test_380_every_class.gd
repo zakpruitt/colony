@@ -19,7 +19,7 @@ const PARTY_LEVEL: int = 22
 const BATTLES: int = 5
 const WINS: int = 3
 ## A fight in which nothing falls: how many times its health each monster has, and the ticks
-## watched, which end before the fight's 90-second limit.
+## watched.
 const TOUGHER: int = 1000
 const FIGHT_TICKS: int = 850
 ## Ticks between the times that fight hurts its front hero, so that one who heals has someone to

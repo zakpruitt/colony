@@ -75,10 +75,16 @@ var strikes: int = 0
 ## Set by the battle: false from an action until the next swing lands (a strike or a heal), so
 ## an action is always followed by a plain swing.
 var swung_since_action: bool = true
+## The share of its first damage it gains each time its fury rises ([member MonsterDef.fury]).
+var fury: float = 0.0
+## Set by the battle: how many times its fury has risen in this fight ([method enrage]).
+var rises: int = 0
 
 ## The part of a tick, at most half of one, that the waits so far fell short by; below 0 they went
 ## over.
 var _tick_owed: float = 0.0
+## The [member damage] it came into the fight with; of no meaning until its fury has risen.
+var _calm_damage: int = 0
 
 
 ## A hero of class [param def] at [param hero_level] (1 or more).
@@ -116,6 +122,7 @@ static func from_monster(def: MonsterDef, monster_level: int, combatant_id: int)
 	c.level = monster_level
 	c.max_health = roundi(def.max_health * scale)
 	c.damage = roundi(def.damage * scale)
+	c.fury = def.fury
 	c.heal_power = 0
 	for ability_id: StringName in def.abilities:
 		var ability: AbilityDef = Content.ability(ability_id)
@@ -209,6 +216,20 @@ func dealt_multiplier() -> float:
 	return times * _status_amount(AbilityEffect.Status.WEAKENED, 1.0)
 
 
+## Its fury has risen [param times] times in this fight: its [member damage], and so all it does by
+## it from now on, is that much above what it came with ([method harder]).
+func enrage(times: int) -> void:
+	if rises == 0:
+		_calm_damage = damage
+	rises = times
+	damage = roundi(_calm_damage * (1.0 + harder()))
+
+
+## How much harder it hits than as the fight began, as a share: 0 until its fury rises.
+func harder() -> float:
+	return fury * rises
+
+
 ## What the damage this fighter takes is multiplied by (marked).
 func taken_multiplier() -> float:
 	return _status_amount(AbilityEffect.Status.MARKED, 1.0)
@@ -216,8 +237,11 @@ func taken_multiplier() -> float:
 
 ## Clears what one fight leaves on the fighter: statuses, the action in hand, cooldowns
 ## (each action ready at the start, or one cooldown in), once-a-fight passives, the uses counted,
-## the strike count and the part of a tick its waits owe.
+## the strike count, the part of a tick its waits owe and what its fury added to its damage.
 func reset_abilities() -> void:
+	if rises > 0:
+		damage = _calm_damage
+		rises = 0
 	pending_action = null
 	uses.clear()
 	chasing = &""

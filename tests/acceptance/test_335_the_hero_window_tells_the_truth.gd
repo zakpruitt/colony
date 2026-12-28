@@ -166,6 +166,8 @@ func test_r1_the_attack_speed_is_the_one_fought_at() -> void:
 
 func test_r2_looks_show_from_the_first_frame() -> void:
 	var sim := Simulation.new(1)
+	# Kept from the guardian: a hero who is down as the machine wakes shows a skull for a face.
+	sim.set_guardian_order(Expedition.GuardianOrder.HOLD)
 	for id: StringName in [HAT, COLOURWAY]:
 		wear_colourway(sim, KNIGHT, id)
 	sim.step()

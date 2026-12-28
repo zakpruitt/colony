@@ -515,7 +515,7 @@ func test_r13_limit_ends_statuses() -> void:
 	if battle == null:
 		return
 	sim.drain_events()
-	# Nobody can win: the fight runs into the 90-second limit, a monster slowed all the while.
+	# Nobody can win: the fight is cut off at its last tick, a monster slowed all the while.
 	for c: Combatant in battle.heroes + battle.monsters:
 		c.max_health = 100_000_000
 		c.health = c.max_health
@@ -539,7 +539,7 @@ func test_r13_limit_ends_statuses() -> void:
 			ended = i
 		if e.kind == SimEvent.Kind.ENCOUNTER_ENDED:
 			lost = i
-			assert_false(e.flag, "the limit is a loss")
+			assert_false(e.flag, "that is a loss")
 	assert_gt(ended, -1, "the status ended with its event")
 	assert_lt(ended, lost, "before the fight ended")
 	for c: Combatant in battle.monsters:

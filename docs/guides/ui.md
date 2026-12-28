@@ -218,11 +218,9 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   (`Journal.to_save` and `restore`). One that must outlive only the sleep, and count what it played, is a plain object the
   replay tells of its events (`AwayReplay.count_with`), as the tally's counts and the defeat streak are. A row added between the journal's lines is `ROW_PITCH` tall in all, or the wheel
   stops mid-row.
-- **How long a fight has left is `Expedition.BATTLE_LIMIT_SECONDS`, never `Battle.MAX_TICKS`**, which no
-  fight of an expedition reaches: 900 ticks against 3000. Ask `BossBarView.time_left_share()` or
-  `FightPace.limit()`. The frame after a lost fight the guardian is already healed to full and every hero is
-  at 0 health, by time or by wipe alike, and `Expedition.battle` is null: a view that shows how a fight
-  ended keeps what it last saw, as `FightPace` does.
+- **The frame after a lost fight the guardian is already healed to full**, every hero is at 0 health and
+  `Expedition.battle` is null: a view that shows how a fight ended keeps what it last saw, as the `BossBarView`
+  does its health. The guardian's fury (`Combatant.rises`, `harder()`) can still be read until its next fight begins.
 
 - **The game's window is `WindowSettings`' business** (spec 067): a played game opens maximized and
   remembers its window in `user://colony.window`; tests, `shot` and headless runs get none

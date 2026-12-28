@@ -3,12 +3,12 @@ extends FramePiece
 ## The guardian's health for the whole of a guardian fight, on the sharp layer at the top centre,
 ## a plain plate: the guardian's name in bold in its area's light at the left of the top row, its
 ## health as a number at the right ([code]1,234[/code] in bone, [code] / 2,000[/code] in faint),
-## and under the row a thin bar of the light on [code]mid[/code]. Under that a line shows the
-## time the fight has left, and a notch across the bar where the guardian's health has to be by
-## now for it to fall in time ([FightPace]): [code]faint[/code] while the party is ahead,
-## [code]gold[/code] while it is behind, the shortfall then in the light's dim. While the guardian
-## winds a move up, the move's name in white stands where its own did and a thin strip under the
-## time line fills until the blow, then flashes; it empties if the move is lost ([MoveCount]).
+## and under the row a thin bar of the light on [code]mid[/code]. Under that a row of
+## [constant PIPS] pips shows its fury ([member Combatant.rises]): one lights in [code]gold[/code]
+## each time it rises, white for the moment it does, and the rest are [code]mid[/code]; once all
+## are lit the row stays full. While the guardian winds a move up, the move's name in white stands
+## where its own did and a thin strip under the pips fills until the blow, then flashes; it empties
+## if the move is lost ([MoveCount]).
 ##
 ## It reads the fight from [member Expedition.battle]: it shows while the battle has a guardian
 ## in it and stops showing as soon as there is none (won, wiped, or anything else). The bar eases
@@ -17,8 +17,8 @@ extends FramePiece
 ## of [constant HeroFrameView.GLINT_RISE] or more glints once along it, as a hero's line does.
 ## The plate fades in as the fight begins, dropping [constant DROP] pixels to its place, and fades
 ## out as it ends, once the bar has come to the guardian's last health (empty, on a kill; as last
-## seen in the fight, on a loss) and the time line has flashed if it ran out; the
-## drop is drawn, never in [member Control.position]. After a stall it shows the present at once.
+## seen in the fight, on a loss, which heals it); the drop is drawn, never in
+## [member Control.position]. After a stall it shows the present at once.
 ## It moves only in [method advance], so a test can step it exactly, and is drawn again only when
 ## a pixel of what it paints changes; the [Hud] places it.
 
@@ -32,28 +32,29 @@ const HEIGHT: float = 34.0
 const PAD: float = 6.0
 const ROW_Y: float = 3.0
 const BAR_HEIGHT: float = 6.0
-const BAR_Y: float = TIME_Y - TIME_GAP - BAR_HEIGHT
-## The time line's height and top, and the gap between the bar and it.
-const TIME_HEIGHT: float = 2.0
-const TIME_GAP: float = 2.0
-const TIME_Y: float = HEIGHT - PAD - TIME_HEIGHT
-## The strip's height and top, under the time line.
+const BAR_Y: float = PIPS_Y - 2.0 - BAR_HEIGHT
+## The pips under the bar: how many, how tall, the space between two, and their row's top.
+const PIPS: int = 12
+const PIP_HEIGHT: float = 2.0
+const PIP_GAP: float = 2.0
+const PIPS_Y: float = HEIGHT - PAD - PIP_HEIGHT
+## The strip's height and top, under the pips.
 const COUNT_HEIGHT: float = 2.0
-const COUNT_Y: float = TIME_Y + TIME_HEIGHT + 2.0
-## How far the notch reaches past the bar, above and below.
-const NOTCH_OUT: float = 1.0
+const COUNT_Y: float = PIPS_Y + PIP_HEIGHT + 2.0
 ## Seconds the bar takes to ease to a new health, and the health lost behind it to close.
 const EASE_SECONDS: float = 0.3
 const TRAIL_SECONDS: float = 0.35
-## Seconds the bar flashes white after a hit, and the time line once the time has run out.
+## Seconds the bar flashes white after a hit, and a pip as it lights.
 const FLASH_SECONDS: float = 0.08
+const PIP_SECONDS: float = 0.3
 ## Seconds the plate takes to fade in as a fight begins, and out as it ends; the pixels above its
 ## place it is drawn at as it begins to fade in.
 const SHOW_SECONDS: float = 0.12
 const HIDE_SECONDS: float = 0.2
 const DROP: float = 4.0
-## Its tooltip, under the guardian's name.
+## Its tooltip, under the guardian's name, and the line of its fury under that.
 const TIP: String = "A guardian holds the way on: beat it to go further."
+const FURY_TIP: String = "The longer the fight, the harder it hits"
 
 ## How far the pen moves after a comma in the plain weight, read once; below 0 until then.
 static var _comma_advance: int = -1
@@ -73,21 +74,21 @@ var draw_calls: int = 0
 var raised_by: float = 0.0
 
 var _simulation: Simulation
-var _pace: FightPace = FightPace.new()
 var _count: MoveCount = MoveCount.new()
 var _world: World
 ## The guardian in the fight shown, or -1 from the fight's end.
 var _guardian_id: int = -1
-## The guardian last shown, null once the plate has gone: its health is read as the bar comes to
-## rest after the fight.
+## The guardian last shown, null once the plate has gone, and its health: as last seen in the fight
+## until the plate goes, 0 if it fell.
 var _last: Combatant
+var _health: int = 0
 var _shown := EasedValue.new(EASE_SECONDS)
 var _trail := EasedValue.new(TRAIL_SECONDS)
 ## The health the bar heads for, as last read: a rise of a tenth from it glints.
 var _goal: float = 0.0
 var _flash: float = 0.0
-## Seconds left of the time line's flash.
-var _time_flash: float = 0.0
+## Seconds left of the newest pip's flash.
+var _pip_flash: float = 0.0
 ## Seconds since a glint began along the bar; below 0 while none crosses.
 var _glint_age: float = -1.0
 ## Seconds into the plate's arrival, and into its leaving (below 0 until it leaves).
@@ -131,30 +132,31 @@ func setup(simulation: Simulation, world: World) -> void:
 	_simulation = simulation
 	_world = world
 	if world != null:
-		world.listeners.hear(_on_sim_event, [SimEvent.Kind.HIT])
+		world.listeners.hear(_on_sim_event, [SimEvent.Kind.HIT, SimEvent.Kind.FURY_ROSE])
 
 
 ## Follows the fight and moves the bar and the plate's coming and going on by [param delta]
 ## seconds.
 func advance(delta: float) -> void:
 	var guardian: Combatant = _fighting()
-	_time_flash = maxf(_time_flash - delta, 0.0)
 	if guardian != null:
-		_pace.follow(_simulation.expedition.battle, guardian)
+		_last = guardian
+		_health = maxi(guardian.health, 0)
 	if guardian != null and guardian.id != _guardian_id:
 		_arrive(guardian)
 	elif _guardian_id >= 0 and guardian == null:
 		_guardian_id = -1
-		_pace.stop()
-		_time_flash = FLASH_SECONDS if _pace.timed_out() else 0.0
+		if not _last.is_alive():
+			_health = 0
 	elif _guardian_id >= 0:
 		_arrival = minf(_arrival + delta, SHOW_SECONDS)
 	if _last == null:
 		return
-	_follow(_pace.health_share(), delta)
+	_follow(_health_share(), delta)
 	_count.follow(_simulation.expedition.battle, guardian, delta)
 	_name_move()
 	_flash = maxf(_flash - delta, 0.0)
+	_pip_flash = maxf(_pip_flash - delta, 0.0)
 	_show_words()
 	if _guardian_id < 0:
 		_leave_by(delta)
@@ -167,9 +169,8 @@ func advance(delta: float) -> void:
 	_drawn.see(_pixels(_trail.value, inner))
 	_drawn.see(_flash > 0.0)
 	_drawn.see(roundi(glint_place() * inner) if _glint_age >= 0.0 else -1)
-	_drawn.see(_pixels(_pace.left_share(), inner))
-	_drawn.see(_time_colour())
-	_drawn.see(_pace.has_pace())
+	_drawn.see(_lit())
+	_drawn.see(_pip_flash > 0.0)
 	_drawn.see(size)
 	_drawn.see(_light_name)
 	_drawn.see(_pixels(_count.share(), inner) if _count.is_showing() else -1)
@@ -186,10 +187,11 @@ func catch_up() -> void:
 	if _guardian_id < 0:
 		_gone()
 		return
-	_goal = _pace.health_share()
+	_goal = _health_share()
 	_shown.snap(_goal)
 	_trail.snap(_goal)
 	_flash = 0.0
+	_pip_flash = 0.0
 	_glint_age = -1.0
 	if not _count.is_running():
 		_count.forget()
@@ -208,7 +210,7 @@ func place(at: Vector2, width: float, _height: float) -> void:
 	_draw_raised()
 
 
-## The bar's tooltip, under the guardian's name: what a guardian is, then how the fight stands.
+## The bar's tooltip, under the guardian's name: what a guardian is, then its fury.
 func add_tips(tips: UiTip) -> void:
 	tips.attach(self, _tip, shown_name)
 
@@ -223,24 +225,14 @@ static func light(area_id: StringName) -> Color:
 	return UiColours.of_area(area_id).colour
 
 
-## Where the time line is drawn, in the panel: under the bar and as wide.
-func time_rect() -> Rect2:
-	return Rect2(PAD, TIME_Y, size.x - PAD * 2.0, TIME_HEIGHT)
+## Where the row of pips is drawn, in the panel: under the bar and as wide.
+func pips_rect() -> Rect2:
+	return Rect2(PAD, PIPS_Y, size.x - PAD * 2.0, PIP_HEIGHT)
 
 
-## Where the strip that counts a move in is drawn, in the panel: under the time line and as wide.
+## Where the strip that counts a move in is drawn, in the panel: under the pips and as wide.
 func count_rect() -> Rect2:
 	return Rect2(PAD, COUNT_Y, size.x - PAD * 2.0, COUNT_HEIGHT)
-
-
-## The share of the fight's time left, 1 at its start and 0 at the limit; 0 with no fight.
-func time_left_share() -> float:
-	return _pace.left_share() if _pace.is_fighting() else 0.0
-
-
-## The share of its health the guardian would have now on an even pace; 1 with no fight.
-func pace_share() -> float:
-	return _pace.left_share() if _pace.is_fighting() else 1.0
 
 
 ## The bar's fill now: white in a hit's flash, else the light of the area the party is in.
@@ -291,12 +283,11 @@ func shown_alpha() -> float:
 ## to come in unless the world is catching up.
 func _arrive(guardian: Combatant) -> void:
 	_guardian_id = guardian.id
-	_last = guardian
-	_goal = _pace.health_share()
+	_goal = _health_share()
 	_shown.snap(_goal)
 	_trail.snap(_goal)
 	_flash = 0.0
-	_time_flash = 0.0
+	_pip_flash = 0.0
 	_glint_age = -1.0
 	_arrival = 0.0
 	if _leaving >= 0.0:
@@ -325,11 +316,11 @@ func _follow(fraction: float, delta: float) -> void:
 		_trail.snap(_shown.value)
 
 
-## Once the bar has come to the guardian's last health and the time line's flash is over, fades
-## the plate out over [constant HIDE_SECONDS], then hides it.
+## Once the bar has come to the guardian's last health, fades the plate out over
+## [constant HIDE_SECONDS], then hides it.
 func _leave_by(delta: float) -> void:
 	if _leaving < 0.0:
-		if is_equal_approx(_shown.value, _goal) and _time_flash <= 0.0:
+		if is_equal_approx(_shown.value, _goal):
 			_leaving = 0.0
 		return
 	_leaving += delta
@@ -340,10 +331,9 @@ func _leave_by(delta: float) -> void:
 ## The plate hidden, its fight over.
 func _gone() -> void:
 	_last = null
-	_pace.forget()
+	_health = 0
 	_count.forget()
 	_name_move()
-	_time_flash = 0.0
 	_leaving = -1.0
 	_above = 0.0
 	_draw_raised()
@@ -389,12 +379,12 @@ func _name_move() -> void:
 ## Words the guardian's health when it changes, and lays the row out.
 func _show_words() -> void:
 	_worded.begin()
-	_worded.see(_pace.health())
+	_worded.see(_health)
 	_worded.see(_last.max_health)
 	_worded.see(size.x)
 	if not _worded.changed():
 		return
-	health_label.text = UiFormat.group_thousands(_pace.health())
+	health_label.text = UiFormat.group_thousands(_health)
 	most_label.text = " / %s" % UiFormat.group_thousands(_last.max_health)
 	_lay_out()
 
@@ -403,7 +393,7 @@ func _show_words() -> void:
 func _lay_out() -> void:
 	var right: float = size.x - PAD - FrameInk.of(most_label.text)
 	most_label.position = Vector2(right, ROW_Y)
-	var now: float = _number_ink(_pace.health())
+	var now: float = _number_ink(_health)
 	health_label.position = Vector2(right - now - UiText.SPACING, ROW_Y)
 
 
@@ -424,6 +414,16 @@ static func _number_ink(value: int) -> float:
 ## The guardian in the fight, or null when there is no guardian fight.
 func _fighting() -> Combatant:
 	return CombatEffects.battle_guardian(_simulation)
+
+
+## The health of the guardian last shown, as a share of its most.
+func _health_share() -> float:
+	return clampf(float(_health) / maxf(_last.max_health, 1.0), 0.0, 1.0)
+
+
+## How many pips are lit: one for each time the fury of the guardian last shown has risen.
+func _lit() -> int:
+	return mini(_last.rises, PIPS) if _last != null else 0
 
 
 ## How many whole pixels of a bar [param inner] wide [param fraction] fills, as the bar paints it.
@@ -447,20 +447,10 @@ func _area_light() -> DeepglowTone:
 
 
 func _tip() -> String:
-	var stands: String = _pace.words()
-	return TIP if stands.is_empty() else "%s\n%s" % [TIP, stands]
-
-
-## The time line's colour now: white in its flash, faint while there is time, then gold, blinking
-## at the very end for as long as the fight goes on.
-func _time_colour() -> Color:
-	if _time_flash > 0.0:
-		return UiColours.colour(UiColours.WHITE)
-	if not _pace.is_short():
-		return UiColours.colour(UiColours.FAINT)
-	if _pace.is_nearly_out() and _pace.is_fighting():
-		return FramePiece.blinking(UiColours.GOLD, UiColours.MID)
-	return UiColours.colour(UiColours.GOLD)
+	var harder: int = roundi(_last.harder() * 100.0) if _last != null else 0
+	if harder == 0:
+		return "%s\n%s." % [TIP, FURY_TIP]
+	return "%s\n%s: %d%% harder now." % [TIP, FURY_TIP, harder]
 
 
 func _draw() -> void:
@@ -475,14 +465,24 @@ func _draw() -> void:
 	if to > from:
 		var lost := Rect2(bar.position.x + from, bar.position.y, to - from, bar.size.y)
 		_paint(lost, _area_light().dim)
-	if _pace.has_pace():
-		_draw_pace(bar, from)
-	var time: Rect2 = time_rect()
-	var ink: Color = _time_colour()
-	UiBar.draw_bar(self, time, 1.0 if _time_flash > 0.0 else _pace.left_share(), ink, ink, ink)
-	draw_calls += 1
+	_draw_pips()
 	if _count.is_showing():
 		_draw_count()
+
+
+## The row of pips, in whole pixels from the bar's left end to its right.
+func _draw_pips() -> void:
+	var row: Rect2 = pips_rect()
+	var step: float = (row.size.x + PIP_GAP) / PIPS
+	var lit: int = _lit()
+	for i: int in PIPS:
+		var from: float = roundf(i * step)
+		var to: float = roundf((i + 1) * step) - PIP_GAP
+		var ink: StringName = UiColours.GOLD if i < lit else UiColours.MID
+		if i == lit - 1 and _pip_flash > 0.0:
+			ink = UiColours.WHITE
+		var pip := Rect2(row.position.x + from, row.position.y, to - from, row.size.y)
+		_paint(pip, UiColours.colour(ink))
 
 
 ## The strip that counts a move in: the light's hot over its track, white as the move lands.
@@ -497,32 +497,6 @@ func _draw_count() -> void:
 		_paint(Rect2(strip.position, Vector2(filled, strip.size.y)), ink)
 
 
-## The notch across [param bar] at an even pace and, while the fill, [param filled] pixels long,
-## reaches past it, the shortfall between the two, short of the fill's leading edge. A hit's flash
-## stays whole, and a glint shows over the shortfall as over the fill.
-func _draw_pace(bar: Rect2, filled: int) -> void:
-	var pace: int = _pixels(_pace.left_share(), bar.size.x)
-	var notch: int = mini(pace, int(bar.size.x) - 1)
-	var behind: bool = filled > pace
-	var end: int = filled if filled >= int(bar.size.x) else filled - 1
-	if behind and _flash <= 0.0 and end > notch + 1:
-		var x: float = bar.position.x + notch + 1
-		var short := Rect2(x, bar.position.y, end - notch - 1, bar.size.y)
-		_paint(short, _area_light().dim)
-		if _glint_age >= 0.0:
-			var wide: float = minf(UiBar.GLINT_WIDE, filled)
-			var at: float = bar.position.x + roundf(glint_place() * (filled - wide))
-			var band := Rect2(at, bar.position.y, wide, bar.size.y).intersection(short)
-			if band.has_area():
-				var white: Color = UiColours.colour(UiColours.WHITE)
-				_paint(band, _area_light().dim.lerp(white, UiBar.GLINT_SHARE))
-	var line := Rect2(bar.position.x + notch, bar.position.y, 1.0, bar.size.y)
-	_paint(
-		line.grow_individual(0.0, NOTCH_OUT, 0.0, NOTCH_OUT),
-		UiColours.colour(UiColours.GOLD if behind else UiColours.FAINT)
-	)
-
-
 ## Paints [param rect], recorded for tests as the bars' own strokes are.
 func _paint(rect: Rect2, colour: Color) -> void:
 	draw_rect(rect, colour)
@@ -533,8 +507,14 @@ func _paint(rect: Rect2, colour: Color) -> void:
 
 
 func _on_sim_event(event: SimEvent) -> void:
-	if event.kind != SimEvent.Kind.HIT or event.target_id != _guardian_id or _guardian_id < 0:
+	if _guardian_id < 0:
+		return
+	var rose: bool = event.kind == SimEvent.Kind.FURY_ROSE
+	if (event.source_id if rose else event.target_id) != _guardian_id:
 		return
 	if _world != null and not _world.may_animate(event):
 		return
-	_flash = FLASH_SECONDS
+	if not rose:
+		_flash = FLASH_SECONDS
+	elif event.amount <= PIPS:
+		_pip_flash = PIP_SECONDS

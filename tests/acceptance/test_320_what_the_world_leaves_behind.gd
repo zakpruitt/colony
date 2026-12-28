@@ -27,11 +27,12 @@ func test_r1_the_word_goes_when_the_party_stands() -> void:
 				_check_a_defeat(1.0 / fps, stalled, late)
 
 
-## Plays a defeat (out of time if [param late]) by the driver's own clock, [param delta] a frame.
+## Plays a defeat (of a fight cut off at its last tick if [param late]) by the driver's own clock,
+## [param delta] a frame.
 func _check_a_defeat(delta: float, stalled: bool, late: bool) -> void:
 	var what: String = "%.3f s a frame, stalled %s, late %s" % [delta, stalled, late]
 	var main: Main = _main()
-	var defeat: String = "OUT OF TIME" if late else "WIPED"
+	var defeat: String = "WIPED"
 	if late:
 		var fighting: bool = step_until(
 			main.simulation,
@@ -39,7 +40,7 @@ func _check_a_defeat(delta: float, stalled: bool, late: bool) -> void:
 			LIMIT_TICKS
 		)
 		assert_true(fighting, "setup: a fight")
-		main.simulation.expedition.battle.tick = ticks_in(Expedition.BATTLE_LIMIT_SECONDS) - 2
+		main.simulation.expedition.battle.tick = Battle.MAX_TICKS - 2
 	else:
 		_wipe(main.simulation)
 	var shown_for: float = 0.0

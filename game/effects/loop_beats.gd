@@ -1,10 +1,10 @@
 class_name LoopBeats
 extends RefCounted
 ## The beats of the loop on screen: LEVEL UP over the heroes who level together, each with its
-## rising sparks, z's drifting up from resting heroes, the WIPED (or OUT OF TIME) and stage-stable
-## banners, the light and sparks of every revival (the party's, a revive in a fight, a hero getting
-## up at the camp), and a guardian's coming (its name and the depth it guards) and its fall
-## (GUARDIAN SLAIN).
+## rising sparks, z's drifting up from resting heroes, the WIPED and stage-stable banners, the
+## light and sparks of every revival (the party's, a revive in a fight, a hero getting up at the
+## camp), and a guardian's coming (its name and the depth it guards), its flare each time its fury
+## rises and its fall (GUARDIAN SLAIN).
 ##
 ## It hears [signal World.sim_event] itself and makes its texts and particles through
 ## [CombatEffects], which made it and advances it once a frame.
@@ -47,6 +47,11 @@ const ANNOUNCE_RAISE: float = 92.0
 const ANNOUNCE_LINE_RAISE: float = 64.0
 const ANNOUNCE_LIFE: float = 2.0
 const ANNOUNCE_SHAKE: float = 4.0
+## A guardian's flare as its fury rises: how far past its body the ring opens, in pixels, its
+## sparks, and the longest one lives, in seconds.
+const FLARE_PAST: float = 10.0
+const FLARE_SPARKS: int = 16
+const FLARE_LIFE: float = 0.9
 ## GUARDIAN SLAIN: its font multiple, how far above the middle it sits and how long it stays.
 const SLAIN_SCALE: int = 4
 const SLAIN_RAISE: float = 64.0
@@ -65,7 +70,7 @@ var _levelled: Array[int] = []
 ## Resting, and each hero's seconds to its next z.
 var _resting: bool = false
 var _z_in: Dictionary[int, float] = {}
-## WIPED or OUT OF TIME, until the party stands; the pool may have freed it.
+## WIPED, until the party stands; the pool may have freed it.
 var _defeat: FxText
 ## A revival seen this frame, shown once the world has put the heroes back on their feet.
 var _revival_due: bool = false
@@ -92,6 +97,7 @@ func setup(
 			SimEvent.Kind.REST_STARTED,
 			SimEvent.Kind.REST_ENDED,
 			SimEvent.Kind.ENCOUNTER_STARTED,
+			SimEvent.Kind.FURY_ROSE,
 			SimEvent.Kind.GUARDIAN_SLAIN,
 			SimEvent.Kind.PARTY_WIPED,
 			SimEvent.Kind.PARTY_REVIVED,
@@ -172,15 +178,17 @@ func _on_sim_event(event: SimEvent) -> void:
 			var guardian: Combatant = CombatEffects.battle_guardian(_simulation)
 			if recent and guardian != null:
 				_announce(guardian)
+		SimEvent.Kind.FURY_ROSE:
+			if recent:
+				_flare(event.source_id)
 		SimEvent.Kind.GUARDIAN_SLAIN:
 			if recent:
 				_slain()
 		SimEvent.Kind.PARTY_WIPED:
 			_resting = false
 			if recent:
-				var defeat: String = "OUT OF TIME" if event.flag else "WIPED"
 				var lasts: float = GamePace.real(Expedition.REVIVE_SECONDS)
-				_defeat = _banner(defeat, UiColours.BONE, 3, lasts, Vector2.ZERO)
+				_defeat = _banner("WIPED", UiColours.BONE, 3, lasts, Vector2.ZERO)
 		SimEvent.Kind.PARTY_REVIVED:
 			# After a stall the frames' seconds fall behind the clock's, so the word may be left.
 			if is_instance_valid(_defeat):
@@ -409,6 +417,30 @@ func _announce(guardian: Combatant) -> void:
 		ANNOUNCE_LIFE
 	)
 	_world.camera.shake(ANNOUNCE_SHAKE)
+
+
+## The flare of guardian [param guardian_id] as its fury rises: a ring of its area's light opens
+## from its middle and sparks of that light rise off its body.
+func _flare(guardian_id: int) -> void:
+	var guardian: CharacterSprite = _world.character(guardian_id)
+	if guardian == null:
+		return
+	var light: HitColours.Kit = _fx.hit_colours.area()
+	var body: Rect2 = SpriteBounds.body_rect(guardian)
+	_fx.open_ring(body.get_center(), light.colour, body.size.x / 2.0 + FLARE_PAST)
+	var colours: PackedColorArray = [light.hot, light.colour, light.colour, light.dim]
+	for i: int in FLARE_SPARKS:
+		var spark: FxParticle = _fx.new_particle(&"fury")
+		if spark == null:
+			return
+		spark.color = colours[i % colours.size()]
+		spark.texture = _spark_texture if i % 4 == 0 else null
+		spark.size = 1 + i % 2
+		spark.velocity = Vector2(_rng.randf_range(-16.0, 16.0), -_rng.randf_range(35.0, 80.0))
+		spark.gravity = -25.0
+		spark.life = _rng.randf_range(0.5, FLARE_LIFE)
+		var across: float = _rng.randf_range(body.position.x, body.end.x)
+		spark.start(Vector2(across, _rng.randf_range(body.get_center().y, body.end.y)).round())
 
 
 ## GUARDIAN SLAIN, in gold, above the middle of the screen.

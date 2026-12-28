@@ -14,8 +14,7 @@ extends Node
 ## [code]ENCOUNTER_ENDED[/code] names the chamber, whose survivors ([method Chambers.monsters_in],
 ## a read that changes nothing, of the chamber's own record, which keeps them until the party wins
 ## there) are the monsters alive when the last hero fell; [code]PARTY_WIPED[/code] then works out
-## the first line ([method wipe_line]; [method journal_line] is the journal's), which says whether
-## the heroes fell or the fight ran out of time. Only a recent wipe
+## the first line ([method wipe_line]; [method journal_line] is the journal's). Only a recent wipe
 ## ([method World.is_recent]) is told: one from a stall or the time away is not, and leaves a note
 ## already showing unchanged. The note stays while the heroes are down and stand up
 ## again ([method FallenParty.is_telling]) and [constant LINGER_SECONDS] after, never counting down
@@ -118,8 +117,6 @@ var _area_now: StringName = &""
 var _lost_at: Vector2i = Vector2i(0, -1)
 var _lost_names: Array[String] = []
 var _lost_guardian: StringName = &""
-## How many monsters the fight last begun had; 0 when it was over before it was heard of.
-var _met: int = 0
 ## The last wipe worked out: the event, its first line, its depth, the safe depth then and its
 ## guardian (or &"").
 var _wipe: SimEvent = null
@@ -128,8 +125,6 @@ var _wipe_depth: int = 0
 var _wipe_area: StringName = &""
 var _wipe_safe: int = 0
 var _wipe_guardian: StringName = &""
-## True when several monsters were in the fight it was lost in.
-var _wipe_by_several: bool = false
 
 
 func _init() -> void:
@@ -152,7 +147,6 @@ func setup(
 	_shop = shop
 	_frame = frame
 	_area_now = simulation.expedition.place
-	_count_met()
 	panel = DefeatNoteView.new()
 	buttons = panel.buttons
 	for i: int in buttons.size():
@@ -214,7 +208,7 @@ func _update(delta: float) -> void:
 		_show()
 
 
-## [param thousandths] of the monsters' health as a share: [code]23%[/code], or
+## [param thousandths] of a guardian's health as a share: [code]23%[/code], or
 ## [code]under 1%[/code] below one in a hundred.
 static func share_text(thousandths: int) -> String:
 	return "under 1%" if thousandths < 10 else "%d%%" % (thousandths / 10)
@@ -263,8 +257,7 @@ func press(index: int) -> void:
 
 
 ## The first line for the wipe [param event] ([code]Beaten by the Slime King on Mossy Hollow
-## 5[/code], or [code]Ran out of time against the Slime King on Mossy Hollow 5[/code]),
-## worked out once per wipe from the fight lost and the depths the events had reached.
+## 5[/code]), worked out once per wipe from the fight lost and the depths the events had reached.
 func wipe_line(event: SimEvent) -> String:
 	if event == _wipe:
 		return _wipe_line
@@ -273,26 +266,22 @@ func wipe_line(event: SimEvent) -> String:
 	_wipe_area = _area_now
 	_wipe_safe = _safe_now
 	_wipe_guardian = &""
-	_wipe_by_several = false
 	var names: Array[String] = []
 	if _lost_at.y >= 0 and _lost_at.x == _wipe_depth:
 		names = _lost_names
 		_wipe_guardian = _lost_guardian
-		_wipe_by_several = maxi(_met, names.size()) > 1
 	_lost_at = Vector2i(0, -1)
 	_lost_names = []
 	_lost_guardian = &""
 	streak.lost(_wipe_area, _wipe_depth if _wipe_guardian != &"" else 0)
 	if _wipe_guardian != &"":
 		var who: String = Content.monster(_wipe_guardian).display_name
-		var how: String = "Ran out of time against" if event.flag else "Beaten by"
-		_wipe_line = "%s the %s on %s" % [how, who, _place(_wipe_depth)]
+		_wipe_line = "Beaten by the %s on %s" % [who, _place(_wipe_depth)]
 		if streak.count > 1:
 			_wipe_line += " (%d times)" % streak.count
 	else:
-		var how: String = "Ran out of time" if event.flag else "Beaten"
-		_wipe_line = "%s on %s" % [how, _place(_wipe_depth)]
-		if not event.flag and not names.is_empty():
+		_wipe_line = "Beaten on %s" % _place(_wipe_depth)
+		if not names.is_empty():
 			_wipe_line += " by " + crowd(names)
 	return _wipe_line
 
@@ -345,7 +334,6 @@ func _on_sim_event(event: SimEvent) -> void:
 			_safe_now = event.amount
 		SimEvent.Kind.ENCOUNTER_STARTED:
 			_lost_at = Vector2i(0, -1)
-			_count_met()
 		SimEvent.Kind.ENCOUNTER_ENDED:
 			_lost_at = Vector2i(0, -1)
 			if not event.flag:
@@ -356,12 +344,6 @@ func _on_sim_event(event: SimEvent) -> void:
 			wipe_line(event)
 			if _world != null and _world.may_animate(event):
 				_tell()
-
-
-## Counts the monsters of the fight in hand, the dead among them.
-func _count_met() -> void:
-	var battle: Battle = _simulation.expedition.battle
-	_met = battle.monsters.size() if battle != null else 0
 
 
 ## Remembers the fight just lost in chamber [param chamber_index] of the depth the events have
@@ -392,28 +374,25 @@ func _tell() -> void:
 	_update(0.0)
 
 
-## The plainest true reason for the wipe just worked out, or "": what a fight that ran out of time
-## still wanted, alone; else a guardian above the heroes'
-## level, then talent points unspent against a guardian, then a depth too far below the safe one.
+## The plainest true reason for the wipe just worked out, or "". Against a guardian: a level below
+## the one it asks for, then talent points not spent, then how close the fight was. Against others:
+## a depth too far below the safe one.
 func _reason() -> String:
-	var last: LastWipe = _simulation.expedition.last_wipe
-	if last.is_out_of_time():
-		var whose: String = "They had %s of their" if _wipe_by_several else "It had %s of its"
-		return whose % share_text(last.left) + " health left: more damage wins this"
-	if _wipe_guardian != &"":
-		var lowest: int = PartyLevels.lowest(_simulation.party)
-		var area: AreaDef = Content.area(_wipe_area)
-		var wanted: int = StageGoals.guardian_level(area, _wipe_depth) if area != null else 0
-		if lowest < wanted:
-			return "Heroes are level %d: about level %d can win" % [lowest, wanted]
-		var points: int = PartyLevels.unspent(_simulation.party)
-		if points > 0:
-			var word: String = "point is" if points == 1 else "points are"
-			return "Their level is enough, but %d talent %s not spent" % [points, word]
-	if _wipe_depth - _wipe_safe >= TOO_DEEP:
+	if _wipe_guardian == &"":
 		var below: int = _wipe_depth - _wipe_safe
+		if below < TOO_DEEP:
+			return ""
 		return "%s is %d past the safe stage" % [_place(_wipe_depth), below]
-	return ""
+	var lowest: int = PartyLevels.lowest(_simulation.party)
+	var area: AreaDef = Content.area(_wipe_area)
+	var wanted: int = StageGoals.guardian_level(area, _wipe_depth) if area != null else 0
+	if lowest < wanted:
+		return "Heroes are level %d: about level %d can win" % [lowest, wanted]
+	var points: int = PartyLevels.unspent(_simulation.party)
+	if points > 0:
+		var word: String = "point is" if points == 1 else "points are"
+		return "Their level is enough, but %d talent %s not spent" % [points, word]
+	return "It had %s of its health left" % share_text(_simulation.expedition.last_wipe.left)
 
 
 ## True when anything [method _suggest] reads has changed since this was last asked.

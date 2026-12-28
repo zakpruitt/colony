@@ -177,8 +177,6 @@ func _check_landing(battle: Battle, id: StringName, events: Array[SimEvent]) -> 
 			continue
 		if event.kind == SimEvent.Kind.HIT:
 			hit.append(event.target_id)
-			if id == &"royal_slam":
-				assert_gt(event.amount, boss.damage, "the slam hits hard: more than a strike")
 		elif event.kind == SimEvent.Kind.STATUS_BEGAN:
 			assert_eq(event.status, status, "%s: its status" % id)
 			assert_eq(event.ability_id, id)

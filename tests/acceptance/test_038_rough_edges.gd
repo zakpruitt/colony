@@ -270,6 +270,9 @@ func _guardian_fight(depth: int, side: int) -> void:
 	var off_body: Array[String] = []
 	var frames: int = 0
 	while frames < LIMIT_TICKS_5_MIN * FRAMES_PER_TICK:
+		# Where they stand is watched, not who wins: nobody falls to the guardian.
+		for hero: Combatant in _sim.expedition.battle.heroes:
+			hero.health = hero.max_health
 		_play_frame()
 		frames += 1
 		if GuardianSpacing.fighting_guardian(_sim) == null:

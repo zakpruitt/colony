@@ -157,8 +157,8 @@ func test_r2_says_why() -> void:
 	)
 	assert_true(_until_standing(), "the heroes stand")
 
-	# A guardian beats heroes at its level: the reason is not their level. Two below the safe
-	# depth it says that instead.
+	# A guardian beats heroes at its level with no point to spend: the note says how close it was
+	# (spec 395), two below the safe depth as well.
 	for hero: Hero in _sim.party.heroes:
 		hero.gain_xp(
 			(
@@ -175,7 +175,7 @@ func test_r2_says_why() -> void:
 	assert_true(_lose_next_fight(), "the party loses to the guardian again")
 	lines = _note().lines()
 	assert_eq(lines.size(), 2, "a second line")
-	assert_eq(lines[1], "Mossy Hollow 5 is 3 past the safe stage", "the depth, not the level")
+	assert_eq(lines[1], "It had 100% of its health left", "how close, not the level")
 	assert_true(_until_standing(), "the heroes stand")
 
 	# 2. Ordinary monsters, two or more below the safe depth.

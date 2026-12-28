@@ -24,6 +24,10 @@ const LENGTH_RATIO_HIGH: float = 2.6
 const GUARDIAN_STAGE: int = 5
 const RUN_SEEDS: Array[int] = [1, 2, 3]
 const RUN_MINUTES: int = 30
+## How much longer such a run may last, for a party beaten near its end to get up and go on, and how
+## many tiles from where it got up it has gone on.
+const MINUTES_MORE: int = 3
+const GONE_ON: float = 5.0
 ## The 30 minute runs wipe the party once by hand, at this minute, if it has not fallen by itself.
 const WIPE_MINUTE: int = 12
 
@@ -633,9 +637,17 @@ func test_r6_a_wiped_party_comes_back_to_the_entry() -> void:
 # --- R7 ------------------------------------------------------------------------
 
 
+## Whether the party lies beaten, or has yet to leave the place where it gets up.
+static func _is_getting_up(sim: Simulation) -> bool:
+	var e: Expedition = sim.expedition
+	var entry: float = sim.labyrinth.level(e.depth).course.entry
+	return e.state == Expedition.State.REVIVING or absf(e.x - entry) <= GONE_ON
+
+
 ## Plays [param seed_value] on winding stages for [constant RUN_MINUTES], buying upgrades and
-## spending talents, and returns its state hash. With [param watched] it counts what it sees
-## into [param tally] and lists what broke R7 in [param wrong].
+## spending talents, and returns its state hash; a party beaten by then is up and off again as the
+## run ends. With [param watched] it counts what it sees into [param tally] and lists what broke R7
+## in [param wrong].
 func _play(
 	seed_value: int, watched: bool, tally: Dictionary[String, int], wrong: Array[String]
 ) -> int:
@@ -644,7 +656,9 @@ func _play(
 	var seen: Array[int] = []
 	var revived_at: float = -1.0
 	var felled: bool = false
-	for tick: int in RUN_MINUTES * 60 * TICKS:
+	for tick: int in (RUN_MINUTES + MINUTES_MORE) * 60 * TICKS:
+		if tick >= RUN_MINUTES * 60 * TICKS and not _is_getting_up(sim):
+			break
 		var was_climbing: bool = e.state == Expedition.State.CLIMBING
 		var was_on: int = e.depth
 		var back_to: int = e.falls_back_to()
@@ -678,7 +692,7 @@ func _play(
 						tally["guardians_waiting"] += int(_is_guardian(waiting[0]))
 				SimEvent.Kind.PARTY_WIPED:
 					tally["wipes"] += 1
-					if revived_at >= 0.0:  # wiped again within 5 tiles of where it got up
+					if revived_at >= 0.0:  # wiped again before it had gone on
 						tally["cut_short"] += 1
 						revived_at = -1.0
 				SimEvent.Kind.PARTY_REVIVED:
@@ -716,7 +730,7 @@ func _play(
 				wrong.append("%s: on a side path in room %d" % [where, e.chamber().index])
 		elif not away and e.chamber() != null and not seen.has(e.chamber().index):
 			seen.append(e.chamber().index)
-		if revived_at >= 0.0 and e.x > revived_at + 5.0:
+		if revived_at >= 0.0 and e.x > revived_at + GONE_ON:
 			tally["went_on"] += 1
 			revived_at = -1.0
 		tally["furthest"] = maxi(tally["furthest"], e.depth)
