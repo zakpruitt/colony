@@ -113,9 +113,13 @@ func waiting_at_camp() -> Array[StringName]:
 	return found
 
 
-## Its artifact not found yet; never so of a class in [constant Party.STARTING_CLASSES].
+## Its artifact in some cache and not found yet; never so of a class not in play
+## ([method HeroClassDef.in_play]) or in [constant Party.STARTING_CLASSES].
 func is_hidden(class_id: StringName) -> bool:
-	return not Party.STARTING_CLASSES.has(class_id) and not _party.artifacts.has(class_id)
+	if Party.STARTING_CLASSES.has(class_id) or _party.artifacts.has(class_id):
+		return false
+	var def: HeroClassDef = Content.hero_class(class_id)
+	return def != null and def.in_play()
 
 
 ## How many classes are hidden ([method is_hidden]).

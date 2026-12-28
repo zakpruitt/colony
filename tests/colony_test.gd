@@ -227,6 +227,18 @@ static func _first_nodes(class_id: StringName, steps: int) -> Array[StringName]:
 # --- Who is in the colony -----------------------------------------------------
 
 
+## Every class with its four abilities, in play or not, in [method Content.hero_class_ids] order.
+static func finished_classes() -> Array[StringName]:
+	return Content.hero_class_ids().filter(
+		func(id: StringName) -> bool: return Content.hero_class(id).is_finished()
+	)
+
+
+## Every class in play.
+static func classes_in_play() -> Array[StringName]:
+	return Content.classes_in_play()
+
+
 ## The hero of [param class_id] in [param party]'s colony, going down or benched, or null: it has at
 ## most one of a class.
 static func hero_of(party: Party, class_id: StringName) -> Hero:
@@ -572,7 +584,7 @@ static func _effect_landed(
 
 ## A hero's class to fight with in a test: 100 health, 10 damage a second and nothing that rolls or
 ## mends; each of [param overrides] (a field's name to its value) set over that. As a class not of
-## the starting four it has an artifact and a price.
+## the starting four it has an artifact and a price; with no abilities, no cache holds it.
 static func make_hero_def(role: HeroClassDef.Role, overrides: Dictionary = {}) -> HeroClassDef:
 	var def := HeroClassDef.new()
 	def.id = &"test_hero"
@@ -590,7 +602,6 @@ static func make_hero_def(role: HeroClassDef.Role, overrides: Dictionary = {}) -
 	def.health_per_level = 10
 	def.damage_per_level = 1
 	def.artifact_name = "Test Trinket"
-	def.artifact_chance = 0.1
 	def.recruit_gold = 100
 	def.microskills = [&"lockpicker"]
 	def.microskill_levels = [2]

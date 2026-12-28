@@ -41,7 +41,8 @@ const NOT_NEGATIVE: Array[StringName] = [
 @export var artifact_name: String = ""
 ## A picture id; &"" for the shared placeholder.
 @export var artifact_picture: StringName = &""
-## The chance, per cache opened, that the artifact is in it: above 0 and at most 1.
+## The chance, per cache opened, that the artifact is in it: at most 1. At 0 no cache holds it and
+## the class is not in play ([method in_play]).
 @export var artifact_chance: float = 0.0
 @export var recruit_gold: int = 0
 ## A [ResourceDef] id, or &"" for none.
@@ -50,9 +51,9 @@ const NOT_NEGATIVE: Array[StringName] = [
 ## The class whose pictures and sheet this class's heroes are drawn with until it has its own;
 ## &"" for its own.
 @export var looks_like: StringName = &""
-## The class's abilities, as [AbilityDef] ids: none, or exactly [constant ABILITIES] actions,
-## each with its tree of augments, the first known from the start (see [AbilityTree]). An ability
-## belongs to one class only.
+## The class's abilities, as [AbilityDef] ids: exactly [constant ABILITIES] actions, each with its
+## tree of augments, the first known from the start (see [AbilityTree]), or none for a class still
+## being built ([method is_finished]). An ability belongs to one class only.
 @export var abilities: Array[StringName] = []
 ## The [AreaDef] id of the area this class's heroes bring more from on a gathering trip
 ## ([method Gathering.has_knack]); &"" for none.
@@ -62,6 +63,17 @@ const NOT_NEGATIVE: Array[StringName] = [
 ## The class this class's heroes are drawn as: [member looks_like], or its own id.
 func look() -> StringName:
 	return id if looks_like == &"" else looks_like
+
+
+## Whether the game may hand this class out: a new game starts with it, or a cache may hold its
+## artifact.
+func in_play() -> bool:
+	return Party.STARTING_CLASSES.has(id) or artifact_chance > 0.0
+
+
+## Whether it has its four abilities; one that has none is still being built.
+func is_finished() -> bool:
+	return abilities.size() == ABILITIES
 
 
 ## The class's natural microskill: what a new hero of it holds; &"" for a class with none.
@@ -118,9 +130,12 @@ func _check_look(problems: PackedStringArray) -> void:
 		problems.append("looks_like: %s itself looks like %s" % [looks_like, other.looks_like])
 
 
-## The abilities are none or [constant ABILITIES] actions with trees, each of no other class.
+## The abilities are [constant ABILITIES] actions with trees, each of no other class, or none while
+## the class is not in play.
 func _check_abilities(problems: PackedStringArray) -> void:
 	if abilities.is_empty():
+		if in_play():
+			problems.append("abilities: none, for a class that is in play")
 		return
 	if abilities.size() != ABILITIES:
 		problems.append("abilities: %d listed, not %d" % [abilities.size(), ABILITIES])
@@ -152,8 +167,8 @@ func _check_abilities(problems: PackedStringArray) -> void:
 func _check_request(problems: PackedStringArray) -> void:
 	if artifact_name.is_empty():
 		problems.append("artifact_name: empty for a class that is recruited")
-	if artifact_chance <= 0.0 or artifact_chance > 1.0:
-		problems.append("artifact_chance: %s is not above 0 and at most 1" % artifact_chance)
+	if artifact_chance < 0.0 or artifact_chance > 1.0:
+		problems.append("artifact_chance: %s is not from 0 to 1" % artifact_chance)
 	if recruit_gold < 1:
 		problems.append("recruit_gold: %d is below 1" % recruit_gold)
 	if recruit_resource != &"" and Content.resource_def(recruit_resource) == null:

@@ -130,6 +130,12 @@ static func hero_class_ids() -> Array[StringName]:
 	return _ids_of(Kind.HEROES)
 
 
+## The ids of the classes the game may hand out ([method HeroClassDef.in_play]), in the order of
+## [method hero_class_ids].
+static func classes_in_play() -> Array[StringName]:
+	return hero_class_ids().filter(func(id: StringName) -> bool: return hero_class(id).in_play())
+
+
 ## Every monster id, sorted.
 static func monster_ids() -> Array[StringName]:
 	return _ids_of(Kind.MONSTERS)

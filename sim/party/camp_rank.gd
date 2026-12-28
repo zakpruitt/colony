@@ -62,7 +62,7 @@ static func most() -> int:
 		count += Content.workshop(id).levels() + Content.workshop(id).finish_at.size()
 	for id: StringName in Content.great_work_ids():
 		count += Content.great_work(id).stages()
-	count += Content.hero_class_ids().size() - Party.STARTING_CLASSES.size()
+	count += Content.classes_in_play().size() - Party.STARTING_CLASSES.size()
 	return count + Content.pet_ids().size() + Content.area_ids().size()
 
 
