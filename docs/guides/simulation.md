@@ -186,7 +186,9 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   play otherwise.
 - **A blow may come later than it was dealt.** On a stopped fighter `Battle.land_blow` keeps it and gives back 0,
   as it does on the untouchable, and it lands from the same `Blow` when the status ends. What is done with a blow
-  is done where it lands (`land_blow`, `BattleAbilities.after_damage`), not after the call that dealt it.
+  is done where it lands (`land_blow`, `BattleAbilities.after_damage`), not after the call that dealt it. A view
+  that reads a `HIT` by what is around it (the statuses on now, a landing just told, a shot falling due) has to
+  leave out those that waited (`SimEvent.has_waited`), and settle whose they are as they come (`BLOW_WAITS`).
 - **Monsters go for the party's tank**, so a test in which a monster has to strike somebody else puts no
   `Role.TANK` in the party, or one that has fallen. A hero made to stand by and be healed or shielded is no tank.
 
