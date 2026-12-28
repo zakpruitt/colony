@@ -5,12 +5,17 @@ extends HeroCompanion
 ## Its eyes stay in while it lies fallen, and it leaves no trail.
 ##
 ## The sheet's `stalks` stay on the figure, posed with the head and unseen: the eyes here are drawn
-## in their place, and the figure is as tall as with them. A drawer takes the slime alone, and has
-## the eyes in, a frame at a time ([method draw_in]).
+## in their place, and the figure is as tall as with them. A drawer takes the slime alone, has the
+## eyes in ([method draw_in]) and lights the spiral on its shell ([method light_up]), a frame at a
+## time.
 
 const STALKS: StringName = &"stalks"
 const HEAD: StringName = &"head"
 const BODY: StringName = &"body"
+const ARM: StringName = &"arm"
+## How much nearer to white than the hot of what it wears the light in its spiral is: so near that
+## what moves in its shell leaves the light alone, and it is told from the rest at a glance.
+const PALER: float = 0.6
 ## Times a second its eyes are looked at, every other beat: they move by whole pixels, a few a
 ## second.
 const LOOKS: float = 15.0
@@ -52,6 +57,8 @@ const DITHERS: int = 4
 var stalks: Array[PixelInk] = [PixelInk.new(), PixelInk.new()]
 var foot: PixelInk
 var slime: PixelInk
+## What is lit of the spiral on its shell, on the arm's canvas.
+var light := PixelInk.new()
 
 ## The foot at each pixel its wave may be at; the slime for each place it may begin at in the
 ## world's dither, and in each of those for each place its glint may be at; and none of it.
@@ -60,6 +67,14 @@ var _slimes: Array[PixelInk] = []
 var _dry := PixelInk.new()
 var _on_head: Node2D
 var _on_body: Node2D
+var _on_arm: Node2D
+## The pixels of the spiral, from its shell's rim to the middle; how many of them are lit, and
+## whether white; and what a drawer has asked for since they were last looked at.
+var _spiral: PackedVector2Array = []
+var _lit: int = 0
+var _white: bool = false
+var _share: float = 0.0
+var _whitened: bool = false
 ## Per eye: the pixel its stalk ends on when it is all the way out, the one it ends on now, how far
 ## out it is (0 to 1) and whether it looks ahead.
 var _ends: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
@@ -97,9 +112,18 @@ func draw_in(share: float) -> void:
 	_asked = clampf(share, 0.0, 1.0)
 
 
+## The spiral on its shell is lit in this frame as far as [param share] (0 to 1) of the way from the
+## rim to the middle, and is white with [param white]: whoever has it lit asks in each one, and who
+## asks for the most has it. In the first in which nobody does, it is dark.
+func light_up(share: float, white: bool = false) -> void:
+	_share = maxf(_share, minf(share, 1.0))
+	_whitened = _whitened or white
+
+
 func dye(worn: DeepglowTone) -> void:
 	super(worn)
 	_edge = _rimmed(worn, Color.BLACK)
+	_lit = -1
 	_look = -1
 	_crest = -1
 	_slid = Vector2i.MIN
@@ -114,10 +138,25 @@ func _begin() -> void:
 	_parts[STALKS].visible = false
 	_on_head = _open_canvas(_draw_stalks, HEAD)
 	_on_body = _open_canvas(func() -> void: foot.draw_on(_on_body), BODY)
+	_on_arm = _open_canvas(func() -> void: light.draw_on(_on_arm), ARM)
+	for row: Dictionary in HeroExtras.ROWS[&"shellback"]:
+		if row["part"] == ARM:
+			_spiral.append_array(PackedVector2Array(row["points"] as Array))
 
 
 func _taken_things() -> Array[Node2D]:
 	return [self]
+
+
+func _follow_pose() -> void:
+	super()
+	var lit: int = ceili(_share * _spiral.size())
+	if lit != _lit or _whitened != _white:
+		_lit = lit
+		_white = _whitened
+		_lay_light()
+	_share = 0.0
+	_whitened = false
 
 
 func _move(delta: float) -> void:
@@ -151,6 +190,15 @@ func _draw() -> void:
 func _draw_stalks() -> void:
 	for stalk: PixelInk in stalks:
 		stalk.draw_on(_on_head)
+
+
+## Lays what is lit of the spiral.
+func _lay_light() -> void:
+	var colour: Color = Color.WHITE if _white else tone.hot.lerp(Color.WHITE, PALER)
+	light.clear()
+	for index: int in _lit:
+		light.put(_spiral[index], colour)
+	_on_arm.queue_redraw()
 
 
 ## Moves each eye on, and lays one anew when it has moved a pixel, or [param anew].

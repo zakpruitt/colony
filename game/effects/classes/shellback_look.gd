@@ -89,7 +89,7 @@ func draw_winding(act: ClassDrawer.Act) -> void:
 		return
 	var shell: ShellbackShell = (drawer.shape_of(act) as Closed).shell
 	shell.facing = sprite.seat.facing
-	shell.kept = kept_by(act.source)
+	shell.kept = drawer.kept_by(act.source)
 	lay_by(shell, ShellbackFigure.feet_of(sprite))
 	var share: float = _wound(act)
 	shell.middle = ShellbackFigure.on_arm(sprite).lerp(shell.middle, share * share)
@@ -129,15 +129,6 @@ func let_out(sprite: CharacterSprite, act: ClassDrawer.Act, closed: Closed) -> v
 func lay_by(shell: ShellbackShell, feet: Vector2) -> void:
 	var small: float = inverse_lerp(ShellbackShell.WHOLE, ShellbackShell.ON_ARM, shell.radius)
 	shell.roll_to(feet.x + AHEAD * shell.facing * clampf(small, 0.0, 1.0), feet.y)
-
-
-## What the hero with [param id] has kept of the damage dealt to it, as a share of its health.
-func kept_by(id: int) -> float:
-	var battle: Battle = drawer.world().simulation.expedition.battle
-	var fighter: Combatant = battle.combatant(id) if battle != null else null
-	if fighter == null or fighter.max_health <= 0:
-		return 0.0
-	return float(fighter.memory.kept) / fighter.max_health
 
 
 ## A wave of slime along the floor from [param x], a crest running out each way to [param half]

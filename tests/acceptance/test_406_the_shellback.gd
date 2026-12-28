@@ -192,6 +192,7 @@ const MOMENTS: Dictionary[StringName, Array] = {
 	&"duck_in": [-1, 8, 40],
 	&"rollout": [-1, 3, 9],
 	&"slick": [-1, 5, 11],
+	&"give_it_back": [-1, 2, 7],
 }
 ## How far a figure is squeezed here, across and down.
 const SQUEEZED := Vector2(0.6, 0.4)
@@ -244,6 +245,39 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 		await _check_duck_in(all)
 		await _check_rollout(all)
 		await _check_slick(all)
+		await _check_give_it_back(all)
+
+
+## The spiral on its shell is lit from the rim as far as the share of its health that it has kept:
+## dark as a fight begins and once it is over, a little further with every blow. All of it is lit,
+## and white, by the time it is given back, and dark as it is.
+func test_r3_the_light_in_its_spiral_is_the_count() -> void:
+	_fight()
+	_calm()
+	var light: PixelInk = (_world.character(_user).companion as ShellbackCompanion).light
+	var spiral: PackedVector2Array = []
+	for row: Dictionary in HeroExtras.ROWS[&"shellback"]:
+		if row["part"] == &"arm":
+			spiral.append_array(PackedVector2Array(row["points"] as Array))
+	for kept: int in [0, 100, 200, 300]:
+		if kept > 0:
+			_strike(_battle.monsters[0], _fighter(), 100)
+		_play_frames(2)
+		var lit: PackedVector2Array = light.pixels()
+		assert_almost_eq(float(lit.size()) / spiral.size(), kept / 1000.0, 0.03, "%d kept" % kept)
+		assert_eq(lit, spiral.slice(0, lit.size()), "%d: from the rim inwards" % kept)
+	_cast(GIVE, SimEvent.Kind.ABILITY_STARTED)
+	_play_to(_sim.tick + 4)
+	assert_eq(light.pixels(), spiral, "all of it is lit as it winds up")
+	assert_eq(light.colour_at(Vector2i(spiral[-1])), Color.WHITE, "and white")
+	_cast(GIVE)
+	_play_frames(1)
+	assert_eq(light.pixels().size(), 0, "it has given it back")
+	_strike(_battle.monsters[0], _fighter(), 100)
+	_fell_all()
+	_play_to(_sim.tick + 3)
+	assert_null(_battle, "(the fight is over)")
+	assert_eq(light.pixels().size(), 0, "and with the fight it forgets")
 
 
 ## Its eyes are as far in as is asked, in the frames in which it is, and out again without a word.
@@ -552,16 +586,90 @@ func _check_on_the_film(from: int, enemies: Array[int]) -> void:
 	assert_eq((await _snap()).size(), 0, "and it is dry after it")
 
 
+## It leans back as it winds up. With the use a spiral unwinds out of its shell: the end of its arm
+## is at the furthest of them as the blow lands, which throws them all up, and it comes apart. With
+## its augments there is more to come ([method _check_what_else_it_gives]).
+func _check_give_it_back(all: bool) -> void:
+	_stand_apart(GIVE)
+	var enemies: Array[int] = _foe_ids().slice(0, 3)
+	var figure: Node2D = _world.character(_user).get_node(^"Mirror")
+	_cast(GIVE, SimEvent.Kind.ABILITY_STARTED)
+	_play_to(_sim.tick + 4)
+	assert_lt(figure.rotation, -0.1, "it leans back")
+	var from: int = _cast(GIVE).tick
+	var feet: int = roundi(_feet_of(_user).x)
+	var ends: Array[int] = []
+	for after: int in [1, 2, 3]:
+		_play_into(from + after)
+		var drawn: Dictionary[Vector2i, Color] = await _snap()
+		ends.append(_row_extent(drawn, feet, _floor_row() - 20, _any(), 20).y)
+		for hero: Combatant in _battle.heroes.slice(1) if all else []:
+			var thread: int = _lit(drawn, _about(hero.id, 7), _warm())
+			assert_eq(thread > 4, after == 3, "%d: a thread of light is at each ally" % after)
+	assert_true(ends[0] < ends[1] and ends[1] < ends[2] - 9, "it unwinds: %s" % str(ends))
+	assert_almost_eq(ends[2] + feet, roundi(_feet_of(enemies[2]).x), 9, "and is at the furthest")
+	assert_gt(figure.rotation, 0.1, "it leans in behind it")
+	await _check_seen_at(enemies, "the burst")
+	_play_to(from + 4)
+	assert_eq(_thrown(), enemies, "it throws up all of them and nobody else")
+	if all:
+		await _check_what_else_it_gives(from, enemies)
+	else:
+		_play_to(from + 8)
+	assert_true(_is_itself(), "it stands as it stood")
+	assert_eq((await _snap()).size(), 0, "and nothing is left")
+
+
+## Drops fall on each ally, itself too, and close round it; an arm whips out at the strongest and
+## back; a second spiral, turning the other way, throws them all up again; and as long as they are
+## blinded, spots are before the eyes of each. The spirals are white, all else is in its colours.
+func _check_what_else_it_gives(from: int, enemies: Array[int]) -> void:
+	var feet: int = roundi(_feet_of(_user).x) + 14
+	var wide: int = roundi(_feet_of(enemies[2]).x) - 14 - feet
+	var between := Rect2i(feet, _floor_row() - 90, wide, 86)
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	for hero: Combatant in _battle.heroes:
+		var over := Rect2i(Vector2i(_drawer().head_of(hero.id)) - Vector2i(8, 16), Vector2i(17, 16))
+		assert_gt(_lit(drawn, over, _warm()), 2, "drops fall on each ally")
+	var burst := _shape_of(_sole(&"burst")) as ShellbackGiveItBack.Burst
+	assert_lt(burst.first.way * burst.second.way, 0.0, "the second turns the other way")
+	_play_into(from + 5)
+	assert_gt(_columns(await _snap(), between), wide * 9 / 10, "an arm is out at the strongest")
+	_play_to(from + 6)
+	drawn = await _snap()
+	for hero: Combatant in _battle.heroes:
+		for side: int in [-1, 1]:
+			var beside := Rect2i(_mid(hero.id) + Vector2i(side * 9 - 4, -6), Vector2i(9, 13))
+			assert_gt(_lit(drawn, beside, _warm()), 4, "they close round it")
+	_play_to(from + 7)
+	assert_lt(_columns(await _snap(), between), wide / 5, "and it is back")
+	var ends: Array[int] = []
+	for after: int in [8, 9]:
+		_play_into(from + after)
+		var white: Array[Color] = [Color.WHITE]
+		ends.append(_row_extent(await _snap(), feet, _floor_row() - 20, white, 20).y)
+	assert_almost_eq(ends[1], wide + 14, 9, "a second spiral is at the furthest")
+	assert_lt(ends[0], ends[1] - 9, "and came to it from the shell")
+	_play_to(from + 10)
+	assert_eq(_thrown(), enemies, "it throws them all up again")
+	for after: int in [14, 23, 32, 34]:
+		_play_to(from + after)
+		for id: int in enemies:
+			var spots: int = _lit(await _snap(), _about(id, 12))
+			assert_eq(spots > 4, after < 33, "%d: spots before its eyes" % after)
+
+
+## How many columns of [param box] have a pixel of [method _warm] in [param drawn].
+func _columns(drawn: Dictionary[Vector2i, Color], box: Rect2i) -> int:
+	var found: Dictionary[int, bool] = {}
+	for place: Vector2i in _only(drawn, box, _warm()):
+		found[place.x] = true
+	return found.size()
+
+
 ## Where fighter [param id] stands, [param half] pixels each way and over whatever is on the floor.
 func _over_film(id: int, half: int) -> Rect2i:
 	return Rect2i(roundi(_feet_of(id).x) - half, _floor_row() - 32, half * 2 + 1, 22)
-
-
-## True while its figure is its own: drawn whole, with its shell, where it stands.
-func _is_itself() -> bool:
-	var sprite: CharacterSprite = _world.character(_user)
-	var stands: bool = (sprite.get_node(^"Mirror") as Node2D).position.y == 0.0
-	return _is_out() and stands and sprite.look.pose == &"" and sprite.loans.squeezed == Vector2.ONE
 
 
 ## Where the closed shell is in [param drawn]: the box round all that is black but behind the
@@ -573,17 +681,6 @@ func _shell_in(drawn: Dictionary[Vector2i, Color]) -> Rect2i:
 		var spot := Rect2i(place, Vector2i.ONE)
 		box = box.merge(spot) if box.has_area() else spot
 	return box
-
-
-## What the drawer has in this frame lies on each fighter of [param reached] and on no enemy else,
-## slime on the floor left out.
-func _check_seen_at(reached: Array[int], what: String) -> void:
-	var drawn: Dictionary[Vector2i, Color] = await _snap()
-	var over := Rect2i(-100_000, -100_000, 200_000, 100_000 + _floor_row() - 5)
-	for i: int in 3:
-		var id: int = _battle.monsters[i].id
-		var seen: bool = _lit(drawn, _about(id, 7).intersection(over)) > 0
-		assert_eq(seen, reached.has(id), "%s, at enemy %d" % [what, i + 1])
 
 
 ## Where the closed shell stands.
@@ -617,9 +714,26 @@ func _wave_tall(drawn: Dictionary[Vector2i, Color]) -> int:
 func test_r4_it_lets_go() -> void:
 	for ability: StringName in MOMENTS:
 		_fight(_five_of_each())
-		await _check_it_goes_along(ability)
-		_check_it_lets_go(ability, MOMENTS[ability], GIVE)
+		if ability == GIVE:
+			await _check_it_goes_on_without_it()
+		else:
+			await _check_it_goes_along(ability)
+		_check_it_lets_go(ability, MOMENTS[ability], &"slick" if ability == GIVE else GIVE)
 		assert_eq(_acts_of(&"shell").size(), 0, "%s: no shell stays behind" % ability)
+
+
+## Give It Back is a stance, which a step ends. What it has let go of is over them all the same,
+## though it has fallen since.
+func _check_it_goes_on_without_it() -> void:
+	_play_a_move(GIVE, 1)
+	assert_false(_is_itself(), "(it leans in)")
+	_fighter().x += 0.5
+	_play_frames(2)
+	assert_true(_is_itself(), "it stands as it takes a step")
+	_fell(_user)
+	_play_into(_sim.tick + 2)
+	await _check_seen_at(_foe_ids().slice(0, 3), "the burst of one that fell")
+	_let_it_be()
 
 
 ## In the middle of its move the fight walks it a step and has it strike: the figure stays in, the
@@ -818,17 +932,6 @@ static func _seen_of(sprite: CharacterSprite) -> Array[CanvasItem]:
 		if item.is_visible_in_tree() and item != sprite.champion and not mark:
 			found.append(item)
 	return found
-
-
-## The box of pixels [param sprite]'s figure covers, from where it stands; what hovers beside it
-## (the drone) is none of it.
-static func _box_over(sprite: CharacterSprite) -> Rect2i:
-	var box := Rect2i()
-	var home: Node2D = sprite.get_parent() as Node2D
-	for pixel: Vector2i in Pictures.covered_by(sprite, home, HeroLife.DRONE):
-		var spot := Rect2i(pixel - Vector2i(sprite.position), Vector2i.ONE)
-		box = box.merge(spot) if box.has_area() else spot
-	return box
 
 
 # --- R9 ------------------------------------------------------------------------

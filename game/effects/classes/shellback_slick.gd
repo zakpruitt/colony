@@ -569,7 +569,7 @@ func _slide(act: ClassDrawer.Act, sliding: ShellbackSliding, delta: float) -> vo
 			throw_drops(shell.middle, 6, 40.0, 30.0)
 		return
 	sliding.home = ShellbackFigure.feet_of(sprite).x
-	shell.kept = kept_by(act.source)
+	shell.kept = drawer.kept_by(act.source)
 	if not sliding.is_under_way(act.age):
 		shell.middle = ShellbackFigure.on_arm(sprite)
 		return

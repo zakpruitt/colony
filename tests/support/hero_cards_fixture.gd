@@ -274,6 +274,11 @@ func _any() -> Array[Color]:
 	return [_tone().dim, _tone().colour, _tone().hot, Color.WHITE]
 
 
+## And but white.
+func _warm() -> Array[Color]:
+	return [_tone().dim, _tone().colour, _tone().hot]
+
+
 ## Of [param drawn], the pixels in [param box] of one of [param colours].
 static func _only(
 	drawn: Dictionary[Vector2i, Color], box: Rect2i, colours: Array[Color]
@@ -285,9 +290,47 @@ static func _only(
 	return found
 
 
+## What the drawer has in this frame lies on each fighter of [param reached] and on no enemy else,
+## the floor's lowest five rows left out.
+func _check_seen_at(reached: Array[int], what: String) -> void:
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	var over := Rect2i(-100_000, -100_000, 200_000, 100_000 + _floor_row() - 5)
+	for i: int in 3:
+		var id: int = _battle.monsters[i].id
+		var seen: bool = _lit(drawn, _about(id, 7).intersection(over)) > 0
+		assert_eq(seen, reached.has(id), "%s, at enemy %d" % [what, i + 1])
+
+
+## The box of pixels [param sprite]'s figure covers, from where it stands; what hovers beside it
+## (the drone) is none of it.
+static func _box_over(sprite: CharacterSprite) -> Rect2i:
+	var box := Rect2i()
+	var home: Node2D = sprite.get_parent() as Node2D
+	for pixel: Vector2i in Pictures.covered_by(sprite, home, HeroLife.DRONE):
+		var spot := Rect2i(pixel - Vector2i(sprite.position), Vector2i.ONE)
+		box = box.merge(spot) if box.has_area() else spot
+	return box
+
+
 ## True while the hero's figure is drawn.
 func _is_out() -> bool:
 	return (_world.character(_user).get_node(^"Mirror") as Node2D).visible
+
+
+## True while it is the hero's own: drawn whole and in no pose, where it stands.
+func _is_itself() -> bool:
+	var sprite: CharacterSprite = _world.character(_user)
+	var stands: bool = (sprite.get_node(^"Mirror") as Node2D).position.y == 0.0
+	return _is_out() and stands and sprite.look.pose == &"" and sprite.loans.squeezed == Vector2.ONE
+
+
+## All in the calm fight whose figures are drawn over their places.
+func _thrown() -> Array[int]:
+	var found: Array[int] = []
+	for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
+		if (_world.character(fighter.id).get_node(^"Mirror") as Node2D).position.y < -1.0:
+			found.append(fighter.id)
+	return found
 
 
 # --- It lets go ------------------------------------------------------------------
@@ -310,7 +353,9 @@ func _check_it_lets_go(ability: StringName, moments: Array, another: StringName)
 				continue  # it winds one up at a time
 			_play_a_move(ability, after)
 			ways[way].call()
-			_check_it_is_whole("%s, at %d: %s" % [ability, after, way])
+			# Another ability has had it for a frame.
+			var slack: float = 0.05 if way == "begins another" else 0.0
+			_check_it_is_whole("%s, at %d: %s" % [ability, after, way], slack)
 			_let_it_be()
 	var middle: int = moments[1]
 	_play_a_move(ability, middle)
@@ -321,11 +366,13 @@ func _check_it_lets_go(ability: StringName, moments: Array, another: StringName)
 			_check_it_is_whole("%s: walking on, %d" % [ability, i])
 
 
-## The hero's figure is drawn, as big as it is, in no pose, its companion beside it.
-func _check_it_is_whole(what: String) -> void:
+## The hero's figure is drawn, as big as it is but for a share of [param slack], in no pose, its
+## companion beside it.
+func _check_it_is_whole(what: String, slack: float = 0.0) -> void:
 	var sprite: CharacterSprite = _world.character(_user)
 	assert_true(_is_out(), "%s: it is drawn" % what)
-	assert_eq(sprite.loans.squeezed, Vector2.ONE, "%s: as big as it is" % what)
+	var size: Vector2 = sprite.loans.squeezed
+	assert_almost_eq(size, Vector2.ONE, Vector2.ONE * slack, "%s: as big as it is" % what)
 	assert_eq(sprite.look.pose, &"", "%s: in no pose" % what)
 	var alone: bool = sprite.companion != null and sprite.companion.taken
 	assert_false(alone, "%s: with its companion" % what)

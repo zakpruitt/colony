@@ -245,7 +245,7 @@ func _draw_shell(act: ClassDrawer.Act, hiding: Hiding) -> void:
 		ShellbackShell.ON_ARM, ShellbackShell.WHOLE, back_out(act.age / SWELLS) * left
 	)
 	shell.facing = sprite.seat.facing
-	shell.kept = kept_by(act.source)
+	shell.kept = drawer.kept_by(act.source)
 	lay_by(shell, ShellbackFigure.feet_of(sprite) - Vector2(0.0, _hop_of(act, hiding)))
 	var rolled: float = shell.turn
 	var since: float = act.age - hiding.struck

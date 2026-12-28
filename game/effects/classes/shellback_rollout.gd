@@ -256,7 +256,7 @@ func _roll(act: ClassDrawer.Act, rolling: ShellbackRolling, delta: float) -> voi
 	var place: Vector2 = rolling.place(act.age)
 	var left: float = clampf((rolling.at_home() - act.age) / SHRINKS, 0.0, 1.0)
 	shell.radius = lerpf(ShellbackShell.ON_ARM, ROLLS, back_out(act.age / SWELLS) * left)
-	shell.kept = kept_by(act.source)
+	shell.kept = drawer.kept_by(act.source)
 	shell.blurred = rolling.blurred
 	shell.roll_to(place.x, drawer.floor_row() - roundf(place.y))
 	_shed(shell, rolling, act.age, delta)
