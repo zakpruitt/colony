@@ -33,7 +33,8 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   hand, in no container, keeps the size it had in the default font before it was on the layer: set its
   `size` on its `ready` (`RosterCard._button`). The Camp's tab
   row is laid out again after a change of tab: a test that clicks a tab right after `Q` or `E`
-  awaits a frame first, or the click lands where the button stood before.
+  awaits a frame first, or the click lands where the button stood before. So does one that clicks in the
+  camp: a tab never shown lies over the scene until then, and takes the click.
 - **A colour on the UI layer is a `UiColours` name** (spec 177; `docs/style-bible.md`, "The UI in
   Deepglow"), and so is a colour of the world's words and bits (spec 180). There is one list of
   colours, `assets/style/deepglow.txt`, and every sheet names its colours from it (spec 187); nothing
@@ -102,6 +103,10 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   speak (a click out of view hits nothing, and a hero there is hidden and says nothing). Which ground is a
   hero's, at every rank of everything, `test_416`'s `test_r3_clear_of_everything_at_every_rank` tells, with the
   widest figure of the data on every place: a shot shows only who happens to stand there.
+  A fixture that looks along first (`CampFixture._workshop_camp`) shows what a thing looks like, never that the
+  player sees it: with the kiln moved out of the opening view every test of its swell passed, and nobody saw one.
+  What a player is to see is tested from the view he comes from, by each way he comes (`test_416`'s
+  `test_r6_what_is_built_is_seen`).
   A `SpeechBubble` works alone, outside `SpeechBubbles`: `start`, `advance` each frame and `place`
   with the holder's size as its room (`CampTales`, a child of the scene, so the scene clips it). To
   draw a mark before a `UiButton`'s icon, give it a copy of its `normal` stylebox with a wider left
