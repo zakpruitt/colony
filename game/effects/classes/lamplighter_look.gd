@@ -90,7 +90,7 @@ func lamp_of(act: ClassDrawer.Act) -> Vector2:
 	if sprite == null:
 		return act.from + Vector2(LAMP.x * act.facing, LAMP.y)
 	var pole := sprite.get_node(POLE) as Sprite2D
-	var wick: Vector2 = LamplighterCompanion.WICK + LamplighterWeapons.CENTRE
+	var wick: Vector2 = LamplighterCompanion.WICK + LamplighterSpots.CENTRE
 	var on_it: Vector2 = pole.global_transform * (pole.offset + wick)
 	return (sprite.position + on_it - sprite.global_position).floor()
 
@@ -131,6 +131,17 @@ func throw_sparks(at: Vector2, count: int, fast: float) -> void:
 		drawer.spark(at, way, colour, SPARK_LIFE, SPARK_FALLS, SPARK_BOUNCES)
 
 
+## Lays [param ink] in its own colours on [param canvas], its own middle at [param at], in one
+## stroke.
+static func lay(canvas: DrawerCanvas, ink: PixelInk, at: Vector2i) -> void:
+	canvas.draw_set_transform(Vector2(at))
+	ink.draw_on(canvas)
+	canvas.draw_set_transform(Vector2.ZERO)
+	if canvas.recording:
+		for pixel: Vector2 in ink.pixels():
+			canvas.recorded[at + Vector2i(pixel)] = ink.colour_at(Vector2i(pixel))
+
+
 # --- Light on what is held ----------------------------------------------------
 
 
@@ -145,15 +156,15 @@ func draw_shine(id: int, age: float, left: float) -> void:
 	if held.lit.is_empty():
 		return
 	var beat: int = int(age * FLICKERS)
-	var to_world: Transform2D = held.to_world(sprite)
+	var placed: Transform2D = held.to_world(sprite)
 	var every: int = ceili(held.lit.size() / float(SHINES))
 	for index: int in range(beat % every, held.lit.size(), every):
-		var at: Vector2 = (to_world * (held.lit[index] + LamplighterWeapons.CENTRE)).floor()
+		var at: Vector2 = LamplighterSpots.spot(placed, held.lit[index])
 		var turn: int = (index / every + beat) % 4
 		drawer.px(at, Color.WHITE if turn == 0 else tone().hot if turn == 1 else tone().colour)
 	for stray: int in STRAYS:
 		var share: float = chance(id + stray * 31, beat)
-		var beside: Vector2 = held.lit[int(share * held.lit.size())] + LamplighterWeapons.CENTRE
+		var beside: Vector2 = held.lit[int(share * held.lit.size())]
 		var side: int = 1 if (beat + stray) % 2 == 0 else -1
 		var off := Vector2(side, -1 - int(share * 7.0) % 2)
-		drawer.px((to_world * beside).floor() + off, tone().colour)
+		drawer.px(LamplighterSpots.spot(placed, beside) + off, tone().colour)

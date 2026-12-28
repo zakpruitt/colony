@@ -5,6 +5,7 @@ extends HeroCardsFixture
 
 const SEED: int = 410
 const LIT: StringName = &"lit_ground"
+const MOTHS: StringName = &"moths"
 ## What each ability does in a fight, second by second, bare and with its five augments: what its
 ## card and theirs say. The Lamplighter deals 10, each hero has 600 of its 1,000 health, and three
 ## enemies stand a tile apart, the first the nearest, the third the strongest. What it lands while
@@ -231,7 +232,10 @@ const WIDE: float = 1000.0
 const FURTHER: Array[float] = [4.0, 8.0, 12.0]
 ## Three moments of each move at which it is cut short, in ticks after its use: in its wind-up, and
 ## twice while it goes on.
-const MOMENTS: Dictionary[StringName, Array] = {&"lit_ground": [-1, 8, 30]}
+const MOMENTS: Dictionary[StringName, Array] = {
+	&"lit_ground": [-1, 8, 30],
+	&"moths": [-1, 12, 44],
+}
 ## Ticks after a use by which the last of any move has landed.
 const LAST_LANDING: int = 66
 ## The ends of what lies on the floor when nothing does.
@@ -292,6 +296,7 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 			augments = _five_of_each()
 		_fight(augments)
 		await _check_lit_ground(all)
+		await _check_moths(all)
 
 
 ## Whatever a hero holds has pixels that can shine and places for a flame, in every pose but those
@@ -356,6 +361,122 @@ func _check_lit_ground(all: bool) -> void:
 		assert_gt(_shine(await _in_front(), ally), 3, "what it holds shines for 6 s")
 	_play_to(from + (66 if all else 46))
 	assert_eq((await _snap()).size(), 0, "and nothing is left")
+
+
+## They are on their way in the wind-up, one after another, while the lantern has none of its own;
+## the first is on the strongest enemy as it is marked, and soon all of them are there, those that
+## sit opening and closing their wings. At a hit on it they flutter up and sit again; at the end they
+## fly home.
+##
+## With its augments a second lot is on the enemy beside it as that is marked; the big one is in its
+## middle as each of its blows lands ([method _check_the_big_moth]); there is one more hole in it
+## each second ([method _check_holes]); and at the end they are on the next enemy as that is marked,
+## for as long as they were on the first.
+func _check_moths(all: bool) -> void:
+	_stand_apart(MOTHS, FURTHER)
+	var strongest: int = _battle.monsters[2].id
+	var beside: int = _battle.monsters[1].id
+	var marked: Array[int] = [strongest]
+	if all:
+		marked.append(beside)
+	_cast(MOTHS, SimEvent.Kind.ABILITY_STARTED)
+	var out: Array[int] = []
+	for i: int in 3:
+		_play_tick()
+		out.append(_flying(await _snap()))
+	assert_true(out[0] < out[1] and out[1] < out[2], "more and more are on their way: %s" % [out])
+	assert_true(_world.character(_user).companion.taken, "and the lantern has none")
+	var from: int = _cast(MOTHS).tick
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	assert_gt(_lit(drawn, _about(strongest, 9)), 0, "the first is there as it is marked")
+	assert_eq(_lit(drawn, _about(beside, 9)) > 0, all, "of a second lot too")
+	_play_to(from + 9)
+	await _check_seen_at(marked, "they are all there")
+	if all:
+		await _check_the_big_moth(from, strongest)
+		await _check_holes(from, strongest)
+		_play_to(from + 48)
+	else:
+		await _check_they_flutter(from + 20, strongest)
+		_play_to(from + 53)
+	assert_gt(_flying(await _snap()), 5, "they are on their way again")
+	if all:
+		_play_into(from + 50)
+		drawn = await _snap()
+		assert_gt(_lit(drawn, _about(beside, 9)), 0, "the first is on the next as it is marked")
+		for later: int in [60, 98]:
+			_play_to(from + later)
+			await _check_seen_at([beside], "they are there, %d" % later)
+	_play_to(from + (111 if all else 61))
+	assert_eq((await _snap()).size(), 0, "nothing is left")
+	assert_false(_world.character(_user).companion.taken, "the lantern has its own again")
+
+
+## The moths on fighter [param id] open and close their wings; at a hit on it at tick [param at]
+## they rise, and sit again.
+func _check_they_flutter(at: int, id: int) -> void:
+	var before: Dictionary[Vector2i, Color] = await _snap()
+	_play_to(at)
+	var sat: Dictionary[Vector2i, Color] = await _snap()
+	assert_ne(sat, before, "their wings open and close")
+	assert_gt(_sitting(sat, id), 0.8, "they sit")
+	_battle.deal(_battle.heroes[1], _battle.combatant(id), 60, false, Battle.Via.STRIKE)
+	_play_to(at + 1)
+	assert_lt(_sitting(await _snap(), id), 0.5, "they flutter up")
+	_play_to(at + 8)
+	assert_gt(_sitting(await _snap(), id), 0.8, "and sit again")
+
+
+## The share of the seats on fighter [param id] that have a moth on them in [param drawn].
+func _sitting(drawn: Dictionary[Vector2i, Color], id: int) -> float:
+	var sprite: CharacterSprite = _world.character(id)
+	var perches: LamplighterPerches = LamplighterPerches.of(sprite.look.drawn_sheet)
+	var seats: PackedVector2Array = perches.seats.duplicate()
+	perches.bring_to_world(sprite, perches.seats, seats)
+	var found: int = 0
+	for seat: Vector2 in seats:
+		found += 1 if _any().has(drawn.get(Vector2i(seat), _drawer().dark)) else 0
+	return float(found) / seats.size()
+
+
+## The big one is in the middle of fighter [param id] as each of its three blows lands, and out
+## beside it a quarter of the way to the next.
+func _check_the_big_moth(from: int, id: int) -> void:
+	for blow: int in 3:
+		_play_into(from + 10 + 12 * blow)
+		var struck: int = _big_moth_at(await _snap(), id)
+		_play_to(from + 14 + 12 * blow)
+		assert_gt(struck, _big_moth_at(await _snap(), id) + 15, "it strikes: %d" % blow)
+
+
+## Of [param drawn], the lit pixels where the big one is as it strikes fighter [param id].
+func _big_moth_at(drawn: Dictionary[Vector2i, Color], id: int) -> int:
+	return _lit(drawn, Rect2i(_mid(id) - Vector2i(7, 4), Vector2i(15, 9)), _any())
+
+
+## One more hole is in fighter [param id] each second from the use on.
+func _check_holes(from: int, id: int) -> void:
+	_play_to(from + 44)
+	var sprite: CharacterSprite = _world.character(id)
+	var perches: LamplighterPerches = LamplighterPerches.of(sprite.look.drawn_sheet)
+	var holes: PackedVector2Array = perches.holes.duplicate()
+	assert_eq(holes.size(), 5, "one for each second")
+	perches.bring_to_world(sprite, perches.holes, holes)
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	for hole: Vector2 in holes:
+		assert_true(drawn.has(Vector2i(hole)), "a hole at %s" % hole)
+
+
+## The lit pixels of [param drawn] in the air between the Lamplighter and the strongest enemy, and
+## near nobody.
+func _flying(drawn: Dictionary[Vector2i, Color]) -> int:
+	var found: int = 0
+	for place: Vector2i in drawn:
+		var near: bool = false
+		for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
+			near = near or absf(_feet_of(fighter.id).x - place.x) < 18.0
+		found += 0 if near else 1
+	return found
 
 
 ## The pool lies under the ally, or with [param all] under everyone, and so does what each of them
@@ -454,7 +575,7 @@ func _shine(drawn: Dictionary[Vector2i, Color], id: int) -> int:
 	var to_world: Transform2D = held.to_world(sprite)
 	var found: int = 0
 	for spot: Vector2 in held.lit:
-		var at := Vector2i((to_world * (spot + LamplighterWeapons.CENTRE)).floor())
+		var at := Vector2i((to_world * (spot + LamplighterSpots.CENTRE)).floor())
 		found += 1 if _any().has(drawn.get(at, _drawer().dark)) else 0
 	return found
 
@@ -470,6 +591,14 @@ func test_r4_it_lets_go() -> void:
 		_check_it_lets_go(ability, MOMENTS[ability], &"moths" if ability == LIT else LIT)
 		_fight(_five_of_each())
 		await _check_what_is_out_still_lands(ability)
+
+
+## The moths that are out are no part of its figure: the lantern has them when none is.
+func _check_it_is_whole(what: String, slack: float = 0.0) -> void:
+	var companion: HeroCompanion = _world.character(_user).companion
+	assert_eq(companion.taken, _drawer().find(MOTHS, _user) != null, "%s: its moths" % what)
+	companion.taken = false
+	super(what, slack)
 
 
 ## Whether the Lamplighter is stunned or falls as soon as it has used [param ability], every landing

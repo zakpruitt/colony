@@ -5,8 +5,8 @@ extends ClassDrawer
 ## they share: the canvas behind the figures ([LamplighterBehind]), and that each hears of the blows
 ## that land and miss while anything of the drawer's shows.
 ##
-## As a fight begins it reads where light lies on what each hero holds ([LamplighterWeapons]), so
-## that nothing is read in the fight.
+## As a fight begins it reads where light lies on what each hero holds ([LamplighterWeapons]) and
+## where moths sit on each monster ([LamplighterPerches]), so that nothing is read in the fight.
 
 ## What of the fight each look hears, whoever's it is.
 const HEARD: Array[SimEvent.Kind] = [SimEvent.Kind.HIT, SimEvent.Kind.MISSED]
@@ -17,6 +17,7 @@ var _behind := LamplighterBehind.new()
 func _init() -> void:
 	_book_asks_middles = true
 	add_look(LamplighterLitGround.ID, LamplighterLitGround.new(self))
+	add_look(LamplighterMoths.ID, LamplighterMoths.new(self))
 
 
 func class_id() -> StringName:
@@ -33,21 +34,25 @@ func setup(stage: World) -> void:
 func _on_sim_event(event: SimEvent) -> void:
 	super(event)
 	if event.kind == SimEvent.Kind.ENCOUNTER_STARTED:
-		_read_weapons()
+		_read_figures()
 	elif event.kind in HEARD and not _acts.is_empty() and _world.may_animate(event):
 		for look: AbilityLook in _looks.values():
 			(look as LamplighterLook).heard(event)
 
 
-## Reads what each hero of the party holds, if one of the class is among them.
-func _read_weapons() -> void:
-	var heroes: Array[Hero] = _world.simulation.party.heroes
-	for hero: Hero in heroes:
-		if hero.class_id != class_id():
-			continue
-		for each: Hero in heroes:
-			LamplighterWeapons.learn(_world.character(each.id))
+## Reads the figures of all in the fight that begins, if a hero of the class is in it.
+func _read_figures() -> void:
+	var battle: Battle = _world.simulation.expedition.battle
+	if battle == null or not battle.heroes.any(_is_one):
 		return
+	for hero: Combatant in battle.heroes:
+		LamplighterWeapons.learn(_world.character(hero.id))
+	for monster: Combatant in battle.monsters:
+		LamplighterPerches.learn(_world.character(monster.id))
+
+
+func _is_one(hero: Combatant) -> bool:
+	return hero.def_id == class_id()
 
 
 func _draw() -> void:
