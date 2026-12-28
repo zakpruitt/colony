@@ -22,6 +22,10 @@ const USE_LIMIT: int = 200
 const ENDLESS: int = 1_000_000
 ## Far enough off that nothing set to it comes ready in a test.
 const NEVER: int = 100_000
+## What an ability that is used only on or for a hurt ally waits for.
+const WAITS_FOR_THE_HURT: Array[AbilityDef.Condition] = [
+	AbilityDef.Condition.ALLY_BELOW, AbilityDef.Condition.OTHER_ALLY_BELOW
+]
 ## A box with every pixel a drawer puts in it.
 const EVERYWHERE := Rect2i(-100_000, -100_000, 200_000, 200_000)
 
@@ -160,16 +164,16 @@ func _let(ability: StringName) -> void:
 	_fighter().action_ready_tick[ability] = _battle.tick
 
 
-## The heroes are at half their health if [param ability] heals, so that it is wanted, and whole
-## if not, so that the hero puts nothing else first. For one that waits for an enemy near, the
-## nearest monster stands well inside that distance.
+## The heroes are at half their health if [param ability] heals or waits for a hurt ally, so that it
+## is wanted, and whole if not, so that the hero puts nothing else first. For one that waits for an
+## enemy near, the nearest monster stands well inside that distance.
 func _make_wanted(ability: StringName) -> void:
 	var def: AbilityDef = Content.ability(ability)
-	var heals: bool = false
+	var hurt: bool = def.condition in WAITS_FOR_THE_HURT
 	for effect: AbilityEffect in def.effects:
-		heals = heals or effect.does == AbilityEffect.Does.HEAL
+		hurt = hurt or effect.does == AbilityEffect.Does.HEAL
 	for fighter: Combatant in _battle.heroes:
-		fighter.health = fighter.max_health / (2 if heals else 1)
+		fighter.health = fighter.max_health / (2 if hurt else 1)
 	if def.condition == AbilityDef.Condition.ENEMY_WITHIN:
 		var user: Combatant = _fighter()
 		var near: Combatant = _battle.aim.nearest_enemy(user)
