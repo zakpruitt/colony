@@ -5,7 +5,8 @@ extends HeroCompanion
 ## Its eyes stay in while it lies fallen, and it leaves no trail.
 ##
 ## The sheet's `stalks` stay on the figure, posed with the head and unseen: the eyes here are drawn
-## in their place, and the figure is as tall as with them. A drawer takes the slime alone.
+## in their place, and the figure is as tall as with them. A drawer takes the slime alone, and has
+## the eyes in, a frame at a time ([method draw_in]).
 
 const STALKS: StringName = &"stalks"
 const HEAD: StringName = &"head"
@@ -69,8 +70,11 @@ var _edge: Color
 var _look: int = -1
 var _crest: int = -1
 var _slid: Vector2i = Vector2i.MIN
-## How far its eyes are in for its fall, from 0 to 1.
+## How far its eyes are in, from 0 to 1: for its fall; as a drawer has asked since they were last
+## looked at; and as they were then.
 var _hidden: float = 0.0
+var _asked: float = 0.0
+var _tucked: float = 0.0
 
 
 func head() -> Vector2:
@@ -85,6 +89,12 @@ func eye_at(index: int) -> Vector2:
 ## How far out of the head eye [param index] is, from 0 to 1.
 func eye_out(index: int) -> float:
 	return _out[index]
+
+
+## Its eyes are [param share] (0 to 1) of the way in, in this frame: whoever has them in asks in
+## each one. In the first in which nobody does, they are out.
+func draw_in(share: float) -> void:
+	_asked = clampf(share, 0.0, 1.0)
 
 
 func dye(worn: DeepglowTone) -> void:
@@ -112,11 +122,13 @@ func _taken_things() -> Array[Node2D]:
 
 func _move(delta: float) -> void:
 	_stand(self)
-	var tucked: float = move_toward(_hidden, 1.0 if down else 0.0, delta / HIDE)
+	_hidden = move_toward(_hidden, 1.0 if down else 0.0, delta / HIDE)
+	var tucked: float = maxf(_hidden, _asked)
+	_asked = 0.0
 	var look: int = floori(clock * LOOKS)
 	# Once they are in, what shows of the stalks is still.
-	if _look < 0 or tucked != _hidden or (look != _look and tucked < 1.0):
-		_hidden = tucked
+	if _look < 0 or tucked != _tucked or (look != _look and tucked < 1.0):
+		_tucked = tucked
 		_look_about(_look < 0)
 		_look = look
 	var crest: int = floori(clock * WAVE_PACE) % WAVE
@@ -151,7 +163,7 @@ func _look_about(anew: bool) -> void:
 		)
 		var end: Vector2 = (ENDS[index] + sway).round()
 		var into: float = fposmod(clock + BLINK_FROM[index], BLINK_EVERY[index]) / BLINK
-		var drawn_in: float = maxf(sin(PI * into) if into < 1.0 else 0.0, _hidden)
+		var drawn_in: float = maxf(sin(PI * into) if into < 1.0 else 0.0, _tucked)
 		var out: float = 1.0 - DRAWN_IN * drawn_in
 		var ahead: bool = sin(0.8 * clock + 2.3 * start) > 0.0
 		if anew or end != _ends[index] or out != _out[index] or ahead != _ahead[index]:
