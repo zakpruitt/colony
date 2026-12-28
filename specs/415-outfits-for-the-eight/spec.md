@@ -50,6 +50,14 @@ new ones from the data.
 
 Skins (a figure drawn anew), new hats, prices of today's outfits.
 
+## Notes
+
+- The Reaper's mist (405, `flash.gdshader`) lets a pixel through when its brightest channel is over 0.7
+  (`MIST_SPARES`), which is how its eyes and its blade stay seen. Both colourways above pass; one made darker would
+  lose them.
+- Three of the eight cost a frame as much as the Tinker did (Reaper, Shellback, Lamplighter): a colourway dyes what is
+  there and adds nothing that is worked out per frame.
+
 ## Paths
 
 - `data/cosmetics/` (24 new files), `assets/style/deepglow.txt`
