@@ -475,6 +475,7 @@ func _check_slick(all: bool) -> void:
 	var lifted: Array[int] = [0, 0, 0]
 	for after: int in range(1, 10):
 		_play_to(from + after)
+		assert_eq(_fx.ability_effects.particles(&"dust"), 0, "%d: none is thrown yet" % after)
 		for i: int in 3:
 			var sprite: CharacterSprite = _world.character(enemies[i])
 			var over: float = absf((sprite.get_node(^"Mirror") as Node2D).rotation)
@@ -494,6 +495,8 @@ func _check_slick(all: bool) -> void:
 	await _check_seen_at(near, "the shove")
 	var at: int = _shell_in(await _snap()).end.x
 	assert_almost_eq(at, before, 5, "its shell is at the nearest's side as it shoves")
+	_play_to(from + 10)
+	assert_gt(_fx.ability_effects.particles(&"dust"), 4, "dust flies up at their feet")
 	if all:
 		await _check_on_the_film(from, enemies)
 		return
