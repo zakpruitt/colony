@@ -208,6 +208,20 @@ func test_405_r1_the_eight_have_materials_of_their_own() -> void:
 			assert_string_contains(body, number, "%s: %s" % [class_id, formula[0]])
 		var paints: Array = row["paints"]
 		assert_string_ends_with(body, _spelled_tones(paints), "%s: its tones" % class_id)
+		# Its figure wears it, and so does what it trails: its ribbon, lit from lower down, or the
+		# Charmer's snake, which is drawn as the figure is.
+		var sprite: CharacterSprite = _made(CharacterSprite.for_hero(class_id))
+		assert_eq(HeroMaterial.worn(_look(sprite)), kind, "%s's figure wears it" % class_id)
+		var cloth: HeroCloth = _cloth_of(sprite)
+		assert_eq(cloth != null, ClassTable.of(class_id).has_ribbon(), "%s's ribbon" % class_id)
+		if cloth != null:
+			var look: ShaderMaterial = cloth.material as ShaderMaterial
+			assert_eq(HeroMaterial.worn(look), kind, "%s's ribbon wears it" % class_id)
+			var overlay: bool = look.get_shader_parameter(HeroMaterial.OVERLAY) == true
+			assert_true(overlay, "lit from lower down")
+		else:
+			for canvas: Node2D in sprite.companion._canvases:
+				assert_same(canvas.material, _look(sprite), "%s's snake wears it" % class_id)
 	# Ice is near white itself, and wears its material all the same; bone and its own hot do not.
 	var spares: float = _spelled_out("NEAR_WHITE", source).to_float()
 	var ice_spares: float = _spelled_out("ICE_NEAR_WHITE", source).to_float()
