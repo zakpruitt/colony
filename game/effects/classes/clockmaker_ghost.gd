@@ -3,7 +3,8 @@ extends FxNode
 ## A fighter's own figure once more, in the Clockmaker's light: its parts as they stood in a moment
 ## ([ClockmakerPose]), behind every figure. Its lines are lit and its black is left out; one that is
 ## [member whole] has its black as well, one that is [member bright] is in the hot colour and one
-## that is [member faint] in the dim one. It pales and goes pixel by pixel, never see-through.
+## that is [member faint] is all of it in the dim one. It pales and goes pixel by pixel, never
+## see-through.
 ##
 ## It stands with its fighter ([member of]) and changes from its first pose to its second as it
 ## strikes ([method strike]), going [member reach] pixels the way it faces. It ages in game time.
@@ -35,9 +36,10 @@ void fragment() {
 	bool lit = max(drawn.r, max(drawn.g, drawn.b)) > LIT;
 	ivec2 cell = ivec2(mod(floor(spot), 4.0));
 	bool kept = ORDER[cell.y * 4 + cell.x] < told.r * 16.0 - 0.01;
-	bool shown = drawn.a > 0.5 && kept && (lit || told.g > 0.5);
-	vec3 light = told.a < 0.5 ? dim : mix(line, hot, told.b);
-	COLOR = shown ? vec4(lit ? light : body, 1.0) : vec4(0.0);
+	bool faint = told.a < 0.5;
+	bool shown = drawn.a > 0.5 && kept && (lit || faint || told.g > 0.5);
+	vec3 light = faint ? dim : mix(line, hot, told.b);
+	COLOR = shown ? vec4(lit || faint ? light : body, 1.0) : vec4(0.0);
 }
 """
 ## Game seconds a ghost that has struck stands as it struck, and then takes to go.
@@ -95,7 +97,7 @@ static func dress(worn_by: ShaderMaterial, worn: DeepglowTone) -> void:
 	worn_by.set_shader_parameter(&"line", worn.colour)
 	worn_by.set_shader_parameter(&"hot", worn.hot)
 	worn_by.set_shader_parameter(&"dim", worn.dim)
-	worn_by.set_shader_parameter(&"body", worn.dim.darkened(0.55))
+	worn_by.set_shader_parameter(&"body", Deepglow.colour(&"fill"))
 
 
 ## A ghost of fighter [param id] of [param by]'s world, drawn by [param made_of], not yet in the

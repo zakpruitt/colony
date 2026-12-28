@@ -2,7 +2,8 @@ class_name ClockmakerWorks
 extends RefCounted
 ## The small works of a clock, painted on a canvas in whole pixels: a key, a cog wheel, a cuckoo
 ## with its doors, springs and drops of oil. Each is painted where and how it is told; when, and
-## where it goes, its look says.
+## where it goes, its look says. What is worn on a fighter's back has black round its lines, so that
+## it stands off whatever is drawn there too.
 
 ## A key: how long its shaft is, how far past it the middle of its bow is, how wide each of the two
 ## rings of the bow is, how tall, and how far each stands from the middle; and the same of a small
@@ -85,12 +86,17 @@ static func key(
 	var from := Vector2i(at.round())
 	var long: int = SMALL_SHAFT if small else SHAFT
 	var left: int = from.x if way > 0.0 else from.x - long + 1
-	on.px_rect(Rect2i(left, from.y, long, 1), worn.hot)
-	on.px_rect(Rect2i(left, from.y + 1, long, 1), worn.dim)
 	var turned: float = cos(phase)
 	var bow := Vector2(from.x + way * (SMALL_BOW if small else BOW), from.y)
 	var ring: Vector2 = SMALL_RING if small else RING
 	var apart: float = (SMALL_APART if small else APART) * turned
+	on.px_rect(Rect2i(left, from.y - 1, long, 3), on.dark)
+	var behind := Vector2(ring.x, ring.y * absf(turned) + absf(apart))
+	for grown: Vector2 in [Vector2(1.0, 0.0), Vector2(0.0, 1.0)]:
+		var half := Vector2i((behind + grown).round())
+		on.px_rect(Rect2i(Vector2i(bow.round()) - half, half * 2 + Vector2i.ONE), on.dark)
+	on.px_rect(Rect2i(left, from.y, long, 1), worn.hot)
+	on.px_rect(Rect2i(left, from.y + 1, long, 1), worn.dim)
 	for side: float in [-1.0, 1.0]:
 		var near: bool = side * turned > 0.0
 		on.ring(
@@ -169,6 +175,9 @@ static func spring(on: DrawerCanvas, from: Vector2, to: Vector2, colour: Color) 
 		return
 	var along: Vector2 = way / long
 	var across: Vector2 = along.orthogonal()
+	for i: int in range(0, long + 1, 2):
+		var backed := Vector2i((from + along * i).round())
+		on.px_rect(Rect2i(backed - Vector2i.ONE, Vector2i(3, 3)), on.dark)
 	for i: int in long + 1:
 		on.px(from + along * i + across * COILS[i % COILS.size()], colour)
 
@@ -230,9 +239,18 @@ static func bells(
 	)
 
 
-## A drop of oil that has fallen on row [param at].y of the floor: a line [param wide] pixels long
-## with a glint.
+## A drop of oil on its way down, its end at [param at].
+static func drop(on: DrawerCanvas, at: Vector2, worn: DeepglowTone) -> void:
+	var end := Vector2i(at.round())
+	on.px_rect(Rect2i(end.x - 1, end.y - 4, 3, 5), on.dark)
+	on.px_rect(Rect2i(end.x, end.y - 4, 1, 2), worn.colour)
+	on.px_rect(Rect2i(end.x - 1, end.y - 2, 3, 2), worn.hot)
+
+
+## A drop of oil that has fallen on row [param at].y of the floor: a black pool [param wide] pixels
+## long, lit along its top, with a glint.
 static func oil(on: DrawerCanvas, at: Vector2, wide: int, worn: DeepglowTone) -> void:
 	var middle := Vector2i(at.round())
-	on.px_rect(Rect2i(middle.x - wide / 2, middle.y, wide, 1), worn.dim)
-	on.px(middle, worn.hot)
+	on.px_rect(Rect2i(middle.x - wide / 2, middle.y, wide, 1), on.dark)
+	on.px_rect(Rect2i(middle.x - wide / 2 + 1, middle.y - 1, wide - 2, 1), worn.colour)
+	on.px_rect(Rect2i(middle.x - 1, middle.y - 1, 2, 1), Color.WHITE)

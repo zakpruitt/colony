@@ -75,17 +75,18 @@ const SPINS: Array[float] = [1.5, 4.0, 9.0]
 const JOLT: float = 2.2
 const JOLT_GOES: float = 14.0
 ## The ghosts behind the ally at each blow, one more each time it becomes faster: how far apart they
-## stand, what share of its pixels each has of the one before, how long the first lasts and how much
-## longer each next one, and how soon those of the blow before are gone.
-const TRAIL_APART: float = 5.0
-const TRAIL_SHARE: float = 0.75
+## stand, what share of its pixels the first has and each has of the one before, how long the first
+## lasts and how much longer each next one, and how soon those of the blow before are gone.
+const TRAIL_APART: float = 6.0
+const TRAIL_FROM: float = 0.5
+const TRAIL_SHARE: float = 0.6
 const TRAIL_LASTS: float = 0.45
 const TRAIL_LONGER: float = 0.12
 const TRAIL_GIVES_WAY: float = 0.12
 ## Overwound: how often it shakes a second, and the springs, by where each ends from the key's
-## place, the way of the back.
+## place, the way of the back: out past the key.
 const SHAKES: float = 14.0
-const SPRINGS: PackedVector2Array = [Vector2(5, -8), Vector2(9, 5), Vector2(1, 9)]
+const SPRINGS: PackedVector2Array = [Vector2(3, -13), Vector2(13, -10), Vector2(12, 9)]
 ## Loose Cog and Cuckoo: seconds from the back to the enemy, how high over the way there, how fast a
 ## wheel turns, and the seconds it falls after its blow.
 const FLIES: float = 0.45
@@ -99,9 +100,10 @@ const DOORS_TAKE: float = 0.15
 const BIRD_OUT: float = 0.15
 const BIRD_BACK: float = 0.45
 const DOORS_CLOSE: float = 0.2
-## Well Oiled: seconds between drops, how long one falls and lies, and how many lie at most; and
-## the slide's seconds and pixels.
+## Well Oiled: seconds between drops, how long one falls and lies, how wide it lies and how many do
+## at most; and the slide's seconds and pixels.
 const DRIPS: float = 0.55
+const OIL_WIDE: int = 9
 const DRIP_FALLS: float = 0.18
 const OIL_LIES: float = 1.5
 const MOST_OIL: int = 4
@@ -273,7 +275,7 @@ func _watch_blows(act: ClassDrawer.Act, wound: Wound) -> void:
 		var before := node as ClockmakerGhost
 		if before.faint and before.of == act.target:
 			before.goes_in(TRAIL_GIVES_WAY)
-	var share: float = 1.0
+	var share: float = TRAIL_FROM
 	for i: int in 1 if wound.small else _stage(act, wound) + 1:
 		var ghost: ClockmakerGhost = ghost_of(act.target)
 		if ghost == null:
@@ -450,9 +452,9 @@ func _draw_oil(act: ClassDrawer.Act, wound: Wound) -> void:
 		var since: float = act.age - drop.z
 		if since < DRIP_FALLS:
 			var y: float = lerpf(drop.y, row, since * since / (DRIP_FALLS * DRIP_FALLS))
-			drawer.px_rect(Rect2i(roundi(drop.x), roundi(y) - 1, 1, 2), lines.hot)
+			ClockmakerWorks.drop(drawer, Vector2(drop.x, y), lines)
 		elif since < OIL_LIES and not (since > OIL_LIES - 0.3 and DrawerMath.blinked(since)):
-			ClockmakerWorks.oil(drawer, Vector2(drop.x, row), 5, lines)
+			ClockmakerWorks.oil(drawer, Vector2(drop.x, row), OIL_WIDE, lines)
 	var slid: float = act.age - wound.slid
 	if slid < SLIDES:
 		var feet: Vector2 = feet_of(act.target, act.at)
