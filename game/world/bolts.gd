@@ -63,11 +63,7 @@ func wind_up(event: SimEvent) -> bool:
 	var struck: Combatant = battle.combatant(event.target_id)
 	if striker == null or struck == null:
 		return false
-	var flight: int = 0
-	if striker.team == struck.team or striker.attack_range > Battle.MELEE_REACH:
-		var apart: float = absf(struck.x - striker.x)
-		flight = Combatant.seconds_to_ticks(apart / Battle._PROJECTILE_SPEED)
-	return strike.begin(event, flight) and _show(strike)
+	return strike.begin(event, Battle.flight_of(striker, struck)) and _show(strike)
 
 
 ## Launches the shot of [param event], a PROJECTILE_LAUNCHED heard [param age] seconds late, from
