@@ -143,7 +143,7 @@ leaving (414), outfits (415), the Camp's look with more than three waiting (416)
   `UiIcon.SHEETS`,
   `game/ui/windows/roster_tab.gd`, `game/entities/character_demo.gd`, `game/art/gallery.gd`, `game/dev/`
 - `tools/godot/parties.gd`, `tools/godot/guardian_fights.gd`, `tools/godot/sim_series.gd`, `tools/devkit/parties.py`,
-  `tools/tests/`
+  `tools/wiki_media.py` (`hero_classes()` gives the classes in play), `tools/tests/`
 - `tests/`
 - `docs/standards.md`, `docs/architecture.md`, `docs/guides/`, `CLAUDE.md` (its row on `parties`)
 
