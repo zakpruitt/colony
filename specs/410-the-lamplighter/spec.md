@@ -154,8 +154,10 @@ card, its tree and its pictures. Set them beside the page's own (below).
 ## Notes for the lane
 
 - **Files to begin with:** `C:/Users/pruit/Desktop/dev/colony/.shots/cast/out/lamplighter/` in the main checkout holds
-  the tables above written out as the four `.tres` files and the class table. They are made from this spec by a script
-  and have not been run: check them against it.
+  the tables above written out as the four `.tres` files and the class table. 403's lane ran them: they pass
+  `validate()`, match the class table, and broke no rule in 560 fights. Of the class table there take the abilities and
+  their augments, in the row helpers `ClassTable` has; its fields and what the class goes without stay as they are in
+  `tests/support/classes/` (its outfits come with 415).
 - **How it looked when Zak picked it:** `C:/Users/pruit/Desktop/dev/colony/.shots/roster_page/` (its README says how).
   `node look.js <out.png> <scale> <WxHxFLOOR> <times> ab_lamp_<1 to 4> [columns]`, run in that folder, draws the four
   abilities at any moment, and `abilities.js` (from "the Lamplighter" on)` is their code. The augments were only ever
@@ -164,6 +166,8 @@ card, its tree and its pictures. Set them beside the page's own (below).
   critical hits do the rest. No second sign for the same thing.
 - The moths of its idle life (404, 405) are the ones that go: while they are away the lantern has none.
 - The flash of `Dazzle` keeps to the rule for bright flashes in the style bible: short, and never the whole window.
+- `QuietFightFixture` (`tests/support/quiet_fight_fixture.gd`) is a fight in which nobody does anything of itself: what
+  R2 and R4 ask is shown there, one ability at a time.
 - `docs/combat/README.md`, the style bible's "Ability drawers" and `docs/guides/world.md` are what a drawer has to hold
   to. The Bard's (`game/effects/classes/bard_*.gd`) is a good one to read first.
 - Other heroes are being built beside this one. Stay in your own files; if two of you meet in `tests/recorded/`, rebase

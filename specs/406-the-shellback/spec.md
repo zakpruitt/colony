@@ -156,8 +156,10 @@ card, its tree and its pictures. Set them beside the page's own (below).
 ## Notes for the lane
 
 - **Files to begin with:** `C:/Users/pruit/Desktop/dev/colony/.shots/cast/out/shellback/` in the main checkout holds the
-  tables above written out as the four `.tres` files and the class table. They are made from this spec by a script and
-  have not been run: check them against it.
+  tables above written out as the four `.tres` files and the class table. 403's lane ran them: they pass `validate()`,
+  match the class table, and broke no rule in 560 fights. Of the class table there take the abilities and their
+  augments, in the row helpers `ClassTable` has; its fields and what the class goes without stay as they are in
+  `tests/support/classes/` (its outfits come with 415).
 - **How it looked when Zak picked it:** `C:/Users/pruit/Desktop/dev/colony/.shots/roster_page/` (its README says how).
   `node look.js <out.png> <scale> <WxHxFLOOR> <times> ab_shell_<1 to 4> [columns]`, run in that folder, draws the four
   abilities at any moment, and `moves/shell.js` is their code. The augments were only ever words: they are yours to
@@ -167,8 +169,11 @@ card, its tree and its pictures. Set them beside the page's own (below).
 - The light in the spiral is the share of its maximum health the shell has kept (403's count): the one thing about a
   fight this hero shows all the time. It is drawn on the shell's own pixels, follows a wounded colour and a colourway,
   and is dark at the start of a fight.
-- `Give It Back` with nothing kept does nothing: it is not used until at least a tenth of its health is in the shell. If
-  403 has no way to say that, the look simply shows a small one, and say so in the pull request.
+- An ability cannot wait until enough is kept (403 has no such condition): `Give It Back` is used when it is ready, and
+  with little in the shell the look shows a small spiral. If it goes off empty too often to be liked, say so with how
+  often, and what you would change.
+- `QuietFightFixture` (`tests/support/quiet_fight_fixture.gd`) is a fight in which nobody does anything of itself: what
+  R2 and R4 ask is shown there, one ability at a time.
 - `docs/combat/README.md`, the style bible's "Ability drawers" and `docs/guides/world.md` are what a drawer has to hold
   to. The Bard's (`game/effects/classes/bard_*.gd`) is a good one to read first.
 - Other heroes are being built beside this one. Stay in your own files; if two of you meet in `tests/recorded/`, rebase

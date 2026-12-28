@@ -157,17 +157,25 @@ card, its tree and its pictures. Set them beside the page's own (below).
 ## Notes for the lane
 
 - **Files to begin with:** `C:/Users/pruit/Desktop/dev/colony/.shots/cast/out/clockmaker/` in the main checkout holds
-  the tables above written out as the four `.tres` files and the class table. They are made from this spec by a script
-  and have not been run: check them against it.
+  the tables above written out as the four `.tres` files and the class table. 403's lane ran them: they pass
+  `validate()`, match the class table, and broke no rule in 560 fights. Of the class table there take the abilities and
+  their augments, in the row helpers `ClassTable` has; its fields and what the class goes without stay as they are in
+  `tests/support/classes/` (its outfits come with 415).
 - **How it looked when Zak picked it:** `C:/Users/pruit/Desktop/dev/colony/.shots/roster_page/` (its README says how).
   `node look.js <out.png> <scale> <WxHxFLOOR> <times> ab_clock_<1 to 4> [columns]`, run in that folder, draws the four
   abilities at any moment, and `moves/clock.js` is their code. The augments were only ever words: they are yours to
   draw, in the same hand. `specs/405-how-the-eight-stand/page.js` explains the page's names.
 - 404's pose `bare` has no watch in its hand: for the moments the watch swings or hangs in the air.
+- `ITS_STRIKER` is looked up as each effect lands, so `Haven't We Met` may find another enemy than the one whose blow
+  was undone, if a second one has struck that ally meanwhile. If its card then says what isn't so, land it earlier.
 - What waits on a stopped enemy is told by BLOW_WAITS (403): one star a blow, at most as many as the fight's numbers may
   have, and a bigger one for a critical one.
 - A ghost is the ally's own figure in the pose of that blow, in the Clockmaker's colour: taken from the sprite, not
   drawn again. It belongs to the pool of effects.
+- `QuietFightFixture` (`tests/support/quiet_fight_fixture.gd`) is a fight in which nobody does anything of itself: what
+  R2 and R4 ask is shown there, one ability at a time.
+- No recorded game plays the Clockmaker before it is in play, so `BLOW_WAITS` stays in `NOT_MET`
+  (`test_380_recorded_games`) until 414.
 - `docs/combat/README.md`, the style bible's "Ability drawers" and `docs/guides/world.md` are what a drawer has to hold
   to. The Bard's (`game/effects/classes/bard_*.gd`) is a good one to read first.
 - Other heroes are being built beside this one. Stay in your own files; if two of you meet in `tests/recorded/`, rebase
