@@ -61,7 +61,9 @@ any four grown heroes, or one name with a number laid on it), `GuardianFixture`,
 battle nobody watches), `QuietFightFixture` (one in which nobody does anything of itself, so a blow, a status or a
 use dealt by hand is all there is), `AbilityScreenFixture`, `DrawnAbilitiesFixture`, `HeroCardsFixture` (one hero's
 four moves, each alone in a calm fight that is drawn: what its cards promise, told second by second, where the enemies
-stand to be looked at, that it lets go of its figure, and that what lands of a use the game skipped is in its place),
+stand to be looked at, that it lets go of its figure, and that what lands of a use the game skipped is in its place; an
+enemy it fells is lying there for the rest of that fight, and what only the lent figure shows, a lean or a mist, is not
+in `_snap`: ask the sprite),
 `ScriptedMonsterFixture`,
 `MovesFixture`, `ResourcesFixture`. The comment under `extends` says what each is for.
 
@@ -199,6 +201,11 @@ sixtieth of a second on every machine and follows at once; run by hand without `
   source. `test_219` sent its levels the other way round, and so passed over stats that no level had ever flashed (spec
   398). Have the simulation send it (`sim.expedition.bench.give(hero, xp)`, then `_hear(sim.expedition.drain_events())`),
   or copy the ends from the `_emit` that does.
+- **Take each thing a look draws out, one at a time, and see its test fail.** A script that makes one change in a copy of
+  the tree (`.shots/`), plays the one test there and puts the file back does a hundred in half an hour beside your work.
+  Of 120 things the Reaper's four moves draw 45 could go with every test passing, and asking for each of them found a cut
+  that was gone for a frame. Most holes were a "more light than before" where something else is lit as well: look where
+  only that one thing can be.
 - Assert the outcome the requirement names. "No error occurred" and "the method was called" are not outcomes.
 - A comparison of a count with sums made in the test passes when both are 0. Spec 045's Healing check on the
   last fight passed with healing left out of it, because that fight had no healing; make the test wait for

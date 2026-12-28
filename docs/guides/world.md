@@ -76,6 +76,15 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   reached nobody is never handed to a look (`LandingBook`): one whose ability ends with a stun starts its ending from
   its `tick`, on the tick the landing was due, as `BardEarworm` does. `test_420` fails on a look that goes in one frame.
 
+- **What a look draws up to a blow stays until the blow's landing takes it over.** A blow is told in the frame after its
+  time is up, so a cut that comes down only while the act is younger than that is gone for the one frame before it hits.
+  Go on drawing it until the landing has an act of its own (`drawer.find(&"fall", act.source)`, `ReaperLastStraw`).
+
+- **Look at a move over five enemies shoulder to shoulder, on a guardian, at a ledge and in a party that walks left**,
+  not only over three in a row. In a crowd whatever stands between them is lost behind them, a guardian that leans as
+  far as a goblin lies down, and only the lowest 4 rows over the floor are sure to be open: what comes up over a fight
+  stays under 64 pixels.
+
 - **A look paints in its own `tone()`, never its drawer's.** `drawer.tone()` is the class's: the two are
   the same until an ability skin is worn, so nothing shows the slip. A table of colours made from a
   tone is `AbilityLook.spark_colours()`, dropped with the tone in `dress`; one a look fills once
