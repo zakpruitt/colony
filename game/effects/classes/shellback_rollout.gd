@@ -25,6 +25,7 @@ class Trail:
 	## The last blow: whom it reached, and when.
 	var those: Reached
 	var struck: float = -INF
+	## Those of them the shell has yet to come to. Each is in [member each] too.
 	var under := PackedInt32Array()
 	var each: Dictionary[int, Struck] = {}
 
@@ -177,6 +178,7 @@ func ending(act: ClassDrawer.Act) -> void:
 	var trail := drawer.shape_of(act) as Trail
 	trail.dries = minf(trail.dries, act.age)
 	trail.each.clear()
+	trail.under.clear()
 	act.life = act.age + DRIES
 
 

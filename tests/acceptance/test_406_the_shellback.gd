@@ -187,10 +187,10 @@ const SHELL: int = 23
 ## Of a circle that size, how many pixels at least are the shell's.
 const MOST_OF_IT: int = 360
 ## Three moments of each move at which it is cut short, in ticks after its use: in its wind-up, and
-## twice while it goes on.
+## twice while it goes on, Rollout's first as a blow lands on those the shell has yet to come to.
 const MOMENTS: Dictionary[StringName, Array] = {
 	&"duck_in": [-1, 8, 40],
-	&"rollout": [-1, 3, 9],
+	&"rollout": [-1, 4, 9],
 	&"slick": [-1, 5, 11],
 	&"give_it_back": [-1, 2, 7],
 }

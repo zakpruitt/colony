@@ -356,6 +356,7 @@ func _check_it_lets_go(ability: StringName, moments: Array, another: StringName)
 			# Another ability has had it for a frame.
 			var slack: float = 0.05 if way == "begins another" else 0.0
 			_check_it_is_whole("%s, at %d: %s" % [ability, after, way], slack)
+			_play_tick()  # what is out of it plays on, and a script error there fails the test
 			_let_it_be()
 	var middle: int = moments[1]
 	_play_a_move(ability, middle)
