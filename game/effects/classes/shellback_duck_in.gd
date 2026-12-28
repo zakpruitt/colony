@@ -149,7 +149,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 ## What goes out from it with the landing [param event], as far as that reaches: [param shape], in
 ## an act named [param look].
 func _go_out(look: StringName, event: SimEvent, life: float, shape: RefCounted) -> void:
-	var act: ClassDrawer.Act = begin(look, event, life)
+	var act: ClassDrawer.Act = drawer.begin(look, event, life)
 	act.reach = event.radius * World.TILE
 	drawer.keep(act, shape)
 
@@ -159,7 +159,7 @@ func status(event: SimEvent) -> void:
 	if event.status != AbilityEffect.Status.SHIELDED or event.target_id == event.source_id:
 		return
 	var lasts: float = float(event.amount) / Simulation.TICKS_PER_SECOND
-	drawer.keep(begin(&"lent", event, lasts + BREAKS), Lent.new())
+	drawer.keep(drawer.begin(&"lent", event, lasts + BREAKS), Lent.new())
 
 
 func status_ended(event: SimEvent) -> void:
@@ -171,7 +171,7 @@ func status_ended(event: SimEvent) -> void:
 
 
 func mended(event: SimEvent) -> void:
-	begin(&"z", event, SLEEPS)
+	drawer.begin(&"z", event, SLEEPS)
 	var act: ClassDrawer.Act = drawer.find(&"shell", event.target_id)
 	if act != null:
 		(drawer.shape_of(act) as Hiding).slept = act.age
@@ -199,7 +199,7 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 		GOING_IN:
 			wind(act)
 		&"shell":
-			_hide(act, drawer.shape_of(act) as Hiding, drawer.figure_of(act))
+			_hide(act, drawer.shape_of(act) as Hiding, drawer.figures.of(act))
 		&"lent":
 			if not drawer.standing(act.target):
 				_break(act)
@@ -256,7 +256,7 @@ func _lie_round(act: ClassDrawer.Act, hiding: Hiding, sprite: CharacterSprite) -
 
 
 func _draw_shell(act: ClassDrawer.Act, hiding: Hiding) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null or hiding.came_out < INF:
 		return
 	_lie_round(act, hiding, sprite)

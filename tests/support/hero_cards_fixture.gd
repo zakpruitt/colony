@@ -22,15 +22,19 @@ const LAST_BLOWS: int = 20
 ## ticks; none lasts longer than the second number.
 const OVER_AFTER: int = 10
 const LONGEST: int = 300
-## Where the enemies stand while what is drawn is looked at, in tiles from the hero: the first
-## alone within 2 of it, and none near enough to another for what is drawn at both to meet.
-const APART: Array[float] = [1.9, 6.0, 10.0]
+## Where its allies stand behind the hero while what is drawn is looked at, in tiles, in the order
+## of their roles.
+const BEHIND_IT: Array[float] = [2.0, 3.5, 5.0]
 ## The ticks a party that has won is watched for as it walks on.
 const WALKS_ON: int = 40
 ## The ticks a landing whose use was skipped is watched for, and how many pixels behind its hero
 ## nothing of it is.
 const LANDS_FOR: int = 3
 const BEHIND: int = 40
+## The effects that strike somebody.
+const STRIKES: Array[AbilityEffect.Does] = [
+	AbilityEffect.Does.DAMAGE, AbilityEffect.Does.REPEAT, AbilityEffect.Does.UNDO
+]
 ## How the fight's events are told: by whom, to whom, how much.
 const SAID: Dictionary[SimEvent.Kind, String] = {
 	SimEvent.Kind.HIT: "%s hits %s for %d",
@@ -41,6 +45,11 @@ const SAID: Dictionary[SimEvent.Kind, String] = {
 }
 ## And a blow, or as much of it, that a shield took.
 const INTO_A_SHIELD: String = "%s hits %s's shield for %d"
+
+## Where the enemies stand while what is drawn is looked at, in tiles from the hero: the first
+## alone within 2 of it, and none near enough to another for what is drawn at both to meet. A
+## script may set its own.
+var _apart: Array[float] = [1.9, 4.0, 6.0]
 
 
 ## The party of the script's seed walks to the right, which is where the calm fight has the enemies.
@@ -214,18 +223,20 @@ func _calm() -> void:
 	_fighter().heal_power = mini(_fighter().heal_power, 10)
 
 
-## The calm fight made ready for [param ability], the enemies [param apart] tiles from the hero and
-## its allies further behind it.
-func _stand_apart(ability: StringName, apart: Array[float] = APART) -> void:
+## The calm fight made ready for [param ability], the hero a tile before the middle of the room, the
+## enemies [param apart] tiles ahead of it and its allies [constant BEHIND_IT]. A room may hold no
+## more than 5 tiles behind it and 6 ahead: whoever is put further off comes back to the wall.
+func _stand_apart(ability: StringName, apart: Array[float] = _apart) -> void:
 	_calm()
 	_make_ready(ability)
+	_fighter().x = _sim.expedition.chamber().rect.get_center().x - 1.0
 	for i: int in 3:
 		_battle.monsters[i].x = _fighter().x + apart[i]
-	var behind: float = 3.0
+	var place: int = 0
 	for hero: Combatant in _battle.heroes:
 		if hero.id != _user:
-			hero.x = _fighter().x - behind
-			behind += 2.0
+			hero.x = _fighter().x - BEHIND_IT[place]
+			place += 1
 	_frame(0)
 	for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
 		_world.character(fighter.id).position.x = fighter.x * World.TILE
@@ -240,10 +251,11 @@ func _play_a_move(ability: StringName, after: int) -> void:
 	_play_to(began + windup + after)
 
 
-## Everybody in the calm fight stands on the other side of the hero, as far off, and all face about.
+## Everybody in the calm fight stands as far from the other end of the room, and all face about.
 func _turn_about() -> void:
+	var middle: float = _sim.expedition.chamber().rect.get_center().x
 	for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
-		fighter.x = 2.0 * _fighter().x - fighter.x
+		fighter.x = 2.0 * middle - fighter.x
 		_world.character(fighter.id).position.x = fighter.x * World.TILE
 	_frame(0)
 
@@ -327,10 +339,17 @@ static func _only(
 	return found
 
 
-## What the drawer has in this frame lies on each fighter of [param reached] and on no enemy else,
-## the floor's lowest five rows left out.
+## What the drawer has in this frame, as [method _snap] has it, but for what lies behind the
+## figures. All of it here: a class that draws behind them leaves that out.
+func _over_figures() -> Dictionary[Vector2i, Color]:
+	return await _snap()
+
+
+## What the drawer has over the figures in this frame lies on each fighter of [param reached], of
+## whom there is one at least, and on no enemy else, the floor's lowest five rows left out.
 func _check_seen_at(reached: Array[int], what: String) -> void:
-	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	assert_gt(reached.size(), 0, "%s: somebody is reached" % what)
+	var drawn: Dictionary[Vector2i, Color] = await _over_figures()
 	var over := Rect2i(-100_000, -100_000, 200_000, 100_000 + _floor_row() - 5)
 	for i: int in 3:
 		var id: int = _battle.monsters[i].id
@@ -412,9 +431,9 @@ func _check_it_lets_go(ability: StringName, moments: Array, another: StringName)
 			_check_it_is_whole("%s: walking on, %d" % [ability, i])
 
 
-## With the use of the hero's [param ability], bare, in a stretch the game skipped, each blow of it
-## that comes later is seen at those it reaches, and none of it behind the hero, whichever way the
-## fight goes.
+## With the use of the hero's [param ability] in a stretch the game skipped, each blow of it that
+## comes later is seen at those it reaches, and none of it behind the hero, whichever way the fight
+## goes.
 func _check_what_lands_unannounced(ability: StringName) -> void:
 	for way: int in [1, -1]:
 		_stand_apart(ability)
@@ -423,18 +442,28 @@ func _check_what_lands_unannounced(ability: StringName) -> void:
 		var used: int = _skip_its_use(ability)
 		var feet: int = roundi(_feet_of(_user).x) - way * BEHIND
 		var behind := Rect2i(feet - (100_000 if way > 0 else 0), -100_000, 100_000, 200_000)
-		for effect: AbilityEffect in Content.ability(ability).effects:
-			if not effect.comes_later() or effect.does != AbilityEffect.Does.DAMAGE:
-				continue
+		for lands: int in _blows_to_come(ability, used):
+			var what: String = "%s, unannounced, facing %d, %d" % [ability, way, lands - used]
+			_play_into(lands)
+			await _check_seen_at(_named_at(lands), what)
+			for after: int in LANDS_FOR:
+				_play_to(lands + after)
+				assert_eq(_lit(await _snap(), behind), 0, "%s: none of it behind" % what)
+		_let_it_be()
+
+
+## The ticks in which the hero's [param ability], used at tick [param used], has still to strike
+## somebody, in turn.
+func _blows_to_come(ability: StringName, used: int) -> Array[int]:
+	var ticks: Array[int] = []
+	for effect: AbilityEffect in _as_held(ability).effects:
+		if effect.comes_later() and effect.does in STRIKES:
 			for blow: int in maxi(effect.repeats, 1):
 				var lands: int = _tick_of(effect, used, blow)
-				var what: String = "%s, unannounced, facing %d" % [ability, way]
-				_play_into(lands)
-				await _check_seen_at(_named_at(lands), what)
-				for after: int in LANDS_FOR:
-					_play_to(lands + after)
-					assert_eq(_lit(await _snap(), behind), 0, "%s: none of it behind" % what)
-		_let_it_be()
+				if not ticks.has(lands):
+					ticks.append(lands)
+	ticks.sort()
+	return ticks
 
 
 ## The hero's figure is drawn where it stands, upright and as big as it is, in no pose, its

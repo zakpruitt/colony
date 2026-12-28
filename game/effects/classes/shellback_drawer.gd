@@ -1,15 +1,12 @@
 class_name ShellbackDrawer
 extends ClassDrawer
 ## The looks of the Shellback's abilities. Each is a [ShellbackLook] of its own, which this hands
-## the ability's events and acts to; here is what they share: which act has the Shellback's figure
-## ([method take_figure]), that a look hears of a blow on the Shellback and of whom its ability
-## mends, and that the Shellback strikes out of its shell while it is in there.
+## the ability's events and acts to; here is what they share: that a look hears of a blow on the
+## Shellback and of whom its ability mends, and that the Shellback strikes out of its shell while it
+## is in there.
 ##
 ## All through a fight the spiral on its shell is lit as far as the share of its health that it has
 ## kept of the damage dealt to it ([method kept_by]).
-
-## The act that has the figure, or null.
-var _holding: Act
 
 
 func _init() -> void:
@@ -25,22 +22,9 @@ func class_id() -> StringName:
 	return &"shellback"
 
 
-## [param act] has the figure of its Shellback from now on: until that is stunned or falls, begins
-## another ability, or the fight ends.
-func take_figure(act: Act) -> void:
-	_holding = act
-
-
-## The sprite of the Shellback of [param act] while the act has its figure, else null.
-func figure_of(act: Act) -> CharacterSprite:
-	return _world.character(act.source) if act == _holding and standing(act.source) else null
-
-
 ## The closed shell the hero with [param id] is in, or null.
 func closed_round(id: int) -> ShellbackShell:
-	if _holding == null or _holding.source != id:
-		return null
-	var closed: ShellbackLook.Closed = shape_of(_holding) as ShellbackLook.Closed
+	var closed := shape_of(figures.holder(id)) as ShellbackLook.Closed
 	return closed.shell if closed != null and closed.came_out == INF else null
 
 
@@ -60,27 +44,6 @@ func advance(delta: float, catching_up: bool) -> void:
 			var light := _world.character(hero.id).companion as ShellbackCompanion
 			if light != null:
 				light.light_up(kept_by(hero.id))
-
-
-func clear() -> void:
-	super()
-	_holding = null
-
-
-func lost(id: int) -> void:
-	super(id)
-	if _holding != null and _holding.source == id:
-		_holding = null
-
-
-func fight_over() -> void:
-	super()
-	_holding = null
-
-
-func _started(event: SimEvent, ability: AbilityDef) -> void:
-	_holding = null
-	super(event, ability)
 
 
 func _on_sim_event(event: SimEvent) -> void:

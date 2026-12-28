@@ -105,6 +105,19 @@ func touching(kind: StringName, box: Rect2) -> FxText:
 	return null
 
 
+## True if [param asks], called with a node, says so of one held under [param kind], the oldest
+## asked first. Nothing is made here either: for whoever asks in every frame.
+func any(kind: StringName, asks: Callable) -> bool:
+	if not _kinds.has(kind):
+		return false
+	for node: Node2D in _kinds[kind]:
+		if _budget_of.has(node):
+			var says_so: bool = asks.call(node)
+			if says_so:
+				return true
+	return false
+
+
 ## True while [param node] is held.
 func has(node: Node2D) -> bool:
 	return node != null and _budget_of.has(node)

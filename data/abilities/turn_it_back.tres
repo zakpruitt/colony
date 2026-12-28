@@ -1,0 +1,100 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 6
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 6
+delay = 0.4
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"further_back"
+display_name = "Further Back"
+description = "The blow before it never happened either."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 9
+does = 0
+multiplier = 3.0
+delay = 0.9
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"havent_we_met"
+display_name = "Haven't We Met"
+description = "The enemy tries it again, and gets it again."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 9
+does = 4
+status = 8
+seconds = 5.0
+amount = 0.75
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"much_younger"
+display_name = "Much Younger"
+description = "The enemy ends up a bit too young, and hits softer."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 3
+does = 3
+revive_share = 0.25
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"good_morning"
+display_name = "Good Morning"
+description = "An ally who had fallen is back on its feet."
+needs = &"further_back"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 9
+does = 4
+scale = 0
+status = 3
+seconds = 5.0
+amount = 0.8
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"old_scars"
+display_name = "Old Scars"
+description = "Its older wounds open again as well."
+needs = &"havent_we_met"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"turn_it_back"
+display_name = "Turn It Back"
+description = "The last blow on an ally never happened. Its striker feels it instead."
+move = &"cast"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 16.0
+windup = 0.3
+ready_at_start = true
+aim = 3
+anywhere = true
+condition = 1
+condition_share = 0.7

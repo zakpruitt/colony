@@ -75,6 +75,11 @@ func _arrange(ability: AbilityDef, nodes: Array[StringName]) -> Battle:
 		elif fighter.id == _caster.id:
 			fighter.x = centre - 0.45
 		_world.character(fighter.id).position = Vector2(fighter.x * World.TILE, _canvas.floor_row())
+	# A move may ask for a blow that has been: each hero has struck and been struck.
+	for hero: Combatant in heroes:
+		battle.deal(hero, monsters[0], 100, false, Battle.Via.STRIKE)
+		battle.deal(monsters[0], hero, 100, false, Battle.Via.STRIKE)
+	battle.drain_events()
 	var user: Combatant = battle.combatant(_caster.id)
 	var held: AbilityDef = null
 	for choice: AbilityDef in _caster.combatant().abilities:

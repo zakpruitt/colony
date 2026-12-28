@@ -451,6 +451,14 @@ func to_a_long_fight(sim: Simulation) -> void:
 		fighter.health = fighter.max_health
 
 
+## [param hero] of [param battle] has half its health at most, for whoever acts on a hurt ally, and
+## a monster's blow is behind it, for whoever undoes one.
+static func keep_hurt(battle: Battle, hero: Combatant) -> void:
+	if hero.memory.hurts.is_empty():
+		battle.deal(battle.monsters[0], hero, 1, false, Battle.Via.STRIKE)
+	hero.health = mini(hero.health, hero.max_health / 2)
+
+
 ## True while [param sim]'s fight holds a guardian.
 static func guardian_fought(sim: Simulation) -> bool:
 	return CombatEffects.battle_guardian(sim) != null

@@ -11,7 +11,8 @@ const BLOWS_BACK: int = 3
 ## a passive's, that is no blow [member Blow.again].
 var last: Blow = null
 var hardest: Blow = null
-## Who dealt the last strike or action's blow that took health or shield from it, or -1.
+## Who dealt the last strike or action's blow that took health or shield from it, or the last one
+## taken back ([method take_back]), whichever came later; -1 for none.
 var striker_id: int = -1
 ## The last [constant BLOWS_BACK] strikes' and actions' blows that took its health, oldest first,
 ## without those taken back.
@@ -65,9 +66,13 @@ func to_repeat(best: bool) -> Blow:
 	return hardest if best else last
 
 
-## The last blow that took its health, which it forgets, or null.
+## The last blow that took its health, which it forgets, or null: for whoever undoes it. Who dealt
+## it counts as the last to have struck the fighter, though another's has come at its shield since.
 func take_back() -> Blow:
-	return hurts.pop_back()
+	var undone: Blow = hurts.pop_back()
+	if undone != null:
+		striker_id = undone.source_id
+	return undone
 
 
 ## All the damage it has kept; it keeps none from here on until it is hurt again.

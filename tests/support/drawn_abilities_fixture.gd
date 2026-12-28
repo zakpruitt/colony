@@ -22,6 +22,10 @@ const USE_LIMIT: int = 200
 const ENDLESS: int = 1_000_000
 ## Far enough off that nothing set to it comes ready in a test.
 const NEVER: int = 100_000
+## What an ability that is used only on or for a hurt ally waits for.
+const WAITS_FOR_THE_HURT: Array[AbilityDef.Condition] = [
+	AbilityDef.Condition.ALLY_BELOW, AbilityDef.Condition.OTHER_ALLY_BELOW
+]
 ## A box with every pixel a drawer puts in it.
 const EVERYWHERE := Rect2i(-100_000, -100_000, 200_000, 200_000)
 
@@ -47,7 +51,7 @@ var _four: Array[StringName] = []
 var _heard: Array[SimEvent] = []
 var _shown: Array[Shown] = []
 ## The frames a tick is shown in. A test that only counts what shows takes one, set before its
-## fight.
+## fight; the next test has them all again.
 var _tick_frames: int = GAME_STEPS_PER_TICK
 ## The next frame's place in its tick: at 0 it steps one.
 var _tick_frame: int = 0
@@ -61,6 +65,11 @@ func _of_class(class_id: StringName, seed_value: int) -> void:
 	_class = class_id
 	_fight_seed = seed_value
 	_four = Content.hero_class(class_id).abilities.duplicate()
+
+
+func before_each() -> void:
+	super()
+	_tick_frames = GAME_STEPS_PER_TICK
 
 
 ## Two real frames, in which the particles the fights retired are freed: GUT lists every one that
@@ -85,6 +94,7 @@ func _fight(augments: Array[StringName] = [], hurt: bool = false) -> void:
 		_sim.party.artifacts.assign([_class])
 	_user = hero.id
 	hero.set_talents(_nodes(augments))
+	CharacterSprite._created = 0  # each figure's phase, where a bat's wings are, is the same
 	_build_world()
 	_tick_frame = 0
 	_frame_ticks = 0
@@ -160,17 +170,17 @@ func _let(ability: StringName) -> void:
 	_fighter().action_ready_tick[ability] = _battle.tick
 
 
-## The heroes are at half their health if [param ability] heals, so that it is wanted, and whole
-## if not, so that the hero puts nothing else first. For one that waits for an enemy near, the
-## nearest monster stands well inside that distance; for one that waits until it has kept something,
-## it has just enough.
+## The heroes are at half their health if [param ability] heals or waits for a hurt ally, so that it
+## is wanted, and whole if not, so that the hero puts nothing else first. For one that waits for an
+## enemy near, the nearest monster stands well inside that distance; for one that waits until it has
+## kept something, it has just enough.
 func _make_wanted(ability: StringName) -> void:
 	var def: AbilityDef = Content.ability(ability)
-	var heals: bool = false
+	var hurt: bool = def.condition in WAITS_FOR_THE_HURT
 	for effect: AbilityEffect in def.effects:
-		heals = heals or effect.does == AbilityEffect.Does.HEAL
+		hurt = hurt or effect.does == AbilityEffect.Does.HEAL
 	for fighter: Combatant in _battle.heroes:
-		fighter.health = fighter.max_health / (2 if heals else 1)
+		fighter.health = fighter.max_health / (2 if hurt else 1)
 	if def.condition == AbilityDef.Condition.ENEMY_WITHIN:
 		var user: Combatant = _fighter()
 		var near: Combatant = _battle.aim.nearest_enemy(user)
@@ -255,6 +265,11 @@ func _play_into(tick: int) -> void:
 		_play_frames()
 
 
+## A frame's seconds of game time.
+func _frame_of_game() -> float:
+	return 1.0 / Simulation.TICKS_PER_SECOND / _tick_frames
+
+
 ## Shows frames for [param seconds], no tick stepped.
 func _hold_for(seconds: float) -> void:
 	for i: int in roundi(seconds * Simulation.TICKS_PER_SECOND * _tick_frames):
@@ -293,6 +308,17 @@ func _named_at(tick: int, kind: SimEvent.Kind = SimEvent.Kind.HIT) -> Array[int]
 		var ours: bool = event.kind == kind and event.source_id == _user
 		if ours and event.tick == tick and not found.has(event.target_id):
 			found.append(event.target_id)
+	return found
+
+
+## Whom the hero's ability gave a [param kind] in tick [param tick], and how much of it: no status's
+## burn or bleeding.
+func _got(kind: SimEvent.Kind, tick: int) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	for event: SimEvent in _heard:
+		var its: bool = event.source_id == _user and event.ability_id != &"" and event.status < 0
+		if its and event.kind == kind and event.tick == tick:
+			found.append(Vector2i(event.target_id, event.amount))
 	return found
 
 
@@ -457,6 +483,33 @@ func _sole(look: StringName) -> ClassDrawer.Act:
 ## What the drawer worked out for [param act]; null for none.
 func _shape_of(act: ClassDrawer.Act) -> RefCounted:
 	return _drawer().shape_of(act) if act != null else null
+
+
+## The small words showing, oldest first, and hero [param id]'s, or null.
+func _small_words() -> Array[SmallWord]:
+	var found: Array[SmallWord] = []
+	for node: Node2D in _world.fx.nodes(SmallWord.BUDGET):
+		if node is SmallWord:
+			found.append(node as SmallWord)
+	return found
+
+
+func _word_of(id: int) -> SmallWord:
+	for word: SmallWord in _small_words():
+		if word.hero_id == id:
+			return word
+	return null
+
+
+## The word the hero is saying, or nothing.
+func _word_said() -> String:
+	var word: SmallWord = _word_of(_user)
+	return word.text if word != null else ""
+
+
+## How far fighter [param id]'s figure is washed in another colour, 0 to 1.
+func _washed(id: int) -> float:
+	return _world.character(id).look.shown_tint()
 
 
 ## The drawer draws once more and is read: every pixel it put, by place.

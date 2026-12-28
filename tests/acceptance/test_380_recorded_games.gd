@@ -4,13 +4,12 @@ extends ColonyTest
 
 ## The kinds of event no recorded game meets, and the test that plays each.
 const NOT_MET: Dictionary[SimEvent.Kind, String] = {
-	SimEvent.Kind.REVIVED: "test_050: no ability of the game's own revives",
 	SimEvent.Kind.TRADER_LEFT: "test_279: he stays six hours",
-	SimEvent.Kind.BLOW_WAITS: "test_403: no ability of the game's stops anyone",
 }
 ## Those one of them meets only by luck, and the test that plays each.
 const BY_LUCK: Dictionary[SimEvent.Kind, String] = {
 	SimEvent.Kind.PET_FOUND: "test_239: one guardian in fifteen drops one",
+	SimEvent.Kind.REVIVED: "test_411: somebody has fallen as Good Morning lands",
 }
 ## What the save of a new game holds.
 const SAVED_ALWAYS: Array[String] = [

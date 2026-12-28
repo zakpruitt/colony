@@ -68,6 +68,12 @@ func extras() -> Dictionary[StringName, Array]:
 	return {}
 
 
+## The colours its abilities' looks mix from the tone they are painted in, besides that tone's own
+## three: none for most.
+func mixed_colours(_tone: DeepglowTone) -> Array[Color]:
+	return []
+
+
 # What a finished class goes without its table says here: left unsaid, the tests ask for it.
 
 

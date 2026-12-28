@@ -129,7 +129,7 @@ var _arm_again := ShellbackSpiral.Arm.new(WINDS_AGAIN)
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
-	drawer.take_figure(begin(&"gather", event, ability.windup + SLACK))
+	drawer.figures.take(drawer.begin(&"gather", event, ability.windup + SLACK))
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -154,7 +154,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 			burst.allies.append(hero.id)
 	for effect: AbilityEffect in ability.effects:
 		act.life = maxf(act.life, effect.delay + AFTER)
-	drawer.take_figure(act)
+	drawer.figures.take(act)
 
 
 func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
@@ -261,7 +261,7 @@ func draw(act: ClassDrawer.Act) -> void:
 
 ## It sits back as the light on its shell runs on to the middle of the spiral.
 func _gather(act: ClassDrawer.Act) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null:
 		return
 	var share: float = _wound(act)
@@ -275,7 +275,7 @@ func _gather(act: ClassDrawer.Act) -> void:
 
 ## It leans in behind what it lets go of, until it steps or strikes.
 func _lean(act: ClassDrawer.Act, burst: Burst) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null or not burst.leans or act.age >= LEANS:
 		return
 	if sprite.is_attacking() or absf(sprite.position.x - act.from.x) > 0.5:
@@ -291,7 +291,7 @@ func _lean(act: ClassDrawer.Act, burst: Burst) -> void:
 
 ## Begins the burst of [param event], nothing in it yet.
 func _open(event: SimEvent) -> ClassDrawer.Act:
-	var act: ClassDrawer.Act = begin(&"burst", event, 0.0)
+	var act: ClassDrawer.Act = drawer.begin(&"burst", event, 0.0)
 	var burst := Burst.new()
 	burst.middle = Vector2(act.from.x + OUT.x * act.facing, drawer.floor_row() - OUT.y)
 	drawer.keep(act, burst)

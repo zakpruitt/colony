@@ -259,6 +259,12 @@ and the starter of its role. So a hero is fitted before a cache may hold it, aga
   an environment variable: any number of games then play side by side, each with its own, while you go on in the tree.
   Play the cheapest test first: the party that stays home is done in half a minute, and it ruled out three growths of
   four before a game of 300 hours was over.
+- **Fit a hero by sets of numbers, not one by one.** In 110 random sets of the Clockmaker's at the Deep Maw no number
+  alone was worth more than 0.7 of a level (its health a level, from 8 to 6; a cooldown a quarter longer, 0.1 to 0.4),
+  and a level there is some 2% more damage and health: the dice hide that. Change the data as a script in a copy of
+  the tree starts, many numbers at once, and play those you like on 144 seeds beside the 48 of the row. Cooldowns
+  first, then health: they leave every card as it reads, and an ordinary fight, over in 3 to 4 seconds, does not
+  notice.
 - **`no <role>`** (`--without`) is how many more levels the other three need with that hero left out: what the role is
   worth. `never`, here or under `level`: the cap is not enough.
 - **`--heroes --level=N`** puts each class among the first heroes of the other roles, for 60 seconds against foes who

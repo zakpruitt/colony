@@ -120,14 +120,14 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 
 	var trail: Trail = _line(ability, rolling.start, rolling.start)
 	trail.dries = rolling.at_home() + STAYS
-	drawer.keep(begin(&"trail", event, trail.dries + DRIES), trail)
+	drawer.keep(drawer.begin(&"trail", event, trail.dries + DRIES), trail)
 
 
 ## One whose use the game skipped finds no line, and leaves one that dries up at once.
 func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"trail", event.source_id)
 	if act == null:
-		act = begin(&"trail", event, STROKE)
+		act = drawer.begin(&"trail", event, STROKE)
 		var held: AbilityDef = drawer.world().class_drawers.held_by(event.source_id, ID)
 		drawer.keep(act, _line(held, act.from.x, _ends_of(act).y))
 	var trail := drawer.shape_of(act) as Trail
@@ -256,7 +256,7 @@ func _end_of_fight(act: ClassDrawer.Act, ends: Vector2) -> float:
 ## Rolls the shell on, its hero in it, and lets that out as it is home. If the figure is no longer
 ## its own the shell is gone, where it is.
 func _roll(act: ClassDrawer.Act, rolling: ShellbackRolling, delta: float) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
+	var sprite: CharacterSprite = drawer.figures.of(act)
 	var shell: ShellbackShell = rolling.shell
 	if sprite == null:
 		act.life = 0.0
@@ -325,7 +325,7 @@ static func _passed(when: float, age: float, delta: float) -> bool:
 
 
 func _draw_rolling(act: ClassDrawer.Act, rolling: ShellbackRolling) -> void:
-	if drawer.figure_of(act) == null or rolling.came_out < INF:
+	if drawer.figures.of(act) == null or rolling.came_out < INF:
 		return
 	var shell: ShellbackShell = rolling.shell
 	if rolling.blurred:
@@ -379,7 +379,7 @@ func _throw_up(act: ClassDrawer.Act, trail: Trail) -> void:
 		return
 	var roll: ClassDrawer.Act = drawer.find(&"roll", act.source)
 	var rolling: ShellbackRolling = null
-	if roll != null and drawer.figure_of(roll) != null:
+	if roll != null and drawer.figures.of(roll) != null:
 		rolling = drawer.shape_of(roll) as ShellbackRolling
 	for i: int in range(trail.under.size() - 1, -1, -1):
 		var id: int = trail.under[i]

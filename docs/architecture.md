@@ -1989,7 +1989,8 @@ The words name nodes by their names and never a path or a rank: the journal tell
 (`tinker_actions`, the class's id before `Showcase.CLASS_MOMENT`), which stands in no table: `Showcase.rows` puts
 them after `CLASSES_AFTER`, in the classes' order. It gives the class's hero every node
 (`ShowcaseClassMoments._begin_class`, at the level that pays the last), hurts the front hero so that one who mends has
-someone to mend, and is seen once the hero has used all four; `ability_trees` opens the Tinker's tab and takes a node
+someone to mend, keeps an ally at half its health until every ability that waits for a hurt one has been used
+(`_hurt_one_for`), and is seen once the hero has used all four; `ability_trees` opens the Tinker's tab and takes a node
 with the tab's own `press_node` and `confirm`. A stand-in's window is shown again as its class
 (`ShowcaseClassMoments._redraw`).
 
@@ -2835,21 +2836,29 @@ it alone may leave `move` empty: that hint is for a hero's body.
   anyone acts, only while something waits. Each landing sends `EFFECT_LANDED` (the same names and
   place) before what it does and is worked out then through `BattleAbilities.land`, as an action's
   effect: the user's damage and statuses now, the receivers standing now, armour, the passives a hit
-  sets off. One on its target alone (`TARGET`) lands on nobody, untold, once the target is dead; one around
-  it (`AROUND_TARGET`) lands around where it fell, so a look takes its place from the event and not from the
-  target's figure, which may be gone. Any lands though its user has fallen. `Battle.end` drops everything still waiting,
-  with no event, and nothing of it is saved.
+  sets off. What the ability goes by of its target's past alone is settled with the use, before anything of it lands
+  (below, "A blow again, a blow undone"). One on its target alone (`TARGET`, `ITS_STRIKER`) lands on nobody,
+  untold, once the target is dead; one around it (`AROUND_TARGET`) lands around where it fell, so a look takes its
+  place from the event and not from the target's figure, which may be gone. Any lands though its user has fallen.
+  `Battle.end` drops everything still waiting, with no event, and nothing of it is saved.
 - **What a fighter remembers** is its `Combatant.memory`, a `FightMemory` made anew for each fight: its own last
-  blow and its hardest, the last three strikes and actions that took its health, who struck it last, the damage
-  it has `kept` (all that came at it, what a shield stopped too, up to its maximum health), the blows that wait
-  while it is stopped, whether it has been stood up, and until when it shakes off stuns. The battle writes it for
-  every fighter; no roll asks for it and the state hash leaves it out. Its readers are `Does.REPEAT`, `Does.UNDO`,
-  `Lands.ITS_STRIKER`, `Scale.KEPT`, `Does.REVIVE`, which finds nobody who has been stood up in the same fight,
-  and a stun on a guardian. A `Blow` names its two fighters by id, so no memory holds a fighter that holds it.
+  blow and its hardest, the last three strikes and actions that took its health, who struck it last (or whose blow
+  on it was last undone, though another's has come at its shield since), the damage it has `kept` (all that came at
+  it, what a shield stopped too, up to its maximum health), the blows that wait while it is stopped, whether it has
+  been stood up, and until when it shakes off stuns. The battle writes it for every fighter; no roll asks for it and
+  the state hash leaves it out. Its readers are `Does.REPEAT`, `Does.UNDO`, `Lands.ITS_STRIKER`, `Scale.KEPT`,
+  `Does.REVIVE`, which finds nobody who has been stood up in the same fight, and a stun on a guardian. A `Blow` names
+  its two fighters by id, so no memory holds a fighter that holds it.
 - **A blow again, a blow undone.** `Does.REPEAT` has an ally's last blow (with `best`, its hardest) happen again
   from the effect's user; `Does.UNDO` heals an ally of the last blow that hurt it and sends as much back to who
   dealt it. Either is as much damage as there was, times the effect's `multiplier`: only a shield or a
   stop changes it as it lands, and it is no blow of the user's own to repeat (`Blow.again`, `SimEvent.again`).
+  An action with either on its target is not ready while that one has no such blow (`BattleAbilities.ready_target`):
+  whatever else it does, it would be spent for nothing. What it strikes back at is settled in
+  `BattleAbilities.use` before the first of its effects, for all of them, those that come later too
+  (`BattleAbilities.Past`): the blows each landing of an `UNDO` undoes, which the ally forgets there and then, who
+  feels each of them (its dealer, or the nearest enemy when that one has fallen), and with them the enemy that
+  `Lands.ITS_STRIKER` names. When the first blow sent back fells that enemy, what is left lands on nobody.
 - **Kept damage** is spent whole by the ability that measures by it, as it lands (`BattleAbilities.use`): one
   number for all its effects, handed to those that come later too (`BattleEchoes.Echo.kept`). Only a hero's
   ability may (`AbilityEffect.validate(heros)`).
@@ -3002,8 +3011,9 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   short status accents on several recipients in one act, played again for a status that is held longer. The [combat checklists](combat/README.md)
   describe the shapes and timings.
   The helpers the drawers share have one home each (spec 175): `ClassDrawer` keeps the table from an
-  effect to the augment that adds it (`_augment_of`) and the shapes a look worked out for each act,
-  let go as the act ends (`_shapes`, `_let_go`); `DrawerEffects` answers the tick of an effect's last
+  effect to the augment that adds it (`_augment_of`), the shapes a look worked out for each act,
+  let go as the act ends (`_shapes`, `_let_go`), and which act has the figure of each of its class's heroes
+  (`figures`), taken back by a stun, a fall, another ability and the fight's end; `DrawerEffects` answers the tick of an effect's last
   landing (`last_landing`, the tick of its last `EFFECT_LANDED`) and finds the effect an augment adds
   (`added_by`) or the ability's own later one (`own_later`), and draws the `halo` a kindness opens;
   `TickMarks` keeps a look from marking a fighter twice in a tick; `DrawerMath` holds the curves

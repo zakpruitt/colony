@@ -19,12 +19,17 @@ extends DrawerFighters
 ## [member _whole_side], [member _book_asks_middles]). A fight's end ends what waits on it, and
 ## each look says what of its own plays out ([method AbilityLook.ending]).
 ##
+## An act that draws with its hero's own figure has it until something takes it ([member figures]).
+##
 ## A child of the [World] beside [member World.effects_layer], at its absolute z and on the glow's
 ## layer. The world advances it after each sync's events; with nothing live it does not redraw.
 ## A drawer with no look added keeps no book and hears no event: one that answers
 ## [method abilities] itself takes what it is told in the hooks below.
 
 const MOST_ACTS: int = 24
+## An act that lies within so many pixels of its user is about its user: half the room two of one
+## side keep. A figure drawn is a few pixels behind where its fighter stands while it steps.
+const ABOUT_ITS_USER: float = Battle.MIN_SPACING * World.TILE / 2.0
 
 
 ## One thing a drawer shows happening.
@@ -44,7 +49,7 @@ class Act:
 	var at: Vector2 = Vector2.ZERO
 	## Pixels; 0 for one aimed at a fighter.
 	var reach: float = 0.0
-	## 1 toward the enemy side, -1 away.
+	## 1 for one that goes to the right, -1 to the left.
 	var facing: float = 1.0
 	## Game seconds it has been showing, and that it shows for.
 	var age: float = 0.0
@@ -54,6 +59,42 @@ class Act:
 	## Steady randomness for this act.
 	var salt: int = 0
 
+
+## Which act has the figure of each hero of the class ([SpriteLoans]): an act takes it as it begins,
+## from the one that had it, and asks for it in every frame it draws with it. It has it no more once
+## its hero is stunned, falls or begins another ability, or the fight ends; what else the act shows
+## goes on without it.
+class Figures:
+	extends RefCounted
+	var _drawer: ClassDrawer
+	var _holders: Dictionary[int, Act] = {}
+
+	func _init(drawer: ClassDrawer) -> void:
+		_drawer = drawer
+
+	## [param act] has the figure of its user from now on.
+	func take(act: Act) -> void:
+		_holders[act.source] = act
+
+	## The sprite of [param act]'s user while the act has its figure and that one stands, else null.
+	func of(act: Act) -> CharacterSprite:
+		if holder(act.source) != act or not _drawer.standing(act.source):
+			return null
+		return _drawer.world().character(act.source)
+
+	## The act that has the figure of the hero with [param id], or null.
+	func holder(id: int) -> Act:
+		return _holders.get(id, null)
+
+	func let_go(id: int) -> void:
+		_holders.erase(id)
+
+	func let_go_of_all() -> void:
+		_holders.clear()
+
+
+## Which act has each hero's own figure.
+var figures := Figures.new(self)
 
 ## What the landing book is made with: the tiles a fighter reached by a ground or area landing
 ## may stand past its reach, the landings that cannot miss by distance, and whether it asks the
@@ -126,6 +167,7 @@ func add_look(ability_id: StringName, look: AbilityLook) -> void:
 ## An ability's wind-up begins ([param ability] as its user holds it): its look's, if its user
 ## is shown.
 func _started(event: SimEvent, ability: AbilityDef) -> void:
+	figures.let_go(event.source_id)
 	if _world.character(event.source_id) == null:
 		return
 	_looks[event.ability_id].started(event, ability)
@@ -211,7 +253,8 @@ func _hand_on(landing: SimEvent, effect: AbilityEffect) -> void:
 
 ## Begins an act named [param look] for [param event], lasting [param life] game seconds: from
 ## its user's feet, at its target's feet (a later landing's: its place on the fight's floor),
-## facing from one to the other. One past [constant MOST_ACTS] ends the oldest.
+## facing from one to the other; one about its user ([constant ABOUT_ITS_USER]) as its user does.
+## One past [constant MOST_ACTS] ends the oldest.
 func begin(look: StringName, event: SimEvent, life: float) -> Act:
 	var act := Act.new()
 	act.ability_id = event.ability_id
@@ -229,10 +272,11 @@ func begin(look: StringName, event: SimEvent, life: float) -> Act:
 	else:
 		var aimed: CharacterSprite = _world.character(event.target_id)
 		act.at = aimed.position if aimed != null else act.from
-	if act.at.x != act.from.x:
-		act.facing = signf(act.at.x - act.from.x)
+	var way: float = act.at.x - act.from.x
+	if absf(way) > ABOUT_ITS_USER or user == null:
+		act.facing = -1.0 if way < 0.0 else 1.0
 	else:
-		act.facing = 1.0 if event.source_id < Expedition.FIRST_MONSTER_ID else -1.0
+		act.facing = float(user.seat.facing)
 	if _acts.size() >= MOST_ACTS:
 		_acts.remove_at(0)
 	_acts.append(act)
@@ -368,13 +412,15 @@ func clear() -> void:
 		_acts.clear()
 		_fly_sparks(INF)  # every spark's life is over
 		_redraw()
+	figures.let_go_of_all()
 	_shapes.clear()
 	_heights.clear()
 
 
-## Fighter [param id] has died or been stunned: what it began in a wind-up whose use has not come
-## ends.
+## Fighter [param id] has died or been stunned: it has its figure back, and what it began in a
+## wind-up whose use has not come ends.
 func lost(id: int) -> void:
+	figures.let_go(id)
 	var winding: Array = _winding.get(id, [])
 	_winding.erase(id)
 	if winding.is_empty():
@@ -387,7 +433,7 @@ func lost(id: int) -> void:
 ## The fight is over. The landings heard before it are handed on (the one that ended the fight
 ## among them) and each look is told; then what waited on the fight ends (an act begun in a
 ## wind-up, one that lasts as long as a patch), while a cut already begun and the sparks play
-## out.
+## out, without the figures.
 func fight_over() -> void:
 	if _book != null:
 		_book.settle(_draw_landing)
@@ -405,6 +451,7 @@ func fight_over() -> void:
 		for act: Act in ending:
 			_acts.erase(act)
 		_redraw()
+	figures.let_go_of_all()
 	_let_go()
 	if not _keeps_fallen:
 		_heights.clear()

@@ -11,6 +11,10 @@ extends RefCounted
 const CLASS_LEVEL: int = 14
 const CLASS_STAGE: int = 2
 const CLASS_MONSTERS: int = 2
+## What an ability used on a hurt ally waits for ([member AbilityDef.condition]).
+const FOR_A_HURT_ALLY: Array[AbilityDef.Condition] = [
+	AbilityDef.Condition.ALLY_BELOW, AbilityDef.Condition.OTHER_ALLY_BELOW
+]
 ## The share of its health a hero keeps at each blow on it, until it has used the ability that waits
 ## for damage kept: the monsters of CLASS_STAGE hit it for next to nothing.
 const KEPT_A_BLOW: float = 0.12
@@ -161,6 +165,8 @@ func _watch_abilities(moments: ShowcaseMoments, _current: StringName, event: Sim
 		if not seen and (few or expedition.state != Expedition.State.FIGHTING):
 			moments.cuts.settle_now()
 			moments.cuts.cut_to_fight()
+		elif battle != null:
+			_hurt_one_for(hero, battle)
 		return
 	if event.target_id == hero.id and event.kind in [SimEvent.Kind.HIT, SimEvent.Kind.MISSED]:
 		_keep_more(hero, main.simulation.expedition.battle)
@@ -170,6 +176,18 @@ func _watch_abilities(moments: ShowcaseMoments, _current: StringName, event: Sim
 	seen = true
 	for id: StringName in hero.def().abilities:
 		seen = seen and _abilities_used.has(id)
+
+
+## Until each ability of [param hero]'s that is for a hurt ally has been used, the first of its
+## allies in [param battle] has no more than half its health.
+func _hurt_one_for(hero: Hero, battle: Battle) -> void:
+	for id: StringName in hero.def().abilities:
+		var waits: bool = Content.ability(id).condition in FOR_A_HURT_ALLY
+		if waits and not _abilities_used.has(id):
+			var first: Combatant = battle.heroes[0]
+			if first.id == hero.id:
+				first = battle.heroes[1]
+			first.health = mini(first.health, first.max_health / 2)
 
 
 ## A blow has come at [param hero] in [param battle]: it keeps [constant KEPT_A_BLOW] more, if one

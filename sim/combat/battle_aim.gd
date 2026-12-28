@@ -124,7 +124,8 @@ func another(c: Combatant, target: Combatant) -> Combatant:
 
 
 ## The enemy whose strike or action last took health or shield from [param target], an ally of
-## [param c]; the one nearest [param c] when that one has fallen or there was none.
+## [param c], or whose blow on it has been undone since; the one nearest [param c] when that one has
+## fallen or there was none.
 func striker_of(c: Combatant, target: Combatant) -> Combatant:
 	for enemy: Combatant in enemies_of(c):
 		if enemy.id == target.memory.striker_id and enemy.is_alive():

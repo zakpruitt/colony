@@ -39,8 +39,10 @@ const EVERYWHERE := Rect2(-1e6, -1e6, 2e6, 2e6)
 ## between; and between two names stacked over one fighter.
 const NAME_RAISE: float = 12.0
 const NAME_STEP: float = 8.0
-## How fast a name that another has come up against rises clear of it, in pixels a second.
+## How fast names that have come up against one another part, in pixels a second.
 const NAME_LIFT: float = 60.0
+## How near over a name a big word holds it down, in pixels: as high as two names under it.
+const NAME_HELD: float = 20.0
 ## Where a name may start, in pixels from its place over its fighter, centred ones first: never
 ## so far that it stops reading as its fighter's.
 const NAME_SPOTS: Array[Vector2] = [
@@ -140,6 +142,11 @@ var _pushing: Dictionary[int, StringName] = {}
 var _push_tick: int = -1
 ## Per fighter: the tick a Blocked last showed over it.
 var _blocked: Dictionary[int, int] = {}
+## Of the names being parted, the highest first: the box of each, whether it has no room to rise,
+## and the pixels it is to go down, or up if negative. Kept, so that a frame makes no lists of them.
+var _name_boxes: Array[Rect2] = []
+var _names_held: Array[bool] = []
+var _name_ways: PackedFloat32Array = []
 
 
 ## Call once, before the first advance, and before [CombatEffects] listens to [param world].
@@ -642,28 +649,49 @@ func _tend_names(delta: float) -> void:
 			_make_room(text)
 
 
-## Raises each of [param names] that an older one has come up against, as their fighters close on
-## one another, by up to [param delta] seconds of [constant NAME_LIFT]. None comes down again, so
-## none jumps; but while a big word shows, one below the older name goes down from it, as the word
-## may be what holds them there and it would be lifted through the older name to no end.
+## Parts [param names] that have come up against one another, as their fighters close on one
+## another: of two the upper one, whichever is older, rises off the other. If it has no room to, as
+## a big word is over it ([method _is_held]) or a name that has none itself, the lower one goes
+## down. Each goes at [constant NAME_LIFT] for [param delta] seconds at most, so none jumps, and
+## stays where that leaves it.
 func _part_names(names: Array[FxText], delta: float) -> void:
-	var beside: bool = not big_words.showing.is_empty()
-	for i: int in range(1, names.size()):
-		var box: Rect2 = names[i].rect().grow(1.0)
-		var lift: float = 0.0
-		var drop: float = 0.0
+	names.sort_custom(_is_over)
+	_name_boxes.resize(names.size())
+	_names_held.resize(names.size())
+	_name_ways.resize(names.size())
+	for i: int in names.size():
+		var box: Rect2 = names[i].rect()
+		var held: bool = _is_held(box)
+		_name_ways[i] = 0.0
 		for j: int in i:
-			var other: Rect2 = names[j].rect()
-			if not box.intersects(other):
+			var over: Rect2 = _name_boxes[j]
+			# A pixel more than the gap two keep, or it would rise onto that one again, and tremble.
+			held = held or _names_held[j] and box.grow(2.0).intersects(over)
+			if not box.grow(1.0).intersects(over):
 				continue
-			if beside and box.get_center().y > other.get_center().y:
-				drop = maxf(drop, other.end.y - box.position.y)
+			var apart: float = over.end.y + 1.0 - box.position.y
+			if _names_held[j]:
+				_name_ways[i] = maxf(_name_ways[i], apart)
 			else:
-				lift = maxf(lift, box.end.y - other.position.y)
-		if lift > 0.0:
-			names[i].screen_offset.y -= minf(lift, NAME_LIFT * delta)
-		elif drop > 0.0:
-			names[i].screen_offset.y += minf(drop, NAME_LIFT * delta)
+				_name_ways[j] = minf(_name_ways[j], -apart)
+		_name_boxes[i] = box
+		_names_held[i] = held
+	var most: float = NAME_LIFT * delta
+	for i: int in names.size():
+		names[i].screen_offset.y += clampf(_name_ways[i], -most, most)
+
+
+## Whether name [param a] is the one that gives way upwards to [param b]: the higher one, or of two
+## at one height the younger.
+static func _is_over(a: FxText, b: FxText) -> bool:
+	var apart: float = a.position.y - b.position.y
+	return apart < 0.0 or apart == 0.0 and a.order > b.order
+
+
+## Whether a big word stands so near over the name in [param box] that it would be lifted onto it.
+func _is_held(box: Rect2) -> bool:
+	var over := Rect2(box.position - Vector2(0, NAME_HELD), Vector2(box.size.x, NAME_HELD))
+	return big_words.covered(over) > 0.0
 
 
 ## The name [param text] (or null) goes if it has been read and lies over a number: it blinks out

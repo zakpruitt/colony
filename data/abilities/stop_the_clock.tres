@@ -1,0 +1,106 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 14
+seconds = 2.0
+amount = 1.0
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 14
+seconds = 3.2
+amount = 1.0
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"five_more_minutes"
+display_name = "Five More Minutes"
+description = "It stays stopped for longer."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 14
+seconds = 2.0
+amount = 1.25
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"interest"
+display_name = "Interest"
+description = "The blows grow while they wait."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 3
+does = 1
+multiplier = 0.06
+scale = 2
+delay = 1.0
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"tidy_up"
+display_name = "Tidy Up"
+description = "The party heals while it's quiet."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 6
+seconds = 4.0
+amount = 1.4
+delay = 3.2
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"running_late"
+display_name = "Running Late"
+description = "Enemies are slow for a while after."
+needs = &"five_more_minutes"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 7
+does = 4
+status = 0
+seconds = 2.2
+delay = 2.0
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"wrong_time"
+display_name = "Wrong Time"
+description = "The strongest enemy stays frozen a little longer."
+needs = &"interest"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"stop_the_clock"
+display_name = "Stop the Clock"
+description = "Time stops for the enemies. Then every blow lands at once."
+move = &"channel"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 22.0
+windup = 0.6
+ready_at_start = true
+aim = 0
+anywhere = true
