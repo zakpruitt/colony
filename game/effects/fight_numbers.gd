@@ -9,9 +9,10 @@ extends RefCounted
 ## A number that takes an amount pops ([member FxText.grown_at]). Only a blow whose target has no
 ## such number and no room is shown in none: it is counted in [member lost].
 ##
-## A critical hit's number is large while no other shows that is large, and of the others' size
-## else: so large ones stay few, and leave the names and the numbers beside them their room, also
-## where half of all hits are critical. None is made smaller as it shows.
+## Of the critical hits' numbers that show, one at most is large, the one that says the most: so
+## the names and the other numbers have their room also where half of all hits are critical. One
+## that comes and says more than every other, or does so with what it takes, has the size from the
+## one that had it; one that does not is of the others' size.
 ##
 ## A new number keeps clear of the abilities' names too while there is a step that does; with none
 ## it may cross a name, never another number nor a big word ([member big_words]).
@@ -77,15 +78,12 @@ func show_number(
 	var showing: Array[FxText] = _fx.texts()
 	big_words.join(showing)
 	var count: int = 0
-	var large: bool = crit
 	var fresh: Array[FxText] = []
 	var newest: FxText = null
 	for text: FxText in showing:
 		if text.kind != &"damage" and text.kind != &"heal":
 			continue
 		count += 1
-		if text.scale_factor > CombatEffects.NUMBER_SCALE:
-			large = false
 		if text.over_id != target_id or text.kind != kind or text.color != color:
 			continue
 		newest = text
@@ -93,14 +91,13 @@ func show_number(
 			fresh.append(text)
 	# The newest first; trying one measures no words ([method FxText.rects_grown]).
 	for index: int in range(fresh.size() - 1, -1, -1):
-		if _joined_clear(fresh[index], amount, large, showing):
+		if _joined_clear(fresh[index], amount, showing):
 			return
 	if count < CombatEffects.MAX_NUMBERS:
-		var busy: bool = count >= BUSY
-		if _placed(target_id, target, amount, kind, color, crit, large, showing, busy):
+		if _placed(target_id, target, amount, kind, color, crit, showing, count >= BUSY):
 			return
 	if newest != null:
-		_join(newest, amount, _words(newest, newest.amount + amount), large)
+		_join(newest, amount, _words(newest, newest.amount + amount), showing)
 		newest.crowded = true
 		return
 	lost += 1
@@ -117,9 +114,9 @@ func live() -> int:
 	return count
 
 
-## A new number over [param target], a critical hit's if [param crit] and written [param large] or
-## not, placed so its whole path stays clear of [param showing] and on screen, and shown: false, and
-## nothing shown, when no step is clear.
+## A new number over [param target], a critical hit's if [param crit], placed so its whole path
+## stays clear of [param showing] and on screen, and shown: false, and nothing shown, when no step
+## is clear.
 func _placed(
 	target_id: int,
 	target: CharacterSprite,
@@ -127,7 +124,6 @@ func _placed(
 	kind: StringName,
 	color: Color,
 	crit: bool,
-	large: bool,
 	showing: Array[FxText],
 	busy: bool
 ) -> bool:
@@ -135,13 +131,12 @@ func _placed(
 	var base: Vector2 = target.position + Vector2(0, -roundf(height) - HEADROOM)
 	var number: FxText = _fx.new_text(kind)
 	number.over_id = target_id
-	number.scale_factor = CombatEffects.CRIT_SCALE if large else CombatEffects.NUMBER_SCALE
 	number.critical = crit
 	number.amount = amount
+	var large: bool = _says_the_most(number, amount, showing)
+	number.scale_factor = CombatEffects.CRIT_SCALE if large else CombatEffects.NUMBER_SCALE
 	number.text = _words(number, amount)
 	number.color = color
-	# A large one is drawn over every other.
-	number.z_index = 1 if large else 0
 	number.life = CombatEffects.CRIT_LIFE if large else CombatEffects.NUMBER_LIFE
 	if busy and not large:
 		number.pops = false
@@ -168,6 +163,8 @@ func _placed(
 	if not clear:
 		clear = NumberPlace.place(number, base, leap, drift, lean, feet, view, showing, beside)
 	if clear:
+		if large:
+			_make_large(number, showing)
 		_fx.show_text(number)
 		return true
 	number.free()
@@ -177,27 +174,48 @@ func _placed(
 ## [param number] takes [param amount] if, grown ([method _join]), its path stays clear of the other
 ## numbers in [param showing] ([method NumberPlace.clashes]); false, and nothing about it changed,
 ## otherwise. What it keeps of its path is not worked out again for a join that does not happen.
-func _joined_clear(number: FxText, amount: int, large: bool, showing: Array[FxText]) -> bool:
+func _joined_clear(number: FxText, amount: int, showing: Array[FxText]) -> bool:
 	var words: String = _words(number, number.amount + amount)
 	var was: int = number.scale_factor
-	if large:
+	if _says_the_most(number, number.amount + amount, showing):
 		number.scale_factor = CombatEffects.CRIT_SCALE
 	if NumberPlace.clashes(number, words, showing):
 		number.scale_factor = was
 		return false
-	_join(number, amount, words, large)
+	_join(number, amount, words, showing)
 	return true
 
 
 ## [param number] takes [param amount] where it is, with the life it has left, and pops, showing
-## [param words] for the sum, from now on [param large] if it was not.
-func _join(number: FxText, amount: int, words: String, large: bool) -> void:
-	if large:
-		number.scale_factor = CombatEffects.CRIT_SCALE
-		number.z_index = 1
+## [param words] for the sum; large from now on if that says the most in [param showing].
+func _join(number: FxText, amount: int, words: String, showing: Array[FxText]) -> void:
 	number.amount += amount
 	number.text = words
 	number.grown_at = number.age
+	if _says_the_most(number, number.amount, showing):
+		_make_large(number, showing)
+
+
+## Whether [param number] is a critical hit's and says more with [param amount] than every other
+## such number in [param showing].
+static func _says_the_most(number: FxText, amount: int, showing: Array[FxText]) -> bool:
+	if not number.critical:
+		return false
+	for other: FxText in showing:
+		if other.critical and other != number and other.amount >= amount:
+			return false
+	return true
+
+
+## [param number] is the large one from now on, drawn over every other: the critical hits' numbers
+## in [param showing] go on at the others' size.
+static func _make_large(number: FxText, showing: Array[FxText]) -> void:
+	for other: FxText in showing:
+		if other.critical:
+			other.scale_factor = CombatEffects.NUMBER_SCALE
+			other.z_index = 0
+	number.scale_factor = CombatEffects.CRIT_SCALE
+	number.z_index = 1
 
 
 ## What [param number] shows for [param amount]: grouped or shortened as the purse is

@@ -938,41 +938,46 @@ func test_r6_its_moment_in_the_showcase_shows_all_four() -> void:
 # --- R8 ------------------------------------------------------------------------
 
 
-## A critical hit is written large while no other shows that is large, and at the ordinary size
-## else; those that hit one enemy together are one number.
-func test_r8_a_large_number_stays_rare() -> void:
+## Two critical hits or three, the smaller first and last, over one enemy and over two: the biggest
+## is large, and no other. So it is while the large one shows and as it has gone.
+func test_r8_one_large_number_at_a_time() -> void:
 	_fight()
 	_calm()
 	_stand_apart(LIT, FURTHER)
 	for what: String in TABLE.HITS:
 		var hits: Array = TABLE.HITS[what][0]
-		var words: Array = TABLE.HITS[what][1]
-		_hit_together(hits)
-		assert_eq(_gold_numbers(), words, what)
+		var written: Array = TABLE.HITS[what][1]
+		_check_hits(hits, written, what)
 		while not _texts(&"damage").is_empty():
 			_play_frames(1)
-	_hit_together([Vector2i(0, 120)])
+	_check_hits([Vector3i(0, 0, 120)], ["120! large"], "one alone")
 	while _texts(&"damage")[0].age < 0.7:  # it shows for one tick more
 		_play_frames(1)
-	_hit_together([Vector2i(1, 30)])
-	assert_eq(_gold_numbers(), ["120! large", "30!"], "one while it shows")
-	_hit_together([Vector2i(1, 40)])
-	assert_eq(_gold_numbers(), ["70! large"], "one as it has gone, on one that is not large")
+	_check_hits([Vector3i(0, 1, 50)], ["120! large", "50!"], "a smaller one while it shows")
+	_check_hits([Vector3i(3, 0, 40)], ["50!", "40!"], "one smaller than what shows as it has gone")
+	_check_hits([Vector3i(3, 0, 60)], ["50!", "40!", "60! large"], "and one bigger")
 
 
-func _hit_together(hits: Array) -> void:
-	for hit: Vector2i in hits:
-		_battle.record(SimEvent.Kind.HIT, _user, _foe_ids()[hit.x], hit.y).flag = true
-	_end_tick()
+## [param hits] of [constant TABLE.HITS] are [param written] in the frame the last is seen in, the
+## critical ones gold, the large one on top; and none hops there as it grows or gives the size up.
+func _check_hits(hits: Array, written: Array, what: String) -> void:
+	for hit: Vector3i in hits:
+		_end_tick()
+		_play_frames(hit.x * _tick_frames)
+		_battle.record(SimEvent.Kind.HIT, _user, _foe_ids()[hit.y], absi(hit.z)).flag = hit.z > 0
+	var middles: Dictionary[FxText, Vector2] = {}
+	for number: FxText in _texts(&"damage"):
+		middles[number] = number.rect().get_center() - number.moved_at(number.age)
 	_play_frames(1)
-
-
-## The numbers of the critical hits that show, all of them gold, the large ones on top.
-func _gold_numbers() -> Array[String]:
 	var found: Array[String] = []
 	for number: FxText in _texts(&"damage"):
-		assert_eq(number.color, UiColours.colour(UiColours.GOLD), "%s is gold" % number.text)
+		var told: String = "%s, %s: " % [what, number.text]
 		var large: bool = number.scale_factor > CombatEffects.NUMBER_SCALE
-		assert_eq(number.z_index, 1 if large else 0, "%s, over the others" % number.text)
 		found.append(number.text + (" large" if large else ""))
-	return found
+		var gold: bool = number.color == UiColours.colour(UiColours.GOLD)
+		assert_eq(gold, number.text.ends_with("!"), told + "gold if it is critical")
+		assert_eq(number.z_index, 1 if large else 0, told + "over the others")
+		var at: Vector2 = number.rect().get_center() - number.moved_at(number.age)
+		var was: Vector2 = middles.get(number, at)
+		assert_lt(at.distance_to(was), 2.0, told + "it goes on as it went")
+	assert_eq(found, written, what)

@@ -31,8 +31,10 @@ extends Node
 ## Seconds a name shows, and how fast it drifts up, in pixels a second.
 const NAME_LIFE: float = 1.2
 const NAME_DRIFT: float = 8.0
-## Seconds after which a name has been read, and goes if it lies over a number.
-const NAME_READ: float = 0.6
+## Seconds after which a name has been read, and goes if it lies over a number; and those it then
+## has left, one blink of the two a text goes with.
+const NAME_READ: float = 0.5
+const NAME_GOES: float = FxText.BLINK_TIME / 2.0
 ## A box that holds every place a text can be.
 const EVERYWHERE := Rect2(-1e6, -1e6, 2e6, 2e6)
 ## Pixels between the top of a fighter's head and its first name, room for the status marks
@@ -695,12 +697,12 @@ func _is_held(box: Rect2) -> bool:
 
 
 ## The name [param text] (or null) goes if it has been read and lies over a number: it blinks out
-## where it is, as at its end.
+## where it is, sooner than at its end.
 func _make_room(text: FxText) -> void:
-	if text == null or text.age < NAME_READ or text.life - text.age <= FxText.BLINK_TIME:
+	if text == null or text.age < NAME_READ or text.life - text.age <= NAME_GOES:
 		return
 	if _is_on_number(text.rect()):
-		text.life = text.age + FxText.BLINK_TIME
+		text.life = text.age + NAME_GOES
 
 
 ## Whether [param box] shares a pixel with a number as the last frame drew it: one made or grown

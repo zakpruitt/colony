@@ -233,15 +233,29 @@ const LASTS: Dictionary[StringName, StringName] = {
 	&"dazzle": &"dazzle",
 	&"pass_the_flame": &"flame",
 }
-## Critical hits that land together, in the order they come, each on which enemy (x) and how hard
-## (y); and how they are written.
+## Critical hits one after the other, each how many ticks after the one before (x), on which enemy
+## (y) and how hard (z, below 0 for one that is not critical); and how their numbers are written as
+## the last has come.
 const HITS: Dictionary[String, Array] = {
-	"the smaller last": [[Vector2i(0, 120), Vector2i(1, 30)], ["120! large", "30!"]],
-	"the smaller first": [[Vector2i(0, 30), Vector2i(1, 120)], ["30! large", "120!"]],
-	"on one enemy, the smaller last": [[Vector2i(0, 120), Vector2i(0, 30)], ["150! large"]],
-	"on one enemy, the smaller first": [[Vector2i(0, 30), Vector2i(0, 120)], ["150! large"]],
-	"two of them on the second enemy":
-	[[Vector2i(0, 120), Vector2i(1, 70), Vector2i(1, 60)], ["120! large", "130!"]],
+	"two at once, the smaller last":
+	[[Vector3i(0, 0, 120), Vector3i(0, 1, 30)], ["120! large", "30!"]],
+	"two at once, the smaller first":
+	[[Vector3i(0, 0, 30), Vector3i(0, 1, 120)], ["30!", "120! large"]],
+	"at once on one enemy, the smaller last":
+	[[Vector3i(0, 0, 120), Vector3i(0, 0, 30)], ["150! large"]],
+	"at once on one enemy, the smaller first":
+	[[Vector3i(0, 0, 30), Vector3i(0, 0, 120)], ["150! large"]],
+	"later on one enemy, the smaller last":
+	[[Vector3i(0, 0, 120), Vector3i(4, 0, 30)], ["120! large", "30!"]],
+	"later on one enemy, the smaller first":
+	[[Vector3i(0, 0, 30), Vector3i(4, 0, 120)], ["30!", "120! large"]],
+	"later on another, the smaller first":
+	[[Vector3i(0, 0, 30), Vector3i(4, 1, 120)], ["30!", "120! large"]],
+	"as big a one": [[Vector3i(0, 0, 120), Vector3i(4, 1, 120)], ["120! large", "120!"]],
+	"beside a big one that is not critical":
+	[[Vector3i(0, 0, -500), Vector3i(0, 1, 120)], ["500", "120! large"]],
+	"one that grows past it":
+	[[Vector3i(0, 0, 120), Vector3i(0, 1, 70), Vector3i(2, 1, 60)], ["120!", "130! large"]],
 }
 ## The ends of a row in which nothing is drawn ([method along_row]).
 const NOWHERE := Vector2i(100_000, -100_000)
