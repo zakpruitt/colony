@@ -32,7 +32,8 @@ static var _made: Dictionary[StringName, Dictionary] = {}
 ## Its parts are laid over one another in the sheet's order, and the [constant SIZE] square
 ## centred on the head part's opaque pixels is the picture: moved, where that cuts some, to hold
 ## every pixel of the head in the class's colours (a hood's tip, its edge), or centred on them
-## across a side they overfill, and kept inside the canvas. In a hat, laid on its crown, the
+## across a side they overfill, then to hold its eyes, wherever they are drawn (a snail's, on
+## their stalks over its head), and kept inside the canvas. In a hat, laid on its crown, the
 ## square is moved instead to hold the hat's top row and the head down to [constant UNDER_EYES]
 ## rows under its eyes (the eyes winning where both do not fit), the hat's columns and then the
 ## eyes', inside the canvas and the [constant ROOM] over it. Null when the class has no sheet.
@@ -154,8 +155,13 @@ static func _cut(class_id: StringName, wearing: StringName = &"", whole: bool = 
 				_hold(corner.x, lit.position.x, lit.size.x),
 				_hold(corner.y, lit.position.y, lit.size.y)
 			)
+		var eyes: Rect2i = _eyes(sheet, lit)
+		if eyes.size != Vector2i.ZERO:
+			corner = Vector2i(
+				_hold(corner.x, eyes.position.x, eyes.size.x),
+				_hold(corner.y, eyes.position.y, eyes.size.y)
+			)
 		if hatted.size != Vector2i.ZERO:
-			var eyes: Rect2i = _eyes(sheet, lit)
 			corner.x = _hold(corner.x, hatted.position.x, hatted.size.x)
 			corner.x = _hold(corner.x, eyes.position.x, eyes.size.x)
 			corner.y = mini(corner.y, hatted.position.y)
@@ -184,10 +190,14 @@ static func _put_hat(figure: Image, crown: Vector2i, hat: StringName, tone: Deep
 	return Rect2i(opaque.position + at, opaque.size)
 
 
-## The box of [param sheet]'s eyes on its head part, as its sheet lists them; with none listed,
-## [param lit], the head's pixels in its class's colours (goggles, a visor).
+## The box of [param sheet]'s eyes, as its sheet lists them: its head part's, or, with none on
+## that, every other part's; with none at all, [param lit], the head's pixels in its class's
+## colours (goggles, a visor).
 static func _eyes(sheet: PixelSheet, lit: Rect2i) -> Rect2i:
 	var listed: Array[Vector2i] = sheet.eyes(&"head")
+	if listed.is_empty():
+		for part_name: String in sheet.part_names:
+			listed.append_array(sheet.eyes(StringName(part_name)))
 	if listed.is_empty():
 		return lit
 	var low: Vector2i = listed[0]
