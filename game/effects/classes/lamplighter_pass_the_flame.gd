@@ -235,14 +235,14 @@ func draw(act: ClassDrawer.Act) -> void:
 		_draw_leaving(act, passed, since, beat)
 		return
 	for id: int in passed.warm.until:
-		if passed.warm.has(id, act.age):
+		if wears(passed.warm, id, act.age):
 			_draw_warmth(act, id)
 	_draw_enemies(act, passed, since, beat)
 	_draw_party(act, passed, passed.used, beat)
 	if act.age > passed.again:
 		_draw_party(act, passed, passed.again + HOP, beat)
 	for id: int in passed.lit.until:
-		if passed.lit.has(id, act.age):
+		if wears(passed.lit, id, act.age):
 			_draw_burning(act, passed, id, beat)
 	for i: int in passed.lands.size():
 		var left: float = passed.lands[i] - act.age
@@ -327,7 +327,7 @@ func _draw_burning(act: ClassDrawer.Act, passed: Passed, id: int, beat: int) -> 
 func _draw_enemies(act: ClassDrawer.Act, passed: Passed, since: float, beat: int) -> void:
 	for index: int in passed.enemies.size():
 		var id: int = passed.enemies[index]
-		if not passed.burned.has(id, act.age):
+		if not wears(passed.burned, id, act.age):
 			continue
 		var middle: Vector2 = drawer.middle_of(id)
 		var came: float = since - index * JUMP

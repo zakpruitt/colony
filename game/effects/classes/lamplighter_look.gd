@@ -173,6 +173,12 @@ static func lay(canvas: DrawerCanvas, ink: PixelInk, at: Vector2i) -> void:
 # --- Light on what is held ----------------------------------------------------
 
 
+## True while fighter [param id] has what [param lent] lends it at [param age] and its figure is
+## there to be drawn on: one can be taken out of the world after an act's last [method tick].
+func wears(lent: Lent, id: int, age: float) -> bool:
+	return lent.has(id, age) and drawer.standing(id)
+
+
 ## What fighter [param id] holds shines at [param age] of an act: every lit pixel of it in the
 ## lamp's light, which runs along it, and a few beside it. It blinks with [param left] seconds to
 ## go under [constant GOES_OUT].

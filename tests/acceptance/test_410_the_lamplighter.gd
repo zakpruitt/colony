@@ -6,6 +6,7 @@ extends HeroCardsFixture
 const SEED: int = 400
 ## What its cards promise, second by second, is with its numbers.
 const TABLE := preload("res://tests/support/classes/lamplighter.gd")
+const SHOWCASE: String = "res://game/dev/showcase.tscn"
 const LIT: StringName = &"lit_ground"
 const MOTHS: StringName = &"moths"
 const DAZZLE: StringName = &"dazzle"
@@ -740,6 +741,7 @@ func test_r4_it_lets_go() -> void:
 		_fight(_five_of_each())
 		_check_it_goes_along(ability)
 		_check_it_lets_go(ability, MOMENTS[ability], &"moths" if ability == LIT else LIT)
+		await _check_it_needs_a_figure(ability)
 		_fight(_five_of_each())
 		await _check_what_is_out_still_lands(ability)
 
@@ -776,6 +778,23 @@ func _check_it_goes_along(ability: StringName) -> void:
 	_let_it_be()
 
 
+## All figures are taken out of the world as [param ability] goes on, before any time passes: what
+## it had put on them is drawn on nobody.
+func _check_it_needs_a_figure(ability: StringName) -> void:
+	_play_a_move(ability, 1)
+	assert_gt(_drawer().acts().size(), 0, "%s: (it goes on)" % ability)
+	var stood: Array[Vector2i] = []
+	for fighter: Combatant in _battle.heroes + _battle.monsters:
+		if fighter.is_alive() and fighter.id != _user:
+			stood.append(_mid(fighter.id))
+	for id: int in _world.cast.sprites.keys():
+		_world.cast.remove(id)
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	for middle: Vector2i in stood:
+		var there := Rect2i(middle - Vector2i(3, 6), Vector2i(7, 12))
+		assert_eq(_lit(drawn, there, [Color.WHITE]), 0, "%s: nothing on nobody" % ability)
+
+
 ## Whether the Lamplighter is stunned or falls as soon as it has used [param ability], or the game
 ## skips a stretch then, every landing of it that comes later is seen on whoever it reaches.
 func _check_what_is_out_still_lands(ability: StringName) -> void:
@@ -800,3 +819,16 @@ func _check_what_is_out_still_lands(ability: StringName) -> void:
 			_end_tick()
 		assert_gt(_shown.size(), 1, "%s, %s: it lands" % [ability, way])
 		_let_it_be()
+
+
+# --- R6 ------------------------------------------------------------------------
+
+
+func test_r6_its_moment_in_the_showcase_shows_all_four() -> void:
+	var showcase: Showcase = (load(SHOWCASE) as PackedScene).instantiate() as Showcase
+	add_child_autofree(showcase)
+	showcase.set_process(false)
+	showcase.skip_to(&"lamplighter_actions")
+	while showcase.moment() == &"lamplighter_actions":
+		showcase.advance(STEP)
+	assert_has(showcase.evidence, &"lamplighter_actions", "each of its four was used")

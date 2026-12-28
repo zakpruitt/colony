@@ -320,10 +320,10 @@ func draw(act: ClassDrawer.Act) -> void:
 
 func _draw_dazzled(act: ClassDrawer.Act, dazzled: Dazzled) -> void:
 	for id: int in dazzled.burned.until:
-		if dazzled.burned.has(id, act.age):
+		if wears(dazzled.burned, id, act.age):
 			_draw_edge(id, act, dazzled.burned.until[id] - act.age, act.age - dazzled.burned_at)
 	for id: int in dazzled.held.until:
-		if dazzled.held.has(id, act.age):
+		if wears(dazzled.held, id, act.age):
 			_draw_arms(id, act.age - dazzled.held_at, dazzled.held.until[id] - act.age)
 	for id: int in dazzled.blinded.until:
 		if _shows(dazzled.blinded, id, act.age):
@@ -345,10 +345,10 @@ func _draw_dazzled(act: ClassDrawer.Act, dazzled: Dazzled) -> void:
 		LamplighterFlash.gather(drawer, tone(), lamp_of(act), gathered)
 
 
-## True while fighter [param id] has what [param lent] lends it at [param age], and in the frames it
-## is drawn in when it is about to go.
-static func _shows(lent: Lent, id: int, age: float) -> bool:
-	return lent.has(id, age) and (lent.has(id, age + GOES_OUT) or not DrawerMath.blinked(age))
+## True while fighter [param id] wears what [param lent] lends it at [param age], and in the frames
+## it is drawn in when it is about to go.
+func _shows(lent: Lent, id: int, age: float) -> bool:
+	return wears(lent, id, age) and (lent.has(id, age + GOES_OUT) or not DrawerMath.blinked(age))
 
 
 func draw_behind(act: ClassDrawer.Act, canvas: LamplighterBehind) -> void:
@@ -363,8 +363,8 @@ func draw_behind(act: ClassDrawer.Act, canvas: LamplighterBehind) -> void:
 	if dazzled == null:
 		return
 	for id: int in dazzled.held.until:
-		var sprite: CharacterSprite = drawer.world().character(id)
-		if sprite != null and dazzled.held.has(id, act.age):
+		if wears(dazzled.held, id, act.age):
+			var sprite: CharacterSprite = drawer.world().character(id)
 			var left: float = dazzled.held.until[id] - act.age
 			var up: float = minf((act.age - dazzled.held_at) / STANDS_IN, left / LIES_IN)
 			var away: float = 1.0 if sprite.position.x >= lamp_of(act).x else -1.0

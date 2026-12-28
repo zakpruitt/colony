@@ -351,7 +351,7 @@ func draw_behind(act: ClassDrawer.Act, canvas: LamplighterBehind) -> void:
 	if _lies(act, light) and light.for_all:
 		for id: int in light.lent.until:
 			var at: int = roundi(feet_of(id).x)
-			if id != light.ally and at > ends.x and at < ends.y and light.lent.has(id, act.age):
+			if id != light.ally and at > ends.x and at < ends.y and wears(light.lent, id, act.age):
 				canvas.lay(LamplighterPool.dome(SMALL, at, shimmer), Vector2i(at, row), shade)
 	if ends.y - ends.x < 10.0:
 		return
