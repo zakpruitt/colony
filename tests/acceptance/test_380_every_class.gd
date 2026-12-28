@@ -37,6 +37,9 @@ const TICKS_A_MINUTE: int = 60 * Simulation.TICKS_PER_SECOND
 const FULL_MINUTES: int = 30
 const FRESH_MINUTES: int = 60
 const FRESH_SEEDS: Array[int] = [1, 2, 3]
+## The stage from which a party with every node, whoever is in it, loses a fight now and then: so
+## hard pressed that somebody is hurt as often as the abilities ask that wait for it.
+const HARD_PRESSED: int = 30
 ## Ticks in which a hero at level 1 strikes a few times.
 const STRIKE_TICKS: int = 300
 
@@ -205,10 +208,10 @@ func _wins(class_id: StringName) -> int:
 	return wins
 
 
-## Where the party is hard pressed: Mend waits for an ally below 70% of its health.
+## Where the party is hard pressed: Mend and Turn It Back wait for an ally below 70% of its health.
 func test_r3_a_full_tree_starves_no_ability() -> void:
 	for classes: Array[StringName] in class_parties():
-		var sim: Simulation = full_party(classes, RecordedGames.HARD_STAGE)
+		var sim: Simulation = full_party(classes, HARD_PRESSED)
 		var held: Dictionary[String, int] = {}
 		for hero: Hero in sim.party.heroes:
 			for id: StringName in hero.def().abilities:

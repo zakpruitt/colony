@@ -16,7 +16,7 @@ const TICKS: int = 400
 const HARD_STAGE: int = 26
 ## Ticks of them a hero is kept hurt: whoever acts on a hurt ally has its turn before another has
 ## healed it.
-const HURT_FOR: int = 30
+const HURT_FOR: int = 60
 ## The ability that stops an enemy: a blow on it waits then.
 const STOPS: StringName = &"stop_the_clock"
 
@@ -128,6 +128,7 @@ func test_r4_a_blow_shows_as_what_dealt_it() -> void:
 		_shown_as.clear()
 		main.world.sim_event.connect(_note_how_shown.bind(main))
 		var battle: Battle = main.simulation.expedition.battle
+		battle.heroes[0].memory.kept = battle.heroes[0].max_health / 4  # enough to be given back
 		var stopped: bool = false
 		for i: int in TICKS:
 			if i < HURT_FOR:
