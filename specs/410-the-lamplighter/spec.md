@@ -33,7 +33,8 @@ brings it until all eight are done (417).
   2 levels later or sooner than with the Bard (3 at one of the four), and without it the other three need at least 2
   levels more at the Clay Colossus and after (`python tools/dev.py parties --hero=lamplighter --without --seeds=12`).
   The numbers below are a first guess: move amounts, seconds, cooldowns and its own numbers until that holds. What an
-  effect is, on whom and when it lands, what needs what, and the words stay.
+  effect is, on whom and when it lands, what needs what, and the words stay. At the Deep Maw both are taken at 48 seeds
+  (`--guardian=ember_deep --seeds=48`): twelve are too few to tell there.
 - **R6. What else a hero has:** four pictures (`assets/sprites/ui/pictures_lamplighter.px`), a tale and a line at camp
   (below), its moment in the showcase, and `docs/combat/lamplighter.md`, a line for each ability and augment as the
   other heroes' have.

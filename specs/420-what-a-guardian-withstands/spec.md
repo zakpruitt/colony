@@ -19,18 +19,21 @@ Both come before the heroes are fitted (406 to 413), because the guardians are w
 
 ## Requirements
 
-- **R1. A guardian shakes off stuns.** While a guardian is stunned, and for 5 seconds after that stun has ended, no other
-  stun takes hold of it: nothing begins, the one that is on lasts no longer, no event is told, nobody is credited, and
-  nothing on screen says it was stunned. The next one after that holds it as ever, for its full time. A stopped clock
-  (STOPPED, 403) is no stun: it always takes hold, and a stun may begin beneath it. Everything else (slowed, weakened,
-  blinded, marked, pushed) stays as it is, and so do stuns on ordinary monsters, champions and heroes.
+- **R1. A guardian shakes off stuns.** While a guardian is stunned, and for 5 seconds after that stun has ended, no
+  other stun takes hold of it: nothing begins, the one that is on lasts no longer, no event is told, nobody is credited,
+  and nothing on screen says it was stunned. The next one after that holds it as ever, for its full time. A stopped
+  clock (STOPPED, 403) is no stun: it always takes hold, and a stun may begin beneath it. Everything else (slowed,
+  weakened, blinded, marked, pushed) stays as it is, and so do stuns on ordinary monsters, champions and heroes. Stuns
+  that land on it on the same tick are one, and the longest of them holds: an ability's own, and the longer one that an
+  augment of it adds (`Second Verse`, 407; `Pinned`, 409).
 - **R2. A later guardian hits less hard than it did.** A guardian's damage grows by less for each level above the one it
   first stands at than the 12 % it did: by the number the long game of R5 asks for (4 % turned out too little, see
   there). Its health grows by 12 % as before, and ordinary monsters are untouched.
-- **R3. As hard as today where it first stands.** Each guardian's `damage` in the data is fitted, and nothing else of it:
-  the lowest level the eight parties of today win at (`python tools/dev.py parties --seeds=12`) is on the mean within 1
-  level of what `docs/balance.md` has ("After spec 397"), and from the easiest party to the hardest no more than 5 levels
-  at any guardian.
+- **R3. As hard as today where it first stands.** Each guardian's `damage` in the data is fitted, and nothing else of
+  it: the lowest level the eight parties of today win at (`python tools/dev.py parties --seeds=12`) is on the mean
+  within 1 level of what `docs/balance.md` has ("After spec 397"), and from the easiest party to the hardest no more
+  than 5 levels at any guardian. The Deep Maw's levels are taken at 48 seeds, as twelve are too few to tell there: the
+  starting four win 8 of 12 at level 50 and 6 of 12 at 52, and on 48 seeds their level is 53.
 - **R4. Every role still counts:** `parties --without` holds as the checks have it (at least 2 levels at the Clay
   Colossus for each).
 - **R5. The game keeps its pace.** On seeds 1 to 3 played for 300 hours with the options `docs/balance.md` names under
@@ -64,7 +67,7 @@ In `tests/acceptance/test_420_what_a_guardian_withstands.gd`.
 
 | Requirement | Test | What it shows |
 |---|---|---|
-| R1 | `test_r1_a_guardian_shakes_off_stuns` | one during a stun, one 4.9 s after it, one 5.1 s after it; the events; who is credited; a stopped clock at any time and a stun beneath it; an ordinary monster stunned over and over |
+| R1 | `test_r1_a_guardian_shakes_off_stuns` | one during a stun, one 4.9 s after it, one 5.0 s after it; a short and a long one on one tick, in either order; one stun over a guardian and those beside it; the events; who is credited; a stopped clock at any time and a stun beneath it; an ordinary monster stunned over and over |
 | R1 | `test_r1_no_look_shows_a_stun_that_did_not_take` | each augment of today that stuns, on a guardian that shakes it off |
 | R2 | `test_r2_a_later_guardian_hits_less_hard` | damage and health of each guardian 0, 5 and 15 levels on; an ordinary monster's |
 | R3, R4 | `tools/tests/runs/test_parties.py` | its limits hold; set the spread it allows to 5 |
@@ -89,11 +92,13 @@ A guardian's health, its abilities and fury, what a stun does to anyone else, an
 ## Paths
 
 - `sim/combat/`, `data/monsters/` (the four guardians' `damage`), `data/areas/` (`guardian_level`)
-- `game/effects/` (only a look that shows a stun nobody has)
+- `game/effects/` (only a look that shows a stun nobody has, or whose ending waits for a stun that didn't take hold:
+  `Earworm` with `Dizzy`)
 - `tests/`, `tools/tests/runs/test_parties.py`
 - `game/ui/frame/boss_bar_view.gd` (its tip)
 - `sim/defs/monster_def.gd`, `sim/expedition/kill_reward.gd` (what their comments say of the growth)
-- `docs/balance.md`, `docs/architecture.md`, `docs/standards.md`, `docs/guides/simulation.md`, `docs/wiki/`
+- `docs/balance.md`, `docs/architecture.md`, `docs/standards.md`, `docs/guides/simulation.md`, `docs/guides/world.md` (a
+  look's ending never waits for a status to take hold), `docs/wiki/`
 
 ## Open questions
 
