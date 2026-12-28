@@ -9,6 +9,8 @@ extends RefCounted
 const INKS: String = "#moOW"
 ## With no more runs than this it is painted run by run.
 const FEW: int = 8
+## Where it may be painted unless a caller says otherwise: any place there is.
+const ANYWHERE := Rect2i(-1_000_000, -1_000_000, 2_000_000, 2_000_000)
 
 ## Every picture made, and the sets of inks they have colours for.
 static var _made: Array[DruidStamp] = []
@@ -16,8 +18,8 @@ static var _dressed: Dictionary[PackedColorArray, bool] = {}
 
 ## Each run as its column and row from the picture's own pixel, its length and its ink.
 var _runs: Array[Vector4i] = []
-## The lowest of its rows.
-var _lowest: int = 0
+## The box they fill.
+var _box := Rect2i()
 ## The runs as lines through their middles, and their colours by the inks they are painted in.
 var _lines := PackedVector2Array()
 var _colours: Dictionary[PackedColorArray, PackedColorArray] = {}
@@ -34,8 +36,9 @@ func _init(rows: PackedStringArray, by: Vector2i) -> void:
 				x += 1
 			var ink: int = INKS.find(row[from])
 			if ink >= 0:
-				_runs.append(Vector4i(from - by.x, y - by.y, x - from, ink))
-				_lowest = y - by.y
+				var run := Rect2i(from - by.x, y - by.y, x - from, 1)
+				_box = run if _runs.is_empty() else _box.merge(run)
+				_runs.append(Vector4i(run.position.x, run.position.y, run.size.x, ink))
 	if _runs.size() > FEW:
 		for run: Vector4i in _runs:
 			_lines.append(Vector2(run.x, run.y + 0.5))
@@ -56,18 +59,23 @@ static func dress(sets: Array[PackedColorArray]) -> void:
 
 ## Paints it on [param canvas] in [param inks], its own pixel at [param at], turned round with
 ## [param left], as far down as the floor; [param there] of it (0 to 1), the rest left out by the
-## world's dither, and none of it above row [param top].
+## world's dither, and nothing of it outside [param within]. An ink of no colour
+## ([constant DrawerCanvas.NONE]) leaves its runs out.
 func paint(
 	canvas: DrawerCanvas,
 	inks: PackedColorArray,
 	at: Vector2,
 	left: bool = false,
 	there: float = 1.0,
-	top: int = -1_000_000
+	within: Rect2i = ANYWHERE
 ) -> void:
 	var place := Vector2i(at.round())
 	var floor_at: int = roundi(canvas.floor_row())
-	var whole: bool = there >= 1.0 and place.y + _lowest < floor_at and place.y + _runs[0].y >= top
+	var box: Rect2i = _box
+	if left:
+		box.position.x = 1 - _box.end.x
+	box.position += place
+	var whole: bool = there >= 1.0 and box.end.y <= floor_at and within.encloses(box)
 	if whole and not _lines.is_empty() and not canvas.recording:
 		canvas.draw_set_transform(
 			Vector2(place.x + 1 if left else place.x, place.y), 0.0, Vector2(-1 if left else 1, 1)
@@ -79,12 +87,13 @@ func paint(
 		var from := Vector2i(1 - run.x - run.z if left else run.x, run.y) + place
 		if from.y >= floor_at:
 			return  # its rows go down
-		if from.y < top:
+		var seen: Rect2i = Rect2i(from, Vector2i(run.z, 1)).intersection(within)
+		if not seen.has_area() or inks[run.w].a == 0.0:
 			continue
 		if there >= 1.0:
-			canvas.px_rect(Rect2i(from, Vector2i(run.z, 1)), inks[run.w])
+			canvas.px_rect(seen, inks[run.w])
 			continue
-		for x: int in range(from.x, from.x + run.z):
+		for x: int in range(seen.position.x, seen.end.x):
 			if HeroCompanion.dither(x, from.y) < there:
 				canvas.px_rect(Rect2i(x, from.y, 1, 1), inks[run.w])
 

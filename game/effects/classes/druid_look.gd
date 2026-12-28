@@ -20,11 +20,13 @@ const SMALL: float = 11.0
 
 var drawer: DruidDrawer
 ## The colours it paints in, in the order of [constant DruidStamp.INKS], those of what flashes,
-## those of leaves that light goes through, and those of leaves in the shade.
+## those of leaves that light goes through, those of leaves in the shade, and those of a thing of
+## which only the outline is seen.
 var inks := PackedColorArray()
 var lit := PackedColorArray()
 var bright := PackedColorArray()
 var shade := PackedColorArray()
+var outline := PackedColorArray()
 
 
 func _init(by: DruidDrawer) -> void:
@@ -38,7 +40,8 @@ func dress() -> void:
 	lit = [drawer.dark, worn.hot, Color.WHITE, Color.WHITE, Color.WHITE]
 	bright = [drawer.dark, inks[2], worn.hot, worn.hot, Color.WHITE]
 	shade = [drawer.dark, drawer.dark, worn.dim, worn.dim, worn.dim]
-	DruidStamp.dress([inks, lit, bright, shade])
+	outline = [DrawerCanvas.NONE, DrawerCanvas.NONE, worn.dim, worn.dim, inks[2]]
+	DruidStamp.dress([inks, lit, bright, shade, outline])
 
 
 ## Paints on [param _canvas], behind the figures, what [param _act] shows there at its age.

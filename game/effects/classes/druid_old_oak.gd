@@ -363,12 +363,12 @@ func _draw_trunk(oak: Oak, canvas: DruidBehind, age: float, beat: float) -> void
 	var rings: int = mini(oak.healed, MOST_RINGS) if oak.has_rings else 0
 	var under := Vector2(0.0, roundf((1.0 - up) * TALL))
 	var gone: float = age - oak.goes - TRUNK_LAST
-	var top: int = -1_000_000
+	var within: Rect2i = DruidStamp.ANYWHERE
 	if gone > 0.0:
-		top = roundi(oak.foot.y - TALL * (1.0 - gone / (FADES - TRUNK_LAST)))
+		within.position.y = roundi(oak.foot.y - TALL * (1.0 - gone / (FADES - TRUNK_LAST)))
 	var is_new: bool = rings > 0 and age - oak.beats[rings - 1] < RINGS_BRIGHT
 	var worn: PackedColorArray = bright if is_new else inks
-	_trunks[rings].paint(canvas, worn, oak.foot + under, false, 1.0, top)
+	_trunks[rings].paint(canvas, worn, oak.foot + under, false, 1.0, within)
 	var climbs: float = (age - beat + CLIMBS * 2.0) / CLIMBS
 	if climbs >= 0.0 and climbs < 1.0:
 		var half: int = roundi(WIDE + rings)

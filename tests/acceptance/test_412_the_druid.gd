@@ -91,10 +91,12 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 			await _check_the_whole_seedling()
 			await _check_the_whole_barkskin()
 			await _check_the_whole_oak()
+			await _check_the_whole_stag()
 		else:
 			await _check_seedling()
 			await _check_barkskin()
 			await _check_old_oak()
+			await _check_great_stag()
 
 
 ## A seed flies from the log to the weakest ally's head, and a plant comes up there and on nobody
@@ -353,6 +355,104 @@ func _check_the_whole_oak() -> void:
 	assert_eq((await _snap()).size(), 0, "and nothing is left")
 
 
+## A ring opens behind the Druid as it winds up, and a stag comes out of it, of which nothing is
+## seen on its far side. Its head is in the middle of the party as light goes up round each ally, as
+## they are healed; then it runs through the enemies, who are thrown up as they are struck and not
+## before. Past the last of them it goes out.
+func _check_great_stag() -> void:
+	_stand_apart(STAG)
+	var enemies: Array[int] = _foe_ids().slice(0, 3)
+	_cast(STAG, SimEvent.Kind.ABILITY_STARTED)
+	_play_to(_sim.tick + 4)
+	var ring: Rect2i = _ring_of(_sole(&"calling"))
+	assert_lt(ring.end.x, roundi(_feet_of(_user).x), "behind the Druid")
+	assert_gt(_lit(await _snap(), ring), 500, "a ring opens")
+	var way := Rect2i(ring.end.x, _floor_row() - 70, 400, 69)
+	assert_eq(_lit(await _snap(), way), 0, "and nothing has come out of it")
+	var from: int = _cast(STAG).tick
+	for beat: int in [1, 2, 3]:
+		_play_to(from + beat)
+		_no_sparks()
+		var drawn: Dictionary[Vector2i, Color] = await _snap()
+		var past := Rect2i(ring.position.x - 90, _floor_row() - 70, 90, 70)
+		assert_eq(_lit(drawn, past), 0, "%d: nothing of it is seen behind the ring" % beat)
+		assert_gt(_lit(drawn, way), 80 * beat, "%d: it comes out" % beat)
+		assert_eq((await _over_figures()).size(), 0, "%d: and nobody is healed" % beat)
+	_play_into(from + 4)
+	assert_eq(_named_at(from + 4, SimEvent.Kind.HEALED), _ally_ids(), "all are healed")
+	for id: int in _ally_ids():
+		assert_gt(_lit(await _over_figures(), _round(id)), 15, "leaves round %s" % _name_of(id))
+	var allies: int = roundi((_feet_of(_battle.heroes[0].id).x + _feet_of(_user).x) / 2.0)
+	assert_between(await _foremost(), allies, allies + 15, "its head is in the middle of them")
+	_play_to(from + 8)
+	assert_lt(await _foremost(), roundi(_feet_of(enemies[1]).x), "it comes to the enemies")
+	_play_to(from + 9)
+	_no_sparks()
+	assert_eq((await _over_figures()).size(), 0, "nobody is struck yet")
+	assert_eq(_thrown(), [] as Array[int], "all stand")
+	_play_into(from + 10)
+	assert_eq(_named_at(from + 10), enemies, "all are struck")
+	await _check_seen_at(enemies, "the blow")
+	_play_to(from + 11)
+	assert_eq(_thrown(), enemies, "and thrown up")
+	assert_gt(await _foremost(), roundi(_feet_of(enemies[2]).x), "it is past the last")
+	_play_to(from + 14)
+	assert_eq(_thrown(), [] as Array[int], "they are down again")
+	_play_to(from + 30)
+	assert_eq((await _snap()).size(), 0, "and nothing is left")
+
+
+## With its augments two hinds run in its track: light goes up round each ally as they are healed
+## again, and each blow of theirs is seen at the enemies. Those are pressed flat with hoof marks on
+## them until their stun ends, and the strongest goes up on the antlers and comes down flat. Grass
+## stands wherever the stag has run and goes with its mending. The stag comes back, enemies first,
+## and goes into the ring.
+func _check_the_whole_stag() -> void:
+	_stand_apart(STAG)
+	var enemies: Array[int] = _foe_ids().slice(0, 3)
+	var from: int = _cast(STAG).tick
+	_play_to(from + 8)
+	var ring: Rect2i = _ring_of(_sole(&"stag"))
+	assert_gt(_lit(await _snap(), ring), 400, "the ring is open until all are out")
+	_play_to(from + 9)
+	_no_sparks()
+	assert_eq((await _over_figures()).size(), 0, "the stag's leaves are gone")
+	_play_into(from + 10)
+	for id: int in _ally_ids():
+		assert_gt(_lit(await _over_figures(), _round(id)), 8, "a hind's round %s" % _name_of(id))
+	for beat: int in [13, 16]:
+		_play_to(from + beat - 1)
+		_no_sparks()
+		var before: Dictionary[Vector2i, Color] = await _over_figures()
+		_play_into(from + beat)
+		for id: int in enemies:
+			var struck: int = _unlike(before, await _over_figures(), _round(id))
+			assert_gt(struck, 5, "%d: a hind's blow at %s" % [beat, _name_of(id)])
+		if beat == 13:
+			assert_eq(_thrown(), enemies.slice(2), "the strongest is on its horns")
+			assert_lt(_off_its_place(enemies[2]).y, -30.0, "high up")
+	_play_to(from + 16)
+	for id: int in enemies:
+		assert_lt(_world.character(id).loans.squeezed.y, 0.5, "%s is flat" % _name_of(id))
+		assert_gt(_bright(await _over_figures(), _under(id)), 6, "with hoof marks on it")
+	_play_into(from + 20)
+	for id: int in enemies:
+		assert_eq(_world.character(id).loans.squeezed, Vector2.ONE, "%s is up" % _name_of(id))
+	await _check_seen_at(enemies, "the stag is back")
+	_play_into(from + 26)
+	for id: int in _ally_ids():
+		assert_gt(_lit(await _over_figures(), _round(id)), 15, "leaves round %s" % _name_of(id))
+	assert_gt(_lit(await _snap(), ring), 400, "the ring is open for it")
+	for beat: int in [34, 50]:
+		_play_to(from + beat)
+		var above := Rect2i(ring.position.x - 90, _floor_row() - 70, 600, 58)
+		assert_eq(_lit(await _snap(), above), 0, "%d: it is gone" % beat)
+		for id: int in _ally_ids() + enemies:
+			assert_gt(_lit(await _snap(), _under(id)), 8, "%d: grass at %s" % [beat, _name_of(id)])
+	_play_to(from + 64)
+	assert_eq((await _snap()).size(), 0, "and nothing is left")
+
+
 ## A nut is at fighter [param at] and at no other enemy on tick [param tick], and at none before it.
 func _check_a_nut_at(tick: int, at: int) -> void:
 	for before: int in [3, 0]:
@@ -363,6 +463,41 @@ func _check_a_nut_at(tick: int, at: int) -> void:
 
 
 # --- What is drawn --------------------------------------------------------------
+
+
+## What lies over the figures: a tree, a stag and grass stand behind them.
+func _over_figures() -> Dictionary[Vector2i, Color]:
+	var behind: DruidBehind = (_drawer() as DruidDrawer)._behind
+	behind.visible = false
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	behind.visible = true
+	return drawn
+
+
+## The box of the ring that [param act] of the stag shows.
+func _ring_of(act: ClassDrawer.Act) -> Rect2i:
+	var at: int = roundi((_shape_of(act) as DruidGreatStag.Shown).run.ring)
+	return Rect2i(at - 11, _floor_row() - 54, 23, 53)
+
+
+## The column of the foremost pixel, a hind's height over the floor, of what is drawn behind the
+## figures.
+func _foremost() -> int:
+	await _snap()
+	var foremost: int = -1_000_000
+	for place: Vector2i in (_drawer() as DruidDrawer)._behind.recorded:
+		if place.y < _floor_row() - 24:
+			foremost = maxi(foremost, place.x)
+	return foremost
+
+
+## The box round fighter [param id], from the floor to over its head, and the one about its feet.
+func _round(id: int) -> Rect2i:
+	return Rect2i(roundi(_feet_of(id).x) - 15, _floor_row() - 40, 31, 39)
+
+
+func _under(id: int) -> Rect2i:
+	return Rect2i(roundi(_feet_of(id).x) - 9, _floor_row() - 7, 19, 6)
 
 
 ## The box about the legs of hero [param id], under any bough, and the one that whatever lies on

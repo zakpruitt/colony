@@ -15,10 +15,12 @@ func _init() -> void:
 	DruidSeedling.make_ready()
 	DruidBarkskin.make_ready()
 	DruidOldOak.make_ready()
+	DruidGreatStag.make_ready()
 	_book_asks_middles = true
 	add_look(DruidSeedling.ID, DruidSeedling.new(self))
 	add_look(DruidBarkskin.ID, DruidBarkskin.new(self))
 	add_look(DruidOldOak.ID, DruidOldOak.new(self))
+	add_look(DruidGreatStag.ID, DruidGreatStag.new(self))
 
 
 func class_id() -> StringName:
