@@ -43,6 +43,8 @@ R3 by the recorded figures and fights: no line of a hero of today moves but in t
 - `docs/combat/<id>.md` and the abilities' own words say what each does: a script can write most of a hero's part from
   `data/`, in the form the parts of today have. Then read each as a player would.
 - The sprites of the wiki are copies of the sheets (`docs/wiki/sprites/`).
+- `_stage_hero` (`tools/godot/wiki_scene.gd`) hurts a hero for a move that waits for the hurt. `Give It Back` waits
+  until its hero has kept a share of its health (406, R9), and wants the same there.
 - 421 is built beside this on the same day and takes the two out: leave everything of theirs alone.
 
 ## Out of scope

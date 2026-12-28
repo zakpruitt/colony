@@ -45,7 +45,7 @@ brings it until all eight are done (417).
   (407, 408): it is built first, as one commit of its own, and pushed as soon as it stands.
 - **R9. It gives back only what it has.** An ability can wait until its hero has kept a share of its maximum health: a
   condition like those there are, its share data. `Give It Back` waits so, with the smallest share that makes a burst
-  worth seeing (0.1 to begin with).
+  worth seeing (measured: 0.15).
 
 ## Its numbers
 
@@ -216,6 +216,7 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `tests/support/classes/shellback.gd`, `tests/acceptance/test_406_the_shellback.gd`, `tests/recorded/` (its own lines)
 - `tests/support/drawn_abilities_fixture.gd` (`_make_wanted`, for an ability that waits for something its shared fight
   doesn't bring about)
+- `tests/acceptance/test_380_every_class.gd` (the hurt it does its front hero is kept, too)
 - `tests/support/hero_cards_fixture.gd`, `tests/acceptance/test_411_the_clockmaker.gd` (to stand on it)
 - `docs/combat/shellback.md`
 - `game/entities/sprite_loans.gd`, `game/entities/character_sprite.gd` and what else R8 needs under `game/entities/`,
