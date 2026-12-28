@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="HeroClassDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/hero_class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"reaper"
+display_name = "Reaper"
+role = 1
+max_health = 62
+damage = 14
+armor = 1
+attack_interval = 1.4
+windup = 0.4
+attack_range = 1.8
+move_speed = 2.5
+crit_chance = 0.15
+heal_power = 0
+health_per_level = 9
+damage_per_level = 4
+microskills = Array[StringName]([&"lockpicker"])
+microskill_levels = Array[int]([2])
+artifact_name = "Reaper's Hourglass"
+artifact_picture = &"reapers_hourglass"
+artifact_chance = 0.0
+recruit_gold = 1000
+recruit_resource = &"old_bones"
+recruit_resource_count = 30
+looks_like = &"rogue"
+knack = &"mossy_hollow"

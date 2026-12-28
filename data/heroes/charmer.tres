@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="HeroClassDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/hero_class_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"charmer"
+display_name = "Charmer"
+role = 0
+max_health = 135
+damage = 6
+armor = 3
+attack_interval = 1.1
+windup = 0.4
+attack_range = 3.0
+move_speed = 2.5
+crit_chance = 0.1
+heal_power = 0
+health_per_level = 16
+damage_per_level = 1
+microskills = Array[StringName]([&"strongarm"])
+microskill_levels = Array[int]([3])
+artifact_name = "Charmer's Flute"
+artifact_picture = &"charmers_flute"
+artifact_chance = 0.0
+recruit_gold = 1400
+recruit_resource = &"embers"
+recruit_resource_count = 25
+looks_like = &"knight"
+knack = &"ember_deep"

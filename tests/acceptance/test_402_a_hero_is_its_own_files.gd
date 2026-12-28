@@ -372,3 +372,39 @@ static func _told_of(problems: PackedStringArray, field: String) -> bool:
 		if problem.begins_with(field + ":"):
 			return true
 	return false
+
+
+# --- R4 ------------------------------------------------------------------------
+
+
+func test_r4_the_eight_stand_in_the_data() -> void:
+	for class_id: StringName in EIGHT:
+		var def: HeroClassDef = Content.hero_class(class_id)
+		assert_not_null(def, "%s stands in the data" % class_id)
+		if def == null:
+			continue
+		assert_eq(
+			[
+				def.role,
+				def.natural_skill(),
+				def.skill_level(),
+				def.knack,
+				def.artifact_name,
+				def.artifact_picture,
+				def.recruit_gold,
+				def.recruit_resource,
+				def.recruit_resource_count
+			],
+			EIGHT[class_id],
+			"%s: role, skill, area, artifact and price" % class_id
+		)
+		assert_eq(def.display_name.to_lower(), String(class_id), "%s: its name" % class_id)
+		assert_eq(def.validate(), PackedStringArray(), "%s is usable" % class_id)
+		# Its table says how far it is built: the lane that draws its abilities writes them there.
+		var table: ClassTable = ClassTable.of(class_id)
+		assert_not_null(table, "%s has a table" % class_id)
+		if table == null:
+			continue
+		var chance: float = table.fields().get("artifact_chance", 0.0)
+		assert_eq(def.is_finished(), not table.abilities().is_empty(), "%s: finished" % class_id)
+		assert_eq(def.in_play(), chance > 0.0, "%s: in play" % class_id)
