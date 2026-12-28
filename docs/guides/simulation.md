@@ -215,6 +215,13 @@ needs no change to the tool. With four processes, four parties against every gua
 `--without`, and `--heroes` takes 10; twice the parties take twice as long. While you fit a number,
 `--guardian=claypits` is enough.
 
+**`--pairs`** plays a few of those parties that stand for all, as `tools/tests/runs/test_parties.py` does. What goes wrong
+between heroes mostly goes wrong between two of them, so in the few every two heroes of different roles meet at least once
+(`PartyStand.few_for_all`). They follow from the classes in play, the four a new game starts with are among them, and the
+tables say how many of how many they are: 5 of 8 with seven heroes, 12 of 108 with thirteen. Use it while you fit a
+number. **Ask for all, without it, before a hero comes into play and after the last number of a fit**: what three heroes
+do only together shows nowhere else, and neither the easiest party of all nor the hardest need be among the few.
+
 It takes the classes in play. **`--hero=<id>`** measures one hero alone, in play or not: two parties, the four a new game
 starts with and the same four with this hero in its role's place (for a starter, only the four), or with `--heroes` it
 and the starter of its role. So a hero is fitted before a cache may hold it, against the one it is weighed by.

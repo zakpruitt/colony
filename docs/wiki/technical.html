@@ -180,9 +180,12 @@ today's numbers are in <code>docs/balance.md</code>: its last two sections say w
 hero for each role, all four at one level with their points spent, and finds the lowest level at which it wins
 two of three fights against each area's guardian, in about half a minute. The levels between the easiest party
 and the hardest say how much the choice matters. With <code>--without</code> each party fights again with one
-of its four left out, which says how many levels that role is worth. <code>--heroes --level=30</code> prints
-what each hero deals, heals, shields and takes in a second of a fight, and how much more the other three deal
-because it is there, which is what a buff is worth.</p>
+of its four left out, which says how many levels that role is worth. With <code>--pairs</code> only a few of
+the parties fight, picked so that every two heroes of different roles meet in one of them: when a party goes
+wrong it is mostly because of two of its heroes. The checks play those few, and every party there is fights
+before a new hero can be found. <code>--heroes --level=30</code> prints what each hero deals, heals, shields
+and takes in a second of a fight, and how much more the other three deal because it is there, which is what a
+buff is worth.</p>
 <h2 id="media">Retaking the wiki's pictures and clips</h2>
 <p>Every picture and clip on these pages is recorded from the game by one script, so that when the game's
 look changes they can all be taken again:</p>
@@ -220,7 +223,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
   <tr><td>A quest or a gate</td><td>Easy to middling</td><td>A <code>.tres</code> (a <code>JobDef</code>), its prop sprites, its lines of story as data.</td><td>Its pose and prop animation are a little code in the view.</td></tr>
   <tr><td>A key or a window</td><td>Easy</td><td>A row in <code>KeyBook.ROWS</code>; a <code>WindowEntry</code> in <code>WindowBook</code>.</td><td>A test presses every key; the button bar's width is boxed in (see below).</td></tr>
   <tr><td>An area</td><td>Middling</td><td>An area <code>.tres</code>, its monsters and guardian, a resource.</td><td>Its look: <code>ZoneLook</code> and <code>LabyrinthTiles.STRATA</code> hold four looks, and a fifth area wraps round to the first's. A new look is code and tiles.</td></tr>
-  <tr><td>A hero</td><td>Middling</td><td>Two kinds of <code>.tres</code> make it play: the hero, which names its role, and its four abilities with five augments each. Then what makes it itself: its colours, its figure, the drawing of its abilities, their pictures, its looks and its words. <code>docs/standards.md</code>, "Hero class", has the whole list in order.</td><td>Its rules are data; its drawing is most of the work. <code>python tools/dev.py parties</code> says whether it is worth its place, and a test fails if a party with it is a trap or its role no longer counts.</td></tr>
+  <tr><td>A hero</td><td>Middling</td><td>Two kinds of <code>.tres</code> make it play: the hero, which names its role, and its four abilities with five augments each. Then what makes it itself: its colours, its figure, the drawing of its abilities, their pictures, its looks and its words. <code>docs/standards.md</code>, "Hero class", has the whole list in order.</td><td>Its rules are data; its drawing is most of the work. <code>python tools/dev.py parties</code> says whether it is worth its place, and a test that puts it beside every hero of another role fails if one of those parties is a trap or a role no longer counts.</td></tr>
   <tr><td>A new kind of effect or trigger</td><td>Code</td><td><code>AbilityEffect</code> or <code>AbilityDef</code>, <code>BattleAbilities</code>, its view in <code>AbilityEffects</code>.</td><td>The work goes in the helpers beside <code>battle.gd</code>, which has 13 public methods of the 17 it may have.</td></tr>
   <tr><td>A new rule of the expedition</td><td>Hard</td><td><code>sim/expedition/</code>.</td><td><code>Expedition</code> is the party's state machine and is full: all 13 public methods and 746 of the 750 lines it may have. What the chambers hold is <code>Chambers</code> and the work in hand <code>QuestWork</code>, beside it.</td></tr>
 </table></div>
@@ -279,6 +282,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
     <li>221 The economy, measured by one command</li>
     <li>391 Every party, measured</li>
     <li>397 The four roles, fitted</li>
+    <li>422 A few parties stand for all</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="gallery.html">&larr; Pictures</a><a href="roadmap.html">Roadmap &rarr;</a></nav>

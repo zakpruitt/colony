@@ -18,12 +18,12 @@ OTHER = ["knight", "mage", "bard", "cleric"]
 
 
 def row(at: int, classes: list[str], level: int, without: int | None = None, **more: object) -> dict:
-    """A party's row as parties.gd prints it, the hero at place [without] left out: it wins at
-    [level], or at none when that is 0."""
+    """The row of a party, one of the eight there are, as parties.gd prints it, the hero at place
+    [without] left out: it wins at [level], or at none when that is 0."""
     won = 3 if level else 0
     return {
         "at": at, "area": "mossy_hollow", "guardian": "slime_king", "stage": 5,
-        "guardian_level": 9, "roles": ROLES, "ticks_per_second": 10, "classes": classes,
+        "guardian_level": 9, "roles": ROLES, "ticks_per_second": 10, "classes": classes, "of": 8,
         "fought": [name for place, name in enumerate(classes) if place != without],
         "level": level, "wins": won, "wins_a_level_lower": 1, "ticks": 400 * won,
         "health": 250 * won, "max_health": 1000 * won, "fallen": {}, **more,
@@ -122,6 +122,12 @@ class TheObject(unittest.TestCase):
         never = guardian["parties"][0]
         self.assertEqual((never["seconds"], never["health_left"]), (None, None))
 
+    def test_422_how_many_were_played_and_of_how_many(self) -> None:
+        elsewhere = [{**each, "at": each["at"] + len(WITHOUT), "area": "claypits"} for each in WITHOUT]
+        for rows in ([HARDER, EASIER], WITHOUT, WITHOUT + elsewhere):
+            told = parties.parties_told(rows)
+            self.assertEqual((told["played"], told["of"]), (2, 8), "a party once, whoever is left out")
+
     def test_what_leaving_each_one_out_costs(self) -> None:
         harder, easier = self.told(WITHOUT)["parties"]
         self.assertEqual([each["role"] for each in easier["without"]], ROLES)
@@ -166,6 +172,11 @@ class TheTables(unittest.TestCase):
         self.assertEqual(lines[2].split()[-4:], ["+6", "+15", "+2", "+1"])
         self.assertEqual(lines[3].split()[-4:], ["+7", "never", "+1", "-1"])
 
+    def test_422_the_few_say_of_how_many(self) -> None:
+        few, all_told = (ran([HARDER, EASIER], *options)[1] for options in (("--pairs",), ()))
+        said = "2 of 8 parties: every two heroes of different roles meet in one of them"
+        self.assertEqual(few, f"{said}\n\n{all_told}", "over the tables, which stay as they are")
+
     def test_what_a_hero_does(self) -> None:
         text = ran(HEROES, "--heroes", "--level=24")[1]
         self.assertIn("at level 24", text)
@@ -200,6 +211,8 @@ class TheCommand(unittest.TestCase):
         for option in ("--guardian=claypits", "--without=true", "--camp=0", "--seeds=5"):
             self.assertIn(option, options)
         self.assertNotIn("--hero=", " ".join(options), "none asked for")
+        self.assertNotIn("--pairs", " ".join(options), "every party")
+        self.assertIn("--pairs=true", ran(WITHOUT, "--without", "--pairs")[2].told[0])
         options = ran(HEROES, "--heroes", "--level=30", "--hero=tinker")[2].told[0]
         for option in ("--heroes=true", "--level=30", "--camp=1", "--seeds=3", "--hero=tinker"):
             self.assertIn(option, options)
@@ -209,6 +222,8 @@ class TheCommand(unittest.TestCase):
             (("--heroes",), "--heroes needs --level=N"),
             (("--level=9",), "--level is part of --heroes"),
             (("--heroes", "--level=9", "--without"), "--without"),
+            (("--pairs", "--heroes", "--level=9"), "not with --pairs"),
+            (("--pairs", "--hero=mage"), "not with --pairs"),
             (("--seeds=0",), "above 0"),
             (("--camp=2",), "--camp"),
         ):
