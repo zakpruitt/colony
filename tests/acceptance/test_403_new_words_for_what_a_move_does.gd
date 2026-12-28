@@ -10,6 +10,8 @@ const OTHER: int = 3
 const FOE: int = 11
 const FOE_2: int = 12
 const FOE_3: int = 13
+## A foe's id in a fight told to a tally, which goes by the game's.
+const MONSTER: int = Expedition.FIRST_MONSTER_ID
 const SUPPORT := HeroClassDef.Role.SUPPORT
 const STRIKE := Battle.Via.STRIKE
 const ACTION := Battle.Via.ACTION
@@ -269,6 +271,9 @@ func test_r3_blows_wait_for_the_clock() -> void:
 		"then all of them, in order, half as hard again, as what they were"
 	)
 	assert_eq(foe.health, 1000 - 164)
+	var number: Callable = func(blow: SimEvent) -> int: return blow.waited
+	assert_eq(_of_kind(waiting, SimEvent.Kind.BLOW_WAITS).map(number), range(6), "numbered")
+	assert_eq(_of_kind(landed, SimEvent.Kind.HIT).map(number), range(6), "and known by it again")
 	assert_eq(_used(landed, &"answers").size(), 4, "its passives answer strikes and actions")
 	assert_eq(_used(landed, &"presses").size(), 3, "and so do those of who struck")
 	assert_eq(_of_kind(landed, SimEvent.Kind.ATTACK_STARTED, FOE).size(), 1, "it moves again")
@@ -755,18 +760,22 @@ func test_r13_stood_up_once() -> void:
 
 
 func test_r14_each_is_seen_and_credited() -> void:
-	await _check_the_marks()
-	_check_the_pictures()
-	_check_what_keen_adds()
-	_check_a_blow_again_is_its_users()
-
-
-## A hero with each status in turn, told as a fight tells it: what is drawn over its head.
-func _check_the_marks() -> void:
 	var main: Main = make_main()
 	add_child_autofree(main)
 	for part: Node in [main.driver, main.world, main.effects, main.hud]:
 		part.set_process(false)
+	await _check_the_marks(main)
+	_check_what_a_stop_ends(main)
+	_check_a_landing_on_the_stopped(main)
+	_check_the_pictures()
+	var party: Party = full_party().party
+	_check_what_keen_adds(party)
+	_check_a_blow_again_is_its_users(party)
+	_check_whose_a_blow_that_waited_is(party)
+
+
+## A hero with each status in turn, told as a fight tells it: what is drawn over its head.
+func _check_the_marks(main: Main) -> void:
 	var bearer: int = main.simulation.party.heroes[0].id
 	var sprite: CharacterSprite = main.world.character(bearer)
 	var over_it: Dictionary[int, Array] = {
@@ -795,20 +804,75 @@ func _check_the_marks() -> void:
 
 ## What is drawn on hero [param bearer] once it has [param statuses] and no other.
 func _drawn_with(main: Main, bearer: int, statuses: Array[int]) -> Array[String]:
-	var told: Array[SimEvent] = []
 	for status: int in AbilityEffect.Status.size():
 		var kind := SimEvent.Kind.STATUS_ENDED
 		if statuses.has(status):
 			kind = SimEvent.Kind.STATUS_BEGAN
-		var event := SimEvent.new(kind, main.simulation.tick, bearer, bearer, 100)
-		event.status = status
-		event.strength = 1.0
-		told.append(event)
-	main.simulation._events.append_array(told)
-	main.world.sync(0.02)
+		_tell(main, kind, bearer, bearer, &"", status)
 	main.effects.advance(0.02)
 	await _frames()
 	return main.effects.ability_effects.marks.drawn(bearer)
+
+
+## Everything on screen is told of an event of [param kind] now, 100 ticks long.
+func _tell(
+	main: Main, kind: SimEvent.Kind, by: int, on: int, ability: StringName, status: int = -1
+) -> void:
+	var event := SimEvent.new(kind, main.simulation.tick, by, on, 100)
+	event.ability_id = ability
+	event.status = status
+	event.strength = 1.0
+	main.world._show(event, true)
+	main.world.sim_event.emit(event)
+
+
+## A fight: what a wind-up begins on screen ends as its fighter is stopped, as it does for one
+## stunned: a hero's move and its ability's act, and what tells of a guardian's blow.
+func _check_what_a_stop_ends(main: Main) -> void:
+	var sim: Simulation = main.simulation
+	var fighting: Callable = func() -> bool: return sim.expedition.battle != null
+	assert_true(step_until(sim, fighting, LIMIT_TICKS), "setup: a fight")
+	for i: int in 2:  # the first catches up with it
+		main.world.sync(0.02)
+	var bard: int = hero_of(sim.party, &"bard").id
+	var foe: int = sim.expedition.battle.monsters[0].id
+	var shows: Dictionary[String, Callable] = {
+		"move": func() -> bool: return main.world.character(bard).moves.is_moving(),
+		"act": func() -> bool: return _shows(main, &"bard", &"upbeat", bard),
+		"tell": func() -> bool: return main.world.guardian_looks._looks[&"quake"].hangs_on(foe),
+	}
+	var shown: Callable = func(what: String) -> bool: return shows[what].call()
+	for status: int in AbilityEffect.HOLDING:
+		_tell(main, SimEvent.Kind.ABILITY_STARTED, bard, foe, &"bassline")
+		_tell(main, SimEvent.Kind.ABILITY_STARTED, foe, bard, &"quake")
+		assert_eq(shows.keys().filter(shown), shows.keys(), "setup: all three are begun")
+		for held: int in [bard, foe]:
+			_tell(main, SimEvent.Kind.STATUS_BEGAN, foe, held, &"", status)
+		assert_eq(shows.keys().filter(shown), [], ShownStatus.status_name(status))
+
+
+## True while the drawer of [param class_id] shows an act of [param look] by fighter [param by].
+func _shows(main: Main, class_id: StringName, look: StringName, by: int) -> bool:
+	return main.world.class_drawers.drawer(class_id).find(look, by) != null
+
+
+## In that fight the Rogue steps to a monster it has stopped, no fighter using anything else: the
+## stab that comes later is drawn as it comes, though its blow waits.
+func _check_a_landing_on_the_stopped(main: Main) -> void:
+	var battle: Battle = main.simulation.expedition.battle
+	var rogue: int = hero_of(main.simulation.party, &"rogue").id
+	var foe: Combatant = battle.monsters[0]
+	for fighter: Combatant in battle.fighters():
+		_give(fighter, [])
+	_give_status(battle, rogue, foe.id, _st("STOPPED", LONG, 1.0, "TARGET"))
+	BattleAbilities.use(battle, battle.combatant(rogue), Content.ability(&"shadowstep"), foe)
+	var drawn: Array[bool] = []
+	for i: int in 5:
+		main.simulation.step()
+		main.world.sync(GamePace.real_of_ticks(1))
+		drawn.append(_shows(main, &"rogue", &"stab", rogue))
+	assert_eq(drawn, [false, false, false, false, true] as Array[bool], "half a second later")
+	assert_true(foe.memory.waiting.any(func(blow: Blow) -> bool: return blow.later), "setup")
 
 
 ## An augment that leaves each new status, makes a blow happen again or undoes one, strengthens and
@@ -840,13 +904,11 @@ func _one(effect: AbilityEffect) -> Array[AbilityEffect]:
 ## A fight of the Rogue's, whom the Bard makes keen, told to a tally. Its strikes are critical one
 ## time in four of themselves, and at 0.5 half the rest: six tenths of the whole chance is the
 ## Bard's. An action's blows have no chance but that.
-func _check_what_keen_adds() -> void:
-	var party: Party = full_party().party
+func _check_what_keen_adds(party: Party) -> void:
 	var rogue: int = hero_of(party, &"rogue").id
 	var bard: int = hero_of(party, &"bard").id
-	var foe: int = Expedition.FIRST_MONSTER_ID
 	var props: Dictionary = QUICK.merged({"damage": 1000, "crit_chance": 0.25})
-	var theirs: Array = [_dummy(foe, {"max_health": ENDLESS})]
+	var theirs: Array = [_dummy(MONSTER, {"max_health": ENDLESS})]
 	var battle: Battle = _battle([_hero(rogue, props), _hero(bard, IDLE)], theirs)
 	_give_status(battle, bard, rogue, _st("KEEN", LONG, 0.5, "TARGET"))
 	var slam: AbilityDef = _action(&"slam", [_fx("DAMAGE", "TARGET", {"critical": true})])
@@ -854,48 +916,46 @@ func _check_what_keen_adds() -> void:
 		&"stab", [_fx("DAMAGE", "TARGET", {"delay": 0.1, "repeats": 20, "every": 0.1})]
 	)
 	for ability: AbilityDef in [slam, stab]:
-		BattleAbilities.use(battle, battle.combatant(rogue), ability, battle.combatant(foe))
+		BattleAbilities.use(battle, battle.combatant(rogue), ability, battle.combatant(MONSTER))
 	var tally := Tally.new()
 	tally.buffs.party = party
 	var by_deed: Dictionary[String, int] = {}
 	for event: SimEvent in run_battle(battle, 200):
-		var before: int = _credited(tally, bard)
+		var before: int = _credited(bard, tally)
 		tally.observe(event)
 		if event.kind != SimEvent.Kind.HIT:
 			continue
 		var given: float = 0.0
 		if event.flag and event.ability_id != &"slam":
 			given = 0.5 if event.ability_id == &"stab" else 0.5 * 0.6
-		var points: int = _credited(tally, bard) - before
+		var points: int = _credited(bard, tally) - before
 		if absf(points - event.amount * given) > 1.0:
 			fail_test("%d of %s are the Bard's" % [points, event_line(event)])
 		var deed: String = "%s%s" % [event.ability_id, "!" if event.flag else ""]
 		by_deed[deed] = by_deed.get(deed, 0) + 1
 	by_deed.sort()
 	assert_eq(by_deed.keys(), ["", "!", "slam!", "stab", "stab!"], "setup: blows of every kind")
-	assert_gt(_credited(tally, bard), 0, "what being keen added is the Bard's")
+	assert_gt(_credited(bard, tally), 0, "what being keen added is the Bard's")
 	assert_eq(tally.by_ability(bard, Tally.Measure.DAMAGE, Tally.Span.SESSION).keys(), ["Buffs"])
 
 
 ## The Bard repeats a blow of the Rogue's and undoes one on the Cleric, mighty by the Cleric's gift
 ## and keen by the Rogue's, on a foe the Cleric has marked: none of it has a part in either.
-func _check_a_blow_again_is_its_users() -> void:
-	var party: Party = full_party().party
+func _check_a_blow_again_is_its_users(party: Party) -> void:
 	var rogue: int = hero_of(party, &"rogue").id
 	var bard: int = hero_of(party, &"bard").id
 	var cleric: int = hero_of(party, &"cleric").id
-	var foe: int = Expedition.FIRST_MONSTER_ID
 	var ours: Array = [_hero(rogue, IDLE), _hero(bard, IDLE, SUPPORT), _hero(cleric, IDLE, SUPPORT)]
-	var battle: Battle = _battle(ours, [_dummy(foe)])
+	var battle: Battle = _battle(ours, [_dummy(MONSTER)])
 	_give_status(battle, cleric, bard, _st("MIGHTY", LONG, 2.0, "TARGET"))
 	_give_status(battle, rogue, bard, _st("KEEN", LONG, 1.0, "TARGET"))
-	_give_status(battle, cleric, foe, _st("MARKED", LONG, 2.0, "TARGET"))
+	_give_status(battle, cleric, MONSTER, _st("MARKED", LONG, 2.0, "TARGET"))
 	var tally := Tally.new()
 	tally.buffs.party = party
 	for event: SimEvent in battle.drain_events():
 		tally.observe(event)
-	_blow(battle, rogue, foe, 40, true)
-	_blow(battle, foe, cleric, 30)
+	_blow(battle, rogue, MONSTER, 40, true)
+	_blow(battle, MONSTER, cleric, 30)
 	battle.drain_events()
 	for use: Array in [[ECHO, rogue], [REWIND, cleric]]:
 		var ability: AbilityDef = Content.ability(use[0] as StringName)
@@ -906,9 +966,33 @@ func _check_a_blow_again_is_its_users() -> void:
 	var span := Tally.Span.SESSION
 	assert_eq(tally.by_ability(bard, Tally.Measure.DAMAGE, span), {"Echo": 40, "Rewind": 30})
 	assert_eq(tally.by_ability(bard, Tally.Measure.HEALING, span), {"Rewind": 30})
-	assert_eq([_credited(tally, rogue), _credited(tally, cleric)], [0, 0], "and nobody else's")
+	assert_eq([_credited(rogue, tally), _credited(cleric, tally)], [0, 0], "and nobody else's")
+
+
+## The Rogue deals a foe the Cleric has stopped 200, critical by the Bard's gift alone, which ends
+## before the clock runs on; the Cleric has marked the foe by then. Of the 300 that fall the gift
+## is half of what was dealt, the stop what it added, and the mark nothing.
+func _check_whose_a_blow_that_waited_is(party: Party) -> void:
+	var ids: Array[int] = []
+	for hero: StringName in [&"rogue", &"bard", &"cleric"]:
+		ids.append(hero_of(party, hero).id)
+	var ours: Array = ids.map(func(id: int) -> Combatant: return _hero(id, IDLE, SUPPORT))
+	var battle: Battle = _battle(ours, [_dummy(MONSTER)])
+	_give_status(battle, ids[2], MONSTER, _st("STOPPED", 2.0, 1.5, "TARGET"))
+	_give_status(battle, ids[1], ids[0], _st("KEEN", 1.0, 1.0, "TARGET"))
+	var slam: AbilityDef = _action(&"slam", [_fx("DAMAGE", "TARGET", {"multiplier": 10.0})])
+	BattleAbilities.use(battle, battle.combatant(ids[0]), slam, battle.combatant(MONSTER))
+	var events: Array[SimEvent] = run_battle(battle, 15)
+	_give_status(battle, ids[2], MONSTER, _st("MARKED", LONG, 2.0, "TARGET"))
+	events.append_array(run_battle(battle, 10))
+	assert_eq(_amounts(_of_kind(events, SimEvent.Kind.HIT)), _ints([300]), "setup: it falls")
+	var tally := Tally.new()
+	tally.buffs.party = party
+	for event: SimEvent in events:
+		tally.observe(event)
+	assert_eq(ids.map(_credited.bind(tally)), [100, 100, 100], "each a third")
 
 
 ## The damage hero [param id] has in [param tally].
-func _credited(tally: Tally, id: int) -> int:
+func _credited(id: int, tally: Tally) -> int:
 	return tally.value(id, Tally.Measure.DAMAGE, Tally.Span.SESSION)

@@ -39,6 +39,19 @@ func test_its_own_last_and_its_hardest() -> void:
 	assert_same(_memory.to_repeat(true), first, "the first of two as hard")
 
 
+func test_what_waits_on_it_is_numbered() -> void:
+	var blows: Array[Blow] = [_landed(1, 10, 0), _landed(2, 10, 0), _landed(1, 10, 0)]
+	_memory.hold(blows[0])
+	_memory.hold(blows[1])
+	var first: Blow = _memory.waiting.pop_front()
+	assert_same(first, blows[0], "the first to come is the first to land")
+	_memory.hold(blows[2])
+	assert_eq(_memory.waiting, [blows[1], blows[2]] as Array[Blow])
+	var numbers: Array = blows.map(func(blow: Blow) -> int: return blow.waited)
+	assert_eq(numbers, [0, 1, 2], "no two of a fight alike, though the first is gone")
+	assert_eq(_landed(1, 10, 10).waited, -1, "one that never waited")
+
+
 func test_who_struck_it_and_what_that_took() -> void:
 	assert_null(_memory.take_back(), "none suffered")
 	var through: Blow = _landed(2, 10, 6, ACTION)

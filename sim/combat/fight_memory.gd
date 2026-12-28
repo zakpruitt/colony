@@ -19,10 +19,13 @@ var hurts: Array[Blow] = []
 ## The damage it has taken, what a shield stopped as well, that no ability has spent
 ## ([constant AbilityEffect.Scale.KEPT]): at most its maximum health.
 var kept: int = 0
-## The blows that came while it was stopped, in the order they came.
+## The blows that came while it was stopped and have not landed, in the order they came.
 var waiting: Array[Blow] = []
 ## True once it has been stood up in this fight.
 var stood_up: bool = false
+
+## How many blows have waited on it in this fight.
+var _held: int = 0
 
 
 ## Notes [param blow], one of its own, as it lands.
@@ -44,6 +47,14 @@ func suffered(blow: Blow, most: int) -> void:
 		hurts.append(blow)
 		if hurts.size() > BLOWS_BACK:
 			hurts.pop_front()
+
+
+## Keeps [param blow], which comes while the fighter is stopped, to land later, and numbers it
+## ([member Blow.waited]).
+func hold(blow: Blow) -> void:
+	blow.waited = _held
+	_held += 1
+	waiting.append(blow)
 
 
 ## The blow of its own that would happen again, its hardest with [param best], or null.

@@ -27,6 +27,9 @@ var later: bool = false
 ## True for a blow that happens again or strikes back for one undone ([enum AbilityEffect.Does]):
 ## it is no blow of the fighter's own to repeat.
 var again: bool = false
+## Its number among the blows that have waited on its target in the fight, from 0
+## ([method FightMemory.hold]); -1 for one that has not.
+var waited: int = -1
 ## The health it took, set as it lands.
 var took: int = 0
 

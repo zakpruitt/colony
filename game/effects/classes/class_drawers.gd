@@ -108,13 +108,16 @@ func held_by(id: int, ability_id: StringName) -> AbilityDef:
 	return held[ability_id]
 
 
-## The ability whose use dealt [param event], a blow or a heal, there and then; [code]&""[/code] for
-## a status's, an ordinary strike's or heal's, and a later landing's. The first landing of an effect
-## with no delay, which comes in the tick of the use, is the use's own.
+## The ability whose use dealt [param event], a blow or a heal, there and then, a blow that waited
+## (BLOW_WAITS) as well; [code]&""[/code] for a status's, an ordinary strike's or heal's, and a
+## later landing's. The first landing of an effect with no delay, which comes in the tick of the
+## use, is the use's own, unless its blow waited.
 func dealt_at_once(event: SimEvent) -> StringName:
 	if event.status >= 0:
 		return &""
 	if event.later:
+		if event.has_waited():
+			return &""
 		var use: SimEvent = _uses.get(event.source_id, null)
 		if use == null or use.tick != event.tick or use.ability_id != event.ability_id:
 			return &""

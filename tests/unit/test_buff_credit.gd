@@ -9,6 +9,7 @@ const MIGHTY: AbilityEffect.Status = AbilityEffect.Status.MIGHTY
 const MARKED: AbilityEffect.Status = AbilityEffect.Status.MARKED
 const HASTED: AbilityEffect.Status = AbilityEffect.Status.HASTED
 const KEEN: AbilityEffect.Status = AbilityEffect.Status.KEEN
+const STOPPED: AbilityEffect.Status = AbilityEffect.Status.STOPPED
 
 var _buffs: BuffCredit
 var _credit: AbilityCredit
@@ -28,24 +29,51 @@ func before_each() -> void:
 	_credit = AbilityCredit.new()
 
 
+## [param event] is told to both, as a [Tally] hands them what it is told.
+func _hear(event: SimEvent) -> void:
+	_buffs.observe(event, _credit)
+	_credit.observe(event)
+
+
 ## [param giver] puts [param status] on [param bearer], for longer than the test.
 func _buff(status: AbilityEffect.Status, giver: int, bearer: int, strength: float) -> void:
 	var event := SimEvent.new(SimEvent.Kind.STATUS_BEGAN, 0, giver, bearer, 1000)
 	event.status = status
 	event.strength = strength
-	_credit.observe(event)
+	_hear(event)
 
 
-## Whose the points of a plain strike of [param amount] by [param striker] are, [param keen] of
-## whose chance to be critical a keen status gave, or of one that happens [param again].
-func _whose(
-	striker: int, amount: int, keen: float = 0.0, again: bool = false
-) -> Dictionary[int, int]:
-	var blow := SimEvent.new(SimEvent.Kind.HIT, 7, striker, FOE, amount)
+## [param status] is off [param bearer].
+func _end(status: AbilityEffect.Status, bearer: int) -> void:
+	var event := SimEvent.new(SimEvent.Kind.STATUS_ENDED, 6, -1, bearer)
+	event.status = status
+	_hear(event)
+
+
+## A plain strike of [param amount] by [param striker] is told as [param kind] tells it,
+## [param keen] of whose chance to be critical a keen status gave, or one that happens
+## [param again]; [param waited] is its number among those that waited, -1 for one that did not.
+func _tell(
+	kind: SimEvent.Kind, striker: int, amount: int, keen: float, again: bool, waited: int
+) -> SimEvent:
+	var blow := SimEvent.new(kind, 7, striker, FOE, amount)
 	blow.keen = keen
 	blow.again = again
-	_credit.observe(blow)
-	return _buffs.split(blow, _credit)
+	blow.waited = waited
+	_hear(blow)
+	return blow
+
+
+## The [param number]th blow that waits on the foe comes.
+func _waits(number: int, striker: int, amount: int, keen: float = 0.0, again: bool = false) -> void:
+	_tell(SimEvent.Kind.BLOW_WAITS, striker, amount, keen, again, number)
+
+
+## Whose the points of a blow that lands are.
+func _whose(
+	striker: int, amount: int, keen: float = 0.0, again: bool = false, waited: int = -1
+) -> Dictionary[int, int]:
+	return _buffs.split(_tell(SimEvent.Kind.HIT, striker, amount, keen, again, waited), _credit)
 
 
 func test_a_blow_with_no_buff_is_its_strikers() -> void:
@@ -93,6 +121,70 @@ func test_a_blow_again_is_wholly_its_strikers() -> void:
 	_buff(MARKED, _cleric, FOE, 2.0)
 	assert_eq(_whose(_rogue, 100), {_rogue: 25, _bard: 38, _cleric: 37}, "one that is not")
 	assert_eq(_whose(_rogue, 100, 0.0, true), {_rogue: 100})
+
+
+func test_a_blow_that_waited_goes_by_what_it_was_dealt_with() -> void:
+	_buff(STOPPED, _rogue, FOE, 1.0)
+	_buff(MIGHTY, _bard, _rogue, 1.25)
+	_waits(0, _rogue, 100)
+	_end(MIGHTY, _rogue)
+	_buff(KEEN, _bard, _rogue, 0.5)
+	_waits(1, _rogue, 200, 0.6)
+	_end(KEEN, _rogue)
+	_buff(MARKED, _cleric, FOE, 2.0)
+	_waits(2, _rogue, 100)
+	_end(STOPPED, FOE)
+	assert_eq(_whose(_rogue, 100, 0.0, false, 0), {_rogue: 80, _bard: 20}, "mighty, not marked")
+	assert_eq(_whose(_rogue, 200, 0.6, false, 1), {_rogue: 140, _bard: 60}, "keen, not marked")
+	assert_eq(_whose(_rogue, 100, 0.0, false, 2), {_rogue: 50, _cleric: 50}, "marked by then")
+	assert_eq(_whose(_rogue, 100), {_rogue: 50, _cleric: 50}, "one dealt now, by what is on now")
+
+
+func test_what_a_stop_added_is_its_givers() -> void:
+	_buff(MIGHTY, _bard, _rogue, 2.0)
+	_buff(STOPPED, _bard, FOE, 1.25)
+	_waits(0, _rogue, 100)
+	_waits(1, _rogue, 100)
+	_waits(2, _rogue, 100, 0.0, true)
+	_waits(3, _cleric, 100)
+	_waits(4, PET, 100)
+	_buff(STOPPED, _cleric, FOE, 1.5)  # the stronger of the two takes over
+	_end(STOPPED, FOE)
+	var thirds: Dictionary[int, int] = {_rogue: 50, _bard: 50, _cleric: 50}
+	assert_eq(_whose(_rogue, 150, 0.0, false, 0), thirds, "beside what the buffs had of it")
+	thirds = {_rogue: 20, _bard: 20, _cleric: 20}
+	assert_eq(_whose(_rogue, 60, 0.0, false, 1), thirds, "of what a shield left of one")
+	assert_eq(_whose(_rogue, 150, 0.0, true, 2), {_rogue: 100, _cleric: 50}, "of one again")
+	assert_eq(_whose(_cleric, 150, 0.0, false, 3), {_cleric: 150}, "of its own, its own")
+	assert_eq(_whose(PET, 150, 0.0, false, 4), {PET: 150}, "a pet's is its own, as ever")
+	_buff(STOPPED, PET, FOE, 2.0)
+	_waits(5, _cleric, 100)
+	_end(STOPPED, FOE)
+	assert_eq(_whose(_cleric, 200, 0.0, false, 5), {_cleric: 200}, "one no hero gave adds to none")
+
+
+## A passive one of them set off has stopped the foe again.
+func test_those_left_waiting_go_by_the_stop_that_lands_them() -> void:
+	_buff(STOPPED, _bard, FOE, 2.0)
+	_waits(0, _rogue, 100)
+	_waits(1, _rogue, 100)
+	_end(STOPPED, FOE)
+	assert_eq(_whose(_rogue, 200, 0.0, false, 0), {_rogue: 100, _bard: 100})
+	_buff(STOPPED, _cleric, FOE, 1.25)
+	_end(STOPPED, FOE)
+	assert_eq(_whose(_rogue, 125, 0.0, false, 1), {_rogue: 100, _cleric: 25})
+
+
+func test_what_waited_goes_with_the_fight() -> void:
+	_buff(STOPPED, _bard, FOE, 2.0)
+	_buff(MIGHTY, _bard, _rogue, 1.25)
+	_waits(0, _rogue, 100)
+	_end(STOPPED, FOE)
+	_hear(SimEvent.new(SimEvent.Kind.ENCOUNTER_ENDED, 6))
+	_hear(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, 7))
+	_buff(MARKED, _cleric, FOE, 2.0)
+	# One of the next fight's that it did not hear begin to wait: by what is on now, all it knows.
+	assert_eq(_whose(_rogue, 100, 0.0, false, 0), {_rogue: 50, _cleric: 50})
 
 
 func test_an_even_part_is_the_strikers() -> void:

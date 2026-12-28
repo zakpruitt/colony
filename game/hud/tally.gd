@@ -5,8 +5,8 @@ extends RefCounted
 ## the simulation's events one at a time through [method observe] and changes nothing.
 ##
 ## What counts, from [SimEvent]: [constant SimEvent.Kind.HIT] from a hero to a monster is damage
-## dealt by its source, but for what the buffs of other heroes added to it, which is damage dealt by
-## the heroes who gave them ([member buffs]);
+## dealt by its source, but for what the buffs of other heroes, or a stop, added to it, which is
+## damage dealt by the heroes who gave them ([member buffs]);
 ## a [constant SimEvent.Kind.HIT] on a hero is damage taken by its target
 ## (a sprung hazard's too, which has no source, in the session only: it is never part of a fight);
 ## [constant SimEvent.Kind.HEALED] from a hero to a hero is healing done by its source. A heal's
@@ -65,6 +65,7 @@ func _init() -> void:
 
 ## Counts what [param event] adds, if anything.
 func observe(event: SimEvent) -> void:
+	buffs.observe(event, credit)  # first: it asks for a status that ends, which the other forgets
 	credit.observe(event)
 	side_paths.observe(event)
 	match event.kind:

@@ -197,12 +197,15 @@ var status: int = -1
 ## For HIT, BLOW_WAITS, HEALED and MISSED: true when a later landing (EFFECT_LANDED) of the ability
 ## dealt it, the first of one with no delay too, though that lands in the tick of the use.
 var later: bool = false
-## For a critical HIT: of the chance it had to be critical, the share that a keen status gave
-## ([member Blow.keen]); 0 otherwise.
+## For a blow (a HIT, a BLOW_WAITS or a MISSED that a shield absorbed): of the chance it had to be
+## critical, the share that a keen status gave ([member Blow.keen]); 0 for one that is not critical.
 var keen: float = 0.0
-## For HIT: true for a blow that happened again or struck back for one undone
-## ([member Blow.again]), which no status of its source's has made stronger.
+## For a blow: true for one that happened again or struck back for one undone ([member Blow.again]),
+## which no status of its source's has made stronger.
 var again: bool = false
+## For a blow: its number among those that have waited on [member target_id] in the fight
+## ([member Blow.waited]), told as it begins to wait and as it lands; -1 for one that has not.
+var waited: int = -1
 ## For STATUS_BEGAN, how strong the status is as the battle measures it (points, a multiplier or a
 ## chance: [enum AbilityEffect.Status]). It is what this one effect gives, whatever is on already; 0
 ## otherwise.
@@ -240,3 +243,8 @@ func _init(
 ## heal's, or a hazard's, which has no source.
 func is_ordinary() -> bool:
 	return ability_id == &"" and status < 0
+
+
+## True for a HIT or MISSED that waited while its target was stopped (BLOW_WAITS), told as it lands.
+func has_waited() -> bool:
+	return waited >= 0 and kind != Kind.BLOW_WAITS

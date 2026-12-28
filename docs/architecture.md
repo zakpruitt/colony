@@ -2098,7 +2098,10 @@ none keeps a hero for good, each keeps a place in the line and shows whoever sta
   others on it (mighty, marked, hasted on an ordinary strike, `SimEvent.is_ordinary`, and keen on a critical
   blow, by how much of its chance to be one was that status's, `SimEvent.keen`) are
   factors, the one who struck keeps the blow divided by all of them, and each giver has its share of the
-  rest under `AbilityCredit.BUFFS`. A blow that happens again (`SimEvent.again`) is wholly its user's. A tally
+  rest under `AbilityCredit.BUFFS`. A blow that happens again (`SimEvent.again`) is wholly its user's. The factors
+  of a blow on a stopped enemy are taken as it comes (`BLOW_WAITS`) and paid out as the `HIT` of the same number
+  (`SimEvent.waited`) falls, once what the stop added is set aside for whoever stopped the enemy. `Tally.observe`
+  hands `BuffCredit` each event before `AbilityCredit`, whose `StatusBook` forgets a status as it ends. A tally
   whose blows may be hasted is given the party (`buffs.party`), whose classes say how long a swing is.
   Counts stay by hero id for the session; `HERO_FIELDED` clears only the incoming
   hero's last fight. `TallyWindow` rows are places too (`_row_ids`, a press opens the row's hero).
@@ -2684,8 +2687,8 @@ it alone may leave `move` empty: that hint is for a hero's body.
   (`Battle.aim`, a `BattleAim`: `nearest_enemy`, `best_enemy`, the first in its side's order on a tie;
   it holds the battle's two sides and builds nothing a call), the hurt ally of one whose
   strikes mend is asked for once a tick, and `BattleAbilities.ready_target` says whom one action would
-  aim at. How deep passives are setting off passives travels with the call (`chain`, through
-  `Battle.deal`, `BattleAbilities.fire` and `use`), so nothing holds it between calls.
+  aim at. How deep passives are setting off passives travels with the blow (`Blow.chain`) and from call to call
+  (`BattleAbilities.fire`, `use`), so nothing holds it between them.
 - **All damage** is a `Blow` (`sim/combat/blow.gd`: whose, on whom, by what, how hard, critical or not) and
   goes through `Battle.land_blow`; `Battle.deal` makes one of plain numbers. A stopped target keeps it for later
   (`BLOW_WAITS`, below); else a shield absorbs first (a `MISSED` event, flagged), then the
@@ -2693,7 +2696,8 @@ it alone may leave `move` empty: that hint is for a hero's body.
   `BattleStatuses._work`) hands `deal` and `heal` what it is, and `HIT`, `HEALED` and `MISSED` say it: the
   ability (`SimEvent.ability_id`), the status that worked (`SimEvent.status`, with the ability by which that
   fighter put it there last), whether a later landing dealt it (`SimEvent.later`), and nothing for an
-  ordinary strike or heal (`SimEvent.is_ordinary`). No view works it out from the events around it but the
+  ordinary strike or heal (`SimEvent.is_ordinary`). `Battle._tell_blow` has the event of a blow say the rest of the
+  `Blow` too (`SimEvent.keen`, `again`, `waited`). No view works it out from the events around it but the
   drawers' `LandingBook`, which tells a hero's own shot from the blows of a landing in the same tick. Ability
   damage and healing carry no roll; an ordinary strike rolls its damage (0.85 to 1.15) and its critical chance.
   The damage of both is multiplied by mighty or weakened and by marked. An ability's blow is critical where its
@@ -2745,7 +2749,9 @@ it alone may leave `move` empty: that hint is for a hero's body.
   own roll. **Blinded** makes an ordinary strike at an enemy miss by its chance, after a nimble target's.
   **Stopped** has every blow that comes at its bearer wait, a status's too: each is told by `BLOW_WAITS` with
   the damage it came with, and as the status ends they land in turn, each that status's amount times as hard
-  (`BattleStatuses.end`). The passives a hit sets off answer each as it lands, but none multiplies a strike
+  (`BattleStatuses.end`). `FightMemory.hold` numbers them through the fight, and a `HIT` or `MISSED` says by
+  `SimEvent.waited` which it was, so a view can tell a blow that falls late (`SimEvent.has_waited`) from what
+  strikes beside it. The passives a hit sets off answer each as it lands, but none multiplies a strike
   that waits or answers it as an Nth, and life is never stolen by a blow that waited. A death, and the end of
   the fight, drop what waits.
 - **The one fighter an effect finds** beside its target has one table, `BattleAbilities.one_found`: from a
@@ -2755,7 +2761,8 @@ it alone may leave `move` empty: that hint is for a hero's body.
   blow) happens only when an ability or a status asks for it, and every multiplier is exactly 1 without one, so
   the recorded hashes stand. Events: `ABILITY_STARTED`, `ABILITY_USED`, `STATUS_BEGAN`, `STATUS_ENDED`, `MISSED`,
   `REVIVED`, `EFFECT_LAID`, `EFFECT_LANDED`, `BLOW_WAITS`, with `SimEvent.ability_id`, `SimEvent.status`,
-  `SimEvent.strength`, `SimEvent.later`, `SimEvent.keen`, `SimEvent.again`, `SimEvent.x` and `SimEvent.radius`.
+  `SimEvent.strength`, `SimEvent.later`, `SimEvent.keen`, `SimEvent.again`, `SimEvent.waited`, `SimEvent.x` and
+  `SimEvent.radius`.
 
 ## Moves and spells on screen
 
@@ -2867,8 +2874,10 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   (`reached_count`, `reached`, and `reached_at` for where each stood as told). The book tells the
   class's heroes' own shots (a bolt from its PROJECTILE_LAUNCHED, a blow from its wind-up) from a
   landing's reach, and leaves out fighters past a ground or area landing's radius and the drawer's
-  slack. What differs by class (the slack, the landings that land on a whole side) is given to the
-  book as it is made. No drawer keeps landings of its own (`check`'s `harness` step).
+  slack. A landing on a stopped enemy reached it, though its blow waits (`BLOW_WAITS`), and is drawn as
+  it lands; a blow that falls late is no landing's and no shot's. What differs by class (the slack,
+  the landings that land on a whole side) is given to the book as it is made. No drawer keeps
+  landings of its own (`check`'s `harness` step).
   `ClassDrawers` owns a contact layer (`game/effects/cast_sparks.gd`) behind the drawers. It takes the hits
   and heals a use dealt there and then (`ClassDrawers.dealt_at_once`, by the ability the event names; the
   first landing of an effect with no delay is the use's own), and for delayed effects

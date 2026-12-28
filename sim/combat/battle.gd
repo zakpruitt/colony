@@ -214,7 +214,7 @@ func land_blow(source: Combatant, target: Combatant, blow: Blow) -> int:
 	if not target.is_alive() or aim.untouchable(source, target):
 		return 0
 	if target.has_status(AbilityEffect.Status.STOPPED):
-		target.memory.waiting.append(blow)
+		target.memory.hold(blow)
 		_tell_blow(SimEvent.Kind.BLOW_WAITS, blow, blow.amount, blow.critical)
 		return 0
 	var through: int = blow.amount
@@ -233,9 +233,7 @@ func land_blow(source: Combatant, target: Combatant, blow: Blow) -> int:
 		return 0
 	var before: float = target.health_fraction()
 	target.health -= blow.took
-	var hit: SimEvent = _tell_blow(SimEvent.Kind.HIT, blow, through, blow.critical)
-	hit.keen = blow.keen
-	hit.again = blow.again
+	_tell_blow(SimEvent.Kind.HIT, blow, through, blow.critical)
 	var left: float = target.health_fraction()
 	if target.health == 0:
 		_die(target)
@@ -283,11 +281,14 @@ func revive(source: Combatant, target: Combatant, share: float) -> void:
 	record(SimEvent.Kind.REVIVED, source.id, target.id, target.health)
 
 
-## Records that [param blow] did what [param kind] says, for [param amount], and what dealt it.
-func _tell_blow(kind: SimEvent.Kind, blow: Blow, amount: int, flag: bool) -> SimEvent:
+## Records that [param blow] did what [param kind] says, for [param amount], what dealt it and what
+## else an event says of a blow.
+func _tell_blow(kind: SimEvent.Kind, blow: Blow, amount: int, flag: bool) -> void:
 	var told: SimEvent = record(kind, blow.source_id, blow.target_id, amount, flag)
 	_say_what(told, blow.by, blow.status, blow.later)
-	return told
+	told.keen = blow.keen
+	told.again = blow.again
+	told.waited = blow.waited
 
 
 ## Has [param event], a blow, a heal or a miss, say what dealt it.
