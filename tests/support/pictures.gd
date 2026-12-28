@@ -60,6 +60,11 @@ static func _opaque(picture: Image) -> Array[Color]:
 	return found
 
 
+## Whether [param sprite]'s companion plays part [param key] of its sheet itself, off the figure.
+static func is_played(sprite: CharacterSprite, key: StringName) -> bool:
+	return sprite.companion != null and sprite.companion.plays(key)
+
+
 ## The pixels of [param world] that [param sprite] covers as it is drawn now, whatever its pose:
 ## each opaque pixel of each part on show, but the one named [param without], through the part's,
 ## the rig's and the mirror's transforms. Read from the sheets, not from what places the figures.

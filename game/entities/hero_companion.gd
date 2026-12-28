@@ -164,6 +164,12 @@ func sheds() -> bool:
 	return not taken and not down
 
 
+## Whether it plays part [param key] of its hero's sheet itself: the part is off the figure, posed,
+## measured and cut with it no longer.
+func plays(key: StringName) -> bool:
+	return _sheet.has_part(key) and not _parts.has(key)
+
+
 ## Made, in its place, with everything above given: what a script of its own sets up, once.
 func _begin() -> void:
 	pass

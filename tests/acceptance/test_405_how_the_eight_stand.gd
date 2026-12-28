@@ -377,12 +377,15 @@ func test_r3_it_is_outside_the_bounds() -> void:
 	var sprite: CharacterSprite = _alone(&"shepherd")
 	var sheet: PixelSheet = PixelSheet.load_sheet(HeroLooks.sheet_for(&"shepherd", &""))
 	var body := Rect2i()
+	var played: Array[String] = []
 	for part_name: String in sheet.part_names:
-		if part_name == "pet":
+		if sprite.companion.plays(StringName(part_name)):
+			played.append(part_name)
 			continue
 		var box: Rect2i = SpriteBounds.opaque(sheet.part(StringName(part_name)))
 		box.position -= sheet.pivot
 		body = box if body.size == Vector2i.ZERO else body.merge(box)
+	assert_eq(played, ["pet"] as Array[String], "what its companion says it plays")
 	assert_eq(SpriteBounds.box_of(sprite), body, "the shepherd's own pixels alone")
 	assert_lt(sprite.companion.place().x, SPOT.x - 6.0, "and the lamb is behind it")
 	var parts: Array[Sprite2D] = SpriteBounds.parts_of(sprite)

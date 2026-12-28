@@ -26,8 +26,8 @@ static func _body_of(sprite: CharacterSprite) -> Node2D:
 static func _composed(sheet: PixelSheet, textures: Array[Texture2D]) -> Image:
 	var figure: Image = Image.create_empty(sheet.size.x, sheet.size.y, false, Image.FORMAT_RGBA8)
 	for texture: Texture2D in textures:
-		var atlas: AtlasTexture = texture as AtlasTexture
-		figure.blend_rect(Pictures.shown(atlas.atlas), Rect2i(atlas.region), Vector2i.ZERO)
+		var picture: Image = Pictures.shown(texture)
+		figure.blend_rect(picture, Rect2i(Vector2i.ZERO, picture.get_size()), Vector2i.ZERO)
 	return figure
 
 
@@ -247,11 +247,12 @@ func test_r4_the_shape_is_untouched() -> void:
 		var sprite: CharacterSprite = _hero_in(id)
 		for part_name: String in sheet.part_names:
 			var own: AtlasTexture = sheet.part(StringName(part_name))
-			var drawn: AtlasTexture = (
-				sprite_part(sprite, StringName(part_name)).texture as AtlasTexture
-			)
+			var drawn: Texture2D = sprite_part(sprite, StringName(part_name)).texture
 			assert_ne(drawn, own, "%s %s is drawn rimmed" % [id, part_name])
-			assert_eq(drawn.region, own.region, "%s %s: the same region" % [id, part_name])
+			# What its companion plays is a picture of its own, off the figure.
+			if not Pictures.is_played(sprite, StringName(part_name)):
+				var region: Rect2 = (drawn as AtlasTexture).region
+				assert_eq(region, own.region, "%s %s: the same region" % [id, part_name])
 			var own_image: Image = Pictures.shown(own)
 			var drawn_image: Image = Pictures.shown(drawn)
 			var differ: int = 0
@@ -263,7 +264,9 @@ func test_r4_the_shape_is_untouched() -> void:
 
 		var plain: CharacterSprite = _hero_in(id)
 		for part_name: String in sheet.part_names:
-			sprite_part(plain, StringName(part_name)).texture = sheet.part(StringName(part_name))
+			var key := StringName(part_name)
+			if not Pictures.is_played(plain, key):
+				sprite_part(plain, key).texture = sheet.part(key)
 		_forget_bounds()
 		var box: Rect2i = SpriteBounds.box_of(plain)
 		var body: Rect2 = SpriteBounds.body_rect(plain)

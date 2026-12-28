@@ -19,7 +19,7 @@ const SETTLE_FRAMES: int = 40
 
 
 ## What each class that shows anything shows, as its table has it ([method ClassTable.extras]).
-static func _shows() -> Dictionary[StringName, Dictionary]:
+static func _extras_by_class() -> Dictionary[StringName, Dictionary]:
 	var found: Dictionary[StringName, Dictionary] = {}
 	for class_id: StringName in Content.hero_class_ids():
 		var extras: Dictionary = ClassTable.of(class_id).extras()
@@ -121,14 +121,14 @@ static func _allowed(class_id: StringName) -> Array[Color]:
 
 
 func test_r1_each_class_has_its_extras() -> void:
-	var shows: Dictionary[StringName, Dictionary] = _shows()
-	for id: StringName in shows:
+	var extras: Dictionary[StringName, Dictionary] = _extras_by_class()
+	for id: StringName in extras:
 		var sprite: CharacterSprite = _idle_hero(id)
 		var sparks: HeroSparks = _sparks_of(sprite)
 		assert_not_null(sparks, "%s has its extras" % id)
 		if sparks == null:
 			continue
-		var shown: Dictionary = shows[id]
+		var shown: Dictionary = extras[id]
 		var kinds: Array[StringName] = []
 		for extra: HeroSparks.Extra in sparks._rows:
 			kinds.append(extra.kind)
@@ -284,7 +284,7 @@ func test_r2_fixed_rides_loose_stays() -> void:
 
 
 func test_r3_colours_layer_and_floor() -> void:
-	for id: StringName in _shows():
+	for id: StringName in _extras_by_class():
 		var sprite: CharacterSprite = _idle_hero(id)
 		var sparks: HeroSparks = _sparks_of(sprite)
 		var allowed: Array[Color] = _allowed(id)
@@ -446,7 +446,7 @@ func test_r5_cheap() -> void:
 		var now: Array = [sparks._row_of, sparks._at, sparks._pixels, sparks._colours]
 		for index: int in now.size():
 			assert_true(is_same(now[index], held[sparks][index]), "the same arrays a minute on")
-	for id: StringName in _shows():
+	for id: StringName in _extras_by_class():
 		var sprite: CharacterSprite = _idle_hero(id)
 		var sparks: HeroSparks = _sparks_of(sprite)
 		var greatest: int = 0
@@ -495,7 +495,7 @@ static func _measured(sprite: CharacterSprite) -> float:
 
 
 func test_r6_out_of_the_way() -> void:
-	for id: StringName in _shows():
+	for id: StringName in _extras_by_class():
 		var sprite: CharacterSprite = _idle_hero(id)
 		var box: Rect2i = SpriteBounds.box_of(sprite)
 		var reach: float = _measured(sprite)
