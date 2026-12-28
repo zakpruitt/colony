@@ -28,8 +28,8 @@ func _report_asking(main: Main, stages: Array[StringName] = []) -> AwayWindow:
 	return window
 
 
-## The Camp is open on [param page], and on work [param work] when that is the Works tab, looked along
-## to what was asked for.
+## The Camp is open on [param page], and on work [param work] when that is the Works tab, looked
+## along to what was asked for.
 func _opened_at(main: Main, page: ShopWindow.Page, work: StringName, what: String) -> void:
 	var shop: ShopWindow = main.hud.shop
 	assert_true(shop.is_open(), "%s: the Camp opens" % what)
@@ -73,8 +73,8 @@ func test_r1_the_watch_and_the_report_open_the_camp_at_the_thing() -> void:
 	assert_false(main.hud.shop.strip.has_signal(&"picked"), "the row relays nothing")
 
 
-## Whoever is back may stand far from the fire: the trips' tile looks along to the first of them, and
-## with nobody back to the fire.
+## Whoever is back may stand far from the fire: the trips' tile looks along to the first of them,
+## and with nobody back to the fire.
 func test_r1_the_trips_tile_looks_along_to_who_is_back() -> void:
 	var main: Main = _both_built(0, 0)
 	var sim: Simulation = main.simulation

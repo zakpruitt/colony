@@ -1,8 +1,8 @@
 class_name CastFixture
 extends RosterFixture
 ## A test of the Camp with as many at it as the whole cast leaves there: nine about its scene, the
-## camp round them at any rank, looked along to any of them, and the room each of them and each thing
-## of the camp takes.
+## camp round them at any rank, looked along to any of them, and the room each of them and each
+## thing of the camp takes.
 ##
 ## Who waits is whoever the data has beside a new game's four, the first listed first, each in the
 ## figure there is of it.
@@ -204,7 +204,7 @@ static func _clocks_of(branch: Node) -> Array[float]:
 	for node: Node in nodes:
 		if node is UiBar:
 			continue  # every bar of the game has the one clock
-		for clock: String in ["_time", "_clock"]:
+		for clock: String in ["_time", "_clock", "clock"]:
 			if clock in node:
 				var stands_at: float = node.get(clock)
 				clocks.append(stands_at)

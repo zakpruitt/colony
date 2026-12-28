@@ -560,8 +560,8 @@ func page() -> Page:
 
 
 ## Shows tab [param which]: its button is lit and only its content shows, the trip panel closes and
-## the camp is looked along to what the tab builds. While the window is closed, it opens on that tab,
-## whatever is left to buy there.
+## the camp is looked along to what the tab builds. While the window is closed, it opens on that
+## tab, whatever is left to buy there.
 func set_page(which: Page) -> void:
 	_asked = not is_open()
 	var comes: bool = _page != which and is_open()

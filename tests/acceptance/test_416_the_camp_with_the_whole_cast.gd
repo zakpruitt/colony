@@ -606,8 +606,9 @@ static func _seen_from(scene: CampScene, seat: int) -> bool:
 
 
 ## A frame costs what it moves and draws, and only what shows is drawn: so nothing of a hero out of
-## view is moved either, whatever hangs on it, and nine at camp are never more than twice three to
-## move, wherever it is looked along to. Closed, the Camp moves and draws nothing at all.
+## view is moved either, whatever hangs on it or lives beside it, and nine at camp are never more
+## than twice three to move, wherever it is looked along to. Closed, the Camp moves and draws
+## nothing at all.
 func test_r4_what_it_costs() -> void:
 	var main: Main = await _nine_at_camp()
 	var scene: CampScene = main.hud.shop.campsite
@@ -616,6 +617,7 @@ func test_r4_what_it_costs() -> void:
 		return
 	var most: int = 0
 	var hidden: int = 0
+	var companions: int = 0
 	var pan: float = 0.0
 	while pan <= scene.pan_room():
 		scene.pan_to(pan)
@@ -623,7 +625,7 @@ func test_r4_what_it_costs() -> void:
 		var before: Array[Array] = []
 		for figure: CharacterSprite in scene.figures:
 			before.append(_clocks_of(figure))
-		_frame(main, 0)
+		_eased(main)  # what hangs on a hero lets most frames pass
 		var showing: int = 0
 		for seat: int in NINE:
 			var figure: CharacterSprite = scene.figures[seat]
@@ -635,10 +637,12 @@ func test_r4_what_it_costs() -> void:
 				"pan %d: all of seat %d moves as it shows, or nothing" % [pan, seat]
 			)
 			showing += 1 if figure.visible else 0
+			companions += 1 if figure.companion != null and not figure.visible else 0
 		most = maxi(most, showing)
 		hidden += NINE - showing
 		pan += PAN_STEP
 	assert_gt(hidden, 0, "setup: some were out of view")
+	assert_gt(companions, 0, "setup: and what lives beside some of them")
 	assert_lte(most, 2 * 3, "moved and drawn in a frame, against three")
 	# Every item of the camp is heard as it draws.
 	var drawn: Array[int] = draws_of(scene)
@@ -773,7 +777,7 @@ func _only_to_build(main: Main, work: StringName) -> void:
 	_frame(main, 1)
 
 
-## Brings the Works tab of [param main]'s open Camp up by [param way], [param work] what waits there.
+## Brings the Works tab of [param main]'s open Camp up by [param way], with [param work] waiting.
 func _come_to_works(main: Main, way: String, work: StringName) -> void:
 	var shop: ShopWindow = main.hud.shop
 	match way:
