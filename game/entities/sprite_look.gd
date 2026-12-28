@@ -46,6 +46,8 @@ var cloth: ShaderMaterial
 var sparks: CanvasItem
 ## The colour a hero's rim lifts its edges to; transparent for a sprite with no rim.
 var rim: Color = Color.TRANSPARENT
+## The light a hero's top edges catch: the area's; black for none.
+var top: Color = Color.BLACK
 ## A hero's ribbon, which takes its colourway's colours; null for none.
 var ribbon: HeroCloth
 ## The path of the baked sheet the figure is drawn from, a hero's skin's while it wears one: what
@@ -220,20 +222,20 @@ func draw_rim(parts: Dictionary[StringName, Sprite2D], area: StringName, life: H
 	_parts = parts
 	_area = area
 	_life = life
-	var top: Color = _top_light()
+	top = Color.BLACK if area.is_empty() else Deepglow.ramp(area)[DeepglowRim.CAVE_STEP]
 	var poses: Dictionary[StringName, PixelSheet] = HeroPoses.of(hero_class, _sheet)
 	for other: StringName in poses:
 		if other != pose:
-			_draw_from(poses[other], top)  # for its copies, made here and found when it is held
+			_draw_from(poses[other])  # for its copies, made here and found when it is held
 	drawn_sheet = poses[pose]
-	_draw_from(drawn_sheet, top)
+	_draw_from(drawn_sheet)
 	rims_drawn += 1
-	_crown_with_hat(top)
+	_crown_with_hat()
 
 
 ## Gives the parts, and the life, their textures from [param sheet], the figure's in one of its
-## poses, in the colours worn, its top edges lit by [param top].
-func _draw_from(sheet: PixelSheet, top: Color) -> void:
+## poses, in the colours worn and the light its top edges catch.
+func _draw_from(sheet: PixelSheet) -> void:
 	var worn: PixelSheet = sheet
 	if not colourway.is_empty():
 		worn = dyed(sheet, HeroLooks.class_tone(hero_class), _tone)
@@ -344,7 +346,7 @@ func _hold(id: StringName) -> void:
 	SpriteBounds.box_of(_sprite as CharacterSprite)
 	pose = known
 	drawn_sheet = poses[known]
-	_draw_from(drawn_sheet, _top_light())
+	_draw_from(drawn_sheet)
 
 
 ## Puts on effect [param id] (&"" takes it off) at once.
@@ -382,22 +384,15 @@ func _put_on_hat(id: StringName) -> void:
 	hat = id
 	if hero_class.is_empty() or _parts.is_empty():
 		return
-	_crown_with_hat(_top_light())
+	_crown_with_hat()
 
 
-## Puts [member hat] on the head and dresses it, its top lit by [param top].
-func _crown_with_hat(top: Color) -> void:
+## Puts [member hat] on the head and dresses it.
+func _crown_with_hat() -> void:
 	var head: Sprite2D = _parts.get(HeroHat.HEAD, null)
 	crowned.put_on(head, _sheet, hat)
 	if crowned.node != null:
 		crowned.dress(_worn_tone(), rim, top)
-
-
-## The light the top edges catch: the area's, black for none.
-func _top_light() -> Color:
-	if _area.is_empty():
-		return Color.BLACK
-	return Deepglow.ramp(_area)[DeepglowRim.CAVE_STEP]
 
 
 ## The colours the hero is drawn in: its colourway's, or its sheet's class's.
