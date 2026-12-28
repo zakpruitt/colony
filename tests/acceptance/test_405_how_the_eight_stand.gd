@@ -1,8 +1,6 @@
-extends PlayFixture
+extends LoneHeroFixture
 ## Spec 405: what makes each of the eight new heroes alive as it stands: its companion, and the
-## small things that move by the clock. Headless Godot draws nothing, so these read what each
-## companion would draw and where. A lone sprite here processes nothing by itself: each frame poses
-## it and moves its life on by hand, as the world and the life's own _process do.
+## small things that move by the clock.
 
 const EIGHT: Array[StringName] = [
 	&"shellback",
@@ -17,42 +15,27 @@ const EIGHT: Array[StringName] = [
 const TODAY: Array[StringName] = [
 	&"knight", &"mage", &"rogue", &"cleric", &"bard", &"tinker", &"witch_doctor"
 ]
-## The place of the healer in the party's four, and a colourway to put on a hero.
-const HEALER: int = 3
+## A colourway to put on a hero.
 const COLOURWAY: StringName = &"bard_seafoam"
-## Where a lone sprite stands, its feet on this row.
-const SPOT: Vector2 = Vector2(200, 160)
-## Room for floating-point error, in pixels.
-const NEAR: float = 0.001
+
+
+## A drawer of the Charmer's moves that is cut short like any other: in each frame that an act of
+## its lasts it borrows its hero's snake and has it hold the pose the act is named for, and it gives
+## neither back.
+class Borrower:
+	extends ClassDrawer
+
+	func class_id() -> StringName:
+		return &"charmer"
+
+	func _tick(act: Act, _delta: float) -> void:
+		var sprite: CharacterSprite = _world.character(act.source)
+		if sprite != null:
+			sprite.companion.take()
+			sprite.hold_pose(act.look)
+
 
 # --- Helpers -------------------------------------------------------------------
-
-
-## A hero of [param class_id] standing alone at SPOT, facing right, processing nothing by itself.
-func _alone(class_id: StringName) -> CharacterSprite:
-	var holder := Node2D.new()
-	add_child_autofree(holder)
-	var sprite: CharacterSprite = CharacterSprite.for_hero(class_id)
-	sprite.set_process(false)
-	holder.add_child(sprite)
-	sprite.position = SPOT
-	for node: Node in WindowFigure.extras_of(sprite):
-		node.set_process(false)
-	return sprite
-
-
-## [param seconds] of frames of [param sprite]: posed, and its life moved on; [param each], when
-## given, is called after each.
-static func _let_live(sprite: CharacterSprite, seconds: float, each: Callable = Callable()) -> void:
-	for i: int in roundi(seconds / STEP):
-		sprite.advance(STEP)
-		_life_of(sprite).advance(STEP)
-		if each.is_valid():
-			each.call()
-
-
-static func _life_of(sprite: CharacterSprite) -> HeroLife:
-	return sprite.get_node("Mirror/Life") as HeroLife
 
 
 ## How many pieces of each of [param kinds] the extras of [param sprite] start in [param seconds].
@@ -71,40 +54,6 @@ static func _count_starts(
 	return found
 
 
-## The rows from the lowest to the highest that [param ink] has a pixel on, in column [param x].
-static func _rows_at(pixels: PackedVector2Array, x: int) -> Array[int]:
-	var found: Array[int] = []
-	for pixel: Vector2 in pixels:
-		if int(pixel.x) == x and not found.has(int(pixel.y)):
-			found.append(int(pixel.y))
-	found.sort()
-	return found
-
-
-## The least and the most of [param values], as x and y.
-static func _range_of(values: Array[float]) -> Vector2:
-	var found := Vector2(INF, -INF)
-	for value: float in values:
-		found = Vector2(minf(found.x, value), maxf(found.y, value))
-	return found
-
-
-static func _mean_of(values: Array[float]) -> float:
-	var sum: float = 0.0
-	for value: float in values:
-		sum += value
-	return sum / maxi(values.size(), 1)
-
-
-## The seconds, of [param step] each, at which [param states] goes from false to true.
-static func _rises(states: Array[bool], step: float = STEP) -> Array[float]:
-	var found: Array[float] = []
-	for i: int in range(1, states.size()):
-		if states[i] and not states[i - 1]:
-			found.append(i * step)
-	return found
-
-
 ## The classes with a companion: those with a script of their own for it.
 static func _with_companions() -> Array[StringName]:
 	var found: Array[StringName] = []
@@ -114,49 +63,11 @@ static func _with_companions() -> Array[StringName]:
 	return found
 
 
-## Every canvas [param companion] draws on, and none that is a [Sprite2D].
-func _canvases(companion: HeroCompanion) -> Array[CanvasItem]:
-	var found: Array[CanvasItem] = [companion]
-	found.append_array(companion._canvases)
-	for canvas: CanvasItem in found.duplicate():
-		for child: Node in canvas.find_children("*", "CanvasItem", true, false):
-			found.append(child as CanvasItem)
-	for canvas: CanvasItem in found:
-		assert_false(canvas is Sprite2D, "%s is no part of the figure" % canvas.name)
-	return found
-
-
-## Whether [param look]'s [param parameter] was last given [param value].
-static func _given(look: ShaderMaterial, parameter: StringName, value: Variant) -> bool:
-	var held: Variant = look.get_shader_parameter(parameter) if look != null else null
-	return held == value
-
-
 ## Whether [param first] and [param second] hold the same colours.
 static func _same_tone(first: DeepglowTone, second: DeepglowTone) -> bool:
 	if first == null or second == null:
 		return false
 	return first.colour == second.colour and first.hot == second.hot and first.dim == second.dim
-
-
-## A simulation whose healer is a hero of [param class_id], at the start of a long fight, its world
-## shown.
-func _fight_with(class_id: StringName) -> void:
-	var sim := Simulation.new(1)
-	stand_in(sim.party, class_id, HEALER)
-	to_a_long_fight(sim)
-	_show(sim)
-
-
-## The world's sprite of the healer.
-func _healer() -> CharacterSprite:
-	return _world.character(_sim.party.heroes[HEALER].id)
-
-
-## A frame of play, the healer's life moved on after it as its own _process would.
-func _live(stepping: bool = true) -> void:
-	_play_frame(stepping)
-	_life_of(_healer()).advance(_frame_seconds)
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -352,7 +263,7 @@ func test_r3_a_companion_lives_beside_its_hero() -> void:
 		for canvas: CanvasItem in canvases:
 			assert_true(canvas.is_visible_in_tree(), "%s: %s shows" % [class_id, canvas.name])
 		companion.take()
-		_let_live(sprite, 0.5)
+		_let_live(sprite, 0.5, companion.take)
 		assert_gt(companion._loose.size(), 0, "%s: something is taken" % class_id)
 		for canvas: CanvasItem in canvases:
 			var gone: bool = companion._loose.has(canvas)
@@ -748,10 +659,14 @@ func test_r7_the_enforcer_brings_its_own_ice() -> void:
 	assert_between(sway.y - sway.x, 0.05, 0.2, "a little (%s)" % sway)
 	# A blow and a pose hold the stick themselves.
 	for pose: StringName in [&"", &"swing"]:
+		var hold: Callable = func() -> void:
+			sink.call()
+			sprite.hold_pose(pose)
 		sprite.hold_pose(pose)
 		for i: int in 8:
 			sprite.play_attack(0.3, false)
-			_let_live(sprite, 1.3, sink)
+			_let_live(sprite, 1.3, hold)
+		assert_eq(sprite.look.pose, pose, "(as it is posed)")
 	sprite.hold_pose(&"")
 	assert_eq(lowest[0], 0, "its blade on the floor, never under it")
 
@@ -829,6 +744,150 @@ func test_r8_the_shellbacks_eyes_go_their_own_ways() -> void:
 	assert_gt(far, 0, "a trail of slime")
 	assert_gt(near, far, "thinning")
 	assert_push_error_count(0)
+
+
+# --- R10 -----------------------------------------------------------------------
+
+
+func test_r10_what_is_borrowed_comes_back() -> void:
+	_fight_with(&"charmer", true)
+	var drawer := Borrower.new()
+	_world.class_drawers.put(drawer)
+	for i: int in 30:
+		_live()
+	var battle: Battle = _sim.expedition.battle
+	var fighter: Combatant = battle.combatant(_sim.party.heroes[HEALER].id)
+	var foe: Combatant = battle.monsters[0]
+
+	_borrow(drawer, 0.3)
+	_assert_back(drawer, "its time is up")
+
+	_borrow(drawer, 0.3)
+	_world.freeze(5.0)
+	_assert_back(drawer, "its time is up in a hit-stop")
+	assert_gt(_world._frozen, 0.0, "(the hit-stop goes on)")
+	_world._frozen = 0.0
+
+	_borrow(drawer)
+	for i: int in ClassDrawer.MOST_ACTS:
+		drawer.begin(&"", SimEvent.new(SimEvent.Kind.ABILITY_USED, _sim.tick, -5, -5), 60.0)
+	_assert_back(drawer, "one act too many")
+	drawer.clear()
+
+	_borrow(drawer)
+	for i: int in World.STALL_TICKS + 5:
+		_sim.step()
+	_assert_back(drawer, "a stall")
+	assert_true(_world.catching_up(), "(a stall it was)")
+	_live()
+
+	var stun := AbilityEffect.new()
+	stun.status = AbilityEffect.Status.STUNNED
+	stun.seconds = 3.0
+	_borrow(drawer)
+	BattleStatuses.apply(battle, foe, fighter, stun, &"")
+	_assert_back(drawer, "a stun")
+	assert_true(_healer().held, "(stunned it is)")
+	_borrow(drawer, 0.3)
+	_assert_back(drawer, "its time is up in a stun")
+	assert_true(_healer().held, "(stunned still)")
+	BattleStatuses.end(battle, fighter, AbilityEffect.Status.STUNNED)
+
+	_borrow(drawer)
+	battle.deal(foe, fighter, 10 * fighter.max_health, false, Battle.Via.STRIKE)
+	_assert_back(drawer, "a fall")
+	assert_true(_healer().is_dead(), "(fallen it is)")
+
+	# One that goes on borrowing after the fall, and ends as its hero lies.
+	for i: int in 60:
+		_live()
+	assert_almost_eq(absf(_healer().rotation), PI / 2.0, NEAR, "(it lies on its back)")
+	_borrow(drawer, 0.3, false)
+	_assert_back(drawer, "its time is up as its hero lies")
+
+	end_fight(_sim)
+	for hero: Hero in _sim.party.heroes:
+		hero.health = hero.max_health()
+	var run: Expedition = _sim.expedition
+	run.travel.open[&"claypits"] = true
+	_sim.set_destination(&"claypits", 1)
+	_pace_frames(true)
+	for i: int in LIMIT_TICKS_5_MIN:
+		if run.state == Expedition.State.JOURNEYING:
+			break
+		_live()
+	assert_eq(run.state, Expedition.State.JOURNEYING, "(the party sets out)")
+	_borrow(drawer)
+	_assert_back(drawer, "a change of area")
+	assert_eq(_world.labyrinth_view.area, &"claypits", "(another area it is)")
+	assert_push_error_count(0)
+
+
+## Has [param drawer] borrow the healer's snake and its pose for [param seconds] game seconds, and
+## asserts that it has them for as long as it asks: the snake alone, when [param stands] is false.
+func _borrow(drawer: Borrower, seconds: float = 600.0, stands: bool = true) -> void:
+	var id: int = _sim.party.heroes[HEALER].id
+	var began := SimEvent.new(SimEvent.Kind.ABILITY_STARTED, _sim.tick, id, id)
+	drawer.begin(&"play", began, seconds)
+	for i: int in 3:
+		_live()
+		var sprite: CharacterSprite = _healer()
+		assert_true(sprite.companion.taken, "(its snake is borrowed)")
+		if stands:
+			assert_eq(sprite.look.pose, &"play", "(and it holds a pose)")
+
+
+## Plays on until [param drawer] borrows nothing for the healer, and asserts that it has the snake
+## until then, and that in that very frame the snake is there and the hero is drawn as itself.
+func _assert_back(drawer: Borrower, what: String) -> void:
+	var id: int = _sim.party.heroes[HEALER].id
+	var asks: Callable = func(act: ClassDrawer.Act) -> bool: return act.source == id
+	var missed: int = 0
+	for i: int in 2000:
+		_live()
+		if not drawer.acts().any(asks):
+			break
+		missed += 0 if _healer().companion.taken else 1
+	assert_false(drawer.acts().any(asks), "(%s: that ends it)" % what)
+	assert_eq(missed, 0, "%s: borrowed until then" % what)
+	var sprite: CharacterSprite = _healer()
+	assert_false(sprite.companion.taken, "%s: its snake is back" % what)
+	assert_eq(sprite.look.pose, &"", "%s: and so is its own figure" % what)
+
+
+## Two who ask at once: each has what it asked for last, and it is back when neither asks.
+func test_r10_two_who_ask_at_once() -> void:
+	var sprite: CharacterSprite = _alone(&"enforcer")
+	_let_live(sprite, 1.0)
+	var puck: Node2D = (sprite.companion as EnforcerCompanion)._puck_canvas
+	assert_true(puck.visible, "(its puck is there)")
+	var ask: Callable = func(pose: StringName) -> void:
+		sprite.companion.take()
+		sprite.hold_pose(pose)
+	for i: int in 10:
+		ask.call(&"wind")
+		ask.call(&"swing")
+		_let_live(sprite, STEP)
+		assert_eq(sprite.look.pose, &"swing", "the last to ask has its pose")
+		assert_false(puck.visible, "and the puck is taken")
+	for i: int in 10:
+		ask.call(&"wind")
+		_let_live(sprite, STEP)
+		assert_eq(sprite.look.pose, &"wind", "one has done: the other has its own")
+		assert_false(puck.visible, "and the puck is taken still")
+	sprite.advance(STEP)
+	assert_eq(sprite.look.pose, &"", "both have done: it is itself")
+	assert_true(puck.visible, "and the puck is back")
+
+	# Either may let go at once.
+	ask.call(&"up")
+	sprite.hold_pose(&"")
+	sprite.companion.give_back()
+	assert_eq(sprite.look.pose, &"", "let go of at once")
+	assert_true(puck.visible, "given back at once")
+	_let_live(sprite, 2.0 * STEP)
+	assert_eq(sprite.look.pose, &"", "and it stays so")
+	assert_true(puck.visible, "and there it is")
 
 
 # --- R9 ------------------------------------------------------------------------

@@ -97,11 +97,6 @@ const SIT_HEIGHT: float = 0.8
 const SIT_DROP: float = 1.0
 ## How much wider a sitting body spreads, as a share of its width.
 const SIT_SPREAD: float = 0.06
-## How far a sitting character bows its head, and turns its arm and weapon to lay the weapon
-## down toward the floor behind it, in radians (positive turns forward, toward its facing).
-const SIT_BOW: float = 0.25
-const SIT_ARM: float = -0.2
-const SIT_WEAPON: float = -1.6
 
 ## How far apart in their cycles two characters created one after another start (a fraction of a
 ## cycle: the golden ratio spreads any number of them evenly).
@@ -119,6 +114,8 @@ var moves: CharacterMoves = CharacterMoves.new()
 var look: SpriteLook = SpriteLook.new()
 ## How far it sits, and how far its rig has moved its body.
 var seat: SpriteSeat = SpriteSeat.new()
+## Its companion and its pose, as they are lent a frame at a time.
+var loans: SpriteLoans = SpriteLoans.new(self)
 ## The floor under a Deepglow figure, from its sheet's hulls.
 var hulls: SheetHulls = SheetHulls.new()
 ## How many times its parts were posed: a frame whose pose would be the last one's adds none.
@@ -340,10 +337,11 @@ func revive() -> void:
 	visible = true
 
 
-## Holds pose [param pose] of the figure's sheet of poses, until another is held; &"" is the
-## figure itself, and so is a pose it has not got. It lets go of one as it falls, is hidden or
-## leaves the tree, and holds none while it lies fallen.
+## Holds pose [param pose] of the figure's sheet of poses in this frame: whoever needs it asks in
+## each one ([SpriteLoans]). &"" lets go at once, and is the figure itself, as is a pose it has not
+## got. It lets go as it falls, is hidden or leaves the tree, and holds none while it lies fallen.
 func hold_pose(pose: StringName) -> void:
+	loans.ask_pose()
 	var was: PixelSheet = look.drawn_sheet
 	look.pose = &"" if _dead else pose
 	if look.drawn_sheet != was:
@@ -371,8 +369,9 @@ func is_dead() -> bool:
 ## Advances animation by this much time. Called from _process; tests call it directly. Its clocks
 ## always move on; its parts are posed only when the pose could differ from the last one: not
 ## while it is out of sight (it is posed as it is shown again), nor while it is [member held] at
-## rest with no hit or death playing. A champion's mark moves on first.
+## rest with no hit or death playing. What it lent is back first, and a champion's mark moves on.
 func advance(delta: float) -> void:
+	loans.end_frame()
 	if champion != null:
 		champion.advance(delta)
 	if _dead and _death_time < 0.0:
@@ -530,6 +529,7 @@ func _add_life(class_id: StringName) -> void:
 	companion = HeroCompanion.make(class_id, self, _sheet, _parts, _phase)
 	_life = HeroLife.make(class_id, _sheet, _parts, _rig, _created - 1, _phase)
 	_life.companion = companion
+	_life.loans = loans
 	_mirror.add_child(_life)
 
 
@@ -720,9 +720,8 @@ func _pose_attack(curve: float) -> void:
 func _pose_sit(share: float) -> void:
 	_rig_scale *= Vector2(1.0 + SIT_SPREAD * share, lerpf(1.0, SIT_HEIGHT, share))
 	_rig_shift.y += SIT_DROP * share
-	_turn(&"head", SIT_BOW * share)
-	_turn(&"arm", SIT_ARM * share)
-	_turn(&"weapon", SIT_WEAPON * share)
+	for key: StringName in SpriteSeat.TURNS:
+		_turn(key, SpriteSeat.TURNS[key] * share)
 
 
 func _pose_hit(t: float) -> void:

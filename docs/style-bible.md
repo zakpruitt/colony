@@ -181,10 +181,10 @@ it leaves. Draw a part that is gone as one `fill` pixel on a black part (the Enf
 | `clockmaker` | `bare`: its watch is out of its hand |
 | `enforcer` | `wind`: the stick drawn back; `swing`: struck; `up`: raised; `bare`: neither stick nor gloves |
 
-An ability's drawer holds one with `CharacterSprite.hold_pose(pose)`, and it is held until another is, the hero falls
-or it is put away; `&""` is the figure itself. A pose moves, blinks, flashes, takes a tint and wears the hero's
-colourway, skin, hat and effect as the figure does, and is rimmed round the outline it then has. The gallery shows
-each on its figure.
+An ability's drawer holds one with `CharacterSprite.hold_pose(pose)`, asked for again in every frame that needs it
+(`SpriteLoans`): in the first frame in which nobody asks the figure is itself, as it is once the hero falls or is put
+away. `&""` lets go at once. A pose moves, blinks, flashes, takes a tint and wears the hero's colourway, skin, hat and
+effect as the figure does, and is rimmed round the outline it then has. The gallery shows each on its figure.
 
 ### Eyes, lamps and extras
 

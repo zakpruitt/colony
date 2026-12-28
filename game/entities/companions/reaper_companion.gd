@@ -32,11 +32,6 @@ var _told: float = 0.0
 var _feet: Vector2 = Vector2.INF
 
 
-func take() -> void:
-	super()
-	_tell()
-
-
 func dye(worn: DeepglowTone) -> void:
 	super(worn)
 	_sprite.look.figure.set_shader_parameter(COLOUR, worn.colour.lerp(FOG, FOG_SHARE))
@@ -45,6 +40,11 @@ func dye(worn: DeepglowTone) -> void:
 func _begin() -> void:
 	visibility_layer &= ~WorldGlow.LAYER  # it lies in the light, and gives none
 	dye(tone)
+
+
+func _show_taken(is_taken: bool) -> void:
+	super(is_taken)
+	_tell()
 
 
 func _move(delta: float) -> void:

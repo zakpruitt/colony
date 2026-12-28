@@ -10,7 +10,7 @@ step checks them all, so `check --only=harness` tells in seconds, and names a ro
 | At its cap | Where a new job goes |
 |---|---|
 | `World` | Who stands in the world: `World.cast` (`WorldCast`, the Characters node; it holds `StageCast` as `ahead`). The bolts: `World.bolts`. Where the feet are: `World.party_feet` |
-| `CharacterSprite` | Its looks, the pose it is drawn in among them: `CharacterSprite.look` (`SpriteLook`). The poses of a class's figure: `HeroPoses`. What lives beside the figure: its class's `HeroCompanion`, which `HeroLife` drives. Its sitting and its rig's shift: `CharacterSprite.seat` (`SpriteSeat`). Its sheet's hulls: `SheetHulls` |
+| `CharacterSprite` | Its looks, the pose it is drawn in among them: `CharacterSprite.look` (`SpriteLook`). The poses of a class's figure: `HeroPoses`. What lives beside the figure: its class's `HeroCompanion`, which `HeroLife` drives. What it lends a drawer for a frame: `CharacterSprite.loans` (`SpriteLoans`). Its sitting and its rig's shift: `CharacterSprite.seat` (`SpriteSeat`). Its sheet's hulls: `SheetHulls` |
 | `Simulation`, `Hero`, `Battle` | A command the player gives: the field of `Simulation` for its part (`camp`, `training`, `roster`; `docs/standards.md`) |
 | `Expedition` | A question about a chamber: `Expedition.chambers` (`Chambers`). About the work in hand (a quest or a gate): `Expedition.work` (`QuestWork`). Another read-only helper: a small class of its own under `sim/expedition/`, as `ClimbProgress` is |
 | `Works` (the camp's workshops and great works) | A small class it holds, as the great works' stages are `Works.great` (`GreatWorks`), or a static that takes the works, as those of `MaterialRules` are |

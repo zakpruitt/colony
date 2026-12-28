@@ -19,10 +19,11 @@ extends Node2D
 ## [method dye]). What a companion shows moves in whole pixels, a few a second, at a beat of its own
 ## ([RiderBeat]).
 ##
-## The drawer of an ability or a strike may show it in its place: from [method take] until
-## [method give_back] it is not drawn, though it lives on, and [method place] says where it is. What
-## is taken is the thing that lives beside its hero: the lamb, the snake, the moths, the puck. What
-## a script draws on its hero's own figure or floor stays ([method _taken_things]).
+## The drawer of an ability or a strike may show it in its place, a frame at a time
+## ([SpriteLoans]): it is not drawn in a frame in which it is taken ([method take]), though it lives
+## on, and [method place] says where it is. What is taken is the thing that lives beside its hero:
+## the lamb, the snake, the moths, the puck. What a script draws on its hero's own figure or floor
+## stays ([method _taken_things]).
 
 const DIR: String = "res://game/entities/companions"
 ## How far apart in their lives two of a class start, in seconds times the sprite's phase.
@@ -101,15 +102,20 @@ static func script_of(class_id: StringName) -> GDScript:
 	return _scripts[class_id]
 
 
-## An ability's drawer shows it instead, from now until [method give_back].
+## An ability's drawer shows it instead, in this frame: asked for in every frame that it does, of
+## the sprite that [method World.character] has then.
 func take() -> void:
-	_show_taken(true)
+	_sprite.loans.ask_companion()
+	if not taken:
+		_show_taken(true)
 
 
-## Its place is its own again, as it would stand there now.
+## It is its own again at once, where it would stand by now; without it, from the first frame in
+## which nobody takes it.
 func give_back() -> void:
-	_show_taken(false)
-	_move(0.0)
+	if taken:
+		_show_taken(false)
+		_move(0.0)
 
 
 ## Where it is, in world pixels, for a drawer that takes it from there: the snake's or the lamb's

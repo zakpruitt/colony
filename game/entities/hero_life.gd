@@ -45,6 +45,9 @@ static var _kept: Dictionary[Texture2D, Dictionary] = {}
 ## What lives beside the figure, moved on, posed, dressed and dyed with it; null for a class with
 ## none.
 var companion: HeroCompanion
+## What its sprite lends for a frame, which ends here when the sprite has not moved on in it; null
+## for a life with no sprite.
+var loans: SpriteLoans
 
 ## Seconds of its life, standing still while the world catches up.
 var _clock: float = 0.0
@@ -151,6 +154,8 @@ func dye(tone: DeepglowTone) -> void:
 ## Moves its clock on by [param delta] seconds, unless the world is catching up, and shows what
 ## it has come to. Called once a frame; tests call it directly.
 func advance(delta: float) -> void:
+	if loans != null:
+		loans.end_still_frame()
 	var seconds: float = 0.0 if _stalled() else delta
 	_clock += seconds
 	if companion != null:

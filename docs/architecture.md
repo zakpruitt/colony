@@ -77,10 +77,10 @@ The picture is drawn in two layers, each in its own pixels.
   `HeroPortrait` cuts a class's picture from the figure with the edge rim alone (top black); where to cut
   is still found on the sheet's own colours, on what else names the hero (`HeroPortrait.NAMED_BY`, a box for
   the few it needs) and on its eyes, whichever part they are on.
-- **Poses** (`HeroPoses`, `game/entities/hero_poses.gd`; the rule is the style bible's). A drawer asks for one with
-  `CharacterSprite.hold_pose(pose)`. A pose is a `PixelSheet` of its own (`PosedSheet`): the figure's parts in
-  the figure's order, those the pose names taken from the class's second sheet (`HeroLooks.poses_for`) with their
-  pivots, in one image. So the dye, the rim, the shut eyes and the hulls are worked out for it by the code that
+- **Poses** (`HeroPoses`, `game/entities/hero_poses.gd`; the rule is the style bible's). A drawer borrows one with
+  `CharacterSprite.hold_pose(pose)` ("What a sprite lends"). A pose is a `PixelSheet` of its own (`PosedSheet`): the
+  figure's parts in the figure's order, those the pose names taken from the class's second sheet
+  (`HeroLooks.poses_for`) with their pivots, in one image. So the dye, the rim, the shut eyes and the hulls are worked out for it by the code that
   works them out for the figure, and its outline is lit round the parts as they then stand. Its texture is known by
   the figure's path, `HeroPoses.MARK` and the pose, since all of those are kept by a texture's path. The poses of a
   sheet (a class's own, or a skin's) are composed as the first hero drawn from it is made, and `SpriteLook.draw_rim`
@@ -171,8 +171,16 @@ The picture is drawn in two layers, each in its own pixels.
   figure (`_take_part`), so nothing poses, measures or cuts it there; `plays(part)` tells what is left out so to
   whoever goes by the sheet (a ribbon, for the floor its hero lies on). `take()` hides what lives beside the
   hero (`_taken_things`: the snake, the lamb, the moths, the puck, the slime, the mist) and leaves what is on the
-  figure or the floor; it lives on, and `give_back()` puts it where it would be by now. A drawer that takes one gives it back
-  whatever ends its move.
+  figure or the floor; it lives on, and is back where it would be by now.
+- **What a sprite lends** (`SpriteLoans`, `game/entities/sprite_loans.gd`, `CharacterSprite.loans`). Whoever draws a
+  move of a hero may borrow its companion (`HeroCompanion.take`) and a pose of its figure
+  (`CharacterSprite.hold_pose`), a frame at a time: it asks in every frame that needs them, and in the first in which
+  nobody does they are back. So nothing has to be undone by a move that is cut short, and most are cut short without
+  the look hearing of it (a stun, a fall, a stall, another area, one act too many). `World.sync` moves the drawers on
+  before the sprites, so the frame ends for it as the first thing of `CharacterSprite.advance`; in a frame that leaves
+  the sprite as it is (a hit-stop, a hero that lies fallen), as its `HeroLife` moves on. A look asks
+  `World.character(id)` for the sprite each time and never keeps one: it may have been freed or made again. Of two who
+  ask for a pose the last has it. `give_back()` and `hold_pose(&"")` let go at once, for whoever else asked too.
 - **The beat** (`RiderBeat`, `game/entities/rider_beat.gd`). A resting hero is posed anew every frame, so nothing
   that hangs on it can wait for its hero to change. So a companion, a ribbon and the extras move every `EVERY`
   seconds, every other frame at 60 a second, and at once as the hero turns round; in the frame between they go
