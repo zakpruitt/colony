@@ -178,6 +178,8 @@ card, its tree and its pictures. Set them beside the page's own (below).
   have, and a bigger one for a critical one.
 - A ghost is the ally's own figure in the pose of that blow, in the Clockmaker's colour: taken from the sprite, not
   drawn again. It belongs to the pool of effects.
+- What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
+  the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
 - `QuietFightFixture` (`tests/support/quiet_fight_fixture.gd`) is a fight in which nobody does anything of itself: what
   R2 and R4 ask is shown there, one ability at a time.
 - No recorded game plays the Clockmaker before it is in play, so `BLOW_WAITS` stays in `NOT_MET`

@@ -172,6 +172,8 @@ card, its tree and its pictures. Set them beside the page's own (below).
 - An ability cannot wait until enough is kept (403 has no such condition): `Give It Back` is used when it is ready, and
   with little in the shell the look shows a small spiral. If it goes off empty too often to be liked, say so with how
   often, and what you would change.
+- What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
+  the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
 - `QuietFightFixture` (`tests/support/quiet_fight_fixture.gd`) is a fight in which nobody does anything of itself: what
   R2 and R4 ask is shown there, one ability at a time.
 - `docs/combat/README.md`, the style bible's "Ability drawers" and `docs/guides/world.md` are what a drawer has to hold

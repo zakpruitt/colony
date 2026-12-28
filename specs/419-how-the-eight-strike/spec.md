@@ -75,6 +75,8 @@ the Druid mending; beside the page's own (`card_<short id>` in `look.js`).
   A fighter whose reach is at most `Battle.MELEE_REACH` (1.5 tiles) lands its blow at once, with no flight: the strike
   then has the wind-up alone to get there.
 - The Reaper's body stays where the simulation has it; only its picture goes. Its bars and marks stay with its place.
+- A pose and a companion are borrowed a frame at a time (405, R10): a strike asks for them in every frame it draws them,
+  and the frame it stops asking they are back.
 - The Lamplighter, the Clockmaker, the Druid and the Reaper need nothing of 405's companions: begin with them.
 
 ## Out of scope

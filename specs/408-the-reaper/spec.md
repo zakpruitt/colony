@@ -168,6 +168,8 @@ card, its tree and its pictures. Set them beside the page's own (below).
 - The face stays dark in every pose and every light, its own flashes too: two eyes and nothing else.
 - Its cuts go through the whole line, so many numbers come at once: the number rules for a volley hold (the combat
   checklists' README).
+- What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
+  the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
 - `QuietFightFixture` (`tests/support/quiet_fight_fixture.gd`) is a fight in which nobody does anything of itself: what
   R2 and R4 ask is shown there, one ability at a time.
 - `docs/combat/README.md`, the style bible's "Ability drawers" and `docs/guides/world.md` are what a drawer has to hold
