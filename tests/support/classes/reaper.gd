@@ -34,4 +34,4 @@ func has_outfits() -> bool:
 
 
 func extras() -> Dictionary[StringName, Array]:
-	return {&"glint": [&"every", 3.1], &"cold_air": [&"rate", 2.1], &"mote": [&"rate", 1.3]}
+	return {&"glint": [&"every", 3.1], &"cold_air": [&"rate", 2.1]}

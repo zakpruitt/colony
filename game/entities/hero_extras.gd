@@ -351,18 +351,6 @@ const ROWS: Dictionary[StringName, Array] = {
 			"life_spread": 0.8,
 			"rate": 2.1,
 		},
-		{
-			"kind": &"mote",
-			"how": HeroSparks.How.EMIT,
-			"look": HeroSparks.Look.MOTE,
-			"part": &"",
-			"at": Vector2(4, 16),
-			"spread": Vector2(22, 16),
-			"speed": Vector2(-7, -5),
-			"speed_spread": Vector2(-6, -5),
-			"life": 1.4,
-			"rate": 1.3,
-		},
 	],
 	&"enforcer":
 	[
