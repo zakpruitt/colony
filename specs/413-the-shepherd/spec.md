@@ -75,7 +75,7 @@ tuft. At the end it bursts, tufts everywhere.
 
 | Augment | Says | Does | Shows |
 |---|---|---|---|
-| **Winter Coat** `winter_coat` | The wool is thicker and lasts longer. | target: shielded ×2.2 of its healing, 8 s | Twice as round, with only the eyes showing. |
+| **Winter Coat** `winter_coat` | The wool is far thicker. | target: shielded ×2.2 of its healing, 6 s | Twice as round, with only the eyes showing. |
 | **Woolly Jumpers** `woolly_jumpers` | Everyone else gets a thin one. | allies: shielded ×0.5 of its healing, 6 s | A small jumper on each of them. |
 | **Static** `static` | It crackles, and shocks the nearest enemy. | nearest enemy: ×0.4 healing as damage at 1 s, 4 times, 1.2 s apart | Small forked sparks jump off the wool. |
 | **Warm in There** `warm_in_there`<br>needs Winter Coat | The ally mends for a while under the wool. | target: mending ×0.12 of its healing a second, 6 s | Little breaths of warm air come out at the top. |
