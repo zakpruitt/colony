@@ -11,14 +11,19 @@ extends ClassDrawer
 ## What of the fight each look hears, whoever's it is.
 const HEARD: Array[SimEvent.Kind] = [SimEvent.Kind.HIT, SimEvent.Kind.MISSED]
 
+## Knows whose weapon shines in its light.
+var lit_ground: LamplighterLitGround
+
 var _behind := LamplighterBehind.new()
 
 
 func _init() -> void:
 	_book_asks_middles = true
-	add_look(LamplighterLitGround.ID, LamplighterLitGround.new(self))
+	lit_ground = LamplighterLitGround.new(self)
+	add_look(LamplighterLitGround.ID, lit_ground)
 	add_look(LamplighterMoths.ID, LamplighterMoths.new(self))
 	add_look(LamplighterDazzle.ID, LamplighterDazzle.new(self))
+	add_look(LamplighterPassTheFlame.ID, LamplighterPassTheFlame.new(self))
 
 
 func class_id() -> StringName:

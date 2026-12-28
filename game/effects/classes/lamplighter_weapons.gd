@@ -20,6 +20,8 @@ static var _known: Dictionary[PixelSheet, LamplighterWeapons] = {}
 ## Its lit pixels, and where on them flames stand, the first the highest.
 var lit := PackedVector2Array()
 var flames := PackedVector2Array()
+## The pixel it is held by: a weapon's own pivot, and of an arm the one furthest from its shoulder.
+var hand: Vector2 = Vector2.ZERO
 
 
 ## Reads what the hero of [param sprite] holds in each of its poses, but what is known already.
@@ -44,6 +46,12 @@ static func of(sheet: PixelSheet) -> LamplighterWeapons:
 		if sheet.has_part(key) and read.lit.size() < FEWEST:
 			read.part = NodePath("Mirror/Rig/%s" % key)
 			read.lit = pixels_of(sheet.part(key), LIT)
+			read.hand = Vector2(sheet.part_pivot(key))
+	if read.part == NodePath("Mirror/Rig/%s" % ARM):
+		var shoulder: Vector2 = read.hand
+		for pixel: Vector2 in pixels_of(sheet.part(ARM)):
+			if pixel.distance_to(shoulder) > read.hand.distance_to(shoulder):
+				read.hand = pixel
 	for pixel: Vector2 in read.lit:
 		var apart: bool = read.flames.size() < FLAMES
 		for other: Vector2 in read.flames:
@@ -52,3 +60,8 @@ static func of(sheet: PixelSheet) -> LamplighterWeapons:
 			read.flames.append(pixel)
 	_known[sheet] = read
 	return read
+
+
+## Where the hand is that holds it, in the world, as [param sprite] stands now.
+func hand_of(sprite: CharacterSprite) -> Vector2:
+	return spot(to_world(sprite), hand)

@@ -123,7 +123,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 
 ## Begins the act for [param event], the use due in [param due] seconds.
 func _send(event: SimEvent, ability: AbilityDef, due: float) -> ClassDrawer.Act:
-	var act: ClassDrawer.Act = drawer.begin(ID, event, due + SLACK)
+	var act: ClassDrawer.Act = begin(ID, event, due + SLACK)
 	var out := Out.new()
 	out.from = due
 	out.clouds.append(LamplighterCloud.sent(event.target_id, MANY, 0.0, act.salt))
@@ -156,7 +156,7 @@ func status(event: SimEvent) -> void:
 
 func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	if augment == THE_BIG_MOTH:
-		drawer.begin(&"struck", event, PUFF).at = drawer.reached_at(0, true)
+		begin(&"struck", event, PUFF).at = drawer.reached_at(0, true)
 	elif augment == TO_THE_NEXT_LIGHT:
 		_sit_on_the_next(event, drawer.reached(0))
 
@@ -171,7 +171,7 @@ func _sit_on_the_next(event: SimEvent, id: int) -> void:
 		out.onward = null
 		return
 	var stays: float = Content.ability(ID).effects[0].seconds
-	act = drawer.begin(ID, event, stays + LONGEST)
+	act = begin(ID, event, stays + LONGEST)
 	out = Out.new()
 	out.used = true
 	var there: LamplighterCloud = LamplighterCloud.sent(id, MANY, 0.0, act.salt)

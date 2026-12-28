@@ -110,15 +110,15 @@ var _shade := LamplighterShade.new()
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
-	drawer.begin(&"gathers", event, ability.windup + SLACK)
+	begin(&"gathers", event, ability.windup + SLACK)
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	var gathers: ClassDrawer.Act = drawer.find(&"gathers", event.source_id)
 	if gathers != null:
 		gathers.life = gathers.age
-	drawer.begin(&"flash", event, LamplighterFlash.LASTS)
-	var act: ClassDrawer.Act = drawer.begin(ID, event, LamplighterFlash.LASTS)
+	begin(&"flash", event, LamplighterFlash.LASTS)
+	var act: ClassDrawer.Act = begin(ID, event, LamplighterFlash.LASTS)
 	var dazzled := Dazzled.new()
 	var wrong: AbilityEffect = DrawerEffects.added_by(ability, WRONG_ONE)
 	dazzled.wrong = wrong.delay if wrong != null else INF
@@ -165,15 +165,15 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 			cuts.at.append(drawer.reached_at(i, true))
 			cuts.ways.append(_way_to(id, _beside(id)))
 			throw_sparks(cuts.at[i], CUT_SPARKS, CUT_FAST)
-		drawer.keep(drawer.begin(&"cuts", event, CUT), cuts)
+		drawer.keep(begin(&"cuts", event, CUT), cuts)
 
 
 ## The shutter goes once more, and those it reaches are blinded for [param seconds].
 func _flash_again(event: SimEvent, seconds: float) -> void:
-	drawer.begin(&"flash", event, LamplighterFlash.LASTS)
+	begin(&"flash", event, LamplighterFlash.LASTS)
 	var act: ClassDrawer.Act = drawer.find(ID, event.source_id)
 	if act == null:
-		act = drawer.begin(ID, event, seconds)
+		act = begin(ID, event, seconds)
 		drawer.keep(act, Dazzled.new())
 	var dazzled: Dazzled = drawer.shape_of(act)
 	dazzled.again = INF
@@ -208,7 +208,7 @@ func tick(act: ClassDrawer.Act, _delta: float) -> void:
 		return
 	for id: int in dazzled.missed:
 		var since: float = act.age - dazzled.missed[id]
-		if since < MISS:
+		if since < MISS and drawer.standing(id):
 			_turn_round(id, dazzled.ways[id], since)
 
 

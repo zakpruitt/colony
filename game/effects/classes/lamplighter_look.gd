@@ -1,9 +1,9 @@
 class_name LamplighterLook
 extends AbilityLook
 ## The look of one of the Lamplighter's abilities: what [LamplighterDrawer] hands the ability's
-## events and acts to. Shared by the four: where its lamp is, the light it lends to what others hold
-## ([method draw_shine], [method draw_burning]), its flame ([method draw_flame]) and what stands
-## behind the figures ([method draw_behind]).
+## events and acts to. Shared by the four: where its lamp is and where the others stand, the light
+## it lends to what they hold ([method draw_shine]), and what stands behind the figures
+## ([method draw_behind]).
 ##
 ## What an ally holds shines for as long as the light it was lent lasts, and is out at once when it
 ## falls ([class Lent]).
@@ -69,6 +69,16 @@ func dress() -> void:
 	lines.colour = tone().dim.lerp(tone().colour, UNDER_GLOW)
 	lines.hot = tone().hot
 	lines.dim = tone().dim
+
+
+## Begins an act as [method ClassDrawer.begin] does. One aimed at nobody, as every landing is,
+## faces the way its hero's figure does.
+func begin(look: StringName, event: SimEvent, life: float) -> ClassDrawer.Act:
+	var act: ClassDrawer.Act = drawer.begin(look, event, life)
+	var sprite: CharacterSprite = drawer.world().character(act.source)
+	if act.target < 0 and sprite != null:
+		act.facing = sprite.seat.facing
+	return act
 
 
 ## Paints on [param canvas], behind the figures, what [param act] shows there at its age.
