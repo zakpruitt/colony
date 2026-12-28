@@ -171,9 +171,10 @@ func _let(ability: StringName) -> void:
 
 
 ## The heroes are at half their health if [param ability] heals or waits for a hurt ally, so that it
-## is wanted, and whole if not, so that the hero puts nothing else first. For one that waits for an
-## enemy near, the nearest monster stands well inside that distance; for one that waits until it has
-## kept something, it has just enough.
+## is wanted, and whole if not, so that the hero puts nothing else first. One that heals and is used
+## on an enemy has them hardly hurt: with an ally in need a hero whose strikes mend uses none of
+## those. For one that waits for an enemy near, the nearest monster stands well inside that
+## distance; for one that waits until it has kept something, it has just enough.
 func _make_wanted(ability: StringName) -> void:
 	var def: AbilityDef = Content.ability(ability)
 	var hurt: bool = def.condition in WAITS_FOR_THE_HURT
@@ -181,6 +182,9 @@ func _make_wanted(ability: StringName) -> void:
 		hurt = hurt or effect.does == AbilityEffect.Does.HEAL
 	for fighter: Combatant in _battle.heroes:
 		fighter.health = fighter.max_health / (2 if hurt else 1)
+	if hurt and _fighter().strikes_mend and not def.aims_at_ally():
+		for fighter: Combatant in _battle.heroes:
+			fighter.health = fighter.max_health / 10 * 9
 	if def.condition == AbilityDef.Condition.ENEMY_WITHIN:
 		var user: Combatant = _fighter()
 		var near: Combatant = _battle.aim.nearest_enemy(user)
