@@ -186,7 +186,10 @@ The picture is drawn in two layers, each in its own pixels.
   hit-stop, a hero that lies fallen), as its `HeroLife` moves on. A look asks `World.character(id)` for the sprite each
   time and never keeps one: it may have been freed or made again. Of two who ask for a pose the last has it.
   `give_back()` and `hold_pose(&"")` let go at once, for whoever else asked too. One that falls, is hidden or leaves the
-  tree is whole and in no pose at once (`let_go`), and lends neither as it lies.
+  tree is whole and in no pose at once (`let_go`), and lends neither as it lies. A companion may lend a part of itself
+  the same way: the Charmer's snake its head and neck (`CharmerCompanion.take_head`), the Reaper's mist as much of its
+  hero as it is to climb over (`ReaperCompanion.climb`). `is_lent()` says whether anybody has asked for the sprite, or
+  for some of it, so far in this frame: a strike asks that before it borrows anything, and gives way.
 - **The beat** (`RiderBeat`, `game/entities/rider_beat.gd`). A resting hero is posed anew every frame, so nothing
   that hangs on it can wait for its hero to change. So a companion, a ribbon and the extras move every `EVERY`
   seconds, every other frame at 60 a second, and at once as the hero turns round; in the frame between they go
@@ -2137,7 +2140,8 @@ the order of the frame's work, and the jobs it orders are classes it holds.
   Taking one away emits `forgotten(id)`; the world drops that fighter's wind-up then.
 - **The bolts** (`Bolts`, `game/world/bolts.gd`, `World.bolts`): launched from `PROJECTILE_LAUNCHED`,
   flown from `sync` after the sprites, freed as they arrive. `flying` lists them. `Bolt` draws a parabolic path
-  to the current target and turns the tail with its tangent. The simulation supplies the flight time.
+  to the current target and turns the tail with its tangent. The simulation supplies the flight time. The hero of a
+  class that draws its own strike throws none: `Bolts` tells that strike instead ("A class's own strike, drawn").
 - **Where the feet are** (`PartyFeet`, `World.party_feet`): a hero's place as the simulation has it
   (at the doorway while the party changes stage), the doorway's, the middle of the heroes showing
   and the leader's id.
@@ -2147,7 +2151,8 @@ the order of the frame's work, and the jobs it orders are classes it holds.
 A frame, in `World.sync`'s order: the stall and snap flags; the events drained; the state caught
 up (the stage shown, the stage ahead, the built levels, `cast.catch_up`); each event shown and
 emitted; a change of area; the crossing and the journey's passage; `cast.scan` when due; `cast.settle_heroes` and
-`remove_unwanted`; the class drawers; the guardians' looks settled; the camp, the quest's stage and the arrivals; `_follow` (every
+`remove_unwanted`; the class drawers; the strikes the classes draw (`bolts.advance_strikes`); the guardians'
+looks settled; the camp, the quest's stage and the arrivals; `_follow` (every
 sprite's goal and place) and `_act` (walking, sitting, facing); the props; `cast.hide_unseen`; every
 sprite advanced (or held by a hit-stop); `cast.show_heroes` and `remove_finished`; the reaches
 measured ahead; `bolts.fly`; the party's light; the ambience; the eyes and the marker; the camera;
@@ -2966,8 +2971,8 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   goals) hear every kind (spec 198). `World.guardians` (`GuardianRecord`) knows which fighters are
   guardians, updated from events, for the sounds and the combat effects alike; a change of area empties
   it, as ids do not name the area.
-- An ordinary strike's draw back and step are stronger (`BODY_WINDUP_SHIFT`, `BODY_STRIKE_SHIFT`) and a
-  ranged shot recoils; none of it changes a tick.
+- An ordinary strike draws its hero back and steps it in by the shifts of `CharacterSprite.MELEE_SWING`, and a
+  ranged shot recoils by those of `RANGED_SWING`; none of it changes a tick.
 - **Each class's abilities, drawn** (specs 143, 160, 188). `ClassDrawers` (`game/effects/classes/`),
   made by the `World` (`World.class_drawers`), holds one `ClassDrawer` a class and tells it of its
   abilities' wind-ups, uses, later landings and the blows a use dealt there and then; nothing else
@@ -3021,6 +3026,36 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   name a look asks its drawer for (`find`, `keep`, `shape_of`, `height_of` and the rest), under the
   folder (`DRAWER_HELPERS` in `tools/devkit/rules.py`), and holds `ClassDrawer` to 17 public methods and each
   class's drawer to 12 (`CAPS`), so there is room to add to both.
+- **A class's own strike, drawn** (spec 419). A class with a script `game/effects/classes/<class id>_strike.gd`
+  (`HeroStrike.script_of`) strikes in its own way; nothing else names it. The rest swing
+  (`CharacterSprite.play_attack`) and throw a `Bolt`. `Bolts` makes each with the world, so that nothing is made or
+  loaded in a fight: what a script works out once it works out as it is made or set up (an arc's points, its class's
+  colours, the ground's) or as its hero is dressed (the paint of the snake's body, `CharmerCompanion`).
+  `Bolts` tells it of its hero's wind-up (`begin`, with the flight the battle gives it, `Battle.flight_of`), shot
+  (`launch`) and blow (`land`). It goes by the simulation's clock, the tick with the part of the next one gone by, and
+  never by seconds of its own:
+  it is on its way from `leaves`, at its target from the frame in which the tick its blow lands on is stepped (`lands`),
+  and back by `home`, before its hero may wind up again. So one heard late is shown from where it would be. A blow that
+  lands as the wind-up ends has only the wind-up to get there.
+  A strike ends before its time in one of two ways. Its hero falls, is stunned or begins an ability, has its sprite taken
+  by another, or the party is put somewhere else (`World._snap_all`): nothing of it is seen in that very frame
+  (`let_go`). Or only its point is gone (`turn_back`): its target falls, the fight ends, its wind-up ends with nothing
+  thrown. Then what is out (`_is_out`) turns round where it is (`there`, `turned`) and goes home as after a blow, in as
+  much of that time as it is far out; a flame or an arc, which has no way home, goes out there. Its hero may walk on and
+  face where it goes meanwhile; a shot thrown at one that still stands flies on and lands. When its hero strikes again
+  before it is home, the new strike takes it up from where it is (`late`) and has it back by the time it throws.
+  The base (`HeroStrike`, `hero_strike.gd`) keeps that clock and, for each frame, where the two stand (`from`, `foot`,
+  `mark` where a blow strikes, `half` how far that body reaches, `way`). A class's script says in its `_init` how long
+  its ways are and how its figure swings (`_least_out`, `_most_back`, `_swing`), and fills in hooks: `_borrow` asks for
+  what it borrows of its hero, `_place` says where what it throws is (`at`), `_draw_strike` paints, and `_began`,
+  `_threw`, `_struck` and `_lost` hear of what happens to it. It is a node beside the effects layer, under the class
+  drawers and the numbers, that paints whole pixels (`DrawerCanvas`, `DrawerFighters`); one in its hero's own material
+  has a canvas of its own (the lamb, the snake).
+  `Bolts.advance_strikes` runs after the class drawers and before the sprites: every strike first sees whether a drawer
+  has its hero or a part of it (`SpriteLoans.is_lent`), and gives way if so, a swing and a `Bolt` like any other's
+  (`declined`); then each asks for what it borrows. `Bolts.fly`, after the sprites, places and paints them. While one
+  lasts its hero faces the way it strikes (`Bolts.facing_of`). `BoltTrails` drops no trail behind it and gives it a
+  bolt's small flash where it lands (`Bolts.landed`); the number and the contact are every blow's.
 - **A guardian's move, drawn** (spec 307). `GuardianLooks` (`game/effects/monsters/`), made by the
   `World` after `ClassDrawers` (`World.guardian_looks`), holds one `GuardianLook` an ability id
   (`SCRIPTS`) and tells it of its wind-up, its landing, the blows of that tick, the statuses it left

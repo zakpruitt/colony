@@ -18,7 +18,7 @@ const BODIES: Array[Dictionary] = [
 		"name": "World.sync",
 		"script": "res://game/world/world.gd",
 		"head": "func sync(delta: float) -> void:",
-		"md5": "ba875c8f0dfdbeb74c56ec91bb805878",
+		"md5": "77ffc4ad35f6fa27f6b41dcd60e8bd03",
 	},
 	{
 		"name": "Hud.advance",
@@ -139,6 +139,9 @@ func world_sync(world: World, delta: float) -> void:
 	world.cast.remove_unwanted()
 	_lap(world_steps, "settle and remove")
 	world.class_drawers.advance(delta, world._catching_up)
+	_lap(world_steps, "class drawers")
+	world.bolts.advance_strikes(delta, world._snap_all)
+	_lap(world_steps, "strikes")
 	world.guardian_looks.settle()
 	_lap(world_steps, "class drawers")
 	world.camp.animate(delta)

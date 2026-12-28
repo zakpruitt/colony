@@ -12,6 +12,9 @@ const BODY: Rect2 = Rect2(0, 25, 9, 5)
 const HIND_LEG: Rect2 = Rect2(1, 30, 1, 2)
 const FORE_LEG: Rect2 = Rect2(4, 30, 1, 2)
 const NOSE: Vector2 = Vector2(8.5, 27.5)
+## Of its body, the head and the rest: apart only when it puts its head down.
+const HEAD: Rect2 = Rect2(6, 25, 3, 5)
+const TRUNK: Rect2 = Rect2(0, 25, 6, 5)
 ## The pair of hops: the seconds from one to the next, when in them it comes, and how long and how
 ## high each hop is.
 const HOPS_EVERY: float = 5.0
@@ -66,9 +69,9 @@ func blink(shut: bool) -> void:
 	queue_redraw()
 
 
-## Draws it on [param canvas] in [param pose], its hero's feet at [param feet] when it stands in its
-## place, as it draws itself.
-func draw_on(canvas: CanvasItem, pose_held: Stance, feet: Vector2) -> void:
+## Draws it on [param canvas] holding its legs as [param pose_held] and its head [param nods] pixels
+## down, its hero's feet at [param feet] when it stands in its place, as it draws itself.
+func draw_on(canvas: CanvasItem, pose_held: Stance, feet: Vector2, nods: int = 0) -> void:
 	if _lamb == null or _lamb.texture == null:
 		return
 	var corner: Vector2 = feet - Vector2(_sheet.pivot)
@@ -83,7 +86,16 @@ func draw_on(canvas: CanvasItem, pose_held: Stance, feet: Vector2) -> void:
 			spread = -1.0
 		_draw_piece(canvas, HIND_LEG, corner + Vector2(-spread, 0.0))
 		_draw_piece(canvas, FORE_LEG, corner + Vector2(spread, 0.0))
-	_draw_piece(canvas, BODY, corner + sunk)
+	if nods == 0:
+		_draw_piece(canvas, BODY, corner + sunk)
+		return
+	_draw_piece(canvas, HEAD, corner + sunk + Vector2(0.0, nods))
+	_draw_piece(canvas, TRUNK, corner + sunk)
+
+
+## Its nose from its hero's feet, as it stands in its place.
+func nose() -> Vector2:
+	return NOSE - Vector2(_sheet.pivot)
 
 
 func _begin() -> void:
@@ -132,7 +144,7 @@ func _show(held: Stance, high: float, aside: float) -> void:
 
 
 func head() -> Vector2:
-	return NOSE - Vector2(_sheet.pivot) - Vector2(_aside, lift)
+	return nose() - Vector2(_aside, lift)
 
 
 func _draw() -> void:

@@ -135,6 +135,14 @@ func end() -> void:
 		BattleStatuses.clear(self, c)
 
 
+## The ticks that an ordinary strike of [param striker]'s flies to [param struck] from where the two
+## stand: 0 for a blow, which lands as its wind-up ends.
+static func flight_of(striker: Combatant, struck: Combatant) -> int:
+	if striker.team != struck.team and striker.attack_range <= MELEE_REACH:
+		return 0
+	return Combatant.seconds_to_ticks(absf(struck.x - striker.x) / _PROJECTILE_SPEED)
+
+
 ## Who has won, or ONGOING.
 func result() -> Result:
 	return _result
@@ -562,10 +570,10 @@ func _strike(c: Combatant, target: Combatant) -> void:
 	c.state = Combatant.State.IDLE
 	c.ready_tick = tick + c.take_wait()
 	var is_heal: bool = c.team == target.team
-	if not is_heal and c.attack_range <= MELEE_REACH:
+	var flight: int = flight_of(c, target)
+	if flight == 0:
 		_apply(c, target, false)
 		return
-	var flight: int = Combatant.seconds_to_ticks(absf(target.x - c.x) / _PROJECTILE_SPEED)
 	_projectiles.append(BattleProjectile.new(c, target.id, tick + flight, is_heal))
 	record(SimEvent.Kind.PROJECTILE_LAUNCHED, c.id, target.id, flight, is_heal)
 

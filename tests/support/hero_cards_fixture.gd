@@ -373,8 +373,12 @@ func _is_out() -> bool:
 	return (_world.character(_user).get_node(^"Mirror") as Node2D).visible
 
 
-## True while it is the hero's own: drawn whole and in no pose, where it stands.
+## True while it is the hero's own: drawn whole and in no pose, where it stands, or as its own
+## strike has it, which gives way to an ability that has any of it.
 func _is_itself() -> bool:
+	var strike: HeroStrike = _world.bolts.strike_of(_class)
+	if strike != null and strike.stage != HeroStrike.Stage.REST:
+		return true
 	var sprite: CharacterSprite = _world.character(_user)
 	var stands: bool = _off_its_place() == Vector2.ZERO
 	return _is_out() and stands and sprite.look.pose == &"" and sprite.loans.squeezed == Vector2.ONE

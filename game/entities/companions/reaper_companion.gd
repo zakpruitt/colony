@@ -27,9 +27,28 @@ const CLOSES: float = 0.6
 ## How thick it is, from 0 to 1.
 var thick: float = 1.0
 
+## How many rows up its hero it has climbed ([method climb]), and how far from its place the figure
+## was drawn when the shader was told of its feet.
+var _climbed: float = 0.0
+var _aside: Vector2 = Vector2.ZERO
 ## The thickness and the feet last told to the shader.
 var _told: float = 0.0
 var _feet: Vector2 = Vector2.INF
+
+
+## It climbs [param rows] up its hero in this frame, and takes all that is under it but what
+## shines: the eyes and the blade. Whoever needs that asks in every frame, as for what it takes.
+func climb(rows: float) -> void:
+	_sprite.loans.ask_companion()
+	_climbed = rows
+	_tell()
+
+
+func give_back() -> void:
+	super()
+	if _climbed > 0.0:
+		_climbed = 0.0
+		_tell()
 
 
 func dye(worn: DeepglowTone) -> void:
@@ -47,6 +66,12 @@ func _show_taken(is_taken: bool) -> void:
 	_tell()
 
 
+func _follow_pose() -> void:
+	super()
+	if _gone_aside() != _aside:
+		_tell()
+
+
 func _move(delta: float) -> void:
 	_stand(self)
 	thick = move_toward(thick, 0.0 if down else 1.0, delta / (LIFTS if down else CLOSES))
@@ -58,10 +83,16 @@ func _draw() -> void:
 	draw_rect(BANK, MARK)
 
 
+## How far from its place a look has the figure drawn ([method SpriteLoans.move_figure]).
+func _gone_aside() -> Vector2:
+	return _mirror.transform * SpriteLoans.FEET - SpriteLoans.FEET
+
+
 ## Tells the figure's material and the ribbon's how the mist is by now.
 func _tell() -> void:
 	var shown: float = 0.0 if taken else thick
-	var feet: Vector2 = _sprite.global_position
+	_aside = _gone_aside()
+	var feet: Vector2 = _sprite.global_transform * (_aside - Vector2(0.0, _climbed))
 	_tell_to(_sprite.look.figure, shown, feet)
 	_tell_to(_sprite.look.cloth, shown, feet)
 	_told = shown

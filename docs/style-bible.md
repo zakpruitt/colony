@@ -276,7 +276,7 @@ colour stood on the hero: the sheet's class colours, eyes and the Tinker's lamp 
 the sheet with those three colours swapped, made once a colourway), the rim, the ribbon, the idle
 extras, the drone's blades, and the moving material, whose hue is turned by the
 angle from the class's colour to the colourway's while its pattern stays the class's. What a hero
-throws takes it too: its numbers, its ability's name, its wind-up glow, its abilities' drawn colour
+throws takes it too: its strike, its numbers, its ability's name, its wind-up glow, its abilities' drawn colour
 and a quest's mending light. Its picture in the frames, windows, camp cards and tally wears it. A
 status's colour stays the status's, and the class's name in text, its recruit picture and its colour
 in a list (`UiColours`) stay the class's: a colourway dresses a hero, it does not rename a class.
@@ -771,6 +771,27 @@ the frames) and `spark` (`white`), all Deepglow sheets.
 - **Bolts.** A bolt is a streak of its caster's colour (a hero's class's, a monster's area's light) with a
   `white` head. A shot bows up to 5 px and a heal up to 14 px. A heal carries a small cross.
   The tail follows the tangent in whole pixels.
+- **Strikes of their own** (spec 419, `HeroStrike`, a script a class in `game/effects/classes/`). Eight classes
+  throw no bolt; the thing they are known by strikes for them:
+
+  | Class | Its strike |
+  |---|---|
+  | Shellback | its shell, spinning, on a string of slime from its bare hand: taut on its way out, sagging and dripping once it has struck; reeled in, and caught with a small step back |
+  | Charmer | its snake: the head drawn back 7 px over the hood, then out over its hero in the last tick and a half, jaws open, the body stretched behind it |
+  | Reaper | it fades into its mist until two eyes are left, comes out of it 31 px from the one it strikes, scythe up, and chops: an arc of 25 px from over its head to the floor. It fades home; from under 16 px it slides |
+  | Enforcer | its puck, along a track of ice on the floor's top row, up only for the last 0.4 of its way; it hops off and finds its way home, the ice melting behind it |
+  | Lamplighter | a flame of 3 px that swells in the lantern and hops 12 px high, four pixels of tail and a spark every 7 px; nothing comes back |
+  | Clockmaker | its watch, once round the hand on its chain, then out and back; the hand is bare until it is |
+  | Druid | its log, in an arc of 24 px from behind its head to before it, which flies on to one further off. A friend it mends gets it on the head: squashed for a moment, eight leaves flying |
+  | Shepherd | its lamb: a step back, head down, a run past its hero with dust of the area's own ground at each bound, a butt; it drops, turns round and trots home |
+
+  Whatever flies is in the class's three tones and its own black, with `white` for fangs, eyes or a flame's heart. Its
+  front edge touches the body where a blow strikes it, on the tick the blow lands, and it is home before its hero winds
+  up again. When the one it was for falls to another it goes home from where it is, to a hero that walks on as well, and
+  a flame or an arc goes out there; nothing vanishes from one frame to the next but with a hero that falls, is stunned or
+  uses an ability. What it leaves (drops, chips, sparks, dust) falls, and is gone in about half a second. What runs on
+  the floor stands on it as a figure does, and is up in the air only to hit one that floats or stands higher. The number,
+  the flash and the small burst of a hit are as for any other blow.
 - **The rest of the world's marks.** The target arrow (`TargetMarker`, 9x10, drawn in code) is `gold` with
   a `fill` outline, bobbing two pixels, above the effects' darkness. The gate's tip is a panel as the UI's
   tip is, `mid` inside an `edge` border, its words `bone` and the line about who opens it `soft`; the

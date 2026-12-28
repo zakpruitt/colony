@@ -360,6 +360,17 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
 - A test that compares what the world draws with what placed it proves nothing (spec 048 R7). To measure where
   a character's pixels are as drawn, ask `Pictures.covered_by(sprite, world)`, which maps each opaque pixel of
   its parts through their own transforms.
+- A test that measures a figure can be green for weeks and then red in somebody else's pull request. When a sprite
+  breathes, hops or tucks its legs goes by how many were made before it in its process (`CharacterSprite._created`),
+  and any new script in the suite changes which ones share a process. Set the count to 0 before the test builds its
+  world. To find out whether a test needs that, set it to 1, 2 and so on up to 24 there and run the script for each.
+- A canvas that draws nothing, or on the wrong side, fails nothing by itself: headless Godot paints no picture. But
+  it knows what was drawn. After two real frames `RenderingServer.debug_canvas_item_get_rect(canvas.get_canvas_item())`
+  is the room of all a canvas drew, empty for none (`StrikeFixture._drawn_on`).
+- To hold that nothing is made in a stretch of code, count by the numbers objects are given in their ids
+  (`CountedStrike.objects()`), before it and after: that counts what is let go of again at once, which
+  `Performance.OBJECT_COUNT` does not, and nothing another test left to be freed. Begin with the very first time, or
+  what is made only then is missed. An array has no number: those are found by reading.
 - A test that calls a Control's `_gui_input` directly must also send what the GUI sends around it: call
   `_notification(Control.NOTIFICATION_MOUSE_ENTER)` before the first motion and `NOTIFICATION_MOUSE_EXIT` when
   the mouse leaves. Since spec 047 the stage list (`StageList`, the depth ladder before spec 062) counts the

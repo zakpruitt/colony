@@ -392,6 +392,7 @@ func sync(delta: float) -> void:
 	cast.settle_heroes(_snap_all)
 	cast.remove_unwanted()
 	class_drawers.advance(delta, _catching_up)
+	bolts.advance_strikes(delta, _snap_all)  # after the drawers: an ability has its hero first
 	guardian_looks.settle()  # before the sprites move: a swing at nobody stops here
 	camp.animate(delta)  # before the heroes are given their places: a rest's are the camp's
 	if _catching_up:
@@ -489,7 +490,7 @@ func _show(event: SimEvent, animate: bool) -> void:
 		SimEvent.Kind.ATTACK_STARTED:
 			_windups[event.source_id] = Vector2i(event.target_id, event.tick + event.amount)
 			var attacker: CharacterSprite = character(event.source_id)
-			if animate and attacker != null:
+			if animate and attacker != null and not bolts.wind_up(event):
 				var windup: float = float(event.amount) / Simulation.TICKS_PER_SECOND
 				var reach: float = cast.ranges.get(event.source_id, 0.0)
 				var left: float = GamePace.real(maxf(windup - age, 0.0))
@@ -525,6 +526,7 @@ func _show(event: SimEvent, animate: bool) -> void:
 			_snap_camera = not fallen_party.revived(0.0 if animate else age)
 			_snap_heroes = true
 	_fight_moves.heard(self, event, animate)
+	bolts.heard(event)
 
 
 ## A wind-up of [param attacker] that struck by [param tick] is over.
@@ -659,7 +661,7 @@ func _act() -> void:
 		if fighting and expedition.battle.combatant(id) != null:
 			var fighter: Combatant = expedition.battle.combatant(id)
 			walking = moving or fighter.state == Combatant.State.MOVING
-			facing = _toward(sprite, fighter.target_id, 0)
+			facing = bolts.facing_of(id, _toward(sprite, fighter.target_id, 0))
 			if facing == 0:
 				facing = ahead
 		elif _monsters.has(id):
