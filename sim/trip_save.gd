@@ -2,7 +2,8 @@ class_name TripSave
 extends RefCounted
 ## The gathering trips in the save, kept apart from [Simulation] as [PetSave] is.
 ##
-## [code]trips[/code] lists one entry a hero with a trip, in bench order:
+## [code]trips[/code] lists one entry a hero with a trip, in bench order, at most
+## [constant Gathering.PACKS]:
 ## [code]{"hero", "area", "trip", "ticks_left", "haul", "back"}[/code]. It is written only while a
 ## trip exists; a save without it loads with none. [code]hero[/code] is the id the hero takes on
 ## loading ([RosterSave] saves no ids: the heroes going down take 1, 2 ... and the bench the next),
@@ -91,6 +92,8 @@ static func check(problems: PackedStringArray, data: Dictionary) -> void:
 		benched = (data["bench"] as Array).size()
 	var seen: Dictionary[int, bool] = {}
 	var trips: Array = value
+	if trips.size() > Gathering.PACKS:
+		problems.append("trips: %d, more than %d" % [trips.size(), Gathering.PACKS])
 	for i: int in trips.size():
 		var where: String = "trips[%d]" % i
 		if not (trips[i] is Dictionary):
