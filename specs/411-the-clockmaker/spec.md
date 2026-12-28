@@ -50,6 +50,13 @@ brings it until all eight are done (414).
   swallowed by a shield since. What `Turn It Back` does later (`Haven't We Met`, `Old Scars`, `Further Back`) goes by
   the fight as it was when the ability landed: the striker and the blow before are settled then, not as each part lands.
   403 looks both up as each part lands, and against three monsters that found somebody else in up to 97% of its uses.
+  Both are settled before anything of the ability lands: when its own blow, sent back, fells the striker, what is left of
+  the ability lands on nobody.
+- **R10. It waits for a blow.** An action that has a blow of its target happen again, or undoes one, isn't begun while
+  that target has none (`BattleAbilities.ready_target`, asking `lands_on`). In six new games of an hour 4 of 10 uses of
+  `Once More` came as a fight began, before the damage hero had struck anybody, and came to nothing; with the whole tree
+  a fifth of its first two blows found none, and a tenth of `Turn It Back`'s uses weakened an enemy that had no blow to
+  take back.
 
 ## Its numbers
 
@@ -162,7 +169,8 @@ In `tests/acceptance/test_411_the_clockmaker.gd`.
 | R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability; a step and a strike in the middle of each |
 | R6, R7 | the tests over every hero (175, 184, 264, 269, 291 and the rest) | they take it in by itself |
 | R8 | `test_r8_a_small_word` | its colour, its place beside a number, gone in time, the second of a hero in place of the first, none in a stall |
-| R9 | `test_r9_the_one_it_turned_back` | with three monsters striking the same ally, one of them into a shield: who is thrown back twice, who bleeds, which blow is undone second |
+| R9 | `test_r9_the_one_it_turned_back` | with three monsters striking the same ally, one of them into a shield: who is thrown back twice, who bleeds, which blow is undone second; and a striker that its own blow fells, with another enemy beside it that nothing lands on |
+| R10 | `test_r10_it_waits_for_a_blow` | `Once More` isn't begun before the damage hero has struck, and is right after; `Turn It Back` not for a hurt ally with no blow to undo; both with the whole tree too |
 
 R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
 
@@ -216,8 +224,9 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
   landed first)
 - `game/entities/companions/clockmaker_companion.gd` (what a move needs of it, asked for a frame at a time)
 - `assets/sprites/ui/pictures_clockmaker.*`
-- `sim/combat/fight_memory.gd`, `sim/combat/battle_echoes.gd`, `sim/combat/battle_abilities.gd`, `docs/architecture.md`,
-  `tests/acceptance/test_403_new_words_for_what_a_move_does.gd`, `tests/unit/test_fight_memory.gd` (R9)
+- `sim/combat/fight_memory.gd`, `sim/combat/battle_echoes.gd`, `sim/combat/battle_abilities.gd`,
+  `sim/combat/battle_aim.gd`, `sim/defs/ability_effect.gd` (its words), `docs/architecture.md`,
+  `tests/acceptance/test_403_new_words_for_what_a_move_does.gd`, `tests/unit/test_fight_memory.gd` (R9, R10)
 - `game/effects/fx_text.gd`, `game/effects/fx_pool.gd`, `game/effects/later_layout.gd` or a small class of its own beside
   them, `docs/guides/world.md`, `docs/standards.md` (R8)
 - `tests/support/classes/clockmaker.gd`, `tests/acceptance/test_411_the_clockmaker.gd`, `tests/recorded/` (its own
