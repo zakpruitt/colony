@@ -53,7 +53,7 @@ func _end(status: AbilityEffect.Status, bearer: int) -> void:
 ## A plain strike of [param amount] by [param striker] is told as [param kind] tells it,
 ## [param keen] of whose chance to be critical a keen status gave, or one that happens
 ## [param again]; [param waited] is its number among those that waited, -1 for one that did not.
-func _tell(
+func _strike_told(
 	kind: SimEvent.Kind, striker: int, amount: int, keen: float, again: bool, waited: int
 ) -> SimEvent:
 	var blow := SimEvent.new(kind, 7, striker, FOE, amount)
@@ -66,14 +66,16 @@ func _tell(
 
 ## The [param number]th blow that waits on the foe comes.
 func _waits(number: int, striker: int, amount: int, keen: float = 0.0, again: bool = false) -> void:
-	_tell(SimEvent.Kind.BLOW_WAITS, striker, amount, keen, again, number)
+	_strike_told(SimEvent.Kind.BLOW_WAITS, striker, amount, keen, again, number)
 
 
 ## Whose the points of a blow that lands are.
 func _whose(
 	striker: int, amount: int, keen: float = 0.0, again: bool = false, waited: int = -1
 ) -> Dictionary[int, int]:
-	return _buffs.split(_tell(SimEvent.Kind.HIT, striker, amount, keen, again, waited), _credit)
+	return _buffs.split(
+		_strike_told(SimEvent.Kind.HIT, striker, amount, keen, again, waited), _credit
+	)
 
 
 func test_a_blow_with_no_buff_is_its_strikers() -> void:

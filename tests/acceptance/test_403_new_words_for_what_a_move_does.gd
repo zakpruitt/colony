@@ -1,25 +1,12 @@
-extends AbilityKitFixture
+extends QuietFightFixture
 ## Acceptance tests for specs/403-new-words-for-what-a-move-does/spec.md, on abilities no class has
-## (some of them [StandInAbilities]'). A hero deals 10 and has 100 health, and does nothing of
-## itself but where a test counts its strikes; blows of a chosen size are dealt by hand, as a fight
-## deals them. R10 is test_380_every_class's, R16 test_ability_validation's.
+## (some of them [StandInAbilities]'), in a [QuietFightFixture]'s fights but where a test counts
+## strikes. R10 is test_380_every_class's, R16 test_ability_validation's.
 
-const USER: int = 1
-const FRIEND: int = 2
-const OTHER: int = 3
-const FOE: int = 11
-const FOE_2: int = 12
-const FOE_3: int = 13
 ## A foe's id in a fight told to a tally, which goes by the game's.
 const MONSTER: int = Expedition.FIRST_MONSTER_ID
-const SUPPORT := HeroClassDef.Role.SUPPORT
-const STRIKE := Battle.Via.STRIKE
-const ACTION := Battle.Via.ACTION
 const NOTHING: Array[String] = []
-## Seconds longer than any fight here.
-const LONG: float = 1_000.0
 const ENDLESS: int = 100_000_000
-const IDLE: Dictionary = {"windup": NEVER, "move_speed": 0.0}
 ## One who strikes every other tick, for tests that count strikes.
 const QUICK: Dictionary = {"windup": 0.1, "attack_interval": 0.1, "attack_range": 1000.0}
 const ECHO: StringName = &"echo"
@@ -35,52 +22,6 @@ func before_all() -> void:
 func after_all() -> void:
 	StandInAbilities.remove(STAND_INS)
 	super()
-
-
-# --- Helpers -------------------------------------------------------------------
-
-
-## A fight on its first tick: heroes 1 and 2, or as many as [param heroes], and [param foes]
-## monsters of 1,000 health from 11 on, none of whom does anything. The heroes stand at tiles 3, 2
-## and 1, the monsters at 9, 10 and 11.
-func _quiet(heroes: int = 2, foes: int = 1) -> Battle:
-	var ours: Array = []
-	for i: int in heroes:
-		ours.append(_hero(USER + i, IDLE, SUPPORT))
-	var theirs: Array = []
-	for i: int in foes:
-		theirs.append(_dummy(FOE + i))
-	var battle: Battle = _battle(ours, theirs)
-	battle.step()
-	for i: int in heroes:
-		battle.heroes[i].x = 3.0 - i
-	for i: int in foes:
-		battle.monsters[i].x = 9.0 + i
-	battle.drain_events()
-	return battle
-
-
-## Puts [param effect], a status, on fighter [param bearer] now, from fighter [param giver].
-func _give_status(battle: Battle, giver: int, bearer: int, effect: AbilityEffect) -> void:
-	BattleStatuses.apply(
-		battle, battle.combatant(giver), battle.combatant(bearer), effect, &"given"
-	)
-
-
-## Fighter [param source] deals [param target] a blow of [param amount] now: a strike, or an
-## action's ("slam").
-func _blow(
-	battle: Battle, source: int, target: int, amount: int, crit: bool = false, via := STRIKE
-) -> void:
-	var by: StringName = &"" if via == STRIKE else &"slam"
-	battle.deal(battle.combatant(source), battle.combatant(target), amount, crit, via, 0, by)
-
-
-## What is told as fighter [param user] uses [param ability] on fighter [param target] now.
-func _told_by(battle: Battle, user: int, ability: AbilityDef, target: int) -> Array[String]:
-	battle.drain_events()
-	BattleAbilities.use(battle, battle.combatant(user), ability, battle.combatant(target))
-	return event_lines(battle.drain_events())
 
 
 # --- R1 ------------------------------------------------------------------------
@@ -808,14 +749,14 @@ func _drawn_with(main: Main, bearer: int, statuses: Array[int]) -> Array[String]
 		var kind := SimEvent.Kind.STATUS_ENDED
 		if statuses.has(status):
 			kind = SimEvent.Kind.STATUS_BEGAN
-		_tell(main, kind, bearer, bearer, &"", status)
+		_tell_screen(main, kind, bearer, bearer, &"", status)
 	main.effects.advance(0.02)
 	await _frames()
 	return main.effects.ability_effects.marks.drawn(bearer)
 
 
 ## Everything on screen is told of an event of [param kind] now, 100 ticks long.
-func _tell(
+func _tell_screen(
 	main: Main, kind: SimEvent.Kind, by: int, on: int, ability: StringName, status: int = -1
 ) -> void:
 	var event := SimEvent.new(kind, main.simulation.tick, by, on, 100)
@@ -843,11 +784,11 @@ func _check_what_a_stop_ends(main: Main) -> void:
 	}
 	var shown: Callable = func(what: String) -> bool: return shows[what].call()
 	for status: int in AbilityEffect.HOLDING:
-		_tell(main, SimEvent.Kind.ABILITY_STARTED, bard, foe, &"bassline")
-		_tell(main, SimEvent.Kind.ABILITY_STARTED, foe, bard, &"quake")
+		_tell_screen(main, SimEvent.Kind.ABILITY_STARTED, bard, foe, &"bassline")
+		_tell_screen(main, SimEvent.Kind.ABILITY_STARTED, foe, bard, &"quake")
 		assert_eq(shows.keys().filter(shown), shows.keys(), "setup: all three are begun")
 		for held: int in [bard, foe]:
-			_tell(main, SimEvent.Kind.STATUS_BEGAN, foe, held, &"", status)
+			_tell_screen(main, SimEvent.Kind.STATUS_BEGAN, foe, held, &"", status)
 		assert_eq(shows.keys().filter(shown), [], ShownStatus.status_name(status))
 
 

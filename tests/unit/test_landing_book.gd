@@ -25,7 +25,7 @@ func before_each() -> void:
 
 ## A blow of the Mage's on fighter [param target], as [param kind] tells it; [param waited] is its
 ## number among those that waited, -1 for one that did not.
-func _blow(kind: SimEvent.Kind, target: int, waited: int = -1) -> void:
+func _deals(kind: SimEvent.Kind, target: int, waited: int = -1) -> void:
 	var event := SimEvent.new(kind, _tick, _mage, target, 5)
 	event.waited = waited
 	_book.hear(event)
@@ -59,8 +59,8 @@ func _drawn() -> Array[Array]:
 
 func test_a_landing_whose_blows_wait_is_drawn() -> void:
 	_lands()
-	_blow(SimEvent.Kind.BLOW_WAITS, FOE, 0)
-	_blow(SimEvent.Kind.BLOW_WAITS, FOE_2, 0)
+	_deals(SimEvent.Kind.BLOW_WAITS, FOE, 0)
+	_deals(SimEvent.Kind.BLOW_WAITS, FOE_2, 0)
 	assert_eq(_drawn(), [[FOE, FOE_2]] as Array[Array], "as it lands, and it reached the two")
 	_tick += 1
 	_lands()
@@ -69,10 +69,10 @@ func test_a_landing_whose_blows_wait_is_drawn() -> void:
 
 ## A passive that the first of them set off lands in the same tick, on somebody else.
 func test_a_blow_that_waited_is_no_other_landings() -> void:
-	_blow(SimEvent.Kind.HIT, FOE, 0)
+	_deals(SimEvent.Kind.HIT, FOE, 0)
 	_lands()
-	_blow(SimEvent.Kind.HIT, FOE_2)
-	_blow(SimEvent.Kind.HIT, FOE, 1)
+	_deals(SimEvent.Kind.HIT, FOE_2)
+	_deals(SimEvent.Kind.HIT, FOE, 1)
 	var absorbed := SimEvent.new(SimEvent.Kind.MISSED, _tick, _mage, FOE, 5, true)
 	absorbed.waited = 2
 	_book.hear(absorbed)
@@ -82,9 +82,9 @@ func test_a_blow_that_waited_is_no_other_landings() -> void:
 ## The Mage's own shot falls due on the enemy its landing and what waited strike.
 func test_a_blow_that_waited_is_no_shot_falling_due() -> void:
 	_shot_due(FOE)
-	_blow(SimEvent.Kind.HIT, FOE, 0)
+	_deals(SimEvent.Kind.HIT, FOE, 0)
 	_lands()
-	_blow(SimEvent.Kind.HIT, FOE)
+	_deals(SimEvent.Kind.HIT, FOE)
 	_book.hear(SimEvent.new(SimEvent.Kind.DIED, _tick, FOE))
 	assert_eq(_drawn(), [[FOE]] as Array[Array], "the landing killed it before the shot came")
 
@@ -92,12 +92,12 @@ func test_a_blow_that_waited_is_no_shot_falling_due() -> void:
 func test_a_shot_at_the_stopped_is_told_from_a_landing() -> void:
 	_shot_due(FOE)
 	_lands()
-	_blow(SimEvent.Kind.BLOW_WAITS, FOE, 0)
+	_deals(SimEvent.Kind.BLOW_WAITS, FOE, 0)
 	assert_eq(_drawn(), [] as Array[Array], "the shot's alone: the landing reached nobody")
 	_shot_due(FOE)
 	_lands()
-	_blow(SimEvent.Kind.BLOW_WAITS, FOE, 1)
-	_blow(SimEvent.Kind.BLOW_WAITS, FOE, 2)
+	_deals(SimEvent.Kind.BLOW_WAITS, FOE, 1)
+	_deals(SimEvent.Kind.BLOW_WAITS, FOE, 2)
 	assert_eq(_drawn(), [[FOE]] as Array[Array], "the landing's, then the shot's")
 
 
