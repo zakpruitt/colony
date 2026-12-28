@@ -3,12 +3,16 @@ extends RefCounted
 ## The rules of statuses in a battle: putting one on, its work each second, and its
 ## end. Stateless: everything lives on the [Combatant]s and the [Battle] passed in.
 
+## How long after a stun has ended a guardian shakes off the next ones.
+const SHAKES_OFF_SECONDS: float = 5.0
+
 
 ## Puts the status of [param effect], from [param source]'s ability [param ability_id], on
 ## [param receiver] ([method CombatStatus.put_on]); one already on keeps its once-a-second clock.
 ## A status in points worth nothing (a shield measured by a healing power of 0, say) is not put
-## on, and nothing lands on the dead or, from an enemy, on the untouchable. [param kept] is the
-## damage the ability spent ([method BattleAbilities.measure]).
+## on, nothing lands on the dead or, from an enemy, on the untouchable, and a guardian may shake a
+## stun off ([method _shakes_off]). [param kept] is the damage the ability spent
+## ([method BattleAbilities.measure]).
 static func apply(
 	battle: Battle,
 	source: Combatant,
@@ -18,7 +22,8 @@ static func apply(
 	kept: int = 0
 ) -> void:
 	var shut_out: bool = not effect.is_helpful() and battle.aim.untouchable(source, receiver)
-	if shut_out or not receiver.is_alive():
+	var ticks: int = Combatant.seconds_to_ticks(effect.seconds)
+	if shut_out or not receiver.is_alive() or _shakes_off(battle, receiver, effect.status, ticks):
 		return
 	var amount: float = effect.amount
 	if effect.status in AbilityEffect.IN_POINTS:
@@ -27,7 +32,6 @@ static func apply(
 			amount = roundi(amount)
 		if amount <= 0.0:
 			return
-	var ticks: int = Combatant.seconds_to_ticks(effect.seconds)
 	var on: CombatStatus = receiver.status(effect.status)
 	if on == null:
 		on = CombatStatus.new(effect.status, source.id, ability_id, amount, battle.tick, ticks)
@@ -58,7 +62,7 @@ static func pulse(battle: Battle) -> void:
 
 
 ## Takes the status [param kind] off [param c], with a STATUS_ENDED event. As it stops being
-## stopped, the blows that waited on it land.
+## stopped, the blows that waited on it land; from the end of a stun a guardian shakes off the next.
 static func end(battle: Battle, c: Combatant, kind: int) -> void:
 	var status: CombatStatus = c.statuses.get(kind, null)
 	if status == null:
@@ -67,7 +71,9 @@ static func end(battle: Battle, c: Combatant, kind: int) -> void:
 	var ended: SimEvent = battle.record(SimEvent.Kind.STATUS_ENDED, status.source_id, c.id)
 	ended.ability_id = status.ability_id
 	ended.status = kind
-	if kind == AbilityEffect.Status.STOPPED:
+	if kind == AbilityEffect.Status.STUNNED:
+		c.memory.steady_until = battle.tick + Combatant.seconds_to_ticks(SHAKES_OFF_SECONDS)
+	elif kind == AbilityEffect.Status.STOPPED:
 		_land_waiting(battle, c, status.amount)
 
 
@@ -76,6 +82,18 @@ static func clear(battle: Battle, c: Combatant) -> void:
 	c.memory.waiting.clear()
 	for kind: int in c.statuses.keys():
 		end(battle, c, kind)
+
+
+## True if the status [param kind] would not take hold of [param c] now, for [param ticks]: a stun
+## on a guardian that is stunned, or was less than [constant SHAKES_OFF_SECONDS] ago. Those that
+## land on one tick are one stun, as long as the longest. A stopped clock is no stun.
+static func _shakes_off(battle: Battle, c: Combatant, kind: int, ticks: int) -> bool:
+	if kind != AbilityEffect.Status.STUNNED or not c.is_guardian():
+		return false
+	var on: CombatStatus = c.status(kind)
+	if on == null:
+		return battle.tick < c.memory.steady_until
+	return battle.tick > on.begin_tick or battle.tick + ticks <= on.end_tick
 
 
 ## Lands each blow that waited on [param c], in the order they came, [param times] as hard, until

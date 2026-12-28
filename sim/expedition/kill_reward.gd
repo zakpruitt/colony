@@ -1,7 +1,7 @@
 class_name KillReward
 extends RefCounted
 ## What a kill pays, by the level the monster was killed at: its XP and gold grow by a factor a
-## level past its [member MonsterDef.base_level], slower than its health and damage
+## level past its [member MonsterDef.base_level], slower than its health
 ## ([constant Combatant.DEPTH_GROWTH]), so a deeper stage pays more and costs more still. On an
 ## area's deep stages it counts more than once ([method AreaDef.xp_times],
 ## [method AreaDef.gold_times]). Reading changes nothing.

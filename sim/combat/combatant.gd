@@ -9,8 +9,11 @@ extends RefCounted
 enum Team { HEROES, MONSTERS }
 enum State { IDLE, MOVING, WINDUP, DEAD }
 
-## How much a monster's health and damage grow per level above its base_level (compounding).
+## How much a monster's health and damage grow per level above its base_level (compounding). A
+## guardian's damage grows by [constant GUARDIAN_DAMAGE_GROWTH] in its place.
 const DEPTH_GROWTH: float = 1.12
+## What a guardian's damage grows by for each level above the one it first stands at.
+const GUARDIAN_DAMAGE_GROWTH: float = 1.08
 
 var id: int
 var team: Team
@@ -117,14 +120,15 @@ static func from_hero(def: HeroClassDef, hero_level: int, combatant_id: int) -> 
 ## [method AreaDef.level_at]).
 static func from_monster(def: MonsterDef, monster_level: int, combatant_id: int) -> Combatant:
 	var c := Combatant.new()
-	var scale: float = pow(DEPTH_GROWTH, maxi(monster_level - def.base_level, 0))
+	var above: int = maxi(monster_level - def.base_level, 0)
 	c.id = combatant_id
 	c.team = Team.MONSTERS
 	c.def_id = def.id
 	c.level = monster_level
-	c.max_health = roundi(def.max_health * scale)
-	c.damage = roundi(def.damage * scale)
 	c.fury = def.fury
+	var growth: float = GUARDIAN_DAMAGE_GROWTH if c.is_guardian() else DEPTH_GROWTH
+	c.max_health = roundi(def.max_health * pow(DEPTH_GROWTH, above))
+	c.damage = roundi(def.damage * pow(growth, above))
 	c.heal_power = 0
 	for ability_id: StringName in def.abilities:
 		var ability: AbilityDef = Content.ability(ability_id)
@@ -149,6 +153,11 @@ static func seconds_to_ticks(seconds: float, least: int = 1) -> int:
 ## True until health reaches 0.
 func is_alive() -> bool:
 	return state != State.DEAD and health > 0
+
+
+## True for a guardian: a monster with a fury.
+func is_guardian() -> bool:
+	return fury > 0.0
 
 
 ## Health as a fraction of the maximum, 0 to 1.

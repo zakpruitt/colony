@@ -12,8 +12,9 @@ const NOT_NEGATIVE: Array[StringName] = [&"gold_min", &"gold_max", &"xp", &"armo
 @export var id: StringName
 @export var display_name: String
 @export var size: Size
-## The level its numbers are for: met at a higher level it is stronger by
-## [constant Combatant.DEPTH_GROWTH] a level, and never weaker below it.
+## The level its numbers are for. Met at a higher one it has more health and damage, by
+## [constant Combatant.DEPTH_GROWTH] a level (a guardian's damage by
+## [constant Combatant.GUARDIAN_DAMAGE_GROWTH]); below it, never less.
 @export var base_level: int
 @export var max_health: int
 @export var damage: int

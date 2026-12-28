@@ -2,10 +2,13 @@ class_name WeakGuardians
 extends RefCounted
 ## The four guardians made weak enough that a young party beats them, and calm (no fury), for a
 ## test whose subject is not a guardian's strength but which needs one beaten in its time (a run
-## that must get past the first guardian, a party that must win). [method lower] sets them in the
-## shared definitions until the test ends (GUT's [code]end_test[/code], after its
-## [code]after_each[/code] and before anything else runs: the next test's
-## [code]before_each[/code], the script's [code]after_all[/code], the next script's
+## that must get past the first guardian, a party that must win). Without fury they are no
+## guardians to a fight ([method Combatant.is_guardian]): every stun holds them, as it does any
+## monster, and deeper down their damage grows by [constant Combatant.DEPTH_GROWTH] a level.
+##
+## [method lower] sets them in the shared definitions until the test ends (GUT's
+## [code]end_test[/code], after its [code]after_each[/code] and before anything else runs: the
+## next test's [code]before_each[/code], the script's [code]after_all[/code], the next script's
 ## [code]before_all[/code]), so a failing test puts them back too. A [code]before_all[/code] that
 ## lowers them calls [method restore] itself.
 

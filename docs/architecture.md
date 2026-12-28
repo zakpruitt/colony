@@ -1749,7 +1749,10 @@ opens it. Inside an area the party moves through stages exactly as it moved thro
 keeps the old names: `Expedition.depth`, `target_depth`, `last_stable_depth` and `deepest_depth` are stages
 of the area the party is in. A stage's level is `base level + stage - 1` (`Expedition.level_at`): monsters
 are made at that level (`Combatant.from_monster`, growing from `MonsterDef.base_level`, which kept the
-numbers of the old `min_depth`), and `QuestDef.reward_at` reads it. The timers to become safe and to refill
+numbers of the old `min_depth`), and `QuestDef.reward_at` reads it. Health and damage grow by 12% a level
+(`Combatant.DEPTH_GROWTH`), a guardian's damage by 8% (`GUARDIAN_DAMAGE_GROWTH`): what a party can heal grows
+by less than 12% a level, and only a guardian's fight lasts long enough for that to decide it.
+The timers to become safe and to refill
 a chamber (`DepthTiming`) go by the stage number instead, so every area's first stage is safe in a minute.
 A chamber holds only
 its area's monsters that have appeared by its stage (`EncounterRoll`), and the guardian stands at its stage
@@ -2755,6 +2758,14 @@ it alone may leave `move` empty: that hint is for a hero's body.
   `FURY_ROSE` says how many times it has risen. Whatever reads `damage` is stronger from then on, strikes and
   moves alike; a status's points were fixed as it was put on. `reset_abilities` calms it for the next fight, so
   until then `rises` and `harder()` still tell of the last one.
+- **A guardian shakes off stuns** (spec 420). While one (`Combatant.is_guardian`) is stunned, and for
+  `BattleStatuses.SHAKES_OFF_SECONDS` after that stun has ended, `BattleStatuses.apply` puts no other on it:
+  the one that is on keeps its end and its giver, and no `STATUS_BEGAN` is told, so nothing that listens
+  shows a stun or credits one. Those that land on one tick are one stun, as long as the longest whichever comes
+  first (an ability's own effects land before those its augments add): on the tick the one that is on took hold
+  (`CombatStatus.begin_tick`), one that lasts longer is put on over it, as on any fighter. All else the ability
+  does lands as ever, and its use counts. The end is the only thing kept (`FightMemory.steady_until`, set by
+  `BattleStatuses.end`). A stopped clock is no stun: it always takes hold, and a stun may begin beneath it.
 - **The heroes win once no monster stands**, though their last fell on the same tick (`Battle._check_end`). Such
   a party rests where it lies and gets up, as one who fell in any won fight does: `Expedition` wipes a party with
   nobody standing only while it walks, climbs or works (`_AFOOT`), never at a camp or on a journey.
@@ -2823,10 +2834,10 @@ it alone may leave `move` empty: that hint is for a hero's body.
 - **What a fighter remembers** is its `Combatant.memory`, a `FightMemory` made anew for each fight: its own last
   blow and its hardest, the last three strikes and actions that took its health, who struck it last, the damage
   it has `kept` (all that came at it, what a shield stopped too, up to its maximum health), the blows that wait
-  while it is stopped, and whether it has been stood up. The battle writes it for every fighter; no roll asks
-  for it and the state hash leaves it out. Its readers are `Does.REPEAT`, `Does.UNDO`, `Lands.ITS_STRIKER`,
-  `Scale.KEPT`, and `Does.REVIVE`, which finds nobody who has been stood up in the same fight. A `Blow` names
-  its two fighters by id, so no memory holds a fighter that holds it.
+  while it is stopped, whether it has been stood up, and until when it shakes off stuns. The battle writes it for
+  every fighter; no roll asks for it and the state hash leaves it out. Its readers are `Does.REPEAT`, `Does.UNDO`,
+  `Lands.ITS_STRIKER`, `Scale.KEPT`, `Does.REVIVE`, which finds nobody who has been stood up in the same fight,
+  and a stun on a guardian. A `Blow` names its two fighters by id, so no memory holds a fighter that holds it.
 - **A blow again, a blow undone.** `Does.REPEAT` has an ally's last blow (with `best`, its hardest) happen again
   from the effect's user; `Does.UNDO` heals an ally of the last blow that hurt it and sends as much back to who
   dealt it. Either is as much damage as there was, times the effect's `multiplier`: only a shield or a

@@ -25,9 +25,9 @@ const ONWARD: String = "The longer the fight, the harder it hits"
 ## damage (Ember Breath's each second).
 const GUARDIANS: Dictionary[StringName, Array] = {
 	&"slime_king": [14_300, 75, &"royal_slam", 0.8],
-	&"clay_colossus": [78_000, 410, &"quake", 0.45],
-	&"bone_lord": [162_000, 210, &"grave_chill", 1.2],
-	&"deep_maw": [480_000, 1_090, &"ember_breath", 0.13],
+	&"clay_colossus": [78_000, 350, &"quake", 0.45],
+	&"bone_lord": [162_000, 170, &"grave_chill", 1.2],
+	&"deep_maw": [480_000, 840, &"ember_breath", 0.13],
 }
 ## The level each area's guardian asks for, in the areas' order, and how far from it the starting
 ## party may first beat it.
@@ -63,15 +63,13 @@ func _check_strikes(def: MonsterDef, level: int) -> void:
 	var id: StringName = def.id
 	var furious := def.duplicate() as MonsterDef
 	furious.abilities = []
-	var calm := furious.duplicate() as MonsterDef
-	calm.fury = 0.0
+	var calm: Battle = _long_fight(furious, level)
+	calm.combatant(BOSS).fury = 0.0
 	var ticks: int = RISES * RISE + RISE / 2
 	var hits: Array[SimEvent] = _of_kind(
 		run_battle(_long_fight(furious, level), ticks), SimEvent.Kind.HIT, BOSS
 	)
-	var before: Array[SimEvent] = _of_kind(
-		run_battle(_long_fight(calm, level), ticks), SimEvent.Kind.HIT, BOSS
-	)
+	var before: Array[SimEvent] = _of_kind(run_battle(calm, ticks), SimEvent.Kind.HIT, BOSS)
 	assert_eq(_ticks_of(hits), _ticks_of(before), "%s at %d: the same strikes" % [id, level])
 	var wrong: PackedStringArray = []
 	var met: Dictionary[int, bool] = {}
@@ -597,7 +595,7 @@ func test_r6_the_boss_bar() -> void:
 		await _check_row(bar, str(room))
 		await _check_pips(bar, 0, false, "%s: none lit as it begins" % room)
 		var tip: String = main.hud.frame_tip.text_for(bar)
-		assert_eq(tip, "%s\n%s." % [BossBarView.TIP, ONWARD], "%s: its tip" % room)
+		assert_string_starts_with(tip, "%s\n%s.\n" % [BossBarView.TIP, ONWARD])
 		for rise: int in range(1, PIPS + 2):
 			var lit: int = mini(rise, PIPS)
 			var fresh: int = int(rise <= PIPS)  # past the twelfth nothing on the bar changes
@@ -613,7 +611,7 @@ func test_r6_the_boss_bar() -> void:
 			await _check_pips(bar, lit, false, "%s: rise %d is there" % [room, rise])
 			tip = main.hud.frame_tip.text_for(bar)
 			var harder: String = "%s: %d%% harder now." % [ONWARD, 30 * rise]
-			assert_eq(tip, "%s\n%s" % [BossBarView.TIP, harder], "%s: its tip" % room)
+			assert_string_starts_with(tip, "%s\n%s\n" % [BossBarView.TIP, harder])
 		# Nothing else is painted: no line of time, no notch across the bar and no shortfall.
 		var outside: Array[Array] = []
 		for stroke: Array in await _strokes_of(bar):

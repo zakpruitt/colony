@@ -72,6 +72,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   after `ClassDrawers` has handed it on, so its book opens no landing: the test makes
   `ClassDrawers` listen again, last (`test_188`'s R3).
 
+- **A look's ending never waits for a status to take hold.** A guardian shakes off most stuns, and a landing that
+  reached nobody is never handed to a look (`LandingBook`): one whose ability ends with a stun starts its ending from
+  its `tick`, on the tick the landing was due, as `BardEarworm` does. `test_420` fails on a look that goes in one frame.
+
 - **A look paints in its own `tone()`, never its drawer's.** `drawer.tone()` is the class's: the two are
   the same until an ability skin is worn, so nothing shows the slip. A table of colours made from a
   tone is `AbilityLook.spark_colours()`, dropped with the tone in `dress`; one a look fills once
@@ -86,7 +90,9 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **An effect that shows what an ability does asks `ClassDrawers.held_by`, never `Content.ability`**: the
   bare ability lacks everything its augments add, so what only an augment brings (every push in the
   game) silently never shows, and a test that uses a stand-in with the effect built in passes. A push
-  sends no event either: read whom it threw as `AbilityEffects._dust_thrown` does.
+  sends no event either: read whom it threw as `AbilityEffects._dust_thrown` does. `held_by` reads the
+  hero's talents: a throwaway scene that puts an augment only on the `Combatant` plays the fight with
+  it and the look without, so give it to the `Hero` too (`set_talents`, `AbilityTree.node_of`).
 
 - **An effect put on an ability in `data/` can change what a look that never names it draws.** A look may take
   each of its ability's own effects for one of its shapes (Crescendo drew a wave of sound for each, so a buff

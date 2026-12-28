@@ -55,8 +55,8 @@ Approved by Zak on 2026-12-15, in real hours from a new game:
 
 The first ten minutes of a new game stay as they are.
 
-Where the game stands against them now is in "After spec 397"; "After spec 398", at the end of this page, says what has
-moved since.
+Where the game stands against them now is in "After spec 397"; "After spec 398" and "After spec 420", at the end of this
+page, say what has moved since.
 
 ## The baseline
 
@@ -2980,7 +2980,7 @@ guardian (`python tools/dev.py parties --without --seeds=12`):
 | Mage, Tinker, Witch Doctor | 12 | 22 | 31 | 52 |
 | From the easiest to the hardest | 3 | 4 | 3 | 3 |
 
-The checks fail when a party needs more than 6 levels more than the easiest one
+The checks fail when a party needs more than 6 levels more than the easiest one, 5 since spec 420
 (`tools/tests/runs/test_parties.py`). The Witch Doctor heals 8 at level 1 and 2 more a level for this, in place of 16
 and 1: late on it mended too little, and the eight lay 7 levels apart at the Deep Maw.
 
@@ -3069,3 +3069,137 @@ lowest of the four, so all are there when the four are: at 130 hours in "After s
 
 `--rotate`, which sent whoever was behind down once the hero of its role stood at the cap, is gone from the measured
 player. The commands above that name it are told as they were run.
+
+## After spec 420: what a guardian withstands
+
+While a guardian is stunned, and for 5 seconds of play after that, it shakes off every other stun. The three later ones
+stood stunned for a quarter to a half of their fight; now it is 12 to 15% of it. They strike more often for that, so
+each of the three hits less hard where it first stands. Stuns that land on one tick are one, as long as the longest:
+none of today's abilities stuns twice at once. And a later guardian hits less hard than it did: its damage grows by 8%
+for each level above the one it first stands at, in place of 12%, its health by 12% as before. "Before" is `dev` at
+e6226e0c, on the same seeds.
+
+| Damage | Where it first stands, before | Now | Five stages on, before | Now | Fifteen stages on, before | Now |
+|---|---|---|---|---|---|---|
+| The Slime King | 75 | 75 | 132 | 110 | 411 | 238 |
+| The Clay Colossus | 410 | 350 | 723 | 514 | 2,244 | 1,110 |
+| The Bone Lord | 210 | 170 | 370 | 250 | 1,149 | 539 |
+| The Deep Maw | 1,090 | 840 | 1,921 | 1,234 | 5,966 | 2,665 |
+
+**How long it stands stunned**, against the eight parties at level 10, 22, 31 and 52, eight fights each:
+
+| | Of its fight, before | Now | Stuns in a fight, before | Now |
+|---|---|---|---|---|
+| The Slime King | 5 to 16% | 5 to 9% | 6 | 5 |
+| The Clay Colossus | 25 to 49% | 12 to 14% | 24 | 10 |
+| The Bone Lord | 33 to 51% | 13 to 14% | 24 | 9 |
+| The Deep Maw | 31 to 49% | 12 to 15% | 23 | 9 |
+
+**As hard as before where it first stands.** The lowest level at which the Knight and three others win two fights in
+three (`python tools/dev.py parties --without --seeds=12`; the Deep Maw's with `--seeds=48`), before and now:
+
+| The Knight and | Slime King | Clay Colossus | Bone Lord | Deep Maw, 48 seeds |
+|---|---|---|---|---|
+| Rogue, Bard, Cleric | 9, 9 | 22, 22 | 31, 29 | 52, 53 |
+| Rogue, Bard, Witch Doctor | 11, 11 | 20, 22 | 30, 33 | 52, 50 |
+| Rogue, Tinker, Cleric | 9, 9 | 21, 21 | 31, 30 | 52, 49 |
+| Rogue, Tinker, Witch Doctor | 11, 12 | 21, 22 | 31, 33 | 52, 54 |
+| Mage, Bard, Cleric | 9, 9 | 23, 23 | 32, 31 | 54, 54 |
+| Mage, Bard, Witch Doctor | 12, 11 | 21, 23 | 30, 33 | 51, 53 |
+| Mage, Tinker, Cleric | 10, 9 | 24, 23 | 33, 32 | 54, 54 |
+| Mage, Tinker, Witch Doctor | 12, 13 | 22, 24 | 31, 34 | 52, 54 |
+| The mean | 10.4, 10.4 | 21.8, 22.5 | 31.1, 31.9 | 52.4, 52.6 |
+| From the easiest to the hardest | 3, 4 | 4, 3 | 3, 5 | 3, 5 |
+
+The Deep Maw's levels are taken on 48 seeds because the heroes to come are fitted to her row, party by party, and twelve
+fights are too few to tell there: the four who start won 8 of 12 at level 50 and 6 of 12 at 52, and on 48 seeds their
+level is 53. On twelve the mean of her eight was 51.8, and single parties lay up to four levels off.
+
+The Clay Colossus at 310 and the Bone Lord at 165 would have kept the mean to half a level. But the measured player
+sends the four a new game starts with, who gain more by all this than the mean of the eight, and with those two numbers
+the hours below came up to 12% too soon. At 350 and 170 they hold.
+
+The checks allow 5 levels from the easiest party to the hardest now, in place of 6, and they play three seeds. At the
+Deep Maw that leaves much to luck: of 22 damages from 760 to 1,000, only 840 keeps within 5 both on twelve seeds and on
+three. If that check fails after a later change, look with `--seeds=48` before you move her number.
+
+**Every role counts.** How many levels more the other three need when one stays at camp: for the four who start, and in
+brackets the least and the most among the eight parties, on the same seeds as above. Before; now:
+
+| Left at camp | Slime King | Clay Colossus | Bone Lord | Deep Maw, 48 seeds |
+|---|---|---|---|---|
+| The tank | 3 (3 to 6); 3 (3 to 6) | 10 (7 to 13); 8 (8 to 12) | 8 (8 to 15); 9 (8 to 13) | 32 (21 to 33); 19 (19 to 25) |
+| The damage hero | 5 (4 to 5); 5 (3 to 6) | 12 (8 to 12); 12 (7 to 12) | 16 (13 to 16); 17 (11 to 17) | 32 (20 to 32); 27 (17 to 27) |
+| The support | 1 (1 to 3); 1 (1 to 3) | 4 (4 to 9); 3 (3 to 5) | 6 (6 to 9); 6 (4 to 8) | 11 (9 to 20); 8 (6 to 17) |
+| The healer | 4 (2 to 5); 4 (2 to 6) | 6 (6 to 10); 7 (7 to 11) | 13 (11 to 15); 15 (8 to 15) | 21 (21 to 27); 19 (18 to 24) |
+
+The support is worth less at the Clay Colossus than it was: much of what it brought there was stuns. On the three seeds
+the checks play, the Tinker is worth 2 levels there to the Mage and the Witch Doctor, the least they allow; before, no
+support was worth less than 3.
+
+**The hours** of the player `tools/tests/runs/test_sim_hours.py` holds, which were to stay within a tenth of what "After
+spec 398" has:
+
+| | Before (1, 2, 3) | Mean | Now (1, 2, 3) | Mean | Moved |
+|---|---|---|---|---|---|
+| The Slime King falls | 0.33, 0.40, 0.34 | 0.36 h | 0.33, 0.40, 0.34 | 0.36 h | none |
+| The Clay Colossus | 2.24, 2.09, 1.76 | 2.03 h | 2.13, 1.98, 2.04 | 2.05 h | +1.0% |
+| The Bone Lord | 5.99, 4.82, 4.89 | 5.23 h | 6.30, 4.81, 5.00 | 5.37 h | +2.6% |
+| The Deep Maw | 14.76, 16.70, 13.80 | 15.09 h | 15.23, 16.75, 14.57 | 15.52 h | +2.9% |
+| The talent tree full | 2.93, 2.53, 2.52 | 2.66 h | 2.95, 2.53, 2.60 | 2.69 h | +1.3% |
+| Lowest of the four at level 50 | 15.69, 17.33, 15.49 | 16.17 h | 15.96, 17.40, 15.72 | 16.36 h | +1.2% |
+
+Three seeds leave an hour to luck by about a tenth. On seeds 1 to 12 the Clay Colossus, the Bone Lord and the Deep Maw
+fall at 2.09, 4.77 and 13.96 hours, where they fell at 2.12, 4.84 and 14.64.
+
+**How much a level adds to a later guardian's damage** was fitted, as how fast levels, talents and gold come was not to
+change by this. Each number was played for 300 hours on seeds 1 to 3, and for the party that never leaves Mossy Hollow:
+
+| A level adds | Every talent at home, in game minutes | The four at level 100, in hours | A skin, an effect, in hours of gold | Stage 15 falls | Stage 20 falls | The Colony's last rank |
+|---|---|---|---|---|---|---|
+| 4% | 256, 260, 255 | 114, 105, 100 (107) | 3.5, 7.2 | 51, 50, 51 | 87, 78, 78 | 225, 222, 192 |
+| 5% | 265, 263, 259 | 120, 105, 101 (109) | 3.8, 7.8 | 58, 51, 53 | 103, 86, 86 | 227, 218, 189 |
+| 6% | 267, 262, 271 | 122, 102, 108 (111) | 4.3, 8.8 | 62, 51, 64 | 109, 98, 104 | 225, 212, 196 |
+| 7% | 265, 266, 283 | 129, 109, 109 (116) | 4.4, 9.0 | 68, 67, 68 | 128, 116, 115 | 229, 218, 197 |
+| **8%** | **286, 287, 281** | **130, 108, 112 (117)** | **4.3, 9.0** | **71, 66, 75** | **250, 132, 132** | **274, 219, 203** |
+| 9% | 277, 281, 284 | 129, 113, 109 (117) | 4.3, 8.9 | 70, 79, 69 | never, never, never | 288, 236, 219 |
+| 12%, before | 296, 313, 278 | 142, 126, 129 (132) | 9.4, 19.4 | 114, 107, 108 | never, never, never | never, 245, 238 |
+
+Three things were asked of it: every talent at home between 270 and 350 game minutes, as
+`tools/tests/runs/test_sim_home.py` holds it; the four at level 100 within a tenth of hour 120; and stage 20 beaten
+before hour 300. Only 8% does all three. Below 8% the Slime King's later stands hold the party at home too briefly, and
+above it the Deep Maw's stand on stage 20 holds the party that travels to the end.
+
+**The long game** of the player of "After spec 397" without `--rotate`, 300 hours on seeds 1, 2 and 3:
+
+| | Meant for | Before (1, 2, 3) | Mean | Now (1, 2, 3) | Mean |
+|---|---|---|---|---|---|
+| The Slime King falls | 0.33 h | 0.33, 0.40, 0.34 | 0.36 h | 0.33, 0.40, 0.34 | 0.36 h |
+| The Clay Colossus | 2 h | 2.36, 2.09, 2.27 | 2.24 h | 2.13, 1.98, 1.97 | 2.03 h |
+| The talent tree full | 3 h | 2.97, 2.53, 2.67 | 2.72 h | 2.97, 2.53, 2.64 | 2.71 h |
+| The Bone Lord | 6 h | 6.17, 4.33, 5.61 | 5.37 h | 6.03, 4.78, 4.88 | 5.23 h |
+| The Deep Maw | 15 h | 13.69, 16.62, 16.14 | 15.48 h | 14.20, 15.14, 14.15 | 14.50 h |
+| The Deep Maw on stage 10 | | 31, 44, 38 | 38 h | 30, 34, 30 | 31 h |
+| The Camp's upgrades maxed | 40 h | 33, 41, 35 | 36 h | 32, 38, 34 | 35 h |
+| The Deep Maw on stage 15 | | 114, 107, 108 | 110 h | 71, 66, 75 | 71 h |
+| The Deep Maw on stage 20 | | never, never, never | | 250, 132, 132 | 171 h |
+| The four at level 100 | 120 h | 142, 126, 129 | 132 h | 130, 108, 112 | 117 h |
+| The Colony's upgrades maxed | 250 h | never, 245, 238 | | 274, 219, 203 | 232 h |
+
+The Deep Maw's later stands no longer hold the party for the rest of the game. From stage 10 to stage 15 it was 63 to 83
+hours and is 32 to 45, and stage 20 comes 57 to 179 hours after that. What stops the party now is her stand on stage 25,
+with 9.6 times the health she first had. How long stage 20 holds is luck to a large part: she was beaten there after
+250, 132 and 132 hours, each time by four at level 100.
+
+- **A skin and an effect** cost 4.3 and 9.0 hours of the gold at hour 100. It was 9.4 and 19.4, and 5 and 10 are meant
+  ("After spec 237").
+- **The Colony's last rank** comes at 274, 219 and 203 hours, where it came never, at 245 and at 238: a tenth and more
+  sooner on two seeds of three. 250 is meant, and spec 417 fits its price.
+
+**A party that never leaves Mossy Hollow** holds every talent after 255 to 287 game minutes (seeds 1 to 6), where it
+took 278 to 313: the Slime King stands on every fifth stage there, and his later stands hold it for less time. The test
+plays the first three seeds; on the fourth it is under what the test allows.
+
+The level the game says a later Deep Maw is for (one more for each stage, `StageGoals.guardian_level`) is too low, as it
+was: it says 57 on stage 10, 62 on stage 15 and 67 on stage 20, and the party that beats her there is at 60 or 61, at 78
+to 80 and at 100. Before, it was at 62 to 66 on stage 10. Spec 417 sets it.

@@ -5,9 +5,10 @@ extends BardLook
 ## class colour and the outer two dim, the waves moving along it; four notes ride along it toward
 ## the target. It stands for as long as the ability has landings to come, and while it stands
 ## four notes circle the target's head. At each landing that reaches the target a note pops off
-## it and a ring pulses on the floor under it. At the last landing held the staff pulls back from
-## the Bard over [constant PULL], a halo stands at the target's feet and six notes are thrown out
-## from it. The target's body is not moved.
+## it and a ring pulses on the floor under it. On the tick of the last landing held, whether or not
+## that took hold of the target, the staff pulls back from the Bard over [constant PULL], a halo
+## stands at the target's feet and six notes are thrown out from it. The target's body is not
+## moved.
 ##
 ## Stuck in the Head keeps the staff until its three landings more. Catchy widens the floor ring
 ## to its radius and pops a note off each fighter beside the target it weakened. Singalong pops a
@@ -115,13 +116,8 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 		staff.ring_since[staff.rings] = act.age
 		staff.rings += 1
 	_pop(feet)
-	if event.tick >= staff.last_tick and staff.pulled == INF:
-		staff.pulled = act.age
-		staff.halo_at = Vector2(feet.x, feet.y - 3.0)
-		staff.halo_since = act.age
-		throw_notes(Vector2(feet.x, feet.y - 12.0), END_NOTES, 35.0, 16.0)
-		act.end_tick = -1
-		act.life = act.age + maxf(DrawerEffects.HALO_LIFE, RING_LIFE)
+	if event.tick >= staff.last_tick:
+		_finish(act, staff, feet)
 
 
 ## Catchy: a note off each fighter beside the target it weakened.
@@ -138,12 +134,30 @@ func status(event: SimEvent) -> void:
 		_pop(drawer.world().character(event.target_id).position)
 
 
+## A last landing that did not take hold (a guardian shakes a stun off) is never handed on: the tune
+## ends on its tick all the same.
 func tick(act: ClassDrawer.Act, _delta: float) -> void:
 	var staff: Staff = drawer.shape_of(act) as Staff
 	if staff == null or not drawer.standing(act.target):
 		return
-	staff.to.x = drawer.world().character(act.target).position.x
+	var feet: Vector2 = drawer.world().character(act.target).position
+	staff.to.x = feet.x
 	staff.head = drawer.head_of(act.target)
+	if drawer.world().simulation.tick >= staff.last_tick:
+		_finish(act, staff, feet)
+
+
+## The tune ends, once: the staff pulls back, the halo opens at the target's [param feet] and the
+## notes are thrown out from there.
+func _finish(act: ClassDrawer.Act, staff: Staff, feet: Vector2) -> void:
+	if staff.pulled < INF:
+		return
+	staff.pulled = act.age
+	staff.halo_at = Vector2(feet.x, feet.y - 3.0)
+	staff.halo_since = act.age
+	throw_notes(Vector2(feet.x, feet.y - 12.0), END_NOTES, 35.0, 16.0)
+	act.end_tick = -1
+	act.life = act.age + maxf(DrawerEffects.HALO_LIFE, RING_LIFE)
 
 
 ## The staff ends; a ring, the halo and the notes play out.

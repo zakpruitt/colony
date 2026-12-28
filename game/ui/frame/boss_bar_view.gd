@@ -52,9 +52,11 @@ const PIP_SECONDS: float = 0.3
 const SHOW_SECONDS: float = 0.12
 const HIDE_SECONDS: float = 0.2
 const DROP: float = 4.0
-## Its tooltip, under the guardian's name, and the line of its fury under that.
+## Its tooltip, under the guardian's name; the line of its fury under that; and the last line, how
+## long it shakes off stuns after one, in real seconds.
 const TIP: String = "A guardian holds the way on: beat it to go further."
 const FURY_TIP: String = "The longer the fight, the harder it hits"
+const STUNS_TIP: String = "It shakes off stuns for %.1f s after each one."
 
 ## How far the pen moves after a comma in the plain weight, read once; below 0 until then.
 static var _comma_advance: int = -1
@@ -210,7 +212,8 @@ func place(at: Vector2, width: float, _height: float) -> void:
 	_draw_raised()
 
 
-## The bar's tooltip, under the guardian's name: what a guardian is, then its fury.
+## The bar's tooltip, under the guardian's name: what a guardian is, its fury, and what it does
+## about stuns.
 func add_tips(tips: UiTip) -> void:
 	tips.attach(self, _tip, shown_name)
 
@@ -448,9 +451,11 @@ func _area_light() -> DeepglowTone:
 
 func _tip() -> String:
 	var harder: int = roundi(_last.harder() * 100.0) if _last != null else 0
-	if harder == 0:
-		return "%s\n%s." % [TIP, FURY_TIP]
-	return "%s\n%s: %d%% harder now." % [TIP, FURY_TIP, harder]
+	var fury: String = "%s." % FURY_TIP
+	if harder > 0:
+		fury = "%s: %d%% harder now." % [FURY_TIP, harder]
+	var stuns: String = STUNS_TIP % GamePace.real(BattleStatuses.SHAKES_OFF_SECONDS)
+	return "%s\n%s\n%s" % [TIP, fury, stuns]
 
 
 func _draw() -> void:
