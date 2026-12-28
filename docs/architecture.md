@@ -722,9 +722,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   (`beside`), in the order the game lists its classes as the tab comes into view (`stand_as_listed`).
   While it shows, a card keeps its place: the two of a swap trade theirs and a class found takes the next
   free one. After the last, one line says how many are not found and never who (`hidden_label`). The places
-  are as wide in every row (`place_wide`), by how many the game has of its fullest role: two of 323 pixels
-  today, three of 214 once a role has three others. So a new class needs nothing here (what it takes: `docs/standards.md`,
-  "Hero class").
+  are as wide in every row (`place_wide`), by how many there are of the fullest role, in play or in this colony
+  already: two of 323 pixels, three of 214 once a role has three others. So a new class needs nothing here (what
+  it takes: `docs/standards.md`, "Hero class"). After `At Camp` stands how many of `Gathering.PACKS` are taken
+  (`packs_label`), once more heroes are at camp than there are packs.
   Every card is `RosterCard.TALL` whatever it holds, so the four rows take 193 of the small room's 196
   pixels in every state; what a taller page has to spare, `_spread` shares among the gaps.
   Cards tint the landscape behind the portrait and show a recruit's artifact and arrival level; a
@@ -755,15 +756,18 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   so a taller scene shows more sky. Its own `_draw` paints the backdrop (`CampBackdrop.paint`: the
   dusk sky in bands of `UiColours` names, the stars, the ridge, the cliff with the mouth, the ground
   and the fire's pool), recorded in `painted` for tests, and runs only when its size changes. The
-  tents, bedrolls, logs and flame are `Sprite2D`s of the game's sheets. `refresh` seats the first
-  four of `Party.bench` at `seat_0` to `seat_3` when the bench or what one of them wears
-  (`World.looks`) changes, each a `CharacterSprite` made for a window (`WindowFigure`), with a
-  name `Label` under it (inner seats on the first line, outer ones on the second, so neighbours never
-  meet) and a box `Control` over it that tips and says `hero_picked` (the window shows the Heroes
-  tab). The figures' `process_mode` is disabled: only `CampScene.advance`, which `ShopWindow.advance`
-  calls only while the window is open, moves them (at `CALM` of the delta, their `HeroLife`,
-  `HeroSparks` and `HeroCloth` too) and the flame (`AmbienceLevel.FLAME_RATE`). A closed Camp
-  advances and draws nothing; an open, quiet one paints no backdrop.
+  tents, bedrolls, logs and flame are `Sprite2D`s of the game's sheets. `refresh` seats
+  `Party.bench`, up to `SEATS` (nine), at `SEAT_SPOTS` when the bench or what one of them wears
+  (`World.looks`) changes: the first four at the fire, the others about the camp in the order of their
+  distance from it, each facing what `CampSpots.FACES` says it stands by. Each is a `CharacterSprite`
+  made for a window (`WindowFigure`), with a name `Label` under it (of two seats within `NAME_ROOM` the
+  outer one's on the second line, so neighbours never meet) and a box `Control` over it that tips and
+  says `hero_picked` (the window shows the Heroes tab). The figures' `process_mode` is disabled: only
+  `CampScene.advance`, which `ShopWindow.advance` calls only while the window is open, moves them (at
+  `CALM` of the delta, their `HeroLife`, `HeroSparks` and `HeroCloth` too) and the flame
+  (`AmbienceLevel.FLAME_RATE`). A figure whose seat is more than `OUT_OF_VIEW` out of view is hidden and
+  not moved (`_show_seen`, on a placing), so nine at camp cost what the most in one view do. A closed
+  Camp advances and draws nothing; an open, quiet one paints no backdrop.
 - **The scene's pieces** (`game/ui/windows/camp/camp_piece.gd`): whatever else stands or speaks in it (the
   upgrades' things, the workshops, the great works, the trophies, the board, the trader, the bars, the pets,
   the tales, the talk) is a class that extends `CampPiece`. `CampScene.setup` makes each in the order they are
@@ -798,7 +802,7 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   are children of one `Node2D` at its spot, at the scene's scale, each a part drawn on one canvas
   pivoted at the spot: the kiln's `props/camp_kiln.png` (48x40, its smoke drawn on look 4's
   chimney and moved down to the others' by `rise_drop`), the apothecary's
-  `props/camp_apothecary.png` (56x44 at `apothecary`, 300 right of the fire: a cauldron whose mouth
+  `props/camp_apothecary.png` (56x44 at `apothecary`: a cauldron whose mouth
   is at one place in every look, its `glow`, green `bubbles_0` to `_3`, and `stains`, `sign` and
   `gilt`). `refresh` shows what changed of the level, the work (`Works.held > 0`) and
   `Works.finish`; from the keeper's level it makes the keeper, a `CharacterSprite` of
@@ -833,9 +837,11 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   Beacon can be shown once the kiln is built, its panel a `GreatWorkPanel` (below, "The
   Works tab"); clicked in the scene it shows the tab on the Beacon.
 - **A camp with room** (spec 265, `game/ui/windows/camp/camp_pan.gd`): the camp reaches
-  `CampScene.reach` sprite pixels right of the fire (`CampSpots.REACH`, 350, past the apothecary;
-  a spec that stands something further right raises it), the cliff its left
-  end. `CampScene.pan` is where the view's middle stands right of the fire, a whole sprite pixel
+  `CampScene.reach` sprite pixels right of the fire (`CampSpots.REACH`, past the Elder Tree;
+  whatever stands further right raises it), the cliff its left
+  end. The upgrades' things, the heroes at the fire and the trader are in the view it opens on; the
+  workshops, the great works, the trophies, the board and the places by them are looked along to.
+  `CampScene.pan` is where the view's middle stands right of the fire, a whole sprite pixel
   from 0 to `pan_room()`; `place_of` subtracts it, so everything that stands asks `place_of` and is
   placed again (`_panned`: the scene's `_place_all(false)`, which moves the names without wording
   them, then each piece's `place`, the arrows, one `queue_redraw`) only on a frame `CampScene.advance` moved the pan; `placings` counts them. A
@@ -855,17 +861,18 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   tab. A motion heard with the left button up forgets a press whose release went elsewhere.
 - **Gathering on screen** (spec 254): a bench card's `trip_button` (`RosterCard.show_trip`) reads
   `Gather`, `Call home` or `Collect` from `Gathering.state_of`; `RosterRow` words it with the rest
-  (its `ShownValues` see the state, the real minutes left, `Gathering.called_haul` and the haul
-  back, so a running trip rewords about once a minute), and the tip of `Call home` is the one
-  `show_trip` was given (`RosterCard.trip_tip`). What a hero called home would bring is the
+  (its `ShownValues` see the state, the real minutes left, `Gathering.called_haul`, the haul
+  back and whether a pack is free, so a running trip rewords about once a minute). The tip of
+  `Call home`, and of a `Gather` dull while no pack is free, is the one `show_trip` was given
+  (`RosterCard.trip_tip`). What a hero called home would bring is the
   simulation's: `Gathering.called_haul` counts the next step's tick, as the step takes it before
   the command, and shares `Gathering._cut` with the command itself. `Gather` opens
   `RosterTab.trip_panel` (a `TripPanel`, `game/ui/windows/camp/`), whose `sent` signal the tab turns
   into `Gathering.send`; `Esc` (`ShopWindow._input`), `Cancel`, `Send` and leaving the tab close it. While
   it is open the three other rows are hidden (every way of closing goes through `RosterTab.close_panel`,
   which shows them again), so the row and the panel fit the small room. `refresh` closes it when its hero
-  is no longer at rest, as the round's `Send again` sends without the tab, and leaves it open for whatever
-  else the colony does. Every ask
+  can no longer go, as the round's `Send again` sends without the tab and may take the last pack, and leaves it open
+  for whatever else the colony does. Every ask
   goes through `RosterTab._first_ask`, so a button pressed twice in a tick asks once. `TripPanel`'s
   statics word a trip for both views (`seconds_left` through `GamePace.real_of_ticks`,
   `haul_text`). `CampScene` sees each seated hero's trip
@@ -885,7 +892,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `collect_tip`, seeing the find and tale among what it is made from, and `RosterTab` bursts the card on a
   fresh `TRIP_FIND`. `CampTales`, a child of `CampScene` over the figures, keeps one `SpeechBubble` (the
   world's own, used without `SpeechBubbles`): `refresh` queues each seated hero back with a tale not
-  heard since `opened` (from `look_from_start`), `advance` shows one at a time for 5 s and stands it
+  heard since `opened` (from `look_from_start`), `advance` shows one at a time for 5 s, the first in view
+  of those waiting (a tale is told once: out of view it waits), and stands it
   at its seat's `place_of`, so it pans and clips with the scene, hidden while the seat is
   out of view (`in_view`, `CampTalk`'s too); with no bubble it does nothing. The
   simulation forgets a trip's tale and find as it gives them, so the `Journal` keeps each hero's
@@ -895,10 +903,10 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `AwayStory` tells up to three after the count of heroes back.
   `CampTalk`, the scene's child over `CampTales`, keeps a second `SpeechBubble` for the heroes'
   talk: a `RandomNumberGenerator` of its own (seeded from a constant and the tick the scene was
-  made on) draws a gap of 14 to 22 s from one line's start to the next, a hero standing at the fire
+  made on) draws a gap of 14 to 22 s from one line's start to the next, a hero standing in view
   and a `CampTalkDef` that fits its class and what `_true_now` finds (asked only as a line is
   chosen), two in three of a `when` other than `ANY` while one fits, never the id said last; a
-  reply comes 1 s after its line clears, over another seat. A tale showing hushes it, and it waits
+  reply comes 1 s after its line clears, over another seat in view. A tale showing hushes it, and it waits
   6 s after the tale; `opened` holds it 4 s. Between lines `advance` only counts down. `CampPets`
   stands a `PetFigure` (z reset to the scene's order) for each pet found and not fielded at
   `pet_0` to `pet_2`, made again when which pets are at camp changes, advanced at `CALM`; its boxes
@@ -912,14 +920,15 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   of the away report. An id means one thing: a great work's opens that great work.
   `CampRoundButton` (`CampTabs.round_button`) shows `CampRound`; only its `button` hides, while it would do nothing, in a
   holder always laid out, so the row holds still. `CampRound` notes a trip as it is collected (the simulation
-  forgets it) so its hero can be sent there again; `RosterTab.trips` is the same one. Every share
+  forgets it) so its hero can be sent there again, those noted last first and no more than there are packs free;
+  `RosterTab.trips` is the same one. Every share
   comes from `CampProgress`. On the watch the great works share a tile
   (`CampReadings.GREAT_WORK`); `CampReadings.spoken_of` says which one it speaks of, and a click asks for that one. In the scene
   `CampBars` stands the bars, wordless, at the feet of what they measure, and `CampRankPlate` shows `CampRank`, worked out four times a second at most. `CampRank` is the sim's (`sim/party/`): the `Simulation` counts the camp every ten seconds of game time and on loading a save, and hands what the rank gives to `Upgrades.standing`, a factor of its own in `xp_of`. No save holds it. `CampLight`, the scene's first child, is its light: `refresh` lists a `Light` for each thing that burns now, and two shaders share them (`camp_light.gdshaderinc`): `camp_glow` adds the pools and the Beacon's beam over the backdrop, `camp_rim`, worn by everything built (`wear`), lights the edges that face them. The shaders are told at each flicker (seven a second), when the camp is looked along and when the window moves; `WorkPicture` wears the same rim over a pool of its own.
   What a tile says is worded by `CampReadings`, for the row and for `Hud.camp_watch` (`CampWatch`),
   the frame's plate of what runs, which looks at nothing while it is hidden. A tile whose words
   (`CampTile.needed_width`) need more than half its width has a line to itself.
-  `CampBoard` stands `camp_board.png` at `board` (340; `CampSpots.REACH` 440) once
+  `CampBoard` stands `camp_board.png` at `board` once
   `Requests.is_open`, a paper part a posted place (`paper_N`, or `done_N` once done), seen in
   `refresh` through a `ShownValues`; a `REQUEST_POSTED` that `ShopWindow`'s listener hands it while
   open flutters its paper; its box's tip is a card (the requests going in the kind line, the done
@@ -1206,8 +1215,10 @@ loads on either with the same progress.
   by `order`): a length in game minutes (`ticks()`) and the `haul` a level 50 hero brings back.
   `Simulation.gathering` (`Gathering`, `sim/party/gathering.gd`) is a command field applied right
   after `Roster.apply`: `send(hero, area, trip)` starts a trip on the next step (`TRIP_STARTED`) for a
-  benched hero with no trip and in no waiting swap, to an open area; the haul is fixed then,
-  `haul * (50 + level) / 100` rounded down. Each step first takes a tick off every trip out, so a
+  benched hero with no trip and in no waiting swap, to an open area, while one of the `PACKS` (three) is
+  free: a trip takes one until its haul is collected (`packs_out()`), so what trips bring is what the prices
+  are fitted to however many wait at camp. The haul is fixed as it starts, `haul * (50 + level) / 100`
+  rounded down. Each step first takes a tick off every trip out, so a
   trip sent on tick T is back on T + `ticks()` (`TRIP_ENDED`), then applies the commands in order:
   `call_home` ends one out with the share of its haul its ticks out earned (`TRIP_ENDED`, flag set; a
   share of 0 leaves the hero no trip, and the `Journal` says so),
@@ -1219,8 +1230,9 @@ loads on either with the same progress.
   (`sim/trip_save.gd`) keeps `trips`, written only while one exists, one entry a hero in bench order:
   `{"hero", "area", "trip", "ticks_left", "haul", "back"}`, where `hero` is the id the hero takes on
   loading (ids are not saved, above). A save without it loads with none.
-  Refused by name: an unknown hero, one going down or one twice (`trips[1].hero`), an unknown area or
-  trip, a negative `ticks_left` or `haul`, and a `back` that is not true or false.
+  Refused by name: more trips than `PACKS`, an unknown hero, one going down or one twice
+  (`trips[1].hero`), an unknown area or trip, a negative `ticks_left` or `haul`, and a `back` that is not
+  true or false.
 - **Trips that tell a story (spec 264).** A class's `knack` (`HeroClassDef`, an area id) adds a
   quarter to a haul from that area: `haul_for(hero, trip, area)` takes the plain haul times
   `KNACK_NUMERATOR` / `KNACK_DENOMINATOR` (5 / 4, rounded down); without an area it counts none.

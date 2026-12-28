@@ -183,8 +183,8 @@ Read this before changing anything under `game/ui/` or `game/hud/`, a window, a 
   with the trip panel under the one row left), so nothing goes over or under a row. A word goes on a card, a line
   more in `TripPanel` beside one already there. With three beside in a row a card is 214 pixels wide, and
   its line starts 3 in: `Back with 67 old bones and a lost purse` inks 210, `In the Old Crypt, back in 10 h 59 min`
-  193. No role has three beside today, so try a new word on that tab with the made-up classes of `test_390`
-  (`_three_beside_each`) too.
+  193. Try a new word on that tab with everybody in the data on it: they need not be in play to stand at camp, and
+  the row then makes room for three (`test_416`'s `test_r2_thirteen_fit`, `RosterFixture._fits`).
   Words an upgrade or a draught gives go inside a sentence through `UiFormat.lower_first`, never
   `to_lower()`, which writes `xp`.
 - **A goal about something new** goes in a small class `Goals` asks (`StageGoals`, `CampGoal`, `SkillGoals`), handing it a
