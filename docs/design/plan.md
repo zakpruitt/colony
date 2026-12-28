@@ -40,12 +40,12 @@ Design pillars:
 - Heroes are recruited with a set class, then specialised through talents.
 - Item drops are randomised from the start, with standardised base types and random rolls.
 
-### Four roles, one hero each (decided 2026-12-27, being built)
+### Four roles, one hero each (built)
 
-A party is one tank, one damage hero, one support and one healer, always: a wrong party cannot be made. Who fills a
-role is free and mostly taste: every party of four roles should beat a guardian within about five levels of every
-other. A role may have any number of heroes to pick from, and the roles need not have as many as each other; a new
-hero is a file under `data/heroes/` that names its role.
+Specs 388 to 397, 399 and 400, decided on 2026-12-27. A party is one tank, one damage hero, one support and one
+healer, always: a wrong party cannot be made. Who fills a role is free and mostly taste: every mix of the seven heroes
+beats a guardian within a few levels of every other (3 to 6 as measured), and a party that leaves one of the four out
+needs more levels for it, so every role counts. CI holds both, by `python tools/dev.py parties`.
 
 | Role | What it is for | Heroes |
 |---|---|---|
@@ -54,12 +54,17 @@ hero is a file under `data/heroes/` that names its role.
 | Support | Buffs the party or marks its enemies, worth about a second damage hero | Bard, Tinker |
 | Healer | Mends, or shields before the blow lands; answers a guardian's big move | Cleric, Witch Doctor |
 
-- The first hero of each role starts a new game. The others are found, all of them equally easy to find.
+- A new game starts with a Knight, a Rogue, a Bard and a Cleric. The Mage, the Tinker and the Witch Doctor are found, all
+  three equally easy to find, and a hero is swapped only for another of its own role.
+- A guardian asks for all four: its ordinary hits are too heavy for anyone but a tank, its big move is the healer's to
+  answer, and it hits harder the longer the fight lasts, so damage and a support matter too.
 - Ordinary rooms stay safe for any full party, and a defeat costs a few seconds and a step back, so the game can be
   left running.
+- A role may have any number of heroes, and the roles need not have as many as each other. What a new hero takes is one
+  list: `docs/standards.md`, "Hero class".
 - The Ranger left: it was the closest to the Mage, and both fought from the back.
-- Drawn and waiting, not being built: the Shellback and other tanks, the Reaper and the Enforcer (damage), the
-  Clockmaker and the Lamplighter (support), the Druid and the Shepherd (healers).
+- Drawn and waiting: the Shellback and other tanks, the Reaper and the Enforcer (damage), the Clockmaker and the
+  Lamplighter (support), the Druid and the Shepherd (healers).
 
 ## The labyrinth
 
