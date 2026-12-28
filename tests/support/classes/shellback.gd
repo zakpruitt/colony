@@ -11,7 +11,7 @@ func fields() -> Dictionary:
 		"display_name": "Shellback",
 		"role": ROLE.TANK,
 		"max_health": 140,
-		"health_per_level": 17,
+		"health_per_level": 16,
 		"damage": 6,
 		"damage_per_level": 1,
 		"attack_interval": 1.4,
