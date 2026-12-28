@@ -83,7 +83,7 @@ var _seats := PackedVector2Array()
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
-	var act: ClassDrawer.Act = begin(&"flame", event, ability.windup + SLACK)
+	var act: ClassDrawer.Act = drawer.begin(&"flame", event, ability.windup + SLACK)
 	var passed := Passed.new()
 	passed.used = ability.windup
 	passed.allies = _along(event.source_id, _allies_of(event.source_id))
@@ -93,7 +93,7 @@ func started(event: SimEvent, ability: AbilityDef) -> void:
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"flame", event.source_id)
 	if act == null:
-		act = begin(&"flame", event, 0.0)
+		act = drawer.begin(&"flame", event, 0.0)
 		drawer.keep(act, Passed.new())
 	var passed: Passed = drawer.shape_of(act)
 	passed.used = act.age
@@ -130,7 +130,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, _augment: StringName) -> vo
 	var act: ClassDrawer.Act = drawer.find(&"flame", event.source_id)
 	if act != null:
 		(drawer.shape_of(act) as Passed).landed += 1
-	var burst: ClassDrawer.Act = begin(&"burst", event, BURSTS)
+	var burst: ClassDrawer.Act = drawer.begin(&"burst", event, BURSTS)
 	burst.at = drawer.reached_at(0, true)
 	throw_sparks(burst.at, BURST_SPARKS, SPARKS_FAST)
 

@@ -110,7 +110,7 @@ const SPARKS_FAST: float = 70.0
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
-	begin(&"falls", event, ability.windup + SLACK)
+	drawer.begin(&"falls", event, ability.windup + SLACK)
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -130,7 +130,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		light.sparks.append(sparks.delay + i * sparks.every)
 	var flare: AbilityEffect = DrawerEffects.added_by(ability, LAST_FLARE)
 	light.flares = flare.delay if flare != null else INF
-	var act: ClassDrawer.Act = begin(&"light", event, maxf(light.pool, light.beam))
+	var act: ClassDrawer.Act = drawer.begin(&"light", event, maxf(light.pool, light.beam))
 	light.x = act.at.x
 	light.walls = walls_beside(Vector2(light.x, drawer.floor_row() - 2.0))
 	drawer.keep(act, light)
@@ -149,7 +149,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 	if augment == FLYING_SPARKS:
 		if act != null:
 			(drawer.shape_of(act) as Light).landed += 1
-		var star: ClassDrawer.Act = begin(&"struck", event, STAR)
+		var star: ClassDrawer.Act = drawer.begin(&"struck", event, STAR)
 		star.at = drawer.reached_at(0, true)
 		throw_sparks(star.at, CRIT_SPARKS, SPARKS_FAST)
 	elif augment == LAST_FLARE:
@@ -159,7 +159,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 			var middle: float = feet.y - drawer.reached_at(i, true).y
 			reached.feet.append(feet)
 			reached.tall.append(maxf(FLARE_TALL, middle + FLARE_OVER))
-		drawer.keep(begin(&"flare", event, FLARE), reached)
+		drawer.keep(drawer.begin(&"flare", event, FLARE), reached)
 
 
 ## A critical hit by one whose weapon shines throws a few sparks.

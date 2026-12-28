@@ -129,7 +129,7 @@ func _init(by: LamplighterDrawer) -> void:
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
-	begin(&"gathers", event, ability.windup + SLACK)
+	drawer.begin(&"gathers", event, ability.windup + SLACK)
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -137,7 +137,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	if gathers != null:
 		gathers.life = gathers.age
 	_go_off(event)
-	var act: ClassDrawer.Act = begin(ID, event, LamplighterFlash.LASTS)
+	var act: ClassDrawer.Act = drawer.begin(ID, event, LamplighterFlash.LASTS)
 	var dazzled := Dazzled.new()
 	var wrong: AbilityEffect = DrawerEffects.added_by(ability, WRONG_ONE)
 	dazzled.wrong = wrong.delay if wrong != null else INF
@@ -184,12 +184,12 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 			cuts.at.append(drawer.reached_at(i, true))
 			cuts.ways.append(_way_to(id, _beside(id)))
 			throw_sparks(cuts.at[i], CUT_SPARKS, CUT_FAST)
-		drawer.keep(begin(&"cuts", event, CUT), cuts)
+		drawer.keep(drawer.begin(&"cuts", event, CUT), cuts)
 
 
 ## The shutter opens for one flash.
 func _go_off(event: SimEvent) -> void:
-	var act: ClassDrawer.Act = begin(&"flash", event, LamplighterFlash.LASTS)
+	var act: ClassDrawer.Act = drawer.begin(&"flash", event, LamplighterFlash.LASTS)
 	var lamp: Vector2 = lamp_of(act)
 	var walls: Vector2 = walls_beside(Vector2(lamp.x, drawer.floor_row() - 2.0))
 	drawer.keep(act, LamplighterFlash.new(drawer.world(), lamp, walls, act.salt))
@@ -200,7 +200,7 @@ func _flash_again(event: SimEvent, seconds: float) -> void:
 	_go_off(event)
 	var act: ClassDrawer.Act = drawer.find(ID, event.source_id)
 	if act == null:
-		act = begin(ID, event, seconds)
+		act = drawer.begin(ID, event, seconds)
 		drawer.keep(act, Dazzled.new())
 	var dazzled: Dazzled = drawer.shape_of(act)
 	dazzled.again = INF

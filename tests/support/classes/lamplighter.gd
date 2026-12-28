@@ -453,3 +453,15 @@ static func share_lit(
 			lit = lit or light.has(drawn.get(Vector2i(spot) + Vector2i.UP * up, Color.BLACK))
 		found += 1 if lit else 0
 	return float(found) / spots.size()
+
+
+## The light on a line, which the glow lightens to the colour itself; and the rim of the lit floor,
+## dimmer than the tone goes, and brighter as it opens.
+func mixed_colours(tone: DeepglowTone) -> Array[Color]:
+	const SHADE: float = LamplighterLitGround.SHADE
+	const BRIGHT: float = LamplighterLitGround.BRIGHT
+	return [
+		tone.dim.lerp(tone.colour, LamplighterLook.UNDER_GLOW),
+		tone.dim * Color(SHADE, SHADE, SHADE),
+		tone.colour * Color(BRIGHT, BRIGHT, BRIGHT),
+	]

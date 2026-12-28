@@ -71,16 +71,6 @@ func dress() -> void:
 	lines.dim = tone().dim
 
 
-## Begins an act as [method ClassDrawer.begin] does. One aimed at nobody, as every landing is,
-## faces the way its hero's figure does.
-func begin(look: StringName, event: SimEvent, life: float) -> ClassDrawer.Act:
-	var act: ClassDrawer.Act = drawer.begin(look, event, life)
-	var sprite: CharacterSprite = drawer.world().character(act.source)
-	if act.target < 0 and sprite != null:
-		act.facing = sprite.seat.facing
-	return act
-
-
 ## Paints on [param canvas], behind the figures, what [param act] shows there at its age.
 func draw_behind(_act: ClassDrawer.Act, _canvas: LamplighterBehind) -> void:
 	pass

@@ -99,7 +99,7 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 
 
 ## The calm fight goes the way of [member _way], its heroes at their [constant PLACES].
-func _stand_apart(ability: StringName, apart: Array[float] = APART) -> void:
+func _stand_apart(ability: StringName, apart: Array[float] = _apart) -> void:
 	super(ability, apart)
 	var wall: float = (_walls().x if _way > 0 else _walls().y + 1) / World.TILE
 	for i: int in _battle.heroes.size():
@@ -805,7 +805,7 @@ func test_r4_it_lets_go() -> void:
 	_tick_frames = 1
 	for ability: StringName in _four:
 		_fight(_five_of_each())
-		_check_it_goes_along(ability)
+		_check_a_step_ends_nothing(ability)
 		_check_it_lets_go(ability, TABLE.MOMENTS[ability], &"moths" if ability == LIT else LIT)
 		_fight(_five_of_each())
 		await _check_nothing_is_left(ability)
@@ -828,7 +828,7 @@ func _check_it_is_whole(what: String, slack: float = 0.0) -> void:
 
 ## In the middle of [param ability] the Lamplighter walks a step and strikes: that ends nothing of
 ## what it has begun, and its figure is its own.
-func _check_it_goes_along(ability: StringName) -> void:
+func _check_a_step_ends_nothing(ability: StringName) -> void:
 	_play_a_move(ability, 1)
 	var stood: float = _feet_of(_user).x
 	_fighter().move_speed = 2.5
