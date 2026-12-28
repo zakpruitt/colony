@@ -26,9 +26,6 @@ const FLASH_SHADER: Shader = preload("res://game/entities/flash.gdshader")
 # Idle.
 ## Seconds for one breath.
 const BREATH_PERIOD: float = 1.9
-## Seconds between blinks, and how long the eyes stay shut.
-const BLINK_EVERY: float = 3.3
-const BLINK_TIME: float = 0.12
 
 # Walking.
 ## Seconds per step: the body bobs once per step, a swinging part swings once per two.
@@ -147,8 +144,6 @@ var _sparks: HeroSparks
 var _parts: Dictionary[StringName, Sprite2D] = {}
 var _rest_position: Dictionary[StringName, Vector2] = {}
 var _rest_offset: Dictionary[StringName, Vector2] = {}
-## Where the weapon's pivot is relative to the arm's, so the weapon turns with the arm.
-var _weapon_from_arm: Vector2 = Vector2.ZERO
 
 var _phase: float = 0.0
 ## How many pixels a monster on the floor rises on each step, as its script said when it was made.
@@ -322,13 +317,7 @@ func play_death() -> void:
 	_death_time = 0.0
 	if monster != null:
 		monster.cancel()
-	_walking = false
-	sitting = false
-	seat.sit = 0.0
-	moves.stop()
-	_attack_time = -1.0
-	_cancel_time = -1.0
-	_hit_time = -1.0
+	_end_all()
 	_apply_pose()
 
 
@@ -339,15 +328,9 @@ func revive() -> void:
 		return
 	_dead = false
 	_death_time = -1.0
-	moves.stop()
-	_walking = false
+	_end_all()
 	_walk_weight = 0.0
 	_walk_time = 0.0
-	sitting = false
-	seat.sit = 0.0
-	_attack_time = -1.0
-	_cancel_time = -1.0
-	_hit_time = -1.0
 	_reset_pose()
 	visible = true
 
@@ -416,19 +399,22 @@ func advance(delta: float) -> void:
 		_apply_pose()
 
 
+## Ends all it was doing, at once: its walk, its seat, its moves, its blow and its flinch.
+func _end_all() -> void:
+	_walking = false
+	sitting = false
+	seat.sit = 0.0
+	moves.stop()
+	_attack_time = -1.0
+	_cancel_time = -1.0
+	_hit_time = -1.0
+
+
 ## True while nothing but its breath moves it: not held, walking, sitting, attacking, hit or dying.
 func _at_rest() -> bool:
-	return (
-		not held
-		and not _walking
-		and not sitting
-		and _walk_weight == 0.0
-		and seat.sit == 0.0
-		and _attack_time < 0.0
-		and _cancel_time < 0.0
-		and _hit_time < 0.0
-		and _death_time < 0.0
-	)
+	var moved: bool = held or _walking or sitting or _walk_weight > 0.0 or seat.sit > 0.0
+	var latest: float = maxf(maxf(_attack_time, _cancel_time), maxf(_hit_time, _death_time))
+	return not moved and latest < 0.0
 
 
 ## Breathing, walking and attacking move on by [param delta]; held still while stunned.
@@ -483,8 +469,6 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 		part.position = _rest_position[key]
 		_rig.add_child(part)
 		_parts[key] = part
-	if _parts.has(&"arm") and _parts.has(&"weapon"):
-		_weapon_from_arm = Vector2(sheet.part_pivot(&"weapon") - sheet.part_pivot(&"arm"))
 	set_facing(1)
 	if look.is_deepglow():
 		hulls.find_floor(_parts, SheetHulls.of(sheet, sheet_path), sheet)
@@ -609,14 +593,11 @@ func _apply_pose() -> void:
 		part.offset = _rest_offset[key] + _nudge_of(key)
 		part.transform = Transform2D(_turn_of(key), _rest_position[key])
 	if _parts.has(&"arm") and _parts.has(&"weapon"):
-		var arm: Sprite2D = _parts[&"arm"]
-		var weapon: Sprite2D = _parts[&"weapon"]
-		weapon.transform = arm.transform * Transform2D(_turn_of(&"weapon"), _weapon_from_arm)
+		var grip: Vector2 = _rest_position[&"weapon"] - _rest_position[&"arm"]
+		var in_hand := Transform2D(_turn_of(&"weapon"), grip)
+		_parts[&"weapon"].transform = _parts[&"arm"].transform * in_hand
 	# The hat rides the head's node, which its breath does not move: it follows the nudge.
 	look.crowned.follow(_nudge_of(&"head"))
-	if _parts.has(&"eyes"):
-		var blink: float = fposmod(_time + _phase * BLINK_EVERY, BLINK_EVERY)
-		_parts[&"eyes"].visible = blink >= BLINK_TIME
 	# A rise the pose already has (a hop) counts toward the lift; a drop (sitting) stays.
 	var lift: float = hulls.tip_lift(_rig_turn, _rig_scale, _part_turn, _part_nudge)
 	_rig_shift.y -= maxf(lift + minf(_rig_shift.y, 0.0), 0.0)
@@ -651,8 +632,8 @@ func _pose_breath(weight: float) -> void:
 		return
 	var breath: float = sin(TAU * (_time / BREATH_PERIOD + _phase))
 	var lagged: float = sin(TAU * (_time / BREATH_PERIOD + _phase) - 0.7)
-	_nudge(&"head", Vector2(0, _pixel(weight * (0.5 - 0.5 * breath))))
-	var arm_drop: float = _pixel(weight * (0.5 - 0.5 * lagged))
+	_nudge(&"head", Vector2(0, roundf(weight * (0.5 - 0.5 * breath))))
+	var arm_drop: float = roundf(weight * (0.5 - 0.5 * lagged))
 	_nudge(&"arm", Vector2(0, arm_drop))
 	_nudge(&"weapon", Vector2(0, arm_drop))
 
@@ -766,11 +747,6 @@ func _turn_of(key: StringName) -> float:
 
 func _nudge_of(key: StringName) -> Vector2:
 	return _part_nudge[key] if _part_nudge.has(key) else Vector2.ZERO
-
-
-## Rounds to whole pixels, so idle motion moves parts a pixel at a time and stays crisp.
-static func _pixel(value: float) -> float:
-	return roundf(value)
 
 
 static func _ease_out(u: float) -> float:
