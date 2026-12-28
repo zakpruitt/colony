@@ -46,7 +46,8 @@ a stutter.
   In a `_draw` that paints single pixels, the number of canvas commands is not the cost (a few
   thousand `draw_rect` calls are about 15 microseconds to the renderer); each GDScript call is, about
   200 ns a pixel and 1000 ns if a callable is asked for its colour (spec 149 measured it): cut calls
-  a pixel and paint runs as rectangles before reaching for a mesh or a texture.
+  a pixel and paint runs as rectangles before reaching for a mesh or a texture. A shape of many points that turns
+  or grows is a table of them made once and one `Transform2D * PackedVector2Array` a frame (`ShellbackSpiral`).
 
 ## What hangs on a hero
 
