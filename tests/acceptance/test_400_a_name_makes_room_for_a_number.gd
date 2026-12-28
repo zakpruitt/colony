@@ -20,6 +20,9 @@ const DARK: String = "."
 ## pixels under the first each is laid, the oldest first. A name is 10 high, and of three the oldest
 ## or the youngest pushes on both others.
 const LAID: Array[Array] = [[0, 5], [0, -5], [0, -10, -5], [0, 5, 10]]
+## How many pixels over the highest of them a big word's foot is: near enough to hold every one,
+## near enough for that one only, and too far to hold any.
+const WORD_OVER: Array[float] = [4.0, 16.0, 40.0]
 
 ## The furthest a name [method _follow] watched was from where its rise has it, in pixels.
 var _off_its_rise: float = 0.0
@@ -206,25 +209,28 @@ func test_r2_names_part() -> void:
 		_check_part("%s" % [down], _names_laid(down), down)
 
 
-## A big word over them, which no name is lifted onto, holds the upper one where it is: then the
-## lower one goes down from it, whether they were told before the word or as it showed.
+## A big word near over them, which no name is lifted onto, holds the upper one where it is: then
+## the lower one goes down from it, and of three the middle one holds the lowest in turn; whether
+## they were told before the word or as it showed.
 func test_r2_names_part_under_a_big_word() -> void:
 	_show(Simulation.new(SEED), true)
 	assert_true(_play_until(SimEvent.Kind.HIT), "a fight begins")
 	_name_alone()
 	for down: Array in LAID:
-		for told_first: bool in [true, false]:
-			var word: FxText = null if told_first else _big_word()
-			var names: Array[FxText] = _names_laid(down)
-			if told_first:
-				word = _big_word()
-			var first: Rect2 = names[0].rect()
-			var top: float = first.position.y + (down.min() as float)
-			var foot: float = word.rect().end.y - word.position.y
-			word.start(Vector2(first.get_center().x, top - 4.0 - foot))
-			var when: String = "before" if told_first else "after"
-			_check_part("%s, told %s the word" % [down, when], names, down, word)
-			_world.fx.remove(word)
+		for over: float in WORD_OVER:
+			for told_first: bool in [true, false]:
+				var word: FxText = null if told_first else _big_word()
+				var names: Array[FxText] = _names_laid(down)
+				if told_first:
+					word = _big_word()
+				var first: Rect2 = names[0].rect()
+				var top: float = first.position.y + (down.min() as float)
+				var foot: float = word.rect().end.y - word.position.y
+				word.start(Vector2(first.get_center().x, top - over - foot))
+				var when: String = "before" if told_first else "after"
+				var what: String = "%s, told %s the word %d px over them" % [down, when, over]
+				_check_part(what, names, down, over < WORD_OVER[-1])
+				_world.fx.remove(word)
 
 
 ## A word at twice the size of a name's that stands where it is put.
@@ -253,27 +259,37 @@ func _names_laid(down: Array) -> Array[FxText]:
 
 
 ## Plays on until [param names], laid [param down], have parted, a little at a time and by the
-## shorter way: the lowest stays where it is and each over it is lifted off those under it. Under
-## [param word], a big one, the highest stays and the others go down, and none is on the word.
-func _check_part(what: String, names: Array[FxText], down: Array, word: FxText = null) -> void:
+## shorter way: the lowest stays where it is and each over it is lifted off those under it. If a big
+## word is near enough to have them [param held], the highest stays and the others go down. Each
+## goes there straight, and none is ever on a big word.
+func _check_part(what: String, names: Array[FxText], down: Array, held: bool = false) -> void:
 	var laid: Array[float] = []
+	var gone: Array[float] = []
 	for text: FxText in names:
 		laid.append(text.screen_offset.y)
+		gone.append(0.0)
 	var crossed: int = 0
-	var on_the_word: int = 0
+	var on_a_word: int = 0
 	for i: int in roundi(READ / STEP):
+		var before: Array[float] = []
+		for text: FxText in names:
+			before.append(text.screen_offset.y)
 		_play_frame(false)
 		var crosses: bool = false
 		for a: int in names.size():
+			gone[a] += absf(names[a].screen_offset.y - before[a])
 			for b: int in a:
 				crosses = crosses or _covers(names[a], names[b])
-			on_the_word += int(word != null and names[a].rect().intersects(word.rect()))
+			for word: FxText in _texts(&"banner"):
+				on_a_word += int(names[a].rect().intersects(word.rect()))
 		crossed += int(crosses)
 	assert_gt(crossed, 3, "%s: setup: one lies over the other, and is not gone at a jump" % what)
 	assert_lte(crossed * STEP, 0.25, "%s: they part" % what)
-	assert_eq(on_the_word, 0, "%s: none lies on the word" % what)
+	assert_eq(on_a_word, 0, "%s: none lies on the word" % what)
 	for i: int in names.size():
 		var under: int = down.filter(func(at: int) -> bool: return at > down[i]).size()
-		var lifts: int = under if word == null else under + 1 - names.size()
+		var lifts: int = under + 1 - names.size() if held else under
 		var rose: float = laid[i] - names[i].screen_offset.y
-		assert_almost_eq(rose, 6.0 * lifts, 1.0, "%s: how far name %d is lifted" % [what, i + 1])
+		var told: String = "%s: how far name %d" % [what, i + 1]
+		assert_almost_eq(rose, 6.0 * lifts, 1.0, told + " is lifted")
+		assert_almost_eq(gone[i], absf(rose), 0.5, told + " went for it")

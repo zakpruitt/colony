@@ -163,8 +163,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **Of two names that meet the upper one is lifted, whichever is older** (`AbilityEffects._part_names`), so they
   part by at most a name's height and one that is pushed from below pushes on what is over it. When the younger was
   lifted, it went up through the older one, and in a pile of three both rose together (0.42 seconds over one
-  another). Only a big word close over the upper one turns it round: the lower one goes down. `test_400` counts the
-  crossings of `class_parties()`; a new hero's moves put new piles together, so play that script.
+  another). Only a big word close over the upper one turns it round: that one is held, and so is each that lies
+  under a held one, so the whole pile goes down. With only the first held, the second was told to drop and to rise
+  at once and stood still. `test_400` counts the crossings of `class_parties()`; a new hero's moves put new piles
+  together, so play that script.
 - **A text that goes before its time has its `life` cut, never its `age` moved on.** `FxText` works out where it
   is drawn from its age, so a name whose age is moved to its last blinks hops 3 pixels up as it goes, and
   whoever asked where it will be (`rects_ahead`) was told wrong. What starts a text again gives it its whole life
