@@ -673,13 +673,13 @@ Zak's machine; each hero's spec holds what it needs of it.
 | 405 | [How the eight stand](405-how-the-eight-stand/spec.md) (the Charmer's scarf is a live snake, the Reaper comes apart into mist, the Shellback's eyes go their own ways, the Shepherd has its lamb and the Enforcer its puck; a moving material and idle extras for each of the eight): in-progress | 404 |
 | 419 | [How the eight strike](419-how-the-eight-strike/spec.md) (an ordinary strike of each hero's own: the snake bites, the shell goes out on a string of slime, the lamb takes a run at it; what a strike does stays as it is; and a move may say one small word): provisional | 404, 405 |
 | 420 | [What a guardian withstands](420-what-a-guardian-withstands/spec.md) (after a stun a guardian shakes the next ones off for 5 seconds, where it was stunned for up to half of a fight; a later guardian's damage grows more slowly; as hard as before where each first stands): in-progress | 398, 403 |
-| 406 | [The Shellback](406-the-shellback/spec.md) (a tank that keeps the damage it takes and pays it back: Duck In, Rollout, Slick, Give It Back): provisional | 402, 403, 404, 420 |
+| 406 | [The Shellback](406-the-shellback/spec.md) (a tank that keeps the damage it takes and pays it back: Duck In, Rollout, Slick, Give It Back): provisional | 402, 403, 404, 405, 420 |
 | 407 | [The Charmer](407-the-charmer/spec.md) (a tank with a live snake: Shed Skin, Big Softy, Snake Dance, Swallowed Whole): provisional | 402, 403, 404, 405, 420 |
 | 408 | [The Reaper](408-the-reaper/spec.md) (damage to a whole line: Out of the Mist, Sow and Reap, The Last Straw, Harvest Moon): provisional | 402, 403, 404, 405, 420 |
 | 409 | [The Enforcer](409-the-enforcer/spec.md) (damage with a puck, a shoulder and fists: Slap Shot, Into the Boards, Drop the Gloves, Hat Trick): provisional | 402, 403, 404, 405, 419, 420 |
-| 410 | [The Lamplighter](410-the-lamplighter/spec.md) (a support that turns hits critical: Lit Ground, Moths, Dazzle, Pass the Flame): provisional | 402, 403, 404, 420 |
-| 411 | [The Clockmaker](411-the-clockmaker/spec.md) (a support that finds more time: Wind Up, Once More, Turn It Back, Stop the Clock): provisional | 402, 403, 404, 420 |
-| 412 | [The Druid](412-the-druid/spec.md) (a healer whose heals grow: Seedling, Barkskin, Old Oak, Great Stag): provisional | 402, 403, 404, 420 |
+| 410 | [The Lamplighter](410-the-lamplighter/spec.md) (a support that turns hits critical: Lit Ground, Moths, Dazzle, Pass the Flame): provisional | 402, 403, 404, 405, 420 |
+| 411 | [The Clockmaker](411-the-clockmaker/spec.md) (a support that finds more time: Wind Up, Once More, Turn It Back, Stop the Clock): provisional | 402, 403, 404, 405, 420 |
+| 412 | [The Druid](412-the-druid/spec.md) (a healer whose heals grow: Seedling, Barkskin, Old Oak, Great Stag): provisional | 402, 403, 404, 405, 420 |
 | 413 | [The Shepherd](413-the-shepherd/spec.md) (a healer with wool, milk and sheep: Fleece, Warm Milk, Counting Sheep, The Whole Flock): provisional | 402, 403, 404, 405, 419, 420 |
 | 414 | [The whole cast comes in](414-the-whole-cast-comes-in/spec.md) (the eight can be found and the Tinker and the Witch Doctor leave the game, with everything that was theirs): provisional | 406 to 413, 416 |
 | 415 | [Outfits for the eight](415-outfits-for-the-eight/spec.md) (two colourways and an effect for the first ability of each, as today's heroes have): provisional | 404 to 413 |

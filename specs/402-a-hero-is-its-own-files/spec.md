@@ -30,7 +30,10 @@ a cache may hold it.
 - **R3. Built in steps.** A class that lists no abilities is not finished (`HeroClassDef.is_finished()`): it may stand in
   the data, never in play (`validate()` says so). A check over every class asks an unfinished one only for what it has:
   its definition is usable, its figure stands and moves. From the moment a class lists its four abilities every check
-  holds it to everything a hero has.
+  holds it to everything a hero has. What a finished class goes without its `ClassTable` says: left unsaid, it has a
+  ribbon, idle extras and outfits, and the checks ask for them. (The eight get their outfits last, in 415: until then
+  their tables say so.) Each class has a line of its own at camp for any time; that the line names the class, as 269 had
+  it, is not asked any more.
 - **R4. The eight stand in the data,** unfinished and not in play, with the values of the table below. Each looks like
   a hero of its role (`looks_like`) until its own figure comes (404).
 - **R5. Tests take the heroes from the data.** No test, in `tests/` or `tools/tests/`, lists the classes to mean all of
@@ -145,7 +148,8 @@ leaving (414), outfits (415), the Camp's look with more than three waiting (416)
 - `tools/godot/parties.gd`, `tools/godot/guardian_fights.gd`, `tools/godot/sim_series.gd`, `tools/devkit/parties.py`,
   `tools/wiki_media.py` (`hero_classes()` gives the classes in play), `tools/tests/`
 - `tests/`
-- `docs/standards.md`, `docs/architecture.md`, `docs/guides/`, `CLAUDE.md` (its row on `parties`)
+- `docs/standards.md`, `docs/architecture.md`, `docs/guides/`, `CLAUDE.md` (its row on `parties`), `docs/style-bible.md`
+  (its two lines on `UiIcon.SHEETS`), `.claude/skills/write-spec/SKILL.md` (what it says of taking a class out)
 
 ## Open questions
 
