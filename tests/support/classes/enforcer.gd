@@ -31,3 +31,7 @@ func fields() -> Dictionary:
 ## They are still to come.
 func has_outfits() -> bool:
 	return false
+
+
+func extras() -> Dictionary[StringName, Array]:
+	return {&"chip": [&"rate", 5.0], &"breath": [&"rate", 5.0 / 4.1]}

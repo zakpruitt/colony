@@ -34,3 +34,7 @@ func fields() -> Dictionary:
 ## They are still to come.
 func has_outfits() -> bool:
 	return false
+
+
+func extras() -> Dictionary[StringName, Array]:
+	return {&"antler": [&"kept", 6.0], &"leaf": [&"rate", 0.9]}

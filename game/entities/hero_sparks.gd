@@ -3,14 +3,15 @@ extends Node2D
 ## Each class's idle extras (docs/style-bible.md): the small, few, slow things that tell them
 ## apart when nothing is happening. A glint climbs the Knight's blade and sparks lift off it, stars
 ## twinkle on the Mage's robe, notes drift up from the Bard, spirits wheel round the Witch Doctor's
-## staff. What each class shows, where, how often and for how long is [constant EXTRAS].
+## staff. What each class shows, where, how often and for how long is [constant HeroExtras.ROWS].
 ##
 ## A child of its [CharacterSprite], made by the sprite for a hero's sheet ([method make]), before
 ## its ribbon. Its clock is its own, moved on by the frame's time in its own [method _process] at
 ## [constant PROCESS_PRIORITY], after the [World] has placed and posed the heroes. The sprite tells
 ## it, each pose, whether the figure flashes or has fallen: then, and while the hero is hidden,
 ## nothing starts, and what is already in the air finishes. While the world catches up after a
-## stall nothing moves on or starts, and every piece is gone.
+## stall nothing moves on or starts, and every piece is gone. What is asked for by no piece alive or
+## due is not worked out: a hero with nothing in the air costs a countdown a row.
 ##
 ## Every piece is a few whole pixels in the sprite's parent's pixels, divided by the sprite's own
 ## scale (the world's, for a hero in the [World]), drawn through the inverse of the sprite's
@@ -23,12 +24,13 @@ extends Node2D
 ## made once, at most [constant MAX_PIECES] of them; it is drawn again only when what it shows has
 ## changed.
 
-## How a row of [constant EXTRAS] makes its pieces: a glint running along a part every so often,
-## stars twinkling at fixed points, pieces circling a point, or pieces started at a rate.
-enum How { RUN, TWINKLE, ORBIT, EMIT }
-## How a piece is drawn.
-enum Look { GLINT, STAR, DOT, SPIRIT, SPARK, MOTE, NOTE, SMOKE, DROP, SHARD, RAY, CROSS }
+const How = HeroExtras.How
+const Look = HeroExtras.Look
+## Class id -> its rows ([constant HeroExtras.ROWS]).
+const EXTRAS: Dictionary[StringName, Array] = HeroExtras.ROWS
 
+## From a pixel's corner to its middle, which is what a pose turns.
+const MIDDLE: Vector2 = Vector2(0.5, 0.5)
 const MAX_PIECES: int = 24
 ## The most pixels one piece draws: a glint's cross at its widest.
 const PIECE_PIXELS: int = 9
@@ -46,17 +48,31 @@ const BLINKS: float = 20.0
 ## The length in pixels of a falling star's ray, and the way it points (facing right).
 const RAY_LENGTH: float = 7.0
 const RAY_ANGLE: float = 0.5
-## A star twinkles at sin(pace t + STAR_PHASE phase): shown above STAR_SHOWN, in the class colour
-## above STAR_LIT and hot above STAR_HOT, dim below.
+## The looks of a twinkling row, whose light is at sin(pace t + STAR_PHASE phase): shown above x, in
+## the class's colour above y and hot above z, dim below. A star goes out between its twinkles; an
+## ember only cools.
 const STAR_PHASE: float = 2.3
-const STAR_SHOWN: float = 0.1
-const STAR_LIT: float = 0.45
-const STAR_HOT: float = 0.8
+const TWINKLES: Dictionary[int, Vector3] = {
+	Look.STAR: Vector3(0.1, 0.45, 0.8),
+	Look.EMBER: Vector3(-2.0, -0.2, 0.55),
+}
 ## A glint's cross is open while sin(share of life * PI) is above CROSS_OPEN, two pixels wide above
 ## CROSS_WIDE; its arms.
 const CROSS_OPEN: float = 0.45
 const CROSS_WIDE: float = 0.9
 const CROSS_ARMS: Array[Vector2] = [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
+## A leaf sways this many pixels to each side, this many radians a second.
+const LEAF_SWAY: float = 3.0
+const LEAF_PACE: float = 4.0
+## Cold air is this many pixels long at first; it thins out behind.
+const COLD_LENGTH: int = 3
+## The looks of a single loose pixel, each with the share of its life it is hot until (x) and dim
+## from (y): a spark cools, a mote stays in the class's colour, a drop has cooled on the floor.
+const SPECKS: Dictionary[int, Vector2] = {
+	Look.SPARK: Vector2(0.25, 0.7),
+	Look.MOTE: Vector2(0.3, INF),
+	Look.DROP: Vector2(0.0, 0.5),
+}
 ## A shard's three more pixels while it is two wide.
 const SHARD_REST: Array[Vector2] = [Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]
 ## A note's pixels from its foot: two along the foot, the stem, and from NOTE_FLAG on its hot flag.
@@ -64,230 +80,11 @@ const NOTE: Array[Vector2] = [
 	Vector2(0, 0), Vector2(1, 0), Vector2(1, -1), Vector2(1, -2), Vector2(1, -3), Vector2(2, -3)
 ]
 const NOTE_FLAG: int = 4
-## The share of its life after which a drop on the floor has cooled to the class's dim colour.
-const DROP_COOLED: float = 0.5
-
-## Class id -> its rows. Each row is one kind of piece: `kind` names it, `how` and `look` say what
-## it is, `part` is the part it starts on or rides (empty: the feet, which mirror but do not lean).
-## Points are canvas pixels of the class's 32x32 sheet at rest; the feet are its pivot, 15,31.
-## RUN: a white pixel `from` -> `to` over `life` seconds every `every`. TWINKLE: `points`, each with
-## its `phases`, at `sin(pace t + 2.3 phase)`. ORBIT: `count` pieces round `at`, `radius` away,
-## `pace` radians a second, `gap` radians apart, with a tail of `tail` pixels `tail_gap` apart and a
-## `wobble` of pixels. EMIT: `burst` pieces `rate` times a second (exactly every `every` seconds, if
-## given) from `at` plus up to `spread`, moving at `speed` plus up to `speed_spread` pixels a second
-## (x turned with the facing), pulled down by `fall`, living `life` plus up to `life_spread`
-## seconds; `fixed` rides the part instead.
-const EXTRAS: Dictionary[StringName, Array] = {
-	&"knight":
-	[
-		{
-			"kind": &"glint",
-			"how": How.RUN,
-			"look": Look.GLINT,
-			"part": &"weapon",
-			"from": Vector2(21, 20),
-			"to": Vector2(21, 2),
-			"life": 0.45,
-			"every": 2.6,
-		},
-		{
-			"kind": &"spark",
-			"how": How.EMIT,
-			"look": Look.SPARK,
-			"part": &"weapon",
-			"at": Vector2(20, 2),
-			"spread": Vector2(2, 18),
-			"speed": Vector2(4, -32),
-			"speed_spread": Vector2(10, 18),
-			"fall": -30.0,
-			"life": 0.5,
-			"life_spread": 0.5,
-			"rate": 5.0,
-		},
-	],
-	&"mage":
-	[
-		{
-			"kind": &"hat_star",
-			"how": How.TWINKLE,
-			"look": Look.STAR,
-			"part": &"head",
-			"points": [Vector2(16, 4), Vector2(14, 7)],
-			"phases": [0.0, 2.1],
-			"pace": 1.7,
-		},
-		{
-			"kind": &"robe_star",
-			"how": How.TWINKLE,
-			"look": Look.STAR,
-			"part": &"body",
-			"points":
-			[Vector2(11, 24), Vector2(18, 27), Vector2(12, 28), Vector2(15, 25), Vector2(19, 23)],
-			"phases": [1.2, 3.3, 5.1, 0.6, 2.7],
-			"pace": 1.7,
-		},
-		{
-			"kind": &"orb_mote",
-			"how": How.ORBIT,
-			"look": Look.DOT,
-			"part": &"weapon",
-			"at": Vector2(20, 2),
-			"count": 2,
-			"radius": Vector2(6, 2.4),
-			"pace": 2.6,
-			"gap": PI,
-		},
-		{
-			"kind": &"falling_star",
-			"how": How.EMIT,
-			"look": Look.RAY,
-			"part": &"",
-			"at": Vector2(-1, -15),
-			"spread": Vector2(18, 8),
-			"speed": Vector2(62, 34),
-			"life": 0.32,
-			"rate": 0.45,
-		},
-	],
-	&"rogue":
-	[
-		{
-			"kind": &"glint",
-			"how": How.RUN,
-			"look": Look.GLINT,
-			"part": &"weapon",
-			"from": Vector2(19, 18),
-			"to": Vector2(20, 11),
-			"life": 0.3,
-			"every": 3.1,
-		},
-		{
-			"kind": &"drop",
-			"how": How.EMIT,
-			"look": Look.DROP,
-			"part": &"weapon",
-			"at": Vector2(21, 19),
-			"fall": 300.0,
-			"life": 1.5,
-			"rate": 1.3,
-		},
-		{
-			"kind": &"shard",
-			"how": How.EMIT,
-			"look": Look.SHARD,
-			"part": &"",
-			"at": Vector2(6, 17),
-			"spread": Vector2(10, 10),
-			"speed": Vector2(-14, -18),
-			"speed_spread": Vector2(8, 10),
-			"life": 0.5,
-			"life_spread": 0.3,
-			"rate": 4.0,
-		},
-	],
-	&"cleric":
-	[
-		{
-			"kind": &"sun_spark",
-			"how": How.ORBIT,
-			"look": Look.DOT,
-			"part": &"weapon",
-			"at": Vector2(20, 4),
-			"count": 4,
-			"radius": Vector2(7, 7),
-			"pace": 0.9,
-			"gap": PI / 2.0,
-		},
-		{
-			"kind": &"mote",
-			"how": How.EMIT,
-			"look": Look.MOTE,
-			"part": &"weapon",
-			"at": Vector2(16, 6),
-			"spread": Vector2(8, 0),
-			"speed": Vector2(-3, -20),
-			"speed_spread": Vector2(6, 10),
-			"life": 0.9,
-			"rate": 3.0,
-		},
-		{
-			"kind": &"robe_glint",
-			"how": How.EMIT,
-			"look": Look.CROSS,
-			"part": &"body",
-			"fixed": true,
-			"at": Vector2(9, 1),
-			"spread": Vector2(14, 24),
-			"life": 0.4,
-			"rate": 1.1,
-		},
-	],
-	&"bard":
-	[
-		{
-			"kind": &"note",
-			"how": How.EMIT,
-			"look": Look.NOTE,
-			"part": &"",
-			"at": Vector2(17, 7),
-			"spread": Vector2(10, 0),
-			"speed": Vector2(6, -24),
-			"speed_spread": Vector2(8, 8),
-			"life": 1.1,
-			"every": 0.55,
-		},
-	],
-	&"tinker":
-	[
-		{
-			"kind": &"pack_spark",
-			"how": How.EMIT,
-			"look": Look.SPARK,
-			"part": &"body",
-			"at": Vector2(6, 17),
-			"speed": Vector2(-50, -80),
-			"speed_spread": Vector2(40, 50),
-			"fall": 300.0,
-			"life": 0.4,
-			"life_spread": 0.4,
-			"rate": 0.9,
-			"burst": 4,
-		},
-	],
-	&"witch_doctor":
-	[
-		{
-			"kind": &"spirit",
-			"how": How.ORBIT,
-			"look": Look.SPIRIT,
-			"part": &"weapon",
-			"at": Vector2(22, 5),
-			"count": 3,
-			"radius": Vector2(8, 3.6),
-			"pace": 2.1,
-			"gap": TAU / 3.0,
-			"tail": 4,
-			"tail_gap": 0.26,
-			"wobble": 1.5,
-		},
-		{
-			"kind": &"smoke",
-			"how": How.EMIT,
-			"look": Look.SMOKE,
-			"part": &"head",
-			"at": Vector2(12, 0),
-			"spread": Vector2(6, 0),
-			"speed": Vector2(-2, -14),
-			"speed_spread": Vector2(0, 5),
-			"life": 1.5,
-			"rate": 3.0,
-		},
-	],
-}
 
 ## The rows of this hero's class, read once.
 var _rows: Array[Extra] = []
-## Per row: seconds to its next start, and how many pieces it has started.
+## Per row: seconds to its next start (0 for a kept row, looked at every frame), and how many pieces
+## it has started.
 var _next: PackedFloat32Array = []
 var _started: PackedInt32Array = []
 ## Per kept member (rows' members in order), the piece showing it, or -1; and each row's first.
@@ -307,6 +104,9 @@ var _seed: PackedFloat32Array = []
 ## it started, so a hero climbing on leaves it where it fell.
 var _ground: PackedFloat32Array = []
 var _alive: int = 0
+## One past the last place that may hold a piece; how many members of kept rows no piece shows.
+var _top: int = 0
+var _missing: int = 0
 
 ## The pixels drawn and their colours, the first [member _drawn] of them.
 var _pixels: PackedVector2Array = []
@@ -314,11 +114,20 @@ var _colours: PackedColorArray = []
 var _drawn: int = 0
 var _changed: bool = false
 
-## Per row, the transform from its part's canvas to the world, this frame.
+## Per row, the transform from its part's canvas to the world, whether nothing of it shows, and the
+## frame both were read for, counted in [member _frame]; and the frame the floor was read for.
 var _posed: Array[Transform2D] = []
+var _hidden: Array[bool] = []
+var _posed_for: PackedInt32Array = []
+var _floor_for: int = -1
+var _frame: int = 0
 var _clock: float = 0.0
 var _rng := RandomNumberGenerator.new()
+## Its colours, and its class's three of them.
 var _tone: DeepglowTone
+var _colour: Color
+var _hot: Color
+var _dim: Color
 var _pivot: Vector2 = Vector2.ZERO
 ## The body at rest, facing right, in pixels from the pivot pixel.
 var _box: Rect2 = Rect2()
@@ -331,6 +140,8 @@ var _sprite: Node2D
 var _mirror: Node2D
 var _rig: Node2D
 var _parts: Dictionary[StringName, Sprite2D] = {}
+## Its hero's companion, which some rows start from; null for none.
+var _companion: HeroCompanion
 var _world: World
 var _flashing: bool = false
 var _fallen: bool = false
@@ -365,6 +176,12 @@ class Extra:
 	var tail: int
 	var tail_gap: float
 	var wobble: float
+	var hot: float
+	## Its look's row of [constant TWINKLES] or [constant SPECKS], and whether it has one.
+	var twinkle: Vector3
+	var speck: Vector2
+	var twinkles: bool
+	var is_speck: bool
 
 	func _init(row: Dictionary) -> void:
 		kind = row["kind"]
@@ -397,6 +214,11 @@ class Extra:
 		tail = row.get("tail", 1)
 		tail_gap = row.get("tail_gap", 0.0)
 		wobble = row.get("wobble", 0.0)
+		hot = row.get("hot", 0.0)
+		twinkles = how == How.TWINKLE
+		twinkle = TWINKLES.get(look, Vector3.ZERO)
+		is_speck = SPECKS.has(look)
+		speck = SPECKS.get(look, Vector2.ZERO)
 
 	## True for a row whose pieces are kept showing, started anew as each ends.
 	func kept() -> bool:
@@ -423,7 +245,8 @@ static func make(
 	sparks._mirror = mirror
 	sparks._rig = rig
 	sparks._parts = parts
-	sparks._tone = HeroLooks.class_tone(class_id)
+	sparks._companion = mirror.get_node_or_null(^"Companion") as HeroCompanion
+	sparks._take_tone(HeroLooks.class_tone(class_id))
 	sparks._pivot = Vector2(sheet.pivot)
 	sparks._rng.seed = hash(place) + 1350
 	sparks._clock = sparks._rng.randf_range(0.0, 10.0)
@@ -434,7 +257,8 @@ static func make(
 	sparks.material = look
 	for row: Dictionary in EXTRAS[class_id]:
 		var extra := Extra.new(row)
-		if extra.part.is_empty() or parts.has(extra.part):
+		var held: bool = extra.part.is_empty() or parts.has(extra.part)
+		if held or (extra.part == HeroExtras.COMPANION and sparks._companion != null):
 			sparks._rows.append(extra)
 	sparks._lay_out()
 	return sparks
@@ -478,6 +302,7 @@ func colours() -> PackedColorArray:
 
 ## The row of pixels the hero stands on, in the same pixels as [method pixels].
 func floor_row() -> float:
+	_read_floor()
 	return _floor
 
 
@@ -489,10 +314,17 @@ func pose(flashing: bool, fallen: bool) -> void:
 
 ## Lays its pieces in [param tone]'s colours from now on: a hero's colourway put on or taken off.
 func dye(tone: DeepglowTone) -> void:
-	_tone = tone
+	_take_tone(tone)
 	if _sprite != null:
 		_lay_pixels()
 	queue_redraw()
+
+
+func _take_tone(tone: DeepglowTone) -> void:
+	_tone = tone
+	_colour = tone.colour
+	_hot = tone.hot
+	_dim = tone.dim
 
 
 func _enter_tree() -> void:
@@ -515,21 +347,22 @@ func advance(delta: float) -> void:
 	if _world != null and _world.catching_up():
 		if _alive > 0:
 			_clear()
-		_lay_pixels()
+		if _drawn > 0:
+			_lay_pixels()
 		return
 	var seconds: float = minf(delta, MAX_STEP)
 	_clock += seconds
-	_measure()
+	_frame += 1
 	if modulate != _mirror.modulate:
 		modulate = _mirror.modulate
-	var quiet: bool = _flashing or _fallen or not is_visible_in_tree()
-	quiet = quiet or _sprite.modulate.a <= 0.0
-	for piece: int in MAX_PIECES:
-		if _row_of[piece] >= 0:
-			_move(piece, seconds)
-	for row: int in _rows.size():
-		_start_due(row, seconds, quiet)
-	_lay_pixels()
+	if _alive > 0:
+		_move_all(seconds)
+	for row: int in _next.size():
+		_next[row] -= seconds
+		if _next[row] <= 0.0:
+			_start_due(row)
+	if _alive > 0 or _drawn > 0:
+		_lay_pixels()
 
 
 func _draw() -> void:
@@ -558,6 +391,11 @@ func _lay_out() -> void:
 		_first_member[row] = members
 		members += extra.count if extra.kept() else 0
 		_next[row] = _rng.randf_range(0.0, extra.every)
+		if extra.kept():
+			_next[row] = 0.0
+		_posed_for.append(-1)
+		_hidden.append(false)
+	_missing = members
 	_member_piece.resize(members)
 	_member_piece.fill(-1)
 	_row_of.resize(MAX_PIECES)
@@ -577,73 +415,124 @@ func _lay_out() -> void:
 func _clear() -> void:
 	_row_of.fill(-1)
 	_member_piece.fill(-1)
+	_missing = _member_piece.size()
 	_alive = 0
+	_top = 0
 
 
-## Reads how the sprite stands this frame: its scale, facing and floor, and each row's part posed.
-func _measure() -> void:
-	_zoom = maxf(absf(_sprite.scale.y), 0.001)
-	_facing = -1.0 if _mirror.scale.x < 0.0 else 1.0
-	var world: Transform2D = (
-		Transform2D(0.0, Vector2(1.0 / _zoom, 1.0 / _zoom), 0.0, Vector2.ZERO)
-		* _sprite.transform
-		* _mirror.transform
+## The transform from row [param row]'s part's canvas to the world as the hero is posed this frame,
+## read the first time it is asked for in it, with whether anything of the row shows
+## ([member _hidden]).
+func _pose_of(row: int) -> Transform2D:
+	if _posed_for[row] == _frame:
+		return _posed[row]
+	_posed_for[row] = _frame
+	var size := Vector2(1.0 / _zoom, 1.0 / _zoom)
+	var posed: Transform2D = (
+		Transform2D(0.0, size, 0.0, Vector2.ZERO) * _sprite.transform * _mirror.transform
 	)
-	for row: int in _rows.size():
-		var key: StringName = _rows[row].part
-		if key.is_empty():
-			_posed[row] = world * Transform2D(0.0, -_pivot)
-		else:
-			var part: Sprite2D = _parts[key]
-			_posed[row] = world * _rig.transform * part.transform * Transform2D(0.0, part.offset)
+	var key: StringName = _rows[row].part
+	if key.is_empty():
+		posed *= Transform2D(0.0, -_pivot)
+	elif key == HeroExtras.COMPANION:
+		posed = posed * _companion.transform * Transform2D(0.0, _companion.head())
+		_hidden[row] = _companion.taken or _companion.down
+	else:
+		var part: Sprite2D = _parts[key]
+		posed = posed * _rig.transform * part.transform * Transform2D(0.0, part.offset)
+		_hidden[row] = HeroPoses.drawn_anew((_sprite as CharacterSprite).look.drawn_sheet, key)
+	_posed[row] = posed
+	return posed
+
+
+## Reads the row the hero stands on, once a frame.
+func _read_floor() -> void:
+	if _floor_for == _frame:
+		return
+	_floor_for = _frame
+	_read_stance()
 	_floor = floorf(SpriteBounds.floor_edge(_sprite, _box, _facing < 0.0) / _zoom) - 1.0
 
 
-## Ages [param piece] by [param seconds], ending it at the end of its life; a loose piece moves,
+## Reads the size the sprite is drawn at, and the way it faces.
+func _read_stance() -> void:
+	_zoom = maxf(absf(_sprite.scale.y), 0.001)
+	_facing = -1.0 if _mirror.scale.x < 0.0 else 1.0
+
+
+## Ages every piece by [param seconds], ending each at the end of its life; a loose piece moves,
 ## falls, and stops on the floor it started over.
-func _move(piece: int, seconds: float) -> void:
-	_age[piece] += seconds
-	var row: int = _row_of[piece]
-	var extra: Extra = _rows[row]
-	if _age[piece] >= _life[piece]:
-		_row_of[piece] = -1
-		_alive -= 1
-		if extra.kept():
-			_member_piece[_first_member[row] + _member_of[piece]] = -1
-		return
-	if extra.fixed:
-		return
-	var speed: Vector2 = _speed[piece] + Vector2(0.0, extra.fall * seconds)
-	var at: Vector2 = _at[piece] + speed * seconds
-	if at.y > _ground[piece] + 0.5:
-		at.y = _ground[piece] + 0.5
-		speed = Vector2.ZERO
-	_speed[piece] = speed
-	_at[piece] = at
+func _move_all(seconds: float) -> void:
+	var last: int = -1
+	var seen: int = -1
+	var rides: bool = false
+	var fall: float = 0.0
+	for piece: int in _top:
+		var row: int = _row_of[piece]
+		if row < 0:
+			continue
+		_age[piece] += seconds
+		if _age[piece] >= _life[piece]:
+			_end(piece, row)
+			continue
+		last = piece
+		if row != seen:
+			seen = row
+			rides = _rows[row].fixed
+			fall = _rows[row].fall * seconds
+		if rides:
+			continue
+		var speed: Vector2 = _speed[piece]
+		speed.y += fall
+		var at: Vector2 = _at[piece] + speed * seconds
+		var low: float = _ground[piece] + 0.5
+		if at.y > low:
+			at.y = low
+			speed = Vector2.ZERO
+		_speed[piece] = speed
+		_at[piece] = at
+	_top = last + 1
 
 
-## Counts down to row [param row]'s next start by [param seconds] and starts what is due, unless
-## the hero is [param quiet]: then what comes due is let pass.
-func _start_due(row: int, seconds: float, quiet: bool) -> void:
+## Ends [param piece], of row [param row].
+func _end(piece: int, row: int) -> void:
+	_row_of[piece] = -1
+	_alive -= 1
+	if _rows[row].kept():
+		_member_piece[_first_member[row] + _member_of[piece]] = -1
+		_missing += 1
+
+
+## Starts what is due of row [param row], whose countdown has run out, and counts down anew; while the
+## hero is quiet what comes due is let pass.
+func _start_due(row: int) -> void:
 	var extra: Extra = _rows[row]
 	if extra.kept():
-		if quiet:
+		_next[row] = 0.0
+		if _missing == 0 or _is_quiet():
 			return
 		for member: int in extra.count:
 			if _member_piece[_first_member[row] + member] < 0:
 				_start(row, member)
 		return
-	_next[row] -= seconds
-	if _next[row] > 0.0:
-		return
 	var gap: float = extra.every
 	if not extra.exact:
 		gap *= _rng.randf_range(JITTER.x, JITTER.y)
 	_next[row] = maxf(_next[row] + gap, 0.0)
-	if quiet:
+	if _is_quiet():
+		return
+	_read_floor()
+	_pose_of(row)
+	if _hidden[row]:
 		return
 	for i: int in extra.burst:
 		_start(row, 0)
+
+
+## True while nothing starts: the figure flashes, lies fallen or is not seen.
+func _is_quiet() -> bool:
+	var unseen: bool = not is_visible_in_tree() or _sprite.modulate.a <= 0.0
+	return _flashing or _fallen or unseen
 
 
 ## Starts a piece of row [param row] (its [param member], for a kept row) in the first free place;
@@ -652,6 +541,8 @@ func _start(row: int, member: int) -> void:
 	var piece: int = _row_of.find(-1)
 	if piece < 0:
 		return
+	_read_floor()
+	_top = maxi(_top, piece + 1)
 	var extra: Extra = _rows[row]
 	_row_of[piece] = row
 	_member_of[piece] = member
@@ -664,6 +555,7 @@ func _start(row: int, member: int) -> void:
 	_started[row] += 1
 	if extra.kept():
 		_member_piece[_first_member[row] + member] = piece
+		_missing -= 1
 		_at[piece] = extra.at
 		return
 	if extra.how == How.RUN:
@@ -675,7 +567,7 @@ func _start(row: int, member: int) -> void:
 	if extra.fixed:
 		_at[piece] = point
 		return
-	_at[piece] = _posed[row] * point
+	_at[piece] = _pose_of(row) * point
 	var speed: Vector2 = (
 		extra.speed
 		+ Vector2(_rng.randf() * extra.speed_spread.x, _rng.randf() * extra.speed_spread.y)
@@ -684,111 +576,164 @@ func _start(row: int, member: int) -> void:
 
 
 ## Lays out every live piece's pixels, and asks for a redraw when they, or where the sprite
-## stands, changed.
+## stands, changed. Most pieces are one pixel, laid here; the pieces of a row mostly follow each
+## other, so what a row says is read as the row changes.
 func _lay_pixels() -> void:
 	var before: int = _drawn
 	_drawn = 0
 	_changed = false
-	for piece: int in MAX_PIECES:
-		if _row_of[piece] >= 0:
-			_lay_piece(piece)
+	if _alive > 0:
+		_read_stance()
+	var most: int = _pixels.size()
+	var seen: int = -1
+	var extra: Extra = null
+	var posed: Transform2D
+	for piece: int in _top:
+		var row: int = _row_of[piece]
+		if row < 0:
+			continue
+		if row != seen:
+			seen = row
+			extra = _rows[row]
+			if extra.fixed:
+				posed = _pose_of(row)
+				_read_floor()
+		var at: Vector2
+		var colour: Color
+		if extra.twinkles:
+			var member: int = _member_of[piece]
+			var q: float = sin(extra.pace * _clock + STAR_PHASE * extra.phases[member])
+			var steps: Vector3 = extra.twinkle
+			if q <= steps.x or _hidden[row]:
+				continue
+			colour = _hot if q > steps.z else (_colour if q > steps.y else _dim)
+			at = (posed * (extra.points[member] + MIDDLE)).floor()
+			at.y = minf(at.y, _floor)
+		elif extra.fixed:
+			_lowest = _floor
+			if not _hidden[row]:
+				_lay_fixed(piece, extra, posed)
+			continue
+		else:
+			var age: float = _age[piece]
+			var share: float = age / _life[piece]
+			if share > BLINK_FROM and posmod(floori(age * BLINKS), 2) == 1:
+				continue
+			if not extra.is_speck:
+				_lowest = _ground[piece]
+				_lay_loose(piece, extra, share)
+				continue
+			colour = _hot if share < extra.speck.x else (_colour if share < extra.speck.y else _dim)
+			at = _at[piece].floor()
+			at.y = minf(at.y, _ground[piece])
+		if _drawn < most:
+			if _pixels[_drawn] != at or _colours[_drawn] != colour:
+				_pixels[_drawn] = at
+				_colours[_drawn] = colour
+				_changed = true
+			_drawn += 1
 	if _drawn != before or _changed or (_drawn > 0 and _sprite.transform != _drawn_under):
 		queue_redraw()
 
 
-## Lays out the pixels of [param piece].
-func _lay_piece(piece: int) -> void:
-	var extra: Extra = _rows[_row_of[piece]]
+## Lays out the pixels of [param piece], which rides its part, as [param posed]: a glint, a light
+## along its row's points, a dot or spirit going round, or a cross.
+func _lay_fixed(piece: int, extra: Extra, posed: Transform2D) -> void:
 	var share: float = _age[piece] / _life[piece]
-	var tone: DeepglowTone = _tone
-	_lowest = _floor if extra.fixed else _ground[piece]
 	match extra.look:
-		Look.GLINT:
-			_put(_on_part(piece, extra.at.lerp(extra.to, share).round()), Color.WHITE)
-		Look.STAR:
-			var member: int = _member_of[piece]
-			var q: float = sin(extra.pace * _clock + STAR_PHASE * extra.phases[member])
-			if q > STAR_SHOWN:
-				var star: Color = tone.dim
-				if q > STAR_HOT:
-					star = tone.hot
-				elif q > STAR_LIT:
-					star = tone.colour
-				_put(_on_part(piece, extra.points[member]), star)
+		Look.GLINT, Look.SHEEN:
+			if extra.points.is_empty():
+				var glint: Vector2 = extra.at.lerp(extra.to, share).round() + MIDDLE
+				_put((posed * glint).floor(), Color.WHITE)
+			else:
+				_lay_run(extra, share, posed)
 		Look.DOT, Look.SPIRIT:
-			_lay_orbit(piece, extra)
+			_lay_orbit(piece, extra, posed)
 		Look.CROSS:
 			var opened: float = sin(share * PI)
-			var centre: Vector2 = _on_part(piece, _at[piece])
+			var centre: Vector2 = (posed * (_at[piece] + MIDDLE)).floor()
 			_put(centre, Color.WHITE)
 			if opened > CROSS_OPEN:
 				var reach: int = 2 if opened > CROSS_WIDE else 1
 				for arm: Vector2 in CROSS_ARMS:
 					for step: int in range(1, reach + 1):
-						_put(centre + arm * step, tone.colour)
-		_:
-			if share > BLINK_FROM and posmod(floori(_age[piece] * BLINKS), 2) == 1:
-				return
-			_lay_loose(piece, extra, share)
+						_put(centre + arm * step, _colour)
+
+
+## Lays out a light running along its row's points, [param share] of the way: its head enters at the
+## first and its tail leaves at the last. A glint is white and then hot, a sheen hot and then in the
+## class's colour.
+func _lay_run(extra: Extra, share: float, posed: Transform2D) -> void:
+	var count: int = extra.points.size()
+	var lead: int = floori(share * (count + extra.tail - 1))
+	var glint: bool = extra.look == Look.GLINT
+	for link: int in extra.tail:
+		var at: int = lead - link
+		if at < 0 or at >= count:
+			continue
+		var colour: Color = _hot if glint or link == 0 else _colour
+		if glint and link == 0:
+			colour = Color.WHITE
+		_put((posed * (extra.points[at] + MIDDLE)).floor(), colour)
 
 
 ## Lays out a piece of an orbiting row: a dot, or a spirit with its tail.
-func _lay_orbit(piece: int, extra: Extra) -> void:
+func _lay_orbit(piece: int, extra: Extra, posed: Transform2D) -> void:
 	var member: int = _member_of[piece]
-	var centre: Vector2 = _posed[_row_of[piece]] * (extra.at + Vector2(0.5, 0.5))
+	var centre: Vector2 = posed * (extra.at + MIDDLE)
 	var lift: float = extra.wobble * sin(1.3 * _clock + member)
 	for link: int in extra.tail:
 		var turn: float = _clock * extra.pace + member * extra.gap - link * extra.tail_gap
 		var spot := Vector2(cos(turn) * extra.radius.x * _facing, sin(turn) * extra.radius.y + lift)
-		var colour: Color = _tone.hot
+		var colour: Color = _hot
 		if extra.look == Look.DOT and member % 2 == 1:
-			colour = _tone.colour
+			colour = _colour
 		elif extra.look == Look.SPIRIT and link > 0:
-			colour = _tone.dim if link == extra.tail - 1 else _tone.colour
+			colour = _dim if link == extra.tail - 1 else _colour
 		_put((centre + spot).floor(), colour)
 
 
-## Lays out a loose piece, [param share] of the way through its life: a spark, a mote, a note,
-## smoke, a drop, a shard or a ray.
+## Lays out a loose piece of more than one pixel, or that sways, [param share] of the way through its
+## life: a note, smoke, cold air, a leaf, a shard or a ray.
 func _lay_loose(piece: int, extra: Extra, share: float) -> void:
 	var at: Vector2 = _at[piece]
 	var age: float = _age[piece]
-	var tone: DeepglowTone = _tone
 	match extra.look:
-		Look.SPARK:
-			var spark: Color = tone.dim
-			if share < 0.25:
-				spark = tone.hot
-			elif share < 0.7:
-				spark = tone.colour
-			_put(at.floor(), spark)
-		Look.MOTE:
-			_put(at.floor(), tone.hot if share < 0.3 else tone.colour)
 		Look.SMOKE:
 			var curl: float = sin(age * 3.0 + _seed[piece]) * (1.0 + age * 2.0)
-			_put(Vector2(at.x + curl, at.y).floor(), tone.colour if share < 0.5 else tone.dim)
-		Look.DROP:
-			_put(at.floor(), tone.dim if share > DROP_COOLED else tone.colour)
+			_put(Vector2(at.x + curl, at.y).floor(), _colour if share < 0.5 else _dim)
+		Look.COLD:
+			var rolls: float = sin(age * 3.0 + _seed[piece]) * 1.2
+			var wisp: Vector2 = Vector2(at.x + rolls, at.y).floor()
+			for step: int in COLD_LENGTH - floori(share * COLD_LENGTH):
+				var sunk := Vector2(-step * _facing, floorf(step * 0.4))
+				_put(wisp + sunk, _colour if share + step * 0.2 < 0.3 else _dim)
+		Look.LEAF:
+			var turn: float = age * LEAF_PACE + _seed[piece]
+			var tip: Vector2 = Vector2(at.x + sin(turn) * LEAF_SWAY, at.y).floor()
+			var leaf: Color = _hot if _seed[piece] < extra.hot * TAU else _colour
+			_put(tip, leaf)
+			_put(tip + Vector2(1.0 if cos(turn) > 0.0 else -1.0, -1.0), leaf)
 		Look.SHARD:
 			var corner: Vector2 = at.floor()
-			_put(corner, tone.dim)
+			_put(corner, _dim)
 			if share < 0.5:
 				for step: Vector2 in SHARD_REST:
-					_put(corner + step, tone.dim)
+					_put(corner + step, _dim)
 		Look.NOTE:
 			var foot: Vector2 = Vector2(at.x + sin(age * 5.0 + _seed[piece]) * 2.0, at.y).round()
 			for index: int in NOTE.size():
-				_put(foot + NOTE[index], tone.hot if index >= NOTE_FLAG else tone.colour)
+				_put(foot + NOTE[index], _hot if index >= NOTE_FLAG else _colour)
 		Look.RAY:
 			var way := Vector2(cos(RAY_ANGLE) * _facing, sin(RAY_ANGLE))
-			var ray: Color = Color.WHITE if share < 0.4 else tone.colour
+			var ray: Color = Color.WHITE if share < 0.4 else _colour
 			for step: int in roundi(RAY_LENGTH * (1.0 - share)) + 1:
 				_put((at + way * step).floor(), ray)
 
 
 ## The pixel at canvas point [param point] of [param piece]'s part, posed as drawn.
 func _on_part(piece: int, point: Vector2) -> Vector2:
-	return (_posed[_row_of[piece]] * (point + Vector2(0.5, 0.5))).floor()
+	return (_pose_of(_row_of[piece]) * (point + MIDDLE)).floor()
 
 
 ## The first pixel [param piece] draws now.
@@ -796,7 +741,11 @@ func _first_pixel(piece: int) -> Vector2:
 	var extra: Extra = _rows[_row_of[piece]]
 	match extra.how:
 		How.RUN:
-			return _on_part(piece, extra.at.lerp(extra.to, _age[piece] / _life[piece]).round())
+			var share: float = _age[piece] / _life[piece]
+			if extra.points.is_empty():
+				return _on_part(piece, extra.at.lerp(extra.to, share).round())
+			var last: int = extra.points.size() - 1
+			return _on_part(piece, extra.points[mini(roundi(share * last), last)])
 		How.TWINKLE:
 			return _on_part(piece, extra.points[_member_of[piece]])
 	return _on_part(piece, _at[piece])
