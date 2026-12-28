@@ -16,16 +16,16 @@ const DAZZLE: StringName = &"dazzle"
 const FLAME: StringName = &"pass_the_flame"
 ## When somebody strikes while an ability goes on, in ticks after its use, and the ticks a strike
 ## that is let go takes to land ([method _strike_into]).
-const STRIKES: Dictionary[StringName, Array] = {&"lit_ground": [10, 46], &"dazzle": [15, 30]}
+const STRIKE_AT: Dictionary[StringName, Array] = {&"lit_ground": [10, 46], &"dazzle": [15, 30]}
 const SWING: int = 3
 ## Further than anybody stands, in tiles; where the enemies stand for what flies to them, and with
 ## the second within reach of what jumps over from the first.
 const WIDE: float = 1000.0
 const FURTHER: Array[float] = [4.0, 8.0, 12.0]
 const BESIDE: Array[float] = [4.0, 5.9, 12.0]
-## How far the Lamplighter stands from the wall behind it, in tiles: the last of its party is half a
-## tile from that, and the first enemy as far from the other.
-const IN_ROOM: float = 7.5
+## How far each hero stands from the wall behind the party, in tiles: two or more from the next, so
+## that a pool under one lies under nobody else. The first enemy is in the room with them.
+const PLACES: Array[float] = [4.5, 2.5, 7.5, 0.5]
 ## Ticks after a use by which the last of any move has landed.
 const LAST_LANDING: int = 66
 ## The ends of what lies on the floor when nothing does.
@@ -38,11 +38,6 @@ var _way: int = 1
 func before_all() -> void:
 	super()
 	_of_class(&"lamplighter", SEED)
-
-
-func before_each() -> void:
-	super()
-	_way = 1
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -63,7 +58,7 @@ func _make_ready(_ability: StringName) -> void:
 
 ## The Rogue strikes in the light and after it, and an enemy while it is blinded and after.
 func _strike_into(ability: StringName, ticks: int) -> void:
-	var at: Array = STRIKES.get(ability, [])
+	var at: Array = STRIKE_AT.get(ability, [])
 	var striker: Combatant = _battle.heroes[1]
 	if ability == &"dazzle":
 		striker = _battle.monsters[0]
@@ -101,18 +96,18 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 		await _check_dazzle(all)
 		if all:
 			await _check_the_pool_ends_at_a_wall()
+	_way = 1
 
 
-## The calm fight goes the way of [member _way], with the party and the first enemy in the room.
+## The calm fight goes the way of [member _way], its heroes at their [constant PLACES].
 func _stand_apart(ability: StringName, apart: Array[float] = APART) -> void:
 	super(ability, apart)
-	if _way < 0:
-		_turn_about()
-	var walls: Vector2i = _walls()
-	var behind: float = walls.x if _way > 0 else walls.y + 1
-	var by: float = behind / World.TILE + IN_ROOM * _way - _fighter().x
+	var wall: float = (_walls().x if _way > 0 else _walls().y + 1) / World.TILE
+	for i: int in _battle.heroes.size():
+		_battle.heroes[i].x = wall + PLACES[i] * _way
+	for i: int in apart.size():
+		_battle.monsters[i].x = _fighter().x + apart[i] * _way
 	for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
-		fighter.x += by
 		_world.character(fighter.id).position.x = fighter.x * World.TILE
 	_frame(0)
 
@@ -184,10 +179,10 @@ func _check_lit_ground(all: bool) -> void:
 	var ally: int = _battle.heroes[1].id
 	_cast(LIT, SimEvent.Kind.ABILITY_STARTED)
 	_run_in(3)
-	assert_eq(_along_floor(await _in_front()), NOWHERE, "nothing is on the floor yet")
-	assert_gt((await _in_front()).size(), 5, "the light is in the lamp")
+	assert_eq(_along_floor(await _over_figures()), NOWHERE, "nothing is on the floor yet")
+	assert_gt((await _over_figures()).size(), 5, "the light is in the lamp")
 	var from: int = _cast(LIT).tick
-	var ends: Vector2i = _along_floor(await _in_front())
+	var ends: Vector2i = _along_floor(await _over_figures())
 	assert_between(roundi(_feet_of(ally).x), ends.x, ends.y, "the pool opens as it lands")
 	_run_in(5)
 	await _check_lies_under(all, ally)
@@ -202,18 +197,17 @@ func _check_lit_ground(all: bool) -> void:
 	if all:
 		await _check_last_flare(from, ally)
 	else:
-		ends = _along_floor(await _in_front())
-		var middle: float = (ends.x + ends.y) / 2.0
-		assert_almost_eq(middle, stood, 1.0, "the pool lies where the ally stood first")
+		ends = _along_floor(await _over_figures())
+		assert_almost_eq((ends.x + ends.y) / 2.0, stood, 1.0, "it lies where the ally stood first")
 	_play_into(from + 40)
-	var drawn: Dictionary[Vector2i, Color] = await _in_front()
+	var drawn: Dictionary[Vector2i, Color] = await _over_figures()
 	for hero: Combatant in _battle.heroes:
 		var shines: bool = all and hero.id == ally
 		assert_eq(_shine(drawn, hero.id) > 0, shines, "4 s: %s" % _name_of(hero.id))
 	_check_sparks_of(ally, all)
 	if all:
 		_play_to(from + 56)
-		assert_gt(_shine(await _in_front(), ally), 3, "what it holds shines for 6 s")
+		assert_gt(_shine(await _over_figures(), ally), 3, "what it holds shines for 6 s")
 	_play_to(from + (66 if all else 46))
 	assert_eq((await _snap()).size(), 0, "and nothing is left")
 
@@ -282,6 +276,13 @@ func _check_they_flutter(at: int, id: int) -> void:
 	assert_lt(_sitting(await _snap(), id), 0.5, "they flutter up")
 	_play_to(at + 8)
 	assert_gt(_sitting(await _snap(), id), 0.8, "and sit again")
+
+
+## Nothing the drawer has over the figures in this frame is at an enemy, [param when].
+func _check_on_nobody(when: String) -> void:
+	var drawn: Dictionary[Vector2i, Color] = await _over_figures()
+	for id: int in _foe_ids().slice(0, 3):
+		assert_eq(_lit(drawn, _about(id, 7)), 0, "%s: nothing at %s" % [when, _name_of(id)])
 
 
 ## The share of the seats on fighter [param id] that have a moth on them in [param drawn]. They sit
@@ -365,16 +366,16 @@ func _check_dazzle(all: bool) -> void:
 	var foes: Array[int] = _foe_ids().slice(0, 3)
 	_cast(DAZZLE, SimEvent.Kind.ABILITY_STARTED)
 	_play_to(_sim.tick + 3)
-	assert_gt((await _in_front()).size(), 8, "light is drawn into the lamp")
+	assert_gt((await _over_figures()).size(), 8, "light is drawn into the lamp")
 	assert_eq(_along_floor(await _snap()), NOWHERE, "and none is on the floor")
-	await _check_seen_at([], "before the flash")
+	await _check_on_nobody("before the flash")
 	var from: int = _cast(DAZZLE).tick
 	await _check_seen_at(foes, "they are blinded")
 	await _check_the_flash(foes[0], "the flash")
 	_play_to(from + 5)
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
 	assert_eq(_lit(drawn, _round_the_lamp()), 0, "the flash is over")
-	var before_them: Dictionary[Vector2i, Color] = await _in_front()
+	var before_them: Dictionary[Vector2i, Color] = await _over_figures()
 	for id: int in foes:
 		assert_eq(_over_head(drawn, id) > 5, all, "a shadow over %s" % _name_of(id))
 		var arms: int = _lit(before_them, _about(id, 7), [_drawer().dark])
@@ -392,7 +393,7 @@ func _check_dazzle(all: bool) -> void:
 	_play_frames(2)
 	assert_ne(await _snap(), drawn, "their stars turn")
 	_play_to(from + (46 if all else 26))
-	await _check_seen_at([], "they see again")
+	await _check_on_nobody("they see again")
 	if all:
 		await _check_the_rims(true, "4.6 s")
 		_strike(_battle.monsters[0], _battle.heroes[1], 100)
@@ -585,7 +586,7 @@ func _check_pass_the_flame(all: bool) -> void:
 	var from: int = _cast(FLAME).tick
 	await _check_seen_at(burn, "it burns as it lands")
 	assert_eq(_on_their_weapons(await _snap()), [2, 1, 1], "a flame, and embers")
-	await _check_it_jumps(all, foes)
+	await _check_it_jumps(all, foes, party)
 	_play_to(from + 2)
 	assert_eq(_on_their_weapons(await _snap()), [2, 2, 1], "and the next")
 	_play_to(from + 4)
@@ -602,7 +603,7 @@ func _check_pass_the_flame(all: bool) -> void:
 	await _check_seen_at(burn, "it burns on")
 	_play_to(from + 42)
 	_no_sparks()
-	await _check_seen_at([], "it burns no more")
+	await _check_on_nobody("it burns no more")
 	if all:
 		await _check_last_throw(from, foes[0], party)
 	_play_to(from + (102 if all else 62))
@@ -610,12 +611,11 @@ func _check_pass_the_flame(all: bool) -> void:
 	assert_eq(_sparks_by(_user, false), 0, "and no blow throws sparks")
 
 
-## It hops over from the first ally to the second, and with [param all] from the first of
-## [param foes] to the second, which has an ember until then.
-func _check_it_jumps(all: bool, foes: Array[int]) -> void:
+## It hops over from the first of [param party] to the second, and with [param all] from the first
+## of [param foes] to the second, which has an ember until then.
+func _check_it_jumps(all: bool, foes: Array[int], party: Array[int]) -> void:
 	var over: Rect2i = _air_between(_feet_of(foes[0]).x, _feet_of(foes[1]).x)
-	var heroes: Array[Combatant] = _battle.heroes
-	var along: Rect2i = _air_between(_feet_of(heroes[0].id).x, _feet_of(heroes[1].id).x)
+	var along: Rect2i = _air_between(_feet_of(party[0]).x, _feet_of(party[1]).x)
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
 	var ember: int = _lit(drawn, _about(foes[1], 12))
 	var hops := Vector2i.ZERO
@@ -696,7 +696,7 @@ func _over_hand(id: int) -> Rect2i:
 ## The last of the party stands by the wall: the pool that runs out under it ends there.
 func _check_the_pool_ends_at_a_wall() -> void:
 	_play_a_move(LIT, 4)
-	var drawn: Dictionary[Vector2i, Color] = await _in_front()
+	var drawn: Dictionary[Vector2i, Color] = await _over_figures()
 	var column := Rect2i(_walls()[0 if _way > 0 else 1], _floor_row() - 5, 1, 5)
 	assert_gt(_lit(drawn, column), 0, "the pool goes as far as the wall")
 	column.position.x -= _way
@@ -706,7 +706,7 @@ func _check_the_pool_ends_at_a_wall() -> void:
 ## The pool lies under the ally, or with [param all] under everyone, and so does what each of them
 ## holds shine: all of it, on nobody else.
 func _check_lies_under(all: bool, ally: int) -> void:
-	var drawn: Dictionary[Vector2i, Color] = await _in_front()
+	var drawn: Dictionary[Vector2i, Color] = await _over_figures()
 	var ends: Vector2i = _along_floor(drawn)
 	for hero: Combatant in _battle.heroes:
 		var under: bool = all or hero.id == ally
@@ -721,9 +721,8 @@ func _check_lies_under(all: bool, ally: int) -> void:
 	var above: float = _feet_of(ally).x
 	var over_head: Rect2i = _over_floor(above, above, 54, 3).grow_side(SIDE_BOTTOM, -44)
 	assert_eq(_bright(drawn, over_head) > 4, all, "a small light is over its head")
-	var middle: float = (ends.x + ends.y) / 2.0
 	if not all:
-		assert_almost_eq(middle, _feet_of(ally).x, 2.0, "its middle is the ally's place")
+		assert_almost_eq((ends.x + ends.y) / 2.0, above, 2.0, "its middle is the ally's place")
 		assert_between(ends.y - ends.x, 50, 62, "and it is as wide as it opens")
 
 
@@ -746,12 +745,12 @@ func _check_flying_sparks(from: int) -> void:
 	var way: Rect2i = _air_to(near[0])
 	for lands: int in [15, 25]:
 		_play_to(from + lands - 4)
-		assert_eq(_lit(await _in_front(), way), 0, "%d: nothing flies yet" % lands)
+		assert_eq(_lit(await _over_figures(), way), 0, "%d: nothing flies yet" % lands)
 		_play_to(from + lands - 2)
-		assert_gt(_lit(await _in_front(), way), 8, "%d: it is on its way" % lands)
+		assert_gt(_lit(await _over_figures(), way), 8, "%d: it is on its way" % lands)
 		_play_into(from + lands)
 		await _check_seen_at(near, "a spark at %d" % lands)
-		assert_gt(_bright(await _in_front(), _about(near[0])), 4, "%d: a star there" % lands)
+		assert_gt(_bright(await _over_figures(), _about(near[0])), 4, "%d: a star there" % lands)
 		_play_to(from + lands + 4)
 
 
@@ -759,13 +758,13 @@ func _check_flying_sparks(from: int) -> void:
 func _check_last_flare(from: int, ally: int) -> void:
 	_play_into(from + 38)
 	_no_sparks()
-	var ends: Vector2i = _along_floor(await _in_front())
+	var ends: Vector2i = _along_floor(await _over_figures())
 	assert_lt(ends.y - ends.x, 60, "the pool has drawn together")
 	assert_between(roundi(_feet_of(ally).x), ends.x, ends.y, "under the ally")
-	await _check_seen_at([], "before the flare")
+	await _check_on_nobody("before the flare")
 	_play_into(from + 39)
 	var runs: Rect2i = _over_floor(_feet_of(ally).x, _feet_of(_foe_ids()[2]).x, 8)
-	assert_gt(_bright(await _in_front(), runs.grow_side(SIDE_BOTTOM, -3)), 4, "it runs out")
+	assert_gt(_bright(await _over_figures(), runs.grow_side(SIDE_BOTTOM, -3)), 4, "it runs out")
 	_play_into(from + 40)
 	await _check_seen_at(_foe_ids().slice(0, 3), "the flare")
 
@@ -811,11 +810,11 @@ func _run_in(ticks: int) -> void:
 ## How many pixels lie in [param box] behind the figures alone, in this frame.
 func _behind_in(box: Rect2i) -> int:
 	var all: int = _lit(await _snap(), box)
-	return all - _lit(await _in_front(), box)
+	return all - _lit(await _over_figures(), box)
 
 
-## What the drawer has over the figures in this frame.
-func _in_front() -> Dictionary[Vector2i, Color]:
+## But for what [LamplighterBehind] paints.
+func _over_figures() -> Dictionary[Vector2i, Color]:
 	var behind: Node2D = _drawer().get_node(^"Behind")
 	behind.visible = false
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
@@ -886,9 +885,10 @@ func _check_it_goes_along(ability: StringName) -> void:
 		if later == 2:
 			assert_gt(absf(_feet_of(_user).x - stood), 2.0, "(it steps)")
 			_fighter().move_speed = 0.0
-			var foe: int = _foe_ids()[0]
-			var at: int = _fighter().windup_ticks
-			_hear([SimEvent.new(SimEvent.Kind.ATTACK_STARTED, _sim.tick, _user, foe, at)])
+			_fighter().state = Combatant.State.IDLE
+			_fighter().attack_range = Battle.MELEE_REACH  # with it, from where it stands
+			_fighter().ready_tick = _battle.tick
+		elif later == 3:
 			assert_true(_world.character(_user).is_attacking(), "(it strikes)")
 		var what: String = "%s, a step and a strike, %d" % [ability, later]
 		assert_not_null(_drawer().find(TABLE.LASTS[ability], _user), "%s: it goes on" % what)
