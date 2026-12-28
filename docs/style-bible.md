@@ -1436,8 +1436,8 @@ named from `assets/style/deepglow.txt`, no outline. Spec 184's tests check what 
   `fill` is never left without its lit edge. A thing that is light itself (a sun, a beam, a flame) may
   be mostly its colour's steps.
 - **Pictures** (spec 063) are 16x16 parts of `assets/sprites/ui/pictures_<group>.px` (category `ui`;
-  groups `knight`, `rogue`, `mage`, `cleric`, `bard`, `tinker`, `witch_doctor`, `upgrades`,
-  `paragon`, `skills`, `artifacts`, listed in `UiIcon.SHEETS`), one per thing a player can gain, named for
+  a group for each class, by its id, which `UiIcon.class_sheet` finds, and the shared `upgrades`,
+  `paragon`, `skills` and `artifacts`, listed in `UiIcon.SHEETS`), one per thing a player can gain, named for
   its id and found by it (`UiIcon.picture(id)`). Each shows what the thing is or does. New content needs
   a part named for its id (spec 063's R1 test fails without one).
   `python tools/dev.py shot --scene=res://game/ui/picture_specimen.tscn --name=pictures` shows them all.
@@ -1449,7 +1449,7 @@ named from `assets/style/deepglow.txt`, no outline. Spec 184's tests check what 
   the square round the head, moved to keep every pixel of the class's colour), so a new class needs no
   picture of its own. `assets/sprites/ui/hud_icons.px` (category `ui`) holds the `skull` for a fallen hero,
   `bone` shaded in `soft` with sockets of `fill`, and the `coin` by the gold, in `gold`'s steps.
-- **Augment pictures** (`assets/sprites/ui/pictures_augments.px`, 16x16, last in `UiIcon.SHEETS`) stand
+- **Augment pictures** (`assets/sprites/ui/pictures_augments.px`, 16x16, one of the shared sheets) stand
   for an augment with no picture of its own id (`AugmentPicture.of`), by what its first added effect
   does: `augment_strike`, `augment_strikes`, `augment_burst`, `augment_bursts`, `augment_heal`,
   `augment_push`, `augment_revive`, `augment_repeat` (a blade in a turning ring), `augment_undo` (an arrow
