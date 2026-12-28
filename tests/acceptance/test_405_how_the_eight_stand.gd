@@ -21,6 +21,13 @@ const HOLD_ON: Array[StringName] = [&"reaper", &"enforcer"]
 ## A colourway to put on a hero.
 const COLOURWAY: StringName = &"bard_seafoam"
 
+
+## A sprite breathes and sways by how many were made before it: here from the first on.
+func before_each() -> void:
+	super()
+	CharacterSprite._created = 0
+
+
 # --- Helpers -------------------------------------------------------------------
 
 
@@ -295,8 +302,8 @@ func test_r3_down_and_up_with_its_hero() -> void:
 	for from: int in [0, 4]:
 		var four: Array[StringName] = EIGHT.slice(from, from + 4)
 		_fight_of(four)
-		for i: int in 60:
-			_live()
+		for i: int in 120:
+			_live()  # the last has come to a stand too: one that strikes on its way holds up the next
 		var before: Array[float] = _clocks()
 		for i: int in World.STALL_TICKS + 5:
 			_sim.step()
@@ -951,6 +958,7 @@ func test_r9_what_is_laid_anew_keeps_its_lists() -> void:
 func test_r11_all_can_sit() -> void:
 	var kept := Vector2(INF, -INF)
 	for class_id: StringName in STARTERS + EIGHT:
+		CharacterSprite._created = 0  # each at the same moment of its breath
 		var sprite: CharacterSprite = _alone(class_id)
 		_let_live(sprite, 0.5)
 		var stood: Vector2i = _rows_of(sprite)
