@@ -7,18 +7,36 @@ extends CastFixture
 const ROOMS: Array[Vector2i] = [ROOM_SMALL, ROOM_LARGE]
 const MOSSY: StringName = &"mossy_hollow"
 const SHORT: StringName = &"short_trip"
+## Why nobody else can be sent: with all three out, and with one of them back.
 const FULL: String = "Three are out already."
+const ONE_BACK: String = "Collect from one who is back first."
 const ONE_MORE: String = "One more is out there. Its artifact lies in a cache down a side path."
 ## What the five away from the fire stand by.
 const BY: Array[StringName] = [&"tent", &"trader", &"kiln", &"board", &"elder_tree"]
-## Sprite pixels: the most between a place and what its hero stands by (a keeper swings its tool
-## in it), and the least between two names on one line.
+## Sprite pixels, the most between a place and what its hero stands by: a keeper swings its tool in
+## it.
 const NEAR: float = 16.0
+## UI pixels, the least between two names on one line.
 const NAMES_APART: float = 2.0
 ## Sprite pixels the longest ribbon or tail may trail behind its hero's feet.
 const TRAILS: float = 39.0
 ## Sprite pixels the camp is looked along by between two looks at what it costs.
 const PAN_STEP: float = 20.0
+const KILN: StringName = &"kiln"
+const BEACON: StringName = &"beacon"
+## The ways the Works tab comes up.
+const WAYS: Array[String] = [
+	"a goal",
+	"its button",
+	"Q",
+	"E",
+	"the Camp opening on it",
+	"the Camp opening again as it closes",
+	"the work's tile on the frame",
+]
+## The most notches of the wheel, and presses of an arrow, from one end of the camp to the other.
+const NOTCHES: int = 11
+const PRESSES: int = 3
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -91,31 +109,29 @@ func test_r1_a_save_with_three_out() -> void:
 func test_r1_the_tab_tells_of_the_packs() -> void:
 	for room: Vector2i in ROOMS:
 		var benched: Array[StringName] = _others().slice(0, 5)
-		var main: Main = await _heroes_on(room, benched)
+		var main: Main = await _heroes_on(room, benched.slice(0, 3))
 		main.ui.tip.set_process(false)
 		var sim: Simulation = main.simulation
 		var tab: RosterTab = main.hud.shop.heroes
+		var heading: Control = tab.bench_heading.get_parent() as Control
+		assert_eq(_shown_labels(heading), [tab.bench_heading] as Array[Label], "three: each can go")
+		_bench_classes(sim, benched.slice(3))
+		await _at_rest_again(main)
 		_count_said(tab, 0, room)
 		give_trip(sim, benched[0], 500)
 		give_trip(sim, benched[1], 500)
 		await _at_rest_again(main)
 		_count_said(tab, 2, room)
-		for class_id: StringName in benched.slice(2):
-			var free: UiButton = _card_named(tab, class_id).trip_button
-			assert_false(free.disabled, "%s: %s can still go" % [room, class_id])
-			assert_ne(_camp_tip(main, free)[1], FULL, "%s: and is not told no" % class_id)
-		# The third back with a haul: no pack is left for the others.
+		_can_go(main, benched.slice(2), "%s, two out" % room)
+		give_trip(sim, benched[2], 500)
+		await _at_rest_again(main)
+		_count_said(tab, 3, room)
+		await _cannot_go(main, benched.slice(3), FULL, "%s, three out" % room)
+		# One of them back with a haul still has its pack: collecting it is what frees one.
 		give_trip(sim, benched[2])
 		await _at_rest_again(main)
 		_count_said(tab, 3, room)
-		for class_id: StringName in benched.slice(3):
-			var dull: UiButton = _card_named(tab, class_id).trip_button
-			assert_eq(dull.text, "Gather", "%s: %s" % [room, class_id])
-			assert_true(dull.disabled, "%s: %s's is dull" % [room, class_id])
-			assert_eq(_camp_tip(main, dull)[1], FULL, "%s: %s's says why" % [room, class_id])
-			_click(main, dull)
-			await _at_rest_again(main)
-			assert_false(tab.trip_panel.visible, "%s: and opens nothing" % room)
+		await _cannot_go(main, benched.slice(3), ONE_BACK, "%s, one of three back" % room)
 		for class_id: StringName in benched.slice(0, 3):
 			var hers: UiButton = _card_named(tab, class_id).trip_button
 			assert_false(hers.disabled, "%s: %s's own trip can be ended" % [room, class_id])
@@ -124,40 +140,32 @@ func test_r1_the_tab_tells_of_the_packs() -> void:
 		_frame(main)
 		await _at_rest_again(main)
 		_count_said(tab, 2, room)
-		for class_id: StringName in benched.slice(2):
-			var again: UiButton = _card_named(tab, class_id).trip_button
-			assert_false(again.disabled, "%s: %s can go again" % [room, class_id])
-			assert_ne(_camp_tip(main, again)[1], FULL, "%s: and is told nothing" % class_id)
+		_can_go(main, benched.slice(2), "%s, one collected" % room)
 		main.free()
 
 
-## [param out] of the three packs are taken, says the line beside [code]At Camp[/code] of
-## [param tab], on the heading's own line, before its hairline.
-func _count_said(tab: RosterTab, out: int, room: Vector2i) -> void:
-	var said: Array[Label] = _shown_labels(tab.bench_heading.get_parent()).filter(
-		func(label: Label) -> bool: return label != tab.bench_heading
-	)
-	var words: String = "%d of 3 out" % out
-	assert_eq(said.size(), 1, "%s: one line beside the heading" % room)
-	if said.size() != 1:
-		return
-	assert_eq(said[0].text, words, "%s: how many are out" % room)
-	assert_true(said[0].is_visible_in_tree(), "%s: %s, shown" % [room, words])
-	var heading: Rect2 = _ink_rect(tab.bench_heading)
-	var line: Rect2 = _ink_rect(said[0])
-	assert_gt(line.position.x, heading.end.x, "%s: beside it" % room)
-	assert_almost_eq(line.end.y, heading.end.y, 1.0, "%s: on its line" % room)
-	assert_gt(tab.rule_after(tab.bench_heading).global_position.x, line.end.x, "before its line")
+## Each of [param class_ids] can be sent gathering, and is not told no.
+func _can_go(main: Main, class_ids: Array[StringName], what: String) -> void:
+	for class_id: StringName in class_ids:
+		var free: UiButton = _card_named(main.hud.shop.heroes, class_id).trip_button
+		assert_false(free.disabled, "%s: %s can go" % [what, class_id])
+		assert_does_not_have(
+			[FULL, ONE_BACK], _camp_tip(main, free)[1], "%s: %s" % [what, class_id]
+		)
 
 
-func test_r1_three_at_camp_are_not_counted() -> void:
-	var main: Main = await _heroes_on(ROOM_SMALL, _others().slice(0, 3))
+## The [code]Gather[/code] of each of [param class_ids] is dull, its tip saying [param why], and
+## opens nothing.
+func _cannot_go(main: Main, class_ids: Array[StringName], why: String, what: String) -> void:
 	var tab: RosterTab = main.hud.shop.heroes
-	var heading: Control = tab.bench_heading.get_parent() as Control
-	assert_eq(_shown_labels(heading), [tab.bench_heading] as Array[Label], "three: each can go")
-	bench_hero(main.simulation, Content.hero_class(_others()[3]))
-	await _at_rest_again(main)
-	_count_said(tab, 0, ROOM_SMALL)
+	for class_id: StringName in class_ids:
+		var dull: UiButton = _card_named(tab, class_id).trip_button
+		assert_eq(dull.text, "Gather", "%s: %s" % [what, class_id])
+		assert_true(dull.disabled, "%s: %s's is dull" % [what, class_id])
+		assert_eq(_camp_tip(main, dull)[1], why, "%s: %s's says why" % [what, class_id])
+		_click(main, dull)
+		await _at_rest_again(main)
+		assert_false(tab.trip_panel.visible, "%s: and opens nothing" % what)
 
 
 ## The panel is open for a hero as the last pack goes to another: it closes, and says why.
@@ -209,6 +217,17 @@ func test_r1_send_again_sends_those_back_last() -> void:
 		assert_has(out, id, "one of the two back last")
 		assert_eq(sim.gathering.area_of(id), MOSSY, "where it was")
 	assert_does_not_have(out, ids[5], "one never sent stays")
+	# The first three back a second time, after everyone else: it is the last time that counts.
+	for id: int in out:
+		give_trip(sim, sim.party.hero(id).class_id)
+	await _round_pressed(main, "Collect all")
+	for class_id: StringName in benched.slice(0, 3):
+		give_trip(sim, class_id)
+	await _round_pressed(main, "Collect all")
+	await _round_pressed(main, "Send again")
+	assert_eq(_with_a_trip(sim), ids.slice(0, 3), "back twice, the last of all")
+	# The two collected before them stand at camp, and no pack is free for either.
+	assert_false(button.is_visible_in_tree(), "three out: nobody can be sent again")
 
 
 ## Presses the round's button, saying [param words], and plays the step that does it.
@@ -245,34 +264,13 @@ func test_r2_thirteen_fit() -> void:
 		await _at_rest_again(main)
 		_listed(main.hud.shop.heroes, "%s, all at camp" % room)
 		_fits(main, tall, "%s, all at camp" % room)
+		await _out_and_back_fit(main, tall, "%s" % room)
 		await _each_panel_fits(main, tall, "%s, all at camp" % room)
 		for row: RosterRow in main.hud.shop.heroes.rows:
 			sim.roster.swap(row.beside[-1].hero_id)
 		await _at_rest_again(main)
 		_fits(main, tall, "%s, one of each asked down" % room)
 		main.free()
-
-
-func test_r2_thirteen_fit_out_and_back() -> void:
-	for room: Vector2i in ROOMS:
-		var main: Main = await _heroes_on(room, _others())
-		for hero: Hero in main.simulation.party.roster():
-			set_level(hero, Hero.LEVEL_CAP)
-		await _at_rest_again(main)
-		await _out_and_back_fit(main, main.hud.shop.heroes.rows[0].size.y, "%s" % room)
-		main.free()
-
-
-## Beside the one going down in each row of [param tab] stand all the others of its role, no more
-## than there is room for, in the order the game lists its classes.
-func _listed(tab: RosterTab, what: String) -> void:
-	for row: RosterRow in tab.rows:
-		var stand: Array[StringName] = _beside(row)
-		var listed: Array[StringName] = _others().filter(
-			func(id: StringName) -> bool: return Content.hero_class(id).role == row.role
-		)
-		assert_eq(stand, listed, "%s: beside the %s" % [what, ROLE_WORDS[row.role]])
-		assert_lte(stand.size(), RosterRow.PLACES, "%s: room for them" % what)
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -426,23 +424,6 @@ func test_r3_the_rank_hides_nobody() -> void:
 		main.free()
 
 
-## The longest words a place can have under it, in UI pixels: a class's name, or the most that one
-## of [param sim]'s heroes can come back with.
-static func _longest_words(sim: Simulation) -> float:
-	var longest: float = 0.0
-	for class_id: StringName in Content.hero_class_ids():
-		longest = maxf(longest, UiText.width(Content.hero_class(class_id).display_name))
-	for area: StringName in Content.area_ids():
-		var most: int = 0
-		for hero: Hero in sim.party.bench:
-			set_level(hero, Hero.LEVEL_CAP)
-			most = maxi(most, sim.gathering.haul_for(hero.id, LONG_TRIP, area))
-		var id: int = sim.party.bench[0].id
-		sim.gathering.restore(id, area, LONG_TRIP, 0, most, true, &"windfall", floori(most / 2.0))
-		longest = maxf(longest, UiText.width(TripTale.haul_text(sim, id)))
-	return longest
-
-
 func test_r3_no_two_names_meet() -> void:
 	var main: Main = await _full_camp()
 	var scene: CampScene = main.hud.shop.campsite
@@ -511,8 +492,7 @@ func test_r3_what_trails_passes_behind_the_next() -> void:
 	var by_the_trader: int = CampSpots.at(CampScene.SEAT_SPOTS[5])
 	assert_eq(scene.figures[5].seat.facing, -1, "setup: what it trails is on its right")
 	scene.pan_to(by_the_trader + scene.size.x / 2.0 / CampScene.SCALE + TRAILS - 1.0)
-	for i: int in PAN_FRAMES:
-		_frame(main, 0)
+	_eased(main)
 	assert_lt(scene.figures[5].position.x, 0.0, "setup: it stands out of view")
 	assert_true(scene.figures[5].visible, "the end of what it trails is not")
 	main.free()
@@ -625,65 +605,60 @@ static func _seen_from(scene: CampScene, seat: int) -> bool:
 # --- R4 ------------------------------------------------------------------------
 
 
-## What a frame of [param main]'s open Camp moves (x: figures) and draws (y: canvas items), at the
-## most of every place it can be looked along to.
-func _most_in_a_frame(main: Main) -> Vector2i:
+## A frame costs what it moves and draws, and only what shows is drawn: so nothing of a hero out of
+## view is moved either, whatever hangs on it, and nine at camp are never more than twice three to
+## move, wherever it is looked along to. Closed, the Camp moves and draws nothing at all.
+func test_r4_what_it_costs() -> void:
+	var main: Main = await _nine_at_camp()
 	var scene: CampScene = main.hud.shop.campsite
-	var most := Vector2i.ZERO
-	var drawn: Array[int] = draws_of(scene)
+	if scene.figures.size() != NINE:
+		fail_test("nine stand")
+		return
+	var most: int = 0
+	var hidden: int = 0
 	var pan: float = 0.0
 	while pan <= scene.pan_room():
 		scene.pan_to(pan)
-		for i: int in PAN_FRAMES:
-			_frame(main, 0)
-		await _frames()
-		var before: Array[float] = _breaths(scene)
-		var drew: int = drawn[0]
-		for i: int in 3:
-			_frame(main, 0)
-			await _frames()
-		var moved: int = 0
-		var after: Array[float] = _breaths(scene)
-		for seat: int in after.size():
-			moved += 1 if after[seat] != before[seat] else 0
-		most.x = maxi(most.x, moved)
-		most.y = maxi(most.y, drawn[0] - drew)
+		_eased(main)
+		var before: Array[Array] = []
+		for figure: CharacterSprite in scene.figures:
+			before.append(_clocks_of(figure))
+		_frame(main, 0)
+		var showing: int = 0
+		for seat: int in NINE:
+			var figure: CharacterSprite = scene.figures[seat]
+			var clocks: Array[float] = before[seat]
+			assert_gte(clocks.size(), 2, "setup: seat %d's own clock and its blinks'" % seat)
+			assert_eq(
+				_moved_on(figure, clocks),
+				clocks.size() if figure.visible else 0,
+				"pan %d: all of seat %d moves as it shows, or nothing" % [pan, seat]
+			)
+			showing += 1 if figure.visible else 0
+		most = maxi(most, showing)
+		hidden += NINE - showing
 		pan += PAN_STEP
-	return most
-
-
-## How long each hero's figure has breathed, by seat.
-static func _breaths(scene: CampScene) -> Array[float]:
-	var breaths: Array[float] = []
-	for figure: CharacterSprite in scene.figures:
-		breaths.append(figure._time if figure != null else 0.0)
-	return breaths
-
-
-func test_r4_what_it_costs() -> void:
-	var cost: Dictionary[int, Vector2i] = {}
-	for count: int in [3, NINE]:
-		var main: Main = _main(ROOM_SMALL)
-		_bench_classes(main.simulation, _nine().slice(0, count))
-		var scene: CampScene = await _opened_camp(main)
-		assert_eq(scene.figures.size(), count, "setup: %d stand" % count)
-		cost[count] = await _most_in_a_frame(main)
-		# Closed, nothing is moved or drawn.
-		main.ui.windows.close_window(ShopWindow.ID)
-		for i: int in 3:
-			_frame(main, 0)
-			await _frames()
-		var breaths: Array[float] = _breaths(scene)
-		var drawn: Array[int] = draws_of(scene)
-		for i: int in 5:
-			_frame(main, 0)
-			await _frames()
-		assert_eq(_breaths(scene), breaths, "%d: closed, nobody moves" % count)
-		assert_eq(drawn[0], 0, "%d: closed, nothing is drawn" % count)
-		main.free()
-	assert_eq(cost[3].x, 3, "setup: three seen, three moved")
-	assert_lte(cost[NINE].x, 2 * cost[3].x, "figures moved in a frame")
-	assert_lte(cost[NINE].y, 2 * cost[3].y, "what is drawn in a frame")
+	assert_gt(hidden, 0, "setup: some were out of view")
+	assert_lte(most, 2 * 3, "moved and drawn in a frame, against three")
+	# Every item of the camp is heard as it draws.
+	var drawn: Array[int] = draws_of(scene)
+	for item: Node in scene.find_children("*", "CanvasItem", true, false):
+		draws_of(item as CanvasItem, drawn)
+	_frame(main, 0)
+	await _frames()
+	assert_gt(drawn[0], 0, "setup: open, it draws")
+	main.ui.windows.close_window(ShopWindow.ID)
+	for i: int in 3:
+		_frame(main, 0)
+		await _frames()
+	assert_false(scene.is_visible_in_tree(), "setup: closed")
+	var drew: int = drawn[0]
+	var stood: Array[float] = _clocks_of(scene)
+	for i: int in 5:
+		_frame(main, 0)
+		await _frames()
+	assert_eq(_moved_on(scene, stood), 0, "closed, nothing of the camp moves")
+	assert_eq(drawn[0], drew, "closed, nothing is drawn")
 
 
 # --- R5 ------------------------------------------------------------------------
@@ -747,12 +722,196 @@ func test_r5_the_hidden_beside_two_not_in_play() -> void:
 		main.free()
 
 
-## The first class of each role still hidden in [param sim]'s colony.
-static func _next_of_each(sim: Simulation) -> Array[StringName]:
-	var next: Array[StringName] = []
-	for role: int in HeroClassDef.Role.values():
-		for class_id: StringName in Content.hero_class_ids():
-			if Content.hero_class(class_id).role == role and sim.roster.is_hidden(class_id):
-				next.append(class_id)
-				break
-	return next
+# --- R6 ------------------------------------------------------------------------
+
+
+## What a tab builds is in view when it is built, whichever way that tab came up.
+func test_r6_what_is_built_is_seen() -> void:
+	for room: Vector2i in ROOMS:
+		for work: StringName in [KILN, BEACON]:
+			var main: Main = _main(room)
+			var shop: ShopWindow = main.hud.shop
+			var scene: CampScene = shop.campsite
+			await _opened_camp(main)
+			shop.set_page(ShopWindow.Page.WORKS)
+			_eased(main)
+			assert_eq(scene.pan, 0.0, "%s: nothing to build yet, nowhere to look" % room)
+			for way: String in WAYS:
+				var what: String = "%s, %s by %s" % [room, work, way]
+				shop.close()
+				shop.set_page(ShopWindow.Page.UPGRADES)
+				_only_to_build(main, work)
+				await _opened_camp(main)
+				assert_eq(scene.pan, 0.0, "%s: setup: at the fire" % what)
+				_come_to_works(main, way, work)
+				_eased(main)
+				await _frames()
+				assert_eq(shop.page(), ShopWindow.Page.WORKS, "%s: the tab" % what)
+				assert_eq(shop.works.chosen(), work, "%s: its panel" % what)
+				_built_in_view(main, work, what)
+			# What the upgrades stand as is about the fire: their tabs look back to it.
+			for page: ShopWindow.Page in [ShopWindow.Page.UPGRADES, ShopWindow.Page.COLONY]:
+				shop.show_work(work)
+				_eased(main)
+				assert_gt(scene.pan, 0.0, "%s: setup: at the %s" % [room, work])
+				_click(main, shop.tab_buttons[page])
+				_eased(main)
+				assert_eq(shop.page(), page, "setup: the tab")
+				assert_eq(scene.pan, 0.0, "%s: from the %s to tab %d" % [room, work, page])
+			main.free()
+
+
+## Of the works at [param main]'s camp the first part of [param work] alone can be paid for.
+func _only_to_build(main: Main, work: StringName) -> void:
+	var sim: Simulation = main.simulation
+	var beacon: bool = work == BEACON
+	sim.expedition.travel.open[Content.workshop(KILN).opened_by] = true
+	sim.works.restore_workshop(KILN, 1 if beacon else 0, 0, 0, 0)
+	sim.works.great.restore(BEACON, 0)
+	sim.works.restore_material(Content.great_work(BEACON).material, 1000 if beacon else 0)
+	sim.party.gold = 0 if beacon else 1_000_000
+	_frame(main, 1)
+
+
+## Brings the Works tab of [param main]'s open Camp up by [param way], [param work] what waits there.
+func _come_to_works(main: Main, way: String, work: StringName) -> void:
+	var shop: ShopWindow = main.hud.shop
+	match way:
+		"its button":
+			_click(main, shop.tab_buttons[ShopWindow.Page.WORKS])
+		"Q":
+			shop.set_page(ShopWindow.Page.REQUESTS)
+			_press(main, KEY_Q)
+		"E":
+			shop.set_page(ShopWindow.Page.PETS)
+			_press(main, KEY_E)
+		"a goal":
+			shop.close()
+			_frame(main, 1)
+			var goals: Goals = main.hud.goals
+			for at: int in goals.count():
+				if goals.goal_at(at).work == work:
+					goals.press(at)
+			assert_true(shop.is_open(), "setup: a goal to build the %s" % work)
+		"the Camp opening on it":
+			shop.set_page(ShopWindow.Page.WORKS)
+			shop.close()
+			_frame(main, 0)
+			shop.open()
+		"the Camp opening again as it closes":
+			shop.set_page(ShopWindow.Page.WORKS)
+			UiWindow.eases = true
+			shop.close()
+			_frame(main, 0)
+			assert_true(shop.window().is_closing(), "setup: its close eases out")
+			shop.open()
+			UiWindow.eases = false
+		"the work's tile on the frame":
+			shop.close()
+			_frame(main, 0)
+			main.hud.camp_watch.picked.emit(work)
+
+
+## The first part of [param work] bought on its panel: it stands wholly in view while it swells.
+func _built_in_view(main: Main, work: StringName, what: String) -> void:
+	var shop: ShopWindow = main.hud.shop
+	var scene: CampScene = shop.campsite
+	var body: Sprite2D = scene.kiln.body
+	var button: Control = shop.works.workshop_panel(KILN).level_buttons[0]
+	if work == BEACON:
+		body = scene.beacon.body
+		button = shop.works.great_work_panel(BEACON).stage_buttons[0]
+	_click(main, button)
+	_frame(main, 1)
+	var swelled: int = 0
+	for i: int in 20:
+		if (body.get_parent() as Node2D).scale.x > CampScene.SCALE:
+			swelled += 1
+			var at: Rect2 = _inked_rect(body, scene)
+			assert_gte(at.position.x, 0.0, "%s: seen as it is built" % what)
+			assert_lte(at.end.x, scene.size.x, "%s: seen as it is built" % what)
+		_frame(main, 0)
+	assert_gt(swelled, 0, "%s: setup: built, it swells" % what)
+
+
+## Nobody begins a tale while the camp glides past or is dragged along: it would be told to nobody.
+func test_r6_a_tale_waits_for_the_camp_to_stand_still() -> void:
+	var main: Main = await _nine_at_camp()
+	var sim: Simulation = main.simulation
+	var shop: ShopWindow = main.hud.shop
+	var scene: CampScene = shop.campsite
+	if scene.figures.size() != NINE:
+		fail_test("nine stand")
+		return
+	# Between the fire and the board, on the way from one to the other.
+	var between: int = _back_with_a_tale(main, 5)
+	_eased(main)
+	assert_eq(scene.tales.speaking, -1, "setup: out of view it waits")
+	_click(main, shop.tab_buttons[ShopWindow.Page.REQUESTS])
+	assert_gt(_passed_untold(main, 5), 0, "setup: the camp glides past")
+	assert_false(_in_view(scene, 5), "setup: and on")
+	await _look_at(main, 5)
+	assert_eq(scene.tales.speaking, between, "looked at, it is told")
+	sim.gathering.collect(between)
+	# At the fire, as the Camp opens at something further along.
+	shop.close()
+	_frame(main, 1)
+	var at_the_fire: int = _back_with_a_tale(main, 0)
+	main.hud.camp_watch.picked.emit(KILN)
+	assert_gt(_passed_untold(main, 0), 0, "setup: in view as the camp sets off")
+	assert_false(_in_view(scene, 0), "setup: and left behind")
+	await _look_at(main, 0)
+	assert_eq(scene.tales.speaking, at_the_fire, "it is there to be told still")
+	sim.gathering.collect(at_the_fire)
+	_frame(main, 1)
+	# Dragged to, and held there.
+	var dragged_to: int = _back_with_a_tale(main, 6)
+	var from: Vector2 = scene.get_global_rect().position + Vector2(700, 20)
+	var to: Vector2 = from - Vector2(400, 0)
+	mouse_move(main.ui.ui_to_world(from))
+	mouse_button(main.ui.ui_to_world(from), true)
+	mouse_move(main.ui.ui_to_world(to), true)
+	assert_eq(_passed_untold(main, 6), PAN_FRAMES, "setup: in view while it is held")
+	mouse_button(main.ui.ui_to_world(to), false)
+	_frame(main, 0)
+	assert_eq(scene.tales.speaking, dragged_to, "let go, it is told")
+
+
+## Plays [param main] until its camp stands still without [param seat] in view, or through as many
+## frames as an ease takes, nobody beginning a tale; returns for how many of them it was in view.
+func _passed_untold(main: Main, seat: int) -> int:
+	var scene: CampScene = main.hud.shop.campsite
+	var seen: int = 0
+	for i: int in PAN_FRAMES:
+		_frame(main, 0)
+		var here: bool = _in_view(scene, seat)
+		if scene.pan == scene.looking.goal() and not here:
+			break
+		assert_eq(scene.tales.speaking, -1, "frame %d, at %d: nobody tells" % [i, scene.pan])
+		seen += 1 if here else 0
+	return seen
+
+
+## From one end of the camp to the other and back, by the wheel and by the arrows.
+func test_r6_from_end_to_end() -> void:
+	var main: Main = _main(ROOM_SMALL)
+	var scene: CampScene = await _opened_camp(main)
+	var over: Vector2 = main.ui.ui_to_world(scene.get_global_rect().position + Vector2(500, 20))
+	var most: float = scene.pan_room()
+	assert_gt(most, 0.0, "setup: a camp to look along")
+	for down: bool in [true, false]:
+		var wheel: MouseButton = MOUSE_BUTTON_WHEEL_DOWN if down else MOUSE_BUTTON_WHEEL_UP
+		var arrow: UiButton = scene.pan_arrows[1 if down else 0]
+		var far: float = most if down else 0.0
+		for i: int in NOTCHES:
+			mouse_move(over)
+			mouse_button(over, true, wheel)
+			mouse_button(over, false, wheel)
+			_eased(main)
+		assert_eq(scene.pan, far, "%d notches" % NOTCHES)
+		scene.pan_to(most - far)
+		_eased(main)
+		for i: int in PRESSES:
+			_click(main, arrow)
+			_eased(main)
+		assert_eq(scene.pan, far, "%d presses" % PRESSES)

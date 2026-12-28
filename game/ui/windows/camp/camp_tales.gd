@@ -4,8 +4,9 @@ extends CampPiece
 ## game's speech bubble ([SpeechBubble]) over its head for [constant SECONDS], once as the Camp
 ## opens with it back ([method opened]) and at once if it comes back while the Camp is open. One
 ## bubble shows at a time; another hero's waits its turn, those back as the Camp opens in seat
-## order, and a hero out of view waits to be looked at, as a tale is told once. A trip with no tale
-## says nothing.
+## order. As a tale is told once, a hero out of view waits to be looked at, and nobody begins while
+## the camp is looked along ([method CampPan.is_moving]): it would glide on and leave the tale to
+## nobody. A trip with no tale says nothing.
 ##
 ## It stands over the scene's figures, inside the scene, so the scene clips it, and its bubble is
 ## placed at its hero's seat as the scene stands it ([method CampScene.place_of]) every frame it
@@ -72,12 +73,14 @@ func refresh() -> void:
 
 
 ## Moves the bubble on by [param delta] seconds: the tale showing ends after [constant SECONDS],
-## then the first waiting in view starts; the one showing stands over its hero.
+## then the first waiting in view starts; the one showing stands over its hero. In no time at all
+## none starts: what opens the Camp may yet have it look elsewhere.
 func advance(delta: float) -> void:
 	if speaking >= 0 and not bubble.advance(delta):
 		_hush()
+	var still: bool = delta > 0.0 and not _scene.looking.is_moving()
 	var next: int = 0
-	while speaking < 0 and next < waiting.size():
+	while still and speaking < 0 and next < waiting.size():
 		if _is_out_of_view(waiting[next]):
 			next += 1
 		else:

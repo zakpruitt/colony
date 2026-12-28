@@ -36,11 +36,16 @@ func _workshop_camp(
 	_frame(main, 0)
 	await _frames()
 	main.hud.shop.campsite.pan_to(CampSpots.at(workshop_id))
-	for i: int in PAN_FRAMES:
-		_frame(main, 0)
+	_eased(main)
 	_frame(main, 0)
 	await _frames()
 	return main
+
+
+## Frames of [param main] enough for the camp to stand still again.
+func _eased(main: Main) -> void:
+	for i: int in PAN_FRAMES:
+		_frame(main, 0)
 
 
 ## Puts a hero of each class of [param class_ids] on [param sim]'s bench at level 20; returns their

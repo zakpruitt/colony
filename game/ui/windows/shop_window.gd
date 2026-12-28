@@ -45,11 +45,12 @@ extends WindowContent
 ## A thing of the camp clicked shows its upgrade's tab, scrolled to its row, and a workshop or
 ## its keeper clicked shows the Works tab on that workshop; a purchase heard fresh
 ## while the Camp is open swells its thing ([method CampThings.swell]), and a workshop's level
-## bought or batch done is that workshop's to show ([method CampWorkshop.hear]). A work chosen on
-## the Works tab's row that stands in the camp is brought into view
-## ([method CampScene.show_spot]). The Beacon clicked shows the
-## Works tab on the Beacon, and a stage of it raised, heard fresh while open, swells it and is
-## announced.
+## bought or batch done is that workshop's to show ([method CampWorkshop.hear]). The Beacon clicked
+## shows the Works tab on the Beacon, and a stage of it raised, heard fresh while open, swells it
+## and is announced.
+##
+## What a tab builds is in view as it is built: however that tab comes up, the camp is looked along
+## to it ([method _look_along]), and to each work chosen on the Works tab's row.
 
 ## Its tabs, in the order of their buttons. [code]COLONY[/code] is the one named Buildings: it
 ## lists [enum UpgradeDef.Shelf]'s shelf of that name.
@@ -273,13 +274,14 @@ static func _tab_of(id: StringName) -> Page:
 
 
 ## Shows the tab of the thing called [param id] and its place in the camp: a work's id (the
-## draughts' too), [constant CampReadings.GATHERING] with the fire, [constant CampReadings.BOARD]
-## or [constant CampReadings.TRADER]. A work not offered yet shows the one that brings it.
+## draughts' too), [constant CampReadings.GATHERING] with the first hero back,
+## [constant CampReadings.BOARD] or [constant CampReadings.TRADER]. A work not offered yet shows the
+## one that brings it.
 func show_thing(id: StringName) -> void:
 	match id:
 		CampReadings.GATHERING:
 			set_page(Page.HEROES)
-			campsite.pan_to(0.0)
+			_look_to_who_is_back()
 		CampReadings.BOARD:
 			_on_tab_pressed(Page.REQUESTS)
 		CampReadings.TRADER:
@@ -292,7 +294,6 @@ func show_thing(id: StringName) -> void:
 				var beacon: bool = id == CampBeacon.BEACON
 				work = CampWorkshop.KILN if beacon else CampWorkshop.APOTHECARY
 			show_work(work)
-			_look_to(work)
 
 
 ## Shows the Works tab on work [param work_id].
@@ -300,13 +301,33 @@ func show_work(work_id: StringName) -> void:
 	set_page(Page.WORKS)
 	works.choose(work_id)
 	if is_open():
+		_look_along()
 		advance(0.0)
+
+
+## Looks along the camp to what the tab showing builds: the work chosen, or for a shelf the fire,
+## as all that the upgrades stand as is about it. A tab that builds nothing, as the works before
+## the first can be built, leaves the camp as the player looks at it.
+func _look_along() -> void:
+	if _shelves.has(_page):
+		campsite.pan_to(0.0)
+	elif _page == Page.WORKS and not _is_shut(_page):
+		_look_to(works.chosen())
 
 
 ## Brings work [param work_id] into view in the camp; the draughts are poured at the apothecary.
 func _look_to(work_id: StringName) -> void:
 	var stands: bool = CampSpots.SPOTS.has(work_id)
 	campsite.show_spot(work_id if stands else CampWorkshop.APOTHECARY)
+
+
+## Brings the first hero back with a haul into view in the camp, or with nobody back the fire.
+func _look_to_who_is_back() -> void:
+	for seat: int in campsite.seated.size():
+		if _simulation.gathering.state_of(campsite.seated[seat]) == Gathering.State.BACK:
+			campsite.show_spot(CampScene.SEAT_SPOTS[seat])
+			return
+	campsite.pan_to(0.0)
 
 
 ## A tab's scroll, added to the window. It keeps the room its bar takes.
@@ -415,6 +436,7 @@ func advance(delta: float) -> void:
 		# The camp opens at the fire, even reopened while its close still eases out.
 		if not _camp_was_open:
 			campsite.look_from_start()
+			_look_along()
 		campsite.refresh()
 		campsite.advance(delta)
 		tabs.round_button.refresh()
@@ -512,10 +534,11 @@ func _buy_on(on: Page, index: int) -> void:
 		_asks.add(row.id, _simulation.tick)
 
 
-## Shows the tab of upgrade [param id]'s shelf, scrolled to its row.
+## Shows the tab of upgrade [param id]'s shelf, scrolled to its row, and what it stands as.
 func show_upgrade(id: StringName) -> void:
 	var tab: Page = _tab_of(id)
 	set_page(tab)
+	campsite.show_spot(StringName("thing_%s" % id))
 	for row: ShopRow in rows:
 		if row.id == id:
 			# The tab was hidden: its rows are laid out only at the end of this frame.
@@ -536,8 +559,9 @@ func page() -> Page:
 	return _page
 
 
-## Shows tab [param which]: its button is lit and only its content shows, and the trip panel
-## closes. While the window is closed, it opens on that tab, whatever is left to buy there.
+## Shows tab [param which]: its button is lit and only its content shows, the trip panel closes and
+## the camp is looked along to what the tab builds. While the window is closed, it opens on that tab,
+## whatever is left to buy there.
 func set_page(which: Page) -> void:
 	_asked = not is_open()
 	var comes: bool = _page != which and is_open()
@@ -548,6 +572,7 @@ func set_page(which: Page) -> void:
 	_show_page()
 	_fit()
 	if is_open():
+		_look_along()
 		advance(0.0)
 
 

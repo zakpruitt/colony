@@ -13,6 +13,13 @@ const CRYPT: StringName = &"old_crypt"
 const LONG_TRIP: StringName = &"long_trip"
 
 
+## Everyone in the data that no new game starts with, in the order the game lists its classes.
+static func _others() -> Array[StringName]:
+	return Content.hero_class_ids().filter(
+		func(id: StringName) -> bool: return not Party.STARTING_CLASSES.has(id)
+	)
+
+
 ## Classes of this test's own, so that every role has three heroes beside the one going down.
 func _three_beside_each() -> void:
 	for role: int in HeroClassDef.Role.values():
@@ -212,3 +219,45 @@ func _clear_of_each_other(card: RosterCard, at: Rect2, what: String) -> void:
 		for j: int in range(i + 1, names.size()):
 			var other: Rect2 = parts[names[j]]
 			assert_false(part.intersects(other), "%s: %s on %s" % [what, names[i], names[j]])
+
+
+## [param out] of the three packs are taken, says the line beside [code]At Camp[/code] of
+## [param tab], on the heading's own line, before its hairline.
+func _count_said(tab: RosterTab, out: int, room: Vector2i) -> void:
+	var said: Array[Label] = _shown_labels(tab.bench_heading.get_parent()).filter(
+		func(label: Label) -> bool: return label != tab.bench_heading
+	)
+	var words: String = "%d of 3 out" % out
+	assert_eq(said.size(), 1, "%s: one line beside the heading" % room)
+	if said.size() != 1:
+		return
+	assert_eq(said[0].text, words, "%s: how many are out" % room)
+	assert_true(said[0].is_visible_in_tree(), "%s: %s, shown" % [room, words])
+	var heading: Rect2 = _ink_rect(tab.bench_heading)
+	var line: Rect2 = _ink_rect(said[0])
+	assert_gt(line.position.x, heading.end.x, "%s: beside it" % room)
+	assert_almost_eq(line.end.y, heading.end.y, 1.0, "%s: on its line" % room)
+	assert_gt(tab.rule_after(tab.bench_heading).global_position.x, line.end.x, "before its line")
+
+
+## Beside the one going down in each row of [param tab] stand all the others of its role, no more
+## than there is room for, in the order the game lists its classes.
+func _listed(tab: RosterTab, what: String) -> void:
+	for row: RosterRow in tab.rows:
+		var stand: Array[StringName] = _beside(row)
+		var listed: Array[StringName] = _others().filter(
+			func(id: StringName) -> bool: return Content.hero_class(id).role == row.role
+		)
+		assert_eq(stand, listed, "%s: beside the %s" % [what, ROLE_WORDS[row.role]])
+		assert_lte(stand.size(), RosterRow.PLACES, "%s: room for them" % what)
+
+
+## The first class of each role still hidden in [param sim]'s colony.
+static func _next_of_each(sim: Simulation) -> Array[StringName]:
+	var next: Array[StringName] = []
+	for role: int in HeroClassDef.Role.values():
+		for class_id: StringName in Content.hero_class_ids():
+			if Content.hero_class(class_id).role == role and sim.roster.is_hidden(class_id):
+				next.append(class_id)
+				break
+	return next

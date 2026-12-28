@@ -361,8 +361,8 @@ func pan_to(to: float) -> void:
 	looking.ease_to(to)
 
 
-## Eases the pan so [param spot] stands in the view's middle; nothing when it is well in view,
-## a workshop's whole room with it.
+## Eases the pan so [param spot] stands in the view's middle; the pan stays when it is well in view
+## already, a workshop's whole room with it ([method CampPan.show_spot]).
 func show_spot(spot: StringName) -> void:
 	looking.show_spot(spot, CampWorkshop.half_of(spot))
 

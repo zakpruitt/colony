@@ -815,8 +815,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   listener hears `WORKSHOP_BUILT` and `BATCH_FIRED` too and hands them to every workshop's `hear`
   while open, which keeps its own and asks `World.may_animate`. Two boxes tip the workshop's level and
   state (`WorkshopPanel.state_text`) and the keeper's batch time, and say `picked`, which shows the
-  Works tab on that workshop (`ShopWindow.show_work`). A tile of the Works tab's row says
-  `WorksTab.tile_chose`, and `ShopWindow` brings the work into view, the apothecary for the draughts
+  Works tab on that workshop (`ShopWindow.show_work`). As the tab comes up, and as a tile of its row says
+  `WorksTab.tile_chose`, `ShopWindow` brings the work into view, the apothecary for the draughts
   (`CampScene.show_spot`, which keeps a workshop's whole room inside the view, `CampWorkshop.half_of`).
 - **The great works at camp** (specs 258, 281). `CampGreatWork` (`game/ui/windows/camp/camp_great_work.gd`)
   is what a great work standing in the scene is made of: its sheet (`SHEETS`, by id, a `plot` and a
@@ -859,12 +859,18 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   and the sky and stars not at all, and notes where each of `CampBackdrop.LAYERS` begins in
   `painted` (`painted_from`); at pan 0 it paints what a camp as wide as its view did.
   `ShopWindow.advance` calls `look_from_start` on the first advance the window is open, so the camp
-  opens at the fire even reopened while its close still eases out, and keeps its pan from tab to
-  tab. A motion heard with the left button up forgets a press whose release went elsewhere.
+  opens at the fire even reopened while its close still eases out. A motion heard with the left button
+  up forgets a press whose release went elsewhere.
+  What a tab builds is in view as it is built, since the works stand out of the view the camp opens on:
+  `ShopWindow._look_along` looks to the work chosen on the Works tab (once one can be built), or for a shelf
+  back to the fire, and is called where a tab comes up, whatever brought it up: in `set_page`, and in that first
+  advance for the tab the window opens on. The other tabs leave the pan as it is. `CampPan.show_spot` moves
+  nothing for a spot well in view, and stops an ease under way there: so of two looks asked for in one frame the
+  last one counts, and a thing clicked where it stands never slides away.
 - **Gathering on screen** (spec 254): a bench card's `trip_button` (`RosterCard.show_trip`) reads
   `Gather`, `Call home` or `Collect` from `Gathering.state_of`; `RosterRow` words it with the rest
   (its `ShownValues` see the state, the real minutes left, `Gathering.called_haul`, the haul
-  back and whether a pack is free, so a running trip rewords about once a minute). The tip of
+  back and why nobody more can go, `_why_not`, so a running trip rewords about once a minute). The tip of
   `Call home`, and of a `Gather` dull while no pack is free, is the one `show_trip` was given
   (`RosterCard.trip_tip`). What a hero called home would bring is the
   simulation's: `Gathering.called_haul` counts the next step's tick, as the step takes it before
@@ -895,8 +901,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   fresh `TRIP_FIND`. `CampTales`, a child of `CampScene` over the figures, keeps one `SpeechBubble` (the
   world's own, used without `SpeechBubbles`): `refresh` queues each seated hero back with a tale not
   heard since `opened` (from `look_from_start`), `advance` shows one at a time for 5 s, the first in view
-  of those waiting (a tale is told once: out of view it waits), and stands it
-  at its seat's `place_of`, so it pans and clips with the scene, hidden while the seat is
+  of those waiting (a tale is told once: out of view it waits, and none begins while the camp is looked
+  along, `CampPan.is_moving`, or in an advance of no time, as whatever opens the Camp may look elsewhere in
+  the same frame), and stands it at its seat's `place_of`, so it pans and clips with the scene, hidden while the seat is
   out of view (`in_view`, `CampTalk`'s too); with no bubble it does nothing. The
   simulation forgets a trip's tale and find as it gives them, so the `Journal` keeps each hero's
   (`_backs`) from `TRIP_ENDED`, and from the bench as it is set up, and writes one gold line on
@@ -918,8 +925,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   `opened` does not swell).
   `ShopWindow.strip` (`CampStrip`) is the Works tab's own row: a `CampTile` a work, the chosen one's lit.
   From outside, the Camp is asked for a thing by one call, `ShopWindow.show_thing(id)`: a work's id, or `CampReadings`'
-  `GATHERING`, `BOARD` or `TRADER`. `Hud` makes it, with the Camp open, for a click on the frame's watch or on a row
-  of the away report. An id means one thing: a great work's opens that great work.
+  `GATHERING` (looked along to the first hero back), `BOARD` or `TRADER`. `Hud` makes it, with the Camp open, for a
+  click on the frame's watch or on a row of the away report. An id means one thing: a great work's opens that great work.
   `CampRoundButton` (`CampTabs.round_button`) shows `CampRound`; only its `button` hides, while it would do nothing, in a
   holder always laid out, so the row holds still. `CampRound` notes a trip as it is collected (the simulation
   forgets it) so its hero can be sent there again, those noted last first and no more than there are packs free;

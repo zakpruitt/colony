@@ -17,14 +17,7 @@ func before_each() -> void:
 	_frame_parts = [&"hud", &"moment"]
 
 
-## Everyone in the data that no new game starts with, in the order the game lists its classes.
-static func _others() -> Array[StringName]:
-	return Content.hero_class_ids().filter(
-		func(id: StringName) -> bool: return not Party.STARTING_CLASSES.has(id)
-	)
-
-
-## As many of them as the whole cast has at camp, the first listed.
+## As many as the whole cast has at camp of those no new game starts with, the first listed.
 static func _nine() -> Array[StringName]:
 	return _others().slice(0, NINE)
 
@@ -81,11 +74,19 @@ func _ranked(main: Main, look: int, level: int) -> void:
 		await _frames()
 
 
+## Has the hero at [param seat] of [param main]'s camp back with a tale; returns its id.
+func _back_with_a_tale(main: Main, seat: int) -> int:
+	var id: int = main.simulation.party.bench[seat].id
+	main.simulation.gathering.restore(
+		id, &"claypits", &"short_trip", 0, 10, true, &"", 0, &"claypits_hounds"
+	)
+	return id
+
+
 ## [param main]'s camp looked along to [param seat].
 func _look_at(main: Main, seat: int) -> void:
 	main.hud.shop.campsite.pan_to(CampSpots.at(CampScene.SEAT_SPOTS[seat]))
-	for i: int in PAN_FRAMES:
-		_frame(main, 0)
+	_eased(main)
 	await _frames()
 
 
@@ -175,3 +176,45 @@ func _stroke_of(main: Main, workshop: CampWorkshop) -> Rect2:
 				covers = covers.merge(to_scene * part.get_global_transform() * ink)
 	assert_gt(strokes, 0, "setup: %s's keeper works" % workshop.name)
 	return covers
+
+
+## The longest words a place can have under it, in UI pixels: a class's name, or the most that one
+## of [param sim]'s heroes can come back with.
+static func _longest_words(sim: Simulation) -> float:
+	var longest: float = 0.0
+	for class_id: StringName in Content.hero_class_ids():
+		longest = maxf(longest, UiText.width(Content.hero_class(class_id).display_name))
+	for area: StringName in Content.area_ids():
+		var most: int = 0
+		for hero: Hero in sim.party.bench:
+			set_level(hero, Hero.LEVEL_CAP)
+			most = maxi(most, sim.gathering.haul_for(hero.id, LONG_TRIP, area))
+		var id: int = sim.party.bench[0].id
+		sim.gathering.restore(id, area, LONG_TRIP, 0, most, true, &"windfall", floori(most / 2.0))
+		longest = maxf(longest, UiText.width(TripTale.haul_text(sim, id)))
+	return longest
+
+
+## What every clock on [param branch] stands at: a figure's own, its ribbon's, its sparks', and that
+## of its blinks and of whoever goes along with it.
+static func _clocks_of(branch: Node) -> Array[float]:
+	var clocks: Array[float] = []
+	var nodes: Array[Node] = branch.find_children("*", "", true, false)
+	nodes.append(branch)
+	for node: Node in nodes:
+		if node is UiBar:
+			continue  # every bar of the game has the one clock
+		for clock: String in ["_time", "_clock"]:
+			if clock in node:
+				var stands_at: float = node.get(clock)
+				clocks.append(stands_at)
+	return clocks
+
+
+## How many of [param branch]'s clocks, which stood at [param before], have moved on.
+static func _moved_on(branch: Node, before: Array[float]) -> int:
+	var after: Array[float] = _clocks_of(branch)
+	var moved: int = 0
+	for i: int in after.size():
+		moved += 1 if after[i] != before[i] else 0
+	return moved

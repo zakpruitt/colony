@@ -123,9 +123,7 @@ func _process(delta: float) -> void:
 			shop.advance(0.0)
 			shop.heroes.bench_cards[0].trip_button.pressed.emit()
 		3:
-			var work: StringName = WORKS[phase / LOOKS % WORKS.size()]
-			shop.show_work(work)
-			shop.campsite.show_spot(work)
+			shop.show_work(WORKS[phase / LOOKS % WORKS.size()])
 			_away.append_array(main.simulation.party.bench)
 			main.simulation.party.bench.clear()
 		4:

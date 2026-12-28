@@ -136,6 +136,10 @@ func test_r1_the_camp() -> void:
 	shop = await _camp_on(main, ShopWindow.Page.HEROES)
 	var card: RosterCard = bench_card(shop.heroes, hero_of(main.simulation.party, TINKER).id)
 	assert_string_ends_with(card.trip_label.text, "back in " + LEFT_WORDS)
+	# From the kiln back to the fire, where the Tinker's pennant stands and the trader's near it.
+	shop.campsite.pan_to(0.0)
+	_eased(main)
+	await _frames()
 	var pennant: Control = shop.campsite.figure_boxes[0]
 	assert_eq(_camp_tip(main, pennant)[1], "Gathering in the Claypits. Back in %s." % LEFT_WORDS)
 	shop = await _camp_on(main, ShopWindow.Page.REQUESTS)

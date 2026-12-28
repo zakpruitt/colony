@@ -13,8 +13,8 @@ extends RefCounted
 ## UI pixels the mouse moves, held, before a press is a drag.
 const DRAG_FROM: float = 4.0
 ## Sprite pixels a notch of the wheel pans, and a press of an arrow.
-const NOTCH: float = 24.0
-const ARROW_STEP: float = 120.0
+const NOTCH: float = 48.0
+const ARROW_STEP: float = 160.0
 ## Seconds an ease of the wheel or an arrow takes.
 const EASE_SECONDS: float = 0.2
 ## Sprite pixels inside each edge of the view a spot stands at to be well in view.
@@ -54,6 +54,11 @@ func goal() -> float:
 	return _to
 
 
+## True while the camp does not stand still: an ease is under way, or a drag not let go.
+func is_moving() -> bool:
+	return _gone >= 0.0 or _dragging
+
+
 ## Eases the pan to [param to], held to the range; nothing when it is there already.
 func ease_to(to: float) -> void:
 	var held: float = clampf(roundf(to), 0.0, room())
@@ -65,16 +70,15 @@ func ease_to(to: float) -> void:
 	_gone = 0.0 if _to != _scene.pan else -1.0
 
 
-## Eases the pan so [param spot] stands in the view's middle, unless it stands
-## [constant WELL_IN] or more inside each edge already, or [param half] sprite pixels if more:
-## half the room of what stands there.
+## Eases the pan so [param spot] stands in the view's middle. The pan stays where it is, an ease
+## under way with it, when the spot stands [constant WELL_IN] or more inside each edge already, or
+## [param half] sprite pixels if more: half the room of what stands there.
 func show_spot(spot: StringName, half: float = 0.0) -> void:
 	var view: float = _scene.size.x / CampScene.SCALE
 	var at: float = floorf(_scene.size.x / 2.0) / CampScene.SCALE + CampSpots.at(spot) - _scene.pan
 	var inside: float = maxf(WELL_IN, half)
-	if at >= inside and at <= view - inside:
-		return
-	ease_to(CampSpots.at(spot))
+	var seen: bool = at >= inside and at <= view - inside
+	ease_to(_scene.pan if seen else float(CampSpots.at(spot)))
 
 
 ## Holds the pan and its goal to the range as it is now, the room having changed. True when the
