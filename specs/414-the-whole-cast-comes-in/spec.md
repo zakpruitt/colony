@@ -28,6 +28,8 @@ bring any of them, and the wiki tells of each. The Tinker and the Witch Doctor l
   easiest than `test_parties.py` allows, or a role is worth less in it, the check allows what is measured, with a line
   that says it is 417's to set back. A party that never wins, or a role that is worth nothing, is not allowed: stop and
   say so.
+  The few do not show all (with the Shellback in play they passed at the Deep Maw, and all sixteen were nine levels
+  apart): play every party there is once, `parties --seeds=3`, and look for one that never wins.
 
 ## Acceptance
 
@@ -40,7 +42,7 @@ In `tests/acceptance/test_414_the_whole_cast_comes_in.gd`.
 
 R3 by the recorded figures and fights: no line of a hero of today moves but in the games that open caches. R4 by
 `tools/tests/runs/test_parties.py`, and in the pull request the table of `parties --pairs --without --seeds=12` at each
-guardian.
+guardian, and of every party there is how far the hardest is from the easiest at each, and which they are.
 
 ## Notes for the lane
 
