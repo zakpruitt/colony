@@ -44,7 +44,13 @@ from room to room, fights whatever it meets, picks up gold and resources, rests 
 small jobs (a locked chest, a stuck door) and moves on. You are the manager. You choose where it goes,
 spend its talent points, buy camp upgrades, recruit new heroes, set its standing orders and check in now
 and then. Nothing needs fast fingers: the skill is in building the party.</p>
-<figure class="shot"><a href="images/main.png"><img src="images/main.png" alt="The game a minute in: the party fights in Mossy Hollow; the place panel, goals, stage list, button bar and hero frames sit round the edges." width="1280" height="720" loading="lazy"></a><figcaption>A new game a minute in. The party (Knight, Rogue, Bard, Cleric) fights two monsters on Mossy Hollow 2, one of them a champion, and has just gained a level. Round the edges: the place panel (top left), the goals, the purse (top right), the stage list, the button bar and the four hero frames.</figcaption></figure>
+<p>A party is always four: one <strong>tank</strong>, who takes the blows; one <strong>damage</strong> hero,
+who ends the fight; one <strong>support</strong>, who makes the other three stronger; and one
+<strong>healer</strong>, who mends them. It is a rule so that no party can be a wrong one and every hero in it
+counts: without any one of its first four, the party needs 4 to 12 levels more to beat the second guardian.
+Which hero fills a role is a matter of taste: every mix of them beats a guardian within a few levels of every
+other (<a href="combat.html#layout">where each stands</a>, <a href="heroes.html#roster">choosing the four</a>).</p>
+<figure class="shot"><a href="images/main.png"><img src="images/main.png" alt="The game two minutes in: the party fights three monsters in a torchlit cave; the place panel, goals, stage list, button bar and hero frames sit round the edges." width="1280" height="720" loading="lazy"></a><figcaption>A new game two minutes in. The Cleric, the Bard, the Rogue and the Knight (from the left) meet two spiders and a slime on Mossy Hollow 2: the Cleric's <em>Judgment</em> falls on the first of them as the Bard's <em>Ballad</em> hastens the party. Round the edges: the place panel (top left), the goals, the purse (top right), the stage list, the button bar and the four hero frames.</figcaption></figure>
 <div class="cards"><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Knight" title="Knight" style="width:96px;height:96px;background-image:url(sprites/heroes/knight.png),url(sprites/heroes/knight.png),url(sprites/heroes/knight.png),url(sprites/heroes/knight.png);background-position:-288px 0,-192px 0,-96px 0,-0px 0;background-size:384px 96px,384px 96px,384px 96px,384px 96px"></span></span><figcaption><strong>Knight</strong></figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Rogue" title="Rogue" style="width:96px;height:96px;background-image:url(sprites/heroes/rogue.png),url(sprites/heroes/rogue.png),url(sprites/heroes/rogue.png),url(sprites/heroes/rogue.png),url(sprites/heroes/rogue.png);background-position:-384px 0,-288px 0,-192px 0,-96px 0,-0px 0;background-size:480px 96px,480px 96px,480px 96px,480px 96px,480px 96px"></span></span><figcaption><strong>Rogue</strong></figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Mage" title="Mage" style="width:96px;height:96px;background-image:url(sprites/heroes/mage.png),url(sprites/heroes/mage.png),url(sprites/heroes/mage.png),url(sprites/heroes/mage.png);background-position:-288px 0,-192px 0,-96px 0,-0px 0;background-size:384px 96px,384px 96px,384px 96px,384px 96px"></span></span><figcaption><strong>Mage</strong></figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Cleric" title="Cleric" style="width:96px;height:96px;background-image:url(sprites/heroes/cleric.png),url(sprites/heroes/cleric.png),url(sprites/heroes/cleric.png),url(sprites/heroes/cleric.png);background-position:-288px 0,-192px 0,-96px 0,-0px 0;background-size:384px 96px,384px 96px,384px 96px,384px 96px"></span></span><figcaption><strong>Cleric</strong></figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Bard" title="Bard" style="width:96px;height:96px;background-image:url(sprites/heroes/bard.png),url(sprites/heroes/bard.png),url(sprites/heroes/bard.png),url(sprites/heroes/bard.png);background-position:-288px 0,-192px 0,-96px 0,-0px 0;background-size:384px 96px,384px 96px,384px 96px,384px 96px"></span></span><figcaption><strong>Bard</strong></figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Tinker" title="Tinker" style="width:96px;height:96px;background-image:url(sprites/heroes/tinker.png),url(sprites/heroes/tinker.png),url(sprites/heroes/tinker.png),url(sprites/heroes/tinker.png),url(sprites/heroes/tinker.png);background-position:-384px 0,-288px 0,-192px 0,-96px 0,-0px 0;background-size:480px 96px,480px 96px,480px 96px,480px 96px,480px 96px"></span></span><figcaption><strong>Tinker</strong></figcaption></figure><figure class="fig"><span class="stage"><span class="spr" role="img" aria-label="Witch Doctor" title="Witch Doctor" style="width:96px;height:96px;background-image:url(sprites/heroes/witch_doctor.png),url(sprites/heroes/witch_doctor.png),url(sprites/heroes/witch_doctor.png),url(sprites/heroes/witch_doctor.png);background-position:-288px 0,-192px 0,-96px 0,-0px 0;background-size:384px 96px,384px 96px,384px 96px,384px 96px"></span></span><figcaption><strong>Witch Doctor</strong></figcaption></figure></div>
 <h3>Design pillars</h3>
 <ul>
@@ -58,21 +64,17 @@ and then. Nothing needs fast fingers: the skill is in building the party.</p>
 class, each with five augments: 140 augments in all), 4 areas with 13 kinds of monster and 4 guardians,
 4 resources, 5 camp upgrades and 7 of the Colony's, 29 looks to buy, 3 pets to find, 3 paragon stats, 5 microskills,
 5 kinds of quest and 4 kinds of gate. All of it is data under <code>data/</code>:
-each page of this wiki takes its tables straight from those files. The seven heroes are Zak's Deepglow
-figures, each class drawn as itself and every class's four abilities drawn in its own Deepglow colours, the caves' earth is in each area's Deepglow colours, and every
-monster of the four areas, Mossy Hollow, the Claypits, Ember Deep and the Old Crypt, is one of Zak's Deepglow figures from
-the world sheet, each moved by a script of its own. The caves' torches, props, gates and quest props
-are Deepglow too, and so are the ladders, the XP mote and the spark, and the pictures and icons on the UI: each a dark shape lit by one colour.</p>
+each page of this wiki takes its tables straight from those files.</p>
 <h3>How this wiki is laid out</h3>
 <div class="table-wrap"><table>
   <tr><th>Page</th><th>What it explains</th></tr>
   <tr><td><a href="index.html">Start here</a></td><td>Running the game and the commands; the screen, every window and every key (this page).</td></tr>
   <tr><td><a href="loop.html">The loop</a></td><td>The labyrinth, stages and areas, safe stages and Auto, guardians, wipes, resting at camp, travel, side paths, gates and caches, quests, orders, time away and saving.</td></tr>
   <tr><td><a href="combat.html">Combat</a></td><td>How a fight is laid out, how a fighter chooses what to do, the damage formula, armor, crits, statuses, healing, and what a fight looks like.</td></tr>
-  <tr><td><a href="heroes.html">Heroes</a></td><td>All seven classes with their numbers, their four abilities and twenty augments each; talent points and paragon; the hero window; the roster and recruiting.</td></tr>
+  <tr><td><a href="heroes.html">Heroes</a></td><td>All seven classes with their numbers, their four abilities and twenty augments each; talent points and paragon; the hero window and the looks it sells; the roster and recruiting.</td></tr>
   <tr><td><a href="levels.html">Levels and skills</a></td><td>The XP curve, where XP comes from, what a level gives, and the microskills (Lockpicker, Mender and the rest) with the quests and gates they open.</td></tr>
-  <tr><td><a href="camp.html">Camp and gold</a></td><td>Gold, the four resources, the five camp upgrades with every price, auto-buy, and the Camp window.</td></tr>
-  <tr><td><a href="monsters.html">Monsters</a></td><td>Every monster and guardian, area by area, with its numbers and how it grows.</td></tr>
+  <tr><td><a href="camp.html">Camp and gold</a></td><td>Gold and the four resources, the Camp's upgrades and the Colony's with every price, auto-buy, gathering trips, the kiln and the apothecary, the Beacon and the Elder Tree, the notice board, the trader, and the Camp window.</td></tr>
+  <tr><td><a href="monsters.html">Monsters</a></td><td>Every monster and guardian, area by area, with its numbers and how it grows; champions; pets.</td></tr>
   <tr><td><a href="gallery.html">Pictures</a></td><td>Every sprite in the game: heroes, monsters, props, the world, and every picture on the UI.</td></tr>
   <tr><td><a href="technical.html">Technical</a></td><td>How the code is built, how work is done, and an honest look at how easy it is to extend.</td></tr>
   <tr><td><a href="roadmap.html">Roadmap</a></td><td>Where the game stands: what each round built, what waits for Zak and what could come after.</td></tr>
@@ -99,7 +101,7 @@ switching branch (a new script, sprite or class name). To open the project in th
 run <code>godot -e --path .</code> and press F5 there.</p>
 <p>The game keeps running while its window is minimized or behind others, saves by itself every 30 seconds
 and when it closes, and plays out the time it was closed (up to 8 hours, 24 with the Colony's Provisions) when it next starts. Sound is
-quiet by default; <kbd>M</kbd> mutes it and the game remembers. A new game opens the Help window once.</p>
+quiet even at its loudest, which is what a new game has; <kbd>M</kbd> mutes it and the game remembers. A new game opens the Help window once.</p>
 <p><strong>A fresh start.</strong> Close the game and delete <code>colony.save</code>, <code>colony.save.bak</code>
 and <code>colony.settings</code> in <code>%APPDATA%\Godot\app_userdata\Colony</code>. A save from an
 older version of the game is refused, set aside, and a new game starts (see <a href="loop.html#saving">Saving</a>).</p>
@@ -127,12 +129,12 @@ world and the controls fill it as you drag. To run the real game windowed withou
   or the hero's frame, and open <strong>Talents</strong>. Point at any node to read it, click a glowing
   one and answer <strong>Learn</strong>, or double-click it to learn it at once.</li>
   <li><strong>Watch the ability get used.</strong> Its name rises over the hero; a stunned monster has
-  stars round its head, a shielded hero an outline. <kbd>T</kbd> opens the tally: click a hero's line to
+  stars round its head, a shielded hero a thin dome over it. <kbd>T</kbd> opens the tally: click a hero's line to
   see its damage by ability.</li>
   <li><strong>Buy an upgrade.</strong> <kbd>U</kbd> opens the Camp. Sharp Blades costs 30 gold, which
   the party has after a minute or so.</li>
   <li><strong>Beat the Slime King</strong> on Mossy Hollow 5, the first guardian. It opens the Claypits.
-  It is a wall: the party loses to it at first, holds back to grow for up to ten minutes of game time
+  It is a wall: the party loses to it at first, holds back to grow for up to seven minutes
   and tries again, and beats it after some 20 minutes of play.</li>
   <li><strong>Open the Map</strong> (<kbd>W</kbd>, or click the area's name) and send the party to the
   Claypits: its own monsters, its own look and its own resource, clay.</li>
@@ -140,12 +142,12 @@ world and the controls fill it as you drag. To run the real game windowed withou
   turning off the route to open locked gates; each cache at the end may, rarely, hold the artifact of a
   new class.</li>
 </ol>
-<p>To see every moment of the game in about two minutes, labelled one by one (the map, the four areas,
+<p>To see every moment of the game in about four minutes, labelled one by one (the map, the four areas,
 each class's actions, every status, the quests, the Camp), run the showcase. It never touches your save.</p>
 <pre><code>godot --path . res://game/dev/showcase.tscn</code></pre>
 <h2 id="commands">Commands</h2>
 <p>Run from the <code>colony</code> folder. Godot runs headless and through <code>tools/dev.py</code>, which
-sets time limits; the check needs Godot 4.7.2 and Python on the PATH, and <code>uv</code> (or
+stops one that hangs; the check needs Godot 4.7.2 and Python on the PATH, and <code>uv</code> (or
 <code>pip install gdtoolkit==4.5.0</code>) for the format step. What each check step does is on the
 <a href="technical.html#harness">Technical</a> page.</p>
 <div class="table-wrap"><table>
@@ -175,9 +177,10 @@ sets time limits; the check needs Godot 4.7.2 and Python on the PATH, and <code>
 <div class="table-wrap"><table>
   <tr><th>Option of <code>dev.py sim</code></th><th>Does</th></tr>
   <tr><td><code>--seed=N</code>, <code>--minutes=M</code></td><td>Which labyrinth, and how much game time</td></tr>
-  <tr><td><code>--winding</code></td><td>Plays the winding stages the game plays (three floors, ladders, side paths); without it, the old single-floor stages</td></tr>
+  <tr><td><code>--winding</code></td><td>Plays the winding stages the game plays (three floors, ladders, side paths); without it, flat stages of one floor</td></tr>
   <tr><td><code>--buy-upgrades</code></td><td>Buys the cheapest upgrade the party can pay for, whenever it can</td></tr>
   <tr><td><code>--spend-talents</code></td><td>Spends talent points and paragon points as they come</td></tr>
+  <tr><td><code>--recruit</code></td><td>Recruits each hero whose artifact is found as soon as the party can pay</td></tr>
   <tr><td><code>--area=claypits</code></td><td>Starts in that area, opening it for the run (without <code>--travel</code> the run never travels by itself)</td></tr>
   <tr><td><code>--travel</code></td><td>Sends the party to each area's first stage as the area opens, as a player following the game would</td></tr>
   <tr><td><code>--series=180</code></td><td>Adds a row every 180 game minutes: real hours, area and stage, levels, gold held and gained, gold and XP an hour, upgrades, resources held and gathered so far, wipes and fights won</td></tr>
@@ -192,6 +195,8 @@ sets time limits; the check needs Godot 4.7.2 and Python on the PATH, and <code>
   <tr><td><code>--save=FILE</code>, <code>--write-save=FILE</code></td><td>Starts from a saved game (JSON) instead of a new one; writes the save of the run's end</td></tr>
   <tr><td><code>--stop-beaten=ember_deep</code></td><td>Ends the run once that area's guardian first falls</td></tr>
 </table></div>
+<p>The rest (staying in one area, a pet, looks, the works without their trader or the Elder Tree) are listed by
+<code>python tools/dev.py sim --help</code>.</p>
 <p>Every summary also holds the <em>milestones</em>, each the real hours at which it first held:
 each area opened and its guardian beaten, the talent trees full, levels 10, 24, 50 and 100, each
 upgrade, the Camp and the Colony maxed, the four going down at level 100 and all seven heroes at
@@ -273,9 +278,10 @@ the Map and the Tally: a click brings any of them to the front. A window opened 
 in <code>colony.settings</code>, full screen in <code>colony.window</code>; the zoom starts at the whole room.</p>
 
 <h3>Help (<kbd>H</kbd>)</h3>
-<p>What to do first, in three short lines, each after a word in bold:</p>
+<p>What to do first, in four short lines, each after a word in bold:</p>
 <ul>
   <li><em>Party: Explores and fights by itself, even while the game is closed.</em></li>
+  <li><em>Roles: One tank, one damage, one support, one healer: swap them at the Camp.</em></li>
   <li><em>Camp: Spend the party's gold there: upgrades first, more as new areas open.</em></li>
   <li><em>Heroes: A gold tag on a hero's frame counts points to spend: click the hero.</em></li>
 </ul>
@@ -318,7 +324,7 @@ or a click). The Upgrades and Buildings tabs buy the two shelves of upgrades wit
 (<kbd>1</kbd> to <kbd>7</kbd>, auto-buy with <kbd>B</kbd>): see
 <a href="camp.html#window">Camp and gold</a>. The Pets tab sends one pet down with the party and hints at
 those not found yet: see <a href="monsters.html#pets">Pets</a>. The Heroes tab has a row for each role: the hero going down,
-the others at camp to swap in for it, and those found and not yet recruited: see <a href="heroes.html#four">Heroes</a>.
+the others at camp who can take its place, and those found and not yet recruited: see <a href="heroes.html#four">Heroes</a>.
 The Works tab builds the workshops, queues their batches and raises the Beacon, one work at a time from
 a row: see <a href="camp.html#kiln">the kiln</a>, <a href="camp.html#apothecary">the apothecary</a>
 and <a href="camp.html#beacon">the Beacon</a>.</p>
@@ -482,20 +488,9 @@ picture for its card. Rest the mouse on any part of the screen for a moment (0.1
 <p>Everything on these pages works today on the <code>dev</code> branch unless it is marked
 <span class="tag planned">Planned</span>. <code>main</code> moves only when Zak has played a build of <code>dev</code> and promotes it. Work happens spec by spec (see <a href="technical.html#process">How
 work gets done</a>); the board is <code>specs/README.md</code>.</p>
-<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: light from
-lamps and weapon tips on their rims, the class materials on spells and particles; loot and equipment;
-every cosmetic but the <a href="heroes.html#colourways">colourways</a>, the
-<a href="heroes.html#hats">hats</a>, the <a href="heroes.html#effects">effects</a>, the
-<a href="heroes.html#skins">skins</a> and the
-<a href="heroes.html#ability-skins">ability skins</a> (which a hero window's
-<a href="heroes.html#looks">Looks</a> tab sells); the warren-town at the surface; music; a
-settings screen and a "new game" button; tricks for the other nine ordinary monsters (one in each area
-<a href="monsters.html#tricks">has one</a>, and each <a href="monsters.html#signatures">guardian</a> has a
-move of its own).</p></div>
-<p>Everything in the world is drawn in Deepglow, and so are the pictures, the icons and the fonts on the UI: one
-list of colours, typed as text files by
-the code agents, for Zak to rework. The pictures on the <a href="gallery.html">Pictures</a>
-page are the game's real current sprites.</p>
+<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: loot and
+equipment; more heroes for each role; tricks for the other nine ordinary monsters (one in each area
+<a href="monsters.html#tricks">has one</a>); music; a "new game" button.</p></div>
 
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
   <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
@@ -526,7 +521,9 @@ page are the game's real current sprites.</p>
     <li>317 The news knows the quests</li>
     <li>363 Help says what to do first</li>
     <li>364 A mark means one thing</li>
+    <li>389 One hero for each role</li>
     <li>393 The tally credits a buff to whoever gave it</li>
+    <li>397 The four roles, fitted</li>
     <li>399 A blow says what dealt it</li>
   </ul>
 </aside>

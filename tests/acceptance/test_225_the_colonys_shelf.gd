@@ -191,9 +191,9 @@ func test_r3_the_first_four() -> void:
 	# the first and last ranks' gold and each resource.
 	var table: Dictionary[StringName, Array] = {
 		BANNER:
-		[UpgradeDef.Stat.DAMAGE, 0.02, 50, 4000, 1.178, 1, 1.243, HOLLOW, 12_251_217, 42_568],
+		[UpgradeDef.Stat.DAMAGE, 0.02, 50, 4000, 1.188, 1, 1.243, HOLLOW, 18_538_115, 42_568],
 		RAMPART:
-		[UpgradeDef.Stat.HEALTH, 0.02, 50, 4000, 1.178, 1, 1.243, CLAYPITS, 12_251_217, 42_568],
+		[UpgradeDef.Stat.HEALTH, 0.02, 50, 4000, 1.188, 1, 1.243, CLAYPITS, 18_538_115, 42_568],
 		TRADE: [UpgradeDef.Stat.SWAP, 1.0, 2, 60000, 10.0, 20, 5.0, CLAYPITS, 600000, 100],
 		LORE: [UpgradeDef.Stat.XP, 0.04, 25, 10000, 1.3, 3, 1.39, &"old_crypt", 5_428_008, 8119],
 	}

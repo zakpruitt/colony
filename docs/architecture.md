@@ -669,7 +669,8 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   While it shows, a card keeps its place: the two of a swap trade theirs and a class found takes the next
   free one. After the last, one line says how many are not found and never who (`hidden_label`). The places
   are as wide in every row (`place_wide`), by how many the game has of its fullest role: two of 323 pixels
-  today, three of 214 once a role has three others. So a new class is its file and its pictures.
+  today, three of 214 once a role has three others. So a new class needs nothing here (what it takes: `docs/standards.md`,
+  "Hero class").
   Every card is `RosterCard.TALL` whatever it holds, so the four rows take 193 of the small room's 196
   pixels in every state; what a taller page has to spare, `_spread` shares among the gaps.
   Cards tint the landscape behind the portrait and show a recruit's artifact and arrival level; a

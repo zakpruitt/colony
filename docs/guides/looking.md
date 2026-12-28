@@ -64,6 +64,12 @@ the moment's label and compare the UI, not by file number or a pixel diff.
 - **A clip in which a new effect is simply missing may be a script that did not compile**: the game plays on
   without it and `clip` prints nothing. Run `check --only=compile` before a round of clips.
 
+- **The wiki's clips hold numbers**: a blow, a heal, a health bar. A spec that moves a hero's, an ability's or a
+  monster's numbers leaves its clips untrue though nothing looks different, so retake them
+  (`python tools/wiki_media.py --only=<name>`). Ask `--probe=<name>` first whether they are still long enough: a
+  monster given a trick uses it before its blow. By eye a 114 for a 140 goes unseen: put the retaken clip beside
+  the one it replaces with ffmpeg (`-lavfi ssim=stats_file=-` tells each frame's likeness; look at the worst one),
+  and put back a clip that differs by the camera's shake alone, which is not the same in two runs.
 - **A wiki picture is the whole 1280x720 window made by `tools/wiki_media.py`**: `test_wiki.py` (the
   `tools` step) fails a hand-made or cropped one. The `harness` step counts a private test helper's
   name defined in three scripts as a copy even when the helpers differ: name one for what it does

@@ -51,11 +51,11 @@ Approved by Zak on 2026-12-15, in real hours from a new game:
 | The Camp's upgrades maxed | 40 h |
 | Four heroes at level 100 | 120 h |
 | The Colony's upgrades maxed | 250 h |
-| All eight heroes at the level cap | 300 h |
+| All seven heroes at the level cap | 300 h |
 
 The first ten minutes of a new game stay as they are.
 
-Where the game stands against them now is in "After spec 323", near the end of this page.
+Where the game stands against them now is in "After spec 397", at the end of this page.
 
 ## The baseline
 
@@ -1851,8 +1851,9 @@ store pays for. Then it sends every benched hero with no trip on the short trip 
 longer than the look) to the open area of the resource the kiln's next batch is still short of
 after that queue, else of the one the Colony's next rank is shortest of, else of the one the party
 holds least of; a choice whose area is not open falls through to the next.
-Under `--rotate` a benched hero below the cap is kept at camp once the four are capped, so the
-rotation can send it down (a hero with a trip cannot be swapped). The summary gains `trips`,
+Under `--rotate` a benched hero below the cap is kept at camp once the hero in its role's spot is at the
+cap (until spec 390: once all four were), so the rotation can send it down (a hero with a trip cannot be
+swapped). The summary gains `trips`,
 `hauled` (by resource), `salvaged` (the material the hauls collected found, by material id), `batches` (fired), `firebrick` (in the store at the end), `kiln_levels` and
 `beacon_stages` (the real hours each was built, null if never); each `--series` row gains
 `firebrick` and `beacon`, and `--table` prints both columns and the works' lines after the
@@ -2146,6 +2147,9 @@ Of the damage the heroes took in the fights they won, the signature's part (the 
 | The Clay Colossus | 200 | 160 | 77% | 67% | 62% |
 | The Bone Lord | 120 | 90 | 52% | 53% | 31% |
 | The Deep Maw | 260 | 210 | 62% | 73% | 60% |
+
+(As the runs counted it then. Since spec 399 a burn that eats a shield counts for the signature too, so the Deep
+Maw's part reads some 10 points higher for the same fights: 70, 71 and 55% where it read 61, 60 and 46%.)
 
 The strike is not what holds the hour. Nobody fell in staged fights of these runs' parties: one loses when the 90
 seconds are out, so only what costs it blows of its own moves the hour, and by jumps, as a party that just
@@ -2928,3 +2932,85 @@ eight real hours from the hour the Deep Maw falls end, on seeds 1 to 3, 0.4 leve
 Claypits, 0.7 behind, 0.8 ahead and level in the Old Crypt, and 1.0 behind, 0.2 ahead and 2.1 behind in Mossy Hollow. A
 party that never leaves Mossy Hollow holds every talent after 277 to 310 game minutes (seeds 1 to 6), where it took 283
 to 309.
+
+## After spec 397: the four roles, fitted
+
+A party is one tank, one damage hero, one support and one healer now (specs 388 to 397, 399 and 400). This is where that
+leaves the game; how each step got there is in the four sections above. "Before" is the game without any of them (`dev`
+at ea11e6c9), played on the same seeds.
+
+**The hours** of a player who follows the game forward and buys the cheapest rank as soon as it can:
+
+| | Meant for | Before | Now |
+|---|---|---|---|
+| The Slime King falls, the Claypits open | 0.33 h | 0.37 h | 0.35 h |
+| The Clay Colossus falls, Old Crypt opens | 2 h | 2.13 h | 2.10 h |
+| The talent tree full, at level 24 | 3 h | 2.73 h | 2.62 h |
+| The Bone Lord falls, Ember Deep opens | 6 h | 5.13 h | 5.04 h |
+| The Deep Maw falls | 15 h | 11.72 h | 14.66 h |
+| The Camp's upgrades maxed | 40 h | 35 h | 36 h |
+| The four going down at level 100 | 120 h | 113 h | 130 h |
+| The Colony's upgrades maxed | 250 h | 211 h | 254 h |
+| Every hero at level 100 | 300 h | 158 h | 168 h |
+
+The first five rows are the mean of seeds 1 to 12, the others of seeds 1 to 3 played to the end:
+
+```
+python tools/dev.py sim --seed=N --minutes=27000 --buy-upgrades --spend-talents --winding --travel --recruit --rotate --gather --works
+```
+
+The Colony's last rank comes at 284, 239 and 239 hours. It came too soon before the four roles as well, so War Banner and
+Rampart now cost 1.188 times as much with every rank, in place of 1.178: 18.5 million gold for the last, in place of 12.3
+million. The last row is still far off: the three at camp are at level 80 by the time the four are at 100, and follow
+them in 30 to 50 hours.
+
+**No party is a trap.** The lowest level at which the Knight and three others win two fights in three against each
+guardian (`python tools/dev.py parties --without --seeds=12`):
+
+| The Knight and | Slime King | Clay Colossus | Bone Lord | Deep Maw |
+|---|---|---|---|---|
+| Rogue, Bard, Cleric | 9 | 22 | 31 | 52 |
+| Rogue, Bard, Witch Doctor | 11 | 20 | 30 | 54 |
+| Rogue, Tinker, Cleric | 9 | 21 | 31 | 52 |
+| Rogue, Tinker, Witch Doctor | 11 | 21 | 31 | 54 |
+| Mage, Bard, Cleric | 9 | 23 | 32 | 51 |
+| Mage, Bard, Witch Doctor | 12 | 21 | 30 | 51 |
+| Mage, Tinker, Cleric | 10 | 24 | 33 | 53 |
+| Mage, Tinker, Witch Doctor | 12 | 22 | 31 | 52 |
+| From the easiest to the hardest | 3 | 4 | 3 | 3 |
+
+The checks fail when a party needs more than 6 levels more than the easiest one
+(`tools/tests/runs/test_parties.py`). The Witch Doctor heals 8 at level 1 and 2 more a level for this, in place of 16
+and 1: late on it mended too little, and the eight lay 7 levels apart at the Deep Maw.
+
+**Every role counts.** How many levels more the other three need when one stays at camp: for the four who start, and in
+brackets the least and the most among the eight parties. The checks fail under 2 at the Clay Colossus.
+
+| Left at camp | Slime King | Clay Colossus | Bone Lord | Deep Maw |
+|---|---|---|---|---|
+| The tank | 3 (3 to 6) | 10 (7 to 13) | 8 (8 to 15) | 32 (18 to 34) |
+| The damage hero | 5 (4 to 5) | 12 (8 to 12) | 16 (13 to 16) | 31 (18 to 32) |
+| The support | 1 (1 to 3) | 4 (4 to 9) | 6 (6 to 9) | 11 (6 to 24) |
+| The healer | 4 (2 to 5) | 6 (6 to 10) | 13 (11 to 15) | 21 (19 to 27) |
+
+**What each hero does in a second** at level 24, against a Clay Colossus who does not fall
+(`python tools/dev.py parties --heroes --level=24 --seeds=12`). "Adds" is how much more the other three deal than without
+it: from a support it is what it lends them, from the tank and the healers it is that the three are still standing.
+
+| | Role | Deals | Adds | Heals | Takes |
+|---|---|---|---|---|---|
+| The Knight | Tank | 214 | 415 | 7 | 23 |
+| The Rogue | Damage | 782 | 44 | 0 | 7 |
+| The Mage | Damage | 743 | 20 | 0 | 10 |
+| The Bard | Support | 159 | 300 | 0 | 10 |
+| The Tinker | Support | 258 | 176 | 0 | 11 |
+| The Cleric | Healer | 75 | 392 | 37 | 9 |
+| The Witch Doctor | Healer | 226 | 403 | 30 | 8 |
+
+**What else moved.** The Deep Maw stands on every fifth stage of Ember Deep, and there she holds the party for longer:
+she falls on stage 10 near hour 37 (27 before), on stage 15 near hour 105 (59 before) and on stage 20 not once in 300
+hours (near 105 before). From the first to the second the gold stands at some 620,000 an hour, where it was at 1.3
+million by hour 80. So a skin and an effect, meant to cost 5 and 10 hours of the gold at hour 100 ("After spec 237"),
+cost 9 and 19 there, and 4 and 9 once stage 15 is behind the party. And three heroes wait at camp in place of four. Clay
+comes first, so their trips bring a third of the glowcaps and old bones they did, and the Elder Tree, in blossom near
+hour 240 before, is not in 300 hours.

@@ -47,7 +47,7 @@ down at a time, and stand in the order of their roles: Tank, Damage, Support, He
   <tr><td><a href="#cleric">Cleric</a></td><td>Healer</td><td>70 (+10)</td><td>3 (+1)</td><td>22 (+1)</td><td>1</td><td>1.6 s</td><td>6</td><td>5%</td><td>start</td></tr>
   <tr><td><a href="#bard">Bard</a></td><td>Support</td><td>65 (+8)</td><td>4 (+1)</td><td>0</td><td>1</td><td>1.3 s</td><td>5</td><td>5%</td><td>start</td></tr>
   <tr><td><a href="#tinker">Tinker</a></td><td>Support</td><td>50 (+7)</td><td>6 (+2)</td><td>0</td><td>2</td><td>1.6 s</td><td>5</td><td>5%</td><td>5%</td></tr>
-  <tr><td><a href="#witch_doctor">Witch Doctor</a></td><td>Healer</td><td>60 (+9)</td><td>5 (+1)</td><td>16 (+1)</td><td>1</td><td>1.6 s</td><td>6</td><td>5%</td><td>5%</td></tr>
+  <tr><td><a href="#witch_doctor">Witch Doctor</a></td><td>Healer</td><td>60 (+9)</td><td>5 (+1)</td><td>8 (+2)</td><td>1</td><td>1.6 s</td><td>6</td><td>5%</td><td>5%</td></tr>
 </table></div>
 <p class="small-print">Health, damage and healing are at level 1; the number in brackets is what each level adds.
 A hero's real numbers are these times its camp upgrades and paragon points; the hero window's Hero tab
@@ -134,7 +134,7 @@ new hero holds its class's <strong>natural</strong> one:</p>
 </table></div>
 <p>A hero can be given another skill in its place, at any time and for nothing; it learns whichever it
 holds at its class's level, and past that level has the new one at once. A hero working in its class's
-natural skill is quicker: alone it does a quest or opens a gate in four fifths of the time. To choose, open
+natural skill is quicker (<a href="levels.html#together">by how much</a>). To choose, open
 the hero's window and click one of the five skills on its Hero tab.</p>
 <p id="skill-ranks"><strong>Skills grow with use.</strong> Each skill has a <strong>rank</strong>, from 1 to 5, and the whole party
 shares it: it belongs to the skill, so giving the skill to another hero loses nothing. Using a skill is
@@ -177,9 +177,9 @@ and its card, lit in the class's colour.</p>
 </table></div></div></div>
 <p>The tank, and the front of the line. The most health and armor of any class and a slow,
 steady swing; it is built to be hit so nobody else is, and while it stands
-every monster goes for it. A new game starts with one. It learns
+every monster goes for it. It learns
 <strong>Strongarm</strong> at level 3, so it can force stuck doors and clear rubble.</p>
-<p>The Knight lives by <strong>four abilities</strong>, as every class does: it knows <strong>Cinder Cleave</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of the other three or one of their twenty <strong>augments</strong>. An augment waits until its ability is known, and two of each five wait for another augment of the same ability; 23 points learn it all. Its four are fire and weight: a burning cleave through those round its target, a leap that crashes down and stuns, a guard of embers that shields it and scorches whoever is close, and three burning spins ending in a heavy blow.</p>
+<p>Its four abilities are fire and weight: a burning cleave through those round its target, a leap that crashes down and stuns, a guard of embers that shields it and scorches whoever is close, and three burning spins ending in a heavy blow.</p>
 <div class="table-wrap"><table class="abilities">
   <tr><th></th><th>Ability</th><th>What it does</th><th>When</th></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Cinder Cleave" title="Cinder Cleave" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_knight.png);background-position:-0px 0;background-size:128px 32px"></span></td><td>Cinder Cleave</td><td>A burning swing: 1x damage to everyone within 1.5 tiles of the target, and the target burns for 3 s, 0.4x damage a second.</td><td class="small-print">4 s cooldown, wind-up 0.4 s, the nearest enemy, within 1.5 tiles; known from level 1</td></tr>
@@ -234,10 +234,10 @@ every monster goes for it. A new game starts with one. It learns
   <tr><td>Colour in the frame and windows</td><td><span class="swatch" style="background:#e3183c"></span>red</td></tr>
 </table></div></div></div>
 <p>All damage: low health and armor but the quickest swing in the game (every 0.7 s), the
-fastest feet and a 20% chance to crit. It stands right behind the Knight. A new game starts with one. It
+fastest feet and a 20% chance to crit. It stands right behind the Knight. It
 learns <strong>Lockpicker</strong> at level 2, its natural skill, which makes it the party's first key
 to side paths.</p>
-<p>The Rogue lives by <strong>four abilities</strong>: it knows <strong>Crossed Fangs</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of the other three or one of their twenty <strong>augments</strong>. An augment waits until its ability is known, and two of each five wait for another augment of the same ability; 23 points learn it all. Its four are blades and blood: two quick cuts that leave a wound, a fan of knives through a pack, a step through shadow onto the weakest foe, and a blade on a red thread thrown in and torn back out.</p>
+<p>Its four abilities are blades and blood: two quick cuts that leave a wound, a fan of knives through a pack, a step through shadow onto the weakest foe, and a blade on a red thread thrown in and torn back out.</p>
 <div class="table-wrap"><table class="abilities">
   <tr><th></th><th>Ability</th><th>What it does</th><th>When</th></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Crossed Fangs" title="Crossed Fangs" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_rogue.png);background-position:-0px 0;background-size:128px 32px"></span></td><td>Crossed Fangs</td><td>Two quick cuts, 0.2 s apart: 1.5x damage each, and the target bleeds for 3 s, 0.2x damage a second.</td><td class="small-print">3.3 s cooldown, wind-up 0.2 s, the nearest enemy, within 1.5 tiles; known from level 1</td></tr>
@@ -293,12 +293,10 @@ to side paths.</p>
   <tr><td>Colour in the frame and windows</td><td><span class="swatch" style="background:#4aa8ff"></span>blue</td></tr>
 </table></div></div></div>
 <p>Damage from afar: little health and no armor, but by far the biggest single hit (18 damage at
-level 1, +4 a level) from the longest reach, 7 tiles, every 2 seconds. Armor hardly touches it. It is not
-one of the four a new game starts with, and the cheapest of the three found by luck: a cache down a side path may
-hold a <strong>Mage's Star Chart</strong> (5 caches in 100). Once it is found the Mage waits at camp; recruit
-it in the Camp window's Heroes tab and swap it in for the Rogue. It learns
+level 1, +4 a level) from the longest reach, 7 tiles, every 2 seconds. Armor hardly touches it. It goes
+down in the Rogue's place, and is the cheapest to recruit of the three found by luck. It learns
 <strong>Runereader</strong> at level 4, so the party can read rune stones without the Bard.</p>
-<p>The Mage lives by <strong>four abilities</strong>: it knows <strong>Star Lance</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of the other three or one of their twenty <strong>augments</strong>. An augment waits until its ability is known, and two of each five wait for another augment of the same ability; 23 points learn it all. Its four are starlight: a lance at the nearest foe, a comet that falls on a pack a moment after the cast, five darts that circle in on the weakest, and a rift that slows those near it and then bursts.</p>
+<p>Its four abilities are starlight: a lance at the nearest foe, a comet that falls on a pack a moment after the cast, five darts that circle in on the weakest, and a rift that slows those near it and then bursts.</p>
 <div class="table-wrap"><table class="abilities">
   <tr><th></th><th>Ability</th><th>What it does</th><th>When</th></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Star Lance" title="Star Lance" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_mage.png);background-position:-0px 0;background-size:128px 32px"></span></td><td>Star Lance</td><td>A lance of starlight strikes the nearest enemy: 2.5x damage.</td><td class="small-print">4 s cooldown, wind-up 0.6 s, the nearest enemy, from anywhere; known from level 1</td></tr>
@@ -354,9 +352,9 @@ it in the Camp window's Heroes tab and swap it in for the Rogue. It learns
 </table></div></div></div>
 <p>The healer. Its swing goes to the most hurt hero below 80% and heals by its healing power;
 when nobody is hurt it strikes, weakly. Healing power grows with its level: 22 at level 1, 45 at level 24 and
-66 at level 45, with Sharp Blades and Power on top. A new game starts with one. It learns
+66 at level 45, with Sharp Blades and Power on top. It learns
 <strong>Mender</strong> at level 3, to tend hurt wanderers.</p>
-<p>The Cleric lives by <strong>four abilities</strong>: it knows <strong>Judgment</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of the other three or one of their twenty <strong>augments</strong>. An augment waits until its ability is known, and two of each five wait for another augment of the same ability; 23 points learn it all. Every number below that says <em>healing power</em> is a multiple of its healing power, as damage or as healing, so its abilities grow with its level as its swing does. Its four are holy light: a column that strikes the nearest foe, a prayer that heals the weakest ally when one is badly hurt, holy ground that burns under a foe four times, and a burst of sunlight that hurts every enemy and heals every ally at once. While a hero is below 80% its swing heals and it holds back the abilities aimed at an enemy.</p>
+<p>Every number below that says <em>healing power</em> is a multiple of its healing power, as damage or as healing, so its abilities grow with its level as its swing does. Its four abilities are holy light: a column that strikes the nearest foe, a prayer that heals the weakest ally when one is badly hurt, holy ground that burns under a foe four times, and a burst of sunlight that hurts every enemy and heals every ally at once. While a hero is below 80% its swing heals and it holds back the abilities aimed at an enemy.</p>
 <div class="table-wrap"><table class="abilities">
   <tr><th></th><th>Ability</th><th>What it does</th><th>When</th></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Judgment" title="Judgment" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_cleric.png);background-position:-0px 0;background-size:128px 32px"></span></td><td>Judgment</td><td>A column of light strikes the nearest enemy: 0.5x the healing power, as damage.</td><td class="small-print">4.7 s cooldown, wind-up 0.5 s, the nearest enemy, from anywhere; known from level 1</td></tr>
@@ -410,13 +408,10 @@ when nobody is hurt it strikes, weakly. Healing power grows with its level: 22 a
   <tr><td>Natural microskill</td><td>Runereader at level 4</td></tr>
   <tr><td>Colour in the frame and windows</td><td><span class="swatch" style="background:#ff6fd0"></span>pink</td></tr>
 </table></div></div></div>
-<p>The support a new game starts with. It stands behind the Rogue (5 tiles) and strikes a steady beat,
+<p>The singer. It stands behind the Rogue (5 tiles) and strikes a steady beat,
 every 1.3 seconds, but weakly: its worth is in its songs. It heals nobody, by its swing or by a song. It learns
 <strong>Runereader</strong> at level 4: rune stones and rune seals.</p>
-<p>The Bard lives by <strong>four abilities</strong>: it knows
-<strong>Ballad</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of the
-other three or one of their twenty <strong>augments</strong>. An augment waits until its ability is known,
-and two of each five wait for another augment of the same ability; 23 points learn it all. All four strike
+<p>All four of its abilities strike
 an enemy with sound, drawn in the Bard's pinks: arcs of sound fly to the target, three waves each bigger
 than the last break on it, a short phrase of a wavering staff flows to it and notes circle its head, and a row
 of bars races along the floor to it. And it makes the whole party faster and stronger, itself too: Ballad
@@ -478,14 +473,10 @@ about a third more with the Bard beside them than without it.</p>
   <tr><td>Natural microskill</td><td>Trapspotter at level 3</td></tr>
   <tr><td>Colour in the frame and windows</td><td><span class="swatch" style="background:#2ff5d0"></span>teal</td></tr>
 </table></div></div></div>
-<p>The other support, found by its <strong>Tinker's Wrench</strong> (5
-caches in 100). Its price gives the Old Crypt's bones a use. It stands behind the hero of damage (5 tiles) and
+<p>The builder, who goes down in the Bard's place. Its price gives the Old Crypt's bones a use. It stands behind the hero of damage (5 tiles) and
 slings nuts and bolts, harder than the Bard whose role it shares; its worth is in what it builds and throws. It
 learns <strong>Trapspotter</strong> at level 3. Its figure has a small drone hovering behind it.</p>
-<p>The Tinker lives by <strong>four abilities</strong>: it knows <strong>Gadget
-Lob</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of the other three or
-one of their twenty <strong>augments</strong>. An augment waits until its ability is known, and two of each
-five wait for another augment of the same ability; 23 points learn it all. Everything it does is drawn in
+<p>Everything it does is drawn in
 hard lines and squares, never rings: the gadget it lobs bursts in a square, a small sentry stands by it
 while its shots fly, its scan is a straight beam between brackets and its welder a stream of sparks. The
 sentry is only drawn: it is not a fighter and nothing can strike it. Effects that come later glow on the
@@ -535,7 +526,7 @@ floor in the Tinker&rsquo;s colour until they land.</p>
   <tr><td>Price</td><td><em>Bring 1200 gold and 25 Embers</em> (from Ember Deep)</td></tr>
   <tr><td>Health</td><td>60 at level 1, +9 a level</td></tr>
   <tr><td>Damage</td><td>5 at level 1, +1 a level</td></tr>
-  <tr><td>Healing power</td><td>16 at level 1, +1 a level</td></tr>
+  <tr><td>Healing power</td><td>8 at level 1, +2 a level</td></tr>
   <tr><td>Armor</td><td>1</td></tr>
   <tr><td>Strikes every</td><td>1.6 s (0.4 s of it the wind-up): 0.9 a real second on the Hero tab</td></tr>
   <tr><td>Reach</td><td>6 tiles</td></tr>
@@ -544,17 +535,14 @@ floor in the Tinker&rsquo;s colour until they land.</p>
   <tr><td>Natural microskill</td><td>Mender at level 4</td></tr>
   <tr><td>Colour in the frame and windows</td><td><span class="swatch" style="background:#b07bff"></span>violet</td></tr>
 </table></div></div></div>
-<p>The other healer, found by its <strong>Witch Doctor's Mask</strong> (5 caches in 100). Its price is the
-dearest of the three, which gives Ember Deep's embers a use. It is a healer that is half fighter: it stands at
+<p>The other healer, who goes down in the Cleric's place. Its price is the
+dearest of the three, and gives Ember Deep's embers a use. It is a healer that is half fighter: it stands at
 the back (6 tiles) and its swing hurts the enemy and heals no one (only the Cleric's mends), so nothing holds
-its abilities back. It curses, weakens and drains the enemy, and what it drains mends the party, so a party
-that takes it in the Cleric's place can win a hard fight without a mending swing. Its healing power (16 at level 1,
-one more each level) sizes the mending and the bleeding its abilities give. It learns <strong>Mender</strong> at level 4. No class sets
-down a fighter of its own.</p>
-<p>The Witch Doctor lives by <strong>four abilities</strong>: it
-knows <strong>Hex Swarm</strong> from level 1, and each talent point, one a level from 2 to 24, learns one of
-the other three or one of their twenty <strong>augments</strong>. An augment waits until its ability is
-known, and two of each five wait for another augment of the same ability; 23 points learn it all. All four
+its abilities back. It curses, weakens and drains the enemy, and what it drains mends the party. Its healing power
+sizes that mending and the bleeding its abilities leave. It starts lower than the Cleric's and grows twice as fast,
+so that the two keep a party alive about equally well in the deep: 8 at level 1, 54 at level 24 and 96 at level 45.
+It learns <strong>Mender</strong> at level 4.</p>
+<p>All four of its abilities
 are drawn in its violet: spirits circle the target and close in, a doll stands by the Witch Doctor and takes a
 pin for each hit, a wavering stream runs from the target back to its staff while small crosses rise on each
 hero it mends, and a skull hangs over the target and drops. Effects that come later glow on the floor in its
@@ -716,7 +704,6 @@ stays put when you scroll, so you can answer a question even from the lowest bra
   class's colour once its stat has a rank, and is dark with its picture dimmed with neither. With 960
   by 540 of room, scroll down to reach them.</li>
 </ul>
-<p>A small tag on a tab, and on the hero's frame, counts what is waiting there.</p>
 <h3 id="looks">Looks</h3>
 <figure class="shot">
   <div class="looks-preview"><img src="images/looks.png" alt="The Knight trying on Verdigris beside the colour choices and the gold purchase prompt." width="1280" height="720" loading="lazy"></div>
@@ -837,7 +824,7 @@ hero frames, the hero window, the Camp's cards and the tally changes with it. A 
 colour, and the class's name, its colour in lists and its recruit picture stay the class's. Putting one
 on or taking it off shows from the next frame, in a fight too; nothing about the hero changes but its
 looks.</p>
-<figure class="shot"><a href="sprites/heroes/colourways.png"><img src="sprites/heroes/colourways.png" alt="The four heroes in colourways: the Knight in Verdigris green, the Rogue in Nightshade violet, the Mage in Sunfire gold and the Cleric in Moonlit pale blue." width="660" height="300" loading="lazy"></a><figcaption>Four heroes in colourways, enlarged three times: the Knight in Verdigris, the Rogue in Nightshade, the Mage in Sunfire and the Cleric in Moonlit. Their ribbons, rims, sparks and eyes all take the new colour.</figcaption></figure>
+<figure class="shot"><a href="sprites/heroes/colourways.png"><img src="sprites/heroes/colourways.png" alt="Four heroes in colourways: the Knight in Verdigris green, the Rogue in Nightshade violet, the Mage in Sunfire gold and the Cleric in Moonlit pale blue." width="660" height="300" loading="lazy"></a><figcaption>Four heroes in colourways, enlarged three times: the Knight in Verdigris, the Rogue in Nightshade, the Mage in Sunfire and the Cleric in Moonlit. Their ribbons, rims, sparks and eyes all take the new colour.</figcaption></figure>
 <h3 id="hats">Hats</h3>
 <p>A class can wear a <a href="camp.html#cosmetics">hat</a>, bought and put on from the same
 <a href="#looks">Looks</a> tab. There are four, and any class can wear any of them: the Wide Brim, the
@@ -907,9 +894,8 @@ Putting one on or taking it off shows from the next blow, in the middle of a fig
   <li><strong>Ghostlight</strong>, the Witch Doctor's Hex Swarm in pale blue.</li>
 </ul>
 <figure class="shot"><a href="images/ability_skins.png"><img src="images/ability_skins.png" alt="The Knight using Cinder Cleave in Duskfire: its name, its blow's number, its sparks and the patch it burns on the floor are magenta, while the Knight itself stays orange." width="1280" height="720" loading="lazy"></a><figcaption>The Knight's Cinder Cleave in Duskfire: its name, the number of its blow, its cinders and the patch it burns on the floor are magenta; the Knight itself keeps its orange.</figcaption></figure>
-<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: the Deepglow
-look of every class's four abilities (today they borrow the drawings the game already had); more classes
-beyond these seven; skins for the five classes that have none yet.</p></div>
+<div class="note"><p><strong>Not built yet</strong> <span class="tag planned">Planned</span>: more heroes for
+each role, beyond these seven; skins for the five classes that have none.</p></div>
 
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
   <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
@@ -957,8 +943,10 @@ beyond these seven; skins for the five classes that have none yet.</p></div>
     <li>315 A rank you can see</li>
     <li>351 The expedition keeps its promises</li>
     <li>369 The Heroes tab leads to who can join</li>
+    <li>389 One hero for each role</li>
     <li>390 Four spots at camp</li>
     <li>394 Healers heal, supports help, the Mage keeps up</li>
+    <li>397 The four roles, fitted</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="combat.html">&larr; Combat</a><a href="levels.html">Levels and skills &rarr;</a></nav>

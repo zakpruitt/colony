@@ -88,7 +88,7 @@ is standing, is healed by the health the level added. Six small sparks rise off 
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/talent.png" width="1280" height="720" aria-label="The Tinker's Talents tab: it learns Cluster, a branch of Gadget Lob."><source src="clips/talent.mp4" type="video/mp4"></video><figcaption>The Tinker learns Cluster: a click on the branch, then <em>Learn</em>. It lights up, the one behind it can be learned next, and four of the five points remain.</figcaption></figure>
 <h2 id="growth">What a level gives</h2>
 <p>Each level adds the class's health and damage per level (its <a href="heroes.html#heroes">table</a>), and
-1 healing power to a Cleric and a Witch Doctor.
+healing power to a healer: 1 to a Cleric and 2 to a Witch Doctor.
 Armor, attack speed, reach and crit chance do not grow with level. Every level from 2 to 24
 brings a <a href="heroes.html#heroes">talent point</a> (23 in all, the whole tree), and every level past 24
 a <a href="heroes.html#paragon">paragon point</a>.</p>
@@ -116,34 +116,14 @@ paths). A party without a skill simply walks past what needs it.</p>
   <tr><td><span class="spr pic" role="img" aria-label="Lockpicker" title="Lockpicker" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_skills.png);background-position:-0px 0;background-size:160px 32px"></span></td><td><strong>Lockpicker</strong></td><td>Opens locks</td><td>Rogue at 2</td><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:22px;height:24px;background-image:url(sprites/props/chest.png);background-position:-0px 0;background-size:132px 24px"></span> Locked Chest</span></td><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:34px;height:44px;background-image:url(sprites/props/locked_gate.png);background-position:-0px 0;background-size:68px 44px"></span> Locked Gate</span></td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Strongarm" title="Strongarm" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_skills.png);background-position:-96px 0;background-size:160px 32px"></span></td><td><strong>Strongarm</strong></td><td>Forces what is stuck</td><td>Knight at 3</td><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/props/door.png);background-position:-0px 0;background-size:144px 24px"></span> Stuck Door</span></td><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:34px;height:20px;background-image:url(sprites/props/rubble.png);background-position:-0px 0;background-size:68px 20px"></span> Rubble</span></td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Runereader" title="Runereader" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_skills.png);background-position:-64px 0;background-size:160px 32px"></span></td><td><strong>Runereader</strong></td><td>Reads old runes</td><td>Mage at 4, Bard at 4</td><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:24px;height:24px;background-image:url(sprites/props/stone.png);background-position:-0px 0;background-size:432px 24px"></span> Rune Stone</span></td><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:30px;height:32px;background-image:url(sprites/props/rune_seal.png);background-position:-0px 0;background-size:60px 32px"></span> Rune Seal</span></td></tr>
-  <tr><td><span class="spr pic" role="img" aria-label="Mender" title="Mender" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_skills.png);background-position:-32px 0;background-size:160px 32px"></span></td><td><strong>Mender</strong></td><td>Patches up strangers</td><td>Cleric at 3, Witch Doctor at 4</td><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:16px;height:24px;background-image:url(sprites/props/wanderer.png);background-position:-0px 0;background-size:192px 24px"></span> Hurt Wanderer</span></td><td>&ndash;</td></tr>
+  <tr><td><span class="spr pic" role="img" aria-label="Mender" title="Mender" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_skills.png);background-position:-32px 0;background-size:160px 32px"></span></td><td><strong>Mender</strong></td><td>Patches up strangers</td><td>Cleric at 3, Witch Doctor at 4</td><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:16px;height:24px;background-image:url(sprites/props/wanderer.png);background-position:-0px 0;background-size:336px 24px"></span> Hurt Wanderer</span></td><td>&ndash;</td></tr>
   <tr><td><span class="spr pic" role="img" aria-label="Trapspotter" title="Trapspotter" style="width:32px;height:32px;background-image:url(sprites/ui/pictures_skills.png);background-position:-128px 0;background-size:160px 32px"></span></td><td><strong>Trapspotter</strong></td><td>Sees a trap before it sees you</td><td>Tinker at 3</td><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:16px;height:16px;background-image:url(sprites/props/wire.png);background-position:-0px 0;background-size:96px 16px"></span> Tripwire</span></td><td><span class="pic-row"><span class="spr" aria-hidden="true" style="width:24px;height:44px;background-image:url(sprites/props/hidden_crack.png);background-position:-0px 0;background-size:48px 44px"></span> Hidden Crack</span></td></tr>
 </table></div>
 <p>Learning one drops a banner, adds a journal line (in gold, as every gain is, with the hero's name in
 its class's colour) and puts a gold tag on the Hero tab of the hero's window until you look at it, where a
 skill learned is bright and one to come is dim. When the party passes a gate nobody can open yet, a goal names the hero and level that will
 (<em>Bard learns Runereader at level 4: opens rune seals</em>).</p>
-<p>The gates, the caches behind them and the doorways between stages are drawn like the quests' props:
-dark shapes picked out in the area's light. The locked gate's lock is gold, and a full cache shows a gold
-seam and lock (its glint in the dark is gold too); once emptied it is dark. The rubble carries glowcaps
-and the rune seal six faint runes, so each can be found in the dark.</p>
-<p>Everything else that stands in a cave is drawn the same way: torches, roots, mushrooms, dripstone, urns,
-webs, bones and the rest are black shapes with a pixel of the area's light along the edge that faces the
-room, so a whole cave reads as one picture. A torch's flame burns in the area's own light with a white
-heart; the camp's fire at the start of a level is the one warm thing, in ember. Ember Deep's crystals and
-glowing caps glow in its two flora colours and light the floor round them in the same colour. Only real
-gold is gold: the vault's chest and coins, and the glints on them. The eyes of monsters waiting in rooms
-you have not seen are two pale pixels each in the area's hot light.</p>
-<p>Each area's walls and air are its own. Mossy Hollow's walls are tufted with moss and spores drift up;
-the Claypits show bands of clay and dust sinks; Old Crypt is laid in brick with mist along the floor; Ember
-Deep is split into tall facets and cold sparks climb. Many rooms have a hole in the back wall (a torn gap, a
-timbered gallery, a barred window, a split in the rock) with a darker place behind it that slides as the
-view moves. Torches shine on the edges of the rock round them and throw a burst of embers as they catch.</p>
-<p>The cave notices the party. Mushrooms puff spores as the party passes, puddles splash, roots and dripstone
-drop crumbs, beetles run, and the candle stubs of Old Crypt light and stay lit while you are on that stage.
-Each hero's steps kick up a little of the ground. All of this is only for looking at: it changes no fight,
-no reward and no timing.</p>
-<h3>Working together</h3>
+<h3 id="together">Working together</h3>
 <p>Every living hero who has a quest's skill works on it, the one with the lowest number leading. Alone a
 quest takes its full time; each extra worker adds 35% of one worker's pace, and each worker whose class's
 natural skill it is adds 25% more. A gate is always worked by one hero, a natural in four fifths of its time.
@@ -165,6 +145,7 @@ The reward never depends on how many worked.</p>
     <li>103 Quests</li>
     <li>104 The skilled party works</li>
     <li>396 Equally hard stages pay the same</li>
+    <li>397 The four roles, fitted</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="heroes.html">&larr; Heroes</a><a href="camp.html">Camp and gold &rarr;</a></nav>

@@ -1,6 +1,7 @@
 """`dev.py parties` on the game as it is. Each run is played once; what they say is held to what stays
-true when the numbers of a hero or a guardian change. How a level is found and a fight watched is held
-fight by fight in tests/acceptance/test_391_every_party_measured.gd."""
+true when the numbers of a hero or a guardian change, and to what any numbers must keep: no party is a
+trap and every role counts. How a level is found and a fight watched is held fight by fight in
+tests/acceptance/test_391_every_party_measured.gd."""
 
 from __future__ import annotations
 
@@ -9,10 +10,17 @@ import json
 import re
 import unittest
 
+from devkit import parties as command
 from devkit import shell
-from tests.runs.playing import dev, side_by_side
+from tests.runs.playing import AREAS, dev, side_by_side
 
 AREA = "mossy_hollow"
+# Where the Clay Colossus stands, the first guardian that asks for all four roles.
+COLOSSUS = "claypits"
+# How many levels more than the easiest party the hardest may need at a guardian, and how many
+# leaving any one of its four out must cost a party against the Clay Colossus.
+MOST_LEVELS_BETWEEN = 6
+LEAST_A_ROLE_IS_WORTH = 2
 # The places of three of the roles, front first.
 TANK, DAMAGE, HEALER = 0, 1, 3
 # One seed's fights with no Camp, and two levels' of what each hero does in the second area. The
@@ -21,8 +29,9 @@ TANK, DAMAGE, HEALER = 0, 1, 3
 NO_CAMP = (f"--guardian={AREA}", "--seeds=1", "--camp=0")
 HEROES = ("--heroes", "--level=25", "--seeds=1")
 RUNS: dict[str, tuple[str, ...]] = {
-    "parties": (f"--guardian={AREA}", "--jobs=2"),
-    "one left out": (f"--guardian={AREA}", "--seeds=1", "--without", "--jobs=3"),
+    "every guardian": ("--jobs=4",),
+    "one left out": (f"--guardian={COLOSSUS}", "--without", "--jobs=4"),
+    "one seed": (f"--guardian={AREA}", "--seeds=1", "--jobs=1"),
     "no camp": (*NO_CAMP, "--jobs=1"),
     "no camp, shared": (*NO_CAMP, "--jobs=3"),
     "heroes": (*HEROES, "--jobs=1"),
@@ -59,22 +68,29 @@ class Runs(unittest.TestCase):
         cls.told = {name: json.loads(text) for name, text in cls.said.items()}
 
     def guardian(self, name: str) -> dict:
-        """What run [name] tells of its one guardian."""
-        (guardian,) = self.told[name]["guardians"]
-        self.assertEqual(guardian["area"], AREA, "the one asked for")
-        return guardian
+        """What run [name] tells of the first guardian it was asked for."""
+        return self.told[name]["guardians"][0]
 
     def levels(self, name: str) -> dict[tuple[str, ...], int]:
         """The level each party of run [name] wins at."""
         return {tuple(party["classes"]): party["level"] for party in self.guardian(name)["parties"]}
 
     def test_r1_it_holds_every_party_of_one_of_each(self) -> None:
-        fought = [tuple(party["classes"]) for party in self.guardian("parties")["parties"]]
-        self.assertEqual(sorted(fought), sorted(itertools.product(*classes_by_role())))
+        every = sorted(itertools.product(*classes_by_role()))
+        for name, areas in (
+            ("every guardian", AREAS),
+            ("one left out", [COLOSSUS]),
+            ("one seed", [AREA]),
+        ):
+            guardians = self.told[name]["guardians"]
+            self.assertEqual([held["area"] for held in guardians], areas, f"{name}: the asked for")
+            for guardian in guardians:
+                fought = [tuple(party["classes"]) for party in guardian["parties"]]
+                self.assertEqual(sorted(fought), every, f"{name}: {guardian['guardian']}")
 
     def test_r1_a_level_lower_loses(self) -> None:
         # Two of three win a level; of a single seed's, its one fight.
-        for name, fights, needed in (("parties", 3, 2), ("no camp", 1, 1)):
+        for name, fights, needed in (("every guardian", 3, 2), ("no camp", 1, 1)):
             for party in self.guardian(name)["parties"]:
                 with self.subTest(run=name, party=party["classes"]):
                     self.assertGreater(party["level"], 1, "there is a level under it")
@@ -85,8 +101,8 @@ class Runs(unittest.TestCase):
                     self.assertLessEqual(set(party["fallen"]), set(party["classes"]))
 
     def test_r1_the_easiest_and_the_hardest(self) -> None:
-        guardian = self.guardian("parties")
-        levels = self.levels("parties")
+        guardian = self.guardian("every guardian")
+        levels = self.levels("every guardian")
         for name, level in (("easiest", min(levels.values())), ("hardest", max(levels.values()))):
             with self.subTest(which=name):
                 self.assertEqual(guardian[name]["level"], level)
@@ -106,6 +122,26 @@ class Runs(unittest.TestCase):
                     self.assertEqual(row["more"], more)
                 damage = without[DAMAGE]["more"]
                 self.assertTrue(damage is None or damage > 0, "three need more with no damage hero")
+
+    def test_397_no_party_is_a_trap(self) -> None:
+        told = self.told["every guardian"]
+        for guardian in told["guardians"]:
+            with self.subTest(guardian=guardian["guardian"]):
+                table = "\n".join(["", *command.party_table(told, guardian)])
+                self.assertIsNotNone(guardian["levels_between"], f"a party never wins:{table}")
+                self.assertLessEqual(guardian["levels_between"], MOST_LEVELS_BETWEEN, table)
+
+    def test_397_every_role_counts(self) -> None:
+        guardian = self.guardian("one left out")
+        for party in guardian["parties"]:
+            whole = f"{guardian['guardian']}: {' '.join(party['classes'])} at {party['level']}"
+            self.assertIsNotNone(party["level"], whole)
+            for left_out in party["without"]:
+                with self.subTest(party=party["classes"], without=left_out["class"]):
+                    says = f"{whole}, without the {left_out['class']} at {left_out['level']}"
+                    worth = left_out["more"]
+                    # None: the other three never win, at any level.
+                    self.assertTrue(worth is None or worth >= LEAST_A_ROLE_IS_WORTH, says)
 
     def test_r3_every_class_among_the_first_of_the_other_roles(self) -> None:
         by_role = classes_by_role()
@@ -185,7 +221,7 @@ class Runs(unittest.TestCase):
                 self.assertTrue(hero["against"]["guardian"]["fallen_without"], "with no tank")
 
     def test_r4_the_camp_is_worth_levels(self) -> None:
-        with_it = self.levels("one left out")
+        with_it = self.levels("one seed")
         for classes, level in self.levels("no camp").items():
             self.assertGreater(level, with_it[classes], f"{classes} with no Camp, on the same dice")
 

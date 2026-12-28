@@ -1,10 +1,12 @@
 extends MainFixture
-## Acceptance tests for specs/363-help-says-what-to-do-first/spec.md: help's idea as three lines
-## a new player can act on, no key for testing in its list, and the zoom's second choice.
+## Acceptance tests for specs/363-help-says-what-to-do-first/spec.md: help's idea as four lines
+## a new player can act on (the second, the four roles, is spec 397's R7), no key for testing in its
+## list, and the zoom's second choice.
 
-const TOPICS: Array[String] = ["Party", "Camp", "Heroes"]
+const TOPICS: Array[String] = ["Party", "Roles", "Camp", "Heroes"]
 const IDEA: Array[String] = [
 	"Explores and fights by itself, even while the game is closed.",
+	"One tank, one damage, one support, one healer: swap them at the Camp.",
 	"Spend the party's gold there: upgrades first, more as new areas open.",
 	"A gold tag on a hero's frame counts points to spend: click the hero.",
 ]
@@ -33,11 +35,11 @@ static func _texts_of(labels: Array[Label]) -> Array[String]:
 	return texts
 
 
-func test_r1_three_lines_a_new_player_can_act_on() -> void:
+func test_r1_four_lines_a_new_player_can_act_on() -> void:
 	var main: Main = _main(ROOM_SMALL)
 	var help: HelpPanel = await _content_alone(main, UiRoot.HELP) as HelpPanel
 	assert_eq(_texts_of(help.topic_labels), TOPICS, "each line's word")
-	assert_eq(_texts_of(help.idea_labels), IDEA, "the three lines")
+	assert_eq(_texts_of(help.idea_labels), IDEA, "the four lines")
 	assert_eq(help.footer_label.text, FOOTER, "the footer stays")
 	var window: Rect2 = main.ui.windows.window(UiRoot.HELP).get_global_rect()
 	assert_true(Rect2(Vector2.ZERO, main.ui.room()).encloses(window), "help inside the room")
