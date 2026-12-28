@@ -1,0 +1,112 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 3
+does = 4
+scale = 2
+status = 1
+seconds = 5.0
+amount = 0.15
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 3
+does = 4
+scale = 2
+status = 1
+seconds = 6.0
+amount = 0.25
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"another_loop"
+display_name = "Another Loop"
+description = "One more loop, and it takes far more."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 4
+radius = 3.0
+does = 4
+status = 6
+seconds = 4.0
+amount = 1.4
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"cold_blood"
+display_name = "Cold Blood"
+description = "Enemies close by are slower for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 4
+radius = 3.0
+does = 0
+delay = 1.0
+repeats = 3
+every = 1.0
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"tight_squeeze"
+display_name = "Tight Squeeze"
+description = "Enemies who come too close get squeezed."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 8
+does = 4
+scale = 2
+status = 4
+seconds = 5.0
+amount = 0.04
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"head_on_your_lap"
+display_name = "Head on Your Lap"
+description = "The most hurt of the others mends."
+needs = &"another_loop"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 4
+radius = 3.0
+does = 4
+status = 0
+seconds = 1.0
+delay = 4.0
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"tail_end"
+display_name = "Tail End"
+description = "Then its tail knocks them over."
+needs = &"tight_squeeze"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"big_softy"
+display_name = "Big Softy"
+description = "The snake lies down round the whole party and takes the blows."
+move = &"channel"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 13.0
+windup = 0.6
+ready_at_start = true
+aim = 4
+condition = 4
+condition_tiles = 3.0

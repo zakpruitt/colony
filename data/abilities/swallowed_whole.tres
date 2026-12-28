@@ -1,0 +1,118 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 0
+seconds = 2.5
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 1
+radius = 2.0
+does = 0
+multiplier = 4.0
+delay = 2.5
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 0.8
+delay = 0.5
+repeats = 4
+every = 0.5
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"chew_first"
+display_name = "Chew First"
+description = "It hurts all the way down."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 8
+does = 4
+status = 0
+seconds = 2.5
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"big_mouth"
+display_name = "Big Mouth"
+description = "It eats two at once."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 2
+does = 4
+scale = 2
+status = 4
+seconds = 4.0
+amount = 0.05
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"full_up"
+display_name = "Full Up"
+description = "It's filling: the Charmer mends for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 1
+radius = 2.5
+does = 4
+status = 0
+seconds = 1.0
+delay = 2.5
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"excuse_me"
+display_name = "Excuse Me"
+description = "A burp stuns everyone close by."
+needs = &"big_mouth"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 0
+does = 4
+scale = 0
+status = 3
+seconds = 4.0
+amount = 0.4
+delay = 2.5
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"aftertaste"
+display_name = "Aftertaste"
+description = "The strongest comes out bleeding, for a while."
+needs = &"chew_first"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[resource]
+script = ExtResource("1")
+id = &"swallowed_whole"
+display_name = "Swallowed Whole"
+description = "Eats the strongest enemy, then spits it out at the others."
+move = &"heavy_swing"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 14.0
+windup = 0.5
+ready_at_start = true
+aim = 5
+anywhere = true
+condition = 4
+condition_tiles = 3.0
