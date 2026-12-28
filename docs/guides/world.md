@@ -72,6 +72,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   after `ClassDrawers` has handed it on, so its book opens no landing: the test makes
   `ClassDrawers` listen again, last (`test_188`'s R3).
 
+- **A look's ending never waits for a status to take hold.** A guardian shakes off most stuns, and a landing that
+  reached nobody is never handed to a look (`LandingBook`): one whose ability ends with a stun starts its ending from
+  its `tick`, on the tick the landing was due, as `BardEarworm` does. `test_420` fails on a look that goes in one frame.
+
 - **A look paints in its own `tone()`, never its drawer's.** `drawer.tone()` is the class's: the two are
   the same until an ability skin is worn, so nothing shows the slip. A table of colours made from a
   tone is `AbilityLook.spark_colours()`, dropped with the tone in `dress`; one a look fills once
