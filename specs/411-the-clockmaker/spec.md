@@ -1,0 +1,193 @@
+# 411 — The Clockmaker
+
+- **Status:** provisional
+- **Milestone:** The whole cast
+- **Depends on:** 402, 403, 404, 420
+- **Pull request:** —
+
+## Intent
+
+A top hat, an eyeglass, a tailcoat, and a pocket watch held out in front of it. The Bard makes blows harder. The
+Clockmaker finds the time for more of them, and now and then it takes one back.
+
+It stands in the game's data already, unfinished (402), with its figure (404). This spec makes it a whole hero: its
+numbers, four abilities with five augments each, how every one of them looks, its words. It is not in play yet: no cache
+brings it until all eight are done (417).
+
+## Requirements
+
+- **R1. Its data** is what "Its numbers" and "Its moves" say, word for word, but for what R5 moves:
+  `data/heroes/clockmaker.tres` lists `wind_up`, `once_more`, `turn_it_back`, `stop_the_clock` in that order, each with
+  its five augments.
+- **R2. A card is true.** What an ability and an augment say of themselves is what a player sees them do in a fight,
+  whatever else of the tree is taken. If a line isn't true, change the effect so that it is, or stop and say so.
+- **R3. Each move is drawn** as "Shows" says, by a look of its own in the Clockmaker's drawer: the first shape leads the
+  eye to where it will go, what lands is seen on the tick it lands, on whoever it lands on and nobody else, and each
+  augment changes the picture. A status is worn by the one who has it, in the shared marks.
+- **R4. It lets go.** A stun, a fall, another move, a walk, the end of the fight and a stretch the game skips each end
+  what is drawn, at any moment of any of the four; the figure has all its parts again.
+- **R5. An even choice.** With the Clockmaker in the Bard's place, a new game's four win at each guardian no more than 2
+  levels later or sooner than with the Bard (3 at one of the four), and without it the other three need at least 2
+  levels more at the Clay Colossus and after (`python tools/dev.py parties --hero=clockmaker --without --seeds=12`). The
+  numbers below are a first guess: move amounts, seconds, cooldowns and its own numbers until that holds. What an effect
+  is, on whom and when it lands, what needs what, and the words stay.
+- **R6. What else a hero has:** four pictures (`assets/sprites/ui/pictures_clockmaker.px`), a tale and a line at camp
+  (below), its moment in the showcase, and `docs/combat/clockmaker.md`, a line for each ability and augment as the other
+  heroes' have.
+- **R7. It costs what the others cost:** its acts and sparks a tick stay within what the seven of today have on record
+  (`test_175`), and nothing is made or loaded in a fight.
+
+## Its numbers
+
+At level 1, and the gain a level; move speed 2.5; skill, knack, artifact and price as 402 set them.
+
+| Health | Damage | Healing | Armour | Interval, wind-up | Reach | Crit |
+|---|---|---|---|---|---|---|
+| 60 + 8 | 4 + 1 | 0 | 1 | 1.4, 0.4 | 4 | 0.05 |
+
+> Tale: "{hero} came home before setting out, and had to wait."
+>
+> At camp: "We're ahead of time. Don't tell the others."
+
+## Its moves
+
+Distances are in tiles, times in seconds after the ability lands. "×2 damage" is twice its damage; "healing as damage"
+is measured by its healing power; a status's number is what `AbilityEffect.Status` says of it. `ANOTHER`, `KEPT`, REPEAT
+and the rest are 403's. An augment that "strengthens" or "crits" does so to the ability's own effects.
+
+### Wind Up (`wind_up`)
+
+> Turns a key in the damage hero's back: it strikes faster and faster.
+
+Aims at the damage hero anywhere. Cooldown 10 s, wind-up 0.4 s, move `cast`.
+
+- target: hasted 0.8, 6 s
+- target: hasted 0.65, 4.5 s at 1.5 s
+- target: hasted 0.5, 3 s at 3 s
+
+**Shows:** A big key appears in that ally's back and turns (`TICK`), a notch at a time. As it strikes faster the key
+spins back the other way, and small ghosts of its last pose hang behind it. At the end the key drops out and lands on
+the floor.
+
+| Augment | Says | Does | Shows |
+|---|---|---|---|
+| **Overwound** `overwound` | One more turn: it runs at full speed for longer. | target: hasted 0.5, 5 s at 3 s | The key shakes as it turns, and little springs stick out. |
+| **Spare Spring** `spare_spring` | Another ally is wound up as well. | another beside the target: hasted 0.7, 6 s | A second, smaller key. |
+| **Loose Cog** `loose_cog` | Now and then a cog flies off and hits an enemy. | nearest enemy: ×0.8 damage at 1 s, 4 times, 1.3 s apart | A cog wheel jumps out of the ally's back and spins over. |
+| **Cuckoo** `cuckoo`<br>needs Loose Cog | At the end a cuckoo pops out and hits the nearest enemy. | nearest enemy: ×3 damage at 6 s | Two small doors open in the ally's back, and the bird shoots out on its spring and back in. |
+| **Well Oiled** `well_oiled`<br>needs Overwound | The ally dodges more while it runs. | target: nimble 0.25, 6 s | It leaves drops of oil, and slides a little at each dodge. |
+
+### Once More (`once_more`)
+
+> The damage hero's last blow happens again, and then again.
+
+Aims at the damage hero anywhere. Cooldown 8 s, wind-up 0.3 s, move `cast`.
+
+- target: last blow again ×1 at 0.3 s, 2 times, 0.5 s apart
+
+**Shows:** A clock face stands round that ally (`CLICK`), its hand jumps back, and a pale ghost of the ally does its
+last blow again. It does that twice. Nobody has to lift a finger.
+
+| Augment | Says | Does | Shows |
+|---|---|---|---|
+| **And Again** `and_again` | It happens a third time. | target: last blow again ×1 at 1.3 s | One more ghost, a little paler. |
+| **The Good One** `the_good_one` | Then its best blow of the fight happens again too. | target: best blow again ×0.6 at 1.7 s | The hand goes all the way round, and the ghost is twice as bright. |
+| **Out of Step** `out_of_step` | The nearest enemy is busy with the last one, and misses. | nearest enemy: blinded 1, 2 s | It turns to where the blow came from, a moment too late. |
+| **All of You** `all_of_you`<br>needs And Again | One blow of every ally happens again. | allies: last blow again ×1 at 0.8 s | A small clock face at each ally's feet, and four ghosts at once. |
+| **Word for Word** `word_for_word`<br>needs The Good One | The first two are half as hard again. | strengthens 0.5 | The ghosts are drawn whole, not as outlines. |
+
+### Turn It Back (`turn_it_back`)
+
+> The last blow on an ally never happened. Its striker feels it instead.
+
+Aims at the weakest ally anywhere. Cooldown 12 s, wind-up 0.3 s, move `cast`. Used when an ally is below 70% of its
+health.
+
+- target: last blow undone, back ×1
+
+**Shows:** A clock behind the ally runs backwards. The enemy that struck is pulled back along the path it came, by rings
+round its waist, and the blow lands on itself: the number goes from the ally to the enemy.
+
+| Augment | Says | Does | Shows |
+|---|---|---|---|
+| **Further Back** `further_back` | The blow before it never happened either. | target: last blow undone, back ×1 at 0.4 s | The clock goes round a second time. |
+| **Haven't We Met** `havent_we_met` | The enemy tries it again, and gets it again. | its striker: ×3 damage at 0.9 s | It steps forward, stops, and is pulled back a second time, with a question mark. |
+| **Much Younger** `much_younger` | The enemy ends up a bit too young, and hits softer. | its striker: weakened 0.75, 5 s | It is a little smaller for a while. |
+| **Good Morning** `good_morning`<br>needs Further Back | An ally who had fallen is back on its feet. | allies: stand up with 25% of their health | The fallen ally gets up the way it fell, backwards. |
+| **Old Scars** `old_scars`<br>needs Haven't We Met | Its older wounds open again as well. | its striker: bleeding ×0.8 of its damage a second, 5 s | Thin lines open on it one after another. |
+
+### Stop the Clock (`stop_the_clock`)
+
+> Time stops for the enemies. Then every blow lands at once.
+
+Aims at the nearest enemy anywhere. Cooldown 16 s, wind-up 0.6 s, move `channel`.
+
+- enemies: stopped 1, 2 s
+
+**Shows:** It presses the watch (`CLICK`). A huge clock face stands behind the enemies, its hands still; they hang where
+they are, in the air if they were in the air, and lose their colour. Each blow leaves a small star where it would have
+landed. As the hands start again all of it lands at once.
+
+| Augment | Says | Does | Shows |
+|---|---|---|---|
+| **Five More Minutes** `five_more_minutes` | It stays stopped for longer. | enemies: stopped 1, 3.2 s | The hand twitches, and stays. |
+| **Interest** `interest` | The blows grow while they wait. | enemies: stopped 1.25, 2 s | The stars swell. |
+| **Tidy Up** `tidy_up` | The party heals while it's quiet. | allies: heal 6% of their health at 1 s | Each ally is dusted off by a small brush. |
+| **Running Late** `running_late`<br>needs Five More Minutes | Enemies are slow for a while after. | enemies: slowed 1.4, 4 s at 3.2 s | Small clock hands drag behind them. |
+| **Wrong Time** `wrong_time`<br>needs Interest | The strongest enemy stays frozen a little longer. | strongest enemy: stunned, 1.5 s at 2 s | The clock face shrinks and stays behind that one. |
+
+## Acceptance
+
+In `tests/acceptance/test_411_the_clockmaker.gd`.
+
+| Requirement | Test | What it shows |
+|---|---|---|
+| R1 | `test_380_every_class`, with `tests/support/classes/clockmaker.gd` | every number and need |
+| R2 | `test_r2_each_card_is_true` | for each ability, bare and with all five: who is hurt, healed and changed, in a fight |
+| R3 | `test_r3_each_move_is_seen_on_its_beat`, and `test_talent_pictures` | each landing drawn on its tick at the one it reached; every augment changes the drawing |
+| R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability |
+| R6, R7 | the tests over every hero (175, 184, 264, 269, 291 and the rest) | they take it in by itself |
+
+R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
+
+**Shots and clips to look at and to put in the pull request:** each ability bare and with all five augments, at 1x and
+3x, in a full party on flat ground and at a ledge; one of the four areas for each; the twenty augments side by side; its
+card, its tree and its pictures. Set them beside the page's own (below).
+
+## Notes for the lane
+
+- **Files to begin with:** `C:/Users/pruit/Desktop/dev/colony/.shots/cast/out/clockmaker/` in the main checkout holds
+  the tables above written out as the four `.tres` files and the class table. They are made from this spec by a script
+  and have not been run: check them against it.
+- **How it looked when Zak picked it:** `C:/Users/pruit/Desktop/dev/colony/.shots/roster_page/` (its README says how).
+  `node look.js <out.png> <scale> <WxHxFLOOR> <times> ab_clock_<1 to 4> [columns]`, run in that folder, draws the four
+  abilities at any moment, and `moves/clock.js` is their code. The augments were only ever words: they are yours to
+  draw, in the same hand. `specs/405-how-the-eight-stand/page.js` explains the page's names.
+- 404's pose `bare` has no watch in its hand: for the moments the watch swings or hangs in the air.
+- What waits on a stopped enemy is told by BLOW_WAITS (403): one star a blow, at most as many as the fight's numbers may
+  have, and a bigger one for a critical one.
+- A ghost is the ally's own figure in the pose of that blow, in the Clockmaker's colour: taken from the sprite, not
+  drawn again. It belongs to the pool of effects.
+- `docs/combat/README.md`, the style bible's "Ability drawers" and `docs/guides/world.md` are what a drawer has to hold
+  to. The Bard's (`game/effects/classes/bard_*.gd`) is a good one to read first.
+- Other heroes are being built beside this one. Stay in your own files; if two of you meet in `tests/recorded/`, rebase
+  and `record` again. The lead adds the hero's row to `docs/combat/README.md`.
+
+## Out of scope
+
+Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being found, its price and the final fit
+(417), the wiki (418), any other hero.
+
+## Paths
+
+- `data/heroes/clockmaker.tres`, `data/abilities/` (its four), `data/tales/clockmaker_*.tres`,
+  `data/camp_talk/clockmaker_*.tres`
+- `game/effects/classes/clockmaker_*.gd`
+- `assets/sprites/ui/pictures_clockmaker.*`
+- `tests/support/classes/clockmaker.gd`, `tests/acceptance/test_411_the_clockmaker.gd`, `tests/recorded/` (its own
+  lines)
+- `docs/combat/clockmaker.md`
+
+## Open questions
+
+None.
