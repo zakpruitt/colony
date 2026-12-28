@@ -55,7 +55,8 @@ Approved by Zak on 2026-12-15, in real hours from a new game:
 
 The first ten minutes of a new game stay as they are.
 
-Where the game stands against them now is in "After spec 397", at the end of this page.
+Where the game stands against them now is in "After spec 397"; "After spec 398", at the end of this page, says what has
+moved since.
 
 ## The baseline
 
@@ -3014,3 +3015,55 @@ million by hour 80. So a skin and an effect, meant to cost 5 and 10 hours of the
 cost 9 and 19 there, and 4 and 9 once stage 15 is behind the party. And three heroes wait at camp in place of four. Clay
 comes first, so their trips bring a third of the glowcaps and old bones they did, and the Elder Tree, in blossom near
 hour 240 before, is not in 300 hours.
+
+## After spec 398: heroes at camp keep up
+
+Whoever waited at camp earned nothing until the colony built a Drill Yard, and then 9% of the party's XP a rank, up to
+45%. Now each hero at camp is given what it is short of the least any of the four has, each time the four are given XP,
+and the Drill Yard is gone. "Before" is the game as it was (`dev` at 704ecbc4), played on the same seeds by the player
+`tools/tests/runs/test_sim_hours.py` holds, nineteen real hours a game:
+
+```
+python tools/dev.py sim --seed=N --minutes=1710 --buy-upgrades --spend-talents --winding --travel --recruit --series=5
+```
+
+**The hours**, on seeds 1, 2 and 3:
+
+| | Before (1, 2, 3) | Mean | After (1, 2, 3) | Mean | Moved |
+|---|---|---|---|---|---|
+| The Slime King, the Claypits open | 0.33, 0.40, 0.34 | 0.36 h | 0.33, 0.40, 0.34 | 0.36 h | none |
+| Lowest of the four at level 10 | 0.35, 0.42, 0.37 | 0.38 h | 0.35, 0.42, 0.37 | 0.38 h | none |
+| Field Medicine maxed | 1.18, 0.98, 0.97 | 1.04 h | 1.18, 0.98, 0.97 | 1.04 h | none |
+| Quick March maxed | 1.26, 1.17, 1.07 | 1.17 h | 1.26, 1.17, 1.07 | 1.17 h | none |
+| The Clay Colossus, Old Crypt opens | 2.11, 1.81, 2.19 | 2.04 h | 2.24, 2.09, 1.76 | 2.03 h | -0.3% |
+| At level 24, and the talent tree full | 2.93, 2.43, 2.60 | 2.65 h | 2.93, 2.53, 2.52 | 2.66 h | +0.3% |
+| The Bone Lord, Ember Deep opens | 6.44, 4.67, 5.45 | 5.52 h | 5.99, 4.82, 4.89 | 5.23 h | -5.2% |
+| The Deep Maw | 14.72, 17.13, 15.58 | 15.81 h | 14.76, 16.70, 13.80 | 15.09 h | -4.6% |
+| Lowest of the four at level 50 | 16.12, 17.14, 15.68 | 16.31 h | 15.69, 17.33, 15.49 | 16.17 h | -0.9% |
+
+**The levels.** The four's lowest, and after the colon each hero at camp:
+
+| Real hour | Seed 1, before | After | Seed 2, before | After | Seed 3, before | After |
+|---|---|---|---|---|---|---|
+| 3 | 24: 21 | 24: nobody yet | 25: 21 | 25: 25 | 25: 22 | 25: 25 |
+| 5 | 28: 21 | 28: 28 | 31: 21, 30 | 30: 30, 30 | 29: 22 | 29: 29, 29 |
+| 8 | 35: 23, 30 | 36: 36, 36 | 38: 25, 31 | 37: 37, 37 | 37: 25, 31 | 38: 38, 38 |
+| 10 | 40: 26, 32 | 41: 41, 41 | 41: 27, 32 | 41: 41, 41 | 41: 27, 32 | 42: 42, 42 |
+| 12 | 44: 29, 34 | 44: 44, 44 | 44: 29, 34 | 44: 44, 44 | 45: 30, 34 | 45: 45, 45 |
+| 15 | 48: 34, 37 | 49: 49, 49 | 47: 33, 36 | 47: 47, 47 | 49: 34, 37 | 49: 49, 49 |
+| 19 | 53: 38, 40 | 53: 53, 53 | 51: 37, 39 | 51: 51, 51 | 53: 38, 40 | 53: 53, 53 |
+
+Every hour is inside the band the test holds it to, and the test's tables stay as they are.
+
+**Why they move at all.** A kill, a quest and a cache pay the four what they paid. But the camp's rank is a share of all
+there is to build, which is less without the Drill Yard, so on these seeds its third rank and the 2% more XP that come
+with it are there three to five real minutes sooner, near hour 1 (spec 398's R2: that is meant). Until then each pair of
+games is the same to the last number. From then on the dice fall differently, and the 200,000 gold of the Drill Yard's
+first four ranks goes to others: each guardian after the Slime King falls later on one seed or two, and sooner on the
+rest.
+
+**The last of the targets,** every hero at the level cap, has no hour of its own any more. Nobody at camp is behind the
+lowest of the four, so all are there when the four are: at 130 hours in "After spec 397", where the last came at 168.
+
+`--rotate`, which sent whoever was behind down once the hero of its role stood at the cap, is gone from the measured
+player. The commands above that name it are told as they were run.
