@@ -1,0 +1,122 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 4
+seconds = 3.0
+amount = 0.12
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 1
+multiplier = 1.4
+delay = 3.0
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 8
+does = 4
+status = 4
+seconds = 3.0
+amount = 0.12
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 8
+does = 1
+multiplier = 0.9
+delay = 3.0
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"two_seeds"
+display_name = "Two Seeds"
+description = "Another ally gets one too."
+adds = Array[ExtResource("2")]([SubResource("effect_3"), SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 3
+does = 1
+multiplier = 0.3
+delay = 3.4
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"dandelion"
+display_name = "Dandelion"
+description = "As it opens its seeds drift to every ally and heal them."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 13
+seconds = 3.0
+amount = 0.35
+delay = 3.0
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"pollen"
+display_name = "Pollen"
+description = "Enemies sneeze, and miss some of their strikes."
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 0
+does = 1
+multiplier = 0.9
+delay = 4.5
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"blooms_twice"
+display_name = "Blooms Twice"
+description = "It closes, and opens once more."
+needs = &"dandelion"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[sub_resource type="Resource" id="effect_8"]
+script = ExtResource("2")
+lands = 5
+does = 0
+multiplier = 0.5
+delay = 1.0
+repeats = 3
+every = 1.0
+damage_from = 1
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"snapdragon"
+display_name = "Snapdragon"
+description = "The flower bites the nearest enemy."
+needs = &"pollen"
+adds = Array[ExtResource("2")]([SubResource("effect_8")])
+
+[resource]
+script = ExtResource("1")
+id = &"seedling"
+display_name = "Seedling"
+description = "Plants a seed on the weakest ally. It mends, and heals as it flowers."
+move = &"cast"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 6.0
+windup = 0.3
+ready_at_start = true
+aim = 3
+anywhere = true
+condition = 1
+condition_share = 0.75

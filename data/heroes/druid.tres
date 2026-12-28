@@ -22,6 +22,7 @@ damage_per_level = 1
 heal_per_level = 1
 microskills = Array[StringName]([&"mender"])
 microskill_levels = Array[int]([3])
+abilities = Array[StringName]([&"seedling", &"barkskin", &"old_oak", &"great_stag"])
 artifact_name = "Druid's Acorn"
 artifact_picture = &"druids_acorn"
 artifact_chance = 0.0

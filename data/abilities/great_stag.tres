@@ -1,0 +1,128 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 3
+does = 1
+multiplier = 0.5
+delay = 0.4
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 4
+does = 0
+delay = 1.0
+damage_from = 1
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 0.4
+delay = 1.3
+repeats = 2
+every = 0.3
+damage_from = 1
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 3
+does = 1
+multiplier = 0.2
+delay = 1.0
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"the_herd"
+display_name = "The Herd"
+description = "Two smaller deer run behind it."
+adds = Array[ExtResource("2")]([SubResource("effect_3"), SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 0
+seconds = 1.0
+delay = 1.0
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"trample"
+display_name = "Trample"
+description = "Everyone it hits is stunned for a moment."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 4
+seconds = 5.0
+amount = 0.1
+delay = 0.4
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"fresh_grass"
+display_name = "Fresh Grass"
+description = "Grass comes up where it ran, and allies mend."
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 0.7
+delay = 2.0
+damage_from = 1
+
+[sub_resource type="Resource" id="effect_8"]
+script = ExtResource("2")
+lands = 3
+does = 1
+multiplier = 0.3
+delay = 2.6
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"round_again"
+display_name = "Round Again"
+description = "It turns, and comes back."
+needs = &"the_herd"
+adds = Array[ExtResource("2")]([SubResource("effect_7"), SubResource("effect_8")])
+
+[sub_resource type="Resource" id="effect_9"]
+script = ExtResource("2")
+lands = 7
+does = 0
+multiplier = 1.5
+delay = 1.1
+damage_from = 1
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"on_the_horns"
+display_name = "On the Horns"
+description = "It lifts the strongest enemy and throws it."
+needs = &"trample"
+adds = Array[ExtResource("2")]([SubResource("effect_9")])
+
+[resource]
+script = ExtResource("1")
+id = &"great_stag"
+display_name = "Great Stag"
+description = "A stag made of light heals the party, then runs the enemies over."
+move = &"channel"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 14.0
+windup = 0.6
+ready_at_start = true
+aim = 0
+anywhere = true
