@@ -29,7 +29,7 @@
 <nav class="contents" aria-label="On this page"><p>On this page</p><ol>
     <li><a href="#layout">How a fight is laid out</a></li>
     <li><a href="#damage">Damage, armor and crits</a></li>
-    <li><a href="#actions">Actions, passives and healing</a></li>
+    <li><a href="#actions">Actions and healing</a></li>
     <li><a href="#statuses">Statuses</a></li>
     <li><a href="#look">What a fight looks like</a></li>
 </ol></nav>
@@ -66,7 +66,7 @@ or it happens while the game is closed, so a fight seen and a fight unseen end t
 </ul>
 <h2 id="damage">Damage, armor and crits</h2>
 <p>An ordinary strike's damage is worked out like this, and is never less than 1:</p>
-<pre><code>damage x roll (0.85 to 1.15) x 2 on a critical hit x mighty or weakened x strike boosts
+<pre><code>damage x roll (0.85 to 1.15) x 2 on a critical hit x mighty or weakened
   - the target's armor
   x the target's marked</code></pre>
 <ul>
@@ -76,11 +76,9 @@ or it happens while the game is closed, so a fight seen and a fight unseen end t
   <li><strong>Roll.</strong> Every strike's damage is multiplied by a random number from 0.85 to 1.15.</li>
   <li><strong>Critical hits.</strong> Each fighter has a chance to crit (5% for a Knight, 20% for a Rogue,
   25% for the Bone Lord); a crit doubles the damage before armor. A crit shows as a bigger number.</li>
-  <li><strong>Strike boosts</strong> are passives that multiply this one strike, and may steal some of it
-  back as health (no ability has one today).</li>
   <li><strong>Armor</strong> is taken off after everything else is multiplied, point for point, so it
-  matters most against many small hits: a crystal beetle's 14 armor turns a Rogue's 8-damage strike into
-  the minimum of 1, while a Mage's 34-damage blast loses less than half.</li>
+  matters most against many small hits: a crystal beetle's 14 armor takes a third off a level 20 Rogue's
+  strike of 44, and a seventh off a level 20 Mage's of 94.</li>
   <li><strong>Marked</strong> multiplies whatever is left (Scan Beam makes it 1.25).</li>
   <li><strong>Dodging.</strong> A target that is <em>nimble</em> has that chance to make an ordinary strike
   miss; a miss sets off nothing. An <em>untouchable</em> one cannot be hit at all.</li>
@@ -93,15 +91,14 @@ action's multiplier (some actions grow when the target is low on health), times 
 armor unless the action goes through armor, times marked. A few measure their damage from the fighter's
 healing power instead (the Cleric's Judgment, Consecrate and Sunburst).</p>
 <h3>Worked example</h3>
-<p>A level 5 Mage (18 + 4 x 4 = 34 damage) strikes a goblin on Mossy Hollow 4 (1 armor). With an average
-roll the strike is 34, less 1 armor: 33. On a crit it is 67. A Star Lance (2.5 times damage, no roll, no
-crit) deals 85 - 1 = 84; with Lingering Glare the goblin then burns at 0.3 times damage, 10 a second for 4
-seconds, through armor.</p>
-<h2 id="actions">Actions, passives and healing</h2>
+<p>A level 5 Knight (6 + 4 x 1 = 10 damage) strikes a goblin on Mossy Hollow 4 (1 armor). With an average
+roll the strike is 10, less 1 armor: 9. On a crit it is 19. Its Cinder Cleave (1 times damage, no roll, no
+crit) deals 9 to the goblin and to every monster within 1.5 tiles of it, and the goblin then burns at 0.4
+times damage, 4 a second for 3 seconds, through armor.</p>
+<h2 id="actions">Actions and healing</h2>
 <p>A hero fights with its class's first ability from level 1, and with each of the other three once it
-has learned it; the augments it holds change what each does. An ability is an <strong>action</strong>
-(something the fighter chooses to do, with a cooldown); a <strong>passive</strong> (something that happens
-by itself when its moment comes) is a kind no class's ability is today. Every class's four and their
+has learned it; the augments it holds change what each does. Every ability is an <strong>action</strong>:
+something the fighter chooses to do, with a cooldown. Every class's four and their
 augments are on <a href="heroes.html#classes">Heroes</a>.</p>
 <p>Of the monsters eight have an ability, one each, used by these same rules and aimed at the heroes. One
 ordinary monster in each area has a <a href="monsters.html#tricks">trick</a>: the spider's Web slows, the
@@ -119,8 +116,8 @@ lands.</p>
 <figure class="shot"><a href="images/move_ember_breath.png"><img src="images/move_ember_breath.png" alt="The Deep Maw rimmed in pale blue light, a band on the floor under the heroes." width="1280" height="720" loading="lazy"></a><figcaption>Ember Breath, one band under them all.</figcaption></figure>
 <h3>How a fighter chooses an action</h3>
 <p>Each tick, a fighter that is not busy looks at its actions. One is <em>ready</em> when it is off
-cooldown, its condition holds (an ally below half health, three enemies within 2 tiles, the fighter's own
-health below a share, and so on) and it has someone to aim at. Of the ready ones it uses:</p>
+cooldown and has someone to aim at; two wait for more: Mend for a hero below 70% health, and Whirl of Coals
+for an enemy within 2 tiles. Of the ready ones it uses:</p>
 <ol>
   <li>the one that has been ready the longest;</li>
   <li>on a tie, the one used least recently (one never used comes first);</li>
@@ -128,7 +125,7 @@ health below a share, and so on) and it has someone to aim at. Of the ready ones
 </ol>
 <p>After every action the next swing is always an ordinary strike (or, for the Cleric, an ordinary heal), so
 a fighter with many actions still strikes between them. Every hero's action is ready as the fight begins; a
-cooldown counts from when the action lands. An action has its own wind-up (usually 0.3 seconds) and its own
+cooldown counts from when the action lands. An action has its own wind-up (0.2 to 0.8 seconds for a hero's) and its own
 reach; a stunned fighter loses the action it was winding up.</p>
 <h3>Aim</h3>
 <p>An action aims at the nearest enemy, the weakest enemy (lowest share of health), the furthest enemy,
@@ -140,11 +137,6 @@ everyone round the target, the fighter itself, every ally, or
 every enemy (within a radius, or the whole room). They land in the ability's order, except that a push lands
 after its other effects: the Knight's Ember Guard with Bash Back, Kindle and Stagger burns and weakens
 everyone close and only then throws them back.</p>
-<h3>Passives</h3>
-<p>A passive goes off when its moment comes: as a fight starts, when the hero lands a hit or a critical
-hit, makes a kill, is hit, falls below a share of its health, when an ally dies, or on every so many
-strikes. Many have a chance, and some go off only once a fight. A passive can set off another passive (a
-crit that kills, say), at most four deep.</p>
 <h3>Healing</h3>
 <p>The <strong>Cleric</strong> heals instead of striking whenever a hero is
 below 80% health: its ordinary swing goes to the most hurt hero and heals them by its healing power, with
@@ -156,10 +148,10 @@ restored is counted on the tally.</p>
 Doctor at level 1, and 1 more with each level. Sharp Blades and the Power paragon stat multiply it, as they do
 damage. Health grows faster than that, so a heal gives back a smaller share of a hero's health as levels climb:
 one heal of a Cleric's is about 15% of a Knight's health at level 1 and 8% at level 24.</p>
-<p>Out of a fight the party heals by <a href="loop.html#rest">resting</a>.</p>
-<h3>Reviving</h3>
-<p>An ability could stand a fallen hero back up in the fight with a share of its health, but no class's
-does today: a hero who falls stays down until the camp after the fight.</p>
+<p>Out of a fight the party heals by <a href="loop.html#rest">resting</a>. A hero who falls stays down until
+the camp after the fight: nothing stands one up before that.</p>
+<p class="small-print">The rules can do two things more that no ability asks of them today: an effect that goes
+off by itself at its moment (a crit, a kill, an ally's fall), and one that revives a hero in the fight.</p>
 <h2 id="statuses">Statuses</h2>
 <p>A status is a lasting effect on one fighter, shown by its icon over the fighter and on the hero's frame.
 Statuses last only as long as the fight. A status put on again keeps the stronger amount and the later end:
@@ -216,8 +208,7 @@ its damage make one hit of 0.7 a second.</p>
   and is gone. A stunned hero stands frozen in the pose it had. A burning, bleeding or chilled fighter is washed 40% of the way toward the status's colour,
   and small motes cross it: burning in ember orange, its pale hot tone and white, rising; bleeding in the
   Rogue's red and its dark red, dripping down; chilled in the Mage's blue, white and pale ice blue, rising.
-  A mending fighter has motes rising in the colour of the class of the hero who put the mending on, and white, with no wash. All are the dark
-  sheets' own colours.</li>
+  A mending fighter has motes rising in the colour of the class of the hero who put the mending on, and white, with no wash.</li>
   <li><strong>A shield</strong> is a thin dome over its wearer, one pixel wide, 3 pixels wider than the
   body each side and 3 over the head, coming down to the middle of the body, in the wearer's own colour
   (a hero's class colour, a monster's the light of the area). The dome moves with the body: it lunges
@@ -225,7 +216,7 @@ its damage make one hit of 0.7 a second.</p>
   is left the dome is whole, with a white glint running along it once every two seconds; above a third
   it is dashed (three pixels on, two off); below that it is dotted (one on, three off), still in
   the wearer's colour. A shield used up breaks: six motes of its colour fly outward from the dome and are gone
-  in 0.3 seconds. A shield that runs out of time just goes.</li>
+  in 0.3 seconds. A shield whose time is up just goes.</li>
   <li><strong>Effects.</strong> Flashes on a hit, sparks on a crit, a puff on a death, coins flying to the
   purse, projectiles in flight, a screen shake on big hits and a guardian's death.</li>
   <li><strong>A crowded fight.</strong> Ability names never lie on one another: one that would slides up clear.
@@ -252,167 +243,30 @@ its damage make one hit of 0.7 a second.</p>
   dark grey for a moment, so whatever is drawn over it stays clear.</li>
   <li><strong>Effects that come later.</strong> An ability's effect can wait, land again and again, or lie
   on the floor where its target stood (the Cleric's Consecrate). Its class's drawer draws each landing as
-  part of the ability's own look (below), and whatever is still waiting goes when the fight ends.</li>
+  part of the ability's own look, and whatever is still waiting goes when the fight ends.</li>
   <li><strong>Big and small.</strong> While a hero winds an ability up, two short lines of light close
   along the floor on its feet, from further out for a heavy ability, and fly apart as it is used. A blow
   worth at least one and a half times the hero's damage lands with a black bite and long bright spikes; a
   lighter one, or one among many landing at once, keeps the small flash.</li>
-  <li><strong>Each class's own looks.</strong> Every class has a drawer of its own that draws each of
-  its abilities in the class's colour, glowing, in single pixels that never fade but blink out. The
-  Knight's Cinder Cleave: a wide crescent cut from behind the Knight's head down to the floor
-  ahead (wider with Wide Arc), white-hot at its leading edge and cooling through pale peach and orange to a dark ember brown over
-  0.8 s as embers lift off it, about sixteen sparks from each monster it strikes, and a dim scorch on the
-  floor for 3 s. Backswing and Third Cut each sweep a smaller crescent back the other way, and each burn
-  of Scorched Floor flares the scorch hot.
-  The Knight's other three are drawn the same way, in its orange, pale peach and ember brown.
-  <strong>Skyfall</strong>: embers rise from the floor round the Knight as it crouches; where it lands a
-  crown of five flame tongues bursts up, the middle one 38 pixels tall, and is gone in a third of a second, a
-  wave runs along the floor both ways out to its reach (1.5 tiles, 2 with Crater), six columns of flame
-  stand up along it, the middle one 26 pixels tall and each further one 4 shorter and a moment later,
-  eight black shards and about eighteen sparks fly up, and the floor is left cracked and glowing for 3 s.
-  With Flame Columns the columns stand up again at each burn of the patch, and with Shockwave a second,
-  taller wave runs out to 2.5 tiles and each enemy it throws kicks up dust for a third of a second.
-  <strong>Ember Guard</strong>: a curved wall of heat, 19 pixels round the Knight's middle, stands in
-  front of it for 1.5 s, glints running along it and embers rising off it; as the guard's blow lands the
-  wall flares hot and grows outward, sixteen sparks fly from its face and an orange ring opens there. With Bash
-  Back a sheet of flame sweeps out from the wall to 2 tiles and each enemy thrown back kicks up dust; with Shared Wall every living ally gets a
-  wall three fifths the size; with Banked Coals embers drift up from the Knight while it mends.
-  <strong>Whirl of Coals</strong>: a ring of fire turns round the Knight about four times a second, an
-  outer crescent and a dimmer inner one over an ellipse on the floor, throwing sparks, until its last spin
-  lands; each spin throws a few sparks from each monster it strikes, and the heavy blow fourteen, a
-  wave along the floor out to 2 tiles and the ring flying apart in pieces. With Second Wind the ring turns on through the three more spins,
-  with Wave the heavy blow's wave runs to 3.5 tiles and stands taller, Ring of Fire leaves the floor
-  burning for 2 s, Last Ember throws one more white-tipped wave, and Bloodheat's mending sheds embers as
-  Banked Coals does.
-  </li>
-  <li><strong>The Rogue's four.</strong> Drawn in the Rogue's blood red: straight cuts and drops that fall
-  and lie on the floor a moment. <em>Crossed Fangs</em>: three dim afterimages of the dash stand between the
-  Rogue and its target and thin away; one cut crosses the target, then a second the other way, and the cross
-  stays 0.6 s (hot, then red, then dim), dripping, and goes with the target if it dies. Third Fang adds a
-  level cut, Flurry four short cuts at four angles with a spark each, and Deep Cuts keeps the cross dripping
-  for the bleed's 5 s. <em>Fan of Knives</em>: five knives fly from the Rogue's hand as short hot streaks, their
-  red lines hanging in the air a moment;
-  three stay in the target for 1.5 s and two stick in the floor short of it for 2 s, and every other monster
-  the fan strikes takes one too. More Knives throws a second fan, and Knives in the Floor keeps the floor's
-  knives while its patch lasts, flashing at each landing with a short cut rising. <em>Shadowstep</em>: the
-  Rogue goes up in smoke, a red streak runs along the floor to just behind the target, smoke rises there,
-  and at the stab a dim shape of the Rogue stands in that smoke while a black slash with a hot edge crosses
-  the target from behind, drops spraying out the front (the Rogue itself stays where it stands). Cull adds a longer line, white if the target died of it; Twist the Knife
-  turns the line a quarter; Smoke Bomb hangs smoke low round the target for 1.5 s; Slip Away trails thin
-  smoke off the Rogue while it dodges. <em>Red Thread</em>: a sagging red line runs from the Rogue's hand to
-  the target and stays, dripping; when it is torn out it snaps taut and white, tears a black cut across the target, throws blood back
-  along itself, and whips back in 0.2 s.
-  Barbed flashes three barbs along it, Rip gives a second short tug, Tangle runs thin threads to the
-  monsters it slowed, and Longer Thread keeps the target dripping for 3 s. A landing that reaches no one
-  draws nothing, even when the Rogue's own blow lands at the same moment, and that blow is never drawn as
-  the landing's.</li>
-  <li><strong>The Mage's four.</strong> Drawn in the Mage's starlight blue: thin straight lines, rings and
-  four-pointed flashes from the orb on the staff. <em>Star Lance</em>: through the wind-up small rays fall
-  into the orb and a dim dashed line marks the aim; at the cast a beam joins the orb to the target, wide and
-  white then thin, gone in 0.4 s, a flash stands on the target, and seven twinkles left along the beam go
-  out one by one within the second. Piercing Light puts a small flash on each other monster it strikes,
-  and Twin Lance and Third Star each land as a thinner beam and flash. <em>Comet Fall</em>: a dashed ring
-  on the floor shows where each comet will land for its last 0.6 s; the comet falls steeply from the sky,
-  white-headed with a hot tail, and lands as a fan of rays, a wave along the floor, sparks and a crater that dims over
-  1.5 s. Bigger Comets widens ring and crater, Fourth Comet drops a second comet, Craters keeps the
-  craters while the patch lasts, flaring at each landing, and Smoulder stands low flames along them.
-  <em>Orbit Darts</em>: a faint ring of stars, one for each dart, circles the Mage; at each landing one
-  peels off and streaks to the target, ending in a four-pointed star, the last one the largest. Seven
-  Stars circles seven, Scatter sparks on each other monster struck, Supernova opens a ring across its
-  radius, and Star Ward turns eight stars round the Mage while its shield lasts. <em>Eventide Rift</em>:
-  two dashed rings turn opposite ways round the target while small rays fall into them; they close just
-  before the burst, which is a white cross as wide as the rift with a halo, and a dozen motes drift down.
-  Wider Rift widens the rings and adds a third, Collapse a smaller second cross, Star Dust keeps bright
-  motes drifting while its patch lasts, and Afterglow raises a star over each hero it helps. A landing
-  that reaches no one draws nothing, and what waits on the fight goes when it ends.</li>
-  <li><strong>The Tinker's four.</strong> Drawn in the Tinker's teal, machined: squares, corner brackets,
-  bars, straight streaks and jagged arcs, with ones and zeros drawn as tiny digits. Its bursts are square:
-  an outline opens out to the reach, its corners last, a white square at its heart, and ones and zeros
-  drift up and go out. <em>Gadget Lob</em>: in the last quarter second of the wind-up a small dark gadget
-  with a blinking light arcs from the Tinker's hand to the target's feet, a dashed line running out from
-  the drone with it, and bursts as the ability lands. Cluster pops a small square on the floor at each of
-  its three landings, Big Bang widens the burst, Second Lob throws a second gadget that bursts the same,
-  and Live Wire stands little jagged sparks on the floor while its patch lasts, bright at each landing.
-  <em>Sentry</em>: a small turret is tossed down in front of the Tinker and brackets close round the
-  target; at each of its five shots a hot streak crosses to the target, a square opens where it hits, the barrel kicks, the
-  brackets flash white and a casing flies out behind. Long Belt fires five more the same, Twin Barrels adds
-  a second barrel and a second streak to the monster it hits, Tracer's shot is a longer white streak that
-  leaves a faint line, and Last Round bursts round the target. <em>Scan Beam</em>: a drone shape hovers
-  over the target, its beam sweeping across it, brackets at its corners, and a bar under the floor fills
-  until the heavy shot; then the bar flashes white, a thick white streak strikes from the drone and ones
-  and zeros scatter (the Tinker's own drone stays at its shoulder). Lock On strikes a second streak, Wide
-  Scan brackets the other monsters it marks, Overload bursts, and Readout raises three tiny digits over
-  each hero it helps. <em>Arc Welder</em>: a jagged arc flickers between the tip of the Tinker's wrench
-  and the target, sparks showering off at each landing; at the weld it goes white and thick for an
-  instant and the target bursts. Long Arc sparks four more times, Chain Arc jumps a second arc to another
-  monster, Flash holds a white square across its reach for a tenth of a second, and Tune Up sets a small
-  cog turning at each hero's hands, faster and faster until it flings two chevrons forward. A landing that reaches no one draws nothing, and what waits on
-  the fight (the turret, the scan, the arc, the wire) goes when it ends.</li>
-  <li><strong>The Cleric's four.</strong> Drawn in the Cleric's gilt: gold rings passing down over a hero,
-  columns of light and straight rays. <em>Judgment</em>: through the wind-up a double ring lies on the floor
-  under the target and a halo comes down over it; at the cast a column of light stands from the floor up
-  past the target, a white core with dim edges, thinning away in 0.4 s while two small rings rise off it.
-  Wider Light widens rings and column and lights each monster beside that it strikes, Second Column stands
-  a thinner column when it lands, and Halo lowers a halo over each hero it helps. <em>Mend</em>: two gold
-  rings pass down over the hero in half a second, following it, while a short white line across its chest
-  closes and a few motes rise. Second Ring passes a third ring, Overflow one over every hero it mends, and
-  Ward turns a dashed ring round the hero's chest while its shield lasts. <em>Consecrate</em>: the Cleric
-  plants its staff and a strip of floor across the radius turns gold, cut at the walls, motes rising off
-  it; it stays while the ground still has blows to land and flares white at each, thin rays of light standing up along
-  it and a short flame over each monster struck. Wider Ground widens it, Longer Rite keeps it through seven flares, Pyre stands flames
-  twice as tall along it for half a second before it goes, and Blessed Floor and Sanctified raise a small
-  ring over each hero they reach. <em>Sunburst</em>: a sun-disc is held over the Cleric's head while a
-  ring closes in on it; when it lands twelve thin rays run out to the room's walls, floor and ceiling and
-  are gone in 0.4 s, sparks on each monster struck and a small ring over each hero healed. Second Dawn
-  holds the disc until its own landing and throws the rays again, and with High Noon those rays are white
-  and twice as thick. The Cleric stays where it stands.</li>
-  <li><strong>The Bard's four.</strong> Drawn in the Bard's pink: arcs of sound, a staff of lines, notes
-  and bars rising along the floor. <em>Ballad</em>: small arcs of sound leave the Bard's instrument one
-  after another and fly to the target, and a halo opens over it each time the song lands, an arc
-  passing out of its far side. As it starts a note rises over every hero and a chevron runs forward at its
-  feet: the party strikes faster. Marching Beat makes it three chevrons and Held Note plays them twice; Third
-  Verse and Encore keep the arcs coming longer, and Rousing Chorus raises two organ pipes at each shoulder. <em>Crescendo</em>: three arcs, each deeper and faster than the last, run to
-  the target, each arriving just as it lands; the loudest bursts on the floor in a wave and four notes. With
-  the third a bright pipe rises at each shoulder of every hero: the party hits harder.
-  Fortissimo adds a fourth, loudest wave, Resonance widens the burst and sparks the monsters beside,
-  Echo rolls a wider wave along the floor, and Standing Ovation raises three pipes at each shoulder.
-  <em>Earworm</em>: a staff of three wavy lines grows from the instrument to the furthest monster, notes
-  riding along it and circling the monster's head; each time it lands a note pops off and a ring pulses on
-  the floor. At the end it pulls back, a halo stands at the monster's feet and six notes fly. Stuck in the
-  Head keeps it longer, Catchy widens the ring and pops a note off each monster it weakens, and Singalong
-  one off each it strikes. <em>Bassline</em>: a row of bars like a music player's races along the floor
-  from the Bard to the target, tallest at its front; when it lands a column of bars booms up at the target,
-  a ring and a wave run along the floor and three notes fly, and the bars fall away. Sub Bass widens all three, Reverb raises the bars again, and
-  Groove bounces chevrons at each hero's feet and Feel the Beat has two stacks of bars jump at its
-  shoulders.</li>
-  <li><strong>The Witch Doctor's four.</strong> Drawn in the Witch Doctor's violet, from the skull at the
-  head of its staff: spirits, a little doll and its pins, a coil of smoke and a great skull.
-  <em>Hex Swarm</em>: while it winds up six spirits with glowing heads and short tails leave the staff
-  one after another, loop over to the target and circle it, closing in, as a dashed curse ring tightens
-  round its feet; when the blow lands a curse mark flashes white on the target and turns violet, a halo
-  stands on it, a small wave runs along the floor and a ring round its feet widens and blinks out.
-  Spreading Swarm and Plague put the mark on each monster beside it they reach, Lingering Hex flares the
-  mark white again when it lands, and Second Swarm sends three spirits on to the enemy it reaches.
-  <em>Pinprick</em>: a stitched doll floats up in front of the Witch Doctor, bobbing, tied to the target by
-  a dotted line; each time it lands a pin flies into the doll, and the same pin shows in the target at the
-  same angle (in the air, on a monster that flies), violet with a white point (the third, hard pin twice as thick, with puffs of smoke). The doll
-  fades after the last pin. Fourth Pin adds a fourth from a fourth side, Needle Storm four quick pins,
-  and Shared Pain pins each monster beside the target it strikes. <em>Soul Siphon</em>: a double coil of
-  smoke grows from the target back to the staff, waving, beads of soul and wisps running up it into a
-  glow at the staff; each draw puts a dot of light on the target and each hero mended gets a rising
-  mote; after its last landing the coil pulls in and a halo stands at the staff. Deep Draw keeps it for three
-  draws more, and Shared Soul and Soul Feast raise a mote over each hero. <em>Big Juju</em>: a great dark
-  skull with glowing eyes forms over the target, hovering and smoking, and opens its jaw as it is about to
-  land; then it drops and bites, a wave runs along the floor across its reach and motes fly up, and it
-  is gone a third of a second later. A Big Juju that reaches no one fades where it hangs. Bigger Juju
-  widens the wave, Aftershock rolls a second wave where it fell, and Skull's Favour raises a mote over
-  each hero. What waits on the fight (spirits, the doll, the coil, a hovering skull) goes when it ends,
-  unless the blow that ended it was this ability's own, which then plays out. With the Witch Doctor's,
-  every class's abilities are now drawn in Deepglow.</li>
+  <li><strong>Each class's own look.</strong> Every class draws its four abilities in its own colour and
+  its own shapes, so a glance tells whose they are. The clips beside each class on
+  <a href="heroes.html#classes">Heroes</a> play every one:
+  <ul>
+    <li>the Knight: fire and weight, wide crescents, columns of flame and a floor left scorched;</li>
+    <li>the Rogue: straight blood-red cuts, and drops that fall and lie on the floor a moment;</li>
+    <li>the Mage: thin straight lines, rings and four-pointed stars from the orb on its staff;</li>
+    <li>the Cleric: gold rings passing down over a hero, columns of light and straight rays;</li>
+    <li>the Bard: arcs of sound, a staff of lines, notes, and bars rising along the floor;</li>
+    <li>the Tinker: squares, corner brackets, jagged arcs, and ones and zeros as tiny digits;</li>
+    <li>the Witch Doctor: spirits, a stitched doll and its pins, a coil of smoke and a great skull.</li>
+  </ul>
+  An augment changes the picture as it changes the blow: a wider ring, a second comet, a floor that stays
+  alight. A landing that reaches no one draws nothing, and what still waits on a fight goes when it ends. How
+  each is drawn, stroke by stroke, is in <code>docs/style-bible.md</code>.</li>
   <li><strong>Sound.</strong> Each strike, crit, heal, death, level and ability kind has a short sound
   (<span class="tag placeholder">Placeholder sound</span>).</li>
 </ul>
-<figure class="shot"><a href="images/fight.png"><img src="images/fight.png" alt="A fight on Mossy Hollow 2." width="1280" height="720" loading="lazy"></a><figcaption>A fight on Mossy Hollow 2: <em>Fighting 4 monsters</em> on the place panel, the four in their line by role, and damage numbers rising: white over the monsters, a hero's own colour over a hero.</figcaption></figure>
+<figure class="shot"><a href="images/fight.png"><img src="images/fight.png" alt="A fight on Mossy Hollow 2." width="1280" height="720" loading="lazy"></a><figcaption>A fight on Mossy Hollow 2: <em>Fighting 4 monsters</em> on the place panel, the four in their line by role, and damage numbers rising: white over the monsters, a hero's own colour over a hero. The Knight is level 24, so its health is 150 + 23 x 18 = 564.</figcaption></figure>
 
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
   <p>Each landed on <code>dev</code> as one pull request; the spec says what was asked and its "As built" what was made. The board is <code>specs/README.md</code>.</p>
@@ -438,7 +292,10 @@ its damage make one hit of 0.7 a second.</p>
     <li>163 The Witch Doctor's abilities, drawn</li>
     <li>180 The old palette leaves the game</li>
     <li>362 A push lands last</li>
+    <li>392 Monsters go for the tank</li>
     <li>394 Healers heal, supports help, the Mage keeps up</li>
+    <li>395 Guardians grow furious</li>
+    <li>400 A name makes room for a number</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="loop.html">&larr; The loop</a><a href="heroes.html">Heroes &rarr;</a></nav>

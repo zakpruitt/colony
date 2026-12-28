@@ -28,6 +28,18 @@ CLIPS = [item for item in EVERY if not item.still]
 # The most all of docs/wiki/ may weigh: it is fetched with the repository.
 WIKI_BYTES = 16 * 1024 * 1024
 VIDEO = re.compile(r"<video\b([^>]*)>(.*?)</video>", re.S)
+# What the game does not have, as a page would say it: a class, two roles, a pull on the monsters, a
+# clock on a fight, and a swap that is not of one role.
+GONE = (
+    "rangers?",
+    "strikers?",
+    "casters?",
+    "taunt(?:s|ed|ing)?",
+    "time limits?",
+    "out of time",
+    "swap (?:in|out)",
+    "for any of the four",
+)
 
 
 def clip_args(item: wiki_media.Media) -> argparse.Namespace:
@@ -52,6 +64,19 @@ def media_of(text: str) -> set[str]:
     files = set(re.findall(r'<(?:img|source)\b[^>]*?\bsrc="([^"]+)"', text))
     files |= set(re.findall(r'<video\b[^>]*?\bposter="([^"]+)"', text))
     return {file for file in files if not file.startswith("sprites/")}
+
+
+def words_of(text: str) -> str:
+    """A page as it is read: no tags, and each run of space one space."""
+    return " ".join(re.sub(r"<[^>]+>", " ", text).split())
+
+
+def gone_words(text: str) -> list[str]:
+    """Each of GONE a page holds, in what is read, in its pictures' words and in its files' names,
+    by whole words: "strangers" holds none."""
+    held = f"{words_of(text)} {' '.join(text.split())}"
+    found = re.findall(rf"(?<![a-z])(?:{'|'.join(GONE)})(?![a-z])", held, re.IGNORECASE)
+    return sorted({word.lower() for word in found})
 
 
 class TheMedia(unittest.TestCase):
@@ -119,6 +144,47 @@ class TheTool(unittest.TestCase):
 
 
 class ThePages(unittest.TestCase):
+    def test_397_what_left_the_game_is_on_no_page(self) -> None:
+        for said in ("the Ranger", "time <em>limit</em>", "ran out\nof time", "heroes/ranger.png"):
+            self.assertEqual(len(gone_words(said)), 1, said)
+        self.assertEqual(gone_words("strangers, broadcasters and the striking hero"), [])
+        for page, text in PAGES.items():
+            self.assertEqual(gone_words(text), [], page)
+
+    def test_397_a_new_game_starts_with_the_games_own_four(self) -> None:
+        party = (shell.ROOT / "sim" / "party" / "party.gd").read_text(encoding="utf-8")
+        listed = re.search(r"STARTING_CLASSES: Array\[StringName\] = \[([^\]]*)\]", party)[1]
+        first = set(re.findall(r'&"(\w+)"', listed))
+        self.assertEqual(len(first), 4)
+        page = PAGES["heroes.html"]
+        for hero in wiki_media.hero_classes():
+            row = re.search(rf'<tr><td><a href="#{hero}">.*?</tr>', page)[0]
+            self.assertEqual(row.endswith("<td>start</td></tr>"), hero in first, row)
+            part = page.partition(f'<span id="{hero}"></span>')[2].partition('<span id="')[0]
+            self.assertEqual("A new game starts with one" in part, hero in first, hero)
+
+    def test_397_the_front_page_counts_what_the_data_holds(self) -> None:
+        said = words_of(PAGES["index.html"].partition("What the game holds today")[2])
+        data = shell.ROOT / "data"
+        held = {folder.name: len(list(folder.glob("*.tres"))) for folder in data.iterdir()}
+        shelves = [wiki_media.data_value(u, "shelf") for u in (data / "upgrades").glob("*.tres")]
+        guardians = len(wiki_media.areas())
+        for words in (
+            f"{held['heroes']} hero classes",
+            f"{held['abilities']} abilities",
+            f"{held['areas']} areas with {held['monsters'] - guardians} kinds of monster"
+            f" and {guardians} guardians",
+            f"{held['resources']} resources",
+            f"{len(shelves) - shelves.count('1')} camp upgrades",
+            f"{shelves.count('1')} of the Colony's",
+            f"{held['cosmetics']} looks",
+            f"{held['pets']} pets",
+            f"{held['microskills']} microskills",
+            f"{held['quests']} kinds of quest",
+            f"{held['gates']} kinds of gate",
+        ):
+            self.assertRegex(said, rf"\b{re.escape(words)}\b")
+
     def test_each_class_strikes_and_plays_each_ability(self) -> None:
         shown = media_of(PAGES["heroes.html"])
         classes = wiki_media.hero_classes()

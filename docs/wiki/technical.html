@@ -29,6 +29,7 @@
     <li><a href="#shape">How the code is built</a></li>
     <li><a href="#process">How work gets done</a></li>
     <li><a href="#harness">The check and the tests</a></li>
+    <li><a href="#media">Retaking the wiki's pictures and clips</a></li>
     <li><a href="#extend">How extendable it is</a></li>
 </ol></nav>
 
@@ -40,10 +41,10 @@ and every warning is an error. It is split in two, and the split is the most imp
   <tr><td><code>sim/</code></td><td>The simulation: the labyrinth, the party, fights, the expedition, saving. Plain typed classes.</td><td>over 100 scripts, 14,000 lines</td><td>Pure: no nodes, no engine clocks, no global random. Checked by the <code>boundary</code> step.</td></tr>
   <tr><td><code>game/</code></td><td>Everything you see and hear: the world view, sprites, effects, sound, the UI layer and its windows, the showcase.</td><td>over 400 scripts, 90,000 lines</td><td>Reads the sim's state and events; changes the sim only through its commands.</td></tr>
   <tr><td><code>data/</code></td><td>All content as <code>.tres</code> resources: classes, abilities (each with its five augments), monsters, areas, upgrades, quests, requests, looks, pets and the rest, a folder for each kind.</td><td>over 250 files</td><td>Each kind has a <code>validate()</code>; the <code>data</code> step runs them all.</td></tr>
-  <tr><td><code>assets/</code></td><td>Sprites (<code>.px</code> text sources and the PNG sheets baked from them), the two colour lists, sounds (<code>.sfx</code> recipes and the WAVs baked from them).</td><td></td><td>The style bible; the art and sound lints.</td></tr>
-  <tr><td><code>tests/</code></td><td>GUT tests: <code>unit/</code> and <code>acceptance/</code>, one acceptance test per spec requirement.</td><td>over 380 test scripts, 2,400 tests</td><td>Every test extends <code>ColonyTest</code>.</td></tr>
-  <tr><td><code>tools/</code></td><td><code>dev.py</code> (check, test, record, runs, shot, clip, sim, perf, import), whose parts are in <code>devkit/</code>, one file for each job, <code>art.py</code>, <code>sfx.py</code> and their tests.</td><td>over 70 scripts, 12,000 lines</td><td>Python standard library only.</td></tr>
-  <tr><td><code>specs/</code></td><td>One folder per spec, the template and the board.</td><td>over 370 specs</td><td></td></tr>
+  <tr><td><code>assets/</code></td><td>Sprites (<code>.px</code> text sources and the PNG sheets baked from them), the list of colours, sounds (<code>.sfx</code> recipes and the WAVs baked from them).</td><td></td><td>The style bible; the art and sound lints.</td></tr>
+  <tr><td><code>tests/</code></td><td>GUT tests: <code>unit/</code> and <code>acceptance/</code>, one acceptance test per spec requirement.</td><td>over 400 test scripts, 2,600 tests</td><td>Every test extends <code>ColonyTest</code>.</td></tr>
+  <tr><td><code>tools/</code></td><td><code>dev.py</code> (check, test, record, runs, shot, clip, sim, parties, perf, import), whose parts are in <code>devkit/</code>, one file for each job, <code>art.py</code>, <code>sfx.py</code> and their tests.</td><td>over 80 scripts, 14,000 lines</td><td>Python standard library only.</td></tr>
+  <tr><td><code>specs/</code></td><td>One folder per spec, the template and the board.</td><td>nearly 400 specs</td><td></td></tr>
 </table></div>
 <h3>The simulation</h3>
 <p>The sim runs in fixed <strong>ticks</strong>, ten to a game second. Nothing in it reads a clock: the
@@ -57,15 +58,16 @@ checks that watching never changes the game: a busy game played with every windo
 one sees come to the same <code>state_hash()</code>.</p>
 <h3>Events out, commands in</h3>
 <p>The sim tells the rest of the game what happened as a stream of <strong>events</strong>
-(<code>SimEvent</code>, 49 kinds: a hit, a death, a level, a gate opened, a hero fielded ...), drained once
+(<code>SimEvent</code>, 78 kinds: a hit, a death, a level, a gate opened, a hero fielded ...), drained once
 a frame. The <code>World</code> passes each one to the listeners that asked for its kind (sprites, effects,
 numbers, sound, the journal, the tally; each names the kinds it hears when it connects to
 <code>World.listeners</code>, so a kill's thirty events are not told to thirty listeners that ignore most
 of them), and each listener asks <code>World.may_animate(event)</code> before starting anything, so
 a stall or a fast-forward never leaves old animations playing. The game changes the sim only by
-<strong>commands</strong>, a short list of methods on <code>Simulation</code> (set the target, set Auto, set
-an order, travel, buy an upgrade, take a talent, spend paragon, reset, auto-buy) and on the roster (recruit,
-swap). Everything else the view needs it reads.</p>
+<strong>commands</strong>: orders to the party on <code>Simulation</code> itself (the target, Auto, the three standing
+orders, a journey, a hero's skill) and the rest on the part they belong to, each a field of it (<code>camp</code>:
+upgrades and auto-buy; <code>training</code>: talents and paragon; <code>roster</code>: recruits and swaps; looks,
+pets, trips, workshops, draughts, requests and the trader each have one). Everything else the view needs it reads.</p>
 <h3>Two layers on screen</h3>
 <p>The world is drawn at 640 by 360 in its own viewport and scaled by any amount to fill the window. At
 a whole number (1280 by 720, 1920 by 1080) its pixels are hard squares; at any other a small shader keeps
@@ -92,13 +94,13 @@ worked out on the sheet's pixels once for each class and area and kept, so it co
 runs; the pictures in the frames and windows take the outline only.</p>
 <h3>Content as data</h3>
 <p>Every class, ability, monster, area and the rest is a resource file. <code>Content</code> reads them from
-one table, <code>Content.KINDS</code> (10 kinds), the first time they are asked for; each definition extends
+one table, <code>Content.KINDS</code> (23 kinds), the first time they are asked for; each definition extends
 <code>ContentDef</code> and checks itself. Abilities are built from a small vocabulary of effects (where it
 lands, what it does: damage, heal, push, revive, status), so most new abilities are new data, not code.</p>
 <h3>Sprites as text</h3>
 <p>Every sprite is a <code>.px</code> text file, a grid of one-character symbols, that <code>tools/art.py</code>
 bakes into a PNG sheet and a <code>.json</code> beside it. Every sheet, the three fonts too, draws from one
-list of colours: the 89 of the Deepglow look (<code>assets/style/deepglow.txt</code>: the black fill, a colour
+list of colours: the 167 of the Deepglow look (<code>assets/style/deepglow.txt</code>: the black fill, a colour
 for each class, the areas' tones, the UI's border and quiet text). A sheet says <code>palette = deepglow</code>
 (one without it fails the art lint, named) and names the colour of each symbol it uses, has no outline, and
 may be any size up to 64 by 64 unless it is a hero (32 by 32), an item or a tile (16 by 16), or a font (any
@@ -114,7 +116,8 @@ reviewer compares the spec with the diff. Each feature lands as one squashed com
 only when Zak promotes a playtested <code>dev</code>. The board is <code>specs/README.md</code>; each spec
 ends with an "As built" saying what was made.</p>
 <p>The rules a lane keeps are in <code>CLAUDE.md</code>, <code>docs/architecture.md</code> (how the code fits
-together) and <code>docs/standards.md</code> (what to extend when you add something), and the skills under
+together), <code>docs/standards.md</code> (what to extend when you add something) and <code>docs/guides/</code> (what
+earlier lanes learnt, by part of the game), and the skills under
 <code>.claude/skills/</code> (<code>write-spec</code>, <code>implement-spec</code>, <code>land-lane</code>,
 <code>godot-headless-test</code>, <code>create-sprite</code>). When a lane hits a trap a later lane would
 hit too, the lesson goes back into the harness as its own commit.</p>
@@ -212,14 +215,14 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
 <div class="table-wrap"><table>
   <tr><th>To add</th><th>How hard</th><th>What it takes</th><th>Notes</th></tr>
   <tr><td>A monster</td><td>Easy</td><td>One <code>.tres</code> in <code>data/monsters/</code>, a <code>.px</code> sprite in <code>assets/sprites/monsters/</code>, its id in an area's list.</td><td>Data only. Its rooms, scaling, drops and map card follow.</td></tr>
-  <tr><td>An upgrade, a paragon stat, a resource, a microskill</td><td>Easy</td><td>One <code>.tres</code> each, and a 16x16 picture in its sheet.</td><td>The Camp window lays out a card per upgrade; past six or so cards it would need to scroll.</td></tr>
+  <tr><td>An upgrade, a paragon stat, a resource, a microskill</td><td>Easy</td><td>One <code>.tres</code> each, and a 16x16 picture in its sheet.</td><td>The Camp window gives each upgrade a row by itself, and scrolls.</td></tr>
   <tr><td>An ability made of existing effects</td><td>Easy</td><td>One <code>.tres</code> in <code>data/abilities/</code> and its picture.</td><td>Damage, heal, push, revive and the 13 statuses cover a lot.</td></tr>
   <tr><td>A quest or a gate</td><td>Easy to middling</td><td>A <code>.tres</code> (a <code>JobDef</code>), its prop sprites, its lines of story as data.</td><td>Its pose and prop animation are a little code in the view.</td></tr>
   <tr><td>A key or a window</td><td>Easy</td><td>A row in <code>KeyBook.ROWS</code>; a <code>WindowEntry</code> in <code>WindowBook</code>.</td><td>A test presses every key; the button bar's width is boxed in (see below).</td></tr>
   <tr><td>An area</td><td>Middling</td><td>An area <code>.tres</code>, its monsters and guardian, a resource.</td><td>Its look: <code>ZoneLook</code> and <code>LabyrinthTiles.STRATA</code> hold four looks, and a fifth area wraps round to the first's. A new look is code and tiles.</td></tr>
-  <tr><td>A class</td><td>Middling, and getting harder</td><td>A hero <code>.tres</code> listing its four abilities, 4 ability <code>.tres</code> with five augments each, a 4-picture sheet, rows in <code>UiIcon.SHEETS</code>, its colour with its hot and dim in <code>assets/style/deepglow.txt</code> (the tally's bar, its numbers and its abilities' names all take it), the showcase's class rows, and its tests.</td><td>It needs a Deepglow hero sheet of its own, or <code>looks_like</code> to borrow another class's. The picture specimen in the showcase has room for one more class: a ninth needs another layout (spec 120's As built).</td></tr>
-  <tr><td>A new kind of effect or trigger</td><td>Code</td><td><code>AbilityEffect</code> or <code>AbilityDef</code>, <code>BattleAbilities</code>, its view in <code>AbilityEffects</code>.</td><td><code>battle.gd</code> is at 19 of its 20 methods; the work goes in the stateless helpers beside it.</td></tr>
-  <tr><td>A new rule of the expedition</td><td>Hard</td><td><code>sim/expedition/</code>.</td><td><code>Expedition</code> is the party's state machine, at 12 of its 16 methods and about 745 of its 800 lines; what the chambers hold is <code>Chambers</code> and the work in hand <code>QuestWork</code>, beside it.</td></tr>
+  <tr><td>A hero</td><td>Middling</td><td>Two kinds of <code>.tres</code> make it play: the hero, which names its role, and its four abilities with five augments each. Then what makes it itself: its colours, its figure, the drawing of its abilities, their pictures, its looks and its words. <code>docs/standards.md</code>, "Hero class", has the whole list in order.</td><td>Its rules are data; its drawing is most of the work. <code>python tools/dev.py parties</code> says whether it is worth its place, and a test fails if a party with it is a trap or its role no longer counts.</td></tr>
+  <tr><td>A new kind of effect or trigger</td><td>Code</td><td><code>AbilityEffect</code> or <code>AbilityDef</code>, <code>BattleAbilities</code>, its view in <code>AbilityEffects</code>.</td><td>The work goes in the helpers beside <code>battle.gd</code>, which has 13 public methods of the 17 it may have.</td></tr>
+  <tr><td>A new rule of the expedition</td><td>Hard</td><td><code>sim/expedition/</code>.</td><td><code>Expedition</code> is the party's state machine and is full: all 13 public methods and 746 of the 750 lines it may have. What the chambers hold is <code>Chambers</code> and the work in hand <code>QuestWork</code>, beside it.</td></tr>
 </table></div>
 <h3>What is good</h3>
 <ul>
@@ -227,7 +230,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
   not guessed (<code>dev.py sim</code>, <code>dev.py parties</code>); time away is free.</li>
   <li><strong>One table for each kind of thing.</strong> Content kinds, keys, windows, frame pieces, effects,
   room decorations and caps each have one place to add a row, and a test or check that holds it.</li>
-  <li><strong>Tests named for requirements.</strong> About 1,300 of them, and a harness that turns each
+  <li><strong>Tests named for requirements.</strong> Some 2,600 of them, and a harness that turns each
   lesson into a check.</li>
 </ul>
 <h3>Pressure points</h3>
@@ -238,17 +241,15 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
   prints each script that is near its cap. The fix each time is a small class beside it (as
   <code>ClimbProgress</code> is for <code>Expedition</code>), which keeps classes small but spreads one idea
   over several files.</li>
-  <li><strong>The picture sheet is nearly full.</strong> The showcase's specimen of every class's pictures has
-  room for eight classes; a ninth needs a new layout.</li>
   <li><strong>Four area looks.</strong> A fifth area works but looks like the first until it is given a look.</li>
   <li><strong>The button bar is boxed in</strong> by its neighbours: at 960x540 it can be no wider than 317 UI
   pixels, so an eighth window's button needs room found first.</li>
   <li><strong>The late game is hot.</strong> A fight at depth sends dozens of events a frame; anything per
-  event or per frame must avoid measuring text, searching the tree or reading pixels (<code>CLAUDE.md</code>,
-  "Code that runs per event").</li>
-  <li><strong>The check is long:</strong> the tests are some twenty-seven minutes of play between them, and
+  event or per frame must avoid measuring text, searching the tree or reading pixels
+  (<code>docs/guides/performance.md</code>).</li>
+  <li><strong>The check is long:</strong> the tests are some twenty-eight minutes of play between them, and
   about five in the eight processes a twenty-core machine runs them in; the longest script is half a minute.
-  The runs of whole hours are another six.</li>
+  The runs of whole hours are another eleven.</li>
 </ul>
 
 <aside class="built-by"><h2 class="small" id="built-by">Built by these specs</h2>
@@ -277,6 +278,7 @@ window by itself. New <em>kinds</em> of thing need code, and the code that holds
     <li>186 The tests run in half the time</li>
     <li>221 The economy, measured by one command</li>
     <li>391 Every party, measured</li>
+    <li>397 The four roles, fitted</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="gallery.html">&larr; Pictures</a><a href="roadmap.html">Roadmap &rarr;</a></nav>
