@@ -183,6 +183,9 @@ card, its tree and its pictures. Set them beside the page's own (below).
   many fights in 25 seconds: copy it and ask it your own questions.
 - What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
   the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
+  `SpriteLoans` lends a whole figure in the same way, a monster's as well: not drawn, squeezed about its feet, or drawn
+  some pixels from its place and turned over (406). That is how those who are knocked over, lifted or thrown are shown:
+  a stunned monster plays no move of its own, and nobody but the world may place a sprite.
 - What R2 and R4 ask is shown in a fight in which nobody does anything of itself, one ability at a time:
   `HeroCardsFixture` in the drawn world, told second by second (`tests/support/hero_cards_fixture.gd`, 406: one commit,
   to take from its branch if it hasn't landed), `QuietFightFixture` in the simulation alone.
