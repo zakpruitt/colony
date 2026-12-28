@@ -1,0 +1,159 @@
+class_name LamplighterLook
+extends AbilityLook
+## The look of one of the Lamplighter's abilities: what [LamplighterDrawer] hands the ability's
+## events and acts to. Shared by the four: where its lamp is, the light it lends to what others hold
+## ([method draw_shine], [method draw_burning]), its flame ([method draw_flame]) and what stands
+## behind the figures ([method draw_behind]).
+##
+## What an ally holds shines for as long as the light it was lent lasts, and is out at once when it
+## falls ([class Lent]).
+
+
+## Light lent to what others hold: whose, and till what age of the act that has it.
+class Lent:
+	extends RefCounted
+	var until: Dictionary[int, float] = {}
+
+	## Lends it to fighter [param id] till [param age]; it keeps it longer if it has it longer.
+	func lend(id: int, age: float) -> void:
+		var had: float = until.get(id, 0.0)
+		until[id] = maxf(had, age)
+
+	## True while fighter [param id] has it at [param age].
+	func has(id: int, age: float) -> bool:
+		var till: float = until.get(id, 0.0)
+		return till > age
+
+	## Takes it from whoever does not stand.
+	func leave_the_fallen(drawer: ClassDrawer) -> void:
+		for id: int in until:
+			if until[id] > 0.0 and not drawer.standing(id):
+				until[id] = 0.0
+
+	## All of it is out by [param age], as the fight is over.
+	func end(age: float) -> void:
+		for id: int in until:
+			until[id] = minf(until[id], age)
+
+
+## Where its lamp is from its feet, the way it faces and up, when the figure is not shown.
+const LAMP: Vector2 = Vector2(9, -26)
+## The part of the figure that has the lamp.
+const POLE: NodePath = ^"Mirror/Rig/weapon"
+## How much of its colour a line is painted in, over its dim: the glow lightens what is lit
+## ([WorldGlow]), and this bright a colour to white.
+const UNDER_GLOW: float = 0.72
+## Changes of a flame, and of light on a blade, a second.
+const FLICKERS: float = 14.0
+## Light lent that is about to go blinks for as long, in seconds.
+const GOES_OUT: float = 0.25
+## Of a blade's lit pixels, at most as many shine at a time, and as many stray beside it.
+const SHINES: int = 48
+const STRAYS: int = 3
+## A spark thrown where a blow lands: its seconds, how fast it falls and what a bounce leaves.
+const SPARK_LIFE: float = 0.4
+const SPARK_FALLS: float = 90.0
+const SPARK_BOUNCES: float = 0.3
+
+var drawer: LamplighterDrawer
+## The ability's tone, its colour as lines are painted in it ([constant UNDER_GLOW]).
+var lines := DeepglowTone.new()
+
+
+func _init(by: LamplighterDrawer) -> void:
+	drawer = by
+
+
+func dress() -> void:
+	super()
+	lines.colour = tone().dim.lerp(tone().colour, UNDER_GLOW)
+	lines.hot = tone().hot
+	lines.dim = tone().dim
+
+
+## Paints on [param canvas], behind the figures, what [param act] shows there at its age.
+func draw_behind(_act: ClassDrawer.Act, _canvas: LamplighterBehind) -> void:
+	pass
+
+
+## [param event] of the fight, of one of [constant LamplighterDrawer.HEARD], whoever's it is.
+func heard(_event: SimEvent) -> void:
+	pass
+
+
+# --- Where things are ---------------------------------------------------------
+
+
+## Where the lamp of the Lamplighter of [param act] burns, however it holds it or lies.
+func lamp_of(act: ClassDrawer.Act) -> Vector2:
+	var sprite: CharacterSprite = drawer.world().character(act.source)
+	if sprite == null:
+		return act.from + Vector2(LAMP.x * act.facing, LAMP.y)
+	var pole := sprite.get_node(POLE) as Sprite2D
+	var wick: Vector2 = LamplighterCompanion.WICK + LamplighterWeapons.CENTRE
+	var on_it: Vector2 = pole.global_transform * (pole.offset + wick)
+	return (sprite.position + on_it - sprite.global_position).floor()
+
+
+## Where fighter [param id] stands, or [param otherwise] when it is not shown.
+func feet_of(id: int, otherwise: Vector2 = Vector2.ZERO) -> Vector2:
+	var sprite: CharacterSprite = drawer.world().character(id)
+	return sprite.position if sprite != null else otherwise
+
+
+## The nearest enemy of fighter [param id], as an effect that lands on it would find it now, or -1.
+func nearest_to(id: int) -> int:
+	var battle: Battle = drawer.world().simulation.expedition.battle
+	var fighter: Combatant = battle.combatant(id) if battle != null else null
+	var found: Combatant = battle.aim.nearest_enemy(fighter) if fighter != null else null
+	return found.id if found != null else -1
+
+
+## The place [param share] of the way from [param from] to [param to], over a bow [param high]
+## pixels high.
+static func over(from: Vector2, to: Vector2, share: float, high: float) -> Vector2:
+	return from.lerp(to, share) - Vector2(0.0, sin(share * PI) * high)
+
+
+## A steady share from 0 up to 1 for the [param index]th of what [param salt] is of.
+static func chance(salt: int, index: int) -> float:
+	return (hash(Vector2i(salt, index)) & 0xffff) / 65536.0
+
+
+## Throws [param count] sparks in the lamp's colours out from [param at], at up to [param fast]
+## pixels a second.
+func throw_sparks(at: Vector2, count: int, fast: float) -> void:
+	var rng: RandomNumberGenerator = drawer.rng()
+	for i: int in count:
+		var way: Vector2 = Vector2.from_angle(TAU * (i + rng.randf()) / count)
+		var colour: Color = tone().hot if i % 3 == 0 else tone().colour
+		way *= fast * rng.randf_range(0.5, 1.0)
+		drawer.spark(at, way, colour, SPARK_LIFE, SPARK_FALLS, SPARK_BOUNCES)
+
+
+# --- Light on what is held ----------------------------------------------------
+
+
+## What fighter [param id] holds shines at [param age] of an act: every lit pixel of it in the
+## lamp's light, which runs along it, and a few beside it. It blinks with [param left] seconds to
+## go under [constant GOES_OUT].
+func draw_shine(id: int, age: float, left: float) -> void:
+	var sprite: CharacterSprite = drawer.world().character(id)
+	if sprite == null or (left < GOES_OUT and DrawerMath.blinked(age)):
+		return
+	var held: LamplighterWeapons = LamplighterWeapons.of(sprite.look.drawn_sheet)
+	if held.lit.is_empty():
+		return
+	var beat: int = int(age * FLICKERS)
+	var to_world: Transform2D = held.to_world(sprite)
+	var every: int = ceili(held.lit.size() / float(SHINES))
+	for index: int in range(beat % every, held.lit.size(), every):
+		var at: Vector2 = (to_world * (held.lit[index] + LamplighterWeapons.CENTRE)).floor()
+		var turn: int = (index / every + beat) % 4
+		drawer.px(at, Color.WHITE if turn == 0 else tone().hot if turn == 1 else tone().colour)
+	for stray: int in STRAYS:
+		var share: float = chance(id + stray * 31, beat)
+		var beside: Vector2 = held.lit[int(share * held.lit.size())] + LamplighterWeapons.CENTRE
+		var side: int = 1 if (beat + stray) % 2 == 0 else -1
+		var off := Vector2(side, -1 - int(share * 7.0) % 2)
+		drawer.px((to_world * beside).floor() + off, tone().colour)

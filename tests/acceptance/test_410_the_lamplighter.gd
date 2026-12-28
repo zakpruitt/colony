@@ -1,12 +1,15 @@
 extends HeroCardsFixture
-## Acceptance tests for specs/410-the-lamplighter/spec.md: what its cards say is so in a fight (R2).
+## Acceptance tests for specs/410-the-lamplighter/spec.md: what its cards say is so in a fight (R2),
+## each move is seen on its beat (R3) and lets go of its figure (R4).
 ## The tests over every hero hold R1, R6 and R7, and the tables of `dev.py parties` R5.
 
 const SEED: int = 410
+const LIT: StringName = &"lit_ground"
 ## What each ability does in a fight, second by second, bare and with its five augments: what its
 ## card and theirs say. The Lamplighter deals 10, each hero has 600 of its 1,000 health, and three
-## enemies stand a tile apart, the first the nearest, the third the strongest. Of an ordinary
-## strike it is told whether it is critical, not for how much ([method _worded]).
+## enemies stand a tile apart, the first the nearest, the third the strongest. What it lands while
+## it is keen by its own light is critical at times, and twice as much. Of an ordinary strike it is
+## told whether it is critical, not for how much ([method _worded]).
 const SEEN: Dictionary[StringName, Array] = {
 	&"lit_ground":
 	[
@@ -22,14 +25,14 @@ const SEEN: Dictionary[StringName, Array] = {
 			"0.0 lamplighter keen 0.50",
 			"0.0 rogue keen 1.00",
 			"0.0 rogue mending 30.00",
-			"0.5 lamplighter hits enemy 1 for 6",
+			"0.5 lamplighter hits enemy 1 for 12",
 			"1.0 lamplighter heals rogue by 30",
 			"1.0 rogue strikes enemy 1, critical",
-			"1.5 lamplighter hits enemy 1 for 6",
+			"1.5 lamplighter hits enemy 1 for 12",
 			"2.0 lamplighter heals rogue by 30",
-			"2.5 lamplighter hits enemy 1 for 6",
+			"2.5 lamplighter hits enemy 1 for 12",
 			"3.0 lamplighter heals rogue by 30",
-			"3.5 lamplighter hits enemy 1 for 6",
+			"3.5 lamplighter hits enemy 1 for 12",
 			"4.0 lamplighter heals rogue by 30",
 			"4.0 cleric keen no more",
 			"4.0 enemy 1 burning 6.00",
@@ -165,6 +168,53 @@ const SEEN: Dictionary[StringName, Array] = {
 			"0.0 lamplighter mending 15.00",
 			"0.0 rogue keen 0.40",
 			"0.0 rogue mending 15.00",
+			"1.0 lamplighter heals knight by 15",
+			"1.0 lamplighter heals rogue by 15",
+			"1.0 lamplighter heals lamplighter by 15",
+			"1.0 lamplighter heals cleric by 15",
+			"1.0 lamplighter hits enemy 1 for 14",
+			"1.0 lamplighter hits enemy 2 for 6",
+			"1.0 lamplighter hits enemy 3 for 6",
+			"2.0 lamplighter heals knight by 15",
+			"2.0 lamplighter heals rogue by 15",
+			"2.0 lamplighter heals lamplighter by 15",
+			"2.0 lamplighter heals cleric by 15",
+			"2.0 lamplighter hits enemy 1 for 14",
+			"2.0 lamplighter hits enemy 2 for 6",
+			"2.0 lamplighter hits enemy 3 for 6",
+			"3.0 lamplighter heals knight by 15",
+			"3.0 lamplighter heals rogue by 15",
+			"3.0 lamplighter heals lamplighter by 15",
+			"3.0 lamplighter heals cleric by 15",
+			"3.0 lamplighter hits enemy 1 for 14",
+			"3.0 lamplighter hits enemy 2 for 6",
+			"3.0 lamplighter hits enemy 3 for 6",
+			"4.0 lamplighter heals knight by 15",
+			"4.0 lamplighter heals rogue by 15",
+			"4.0 lamplighter heals lamplighter by 15",
+			"4.0 lamplighter heals cleric by 15",
+			"4.0 lamplighter hits enemy 1 for 14",
+			"4.0 lamplighter hits enemy 2 for 6",
+			"4.0 lamplighter hits enemy 3 for 6",
+			"4.0 enemy 1 burning no more",
+			"4.0 enemy 2 burning no more",
+			"4.0 enemy 3 burning no more",
+			"5.0 lamplighter heals knight by 15",
+			"5.0 lamplighter heals rogue by 15",
+			"5.0 lamplighter heals lamplighter by 15",
+			"5.0 lamplighter heals cleric by 15",
+			"6.0 lamplighter heals knight by 15",
+			"6.0 lamplighter heals rogue by 15",
+			"6.0 lamplighter heals lamplighter by 15",
+			"6.0 lamplighter heals cleric by 15",
+			"6.0 lamplighter hits enemy 1 for 16",
+			"6.0 cleric mending no more",
+			"6.0 knight mending no more",
+			"6.0 lamplighter mending no more",
+			"6.0 rogue mending no more",
+			"6.1 lamplighter hits enemy 1 for 8",
+			"6.2 lamplighter hits enemy 1 for 8",
+			"6.3 lamplighter hits enemy 1 for 16",
 			"10.0 cleric keen no more",
 			"10.0 knight keen no more",
 			"10.0 lamplighter keen no more",
@@ -176,6 +226,16 @@ const SEEN: Dictionary[StringName, Array] = {
 ## that is let go takes to land ([method _strike_into]).
 const STRIKES: Dictionary[StringName, Array] = {&"lit_ground": [10, 46], &"dazzle": [15, 30]}
 const SWING: int = 3
+## Further than anybody stands, in tiles, and where the enemies stand for what flies to them.
+const WIDE: float = 1000.0
+const FURTHER: Array[float] = [4.0, 8.0, 12.0]
+## Three moments of each move at which it is cut short, in ticks after its use: in its wind-up, and
+## twice while it goes on.
+const MOMENTS: Dictionary[StringName, Array] = {&"lit_ground": [-1, 8, 30]}
+## Ticks after a use by which the last of any move has landed.
+const LAST_LANDING: int = 66
+## The ends of what lies on the floor when nothing does.
+const NOWHERE := Vector2i(100_000, -100_000)
 
 
 func before_all() -> void:
@@ -190,10 +250,13 @@ func test_r2_each_card_is_true() -> void:
 	_check_cards(SEEN)
 
 
-## Everybody is hurt, so that what mends is seen to.
+## Everybody is hurt, so that what mends is seen to, and nobody is walked back from where the test
+## stands it: the chamber is narrower than the ground they are spread over ([method _stand_apart]).
 func _make_ready(_ability: StringName) -> void:
 	for hero: Combatant in _battle.heroes:
 		hero.health = 600
+	_battle._left = -WIDE
+	_battle._right = WIDE
 
 
 ## The Rogue strikes in the light and after it, and an enemy while it is blinded and after.
@@ -216,3 +279,217 @@ func _worded(event: SimEvent) -> String:
 		var who: Array = [_name_of(event.source_id), _name_of(event.target_id)]
 		return "%s strikes %s" % who + (", critical" if event.flag else "")
 	return super(event)
+
+
+# --- R3 ------------------------------------------------------------------------
+
+
+## Each move as its card is shown, bare and with its five augments.
+func test_r3_each_move_is_seen_on_its_beat() -> void:
+	for all: bool in [false, true]:
+		var augments: Array[StringName] = []
+		if all:
+			augments = _five_of_each()
+		_fight(augments)
+		await _check_lit_ground(all)
+
+
+## Whatever a hero holds has pixels that can shine and places for a flame, in every pose but those
+## in which it has laid it down.
+func test_r3_whatever_a_hero_holds_can_be_lit() -> void:
+	for class_id: StringName in Content.hero_class_ids():
+		var sprite: CharacterSprite = CharacterSprite.for_hero(class_id)
+		add_child_autofree(sprite)
+		var poses: Dictionary[StringName, PixelSheet] = HeroPoses.of(
+			class_id, sprite.look.drawn_sheet
+		)
+		assert_true(poses.has(&""), "(the figure is among its poses)")
+		for pose: StringName in poses:
+			var held: LamplighterWeapons = LamplighterWeapons.of(poses[pose])
+			if pose != &"bare":
+				var what: String = "%s %s" % [class_id, pose]
+				assert_gt(held.lit.size(), 1, "%s: something shines" % what)
+				assert_gt(held.flames.size(), 0, "%s: a flame stands on it" % what)
+
+
+## The light falls out of the lamp and is at the ally's feet as it lands. A pool of it opens there,
+## goes along while the ally runs in, and lies where it first stands. What the ally holds shines
+## for as long as it is keen, and its critical hits throw sparks.
+##
+## With its augments the pool lies under the whole party and what each of them holds shines; a beam
+## goes along with the ally, for longer; a spark is at the nearest enemy as each blow lands
+## ([method _check_flying_sparks]); and the pool draws together and flares at the feet of them all.
+func _check_lit_ground(all: bool) -> void:
+	_stand_apart(LIT, FURTHER)
+	var ally: int = _battle.heroes[1].id
+	_cast(LIT, SimEvent.Kind.ABILITY_STARTED)
+	_run_in(3)
+	assert_eq(_along_floor(await _in_front()), NOWHERE, "nothing is on the floor yet")
+	assert_gt((await _in_front()).size(), 5, "the light is in the lamp")
+	var from: int = _cast(LIT).tick
+	var ends: Vector2i = _along_floor(await _in_front())
+	assert_between(roundi(_feet_of(ally).x), ends.x, ends.y, "the pool opens as it lands")
+	_run_in(5)
+	await _check_lies_under(all, ally)
+	_play_to(from + 10)
+	await _check_lies_under(all, ally)
+	if all:
+		await _check_flying_sparks(from)
+	var stood: float = _feet_of(ally).x
+	_play_to(from + 29)
+	_run_in(3)
+	_check_sparks_of(ally, true)
+	if all:
+		await _check_last_flare(from, ally)
+	else:
+		ends = _along_floor(await _in_front())
+		var middle: float = (ends.x + ends.y) / 2.0
+		assert_almost_eq(middle, stood, 1.0, "the pool lies where the ally stood first")
+	_play_into(from + 40)
+	var drawn: Dictionary[Vector2i, Color] = await _in_front()
+	for hero: Combatant in _battle.heroes:
+		var shines: bool = all and hero.id == ally
+		assert_eq(_shine(drawn, hero.id) > 0, shines, "4 s: %s" % _name_of(hero.id))
+	_check_sparks_of(ally, all)
+	if all:
+		_play_to(from + 56)
+		assert_gt(_shine(await _in_front(), ally), 3, "what it holds shines for 6 s")
+	_play_to(from + (66 if all else 46))
+	assert_eq((await _snap()).size(), 0, "and nothing is left")
+
+
+## The pool lies under the ally, or with [param all] under everyone, and so does what each of them
+## holds shine: all of it, on nobody else.
+func _check_lies_under(all: bool, ally: int) -> void:
+	var drawn: Dictionary[Vector2i, Color] = await _in_front()
+	var ends: Vector2i = _along_floor(drawn)
+	for hero: Combatant in _battle.heroes:
+		var under: bool = all or hero.id == ally
+		var feet: int = roundi(_feet_of(hero.id).x)
+		var who: String = _name_of(hero.id)
+		assert_eq(feet > ends.x and feet < ends.y, under, "the pool is under %s" % who)
+		assert_eq(_shine(drawn, hero.id) > 3, under, "what %s holds shines" % who)
+	var middle: float = (ends.x + ends.y) / 2.0
+	if not all:
+		assert_almost_eq(middle, _feet_of(ally).x, 2.0, "its middle is the ally's place")
+		assert_between(ends.y - ends.x, 50, 62, "and it is as wide as it opens")
+
+
+## Each spark is on its way out of the pool, and at the nearest enemy alone as its blow lands.
+func _check_flying_sparks(from: int) -> void:
+	var near: Array[int] = [_battle.monsters[0].id]
+	var way: Rect2i = _air_to(near[0])
+	for lands: int in [15, 25]:
+		_play_to(from + lands - 4)
+		assert_eq(_lit(await _in_front(), way), 0, "%d: nothing flies yet" % lands)
+		_play_to(from + lands - 2)
+		assert_gt(_lit(await _in_front(), way), 8, "%d: it is on its way" % lands)
+		_play_into(from + lands)
+		await _check_seen_at(near, "a spark at %d" % lands)
+		_play_to(from + lands + 4)
+
+
+## The pool draws together under the ally, and as it lands there is a flare at each enemy's feet.
+func _check_last_flare(from: int, ally: int) -> void:
+	_play_into(from + 38)
+	_no_sparks()
+	var ends: Vector2i = _along_floor(await _in_front())
+	assert_lt(ends.y - ends.x, 60, "the pool has drawn together")
+	assert_between(roundi(_feet_of(ally).x), ends.x, ends.y, "under the ally")
+	await _check_seen_at([], "before the flare")
+	_play_into(from + 40)
+	await _check_seen_at(_foe_ids().slice(0, 3), "the flare")
+
+
+## A critical hit of fighter [param id]'s throws sparks if what it holds [param shines], and no
+## other hit does.
+func _check_sparks_of(id: int, shines: bool) -> void:
+	for critical: bool in [false, true]:
+		_end_tick()
+		_no_sparks()
+		var on: Combatant = _battle.monsters[1]
+		_battle.deal(_battle.combatant(id), on, 60, critical, Battle.Via.STRIKE)
+		_play_frames(1)
+		assert_eq(_drawer().sparks() > 0, critical and shines, "critical: %s" % critical)
+
+
+## The air between the Lamplighter's lamp and fighter [param id], over what lies on the floor.
+func _air_to(id: int) -> Rect2i:
+	var air: Rect2i = _over_floor(_feet_of(_user).x + 20.0, _feet_of(id).x - 10.0, 70)
+	return air.grow_side(SIDE_BOTTOM, -8)
+
+
+## The others of the party run in for [param ticks] ticks, two tiles apart as they stand.
+func _run_in(ticks: int) -> void:
+	for i: int in ticks:
+		for hero: Combatant in _battle.heroes:
+			if hero.id != _user:
+				hero.x += 0.2
+		_play_tick()
+
+
+## What the drawer has over the figures in this frame.
+func _in_front() -> Dictionary[Vector2i, Color]:
+	var behind: Node2D = _drawer().get_node(^"Behind")
+	behind.visible = false
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	behind.visible = true
+	return drawn
+
+
+## The leftmost and the rightmost of [param drawn] in the lowest row over the floor, or
+## [constant NOWHERE].
+func _along_floor(drawn: Dictionary[Vector2i, Color]) -> Vector2i:
+	var ends: Vector2i = NOWHERE
+	for place: Vector2i in drawn:
+		if place.y == _floor_row() - 1:
+			ends = Vector2i(mini(ends.x, place.x), maxi(ends.y, place.x))
+	return ends
+
+
+## How many of the lit pixels of what fighter [param id] holds have light on them in [param drawn].
+func _shine(drawn: Dictionary[Vector2i, Color], id: int) -> int:
+	var sprite: CharacterSprite = _world.character(id)
+	var held: LamplighterWeapons = LamplighterWeapons.of(sprite.look.drawn_sheet)
+	var to_world: Transform2D = held.to_world(sprite)
+	var found: int = 0
+	for spot: Vector2 in held.lit:
+		var at := Vector2i((to_world * (spot + LamplighterWeapons.CENTRE)).floor())
+		found += 1 if _any().has(drawn.get(at, _drawer().dark)) else 0
+	return found
+
+
+# --- R4 ------------------------------------------------------------------------
+
+
+## Cut short in any way, at any moment of a move, it has all its parts again at once, and what it
+## has sent out still lands where it is seen.
+func test_r4_it_lets_go() -> void:
+	for ability: StringName in MOMENTS:
+		_fight(_five_of_each())
+		_check_it_lets_go(ability, MOMENTS[ability], &"moths" if ability == LIT else LIT)
+		_fight(_five_of_each())
+		await _check_what_is_out_still_lands(ability)
+
+
+## Whether the Lamplighter is stunned or falls as soon as it has used [param ability], every landing
+## of it that comes later is seen on whoever it reaches.
+func _check_what_is_out_still_lands(ability: StringName) -> void:
+	for fallen: bool in [false, true]:
+		_play_a_move(ability, 0)
+		_shown.clear()
+		if fallen:
+			_fell(_user)
+		else:
+			_stunned()
+		for later: int in LAST_LANDING:
+			var before: int = _shown.size()
+			_play_into(_sim.tick + 1)
+			for shown: Shown in _shown.slice(before):
+				var drawn: Dictionary[Vector2i, Color] = await _snap()
+				for id: int in shown.reached:
+					var what: Array = [ability, "fallen" if fallen else "stunned", _name_of(id)]
+					assert_gt(_lit(drawn, _about(id, 7)), 0, "%s, %s: seen at %s" % what)
+			_end_tick()
+		assert_gt(_shown.size(), 1, "%s: it lands" % ability)
+		_let_it_be()
