@@ -127,3 +127,8 @@ func has_outfits() -> bool:
 
 func extras() -> Dictionary[StringName, Array]:
 	return {&"eyeglass": [&"every", 4.4]}
+
+
+## The lines of its clock faces, which the glow lightens to the colour itself.
+func mixed_colours(tone: DeepglowTone) -> Array[Color]:
+	return [tone.dim.lerp(tone.colour, 0.6)]

@@ -79,8 +79,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **A look paints in its own `tone()`, never its drawer's.** `drawer.tone()` is the class's: the two are
   the same until an ability skin is worn, so nothing shows the slip. A table of colours made from a
   tone is `AbilityLook.spark_colours()`, dropped with the tone in `dress`; one a look fills once
-  and keeps stays in the colourway of the first blow. `test_349`'s R2 plays three classes' looks in a
-  tone nobody has and fails on any other colour: add a class to its `PLAYED` when you write its looks.
+  and keeps stays in the colourway of the first blow. `test_349`'s R2 plays the looks of the classes in its
+  `PLAYED` in a tone nobody has and fails on any other colour: add a class there when you write its looks. A
+  colour they mix from the tone (a line between its dim and its colour) is mixed again in `dress`, and stands in
+  the class's table under `tests/support/classes/`, in `mixed_colours`.
 
 - **A look borrows its hero's pose, companion or whole figure in every frame that needs it, and gives none back**
   (`SpriteLoans`): from its `tick`, of the sprite `World.character` has then (it may be null, or another one than in
