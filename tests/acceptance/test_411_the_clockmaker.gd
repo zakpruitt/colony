@@ -130,6 +130,8 @@ const SEEN: Dictionary[StringName, Array] = {
 		],
 	],
 }
+## Tiles between one enemy and the next where what is drawn at each is told apart.
+const APART: float = 4.0
 ## Seconds after which nothing of any of the four is left.
 const ALL_DONE: float = 8.0
 ## The furthest a small word stands from the place it is said at, in pixels, and the most it rises.
@@ -277,6 +279,145 @@ func _check_it_strikes_faster_and_faster() -> void:
 	assert_gt(gaps[1].size(), gaps[0].size(), "overwound, it strikes more often")
 
 
+# --- R3 ------------------------------------------------------------------------
+
+
+## Each move as its card is shown, bare and with its five augments, in a fight whose enemies stand
+## [constant APART] tiles from each other, so that what is drawn at one is at no other.
+func test_r3_each_move_is_seen_on_its_beat() -> void:
+	for taken: int in 2:
+		var augments: Array[StringName] = []
+		if taken == 1:
+			augments = _five_of_each()
+		_fight(augments)
+		await _check_once_more(taken == 1)
+		await _check_wind_up(taken == 1)
+
+
+## A clock face opens round the ally as the watch winds up and clicks. Each blow that happens again
+## is a ghost of whoever struck it, drawing back as the hand jumps, and striking on its tick.
+func _check_once_more(all: bool) -> void:
+	_stood_apart(&"once_more")
+	var ally: Combatant = _battle.heroes[1]
+	_cast(&"once_more", SimEvent.Kind.ABILITY_STARTED)
+	_play_to(_sim.tick + 1)
+	var round_it := Vector2(_feet_of(ally.id).x, _floor_row() - 16)
+	assert_between(_rim_seen(await _snap(), round_it, 21), 0.1, 0.9, "a face opens round the ally")
+	var from: int = _cast(&"once_more").tick
+	assert_gt(_rim_seen(await _snap(), round_it, 21), 0.9, "and stands as it is used")
+	assert_eq(_word_said(), "CLICK", "the watch clicks")
+	var beats: Dictionary[int, Array] = {3: [ally.id], 8: [ally.id]}
+	if all:
+		beats = {3: [ally.id], 8: _ally_ids() + [ally.id], 13: [ally.id], 17: [ally.id]}
+	for after: int in 25:
+		_play_into(from + after)
+		var new: Array[int] = []
+		for ghost: ClockmakerGhost in _ghosts():
+			if ghost.struck_at >= 0.0 and ghost.age - ghost.struck_at < 1.5 * _frame_of_game():
+				new.append(ghost.of)
+				assert_eq(ghost.whole, all, "%d: whole, or its lines alone" % after)
+				assert_eq(ghost.bright, after == 17, "%d: the good one is bright" % after)
+		new.sort()
+		var due: Array = beats.get(after, [])
+		due.sort()
+		assert_eq(new, due as Array[int], "%d: whose ghosts strike" % after)
+		if not due.is_empty():
+			await _check_seen_at(_named_at(from + after), "once_more, %d" % after)
+	assert_lt(_rim_seen(await _snap(), round_it, 21), 0.1, "the face has gone")
+
+
+## A key flies into the ally's back as the watch winds up, turns there to a tick, and falls out as
+## the haste ends. Each cog, and the bird after them, is on its way to the nearest enemy before it
+## lands on it.
+func _check_wind_up(all: bool) -> void:
+	_stood_apart(&"wind_up")
+	var ally: int = _battle.heroes[1].id
+	_cast(&"wind_up", SimEvent.Kind.ABILITY_STARTED)
+	_play_to(_sim.tick + 2)
+	var back := Rect2i(Vector2i(_feet_of(ally)) + Vector2i(-21, -21), Vector2i(14, 12))
+	var flying: int = _lit(await _snap(), back)
+	var from: int = _cast(&"wind_up").tick
+	assert_eq(_word_said(), "TICK", "it ticks as it turns")
+	var stuck: int = _lit(await _snap(), back)
+	assert_gt(stuck, flying + 8, "and stands in the ally's back")
+	var turns: Array[Dictionary] = []
+	for after: int in [1, 3, 5]:
+		_play_into(from + after)
+		turns.append(await _snap())
+		assert_gt(_lit(turns[-1], back), 8, "%d: it is still there" % after)
+	assert_ne(turns[0], turns[1], "it turns")
+	assert_ne(turns[1], turns[2], "and turns on")
+	if all:
+		var spare := Rect2i(
+			Vector2i(_feet_of(_battle.heroes[0].id)) + Vector2i(-19, -20), Vector2i(12, 10)
+		)
+		assert_gt(_lit(turns[-1], spare), 4, "another ally has a smaller one")
+		for after: int in [10, 23, 36, 49, 60]:
+			_play_into(from + after - 1)
+			var on_its_way: Dictionary[Vector2i, Color] = await _snap()
+			var way := Rect2i(back.end.x, _floor_row() - 60, 8, 55)
+			assert_gt(_lit(on_its_way, way), 0, "%d: it is on its way" % after)
+			_play_into(from + after)
+			await _check_seen_at([_battle.monsters[0].id], "wind_up, %d" % after)
+	var under := Rect2i(back.position.x - 4, _floor_row() - 5, back.size.x + 8, 5)
+	_play_into(from + 65)
+	assert_gt(_lit(await _snap(), under), 8, "the key lies on the floor")
+	_play_into(from + 67)
+	assert_eq(_lit(await _snap(), back), 0, "and is in its back no more")
+	_play_into(from + 74)
+	assert_eq((await _snap()).size(), 0, "and it is all gone")
+
+
+## In this frame what the drawer has over the figures lies on each fighter of [param reached] and
+## on no enemy else.
+func _check_seen_at(reached: Array[int], what: String) -> void:
+	assert_gt(reached.size(), 0, "%s: it lands on somebody" % what)
+	var behind: Node2D = _drawer().get_node("Behind")
+	behind.visible = false
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	behind.visible = true
+	for i: int in 3:
+		var id: int = _battle.monsters[i].id
+		var lit: int = _lit(drawn, _about(id, 7))
+		if reached.has(id):
+			assert_gt(lit, 0, "%s: seen at enemy %d" % [what, i + 1])
+		else:
+			assert_eq(lit, 0, "%s: and not at enemy %d" % [what, i + 1])
+
+
+## What share of the rim of a clock face [param size] pixels from [param middle] is in
+## [param drawn], of what lies over the floor.
+func _rim_seen(drawn: Dictionary[Vector2i, Color], middle: Vector2, size: int) -> float:
+	var over: int = 0
+	var seen: int = 0
+	for i: int in 60:
+		var at := Vector2i((middle + ClockmakerDial.way(i / 60.0) * size).round())
+		if at.y >= _floor_row():
+			continue
+		over += 1
+		seen += 1 if _lit(drawn, Rect2i(at - Vector2i.ONE, Vector2i(3, 3))) > 0 else 0
+	return float(seen) / over
+
+
+## A frame's seconds of game time.
+func _frame_of_game() -> float:
+	return 1.0 / Simulation.TICKS_PER_SECOND / _tick_frames
+
+
+## The word the hero is saying, or nothing.
+func _word_said() -> String:
+	var word: SmallWord = _word_of(_user)
+	return word.text if word != null else ""
+
+
+## The ghosts showing.
+func _ghosts() -> Array[ClockmakerGhost]:
+	var found: Array[ClockmakerGhost] = []
+	for node: Node2D in _world.fx.nodes(ClockmakerGhost.BUDGET):
+		found.append(node as ClockmakerGhost)
+	return found
+
+
 # --- R8 ------------------------------------------------------------------------
 
 
@@ -287,6 +428,7 @@ func test_r8_a_small_word() -> void:
 	_frame(0)
 	await _check_word_alone()
 	_check_word_by_a_number()
+	_check_word_by_a_name()
 	_check_one_at_a_time()
 	_check_no_word_in_a_stall()
 
@@ -369,6 +511,43 @@ func _check_word_by_a_number() -> void:
 	_frame(0, STEP)
 	assert_null(_word_of(1), "nor does one stay when they come")
 	_play_effects(1.0)
+
+
+## A word said under an ability's name does not rise into it, nor is it over one that comes later.
+func _check_word_by_a_name() -> void:
+	var at: Vector2 = _open_place(1)
+	for older: bool in [true, false]:
+		if older:
+			_lay_name(at + Vector2(-9, -9))
+		SmallWord.say(_world, "CLICK", at, 1)
+		var word: SmallWord = _word_of(1)
+		if not older:
+			_play_effects(0.2)
+			_lay_name(at + Vector2(-9, -4))
+		var seen: int = 0
+		for i: int in 60:
+			_frame(0, STEP)
+			if _word_of(1) == null:
+				break
+			seen += 1
+			for other: Node2D in _world.fx.nodes(&"ability_name"):
+				var on_it: bool = other != word and (other as FxText).rect().intersects(word.rect())
+				assert_false(on_it, "a name %s: on it at %.2f" % [older, word.age])
+		assert_gt(seen, 20, "and it stays to be read beside one")
+		_play_effects(1.5)
+
+
+## An ability's name with its middle at [param at], rising as they do.
+func _lay_name(at: Vector2) -> void:
+	var called := FxText.new()
+	called.kind = &"name"
+	called.text = "Once More"
+	called.outline = true
+	called.pops = false
+	called.life = AbilityEffects.NAME_LIFE
+	called.velocity = Vector2(0, -AbilityEffects.NAME_DRIFT)
+	called.set_anchor(at)
+	_world.fx.add(called, &"ability_name")
 
 
 ## A hero's second word takes its first's place; another hero's stands beside it.
@@ -495,6 +674,18 @@ func _check_what_is_gone_is_let_be(ally: Combatant, foes: Array[Combatant]) -> v
 
 
 # --- A quiet fight --------------------------------------------------------------
+
+
+## The calm fight made ready for [param ability] ([method _make_ready]) with [constant APART] tiles
+## between one enemy and the next, the Rogue beside the second.
+func _stood_apart(ability: StringName) -> void:
+	_calm()
+	for i: int in 3:
+		_battle.monsters[i].x = _battle.monsters[0].x + i * APART
+	_battle.heroes[1].x = _battle.monsters[1].x - 1.0
+	_play_to(_sim.tick + LAST_BLOWS)
+	_make_ready(ability)
+	_play_to(_sim.tick + LAST_BLOWS)
 
 
 ## From here on nobody in the fight does anything of itself, but the hero what it is let
