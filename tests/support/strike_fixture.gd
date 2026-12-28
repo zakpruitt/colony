@@ -45,10 +45,10 @@ func _open_fight(with_effects: bool = true) -> void:
 
 
 ## A new fight in the same room, with nothing left of the last: the hero of [param class_id]
-## [param tiles] from a [param monster] on its [member _side] and one more a tile behind it, everyone
-## where they stand and the hero about to strike, within [param reach]: a blow's, or a shot's. The
-## other heroes stand beyond the monsters, where none of them leads it. The monsters stand
-## [param lower] pixels lower than the heroes.
+## [param tiles] from a [param monster] on its [member _side] and one more a tile behind it,
+## everyone where they stand and the hero about to strike, within [param reach]: a blow's, or a
+## shot's. The other heroes stand beyond the monsters, where none of them leads it. The monsters
+## stand [param lower] pixels lower than the heroes.
 func _stand_off(
 	class_id: StringName,
 	tiles: float,
@@ -196,6 +196,15 @@ func _picture(shows: Callable) -> Dictionary[Vector2i, Color]:
 	return strike.recorded.duplicate()
 
 
+## The room in the world's pixels of what [param canvas] has drawn, as the renderer has it: headless
+## Godot paints nothing, but it knows that. Empty for one that is not seen, or drew nothing.
+func _drawn_on(canvas: Node2D) -> Rect2:
+	if not canvas.is_visible_in_tree():
+		return Rect2()
+	var drawn: Rect2 = RenderingServer.debug_canvas_item_get_rect(canvas.get_canvas_item())
+	return _world.global_transform.affine_inverse() * canvas.global_transform * drawn
+
+
 ## Whether nothing of the hero's is out: its figure is its own, in its place and as big as ever,
 ## its companion is with it, and nothing its strike shows by itself is seen.
 func _is_whole() -> bool:
@@ -222,3 +231,116 @@ func _is_whole() -> bool:
 func _set_aside(sprite: CharacterSprite) -> Vector2:
 	var mirror := sprite.get_node("Mirror") as Node2D
 	return mirror.transform * SpriteLoans.FEET - SpriteLoans.FEET
+
+
+## [param spot] from the hero's feet, ahead of it above 0.
+func _ahead_of_the_hero(spot: Vector2) -> Vector2:
+	return (spot - _striker().position) * Vector2(_striker().seat.facing, 1.0)
+
+
+## Where what the hero strikes with is seen: what it throws, the middle of the lamb, or the Reaper
+## itself; INF for one in the mist.
+func _where_shown() -> Vector2:
+	var strike: HeroStrike = _own_strike()
+	if strike is ShepherdStrike:
+		return strike.at - Vector2((strike as ShepherdStrike).lamb.scale.x * 4.0, 0.0)
+	if strike.class_id() != &"reaper":
+		return strike.at
+	var seen: bool = (_striker().get_node("Mirror") as Node2D).visible
+	return _striker().position + _set_aside(_striker()) if seen else Vector2.INF
+
+
+## Where that is at home, as its hero stands now.
+func _home_now() -> Vector2:
+	var strike: HeroStrike = _own_strike()
+	var ahead := Vector2(_striker().seat.facing, 0.0)
+	match strike.class_id():
+		&"shellback":
+			return strike.on_figure(&"arm", ShellbackStrike.ON_ARM) + ahead * 6.0
+		&"clockmaker":
+			return strike.on_figure(&"weapon", Vector2(23, 12))
+		&"reaper":
+			return _striker().position
+		&"shepherd":
+			return _striker().companion.place() - ahead * 4.0
+	return _striker().companion.place() + ahead * 3.0
+
+
+## Whether what the hero strikes with is out again, in a strike after the one that began on tick
+## [param began]; the Reaper, which goes from one to the next in the mist, beside that one.
+func _is_struck_again(began: float) -> bool:
+	var strike: HeroStrike = _own_strike()
+	var out: HeroStrike.Stage = HeroStrike.Stage.OUT
+	if strike.class_id() == &"reaper":
+		out = HeroStrike.Stage.BACK
+	return strike.began != began and strike.stage == out
+
+
+func _hear_of(kind: SimEvent.Kind) -> void:
+	var event := SimEvent.new(kind, _sim.tick, _user.id, _aim.id)
+	event.ability_id = &"cleave" if kind == SimEvent.Kind.ABILITY_STARTED else &""
+	_sim._events.append(event)
+
+
+func _stun() -> void:
+	var held := AbilityEffect.new()
+	held.does = AbilityEffect.Does.STATUS
+	held.status = AbilityEffect.Status.STUNNED
+	held.seconds = 5.0
+	BattleStatuses.apply(_battle, _aim, _user, held, &"")
+
+
+func _stall() -> void:
+	for i: int in World.STALL_TICKS + 1:
+		_sim.step()
+
+
+func _fell_the_target() -> void:
+	_battle._die(_aim)
+
+
+## The hero's target falls to another, and it walks to the next, out of its reach.
+func _walk_on() -> void:
+	_fell_the_target()
+	_other.x += 4.0 * _side
+	_user.move_speed = 2.5
+
+
+## The last monsters fall to others, and the party goes on.
+func _end_the_fight() -> void:
+	for monster: Combatant in _battle.monsters:
+		if monster.is_alive():
+			_battle._die(monster)
+
+
+## How many pixels past what the hero throws the furthest of [param picture] is.
+func _reaches_past(picture: Dictionary[Vector2i, Color]) -> float:
+	var most: float = -INF
+	for pixel: Vector2i in picture:
+		most = maxf(most, (pixel.x + 0.5 - _own_strike().at.x) * _side)
+	return most
+
+
+## Whether pixels of [param picture] join [param from] and [param to]: two of them or fewer from
+## one to the next.
+static func _joins(picture: Dictionary[Vector2i, Color], from: Vector2, to: Vector2) -> bool:
+	var gap: int = 0
+	for i: int in int(from.distance_to(to)):
+		var spot := Vector2i(from.move_toward(to, i).round())
+		var lit: bool = false
+		for beside: Vector2i in [Vector2i.ZERO, Vector2i.UP, Vector2i.DOWN]:
+			lit = lit or picture.has(spot + beside)
+		gap = 0 if lit else gap + 1
+		if gap > 2:
+			return false
+	return true
+
+
+## Plays frames, each drawn, until the hero's strike is at [param stage].
+func _play_drawn(stage: HeroStrike.Stage) -> void:
+	for i: int in 60 * _tick_frames:
+		if _own_strike().stage == stage:
+			return
+		_play_frame()
+		await get_tree().process_frame
+	fail_test("its strike never came to stage %d" % stage)
