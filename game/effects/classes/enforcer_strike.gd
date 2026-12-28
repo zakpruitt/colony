@@ -69,7 +69,7 @@ func setup(stage_of: World) -> void:
 	_ice_canvas.name = "Ice"
 	_ice_canvas.show_behind_parent = true
 	_ice_canvas.visible = false
-	_ice_canvas.draw.connect(func() -> void: ice.draw_on(_ice_canvas))
+	_ice_canvas.draw.connect(_draw_ice)
 	add_child(_ice_canvas)
 
 
@@ -196,6 +196,10 @@ func _run_ice(first: int, length: int, colour: Color) -> void:
 	var one: int = _ice_column(first)
 	var other: int = _ice_column(first + length - 1)
 	ice.run(Vector2(mini(one, other), from.y), absi(other - one) + 1, colour)
+
+
+func _draw_ice() -> void:
+	ice.draw_on(_ice_canvas)
 
 
 func _end() -> void:

@@ -57,6 +57,8 @@ var _bounds: float = 1.0
 var _begun: int = 0
 ## 1 when it looks right, -1 left.
 var _looks: float = 1.0
+## The colours of the ground it kicks up, by the area's id.
+var _grounds: Dictionary[StringName, PackedColorArray] = {}
 
 
 func _init() -> void:
@@ -80,6 +82,11 @@ func setup(stage_of: World) -> void:
 	lamb.visible = false
 	lamb.draw.connect(_draw_lamb)
 	add_child(lamb)
+	for area: StringName in Content.area_ids():
+		var ground: PackedColorArray = []
+		for named: StringName in AmbienceAir.TABLE[ZoneLook.of(area, 1).band][AmbienceAir.GROUND]:
+			ground.append(Deepglow.colour(named))
+		_grounds[area] = ground
 
 
 func _began() -> void:
@@ -177,13 +184,11 @@ func _bound(gone: float, height: float) -> void:
 
 ## Kicks up [param count] flecks of the ground behind it, one in two of them two pixels wide.
 func _kick(count: int) -> void:
-	var ground: Array = AmbienceAir.TABLE[_world.labyrinth_view.zone_look().band][
-		AmbienceAir.GROUND
-	]
+	var ground: PackedColorArray = _grounds[_world.labyrinth_view.area]
 	for i: int in count:
 		var away: float = _rng.randf_range(DUST_AWAY.x, DUST_AWAY.y)
 		var flung := Vector2(-_looks * away, -_rng.randf_range(DUST_UP.x, DUST_UP.y))
-		var tint: Color = Deepglow.colour(ground[i % ground.size()] as StringName)
+		var tint: Color = ground[i % ground.size()]
 		var spot := Vector2(at.x - _looks * HIND, from.y - 1.0)
 		var life: float = _rng.randf_range(DUST_LIFE.x, DUST_LIFE.y)
 		for wide: int in 1 + i % 2:

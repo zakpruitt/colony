@@ -85,8 +85,8 @@ func _borrow(sprite: CharacterSprite) -> void:
 		sprite.loans.move_figure(Vector2(-way * GIVES_BY * given, 0.0), LEANS_BY * given)
 
 
-## From the tick it leaves on, or from the first when the last strike's was not home yet, until it is
-## caught.
+## From the tick it leaves on, or from the first when the last strike's was not home yet, until it
+## is caught.
 func _is_out() -> bool:
 	return (now >= leaves or late.is_finite()) and now < _caught_on()
 

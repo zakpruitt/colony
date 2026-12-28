@@ -50,8 +50,8 @@ const THIN: int = 27
 var neck := PixelTube.new(NECK_PIXELS, -1, NECK_PIXELS, NECK_PIXELS)
 var face := PixelInk.new()
 var tail := PixelTube.new(TAIL_PIXELS, 1, THICK, THIN)
-## Its body for whoever shows it stretched out ([method take_head]): painted as the rest is, and laid
-## and drawn by them.
+## Its body for whoever shows it stretched out ([method take_head]): painted as the rest is, and
+## laid and drawn by them.
 var stretched := PixelTube.new(STRETCHED, -1, STRETCHED, STRETCHED)
 ## The pixel of the hero's head that its own is at, and whether it looks back.
 var at: Vector2 = Vector2.INF
@@ -215,7 +215,7 @@ func lay_head(ink: PixelInk, spot: Vector2, back: bool, bites: bool = false) -> 
 		return
 	_put(ink, spot, back, Rect2i(-1, 0, 2, 1), fill)
 	_put(ink, spot, back, Rect2i(1, 0, 1, 1), tone.dim)
-	for jaw: int in [-1, 1]:
+	for jaw: int in range(-1, 2, 2):
 		_put(ink, spot, back, Rect2i(-1, jaw, 3, 1), fill)
 		_put(ink, spot, back, Rect2i(2, jaw, 1, 1), tone.colour)
 		_put(ink, spot, back, Rect2i(3, jaw, 1, 1), bone)

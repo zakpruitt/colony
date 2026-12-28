@@ -127,6 +127,7 @@ static func script_of(id: StringName) -> GDScript:
 func setup(stage_of: World) -> void:
 	_world = stage_of
 	_follow_looks()
+	tone()
 	name = "%sStrike" % String(class_id()).to_pascal_case()
 	z_index = World.EFFECTS_Z
 	z_as_relative = false
@@ -450,6 +451,12 @@ func _draw_strike() -> void:
 # --- Inside -------------------------------------------------------------------
 
 
+## Its hero wears other colours: they are worked out now, for no strike to wait for them.
+func _on_looks_changed(changed: StringName) -> void:
+	super(changed)
+	tone()
+
+
 func _draw() -> void:
 	if recording:
 		recorded.clear()
@@ -463,7 +470,9 @@ func _draw() -> void:
 ## [param windup] ticks, and its shot [param flight].
 func _set_out(event: SimEvent, start: int, windup: int, flight: int) -> void:
 	var is_late: bool = stage != Stage.REST and _is_out() and start < home
-	late = at if is_late else Vector2.INF
+	late = Vector2.INF
+	if is_late:
+		late = there if stage == Stage.OUT else at  # one in the air has landed on this very tick
 	at = late
 	hero = event.source_id
 	target = event.target_id
