@@ -678,7 +678,7 @@ fitted once for the whole cast (417) and the wiki (418). The designs are the ros
 | 408 | [The Reaper](408-the-reaper/spec.md) (damage to a whole line: Out of the Mist, Sow and Reap, The Last Straw, Harvest Moon): in-progress | 402, 403, 404, 405, 420 |
 | 409 | [The Enforcer](409-the-enforcer/spec.md) (damage with a puck, a shoulder and fists: Slap Shot, Into the Boards, Drop the Gloves, Hat Trick): provisional | 402, 403, 404, 405, 419, 420, 411 |
 | 410 | [The Lamplighter](410-the-lamplighter/spec.md) (a support that turns hits critical: Lit Ground, Moths, Dazzle, Pass the Flame): in-progress | 402, 403, 404, 405, 420 |
-| 411 | [The Clockmaker](411-the-clockmaker/spec.md) (a support that finds more time: Wind Up, Once More, Turn It Back, Stop the Clock; and a move may say one small word): in-progress | 402, 403, 404, 405, 420 |
+| 411 | [The Clockmaker](411-the-clockmaker/spec.md) (a support that finds more time: Wind Up, Once More, Turn It Back, Stop the Clock; and a move may say one small word): landed, provisional ([#408](https://github.com/zakpruitt/colony/pull/408)) | 402, 403, 404, 405, 420 |
 | 412 | [The Druid](412-the-druid/spec.md) (a healer whose heals grow: Seedling, Barkskin, Old Oak, Great Stag): in-progress | 402, 403, 404, 405, 420 |
 | 413 | [The Shepherd](413-the-shepherd/spec.md) (a healer with wool, milk and sheep: Fleece, Warm Milk, Counting Sheep, The Whole Flock): provisional | 402, 403, 404, 405, 419, 420 |
 | 422 | [A few parties stand for all](422-a-few-parties-stand-for-all/spec.md) (with the whole cast there are 108 parties; the checks play twelve, in which every two heroes of different roles meet): landed, provisional ([#414](https://github.com/zakpruitt/colony/pull/414)) | 420 |

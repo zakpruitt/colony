@@ -1,9 +1,9 @@
 # 411 — The Clockmaker
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 402, 403, 404, 405, 420
-- **Pull request:** —
+- **Pull request:** [#408](https://github.com/zakpruitt/colony/pull/408)
 
 ## Intent
 
