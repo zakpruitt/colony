@@ -104,13 +104,16 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
     and in the next frame reads as a drawer that has the hero (`is_lent`), so that the strike gives way to itself.
   - Set back in `_began` whatever one strike leaves behind. A strike may go from its way home straight into the next
     wind-up, with no frame of `REST` or call of `_lost` between, and its wind-up may never have been heard of.
+  - Two in three of a new game's strikes are cut across: the target falls to somebody else, the hero walks on, the
+    fight ends. So the way home from anywhere (`turned`, `there`) and from there into the next wind-up (`late`) is seen
+    as often as the whole strike. Look at both, with the hero standing and walking.
   - Work out both ends of its way anew in each frame, from `on_figure`, `from` and `mark`: its hero steps, its target is
     knocked back or flies.
   - A figure is drawn a row up (`World.FEET_LIFT`). The floor's top row is `from.y`, a figure's last row `from.y - 1`:
     ice lies on the first, a puck on the second.
-  - A companion's place is a point for some (the lamb's nose, `companion_at`) and a pixel's corner for others (the puck,
-    `companion_pixel`): in the mirror the corner is on the pixel's other side, and what is thrown starts a pixel off.
-    So look at it from both sides.
+  - A companion's place is a point for some (the lamb's nose, `_companion_at`) and a pixel's corner for others (the
+    puck, `_companion_pixel`): in the mirror the corner is on the pixel's other side, and what is thrown starts a pixel
+    off. So look at it from both sides.
   - Something wide and pale (ice) is a white slab in the glow: give it a canvas off `WorldGlow.LAYER`.
   - What turns up again on its hero (a shell back on its arm) is lit as that is, or it is seen to blink as it is swapped.
 
