@@ -1,8 +1,8 @@
 class_name ShellbackSlime
 extends RefCounted
-## The slime of the Shellback's looks: a wet film along the floor, strings of it that hold on to
-## feet, and bubbles. Static functions only, each painting on a drawer's canvas in the colours it is
-## given, in whole pixels.
+## The slime of the Shellback's looks: a wet film along the floor and the slow bubbles in it, a
+## crest that runs along it, strings of it that hold on to feet, and bubbles in the air. Static
+## functions only, each painting on a drawer's canvas in the colours it is given, in whole pixels.
 
 ## The film dries in cells so many pixels long, each in so much of the time it takes to dry.
 const CELL: int = 6
@@ -21,8 +21,23 @@ const SHIN: float = 5.0
 const ROPE_OUT: float = 5.0
 const BEAD: float = 0.7
 const DANGLES: float = 3.0
+## The thick ones, from the feet: how far apart they are there and how much further on the floor,
+## and how high the slime lies about feet that are down.
+const ROPE: float = 5.0
+const ROPES_OUT: float = 2.0
+const CLUMP: int = 3
 ## Bubbles smaller than this are a block of pixels, not a ring.
 const RING_FROM: float = 1.6
+## The bubbles in a film: how far apart they are, how many come out of one place in a second, their
+## least size and how much they grow, and the share of its time after which each is gone.
+const SIMMER: float = 16.0
+const SIMMERS: float = 0.9
+const DOME: float = 1.0
+const DOME_GROWS: float = 2.4
+const DOME_GOES: float = 0.85
+## How wide a crest is; and how high a wave that breaks is, from its foot back.
+const CREST: int = 7
+const BREAKER: Array[float] = [4, 7, 9, 9, 8, 7, 6, 5, 4, 4, 3, 3, 2, 2, 1, 1]
 
 
 ## A film from [param from] to [param to] along the floor of [param canvas], in [param worn]'s
@@ -115,3 +130,73 @@ static func bubble(canvas: DrawerCanvas, worn: DeepglowTone, at: Vector2, size: 
 		return
 	canvas.ring(at.round(), Vector2(size, size), worn.colour)
 	canvas.px(at.round() - Vector2.ONE * roundf(size * 0.5), Color.WHITE)
+
+
+## Thick strings that hold the feet of one at [param feet] to the floor about [param by]: as long as
+## those are lifted, and a clump about them while they are down.
+static func ropes(canvas: DrawerCanvas, worn: DeepglowTone, feet: Vector2, by: float) -> void:
+	var row: float = canvas.floor_row() - 1.0
+	for side: int in [-1, 1, 0]:
+		var top := Vector2(feet.x + side * ROPE, minf(feet.y - 1.0, row))
+		var end := Vector2(by + side * (ROPE + ROPES_OUT), row)
+		canvas.line(
+			top + Vector2.RIGHT, end + Vector2.RIGHT, worn.dim if side != 0 else worn.colour
+		)
+		canvas.line(top, end, worn.hot if side == 0 else worn.colour)
+		for up: int in CLUMP:
+			var wide: int = CLUMP - up
+			var at := Vector2i(roundi(end.x) - wide / 2, roundi(row) - up)
+			canvas.px_rect(Rect2i(at, Vector2i(wide, 1)), worn.hot if up == 2 else worn.colour)
+
+
+## The slow bubbles in a film from [param from] to [param to]: domes that swell out of it and are
+## gone, each coming up somewhere else the next time, as [param clock] goes.
+static func simmer(
+	canvas: DrawerCanvas, worn: DeepglowTone, from: float, to: float, clock: float
+) -> void:
+	var row: float = canvas.floor_row() - 1.0
+	for i: int in int(absf(to - from) / SIMMER):
+		var turn: float = clock * SIMMERS + i * 0.37
+		var share: float = fposmod(turn, 1.0)
+		if share > DOME_GOES:
+			continue
+		var spot: float = fposmod(floorf(turn) * 0.618 + i * 0.414, 1.0)
+		var size := Vector2.ONE * (DOME + DOME_GROWS * share)
+		var at := Vector2(roundf(lerpf(from, to, spot)), row)
+		canvas.ring(at, size, worn.hot, Vector3.ZERO, DrawerCanvas.RING_POINTS, row)
+
+
+## A crest on the floor's film, its front at [param front] and running [param way] (1 or -1),
+## [param tall] pixels high and [param long] at most, rising steeply at the front.
+static func crest(
+	canvas: DrawerCanvas, worn: DeepglowTone, front: float, way: int, tall: float, long: int = CREST
+) -> void:
+	var row: int = roundi(canvas.floor_row())
+	for i: int in mini(CREST, long):
+		var up: int = roundi(tall * sin(PI * minf((i + 1.0) / (CREST * 0.5 + 1.0), 1.0) * 0.5))
+		if i > CREST / 2:
+			up = roundi(tall * (CREST - i) / (CREST * 0.5))
+		if up <= 0:
+			continue
+		var column: int = roundi(front) - way * i
+		canvas.px_rect(Rect2i(column, row - up, 1, 1), worn.hot)
+		canvas.px_rect(Rect2i(column, row - up + 1, 1, mini(up - 1, 1)), worn.colour)
+		canvas.px_rect(Rect2i(column, row - up + 2, 1, maxi(up - 2, 0)), worn.dim)
+
+
+## A wave that breaks, its foot at [param front] and running [param way] (1 or -1), [param share] of
+## its height and [param long] pixels at most: a white lip that hangs over ahead of it, and a long
+## back.
+static func breaker(
+	canvas: DrawerCanvas, worn: DeepglowTone, front: float, way: int, share: float, long: int
+) -> void:
+	var row: int = roundi(canvas.floor_row())
+	for i: int in mini(BREAKER.size(), long):
+		var up: int = roundi(BREAKER[i] * share)
+		var column: int = roundi(front) - way * i
+		canvas.px_rect(Rect2i(column, row - up, 1, up), worn.colour)
+		canvas.px_rect(Rect2i(column, row - up, 1, mini(up, 2)), worn.hot if i > 6 else Color.WHITE)
+	if share > 0.5:
+		var top: int = row - roundi(BREAKER[2] * share)
+		canvas.px_rect(Rect2i(roundi(front) + (1 if way > 0 else -2), top, 2, 1), Color.WHITE)
+		canvas.px_rect(Rect2i(roundi(front) + 2 * way, top + 1, 1, 2), worn.hot)

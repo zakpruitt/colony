@@ -88,11 +88,8 @@ const LINES_FROM: float = 13.0
 const LINES_LONG: float = 17.0
 const FULL_PACE: float = 260.0
 const LINES_APART: float = 5.0
-## The arc where it strikes the end of the fight: its seconds, how thick it is and how far it
-## reaches up and down, in degrees.
+## Seconds of the arc where it strikes the end of the fight.
 const FLASH: float = 0.18
-const FLASH_THICK: float = 1.5
-const FLASH_REACH: float = 60.0
 
 ## What a print is painted with.
 var _stamp := ShellbackShell.new()
@@ -254,8 +251,8 @@ func _roll(act: ClassDrawer.Act, rolling: ShellbackRolling, delta: float) -> voi
 			_lands(shell.middle.x, 4)
 		let_out(sprite, act, rolling)
 		return
-	keep_in(sprite)
-	rolling.home = feet_of(sprite).x
+	ShellbackFigure.keep_in(sprite)
+	rolling.home = ShellbackFigure.feet_of(sprite).x
 	var place: Vector2 = rolling.place(act.age)
 	var left: float = clampf((rolling.at_home() - act.age) / SHRINKS, 0.0, 1.0)
 	shell.radius = lerpf(ShellbackShell.ON_ARM, ROLLS, back_out(act.age / SWELLS) * left)
@@ -318,27 +315,10 @@ func _draw_rolling(act: ClassDrawer.Act, rolling: ShellbackRolling) -> void:
 		_draw_speed(shell, rolling, act.age)
 	shell.paint(drawer, tone(), tone().dim)
 	if rolling.blows.size() > 2:
-		_draw_strike(rolling, (act.age - rolling.at_end()) / FLASH)
-		_draw_strike(rolling, (act.age - rolling.at_wall()) / FLASH)
-
-
-## The arc at the end of the fight, [param share] of the way through its time.
-func _draw_strike(rolling: ShellbackRolling, share: float) -> void:
-	if share < 0.0 or share >= 1.0:
-		return
-	var way: float = signf(rolling.end - rolling.start)
-	var colour: Color = Color.WHITE if share < 0.4 else tone().hot
-	var reach: float = FLASH_REACH * (1.0 - 0.6 * share)
-	drawer.px_crescent(
-		Vector2(rolling.end, drawer.floor_row() - 1.0 - ROLLS),
-		ROLLS + 1.0 + roundf(3.0 * share),
-		ROLLS + 1.0 + roundf(3.0 * share) + FLASH_THICK,
-		way * (90.0 - FLASH_REACH),
-		way * (90.0 + FLASH_REACH),
-		func(along: float, _across: float, _place: Vector2i) -> Color:
-			var off: float = absf(along - 0.5) * 2.0 * FLASH_REACH
-			return colour if off <= reach else DrawerCanvas.NONE
-	)
+		var way: float = signf(rolling.end - rolling.start)
+		var wall := Vector2(rolling.end, drawer.floor_row() - 1.0 - ROLLS)
+		draw_impact(wall, ROLLS, way, (act.age - rolling.at_end()) / FLASH)
+		draw_impact(wall, ROLLS, way, (act.age - rolling.at_wall()) / FLASH)
 
 
 ## The lines behind a fast shell, the longer the faster it is.
@@ -367,7 +347,7 @@ func _move_those(act: ClassDrawer.Act, trail: Trail) -> void:
 		var one: Struck = trail.each[id]
 		var over: float = _over(one, act.age)
 		var flat: float = _flat(one, act.age)
-		var up: float = _arc((act.age - one.hops) / HOP) if flat == 0.0 else 0.0
+		var up: float = there_and_back((act.age - one.hops) / HOP) if flat == 0.0 else 0.0
 		var down: float = drawer.hover_of(id) * maxf(over, flat)
 		if up > 0.0 or over != 0.0 or flat != 0.0:
 			var by := Vector2(0.0, down - HOPS * up * (1.0 - 0.5 * over))
@@ -405,7 +385,15 @@ static func _over(one: Struck, age: float) -> float:
 		return 0.0 if one.flat <= age else 1.0 - back_out((age - one.rises) / GETS_UP)
 	if since < FALLS:
 		return pow(since / FALLS, 2.0)
-	return 1.0 - SPRING * maxf(_arc((since - FALLS) / SPRINGS), _arc((age - one.hops) / HOP))
+	return (
+		1.0
+		- (
+			SPRING
+			* maxf(
+				there_and_back((since - FALLS) / SPRINGS), there_and_back((age - one.hops) / HOP)
+			)
+		)
+	)
 
 
 ## How flat [param one] is at [param age], from 0 for not at all to 1.
@@ -414,11 +402,6 @@ static func _flat(one: Struck, age: float) -> float:
 	if since < 0.0 or since >= FLAT + POPS_UP:
 		return 0.0
 	return 1.0 - back_out((since - FLAT) / POPS_UP) if since > FLAT else 1.0
-
-
-## 0 at both ends of [param share] from 0 to 1 and before and after them, 1 in the middle.
-static func _arc(share: float) -> float:
-	return sin(PI * share) if share > 0.0 and share < 1.0 else 0.0
 
 
 # --- The line it leaves ----------------------------------------------------------------

@@ -163,23 +163,20 @@ func status_ended(event: SimEvent) -> void:
 			_break(act)
 
 
-func heard(event: SimEvent) -> void:
-	var sleeps: bool = event.kind == SimEvent.Kind.HEALED
-	if sleeps:
-		if event.ability_id != ID or event.status != AbilityEffect.Status.MENDING:
-			return
-		drawer.begin(&"z", event, SLEEPS)
-	elif event.kind == SimEvent.Kind.MISSED and not event.flag:
-		return  # it was missed altogether: no shield took the blow
+func mended(event: SimEvent) -> void:
+	drawer.begin(&"z", event, SLEEPS)
 	var act: ClassDrawer.Act = drawer.find(&"shell", event.target_id)
-	if act == null:
+	if act != null:
+		(drawer.shape_of(act) as Hiding).slept = act.age
+
+
+func struck_at_home(event: SimEvent) -> void:
+	var act: ClassDrawer.Act = drawer.find(&"shell", event.target_id)
+	if act == null or (event.kind == SimEvent.Kind.MISSED and not event.flag):
 		return
 	var hiding := drawer.shape_of(act) as Hiding
-	if sleeps:
-		hiding.slept = act.age
-	else:
-		hiding.struck = act.age
-		hiding.rocks = -hiding.rocks
+	hiding.struck = act.age
+	hiding.rocks = -hiding.rocks
 
 
 func ending(act: ClassDrawer.Act) -> void:
@@ -233,7 +230,7 @@ func _hide(act: ClassDrawer.Act, hiding: Hiding, sprite: CharacterSprite) -> voi
 	if now >= hiding.shock and hiding.shocked == INF:
 		hiding.shocked = act.age
 	if now < hiding.out:
-		keep_in(sprite)
+		ShellbackFigure.keep_in(sprite)
 	else:
 		let_out(sprite, act, hiding)
 
@@ -249,7 +246,7 @@ func _draw_shell(act: ClassDrawer.Act, hiding: Hiding) -> void:
 	)
 	shell.facing = sprite.seat.facing
 	shell.kept = kept_by(act.source)
-	lay_by(shell, feet_of(sprite) - Vector2(0.0, _hop_of(act, hiding)))
+	lay_by(shell, ShellbackFigure.feet_of(sprite) - Vector2(0.0, _hop_of(act, hiding)))
 	var rolled: float = shell.turn
 	var since: float = act.age - hiding.struck
 	if since < ROCKS:
@@ -364,7 +361,7 @@ func _draw_lent(act: ClassDrawer.Act, lent: Lent) -> void:
 		return
 	var shell: ShellbackShell = lent.shell
 	shell.facing = sprite.seat.facing
-	var feet: Vector2 = feet_of(sprite)
+	var feet: Vector2 = ShellbackFigure.feet_of(sprite)
 	shell.middle = feet + BACK * Vector2(shell.facing, 1.0)
 	var closed: float = clampf(act.age / CLOSES, 0.0, 1.0)
 	if closed < 1.0:

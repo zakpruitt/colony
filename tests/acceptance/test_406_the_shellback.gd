@@ -181,6 +181,10 @@ const SEEN: Dictionary[StringName, Array] = {
 ## Where the enemies stand while what is drawn is looked at, in tiles from the Shellback: the first
 ## alone within 2 of it, and none near enough to another for what is drawn at both to meet.
 const APART: Array[float] = [1.9, 6.0, 10.0]
+## And for Slick two of them within 4.
+const TWO_NEAR: Array[float] = [1.9, 3.6, 7.0]
+## The pixels of floor ahead of the Shellback that Slick covers: 4 tiles.
+const SLIMED: int = 64
 ## The pixels across and up that the closed shell covers, at its hero's own place.
 const SHELL: int = 23
 ## Of a circle that size, how many pixels at least are the shell's.
@@ -190,6 +194,7 @@ const MOST_OF_IT: int = 360
 const MOMENTS: Dictionary[StringName, Array] = {
 	&"duck_in": [-1, 8, 40],
 	&"rollout": [-1, 3, 9],
+	&"slick": [-1, 5, 11],
 }
 ## How far a figure is squeezed here, across and down.
 const SQUEEZED := Vector2(0.6, 0.4)
@@ -241,6 +246,7 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 		_fight(augments)
 		await _check_duck_in(all)
 		await _check_rollout(all)
+		await _check_slick(all)
 
 
 ## Its eyes are as far in as is asked, in the frames in which it is, and out again without a word.
@@ -447,6 +453,110 @@ func _check_what_stays(from: int, enemies: Array[int]) -> void:
 	assert_eq((await _snap()).size(), 0, "and nothing is left")
 
 
+## A film of slime runs out along the floor as it winds up and lies under all within 4 tiles as it
+## is used, with lights and slow bubbles on it, and they lose their footing. Then it slides in on
+## it, its shell first, is at the nearest as it shoves them, and slides home. With its augments the
+## film does more ([method _check_on_the_film]).
+func _check_slick(all: bool) -> void:
+	_stand_apart(&"slick", TWO_NEAR)
+	var enemies: Array[int] = _foe_ids().slice(0, 3)
+	var near: Array[int] = enemies.slice(0, 2)
+	_cast(&"slick", SimEvent.Kind.ABILITY_STARTED)
+	var feet: int = roundi(_feet_of(_user).x)
+	var out: Array[int] = []
+	for i: int in 3:
+		_play_tick()
+		out.append(_row_extent(await _snap(), feet, _floor_row() - 1, _any()).y)
+	assert_true(out[0] < out[1] and out[1] < out[2], "a film runs out: %s" % str(out))
+	var from: int = _cast(&"slick").tick
+	var whole := Rect2i(feet, _floor_row() - 1, SLIMED, 1)
+	assert_eq(_lit(await _snap(), whole), SLIMED, "it lies under all within 4 tiles")
+	var tipped: Array[float] = [0.0, 0.0, 0.0]
+	var lifted: Array[int] = [0, 0, 0]
+	for after: int in range(1, 10):
+		_play_to(from + after)
+		for i: int in 3:
+			var sprite: CharacterSprite = _world.character(enemies[i])
+			var over: float = absf((sprite.get_node(^"Mirror") as Node2D).rotation)
+			tipped[i] = maxf(tipped[i], over if after < 5 else 0.0)
+			lifted[i] = maxi(lifted[i], 1 - _box_over(sprite).end.y)
+		if after == 7:
+			var feet_of_it := Rect2i(_mid(enemies[0]).x - 9, _floor_row() - 6, 19, 3)
+			assert_eq(_lit(await _snap(), feet_of_it) > 6, all, "strings hold its feet")
+	assert_eq(tipped[0] > 0.1, not all, "the nearest loses its footing, or sticks")
+	assert_gt(tipped[1], 0.1, "one within 4 tiles loses its footing")
+	assert_eq(tipped[2], 0.0, "one further off doesn't")
+	assert_eq(lifted[0] > 3, all, "the one that sticks tries to lift its feet")
+	_check_it_slides_in(await _snap())
+	var side: Rect2i = _box_over(_world.character(enemies[0]))
+	var before: int = roundi(_feet_of(enemies[0]).x) + side.position.x
+	_play_into(from + 10)
+	await _check_seen_at(near, "the shove")
+	var at: int = _shell_in(await _snap()).end.x
+	assert_almost_eq(at, before, 5, "its shell is at the nearest's side as it shoves")
+	if all:
+		await _check_on_the_film(from, enemies)
+		return
+	_play_to(from + 19)
+	assert_true(_is_itself(), "it is home")
+	_play_to(from + 38)
+	assert_eq(_lit(await _snap(), whole), SLIMED, "the film lies as long as it slows")
+	_play_to(from + 48)
+	assert_eq((await _snap()).size(), 0, "and is dry after it")
+
+
+## Just before the shove it is on its way, drawn ahead of its place, leaning in, its shell in front.
+func _check_it_slides_in(drawn: Dictionary[Vector2i, Color]) -> void:
+	var figure: Node2D = _world.character(_user).get_node(^"Mirror")
+	assert_gt(figure.rotation, 0.1, "it leans in")
+	var shell: Rect2i = _shell_in(drawn)
+	var its_place: float = _feet_of(_user).x
+	assert_gt(shell.get_center().x, its_place + figure.position.x + 8.0, "its shell goes first")
+
+
+## Bubbles rise beside the one still near and burst on it, three times; both who slip slide to and
+## fro; the film lies under the party too, and drops rise from it as that mends. As the film dries
+## up a second one runs out, bright at its front, and ends in a splash.
+func _check_on_the_film(from: int, enemies: Array[int]) -> void:
+	var near: Array[int] = [enemies[0]]
+	var feet: int = roundi(_feet_of(_user).x)
+	var last: int = roundi(_feet_of(_battle.heroes[3].id).x)
+	var under := Rect2i(last, _floor_row() - 1, feet - last, 1)
+	var over := Rect2i(feet, _floor_row() - 9, SLIMED, 7)
+	var leans: Array[Dictionary] = [{}, {}, {}]
+	for after: int in range(12, 47):
+		_play_into(from + after)
+		for i: int in 3:
+			var figure: Node2D = _world.character(enemies[i]).get_node(^"Mirror")
+			leans[i][signf(snappedf(figure.rotation, 0.04))] = true
+		var drawn: Dictionary[Vector2i, Color] = await _snap()
+		if after in [15, 23, 31, 45]:
+			await _check_seen_at(near, "what bursts at %d" % after)
+		if after in [14, 19, 22, 28, 30, 36, 39, 43]:
+			var beside: int = _lit(drawn, _over_film(enemies[0], 12))
+			assert_eq(beside > 8, after in [14, 22, 30], "%d: bubbles rise about it" % after)
+			var bright: int = _lit(drawn, over, [Color.WHITE])
+			assert_eq(bright > 8, after == 39, "%d: a second film's front" % after)
+			assert_eq(_lit(drawn, under), under.size.x, "%d: it lies under the party" % after)
+		if after in [18, 24, 28, 34]:
+			for hero: Combatant in _battle.heroes.slice(1):
+				var drops: int = _lit(drawn, _over_film(hero.id, 12))
+				assert_eq(drops > 1, after in [24, 34], "%d: drops rise as it mends" % after)
+	for i: int in 3:
+		assert_eq(leans[i].has(1.0) and leans[i].has(-1.0), i < 2, "enemy %d slides" % (i + 1))
+	var whole := Rect2i(feet, _floor_row() - 1, SLIMED, 1)
+	_play_to(from + 78)
+	assert_eq(_lit(await _snap(), whole), SLIMED, "the second lies as long as the first")
+	assert_lt(_lit(await _snap(), under), 10, "and the party's is dry")
+	_play_to(from + 88)
+	assert_eq((await _snap()).size(), 0, "and it is dry after it")
+
+
+## Where fighter [param id] stands, [param half] pixels each way and over whatever is on the floor.
+func _over_film(id: int, half: int) -> Rect2i:
+	return Rect2i(roundi(_feet_of(id).x) - half, _floor_row() - 32, half * 2 + 1, 22)
+
+
 ## True while its figure is its own: drawn whole, with its shell, where it stands.
 func _is_itself() -> bool:
 	var sprite: CharacterSprite = _world.character(_user)
@@ -483,12 +593,14 @@ func _is_out() -> bool:
 	return (_world.character(_user).get_node(^"Mirror") as Node2D).visible
 
 
-## What the drawer has in this frame lies on each fighter of [param reached] and on no enemy else.
+## What the drawer has in this frame lies on each fighter of [param reached] and on no enemy else,
+## slime on the floor left out.
 func _check_seen_at(reached: Array[int], what: String) -> void:
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	var over := Rect2i(-100_000, -100_000, 200_000, 100_000 + _floor_row() - 5)
 	for i: int in 3:
 		var id: int = _battle.monsters[i].id
-		var seen: bool = _lit(drawn, _about(id, 7)) > 0
+		var seen: bool = _lit(drawn, _about(id, 7).intersection(over)) > 0
 		assert_eq(seen, reached.has(id), "%s, at enemy %d" % [what, i + 1])
 
 
