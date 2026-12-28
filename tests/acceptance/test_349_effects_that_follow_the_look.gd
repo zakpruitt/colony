@@ -9,9 +9,8 @@ const WHIRL: StringName = &"whirl_of_coals"
 const GUARD: StringName = &"ember_guard"
 const SKYFALL: StringName = &"skyfall"
 const CLEAVE: StringName = &"cinder_cleave"
-## The classes whose looks are played through in a tone no class has, as many at a time as a party
-## has room for; and the skin of no cosmetic that puts it on them.
-const PLAYED: Array[StringName] = [&"knight", &"rogue", &"tinker", &"clockmaker"]
+## How many classes play in one fight, and the skin of no cosmetic, which puts a tone no class has
+## on their looks.
 const A_PARTY: int = 4
 const NOBODYS: StringName = &"nobodys"
 const FIGHT_LIMIT: int = 20_000
@@ -131,14 +130,13 @@ func test_r1_sparks_take_the_colourway_worn_now() -> void:
 # --- R2 ------------------------------------------------------------------------
 
 
-## Every ability of the classes, all its nodes held, is played through a fight with the looks of its
-## class in a tone nobody has: each pixel and each spark is of that tone or of what the class mixes
-## from it ([method ClassTable.mixed_colours]), white, or the cut's black.
+## Every ability of every finished class, all its nodes held, is played through a fight with the
+## looks of its class in a tone nobody has: each pixel and each spark is of that tone or of what the
+## class mixes from it ([method ClassTable.mixed_colours]), white, or the cut's black.
 func test_r2_a_look_is_one_tone_throughout() -> void:
-	for first: int in range(0, PLAYED.size(), A_PARTY):
-		var party: Array[StringName] = []
-		party.assign(PLAYED.slice(first, first + A_PARTY))
-		await _play_in_one_tone(party)
+	var classes: Array[StringName] = finished_classes()
+	for first: int in range(0, classes.size(), A_PARTY):
+		await _play_in_one_tone(classes.slice(first, first + A_PARTY))
 
 
 func _play_in_one_tone(classes: Array[StringName]) -> void:
@@ -156,6 +154,7 @@ func _play_in_one_tone(classes: Array[StringName]) -> void:
 	var all: Dictionary[int, Array] = {}
 	for fighter: Combatant in battle.heroes:
 		all[fighter.id] = fighter.abilities.duplicate()
+		fighter.strikes_mend = false  # one whose do uses nothing on an enemy while anyone is hurt
 	for place: int in 4:
 		var drawers: Dictionary[StringName, ClassDrawer] = {}
 		var its_own: Dictionary[StringName, Array] = {}
