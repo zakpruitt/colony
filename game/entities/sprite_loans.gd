@@ -74,9 +74,9 @@ func squeeze(share: Vector2) -> void:
 
 
 ## The figure is drawn [param by] pixels from its place in this frame, turned over backwards by
-## [param turned] radians about its feet (forwards below 0) and lifted as far as keeps all of it over
-## the row they stand on: a quarter turn lays it on its back. One that floats turns where it floats.
-## Its place, its marks and what it has shed stay. A fallen one lies as it fell.
+## [param turned] radians about its feet (forwards below 0) and lifted as far as keeps all of it
+## over the row they stand on: a quarter turn lays it on its back. One that floats turns where it
+## floats. Its place, its marks and what it has shed stay. A fallen one lies as it fell.
 func move_figure(by: Vector2, turned: float = 0.0) -> void:
 	if _sprite.is_dead():
 		return
@@ -140,8 +140,8 @@ func _squeeze_to(share: Vector2) -> void:
 		_repose.call()
 
 
-## Draws the figure [param by] pixels from its place, turned [param turned] radians. All that hangs on
-## it goes by its Mirror, which is turned about the middle of the feet's row.
+## Draws the figure [param by] pixels from its place, turned [param turned] radians. All that hangs
+## on it goes by its Mirror, which is turned about the middle of the feet's row.
 func _move_to(by: Vector2, turned: float) -> void:
 	_moved = by != Vector2.ZERO or turned != 0.0
 	var mirror := _sprite.get_node("Mirror") as Node2D
