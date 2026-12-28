@@ -41,6 +41,10 @@ brings it until all eight are done (417).
   up: in the class's hot colour, in the font of the fight's numbers at its smallest size, rising a little and gone in
   0.7 seconds; one at a time for a hero, never over a number, none in a stall. It is one call for every class, with the
   word, the place and the hero's id. Build it first and push it early: two other heroes' lanes wait for it.
+- **R9. It keeps to the enemy it turned back.** Whose blow was undone is the one who dealt it, though another's blow was
+  swallowed by a shield since. What `Turn It Back` does later (`Haven't We Met`, `Old Scars`, `Further Back`) goes by
+  the fight as it was when the ability landed: the striker and the blow before are settled then, not as each part lands.
+  403 looks both up as each part lands, and against three monsters that found somebody else in up to 97% of its uses.
 
 ## Its numbers
 
@@ -153,6 +157,7 @@ In `tests/acceptance/test_411_the_clockmaker.gd`.
 | R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability |
 | R6, R7 | the tests over every hero (175, 184, 264, 269, 291 and the rest) | they take it in by itself |
 | R8 | `test_r8_a_small_word` | its colour, its place beside a number, gone in time, the second of a hero in place of the first, none in a stall |
+| R9 | `test_r9_the_one_it_turned_back` | with three monsters striking the same ally, one of them into a shield: who is thrown back twice, who bleeds, which blow is undone second |
 
 R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
 
@@ -172,8 +177,6 @@ card, its tree and its pictures. Set them beside the page's own (below).
   abilities at any moment, and `moves/clock.js` is their code. The augments were only ever words: they are yours to
   draw, in the same hand. `specs/405-how-the-eight-stand/page.js` explains the page's names.
 - 404's pose `bare` has no watch in its hand: for the moments the watch swings or hangs in the air.
-- `ITS_STRIKER` is looked up as each effect lands, so `Haven't We Met` may find another enemy than the one whose blow
-  was undone, if a second one has struck that ally meanwhile. If its card then says what isn't so, land it earlier.
 - What waits on a stopped enemy is told by BLOW_WAITS (403): one star a blow, at most as many as the fight's numbers may
   have, and a bigger one for a critical one.
 - A ghost is the ally's own figure in the pose of that blow, in the Clockmaker's colour: taken from the sprite, not
@@ -200,6 +203,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
   `data/camp_talk/clockmaker_*.tres`
 - `game/effects/classes/clockmaker_*.gd`
 - `assets/sprites/ui/pictures_clockmaker.*`
+- `sim/combat/fight_memory.gd`, `sim/combat/battle_echoes.gd`, `sim/combat/battle_abilities.gd`, `docs/architecture.md`,
+  `tests/acceptance/test_403_new_words_for_what_a_move_does.gd`, `tests/unit/test_fight_memory.gd` (R9)
 - `game/effects/fx_text.gd`, `game/effects/fx_pool.gd`, `game/effects/later_layout.gd` or a small class of its own beside
   them, `docs/guides/world.md`, `docs/standards.md` (R8)
 - `tests/support/classes/clockmaker.gd`, `tests/acceptance/test_411_the_clockmaker.gd`, `tests/recorded/` (its own

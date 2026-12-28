@@ -173,6 +173,10 @@ card, its tree and its pictures. Set them beside the page's own (below).
   `Shed Skin` shows. Where the simulation has the Charmer stays where it is; only its picture steps back.
 - An enemy that was swallowed is a stunned one that isn't drawn: its bars and marks stay where the snake is. It is back
   the moment the stun ends, it dies, or the fight does.
+- Read each card against its whole tree before drawing anything: an augment that makes a move last longer can break
+  another's "at the end" or "while", and whoever an effect looks up as it lands late is often somebody else in a crowd.
+  `C:/Users/pruit/Desktop/dev/colony/.shots/cast/lab_back.gd` is the Clockmaker's lab for that, some 100 lines that play
+  many fights in 25 seconds: copy it and ask it your own questions.
 - What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
   the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
 - `QuietFightFixture` (`tests/support/quiet_fight_fixture.gd`) is a fight in which nobody does anything of itself: what
