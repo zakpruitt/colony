@@ -1,9 +1,9 @@
 extends HeroCardsFixture
 ## Acceptance tests for specs/406-the-shellback/spec.md: what its cards say is so in a fight (R2),
-## each move is seen on its beat (R3) and lets go of its figure (R4), a figure is lent whole, a frame
-## at a time (R8), and it gives back only what it has (R9). R1 is test_380_every_class with the
-## Shellback's table, R6 and R7 the tests over every hero, and R5 the tables of `dev.py parties` in
-## the pull request.
+## each move is seen on its beat (R3) and lets go of its figure (R4), a figure is lent whole, a
+## frame at a time (R8), and it gives back only what it has (R9). R1 is test_380_every_class with
+## the Shellback's table, R6 and R7 the tests over every hero, and R5 the tables of `dev.py parties`
+## in the pull request.
 
 const SEED: int = 406
 const GIVE: StringName = &"give_it_back"
@@ -189,6 +189,7 @@ const MOST_OF_IT: int = 360
 ## twice while it goes on.
 const MOMENTS: Dictionary[StringName, Array] = {
 	&"duck_in": [-1, 8, 40],
+	&"rollout": [-1, 3, 9],
 }
 ## How far a figure is squeezed here, across and down.
 const SQUEEZED := Vector2(0.6, 0.4)
@@ -239,6 +240,7 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 			augments = _five_of_each()
 		_fight(augments)
 		await _check_duck_in(all)
+		await _check_rollout(all)
 
 
 ## Its eyes are as far in as is asked, in the frames in which it is, and out again without a word.
@@ -344,12 +346,131 @@ func _check_it_looks_round(from: int) -> void:
 	assert_eq(_lit(await _snap(), _about(_battle.heroes[1].id, 7)), 0, "its ally's is gone")
 
 
-## The calm fight made ready for [param ability], the enemies [constant APART].
-func _stand_apart(ability: StringName) -> void:
+## It goes into its shell, which rolls through all of them, among them as its blows land and at the
+## end of the fight between the two, and home, where it comes out. Behind it lies a wet line that
+## shines, and everybody hops as it goes through. With its augments it is quicker than the eye, they
+## lie on their backs from the first blow and are flat from the second, and there is more to come
+## ([method _check_off_the_wall], [method _check_what_stays]).
+func _check_rollout(all: bool) -> void:
+	_stand_apart(&"rollout")
+	var enemies: Array[int] = _foe_ids().slice(0, 3)
+	var stood: Array[Vector2i] = []
+	for id: int in enemies:
+		stood.append(_box_over(_world.character(id)).size)
+	_cast(&"rollout", SimEvent.Kind.ABILITY_STARTED)
+	_play_to(_sim.tick + 3)
+	assert_lt(_world.character(_user).loans.squeezed.y, 0.6, "it goes into its shell")
+	var from: int = _cast(&"rollout").tick
+	var near: float = _feet_of(enemies[0]).x
+	var far: float = _feet_of(enemies[2]).x
+	var at := PackedFloat32Array()
+	for after: int in range(1, 14):
+		_play_into(from + after)
+		if after == 4 or after == 11:
+			await _check_seen_at(enemies, "the roll at %d" % after)
+		_play_to(from + after)
+		assert_false(_is_out(), "%d: it is in its shell" % after)
+		var drawn: Dictionary[Vector2i, Color] = await _snap()
+		var shell: Rect2i = _shell_in(drawn)
+		at.append(shell.get_center().x)
+		if after == 3:
+			assert_eq(_lit(drawn, _about(enemies[2], 7)), 0, "nothing is at the last yet")
+			var behind := Rect2i(shell.position - Vector2i(26, 0), Vector2i(24, SHELL - 3))
+			assert_eq(_lit(drawn, behind) > 24, all, "lines of speed run behind it")
+		for i: int in 3:
+			var sprite: CharacterSprite = _world.character(enemies[i])
+			if after == 8:
+				var over := Vector2i(stood[i].y, stood[i].x)
+				var lies: Vector2i = _box_over(sprite).size
+				assert_almost_eq(lies, over if all else stood[i], Vector2i(2, 2), "lies")
+			elif after == 12:
+				assert_eq(sprite.loans.squeezed.y < 0.4, all, "enemy %d is flat" % (i + 1))
+	assert_lt(at[0], near, "it sets off from its own place")
+	assert_between(at[3], near, far, "at the first blow it is among them")
+	assert_gt(at[7], far, "between the two it is past them all")
+	assert_between(at[10], near, far, "and at the second among them again")
+	await _check_the_line(near, far)
+	if all:
+		await _check_off_the_wall(from, enemies)
+		await _check_what_stays(from, enemies)
+	else:
+		_play_to(from + 16)
+		assert_true(_is_out(), "it is home, and out")
+		_play_to(from + 28)
+		assert_eq((await _snap()).size(), 0, "and the line has dried up")
+
+
+## The wet line lies from the first of them to past the last, and lights run along it.
+func _check_the_line(near: float, far: float) -> void:
+	var whole := Rect2i(roundi(near), _floor_row() - 1, roundi(far - near) + 8, 1)
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	assert_eq(_lit(drawn, whole), whole.size.x, "a wet line lies where it rolled")
+	var shine: Dictionary[Vector2i, Color] = _only(drawn, whole, [_tone().hot])
+	assert_gt(shine.size(), 8, "it shines")
+	_play_tick()
+	var on: Dictionary[Vector2i, Color] = _only(await _snap(), whole, [_tone().hot])
+	assert_ne(on.keys(), shine.keys(), "and lights run on it")
+
+
+## Off the Wall: it goes out once more in three bounces, each higher than the last, is among them
+## with the third blow, and flies home over all of them.
+func _check_off_the_wall(from: int, enemies: Array[int]) -> void:
+	var peaks: Array[int] = [0]
+	while not _is_out() and _sim.tick < from + 30:
+		_play_frames(1)
+		if _sim.tick == from + 18 and _tick_frame == 1:
+			await _check_seen_at(enemies, "the third roll")
+		var shell: Rect2i = _shell_in(await _snap())
+		var high: int = _floor_row() - shell.end.y if shell.has_area() else 0
+		if high <= 2 and peaks[-1] > 3:
+			peaks.append(0)
+		peaks[-1] = maxi(peaks[-1], high)
+	peaks.pop_back()  # it lies on the floor, home
+	assert_eq(peaks.size(), 4, "three bounces, and the way home: %s" % str(peaks))
+	for i: int in range(1, peaks.size()):
+		assert_gt(peaks[i], peaks[i - 1], "each is higher: %s" % str(peaks))
+	assert_gt(peaks[-1], 24, "it flies home over their heads")
+
+
+## Flattened and Slime Trail: they get up with a spiral on them, which wears off with the mark, and
+## as long as they are slowed the line stays and strings hold on to their feet.
+func _check_what_stays(from: int, enemies: Array[int]) -> void:
+	for after: int in [30, 42, 54]:
+		_play_to(from + after)
+		var drawn: Dictionary[Vector2i, Color] = await _snap()
+		for id: int in enemies:
+			var feet := Rect2i(
+				Vector2i(roundi(_feet_of(id).x) - 9, _floor_row() - 7), Vector2i(19, 5)
+			)
+			assert_eq(_lit(drawn, feet) > 5, after < 44, "%d: strings hold on to its feet" % after)
+			assert_eq(_lit(drawn, _about(id, 5)) > 12, after < 51, "%d: a spiral on it" % after)
+	assert_eq((await _snap()).size(), 0, "and nothing is left")
+
+
+## True while its figure is its own: drawn whole, with its shell, where it stands.
+func _is_itself() -> bool:
+	var sprite: CharacterSprite = _world.character(_user)
+	var stands: bool = (sprite.get_node(^"Mirror") as Node2D).position.y == 0.0
+	return _is_out() and stands and sprite.look.pose == &"" and sprite.loans.squeezed == Vector2.ONE
+
+
+## Where the closed shell is in [param drawn]: the box round all that is black but behind the
+## Shellback, where its allies are.
+func _shell_in(drawn: Dictionary[Vector2i, Color]) -> Rect2i:
+	var box := Rect2i()
+	var before := Rect2i(roundi(_feet_of(_user).x) - SHELL, 0, 100_000, 100_000)
+	for place: Vector2i in _only(drawn, before, [_drawer().dark]):
+		var spot := Rect2i(place, Vector2i.ONE)
+		box = box.merge(spot) if box.has_area() else spot
+	return box
+
+
+## The calm fight made ready for [param ability], the enemies [param apart].
+func _stand_apart(ability: StringName, apart: Array[float] = APART) -> void:
 	_calm()
 	_make_ready(ability)
 	for i: int in 3:
-		_battle.monsters[i].x = _fighter().x + APART[i]
+		_battle.monsters[i].x = _fighter().x + apart[i]
 	for i: int in 3:
 		_battle.heroes[i + 1].x = _fighter().x - 3.0 - 2.0 * i
 	_frame(0)
@@ -482,24 +603,31 @@ func _let_it_be() -> void:
 	_play_to(_sim.tick + LAST_BLOWS)
 
 
-## In the middle of its move the fight walks it a step and has it strike: the closed shell rolls
-## along and strikes, and the figure stays in.
+## In the middle of its move the fight walks it a step and has it strike: the figure stays in, the
+## strike comes out of the shell, wherever that is, and it is out where the step has taken it.
 func _check_it_goes_along(ability: StringName) -> void:
 	_play_a_move(ability, 8)
-	var stood: Rect2i = _shell_box()
+	var stood: float = _feet_of(_user).x
 	_fighter().x += 0.5
-	_play_to(_sim.tick + 5)
-	assert_eq(_shell_box().position.x - stood.position.x, World.TILE / 2, "(it has walked)")
-	assert_false(_is_out(), "%s: a step leaves it in" % ability)
-	assert_gt(_lit(await _snap(), _shell_box()), MOST_OF_IT, "%s: the shell goes along" % ability)
 	_fighter().ready_tick = _battle.tick
-	var moved: int = 0
-	for i: int in 8:
-		_play_tick()
-		assert_false(_is_out(), "%s: a strike leaves it in" % ability)
-		for place: Vector2i in _only(await _snap(), _shell_box().grow(6), [_tone().dim]):
-			moved = maxi(moved, _shell_box().position.x - place.x)
-	assert_gt(moved, 1, "%s: and the shell strikes" % ability)
+	var thrown: Array[Bolt] = _world.bolts.flying
+	for i: int in 12 * _tick_frames:
+		if thrown.is_empty():
+			_play_frames()
+	assert_false(_is_itself(), "%s: a step and a strike leave it in" % ability)
+	var from := Vector2i.ZERO if thrown.is_empty() else Vector2i(thrown[0].from)
+	var black: int = _lit(await _snap(), Rect2i(from, Vector2i.ONE).grow(5), [_drawer().dark])
+	assert_gt(black, 40, "%s: it strikes out of its shell" % ability)
+	var shell := Rect2i()
+	for i: int in LONGEST:
+		if _is_itself():
+			break
+		var seen: Rect2i = _shell_in(await _snap())
+		shell = seen if seen.has_area() else shell
+		_play_frames()
+	assert_eq(_feet_of(_user).x, stood + World.TILE / 2.0, "(it has walked)")
+	var home: float = shell.get_center().x
+	assert_almost_eq(home, _feet_of(_user).x, 9.0, "%s: it comes out where it is" % ability)
 
 
 ## The fight is won in the middle of its move, and the party walks on.

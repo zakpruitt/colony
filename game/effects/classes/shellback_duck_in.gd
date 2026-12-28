@@ -5,16 +5,15 @@ extends ShellbackLook
 ## between blows and look, and it rolls where the fight walks its hero. With the shock it is out
 ## again, and a ring and a wave along the floor go out from it ("shock").
 ##
-## Room for One More: a small shell closes over the ally too ("lent"). Hard Edge: it spins round once
-## at each cut, its rim white ("cut"). Sleep It Off: a z rises out of it at each heal ("z"). Spring
-## Back: the wave is twice as tall and carries drops. Twice Shy: with the shock only its eyes come
-## out, look one way and the other, and it stays in for the second shield.
+## Room for One More: a small shell closes over the ally too ("lent"). Hard Edge: it spins round
+## once at each cut, its rim white ("cut"). Sleep It Off: a z rises out of it at each heal ("z").
+## Spring Back: the wave is twice as tall and carries drops. Twice Shy: with the shock only its eyes
+## come out, look one way and the other, and it stays in for the second shield.
 
 
 ## What one use has going on. Times are game seconds after it.
 class Hiding:
-	extends RefCounted
-	var shell := ShellbackShell.new()
+	extends Closed
 	## The ticks of the use, of the shock and of its coming out.
 	var used: int = 0
 	var shock: int = 0
@@ -25,9 +24,8 @@ class Hiding:
 	var struck: float = -INF
 	var rocks: float = 1.0
 	var slept: float = -INF
-	## When the shock came, and when it came out.
+	## When the shock came.
 	var shocked: float = INF
-	var came_out: float = INF
 
 	## When tick [param due] comes.
 	func when(due: int) -> float:
@@ -54,11 +52,12 @@ const ID: StringName = &"duck_in"
 const HARD_EDGE: StringName = &"hard_edge"
 const SPRING_BACK: StringName = &"spring_back"
 const TWICE_SHY: StringName = &"twice_shy"
-## Seconds the shell takes to swell round it and to shrink again before it comes out.
+## Seconds the shell takes to swell round it.
 const SWELLS: float = 0.2
-const SHRINKS: float = 0.08
-## The drops it sheds as it closes.
+## The drops it sheds as it closes, and how fast; and an ally's shell as it breaks.
 const DROPS: int = 6
+const SHED: float = 35.0
+const SHED_UP: float = 25.0
 ## Seconds it rocks after a blow, how far at first, in radians, and how fast.
 const ROCKS: float = 0.5
 const ROCKED: float = 0.5
@@ -117,15 +116,10 @@ const SPRAYS: float = 0.6
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
-	var act: ClassDrawer.Act = drawer.begin(&"in", event, ability.windup + SLACK)
-	drawer.keep(act, ShellbackShell.new())
-	drawer.take_figure(act)
+	wind_in(event, ability)
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
-	var going: ClassDrawer.Act = drawer.find(&"in", event.source_id)
-	if going != null:
-		going.life = 0.0
 	var hiding := Hiding.new()
 	hiding.used = event.tick
 	var shock: AbilityEffect = DrawerEffects.own_later(ability, AbilityEffect.Does.DAMAGE)
@@ -137,17 +131,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var cut: AbilityEffect = DrawerEffects.added_by(ability, HARD_EDGE)
 	for i: int in cut.repeats if cut != null else 0:
 		hiding.cuts.append(cut.delay + i * cut.every)
-	var life: float = hiding.when(hiding.out) + EYES_OUT + 1.0
-	var act: ClassDrawer.Act = drawer.begin(&"shell", event, life)
-	hiding.shell.facing = act.facing
-	hiding.shell.lie_at(act.from.x + AHEAD * act.facing, act.from.y)
-	drawer.keep(act, hiding)
-	drawer.take_figure(act)
-	for i: int in DROPS:
-		var way := Vector2.from_angle(TAU * i / DROPS) * drawer.rng().randf_range(20.0, 50.0)
-		drawer.spark(
-			hiding.shell.middle, way - Vector2(0.0, 25.0), spark_colours()[i % 4], 0.5, 200.0, 0.4
-		)
+	close(&"shell", event, hiding)
+	throw_drops(hiding.shell.middle, DROPS, SHED, SHED_UP)
 
 
 func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
@@ -206,16 +191,11 @@ func ending(act: ClassDrawer.Act) -> void:
 
 
 func tick(act: ClassDrawer.Act, delta: float) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
 	match act.look:
-		&"in":
-			if sprite != null:
-				go_in(sprite, wound(act))
+		GOING_IN:
+			wind(act)
 		&"shell":
-			if sprite == null:
-				act.life = 0.0
-			else:
-				_hide(act, drawer.shape_of(act) as Hiding, sprite)
+			_hide(act, drawer.shape_of(act) as Hiding, drawer.figure_of(act))
 		&"lent":
 			if not drawer.standing(act.target):
 				_break(act)
@@ -226,8 +206,8 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 
 func draw(act: ClassDrawer.Act) -> void:
 	match act.look:
-		&"in":
-			_draw_going_in(act, drawer.shape_of(act) as ShellbackShell)
+		GOING_IN:
+			draw_winding(act)
 		&"shell":
 			_draw_shell(act, drawer.shape_of(act) as Hiding)
 		&"shock":
@@ -240,41 +220,22 @@ func draw(act: ClassDrawer.Act) -> void:
 			_draw_z(act)
 
 
-# --- Going in -------------------------------------------------------------------
-
-
-## The shell comes down from the arm to the floor as the figure goes into it.
-func _draw_going_in(act: ClassDrawer.Act, shell: ShellbackShell) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
-	if sprite == null:
-		return
-	shell.facing = sprite.seat.facing
-	shell.kept = kept_by(act.source)
-	shell.lie_at(sprite.position.x + AHEAD * shell.facing, sprite.position.y)
-	var share: float = wound(act)
-	shell.middle = on_arm(sprite).lerp(shell.middle, share * share)
-	shell.paint(drawer, tone(), tone().dim)
-
-
 # --- The shell ------------------------------------------------------------------
 
 
-## Has the figure in its shell until it is time to come out, and out from then on.
+## Has [param sprite]'s figure in its shell until it is time to come out, and out from then on. The
+## act ends as the figure is no longer its own.
 func _hide(act: ClassDrawer.Act, hiding: Hiding, sprite: CharacterSprite) -> void:
+	if sprite == null:
+		act.life = 0.0
+		return
 	var now: int = drawer.world().simulation.tick
 	if now >= hiding.shock and hiding.shocked == INF:
 		hiding.shocked = act.age
 	if now < hiding.out:
-		sprite.loans.hide_figure()
-		(sprite.companion as ShellbackCompanion).draw_in(1.0)
-		return
-	if hiding.came_out == INF:
-		hiding.came_out = act.age
-		sprite.play_move(CharacterMoves.HOP, 0.0, 0.0, GamePace.RATE)
-	var since: float = act.age - hiding.came_out
-	come_out(sprite, since)
-	if since >= EYES_OUT:
-		act.life = 0.0
+		keep_in(sprite)
+	else:
+		let_out(sprite, act, hiding)
 
 
 func _draw_shell(act: ClassDrawer.Act, hiding: Hiding) -> void:
@@ -393,11 +354,7 @@ func _break(act: ClassDrawer.Act) -> void:
 		return
 	lent.broke = act.age
 	act.life = act.age + BREAKS
-	for i: int in DROPS:
-		var way: Vector2 = Vector2.from_angle(TAU * i / DROPS) * 35.0
-		drawer.spark(
-			lent.shell.middle, way - Vector2(0.0, 25.0), spark_colours()[i % 4], 0.45, 200.0, 0.4
-		)
+	throw_drops(lent.shell.middle, DROPS, SHED, SHED_UP)
 
 
 ## The ally's shell: at first as big as the ally, closing to a small one on its back.

@@ -1,8 +1,9 @@
 class_name ShellbackDrawer
 extends ClassDrawer
-## The looks of the Shellback's abilities. Each is a [ShellbackLook] of its own, which this hands the
-## ability's events and acts to; here is what they share: which act has the Shellback's figure
-## ([method take_figure]), and what is done to it in the fight ([constant HEARD]).
+## The looks of the Shellback's abilities. Each is a [ShellbackLook] of its own, which this hands
+## the ability's events and acts to; here is what they share: which act has the Shellback's figure
+## ([method take_figure]), what is done to it in the fight ([constant HEARD]), and that it strikes
+## out of its shell while it is in there.
 
 ## What each look hears of the fight when it is done to the Shellback: a blow, one its shield took,
 ## and a heal.
@@ -15,6 +16,7 @@ var _holding: Act
 func _init() -> void:
 	_book_asks_middles = true
 	add_look(ShellbackDuckIn.ID, ShellbackDuckIn.new(self))
+	add_look(ShellbackRollout.ID, ShellbackRollout.new(self))
 
 
 func class_id() -> StringName:
@@ -55,6 +57,8 @@ func _started(event: SimEvent, ability: AbilityDef) -> void:
 
 func _on_sim_event(event: SimEvent) -> void:
 	super(event)
+	if event.kind == SimEvent.Kind.PROJECTILE_LAUNCHED:
+		_strike_from_shell(event)
 	if event.kind not in HEARD or event.target_id >= Expedition.FIRST_MONSTER_ID:
 		return
 	var hero: Hero = _world.simulation.party.hero(event.target_id)
@@ -62,3 +66,16 @@ func _on_sim_event(event: SimEvent) -> void:
 		return
 	for look: AbilityLook in _looks.values():
 		(look as ShellbackLook).heard(event)
+
+
+## The shot of [param event], just launched, comes from where the shell of its Shellback is, if that
+## is in it.
+func _strike_from_shell(event: SimEvent) -> void:
+	var closed: ShellbackLook.Closed = null
+	if _holding != null and _holding.source == event.source_id:
+		closed = shape_of(_holding) as ShellbackLook.Closed
+	if closed == null or closed.came_out < INF or _world.bolts.flying.is_empty():
+		return
+	var bolt: Bolt = _world.bolts.flying[-1]
+	if bolt.target_id == event.target_id:
+		bolt.from = closed.shell.middle

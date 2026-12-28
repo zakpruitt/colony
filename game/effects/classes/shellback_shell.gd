@@ -20,6 +20,12 @@ const COIL_APART: float = 2.6
 const TURNS: int = 48
 ## The pixels at the end of the coil's light that are white.
 const FRONT: int = 2
+## The pixels of the light that runs along a printed coil.
+const GLINT: int = 6
+## The rings its coil is in a blur: how much of each is lit and dark by turns, in the points a ring
+## is drawn from.
+const BLUR_ON: int = 21
+const BLUR_OFF: int = 3
 ## The eyes, each to its side of the middle: where its stalk leaves the shell, under the rim, where
 ## it ends over it, how much lower the one ahead is and how far both lean the way they look; the
 ## points of a stalk, and how much of its colour is in it, over the dim.
@@ -44,10 +50,12 @@ var turn: float = 0.0
 var facing: float = 1.0
 ## How much of the coil is lit, from 0 to 1.
 var kept: float = 0.0
+## True while it turns so fast that its coil is rings.
+var blurred: bool = false
 
 
-## The pixels of a shell of one size, from its middle: the rows of its disc, the runs of its rim, and
-## those of its coil by its turn, from the rim to the middle.
+## The pixels of a shell of one size, from its middle: the rows of its disc, the runs of its rim,
+## and those of its coil by its turn, from the rim to the middle.
 class Disc:
 	extends RefCounted
 	var rows: Array[Rect2i] = []
@@ -75,6 +83,9 @@ func paint(canvas: DrawerCanvas, worn: DeepglowTone, rim: Color) -> void:
 		canvas.px_rect(Rect2i(at + row.position, row.size), canvas.dark)
 	for run: Rect2i in disc.rim:
 		canvas.px_rect(Rect2i(at + run.position, run.size), rim)
+	if blurred:
+		_paint_blur(canvas, worn)
+		return
 	var coil: PackedVector2Array = _coil_of(disc, radius, turn)
 	var lit: int = roundi(clampf(kept, 0.0, 1.0) * coil.size())
 	var white: int = lit - FRONT if lit < coil.size() else 0
@@ -85,6 +96,30 @@ func paint(canvas: DrawerCanvas, worn: DeepglowTone, rim: Color) -> void:
 		canvas.px(Vector2(at) + coil[i] * Vector2(facing, 1.0), colour)
 
 
+## Paints the coil as rings one inside the other, turned as far as it is, those lit from the rim
+## inwards.
+func _paint_blur(canvas: DrawerCanvas, worn: DeepglowTone) -> void:
+	var out: float = radius - COIL_TO
+	var rings: int = floori(out / COIL_APART) + 1
+	for i: int in rings:
+		var size: Vector2 = Vector2.ONE * (out - i * COIL_APART)
+		var lit: bool = i + 0.5 < clampf(kept, 0.0, 1.0) * rings
+		var dashed: Vector3 = DrawerCanvas.dashes(size, BLUR_ON, BLUR_OFF, turn * facing)
+		canvas.ring(middle.round(), size, worn.hot if lit else worn.colour, dashed)
+
+
+## Paints the coil alone, printed on something: bright while it is [param fresh], and after that
+## dim, a short light running along it from its end at the rim, [param run] of the way there.
+func paint_print(canvas: DrawerCanvas, worn: DeepglowTone, fresh: bool, run: float) -> void:
+	var coil: PackedVector2Array = _coil_of(_disc_of(radius), radius, turn)
+	var light: int = roundi(run * (coil.size() + GLINT))
+	for i: int in coil.size():
+		var colour: Color = worn.hot if fresh else worn.dim
+		if not fresh and i < light and i >= light - GLINT:
+			colour = worn.colour
+		canvas.px(middle.round() + coil[i] * Vector2(facing, 1.0), colour)
+
+
 ## Paints the coil alone, as light, wound up [param share] of the way from its end at the rim.
 func paint_coil(canvas: DrawerCanvas, worn: DeepglowTone, share: float) -> void:
 	var coil: PackedVector2Array = _coil_of(_disc_of(radius), radius, turn)
@@ -93,9 +128,9 @@ func paint_coil(canvas: DrawerCanvas, worn: DeepglowTone, share: float) -> void:
 		canvas.px(at, worn.hot if i < coil.size() / 2 else worn.colour)
 
 
-## Paints its two eyes, [param out] of the way over its rim (1 all the way), each going its own way as
-## [param clock] runs and both looking [param way]: 1 ahead, -1 back, more to lean over further. To be
-## painted before the shell.
+## Paints its two eyes, [param out] of the way over its rim (1 all the way), each going its own way
+## as [param clock] runs and both looking [param way]: 1 ahead, -1 back, more to lean over further.
+## To be painted before the shell.
 func paint_eyes(
 	canvas: DrawerCanvas, worn: DeepglowTone, out: float, clock: float, way: float
 ) -> void:
