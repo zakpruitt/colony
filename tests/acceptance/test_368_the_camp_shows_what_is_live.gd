@@ -379,10 +379,7 @@ func test_r4_the_camp_does_not_open_on_a_finished_tab() -> void:
 	main = _main()
 	_beat_all(main.simulation)
 	_master(main.simulation, camp + colony)
-	for class_id: StringName in Content.hero_class_ids():
-		if not main.simulation.party.has_class(class_id):
-			main.simulation.party.artifacts.append(class_id)
-			_bench_classes(main.simulation, [class_id] as Array[StringName])
+	_bench_classes(main.simulation, classes_to_find())
 	assert_eq(await _opened_on(main), WORKS, "everyone recruited, and a pet is never bought")
 	main.free()
 

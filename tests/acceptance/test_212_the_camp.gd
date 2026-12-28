@@ -362,9 +362,7 @@ func test_r4_auto_buy_is_a_quiet_switch() -> void:
 func test_r5_a_card_is_a_plain_plate() -> void:
 	var main: Main = _main(ROOM_LARGE)
 	var sim: Simulation = main.simulation
-	for class_id: StringName in Content.hero_class_ids():
-		if not Party.STARTING_CLASSES.has(class_id):
-			sim.party.artifacts.append(class_id)
+	sim.party.artifacts.append_array(classes_to_find())
 	for class_id: StringName in sim.party.artifacts:
 		sim.party.gold = RICH
 		for id: StringName in Content.resource_ids():
@@ -378,7 +376,7 @@ func test_r5_a_card_is_a_plain_plate() -> void:
 	await _frames()
 	var tab: RosterTab = main.hud.shop.heroes
 	var cards: Array[RosterCard] = tab.field_cards + tab.bench_cards
-	assert_eq(cards.size(), Content.hero_class_ids().size(), "setup: a card for every class")
+	assert_eq(cards.size(), classes_in_play().size(), "setup: a card for every class")
 	for card: RosterCard in cards:
 		var hero: Hero = sim.party.hero(card.hero_id)
 		var what: String = String(card.class_id)

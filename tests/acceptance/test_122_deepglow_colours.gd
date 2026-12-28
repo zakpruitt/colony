@@ -15,7 +15,7 @@ func test_r2_a_colour_by_name() -> void:
 
 
 func test_r3_every_class_has_its_three_colours() -> void:
-	var ids: Array[StringName] = Content.hero_class_ids()
+	var ids: Array[StringName] = classes_drawn()
 	assert_gt(ids.size(), 0, "there are hero classes to check")
 	for id: StringName in ids:
 		var tone: DeepglowTone = Deepglow.of_class(id)

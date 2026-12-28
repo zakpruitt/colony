@@ -2,15 +2,11 @@ extends ColonyTest
 ## Spec 184: the pictures and icons are Deepglow sheets, a dark shape lit by one colour.
 
 const FOLDER: String = "res://assets/sprites/ui/"
-## Every sheet the spec redraws, with the parts it holds, in order.
-const SHEETS: Dictionary[String, Array] = {
-	"pictures_knight": ["cinder_cleave", "skyfall", "ember_guard", "whirl_of_coals"],
-	"pictures_rogue": ["crossed_fangs", "fan_of_knives", "shadowstep", "red_thread"],
-	"pictures_mage": ["star_lance", "comet_fall", "orbit_darts", "eventide_rift"],
-	"pictures_cleric": ["judgment", "mend", "consecrate", "sunburst"],
-	"pictures_bard": ["ballad", "crescendo", "earworm", "bassline"],
-	"pictures_tinker": ["gadget_lob", "sentry", "scan_beam", "arc_welder"],
-	"pictures_witch_doctor": ["hex_swarm", "pinprick", "soul_siphon", "big_juju"],
+## The sheet of the artifacts' pictures: the shared one, then one for each class that has its own.
+const ARTIFACTS: String = "pictures_artifacts"
+## Every sheet the spec redraws that is no class's, with the parts it holds, in order; the classes'
+## are in [method _sheet_parts].
+const SHARED: Dictionary[String, Array] = {
 	"pictures_upgrades":
 	[
 		"fat_purse",
@@ -27,7 +23,6 @@ const SHEETS: Dictionary[String, Array] = {
 	],
 	"pictures_paragon": ["power", "toughness", "quickness"],
 	"pictures_skills": ["lockpicker", "mender", "runereader", "strongarm", "trapspotter"],
-	"pictures_artifacts": ["artifact", "mages_star_chart", "tinkers_wrench", "witch_doctors_mask"],
 	"hud_icons": ["skull", "coin"],
 	"status_icons":
 	[
@@ -52,15 +47,8 @@ const SHEETS: Dictionary[String, Array] = {
 ## A status icon is 7x7; every other part is 16x16.
 const STATUS_SIZE: Vector2i = Vector2i(7, 7)
 const PICTURE_SIZE: Vector2i = Vector2i(16, 16)
-## The colour each sheet of pictures is lit in.
-const LIGHT: Dictionary[String, StringName] = {
-	"pictures_knight": &"knight",
-	"pictures_rogue": &"rogue",
-	"pictures_mage": &"mage",
-	"pictures_cleric": &"cleric",
-	"pictures_bard": &"bard",
-	"pictures_tinker": &"tinker",
-	"pictures_witch_doctor": &"witch_doctor",
+## The colour each sheet of pictures that is no class's is lit in; a class's is lit in its own.
+const SHARED_LIGHT: Dictionary[String, StringName] = {
 	"pictures_upgrades": &"bone",
 	"pictures_paragon": &"gold",
 	"pictures_skills": &"bone",
@@ -83,9 +71,44 @@ const STATUS_LIGHT: Dictionary[String, StringName] = {
 const INK: String = "181425"
 
 
+## Every sheet with the parts it holds, in order: each finished class's, a picture for each of its
+## abilities, the artifacts' and [constant SHARED].
+static func _sheet_parts() -> Dictionary[String, Array]:
+	var sheets: Dictionary[String, Array] = {ARTIFACTS: _artifacts()}
+	for class_id: StringName in finished_classes():
+		var parts: Array[String] = []
+		parts.assign(ClassTable.of(class_id).abilities().keys())
+		sheets["pictures_%s" % class_id] = parts
+	sheets.merge(SHARED)
+	return sheets
+
+
+## The colour each sheet of pictures is lit in.
+static func _sheet_lights() -> Dictionary[String, StringName]:
+	var light: Dictionary[String, StringName] = SHARED_LIGHT.duplicate()
+	for class_id: StringName in finished_classes():
+		light["pictures_%s" % class_id] = class_id
+	return light
+
+
+## The pictures of artifacts there are to be: the shared one, then those of the classes that have
+## one of their own, in the sheet's order. A finished class has, one that is not may not yet.
+static func _artifacts() -> Array[String]:
+	var sheet: PixelSheet = PixelSheet.load_sheet(FOLDER + ARTIFACTS + ".png")
+	var drawn: Array = Array(sheet.part_names)
+	var due: Array[String] = []
+	for class_id: StringName in Content.hero_class_ids():
+		var picture := String(ClassTable.of(class_id).value_of("artifact_picture") as StringName)
+		if not picture.is_empty() and (drawn.has(picture) or finished_classes().has(class_id)):
+			due.append(picture)
+	due.sort_custom(func(a: String, b: String) -> bool: return drawn.find(a) < drawn.find(b))
+	due.push_front("artifact")
+	return due
+
+
 func test_r1_every_sheet_is_a_deepglow_sheet() -> void:
-	assert_eq(SHEETS.size(), 14, "the fourteen sheets")
-	for sheet_name: String in SHEETS:
+	var sheets: Dictionary[String, Array] = _sheet_parts()
+	for sheet_name: String in sheets:
 		var source: String = FileAccess.get_file_as_string(FOLDER + sheet_name + ".px")
 		assert_true(
 			_px_header(source).has("palette = deepglow"), "%s: says palette = deepglow" % sheet_name
@@ -96,7 +119,7 @@ func test_r1_every_sheet_is_a_deepglow_sheet() -> void:
 			continue
 		assert_eq(sheet.palette, PixelSheet.DEEPGLOW, "%s: baked as a Deepglow sheet" % sheet_name)
 		var parts: Array[String] = []
-		parts.assign(SHEETS[sheet_name])
+		parts.assign(sheets[sheet_name])
 		assert_eq(
 			Array(sheet.part_names), parts, "%s: the same parts in the same order" % sheet_name
 		)
@@ -111,13 +134,15 @@ func test_r1_every_sheet_is_a_deepglow_sheet() -> void:
 
 
 func test_r2_a_picture_is_a_dark_shape_lit_by_one_colour() -> void:
-	for sheet_name: String in LIGHT:
-		for part: String in SHEETS[sheet_name]:
+	var sheets: Dictionary[String, Array] = _sheet_parts()
+	var lights: Dictionary[String, StringName] = _sheet_lights()
+	for sheet_name: String in lights:
+		for part: String in sheets[sheet_name]:
 			var what: String = "%s/%s" % [sheet_name, part]
 			var counts: Dictionary[String, int] = _colour_counts(
 				_sheet_part_image(sheet_name, part)
 			)
-			var allowed: Dictionary[String, bool] = _picture_colours(sheet_name, part)
+			var allowed: Dictionary[String, bool] = _picture_colours(lights[sheet_name], part)
 			for colour: String in counts:
 				assert_ne(colour, INK, "%s: no ink" % what)
 				assert_true(
@@ -130,16 +155,18 @@ func test_r2_a_picture_is_a_dark_shape_lit_by_one_colour() -> void:
 				"%s: white only at the hottest point" % what
 			)
 			var lit: int = 0
-			for step: StringName in _light_steps(LIGHT[sheet_name]):
+			for step: StringName in _light_steps(lights[sheet_name]):
 				lit += _pixel_count_184(counts, _glow_hex(step))
 			assert_gt(lit, 0, "%s: lit, so it reads on a panel of fill" % what)
 
 
 func test_r3_whose_colour() -> void:
-	for sheet_name: String in LIGHT:
-		var light: StringName = LIGHT[sheet_name]
+	var sheets: Dictionary[String, Array] = _sheet_parts()
+	var lights: Dictionary[String, StringName] = _sheet_lights()
+	for sheet_name: String in lights:
+		var light: StringName = lights[sheet_name]
 		var seen: Dictionary[String, String] = {}
-		for part: String in SHEETS[sheet_name]:
+		for part: String in sheets[sheet_name]:
 			var what: String = "%s/%s" % [sheet_name, part]
 			var image: Image = _sheet_part_image(sheet_name, part)
 			var counts: Dictionary[String, int] = _colour_counts(image)
@@ -160,21 +187,16 @@ func test_r3_whose_colour() -> void:
 			var twin: String = seen[key] if seen.has(key) else ""
 			assert_false(seen.has(key), "%s is not the same pixels as %s" % [what, twin])
 			seen[key] = part
-	for class_id: StringName in Content.hero_class_ids():
-		var own: String = "pictures_%s" % class_id
-		assert_true(LIGHT.has(own) and LIGHT[own] == class_id, "%s: its own sheet" % class_id)
-		if not SHEETS.has(own):
-			continue
+	for class_id: StringName in finished_classes():
+		var own: Array = sheets["pictures_%s" % class_id]
 		for ability: StringName in Content.hero_class(class_id).abilities:
-			assert_true(
-				SHEETS[own].has(String(ability)), "%s is drawn on its class's sheet" % ability
-			)
+			assert_true(own.has(String(ability)), "%s is drawn on its class's sheet" % ability)
 
 
 func test_r4_icons() -> void:
 	var bone: String = _glow_hex(&"bone")
 	var soft: String = _glow_hex(&"soft")
-	for part: String in SHEETS["window_icons"]:
+	for part: String in SHARED["window_icons"]:
 		var counts: Dictionary[String, int] = _colour_counts(
 			_sheet_part_image("window_icons", part)
 		)
@@ -203,7 +225,7 @@ func test_r4_icons() -> void:
 		assert_true(gold.has(colour), "the coin: gold")
 	assert_gt(_pixel_count_184(coin, _glow_hex(&"gold")), 20, "the coin is gold")
 	var shapes: Dictionary[String, String] = {}
-	for part: String in SHEETS["status_icons"]:
+	for part: String in SHARED["status_icons"]:
 		var image: Image = _sheet_part_image("status_icons", part)
 		var light: StringName = STATUS_LIGHT.get(part, &"bone")
 		var allowed: Dictionary[String, bool] = {_glow_hex(&"white"): true}
@@ -280,12 +302,12 @@ func _light_steps(light: StringName) -> Array[StringName]:
 	return [StringName("%s_dim" % light), light, StringName("%s_hot" % light)]
 
 
-## The colours (as hex) a picture may hold.
-func _picture_colours(sheet_name: String, part: String) -> Dictionary[String, bool]:
+## The colours (as hex) picture [param part], lit in [param light], may hold.
+func _picture_colours(light: StringName, part: String) -> Dictionary[String, bool]:
 	var allowed: Dictionary[String, bool] = {
 		_glow_hex(&"fill"): true, _glow_hex(&"mid"): true, _glow_hex(&"white"): true
 	}
-	for step: StringName in _light_steps(LIGHT[sheet_name]):
+	for step: StringName in _light_steps(light):
 		allowed[_glow_hex(step)] = true
 	if GOLD_THINGS.has(part):
 		for step: StringName in _light_steps(&"gold"):

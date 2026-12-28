@@ -38,7 +38,7 @@ func _allowed() -> Array[Color]:
 	colours.append(UiColours.over(UiColours.GOLD, DIM, UiColours.MID))
 	colours.append(UiColours.over(UiColours.BONE, DIM))
 	colours.append(UiColours.over(UiColours.WHITE, HeroFrameView.FLASH_SHARE, UiColours.MID))
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in classes_drawn():
 		var tone: DeepglowTone = UiColours.of_class(class_id)
 		colours.append_array([tone.colour, tone.hot, tone.dim])
 		colours.append(UiColours.over(class_id, HeroFrameView.BOX_EDGE_SHARE, UiColours.EDGE))
@@ -127,7 +127,7 @@ func test_r2_a_heros_frame_is_its_classs() -> void:
 	holder.theme = UiTheme.theme()
 	add_child_autofree(holder)
 	var seen: Dictionary[Color, bool] = {}
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in classes_drawn():
 		var hero: Hero = stand_in(simulation.party, class_id, 0)
 		var look: StringName = hero.def().look()
 		var frame := HeroFrameView.new(hero, null)
@@ -206,7 +206,7 @@ func test_r2_a_heros_frame_is_its_classs() -> void:
 		assert_eq(_colour(frame.name_label), _c(&"faint"), "%s: the name still grey" % class_id)
 		holder.remove_child(frame)
 		frame.free()
-	assert_eq(seen.size(), Content.hero_class_ids().size(), "every class has a colour of its own")
+	assert_eq(seen.size(), classes_drawn().size(), "every class has a colour of its own")
 	await _check_gold_level_and_draws(simulation.party.heroes[1], holder)
 
 

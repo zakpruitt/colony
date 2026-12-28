@@ -5,9 +5,6 @@ extends MainFixture
 ## frame poses it and moves its extras by hand, as the world and the extras' own _process do in
 ## the game.
 
-const HEROES: Array[StringName] = [
-	&"knight", &"mage", &"rogue", &"cleric", &"bard", &"tinker", &"witch_doctor"
-]
 const KNIGHT: int = 1
 const RECRUIT: int = 5
 ## Where a lone sprite stands, its feet on this row.
@@ -17,25 +14,6 @@ const FIGURE: String = "res://assets/sprites/dev/deepglow_figure.png"
 const CLIMB_FRAMES: int = 4
 ## Frames for a camp to set up and its heroes to sit.
 const SETTLE_FRAMES: int = 40
-
-## What each class shows, by kind: ["kept", how many show at once], ["every", seconds between
-## starts] or ["rate", pieces started a second].
-const SHOWS: Dictionary[StringName, Dictionary] = {
-	&"knight": {&"glint": [&"every", 2.6], &"spark": [&"rate", 5.0]},
-	&"mage":
-	{
-		&"hat_star": [&"kept", 2.0],
-		&"robe_star": [&"kept", 5.0],
-		&"orb_mote": [&"kept", 2.0],
-		&"falling_star": [&"rate", 0.45],
-	},
-	&"rogue": {&"glint": [&"every", 3.1], &"drop": [&"rate", 1.3], &"shard": [&"rate", 4.0]},
-	&"cleric":
-	{&"sun_spark": [&"kept", 4.0], &"mote": [&"rate", 3.0], &"robe_glint": [&"rate", 1.1]},
-	&"bard": {&"note": [&"every", 0.55]},
-	&"tinker": {&"pack_spark": [&"rate", 3.6]},
-	&"witch_doctor": {&"spirit": [&"kept", 3.0], &"smoke": [&"rate", 3.0]},
-}
 
 # --- Helpers -------------------------------------------------------------------
 
@@ -133,13 +111,13 @@ static func _allowed(class_id: StringName) -> Array[Color]:
 
 
 func test_r1_each_class_has_its_extras() -> void:
-	for id: StringName in HEROES:
+	for id: StringName in HeroSparks.EXTRAS:
 		var sprite: CharacterSprite = _idle_hero(id)
 		var sparks: HeroSparks = _sparks_of(sprite)
 		assert_not_null(sparks, "%s has its extras" % id)
 		if sparks == null:
 			continue
-		var shown: Dictionary = SHOWS[id]
+		var shown: Dictionary = ClassTable.of(id).extras()
 		var kinds: Array[StringName] = []
 		for extra: HeroSparks.Extra in sparks._rows:
 			kinds.append(extra.kind)
@@ -295,7 +273,7 @@ func test_r2_fixed_rides_loose_stays() -> void:
 
 
 func test_r3_colours_layer_and_floor() -> void:
-	for id: StringName in HEROES:
+	for id: StringName in HeroSparks.EXTRAS:
 		var sprite: CharacterSprite = _idle_hero(id)
 		var sparks: HeroSparks = _sparks_of(sprite)
 		var allowed: Array[Color] = _allowed(id)
@@ -457,7 +435,7 @@ func test_r5_cheap() -> void:
 		var now: Array = [sparks._row_of, sparks._at, sparks._pixels, sparks._colours]
 		for index: int in now.size():
 			assert_true(is_same(now[index], held[sparks][index]), "the same arrays a minute on")
-	for id: StringName in HEROES:
+	for id: StringName in HeroSparks.EXTRAS:
 		var sprite: CharacterSprite = _idle_hero(id)
 		var sparks: HeroSparks = _sparks_of(sprite)
 		var greatest: int = 0
@@ -506,7 +484,7 @@ static func _measured(sprite: CharacterSprite) -> float:
 
 
 func test_r6_out_of_the_way() -> void:
-	for id: StringName in HEROES:
+	for id: StringName in HeroSparks.EXTRAS:
 		var sprite: CharacterSprite = _idle_hero(id)
 		var box: Rect2i = SpriteBounds.box_of(sprite)
 		var reach: float = _measured(sprite)

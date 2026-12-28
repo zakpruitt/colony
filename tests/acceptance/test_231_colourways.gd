@@ -115,7 +115,7 @@ func test_r1_a_colourways_colours_are_in_the_one_list() -> void:
 			var made_dim: float = bases[channel] * 0.42
 			assert_almost_eq(hots[channel], made_hot, 1.0 / 255.0, "%s's hot, as a class's" % id)
 			assert_almost_eq(dims[channel], made_dim, 1.0 / 255.0, "%s's dim" % id)
-	assert_eq(count, 14, "the fourteen colourways")
+	assert_eq(count, 2 * ClassTable.dressed().size(), "two a class")
 
 
 func test_r2_one_answer_for_a_heros_colour() -> void:

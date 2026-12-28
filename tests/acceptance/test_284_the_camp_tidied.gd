@@ -118,10 +118,7 @@ func test_r5_plain_words() -> void:
 	await _play_still(main)
 	assert_eq(row.beside.size(), 1, "one waits")
 	assert_false(row.hidden_label.is_visible_in_tree(), "and is out there no longer")
-	var everyone: Array[StringName] = []
-	for id: StringName in Content.hero_class_ids():
-		if not main.simulation.party.heroes.any(func(h: Hero) -> bool: return h.class_id == id):
-			everyone.append(id)
+	var everyone: Array[StringName] = classes_to_find()
 	_bench_classes(main.simulation, everyone)
 	main.simulation.party.artifacts.assign(everyone)
 	await _play_still(main)

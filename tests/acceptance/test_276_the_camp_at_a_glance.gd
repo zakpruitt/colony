@@ -246,7 +246,7 @@ func test_r7_the_camp_has_a_rank() -> void:
 	var rank: int = CampRank.rank_of(CampRank.points(sim), whole)
 	assert_gt(rank, 0)
 	assert_eq(scene.rank_plate.title.text, CampRank.NAMES[rank], "it grows while looked at")
-	_bench_classes(sim, [TINKER, MAGE, &"witch_doctor"])
+	_bench_classes(sim, classes_to_find())
 	for id: StringName in Content.workshop_ids():
 		var def: WorkshopDef = Content.workshop(id)
 		sim.works.restore_workshop(id, def.levels(), 0, 0, def.finish_at[-1])

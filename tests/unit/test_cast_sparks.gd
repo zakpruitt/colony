@@ -28,7 +28,7 @@ func test_every_ability_uses_its_own_palette_and_catch_up_clears_contact() -> vo
 	var sparks: Sparks = _world.class_drawers._sparks
 	var event := SimEvent.new(SimEvent.Kind.HIT, _sim.tick, 3, 2, 7)
 	var seen: Array[StringName] = []
-	for id: StringName in Content.hero_class_ids():
+	for id: StringName in finished_classes():
 		var drawer: ClassDrawer = _world.class_drawers.drawer(id)
 		for ability: StringName in Content.hero_class(id).abilities:
 			seen.append(ability)
@@ -38,7 +38,7 @@ func test_every_ability_uses_its_own_palette_and_catch_up_clears_contact() -> vo
 				assert_eq(sparks.flashes[0].palette, drawer._looks[ability].tone())
 			_world.class_drawers.advance(0.0, true)
 			assert_true(sparks.flashes.is_empty())
-	assert_eq(seen.size(), 28)
+	assert_eq(seen.size(), 4 * finished_classes().size())
 
 
 ## Which ability's use the drawers say dealt a blow of fighter 2's on tick [param tick].

@@ -371,8 +371,7 @@ func _check_events() -> void:
 
 
 func test_r2_every_look_is_an_ability_look() -> void:
-	var looks: int = 0
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in finished_classes():
 		var drawer: ClassDrawer = _drawer_of(class_id)
 		var abilities: Array[StringName] = Content.hero_class(class_id).abilities
 		assert_eq(abilities.size(), 4, "%s has four abilities" % class_id)
@@ -382,9 +381,7 @@ func test_r2_every_look_is_an_ability_look() -> void:
 				look is AbilityLook, "%s: %s's look is an AbilityLook" % [class_id, ability]
 			)
 			assert_ne(look, drawer._no_look, "%s: %s has a look of its own" % [class_id, ability])
-			looks += 1 if look is AbilityLook else 0
 		assert_eq(drawer.abilities(), abilities, "%s: it draws its class's four" % class_id)
-	assert_eq(looks, 28, "28 looks in all")
 
 
 # --- R3 ------------------------------------------------------------------------

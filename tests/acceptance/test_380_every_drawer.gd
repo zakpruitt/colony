@@ -4,8 +4,8 @@ extends DrawnAbilitiesFixture
 ## it takes the class's four abilities; a use with every node held plays its move, shows a few acts
 ## at once with no ring of the general effects under it and draws its later landings; and a later
 ## landing is drawn when it reached someone, as the effect it was when the fight began. A class
-## added to [code]data/heroes/[/code] is held to it with no test of its own; its looks are its own
-## test's.
+## added to [code]data/heroes/[/code] is held to it with no test of its own once it has its four;
+## its looks are its own test's.
 
 const SEED: int = 380
 ## The most acts of one ability showing at once.
@@ -111,7 +111,7 @@ func _check_landing(ability: StringName, index: int) -> void:
 
 
 func test_r2_a_drawer_takes_its_classs_four_and_draws_each() -> void:
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in finished_classes():
 		_of_class(class_id, SEED)
 		_fight(_every_node(class_id))
 		assert_eq(_drawer().abilities(), _four, "%s's drawer takes its four" % class_id)
@@ -121,7 +121,7 @@ func test_r2_a_drawer_takes_its_classs_four_and_draws_each() -> void:
 
 
 func test_r2_a_landing_is_drawn_when_it_reached_someone() -> void:
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in finished_classes():
 		_of_class(class_id, SEED)
 		_fight(_every_node(class_id))
 		for ability: StringName in _four:
@@ -135,7 +135,7 @@ func test_r2_a_landing_is_drawn_when_it_reached_someone() -> void:
 ## one's own, not the one that stands in its place among the ability's effects now.
 func test_r2_a_node_taken_mid_fight_changes_no_landing() -> void:
 	var tried: int = 0
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in finished_classes():
 		_of_class(class_id, SEED)
 		_fight()
 		for ability: StringName in _four:
@@ -211,7 +211,7 @@ func _left_standing() -> int:
 
 func test_r2_what_lands_around_the_fallen_is_drawn_there() -> void:
 	var tried: int = 0
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in finished_classes():
 		_of_class(class_id, SEED)
 		var before: int = tried
 		for ability: StringName in Content.hero_class(class_id).abilities:
@@ -233,7 +233,7 @@ func test_r2_what_lands_around_the_fallen_is_drawn_there() -> void:
 ## The hero's first ability with a later landing that hurts comes to its last with one monster left,
 ## which that kills: the landing is heard once the fight is over, and drawn.
 func test_r2_the_landing_that_ends_the_fight_is_drawn() -> void:
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in finished_classes():
 		_of_class(class_id, SEED)
 		_fight()
 		for ability: StringName in _four:

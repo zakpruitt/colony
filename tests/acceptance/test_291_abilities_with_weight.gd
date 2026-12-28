@@ -106,7 +106,7 @@ func test_r1_a_cast_is_seen_coming() -> void:
 func test_every_ability_gathers_in_its_own_tone() -> void:
 	var seen: int = 0
 	_sparks.clear()
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in finished_classes():
 		_hero = stand_in(_sim.party, class_id, BARD_PLACE)
 		var drawer: ClassDrawer = _world.class_drawers.drawer(class_id)
 		for skill: StringName in Content.hero_class(class_id).abilities:
@@ -118,7 +118,7 @@ func test_every_ability_gathers_in_its_own_tone() -> void:
 				_sparks.gathers[0].palette, (drawer._looks[skill] as AbilityLook).tone(), skill
 			)
 			seen += 1
-	assert_eq(seen, 28)
+	assert_eq(seen, 4 * finished_classes().size())
 
 
 func test_r2_a_heavy_blow_looks_heavy() -> void:

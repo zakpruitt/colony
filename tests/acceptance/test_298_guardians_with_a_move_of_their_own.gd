@@ -100,7 +100,8 @@ func test_r2_monster_abilities_are_their_own_data() -> void:
 	wanted.append_array(TRICKS)
 	wanted.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	assert_eq(ids, wanted, "the monsters' abilities, sorted")
-	assert_eq(Content.ability_ids().size(), 28, "the heroes' 28 and none of theirs")
+	var heroes: int = 4 * finished_classes().size()
+	assert_eq(Content.ability_ids().size(), heroes, "the heroes', four a class, and none of theirs")
 	for id: StringName in wanted:
 		var ability: AbilityDef = Content.ability(id)
 		assert_not_null(ability, "%s is found" % id)

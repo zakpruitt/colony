@@ -3,15 +3,6 @@ extends HudFixture
 ## the tables of [code]python tools/dev.py runs --only=test_sim_hours[/code].
 
 const ROLE := HeroClassDef.Role
-const ROLES: Dictionary[StringName, HeroClassDef.Role] = {
-	&"knight": ROLE.TANK,
-	&"rogue": ROLE.DAMAGE,
-	&"mage": ROLE.DAMAGE,
-	&"bard": ROLE.SUPPORT,
-	&"tinker": ROLE.SUPPORT,
-	&"cleric": ROLE.HEALER,
-	&"witch_doctor": ROLE.HEALER,
-}
 ## Each role's word, the front of the line first.
 const WORDS: Array[String] = ["Tank", "Damage", "Support", "Healer"]
 ## The words two of the roles had, in lower case.
@@ -19,13 +10,8 @@ const GONE_WORDS: Array[String] = ["striker", "caster"]
 const WIKI_FOLDER: String = "res://docs/wiki"
 const STARTERS: Array[StringName] = [&"knight", &"rogue", &"bard", &"cleric"]
 const STAR_CHART: StringName = &"mages_star_chart"
-## The classes to find, and what each asks: gold, a resource and how much of it.
-const REQUESTS: Dictionary[StringName, Array] = {
-	&"mage": [300, &"glowcaps", 40],
-	&"tinker": [800, &"old_bones", 30],
-	&"witch_doctor": [1200, &"embers", 25],
-}
-const FIND_CHANCE: float = 0.05
+## What the Mage asks: gold, a resource and how much of it.
+const MAGE_ASKS: Array = [300, &"glowcaps", 40]
 ## The rolls R4 counts: so many caches of so many colonies that have found nobody.
 const ROLL_SEEDS: int = 40
 const ROLL_CACHES: int = 100
@@ -54,6 +40,11 @@ static func _orders(classes: Array[StringName]) -> Array[Array]:
 			whole.append_array(order)
 			found.append(whole)
 	return found
+
+
+## The role of a hero of [param class_id], as its table has it.
+static func _role_of(class_id: StringName) -> HeroClassDef.Role:
+	return ClassTable.of(class_id).value_of("role") as HeroClassDef.Role
 
 
 ## The words of the roles of heroes of [param classes] as they stand when a fight begins, the one
@@ -94,12 +85,14 @@ static func _found_in(sim: Simulation, cache: int) -> StringName:
 
 
 func test_r1_four_roles() -> void:
-	var of_each: Array[int] = [0, 0, 0, 0]
+	var filled: Array[String] = []
 	for class_id: StringName in Content.hero_class_ids():
 		var role: HeroClassDef.Role = Content.hero_class(class_id).role
-		assert_eq(WORDS[role], WORDS[ROLES[class_id]], "the %s's role" % class_id)
-		of_each[role] += 1
-	assert_eq(of_each, [1, 2, 2, 2] as Array[int], "one tank, and two of each other role")
+		assert_eq(WORDS[role], WORDS[_role_of(class_id)], "the %s's role" % class_id)
+		if classes_in_play().has(class_id) and not filled.has(WORDS[role]):
+			filled.append(WORDS[role])
+	for word: String in WORDS:
+		assert_has(filled, word, "a hero in play for each role")
 
 	var heroes_page: String = FileAccess.get_file_as_string(WIKI_FOLDER + "/heroes.html")
 	for party: Array in class_parties():
@@ -110,9 +103,11 @@ func test_r1_four_roles() -> void:
 		for hero: Hero in sim.party.heroes:
 			var shown: HeroWindow = _open(hero.id)
 			_hud.advance(STEP)
-			var word: String = WORDS[ROLES[hero.class_id]]
+			var word: String = WORDS[_role_of(hero.class_id)]
 			var named: String = hero.def().display_name
 			assert_eq(shown.readout.line(&"role"), word, "the %s's window" % named)
+			if not hero.def().in_play():
+				continue
 			var row: String = '<a href="#%s">%s</a></td><td>%s</td>' % [hero.class_id, named, word]
 			assert_true(heroes_page.contains(row), "the %s's row in the wiki: %s" % [named, word])
 
@@ -155,7 +150,8 @@ func test_r2_a_new_game_starts_with_one_of_each() -> void:
 		framed.append(frame.hero_id)
 	assert_eq(framed, ids, "their frames, in the same order")
 	assert_eq(party.bench.size() + party.artifacts.size(), 0, "nobody at camp, nobody found")
-	assert_eq(_sim.roster.still_hidden(), REQUESTS.size(), "the Mage among the three still to find")
+	assert_true(_sim.roster.is_hidden(&"mage"), "the Mage among those still to find")
+	assert_eq(_sim.roster.still_hidden(), classes_to_find().size(), "all in play but the four")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -172,9 +168,7 @@ func test_r3_the_mage_is_recruited() -> void:
 			var theirs: PackedByteArray = Pictures.shown(UiIcon.picture(other)).get_data()
 			assert_ne(chart, theirs, "and is its own, not %s" % other)
 	assert_eq(
-		[def.recruit_gold, def.recruit_resource, def.recruit_resource_count],
-		REQUESTS[&"mage"],
-		"its price"
+		[def.recruit_gold, def.recruit_resource, def.recruit_resource_count], MAGE_ASKS, "its price"
 	)
 
 	# Found in the first cache that holds it.
@@ -206,16 +200,24 @@ func test_r3_the_mage_is_recruited() -> void:
 
 
 func test_r4_as_easy_to_find() -> void:
+	var chances: Dictionary[StringName, float] = {}
 	for class_id: StringName in Content.hero_class_ids():
 		var def: HeroClassDef = Content.hero_class(class_id)
-		var chance: float = FIND_CHANCE if REQUESTS.has(class_id) else 0.0
-		var asked: Array = REQUESTS.get(class_id, [0, &"", 0])
+		var table: ClassTable = ClassTable.of(class_id)
+		var chance: float = table.value_of("artifact_chance")
 		assert_eq(def.artifact_chance, chance, "the %s's artifact" % class_id)
 		assert_eq(
 			[def.recruit_gold, def.recruit_resource, def.recruit_resource_count],
-			asked,
+			[
+				table.value_of("recruit_gold"),
+				table.value_of("recruit_resource"),
+				table.value_of("recruit_resource_count")
+			],
 			"what the %s asks" % class_id
 		)
+		if chance > 0.0:
+			chances[class_id] = chance
+	assert_has(chances, &"mage", "a cache may hold the Mage's")
 
 	var found: Dictionary[StringName, int] = {}
 	for seed_value: int in range(1, ROLL_SEEDS + 1):
@@ -224,8 +226,8 @@ func test_r4_as_easy_to_find() -> void:
 			var class_id: StringName = _found_in(sim, cache)
 			found[class_id] = found.get(class_id, 0) + 1
 			sim.party.artifacts.clear()
-	var share: float = ROLL_SEEDS * ROLL_CACHES * FIND_CHANCE
-	for class_id: StringName in REQUESTS:
+	for class_id: StringName in chances:
+		var share: float = ROLL_SEEDS * ROLL_CACHES * chances[class_id]
 		var times: float = found.get(class_id, 0)
 		assert_almost_eq(times, share, share * ROLL_SLACK, "how often the %s is found" % class_id)
 
@@ -234,8 +236,9 @@ func test_r4_as_easy_to_find() -> void:
 
 
 func test_r5_only_the_cleric_strikes_to_mend() -> void:
+	assert_true(Content.hero_class(&"cleric").strikes_mend, "the Cleric's strikes mend")
 	for class_id: StringName in Content.hero_class_ids():
-		var mends: bool = class_id == &"cleric"
+		var mends: bool = ClassTable.of(class_id).value_of("strikes_mend")
 		var def: HeroClassDef = Content.hero_class(class_id)
 		assert_eq(def.strikes_mend, mends, "whether the %s's strikes mend" % class_id)
 		var hurt: Combatant = Combatant.from_hero(

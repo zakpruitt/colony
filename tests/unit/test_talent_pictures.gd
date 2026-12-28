@@ -21,7 +21,7 @@ func test_every_augment_changes_the_drawers_picture() -> void:
 	_frame(1)
 	await get_tree().process_frame
 	var checked: int = 0
-	for id: StringName in Content.hero_class_ids():
+	for id: StringName in finished_classes():
 		_caster = stand_in(_sim.party, id)
 		_canvas = _world.class_drawers.drawer(id)
 		_canvas.recording = true
@@ -47,7 +47,7 @@ func test_every_augment_changes_the_drawers_picture() -> void:
 				)
 				checked += 1
 		_canvas.recording = false
-	assert_eq(checked, 140)
+	assert_eq(checked, 20 * finished_classes().size())
 
 
 ## Targets stay put and cannot die. An injured ally and enemies both in and out of

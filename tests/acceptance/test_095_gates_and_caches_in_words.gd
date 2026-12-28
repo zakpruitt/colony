@@ -44,9 +44,7 @@ func _at_gate(gate: StringName, level: int, seed_value: int = 1) -> SidePath:
 	_sim = winding_simulation(seed_value)
 	# Every recruited class's artifact is already found, so a cache pays only gold, its area's
 	# resource and XP, whatever its roll (spec 118).
-	for id: StringName in Content.hero_class_ids():
-		if not Party.STARTING_CLASSES.has(id):
-			_sim.party.artifacts.append(id)
+	_sim.party.artifacts.append_array(classes_to_find())
 	if level > 1:
 		raise_party(_sim, level)
 	var path: SidePath = _stand_before(_sim, 1, 0, 1)

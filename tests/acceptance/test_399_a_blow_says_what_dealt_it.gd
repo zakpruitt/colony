@@ -118,7 +118,7 @@ func _note_blow(blow: Array[SimEvent], word: String) -> void:
 
 func test_r1_every_ability_names_itself() -> void:
 	var tried: int = 0
-	for class_id: StringName in Content.hero_class_ids():
+	for class_id: StringName in finished_classes():
 		for id: StringName in Content.hero_class(class_id).abilities:
 			var ability: AbilityDef = Content.ability(id)
 			var every: Array[StringName] = []
@@ -126,7 +126,7 @@ func test_r1_every_ability_names_itself() -> void:
 				every.append(augment.id)
 			_names_itself(ability.augmented(every), true)
 			tried += 1
-	assert_eq(tried, 4 * Content.hero_class_ids().size(), "setup: four abilities a class")
+	assert_eq(tried, 4 * finished_classes().size(), "setup: four abilities a class")
 	for id: StringName in Content.monster_ability_ids():
 		_names_itself(Content.ability(id), false)
 
@@ -343,7 +343,7 @@ func test_r2_the_tally_names_it() -> void:
 				tally.observe(event)
 		for hero: Combatant in heroes:
 			_lines_are_its_own(tally, hero, told)
-	assert_eq(_played.size(), 4 * Content.hero_class_ids().size(), "setup: each ability was used")
+	assert_eq(_played.size(), 4 * finished_classes().size(), "setup: each ability was used")
 
 
 ## Each line [param hero] has in [param tally] is the sum of its blows or heals in [param told] that

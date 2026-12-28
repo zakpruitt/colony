@@ -181,7 +181,7 @@ func test_r2_a_cooldown_is_called_one() -> void:
 		HeroAbilitiesTab.kind_text(&"star_lance"), "Action, 4 s cooldown", "as the spec has it"
 	)
 	for room: Vector2i in ROOMS:
-		for class_id: StringName in Content.hero_class_ids():
+		for class_id: StringName in finished_classes():
 			var sim := Simulation.new(1)
 			var id: int = _id_of(sim, class_id)
 			raise(sim.party.hero(id), 60)

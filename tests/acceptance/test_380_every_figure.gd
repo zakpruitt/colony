@@ -18,12 +18,12 @@ const MOVE_FRAMES: int = 45
 
 
 func test_r5_every_figure_moves_as_recorded() -> void:
-	for id: StringName in Content.hero_class_ids() + Content.monster_ids():
+	for id: StringName in classes_drawn() + Content.monster_ids():
 		assert_as_recorded(id, _whole_play(id))
 
 
 func test_r5_every_move_is_posed_as_recorded() -> void:
-	for id: StringName in Content.hero_class_ids():
+	for id: StringName in classes_drawn():
 		var sprite: CharacterSprite = _made_first(id)
 		var notes: PackedStringArray = []
 		for skill: StringName in Content.hero_class(id).abilities:
@@ -39,13 +39,13 @@ func test_r5_every_move_is_posed_as_recorded() -> void:
 ## What is worked out from a figure's drawing: the box it fills at rest, how high it ever reaches,
 ## and a hero's head as the windows show it.
 func test_r5_every_figure_is_the_size_recorded() -> void:
-	for id: StringName in Content.hero_class_ids() + Content.monster_ids():
+	for id: StringName in classes_drawn() + Content.monster_ids():
 		var sprite: CharacterSprite = _made_first(id)
 		sprite.advance(FRAME)
 		SpriteBounds._reaches.erase(sprite.look.sheet_path)
 		var reach: float = as_first_sprite(SpriteBounds.reach.bind(sprite), 0)
 		var found: Array = [SpriteBounds.box_of(sprite), snappedf(reach, 0.01)]
-		if Content.hero_class_ids().has(id):
+		if classes_drawn().has(id):
 			found.append(HeroPortrait.of(id).get_image().get_data().hex_encode().md5_text())
 		assert_as_recorded("%s's size" % id, found)
 
@@ -57,7 +57,7 @@ func test_r5_every_figure_is_the_size_recorded() -> void:
 ## same whatever ran before.
 func _made_first(id: StringName) -> CharacterSprite:
 	CharacterSprite._created = 0
-	var is_hero: bool = Content.hero_class_ids().has(id)
+	var is_hero: bool = classes_drawn().has(id)
 	return autofree(CharacterSprite.for_hero(id) if is_hero else CharacterSprite.for_monster(id))
 
 

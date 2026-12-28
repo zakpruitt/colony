@@ -602,7 +602,7 @@ func test_r7_nothing_changes() -> void:
 	assert_true(sim.party.bench.is_empty(), "nobody benched")
 	assert_true(sim.party.artifacts.is_empty(), "no artifact found")
 	assert_eq(sim.party.roster(), sim.party.heroes, "the colony is the four")
-	var to_find: int = classes_in_play().size() - Party.STARTING_CLASSES.size()
+	var to_find: int = classes_to_find().size()
 	assert_eq(sim.roster.still_hidden(), to_find, "every class to find is still hidden")
 
 	var plain: Simulation = winding_simulation(3)
