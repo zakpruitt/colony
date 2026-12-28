@@ -21,9 +21,12 @@ looks is each hero's own.
 - **R2. It keeps the fight's own time.** What is thrown touches the target on the tick the blow lands, whatever the
   distance, at the pace the game runs at. What comes back is back before the next strike's wind-up ends. A strike heard
   late (a stall, a window minimised) is shown from where it would be, or not at all.
-- **R3. It lets go cleanly.** A target that dies in between, a hero that falls, is stunned, uses an ability, or walks,
-  and a fight that ends: nothing is left hanging in the air, the figure has all its parts again, and its companion is
-  back with it. A strike begun while one of its hero's abilities holds its figure or its companion is the streak of
+- **R3. It lets go cleanly.** A hero that falls, is stunned or uses an ability has its figure whole and its companion back
+  with it at once, and nothing of the strike is left hanging in the air. Where only the strike has lost its point (its
+  target dies in between, its hero walks on, the fight ends) it is seen to its end: what is out goes home to its hero
+  from where it is, as after a blow, and what has no way home (the flame, the arc) goes out where it is. That is no rare
+  thing: in a new game's first hour a third of the strikes lose their target on the way out, and another third are cut
+  as they land. A strike begun while one of its hero's abilities holds its figure or its companion is the streak of
   today: a hero strikes between its abilities, so most that last over a second meet one.
 - **R4. The eight:**
 
@@ -41,7 +44,9 @@ looks is each hero's own.
 - **R5. A far one looks right too.** The eight strike from 1.4 to 5 tiles (their own specs may move that): every one of
   these reads at both ends, on flat ground, at a ledge and with the enemy above or below.
 - **R6. It costs little:** no more a frame than the streaks and trails it replaces cost for a hero of today, plus what a
-  drawer's one act costs (`python tools/dev.py perf`, told in the pull request). Nothing is made or loaded in a fight.
+  drawer's one act costs (`python tools/dev.py perf`, told in the pull request). Nothing is made or loaded in a fight,
+  from its first strike on: what is worked out once (the points of an arc, the paint of the snake) is worked out as the
+  strike is set up or its hero dressed. Nor does a hero without a strike of its own cost more than before.
 
 ## Interfaces
 
@@ -61,9 +66,9 @@ In `tests/acceptance/test_419_how_the_eight_strike.gd`.
 |---|---|---|
 | R1 | `test_r1_a_class_draws_its_own_strike` | found by id; told of each strike once; no streak beside it; the five that stay strike as before |
 | R2 | `test_r2_it_lands_with_the_blow` | at 1.4, 3 and 5 tiles, what is thrown is at the target on the blow's tick; back before the next; heard late |
-| R3 | `test_r3_nothing_is_left_behind` | each way a strike can be cut short, for all eight; one begun while an ability has the figure |
-| R4, R5 | `test_r4_each_as_the_page_shows_it` | the pose, the companion and the act of each, by the clock |
-| R6 | `test_r6_nothing_is_made_in_a_fight` | nodes and allocations over a fight |
+| R3 | `test_r3_nothing_is_left_behind` | each way a strike can be cut short, for all eight, with another enemy in reach where its target dies: whole at once, or home from where it was with no jump; one begun while an ability has the figure |
+| R4, R5 | `test_r4_each_as_the_page_shows_it` | the pose, the companion, the act and what is painted of each, by the clock, to the right and to the left |
+| R6 | `test_r6_nothing_is_made_in_a_fight` | the objects made over a fight, from its first strike on, by a test that runs alone too; arrays, which nothing counts, by reading |
 
 **Clips to look at and to put in the pull request:** each of the eight striking a slime and a guardian, near and far, and
 the Druid mending; beside the page's own (`card_<short id>` in `look.js`).
@@ -88,9 +93,13 @@ What a strike does and how far it reaches, its sound, abilities, the strikes of 
 
 - `game/effects/classes/` (`hero_strike.gd`, `<id>_strike.gd` for the eight), `game/world/bolts.gd`,
   `game/world/bolt.gd`, `game/world/world.gd` (where a strike is shown), `game/effects/bolt_trails.gd`
-- `game/entities/character_sprite.gd`, `game/entities/companions/` (only what a strike needs of them)
+- `game/entities/character_sprite.gd`, `game/entities/sprite_loans.gd`, `game/entities/companions/` (only what a strike
+  needs of them)
+- `sim/combat/battle.gd` (one function that says how long a strike flies, asked by the fight and by the view: nothing of
+  the fight changes)
 - `tests/acceptance/test_419_how_the_eight_strike.gd`, `test_076`, `test_198` (if it is a new listener), `tests/support/`
-- `docs/style-bible.md`, `docs/standards.md`, `docs/architecture.md`, `docs/guides/world.md`
+- `docs/style-bible.md`, `docs/standards.md`, `docs/architecture.md`, `docs/guides/world.md`, `docs/guides/looking.md`,
+  `docs/guides/performance.md`
 
 ## Open questions
 
