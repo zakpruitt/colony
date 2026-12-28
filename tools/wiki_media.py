@@ -166,11 +166,15 @@ def data_value(path: Path, field: str) -> str:
 
 
 def hero_classes() -> dict[str, list[str]]:
-    """Each class and its abilities, as `data/heroes` holds them, the starting four first."""
+    """Each class in play and its abilities, as `data/heroes` holds them, the starting four first:
+    those four and each whose artifact a cache may hold."""
+    first = ["knight", "rogue", "bard", "cleric"]
     found = {}
     for path in sorted((ROOT / "data" / "heroes").glob("*.tres")):
-        found[data_value(path, "id")] = data_list(path, "abilities")
-    first = ["knight", "rogue", "bard", "cleric"]
+        text = path.read_text(encoding="utf-8")
+        chance = re.search(r"^artifact_chance = (\S+)$", text, re.M)
+        if path.stem in first or (chance and float(chance.group(1)) > 0):
+            found[data_value(path, "id")] = data_list(path, "abilities")
     return {name: found[name] for name in [*first, *sorted(set(found) - set(first))]}
 
 

@@ -305,10 +305,11 @@ func _four_capped() -> bool:
 	return _all_at_cap(_sim.party.heroes)
 
 
-## True when the colony holds a hero of every class and each is at [constant Hero.LEVEL_CAP].
+## True when the colony holds a hero of every class in play and each is at
+## [constant Hero.LEVEL_CAP].
 func _all_capped() -> bool:
 	var roster: Array[Hero] = _sim.party.roster()
-	return roster.size() == Content.hero_class_ids().size() and _all_at_cap(roster)
+	return roster.size() == Content.classes_in_play().size() and _all_at_cap(roster)
 
 
 static func _all_at_cap(heroes: Array[Hero]) -> bool:
