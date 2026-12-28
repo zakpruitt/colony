@@ -1,6 +1,6 @@
 # 401 — The long game after the roles
 
-- **Status:** draft
+- **Status:** withdrawn (420, 416 and 417 do its work for the whole cast)
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 397, 398
 - **Pull request:** —

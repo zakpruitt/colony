@@ -648,7 +648,7 @@ them runs one lane in `sim/combat/` at a time.
 | 398 | [Heroes at camp keep up](398-heroes-at-camp-keep-up/spec.md) (whoever waits at camp stands at the level of the party, and the Drill Yard goes; Zak, 2026-12-27: "yes if you think its good"): in-progress | 390, 394, 395, 397 |
 | 399 | [A blow says what dealt it](399-a-blow-says-what-dealt-it/spec.md) (the battle names the ability behind every blow and heal, so the tally stops filing later landings under `Strikes`, and the class that guessed it goes): landed, provisional ([#395](https://github.com/zakpruitt/colony/pull/395)) | 393 |
 | 400 | [A name makes room for a number](400-a-name-makes-room-for-a-number/spec.md) (a move's name that has been read goes when a damage number needs its place; the new four name more moves than the old and hid more numbers than 296 allows): landed, provisional ([#399](https://github.com/zakpruitt/colony/pull/399)) | 394, 399 |
-| 401 | [The long game after the roles](401-the-long-game-after-the-roles/spec.md) (the Deep Maw's later stands fall at hours 30, 60 and 95 again, where the roles made it 45, 115 and never; the level said for them is true; trips and the last prices fitted to three at camp): draft, waits for Zak | 397, 398 |
+| 401 | [The long game after the roles](401-the-long-game-after-the-roles/spec.md) (the Deep Maw's later stands fall at hours 30, 60 and 95 again, where the roles made it 45, 115 and never; the level said for them is true; trips and the last prices fitted to three at camp): withdrawn, 420, 416 and 417 do its work | 397, 398 |
 
 ### The whole cast (2026-12-27 on)
 
@@ -659,10 +659,11 @@ Druid, Shepherd. The Tinker and the Witch Doctor leave. An unattended run, as th
 (398 has Zak's own yes), land on `dev` and wait for a playtest.
 
 The order: a hero becomes its own files (402), the rules the designs ask for (403), the eight figures (404) and how they
-move (405, 419); then each hero whole, a lane each (406 to 413), not in play until all stand; then the two leave (414), and
-outfits (415), the Camp with nine waiting (416), the numbers fitted once for the whole cast, 401 with them (417), and
-the wiki (418). The designs are the roster page Zak judged, `.shots/roster_page/` on Zak's machine; each hero's spec
-holds what it needs of it.
+move (405, 419), and guardians that no party can stun without end (420, which takes the later guardians of 401 with it);
+then each hero whole, a lane each (406 to 413), not in play until all stand. Beside them the Camp gets room for nine
+waiting (416). Then the eight come into play and the two leave (414), and last come the outfits (415), the numbers fitted
+once for the whole cast (417) and the wiki (418). The designs are the roster page Zak judged, `.shots/roster_page/` on
+Zak's machine; each hero's spec holds what it needs of it.
 
 | Spec | Status | Depends on |
 |---|---|---|
@@ -680,3 +681,8 @@ holds what it needs of it.
 | 411 | [The Clockmaker](411-the-clockmaker/spec.md) (a support that finds more time: Wind Up, Once More, Turn It Back, Stop the Clock): provisional | 402, 403, 404, 420 |
 | 412 | [The Druid](412-the-druid/spec.md) (a healer whose heals grow: Seedling, Barkskin, Old Oak, Great Stag): provisional | 402, 403, 404, 420 |
 | 413 | [The Shepherd](413-the-shepherd/spec.md) (a healer with wool, milk and sheep: Fleece, Warm Milk, Counting Sheep, The Whole Flock): provisional | 402, 403, 404, 405, 419, 420 |
+| 414 | [The whole cast comes in](414-the-whole-cast-comes-in/spec.md) (the eight can be found and the Tinker and the Witch Doctor leave the game, with everything that was theirs): provisional | 406 to 413, 416 |
+| 415 | [Outfits for the eight](415-outfits-for-the-eight/spec.md) (two colourways and an effect for the first ability of each, as today's heroes have): provisional | 404 to 413 |
+| 416 | [The Camp with the whole cast](416-the-camp-with-the-whole-cast/spec.md) (nine have a place in the camp and on the Heroes tab, and three at a time go gathering): provisional | 398, 402 |
+| 417 | [The whole cast, fitted](417-the-whole-cast-fitted/spec.md) (108 parties within 5 levels of each other, the nine found one after the other through the first 18 hours, the game as long as it is meant to be): provisional | 414 |
+| 418 | [The wiki with the whole cast](418-the-wiki-with-the-whole-cast/spec.md) (thirteen heroes with their clips, and the new rules told once): provisional | 415, 417 |

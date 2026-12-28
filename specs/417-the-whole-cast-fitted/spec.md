@@ -1,0 +1,85 @@
+# 417 — The whole cast, fitted
+
+- **Status:** provisional
+- **Milestone:** The whole cast
+- **Depends on:** 414
+- **Pull request:** —
+
+## Intent
+
+Each hero was fitted beside the four a new game starts with. This looks at the cast as one: whichever four of the right
+roles go down do about as well as any others, the nine to be found come one after the other through the first day of
+play, and the game is as long as it is meant to be.
+
+## Requirements
+
+- **R1. No party is a trap.** Of the 108 parties of one hero for each role, the hardest wins at each guardian at most 5
+  levels later than the easiest (`python tools/dev.py parties --seeds=12`). The checks play the twelve parties below, in
+  which every two heroes of different roles meet, and fail past 6.
+
+  | | | | |
+  |---|---|---|---|
+  | knight | rogue | bard | cleric |
+  | knight | mage | clockmaker | druid |
+  | knight | reaper | lamplighter | druid |
+  | knight | enforcer | clockmaker | shepherd |
+  | shellback | rogue | lamplighter | shepherd |
+  | shellback | mage | bard | shepherd |
+  | shellback | reaper | clockmaker | cleric |
+  | shellback | enforcer | bard | druid |
+  | charmer | rogue | clockmaker | druid |
+  | charmer | mage | lamplighter | cleric |
+  | charmer | reaper | bard | shepherd |
+  | charmer | enforcer | lamplighter | cleric |
+
+- **R2. Every role counts,** as before: leaving any one of the four at camp costs a party at least 2 levels at the Clay
+  Colossus and after, for each of the twelve.
+- **R3. The nine are found one after the other.** All have the same `artifact_chance`. For the player `docs/balance.md`
+  measures, on the mean of seeds 1 to 12: the first is found within the first hour, the fifth between hours 3 and 6, the
+  ninth between hours 12 and 18.
+- **R4. Whoever is found can join soon.** Nobody costs a resource of Ember Deep. On the mean the party can pay for a
+  hero within half an hour of finding it, once the area its resource comes from is open.
+- **R5. The hours.** The same player on the mean of seeds 1 to 12: the guardians fall first within a tenth of hours
+  0.33, 2, 6 and 15 or no further off than they are today; on seeds 1 to 3 the Colony's last upgrade comes within a
+  tenth of hour 250. Only the guardians' health and damage and the prices of the Colony's upgrades move for it.
+- **R6. Levels stay.** XP, the level curve, paragon and how talents are earned do not change: Zak has them in hand.
+- **R7. The checks stay quick:** `runs` takes no more than a minute longer than before, in all.
+
+## Acceptance
+
+| Requirement | Test | What it shows |
+|---|---|---|
+| R1, R2 | `tools/tests/runs/test_parties.py` | the twelve in place of today's eight, and that every two heroes of different roles are among them |
+| R3 | `tests/acceptance/test_417_the_whole_cast_fitted.gd` | one chance for all nine; over ten thousand caches from many seeds, how many it takes to the first, the fifth and the ninth |
+| R4 | `test_r4_no_price_asks_for_embers`, same file | from the data |
+| R5 | `tools/tests/runs/test_sim_hours.py` | its bands |
+| R6 | the recorded curve | unmoved |
+
+The tables go into `docs/balance.md`, "After spec 417": the hours beside today's; the easiest, the hardest and the mean
+of the 108 at each guardian and which they are; what each of the thirteen is worth; `parties --heroes --level=24
+--seeds=12` for all thirteen; when the first, the fifth and the ninth are found.
+
+## Notes for the lane
+
+- 108 parties at twelve seeds are a long run. Look with three seeds, then settle with twelve, and run the four guardians
+  apart (`--guardian`).
+- When one hero is in most of the hardest parties, move that hero (its own numbers and amounts, in its own files) and
+  not a guardian. When a pair is, look at what the two take from each other.
+- Two or three heroes may be better in one place than another: that is taste. A hero in nearly all of the hardest
+  parties, or of the easiest, is what this is for.
+
+## Out of scope
+
+XP and levels, paragon, talents, trips (416), new moves.
+
+## Paths
+
+- `data/heroes/`, `data/abilities/`, `data/monsters/` (the guardians), `data/upgrades/`
+- `tools/tests/runs/`, `tools/devkit/parties.py`, `tools/godot/`
+- `tests/acceptance/test_417_the_whole_cast_fitted.gd`, `tests/recorded/`, the older tests whose bands these numbers
+  move
+- `docs/balance.md`, `docs/guides/simulation.md`, `docs/combat/`, `docs/wiki/` (numbers only)
+
+## Open questions
+
+None.
