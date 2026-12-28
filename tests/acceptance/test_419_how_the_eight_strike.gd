@@ -405,8 +405,9 @@ func _see_the_shell(frames: Array[StrikeFrame], what: String) -> void:
 	assert_eq(frames[-1].pose, &"", "%s: and on it again" % what)
 	var most: int = 0
 	for frame: StrikeFrame in _at_stage(frames, HeroStrike.Stage.BACK):
-		most = maxi(most, frame.sparks)
-	assert_gt(most, 3, "%s: slime drips" % what)
+		if frame.pose == &"bare":  # not yet caught, which sheds some of its own
+			most = maxi(most, frame.sparks)
+	assert_gt(most, 3, "%s: slime drips from the string" % what)
 
 
 ## The Charmer's: the snake's head draws back over the hood like a spring, is out within two ticks
@@ -570,6 +571,7 @@ func _see_the_bonk() -> void:
 	for tiles: float in [1.2, 3.0]:
 		_stand_off(&"druid", 3.0)
 		_hurt_a_friend(tiles)
+		_other.x = _aim.x - 2.5  # an enemy of the friend's own, or the Druid would step behind them
 		var what: String = "the Druid, a friend %.1f tiles behind it" % tiles
 		var friend: CharacterSprite = _world.character(_aim.id)
 		var strike: HeroStrike = _own_strike()
@@ -581,6 +583,7 @@ func _see_the_bonk() -> void:
 		assert_almost_eq(strike.at.x, friend.position.x, 3.0, "%s: on them" % what)
 		assert_almost_eq(strike.at.y, strike.head_of(_aim.id).y, 6.0, "%s: on the head" % what)
 		assert_gt(strike.sparks(), 6, "%s: leaves fly" % what)
+		_aim.health = _aim.max_health  # nobody is hurt: it aims at an enemy from here on
 		var lowest: float = 1.0
 		var widest: float = 1.0
 		while strike.stage == HeroStrike.Stage.BACK:
