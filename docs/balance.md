@@ -3174,6 +3174,10 @@ no number here was fitted for:
 - **A skin and an effect** cost 3.5 and 7.2 hours of the gold at hour 100. It was 9.4 and 19.4, and 5 and 10 are meant
   ("After spec 237").
 
+**A party that never leaves Mossy Hollow** holds every talent after 252 to 260 game minutes (seeds 1 to 6), where it
+took 278 to 313: the Slime King stands on every fifth stage there, and his later stands hold it for less time. At 2.8 to
+2.9 real hours that is still later than the party that travels on, at 2.69 on the mean.
+
 The level the game says a later Deep Maw is for (one more for each stage, `StageGoals.guardian_level`) is right on stage
 10 now: it says 57, and the party that beats her is at 58 or 59, where it was 62 to 66. After that it is too low, as it
 was: it says 62 on stage 15 and 67 on stage 20, and the party is at 71 and at 88 or 89.
