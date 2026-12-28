@@ -28,8 +28,6 @@ const BESIDE: Array[float] = [4.0, 5.9, 12.0]
 const PLACES: Array[float] = [4.5, 2.5, 7.5, 0.5]
 ## Ticks after a use by which the last of any move has landed.
 const LAST_LANDING: int = 66
-## The ends of what lies on the floor when nothing does.
-const NOWHERE := Vector2i(100_000, -100_000)
 
 ## The way the enemies stand from the Lamplighter: 1 to the right, -1 to the left.
 var _way: int = 1
@@ -179,7 +177,7 @@ func _check_lit_ground(all: bool) -> void:
 	var ally: int = _battle.heroes[1].id
 	_cast(LIT, SimEvent.Kind.ABILITY_STARTED)
 	_run_in(3)
-	assert_eq(_along_floor(await _over_figures()), NOWHERE, "nothing is on the floor yet")
+	assert_eq(_along_floor(await _over_figures()), TABLE.NOWHERE, "nothing is on the floor yet")
 	assert_gt((await _over_figures()).size(), 5, "the light is in the lamp")
 	var from: int = _cast(LIT).tick
 	var ends: Vector2i = _along_floor(await _over_figures())
@@ -203,11 +201,13 @@ func _check_lit_ground(all: bool) -> void:
 	var drawn: Dictionary[Vector2i, Color] = await _over_figures()
 	for hero: Combatant in _battle.heroes:
 		var shines: bool = all and hero.id == ally
-		assert_eq(_shine(drawn, hero.id) > 0, shines, "4 s: %s" % _name_of(hero.id))
+		var lit: int = TABLE.shine(drawn, _world.character(hero.id), _any())
+		assert_eq(lit > 0, shines, "4 s: %s" % _name_of(hero.id))
 	_check_sparks_of(ally, all)
 	if all:
 		_play_to(from + 56)
-		assert_gt(_shine(await _over_figures(), ally), 3, "what it holds shines for 6 s")
+		var lit: int = TABLE.shine(await _over_figures(), _world.character(ally), _any())
+		assert_gt(lit, 3, "what it holds shines for 6 s")
 	_play_to(from + (66 if all else 46))
 	assert_eq((await _snap()).size(), 0, "and nothing is left")
 
@@ -289,25 +289,11 @@ func _check_on_nobody(when: String) -> void:
 ## where it was as the drawer read it: by the time it is drawn any part of it may have breathed a
 ## pixel up or down.
 func _sitting(drawn: Dictionary[Vector2i, Color], id: int) -> float:
-	return _share_lit(drawn, id, _body(id).seats, 1)
+	return TABLE.share_lit(drawn, _world.character(id), _body(id).seats, _any(), 1)
 
 
 func _body(id: int) -> LamplighterBody:
 	return LamplighterBody.of(_world.character(id).look.drawn_sheet)
-
-
-## The share of [param places] on the body of fighter [param id] that are lit in [param drawn], at
-## most [param off] pixels up or down from there.
-func _share_lit(
-	drawn: Dictionary[Vector2i, Color], id: int, places: PackedVector2Array, off: int = 0
-) -> float:
-	var spots: PackedVector2Array = places.duplicate()
-	_body(id).bring_to_world(_world.character(id), places, spots)
-	var found: int = 0
-	for spot: Vector2 in spots:
-		var near := Rect2i(Vector2i(spot) + Vector2i.UP * off, Vector2i(1, 1 + off * 2))
-		found += 1 if _lit(drawn, near, _any()) > 0 else 0
-	return float(found) / spots.size()
 
 
 ## The big one dives and is in the middle of fighter [param id] as each of its three blows lands,
@@ -367,7 +353,7 @@ func _check_dazzle(all: bool) -> void:
 	_cast(DAZZLE, SimEvent.Kind.ABILITY_STARTED)
 	_play_to(_sim.tick + 3)
 	assert_gt((await _over_figures()).size(), 8, "light is drawn into the lamp")
-	assert_eq(_along_floor(await _snap()), NOWHERE, "and none is on the floor")
+	assert_eq(_along_floor(await _snap()), TABLE.NOWHERE, "and none is on the floor")
 	await _check_on_nobody("before the flash")
 	var from: int = _cast(DAZZLE).tick
 	await _check_seen_at(foes, "they are blinded")
@@ -516,8 +502,9 @@ func _edges_lit(foes: Array[int]) -> float:
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
 	var found: float = 0.0
 	for id: int in foes:
-		var edge: PackedVector2Array = _body(id).edge_of(_world.character(id), _way < 0)
-		found += _share_lit(drawn, id, edge) / foes.size()
+		var sprite: CharacterSprite = _world.character(id)
+		var edge: PackedVector2Array = _body(id).edge_of(sprite, _way < 0)
+		found += TABLE.share_lit(drawn, sprite, edge, _any()) / foes.size()
 	return found
 
 
@@ -672,18 +659,9 @@ func _on_their_weapons(drawn: Dictionary[Vector2i, Color]) -> Array[int]:
 	return found
 
 
-## How many rows of light stand on each other in [param drawn] where the flame is highest on what
-## fighter [param id] holds: for the Lamplighter in its lamp.
+## How tall the flame is in [param drawn] on what fighter [param id] holds.
 func _flame_on(drawn: Dictionary[Vector2i, Color], id: int) -> int:
-	var act: ClassDrawer.Act = _drawer().find(&"flame", _user)
-	if act == null:
-		return 0
-	var look := act.shown_by as LamplighterPassTheFlame
-	var foot := Vector2i(look.held_by(act, id).round())
-	var rows: int = 0
-	while _lit(drawn, Rect2i(foot - Vector2i(1, rows), Vector2i(3, 1))) > 0:
-		rows += 1
-	return rows
+	return TABLE.flame(drawn, _drawer().find(&"flame", _user), id)
 
 
 ## The pixels just over the hand that holds what fighter [param id] has.
@@ -713,30 +691,20 @@ func _check_lies_under(all: bool, ally: int) -> void:
 		var feet: int = roundi(_feet_of(hero.id).x)
 		var who: String = _name_of(hero.id)
 		assert_eq(feet > ends.x and feet < ends.y, under, "the pool is under %s" % who)
-		assert_eq(_shine(drawn, hero.id) > 3, under, "what %s holds shines" % who)
+		var lit: int = TABLE.shine(drawn, _world.character(hero.id), _any())
+		assert_eq(lit > 3, under, "what %s holds shines" % who)
 		var light: Rect2i = _over_floor(feet, feet, 16, 6).grow_side(SIDE_BOTTOM, -4)
 		assert_eq(await _behind_in(light) > 9, under, "light stands behind %s" % who)
-	assert_gt(_motes(drawn, 2 if all else 1), 2, "motes go up")
-	assert_eq(_motes(drawn, 2) > 0, all, "which are bigger at night")
+	var big: int = TABLE.motes(drawn, 2, _floor_row())
+	var motes: int = big if all else TABLE.motes(drawn, 1, _floor_row())
+	assert_gt(motes, 2, "motes go up")
+	assert_eq(big > 0, all, "which are bigger at night")
 	var above: float = _feet_of(ally).x
 	var over_head: Rect2i = _over_floor(above, above, 54, 3).grow_side(SIDE_BOTTOM, -44)
 	assert_eq(_bright(drawn, over_head) > 4, all, "a small light is over its head")
 	if not all:
 		assert_almost_eq((ends.x + ends.y) / 2.0, above, 2.0, "its middle is the ally's place")
 		assert_between(ends.y - ends.x, 50, 62, "and it is as wide as it opens")
-
-
-## The motes in [param drawn] that are [param size] pixels a side, with nothing next to them.
-func _motes(drawn: Dictionary[Vector2i, Color], size: int) -> int:
-	var found: int = 0
-	for place: Vector2i in drawn:
-		var alone: bool = place.y < _floor_row() - 5
-		for x: int in range(-1, size + 1):
-			for y: int in range(-1, size + 1):
-				var its_own: bool = mini(x, y) >= 0 and maxi(x, y) < size
-				alone = alone and drawn.has(place + Vector2i(x, y)) == its_own
-		found += 1 if alone else 0
-	return found
 
 
 ## Each spark is on its way out of the pool, and at the nearest enemy alone as its blow lands.
@@ -822,26 +790,9 @@ func _over_figures() -> Dictionary[Vector2i, Color]:
 	return drawn
 
 
-## The leftmost and the rightmost of [param drawn] in the lowest row over the floor, or
-## [constant NOWHERE].
+## The ends of what lies on the floor in [param drawn].
 func _along_floor(drawn: Dictionary[Vector2i, Color]) -> Vector2i:
-	var ends: Vector2i = NOWHERE
-	for place: Vector2i in drawn:
-		if place.y == _floor_row() - 1:
-			ends = Vector2i(mini(ends.x, place.x), maxi(ends.y, place.x))
-	return ends
-
-
-## How many of the lit pixels of what fighter [param id] holds have light on them in [param drawn].
-func _shine(drawn: Dictionary[Vector2i, Color], id: int) -> int:
-	var sprite: CharacterSprite = _world.character(id)
-	var held: LamplighterWeapons = LamplighterWeapons.of(sprite.look.drawn_sheet)
-	var to_world: Transform2D = held.to_world(sprite)
-	var found: int = 0
-	for spot: Vector2 in held.lit:
-		var at := Vector2i((to_world * (spot + LamplighterSpots.CENTRE)).floor())
-		found += 1 if _any().has(drawn.get(at, _drawer().dark)) else 0
-	return found
+	return TABLE.along_row(drawn, _floor_row() - 1)
 
 
 # --- R4 ------------------------------------------------------------------------

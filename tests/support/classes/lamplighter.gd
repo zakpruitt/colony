@@ -233,6 +233,8 @@ const LASTS: Dictionary[StringName, StringName] = {
 	&"dazzle": &"dazzle",
 	&"pass_the_flame": &"flame",
 }
+## The ends of a row in which nothing is drawn ([method along_row]).
+const NOWHERE := Vector2i(100_000, -100_000)
 
 
 func fields() -> Dictionary:
@@ -364,3 +366,80 @@ func has_outfits() -> bool:
 
 func extras() -> Dictionary[StringName, Array]:
 	return {&"mote": [&"rate", 2.0]}
+
+
+# --- How its drawing is read ---------------------------------------------------
+
+
+## The leftmost and the rightmost of [param drawn] in row [param row], or [constant NOWHERE].
+static func along_row(drawn: Dictionary[Vector2i, Color], row: int) -> Vector2i:
+	var ends: Vector2i = NOWHERE
+	for place: Vector2i in drawn:
+		if place.y == row:
+			ends = Vector2i(mini(ends.x, place.x), maxi(ends.y, place.x))
+	return ends
+
+
+## How many rows of light stand on each other in [param drawn] where the flame of [param act] is
+## highest on what fighter [param id] holds, the Lamplighter's in its lamp; none without an act.
+static func flame(drawn: Dictionary[Vector2i, Color], act: ClassDrawer.Act, id: int) -> int:
+	if act == null:
+		return 0
+	var look := act.shown_by as LamplighterPassTheFlame
+	var foot := Vector2i(look.held_by(act, id).round())
+	var rows: int = 0
+	while (
+		drawn.has(foot + Vector2i(-1, -rows))
+		or drawn.has(foot + Vector2i(0, -rows))
+		or drawn.has(foot + Vector2i(1, -rows))
+	):
+		rows += 1
+	return rows
+
+
+## The motes in [param drawn] that are [param size] pixels a side, with nothing next to them, above
+## what lies on the floor at row [param floor_row].
+static func motes(drawn: Dictionary[Vector2i, Color], size: int, floor_row: int) -> int:
+	var found: int = 0
+	for place: Vector2i in drawn:
+		var alone: bool = place.y < floor_row - 5
+		for x: int in range(-1, size + 1):
+			for y: int in range(-1, size + 1):
+				var its_own: bool = mini(x, y) >= 0 and maxi(x, y) < size
+				alone = alone and drawn.has(place + Vector2i(x, y)) == its_own
+		found += 1 if alone else 0
+	return found
+
+
+## How many of the lit pixels of what [param hero] holds have one of [param light] on them in
+## [param drawn].
+static func shine(
+	drawn: Dictionary[Vector2i, Color], hero: CharacterSprite, light: Array[Color]
+) -> int:
+	var held: LamplighterWeapons = LamplighterWeapons.of(hero.look.drawn_sheet)
+	var to_world: Transform2D = held.to_world(hero)
+	var found: int = 0
+	for spot: Vector2 in held.lit:
+		var at := Vector2i((to_world * (spot + LamplighterSpots.CENTRE)).floor())
+		found += 1 if light.has(drawn.get(at, Color.BLACK)) else 0
+	return found
+
+
+## The share of [param places] on the body of [param monster] that have one of [param light] on them
+## in [param drawn], at most [param off] pixels up or down from there.
+static func share_lit(
+	drawn: Dictionary[Vector2i, Color],
+	monster: CharacterSprite,
+	places: PackedVector2Array,
+	light: Array[Color],
+	off: int = 0
+) -> float:
+	var spots: PackedVector2Array = places.duplicate()
+	LamplighterBody.of(monster.look.drawn_sheet).bring_to_world(monster, places, spots)
+	var found: int = 0
+	for spot: Vector2 in spots:
+		var lit: bool = false
+		for up: int in range(-off, off + 1):
+			lit = lit or light.has(drawn.get(Vector2i(spot) + Vector2i.UP * up, Color.BLACK))
+		found += 1 if lit else 0
+	return float(found) / spots.size()
