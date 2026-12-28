@@ -41,11 +41,13 @@ brings it until all eight are done (414).
 - **R7. It costs what the others cost:** it has no more acts and sparks at once than the seven of today (`test_175`), and
   nothing is made or loaded in a fight. Where its moves last longer than theirs, more of its acts are on screen on
   average: the pull request says how many.
-- **R8. A large number stays rare.** Half of all hits can be critical with the Lamplighter there, and a large number for
-  each of them hides names and leaves other numbers no room (a name lay over a number in a third of all frames). A
-  critical hit's number is large while no bigger one shows that is large; one that is smaller than such a one is written
-  at the ordinary size, gold and with its `!` as ever. With that every party of one hero for each role can be read as
-  spec 400 counts it, with room to spare: over 13 fights no party is above 28%.
+- **R8. One large number at a time.** Half of all hits can be critical with the Lamplighter there, and a large number for
+  each of them hides names and leaves other numbers no room (a name lay over a number in a third of all frames). Of the
+  critical hits that show, only the biggest is written large. One that comes and is bigger takes the size over, and the
+  number that had it goes on at the ordinary size, as any does after it has popped; one that is smaller is written at
+  the ordinary size, gold and with its `!` as ever. Two on one enemy at once are one number, as they always were. A name
+  gives way to a number once it has shown for 0.5 seconds (0.6 before). With that every party of one hero for each role
+  can be read as spec 400 counts it, and over 13 fights no party is above 29%.
 
 ## Its numbers
 
@@ -154,7 +156,7 @@ In `tests/acceptance/test_410_the_lamplighter.gd`.
 | R3 | `test_r3_each_move_is_seen_on_its_beat`, and `test_talent_pictures` | each landing drawn on its tick at the one it reached; every augment changes the drawing |
 | R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability; a step and a strike in the middle of each |
 | R6, R7 | the tests over every hero (175, 184, 264, 269, 291 and the rest) | they take it in by itself |
-| R8 | `test_r8_a_large_number_stays_rare` | two critical hits at once, the smaller first and last, over one target and over two; and the count of `test_400` for each party |
+| R8 | `test_r8_one_large_number_at_a_time` | two critical hits, the smaller first and last, over one target and over two: the biggest is large, and there is no other; and the count of `test_400` for each party |
 
 R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
 
@@ -227,9 +229,10 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `tests/acceptance/test_057_lively_moves.gd` (r9, the showcase's moment: as many kinds of gesture as the class has, up
   to two. This hero's four are one gesture, the lantern raised)
 - `docs/combat/lamplighter.md`
-- `game/effects/fight_numbers.gd`, `game/effects/combat_effects.gd` and `game/effects/fx_text.gd` (R8 only), any older test
-  that asks for a large number where two critical hits fall together, `docs/style-bible.md` ("Numbers") and
-  `docs/wiki/combat.html` (what a critical number looks like)
+- R8 only: `game/effects/fight_numbers.gd`, `game/effects/combat_effects.gd`, `game/effects/fx_text.gd` and
+  `game/effects/ability_effects.gd` (how long a name shows before it gives way); any older test that asks for a large
+  number where two critical hits fall together, for where one starts or for the time a name has; `docs/style-bible.md`,
+  `docs/architecture.md` and `docs/wiki/combat.html` (what they say of numbers and names)
 
 ## Open questions
 
