@@ -216,6 +216,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
   lines)
 - `tests/acceptance/test_380_recorded_games.gd` (`NOT_MET`), `tests/acceptance/test_380_every_class.gd` (how long the
   front hero is kept hurt)
+- `tests/support/drawn_abilities_fixture.gd` (its shared fight hurts the heroes for an ability that waits for a hurt
+  ally as well as for one that heals)
 - `docs/combat/clockmaker.md`
 
 ## Open questions
