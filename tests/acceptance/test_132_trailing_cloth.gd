@@ -181,7 +181,7 @@ func test_r1_each_class_has_its_ribbon() -> void:
 		assert_eq(Vector2i(cloth.links()[0].floor()), mirrored, "%s: mirrored" % class_id)
 		sprite.set_facing(1)
 		sprite.play_walk()
-		_play_lone(sprite, 0.4)
+		_play_lone(sprite, 0.4 + STEP)  # ends on a frame its beat moves it in
 		var leaning: Vector2i = _anchor_on_head(sprite, class_id)
 		assert_eq(Vector2i(cloth.links()[0].floor()), leaning, "%s: rides the lean" % class_id)
 		assert_ne(leaning, at_rest, "%s: the lean moves it" % class_id)
