@@ -220,14 +220,20 @@ and the starter of its role. So a hero is fitted before a cache may hold it, aga
 - **A level is good to one, now and then to two.** The three fights are in three rooms on three sets of dice, the same
   for every party. On twelve seeds two parties in three kept their level, and two in 32 moved by two. The fury makes a
   close fight go either way: past Mossy Hollow a party wins up to seven of twelve at the level under its own. Before you
-  act on a single level: `--seeds=12`, and a test that asks who wins at one plays twelve fights too.
+  act on a single level: `--seeds=12`, and a test that asks who wins at one plays twelve fights too. At the Deep Maw
+  even twelve are luck: at level 52 the four who start win 6 of 12 and 29 of 48, so `test_229` plays 48.
 - **Three seeds say little of how far the parties lie apart.** Of eight levels, each good to one or two, the distance
   is from the luckiest to the unluckiest: at 22 damages of the Deep Maw from 760 to 1,000 it was 4 to 7 on twelve seeds
   and 5 to 9 on three, and one alone kept to 5 on both. `tools/tests/runs/test_parties.py` plays three, so it can fail
   on a change that is right: look with `--seeds=12` before you move a number for it.
+- **What holds a guardian's numbers** is in many places. Run them all before you open the pull request: the whole
+  `runs` step (`test_parties`; `test_sim_hours`, when each first falls; `test_sim_home`, how long a whole tree takes in
+  Mossy Hollow, where the Slime King stands on every fifth stage), and the GUT scripts `test_020`, `test_024`,
+  `test_049`, `test_229` (who wins at the level an area asks for), `test_298`, `test_380_recorded_games`, `test_395` and
+  `test_weak_guardians`.
 - **Try a guardian's numbers in a script**, not in its file: one in `.shots/` that sets `Content.monster(id).damage` and
-  asks a `GuardianFights` who wins tries a dozen values in one run. One that extends `tools/godot/run_sim.gd` and sets it
-  in `_start` plays the hours with it.
+  asks a `GuardianFights` who wins tries a dozen values in one run. One that extends `tools/godot/run_sim.gd` and sets
+  it in `_start` plays the hours with it.
 - **`no <role>`** (`--without`) is how many more levels the other three need with that hero left out: what the role is
   worth. `never`, here or under `level`: the cap is not enough.
 - **`--heroes --level=N`** puts each class among the first heroes of the other roles, for 60 seconds against foes who
