@@ -23,6 +23,7 @@ func _init() -> void:
 	add_look(ClockmakerWindUp.ID, ClockmakerWindUp.new(self))
 	add_look(ClockmakerOnceMore.ID, ClockmakerOnceMore.new(self))
 	add_look(ClockmakerTurnItBack.ID, ClockmakerTurnItBack.new(self))
+	add_look(ClockmakerStopTheClock.ID, ClockmakerStopTheClock.new(self))
 
 
 func class_id() -> StringName:

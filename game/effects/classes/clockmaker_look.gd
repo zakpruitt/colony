@@ -98,9 +98,24 @@ func draw_click(act: ClassDrawer.Act, since: float) -> void:
 	var dashed: Vector3 = Vector3.ZERO
 	if share > 0.5:
 		dashed = DrawerCanvas.dashes(Vector2(wide, wide), 2, 2)
-	drawer.ring(
-		watch_of(act), Vector2(wide, wide), lines.hot if share < 0.4 else lines.colour, dashed
-	)
+	ring(watch_of(act), Vector2(wide, wide), lines.hot if share < 0.4 else lines.colour, dashed)
+
+
+## A ring over the figures, none of it on the floor's row or below it.
+func ring(centre: Vector2, radius: Vector2, colour: Color, dashed: Vector3 = Vector3.ZERO) -> void:
+	drawer.ring(centre, radius, colour, dashed, DrawerCanvas.RING_POINTS, drawer.floor_row())
+
+
+## A stroke [param long] pixels long, [param out] of [param from], none of it on the floor's row or
+## below it.
+func stroke(from: Vector2, out: Vector2, long: float, colour: Color) -> void:
+	var to: Vector2 = from + out * long
+	var under: float = drawer.floor_row() - 1.0
+	if from.y > under:
+		return
+	if to.y > under:
+		to = from.lerp(to, (under - from.y) / (to.y - from.y))
+	drawer.px_line(from, to, colour)
 
 
 ## 1 for a fighter [param id] that faces right, -1 for one that faces left.
@@ -121,6 +136,26 @@ func nearest_to(id: int) -> int:
 func feet_of(id: int, otherwise: Vector2 = Vector2.ZERO) -> Vector2:
 	var sprite: CharacterSprite = drawer.world().character(id)
 	return sprite.position if sprite != null else otherwise
+
+
+## How far from there its body is drawn in this frame: it lunges, is thrown back and hops, and a
+## look may have it moved ([method ClockmakerTouch.move]).
+func shift_of(id: int) -> Vector2:
+	var sprite: CharacterSprite = drawer.world().character(id)
+	var aside: float = ClockmakerTouch.aside_of(sprite) if sprite != null else 0.0
+	return own_shift_of(id) + Vector2(aside, 0.0)
+
+
+## The same without what a look does to it.
+func own_shift_of(id: int) -> Vector2:
+	var sprite: CharacterSprite = drawer.world().character(id)
+	if sprite == null:
+		return Vector2.ZERO
+	var shift: Vector2 = sprite.seat.rig_shift()
+	if sprite.monster != null:
+		var own: Vector2 = sprite.monster.body.shift
+		shift += Vector2(own.x * sprite.seat.facing, own.y).round()
+	return shift
 
 
 ## A ghost of fighter [param id], in the pool from now on, or null when it is not shown.

@@ -61,6 +61,12 @@ const BIRD: Array[Vector3i] = [
 ## The box of the cuckoo's doorway, from its middle, and how wide each of its doors is.
 const DOORWAY: Rect2i = Rect2i(-3, -4, 7, 8)
 const DOOR_WIDE: float = 4.0
+## Half as wide as a brush is, and how far its handle goes to the side and up.
+const BRUSH: int = 3
+const HANDLE: Vector2 = Vector2(5, 6)
+## How long the two hands of a small clock are that somebody drags.
+const LONG_HAND: float = 9.0
+const SHORT_HAND: float = 6.0
 ## Half the length of each row of the watch.
 const WATCH_ROWS: Array[int] = [1, 2, 3, 3, 3, 2, 1]
 ## Where an alarm clock's bells and feet are on its rim, either side of the top, as shares of the
@@ -165,6 +171,29 @@ static func spring(on: DrawerCanvas, from: Vector2, to: Vector2, colour: Color) 
 	var across: Vector2 = along.orthogonal()
 	for i: int in long + 1:
 		on.px(from + along * i + across * COILS[i % COILS.size()], colour)
+
+
+## A brush whose bristles are at [param at], its handle leaning up to the side it comes from as it
+## goes the way [param way] (1 right, -1 left).
+static func brush(on: DrawerCanvas, at: Vector2, way: float, worn: DeepglowTone) -> void:
+	var tip := Vector2i(at.round())
+	on.px_rect(Rect2i(tip.x - BRUSH, tip.y - 1, BRUSH * 2 + 1, 1), worn.hot)
+	for x: int in range(-BRUSH, BRUSH + 1, 2):
+		on.px_rect(Rect2i(tip.x + x - roundi(way), tip.y, 1, 2), worn.colour)
+	var top := Vector2(tip.x, tip.y - 2)
+	on.px_line(top, top + Vector2(-way * HANDLE.x, -HANDLE.y), worn.colour)
+
+
+## The two hands of a small clock that lie behind whoever drags them, from their pin at
+## [param pin] the way [param way] (1 right, -1 left); [param lifted] of a turn over the floor.
+static func dragged_hands(
+	on: DrawerCanvas, pin: Vector2, way: float, lifted: float, worn: DeepglowTone
+) -> void:
+	var long: Vector2 = Vector2(way, 0.0).rotated(-way * lifted * TAU)
+	var short: Vector2 = Vector2(way, 0.0).rotated(-way * (lifted + 0.13) * TAU)
+	on.px_line(pin, pin + long * LONG_HAND, worn.colour)
+	on.px_line(pin, pin + short * SHORT_HAND, worn.hot)
+	on.px_rect(Rect2i(Vector2i(pin.round()) - Vector2i.ONE, Vector2i(2, 2)), Color.WHITE)
 
 
 ## The watch about [param at], out on its chain from [param hand].

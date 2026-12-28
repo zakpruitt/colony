@@ -44,10 +44,11 @@ static func lay(
 	with: ClassDrawer.Act,
 	seconds: float = INF,
 	after: float = 0.0
-) -> void:
+) -> ClockmakerTouch:
 	var made: ClockmakerTouch = _made(by, id, what, with, seconds)
 	made.age = -after
 	made._world.fx.add(made, BUDGET)
+	return made
 
 
 ## Has fighter [param id] of [param by]'s world drawn beside where it stands, by [param along]
@@ -58,6 +59,12 @@ static func move(
 	var made: ClockmakerTouch = _made(by, id, Does.MOVES, with, seconds)
 	made.way = along
 	made._world.fx.add(made, BUDGET)
+
+
+## How many pixels to the right of where it stands [param sprite] is drawn by a touch.
+static func aside_of(sprite: CharacterSprite) -> float:
+	var mirror := sprite.get_node("Mirror") as Node2D
+	return mirror.position.x - (0.0 if sprite.seat.facing > 0 else 1.0)
 
 
 static func _made(
@@ -72,6 +79,11 @@ static func _made(
 	made._drawer = by
 	made._world = by.world()
 	return made
+
+
+## It is over: the next frame goes without it.
+func let_go() -> void:
+	life = age
 
 
 func advance(delta: float) -> bool:

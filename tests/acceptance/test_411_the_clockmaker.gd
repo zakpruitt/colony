@@ -293,6 +293,7 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 		await _check_once_more(taken == 1)
 		await _check_wind_up(taken == 1)
 		await _check_turn_it_back(taken == 1)
+		await _check_stop_the_clock(taken == 1)
 
 
 ## A clock face opens round the ally as the watch winds up and clicks. Each blow that happens again
@@ -427,14 +428,101 @@ func _nearer(id: int, to: int) -> float:
 	return aside * signf(_feet_of(to).x - _feet_of(id).x)
 
 
-## In this frame what the drawer has over the figures lies on each fighter of [param reached] and
-## on no enemy else.
-func _check_seen_at(reached: Array[int], what: String) -> void:
-	assert_gt(reached.size(), 0, "%s: it lands on somebody" % what)
+## A huge clock face opens behind the enemies, and from the use on its hands stand still and the
+## watch hangs in the air. Each enemy that is stopped loses its colour, and a star stays on it for
+## each blow that waits, on nobody else; as its time goes on they all burst.
+func _check_stop_the_clock(all: bool) -> void:
+	_stood_apart(&"stop_the_clock")
+	var foes: Array[Combatant] = _battle.monsters
+	var rogue: Combatant = _battle.heroes[1]
+	_cast(&"stop_the_clock", SimEvent.Kind.ABILITY_STARTED)
+	_play_to(_sim.tick + 1)
+	var middle: Vector2 = (_feet_of(foes[0].id) + _feet_of(foes[2].id)) / 2.0 - Vector2(0, 36)
+	assert_between(_rim_seen(await _snap(), middle, 40), 0.1, 0.9, "a face opens behind them")
+	var from: int = _cast(&"stop_the_clock").tick
+	assert_eq(_word_said(), "CLICK", "the watch clicks")
+	assert_gt(_rim_seen(await _snap(), middle, 40), 0.9, "and the face stands")
+	assert_gt(_washed(foes[0].id), 0.5, "each enemy loses its colour")
+	_play_into(from + 2)
+	assert_eq(_world.character(_user).look.pose, &"bare", "the watch hangs in the air")
+	assert_eq(_lit(await _in_front(), _about(foes[0].id, 7)), 0, "no blow waits")
+	_strike(rogue, foes[0], 30)
+	_play_into(from + 3)
+	await _check_seen_at([foes[0].id], "stop_the_clock, 3")
+	_play_into(from + 5)
+	var one: int = _lit(await _in_front(), _about(foes[0].id))
+	_battle.deal(rogue, foes[0], 60, true, Battle.Via.STRIKE)
+	_play_into(from + 8)
+	var both: int = _lit(await _in_front(), _about(foes[0].id))
+	assert_gt(both, 2 * one, "a critical blow's star is bigger")
+	if all:
+		await _check_while_it_stands(from)
+	var ends: int = from + (32 if all else 20)
+	_play_into(ends - 1)
+	var wait: int = _lit(await _in_front(), _about(foes[0].id))
+	assert_gt(wait, both + (8 if all else -1), "the stars stay, and with Interest they swell")
+	_play_into(ends)
+	assert_eq(_washed(foes[0].id), 0.0, "as its time goes on it has its colour")
+	assert_gt(_lit(await _in_front(), _about(foes[0].id)), 0, "and all of it lands")
+	if all:
+		await _check_after_it_stood(from)
+	_play_into(from + (75 if all else 24))
+	assert_eq((await _snap()).size(), 0, "it is all gone")
+	assert_eq(_world.character(_user).look.pose, &"", "and the watch is in its hand")
+
+
+## A brush at each ally as it is healed, a small face behind the strongest enemy as it is stunned.
+func _check_while_it_stands(from: int) -> void:
+	var allies: Array[Combatant] = _battle.heroes
+	_play_into(from + 9)
+	var before: Dictionary[Vector2i, Color] = await _in_front()
+	_play_into(from + 10)
+	var dusted: Dictionary[Vector2i, Color] = await _in_front()
+	for ally: Combatant in [allies[0], allies[1], allies[3]]:
+		var more: int = _lit(dusted, _about(ally.id)) - _lit(before, _about(ally.id))
+		assert_gt(more, 8, "%s is dusted off" % _name_of(ally.id))
+	var foes: Array[Combatant] = _battle.monsters
+	_play_into(from + 20)
+	await _check_seen_at([foes[0].id, foes[2].id], "stop_the_clock, 20")
+
+
+## The hands of a small clock drag behind each enemy that is slowed, and the strongest stands still
+## before its own face until its stun is over.
+func _check_after_it_stood(from: int) -> void:
+	var foes: Array[Combatant] = _battle.monsters
+	var strongest: int = foes[2].id
+	var small := Vector2(_mid(strongest))
+	_play_into(from + 38)
+	assert_gt(_rim_seen(await _snap(), small, 13), 0.7, "a small face stands behind the strongest")
+	assert_gt(_washed(strongest), 0.5, "which has no colour yet")
+	var drawn: Dictionary[Vector2i, Color] = await _in_front()
+	for i: int in 3:
+		var heel := Rect2i(_mid(foes[i].id) + Vector2i(3, -4), Vector2i(18, 14))
+		assert_gt(_lit(drawn, heel), 4, "hands drag behind enemy %d" % (i + 1))
+	_play_into(from + 46)
+	assert_lt(_rim_seen(await _snap(), small, 13), 0.1, "the small face has gone")
+	assert_eq(_washed(strongest), 0.0, "and the strongest moves again")
+
+
+## How far fighter [param id]'s figure is washed in another colour, 0 to 1.
+func _washed(id: int) -> float:
+	return _world.character(id).look.shown_tint()
+
+
+## What the drawer has over the figures in this frame.
+func _in_front() -> Dictionary[Vector2i, Color]:
 	var behind: Node2D = _drawer().get_node("Behind")
 	behind.visible = false
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
 	behind.visible = true
+	return drawn
+
+
+## In this frame what the drawer has over the figures lies on each fighter of [param reached] and
+## on no enemy else.
+func _check_seen_at(reached: Array[int], what: String) -> void:
+	assert_gt(reached.size(), 0, "%s: it lands on somebody" % what)
+	var drawn: Dictionary[Vector2i, Color] = await _in_front()
 	for i: int in 3:
 		var id: int = _battle.monsters[i].id
 		var lit: int = _lit(drawn, _about(id, 7))

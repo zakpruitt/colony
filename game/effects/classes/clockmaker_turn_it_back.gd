@@ -46,6 +46,8 @@ class Turning:
 	## When Further Back and Haven't We Met land; never without.
 	var further: float = INF
 	var meets: float = INF
+	## Who steps forward again, or -1 until that is known, and whether it has wondered.
+	var met: int = -1
 	var wonders: bool = false
 	var younger: bool = false
 	var alarm: bool = false
@@ -299,8 +301,7 @@ func _carry(number: FxText, act: ClassDrawer.Act, pull: Pull) -> bool:
 	return true
 
 
-## The use undid a blow: it has landed on who dealt it. Haven't We Met has that one step forward
-## again later, and be pulled back.
+## The use undid a blow: it has landed on who dealt it.
 func struck(event: SimEvent) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"turned", event.source_id)
 	if act == null or event.kind != SimEvent.Kind.HIT:
@@ -312,10 +313,28 @@ func struck(event: SimEvent) -> void:
 			turning.first.let_go = 0.0
 		turning.first = _pull(act, event.target_id, 0.0)
 	if turning.meets < INF:
-		var again: Pull = _pull(act, event.target_id, turning.meets)
-		again.begins = turning.meets - STEPS
-		again.caught = turning.meets - GOES_BACK
-		again.far = STEP
+		_meet_again(act, turning, event.target_id)
+
+
+## Haven't We Met has [param who] step forward again, and be pulled back.
+func _meet_again(act: ClassDrawer.Act, turning: Turning, who: int) -> void:
+	turning.met = who
+	var again: Pull = _pull(act, who, turning.meets)
+	again.begins = turning.meets - STEPS
+	again.caught = turning.meets - GOES_BACK
+	again.far = STEP
+
+
+## With no blow undone, that is whoever would be struck as one that struck the ally.
+func _find_who_is_met(act: ClassDrawer.Act, turning: Turning) -> void:
+	var battle: Battle = drawer.world().simulation.expedition.battle
+	var user: Combatant = battle.combatant(act.source) if battle != null else null
+	var ally: Combatant = battle.combatant(act.target) if battle != null else null
+	if user == null or ally == null:
+		return
+	var striker: Combatant = battle.aim.striker_of(user, ally)
+	if striker != null:
+		_meet_again(act, turning, striker.id)
 
 
 func landed(event: SimEvent, _effect: AbilityEffect, _augment: StringName) -> void:
@@ -380,20 +399,22 @@ func tick(act: ClassDrawer.Act, _delta: float) -> void:
 		&"turned":
 			if act.age < SWINGS_ON:
 				watch_is_out(act)
-			_wonder(act)
+			var turning: Turning = drawer.shape_of(act) as Turning
+			if turning.meets < INF and turning.met < 0:
+				_find_who_is_met(act, turning)
+			_wonder(act, turning)
 		&"worn":
 			if not drawer.standing(act.target):
 				act.life = act.age
 
 
 ## The enemy that steps forward again asks itself something as it stops.
-func _wonder(act: ClassDrawer.Act) -> void:
-	var turning: Turning = drawer.shape_of(act) as Turning
-	if turning.wonders or act.age < turning.meets - STOPS or turning.struck.is_empty():
+func _wonder(act: ClassDrawer.Act, turning: Turning) -> void:
+	if turning.wonders or turning.met < 0 or act.age < turning.meets - STOPS:
 		return
 	turning.wonders = true
-	if drawer.standing(turning.first.who):
-		var over: Vector2 = drawer.head_of(turning.first.who) - Vector2(0.0, WORD_UP)
+	if drawer.standing(turning.met):
+		var over: Vector2 = drawer.head_of(turning.met) - Vector2(0.0, WORD_UP)
 		SmallWord.say(drawer.world(), "?", over, act.source)
 
 
@@ -504,7 +525,7 @@ func draw(act: ClassDrawer.Act) -> void:
 func _draw_rings(act: ClassDrawer.Act, turning: Turning, pull: Pull) -> void:
 	var wide: float = drawer.height_of(pull.who) * RING_WIDE
 	wide = roundf(clampf(wide, RING_LEAST, RING_MOST))
-	var waist: Vector2 = drawer.middle_of(pull.who)
+	var waist: Vector2 = drawer.middle_of(pull.who) + own_shift_of(pull.who)
 	for i: int in range(RINGS - 1, -1, -1):
 		var then: float = act.age - i * LAGS
 		if then < pull.caught:
@@ -512,7 +533,7 @@ func _draw_rings(act: ClassDrawer.Act, turning: Turning, pull: Pull) -> void:
 		var at: Vector2 = waist + Vector2(_aside(act, turning, pull.who, then), 0.0)
 		var worn: Color = lines.hot if i == 0 else lines.colour
 		var size := Vector2(wide - i, roundf(wide * RING_TALL) - i)
-		drawer.ring(at, size, worn if i < 2 else lines.dim)
+		ring(at, size, worn if i < 2 else lines.dim)
 
 
 ## The watch on its chain, going round backwards over the hand, and in again.
@@ -545,19 +566,17 @@ func _draw_struck(act: ClassDrawer.Act, turning: Turning) -> void:
 		var who: int = turning.struck[i]
 		if share >= 1.0 or drawer.world().character(who) == null:
 			continue
-		var at: Vector2 = drawer.middle_of(who)
-		at.x += _aside(act, turning, who, act.age)
+		var at: Vector2 = drawer.middle_of(who) + shift_of(who)
 		var wide: float = roundf(lerpf(LANDS_FROM, LANDS_TO, DrawerMath.ease_out(share)))
-		drawer.ring(at, Vector2(wide, wide), lines.hot if share < 0.5 else lines.colour)
-		for stroke: int in 4:
-			var out: Vector2 = Vector2.from_angle(PI / 4.0 + stroke * PI / 2.0)
-			var from: float = lerpf(4.0, 11.0, share)
-			drawer.px_line(at + out * from, at + out * (from + 4.0 * (1.0 - share)), Color.WHITE)
+		ring(at, Vector2(wide, wide), lines.hot if share < 0.5 else lines.colour)
+		for side: int in 4:
+			var out: Vector2 = Vector2.from_angle(PI / 4.0 + side * PI / 2.0)
+			stroke(at + out * lerpf(4.0, 11.0, share), out, 4.0 * (1.0 - share), Color.WHITE)
 
 
 ## The lines open on the enemy so far.
 func _draw_scars(act: ClassDrawer.Act) -> void:
-	var middle: Vector2 = drawer.middle_of(act.target)
+	var middle: Vector2 = drawer.middle_of(act.target) + shift_of(act.target)
 	var tall: float = drawer.height_of(act.target)
 	for i: int in SCARS.size():
 		var since: float = act.age - i * SCARS_APART

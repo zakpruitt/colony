@@ -237,7 +237,8 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 func _follow(act: ClassDrawer.Act, wound: Wound) -> void:
 	var facing: float = facing_of(act.target)
 	wound.way = -facing
-	wound.at = feet_of(act.target, act.at) + Vector2(BACK.x * facing, BACK.y)
+	var body: Vector2 = feet_of(act.target, act.at) + shift_of(act.target)
+	wound.at = body + Vector2(BACK.x * facing, BACK.y)
 
 
 ## How often the ally of [param act] has become faster, as [constant SPINS] counts it.
