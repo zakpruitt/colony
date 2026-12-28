@@ -3,7 +3,14 @@ extends StrikeFixture
 
 ## The heroes that strike in a way of their own.
 const EIGHT: Array[StringName] = [
-	&"charmer", &"reaper", &"enforcer", &"lamplighter", &"clockmaker", &"druid", &"shepherd"
+	&"shellback",
+	&"charmer",
+	&"reaper",
+	&"enforcer",
+	&"lamplighter",
+	&"clockmaker",
+	&"druid",
+	&"shepherd",
 ]
 const TODAY: Array[StringName] = [&"knight", &"mage", &"rogue", &"cleric", &"bard"]
 ## The tiles a strike is seen from, and the reach of who strikes: a blow, and a shot from close by,
@@ -123,7 +130,7 @@ func test_r2_it_lands_with_the_blow() -> void:
 ## the next wind-up begins.
 func _assert_in_time(what: String) -> void:
 	var early: Array[int] = [0]
-	var strike: HeroStrike = _strike()
+	var strike: HeroStrike = _own_strike()
 	var landed: Callable = func() -> void: early[0] += 1 if strike.now >= strike.lands else 0
 	_play_to(SimEvent.Kind.ATTACK_STARTED)
 	assert_eq(strike.stage, HeroStrike.Stage.WINDING, "%s: it winds up at once" % what)
@@ -138,8 +145,8 @@ func _assert_in_time(what: String) -> void:
 
 
 func _assert_touches(what: String) -> void:
-	var body: Rect2 = SpriteBounds.body_rect(_world.character(_strike().target))
-	var place: Vector2 = _strike().at
+	var body: Rect2 = SpriteBounds.body_rect(_world.character(_own_strike().target))
+	var place: Vector2 = _own_strike().at
 	assert_true(body.grow(TOUCH).has_point(place), "%s: at %s, in %s" % [what, place, body])
 
 
@@ -165,23 +172,23 @@ func _assert_heard_late(class_id: StringName) -> void:
 		for i: int in _tick_frames:
 			_world.sync(_frame_seconds)
 			if i == 0:
-				stages.append(_strike().stage)
-				places.append(_strike().at)
+				stages.append(_own_strike().stage)
+				places.append(_own_strike().at)
 	for late: int in range(1, World.STALL_TICKS):
 		_stand_off(class_id, 5.0)
 		for i: int in late + 1:
 			_sim.step()
 		_world.sync(_frame_seconds)
 		var what: String = "%s, heard %d ticks late" % [class_id, late]
-		assert_eq(_strike().stage, stages[late], "%s: as far as it would be" % what)
-		var off: float = _strike().at.distance_to(places[late])
+		assert_eq(_own_strike().stage, stages[late], "%s: as far as it would be" % what)
+		var off: float = _own_strike().at.distance_to(places[late])
 		assert_lt(off, 8.0, "%s: where it would be" % what)
 		assert_eq(_world.bolts.flying.size(), 0, "%s: no streak" % what)
 	_stand_off(class_id, 5.0)
 	_play_to(SimEvent.Kind.ATTACK_STARTED)
 	_stall()
 	_world.sync(_frame_seconds)
-	assert_eq(_strike().stage, HeroStrike.Stage.REST, "%s: not after a stall" % class_id)
+	assert_eq(_own_strike().stage, HeroStrike.Stage.REST, "%s: not after a stall" % class_id)
 	assert_true(_is_whole(), "%s: whole after a stall" % class_id)
 
 
@@ -223,15 +230,15 @@ func _assert_lets_go(
 	cut.call()
 	_play_frame()
 	for i: int in _tick_frames:
-		if _strike().stage != HeroStrike.Stage.REST:
+		if _own_strike().stage != HeroStrike.Stage.REST:
 			_play_frame()
 	var told: String = "%s, stage %d, %s" % [class_id, stage, what]
-	assert_eq(_strike().stage, HeroStrike.Stage.REST, "%s: over" % told)
+	assert_eq(_own_strike().stage, HeroStrike.Stage.REST, "%s: over" % told)
 	assert_true(_is_whole(), "%s: whole again" % told)
 	assert_eq(_world.bolts.flying.size(), 0, "%s: no streak" % told)
 	for i: int in 60:
 		_play_frame(false)
-	assert_eq(_strike().sparks(), 0, "%s: nothing in the air" % told)
+	assert_eq(_own_strike().sparks(), 0, "%s: nothing in the air" % told)
 
 
 func _hear_of(kind: SimEvent.Kind) -> void:
@@ -270,9 +277,9 @@ func _assert_comes_home_from_a_kill(class_id: StringName) -> void:
 	_aim.health = 1
 	_play_to(SimEvent.Kind.HIT)
 	assert_true(_world.character(_aim.id).is_dead(), "(%s kills)" % class_id)
-	assert_eq(_strike().stage, HeroStrike.Stage.BACK, "%s: it comes home" % class_id)
+	assert_eq(_own_strike().stage, HeroStrike.Stage.BACK, "%s: it comes home" % class_id)
 	_play_to(SimEvent.Kind.ATTACK_STARTED)
-	assert_eq(_strike().target, _other.id, "%s: and goes out again" % class_id)
+	assert_eq(_own_strike().target, _other.id, "%s: and goes out again" % class_id)
 
 
 ## While a look has its hero's figure, or some of it, a strike is a swing and a streak; the one
@@ -293,21 +300,21 @@ func _assert_an_ability_has_the_figure(class_id: StringName) -> void:
 		_stand_off(class_id, 3.0)
 		drawer.asks = takes[what]
 		_play_to(SimEvent.Kind.ATTACK_STARTED)
-		assert_eq(_strike().stage, HeroStrike.Stage.REST, "%s: not shown" % told)
+		assert_eq(_own_strike().stage, HeroStrike.Stage.REST, "%s: not shown" % told)
 		assert_true(_striker().is_attacking(), "%s: it swings" % told)
 		_play_to(SimEvent.Kind.PROJECTILE_LAUNCHED)
-		assert_eq(_strike().stage, HeroStrike.Stage.REST, "%s: not shown at all" % told)
+		assert_eq(_own_strike().stage, HeroStrike.Stage.REST, "%s: not shown at all" % told)
 		assert_eq(_world.bolts.flying.size(), 1, "%s: a streak" % told)
 		_play_to(SimEvent.Kind.HIT)
 		drawer.asks = Callable()
 		_play_to(SimEvent.Kind.ATTACK_STARTED)
-		assert_eq(_strike().stage, HeroStrike.Stage.WINDING, "%s: its own again" % told)
+		assert_eq(_own_strike().stage, HeroStrike.Stage.WINDING, "%s: its own again" % told)
 		drawer.asks = takes[what]
 		_play_frame()
 		_play_frame(false)
 		drawer.asks = Callable()
 		_play_frame(false)
-		assert_eq(_strike().stage, HeroStrike.Stage.REST, "%s: it gives way" % told)
+		assert_eq(_own_strike().stage, HeroStrike.Stage.REST, "%s: it gives way" % told)
 		assert_true(_is_whole(), "%s: and leaves nothing" % told)
 
 
@@ -317,6 +324,7 @@ func _assert_an_ability_has_the_figure(class_id: StringName) -> void:
 func test_r4_each_as_the_page_shows_it() -> void:
 	_open_fight(false)
 	var looks: Dictionary[StringName, Callable] = {
+		&"shellback": _see_the_shell,
 		&"charmer": _see_the_snake,
 		&"reaper": _see_the_mist,
 		&"enforcer": _see_the_puck,
@@ -327,6 +335,7 @@ func test_r4_each_as_the_page_shows_it() -> void:
 	}
 	# The pixel of its figure that each strikes from.
 	var grips: Dictionary[StringName, Array] = {
+		&"shellback": [&"arm", ShellbackStrike.ON_ARM + Vector2(6, 0)],
 		&"charmer": [&"head", CharmerCompanion.OVER[-1]],
 		&"reaper": [&"arm", Vector2(18, 17)],
 		&"enforcer": [&"weapon", Vector2(26, 30)],
@@ -356,6 +365,28 @@ func test_r4_each_as_the_page_shows_it() -> void:
 	_see_the_lamb_turn()
 	await _see_them_painted()
 	assert_push_error_count(0)
+
+
+## The Shellback's: the shell leaves its arm (its pose bare from then on), goes out, and is reeled
+## in with slime dripping, until it is on the arm again.
+func _see_the_shell(frames: Array[StrikeFrame], what: String) -> void:
+	for frame: StrikeFrame in frames:
+		var gone: bool = frame.stage == HeroStrike.Stage.OUT
+		gone = gone or (frame.stage == HeroStrike.Stage.BACK and frame.share < 0.6)
+		if gone and frame.pose != &"bare":
+			_wrong.append("a shell on its arm too")
+		if frame.stage == HeroStrike.Stage.WINDING and frame.pose != &"":
+			_wrong.append("no shell on its arm yet")
+		if frame.taken or not frame.seen:
+			_wrong.append("its figure is not its own")
+	var out: Array[StrikeFrame] = _at_stage(frames, HeroStrike.Stage.OUT)
+	_assert_goes_on(out, what)
+	assert_lt(out[0].at.distance_to(out[0].grip), 5.0, "%s: off its arm" % what)
+	assert_eq(frames[-1].pose, &"", "%s: and on it again" % what)
+	var most: int = 0
+	for frame: StrikeFrame in _at_stage(frames, HeroStrike.Stage.BACK):
+		most = maxi(most, frame.sparks)
+	assert_gt(most, 3, "%s: slime drips" % what)
 
 
 ## The Charmer's: the snake's head draws back over the hood like a spring, is out within two ticks
@@ -419,10 +450,11 @@ func _see_the_puck(frames: Array[StrikeFrame], what: String) -> void:
 	assert_between(frames[-1].ahead(), 6.0, 19.0, "%s: and back there" % what)
 
 
-## What it throws is further from its hero in each of [param frames] than in the one before.
+## What it throws is further from its hero in each of [param frames] than in the one before, but for
+## what the hand that holds it sways.
 func _assert_goes_on(frames: Array[StrikeFrame], what: String) -> void:
 	for i: int in range(1, frames.size()):
-		if frames[i].ahead() < frames[i - 1].ahead():
+		if frames[i].ahead() < frames[i - 1].ahead() - 0.5:
 			_wrong.append("back by %.1f" % (frames[i - 1].ahead() - frames[i].ahead()))
 	assert_gt(frames[-1].ahead(), frames[0].ahead(), "%s: out it goes" % what)
 
@@ -500,7 +532,7 @@ func _see_the_lamb(frames: Array[StrikeFrame], what: String) -> void:
 ## The Shepherd's lamb goes with its head down, and turns round to come home.
 func _see_the_lamb_turn() -> void:
 	_stand_off(&"shepherd", 4.0)
-	var strike := _strike() as ShepherdStrike
+	var strike := _own_strike() as ShepherdStrike
 	_play_to_stage(HeroStrike.Stage.OUT)
 	assert_true(strike.lamb.visible, "the Shepherd: its lamb is off")
 	assert_eq(strike.lamb.scale.x, 1.0, "the Shepherd: at the one it strikes")
@@ -520,7 +552,7 @@ func _see_the_bonk() -> void:
 		_hurt_a_friend(tiles)
 		var what: String = "the Druid, a friend %.1f tiles behind it" % tiles
 		var friend: CharacterSprite = _world.character(_aim.id)
-		var strike: HeroStrike = _strike()
+		var strike: HeroStrike = _own_strike()
 		_play_to(SimEvent.Kind.ATTACK_STARTED)
 		assert_eq(strike.target, _aim.id, "%s: at its friend" % what)
 		var healed: SimEvent = _play_to(SimEvent.Kind.HEALED, _note_a_turned_back)
@@ -545,8 +577,8 @@ func _see_the_bonk() -> void:
 ## The hero faces the one it strikes, whatever the fight has it aim at next.
 func _note_a_turned_back() -> void:
 	var mirror := _striker().get_node("Mirror") as Node2D
-	if mirror.scale.x != _strike().way or _strike().way > 0.0:
-		_wrong.append("it faces %d, and strikes to %d" % [mirror.scale.x, _strike().way])
+	if mirror.scale.x != _own_strike().way or _own_strike().way > 0.0:
+		_wrong.append("it faces %d, and strikes to %d" % [mirror.scale.x, _own_strike().way])
 
 
 ## What each paints at the moment that is its own, in its hero's colours.
@@ -556,11 +588,20 @@ func _see_them_painted() -> void:
 
 	_see_the_bite()
 
+	_stand_off(&"shellback", 5.0)
+	var sling: Dictionary[Vector2i, Color] = await _picture(half_way)
+	var thrown := _own_strike() as ShellbackStrike
+	var fist: Vector2 = thrown.on_figure(&"arm", ShellbackStrike.HAND)
+	assert_true(_joins(sling, fist, thrown.at), "the Shellback: a string from its arm to the shell")
+	var turned: float = thrown.shell.turn
+	_play_frame()
+	assert_ne(thrown.shell.turn, turned, "the Shellback: spinning")
+
 	_stand_off(&"enforcer", 5.0)
 	await _picture(half_way)
 	var rink: Dictionary[float, bool] = {}
-	for pixel: Vector2 in (_strike() as EnforcerStrike).ice.pixels():
-		assert_eq(pixel.y, _strike().from.y, "the Enforcer: ice, on the floor's top row")
+	for pixel: Vector2 in (_own_strike() as EnforcerStrike).ice.pixels():
+		assert_eq(pixel.y, _own_strike().from.y, "the Enforcer: ice, on the floor's top row")
 		rink[pixel.x] = true
 	assert_gt(rink.size(), 60, "the Enforcer: from it to the one it strikes")
 
@@ -568,19 +609,19 @@ func _see_them_painted() -> void:
 	var flame: Dictionary[Vector2i, Color] = await _picture(half_way)
 	var near: int = 0
 	for pixel: Vector2i in flame:
-		near += 1 if Vector2(pixel).distance_to(_strike().at) < 3.6 else 0
+		near += 1 if Vector2(pixel).distance_to(_own_strike().at) < 3.6 else 0
 	assert_between(near, 9, 14, "the Lamplighter: a little flame")
 	assert_between(flame.size() - near, 3, 30, "the Lamplighter: with a tail, and sparks")
 
 	_stand_off(&"clockmaker", 5.0)
 	var watch: Dictionary[Vector2i, Color] = await _picture(half_way)
-	var hand: Vector2 = _strike().on_figure(&"weapon", Vector2(21, 19))
-	assert_true(_joins(watch, hand, _strike().at), "the Clockmaker: a chain from hand to watch")
+	var hand: Vector2 = _own_strike().on_figure(&"weapon", Vector2(21, 19))
+	assert_true(_joins(watch, hand, _own_strike().at), "the Clockmaker: a chain from hand to watch")
 
 	_stand_off(&"druid", 1.8, 1.8)
 	var arc: Dictionary[Vector2i, Color] = await _picture(half_way)
 	assert_gt(arc.size(), 50, "the Druid: an arc")
-	var worn: DeepglowTone = _strike().tone()
+	var worn: DeepglowTone = _own_strike().tone()
 	for pixel: Vector2i in arc:
 		assert_true(arc[pixel] in [worn.colour, worn.hot], "the Druid: green")
 
@@ -590,7 +631,7 @@ func _see_them_painted() -> void:
 	)
 	assert_eq(eyes.size(), 2, "the Reaper: only its eyes")
 	for eye: Vector2i in eyes:
-		assert_eq(eyes[eye], _strike().tone().hot, "the Reaper: as bright as ever")
+		assert_eq(eyes[eye], _own_strike().tone().hot, "the Reaper: as bright as ever")
 
 
 ## The Charmer's snake bites with its jaws open, its body in one piece from the hood to there, and
@@ -598,7 +639,7 @@ func _see_them_painted() -> void:
 func _see_the_bite() -> void:
 	_stand_off(&"charmer", 5.0)
 	_play_to(SimEvent.Kind.HIT)
-	var strike := _strike() as CharmerStrike
+	var strike := _own_strike() as CharmerStrike
 	assert_true(strike.bites, "the Charmer: jaws open")
 	assert_true(strike.snake.visible, "the Charmer: out there")
 	assert_true((_striker().companion as CharmerCompanion).headless, "the Charmer: one head")
@@ -648,7 +689,7 @@ func _assert_drawn_with_nothing_made(class_id: StringName) -> void:
 	var fewest: float = INF
 	for i: int in 4:
 		var before: float = Performance.get_monitor(Performance.OBJECT_COUNT)
-		_strike().queue_redraw()
+		_own_strike().queue_redraw()
 		await _frames()
 		fewest = minf(fewest, Performance.get_monitor(Performance.OBJECT_COUNT) - before)
 	assert_lte(fewest, 0.0, "%s: nothing made to draw it" % class_id)
@@ -659,7 +700,7 @@ func _assert_drawn_with_nothing_made(class_id: StringName) -> void:
 func _made_until(stage: HeroStrike.Stage) -> int:
 	var made: int = 0
 	for i: int in 60 * _tick_frames:
-		if _strike().stage == stage:
+		if _own_strike().stage == stage:
 			return made
 		made += _made_in_a_frame()
 	fail_test("its strike never came to stage %d" % stage)

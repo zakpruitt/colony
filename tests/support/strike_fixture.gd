@@ -99,7 +99,7 @@ func _striker() -> CharacterSprite:
 
 
 ## The class's own strike, or null.
-func _strike() -> HeroStrike:
+func _own_strike() -> HeroStrike:
 	return _world.bolts.strike_of(_sim.party.hero(_user.id).class_id)
 
 
@@ -124,7 +124,7 @@ func _play_to(kind: SimEvent.Kind, each: Callable = Callable()) -> SimEvent:
 ## Plays frames until the hero's strike is at [param stage]; whether it came to it.
 func _play_to_stage(stage: HeroStrike.Stage) -> bool:
 	for i: int in 60 * _tick_frames:
-		if _strike().stage == stage:
+		if _own_strike().stage == stage:
 			return true
 		_play_frame()
 	return false
@@ -148,7 +148,7 @@ func _frames_of_a_strike(
 ) -> Array[StrikeFrame]:
 	var found: Array[StrikeFrame] = []
 	_play_to(SimEvent.Kind.ATTACK_STARTED)
-	var strike: HeroStrike = _strike()
+	var strike: HeroStrike = _own_strike()
 	var began: float = strike.began
 	for i: int in 60 * _tick_frames:
 		if strike.stage == HeroStrike.Stage.REST or strike.began != began:
@@ -168,7 +168,7 @@ static func _at_stage(frames: Array[StrikeFrame], stage: HeroStrike.Stage) -> Ar
 ## Plays frames until one of the hero's strike that [param shows] is true of, and has that painted;
 ## its pixels.
 func _picture(shows: Callable) -> Dictionary[Vector2i, Color]:
-	var strike: HeroStrike = _strike()
+	var strike: HeroStrike = _own_strike()
 	for i: int in 60 * _tick_frames:
 		_play_frame()
 		if shows.call(StrikeFrame.new(strike, _striker(), Vector2.ZERO, Vector2.ZERO)):
@@ -194,8 +194,8 @@ func _is_whole() -> bool:
 	)
 	stays = stays and sprite.loans.squeezed == Vector2.ONE
 	var still: bool = true
-	if _strike().stage == HeroStrike.Stage.REST:
-		for shown: Node in _strike().get_children():
+	if _own_strike().stage == HeroStrike.Stage.REST:
+		for shown: Node in _own_strike().get_children():
 			still = still and not (shown as CanvasItem).visible
 	return alone and sprite.look.pose == &"" and stays and still
 
