@@ -1,9 +1,9 @@
 # 397 — The four roles, fitted
 
-- **Status:** in-progress (provisional)
+- **Status:** landed, provisional
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 390, 394, 395, 396
-- **Pull request:** —
+- **Pull request:** [#400](https://github.com/zakpruitt/colony/pull/400)
 
 ## Intent
 
