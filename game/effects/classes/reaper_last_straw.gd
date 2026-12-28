@@ -166,8 +166,11 @@ func tick(act: ClassDrawer.Act, _delta: float) -> void:
 	if act.look == &"straw":
 		var straw := drawer.shape_of(act) as Straw
 		var sprite: CharacterSprite = drawer.figures.of(act)
+		if sprite == null:
+			return
+		_keep(sprite)
 		var until: float = straw.falls - act.age
-		if sprite != null and not straw.swung and straw.falls > 0.0 and until < DRAWN_BACK:
+		if not straw.swung and until < DRAWN_BACK:
 			straw.swung = true
 			swing(sprite, until)
 	elif act.look == &"cold":

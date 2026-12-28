@@ -405,13 +405,11 @@ func _tend(act: ClassDrawer.Act, field: Field) -> void:
 	for bed: Bed in field.beds:
 		if bed.cut == INF and not drawer.standing(bed.id):
 			_fell_bed(bed, act.age, act.facing)
-	if field.reaped >= field.reaps.size():
-		return
 	var sprite: CharacterSprite = drawer.figures.of(act)
-	if sprite == null:
+	if sprite != null and act.age < field.reaps[-1] + SMEAR_GONE:
+		_keep(sprite)
+	if sprite == null or field.reaped >= field.reaps.size():
 		return
-	# The strike in between is one from where it stands: from further off it would not be back.
-	sprite.loans.squeeze(Vector2.ONE)
 	var until: float = field.reaps[field.reaped] - act.age
 	if until < DRAWN_BACK and field.swung < field.reaped:
 		field.swung = field.reaped

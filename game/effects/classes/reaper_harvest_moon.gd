@@ -366,8 +366,7 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null or moon.used == INF or act.age > moon.swings[-1] + SMEAR_GONE:
 		return
-	# The strike in between is one from where it stands: from further off it would not be back.
-	sprite.loans.squeeze(Vector2.ONE)
+	_keep(sprite)
 	if moon.swung < moon.swings.size():
 		var until: float = moon.swings[moon.swung] - act.age
 		if until < DRAWN_BACK:

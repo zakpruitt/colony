@@ -190,6 +190,12 @@ func swing(sprite: CharacterSprite, until: float) -> void:
 	sprite.play_move(SWING, maxf(until, 0.0) / GamePace.RATE, 0.0, GamePace.RATE)
 
 
+## [param sprite]'s figure is its move's in this frame, as it is. A strike that comes between two
+## swings is one from where it stands: from further off it would not be back in time.
+static func _keep(sprite: CharacterSprite) -> void:
+	sprite.loans.squeeze(Vector2.ONE)
+
+
 ## What the blade of [param sprite] leaves in the air is [param smear], [param since] seconds after
 ## its blow (before it, below 0); [param pale] for a blade full of light.
 func draw_smear(

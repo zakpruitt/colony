@@ -353,8 +353,7 @@ func _check_the_corn(good: bool) -> void:
 	assert_gt(_bright(await _snap(), _box_of_the_weapon(_user, 10)), 2, "light gathers in its hand")
 	var from: int = _cast(CORN).tick
 	_play_to(from + 1)
-	var sown: int = (await _snap()).size()
-	assert_gt(sown, 9, "seeds are on their way to all three")
+	assert_gt((await _snap()).size(), 9, "seeds are on their way to all three")
 	var tall: Array[Vector3i] = []
 	for after: int in [6, 12, 19]:
 		_play_into(from + after)
@@ -367,8 +366,7 @@ func _check_the_corn(good: bool) -> void:
 		assert_lt(tall[1][i], tall[2][i], "and up, stalk by stalk")
 	var over_them: Vector3i = tall[2] - heads
 	assert_eq(over_them[over_them.min_axis_index()] > 9, good, "Good Year: over their heads")
-	var everywhere: Rect2i = _over_floor(-9e4, 9e4, 200)
-	var tips: Vector3i = _corn_on_each(_only(await _snap(), everywhere, [Color.WHITE]))
+	var tips: Vector3i = _corn_on_each(_only(await _snap(), EVERYWHERE, [Color.WHITE]))
 	var hang: Vector3i = tall[2] - tips
 	assert_eq(hang[hang.min_axis_index()] > 3, good, "with ears so heavy that they hang")
 	_play_frames(5)
@@ -912,17 +910,21 @@ func _check_it_is_whole(what: String, slack: float = 0.0) -> void:
 	assert_almost_eq(_mist_of_its_own().apart, 0.0, slack, "%s: all of it" % what)
 
 
-## In the middle of its move the fight walks it a step and has it strike: whatever has its figure
-## has it still, and as the move ends it is where the fight took it.
+## In the middle of its move the fight walks it a step and has it strike, once: the move has its
+## figure still, and alone, and as it ends the figure is where the fight took it.
 func _check_a_step_in_its_middle(ability: StringName) -> void:
 	_play_a_move(ability, GOES_ON[ability])
 	var had: bool = _is_out()
 	_fighter().x += 0.5
 	_fighter().ready_tick = _battle.tick
+	_fighter().attack_interval = NEVER
 	_play_to(_sim.tick + 1)
 	assert_eq(_is_out(), had, "%s: a step and a strike leave it as it is" % ability)
-	_hold_still()
+	var own: HeroStrike = _world.bolts.strike_of(&"reaper")
+	assert_eq(own.stage, HeroStrike.Stage.REST, "%s: that has it alone" % ability)
+	var lands: int = _sim.tick + _fighter().strike_tick - _battle.tick
 	_play_to(_sim.tick + 50)
+	assert_eq(_named_at(lands).size(), 1, "%s: (it struck)" % ability)
 	assert_eq(_feet_of(_user).x, roundf(_fighter().x * World.TILE), "%s: (it walked)" % ability)
 	_check_it_is_whole("%s: it goes along" % ability)
 
