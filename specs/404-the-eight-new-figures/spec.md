@@ -1,9 +1,9 @@
 # 404 — The eight new figures
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 402
-- **Pull request:** —
+- **Pull request:** [#404](https://github.com/zakpruitt/colony/pull/404)
 
 ## Intent
 
