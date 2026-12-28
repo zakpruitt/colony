@@ -32,7 +32,8 @@ Every test script `extends ColonyTest` (`tests/colony_test.gd`), itself or throu
 |---|---|
 | Keys and the mouse | `press(keycode, shift)`, `mouse_move(at, held)`, `mouse_button(at, pressed, button)`, `click(at, button)`: pushed into the viewport, in the world's 640x360 pixels. The mouse stays where it clicked: move it away if a hover would get in the way |
 | Levels | `raise(hero, level)`, `raise_party(sim, level)` and `raise_spent(hero, level)` (its points spent) level up as in play; `set_level(hero, level)`, `set_level_keeping_health(hero, level)` and `set_party_level(sim, level)` set the level outright; `take_talent(sim, hero, node)` |
-| Who there is | `hero_of(party, class_id)`, `bench_hero(sim, def, level)`, `bench_others(sim, count)`, `bring_to_camp(sim, class_ids)`, `give_trip(sim, class_id, left)`, `stand_in(party, class_id)` (in the place of the hero of its role; a place as the third argument takes another's, and a save of such a four does not load), `full_party(classes)`, `class_parties()` (every class, in parties of one hero for each role), `add_recruit_class()`, `add_class_like(like, id, named)` (a class of the test's own, for a role the game has too few heroes of). A party's places are the roles in order, so of the starting four the Knight is hero 1, the Rogue 2, the Bard 3 and the Cleric 4 |
+| Each hero | Never a list of their ids, nor their number: heroes come, leave and stand in the data half built. `finished_classes()` (each with its four abilities, in play or not), `classes_in_play()` (those a player can meet), `classes_to_find()` (of those, the ones no new game starts with), `classes_drawn()` (each with a figure of its own), `class_parties()` (the finished ones, in parties of one hero for each role). What a test has to be told of one hero stands in its table: `ClassTable.of(id)` |
+| Who there is | `hero_of(party, class_id)`, `bench_hero(sim, def, level)`, `bench_others(sim, count)`, `bring_to_camp(sim, class_ids)`, `give_trip(sim, class_id, left)`, `stand_in(party, class_id)` (in the place of the hero of its role; a place as the third argument takes another's, and a save of such a four does not load), `full_party(classes)`, `add_recruit_class()`, `add_class_like(like, id, named)` (a class of the test's own, for a role the game has too few heroes of). A party's places are the roles in order, so of the starting four the Knight is hero 1, the Rogue 2, the Bard 3 and the Cleric 4 |
 | Where the party is | `put_on_stage(sim, depth, deepest, stable)`, `before_guardian(sim, depth, back, reached)`, `guardian_fought(sim)`, `end_fight(sim)`, `winding_simulation(seed)`, `winding_labyrinth(seed, area)` |
 | Playing on | `run_ticks(sim, ticks)` and `run_battle(battle)` return the events told; `run_until_told(sim, kind, limit)` and `step_until(sim, done, limit)` fail the test at the limit |
 | Events | `_of_kind(events, kind, source)`, `_of_kinds`, `_kinds_of`, `_ticks_of`; `event_lines(events)`, to compare two runs as text |
@@ -535,6 +536,9 @@ by value, not with `assert_eq` against ints.
   which file floods, run Godot directly with the output capped on disk:
   `timeout -k 5 300 godot --headless --path . -s res://addons/gut/gut_cmdln.gd -gexit -gselect=<file> 2>&1 | head -c 2000000 > out.txt`
   and read its tail; stop a stray run by its process id (`Stop-Process -Id`), never by name.
+- **Exit 3221226505 is what a run gives that a time limit cut off from outside** (a `timeout` on the command):
+  it says nothing of the code or of memory. Beside other lanes a start alone can take 30 s, so give it longer.
+  Seen with no limit of your own, it is a real crash.
 - **A view told by a signal needs a test that starts with the state already there.** A content that
   announces its count during its own setup does so before anything listens (the `Hud` is set up before
   `UiRoot`), and never again while the count stays the same: spec 075 lost the Camp tag on a loaded save this
