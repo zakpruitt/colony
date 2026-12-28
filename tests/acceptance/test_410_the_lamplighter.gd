@@ -7,6 +7,9 @@ const SEED: int = 400
 ## What its cards promise, second by second, is with its numbers.
 const TABLE := preload("res://tests/support/classes/lamplighter.gd")
 const SHOWCASE: String = "res://game/dev/showcase.tscn"
+## Ticks after a won fight till what shone is out, and till the moths are home.
+const OUT_IN: int = 3
+const HOME_IN: int = 9
 const LIT: StringName = &"lit_ground"
 const MOTHS: StringName = &"moths"
 const DAZZLE: StringName = &"dazzle"
@@ -741,6 +744,9 @@ func test_r4_it_lets_go() -> void:
 		_fight(_five_of_each())
 		_check_it_goes_along(ability)
 		_check_it_lets_go(ability, MOMENTS[ability], &"moths" if ability == LIT else LIT)
+		_fight(_five_of_each())
+		_check_nothing_is_left(ability)
+		_fight(_five_of_each())
 		await _check_it_needs_a_figure(ability)
 		_fight(_five_of_each())
 		await _check_what_is_out_still_lands(ability)
@@ -778,6 +784,19 @@ func _check_it_goes_along(ability: StringName) -> void:
 	_let_it_be()
 
 
+## Once a fight is won in the middle of [param ability] what shone is out, and the moths are home
+## soon after.
+func _check_nothing_is_left(ability: StringName) -> void:
+	var middle: int = MOMENTS[ability][1]
+	_play_a_move(ability, middle)
+	_fell_all()
+	for later: int in HOME_IN:
+		_play_tick()
+		for act: ClassDrawer.Act in _drawer().acts():
+			assert_true(later < OUT_IN or act.look == MOTHS, "%s: %s is out" % [ability, act.look])
+	assert_eq(_drawer().acts().size(), 0, "%s: nothing is left" % ability)
+
+
 ## All figures are taken out of the world as [param ability] goes on, before any time passes: what
 ## it had put on them is drawn on nobody.
 func _check_it_needs_a_figure(ability: StringName) -> void:
@@ -795,13 +814,15 @@ func _check_it_needs_a_figure(ability: StringName) -> void:
 		assert_eq(_lit(drawn, there, [Color.WHITE]), 0, "%s: nothing on nobody" % ability)
 
 
-## Whether the Lamplighter is stunned or falls as soon as it has used [param ability], or the game
-## skips a stretch then, every landing of it that comes later is seen on whoever it reaches.
+## Whether the Lamplighter is stunned or falls as soon as it has used [param ability], the game
+## skips a stretch then, or whoever it was used on falls, every landing of it that comes later is
+## seen on whoever it reaches.
 func _check_what_is_out_still_lands(ability: StringName) -> void:
 	var ways: Dictionary[String, Callable] = {
 		"stunned": _stunned,
 		"fallen": _fell.bind(_user),
 		"a stretch is skipped": _frame.bind(World.STALL_TICKS + 1),
+		"its target falls": _fell_target.bind(LASTS[ability]),
 	}
 	for way: String in ways:
 		_play_a_move(ability, 0)
@@ -817,8 +838,21 @@ func _check_what_is_out_still_lands(ability: StringName) -> void:
 					var what: Array = [ability, way, _name_of(id)]
 					assert_gt(_lit(drawn, _about(id, 7)), 0, "%s, %s: seen at %s" % what)
 			_end_tick()
-		assert_gt(_shown.size(), 1, "%s, %s: it lands" % [ability, way])
+		var least: int = 0 if way == "its target falls" else 1
+		assert_gt(_shown.size(), least, "%s, %s: it lands" % [ability, way])
 		_let_it_be()
+
+
+## Whoever the ability with the act [param look] was used on falls.
+func _fell_target(look: StringName) -> void:
+	var on: int = _drawer().find(look, _user).target
+	_fell(on)
+	_play_frames()
+	for act: ClassDrawer.Act in _drawer().acts():
+		var out: LamplighterMoths.Out = _drawer().shape_of(act) as LamplighterMoths.Out
+		if out != null:
+			assert_lt(out.big.home, INF, "the big moth turns home")
+			assert_true(out.clouds[1].on != on, "the second lot sits on another")
 
 
 # --- R6 ------------------------------------------------------------------------

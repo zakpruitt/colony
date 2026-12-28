@@ -42,8 +42,8 @@ func _on_sim_event(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.ENCOUNTER_STARTED:
 		_read_figures()
 	elif event.kind in HEARD and not _acts.is_empty() and _world.may_animate(event):
-		for look: AbilityLook in _looks.values():
-			(look as LamplighterLook).heard(event)
+		for id: StringName in _looks:
+			(_looks[id] as LamplighterLook).heard(event)
 
 
 ## Reads the figures of all in the fight that begins, if a hero of the class is in it.
