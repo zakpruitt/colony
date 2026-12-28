@@ -327,13 +327,9 @@ static func _stuns_of(ability: AbilityDef) -> Array[Array]:
 	return found
 
 
-## What the drawer of [param class_id]'s hero and the sparks draw as it uses [param ability],
-## holding [param held] of it, among five monsters that stand still: at each of
-## [constant LOOKS_AT] after [param delay] seconds. With [param shaken] the five are guardians who
-## were stunned a moment ago.
-func _pictures(
-	class_id: StringName, ability: StringName, held: Array, delay: float, shaken: bool
-) -> Array[Dictionary]:
+## Puts [param class_id]'s hero, holding [param held] of [param ability], before five monsters that
+## stand still; with [param shaken] they are guardians who were stunned a moment ago.
+func _face_guardians(class_id: StringName, ability: StringName, held: Array, shaken: bool) -> void:
 	var augments: Array[StringName] = []
 	augments.assign(held)
 	_face_off(class_id, ability, false, augments)
@@ -344,6 +340,16 @@ func _pictures(
 	_play_on(0.3)
 	assert_false(_aim.is_held(), "setup: that stun is over")
 	_drawer.rng().seed = 41
+
+
+## What the drawer of [param class_id]'s hero and the sparks draw as it uses [param ability],
+## holding [param held] of it, among five monsters that stand still: at each of
+## [constant LOOKS_AT] after [param delay] seconds. With [param shaken] the five are guardians who
+## were stunned a moment ago.
+func _pictures(
+	class_id: StringName, ability: StringName, held: Array, delay: float, shaken: bool
+) -> Array[Dictionary]:
+	_face_guardians(class_id, ability, held, shaken)
 	_use_now(ability)
 	_play_on(delay)
 	var pictures: Array[Dictionary] = []
@@ -387,6 +393,68 @@ func test_r1_no_look_shows_a_stun_that_did_not_take() -> void:
 				var stunned: Array[Dictionary] = await _pictures(class_id, id, held, delay, false)
 				assert_ne(stunned, without, "setup: %s shows on whom it does stun" % what)
 	assert_gt(tried.size(), 10, "the stuns of today: %s" % ", ".join(tried))
+
+
+## Plays [param seconds] of the game and says which looks were cut short: gone in one frame, still
+## waiting for a landing (one that waits has no life of its own), before their ending had begun.
+func _cut_short(seconds: float) -> Array[StringName]:
+	var cut: Array[StringName] = []
+	var showing: Array[ClassDrawer.Act] = []
+	for frame: int in roundi(seconds / FRAME):
+		_play_on(FRAME)
+		for act: ClassDrawer.Act in showing:
+			if act.life == INF and not _drawer.acts().has(act):
+				cut.append(act.look)
+		showing = _drawer.acts()
+	assert_eq(showing.size(), 0, "setup: all of them are over")
+	return cut
+
+
+## A look that waits for the last of its ability's landings ends on that tick, whether or not the
+## stun that lands then took hold.
+func test_r1_a_looks_ending_does_not_wait_for_a_stun_to_take() -> void:
+	super.before_each()
+	for class_id: StringName in Content.hero_class_ids():
+		for id: StringName in Content.hero_class(class_id).abilities:
+			for held: Array in _stuns_of(Content.ability(id)):
+				_face_guardians(class_id, id, held, true)
+				_use_now(id)
+				assert_gt(_drawer.acts().size(), 0, "setup: %s shows" % id)
+				assert_eq(_cut_short(4.0), [] as Array[StringName], "%s %s" % [id, held])
+
+
+## An Earworm whose tune ends with Dizzy, on a guardian that shakes it off: on Dizzy's tick the
+## staff pulls back, the halo stands at the target's feet and the notes are thrown, as when it is
+## stunned. No ring and no spin are drawn, as nothing reached it.
+func test_r1_an_earworm_ends_with_dizzy_shaken_off() -> void:
+	super.before_each()
+	var held: Array[StringName] = [&"off_beat", &"dizzy"]
+	var due: float = Content.ability(&"earworm").augmented(held).effects.back().delay
+	for shaken: bool in [false, true]:
+		var what: String = "shaken off" if shaken else "taken"
+		_face_guardians(&"bard", &"earworm", held, shaken)
+		_use_now(&"earworm")
+		var act: ClassDrawer.Act = _drawer.acts()[0]
+		var staff := _drawer.shape_of(act) as BardEarworm.Staff
+		var notes: BardNotes = (_drawer as BardDrawer).notes()
+		_play_on(due - 0.05)
+		assert_eq(staff.pulled, INF, "%s: the staff stands until then" % what)
+		var rings: int = staff.rings
+		var spins: int = staff.pulses.size()
+		var flying: int = notes.count()
+		_play_on(0.05)
+		assert_eq(_aim.is_held(), not shaken, "setup: %s" % what)
+		assert_almost_eq(staff.pulled, act.age, FRAME, "%s: it pulls back on Dizzy's tick" % what)
+		assert_almost_eq(staff.halo_since, act.age, FRAME, "%s: a halo opens" % what)
+		assert_almost_eq(staff.halo_at.x, _world.character(_aim.id).position.x, 0.5, "at its feet")
+		assert_gte(notes.count(), flying + BardEarworm.END_NOTES, "%s: notes are thrown" % what)
+		assert_eq(staff.rings - rings, 0 if shaken else 1, "%s: rings under it" % what)
+		assert_eq(staff.pulses.size() - spins, 0 if shaken else 1, "%s: spins round it" % what)
+		var lasts: float = maxf(DrawerEffects.HALO_LIFE, BardEarworm.RING_LIFE)
+		_play_on(lasts - 0.05)
+		assert_true(_drawer.acts().has(act), "%s: it plays out" % what)
+		_play_on(0.1)
+		assert_false(_drawer.acts().has(act), "%s: and is gone" % what)
 
 
 # --- R2 --------------------------------------------------------------------------
