@@ -32,3 +32,8 @@ func fields() -> Dictionary:
 ## Its scarf is alive, and no cloth.
 func has_ribbon() -> bool:
 	return false
+
+
+## They are still to come.
+func has_outfits() -> bool:
+	return false

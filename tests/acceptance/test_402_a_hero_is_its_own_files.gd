@@ -494,6 +494,14 @@ func test_r3_an_unfinished_class_stands_in_the_data() -> void:
 		whole.artifact_chance = chance
 		assert_true(_told_of(whole.validate(), "artifact_chance"), "a chance of %s is" % chance)
 	whole.artifact_chance = 0.12
+	# What it goes without its table has to say: left out and unsaid, it is asked for.
+	var unsaid := ClassTable.new()
+	assert_true(unsaid.has_ribbon(), "a ribbon, unless its table says it has none")
+	for flag: String in ["has_extras", "has_outfits"]:
+		assert_true(_told_of(unsaid.problems(whole), "%s: %s" % [BARE, flag]), "%s: asked" % flag)
+		assert_false(
+			_told_of(unsaid.problems(def), "%s: %s" % [UNBUILT, flag]), "%s: not yet" % flag
+		)
 
 	for class_id: StringName in Content.hero_class_ids():
 		var held: HeroClassDef = Content.hero_class(class_id)

@@ -130,7 +130,7 @@ func test_r2_nothing_is_kept_for_it() -> void:
 		var due: Dictionary[String, bool] = {
 			"a ribbon": table.has_ribbon(),
 			"a material": true,
-			"idle extras": not table.extras().is_empty(),
+			"idle extras": table.has_extras(),
 		}
 		for what: String in tables:
 			var has: bool = tables[what].has(class_id)

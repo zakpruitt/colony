@@ -29,3 +29,8 @@ func fields() -> Dictionary:
 		"looks_like": &"cleric",
 		"knack": &"claypits",
 	}
+
+
+## They are still to come.
+func has_outfits() -> bool:
+	return false

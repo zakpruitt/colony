@@ -145,6 +145,8 @@ func test_r2_the_first_colourways() -> void:
 	for class_id: StringName in ClassTable.dressed():
 		var named: Dictionary[StringName, String] = ClassTable.of(class_id).colourways()
 		assert_eq(named.size(), 2, "two for the %s" % class_id)
+		if named.is_empty():
+			continue
 		var at: int = colourways.find(named.keys()[0])
 		assert_eq(
 			colourways.slice(at, at + 2) if at >= 0 else [],

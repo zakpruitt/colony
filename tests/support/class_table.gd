@@ -26,12 +26,12 @@ static func of(class_id: StringName) -> ClassTable:
 	return (load(path) as GDScript).new() if ResourceLoader.exists(path) else null
 
 
-## The classes with colourways to wear, as their tables have it, in the classes' order.
+## The finished classes with outfits to buy: all but those whose tables say they have none.
 static func dressed() -> Array[StringName]:
 	return Content.hero_class_ids().filter(
 		func(id: StringName) -> bool:
 			var table: ClassTable = of(id)
-			return table != null and not table.colourways().is_empty()
+			return table != null and Content.hero_class(id).is_finished() and table.has_outfits()
 	)
 
 
@@ -57,8 +57,7 @@ func augments() -> Dictionary[StringName, Array]:
 	return {}
 
 
-## Its two colourways and their names, the cheaper first. A class with none has no skin for its
-## first ability either.
+## Its two colourways and their names, the cheaper first.
 func colourways() -> Dictionary[StringName, String]:
 	return {}
 
@@ -69,8 +68,22 @@ func extras() -> Dictionary[StringName, Array]:
 	return {}
 
 
+# What a finished class goes without its table says here: left unsaid, the tests ask for it.
+
+
 ## Whether it trails a ribbon of cloth ([HeroCloth]).
 func has_ribbon() -> bool:
+	return true
+
+
+## Whether small things show about it as it stands: those of [method extras].
+func has_extras() -> bool:
+	return true
+
+
+## Whether there are outfits of its own to buy: those of [method colourways], and a skin for its
+## first ability.
+func has_outfits() -> bool:
 	return true
 
 
@@ -289,7 +302,8 @@ static func _by_kept(
 # --- The check ------------------------------------------------------------------
 
 
-## What of [param def] and its abilities is not as this table has it, one line each.
+## What of [param def] and its abilities is not as this table has it, one line each; and, of a
+## finished class, what the table neither lists nor says it goes without.
 func problems(def: HeroClassDef) -> PackedStringArray:
 	var found: PackedStringArray = _differences(def, HeroClassDef.new(), fields(), def.id)
 	var rows: Dictionary[StringName, Array] = abilities()
@@ -302,6 +316,12 @@ func problems(def: HeroClassDef) -> PackedStringArray:
 			continue
 		found.append_array(_ability_problems(ability, rows[id]))
 		found.append_array(_augment_problems(ability, augments().get(id, []) as Array))
+	if def.is_finished():
+		var listed: String = "%s: %s: %s, and its table lists %d"
+		if has_extras() == extras().is_empty():
+			found.append(listed % [def.id, "has_extras", has_extras(), extras().size()])
+		if has_outfits() == colourways().is_empty():
+			found.append(listed % [def.id, "has_outfits", has_outfits(), colourways().size()])
 	return found
 
 
