@@ -59,7 +59,10 @@ Most parts of the game have one of their own on top of these, with what their te
 `GoalsFixture`, `StillFightFixture` (two sides who stand still), `CrowdedFightFixture` (the words over a fight:
 any four grown heroes, or one name with a number laid on it), `GuardianFixture`, `SidePathFixture`, `DarkStageFixture`, `CaveFixture`, `AbilityKitFixture` (abilities in a
 battle nobody watches), `QuietFightFixture` (one in which nobody does anything of itself, so a blow, a status or a
-use dealt by hand is all there is), `AbilityScreenFixture`, `DrawnAbilitiesFixture`, `ScriptedMonsterFixture`,
+use dealt by hand is all there is), `AbilityScreenFixture`, `DrawnAbilitiesFixture`, `HeroCardsFixture` (one hero's
+four moves, each alone in a calm fight that is drawn: what its cards promise, told second by second, where the enemies
+stand to be looked at, that it lets go of its figure, and that what lands of a use the game skipped is in its place),
+`ScriptedMonsterFixture`,
 `MovesFixture`, `ResourcesFixture`. The comment under `extends` says what each is for.
 
 Beside them are classes a test asks without extending them: `Pictures` (the pixels a texture shows),
@@ -505,7 +508,8 @@ by value, not with `assert_eq` against ints.
   HUD a frame, then past `Goals.CELEBRATE_SECONDS`, before reading `goals.lines()`.
 - `[tests] FAIL` names each test that failed (`script::test`) with its first three asserts, then each
   `SCRIPT ERROR` once, with where it was. All that process printed is in the log it names
-  (`.shots/tests_<n>.log`); in CI there is only what is shown.
+  (`.shots/tests_<n>.log`); in CI there is only what is shown. A run that passes writes no log and leaves the last
+  one's there: read the `[tests]` line first, or an old failure reads as a new one.
 - A failing `assert_string_contains(wiki, phrase)` says the whole text it searched before the phrase, and
   the failure shows a line's first 300 letters: which phrase is missing is never seen. Look for a phrase in a
   long text with `assert_true(text.contains(phrase), "...: %s" % phrase)` (spec 065).

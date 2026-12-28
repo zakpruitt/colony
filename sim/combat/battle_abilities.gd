@@ -310,6 +310,9 @@ static func _condition_holds(
 			return false
 		AbilityDef.Condition.TARGET_BELOW:
 			return target.health_fraction() < ability.condition_share
+		AbilityDef.Condition.KEPT_AT_LEAST:
+			var enough: float = ability.condition_share * c.max_health
+			return c.memory.kept >= enough - Battle.EPSILON
 	return true
 
 

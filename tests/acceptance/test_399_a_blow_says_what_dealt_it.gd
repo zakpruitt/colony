@@ -171,8 +171,8 @@ func _names_itself(ability: AbilityDef, by_hero: bool) -> void:
 	assert_eq(_dealt_by, _to_be_told(ability), "%s: each of its effects was told" % ability.id)
 
 
-## A fight of a hero of each role and three monsters, all hurt, within reach of each other's effects
-## and doing nothing.
+## A fight of a hero of each role and three monsters, all hurt, with what hurt them kept to be given
+## back, within reach of each other's effects and doing nothing.
 func _hurt_and_still() -> Battle:
 	var heroes: Array[Combatant] = []
 	for role: HeroClassDef.Role in HeroClassDef.Role.values():
@@ -183,6 +183,7 @@ func _hurt_and_still() -> Battle:
 	var battle: Battle = _battle(heroes, monsters, 6.0)
 	for fighter: Combatant in battle.fighters():
 		fighter.health = fighter.max_health / 2
+		fighter.memory.kept = fighter.max_health - fighter.health
 	return battle
 
 

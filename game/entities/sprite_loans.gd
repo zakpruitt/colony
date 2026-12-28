@@ -1,27 +1,49 @@
 class_name SpriteLoans
 extends RefCounted
 ## What a [CharacterSprite] lends to whoever draws a move of its hero: its companion
-## ([method HeroCompanion.take]) and a pose of its figure ([method CharacterSprite.hold_pose]).
+## ([method HeroCompanion.take]), a pose of its figure ([method CharacterSprite.hold_pose]) and the
+## figure whole, a monster's as well: not drawn ([method hide_figure]), squeezed about its feet
+## ([method squeeze]), or drawn away from its place and turned over ([method move_figure]).
 ##
-## Both are lent for a frame. Whoever needs one asks for it in every frame in which it does, of the
+## All are lent for a frame. Whoever needs one asks for it in every frame in which it does, of the
 ## sprite that [method World.character] has then: one may be freed, or made again, between two
 ## frames. In the first frame in which nobody asks it is back, whatever ended the move, so a drawer
-## that is cut short has nothing to undo. Of two who ask for a pose the last has it.
+## that is cut short has nothing to undo. Of two who ask for a pose, squeeze it or move it, the last
+## has it.
 ##
 ## A frame ends for it as the sprite moves on ([method CharacterSprite.advance]), which the [World]
 ## has it do after its drawers. A frame that leaves the sprite as it is (a hit-stop, a hero lying
-## fallen) ends as its [HeroLife] moves on, which it does in every one.
+## fallen) ends as its [HeroLife] moves on, which it does in every one; for a monster, which has
+## none, a hit-stop is all one frame.
+
+## The middle of the feet's row, about which a figure is squeezed, from its sprite's place.
+const FEET := Vector2(0.5, 1.0)
+
+## How much of its width and of its height the figure is drawn at.
+var squeezed: Vector2 = Vector2.ONE
 
 var _sprite: CharacterSprite
+## Poses the sprite for its clocks as they stand.
+var _repose: Callable
 ## What has been asked for in this frame.
 var _pose: bool = false
 var _companion: bool = false
+var _hides: bool = false
+var _squeezes: bool = false
+var _moves: bool = false
+## True while the figure isn't drawn, and while it is drawn away from its place: how far, in pixels,
+## and turned by how much.
+var _hidden: bool = false
+var _moved: bool = false
+var _by: Vector2 = Vector2.ZERO
+var _turned: float = 0.0
 ## True from the sprite's end of a frame until its life has moved on.
 var _ended: bool = false
 
 
-func _init(sprite: CharacterSprite) -> void:
+func _init(sprite: CharacterSprite, repose: Callable) -> void:
 	_sprite = sprite
+	_repose = repose
 
 
 ## Its figure is asked to hold a pose in this frame.
@@ -32,6 +54,55 @@ func ask_pose() -> void:
 ## Its companion is asked for in this frame.
 func ask_companion() -> void:
 	_companion = true
+
+
+## The figure isn't drawn in this frame, nor anything that hangs on it: its companion, its ribbon,
+## what it sheds. The marks over it and a champion's stay, and it stands where it stood. A fallen
+## one is always seen.
+func hide_figure() -> void:
+	if _sprite.is_dead():
+		return
+	_hides = true
+	if not _hidden:
+		_show_figure(false)
+
+
+## The figure is drawn at [param share] of its width and of its height in this frame, its feet
+## where they are. A fallen one is always whole.
+func squeeze(share: Vector2) -> void:
+	if _sprite.is_dead():
+		return
+	_squeezes = true
+	_squeeze_to(share)
+
+
+## The figure is drawn [param by] pixels from its place in this frame, turned over backwards by
+## [param turned] radians about its feet (forwards below 0) and lifted as far as keeps all of it
+## over the row they stand on: a quarter turn lays it on its back. One that floats turns where it
+## floats. Its place, its marks and what it has shed stay. A fallen one lies as it fell.
+func move_figure(by: Vector2, turned: float = 0.0) -> void:
+	if _sprite.is_dead():
+		return
+	_moves = true
+	_move_to(by, turned)
+
+
+## Its sprite has turned round, which puts its Mirror back: a figure that was moved in this frame is
+## moved as far again, turned over backwards from the way it faces now.
+func turn_round() -> void:
+	if _moved:
+		_move_to(_by, _turned)
+
+
+## How far a figure squeezed about its rig's corner is moved for its feet to stay where they are.
+func foothold() -> Vector2:
+	return FEET * (Vector2.ONE - squeezed)
+
+
+## The figure is its own at once, whole and in no pose: its sprite falls, or goes out of sight.
+func let_go() -> void:
+	_sprite.hold_pose(&"")
+	_make_whole()
 
 
 ## The frame ends as the sprite moves on: what nobody has asked for in it is back.
@@ -52,5 +123,55 @@ func _take_back() -> void:
 		_sprite.hold_pose(&"")
 	if not _companion and _sprite.companion != null:
 		_sprite.companion.give_back()
+	if not _hides and _hidden:
+		_show_figure(true)
+	if not _squeezes:
+		_squeeze_to(Vector2.ONE)
+	if not _moves and _moved:
+		_move_to(Vector2.ZERO, 0.0)
 	_pose = false
 	_companion = false
+	_hides = false
+	_squeezes = false
+	_moves = false
+
+
+func _make_whole() -> void:
+	if _hidden:
+		_show_figure(true)
+	if _moved:
+		_move_to(Vector2.ZERO, 0.0)
+	_squeeze_to(Vector2.ONE)
+
+
+func _squeeze_to(share: Vector2) -> void:
+	if share != squeezed:
+		squeezed = share
+		_repose.call()
+
+
+## Draws the figure [param by] pixels from its place, turned [param turned] radians. All that hangs
+## on it goes by its Mirror, which is turned about the middle of the feet's row.
+func _move_to(by: Vector2, turned: float) -> void:
+	_moved = by != Vector2.ZERO or turned != 0.0
+	_by = by
+	_turned = turned
+	var mirror := _sprite.get_node("Mirror") as Node2D
+	var rest := Vector2(0.0 if mirror.scale.x > 0.0 else 1.0, 0.0)
+	var feet: Vector2 = FEET - Vector2(0.0, SpriteBounds.hover(_sprite))
+	var box: Rect2i = SpriteBounds.box_of(_sprite)
+	var under: float = FEET.x - box.position.x if turned > 0.0 else box.end.x - FEET.x
+	var lift := Vector2(0.0, -under * absf(sin(turned)))
+	mirror.rotation = -mirror.scale.x * turned
+	mirror.position = (feet + lift + by - (feet - rest).rotated(mirror.rotation)).round()
+	if _sprite.monster != null:
+		_sprite.monster.queue_redraw()  # what its script draws, it draws where the Mirror is
+
+
+## Shows the figure and what hangs on it, or none of it.
+func _show_figure(seen: bool) -> void:
+	_hidden = not seen
+	(_sprite.get_node("Mirror") as Node2D).visible = seen
+	for hung: CanvasItem in [_sprite.look.ribbon, _sprite.look.sparks, _sprite.monster]:
+		if hung != null:
+			hung.visible = seen

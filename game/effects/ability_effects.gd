@@ -11,7 +11,7 @@ extends Node
 ##   [method GuardianLooks.takes]), a push kicks dust at the
 ##   feet of the foes the events say it landed on (its target, and whoever its ability's other
 ##   effects reached in that tick) and of any it threw that nothing else of it reached, as they
-##   slide. A heal shows the heal effect
+##   slide; one that comes later than its use kicks it up as it lands. A heal shows the heal effect
 ##   [CombatEffects] already draws for every HEALED, and a revive stands the fallen hero up
 ##   ([method FallenParty.stand]), even one revived in the frame it fell.
 ## - The statuses are [StatusMarks], drawn from [member statuses]; a status's damage number takes
@@ -272,6 +272,9 @@ func _on_sim_event(event: SimEvent) -> void:
 			_started(event, recent)
 		SimEvent.Kind.ABILITY_USED:
 			_used(event, recent)
+		SimEvent.Kind.EFFECT_LANDED:
+			if recent:
+				_landed(event)
 		SimEvent.Kind.HIT:
 			if recent:
 				_heavy(event)
@@ -343,13 +346,23 @@ func _used(event: SimEvent, recent: bool) -> void:
 			_ring(event, effect)
 			break
 	for effect: AbilityEffect in ability.effects:
-		if effect.does == AbilityEffect.Does.PUSH:
+		if effect.does == AbilityEffect.Does.PUSH and not effect.comes_later():
 			_pushing[event.source_id] = ability.id
 			_push_tick = event.tick
 			if effect.lands in [AbilityEffect.Lands.TARGET, AbilityEffect.Lands.AROUND_TARGET]:
 				_dust[event.target_id] = DUST_SECONDS
 			_dust_thrown(event, effect)
 			break
+
+
+## An effect that comes later than its use lands: a push kicks up its dust.
+func _landed(event: SimEvent) -> void:
+	var ability: AbilityDef = _held_ability(event.source_id, event.ability_id)
+	if ability == null or event.target_id >= ability.effects.size():
+		return
+	var effect: AbilityEffect = ability.effects[event.target_id]
+	if effect.does == AbilityEffect.Does.PUSH:
+		_dust_thrown(event, effect)
 
 
 ## The ability whose use dealt [param event] there and then ([method ClassDrawers.dealt_at_once]).
