@@ -91,8 +91,6 @@ var _thrown: bool = false
 var _landed: bool = false
 ## How far each body struck in this fight reaches, by id: measured once, as the heights are.
 var _halves: Dictionary[int, float] = {}
-## The shares of its sweep that the [method smear] being painted is lit from and to.
-var _smeared: Vector2 = Vector2.ZERO
 ## The parts of its hero's figure, of the sprite they were last asked of.
 var _figure: Dictionary[StringName, Sprite2D] = {}
 var _figure_of: CharacterSprite
@@ -250,17 +248,24 @@ func follow() -> void:
 ## Where in the world pixel [param pixel] of part [param key] of its hero's sheet is drawn, as the
 ## figure is posed now, not rounded to a whole pixel.
 func on_figure(key: StringName, pixel: Vector2) -> Vector2:
+	return _part_seen(key) * pixel
+
+
+## What puts the pixels of part [param key] of its hero's sheet where they are drawn, as
+## [method on_figure] does with one of them.
+func _part_seen(key: StringName) -> Transform2D:
 	var sprite: CharacterSprite = _world.character(hero)
 	if sprite == null:
-		return from
+		return Transform2D(Vector2.ZERO, Vector2.ZERO, from)
 	if sprite != _figure_of:
 		_figure_of = sprite
 		_figure.clear()
 	if not _figure.has(key):
 		_figure[key] = sprite.get_node("Mirror/Rig/%s" % key)
 	var part: Sprite2D = _figure[key]
-	var centre: Vector2 = part.offset + pixel + HeroCompanion.CENTRE
-	return _world.to_local(part.global_transform * centre) - HeroCompanion.CENTRE
+	var seen: Transform2D = _world.global_transform.affine_inverse() * part.global_transform
+	seen = seen.translated_local(part.offset + HeroCompanion.CENTRE)
+	return seen.translated(-HeroCompanion.CENTRE)
 
 
 ## Where its hero's companion is, in its place ([method HeroCompanion.place]).
@@ -301,8 +306,19 @@ func gone_by(start: float, end: float) -> float:
 func smear(centre: Vector2, radii: Vector2, sweep: Vector2, tail: float, head: float) -> void:
 	if head <= tail:
 		return
-	_smeared = Vector2(tail, head)
-	px_crescent(centre, radii.x, radii.y, sweep.x * way, sweep.y * way, _smear_colour)
+	var shape: Array = _crescent(radii.x, radii.y, sweep.x * way, sweep.y * way)
+	var offsets: PackedVector2Array = shape[0]
+	var shares: PackedVector2Array = shape[1]
+	var worn: DeepglowTone = tone()
+	var middle := Vector2i(centre.round())
+	var thins: float = SMEAR_THINS / (head - tail)
+	for i: int in offsets.size():
+		var along: float = shares[i].x
+		var across: float = shares[i].y
+		if along < tail or along > head or across < (head - along) * thins:
+			continue
+		var lit: Color = worn.hot if across > SMEAR_HOT else worn.colour
+		_put(middle.x + int(offsets[i].x), middle.y + int(offsets[i].y), lit)
 
 
 # --- What a class's own script fills in ---------------------------------------
@@ -358,16 +374,6 @@ func _draw() -> void:
 		_draw_strike()
 	for i: int in _spark_at.size():
 		px(_spark_at[i], _spark_colour[i])
-
-
-## The colour of a [method smear]'s pixel [param along] its sweep and [param across] its band.
-func _smear_colour(along: float, across: float, _place_of: Vector2i) -> Color:
-	if along < _smeared.x or along > _smeared.y:
-		return NONE
-	var thick: float = (along - _smeared.x) / (_smeared.y - _smeared.x)
-	if across < (1.0 - thick) * SMEAR_THINS:
-		return NONE
-	return tone().hot if across > SMEAR_HOT else tone().colour
 
 
 ## The strike of [param event] is on: its wind-up began on tick [param start] and takes

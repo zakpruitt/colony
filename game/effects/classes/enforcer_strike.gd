@@ -38,12 +38,18 @@ const CHIP_FALL: float = 260.0
 var ice := PixelInk.new()
 
 var _ice_canvas: Node2D
+## How the ice was laid last: the column it begins in and its row, how long it is and how far its
+## glints have slid.
+var _laid: Vector4i = Vector4i.ZERO
+## Its colours, by how many pixels are left of it: thinner and thinner over the last ICE_THIN.
+var _tints: PackedColorArray = []
 ## Where the puck set off from, and whether it has come down again.
 var _left: Vector2 = Vector2.ZERO
 var _is_down: bool = false
 
 
 func _init() -> void:
+	_tints.resize(ICE_THIN + 1)
 	_most_back = 10.0
 	_swing = {
 		&"weapon": Vector2(0.59, -0.7), &"lean": Vector2(-0.07, 0.14), &"shift": Vector2(-2.0, 4.0)
@@ -67,6 +73,10 @@ func setup(stage_of: World) -> void:
 func _began() -> void:
 	_left = companion_pixel()
 	_is_down = false
+	_laid.z = -1
+	for i: int in _tints.size():
+		var thick: float = float(i) / ICE_THIN * EnforcerCompanion.THICK
+		_tints[i] = EnforcerCompanion.ice_colour(tone(), thick)
 
 
 func _threw() -> void:
@@ -125,17 +135,21 @@ func _lay_ice() -> void:
 	var long: int = roundi(whole * gone_by(began, leaves))
 	if stage == Stage.BACK and _is_down:
 		long = roundi(minf(whole, maxf((at.x - begins) * way, 0.0) + ICE_BEHIND))
-	ice.clear()
+	var slid: int = posmod(roundi(now * GLINT_PACE), GLINT_EVERY)
 	_ice_canvas.visible = true
+	var laid := Vector4i(_ice_column(0), roundi(from.y), long, slid)
+	if laid == _laid:
+		return
+	_laid = laid
+	ice.clear()
 	_ice_canvas.queue_redraw()
 	var solid: int = maxi(long - ICE_THIN, 0)
 	if solid > 0:
-		_run_ice(0, solid, EnforcerCompanion.ice_colour(tone(), EnforcerCompanion.THICK))
+		_run_ice(0, solid, _tints[ICE_THIN])
 	for i: int in range(solid, long):
 		var thick: float = float(long - i) / ICE_THIN * EnforcerCompanion.THICK
 		if HeroCompanion.dither(_ice_column(i), 0) <= 1.5 * thick:
-			_run_ice(i, 1, EnforcerCompanion.ice_colour(tone(), thick))
-	var slid: int = posmod(roundi(now * GLINT_PACE), GLINT_EVERY)
+			_run_ice(i, 1, _tints[long - i])
 	for along: int in range(slid, solid - GLINT, GLINT_EVERY):
 		_run_ice(along, GLINT, tone().hot)
 

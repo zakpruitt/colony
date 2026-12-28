@@ -31,8 +31,11 @@ var face := PixelInk.new()
 ## Whether its jaws are open.
 var bites: bool = false
 
-## The points its body is laid through, from where its tail hangs.
+## The points its body is laid through, from where its tail hangs: laid anew only when one moves.
 var _line: PackedVector2Array = []
+## Which way its head was laid looking, and with its jaws open or not. It is laid about its own
+## pixel, and drawn at the line's end.
+var _faced: Vector2i = Vector2i.ZERO
 ## The colours its body was last painted for.
 var _painted: DeepglowTone
 var _top: Color = Color.TRANSPARENT
@@ -72,6 +75,8 @@ func _shoots_on() -> float:
 func _began() -> void:
 	var sprite: CharacterSprite = _world.character(hero)
 	snake.material = sprite.look.figure
+	_line[-1] = Vector2.INF
+	_faced = Vector2i.ZERO
 	var worn: DeepglowTone = sprite.companion.tone
 	if worn != _painted or sprite.look.top != _top:
 		_painted = worn
@@ -107,28 +112,40 @@ func _place() -> void:
 ## and down on the way there.
 func _lay(spot: Vector2, slack: float) -> void:
 	var over: int = CharmerCompanion.OVER.size()
+	var head: Transform2D = _part_seen(HEAD)
+	var moved: bool = spot != _line[-1]
 	for i: int in over:
-		_line[i] = on_figure(HEAD, CharmerCompanion.OVER[i]).round()
+		var bend: Vector2 = (head * CharmerCompanion.OVER[i]).round()
+		moved = moved or bend != _line[i]
+		_line[i] = bend
 	var hood: Vector2 = _line[over - 1]
 	var nape: Vector2 = CharmerCompanion.NAPE * Vector2(way, 1.0)
 	nape *= clampf(1.0 - hood.distance_to(spot) / 30.0, 0.0, 1.0)
 	for i: int in BENDS:
 		var share: float = float(i + 1) / BENDS
 		var bent := Vector2(0.0, slack * sin(share * TAU))
-		_line[over + i] = (hood.lerp(spot + nape, share) + bent).round()
+		var bend: Vector2 = (hood.lerp(spot + nape, share) + bent).round()
+		moved = moved or bend != _line[over + i]
+		_line[over + i] = bend
 	_line[-1] = spot
-	var sprite: CharacterSprite = _world.character(hero)
-	var companion := sprite.companion as CharmerCompanion
-	body.lay(_line)
-	body.step = companion.neck.step
-	face.clear()
-	companion.lay_head(face, spot, way < 0.0, bites)
+	var companion := _world.character(hero).companion as CharmerCompanion
 	snake.visible = true
+	var faces := Vector2i(int(way), 1 if bites else 0)
+	if not moved and faces == _faced and body.step == companion.neck.step:
+		return
+	if moved:
+		body.lay(_line)
+	if faces != _faced:
+		_faced = faces
+		face.clear()
+		companion.lay_head(face, Vector2.ZERO, way < 0.0, bites)
+	body.step = companion.neck.step
 	snake.queue_redraw()
 
 
 func _draw_snake() -> void:
 	body.draw_on(snake)
+	snake.draw_set_transform(_line[-1])
 	face.draw_on(snake)
 
 

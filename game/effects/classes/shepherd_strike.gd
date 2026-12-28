@@ -43,6 +43,9 @@ var lamb: Node2D
 var nods: int = 0
 
 var _stance: ShepherdCompanion.Stance = ShepherdCompanion.Stance.STANDING
+## How it holds its legs and its head in the picture its canvas has: that is drawn anew when they
+## change, and moves with it until then.
+var _drawn: Vector2i = Vector2i.ZERO
 ## Where its nose was as the strike began, and from its hero's feet in its place.
 var _left: Vector2 = Vector2.ZERO
 var _nose: Vector2 = Vector2.ZERO
@@ -83,6 +86,7 @@ func _began() -> void:
 	_left = companion_at()
 	_bounds = maxf(roundf(absf(_there().x - _left.x) / BOUND), 1.0)
 	_begun = 0
+	_drawn.x = -1
 
 
 func _borrow(sprite: CharacterSprite) -> void:
@@ -110,7 +114,10 @@ func _place() -> void:
 	lamb.visible = true
 	lamb.position = (at - Vector2(_looks * _nose.x, _nose.y)).round()
 	lamb.scale.x = _looks
-	lamb.queue_redraw()
+	var held := Vector2i(_stance, nods)
+	if held != _drawn:
+		_drawn = held
+		lamb.queue_redraw()
 
 
 ## Where its nose strikes: low on one that stands, and the middle of one that floats.
@@ -139,8 +146,9 @@ func _come_back(stands: float) -> void:
 	nods = 0
 	var round_by := Vector2(way * NOSE_AHEAD * 2.0, 0.0)
 	var gone: float = gone_by(rests, home)
-	at = down.lerp(companion_at(), gone) - round_by
-	_bound(gone * maxf(roundf(absf(down.x - companion_at().x) / TROT), 1.0), TROT_HEIGHT)
+	var stood: Vector2 = companion_at()
+	at = down.lerp(stood, gone) - round_by
+	_bound(gone * maxf(roundf(absf(down.x - stood.x) / TROT), 1.0), TROT_HEIGHT)
 
 
 ## Lifts it as it is [param gone] bounds into its run, each [param height] high, and has it kick up
