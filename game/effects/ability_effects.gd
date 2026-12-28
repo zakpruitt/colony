@@ -284,12 +284,12 @@ func _on_sim_event(event: SimEvent) -> void:
 			if recent:
 				champions.call_out(event)
 		SimEvent.Kind.STATUS_BEGAN:
-			if event.status == AbilityEffect.Status.STUNNED:
-				# A stunned fighter loses its wind-up: it never swings at nothing after.
+			if event.status in AbilityEffect.HOLDING:
+				# A fighter held still loses its wind-up: it never swings at nothing after.
 				_stop_glow(event.target_id, true)
-				var stunned: CharacterSprite = _world.character(event.target_id)
-				if stunned != null:
-					stunned.cancel_attack()
+				var held: CharacterSprite = _world.character(event.target_id)
+				if held != null:
+					held.cancel_attack()
 		SimEvent.Kind.ENCOUNTER_ENDED, SimEvent.Kind.PARTY_WIPED, SimEvent.Kind.AREA_CHANGED:
 			_forget_fight()
 		SimEvent.Kind.DEPTH_CHANGED:

@@ -5,8 +5,9 @@ extends RefCounted
 ## (never one of an upgrade, a microskill, a paragon stat or an artifact that shares its id),
 ## else the picture of what its first added effect does (assets/sprites/ui/pictures_augments.px):
 ## damage to one, the same repeating, damage landing round a place or a side, the same repeating,
-## a heal, a push, a revive, each status, and one for an augment that adds no effect (it widens
-## its ability).
+## a heal, a push, a revive, a blow again, a blow undone and each status. One that adds no effect
+## has the picture of what it changes of its ability's own: a last blow that is critical, else
+## effects that are stronger, else a wider reach.
 
 ## The pictures of the kinds that are not a status.
 ## The sheet of the kinds' pictures, and the name a class's own sheet has.
@@ -19,6 +20,10 @@ const BURSTS: StringName = &"augment_bursts"
 const HEAL: StringName = &"augment_heal"
 const PUSH: StringName = &"augment_push"
 const REVIVE: StringName = &"augment_revive"
+const REPEAT: StringName = &"augment_repeat"
+const UNDO: StringName = &"augment_undo"
+const CRITS: StringName = &"augment_crits"
+const STRENGTHENS: StringName = &"augment_strengthens"
 const WIDER: StringName = &"augment_wider"
 ## Where a hit lands that makes it a burst rather than a strike.
 const SPREAD: Array[AbilityEffect.Lands] = [
@@ -41,6 +46,9 @@ const STATUSES: Dictionary[AbilityEffect.Status, StringName] = {
 	AbilityEffect.Status.MARKED: &"augment_marked",
 	AbilityEffect.Status.NIMBLE: &"augment_nimble",
 	AbilityEffect.Status.UNTOUCHABLE: &"augment_untouchable",
+	AbilityEffect.Status.KEEN: &"augment_keen",
+	AbilityEffect.Status.BLINDED: &"augment_blinded",
+	AbilityEffect.Status.STOPPED: &"augment_stopped",
 }
 
 ## The ids of the pictures an augment may take for its own, read once.
@@ -55,7 +63,7 @@ static func of(augment: AugmentDef) -> StringName:
 	if _owned().has(augment.id):
 		return augment.id
 	if augment.adds.is_empty() or augment.adds[0] == null:
-		return WIDER
+		return _of_its_change(augment)
 	var first: AbilityEffect = augment.adds[0]
 	match first.does:
 		AbilityEffect.Does.DAMAGE:
@@ -69,7 +77,18 @@ static func of(augment: AugmentDef) -> StringName:
 			return PUSH
 		AbilityEffect.Does.REVIVE:
 			return REVIVE
+		AbilityEffect.Does.REPEAT:
+			return REPEAT
+		AbilityEffect.Does.UNDO:
+			return UNDO
 	return STATUSES.get(first.status, WIDER)
+
+
+## The picture of what [param augment], which adds nothing, changes of its ability's own effects.
+static func _of_its_change(augment: AugmentDef) -> StringName:
+	if augment.crits:
+		return CRITS
+	return STRENGTHENS if augment.strengthens > 0.0 else WIDER
 
 
 ## The ids of the pictures drawn in the augments' sheet and in each class's sheet.

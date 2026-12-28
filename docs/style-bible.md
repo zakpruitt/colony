@@ -657,7 +657,7 @@ the frames) and `spark` (`white`), all Deepglow sheets.
   Coins and motes keep their own colours. Coins spill and rest behind the figures and fly in front of them.
 - **Numbers.** Damage and heal numbers are the pixel font at 2x (crits at 3x), with a `fill` shadow one font
   pixel down and right: `white` on a monster, the hero's class colour on a hero, `gold` with `!` for a
-  crit (on either), `bone` `+N` for a heal. The number of a burning, bleeding or chilled status is the
+  crit (on either), `bone` `+N` for a heal. The number of a burning or bleeding status is the
   class colour of the hero who put the status there, and as above when no hero did
   (`AbilityEffects.number_color`). Start above the status marks. With six numbers already visible,
   ordinary numbers start at 2x and last 0.52 s. Crits and joined totals keep their pop.
@@ -730,10 +730,12 @@ the frames) and `spark` (`white`), all Deepglow sheets.
   (`bone`) are words at 1x; a shield shows at most one `Blocked` a second, however many blows it takes.
 - **Status marks** (`assets/sprites/ui/status_icons.px`, one 7x7 part per status, named as the status, in
   the colour its status has in the world or `bone`; see "Pictures and icons") sit in a row 2 px over the
-  head: marked (a target), mighty (a sword), weakened (a broken one), hasted (an arrow up), slowed (an
-  arrow down). The same marks are the hero frame's icons.
+  head: stopped (a clock), marked (a target), mighty (a sword), weakened (a broken one), hasted (an arrow
+  up), slowed (an arrow down), keen (an open eye), blinded (a shut one). The same marks are the hero frame's
+  icons.
 - **Stunned** is three stars circling the head, and the sprite stops moving. A star is drawn in code
-  (`StatusMarks.STAR_RUNS`), the shape of the `stunned` mark: `bone` with a `white` centre.
+  (`StatusMarks.STAR_RUNS`), the shape of the `stunned` mark: `bone` with a `white` centre. **Stopped** holds
+  the sprite still in the same way, under its clock alone: one that is both has no stars.
 - **Shielded** (spec 159, `StatusMarks` and `WardArc`) is a ward, not a box: the upper half of an
   ellipse, 1 px thick, as wide as the body plus 3 px a side, its top 3 px over the head and its two ends
   at the body's middle height; nothing below that. It is the wearer's own light, as `HitColours` keeps
@@ -744,7 +746,7 @@ the frames) and `spark` (`white`), all Deepglow sheets.
   after the blow that emptied it) breaks into six 2 px motes of its colour thrown outward from along the
   arc, shrinking away in 0.3 s (the ability effects' budget); one that times out simply goes. Each arc's
   shape is worked out once per body size and drawn as one picture tinted to its colour.
-- **Burning, bleeding, chilled** wash the sprite 40% toward `ember`, `rogue` or `mage_hot`
+- **Burning and bleeding** wash the sprite 40% toward `ember` or `rogue`
   (`AbilityEffects.STATUS_COLORS`; only its lit pixels, brightest channel above 0.5; its `fill`, `mid`,
   `_dim` and rim take the colour's hue at their own brightness, so the figure stays dark), with three small
   motes of their colours (`StatusMarks.MOTE_COLORS`: bleeding drips down; the others rise); their damage
@@ -1450,8 +1452,10 @@ named from `assets/style/deepglow.txt`, no outline. Spec 184's tests check what 
 - **Augment pictures** (`assets/sprites/ui/pictures_augments.px`, 16x16, last in `UiIcon.SHEETS`) stand
   for an augment with no picture of its own id (`AugmentPicture.of`), by what its first added effect
   does: `augment_strike`, `augment_strikes`, `augment_burst`, `augment_bursts`, `augment_heal`,
-  `augment_push`, `augment_revive`, one `augment_<status>` for each status and `augment_wider` for one
-  that adds nothing. They are lit in `bone` (`soft` its dim step) like the microskills, so a tint washes
+  `augment_push`, `augment_revive`, `augment_repeat` (a blade in a turning ring), `augment_undo` (an arrow
+  curving back) and one `augment_<status>` for each status; for one that adds nothing by what it changes,
+  the first of these that it does: `augment_crits` (a blade with a glint at its point), `augment_strengthens` (an
+  arrow up off a bar) and `augment_wider`. They are lit in `bone` (`soft` its dim step) like the microskills, so a tint washes
   them; the damage and heal ones stand on one dark seal, the mark on it saying which.
 - **Window icons** (`assets/sprites/ui/window_icons.px`, 16x16) are the button bar's, one per window and
   one (`reset`) for `Put back` in the settings: each one flat shape in `bone` with `soft` shading at its lower right, no body and no
@@ -1460,9 +1464,9 @@ named from `assets/style/deepglow.txt`, no outline. Spec 184's tests check what 
   Camp in `bone` and `soft` alone, and one a work, with one part of it in the work's own light (the kiln's fire in
   `ember`, the Beacon's lamp in `gold`).
 - **Status icons** (`assets/sprites/ui/status_icons.px`, 7x7, one per status) are a shape in the colour
-  the status has in the world (`StatusMarks`: burning `ember`, bleeding `rogue`, chilled `mage`) or in
+  the status has in the world (`StatusMarks`: burning `ember`, bleeding `rogue`) or in
   `bone` where the world gives it none (mending among them). The
-  thirteen differ in shape, as several share a colour.
+  fifteen differ in shape, as several share a colour.
 - **Resource icons** (spec 052) are 8x8 parts of `assets/sprites/ui/resource_icons.px`, a Deepglow sheet,
   one named for each resource's id, each in the light of the area it comes from (glowcaps Mossy Hollow's,
   clay the Claypits', old bones Old Crypt's), embers in `ember` on a dark coal, so a price tells you where to

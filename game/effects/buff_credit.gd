@@ -6,7 +6,11 @@ extends RefCounted
 ## [br]- mighty on the one who strikes, on all but a status working;
 ## [br]- marked on the one struck, on every blow;
 ## [br]- hasted on the one who strikes, on an ordinary strike: how much longer its swing (its
-## class's wind-up and wait) takes without it.
+## class's wind-up and wait) takes without it;
+## [br]- keen on the one who strikes, on a blow its chance made critical: the half that being so
+## added, by how much of the whole chance the status was ([member SimEvent.keen]).
+##
+## A blow that happens again ([member SimEvent.again]) has none: nothing on the two changed it.
 ##
 ## The one who strikes keeps the blow divided by all the factors, and the rest is shared by what
 ## each is above 1. A buff of its own is one of them, so its share comes back to it.
@@ -26,12 +30,14 @@ func split(blow: SimEvent, credit: AbilityCredit) -> Dictionary[int, int]:
 	var striker: int = blow.source_id
 	_times = 1.0
 	_above.clear()
-	if _is_hero(striker):
+	if _is_hero(striker) and not blow.again:
 		if blow.status < 0:
-			_count(credit.statuses.find(striker, AbilityEffect.Status.MIGHTY), striker)
-		_count(credit.statuses.find(blow.target_id, AbilityEffect.Status.MARKED), striker)
+			_count(credit.statuses.find(striker, AbilityEffect.Status.MIGHTY), blow)
+		_count(credit.statuses.find(blow.target_id, AbilityEffect.Status.MARKED), blow)
 		if blow.is_ordinary():
-			_count(credit.statuses.find(striker, AbilityEffect.Status.HASTED), striker)
+			_count(credit.statuses.find(striker, AbilityEffect.Status.HASTED), blow)
+		if blow.keen > 0.0:
+			_count(credit.statuses.find(striker, AbilityEffect.Status.KEEN), blow)
 	if _above.is_empty():
 		return {striker: blow.amount}
 	var kept: float = blow.amount / _times
@@ -45,17 +51,20 @@ func split(blow: SimEvent, credit: AbilityCredit) -> Dictionary[int, int]:
 	return _in_points(parts, blow.amount)
 
 
-## Counts [param buff] among the factors on a blow of [param striker]'s, as its giver's. One that
-## no hero gave is the striker's own.
-func _count(buff: ShownStatus, striker: int) -> void:
+## Counts [param buff] among the factors on [param blow], as its giver's. One that no hero gave is
+## the striker's own.
+func _count(buff: ShownStatus, blow: SimEvent) -> void:
 	if buff == null:
 		return
 	var factor: float = buff.amount
-	if buff.kind == AbilityEffect.Status.HASTED:
-		factor = _swings(striker, buff.amount)
+	match buff.kind:
+		AbilityEffect.Status.HASTED:
+			factor = _swings(blow.source_id, buff.amount)
+		AbilityEffect.Status.KEEN:
+			factor = 1.0 / (1.0 - blow.keen * (1.0 - 1.0 / Blow.CRITICAL))
 	if factor <= 1.0:
 		return
-	var giver: int = buff.source_id if _is_hero(buff.source_id) else striker
+	var giver: int = buff.source_id if _is_hero(buff.source_id) else blow.source_id
 	_times *= factor
 	_above[giver] = _above.get(giver, 0.0) + factor - 1.0
 

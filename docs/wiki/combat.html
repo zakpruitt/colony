@@ -80,13 +80,14 @@ or it happens while the game is closed, so a fight seen and a fight unseen end t
   matters most against many small hits: a crystal beetle's 14 armor takes a third off a level 20 Rogue's
   strike of 44, and a seventh off a level 20 Mage's of 94.</li>
   <li><strong>Marked</strong> multiplies whatever is left (Scan Beam makes it 1.25).</li>
-  <li><strong>Dodging.</strong> A target that is <em>nimble</em> has that chance to make an ordinary strike
-  miss; a miss sets off nothing. An <em>untouchable</em> one cannot be hit at all.</li>
+  <li><strong>Missing.</strong> A target that is <em>nimble</em> has that chance to make an ordinary strike
+  miss, and a fighter that is <em>blinded</em> has that chance to miss with its own; a miss sets off nothing. An
+  <em>untouchable</em> target cannot be hit at all.</li>
 </ul>
-<p><strong>A shield</strong> absorbs damage before health does, point for point. <strong>Damage over time</strong> (burning, bleeding, chilled) lands once a second, goes
+<p><strong>A shield</strong> absorbs damage before health does, point for point. <strong>Damage over time</strong> (burning, bleeding) lands once a second, goes
 through armor and is multiplied by marked. Mighty and weakened change what a fighter's strikes and actions
-deal, and not what a burn, a bleed or a chill it left deals.</p>
-<p><strong>An action's damage</strong> has no roll and cannot crit: it is the fighter's damage times the
+deal, and not what a burn or a bleed it left deals.</p>
+<p><strong>An action's damage</strong> has no roll and, for every ability of today, no critical hit: it is the fighter's damage times the
 action's multiplier (some actions grow when the target is low on health), times mighty or weakened, minus
 armor unless the action goes through armor, times marked. A few measure their damage from the fighter's
 healing power instead (the Cleric's Judgment, Consecrate and Sunburst).</p>
@@ -150,34 +151,52 @@ damage. A Knight's health grows faster than a Cleric's healing and slower than a
 Cleric's is about 15% of it at level 1 and 8% at level 24, one of a Witch Doctor's 5% and 10%.</p>
 <p>Out of a fight the party heals by <a href="loop.html#rest">resting</a>. A hero who falls stays down until
 the camp after the fight: nothing stands one up before that.</p>
-<p class="small-print">The rules can do two things more that no ability asks of them today: an effect that goes
-off by itself at its moment (a crit, a kill, an ally's fall), and one that revives a hero in the fight.</p>
+<div class="note"><p><strong>Rules no ability uses today</strong> <span class="tag planned">Planned</span>: these
+work in a fight already, for the heroes to come.</p>
+<ul>
+  <li><strong>A blow again.</strong> The last blow an ally dealt, or its hardest of the fight, happens once more: as
+  much damage, on the same enemy, or on the one nearest that ally if it has fallen.</li>
+  <li><strong>A blow undone.</strong> The last blow that hurt an ally never happened: the ally gets the health back,
+  and whoever dealt it takes as much.</li>
+  <li><strong>Kept damage.</strong> A hero keeps count of the damage that comes at it, up to its full health and what
+  its shield stops too, and an ability can hit, heal or shield by that count, which it uses up.</li>
+  <li><strong>A sure critical hit.</strong> A blow that is always one.</li>
+  <li><strong>An effect that goes off by itself</strong> at its moment (a crit, a kill, an ally's fall), and one that
+  revives a hero in the fight, once for each hero.</li>
+  <li><strong>Whom it finds.</strong> The enemy with the most health left, the party's Damage hero, one more fighter
+  beside the target, and whoever struck an ally last.</li>
+  <li><strong>What an augment can do besides:</strong> make its ability's own blows and heals stronger, or its last
+  blow a sure critical hit.</li>
+  <li><strong>Three statuses:</strong> keen, blinded and stopped, in the table below.</li>
+</ul></div>
 <h2 id="statuses">Statuses</h2>
 <p>A status is a lasting effect on one fighter, shown by its icon over the fighter and on the hero's frame.
 Statuses last only as long as the fight. A status put on again keeps the stronger amount and the later end:
 a 1-second stun never cuts a 2-second one short. A status measured in points (a shield, burning, bleeding,
-chilled, mending) takes its size from the fighter who put it there: its damage, its healing power, or the
+mending) takes its size from the fighter who put it there: its damage, its healing power, or the
 receiver's maximum health.</p>
-<p><strong>What works each second adds up.</strong> Burning, bleeding, chilled and mending are made of parts, one
+<p><strong>What works each second adds up.</strong> Burning, bleeding and mending are made of parts, one
 for each effect of each fighter that left some. Each part lasts its own time at its own strength; the same
 effect again only starts its own part over. All of a fighter's parts land together once a second as one
 number. So a Rogue's Deep Cuts on a target its Throat Cut already opened hurts by both: 0.3 and 0.4 times
 its damage make one hit of 0.7 a second.</p>
 <div class="table-wrap"><table>
   <tr><th>Icon</th><th>Status</th><th></th><th>What it does</th><th>Abilities that put it on</th></tr>
-  <tr><td><span class="spr" role="img" aria-label="Stunned" title="Stunned" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-0px 0;background-size:273px 21px"></span></td><td><strong>Stunned</strong></td><td>Hurts</td><td>Does nothing at all, and loses the strike or action it was winding up.</td><td>12: Deafen, Dizzy, Drawn In, Flash, Hamstring ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Shielded" title="Shielded" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-21px 0;background-size:273px 21px"></span></td><td><strong>Shielded</strong></td><td>Helps</td><td>Absorbs damage before health does, point for point, until it is used up or its time ends.</td><td>6: Ember Guard, Rise, Sanctified, Shared Wall, Star Ward ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Burning" title="Burning" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-42px 0;background-size:273px 21px"></span></td><td><strong>Burning</strong></td><td>Hurts</td><td>Takes damage each second, through armor.</td><td>6: Afterburn, Cinder Cleave, Kindle, Lingering Glare, Ring of Fire ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Bleeding" title="Bleeding" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-63px 0;background-size:273px 21px"></span></td><td><strong>Bleeding</strong></td><td>Hurts</td><td>Takes damage each second, through armor.</td><td>11: Barbed Tips, Crossed Fangs, Deep Cuts, Hex Swarm, Lingering Hex ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Mending" title="Mending" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-84px 0;background-size:273px 21px"></span></td><td><strong>Mending</strong></td><td>Helps</td><td>Heals each second.</td><td>7: Banked Coals, Blessed Floor, Bloodheat, Halo, Lasting Mend ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Hasted" title="Hasted" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-105px 0;background-size:273px 21px"></span></td><td><strong>Hasted</strong></td><td>Helps</td><td>The wait after each strike is multiplied by the amount (0.85 means a wait 15% shorter). The wind-up stays the same.</td><td>5: Ballad, Groove, Held Note, Marching Beat, Tune Up</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Slowed" title="Slowed" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-126px 0;background-size:273px 21px"></span></td><td><strong>Slowed</strong></td><td>Hurts</td><td>The wait after each strike is multiplied by the amount (1.4 means a wait 40% longer). The wind-up stays the same, so a slowed monster stands longer between blows and the blow itself comes as quickly.</td><td>9: Eventide Rift, Heavy Landing, Hollow, Off Beat, Pinning ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Mighty" title="Mighty" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-147px 0;background-size:273px 21px"></span></td><td><strong>Mighty</strong></td><td>Helps</td><td>The damage of its strikes and actions is multiplied by the amount; burning, bleeding and chilled it leaves are not.</td><td>8: Afterglow, Crescendo, Feel the Beat, Readout, Rousing Chorus ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Weakened" title="Weakened" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-168px 0;background-size:273px 21px"></span></td><td><strong>Weakened</strong></td><td>Hurts</td><td>The damage of its strikes and actions is multiplied by the amount (below 1); burning, bleeding and chilled it leaves are not.</td><td>12: Blinding, Blinding Rays, Catchy, Drain Strength, Dread ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Marked" title="Marked" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-189px 0;background-size:273px 21px"></span></td><td><strong>Marked</strong></td><td>Hurts</td><td>The damage it takes, from strikes, actions and statuses alike, is multiplied by the amount.</td><td>7: Guiding Star, Opening, Scan Beam, Sentence, Tracer ...</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Nimble" title="Nimble" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-210px 0;background-size:273px 21px"></span></td><td><strong>Nimble</strong></td><td>Helps</td><td>The amount is the chance an ordinary strike at it misses.</td><td>1: Slip Away</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Untouchable" title="Untouchable" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-231px 0;background-size:273px 21px"></span></td><td><strong>Untouchable</strong></td><td>Helps</td><td>Nothing an enemy does lands on it, and enemies aim at someone else while anyone else on its side stands. Only a Tank still draws the monsters, and their blows miss.</td><td>1: Shadowstep</td></tr>
-  <tr><td><span class="spr" role="img" aria-label="Chilled" title="Chilled" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-252px 0;background-size:273px 21px"></span></td><td><strong>Chilled</strong></td><td>Hurts</td><td>Takes cold damage each second, through armor; kept apart from burning and bleeding so it can be shown in the Mage's pale blue.</td><td>none today</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Stunned" title="Stunned" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-0px 0;background-size:315px 21px"></span></td><td><strong>Stunned</strong></td><td>Hurts</td><td>Does nothing at all, and loses the strike or action it was winding up.</td><td>12: Deafen, Dizzy, Drawn In, Flash, Hamstring ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Shielded" title="Shielded" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-21px 0;background-size:315px 21px"></span></td><td><strong>Shielded</strong></td><td>Helps</td><td>Absorbs damage before health does, point for point, until it is used up or its time ends.</td><td>6: Ember Guard, Rise, Sanctified, Shared Wall, Star Ward ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Burning" title="Burning" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-42px 0;background-size:315px 21px"></span></td><td><strong>Burning</strong></td><td>Hurts</td><td>Takes damage each second, through armor.</td><td>6: Afterburn, Cinder Cleave, Kindle, Lingering Glare, Ring of Fire ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Bleeding" title="Bleeding" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-63px 0;background-size:315px 21px"></span></td><td><strong>Bleeding</strong></td><td>Hurts</td><td>Takes damage each second, through armor.</td><td>11: Barbed Tips, Crossed Fangs, Deep Cuts, Hex Swarm, Lingering Hex ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Mending" title="Mending" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-84px 0;background-size:315px 21px"></span></td><td><strong>Mending</strong></td><td>Helps</td><td>Heals each second.</td><td>7: Banked Coals, Blessed Floor, Bloodheat, Halo, Lasting Mend ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Hasted" title="Hasted" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-105px 0;background-size:315px 21px"></span></td><td><strong>Hasted</strong></td><td>Helps</td><td>The wait after each strike is multiplied by the amount (0.85 means a wait 15% shorter). The wind-up stays the same.</td><td>5: Ballad, Groove, Held Note, Marching Beat, Tune Up</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Slowed" title="Slowed" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-126px 0;background-size:315px 21px"></span></td><td><strong>Slowed</strong></td><td>Hurts</td><td>The wait after each strike is multiplied by the amount (1.4 means a wait 40% longer). The wind-up stays the same, so a slowed monster stands longer between blows and the blow itself comes as quickly.</td><td>9: Eventide Rift, Heavy Landing, Hollow, Off Beat, Pinning ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Mighty" title="Mighty" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-147px 0;background-size:315px 21px"></span></td><td><strong>Mighty</strong></td><td>Helps</td><td>The damage of its strikes and actions is multiplied by the amount; burning and bleeding it leaves are not.</td><td>8: Afterglow, Crescendo, Feel the Beat, Readout, Rousing Chorus ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Weakened" title="Weakened" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-168px 0;background-size:315px 21px"></span></td><td><strong>Weakened</strong></td><td>Hurts</td><td>The damage of its strikes and actions is multiplied by the amount (below 1); burning and bleeding it leaves are not.</td><td>12: Blinding, Blinding Rays, Catchy, Drain Strength, Dread ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Marked" title="Marked" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-189px 0;background-size:315px 21px"></span></td><td><strong>Marked</strong></td><td>Hurts</td><td>The damage it takes, from strikes, actions and statuses alike, is multiplied by the amount.</td><td>7: Guiding Star, Opening, Scan Beam, Sentence, Tracer ...</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Nimble" title="Nimble" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-210px 0;background-size:315px 21px"></span></td><td><strong>Nimble</strong></td><td>Helps</td><td>The amount is the chance an ordinary strike at it misses.</td><td>1: Slip Away</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Untouchable" title="Untouchable" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-231px 0;background-size:315px 21px"></span></td><td><strong>Untouchable</strong></td><td>Helps</td><td>Nothing an enemy does lands on it, and enemies aim at someone else while anyone else on its side stands. Only a Tank still draws the monsters, and their blows miss.</td><td>1: Shadowstep</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Keen" title="Keen" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-252px 0;background-size:315px 21px"></span></td><td><strong>Keen</strong></td><td>Helps</td><td>The amount is the chance that a blow of its own that is not a critical hit becomes one. A strike rolls its own chance first; an action has this one alone.</td><td>none today</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Blinded" title="Blinded" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-273px 0;background-size:315px 21px"></span></td><td><strong>Blinded</strong></td><td>Hurts</td><td>The amount is the chance each of its ordinary strikes misses. Its actions land as ever.</td><td>none today</td></tr>
+  <tr><td><span class="spr" role="img" aria-label="Stopped" title="Stopped" style="width:21px;height:21px;background-image:url(sprites/ui/status_icons.png);background-position:-294px 0;background-size:315px 21px"></span></td><td><strong>Stopped</strong></td><td>Hurts</td><td>Does nothing at all, as if stunned, and no blow reaches it: each one waits. As the status ends they land one after another, each as many times as hard as the amount.</td><td>none today</td></tr>
 </table></div>
 <figure class="clip"><video muted loop playsinline controls preload="none" poster="clips/tinker_scan_beam.png" width="800" height="448" aria-label="The Tinker's Scan Beam marks a spider; the mark stays over it, then goes."><source src="clips/tinker_scan_beam.mp4" type="video/mp4"></video><figcaption>A status going on and wearing off: the Tinker's Scan Beam marks the spider, the red mark stands over it for its 5 seconds, and is gone when they are up.</figcaption></figure>
 <h2 id="look">What a fight looks like</h2>
@@ -205,9 +224,10 @@ its damage make one hit of 0.7 a second.</p>
   of its leap, hop or swoop to the way it stands (or floats) when idle, and stays quite still under its
   stars until the stun ends, then picks up from there. What a blow it had just landed left in the air (a
   bat's arcs, a hound's jaw streaks, a slime's wave) finishes in its own time, a fraction of a second,
-  and is gone. A stunned hero stands frozen in the pose it had. A burning, bleeding or chilled fighter is washed 40% of the way toward the status's colour,
+  and is gone. A stunned hero stands frozen in the pose it had. A stopped fighter keeps as still, under a small
+  clock and no stars. A burning or bleeding fighter is washed 40% of the way toward the status's colour,
   and small motes cross it: burning in ember orange, its pale hot tone and white, rising; bleeding in the
-  Rogue's red and its dark red, dripping down; chilled in the Mage's blue, white and pale ice blue, rising.
+  Rogue's red and its dark red, dripping down.
   A mending fighter has motes rising in the colour of the class of the hero who put the mending on, and white, with no wash.</li>
   <li><strong>A shield</strong> is a thin dome over its wearer, one pixel wide, 3 pixels wider than the
   body each side and 3 over the head, coming down to the middle of the body, in the wearer's own colour
@@ -236,7 +256,7 @@ its damage make one hit of 0.7 a second.</p>
   (a crit's its hot colour and white), a monster's the light of the area. A heal sparkles in the healer's
   colour and white (the area's light for a heal with no hero behind it). A heavy blow's flash is the
   hero's hot colour, and none shows at all for an ability its class draws itself. A monster bursts in its own colours and the area's light, with a puff in the area's dim and a ring
-  of light opening to its width. A burning, bleeding or chilled figure stays black: only
+  of light opening to its width. A burning or bleeding figure stays black: only
   its bright pixels and its rim take the status's colour. The same goes for winding up an action and
   being hit: a hero winding up pulses in its class's hot colour and a monster in the area's, but only
   its bright pixels and rim; a struck figure's bright pixels flash white while its black turns only
@@ -296,6 +316,7 @@ its damage make one hit of 0.7 a second.</p>
     <li>394 Healers heal, supports help, the Mage keeps up</li>
     <li>395 Guardians grow furious</li>
     <li>400 A name makes room for a number</li>
+    <li>403 New words for what a move does</li>
   </ul>
 </aside>
 <nav class="pager" aria-label="Next and previous page"><a href="loop.html">&larr; The loop</a><a href="heroes.html">Heroes &rarr;</a></nav>

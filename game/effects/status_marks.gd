@@ -6,8 +6,9 @@ extends Node2D
 ##
 ## - stunned: three stars circling the head, bone with a white centre, and the sprite held
 ##   still ([member CharacterSprite.held]);
-## - marked, mighty, weakened, hasted, slowed: their marks in a row over the head (a target, a
-##   bright or a broken sword, an arrow up or down);
+## - stopped: held as still, its mark, a clock, over the head in place of the stars;
+## - marked, mighty, weakened, hasted, slowed, keen, blinded: their marks in a row over the head (a
+##   target, a bright or a broken sword, an arrow up or down, an open or a shut eye);
 ## - shielded: a thin dome over the body in the wearer's own light ([WardArc]), drawn where the
 ##   rig draws the body ([method SpriteSeat.rig_shift]: it lunges, is knocked back and hops
 ##   with its wearer), whole with a
@@ -31,11 +32,14 @@ const MARK: int = 7
 const MARK_GAP: float = 2.0
 ## The statuses shown as marks over the head, in the row's order.
 const ROW: Array[AbilityEffect.Status] = [
+	AbilityEffect.Status.STOPPED,
 	AbilityEffect.Status.MARKED,
 	AbilityEffect.Status.MIGHTY,
 	AbilityEffect.Status.WEAKENED,
 	AbilityEffect.Status.HASTED,
 	AbilityEffect.Status.SLOWED,
+	AbilityEffect.Status.KEEN,
+	AbilityEffect.Status.BLINDED,
 ]
 ## How many stars circle a stunned head, and how many times a second they go round.
 const STARS: int = 3
@@ -221,8 +225,8 @@ func _drawable(sprite: CharacterSprite) -> bool:
 	return sprite != null and sprite.visible and not sprite.is_dead() and sprite.modulate.a > 0.01
 
 
-## Gives [param sprite] the look of [param kinds]: held while stunned, washed while burning or
-## bleeding, half faded while nimble or untouchable.
+## Gives [param sprite] the look of [param kinds]: held while stunned or stopped, washed while
+## burning or bleeding, half faded while nimble or untouchable.
 func _look(sprite: CharacterSprite, kinds: Array[int]) -> void:
 	var tint := Color.WHITE
 	var share: float = 0.0
@@ -235,7 +239,9 @@ func _look(sprite: CharacterSprite, kinds: Array[int]) -> void:
 		AbilityEffect.Status.NIMBLE in kinds or AbilityEffect.Status.UNTOUCHABLE in kinds
 	)
 	sprite.look.set_status(tint, share, FADE if faded else 1.0)
-	sprite.held = AbilityEffect.Status.STUNNED in kinds
+	sprite.held = false
+	for kind: int in AbilityEffect.HOLDING:
+		sprite.held = sprite.held or kind in kinds
 
 
 func _draw() -> void:
@@ -254,19 +260,21 @@ func _draw() -> void:
 			if kind in kinds:
 				_draw_motes(id, kind, body)
 				_note(id, "mote:%s" % ShownStatus.status_name(kind).to_lower())
-		var stunned: bool = AbilityEffect.Status.STUNNED in kinds
+		var starred: bool = (
+			AbilityEffect.Status.STUNNED in kinds and not AbilityEffect.Status.STOPPED in kinds
+		)
 		var row: Array[int] = []
 		for kind: int in ROW:
 			if kind in kinds:
 				row.append(kind)
-		var row_y: float = body.position.y - MARK_GAP - MARK - (3.0 if stunned else 0.0)
+		var row_y: float = body.position.y - MARK_GAP - MARK - (3.0 if starred else 0.0)
 		var row_width: float = row.size() * (MARK + 1) - 1
 		var x: float = roundf(sprite.position.x - row_width / 2.0)
 		for kind: int in row:
 			if _draw_mark(kind, Vector2(x, row_y)):
 				_note(id, "mark:%s" % ShownStatus.status_name(kind).to_lower())
 			x += MARK + 1
-		if stunned:
+		if starred:
 			_draw_stars(id, sprite.position.x, body)
 
 

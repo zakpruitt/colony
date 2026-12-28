@@ -10,8 +10,8 @@ extends RefCounted
 ## all), each later landing (its effect, counted as [LaterLayout] counts them) and each blow or
 ## heal its use dealt there and then ([method dealt_at_once]). A wipe and a change of stage or
 ## area clear every drawer; a fight's end ends only what waited on the fight (a wind-up's acts, a
-## patch), so the blow that ends it is seen; a fighter that dies or is stunned loses what it began
-## in its wind-up.
+## patch), so the blow that ends it is seen; a fighter that dies, or is stunned or stopped, loses
+## what it began in its wind-up.
 ## [AbilityEffects] asks [method takes] and draws no ring or heavy blow for an ability a drawer
 ## has taken.
 
@@ -175,7 +175,7 @@ func _on_sim_event(event: SimEvent) -> void:
 		SimEvent.Kind.DIED:
 			_lose(event.source_id)
 		SimEvent.Kind.STATUS_BEGAN:
-			if event.status == AbilityEffect.Status.STUNNED:
+			if event.status in AbilityEffect.HOLDING:
 				_lose(event.target_id)
 		SimEvent.Kind.ENCOUNTER_STARTED:
 			_layout.began()
