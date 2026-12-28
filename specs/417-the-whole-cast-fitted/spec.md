@@ -65,6 +65,8 @@ of the 108 at each guardian and which they are; what each of the thirteen is wor
   apart (`--guardian`).
 - When one hero is in most of the hardest parties, move that hero (its own numbers and amounts, in its own files) and
   not a guardian. When a pair is, look at what the two take from each other.
+- The measured player (`tools/godot/works_player.gd`) sends the first three at camp out to gather, whatever their knack:
+  with nine there it should pick as a player would, before anything is measured.
 - Two or three heroes may be better in one place than another: that is taste. A hero in nearly all of the hardest
   parties, or of the easiest, is what this is for.
 

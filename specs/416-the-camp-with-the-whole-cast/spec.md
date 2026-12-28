@@ -14,9 +14,9 @@ This makes room for nine, and keeps the errands and the income what they are wit
 ## Requirements
 
 - **R1. Three packs.** At most three heroes are out gathering or back with a haul not collected. With three, the others'
-  `Gather` is dull and its tip says "Three are out already."; asking for a fourth does nothing in the simulation either.
-  Beside the heading `At Camp` stands how many are out, `2 of 3 out`, once there are more than three at camp.
-  `Send again` sends those who came back last, as today.
+  `Gather` is dull and its tip says "Three are out already.", or "Collect from one who is back first." while one of them
+  has come back; asking for a fourth does nothing in the simulation either. Beside the heading `At Camp` stands how many
+  are out, `2 of 3 out`, once there are more than three at camp. `Send again` sends those who came back last, as today.
 - **R2. The Heroes tab holds thirteen.** Every role's row shows the one going down and up to three others side by side,
   with the longest names (Lamplighter, Clockmaker), a trip's bar, a haul, a recruit's price and both buttons, at
   1280x720 and in the 960x540 room, nothing cut and nothing overlapping. The order within a row is the one the game
@@ -32,6 +32,10 @@ This makes room for nine, and keeps the errands and the income what they are wit
   three, and nothing while it is closed.
 - **R5. A role's hidden heroes** are told of in its row as today ("2 more are out there. Their artifacts lie in caches
   down side paths."), beside two cards as beside one, and wrap inside the row in both rooms.
+- **R6. What is built is still seen** (258 R5, 261 R6), though the kiln and the Beacon stand further along. The camp
+  looks along to what a tab builds by every way that tab comes up: its button, Q and E, a goal, the window opening on
+  it. Nobody begins a tale while the camp glides past. From end to end it takes no more notches of the wheel and presses
+  of an arrow than before (11 and 3).
 
 ## Interfaces
 
@@ -53,6 +57,7 @@ bench as they are: a hero in the data can stand there (402).
 | R3 | `test_r3_nine_have_a_place` | nine places apart from each other, from the pets and from everything of the camp at every rank; pennant, sack, line, tip and press at the ninth |
 | R4 | `test_r4_what_it_costs` | what is drawn and moved a frame with three and with nine |
 | R5 | `test_r5_the_hidden_are_counted` | none, one and three |
+| R6 | `test_r6_what_is_built_is_seen` | each way onto the Works tab, for the kiln and the Beacon; a tale waits for the camp to stand still |
 
 **Shots:** the Camp with nine at camp, two out and one back, looked along from end to end, at the first and the last
 rank of everything; the Heroes tab with thirteen in both rooms.
@@ -73,11 +78,11 @@ moves.
 - `sim/party/gathering.gd`, `sim/trip_save.gd`
 - `game/ui/windows/roster_tab.gd`, `game/ui/windows/roster_card.gd`, `game/ui/windows/shop_window.gd`,
   `game/ui/windows/camp/`
-- `game/dev/camp_preview.gd`
+- `game/dev/camp_preview.gd`, `game/hud/goals.gd` (R6, if the one place the tab changes isn't enough)
 - `tools/godot/gather_player.gd`
 - `tests/acceptance/test_416_the_camp_with_the_whole_cast.gd`, the older tests of the Camp and of gathering,
   `tests/support/`
-- `docs/architecture.md`, `docs/guides/ui.md`, `docs/wiki/camp.html`
+- `docs/architecture.md`, `docs/guides/ui.md`, `docs/guides/performance.md`, `docs/wiki/camp.html`
 
 ## Open questions
 
