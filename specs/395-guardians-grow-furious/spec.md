@@ -1,9 +1,9 @@
 # 395 — Guardians grow furious, and the clock goes
 
-- **Status:** in-progress (provisional)
+- **Status:** landed, provisional
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 392, 394
-- **Pull request:** —
+- **Pull request:** [#398](https://github.com/zakpruitt/colony/pull/398)
 
 ## Intent
 
