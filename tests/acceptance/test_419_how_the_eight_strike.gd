@@ -262,9 +262,11 @@ func test_r3_nothing_is_left_behind() -> void:
 		_assert_nothing_thrown(class_id)
 		_assert_comes_home_from_a_kill(class_id)
 		_assert_goes_with_its_hero(class_id)
+		_assert_turns_to_the_next(class_id)
 		_assert_an_ability_has_the_figure(class_id)
 	_assert_lets_go_of_a_friend("the healer falls", func() -> void: _battle._die(_user))
 	_assert_lets_go_of_a_friend("the friend falls", _fell_the_target)
+	_assert_turns_round_as_the_fight_ends()
 	assert_push_error_count(0)
 
 
@@ -288,17 +290,6 @@ func _assert_lets_go(
 	for i: int in 60:
 		_play_frame(false)
 	assert_eq(_own_strike().sparks(), 0, "%s: nothing in the air" % told)
-
-
-## Where, ahead of its feet, [param class_id]'s hero has what it strikes with as its wind-up ends.
-func _where_it_sets_out(class_id: StringName) -> Vector2:
-	_stand_off(class_id, 4.0)
-	_play_to(SimEvent.Kind.ATTACK_STARTED)
-	var spot: Vector2 = Vector2.ZERO
-	while _own_strike().stage == HeroStrike.Stage.WINDING:
-		spot = _ahead_of_the_hero(_where_shown())
-		_play_frame()
-	return spot
 
 
 ## A strike at [param stage] that [param cut] takes the point from is seen to its end: what is out
@@ -383,6 +374,25 @@ func _assert_lets_go_of_a_friend(what: String, cut: Callable) -> void:
 	assert_eq(friend.loans.squeezed, Vector2.ONE, "a friend stays themselves: %s" % what)
 
 
+## What is out for a friend as the last enemy falls was for nobody that fell: it turns round all the
+## same, where it is.
+func _assert_turns_round_as_the_fight_ends() -> void:
+	_stand_off(&"shepherd", 3.0)
+	_hurt_a_friend(4.5)
+	_play_to(SimEvent.Kind.PROJECTILE_LAUNCHED)
+	_end_the_fight()
+	while _battle != null:
+		_play_frame()
+	var strike: HeroStrike = _own_strike()
+	var turned_at: float = strike.at.x * strike.way
+	assert_gt(strike.foot.x * strike.way, turned_at + 24.0, "(it is far from its friend)")
+	while strike.stage != HeroStrike.Stage.REST:
+		var most: float = maxf(turned_at, _home_now().x * strike.way) + 5.0
+		assert_lt(strike.at.x * strike.way, most, "the fight is over: it comes no nearer to them")
+		_play_frame()
+	assert_true(_is_whole(), "the fight is over: it is home")
+
+
 ## A strike that kills comes home all the same: its target fell to it.
 func _assert_comes_home_from_a_kill(class_id: StringName) -> void:
 	_stand_off(class_id, 3.0)
@@ -405,6 +415,22 @@ func _assert_goes_with_its_hero(class_id: StringName) -> void:
 	_world.cast.remove(stand_in(_sim.party, IN_PLACE_OF[Content.hero_class(class_id).role]).id)
 	_play_frame()
 	assert_eq(strike.stage, HeroStrike.Stage.REST, "%s: gone with its hero" % class_id)
+
+
+## A hero that walks on faces the next one it is after, here one behind it, though what it struck
+## with is not home yet.
+func _assert_turns_to_the_next(class_id: StringName) -> void:
+	_stand_off(class_id, 4.0)
+	_play_to_stage(HeroStrike.Stage.OUT)
+	assert_eq(_striker().seat.facing, _side, "(%s faces the one it strikes)" % class_id)
+	_other.x = _user.x - 6.5 * _side
+	_world.character(_other.id).position.x = _other.x * TILE
+	_user.move_speed = 2.5
+	_fell_the_target()
+	while _user.state != Combatant.State.MOVING:
+		_play_frame()
+	assert_ne(_own_strike().stage, HeroStrike.Stage.REST, "(%s: not home yet)" % class_id)
+	assert_eq(_striker().seat.facing, -_side, "%s turns to the next" % class_id)
 
 
 ## While a look has its hero's figure, or some of it, a strike is a swing and a streak; the one
@@ -498,9 +524,11 @@ func _see_them_strike(to: String) -> void:
 
 
 ## The Shellback's: the shell leaves its arm (its pose bare from then on), goes out, and is reeled
-## in with slime dripping, until it is on the arm again.
+## in with slime dripping, until it is on the arm again, caught with a small step back.
 func _see_the_shell(frames: Array[StrikeFrame], what: String) -> void:
+	var gives: float = 0.0
 	for frame: StrikeFrame in frames:
+		gives = minf(gives, frame.aside.x * _side)
 		var gone: bool = frame.stage == HeroStrike.Stage.OUT
 		gone = gone or (frame.stage == HeroStrike.Stage.BACK and frame.share < 0.6)
 		if gone and frame.pose != &"bare":
@@ -513,6 +541,7 @@ func _see_the_shell(frames: Array[StrikeFrame], what: String) -> void:
 	_assert_goes_on(out, what)
 	assert_lt(out[0].at.distance_to(out[0].grip), 5.0, "%s: off its arm" % what)
 	assert_eq(frames[-1].pose, &"", "%s: and on it again" % what)
+	assert_between(gives, -2.0, -1.0, "%s: it gives to it" % what)
 	var most: int = 0
 	for frame: StrikeFrame in _at_stage(frames, HeroStrike.Stage.BACK):
 		if frame.pose == &"bare":  # not yet caught, which sheds some of its own
@@ -643,17 +672,17 @@ func _see_the_log(frames: Array[StrikeFrame], what: String) -> void:
 
 
 ## The Shepherd's: the lamb, gone from its place, runs past its hero along the floor and up only as
-## it gets there, kicking up dust, and trots back to its place behind.
+## it gets there, kicking up dust, and trots back to its place behind, where it may be due a hop.
 func _see_the_lamb(frames: Array[StrikeFrame], what: String) -> void:
 	for frame: StrikeFrame in frames:
 		var over: float = frame.from.y - 4.5 - frame.at.y
 		var runs: bool = frame.stage == HeroStrike.Stage.OUT and frame.share < 0.6
-		runs = runs or (frame.stage == HeroStrike.Stage.BACK and frame.share > 0.6)
+		var trots: bool = frame.stage == HeroStrike.Stage.BACK and frame.share > 0.6
 		if not frame.taken:
 			_wrong.append("a lamb in its place too")
 		if frame.pose != &"" or not frame.seen:
 			_wrong.append("its figure is not its own")
-		if runs and (over < -0.5 or over > 5.5):
+		if (runs and over > 5.5) or (trots and over > 7.5) or ((runs or trots) and over < -0.5):
 			_wrong.append("%.1f over the floor, %.2f into %d" % [over, frame.share, frame.stage])
 	var out: Array[StrikeFrame] = _at_stage(frames, HeroStrike.Stage.OUT)
 	_assert_goes_on(out, what)
@@ -719,11 +748,6 @@ func _see_them_painted(to: String) -> void:
 		await paints[class_id].call("%s, painted %s" % [class_id, to])
 
 
-## The strike is half way to the one it is for.
-func _half_way(frame: StrikeFrame) -> bool:
-	return frame.stage == HeroStrike.Stage.OUT and frame.share >= 0.5
-
-
 ## The Shellback's: a string from its arm to the shell, which spins, and ends where it touches.
 func _see_the_sling(what: String) -> void:
 	var sling: Dictionary[Vector2i, Color] = await _picture(_half_way)
@@ -739,9 +763,10 @@ func _see_the_sling(what: String) -> void:
 ## The Charmer's: the snake bites with its jaws open, its body in one piece from the hood to there,
 ## and has no other head meanwhile.
 func _see_the_bite(what: String) -> void:
-	_play_to(SimEvent.Kind.HIT)
 	var strike := _own_strike() as CharmerStrike
-	assert_true(strike.bites, "%s: jaws open" % what)
+	var gapes: Array[bool] = [false]
+	_play_to(SimEvent.Kind.HIT, func() -> void: gapes[0] = strike.bites)
+	assert_true(gapes[0] and strike.bites, "%s: jaws open as it comes, and as it bites" % what)
 	assert_true((_striker().companion as CharmerCompanion).headless, "%s: one head" % what)
 	var body: Dictionary[Vector2i, Color] = {}
 	for pixel: Vector2 in strike.body.pixels():
@@ -822,6 +847,8 @@ func _see_the_puck_run(what: String) -> void:
 	var top: Color = picture.get(middle, Color.TRANSPARENT)
 	assert_eq(top, strike.tone().hot, "%s: lit on top" % what)
 	assert_true(picture.has(middle + Vector2i.DOWN), "%s: two pixels high" % what)
+	for flung: Vector2 in strike._spark_velocity:
+		assert_gt(flung.x * _side, 0.0, "%s: chips fly along with it" % what)
 	var rink: Dictionary[float, bool] = {}
 	for pixel: Vector2 in strike.ice.pixels():
 		assert_eq(pixel.y, strike.from.y, "%s: ice, on the floor's top row" % what)
@@ -877,6 +904,9 @@ func _see_the_lamb_turn(what: String) -> void:
 	await _see_the_whole_lamb("%s, going" % what)
 	assert_eq(strike.lamb.scale.x, float(_side), "%s: at the one it strikes" % what)
 	assert_gt(strike.nods, 0, "%s: its head down" % what)
+	assert_gt(strike.sparks(), 3, "%s: dust" % what)
+	for flung: Vector2 in strike._spark_velocity:
+		assert_lt(flung.x * _side, 0.0, "%s: which flies from under its feet" % what)
 	_play_to_stage(HeroStrike.Stage.BACK)
 	while strike.gone_by(strike.lands, strike.home) < 0.5:
 		_play_frame()

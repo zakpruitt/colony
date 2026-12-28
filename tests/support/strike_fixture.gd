@@ -181,6 +181,11 @@ static func _at_stage(frames: Array[StrikeFrame], stage: HeroStrike.Stage) -> Ar
 	return frames.filter(func(frame: StrikeFrame) -> bool: return frame.stage == stage)
 
 
+## The strike is half way to the one it is for.
+func _half_way(frame: StrikeFrame) -> bool:
+	return frame.stage == HeroStrike.Stage.OUT and frame.share >= 0.5
+
+
 ## Plays frames until one of the hero's strike that [param shows] is true of, and has that painted;
 ## its pixels.
 func _picture(shows: Callable) -> Dictionary[Vector2i, Color]:
@@ -250,6 +255,17 @@ func _where_shown() -> Vector2:
 	return _striker().position + _set_aside(_striker()) if seen else Vector2.INF
 
 
+## Where, ahead of its feet, [param class_id]'s hero has what it strikes with as its wind-up ends.
+func _where_it_sets_out(class_id: StringName) -> Vector2:
+	_stand_off(class_id, 4.0)
+	_play_to(SimEvent.Kind.ATTACK_STARTED)
+	var spot: Vector2 = Vector2.ZERO
+	while _own_strike().stage == HeroStrike.Stage.WINDING:
+		spot = _ahead_of_the_hero(_where_shown())
+		_play_frame()
+	return spot
+
+
 ## Where that is at home, as its hero stands now.
 func _home_now() -> Vector2:
 	var strike: HeroStrike = _own_strike()
@@ -276,12 +292,14 @@ func _is_struck_again(began: float) -> bool:
 	return strike.began != began and strike.stage == out
 
 
+## The world hears of an event of [param kind] of the hero's in the next frame.
 func _hear_of(kind: SimEvent.Kind) -> void:
 	var event := SimEvent.new(kind, _sim.tick, _user.id, _aim.id)
 	event.ability_id = &"cleave" if kind == SimEvent.Kind.ABILITY_STARTED else &""
 	_sim._events.append(event)
 
 
+## The monster stuns the hero for longer than a test lasts.
 func _stun() -> void:
 	var held := AbilityEffect.new()
 	held.does = AbilityEffect.Does.STATUS
@@ -290,11 +308,13 @@ func _stun() -> void:
 	BattleStatuses.apply(_battle, _aim, _user, held, &"")
 
 
+## The simulation goes on unseen for longer than the world plays after.
 func _stall() -> void:
 	for i: int in World.STALL_TICKS + 1:
 		_sim.step()
 
 
+## The one the hero strikes at falls to somebody else.
 func _fell_the_target() -> void:
 	_battle._die(_aim)
 
