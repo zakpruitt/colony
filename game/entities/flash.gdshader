@@ -168,6 +168,9 @@ const float MIST_FRONT_AT = 1.0;
 const float MIST_FRONT_THICK = 0.85;
 const float MIST_FRONT_PACE = 1.3;
 const float MIST_FRONT_FROM = 40.0;
+// How bright mist is at its thinnest, as bright as a lit cave wall, on which it would show as holes
+// if it were darker; and how much brighter where it is thick.
+const vec2 MIST_LIT = vec2(0.32, 0.62);
 // The rows over the floor in which the robe comes apart, more and more; a pixel brighter than
 // MIST_SPARES (an eye, the blade) shows through it all. The ribbon frays from MIST_RIBBON.x pixels
 // behind the feet, all of the way at MIST_RIBBON.y more.
@@ -428,7 +431,7 @@ float bank(float x, float off, float high, vec2 size, float thick, float t) {
 	float n = 0.8 * vnoise(vec2(x * 0.09 - t * 0.6, high * 0.26 + t * 0.14))
 			+ 0.4 * vnoise(vec2(x * 0.23 + t * 0.35, high * 0.42 + 9.0));
 	float here = n * ends * thick * (1.0 - high / top);
-	return here < 0.12 + 0.34 * dither(vec2(x, high)) ? 0.0 : 0.16 + 0.62 * here;
+	return here < 0.12 + 0.34 * dither(vec2(x, high)) ? 0.0 : MIST_LIT.x + MIST_LIT.y * here;
 }
 
 // The colour `c` in the mist, `at` whole pixels from the one its hero's feet are on, or no colour
