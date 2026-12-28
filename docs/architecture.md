@@ -94,15 +94,17 @@ The picture is drawn in two layers, each in its own pixels.
   cloth draws at the absolute z `HeroCloth.Z`, one under `World.DEEPGLOW_Z`: behind every hero's figure,
   its own and its neighbours' (no node order could do that, since each ribbon is inside its own
   sprite), over the darkness and the flames' glow, under the veil. The cloth reads the posed head each frame, so its anchor
-  leans, squashes, lifts and mirrors with the figure. Its links live in the sprite's parent's pixels
-  (the world's), not the sprite's, so gravity is the world's and a lying hero's ribbon lies on the floor:
-  it is drawn through the inverse of the sprite's transform. It moves in its own `_process` at
-  `PROCESS_PRIORITY` (after the `World` has placed and posed the heroes), by the frame's time capped at
-  `MAX_STEP`, into arrays made once; it is laid out straight on its first frame, after a jump (more
-  than `JUMP` pixels and more than `JUMP_RUNS` times what `World.RUN_SPEED` covers in that frame at the
-  game's pace, so a run on a slow frame still drags it) and while `World.catching_up()` (it finds its `World` as it enters the tree). It
+  leans, squashes, lifts and mirrors with the figure. It moves in its own `_process` at
+  `PROCESS_PRIORITY` (after the `World` has placed and posed the heroes) and draws into arrays made once. It
   is no `Sprite2D`, so `SpriteBounds` and everything sized by it never see it; `HeroPortrait` cuts from
   the sheet. Tests move it with `step(delta)` and read `links()`, `pixels()` and `colour_at()`.
+  What it is drawn along is a `HeroChain` (`game/entities/hero_chain.gd`), which the Charmer's snake holds
+  too: links that hang from an anchor and lag behind it (`follow`, by the frame's time capped at `MAX_STEP`).
+  They live in the sprite's parent's pixels
+  (the world's), not the sprite's, so gravity is the world's and a lying hero's ribbon lies on the floor:
+  it is drawn through the inverse of the sprite's transform. The chain is laid out straight on its first frame, after a jump (more
+  than `JUMP` pixels and more than `JUMP_RUNS` times what `World.RUN_SPEED` covers in that frame at the
+  game's pace, so a run on a slow frame still drags it) and while `World.catching_up()` (the cloth finds its `World` as it enters the tree).
 - **Moving materials** (spec 133, `HeroMaterial`, `game/entities/hero_material.gd`; the formulas are the
   style bible's). The flash shader (`flash.gdshader`, every character's) works a class's material out per
   pixel before the tint, the glow and the flash: from the pixel's place in the world (`MODEL_MATRIX` in
@@ -114,6 +116,10 @@ The picture is drawn in two layers, each in its own pixels.
   when it changes. Every other sprite, and `HeroPortrait`, wears `NONE`. The glow picture draws the same
   canvas items, so the glow is of the material's colours. `HeroMaterial.parameters_set` counts what is set
   for it; `HeroMaterial.scale_to` is for a figure drawn bigger than the world (the cast demo).
+  The same shader works out the Reaper's mist (`mist`, `in_mist`), which its companion tells how thick it
+  is, where the feet are and its clock: on the figure the bank before it, over dark pixels alone, and the
+  hem that comes apart; on the ribbon its frayed end; and both banks on one quad behind the figure, which the
+  shader knows by a colour no pixel has. The shader is one file with no include: tests read its text whole.
 - **Blinks, the drone and the lamp** (spec 134, `HeroLife`, `game/entities/hero_life.gd`). Baking lists
   a Deepglow sheet's eye pixels (`e`, `E`) per part in its `.json`; `PixelSheet.eyes(part)` reads them. A
   `CharacterSprite` of a hero's sheet makes a `HeroLife` (named `Life`, on the glow layer) as the Mirror's
@@ -130,8 +136,8 @@ The picture is drawn in two layers, each in its own pixels.
   nothing: the life is drawn again only as its blades turn. While `World.catching_up()` its clock stands still and its eyes are
   open. `SpriteBounds.parts_of` finds the drone under the life, so a figure's box and reach are as they
   were; the sprite has no new method for it.
-- **Idle extras** (spec 135, `HeroSparks`, `game/entities/hero_sparks.gd`; what each class shows is its
-  one table, `EXTRAS`). A `CharacterSprite` of a hero's sheet makes a `HeroSparks` (named `Sparks`, on
+- **Idle extras** (spec 135, `HeroSparks`, `game/entities/hero_sparks.gd`; what each class shows is
+  one table, `HeroExtras.ROWS`, `game/entities/hero_extras.gd`). A `CharacterSprite` of a hero's sheet makes a `HeroSparks` (named `Sparks`, on
   the glow layer, at the figure's z) as its child before the ribbon, and tells it each pose whether the
   figure flashes or has fallen (`pose(flashing, fallen)`); the sprite has no new method. Its clock is its
   own, as the life's is (`_process` at `PROCESS_PRIORITY`, the frame's time capped at `MAX_STEP`, its
@@ -148,6 +154,29 @@ The picture is drawn in two layers, each in its own pixels.
   fallen, hidden or flashing; while `World.catching_up()` every piece is cleared. It asks for a redraw
   only when its pixels or the sprite's place changed. It is no `Sprite2D` and no passing effect: nothing
   a hero's size decides sees it, and it never touches `World.effects_layer` or `World.fx`.
+  A row may start its pieces at the hero's companion (`HeroExtras.COMPANION`, at its `head()`), which lets them
+  or not (`sheds()`): the chips off the Enforcer's puck, the wool off the lamb.
+- **Companions** (spec 405, `HeroCompanion`, `game/entities/hero_companion.gd`; what each class has is the
+  style bible's). A class whose id has a script `game/entities/companions/<id>_companion.gd` has one, and nothing
+  else names it. `CharacterSprite` makes it (`HeroCompanion.make`, `CharacterSprite.companion`) from its look, its
+  sheet and its parts, before it measures itself, and puts it first under the `Mirror`: behind the figure, mirrored and
+  faded with it. It draws in the figure's own material, so a flash, a tint, a colourway's turn and an effect need
+  no word to it; what is dyed in colours is painted again in `dye`. The sprite has no method for it: its `HeroLife`
+  hands it each frame (`advance`, 0 seconds in a stall), pose (`pose`), blink and dressing (`dress`: the parts'
+  textures, in other light, colours or pose), as it does the drone. A script says what it shows in `_move`, draws
+  on itself and on canvases it opens (`_open_canvas`: over the figure, or over a part, whose turn, breath and
+  poses that canvas then follows), and keeps whole pixels in a `PixelInk`, laid again only as one changes; a
+  snake's body is a `PixelTube`, whose bands' every step is painted when its colours change. `_stand` puts a node on the
+  floor under a hero that lies or topples. A part of the sheet it plays itself (the lamb) it takes off the
+  figure (`_take_part`), so nothing poses, measures or cuts it there. `take()` hides what lives beside the
+  hero (`_taken_things`: the snake, the lamb, the moths, the puck, the slime, the mist) and leaves what is on the
+  figure or the floor; it lives on, and `give_back()` puts it where it would be by now. A drawer that takes one gives it back
+  whatever ends its move.
+- **The beat** (`RiderBeat`, `game/entities/rider_beat.gd`). A resting hero is posed anew every frame, so nothing
+  that hangs on it can wait for its hero to change. So a companion, a ribbon and the extras move every `EVERY`
+  seconds, every other frame at 60 a second, and at once as the hero turns round; in the frame between they go
+  along with the sprite, whose children they are. The ribbons and extras of seven classes (`EVERY_FRAME`) move
+  every frame.
 - **Colourways** (spec 231, `HeroLooks`, `game/art/hero_looks.gd`; the rule is the style bible's).
   The one answer to "what colour is this hero": `Main` makes a `HeroLooks` from the simulation's
   `Wardrobe` before the `World` (a `World` made alone makes its own) and hands it to the `World`, the
