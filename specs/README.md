@@ -659,7 +659,7 @@ Druid, Shepherd. The Tinker and the Witch Doctor leave. An unattended run, as th
 (398 has Zak's own yes), land on `dev` and wait for a playtest.
 
 The order: a hero becomes its own files (402), the rules the designs ask for (403), the eight figures (404) and how they
-move (405); then each hero whole, a lane each (406 to 413), not in play until all stand; then the two leave (414), and
+move (405, 419); then each hero whole, a lane each (406 to 413), not in play until all stand; then the two leave (414), and
 outfits (415), the Camp with nine waiting (416), the numbers fitted once for the whole cast, 401 with them (417), and
 the wiki (418). The designs are the roster page Zak judged, `.shots/roster_page/` on Zak's machine; each hero's spec
 holds what it needs of it.
@@ -670,3 +670,4 @@ holds what it needs of it.
 | 403 | [New words for what a move does](403-new-words-for-what-a-move-does/spec.md) (hits turned critical, an enemy blinded, the clock stopped so that every blow lands as it starts again, a blow repeated, a blow taken back, damage kept and paid back; a status nobody ever used goes; no fight of today changes): in-progress | 397, 399 |
 | 404 | [The eight new figures](404-the-eight-new-figures/spec.md) (the heroes Zak picked stand in the game as drawn on the roster page: colours, ribbons, portraits, the pictures of their artifacts, and the other poses their moves are drawn in): in-progress | 402 |
 | 405 | [How the eight stand](405-how-the-eight-stand/spec.md) (the Charmer's scarf is a live snake, the Reaper comes apart into mist, the Shellback's eyes go their own ways, the Shepherd has its lamb and the Enforcer its puck; a moving material and idle extras for each of the eight): in-progress | 404 |
+| 419 | [How the eight strike](419-how-the-eight-strike/spec.md) (an ordinary strike of each hero's own: the snake bites, the shell goes out on a string of slime, the lamb takes a run at it; what a strike does stays as it is): provisional | 404, 405 |

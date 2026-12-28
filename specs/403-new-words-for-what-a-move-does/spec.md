@@ -149,7 +149,8 @@ Any hero, any ability of today, stuns on a guardian, thorns, blows that burn, an
   `game/entities/flash.gdshader` (CHILLED's mention), `game/ui/windows/augment_picture.gd`, `game/dev/showcase.gd`
 - `tests/acceptance/test_403_new_words_for_what_a_move_does.gd`, `tests/support/`, `tests/unit/`, and the older tests
   that name `damage_from_healing` or CHILLED, or go through every status: 050, 056, 109, 169, 184, 216, 361, 362, 382,
-  392, 393, 394
+  392, 393, 394; `tests/acceptance/test_380_recorded_games.gd` (a row of its `NOT_MET` for BLOW_WAITS, which no recorded
+  game meets)
 - `docs/architecture.md`, `docs/style-bible.md`, `docs/standards.md`, `docs/guides/simulation.md`, `docs/wiki/`
 
 ## Open questions
