@@ -94,6 +94,13 @@ func turn_round() -> void:
 		_move_to(_by, _turned)
 
 
+## Whether anybody has the sprite, or something of it, in this frame: what has been asked for in it
+## so far. Whoever draws a move only while nobody else has its hero asks this, once the drawers
+## have moved on and before asking for anything itself.
+func is_lent() -> bool:
+	return _pose or _companion or _hides or _squeezes or _moves
+
+
 ## How far a figure squeezed about its rig's corner is moved for its feet to stay where they are.
 func foothold() -> Vector2:
 	return FEET * (Vector2.ONE - squeezed)
