@@ -121,7 +121,7 @@ floor into the blade. Then one huge pale cut comes down on the nearest.
 | **Waste Nothing** `waste_nothing` | Some of the light heals the Reaper. | itself: heal 10% of their health | A thread of it goes into the hood, and the eyes flare. |
 | **Pick of the Crop** `pick_of_the_crop` | It takes the one beside it as well. | another beside the target: ×1.8 damage (×2.5 more below 35% health) at 0.3 s | A second thin cut, a moment after the first. |
 | **Passed Round** `passed_round`<br>needs Waste Nothing | The light goes round the party, and everyone hits harder. | allies: mighty 1.15, 4 s at 0.8 s | It jumps from the blade to each ally's weapon. |
-| **Cold Feet** `cold_feet`<br>needs Pick of the Crop | The others saw that, and don't dare to strike for a moment. | enemies: stunned, 1 s at 0.4 s | They lean back, with frost round their feet. |
+| **Cold Feet** `cold_feet`<br>needs Pick of the Crop | Every enemy saw that, and none dares to strike for a moment. | enemies: stunned, 1 s at 0.4 s | They lean back, with frost round their feet. |
 
 ### Harvest Moon (`harvest_moon`)
 
