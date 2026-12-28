@@ -411,8 +411,13 @@ func test_r5_bubbles_clear_the_tallest_hat() -> void:
 	var highest: int = 32
 	for id: StringName in _classes():
 		var other: PixelSheet = _class_sheet(id)
+		var top: int = 32
 		for part: String in other.part_names:
-			highest = mini(highest, SpriteBounds.opaque(other.part(StringName(part))).position.y)
+			top = mini(top, SpriteBounds.opaque(other.part(StringName(part))).position.y)
+		# A bar, a mark and a bubble stand over the top of its bounds.
+		var bounds: Rect2i = SpriteBounds.box_of(_standing(id))
+		assert_eq(bounds.position.y, top - other.pivot.y, "%s: they clear its head" % id)
+		highest = mini(highest, top)
 	assert_eq(hat, highest, "no figure stands higher than the Mage's hat")
 
 	var sim := Simulation.new(Main.SIMULATION_SEED)

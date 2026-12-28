@@ -305,6 +305,10 @@ func test_r3_the_eyes_ride_the_head() -> void:
 		assert_false(on_figure.is_empty(), "%s has eyes" % id)
 
 		var box: Rect2i = SpriteBounds.box_of(hero)
+		# The Shepherd's lamb is in its picture whether or not its box counts it.
+		if sheet.has_part(&"pet"):
+			var lamb: Rect2i = SpriteBounds.opaque(sheet.part(&"pet"))
+			box = box.merge(Rect2i(lamb.position - sheet.pivot, lamb.size))
 		var whole: Image = HeroPortrait.full_picture(id, &"").get_image()
 		assert_eq(whole.get_size(), box.size, "(the whole figure is its box)")
 		var at: Vector2i = Pictures.place_in(_on_canvas(whole, box, sheet), _picture_of(id))
