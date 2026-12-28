@@ -139,6 +139,8 @@ leaving (414), outfits (415), the Camp's look with more than three waiting (416)
   `sim/party/camp_rank.gd`
 - `data/heroes/`
 - `game/effects/classes/class_drawers.gd`, `game/ui/ui_icon.gd`, `game/ui/windows/camp/roster_row.gd`,
+  `game/ui/windows/augment_picture.gd` (`_owned`) and `game/ui/picture_specimen.gd` (`_sheet_place`), which read
+  `UiIcon.SHEETS`,
   `game/ui/windows/roster_tab.gd`, `game/entities/character_demo.gd`, `game/art/gallery.gd`, `game/dev/`
 - `tools/godot/parties.gd`, `tools/godot/guardian_fights.gd`, `tools/godot/sim_series.gd`, `tools/devkit/parties.py`,
   `tools/tests/`
