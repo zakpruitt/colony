@@ -309,6 +309,8 @@ func _stage_hero() -> void:
 	hero.set_talents([])
 	_moments.cuts.cut_to_depth(HERO_STAGE, HERO_STAGE)
 	var battle: Battle = _fight(TARGETS, minf(hero.def().attack_range, FAR))
+	for foe: Combatant in battle.monsters:
+		foe.abilities = []  # One with a trick would walk on the spot to bring it into reach.
 	var fighter: Combatant = battle.heroes[0]
 	_actor = fighter.id
 	if kind == &"effect":
