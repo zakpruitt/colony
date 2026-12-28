@@ -24,7 +24,8 @@ const TREES_LEARN: float = 0.4
 var seen: bool = false
 ## The hero a stand-in stands in for, while it does; null otherwise.
 var _stood_down: Hero = null
-## A class's moment: the abilities its hero has used so far.
+## A class's moment: the class (&"" in the statuses'), and the abilities its hero has used so far.
+var _class_shown: StringName = &""
 var _abilities_used: Dictionary[StringName, bool] = {}
 ## The trees' moment: 0 before the click on its node, 1 once clicked, 2 once Learn is pressed.
 var _tree_step: int = 0
@@ -41,12 +42,12 @@ func _begin_class(moments: ShowcaseMoments, current: StringName) -> void:
 	var main: Main = moments.main
 	moments.cuts.settle_now()
 	moments.cuts.cut_to_area(AreaTravel.first_area())
-	var class_id: StringName = Showcase.class_of(current)
-	stand_up(main, class_id if not Party.STARTING_CLASSES.has(class_id) else &"")
+	_class_shown = Showcase.class_of(current)
+	stand_up(main, _class_shown if not Party.STARTING_CLASSES.has(_class_shown) else &"")
 	for hero: Hero in main.simulation.party.heroes:
 		moments.cuts.set_level(hero, CLASS_LEVEL)
 		hero.set_talents([])
-		if class_id == hero.class_id:
+		if hero.class_id == _class_shown:
 			moments.cuts.set_level(hero, AbilityTree.last_paying_level())
 			hero.set_talents(AbilityTree.nodes(hero.def()))
 	moments.cuts.cut_to_depth(CLASS_STAGE, CLASS_STAGE)
@@ -145,9 +146,9 @@ static func _redraw(main: Main, id: int) -> void:
 ## A class's moment: seen once its hero has used each of its four abilities. Until then the party
 ## is never out of a fight: one of fewer than [constant CLASS_MONSTERS] monsters is ended, and the
 ## next is cut to at once, with no walk to it.
-func _watch_abilities(moments: ShowcaseMoments, current: StringName, event: SimEvent) -> void:
+func _watch_abilities(moments: ShowcaseMoments, _current: StringName, event: SimEvent) -> void:
 	var main: Main = moments.main
-	var hero: Hero = _hero_of(main, Showcase.class_of(current))
+	var hero: Hero = _hero_of(main, _class_shown)
 	if hero == null:
 		return
 	if event == null:

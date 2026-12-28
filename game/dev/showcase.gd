@@ -187,6 +187,8 @@ var _rows: Array[Array] = rows()
 var _moment_time: float = 0.0
 ## Seconds since the moment's evidence appeared, or -1 before it does.
 var _since_evidence: float = -1.0
+## The class whose own moment shows now, or &"" in any other.
+var _class_shown: StringName = &""
 var _caption: Label
 ## How each moment begins and is seen.
 var _moments := ShowcaseMoments.new()
@@ -325,6 +327,7 @@ func _next_moment() -> void:
 	_moment_time = 0.0
 	_since_evidence = -1.0
 	_steered.clear()
+	_class_shown = class_of(moment())
 	var row: Array = _row()
 	if row.is_empty():
 		done = true
@@ -486,13 +489,13 @@ func _steer() -> void:
 			_steered[key] = true
 			_hurt_front(battle)
 		_ when (
-			class_of(moment()) != &""
+			_class_shown != &""
 			or moment() in [&"colourways", &"effects", &"ability_skins", &"figure_skins"]
 		):
 			if _steered.has(key):
 				return
 			_steered[key] = true
-			var of_class: bool = class_of(moment()) != &""
+			var of_class: bool = _class_shown != &""
 			for monster: Combatant in battle.monsters:
 				monster.max_health *= CLASS_TOUGHER if of_class else WORN_TOUGHER
 				monster.health = monster.max_health
