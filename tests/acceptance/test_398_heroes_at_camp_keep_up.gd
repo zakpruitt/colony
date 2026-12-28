@@ -291,6 +291,22 @@ func test_r1_nobody_at_camp_overtakes_or_loses() -> void:
 		assert_eq(_of_kind(events, SimEvent.Kind.XP_GAINED).size(), 0, "%s: none told" % reward)
 		for hero: Hero in capped.party.roster():
 			assert_eq(hero.xp, Hero.xp_for_level(Hero.LEVEL_CAP), "%s: at the cap" % reward)
+		# The four alone at the cap: they are given nothing, and one below it is brought up all the
+		# same, by this reward and no kill on the way to it.
+		var topped: Simulation = _on_the_brink(reward)
+		for hero: Hero in topped.party.heroes:
+			set_level(hero, Hero.LEVEL_CAP)
+		var below: Hero = bench_hero(topped, Content.hero_class(RECRUIT), 40)
+		var short: int = Hero.xp_for_level(Hero.LEVEL_CAP) - below.xp
+		events = run_until_told(topped, REWARDS[reward], ticks_in(240.0))
+		var killed: bool = _has(events, SimEvent.Kind.DIED)
+		assert_eq(killed, reward == "a kill", "setup: %s came first" % reward)
+		var given: Array[Vector2i] = []
+		for event: SimEvent in _of_kind(events, SimEvent.Kind.XP_GAINED):
+			given.append(Vector2i(event.target_id, event.amount))
+		var alone: Array[Vector2i] = [Vector2i(below.id, short)]
+		assert_eq(given, alone, "%s: the one below the cap alone is given any" % reward)
+		assert_eq(below.level, Hero.LEVEL_CAP, "%s: and stands at it" % reward)
 
 
 # --- R2 ------------------------------------------------------------------------
