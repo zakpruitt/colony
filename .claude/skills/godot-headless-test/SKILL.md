@@ -56,7 +56,8 @@ Most parts of the game have one of their own on top of these, with what their te
 `WorksFixture`, `HeroWindowFixture`, `TalentTreeFixture`, `LooksFixture`, `FrameFixture`, `FrameNewsFixture`,
 `GoalsFixture`, `StillFightFixture` (two sides who stand still), `CrowdedFightFixture` (the words over a fight:
 any four grown heroes, or one name with a number laid on it), `GuardianFixture`, `SidePathFixture`, `DarkStageFixture`, `CaveFixture`, `AbilityKitFixture` (abilities in a
-battle nobody watches), `AbilityScreenFixture`, `DrawnAbilitiesFixture`, `ScriptedMonsterFixture`,
+battle nobody watches), `QuietFightFixture` (one in which nobody does anything of itself, so a blow, a status or a
+use dealt by hand is all there is), `AbilityScreenFixture`, `DrawnAbilitiesFixture`, `ScriptedMonsterFixture`,
 `MovesFixture`, `ResourcesFixture`. The comment under `extends` says what each is for.
 
 Beside them are classes a test asks without extending them: `Pictures` (the pixels a texture shows),
@@ -279,8 +280,8 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   When `_put_content` sorted every kind by id, `test_253`'s quick trip, put in and taken out, left the
   trips as day, long, short, and `test_254` read "about 30 glowcaps" from the wrong row, but only when
   the two shared a process (`test --only=test_25 --jobs=1` finds such a leak in a group; alone it passes).
-- When a test file or `sim/expedition/expedition.gd` is near gdlint's 1000 lines, gdformat may split an edited
-  line in two and push it over: run `check --only=format` after every edit there. Python's `write_text` on
+- When a script is near its cap of lines (984 for a test, `docs/guides/caps.md`), gdformat may split an edited
+  line in two and push it over: run `format`, then `check --only=harness`, after every edit there. Python's `write_text` on
   Windows writes CRLF; when editing files from a script, read and write bytes.
 
 ## Testing nodes (`game/`)
@@ -479,11 +480,12 @@ by value, not with `assert_eq` against ints.
   copies every comment in the file into the lambda, and the file then fails `--check` for ever. Keep such
   lambdas to one line (`"x": func() -> void: _helper(a),`), and if it has happened, cut the copied comments
   out by hand.
-- `[format] FAIL` with `max-file-lines`: gdlint caps a file at 1000 lines. A long acceptance file stays
+- `[harness] FAIL` with `it is held to 984`: gdlint stops at 1000 lines, but the `harness` step holds a test to
+  984, so one trimmed until `format` passes may still fail. Ask `check --only=harness` (seconds) before each
+  commit: it says so too when a helper's name is taken by two other scripts. A long acceptance file stays
   under it with small helpers (one that returns the amounts of every event of a kind, say) rather than
-  repeated `if x.size() == 1:` guards. `tests/acceptance/test_005_expedition_loop.gd` sits at exactly 1000:
-  an update there must not add lines. The cap counts for `sim/` too: `sim/expedition/expedition.gd` is near
-  it, so put a new rule's arithmetic on its def (spec 025's `QuestDef.reward_at`), not in the expedition.
+  repeated `if x.size() == 1:` guards. Scripts of `sim/` have caps of their own: `sim/expedition/expedition.gd` is
+  near its 750, so put a new rule's arithmetic on its def (spec 025's `QuestDef.reward_at`), not in the expedition.
   When a spec's tests outgrow one file, the helpers they share go into a fixture under `tests/support/`
   with a `class_name` (`python tools/dev.py import` makes its `.uid` and lets the others see it).
   If GUT then says `Ignoring script ... because it does not extend GutTest`, the script (or its
