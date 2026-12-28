@@ -38,8 +38,8 @@ var ice := PixelInk.new()
 
 var _puck_canvas: Node2D
 var _puck := PixelInk.new()
-## How far the ice has spread, from 0 to 1.
-var _spread: float = 0.0
+## How far the ice has spread, from 0 to 1; a hero first seen standing has all of it.
+var _spread: float = 1.0
 ## What the ice was last laid for: how far it reaches, where its glint is and the world's column.
 var _laid: Vector3i = Vector3i.MIN
 ## The turn it gives the stick over its hero's pose, how much of it the stick has, and in which
