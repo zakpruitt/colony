@@ -236,7 +236,7 @@ func test_r5_a_whirl_waits_for_an_enemy_in_reach() -> void:
 
 ## What [param class_id] deals to [param foes] with every talent but [param left_out], then what it
 ## left behind working itself out: the damage, how many burns and bleeds [param ability] put on, and
-## how often it was used.
+## how often it was used. The hero is hurt all along if that is for a hurt ally.
 func _measured(
 	class_id: StringName, left_out: StringName, ability: StringName, foes: int
 ) -> Vector3i:
@@ -249,10 +249,13 @@ func _measured(
 	for i: int in foes:
 		many.append(_dummy(FOE + i, {"max_health": ENDLESS}))
 	var battle: Battle = _battle([hero], many)
+	var hurt: bool = Content.ability(ability).condition in DrawnAbilitiesFixture.WAITS_FOR_THE_HURT
 	var found := Vector3i.ZERO
 	for i: int in MEASURED + REST:
 		if i == MEASURED:
 			hero.abilities.clear()
+		if hurt:
+			hero.health = hero.max_health / 2
 		battle.step()
 		for event: SimEvent in battle.drain_events():
 			if event.kind == SimEvent.Kind.HIT and event.source_id == HERO:

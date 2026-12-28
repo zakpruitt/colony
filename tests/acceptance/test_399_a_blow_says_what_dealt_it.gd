@@ -1,7 +1,8 @@
 extends AbilityKitFixture
 ## Acceptance tests for specs/399-a-blow-says-what-dealt-it/spec.md. What dealt a blow is known here
 ## without asking the blow: a staged fight goes by the order a battle works a tick in (statuses,
-## later landings, strikes), a played one by what the battle counts itself. R4 is
+## later landings, strikes), a played one by what the battle counts itself. One that waits on
+## somebody stopped is known as it begins to, and says the same as it lands. R4 is
 ## test_399_the_same_fights_drawn's and the drawers' own tests', R5 test_380_recorded_games's.
 
 const FOE: int = Expedition.FIRST_MONSTER_ID
@@ -12,9 +13,20 @@ const HASTED: AbilityEffect.Status = AbilityEffect.Status.HASTED
 const MARKED: AbilityEffect.Status = AbilityEffect.Status.MARKED
 const MIGHTY: AbilityEffect.Status = AbilityEffect.Status.MIGHTY
 const SHIELDED: AbilityEffect.Status = AbilityEffect.Status.SHIELDED
-## The statuses that share a blow with the hero who gave them.
+const KEEN: AbilityEffect.Status = AbilityEffect.Status.KEEN
+const STOPPED: AbilityEffect.Status = AbilityEffect.Status.STOPPED
+## The statuses that share a blow with the hero who gave them, and those of them that FOUR give.
+const SHARING: Array[int] = [MIGHTY, MARKED, HASTED, KEEN, STOPPED]
 const BUFFS: Array[int] = [MIGHTY, MARKED, HASTED]
 const BLOWS: Array[SimEvent.Kind] = [SimEvent.Kind.HIT, SimEvent.Kind.HEALED, SimEvent.Kind.MISSED]
+## The same, and a blow told as it begins to wait, which is told again as it lands.
+const DEALT: Array[SimEvent.Kind] = [
+	SimEvent.Kind.HIT, SimEvent.Kind.HEALED, SimEvent.Kind.MISSED, SimEvent.Kind.BLOW_WAITS
+]
+## The effects that deal a blow: one of their own, one that has been, again, or one given back.
+const DEALING: Array[AbilityEffect.Does] = [
+	AbilityEffect.Does.DAMAGE, AbilityEffect.Does.REPEAT, AbilityEffect.Does.UNDO
+]
 ## Of the fighters in a staged fight: none falls, and none but one acts.
 const STURDY: Dictionary = {
 	"max_health": 1_000_000,
@@ -25,12 +37,17 @@ const STURDY: Dictionary = {
 }
 ## The stage the parties of every node are hard pressed on.
 const HARD_STAGE: int = 26
+## Ticks a played fight keeps a hero hurt: whoever acts on a hurt ally has its turn before another
+## has healed it.
+const HURT_FOR: int = 30
 const FOUR: Array[StringName] = [&"knight", &"rogue", &"bard", &"cleric"]
 
 ## Of the staged fight in hand: each blow that said something else than what dealt it, and by what
 ## dealt it the most events one of its blows was told in (two for one a shield absorbed a part of).
 var _wrong: Array[String] = []
 var _dealt_by: Dictionary[String, int] = {}
+## By whom it waits on and its number, what dealt each blow that began to wait.
+var _waiting: Dictionary[Vector2i, String] = {}
 ## The heroes' abilities used in the played fights.
 var _played: Dictionary[StringName, bool] = {}
 
@@ -58,11 +75,13 @@ static func _words_of(events: Array[SimEvent], source: int) -> Array[String]:
 
 
 ## The blows and heals of [param events], each its events: one, or two for a blow a shield absorbed
-## a part of.
-static func _blows_of(events: Array[SimEvent]) -> Array[Array]:
+## a part of. With [param waited] those that land after they have waited, without it all others.
+static func _blows_of(events: Array[SimEvent], waited: bool = false) -> Array[Array]:
 	var found: Array[Array] = []
 	var blow: Array[SimEvent] = []
-	for event: SimEvent in _of_kinds(events, BLOWS):
+	for event: SimEvent in _of_kinds(events, DEALT):
+		if event.has_waited() != waited:
+			continue
 		var goes_on: bool = blow.size() == 1 and blow[0].kind == SimEvent.Kind.MISSED
 		if goes_on and blow[0].target_id == event.target_id:
 			blow.append(event)
@@ -82,7 +101,7 @@ static func _to_be_told(ability: AbilityDef) -> Dictionary[String, int]:
 		if effect.does == AbilityEffect.Does.STATUS and effect.status in AbilityEffect.EACH_SECOND:
 			word += " " + ShownStatus.status_name(effect.status)
 			heals = effect.status == AbilityEffect.Status.MENDING
-		elif effect.does == AbilityEffect.Does.DAMAGE or heals:
+		elif effect.does in DEALING or heals:
 			word += " later" if effect.comes_later() else ""
 		else:
 			continue
@@ -109,6 +128,8 @@ func _note_blow(blow: Array[SimEvent], word: String) -> void:
 	var most: int = _dealt_by.get(word, 0)
 	_dealt_by[word] = maxi(most, blow.size())
 	for event: SimEvent in blow:
+		if event.kind == SimEvent.Kind.BLOW_WAITS:
+			_waiting[Vector2i(event.target_id, event.waited)] = word
 		if _word_of(event) != word:
 			_wrong.append("tick %d: %s, not %s" % [event.tick, _word_of(event), word])
 
@@ -137,6 +158,7 @@ func test_r1_every_ability_names_itself() -> void:
 func _names_itself(ability: AbilityDef, by_hero: bool) -> void:
 	_wrong.clear()
 	_dealt_by.clear()
+	_waiting.clear()
 	var battle: Battle = _hurt_and_still()
 	var user: Combatant = battle.heroes[0] if by_hero else battle.monsters[0]
 	user.windup_ticks = 1
@@ -158,7 +180,10 @@ func _names_itself(ability: AbilityDef, by_hero: bool) -> void:
 		var due: Array[String] = _due_next(battle, ability.id)
 		var struck: int = user.strikes
 		battle.step()
-		var blows: Array[Array] = _blows_of(battle.drain_events())
+		var told: Array[SimEvent] = battle.drain_events()
+		for blow: Array[SimEvent] in _blows_of(told, true):
+			_note_blow(blow, _waiting[Vector2i(blow[0].target_id, blow[0].waited)])
+		var blows: Array[Array] = _blows_of(told)
 		struck = user.strikes - struck
 		for place: int in blows.size():
 			var word: String = ability.id + " later"
@@ -172,7 +197,7 @@ func _names_itself(ability: AbilityDef, by_hero: bool) -> void:
 
 
 ## A fight of a hero of each role and three monsters, all hurt, within reach of each other's effects
-## and doing nothing.
+## and doing nothing. Two blows have been from each hero, and two on each, for what asks for them.
 func _hurt_and_still() -> Battle:
 	var heroes: Array[Combatant] = []
 	for role: HeroClassDef.Role in HeroClassDef.Role.values():
@@ -183,6 +208,11 @@ func _hurt_and_still() -> Battle:
 	var battle: Battle = _battle(heroes, monsters, 6.0)
 	for fighter: Combatant in battle.fighters():
 		fighter.health = fighter.max_health / 2
+	for i: int in 2:
+		for hero: Combatant in heroes:
+			battle.deal(hero, monsters[0], 100, false, Battle.Via.STRIKE)
+			battle.deal(monsters[0], hero, 100, false, Battle.Via.STRIKE)
+	battle.drain_events()
 	return battle
 
 
@@ -332,14 +362,16 @@ func test_r2_the_tally_names_it() -> void:
 		var sim: Simulation = full_party(four, HARD_STAGE)
 		to_a_long_fight(sim)
 		var heroes: Array[Combatant] = sim.expedition.battle.heroes
-		heroes[1].health /= 2  # hurt enough for a Mend, and soon whole again
 		var told: Array[SimEvent] = sim.drain_events()
 		told = told.slice(_kinds_of(told).rfind(SimEvent.Kind.ENCOUNTER_STARTED))
+		for i: int in HURT_FOR:
+			heroes[1].health = mini(heroes[1].health, heroes[1].max_health / 2)
+			told += run_ticks(sim, 1)
 		told += run_until_told(sim, SimEvent.Kind.ENCOUNTER_ENDED, LIMIT_TICKS_5_MIN)
-		# Told without the buffs that would share them, so that each blow is whole.
+		# Told without the statuses that would share them, so that each blow is whole.
 		var tally := Tally.new()
 		for event: SimEvent in told:
-			if event.kind != SimEvent.Kind.STATUS_BEGAN or not event.status in BUFFS:
+			if event.kind != SimEvent.Kind.STATUS_BEGAN or not event.status in SHARING:
 				tally.observe(event)
 		for hero: Combatant in heroes:
 			_lines_are_its_own(tally, hero, told)
@@ -358,16 +390,16 @@ func _lines_are_its_own(tally: Tally, hero: Combatant, told: Array[SimEvent]) ->
 			continue
 		if event.kind == SimEvent.Kind.ABILITY_USED and not used.has(event.ability_id):
 			used.append(event.ability_id)
-		if not event.kind in BLOWS:
+		if not event.kind in DEALT:
 			continue
 		var heals: bool = event.kind == SimEvent.Kind.HEALED
-		strikes += int(event.is_ordinary() and not heals)
+		strikes += int(event.is_ordinary() and not heals and not event.has_waited())
 		var line: String = "Heals" if heals else "Strikes"
 		if event.status >= 0:
 			line = ShownStatus.status_name(event.status)
 		elif event.ability_id != &"":
 			line = Content.ability(event.ability_id).display_name
-		if event.kind != SimEvent.Kind.MISSED:
+		if heals or event.kind == SimEvent.Kind.HIT:
 			var lines: Dictionary = sums[HEALING if heals else DAMAGE]
 			lines[line] = lines.get(line, 0) + event.amount
 	var who: String = hero.def_id
