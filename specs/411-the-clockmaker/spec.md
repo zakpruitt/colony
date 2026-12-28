@@ -38,8 +38,9 @@ brings it until all eight are done (414).
 - **R6. What else a hero has:** four pictures (`assets/sprites/ui/pictures_clockmaker.px`), a tale and a line at camp
   (below), its moment in the showcase, and `docs/combat/clockmaker.md`, a line for each ability and augment as the other
   heroes' have.
-- **R7. It costs what the others cost:** its acts and sparks a tick stay within what the seven of today have on record
-  (`test_175`), and nothing is made or loaded in a fight.
+- **R7. It costs what the others cost:** it has no more acts and sparks at once than the seven of today (`test_175`), and
+  nothing is made or loaded in a fight. Where its moves last longer than theirs, more of its acts are on screen on
+  average: the pull request says how many.
 - **R8. A small word.** On the page a move sometimes says one short word where it happens (here `TICK` and `CLICK`; the
   Charmer's `GULP` and the Enforcer's `BANG` and `GOAL` come after). An ability's look or a class's strike can put one
   up: in the class's hot colour, in the font of the fight's numbers at its smallest size, rising a little and gone in

@@ -38,8 +38,9 @@ brings it until all eight are done (414).
 - **R6. What else a hero has:** four pictures (`assets/sprites/ui/pictures_reaper.px`), a tale and a line at camp
   (below), its moment in the showcase, and `docs/combat/reaper.md`, a line for each ability and augment as the other
   heroes' have.
-- **R7. It costs what the others cost:** its acts and sparks a tick stay within what the seven of today have on record
-  (`test_175`), and nothing is made or loaded in a fight.
+- **R7. It costs what the others cost:** it has no more acts and sparks at once than the seven of today (`test_175`), and
+  nothing is made or loaded in a fight. Where its moves last longer than theirs, more of its acts are on screen on
+  average: the pull request says how many.
 - **R8. Its mist stands where it stands,** in every frame. Its shader is told where the feet are only when the
   companion's beat is due, every third frame at camp, and as the Camp glides (416) the mist lies beside the Reaper for a
   frame or two, up to 67 pixels off. Tell it in every frame in which the figure is somewhere else (`_follow_pose` runs

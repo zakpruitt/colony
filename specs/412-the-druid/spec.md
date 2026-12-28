@@ -38,8 +38,9 @@ brings it until all eight are done (414).
 - **R6. What else a hero has:** four pictures (`assets/sprites/ui/pictures_druid.px`), a tale and a line at camp
   (below), its moment in the showcase, and `docs/combat/druid.md`, a line for each ability and augment as the other
   heroes' have.
-- **R7. It costs what the others cost:** its acts and sparks a tick stay within what the seven of today have on record
-  (`test_175`), and nothing is made or loaded in a fight.
+- **R7. It costs what the others cost:** it has no more acts and sparks at once than the seven of today (`test_175`), and
+  nothing is made or loaded in a fight. Where its moves last longer than theirs, more of its acts are on screen on
+  average: the pull request says how many.
 
 ## Its numbers
 

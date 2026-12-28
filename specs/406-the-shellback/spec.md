@@ -38,8 +38,9 @@ brings it until all eight are done (414).
 - **R6. What else a hero has:** four pictures (`assets/sprites/ui/pictures_shellback.px`), a tale and a line at camp
   (below), its moment in the showcase, and `docs/combat/shellback.md`, a line for each ability and augment as the other
   heroes' have.
-- **R7. It costs what the others cost:** its acts and sparks a tick stay within what the seven of today have on record
-  (`test_175`), and nothing is made or loaded in a fight.
+- **R7. It costs what the others cost:** it has no more acts and sparks at once than the seven of today (`test_175`), and
+  nothing is made or loaded in a fight. Where its moves last longer than theirs, more of its acts are on screen on
+  average: the pull request says how many.
 - **R8. A figure is lent whole.** As a pose and a companion are (405, R10), a frame at a time: whoever draws a move may
   ask that a hero's or a monster's figure isn't drawn, with all that hangs on it, or that it is drawn squeezed about its
   feet. Its bars, its marks and its place stay. The Charmer's swallowed enemy and the Reaper in its mist need the same
@@ -82,8 +83,8 @@ shield is gone and time is up, it pops out with a hop, and a ring and a wave alo
 | Augment | Says | Does | Shows |
 |---|---|---|---|
 | **Room for One More** `room_for_one_more` | The most hurt ally gets a shield as well. | another beside the target: shielded 20% of their health, 3 s | A small spiral shell closes over that ally too. |
-| **Hard Edge** `hard_edge` | The edge of the shell cuts enemies close by while it hides. | enemies within 2: ×0.6 damage at 0.5 s, 3 times, 1 s apart | The shell spins round once at each cut, its rim white. |
-| **Sleep It Off** `sleep_it_off` | It mends while it's inside. | itself: mending 4% of their health a second, 3 s | A small z rises out of the shell at each heal. |
+| **Hard Edge** `hard_edge` | The edge of the shell cuts enemies close by, three times. | enemies within 2: ×0.6 damage at 0.5 s, 3 times, 1 s apart | The shell spins round once at each cut, its rim white. |
+| **Sleep It Off** `sleep_it_off` | It has a nap inside, and mends. | itself: mending 4% of their health a second, 3 s | A small z rises out of the shell at each heal. |
 | **Spring Back** `spring_back`<br>needs Hard Edge | The shock throws enemies back. | enemies within 2: push 1.5 at 3 s | The wave along the floor is twice as tall and carries drops of slime. |
 | **Twice Shy** `twice_shy`<br>needs Sleep It Off | It looks round, and ducks in once more. | itself: shielded 20% of their health, 3 s at 3.2 s | Out come the eyes, they look left and right, and in it goes again. |
 
@@ -96,13 +97,14 @@ Aims at the nearest enemy anywhere. Cooldown 9 s, wind-up 0.4 s, move `dash`.
 - enemies: ×1.5 damage at 0.4 s, 2 times, 0.7 s apart
 
 **Shows:** It pours into the shell and rolls along the floor through every enemy to the end of the fight, then back the
-same way, leaving a wet line that shines. Enemies hop as it goes through them.
+same way, leaving a wet line that shines. Enemies hop as it goes through them. A guardian is too heavy for that: whatever
+the move does to the others, it shudders and stays on its feet.
 
 | Augment | Says | Does | Shows |
 |---|---|---|---|
 | **Slime Trail** `slime_trail` | The floor it rolled over is slimy and slows enemies. | enemies: slowed 1.4, 4 s at 0.4 s | The wet line stays, and strings of slime hold on to feet. |
 | **Bowled Over** `bowled_over` | Everyone it hits is stunned for a moment. | enemies: stunned, 1 s at 0.4 s | They fall over like pins. |
-| **Rolling Faster** `rolling_faster` | It rolls faster, and hits harder both ways. | strengthens 0.4 | The spiral is a blur, with lines of speed behind it and sparks off the floor. |
+| **Rolling Faster** `rolling_faster` | It spins faster, and hits harder both ways. | strengthens 0.4 | The spiral is a blur, with lines of speed behind it and sparks off the floor. |
 | **Off the Wall** `off_the_wall`<br>needs Rolling Faster | It bounces off the wall and rolls through a third time. | enemies: ×2 damage at 1.8 s | It goes out once more, higher off the floor at each bounce. |
 | **Flattened** `flattened`<br>needs Bowled Over | Whoever it rolled over takes more damage for a while. | enemies: marked 1.15, 4 s at 1.1 s | They're flat for a moment, and get up with a spiral printed on them. |
 
