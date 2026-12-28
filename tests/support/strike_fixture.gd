@@ -176,6 +176,28 @@ func _frames_of_a_strike(
 	return found
 
 
+## Plays this strike of the hero's to the end of [param stage]: the places [param canvas] is seen in
+## meanwhile, in pixels before its hero's.
+func _places_of(canvas: Node2D, stage: HeroStrike.Stage) -> Array[float]:
+	var places: Array[float] = []
+	var strike: HeroStrike = _own_strike()
+	var began: float = strike.began
+	while strike.began == began and strike.stage <= stage and strike.stage != HeroStrike.Stage.REST:
+		if canvas.visible:
+			places.append((canvas.position.x - strike.from.x) * _side)
+		_play_frame()
+	return places
+
+
+## Two frames into a strike of the Reaper's: how many pixels the mist that takes it is from where
+## it is drawn; INF for no mist.
+func _mist_rises_off() -> float:
+	for i: int in 2:
+		_play_frame()
+	var bank := _own_strike().get_node("Mist") as Node2D
+	return absf(bank.position.x - _where_shown().x) if bank.visible else INF
+
+
 ## Those of [param frames] in which the strike was at [param stage].
 static func _at_stage(frames: Array[StrikeFrame], stage: HeroStrike.Stage) -> Array[StrikeFrame]:
 	return frames.filter(func(frame: StrikeFrame) -> bool: return frame.stage == stage)

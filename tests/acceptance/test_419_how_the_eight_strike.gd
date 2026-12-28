@@ -266,6 +266,7 @@ func test_r3_nothing_is_left_behind() -> void:
 		_assert_an_ability_has_the_figure(class_id)
 	_assert_lets_go_of_a_friend("the healer falls", func() -> void: _battle._die(_user))
 	_assert_lets_go_of_a_friend("the friend falls", _fell_the_target)
+	_assert_the_mist_finds_it()
 	_assert_turns_round_as_the_fight_ends()
 	assert_push_error_count(0)
 
@@ -391,6 +392,18 @@ func _assert_turns_round_as_the_fight_ends() -> void:
 		assert_lt(strike.at.x * strike.way, most, "the fight is over: it comes no nearer to them")
 		_play_frame()
 	assert_true(_is_whole(), "the fight is over: it is home")
+
+
+## The Reaper that slides home from one that fell close by is taken by the mist of its next strike
+## where it is by then.
+func _assert_the_mist_finds_it() -> void:
+	_stand_off(&"reaper", 1.4)
+	_user.attack_interval = 13.0
+	_play_to(SimEvent.Kind.PROJECTILE_LAUNCHED)
+	_fell_the_target()
+	_play_to(SimEvent.Kind.ATTACK_STARTED)
+	assert_true(_own_strike().late.is_finite(), "(the Reaper is not home yet)")
+	assert_lt(_mist_rises_off(), 2.1, "the Reaper, sliding home: the mist takes it where it is")
 
 
 ## A strike that kills comes home all the same: its target fell to it.
@@ -568,8 +581,8 @@ func _see_the_snake(frames: Array[StrikeFrame], what: String) -> void:
 	assert_lt(off, 6.0, "%s: back where it was" % what)
 
 
-## The Reaper's: the mist takes it, only its eyes left for a moment, and lets it out beside the one
-## it strikes, on their floor or as high as they float, for as long as its scythe is down on them.
+## The Reaper's: the mist takes it, only its eyes left for a moment, lets it out beside the one it
+## strikes, on their floor or as high as they float, and has let go of it as the next one begins.
 func _see_the_mist(frames: Array[StrikeFrame], what: String) -> void:
 	var gone: Array[StrikeFrame] = frames.filter(
 		func(frame: StrikeFrame) -> bool: return not frame.seen and frame.stage < 3
@@ -590,6 +603,12 @@ func _see_the_mist(frames: Array[StrikeFrame], what: String) -> void:
 			func(frame: StrikeFrame) -> bool: return not frame.seen
 		)
 		assert_gt(home.size(), 3, "%s: it fades home" % what)
+	_user.attack_interval = 13.0  # so that it is home on the very tick the next one begins
+	for i: int in 2:
+		_play_to(SimEvent.Kind.ATTACK_STARTED)
+	var bank := _own_strike().get_node("Mist") as Node2D
+	assert_true(_is_whole() and not bank.visible, "%s: itself as the next begins" % what)
+	assert_lt(_mist_rises_off(), 2.1, "%s: whose mist takes it where it stands" % what)
 
 
 ## The Enforcer's: the puck, off its stick, runs along the floor and up only as it gets there, and
@@ -815,13 +834,7 @@ func _see_the_chop(what: String) -> void:
 func _assert_rolls(
 	bank: Node2D, stage: HeroStrike.Stage, start: float, end: float, what: String
 ) -> void:
-	var places: Array[float] = []
-	var strike: HeroStrike = _own_strike()
-	var began: float = strike.began
-	while strike.began == began and strike.stage <= stage and strike.stage != HeroStrike.Stage.REST:
-		if bank.visible:
-			places.append((bank.position.x - strike.from.x) * _side)
-		_play_frame()
+	var places: Array[float] = _places_of(bank, stage)
 	var told: String = "%s: mist rolls from %.0f to %.0f" % [what, start, end]
 	assert_gt(places.size(), 15, told)
 	var rolled: Array[float] = places.duplicate()

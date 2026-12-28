@@ -30,9 +30,8 @@ const LET_OUT_HOME: Vector2 = Vector2(0.7, 1.0)
 ## it has not taken anywhere yet.
 const FAR: float = 16.0
 const LETS_GO: float = 3.0
-## How thick the mist is that rolls, half way, and how thin it is no longer seen.
+## How thick the mist is that rolls, half way.
 const THICK: float = 1.25
-const THINNEST: float = 0.01
 ## The ticks before the blow in which the arc is swept, and after it in which it goes.
 const DOWN: float = 1.0
 const FADES: float = 3.0
@@ -94,6 +93,8 @@ func _falls_on() -> float:
 func _began() -> void:
 	var worn: Color = tone().colour.lerp(ReaperCompanion.FOG, ReaperCompanion.FOG_SHARE)
 	_misty.set_shader_parameter(ReaperCompanion.COLOUR, worn)
+	if not late.is_finite():
+		_be_home()
 	_was = from + _aside if _aside != Vector2.ZERO else Vector2.INF
 	_take_up()
 	_stand_beside()
@@ -210,11 +211,11 @@ func _roll() -> void:
 		rolled = inverse_lerp(TAKEN_BACK.x, 1.0, gone_by(lands, home)) if fades else 1.0
 	rolled = clampf(rolled, 0.0, 1.0)
 	var spot: Vector2 = starts.lerp(ends, smoothstep(0.0, 1.0, rolled)) + World.FEET_LIFT
-	_thick = sin(rolled * PI) * THICK
+	_thick = sin(rolled * PI) * THICK if rolled < 1.0 else 0.0  # sin(PI) is a little above it
 	if _had_thick > 0.0:
 		_thick = maxf(_thick, _had_thick * _left())
 		spot = spot.lerp(_had_bank, _left())
-	_mist.visible = _thick > THINNEST
+	_mist.visible = _thick > 0.0
 	if _mist.visible:
 		_mist.position = spot.round()
 		_misty.set_shader_parameter(ReaperCompanion.THICK, _thick)
@@ -229,6 +230,11 @@ func _draw_mist() -> void:
 
 func _end() -> void:
 	super()
+	_be_home()
+
+
+## It is in its place, and out of the mist.
+func _be_home() -> void:
 	_mist.visible = false
 	_gone = 0.0
 	_thick = 0.0
