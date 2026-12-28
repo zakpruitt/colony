@@ -49,15 +49,99 @@ func _fight_with(class_id: StringName, with_effects: bool = false) -> void:
 	_show(sim, with_effects)
 
 
+## The same, of a party of [param classes], one for each of its four places.
+func _fight_of(classes: Array[StringName]) -> void:
+	var sim := Simulation.new(1)
+	for place: int in classes.size():
+		stand_in(sim.party, classes[place], place)
+	to_a_long_fight(sim)
+	_show(sim)
+
+
+## The world's sprite of the hero in place [param place] of the party's four.
+func _sprite_at(place: int) -> CharacterSprite:
+	return _world.character(_sim.party.heroes[place].id)
+
+
 ## The world's sprite of the healer.
 func _healer() -> CharacterSprite:
-	return _world.character(_sim.party.heroes[HEALER].id)
+	return _sprite_at(HEALER)
 
 
-## A frame of play, the healer's life moved on after it as its own _process would.
+## A frame of play, each hero's life moved on after it as its own _process would.
 func _live(stepping: bool = true) -> void:
 	_play_frame(stepping)
-	_life_of(_healer()).advance(_frame_seconds)
+	for place: int in _sim.party.heroes.size():
+		_life_of(_sprite_at(place)).advance(_frame_seconds)
+
+
+## A frame of play, then [param riders] moved on and asked for their drawing as they are in the
+## game; returns how many objects that made.
+func _ride(riders: Array[Node]) -> int:
+	_play_frame(true)
+	var before: float = Performance.get_monitor(Performance.OBJECT_COUNT)
+	WindowFigure.advance_extras(riders, _frame_seconds)
+	return int(Performance.get_monitor(Performance.OBJECT_COUNT) - before)
+
+
+## Has [param drawer] borrow the healer's companion and its pose for [param seconds] game seconds,
+## and asserts that it has them for as long as it asks: the companion alone, when [param stands] is
+## false.
+func _borrow(drawer: BorrowingDrawer, seconds: float = 600.0, stands: bool = true) -> void:
+	var id: int = _sim.party.heroes[HEALER].id
+	var began := SimEvent.new(SimEvent.Kind.ABILITY_STARTED, _sim.tick, id, id)
+	drawer.begin(&"play", began, seconds)
+	for i: int in 3:
+		_live()
+		var sprite: CharacterSprite = _healer()
+		assert_true(sprite.companion.taken, "(its companion is borrowed)")
+		if stands:
+			assert_eq(sprite.look.pose, &"play", "(and it holds a pose)")
+
+
+## Plays on until [param drawer] borrows nothing for the healer, and asserts that it has the
+## companion until then, and that in that very frame the companion is there and the hero is drawn as
+## itself: [param what] is what ended it.
+func _assert_back(drawer: BorrowingDrawer, what: String) -> void:
+	var id: int = _sim.party.heroes[HEALER].id
+	var asks: Callable = func(act: ClassDrawer.Act) -> bool: return act.source == id
+	var missed: int = 0
+	for i: int in 2000:
+		_live()
+		if not drawer.acts().any(asks):
+			break
+		missed += 0 if _healer().companion.taken else 1
+	assert_false(drawer.acts().any(asks), "(%s: that ends it)" % what)
+	assert_eq(missed, 0, "%s: borrowed until then" % what)
+	var sprite: CharacterSprite = _healer()
+	assert_false(sprite.companion.taken, "%s: its companion is back" % what)
+	assert_eq(sprite.look.pose, &"", "%s: and so is its own figure" % what)
+
+
+## How many pieces of each of [param kinds] the extras of [param sprite] start in [param seconds].
+static func _count_starts(
+	sprite: CharacterSprite, kinds: Array[StringName], seconds: float
+) -> Array[int]:
+	var sparks := sprite.get_node_or_null("Sparks") as HeroSparks
+	for i: int in roundi(seconds / STEP):
+		sprite.advance(STEP)
+		_life_of(sprite).advance(STEP)
+		if sparks != null:
+			sparks.advance(STEP)
+	var found: Array[int] = []
+	for kind: StringName in kinds:
+		found.append(sparks.started(kind) if sparks != null else 0)
+	return found
+
+
+## The highest and the lowest row that [param sprite] covers, from its feet's: its figure but for
+## part [param without].
+func _rows_of(sprite: CharacterSprite, without: StringName = &"weapon") -> Vector2i:
+	var found := Vector2i(1000, -1000)
+	for pixel: Vector2i in Pictures.covered_by(sprite, sprite.get_parent() as Node2D, without):
+		var row: int = pixel.y - int(SPOT.y)
+		found = Vector2i(mini(found.x, row), maxi(found.y, row))
+	return found
 
 
 ## Every canvas [param companion] draws on, and none that is a [Sprite2D].
@@ -76,6 +160,13 @@ func _canvases(companion: HeroCompanion) -> Array[CanvasItem]:
 static func _given(look: ShaderMaterial, parameter: StringName, value: Variant) -> bool:
 	var held: Variant = look.get_shader_parameter(parameter) if look != null else null
 	return held == value
+
+
+## Whether [param first] and [param second] hold the same colours.
+static func _same_tone(first: DeepglowTone, second: DeepglowTone) -> bool:
+	if first == null or second == null:
+		return false
+	return first.colour == second.colour and first.hot == second.hot and first.dim == second.dim
 
 
 ## The rows, from the highest up to the lowest, that [param pixels] are on in column [param x].

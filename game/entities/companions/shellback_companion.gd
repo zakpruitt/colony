@@ -104,9 +104,11 @@ func _taken_things() -> Array[Node2D]:
 
 func _move(delta: float) -> void:
 	_stand(self)
-	_hidden = move_toward(_hidden, 1.0 if down else 0.0, delta / HIDE)
+	var tucked: float = move_toward(_hidden, 1.0 if down else 0.0, delta / HIDE)
 	var look: int = floori(clock * LOOKS)
-	if look != _look:
+	# Once they are in, what shows of the stalks is still.
+	if _look < 0 or tucked != _hidden or (look != _look and tucked < 1.0):
+		_hidden = tucked
 		_look_about(_look < 0)
 		_look = look
 	var crest: int = floori(clock * WAVE_PACE) % WAVE

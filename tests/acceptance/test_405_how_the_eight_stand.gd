@@ -21,40 +21,7 @@ const HOLD_ON: Array[StringName] = [&"reaper", &"enforcer"]
 ## A colourway to put on a hero.
 const COLOURWAY: StringName = &"bard_seafoam"
 
-
-## A drawer of the Charmer's moves that is cut short like any other: in each frame that an act of
-## its lasts it borrows its hero's snake and has it hold the pose the act is named for, and it gives
-## neither back.
-class Borrower:
-	extends ClassDrawer
-
-	func class_id() -> StringName:
-		return &"charmer"
-
-	func _tick(act: Act, _delta: float) -> void:
-		var sprite: CharacterSprite = _world.character(act.source)
-		if sprite != null:
-			sprite.companion.take()
-			sprite.hold_pose(act.look)
-
-
 # --- Helpers -------------------------------------------------------------------
-
-
-## How many pieces of each of [param kinds] the extras of [param sprite] start in [param seconds].
-static func _count_starts(
-	sprite: CharacterSprite, kinds: Array[StringName], seconds: float
-) -> Array[int]:
-	var sparks := sprite.get_node_or_null("Sparks") as HeroSparks
-	for i: int in roundi(seconds / STEP):
-		sprite.advance(STEP)
-		_life_of(sprite).advance(STEP)
-		if sparks != null:
-			sparks.advance(STEP)
-	var found: Array[int] = []
-	for kind: StringName in kinds:
-		found.append(sparks.started(kind) if sparks != null else 0)
-	return found
 
 
 ## The classes with a companion: those with a script of their own for it.
@@ -64,13 +31,6 @@ static func _with_companions() -> Array[StringName]:
 		if ResourceLoader.exists("%s/%s_companion.gd" % [HeroCompanion.DIR, class_id]):
 			found.append(class_id)
 	return found
-
-
-## Whether [param first] and [param second] hold the same colours.
-static func _same_tone(first: DeepglowTone, second: DeepglowTone) -> bool:
-	if first == null or second == null:
-		return false
-	return first.colour == second.colour and first.hot == second.hot and first.dim == second.dim
 
 
 # --- R2 ------------------------------------------------------------------------
@@ -276,15 +236,6 @@ func test_r3_a_companion_lives_beside_its_hero() -> void:
 		for canvas: CanvasItem in canvases:
 			assert_true(canvas.is_visible_in_tree(), "%s: %s is back" % [class_id, canvas.name])
 
-		# It lies down as its hero falls, and is up again with it.
-		assert_false(companion.down, "%s stands" % class_id)
-		sprite.play_death()
-		_let_live(sprite, 0.1)
-		assert_true(companion.down, "%s: down with its hero" % class_id)
-		sprite.revive()
-		_let_live(sprite, 0.1)
-		assert_false(companion.down, "%s: up with it" % class_id)
-
 
 ## The lamb is no part of its hero's bounds, though it is one of the sheet's.
 func test_r3_it_is_outside_the_bounds() -> void:
@@ -306,61 +257,106 @@ func test_r3_it_is_outside_the_bounds() -> void:
 	assert_eq(parts.size(), sheet.part_names.size(), "a node for each part of the sheet")
 
 
-## In the world: it falls and rises with its hero, keeping to the floor, and a stall moves nothing.
+## In the world, four of them at a time: each lies down as its hero falls, or goes out, keeps to the
+## floor and lies still, and is there again as its hero gets up. A stall moves nothing of it.
 func test_r3_down_and_up_with_its_hero() -> void:
-	_fight_with(&"shepherd")
-	for i: int in 30:
+	for from: int in [0, 4]:
+		var four: Array[StringName] = EIGHT.slice(from, from + 4)
+		_fight_of(four)
+		for i: int in 60:
+			_live()
+		var before: Array[float] = _clocks()
+		for i: int in World.STALL_TICKS + 5:
+			_sim.step()
+		_live(false)
+		assert_true(_world.catching_up(), "(a stalled frame)")
+		assert_eq(_clocks(), before, "in a stall nothing of them moves on")
 		_live()
-	var sprite: CharacterSprite = _healer()
-	var companion: HeroCompanion = sprite.companion
-	assert_not_null(companion, "the world's shepherd has its lamb")
-	if companion == null:
+		for place: int in 4:
+			assert_true(_clocks()[place] > before[place] or before[place] < 0.0, "then it does")
+			_assert_shows(four[place], _sprite_at(place), true)
+
+		for fighter: Combatant in _sim.expedition.battle.heroes:
+			fighter.health = 0
+		assert_true(_play_until(SimEvent.Kind.PARTY_WIPED), "(the party falls)")
+		for i: int in 110:
+			_live()  # down, and what trails has come to rest
+		var lying: Array[PackedStringArray] = []
+		for place: int in 4:
+			_assert_shows(four[place], _sprite_at(place), false)
+			_assert_on_the_floor(four[place], place)
+			lying.append(CompanionPictures.drawn_by(_sprite_at(place)))
+		for i: int in 50:
+			_live()
+			if i % 9 == 0:
+				for place: int in 4:
+					var now: PackedStringArray = CompanionPictures.drawn_by(_sprite_at(place))
+					assert_eq(
+						CompanionPictures.apart(now, lying[place]),
+						"",
+						"%s lies, and still" % four[place]
+					)
+
+		assert_true(_play_until(SimEvent.Kind.PARTY_REVIVED), "(the party is revived)")
+		var rose: Dictionary[int, bool] = {}
+		for i: int in 150:
+			_live()
+			for place: int in 4:
+				var sprite: CharacterSprite = _sprite_at(place)
+				if sprite.companion == null or not sprite.companion.down:
+					rose[place] = rose.get(place, false) or absf(sprite.rotation) > 0.1
+		for place: int in 4:
+			assert_true(rose[place], "%s: up before its hero stands straight" % four[place])
+			_sprite_at(place).play_idle()  # the party walks on, and the ice is where one stands
+			_let_live(_sprite_at(place), 1.0)
+			_assert_shows(four[place], _sprite_at(place), true)
+			var beside: HeroCompanion = _sprite_at(place).companion
+			if beside != null:
+				assert_eq(beside.transform, Transform2D.IDENTITY, "where the figure stands")
+
+
+## The clock of each hero's companion; -1 for one with none.
+func _clocks() -> Array[float]:
+	var found: Array[float] = []
+	for place: int in 4:
+		var beside: HeroCompanion = _sprite_at(place).companion
+		found.append(beside.clock if beside != null else -1.0)
+	return found
+
+
+## Asserts that all of the companion of [param class_id]'s [param sprite] that goes out with a
+## fallen hero is there when [param up], beside a hero on its feet, and gone beside one on its back.
+func _assert_shows(class_id: StringName, sprite: CharacterSprite, up: bool) -> void:
+	var said: String = "%s %s" % [class_id, "up" if up else "down"]
+	assert_almost_eq(absf(sprite.rotation), 0.0 if up else PI / 2.0, NEAR, "(%s)" % said)
+	if sprite.companion == null:
 		return
+	assert_eq(sprite.companion.down, not up, "%s: and so is its companion" % said)
+	var there: Dictionary[String, bool] = CompanionPictures.goes_out(sprite)
+	for what: String in there:
+		assert_eq(there[what], up, "%s: %s" % [said, what])
 
-	# A stall: it stands still, whatever the frame's length.
-	var before: float = companion.clock
-	for i: int in World.STALL_TICKS + 5:
-		_sim.step()
-	_world.sync(STEP)
-	assert_true(_world.catching_up(), "a stalled frame")
-	_life_of(sprite).advance(STEP)
-	assert_eq(companion.clock, before, "nothing of it moved on")
-	_live()
-	assert_gt(companion.clock, before, "and then it does again")
 
-	assert_false(companion.down, "up beside its hero")
-	for fighter: Combatant in _sim.expedition.battle.heroes:
-		fighter.health = 0
-	assert_true(_play_until(SimEvent.Kind.PARTY_WIPED), "the party falls")
-	var feet: Vector2 = _world.feet_position(_sim.party.heroes[HEALER].id)
-	for i: int in 60:
-		_live()
-	assert_almost_eq(absf(sprite.rotation), PI / 2.0, NEAR, "its hero lies on its back")
-	assert_true(companion.down, "and it lies too")
-	var lamb: ShepherdCompanion = companion as ShepherdCompanion
-	assert_eq(lamb.stance, ShepherdCompanion.Stance.LYING, "its legs under it")
-	assert_eq(lamb.lift, 0.0, "and still")
-	var drawn: Transform2D = _world.global_transform.affine_inverse() * companion.global_transform
-	assert_almost_eq(drawn.get_rotation(), 0.0, NEAR, "upright, not turned with its hero")
-	assert_almost_eq(drawn.origin.y, feet.y + World.FEET_LIFT.y, NEAR, "on the same floor")
-	var ribbon: HeroCloth = sprite.look.ribbon
-	for i: int in 60:
-		ribbon.step(STEP)
+## What a fallen hero trails lies on the floor it lies on, and so does the lamb, upright.
+func _assert_on_the_floor(class_id: StringName, place: int) -> void:
+	var sprite: CharacterSprite = _sprite_at(place)
+	var feet: Vector2 = _world.feet_position(_sim.party.heroes[place].id)
+	var trail: PackedVector2Array = []
+	if class_id == &"charmer":
+		trail = (sprite.companion as CharmerCompanion).tail.pixels()
+	else:
+		for i: int in 60:
+			sprite.look.ribbon.step(STEP)
+		trail = sprite.look.ribbon.pixels()
 	var lowest: float = -INF
-	for pixel: Vector2 in ribbon.pixels():
+	for pixel: Vector2 in trail:
 		lowest = maxf(lowest, pixel.y)
-	assert_between(lowest, feet.y - 3.0, feet.y, "and so does its ribbon")
-	assert_true(_play_until(SimEvent.Kind.PARTY_REVIVED), "the party is revived")
-	var rose: bool = false
-	for i: int in 120:
-		_live()
-		if companion.down:
-			continue
-		rose = rose or absf(sprite.rotation) > 0.1
-	assert_true(rose, "it is up before its hero stands straight")
-	assert_false(companion.down, "and stands")
-	assert_eq(sprite.rotation, 0.0, "beside its hero, on its feet")
-	assert_eq(companion.transform, Transform2D.IDENTITY, "where the figure stands")
+	assert_between(lowest, feet.y - 3.0, feet.y, "%s: what it trails lies too" % class_id)
+	if class_id == &"shepherd":
+		var lamb: HeroCompanion = sprite.companion
+		var drawn: Transform2D = _world.global_transform.affine_inverse() * lamb.global_transform
+		assert_almost_eq(drawn.get_rotation(), 0.0, NEAR, "the lamb is not turned with its hero")
+		assert_almost_eq(drawn.origin.y, feet.y + World.FEET_LIFT.y, NEAR, "on the same floor")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -524,17 +520,10 @@ func test_r5_the_lamb_on_its_own_legs() -> void:
 	assert_gt(stances.size(), 12, "again and again (%d)" % stances.size())
 	assert_gte(highest[0], 2.0, "off the floor")
 
-	# Still again, it stands; fallen, it lies.
+	# Still again, it stands.
 	sprite.play_idle()
 	_let_live(sprite, 1.0)
 	assert_eq(lamb.stance, ShepherdCompanion.Stance.STANDING, "it stands")
-	sprite.play_death()
-	_let_live(sprite, 0.3)
-	assert_eq(lamb.stance, ShepherdCompanion.Stance.LYING, "it lies down")
-	assert_eq(lamb.lift, 0.0, "on the floor")
-	sprite.revive()
-	_let_live(sprite, 0.2)
-	assert_eq(lamb.stance, ShepherdCompanion.Stance.STANDING, "and gets up")
 
 
 # --- R6 ------------------------------------------------------------------------
@@ -582,14 +571,12 @@ func test_r6_the_reaper_stands_in_its_own_mist() -> void:
 	_let_live(sprite, RiderBeat.EVERY + STEP)
 	assert_false(_given(look, &"mist_clock", was), "it moves on")
 
-	# It goes out as its hero falls or is taken, and the robe is whole then.
+	# The robe is whole where there is none: as its hero falls, or it is taken.
 	sprite.play_death()
 	_let_live(sprite, 1.0)
-	assert_eq(mist.thick, 0.0, "gone as it lies")
-	assert_true(_given(look, &"mist", 0.0), "and the robe is whole")
+	assert_true(_given(look, &"mist", 0.0), "gone as it lies")
 	sprite.revive()
 	_let_live(sprite, 1.0)
-	assert_eq(mist.thick, 1.0, "and back")
 	mist.take()
 	assert_true(_given(look, &"mist", 0.0), "taken, it is not on the figure either")
 	mist.give_back()
@@ -754,7 +741,7 @@ func test_r8_the_shellbacks_eyes_go_their_own_ways() -> void:
 
 func test_r10_what_is_borrowed_comes_back() -> void:
 	_fight_with(&"charmer", true)
-	var drawer := Borrower.new()
+	var drawer := BorrowingDrawer.new()
 	_world.class_drawers.put(drawer)
 	for i: int in 30:
 		_live()
@@ -826,38 +813,6 @@ func test_r10_what_is_borrowed_comes_back() -> void:
 	assert_push_error_count(0)
 
 
-## Has [param drawer] borrow the healer's snake and its pose for [param seconds] game seconds, and
-## asserts that it has them for as long as it asks: the snake alone, when [param stands] is false.
-func _borrow(drawer: Borrower, seconds: float = 600.0, stands: bool = true) -> void:
-	var id: int = _sim.party.heroes[HEALER].id
-	var began := SimEvent.new(SimEvent.Kind.ABILITY_STARTED, _sim.tick, id, id)
-	drawer.begin(&"play", began, seconds)
-	for i: int in 3:
-		_live()
-		var sprite: CharacterSprite = _healer()
-		assert_true(sprite.companion.taken, "(its snake is borrowed)")
-		if stands:
-			assert_eq(sprite.look.pose, &"play", "(and it holds a pose)")
-
-
-## Plays on until [param drawer] borrows nothing for the healer, and asserts that it has the snake
-## until then, and that in that very frame the snake is there and the hero is drawn as itself.
-func _assert_back(drawer: Borrower, what: String) -> void:
-	var id: int = _sim.party.heroes[HEALER].id
-	var asks: Callable = func(act: ClassDrawer.Act) -> bool: return act.source == id
-	var missed: int = 0
-	for i: int in 2000:
-		_live()
-		if not drawer.acts().any(asks):
-			break
-		missed += 0 if _healer().companion.taken else 1
-	assert_false(drawer.acts().any(asks), "(%s: that ends it)" % what)
-	assert_eq(missed, 0, "%s: borrowed until then" % what)
-	var sprite: CharacterSprite = _healer()
-	assert_false(sprite.companion.taken, "%s: its snake is back" % what)
-	assert_eq(sprite.look.pose, &"", "%s: and so is its own figure" % what)
-
-
 ## Two who ask at once: each has what it asked for last, and it is back when neither asks.
 func test_r10_two_who_ask_at_once() -> void:
 	var sprite: CharacterSprite = _alone(&"enforcer")
@@ -896,6 +851,8 @@ func test_r10_two_who_ask_at_once() -> void:
 # --- R9 ------------------------------------------------------------------------
 
 
+## No object and no node, in four seconds of a fight, as what hangs on each of the eight moves, nor
+## as it is drawn. Lists are not counted here: the test after this one holds those.
 func test_r9_nothing_is_made_in_a_fight() -> void:
 	for class_id: StringName in EIGHT:
 		_fight_with(class_id)
@@ -909,19 +866,70 @@ func test_r9_nothing_is_made_in_a_fight() -> void:
 		for i: int in 240:
 			made += _ride(riders)
 		assert_eq(made, 0, "%s: no object made in four seconds of a fight" % class_id)
+
+		# The world waits, so that what a frame of the engine makes is made by drawing these.
+		_world.process_mode = Node.PROCESS_MODE_DISABLED
+		var canvases: Array[CanvasItem] = []
+		canvases.assign(riders)
+		if sprite.companion != null:
+			canvases.append_array(_canvases(sprite.companion))
+		var drawn: Array[int] = [0]
+		for canvas: CanvasItem in canvases:
+			canvas.draw.connect(func() -> void: drawn[0] += 1)
+		var before: float = 0.0
+		for i: int in 16:
+			if i == 4:
+				drawn[0] = 0
+				before = Performance.get_monitor(Performance.OBJECT_COUNT)
+			WindowFigure.advance_extras(riders, _frame_seconds)
+			await get_tree().process_frame
+		var after: float = Performance.get_monitor(Performance.OBJECT_COUNT)
+		assert_eq(after, before, "%s: nor as it is drawn" % class_id)
+		assert_gt(drawn[0], 5, "(%s: drawn %d times)" % [class_id, drawn[0]])
 		assert_eq(
 			sprite.find_children("*", "", true, false).size(), nodes, "%s: nor a node" % class_id
 		)
 	assert_push_error_count(0)
 
 
-## A frame of play, then [param riders] moved on and asked for their drawing as they are in the
-## game; returns how many objects that made.
-func _ride(riders: Array[Node]) -> int:
-	_play_frame(true)
-	var before: float = Performance.get_monitor(Performance.OBJECT_COUNT)
-	WindowFigure.advance_extras(riders, _frame_seconds)
-	return int(Performance.get_monitor(Performance.OBJECT_COUNT) - before)
+## What a companion draws with keeps the lists it has as it is laid anew, and all their room: an
+## emptied ink, and a snake's body whose line grows and shrinks as it moves.
+func test_r9_what_is_laid_anew_keeps_its_lists() -> void:
+	var ink := PixelInk.new()
+	for x: int in 12:
+		ink.put(Vector2(x, 3), Color.RED)
+	var lists: Array = [ink._lines, ink._colours]
+	ink.clear()
+	assert_eq(ink.pixels().size(), 0, "emptied")
+	assert_eq(ink.colour_at(Vector2i(2, 3)).a, 0.0, "of all its colours")
+	assert_eq([ink._lines.size(), ink._colours.size()], [24, 12], "it keeps its room")
+	ink.run(Vector2(5, 7), 2, Color.BLUE)
+	var two: PackedVector2Array = [Vector2(5, 7), Vector2(6, 7)]
+	assert_eq(ink.pixels(), two, "laid anew it has what was put")
+	assert_eq(ink.colour_at(Vector2i(6, 7)), Color.BLUE, "in its colour")
+	assert_eq(ink.colour_at(Vector2i(2, 3)).a, 0.0, "and nothing of before")
+	for i: int in 2:
+		assert_true(is_same([ink._lines, ink._colours][i], lists[i]), "in the lists it had")
+
+	var tone: DeepglowTone = HeroLooks.class_tone(&"charmer")
+	var tube := PixelTube.new(20, 1, 6, 12)
+	tube.paint(tone, Color.GRAY, Color.WHITE)
+	var line_list: PackedVector2Array = tube._lines
+	for length: int in [18, 4, 9, 15]:
+		var line: PackedVector2Array = [Vector2(2, 5), Vector2(2 + length - 1, 5)]
+		tube.lay(line)
+		var pixels: PackedVector2Array = tube.pixels()
+		var wanted: int = length + 2 * mini(length, 6) + 2 * mini(length, 12)
+		assert_eq(pixels.size(), wanted, "%d long: with its sides" % length)
+		assert_eq(pixels[-1], Vector2(2 + length - 1, 5), "%d long: to its last pixel" % length)
+		var beyond := Vector2i(2 + length + 1, 5)  # past the side of its last pixel
+		assert_eq(tube.colour_at(beyond).a, 0.0, "%d long: no further" % length)
+		assert_true(is_same(tube._lines, line_list), "%d long: in the list it had" % length)
+		assert_eq(tube._lines.size(), 40, "%d long: with all its room" % length)
+		for side: int in PixelTube.SIDES.size():
+			var row: PackedColorArray = tube._colours[tube.step][side]
+			var said: String = "%d long: side %d goes with its colours, uncut" % [length, side]
+			assert_eq(tube._sides[side].size(), 2 * row.size(), said)
 
 
 # --- R11 -----------------------------------------------------------------------
@@ -952,13 +960,3 @@ func test_r11_all_can_sit() -> void:
 			assert_almost_eq(held, 0.0, 0.05, "%s holds on to it as it stands" % class_id)
 		else:
 			assert_lt(held, -1.0, "%s lays it down behind it" % class_id)
-
-
-## The highest and the lowest row that [param sprite] covers, from its feet's: its figure but for
-## part [param without].
-func _rows_of(sprite: CharacterSprite, without: StringName = &"weapon") -> Vector2i:
-	var found := Vector2i(1000, -1000)
-	for pixel: Vector2i in Pictures.covered_by(sprite, sprite.get_parent() as Node2D, without):
-		var row: int = pixel.y - int(SPOT.y)
-		found = Vector2i(mini(found.x, row), maxi(found.y, row))
-	return found
