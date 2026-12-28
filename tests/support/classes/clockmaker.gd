@@ -7,7 +7,7 @@ func fields() -> Dictionary:
 		"display_name": "Clockmaker",
 		"role": ROLE.SUPPORT,
 		"max_health": 60,
-		"health_per_level": 8,
+		"health_per_level": 7,
 		"damage": 4,
 		"damage_per_level": 1,
 		"attack_interval": 1.4,
@@ -34,7 +34,7 @@ func abilities() -> Dictionary[StringName, Array]:
 		[
 			AIM.DAMAGE_ALLY,
 			ANYWHERE,
-			10.0,
+			14.0,
 			0.4,
 			&"cast",
 			[
@@ -44,12 +44,12 @@ func abilities() -> Dictionary[StringName, Array]:
 			]
 		],
 		&"once_more":
-		[AIM.DAMAGE_ALLY, ANYWHERE, 8.0, 0.3, &"cast", [_repeat(L.TARGET, 1.0, 0.0, 0.3, 2, 0.5)]],
+		[AIM.DAMAGE_ALLY, ANYWHERE, 10.0, 0.3, &"cast", [_repeat(L.TARGET, 1.0, 0.0, 0.3, 2, 0.5)]],
 		&"turn_it_back":
 		[
 			AIM.WEAKEST_ALLY,
 			ANYWHERE,
-			12.0,
+			16.0,
 			0.3,
 			&"cast",
 			[_undo(L.TARGET)],
@@ -59,7 +59,7 @@ func abilities() -> Dictionary[StringName, Array]:
 		[
 			AIM.NEAREST_ENEMY,
 			ANYWHERE,
-			16.0,
+			22.0,
 			0.6,
 			&"channel",
 			[_status_on(L.ENEMIES, S.STOPPED, 2.0, 1.0)]
