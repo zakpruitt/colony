@@ -19,7 +19,7 @@ AREA = "mossy_hollow"
 COLOSSUS = "claypits"
 # How many levels more than the easiest party the hardest may need at a guardian, and how many
 # leaving any one of its four out must cost a party against the Clay Colossus.
-MOST_LEVELS_BETWEEN = 7
+MOST_LEVELS_BETWEEN = 6
 LEAST_A_ROLE_IS_WORTH = 2
 # The places of three of the roles, front first.
 TANK, DAMAGE, HEALER = 0, 1, 3
