@@ -79,19 +79,19 @@ const LEAST: float = 4.0 * World.TILE
 const MOST: float = 16.0 * World.TILE
 ## Seconds all is over in after the last of its landings, but for the spots.
 const AFTER: float = 0.5
-## The second spiral: how long it takes to come to them and is seen, how far round it goes, how fast
-## it turns, and how flat it is.
+## How far round the spiral's arm goes, in radians, and the second's; and of the second how long it
+## takes to come to them and is seen, how fast it turns, and how flat it is.
+const WINDS: float = 17.0
+const WINDS_AGAIN: float = 11.0
 const COMES: float = 0.28
 const SEEN: float = 0.5
-const WINDS: float = 11.0
 const TURNS: float = 12.0
 const FLAT: float = 0.45
-## One that a burst throws up: for how long, how high and how far over, in radians, one no wider
-## than this each way; and the same for the second.
+## One that a burst throws up: for how long, how high and how far over, in radians, a small one;
+## and the same for the second.
 const HOP: float = 0.42
 const HOPS: float = 11.0
 const TIPS: float = 0.6
-const SMALL: float = 11.0
 const HOPS_AGAIN: float = 7.0
 const TIPS_AGAIN: float = -0.35
 ## A thread lets go of the shell so long before it is there, takes so long to be drawn in, and its
@@ -123,9 +123,13 @@ const BLINKED: float = 0.25
 const WHITE_FOR: float = 0.25
 const HOT_FOR: float = 0.9
 
+## The arms of both spirals.
+var _arm := ShellbackSpiral.Arm.new(WINDS)
+var _arm_again := ShellbackSpiral.Arm.new(WINDS_AGAIN)
+
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
-	drawer.take_figure(drawer.begin(&"gather", event, ability.windup + SLACK))
+	drawer.take_figure(begin(&"gather", event, ability.windup + SLACK))
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -287,7 +291,7 @@ func _lean(act: ClassDrawer.Act, burst: Burst) -> void:
 
 ## Begins the burst of [param event], nothing in it yet.
 func _open(event: SimEvent) -> ClassDrawer.Act:
-	var act: ClassDrawer.Act = drawer.begin(&"burst", event, 0.0)
+	var act: ClassDrawer.Act = begin(&"burst", event, 0.0)
 	var burst := Burst.new()
 	burst.middle = Vector2(act.from.x + OUT.x * act.facing, drawer.floor_row() - OUT.y)
 	drawer.keep(act, burst)
@@ -297,6 +301,7 @@ func _open(event: SimEvent) -> ClassDrawer.Act:
 ## A spiral out of the shell that reaches everyone.
 func _spiral(act: ClassDrawer.Act, burst: Burst) -> ShellbackSpiral:
 	var spiral := ShellbackSpiral.new()
+	spiral.arm = _arm
 	spiral.middle = burst.middle
 	spiral.facing = act.facing
 	spiral.far = LEAST
@@ -311,11 +316,11 @@ func _spiral(act: ClassDrawer.Act, burst: Burst) -> ShellbackSpiral:
 
 func _second(act: ClassDrawer.Act, burst: Burst) -> ShellbackSpiral:
 	var spiral: ShellbackSpiral = _spiral(act, burst)
+	spiral.arm = _arm_again
 	spiral.white = burst.first.white
 	spiral.way = -1.0
 	spiral.lands = COMES
 	spiral.life = SEEN
-	spiral.winds = WINDS
 	spiral.turns = TURNS
 	spiral.flat = FLAT
 	return spiral
@@ -340,10 +345,9 @@ func _throw(one: Struck, id: int, age: float, again: bool) -> void:
 	var sprite: CharacterSprite = drawer.world().character(id)
 	if sprite == null:
 		return
-	var small: float = minf(SMALL / SpriteBounds.half_width(sprite), 1.0)
 	one.thrown = age
-	one.high = small * (HOPS_AGAIN if again else HOPS)
-	one.over = small * (TIPS_AGAIN if again else TIPS)
+	one.high = lightness(sprite) * (HOPS_AGAIN if again else HOPS)
+	one.over = lightness(sprite) * (TIPS_AGAIN if again else TIPS)
 
 
 ## How far [param one] is drawn over its place at [param age].

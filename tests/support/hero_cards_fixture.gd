@@ -10,7 +10,9 @@ extends DrawnAbilitiesFixture
 ## ([method _strike_into]), and how what happens is worded ([method _worded]).
 ##
 ## For how a move is drawn the same fight stands wide apart ([method _stand_apart]), and
-## [method _check_it_lets_go] holds that whatever cuts a move short, its hero is whole again.
+## [method _check_it_lets_go] holds that whatever cuts a move short, its hero is whole again. Of a
+## move whose use the game skipped, [method _check_what_lands_unannounced] holds that the rest is
+## where it belongs.
 ##
 ## What lives beside the hero moves on with every frame, as in the game: its companion, its blinks.
 
@@ -25,6 +27,10 @@ const LONGEST: int = 300
 const APART: Array[float] = [1.9, 6.0, 10.0]
 ## The ticks a party that has won is watched for as it walks on.
 const WALKS_ON: int = 40
+## The ticks a landing whose use was skipped is watched for, and how many pixels behind its hero
+## nothing of it is.
+const LANDS_FOR: int = 3
+const BEHIND: int = 40
 ## How the fight's events are told: by whom, to whom, how much.
 const SAID: Dictionary[SimEvent.Kind, String] = {
 	SimEvent.Kind.HIT: "%s hits %s for %d",
@@ -37,9 +43,12 @@ const SAID: Dictionary[SimEvent.Kind, String] = {
 const INTO_A_SHIELD: String = "%s hits %s's shield for %d"
 
 
+## The party of the script's seed walks to the right, which is where the calm fight has the enemies.
 func _fight(augments: Array[StringName] = [], hurt: bool = false) -> void:
 	super(augments, hurt)
 	_frame_parts.append(_live_on)
+	var way: int = PartyPlaces.world_facing(_sim.expedition)
+	assert_eq(way, 1, "a seed whose party walks right, and not %d" % _fight_seed)
 
 
 ## The hero's own life moves on by a frame, after the world as in the game, and by no other.
@@ -174,7 +183,8 @@ func _name_of(id: int) -> String:
 ## ([method _cast]); what was done before is forgotten, and everybody is whole. The hero deals 10,
 ## and heals by 10 if it heals; each hero has 1,000 health and no armour. The heroes stand a tile
 ## apart in the order of their roles; three enemies stand a tile apart in front of them, the first
-## a tile from the tank, the third the strongest.
+## a tile from the tank, the third the strongest. Each side has the first of the other for its
+## target, and so faces it.
 func _calm() -> void:
 	_hold_still()
 	_play_to(_sim.tick + LAST_BLOWS)
@@ -191,12 +201,14 @@ func _calm() -> void:
 		hero.health = 1000
 		hero.state = Combatant.State.IDLE
 		hero.x = middle - 1.0 - i
+		hero.target_id = _battle.monsters[0].id
 	for i: int in _battle.monsters.size():
 		var foe: Combatant = _battle.monsters[i]
 		foe.max_health = ENDLESS * (2 if i == 2 else 1)
 		foe.health = foe.max_health if i < 3 else 0
 		foe.state = Combatant.State.IDLE if i < 3 else Combatant.State.DEAD
 		foe.x = middle + i
+		foe.target_id = _battle.heroes[0].id
 		foe.attack_range = Battle.MELEE_REACH
 	_fighter().damage = 10
 	_fighter().heal_power = mini(_fighter().heal_power, 10)
@@ -226,6 +238,31 @@ func _play_a_move(ability: StringName, after: int) -> void:
 	_end_tick()
 	var windup: int = Combatant.seconds_to_ticks(Content.ability(ability).windup)
 	_play_to(began + windup + after)
+
+
+## Everybody in the calm fight stands on the other side of the hero, as far off, and all face about.
+func _turn_about() -> void:
+	for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
+		fighter.x = 2.0 * _fighter().x - fighter.x
+		_world.character(fighter.id).position.x = fighter.x * World.TILE
+	_frame(0)
+
+
+## The game skips the stretch in which the hero uses [param ability], which is over a tick or two
+## later. The tick of the use.
+func _skip_its_use(ability: StringName) -> int:
+	var windup: int = Combatant.seconds_to_ticks(Content.ability(ability).windup)
+	var stretch: int = maxi(windup + 2, World.STALL_TICKS + 1)
+	_end_tick()
+	_let(ability)
+	_fighter().ready_tick = _battle.tick + stretch - windup - 1
+	var from: int = _heard.size()
+	_frame(stretch)
+	_hush()
+	var used: SimEvent = _heard_since(from, ability, SimEvent.Kind.ABILITY_USED)
+	assert_not_null(used, "%s is used in the stretch" % ability)
+	assert_eq(_drawer().acts().size(), 0, "%s: of which nothing is seen" % ability)
+	return used.tick if used != null else _sim.tick
 
 
 ## Nobody strikes from here on, and nobody walks.
@@ -373,6 +410,31 @@ func _check_it_lets_go(ability: StringName, moments: Array, another: StringName)
 		_play_tick()
 		if _battle == null:
 			_check_it_is_whole("%s: walking on, %d" % [ability, i])
+
+
+## With the use of the hero's [param ability], bare, in a stretch the game skipped, each blow of it
+## that comes later is seen at those it reaches, and none of it behind the hero, whichever way the
+## fight goes.
+func _check_what_lands_unannounced(ability: StringName) -> void:
+	for way: int in [1, -1]:
+		_stand_apart(ability)
+		if way < 0:
+			_turn_about()
+		var used: int = _skip_its_use(ability)
+		var feet: int = roundi(_feet_of(_user).x) - way * BEHIND
+		var behind := Rect2i(feet - (100_000 if way > 0 else 0), -100_000, 100_000, 200_000)
+		for effect: AbilityEffect in Content.ability(ability).effects:
+			if not effect.comes_later() or effect.does != AbilityEffect.Does.DAMAGE:
+				continue
+			for blow: int in maxi(effect.repeats, 1):
+				var lands: int = _tick_of(effect, used, blow)
+				var what: String = "%s, unannounced, facing %d" % [ability, way]
+				_play_into(lands)
+				await _check_seen_at(_named_at(lands), what)
+				for after: int in LANDS_FOR:
+					_play_to(lands + after)
+					assert_eq(_lit(await _snap(), behind), 0, "%s: none of it behind" % what)
+		_let_it_be()
 
 
 ## The hero's figure is drawn where it stands, upright and as big as it is, in no pose, its

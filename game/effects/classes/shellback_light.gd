@@ -83,21 +83,22 @@ static func close_round(
 static func arm(
 	canvas: DrawerCanvas, worn: DeepglowTone, from: Vector2, to: Vector2, out: float
 ) -> void:
-	var far: float = from.distance_to(to)
-	var count: int = maxi(ceili(far * 1.2), 1)
-	var points: PackedVector2Array = []
-	for i: int in roundi(count * out) + 1:
-		var share: float = float(i) / count
-		var swung: float = SWINGS * (1.0 - out) * sin(SWINGS_ROUND * (share - out)) * share
-		points.append(bowed(from, to, LASH + LASHES * far, share) + Vector2(0.0, swung))
-	for i: int in points.size():
+	var count: int = maxi(ceili(from.distance_to(to) * 1.2), 1)
+	var last: int = roundi(count * out)
+	for i: int in last + 1:
+		var at := Vector2i(_on_arm(from, to, float(i) / count, out).round())
 		var thick: int = 3 if i < count * THINS else 2
-		canvas.px_rect(
-			Rect2i(Vector2i(points[i].round()) - Vector2i.ONE, Vector2i(thick, thick)), worn.colour
-		)
-	for at: Vector2 in points:
-		canvas.px(at, worn.hot)
-	round_spot(canvas, points[-1], 2, Color.WHITE)
+		canvas.px_rect(Rect2i(at - Vector2i.ONE, Vector2i(thick, thick)), worn.colour)
+	for i: int in last + 1:
+		canvas.px(_on_arm(from, to, float(i) / count, out), worn.hot)
+	round_spot(canvas, _on_arm(from, to, float(last) / count, out), 2, Color.WHITE)
+
+
+## The point [param share] of the way along the arm from [param from] to [param to] as that is
+## [param out] of the way.
+static func _on_arm(from: Vector2, to: Vector2, share: float, out: float) -> Vector2:
+	var swung: float = SWINGS * (1.0 - out) * sin(SWINGS_ROUND * (share - out)) * share
+	return bowed(from, to, LASH + LASHES * from.distance_to(to), share) + Vector2(0.0, swung)
 
 
 ## A round spot about [param at], [param radius] pixels each way.

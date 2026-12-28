@@ -4,7 +4,8 @@ extends ShellbackLook
 ## floor through every enemy as each of its blows lands, to the end of the fight and home, where it
 ## comes out ("roll", its way a [ShellbackRolling]). Behind it lies a wet line with glints running
 ## along it, which dries up ("trail"); that act has what the blows do to those they reach as well
-## ([class Struck]): a stroke over each as it lands, and a hop as the shell goes through.
+## ([class Struck]): a stroke over each as it lands, and a hop as the shell goes through. A guardian
+## is too heavy to be put on its back or flattened: it hops a little, and that is all.
 ##
 ## Slime Trail: the line stays as long as they are slowed, and strings of it hold on to their feet.
 ## Bowled Over: they fall over like pins, and lie until the stun ends. Rolling Faster: the coil is a
@@ -37,9 +38,10 @@ class Struck:
 	## It falls over, and gets up again.
 	var falls: float = INF
 	var rises: float = INF
-	## It is flattened, and until when it wears the spiral.
+	## It is flattened; and from when until when it wears the spiral.
 	var flat: float = INF
-	var printed: float = -INF
+	var wears: float = INF
+	var wears_until: float = -INF
 	## Strings hold on to it until then, by the floor there.
 	var held: float = -INF
 	var by: float = 0.0
@@ -61,7 +63,8 @@ const NEAREST: float = 3.0
 const STAYS: float = 0.2
 const DRIES: float = 0.8
 const SNAPS: float = 10.0
-## A hop: its seconds and height; and the seconds after its blow in which the shell is come.
+## A hop: its seconds, and its height for a small one; and the seconds after its blow in which the
+## shell is come.
 const HOP: float = 0.26
 const HOPS: float = 9.0
 const LATE: float = 0.2
@@ -115,19 +118,18 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	rolling.plan(blows, rolling.shell.middle.x, (ends.x + ends.y) * 0.5, _end_of_fight(act, ends))
 	rolling.blurred = own.multiplier > Content.ability(ID).effects[0].multiplier
 
-	var trail := Trail.new()
-	trail.from = rolling.start
-	trail.to = rolling.start
-	trail.thick = DrawerEffects.added_by(ability, SLIME_TRAIL) != null
+	var trail: Trail = _line(ability, rolling.start, rolling.start)
 	trail.dries = rolling.at_home() + STAYS
-	drawer.keep(drawer.begin(&"trail", event, trail.dries + DRIES), trail)
+	drawer.keep(begin(&"trail", event, trail.dries + DRIES), trail)
 
 
+## One whose use the game skipped finds no line, and leaves one that dries up at once.
 func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"trail", event.source_id)
 	if act == null:
-		act = drawer.begin(&"trail", event, STROKE)
-		drawer.keep(act, Trail.new())
+		act = begin(&"trail", event, STROKE)
+		var held: AbilityDef = drawer.world().class_drawers.held_by(event.source_id, ID)
+		drawer.keep(act, _line(held, act.from.x, _ends_of(act).y))
 	var trail := drawer.shape_of(act) as Trail
 	var until: float = act.age + effect.seconds
 	if augment == ID or augment == OFF_THE_WALL:
@@ -137,6 +139,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 		act.life = maxf(act.life, act.age + STROKE)
 	for i: int in drawer.reached_count():
 		var id: int = drawer.reached(i)
+		var heavy: bool = drawer.world().guardians.has(id)
 		if not trail.each.has(id):
 			trail.each[id] = Struck.new()
 		var struck_one: Struck = trail.each[id]
@@ -145,13 +148,15 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 				struck_one.held = until
 				struck_one.by = drawer.reached_at(i).x
 				trail.dries = maxf(trail.dries, until)
-			BOWLED_OVER:
+			BOWLED_OVER when not heavy:
 				struck_one.falls = act.age
 				struck_one.rises = until
 			FLATTENED:
-				struck_one.flat = act.age
-				struck_one.rises = minf(struck_one.rises, act.age)
-				struck_one.printed = until
+				struck_one.wears = act.age + FLAT
+				struck_one.wears_until = until
+				if not heavy:
+					struck_one.flat = act.age
+					struck_one.rises = minf(struck_one.rises, act.age)
 		act.life = maxf(act.life, maxf(until + POPS_UP, trail.dries + DRIES))
 
 
@@ -166,7 +171,7 @@ func status_ended(event: SimEvent) -> void:
 			AbilityEffect.Status.STUNNED:
 				one.rises = minf(one.rises, act.age)
 			AbilityEffect.Status.MARKED:
-				one.printed = minf(one.printed, act.age)
+				one.wears_until = minf(one.wears_until, act.age)
 			AbilityEffect.Status.SLOWED:
 				one.held = minf(one.held, act.age)
 
@@ -203,6 +208,16 @@ func draw(act: ClassDrawer.Act) -> void:
 
 
 # --- The way it goes ----------------------------------------------------------------
+
+
+## The line [param ability] leaves, slimy or not, from [param from] to [param to], dry from its
+## first moment on.
+static func _line(ability: AbilityDef, from: float, to: float) -> Trail:
+	var trail := Trail.new()
+	trail.from = minf(from, to)
+	trail.to = maxf(from, to)
+	trail.thick = DrawerEffects.added_by(ability, SLIME_TRAIL) != null
+	return trail
 
 
 ## Where the nearest and the furthest enemy stand, as [param act]'s hero faces them.
@@ -284,7 +299,7 @@ func _shed(shell: ShellbackShell, rolling: ShellbackRolling, age: float, delta: 
 		drawer.spark(floor_at, off, spark_colours()[random.randi() % 2], 0.25, 120.0, 0.3)
 	if _passed(rolling.at_end(), age, delta):
 		throw_drops(shell.middle, 8, 60.0, 20.0)
-	for down: float in rolling.thuds():
+	for down: float in rolling.thuds:
 		if _passed(down, age, delta):
 			_lands(shell.middle.x, 6)
 
@@ -352,7 +367,7 @@ func _move_those(act: ClassDrawer.Act, trail: Trail) -> void:
 		var up: float = there_and_back((act.age - one.hops) / HOP) if flat == 0.0 else 0.0
 		var down: float = drawer.hover_of(id) * maxf(over, flat)
 		if up > 0.0 or over != 0.0 or flat != 0.0:
-			var by := Vector2(0.0, down - HOPS * up * (1.0 - 0.5 * over))
+			var by := Vector2(0.0, down - HOPS * lightness(sprite) * up * (1.0 - 0.5 * over))
 			sprite.loans.move_figure(by, over * PI * 0.5)
 		if flat != 0.0:
 			sprite.loans.squeeze(Vector2.ONE.lerp(HOW_FLAT, flat))
@@ -426,8 +441,8 @@ func _draw_trail(act: ClassDrawer.Act, trail: Trail) -> void:
 			_draw_strings(id, one, act.age)
 		if act.age < one.falls + STROKE and act.age >= one.falls:
 			_draw_fall(id, (act.age - one.falls) / STROKE)
-		if act.age < one.printed and act.age > one.flat + FLAT:
-			_draw_print(id, act.age - one.flat - FLAT)
+		if act.age < one.wears_until and act.age > one.wears:
+			_draw_print(id, act.age - one.wears)
 
 
 ## The strings that hold on to it, where they did or, once it has got away so far that they snap,

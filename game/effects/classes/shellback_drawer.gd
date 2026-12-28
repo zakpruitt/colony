@@ -13,6 +13,7 @@ var _holding: Act
 
 
 func _init() -> void:
+	ShellbackShell.make_ready()
 	_book_asks_middles = true
 	add_look(ShellbackDuckIn.ID, ShellbackDuckIn.new(self))
 	add_look(ShellbackRollout.ID, ShellbackRollout.new(self))

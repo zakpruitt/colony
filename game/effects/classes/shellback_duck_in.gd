@@ -78,11 +78,10 @@ const LOOKS_BACK: float = 0.3
 const SPIN: float = 0.36
 const EDGE: float = 0.22
 const FLAT: float = 0.2
-## The shock: the seconds of the ring and of the wave, how wide both get, the ring's middle over the
-## floor, and how high the wave is.
+## The shock: the seconds of the ring and of the wave, the ring's middle over the floor, and how
+## high the wave is.
 const RING: float = 0.4
 const WAVE: float = 0.5
-const WIDE: float = 2.0 * World.TILE
 const RING_OVER: float = 12.0
 const TALL: float = 3.0
 const TWICE_AS_TALL: float = 6.0
@@ -142,9 +141,17 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 			shock.those = those_reached()
 			var held: AbilityDef = drawer.world().class_drawers.held_by(event.source_id, ID)
 			shock.tall = DrawerEffects.added_by(held, SPRING_BACK) != null
-			drawer.keep(drawer.begin(&"shock", event, WAVE), shock)
+			_go_out(&"shock", event, WAVE, shock)
 		HARD_EDGE:
-			drawer.keep(drawer.begin(&"cut", event, STROKE), those_reached())
+			_go_out(&"cut", event, STROKE, those_reached())
+
+
+## What goes out from it with the landing [param event], as far as that reaches: [param shape], in
+## an act named [param look].
+func _go_out(look: StringName, event: SimEvent, life: float, shape: RefCounted) -> void:
+	var act: ClassDrawer.Act = begin(look, event, life)
+	act.reach = event.radius * World.TILE
+	drawer.keep(act, shape)
 
 
 ## An ally is shielded.
@@ -152,7 +159,7 @@ func status(event: SimEvent) -> void:
 	if event.status != AbilityEffect.Status.SHIELDED or event.target_id == event.source_id:
 		return
 	var lasts: float = float(event.amount) / Simulation.TICKS_PER_SECOND
-	drawer.keep(drawer.begin(&"lent", event, lasts + BREAKS), Lent.new())
+	drawer.keep(begin(&"lent", event, lasts + BREAKS), Lent.new())
 
 
 func status_ended(event: SimEvent) -> void:
@@ -164,7 +171,7 @@ func status_ended(event: SimEvent) -> void:
 
 
 func mended(event: SimEvent) -> void:
-	drawer.begin(&"z", event, SLEEPS)
+	begin(&"z", event, SLEEPS)
 	var act: ClassDrawer.Act = drawer.find(&"shell", event.target_id)
 	if act != null:
 		(drawer.shape_of(act) as Hiding).slept = act.age
@@ -231,22 +238,30 @@ func _hide(act: ClassDrawer.Act, hiding: Hiding, sprite: CharacterSprite) -> voi
 		hiding.shocked = act.age
 	if now < hiding.out:
 		ShellbackFigure.keep_in(sprite)
+		_lie_round(act, hiding, sprite)
 	else:
 		let_out(sprite, act, hiding)
 
 
-func _draw_shell(act: ClassDrawer.Act, hiding: Hiding) -> void:
-	var sprite: CharacterSprite = drawer.figure_of(act)
-	if sprite == null or hiding.came_out < INF:
-		return
+## The shell lies round [param sprite] where that stands now, swelling as it closes and small again
+## before it opens.
+func _lie_round(act: ClassDrawer.Act, hiding: Hiding, sprite: CharacterSprite) -> void:
 	var shell: ShellbackShell = hiding.shell
 	var left: float = clampf((hiding.when(hiding.out) - act.age) / SHRINKS, 0.0, 1.0)
 	shell.radius = lerpf(
 		ShellbackShell.ON_ARM, ShellbackShell.WHOLE, back_out(act.age / SWELLS) * left
 	)
 	shell.facing = sprite.seat.facing
-	shell.kept = drawer.kept_by(act.source)
 	lay_by(shell, ShellbackFigure.feet_of(sprite) - Vector2(0.0, _hop_of(act, hiding)))
+
+
+func _draw_shell(act: ClassDrawer.Act, hiding: Hiding) -> void:
+	var sprite: CharacterSprite = drawer.figure_of(act)
+	if sprite == null or hiding.came_out < INF:
+		return
+	_lie_round(act, hiding, sprite)
+	var shell: ShellbackShell = hiding.shell
+	shell.kept = drawer.kept_by(act.source)
 	var rolled: float = shell.turn
 	var since: float = act.age - hiding.struck
 	if since < ROCKS:
@@ -262,17 +277,14 @@ func _draw_shell(act: ClassDrawer.Act, hiding: Hiding) -> void:
 
 ## The arc over the shell, [param share] of the way through its time.
 func _draw_arc(shell: ShellbackShell, share: float) -> void:
-	var colour: Color = Color.WHITE if share < 0.6 else tone().colour
+	var fresh: bool = share < 0.6
 	var inner: float = ceilf(shell.radius) + 1.0
-	var pieces: float = 2.0 if share < 0.6 else 1.0
-	drawer.px_crescent(
+	draw_arc(
 		shell.middle,
-		inner,
-		inner + ARC_WIDE,
-		-ARC_REACH,
-		ARC_REACH,
-		func(along: float, _across: float, _place: Vector2i) -> Color:
-			return colour if absf(along - 0.5) < 0.25 * pieces else DrawerCanvas.NONE
+		Vector2(inner, inner + ARC_WIDE),
+		Vector2(-ARC_REACH, ARC_REACH),
+		Color.WHITE if fresh else tone().colour,
+		1.0 if fresh else 0.5
 	)
 
 
@@ -376,7 +388,7 @@ func _draw_lent(act: ClassDrawer.Act, lent: Lent) -> void:
 
 ## Drops that the crests of a tall wave throw up, in [param delta] game seconds.
 func _spray(act: ClassDrawer.Act, delta: float) -> void:
-	var reach: float = WIDE * DrawerMath.ease_out(act.age / WAVE)
+	var reach: float = act.reach * DrawerMath.ease_out(act.age / WAVE)
 	for side: float in [-1.0, 1.0]:
 		if drawer.rng().randf() > SPRAY * delta:
 			continue
@@ -395,10 +407,10 @@ func _spray(act: ClassDrawer.Act, delta: float) -> void:
 
 ## The ring and the wave, and a stroke over each they struck.
 func _draw_shock(act: ClassDrawer.Act, shock: Shock) -> void:
-	draw_wave(act.from.x, act.age, WAVE, WIDE, TWICE_AS_TALL if shock.tall else TALL)
+	draw_wave(act.from.x, act.age, WAVE, act.reach, TWICE_AS_TALL if shock.tall else TALL)
 	if act.age < RING:
 		var share: float = act.age / RING
-		var wide: float = roundf(lerpf(8.0, WIDE, DrawerMath.ease_out(share)))
+		var wide: float = roundf(lerpf(8.0, act.reach, DrawerMath.ease_out(share)))
 		var size := Vector2(wide, wide)
 		var dashed: Vector3 = DrawerCanvas.dashes(size, 3, 3) if share > 0.6 else Vector3.ZERO
 		drawer.ring(
@@ -416,7 +428,7 @@ func _draw_shock(act: ClassDrawer.Act, shock: Shock) -> void:
 func _draw_cut(act: ClassDrawer.Act, those: Reached) -> void:
 	if act.age < EDGE:
 		var share: float = act.age / EDGE
-		var wide: float = roundf(lerpf(12.0, WIDE, DrawerMath.ease_out(share)))
+		var wide: float = roundf(lerpf(12.0, act.reach, DrawerMath.ease_out(share)))
 		drawer.ring(
 			Vector2(act.from.x, drawer.floor_row() - RING_OVER),
 			Vector2(wide, roundf(wide * FLAT)),

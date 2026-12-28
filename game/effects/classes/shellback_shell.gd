@@ -3,7 +3,8 @@ extends RefCounted
 ## The Shellback's shell with nobody in sight, as its looks paint it: a black disc with a dim rim,
 ## and on it the coil, of which the part that what its hero has kept has lit is hot, from the rim
 ## inwards. Two eyes may look over the rim ([method paint_eyes]). It turns as it rolls along
-## ([method roll_to]). The pixels of a disc and of its coil are worked out once a size and turn.
+## ([method roll_to]). The pixels of its disc and of its coil are worked out ahead for every size
+## and turn ([method make_ready]).
 
 ## From its middle to its rim, in pixels: on its hero's arm, and with the hero in it.
 const ON_ARM: float = 6.5
@@ -18,6 +19,10 @@ const COIL_FROM: float = 0.6
 const COIL_APART: float = 2.6
 ## Into how many turns a whole one is told apart.
 const TURNS: int = 48
+## The sizes it is painted at, in half pixels: the least and the biggest of any look, and of those a
+## look turns, which are the ones a hero is in, those of them that swell past [constant WHOLE] too.
+const SIZES := Vector2i(6, 28)
+const TURNED := Vector2i(13, 25)
 ## The pixels at the end of the coil's light that are white.
 const FRONT: int = 2
 ## The pixels of the light that runs along a printed coil.
@@ -37,8 +42,8 @@ const STALK_POINTS: int = 6
 ## How far out a stalk is at least for its eye to show.
 const EYE_FROM: float = 0.34
 
-## By its size in half pixels.
-static var _discs: Dictionary[int, Disc] = {}
+## One for each of [constant SIZES].
+static var _discs: Array[Disc] = []
 
 ## Its middle, and how far that is from the rim.
 var middle: Vector2 = Vector2.ZERO
@@ -54,12 +59,20 @@ var blurred: bool = false
 
 
 ## The pixels of a shell of one size, from its middle: the rows of its disc, the runs of its rim,
-## and those of its coil by its turn, from the rim to the middle.
+## and those of its coil from the rim to the middle, for each turn of it or the one of a size that
+## isn't turned.
 class Disc:
 	extends RefCounted
 	var rows: Array[Rect2i] = []
 	var rim: Array[Rect2i] = []
-	var coils: Dictionary[int, PackedVector2Array] = {}
+	var coils: Array[PackedVector2Array] = []
+
+
+## Works out the pixels of every size and turn, some 13 ms the first time this is asked. To be asked
+## before anything here is painted: the drawer does as it is made, so that no fight waits for it.
+static func make_ready() -> void:
+	for key: int in range(SIZES.x + _discs.size(), SIZES.y + 1):
+		_discs.append(_made(key))
 
 
 ## Has it lie on the row over [param floor_row], its middle at [param x], turned as far as it has
@@ -85,7 +98,7 @@ func paint(canvas: DrawerCanvas, worn: DeepglowTone, rim: Color) -> void:
 	if blurred:
 		_paint_blur(canvas, worn)
 		return
-	var coil: PackedVector2Array = _coil_of(disc, radius, turn)
+	var coil: PackedVector2Array = _coil_of(disc, turn)
 	var lit: int = roundi(clampf(kept, 0.0, 1.0) * coil.size())
 	var white: int = lit - FRONT if lit < coil.size() else 0
 	for i: int in coil.size():
@@ -110,7 +123,7 @@ func _paint_blur(canvas: DrawerCanvas, worn: DeepglowTone) -> void:
 ## Paints the coil alone, printed on something: bright while it is [param fresh], and after that
 ## dim, a short light running along it from its end at the rim, [param run] of the way there.
 func paint_print(canvas: DrawerCanvas, worn: DeepglowTone, fresh: bool, run: float) -> void:
-	var coil: PackedVector2Array = _coil_of(_disc_of(radius), radius, turn)
+	var coil: PackedVector2Array = _coil_of(_disc_of(radius), turn)
 	var light: int = roundi(run * (coil.size() + GLINT))
 	for i: int in coil.size():
 		var colour: Color = worn.hot if fresh else worn.dim
@@ -121,7 +134,7 @@ func paint_print(canvas: DrawerCanvas, worn: DeepglowTone, fresh: bool, run: flo
 
 ## Paints the coil alone, as light, wound up [param share] of the way from its end at the rim.
 func paint_coil(canvas: DrawerCanvas, worn: DeepglowTone, share: float) -> void:
-	var coil: PackedVector2Array = _coil_of(_disc_of(radius), radius, turn)
+	var coil: PackedVector2Array = _coil_of(_disc_of(radius), turn)
 	for i: int in roundi(coil.size() * clampf(share, 0.0, 1.0)):
 		var at: Vector2 = middle.round() + coil[i] * Vector2(facing, 1.0)
 		canvas.px(at, worn.hot if i < coil.size() / 2 else worn.colour)
@@ -157,14 +170,19 @@ func paint_eyes(
 
 
 static func _disc_of(size: float) -> Disc:
-	var key: int = roundi(size * 2.0)
-	if not _discs.has(key):
-		_discs[key] = _made(key / 2.0)
-	return _discs[key]
+	return _discs[clampi(roundi(size * 2.0), SIZES.x, SIZES.y) - SIZES.x]
 
 
-static func _made(size: float) -> Disc:
+static func _coil_of(disc: Disc, turned: float) -> PackedVector2Array:
+	return disc.coils[posmod(roundi(turned / TAU * TURNS), TURNS) % disc.coils.size()]
+
+
+## The disc that is [param key] half pixels from its middle to its rim.
+static func _made(key: int) -> Disc:
 	var disc := Disc.new()
+	var size: float = key / 2.0
+	for step: int in TURNS if key >= TURNED.x and key <= TURNED.y else 1:
+		disc.coils.append(_wound(size, step))
 	var tall: int = floori(size)
 	for y: int in range(-tall, tall + 1):
 		var wide: int = _half_row(size, y)
@@ -190,18 +208,17 @@ static func coil_turns(size: float) -> float:
 	return minf(COIL, TAU * (size - COIL_TO - COIL_FROM) / COIL_APART)
 
 
-static func _coil_of(disc: Disc, size: float, turned: float) -> PackedVector2Array:
-	var step: int = posmod(roundi(turned / TAU * TURNS), TURNS)
-	if not disc.coils.has(step):
-		var coil := PackedVector2Array()
-		var turns: float = coil_turns(size)
-		var count: int = ceili(turns * size)
-		for i: int in count + 1:
-			var share: float = float(i) / count
-			var angle: float = COIL_END + TAU * step / TURNS - share * turns
-			var out: float = lerpf(size - COIL_TO, 0.0, share) + COIL_FROM
-			var pixel: Vector2 = (Vector2.from_angle(angle) * out).round()
-			if not coil.has(pixel):
-				coil.append(pixel)
-		disc.coils[step] = coil
-	return disc.coils[step]
+## The pixels of the coil of a shell of [param size] that is [param step] of [constant TURNS]
+## turned.
+static func _wound(size: float, step: int) -> PackedVector2Array:
+	var coil := PackedVector2Array()
+	var turns: float = coil_turns(size)
+	var count: int = ceili(turns * size)
+	for i: int in count + 1:
+		var share: float = float(i) / count
+		var angle: float = COIL_END + TAU * step / TURNS - share * turns
+		var out: float = lerpf(size - COIL_TO, 0.0, share) + COIL_FROM
+		var pixel: Vector2 = (Vector2.from_angle(angle) * out).round()
+		if not coil.has(pixel):
+			coil.append(pixel)
+	return coil

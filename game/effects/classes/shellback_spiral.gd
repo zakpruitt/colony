@@ -7,16 +7,35 @@ extends RefCounted
 ## It is worked out from the seconds since it set out alone, so it is where it should be whatever
 ## the frames are. Places are pixels.
 
+
+## The arm of a spiral as its blow lands, one pixel long and as high as wide: a table made once, of
+## which each spiral takes as many points as it is big enough for, all as far apart.
+class Arm:
+	extends RefCounted
+	## How far it goes round, in radians.
+	var winds: float
+	## [constant MOST] points and one, from its middle to its end.
+	var points := PackedVector2Array()
+
+	func _init(goes_round: float) -> void:
+		winds = goes_round
+		for i: int in MOST + 1:
+			var out: float = sqrt(float(i) / MOST)
+			points.append(Vector2.from_angle(winds * (out - 1.0)) * out)
+
+
 ## From its middle to the end of its arm as it sets out.
 const FROM: float = 8.0
 ## The shares of the way out along its arm from which on it is there, is hot, and is white.
 const OPEN: float = 0.18
 const HOT_FROM: float = 0.45
 const WHITE_FROM: float = 0.8
-## The pixels from one of its points to the next as the blow lands, and how many it has at most.
+## The pixels from one of its points to the next as the blow lands, and how many of them it is
+## painted from at most.
 const SPACING: float = 1.2
 const MOST: int = 1200
 
+var arm: Arm
 var middle: Vector2 = Vector2.ZERO
 ## 1 for the right, -1 for the left: where the end of its arm is as the blow lands.
 var facing: float = 1.0
@@ -27,16 +46,11 @@ var far: float = 100.0
 ## When the blow lands, and how long it is seen.
 var lands: float = 0.3
 var life: float = 0.75
-## How far its arm goes round, in radians, how fast it turns, in radians a second, and how much of
-## its width its height is.
-var winds: float = 17.0
+## How fast it turns, in radians a second, and how much of its width its height is.
 var turns: float = 9.0
 var flat: float = 0.72
 ## True for one that is white and twice as thick all along.
 var white: bool = false
-
-## Its arm as the blow lands, one pixel long and as high as wide: its points, evenly far apart.
-var _arm: PackedVector2Array = []
 
 
 ## From its middle to the end of its arm, [param since] seconds after it set out.
@@ -50,32 +64,32 @@ func reach(since: float) -> float:
 func paint(canvas: DrawerCanvas, worn: DeepglowTone, since: float) -> void:
 	if since < 0.0 or since >= life:
 		return
-	if _arm.is_empty():
-		_wind()
 	var turned: Vector2 = Vector2.from_angle(-turns * (since - lands))
 	var out: Vector2 = Vector2(facing, way * flat) * reach(since)
-	var across: Vector2 = turned * out
-	var up: Vector2 = Vector2(-turned.y, turned.x) * out
-	var points: PackedVector2Array = Transform2D(across, up, middle) * _arm
+	var placed := Transform2D(turned * out, Vector2(-turned.y, turned.x) * out, middle)
 	var gone: float = pow(clampf((since - lands) / (life - lands), 0.0, 1.0), 2.0)
-	var count: int = points.size()
-	var hot: int = 0 if white else roundi(count * _along(HOT_FROM))
-	var whitens: int = 0 if white else roundi(count * _along(WHITE_FROM))
-	_paint_part(canvas, points.slice(0, hot), worn.colour, gone)
-	_paint_part(canvas, points.slice(hot, whitens), worn.hot, gone)
-	_paint_part(canvas, points.slice(whitens), Color.WHITE, gone)
+	var count: int = mini(roundi(arm.winds * far * 0.5 / SPACING), MOST)
+	var first: int = _nth(count, OPEN)
+	var hot: int = first if white else _nth(count, HOT_FROM)
+	var whitens: int = first if white else _nth(count, WHITE_FROM)
+	_paint_part(canvas, placed, Vector3i(first, hot, count), worn.colour, gone)
+	_paint_part(canvas, placed, Vector3i(hot, whitens, count), worn.hot, gone)
+	_paint_part(canvas, placed, Vector3i(whitens, count + 1, count), Color.WHITE, gone)
 
 
-## Paints [param points] in [param colour], those side by side in a row in one stroke, but for the
-## share of them that is [param gone].
+## Paints the points of its arm from the first number of [param span] up to the second, of as many
+## as the third, where [param placed] has them, in [param colour]: those side by side in a row in
+## one stroke, and without the share of them that is [param gone].
 func _paint_part(
-	canvas: DrawerCanvas, points: PackedVector2Array, colour: Color, gone: float
+	canvas: DrawerCanvas, placed: Transform2D, span: Vector3i, colour: Color, gone: float
 ) -> void:
+	var points: PackedVector2Array = arm.points
+	var step: float = float(MOST) / span.z
 	var under: int = roundi(canvas.floor_row())
 	var thick: int = 2 if white else 1
 	var run := Rect2i()
-	for at: Vector2 in points:
-		var spot := Vector2i(at.round())
+	for i: int in range(span.x, span.y):
+		var spot := Vector2i((placed * points[roundi(i * step)]).round())
 		if spot.y + thick > under or (gone > 0.0 and HeroCompanion.dither(spot.x, spot.y) < gone):
 			continue
 		if spot.y == run.position.y and spot.x >= run.position.x - 1 and spot.x <= run.end.x:
@@ -88,14 +102,6 @@ func _paint_part(
 	canvas.px_rect(run, colour)
 
 
-## Works out its arm.
-func _wind() -> void:
-	var count: int = mini(roundi(winds * far * 0.5 / SPACING), MOST)
-	for i: int in range(ceili(count * OPEN * OPEN), count + 1):
-		var out: float = sqrt(float(i) / count)
-		_arm.append(Vector2.from_angle(winds * (out - 1.0)) * out)
-
-
-## The share of the points of its arm that are less than [param out] of the way out.
-static func _along(out: float) -> float:
-	return (out * out - OPEN * OPEN) / (1.0 - OPEN * OPEN)
+## The first of [param count] points of an arm that is [param out] of the way out along it.
+static func _nth(count: int, out: float) -> int:
+	return ceili(count * out * out)

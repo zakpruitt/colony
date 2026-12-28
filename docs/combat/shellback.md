@@ -15,7 +15,7 @@ All through a fight the light in the spiral is the share of its health that it h
 
 ## Rollout
 
-- [x] **Rollout** (`rollout`) rolls the closed shell through every enemy as the first blow lands, on to the end of the fight, back through them with the second, and home, where the figure pops out. Enemies hop as it goes through them. Behind it lies a wet line that shines, and dries up.
+- [x] **Rollout** (`rollout`) rolls the closed shell through every enemy as the first blow lands, on to the end of the fight, back through them with the second, and home, where the figure pops out. Enemies hop as it goes through them, big ones less. A guardian shudders and stays on its feet, whatever the move does to the others. Behind it lies a wet line that shines, and dries up.
 - [x] **Slime Trail** (`slime_trail`) keeps the wet line for as long as they are slowed, and strings of slime hold on to their feet, snapping and holding on anew as they walk.
 - [x] **Bowled Over** (`bowled_over`) lays them on their backs like pins until the stun ends.
 - [x] **Rolling Faster** (`rolling_faster`) blurs the spiral into rings, with lines of speed behind the shell and sparks off the floor.

@@ -4,7 +4,7 @@ extends HeroCardsFixture
 ## (R6), a figure is lent whole, a frame at a time (R8), and it gives back only what it has (R9).
 ## The tests over every hero hold R1, R6 and R7, and the tables of `dev.py parties` R5.
 
-const SEED: int = 406
+const SEED: int = 403
 const GIVE: StringName = &"give_it_back"
 const SHOWCASE: String = "res://game/dev/showcase.tscn"
 ## What its cards promise, second by second, is with its numbers.
@@ -29,6 +29,9 @@ const MOMENTS: Dictionary[StringName, Array] = {
 const SQUEEZED := Vector2(0.6, 0.4)
 ## Monsters that stand on the floor, float over it and guard an area.
 const MONSTERS: Array[StringName] = [&"goblin", &"cave_bat", &"slime_king"]
+## A shudder: how many pixels a guardian is off the floor at most, and how far over, in radians.
+const SHUDDERS: int = 6
+const SHUDDERS_OVER: float = 0.35
 
 
 func before_all() -> void:
@@ -77,6 +80,40 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 		await _check_rollout(all)
 		await _check_slick(all)
 		await _check_give_it_back(all)
+
+
+## Whatever its moves do to the others, all augments taken, a guardian shudders and stays on its
+## feet, as big as it is.
+func test_r3_a_guardian_stays_on_its_feet() -> void:
+	_fight(_five_of_each())
+	_calm()
+	var guardian: Combatant = _battle.monsters[0]
+	guardian.def_id = &"slime_king"
+	_world.cast.remove(guardian.id)
+	_world.guardians.note(_sim)
+	for ability: StringName in [&"rollout", &"slick", GIVE]:
+		_stand_apart(ability)
+		var from: int = _cast(ability).tick
+		var sprite: CharacterSprite = _world.character(guardian.id)
+		var figure: Node2D = sprite.get_node(^"Mirror")
+		var up: int = 0
+		var over: float = 0.0
+		var flat: float = 1.0
+		while _sim.tick < from + 50:
+			_play_frames()
+			up = maxi(up, 1 - _box_over(sprite).end.y)
+			over = maxf(over, absf(figure.rotation))
+			flat = minf(flat, sprite.loans.squeezed.y)
+		assert_between(up, 1, SHUDDERS, "%s: it shudders" % ability)
+		assert_lt(over, SHUDDERS_OVER, "%s: and stays on its feet" % ability)
+		assert_almost_eq(flat, 1.0, 0.05, "%s: as big as it is" % ability)
+
+
+## A move whose use the game skipped, as after a hitch, lands where it would have.
+func test_r3_what_lands_unannounced_is_in_its_place() -> void:
+	_fight()
+	for ability: StringName in _four:
+		await _check_what_lands_unannounced(ability)
 
 
 ## The spiral on its shell is lit from the rim as far as the share of its health that it has kept:
@@ -283,17 +320,19 @@ func _check_the_line(near: float, far: float) -> void:
 ## Off the Wall: it goes out once more in three bounces, each higher than the last, is among them
 ## with the third blow, and flies home over all of them.
 func _check_off_the_wall(from: int, enemies: Array[int]) -> void:
-	var peaks: Array[int] = [0]
+	var peaks: Array[int] = []
+	var climbs: bool = false
+	var last: int = 0
 	while not _is_out() and _sim.tick < from + 30:
 		_play_frames(1)
 		if _sim.tick == from + 18 and _tick_frame == 1:
 			await _check_seen_at(enemies, "the third roll")
 		var shell: Rect2i = _shell_in(await _snap())
 		var high: int = _floor_row() - shell.end.y if shell.has_area() else 0
-		if high <= 2 and peaks[-1] > 3:
-			peaks.append(0)
-		peaks[-1] = maxi(peaks[-1], high)
-	peaks.pop_back()  # it lies on the floor, home
+		if climbs and high < last and last > 3:
+			peaks.append(last)
+		climbs = high > last or (climbs and high == last)
+		last = high
 	assert_eq(peaks.size(), 4, "three bounces, and the way home: %s" % str(peaks))
 	for i: int in range(1, peaks.size()):
 		assert_gt(peaks[i], peaks[i - 1], "each is higher: %s" % str(peaks))
@@ -611,6 +650,7 @@ func test_r6_its_moment_in_the_showcase_shows_all_four() -> void:
 
 
 func test_r8_a_figure_is_lent_whole() -> void:
+	CharacterSprite._created = 0  # a bat's wings are where that has them
 	var holder := Node2D.new()
 	add_child_autofree(holder)
 	var figures: Array[CharacterSprite] = []

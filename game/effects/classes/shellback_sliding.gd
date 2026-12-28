@@ -34,13 +34,13 @@ var shove: float = 1.0
 var pushed: float = 0.0
 ## Its hero's place, as that is now, and where that is drawn as the shove lands.
 var home: float = 0.0
-var goal: float = NAN
+var goal: float = 0.0
 
 
-## Has it be at [param x] as the shove lands, [param delta] game seconds after it was told last: at
-## once if it is told for the first time, else no faster than it can steer.
+## Has it be at [param x] as the shove lands, as near to that as it can steer [member goal] in
+## [param delta] game seconds.
 func aim(x: float, delta: float) -> void:
-	goal = x if is_nan(goal) else move_toward(goal, x, STEERS * delta)
+	goal = move_toward(goal, x, STEERS * delta)
 
 
 ## Where its hero is drawn [param since] seconds after the use.

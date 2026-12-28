@@ -28,7 +28,9 @@ class Film:
 	var shove: float = INF
 	var dries: float = 0.0
 	var dries_behind: float = 0.0
-	## When the waves of bubbles burst, and when the second film is all the way out.
+	## The effect that has bubbles burst, when each wave of them does, and when the second film is
+	## all the way out.
+	var bubbles: AbilityEffect
 	var bursts := PackedFloat32Array()
 	var second: float = INF
 	## The last landing: whom it reached, when, and which it was.
@@ -77,12 +79,11 @@ const LEAST: float = 12.0
 const SPRAYS: float = 60.0
 const FLASH: float = 0.18
 ## One that loses its footing: for how long, how far its feet shoot out, in pixels, and how far over
-## it tips, in radians, if it is no wider than this each way.
+## a small one tips, in radians.
 const LOSES: float = 0.45
 const SHOOTS: float = 5.0
 const TIPS: float = 0.5
-const SMALL: float = 11.0
-## And as it is shoved: for how long, and how high it hops.
+## And as it is shoved: for how long, and how high a small one hops.
 const HOP: float = 0.3
 const HOPS: float = 7.0
 ## One that sticks: seconds from one try to lift its feet to the next, how high it gets them, and
@@ -134,18 +135,33 @@ const RISING_LIFE: float = 0.7
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
-	var act: ClassDrawer.Act = drawer.begin(&"pour", event, ability.windup + SLACK)
+	var act: ClassDrawer.Act = begin(&"pour", event, ability.windup + SLACK)
 	act.reach = ability.effects[0].radius * World.TILE
 	drawer.take_figure(act)
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
-	var act: ClassDrawer.Act = drawer.begin(&"film", event, 0.0)
-	var film := Film.new()
+	var act: ClassDrawer.Act = begin(&"film", event, 0.0)
+	var film: Film = _lay_out(act, ability)
 	var pour: ClassDrawer.Act = drawer.find(&"pour", event.source_id)
 	if pour != null:
 		film.poured = pour.age
 		pour.life = 0.0
+
+	var sliding := ShellbackSliding.new()
+	var slide: ClassDrawer.Act = close(&"slide", event, sliding)
+	slide.reach = act.reach
+	sliding.way = act.facing
+	sliding.shove = film.shove
+	sliding.pushed = film.pushed
+	sliding.home = act.from.x
+	sliding.goal = _place_to_shove(slide, sliding)
+
+
+## The film of [param ability] about the hero of [param act], which shows it from the use on: where
+## it lies and what comes of it when.
+func _lay_out(act: ClassDrawer.Act, ability: AbilityDef) -> Film:
+	var film := Film.new()
 	var slow: AbilityEffect = ability.effects[0]
 	act.reach = slow.radius * World.TILE
 	film.start = act.from.x
@@ -155,9 +171,9 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	film.shove = DrawerEffects.own_later(ability, AbilityEffect.Does.DAMAGE).delay
 	film.pushed = DrawerEffects.own_later(ability, AbilityEffect.Does.PUSH).push_tiles * World.TILE
 
-	var bubbles: AbilityEffect = DrawerEffects.added_by(ability, BUBBLES)
-	for i: int in bubbles.repeats if bubbles != null else 0:
-		film.bursts.append(bubbles.delay + i * bubbles.every)
+	film.bubbles = DrawerEffects.added_by(ability, BUBBLES)
+	for i: int in film.bubbles.repeats if film.bubbles != null else 0:
+		film.bursts.append(film.bubbles.delay + i * film.bubbles.every)
 	var again: AbilityEffect = DrawerEffects.added_by(ability, SECOND_COAT)
 	if again != null:
 		film.second = again.delay
@@ -168,18 +184,14 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		film.dries_behind = cools.seconds
 	act.life = maxf(film.dries, film.dries_behind) + DRIES
 	drawer.keep(act, film)
-
-	var sliding := ShellbackSliding.new()
-	close(&"slide", event, sliding).reach = act.reach
-	sliding.way = act.facing
-	sliding.shove = film.shove
-	sliding.pushed = film.pushed
+	return film
 
 
 ## Those whom the use slows, holds and has slip. The film lies ready for them.
 func status(event: SimEvent) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"film", event.source_id)
-	if act == null or event.target_id < Expedition.FIRST_MONSTER_ID:
+	var sprite: CharacterSprite = drawer.world().character(event.target_id)
+	if act == null or sprite == null or event.target_id < Expedition.FIRST_MONSTER_ID:
 		return
 	var one: Footing = _footing_of(drawer.shape_of(act) as Film, event.target_id)
 	var until: float = act.age + float(event.amount) / Simulation.TICKS_PER_SECOND
@@ -188,16 +200,18 @@ func status(event: SimEvent) -> void:
 			one.lost = act.age
 		AbilityEffect.Status.STUNNED:
 			one.stuck = until
-			one.by = drawer.world().character(event.target_id).position.x
+			one.by = sprite.position.x
 		AbilityEffect.Status.BLINDED:
 			one.slides = until
 
 
+## One whose use the game skipped finds the film as it would lie by then.
 func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"film", event.source_id)
 	if act == null:
-		act = drawer.begin(&"film", event, SPLASH)
-		drawer.keep(act, Film.new())
+		act = begin(&"film", event, 0.0)
+		_lay_out(act, drawer.world().class_drawers.held_by(event.source_id, ID))
+		act.age = effect.delay
 	var film := drawer.shape_of(act) as Film
 	act.life = maxf(act.life, act.age + SPLASH)
 	if effect.does == AbilityEffect.Does.DAMAGE:
@@ -333,7 +347,7 @@ func _draw_film(act: ClassDrawer.Act, film: Film) -> void:
 			_draw_footing(id, film.each[id], act.age)
 	for burst: float in film.bursts:
 		if act.age >= burst - RISES and act.age < burst:
-			_draw_rising(act, burst - act.age)
+			_draw_rising(act, film.bubbles, burst - act.age)
 	_draw_landing(act, film)
 
 
@@ -420,15 +434,18 @@ func _draw_splash(at: Vector2, share: float) -> void:
 		drawer.line(Vector2(foot.x + side, row - high * 0.7), top, tone().hot)
 
 
-## Bubbles rise out of the film about each enemy that a landing [param left] seconds from now would
-## reach where it stands.
-func _draw_rising(act: ClassDrawer.Act, left: float) -> void:
+## Bubbles rise out of the film about each enemy that [param effect], which has them burst
+## [param left] seconds from now, would reach where it stands.
+func _draw_rising(act: ClassDrawer.Act, effect: AbilityEffect, left: float) -> void:
 	var battle: Battle = drawer.world().simulation.expedition.battle
 	var user: Combatant = battle.combatant(act.source) if battle != null else null
 	if user == null:
 		return
+	var aimed: Combatant = battle.combatant(act.target)
 	for monster: Combatant in battle.monsters:
-		if not drawer.standing(monster.id) or absf(monster.x - user.x) * World.TILE > act.reach:
+		if not drawer.standing(monster.id):
+			continue
+		if not BattleAbilities.lands_on(battle, user, effect, aimed, monster, user.x):
 			continue
 		var middle: Vector2 = drawer.middle_of(monster.id)
 		for i: int in ENDS.size():
@@ -460,12 +477,11 @@ func _move_those(act: ClassDrawer.Act, film: Film) -> void:
 		if sprite == null or sprite.is_dead():
 			continue
 		var one: Footing = film.each[id]
-		var half: float = SpriteBounds.body_rect(sprite).size.x * 0.5
-		var tips: float = TIPS * minf(SMALL / half, 1.0)
-		var hop: float = there_and_back((act.age - one.hops) / HOP)
+		var light: float = lightness(sprite)
+		var hop: float = light * there_and_back((act.age - one.hops) / HOP)
 		if hop > 0.0:
 			one.by = sprite.position.x
-			sprite.loans.move_figure(Vector2(0.0, -HOPS * hop), tips * hop)
+			sprite.loans.move_figure(Vector2(0.0, -HOPS * hop), TIPS * hop)
 			continue
 		if act.age < one.stuck:
 			_pull(sprite, one, act.age)
@@ -473,7 +489,7 @@ func _move_those(act: ClassDrawer.Act, film: Film) -> void:
 		var lost: float = there_and_back((act.age - one.lost) / LOSES)
 		if lost > 0.0:
 			var out := Vector2(SHOOTS * lost * sprite.seat.facing, 0.0)
-			sprite.loans.move_figure(out, tips * lost)
+			sprite.loans.move_figure(out, TIPS * light * lost)
 			continue
 		var slid: float = _slid_of(id, one, act.age)
 		if slid != 0.0:
@@ -570,23 +586,31 @@ func _slide(act: ClassDrawer.Act, sliding: ShellbackSliding, delta: float) -> vo
 		return
 	sliding.home = ShellbackFigure.feet_of(sprite).x
 	shell.kept = drawer.kept_by(act.source)
+	if act.age < sliding.shove:
+		sliding.aim(_place_to_shove(act, sliding), delta)
 	if not sliding.is_under_way(act.age):
 		shell.middle = ShellbackFigure.on_arm(sprite)
 		return
-	if act.age < sliding.shove:
-		sliding.aim(_place_to_shove(act, sliding), delta)
 	sprite.hold_pose(ShellbackFigure.BARE)
 	if sprite.companion != null:
 		sprite.companion.take()
-	var x: float = sliding.place(act.age)
+	var by := Vector2(sliding.place(act.age) - sliding.home, 0.0)
 	sprite.loans.squeeze(Vector2.ONE.lerp(STRETCHES, sliding.thrust(act.age)))
-	sprite.loans.move_figure(Vector2(x - sliding.home, 0.0), sliding.lean(act.age))
-
-	shell.radius = lerpf(ShellbackShell.ON_ARM, HELD_OUT, sliding.grown(act.age))
-	var ahead: float = HELD.x + AHEAD * sliding.thrust(act.age)
-	var up: float = lerpf(HELD.y, 1.0 + shell.radius, sliding.grown(act.age))
-	shell.middle = Vector2(x + ahead * act.facing, drawer.floor_row() - up)
+	sprite.loans.move_figure(by, sliding.lean(act.age))
+	_hold_out(act, sliding, sprite)
 	_spray(act, sliding, delta)
+
+
+## Its shell is in the hand of [param sprite] where that stands now, which is further on by the time
+## it is drawn if the fight walks it.
+func _hold_out(act: ClassDrawer.Act, sliding: ShellbackSliding, sprite: CharacterSprite) -> void:
+	var shell: ShellbackShell = sliding.shell
+	var grown: float = sliding.grown(act.age)
+	shell.radius = lerpf(ShellbackShell.ON_ARM, HELD_OUT, grown)
+	var ahead: float = (HELD.x + AHEAD * sliding.thrust(act.age)) * act.facing
+	var x: float = ShellbackFigure.feet_of(sprite).x + sliding.place(act.age) - sliding.home
+	var up: float = lerpf(HELD.y, 1.0 + shell.radius, grown)
+	shell.middle = Vector2(x + ahead, drawer.floor_row() - up)
 
 
 ## Where its feet are as its shell touches the nearest enemy, but no further off than the slime.
@@ -621,8 +645,10 @@ func _spray(act: ClassDrawer.Act, sliding: ShellbackSliding, delta: float) -> vo
 
 
 func _draw_slide(act: ClassDrawer.Act, sliding: ShellbackSliding) -> void:
-	if drawer.figure_of(act) == null or not sliding.is_under_way(act.age):
+	var sprite: CharacterSprite = drawer.figure_of(act)
+	if sprite == null or not sliding.is_under_way(act.age):
 		return
+	_hold_out(act, sliding, sprite)
 	var since: float = act.age - sliding.shove
 	var shoves: bool = since >= 0.0 and since < FLASH * 0.5
 	sliding.shell.paint(drawer, tone(), Color.WHITE if shoves else tone().dim)

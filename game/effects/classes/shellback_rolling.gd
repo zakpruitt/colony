@@ -23,8 +23,9 @@ const BOUNCES: Array[float] = [6.0, 13.0, 21.0]
 const FLIES: float = 0.5
 const ARC: float = 36.0
 
-## When its blows land.
+## When its blows land, and when it comes down on the floor as it goes out once more.
 var blows := PackedFloat32Array()
+var thuds := PackedFloat32Array()
 ## Where it sets off, where the middle of the enemies is and where the fight ends.
 var start: float = 0.0
 var middle: float = 0.0
@@ -44,6 +45,9 @@ func plan(at: PackedFloat32Array, from: float, through: float, to: float) -> voi
 	var way: float = signf(to - from)
 	middle = through if (through - from) * way > LEAST else from + LEAST * way
 	end = to if (to - middle) * way > 0.0 else middle
+	if blows.size() > 2:
+		var out: float = (blows[1] + blows[2]) * 0.5
+		thuds = [(out + blows[2]) * 0.5, blows[2], at_wall()]
 
 
 ## Where it is [param since] seconds after the use: along the floor (x), and how high over it (y).
@@ -76,7 +80,7 @@ func at_home() -> float:
 	return blows[1] + HOMEWARD if blows.size() < 3 else at_wall() + FLIES
 
 
-## When it comes to the end of the fight the first time; with [param again] the last.
+## When it comes to the end of the fight the first time.
 func at_end() -> float:
 	var between: float = blows[1] - blows[0]
 	return blows[0] + between * 0.5 / _hurry(between)
@@ -85,14 +89,6 @@ func at_end() -> float:
 ## When it strikes the end of the fight as it goes out once more.
 func at_wall() -> float:
 	return blows[2] + maxf(absf(end - middle) / PACE, 0.15)
-
-
-## The seconds at which it comes down as it goes out once more.
-func thuds() -> PackedFloat32Array:
-	if blows.size() < 3:
-		return []
-	var out: float = (blows[1] + blows[2]) * 0.5
-	return [(out + blows[2]) * 0.5, blows[2], at_wall()]
 
 
 ## How much faster it goes out and back again within [param seconds] than it had to.
@@ -107,10 +103,9 @@ static func _jolt(since: float) -> float:
 ## How high it is on its way out once more: nothing until it sets off.
 func _bounce(since: float) -> float:
 	var from: float = (blows[1] + blows[2]) * 0.5
-	var down: PackedFloat32Array = thuds()
-	for i: int in down.size():
-		if since < down[i]:
-			var share: float = maxf(since - from, 0.0) / (down[i] - from)
+	for i: int in thuds.size():
+		if since < thuds[i]:
+			var share: float = maxf(since - from, 0.0) / (thuds[i] - from)
 			return BOUNCES[i] * 4.0 * share * (1.0 - share)
-		from = down[i]
+		from = thuds[i]
 	return 0.0

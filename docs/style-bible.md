@@ -1098,18 +1098,19 @@ its shape, movement, timing or recipients.
     shell swells to 23 pixels in 0.2 s and sheds six drops. It rocks for 0.5 s at a blow, under a short arc;
     from 0.12 s after one two eyes stand over the rim, and look back every 1.1 s. With the shock the figure
     hops out, the eyes last, and a ring and a wave 3 pixels tall run out to the radius. Room for One More
-    closes a shell from round the ally down to one on its back, which breaks with the shield; Hard Edge spins
-    it round in 0.36 s at each cut, its rim white, and a flat edge runs out; Sleep It Off lets a z rise at
-    each heal; Spring Back's wave is 6 tall and throws drops; Twice Shy has only the eyes out, far, which
-    look back and then ahead for 0.7 s.
+    closes a shell from round the ally down to one on its back, there for the seconds of its shield and
+    broken with it if that gives out sooner; Hard Edge spins it round in 0.36 s at each cut, its rim white,
+    and a flat edge runs out; Sleep It Off lets a z rise at each heal; Spring Back's wave is 6 tall and throws
+    drops; Twice Shy has only the eyes out, far, which look back and then ahead for 0.7 s.
   - **Rollout:** the shell, 21 pixels, rolls back 8 for a run, is in the middle of the enemies as each
     blow lands, at the end of the fight (two tiles past the furthest, or the wall) between the two, and home
-    0.4 s after the last, where the figure hops out. Each enemy hops 9 as it goes through. A wet line with
-    glints lies all along its way and dries in 0.8 s. Slime Trail keeps the line while they are slowed, its
-    strings on their feet; Bowled Over lays them on their backs until the stun ends; Rolling Faster makes
-    the coil a blur of rings, with four lines behind it and sparks off the floor; Off the Wall goes out in
-    three bounces (6, 13 and 21 high) and flies home in an arc 36 high; Flattened has them flat for 0.38 s and
-    wear a printed spiral, a light running along it, until the mark ends.
+    0.4 s after the last, where the figure hops out. Each enemy hops 9 as it goes through, a big one less;
+    a guardian does no more than that, whatever befalls the others. A wet line with glints lies all along its
+    way and dries in 0.8 s. Slime Trail keeps the line while they are slowed, its strings on their feet;
+    Bowled Over lays them on their backs until the stun ends; Rolling Faster makes the coil a blur of rings,
+    with four lines behind it and sparks off the floor; Off the Wall goes out in three bounces (6, 13 and 21
+    high) and flies home in an arc 36 high; Flattened has them flat for 0.38 s and wear a printed spiral, a
+    light running along it, until the mark ends.
   - **Slick:** the figure sits down into the film it pours, which runs out to the radius through the
     wind-up, with glints and slow bubbles in it. Whoever it slows loses its footing for 0.45 s. The hero
     slides back 8 to 20 for a run, then in behind its shell, held out and growing, which is at the nearest

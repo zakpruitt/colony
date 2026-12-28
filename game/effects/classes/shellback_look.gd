@@ -44,12 +44,19 @@ const FLASH_REACH: float = 60.0
 const STROKE: float = 0.25
 const STROKE_LONG: float = 7.0
 const STROKE_TILTS: float = 3.0
+## An enemy no wider than this each way is thrown as far as any ([method lightness]).
+const SMALL: float = 11.0
 
 var drawer: ShellbackDrawer
+## The arc being painted, read by the callable made once: its colour, and how much of it is there.
+var _arc_colour: Color
+var _arc_there: float = 1.0
+var _arc_paint: Callable
 
 
 func _init(by: ShellbackDrawer) -> void:
 	drawer = by
+	_arc_paint = _colour_on_arc
 
 
 ## The Shellback was struck, whatever it was doing: [param event], a HIT, or a MISSED for a blow its
@@ -63,10 +70,20 @@ func mended(_event: SimEvent) -> void:
 	pass
 
 
+## Begins an act as [method ClassDrawer.begin] does. One aimed at nobody but its own hero, as
+## every landing is, faces the way that one's figure does.
+func begin(look: StringName, event: SimEvent, life: float) -> ClassDrawer.Act:
+	var act: ClassDrawer.Act = drawer.begin(look, event, life)
+	var sprite: CharacterSprite = drawer.world().character(act.source)
+	if sprite != null and (act.target < 0 or act.target == act.source):
+		act.facing = sprite.seat.facing
+	return act
+
+
 ## The wind-up of [param event] has the figure go into its shell, all through it: the act
 ## [constant GOING_IN], which [method wind] ticks and [method draw_winding] draws.
 func wind_in(event: SimEvent, ability: AbilityDef) -> void:
-	var act: ClassDrawer.Act = drawer.begin(GOING_IN, event, ability.windup + SLACK)
+	var act: ClassDrawer.Act = begin(GOING_IN, event, ability.windup + SLACK)
 	var closing := Closed.new()
 	closing.shell.facing = act.facing
 	closing.shell.lie_at(act.from.x + AHEAD * act.facing, act.from.y)
@@ -99,7 +116,7 @@ func draw_winding(act: ClassDrawer.Act) -> void:
 ## The use of [param event] shows the closed shell of [param closed] for [param life] seconds, in an
 ## act named [param look] that has the figure from now on. It goes on from where the wind-up has it.
 func close(look: StringName, event: SimEvent, closed: Closed, life: float = INF) -> ClassDrawer.Act:
-	var act: ClassDrawer.Act = drawer.begin(look, event, life)
+	var act: ClassDrawer.Act = begin(look, event, life)
 	var going: ClassDrawer.Act = drawer.find(GOING_IN, event.source_id)
 	if going != null:
 		going.life = 0.0
@@ -149,19 +166,19 @@ func draw_wave(x: float, since: float, life: float, half: float, tall: float) ->
 func draw_impact(middle: Vector2, radius: float, way: float, share: float) -> void:
 	if share < 0.0 or share >= 1.0:
 		return
-	var colour: Color = Color.WHITE if share < 0.4 else tone().hot
-	var reach: float = FLASH_REACH * (1.0 - 0.6 * share)
 	var inner: float = radius + 1.0 + roundf(FLASH_OUT * share)
-	drawer.px_crescent(
-		middle,
-		inner,
-		inner + FLASH_THICK,
-		way * (90.0 - FLASH_REACH),
-		way * (90.0 + FLASH_REACH),
-		func(along: float, _across: float, _place: Vector2i) -> Color:
-			var off: float = absf(along - 0.5) * 2.0 * FLASH_REACH
-			return colour if off <= reach else DrawerCanvas.NONE
-	)
+	var sweep: Vector2 = Vector2(90.0 - FLASH_REACH, 90.0 + FLASH_REACH) * way
+	var colour: Color = Color.WHITE if share < 0.4 else tone().hot
+	draw_arc(middle, Vector2(inner, inner + FLASH_THICK), sweep, colour, 1.0 - 0.6 * share)
+
+
+## An arc about [param middle] in [param colour], as many pixels from it and through as many degrees
+## as [param radii] and [param sweep] go from and to ([method DrawerCanvas.px_crescent]):
+## [param there] of it (0 to 1), both ways from its middle.
+func draw_arc(middle: Vector2, radii: Vector2, sweep: Vector2, colour: Color, there: float) -> void:
+	_arc_colour = colour
+	_arc_there = there
+	drawer.px_crescent(middle, radii.x, radii.y, sweep.x, sweep.y, _arc_paint)
 
 
 ## Whom the landing being handed to this look reached.
@@ -200,6 +217,16 @@ func throw_drops(at: Vector2, count: int, speed: float, lift: float) -> void:
 		var way: Vector2 = Vector2.from_angle(TAU * i / count) * speed
 		var colour: Color = spark_colours()[i % spark_colours().size()]
 		drawer.spark(at, way - Vector2(0.0, lift), colour, DROP_LIFE, DROP_FALLS, DROP_BOUNCES)
+
+
+## How far [param sprite]'s figure is thrown, as a share of what a small one's is: the wider it is
+## the less.
+static func lightness(sprite: CharacterSprite) -> float:
+	return minf(SMALL / SpriteBounds.half_width(sprite), 1.0)
+
+
+func _colour_on_arc(along: float, _across: float, _place: Vector2i) -> Color:
+	return _arc_colour if absf(along - 0.5) * 2.0 <= _arc_there else DrawerCanvas.NONE
 
 
 ## How far through its wind-up [param act] is, from 0 to 1.
