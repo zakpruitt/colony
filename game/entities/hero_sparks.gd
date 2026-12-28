@@ -24,8 +24,29 @@ extends Node2D
 ## made once, at most [constant MAX_PIECES] of them; it is drawn again only when what it shows has
 ## changed.
 
-const How = HeroExtras.How
-const Look = HeroExtras.Look
+## How a row of [constant EXTRAS] makes its pieces: a glint running along a part every so often,
+## stars twinkling at fixed points, pieces circling a point, or pieces started at a rate.
+enum How { RUN, TWINKLE, ORBIT, EMIT }
+## How a piece is drawn.
+enum Look {
+	GLINT,
+	SHEEN,
+	STAR,
+	EMBER,
+	DOT,
+	SPIRIT,
+	SPARK,
+	MOTE,
+	NOTE,
+	SMOKE,
+	COLD,
+	LEAF,
+	DROP,
+	SHARD,
+	RAY,
+	CROSS,
+}
+
 ## Class id -> its rows ([constant HeroExtras.ROWS]).
 const EXTRAS: Dictionary[StringName, Array] = HeroExtras.ROWS
 
@@ -147,6 +168,8 @@ var _flashing: bool = false
 var _fallen: bool = false
 ## The sprite's transform when last drawn.
 var _drawn_under: Transform2D = Transform2D.IDENTITY
+## When its pieces move on; null for every frame.
+var _beat: RiderBeat
 
 
 ## One row of [constant EXTRAS], read into typed fields.
@@ -247,6 +270,7 @@ static func make(
 	sparks._parts = parts
 	sparks._companion = mirror.get_node_or_null(^"Companion") as HeroCompanion
 	sparks._take_tone(HeroLooks.class_tone(class_id))
+	sparks._beat = RiderBeat.of(class_id)
 	sparks._pivot = Vector2(sheet.pivot)
 	sparks._rng.seed = hash(place) + 1350
 	sparks._clock = sparks._rng.randf_range(0.0, 10.0)
@@ -339,8 +363,9 @@ func _process(delta: float) -> void:
 
 
 ## Moves its pieces on by [param delta] seconds (at most [constant MAX_STEP]), starts what is due
-## unless the hero is quiet, and lays out what it draws. While the world catches up nothing moves
-## on and every piece is gone. Called once a frame; tests call it directly.
+## unless the hero is quiet, and lays out what it draws: every frame, or when its class's beat
+## ([RiderBeat]) has it. While the world catches up nothing moves on and every piece is gone. Called
+## once a frame; tests call it directly.
 func advance(delta: float) -> void:
 	if _sprite == null:
 		return
@@ -351,6 +376,10 @@ func advance(delta: float) -> void:
 			_lay_pixels()
 		return
 	var seconds: float = minf(delta, MAX_STEP)
+	if _beat != null:
+		seconds = _beat.due(_sprite, _mirror, _rig, seconds)
+		if seconds < 0.0:
+			return
 	_clock += seconds
 	_frame += 1
 	if modulate != _mirror.modulate:
@@ -436,7 +465,7 @@ func _pose_of(row: int) -> Transform2D:
 		posed *= Transform2D(0.0, -_pivot)
 	elif key == HeroExtras.COMPANION:
 		posed = posed * _companion.transform * Transform2D(0.0, _companion.head())
-		_hidden[row] = _companion.taken or _companion.down
+		_hidden[row] = not _companion.sheds()
 	else:
 		var part: Sprite2D = _parts[key]
 		posed = posed * _rig.transform * part.transform * Transform2D(0.0, part.offset)
@@ -503,8 +532,8 @@ func _end(piece: int, row: int) -> void:
 		_missing += 1
 
 
-## Starts what is due of row [param row], whose countdown has run out, and counts down anew; while the
-## hero is quiet what comes due is let pass.
+## Starts what is due of row [param row], whose countdown has run out, and counts down anew; while
+## the hero is quiet what comes due is let pass.
 func _start_due(row: int) -> void:
 	var extra: Extra = _rows[row]
 	if extra.kept():
@@ -693,8 +722,8 @@ func _lay_orbit(piece: int, extra: Extra, posed: Transform2D) -> void:
 		_put((centre + spot).floor(), colour)
 
 
-## Lays out a loose piece of more than one pixel, or that sways, [param share] of the way through its
-## life: a note, smoke, cold air, a leaf, a shard or a ray.
+## Lays out a loose piece of more than one pixel, or that sways, [param share] of the way through
+## its life: a note, smoke, cold air, a leaf, a shard or a ray.
 func _lay_loose(piece: int, extra: Extra, share: float) -> void:
 	var at: Vector2 = _at[piece]
 	var age: float = _age[piece]

@@ -43,8 +43,8 @@ static func of(class_id: StringName, figure: PixelSheet) -> Dictionary[StringNam
 	return found
 
 
-## True when [param drawn], the sheet a figure is drawn from now, is a pose with a [param part] of its
-## own: what lives on the figure's own part has no place on that one.
+## True when [param drawn], the sheet a figure is drawn from now, is a pose with a [param part] of
+## its own: what lives on the figure's own part has no place on that one.
 static func drawn_anew(drawn: PixelSheet, part: StringName) -> bool:
 	var posed: PosedSheet = drawn as PosedSheet
 	return posed != null and posed.anew.has(part)

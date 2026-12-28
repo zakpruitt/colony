@@ -151,10 +151,10 @@ func dye(tone: DeepglowTone) -> void:
 ## Moves its clock on by [param delta] seconds, unless the world is catching up, and shows what
 ## it has come to. Called once a frame; tests call it directly.
 func advance(delta: float) -> void:
-	if not _stalled():
-		_clock += delta
-		if companion != null:
-			companion.advance(delta)
+	var seconds: float = 0.0 if _stalled() else delta
+	_clock += seconds
+	if companion != null:
+		companion.advance(seconds)  # in a stall it stays by its hero, and no older
 	_show()
 
 

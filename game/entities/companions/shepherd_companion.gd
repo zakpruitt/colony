@@ -47,6 +47,7 @@ var _fell_for: float = 0.0
 
 
 func dress(textures: Dictionary[StringName, Texture2D]) -> void:
+	super(textures)
 	var pair: Array = _pictures_of(textures.get(PART, null) as AtlasTexture)
 	if pair.is_empty():
 		return

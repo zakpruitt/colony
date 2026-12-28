@@ -3,31 +3,8 @@ extends RefCounted
 ## Each class's idle extras (docs/style-bible.md, "Idle extras"), as [HeroSparks] plays them: what
 ## each class shows, where, how often and for how long.
 
-## How a row of [constant ROWS] makes its pieces: a glint running along a part every so often,
-## stars twinkling at fixed points, pieces circling a point, or pieces started at a rate.
-enum How { RUN, TWINKLE, ORBIT, EMIT }
-## How a piece is drawn.
-enum Look {
-	GLINT,
-	SHEEN,
-	STAR,
-	EMBER,
-	DOT,
-	SPIRIT,
-	SPARK,
-	MOTE,
-	NOTE,
-	SMOKE,
-	COLD,
-	LEAF,
-	DROP,
-	SHARD,
-	RAY,
-	CROSS,
-}
-
 ## The part of a row whose pieces start at its hero's companion ([method HeroCompanion.head]), their
-## points told from there; none start while it is taken or lies down.
+## points told from there, while it lets them ([method HeroCompanion.sheds]).
 const COMPANION: StringName = &"companion"
 
 ## Class id -> its rows. Each row is one kind of piece: `kind` names it, `how` and `look` say what
@@ -47,8 +24,8 @@ const ROWS: Dictionary[StringName, Array] = {
 	[
 		{
 			"kind": &"glint",
-			"how": How.RUN,
-			"look": Look.GLINT,
+			"how": HeroSparks.How.RUN,
+			"look": HeroSparks.Look.GLINT,
 			"part": &"weapon",
 			"from": Vector2(21, 20),
 			"to": Vector2(21, 2),
@@ -57,8 +34,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"spark",
-			"how": How.EMIT,
-			"look": Look.SPARK,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.SPARK,
 			"part": &"weapon",
 			"at": Vector2(20, 2),
 			"spread": Vector2(2, 18),
@@ -74,8 +51,8 @@ const ROWS: Dictionary[StringName, Array] = {
 	[
 		{
 			"kind": &"hat_star",
-			"how": How.TWINKLE,
-			"look": Look.STAR,
+			"how": HeroSparks.How.TWINKLE,
+			"look": HeroSparks.Look.STAR,
 			"part": &"head",
 			"points": [Vector2(16, 4), Vector2(14, 7)],
 			"phases": [0.0, 2.1],
@@ -83,8 +60,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"robe_star",
-			"how": How.TWINKLE,
-			"look": Look.STAR,
+			"how": HeroSparks.How.TWINKLE,
+			"look": HeroSparks.Look.STAR,
 			"part": &"body",
 			"points":
 			[Vector2(11, 24), Vector2(18, 27), Vector2(12, 28), Vector2(15, 25), Vector2(19, 23)],
@@ -93,8 +70,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"orb_mote",
-			"how": How.ORBIT,
-			"look": Look.DOT,
+			"how": HeroSparks.How.ORBIT,
+			"look": HeroSparks.Look.DOT,
 			"part": &"weapon",
 			"at": Vector2(20, 2),
 			"count": 2,
@@ -104,8 +81,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"falling_star",
-			"how": How.EMIT,
-			"look": Look.RAY,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.RAY,
 			"part": &"",
 			"at": Vector2(-1, -15),
 			"spread": Vector2(18, 8),
@@ -118,8 +95,8 @@ const ROWS: Dictionary[StringName, Array] = {
 	[
 		{
 			"kind": &"glint",
-			"how": How.RUN,
-			"look": Look.GLINT,
+			"how": HeroSparks.How.RUN,
+			"look": HeroSparks.Look.GLINT,
 			"part": &"weapon",
 			"from": Vector2(19, 18),
 			"to": Vector2(20, 11),
@@ -128,8 +105,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"drop",
-			"how": How.EMIT,
-			"look": Look.DROP,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.DROP,
 			"part": &"weapon",
 			"at": Vector2(21, 19),
 			"fall": 300.0,
@@ -138,8 +115,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"shard",
-			"how": How.EMIT,
-			"look": Look.SHARD,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.SHARD,
 			"part": &"",
 			"at": Vector2(6, 17),
 			"spread": Vector2(10, 10),
@@ -154,8 +131,8 @@ const ROWS: Dictionary[StringName, Array] = {
 	[
 		{
 			"kind": &"sun_spark",
-			"how": How.ORBIT,
-			"look": Look.DOT,
+			"how": HeroSparks.How.ORBIT,
+			"look": HeroSparks.Look.DOT,
 			"part": &"weapon",
 			"at": Vector2(20, 4),
 			"count": 4,
@@ -165,8 +142,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"mote",
-			"how": How.EMIT,
-			"look": Look.MOTE,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.MOTE,
 			"part": &"weapon",
 			"at": Vector2(16, 6),
 			"spread": Vector2(8, 0),
@@ -177,8 +154,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"robe_glint",
-			"how": How.EMIT,
-			"look": Look.CROSS,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.CROSS,
 			"part": &"body",
 			"fixed": true,
 			"at": Vector2(9, 1),
@@ -191,8 +168,8 @@ const ROWS: Dictionary[StringName, Array] = {
 	[
 		{
 			"kind": &"note",
-			"how": How.EMIT,
-			"look": Look.NOTE,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.NOTE,
 			"part": &"",
 			"at": Vector2(17, 7),
 			"spread": Vector2(10, 0),
@@ -206,8 +183,8 @@ const ROWS: Dictionary[StringName, Array] = {
 	[
 		{
 			"kind": &"pack_spark",
-			"how": How.EMIT,
-			"look": Look.SPARK,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.SPARK,
 			"part": &"body",
 			"at": Vector2(6, 17),
 			"speed": Vector2(-50, -80),
@@ -223,8 +200,8 @@ const ROWS: Dictionary[StringName, Array] = {
 	[
 		{
 			"kind": &"spirit",
-			"how": How.ORBIT,
-			"look": Look.SPIRIT,
+			"how": HeroSparks.How.ORBIT,
+			"look": HeroSparks.Look.SPIRIT,
 			"part": &"weapon",
 			"at": Vector2(22, 5),
 			"count": 3,
@@ -237,8 +214,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"smoke",
-			"how": How.EMIT,
-			"look": Look.SMOKE,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.SMOKE,
 			"part": &"head",
 			"at": Vector2(12, 0),
 			"spread": Vector2(6, 0),
@@ -252,8 +229,8 @@ const ROWS: Dictionary[StringName, Array] = {
 	[
 		{
 			"kind": &"spiral",
-			"how": How.RUN,
-			"look": Look.GLINT,
+			"how": HeroSparks.How.RUN,
+			"look": HeroSparks.Look.GLINT,
 			"part": &"arm",
 			# Along the shell's spiral, from its rim to its middle.
 			"points":
@@ -298,8 +275,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"back_light",
-			"how": How.RUN,
-			"look": Look.SHEEN,
+			"how": HeroSparks.How.RUN,
+			"look": HeroSparks.Look.SHEEN,
 			"part": &"body",
 			# From behind its head down its back to its tail.
 			"points":
@@ -325,8 +302,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"drip",
-			"how": How.EMIT,
-			"look": Look.DROP,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.DROP,
 			"part": &"",
 			"at": Vector2(19, 27),
 			"spread": Vector2(8, 0),
@@ -339,8 +316,8 @@ const ROWS: Dictionary[StringName, Array] = {
 	[
 		{
 			"kind": &"glint",
-			"how": How.RUN,
-			"look": Look.GLINT,
+			"how": HeroSparks.How.RUN,
+			"look": HeroSparks.Look.GLINT,
 			"part": &"weapon",
 			# Up the blade, from the shaft to its tip.
 			"points":
@@ -363,8 +340,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"cold_air",
-			"how": How.EMIT,
-			"look": Look.COLD,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.COLD,
 			"part": &"weapon",
 			"at": Vector2(4, 4),
 			"spread": Vector2(13, 3),
@@ -376,8 +353,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"mote",
-			"how": How.EMIT,
-			"look": Look.MOTE,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.MOTE,
 			"part": &"",
 			"at": Vector2(4, 16),
 			"spread": Vector2(22, 16),
@@ -391,8 +368,8 @@ const ROWS: Dictionary[StringName, Array] = {
 	[
 		{
 			"kind": &"chip",
-			"how": How.EMIT,
-			"look": Look.SPARK,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.SPARK,
 			"part": COMPANION,
 			"at": Vector2(-2, 0),
 			"spread": Vector2(4, 0),
@@ -405,8 +382,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"breath",
-			"how": How.EMIT,
-			"look": Look.SMOKE,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.SMOKE,
 			"part": &"head",
 			"at": Vector2(20, 9),
 			"spread": Vector2(2, 2),
@@ -422,8 +399,8 @@ const ROWS: Dictionary[StringName, Array] = {
 	[
 		{
 			"kind": &"mote",
-			"how": How.EMIT,
-			"look": Look.MOTE,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.MOTE,
 			"part": COMPANION,
 			"at": Vector2(-1, -4),
 			"spread": Vector2(3, 0),
@@ -437,8 +414,8 @@ const ROWS: Dictionary[StringName, Array] = {
 	[
 		{
 			"kind": &"eyeglass",
-			"how": How.EMIT,
-			"look": Look.CROSS,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.CROSS,
 			"part": &"head",
 			"fixed": true,
 			"at": Vector2(17, 9),
@@ -450,8 +427,8 @@ const ROWS: Dictionary[StringName, Array] = {
 	[
 		{
 			"kind": &"antler",
-			"how": How.TWINKLE,
-			"look": Look.EMBER,
+			"how": HeroSparks.How.TWINKLE,
+			"look": HeroSparks.Look.EMBER,
 			"part": &"head",
 			"points":
 			[
@@ -467,8 +444,8 @@ const ROWS: Dictionary[StringName, Array] = {
 		},
 		{
 			"kind": &"leaf",
-			"how": How.EMIT,
-			"look": Look.LEAF,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.LEAF,
 			"part": &"",
 			"at": Vector2(6, 1),
 			"spread": Vector2(18, 5),
@@ -482,8 +459,8 @@ const ROWS: Dictionary[StringName, Array] = {
 	[
 		{
 			"kind": &"tuft",
-			"how": How.EMIT,
-			"look": Look.LEAF,
+			"how": HeroSparks.How.EMIT,
+			"look": HeroSparks.Look.LEAF,
 			"part": COMPANION,
 			"at": Vector2(-9, -6),
 			"spread": Vector2(9, 5),
