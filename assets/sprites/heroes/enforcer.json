@@ -1,0 +1,1 @@
+{"category": "hero", "width": 32, "height": 32, "pivot": [15, 31], "parts": ["body", "head", "weapon", "arm"], "part_pivots": {"head": [16, 14], "weapon": [17, 26], "arm": [17, 19]}, "palette": "deepglow", "eyes": {"head": [[14, 9], [17, 9]]}, "crown": [16, 3]}

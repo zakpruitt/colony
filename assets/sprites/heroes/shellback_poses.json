@@ -1,0 +1,1 @@
+{"category": "pose", "width": 32, "height": 32, "pivot": [15, 31], "parts": ["bare_arm"], "part_pivots": {"bare_arm": [18, 18]}, "palette": "deepglow"}

@@ -1,0 +1,1 @@
+{"category": "pose", "width": 32, "height": 32, "pivot": [15, 31], "parts": ["play_weapon", "play_arm"], "part_pivots": {"play_weapon": [18, 14], "play_arm": [18, 18]}, "palette": "deepglow"}
