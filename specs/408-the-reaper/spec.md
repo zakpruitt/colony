@@ -200,6 +200,7 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 
 - `data/heroes/reaper.tres`, `data/abilities/` (its four), `data/tales/reaper_*.tres`, `data/camp_talk/reaper_*.tres`
 - `game/effects/classes/reaper_*.gd`
+- `game/entities/companions/reaper_companion.gd` (what a move needs of it, asked for a frame at a time)
 - `assets/sprites/ui/pictures_reaper.*`
 - `tests/support/classes/reaper.gd`, `tests/acceptance/test_408_the_reaper.gd`, `tests/recorded/` (its own lines)
 - `tests/support/drawn_abilities_fixture.gd` (`_make_wanted`, for an ability that waits for something its shared fight

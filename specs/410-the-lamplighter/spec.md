@@ -198,6 +198,7 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `data/heroes/lamplighter.tres`, `data/abilities/` (its four), `data/tales/lamplighter_*.tres`,
   `data/camp_talk/lamplighter_*.tres`
 - `game/effects/classes/lamplighter_*.gd`
+- `game/entities/companions/lamplighter_companion.gd` (what a move needs of it, asked for a frame at a time)
 - `assets/sprites/ui/pictures_lamplighter.*`
 - `tests/support/classes/lamplighter.gd`, `tests/acceptance/test_410_the_lamplighter.gd`, `tests/recorded/` (its own
   lines)

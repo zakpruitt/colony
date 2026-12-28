@@ -212,6 +212,7 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `data/heroes/shellback.tres`, `data/abilities/` (its four), `data/tales/shellback_*.tres`,
   `data/camp_talk/shellback_*.tres`
 - `game/effects/classes/shellback_*.gd`
+- `game/entities/companions/shellback_companion.gd` (what a move needs of it, asked for a frame at a time)
 - `assets/sprites/ui/pictures_shellback.*`
 - `tests/support/classes/shellback.gd`, `tests/acceptance/test_406_the_shellback.gd`, `tests/recorded/` (its own lines)
 - `tests/support/drawn_abilities_fixture.gd` (`_make_wanted`, for an ability that waits for something its shared fight

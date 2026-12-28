@@ -214,6 +214,7 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `data/heroes/enforcer.tres`, `data/abilities/` (its four), `data/tales/enforcer_*.tres`,
   `data/camp_talk/enforcer_*.tres`
 - `game/effects/classes/enforcer_*.gd`
+- `game/entities/companions/enforcer_companion.gd` (what a move needs of it, asked for a frame at a time)
 - `assets/sprites/ui/pictures_enforcer.*`
 - `tests/support/classes/enforcer.gd`, `tests/acceptance/test_409_the_enforcer.gd`, `tests/recorded/` (its own lines)
 - `tests/support/drawn_abilities_fixture.gd` (`_make_wanted`, for an ability that waits for something its shared fight

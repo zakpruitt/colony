@@ -207,6 +207,7 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `data/heroes/clockmaker.tres`, `data/abilities/` (its four), `data/tales/clockmaker_*.tres`,
   `data/camp_talk/clockmaker_*.tres`
 - `game/effects/classes/clockmaker_*.gd`
+- `game/entities/companions/clockmaker_companion.gd` (what a move needs of it, asked for a frame at a time)
 - `assets/sprites/ui/pictures_clockmaker.*`
 - `sim/combat/fight_memory.gd`, `sim/combat/battle_echoes.gd`, `sim/combat/battle_abilities.gd`, `docs/architecture.md`,
   `tests/acceptance/test_403_new_words_for_what_a_move_does.gd`, `tests/unit/test_fight_memory.gd` (R9)

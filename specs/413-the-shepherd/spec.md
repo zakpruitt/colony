@@ -202,6 +202,7 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `data/heroes/shepherd.tres`, `data/abilities/` (its four), `data/tales/shepherd_*.tres`,
   `data/camp_talk/shepherd_*.tres`
 - `game/effects/classes/shepherd_*.gd`
+- `game/entities/companions/shepherd_companion.gd` (what a move needs of it, asked for a frame at a time)
 - `assets/sprites/ui/pictures_shepherd.*`
 - `tests/support/classes/shepherd.gd`, `tests/acceptance/test_413_the_shepherd.gd`, `tests/recorded/` (its own lines)
 - `tests/support/drawn_abilities_fixture.gd` (`_make_wanted`, for an ability that waits for something its shared fight
