@@ -2,7 +2,7 @@ extends StrikeFixture
 ## Spec 419: each of the eight new heroes strikes in a way of its own.
 
 ## The heroes that strike in a way of their own.
-const EIGHT: Array[StringName] = [&"lamplighter", &"clockmaker", &"druid"]
+const EIGHT: Array[StringName] = [&"reaper", &"lamplighter", &"clockmaker", &"druid"]
 const TODAY: Array[StringName] = [&"knight", &"mage", &"rogue", &"cleric", &"bard"]
 ## The tiles a strike is seen from, and the reach of who strikes: a blow, and a shot from close by,
 ## from the middle and from as far as any.
@@ -11,6 +11,15 @@ const STANDS: Array[Vector2] = [
 ]
 ## How far from the body it strikes what is thrown may be as it touches it, in pixels.
 const TOUCH: int = 3
+## What a strike is watched at: the tiles to it, the reach, the monster, and how many pixels it
+## stands lower.
+const WATCHED_AT: Array[Array] = [
+	[1.4, 1.4, &"slime", 0.0],
+	[5.0, 5.0, &"slime", 0.0],
+	[3.0, 5.0, &"cave_bat", 0.0],
+	[3.0, 5.0, &"goblin", 16.0],
+	[4.0, 5.0, &"bone_lord", 0.0],
+]
 
 # --- R1 ------------------------------------------------------------------------
 
@@ -291,6 +300,206 @@ func _assert_an_ability_has_the_figure(class_id: StringName) -> void:
 		assert_true(_is_whole(), "%s: and leaves nothing" % told)
 
 
+# --- R4, R5 --------------------------------------------------------------------
+
+
+func test_r4_each_as_the_page_shows_it() -> void:
+	_open_fight(false)
+	var looks: Dictionary[StringName, Callable] = {
+		&"reaper": _see_the_mist,
+		&"lamplighter": _see_the_flame,
+		&"clockmaker": _see_the_frames_of_a_strike,
+		&"druid": _see_the_log,
+	}
+	# The pixel of its figure that each strikes from.
+	var grips: Dictionary[StringName, Array] = {
+		&"reaper": [&"arm", Vector2(18, 17)],
+		&"lamplighter": [&"weapon", LamplighterCompanion.WICK],
+		&"clockmaker": [&"weapon", Vector2(21, 19)],
+		&"druid": [&"arm", Vector2(18, 16)],
+	}
+	for class_id: StringName in EIGHT:
+		assert_true(looks.has(class_id), "%s is looked at" % class_id)
+		if not looks.has(class_id):
+			continue
+		var key: StringName = grips[class_id][0]
+		var pixel: Vector2 = grips[class_id][1]
+		for place: Array in WATCHED_AT:
+			var tiles: float = place[0]
+			var reach: float = place[1]
+			var monster: StringName = place[2]
+			var lower: float = place[3]
+			_stand_off(class_id, tiles, reach, monster, lower)
+			var what: String = "%s, %.1f tiles from a %s" % [class_id, tiles, monster]
+			var frames: Array[StrikeFrame] = _frames_of_a_strike(key, pixel)
+			assert_gt(frames.size(), 12, "%s: a strike" % what)
+			looks[class_id].call(frames, what)
+			_nothing_wrong(what)
+	_see_the_bonk()
+	await _see_them_painted()
+	assert_push_error_count(0)
+
+
+## The Reaper's: the mist takes it, only its eyes left for a moment, and lets it out beside the one
+## it strikes, on their floor or as high as they float, for as long as its scythe is down on them.
+func _see_the_mist(frames: Array[StrikeFrame], what: String) -> void:
+	var gone: Array[StrikeFrame] = frames.filter(
+		func(frame: StrikeFrame) -> bool: return not frame.seen and frame.stage < 3
+	)
+	assert_between(gone.size(), 3, 16, "%s: gone for a moment" % what)
+	assert_true(frames[0].seen, "%s: there as it winds up" % what)
+	assert_eq(frames[0].aside, Vector2.ZERO, "%s: at home" % what)
+	var struck: StrikeFrame = _at_stage(frames, HeroStrike.Stage.BACK)[0]
+	assert_true(struck.seen, "%s: there again as it strikes" % what)
+	var place: Vector2 = struck.from + struck.aside
+	var hover: float = roundf(SpriteBounds.hover(_world.character(_aim.id)))
+	assert_almost_eq(struck.foot.x - place.x, 31.0, 1.0, "%s: beside them" % what)
+	assert_almost_eq(place.y, struck.foot.y - hover, 1.0, "%s: on their level" % what)
+	var last: StrikeFrame = frames[-1]
+	assert_true(last.seen and last.aside.length() < 3.0, "%s: home again" % what)
+	if struck.aside.length() >= 16.0:
+		var home: Array[StrikeFrame] = _at_stage(frames, HeroStrike.Stage.BACK).filter(
+			func(frame: StrikeFrame) -> bool: return not frame.seen
+		)
+		assert_gt(home.size(), 3, "%s: it fades home" % what)
+
+
+## The Lamplighter's: a flame hops out of the lantern in an arc, leaving sparks, and the figure and
+## the moths stay as they are.
+func _see_the_flame(frames: Array[StrikeFrame], what: String) -> void:
+	for frame: StrikeFrame in frames:
+		if frame.pose != &"" or not frame.seen or frame.taken:
+			_wrong.append("its figure is not its own")
+		if frame.stage == HeroStrike.Stage.WINDING and frame.at.distance_to(frame.grip) > 2.0:
+			_wrong.append("the flame at %s, the lantern at %s" % [frame.at, frame.grip])
+	var out: Array[StrikeFrame] = _at_stage(frames, HeroStrike.Stage.OUT)
+	var over: float = 0.0
+	for frame: StrikeFrame in out:
+		var straight: Vector2 = out[0].at.lerp(frame.mark, frame.share)
+		over = maxf(over, straight.y - frame.at.y)
+	assert_gt(over, 7.0, "%s: in an arc" % what)
+	assert_gt(out[-1].sparks, 1, "%s: leaving sparks" % what)
+
+
+## The Clockmaker's: the hand is empty (its pose bare), the watch goes round it once on the chain,
+## further and further out, lashes out and is back where the hand holds it.
+func _see_the_frames_of_a_strike(frames: Array[StrikeFrame], what: String) -> void:
+	for frame: StrikeFrame in frames:
+		if frame.pose != &"bare":
+			_wrong.append("a watch in its hand too")
+	var winding: Array[StrikeFrame] = _at_stage(frames, HeroStrike.Stage.WINDING)
+	var turned: float = 0.0
+	for i: int in range(1, winding.size()):
+		var was: float = (winding[i - 1].at - winding[i - 1].grip).angle()
+		turned += wrapf((winding[i].at - winding[i].grip).angle() - was, -PI, PI)
+	assert_between(turned, TAU * 0.7, TAU * 1.1, "%s: once round, forwards" % what)
+	var near: float = winding[0].at.distance_to(winding[0].grip)
+	var far: float = winding[-1].at.distance_to(winding[-1].grip)
+	assert_gt(far, near + 2.0, "%s: further and further out" % what)
+	assert_lt(frames[-1].at.distance_to(frames[-1].grip), 9.0, "%s: back in the hand" % what)
+
+
+## The Druid's: the log goes from behind it over its head and comes down before it, the figure its
+## own all the while.
+func _see_the_log(frames: Array[StrikeFrame], what: String) -> void:
+	var out: Array[StrikeFrame] = _at_stage(frames, HeroStrike.Stage.OUT)
+	var top: float = 0.0
+	for frame: StrikeFrame in out:
+		top = maxf(top, frame.grip.y - frame.at.y)
+		if frame.pose != &"" or not frame.seen:
+			_wrong.append("its figure is not its own")
+	assert_lt(out[0].ahead(), -8.0, "%s: from behind it" % what)
+	assert_gt(top, 20.0, "%s: over its head" % what)
+	var down: StrikeFrame = _at_stage(frames, HeroStrike.Stage.BACK)[0]
+	assert_gt(down.ahead(), 18.0, "%s: down before it" % what)
+
+
+## The Druid turns to a hurt friend behind it and bonks them on the head, over whoever stands
+## between: they are squashed for a moment, and leaves fly.
+func _see_the_bonk() -> void:
+	for tiles: float in [1.2, 3.0]:
+		_stand_off(&"druid", 3.0)
+		_hurt_a_friend(tiles)
+		var what: String = "the Druid, a friend %.1f tiles behind it" % tiles
+		var friend: CharacterSprite = _world.character(_aim.id)
+		var strike: HeroStrike = _strike()
+		_play_to(SimEvent.Kind.ATTACK_STARTED)
+		assert_eq(strike.target, _aim.id, "%s: at its friend" % what)
+		var healed: SimEvent = _play_to(SimEvent.Kind.HEALED, _note_a_turned_back)
+		_nothing_wrong(what)
+		assert_eq(strike.now, float(healed.tick), "%s: there on the heal's tick" % what)
+		assert_almost_eq(strike.at.x, friend.position.x, 3.0, "%s: on them" % what)
+		assert_almost_eq(strike.at.y, strike.head_of(_aim.id).y, 6.0, "%s: on the head" % what)
+		assert_gt(strike.sparks(), 6, "%s: leaves fly" % what)
+		var lowest: float = 1.0
+		var widest: float = 1.0
+		while strike.stage == HeroStrike.Stage.BACK:
+			lowest = minf(lowest, friend.loans.squeezed.y)
+			widest = maxf(widest, friend.loans.squeezed.x)
+			_note_a_turned_back()
+			_play_frame()
+		_nothing_wrong(what)
+		assert_lt(lowest, 0.9, "%s: squashed" % what)
+		assert_gt(widest, 1.1, "%s: and wider for it" % what)
+		assert_eq(friend.loans.squeezed, Vector2.ONE, "%s: themselves again" % what)
+
+
+## The hero faces the one it strikes, whatever the fight has it aim at next.
+func _note_a_turned_back() -> void:
+	var mirror := _striker().get_node("Mirror") as Node2D
+	if mirror.scale.x != _strike().way or _strike().way > 0.0:
+		_wrong.append("it faces %d, and strikes to %d" % [mirror.scale.x, _strike().way])
+
+
+## What each paints at the moment that is its own, in its hero's colours.
+func _see_them_painted() -> void:
+	var half_way: Callable = func(frame: StrikeFrame) -> bool:
+		return frame.stage == HeroStrike.Stage.OUT and frame.share >= 0.5
+
+	_stand_off(&"lamplighter", 5.0)
+	var flame: Dictionary[Vector2i, Color] = await _picture(half_way)
+	var near: int = 0
+	for pixel: Vector2i in flame:
+		near += 1 if Vector2(pixel).distance_to(_strike().at) < 3.6 else 0
+	assert_between(near, 9, 14, "the Lamplighter: a little flame")
+	assert_between(flame.size() - near, 3, 30, "the Lamplighter: with a tail, and sparks")
+
+	_stand_off(&"clockmaker", 5.0)
+	var watch: Dictionary[Vector2i, Color] = await _picture(half_way)
+	var hand: Vector2 = _strike().on_figure(&"weapon", Vector2(21, 19))
+	assert_true(_joins(watch, hand, _strike().at), "the Clockmaker: a chain from hand to watch")
+
+	_stand_off(&"druid", 1.8, 1.8)
+	var arc: Dictionary[Vector2i, Color] = await _picture(half_way)
+	assert_gt(arc.size(), 50, "the Druid: an arc")
+	var worn: DeepglowTone = _strike().tone()
+	for pixel: Vector2i in arc:
+		assert_true(arc[pixel] in [worn.colour, worn.hot], "the Druid: green")
+
+	_stand_off(&"reaper", 5.0)
+	var eyes: Dictionary[Vector2i, Color] = await _picture(
+		func(frame: StrikeFrame) -> bool: return not frame.seen
+	)
+	assert_eq(eyes.size(), 2, "the Reaper: only its eyes")
+	for eye: Vector2i in eyes:
+		assert_eq(eyes[eye], _strike().tone().hot, "the Reaper: as bright as ever")
+
+
+## Whether pixels of [param picture] join [param from] and [param to]: two of them or fewer from
+## one to the next.
+static func _joins(picture: Dictionary[Vector2i, Color], from: Vector2, to: Vector2) -> bool:
+	var gap: int = 0
+	for i: int in int(from.distance_to(to)):
+		var spot := Vector2i(from.move_toward(to, i).round())
+		var lit: bool = false
+		for beside: Vector2i in [Vector2i.ZERO, Vector2i.UP, Vector2i.DOWN]:
+			lit = lit or picture.has(spot + beside)
+		gap = 0 if lit else gap + 1
+		if gap > 2:
+			return false
+	return true
+
+
 # --- R6 ------------------------------------------------------------------------
 
 
@@ -298,15 +507,13 @@ func test_r6_nothing_is_made_in_a_fight() -> void:
 	_open_fight(false)
 	for class_id: StringName in EIGHT:
 		_stand_off(class_id, 5.0)
-		_play_to(SimEvent.Kind.ATTACK_STARTED)  # what it works out once
-		_play_to_stage(HeroStrike.Stage.REST)
+		for i: int in 2:  # a whole strike, for what it works out once
+			_play_to(SimEvent.Kind.ATTACK_STARTED)
 		var made: int = 0
-		for stage: HeroStrike.Stage in [HeroStrike.Stage.WINDING, HeroStrike.Stage.BACK]:
-			while _strike().stage != stage:
-				made += _made_in_a_frame()
+		var out: HeroStrike.Stage = HeroStrike.Stage.OUT
+		for stage: HeroStrike.Stage in [out, HeroStrike.Stage.BACK, HeroStrike.Stage.WINDING]:
+			made += _made_until(stage)
 			await _assert_drawn_with_nothing_made(class_id)
-		while _strike().stage != HeroStrike.Stage.REST:
-			made += _made_in_a_frame()
 		assert_eq(made, 0, "%s: nothing made in a strike's frames" % class_id)
 	assert_push_error_count(0)
 
@@ -321,6 +528,18 @@ func _assert_drawn_with_nothing_made(class_id: StringName) -> void:
 		await _frames()
 		fewest = minf(fewest, Performance.get_monitor(Performance.OBJECT_COUNT) - before)
 	assert_lte(fewest, 0.0, "%s: nothing made to draw it" % class_id)
+
+
+## Plays frames until the hero's strike is at [param stage]; returns how many objects, nodes among
+## them, the world has more after them.
+func _made_until(stage: HeroStrike.Stage) -> int:
+	var made: int = 0
+	for i: int in 60 * _tick_frames:
+		if _strike().stage == stage:
+			return made
+		made += _made_in_a_frame()
+	fail_test("its strike never came to stage %d" % stage)
+	return made
 
 
 ## Plays a frame; returns how many objects, nodes among them, the world has more after it.

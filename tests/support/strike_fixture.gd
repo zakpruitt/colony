@@ -39,9 +39,14 @@ func _open_fight(with_effects: bool = true) -> void:
 
 ## A new fight: the hero of [param class_id] [param tiles] left of a [param monster] and one more a
 ## tile behind it, everyone where they stand and the hero about to strike, within [param reach]: a
-## blow's, or a shot's. The other heroes stand beyond the monsters, where none of them leads it.
+## blow's, or a shot's. The other heroes stand beyond the monsters, where none of them leads it. The
+## monsters stand [param lower] pixels lower than the heroes.
 func _stand_off(
-	class_id: StringName, tiles: float, reach: float = 5.0, monster: StringName = &"slime"
+	class_id: StringName,
+	tiles: float,
+	reach: float = 5.0,
+	monster: StringName = &"slime",
+	lower: float = 0.0
 ) -> void:
 	_world.bolts.clear()  # as the last fight ends
 	var place: int = Content.hero_class(class_id).role
@@ -82,6 +87,9 @@ func _stand_off(
 	_play_frame(false)
 	for fighter: Combatant in _battle.fighters():
 		var stands := Vector2(fighter.x * TILE, WorldPlaces.fight_line(_sim.expedition))
+		if monsters.has(fighter):
+			stands.y += lower
+			_world.cast.floors[fighter.id] = stands.y
 		_world.character(fighter.id).position = stands
 
 
@@ -122,9 +130,74 @@ func _play_to_stage(stage: HeroStrike.Stage) -> bool:
 	return false
 
 
-## Whether nothing of the hero's is out: its figure is its own and its companion is with it.
+## The hero's friend, the one of the next role, hurt and [param tiles] behind it: its next strike
+## mends them, and they are who it aims at from here on.
+func _hurt_a_friend(tiles: float) -> void:
+	var place: int = _battle.heroes.find(_user)
+	_aim = _battle.heroes[(place + 1) % _battle.heroes.size()]
+	_aim.x = _user.x - tiles
+	_aim.health = 1
+	_user.strikes_mend = true
+	_world.character(_aim.id).position.x = _aim.x * TILE
+
+
+## Plays the hero's next strike to its end; every frame of it, [member StrikeFrame.grip] being
+## pixel [param pixel] of the figure's part [param key].
+func _frames_of_a_strike(
+	key: StringName = &"body", pixel: Vector2 = Vector2(15, 20)
+) -> Array[StrikeFrame]:
+	var found: Array[StrikeFrame] = []
+	_play_to(SimEvent.Kind.ATTACK_STARTED)
+	var strike: HeroStrike = _strike()
+	var began: float = strike.began
+	for i: int in 60 * _tick_frames:
+		if strike.stage == HeroStrike.Stage.REST or strike.began != began:
+			return found
+		var grips: Vector2 = strike.on_figure(key, pixel)
+		found.append(StrikeFrame.new(strike, _striker(), _set_aside(_striker()), grips))
+		_play_frame()
+	fail_test("its strike never ended")
+	return found
+
+
+## Those of [param frames] in which the strike was at [param stage].
+static func _at_stage(frames: Array[StrikeFrame], stage: HeroStrike.Stage) -> Array[StrikeFrame]:
+	return frames.filter(func(frame: StrikeFrame) -> bool: return frame.stage == stage)
+
+
+## Plays frames until one of the hero's strike that [param shows] is true of, and has that painted;
+## its pixels.
+func _picture(shows: Callable) -> Dictionary[Vector2i, Color]:
+	var strike: HeroStrike = _strike()
+	for i: int in 60 * _tick_frames:
+		_play_frame()
+		if shows.call(StrikeFrame.new(strike, _striker(), Vector2.ZERO, Vector2.ZERO)):
+			break
+	strike.recording = true
+	strike.queue_redraw()
+	await _frames()
+	strike.recording = false
+	return strike.recorded.duplicate()
+
+
+## Whether nothing of the hero's is out: its figure is its own, in its place and as big as ever,
+## its companion is with it, and nothing its strike shows by itself is seen.
 func _is_whole() -> bool:
 	var sprite: CharacterSprite = _striker()
 	var alone: bool = sprite.companion == null or not sprite.companion.taken
 	var mirror := sprite.get_node("Mirror") as Node2D
-	return alone and sprite.look.pose == &"" and mirror.visible and mirror.rotation == 0.0
+	var stays: bool = (
+		mirror.visible and mirror.rotation == 0.0 and _set_aside(sprite) == Vector2.ZERO
+	)
+	stays = stays and sprite.loans.squeezed == Vector2.ONE
+	var still: bool = true
+	if _strike().stage == HeroStrike.Stage.REST:
+		for shown: Node in _strike().get_children():
+			still = still and not (shown as CanvasItem).visible
+	return alone and sprite.look.pose == &"" and stays and still
+
+
+## How far from its place the figure of [param sprite] is drawn.
+func _set_aside(sprite: CharacterSprite) -> Vector2:
+	var mirror := sprite.get_node("Mirror") as Node2D
+	return mirror.transform * SpriteLoans.FEET - SpriteLoans.FEET
