@@ -2,7 +2,7 @@ extends StrikeFixture
 ## Spec 419: each of the eight new heroes strikes in a way of its own.
 
 ## The heroes that strike in a way of their own.
-const EIGHT: Array[StringName] = [&"clockmaker"]
+const EIGHT: Array[StringName] = [&"lamplighter", &"clockmaker"]
 const TODAY: Array[StringName] = [&"knight", &"mage", &"rogue", &"cleric", &"bard"]
 ## The tiles a strike is seen from, and the reach of who strikes: a blow, and a shot from close by,
 ## from the middle and from as far as any.
