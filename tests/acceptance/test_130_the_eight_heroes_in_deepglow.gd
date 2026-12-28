@@ -81,6 +81,8 @@ static func _pixels_of(sprite: CharacterSprite) -> Array[Array]:
 	var found: Array[Array] = []
 	for node: Node in rig_of(sprite).get_children():
 		var part: Sprite2D = node as Sprite2D
+		if Pictures.is_played(sprite, part.name):
+			continue
 		var atlas: AtlasTexture = part.texture as AtlasTexture
 		var image: Image = SpriteBounds.image_of(atlas.atlas)
 		var region := Rect2i(atlas.region)
@@ -395,6 +397,8 @@ static func _full_lift(sprite: CharacterSprite, class_id: StringName) -> float:
 	var rig := Transform2D(sprite._rig_turn, sprite._rig_scale, 0.0, Vector2.ZERO)
 	var low: float = -INF
 	for key: StringName in hulls:
+		if Pictures.is_played(sprite, key):
+			continue
 		var part: Sprite2D = sprite_part(sprite, key)
 		var corners: PackedVector2Array = hulls[key]
 		for corner: Vector2 in corners:

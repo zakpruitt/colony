@@ -43,6 +43,13 @@ static func of(class_id: StringName, figure: PixelSheet) -> Dictionary[StringNam
 	return found
 
 
+## True when [param drawn], the sheet a figure is drawn from now, is a pose with a [param part] of
+## its own: what lives on the figure's own part has no place on that one.
+static func drawn_anew(drawn: PixelSheet, part: StringName) -> bool:
+	var posed: PosedSheet = drawn as PosedSheet
+	return posed != null and posed.anew.has(part)
+
+
 ## The path [param sheet]'s texture is known by: a baked sheet's own, or a pose's.
 static func path_of(sheet: PixelSheet) -> String:
 	return sheet.part(StringName(sheet.part_names[0])).atlas.resource_path
@@ -60,6 +67,9 @@ static func _stood_in_for(part_name: String, figure: PixelSheet) -> String:
 class PosedSheet:
 	extends PixelSheet
 
+	## The figure's parts that the pose has in place of the figure's own.
+	var anew: Array[StringName] = []
+
 	func _init(figure: PixelSheet, poses: PixelSheet, pose: StringName, named: String) -> void:
 		_path = named
 		category = figure.category
@@ -75,6 +85,8 @@ class PosedSheet:
 			var there := StringName("%s_%s" % [pose, key])
 			var source: PixelSheet = poses if poses.has_part(there) else figure
 			var drawn: StringName = there if source == poses else key
+			if source == poses:
+				anew.append(key)
 			var cut: AtlasTexture = source.part(drawn)
 			var image: Image = SpriteBounds.image_of(cut.atlas).get_region(Rect2i(cut.region))
 			image.convert(Image.FORMAT_RGBA8)

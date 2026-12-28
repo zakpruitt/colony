@@ -3,6 +3,14 @@ extends RefCounted
 ## How far a [CharacterSprite] sits, and how far its rig has moved its body from where it
 ## stands. The sprite moves both on as it advances and poses; everything else reads them here.
 
+## How far each part of a sitting character turns, in radians (positive turns forward, toward its
+## facing): it bows its head and lays its weapon down toward the floor behind it.
+const LAID_DOWN: Dictionary[StringName, float] = {&"head": 0.25, &"arm": -0.2, &"weapon": -1.6}
+## The hero classes that hold on to theirs as they stand, and how they sit: laid down, a scythe or a
+## stick that ends in a blade props its hero up off the floor.
+const HOLDS_ON: Array[StringName] = [&"reaper", &"enforcer"]
+const HELD: Dictionary[StringName, float] = {&"head": 0.25}
+
 ## How far into the sitting pose it is, 0 standing to 1 sat, moving toward
 ## [member CharacterSprite.sitting] over SIT_TIME. The sprite reads it as it poses.
 var sit: float = 0.0
@@ -27,6 +35,11 @@ func setup(sprite: CharacterSprite, pose: Callable) -> void:
 ## How far into the sitting pose it is, 0 standing to 1 sat.
 func shown() -> float:
 	return sit
+
+
+## How far each part turns once it sits, in radians.
+func turns() -> Dictionary[StringName, float]:
+	return HELD if _sprite.look.hero_class in HOLDS_ON else LAID_DOWN
 
 
 ## Puts the pose where [member CharacterSprite.sitting] says at once, with no easing: a picture

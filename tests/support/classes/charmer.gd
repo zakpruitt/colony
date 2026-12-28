@@ -33,6 +33,11 @@ func has_ribbon() -> bool:
 	return false
 
 
+## Its snake is never still.
+func has_extras() -> bool:
+	return false
+
+
 ## They are still to come.
 func has_outfits() -> bool:
 	return false

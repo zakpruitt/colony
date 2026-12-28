@@ -1,0 +1,159 @@
+class_name EnforcerCompanion
+extends HeroCompanion
+## The ice the Enforcer brings with it: where it stands, the floor's top row shines for some pixels
+## to each side, thinning at its ends, with a glint sliding along it, and a puck runs to and fro
+## under its stick, which sways with it unless a blow, a move or a pose has the stick. The ice
+## spreads as it comes to stand, and is gone while it walks, sits, or lies fallen. A drawer takes
+## the puck, and the ice stays.
+
+const STICK: StringName = &"weapon"
+## How far the ice reaches behind the feet and before them, in pixels, and over how many it thins
+## out at each end, in the world's dither.
+const BEHIND: int = 15
+const BEFORE: int = 19
+const THIN: int = 6
+const THICK: float = 0.95
+## The hero's colour is taken this far to the blue of deep ice, and shaded.
+const BLUE: Color = Color(0.25, 0.55, 0.95)
+const BLUE_SHARE: float = 0.55
+const SHADE: float = 0.85
+## Seconds the ice takes to spread, and to go.
+const SPREAD_TIME: float = 0.35
+const MELT_TIME: float = 0.15
+## The glint: how wide it is, how far it slides before the next, and how fast, in pixels a second.
+const GLINT: int = 2
+const GLINT_EVERY: int = 37
+const GLINT_PACE: float = 9.0
+## The puck: the pixel it runs about, how far to each side at the most, and how fast, in radians a
+## second; its reach comes and goes. The stick turns by STICK_SWAY radians with it: by more, its
+## blade would dip under the floor.
+const PUCK: Vector2 = Vector2(12, -1)
+const PUCK_REACH: float = 4.5
+const PUCK_PACE: float = 5.2
+const PUCK_EASES: float = 1.1
+const STICK_SWAY: float = 0.04
+
+## The ice, on the floor's top row.
+var ice := PixelInk.new()
+
+var _puck_canvas: Node2D
+var _puck := PixelInk.new()
+## How far the ice has spread, from 0 to 1; a hero first seen standing has all of it.
+var _spread: float = 1.0
+## What the ice was last laid for: how far it reaches, where its glint is and the world's column.
+var _laid: Vector3i = Vector3i.MIN
+## The turn it gives the stick over its hero's pose, how much of it the stick has, and in which
+## pose.
+var _turn: float = 0.0
+var _turned: float = 0.0
+var _posed: int = -1
+
+
+## The puck's middle.
+func head() -> Vector2:
+	return _puck_canvas.position
+
+
+## Chips fly from the puck while it runs.
+func sheds() -> bool:
+	return super() and _spread >= 1.0
+
+
+func dye(worn: DeepglowTone) -> void:
+	super(worn)
+	_laid = Vector3i.MIN
+	_paint_puck()
+
+
+func _begin() -> void:
+	visibility_layer &= ~WorldGlow.LAYER  # so wide a line would light the floor under it
+	_puck_canvas = _open_canvas(func() -> void: _puck.draw_on(_puck_canvas))
+	_puck_canvas.visibility_layer |= WorldGlow.LAYER
+	_puck_canvas.position = PUCK
+	_paint_puck()
+
+
+func _taken_things() -> Array[Node2D]:
+	return [_puck_canvas]
+
+
+func _move(delta: float) -> void:
+	_stand(self)
+	var stands: bool = _walking <= 0.0 and not down and not _sprite.sitting
+	var over: float = SPREAD_TIME if stands else MELT_TIME
+	_spread = move_toward(_spread, 1.0 if stands else 0.0, delta / over)
+	var swing: float = sin(PUCK_PACE * clock) if _spread > 0.0 else 0.0
+	_turn = -STICK_SWAY * swing * _spread
+	_let_see(_puck_canvas, _spread >= 1.0)
+	var runs: float = PUCK_REACH * swing * (0.6 + 0.4 * sin(PUCK_EASES * clock))
+	var at := Vector2(PUCK.x + roundf(runs), PUCK.y)
+	if _puck_canvas.position != at:
+		_puck_canvas.position = at
+	var reach: int = ceili(_spread * (BEFORE + 1))
+	var laid := Vector3i(reach, floori(GLINT_PACE * clock) % GLINT_EVERY, _world_column())
+	if reach == 0:
+		laid = Vector3i.ZERO
+	if laid != _laid:
+		_laid = laid
+		_lay_ice()
+
+
+func _draw() -> void:
+	ice.draw_on(self)
+
+
+## Turns the stick over the pose its hero has now: a pose made anew has none of the last turn left
+## in it, one that is held has.
+func _follow_pose() -> void:
+	var kept: float = _turned if _posed == _sprite.posed else 0.0
+	_posed = _sprite.posed
+	_turned = 0.0 if _is_stick_busy() else _turn
+	if _turned != kept:
+		_parts[STICK].rotation += _turned - kept
+
+
+## Whether its hero does more with the stick than hold it to the puck.
+func _is_stick_busy() -> bool:
+	if taken or _walking > 0.0 or _sprite.sitting or _sprite.is_attacking():
+		return true
+	var anew: bool = HeroPoses.drawn_anew(_sprite.look.drawn_sheet, STICK)
+	return anew or _sprite.moves.is_moving()
+
+
+func _lay_ice() -> void:
+	ice.clear()
+	queue_redraw()
+	var reach: int = _laid.x
+	if reach == 0:
+		return
+	var from: int = -mini(reach - 1, BEHIND)
+	var to: int = mini(reach - 1, BEFORE)
+	var blue: Color = tone.colour.lerp(BLUE, BLUE_SHARE)
+	var whole: Color = blue * _grey(SHADE * (0.55 + 0.45 * THICK))
+	if to - from >= 2 * THIN:
+		ice.run(Vector2(from + THIN, 1.0), to - from + 1 - 2 * THIN, whole)
+	for i: int in THIN:
+		var thick: float = float(i + 1) / THIN * THICK
+		var thin: Color = blue * _grey(SHADE * (0.55 + 0.45 * thick))
+		_lay_thin(from + i, thick, thin)
+		_lay_thin(to - i, thick, thin)
+	var glint: int = -BEHIND + posmod(_laid.y, GLINT_EVERY)
+	if glint >= from and glint + GLINT - 1 <= to:
+		ice.run(Vector2(glint, 1.0), GLINT, tone.hot)
+
+
+## Lays the ice's pixel in column [param x], in [param colour], if the world's dither has one there
+## for ice as thick as [param thick].
+func _lay_thin(x: int, thick: float, colour: Color) -> void:
+	if dither(x + int(_mirror.scale.x) * _laid.z, 0) <= 1.5 * thick:
+		ice.put(Vector2(x, 1.0), colour)
+
+
+func _paint_puck() -> void:
+	_puck.clear()
+	_puck.run(Vector2(-1, 0), 3, tone.hot)
+	_puck.run(Vector2(-1, 1), 3, tone.colour * _grey(0.5))
+
+
+static func _grey(shade: float) -> Color:
+	return Color(shade, shade, shade)

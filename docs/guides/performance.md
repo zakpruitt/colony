@@ -48,6 +48,32 @@ a stutter.
   200 ns a pixel and 1000 ns if a callable is asked for its colour (spec 149 measured it): cut calls
   a pixel and paint runs as rectangles before reaching for a mesh or a texture.
 
+## What hangs on a hero
+
+A ribbon, the idle extras and a companion cost a hero 40 to 70 microseconds a frame in play, half of it the
+ribbon. The eight with companions are held to what the Tinker's drone, sparks and ribbon cost.
+
+- **A resting hero is posed anew every frame**, so neither `CharacterSprite.posed` nor a part's transform tells
+  that it stands still: only a stunned one is left as it is. What hangs on a hero moves at its beat
+  (`RiderBeat`), and in the frame between it rides along as a child of the sprite. Only what is on the figure
+  may: a leaf or a drip that belongs to the world goes a pixel forward with a walking hero and jumps back,
+  thirty times a second, which no still picture shows. Give it a canvas whose transform is the inverse of the
+  sprite's (`HeroSparks._keep_aloft`), and look at the frames of a 60 fps clip with the ground held still.
+- **`draw_multiline_colors` with a width makes one primitive a line**, some 0.1 microseconds each, a transparent
+  one too: hand it shorter arrays (`PixelTube`), not clear colours. A run of one colour is one line (`PixelInk.run`).
+- **What moves a pixel a few times a second is laid when it does**: keep the step it was laid for (a floored
+  clock, the world's column) and leave at once while that is the same. What only turns through a few states
+  (a flame's strengths, a dither's four places, a band's seven steps) is laid for each of them when its colours
+  change and picked from then on.
+- **Weigh one class with the others left alone.** `perf` adds the four heroes' parts up, and the same hero
+  reads half as much again in one place of the party as in another. A scratch copy of `perf.gd` with a meter
+  that extends `PerfMeter` and adds the hero's class to `_process_label` and `_draw_label_of` tells them
+  apart (`look.hero_class` of the `CharacterSprite` above the node), and setting a class's `role` in memory
+  before the save is read puts it in any place. Take turns with the class you compare it to: another lane's
+  run on the machine moves both by a third.
+- To see which function it is, the engine's profiler over a scene of sixteen of one hero (below) counts
+  the calls and the time of each.
+
 ## Measuring a stutter
 
 Measure it, do not guess: `python tools/dev.py perf` plays the main scene headless at 60 fps for

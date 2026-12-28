@@ -78,6 +78,11 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   and keeps stays in the colourway of the first blow. `test_349`'s R2 plays three classes' looks in a
   tone nobody has and fails on any other colour: add a class to its `PLAYED` when you write its looks.
 
+- **A look borrows its hero's pose or companion in every frame that needs it, and gives neither back**
+  (`SpriteLoans`): from its `tick`, of the sprite `World.character` has then (it may be null, or another one than in
+  the last frame), `hold_pose(…)` and `companion.take()`. Most ways a move ends never reach a look, so whatever it had
+  to undo would stay done. A test without a `World` asks before each `advance` of the sprite, as the world has it.
+
 - **An effect that shows what an ability does asks `ClassDrawers.held_by`, never `Content.ability`**: the
   bare ability lacks everything its augments add, so what only an augment brings (every push in the
   game) silently never shows, and a test that uses a stand-in with the effect built in passes. A push

@@ -97,11 +97,6 @@ const SIT_HEIGHT: float = 0.8
 const SIT_DROP: float = 1.0
 ## How much wider a sitting body spreads, as a share of its width.
 const SIT_SPREAD: float = 0.06
-## How far a sitting character bows its head, and turns its arm and weapon to lay the weapon
-## down toward the floor behind it, in radians (positive turns forward, toward its facing).
-const SIT_BOW: float = 0.25
-const SIT_ARM: float = -0.2
-const SIT_WEAPON: float = -1.6
 
 ## How far apart in their cycles two characters created one after another start (a fraction of a
 ## cycle: the golden ratio spreads any number of them evenly).
@@ -119,6 +114,8 @@ var moves: CharacterMoves = CharacterMoves.new()
 var look: SpriteLook = SpriteLook.new()
 ## How far it sits, and how far its rig has moved its body.
 var seat: SpriteSeat = SpriteSeat.new()
+## Its companion and its pose, as they are lent a frame at a time.
+var loans: SpriteLoans = SpriteLoans.new(self)
 ## The floor under a Deepglow figure, from its sheet's hulls.
 var hulls: SheetHulls = SheetHulls.new()
 ## How many times its parts were posed: a frame whose pose would be the last one's adds none.
@@ -133,6 +130,8 @@ var area: StringName = &"":
 var monster: MonsterLife
 ## A champion's mark, on its sprite ([method ChampionMark.put_on]); null on any other.
 var champion: ChampionMark
+## The class's companion; null for a class with none.
+var companion: HeroCompanion
 
 var _sheet: PixelSheet
 var _mirror: Node2D
@@ -338,10 +337,11 @@ func revive() -> void:
 	visible = true
 
 
-## Holds pose [param pose] of the figure's sheet of poses, until another is held; &"" is the
-## figure itself, and so is a pose it has not got. It lets go of one as it falls, is hidden or
-## leaves the tree, and holds none while it lies fallen.
+## Holds pose [param pose] of the figure's sheet of poses in this frame: whoever needs it asks in
+## each one ([SpriteLoans]). &"" lets go at once, and is the figure itself, as is a pose it has not
+## got. It lets go as it falls, is hidden or leaves the tree, and holds none while it lies fallen.
 func hold_pose(pose: StringName) -> void:
+	loans.ask_pose()
 	var was: PixelSheet = look.drawn_sheet
 	look.pose = &"" if _dead else pose
 	if look.drawn_sheet != was:
@@ -369,8 +369,9 @@ func is_dead() -> bool:
 ## Advances animation by this much time. Called from _process; tests call it directly. Its clocks
 ## always move on; its parts are posed only when the pose could differ from the last one: not
 ## while it is out of sight (it is posed as it is shown again), nor while it is [member held] at
-## rest with no hit or death playing. A champion's mark moves on first.
+## rest with no hit or death playing. What it lent is back first, and a champion's mark moves on.
 func advance(delta: float) -> void:
+	loans.end_frame()
 	if champion != null:
 		champion.advance(delta)
 	if _dead and _death_time < 0.0:
@@ -522,20 +523,20 @@ func _set_area(shown: StringName) -> void:
 		monster.set_area(shown)
 
 
-## Gives a hero of class [param class_id] its life ([HeroLife]): its blinks, and a drone that
-## hovers on its own beside the body, taken off the rig.
+## Gives a hero of class [param class_id] its companion, if its class has one, and its life
+## ([HeroLife]), which moves it on: its blinks, and a drone that hovers beside the body.
 func _add_life(class_id: StringName) -> void:
+	companion = HeroCompanion.make(class_id, self, _sheet, _parts, _phase)
 	_life = HeroLife.make(class_id, _sheet, _parts, _rig, _created - 1, _phase)
-	_life.visibility_layer |= WorldGlow.LAYER
+	_life.companion = companion
+	_life.loans = loans
 	_mirror.add_child(_life)
 
 
-## Gives a hero of class [param class_id] its idle extras ([HeroSparks]), drawn over the figure
-## and in the picture of what glows.
+## Gives a hero of class [param class_id] its idle extras ([HeroSparks]), drawn over the figure.
 func _add_sparks(class_id: StringName) -> void:
 	_sparks = HeroSparks.make(class_id, _sheet, _mirror, _rig, _parts, _created - 1)
 	if _sparks != null:
-		_sparks.visibility_layer |= WorldGlow.LAYER
 		add_child(_sparks)
 		look.sparks = _sparks
 
@@ -628,7 +629,7 @@ func _apply_pose() -> void:
 	_rig.position = _rig_shift
 	seat.posed = _rig_shift
 	if _life != null:
-		_life.pose(flash > 0.0, _dead, _rig.transform)
+		_life.pose(flash > 0.0, _dead, _rig.transform, _walk_weight)
 	if _sparks != null:
 		_sparks.pose(flash > 0.0, _dead)
 
@@ -714,14 +715,13 @@ func _pose_attack(curve: float) -> void:
 
 
 ## The sitting layer, [param share] of the way down: lower and shorter about the feet, a little
-## wider, the head bowed and the weapon laid toward the floor. Made of the parts it has; no frame
-## of its own.
+## wider, its parts turned as its seat has them. Made of the parts it has; no frame of its own.
 func _pose_sit(share: float) -> void:
 	_rig_scale *= Vector2(1.0 + SIT_SPREAD * share, lerpf(1.0, SIT_HEIGHT, share))
 	_rig_shift.y += SIT_DROP * share
-	_turn(&"head", SIT_BOW * share)
-	_turn(&"arm", SIT_ARM * share)
-	_turn(&"weapon", SIT_WEAPON * share)
+	var turns: Dictionary[StringName, float] = seat.turns()
+	for key: StringName in turns:
+		_turn(key, turns[key] * share)
 
 
 func _pose_hit(t: float) -> void:

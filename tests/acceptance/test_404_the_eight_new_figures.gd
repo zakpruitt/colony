@@ -91,27 +91,32 @@ static func _life_of(sprite: CharacterSprite) -> HeroLife:
 	return sprite.get_node("Mirror/Life") as HeroLife
 
 
-## [param seconds] of frames of [param sprite]: posed, and its life moved on, as the world and the
-## life's own _process do in the game.
-static func _live(sprite: CharacterSprite, seconds: float = STEP) -> void:
+## [param seconds] of frames of [param sprite], in each of which it is asked for [param pose], if
+## any is given: posed, and its life moved on, as the world and the life's own _process do in the
+## game.
+static func _live(sprite: CharacterSprite, seconds: float = STEP, pose: StringName = &"") -> void:
 	for i: int in maxi(roundi(seconds / STEP), 1):
+		if not pose.is_empty():
+			sprite.hold_pose(pose)
 		sprite.advance(STEP)
 		_life_of(sprite).advance(STEP)
 
 
-## Moves [param sprite] on by [param seconds], and past the blink it is in then, if any.
-static func _live_awake(sprite: CharacterSprite, seconds: float) -> void:
-	_live(sprite, seconds)
+## Moves [param sprite] on by [param seconds], and past the blink it is in then, if any, in
+## [param pose].
+static func _live_awake(sprite: CharacterSprite, seconds: float, pose: StringName = &"") -> void:
+	_live(sprite, seconds, pose)
 	while _life_of(sprite).blinking():
-		_live(sprite)
+		_live(sprite, STEP, pose)
 
 
-## Moves [param sprite] on to the first frame of its next blink; fails if none comes in 5 s.
-func _to_a_blink(sprite: CharacterSprite, what: String) -> void:
+## Moves [param sprite] on to the first frame of its next blink, in [param pose]; fails if none
+## comes in 5 s.
+func _to_a_blink(sprite: CharacterSprite, what: String, pose: StringName = &"") -> void:
 	for i: int in 300:
 		if _life_of(sprite).blinking():
 			return
-		_live(sprite)
+		_live(sprite, STEP, pose)
 	fail_test("%s: never blinks" % what)
 
 
@@ -363,7 +368,7 @@ func test_r6_a_pose_is_held() -> void:
 			_assert_rimmed_as_one(hero, what)
 			var held: Dictionary[StringName, Texture2D] = _textures(hero)
 			assert_ne(held, own, "%s: another picture than the figure" % what)
-			_live_awake(hero, 0.5)
+			_live_awake(hero, 0.5, pose)
 			_assert_drawn_with(hero, held, "%s, half a second on" % what)
 			hero.hold_pose(&"")
 			_assert_drawn_with(hero, own, "%s let go" % what)
@@ -449,8 +454,7 @@ func _assert_turns_about_its_own(
 	var arm: Sprite2D = sprite_part(hero, &"arm")
 	var weapon: Sprite2D = sprite_part(hero, &"weapon")
 	hero.play_attack(0.3, false)
-	hero.hold_pose(pose)
-	_live(hero, 0.25)
+	_live(hero, 0.25, pose)
 	assert_gt(absf(arm.rotation), 0.1, "(%s: its arm is turned)" % class_id)
 	assert_eq(
 		arm.position, pivots[&"arm"] - Vector2(figure.pivot), "%s %s: the arm" % [class_id, pose]
@@ -531,19 +535,19 @@ func test_r6_a_pose_wears_what_the_hero_wears() -> void:
 			hero.look.colourway = &""
 			_assert_drawn_with(hero, plain, "%s %s, in its own colours" % [id, pose])
 
-			_to_a_blink(hero, "%s %s" % [id, pose])
+			_to_a_blink(hero, "%s %s" % [id, pose], pose)
 			for other: StringName in [pose, &""]:
 				hero.hold_pose(other)
 				for part: String in sheet.part_names:
 					var picture: Image = Pictures.shown(sprite_part(hero, part).texture)
 					for eye: Vector2i in sheet.eyes(StringName(part)):
 						assert_eq(picture.get_pixelv(eye), fill, "%s %s: shut" % [id, other])
-			hero.hold_pose(pose)
-			_live(hero, HeroLife.BLINK + 2.0 * STEP)
+			_live(hero, HeroLife.BLINK + 2.0 * STEP, pose)
 			_assert_drawn_with(hero, plain, "%s %s, its eyes open" % [id, pose])
 
 			hero.look.set_status(Color.RED, 0.5, 1.0)
 			hero.play_hit()
+			hero.hold_pose(pose)
 			hero.advance(0.01)
 			var skin: ShaderMaterial = rig_of(hero).material as ShaderMaterial
 			var tinted: float = skin.get_shader_parameter(&"tint_share")
@@ -606,8 +610,8 @@ func test_r6_holding_one_makes_nothing() -> void:
 		for pose: StringName in poses:
 			hero.hold_pose(pose)
 			hero.play_attack(0.3, false)
-			_to_a_blink(hero, "%s %s" % [id, pose])
-			_live(hero, 0.5)
+			_to_a_blink(hero, "%s %s" % [id, pose], pose)
+			_live(hero, 0.5, pose)
 		assert_eq(_made_so_far(), made, "%s: every pose was ready as it was dressed" % id)
 	assert_push_error_count(0)
 
@@ -631,7 +635,7 @@ func test_r6_no_pose_sinks_under_the_floor() -> void:
 					_:
 						hero.play_move(move, 0.3)
 				for i: int in 40:
-					_live(hero, 2.0 * STEP)
+					_live(hero, 2.0 * STEP, pose)
 					for pixel: Vector2i in Pictures.covered_by(hero, hero):
 						lowest = maxi(lowest, pixel.y)
 				hero.play_idle()

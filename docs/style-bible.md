@@ -181,10 +181,10 @@ it leaves. Draw a part that is gone as one `fill` pixel on a black part (the Enf
 | `clockmaker` | `bare`: its watch is out of its hand |
 | `enforcer` | `wind`: the stick drawn back; `swing`: struck; `up`: raised; `bare`: neither stick nor gloves |
 
-An ability's drawer holds one with `CharacterSprite.hold_pose(pose)`, and it is held until another is, the hero falls
-or it is put away; `&""` is the figure itself. A pose moves, blinks, flashes, takes a tint and wears the hero's
-colourway, skin, hat and effect as the figure does, and is rimmed round the outline it then has. The gallery shows
-each on its figure.
+An ability's drawer holds one with `CharacterSprite.hold_pose(pose)`, asked for again in every frame that needs it
+(`SpriteLoans`): in the first frame in which nobody asks the figure is itself, as it is once the hero falls or is put
+away. `&""` lets go at once. A pose moves, blinks, flashes, takes a tint and wears the hero's colourway, skin, hat and
+effect as the figure does, and is rimmed round the outline it then has. The gallery shows each on its figure.
 
 ### Eyes, lamps and extras
 
@@ -192,13 +192,37 @@ each on its figure.
   `fill` for 0.11 s once every 3.1, 3.7 or 4.3 s, never during a hit's flash or a fall. The Tinker's pack
   lamp, `tinker_hot` at 7,14 of its body, shows `tinker_dim` for 1.0 s of every 1.3 s. Both are drawn as a
   copy of the part's texture with those pixels changed, so they ride the part.
-- Each class has idle extras (spec 135, `HeroSparks.EXTRAS`, one table): a glint up the Knight's and
+- Each class has idle extras (spec 135, `HeroExtras.ROWS`, one table): a glint up the Knight's and
   the Rogue's blade, the Mage's seven stars, sparks wheeling round the Cleric's sun, the Bard's
-  notes, the Tinker's falling sparks, the Witch Doctor's spirits and smoke. They are whole pixels in
+  notes, the Tinker's falling sparks, the Witch Doctor's spirits and smoke; a light round the Shellback's
+  spiral and one down its back, and drips; a glint up the Reaper's blade and the cold air off it; the
+  Enforcer's breath and chips of ice; motes from the Lamplighter's lamp; the flash of the Clockmaker's eyeglass;
+  the Druid's six tips, each lighting in its own time, and its leaves; the Shepherd's tufts of wool. The Charmer
+  has none: its snake is never still. They are whole pixels in
   the class's colour, `_hot`, `_dim` and `white` only, at most 24 to a hero, never faded: a loose piece
   blinks out over the last fifth of its life. What sits on the figure rides its part; what has left it
   stays in the world and stops at the floor it left. They take a status's tint, a wind-up's glow and a
   fade with the figure, but not a hit's white.
+- What of a hero is alive beside it, or moves in a way no row of that table says, is its **companion**
+  (spec 405, `HeroCompanion`, a script a class in `game/entities/companions/`):
+
+  | Class | Its companion |
+  |---|---|
+  | Shellback | its eyes, each on its own way and blinking on its own, a wave along its foot, 13 pixels of slime behind it |
+  | Charmer | the snake that is its scarf: over the hood, its head over the Charmer's, a tail of 15 links of 2 pixels |
+  | Reaper | the mist it stands in, 22 pixels to each side and up to 12 high, into which its hem and its ribbon come apart |
+  | Enforcer | ice on the floor's top row where it stands, 15 pixels behind it and 19 before, and a puck under its stick |
+  | Lamplighter | three moths round the lamp, its flame, and its light on the floor, 13 pixels to each side |
+  | Clockmaker | the hand of its watch, two steps a second |
+  | Shepherd | its lamb: it runs when the Shepherd walks, hops twice every 5 seconds when it stands |
+
+  It is drawn as the figure is, in whole pixels of the class's tone and `fill`, a `fill` edge lifted as
+  the rim lifts one, and it is part of the hero: it mirrors with it, wears its colourway, its material and
+  its effect, and takes a tint and a hit's white (the mist as thinly as it stands, or a blow would show a
+  white mound and no hero). It keeps to the floor, and it lies down, or goes out, as its hero falls. What
+  lies on the floor thins in the world's dither (`HeroCompanion.dither`) by the world's own columns, so the
+  floor shows through and the pattern stays where it is as the hero walks. A wide pale thing (the mist, the
+  ice) is kept off the glow (`WorldGlow.LAYER`), which would make a white slab of it.
 
 ### The rim light
 
@@ -213,7 +237,8 @@ rim is its own ("Monsters in Deepglow").
 
 ### Trailing cloth
 
-`HeroCloth.CLOTHS` (`game/entities/hero_cloth.gd`, spec 132). Every hero but the Charmer trails one ribbon, drawn in
+`HeroCloth.CLOTHS` (`game/entities/hero_cloth.gd`, spec 132). Every hero but the Charmer, whose snake
+trails in its place (the companions, above), trails one ribbon, drawn in
 code, never in the sheet: a chain of up to 12 links from an anchor pixel of its canvas at rest (the table above).
 It is whole pixels in the class's colours: `<id>_hot` at the anchor to `<id>` by three tenths of its length,
 then down to `<id>` times 0.45 at its end, with a second row one pixel under it at 0.8 along its first three
@@ -225,9 +250,12 @@ where it shows. A cape drawn in a sheet is its own part and is not the ribbon.
 
 `HeroMaterial`, the constants in `game/entities/flash.gdshader` (spec 133). A hero's colour is a material
 that moves: knight molten metal, mage starlight, rogue blood, cleric gilt, bard sound, tinker
-data, witch doctor spirit smoke (the formulas are `specs/133-moving-materials/materials.md`). It changes
+data, witch doctor spirit smoke (the formulas are `specs/133-moving-materials/materials.md`); shellback
+horn, charmer scales, reaper moonlight, enforcer ice, lamplighter wisp fire, clockmaker clockwork, druid
+leaf, shepherd wool (`specs/405-how-the-eight-stand/materials.md`). It changes
 only lit pixels: brightest channel above 0.5 on the figure, above 0.2 on the ribbon, and not near white
-(darkest channel above 0.86 of the brightest), so `fill`, `mid`, `_dim`, the rim and a near-white `_hot`
+(darkest channel above 0.86 of the brightest; the Enforcer's own colour is, and its ice alone is laid on it
+all the same), so `fill`, `mid`, `_dim`, the rim and a near-white `_hot`
 stay as drawn. Its tones keep a pixel's brightest channel scaled by the tone's own (a dark tone such as the
 rogue's deep red darkens it); the mage's stars, the cleric's shine and the tinker's
 data change brightness on purpose. The pattern is laid over the world in whole world pixels, so a hero
