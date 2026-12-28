@@ -6,10 +6,9 @@ extends HeroStrike
 const ARM: StringName = &"arm"
 const SHOULDER := Vector2(18, 16)
 ## The arc about the shoulder: how far off it is, inside and outside, and from where to where it is
-## swept, in degrees; where from the shoulder its head is at the end of that.
+## swept, in degrees.
 const RADII: Vector2 = Vector2(21, 24)
 const SWEEP: Vector2 = Vector2(-70, 100)
-const END: Vector2 = Vector2(23, 4)
 ## The ticks its head takes to come down, and its tail to follow; the share of the sweep its tail
 ## has done while it flies on to somebody further off.
 const DOWN: float = 1.5
@@ -30,8 +29,10 @@ const LEAF_SPEED: Vector2 = Vector2(30, 38)
 const LEAF_FALL: float = 46.0
 const LEAF_LIFE: float = 1.1
 
-## How far the arc has flown from where its hero swung it, once it is down.
+## How far the arc has flown from where its hero swung it, once it is down, and the share of its
+## sweep that brings it down: less on the head of a friend close by.
 var _flies: Vector2 = Vector2.ZERO
+var _comes_down: float = 1.0
 ## Whether the one it strikes is a friend, and one whose figure no look has.
 var _mends: bool = false
 var _squashes: bool = false
@@ -74,13 +75,23 @@ func _borrow(_sprite: CharacterSprite) -> void:
 func _place() -> void:
 	var shoulder: Vector2 = on_figure(ARM, SHOULDER)
 	var strikes: Vector2 = head_of(target) + Vector2(0, ON_HEAD) if _mends else mark
-	var end := Vector2(END.x * way, END.y)
-	_flies = strikes - shoulder - end
+	_comes_down = 1.0
+	if _mends:
+		var over: float = rad_to_deg(
+			asin(clampf((strikes.x - shoulder.x) * way / RADII.y, 0.0, 1.0))
+		)
+		if over < 90.0:
+			_comes_down = inverse_lerp(SWEEP.x, SWEEP.y, over)
+	_flies = strikes - shoulder - _arm_at(_comes_down)
 	if _flies.x * way < 0.0:
 		_flies.x = 0.0  # close by: the arc comes down on it, and past it
-	var turned: float = deg_to_rad(lerpf(SWEEP.x, SWEEP.y, _head()))
-	var out := Vector2(sin(turned) * way, -cos(turned)) * RADII.y
-	at = shoulder + _flies * gone_by(leaves, lands) + out
+	at = shoulder + _flies * gone_by(leaves, lands) + _arm_at(_head())
+
+
+## Where from the shoulder the log's end is with [param share] of the sweep behind it.
+func _arm_at(share: float) -> Vector2:
+	var turned: float = deg_to_rad(lerpf(SWEEP.x, SWEEP.y, share))
+	return Vector2(sin(turned) * way, -cos(turned)) * RADII.y
 
 
 func _struck(event: SimEvent) -> void:
@@ -95,14 +106,14 @@ func _struck(event: SimEvent) -> void:
 
 ## How much of its sweep the arc's head has done, and its tail.
 func _head() -> float:
-	return DrawerMath.ease_out(gone_by(leaves, minf(leaves + DOWN, lands)))
+	return DrawerMath.ease_out(gone_by(leaves, minf(leaves + DOWN, lands))) * _comes_down
 
 
 func _tail() -> float:
 	if now < lands:
 		return FLYING_TAIL * gone_by(leaves + DOWN, lands)
 	var left: float = FLYING_TAIL if lands - leaves > DOWN else 0.0
-	return lerpf(left, 1.0, gone_by(lands, lands + FADES))
+	return lerpf(left, _comes_down, gone_by(lands, lands + FADES))
 
 
 func _draw_strike() -> void:
