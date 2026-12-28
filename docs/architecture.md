@@ -1989,7 +1989,8 @@ The words name nodes by their names and never a path or a rank: the journal tell
 (`tinker_actions`, the class's id before `Showcase.CLASS_MOMENT`), which stands in no table: `Showcase.rows` puts
 them after `CLASSES_AFTER`, in the classes' order. It gives the class's hero every node
 (`ShowcaseClassMoments._begin_class`, at the level that pays the last), hurts the front hero so that one who mends has
-someone to mend, and is seen once the hero has used all four; `ability_trees` opens the Tinker's tab and takes a node
+someone to mend, keeps an ally at half its health until every ability that waits for a hurt one has been used
+(`_hurt_one_for`), and is seen once the hero has used all four; `ability_trees` opens the Tinker's tab and takes a node
 with the tab's own `press_node` and `confirm`. A stand-in's window is shown again as its class
 (`ShowcaseClassMoments._redraw`).
 

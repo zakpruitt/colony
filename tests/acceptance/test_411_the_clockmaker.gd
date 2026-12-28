@@ -626,6 +626,39 @@ func _check_it_walks_on(ability: StringName) -> void:
 	fail_test("setup: the party walks on")
 
 
+# --- R6 ------------------------------------------------------------------------
+
+
+## Its moment in the showcase is seen: the first of the party is hurt until Turn It Back, which
+## waits for that, has been used, and no longer.
+func test_r6_its_moment_in_the_showcase() -> void:
+	var scene: PackedScene = load("res://game/dev/showcase.tscn")
+	var showcase: Showcase = scene.instantiate() as Showcase
+	add_child_autofree(showcase)
+	showcase.set_process(false)
+	var moment := StringName("clockmaker" + Showcase.CLASS_MOMENT)
+	showcase.skip_to(moment)
+	var used: Dictionary[StringName, bool] = {}
+	var note := func(event: SimEvent) -> void:
+		if event.kind == SimEvent.Kind.ABILITY_USED:
+			used[event.ability_id] = true
+	showcase.main.world.sim_event.connect(note)
+	var let_go: bool = false
+	var start: float = showcase.elapsed
+	while showcase.moment() == moment and showcase.elapsed - start < Showcase.GIVE_UP_SECONDS:
+		var battle: Battle = showcase.main.simulation.expedition.battle
+		var asked: bool = used.has(TURN) and not let_go and battle != null
+		if asked:
+			battle.heroes[0].health = battle.heroes[0].max_health
+		showcase.advance(1.0 / 30.0)
+		if asked:
+			let_go = battle.heroes[0].health > battle.heroes[0].max_health / 2
+	for ability: StringName in _four:
+		assert_true(used.has(ability), "%s is used" % ability)
+	assert_true(let_go, "nobody is kept hurt once it has been used")
+	assert_true(showcase.evidence.get(moment, false) as bool, "its moment is seen")
+
+
 # --- R8 ------------------------------------------------------------------------
 
 
