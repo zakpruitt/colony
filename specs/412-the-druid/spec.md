@@ -203,6 +203,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `game/effects/classes/druid_*.gd`
 - `assets/sprites/ui/pictures_druid.*`
 - `tests/support/classes/druid.gd`, `tests/acceptance/test_412_the_druid.gd`, `tests/recorded/` (its own lines)
+- `tests/support/drawn_abilities_fixture.gd` (`_make_wanted`, for an ability that waits for something its shared fight
+  doesn't bring about)
 - `docs/combat/druid.md`
 
 ## Open questions

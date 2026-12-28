@@ -204,6 +204,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `game/effects/classes/shepherd_*.gd`
 - `assets/sprites/ui/pictures_shepherd.*`
 - `tests/support/classes/shepherd.gd`, `tests/acceptance/test_413_the_shepherd.gd`, `tests/recorded/` (its own lines)
+- `tests/support/drawn_abilities_fixture.gd` (`_make_wanted`, for an ability that waits for something its shared fight
+  doesn't bring about)
 - `docs/combat/shepherd.md`
 
 ## Open questions

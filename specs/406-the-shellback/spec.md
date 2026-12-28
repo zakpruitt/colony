@@ -214,6 +214,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `game/effects/classes/shellback_*.gd`
 - `assets/sprites/ui/pictures_shellback.*`
 - `tests/support/classes/shellback.gd`, `tests/acceptance/test_406_the_shellback.gd`, `tests/recorded/` (its own lines)
+- `tests/support/drawn_abilities_fixture.gd` (`_make_wanted`, for an ability that waits for something its shared fight
+  doesn't bring about)
 - `tests/support/hero_cards_fixture.gd`, `tests/acceptance/test_411_the_clockmaker.gd` (to stand on it)
 - `docs/combat/shellback.md`
 - `game/entities/sprite_loans.gd`, `game/entities/character_sprite.gd` and what else R8 needs under `game/entities/`,

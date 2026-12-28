@@ -207,6 +207,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `game/effects/classes/charmer_*.gd`
 - `assets/sprites/ui/pictures_charmer.*`
 - `tests/support/classes/charmer.gd`, `tests/acceptance/test_407_the_charmer.gd`, `tests/recorded/` (its own lines)
+- `tests/support/drawn_abilities_fixture.gd` (`_make_wanted`, for an ability that waits for something its shared fight
+  doesn't bring about)
 - `docs/combat/charmer.md`
 
 ## Open questions

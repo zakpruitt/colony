@@ -201,6 +201,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `assets/sprites/ui/pictures_lamplighter.*`
 - `tests/support/classes/lamplighter.gd`, `tests/acceptance/test_410_the_lamplighter.gd`, `tests/recorded/` (its own
   lines)
+- `tests/support/drawn_abilities_fixture.gd` (`_make_wanted`, for an ability that waits for something its shared fight
+  doesn't bring about)
 - `docs/combat/lamplighter.md`
 
 ## Open questions

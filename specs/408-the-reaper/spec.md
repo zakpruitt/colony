@@ -202,6 +202,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `game/effects/classes/reaper_*.gd`
 - `assets/sprites/ui/pictures_reaper.*`
 - `tests/support/classes/reaper.gd`, `tests/acceptance/test_408_the_reaper.gd`, `tests/recorded/` (its own lines)
+- `tests/support/drawn_abilities_fixture.gd` (`_make_wanted`, for an ability that waits for something its shared fight
+  doesn't bring about)
 - `docs/combat/reaper.md`
 
 ## Open questions
