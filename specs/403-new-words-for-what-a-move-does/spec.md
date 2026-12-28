@@ -1,9 +1,9 @@
 # 403 — New words for what a move does
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 397, 399
-- **Pull request:** —
+- **Pull request:** [#402](https://github.com/zakpruitt/colony/pull/402)
 
 ## Intent
 
