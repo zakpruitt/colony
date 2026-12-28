@@ -53,17 +53,6 @@ func _note_how_shown(event: SimEvent, main: Main) -> void:
 		var now: bool = use.tick == event.tick and use.ability_id == event.ability_id
 		# A landing in the tick of its use is the use's own, but not one whose blow waits.
 		how = "a use's" if now and not (waits and event.later) else "a later landing's"
-	var which := Vector2i(event.target_id, event.waited)
-	if waits:
-		_waiting[which] = how
-		return
-	if event.has_waited():
-		how = _waiting[which]
-	var drawer: ClassDrawer = main.world.class_drawers.drawer(hero.class_id)
-	var tone: DeepglowTone = drawer.tone()
-	if how in ["a use's", "a status's"]:
-		tone = drawer._looks[event.ability_id].tone()
-	var right: bool = main.effects.ability_effects.hit_colours.of(hero.id).colour == tone.colour
 	var fresh: int = 0
 	var on_target: bool = false
 	for flash: Sparks.Flash in main.world.class_drawers._sparks.flashes:
@@ -72,6 +61,19 @@ func _note_how_shown(event: SimEvent, main: Main) -> void:
 			on_target = on_target or flash.target == event.target_id and flash.healing == healing
 	var before: int = _contacts.y if _contacts.x == event.tick else 0
 	_contacts = Vector2i(event.tick, fresh)
+	var which := Vector2i(event.target_id, event.waited)
+	if waits:
+		_waiting[which] = how
+		if fresh != before:
+			_amiss.append("shown as it begins to wait: %s" % event_line(event))
+		return
+	if event.has_waited():
+		how = _waiting[which]
+	var drawer: ClassDrawer = main.world.class_drawers.drawer(hero.class_id)
+	var tone: DeepglowTone = drawer.tone()
+	if how in ["a use's", "a status's"]:
+		tone = drawer._looks[event.ability_id].tone()
+	var right: bool = main.effects.ability_effects.hit_colours.of(hero.id).colour == tone.colour
 	right = right and (on_target if how == "a use's" else fresh == before)
 	how += ", in a skin's colours" if tone != drawer.tone() else ""
 	if right:
@@ -105,10 +107,10 @@ func test_r4_a_blow_shows_as_what_dealt_it() -> void:
 		_amiss.clear()
 		_shown_as.clear()
 		main.world.sim_event.connect(_note_how_shown.bind(main))
-		var one: Combatant = main.simulation.expedition.battle.heroes[1]
+		var battle: Battle = main.simulation.expedition.battle
 		for i: int in TICKS:
 			if i < HURT_FOR:
-				one.health = mini(one.health, one.max_health / 2)
+				keep_hurt(battle, battle.heroes[1])
 			_frame(main, 1, TICK_SECONDS)
 		var what: String = " ".join(four)
 		assert_eq(_amiss.slice(0, 5), [] as Array[String], "%s: %d amiss" % [what, _amiss.size()])
