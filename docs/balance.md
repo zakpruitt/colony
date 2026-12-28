@@ -3128,7 +3128,9 @@ brackets the least and the most among the eight parties. Before; now:
 | The support | 1 (1 to 3); 1 (1 to 3) | 4 (4 to 9); 3 (3 to 5) | 6 (6 to 9); 6 (4 to 8) | 11 (6 to 24); 7 (7 to 14) |
 | The healer | 4 (2 to 5); 4 (2 to 6) | 6 (6 to 10); 7 (7 to 11) | 13 (11 to 15); 15 (8 to 15) | 21 (19 to 27); 23 (20 to 25) |
 
-The support is worth less at the Clay Colossus than it was: much of what it brought there was stuns.
+The support is worth less at the Clay Colossus than it was: much of what it brought there was stuns. On the three seeds
+the checks play, the Tinker is worth 2 levels there to the Mage and the Witch Doctor, the least they allow; before, no
+support was worth less than 3.
 
 **The hours** of the player `tools/tests/runs/test_sim_hours.py` holds, which were to stay within a tenth of what "After
 spec 398" has:
