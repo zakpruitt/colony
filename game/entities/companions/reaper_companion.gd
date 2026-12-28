@@ -101,8 +101,8 @@ func _draw() -> void:
 ## Where the figure's feet are drawn: at its sprite's place, unless a drawer has it elsewhere
 ## ([method SpriteLoans.move_figure]).
 func _stands() -> Vector2:
-	var rest := Vector2(0.0 if _mirror.scale.x > 0.0 else 1.0, 0.0)
-	return _sprite.global_position + _mirror.position - rest
+	var aside: Vector2 = _mirror.transform * SpriteLoans.FEET - SpriteLoans.FEET
+	return _sprite.global_transform * aside
 
 
 ## Tells the figure's material and the ribbon's how the mist is by now, and shows the bank or not:

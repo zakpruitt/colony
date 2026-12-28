@@ -15,10 +15,10 @@ const RADII: Vector2 = Vector2(22, 25)
 const SWEEP: Vector2 = Vector2(-56, 100)
 ## How far from the middle of the one it strikes it stands as it chops.
 const STANDS_OFF: float = 31.0
-## How many rows the mist climbs to have all of its robe, and how much of it the mist has when the
-## blade and the ribbon go out too, and only its eyes are left.
-const ROWS: float = 48.0
+## How much of it the mist has when the blade and the ribbon go out too, and only its eyes are left;
+## and how far apart it is by then ([method ReaperCompanion.come_apart]).
 const ONLY_EYES: float = 0.8
+const APART: float = 0.91
 ## On its way there, as shares of the time from the wind-up to the blow: from when to when the mist
 ## takes it, and from when to when it lets it out again.
 const TAKEN: Vector2 = Vector2(0.0, 0.32)
@@ -91,8 +91,7 @@ func _falls_on() -> float:
 
 
 func _began() -> void:
-	var worn: Color = tone().colour.lerp(ReaperCompanion.FOG, ReaperCompanion.FOG_SHARE)
-	_misty.set_shader_parameter(ReaperCompanion.COLOUR, worn)
+	_misty.set_shader_parameter(ReaperCompanion.COLOUR, ReaperCompanion.mist_of(tone()))
 	if not late.is_finite():
 		_be_home()
 	_was = from + _aside if _aside != Vector2.ZERO else Vector2.INF
@@ -153,7 +152,7 @@ func _borrow(sprite: CharacterSprite) -> void:
 	if _gone >= ONLY_EYES:
 		sprite.loans.hide_figure()
 	elif _gone > 0.0:
-		(sprite.companion as ReaperCompanion).climb(_gone * ROWS)
+		(sprite.companion as ReaperCompanion).come_apart(_gone / ONLY_EYES * APART)
 
 
 ## The mist takes it where it stands and lets it out beside the one it strikes.
