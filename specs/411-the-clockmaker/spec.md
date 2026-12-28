@@ -36,6 +36,11 @@ brings it until all eight are done (417).
   heroes' have.
 - **R7. It costs what the others cost:** its acts and sparks a tick stay within what the seven of today have on record
   (`test_175`), and nothing is made or loaded in a fight.
+- **R8. A small word.** On the page a move sometimes says one short word where it happens (here `TICK` and `CLICK`; the
+  Charmer's `GULP` and the Enforcer's `BANG` and `GOAL` come after). An ability's look or a class's strike can put one
+  up: in the class's hot colour, in the font of the fight's numbers at its smallest size, rising a little and gone in
+  0.7 seconds; one at a time for a hero, never over a number, none in a stall. It is one call for every class, with the
+  word, the place and the hero's id. Build it first and push it early: two other heroes' lanes wait for it.
 
 ## Its numbers
 
@@ -147,6 +152,7 @@ In `tests/acceptance/test_411_the_clockmaker.gd`.
 | R3 | `test_r3_each_move_is_seen_on_its_beat`, and `test_talent_pictures` | each landing drawn on its tick at the one it reached; every augment changes the drawing |
 | R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability |
 | R6, R7 | the tests over every hero (175, 184, 264, 269, 291 and the rest) | they take it in by itself |
+| R8 | `test_r8_a_small_word` | its colour, its place beside a number, gone in time, the second of a hero in place of the first, none in a stall |
 
 R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
 
@@ -192,6 +198,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
   `data/camp_talk/clockmaker_*.tres`
 - `game/effects/classes/clockmaker_*.gd`
 - `assets/sprites/ui/pictures_clockmaker.*`
+- `game/effects/fx_text.gd`, `game/effects/fx_pool.gd`, `game/effects/later_layout.gd` or a small class of its own beside
+  them, `docs/guides/world.md`, `docs/standards.md` (R8)
 - `tests/support/classes/clockmaker.gd`, `tests/acceptance/test_411_the_clockmaker.gd`, `tests/recorded/` (its own
   lines)
 - `docs/combat/clockmaker.md`

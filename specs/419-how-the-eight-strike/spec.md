@@ -41,10 +41,6 @@ looks is each hero's own.
   these reads at both ends, on flat ground, at a ledge and with the enemy above or below.
 - **R6. It costs little:** no more a frame than the streaks and trails it replaces cost for a hero of today, plus what a
   drawer's one act costs (`python tools/dev.py perf`, told in the pull request). Nothing is made or loaded in a fight.
-- **R7. A small word.** On the page a move sometimes says one short word where it happens (`GULP`, `CLICK`, `GOAL`,
-  `BANG`). A class's strike or an ability's look can put one up: in the class's hot colour, in the font of the fight's
-  numbers at its smallest size, rising a little and gone in 0.7 seconds; one at a time for a hero, never over a number,
-  none in a stall. No strike uses one: the heroes' own specs (407, 409, 411) do.
 
 ## Interfaces
 
@@ -53,8 +49,7 @@ looks is each hero's own.
 class_name HeroStrike extends RefCounted   # or a node: the lane's choice
 ```
 
-Its other members are the lane's; so is where a look asks for R7's word (one call, with the word, the place and the
-hero's id). Push both early: hero lanes run beside this one. `CharacterSprite.hold_pose` (404) and
+Its other members are the lane's. Push it early: hero lanes run beside this one. `CharacterSprite.hold_pose` (404) and
 `CharacterSprite.companion` with `take`, `give_back` and `place` (405) are there for it.
 
 ## Acceptance
@@ -68,7 +63,6 @@ In `tests/acceptance/test_419_how_the_eight_strike.gd`.
 | R3 | `test_r3_nothing_is_left_behind` | each way a strike can be cut short, for all eight |
 | R4, R5 | `test_r4_each_as_the_page_shows_it` | the pose, the companion and the act of each, by the clock |
 | R6 | `test_r6_nothing_is_made_in_a_fight` | nodes and allocations over a fight |
-| R7 | `test_r7_a_small_word` | its colour, its place beside a number, gone in time, the second of a hero in place of the first, none in a stall |
 
 **Clips to look at and to put in the pull request:** each of the eight striking a slime and a guardian, near and far, and
 the Druid mending; beside the page's own (`card_<short id>` in `look.js`).
@@ -91,8 +85,6 @@ What a strike does and how far it reaches, its sound, abilities, the strikes of 
 
 - `game/effects/classes/` (`hero_strike.gd`, `<id>_strike.gd` for the eight), `game/world/bolts.gd`,
   `game/world/bolt.gd`, `game/world/world.gd` (where a strike is shown), `game/effects/bolt_trails.gd`
-- `game/effects/fx_text.gd`, `game/effects/fx_pool.gd`, `game/effects/later_layout.gd` or a small class of its own beside
-  them (R7)
 - `game/entities/character_sprite.gd`, `game/entities/companions/` (only what a strike needs of them)
 - `tests/acceptance/test_419_how_the_eight_strike.gd`, `test_076`, `test_198` (if it is a new listener), `tests/support/`
 - `docs/style-bible.md`, `docs/standards.md`, `docs/architecture.md`, `docs/guides/world.md`
