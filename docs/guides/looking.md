@@ -66,7 +66,9 @@ the moment's label and compare the UI, not by file number or a pixel diff.
 
 - **A change meant to alter no picture is held against frames.** A `clip` of a staged fight with no crit and no
   kill (their shake is never the same twice) comes out the same twice, so
-  `ffmpeg -i <clip> -f framemd5 -` of one from before and one from after names every frame that differs.
+  `ffmpeg -i <clip> -f framemd5 -` of one from before and one from after names every frame that differs. Film two
+  rounds of what repeats, and do it once more after the last change: what one strike left behind for the next (the
+  Reaper's mist, 8 pixels off) failed no test, as each test began its fight afresh.
 
 - **The wiki's clips hold numbers**: a blow, a heal, a health bar. A spec that moves a hero's, an ability's or a
   monster's numbers leaves its clips untrue though nothing looks different, so retake them

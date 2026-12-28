@@ -102,8 +102,9 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   something its hero has about it:
   - Borrow in `_borrow` only. `_place` runs after the sprites have moved: what is asked for there shows a frame late,
     and in the next frame reads as a drawer that has the hero (`is_lent`), so that the strike gives way to itself.
-  - Set back in `_began` whatever one strike leaves behind. A strike may go from its way home straight into the next
-    wind-up, with no frame of `REST` or call of `_lost` between, and its wind-up may never have been heard of.
+  - Set back in `_began` whatever one strike leaves behind, but for what is still out: only when `late` is finite. A
+    strike may go from its way home straight into the next wind-up, with no frame of `REST` or call of `_lost` between:
+    what it holds is then as the last frame had it, not quite home. And its wind-up may never have been heard of.
   - One in four of a new game's strikes loses its target on the way out, and as many have their hero walk on, or the
     fight end, just as they have landed. So the way home from anywhere (`turned`, `there`), after a hero that walks, and
     into the next wind-up (`late`) is seen as often as the whole strike. Look at each of them.
