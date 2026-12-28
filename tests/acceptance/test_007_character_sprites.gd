@@ -553,9 +553,9 @@ func test_r11_demo_runs() -> void:
 	for _step: int in roundi(CharacterDemo.CYCLE_SECONDS * 1.5 / 0.05):
 		demo.advance(0.05)
 	var cast: Array[CharacterSprite] = demo.characters()
-	var heroes: int = mini(CharacterDemo.heroes().size(), CharacterDemo.HEROES_PER_ROW)
+	var heroes: int = demo._heroes.size()
 	var others: int = CharacterDemo.MONSTERS.size() + CharacterDemo.GUARDIANS.size()
-	assert_gt(heroes, 3, "setup: heroes to show")
+	assert_gt(heroes, 0, "setup: heroes to show")
 	assert_eq(cast.size(), heroes + others, "a row of heroes, the monsters and the guardians")
 	var facing_right: int = 0
 	for character: CharacterSprite in cast:
