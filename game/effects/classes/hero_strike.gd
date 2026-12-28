@@ -41,6 +41,11 @@ const LEAST_WINDING: float = 1.0
 ## The least ticks what it throws takes to come back, however fast its hero strikes.
 const LEAST_BACK: float = 1.0
 
+## Of the band of a [method smear], from its inside to its outside: the share gone at its tail, and
+## the share from which it is hot.
+const SMEAR_THINS: float = 0.8
+const SMEAR_HOT: float = 0.55
+
 ## Each script found, by class id: kept, so that a world built later reads none again.
 static var _scripts: Dictionary[StringName, GDScript] = {}
 
@@ -78,16 +83,16 @@ var way: float = 1.0
 var _least_out: float = 2.0
 ## The most ticks its way back takes.
 var _most_back: float = 6.0
-## How its figure swings ([constant CharacterSprite.MELEE_SWING]), and whether that blow falls as
-## the strike lands, rather than as what it throws leaves.
+## How its figure swings ([constant CharacterSprite.MELEE_SWING]).
 var _swing: Dictionary[StringName, Vector2] = CharacterSprite.RANGED_SWING
-var _swings_home: bool = false
 
 ## True once its shot has left, and once its blow has been told of.
 var _thrown: bool = false
 var _landed: bool = false
 ## How far each body struck in this fight reaches, by id: measured once, as the heights are.
 var _halves: Dictionary[int, float] = {}
+## The shares of its sweep that the [method smear] being painted is lit from and to.
+var _smeared: Vector2 = Vector2.ZERO
 ## The parts of its hero's figure, of the sprite they were last asked of.
 var _figure: Dictionary[StringName, Sprite2D] = {}
 var _figure_of: CharacterSprite
@@ -127,8 +132,7 @@ func begin(event: SimEvent, flight: int) -> bool:
 		declined = event.tick + event.amount
 		return false
 	_set_out(event, event.tick, event.amount, flight)
-	var falls: float = lands if _swings_home else leaves
-	sprite.play_attack(_seconds_to(falls), true, _swing)
+	sprite.play_attack(_seconds_to(_falls_on()), true, _swing)
 	_began()
 	return true
 
@@ -167,6 +171,11 @@ func is_landing(event: SimEvent) -> bool:
 	if stage == Stage.REST or _landed or event.tick != int(lands):
 		return false
 	return event.target_id == target and event.status < 0 and not event.later
+
+
+## Whether nothing shows of it any more, no spark either.
+func is_still() -> bool:
+	return stage == Stage.REST and sparks() == 0
 
 
 ## Whether the strike comes to nothing when fighter [param id] falls: its hero, or its target
@@ -258,7 +267,23 @@ func gone_by(start: float, end: float) -> float:
 	return clampf((now - start) / maxf(end - start, 0.001), 0.0, 1.0)
 
 
+## Paints what a swung thing leaves in the air about [param centre]: a crescent between
+## [param radii], swept from [param sweep]'s x to its y in degrees (0 straight up, growing the way
+## its hero strikes). It is lit from share [param tail] of the sweep to share [param head], and
+## thins toward its tail.
+func smear(centre: Vector2, radii: Vector2, sweep: Vector2, tail: float, head: float) -> void:
+	if head <= tail:
+		return
+	_smeared = Vector2(tail, head)
+	px_crescent(centre, radii.x, radii.y, sweep.x * way, sweep.y * way, _smear_colour)
+
+
 # --- What a class's own script fills in ---------------------------------------
+
+
+## The tick its figure's swing falls on: as what it throws leaves.
+func _falls_on() -> float:
+	return leaves
 
 
 ## Its hero has begun to wind up.
@@ -306,6 +331,16 @@ func _draw() -> void:
 		_draw_strike()
 	for i: int in _spark_at.size():
 		px(_spark_at[i], _spark_colour[i])
+
+
+## The colour of a [method smear]'s pixel [param along] its sweep and [param across] its band.
+func _smear_colour(along: float, across: float, _place_of: Vector2i) -> Color:
+	if along < _smeared.x or along > _smeared.y:
+		return NONE
+	var thick: float = (along - _smeared.x) / (_smeared.y - _smeared.x)
+	if across < (1.0 - thick) * SMEAR_THINS:
+		return NONE
+	return tone().hot if across > SMEAR_HOT else tone().colour
 
 
 ## The strike of [param event] is on: its wind-up began on tick [param start] and takes

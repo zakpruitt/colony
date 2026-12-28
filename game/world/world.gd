@@ -661,7 +661,7 @@ func _act() -> void:
 		if fighting and expedition.battle.combatant(id) != null:
 			var fighter: Combatant = expedition.battle.combatant(id)
 			walking = moving or fighter.state == Combatant.State.MOVING
-			facing = _toward(sprite, fighter.target_id, 0)
+			facing = bolts.facing_of(id, _toward(sprite, fighter.target_id, 0))
 			if facing == 0:
 				facing = ahead
 		elif _monsters.has(id):

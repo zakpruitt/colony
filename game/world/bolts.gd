@@ -19,9 +19,9 @@ var landed: Array[HeroStrike] = []
 var _world: World
 ## The bolts launched since they were last flown: they are placed, not moved, in their first frame.
 var _new: Array[Bolt] = []
-## The strikes of the classes that draw their own, by class id, and the same in a list.
+## The strikes of the classes that draw their own, by class id, and those with something to show.
 var _strikes: Dictionary[StringName, HeroStrike] = {}
-var _drawn: Array[HeroStrike] = []
+var _shown: Array[HeroStrike] = []
 ## The tick last shown, and how much of the next has gone by.
 var _tick: int = 0
 var _part: float = 0.0
@@ -41,10 +41,9 @@ func _init(world: World) -> void:
 func put(made: HeroStrike) -> void:
 	var old: HeroStrike = strike_of(made.class_id())
 	if old != null:
-		_drawn.erase(old)
+		_shown.erase(old)
 		old.queue_free()
 	_strikes[made.class_id()] = made
-	_drawn.append(made)
 	made.setup(_world)
 
 
@@ -68,7 +67,7 @@ func wind_up(event: SimEvent) -> bool:
 	if striker.team == struck.team or striker.attack_range > Battle.MELEE_REACH:
 		var apart: float = absf(struck.x - striker.x)
 		flight = Combatant.seconds_to_ticks(apart / Battle._PROJECTILE_SPEED)
-	return strike.begin(event, flight)
+	return strike.begin(event, flight) and _show(strike)
 
 
 ## Launches the shot of [param event], a PROJECTILE_LAUNCHED heard [param age] seconds late, from
@@ -77,6 +76,7 @@ func wind_up(event: SimEvent) -> bool:
 func launch(event: SimEvent, age: float) -> void:
 	var strike: HeroStrike = _strike_by(event.source_id)
 	if strike != null and strike.launch(event):
+		_show(strike)
 		return
 	var source: CharacterSprite = _world.character(event.source_id)
 	var target: CharacterSprite = _world.character(event.target_id)
@@ -103,11 +103,11 @@ func launch(event: SimEvent, age: float) -> void:
 func heard(event: SimEvent) -> void:
 	match event.kind:
 		SimEvent.Kind.HIT, SimEvent.Kind.HEALED, SimEvent.Kind.MISSED, SimEvent.Kind.BLOW_WAITS:
-			for strike: HeroStrike in _drawn:
+			for strike: HeroStrike in _shown:
 				if strike.hero == event.source_id and strike.is_landing(event):
 					strike.land(event)
 		SimEvent.Kind.DIED:
-			for strike: HeroStrike in _drawn:
+			for strike: HeroStrike in _shown:
 				if strike.needs(event.source_id):
 					strike.let_go()
 		SimEvent.Kind.ABILITY_STARTED:
@@ -117,6 +117,15 @@ func heard(event: SimEvent) -> void:
 				_stop(event.target_id)
 
 
+## Which way hero [param id] faces: the way it strikes until a strike of its class's own is over,
+## and [param otherwise] at any other time.
+func facing_of(id: int, otherwise: int) -> int:
+	for strike: HeroStrike in _shown:
+		if strike.hero == id and strike.stage != HeroStrike.Stage.REST:
+			return int(strike.way)
+	return otherwise
+
+
 ## Moves the strikes on to the tick shown, [param delta] real seconds after the last frame, before
 ## the heroes move: what each borrows of its hero it asks for now. With [param catching_up] none
 ## goes on.
@@ -124,19 +133,22 @@ func advance_strikes(delta: float, catching_up: bool) -> void:
 	var tick: int = _world.simulation.tick
 	_part = minf(_part + delta * GamePace.TICKS_A_SECOND, LAST_PART) if tick == _tick else 0.0
 	_tick = tick
-	for strike: HeroStrike in _drawn:
+	for strike: HeroStrike in _shown:
 		if catching_up:
 			strike.let_go()
 		strike.advance(delta, tick + _part)
-	for strike: HeroStrike in _drawn:
-		strike.borrow()
+	for i: int in range(_shown.size() - 1, -1, -1):
+		if _shown[i].is_still():
+			_shown.remove_at(i)
+		else:
+			_shown[i].borrow()
 
 
 ## Moves every bolt on by [param delta] seconds toward where its target now is, and frees those
 ## that had arrived. The strikes follow their heroes and their targets.
 func fly(delta: float) -> void:
 	landed.clear()
-	for strike: HeroStrike in _drawn:
+	for strike: HeroStrike in _shown:
 		strike.follow()
 		if strike.arrived:
 			strike.arrived = false
@@ -158,8 +170,8 @@ func fly(delta: float) -> void:
 
 ## Every bolt in flight vanishes, and every strike with them.
 func clear() -> void:
-	for strike: HeroStrike in _drawn:
-		strike.fight_over()
+	for class_id: StringName in _strikes:
+		_strikes[class_id].fight_over()
 	for bolt: Bolt in flying:
 		_world.effects_layer.remove_child(bolt)
 		bolt.free()
@@ -176,8 +188,15 @@ func _strike_by(id: int) -> HeroStrike:
 	return strike_of(striker.class_id) if striker != null else null
 
 
+## [param strike] has something to show from now on. True, for its caller to hand on.
+func _show(strike: HeroStrike) -> bool:
+	if not _shown.has(strike):
+		_shown.append(strike)
+	return true
+
+
 ## The strike of hero [param id] goes no further.
 func _stop(id: int) -> void:
-	for strike: HeroStrike in _drawn:
+	for strike: HeroStrike in _shown:
 		if strike.hero == id:
 			strike.let_go()
