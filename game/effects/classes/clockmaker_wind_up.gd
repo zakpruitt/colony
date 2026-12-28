@@ -205,20 +205,20 @@ func heard(event: SimEvent) -> void:
 			continue
 		if wound.oiled and wound.falls == INF:
 			wound.slid = act.age
-			ClockmakerTouch.move(drawer, act.target, act, _slid.bind(act), SLIDES)
 
 
-## How far to the right of where it stands an ally that slides is drawn: it goes back a little and
-## comes forward again.
-func _slid(act: ClassDrawer.Act) -> float:
-	var share: float = (act.age - (drawer.shape_of(act) as Wound).slid) / SLIDES
-	return -SLID * facing_of(act.target) * (1.0 - DrawerMath.ease_out(minf(share, 1.0)))
+## An ally that slides goes back a little and comes forward again.
+func _slide(act: ClassDrawer.Act, wound: Wound) -> void:
+	var share: float = (act.age - wound.slid) / SLIDES
+	if share < 1.0:
+		draw_aside(act.target, -SLID * facing_of(act.target) * (1.0 - DrawerMath.ease_out(share)))
 
 
 func tick(act: ClassDrawer.Act, delta: float) -> void:
 	if act.look != &"key" and act.look != &"spare":
 		return
 	var wound: Wound = drawer.shape_of(act) as Wound
+	_slide(act, wound)
 	if wound.falls < INF:
 		return
 	if act.age >= wound.over or not drawer.standing(act.target):

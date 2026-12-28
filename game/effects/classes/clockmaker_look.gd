@@ -138,12 +138,23 @@ func feet_of(id: int, otherwise: Vector2 = Vector2.ZERO) -> Vector2:
 	return sprite.position if sprite != null else otherwise
 
 
-## How far from there its body is drawn in this frame: it lunges, is thrown back and hops, and a
-## look may have it moved ([method ClockmakerTouch.move]).
+## Has fighter [param id] drawn [param pixels] to the right of where it stands in this frame: asked
+## for in every one in which it is.
+func draw_aside(id: int, pixels: float) -> void:
+	var sprite: CharacterSprite = drawer.world().character(id)
+	if sprite != null:
+		sprite.loans.move_figure(Vector2(pixels, 0.0))
+
+
+## How far from its feet its body is drawn in this frame: it lunges, is thrown back and hops, and a
+## look may have it drawn elsewhere ([method draw_aside]).
 func shift_of(id: int) -> Vector2:
 	var sprite: CharacterSprite = drawer.world().character(id)
-	var aside: float = ClockmakerTouch.aside_of(sprite) if sprite != null else 0.0
-	return own_shift_of(id) + Vector2(aside, 0.0)
+	if sprite == null:
+		return Vector2.ZERO
+	var mirror := sprite.get_node("Mirror") as Node2D
+	var stands: float = 0.0 if sprite.seat.facing > 0 else 1.0
+	return own_shift_of(id) + Vector2(mirror.position.x - stands, 0.0)
 
 
 ## The same without what a look does to it.

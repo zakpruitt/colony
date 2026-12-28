@@ -35,10 +35,10 @@ class Pull:
 class Turning:
 	extends RefCounted
 	var pulls: Array[Pull] = []
+	## Those they pull, each once.
+	var pulled: Array[int] = []
 	## The one whose blow the use undoes.
 	var first: Pull = null
-	## Who has its figure drawn where its pulls have it.
-	var moved: Array[int] = []
 	## The blow before the last on the ally, as the ability winds up, or null.
 	var before: Blow = null
 	## Which side of the ally its striker is on, and so the face.
@@ -58,11 +58,18 @@ class Turning:
 	var struck: Array[int] = []
 	var struck_at := PackedFloat32Array()
 
+	func add(pull: Pull) -> void:
+		pulls.append(pull)
+		if not pulled.has(pull.who):
+			pulled.append(pull.who)
+
 
 ## What the enemy that was turned back has for a while.
 class Worn:
 	extends RefCounted
 	var scars: bool = false
+	## The seconds it is smaller for.
+	var younger: float = 0.0
 
 
 const ID: StringName = &"turn_it_back"
@@ -130,6 +137,10 @@ const LANDS_TO: float = 3.0
 const MORNING_SIZE: int = 16
 const MORNING_UP: float = 19.0
 const MORNING: float = 0.7
+## Much Younger: an enemy's size while it is smaller, and the seconds it takes to come to it and
+## back.
+const YOUNGER: float = 0.8
+const AGES_IN: float = 0.25
 ## The scars, each its middle from the enemy's and half its length, in shares of the enemy's height;
 ## and the seconds from one to the next.
 const SCARS: Array[Vector4] = [
@@ -161,15 +172,15 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.take_figure(act)
 	var pulling: ClassDrawer.Act = drawer.find(&"pulling", event.source_id)
 	if pulling != null:
-		_go_on(act, turning, pulling)
+		_go_on(turning, pulling)
 	click(act)
 	if turning.further < INF and turning.before != null:
 		var pull: Pull = _pull(act, turning.before.source_id, turning.further)
 		_carry_number(act, pull, turning.before)
 
 
-## What was drawn as the ability wound up goes on in [param act], whose age begins now.
-func _go_on(act: ClassDrawer.Act, turning: Turning, pulling: ClassDrawer.Act) -> void:
+## What was drawn as the ability wound up goes on in [param turning], whose act's age begins now.
+func _go_on(turning: Turning, pulling: ClassDrawer.Act) -> void:
 	var wound: Turning = drawer.shape_of(pulling) as Turning
 	pulling.life = pulling.age
 	turning.side = wound.side
@@ -180,8 +191,7 @@ func _go_on(act: ClassDrawer.Act, turning: Turning, pulling: ClassDrawer.Act) ->
 		pull.caught -= pull.lands
 		pull.let_go -= pull.lands
 		pull.lands = 0.0
-		turning.pulls.append(pull)
-		_move(act, turning, pull.who)
+		turning.add(pull)
 
 
 ## The blow that will be undone is the last on the ally as the ability lands. One may still come
@@ -214,19 +224,8 @@ func _pull(act: ClassDrawer.Act, who: int, lands: float) -> Pull:
 	pull.begins = maxf(lands - COMES, minf(act.age, lands))
 	pull.caught = maxf(lands - PULLS, lerpf(pull.begins, lands, 0.4))
 	pull.lands = lands
-	turning.pulls.append(pull)
-	_move(act, turning, who)
+	turning.add(pull)
 	return pull
-
-
-func _move(act: ClassDrawer.Act, turning: Turning, who: int) -> void:
-	if not turning.moved.has(who):
-		turning.moved.append(who)
-		ClockmakerTouch.move(drawer, who, act, _aside_now.bind(act, turning, who))
-
-
-func _aside_now(act: ClassDrawer.Act, turning: Turning, who: int) -> float:
-	return _aside(act, turning, who, act.age)
 
 
 ## How many pixels to the right of where it stands enemy [param who] is drawn at [param age] of
@@ -363,10 +362,11 @@ func status(event: SimEvent) -> void:
 		drawer.keep(act, Worn.new())
 	var lasts: float = _lasts(event)
 	act.life = maxf(act.life, lasts)
+	var worn: Worn = drawer.shape_of(act) as Worn
 	if weakened:
-		ClockmakerTouch.lay(drawer, act.target, ClockmakerTouch.Does.SHRINKS, act, lasts)
+		worn.younger = lasts
 	else:
-		(drawer.shape_of(act) as Worn).scars = true
+		worn.scars = true
 
 
 ## The seconds the status that [param event] tells of lasts.
@@ -392,20 +392,32 @@ func heard(event: SimEvent) -> void:
 
 
 func tick(act: ClassDrawer.Act, _delta: float) -> void:
-	match act.look:
-		&"pulling":
-			_watch_the_ally(act)
+	if act.look == &"worn":
+		_wear(act, drawer.shape_of(act) as Worn)
+		return
+	var turning: Turning = drawer.shape_of(act) as Turning
+	if act.look == &"pulling":
+		_watch_the_ally(act)
+		watch_is_out(act)
+	elif act.look == &"turned":
+		if act.age < SWINGS_ON:
 			watch_is_out(act)
-		&"turned":
-			if act.age < SWINGS_ON:
-				watch_is_out(act)
-			var turning: Turning = drawer.shape_of(act) as Turning
-			if turning.meets < INF and turning.met < 0:
-				_find_who_is_met(act, turning)
-			_wonder(act, turning)
-		&"worn":
-			if not drawer.standing(act.target):
-				act.life = act.age
+		if turning.meets < INF and turning.met < 0:
+			_find_who_is_met(act, turning)
+		_wonder(act, turning)
+	if turning != null:
+		for who: int in turning.pulled:
+			draw_aside(who, _aside(act, turning, who, act.age))
+
+
+## The enemy is smaller for as long as it is younger; with one that has fallen all of it is over.
+func _wear(act: ClassDrawer.Act, worn: Worn) -> void:
+	if not drawer.standing(act.target):
+		act.life = act.age
+	elif act.age < worn.younger:
+		var eased: float = minf(act.age, worn.younger - act.age) / AGES_IN
+		var size: float = lerpf(1.0, YOUNGER, clampf(eased, 0.0, 1.0))
+		drawer.world().character(act.target).loans.squeeze(Vector2(size, size))
 
 
 ## The enemy that steps forward again asks itself something as it stops.

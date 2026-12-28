@@ -397,7 +397,7 @@ func _check_turn_it_back(all: bool) -> void:
 		assert_gt(_nearer(foes[1].id, ally), 4.0, "it steps forward")
 		assert_eq(_word_said(), "?", "and wonders")
 		_check_pulled_again(from, 9, foes[1].id, ally)
-		assert_lt(_world.character(foes[1].id).scale.x, 1.0, "it is smaller for a while")
+		assert_lt(_world.character(foes[1].id).loans.squeezed.y, 1.0, "it is smaller for a while")
 		var scars: int = 0
 		for after: int in [15, 25, 35, 45]:
 			_play_into(from + after)
@@ -408,7 +408,7 @@ func _check_turn_it_back(all: bool) -> void:
 	_play_into(from + 56)
 	assert_eq((await _snap()).size(), 0, "it is all gone")
 	assert_eq(_nearer(foes[1].id, ally), 0.0, "the enemy is in its place")
-	assert_eq(_world.character(foes[1].id).scale, Vector2.ONE, "and has its size")
+	assert_eq(_world.character(foes[1].id).loans.squeezed, Vector2.ONE, "and has its size")
 
 
 ## The blow that lands [param after] ticks from tick [param from] finds enemy [param id] pulled away
