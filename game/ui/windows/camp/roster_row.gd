@@ -34,8 +34,10 @@ const JOBS: Dictionary[HeroClassDef.Role, String] = {
 ## The line for one not found, and for more.
 const ONE_HIDDEN: String = "One more is out there. Its artifact lies in a cache down a side path."
 const MORE_HIDDEN: String = "%d more are out there. Their artifacts lie in caches down side paths."
-## The tip of a hero's Gather while each of [constant Gathering.PACKS] packs is taken.
+## The tip of a hero's Gather while each of [constant Gathering.PACKS] packs is taken: by who is
+## out, or with one of them back, whose pack is free once its haul is collected.
 const PACKS_TAKEN: String = "Three are out already."
+const PACK_WAITS: String = "Collect from one who is back first."
 
 var role: HeroClassDef.Role
 var role_label: Label
@@ -220,7 +222,7 @@ func _word(sending: int) -> void:
 	var roster: Roster = _simulation.roster
 	_worded_from.begin()
 	_worded_from.see(sending)
-	_worded_from.see(_packs_taken())
+	_worded_from.see(_why_not())
 	if going != null:
 		_see_hero(going.hero_id)
 	for card: RosterCard in beside:
@@ -301,10 +303,13 @@ func _show_at_camp(card: RosterCard) -> void:
 				state, TripTale.back_text(_simulation, id), TripTale.collect_tip(_simulation, id)
 			)
 		_:
-			var full: bool = _packs_taken()
-			card.show_trip(state, "", PACKS_TAKEN if full else "", full)
+			var why_not: String = _why_not()
+			card.show_trip(state, "", why_not, not why_not.is_empty())
 
 
-## True while a hero with no trip cannot be sent on one.
-func _packs_taken() -> bool:
-	return _simulation.gathering.packs_out() >= Gathering.PACKS
+## Why a hero with no trip cannot be sent on one; "" while it can.
+func _why_not() -> String:
+	var gathering: Gathering = _simulation.gathering
+	if gathering.packs_out() < Gathering.PACKS:
+		return ""
+	return PACK_WAITS if gathering.waiting() > 0 else PACKS_TAKEN
