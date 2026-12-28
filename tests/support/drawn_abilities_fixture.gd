@@ -203,12 +203,16 @@ func _fell_all() -> void:
 		monster.health = 0
 
 
-## The hero's next blow or landing on [param target] kills it and ends the fight: every other
-## monster is dead, and no other hero strikes first.
+## The hero's next blow or landing on [param target], or on the monster nearest to it for one it
+## uses on a hero, kills that and ends the fight: every other monster is dead, and no other hero
+## strikes first.
 func _last_left(target: int) -> void:
+	var last: Combatant = _battle.combatant(target)
+	if not _battle.monsters.has(last):
+		last = _battle.aim.nearest_enemy(_fighter())
 	for monster: Combatant in _battle.monsters:
-		monster.health = 1 if monster.id == target else 0
-		if monster.id != target:
+		monster.health = 1 if monster == last else 0
+		if monster != last:
 			monster.state = Combatant.State.DEAD
 	for hero: Combatant in _battle.heroes:
 		if hero.id != _user:
