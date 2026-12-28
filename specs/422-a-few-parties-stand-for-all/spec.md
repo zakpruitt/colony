@@ -1,9 +1,9 @@
 # 422 — A few parties stand for all
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 420
-- **Pull request:** —
+- **Pull request:** [#414](https://github.com/zakpruitt/colony/pull/414)
 
 ## Intent
 

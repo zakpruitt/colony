@@ -2096,7 +2096,9 @@ down does. The colony holds one hero of each class, since every sentence names a
 says when to run it and how to read it. `Party.of_each_role(classes)` works out every party of one hero for each
 role from `HeroClassDef.role`, so a new class is measured without a change to the tool, and a test that holds the
 parties to a spread asks the same function. It is handed the classes in play; with `--hero=<id>`, the four a new game
-starts with and that one, in play or not, which make two parties (one, for a starter). The rest is in `tools/`:
+starts with and that one, in play or not, which make two parties (one, for a starter). With `--pairs`, as the check asks,
+it plays only the few of `PartyStand.few_for_all`, in which every two heroes of different roles meet at least once. The
+rest is in `tools/`:
 
 - **`PartyStand`** makes a hero as the measured player's game has it at a level: its points spent by
   `TalentSpender.spend_alone` (the nodes `spend` asks a simulation for), under the Camp of `CAMP`, a table of the
