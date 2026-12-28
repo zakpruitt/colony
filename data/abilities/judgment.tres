@@ -9,7 +9,7 @@ script = ExtResource("2")
 lands = 0
 does = 0
 multiplier = 0.5
-damage_from_healing = true
+damage_from = 1
 
 [sub_resource type="Resource" id="effect_2"]
 script = ExtResource("2")
@@ -32,7 +32,7 @@ lands = 1
 radius = 1.5
 does = 0
 multiplier = 0.5
-damage_from_healing = true
+damage_from = 1
 
 [sub_resource type="Resource" id="augment_2"]
 script = ExtResource("3")
@@ -62,7 +62,7 @@ lands = 1
 radius = 1.5
 does = 0
 multiplier = 0.8
-damage_from_healing = true
+damage_from = 1
 delay = 0.8
 
 [sub_resource type="Resource" id="augment_4"]

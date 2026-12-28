@@ -90,7 +90,8 @@ func _promised(class_id: StringName, augment: AugmentDef) -> int:
 	var user: Combatant = _caster(class_id)
 	var sum: int = 0
 	for effect: AbilityEffect in augment.adds:
-		var from: int = user.heal_power if effect.damage_from_healing else user.damage
+		var healing: bool = effect.damage_from == AbilityEffect.Scale.FIGHTER_HEALING
+		var from: int = user.heal_power if healing else user.damage
 		sum += roundi(from * effect.multiplier) * maxi(effect.repeats, 1)
 	return sum
 

@@ -155,5 +155,3 @@ func test_the_amended_rules() -> void:
 	ambush.effects[0] = _status(AbilityEffect.Status.UNTOUCHABLE, 0.0)
 	ambush.effects[0].lands = AbilityEffect.Lands.NEAREST_ENEMY
 	assert_eq(ambush.validate().size(), 1, "making the nearest enemy untouchable helps it")
-	assert_eq(_status(AbilityEffect.Status.CHILLED, 0.0).validate().size(), 1, "a chill of 0")
-	assert_eq(_status(AbilityEffect.Status.CHILLED, 0.3).validate(), PackedStringArray())

@@ -164,7 +164,7 @@ func test_r1_the_giver_is_credited() -> void:
 		table.append([deed, [MARKED], [840, 0, 168]])
 		table.append([deed, [HASTED], [1008, 0, 0]])
 		table.append([deed, all, [700, 154, 154]])
-	for deed: String in ["BLEEDING", "BURNING", "CHILLED"]:
+	for deed: String in ["BLEEDING", "BURNING"]:
 		table.append([deed, [], [1008, 0, 0]])
 		table.append([deed, [MIGHTY], [1008, 0, 0]])
 		table.append([deed, [MARKED], [840, 0, 168]])

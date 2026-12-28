@@ -104,7 +104,6 @@ const MISS_GRAVITY: float = 90.0
 const STATUS_COLORS: Dictionary[int, StringName] = {
 	AbilityEffect.Status.BURNING: &"ember",
 	AbilityEffect.Status.BLEEDING: &"rogue",
-	AbilityEffect.Status.CHILLED: &"mage_hot",
 }
 
 ## The statuses on every fighter.
@@ -196,7 +195,7 @@ func keep_drop_in_band(icon: FxResource) -> void:
 
 
 ## The name of the colour a damage or heal number of [param event] is drawn in: for damage a
-## burning, bleeding or chilled status did, the class's of the hero who put the status there;
+## burning or bleeding status did, the class's of the hero who put the status there;
 ## [param fallback] otherwise, and when no hero did.
 func number_color(event: SimEvent, fallback: StringName) -> StringName:
 	if STATUS_COLORS.has(event.status):

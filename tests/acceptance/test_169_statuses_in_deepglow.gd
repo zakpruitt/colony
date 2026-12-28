@@ -19,12 +19,10 @@ const DARK_MOVE: float = 0.08
 const WASHES: Dictionary[int, StringName] = {
 	AbilityEffect.Status.BURNING: &"ember",
 	AbilityEffect.Status.BLEEDING: &"rogue",
-	AbilityEffect.Status.CHILLED: &"mage_hot",
 }
 const MOTES: Dictionary[int, Array] = {
 	AbilityEffect.Status.BURNING: [&"ember", &"ember_hot", &"white"],
 	AbilityEffect.Status.BLEEDING: [&"rogue", &"rogue_dim", &"rogue"],
-	AbilityEffect.Status.CHILLED: [&"mage", &"white", &"mage_hot"],
 	AbilityEffect.Status.MENDING: [&"knight", &"white", &"knight"],
 }
 ## R4: seconds into a lunge (struck through and held) and into a knockback (knocked out).

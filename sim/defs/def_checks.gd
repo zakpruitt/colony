@@ -8,7 +8,6 @@ const _BY_THE_SECOND: Array[AbilityEffect.Status] = [
 	AbilityEffect.Status.BURNING,
 	AbilityEffect.Status.BLEEDING,
 	AbilityEffect.Status.MENDING,
-	AbilityEffect.Status.CHILLED,
 ]
 ## Where an effect may land that reaches as far as its radius; the others land on one fighter.
 const _BY_RADIUS: Array[AbilityEffect.Lands] = [
@@ -129,7 +128,7 @@ static func _idle_effect(
 static func _by_healing(effect: AbilityEffect) -> bool:
 	match effect.does:
 		AbilityEffect.Does.DAMAGE:
-			return effect.damage_from_healing
+			return effect.damage_from == AbilityEffect.Scale.FIGHTER_HEALING
 		AbilityEffect.Does.HEAL:
 			return effect.scale == AbilityEffect.Scale.FIGHTER_HEALING
 		AbilityEffect.Does.STATUS:

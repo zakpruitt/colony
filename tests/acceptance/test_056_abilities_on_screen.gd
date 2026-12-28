@@ -270,7 +270,6 @@ func test_r3_statuses_can_be_seen() -> void:
 	var colours: Dictionary[int, StringName] = {
 		AbilityEffect.Status.BURNING: &"knight",
 		AbilityEffect.Status.BLEEDING: &"knight",
-		AbilityEffect.Status.CHILLED: &"knight",
 	}
 	var drawn_as: Dictionary[int, String] = {
 		AbilityEffect.Status.STUNNED: "star",
@@ -283,7 +282,6 @@ func test_r3_statuses_can_be_seen() -> void:
 		AbilityEffect.Status.MIGHTY: "mark:mighty",
 		AbilityEffect.Status.WEAKENED: "mark:weakened",
 		AbilityEffect.Status.MARKED: "mark:marked",
-		AbilityEffect.Status.CHILLED: "mote:chilled",
 	}
 	for kind: int in AbilityEffect.Status.size():
 		var label: String = ShownStatus.status_name(kind)

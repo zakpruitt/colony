@@ -41,7 +41,6 @@ const STATUSES: Dictionary[AbilityEffect.Status, StringName] = {
 	AbilityEffect.Status.MARKED: &"augment_marked",
 	AbilityEffect.Status.NIMBLE: &"augment_nimble",
 	AbilityEffect.Status.UNTOUCHABLE: &"augment_untouchable",
-	AbilityEffect.Status.CHILLED: &"augment_chilled",
 }
 
 ## The ids of the pictures an augment may take for its own, read once.

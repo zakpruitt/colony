@@ -14,8 +14,8 @@ extends Node2D
 ##   glint running along it, then dashed, then dotted as the shield is used, by what the
 ##   flagged MISSED events say it absorbed; a shield used up breaks into motes, one that times out
 ##   simply goes;
-## - burning, bleeding, chilled: the sprite washed ember, the Rogue's red or the Mage's pale
-##   blue ([constant AbilityEffects.STATUS_COLORS], Deepglow names), with small motes of those
+## - burning, bleeding: the sprite washed ember or the Rogue's red
+##   ([constant AbilityEffects.STATUS_COLORS], Deepglow names), with small motes of those
 ##   colours; a Deepglow figure's dark pixels keep their brightness under the wash;
 ## - mending: motes rising in the light of whoever put it on (a hero's class's), with white;
 ## - nimble, untouchable: the sprite half faded.
@@ -50,7 +50,7 @@ const STAR_RUNS: Array[Vector3i] = [
 	Vector3i(4, 5, 1),
 ]
 const STAR_CENTRE: Vector2 = Vector2(3, 3)
-## How far a burning, bleeding or chilled sprite is washed toward its colour.
+## How far a burning or bleeding sprite is washed toward its colour.
 const TINT_SHARE: float = 0.4
 ## The share of its opacity a nimble or untouchable sprite is drawn at, and those statuses, which
 ## show in that alone: nothing is drawn for them here.
@@ -66,7 +66,6 @@ const MOTE_SECONDS: float = 0.9
 const MOTE_COLORS: Dictionary[int, Array] = {
 	AbilityEffect.Status.BURNING: [&"ember", &"ember_hot", &"white"],
 	AbilityEffect.Status.BLEEDING: [&"rogue", &"rogue_dim", &"rogue"],
-	AbilityEffect.Status.CHILLED: [&"mage", &"white", &"mage_hot"],
 	AbilityEffect.Status.MENDING: [&"bone", &"white", &"bone"],
 }
 ## What the last draw notes of a ward, by [enum WardArc.Step].
@@ -222,8 +221,8 @@ func _drawable(sprite: CharacterSprite) -> bool:
 	return sprite != null and sprite.visible and not sprite.is_dead() and sprite.modulate.a > 0.01
 
 
-## Gives [param sprite] the look of [param kinds]: held while stunned, washed while burning,
-## bleeding or chilled, half faded while nimble or untouchable.
+## Gives [param sprite] the look of [param kinds]: held while stunned, washed while burning or
+## bleeding, half faded while nimble or untouchable.
 func _look(sprite: CharacterSprite, kinds: Array[int]) -> void:
 	var tint := Color.WHITE
 	var share: float = 0.0

@@ -171,7 +171,7 @@ func test_r2_an_augment_that_widens_nothing_is_refused() -> void:
 func test_r2_a_status_that_ends_before_it_pays_is_refused() -> void:
 	var made: HeroClassDef = _sound_class()
 	var ability: AbilityDef = Content.ability(FourAbilityClass.FIRST)
-	for kind: String in ["BURNING", "BLEEDING", "MENDING", "CHILLED"]:
+	for kind: String in ["BURNING", "BLEEDING", "MENDING"]:
 		var lands: String = "SELF" if kind == "MENDING" else "TARGET"
 		var brief: AbilityEffect = _st(kind, 0.9, 0.5, lands, BY_DAMAGE)
 		ability.augments[0].adds = [brief]
@@ -189,7 +189,7 @@ func test_r2_healing_power_a_class_has_none_of_is_refused() -> void:
 	assert_eq(made.heal_power, 0, "it has no healing power")
 	var ability: AbilityDef = Content.ability(FourAbilityClass.FIRST)
 	var measured: Array[AbilityEffect] = [
-		_fx("DAMAGE", "TARGET", {"damage_from_healing": true}),
+		_fx("DAMAGE", "TARGET", {"damage_from": "FIGHTER_HEALING"}),
 		_fx("HEAL", "SELF"),
 		_st("SHIELDED", 3.0, 0.5, "SELF"),
 		_st("BLEEDING", 3.0, 0.5, "TARGET"),

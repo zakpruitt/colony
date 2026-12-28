@@ -8,7 +8,17 @@ extends ContentDef
 enum Kind { ACTION, PASSIVE }
 
 ## Whom an action aims at.
-enum Aim { NEAREST_ENEMY, WEAKEST_ENEMY, FURTHEST_ENEMY, WEAKEST_ALLY, SELF }
+enum Aim {
+	NEAREST_ENEMY,
+	WEAKEST_ENEMY,
+	FURTHEST_ENEMY,
+	WEAKEST_ALLY,
+	SELF,
+	STRONGEST_ENEMY,  ## the enemy with the most health left
+	## the hero of the damage role while it stands, then the ally other than the fighter with the
+	## most damage, then the fighter
+	DAMAGE_ALLY,
+}
 
 ## What must hold for an action to be used.
 enum Condition {
@@ -144,7 +154,7 @@ func boosts_strike() -> bool:
 ## itself, or a passive whose target is the fighter or a fallen ally.
 func aims_at_ally() -> bool:
 	if is_action():
-		return aim in [Aim.WEAKEST_ALLY, Aim.SELF]
+		return aim in [Aim.WEAKEST_ALLY, Aim.SELF, Aim.DAMAGE_ALLY]
 	return trigger in [Trigger.FIGHT_STARTS, Trigger.FALLS_BELOW, Trigger.ALLY_DIES]
 
 

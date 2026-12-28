@@ -378,7 +378,8 @@ static func _apply(
 	var later: bool = effect.comes_later()
 	match effect.does:
 		AbilityEffect.Does.DAMAGE:
-			var base: float = c.heal_power if effect.damage_from_healing else c.damage
+			var healing: bool = effect.damage_from == AbilityEffect.Scale.FIGHTER_HEALING
+			var base: float = c.heal_power if healing else c.damage
 			var amount: float = base * effect.multiplier
 			if receiver.health_fraction() < effect.low_health_below:
 				amount *= effect.low_multiplier

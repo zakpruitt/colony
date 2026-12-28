@@ -1,9 +1,9 @@
 extends AbilityKitFixture
-## Spec 382: burns, bleeds, chills and mends add up, each effect for its own time; nothing cuts a
-## status short; what lands around a target lands around where it fell; the Knight begins a Whirl of
-## Coals only with an enemy in its reach; and a talent that leaves a burn or a bleed gives what its
-## data promises. The heroes deal 10 (hero 2 deals 20) and stand still, so every blow told is a
-## status's or a landing's.
+## Spec 382: burns, bleeds and mends add up, each effect for its own time; nothing cuts a status
+## short; what lands around a target lands around where it fell; the Knight begins a Whirl of Coals
+## only with an enemy in its reach; and a talent that leaves a burn or a bleed gives what its data
+## promises. The heroes deal 10 (hero 2 deals 20) and stand still, so every blow told is a status's
+## or a landing's.
 
 const HERO: int = 1
 const FRIEND: int = 2
@@ -19,7 +19,7 @@ const REST: int = 10 * TPS
 const ENDLESS: int = 100_000_000
 ## The statuses that hurt each second.
 const HURTING: Array[AbilityEffect.Status] = [
-	AbilityEffect.Status.BURNING, AbilityEffect.Status.BLEEDING, AbilityEffect.Status.CHILLED
+	AbilityEffect.Status.BURNING, AbilityEffect.Status.BLEEDING
 ]
 
 

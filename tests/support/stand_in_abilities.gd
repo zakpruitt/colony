@@ -105,7 +105,7 @@ const ROWS: Dictionary = {
 				"lands": AbilityEffect.Lands.ENEMIES,
 				"does": AbilityEffect.Does.STATUS,
 				"scale": AbilityEffect.Scale.FIGHTER_DAMAGE,
-				"status": AbilityEffect.Status.CHILLED,
+				"status": AbilityEffect.Status.BLEEDING,
 				"seconds": 6.0,
 				"amount": 0.25
 			},
@@ -441,7 +441,7 @@ const ROWS: Dictionary = {
 				"lands": AbilityEffect.Lands.TARGET,
 				"does": AbilityEffect.Does.DAMAGE,
 				"multiplier": 1.2,
-				"damage_from_healing": true
+				"damage_from": AbilityEffect.Scale.FIGHTER_HEALING
 			},
 			{
 				"lands": AbilityEffect.Lands.TARGET,

@@ -84,6 +84,7 @@ enum Kind {
 	QUEST_FOUND,
 	SKILL_RANKED,
 	FURY_ROSE,
+	BLOW_WAITS,
 }
 
 var kind: Kind
@@ -120,7 +121,8 @@ var target_id: int = -1
 ## [constant PartyOrders.PACE] (0) or [constant PartyOrders.GUARDIANS] (1).
 ## For the ability kinds, with [member source_id] the fighter and [member target_id] whom it is on:
 ## ABILITY_STARTED: the wind-up in ticks; ABILITY_USED: 0; STATUS_BEGAN: how many ticks it lasts;
-## STATUS_ENDED: 0; MISSED: the damage absorbed by a shield (0 for a miss);
+## STATUS_ENDED: 0; MISSED: the damage absorbed by a shield (0 for a miss); BLOW_WAITS, a blow on
+## one that is stopped: the damage waiting, before the status's amount makes it more;
 ## REVIVED: the health it stands up with.
 ## For AREA_CHANGED and AREA_OPENED: the area's position in [method Content.area_ids].
 ## For RESOURCE_GAINED: how many, with [member target_id] the resource's position in
@@ -176,24 +178,24 @@ var target_id: int = -1
 ## [member target_id] the trade's place in [method Content.trade_ids].
 ## For FURY_ROSE: how many times the fury of [member source_id], a guardian, has risen in the fight.
 var amount: int = 0
-## Crit for HIT; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for ENCOUNTER_ENDED;
-## "a hazard sprang" for QUEST_MISSED; "a living hero has the microskill" for QUEST_FOUND;
-## "a shield absorbed it" for MISSED.
+## Crit for HIT and BLOW_WAITS; "is a heal" for PROJECTILE_LAUNCHED; "the heroes won" for
+## ENCOUNTER_ENDED; "a hazard sprang" for QUEST_MISSED; "a living hero has the microskill" for
+## QUEST_FOUND; "a shield absorbed it" for MISSED.
 var flag: bool = false
 ## The [AbilityDef] id for ABILITY_STARTED, ABILITY_USED and STATUS_BEGAN (the ability that put
 ## the status there), for STATUS_ENDED, for EFFECT_LAID and EFFECT_LANDED; the node for
-## TALENT_TAKEN; empty otherwise, but for HIT, HEALED and MISSED, where it is what dealt it (a
-## pet's ability goes by the pet's id):
+## TALENT_TAKEN; empty otherwise, but for HIT, BLOW_WAITS, HEALED and MISSED, where it is what
+## dealt it (a pet's ability goes by the pet's id):
 ## [br]- the ability that did it, at once, later or as a passive, the life steal of its blow too;
 ## [br]- for a status that worked, the ability by which that fighter put it there last;
 ## [br]- for a strike that passives multiplied, and for what that strike healed, the last of them;
 ## [br]- for an ordinary strike or heal, landed, dodged or missed, empty ([method is_ordinary]).
 var ability_id: StringName = &""
-## The [enum AbilityEffect.Status] for STATUS_BEGAN and STATUS_ENDED, and for a HIT, HEALED or
-## MISSED that a status dealt as it worked; -1 otherwise.
+## The [enum AbilityEffect.Status] for STATUS_BEGAN and STATUS_ENDED, and for a HIT, BLOW_WAITS,
+## HEALED or MISSED that a status dealt as it worked; -1 otherwise.
 var status: int = -1
-## For HIT, HEALED and MISSED: true when a later landing (EFFECT_LANDED) of the ability dealt it,
-## the first of one with no delay too, though that lands in the tick of the use.
+## For HIT, BLOW_WAITS, HEALED and MISSED: true when a later landing (EFFECT_LANDED) of the ability
+## dealt it, the first of one with no delay too, though that lands in the tick of the use.
 var later: bool = false
 ## For STATUS_BEGAN, how strong the status is as the battle measures it (points, a multiplier or a
 ## chance: [enum AbilityEffect.Status]). It is what this one effect gives, whatever is on already; 0
