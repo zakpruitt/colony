@@ -329,20 +329,10 @@ func _draw_seeds(act: ClassDrawer.Act, seeds: Seeds) -> void:
 
 ## A ring opens where the seed has landed, and a bigger one as the plant opens.
 func _draw_rings(plant: DruidPlant, age: float) -> void:
-	_draw_ring(plant.root, age / LANDS, LANDS_WIDE)
+	paint_ring(plant.root, age / LANDS, LANDS_WIDE)
 	for from: float in [plant.opened, plant.reopened]:
 		if from <= age:
-			_draw_ring(plant.top(age) - Vector2(0.0, 3.0), (age - from) / BURSTS, BURSTS_WIDE)
-
-
-func _draw_ring(at: Vector2, share: float, wide: Vector2) -> void:
-	if share < 0.0 or share >= 1.0:
-		return
-	var radius: float = lerpf(wide.x, wide.y, DrawerMath.ease_out(share))
-	var size := Vector2(radius, radius)
-	var dashed: Vector3 = DrawerCanvas.dashes(size, 3, 3) if share > 0.55 else Vector3.ZERO
-	var ink: Color = inks[4] if share < 0.2 else inks[3] if share < 0.5 else inks[2]
-	drawer.ring(at, size, ink, dashed, DrawerCanvas.RING_POINTS, drawer.floor_row())
+			paint_ring(plant.top(age) - Vector2(0.0, 3.0), (age - from) / BURSTS, BURSTS_WIDE)
 
 
 ## Light falls from the flower down the one that has it, as that is healed.
@@ -383,7 +373,7 @@ func _draw_parachutes(act: ClassDrawer.Act, bed: Bed) -> void:
 		var high: float = lerpf(FLOATS_HIGH.x, FLOATS_HIGH.y, chance(act.salt, i))
 		var sways := Vector2(sin(act.age * 9.0 + i * 2.0) * 2.0 * (1.0 - share), 0.0)
 		_parachute.paint(drawer, inks, over(from, to, share, high) + sways)
-		_draw_ring(to, (act.age - bed.floats) / SETTLES, LANDS_WIDE)
+		paint_ring(to, (act.age - bed.floats) / SETTLES, LANDS_WIDE)
 
 
 ## A cloud leaves the bud, a swarm of motes for each enemy, and hangs about their heads.

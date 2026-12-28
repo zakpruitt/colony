@@ -86,8 +86,10 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 		_fight(augments)
 		if all:
 			await _check_the_whole_seedling()
+			await _check_the_whole_barkskin()
 		else:
 			await _check_seedling()
+			await _check_barkskin()
 
 
 ## A seed flies from the log to the weakest ally's head, and a plant comes up there and on nobody
@@ -172,7 +174,131 @@ func _check_the_whole_seedling() -> void:
 	assert_eq((await _snap()).size(), 0, "and nothing is left")
 
 
+## Plates of bark come at the weakest ally while the Druid winds up, and close round it from the
+## feet up, round nobody else. A blow turns the plate it falls on white and knocks a chip off, and
+## the one that uses its shield up leaves a thin layer. That flies apart five seconds after the use,
+## a light runs up the ally, and nothing is left.
+func _check_barkskin() -> void:
+	_stand_apart(BARKSKIN)
+	var ally: Combatant = _battle.heroes[1]
+	var coat: Rect2i = _coat(ally.id)
+	_cast(BARKSKIN, SimEvent.Kind.ABILITY_STARTED)
+	_play_tick()
+	assert_gt(_lit(await _snap(), coat.grow(20)), 4, "plates are on their way")
+	var from: int = _cast(BARKSKIN).tick
+	var closing: Array[float] = []
+	for beat: int in 4:
+		_play_to(from + beat)
+		closing.append(_middle_row(await _snap(), coat, [Color.WHITE]))
+	for beat: int in 3:
+		assert_lt(closing[beat + 1], closing[beat], "it closes from the feet up: %s" % str(closing))
+	_play_to(from + 8)
+	for id: int in _ally_ids():
+		assert_eq(_lit(await _snap(), _coat(id)) > 0, id == ally.id, "bark on %s" % _name_of(id))
+	var whole: int = _lit(await _snap(), coat)
+	assert_eq(_lit(await _snap(), coat, [Color.WHITE]), 0, "closed, it has no white in it")
+	_strike(_battle.monsters[0], ally, 10)
+	_play_frames()
+	assert_gt(_lit(await _snap(), coat, [Color.WHITE]), 8, "the plate that is struck is white")
+	_play_to(from + 11)
+	var ahead := Rect2i(coat.end.x, coat.position.y, 20, coat.size.y)
+	assert_gt(_lit(await _snap(), ahead), 5, "a chip has come off")
+	_play_to(from + 25)
+	var chipped: int = _lit(await _snap(), coat)
+	assert_between(chipped, whole / 2, whole - 3, "and is gone from the plate")
+	var shield: float = ally.statuses[AbilityEffect.Status.SHIELDED].amount
+	_strike(_battle.monsters[0], ally, ceili(shield) + 1)
+	_play_to(from + 49)
+	assert_between(_lit(await _snap(), coat), 20, chipped / 2, "used up, a thin layer is left")
+	_play_to(from + 51)
+	var low: int = _light_on(await _snap(), ally.id)
+	_play_to(from + 53)
+	var high: int = _light_on(await _snap(), ally.id)
+	assert_between(low, coat.position.y, _floor_row(), "a light on it")
+	assert_between(high, coat.position.y - 8, low - 8, "which runs up it")
+	assert_eq(_named_at(from + 50, SimEvent.Kind.HEALED), [ally.id] as Array[int], "as it heals")
+	await _check_seen_at([], "the bark")
+	_play_to(from + 65)
+	assert_eq((await _snap()).size(), 0, "and nothing is left")
+
+
+## With its augments each other ally has one plate, ahead of it, bright drops run down inside the
+## coat and rings go out through it. It bursts at the enemies, and shards are at all three as it
+## heals. A thin coat closes on the ally, on nobody else, and is gone ten seconds after the use.
+func _check_the_whole_barkskin() -> void:
+	_stand_apart(BARKSKIN)
+	var ally: int = _battle.heroes[1].id
+	var from: int = _cast(BARKSKIN).tick
+	_play_to(from + 8)
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	var thick: int = _lit(drawn, _coat(ally))
+	for id: int in _ally_ids():
+		if id == ally:
+			continue
+		var there: Rect2i = _coat(id)
+		var back := Rect2i(_mid(id) - Vector2i(11, 18), Vector2i(11, there.size.y))
+		assert_between(_lit(drawn, there), 10, thick / 4, "one plate on %s" % _name_of(id))
+		assert_eq(_lit(drawn, back), 0, "ahead of %s" % _name_of(id))
+	var hollow := Rect2i(_mid(ally) - Vector2i(6, 9), Vector2i(13, 19))
+	assert_gt(_lit(drawn, hollow, [Color.WHITE]), 0, "drops run down inside it")
+	assert_gt(_lit(drawn, hollow, [_tone().dim]), 8, "rings go out through it")
+	await _check_seen_at([], "the bark")
+	_play_to(from + 49)
+	assert_gt(_lit(await _snap(), _between(ally, _foe_ids()[0])), 8, "shards are on their way")
+	_play_into(from + 50)
+	await _check_seen_at(_foe_ids().slice(0, 3), "the shards")
+	for beat: int in [65, 100]:
+		_play_to(from + beat)
+		drawn = await _snap()
+		for id: int in _ally_ids():
+			var much: int = _lit(drawn, _coat(id))
+			if id == ally:
+				assert_between(much, 20, thick * 2 / 3, "%d: a thin coat" % beat)
+			else:
+				assert_eq(much, 0, "%d: none on %s" % [beat, _name_of(id)])
+		await _check_seen_at([], "%d: the new bark" % beat)
+	_play_to(from + 115)
+	assert_eq((await _snap()).size(), 0, "and nothing is left")
+
+
 # --- What is drawn --------------------------------------------------------------
+
+
+## The box that a coat of bark on hero [param id] fills.
+func _coat(id: int) -> Rect2i:
+	return Rect2i(_mid(id) - Vector2i(14, 18), Vector2i(29, 34))
+
+
+## The row that the pixels of [param drawn] in [param box] of one of [param colours] lie about; the
+## box's end for none.
+static func _middle_row(
+	drawn: Dictionary[Vector2i, Color], box: Rect2i, colours: Array[Color]
+) -> float:
+	var found: Dictionary[Vector2i, Color] = _only(drawn, box, colours)
+	var rows: float = 0.0
+	for place: Vector2i in found:
+		rows += place.y
+	return rows / found.size() if not found.is_empty() else float(box.end.y)
+
+
+## The topmost row that is lit right across hero [param id]; the floor's for none.
+func _light_on(drawn: Dictionary[Vector2i, Color], id: int) -> int:
+	var middle: int = _mid(id).x
+	for y: int in range(_floor_row() - 60, _floor_row()):
+		if _longest_run(drawn, y, middle - 9, middle + 9) >= 15:
+			return y
+	return _floor_row()
+
+
+## The most pixels of [param drawn] side by side on row [param y], from [param left] to
+## [param right].
+static func _longest_run(drawn: Dictionary[Vector2i, Color], y: int, left: int, right: int) -> int:
+	var run: int = 0
+	var longest: int = 0
+	for x: int in range(left, right + 1):
+		run = run + 1 if drawn.has(Vector2i(x, y)) else 0
+		longest = maxi(longest, run)
+	return longest
 
 
 ## The box over the head of hero [param id], horns and hat included, as wide as a flower's.
@@ -197,12 +323,7 @@ func _flowers(drawn: Dictionary[Vector2i, Color], id: int) -> bool:
 	var over: Rect2i = _over_head(id)
 	var rows: int = 0
 	for y: int in range(over.position.y, over.end.y):
-		var run: int = 0
-		var longest: int = 0
-		for x: int in range(over.position.x, over.end.x):
-			run = run + 1 if drawn.has(Vector2i(x, y)) else 0
-			longest = maxi(longest, run)
-		rows += 1 if longest >= 9 else 0
+		rows += 1 if _longest_run(drawn, y, over.position.x, over.end.x - 1) >= 9 else 0
 	return rows >= 6
 
 

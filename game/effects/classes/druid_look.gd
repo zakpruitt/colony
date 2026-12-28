@@ -19,8 +19,9 @@ const SLACK: float = 0.1
 const SMALL: float = 11.0
 
 var drawer: DruidDrawer
-## The colours it paints in, in the order of [constant DruidStamp.INKS].
+## The colours it paints in, in the order of [constant DruidStamp.INKS], and those of what flashes.
 var inks := PackedColorArray()
+var lit := PackedColorArray()
 
 
 func _init(by: DruidDrawer) -> void:
@@ -31,6 +32,7 @@ func dress() -> void:
 	super()
 	var worn: DeepglowTone = tone()
 	inks = [drawer.dark, worn.dim, worn.dim.lerp(worn.colour, UNDER_GLOW), worn.hot, Color.WHITE]
+	lit = [drawer.dark, worn.hot, Color.WHITE, Color.WHITE, Color.WHITE]
 
 
 ## Paints on [param _canvas], behind the figures, what [param _act] shows there at its age.
@@ -152,6 +154,18 @@ func those_reached() -> PackedInt32Array:
 	for i: int in drawer.reached_count():
 		ids.append(drawer.reached(i))
 	return ids
+
+
+## Paints a ring that opens at [param at], [param share] (0 to 1) of the way from [param wide]'s
+## first radius to its second: white at first, and in dashes at the end.
+func paint_ring(at: Vector2, share: float, wide: Vector2) -> void:
+	if share < 0.0 or share >= 1.0:
+		return
+	var radius: float = lerpf(wide.x, wide.y, DrawerMath.ease_out(share))
+	var size := Vector2(radius, radius)
+	var dashed: Vector3 = DrawerCanvas.dashes(size, 3, 3) if share > 0.55 else Vector3.ZERO
+	var ink: Color = inks[4] if share < 0.2 else inks[3] if share < 0.5 else inks[2]
+	drawer.ring(at, size, ink, dashed, DrawerCanvas.RING_POINTS, drawer.floor_row())
 
 
 ## How far fighter [param id]'s figure moves, as a share of what a small one's does: the wider it is
