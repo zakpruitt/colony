@@ -352,3 +352,17 @@ func test_r2_a_later_guardian_hits_less_hard() -> void:
 				assert_eq(met.damage, roundi(def.damage * by), "%s: its damage" % what)
 				var health: int = roundi(def.max_health * pow(1.12, deeper))
 				assert_eq(met.max_health, health, "%s: its health" % what)
+
+
+# --- R6 --------------------------------------------------------------------------
+
+
+func test_r6_the_tip_of_its_bar_says_so() -> void:
+	_make_hud(Simulation.new(420))
+	before_guardian(_sim, Expedition.GUARDIAN_EVERY)
+	assert_true(_step_until(_hud.boss_bar.is_showing), "setup: in its fight")
+	# The rule's five seconds as the clock on the wall has them, like every time on screen.
+	var line: String = "It shakes off stuns for 3.3 s after each one."
+	var said: PackedStringArray = _hud.frame_tip.text_for(_hud.boss_bar).split("\n")
+	assert_eq(said[-1], line, "under what a guardian is, and its fury")
+	assert_eq(said.size(), 3, "a line of its own")

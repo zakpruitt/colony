@@ -595,7 +595,7 @@ func test_r6_the_boss_bar() -> void:
 		await _check_row(bar, str(room))
 		await _check_pips(bar, 0, false, "%s: none lit as it begins" % room)
 		var tip: String = main.hud.frame_tip.text_for(bar)
-		assert_eq(tip, "%s\n%s." % [BossBarView.TIP, ONWARD], "%s: its tip" % room)
+		assert_string_starts_with(tip, "%s\n%s.\n" % [BossBarView.TIP, ONWARD])
 		for rise: int in range(1, PIPS + 2):
 			var lit: int = mini(rise, PIPS)
 			var fresh: int = int(rise <= PIPS)  # past the twelfth nothing on the bar changes
@@ -611,7 +611,7 @@ func test_r6_the_boss_bar() -> void:
 			await _check_pips(bar, lit, false, "%s: rise %d is there" % [room, rise])
 			tip = main.hud.frame_tip.text_for(bar)
 			var harder: String = "%s: %d%% harder now." % [ONWARD, 30 * rise]
-			assert_eq(tip, "%s\n%s" % [BossBarView.TIP, harder], "%s: its tip" % room)
+			assert_string_starts_with(tip, "%s\n%s\n" % [BossBarView.TIP, harder])
 		# Nothing else is painted: no line of time, no notch across the bar and no shortfall.
 		var outside: Array[Array] = []
 		for stroke: Array in await _strokes_of(bar):
