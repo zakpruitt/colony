@@ -18,8 +18,10 @@ enum Lands {
 	## one more of the target's side, never the target: of the fighter's enemies the one nearest to
 	## the target, of its own side the one with the lowest share of its health
 	ANOTHER,
-	## the enemy whose strike or action last took health or shield from the target, an ally; the
-	## nearest enemy when that one has fallen or there was none
+	## the enemy whose blow on the target, an ally, the ability undoes, else the one whose strike or
+	## action last took health or shield from it; the nearest enemy when that one has fallen or there
+	## was none. Who that is is settled before any of the ability lands: if it falls after that, this
+	## lands on nobody
 	ITS_STRIKER,
 }
 
@@ -36,7 +38,9 @@ enum Does {
 	REPEAT,
 	## The last strike or action's blow that took health from the receiver, an ally, never happened:
 	## it is healed by what the blow took, and the enemy who dealt it, or the nearest one when that
-	## one has fallen, takes as much, times [member multiplier], from the fighter.
+	## one has fallen, takes as much, times [member multiplier], from the fighter. Which blow and
+	## which enemy are settled before any of the ability lands, for a later landing too: an enemy
+	## that falls after that has nobody in its place.
 	UNDO,
 }
 

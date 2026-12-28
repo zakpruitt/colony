@@ -19,6 +19,24 @@ class Choice:
 		target = aimed_at
 
 
+## A blow that never happened, which the ally it struck has forgotten, and the enemy that feels it
+## instead, or null.
+class Undone:
+	extends RefCounted
+	var blow: Blow
+	var felt_by: Combatant
+
+
+## What a use goes by of its target's past, settled before anything of it lands: whoever falls to
+## what lands has nobody in its place, for the rest of it.
+class Past:
+	extends RefCounted
+	## Whom its effects on the target's striker land on, or null.
+	var striker: Combatant
+	## For each of its effects that undoes blows, the list each of its landings undoes, in turn.
+	var undone: Dictionary[AbilityEffect, Array] = {}
+
+
 ## The action [param c] would use now and its target, or null: of its actions off cooldown, whose
 ## condition holds and which have someone to aim at, the one ready the longest; a tie goes to the
 ## one used least recently ([member Combatant.used], never used first), then to the earlier in
@@ -90,7 +108,8 @@ static func aim(battle: Battle, c: Combatant, ability: AbilityDef) -> Combatant:
 ## ([method AbilityEffect.comes_later]) is laid with [method BattleEchoes.lay] in its place.
 ## Returns false, with no event, if no effect would land on anyone now. [param chain] is how many
 ## passives deep the use is. One with an effect measured by it spends what [param c] has kept
-## ([method FightMemory.spend]), for all its effects, those that come later too.
+## ([method FightMemory.spend]), for all its effects, those that come later too, as all of them go
+## by the target's past as it stood before the first ([Past]).
 static func use(
 	battle: Battle,
 	c: Combatant,
@@ -104,8 +123,9 @@ static func use(
 	if report:
 		battle.record_use(c, target, ability)
 	var kept: int = c.memory.spend() if _spends(ability) else 0
-	_land_each(battle, c, ability, target, chain, kept, false)
-	_land_each(battle, c, ability, target, chain, kept, true)
+	var past: Past = _settle(battle, c, ability, target) if _looks_back(ability) else null
+	_land_each(battle, c, ability, target, past, chain, kept, false)
+	_land_each(battle, c, ability, target, past, chain, kept, true)
 	return true
 
 
@@ -117,14 +137,50 @@ static func _spends(ability: AbilityDef) -> bool:
 	return false
 
 
+## True if an effect of [param ability] goes by its target's past ([Past]).
+static func _looks_back(ability: AbilityDef) -> bool:
+	for effect: AbilityEffect in ability.effects:
+		var undoes: bool = effect.does == AbilityEffect.Does.UNDO
+		if undoes or effect.lands == AbilityEffect.Lands.ITS_STRIKER:
+			return true
+	return false
+
+
+## What [param c]'s [param ability], used on [param target] now, goes by. Whoever suffered a blow it
+## undoes forgets it here, one further back for each landing. The striker of [param target] is who
+## feels the first of its blows undone, though another's has come at its shield since.
+static func _settle(battle: Battle, c: Combatant, ability: AbilityDef, target: Combatant) -> Past:
+	var past := Past.new()
+	for effect: AbilityEffect in ability.effects:
+		if effect.does != AbilityEffect.Does.UNDO:
+			continue
+		var landings: Array[Array] = []
+		for landing: int in maxi(effect.repeats, 1):
+			var blows: Array[Undone] = []
+			for ally: Combatant in _receivers(battle, c, effect, target, target.x):
+				var undone := Undone.new()
+				undone.blow = ally.memory.take_back()
+				undone.felt_by = battle.aim.striker_of(c, ally)
+				blows.append(undone)
+				if ally == target and past.striker == null:
+					past.striker = undone.felt_by
+			landings.append(blows)
+		past.undone[effect] = landings
+	if past.striker == null:
+		past.striker = battle.aim.striker_of(c, target)
+	return past
+
+
 ## Lands or lays, in order, the effects of [param ability] that are pushes, or with
 ## [param pushes] false those that are not. Effects due on one tick land in the order they were
-## laid, so a push that comes later lands last too.
+## laid, so a push that comes later lands last too. [param past] is null for one that does not look
+## back.
 static func _land_each(
 	battle: Battle,
 	c: Combatant,
 	ability: AbilityDef,
 	target: Combatant,
+	past: Past,
 	chain: int,
 	kept: int,
 	pushes: bool
@@ -133,10 +189,17 @@ static func _land_each(
 		var effect: AbilityEffect = ability.effects[i]
 		if effect.on_strike or (effect.does == AbilityEffect.Does.PUSH) != pushes:
 			continue
+		var on: Combatant = target
+		if effect.lands == AbilityEffect.Lands.ITS_STRIKER:
+			on = past.striker
+		if on == null:
+			continue
 		if effect.comes_later():
-			BattleEchoes.lay(battle, c, ability, i, target, chain, kept)
+			BattleEchoes.lay(battle, c, ability, i, on, chain, kept, past)
+		elif effect.does == AbilityEffect.Does.UNDO:
+			undo(battle, c, ability, effect, past.undone[effect][0] as Array[Undone], chain)
 		else:
-			land(battle, c, ability, effect, target, chain, 0.0, kept)
+			land(battle, c, ability, effect, on, chain, 0.0, kept)
 
 
 ## True if an effect of [param c]'s [param ability], used on [param target] now, would land on
@@ -150,7 +213,7 @@ static func lands_any(battle: Battle, c: Combatant, ability: AbilityDef, target:
 
 ## [param effect] of [param c]'s [param ability], used on [param target], lands now on everyone
 ## it finds; one that lands on the floor finds them around [param place]. [param kept] is the kept
-## damage the use spent.
+## damage the use spent. One that undoes blows lands by [method undo] instead.
 static func land(
 	battle: Battle,
 	c: Combatant,
@@ -316,7 +379,7 @@ static func _condition_holds(
 ## The one fighter [param effect] of [param c]'s, used on [param target], would find now: its
 ## target, the fighter itself, or the one its [member AbilityEffect.lands] names; null when there
 ## is none, and for an effect that finds everyone of a side or a place. One on its target's striker
-## that comes later has that enemy for its target ([method BattleEchoes.lay]).
+## has that enemy for its target once it is settled who that is ([Past]).
 static func one_found(
 	battle: Battle, c: Combatant, effect: AbilityEffect, target: Combatant
 ) -> Combatant:
@@ -455,44 +518,27 @@ static func _apply(
 				var blow: Blow = _blow_of(c, ability, effect, struck, chain)
 				blow.critical = first.critical
 				_strike_again(battle, c, struck, blow, first.amount * effect.multiplier)
-		AbilityEffect.Does.UNDO:
-			var undone: Blow = receiver.memory.take_back()
-			if undone != null:
-				undo(battle, c, ability, effect, undone, chain)
 
 
-## The last blow each ally that [param effect] of [param c]'s, an UNDO used on [param target],
-## lands on now remembers, to be undone later: from here on none of them remembers it.
-static func set_aside(
-	battle: Battle, c: Combatant, effect: AbilityEffect, target: Combatant
-) -> Array[Blow]:
-	var blows: Array[Blow] = []
-	for ally: Combatant in _receivers(battle, c, effect, target, target.x):
-		blows.append(ally.memory.take_back())
-	return blows
-
-
-## [param undone], a blow on an ally of [param c]'s, never happened, by [param effect] of
-## [param ability]: the ally is healed by what it took, and who dealt it, or the nearest enemy when
-## that one has fallen, takes as much, times the effect's multiplier. Whoever dealt it counts as the
-## last to have struck that ally, though another's blow has come at its shield since.
+## [param undone], one landing's blows, never happened, by [param effect] of [param c]'s
+## [param ability]: each ally of them that still stands is healed by what its blow took, and whoever
+## feels that instead takes as much, times the effect's multiplier.
 static func undo(
 	battle: Battle,
 	c: Combatant,
 	ability: AbilityDef,
 	effect: AbilityEffect,
-	undone: Blow,
+	undone: Array[Undone],
 	chain: int
 ) -> void:
-	var ally: Combatant = battle.combatant(undone.target_id)
-	ally.memory.striker_id = undone.source_id
-	battle.heal(c, ally, undone.took, ability.id, -1, effect.comes_later())
-	var dealer: Combatant = battle.combatant(undone.source_id)
-	if not dealer.is_alive():
-		dealer = battle.aim.nearest_enemy(c)
-	if dealer != null:
-		var blow: Blow = _blow_of(c, ability, effect, dealer, chain)
-		_strike_again(battle, c, dealer, blow, undone.took * effect.multiplier)
+	for each: Undone in undone:
+		var ally: Combatant = battle.combatant(each.blow.target_id)
+		if not ally.is_alive():
+			continue
+		battle.heal(c, ally, each.blow.took, ability.id, -1, effect.comes_later())
+		if each.felt_by != null:
+			var blow: Blow = _blow_of(c, ability, effect, each.felt_by, chain)
+			_strike_again(battle, c, each.felt_by, blow, each.blow.took * effect.multiplier)
 
 
 ## A blow of [param effect] of [param c]'s [param ability] for [param receiver], its damage still to

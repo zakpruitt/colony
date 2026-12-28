@@ -2833,9 +2833,8 @@ it alone may leave `move` empty: that hint is for a hero's body.
   anyone acts, only while something waits. Each landing sends `EFFECT_LANDED` (the same names and
   place) before what it does and is worked out then through `BattleAbilities.land`, as an action's
   effect: the user's damage and statuses now, the receivers standing now, armour, the passives a hit
-  sets off. Two things are settled as it is laid instead, whatever strikes the target meanwhile: the enemy that
-  `Lands.ITS_STRIKER` names, who is the echo's target from then on, and the blow a `Does.UNDO` undoes, which the
-  target forgets at once and the echo keeps. One on its target alone (`TARGET`, `ITS_STRIKER`) lands on nobody,
+  sets off. What the ability goes by of its target's past alone is settled with the use, before anything of it lands
+  (below, "A blow again, a blow undone"). One on its target alone (`TARGET`, `ITS_STRIKER`) lands on nobody,
   untold, once the target is dead; one around it (`AROUND_TARGET`) lands around where it fell, so a look takes its
   place from the event and not from the target's figure, which may be gone. Any lands though its user has fallen.
   `Battle.end` drops everything still waiting, with no event, and nothing of it is saved.
@@ -2851,6 +2850,11 @@ it alone may leave `move` empty: that hint is for a hero's body.
   from the effect's user; `Does.UNDO` heals an ally of the last blow that hurt it and sends as much back to who
   dealt it. Either is as much damage as there was, times the effect's `multiplier`: only a shield or a
   stop changes it as it lands, and it is no blow of the user's own to repeat (`Blow.again`, `SimEvent.again`).
+  What an ability strikes back at is settled in
+  `BattleAbilities.use` before the first of its effects, for all of them, those that come later too
+  (`BattleAbilities.Past`): the blows each landing of an `UNDO` undoes, which the ally forgets there and then, who
+  feels each of them (its dealer, or the nearest enemy when that one has fallen), and with them the enemy that
+  `Lands.ITS_STRIKER` names. When the first blow sent back fells that enemy, what is left lands on nobody.
 - **Kept damage** is spent whole by the ability that measures by it, as it lands (`BattleAbilities.use`): one
   number for all its effects, handed to those that come later too (`BattleEchoes.Echo.kept`). Only a hero's
   ability may (`AbilityEffect.validate(heros)`).

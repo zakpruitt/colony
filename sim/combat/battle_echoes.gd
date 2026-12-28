@@ -4,8 +4,8 @@ extends RefCounted
 ## repeats or lands on the floor is laid as its ability lands and kept in [member Battle.echoes]
 ## until its last landing. Each landing is worked out as it happens, as an action's effect is:
 ## the user's damage and statuses then, the receivers standing then, the passives it sets off. Only
-## what it goes by of the target's past (who struck it, a blow to undo) is settled as it is laid,
-## whatever has struck that ally since. Stateless: what waits lives on the [Battle].
+## what it goes by of the target's past was settled with its use ([BattleAbilities.Past]), whatever
+## has struck that ally since. Stateless: what waits lives on the [Battle].
 
 ## Where an effect lands that is on its echo's target alone, and on nobody once that one is dead.
 const ON_ITS_TARGET: Array[AbilityEffect.Lands] = [
@@ -23,8 +23,9 @@ class Echo:
 	var index: int
 	## Whom the ability was used on; for an effect on that one's striker, the striker.
 	var target: Combatant
-	## For an UNDO: the blows each landing still to come undoes, the next one's first.
-	var undone: Array[Array] = []
+	## For an effect that undoes blows: those each landing still to come undoes, the next one's
+	## first.
+	var undone: Array = []
 	## For a floor effect: where the target stood as the ability landed, in tiles.
 	var place: float
 	var chain: int
@@ -40,8 +41,9 @@ class Echo:
 
 ## [param c]'s [param ability] has landed on [param target]: its effect at [param index] is laid
 ## (EFFECT_LAID, its life the ticks to its last landing) and lands first after its delay; with
-## no delay, at once. [param chain] is how many passives deep the use was, [param kept] the kept
-## damage it spent.
+## no delay, at once. An effect on the target's striker is laid on that enemy. [param chain] is how
+## many passives deep the use was, [param kept] the kept damage it spent and [param past] what it
+## goes by of the past, or null.
 static func lay(
 	battle: Battle,
 	c: Combatant,
@@ -49,7 +51,8 @@ static func lay(
 	index: int,
 	target: Combatant,
 	chain: int,
-	kept: int = 0
+	kept: int,
+	past: BattleAbilities.Past
 ) -> void:
 	var effect: AbilityEffect = ability.effects[index]
 	var echo := Echo.new()
@@ -64,7 +67,8 @@ static func lay(
 	echo.every = Combatant.seconds_to_ticks(effect.every)
 	echo.left = maxi(effect.repeats, 1)
 	echo.due = battle.tick + wait
-	_settle(battle, echo, effect)
+	if effect.does == AbilityEffect.Does.UNDO:
+		echo.undone = past.undone[effect]
 	var laid: SimEvent = battle.record(
 		SimEvent.Kind.EFFECT_LAID, c.id, index, wait + (echo.left - 1) * echo.every
 	)
@@ -119,25 +123,12 @@ static func _land(battle: Battle, echo: Echo) -> void:
 	landed.x = _centre(battle, echo, effect)
 	landed.radius = _size(effect)
 	if effect.does == AbilityEffect.Does.UNDO:
-		for undone: Blow in echo.undone.pop_front() as Array[Blow]:
-			if battle.combatant(undone.target_id).is_alive():
-				BattleAbilities.undo(battle, echo.user, echo.ability, effect, undone, echo.chain)
+		var undone: Array[BattleAbilities.Undone] = echo.undone.pop_front()
+		BattleAbilities.undo(battle, echo.user, echo.ability, effect, undone, echo.chain)
 		return
 	BattleAbilities.land(
 		battle, echo.user, echo.ability, effect, echo.target, echo.chain, echo.place, echo.kept
 	)
-
-
-## Settles, as [param echo] is laid, what its landings go by of its target's past: the enemy that
-## struck it last, and the blow that each landing of an UNDO undoes, one further back each time.
-static func _settle(battle: Battle, echo: Echo, effect: AbilityEffect) -> void:
-	if effect.lands == AbilityEffect.Lands.ITS_STRIKER:
-		var striker: Combatant = battle.aim.striker_of(echo.user, echo.target)
-		if striker != null:
-			echo.target = striker
-	if effect.does == AbilityEffect.Does.UNDO:
-		for landing: int in echo.left:
-			echo.undone.append(BattleAbilities.set_aside(battle, echo.user, effect, echo.target))
 
 
 ## Where [param effect] is centred now: the floor's place, its target, the one fighter it lands on,

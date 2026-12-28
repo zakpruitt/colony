@@ -1,9 +1,8 @@
-extends AbilityKitFixture
-## FightMemory (spec 403): which of the blows it is told of a fighter keeps, and as what. What an
-## ability makes of them is test_403's.
+extends QuietFightFixture
+## FightMemory (spec 403): which of the blows it is told of a fighter keeps, and as what; and when
+## an ability asks for them (411's R9): before any of it lands. What an ability makes of them is
+## test_403's.
 
-const STRIKE := Battle.Via.STRIKE
-const ACTION := Battle.Via.ACTION
 const PASSIVE := Battle.Via.PASSIVE
 const STATUS := Battle.Via.STATUS
 const MOST: int = 100
@@ -61,4 +60,113 @@ func test_who_struck_it_and_what_that_took() -> void:
 	assert_eq(_memory.striker_id, 3, "a strike a shield stopped, and no passive or status after it")
 	assert_eq(_memory.hurts.size(), 1, "only a strike's or an action's that took health")
 	assert_same(_memory.take_back(), through)
+	assert_eq(_memory.striker_id, 2, "whoever dealt the one taken back counts as the last")
 	assert_eq(_memory.kept, 40, "every one of them is kept")
+
+
+# --- When an ability asks for them -------------------------------------------
+
+
+## What an ability does later to who struck its ally, and to the blow before, goes by the fight as
+## it was before any of it landed. Whose blow was undone is the one who struck.
+func test_whom_an_ability_strikes_back_at_is_settled_before_it_lands() -> void:
+	for fallen: bool in [false, true]:
+		var battle: Battle = _quiet(2, 3)
+		_blow(battle, FOE, FRIEND, 7)
+		_blow(battle, FOE_2, FRIEND, 5)
+		_give_status(battle, USER, FRIEND, _st("SHIELDED", LONG, 0.01, "TARGET", BY_HEALTH))
+		_blow(battle, FOE_3, FRIEND, 1)
+		assert_eq(
+			_told_by(battle, USER, _turn(), FRIEND).slice(1),
+			[
+				"HEALED 1 1 2 5 false turn",
+				"HIT 1 1 12 5 false turn",
+				"EFFECT_LAID 1 1 1 2 false turn at 2.000 within 0.000",
+				"EFFECT_LAID 1 1 2 2 false turn at 10.000 within 0.000",
+				"STATUS_BEGAN 1 1 12 10 false turn status 8",
+			],
+			"the last that hurt it, not the one on its shield"
+		)
+		_blow(battle, FOE_3, FRIEND, 3)
+		if fallen:
+			_blow(battle, USER, FOE_2, 10_000)
+		battle.drain_events()
+		var expected: Array[String] = [
+			"EFFECT_LANDED 3 1 1 0 false turn at 2.000 within 0.000",
+			"HEALED 3 1 2 7 false turn later",
+			"HIT 3 1 11 7 false turn later",
+			"EFFECT_LANDED 3 1 2 0 false turn at 10.000 within 0.000",
+			"HIT 3 1 12 10 false turn later",
+		]
+		var why: String = "fallen since: nobody, untold" if fallen else "the same enemy"
+		assert_eq(event_lines(run_battle(battle, 2)), expected.slice(0, 3 if fallen else 5), why)
+
+
+## One that its own blow fells, sent back, has nobody in its place, though two more stand beside it:
+## neither for what lands with that blow nor for what comes later, the blow it dealt before too.
+func test_nobody_stands_in_for_one_that_its_own_blow_fells() -> void:
+	var battle: Battle = _quiet(2, 3)
+	_blow(battle, FOE_2, FRIEND, 7)
+	_blow(battle, FOE_2, FRIEND, 5)
+	battle.combatant(FOE_2).health = 5
+	assert_eq(
+		_told_by(battle, USER, _turn(), FRIEND).slice(1),
+		[
+			"HEALED 1 1 2 5 false turn",
+			"HIT 1 1 12 5 false turn",
+			"DIED 1 12 -1 0 false",
+			"EFFECT_LAID 1 1 1 2 false turn at 2.000 within 0.000",
+			"EFFECT_LAID 1 1 2 2 false turn at 10.000 within 0.000",
+		],
+		"it falls, and nobody else is weakened"
+	)
+	assert_eq(
+		event_lines(run_battle(battle, 5)),
+		[
+			"EFFECT_LANDED 3 1 1 0 false turn at 2.000 within 0.000",
+			"HEALED 3 1 2 7 false turn later",
+		],
+		"the ally has back what the blow before took, and nobody is struck"
+	)
+	assert_eq(battle.combatant(FRIEND).health, 100, "as if neither had been")
+
+	# One that had fallen before the ability landed has the nearest in its place for all of it.
+	battle = _quiet(2, 3)
+	_blow(battle, FOE_2, FRIEND, 7)
+	_blow(battle, FOE_2, FRIEND, 5)
+	_blow(battle, USER, FOE_2, 10_000)
+	var turn: AbilityDef = _turn()
+	BattleAbilities.use(battle, battle.combatant(USER), turn, battle.combatant(FRIEND))
+	battle.combatant(FOE_3).x = 4.0
+	var struck: Array[SimEvent] = _of_kind(run_battle(battle, 5), SimEvent.Kind.HIT, USER)
+	assert_eq(_targets(struck), _ints([FOE_2, FOE, FOE, FOE]), "whoever is nearer since")
+
+	# With no enemy left to feel it, the ally is healed all the same.
+	battle = _quiet(2, 1)
+	_blow(battle, FOE, FRIEND, 7)
+	_blow(battle, FOE, FRIEND, 5)
+	_blow(battle, USER, FOE, 10_000)
+	assert_eq(
+		_told_by(battle, USER, _turn(), FRIEND).slice(1),
+		[
+			"HEALED 1 1 2 5 false turn",
+			"EFFECT_LAID 1 1 1 2 false turn at 2.000 within 0.000",
+		],
+		"nobody left"
+	)
+
+
+## An action that undoes the last two blows on an ally, the second later, and does more to who
+## struck it, at once and later.
+func _turn() -> AbilityDef:
+	var late: Dictionary = {"delay": 0.2}
+	return _action(
+		&"turn",
+		[
+			_fx("UNDO", "TARGET"),
+			_fx("UNDO", "TARGET", late),
+			_fx("DAMAGE", "ITS_STRIKER", late),
+			_st("WEAKENED", 1.0, 0.5, "ITS_STRIKER"),
+		],
+		{"aim": "WEAKEST_ALLY"}
+	)
