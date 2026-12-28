@@ -35,6 +35,15 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   curve this way and its first full round landed inside every window. An exponential price spends
   almost all of its total in its last few ranks, so a step of 0.001 in a growth near 1.24 moves the
   Colony maxed by 5 to 10 hours.
+- **An hour on three seeds is luck to a tenth.** With and without `--gather --works` the same game had the Clay Colossus
+  fall at 2.24 and 2.03 hours on seeds 1 to 3, and at 2.13 both ways on seeds 1 to 12. `--stop-beaten=<area>` ends a run
+  as that area's guardian falls, so with five processes twelve seeds take a minute to the second one and four to the
+  last. Fit on twelve, then look at the three a spec or a test names.
+- **"Before" and "after" differ by your change alone.** Three games of 300 hours take half an hour: rebase first, then
+  play both. The hours of a tree that lacks a spec `dev` already has can be compared with nothing.
+- **A long run that you stop plays on.** On Windows, stopping `dev.py sim` from outside ends the Python and leaves the
+  Godot it started, which holds a thread until its hours are played. Find it by the `--path` and the options in its
+  command line and stop it by its process id, never by name.
 - **How the game plays is on record.** `RecordedGames` (`tests/support/recorded_games.gd`) plays thirteen
   games: flat and winding stages, every class, each guardian, an old save, and a busy colony whose player
   uses everything there is. `tests/recorded/test_380_recorded_games.json` holds the state hash of each every
@@ -212,6 +221,13 @@ and the starter of its role. So a hero is fitted before a cache may hold it, aga
   for every party. On twelve seeds two parties in three kept their level, and two in 32 moved by two. The fury makes a
   close fight go either way: past Mossy Hollow a party wins up to seven of twelve at the level under its own. Before you
   act on a single level: `--seeds=12`, and a test that asks who wins at one plays twelve fights too.
+- **Three seeds say little of how far the parties lie apart.** Of eight levels, each good to one or two, the distance
+  is from the luckiest to the unluckiest: at 22 damages of the Deep Maw from 760 to 1,000 it was 4 to 7 on twelve seeds
+  and 5 to 9 on three, and one alone kept to 5 on both. `tools/tests/runs/test_parties.py` plays three, so it can fail
+  on a change that is right: look with `--seeds=12` before you move a number for it.
+- **Try a guardian's numbers in a script**, not in its file: one in `.shots/` that sets `Content.monster(id).damage` and
+  asks a `GuardianFights` who wins tries a dozen values in one run. One that extends `tools/godot/run_sim.gd` and sets it
+  in `_start` plays the hours with it.
 - **`no <role>`** (`--without`) is how many more levels the other three need with that hero left out: what the role is
   worth. `never`, here or under `level`: the cap is not enough.
 - **`--heroes --level=N`** puts each class among the first heroes of the other roles, for 60 seconds against foes who
