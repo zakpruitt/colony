@@ -5,10 +5,9 @@ extends FxText
 ## hero is drawn in, at the smallest size of the numbers' font, it rises a little and is gone in
 ## [constant LIFE] seconds. A hero has one at a time: its next takes the place of the one showing.
 ##
-## It is never over a number. It starts where none is or will be soon, and steps aside from one that
-## comes over it; with no room near its place it goes. The pool holds it among the names of
-## abilities, so a number looks for room beside it, and a name and it part as two names do
-## ([AbilityEffects]).
+## It is never over a number, an ability's name or another's word. It starts where none is or will
+## be soon, and steps aside from one that comes over it; with no room near its place it goes. The
+## pool holds it among the names of abilities, so a number looks for room beside it.
 
 ## Seconds it shows, and pixels it rises in each.
 const LIFE: float = 0.7
@@ -33,7 +32,7 @@ const SPOTS: Array[Vector2] = [
 	Vector2(26, 0),
 	Vector2(-26, 0),
 ]
-## The moments ahead, in seconds, at which a number is looked at for a spot clear of it.
+## The moments ahead, in seconds, at which what is written is looked at for a spot clear of it.
 const LOOKS: Array[float] = [0.0, 0.1, 0.2, 0.3, 0.45, 0.6]
 ## A frame longer than this, in seconds, catches up on a stall: no word lasts through one.
 const STALL: float = World.STALL_TICKS / GamePace.TICKS_A_SECOND
@@ -76,13 +75,13 @@ static func say(world: World, said: String, at: Vector2, id: int) -> void:
 		word.free()
 
 
-## Moves it on by [param delta] seconds. False once its life is over, in a stall, and when a number
-## has come over it and there is no room beside.
+## Moves it on by [param delta] seconds. False once its life is over, in a stall, and when something
+## written has come over it and there is no room beside.
 func advance(delta: float) -> bool:
 	if delta > STALL or not super(delta):
 		return false
 	_stand()
-	return not _is_on(_numbers(0.0, delta)) or _find_room(delta)
+	return not _is_on(_written(0.0, delta)) or _find_room(delta)
 
 
 ## Puts it at its place, [member screen_offset] from where it is said and inside the band the words
@@ -92,17 +91,14 @@ func _stand() -> void:
 	position += WordBand.shift(rect(), WordBand.of(_world.camera))
 
 
-## Moves it to the first of [constant SPOTS] where it lies on no name, and on no number now or at
-## any of [constant LOOKS]; false when each has one. [param delta] as [method _numbers] has it.
+## Moves it to the first of [constant SPOTS] where it lies on nothing written, now or at any of
+## [constant LOOKS]; false when each has something. [param delta] as [method _written] has it.
 func _find_room(delta: float) -> bool:
 	var taken: Array[Rect2] = []
-	for other: Node2D in _world.fx.nodes(BUDGET):
-		if other != self:
-			taken.append((other as FxText).rect())
 	for later: float in LOOKS:
 		if age + later >= life:
 			break
-		for there: Rect2 in _numbers(later, delta):
+		for there: Rect2 in _written(later, delta):
 			there.position.y += RISE * later  # as far down as the word will have risen by then
 			taken.append(there)
 	for spot: Vector2 in SPOTS:
@@ -121,16 +117,18 @@ func _is_on(taken: Array[Rect2]) -> bool:
 	return false
 
 
-## The boxes of the numbers, and of the words shown with them, in [param later] seconds. In the
-## pool's advance by [param delta] seconds the texts made after this one have still to move on.
-func _numbers(later: float, delta: float) -> Array[Rect2]:
+## The boxes of the numbers and the words shown with them, of the names and of the other small
+## words, in [param later] seconds. In the pool's advance by [param delta] seconds the texts made
+## after this one have still to move on.
+func _written(later: float, delta: float) -> Array[Rect2]:
 	var found: Array[Rect2] = []
 	var within: Rect2 = WordBand.of(_world.camera)
-	for node: Node2D in _world.fx.nodes(&"combat_text"):
-		var number := node as FxText
-		var at_age: float = number.age + later + (delta if number.order > order else 0.0)
-		if at_age < number.life:
-			var there: Rect2 = number.rect_at(at_age)
-			there.position += WordBand.shift(there, within)
-			found.append(there)
+	for budget: StringName in [&"combat_text", BUDGET]:
+		for node: Node2D in _world.fx.nodes(budget):
+			var other := node as FxText
+			var at_age: float = other.age + later + (delta if other.order > order else 0.0)
+			if other != self and at_age < other.life:
+				var there: Rect2 = other.rect_at(at_age)
+				there.position += WordBand.shift(there, within)
+				found.append(there)
 	return found
