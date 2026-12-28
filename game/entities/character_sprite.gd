@@ -103,6 +103,10 @@ const SIT_BOW: float = 0.25
 const SIT_ARM: float = -0.2
 const SIT_WEAPON: float = -1.6
 
+## A part that turns, bobs and lies down with another, as if drawn on it: a snail's eyes are on
+## stalks that stand on its head.
+const RIDES: Dictionary[StringName, StringName] = {&"stalks": &"head"}
+
 ## How far apart in their cycles two characters created one after another start (a fraction of a
 ## cycle: the golden ratio spreads any number of them evenly).
 const PHASE_SPREAD: float = 0.618034
@@ -233,12 +237,13 @@ func _process(delta: float) -> void:
 
 
 func _notification(what: int) -> void:
-	if what != NOTIFICATION_VISIBILITY_CHANGED or not visible or _rig == null:
-		return
-	look.show_due()
-	# Shown again with a pose left unmade: made now, whether or not a frame advances it.
-	if _pose_due:
-		_apply_pose()
+	if what == NOTIFICATION_VISIBILITY_CHANGED and visible and _rig != null:
+		look.show_due()
+		# Shown again with a pose left unmade: made now, whether or not a frame advances it.
+		if _pose_due:
+			_apply_pose()
+	elif what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_EXIT_TREE:
+		hold_pose(&"")
 
 
 ## Stands still, breathing. Ends a walk; an attack or a hit in progress plays on.
@@ -335,6 +340,17 @@ func revive() -> void:
 	visible = true
 
 
+## Holds pose [param pose] of the figure's sheet of poses, until another is held; &"" is the
+## figure itself, and so is a pose it has not got. It lets go of one as it falls, is hidden or
+## leaves the tree, and holds none while it lies fallen.
+func hold_pose(pose: StringName) -> void:
+	var was: PixelSheet = look.drawn_sheet
+	look.pose = &"" if _dead else pose
+	if look.drawn_sheet != was:
+		_rest_on(look.drawn_sheet)
+		_apply_pose()
+
+
 ## Faces right for 1 and left for -1, mirroring in place around the pivot.
 func set_facing(direction: int) -> void:
 	var facing: int = -1 if direction < 0 else 1
@@ -399,7 +415,7 @@ func advance(delta: float) -> void:
 		_apply_pose()
 
 
-## Ends all it was doing, at once: its walk, its seat, its moves, its blow and its flinch.
+## Ends all it was doing, at once: its walk, its seat, its moves, its blow, its flinch and its pose.
 func _end_all() -> void:
 	_walking = false
 	sitting = false
@@ -408,6 +424,7 @@ func _end_all() -> void:
 	_attack_time = -1.0
 	_cancel_time = -1.0
 	_hit_time = -1.0
+	hold_pose(&"")
 
 
 ## True while nothing but its breath moves it: not held, walking, sitting, attacking, hit or dying.
@@ -456,22 +473,18 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 	_mirror.add_child(_rig)
 	for part_name: String in sheet.part_names:
 		var key: StringName = StringName(part_name)
-		var pivot: Vector2i = sheet.part_pivot(key)
 		var part := Sprite2D.new()
 		part.name = part_name
 		part.texture = sheet.part(key)
 		part.centered = false
 		part.use_parent_material = true
 		part.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_rest_offset[key] = -Vector2(pivot)
-		_rest_position[key] = Vector2(pivot - sheet.pivot)
-		part.offset = _rest_offset[key]
-		part.position = _rest_position[key]
 		_rig.add_child(part)
 		_parts[key] = part
+	_rest_on(sheet)
+	_reset_pose()
 	set_facing(1)
 	if look.is_deepglow():
-		hulls.find_floor(_parts, SheetHulls.of(sheet, sheet_path), sheet)
 		look.shine(self, _rig, _parts)
 		var class_id: StringName = HeroLooks.class_drawn_by(sheet_path)
 		if not class_id.is_empty():
@@ -488,6 +501,17 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 		monster = MonsterLife.make(id, self, sheet, _mirror, _rig, _parts, _phase)
 		_monster_hop = monster.moves.hop()
 		add_child(monster)
+
+
+## Rests each part where [param sheet] has it, to turn about its own pivot there, over the floor
+## under them all.
+func _rest_on(sheet: PixelSheet) -> void:
+	for key: StringName in _parts:
+		var pivot: Vector2i = sheet.part_pivot(RIDES.get(key, key) as StringName)
+		_rest_offset[key] = -Vector2(pivot)
+		_rest_position[key] = Vector2(pivot - sheet.pivot)
+	if look.is_deepglow():
+		hulls.find_floor(_parts, SheetHulls.of(sheet, HeroPoses.path_of(sheet)), sheet)
 
 
 func _set_area(shown: StringName) -> void:
@@ -589,9 +613,10 @@ func _apply_pose() -> void:
 	for key: StringName in _parts:
 		if key == HeroLife.DRONE and _life != null:
 			continue  # it hovers at rest in its life, which places it
+		var lead: StringName = RIDES.get(key, key)
 		var part: Sprite2D = _parts[key]
-		part.offset = _rest_offset[key] + _nudge_of(key)
-		part.transform = Transform2D(_turn_of(key), _rest_position[key])
+		part.offset = _rest_offset[key] + _nudge_of(lead)
+		part.transform = Transform2D(_turn_of(lead), _rest_position[key])
 	if _parts.has(&"arm") and _parts.has(&"weapon"):
 		var grip: Vector2 = _rest_position[&"weapon"] - _rest_position[&"arm"]
 		var in_hand := Transform2D(_turn_of(&"weapon"), grip)
