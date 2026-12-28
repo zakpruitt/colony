@@ -34,7 +34,7 @@ harder the longer the fight lasts, so damage and a support still matter and no f
   Nothing else of theirs changes. Losing costs what it does today.
 - **R4. Ordinary rooms are as they are:** no ordinary monster's number changes.
 - **R5. The level a guardian asks for** (`AreaDef.guardian_level`, which the goals and the defeat note tell) is 9, 22, 31
-  and 51 in the areas' order: about where the starting party beats it by 391's command (within three levels), and near
+  and 52 in the areas' order: about where the starting party beats it by 391's command (within three levels), and near
   where the measured player first does.
 - **R6. The boss bar shows the fury in place of the time.** The time line, the notch across the bar, the shortfall
   behind it and every word about time go. Where the time line was stands a row of twelve pips, as wide as the bar: one
@@ -52,7 +52,7 @@ harder the longer the fight lasts, so damage and a support still matter and no f
   other three inside theirs, the Bone Lord's beginning at 5.0 again; all recorded again
   (`tools/tests/runs/test_sim_hours.py`). In the lead's trial games, with 394's heroes, they fell at hours 0.36, 2.3,
   5.7 and 15.4. The Deep Maw was fitted again on the lane's games of seeds 1 to 12, as the test's three are slow ones:
-  at 460,000 and 1,040 she fell at a mean of 13.6 hours, 5% stronger at 15.0.
+  at 460,000 and 1,040 she fell at a mean of 13.6 hours, and at the numbers above at 14.8.
 - **R10. Nobody lies where they should not.** A hero who has fallen lies still where it fell: a guardian that walks over
   it moves it by no pixel (today it jumps aside for a frame or three, by 10 to 47 pixels, in the freeze of a critical
   hit). A monster slain in a fight that a rest follows at once goes as it does after any other won fight (today it lies
