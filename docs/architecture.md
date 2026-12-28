@@ -759,7 +759,9 @@ list until then, so one opened meanwhile stands elsewhere. Every key cap is pain
   tents, bedrolls, logs and flame are `Sprite2D`s of the game's sheets. `refresh` seats
   `Party.bench`, up to `SEATS` (nine), at `SEAT_SPOTS` when the bench or what one of them wears
   (`World.looks`) changes: the first four at the fire, the others about the camp in the order of their
-  distance from it, each facing what `CampSpots.FACES` says it stands by. Each is a `CharacterSprite`
+  distance from it, each facing what `CampSpots.FACES` says it stands by. They are drawn from the fire
+  outward (`_outward`), so what a hero trails further than its place is wide, a ribbon or a tail, passes
+  behind whoever stands there, as in the world. Each is a `CharacterSprite`
   made for a window (`WindowFigure`), with a name `Label` under it (of two seats within `NAME_ROOM` the
   outer one's on the second line, so neighbours never meet) and a box `Control` over it that tips and
   says `hero_picked` (the window shows the Heroes tab). The figures' `process_mode` is disabled: only

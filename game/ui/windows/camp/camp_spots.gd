@@ -6,13 +6,13 @@ extends RefCounted
 ## ([CampThings]).
 ##
 ## A hero at camp stands at a [code]seat[/code], the first four at the fire and each of the others
-## by the thing it faces ([constant FACES]). A seat's ground is kept clear of the other seats and of
-## whatever answers the mouse, as wide as the widest hero and what goes with it: 32 pixels, from 15
-## behind its feet to 16 before them. Two whose backs are to each other stand further apart, as a
-## ribbon trails further than that.
+## by the thing it faces ([constant FACES]). A seat's ground is as wide as the widest hero and what
+## goes with it: 32 pixels, from 15 behind its feet to 16 before them. It is kept clear of the other
+## seats, of whatever answers the mouse and of a keeper's tool at the end of its swing. Two whose
+## backs are to each other stand further apart, as a ribbon trails further than that.
 
 ## Sprite pixels right of the fire the camp extends to. Whatever stands further right raises it.
-const REACH: int = 653
+const REACH: int = 666
 
 const SPOTS: Dictionary[StringName, int] = {
 	&"thing_deep_lore": -192,
@@ -44,16 +44,16 @@ const SPOTS: Dictionary[StringName, int] = {
 	&"seat_5": 216,
 	&"beacon": 256,
 	&"kiln": 306,
-	&"seat_6": 347,
-	&"trophy_0": 372,
-	&"trophy_1": 388,
-	&"trophy_2": 404,
-	&"trophy_3": 420,
-	&"apothecary": 456,
-	&"board": 494,
-	&"seat_7": 526,
-	&"seat_8": 574,
-	&"elder_tree": 617,
+	&"seat_6": 360,
+	&"trophy_0": 385,
+	&"trophy_1": 401,
+	&"trophy_2": 417,
+	&"trophy_3": 433,
+	&"apothecary": 469,
+	&"board": 507,
+	&"seat_7": 539,
+	&"seat_8": 587,
+	&"elder_tree": 630,
 }
 
 ## What a hero at each seat faces.

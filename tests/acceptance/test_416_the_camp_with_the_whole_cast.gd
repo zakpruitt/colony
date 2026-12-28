@@ -15,10 +15,12 @@ const NINE: int = 9
 const NINTH: int = NINE - 1
 ## What the five away from the fire stand by.
 const BY: Array[StringName] = [&"tent", &"trader", &"kiln", &"board", &"elder_tree"]
-## Sprite pixels: the most between a place and what its hero stands by, and the least between two
-## names on one line.
-const NEAR: float = 12.0
+## Sprite pixels: the most between a place and what its hero stands by (a keeper swings its tool
+## in it), and the least between two names on one line.
+const NEAR: float = 16.0
 const NAMES_APART: float = 2.0
+## Sprite pixels the longest ribbon or tail may trail behind its hero's feet.
+const TRAILS: float = 39.0
 ## Sprite pixels the camp is looked along by between two looks at what it costs.
 const PAN_STEP: float = 20.0
 
@@ -524,12 +526,39 @@ func test_r3_clear_of_everything_at_every_rank() -> void:
 						% [level, seat, thing, place, things[thing]]
 					)
 				)
+	# A keeper's tool swings further out than the keeper is pressed.
+	for workshop: CampWorkshop in scene.workshop_list:
+		var stroke: Rect2 = _stroke_of(main, workshop)
+		for seat: int in NINE:
+			var place: Rect2 = _room_of(scene, seat, widest)
+			assert_false(
+				place.intersects(stroke),
+				"seat %d clear of %s at work: %s, %s" % [seat, workshop.name, place, stroke]
+			)
 	# The things of the upgrades, the works and their keepers, the trophies, the board, the trader
 	# and the pets were all there to be met.
 	var most: int = Content.upgrade_ids().size() + 2 * Content.workshop_ids().size()
 	most += Content.great_work_ids().size() + Content.area_ids().size() + Content.pet_ids().size()
 	assert_gte(seen.size(), most + 2, "setup: all of the camp: %s" % [seen.keys()])
 	main.free()
+
+
+## All that [param workshop]'s keeper covers through a stroke at its work, in the scene's pixels.
+func _stroke_of(main: Main, workshop: CampWorkshop) -> Rect2:
+	var to_scene: Transform2D = main.hud.shop.campsite.get_global_transform().affine_inverse()
+	var covers := Rect2(workshop.keeper.position, Vector2.ZERO)
+	var strokes: int = 0
+	for i: int in roundi(CampWorkshop.WORK_EVERY / STEP):
+		_frame(main, 0)
+		strokes += 1 if workshop.keeper.is_attacking() else 0
+		for node: Node in workshop.keeper.find_children("*", "Sprite2D", true, false):
+			var part: Sprite2D = node
+			var ink := Rect2(part.texture.get_image().get_used_rect())
+			if part.is_visible_in_tree() and ink.has_area():
+				ink.position += part.offset
+				covers = covers.merge(to_scene * part.get_global_transform() * ink)
+	assert_gt(strokes, 0, "setup: %s's keeper works" % workshop.name)
+	return covers
 
 
 ## What stands in the camp that a click does nothing on, by its node's name.
@@ -613,6 +642,48 @@ func test_r3_no_two_names_meet() -> void:
 		under.size.x = longest
 		for at: Control in low:
 			assert_false(under.intersects(at.get_global_rect()), "seat %d's, %s" % [seat, at.name])
+	main.free()
+
+
+## A ribbon or a tail reaches further than its hero's room: it passes behind whoever stands there,
+## with everybody home and whoever came home last. Its hero shows until none of it is left to see.
+func test_r3_what_trails_passes_behind_the_next() -> void:
+	var main: Main = await _nine_at_camp()
+	var sim: Simulation = main.simulation
+	var scene: CampScene = main.hud.shop.campsite
+	if scene.figures.size() != NINE:
+		fail_test("nine stand")
+		return
+	for home: int in range(-1, 4):
+		if home >= 0:
+			var class_id: StringName = sim.party.bench[home].class_id
+			give_trip(sim, class_id, 100_000)
+			await _play_still(main)
+			assert_null(scene.figures[home], "setup: seat %d is out" % home)
+			give_trip(sim, class_id)
+			await _play_still(main)
+		var met: int = 0
+		for seat: int in NINE:
+			var hero: CharacterSprite = scene.figures[seat]
+			for other: int in NINE:
+				var next: CharacterSprite = scene.figures[other]
+				var behind: float = (hero.position.x - next.position.x) * hero.seat.facing
+				if behind <= 0.0 or behind > TRAILS * CampScene.SCALE:
+					continue
+				met += 1
+				assert_gt(
+					next.get_index(),
+					hero.get_index(),
+					"%d home: %d before %d" % [home, other, seat]
+				)
+		assert_gte(met, 2, "setup: either side of the fire one stands behind another")
+	var by_the_trader: int = CampSpots.at(CampScene.SEAT_SPOTS[5])
+	assert_eq(scene.figures[5].seat.facing, -1, "setup: what it trails is on its right")
+	scene.pan_to(by_the_trader + scene.size.x / 2.0 / CampScene.SCALE + TRAILS - 1.0)
+	for i: int in PAN_FRAMES:
+		_frame(main, 0)
+	assert_lt(scene.figures[5].position.x, 0.0, "setup: it stands out of view")
+	assert_true(scene.figures[5].visible, "the end of what it trails is not")
 	main.free()
 
 

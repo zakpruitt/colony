@@ -70,8 +70,9 @@ const SEAT_SPOTS: Array[StringName] = [
 ]
 ## Sprite pixels the words under a seat may take: two seats nearer than this have them on two lines.
 const NAME_ROOM: int = 40
-## Sprite pixels out of view a seat stands before nothing of its hero shows: a ribbon trails behind.
-const OUT_OF_VIEW: float = 32.0
+## Sprite pixels out of view a seat stands before nothing of its hero shows: as far as the longest
+## of what trails behind one, a snake's tail.
+const OUT_OF_VIEW: float = 39.0
 ## The words under a figure's tip.
 const AT_CAMP: String = "At Camp"
 ## UI pixels the rank stands in from the scene's top left.
@@ -172,6 +173,8 @@ var _seat_seen: Array[ShownValues] = []
 var _name_left: PackedFloat32Array = PackedFloat32Array()
 var _name_below: PackedFloat32Array = PackedFloat32Array()
 var _seat_picks: Array[Callable] = []
+## The seats from the fire outward, the order their heroes are drawn in.
+var _outward: Array[int] = []
 ## The reach the room to pan was last worked out for.
 var _reach_seen: float = -1.0
 
@@ -268,6 +271,11 @@ func _make_props() -> void:
 
 ## Each seat's name and its box, empty.
 func _make_seats() -> void:
+	_outward.assign(range(SEATS))
+	_outward.sort_custom(
+		func(a: int, b: int) -> bool:
+			return absi(CampSpots.at(SEAT_SPOTS[a])) < absi(CampSpots.at(SEAT_SPOTS[b]))
+	)
 	_name_left.resize(SEATS)
 	for seat: int in SEATS:
 		var line: float = float(UiText.LINE_HEIGHT) if _is_outer_of_two(seat) else 0.0
@@ -385,6 +393,12 @@ func _seat_bench() -> void:
 			_make_seat(i, bench[i])
 			made = true
 	if made:
+		# What a hero trails, away from the fire, passes behind whoever stands there.
+		for seat: int in _outward:
+			var figure: CharacterSprite = figures[seat] if seat < count else null
+			for stands: CanvasItem in [figure, pennants[seat], sacks[seat]]:
+				if stands != null:
+					move_child(stands, -1)
 		# Names and boxes stand over every figure.
 		for seat: int in SEATS:
 			move_child(names[seat], -1)
