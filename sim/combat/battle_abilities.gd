@@ -75,8 +75,10 @@ static func aim(battle: Battle, c: Combatant, ability: AbilityDef) -> Combatant:
 		AbilityDef.Aim.SELF:
 			return c
 		AbilityDef.Aim.WEAKEST_ALLY:
-			return _weakest(battle.aim.allies_of(c))
-		AbilityDef.Aim.WEAKEST_ENEMY, AbilityDef.Aim.FURTHEST_ENEMY:
+			return battle.aim.weakest_ally(c)
+		AbilityDef.Aim.DAMAGE_ALLY:
+			return battle.aim.damage_ally(c)
+		AbilityDef.Aim.WEAKEST_ENEMY, AbilityDef.Aim.FURTHEST_ENEMY, AbilityDef.Aim.STRONGEST_ENEMY:
 			return battle.aim.best_enemy(c, ability.aim)
 	return battle.aim.nearest_enemy(c)
 
@@ -87,7 +89,8 @@ static func aim(battle: Battle, c: Combatant, ability: AbilityDef) -> Combatant:
 ## multiplies a strike belongs to the strike and is not done here; one that comes later
 ## ([method AbilityEffect.comes_later]) is laid with [method BattleEchoes.lay] in its place.
 ## Returns false, with no event, if no effect would land on anyone now. [param chain] is how many
-## passives deep the use is.
+## passives deep the use is. One with an effect measured by it spends what [param c] has kept
+## ([method FightMemory.spend]), for all its effects, those that come later too.
 static func use(
 	battle: Battle,
 	c: Combatant,
@@ -100,25 +103,40 @@ static func use(
 		return false
 	if report:
 		battle.record_use(c, target, ability)
-	_land_each(battle, c, ability, target, chain, false)
-	_land_each(battle, c, ability, target, chain, true)
+	var kept: int = c.memory.spend() if _spends(ability) else 0
+	_land_each(battle, c, ability, target, chain, kept, false)
+	_land_each(battle, c, ability, target, chain, kept, true)
 	return true
+
+
+## True if an effect of [param ability] is measured by the damage its user has kept.
+static func _spends(ability: AbilityDef) -> bool:
+	for effect: AbilityEffect in ability.effects:
+		if effect.is_measured_by(AbilityEffect.Scale.KEPT):
+			return true
+	return false
 
 
 ## Lands or lays, in order, the effects of [param ability] that are pushes, or with
 ## [param pushes] false those that are not. Effects due on one tick land in the order they were
 ## laid, so a push that comes later lands last too.
 static func _land_each(
-	battle: Battle, c: Combatant, ability: AbilityDef, target: Combatant, chain: int, pushes: bool
+	battle: Battle,
+	c: Combatant,
+	ability: AbilityDef,
+	target: Combatant,
+	chain: int,
+	kept: int,
+	pushes: bool
 ) -> void:
 	for i: int in ability.effects.size():
 		var effect: AbilityEffect = ability.effects[i]
 		if effect.on_strike or (effect.does == AbilityEffect.Does.PUSH) != pushes:
 			continue
 		if effect.comes_later():
-			BattleEchoes.lay(battle, c, ability, i, target, chain)
+			BattleEchoes.lay(battle, c, ability, i, target, chain, kept)
 		else:
-			land(battle, c, ability, effect, target, chain)
+			land(battle, c, ability, effect, target, chain, 0.0, kept)
 
 
 ## True if an effect of [param c]'s [param ability], used on [param target] now, would land on
@@ -131,7 +149,8 @@ static func lands_any(battle: Battle, c: Combatant, ability: AbilityDef, target:
 
 
 ## [param effect] of [param c]'s [param ability], used on [param target], lands now on everyone
-## it finds; one that lands on the floor finds them around [param place].
+## it finds; one that lands on the floor finds them around [param place]. [param kept] is the kept
+## damage the use spent.
 static func land(
 	battle: Battle,
 	c: Combatant,
@@ -139,21 +158,25 @@ static func land(
 	effect: AbilityEffect,
 	target: Combatant,
 	chain: int,
-	place: float = 0.0
+	place: float = 0.0,
+	kept: int = 0
 ) -> void:
 	var reviving: bool = effect.does == AbilityEffect.Does.REVIVE
 	for receiver: Combatant in _receivers(battle, c, effect, target, place):
 		# Worked out before any of them, so one that a passive set off by an earlier receiver
 		# has killed is passed over: nothing but a revive lands on the dead.
 		if receiver.is_alive() != reviving:
-			_apply(battle, c, ability, effect, receiver, chain)
+			_apply(battle, c, ability, effect, receiver, chain, kept)
 
 
 ## The passives of [param c] that multiply the ordinary strike it is landing on [param target]
-## now (see [method AbilityDef.boosts_strike]), each counted and rolled as [method fire] does.
+## now (see [method AbilityDef.boosts_strike]), each counted and rolled as [method fire] does; none
+## for a strike that waits on the stopped.
 static func strike_boosts(battle: Battle, c: Combatant, target: Combatant) -> Array[AbilityDef]:
 	var boosts: Array[AbilityDef] = []
 	if c.abilities.is_empty() or not target.is_alive():
+		return boosts
+	if target.has_status(AbilityEffect.Status.STOPPED):
 		return boosts
 	for ability: AbilityDef in c.abilities:
 		if not ability.boosts_strike():
@@ -167,31 +190,39 @@ static func strike_boosts(battle: Battle, c: Combatant, target: Combatant) -> Ar
 	return boosts
 
 
+## Rolls whether [param blow] of [param source]'s that is not critical becomes so, if a keen status
+## is on [param source], and notes how much of the chance that made it critical is that status's:
+## its own chance was [param own].
+static func sharpen(battle: Battle, source: Combatant, blow: Blow, own: float) -> void:
+	var keen: CombatStatus = source.status(AbilityEffect.Status.KEEN)
+	if keen == null:
+		return
+	if not blow.critical:
+		blow.critical = battle.roll_chance(keen.amount)
+	if blow.critical:
+		var added: float = maxf(1.0 - own, 0.0) * keen.amount
+		blow.keen = added / (own + added)
+
+
 ## Every fighter's passives that answer to the fight starting.
 static func fight_starts(battle: Battle) -> void:
 	for c: Combatant in battle.fighters():
 		fire(battle, c, AbilityDef.Trigger.FIGHT_STARTS, c)
 
 
-## The passives set off by [param source] dealing damage to [param target], whose share of
+## The passives set off by [param blow] of [param source]'s on [param target], whose share of
 ## health was [param before] and is [param left] by this damage alone: what a passive set off here
 ## does to it after is answered as that passive's own damage. Landing a hit or a crit, and being
 ## hit, answer ordinary strikes and actions only; falling below a share, a kill and an ally's
 ## death answer any damage, a passive's or a status's too, so passives can set off passives:
-## [constant MAX_CHAIN] limits how deep, [param chain] being how deep the damage already is.
+## [constant MAX_CHAIN] limits how deep, [member Blow.chain] being how deep the damage already is.
 static func after_damage(
-	battle: Battle,
-	source: Combatant,
-	target: Combatant,
-	before: float,
-	left: float,
-	crit: bool,
-	via: Battle.Via,
-	chain: int
+	battle: Battle, source: Combatant, target: Combatant, before: float, left: float, blow: Blow
 ) -> void:
-	if via == Battle.Via.STRIKE or via == Battle.Via.ACTION:
+	var chain: int = blow.chain
+	if blow.is_struck():
 		fire(battle, source, AbilityDef.Trigger.LANDS_HIT, target, 0.0, chain)
-		if crit:
+		if blow.critical:
 			fire(battle, source, AbilityDef.Trigger.LANDS_CRIT, target, 0.0, chain)
 		fire(battle, target, AbilityDef.Trigger.IS_HIT, source, 0.0, chain)
 	if left > 0.0:
@@ -282,19 +313,33 @@ static func _condition_holds(
 	return true
 
 
-## The living one of [param side] with the lowest share of health, the first on a tie.
-static func _weakest(side: Array[Combatant]) -> Combatant:
-	var weakest: Combatant = null
-	for c: Combatant in side:
-		if c.is_alive() and (weakest == null or c.health_fraction() < weakest.health_fraction()):
-			weakest = c
-	return weakest
+## The one fighter [param effect] of [param c]'s, used on [param target], would find now: its
+## target, the fighter itself, or the one its [member AbilityEffect.lands] names; null when there
+## is none, and for an effect that finds everyone of a side or a place.
+static func one_found(
+	battle: Battle, c: Combatant, effect: AbilityEffect, target: Combatant
+) -> Combatant:
+	match effect.lands:
+		AbilityEffect.Lands.TARGET:
+			return target
+		AbilityEffect.Lands.SELF:
+			return c
+		AbilityEffect.Lands.NEAREST_ENEMY:
+			return battle.aim.nearest_enemy(c)
+		AbilityEffect.Lands.STRONGEST_ENEMY:
+			return battle.aim.best_enemy(c, AbilityDef.Aim.STRONGEST_ENEMY)
+		AbilityEffect.Lands.ANOTHER:
+			return battle.aim.another(c, target)
+		AbilityEffect.Lands.ITS_STRIKER:
+			return battle.aim.striker_of(c, target)
+	return null
 
 
 ## True if [param effect] of [param c]'s, used on [param target], would land on [param receiver]
-## now: on the living, or for a revive on the fallen of the fighter's own side; never, if it hurts,
-## on an enemy that is untouchable. One that lands on the floor lands around [param place]. It
-## changes nothing and builds nothing.
+## now: on the living, or for a revive on the fallen of the fighter's own side who has not been
+## stood up in this fight; never, if it hurts, on an enemy that is untouchable, nor for a blow that
+## happens again or is undone on one who remembers none. One that lands on the floor lands around
+## [param place]. It changes nothing and builds nothing.
 static func lands_on(
 	battle: Battle,
 	c: Combatant,
@@ -306,15 +351,6 @@ static func lands_on(
 	var by_place: bool = false
 	var center: float = c.x
 	match effect.lands:
-		AbilityEffect.Lands.TARGET:
-			if receiver != target:
-				return false
-		AbilityEffect.Lands.SELF:
-			if receiver != c:
-				return false
-		AbilityEffect.Lands.NEAREST_ENEMY:
-			if receiver != battle.aim.nearest_enemy(c):
-				return false
 		AbilityEffect.Lands.AROUND_TARGET, AbilityEffect.Lands.GROUND:
 			if receiver.team != target.team:
 				return false
@@ -329,14 +365,20 @@ static func lands_on(
 				return false
 			by_place = effect.radius > 0.0
 		_:
-			return false
+			if receiver != one_found(battle, c, effect, target):
+				return false
 	if by_place and absf(receiver.x - center) > effect.radius + Battle.EPSILON:
 		return false
 	if effect.does == AbilityEffect.Does.REVIVE:
-		if receiver.is_alive() or receiver.team != c.team:
+		if receiver.is_alive() or receiver.team != c.team or receiver.memory.stood_up:
 			return false
 	elif not receiver.is_alive():
 		return false
+	match effect.does:
+		AbilityEffect.Does.REPEAT:
+			return receiver.memory.to_repeat(effect.best) != null
+		AbilityEffect.Does.UNDO:
+			return not receiver.memory.hurts.is_empty()
 	return effect.is_helpful() or not battle.aim.untouchable(c, receiver)
 
 
@@ -346,25 +388,36 @@ static func _receivers(
 ) -> Array[Combatant]:
 	var pool: Array[Combatant] = []
 	match effect.lands:
-		AbilityEffect.Lands.TARGET:
-			pool = [target]
-		AbilityEffect.Lands.SELF:
-			pool = [c]
 		AbilityEffect.Lands.AROUND_TARGET, AbilityEffect.Lands.GROUND:
 			pool = battle.aim.allies_of(target)
 		AbilityEffect.Lands.ALLIES:
 			pool = battle.aim.allies_of(c)
 		AbilityEffect.Lands.ENEMIES:
 			pool = battle.aim.enemies_of(c)
-		AbilityEffect.Lands.NEAREST_ENEMY:
-			var nearest: Combatant = battle.aim.nearest_enemy(c)
-			if nearest != null:
-				pool = [nearest]
+		_:
+			var one: Combatant = one_found(battle, c, effect, target)
+			if one != null:
+				pool = [one]
 	var found: Array[Combatant] = []
 	for receiver: Combatant in pool:
 		if lands_on(battle, c, effect, target, receiver, place):
 			found.append(receiver)
 	return found
+
+
+## What the size of an effect of [param user]'s on [param receiver] is a multiple of: [param scale],
+## [param kept] being the kept damage its ability spent.
+static func measure(
+	scale: AbilityEffect.Scale, user: Combatant, receiver: Combatant, kept: int
+) -> float:
+	match scale:
+		AbilityEffect.Scale.FIGHTER_DAMAGE:
+			return user.damage
+		AbilityEffect.Scale.FIGHTER_HEALING:
+			return user.heal_power
+		AbilityEffect.Scale.KEPT:
+			return kept
+	return receiver.max_health
 
 
 static func _apply(
@@ -373,33 +426,87 @@ static func _apply(
 	ability: AbilityDef,
 	effect: AbilityEffect,
 	receiver: Combatant,
-	chain: int
+	chain: int,
+	kept: int
 ) -> void:
-	var later: bool = effect.comes_later()
 	match effect.does:
 		AbilityEffect.Does.DAMAGE:
-			var base: float = c.heal_power if effect.damage_from_healing else c.damage
-			var amount: float = base * effect.multiplier
-			if receiver.health_fraction() < effect.low_health_below:
-				amount *= effect.low_multiplier
-			amount *= c.dealt_multiplier()
-			if not effect.ignores_armor:
-				amount -= receiver.armor
-			amount *= receiver.taken_multiplier()
-			var via: Battle.Via = Battle.Via.ACTION if ability.is_action() else Battle.Via.PASSIVE
-			var dealt: int = battle.deal(
-				c, receiver, maxi(1, roundi(amount)), false, via, chain, ability.id, -1, later
-			)
-			if effect.life_steal > 0.0 and dealt > 0 and c.is_alive():
-				battle.heal(c, c, roundi(dealt * effect.life_steal), ability.id, -1, later)
+			var blow: Blow = _blow_of(c, ability, effect, receiver, chain)
+			_strike_with(battle, c, effect, receiver, blow, kept)
 		AbilityEffect.Does.HEAL:
-			var base: float = receiver.max_health
-			if effect.scale == AbilityEffect.Scale.FIGHTER_HEALING:
-				base = c.heal_power
-			battle.heal(c, receiver, roundi(base * effect.multiplier), ability.id, -1, later)
+			var base: float = measure(effect.scale, c, receiver, kept)
+			var healed: int = roundi(base * effect.multiplier)
+			battle.heal(c, receiver, healed, ability.id, -1, effect.comes_later())
 		AbilityEffect.Does.PUSH:
 			battle.push(c, receiver, effect.push_tiles)
 		AbilityEffect.Does.REVIVE:
 			battle.revive(c, receiver, effect.revive_share)
 		AbilityEffect.Does.STATUS:
-			BattleStatuses.apply(battle, c, receiver, effect, ability.id)
+			BattleStatuses.apply(battle, c, receiver, effect, ability.id, kept)
+		AbilityEffect.Does.REPEAT:
+			var first: Blow = receiver.memory.to_repeat(effect.best)
+			if first == null:
+				return
+			var struck: Combatant = battle.combatant(first.target_id)
+			if not struck.is_alive():
+				struck = battle.aim.nearest_enemy(receiver)
+			if struck != null:
+				var blow: Blow = _blow_of(c, ability, effect, struck, chain)
+				blow.critical = first.critical
+				_strike_again(battle, c, struck, blow, first.amount * effect.multiplier)
+		AbilityEffect.Does.UNDO:
+			var undone: Blow = receiver.memory.take_back()
+			if undone == null:
+				return
+			battle.heal(c, receiver, undone.took, ability.id, -1, effect.comes_later())
+			var dealer: Combatant = battle.combatant(undone.source_id)
+			if not dealer.is_alive():
+				dealer = battle.aim.nearest_enemy(c)
+			if dealer != null:
+				var blow: Blow = _blow_of(c, ability, effect, dealer, chain)
+				_strike_again(battle, c, dealer, blow, undone.took * effect.multiplier)
+
+
+## A blow of [param effect] of [param c]'s [param ability] for [param receiver], its damage still to
+## say.
+static func _blow_of(
+	c: Combatant, ability: AbilityDef, effect: AbilityEffect, receiver: Combatant, chain: int
+) -> Blow:
+	var via: Battle.Via = Battle.Via.ACTION if ability.is_action() else Battle.Via.PASSIVE
+	var blow := Blow.new(c, receiver, via)
+	blow.by = ability.id
+	blow.chain = chain
+	blow.later = effect.comes_later()
+	return blow
+
+
+## [param blow] of a DAMAGE [param effect] of [param c]'s strikes [param receiver].
+static func _strike_with(
+	battle: Battle, c: Combatant, effect: AbilityEffect, receiver: Combatant, blow: Blow, kept: int
+) -> void:
+	blow.critical = effect.critical
+	if not effect.critical:
+		sharpen(battle, c, blow, 0.0)
+	var amount: float = measure(effect.damage_from, c, receiver, kept) * effect.multiplier
+	if receiver.health_fraction() < effect.low_health_below:
+		amount *= effect.low_multiplier
+	amount *= c.dealt_multiplier()
+	if blow.critical:
+		amount *= Blow.CRITICAL
+	if not effect.ignores_armor:
+		amount -= receiver.armor
+	amount *= receiver.taken_multiplier()
+	blow.amount = maxi(1, roundi(amount))
+	var dealt: int = battle.land_blow(c, receiver, blow)
+	if effect.life_steal > 0.0 and dealt > 0 and c.is_alive():
+		battle.heal(c, c, roundi(dealt * effect.life_steal), blow.by, -1, blow.later)
+
+
+## [param blow] of [param c]'s strikes [param struck] for [param amount] and no more or less: it is
+## one that has happened, so nothing on either of them changes it.
+static func _strike_again(
+	battle: Battle, c: Combatant, struck: Combatant, blow: Blow, amount: float
+) -> void:
+	blow.again = true
+	blow.amount = maxi(1, roundi(amount))
+	battle.land_blow(c, struck, blow)

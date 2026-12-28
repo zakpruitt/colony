@@ -10,13 +10,15 @@ extends RefCounted
 ## heard). A battle lands what comes later before any fighter acts in a tick, and tells each
 ## landing's EFFECT_LANDED just before what it does; so a landing reached the fighters a blow,
 ## heal, absorbed blow or status (its own ability's) from its user names after it, before
-## anything else begins ([constant OTHER_THINGS]). A hero's own shot (a bolt, or for a hero that
-## strikes without one its blow) lands after the tick's landings, so its blow or heal may follow
-## one with nothing between: it is known from the PROJECTILE_LAUNCHED (or the ATTACK_STARTED of
-## a blow) that told of it, and of the hero's blows and heals on its target in the tick it is
-## due, the last is the shot's, or the only one unless that target died (a landing that killed
-## it, the shot then missing, still counts). A ground or area landing reaches only fighters whose
-## picture stands within its radius and the drawer's slack, unless it lands on a whole side.
+## anything else begins ([constant OTHER_THINGS]). A blow on one who is stopped counts as it comes
+## (BLOW_WAITS), for a landing and for a shot alike; as it lands at last it is something else
+## ([method SimEvent.has_waited]). A hero's own shot (a bolt, or for a hero that strikes without
+## one its blow) lands after the tick's landings, so its blow or heal may follow one with nothing
+## between: it is known from the PROJECTILE_LAUNCHED (or the ATTACK_STARTED of a blow) that told of
+## it, and of the hero's blows and heals on its target in the tick it is due, the last is the
+## shot's, or the only one unless that target died (a landing that killed it, the shot then
+## missing, still counts). A ground or area landing reaches only fighters whose picture stands
+## within its radius and the drawer's slack, unless it lands on a whole side.
 ## The drawer hears every event first ([method hear], from a connection made before
 ## [ClassDrawers] listens), so a landing's EFFECT_LANDED closes the one before it, and [method
 ## open] then opens it as the drawer is handed it.
@@ -135,14 +137,14 @@ func hear(event: SimEvent) -> void:
 				_action_begun(event)
 		SimEvent.Kind.DIED:
 			_note_death(event)
-	if event.kind in OTHER_THINGS:
+	if event.kind in OTHER_THINGS or event.has_waited():
 		_open = -1  # a landing is opened again as the drawer is handed it, after this
 		return
 	var slot: int = _due_slot(event)
 	var noted: int = -1
 	if _open >= 0:
 		match event.kind:
-			SimEvent.Kind.HIT, SimEvent.Kind.HEALED:
+			SimEvent.Kind.HIT, SimEvent.Kind.HEALED, SimEvent.Kind.BLOW_WAITS:
 				noted = _reach(event)
 			SimEvent.Kind.STATUS_BEGAN:
 				if event.ability_id == _landings[_open].ability_id:
@@ -308,7 +310,7 @@ func _find_shot(slot: int) -> void:
 ## -1 for none.
 func _due_slot(event: SimEvent) -> int:
 	match event.kind:
-		SimEvent.Kind.HIT, SimEvent.Kind.MISSED, SimEvent.Kind.HEALED:
+		SimEvent.Kind.HIT, SimEvent.Kind.MISSED, SimEvent.Kind.HEALED, SimEvent.Kind.BLOW_WAITS:
 			pass
 		_:
 			return -1

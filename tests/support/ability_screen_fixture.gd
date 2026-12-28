@@ -131,13 +131,11 @@ func _status(kind: int, seconds: float = 6.0) -> AbilityEffect:
 	match kind:
 		AbilityEffect.Status.SHIELDED:
 			effect.amount = 0.5
-		AbilityEffect.Status.BURNING, AbilityEffect.Status.BLEEDING:
-			effect.amount = 0.01
-		AbilityEffect.Status.CHILLED, AbilityEffect.Status.MENDING:
+		AbilityEffect.Status.BURNING, AbilityEffect.Status.BLEEDING, AbilityEffect.Status.MENDING:
 			effect.amount = 0.01
 		AbilityEffect.Status.HASTED, AbilityEffect.Status.WEAKENED:
 			effect.amount = 0.7
-		AbilityEffect.Status.NIMBLE:
+		AbilityEffect.Status.NIMBLE, AbilityEffect.Status.KEEN, AbilityEffect.Status.BLINDED:
 			effect.amount = 1.0
 		_:
 			effect.amount = 1.3

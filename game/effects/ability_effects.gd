@@ -104,7 +104,6 @@ const MISS_GRAVITY: float = 90.0
 const STATUS_COLORS: Dictionary[int, StringName] = {
 	AbilityEffect.Status.BURNING: &"ember",
 	AbilityEffect.Status.BLEEDING: &"rogue",
-	AbilityEffect.Status.CHILLED: &"mage_hot",
 }
 
 ## The statuses on every fighter.
@@ -196,7 +195,7 @@ func keep_drop_in_band(icon: FxResource) -> void:
 
 
 ## The name of the colour a damage or heal number of [param event] is drawn in: for damage a
-## burning, bleeding or chilled status did, the class's of the hero who put the status there;
+## burning or bleeding status did, the class's of the hero who put the status there;
 ## [param fallback] otherwise, and when no hero did.
 func number_color(event: SimEvent, fallback: StringName) -> StringName:
 	if STATUS_COLORS.has(event.status):
@@ -285,12 +284,12 @@ func _on_sim_event(event: SimEvent) -> void:
 			if recent:
 				champions.call_out(event)
 		SimEvent.Kind.STATUS_BEGAN:
-			if event.status == AbilityEffect.Status.STUNNED:
-				# A stunned fighter loses its wind-up: it never swings at nothing after.
+			if event.status in AbilityEffect.HOLDING:
+				# A fighter held still loses its wind-up: it never swings at nothing after.
 				_stop_glow(event.target_id, true)
-				var stunned: CharacterSprite = _world.character(event.target_id)
-				if stunned != null:
-					stunned.cancel_attack()
+				var held: CharacterSprite = _world.character(event.target_id)
+				if held != null:
+					held.cancel_attack()
 		SimEvent.Kind.ENCOUNTER_ENDED, SimEvent.Kind.PARTY_WIPED, SimEvent.Kind.AREA_CHANGED:
 			_forget_fight()
 		SimEvent.Kind.DEPTH_CHANGED:

@@ -367,10 +367,11 @@ func test_r6_saves() -> void:
 
 func test_r7_new_abilities_do_what_they_say() -> void:
 	# Damage from healing power is a DAMAGE effect's alone.
-	var mend: AbilityEffect = _kit._fx("HEAL", "SELF", {"damage_from_healing": true})
-	assert_true(" ".join(mend.validate()).contains("damage_from_healing"), "refused on a heal")
+	var healing: AbilityEffect.Scale = AbilityEffect.Scale.FIGHTER_HEALING
+	var mend: AbilityEffect = _kit._fx("HEAL", "SELF", {"damage_from": healing})
+	assert_true(" ".join(mend.validate()).contains("damage_from"), "refused on a heal")
 	var judgment: AbilityDef = Content.ability(&"judgment")
-	assert_true(judgment.effects[0].damage_from_healing, "Judgment: from healing")
+	assert_eq(judgment.effects[0].damage_from, healing, "Judgment: from healing")
 	assert_eq(judgment.validate(), PackedStringArray(), "and that passes on a damage effect")
 
 

@@ -72,6 +72,8 @@ var used: Array[StringName] = []
 var uses: Dictionary[StringName, int] = {}
 ## Set by the battle: ordinary strikes made this fight.
 var strikes: int = 0
+## Set by the battle: what the fighter remembers of this fight's blows.
+var memory := FightMemory.new()
 ## Set by the battle: false from an action until the next swing lands (a strike or a heal), so
 ## an action is always followed by a plain swing.
 var swung_since_action: bool = true
@@ -161,6 +163,17 @@ func has_status(kind: AbilityEffect.Status) -> bool:
 	return statuses.has(kind)
 
 
+## True if a status holds this fighter ([constant AbilityEffect.HOLDING]). Asked of everyone every
+## tick, and most have none.
+func is_held() -> bool:
+	if statuses.is_empty():
+		return false
+	for kind: AbilityEffect.Status in AbilityEffect.HOLDING:
+		if statuses.has(kind):
+			return true
+	return false
+
+
 ## The status [param kind] on this fighter, or null.
 func status(kind: AbilityEffect.Status) -> CombatStatus:
 	return statuses.get(kind, null)
@@ -237,7 +250,8 @@ func taken_multiplier() -> float:
 
 ## Clears what one fight leaves on the fighter: statuses, the action in hand, cooldowns
 ## (each action ready at the start, or one cooldown in), once-a-fight passives, the uses counted,
-## the strike count, the part of a tick its waits owe and what its fury added to its damage.
+## the strike count, what it remembers of the blows, the part of a tick its waits owe and what its
+## fury added to its damage.
 func reset_abilities() -> void:
 	if rises > 0:
 		damage = _calm_damage
@@ -248,6 +262,7 @@ func reset_abilities() -> void:
 	statuses.clear()
 	spent.clear()
 	strikes = 0
+	memory = FightMemory.new()
 	swung_since_action = true
 	_tick_owed = 0.0
 	action_ready_tick.clear()

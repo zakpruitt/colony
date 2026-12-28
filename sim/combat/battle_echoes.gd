@@ -19,6 +19,8 @@ class Echo:
 	## For a floor effect: where the target stood as the ability landed, in tiles.
 	var place: float
 	var chain: int
+	## The kept damage its ability spent as it landed, for an effect measured by it.
+	var kept: int
 	## The tick of the next landing.
 	var due: int
 	## Landings still to come.
@@ -29,9 +31,16 @@ class Echo:
 
 ## [param c]'s [param ability] has landed on [param target]: its effect at [param index] is laid
 ## (EFFECT_LAID, its life the ticks to its last landing) and lands first after its delay; with
-## no delay, at once. [param chain] is how many passives deep the use was.
+## no delay, at once. [param chain] is how many passives deep the use was, [param kept] the kept
+## damage it spent.
 static func lay(
-	battle: Battle, c: Combatant, ability: AbilityDef, index: int, target: Combatant, chain: int
+	battle: Battle,
+	c: Combatant,
+	ability: AbilityDef,
+	index: int,
+	target: Combatant,
+	chain: int,
+	kept: int = 0
 ) -> void:
 	var effect: AbilityEffect = ability.effects[index]
 	var echo := Echo.new()
@@ -41,6 +50,7 @@ static func lay(
 	echo.target = target
 	echo.place = target.x
 	echo.chain = chain
+	echo.kept = kept
 	var wait: int = Combatant.seconds_to_ticks(effect.delay) if effect.delay > 0.0 else 0
 	echo.every = Combatant.seconds_to_ticks(effect.every)
 	echo.left = maxi(effect.repeats, 1)
@@ -83,42 +93,39 @@ static func clear(battle: Battle) -> void:
 
 
 ## One landing of [param echo]: EFFECT_LANDED, then the effect on everyone it finds now. One on its
-## target alone lands on nobody, and is not told, once the target is dead; one around its target
-## lands around where it fell.
+## target alone lands on nobody, and is not told, once the target is dead, and one on another of the
+## target's side when there is no other; one around its target lands around where it fell.
 static func _land(battle: Battle, echo: Echo) -> void:
 	var effect: AbilityEffect = echo.ability.effects[echo.index]
 	echo.left -= 1
 	echo.due += echo.every
 	if effect.lands == AbilityEffect.Lands.TARGET and not echo.target.is_alive():
 		return
+	if effect.lands == AbilityEffect.Lands.ANOTHER:
+		if battle.aim.another(echo.user, echo.target) == null:
+			return
 	var landed: SimEvent = battle.record(SimEvent.Kind.EFFECT_LANDED, echo.user.id, echo.index)
 	landed.ability_id = echo.ability.id
 	landed.x = _centre(battle, echo, effect)
 	landed.radius = _size(effect)
 	BattleAbilities.land(
-		battle, echo.user, echo.ability, effect, echo.target, echo.chain, echo.place
+		battle, echo.user, echo.ability, effect, echo.target, echo.chain, echo.place, echo.kept
 	)
 
 
-## Where [param effect] is centred now: the floor's place, its target, the nearest enemy, or the
-## user.
+## Where [param effect] is centred now: the floor's place, its target, the one fighter it lands on,
+## or the user.
 static func _centre(battle: Battle, echo: Echo, effect: AbilityEffect) -> float:
 	match effect.lands:
 		AbilityEffect.Lands.GROUND:
 			return echo.place
-		AbilityEffect.Lands.TARGET, AbilityEffect.Lands.AROUND_TARGET:
+		AbilityEffect.Lands.AROUND_TARGET:
 			return echo.target.x
-		AbilityEffect.Lands.NEAREST_ENEMY:
-			var nearest: Combatant = battle.aim.nearest_enemy(echo.user)
-			if nearest != null:
-				return nearest.x
-	return echo.user.x
+	var one: Combatant = BattleAbilities.one_found(battle, echo.user, effect, echo.target)
+	return one.x if one != null else echo.user.x
 
 
 ## How far [param effect] reaches from its centre, in tiles: 0 for one that lands on a single
 ## fighter.
 static func _size(effect: AbilityEffect) -> float:
-	match effect.lands:
-		AbilityEffect.Lands.TARGET, AbilityEffect.Lands.SELF, AbilityEffect.Lands.NEAREST_ENEMY:
-			return 0.0
-	return effect.radius
+	return effect.radius if effect.lands in AbilityEffect.BY_RADIUS else 0.0

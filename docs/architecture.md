@@ -1836,8 +1836,9 @@ included; `Battle.record_use` sends it and counts it in `Combatant.uses` (cleare
 `TalentSpender` (`tools/godot/`) is the headless run's way of spending (`dev.py sim --spend-talents`, and
 `dev.py parties` for a hero in no simulation):
 for each point, the first node of `AbilityTree.open`, and every paragon point into Power. An
-`AbilityEffect` with `damage_from_healing` deals its multiplier times the fighter's healing power (the
-Cleric's Judgment, Consecrate and Sunburst).
+`AbilityEffect`'s damage is its multiplier times what its `damage_from` names: the fighter's damage, its
+healing power (the Cleric's Judgment, Consecrate and Sunburst) or the damage a hero has kept (`Scale.KEPT`,
+"Abilities in combat").
 
 ## Abilities with augments
 
@@ -1845,11 +1846,15 @@ Every class lives by the shapes spec 124 added: the Tinker (spec 136), the Witch
 Bard (spec 138), the Knight, the Rogue, the Mage and the Cleric (spec 139). A class lists four abilities (`HeroClassDef.abilities`, `ABILITIES`), all actions, each of one
 class only. Each holds five augments (`AbilityDef.augments`, `AUGMENTS`; an `AugmentDef` is a sub-resource
 of its ability's `.tres`): an id, a name, a line, the augment of the same ability it `needs` (or none), the
-effects it `adds` and the tiles it `widens`. An augment does nothing else: `AbilityDef.augmented(taken)`
+effects it `adds`, the tiles it `widens`, the share by which it `strengthens` the ability's own `DAMAGE`,
+`HEAL` and `REPEAT` effects, and whether it `crits`, which makes the own `DAMAGE` effect that lands last
+critical. An augment does nothing else: `AbilityDef.augmented(taken)`
 gives a copy with the taken augments' effects after its own, in the order the augments stand, and every
-effect whose radius is above 0 (the added ones too) wider by their sum; with none taken, the ability
+effect whose radius is above 0 (the added ones too) wider by their sum; two that strengthen multiply, and
+what an augment adds is neither strengthened nor made critical by another. With none taken it is the ability
 itself. The copy holds no augments, so augmenting it again changes nothing. `AbilityDef.validate` refuses a tree that is not five, a shared id, a need outside the ability, on
-itself or in a loop, an augment that changes nothing, and an added effect that fails its own check or lands
+itself or in a loop, an augment that changes nothing or strengthens or crits an ability with nothing of its
+own to change so, and an added effect that fails its own check or lands
 on the wrong side (the same checks as the ability's own effects); `HeroClassDef.validate` refuses a list
 that is not none or four, a repeat, a passive, an id that is not an ability, one without five augments and
 one another class lists, and what of its abilities can do nothing for it (`DefChecks.idle_problems`).
@@ -1935,7 +1940,7 @@ and `whirl_of_coals`; `rogue.tres` `crossed_fangs`, `fan_of_knives`, `shadowstep
 abilities are the only ones in `data/abilities/`, which holds the 28 of the seven classes; no
 class has paths, and a new game's four each fight with their first ability from level 1. The Cleric is the one class with `strikes_mend`: while an ally is below 80% its swing heals and it
 holds back what is aimed at an enemy; Judgment, Consecrate and Sunburst measure their damage from its
-healing power (`damage_from_healing`). On screen each class's drawer draws its four (below).
+healing power (`damage_from`). On screen each class's drawer draws its four (below).
 Their pictures are the four parts of each starter's
 `pictures_<class>` sheet, each an older picture kept under its new name. The showcase shows no path:
 each class moment gives its hero every node, and the moment that opened a path tree is gone. A save
@@ -2090,10 +2095,14 @@ none keeps a hero for good, each keeps a place in the line and shows whoever sta
   A blow or a heal is on the line of what its event says dealt it (`AbilityCredit.key`): an ability's name for all
   it did, its later landings too, a status's own, `Strikes` or `Heals` for the ordinary ones and nothing else.
   A hero's blow counts point by point for whoever's it is (`Tally.buffs`, a `BuffCredit`): the buffs of
-  others on it (mighty, marked, and hasted on an ordinary strike, `SimEvent.is_ordinary`) are
+  others on it (mighty, marked, hasted on an ordinary strike, `SimEvent.is_ordinary`, and keen on a critical
+  blow, by how much of its chance to be one was that status's, `SimEvent.keen`) are
   factors, the one who struck keeps the blow divided by all of them, and each giver has its share of the
-  rest under `AbilityCredit.BUFFS`. A tally whose blows may be hasted is given the party (`buffs.party`),
-  whose classes say how long a swing is.
+  rest under `AbilityCredit.BUFFS`. A blow that happens again (`SimEvent.again`) is wholly its user's. The factors
+  of a blow on a stopped enemy are taken as it comes (`BLOW_WAITS`) and paid out as the `HIT` of the same number
+  (`SimEvent.waited`) falls, once what the stop added is set aside for whoever stopped the enemy. `Tally.observe`
+  hands `BuffCredit` each event before `AbilityCredit`, whose `StatusBook` forgets a status as it ends. A tally
+  whose blows may be hasted is given the party (`buffs.party`), whose classes say how long a swing is.
   Counts stay by hero id for the session; `HERO_FIELDED` clears only the incoming
   hero's last fight. `TallyWindow` rows are places too (`_row_ids`, a press opens the row's hero).
 - **The journal** writes `ARTIFACT_FOUND`, `HERO_RECRUITED` and `HERO_FIELDED`.
@@ -2633,7 +2642,8 @@ it alone may leave `move` empty: that hint is for a hero's body.
   someone; the fighter walks into the action's reach as for a strike and keeps that target until the
   action starts (`chasing`); one that reaches anywhere keeps no target and is aimed at the tick its
   wind-up starts. A condition of an enemy within some tiles never makes it walk. The cooldown runs from
-  when it lands. A stunned fighter does nothing and loses its wind-up. One whose strikes mend
+  when it lands. A stunned or stopped fighter (`Combatant.is_held`, by `AbilityEffect.HOLDING`) does nothing
+  and loses its wind-up. One whose strikes mend
   (`strikes_mend`), with an ally below the healing threshold, uses no action aimed at an enemy: it heals
   first. Another healer holds nothing back.
 - **Within a tick heroes act before monsters**, each side in its order, so a hero's stun bites a tick
@@ -2677,19 +2687,23 @@ it alone may leave `move` empty: that hint is for a hero's body.
   (`Battle.aim`, a `BattleAim`: `nearest_enemy`, `best_enemy`, the first in its side's order on a tie;
   it holds the battle's two sides and builds nothing a call), the hurt ally of one whose
   strikes mend is asked for once a tick, and `BattleAbilities.ready_target` says whom one action would
-  aim at. How deep passives are setting off passives travels with the call (`chain`, through
-  `Battle.deal`, `BattleAbilities.fire` and `use`), so nothing holds it between calls.
-- **All damage** goes through `Battle.deal`: a shield absorbs first (a `MISSED` event, flagged), then the
+  aim at. How deep passives are setting off passives travels with the blow (`Blow.chain`) and from call to call
+  (`BattleAbilities.fire`, `use`), so nothing holds it between them.
+- **All damage** is a `Blow` (`sim/combat/blow.gd`: whose, on whom, by what, how hard, critical or not) and
+  goes through `Battle.land_blow`; `Battle.deal` makes one of plain numbers. A stopped target keeps it for later
+  (`BLOW_WAITS`, below); else a shield absorbs first (a `MISSED` event, flagged), then the
   `HIT` with its true source, then the passives. Whoever deals or heals (the strike, `BattleAbilities._apply`,
   `BattleStatuses._work`) hands `deal` and `heal` what it is, and `HIT`, `HEALED` and `MISSED` say it: the
   ability (`SimEvent.ability_id`), the status that worked (`SimEvent.status`, with the ability by which that
   fighter put it there last), whether a later landing dealt it (`SimEvent.later`), and nothing for an
-  ordinary strike or heal (`SimEvent.is_ordinary`). No view works it out from the events around it but the
+  ordinary strike or heal (`SimEvent.is_ordinary`). `Battle._tell_blow` has the event of a blow say the rest of the
+  `Blow` too (`SimEvent.keen`, `again`, `waited`). No view works it out from the events around it but the
   drawers' `LandingBook`, which tells a hero's own shot from the blows of a landing in the same tick. Ability
-  damage and healing carry no roll and never crit; ordinary strikes roll as before, multiplied by mighty or
-  weakened and marked. Statuses in points (shield,
-  burning, bleeding, chilled, mending) are a multiple of the fighter's damage or healing, or of the
-  receiver's maximum health, fixed when they are put on; one worth nothing is not put on. A status put on
+  damage and healing carry no roll; an ordinary strike rolls its damage (0.85 to 1.15) and its critical chance.
+  The damage of both is multiplied by mighty or weakened and by marked. An ability's blow is critical where its
+  effect says so (`critical`, an action's alone) and, as a strike is, by a keen status. Statuses in points (shield,
+  burning, bleeding, mending) are a multiple of the fighter's damage or healing, of the receiver's maximum
+  health or of the damage the fighter has kept, fixed when they are put on; one worth nothing is not put on. A status put on
   again keeps the stronger amount and the later end, so nothing cuts it short. What works each second
   (`AbilityEffect.EACH_SECOND`) adds up besides: a `CombatStatus.Dose` for each effect of each fighter that
   put it on, with its own strength and end, the same effect again starting its own dose over. The status
@@ -2717,11 +2731,38 @@ it alone may leave `move` empty: that hint is for a hero's body.
   it (`AROUND_TARGET`) lands around where it fell, so a look takes its place from the event and not from the
   target's figure, which may be gone. Any lands though its user has fallen. `Battle.end` drops everything still waiting,
   with no event, and nothing of it is saved.
-- **Nothing changes without abilities.** Every new roll (a passive's chance, a nimble dodge) happens only
-  when an ability or a status asks for it, and every multiplier is exactly 1 without one, so the recorded
-  hashes stand. Events: `ABILITY_STARTED`, `ABILITY_USED`, `STATUS_BEGAN`, `STATUS_ENDED`, `MISSED`,
-  `REVIVED`, `EFFECT_LAID`, `EFFECT_LANDED`, with `SimEvent.ability_id`, `SimEvent.status`,
-  `SimEvent.strength`, `SimEvent.later`, `SimEvent.x` and `SimEvent.radius`.
+- **What a fighter remembers** is its `Combatant.memory`, a `FightMemory` made anew for each fight: its own last
+  blow and its hardest, the last three strikes and actions that took its health, who struck it last, the damage
+  it has `kept` (all that came at it, what a shield stopped too, up to its maximum health), the blows that wait
+  while it is stopped, and whether it has been stood up. The battle writes it for every fighter; no roll asks
+  for it and the state hash leaves it out. Its readers are `Does.REPEAT`, `Does.UNDO`, `Lands.ITS_STRIKER`,
+  `Scale.KEPT`, and `Does.REVIVE`, which finds nobody who has been stood up in the same fight. A `Blow` names
+  its two fighters by id, so no memory holds a fighter that holds it.
+- **A blow again, a blow undone.** `Does.REPEAT` has an ally's last blow (with `best`, its hardest) happen again
+  from the effect's user; `Does.UNDO` heals an ally of the last blow that hurt it and sends as much back to who
+  dealt it. Either is as much damage as there was, times the effect's `multiplier`: only a shield or a
+  stop changes it as it lands, and it is no blow of the user's own to repeat (`Blow.again`, `SimEvent.again`).
+- **Kept damage** is spent whole by the ability that measures by it, as it lands (`BattleAbilities.use`): one
+  number for all its effects, handed to those that come later too (`BattleEchoes.Echo.kept`). Only a hero's
+  ability may (`AbilityEffect.validate(heros)`).
+- **Keen** makes a blow that is not critical so by its chance (`BattleAbilities.sharpen`), after the strike's
+  own roll. **Blinded** makes an ordinary strike at an enemy miss by its chance, after a nimble target's.
+  **Stopped** has every blow that comes at its bearer wait, a status's too: each is told by `BLOW_WAITS` with
+  the damage it came with, and as the status ends they land in turn, each that status's amount times as hard
+  (`BattleStatuses.end`). `FightMemory.hold` numbers them through the fight, and a `HIT` or `MISSED` says by
+  `SimEvent.waited` which it was, so a view can tell a blow that falls late (`SimEvent.has_waited`) from what
+  strikes beside it. The passives a hit sets off answer each as it lands, but none multiplies a strike
+  that waits or answers it as an Nth, and life is never stolen by a blow that waited. A death, and the end of
+  the fight, drop what waits.
+- **The one fighter an effect finds** beside its target has one table, `BattleAbilities.one_found`: from a
+  `Lands` that names one fighter to who that is now, by `BattleAim`. Whether an effect may land, whom it
+  reaches and where a later landing is told all ask it.
+- **Nothing changes without abilities.** Every new roll (a passive's chance, a nimble dodge, a blind miss, a keen
+  blow) happens only when an ability or a status asks for it, and every multiplier is exactly 1 without one, so
+  the recorded hashes stand. Events: `ABILITY_STARTED`, `ABILITY_USED`, `STATUS_BEGAN`, `STATUS_ENDED`, `MISSED`,
+  `REVIVED`, `EFFECT_LAID`, `EFFECT_LANDED`, `BLOW_WAITS`, with `SimEvent.ability_id`, `SimEvent.status`,
+  `SimEvent.strength`, `SimEvent.later`, `SimEvent.keen`, `SimEvent.again`, `SimEvent.waited`, `SimEvent.x` and
+  `SimEvent.radius`.
 
 ## Moves and spells on screen
 
@@ -2739,7 +2780,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   `ABILITY_STARTED` starts the move (only for a fresh event, never while catching up), `ABILITY_USED`
   brings its blow forward to that frame (`CharacterMoves.land`, by a tick at most:
   `brought_forward` says how far) so it falls on the simulation's tick, and
-  stuns, deaths, the end of a fight, a wipe and a change of stage or area end moves at once. `room` keeps a
+  stuns, stops, deaths, the end of a fight, a wipe and a change of stage or area end moves at once. `room` keeps a
   leap or dash in front of its target (the gap less both sprites' reach). A sheet's reach is 360 poses
   played on a copy (`SpriteBounds.ReachMeasure`), too long for the frame a fight begins in: the `World`
   notes each new sprite's sheet and plays `World.REACH_STEPS` poses a `sync`
@@ -2833,8 +2874,10 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   (`reached_count`, `reached`, and `reached_at` for where each stood as told). The book tells the
   class's heroes' own shots (a bolt from its PROJECTILE_LAUNCHED, a blow from its wind-up) from a
   landing's reach, and leaves out fighters past a ground or area landing's radius and the drawer's
-  slack. What differs by class (the slack, the landings that land on a whole side) is given to the
-  book as it is made. No drawer keeps landings of its own (`check`'s `harness` step).
+  slack. A landing on a stopped enemy reached it, though its blow waits (`BLOW_WAITS`), and is drawn as
+  it lands; a blow that falls late is no landing's and no shot's. What differs by class (the slack,
+  the landings that land on a whole side) is given to the book as it is made. No drawer keeps
+  landings of its own (`check`'s `harness` step).
   `ClassDrawers` owns a contact layer (`game/effects/cast_sparks.gd`) behind the drawers. It takes the hits
   and heals a use dealt there and then (`ClassDrawers.dealt_at_once`, by the ability the event names; the
   first landing of an effect with no delay is the use's own), and for delayed effects
@@ -2846,7 +2889,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   leaves it out for good if so (`RogueLook.held_back`).
   The layer also holds one `Gather` a caster, the
   light on the floor through a wind-up: begun, thrown and lost by `ClassDrawers` as it hears the ability
-  start, be used, or its caster fall or be stunned. Catch-up clears the layer. `RecipientPulse` lets a spell draw
+  start, be used, or its caster fall, be stunned or be stopped. Catch-up clears the layer. `RecipientPulse` lets a spell draw
   short status accents on several recipients in one act, played again for a status that is held longer. The [combat checklists](combat/README.md)
   describe the shapes and timings.
   The helpers the drawers share have one home each (spec 175): `ClassDrawer` keeps the table from an
@@ -2862,7 +2905,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
 - **A guardian's move, drawn** (spec 307). `GuardianLooks` (`game/effects/monsters/`), made by the
   `World` after `ClassDrawers` (`World.guardian_looks`), holds one `GuardianLook` an ability id
   (`SCRIPTS`) and tells it of its wind-up, its landing, the blows of that tick, the statuses it left
-  and their end, and of a wind-up lost (its monster stunned or dead, the hero it was aimed at fallen). A move
+  and their end, and of a wind-up lost (its monster stunned, stopped or dead, the hero it was aimed at fallen). A move
   that lands on nobody makes no event, so `World.sync` calls `GuardianLooks.settle` after the events:
   a wind-up the battle no longer has is lost, and the swing with it.
   A look only puts pieces in `World.fx` (`FxMove`, which paints from its age), under the budgets

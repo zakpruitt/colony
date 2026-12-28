@@ -6,16 +6,17 @@ extends Node2D
 ##
 ## - stunned: three stars circling the head, bone with a white centre, and the sprite held
 ##   still ([member CharacterSprite.held]);
-## - marked, mighty, weakened, hasted, slowed: their marks in a row over the head (a target, a
-##   bright or a broken sword, an arrow up or down);
+## - stopped: held as still, its mark, a clock, over the head in place of the stars;
+## - marked, mighty, weakened, hasted, slowed, keen, blinded: their marks in a row over the head (a
+##   target, a bright or a broken sword, an arrow up or down, an open or a shut eye);
 ## - shielded: a thin dome over the body in the wearer's own light ([WardArc]), drawn where the
 ##   rig draws the body ([method SpriteSeat.rig_shift]: it lunges, is knocked back and hops
 ##   with its wearer), whole with a
 ##   glint running along it, then dashed, then dotted as the shield is used, by what the
 ##   flagged MISSED events say it absorbed; a shield used up breaks into motes, one that times out
 ##   simply goes;
-## - burning, bleeding, chilled: the sprite washed ember, the Rogue's red or the Mage's pale
-##   blue ([constant AbilityEffects.STATUS_COLORS], Deepglow names), with small motes of those
+## - burning, bleeding: the sprite washed ember or the Rogue's red
+##   ([constant AbilityEffects.STATUS_COLORS], Deepglow names), with small motes of those
 ##   colours; a Deepglow figure's dark pixels keep their brightness under the wash;
 ## - mending: motes rising in the light of whoever put it on (a hero's class's), with white;
 ## - nimble, untouchable: the sprite half faded.
@@ -31,11 +32,14 @@ const MARK: int = 7
 const MARK_GAP: float = 2.0
 ## The statuses shown as marks over the head, in the row's order.
 const ROW: Array[AbilityEffect.Status] = [
+	AbilityEffect.Status.STOPPED,
 	AbilityEffect.Status.MARKED,
 	AbilityEffect.Status.MIGHTY,
 	AbilityEffect.Status.WEAKENED,
 	AbilityEffect.Status.HASTED,
 	AbilityEffect.Status.SLOWED,
+	AbilityEffect.Status.KEEN,
+	AbilityEffect.Status.BLINDED,
 ]
 ## How many stars circle a stunned head, and how many times a second they go round.
 const STARS: int = 3
@@ -50,7 +54,7 @@ const STAR_RUNS: Array[Vector3i] = [
 	Vector3i(4, 5, 1),
 ]
 const STAR_CENTRE: Vector2 = Vector2(3, 3)
-## How far a burning, bleeding or chilled sprite is washed toward its colour.
+## How far a burning or bleeding sprite is washed toward its colour.
 const TINT_SHARE: float = 0.4
 ## The share of its opacity a nimble or untouchable sprite is drawn at, and those statuses, which
 ## show in that alone: nothing is drawn for them here.
@@ -66,7 +70,6 @@ const MOTE_SECONDS: float = 0.9
 const MOTE_COLORS: Dictionary[int, Array] = {
 	AbilityEffect.Status.BURNING: [&"ember", &"ember_hot", &"white"],
 	AbilityEffect.Status.BLEEDING: [&"rogue", &"rogue_dim", &"rogue"],
-	AbilityEffect.Status.CHILLED: [&"mage", &"white", &"mage_hot"],
 	AbilityEffect.Status.MENDING: [&"bone", &"white", &"bone"],
 }
 ## What the last draw notes of a ward, by [enum WardArc.Step].
@@ -120,7 +123,7 @@ var _drawn: Dictionary[int, Array] = {}
 ## Per shielded fighter drawn: its ward's shape and colours.
 var _wards: Dictionary[int, Ward] = {}
 ## The event heard last: a shield's end straight after a blow its shield took, on that fighter
-## and in that tick, is the battle using it up ([method Battle.deal] records them so).
+## and in that tick, is the battle using it up ([method Battle.land_blow] records them so).
 var _last_heard: SimEvent
 var _white: Color = Deepglow.colour(&"white")
 var _bone: Color = Deepglow.colour(&"bone")
@@ -222,8 +225,8 @@ func _drawable(sprite: CharacterSprite) -> bool:
 	return sprite != null and sprite.visible and not sprite.is_dead() and sprite.modulate.a > 0.01
 
 
-## Gives [param sprite] the look of [param kinds]: held while stunned, washed while burning,
-## bleeding or chilled, half faded while nimble or untouchable.
+## Gives [param sprite] the look of [param kinds]: held while stunned or stopped, washed while
+## burning or bleeding, half faded while nimble or untouchable.
 func _look(sprite: CharacterSprite, kinds: Array[int]) -> void:
 	var tint := Color.WHITE
 	var share: float = 0.0
@@ -236,7 +239,7 @@ func _look(sprite: CharacterSprite, kinds: Array[int]) -> void:
 		AbilityEffect.Status.NIMBLE in kinds or AbilityEffect.Status.UNTOUCHABLE in kinds
 	)
 	sprite.look.set_status(tint, share, FADE if faded else 1.0)
-	sprite.held = AbilityEffect.Status.STUNNED in kinds
+	sprite.held = AbilityEffect.Status.STUNNED in kinds or AbilityEffect.Status.STOPPED in kinds
 
 
 func _draw() -> void:
@@ -255,19 +258,21 @@ func _draw() -> void:
 			if kind in kinds:
 				_draw_motes(id, kind, body)
 				_note(id, "mote:%s" % ShownStatus.status_name(kind).to_lower())
-		var stunned: bool = AbilityEffect.Status.STUNNED in kinds
+		var starred: bool = (
+			AbilityEffect.Status.STUNNED in kinds and not AbilityEffect.Status.STOPPED in kinds
+		)
 		var row: Array[int] = []
 		for kind: int in ROW:
 			if kind in kinds:
 				row.append(kind)
-		var row_y: float = body.position.y - MARK_GAP - MARK - (3.0 if stunned else 0.0)
+		var row_y: float = body.position.y - MARK_GAP - MARK - (3.0 if starred else 0.0)
 		var row_width: float = row.size() * (MARK + 1) - 1
 		var x: float = roundf(sprite.position.x - row_width / 2.0)
 		for kind: int in row:
 			if _draw_mark(kind, Vector2(x, row_y)):
 				_note(id, "mark:%s" % ShownStatus.status_name(kind).to_lower())
 			x += MARK + 1
-		if stunned:
+		if starred:
 			_draw_stars(id, sprite.position.x, body)
 
 

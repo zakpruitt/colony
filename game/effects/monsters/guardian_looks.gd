@@ -3,8 +3,8 @@ extends RefCounted
 ## The guardians' moves on screen, a [GuardianLook] for each, by the ability's id. The [World]
 ## makes them; this hears the world's events and tells each move's look of its wind-up, its
 ## landing, whom it struck and what it left, and of a wind-up that came to nothing: its monster
-## stunned or fallen, the hero it was aimed at fallen, or nobody left for it to land on. A later
-## monster's move is a row of [constant SCRIPTS] and a file beside these.
+## stunned, stopped or fallen, the hero it was aimed at fallen, or nobody left for it to land on. A
+## later monster's move is a row of [constant SCRIPTS] and a file beside these.
 ##
 ## [AbilityEffects] asks [method takes] and draws no ring and no heavy blow for a move shown here.
 
@@ -82,7 +82,7 @@ func _on_sim_event(event: SimEvent) -> void:
 			for id: StringName in _looks:
 				_looks[id].fallen(event.source_id)
 		SimEvent.Kind.STATUS_BEGAN:
-			if event.status == AbilityEffect.Status.STUNNED:
+			if event.status in AbilityEffect.HOLDING:
 				_lose(event.target_id, true)
 			if takes(event.ability_id) and _world.may_animate(event):
 				_looks[event.ability_id].left(event)
@@ -106,10 +106,10 @@ func _tell_blow(event: SimEvent) -> void:
 		_looks[id].blow(event)
 
 
-## Fighter [param id] has fallen, or with [param stunned] been stunned: a wind-up of its is lost,
-## and one aimed at it if it fell.
-func _lose(id: int, stunned: bool = false) -> void:
+## Fighter [param id] has fallen, or with [param held] been stunned or stopped: a wind-up of its is
+## lost, and one aimed at it if it fell.
+func _lose(id: int, held: bool = false) -> void:
 	for ability_id: StringName in _looks:
 		var look: GuardianLook = _looks[ability_id]
-		if look.hangs_on(id) and not (stunned and id < Expedition.FIRST_MONSTER_ID):
+		if look.hangs_on(id) and not (held and id < Expedition.FIRST_MONSTER_ID):
 			look.lost()

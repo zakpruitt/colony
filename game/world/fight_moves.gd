@@ -9,7 +9,7 @@ extends RefCounted
 ##   ([GuardianLooks]) is its swing drawn out over the wind-up, its body swelling.
 ## - A hero hops on a crit and on a kill; when a fight is won each living hero cheers, one after
 ##   another.
-## - A stun, a death, the end of a fight, a wipe and a change of stage or area
+## - A stun, a stop, a death, the end of a fight, a wipe and a change of stage or area
 ##   end moves at once.
 ## - Only fresh events start anything: none in a frame that catches up on a stall, none for an
 ##   action whose blow has already fallen.
@@ -46,7 +46,7 @@ func heard(world: World, event: SimEvent, fresh: bool) -> void:
 		SimEvent.Kind.DIED:
 			_died(world, event.source_id, fresh)
 		SimEvent.Kind.STATUS_BEGAN:
-			if event.status == AbilityEffect.Status.STUNNED:
+			if event.status in AbilityEffect.HOLDING:
 				_end(world, event.target_id)
 		SimEvent.Kind.ENCOUNTER_ENDED:
 			stop_all(world)

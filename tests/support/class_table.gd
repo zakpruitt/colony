@@ -42,7 +42,8 @@ func abilities() -> Dictionary[StringName, Array]:
 
 
 ## Each ability's augments in order: the id, the augment it needs, the tiles it widens by and the
-## effects it adds.
+## effects it adds; then, for one that changes the ability's own effects, the fields that say how by
+## name ([code]{"strengthens": 0.5}[/code], [code]{"crits": true}[/code]).
 func augments() -> Dictionary[StringName, Array]:
 	return {}
 
@@ -79,7 +80,67 @@ static func _holy(
 	every: float = 0.0
 ) -> Dictionary:
 	var row: Dictionary = _damage(lands, multiplier, radius, delay, repeats, every)
-	row["damage_from_healing"] = true
+	row["damage_from"] = AbilityEffect.Scale.FIGHTER_HEALING
+	return row
+
+
+## As [method _damage], in points of the damage the user has kept.
+static func _kept_damage(
+	lands: AbilityEffect.Lands,
+	multiplier: float,
+	radius: float = 0.0,
+	delay: float = 0.0,
+	repeats: int = 1,
+	every: float = 0.0
+) -> Dictionary:
+	var row: Dictionary = _damage(lands, multiplier, radius, delay, repeats, every)
+	row["damage_from"] = AbilityEffect.Scale.KEPT
+	return row
+
+
+## The blow of [param row], any of the above, always critical.
+static func _critical(row: Dictionary) -> Dictionary:
+	return row.merged({"critical": true})
+
+
+## The last blow of each ally it lands on, again, [param multiplier] times as hard.
+static func _repeat(
+	lands: AbilityEffect.Lands,
+	multiplier: float = 1.0,
+	radius: float = 0.0,
+	delay: float = 0.0,
+	repeats: int = 1,
+	every: float = 0.0
+) -> Dictionary:
+	var row: Dictionary = _damage(lands, multiplier, radius, delay, repeats, every)
+	row["does"] = AbilityEffect.Does.REPEAT
+	return row
+
+
+## As [method _repeat], the hardest blow of the fight.
+static func _repeat_best(
+	lands: AbilityEffect.Lands,
+	multiplier: float = 1.0,
+	radius: float = 0.0,
+	delay: float = 0.0,
+	repeats: int = 1,
+	every: float = 0.0
+) -> Dictionary:
+	return _repeat(lands, multiplier, radius, delay, repeats, every).merged({"best": true})
+
+
+## The last blow on each ally it lands on taken back, and [param multiplier] times what it took
+## dealt to the one who dealt it.
+static func _undo(
+	lands: AbilityEffect.Lands,
+	multiplier: float = 1.0,
+	radius: float = 0.0,
+	delay: float = 0.0,
+	repeats: int = 1,
+	every: float = 0.0
+) -> Dictionary:
+	var row: Dictionary = _damage(lands, multiplier, radius, delay, repeats, every)
+	row["does"] = AbilityEffect.Does.UNDO
 	return row
 
 
@@ -96,9 +157,27 @@ static func _heal(
 	return row
 
 
+## As [method _heal], of the damage the user has kept.
+static func _kept_heal(
+	lands: AbilityEffect.Lands,
+	multiplier: float,
+	delay: float = 0.0,
+	repeats: int = 1,
+	every: float = 0.0
+) -> Dictionary:
+	var row: Dictionary = _heal(lands, multiplier, delay, repeats, every)
+	row["scale"] = AbilityEffect.Scale.KEPT
+	return row
+
+
 ## A push of [param tiles].
 static func _push(lands: AbilityEffect.Lands, tiles: float, radius: float) -> Dictionary:
 	return {"lands": lands, "does": AbilityEffect.Does.PUSH, "push_tiles": tiles, "radius": radius}
+
+
+## The fallen it lands on stand up with [param share] of their health.
+static func _revive(lands: AbilityEffect.Lands, share: float) -> Dictionary:
+	return {"lands": lands, "does": AbilityEffect.Does.REVIVE, "revive_share": share}
 
 
 ## [param status] of [param amount], one in points measured in the user's healing power.
@@ -146,6 +225,20 @@ static func _of_health(
 ) -> Dictionary:
 	var row: Dictionary = _status_on(lands, status, seconds, amount, radius, delay)
 	row["scale"] = AbilityEffect.Scale.RECEIVER_MAX_HEALTH
+	return row
+
+
+## As [method _status_on], in points of the damage the user has kept.
+static func _by_kept(
+	lands: AbilityEffect.Lands,
+	status: AbilityEffect.Status,
+	seconds: float,
+	amount: float,
+	radius: float = 0.0,
+	delay: float = 0.0
+) -> Dictionary:
+	var row: Dictionary = _status_on(lands, status, seconds, amount, radius, delay)
+	row["scale"] = AbilityEffect.Scale.KEPT
 	return row
 
 
@@ -198,6 +291,8 @@ static func _augment_problems(ability: AbilityDef, rows: Array) -> PackedStringA
 		var row: Array = rows[i]
 		var what: String = "%s.%s" % [ability.id, ids[i]]
 		var wanted: Dictionary = {"needs": row[1], "widens": row[2]}
+		if row.size() > 4:
+			wanted.merge(row[4] as Dictionary)
 		found.append_array(_differences(ability.augments[i], AugmentDef.new(), wanted, what))
 		found.append_array(_effect_problems(ability.augments[i].adds, row[3] as Array, what))
 	return found

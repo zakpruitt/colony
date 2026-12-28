@@ -105,7 +105,7 @@ const ROWS: Dictionary = {
 				"lands": AbilityEffect.Lands.ENEMIES,
 				"does": AbilityEffect.Does.STATUS,
 				"scale": AbilityEffect.Scale.FIGHTER_DAMAGE,
-				"status": AbilityEffect.Status.CHILLED,
+				"status": AbilityEffect.Status.BLEEDING,
 				"seconds": 6.0,
 				"amount": 0.25
 			},
@@ -163,6 +163,17 @@ const ROWS: Dictionary = {
 				"multiplier": 0.3
 			}
 		],
+	},
+	&"echo":
+	{
+		"move": &"flourish",
+		"kind": AbilityDef.Kind.ACTION,
+		"cooldown": 8.0,
+		"windup": 0.3,
+		"ready_at_start": true,
+		"aim": AbilityDef.Aim.DAMAGE_ALLY,
+		"anywhere": true,
+		"effects": [{"lands": AbilityEffect.Lands.TARGET, "does": AbilityEffect.Does.REPEAT}],
 	},
 	&"fireball":
 	{
@@ -403,6 +414,19 @@ const ROWS: Dictionary = {
 			}
 		],
 	},
+	&"rewind":
+	{
+		"move": &"flourish",
+		"kind": AbilityDef.Kind.ACTION,
+		"cooldown": 8.0,
+		"windup": 0.3,
+		"ready_at_start": true,
+		"aim": AbilityDef.Aim.WEAKEST_ALLY,
+		"anywhere": true,
+		"condition": AbilityDef.Condition.ALLY_BELOW,
+		"condition_share": 0.8,
+		"effects": [{"lands": AbilityEffect.Lands.TARGET, "does": AbilityEffect.Does.UNDO}],
+	},
 	&"shield_bash":
 	{
 		"move": &"leap",
@@ -427,6 +451,38 @@ const ROWS: Dictionary = {
 			},
 		],
 	},
+	&"shell":
+	{
+		"move": &"brace",
+		"kind": AbilityDef.Kind.ACTION,
+		"cooldown": 8.0,
+		"windup": 0.3,
+		"ready_at_start": true,
+		"aim": AbilityDef.Aim.SELF,
+		"effects":
+		[
+			{
+				"lands": AbilityEffect.Lands.SELF,
+				"does": AbilityEffect.Does.STATUS,
+				"scale": AbilityEffect.Scale.KEPT,
+				"status": AbilityEffect.Status.SHIELDED,
+				"seconds": 5.0,
+				"amount": 1.0
+			},
+			{
+				"lands": AbilityEffect.Lands.SELF,
+				"does": AbilityEffect.Does.HEAL,
+				"scale": AbilityEffect.Scale.KEPT,
+				"multiplier": 0.5,
+				"delay": 1.0
+			},
+			{
+				"lands": AbilityEffect.Lands.NEAREST_ENEMY,
+				"does": AbilityEffect.Does.DAMAGE,
+				"damage_from": AbilityEffect.Scale.KEPT
+			},
+		],
+	},
 	&"smite":
 	{
 		"move": &"heavy_swing",
@@ -441,7 +497,7 @@ const ROWS: Dictionary = {
 				"lands": AbilityEffect.Lands.TARGET,
 				"does": AbilityEffect.Does.DAMAGE,
 				"multiplier": 1.2,
-				"damage_from_healing": true
+				"damage_from": AbilityEffect.Scale.FIGHTER_HEALING
 			},
 			{
 				"lands": AbilityEffect.Lands.TARGET,

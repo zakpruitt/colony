@@ -270,7 +270,6 @@ func test_r3_statuses_can_be_seen() -> void:
 	var colours: Dictionary[int, StringName] = {
 		AbilityEffect.Status.BURNING: &"knight",
 		AbilityEffect.Status.BLEEDING: &"knight",
-		AbilityEffect.Status.CHILLED: &"knight",
 	}
 	var drawn_as: Dictionary[int, String] = {
 		AbilityEffect.Status.STUNNED: "star",
@@ -283,7 +282,9 @@ func test_r3_statuses_can_be_seen() -> void:
 		AbilityEffect.Status.MIGHTY: "mark:mighty",
 		AbilityEffect.Status.WEAKENED: "mark:weakened",
 		AbilityEffect.Status.MARKED: "mark:marked",
-		AbilityEffect.Status.CHILLED: "mote:chilled",
+		AbilityEffect.Status.KEEN: "mark:keen",
+		AbilityEffect.Status.BLINDED: "mark:blinded",
+		AbilityEffect.Status.STOPPED: "mark:stopped",
 	}
 	for kind: int in AbilityEffect.Status.size():
 		var label: String = ShownStatus.status_name(kind)
@@ -303,11 +304,12 @@ func test_r3_statuses_can_be_seen() -> void:
 		if drawn_as.has(kind):
 			assert_has(drawn, drawn_as[kind], "%s: drawn" % label)
 		match kind:
-			AbilityEffect.Status.STUNNED:
-				assert_eq(drawn.count("star"), StatusMarks.STARS, "stunned: stars round the head")
+			AbilityEffect.Status.STUNNED, AbilityEffect.Status.STOPPED:
+				var stars: int = StatusMarks.STARS if kind == AbilityEffect.Status.STUNNED else 0
+				assert_eq(drawn.count("star"), stars, "%s: stars round the head" % label)
 				var pose: Array = _pose_of(sprite)
 				_wait(0.4)
-				assert_eq(_pose_of(sprite), pose, "stunned: the sprite holds still")
+				assert_eq(_pose_of(sprite), pose, "%s: the sprite holds still" % label)
 			AbilityEffect.Status.NIMBLE, AbilityEffect.Status.UNTOUCHABLE:
 				assert_eq(_opacity_of(sprite), StatusMarks.FADE, "%s: half faded" % label)
 				assert_eq(drawn, [] as Array[String], "%s: nothing drawn over it" % label)
@@ -341,28 +343,31 @@ func test_r3_statuses_can_be_seen() -> void:
 		assert_eq(_marks().drawn(bearer.id), [] as Array[String], "%s: nothing drawn" % label)
 		assert_eq(_tint_of(sprite), 0.0, "%s: no tint left" % label)
 		assert_eq(_opacity_of(sprite), 1.0, "%s: whole again" % label)
-		if kind == AbilityEffect.Status.STUNNED:
+		if kind in AbilityEffect.HOLDING:
 			var still: Array = _pose_of(sprite)
 			_wait(0.4)
-			assert_ne(_pose_of(sprite), still, "unstunned, the sprite moves again")
+			assert_ne(_pose_of(sprite), still, "%s over, the sprite moves again" % label)
 
 
-## R3: a fighter stunned in its wind-up loses the swing; it does not finish it when the stun ends.
+## R3 (and spec 403's R14): a fighter stunned or stopped in its wind-up loses the swing; it does not
+## finish it when that ends.
 func test_r3_a_stun_takes_the_swing() -> void:
 	var monster: int = _monster()
 	var foe: CharacterSprite = _world.character(monster)
-	_tell([_event(SimEvent.Kind.ATTACK_STARTED, monster, KNIGHT, 8)])
-	_wait(0.1)
-	assert_true(foe.is_attacking(), "winding up")
-	var stunned := _event(SimEvent.Kind.STATUS_BEGAN, KNIGHT, monster, 10, &"shield_bash")
-	stunned.status = AbilityEffect.Status.STUNNED
-	_tell([stunned])
-	assert_false(foe.is_attacking(), "the stun took its wind-up")
-	var ended := _event(SimEvent.Kind.STATUS_ENDED, KNIGHT, monster, 0, &"shield_bash")
-	ended.status = AbilityEffect.Status.STUNNED
-	_tell([ended])
-	_wait(1.0)
-	assert_false(foe.is_attacking(), "and it does not swing at nothing after")
+	for status: int in AbilityEffect.HOLDING:
+		var what: String = ShownStatus.status_name(status)
+		_tell([_event(SimEvent.Kind.ATTACK_STARTED, monster, KNIGHT, 8)])
+		_wait(0.1)
+		assert_true(foe.is_attacking(), "%s: winding up" % what)
+		var began := _event(SimEvent.Kind.STATUS_BEGAN, KNIGHT, monster, 10, &"shield_bash")
+		began.status = status
+		_tell([began])
+		assert_false(foe.is_attacking(), "%s: it took its wind-up" % what)
+		var ended := _event(SimEvent.Kind.STATUS_ENDED, KNIGHT, monster, 0, &"shield_bash")
+		ended.status = status
+		_tell([ended])
+		_wait(1.0)
+		assert_false(foe.is_attacking(), "%s: nor does it swing at nothing after" % what)
 
 
 # --- R4 ------------------------------------------------------------------------

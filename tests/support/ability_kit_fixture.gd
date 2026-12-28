@@ -23,6 +23,7 @@ const ENUMS: Dictionary = {
 	"lands": AbilityEffect.Lands,
 	"status": AbilityEffect.Status,
 	"scale": AbilityEffect.Scale,
+	"damage_from": AbilityEffect.Scale,
 }
 
 ## A file to save an ability to (used by the tests that extend this).

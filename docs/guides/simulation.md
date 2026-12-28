@@ -45,7 +45,9 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   should not have is a mistake found), and commits the file with the change. After a merge that conflicts
   there, take either side and run it again.
   A new system belongs in the busy colony's player, and a new kind of event must be met by some game, or
-  `test_r4_between_them_they_meet_everything` says so. No test keeps a hash of its own (`harness`).
+  `test_r4_between_them_they_meet_everything` says so. A kind that nothing in `data/` can cause goes in that
+  test's `NOT_MET` with the test that plays it, so a spec that adds one lists the file in its Paths; the first
+  hero or monster that causes it takes the row out. No test keeps a hash of its own (`harness`).
 - **A quest has a size.** One in seven is fine or grand (`Chambers.quest_size`) and
   pays 3 or 10 times as much, so a test that finds a quest by its seed and asserts its pay or its ticks
   asks for the size too (`QuestDef.Size.PLAIN`), or multiplies by the tables on `QuestDef`. A rule that tells
@@ -182,6 +184,11 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   commit. The class tables (`tests/support/classes/`) hold the heroes' by name and `test_392` everyone's, monsters'
   and pets' too. Every recorded game's `told` moves with the numbers though no fight did: `states` says which games
   play otherwise.
+- **A blow may come later than it was dealt.** On a stopped fighter `Battle.land_blow` keeps it and gives back 0,
+  as it does on the untouchable, and it lands from the same `Blow` when the status ends. What is done with a blow
+  is done where it lands (`land_blow`, `BattleAbilities.after_damage`), not after the call that dealt it. A view
+  that reads a `HIT` by what is around it (the statuses on now, a landing just told, a shot falling due) has to
+  leave out those that waited (`SimEvent.has_waited`), and settle whose they are as they come (`BLOW_WAITS`).
 - **Monsters go for the party's tank**, so a test in which a monster has to strike somebody else puts no
   `Role.TANK` in the party, or one that has fallen. A hero made to stand by and be healed or shielded is no tank.
 

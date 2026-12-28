@@ -777,7 +777,7 @@ func test_r3_amended_passives() -> void:
 
 
 ## Untouchable (Vanish): nothing an enemy does lands on it, and enemies aim at someone else
-## while anyone else stands. Chilled (Blizzard): damage each second, a status of its own.
+## while anyone else stands.
 func test_r5_amended_statuses() -> void:
 	var vanish: AbilityDef = _action(&"vanish", [_st("UNTOUCHABLE", 100.0, 0.0, "SELF")])
 	vanish.aim = AbilityDef.Aim.SELF
@@ -806,15 +806,3 @@ func test_r5_amended_statuses() -> void:
 	events = run_battle(_battle([rogue], [_shooter(10)]), 40)
 	assert_gt(_of_kind(events, SimEvent.Kind.MISSED, 10).size(), 1, "alone, it is shot at")
 	assert_eq(rogue.health, 100, "and nothing lands")
-
-	var blizzard: Array = [_st("CHILLED", 3.0, 0.5, "ENEMIES", BY_DAMAGE)]
-	blizzard.append(_st("BURNING", 3.0, 0.5, "ENEMIES", BY_DAMAGE))
-	var hero: Combatant = _give(_hero(1, STILL), [_action(&"blizzard", blizzard)])
-	events = run_battle(_battle([hero], [_dummy(10)]), 40)
-	var kinds: Array[int] = _ints(
-		_of_kind(events, SimEvent.Kind.STATUS_BEGAN).map(func(e: SimEvent) -> int: return e.status)
-	)
-	assert_eq(kinds, _ints([AbilityEffect.Status.CHILLED, AbilityEffect.Status.BURNING]))
-	var hits: Array[SimEvent] = _of_kind(events, SimEvent.Kind.HIT, 1)
-	assert_eq(_ticks(hits), _ints([12, 12, 22, 22, 32, 32]), "chilled and burning each second")
-	assert_eq(_amounts(hits), _ints([5, 5, 5, 5, 5, 5]))

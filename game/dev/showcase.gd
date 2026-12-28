@@ -137,22 +137,20 @@ const CLASS_TOUGHER: int = 6
 const TREES_TOUGHER: int = 12
 ## In the statuses' moment, the statuses on each hero (by place in the party) and on
 ## each monster (by place in the fight; the last also takes any left over), the ability each is
-## said to come from, and how long each lasts. The fight needs this many monsters at least.
+## said to come from (&"sample" for one that no ability leaves), and how long each lasts. The fight
+## needs this many monsters at least.
 const HERO_STATUSES: Array[Array] = [
 	[AbilityEffect.Status.SHIELDED],
 	[AbilityEffect.Status.UNTOUCHABLE, AbilityEffect.Status.HASTED],
 	[AbilityEffect.Status.NIMBLE, AbilityEffect.Status.MIGHTY],
-	[AbilityEffect.Status.MENDING],
+	[AbilityEffect.Status.MENDING, AbilityEffect.Status.KEEN],
 ]
 const MONSTER_STATUSES: Array[Array] = [
 	[AbilityEffect.Status.STUNNED, AbilityEffect.Status.BURNING],
 	[AbilityEffect.Status.BLEEDING, AbilityEffect.Status.SLOWED],
-	[AbilityEffect.Status.CHILLED, AbilityEffect.Status.WEAKENED],
-	[AbilityEffect.Status.MARKED],
+	[AbilityEffect.Status.WEAKENED, AbilityEffect.Status.BLINDED],
+	[AbilityEffect.Status.MARKED, AbilityEffect.Status.STOPPED],
 ]
-## No ability chills: the chill's sample is built here alone, credited to this name, which names no
-## ability.
-const CHILL_SAMPLE: StringName = &"chill_sample"
 const STATUS_FROM: Dictionary[int, StringName] = {
 	AbilityEffect.Status.STUNNED: &"skyfall",
 	AbilityEffect.Status.SHIELDED: &"ember_guard",
@@ -166,7 +164,9 @@ const STATUS_FROM: Dictionary[int, StringName] = {
 	AbilityEffect.Status.MARKED: &"orbit_darts",
 	AbilityEffect.Status.NIMBLE: &"shadowstep",
 	AbilityEffect.Status.UNTOUCHABLE: &"shadowstep",
-	AbilityEffect.Status.CHILLED: CHILL_SAMPLE,
+	AbilityEffect.Status.KEEN: &"sample",
+	AbilityEffect.Status.BLINDED: &"sample",
+	AbilityEffect.Status.STOPPED: &"sample",
 }
 const STATUS_SECONDS: float = 30.0
 const STATUS_MONSTERS: int = 3
@@ -590,13 +590,11 @@ func _put_on(battle: Battle, source: Combatant, receiver: Combatant, kind: int) 
 	match kind:
 		AbilityEffect.Status.SHIELDED:
 			effect.amount = 0.5
-		AbilityEffect.Status.BURNING, AbilityEffect.Status.BLEEDING:
-			effect.amount = 0.001
-		AbilityEffect.Status.CHILLED, AbilityEffect.Status.MENDING:
+		AbilityEffect.Status.BURNING, AbilityEffect.Status.BLEEDING, AbilityEffect.Status.MENDING:
 			effect.amount = 0.001
 		AbilityEffect.Status.HASTED, AbilityEffect.Status.WEAKENED:
 			effect.amount = 0.7
-		AbilityEffect.Status.NIMBLE:
+		AbilityEffect.Status.NIMBLE, AbilityEffect.Status.KEEN, AbilityEffect.Status.BLINDED:
 			effect.amount = 0.5
 		_:
 			effect.amount = 1.3

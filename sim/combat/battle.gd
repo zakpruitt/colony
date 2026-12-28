@@ -13,7 +13,8 @@ extends RefCounted
 ##
 ## Two things happen without an event, and the view must not wait for one:
 ## [br]- When the battle ends, wind-ups still pending, projectiles still in
-## flight and effects still waiting to land ([BattleEchoes]) are dropped.
+## flight, effects still waiting to land ([BattleEchoes]) and blows waiting on
+## a stopped fighter are dropped.
 ## [br]- When a target dies, every wind-up aimed at it is cancelled at once.
 ##
 ## Abilities follow [BattleAbilities] and statuses [BattleStatuses].
@@ -179,12 +180,11 @@ func roll_chance(probability: float) -> bool:
 	return _rng.chance(probability)
 
 
-## [param source] deals [param dealt] damage to [param target]: a shield absorbs what it can
-## (a MISSED event, flagged), the rest is a HIT, and the passives it sets off answer.
-## Returns the damage that got through. Nothing lands on the dead, or on the untouchable.
-## [param chain] is how many passives deep the damage is (see [method BattleAbilities.fire]).
-## What dealt it, as both events say: [param by] ([member SimEvent.ability_id]), [param status] and
-## [param later]; an ordinary strike leaves the three out.
+## [param source] deals [param target] a blow of [param dealt] damage, landed as
+## [method land_blow] does, and returns the damage that got through. [param chain] is how many
+## passives deep it is (see [method BattleAbilities.fire]). What dealt it, as its events say:
+## [param by] ([member SimEvent.ability_id]), [param status] and [param later]; an ordinary strike
+## leaves the three out.
 func deal(
 	source: Combatant,
 	target: Combatant,
@@ -196,27 +196,49 @@ func deal(
 	status: int = -1,
 	later: bool = false
 ) -> int:
+	var blow := Blow.new(source, target, via, dealt)
+	blow.critical = crit
+	blow.chain = chain
+	blow.by = by
+	blow.status = status
+	blow.later = later
+	return land_blow(source, target, blow)
+
+
+## [param blow], of [param source]'s, lands on [param target]: a shield absorbs what it can (a
+## MISSED event, flagged), the rest is a HIT, both fighters remember it ([FightMemory]), and the
+## passives it sets off answer. Returns the damage that got through. Nothing lands on the dead, or
+## on the untouchable. On one that is stopped it waits (BLOW_WAITS) and does nothing else, until
+## [method BattleStatuses.end] lands it here as that status ends.
+func land_blow(source: Combatant, target: Combatant, blow: Blow) -> int:
 	if not target.is_alive() or aim.untouchable(source, target):
 		return 0
+	if target.has_status(AbilityEffect.Status.STOPPED):
+		target.memory.hold(blow)
+		_tell_blow(SimEvent.Kind.BLOW_WAITS, blow, blow.amount, blow.critical)
+		return 0
+	var through: int = blow.amount
 	var shield: CombatStatus = target.status(AbilityEffect.Status.SHIELDED)
 	if shield != null and roundi(shield.amount) > 0:
-		var absorbed: int = mini(dealt, roundi(shield.amount))
+		var absorbed: int = mini(through, roundi(shield.amount))
 		shield.amount -= absorbed
-		dealt -= absorbed
-		var missed: SimEvent = record(SimEvent.Kind.MISSED, source.id, target.id, absorbed, true)
-		_say_what(missed, by, status, later)
+		through -= absorbed
+		_tell_blow(SimEvent.Kind.MISSED, blow, absorbed, true)
 		if shield.amount < 0.5:
 			BattleStatuses.end(self, target, AbilityEffect.Status.SHIELDED)
-		if dealt <= 0:
-			return 0
+	blow.took = mini(through, target.health)
+	source.memory.dealt(blow)
+	target.memory.suffered(blow, target.max_health)
+	if through <= 0:
+		return 0
 	var before: float = target.health_fraction()
-	target.health = maxi(0, target.health - dealt)
-	_say_what(record(SimEvent.Kind.HIT, source.id, target.id, dealt, crit), by, status, later)
+	target.health -= blow.took
+	_tell_blow(SimEvent.Kind.HIT, blow, through, blow.critical)
 	var left: float = target.health_fraction()
 	if target.health == 0:
 		_die(target)
-	BattleAbilities.after_damage(self, source, target, before, left, crit, via, chain)
-	return dealt
+	BattleAbilities.after_damage(self, source, target, before, left, blow)
+	return through
 
 
 ## [param source] heals [param target] by up to [param amount], never past its maximum; the
@@ -244,10 +266,12 @@ func push(source: Combatant, target: Combatant, tiles: float) -> void:
 	target.x = clampf(target.x + away * tiles, _left, _right)
 
 
-## [param source] stands the fallen [param target] up with [param share] of its health.
+## [param source] stands the fallen [param target] up with [param share] of its health, which an
+## ability does at most once in a fight ([method BattleAbilities.lands_on]).
 func revive(source: Combatant, target: Combatant, share: float) -> void:
 	if target.is_alive():
 		return
+	target.memory.stood_up = true
 	target.health = clampi(roundi(target.max_health * share), 1, target.max_health)
 	target.state = Combatant.State.IDLE
 	target.target_id = -1
@@ -255,6 +279,16 @@ func revive(source: Combatant, target: Combatant, share: float) -> void:
 	target.ready_tick = tick
 	target.pending_action = null
 	record(SimEvent.Kind.REVIVED, source.id, target.id, target.health)
+
+
+## Records that [param blow] did what [param kind] says, for [param amount], what dealt it and what
+## else an event says of a blow.
+func _tell_blow(kind: SimEvent.Kind, blow: Blow, amount: int, flag: bool) -> void:
+	var told: SimEvent = record(kind, blow.source_id, blow.target_id, amount, flag)
+	_say_what(told, blow.by, blow.status, blow.later)
+	told.keen = blow.keen
+	told.again = blow.again
+	told.waited = blow.waited
 
 
 ## Has [param event], a blow, a heal or a miss, say what dealt it.
@@ -323,8 +357,8 @@ func _land_projectiles() -> void:
 
 
 func _act(c: Combatant) -> void:
-	if c.has_status(AbilityEffect.Status.STUNNED):
-		# A stunned fighter does nothing, and loses the wind-up it was in.
+	if c.is_held():
+		# It does nothing, and loses the wind-up it was in.
 		c.state = Combatant.State.IDLE
 		c.pending_action = null
 		return
@@ -539,36 +573,52 @@ func _strike(c: Combatant, target: Combatant) -> void:
 func _apply(source: Combatant, target: Combatant, is_heal: bool) -> void:
 	if not is_heal:
 		source.strikes += 1
-		# A strike that does not land (on the untouchable, or dodged) sets nothing off.
-		var dodge: CombatStatus = target.status(AbilityEffect.Status.NIMBLE)
-		if aim.untouchable(source, target) or (dodge != null and _rng.chance(dodge.amount)):
+		# A strike that does not land (on the untouchable, dodged or blind) sets nothing off.
+		if aim.untouchable(source, target) or _misses(source, target):
 			record(SimEvent.Kind.MISSED, source.id, target.id)
 			return
 	var roll: float = _ROLL_MIN + _rng.next_float() * (_ROLL_MAX - _ROLL_MIN)
 	if is_heal:
 		heal(source, target, roundi(source.heal_power * roll))
 		return
-	var crit: bool = _rng.chance(source.crit_chance)
+	var blow := Blow.new(source, target, Via.STRIKE)
+	blow.critical = _rng.chance(source.crit_chance)
+	BattleAbilities.sharpen(self, source, blow, source.crit_chance)
+	# One that waits on the stopped sets nothing off either, now or as it lands.
+	var waits: bool = target.has_status(AbilityEffect.Status.STOPPED)
 	# Passives that multiply this strike, rather than add a hit of their own.
 	var boosts: Array[AbilityDef] = BattleAbilities.strike_boosts(self, source, target)
 	var boost: float = 1.0
 	var steal: float = 0.0
-	var by: StringName = &""
 	for ability: AbilityDef in boosts:
 		record_use(source, target, ability)
-		by = ability.id
+		blow.by = ability.id
 		for effect: AbilityEffect in ability.effects:
 			if effect.on_strike:
 				boost *= effect.multiplier
 				steal += effect.life_steal
-	var raw: float = source.damage * roll * (2.0 if crit else 1.0) * source.dealt_multiplier()
+	var sharp: float = Blow.CRITICAL if blow.critical else 1.0
+	var raw: float = source.damage * roll * sharp * source.dealt_multiplier()
 	raw = (raw * boost - target.armor) * target.taken_multiplier()
-	var dealt: int = deal(source, target, maxi(1, roundi(raw)), crit, Via.STRIKE, 0, by)
+	blow.amount = maxi(1, roundi(raw))
+	var dealt: int = land_blow(source, target, blow)
+	if waits:
+		return
 	if steal > 0.0 and dealt > 0 and source.is_alive():
-		heal(source, source, roundi(dealt * steal), by)
+		heal(source, source, roundi(dealt * steal), blow.by)
 	for ability: AbilityDef in boosts:
 		BattleAbilities.use(self, source, ability, target, false)
 	BattleAbilities.fire(self, source, AbilityDef.Trigger.EVERY_NTH_STRIKE, target)
+
+
+## True if [param source]'s ordinary strike at the enemy [param target] does not land: it is dodged
+## (nimble), or its striker does not see (blinded). Each is rolled only where it is in play.
+func _misses(source: Combatant, target: Combatant) -> bool:
+	var dodge: CombatStatus = target.status(AbilityEffect.Status.NIMBLE)
+	if dodge != null and _rng.chance(dodge.amount):
+		return true
+	var blind: CombatStatus = source.status(AbilityEffect.Status.BLINDED)
+	return blind != null and _rng.chance(blind.amount)
 
 
 func _die(dead: Combatant) -> void:

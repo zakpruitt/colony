@@ -43,7 +43,9 @@ const SHEETS: Dictionary[String, Array] = {
 		"marked",
 		"nimble",
 		"untouchable",
-		"chilled",
+		"keen",
+		"blinded",
+		"stopped",
 	],
 	"window_icons": ["help", "journal", "orders", "reset", "shop", "map", "tally", "settings"],
 }
@@ -76,7 +78,6 @@ const LEAST_STATUS_LIT: int = 3
 const STATUS_LIGHT: Dictionary[String, StringName] = {
 	"burning": &"ember",
 	"bleeding": &"rogue",
-	"chilled": &"mage",
 }
 ## The old outline colour, which no picture keeps.
 const INK: String = "181425"
@@ -225,7 +226,7 @@ func test_r4_icons() -> void:
 		var twin: String = shapes[shape] if shapes.has(shape) else ""
 		assert_false(shapes.has(shape), "status %s is not the shape of %s" % [part, twin])
 		shapes[shape] = part
-	assert_eq(shapes.size(), 13, "thirteen statuses, thirteen shapes")
+	assert_eq(shapes.size(), 15, "fifteen statuses, fifteen shapes")
 	for status: int in AbilityEffect.Status.size():
 		assert_not_null(StatusMarks.icon(status), "status %d has its mark" % status)
 

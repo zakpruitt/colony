@@ -41,8 +41,14 @@ const KINDS: Array[StringName] = [
 	&"augment_marked",
 	&"augment_nimble",
 	&"augment_untouchable",
-	&"augment_chilled",
+	&"augment_keen",
+	&"augment_blinded",
+	&"augment_stopped",
 	&"augment_wider",
+	&"augment_repeat",
+	&"augment_undo",
+	&"augment_strengthens",
+	&"augment_crits",
 ]
 
 # --- Helpers -------------------------------------------------------------------
@@ -184,6 +190,8 @@ func test_r1_every_augment_has_a_picture() -> void:
 		&"augment_heal": AbilityEffect.Does.HEAL,
 		&"augment_push": AbilityEffect.Does.PUSH,
 		&"augment_revive": AbilityEffect.Does.REVIVE,
+		&"augment_repeat": AbilityEffect.Does.REPEAT,
+		&"augment_undo": AbilityEffect.Does.UNDO,
 	}
 	made[&"augment_strike"] = _made(&"made_strike", _effect(AbilityEffect.Does.DAMAGE))
 	var twice: AbilityEffect = _effect(AbilityEffect.Does.DAMAGE)
@@ -196,6 +204,14 @@ func test_r1_every_augment_has_a_picture() -> void:
 		status.status = AbilityEffect.Status[key]
 		made[StringName("augment_%s" % key.to_lower())] = _made(StringName("made_%s" % key), status)
 	made[&"augment_wider"] = _made(&"made_wider", null)
+	# One that changes its ability in several ways shows the first of: critical, stronger, wider.
+	var stronger: AugmentDef = _made(&"made_stronger", null)
+	stronger.strengthens = 0.5
+	made[&"augment_strengthens"] = stronger
+	var critical: AugmentDef = _made(&"made_critical", null)
+	critical.strengthens = 0.5
+	critical.crits = true
+	made[&"augment_crits"] = critical
 	for kind: StringName in made:
 		assert_eq(AugmentPicture.of(made[kind]), kind, "%s: its kind's picture" % kind)
 	for lands: AbilityEffect.Lands in [
@@ -212,8 +228,8 @@ func test_r1_every_augment_has_a_picture() -> void:
 		assert_eq(
 			AugmentPicture.of(_made(&"made_bursts", burst)), &"augment_bursts", "repeats %d" % lands
 		)
-	# Twenty-one pictures, each its own and 16x16.
-	assert_eq(KINDS.size(), 21, "twenty-one pictures")
+	# Twenty-seven pictures, each its own and 16x16.
+	assert_eq(KINDS.size(), 27, "twenty-seven pictures")
 	var seen: Dictionary[String, StringName] = {}
 	for kind: StringName in KINDS:
 		assert_true(UiIcon.has_picture(kind), "%s: in UiIcon's sheets" % kind)

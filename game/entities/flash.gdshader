@@ -2,7 +2,7 @@
 // gold lines, then a status's tint, a wind-up's glow and a hit's white over it all.
 //
 // `flash` turns it solid white while 1, keeping its shape. `tint` washes it toward a status's
-// colour by `tint_share` (burning, bleeding, chilled), and `glow` lights it toward `glow_color`
+// colour by `tint_share` (burning, bleeding), and `glow` lights it toward `glow_color`
 // while it winds up an action. On a Deepglow figure (`keep_dark`) the tint and the glow wash only
 // its lit pixels; its dark ones (`fill`, `mid`, a `_dim`, the rim) take their hue at their own
 // brightness, so a black figure stays black and its rim takes their colour, and a flash moves
