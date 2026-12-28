@@ -61,7 +61,8 @@ any four grown heroes, or one name with a number laid on it), `GuardianFixture`,
 battle nobody watches), `QuietFightFixture` (one in which nobody does anything of itself, so a blow, a status or a
 use dealt by hand is all there is), `AbilityScreenFixture`, `DrawnAbilitiesFixture`, `HeroCardsFixture` (one hero's
 four moves, each alone in a calm fight that is drawn: what its cards promise, told second by second, where the enemies
-stand to be looked at, and that it lets go of its figure), `ScriptedMonsterFixture`,
+stand to be looked at, that it lets go of its figure, and that what lands of a use the game skipped is in its place),
+`ScriptedMonsterFixture`,
 `MovesFixture`, `ResourcesFixture`. The comment under `extends` says what each is for.
 
 Beside them are classes a test asks without extending them: `Pictures` (the pixels a texture shows),

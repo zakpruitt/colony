@@ -93,6 +93,12 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **A look's `tick` finds the fighters where the last frame drew them, its `draw` where this one does**: `World.sync`
   moves the drawers on first. Place in `draw` what sits on a fighter that walks or is thrown. In a test nothing is
   placed there until something is drawn (`DrawnAbilitiesFixture._snap`).
+- **A use the game skipped (a hitch, a window come back to) leaves its later landings without an act**: `find` gives
+  `landed` none. Begin there what the use would have, as old as it would be by then (`ShellbackSlick._lay_out`), or
+  show the blow alone; never an empty shape, whose zeros are places too (a wave ran from the enemies back through the
+  party to the map's edge). An act aimed at nobody but its own hero, as every landing is, faces right whichever way
+  the fight goes: `ShellbackLook.begin` has it face as its figure does. `HeroCardsFixture` plays both
+  (`_check_what_lands_unannounced`).
 - **What a look lays on a hero's figure has to be nearly white to keep its colour.** The figure's shader paints the
   class's moving material over every lit pixel whose darkest channel is under 0.86 of its brightest (`NEAR_WHITE`,
   `flash.gdshader`), so a light in the class's `hot` comes out as the horn or the ice under it: mix the `hot` six
