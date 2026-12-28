@@ -857,7 +857,7 @@ func test_r4_it_lets_go() -> void:
 		_check_it_goes_along(ability)
 		_check_it_lets_go(ability, TABLE.MOMENTS[ability], &"moths" if ability == LIT else LIT)
 		_fight(_five_of_each())
-		_check_nothing_is_left(ability)
+		await _check_nothing_is_left(ability)
 		_fight(_five_of_each())
 		await _check_it_needs_a_figure(ability)
 		_fight(_five_of_each())
@@ -896,14 +896,17 @@ func _check_it_goes_along(ability: StringName) -> void:
 	_let_it_be()
 
 
-## Once a fight is won in the middle of [param ability] what shone is out, and the moths are home
-## soon after.
+## Once a fight is won in the middle of [param ability] what burns dies down, what shone is out,
+## and the moths are home soon after.
 func _check_nothing_is_left(ability: StringName) -> void:
 	var middle: int = TABLE.MOMENTS[ability][1]
 	_play_a_move(ability, middle)
+	var burned: int = _flame_on(await _snap(), _user)
 	_fell_all()
 	for later: int in HOME_IN:
 		_play_tick()
+		if later == 0 and ability == FLAME:
+			assert_lt(_flame_on(await _snap(), _user) * 2, burned, "it dies down")
 		for act: ClassDrawer.Act in _drawer().acts():
 			assert_true(later < OUT_IN or act.look == MOTHS, "%s: %s is out" % [ability, act.look])
 	assert_eq(_drawer().acts().size(), 0, "%s: nothing is left" % ability)
