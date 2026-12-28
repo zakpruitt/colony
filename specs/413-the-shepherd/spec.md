@@ -77,7 +77,7 @@ tuft. At the end it bursts, tufts everywhere.
 | **Winter Coat** `winter_coat` | The wool is thicker and lasts longer. | target: shielded ×2.2 of its healing, 8 s | Twice as round, with only the eyes showing. |
 | **Woolly Jumpers** `woolly_jumpers` | Everyone else gets a thin one. | allies: shielded ×0.5 of its healing, 6 s | A small jumper on each of them. |
 | **Static** `static` | It crackles, and shocks the nearest enemy. | nearest enemy: ×0.4 healing as damage at 1 s, 4 times, 1.2 s apart | Small forked sparks jump off the wool. |
-| **Warm in There** `warm_in_there`<br>needs Winter Coat | The ally heals while it's wrapped up. | target: mending ×0.12 of its healing a second, 6 s | Little breaths of warm air come out at the top. |
+| **Warm in There** `warm_in_there`<br>needs Winter Coat | The ally mends for a while under the wool. | target: mending ×0.12 of its healing a second, 6 s | Little breaths of warm air come out at the top. |
 | **Springy** `springy`<br>needs Static | It throws the nearest enemy back. | nearest enemy: push 1.5 at 1 s | The wool gives, and springs back out. |
 
 ### Warm Milk (`warm_milk`)
@@ -116,10 +116,10 @@ small z.
 | Augment | Says | Does | Shows |
 |---|---|---|---|
 | **Four, Five** `four_five` | Two more sheep jump. | allies: heal ×0.3 of its healing at 1.9 s, 2 times, 0.5 s apart | 4, 5. |
-| **Heavy Eyelids** `heavy_eyelids` | Whoever fell asleep takes more damage. | enemies: marked 1.2, 4 s at 1.6 s | The z's are bigger, and their heads hang. |
+| **Heavy Eyelids** `heavy_eyelids` | Sleepy enemies take more damage for a while. | enemies: marked 1.2, 4 s at 1.6 s | The z's are bigger, and their heads hang. |
 | **Sweet Dreams** `sweet_dreams` | The party keeps healing for a while after. | allies: mending ×0.1 of its healing a second, 5 s at 1.6 s | A small cloud with a sheep in it over each ally. |
 | **Black Sheep** `black_sheep`<br>needs Four, Five | The last one is black, and lands on an enemy. | nearest enemy: ×1.5 healing as damage at 2.9 s | It doesn't stop at the fence. |
-| **Lost Count** `lost_count`<br>needs Heavy Eyelids | They wake up cross, and hit each other. | enemies: ×0.5 healing as damage at 2.9 s | A number with a question mark, then a scuffle. |
+| **Lost Count** `lost_count`<br>needs Heavy Eyelids | They wake up cross and hit each other. One alone hits itself. | enemies: ×0.5 healing as damage at 2.9 s | A number with a question mark, then a scuffle; one alone boxes its own ears. |
 
 ### The Whole Flock (`whole_flock`)
 
@@ -178,6 +178,10 @@ card, its tree and its pictures. Set them beside the page's own (below).
   another's "at the end" or "while", and whoever an effect looks up as it lands late is often somebody else in a crowd.
   `C:/Users/pruit/Desktop/dev/colony/.shots/cast/lab_back.gd` is the Clockmaker's lab for that, some 100 lines that play
   many fights in 25 seconds: copy it and ask it your own questions.
+- A shield can be used up before its time, and what the card says of the end still comes then: the last thin wool stays
+  on the ally, takes no blows any more, and bursts on the beat.
+- With `Winter Coat` the wool lasts 8 s and the heal still comes at 6: a light runs through the wool then, and it bursts
+  as it ends.
 - What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
   the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
   `SpriteLoans` lends a whole figure in the same way, a monster's as well: not drawn, squeezed about its feet, or drawn

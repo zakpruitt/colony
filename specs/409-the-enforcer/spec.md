@@ -123,7 +123,7 @@ five times with the free hand. The sixth is an uppercut, and the enemy goes up. 
 |---|---|---|---|
 | **Five for Fighting** `five_for_fighting` | Five more punches. | target: ×0.6 damage at 1.5 s, 5 times, 0.2 s apart | The other hand, faster. |
 | **Over the Head** `over_the_head` | Pulls its shirt over its head: it can't strike for a moment. | target: stunned, 1.5 s | The enemy's top half is dark, and its arms wave. |
-| **Helmet Off** `helmet_off` | The enemy takes more from everybody afterwards. | target: marked 1.2, 5 s | Something of its own flies off its head and spins on the ice. |
+| **Helmet Off** `helmet_off` | The enemy takes more from everybody for a while. | target: marked 1.2, 5 s | Something of its own flies off its head and spins on the ice. |
 | **Missing Tooth** `missing_tooth`<br>needs Five for Fighting | One more for the tooth, far harder below half health. | target: ×1.2 damage (×2 more below 50% health) at 2.6 s | A tooth flies out in an arc and blinks. |
 | **Who's Next?** `whos_next`<br>needs Over the Head | The one beside it gets the rest. | another beside the target: ×0.6 damage at 1.6 s, 3 times, 0.2 s apart | It turns round and hits the next one three times. |
 
@@ -147,7 +147,7 @@ them, and lie there until the move is over.
 | **Overtime** `overtime` | It scores a fourth. | target: ×2.2 damage at 1.8 s | All three lamps go out, and one big one comes on. |
 | **More Hats** `more_hats` | It rains hats for twice as long. | enemies: ×0.25 damage at 3.1 s, 4 times, 0.3 s apart | Bigger hats. |
 | **Spare Hat** `spare_hat` | Every ally gets one, and a small shield with it. | allies: shielded 8% of their health, 5 s at 1.9 s | A hat lands on each ally's head and stays as long as the shield does. |
-| **Goal Horn** `goal_horn`<br>needs Overtime | The horn stuns everyone. | enemies: stunned, 1 s at 1.8 s | Wide rings come out of the goal. |
+| **Goal Horn** `goal_horn`<br>needs Overtime | The horn stuns every enemy. | enemies: stunned, 1 s at 1.8 s | Wide rings come out of the goal. |
 | **Nice Assist** `nice_assist`<br>needs Spare Hat | The whole party shares the goal, and hits harder. | allies: mighty 1.2, 4 s at 1.3 s | A streak of light goes from the net to each ally's weapon. |
 
 ## Acceptance
@@ -190,6 +190,7 @@ card, its tree and its pictures. Set them beside the page's own (below).
   another's "at the end" or "while", and whoever an effect looks up as it lands late is often somebody else in a crowd.
   `C:/Users/pruit/Desktop/dev/colony/.shots/cast/lab_back.gd` is the Clockmaker's lab for that, some 100 lines that play
   many fights in 25 seconds: copy it and ask it your own questions.
+- `Five for Fighting` and `Who's Next?` fall together: one fist for each of the two enemies.
 - What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
   the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
   `SpriteLoans` lends a whole figure in the same way, a monster's as well: not drawn, squeezed about its feet, or drawn

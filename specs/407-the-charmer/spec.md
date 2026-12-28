@@ -97,8 +97,8 @@ tongue. Blows land on its scales, which ripple. As the shields end it shrinks ba
 | **Another Loop** `another_loop` | One more loop, and it takes far more. | allies: shielded 25% of their health, 6 s | A third loop, and the head looks over the top of it. |
 | **Cold Blood** `cold_blood` | Enemies close by are slower for a while. | enemies within 3: slowed 1.4, 4 s | Its scales go pale, and cold air runs off them along the floor. |
 | **Tight Squeeze** `tight_squeeze` | Enemies who come too close get squeezed. | enemies within 3: ×1 damage at 1 s, 3 times, 1 s apart | A loop closes round each of them, three times. |
-| **Head on Your Lap** `head_on_your_lap`<br>needs Another Loop | The most hurt ally mends. | another beside the target: mending 4% of their health a second, 5 s | The head comes down beside that ally and stays there. |
-| **Tail End** `tail_end`<br>needs Tight Squeeze | At the end the tail knocks them over. | enemies within 3: stunned, 1 s at 4 s | The tail sweeps along the floor under their feet. |
+| **Head on Your Lap** `head_on_your_lap`<br>needs Another Loop | The most hurt of the others mends. | another beside the target: mending 4% of their health a second, 5 s | The head comes down beside that ally and stays there. |
+| **Tail End** `tail_end`<br>needs Tight Squeeze | Then its tail knocks them over. | enemies within 3: stunned, 1 s at 4 s | The tail sweeps along the floor under their feet. |
 
 ### Snake Dance (`snake_dance`)
 
@@ -117,7 +117,7 @@ the snake. On the last note the snake shoots along the line and bites every one 
 | **Second Verse** `second_verse` | They sway for longer, and the bite doesn't wake them. | enemies: stunned, 2.5 s | The notes go on after the bite, and so do they. |
 | **Off Key** `off_key` | Every note hurts a little. | enemies: ×0.6 damage at 0.4 s, 3 times, 0.4 s apart | The notes are bent, and burst on their heads. |
 | **Slow Number** `slow_number` | They're slower for a while afterwards. | enemies: slowed 1.4, 4 s at 1.6 s | Long low notes hang round their feet. |
-| **Two Left Feet** `two_left_feet`<br>needs Off Key | They bump into each other. | enemies: ×1.8 damage at 0.9 s | On the beat they knock shoulders. |
+| **Two Left Feet** `two_left_feet`<br>needs Off Key | They bump into each other. One alone trips. | enemies: ×1.8 damage at 0.9 s | On the beat they knock shoulders; one alone falls over its own feet. |
 | **Fangs Out** `fangs_out`<br>needs Second Verse | The bite is always a critical hit. | crits | Two long fangs come down over each of them. |
 
 ### Swallowed Whole (`swallowed_whole`)
@@ -138,9 +138,9 @@ into it and shakes instead.
 |---|---|---|---|
 | **Chew First** `chew_first` | It hurts all the way down. | target: ×0.8 damage at 0.5 s, 4 times, 0.5 s apart | The lump is squeezed at every step. |
 | **Big Mouth** `big_mouth` | It eats two at once. | another beside the target: stunned, 2.5 s | Two lumps. |
-| **Full Up** `full_up` | The Charmer mends while it's in there. | itself: mending 5% of their health a second, 4 s | The snake's stripes glow one by one towards the Charmer. |
+| **Full Up** `full_up` | It's filling: the Charmer mends for a while. | itself: mending 5% of their health a second, 4 s | The snake's stripes glow one by one towards the Charmer. |
 | **Excuse Me** `excuse_me`<br>needs Big Mouth | A burp stuns everyone close by. | target and those within 2.5 of it: stunned, 1 s at 2.5 s | A ring of bubbles goes out with it. |
-| **Aftertaste** `aftertaste`<br>needs Chew First | Whoever comes out bleeds for a while. | target: bleeding ×0.4 of its damage a second, 4 s at 2.5 s | Two rows of tooth marks stay on it. |
+| **Aftertaste** `aftertaste`<br>needs Chew First | The strongest comes out bleeding, for a while. | target: bleeding ×0.4 of its damage a second, 4 s at 2.5 s | Two rows of tooth marks stay on it. |
 
 ## Acceptance
 

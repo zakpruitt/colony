@@ -75,7 +75,7 @@ after three seconds it opens into a flower as big as the ally's head, and the pe
 | Augment | Says | Does | Shows |
 |---|---|---|---|
 | **Two Seeds** `two_seeds` | Another ally gets one too. | another beside the target: mending ×0.12 of its healing a second, 3 s; another beside the target: heal ×0.9 of its healing at 3 s | Two seeds, two sprouts. |
-| **Dandelion** `dandelion` | As it opens its seeds drift to the others and heal them. | allies: heal ×0.3 of its healing at 3.4 s | It is a dandelion clock, and its parachutes float to each ally. |
+| **Dandelion** `dandelion` | As it opens its seeds drift to every ally and heal them. | allies: heal ×0.3 of its healing at 3.4 s | It is a dandelion clock, and its parachutes float to each ally. |
 | **Pollen** `pollen` | Enemies sneeze, and miss some of their strikes. | enemies: blinded 0.35, 3 s at 3 s | A yellow-green cloud drifts over to them, and each of them sneezes. |
 | **Blooms Twice** `blooms_twice`<br>needs Dandelion | It closes, and opens once more. | target: heal ×0.9 of its healing at 4.5 s | The petals fold and burst again. |
 | **Snapdragon** `snapdragon`<br>needs Pollen | The flower bites the nearest enemy. | nearest enemy: ×0.5 healing as damage at 1 s, 3 times, 1 s apart | The bud has jaws. It stretches out on its stalk and snaps. |
@@ -98,7 +98,7 @@ bursts, and a green light runs over the ally.
 | **Splinters** `splinters` | It bursts outwards and hits every enemy. | enemies: ×0.8 healing as damage at 5 s | The plates fly at them. |
 | **Shelter** `shelter` | The others get a thin layer of bark too. | allies: shielded ×0.4 of its healing, 5 s | One plate on each of them. |
 | **Evergreen** `evergreen`<br>needs Shelter | New bark grows once after it bursts. | target: shielded ×0.9 of its healing, 5 s at 5.2 s | Thinner plates close again, with a small leaf on each. |
-| **Heartwood** `heartwood`<br>needs Sap | The ally hits harder while the bark holds. | target: mighty 1.2, 5 s | Rings of a tree glow through the plates. |
+| **Heartwood** `heartwood`<br>needs Sap | The ally under it hits harder for a while. | target: mighty 1.2, 5 s | Rings of a tree glow through the plates. |
 
 ### Old Oak (`old_oak`)
 
@@ -116,7 +116,7 @@ crown over all their heads. At each heal light falls from the leaves. Then it fa
 | **Squirrel** `squirrel` | A squirrel sits in it and throws nuts at the enemies. | nearest enemy: ×0.25 healing as damage at 1.2 s, 5 times, 0.7 s apart | It sits on a bough, winds up and throws. |
 | **Falling Leaves** `falling_leaves` | Its leaves are small shields for whoever they land on. | allies: shielded ×0.35 of its healing, 5 s at 1.5 s | One big leaf sinks onto each ally. |
 | **Another Ring** `another_ring` | It stands for longer, and the last heals are bigger. | allies: heal ×0.3 of its healing at 4.8 s, 2 times, 1 s apart | The trunk is one ring thicker at every heal. |
-| **Cool Shade** `cool_shade`<br>needs Falling Leaves | Enemies hit softer while it stands. | enemies: weakened 0.8, 5 s at 0.8 s | The crown's shadow reaches out over them. |
+| **Cool Shade** `cool_shade`<br>needs Falling Leaves | Its shade makes enemies hit softer for a while. | enemies: weakened 0.8, 5 s at 0.8 s | The crown's shadow reaches out over them. |
 | **Ripe Acorns** `ripe_acorns`<br>needs Another Ring | At the end an acorn drops for each ally and heals them. | allies: heal ×0.4 of its healing at 6.4 s | One lands on each head and bounces off. |
 
 ### Great Stag (`great_stag`)
@@ -178,6 +178,9 @@ card, its tree and its pictures. Set them beside the page's own (below).
   another's "at the end" or "while", and whoever an effect looks up as it lands late is often somebody else in a crowd.
   `C:/Users/pruit/Desktop/dev/colony/.shots/cast/lab_back.gd` is the Clockmaker's lab for that, some 100 lines that play
   many fights in 25 seconds: copy it and ask it your own questions.
+- A shield can be used up before its time, and what the card says of the end still comes then: the last thin layer of
+  bark stays on the ally, takes no blows any more, and bursts on the beat.
+- The oak stands until the last of what it does: with `Cool Shade`, for as long as its shade lasts.
 - What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
   the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
   `SpriteLoans` lends a whole figure in the same way, a monster's as well: not drawn, squeezed about its feet, or drawn

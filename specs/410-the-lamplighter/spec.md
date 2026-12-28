@@ -75,7 +75,7 @@ sparks in the Lamplighter's colour.
 |---|---|---|---|
 | **Room for Everyone** `room_for_everyone` | It reaches the others too: half their hits are critical. | allies: keen 0.5, 4 s | The pool runs out along the floor under the whole party. |
 | **Come Along** `come_along` | The light goes along with them, and lasts longer. | target: keen 1, 6 s | The pool has the shape of a lantern's beam and moves with the ally's feet. |
-| **Night Light** `night_light` | Whoever stands in it mends a little. | target: mending 3% of their health a second, 4 s | The motes that go up are bigger and slower. |
+| **Night Light** `night_light` | The damage hero mends a little in its light. | target: mending 3% of their health a second, 4 s | The motes that go up are bigger and slower. |
 | **Flying Sparks** `flying_sparks`<br>needs Come Along | Sparks fly from it at the nearest enemy. | nearest enemy: ×0.6 damage at 0.5 s, 4 times, 1 s apart | One spark at a time jumps out of the pool in an arc. |
 | **Last Flare** `last_flare`<br>needs Room for Everyone | As it goes out it flares up and burns every enemy. | enemies: burning ×0.6 of its damage a second, 4 s at 4 s | The pool draws together, goes white and runs out along the floor. |
 
@@ -112,7 +112,7 @@ floor. Then small stars turn before the enemies' eyes, and they strike at the wr
 | Augment | Says | Does | Shows |
 |---|---|---|---|
 | **Double Flash** `double_flash` | A second flash follows the first. | enemies: blinded 1, 2 s at 2.5 s | The shutter goes twice. |
-| **Wrong One** `wrong_one` | Blinded enemies hit each other. | enemies: ×1.5 damage at 1.2 s | Each lunges at the one beside it. |
+| **Wrong One** `wrong_one` | Blinded enemies hit each other. One alone hits itself. | enemies: ×1.5 damage at 1.2 s | Each lunges at the one beside it; one alone swings round and catches itself. |
 | **Behind the Light** `behind_the_light` | Every ally gets a small shield. | allies: shielded 8% of their health, 5 s | A thin bright rim stands before each ally. |
 | **White Hot** `white_hot`<br>needs Wrong One | The flash burns everyone it blinds. | enemies: burning ×0.5 of its damage a second, 4 s | The rays leave glowing edges on them. |
 | **Long Shadows** `long_shadows`<br>needs Double Flash | Their own shadows hold them still for a moment. | enemies: stunned, 1 s | Each one's shadow stands up behind it and takes it by the arms. |
@@ -133,7 +133,7 @@ all four burn. It goes on burning on their weapons, and their blows leave sparks
 |---|---|---|---|
 | **Hotter and Hotter** `hotter_and_hotter` | It burns hotter: still more critical hits. | allies: keen 0.4, 6 s | The flames are twice as tall. |
 | **Keep It Going** `keep_it_going` | The flame stays on their weapons for longer. | allies: keen 0.25, 10 s | It goes round a second time as it begins to die down. |
-| **Warm Hands** `warm_hands` | The allies mend a little while it burns. | allies: mending 1.5% of their health a second, 6 s | Warm motes go up from their hands. |
+| **Warm Hands** `warm_hands` | It warms their hands, and every ally mends a little. | allies: mending 1.5% of their health a second, 6 s | Warm motes go up from their hands. |
 | **Jumping Flame** `jumping_flame`<br>needs Hotter and Hotter | The burn jumps to the enemies beside it. | target and those within 2 of it: burning ×0.6 of its damage a second, 4 s | The flame hops from one enemy to the next as it did along the party. |
 | **Last Throw** `last_throw`<br>needs Keep It Going | As it dies down, each ally throws it at an enemy. | nearest enemy: ×0.8 damage at 6 s, 4 times, 0.1 s apart | Four small flames in four arcs. |
 
@@ -174,6 +174,10 @@ card, its tree and its pictures. Set them beside the page's own (below).
   another's "at the end" or "while", and whoever an effect looks up as it lands late is often somebody else in a crowd.
   `C:/Users/pruit/Desktop/dev/colony/.shots/cast/lab_back.gd` is the Clockmaker's lab for that, some 100 lines that play
   many fights in 25 seconds: copy it and ask it your own questions.
+- Two pairs overlap in time, and this is how. The flame of `Pass the Flame` begins to die down at 6 s: each ally throws
+  what is left of it then (`Last Throw`), and the second round (`Keep It Going`) lights the weapons anew, to 10 s. The
+  pool of `Lit Ground` goes out, and flares, at 4 s (`Last Flare`), while the damage hero's own light goes along to 6 s
+  (`Come Along`).
 - What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
   the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
   `SpriteLoans` lends a whole figure in the same way, a monster's as well: not drawn, squeezed about its feet, or drawn
