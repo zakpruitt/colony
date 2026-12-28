@@ -160,6 +160,11 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   (spec 400). `AbilityEffects.advance` runs before the pool's, so in `_tend_names` every text is as the last
   frame drew it, but for a number made since (its `age` is 0) or grown by a blow since (its `grown_at` is its
   `age`): each moves on before it is seen so, and the next frame can ask of it.
+- **Of two names that meet the upper one is lifted, whichever is older** (`AbilityEffects._part_names`), so they
+  part by at most a name's height and one that is pushed from below pushes on what is over it. When the younger was
+  lifted, it went up through the older one, and in a pile of three both rose together (0.42 seconds over one
+  another). Only a big word close over the upper one turns it round: the lower one goes down. `test_400` counts the
+  crossings of `class_parties()`; a new hero's moves put new piles together, so play that script.
 - **A text that goes before its time has its `life` cut, never its `age` moved on.** `FxText` works out where it
   is drawn from its age, so a name whose age is moved to its last blinks hops 3 pixels up as it goes, and
   whoever asked where it will be (`rects_ahead`) was told wrong. What starts a text again gives it its whole life
