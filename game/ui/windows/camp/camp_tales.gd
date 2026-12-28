@@ -4,7 +4,8 @@ extends CampPiece
 ## game's speech bubble ([SpeechBubble]) over its head for [constant SECONDS], once as the Camp
 ## opens with it back ([method opened]) and at once if it comes back while the Camp is open. One
 ## bubble shows at a time; another hero's waits its turn, those back as the Camp opens in seat
-## order. A trip with no tale says nothing.
+## order, and a hero out of view waits to be looked at, as a tale is told once. A trip with no tale
+## says nothing.
 ##
 ## It stands over the scene's figures, inside the scene, so the scene clips it, and its bubble is
 ## placed at its hero's seat as the scene stands it ([method CampScene.place_of]) every frame it
@@ -71,18 +72,21 @@ func refresh() -> void:
 
 
 ## Moves the bubble on by [param delta] seconds: the tale showing ends after [constant SECONDS],
-## then the next waiting starts; the one showing stands over its hero.
+## then the first waiting in view starts; the one showing stands over its hero.
 func advance(delta: float) -> void:
 	if speaking >= 0 and not bubble.advance(delta):
 		_hush()
-	while speaking < 0 and not waiting.is_empty():
-		var next: int = waiting.pop_front()
-		_say(next)
+	var next: int = 0
+	while speaking < 0 and next < waiting.size():
+		if _is_out_of_view(waiting[next]):
+			next += 1
+		else:
+			_say(waiting.pop_at(next) as int)
 	if speaking >= 0:
 		_place()
 
 
-## Starts hero [param id]'s tale, unless it no longer sits at the fire.
+## Starts hero [param id]'s tale, unless it no longer stands at camp.
 func _say(id: int) -> void:
 	var seat: int = _scene.seated.find(id)
 	var hero: Hero = _scene.hero_at(seat)
@@ -117,6 +121,12 @@ func _place() -> void:
 ## [param scene] shows: a bubble in the camp shows only then.
 static func in_view(scene: CampScene, feet: Vector2) -> bool:
 	return feet.x >= 0.0 and feet.x <= scene.size.x
+
+
+## True while hero [param id] stands at camp where the player does not see it.
+func _is_out_of_view(id: int) -> bool:
+	var seat: int = _scene.seated.find(id)
+	return seat >= 0 and not in_view(_scene, _scene.place_of(CampScene.SEAT_SPOTS[seat]))
 
 
 func _hush() -> void:

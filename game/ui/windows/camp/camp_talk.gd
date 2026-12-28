@@ -1,17 +1,17 @@
 class_name CampTalk
 extends CampPiece
-## The heroes at the camp's fire talking ([CampScene]): now and then one of them says a line of
+## The heroes at camp talking ([CampScene]): now and then one of those in view says a line of
 ## [CampTalkDef] in the game's speech bubble ([SpeechBubble]) over its head, and another may
 ## answer it.
 ##
 ## A line comes [constant GAP] seconds after the last began, drawn from the view's own stream
 ## ([member rng]), never the simulation's, and so are the speaker and the line. The speaker is
-## one of the heroes standing at the fire (a hero out gathering stands nowhere); the line fits
-## its class and what is true now ([enum CampTalkDef.When]), is never the line said last, and is
-## one of a [code]when[/code] other than [code]ANY[/code] [constant SPECIAL_SHARE] of the time
-## whenever one fits. A line with a reply is said only with another hero at the fire, who
-## answers [constant REPLY_AFTER] seconds after the line clears. A bubble holds as long as the
-## world's do ([method SpeechBubbles.hold_for]).
+## one of the heroes the player sees standing there (a hero out gathering stands nowhere), as a
+## line said out of view is lost; the line fits its class and what is true now
+## ([enum CampTalkDef.When]), is never the line said last, and is one of a [code]when[/code] other
+## than [code]ANY[/code] [constant SPECIAL_SHARE] of the time whenever one fits. A line with a reply
+## is said only with another hero in view, who answers [constant REPLY_AFTER] seconds after the line
+## clears. A bubble holds as long as the world's do ([method SpeechBubbles.hold_for]).
 ##
 ## A tale ([CampTales]) comes first: one starting hushes the talk, and the talk waits until
 ## [constant AFTER_TALE] seconds after the last tale cleared. Only [method advance] moves it, and
@@ -143,10 +143,10 @@ func _gap() -> float:
 	return rng.randf_range(GAP.x, GAP.y)
 
 
-## A hero at the fire says a line that fits it, if any does.
+## A hero in view says a line that fits it, if any does.
 func _speak() -> void:
 	next_in = _gap()
-	var seats: Array[int] = _seats_at_fire()
+	var seats: Array[int] = _seats_in_view()
 	if seats.is_empty():
 		return
 	var seat: int = seats[rng.randi_range(0, seats.size() - 1)]
@@ -161,11 +161,11 @@ func _speak() -> void:
 		_reply_in = REPLY_AFTER
 
 
-## Another hero at the fire answers the line said; with none left there, nobody does.
+## Another hero in view answers the line said; with none left there, nobody does.
 func _answer() -> void:
 	var text: String = _reply
 	_reply = ""
-	var seats: Array[int] = _seats_at_fire()
+	var seats: Array[int] = _seats_in_view()
 	seats.erase(_reply_to)
 	if seats.is_empty():
 		return
@@ -173,7 +173,7 @@ func _answer() -> void:
 
 
 ## A line a hero of [param hero_class] may say now, never the one said last, with a reply only
-## when [param others] stand at the fire to answer; null when none fits.
+## when [param others] stand in view to answer; null when none fits.
 func _choose(hero_class: StringName, others: bool) -> CampTalkDef:
 	var now: Array[bool] = _true_now()
 	var special: Array[CampTalkDef] = []
@@ -230,11 +230,12 @@ func _true_now() -> Array[bool]:
 	return now
 
 
-## The seats whose heroes stand at the fire.
-func _seats_at_fire() -> Array[int]:
+## The seats whose heroes stand there in view.
+func _seats_in_view() -> Array[int]:
 	var seats: Array[int] = []
 	for seat: int in mini(_scene.seated.size(), _scene.figures.size()):
-		if _scene.figures[seat] != null:
+		var feet: Vector2 = _scene.place_of(CampScene.SEAT_SPOTS[seat])
+		if _scene.figures[seat] != null and CampTales.in_view(_scene, feet):
 			seats.append(seat)
 	return seats
 

@@ -1,7 +1,7 @@
 class_name CampScene
 extends Control
 ## The Camp window's scene: the camp at the labyrinth's mouth under a dusk sky, the fire burning
-## and the benched heroes standing at it as the game's own figures, alive.
+## and the benched heroes standing about it as the game's own figures, alive.
 ##
 ## It is drawn on a grid of [constant SCALE] UI pixels to a sprite pixel. The ground line stands
 ## [constant GROUND_RISE] above the scene's foot, so a taller scene shows more sky. Its backdrop
@@ -10,13 +10,16 @@ extends Control
 ## changes ([method _draw]). Over it stand the tents, the bedrolls and the fire, from the game's
 ## sheets, and the figures, each at its spot of [CampSpots].
 ##
-## Each hero of [member Party.bench], in its order, up to four, stands at [code]seat_0[/code] to
-## [code]seat_3[/code] facing the fire, made as the Looks page makes its figure, with its class's
-## name under it in its colour; [method refresh] seats them again when the bench or what one wears
-## changes. Only [method advance] moves anything: the figures at [constant CALM] of the game's
-## pace and the flame at [constant AmbienceLevel.FLAME_RATE] frames a second. The window calls it
-## only while open, and the figures take no time of their own. Pointing at a figure tips its class,
-## level and where it is; clicking it says [signal hero_picked]. Nothing else takes the mouse.
+## Each hero of [member Party.bench], in its order, up to [constant SEATS], stands at its seat
+## ([constant SEAT_SPOTS]), the first four at the fire and the others about the camp, facing what it
+## stands by ([method CampSpots.facing]). It is made as the Looks page makes its figure, with its
+## class's name under it in its colour; [method refresh] seats them again when the bench or what one
+## wears changes. Only [method advance] moves anything: the figures at [constant CALM] of the
+## game's pace and the flame at [constant AmbienceLevel.FLAME_RATE] frames a second. The window
+## calls it only while open, and the figures take no time of their own; one whose seat is out of
+## view is hidden and not moved, so what a frame costs is what the view holds. Pointing at a figure
+## tips its class, level and where it is; clicking it says [signal hero_picked]. Nothing else takes
+## the mouse.
 ##
 ## A benched hero out gathering ([Gathering]) keeps its seat but no figure stands there: a pennant
 ## does ([CampMark]), with its trip's bar ([CampBars]) and no words under it: its tip says how long
@@ -43,9 +46,9 @@ const LEAST_TALL: float = 120.0
 const MOST_TALL: float = 204.0
 ## UI pixels from the scene's foot up to the ground line: room for two lines of names.
 const GROUND_RISE: float = 32.0
-## The most heroes standing at the fire.
-const SEATS: int = 4
-## Sprite pixels a sack stands from its hero's feet, toward the fire.
+## The most heroes standing in it.
+const SEATS: int = 9
+## Sprite pixels a sack stands from its hero's feet, toward what it faces.
 const SACK_STEP: float = 8.0
 ## The least width of an arrow at the scene's edge, in UI pixels.
 const ARROW_WIDE: float = 18.0
@@ -53,8 +56,22 @@ const ARROW_WIDE: float = 18.0
 const NAME_GAP: float = 4.0
 ## A figure's box for the mouse, in sprite pixels: as wide as a seat's room, as tall as a hero.
 const FIGURE_BOX: Vector2 = Vector2(18, 30)
-## Each seat's spot, by seat.
-const SEAT_SPOTS: Array[StringName] = [&"seat_0", &"seat_1", &"seat_2", &"seat_3"]
+## Each seat's spot, by seat: the four at the fire, then by how far each stands from it.
+const SEAT_SPOTS: Array[StringName] = [
+	&"seat_0",
+	&"seat_1",
+	&"seat_2",
+	&"seat_3",
+	&"seat_4",
+	&"seat_5",
+	&"seat_6",
+	&"seat_7",
+	&"seat_8",
+]
+## Sprite pixels the words under a seat may take: two seats nearer than this have them on two lines.
+const NAME_ROOM: int = 40
+## Sprite pixels out of view a seat stands before nothing of its hero shows: a ribbon trails behind.
+const OUT_OF_VIEW: float = 32.0
 ## The words under a figure's tip.
 const AT_CAMP: String = "At Camp"
 ## UI pixels the rank stands in from the scene's top left.
@@ -96,7 +113,7 @@ var bars: CampBars
 var rank_plate: CampRankPlate
 ## What the heroes back from a trip say, over their heads.
 var tales: CampTales
-## What the heroes at the fire say to each other now and then, over their heads.
+## What the heroes in view say to each other now and then, over their heads.
 var talk: CampTalk
 ## The pets found and not going down, by the fire in front of the heroes.
 var pets: CampPets
@@ -143,16 +160,17 @@ var _over_figures: int = 0
 var _flames: Array[Texture2D] = []
 var _flame_frame: int = 0
 var _time: float = 0.0
-## Each seated figure's extras, which take no time of their own here: blinks and a drone
+## The extras of each figure in view, which take no time of their own here: blinks and a drone
 ## ([HeroLife]), sparks ([HeroSparks]) and a ribbon ([HeroCloth]).
 var _extras: Array[Node] = []
 var _bench_seen := ShownValues.new()
 var _trip_seen := ShownValues.new()
 ## What each seat was last made from.
 var _seat_seen: Array[ShownValues] = []
-## UI pixels each seat's name stands left of its feet, from its words' ink, and what a click on
-## each seat does: made once, as a pan places and a box hears every frame.
+## UI pixels each seat's name stands left of its feet, from its words' ink, and below them; and what
+## a click on each seat does: made once, as a pan places and a box hears every frame.
 var _name_left: PackedFloat32Array = PackedFloat32Array()
+var _name_below: PackedFloat32Array = PackedFloat32Array()
 var _seat_picks: Array[Callable] = []
 ## The reach the room to pan was last worked out for.
 var _reach_seen: float = -1.0
@@ -252,6 +270,8 @@ func _make_props() -> void:
 func _make_seats() -> void:
 	_name_left.resize(SEATS)
 	for seat: int in SEATS:
+		var line: float = float(UiText.LINE_HEIGHT) if _is_outer_of_two(seat) else 0.0
+		_name_below.append(SCALE + NAME_GAP + line)
 		_seat_picks.append(_pick_seat.bind(seat))
 		pennants.append(null)
 		sacks.append(null)
@@ -312,7 +332,7 @@ func advance(delta: float) -> void:
 		flame.texture = _flames[frame]
 	var calm: float = delta * CALM
 	for figure: CharacterSprite in figures:
-		if figure != null:
+		if figure != null and figure.visible:
 			figure.advance(calm)
 	WindowFigure.advance_extras(_extras, calm)
 
@@ -365,10 +385,6 @@ func _seat_bench() -> void:
 			_make_seat(i, bench[i])
 			made = true
 	if made:
-		_extras.clear()
-		for figure: CharacterSprite in figures:
-			if figure != null:
-				_extras.append_array(WindowFigure.extras_of(figure))
 		# Names and boxes stand over every figure.
 		for seat: int in SEATS:
 			move_child(names[seat], -1)
@@ -379,6 +395,7 @@ func _seat_bench() -> void:
 		for arrow: UiButton in pan_arrows:
 			move_child(arrow, -1)
 		_place_all()
+		_gather_extras()
 	_trip_seen.begin()
 	for id: int in seated:
 		var back: bool = _trip_state(id) == Gathering.State.BACK
@@ -443,15 +460,15 @@ func _free_seat(seat: int) -> void:
 	sacks[seat] = null
 
 
-## [param hero]'s figure at seat [param seat], dressed as its class is, facing the fire; null
-## when its class has no sheet.
+## [param hero]'s figure at seat [param seat], dressed as its class is, facing what it stands by;
+## null when its class has no sheet.
 func _figure_of(hero: Hero, seat: int) -> CharacterSprite:
 	var skin: StringName = _skin(hero.class_id)
 	var figure: CharacterSprite = WindowFigure.create(HeroLooks.sheet_for(hero.class_id, skin))
 	if figure == null:
 		return null
 	figure.name = "Seat%d" % seat
-	figure.set_facing(1 if seat < SEATS / 2 else -1)
+	figure.set_facing(CampSpots.facing(SEAT_SPOTS[seat]))
 	WindowFigure.scale_to(figure, SCALE)
 	figure.look.skin = skin
 	figure.look.colourway = _colourway(hero.class_id)
@@ -485,15 +502,12 @@ func _place_all(word: bool = true) -> void:
 		if pennants[seat] != null:
 			(pennants[seat] as CampMark).stand_at(feet)
 		if sacks[seat] != null:
-			var toward_fire: float = SACK_STEP * SCALE * (1.0 if seat < SEATS / 2 else -1.0)
-			(sacks[seat] as CampMark).stand_at(feet + Vector2(toward_fire, 0.0))
+			var before: float = SACK_STEP * SCALE * CampSpots.facing(SEAT_SPOTS[seat])
+			(sacks[seat] as CampMark).stand_at(feet + Vector2(before, 0.0))
 		if word:
 			_word_name(seat)
 			_name_left[seat] = floorf(-WindowText.ink(names[seat]) / 2.0)
-		# The inner two names on the first line, the outer two under them: neighbours never meet.
-		var outer: bool = seat == 0 or seat == SEATS - 1
-		var below: float = feet.y + SCALE + NAME_GAP + (float(UiText.LINE_HEIGHT) if outer else 0.0)
-		names[seat].position = Vector2(feet.x + _name_left[seat], below)
+		names[seat].position = feet + Vector2(_name_left[seat], _name_below[seat])
 		var box := Rect2(
 			feet.x - FIGURE_BOX.x * SCALE / 2.0,
 			feet.y - FIGURE_BOX.y * SCALE,
@@ -502,6 +516,41 @@ func _place_all(word: bool = true) -> void:
 		)
 		figure_boxes[seat].position = box.position
 		figure_boxes[seat].size = box.size
+	_show_seen()
+
+
+## True when another seat stands within [constant NAME_ROOM] of seat [param seat], nearer the fire:
+## of two side by side the outer one's name is on the second line, so they never meet.
+static func _is_outer_of_two(seat: int) -> bool:
+	var at: int = CampSpots.at(SEAT_SPOTS[seat])
+	for spot: StringName in SEAT_SPOTS:
+		var other: int = CampSpots.at(spot)
+		if absi(other - at) < NAME_ROOM and absi(other) < absi(at):
+			return true
+	return false
+
+
+## Shows the figures whose seats are in view, and only those: the rest are not moved either.
+func _show_seen() -> void:
+	var beyond: float = OUT_OF_VIEW * SCALE
+	var changed: bool = false
+	for figure: CharacterSprite in figures:
+		if figure == null:
+			continue
+		var seen: bool = figure.position.x > -beyond and figure.position.x < size.x + beyond
+		if figure.visible != seen:
+			figure.visible = seen
+			changed = true
+	if changed:
+		_gather_extras()
+
+
+## The extras of the figures that show, to be moved with them.
+func _gather_extras() -> void:
+	_extras.clear()
+	for figure: CharacterSprite in figures:
+		if figure != null and figure.visible:
+			_extras.append_array(WindowFigure.extras_of(figure))
 
 
 ## A sprite of [param sheet]'s [param part], standing with the sheet's pivot at its position, at

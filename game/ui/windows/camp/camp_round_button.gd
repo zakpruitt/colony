@@ -9,7 +9,7 @@ extends Control
 const WIDE: float = 92.0
 const TIPS: Dictionary[String, String] = {
 	CampRound.COLLECT: "Collects every hero back from a trip and hands in every request done.",
-	CampRound.AGAIN: "Sends each hero at Camp back on the trip it last came home from.",
+	CampRound.AGAIN: "Sends each hero who came back last out again on the same trip.",
 }
 
 var button := UiButton.new(CampRound.COLLECT)
