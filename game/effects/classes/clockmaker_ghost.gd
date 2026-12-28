@@ -6,9 +6,8 @@ extends FxNode
 ## that is [member faint] in the dim one. It pales and goes pixel by pixel, never see-through.
 ##
 ## It stands with its fighter ([member of]) and changes from its first pose to its second as it
-## strikes ([method strike]), going [member reach] pixels the way it faces; or it is led from place
-## to place ([method lead]). It ages in game time. One that waits on an act ([member act]) goes with
-## it, until it has struck.
+## strikes ([method strike]), going [member reach] pixels the way it faces. It ages in game time.
+## One that waits on an act ([member act]) goes with it, until it has struck.
 
 ## The pool's budget it is held under.
 const BUDGET: StringName = &"clockmaker_ghost"
@@ -78,8 +77,6 @@ var struck_at: float = -1.0
 var _world: World
 var _drawer: ClassDrawer
 var _feet: Vector2 = Vector2.ZERO
-## The places it is led through, each with the age it is there at (z); none for one that stands.
-var _way := PackedVector3Array()
 var _ends: float = INF
 
 
@@ -129,13 +126,6 @@ func pale() -> void:
 	visibility_layer &= ~WorldGlow.LAYER
 
 
-## Leads it through [param way]: places in the world, each with the game seconds from now it is
-## there at.
-func lead(way: PackedVector3Array) -> void:
-	_way = way
-	_stand()
-
-
 ## It strikes now.
 func strike() -> void:
 	if struck_at < 0.0:
@@ -159,23 +149,10 @@ func advance(delta: float) -> bool:
 
 
 func _stand() -> void:
-	if not _way.is_empty():
-		_feet = _led()
-	elif struck_at < 0.0:
+	if struck_at < 0.0:
 		var sprite: CharacterSprite = _world.character(of)
 		if sprite != null:
 			_feet = sprite.position + aside
-
-
-## Its place on its way at its age: eased from each place to the next.
-func _led() -> Vector2:
-	var at: Vector3 = _way[0]
-	for next: Vector3 in _way:
-		if next.z > age:
-			var gone: float = smoothstep(at.z, next.z, age)
-			return Vector2(at.x, at.y).lerp(Vector2(next.x, next.y), gone)
-		at = next
-	return Vector2(at.x, at.y)
 
 
 ## How far from its feet it is drawn, the way it faces: drawn back, then struck out.

@@ -9,7 +9,7 @@ enum Does {
 	TURNS,  ## it looks the other way
 	SHRINKS,  ## it is smaller
 	PALES,  ## its lit pixels lose their colour
-	SLIDES,  ## it is a little further back, and comes forward again
+	MOVES,  ## it is drawn beside where it stands ([member way])
 }
 
 ## The pool's budget it is held under.
@@ -20,8 +20,6 @@ const EASES: float = 0.25
 ## What a figure without its colour is washed in, and how far.
 const PALE: StringName = &"bone"
 const PALED: float = 0.72
-## How far back a figure that slides goes, in pixels.
-const BACK: float = 5.0
 
 ## Whose figure, and what is done to it.
 var of: int = -1
@@ -30,6 +28,8 @@ var does: Does = Does.TURNS
 var act: ClassDrawer.Act = null
 var life: float = INF
 var age: float = 0.0
+## Asked in every frame how many pixels to the right of where it stands one that moves is drawn.
+var way: Callable
 
 var _drawer: ClassDrawer
 var _world: World
@@ -45,16 +45,33 @@ static func lay(
 	seconds: float = INF,
 	after: float = 0.0
 ) -> void:
+	var made: ClockmakerTouch = _made(by, id, what, with, seconds)
+	made.age = -after
+	made._world.fx.add(made, BUDGET)
+
+
+## Has fighter [param id] of [param by]'s world drawn beside where it stands, by [param along]
+## ([member way]), for as long as [param with] goes on, [param seconds] of game time at most.
+static func move(
+	by: ClassDrawer, id: int, with: ClassDrawer.Act, along: Callable, seconds: float = INF
+) -> void:
+	var made: ClockmakerTouch = _made(by, id, Does.MOVES, with, seconds)
+	made.way = along
+	made._world.fx.add(made, BUDGET)
+
+
+static func _made(
+	by: ClassDrawer, id: int, what: Does, with: ClassDrawer.Act, seconds: float
+) -> ClockmakerTouch:
 	var made := ClockmakerTouch.new()
 	made.name = "ClockmakerTouch"
 	made.of = id
 	made.does = what
 	made.act = with
 	made.life = seconds
-	made.age = -after
 	made._drawer = by
 	made._world = by.world()
-	made._world.fx.add(made, BUDGET)
+	return made
 
 
 func advance(delta: float) -> bool:
@@ -73,26 +90,25 @@ func advance(delta: float) -> bool:
 			sprite.scale = Vector2(size, size)
 		Does.PALES:
 			sprite.look.set_status(Deepglow.colour(PALE), PALED, sprite.look._fade)
-		Does.SLIDES:
-			_shift(sprite, -BACK * (1.0 - DrawerMath.ease_out(age / life)))
+		Does.MOVES:
+			_shift(sprite, way.call() as float)
 	return true
 
 
 ## A figure that was smaller has its size again, but one that has fallen, which is not seen to grow;
-## and one that slid is over its feet.
+## and one that moved is over its feet.
 func _exit_tree() -> void:
 	var sprite: CharacterSprite = _world.character(of) if _world != null else null
 	if sprite == null:
 		return
 	if does == Does.SHRINKS and not sprite.is_dead():
 		sprite.scale = Vector2.ONE
-	elif does == Does.SLIDES:
+	elif does == Does.MOVES:
 		_shift(sprite, 0.0)
 
 
-## Draws [param sprite] [param pixels] further the way it faces than it stands. Its mirror is where
-## it turns about ([method CharacterSprite.set_facing]).
+## Draws [param sprite] [param pixels] to the right of where it stands. Its mirror is where it turns
+## about ([method CharacterSprite.set_facing]).
 func _shift(sprite: CharacterSprite, pixels: float) -> void:
-	var facing: int = sprite.seat.facing
 	var mirror := sprite.get_node("Mirror") as Node2D
-	mirror.position.x = (0.0 if facing > 0 else 1.0) + roundf(pixels) * facing
+	mirror.position.x = (0.0 if sprite.seat.facing > 0 else 1.0) + roundf(pixels)

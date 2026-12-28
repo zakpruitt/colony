@@ -100,12 +100,13 @@ const BIRD_OUT: float = 0.15
 const BIRD_BACK: float = 0.45
 const DOORS_CLOSE: float = 0.2
 ## Well Oiled: seconds between drops, how long one falls and lies, and how many lie at most; and
-## the slide.
+## the slide's seconds and pixels.
 const DRIPS: float = 0.55
 const DRIP_FALLS: float = 0.18
 const OIL_LIES: float = 1.5
 const MOST_OIL: int = 4
 const SLIDES: float = 0.35
+const SLID: float = 5.0
 ## The key's end: how fast it falls, how high it hops, and how long it is seen from then.
 const PULL: float = 420.0
 const HOPS: float = 3.0
@@ -202,7 +203,14 @@ func heard(event: SimEvent) -> void:
 			continue
 		if wound.oiled and wound.falls == INF:
 			wound.slid = act.age
-			ClockmakerTouch.lay(drawer, act.target, ClockmakerTouch.Does.SLIDES, act, SLIDES)
+			ClockmakerTouch.move(drawer, act.target, act, _slid.bind(act), SLIDES)
+
+
+## How far to the right of where it stands an ally that slides is drawn: it goes back a little and
+## comes forward again.
+func _slid(act: ClassDrawer.Act) -> float:
+	var share: float = (act.age - (drawer.shape_of(act) as Wound).slid) / SLIDES
+	return -SLID * facing_of(act.target) * (1.0 - DrawerMath.ease_out(minf(share, 1.0)))
 
 
 func tick(act: ClassDrawer.Act, delta: float) -> void:

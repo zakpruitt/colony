@@ -5,8 +5,14 @@ extends AbilityLook
 ## [method draw_behind]), the ghosts of what has been ([ClockmakerGhost]) and the watch in its hand,
 ## which clicks.
 
-## Where the watch is from the Clockmaker's feet, the way it faces and up.
+## Where the watch and the hand that has it are on the Clockmaker's sheet, and where the watch is
+## from its feet, the way it faces and up, when the figure is not shown.
+const ON_SHEET: Vector2 = Vector2(22.5, 13.5)
+const HAND: Vector2 = Vector2(20.5, 18.5)
 const WATCH: Vector2 = Vector2(7, -18)
+## The part of the figure that has both, and the pose without the watch.
+const PART: NodePath = ^"Mirror/Rig/weapon"
+const BARE: StringName = &"bare"
 ## Where the watch's word is said: that far over the watch.
 const SAID: Vector2 = Vector2(2, -18)
 ## The ring that opens from the watch as it clicks: its seconds, and its size at first and at most.
@@ -48,12 +54,34 @@ func heard(_event: SimEvent) -> void:
 	pass
 
 
-## Where the watch of the Clockmaker of [param act] is.
+## Where the watch of the Clockmaker of [param act] is, in its hand.
 func watch_of(act: ClassDrawer.Act) -> Vector2:
+	return _on_figure(act, ON_SHEET)
+
+
+## Where the hand is that has the watch of the Clockmaker of [param act].
+func hand_of(act: ClassDrawer.Act) -> Vector2:
+	return _on_figure(act, HAND)
+
+
+## Where [param place] of the sheet of the Clockmaker of [param act] is, as its arm is held now.
+func _on_figure(act: ClassDrawer.Act, place: Vector2) -> Vector2:
 	var sprite: CharacterSprite = drawer.world().character(act.source)
 	if sprite == null:
 		return act.from + Vector2(WATCH.x * act.facing, WATCH.y)
-	return sprite.position + Vector2(WATCH.x * sprite.seat.facing, WATCH.y)
+	var part := sprite.get_node(PART) as Sprite2D
+	var on_it: Vector2 = part.global_transform * (part.offset + place)
+	return sprite.position + on_it - sprite.global_position
+
+
+## Has the watch out of the Clockmaker's hand in this frame, for [param act] to draw in the air:
+## true while the act has its figure ([method ClockmakerDrawer.has_figure]). Asked for in every
+## frame it is out ([method CharacterSprite.hold_pose]).
+func watch_is_out(act: ClassDrawer.Act) -> bool:
+	if not drawer.has_figure(act):
+		return false
+	drawer.world().character(act.source).hold_pose(BARE)
+	return true
 
 
 ## The watch of the Clockmaker of [param act] clicks.

@@ -61,6 +61,12 @@ const BIRD: Array[Vector3i] = [
 ## The box of the cuckoo's doorway, from its middle, and how wide each of its doors is.
 const DOORWAY: Rect2i = Rect2i(-3, -4, 7, 8)
 const DOOR_WIDE: float = 4.0
+## Half the length of each row of the watch.
+const WATCH_ROWS: Array[int] = [1, 2, 3, 3, 3, 2, 1]
+## Where an alarm clock's bells and feet are on its rim, either side of the top, as shares of the
+## round.
+const BELL_AT: float = 0.1
+const FOOT_AT: float = 0.41
 ## How far each pixel of a spring is to the side, over and over.
 const COILS: Array[float] = [0.0, 1.0, 0.0, -1.0]
 
@@ -159,6 +165,40 @@ static func spring(on: DrawerCanvas, from: Vector2, to: Vector2, colour: Color) 
 	var across: Vector2 = along.orthogonal()
 	for i: int in long + 1:
 		on.px(from + along * i + across * COILS[i % COILS.size()], colour)
+
+
+## The watch about [param at], out on its chain from [param hand].
+static func watch(on: DrawerCanvas, hand: Vector2, at: Vector2, worn: DeepglowTone) -> void:
+	on.line(hand, at, worn.dim)
+	on.line(hand, at, worn.hot, 1, 1)
+	var middle := Vector2i(at.round())
+	for row: int in WATCH_ROWS.size():
+		var half: int = WATCH_ROWS[row]
+		on.px_rect(Rect2i(middle.x - half, middle.y + row - 3, half * 2 + 1, 1), worn.hot)
+		if half > 1:
+			on.px_rect(Rect2i(middle.x - half + 1, middle.y + row - 3, half * 2 - 1, 1), on.dark)
+	on.px_rect(Rect2i(middle.x, middle.y - 1, 1, 2), Color.WHITE)
+	on.px(middle + Vector2i(1, 0), Color.WHITE)
+
+
+## The two bells and the feet of an alarm clock, on a clock face of [param size] about [param at];
+## its hammer strikes one and the other as [param rings] goes on.
+static func bells(
+	on: DrawerCanvas, at: Vector2, size: int, rings: float, worn: DeepglowTone
+) -> void:
+	var left: bool = fposmod(rings, 1.0) < 0.5
+	for side: float in [-1.0, 1.0]:
+		var struck: bool = (side < 0.0) == left
+		var out: Vector2 = ClockmakerDial.way(BELL_AT * side)
+		var bell: Vector2 = at + out * (size + (4.0 if struck else 3.0))
+		on.ring(bell, Vector2(4, 3), worn.hot if struck else worn.colour)
+		var foot: Vector2 = ClockmakerDial.way(FOOT_AT * side)
+		on.px_line(at + foot * (size + 1), at + foot * (size + 5), worn.colour)
+	var hammer: Vector2 = at - Vector2(0.0, size + 5.0)
+	on.px_line(at - Vector2(0.0, size), hammer, worn.colour)
+	on.px_rect(
+		Rect2i(Vector2i(hammer.round()) + Vector2i(-2 if left else 0, -1), Vector2i(3, 2)), worn.hot
+	)
 
 
 ## A drop of oil that has fallen on row [param at].y of the floor: a line [param wide] pixels long

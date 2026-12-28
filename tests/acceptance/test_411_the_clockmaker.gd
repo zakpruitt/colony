@@ -292,6 +292,7 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 		_fight(augments)
 		await _check_once_more(taken == 1)
 		await _check_wind_up(taken == 1)
+		await _check_turn_it_back(taken == 1)
 
 
 ## A clock face opens round the ally as the watch winds up and clicks. Each blow that happens again
@@ -366,6 +367,64 @@ func _check_wind_up(all: bool) -> void:
 	assert_eq(_lit(await _snap(), back), 0, "and is in its back no more")
 	_play_into(from + 74)
 	assert_eq((await _snap()).size(), 0, "and it is all gone")
+
+
+## A clock face opens behind the ally and runs backwards, and the enemy that struck it last goes to
+## it again and is pulled back past its place, there as the blow lands on it. What comes later is
+## seen on that same enemy, but the blow before, which goes back to who dealt it.
+func _check_turn_it_back(all: bool) -> void:
+	_stood_apart(&"turn_it_back")
+	var ally: int = _battle.heroes[3].id
+	var foes: Array[Combatant] = _battle.monsters
+	_cast(&"turn_it_back", SimEvent.Kind.ABILITY_STARTED)
+	_play_to(_sim.tick + 1)
+	assert_gt(_nearer(foes[1].id, ally), 6.0, "the enemy that struck last goes to the ally again")
+	assert_eq(_nearer(foes[0].id, ally), 0.0, "and no other")
+	var from: int = _cast(&"turn_it_back").tick
+	assert_eq(_word_said(), "CLICK", "the watch clicks")
+	assert_lt(_nearer(foes[1].id, ally), -4.0, "it is pulled back past where it stands")
+	var behind := Vector2(_feet_of(ally).x + 12.0, _floor_row() - 34)
+	assert_gt(_rim_seen(await _snap(), behind, 27), 0.7, "a face stands behind the ally")
+	await _check_seen_at([foes[1].id], "turn_it_back, 0")
+	_play_into(from + 2)
+	assert_between(_nearer(foes[1].id, ally), -1.0, 0.0, "it stands in its place again")
+	if all:
+		_check_pulled_again(from, 4, foes[0].id, ally)
+		# The one that struck last has its first scar.
+		await _check_seen_at([foes[0].id, foes[1].id], "turn_it_back, 4")
+		_play_into(from + 7)
+		assert_gt(_nearer(foes[1].id, ally), 4.0, "it steps forward")
+		assert_eq(_word_said(), "?", "and wonders")
+		_check_pulled_again(from, 9, foes[1].id, ally)
+		assert_lt(_world.character(foes[1].id).scale.x, 1.0, "it is smaller for a while")
+		var scars: int = 0
+		for after: int in [15, 25, 35, 45]:
+			_play_into(from + after)
+			await _check_seen_at([foes[1].id], "turn_it_back, %d" % after)
+			var open: int = _lit(await _snap(), _about(foes[1].id, 7))
+			assert_gt(open, scars, "%d: one more scar opens" % after)
+			scars = open
+	_play_into(from + 56)
+	assert_eq((await _snap()).size(), 0, "it is all gone")
+	assert_eq(_nearer(foes[1].id, ally), 0.0, "the enemy is in its place")
+	assert_eq(_world.character(foes[1].id).scale, Vector2.ONE, "and has its size")
+
+
+## The blow that lands [param after] ticks from tick [param from] finds enemy [param id] pulled away
+## from fighter [param ally], to whom it was nearer just before.
+func _check_pulled_again(from: int, after: int, id: int, ally: int) -> void:
+	_play_into(from + after - 2)
+	assert_gt(_nearer(id, ally), 4.0, "%d: it is nearer the ally" % (after - 2))
+	_play_into(from + after)
+	assert_lt(_nearer(id, ally), -4.0, "%d: and is pulled back" % after)
+
+
+## How many pixels nearer fighter [param to] than it stands fighter [param id] is drawn.
+func _nearer(id: int, to: int) -> float:
+	var sprite: CharacterSprite = _world.character(id)
+	var mirror := sprite.get_node("Mirror") as Node2D
+	var aside: float = mirror.position.x - (0.0 if sprite.seat.facing > 0 else 1.0)
+	return aside * signf(_feet_of(to).x - _feet_of(id).x)
 
 
 ## In this frame what the drawer has over the figures lies on each fighter of [param reached] and
