@@ -4,8 +4,11 @@ extends ColonyTest
 ## and R6's tables are the pull request's and docs/balance.md's, from `python tools/dev.py sim`.
 
 const SEED: int = 229
-## Fights a guardian is tried in, each on its own stream.
+## Fights a guardian is tried in, each on its own stream: at its area's first level, where it wins
+## them all, and at the level the area asks for. The Deep Maw wins two in five there, so a dozen
+## would leave to luck who wins the most.
 const FIGHTS: int = 12
+const MANY_FIGHTS: int = 48
 ## The levels R5's save was made at, and the XP the curve before this spec asked for each:
 ## 20 (n - 1) + 3 (n - 1)^2 n^2 / 10.
 const OLD_LEVEL: int = 60
@@ -76,17 +79,17 @@ func test_r3_each_share_in_words_is_its_own() -> void:
 func test_r3_each_guardian_is_a_wall_until_its_level() -> void:
 	for id: StringName in Content.area_ids():
 		var area: AreaDef = Content.area(id)
-		var fights := GuardianFights.new(area, PartyStand.camp_at(id), FIGHTS)
-		var at_base: int = fights.at_level(Party.STARTING_CLASSES, area.base_level).wins
-		var at_guardian: int = fights.at_level(Party.STARTING_CLASSES, area.guardian_level).wins
-		gut.p(
-			(
-				"%s: %d of %d at level %d, %d at %d"
-				% [id, at_base, FIGHTS, area.base_level, at_guardian, area.guardian_level]
-			)
-		)
+		var camp: Upgrades = PartyStand.camp_at(id)
+		var early := GuardianFights.new(area, camp, FIGHTS)
+		var due := GuardianFights.new(area, camp, MANY_FIGHTS)
+		var at_base: int = early.at_level(Party.STARTING_CLASSES, area.base_level).wins
+		var won: int = due.at_level(Party.STARTING_CLASSES, area.guardian_level).wins
+		var told: Array = [
+			id, at_base, FIGHTS, area.base_level, won, MANY_FIGHTS, area.guardian_level
+		]
+		gut.p("%s: %d of %d at level %d, %d of %d at %d" % told)
 		assert_eq(at_base, 0, "%s's guardian beats a party at the area's base level" % id)
-		assert_gt(at_guardian * 2, FIGHTS, "%s's guardian loses to most parties at its level" % id)
+		assert_gt(won * 2, MANY_FIGHTS, "%s's guardian loses to most parties at its level" % id)
 
 
 # --- R5 ------------------------------------------------------------------------
