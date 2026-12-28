@@ -112,7 +112,7 @@ var travel: AreaTravel:
 var chambers: Chambers
 ## What the party works on while WORKING.
 var work: QuestWork
-## What the benched heroes earn and gather, and the XP any hero is given.
+## What the benched heroes are given and gather, and the XP any hero is given.
 var bench: BenchWork
 ## The monsters killed in each area, and the ranks they earn.
 var mastery: AreaMastery
@@ -582,7 +582,7 @@ func _take_battle_events() -> void:
 			_reward(dead)
 
 
-## XP for every hero going down, standing or fallen, and the bench's share of it, and gold for the
+## XP for every hero going down, standing or fallen, with which the bench keeps up, and gold for the
 ## party, both grown by the level [param dead] was killed at ([KillReward]) and by the area's deep
 ## pay on its stage, the gold by the area's mastery too, which counts the kill.
 func _reward(dead: Combatant) -> void:
@@ -593,7 +593,7 @@ func _reward(dead: Combatant) -> void:
 	for hero: Hero in _party.heroes:
 		if _give_xp(hero, xp) > 0:
 			battle.combatant(hero.id).grow_into(hero.combatant(), true)
-	bench.teach(xp)
+	bench.keep_up()
 	var rolled: int = _loot_rng.next_int(def.gold_min, def.gold_max)
 	var gold: int = KillReward.gold(rolled, def, dead.level, _here.gold_times(_battle_key.x))
 	if _labyrinth.level(_battle_key.x).chambers[_battle_key.y].kind == LabyrinthChamber.Kind.VAULT:

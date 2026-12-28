@@ -214,11 +214,11 @@ func _check_entry(main: Main, label: String) -> void:
 				assert_ne(hud.shop.auto_buy_on(), buying, "%s switches auto-buy" % what)
 				press(code)
 				hud.shop.close()
-			"1-7":
+			"1-6":
 				hud.shop.open()
 				sim.party.gold = 10_000_000
 				var id: StringName = hud.shop.rows[code - KEY_1].id
-				if code > KEY_5:  # the Colony's sixth and seventh, every guardian down
+				if code > KEY_5:  # the Colony's sixth, every guardian down
 					for area: StringName in Content.area_ids():
 						sim.expedition.travel.guardians_beaten[area] = true
 					for resource: StringName in Content.resource_ids():

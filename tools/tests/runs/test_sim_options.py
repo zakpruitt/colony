@@ -29,7 +29,6 @@ ADDS = {
     "--farm": {"farm"},
     "--gather": {"gathers"},
     "--recruit": {"bench"},
-    "--rotate": {"bench"},
     "--buy-looks": {"wardrobe_full"},
     "--works": set(
         "trips hauled salvaged batches firebrick kiln_levels beacon_stages finds find_gold tonics"
@@ -39,7 +38,6 @@ ADDS = {
 }
 ADDS_TO_A_ROW = {
     "--recruit": {"bench_levels"},
-    "--rotate": {"bench_levels"},
     "--buy-looks": {"looks"},
     "--works": {"firebrick", "beacon", "tonics", "draught"},
 }
@@ -55,8 +53,8 @@ RUNS: dict[str, tuple[str, ...]] = {
     "on the way": ("--seed=3", "--minutes=0.1", "--area=old_crypt"),
     "farmer": ("--seed=1", "--minutes=1", "--area=claypits", "--farm=claypits"),
     "everything": (
-        "--seed=1", "--minutes=2", *PLAYER, "--travel", "--recruit", "--rotate", "--gather",
-        "--buy-looks", "--works", "--timeline", "--series=1", "--pet=singe",
+        "--seed=1", "--minutes=2", *PLAYER, "--travel", "--recruit", "--gather", "--buy-looks",
+        "--works", "--timeline", "--series=1", "--pet=singe",
     ),
 }
 
@@ -192,3 +190,6 @@ class Runs(unittest.TestCase):
         asked = ("--pet=nope", "--area=nope", "--farm=nope")
         for option, said in zip(asked, side_by_side(refused, asked)):
             self.assertIn("'nope'", said, option)
+
+    def test_398_the_player_rotates_nobody(self) -> None:
+        self.assertIn("unrecognized arguments: --rotate", refused("--rotate"))

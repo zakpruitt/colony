@@ -383,7 +383,7 @@ func test_r6_nothing_else_changes() -> void:
 		keys.append(str(entry[0]))
 	assert_eq(keys.count("S"), 1, "one new key")
 	keys.erase("S")
-	var before: String = "H,Esc,- +,A,U,B,1-7,1-3,Q E,Tab,Shift+Tab,J,O,T,L,W,G,Z,M,F11,F3"
+	var before: String = "H,Esc,- +,A,U,B,1-6,1-3,Q E,Tab,Shift+Tab,J,O,T,L,W,G,Z,M,F11,F3"
 	assert_eq(",".join(keys), before, "the rest as they were")
 	var wiki: String = FileAccess.get_file_as_string("res://docs/wiki/index.html")
 	assert_true(wiki.contains('<h3 id="settings">Settings (<kbd>S</kbd>)</h3>'), "the wiki has it")

@@ -23,7 +23,6 @@ const SHEETS: Dictionary[String, Array] = {
 		"trade_post",
 		"deep_lore",
 		"foragers",
-		"drill_yard",
 		"provisions",
 	],
 	"pictures_paragon": ["power", "toughness", "quickness"],

@@ -105,7 +105,6 @@ LOWEST_RANK = 10
 GOLD_HELD_BELOW = 200_000
 BANNER_ABOVE = 5
 LORE_BELOW = 15
-BENCH_ABOVE = 10
 
 # run_sim.gd, its simulation watched: beside the summary it prints a row for each of the four
 # monsters with a trick, of the first MINUTES: the ticks of the fights it was in, those with a hero
@@ -379,16 +378,15 @@ class TheGameByTheHour(unittest.TestCase):
 
     # --- One seed's player, hour by hour ------------------------------------------------------
 
-    def test_the_four_stay_together_and_the_bench_grows_behind_them(self) -> None:
+    def test_the_four_stay_together_and_the_bench_with_them(self) -> None:
         row = at(self.first, HOUR)
         self.assertEqual(len(self.first["heroes"]), 4)
         self.assertLessEqual(row["level_highest"] - row["level_lowest"], 1, "after an hour")
-        row = at(self.first, 10 * HOUR)
-        bench = row["bench_levels"]
-        self.assertTrue(bench, "someone is benched")
-        self.assertGreater(row["upgrades"]["drill_yard"], 0, "and the Drill Yard teaches them")
-        self.assertGreater(max(bench), BENCH_ABOVE)
-        self.assertLess(max(bench), row["level_lowest"], "never past the four")
+        rows = [row for run in self.long for row in run["series"] if row["bench_levels"]]
+        self.assertGreater(len(rows), len(self.first["series"]), "someone is benched for hours")
+        for row in rows:
+            lowest = [row["level_lowest"]] * len(row["bench_levels"])
+            self.assertEqual(row["bench_levels"], lowest, f"hour {row['real_hours']}")
 
     def test_the_camp_keeps_buying_and_the_colony_runs_long(self) -> None:
         # With a swap for a short resource, a party that left an area's behind still buys its

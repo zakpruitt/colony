@@ -281,7 +281,7 @@ func test_r5_only_the_cleric_strikes_to_mend() -> void:
 
 
 func test_r7_an_older_save_is_set_aside() -> void:
-	assert_eq(Simulation.SAVE_VERSION, 14, "the save's version")
+	assert_eq(Simulation.SAVE_VERSION, 15, "the save's version")
 	var sim := Simulation.new(3)
 	run_ticks(sim, SAVED_TICKS)
 	sim.party.gold = SAVED_GOLD
@@ -292,7 +292,7 @@ func test_r7_an_older_save_is_set_aside() -> void:
 	data["heroes"][2]["class"] = "mage"
 	assert_eq(
 		Simulation.save_problems(data),
-		PackedStringArray(["version: version 13, not 14"]),
+		PackedStringArray(["version: version 13, not 15"]),
 		"one of version 13 is refused, for its version"
 	)
 	assert_null(Simulation.from_save(data), "and does not load")

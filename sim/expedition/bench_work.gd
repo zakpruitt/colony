@@ -1,9 +1,9 @@
 class_name BenchWork
 extends RefCounted
-## What the benched heroes do while four go down: each is given a share of the XP the heroes going
-## down are given ([method Upgrades.bench_share]), and each has the party gather more of every
-## resource ([method Upgrades.forage_bonus]). The [Expedition] holds it and tells it of every XP
-## and resource given; it also gives any hero its XP ([method give]).
+## What the benched heroes do while four go down: each keeps up with them ([method keep_up]), and
+## each has the party gather more of every resource ([method Upgrades.forage_bonus]). The
+## [Expedition] holds it and tells it of every XP and resource given; it also gives any hero its XP
+## ([method give]).
 ##
 ## The foragers' gain, with the area's mastery ([AreaMastery]), is worked out in hundredths of a
 ## resource: what a gain leaves over a whole number is kept for that resource and added to its
@@ -28,7 +28,7 @@ func _init(run: Expedition) -> void:
 
 ## Gives [param hero] [param amount] XP, telling of it, its levels, the talent points they pay
 ## and the skill it holds, learned at its class's level; nothing at the cap. The XP's event has its
-## flag set when it is a benched hero's share ([param benched]), so a reader of a reward counts the
+## flag set when a benched hero is given it ([param benched]), so a reader of a reward counts the
 ## four going down alone. Returns the levels gained.
 func give(hero: Hero, amount: int, benched: bool = false) -> int:
 	if hero.at_cap():
@@ -48,19 +48,16 @@ func give(hero: Hero, amount: int, benched: bool = false) -> int:
 	return gained
 
 
-## The heroes going down were each given [param base] XP (a kill's, a quest's or a cache's) times
-## the XP upgrades: each benched hero below the cap is given that times
-## [method Upgrades.bench_share], rounded ([method give]). Nothing with no share.
-func teach(base: int) -> void:
-	var upgrades: Upgrades = _party.upgrades
-	var share: float = upgrades.bench_share()
-	if share <= 0.0:
-		return
-	var amount: int = roundi(upgrades.xp_of(base) * share)
-	if amount <= 0:
-		return
+## Call when the heroes going down have been given XP: each benched hero, at camp or on a trip,
+## with less than the least any of them has is given what it is short of that ([method give]). One
+## with as much or more is given nothing.
+func keep_up() -> void:
+	var least: int = _party.heroes[0].xp
+	for hero: Hero in _party.heroes:
+		least = mini(least, hero.xp)
 	for hero: Hero in _party.bench:
-		give(hero, amount, true)
+		if hero.xp < least:
+			give(hero, least - hero.xp, true)
 
 
 ## [param amount] of resource [param id] as the party is given it: times one and

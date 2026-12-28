@@ -4,9 +4,8 @@ extends RefCounted
 ## (run_sim.gd tells what each of them means). [GatherPlayer] and [WorksPlayer] play the parts that
 ## need a memory of their own.
 
-## Ticks between two looks at what waits for hours: the classes at camp, the heroes to rotate, the
-## Colony's next rank, the cosmetics. A look every 30 seconds of play costs the run nothing it would
-## see.
+## Ticks between two looks at what waits for hours: the classes at camp, the Colony's next rank, the
+## cosmetics. A look every 30 seconds of play costs the run nothing it would see.
 const LOOK_TICKS: int = 300
 
 var buys_upgrades: bool = false
@@ -14,7 +13,6 @@ var buys_looks: bool = false
 var spends_talents: bool = false
 var travels: bool = false
 var recruits: bool = false
-var rotates: bool = false
 ## What plays --gather and --works; null without them.
 var gather: GatherPlayer
 var works: WorksPlayer
@@ -41,8 +39,6 @@ func play(index: int) -> void:
 	var looks: bool = index % LOOK_TICKS == 0
 	if looks and recruits:
 		_recruit()
-	if looks and rotates:
-		_rotate()
 	if looks and gather != null:
 		gather.look(_sim)
 	# The camp applies an upgrade before the works a step, so on a step the kiln is asked to
@@ -103,24 +99,6 @@ func _recruit() -> void:
 	for class_id: StringName in _sim.roster.waiting_at_camp():
 		if _sim.roster.can_recruit(class_id):
 			_sim.roster.recruit(class_id)
-
-
-## Asks for each hero at camp whose turn it is to go down ([method is_due]), the lowest level first:
-## of two for one spot that one goes, as the roster takes one at a time.
-func _rotate() -> void:
-	var due: Array[Hero] = _sim.party.bench.filter(is_due.bind(_sim))
-	due.sort_custom(
-		func(a: Hero, b: Hero) -> bool:
-			return a.level < b.level or (a.level == b.level and a.id < b.id)
-	)
-	for hero: Hero in due:
-		_sim.roster.swap(hero.id)
-
-
-## True when --rotate sends [param hero], at camp in [param sim], down: it is below the cap and the
-## hero in its role's spot is at it.
-static func is_due(hero: Hero, sim: Simulation) -> bool:
-	return not hero.at_cap() and sim.party.heroes[hero.def().role].at_cap()
 
 
 ## The least gold any upgrade's next rank costs, open or not; past every price when each is at

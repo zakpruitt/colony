@@ -1,18 +1,14 @@
-extends SidePathFixture
-## Spec 226, the bench at work: three upgrades on the Colony's shelf that give the benched heroes
-## a share of the XP (Drill Yard), gather more of every resource for each benched hero (Foragers)
-## and keep more of the time away (Provisions).
+extends HudFixture
+## Spec 226, the bench at work: two upgrades on the Colony's shelf that gather more of every
+## resource for each benched hero (Foragers) and keep more of the time away (Provisions). Its third
+## went with spec 398: a benched hero keeps up with the four of itself.
 
 const SEED: int = 7
-const DRILL: StringName = &"drill_yard"
 const FORAGERS: StringName = &"foragers"
 const PROVISIONS: StringName = &"provisions"
 const BANNER: StringName = &"colony_banner"
 const LORE: StringName = &"deep_lore"
 const BLADES: StringName = &"sharp_blades"
-## Deep Lore's rank under every Drill Yard test, so the share is seen to come after it.
-const LORE_RANK: int = 5
-const DRILL_RANKS: Array[int] = [0, 3, 5]
 const HOUR: float = 3600.0
 
 ## Deleted with its backup after each test and after the last one (ColonyTest).
@@ -21,86 +17,12 @@ var _path: String = save_path()
 # --- Helpers -------------------------------------------------------------------
 
 
-## The amounts of XP given to hero [param hero_id] in [param events] from the first event of
-## [param kind] on.
-static func _xp_from(events: Array[SimEvent], kind: SimEvent.Kind, hero_id: int) -> Array[int]:
-	var given: Array[int] = []
-	var seen: bool = false
-	for event: SimEvent in events:
-		seen = seen or event.kind == kind
-		if seen and event.kind == SimEvent.Kind.XP_GAINED and event.target_id == hero_id:
-			given.append(event.amount)
-	return given
-
-
-## The amount of the first XP given after the first event of [param kind] in [param events].
-static func _first_xp_from(events: Array[SimEvent], kind: SimEvent.Kind) -> int:
-	var seen: bool = false
-	for event: SimEvent in events:
-		seen = seen or event.kind == kind
-		if seen and event.kind == SimEvent.Kind.XP_GAINED:
-			return event.amount
-	return -1
-
-
-## Checks what [param events] gave [param benched] from the first event of [param kind] on, the
-## heroes going down having been given [param given] each at Drill Yard rank [param rank]: the
-## first its share, rounded, the second (at the cap) none.
-func _check_bench(
-	events: Array[SimEvent],
-	kind: SimEvent.Kind,
-	benched: Array[Hero],
-	given: int,
-	rank: int,
-	what: String
-) -> void:
-	var share: int = roundi(given * rank * 0.09)
-	var expected: Array[int] = []
-	if share > 0:
-		expected.append(share)
-	assert_eq(_xp_from(events, kind, benched[0].id), expected, "%s at rank %d" % [what, rank])
-	assert_eq(benched[0].xp, share, "%s at rank %d: the benched hero's XP" % [what, rank])
-	var none: Array[int] = []
-	assert_eq(_xp_from(events, kind, benched[1].id), none, "%s: none at the cap" % what)
-	assert_eq(benched[1].xp, Hero.xp_for_level(Hero.LEVEL_CAP), "%s: kept at the cap" % what)
-
-
-## Checks that a cache's pay, as [CacheReader] reads it from [param events], counts the XP of
-## the four going down alone: each was given [param given], the bench its share at Drill Yard
-## rank [param rank].
-func _check_cache_pay(sim: Simulation, events: Array[SimEvent], given: int, rank: int) -> void:
-	var reader := CacheReader.new()
-	var pay: CacheReader.Pay = null
-	for event: SimEvent in events:
-		pay = reader.heard(event) if pay == null else pay
-	var four: int = 0
-	for hero: Hero in sim.party.heroes:
-		for amount: int in _xp_from(events, SimEvent.Kind.CACHE_OPENED, hero.id):
-			four += amount
-	assert_not_null(pay, "the cache's pay at rank %d" % rank)
-	if pay != null:
-		assert_eq(pay.xp, four, "a cache's XP counts the four going down at rank %d" % rank)
-		assert_eq(pay.xp_each, given, "and its XP each at rank %d" % rank)
-	assert_gt(four, given, "(the four were given XP: %d)" % sim.party.heroes.size())
-
-
-## A simulation with Drill Yard at [param rank], Deep Lore under it, and two benched heroes, the
-## second at the cap.
-static func _drilled(sim: Simulation, rank: int) -> Array[Hero]:
-	sim.upgrades.set_rank(LORE, LORE_RANK)
-	sim.upgrades.set_rank(DRILL, rank)
-	var benched: Array[Hero] = bench_others(sim, 2)
-	benched[1].level = Hero.LEVEL_CAP
-	benched[1].xp = Hero.xp_for_level(Hero.LEVEL_CAP)
-	return benched
-
-
 ## Every guardian beaten, every Camp and 225's Colony ranks at the top, and plenty to spend.
 static func _rich(sim: Simulation) -> void:
 	for area: StringName in Content.area_ids():
 		sim.expedition.travel.guardians_beaten[area] = true
 	for id: StringName in Content.upgrade_ids():
-		if not [DRILL, FORAGERS, PROVISIONS].has(id):
+		if not [FORAGERS, PROVISIONS].has(id):
 			sim.upgrades.set_rank(id, Content.upgrade(id).max_rank)
 	sim.party.gold = 100_000_000
 	for id: StringName in Content.resource_ids():
@@ -122,23 +44,19 @@ func _main_after(sim: Simulation, away: float) -> Main:
 # --- R1 ------------------------------------------------------------------------
 
 
-func test_r1_three_more_stats() -> void:
-	for named: String in ["BENCH_XP", "FORAGE", "AWAY"]:
+func test_r1_two_more_stats() -> void:
+	for named: String in ["FORAGE", "AWAY"]:
 		assert_has(UpgradeDef.Stat.keys(), named, "an upgrade can raise %s" % named)
 	var sim := Simulation.new(SEED)
-	assert_eq(sim.upgrades.bench_share(), 0.0, "no rank: the bench earns nothing")
 	assert_eq(sim.upgrades.forage_bonus(4), 0.0, "no rank: no more resources")
 	assert_eq(sim.upgrades.away_hours(), 8.0, "no rank: eight hours away")
-	sim.upgrades.set_rank(DRILL, 3)
 	sim.upgrades.set_rank(FORAGERS, 5)
 	sim.upgrades.set_rank(PROVISIONS, 4)
-	assert_almost_eq(sim.upgrades.bench_share(), 0.27, 0.000001, "Drill Yard 3")
 	assert_almost_eq(sim.upgrades.forage_bonus(4), 0.4, 0.000001, "Foragers 5, four benched")
 	assert_eq(sim.upgrades.forage_bonus(0), 0.0, "and nobody benched")
 	assert_almost_eq(sim.upgrades.away_hours(), 16.0, 0.000001, "Provisions 4")
 	assert_almost_eq(sim.away_cap_seconds(), 16.0 * HOUR, 0.001, "the simulation's cap")
 	var stats: Dictionary[StringName, UpgradeDef.Stat] = {
-		DRILL: UpgradeDef.Stat.BENCH_XP,
 		FORAGERS: UpgradeDef.Stat.FORAGE,
 		PROVISIONS: UpgradeDef.Stat.AWAY,
 	}
@@ -149,79 +67,6 @@ func test_r1_three_more_stats() -> void:
 			assert_eq(def.stat, stats[id], "%s raises its stat" % id)
 			var factor: float = 1.0 + def.per_rank * sim.upgrades.rank(id)
 			assert_almost_eq(sim.upgrades.multiplier(def.stat), factor, 0.000001, "read as any")
-
-
-# --- R2 ------------------------------------------------------------------------
-
-
-func test_r2_drill_yard() -> void:
-	var def: UpgradeDef = Content.upgrade(DRILL)
-	assert_not_null(def, "Drill Yard is content")
-	if def == null:
-		return
-	assert_eq(def.shelf, UpgradeDef.Shelf.COLONY, "on the Colony's shelf")
-	assert_eq(def.opened_by, &"claypits", "opened by the Clay Colossus")
-	assert_eq(def.max_rank, 5, "five ranks")
-	assert_almost_eq(def.per_rank, 0.09, 0.000001, "9% a rank")
-	# A kill's XP.
-	for rank: int in DRILL_RANKS:
-		var sim := Simulation.new(SEED)
-		var benched: Array[Hero] = _drilled(sim, rank)
-		var events: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.XP_GAINED, ticks_in(120.0))
-		var given: int = _of_kind(events, SimEvent.Kind.XP_GAINED)[0].amount
-		assert_ne(roundi(given * 0.27), roundi(given * 0.45), "(the kill's XP is large enough)")
-		_check_bench(events, SimEvent.Kind.XP_GAINED, benched, given, rank, "a kill's")
-	# A quest's.
-	for rank: int in DRILL_RANKS:
-		var sim: Simulation = _party_short_of(&"rune_stone")
-		if sim == null:
-			return
-		var benched: Array[Hero] = _drilled(sim, rank)
-		var events: Array[SimEvent] = run_until_told(sim, SimEvent.Kind.QUEST_DONE, ticks_in(120.0))
-		var given: int = _of_kind(events, SimEvent.Kind.QUEST_DONE)[0].amount
-		_check_bench(events, SimEvent.Kind.QUEST_DONE, benched, given, rank, "a quest's")
-	# A cache's.
-	var found: Vector2i = _find(1, false)
-	for rank: int in DRILL_RANKS:
-		var sim: Simulation = winding_simulation(found.x)
-		raise_party(sim, QUEST_LEVEL)
-		_stand_before(sim, 1, found.y, 1)
-		var benched: Array[Hero] = _drilled(sim, rank)
-		var events: Array[SimEvent] = run_until_told(
-			sim, SimEvent.Kind.CACHE_OPENED, ticks_in(240.0)
-		)
-		var given: int = _first_xp_from(events, SimEvent.Kind.CACHE_OPENED)
-		_check_bench(events, SimEvent.Kind.CACHE_OPENED, benched, given, rank, "a cache's")
-		_check_cache_pay(sim, events, given, rank)
-	# A level gained on the bench pays as any: its events, its talent point.
-	var learner := Simulation.new(SEED)
-	learner.upgrades.set_rank(DRILL, 5)
-	var hero: Hero = bench_others(learner, 1)[0]
-	var paying: int = 2
-	while not TalentRules.level_pays(paying) or hero.def().microskill_levels.has(paying):
-		paying += 1
-	hero.level = paying - 1
-	hero.xp = Hero.xp_for_level(paying) - 1
-	var points: int = hero.talent_points()
-	var learned: Array[SimEvent] = run_until_told(learner, SimEvent.Kind.XP_GAINED, ticks_in(120.0))
-	var told: Array[String] = []
-	var kinds: Array[SimEvent.Kind] = [
-		SimEvent.Kind.XP_GAINED,
-		SimEvent.Kind.LEVEL_UP,
-		SimEvent.Kind.TALENT_POINT_GAINED,
-		SimEvent.Kind.MICROSKILL_LEARNED,
-	]
-	for event: SimEvent in learned:
-		var about: bool = event.target_id == hero.id or event.source_id == hero.id
-		if about and kinds.has(event.kind):
-			told.append("%s %d" % [SimEvent.Kind.keys()[event.kind], event.amount])
-	assert_eq(hero.level, paying, "it reached level %d" % paying)
-	assert_eq(told.size(), 3, "three events: %s" % [told])
-	if told.size() == 3:
-		assert_true(told[0].begins_with("XP_GAINED"), "the XP: %s" % [told])
-		assert_eq(told[1], "LEVEL_UP %d" % paying, "the level")
-		assert_eq(told[2], "TALENT_POINT_GAINED %d" % paying, "the talent point")
-	assert_eq(hero.talent_points(), points + 1, "a point to spend")
 
 
 # --- R3 ------------------------------------------------------------------------
@@ -323,7 +168,6 @@ func test_r5_their_prices() -> void:
 	# id: name, gold base and growth, resource base and growth.
 	var table: Dictionary[StringName, Array] = {
 		FORAGERS: ["Foragers", 8000, 1.45, 3, 1.3],
-		DRILL: ["Drill Yard", 15000, 1.9, 5, 1.5],
 		PROVISIONS: ["Provisions", 25000, 1.7, 6, 1.4],
 	}
 	for id: StringName in table:
@@ -349,10 +193,10 @@ func test_r5_their_prices() -> void:
 		if Content.upgrade(id).shelf == UpgradeDef.Shelf.COLONY:
 			colony.append(id)
 	var expected: Array[StringName] = [
-		BANNER, &"colony_rampart", &"trade_post", LORE, FORAGERS, DRILL, PROVISIONS
+		BANNER, &"colony_rampart", &"trade_post", LORE, FORAGERS, PROVISIONS
 	]
 	assert_eq(colony, expected, "the Colony's shelf in order")
-	# On the Colony tab, seven rows, each with its number key.
+	# On the Colony tab, six rows, each with its number key.
 	var sim := Simulation.new(SEED)
 	_make_hud(sim, true, Vector2i(960, 540))
 	_ui.windows.open_window(ShopWindow.ID)
@@ -377,7 +221,7 @@ func test_r5_the_colony_tab_clear_of_the_bar_at_1280x720() -> void:
 
 
 ## The Camp window at [param room] on its Colony tab is the size it is on its Upgrades tab, clear
-## of the button bar; it scrolls to its seventh row, and keys 6 and 7 buy the sixth and seventh.
+## of the button bar; its last row can be seen whole, and keys 5 and 6 buy the fifth and sixth.
 func _check_camp_clear(room: Vector2i) -> void:
 	var sim := Simulation.new(SEED)
 	_rich(sim)
@@ -404,9 +248,9 @@ func _check_camp_clear(room: Vector2i) -> void:
 	scroll.ensure_control_visible(last)
 	await _frames()
 	var seen: Rect2 = scroll.get_global_rect()
-	assert_true(seen.encloses(last.get_global_rect()), "%s: scrolled to the seventh" % what)
-	for key: Key in [KEY_6, KEY_7]:
-		var id: StringName = DRILL if key == KEY_6 else PROVISIONS
+	assert_true(seen.encloses(last.get_global_rect()), "%s: the sixth in sight" % what)
+	for key: Key in [KEY_5, KEY_6]:
+		var id: StringName = FORAGERS if key == KEY_5 else PROVISIONS
 		press(key)
 		sim.step()
 		assert_eq(sim.upgrades.rank(id), 1, "%s: key %s buys %s" % [what, key - KEY_0, id])
@@ -418,25 +262,21 @@ func _check_camp_clear(room: Vector2i) -> void:
 func test_r6_said_on_screen() -> void:
 	var sim := Simulation.new(SEED)
 	_rich(sim)
-	sim.upgrades.set_rank(DRILL, 3)
 	sim.upgrades.set_rank(FORAGERS, 4)
 	sim.upgrades.set_rank(PROVISIONS, 3)
 	_make_hud(sim, true, Vector2i(1280, 720))
 	_ui.windows.open_window(ShopWindow.ID)
 	_hud.shop.set_page(ShopWindow.Page.COLONY)
 	_hud.shop.advance(0.0)
-	var drill: ShopRow = Shelves.row_of(_hud.shop, DRILL)
 	var foragers: ShopRow = Shelves.row_of(_hud.shop, FORAGERS)
 	var provisions: ShopRow = Shelves.row_of(_hud.shop, PROVISIONS)
-	assert_true(drill != null and foragers != null and provisions != null, "their rows")
-	if drill == null or foragers == null or provisions == null:
+	assert_true(foragers != null and provisions != null, "their rows")
+	if foragers == null or provisions == null:
 		return
-	assert_eq(drill.gives_label.text, "Benched heroes' XP", "Drill Yard's line")
-	assert_eq(drill.now_label.text, "27%", "and its number")
 	assert_eq(foragers.gives_label.text, "Nobody benched", "Foragers' with nobody benched")
 	assert_eq(provisions.gives_label.text, "Away time kept", "Provisions'")
 	assert_eq(provisions.now_label.text, "14 h", "and its hours")
-	for row: ShopRow in [drill, foragers, provisions]:
+	for row: ShopRow in [foragers, provisions]:
 		assert_true(row.gives_label.is_visible_in_tree(), "%s's line shows" % row.id)
 		assert_eq(row.now_label.visible, row != foragers, "%s: its number" % row.id)
 		assert_eq(row.next_label.visible, row != foragers, "%s: and the next" % row.id)
@@ -448,9 +288,9 @@ func test_r6_said_on_screen() -> void:
 	_hud.shop.advance(0.0)
 	assert_eq(foragers.gives_label.text, "3 benched: resources", "three benched")
 	assert_eq(foragers.now_label.text, "+24%", "and what they gather")
-	sim.upgrades.set_rank(DRILL, 5)
+	sim.upgrades.set_rank(PROVISIONS, 4)
 	_hud.shop.advance(0.0)
-	assert_eq(drill.now_label.text, "45%", "a rank rewords it")
+	assert_eq(provisions.now_label.text, "16 h", "a rank rewords it")
 	# The Heroes tab shows a benched hero's level rising.
 	_hud.shop.set_page(ShopWindow.Page.HEROES)
 	_hud.shop.advance(0.0)
@@ -464,40 +304,6 @@ func test_r6_said_on_screen() -> void:
 		benched[0].gain_xp(Hero.xp_for_level(4))
 		_hud.shop.advance(0.0)
 		assert_eq(card.level_label.text, "Level 4", "risen")
-	# The journal: a line a level for a benched hero, never two a real minute.
-	var journal: Journal = _hud.journal
-	var called: String = benched[0].def().display_name
-	var fielded: Hero = sim.party.heroes[0]
-	var minute: int = GamePace.ticks_in(60.0)
-	var at: int = sim.tick + 10
-	var told: Array[Array] = [
-		[at, benched[0].id, 5],
-		[at, benched[0].id, 6],
-		[at + minute - 1, benched[0].id, 7],
-		[at, fielded.id, 30],
-		[at, fielded.id, 31],
-		[at + minute, benched[0].id, 8],
-		[at + minute, benched[1].id, 2],
-	]
-	var before: int = journal.count()
-	for each: Array in told:
-		var level_up := SimEvent.new(
-			SimEvent.Kind.LEVEL_UP, each[0] as int, -1, each[1] as int, each[2] as int
-		)
-		_world.sim_event.emit(level_up)
-	var point := SimEvent.new(SimEvent.Kind.TALENT_POINT_GAINED, at + minute, benched[0].id, -1, 8)
-	_world.sim_event.emit(point)
-	var lines: Array[String] = []
-	for i: int in range(journal.count() - before - 1, -1, -1):
-		lines.append(journal.sentence_of(i))
-	var expected: Array[String] = [
-		"%s reached level 5" % called,
-		"%s reached level 30" % fielded.def().display_name,
-		"%s reached level 31" % fielded.def().display_name,
-		"%s reached level 8" % called,
-		"%s reached level 2" % benched[1].def().display_name,
-	]
-	assert_eq(lines, expected, "one line a benched hero a real minute; the four as ever")
 
 
 func test_r6_what_is_short_is_told() -> void:
@@ -531,33 +337,6 @@ func test_r6_what_is_short_is_told() -> void:
 	assert_string_contains(row.tip_text(sim), one, "one short is named")
 
 
-func test_r6_a_rise_told_at_its_top_and_heard_by_none() -> void:
-	var sim := Simulation.new(SEED)
-	sim.upgrades.set_rank(DRILL, 5)
-	_make_hud(sim, true, Vector2i(1280, 720))
-	var sound := SoundPlayer.new()
-	add_child_autofree(sound)
-	sound.set_process(false)
-	sound.setup(_world, _fx, sim, null)
-	var hero: Hero = bench_others(sim, 1)[0]
-	sim.expedition.drain_events()
-	var journal: Journal = _hud.journal
-	var before: int = journal.count()
-	sim.expedition.bench.teach(Hero.xp_for_level(6))
-	assert_gt(hero.level, 3, "(one reward raised it several levels)")
-	for event: SimEvent in sim.expedition.drain_events():
-		_world.sim_event.emit(event)
-	assert_eq(journal.count() - before, 1, "one line")
-	var line: String = "%s reached level %d" % [hero.def().display_name, hero.level]
-	assert_eq(journal.sentence_of(0), line, "at the level reached")
-	assert_false(sound.drain_started().has(&"level_up"), "a benched hero's level is not heard")
-	sound._process(0.2)
-	var fielded: Hero = sim.party.heroes[0]
-	var level_up := SimEvent.new(SimEvent.Kind.LEVEL_UP, sim.tick, -1, fielded.id, 2)
-	_world.sim_event.emit(level_up)
-	assert_true(sound.drain_started().has(&"level_up"), "one going down is heard")
-
-
 # --- R7 ------------------------------------------------------------------------
 
 
@@ -566,21 +345,17 @@ func test_r7_auto_buy_and_old_saves() -> void:
 	_rich(sim)
 	assert_eq(sim.upgrades.cheapest_affordable(sim.party), FORAGERS, "Foragers the cheapest")
 	sim.camp.set_auto_buy(true)
-	var all_three: Callable = func() -> bool:
-		return (
-			sim.upgrades.rank(FORAGERS) > 0
-			and sim.upgrades.rank(DRILL) > 0
-			and sim.upgrades.rank(PROVISIONS) > 0
-		)
-	assert_true(step_until(sim, all_three, ticks_in(120.0)), "auto-buy buys all three")
-	# A save from before: none of the three, no kept fractions.
+	var both: Callable = func() -> bool:
+		return sim.upgrades.rank(FORAGERS) > 0 and sim.upgrades.rank(PROVISIONS) > 0
+	assert_true(step_until(sim, both, ticks_in(120.0)), "auto-buy buys both")
+	# A save from before: neither of the two, no kept fractions.
 	var old := Simulation.new(SEED)
 	old.upgrades.set_rank(BLADES, 4)
 	old.upgrades.set_rank(BANNER, 1)
 	var saved: Dictionary = old.to_save()
 	assert_eq(saved["version"] as int, Simulation.SAVE_VERSION, "the save's version")
 	var ranks: Dictionary = saved["upgrades"]
-	for id: StringName in [DRILL, FORAGERS, PROVISIONS]:
+	for id: StringName in [FORAGERS, PROVISIONS]:
 		ranks.erase(String(id))
 	var with_key: Dictionary = _through_json(saved)
 	saved.erase("forage_kept")
@@ -588,16 +363,15 @@ func test_r7_auto_buy_and_old_saves() -> void:
 	assert_not_null(loaded, "it loads")
 	if loaded == null:
 		return
-	for id: StringName in [DRILL, FORAGERS, PROVISIONS]:
+	for id: StringName in [FORAGERS, PROVISIONS]:
 		assert_eq(loaded.upgrades.rank(id), 0, "%s at rank 0" % id)
 	assert_eq(Simulation.from_save(with_key).state_hash(), loaded.state_hash(), "no fraction kept")
 	var fresh := Simulation.new(SEED)
 	assert_eq(fresh.expedition.bench.hash_parts(), [], "the bench hashes nothing at rank 0")
-	# The hash as 225 made it while the three are at rank 0: the Camp's five, then the Colony's
-	# four.
+	# The hash as 225 made it while the two are at rank 0: the Camp's five, then the Colony's four.
 	var parts: Array = loaded.upgrades.hash_parts()
 	assert_eq(parts.size(), 6, "the Camp's five and the Colony's part")
 	if parts.size() == 6:
 		assert_eq(parts[5] as Array, ["colony", [1, 0, 0, 0]], "the Colony's four, as before")
 	loaded.upgrades.set_rank(FORAGERS, 1)
-	assert_ne(loaded.upgrades.hash_parts(), parts, "a rank of the three counts")
+	assert_ne(loaded.upgrades.hash_parts(), parts, "a rank of the two counts")

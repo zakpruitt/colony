@@ -235,7 +235,7 @@ func test_r2_the_order_is_an_order() -> void:
 
 ## R3: the round trip of both values; a bad value is refused by name.
 func test_r3_the_order_is_saved() -> void:
-	assert_eq(Simulation.SAVE_VERSION, 14, "the save's version")
+	assert_eq(Simulation.SAVE_VERSION, 15, "the save's version")
 	assert_eq(PartyOrders.SIDE_PATHS_SAVED, SAVED, "the names the save writes")
 	var pressing: Dictionary = {}
 	for order: Expedition.SidePaths in [EXPLORE, PRESS_ON]:
@@ -244,7 +244,7 @@ func test_r3_the_order_is_saved() -> void:
 		run_ticks(sim, 5)
 		var data: Dictionary = _through_json(sim.to_save())
 		var version: int = data["version"]
-		assert_eq(version, 14, "%s: saved as version 14" % SAVED[order])
+		assert_eq(version, 15, "%s: saved as version 15" % SAVED[order])
 		assert_eq(str(data.get("side_paths")), SAVED[order], "%s: by name" % SAVED[order])
 		assert_eq(Simulation.save_problems(data).size(), 0, "%s: sound" % SAVED[order])
 		var loaded: Simulation = Simulation.from_save(data)

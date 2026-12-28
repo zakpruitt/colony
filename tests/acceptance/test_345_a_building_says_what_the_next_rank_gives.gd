@@ -3,7 +3,6 @@ extends CampFixture
 ## requirement.
 
 const ROOMS: Array[Vector2i] = [ROOM_LARGE, ROOM_SMALL]
-const DRILL: StringName = &"drill_yard"
 const FORAGERS: StringName = &"foragers"
 const PROVISIONS: StringName = &"provisions"
 const RICH: int = 100_000_000
@@ -59,7 +58,6 @@ func test_r1_now_an_arrow_next() -> void:
 	assert_eq(await _row_reads(main, FORAGERS), "1 benched: resources +8% > +10%", "one benched")
 	_bench_classes(sim, BENCH.slice(1))
 	var lines: Dictionary[StringName, String] = {
-		DRILL: "Benched heroes' XP 0% > 9%",
 		FORAGERS: "4 benched: resources +32% > +40%",
 		PROVISIONS: "Away time kept 10 h > 12 h",
 	}
@@ -71,10 +69,9 @@ func test_r1_now_an_arrow_next() -> void:
 		sim.party.gold = 0
 		assert_eq(await _row_reads(main, id), lines[id], "%s: the same without the gold" % id)
 		assert_eq(_next_colour(main, id), UiColours.colour(UiColours.SOFT), "%s: not yet" % id)
-	sim.upgrades.set_rank(DRILL, 1)
-	assert_eq(await _row_reads(main, DRILL), "Benched heroes' XP 9% > 18%", "a rank rewords it")
+	sim.upgrades.set_rank(PROVISIONS, 2)
+	assert_eq(await _row_reads(main, PROVISIONS), "Away time kept 12 h > 14 h", "a rank rewords it")
 	var last: Dictionary[StringName, String] = {
-		DRILL: "Benched heroes' XP 45%",
 		FORAGERS: "4 benched: resources +80%",
 		PROVISIONS: "Away time kept 24 h",
 	}
@@ -91,7 +88,7 @@ func test_r1_every_line_fits_its_column() -> void:
 		var sim: Simulation = main.simulation
 		_bench_classes(sim, BENCH)
 		var column: float = ShopRow.text_column(ShopRow.EACH_BUTTON_WIDE).size.x
-		for id: StringName in [DRILL, FORAGERS, PROVISIONS] as Array[StringName]:
+		for id: StringName in [FORAGERS, PROVISIONS] as Array[StringName]:
 			var row: ShopRow = Shelves.row_of(main.hud.shop, id)
 			for rank: int in Content.upgrade(id).max_rank + 1:
 				sim.upgrades.set_rank(id, rank)

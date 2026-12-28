@@ -77,7 +77,7 @@ static func minutes_up(seconds: float) -> int:
 
 
 ## [param text] with its first letter in lower case, to go inside a sentence ("Opens locks" is
-## "opens locks"); a first word written in capitals ("XP on the bench") stays as it is.
+## "opens locks"); a first word written in capitals ("XP") stays as it is.
 static func lower_first(text: String) -> String:
 	var word: String = text.get_slice(" ", 0)
 	if word.length() > 1 and word == word.to_upper():

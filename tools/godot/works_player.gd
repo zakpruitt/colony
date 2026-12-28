@@ -6,11 +6,10 @@ extends RefCounted
 ## benched hero with no trip is sent, on the longest trip no longer than the look (the short trip
 ## for a look of two hours), to the open area of the resource the kiln's next batch is shortest of,
 ## else of the one the Colony's next rank is shortest of, else of the one the party holds least of.
-## Under --rotate a benched hero whose turn it is to go down ([method RunPlayer.is_due]) is kept at
-## camp, so the rotation can send it down. Then the kiln's next level is built if it can be paid,
-## its queue filled, and the Beacon's next stages raised while the store pays them. The camp's
-## second round is played at the same look by [member second_round] ([RoundPlayer]), which also
-## sends a hero to its knack area where that area's resource is short.
+## Then the kiln's next level is built if it can be paid, its queue filled, and the Beacon's next
+## stages raised while the store pays them. The camp's second round is played at the same look by
+## [member second_round] ([RoundPlayer]), which also sends a hero to its knack area where that
+## area's resource is short.
 
 const KILN: StringName = &"kiln"
 const BEACON: StringName = &"beacon"
@@ -36,14 +35,12 @@ var second_round: RoundPlayer
 var _salvage: StringName = &""
 ## The trip each hero is sent on.
 var _trip: StringName = &""
-var _rotating: bool = false
 ## How many of the --series rows have been given the works' columns.
 var _rows: int = 0
 
 
-func _init(look_hours: float, rotating: bool, playing: bool, trades: bool, waters: bool) -> void:
+func _init(look_hours: float, playing: bool, trades: bool, waters: bool) -> void:
 	look_ticks = maxi(GamePace.ticks_in(look_hours * 3600.0), 1)
-	_rotating = rotating
 	second_round = RoundPlayer.new(playing, trades, waters)
 	for id: StringName in Content.trip_ids():
 		if _trip == &"" or Content.trip(id).ticks() <= look_ticks:
@@ -91,8 +88,6 @@ func look(sim: Simulation) -> bool:
 	var area: StringName = _area(sim, held)
 	var next: StringName = GatherPlayer.next_colony_rank(sim)
 	for hero: Hero in free:
-		if _rotating and RunPlayer.is_due(hero, sim):
-			continue
 		var to: StringName = second_round.area_for(sim, hero, held, area, next)
 		if to != &"":
 			gathering.send(hero.id, to, _trip)

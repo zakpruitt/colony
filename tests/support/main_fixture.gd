@@ -63,6 +63,14 @@ func _laid_out(main: Main, room: Vector2i, settings: SoundSettings = null) -> Ma
 	return main
 
 
+## Opens the windows of the first [param count] of [param main]'s heroes. The Camp first opened over
+## them stands under their title bars, its tabs that much lower: over two in the smallest room its
+## shelves scroll.
+static func _open_hero_windows(main: Main, count: int) -> void:
+	for hero: Hero in main.simulation.party.heroes.slice(0, count):
+		main.hud.hero_windows.open(hero.id)
+
+
 ## One frame of [param main]: [param ticks] ticks stepped, the world synced, then each of
 ## [param parts] (none named: [member _frame_parts]) moved on, all by [param delta] seconds.
 func _frame(main: Main, ticks: int = 1, delta: float = STEP, parts: Array[StringName] = []) -> void:

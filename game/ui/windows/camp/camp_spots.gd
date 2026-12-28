@@ -12,7 +12,6 @@ const SPOTS: Dictionary[StringName, int] = {
 	&"thing_deep_lore": -192,
 	&"mouth": -176,
 	&"thing_quick_march": -162,
-	&"thing_drill_yard": -150,
 	&"kiln": -120,
 	&"bedroll_left": -92,
 	&"thing_stout_armor": -90,

@@ -62,7 +62,7 @@ other (<a href="combat.html#layout">where each stands</a>, <a href="heroes.html#
 <h3>What the game holds today</h3>
 <p>7 hero classes (four to start with, three more found by luck), 28 abilities (four a
 class, each with five augments: 140 augments in all), 4 areas with 13 kinds of monster and 4 guardians,
-4 resources, 5 camp upgrades and 7 of the Colony's, 29 looks to buy, 3 pets to find, 3 paragon stats, 5 microskills,
+4 resources, 5 camp upgrades and 6 of the Colony's, 29 looks to buy, 3 pets to find, 3 paragon stats, 5 microskills,
 5 kinds of quest and 4 kinds of gate. All of it is data under <code>data/</code>:
 each page of this wiki takes its tables straight from those files.</p>
 <h3>How this wiki is laid out</h3>
@@ -188,7 +188,6 @@ stops one that hangs; the check needs Godot 4.7.2 and Python on the PATH, and <c
   <tr><td><code>--target-depth=3</code></td><td>Sets that target stage at the start</td></tr>
   <tr><td><code>--stable-seconds=120</code></td><td>Makes every stage safe after that long</td></tr>
   <tr><td><code>--timeline</code></td><td>Adds when each first happened: level 2, level 5, stage 2, stage 5, the first upgrade, the first guardian met and beaten</td></tr>
-  <tr><td><code>--rotate</code></td><td>Once the hero of a role going down is at level 100, sends one of its role below it down in its place, the lowest first; the other roles stay as they are</td></tr>
   <tr><td><code>--gather</code></td><td>When the party has the gold for a waiting recruit or the next Colony rank but not its resource, goes to the area that gives it, then back</td></tr>
   <tr><td><code>--works</code></td><td>Plays the camp works as a player who looks in every two hours: collects every hero back from a trip, sends every benched hero on a short trip for what the kiln or the Colony's next rank is shortest of, builds the kiln's next level when the gold is there, keeps its queue full and raises the Beacon's next stage when the firebrick is there. The summary adds the trips, the hauls, the batches, the firebrick and when each kiln level and Beacon stage was built</td></tr>
   <tr><td><code>--works-look=4</code></td><td>With <code>--works</code>, looks in every 4 real hours instead of every two (and sends the longest trip that fits)</td></tr>
@@ -321,7 +320,7 @@ beat it, the Challenge card reads <em>Waiting after a loss: click to go now</em>
 <p>The big window: the camp at the labyrinth's mouth on top, the heroes at camp standing at its fire
 (see <a href="camp.html#window">Camp and gold</a>), and under it six tabs, <em>Upgrades</em>, <em>Buildings</em>, <em>Heroes</em>, <em>Pets</em>, <em>Works</em> and <em>Requests</em> (<kbd>Q</kbd> <kbd>E</kbd>
 or a click). The Upgrades and Buildings tabs buy the two shelves of upgrades with gold and resources
-(<kbd>1</kbd> to <kbd>7</kbd>, auto-buy with <kbd>B</kbd>): see
+(<kbd>1</kbd> to <kbd>6</kbd>, auto-buy with <kbd>B</kbd>): see
 <a href="camp.html#window">Camp and gold</a>. The Pets tab sends one pet down with the party and hints at
 those not found yet: see <a href="monsters.html#pets">Pets</a>. The Heroes tab has a row for each role: the hero going down,
 the others at camp who can take its place, and those found and not yet recruited: see <a href="heroes.html#four">Heroes</a>.
@@ -463,7 +462,7 @@ table (<code>KeyBook.ROWS</code> in <code>game/ui/key_book.gd</code>, with each 
   <tr><td><kbd>A</kbd></td><td>Auto on or off: go a stage further when the target has been held long enough</td></tr>
   <tr><td><kbd>U</kbd></td><td>Open or close the Camp window, the camp upgrades and the heroes (or the Camp button on the button bar)</td></tr>
   <tr><td><kbd>B</kbd></td><td>Auto-buy on or off, while the Camp window is the front window on its Upgrades or Buildings tab</td></tr>
-  <tr><td><kbd>1</kbd> to <kbd>7</kbd></td><td>Buy that upgrade, while the Camp window is the front window on its Upgrades or Buildings tab</td></tr>
+  <tr><td><kbd>1</kbd> to <kbd>6</kbd></td><td>Buy that upgrade, while the Camp window is the front window on its Upgrades or Buildings tab</td></tr>
   <tr><td><kbd>1</kbd> to <kbd>3</kbd></td><td>Put a paragon point into Power, Toughness or Quickness, while a hero window on its Talents tab is the front window; with <kbd>Shift</kbd>, ten at once</td></tr>
   <tr><td><kbd>Q</kbd> <kbd>E</kbd></td><td>Change tabs in the front window. Heroes have Hero, Talents and Looks. Tally has Damage, Healing and Taken. Camp has Upgrades, Buildings, Heroes, Pets, Works and Requests.</td></tr>
   <tr><td><kbd>Tab</kbd></td><td>Open the next hero's window and bring it to the front; the others stay open</td></tr>

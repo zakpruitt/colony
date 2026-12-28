@@ -399,7 +399,7 @@ func test_r5_seen_on_the_map() -> void:
 
 
 func test_r6_old_saves_load() -> void:
-	assert_eq(Simulation.SAVE_VERSION, 14, "version 14")
+	assert_eq(Simulation.SAVE_VERSION, 15, "version 15")
 	var data: Dictionary = _old_save()
 	assert_false(data.has("mastery"), "(a save without it)")
 	assert_eq(Simulation.save_problems(data), PackedStringArray(), "no problem")

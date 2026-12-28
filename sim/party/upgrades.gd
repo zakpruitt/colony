@@ -13,9 +13,7 @@ const LOWEST_SWAP_RATE: int = 2
 ## The real hours of time away played back with no rank of an upgrade raising [code]AWAY[/code].
 const AWAY_HOURS: float = 8.0
 ## The stats whose upgrades are hashed in a part of their own ([method hash_parts]).
-const _HASHED_APART: Array[UpgradeDef.Stat] = [
-	UpgradeDef.Stat.BENCH_XP, UpgradeDef.Stat.FORAGE, UpgradeDef.Stat.AWAY
-]
+const _HASHED_APART: Array[UpgradeDef.Stat] = [UpgradeDef.Stat.FORAGE, UpgradeDef.Stat.AWAY]
 
 ## The share more XP the camp's rank gives every hero ([CampRank]), set by the [Simulation]: a
 ## factor of its own, so what the XP upgrades and a draught say they give stays true.
@@ -204,12 +202,6 @@ func _most_spare(named: StringName, party: Party, paid: Dictionary[StringName, i
 ## The XP a reward of [param base] gives each hero, with the XP upgrades' ranks and the camp's.
 func xp_of(base: int) -> int:
 	return roundi(base * multiplier(UpgradeDef.Stat.XP) * (1.0 + standing))
-
-
-## The share of the XP each hero going down is given (after the XP upgrades) that each benched
-## hero is given too: what every rank of an upgrade raising [code]BENCH_XP[/code] adds, 0 with none.
-func bench_share() -> float:
-	return multiplier(UpgradeDef.Stat.BENCH_XP) - 1.0
 
 
 ## How much more of every resource the party is given with [param benched] heroes on the bench:

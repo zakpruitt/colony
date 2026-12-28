@@ -240,8 +240,6 @@ static func percent(def: UpgradeDef, rank: int) -> String:
 ## neither the bench nor the time away.
 static func _raised_by(def: UpgradeDef, benched: int) -> String:
 	match def.stat:
-		UpgradeDef.Stat.BENCH_XP:
-			return "Benched heroes' XP"
 		UpgradeDef.Stat.FORAGE:
 			return "%d benched: resources" % benched if benched > 0 else "Nobody benched"
 		UpgradeDef.Stat.AWAY:
@@ -250,13 +248,11 @@ static func _raised_by(def: UpgradeDef, benched: int) -> String:
 
 
 ## What [param def] gives with [param more] ranks beyond those held, in the colony's own numbers:
-## the bench's share of the XP ("27%"), what [param benched] heroes add to resources ("+32%"), the
-## hours of time away kept ("14 h"); [method percent] for any other.
+## what [param benched] heroes add to resources ("+32%"), the hours of time away kept ("14 h");
+## [method percent] for any other.
 static func _value(def: UpgradeDef, upgrades: Upgrades, benched: int, more: int) -> String:
 	var added: float = more * def.per_rank
 	match def.stat:
-		UpgradeDef.Stat.BENCH_XP:
-			return "%d%%" % roundi((upgrades.bench_share() + added) * 100.0)
 		UpgradeDef.Stat.FORAGE:
 			return "+%d%%" % roundi((upgrades.forage_bonus(benched) + added * benched) * 100.0)
 		UpgradeDef.Stat.AWAY:

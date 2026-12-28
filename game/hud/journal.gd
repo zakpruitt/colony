@@ -16,10 +16,9 @@ extends Node
 ## the find are kept as the hero comes back, since the simulation forgets them as it gives them. One
 ## called home before it had gathered anything is told as it ends. Also a draught poured and run out
 ## ([DraughtWords]), and a request of the notice board done and one handed in ([RequestWords]),
-## whose gold, fresh, glints at the purse. A benched hero's level up is written at most once a real
-## minute ([constant BENCH_SECONDS]), at the level it stands at (one reward may raise it several),
-## and its talent points and microskills not at all, so a bench at the Drill Yard cannot fill the
-## journal. The newest line shows in the ticker just above the party frames for
+## whose gold, fresh, glints at the purse. The levels, talent points and microskills of a benched
+## hero go unwritten: it keeps up with the heroes going down ([method BenchWork.keep_up]), and
+## theirs are told. The newest line shows in the ticker just above the party frames for
 ## [constant TICKER_SECONDS], then fades through quieter colours and goes; events too old to animate
 ## ([method World.is_recent]) are written but not shown there. The list of lines is on the UI layer:
 ## the Journal window ([kbd]J[/kbd]) is a [JournalView] of this journal, told by [signal written];
@@ -95,8 +94,6 @@ const FADE_COLOURS: Array[StringName] = [UiColours.BONE, UiColours.SOFT, UiColou
 const FADE_STEP: float = 0.2
 ## What stands before a quest's name for each [enum QuestDef.Size] ([method sized]).
 const SIZE_WORDS: Array[String] = ["", "fine ", "grand "]
-## The fewest real seconds between two lines of one benched hero's.
-const BENCH_SECONDS: float = 60.0
 ## The keys of a saved line ([method to_save]), and the colours one may have.
 const TIME_KEY: String = "time"
 const WORDS_KEY: String = "words"
@@ -172,8 +169,6 @@ var _gathered: Dictionary[StringName, bool] = {}
 var _told_open: Dictionary[StringName, bool] = {}
 ## What each opened cache paid, read from the gains that follow it.
 var _caches: CacheReader = CacheReader.new()
-## The tick of each benched hero's last line, by hero id.
-var _bench_told: Dictionary[int, int] = {}
 ## Each hero back from a trip, by hero id: its tale and what it found, kept from the moment it is
 ## back, as the simulation forgets both as it gives the haul.
 var _backs: Dictionary[int, Back] = {}
@@ -465,7 +460,7 @@ func _sentence(event: SimEvent) -> String:
 			sentence = "%s is open" % PlaceText.area_name(AreaNews.area_at(event.amount))
 		SimEvent.Kind.LEVEL_UP:
 			var hero: Hero = _simulation.party.hero(event.target_id)
-			if _quiet_on_bench(hero, event):
+			if _benched(hero):
 				return ""
 			var who: String = hero.def().display_name if hero != null else "A hero"
 			var level: int = event.amount
@@ -473,8 +468,6 @@ func _sentence(event: SimEvent) -> String:
 			if heroes.has(hero) and _rise.gained(event.tick, level, heroes.size()):
 				_take_back(Vector2i(event.tick, level))
 				return party_line(level)
-			if hero != null and _simulation.party.bench.has(hero):
-				level = maxi(level, hero.level)
 			sentence = "%s reached level %d" % [who, level]
 		SimEvent.Kind.PARTY_WIPED:
 			# The defeat note's first line, what beat the party and where, then where it falls
@@ -501,7 +494,7 @@ func _sentence(event: SimEvent) -> String:
 		SimEvent.Kind.MICROSKILL_LEARNED:
 			var learner: Hero = _simulation.party.hero(event.source_id)
 			var skill: MicroskillDef = _microskill(event.target_id)
-			if learner != null and skill != null and not _quiet_on_bench(learner, event):
+			if learner != null and skill != null and not _benched(learner):
 				sentence = "%s learned %s" % [learner.def().display_name, skill.display_name]
 		SimEvent.Kind.SKILL_RANKED:
 			var ranked: MicroskillDef = _microskill(event.target_id)
@@ -705,7 +698,7 @@ func _talent_sentence(event: SimEvent) -> String:
 		return ""
 	var who: String = hero.def().display_name
 	if event.kind == SimEvent.Kind.TALENT_POINT_GAINED:
-		if _quiet_on_bench(hero, event):
+		if _benched(hero):
 			return ""
 		var heroes: Array[Hero] = _simulation.party.heroes
 		if heroes.has(hero) and _rise.is_whole(event.tick, event.amount, heroes.size()):
@@ -787,19 +780,10 @@ func _gate_sentence(event: SimEvent) -> String:
 	return SidePathWords.opened(hero.def().display_name, gate) if hero != null else ""
 
 
-## True when [param event] about [param hero] goes unwritten because the hero is benched: its
-## level up within [constant BENCH_SECONDS] of its last line, and any talent point or microskill.
-## False for a hero going down.
-func _quiet_on_bench(hero: Hero, event: SimEvent) -> bool:
-	if hero == null or not _simulation.party.bench.has(hero):
-		return false
-	if event.kind != SimEvent.Kind.LEVEL_UP:
-		return true
-	var since: int = event.tick - _bench_told.get(hero.id, event.tick)
-	if _bench_told.has(hero.id) and GamePace.real_of_ticks(since) < BENCH_SECONDS:
-		return true
-	_bench_told[hero.id] = event.tick
-	return false
+## True when [param hero] is benched, so what it gains goes unwritten; false for one going down, and
+## for null.
+func _benched(hero: Hero) -> bool:
+	return hero != null and _simulation.party.bench.has(hero)
 
 
 ## The tick and the level [param event] tells of when it is a level a hero going down gained or the

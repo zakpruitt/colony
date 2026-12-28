@@ -10,7 +10,7 @@ const TICKS_PER_SECOND: int = 10
 ## The length of one tick in microseconds of game time.
 const TICK_USEC: int = 1_000_000 / TICKS_PER_SECOND
 ## The format of [method to_save]. A save of any other version is refused.
-const SAVE_VERSION: int = 14
+const SAVE_VERSION: int = 15
 
 ## Ticks stepped since the simulation was created. Read-only outside this class.
 var tick: int:

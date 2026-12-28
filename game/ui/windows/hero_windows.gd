@@ -366,9 +366,10 @@ func open_ids() -> Array[int]:
 ## its open tab and a banner names it ([method _on_node_taken]); a paragon point spent flashes its
 ## cell and bursts the medallion on the open tab, with a banner every tenth rank; a microskill
 ## learned gets a banner, and a burst of its slot and a flash of its name on its card while the
-## hero's window is open on Hero; a level or an upgrade flashes the stat values it changed on an
-## open Hero tab; a cosmetic a Looks page bought bursts its row there. Nothing starts for an event
-## that may not animate: the windows show the end state all the same.
+## hero's window is open on Hero (at camp no banner, and the burst makes no sound); a level or an
+## upgrade flashes the stat values it changed on an open Hero tab; a cosmetic a Looks page bought
+## bursts its row there. Nothing starts for an event that may not animate: the windows show the end
+## state all the same.
 func _on_sim_event(event: SimEvent) -> void:
 	if event.kind == SimEvent.Kind.HERO_FIELDED:
 		_follow_party()
@@ -456,12 +457,15 @@ func _on_microskill(event: SimEvent, moment: UiMoment) -> void:
 	if hero == null or event.target_id < 0 or event.target_id >= ids.size():
 		return
 	var skill: MicroskillDef = Content.microskill(ids[event.target_id])
+	var at_camp: bool = _benched(hero.id)
 	var shown: HeroWindow = _showing(event.source_id, HeroWindow.Page.HERO)
 	if shown != null and moment.may_start(event):
 		shown.advance(0.0)
 		if shown.skills.cards[0].skill == skill:
-			moment.burst(shown.skills.slot_of(skill.id), event)
+			moment.burst(shown.skills.slot_of(skill.id), event, at_camp)
 		shown.hero_page.flash_skill(skill)
+	if at_camp:
+		return
 	var headline: String = "%s learned %s" % [hero.def().display_name, skill.display_name]
 	moment.announce(skill.id, headline, _sentence(skill.description), event)
 
@@ -471,7 +475,7 @@ func _on_microskill(event: SimEvent, moment: UiMoment) -> void:
 func _flash_stats(event: SimEvent) -> void:
 	for shown: HeroWindow in _all:
 		var everyone: bool = event.kind == SimEvent.Kind.UPGRADE_BOUGHT
-		if (everyone or shown.hero_id == event.source_id) and shown == _showing(shown.hero_id):
+		if (everyone or shown.hero_id == event.target_id) and shown == _showing(shown.hero_id):
 			shown.hero_page.flash_stats()
 
 

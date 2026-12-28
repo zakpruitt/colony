@@ -17,9 +17,6 @@ from tests.runs.playing import AREAS, side_by_side, sim
 DATA = shell.ROOT / "data"
 CAP = 100
 BENCH = ["mage", "tinker", "witch_doctor"]
-# The Ember Deep stage where a capped party of the four starting classes, with no upgrade or
-# talent, wins its fights hurt and so rests at camp, where a swap is made.
-ROTATE_STAGE = 8
 LOOKS = [path.read_text(encoding="utf-8") for path in (DATA / "cosmetics").glob("*.tres")]
 PRICES = sorted(int(price) for look in LOOKS for price in re.findall(r"^price = (\d+)$", look, re.M))
 
@@ -79,20 +76,6 @@ def open_all(save: dict, area: str, stage: int) -> None:
     save.update(dict.fromkeys(("last_stable_depth", "deepest_depth", "target_depth"), stage))
 
 
-def capped(save: dict) -> None:
-    raise_four(save, CAP)
-    bench(save, BENCH, 50)
-    open_all(save, "ember_deep", ROTATE_STAGE)
-
-
-def two_at_the_cap(save: dict) -> None:
-    """The damage hero and the healer at the cap, the tank and the support not, all of the bench below it."""
-    raise_four(save, 50)
-    for place in (1, 3):
-        save["heroes"][place]["level"] = CAP
-    bench(save, BENCH, 50)
-
-
 def one_kill_short_of_the_cap(save: dict) -> None:
     raise_four(save, CAP - 1, cap_xp() - 1)
     bench(save, BENCH, CAP)
@@ -146,17 +129,12 @@ BEYOND = min(price("sharp_blades", 3), price("stout_armor", 3)) + PRICES[0]
 CLAY = resource_price("stout_armor", 29)
 SAVING = price("sharp_blades", 22) + PRICES[0] + 1_000
 
-ROTATING = ("--minutes=10", "--winding")
 GATHERING = ("--minutes=60", "--winding", "--buy-upgrades", "--series=2")
 RICH = ("--minutes=3", "--buy-upgrades", "--series=1")
 # One look at the gold, at the first tick, before any is earned.
 GLANCE = ("--minutes=0.5", "--buy-upgrades", "--buy-looks", "--series=0.5")
 WORKING = ("--minutes=360", "--winding", "--works")
 RUNS: dict[str, tuple[Callable[[dict], None], tuple[str, ...]]] = {
-    "stayed": (capped, ROTATING),
-    "rotated": (capped, (*ROTATING, "--rotate")),
-    "two capped": (two_at_the_cap, (*ROTATING, "--rotate")),
-    "two capped, at work": (two_at_the_cap, (*ROTATING, "--rotate", "--works")),
     "capped by a kill": (one_kill_short_of_the_cap, ("--minutes=60", "--winding")),
     "not yet capped": (a_level_short_of_the_cap, ("--minutes=2", "--winding")),
     "six capped": (six_at_the_cap, ("--minutes=2", "--winding")),
@@ -196,21 +174,6 @@ class FromASave(unittest.TestCase):
             cls.runs = dict(zip(RUNS, side_by_side(play, RUNS)))
 
     # --- The level cap ------------------------------------------------------------------------
-
-    def test_the_capped_go_up_role_by_role(self) -> None:
-        """Spec 390, R8: a hero at the cap goes up for the one of its role at camp, the others stay."""
-
-        def down(name: str) -> list[str]:
-            return [hero["class"] for hero in self.runs[name]["heroes"]]
-
-        self.assertEqual(down("stayed"), ["knight", "rogue", "bard", "cleric"], "without --rotate")
-        self.assertEqual(down("rotated"), ["knight", *BENCH], "all capped: each with one at camp")
-        levels = [hero["level"] for hero in self.runs["rotated"]["bench"]]
-        self.assertEqual(levels, [CAP] * 3, "three went up")
-        for name in ("two capped", "two capped, at work"):
-            self.assertEqual(down(name), ["knight", "mage", "bard", "witch_doctor"], name)
-        # The works send whom the rotation leaves at camp, and keep home whom it sends down.
-        self.assertEqual(self.runs["two capped, at work"]["trips"], 1, "the Tinker's")
 
     def test_when_the_four_and_then_all_seven_are_capped(self) -> None:
         told = {name: self.runs[name]["milestones"] for name in RUNS if "capped" in name}

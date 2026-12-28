@@ -103,10 +103,11 @@ Built in the economy pass (specs 221 to 237 and 244), and measured by one comman
   resource (glowcaps, clay, old bones, embers), and its mastery, ranked by kills there, pays more of
   both. Levels stop at 100.
 - **Two shelves of upgrades.** The Camp's five are bought with gold and, from their later ranks, a
-  resource; the Colony's seven open as guardians fall and cost gold and every resource, a missing
+  resource; the Colony's six open as guardians fall and cost gold and every resource, a missing
   resource paid in others through a swap. The Camp is maxed near 36 hours and the Colony near 254.
-- **A bench.** The other heroes of each role are recruited for gold and a resource and levels on the
-  bench; the four going down are swapped out once at the cap.
+- **A bench.** The other heroes of each role are recruited for gold and a resource and wait at camp,
+  brought up to the lowest of the four each time those are given XP. Everyone levels together, so who
+  goes down stays a matter of taste.
 - **Cosmetics, the endgame's gold sink.** Colourways, hats, effects, ability skins and skins, owned by
   the colony and worn by class, change how a hero looks and nothing it can do. Each kind is priced by
   hours of a player's income at the point of the game it is meant for: a first colourway is an hour's

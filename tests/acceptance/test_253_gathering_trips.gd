@@ -363,15 +363,13 @@ func test_r7_out_of_the_party() -> void:
 	assert_eq(sim.gathering.state_of(id), Gathering.State.BACK, "(back)")
 	sim.roster.swap(id)
 	assert_eq(sim.roster.waiting(), [] as Array[int], "nor for one back, not collected")
-	# While out, it is a benched hero: the bench's XP share and the forage bonus.
-	sim.upgrades.set_rank(&"drill_yard", 3)
+	# While out, it is a benched hero: it keeps up with the four, and counts in the forage bonus.
 	sim.upgrades.set_rank(&"foragers", 5)
 	assert_true(sim.party.bench.has(sim.party.hero(id)), "it stays on the bench")
-	var xp_before: int = sim.party.hero(id).xp
-	sim.expedition.bench.teach(100)
-	var share: int = roundi(sim.upgrades.xp_of(100) * sim.upgrades.bench_share())
-	assert_gt(share, 0, "(a share to give)")
-	assert_eq(sim.party.hero(id).xp, xp_before + share, "given the bench's XP share")
+	raise_party(sim, 2)
+	set_level(sim.party.hero(id), 1)
+	sim.expedition.bench.keep_up()
+	assert_eq(sim.party.hero(id).xp, sim.party.heroes[0].xp, "it keeps up with the four")
 	var resource: StringName = Content.area(sim.expedition.place).resource
 	var held: int = sim.party.resource(resource)
 	var drop: int = ResourceDrops.amount_at(MonsterDef.Size.LARGE, 1)

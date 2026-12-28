@@ -535,7 +535,7 @@ func test_r7_keys_help_wiki_showcase() -> void:
 	for entry: Array in KeyBook.entries():
 		keys[str(entry[0])] = str(entry[1])
 	assert_eq(str(keys.get("B", "")), "Upgrade tabs: auto-buy on or off", "B")
-	assert_eq(str(keys.get("1-7", "")), "Upgrade tabs: buy that upgrade", "1-7")
+	assert_eq(str(keys.get("1-6", "")), "Upgrade tabs: buy that upgrade", "1-6")
 	assert_eq(str(keys.get("Q E", "")), "Hero window, Tally or Camp: change tab", "Q E")
 	var wiki: String = FileAccess.get_file_as_string(WIKI)
 	for phrase: String in [
