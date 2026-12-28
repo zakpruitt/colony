@@ -105,26 +105,41 @@ static func _critical(row: Dictionary) -> Dictionary:
 
 ## The last blow of each ally it lands on, again, [param multiplier] times as hard.
 static func _repeat(
-	lands: AbilityEffect.Lands, multiplier: float = 1.0, radius: float = 0.0, delay: float = 0.0
+	lands: AbilityEffect.Lands,
+	multiplier: float = 1.0,
+	radius: float = 0.0,
+	delay: float = 0.0,
+	repeats: int = 1,
+	every: float = 0.0
 ) -> Dictionary:
-	var row: Dictionary = _damage(lands, multiplier, radius, delay)
+	var row: Dictionary = _damage(lands, multiplier, radius, delay, repeats, every)
 	row["does"] = AbilityEffect.Does.REPEAT
 	return row
 
 
 ## As [method _repeat], the hardest blow of the fight.
 static func _repeat_best(
-	lands: AbilityEffect.Lands, multiplier: float = 1.0, radius: float = 0.0, delay: float = 0.0
+	lands: AbilityEffect.Lands,
+	multiplier: float = 1.0,
+	radius: float = 0.0,
+	delay: float = 0.0,
+	repeats: int = 1,
+	every: float = 0.0
 ) -> Dictionary:
-	return _repeat(lands, multiplier, radius, delay).merged({"best": true})
+	return _repeat(lands, multiplier, radius, delay, repeats, every).merged({"best": true})
 
 
 ## The last blow on each ally it lands on taken back, and [param multiplier] times what it took
 ## dealt to the one who dealt it.
 static func _undo(
-	lands: AbilityEffect.Lands, multiplier: float = 1.0, radius: float = 0.0, delay: float = 0.0
+	lands: AbilityEffect.Lands,
+	multiplier: float = 1.0,
+	radius: float = 0.0,
+	delay: float = 0.0,
+	repeats: int = 1,
+	every: float = 0.0
 ) -> Dictionary:
-	var row: Dictionary = _damage(lands, multiplier, radius, delay)
+	var row: Dictionary = _damage(lands, multiplier, radius, delay, repeats, every)
 	row["does"] = AbilityEffect.Does.UNDO
 	return row
 
@@ -158,6 +173,11 @@ static func _kept_heal(
 ## A push of [param tiles].
 static func _push(lands: AbilityEffect.Lands, tiles: float, radius: float) -> Dictionary:
 	return {"lands": lands, "does": AbilityEffect.Does.PUSH, "push_tiles": tiles, "radius": radius}
+
+
+## The fallen it lands on stand up with [param share] of their health.
+static func _revive(lands: AbilityEffect.Lands, share: float) -> Dictionary:
+	return {"lands": lands, "does": AbilityEffect.Does.REVIVE, "revive_share": share}
 
 
 ## [param status] of [param amount], one in points measured in the user's healing power.

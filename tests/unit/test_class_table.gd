@@ -5,6 +5,7 @@ extends AbilityKitFixture
 const L := AbilityEffect.Lands
 const S := AbilityEffect.Status
 const WIDE_AND_LATE: Dictionary = {"multiplier": 0.5, "radius": 2.0, "delay": 0.5}
+const TWICE: Dictionary = {"repeats": 2, "every": 0.4}
 const KEPT: Dictionary = {"scale": "KEPT"}
 
 
@@ -34,12 +35,18 @@ func test_each_row_says_its_effect() -> void:
 		],
 		"a blow again":
 		[
-			ClassTable._repeat(L.ALLIES, 0.5, 2.0, 0.5),
-			_fx("REPEAT", "ALLIES", WIDE_AND_LATE),
+			ClassTable._repeat(L.ALLIES, 0.5, 2.0, 0.5, 2, 0.4),
+			_fx("REPEAT", "ALLIES", WIDE_AND_LATE.merged(TWICE)),
 		],
 		"the best again":
 		[ClassTable._repeat_best(L.TARGET), _fx("REPEAT", "TARGET", {"best": true})],
-		"a blow undone": [ClassTable._undo(L.ANOTHER), _fx("UNDO", "ANOTHER")],
+		"a blow undone":
+		[
+			ClassTable._undo(L.ANOTHER, 0.5, 2.0, 0.5, 2, 0.4),
+			_fx("UNDO", "ANOTHER", WIDE_AND_LATE.merged(TWICE)),
+		],
+		"the fallen stood up":
+		[ClassTable._revive(L.ALLIES, 0.25), _fx("REVIVE", "ALLIES", {"revive_share": 0.25})],
 		"a clock stopped":
 		[
 			ClassTable._status_on(L.ITS_STRIKER, S.STOPPED, 2.0, 1.5),
