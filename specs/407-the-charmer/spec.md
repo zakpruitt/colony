@@ -65,7 +65,7 @@ and the rest are 403's. An augment that "strengthens" or "crits" does so to the 
 
 > Slips out of its skin. They hit that, and then the snake bites them.
 
-Aims at itself. Cooldown 11 s, wind-up 0.3 s, move `flourish`.
+Aims at itself. Cooldown 11 s, wind-up 0.3 s, move `flourish`. Used when an enemy is within 3.
 
 - itself: untouchable, 2 s
 - enemies within 3: ×3 damage at 2 s
@@ -86,7 +86,7 @@ the snake shoots along the line and bites.
 
 > The snake lies down round the whole party and takes the blows.
 
-Aims at itself. Cooldown 13 s, wind-up 0.6 s, move `channel`.
+Aims at itself. Cooldown 13 s, wind-up 0.6 s, move `channel`. Used when an enemy is within 3.
 
 - allies: shielded 15% of their health, 5 s
 
@@ -105,7 +105,7 @@ tongue. Blows land on its scales, which ripple. As the shields end it shrinks ba
 
 > It plays, they sway along, and on the last note the snake bites all.
 
-Aims at the nearest enemy anywhere. Cooldown 14 s, wind-up 0.5 s, move `channel`.
+Aims at the nearest enemy anywhere. Cooldown 14 s, wind-up 0.5 s, move `channel`. Used when an enemy is within 3.
 
 - enemies: stunned, 1.5 s
 - enemies: ×3.5 damage at 1.6 s
@@ -125,7 +125,7 @@ the snake. On the last note the snake shoots along the line and bites every one 
 
 > Eats the strongest enemy, then spits it out at the others.
 
-Aims at the strongest enemy anywhere. Cooldown 14 s, wind-up 0.5 s, move `heavy_swing`.
+Aims at the strongest enemy anywhere. Cooldown 14 s, wind-up 0.5 s, move `heavy_swing`. Used when an enemy is within 3.
 
 - target: stunned, 2.5 s
 - target and those within 2 of it: ×4 damage at 2.5 s
