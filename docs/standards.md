@@ -76,8 +76,9 @@ plug in.
 
 A cosmetic's price is its kind's, set by hours of a player's income in the fitted economy (spec 237:
 the gold an hour of `python tools/dev.py sim` with the player's flags, averaged over seeds 1 to 3, at
-the hour named; `docs/balance.md`, "After spec 237"). A new look takes its kind's price; a new kind
-adds a row here, and spec 237's R1 test, which reads every price from `data/cosmetics/`, with it.
+the hour named; `docs/balance.md`, "After spec 237"). The last two cost more hours than that today
+("After spec 397" there). A new look takes its kind's price; a new kind adds a row here, and spec
+237's R1 test, which reads every price from `data/cosmetics/`, with it.
 
 | Kind | Worth | Price |
 |---|---|---|
