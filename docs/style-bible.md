@@ -75,9 +75,9 @@ no other.
   `<id>_7`, each no darker than the one before; and two glows, `<id>_flora` and `<id>_flora_2`.
 - **A pet:** `<id>`, `<id>_hot` and `<id>_dim` (`Deepglow.of_pet(id)`), as a class's tone is.
 
-**A new hero class or area adds its lines to `deepglow.txt`** in the same change. A class or area missing
-a line is an error naming it, and every colour asked for it is magenta, so it shows at once (spec 122's
-tests check every class and area in `data/`).
+**A new hero class or area adds its lines to `deepglow.txt`** in the same change (all that a new hero takes, in
+order: `docs/standards.md`, "Hero class"). A class or area missing a line is an error naming it, and every colour
+asked for it is magenta, so it shows at once (spec 122's tests check every class and area in `data/`).
 
 ### Deepglow sheets
 
