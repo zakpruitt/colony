@@ -217,8 +217,9 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `game/entities/companions/enforcer_companion.gd` (what a move needs of it, asked for a frame at a time)
 - `assets/sprites/ui/pictures_enforcer.*`
 - `tests/support/classes/enforcer.gd`, `tests/acceptance/test_409_the_enforcer.gd`, `tests/recorded/` (its own lines)
-- `tests/support/drawn_abilities_fixture.gd` (`_make_wanted`, for an ability that waits for something its shared fight
-  doesn't bring about)
+- `tests/support/drawn_abilities_fixture.gd`, `tests/unit/test_talent_pictures.gd` and any other shared test or fixture
+  whose fight lacks what a move waits for or asks about (a hurt ally, a blow that has been, damage kept): bring that
+  about there, loosen nothing it asserts, and name it in the pull request
 - `docs/combat/enforcer.md`
 - `game/entities/sprite_look.gd`, `game/entities/hero_poses.gd`, `game/entities/character_sprite.gd`,
   `game/world/journey_view.gd` (R8)

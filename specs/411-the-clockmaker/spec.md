@@ -222,8 +222,9 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
   lines)
 - `tests/acceptance/test_380_recorded_games.gd` (`NOT_MET`), `tests/acceptance/test_380_every_class.gd` (how long the
   front hero is kept hurt)
-- `tests/support/drawn_abilities_fixture.gd` (its shared fight hurts the heroes for an ability that waits for a hurt
-  ally as well as for one that heals)
+- `tests/support/drawn_abilities_fixture.gd`, `tests/unit/test_talent_pictures.gd` and any other shared test or fixture
+  whose fight lacks what a move waits for or asks about (a hurt ally, a blow that has been, damage kept): bring that
+  about there, loosen nothing it asserts, and name it in the pull request
 - `docs/combat/clockmaker.md`
 
 ## Open questions

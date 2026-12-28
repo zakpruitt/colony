@@ -205,8 +205,9 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `game/entities/companions/shepherd_companion.gd` (what a move needs of it, asked for a frame at a time)
 - `assets/sprites/ui/pictures_shepherd.*`
 - `tests/support/classes/shepherd.gd`, `tests/acceptance/test_413_the_shepherd.gd`, `tests/recorded/` (its own lines)
-- `tests/support/drawn_abilities_fixture.gd` (`_make_wanted`, for an ability that waits for something its shared fight
-  doesn't bring about)
+- `tests/support/drawn_abilities_fixture.gd`, `tests/unit/test_talent_pictures.gd` and any other shared test or fixture
+  whose fight lacks what a move waits for or asks about (a hurt ally, a blow that has been, damage kept): bring that
+  about there, loosen nothing it asserts, and name it in the pull request
 - `docs/combat/shepherd.md`
 
 ## Open questions

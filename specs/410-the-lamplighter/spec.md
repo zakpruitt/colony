@@ -202,8 +202,9 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `assets/sprites/ui/pictures_lamplighter.*`
 - `tests/support/classes/lamplighter.gd`, `tests/acceptance/test_410_the_lamplighter.gd`, `tests/recorded/` (its own
   lines)
-- `tests/support/drawn_abilities_fixture.gd` (`_make_wanted`, for an ability that waits for something its shared fight
-  doesn't bring about)
+- `tests/support/drawn_abilities_fixture.gd`, `tests/unit/test_talent_pictures.gd` and any other shared test or fixture
+  whose fight lacks what a move waits for or asks about (a hurt ally, a blow that has been, damage kept): bring that
+  about there, loosen nothing it asserts, and name it in the pull request
 - `docs/combat/lamplighter.md`
 
 ## Open questions
