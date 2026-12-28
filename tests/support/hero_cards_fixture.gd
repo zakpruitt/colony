@@ -12,7 +12,7 @@ extends DrawnAbilitiesFixture
 ## For how a move is drawn the same fight stands wide apart ([method _stand_apart]), and
 ## [method _check_it_lets_go] holds that whatever cuts a move short, its hero is whole again. Of a
 ## move whose use the game skipped, [method _check_what_lands_unannounced] holds that the rest is
-## where it belongs.
+## where it belongs. [method _check_its_moment] holds that the showcase plays all four.
 ##
 ## What lives beside the hero moves on with every frame, as in the game: its companion, its blinks.
 
@@ -25,8 +25,10 @@ const LONGEST: int = 300
 ## Where its allies stand behind the hero while what is drawn is looked at, in tiles, in the order
 ## of their roles.
 const BEHIND_IT: Array[float] = [2.0, 3.5, 5.0]
-## The ticks a party that has won is watched for as it walks on.
+## The ticks a party that has won is watched for as it walks on, and how many of them something of a
+## move may still be on its way out.
 const WALKS_ON: int = 40
+const GOES_OUT_BY: int = 12
 ## The ticks a landing whose use was skipped is watched for, and how many pixels behind its hero
 ## nothing of it is.
 const LANDS_FOR: int = 3
@@ -45,6 +47,8 @@ const SAID: Dictionary[SimEvent.Kind, String] = {
 }
 ## And a blow, or as much of it, that a shield took.
 const INTO_A_SHIELD: String = "%s hits %s's shield for %d"
+## How a table of [method _check_cards] says at once what is so of enemy 1, enemy 2 and enemy 3.
+const EVERY_ENEMY: String = "every enemy"
 
 ## Where the enemies stand while what is drawn is looked at, in tiles from the hero: the first
 ## alone within 2 of it, and none near enough to another for what is drawn at both to meet. A
@@ -309,9 +313,21 @@ func _five_of_each() -> Array[StringName]:
 	return found
 
 
+## The lines of [param of], what is said of every enemy told of each. Of such lines that follow each
+## other and begin alike all come for enemy 1 first, then all for enemy 2, as in a fight.
 static func _lines(of: Array) -> Array[String]:
 	var lines: Array[String] = []
-	lines.assign(of)
+	var at: int = 0
+	while at < of.size():
+		var first: String = of[at]
+		var begins: String = first.get_slice(EVERY_ENEMY, 0) + EVERY_ENEMY
+		var until: int = at + 1
+		while until < of.size() and (of[until] as String).begins_with(begins):
+			until += 1
+		for i: int in 3 if first.contains(EVERY_ENEMY) else 1:
+			for line: String in of.slice(at, until):
+				lines.append(line.replace(EVERY_ENEMY, "enemy %d" % (i + 1)))
+		at = until
 	return lines
 
 
@@ -406,7 +422,8 @@ func _thrown() -> Array[int]:
 
 ## However the hero's [param ability] is cut short, at each of [param moments] (ticks after its use,
 ## below 0 in its wind-up), the hero has all its parts again at once; [param another] is what it
-## begins instead. The fight is won in the end, in the middle of one more.
+## begins instead. The fight is won in the end, in the middle of one more: a second later nothing of
+## that is left, nor of one that began or was used on the very tick a fight was won in.
 func _check_it_lets_go(ability: StringName, moments: Array, another: StringName) -> void:
 	var ways: Dictionary[String, Callable] = {
 		"stunned": _stunned,
@@ -429,10 +446,24 @@ func _check_it_lets_go(ability: StringName, moments: Array, another: StringName)
 	var middle: int = moments[1]
 	_play_a_move(ability, middle)
 	_fell_all()
+	var late: Array[SimEvent.Kind] = [SimEvent.Kind.ABILITY_STARTED, SimEvent.Kind.ABILITY_USED]
 	for i: int in WALKS_ON:
 		_play_tick()
 		if _battle == null:
 			_check_it_is_whole("%s: walking on, %d" % [ability, i])
+		if (i + 1) % GOES_OUT_BY == 0:
+			assert_eq(_drawer().acts().size(), 0, "%s: gone %d ticks after" % [ability, i])
+			if not late.is_empty():
+				_tell_late(ability, late.pop_front() as SimEvent.Kind)
+
+
+## The hero's last [param kind] event of [param ability] is told once more, with the fight won on
+## that very tick: by the time it is told there is no fight any more.
+func _tell_late(ability: StringName, kind: SimEvent.Kind) -> void:
+	assert_null(_battle, "%s: (no other fight has begun)" % ability)
+	var told: SimEvent = _heard_since(0, ability, kind)
+	told.tick = _sim.tick
+	_hear([told, SimEvent.new(SimEvent.Kind.ENCOUNTER_ENDED, _sim.tick, -1, -1, 0, true)])
 
 
 ## With the use of the hero's [param ability] in a stretch the game skipped, each blow of it that
@@ -470,6 +501,20 @@ func _blows_to_come(ability: StringName, used: int) -> Array[int]:
 	return ticks
 
 
+## In the hero's moment of the showcase each of its four abilities is used.
+func _check_its_moment() -> void:
+	const SCENE: String = "res://game/dev/showcase.tscn"
+	var showcase: Showcase = (load(SCENE) as PackedScene).instantiate() as Showcase
+	add_child_autofree(showcase)
+	showcase.set_process(false)
+	var moment := StringName(_class + Showcase.CLASS_MOMENT)
+	showcase.skip_to(moment)
+	assert_eq(showcase.moment(), moment, "setup: it has one")
+	while showcase.moment() == moment:
+		showcase.advance(STEP)
+	assert_true(showcase.evidence.get(moment, false) as bool, "each of its four is used")
+
+
 ## The hero's figure is drawn where it stands, upright and as big as it is, in no pose, its
 ## companion beside it. With [param slack] it may be that share smaller, as many radians over, and a
 ## pixel from its place for every twentieth of it.
@@ -487,13 +532,15 @@ func _check_it_is_whole(what: String, slack: float = 0.0) -> void:
 	assert_false(alone, "%s: with its companion" % what)
 
 
-## The first enemy stuns the hero.
-func _stunned() -> void:
+## [param who], or the hero, is stunned for [param seconds] by an ally of the hero's: one that can't
+## be touched is out of the enemies' reach.
+func _stunned(who: Combatant = null, seconds: float = 0.2) -> void:
 	var stun := AbilityEffect.new()
 	stun.does = AbilityEffect.Does.STATUS
 	stun.status = AbilityEffect.Status.STUNNED
-	stun.seconds = 0.2
-	BattleStatuses.apply(_battle, _battle.monsters[0], _fighter(), stun, &"")
+	stun.seconds = seconds
+	var ally: Combatant = _battle.heroes[1 if _battle.heroes[0].id == _user else 0]
+	BattleStatuses.apply(_battle, ally, who if who != null else _fighter(), stun, &"")
 	_play_tick()
 
 
