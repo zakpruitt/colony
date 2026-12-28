@@ -2,7 +2,7 @@
 
 - **Status:** provisional
 - **Milestone:** The whole cast
-- **Depends on:** 415, 417
+- **Depends on:** 415, 417, 421
 - **Pull request:** —
 
 ## Intent
@@ -11,15 +11,15 @@ The wiki is where Zak reads how the game works. It should show the thirteen hero
 
 ## Requirements
 
-- **R1. The thirteen are on it.** `heroes.html` has each hero by role with its figure, its numbers, its strike, its four
-  abilities with their augments, its artifact and price, its knack, its skill at camp, its outfits, and five clips: the
-  strike and each ability with its whole tree. `combat.html`, `gallery.html`, `camp.html`, `index.html` and the others
-  name, count and show the cast as it is.
+- **R1. The thirteen are on it.** 414 gave each of the eight its part of `heroes.html` and its clips: here their numbers
+  are those 417 left, their outfits stand beside those of today's heroes, and a clip is made again where what it shows
+  has changed. `combat.html`, `gallery.html`, `camp.html`, `index.html` and the others name, count and show the cast as
+  it is.
 - **R2. The rules the new moves brought are told once,** in plain words with their numbers: a blow that turns critical,
   a foe blinded, the clock stopped, a blow taken back, a shell that keeps damage, a guardian that shakes off stuns.
 - **R3. Nothing is out of date.** No page names a hero who has left, a number that has moved or a "Planned" that is
   real.
-- **R4. It stays light:** each clip at most 400 KB as today, all of `docs/wiki/` at most 20 MB (16 today).
+- **R4. It stays light:** each clip at most 400 KB as today, all of `docs/wiki/` at most 20 MB.
 
 ## Acceptance
 

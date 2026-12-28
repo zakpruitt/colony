@@ -1,9 +1,9 @@
 # 402 — A hero is its own files
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 397
-- **Pull request:** —
+- **Pull request:** [#403](https://github.com/zakpruitt/colony/pull/403)
 
 Zak, 2026-12-27: "lets move onto implementing the new characters and removing the old ones and getting this all ready to
 go". Eight heroes come in (specs 406 to 413) and two leave (414).

@@ -2,7 +2,7 @@
 
 - **Status:** provisional
 - **Milestone:** The whole cast
-- **Depends on:** 414
+- **Depends on:** 414, 421
 - **Pull request:** —
 
 ## Intent
@@ -77,7 +77,7 @@ XP and levels, paragon, talents, trips (416), new moves.
 - `data/heroes/`, `data/abilities/`, `data/monsters/` (the guardians), `data/upgrades/`
 - `tools/tests/runs/`, `tools/devkit/parties.py`, `tools/godot/`
 - `tests/acceptance/test_417_the_whole_cast_fitted.gd`, `tests/recorded/`, the older tests whose bands these numbers
-  move
+  move (`test_402_a_hero_is_its_own_files.gd` holds the eight's prices, in `EIGHT`)
 - `docs/balance.md`, `docs/guides/simulation.md`, `docs/combat/`, `docs/wiki/` (numbers only)
 
 ## Open questions

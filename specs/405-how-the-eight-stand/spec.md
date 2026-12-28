@@ -107,8 +107,9 @@ Ordinary strikes (419), abilities, any change to the seven heroes of today, refl
 
 - `game/entities/`, `game/art/gallery.gd`
 - `game/world/fallen_party.gd` and the one place in `game/world/` that lays a hero down, if a companion has to hear of it
-- `tests/acceptance/test_405_how_the_eight_stand.gd`, `test_133`, `test_135`, `tests/support/`, `tests/recorded/` (the
-  eight's own lines only)
+- `tests/acceptance/test_405_how_the_eight_stand.gd`, `test_133`, `test_135`, `test_130` and `test_131` (a part of the
+  sheet that a companion plays is not on the figure, and its picture is held to the rim all the same), `tests/support/`,
+  `tests/recorded/` (the eight's own lines only)
 - `docs/style-bible.md` ("Moving materials", "Eyes, lamps and extras"), `docs/standards.md`, `docs/architecture.md`
 
 ## Open questions

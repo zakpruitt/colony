@@ -661,13 +661,13 @@ Druid, Shepherd. The Tinker and the Witch Doctor leave. An unattended run, as th
 The order: a hero becomes its own files (402), the rules the designs ask for (403), the eight figures (404) and how they
 move (405, 419), and guardians that no party can stun without end (420, which takes the later guardians of 401 with it);
 then each hero whole, a lane each (406 to 413), not in play until all stand. Beside them the Camp gets room for nine
-waiting (416). Then the eight come into play and the two leave (414), and last come the outfits (415), the numbers fitted
-once for the whole cast (417) and the wiki (418). The designs are the roster page Zak judged, `.shots/roster_page/` on
-Zak's machine; each hero's spec holds what it needs of it.
+waiting (416). Then the eight come into play (414) and the two leave (421), and last come the outfits (415), the numbers
+fitted once for the whole cast (417) and the wiki (418). The designs are the roster page Zak judged,
+`.shots/roster_page/` on Zak's machine; each hero's spec holds what it needs of it.
 
 | Spec | Status | Depends on |
 |---|---|---|
-| 402 | [A hero is its own files](402-a-hero-is-its-own-files/spec.md) (a new hero is added by its own files, not by a line in 25 tests and five tables; it may stand in the data while it is built, and the game speaks of it only once a cache may hold it; the eight stand there, unfinished): in-progress | 397 |
+| 402 | [A hero is its own files](402-a-hero-is-its-own-files/spec.md) (a new hero is added by its own files, not by a line in 25 tests and five tables; it may stand in the data while it is built, and the game speaks of it only once a cache may hold it; the eight stand there, unfinished): landed, provisional ([#403](https://github.com/zakpruitt/colony/pull/403)) | 397 |
 | 403 | [New words for what a move does](403-new-words-for-what-a-move-does/spec.md) (hits turned critical, an enemy blinded, the clock stopped so that every blow lands as it starts again, a blow repeated, a blow taken back, damage kept and paid back; a status nobody ever used goes; no fight of today changes): landed, provisional ([#402](https://github.com/zakpruitt/colony/pull/402)) | 397, 399 |
 | 404 | [The eight new figures](404-the-eight-new-figures/spec.md) (the heroes Zak picked stand in the game as drawn on the roster page: colours, ribbons, portraits, the pictures of their artifacts, and the other poses their moves are drawn in): in-progress | 402 |
 | 405 | [How the eight stand](405-how-the-eight-stand/spec.md) (the Charmer's scarf is a live snake, the Reaper comes apart into mist, the Shellback's eyes go their own ways, the Shepherd has its lamb and the Enforcer its puck; a moving material and idle extras for each of the eight): in-progress | 404 |
@@ -681,8 +681,9 @@ Zak's machine; each hero's spec holds what it needs of it.
 | 411 | [The Clockmaker](411-the-clockmaker/spec.md) (a support that finds more time: Wind Up, Once More, Turn It Back, Stop the Clock): provisional | 402, 403, 404, 405, 420 |
 | 412 | [The Druid](412-the-druid/spec.md) (a healer whose heals grow: Seedling, Barkskin, Old Oak, Great Stag): provisional | 402, 403, 404, 405, 420 |
 | 413 | [The Shepherd](413-the-shepherd/spec.md) (a healer with wool, milk and sheep: Fleece, Warm Milk, Counting Sheep, The Whole Flock): provisional | 402, 403, 404, 405, 419, 420 |
-| 414 | [The whole cast comes in](414-the-whole-cast-comes-in/spec.md) (the eight can be found and the Tinker and the Witch Doctor leave the game, with everything that was theirs): provisional | 406 to 413, 416 |
+| 414 | [The whole cast comes in](414-the-whole-cast-comes-in/spec.md) (the eight can be found, and the wiki tells of each with its clips): provisional | 406 to 413, 416 |
+| 421 | [The two leave](421-the-two-leave/spec.md) (the Tinker and the Witch Doctor go, with everything that was theirs; an old save does not load): provisional | 414 |
 | 415 | [Outfits for the eight](415-outfits-for-the-eight/spec.md) (two colourways and an effect for the first ability of each, as today's heroes have): provisional | 404 to 413 |
 | 416 | [The Camp with the whole cast](416-the-camp-with-the-whole-cast/spec.md) (nine have a place in the camp and on the Heroes tab, and three at a time go gathering): in-progress | 398, 402 |
-| 417 | [The whole cast, fitted](417-the-whole-cast-fitted/spec.md) (108 parties within 5 levels of each other, the nine found one after the other through the first 18 hours, the game as long as it is meant to be): provisional | 414 |
-| 418 | [The wiki with the whole cast](418-the-wiki-with-the-whole-cast/spec.md) (thirteen heroes with their clips, and the new rules told once): provisional | 415, 417 |
+| 417 | [The whole cast, fitted](417-the-whole-cast-fitted/spec.md) (108 parties within 5 levels of each other, the nine found one after the other through the first 18 hours, the game as long as it is meant to be): provisional | 414, 421 |
+| 418 | [The wiki with the whole cast](418-the-wiki-with-the-whole-cast/spec.md) (the new rules told once, the numbers and looks as they ended, every page read): provisional | 415, 417, 421 |

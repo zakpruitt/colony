@@ -55,7 +55,7 @@ Skins (a figure drawn anew), new hats, prices of today's outfits.
 - `data/cosmetics/` (24 new files), `assets/style/deepglow.txt`
 - `game/entities/`, `game/effects/classes/`, `game/art/hero_looks.gd`, `game/ui/windows/` (only where a colour of the
   class is asked for in place of what the hero wears)
-- `tests/`, `docs/style-bible.md`, `docs/wiki/` is 418's
+- `tests/`, `docs/style-bible.md`, `docs/wiki/index.html` (the count of looks; what they are is 418's)
 
 ## Open questions
 
