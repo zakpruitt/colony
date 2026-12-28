@@ -75,7 +75,7 @@ after three seconds it opens into a flower as big as the ally's head, and the pe
 
 | Augment | Says | Does | Shows |
 |---|---|---|---|
-| **Two Seeds** `two_seeds` | Another ally gets one too. | another beside the target: mending ×0.12 of its healing a second, 3 s; another beside the target: heal ×0.9 of its healing at 3 s | Two seeds, two sprouts. |
+| **Two Seeds** `two_seeds` | Another ally gets one too. | another beside the target: mending ×0.42 of its healing a second, 3 s | Two seeds, two sprouts. The last of its mending comes as the second one flowers. |
 | **Dandelion** `dandelion` | As it opens its seeds drift to every ally and heal them. | allies: heal ×0.3 of its healing at 3.4 s | It is a dandelion clock, and its parachutes float to each ally. |
 | **Pollen** `pollen` | Enemies sneeze, and miss some of their strikes. | enemies: blinded 0.35, 3 s at 3 s | A yellow-green cloud drifts over to them, and each of them sneezes. |
 | **Blooms Twice** `blooms_twice`<br>needs Dandelion | It closes, and opens once more. | target: heal ×0.9 of its healing at 4.5 s | The petals fold and burst again. |

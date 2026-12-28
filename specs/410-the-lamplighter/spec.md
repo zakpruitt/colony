@@ -218,6 +218,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
   they mix from their tone stands in its class table)
 - `game/dev/showcase_class_moments.gd` (what its moment has to bring about for each of its four to be seen: a hurt ally,
   damage kept)
+- `tests/acceptance/test_057_lively_moves.gd` (r9, the showcase's moment: as many kinds of gesture as the class has, up
+  to two. This hero's four are one gesture, the lantern raised)
 - `docs/combat/lamplighter.md`
 
 ## Open questions
