@@ -1,12 +1,12 @@
 extends HeroCardsFixture
 ## Acceptance tests for specs/406-the-shellback/spec.md: what its cards say is so in a fight (R2),
-## each move is seen on its beat (R3) and lets go of its figure (R4), a figure is lent whole, a
-## frame at a time (R8), and it gives back only what it has (R9). R1 is test_380_every_class with
-## the Shellback's table, R6 and R7 the tests over every hero, and R5 the tables of `dev.py parties`
-## in the pull request.
+## each move is seen on its beat (R3) and lets go of its figure (R4), the showcase plays all four
+## (R6), a figure is lent whole, a frame at a time (R8), and it gives back only what it has (R9).
+## The tests over every hero hold R1, R6 and R7, and the tables of `dev.py parties` R5.
 
 const SEED: int = 406
 const GIVE: StringName = &"give_it_back"
+const SHOWCASE: String = "res://game/dev/showcase.tscn"
 ## What each ability does in a fight, second by second, bare and with its five augments: what its
 ## card and theirs say. The Shellback deals 10, each hero has 1,000 health, and the enemies stand 1,
 ## 3 and 6 tiles from it, the last the strongest ([method _make_ready]).
@@ -761,6 +761,19 @@ func _check_it_goes_along(ability: StringName) -> void:
 	assert_eq(_feet_of(_user).x, stood + World.TILE / 2.0, "(it has walked)")
 	var home: float = shell.get_center().x
 	assert_almost_eq(home, _feet_of(_user).x, 9.0, "%s: it comes out where it is" % ability)
+
+
+# --- R6 ------------------------------------------------------------------------
+
+
+func test_r6_its_moment_in_the_showcase_shows_all_four() -> void:
+	var showcase: Showcase = (load(SHOWCASE) as PackedScene).instantiate() as Showcase
+	add_child_autofree(showcase)
+	showcase.set_process(false)
+	showcase.skip_to(&"shellback_actions")
+	while showcase.moment() == &"shellback_actions":
+		showcase.advance(STEP)
+	assert_has(showcase.evidence, &"shellback_actions", "each of its four was used")
 
 
 # --- R8 ------------------------------------------------------------------------
