@@ -1,7 +1,8 @@
 """`dev.py parties` on the game as it is. Each run is played once; what they say is held to what stays
 true when the numbers of a hero or a guardian change, and to what any numbers must keep: no party is a
-trap and every role counts. How a level is found and a fight watched is held fight by fight in
-tests/acceptance/test_391_every_party_measured.gd."""
+trap and every role counts. Every party there is would take too long to play here with the whole cast,
+so the few of --pairs stand for them. How a level is found and a fight watched is held fight by fight
+in tests/acceptance/test_391_every_party_measured.gd, and which few those are in test_422 beside it."""
 
 from __future__ import annotations
 
@@ -9,9 +10,10 @@ import itertools
 import json
 import re
 import unittest
+from typing import Iterable
 
+from devkit import godot, shell
 from devkit import parties as command
-from devkit import shell
 from tests.runs.playing import AREAS, dev, side_by_side
 
 AREA = "mossy_hollow"
@@ -46,11 +48,11 @@ def classes_by_role(in_play: bool = True) -> list[list[str]]:
 # A class no cache holds yet, if there is one.
 WAITING = next(iter(itertools.chain(*classes_by_role(in_play=False))), None)
 RUNS: dict[str, tuple[str, ...]] = {
-    "every guardian": ("--jobs=4",),
-    "one left out": (f"--guardian={COLOSSUS}", "--without", "--jobs=4"),
-    "one seed": (f"--guardian={AREA}", "--seeds=1", "--jobs=1"),
-    "no camp": (*NO_CAMP, "--jobs=1"),
-    "no camp, shared": (*NO_CAMP, "--jobs=3"),
+    "every guardian": ("--pairs", "--jobs=4"),
+    "one left out": ("--pairs", f"--guardian={COLOSSUS}", "--without", "--jobs=4"),
+    "one seed": ("--pairs", f"--guardian={AREA}", "--seeds=1", "--jobs=1"),
+    "no camp": ("--pairs", *NO_CAMP, "--jobs=1"),
+    "no camp, shared": ("--pairs", *NO_CAMP, "--jobs=3"),
     "heroes": (*HEROES, "--jobs=1"),
     "heroes, shared": (*HEROES, "--jobs=3"),
     "younger heroes": ("--heroes", "--level=5", "--guardian=claypits", "--seeds=2", "--jobs=2"),
@@ -71,6 +73,11 @@ def parties(*options: str) -> str:
     if done.returncode != 0 or len(lines) != 1:
         raise AssertionError(f"parties {' '.join(options)}: exit {done.returncode}\n{done.stdout}")
     return lines[0]
+
+
+def pairs_in(parties: Iterable[tuple[str, ...]]) -> set[tuple[str, ...]]:
+    """Every two classes that are together in one of [parties], the one further to the front first."""
+    return {pair for party in parties for pair in itertools.combinations(party, 2)}
 
 
 def with_hero(name: str, role: int) -> tuple[str, ...]:
@@ -96,17 +103,40 @@ class Runs(unittest.TestCase):
         return {tuple(party["classes"]): party["level"] for party in self.guardian(name)["parties"]}
 
     def test_r1_it_holds_every_party_of_one_of_each(self) -> None:
-        every = sorted(itertools.product(*classes_by_role()))
+        # Without --pairs. Only the last of them is played: a process's share that holds no other.
+        every = list(itertools.product(*classes_by_role()))
+        share = f"--shard={len(every)}/{len(every) + 1}"
+        printed = godot.script("parties", 300, *NO_CAMP, share)
+        rows = json.loads(godot.said(printed, "[parties] ")[-1])
+        fought = [(row["at"], tuple(row["classes"])) for row in rows]
+        self.assertEqual(fought, [(len(every) - 1, every[-1])])
+
+    def test_422_a_few_that_stand_for_all(self) -> None:
+        by_role = classes_by_role()
+        every = set(itertools.product(*by_role))
+        largest, next_to_it = sorted(map(len, by_role), reverse=True)[:2]
         for name, areas in (
             ("every guardian", AREAS),
             ("one left out", [COLOSSUS]),
             ("one seed", [AREA]),
         ):
-            guardians = self.told[name]["guardians"]
+            told = self.told[name]
+            guardians = told["guardians"]
             self.assertEqual([held["area"] for held in guardians], areas, f"{name}: the asked for")
             for guardian in guardians:
                 fought = [tuple(party["classes"]) for party in guardian["parties"]]
-                self.assertEqual(sorted(fought), every, f"{name}: {guardian['guardian']}")
+                with self.subTest(run=name, guardian=guardian["guardian"], fought=fought):
+                    self.assertEqual(len(set(fought)), len(fought), "each once")
+                    self.assertLessEqual(set(fought), every, "each of those there are")
+                    self.assertIn(tuple(STARTERS), fought)
+                    self.assertEqual(pairs_in(fought), pairs_in(every), "every two meet")
+                    self.assertLessEqual(len(fought), 1.5 * largest * next_to_it)
+                    self.assertEqual((told["played"], told["of"]), (len(fought), len(every)))
+        for chosen in (("--hero=mage",), ("--heroes", "--level=9")):
+            done = dev("parties", "--pairs", *chosen, "--json", "--jobs=2")
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn("not with --pairs", done.stdout)
+            self.assertNotIn("{", done.stdout, "and no numbers")
 
     def test_r1_a_level_lower_loses(self) -> None:
         # Two of three win a level; of a single seed's, its one fight.
@@ -250,10 +280,13 @@ class Runs(unittest.TestCase):
             self.assertEqual(self.said[name], self.said[f"{name}, shared"], name)
 
     def test_402_one_hero_and_its_roles_starter(self) -> None:
-        # The two parties, which fight as they do among all.
-        levels, every = self.levels("one hero"), self.levels("one seed")
+        # The two parties, which fight as they do among others: the starters' is always among the few,
+        # and the other may be.
+        levels, few = self.levels("one hero"), self.levels("one seed")
         self.assertEqual(list(levels), [tuple(STARTERS), with_hero("mage", DAMAGE)])
-        self.assertEqual(levels, {party: every[party] for party in levels})
+        both = [party for party in levels if party in few]
+        self.assertIn(tuple(STARTERS), both)
+        self.assertEqual([levels[party] for party in both], [few[party] for party in both])
         self.assertEqual(list(self.levels("a starter")), [tuple(STARTERS)], "for a starter, the four")
         for party in self.guardian("one hero, left out")["parties"]:
             self.assertEqual([row["class"] for row in party["without"]], party["classes"])
