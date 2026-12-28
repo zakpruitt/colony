@@ -1,6 +1,6 @@
 # 422 — A few parties stand for all
 
-- **Status:** provisional
+- **Status:** in-progress, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 420
 - **Pull request:** —

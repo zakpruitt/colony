@@ -681,7 +681,7 @@ fitted once for the whole cast (417) and the wiki (418). The designs are the ros
 | 411 | [The Clockmaker](411-the-clockmaker/spec.md) (a support that finds more time: Wind Up, Once More, Turn It Back, Stop the Clock; and a move may say one small word): in-progress | 402, 403, 404, 405, 420 |
 | 412 | [The Druid](412-the-druid/spec.md) (a healer whose heals grow: Seedling, Barkskin, Old Oak, Great Stag): in-progress | 402, 403, 404, 405, 420 |
 | 413 | [The Shepherd](413-the-shepherd/spec.md) (a healer with wool, milk and sheep: Fleece, Warm Milk, Counting Sheep, The Whole Flock): provisional | 402, 403, 404, 405, 419, 420 |
-| 422 | [A few parties stand for all](422-a-few-parties-stand-for-all/spec.md) (with the whole cast there are 108 parties; the checks play twelve, in which every two heroes of different roles meet): provisional | 420 |
+| 422 | [A few parties stand for all](422-a-few-parties-stand-for-all/spec.md) (with the whole cast there are 108 parties; the checks play twelve, in which every two heroes of different roles meet): in-progress | 420 |
 | 414 | [The whole cast comes in](414-the-whole-cast-comes-in/spec.md) (the eight can be found, and the wiki tells of each with its clips): provisional | 406 to 413, 416, 422 |
 | 421 | [The two leave](421-the-two-leave/spec.md) (the Tinker and the Witch Doctor go, with everything that was theirs; an old save does not load): provisional | 414 |
 | 415 | [Outfits for the eight](415-outfits-for-the-eight/spec.md) (two colourways and an effect for the first ability of each, as today's heroes have): provisional | 404 to 413 |
