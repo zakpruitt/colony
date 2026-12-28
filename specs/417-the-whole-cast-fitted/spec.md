@@ -42,7 +42,12 @@ play, and the game is as long as it is meant to be.
 - **R5. The hours.** The same player on the mean of seeds 1 to 12: the guardians fall first within a tenth of hours
   0.33, 2, 6 and 15 or no further off than they are today; on seeds 1 to 3 the Colony's last upgrade comes within a
   tenth of hour 250. Only the guardians' health and damage and the prices of the Colony's upgrades move for it.
-- **R6. Levels stay.** XP, the level curve, paragon and how talents are earned do not change: Zak has them in hand.
+- **R6. Levels stay.** XP, the level curve, paragon and how talents are earned do not change: Zak has them in hand. On
+  the mean of seeds 1 to 3 the four are at level 100 within a tenth of hour 120.
+- **R8. The level the game names is true.** On each of a guardian's later stands (every fifth stage, up to the Deep
+  Maw's stage 20) the level the game says it is for (`StageGoals.guardian_level`, one more a stage today) is within 4 of
+  the one the measured party first wins at. Today it is right on stage 10 and says 67 on stage 20, where the party needs
+  88.
 - **R7. The checks stay quick:** `runs` takes no more than a minute longer than before, in all.
 
 ## Acceptance
@@ -54,6 +59,7 @@ play, and the game is as long as it is meant to be.
 | R4 | `test_r4_no_price_asks_for_embers`, same file | from the data |
 | R5 | `tools/tests/runs/test_sim_hours.py` | its bands |
 | R6 | the recorded curve | unmoved |
+| R8 | `test_r8_the_level_named_is_true`, same file | the level named on stages 5, 10, 15 and 20, against those measured |
 
 The tables go into `docs/balance.md`, "After spec 417": the hours beside today's; the easiest, the hardest and the mean
 of the 108 at each guardian and which they are; what each of the thirteen is worth; `parties --heroes --level=24
@@ -77,6 +83,7 @@ XP and levels, paragon, talents, trips (416), new moves.
 ## Paths
 
 - `data/heroes/`, `data/abilities/`, `data/monsters/` (the guardians), `data/upgrades/`
+- `data/areas/`, `sim/defs/area_def.gd`, `game/hud/stage_goals.gd` (R8)
 - `tools/tests/runs/`, `tools/devkit/parties.py`, `tools/godot/`
 - `tests/acceptance/test_417_the_whole_cast_fitted.gd`, `tests/recorded/`, the older tests whose bands these numbers
   move (`test_402_a_hero_is_its_own_files.gd` holds the eight's prices, in `EIGHT`)

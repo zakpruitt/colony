@@ -24,8 +24,9 @@ Both come before the heroes are fitted (406 to 413), because the guardians are w
   nothing on screen says it was stunned. The next one after that holds it as ever, for its full time. A stopped clock
   (STOPPED, 403) is no stun: it always takes hold, and a stun may begin beneath it. Everything else (slowed, weakened,
   blinded, marked, pushed) stays as it is, and so do stuns on ordinary monsters, champions and heroes.
-- **R2. A later guardian hits less hard than it did.** A guardian's damage grows by 4 % for each level above the one it
-  first stands at, in place of 12 %. Its health grows by 12 % as before, and ordinary monsters are untouched.
+- **R2. A later guardian hits less hard than it did.** A guardian's damage grows by less for each level above the one it
+  first stands at than the 12 % it did: by the number the long game of R5 asks for (4 % turned out too little, see
+  there). Its health grows by 12 % as before, and ordinary monsters are untouched.
 - **R3. As hard as today where it first stands.** Each guardian's `damage` in the data is fitted, and nothing else of it:
   the lowest level the eight parties of today win at (`python tools/dev.py parties --seeds=12`) is on the mean within 1
   level of what `docs/balance.md` has ("After spec 397"), and from the easiest party to the hardest no more than 5 levels
@@ -34,10 +35,14 @@ Both come before the heroes are fitted (406 to 413), because the guardians are w
   Colossus for each).
 - **R5. The game keeps its pace.** On seeds 1 to 3 played for 300 hours with the options `docs/balance.md` names under
   "After spec 397" (but `--rotate`, which 398 took out), the four guardians first fall within a tenth of 0.36, 2.03,
-  5.23 and 15.09 hours, where they fall since 398, and the Deep Maw on stage 20 falls before hour 300. If the Colony's
-  last rank moves by more than a tenth, say so: its price is 417's.
-- **R6. It is told.** The wiki's page on combat says R1 in a sentence, its page on monsters has the new numbers, and
-  `docs/balance.md` gets a section with the tables of before and after.
+  5.23 and 15.09 hours, where they fall since 398, and the Deep Maw on stage 20 falls before hour 300. How fast levels,
+  talents and gold come is not to change by this: the growth of R2 is the one with which the four are at level 100
+  within a tenth of hour 120, as is meant (4 % brings it at 107, 12 % at 132), and a party that never leaves Mossy
+  Hollow holds every talent when `tools/tests/runs/test_sim_home.py` says it does, unedited. Between two that do, the
+  one with which a skin and an effect cost nearest to 5 and 10 hours of the gold at hour 100. If the Colony's last rank
+  moves by more than a tenth, say so: its price is 417's.
+- **R6. It is told.** The tip of a guardian's bar says R1 in a line, the wiki's page on combat in a sentence, its page
+  on monsters has the new numbers, and `docs/balance.md` gets a section with the tables of before and after.
 
 ## Interfaces
 
@@ -86,7 +91,9 @@ A guardian's health, its abilities and fury, what a stun does to anyone else, an
 - `sim/combat/`, `data/monsters/` (the four guardians' `damage`), `data/areas/` (`guardian_level`)
 - `game/effects/` (only a look that shows a stun nobody has)
 - `tests/`, `tools/tests/runs/test_parties.py`
-- `docs/balance.md`, `docs/architecture.md`, `docs/guides/simulation.md`, `docs/wiki/`
+- `game/ui/frame/boss_bar_view.gd` (its tip)
+- `sim/defs/monster_def.gd`, `sim/expedition/kill_reward.gd` (what their comments say of the growth)
+- `docs/balance.md`, `docs/architecture.md`, `docs/standards.md`, `docs/guides/simulation.md`, `docs/wiki/`
 
 ## Open questions
 
