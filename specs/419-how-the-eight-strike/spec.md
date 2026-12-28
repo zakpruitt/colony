@@ -1,9 +1,9 @@
 # 419 — How the eight strike
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 404, 405
-- **Pull request:** —
+- **Pull request:** [#412](https://github.com/zakpruitt/colony/pull/412)
 
 ## Intent
 
