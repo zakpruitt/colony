@@ -4,8 +4,10 @@ extends Control
 ## the parts composed at 4x and at 1x, on a mid-dark background, with the sheet's name. A hat is
 ## shown besides on every class's figure of its own, on its crown in the class's colours, at
 ## [constant WORN_ZOOM]; every hero's figure in each effect ([HeroEffects]), at work; and a skin
-## beside its class's own figure. A pet's parts are its poses: its composed picture is its first,
-## and it is shown besides at the Knight's heels, at 4x and at 1x, to judge it beside a hero.
+## beside its class's own figure. The parts of a class's sheet of poses are composed a pose at a
+## time, each on the class's figure ([HeroPoses]). A pet's parts are its poses: its composed picture
+## is its first, and it is shown besides at the Knight's heels, at 4x and at 1x, to judge it beside
+## a hero.
 ## Run: python tools/dev.py shot --scene=res://game/art/gallery.tscn --name=gallery
 
 const SPRITES_DIR: String = "res://assets/sprites"
@@ -73,7 +75,10 @@ func _sheet_row(png_path: String, sheet: PixelSheet) -> Control:
 	var portrait: Texture2D = null
 	if png_path.get_base_dir() == CharacterSprite.MONSTERS_DIR:
 		portrait = MonsterPortrait.texture(StringName(png_path.get_file().get_basename()))
-	if portrait != null:
+	var posed: StringName = HeroLooks.class_posed_by(png_path)
+	if not posed.is_empty():
+		_add_poses(cells, posed)
+	elif portrait != null:
 		cells.add_child(_cell(_layers(sheet.size * ZOOM, [portrait]), "composed"))
 		cells.add_child(_cell(_layers(sheet.size, [portrait]), "1x"))
 	else:
@@ -102,6 +107,19 @@ func _sheet_row(png_path: String, sheet: PixelSheet) -> Control:
 			if Content.hero_class(class_id).look() == class_id:
 				cells.add_child(_cell(_worn(hat, class_id), "on the %s" % class_id))
 	return row
+
+
+## Adds to [param cells] each pose of class [param class_id], on its figure at rest.
+func _add_poses(cells: Control, class_id: StringName) -> void:
+	var figure: PixelSheet = PixelSheet.load_sheet(HeroLooks.sheet_for(class_id, &""))
+	var parts: Array[StringName] = []
+	for part_name: String in figure.part_names:
+		parts.append(StringName(part_name))
+	var poses: Dictionary[StringName, PixelSheet] = HeroPoses.of(class_id, figure)
+	for pose: StringName in poses:
+		if not pose.is_empty():
+			cells.add_child(_cell(_picture(poses[pose], parts, ZOOM), "%s, composed" % pose))
+			cells.add_child(_cell(_picture(poses[pose], parts, 1), "1x"))
 
 
 ## Hat [param hat] on the crown of class [param class_id]'s figure at rest, in the class's

@@ -24,7 +24,6 @@ func fields() -> Dictionary:
 		"recruit_gold": 800,
 		"recruit_resource": &"old_bones",
 		"recruit_resource_count": 30,
-		"looks_like": &"bard",
 		"knack": &"old_crypt",
 	}
 

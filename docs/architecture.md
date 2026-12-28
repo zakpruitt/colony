@@ -75,7 +75,18 @@ The picture is drawn in two layers, each in its own pixels.
   a hero's sprite and on every sprite as it changes area. Any other sprite ignores `area`. The flash, the
   tint and the glow are the rig's shader over whichever texture a part draws, so they ride the rim.
   `HeroPortrait` cuts a class's picture from the figure with the edge rim alone (top black); where to cut
-  is still found on the sheet's own colours.
+  is still found on the sheet's own colours, on what else names the hero (`HeroPortrait.NAMED_BY`, a box for
+  the few it needs) and on its eyes, whichever part they are on.
+- **Poses** (`HeroPoses`, `game/entities/hero_poses.gd`; the rule is the style bible's). A drawer asks for one with
+  `CharacterSprite.hold_pose(pose)`. A pose is a `PixelSheet` of its own (`PosedSheet`): the figure's parts in
+  the figure's order, those the pose names taken from the class's second sheet (`HeroLooks.poses_for`) with their
+  pivots, in one image. So the dye, the rim, the shut eyes and the hulls are worked out for it by the code that
+  works them out for the figure, and its outline is lit round the parts as they then stand. Its texture is known by
+  the figure's path, `HeroPoses.MARK` and the pose, since all of those are kept by a texture's path. The poses of a
+  sheet (a class's own, or a skin's) are composed as the first hero drawn from it is made, and `SpriteLook.draw_rim`
+  dresses every one of them each time it dresses the figure: `SpriteLook.pose` then only hands over textures, and the
+  sprite rests its parts on the new pivots and floor. The figure's box (`SpriteBounds`) stays its own in any pose, so
+  its bars do not jump. A pose is let go as the hero falls, as its sprite is hidden and as it leaves the tree.
 - **Trailing cloth** (spec 132, `HeroCloth`, `game/entities/hero_cloth.gd`). A `CharacterSprite` of a
   hero's sheet whose class has a row in `HeroCloth.CLOTHS` makes a `HeroCloth` as its last child (on
   the glow layer) and hands it the mirror, the rig, the head, the flash material and its own phase,
@@ -115,7 +126,7 @@ The picture is drawn in two layers, each in its own pixels.
   per-part loop; a fallen hero's life takes the rig's transform, so the drone falls and lies with it. A blink and the lamp give the part its texture with those
   pixels changed: a copy of the rimmed sheet made once for each set of rimmed parts and kept
   (`HeroLife.made` counts them), named for the sheet's path as the rim's copy is, so `SpriteBounds`
-  answers as before; `_draw_rim` hands each new rimmed set to `dress`. A frame that changes nothing sets
+  answers as before; `SpriteLook.draw_rim` hands each new rimmed set to `dress`, with the sheet it is drawn from. A frame that changes nothing sets
   nothing: the life is drawn again only as its blades turn. While `World.catching_up()` its clock stands still and its eyes are
   open. `SpriteBounds.parts_of` finds the drone under the life, so a figure's box and reach are as they
   were; the sprite has no new method for it.
@@ -230,11 +241,12 @@ The picture is drawn in two layers, each in its own pixels.
   measured ahead (`SpriteBounds.reach_due`'s stand-in); `CharacterSprite._build` learns a sheet's class from its path
   (`HeroLooks.class_drawn_by`, a skin's class's look) and so makes a hero from a skin's sheet as from
   its class's. `WorldCast` makes a hero from `sheet_of` and hands a change to its sprites as
-  `SpriteLook.skin`: the look swaps its sheet, finds the floor on the skin's hulls
-  (`SheetHulls.find_floor`, at the rest the sheet gives, whatever the pose) and draws the rim again,
-  in the colourway worn, so the parts take the skin's textures (named for the skin's path, so
-  `SpriteBounds`' body box and reach are the skin's: a skin put on notes its reach to be measured
-  ahead) and the hat moves to the same crown (`HeroHat.put_on` again on a new sheet, the node kept).
+  `SpriteLook.skin`: the look swaps its sheet, has the sprite rest its parts as that sheet has them
+  (`CharacterSprite._rest_on`: their pivots, the weapon's place in the hand and the floor on its hulls,
+  whatever the pose) and draws the rim again, in the colourway worn, so the parts take the skin's
+  textures (named for the skin's path, so `SpriteBounds`' body box and reach are the skin's: a skin put
+  on notes its reach to be measured ahead) and the hat moves to the same crown (`HeroHat.put_on` again on
+  a new sheet, the node kept).
   No node is made or freed; `HeroLife`, `HeroSparks`, `HeroCloth`, the moves and the ability looks
   are the class's, as the rig is. `HeroPortrait.worn_by` names the skin after
   `HeroPortrait.SKIN_MARK`, and the portrait is cut from the skin's sheet by the same rule.
@@ -2078,7 +2090,8 @@ It keeps the path of the sheet the figure is drawn from (`sheet_path`, set as th
 skin goes on), which `SpriteBounds.reach` and `box_of` answer by: no frame searches the sprite's tree.
 Its seat is `CharacterSprite.seat` (`SpriteSeat`): how far it sits (`shown`, `snap`) and how far the
 rig moved its body (`rig_shift`). A Deepglow sheet's hulls are `SheetHulls` (`CharacterSprite.hulls`):
-read once a sheet (`SheetHulls.of`), and for one sprite the floor under them (`tip_lift`).
+read once a sheet (`SheetHulls.of`), and for one sprite the floor under them (`tip_lift`, and `stands`: whether
+a part is on it at rest, as a staff is).
 
 ## Views that follow the party
 

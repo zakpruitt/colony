@@ -22,6 +22,17 @@ The game is drawn in **Deepglow**.
   | Bard | `bard`, pink | `#ff6fd0` |
   | Tinker | `tinker`, teal | `#2ff5d0` |
   | Witch Doctor | `witch_doctor`, violet | `#b07bff` |
+  | Shellback | `shellback`, amber | `#ffae10` |
+  | Charmer | `charmer`, snake green | `#b8d020` |
+  | Reaper | `reaper`, pale blue | `#8494ff` |
+  | Enforcer | `enforcer`, ice | `#dcf1ff` |
+  | Lamplighter | `lamplighter`, cyan | `#35e4ff` |
+  | Clockmaker | `clockmaker`, rose | `#ffaebe` |
+  | Druid | `druid`, leaf green | `#7dff5a` |
+  | Shepherd | `shepherd`, lilac | `#ccb0ff` |
+
+  A party has one hero of each role, so two of one role may be near in colour (the Reaper's is near the
+  Mage's); two of different roles stand side by side and are told apart at a glance.
 
 - **Very dark caves, each with a pale light.** The rock is near black and each room is a pocket of the
   area's cave colours. Torches burn in the area's light, and that light picks out the edges of the cave's
@@ -61,7 +72,7 @@ The game is drawn in **Deepglow**.
 ### The Deepglow list
 
 Every colour the game draws is a name in `assets/style/deepglow.txt` (`<hex> <name>` on each line, every
-name and every hex different; 173 lines). The game reads it through `Deepglow` (`game/art/deepglow.gd`):
+name and every hex different). The game reads it through `Deepglow` (`game/art/deepglow.gd`):
 `Deepglow.colour(name)`, a class's tone with `of_class(id)`, an area's light with `of_area(id)`, its cave
 colours with `ramp(id)` and its glows with `flora(id)`. The UI asks the same list through `UiColours`
 (`colour`, `of_class`, `of_area`). A colour in code is a name, never a hex literal, and no script under
@@ -90,7 +101,7 @@ source without that line fails, naming the file. **(lint)**
   the parse, naming the line. **(lint)**
 - Every line after the first `[part]` header that is not itself a part header is a row of the grid, so a row
   may begin with `#`, the mock-ups' symbol for the black fill. A `#` comment is allowed in the header.
-- No outline. Sizes: `hero` 32x32, `item` and `tile` 16x16; a `font` any size; every other category,
+- No outline. Sizes: `hero` and `pose` 32x32, `item` and `tile` 16x16; a `font` any size; every other category,
   monsters and bosses among them, any size up to 64x64. **(lint)**
 - Every opaque pixel of its PNG is a colour of `deepglow.txt`. **(lint)** Every pixel is fully opaque or
   fully transparent. **(lint)**
@@ -114,8 +125,17 @@ The worked example is in "Workflow".
 | `bard` | `heroes/bard.px` | body, head, weapon, arm | 9,16, 6 x 1.6 |
 | `tinker` | `heroes/tinker.px` | body, head, weapon, arm, drone | 8,12, 5 x 1.6 |
 | `witch_doctor` | `heroes/witch_doctor.px` | body, head, weapon, arm | 9,11, 7 x 1.8 |
+| `shellback` | `heroes/shellback.px` | body, stalks (its eyes), head, weapon, arm (its shell) | 12,14, 11 x 2.0 |
+| `charmer` | `heroes/charmer.px` | body, head, weapon (flute), arm | none: its scarf is alive |
+| `reaper` | `heroes/reaper.px` | body, head, weapon (scythe), arm | 10,15, 12 x 2.0 |
+| `enforcer` | `heroes/enforcer.px` | body, head, weapon (stick), arm | 8,16, 11 x 2.0 |
+| `lamplighter` | `heroes/lamplighter.px` | body, head, weapon (lamp on its pole), arm | 11,14, 10 x 1.9 |
+| `clockmaker` | `heroes/clockmaker.px` | body, head, weapon (watch), arm | 10,14, 9 x 1.9 |
+| `druid` | `heroes/druid.px` | body, head, weapon (staff), arm | 9,15, 8 x 1.8 |
+| `shepherd` | `heroes/shepherd.px` | body, head, weapon (crook), arm, pet (its lamb) | 10,14, 9 x 1.8 |
 
-Each is a 32x32 Deepglow sheet in `fill`, `mid` and its class's three colours.
+Each is a 32x32 Deepglow sheet in `fill`, `mid` and its class's three colours (and `white` for the middle of the
+Lamplighter's flame).
 
 ### Characters in parts
 
@@ -123,6 +143,8 @@ Each is a 32x32 Deepglow sheet in `fill`, `mid` and its class's three colours.
   the hand over the grip), and the game moves the parts in code (bob, swing, recoil). Parts are drawn in file
   order, later on top. A part the rig has no motion for (a hero's `cape` or `pet`) stands where the
   sheet puts it and moves only as the body does: it leans, squashes, mirrors, flashes and falls with it.
+- A `stalks` part rides the `head`: the Shellback's eyes are at the tips of its own, and `CharacterSprite` gives
+  them the head's place and turn in every pose, so they bob, turn and lie down as if drawn on it.
 - A hero's `drone` hovers on its own (spec 134, `HeroLife`): it keeps its place beside the hero,
   mirrored with it, bobbing `round(2 sin(3.2 t))` pixels, flashes and tints with the body and falls with
   it, and its blades are a row one pixel above its top in the class's colour, its whole width (canvas x 1
@@ -139,15 +161,37 @@ Each is a 32x32 Deepglow sheet in `fill`, `mid` and its class's three colours.
   a leg.
 - Characters face right; the game mirrors them to face left.
 - A hero's part names say how the game moves them (`game/entities/character_sprite.gd`): `head`, `arm`
-  and `weapon` bob and swing, the head and arm sinking a pixel as it breathes. A monster's parts are moved
-  by its script, whatever they are called ("Monsters in Deepglow").
+  and `weapon` bob and swing, each sinking a pixel as it breathes, but for a staff that stands on the floor:
+  the hand moves on that. A monster's parts are moved by its script, whatever they are called ("Monsters in
+  Deepglow").
+
+### Poses
+
+`HeroPoses` (`game/entities/hero_poses.gd`). A class whose abilities need the figure in another pose has a second
+sheet beside its own, `heroes/<id>_poses.px` (category `pose`): the parts that change, and no others. Its header is
+the figure's: the same canvas and pivot, and the class's colours **(lint)**. A part `<pose>_<part>` stands in for the
+figure's own `<part>` while that pose is held, and names a pivot of its own where it joins the body in that pose; a
+part the pose does not name stays as it is. So a pose is drawn over the figure it belongs to, and must meet the parts
+it leaves. Draw a part that is gone as one `fill` pixel on a black part (the Enforcer's `bare_weapon`, on its body).
+
+| Class | Its poses |
+|---|---|
+| `shellback` | `bare`: its shell is off its back |
+| `charmer` | `play`: the flute at its mouth |
+| `clockmaker` | `bare`: its watch is out of its hand |
+| `enforcer` | `wind`: the stick drawn back; `swing`: struck; `up`: raised; `bare`: neither stick nor gloves |
+
+An ability's drawer holds one with `CharacterSprite.hold_pose(pose)`, and it is held until another is, the hero falls
+or it is put away; `&""` is the figure itself. A pose moves, blinks, flashes, takes a tint and wears the hero's
+colourway, skin, hat and effect as the figure does, and is rimmed round the outline it then has. The gallery shows
+each on its figure.
 
 ### Eyes, lamps and extras
 
-- A hero's `e` and `E` pixels (in the class's colour or its `_hot`) blink to `fill` for 0.11 s once every
-  3.1, 3.7 or 4.3 s, never during a hit's flash or a fall. The Tinker's pack lamp, `tinker_hot` at 7,14 of
-  its body, shows `tinker_dim` for 1.0 s of every 1.3 s. Both are drawn as a copy of the part's texture with
-  those pixels changed, so they ride the part.
+- A hero's `e` and `E` pixels (in the class's colour or its `_hot`), on whichever part they are drawn, blink to
+  `fill` for 0.11 s once every 3.1, 3.7 or 4.3 s, never during a hit's flash or a fall. The Tinker's pack
+  lamp, `tinker_hot` at 7,14 of its body, shows `tinker_dim` for 1.0 s of every 1.3 s. Both are drawn as a
+  copy of the part's texture with those pixels changed, so they ride the part.
 - Each class has idle extras (spec 135, `HeroSparks.EXTRAS`, one table): a glint up the Knight's and
   the Rogue's blade, the Mage's seven stars, sparks wheeling round the Cleric's sun, the Bard's
   notes, the Tinker's falling sparks, the Witch Doctor's spirits and smoke. They are whole pixels in
@@ -169,8 +213,8 @@ rim is its own ("Monsters in Deepglow").
 
 ### Trailing cloth
 
-`HeroCloth.CLOTHS` (`game/entities/hero_cloth.gd`, spec 132). Every hero trails one ribbon, drawn in code,
-never in the sheet: a chain of up to 12 links from an anchor pixel of its canvas at rest (the table above).
+`HeroCloth.CLOTHS` (`game/entities/hero_cloth.gd`, spec 132). Every hero but the Charmer trails one ribbon, drawn in
+code, never in the sheet: a chain of up to 12 links from an anchor pixel of its canvas at rest (the table above).
 It is whole pixels in the class's colours: `<id>_hot` at the anchor to `<id>` by three tenths of its length,
 then down to `<id>` times 0.45 at its end, with a second row one pixel under it at 0.8 along its first three
 quarters (none for the Mage). It is drawn behind every hero's figure, its own and its neighbours', so in the
@@ -220,9 +264,11 @@ a black head over the black of a cave at 1x.
 Every hero sheet names its **crown** in its header, `crown = x,y` **(lint)**: a pixel of its head
 part, in a column the head has pixels in, which a hat's base row covers. Choose it on the top of the
 head as it is drawn (a helm's crown, a hood's top, the tip of a mage's hat), so a hat sits on the
-figure and not in the air. The hat is a node under the head part: it turns, bobs, sways, falls and
-rises with the head, mirrors with the figure, takes its flash, tint and glow, and is rimmed as the
-figure is (its edges lifted to the wearer's colour, its top to the cave's light). A class's picture
+figure and not in the air; two rows lower where something of the figure stands over its head, so the
+Shellback's eyes look out over a hat and the Reaper's blade hides none of one. The hat is a node under
+the head part: it turns, bobs, sways, falls and rises with the head, mirrors with the figure, takes its
+flash, tint and glow, and is rimmed as the figure is (its edges lifted to the wearer's colour, its top to
+the cave's light). A class's picture
 in a hat (in the frames, windows, tally and Camp cards) is cut to hold the hat's top row and the
 head down to two rows under its eyes, a tall head losing its chin; where both cannot fit, the eyes
 win and the hat's top is cut. A class in no hat keeps its own cut, pixel for pixel. A crown high on
@@ -1446,9 +1492,14 @@ named from `assets/style/deepglow.txt`, no outline. Spec 184's tests check what 
   `bone` (`soft` its dim step), with `gold` only on what is gold in the thing itself (the purse's coin).
   Paragon and artifacts are lit in `gold`. Microskills (`pictures_skills`) are lit in `bone`.
 - **A class's picture** is cut from its hero sheet by `HeroPortrait.of` (the parts laid over one another,
-  the square round the head, moved to keep every pixel of the class's colour), so a new class needs no
-  picture of its own. `assets/sprites/ui/hud_icons.px` (category `ui`) holds the `skull` for a fallen hero,
-  `bone` shaded in `soft` with sockets of `fill`, and the `coin` by the gold, in `gold`'s steps.
+  the square round the head, moved to keep every pixel of the class's colour on it and then its eyes, on the
+  head or, with none there, on whatever part has them), so a new class needs no picture of its own. A head
+  whose colours span more than the square is centred on them (the Druid's antlers). What names a hero more than
+  its face does, and stands too far to one side to be held with it, is a box in `HeroPortrait.NAMED_BY` (the
+  Lamplighter's lamp, the curl of the Shepherd's crook): the square holds it whole and both eyes, the face to
+  one side.
+  `assets/sprites/ui/hud_icons.px` (category `ui`) holds the `skull` for a fallen hero, `bone` shaded in
+  `soft` with sockets of `fill`, and the `coin` by the gold, in `gold`'s steps.
 - **Augment pictures** (`assets/sprites/ui/pictures_augments.px`, 16x16, one of the shared sheets) stand
   for an augment with no picture of its own id (`AugmentPicture.of`), by what its first added effect
   does: `augment_strike`, `augment_strikes`, `augment_burst`, `augment_bursts`, `augment_heal`,
@@ -1560,6 +1611,7 @@ The category in a sheet's header names what it is, and fixes its size **(lint)**
 | Category | Size |
 |---|---|
 | `hero` | 32x32 |
+| `pose` | 32x32; `heroes/<id>_poses.px`, on the pivot and in the colours of its class's figure |
 | `item` | 16x16 |
 | `tile` | 16x16 |
 | `monster_small`, `monster_large`, `boss` | any, up to 64x64 |

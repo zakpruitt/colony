@@ -119,9 +119,10 @@ func blades() -> Array[Rect2]:
 	return _blades
 
 
-## Draws on [param rimmed], the parts' textures as the figure now draws them, with the changes
-## worked out for them once.
-func dress(rimmed: Dictionary[StringName, Texture2D]) -> void:
+## Draws on [param rimmed], the parts' textures as the figure now draws them from [param sheet],
+## with the changes worked out for them once.
+func dress(rimmed: Dictionary[StringName, Texture2D], sheet: PixelSheet) -> void:
+	_sheet = sheet
 	_open = rimmed
 	_changed = _changed_of(rimmed)
 	for key: StringName in _parts:

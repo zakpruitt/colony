@@ -100,6 +100,13 @@ func tip_lift(
 	return maxf(_lowest(Transform2D(rig_turn, rig_scale, 0.0, Vector2.ZERO)) - _rest_low, 0.0)
 
 
+## True when part [param key] stands on the floor at rest, as a staff does: a pixel down would sink
+## it. False with no floor found.
+func stands(key: StringName) -> bool:
+	var above: float = _slack.get(key, INF)
+	return above < 1.0
+
+
 ## True when a part of [param part_turn] is turned; a loop, not a list of its values: it is asked
 ## every pose of every hero.
 static func _any_turned(part_turn: Dictionary[StringName, float]) -> bool:

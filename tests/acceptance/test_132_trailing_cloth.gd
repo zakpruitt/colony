@@ -5,6 +5,16 @@ extends MainFixture
 ## itself: each frame poses it and moves its ribbon by hand, as the world and the ribbon's own
 ## _process do in the game.
 
+## The ribbons spec 404 gives: the anchor, the links and their length.
+const LATER: Dictionary[StringName, Array] = {
+	&"shellback": [Vector2i(12, 14), 11, 2.0],
+	&"reaper": [Vector2i(10, 15), 12, 2.0],
+	&"enforcer": [Vector2i(8, 16), 11, 2.0],
+	&"lamplighter": [Vector2i(11, 14), 10, 1.9],
+	&"clockmaker": [Vector2i(10, 14), 9, 1.9],
+	&"druid": [Vector2i(9, 15), 8, 1.8],
+	&"shepherd": [Vector2i(10, 14), 9, 1.8],
+}
 const KNIGHT: int = 1
 const ROGUE: int = 2
 const RECRUIT: int = 5
@@ -139,6 +149,9 @@ func _all_down(main: Main) -> bool:
 
 
 func test_r1_each_class_has_its_ribbon() -> void:
+	for class_id: StringName in LATER:
+		assert_eq(HeroCloth.CLOTHS[class_id], LATER[class_id], "%s's row (spec 404)" % class_id)
+	assert_null(_cloth_of(_lone(&"charmer")), "the Charmer trails none: its scarf is alive")
 	for class_id: StringName in HeroCloth.CLOTHS:
 		var row: Array = HeroCloth.CLOTHS[class_id]
 		var sprite: CharacterSprite = _lone(class_id)

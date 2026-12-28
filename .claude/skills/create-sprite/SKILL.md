@@ -12,9 +12,9 @@ holds the rules (colours, sizes, light, parts). The reference sprite is `assets/
 ## 1. Write the `.px`
 
 - Put it under `assets/sprites/<kind>/<name>.px` (for example `assets/sprites/monsters/rat.px`).
-- Header: `category = <hero|monster_small|monster_large|boss|item|tile|fx|ui|font>`, `size = <w>x<h>`,
+- Header: `category = <hero|pose|monster_small|monster_large|boss|item|tile|fx|ui|font>`, `size = <w>x<h>`,
   `palette = deepglow` (a source without it fails the lint, named), and `pivot = x,y` only if the default
-  (bottom centre) is wrong. `hero` is 32x32, `item` and `tile` 16x16, a `font` any size; monsters,
+  (bottom centre) is wrong. `hero` and `pose` are 32x32, `item` and `tile` 16x16, a `font` any size; monsters,
   bosses, `fx` and `ui` any size up to 64x64. No sheet is outlined.
 - One `colour <symbol> = <name>` line in the header per symbol the grid draws with: any printable
   character but `.` and a space, and a name from `deepglow.txt`. Anything else fails, naming the line.

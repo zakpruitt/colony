@@ -20,6 +20,10 @@ extends RefCounted
 ## ([method HeroLooks.sheet_for]), which keeps the class's rig, and its floor is found on that
 ## sheet's hulls; no node is made or freed, and the moves, ribbon and extras are the class's.
 ##
+## So is a pose of its class's sheet of poses ([member pose], [HeroPoses]): the parts are drawn from
+## the figure in that pose, in the colours and the light the hero has. Each is dressed as the figure
+## is, so holding one only hands over textures.
+##
 ## And a hero's effect ([member effect], [HeroEffects]), on its [member beat]: the figure's
 ## material (which its parts, life and hat draw in), its ribbon's and its extras' wear it, set
 ## once as it changes; the shader moves it.
@@ -66,6 +70,13 @@ var effect: StringName = &"":
 ## and the Looks page; any sprite but a hero's ignores it.
 var skin: StringName = &"":
 	set = _put_on_skin
+## The pose the figure is drawn in, &"" for the figure itself: what a pose its class has not got
+## comes to. Set by [method CharacterSprite.hold_pose], which rests the parts as
+## [member drawn_sheet] has them.
+var pose: StringName = &"":
+	set = _hold
+## The sheet the parts are drawn from: the figure's, its class's own or its skin's, in its pose.
+var drawn_sheet: PixelSheet
 ## The hero's beat in its effect, in cycles ([method HeroEffects.beat_of], by its place in the
 ## party), so two heroes in one effect are out of step.
 var beat: float = 0.0:
@@ -82,6 +93,8 @@ var _area: StringName = &""
 var _life: HeroLife
 var _sprite: Node2D
 var _mirror: Node2D
+## Rests the sprite's parts as the sheet it is given has them.
+var _rest: Callable
 ## True when a status's or a wind-up's look was given while out of sight and not yet handed.
 var _due: bool = false
 ## The flash last handed to the shaders.
@@ -94,11 +107,13 @@ var _glow_colour: Color = Color.WHITE
 
 
 ## Makes the material of [param sprite], drawn from [param sheet] under [param mirror], with no
-## look on.
-func setup(sprite: Node2D, sheet: PixelSheet, mirror: Node2D) -> void:
+## look on; [param rest] rests its parts as another sheet has them.
+func setup(sprite: Node2D, sheet: PixelSheet, mirror: Node2D, rest: Callable) -> void:
 	_sheet = sheet
+	drawn_sheet = sheet
 	_sprite = sprite
 	_mirror = mirror
+	_rest = rest
 	figure = ShaderMaterial.new()
 	figure.shader = CharacterSprite.FLASH_SHADER
 	figure.set_shader_parameter("flash", 0.0)
@@ -206,16 +221,27 @@ func draw_rim(parts: Dictionary[StringName, Sprite2D], area: StringName, life: H
 	_area = area
 	_life = life
 	var top: Color = _top_light()
-	var sheet: PixelSheet = _sheet
-	if not colourway.is_empty():
-		sheet = dyed(_sheet, HeroLooks.class_tone(hero_class), _tone)
-	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(sheet, rim, top)
+	var poses: Dictionary[StringName, PixelSheet] = HeroPoses.of(hero_class, _sheet)
+	for other: StringName in poses:
+		if other != pose:
+			_draw_from(poses[other], top)  # for its copies, made here and found when it is held
+	drawn_sheet = poses[pose]
+	_draw_from(drawn_sheet, top)
 	rims_drawn += 1
-	for key: StringName in parts:
-		parts[key].texture = rimmed[key]
-	if life != null:
-		life.dress(rimmed)
 	_crown_with_hat(top)
+
+
+## Gives the parts, and the life, their textures from [param sheet], the figure's in one of its
+## poses, in the colours worn, its top edges lit by [param top].
+func _draw_from(sheet: PixelSheet, top: Color) -> void:
+	var worn: PixelSheet = sheet
+	if not colourway.is_empty():
+		worn = dyed(sheet, HeroLooks.class_tone(hero_class), _tone)
+	var rimmed: Dictionary[StringName, Texture2D] = DeepglowRim.parts(worn, rim, top)
+	for key: StringName in _parts:
+		_parts[key].texture = rimmed[key]
+	if _life != null:
+		_life.dress(rimmed, sheet)
 
 
 ## [param sheet] with every pixel in [param from]'s three colours in [param to]'s instead, the
@@ -296,12 +322,29 @@ func _put_on_skin(id: StringName) -> void:
 	var sheet: PixelSheet = PixelSheet.load_sheet(path) if ResourceLoader.exists(path) else null
 	if sheet == null or sheet == _sheet:
 		return
+	# Let go of for the change: the box kept for the skin's sheet is read off the figure itself.
+	var held: StringName = pose
+	pose = &""
 	_sheet = sheet
 	sheet_path = path
-	var character: CharacterSprite = _sprite as CharacterSprite
-	if character != null:
-		character.hulls.find_floor(_parts, SheetHulls.of(sheet, path), sheet)
 	draw_rim(_parts, _area, _life)
+	pose = held
+	_rest.call(drawn_sheet)
+
+
+## Draws the hero in pose [param id] at once, or in none if its class has not got it.
+func _hold(id: StringName) -> void:
+	if id == pose:
+		return
+	var poses: Dictionary[StringName, PixelSheet] = HeroPoses.of(hero_class, _sheet)
+	var known: StringName = id if poses.has(id) else &""
+	if known == pose:
+		return
+	# The figure's box is read off its parts the first time it is asked for, and kept.
+	SpriteBounds.box_of(_sprite as CharacterSprite)
+	pose = known
+	drawn_sheet = poses[known]
+	_draw_from(drawn_sheet, _top_light())
 
 
 ## Puts on effect [param id] (&"" takes it off) at once.

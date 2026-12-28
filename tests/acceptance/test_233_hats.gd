@@ -43,10 +43,20 @@ static func _tallest_hat() -> StringName:
 	return tallest
 
 
-## The lowest row of [param sheet]'s eyes on its head part: those its .json lists, or, with none
-## listed (the Tinker's goggles), the lowest row of the head's pixels in its class's colours.
-static func _eye_rows(sheet: PixelSheet) -> Vector2i:
+## The eyes [param sheet]'s .json lists on its head part, or, with none there, on its other parts
+## (the Shellback's stalks).
+static func _listed_eyes(sheet: PixelSheet) -> Array[Vector2i]:
 	var eyes: Array[Vector2i] = sheet.eyes(HeroHat.HEAD)
+	if eyes.is_empty():
+		for part: String in sheet.part_names:
+			eyes.append_array(sheet.eyes(StringName(part)))
+	return eyes
+
+
+## The first and last row of [param sheet]'s eyes: those listed, or, with none (the Tinker's
+## goggles), those of the head's pixels in its class's colours.
+static func _eye_rows(sheet: PixelSheet) -> Vector2i:
+	var eyes: Array[Vector2i] = _listed_eyes(sheet)
 	var high: int = -1
 	var low: int = 99
 	for eye: Vector2i in eyes:
@@ -67,10 +77,9 @@ static func _eye_rows(sheet: PixelSheet) -> Vector2i:
 	return Vector2i(low, high)
 
 
-## The columns of [param sheet]'s listed eyes on its head part; the head's opaque columns with
-## none listed.
+## The columns of [param sheet]'s listed eyes; the head's middle column with none listed.
 static func _eye_columns(sheet: PixelSheet) -> Vector2i:
-	var eyes: Array[Vector2i] = sheet.eyes(HeroHat.HEAD)
+	var eyes: Array[Vector2i] = _listed_eyes(sheet)
 	if eyes.is_empty():
 		var opaque: Rect2i = SpriteBounds.opaque(sheet.part(HeroHat.HEAD))
 		return Vector2i(opaque.get_center().x, opaque.get_center().x)

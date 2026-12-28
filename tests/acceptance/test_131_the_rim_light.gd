@@ -271,6 +271,7 @@ func test_r4_the_shape_is_untouched() -> void:
 		assert_eq(SpriteBounds.box_of(sprite), box, "%s: its box as the sheet's" % id)
 		assert_eq(SpriteBounds.body_rect(sprite), body, "%s: its body as the sheet's" % id)
 		assert_gt(SpriteBounds.reach(sprite), 0.0, "%s: its reach is read" % id)
+		plain._phase = sprite._phase  # the same breath: a pixel of it lifts a weapon off the floor
 		plain.play_attack(0.4, false)
 		sprite.play_attack(0.4, false)
 		for i: int in 40:

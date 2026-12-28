@@ -16,6 +16,9 @@ extends RefCounted
 ## or an ability skin.
 signal changed(class_id: StringName)
 
+## What the name of a class's sheet of poses adds to its figure's ([HeroPoses]).
+const POSES: String = "_poses"
+
 ## How many tones it has made, and how many times an ability's tone was asked: for tests.
 var tones_made: int = 0
 var ability_asks: int = 0
@@ -226,9 +229,26 @@ static func sheet_for(class_id: StringName, skin: StringName) -> StringName:
 	return StringName("%s/%s.png" % [CharacterSprite.HEROES_DIR, look])
 
 
+## The res:// path of the baked sheet of the other poses of class [param class_id]'s figure
+## ([HeroPoses]); &"" for a class with none.
+static func poses_for(class_id: StringName) -> StringName:
+	var path: String = "%s/%s%s.png" % [CharacterSprite.HEROES_DIR, class_id, POSES]
+	return StringName(path) if ResourceLoader.exists(path) else &""
+
+
+## The class whose sheet of poses is at [param path], or &"" when it is no such sheet.
+static func class_posed_by(path: String) -> StringName:
+	var drawn: String = path.get_file().get_basename()
+	if path.get_base_dir() != CharacterSprite.HEROES_DIR or not drawn.ends_with(POSES):
+		return &""
+	return StringName(drawn.trim_suffix(POSES))
+
+
 ## The class whose rig the sheet at [param path] is drawn on: a hero sheet's class, or a skin's
-## class's look; &"" for any other sheet.
+## class's look; &"" for any other sheet, one of poses too.
 static func class_drawn_by(path: String) -> StringName:
+	if not class_posed_by(path).is_empty():
+		return &""
 	if path.get_base_dir() == CharacterSprite.HEROES_DIR:
 		return StringName(path.get_file().get_basename())
 	var skin: StringName = skin_drawn_by(path)

@@ -28,6 +28,13 @@ const CLOTHS: Dictionary[StringName, Array] = {
 	&"bard": [Vector2i(9, 16), 6, 1.6],
 	&"tinker": [Vector2i(8, 12), 5, 1.6],
 	&"witch_doctor": [Vector2i(9, 11), 7, 1.8],
+	&"shellback": [Vector2i(12, 14), 11, 2.0],
+	&"reaper": [Vector2i(10, 15), 12, 2.0],
+	&"enforcer": [Vector2i(8, 16), 11, 2.0],
+	&"lamplighter": [Vector2i(11, 14), 10, 1.9],
+	&"clockmaker": [Vector2i(10, 14), 9, 1.9],
+	&"druid": [Vector2i(9, 15), 8, 1.8],
+	&"shepherd": [Vector2i(10, 14), 9, 1.8],
 }
 ## Classes whose ribbon is one row deep: the Mage's hat tail is thin.
 const ONE_ROW: Array[StringName] = [&"mage"]

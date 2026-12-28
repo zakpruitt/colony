@@ -26,9 +26,6 @@ const FLASH_SHADER: Shader = preload("res://game/entities/flash.gdshader")
 # Idle.
 ## Seconds for one breath.
 const BREATH_PERIOD: float = 1.9
-## Seconds between blinks, and how long the eyes stay shut.
-const BLINK_EVERY: float = 3.3
-const BLINK_TIME: float = 0.12
 
 # Walking.
 ## Seconds per step: the body bobs once per step, a swinging part swings once per two.
@@ -238,12 +235,13 @@ func _process(delta: float) -> void:
 
 
 func _notification(what: int) -> void:
-	if what != NOTIFICATION_VISIBILITY_CHANGED or not visible or _rig == null:
-		return
-	look.show_due()
-	# Shown again with a pose left unmade: made now, whether or not a frame advances it.
-	if _pose_due:
-		_apply_pose()
+	if what == NOTIFICATION_VISIBILITY_CHANGED and visible and _rig != null:
+		look.show_due()
+		# Shown again with a pose left unmade: made now, whether or not a frame advances it.
+		if _pose_due:
+			_apply_pose()
+	elif what == NOTIFICATION_VISIBILITY_CHANGED or what == NOTIFICATION_EXIT_TREE:
+		hold_pose(&"")
 
 
 ## Stands still, breathing. Ends a walk; an attack or a hit in progress plays on.
@@ -322,13 +320,7 @@ func play_death() -> void:
 	_death_time = 0.0
 	if monster != null:
 		monster.cancel()
-	_walking = false
-	sitting = false
-	seat.sit = 0.0
-	moves.stop()
-	_attack_time = -1.0
-	_cancel_time = -1.0
-	_hit_time = -1.0
+	_end_all()
 	_apply_pose()
 
 
@@ -339,17 +331,22 @@ func revive() -> void:
 		return
 	_dead = false
 	_death_time = -1.0
-	moves.stop()
-	_walking = false
+	_end_all()
 	_walk_weight = 0.0
 	_walk_time = 0.0
-	sitting = false
-	seat.sit = 0.0
-	_attack_time = -1.0
-	_cancel_time = -1.0
-	_hit_time = -1.0
 	_reset_pose()
 	visible = true
+
+
+## Holds pose [param pose] of the figure's sheet of poses, until another is held; &"" is the
+## figure itself, and so is a pose it has not got. It lets go of one as it falls, is hidden or
+## leaves the tree, and holds none while it lies fallen.
+func hold_pose(pose: StringName) -> void:
+	var was: PixelSheet = look.drawn_sheet
+	look.pose = &"" if _dead else pose
+	if look.drawn_sheet != was:
+		_rest_on(look.drawn_sheet)
+		_apply_pose()
 
 
 ## Faces right for 1 and left for -1, mirroring in place around the pivot.
@@ -416,19 +413,23 @@ func advance(delta: float) -> void:
 		_apply_pose()
 
 
+## Ends all it was doing, at once: its walk, its seat, its moves, its blow, its flinch and its pose.
+func _end_all() -> void:
+	_walking = false
+	sitting = false
+	seat.sit = 0.0
+	moves.stop()
+	_attack_time = -1.0
+	_cancel_time = -1.0
+	_hit_time = -1.0
+	hold_pose(&"")
+
+
 ## True while nothing but its breath moves it: not held, walking, sitting, attacking, hit or dying.
 func _at_rest() -> bool:
-	return (
-		not held
-		and not _walking
-		and not sitting
-		and _walk_weight == 0.0
-		and seat.sit == 0.0
-		and _attack_time < 0.0
-		and _cancel_time < 0.0
-		and _hit_time < 0.0
-		and _death_time < 0.0
-	)
+	var moved: bool = held or _walking or sitting or _walk_weight > 0.0 or seat.sit > 0.0
+	var latest: float = maxf(maxf(_attack_time, _cancel_time), maxf(_hit_time, _death_time))
+	return not moved and latest < 0.0
 
 
 ## Breathing, walking and attacking move on by [param delta]; held still while stunned.
@@ -463,31 +464,25 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 	add_child(_mirror)
 	_rig = Node2D.new()
 	_rig.name = "Rig"
-	look.setup(self, sheet, _mirror)
+	look.setup(self, sheet, _mirror, _rest_on)
 	look.sheet_path = sheet_path
 	seat.setup(self, _apply_pose)
 	_rig.material = look.figure
 	_mirror.add_child(_rig)
 	for part_name: String in sheet.part_names:
 		var key: StringName = StringName(part_name)
-		var pivot: Vector2i = sheet.part_pivot(key)
 		var part := Sprite2D.new()
 		part.name = part_name
 		part.texture = sheet.part(key)
 		part.centered = false
 		part.use_parent_material = true
 		part.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_rest_offset[key] = -Vector2(pivot)
-		_rest_position[key] = Vector2(pivot - sheet.pivot)
-		part.offset = _rest_offset[key]
-		part.position = _rest_position[key]
 		_rig.add_child(part)
 		_parts[key] = part
-	if _parts.has(&"arm") and _parts.has(&"weapon"):
-		_weapon_from_arm = Vector2(sheet.part_pivot(&"weapon") - sheet.part_pivot(&"arm"))
+	_rest_on(sheet)
+	_reset_pose()
 	set_facing(1)
 	if look.is_deepglow():
-		hulls.find_floor(_parts, SheetHulls.of(sheet, sheet_path), sheet)
 		look.shine(self, _rig, _parts)
 		var class_id: StringName = HeroLooks.class_drawn_by(sheet_path)
 		if not class_id.is_empty():
@@ -504,6 +499,17 @@ func _build(sheet: PixelSheet, sheet_path: String) -> void:
 		monster = MonsterLife.make(id, self, sheet, _mirror, _rig, _parts, _phase)
 		_monster_hop = monster.moves.hop()
 		add_child(monster)
+
+
+## Rests each part as [param sheet] has it, about its pivot (stalks: the head's), over the floor.
+func _rest_on(sheet: PixelSheet) -> void:
+	for key: StringName in _parts:
+		var pivot: Vector2i = sheet.part_pivot(&"head" if key == &"stalks" else key)
+		_rest_offset[key] = -Vector2(pivot)
+		_rest_position[key] = Vector2(pivot - sheet.pivot)
+	_weapon_from_arm = Vector2(sheet.part_pivot(&"weapon") - sheet.part_pivot(&"arm"))
+	if look.is_deepglow():
+		hulls.find_floor(_parts, SheetHulls.of(sheet, HeroPoses.path_of(sheet)), sheet)
 
 
 func _set_area(shown: StringName) -> void:
@@ -609,14 +615,13 @@ func _apply_pose() -> void:
 		part.offset = _rest_offset[key] + _nudge_of(key)
 		part.transform = Transform2D(_turn_of(key), _rest_position[key])
 	if _parts.has(&"arm") and _parts.has(&"weapon"):
-		var arm: Sprite2D = _parts[&"arm"]
-		var weapon: Sprite2D = _parts[&"weapon"]
-		weapon.transform = arm.transform * Transform2D(_turn_of(&"weapon"), _weapon_from_arm)
+		var in_hand := Transform2D(_turn_of(&"weapon"), _weapon_from_arm)
+		_parts[&"weapon"].transform = _parts[&"arm"].transform * in_hand
+	if _parts.has(&"stalks"):  # a snail's eyes are on them: they ride its head as if drawn on it
+		_parts[&"stalks"].offset = _parts[&"head"].offset
+		_parts[&"stalks"].transform = _parts[&"head"].transform
 	# The hat rides the head's node, which its breath does not move: it follows the nudge.
 	look.crowned.follow(_nudge_of(&"head"))
-	if _parts.has(&"eyes"):
-		var blink: float = fposmod(_time + _phase * BLINK_EVERY, BLINK_EVERY)
-		_parts[&"eyes"].visible = blink >= BLINK_TIME
 	# A rise the pose already has (a hop) counts toward the lift; a drop (sitting) stays.
 	var lift: float = hulls.tip_lift(_rig_turn, _rig_scale, _part_turn, _part_nudge)
 	_rig_shift.y -= maxf(lift + minf(_rig_shift.y, 0.0), 0.0)
@@ -649,12 +654,13 @@ func _reset_pose() -> void:
 func _pose_breath(weight: float) -> void:
 	if weight <= 0.0:
 		return
-	var breath: float = sin(TAU * (_time / BREATH_PERIOD + _phase))
-	var lagged: float = sin(TAU * (_time / BREATH_PERIOD + _phase) - 0.7)
-	_nudge(&"head", Vector2(0, _pixel(weight * (0.5 - 0.5 * breath))))
-	var arm_drop: float = _pixel(weight * (0.5 - 0.5 * lagged))
-	_nudge(&"arm", Vector2(0, arm_drop))
-	_nudge(&"weapon", Vector2(0, arm_drop))
+	var cycle: float = TAU * (_time / BREATH_PERIOD + _phase)
+	_nudge(&"head", Vector2(0, roundf(weight * (0.5 - 0.5 * sin(cycle)))))
+	var drop := Vector2(0, roundf(weight * (0.5 - 0.5 * sin(cycle - 0.7))))
+	_nudge(&"arm", drop)
+	# A staff that stands on the floor stays there, the hand moving on it.
+	if not hulls.stands(&"weapon"):
+		_nudge(&"weapon", drop)
 
 
 ## The walk layer, at [param weight] (it blends in and out over WALK_BLEND).
@@ -766,11 +772,6 @@ func _turn_of(key: StringName) -> float:
 
 func _nudge_of(key: StringName) -> Vector2:
 	return _part_nudge[key] if _part_nudge.has(key) else Vector2.ZERO
-
-
-## Rounds to whole pixels, so idle motion moves parts a pixel at a time and stays crisp.
-static func _pixel(value: float) -> float:
-	return roundf(value)
 
 
 static func _ease_out(u: float) -> float:
