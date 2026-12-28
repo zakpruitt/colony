@@ -26,6 +26,11 @@
 // lit lines, lifts its dark coloured ones (the rim, a _dim) further, and flickers it all. Both
 // run on the engine's TIME; the numbers they share with HeroEffects are its constants of the same
 // names.
+//
+// A hero that stands in mist (ReaperCompanion: `mist`) has it worked out here too, about its feet
+// and by the companion's clock: a bank behind the figure, on a quad of its own, and a lower one
+// before it, over the figure's dark pixels and beside it on the same quad. The robe's last rows
+// and the end of its ribbon come apart into it.
 shader_type canvas_item;
 
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
@@ -50,6 +55,12 @@ uniform float effect_beat = 0.0;
 // 0 for any other figure. Its dark lines, and so its shading, are left as drawn.
 uniform vec4 champion_gold : source_color = vec4(1.0);
 uniform float champion_share : hint_range(0.0, 1.0) = 0.0;
+// How thick the mist is, 0 for none; the corner of the pixel its hero's feet are on; its own
+// seconds; and its colour.
+uniform float mist : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 mist_feet = vec2(0.0);
+uniform float mist_clock = 0.0;
+uniform vec4 mist_colour : source_color = vec4(1.0);
 
 // A pixel wears the material when its brightest channel is above this (a figure's) or
 // OVERLAY_LIT (a ribbon's), unless it is near white: its darkest channel above NEAR_WHITE of its
@@ -147,6 +158,22 @@ const float WOOL_RISE = 0.22;
 const vec3 WOOL_WHITE = vec3(1.0, 0.98, 1.0);
 const vec3 WOOL_PALE = vec3(0.9, 0.82, 1.0);
 const vec3 WOOL_DEEP = vec3(0.56, 0.4, 1.0);
+// Mist: how far each bank reaches to a side and up, where its middle is from the feet, and how
+// thick it is; the front one drifts faster.
+const vec2 MIST_BACK = vec2(22.0, 12.0);
+const float MIST_BACK_AT = -1.0;
+const float MIST_BACK_THICK = 1.05;
+const vec2 MIST_FRONT = vec2(17.0, 6.0);
+const float MIST_FRONT_AT = 1.0;
+const float MIST_FRONT_THICK = 0.85;
+const float MIST_FRONT_PACE = 1.3;
+const float MIST_FRONT_FROM = 40.0;
+// The rows over the floor in which the robe comes apart, more and more; a pixel brighter than
+// MIST_SPARES (an eye, the blade) shows through it all. The ribbon frays from MIST_RIBBON.x pixels
+// behind the feet, all of the way at MIST_RIBBON.y more.
+const float MIST_HEM = 11.0;
+const float MIST_SPARES = 0.7;
+const vec2 MIST_RIBBON = vec2(5.0, 24.0);
 // The effects' numbers, HeroEffects' own (its comments say what each is).
 const float EFFECT_DARK = 0.2;
 const float PRISM_SECONDS = 8.0;
@@ -186,6 +213,14 @@ float vnoise(vec2 at) {
 	float low = mix(hash2(whole.x, whole.y), hash2(whole.x + 1.0, whole.y), part.x);
 	float high = mix(hash2(whole.x, whole.y + 1.0), hash2(whole.x + 1.0, whole.y + 1.0), part.x);
 	return mix(low, high, part.y);
+}
+
+// The world's ordered dither (AmbienceMood.DITHER) at whole pixel `p`, between 0 and 1.
+float dither(vec2 p) {
+	int y = int(p.y) & 3;
+	int across = (int(p.x) & 3) ^ y;
+	int sixteenths = ((across & 1) << 3) | ((y & 1) << 2) | (across & 2) | (y >> 1);
+	return (float(sixteenths) + 0.5) / 16.0;
 }
 
 vec3 tone(vec3 colour, vec3 to, float share) {
@@ -381,6 +416,49 @@ vec3 wool(vec3 c, vec2 p, float t) {
 	return c;
 }
 
+// How bright a bank of mist that reaches `size` to a side and up is at `t` seconds, `off` pixels
+// from its middle and `high` over the floor's first row, in the world's column `x`; 0 where it
+// shows nothing.
+float bank(float x, float off, float high, vec2 size, float thick, float t) {
+	float ends = 1.0 - pow(abs(off) / size.x, 2.4);
+	float top = size.y * (0.42 + 0.75 * vnoise(vec2(x * 0.07 - t * 0.5, 31.0 + t * 0.2)));
+	if (ends <= 0.0 || high < 0.0 || high >= top) {
+		return 0.0;
+	}
+	float n = 0.8 * vnoise(vec2(x * 0.09 - t * 0.6, high * 0.26 + t * 0.14))
+			+ 0.4 * vnoise(vec2(x * 0.23 + t * 0.35, high * 0.42 + 9.0));
+	float here = n * ends * thick * (1.0 - high / top);
+	return here < 0.12 + 0.34 * dither(vec2(x, high)) ? 0.0 : 0.16 + 0.62 * here;
+}
+
+// The colour `c` in the mist, `at` whole pixels from the one its hero's feet are on, or no colour
+// (w of 0) where the mist has taken the pixel; `behind` on the quad behind the figure.
+vec4 in_mist(vec3 c, vec2 at, bool behind) {
+	float x = at.x + floor(mist_feet.x / material_pixel);
+	float high = -at.y;
+	float t = mist_clock;
+	if (material_overlay) {
+		float along = clamp((abs(at.x) - MIST_RIBBON.x) / MIST_RIBBON.y, 0.0, 1.0);
+		float whole = 0.6 * vnoise(vec2(x * 0.5 + t * 2.0, high * 0.5)) + 0.4 * dither(vec2(x, high));
+		return vec4(c, whole < (along - 0.2) * 0.9 * mist ? 0.0 : 1.0);
+	}
+	float front = bank(x, at.x - MIST_FRONT_AT, high, MIST_FRONT, MIST_FRONT_THICK * mist,
+			t * MIST_FRONT_PACE + MIST_FRONT_FROM);
+	if (behind) {
+		float back = bank(x, at.x - MIST_BACK_AT, high, MIST_BACK, MIST_BACK_THICK * mist, t);
+		float shown = front > 0.0 ? front : back;
+		return vec4(mist_colour.rgb * shown, shown > 0.0 ? 1.0 : 0.0);
+	}
+	if (max(c.r, max(c.g, c.b)) > MIST_SPARES) {
+		return vec4(c, 1.0);
+	}
+	float down = clamp((MIST_HEM - 1.0 - high) / MIST_HEM, 0.0, 1.0);
+	if (vnoise(vec2(x * 0.4 + t * 0.8, -high * 0.3 - t * 1.3)) < down * down * 1.05 * mist) {
+		return vec4(c, 0.0);
+	}
+	return vec4(front > 0.0 ? mist_colour.rgb * front : c, 1.0);
+}
+
 // `c` as hue, saturation and brightness (its brightest channel), each from 0 up to 1.
 vec3 hsv_of(vec3 c) {
 	vec4 k = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -489,12 +567,20 @@ void fragment() {
 	vec3 shade = COLOR.rgb;
 	// Whether the sheet's pixel is lit, before a material brightens or darkens it.
 	bool lit = is_lit(shade);
+	// The quad behind a hero in mist is drawn in a colour no pixel has.
+	bool behind = shade.r < 0.0;
 	if (hero_material != 0 && material_turn == 0.0) {
 		shade = worn(shade, floor(world_spot / material_pixel), TIME);
 	} else if (hero_material != 0) {
 		vec3 own = turned(shade, -material_turn);
 		vec3 painted = worn(own, floor(world_spot / material_pixel), TIME);
 		shade = painted == own ? shade : turned(painted, material_turn);
+	}
+	if (behind || mist > 0.0) {
+		vec4 seen = in_mist(shade, floor((world_spot - mist_feet) / material_pixel), behind);
+		lit = shade == seen.rgb ? lit : is_lit(seen.rgb);
+		shade = seen.rgb;
+		COLOR.a *= seen.a;
 	}
 	if (hero_effect != 0) {
 		shade = effected(shade, TIME);
