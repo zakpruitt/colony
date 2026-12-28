@@ -1,6 +1,6 @@
 # 419 — How the eight strike
 
-- **Status:** provisional
+- **Status:** in-progress, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 404, 405
 - **Pull request:** —
