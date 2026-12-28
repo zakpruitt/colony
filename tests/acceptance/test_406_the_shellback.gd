@@ -532,6 +532,7 @@ func test_r8_a_figure_is_lent_whole() -> void:
 			sprite.advance(0.5)
 			_check_it_is_not_drawn(sprite)
 			_check_it_is_squeezed(sprite)
+			_check_it_is_moved(sprite)
 		_check_it_is_whole_at_once(sprite)
 	_check_its_marks_and_place_stay()
 	assert_push_error_count(0)
@@ -571,6 +572,32 @@ func _check_it_is_squeezed(sprite: CharacterSprite) -> void:
 	assert_eq(_box_over(sprite), whole, "%s: nobody asks, and it is whole" % sprite.name)
 
 
+## Moved, it is drawn that many pixels from its place. Turned a quarter turn it lies on its back,
+## its head away from the way it faced, and on the floor, one that floats once it is let down to it.
+## In the first frame nobody asks it stands where it stood.
+func _check_it_is_moved(sprite: CharacterSprite) -> void:
+	var whole: Rect2i = _box_over(sprite)
+	var away := Vector2i(3, -5)
+	for i: int in 2:
+		sprite.loans.move_figure(away)
+		sprite.advance(0.0)
+		var moved := Rect2i(whole.position + away, whole.size)
+		assert_eq(_box_over(sprite), moved, "%s: moved" % sprite.name)
+	var down := Vector2(0.0, SpriteBounds.hover(sprite))
+	# A drone is at a Tinker's back, and a bat's wings reach further than they do at rest.
+	var wide: bool = sprite.look.hero_class == &"tinker" or down.y > 0.0
+	for i: int in 2:
+		sprite.loans.move_figure(down, PI / 2.0)
+		sprite.advance(0.0)
+		var lies: Rect2i = _box_over(sprite)
+		assert_eq(lies.size, Vector2i(whole.size.y, whole.size.x), "%s: over" % sprite.name)
+		assert_almost_eq(lies.end.y, 1, 4 if wide else 1, "%s: on the floor" % sprite.name)
+		var back: int = signi(lies.get_center().x)
+		assert_eq(back, -sprite.seat.facing, "%s: on its back" % sprite.name)
+	sprite.advance(0.0)
+	assert_eq(_box_over(sprite), whole, "%s: nobody asks, and it stands" % sprite.name)
+
+
 ## Whatever it was lent for, it is whole at once as it falls, and lies as itself; and as it goes out
 ## of sight.
 func _check_it_is_whole_at_once(sprite: CharacterSprite) -> void:
@@ -587,6 +614,11 @@ func _check_it_is_whole_at_once(sprite: CharacterSprite) -> void:
 	assert_gt(_box_over(sprite).size.y, squeezed, "%s: stunned, it is whole too" % sprite.name)
 	sprite.held = false
 
+	for i: int in 2:
+		sprite.loans.move_figure(Vector2(40, 0), PI / 2.0 * i)
+		sprite.play_death()
+		assert_lt(absi(_box_over(sprite).get_center().x), 20, "%s falls in place" % sprite.name)
+		sprite.revive()
 	sprite.loans.hide_figure()
 	sprite.loans.squeeze(SQUEEZED)
 	sprite.play_death()
@@ -594,6 +626,7 @@ func _check_it_is_whole_at_once(sprite: CharacterSprite) -> void:
 	var falls: Rect2i = _box_over(sprite)
 	sprite.loans.hide_figure()
 	sprite.loans.squeeze(SQUEEZED)
+	sprite.loans.move_figure(Vector2(40, 0))
 	assert_false(_seen_of(sprite).is_empty(), "%s: nobody has it as it falls" % sprite.name)
 	assert_eq(_box_over(sprite), falls, "%s: nor squeezes it" % sprite.name)
 

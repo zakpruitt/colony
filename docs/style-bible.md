@@ -188,7 +188,8 @@ effect as the figure does, and is rimmed round the outline it then has. The gall
 
 A figure that is somewhere else for a moment (in its shell, in the mist, in a snake) isn't drawn, or is squeezed about
 its feet on its way there (`SpriteLoans.hide_figure`, `squeeze`), and is lent the same way. What it went into is drawn
-by the look, as big as the figure or bigger: a fighter is never gone from the picture. Its marks stay over it.
+by the look, as big as the figure or bigger: a fighter is never gone from the picture. Its marks stay over it. One
+that is knocked over, slips or is lifted is itself, drawn there (`move_figure`): a quarter turn keeps its pixels whole.
 
 ### Eyes, lamps and extras
 

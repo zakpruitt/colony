@@ -84,10 +84,11 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 
 - **A look borrows its hero's pose, companion or whole figure in every frame that needs it, and gives none back**
   (`SpriteLoans`): from its `tick`, of the sprite `World.character` has then (it may be null, or another one than in
-  the last frame), `hold_pose(…)`, `companion.take()`, `loans.hide_figure()` and `loans.squeeze(…)`; a monster's figure
-  as well. Most ways a move ends never reach a look, so whatever it had to undo would stay done. Hide a figure in no
-  other way: with `visible` or `modulate` its marks go too, and the world writes both each frame. A test without a
-  `World` asks before each `advance` of the sprite, as the world has it.
+  the last frame), `hold_pose(…)`, `companion.take()`, `loans.hide_figure()`, `loans.squeeze(…)` and
+  `loans.move_figure(…)`; a monster's figure as well. A stunned monster plays no move (`play_move` does nothing), so
+  one that topples, slips or is lifted is moved so. Most ways a move ends never reach a look, so whatever it had to
+  undo would stay done. Hide a figure in no other way: with `visible` or `modulate` its marks go too, and the world
+  writes both each frame. A test without a `World` asks before each `advance` of the sprite, as the world has it.
 
 - **An effect that shows what an ability does asks `ClassDrawers.held_by`, never `Content.ability`**: the
   bare ability lacks everything its augments add, so what only an augment brings (every push in the

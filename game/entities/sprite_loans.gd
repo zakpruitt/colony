@@ -2,13 +2,14 @@ class_name SpriteLoans
 extends RefCounted
 ## What a [CharacterSprite] lends to whoever draws a move of its hero: its companion
 ## ([method HeroCompanion.take]), a pose of its figure ([method CharacterSprite.hold_pose]) and the
-## figure whole, a monster's as well: not drawn ([method hide_figure]), or squeezed about its feet
-## ([method squeeze]).
+## figure whole, a monster's as well: not drawn ([method hide_figure]), squeezed about its feet
+## ([method squeeze]), or drawn away from its place and turned over ([method move_figure]).
 ##
 ## All are lent for a frame. Whoever needs one asks for it in every frame in which it does, of the
 ## sprite that [method World.character] has then: one may be freed, or made again, between two
 ## frames. In the first frame in which nobody asks it is back, whatever ended the move, so a drawer
-## that is cut short has nothing to undo. Of two who ask for a pose, or squeeze it, the last has it.
+## that is cut short has nothing to undo. Of two who ask for a pose, squeeze it or move it, the last
+## has it.
 ##
 ## A frame ends for it as the sprite moves on ([method CharacterSprite.advance]), which the [World]
 ## has it do after its drawers. A frame that leaves the sprite as it is (a hit-stop, a hero lying
@@ -29,8 +30,10 @@ var _pose: bool = false
 var _companion: bool = false
 var _hides: bool = false
 var _squeezes: bool = false
-## True while the figure isn't drawn.
+var _moves: bool = false
+## True while the figure isn't drawn, and while it is drawn away from its place.
 var _hidden: bool = false
+var _moved: bool = false
 ## True from the sprite's end of a frame until its life has moved on.
 var _ended: bool = false
 
@@ -70,6 +73,17 @@ func squeeze(share: Vector2) -> void:
 	_squeeze_to(share)
 
 
+## The figure is drawn [param by] pixels from its place in this frame, turned over backwards by
+## [param turned] radians about its feet (forwards below 0) and lifted as far as keeps all of it over
+## the row they stand on: a quarter turn lays it on its back. One that floats turns where it floats.
+## Its place, its marks and what it has shed stay. A fallen one lies as it fell.
+func move_figure(by: Vector2, turned: float = 0.0) -> void:
+	if _sprite.is_dead():
+		return
+	_moves = true
+	_move_to(by, turned)
+
+
 ## How far a figure squeezed about its rig's corner is moved for its feet to stay where they are.
 func foothold() -> Vector2:
 	return FEET * (Vector2.ONE - squeezed)
@@ -103,15 +117,20 @@ func _take_back() -> void:
 		_show_figure(true)
 	if not _squeezes:
 		_squeeze_to(Vector2.ONE)
+	if not _moves and _moved:
+		_move_to(Vector2.ZERO, 0.0)
 	_pose = false
 	_companion = false
 	_hides = false
 	_squeezes = false
+	_moves = false
 
 
 func _make_whole() -> void:
 	if _hidden:
 		_show_figure(true)
+	if _moved:
+		_move_to(Vector2.ZERO, 0.0)
 	_squeeze_to(Vector2.ONE)
 
 
@@ -119,6 +138,22 @@ func _squeeze_to(share: Vector2) -> void:
 	if share != squeezed:
 		squeezed = share
 		_repose.call()
+
+
+## Draws the figure [param by] pixels from its place, turned [param turned] radians. All that hangs on
+## it goes by its Mirror, which is turned about the middle of the feet's row.
+func _move_to(by: Vector2, turned: float) -> void:
+	_moved = by != Vector2.ZERO or turned != 0.0
+	var mirror := _sprite.get_node("Mirror") as Node2D
+	var rest := Vector2(0.0 if mirror.scale.x > 0.0 else 1.0, 0.0)
+	var feet: Vector2 = FEET - Vector2(0.0, SpriteBounds.hover(_sprite))
+	var box: Rect2i = SpriteBounds.box_of(_sprite)
+	var under: float = FEET.x - box.position.x if turned > 0.0 else box.end.x - FEET.x
+	var lift := Vector2(0.0, -under * absf(sin(turned)))
+	mirror.rotation = -mirror.scale.x * turned
+	mirror.position = (feet + lift + by - (feet - rest).rotated(mirror.rotation)).round()
+	if _sprite.monster != null:
+		_sprite.monster.queue_redraw()  # what its script draws, it draws where the Mirror is
 
 
 ## Shows the figure and what hangs on it, or none of it.
