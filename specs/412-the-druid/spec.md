@@ -41,6 +41,8 @@ brings it until all eight are done (414).
 - **R7. It costs what the others cost:** it has no more acts and sparks at once than the seven of today (`test_175`), and
   nothing is made or loaded in a fight. Where its moves last longer than theirs, more of its acts are on screen on
   average: the pull request says how many.
+- **R8. A monster pressed flat is flat whole.** What a monster's own script draws on it (a skeleton's rags) goes with its
+  figure when a look has that squeezed: under Trample, and the Shellback's Flattened, the rags hang in the air.
 
 ## Its numbers
 
@@ -151,6 +153,7 @@ In `tests/acceptance/test_412_the_druid.gd`.
 | R3 | `test_r3_each_move_is_seen_on_its_beat`, and `test_talent_pictures` | each landing drawn on its tick at the one it reached; every augment changes the drawing |
 | R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability; a step and a strike in the middle of each |
 | R6, R7 | the tests over every hero (175, 184, 264, 269, 291 and the rest) | they take it in by itself |
+| R8 | `test_r8_flat_whole` | a skeleton squeezed about its feet: nothing it draws is higher than its figure, and it is whole again after |
 
 R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
 
@@ -219,6 +222,7 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `game/dev/showcase_class_moments.gd` (what its moment has to bring about for each of its four to be seen: a hurt ally,
   damage kept)
 - `docs/combat/druid.md`
+- `game/entities/monsters/monster_life.gd` (R8 only)
 
 ## Open questions
 
