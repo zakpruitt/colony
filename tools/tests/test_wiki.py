@@ -18,11 +18,7 @@ from devkit import shell, shots
 from tests.support import png_size
 
 WIKI = wiki_media.WIKI
-PAGES = {
-    page.name: page.read_text(encoding="utf-8")
-    for page in sorted(WIKI.glob("*.html"))
-    if page.name != "roadmap.html"
-}
+PAGES = {page.name: page.read_text(encoding="utf-8") for page in sorted(WIKI.glob("*.html"))}
 EVERY = wiki_media.media()
 CLIPS = [item for item in EVERY if not item.still]
 # The most all of docs/wiki/ may weigh: it is fetched with the repository.
