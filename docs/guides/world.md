@@ -79,10 +79,9 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **A look paints in its own `tone()`, never its drawer's.** `drawer.tone()` is the class's: the two are
   the same until an ability skin is worn, so nothing shows the slip. A table of colours made from a
   tone is `AbilityLook.spark_colours()`, dropped with the tone in `dress`; one a look fills once
-  and keeps stays in the colourway of the first blow. `test_349`'s R2 plays the looks of the classes in its
-  `PLAYED` in a tone nobody has and fails on any other colour: add a class there when you write its looks. A
-  colour they mix from the tone (a line between its dim and its colour) is mixed again in `dress`, and stands in
-  the class's table under `tests/support/classes/`, in `mixed_colours`.
+  and keeps stays in the colourway of the first blow. `test_349`'s R2 plays every finished class's looks in a tone
+  nobody has and fails on any other colour. One a look mixes from the tone (a line between its dim and its colour) is
+  mixed again in `dress`, and stands in the class's table under `tests/support/classes/`, in `mixed_colours`.
 
 - **A look borrows its hero's pose, companion or whole figure in every frame that needs it, and gives none back**
   (`SpriteLoans`): from its `tick`, of the sprite `World.character` has then (it may be null, or another one than in
@@ -91,6 +90,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   one that topples, slips or is lifted is moved so. Most ways a move ends never reach a look, so whatever it had to
   undo would stay done. Hide a figure in no other way: with `visible` or `modulate` its marks go too, and the world
   writes both each frame. A test without a `World` asks before each `advance` of the sprite, as the world has it.
+- **Which act has the hero's figure is `ClassDrawer.figures`'**, and no other borrows it. An act that wants it takes it
+  as it begins, in the wind-up as at the use (`figures.take(act)`), and asks for it in every frame (`figures.of(act)`):
+  the sprite, or null once a stun, a fall, another ability, another act of its own or the fight's end has taken it. What
+  else the act shows goes on without it. A drawer with an `_started` of its own calls `super` for it.
 
 - **A look's `tick` finds the fighters where the last frame drew them, its `draw` where this one does**: `World.sync`
   moves the drawers on first. Place in `draw` what sits on a fighter that walks or is thrown. In a test nothing is
@@ -98,9 +101,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **A use the game skipped (a hitch, a window come back to) leaves its later landings without an act**: `find` gives
   `landed` none. Begin there what the use would have, as old as it would be by then (`ShellbackSlick._lay_out`), or
   show the blow alone; never an empty shape, whose zeros are places too (a wave ran from the enemies back through the
-  party to the map's edge). An act aimed at nobody but its own hero, as every landing is, faces right whichever way
-  the fight goes: `ShellbackLook.begin` has it face as its figure does. `HeroCardsFixture` plays both
+  party to the map's edge). `HeroCardsFixture` plays it, with the fight going either way
   (`_check_what_lands_unannounced`).
+- **An act faces where it goes, and one that goes nowhere as its hero does** (`ClassDrawer.begin`): one aimed at its own
+  hero, or begun for a landing within a few pixels of it, as the landing's place and the figure's are seldom the same.
 - **What a look lays on a hero's figure has to be nearly white to keep its colour.** The figure's shader paints the
   class's moving material over every lit pixel whose darkest channel is under 0.86 of its brightest (`NEAR_WHITE`,
   `flash.gdshader`), so a light in the class's `hot` comes out as the horn or the ice under it: mix the `hot` six
@@ -171,7 +175,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 
 - **Which way another fighter looks, and its colour, the world sets anew in every frame**, after the drawers' `tick`.
   A look that has an enemy look away or go pale does it from the `advance` of a node in the pool, which comes after
-  both (`ClockmakerTouch`). Its place and its size it moves in `tick`, by `SpriteLoans`.
+  both (`ClockmakerTouch`). Give it the side to look to, never a turn: two turns in one frame are none. Its place and
+  its size it moves in `tick`, by `SpriteLoans`.
+- **What is drawn about an enemy ends as that one falls**, in the look's `tick`: the party walks on at once, and nobody
+  is left where it stood.
 - **`middle_of` and `head_of` are where a fighter stands, not where its body is.** It lunges, swoops and is thrown
   back by its sprite's `seat.rig_shift()`, and a monster by its `monster.body.shift` besides. What is worn (a key,
   rings, cracks) goes along by both (`ClockmakerLook.own_shift_of`), or it hangs in the air behind.
