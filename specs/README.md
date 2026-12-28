@@ -675,7 +675,7 @@ fitted once for the whole cast (417) and the wiki (418). The designs are the ros
 | 420 | [What a guardian withstands](420-what-a-guardian-withstands/spec.md) (after a stun a guardian shakes the next ones off for 5 seconds, where it was stunned for up to half of a fight; a later guardian's damage grows more slowly; as hard as before where each first stands): in-progress | 398, 403 |
 | 406 | [The Shellback](406-the-shellback/spec.md) (a tank that keeps the damage it takes and pays it back: Duck In, Rollout, Slick, Give It Back): in-progress | 402, 403, 404, 405, 420 |
 | 407 | [The Charmer](407-the-charmer/spec.md) (a tank with a live snake: Shed Skin, Big Softy, Snake Dance, Swallowed Whole): provisional | 402, 403, 404, 405, 420, 411 |
-| 408 | [The Reaper](408-the-reaper/spec.md) (damage to a whole line: Out of the Mist, Sow and Reap, The Last Straw, Harvest Moon): provisional | 402, 403, 404, 405, 420 |
+| 408 | [The Reaper](408-the-reaper/spec.md) (damage to a whole line: Out of the Mist, Sow and Reap, The Last Straw, Harvest Moon): in-progress | 402, 403, 404, 405, 420 |
 | 409 | [The Enforcer](409-the-enforcer/spec.md) (damage with a puck, a shoulder and fists: Slap Shot, Into the Boards, Drop the Gloves, Hat Trick): provisional | 402, 403, 404, 405, 419, 420, 411 |
 | 410 | [The Lamplighter](410-the-lamplighter/spec.md) (a support that turns hits critical: Lit Ground, Moths, Dazzle, Pass the Flame): provisional | 402, 403, 404, 405, 420 |
 | 411 | [The Clockmaker](411-the-clockmaker/spec.md) (a support that finds more time: Wind Up, Once More, Turn It Back, Stop the Clock; and a move may say one small word): in-progress | 402, 403, 404, 405, 420 |
