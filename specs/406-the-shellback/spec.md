@@ -226,6 +226,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
   about there, loosen nothing it asserts, and name it in the pull request
 - `tests/acceptance/test_380_every_class.gd` (the hurt it does its front hero is kept, too)
 - `tests/support/hero_cards_fixture.gd`, `tests/acceptance/test_411_the_clockmaker.gd` (to stand on it)
+- `game/dev/showcase_class_moments.gd` (what its moment has to bring about for each of its four to be seen: a hurt ally,
+  damage kept)
 - `docs/combat/shellback.md`
 - `game/entities/sprite_loans.gd`, `game/entities/character_sprite.gd` and what else R8 needs under `game/entities/`,
   `docs/style-bible.md`, `docs/guides/world.md`

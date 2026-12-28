@@ -215,6 +215,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `tests/support/drawn_abilities_fixture.gd`, `tests/unit/test_talent_pictures.gd` and any other shared test or fixture
   whose fight lacks what a move waits for or asks about (a hurt ally, a blow that has been, damage kept): bring that
   about there, loosen nothing it asserts, and name it in the pull request
+- `game/dev/showcase_class_moments.gd` (what its moment has to bring about for each of its four to be seen: a hurt ally,
+  damage kept)
 - `docs/combat/reaper.md`
 
 ## Open questions
