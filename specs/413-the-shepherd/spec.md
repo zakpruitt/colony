@@ -217,8 +217,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `tests/support/drawn_abilities_fixture.gd`, `tests/unit/test_talent_pictures.gd` and any other shared test or fixture
   whose fight lacks what a move waits for or asks about (a hurt ally, a blow that has been, damage kept): bring that
   about there, loosen nothing it asserts, and name it in the pull request
-- `tests/acceptance/test_349_effects_that_follow_the_look.gd` (its name in `PLAYED`: its looks in a tone nobody has; what
-  they mix from their tone stands in its class table)
+- `tests/acceptance/test_349_effects_that_follow_the_look.gd` (only if it needs something of its looks: it plays every
+  finished class in a tone nobody has, and what they mix from their tone stands in its class table)
 - `game/dev/showcase_class_moments.gd` (what its moment has to bring about for each of its four to be seen: a hurt ally,
   damage kept)
 - `docs/combat/shepherd.md`
