@@ -22,7 +22,6 @@ const OLD_MAX_RANKS: Dictionary[StringName, int] = {
 	&"trade_post": 2,
 	&"deep_lore": 25,
 	&"foragers": 10,
-	&"drill_yard": 5,
 	&"provisions": 8,
 }
 const OLD_GOLD: int = 12_345_678

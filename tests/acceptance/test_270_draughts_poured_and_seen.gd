@@ -26,8 +26,8 @@ const COLOURS: Dictionary[StringName, StringName] = {
 	KEEN: &"ember", STOUT: &"claypits_light", LUCKY: &"gold", WISE: &"mage"
 }
 ## Each draught and the stat it raises, with how many Camp rows buy that stat. The rows that
-## word [method Upgrades.bench_share], [method Upgrades.forage_bonus] and
-## [method Upgrades.away_hours] are left alone: no draught raises those.
+## word [method Upgrades.forage_bonus] and [method Upgrades.away_hours] are left alone: no draught
+## raises those.
 const RAISES: Array[Array] = [
 	[KEEN, UpgradeDef.Stat.DAMAGE, 2],
 	[STOUT, UpgradeDef.Stat.HEALTH, 2],

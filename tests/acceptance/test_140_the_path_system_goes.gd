@@ -1,5 +1,5 @@
 extends ColonyTest
-## Spec 140, R3: a save is of the game's one version (14), and one of any other, or with a field of
+## Spec 140, R3: a save is of the game's one version (15), and one of any other, or with a field of
 ## the paths, which no hero has, is refused and kept beside the new game's.
 
 ## What the refused saves hold that a new game does not.
@@ -7,8 +7,8 @@ const SAVED_GOLD: int = 777
 const SAVED_TICKS: int = 50
 
 
-func test_r3_a_save_is_version_14() -> void:
-	assert_eq(Simulation.SAVE_VERSION, 14, "the save's version")
+func test_r3_a_save_is_version_15() -> void:
+	assert_eq(Simulation.SAVE_VERSION, 15, "the save's version")
 	var sim := Simulation.new(5)
 	var grown: Hero = sim.party.heroes[0]
 	raise(grown, 12)
@@ -16,7 +16,7 @@ func test_r3_a_save_is_version_14() -> void:
 	assert_true(grown.paragon.spend(TrainingDef.Stat.POWER) > 0 or grown.paragon.points() == 0)
 	var saved: Dictionary = _through_json(sim.to_save())
 	var version: float = saved["version"]
-	assert_eq(version, 14.0, "a new game's save is version 14")
+	assert_eq(version, 15.0, "a new game's save is version 15")
 	for field: String in ["heroes", "bench"]:
 		for hero: Variant in saved.get(field, []) as Array:
 			assert_false((hero as Dictionary).has("paths"), "a saved hero has no paths field")
@@ -42,19 +42,19 @@ func test_r3_an_older_save_is_refused() -> void:
 	for i: int in SAVED_TICKS:
 		played.step()
 	var good: Dictionary = _through_json(played.to_save())
-	assert_not_null(Simulation.from_save(good), "the version 14 save loads")
+	assert_not_null(Simulation.from_save(good), "the version 15 save loads")
 	var loaded: Main = main_on_save(JSON.stringify(good))
-	assert_eq(loaded.simulation.party.gold, SAVED_GOLD, "a Main loads the version 14 save")
+	assert_eq(loaded.simulation.party.gold, SAVED_GOLD, "a Main loads the version 15 save")
 	assert_eq(loaded.simulation.tick, SAVED_TICKS, "at its time")
 	loaded.free()
 	_delete_saved_files()
-	for version: int in [0, 1, 9, 13, 15]:
+	for version: int in [0, 1, 9, 14, 16]:
 		var data: Dictionary = good.duplicate(true)
 		data["version"] = version
 		_check_refused(data, "version %d" % version, ["version", str(version)])
 	var with_paths: Dictionary = good.duplicate(true)
 	(with_paths["heroes"][0] as Dictionary)["paths"] = [0, 0, 0]
-	_check_refused(with_paths, "a version 14 save with paths", ["paths"])
+	_check_refused(with_paths, "a version 15 save with paths", ["paths"])
 
 
 ## Checks [param data] is refused with a problem naming every word of [param named], and that a

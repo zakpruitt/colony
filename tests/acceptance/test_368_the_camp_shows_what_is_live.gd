@@ -9,7 +9,6 @@ const HEROES: ShopWindow.Page = ShopWindow.Page.HEROES
 const PETS: ShopWindow.Page = ShopWindow.Page.PETS
 const WORKS: ShopWindow.Page = ShopWindow.Page.WORKS
 const REQUESTS: ShopWindow.Page = ShopWindow.Page.REQUESTS
-const DRILL: StringName = &"drill_yard"
 const FORAGERS: StringName = &"foragers"
 const BENCH: Array[StringName] = [&"knight", &"cleric", &"tinker", &"mage"]
 const RICH: int = 100_000_000
@@ -147,16 +146,22 @@ func test_r1_the_trader_opens_requests_too() -> void:
 
 
 func test_r2_the_window_keeps_its_place() -> void:
-	for room: Vector2i in ROOMS:
+	var scrolled: int = 0
+	# Each room, then the small one with two hero windows open, over which the shelves scroll.
+	for i: int in 3:
+		var room: Vector2i = ROOMS[i % ROOMS.size()]
+		var heroes_open: int = 2 if i == 2 else 0
 		var first: Array[Rect2] = []
 		for full: bool in [false, true]:
 			var main: Main = _main(room)
+			_open_hero_windows(main, heroes_open)
 			if full:
 				_fill(main)
-			var scrolled: int = 0
 			for page: ShopWindow.Page in ShopWindow.Page.values():
 				var shop: ShopWindow = await _camp_on(main, page)
-				var what: String = "%s, %s, %s" % [room, full, CampTabs.NAMES[page]]
+				var what: String = (
+					"%s, over %d, %s, %s" % [room, heroes_open, full, CampTabs.NAMES[page]]
+				)
 				var stands: Array[Rect2] = [
 					shop.window().get_global_rect(),
 					shop.campsite.get_global_rect(),
@@ -175,9 +180,8 @@ func test_r2_the_window_keeps_its_place() -> void:
 				scrolled += 1 if over else 0
 				scroll.scroll_vertical = 1000
 				assert_eq(scroll.scroll_vertical > 0, over, "%s: it scrolls or not" % what)
-			if room == ROOM_SMALL:
-				assert_gt(scrolled, 0, "(a tab with a bar was among them)")
 			main.free()
+	assert_gt(scrolled, 0, "(a tab with a bar was among them)")
 
 
 static func _scroll_of(shop: ShopWindow, page: ShopWindow.Page) -> ScrollContainer:
@@ -260,11 +264,11 @@ func test_r3_a_row_mastered_as_it_shows_steps_aside() -> void:
 		for id: StringName in Content.resource_ids():
 			sim.party.set_resource(id, RICH)
 		var ids: Array[StringName] = _shelf_ids(UpgradeDef.Shelf.COLONY)
-		var top: int = Content.upgrade(DRILL).max_rank
-		sim.upgrades.set_rank(DRILL, top - 2)
+		var top: int = Content.upgrade(FORAGERS).max_rank
+		sim.upgrades.set_rank(FORAGERS, top - 2)
 		var shop: ShopWindow = await _camp_on(main, BUILDINGS)
-		var row: ShopRow = Shelves.row_of(shop, DRILL)
-		assert_ne(ids[-1], DRILL, "setup: a row for sale after it")
+		var row: ShopRow = Shelves.row_of(shop, FORAGERS)
+		assert_ne(ids[-1], FORAGERS, "setup: a row for sale after it")
 		assert_eq(_ids_of(_as_they_stand(shop, ids)), ids, "setup: today's order")
 		await _numbers_buy(main, ids)
 		var stood: Array[Rect2] = _rects_of(shop, ids)
@@ -272,7 +276,7 @@ func test_r3_a_row_mastered_as_it_shows_steps_aside() -> void:
 		# Clicked until its top rank, the pointer held on its price.
 		for i: int in 2:
 			await _click_there(main, spot)
-		assert_eq(sim.upgrades.rank(DRILL), top, "its last rank bought")
+		assert_eq(sim.upgrades.rank(FORAGERS), top, "its last rank bought")
 		assert_eq(_rects_of(shop, ids), stood, "no row has moved")
 		assert_true(row.mastered_label.is_visible_in_tree(), "it reads Mastered where it is")
 		assert_false(row.buy_button.is_visible_in_tree(), "with no price")
@@ -321,15 +325,14 @@ static func _ranks(sim: Simulation, ids: Array[StringName]) -> Array[int]:
 	return found
 
 
-## Every row of [param ids] still for sale but [constant DRILL] keeps the number of its place in
-## shop order, and that key buys it. The
-## list, which a key scrolls to its row, is left at its top.
+## Every row of [param ids] still for sale but [constant FORAGERS] keeps the number of its place in
+## shop order, and that key buys it. The list, which a key scrolls to its row, is left at its top.
 func _numbers_buy(main: Main, ids: Array[StringName]) -> void:
 	var sim: Simulation = main.simulation
 	for i: int in ids.size():
 		var top: int = Content.upgrade(ids[i]).max_rank
 		var before: int = sim.upgrades.rank(ids[i])
-		if ids[i] == DRILL or before >= top - 1:
+		if ids[i] == FORAGERS or before >= top - 1:
 			continue
 		var sold: ShopRow = Shelves.row_of(main.hud.shop, ids[i])
 		assert_true(sold.key_label.is_visible_in_tree(), "%s: its key" % ids[i])

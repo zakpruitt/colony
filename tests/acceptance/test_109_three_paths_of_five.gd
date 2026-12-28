@@ -292,7 +292,7 @@ func test_r4_the_order_of_use_is_kept() -> void:
 
 
 func test_r6_saves() -> void:
-	assert_eq(Simulation.SAVE_VERSION, 14)
+	assert_eq(Simulation.SAVE_VERSION, 15)
 	var sim := Simulation.new(SEED)
 	sim.party.artifacts.append(&"mage")
 	var mage: Hero = stand_in(sim.party, &"mage")
@@ -317,7 +317,7 @@ func test_r6_saves() -> void:
 	assert_eq(mage.talents(), order, "taken in that order")
 	var data: Dictionary = sim.to_save()
 	var version: int = data["version"]
-	assert_eq(version, 14, "saved at version 14")
+	assert_eq(version, 15, "saved at version 15")
 	var saved_talents: Array = data["heroes"][ROGUE_PLACE]["talents"]
 	assert_eq(saved_talents, _strings(order), "the order")
 	var back: Simulation = Simulation.from_save(_through_json(data))

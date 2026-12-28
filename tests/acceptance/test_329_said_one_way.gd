@@ -297,11 +297,8 @@ func test_r2_the_draughts_mark_has_its_room() -> void:
 
 func test_r3_xp_is_xp() -> void:
 	var lore: UpgradeDef = Content.upgrade(&"deep_lore")
-	var yard: UpgradeDef = Content.upgrade(&"drill_yard")
 	assert_eq(lore.gives, "XP")
-	assert_eq(yard.gives, "XP on the bench")
 	assert_string_ends_with(ShopRow.milestone_line(lore, 5), "% XP")
-	assert_string_ends_with(ShopRow.milestone_line(yard, 5), "% XP on the bench")
 	var blades: UpgradeDef = Content.upgrade(&"sharp_blades")
 	assert_string_ends_with(ShopRow.milestone_line(blades, 5), "% damage and healing")
 	var wise: DraughtDef = Content.draught(&"wise_draught")
@@ -312,6 +309,7 @@ func test_r3_xp_is_xp() -> void:
 	_frame(main, 0)
 	assert_string_contains(main.hud.draught_mark.tip_text(), ": XP +15% for the whole party")
 	main.free()
+	assert_eq(UiFormat.lower_first("XP to each hero"), "XP to each hero", "with words after it too")
 	assert_eq(UiFormat.lower_first("Opens locks"), "opens locks")
 	assert_eq(UiFormat.lower_first("A batch"), "a batch", "one letter is no word in capitals")
 	assert_eq(UiFormat.lower_first(""), "")

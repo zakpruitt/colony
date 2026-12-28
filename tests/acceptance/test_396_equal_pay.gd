@@ -176,11 +176,7 @@ func _check_kill(
 	given.assign(
 		_of_kind(told, SimEvent.Kind.XP_GAINED).map(func(e: SimEvent) -> int: return e.amount)
 	)
-	# Each hero going down has all of it, and then each at Camp its share.
-	var due: Array[int] = [xp, xp, xp, xp]
-	for hero: Hero in sim.party.bench:
-		due.append(roundi(xp * sim.upgrades.bench_share()))
-	assert_eq(given, due, "each hero's XP: " + what)
+	assert_eq(given, [xp, xp, xp, xp] as Array[int], "each hero's XP: " + what)
 	given.assign(
 		_of_kind(told, SimEvent.Kind.GOLD_GAINED).map(func(e: SimEvent) -> int: return e.amount)
 	)
@@ -221,10 +217,6 @@ func test_r2_deep_pay() -> void:
 			_check_kill(sim, area.monsters[0], times, true)
 			if EncounterRoll.guardian_at(area, stage) != &"":
 				_check_kill(sim, area.guardian, times)
-	var drilled: Simulation = _strong_on(&"mossy_hollow", 30)
-	drilled.upgrades.set_rank(&"drill_yard", 5)
-	bench_others(drilled, 1)
-	_check_kill(drilled, Content.area(&"mossy_hollow").monsters[0], TIMES[&"mossy_hollow"][30])
 	_check_the_rest_as_before()
 	_check_half_filled()
 

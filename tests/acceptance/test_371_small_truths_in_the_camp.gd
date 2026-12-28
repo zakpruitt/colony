@@ -2,7 +2,6 @@ extends CampFixture
 ## Acceptance tests for specs/371-small-truths-in-the-camp/spec.md, one per requirement.
 
 const ROOMS: Array[Vector2i] = [ROOM_LARGE, ROOM_SMALL]
-const YARD: StringName = &"drill_yard"
 const CLAYPITS: StringName = &"claypits"
 const SHORT: StringName = &"short_trip"
 const HOUNDS: StringName = &"claypits_hounds"
@@ -64,22 +63,6 @@ func test_r1_at_the_top_it_names_no_next_rank() -> void:
 	assert_eq(
 		_camp_tip(main, plate)[1].replace("\n", " "), "Rank 8 of 8. Every hero earns 14% more XP."
 	)
-
-
-# --- R2 ------------------------------------------------------------------------
-
-
-func test_r2_the_drill_yards_sentence_is_whole() -> void:
-	var def: UpgradeDef = Content.upgrade(YARD)
-	assert_eq(ShopRow.sentence(def), "Each rank gives benched heroes +9% of the party's XP.")
-	var main: Main = _main(ROOM_SMALL)
-	var sim: Simulation = main.simulation
-	sim.expedition.travel.guardians_beaten[def.opened_by] = true
-	var shop: ShopWindow = await _camp_on(main, ShopWindow.Page.COLONY)
-	var row: ShopRow = Shelves.row_of(shop, YARD)
-	assert_eq(row.card(sim).stand, "Each rank gives benched heroes +9% of the party's XP.")
-	assert_eq(row.gives_label.text, "Benched heroes' XP", "the row's own words")
-	assert_eq(ShopRow.milestone_line(def, 5), "+45% XP on the bench", "the banner's")
 
 
 # --- R4 ------------------------------------------------------------------------

@@ -15,9 +15,12 @@ const RAMPART: StringName = &"colony_rampart"
 
 
 ## The main scene in [param room], every upgrade at [param rank] (-1: its top), [param bench]
-## recruited onto the bench, the Camp open and drawn.
-func _camp_ranked(room: Vector2i, rank: int = 0, bench: Array[StringName] = []) -> Main:
+## recruited onto the bench, the Camp open over [param heroes_open] hero windows and drawn.
+func _camp_ranked(
+	room: Vector2i, rank: int = 0, bench: Array[StringName] = [], heroes_open: int = 0
+) -> Main:
 	var main: Main = _main(room)
+	_open_hero_windows(main, heroes_open)
 	var sim: Simulation = main.simulation
 	_set_all(sim, rank)
 	bring_to_camp(sim, bench)
@@ -73,7 +76,7 @@ func test_r1_a_thing_for_each() -> void:
 	assert_not_null(sheet, "the sheet is baked")
 	if sheet == null:
 		return
-	assert_eq(sheet.part_names.size(), 36, "36 parts")
+	assert_eq(sheet.part_names.size(), 33, "33 parts")
 	for id: StringName in Content.upgrade_ids():
 		for look: int in [1, 2, 3]:
 			assert_true(sheet.has_part(StringName("%s_%d" % [id, look])), "%s_%d" % [id, look])
@@ -292,7 +295,7 @@ func test_r4_a_rank_bought_is_seen() -> void:
 
 
 func test_r5_a_thing_answers() -> void:
-	var main: Main = await _camp_ranked(ROOM_SMALL, 0, [&"tinker"])
+	var main: Main = await _camp_ranked(ROOM_SMALL, 0, [&"tinker"], 2)
 	var sim: Simulation = main.simulation
 	var shop: ShopWindow = main.hud.shop
 	var scene: CampScene = shop.campsite

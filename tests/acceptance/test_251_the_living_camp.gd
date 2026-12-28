@@ -136,8 +136,9 @@ func test_r2_the_big_window() -> void:
 				1.0,
 				"%s: down to the bar's gap" % on
 			)
-			if page == ShopWindow.Page.COLONY and room == ROOM_SMALL:
-				assert_true(shop.colony_scroll.get_v_scroll_bar().visible, "%s: scrolls" % on)
+			if page == ShopWindow.Page.COLONY:
+				var bar: VScrollBar = shop.colony_scroll.get_v_scroll_bar()
+				assert_false(bar.visible, "%s: six rows unscrolled" % on)
 		assert_eq(shop.heroes.size.x, 792.0, "%s: Heroes across, with nothing to scroll" % what)
 		assert_eq(shop.pets.size.x, 792.0 - ShopWindow.SCROLL_ROOM, "%s: Pets across" % what)
 		# The longest words: none cut, none over another.
@@ -164,8 +165,7 @@ func test_r2_the_big_window() -> void:
 		main.free()
 	# Under two cascaded hero windows the scene still shows; the tab gives way.
 	var cascaded: Main = _main(ROOM_SMALL)
-	for hero: Hero in cascaded.simulation.party.heroes.slice(0, 2):
-		cascaded.hud.hero_windows.open(hero.id)
+	_open_hero_windows(cascaded, 2)
 	cascaded.ui.windows.open_window(ShopWindow.ID)
 	_frame(cascaded, 0)
 	await _frames()

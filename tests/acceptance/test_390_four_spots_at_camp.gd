@@ -1,6 +1,5 @@
 extends CampFixture
-## Acceptance tests for specs/390-four-spots-at-camp/spec.md, one per requirement. R8 is held by
-## runs of the measuring player too (tools/tests/runs/test_sim_saves.py), with the game's classes.
+## Acceptance tests for specs/390-four-spots-at-camp/spec.md, one per requirement.
 ##
 ## The rules are tried on a simulation alone; the tab on the main scene with its processing off, the
 ## Camp open on its Heroes tab, played by hand a frame at a time. Where a role needs more heroes
@@ -280,7 +279,7 @@ func test_r1_one_of_each_is_asked_in_one_place() -> void:
 
 
 func test_r2_a_save_holds_one_of_each() -> void:
-	assert_eq(Simulation.SAVE_VERSION, 14, "the save's version stays")
+	assert_eq(Simulation.SAVE_VERSION, 15, "the save's version")
 	var refused: Dictionary[String, Array] = {
 		"two of a role": [KNIGHT, ROGUE, MAGE, CLERIC] as Array[StringName],
 		"a role missing": [KNIGHT, ROGUE, BARD] as Array[StringName],
@@ -852,54 +851,6 @@ func _clear_of_each_other(card: RosterCard, at: Rect2, what: String) -> void:
 		for j: int in range(i + 1, names.size()):
 			var other: Rect2 = parts[names[j]]
 			assert_false(part.intersects(other), "%s: %s on %s" % [what, names[i], names[j]])
-
-
-# --- R8 ------------------------------------------------------------------------
-
-
-## Of two of a role at camp, which no run can have yet, the measuring player sends the lower down
-## first, once the hero in their spot is at the cap.
-func test_r8_the_lower_of_two_goes_down_first() -> void:
-	add_class_like(ROGUE, &"test_blade", "Blade")
-	var sim := Simulation.new(1)
-	var mage: Hero = bench_hero(sim, Content.hero_class(MAGE), 60)
-	var blade: Hero = bench_hero(sim, Content.hero_class(&"test_blade"), 40)
-	var tinker: Hero = bench_hero(sim, Content.hero_class(TINKER), 40)
-	var player := RunPlayer.new(sim)
-	player.rotates = true
-	set_party_level(sim, 99)
-	player.play(0)
-	assert_eq(
-		sim.roster.waiting(), [] as Array[int], "nobody going down is at the cap: no one goes"
-	)
-	set_level(sim.party.heroes[ROGUE_PLACE], Hero.LEVEL_CAP)
-	player.play(0)
-	assert_eq(sim.roster.waiting(), [blade.id] as Array[int], "the lower of the two, no one else")
-	assert_false(RunPlayer.is_due(tinker, sim), "the Bard is not at the cap: the Tinker stays")
-	_at_the_next_camp(sim)
-	player.play(0)
-	assert_eq(sim.roster.waiting(), [] as Array[int], "it climbs: the other waits its turn")
-	set_level(blade, Hero.LEVEL_CAP)
-	player.play(0)
-	assert_eq(sim.roster.waiting(), [mage.id] as Array[int], "at the cap: then the other")
-	_at_the_next_camp(sim)
-	set_level(mage, Hero.LEVEL_CAP)
-	player.play(0)
-	assert_eq(sim.roster.waiting(), [] as Array[int], "all of the role at the cap: none goes again")
-
-
-## The works send whom the rotation leaves at camp, and keep home who goes down next.
-func test_r8_the_works_keep_home_who_goes_down_next() -> void:
-	for rotating: bool in [false, true]:
-		var sim := Simulation.new(1)
-		var mage: int = bench_hero(sim, Content.hero_class(MAGE), 60).id
-		var tinker: int = bench_hero(sim, Content.hero_class(TINKER), 60).id
-		set_level(sim.party.heroes[ROGUE_PLACE], Hero.LEVEL_CAP)
-		WorksPlayer.new(2.0, rotating, false, false, false).look(sim)
-		sim.step()
-		var kept: Gathering.State = Gathering.State.NONE if rotating else Gathering.State.OUT
-		assert_eq(sim.gathering.state_of(mage), kept, "rotating %s: the Mage" % rotating)
-		assert_eq(sim.gathering.state_of(tinker), Gathering.State.OUT, "and the Tinker is sent")
 
 
 # --- R9 ------------------------------------------------------------------------

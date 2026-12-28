@@ -424,7 +424,7 @@ func _until_swapped(sim: Simulation, asked: Array[int]) -> Array[SimEvent]:
 # --- R5 ------------------------------------------------------------------------
 
 
-## R5: a benched hero earns nothing and does nothing, and its tree is planned by command.
+## R5: a benched hero does nothing but keep up with the four, and its tree is planned by command.
 func test_r5_a_benched_hero() -> void:
 	var sim: Simulation = _with_recruit(1, Labyrinth.Shape.FLAT)
 	sim.roster.swap(FIRST_RECRUIT)
@@ -432,7 +432,7 @@ func test_r5_a_benched_hero() -> void:
 	var knight: Hero = sim.party.hero(1)
 	assert_eq(sim.party.bench, [knight] as Array[Hero], "the knight is benched")
 	raise(knight, 4)
-	var before: Array = [knight.level, knight.xp]
+	var before: int = knight.xp
 	var won: int = 0
 	var events: Array[SimEvent] = []
 	for i: int in LIMIT_TICKS:
@@ -444,30 +444,27 @@ func test_r5_a_benched_hero() -> void:
 		if won >= 10:
 			break
 	assert_gte(won, 10, "ten fights won")
-	assert_eq([knight.level, knight.xp], before, "nothing earned")
+	var least: int = sim.party.heroes[0].xp
+	for hero: Hero in sim.party.heroes:
+		least = mini(least, hero.xp)
+	assert_gt(least, before, "the four earned more XP than it had")
+	assert_eq(knight.xp, least, "it is given what it was short of the least of them, no more")
 	for e: SimEvent in events:
 		var by: bool = (
-			(e.kind == SimEvent.Kind.XP_GAINED and e.target_id == 1)
-			or (
-				(
-					[
-						SimEvent.Kind.QUEST_STARTED,
-						SimEvent.Kind.QUEST_DONE,
-						SimEvent.Kind.GATE_STARTED,
-						SimEvent.Kind.ATTACK_STARTED
-					]
-					. has(e.kind)
-				)
-				and e.source_id == 1
+			(
+				[
+					SimEvent.Kind.QUEST_STARTED,
+					SimEvent.Kind.QUEST_DONE,
+					SimEvent.Kind.GATE_STARTED,
+					SimEvent.Kind.ATTACK_STARTED
+				]
+				. has(e.kind)
 			)
+			and e.source_id == 1
 		)
 		assert_false(by, "the benched knight in %s" % SimEvent.Kind.keys()[e.kind])
 		if by:
 			break
-	var gained: int = 0
-	for hero: Hero in sim.party.heroes:
-		gained += hero.xp
-	assert_gt(gained, 0, "the four earned XP")
 
 	# Its tree, by command.
 	var benched := Simulation.new(1)
@@ -515,8 +512,8 @@ func test_r6_saves() -> void:
 	raise(knight, 6)
 	knight.take_talent(&"skyfall")
 	var data: Dictionary = _through_json(sim.to_save())
-	assert_eq(SaveChecks.whole(data["version"]), 14, "version 14")
-	assert_eq(Simulation.SAVE_VERSION, 14)
+	assert_eq(SaveChecks.whole(data["version"]), 15, "version 15")
+	assert_eq(Simulation.SAVE_VERSION, 15)
 	var artifacts: Array = data["artifacts"]
 	assert_eq(artifacts, [String(RECRUIT_CLASS)], "the artifact found")
 	var bench: Array = data["bench"]

@@ -770,7 +770,7 @@ func test_r11_help_wiki_and_showcase() -> void:
 		keys[str(entry[0])] = str(entry[1])
 	# Spec 068 R2: the help calls the shop what its button does, the Camp.
 	assert_string_contains(str(keys.get("U", "")), "Camp", "U opens the shop")
-	assert_string_contains(str(keys.get("1-7", "")), "Upgrade tabs", "1-7 buy in it")
+	assert_string_contains(str(keys.get("1-6", "")), "Upgrade tabs", "1-6 buy in it")
 	assert_string_contains(str(keys.get("B", "")), "Upgrade tabs", "B switches auto-buy")
 	var wiki: String = FileAccess.get_file_as_string(WIKI)
 	for phrase: String in ["065 Camp upgrades you can see", "pips", "Mastered", "every fifth rank"]:
