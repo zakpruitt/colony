@@ -3,7 +3,7 @@ extends RefCounted
 ## What a hero's companion ([HeroCompanion]) shows and would draw now, class by class, for a test to
 ## hold: headless Godot draws no pixels.
 
-## By class, what its companion lays its pixels in: a [PixelInk] or a [PixelTube] each.
+## By class, what its companion lays its pixels in: a [PixelInk] or a [PixelTube] each, or a list.
 const INKS: Dictionary[StringName, Array] = {
 	&"shellback": [&"stalks", &"slime"],
 	&"charmer": [&"neck", &"face", &"tail"],
@@ -51,10 +51,12 @@ static func drawn_by(sprite: CharacterSprite) -> PackedStringArray:
 	if lamb != null:
 		said.append("stance %d, %d up" % [lamb.stance, lamb.lift])
 	for named: StringName in INKS.get(sprite.look.hero_class, []):
-		var ink: RefCounted = sprite.companion.get(named)
-		var pixels: PackedVector2Array = ink.call(&"pixels")
-		for pixel: Vector2 in pixels:
-			said.append("%s: %s %s" % [named, pixel, ink.call(&"colour_at", Vector2i(pixel))])
+		var held: Variant = sprite.companion.get(named)
+		var inks: Array = held if held is Array else [held]
+		for ink: RefCounted in inks:
+			var pixels: PackedVector2Array = ink.call(&"pixels")
+			for pixel: Vector2 in pixels:
+				said.append("%s: %s %s" % [named, pixel, ink.call(&"colour_at", Vector2i(pixel))])
 	return said
 
 

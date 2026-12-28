@@ -702,7 +702,7 @@ func test_r8_the_shellbacks_eyes_go_their_own_ways() -> void:
 			out[eye].append(snail.eye_out(eye) > 0.9)
 			for x: int in 2:
 				var pixel := Vector2i(snail.eye_at(eye)) + Vector2i(x, 1)
-				if snail.stalks.colour_at(pixel) == tone.hot:
+				if snail.stalks[eye].colour_at(pixel) == tone.hot:
 					looks[eye][x] = true
 	_let_live(sprite, 60.0, see)
 	var together: int = 0

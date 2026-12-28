@@ -52,8 +52,10 @@ var _parts: Dictionary[StringName, Sprite2D] = {}
 ## takes.
 var _canvases: Array[Node2D] = []
 var _loose: Array[Node2D] = []
-## Per canvas, the part it is over, &"" for one over the whole figure.
+## Per canvas, the part it is over by its name and as it is drawn; &"" and null for one over the
+## whole figure.
 var _ridden: Array[StringName] = []
+var _carriers: Array[Sprite2D] = []
 ## How far its hero walks, from 0 to 1, and whether it has fallen, as last posed.
 var _walking: float = 0.0
 var _fallen: bool = false
@@ -190,11 +192,10 @@ func _taken_things() -> Array[Node2D]:
 
 ## Its hero is posed anew, as it is every frame: what has to be right on the figure at once.
 func _follow_pose() -> void:
-	for index: int in _canvases.size():
-		if not _ridden[index].is_empty():
-			var nudged: Vector2 = _parts[_ridden[index]].offset
-			if _canvases[index].position != nudged:
-				_canvases[index].position = nudged  # the part breathes
+	for index: int in _carriers.size():
+		var part: Sprite2D = _carriers[index]
+		if part != null and part.offset != _canvases[index].position:
+			_canvases[index].position = part.offset  # the part breathes
 
 
 ## [param _delta] seconds have gone by, none in a stall or when it is given back: what a script of
@@ -219,9 +220,11 @@ func _open_canvas(drawer: Callable, over: StringName = &"") -> Node2D:
 	canvas.material = material
 	canvas.visibility_layer = visibility_layer
 	canvas.draw.connect(drawer)
-	(_mirror if over.is_empty() else _parts[over]).add_child(canvas)
+	var carrier: Sprite2D = _parts.get(over, null)
+	(carrier if carrier != null else _mirror).add_child(canvas)
 	_canvases.append(canvas)
 	_ridden.append(over)
+	_carriers.append(carrier)
 	return canvas
 
 
