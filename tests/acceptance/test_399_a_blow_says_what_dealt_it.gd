@@ -365,7 +365,7 @@ func test_r2_the_tally_names_it() -> void:
 		var told: Array[SimEvent] = sim.drain_events()
 		told = told.slice(_kinds_of(told).rfind(SimEvent.Kind.ENCOUNTER_STARTED))
 		for i: int in HURT_FOR:
-			heroes[1].health = mini(heroes[1].health, heroes[1].max_health / 2)
+			keep_hurt(sim.expedition.battle, heroes[1])
 			told += run_ticks(sim, 1)
 		told += run_until_told(sim, SimEvent.Kind.ENCOUNTER_ENDED, LIMIT_TICKS_5_MIN)
 		# Told without the statuses that would share them, so that each blow is whole.

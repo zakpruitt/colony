@@ -2850,7 +2850,8 @@ it alone may leave `move` empty: that hint is for a hero's body.
   from the effect's user; `Does.UNDO` heals an ally of the last blow that hurt it and sends as much back to who
   dealt it. Either is as much damage as there was, times the effect's `multiplier`: only a shield or a
   stop changes it as it lands, and it is no blow of the user's own to repeat (`Blow.again`, `SimEvent.again`).
-  What an ability strikes back at is settled in
+  An action with either on its target is not ready while that one has no such blow (`BattleAbilities.ready_target`):
+  whatever else it does, it would be spent for nothing. What it strikes back at is settled in
   `BattleAbilities.use` before the first of its effects, for all of them, those that come later too
   (`BattleAbilities.Past`): the blows each landing of an `UNDO` undoes, which the ally forgets there and then, who
   feels each of them (its dealer, or the nearest enemy when that one has fallen), and with them the enemy that

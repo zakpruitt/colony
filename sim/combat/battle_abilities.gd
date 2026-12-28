@@ -6,6 +6,8 @@ extends RefCounted
 
 ## How deep passives may set off passives within one moment, a guard against endless chains.
 const MAX_CHAIN: int = 4
+## What an effect does with a blow that has been: nothing, where there was none.
+const OF_A_BLOW: Array[AbilityEffect.Does] = [AbilityEffect.Does.REPEAT, AbilityEffect.Does.UNDO]
 
 
 ## An action chosen and whom it is aimed at.
@@ -63,7 +65,8 @@ static func choose(battle: Battle, c: Combatant, heal_first: bool) -> Choice:
 
 ## Whom [param c] would use [param ability] on now, or null unless it is an action off cooldown
 ## with someone to aim at and its condition holds. With [param heal_first] (its strikes mend, and
-## an ally is hurt) an action aimed at an enemy is not ready.
+## an ally is hurt) an action aimed at an enemy is not ready. Nor is one that has a blow of its
+## target's happen again, or undoes one, while that one has none.
 static func ready_target(
 	battle: Battle, c: Combatant, ability: AbilityDef, heal_first: bool
 ) -> Combatant:
@@ -72,9 +75,21 @@ static func ready_target(
 	if heal_first and not ability.aims_at_ally():
 		return null
 	var target: Combatant = aim(battle, c, ability)
-	if target != null and _condition_holds(battle, c, ability, target):
-		return target
-	return null
+	if target == null or not _condition_holds(battle, c, ability, target):
+		return null
+	return target if _has_its_blow(battle, c, ability, target) else null
+
+
+## False if [param c]'s [param ability] does something with a blow of [param target]'s own or on it
+## ([constant OF_A_BLOW]) and there is none.
+static func _has_its_blow(
+	battle: Battle, c: Combatant, ability: AbilityDef, target: Combatant
+) -> bool:
+	for effect: AbilityEffect in ability.effects:
+		if effect.does in OF_A_BLOW and effect.lands == AbilityEffect.Lands.TARGET:
+			if not lands_on(battle, c, effect, target, target, target.x):
+				return false
+	return true
 
 
 ## Whom [param c]'s action [param ability] aims at now, or null. One it is walking up to someone to

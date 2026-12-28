@@ -255,7 +255,7 @@ func _measured(
 		if i == MEASURED:
 			hero.abilities.clear()
 		if hurt:
-			hero.health = hero.max_health / 2
+			keep_hurt(battle, hero)
 		battle.step()
 		for event: SimEvent in battle.drain_events():
 			if event.kind == SimEvent.Kind.HIT and event.source_id == HERO:

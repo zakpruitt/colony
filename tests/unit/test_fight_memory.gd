@@ -1,7 +1,7 @@
 extends QuietFightFixture
 ## FightMemory (spec 403): which of the blows it is told of a fighter keeps, and as what; and when
-## an ability asks for them (411's R9): before any of it lands. What an ability makes of them is
-## test_403's.
+## an ability asks for them (411's R9 and R10): before it begins, and before any of it lands. What
+## an ability makes of them is test_403's.
 
 const PASSIVE := Battle.Via.PASSIVE
 const STATUS := Battle.Via.STATUS
@@ -65,6 +65,49 @@ func test_who_struck_it_and_what_that_took() -> void:
 
 
 # --- When an ability asks for them -------------------------------------------
+
+
+## An action that has a blow of its target's happen again, or undoes one, is not ready while that
+## one has none, whatever else it does.
+func test_an_action_waits_for_the_blow_it_goes_by() -> void:
+	var haste: AbilityEffect = _st("HASTED", LONG, 0.5, "TARGET")
+	for best: bool in [false, true]:
+		var again: AbilityDef = _action(
+			&"again",
+			[haste, _fx("REPEAT", "TARGET", {"best": best, "delay": 0.2})],
+			{"aim": "DAMAGE_ALLY"}
+		)
+		var fight: Battle = _quiet()
+		assert_eq(_ready_for(fight, again), -1, "its target has struck nobody")
+		_blow(fight, USER, FOE, 5)
+		_blow(fight, FOE, FRIEND, 5)
+		assert_eq(_ready_for(fight, again), -1, "and another's blow is none of its")
+		_blow(fight, FRIEND, FOE, 5)
+		assert_eq(_ready_for(fight, again), FRIEND, "until it has")
+
+	var back: AbilityDef = _action(&"back", [haste, _fx("UNDO", "TARGET")], {"aim": "WEAKEST_ALLY"})
+	var battle: Battle = _quiet()
+	battle.combatant(FRIEND).health = 50
+	assert_eq(_ready_for(battle, back), -1, "it is hurt, but by no blow")
+	_give_status(battle, USER, FRIEND, _st("SHIELDED", LONG, 0.1, "TARGET", BY_HEALTH))
+	_blow(battle, FOE, FRIEND, 5)
+	assert_eq(_ready_for(battle, back), -1, "nor by one its shield took")
+	_blow(battle, FOE, FRIEND, 10)
+	assert_eq(_ready_for(battle, back), FRIEND, "until one takes health")
+	_told_by(battle, USER, back, FRIEND)
+	assert_eq(_ready_for(battle, back), -1, "and not when that one is undone")
+
+	# Whatever it does to every ally's blow finds whoever has one.
+	for does: String in ["REPEAT", "UNDO"]:
+		var every: AbilityDef = _action(&"every", [haste, _fx(does, "ALLIES")], {"aim": "SELF"})
+		assert_eq(_ready_for(_quiet(), every), USER, "%s for every ally waits for none" % does)
+
+
+## Whom hero 1 would use [param ability] on now, or -1 while it is not ready.
+func _ready_for(battle: Battle, ability: AbilityDef) -> int:
+	var user: Combatant = battle.combatant(USER)
+	var target: Combatant = BattleAbilities.ready_target(battle, user, ability, false)
+	return target.id if target != null else -1
 
 
 ## What an ability does later to who struck its ally, and to the blow before, goes by the fight as
