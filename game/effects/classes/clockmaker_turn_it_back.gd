@@ -3,8 +3,8 @@ extends ClockmakerLook
 ## Turn It Back. While it winds up, the Clockmaker swings the watch backwards on its chain, and a
 ## clock face opens behind the ally, its hands running backwards. The enemy that struck the ally
 ## last goes to it once more and is pulled back past its place, by rings round its waist, and the
-## number of its blow goes along ("pulling"): the blow lands on it at the use. The face runs on a
-## little and breaks up ("turned").
+## number of its blow goes along ("pulling"): the blow lands on it at the use ("felt"). The face
+## runs on a little and breaks up ("turned").
 ##
 ## Further Back: the hands go round once more, and the enemy of the blow before is pulled back too.
 ## Haven't We Met: the enemy steps forward again, stops, wonders, and is pulled back; the hands go
@@ -52,9 +52,6 @@ class Turning:
 	var cracked: bool = false
 	## The age the face begins to go at.
 	var closes: float = INF
-	## Who a blow has landed on, and the ages they did.
-	var struck: Array[int] = []
-	var struck_at := PackedFloat32Array()
 
 	func add(pull: Pull) -> void:
 		pulls.append(pull)
@@ -326,11 +323,13 @@ func _carry(number: FxText, act: ClassDrawer.Act, pull: Pull) -> bool:
 
 ## The use undid a blow: it has landed on who dealt it.
 func struck(event: SimEvent) -> void:
+	if event.kind != SimEvent.Kind.HIT:
+		return
+	_feel(event, event.target_id)
 	var act: ClassDrawer.Act = drawer.find(&"turned", event.source_id)
-	if act == null or event.kind != SimEvent.Kind.HIT:
+	if act == null:
 		return
 	var turning: Turning = drawer.shape_of(act) as Turning
-	_land(act, event.target_id)
 	if turning.first == null or turning.first.who != event.target_id:
 		if turning.first != null:
 			turning.first.let_go = 0.0
@@ -338,18 +337,14 @@ func struck(event: SimEvent) -> void:
 
 
 func landed(event: SimEvent, _effect: AbilityEffect, _augment: StringName) -> void:
-	var act: ClassDrawer.Act = drawer.find(&"turned", event.source_id)
-	if act == null:
-		return
 	for i: int in drawer.reached_count():
 		if drawer.reached(i) >= Expedition.FIRST_MONSTER_ID:
-			_land(act, drawer.reached(i))
+			_feel(event, drawer.reached(i))
 
 
-func _land(act: ClassDrawer.Act, who: int) -> void:
-	var turning: Turning = drawer.shape_of(act) as Turning
-	turning.struck.append(who)
-	turning.struck_at.append(act.age)
+## The blow that [param event] tells of has come back to enemy [param who].
+func _feel(event: SimEvent, who: int) -> void:
+	drawer.begin(&"felt", event, LANDS).target = who
 
 
 ## The enemy is weakened, and so younger, or bleeds from its scars.
@@ -529,12 +524,13 @@ func draw(act: ClassDrawer.Act) -> void:
 			var turning: Turning = drawer.shape_of(act) as Turning
 			if act.look == &"turned":
 				draw_click(act, act.age)
-				_draw_struck(act, turning)
 			for pull: Pull in turning.pulls:
 				var had: bool = act.age >= pull.caught and act.age < minf(pull.lands, pull.let_go)
 				if had and drawer.standing(pull.who):
 					_draw_rings(act, turning, pull)
 			_draw_watch(act)
+		&"felt":
+			_draw_felt(act)
 		&"worn":
 			if (drawer.shape_of(act) as Worn).scars:
 				_draw_scars(act)
@@ -578,19 +574,17 @@ static func _swung(hand: Vector2, since: float, out: float, facing: float) -> Ve
 	return hand + Vector2(0.0, -4.0) + round_it * Vector2(out, out * 0.85)
 
 
-## A ring that closes on each enemy a blow has just come back to, and its strokes.
-func _draw_struck(act: ClassDrawer.Act, turning: Turning) -> void:
-	for i: int in turning.struck.size():
-		var share: float = (act.age - turning.struck_at[i]) / LANDS
-		var who: int = turning.struck[i]
-		if share >= 1.0 or drawer.world().character(who) == null:
-			continue
-		var at: Vector2 = drawer.middle_of(who) + shift_of(who)
-		var wide: float = roundf(lerpf(LANDS_FROM, LANDS_TO, DrawerMath.ease_out(share)))
-		ring(at, Vector2(wide, wide), lines.hot if share < 0.5 else lines.colour)
-		for side: int in 4:
-			var out: Vector2 = Vector2.from_angle(PI / 4.0 + side * PI / 2.0)
-			stroke(at + out * lerpf(4.0, 11.0, share), out, 4.0 * (1.0 - share), Color.WHITE)
+## A ring that closes on the enemy a blow has just come back to, and its strokes.
+func _draw_felt(act: ClassDrawer.Act) -> void:
+	if drawer.world().character(act.target) == null:
+		return
+	var share: float = act.age / act.life
+	var at: Vector2 = drawer.middle_of(act.target) + shift_of(act.target)
+	var wide: float = roundf(lerpf(LANDS_FROM, LANDS_TO, DrawerMath.ease_out(share)))
+	ring(at, Vector2(wide, wide), lines.hot if share < 0.5 else lines.colour)
+	for side: int in 4:
+		var out: Vector2 = Vector2.from_angle(PI / 4.0 + side * PI / 2.0)
+		stroke(at + out * lerpf(4.0, 11.0, share), out, 4.0 * (1.0 - share), Color.WHITE)
 
 
 ## The lines open on the enemy so far.

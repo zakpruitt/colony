@@ -179,11 +179,11 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 	elif augment == CUCKOO:
 		var out := Out.new()
 		out.struck = drawer.reached_at(0, true)
+		_burst(out.struck)
 		if wound != null:
 			wound.bird = INF
 			out.ally = act.target
-		drawer.keep(drawer.begin(&"bird", event, BIRD_BACK + DOORS_CLOSE), out)
-		_burst(out.struck)
+			drawer.keep(drawer.begin(&"bird", event, BIRD_BACK + DOORS_CLOSE), out)
 
 
 ## A few sparks where a wheel or the bird strikes.
