@@ -1,0 +1,93 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 5
+delay = 0.3
+repeats = 2
+every = 0.5
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 5
+delay = 1.3
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"and_again"
+display_name = "And Again"
+description = "It happens a third time."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 0
+does = 5
+multiplier = 0.6
+delay = 1.7
+best = true
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"the_good_one"
+display_name = "The Good One"
+description = "Then its best blow of the fight happens again too."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 5
+does = 4
+status = 13
+seconds = 3.0
+amount = 1.0
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"out_of_step"
+display_name = "Out of Step"
+description = "The nearest enemy is busy with the last one, and misses."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 3
+does = 5
+delay = 0.8
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"all_of_you"
+display_name = "All of You"
+description = "One blow of every ally happens again."
+needs = &"and_again"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"word_for_word"
+display_name = "Word for Word"
+description = "The first two are half as hard again."
+needs = &"the_good_one"
+strengthens = 0.5
+
+[resource]
+script = ExtResource("1")
+id = &"once_more"
+display_name = "Once More"
+description = "The damage hero's last blow happens again, and then again."
+move = &"cast"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 8.0
+windup = 0.3
+ready_at_start = true
+aim = 6
+anywhere = true
