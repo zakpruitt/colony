@@ -54,7 +54,7 @@ class ThePng(Sheets):
 
 class Categories(Sheets):
     def test_each_category_s_size(self) -> None:
-        fixed = {"hero": (32, 32), "item": (16, 16), "tile": (16, 16)}
+        fixed = {"hero": (32, 32), "pose": (32, 32), "item": (16, 16), "tile": (16, 16)}
         most = {
             **dict.fromkeys(("monster_small", "monster_large", "boss", "fx", "ui"), (64, 64)),
             "pet": (16, 16),
@@ -148,6 +148,49 @@ class Folders(Sheets):
             ],
         )
         self.assertFalse([problem for problem in self.lint() if "fx/bare" in problem])
+
+    def test_a_class_s_poses_stand_in_for_its_figure_s_parts(self) -> None:
+        # The made-up class's canvas is 6x6, the wrong size for a `hero` or a `pose` of the game's.
+        size = "is wrong: a `"
+        parts = {"body": BODY, "head] pivot=2,3": HEAD, "arm] pivot=3,3": BODY, "weapon": BODY}
+        self.baked("sprites/heroes/knight.px", px(parts, colours=KNIGHT, pivot="2,5", crown="2,0"))
+
+        def poses(name: str, parts: dict[str, list[str]], category: str = "pose", **more: object) -> None:
+            told = {"colours": KNIGHT, "pivot": "2,5", **more}
+            self.baked(f"sprites/heroes/{name}.px", px(parts, category, **told))
+
+        def said_of(parts: dict[str, list[str]], **more: object) -> list[str]:
+            """What is said of the knight's poses, but for the size."""
+            poses("knight_poses", parts, **more)
+            problems = [problem for problem in self.lint() if size not in problem]
+            self.assertTrue(all("/knight_poses.px: " in problem for problem in problems), problems)
+            return [problem.partition(": ")[2] for problem in problems]
+
+        raised = {"up_arm] pivot=3,4": BODY, "up_weapon] pivot=4,4": BODY}
+        self.assertEqual(said_of(raised), [])
+        self.assertEqual(said_of({**raised, "laid_out_head] pivot=2,3": HEAD, "bare_arm": BODY}), [])
+        self.assertEqual(said_of(raised, colours={**KNIGHT, "o": "knight_dim"}), [])
+        strange = said_of({**raised, "up_tail": BODY, "arm": BODY, "_arm": BODY, "uparm": BODY})
+        self.assertEqual(len(strange), 1, strange)
+        self.assertTrue(strange[0].startswith("part `up_tail`, `arm`, `_arm`, `uparm`: "), strange)
+        self.assertIn("`<pose>_<part>`", strange[0])
+        self.assertIn("body, head, arm, weapon", strange[0])
+        for more, words in (
+            ({"pivot": "3,5"}, "pivot 3,5, its figure's is 2,5"),
+            ({"parts": {"up_arm": block(7, 6)}}, "canvas 7x6, its figure's is 6x6"),
+            ({"colours": {**KNIGHT, "o": "mage"}}, "drawn in mage: "),
+            ({"category": "hero"}, "category `hero`: "),
+        ):
+            said = said_of(**{"parts": raised, **more})
+            self.assertEqual(len(said), 1, said)
+            self.assertIn(words, said[0])
+        poses("knight_poses", raised)
+        poses("jester_poses", raised)
+        poses("tall", raised)
+        self.assert_only(
+            [problem for problem in self.lint() if size not in problem],
+            [("jester_poses.px", "no figure at"), ("tall.px", "a `pose` sheet is `<class>_poses.px`")],
+        )
 
     def test_a_skin_keeps_its_class_s_rig_and_colours(self) -> None:
         self.baked("sprites/heroes/knight.px", hero())

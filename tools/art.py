@@ -310,6 +310,7 @@ class Category:
 
 CATEGORIES: dict[str, Category] = {
     "hero": Category(size=(32, 32)),
+    "pose": Category(size=(32, 32)),
     "monster_small": Category(),
     "monster_large": Category(),
     "boss": Category(),
@@ -341,11 +342,65 @@ def style_problems(sprite: Sprite, deepglow: Colours) -> list[str]:
     return problems + category.problems(sprite, deepglow)
 
 
-def hero_problems(sprite: Sprite, _source: Path, _assets: Path, _deepglow: Colours) -> list[str]:
-    """A hero's sheet has a crown."""
+# What the file name of a class's sheet of poses adds to the class's id.
+POSES = "_poses"
+
+
+def hero_problems(sprite: Sprite, source: Path, assets: Path, deepglow: Colours) -> list[str]:
+    """A hero's figure has a crown; the sheet beside it with the class's other poses
+    (`<class>_poses.px`, a `pose`) is held to that figure."""
+    if source.stem.endswith(POSES):
+        if sprite.category != "pose":
+            return [f"category `{sprite.category}`: the game takes a `*{POSES}.px` for a `pose` sheet"]
+        return pose_problems(sprite, source, assets, deepglow)
+    if sprite.category == "pose":
+        return [f"a `pose` sheet is `<class>{POSES}.px`, beside the class's figure"]
     if sprite.crown is None:
         return ["no `crown = x,y`: a hero sheet names the pixel of its head a hat sits on"]
     return []
+
+
+def pose_problems(sprite: Sprite, source: Path, assets: Path, deepglow: Colours) -> list[str]:
+    """Each part of a class's poses, `<pose>_<part>`, stands in for the figure's own `<part>` while
+    the pose is held: on the figure's canvas and pivot, in its colours, whose tone a colourway
+    turns."""
+    class_id = source.stem.removesuffix(POSES)
+    path = source.with_name(f"{class_id}.px")
+    own = own_sheet(path, deepglow)
+    if own is None:
+        return [f"no figure at {display(path)} for these poses to stand in"]
+    problems: list[str] = []
+    if sprite.size != own.size:
+        problems.append(f"canvas {by(sprite.size)}, its figure's is {by(own.size)}")
+    elif sprite.pivot != own.pivot:
+        problems.append(f"pivot {at(sprite.pivot)}, its figure's is {at(own.pivot)}")
+    parts = [name for name, _ in own.parts]
+    strange = [
+        f"`{name}`"
+        for name, _ in sprite.parts
+        if not any(re.fullmatch(rf"[a-z0-9]\w*_{part}", name) for part in parts)
+    ]
+    if strange:
+        problems.append(
+            f"part {', '.join(strange)}: a pose's part is `<pose>_<part>`, for a part of its"
+            f" figure's ({', '.join(parts)})"
+        )
+    rule = "a pose is drawn in its class's colours and tone only"
+    return problems + drawn_outside(sprite, class_colours(own, class_id, deepglow), deepglow, rule)
+
+
+def own_sheet(path: Path, deepglow: Colours) -> Sprite | None:
+    """The class's figure at [path]; None where there is none that can be read."""
+    try:
+        return parse_px(path.read_text(encoding="utf-8"), deepglow)
+    except (OSError, ArtError):
+        return None
+
+
+def class_colours(own: Sprite, class_id: str, deepglow: Colours) -> list[Rgb]:
+    """What another drawing of class [class_id]'s figure, [own], may be drawn in: the figure's
+    colours and the class's tone."""
+    return [*own.colours.values(), *tone(class_id, deepglow).values()]
 
 
 def pet_problems(sprite: Sprite, source: Path, _assets: Path, deepglow: Colours) -> list[str]:
@@ -377,9 +432,8 @@ def skin_problems(sprite: Sprite, source: Path, assets: Path, deepglow: Colours)
         if hero_class != sprite.skin_of:
             return [f"class `{sprite.skin_of}`, but its cosmetic's hero_class is `{hero_class}`"]
     path = assets / "sprites" / "heroes" / f"{sprite.skin_of}.px"
-    try:
-        own = parse_px(path.read_text(encoding="utf-8"), deepglow)
-    except (OSError, ArtError):
+    own = own_sheet(path, deepglow)
+    if own is None:
         return [f"no sheet for class `{sprite.skin_of}` at {display(path)}"]
     mine, theirs = rig(sprite), rig(own)
     problems = [
@@ -387,8 +441,8 @@ def skin_problems(sprite: Sprite, source: Path, assets: Path, deepglow: Colours)
         for what in theirs
         if mine.get(what, "none") != theirs[what]
     ]
-    allowed = [*own.colours.values(), *tone(sprite.skin_of, deepglow).values()]
     rule = "a skin is drawn in its class's colours and tone only"
+    allowed = class_colours(own, sprite.skin_of, deepglow)
     return problems + drawn_outside(sprite, allowed, deepglow, rule)
 
 
