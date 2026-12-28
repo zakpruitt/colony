@@ -51,7 +51,7 @@ a stutter.
 ## What hangs on a hero
 
 A ribbon, the idle extras and a companion cost a hero 40 to 70 microseconds a frame in play, half of it the
-ribbon. The eight with companions are held to what the Tinker's drone, sparks and ribbon cost before them.
+ribbon. The eight with companions are held to what the Tinker's drone, sparks and ribbon cost.
 
 - **A resting hero is posed anew every frame**, so neither `CharacterSprite.posed` nor a part's transform tells
   that it stands still: only a stunned one is left as it is. What hangs on a hero moves at its beat

@@ -155,7 +155,7 @@ The picture is drawn in two layers, each in its own pixels.
   only when its pixels or the sprite's place changed. It is no `Sprite2D` and no passing effect: nothing
   a hero's size decides sees it, and it never touches `World.effects_layer` or `World.fx`.
   A row may start its pieces at the hero's companion (`HeroExtras.COMPANION`, at its `head()`), which lets them
-  or not (`sheds()`): the chips off the Enforcer's puck, the wool off the lamb.
+  or not (`sheds()`): the chips off the Enforcer's puck, the motes of the Lamplighter's lamp, the wool off the lamb.
 - **Companions** (spec 405, `HeroCompanion`, `game/entities/hero_companion.gd`; what each class has is the
   style bible's). A class whose id has a script `game/entities/companions/<id>_companion.gd` has one, and nothing
   else names it. `CharacterSprite` makes it (`HeroCompanion.make`, `CharacterSprite.companion`) from its look, its
@@ -168,7 +168,8 @@ The picture is drawn in two layers, each in its own pixels.
   poses that canvas then follows), and keeps whole pixels in a `PixelInk`, laid again only as one changes; a
   snake's body is a `PixelTube`, whose bands' every step is painted when its colours change. `_stand` puts a node on the
   floor under a hero that lies or topples. A part of the sheet it plays itself (the lamb) it takes off the
-  figure (`_take_part`), so nothing poses, measures or cuts it there. `take()` hides what lives beside the
+  figure (`_take_part`), so nothing poses, measures or cuts it there; `plays(part)` tells what is left out so to
+  whoever goes by the sheet (a ribbon, for the floor its hero lies on). `take()` hides what lives beside the
   hero (`_taken_things`: the snake, the lamb, the moths, the puck, the slime, the mist) and leaves what is on the
   figure or the floor; it lives on, and `give_back()` puts it where it would be by now. A drawer that takes one gives it back
   whatever ends its move.
