@@ -715,13 +715,13 @@ func _pose_attack(curve: float) -> void:
 
 
 ## The sitting layer, [param share] of the way down: lower and shorter about the feet, a little
-## wider, the head bowed and the weapon laid toward the floor. Made of the parts it has; no frame
-## of its own.
+## wider, its parts turned as its seat has them. Made of the parts it has; no frame of its own.
 func _pose_sit(share: float) -> void:
 	_rig_scale *= Vector2(1.0 + SIT_SPREAD * share, lerpf(1.0, SIT_HEIGHT, share))
 	_rig_shift.y += SIT_DROP * share
-	for key: StringName in SpriteSeat.TURNS:
-		_turn(key, SpriteSeat.TURNS[key] * share)
+	var turns: Dictionary[StringName, float] = seat.turns()
+	for key: StringName in turns:
+		_turn(key, turns[key] * share)
 
 
 func _pose_hit(t: float) -> void:

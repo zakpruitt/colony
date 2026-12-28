@@ -15,6 +15,9 @@ const EIGHT: Array[StringName] = [
 const TODAY: Array[StringName] = [
 	&"knight", &"mage", &"rogue", &"cleric", &"bard", &"tinker", &"witch_doctor"
 ]
+## The four a party starts with, and those that keep what they hold as they hold it when they sit.
+const STARTERS: Array[StringName] = [&"knight", &"mage", &"rogue", &"cleric"]
+const HOLD_ON: Array[StringName] = [&"reaper", &"enforcer"]
 ## A colourway to put on a hero.
 const COLOURWAY: StringName = &"bard_seafoam"
 
@@ -919,3 +922,43 @@ func _ride(riders: Array[Node]) -> int:
 	var before: float = Performance.get_monitor(Performance.OBJECT_COUNT)
 	WindowFigure.advance_extras(riders, _frame_seconds)
 	return int(Performance.get_monitor(Performance.OBJECT_COUNT) - before)
+
+
+# --- R11 -----------------------------------------------------------------------
+
+
+## Each sits on the floor, its own body and not what it holds: as low as the starters, that is with
+## as much of its height left.
+func test_r11_all_can_sit() -> void:
+	var kept := Vector2(INF, -INF)
+	for class_id: StringName in STARTERS + EIGHT:
+		var sprite: CharacterSprite = _alone(class_id)
+		_let_live(sprite, 0.5)
+		var stood: Vector2i = _rows_of(sprite)
+		assert_eq(stood.y, 0, "(%s stands on the floor)" % class_id)
+		sprite.sitting = true
+		_let_live(sprite, 0.5)
+		assert_eq(sprite.seat.shown(), 1.0, "(%s sits)" % class_id)
+		var sat: Vector2i = _rows_of(sprite)
+		assert_eq(sat.y, 1, "%s: on the floor's own top row" % class_id)
+		assert_lte(_rows_of(sprite, &"").y, 1, "%s: nor is what it holds under it" % class_id)
+		var share: float = float(sat.y - sat.x) / (stood.y - stood.x)
+		if class_id in STARTERS:
+			kept = Vector2(minf(kept.x, share), maxf(kept.y, share))
+		else:
+			assert_between(share, kept.x - 0.05, kept.y + 0.05, "%s: as low as they" % class_id)
+		var held: float = sprite_part(sprite, &"weapon").rotation
+		if class_id in HOLD_ON:
+			assert_almost_eq(held, 0.0, 0.05, "%s holds on to it as it stands" % class_id)
+		else:
+			assert_lt(held, -1.0, "%s lays it down behind it" % class_id)
+
+
+## The highest and the lowest row that [param sprite] covers, from its feet's: its figure but for
+## part [param without].
+func _rows_of(sprite: CharacterSprite, without: StringName = &"weapon") -> Vector2i:
+	var found := Vector2i(1000, -1000)
+	for pixel: Vector2i in Pictures.covered_by(sprite, sprite.get_parent() as Node2D, without):
+		var row: int = pixel.y - int(SPOT.y)
+		found = Vector2i(mini(found.x, row), maxi(found.y, row))
+	return found

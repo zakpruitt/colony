@@ -2473,8 +2473,9 @@ snaps every sprite. Packing takes `CAMP_PACK`; the puffs are `&"combat"` particl
 the fire burns `Ambience.set_camp_light` keeps one more light in `Ambience.lights()`.
 
 - **Sitting** is a layer of `CharacterSprite`'s pose (`sitting`, eased over `SIT_TIME`, `seat.shown()`):
-  the rig shorter and lower about the feet, the head bowed, the weapon laid down behind. `World._act`
-  sits a hero that stands at its camp place.
+  the rig shorter and lower about the feet, the head bowed, the weapon laid down behind
+  (`SpriteSeat.turns`); a class in `SpriteSeat.HOLDS_ON` keeps hold of its own, which laid down would prop it
+  up off the floor. `World._act` sits a hero that stands at its camp place.
 - **The fallen of a won fight** lie on while the party rests (`FallenParty.animate` counts RESTING as
   down for a hero; the slain, whom no rest heals, go as after a fight with none). When the simulation has one
   alive again, `WorldCast.settle_heroes` calls `FallenParty.rise_at_camp`, the same rise as a revive in a
