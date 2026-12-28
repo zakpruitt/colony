@@ -1,6 +1,118 @@
 extends ClassTable
 ## The Clockmaker's numbers. No cache holds its artifact yet.
 
+## What each ability does in a fight, second by second, bare and with its five augments: what its
+## card and theirs say. The Clockmaker deals 10, each hero has 1,000 health, enemy 1 is the nearest
+## and enemy 3 the strongest ([method _calm]).
+const SEEN: Dictionary[StringName, Array] = {
+	&"wind_up":
+	[
+		[
+			"0.0 rogue hasted 0.80",
+			"1.5 rogue hasted 0.65",
+			"3.0 rogue hasted 0.50",
+			"6.0 rogue hasted no more",
+		],
+		[
+			"0.0 knight hasted 0.70",
+			"0.0 rogue hasted 0.80",
+			"0.0 rogue nimble 0.25",
+			"1.0 clockmaker hits enemy 1 for 8",
+			"1.0 rogue hasted 0.50",
+			"2.3 clockmaker hits enemy 1 for 8",
+			"3.6 clockmaker hits enemy 1 for 8",
+			"4.9 clockmaker hits enemy 1 for 8",
+			"6.0 clockmaker hits enemy 1 for 30",
+			"6.0 knight hasted no more",
+			"6.0 rogue hasted no more",
+			"6.0 rogue nimble no more",
+		],
+	],
+	&"once_more":
+	[
+		[
+			"0.3 clockmaker hits enemy 2 for 40",
+			"0.8 clockmaker hits enemy 2 for 40",
+		],
+		[
+			"0.0 enemy 1 blinded 1.00",
+			"0.3 clockmaker hits enemy 2 for 60",
+			"0.8 clockmaker hits enemy 2 for 60",
+			"0.8 clockmaker hits enemy 1 for 11",
+			"0.8 clockmaker hits enemy 2 for 40",
+			"0.8 clockmaker hits enemy 1 for 12",
+			"0.8 clockmaker hits enemy 3 for 13",
+			"1.3 clockmaker hits enemy 2 for 40",
+			"1.7 clockmaker hits enemy 2 for 60",
+			"2.0 enemy 1 misses knight",
+			"3.0 enemy 1 blinded no more",
+		],
+	],
+	&"turn_it_back":
+	[
+		[
+			"0.0 clockmaker heals cleric by 20",
+			"0.0 clockmaker hits enemy 2 for 20",
+		],
+		[
+			"0.0 clockmaker heals cleric by 20",
+			"0.0 clockmaker hits enemy 2 for 20",
+			"0.0 clockmaker stands rogue up with 250",
+			"0.0 enemy 2 bleeding 8.00",
+			"0.0 enemy 2 weakened 0.75",
+			"0.4 clockmaker heals cleric by 30",
+			"0.4 clockmaker hits enemy 1 for 30",
+			"0.9 clockmaker hits enemy 2 for 30",
+			"1.0 clockmaker hits enemy 2 for 8",
+			"2.0 clockmaker hits enemy 2 for 8",
+			"3.0 clockmaker hits enemy 2 for 8",
+			"4.0 clockmaker hits enemy 2 for 8",
+			"5.0 clockmaker hits enemy 2 for 8",
+			"5.0 enemy 2 bleeding no more",
+			"5.0 enemy 2 weakened no more",
+		],
+	],
+	&"stop_the_clock":
+	[
+		[
+			"0.0 enemy 1 stopped 1.00",
+			"0.0 enemy 2 stopped 1.00",
+			"0.0 enemy 3 stopped 1.00",
+			"0.5 rogue's blow on enemy 1 waits, 20",
+			"1.0 knight's blow on enemy 2 waits, 40",
+			"2.0 rogue hits enemy 1 for 20",
+			"2.0 knight hits enemy 2 for 40",
+			"2.0 enemy 1 stopped no more",
+			"2.0 enemy 2 stopped no more",
+			"2.0 enemy 3 stopped no more",
+		],
+		[
+			"0.0 enemy 1 stopped 1.25",
+			"0.0 enemy 2 stopped 1.25",
+			"0.0 enemy 3 stopped 1.25",
+			"0.5 rogue's blow on enemy 1 waits, 20",
+			"1.0 knight's blow on enemy 2 waits, 40",
+			"1.0 clockmaker heals knight by 60",
+			"1.0 clockmaker heals rogue by 60",
+			"1.0 clockmaker heals clockmaker by 60",
+			"1.0 clockmaker heals cleric by 60",
+			"2.0 enemy 3 stunned",
+			"3.2 rogue hits enemy 1 for 25",
+			"3.2 knight hits enemy 2 for 50",
+			"3.2 enemy 1 slowed 1.40",
+			"3.2 enemy 1 stopped no more",
+			"3.2 enemy 2 slowed 1.40",
+			"3.2 enemy 2 stopped no more",
+			"3.2 enemy 3 slowed 1.40",
+			"3.2 enemy 3 stopped no more",
+			"4.2 enemy 3 stunned no more",
+			"7.2 enemy 1 slowed no more",
+			"7.2 enemy 2 slowed no more",
+			"7.2 enemy 3 slowed no more",
+		],
+	],
+}
+
 
 func fields() -> Dictionary:
 	return {

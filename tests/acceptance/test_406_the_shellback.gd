@@ -37,6 +37,7 @@ const SHUDDERS_OVER: float = 0.35
 func before_all() -> void:
 	super()
 	_of_class(&"shellback", SEED)
+	_apart = [1.9, 6.0, 10.0]  # the last two at the wall
 
 
 # --- R2 ------------------------------------------------------------------------
