@@ -123,6 +123,12 @@ func test_action_and_passive_numbers() -> void:
 	action.condition = AbilityDef.Condition.SELF_BELOW
 	action.condition_share = 1.5
 	assert_eq(action.validate().size(), 1, "a share above 1")
+	action.condition = AbilityDef.Condition.KEPT_AT_LEAST
+	for share: float in [-0.1, 0.0, 1.5]:
+		action.condition_share = share
+		assert_eq(action.validate().size(), 1, "to have kept %s of its health" % share)
+	action.condition_share = 0.1
+	assert_eq(action.validate(), PackedStringArray(), "to have kept a tenth of it")
 	var passive: AbilityDef = _ability(
 		AbilityDef.Kind.PASSIVE, _status(AbilityEffect.Status.MIGHTY, 1.5)
 	)

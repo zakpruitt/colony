@@ -162,7 +162,8 @@ func _let(ability: StringName) -> void:
 
 ## The heroes are at half their health if [param ability] heals, so that it is wanted, and whole
 ## if not, so that the hero puts nothing else first. For one that waits for an enemy near, the
-## nearest monster stands well inside that distance.
+## nearest monster stands well inside that distance; for one that waits until it has kept something,
+## it has just enough.
 func _make_wanted(ability: StringName) -> void:
 	var def: AbilityDef = Content.ability(ability)
 	var heals: bool = false
@@ -175,6 +176,8 @@ func _make_wanted(ability: StringName) -> void:
 		var near: Combatant = _battle.aim.nearest_enemy(user)
 		var apart: float = minf(absf(near.x - user.x), def.condition_tiles / 2.0)
 		near.x = user.x + signf(near.x - user.x) * apart
+	if def.condition == AbilityDef.Condition.KEPT_AT_LEAST:
+		_fighter().memory.kept = ceili(def.condition_share * _fighter().max_health)
 
 
 ## The ids of the monsters in the fight, dead or alive.
