@@ -684,6 +684,6 @@ fitted once for the whole cast (417) and the wiki (418). The designs are the ros
 | 414 | [The whole cast comes in](414-the-whole-cast-comes-in/spec.md) (the eight can be found, and the wiki tells of each with its clips): provisional | 406 to 413, 416 |
 | 421 | [The two leave](421-the-two-leave/spec.md) (the Tinker and the Witch Doctor go, with everything that was theirs; an old save does not load): provisional | 414 |
 | 415 | [Outfits for the eight](415-outfits-for-the-eight/spec.md) (two colourways and an effect for the first ability of each, as today's heroes have): provisional | 404 to 413 |
-| 416 | [The Camp with the whole cast](416-the-camp-with-the-whole-cast/spec.md) (nine have a place in the camp and on the Heroes tab, and three at a time go gathering): in-progress | 398, 402 |
+| 416 | [The Camp with the whole cast](416-the-camp-with-the-whole-cast/spec.md) (nine have a place in the camp and on the Heroes tab, and three at a time go gathering): landed, provisional ([#406](https://github.com/zakpruitt/colony/pull/406)) | 398, 402 |
 | 417 | [The whole cast, fitted](417-the-whole-cast-fitted/spec.md) (108 parties within 5 levels of each other, the nine found one after the other through the first 18 hours, the game as long as it is meant to be): provisional | 414, 421 |
 | 418 | [The wiki with the whole cast](418-the-wiki-with-the-whole-cast/spec.md) (the new rules told once, the numbers and looks as they ended, every page read): provisional | 415, 417, 421 |

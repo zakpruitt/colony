@@ -1,9 +1,9 @@
 # 416 — The Camp with the whole cast
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 398, 402
-- **Pull request:** —
+- **Pull request:** [#406](https://github.com/zakpruitt/colony/pull/406)
 
 ## Intent
 

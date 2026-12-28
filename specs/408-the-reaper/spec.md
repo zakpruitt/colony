@@ -40,6 +40,10 @@ brings it until all eight are done (417).
   heroes' have.
 - **R7. It costs what the others cost:** its acts and sparks a tick stay within what the seven of today have on record
   (`test_175`), and nothing is made or loaded in a fight.
+- **R8. Its mist stands where it stands,** in every frame. Its shader is told where the feet are only when the
+  companion's beat is due, every third frame at camp, and as the Camp glides (416) the mist lies beside the Reaper for a
+  frame or two, up to 67 pixels off. Tell it in every frame in which the figure is somewhere else (`_follow_pose` runs
+  in each).
 
 ## Its numbers
 
@@ -148,6 +152,7 @@ In `tests/acceptance/test_408_the_reaper.gd`.
 | R2 | `test_r2_each_card_is_true` | for each ability, bare and with all five: who is hurt, healed and changed, in a fight |
 | R3 | `test_r3_each_move_is_seen_on_its_beat`, and `test_talent_pictures` | each landing drawn on its tick at the one it reached; every augment changes the drawing |
 | R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability; a step and a strike in the middle of each |
+| R8 | `test_r8_the_mist_stays_with_it` | the figure moved 20 and 67 pixels between two beats: the mist told in that same frame |
 | R6, R7 | the tests over every hero (175, 184, 264, 269, 291 and the rest) | they take it in by itself |
 
 R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
