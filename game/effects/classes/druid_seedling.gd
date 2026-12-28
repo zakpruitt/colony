@@ -1,0 +1,453 @@
+class_name DruidSeedling
+extends DruidLook
+## Seedling. As it winds up the Druid flicks a seed from its log onto the ally's head ("seed"). From
+## the use on a plant stands there ("plant", [class Bed]): it grows with every heal and flowers with
+## the last, whose light falls on the one below it ([DruidPlant]).
+##
+## Two Seeds: another ally gets one as well. Dandelion: they open as clocks, and a parachute floats
+## to each ally. Pollen: a cloud leaves the bud, is at the enemies as it opens, and each of them
+## sneezes. Blooms Twice: the bare clock closes to a bud and bursts into a flower. Snapdragon: the
+## bud has jaws ([DruidJaws]).
+##
+## One whose bearer falls stands on the floor there for what it has still to do.
+
+
+## The seeds in the air: whose heads they are for, and where they left the log.
+class Seeds:
+	extends RefCounted
+	var to := PackedInt32Array()
+	var from: Vector2 = Vector2.INF
+	var lands: float = 0.0
+
+
+## What one use has planted, and what comes of it at which age of its act.
+class Bed:
+	extends RefCounted
+	## The one on the use's own target, then the one Two Seeds adds.
+	var plants: Array[DruidPlant] = []
+	var opens: float = 0.0
+	## When the clock's seeds land, and on whom.
+	var floats: float = INF
+	var float_to := PackedInt32Array()
+	## When the cloud is at the enemies, who they are, and who sneezed and when.
+	var pollen: float = INF
+	var cloud_to := PackedInt32Array()
+	var sneezers := PackedInt32Array()
+	var sneezed: float = INF
+	var again: float = INF
+	var jaws: DruidJaws
+	## The effects of Dandelion and Pollen as its hero holds them.
+	var dandelion: AbilityEffect
+	var cloud: AbilityEffect
+
+	## When the last landing is that needs no bearer; 0 for none.
+	func last_alone() -> float:
+		var last: float = dandelion.delay if dandelion != null else 0.0
+		last = maxf(last, cloud.delay if cloud != null else 0.0)
+		return maxf(last, jaws.bites[-1] if jaws != null else 0.0)
+
+
+const ID: StringName = &"seedling"
+const TWO_SEEDS: StringName = &"two_seeds"
+const DANDELION: StringName = &"dandelion"
+const POLLEN: StringName = &"pollen"
+const BLOOMS_TWICE: StringName = &"blooms_twice"
+const SNAPDRAGON: StringName = &"snapdragon"
+## Seconds of the wind-up before the seed leaves the log; how high it is thrown, and how much higher
+## for each pixel it goes; and the pixels that follow it.
+const FLICKS: float = 0.06
+const THROWN: float = 10.0
+const THROWN_FAR: float = 0.12
+const TRAIL: int = 5
+## The ring as a seed lands and the one as a plant opens: their seconds and their sizes, at first
+## and at most.
+const LANDS: float = 0.25
+const LANDS_WIDE := Vector2(2.0, 9.0)
+const BURSTS: float = 0.35
+const BURSTS_WIDE := Vector2(5.0, 17.0)
+## The light that falls from it as it opens: its seconds, how many drops of it, and how wide.
+const FALLS: float = 0.4
+const DROPS: int = 6
+const DROPS_WIDE: float = 7.0
+## A plant that has had no heal so long after one was due grows without.
+const LATE: float = 0.12
+## The act is kept for so long after its last landing: until the last petal lies still.
+const AFTER: float = 1.7
+## The parachutes: seconds the clock keeps them, how high their way is bowed, at least and at most,
+## and how long each stays where it lands.
+const HELD: float = 0.1
+const FLOATS_HIGH := Vector2(8.0, 16.0)
+const SETTLES: float = 0.3
+## The cloud: seconds on its way, those it hangs there, its motes at each enemy, how wide it swirls,
+## at first and there, and how much later than the one before it each mote leaves.
+const DRIFTS: float = 0.8
+const HANGS: float = 0.6
+const MOTES: int = 16
+const SWIRLS := Vector2(3.0, 8.0)
+const LAGS: float = 0.012
+## A sneeze: seconds of breath drawn before it, those of the sneeze, how far a small one leans back
+## and then forward (radians) and jerks (pixels), and the drops.
+const BREATH: float = 0.35
+const SNEEZE: float = 0.3
+const LEANS := Vector2(0.22, 0.4)
+const JERKS: float = 3.0
+const SPRAY: int = 7
+const SPRAYS: float = 60.0
+
+const PARACHUTE: Array[String] = ["W.W.W", ".OWO.", "..o..", "..o..", "..O.."]
+
+static var _parachute: DruidStamp
+
+
+## Works out its pictures. Call as a drawer is set up.
+static func make_ready() -> void:
+	DruidPlant.make_ready()
+	DruidJaws.make_ready()
+	if _parachute == null:
+		_parachute = DruidStamp.new(PackedStringArray(PARACHUTE), Vector2i(2, 4))
+
+
+func started(event: SimEvent, ability: AbilityDef) -> void:
+	var act: ClassDrawer.Act = begin(&"seed", event, ability.windup + SLACK)
+	var seeds := Seeds.new()
+	seeds.lands = ability.windup
+	seeds.to.append(event.target_id)
+	var second: AbilityEffect = DrawerEffects.added_by(ability, TWO_SEEDS)
+	var other: int = one_found(act, second) if second != null else -1
+	if other >= 0:
+		seeds.to.append(other)
+	drawer.keep(act, seeds)
+
+
+func used(event: SimEvent, ability: AbilityDef) -> void:
+	var act: ClassDrawer.Act = begin(&"plant", event, 0.0)
+	_lay_out(act, ability, event.target_id)
+	var seed_thrown: ClassDrawer.Act = drawer.find(&"seed", event.source_id)
+	if seed_thrown != null:
+		seed_thrown.life = 0.0
+
+
+## What a use of [param ability] on ally [param bearer] has planted, shown by [param act].
+func _lay_out(act: ClassDrawer.Act, ability: AbilityDef, bearer: int) -> Bed:
+	var bed := Bed.new()
+	bed.opens = DrawerEffects.own_later(ability, AbilityEffect.Does.HEAL).delay
+	bed.dandelion = DrawerEffects.added_by(ability, DANDELION)
+	bed.floats = bed.dandelion.delay if bed.dandelion != null else INF
+	bed.cloud = DrawerEffects.added_by(ability, POLLEN)
+	bed.pollen = bed.cloud.delay if bed.cloud != null else INF
+	var twice: AbilityEffect = DrawerEffects.added_by(ability, BLOOMS_TWICE)
+	bed.again = twice.delay if twice != null else INF
+	var bites: AbilityEffect = DrawerEffects.added_by(ability, SNAPDRAGON)
+	bed.jaws = DruidJaws.new(bites) if bites != null else null
+	var last: float = maxf(bed.opens, bed.last_alone())
+	act.life = maxf(last, bed.again if bed.again < INF else 0.0) + AFTER
+	drawer.keep(act, bed)
+	_plant(act, bed, bearer, ability.effects[0])
+	bed.plants[0].due_again = bed.again
+	return bed
+
+
+## A plant of [param bed] comes up on [param bearer], for a [param mending] of it.
+func _plant(act: ClassDrawer.Act, bed: Bed, bearer: int, mending: AbilityEffect) -> void:
+	var plant := DruidPlant.new()
+	plant.bearer = bearer
+	plant.of = maxi(roundi(mending.seconds), 1)
+	plant.due = bed.opens
+	plant.is_clock = bed.floats < INF
+	plant.bare = bed.floats
+	plant.salt = act.salt + 7 * bed.plants.size()
+	plant.root = _root_of(plant)
+	bed.plants.append(plant)
+
+
+## The other ally the use mends has a plant of its own.
+func status(event: SimEvent) -> void:
+	var act: ClassDrawer.Act = drawer.find(&"plant", event.source_id)
+	if act == null or event.status != AbilityEffect.Status.MENDING:
+		return
+	var bed := drawer.shape_of(act) as Bed
+	if event.target_id == bed.plants[0].bearer or bed.plants.size() > 1:
+		return
+	var held: AbilityDef = drawer.world().class_drawers.held_by(event.source_id, ID)
+	_plant(act, bed, event.target_id, held.effects[0])
+
+
+## A heal of the Druid's mending on one that has a plant: it grows.
+func heard(event: SimEvent) -> void:
+	if event.kind != SimEvent.Kind.HEALED or event.status != AbilityEffect.Status.MENDING:
+		return
+	var act: ClassDrawer.Act = drawer.find(&"plant", event.source_id)
+	if act == null:
+		return
+	for plant: DruidPlant in (drawer.shape_of(act) as Bed).plants:
+		if plant.bearer == event.target_id and plant.opened == INF:
+			plant.grow(act.age)
+
+
+func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
+	var act: ClassDrawer.Act = drawer.find(&"plant", event.source_id)
+	if act == null:
+		act = _late(event, effect)
+	var bed := drawer.shape_of(act) as Bed
+	act.life = maxf(act.life, act.age + AFTER)
+	match augment:
+		ID, BLOOMS_TWICE:
+			bed.plants[0].open(act.age)
+		DANDELION:
+			bed.float_to = those_reached()
+			bed.floats = act.age
+		POLLEN:
+			bed.sneezers = those_reached()
+			bed.sneezed = act.age
+		SNAPDRAGON:
+			bed.jaws.snap(act.age, drawer.reached_at(0, true))
+
+
+## One whose use the game skipped finds what was planted as it would stand by then, on whom the use
+## was, or on the Druid when nothing tells that any more.
+func _late(event: SimEvent, effect: AbilityEffect) -> ClassDrawer.Act:
+	var act: ClassDrawer.Act = begin(&"plant", event, 0.0)
+	var held: AbilityDef = drawer.world().class_drawers.held_by(event.source_id, ID)
+	var bearer: int = still_on(event.source_id, ID)
+	if effect.lands == AbilityEffect.Lands.TARGET:
+		bearer = drawer.reached(0)
+	act.target = bearer if bearer >= 0 else event.source_id
+	act.age = age_of_use(event, effect)
+	var bed: Bed = _lay_out(act, held, act.target)
+	bed.plants[0].steps = mini(floori(act.age), bed.plants[0].of)
+	bed.plants[0].stepped = act.age - 1.0
+	if act.age > bed.opens + LATE:
+		bed.plants[0].open(bed.opens)
+	return act
+
+
+## Nothing more comes of it: its plants wither, and nothing is on its way any more.
+func ending(act: ClassDrawer.Act) -> void:
+	if act.look != &"plant":
+		act.end_tick = 0
+		return
+	var bed := drawer.shape_of(act) as Bed
+	bed.dandelion = null
+	bed.cloud = null
+	bed.jaws = null
+	for plant: DruidPlant in bed.plants:
+		plant.due_again = INF
+		plant.wither(act.age)
+	act.life = minf(act.life, act.age + AFTER)
+
+
+func tick(act: ClassDrawer.Act, delta: float) -> void:
+	if act.look != &"plant":
+		return
+	var bed := drawer.shape_of(act) as Bed
+	for plant: DruidPlant in bed.plants:
+		_tend(plant, bed, act.age, delta)
+	if bed.dandelion != null and bed.float_to.is_empty() and act.age >= bed.opens:
+		if act.age < bed.floats:
+			bed.float_to = all_found(act, bed.dandelion)
+	if bed.cloud != null and bed.cloud_to.is_empty() and act.age >= bed.pollen - DRIFTS:
+		if act.age < bed.pollen:
+			bed.cloud_to = all_found(act, bed.cloud)
+	if bed.jaws != null and bed.jaws.still_aim(act.age):
+		_aim(act, bed)
+	_have_them_sneeze(act, bed)
+
+
+## [param plant] is carried along by its bearer, grows when a heal is late, and opens in its time,
+## its landing told or not. One whose bearer fell withers once it has nothing left to do.
+func _tend(plant: DruidPlant, bed: Bed, age: float, delta: float) -> void:
+	var sprite: CharacterSprite = drawer.world().character(plant.bearer)
+	if drawer.standing(plant.bearer):
+		plant.carry(sprite.position.x - plant.stood, delta)
+		plant.stood = sprite.position.x
+	elif plant != bed.plants[0] or age > bed.last_alone():
+		plant.wither(age)
+	if plant.opened == INF and plant.steps < mini(floori(age - LATE), plant.of):
+		plant.grow(age)
+	var told: bool = plant == bed.plants[0]  # by its own landing
+	if plant.opened == INF and age >= bed.opens + (LATE if told else 0.0):
+		plant.open(age)
+	plant.shed(age)
+
+
+func _aim(act: ClassDrawer.Act, bed: Bed) -> void:
+	var held: AbilityDef = drawer.world().class_drawers.held_by(act.source, ID)
+	var nearest: int = one_found(act, DrawerEffects.added_by(held, SNAPDRAGON))
+	bed.jaws.aimed = drawer.middle_of(nearest) if nearest >= 0 else Vector2.INF
+
+
+func draw(act: ClassDrawer.Act) -> void:
+	if act.look == &"seed":
+		_draw_seeds(act, drawer.shape_of(act) as Seeds)
+		return
+	var bed := drawer.shape_of(act) as Bed
+	var left: bool = act.facing < 0.0
+	for plant: DruidPlant in bed.plants:
+		plant.root = _root_of(plant)
+		var jawed: bool = bed.jaws != null and plant == bed.plants[0]
+		var bites: bool = jawed and act.age >= DruidJaws.GROWN and plant.opened == INF
+		_draw_rings(plant, act.age)
+		plant.paint(self, act.age, left, bites)
+		if jawed and plant.withers > act.age:
+			bed.jaws.paint(self, plant.top(act.age), act.age, left)
+		_draw_light(plant, act.age)
+	_draw_parachutes(act, bed)
+	_draw_cloud(act, bed)
+	_draw_sneezes(act, bed)
+
+
+## Where [param plant] is rooted: on its bearer's head, or on the floor where that has fallen.
+func _root_of(plant: DruidPlant) -> Vector2:
+	if drawer.standing(plant.bearer):
+		return crown_of(plant.bearer)
+	return Vector2(plant.root.x, drawer.floor_row() - 1.0)
+
+
+# --- The seed ---------------------------------------------------------------------
+
+
+## Each seed sits on the end of the log, then flies in a bow to the head it is for, and is there
+## with the use.
+func _draw_seeds(act: ClassDrawer.Act, seeds: Seeds) -> void:
+	if act.age < FLICKS or seeds.from == Vector2.INF:
+		seeds.from = log_of(act)
+	var share: float = clampf((act.age - FLICKS) / (seeds.lands - FLICKS), 0.0, 1.0)
+	for id: int in seeds.to:
+		var to: Vector2 = crown_of(id)
+		var high: float = THROWN + THROWN_FAR * absf(to.x - seeds.from.x)
+		for i: int in range(TRAIL, 0, -1):
+			var was: float = share - 0.05 * i
+			if was > 0.0:
+				drawer.px(over(seeds.from, to, was, high), inks[1 if i > 3 else 2])
+		var at := Vector2i(over(seeds.from, to, share, high).round())
+		drawer.px_rect(Rect2i(at - Vector2i.ONE, Vector2i(2, 2)), inks[3])
+		drawer.px_rect(Rect2i(at, Vector2i.ONE), inks[4])
+
+
+# --- On the head ------------------------------------------------------------------
+
+
+## A ring opens where the seed has landed, and a bigger one as the plant opens.
+func _draw_rings(plant: DruidPlant, age: float) -> void:
+	_draw_ring(plant.root, age / LANDS, LANDS_WIDE)
+	for from: float in [plant.opened, plant.reopened]:
+		if from <= age:
+			_draw_ring(plant.top(age) - Vector2(0.0, 3.0), (age - from) / BURSTS, BURSTS_WIDE)
+
+
+func _draw_ring(at: Vector2, share: float, wide: Vector2) -> void:
+	if share < 0.0 or share >= 1.0:
+		return
+	var radius: float = lerpf(wide.x, wide.y, DrawerMath.ease_out(share))
+	var size := Vector2(radius, radius)
+	var dashed: Vector3 = DrawerCanvas.dashes(size, 3, 3) if share > 0.55 else Vector3.ZERO
+	var ink: Color = inks[4] if share < 0.2 else inks[3] if share < 0.5 else inks[2]
+	drawer.ring(at, size, ink, dashed, DrawerCanvas.RING_POINTS, drawer.floor_row())
+
+
+## Light falls from the flower down the one that has it, as that is healed.
+func _draw_light(plant: DruidPlant, age: float) -> void:
+	if not drawer.standing(plant.bearer):
+		return
+	for from: float in [plant.opened, plant.reopened]:
+		var since: float = age - from
+		if since < 0.0 or since >= FALLS:
+			continue
+		for i: int in DROPS:
+			var share: float = (since - 0.03 * (i * 5 % DROPS)) / (FALLS - 0.18)
+			if share <= 0.0 or share >= 1.0:
+				continue
+			var aside: float = lerpf(-DROPS_WIDE, DROPS_WIDE, (i + 0.5) / DROPS)
+			var at := Vector2(
+				plant.root.x + aside, lerpf(plant.root.y - 8.0, drawer.floor_row() - 3.0, share)
+			)
+			drawer.px_rect(Rect2i(Vector2i(at.round()), Vector2i(1, 2)), inks[3])
+			drawer.px(at + Vector2(0.0, 2.0), inks[4])
+
+
+# --- What it sends out ------------------------------------------------------------
+
+
+## A parachute floats to each ally from the open clock, and sinks onto its head.
+func _draw_parachutes(act: ClassDrawer.Act, bed: Bed) -> void:
+	var opened: float = bed.plants[0].opened
+	var leaves: float = opened + HELD
+	if bed.dandelion == null or act.age < leaves or act.age >= bed.floats + SETTLES:
+		return
+	var from: Vector2 = bed.plants[0].top(act.age) - Vector2(0.0, 6.0)
+	var share: float = clampf((act.age - leaves) / maxf(bed.floats - leaves, 0.001), 0.0, 1.0)
+	for i: int in bed.float_to.size():
+		if not drawer.standing(bed.float_to[i]):
+			continue
+		var to: Vector2 = crown_of(bed.float_to[i])
+		var high: float = lerpf(FLOATS_HIGH.x, FLOATS_HIGH.y, chance(act.salt, i))
+		var sways := Vector2(sin(act.age * 9.0 + i * 2.0) * 2.0 * (1.0 - share), 0.0)
+		_parachute.paint(drawer, inks, over(from, to, share, high) + sways)
+		_draw_ring(to, (act.age - bed.floats) / SETTLES, LANDS_WIDE)
+
+
+## A cloud leaves the bud, a swarm of motes for each enemy, and hangs about their heads.
+func _draw_cloud(act: ClassDrawer.Act, bed: Bed) -> void:
+	var since: float = act.age - bed.pollen + DRIFTS
+	if bed.cloud == null or since < 0.0 or since >= DRIFTS + HANGS:
+		return
+	var from: Vector2 = bed.plants[0].top(act.age) - Vector2(0.0, 3.0)
+	for i: int in bed.cloud_to.size():
+		if not drawer.standing(bed.cloud_to[i]):
+			continue
+		var to: Vector2 = _face_of(bed.cloud_to[i])
+		for mote: int in MOTES:
+			var share: float = clampf((since - LAGS * mote) / (DRIFTS - LAGS * MOTES), 0.0, 1.0)
+			var left: float = DRIFTS + HANGS * (0.4 + 0.6 * chance(act.salt, mote)) - since
+			if share <= 0.0 or left <= 0.0:
+				continue
+			var turn: float = act.age * 4.0 + mote * 2.4 + i
+			var wide: float = lerpf(SWIRLS.x, SWIRLS.y, share) * (0.5 + 0.5 * chance(mote, i))
+			var at: Vector2 = over(from, to, share * share * (3.0 - 2.0 * share), 6.0)
+			at += Vector2(cos(turn) * wide, sin(turn) * wide * 0.6)
+			var size := Vector2i(2, 2 if mote % 3 == 0 else 1) if mote % 2 == 0 else Vector2i.ONE
+			drawer.px_rect(Rect2i(Vector2i(at.round()), size), inks[3 if mote % 4 == 1 else 2])
+
+
+## They draw breath as the cloud comes, and sneeze: they jerk toward the party, a big one less.
+func _have_them_sneeze(act: ClassDrawer.Act, bed: Bed) -> void:
+	if bed.cloud == null:
+		return
+	var breath: float = clampf((act.age - bed.pollen + BREATH) / BREATH, 0.0, 1.0)
+	var since: float = act.age - bed.sneezed
+	if breath <= 0.0 or since >= SNEEZE or (bed.sneezed == INF and act.age > bed.pollen + LATE):
+		return
+	for id: int in bed.cloud_to if bed.sneezed == INF else bed.sneezers:
+		if not drawer.standing(id):
+			continue
+		var much: float = lightness(id)
+		var sprite: CharacterSprite = drawer.world().character(id)
+		if since < 0.0:
+			sprite.loans.move_figure(Vector2.ZERO, LEANS.x * breath * much)
+			continue
+		var jerks: float = sin(PI * minf(since / SNEEZE + 0.25, 1.0)) * much
+		sprite.loans.move_figure(Vector2(sprite.seat.facing * JERKS * jerks, 0.0), -LEANS.y * jerks)
+
+
+## Drops fly from the nose of each that has just sneezed.
+func _draw_sneezes(act: ClassDrawer.Act, bed: Bed) -> void:
+	var since: float = act.age - bed.sneezed
+	if since < 0.0 or since >= SNEEZE:
+		return
+	for id: int in bed.sneezers:
+		if not drawer.standing(id):
+			continue
+		var from: Vector2 = _face_of(id)
+		var looks: int = drawer.world().character(id).seat.facing
+		for i: int in SPRAY:
+			var fast: float = SPRAYS * (0.5 + 0.5 * chance(id, i))
+			var way: Vector2 = Vector2.from_angle(lerpf(-0.45, 0.6, float(i) / (SPRAY - 1)))
+			var at: Vector2 = from + Vector2(looks * way.x, way.y) * (4.0 + fast * since)
+			drawer.px(at + Vector2(0.0, 40.0 * since * since), inks[4 if i % 2 == 0 else 3])
+
+
+## Where the face of enemy [param id] is, on the side it looks to.
+func _face_of(id: int) -> Vector2:
+	var sprite: CharacterSprite = drawer.world().character(id)
+	var out: float = minf(SpriteBounds.half_width(sprite) * 0.5, 8.0)
+	return drawer.middle_of(id) + Vector2(sprite.seat.facing * out, -3.0)

@@ -1,0 +1,180 @@
+class_name DruidLook
+extends AbilityLook
+## The look of one of the Druid's abilities: what [DruidDrawer] hands the ability's events and acts
+## to. Shared by the four: the inks they paint in, where the top of a head and a spot of a figure
+## are drawn now, whom an effect would find, and what stands behind the figures ([method
+## draw_behind]).
+
+## The parts of a figure that hold its crown and, for the Druid, its log; and the thick end of that
+## on its sheet.
+const HEAD: NodePath = ^"Mirror/Rig/head"
+const LOG: NodePath = ^"Mirror/Rig/weapon"
+const LOG_END: Vector2 = Vector2(28, 9)
+## How much of its colour a line is painted in, over its dim: the glow lightens what is lit
+## ([WorldGlow]), and this bright a green to white.
+const UNDER_GLOW: float = 0.62
+## Seconds a wind-up's act is kept past its time, for the use to find it.
+const SLACK: float = 0.1
+## An enemy no wider than this each way moves as far as any ([method lightness]).
+const SMALL: float = 11.0
+
+var drawer: DruidDrawer
+## The colours it paints in, in the order of [constant DruidStamp.INKS].
+var inks := PackedColorArray()
+
+
+func _init(by: DruidDrawer) -> void:
+	drawer = by
+
+
+func dress() -> void:
+	super()
+	var worn: DeepglowTone = tone()
+	inks = [drawer.dark, worn.dim, worn.dim.lerp(worn.colour, UNDER_GLOW), worn.hot, Color.WHITE]
+
+
+## Paints on [param _canvas], behind the figures, what [param _act] shows there at its age.
+func draw_behind(_act: ClassDrawer.Act, _canvas: DruidBehind) -> void:
+	pass
+
+
+## [param _event] of the fight, of one of [constant DruidDrawer.HEARD], whoever's it is.
+func heard(_event: SimEvent) -> void:
+	pass
+
+
+## Begins an act as [method ClassDrawer.begin] does, but one that isn't aimed at an enemy faces the
+## way its hero's figure does: that looks toward the enemies, on whichever side of it an ally
+## stands.
+func begin(look: StringName, event: SimEvent, life: float) -> ClassDrawer.Act:
+	var act: ClassDrawer.Act = drawer.begin(look, event, life)
+	var sprite: CharacterSprite = drawer.world().character(act.source)
+	if sprite != null and act.target < Expedition.FIRST_MONSTER_ID:
+		act.facing = sprite.seat.facing
+	return act
+
+
+# --- Where things are ---------------------------------------------------------
+
+
+## Where [param place] of the sheet is drawn by [param sprite], on its part [param part], as it is
+## posed and lent now: the world's whole pixel.
+func on_figure(sprite: CharacterSprite, part: NodePath, place: Vector2) -> Vector2:
+	var drawn := sprite.get_node(part) as Sprite2D
+	var middle: Vector2 = drawn.offset + place + Vector2(0.5, 0.5)
+	return drawer.to_local(drawn.global_transform * middle).floor()
+
+
+## The pixel over the top of the head of hero [param id] as that is drawn now, its hat's if it wears
+## one; the floor at x 0 when it is not shown.
+func crown_of(id: int) -> Vector2:
+	var sprite: CharacterSprite = drawer.world().character(id)
+	if sprite == null:
+		return Vector2(0.0, drawer.floor_row())
+	var crown: Vector2i = HeroHat.crown_of(sprite.look.sheet_path)
+	if crown.x < 0 or not sprite.has_node(HEAD):
+		return drawer.head_of(id)
+	var hat: Rect2i = sprite.look.crowned.box
+	if hat.has_area():
+		crown.y = mini(crown.y, sprite.look.drawn_sheet.pivot.y + hat.position.y)
+	return on_figure(sprite, HEAD, Vector2(crown.x, crown.y - 1))
+
+
+## Where the thick end of the log of the Druid of [param act] is.
+func log_of(act: ClassDrawer.Act) -> Vector2:
+	var sprite: CharacterSprite = drawer.world().character(act.source)
+	return on_figure(sprite, LOG, LOG_END) if sprite != null else act.from
+
+
+# --- Whom it finds ------------------------------------------------------------
+
+
+## The one fighter that [param effect], of the ability that [param act] shows, would find now; -1
+## for none who stands.
+func one_found(act: ClassDrawer.Act, effect: AbilityEffect) -> int:
+	var battle: Battle = drawer.world().simulation.expedition.battle
+	var user: Combatant = battle.combatant(act.source) if battle != null else null
+	if user == null:
+		return -1
+	var target: Combatant = battle.combatant(act.target)
+	var found: Combatant = BattleAbilities.one_found(battle, user, effect, target)
+	return found.id if found != null and drawer.standing(found.id) else -1
+
+
+## All that [param effect], of the ability that [param act] shows, would land on now.
+func all_found(act: ClassDrawer.Act, effect: AbilityEffect) -> PackedInt32Array:
+	var ids := PackedInt32Array()
+	var battle: Battle = drawer.world().simulation.expedition.battle
+	var user: Combatant = battle.combatant(act.source) if battle != null else null
+	if user == null:
+		return ids
+	var target: Combatant = battle.combatant(act.target)
+	for one: Combatant in battle.fighters():
+		if BattleAbilities.lands_on(battle, user, effect, target, one, one.x):
+			ids.append(one.id)
+	return ids
+
+
+## Whom a use of [param ability_id] by fighter [param source] was on, of which something is still to
+## land; -1 when nothing is.
+func still_on(source: int, ability_id: StringName) -> int:
+	var battle: Battle = drawer.world().simulation.expedition.battle
+	if battle != null:
+		for echo: BattleEchoes.Echo in battle.echoes:
+			if echo.user.id == source and echo.ability.id == ability_id:
+				return echo.target.id
+	return -1
+
+
+## The seconds that had gone by since its use as [param event], a landing of [param effect], came:
+## worked out from what is still to land of that use, or taken for the last of it.
+func age_of_use(event: SimEvent, effect: AbilityEffect) -> float:
+	var battle: Battle = drawer.world().simulation.expedition.battle
+	var last: int = DrawerEffects.last_landing(effect, 0)
+	var every: int = maxi(Combatant.seconds_to_ticks(effect.every), 1)
+	if battle != null:
+		for echo: BattleEchoes.Echo in battle.echoes:
+			if echo.user.id != event.source_id or echo.ability.id != event.ability_id:
+				continue
+			var to_last: int = echo.due + (echo.left - 1) * echo.every
+			var used_at: int = (
+				to_last - DrawerEffects.last_landing(echo.ability.effects[echo.index], 0)
+			)
+			var since: int = event.tick - used_at
+			if since <= last and (last - since) % every == 0:
+				return float(since) / Simulation.TICKS_PER_SECOND
+	return float(last) / Simulation.TICKS_PER_SECOND
+
+
+## Whom the landing being handed to this look reached.
+func those_reached() -> PackedInt32Array:
+	var ids := PackedInt32Array()
+	for i: int in drawer.reached_count():
+		ids.append(drawer.reached(i))
+	return ids
+
+
+## How far fighter [param id]'s figure moves, as a share of what a small one's does: the wider it is
+## the less.
+func lightness(id: int) -> float:
+	return minf(SMALL / SpriteBounds.half_width(drawer.world().character(id)), 1.0)
+
+
+# --- Curves -------------------------------------------------------------------
+
+
+## A steady share from 0 up to 1 for the [param index]th of what [param salt] is of.
+static func chance(salt: int, index: int) -> float:
+	return (hash(Vector2i(salt, index)) & 0xffff) / 65536.0
+
+
+## Eases [param share] (0 to 1) out past its end and back to it.
+static func back_out(share: float) -> float:
+	var left: float = clampf(share, 0.0, 1.0) - 1.0
+	return 1.0 + 2.9 * left * left * left + 1.9 * left * left
+
+
+## The place [param share] of the way from [param from] to [param to], over a bow [param high]
+## pixels high.
+static func over(from: Vector2, to: Vector2, share: float, high: float) -> Vector2:
+	return from.lerp(to, share) - Vector2(0.0, sin(share * PI) * high)
