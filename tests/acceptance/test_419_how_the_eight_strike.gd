@@ -3,7 +3,7 @@ extends StrikeFixture
 
 ## The heroes that strike in a way of their own.
 const EIGHT: Array[StringName] = [
-	&"reaper", &"enforcer", &"lamplighter", &"clockmaker", &"druid", &"shepherd"
+	&"charmer", &"reaper", &"enforcer", &"lamplighter", &"clockmaker", &"druid", &"shepherd"
 ]
 const TODAY: Array[StringName] = [&"knight", &"mage", &"rogue", &"cleric", &"bard"]
 ## The tiles a strike is seen from, and the reach of who strikes: a blow, and a shot from close by,
@@ -317,6 +317,7 @@ func _assert_an_ability_has_the_figure(class_id: StringName) -> void:
 func test_r4_each_as_the_page_shows_it() -> void:
 	_open_fight(false)
 	var looks: Dictionary[StringName, Callable] = {
+		&"charmer": _see_the_snake,
 		&"reaper": _see_the_mist,
 		&"enforcer": _see_the_puck,
 		&"lamplighter": _see_the_flame,
@@ -326,6 +327,7 @@ func test_r4_each_as_the_page_shows_it() -> void:
 	}
 	# The pixel of its figure that each strikes from.
 	var grips: Dictionary[StringName, Array] = {
+		&"charmer": [&"head", CharmerCompanion.OVER[-1]],
 		&"reaper": [&"arm", Vector2(18, 17)],
 		&"enforcer": [&"weapon", Vector2(26, 30)],
 		&"lamplighter": [&"weapon", LamplighterCompanion.WICK],
@@ -354,6 +356,25 @@ func test_r4_each_as_the_page_shows_it() -> void:
 	_see_the_lamb_turn()
 	await _see_them_painted()
 	assert_push_error_count(0)
+
+
+## The Charmer's: the snake's head draws back over the hood like a spring, is out within two ticks
+## and back where it was, the figure its own and the tail in its place all the while.
+func _see_the_snake(frames: Array[StrikeFrame], what: String) -> void:
+	var before: Array[StrikeFrame] = frames.filter(
+		func(frame: StrikeFrame) -> bool: return frame.stage < HeroStrike.Stage.BACK
+	)
+	var wound: float = INF
+	for frame: StrikeFrame in before:
+		wound = minf(wound, frame.ahead())
+	for frame: StrikeFrame in frames:
+		if frame.pose != &"" or not frame.seen or frame.taken:
+			_wrong.append("its figure is not its own, or its tail gone")
+	assert_lt(wound, frames[0].ahead() - 5.0, "%s: it draws back" % what)
+	var early: StrikeFrame = before[-3 * _tick_frames / 2 - 1]
+	assert_lt(early.ahead(), frames[0].ahead(), "%s: and shoots out all at once" % what)
+	var off: float = frames[-1].at.distance_to(frames[0].at)
+	assert_lt(off, 6.0, "%s: back where it was" % what)
 
 
 ## The Reaper's: the mist takes it, only its eyes left for a moment, and lets it out beside the one
@@ -533,6 +554,8 @@ func _see_them_painted() -> void:
 	var half_way: Callable = func(frame: StrikeFrame) -> bool:
 		return frame.stage == HeroStrike.Stage.OUT and frame.share >= 0.5
 
+	_see_the_bite()
+
 	_stand_off(&"enforcer", 5.0)
 	await _picture(half_way)
 	var rink: Dictionary[float, bool] = {}
@@ -568,6 +591,22 @@ func _see_them_painted() -> void:
 	assert_eq(eyes.size(), 2, "the Reaper: only its eyes")
 	for eye: Vector2i in eyes:
 		assert_eq(eyes[eye], _strike().tone().hot, "the Reaper: as bright as ever")
+
+
+## The Charmer's snake bites with its jaws open, its body in one piece from the hood to there, and
+## has no other head meanwhile.
+func _see_the_bite() -> void:
+	_stand_off(&"charmer", 5.0)
+	_play_to(SimEvent.Kind.HIT)
+	var strike := _strike() as CharmerStrike
+	assert_true(strike.bites, "the Charmer: jaws open")
+	assert_true(strike.snake.visible, "the Charmer: out there")
+	assert_true((_striker().companion as CharmerCompanion).headless, "the Charmer: one head")
+	var body: Dictionary[Vector2i, Color] = {}
+	for pixel: Vector2 in strike.body.pixels():
+		body[Vector2i(pixel)] = Color.WHITE
+	var hood: Vector2 = strike.on_figure(&"head", CharmerCompanion.OVER[-1])
+	assert_true(_joins(body, hood, strike.at), "the Charmer: in one piece")
 
 
 ## Whether pixels of [param picture] join [param from] and [param to]: two of them or fewer from

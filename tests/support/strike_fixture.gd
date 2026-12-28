@@ -185,6 +185,9 @@ func _picture(shows: Callable) -> Dictionary[Vector2i, Color]:
 func _is_whole() -> bool:
 	var sprite: CharacterSprite = _striker()
 	var alone: bool = sprite.companion == null or not sprite.companion.taken
+	if sprite.companion != null:
+		for canvas: Node2D in sprite.companion._canvases:
+			alone = alone and canvas.visible
 	var mirror := sprite.get_node("Mirror") as Node2D
 	var stays: bool = (
 		mirror.visible and mirror.rotation == 0.0 and _set_aside(sprite) == Vector2.ZERO

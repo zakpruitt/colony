@@ -269,6 +269,12 @@ func companion_at() -> Vector2:
 	return from if sprite == null or sprite.companion == null else sprite.companion.place()
 
 
+## The pixel its hero's companion is on there, for one whose place is told by its pixel's corner:
+## in the mirror that is the pixel's other side.
+func companion_pixel() -> Vector2:
+	return companion_at() - Vector2(1.0 if way < 0.0 else 0.0, 0.0)
+
+
 ## Where what comes from its hero's side strikes the other: [param into] pixels inside its body, as
 ## high as its middle.
 func near_side(into: float) -> Vector2:

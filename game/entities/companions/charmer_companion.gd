@@ -52,6 +52,8 @@ var tail := PixelTube.new(TAIL_PIXELS, 1, THICK, THIN)
 ## The pixel of the hero's head that its own is at, and whether it looks back.
 var at: Vector2 = Vector2.INF
 var looking_back: bool = false
+## True while somebody else shows its neck and its head ([method take_head]).
+var headless: bool = false
 
 var _on_head: Node2D
 var _behind: Node2D
@@ -70,6 +72,27 @@ var _lit: Color = Color.TRANSPARENT
 
 func head() -> Vector2:
 	return _spot_on(HEAD, at)
+
+
+## Somebody else shows its neck and its head in this frame, while its tail hangs where it does.
+## Whoever does asks in every frame, as for all of it.
+func take_head() -> void:
+	_sprite.loans.ask_companion()
+	if not headless:
+		headless = true
+		_see_ridden()
+
+
+func give_back() -> void:
+	super()
+	if headless:
+		headless = false
+		_see_ridden()
+
+
+## Paints [param body], which somebody lays in the place of its own, as that is painted.
+func paint_body(body: PixelTube) -> void:
+	body.paint(tone, _edge, _lit)
 
 
 ## Its tail's links, as [HeroChain] has them.
@@ -161,32 +184,54 @@ func _draw_head() -> void:
 	face.draw_on(_on_head)
 
 
-## Lays its head, turned the way it looks, black with the figure's rim, one eye in it.
+## Lays its head, turned the way it looks.
 func _lay_face() -> void:
-	var fill: Color = Deepglow.colour(&"fill")
 	face.clear()
-	_put(-1, -2, 4, _lit)
-	_put(-2, -1, 1, _lit if looking_back else fill)
-	_put(-1, -1, 4, fill)
-	_put(0, -1, 1, Deepglow.colour(&"bone"))
-	_put(3, -1, 1, _lit)
-	_put(-2, 0, 1, _edge)
-	_put(-1, 0, 3, fill)
-	_put(2, 0, 1, tone.dim)
-	_put(3, 0, 1, tone.colour)
-	_put(-1, 1, 4, _edge)
+	lay_head(face, at, looking_back)
 	if _tongue > 0:
 		var fork: int = -1 if _tongue == 2 else 0
-		_put(4, 0, 1, tone.hot)
-		_put(5, fork, 1, tone.hot)
-		_put(5, fork + 1, 1, tone.colour)
+		_put(face, at, looking_back, Rect2i(4, 0, 1, 1), tone.hot)
+		_put(face, at, looking_back, Rect2i(5, fork, 1, 1), tone.hot)
+		_put(face, at, looking_back, Rect2i(5, fork + 1, 1, 1), tone.colour)
 
 
-## Puts [param length] pixels in [param colour] into its head's row [param y], from [param x] on
-## toward its nose; both from its own pixel.
-func _put(x: int, y: int, length: int, colour: Color) -> void:
-	var from: int = -(x + length - 1) if looking_back else x
-	face.run(at + Vector2(from, y), length, colour)
+## Lays a head of its in [param ink], its own pixel at [param spot], turned back with [param back]:
+## black with the figure's rim, one eye in it. With [param bites] its jaws are open, a pixel each
+## way, and a fang shows in each.
+func lay_head(ink: PixelInk, spot: Vector2, back: bool, bites: bool = false) -> void:
+	var fill: Color = Deepglow.colour(&"fill")
+	var bone: Color = Deepglow.colour(&"bone")
+	var gape: int = 1 if bites else 0
+	_put(ink, spot, back, Rect2i(-1, -2 - gape, 4, 1), _lit)
+	_put(ink, spot, back, Rect2i(-2, -1 - gape, 1, 1), _lit if back else fill)
+	_put(ink, spot, back, Rect2i(-1, -1 - gape, 4, 1), fill)
+	_put(ink, spot, back, Rect2i(0, -1 - gape, 1, 1), bone)
+	_put(ink, spot, back, Rect2i(3, -1 - gape, 1, 1), _lit)
+	_put(ink, spot, back, Rect2i(-2, 0, 1, 1), _edge)
+	_put(ink, spot, back, Rect2i(-1, 1 + gape, 4, 1), _edge)
+	if not bites:
+		_put(ink, spot, back, Rect2i(-1, 0, 3, 1), fill)
+		_put(ink, spot, back, Rect2i(2, 0, 1, 1), tone.dim)
+		_put(ink, spot, back, Rect2i(3, 0, 1, 1), tone.colour)
+		return
+	_put(ink, spot, back, Rect2i(-1, 0, 2, 1), fill)
+	_put(ink, spot, back, Rect2i(1, 0, 1, 1), tone.dim)
+	for jaw: int in [-1, 1]:
+		_put(ink, spot, back, Rect2i(-1, jaw, 3, 1), fill)
+		_put(ink, spot, back, Rect2i(2, jaw, 1, 1), tone.colour)
+		_put(ink, spot, back, Rect2i(3, jaw, 1, 1), bone)
+
+
+## Puts [param row], a row of a head's pixels from its own pixel at [param spot], toward its nose,
+## in [param colour] into [param ink]; the other way with [param back].
+static func _put(ink: PixelInk, spot: Vector2, back: bool, row: Rect2i, colour: Color) -> void:
+	var from: int = -(row.end.x - 1) if back else row.position.x
+	ink.run(spot + Vector2(from, row.position.y), row.size.x, colour)
+
+
+## Shows [param canvas] when [param seen], but for its neck and head while somebody else does.
+func _let_see(canvas: Node2D, seen: bool) -> void:
+	super(canvas, seen and not (headless and canvas == _on_head))
 
 
 ## Paints it in the colours its hero wears, lit from above as its hero is.
