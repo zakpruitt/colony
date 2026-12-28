@@ -31,9 +31,12 @@ var _companion: bool = false
 var _hides: bool = false
 var _squeezes: bool = false
 var _moves: bool = false
-## True while the figure isn't drawn, and while it is drawn away from its place.
+## True while the figure isn't drawn, and while it is drawn away from its place: how far, in pixels,
+## and turned by how much.
 var _hidden: bool = false
 var _moved: bool = false
+var _by: Vector2 = Vector2.ZERO
+var _turned: float = 0.0
 ## True from the sprite's end of a frame until its life has moved on.
 var _ended: bool = false
 
@@ -82,6 +85,13 @@ func move_figure(by: Vector2, turned: float = 0.0) -> void:
 		return
 	_moves = true
 	_move_to(by, turned)
+
+
+## Its sprite has turned round, which puts its Mirror back: a figure that was moved in this frame is
+## moved as far again, turned over backwards from the way it faces now.
+func turn_round() -> void:
+	if _moved:
+		_move_to(_by, _turned)
 
 
 ## How far a figure squeezed about its rig's corner is moved for its feet to stay where they are.
@@ -144,6 +154,8 @@ func _squeeze_to(share: Vector2) -> void:
 ## on it goes by its Mirror, which is turned about the middle of the feet's row.
 func _move_to(by: Vector2, turned: float) -> void:
 	_moved = by != Vector2.ZERO or turned != 0.0
+	_by = by
+	_turned = turned
 	var mirror := _sprite.get_node("Mirror") as Node2D
 	var rest := Vector2(0.0 if mirror.scale.x > 0.0 else 1.0, 0.0)
 	var feet: Vector2 = FEET - Vector2(0.0, SpriteBounds.hover(_sprite))

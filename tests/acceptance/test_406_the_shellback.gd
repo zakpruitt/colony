@@ -667,8 +667,9 @@ func _check_it_is_squeezed(sprite: CharacterSprite) -> void:
 
 
 ## Moved, it is drawn that many pixels from its place. Turned a quarter turn it lies on its back,
-## its head away from the way it faced, and on the floor, one that floats once it is let down to it.
-## In the first frame nobody asks it stands where it stood.
+## its head away from the way it faced, and on the floor, one that floats once it is let down to it;
+## if it turns round after that was asked, on its back the other way in the same frame. In the first
+## frame nobody asks it stands where it stood.
 func _check_it_is_moved(sprite: CharacterSprite) -> void:
 	var whole: Rect2i = _box_over(sprite)
 	var away := Vector2i(3, -5)
@@ -688,6 +689,13 @@ func _check_it_is_moved(sprite: CharacterSprite) -> void:
 		assert_almost_eq(lies.end.y, 1, 4 if wide else 1, "%s: on the floor" % sprite.name)
 		var back: int = signi(lies.get_center().x)
 		assert_eq(back, -sprite.seat.facing, "%s: on its back" % sprite.name)
+	for i: int in 2:
+		sprite.loans.move_figure(down, PI / 2.0)
+		sprite.set_facing(-sprite.seat.facing)
+		var turned: Rect2i = _box_over(sprite)
+		sprite.loans.move_figure(down, PI / 2.0)
+		assert_eq(turned, _box_over(sprite), "%s: turned round as it lies" % sprite.name)
+		sprite.advance(0.0)
 	sprite.advance(0.0)
 	assert_eq(_box_over(sprite), whole, "%s: nobody asks, and it stands" % sprite.name)
 
