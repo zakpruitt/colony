@@ -128,7 +128,6 @@ func _lay_ice() -> void:
 		return
 	var from: int = -mini(reach - 1, BEHIND)
 	var to: int = mini(reach - 1, BEFORE)
-	var facing: int = int(_mirror.scale.x)
 	var blue: Color = tone.colour.lerp(BLUE, BLUE_SHARE)
 	var whole: Color = blue * _grey(SHADE * (0.55 + 0.45 * THICK))
 	if to - from >= 2 * THIN:
@@ -136,12 +135,18 @@ func _lay_ice() -> void:
 	for i: int in THIN:
 		var thick: float = float(i + 1) / THIN * THICK
 		var thin: Color = blue * _grey(SHADE * (0.55 + 0.45 * thick))
-		for x: int in [from + i, to - i]:
-			if dither(x + facing * _laid.z, 0) <= 1.5 * thick:
-				ice.put(Vector2(x, 1.0), thin)
+		_lay_thin(from + i, thick, thin)
+		_lay_thin(to - i, thick, thin)
 	var glint: int = -BEHIND + posmod(_laid.y, GLINT_EVERY)
 	if glint >= from and glint + GLINT - 1 <= to:
 		ice.run(Vector2(glint, 1.0), GLINT, tone.hot)
+
+
+## Lays the ice's pixel in column [param x], in [param colour], if the world's dither has one there
+## for ice as thick as [param thick].
+func _lay_thin(x: int, thick: float, colour: Color) -> void:
+	if dither(x + int(_mirror.scale.x) * _laid.z, 0) <= 1.5 * thick:
+		ice.put(Vector2(x, 1.0), colour)
 
 
 func _paint_puck() -> void:

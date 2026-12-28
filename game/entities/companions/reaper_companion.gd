@@ -62,13 +62,19 @@ func _draw() -> void:
 func _tell() -> void:
 	var shown: float = 0.0 if taken else thick
 	var feet: Vector2 = _sprite.global_position
-	for look: ShaderMaterial in [_sprite.look.figure, _sprite.look.cloth]:
-		if look == null:
-			continue
-		look.set_shader_parameter(CLOCK, clock)
-		if feet != _feet:
-			look.set_shader_parameter(FEET, feet)
-		if shown != _told:
-			look.set_shader_parameter(THICK, shown)
+	_tell_to(_sprite.look.figure, shown, feet)
+	_tell_to(_sprite.look.cloth, shown, feet)
 	_told = shown
 	_feet = feet
+
+
+## Tells [param look], if it is there yet, the mist's clock, and [param shown] and [param feet] when
+## they are not what it was told last.
+func _tell_to(look: ShaderMaterial, shown: float, feet: Vector2) -> void:
+	if look == null:
+		return
+	look.set_shader_parameter(CLOCK, clock)
+	if feet != _feet:
+		look.set_shader_parameter(FEET, feet)
+	if shown != _told:
+		look.set_shader_parameter(THICK, shown)
