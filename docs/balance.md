@@ -3008,7 +3008,7 @@ it: from a support it is what it lends them, from the tank and the healers it is
 | The Witch Doctor | Healer | 226 | 403 | 30 | 8 |
 
 **What else moved.** The Deep Maw stands on every fifth stage of Ember Deep, and there she holds the party for longer:
-she falls on stage 10 near hour 39 (27 before), on stage 15 near hour 109 (59 before) and on stage 20 not once in 300
+she falls on stage 10 near hour 37 (27 before), on stage 15 near hour 105 (59 before) and on stage 20 not once in 300
 hours (near 105 before). From the first to the second the gold stands at some 620,000 an hour, where it was at 1.3
 million by hour 80. So a skin and an effect, meant to cost 5 and 10 hours of the gold at hour 100 ("After spec 237"),
 cost 9 and 19 there, and 4 and 9 once stage 15 is behind the party. And three heroes wait at camp in place of four. Clay
