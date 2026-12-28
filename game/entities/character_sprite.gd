@@ -659,7 +659,7 @@ func _pose_breath(weight: float) -> void:
 	var drop := Vector2(0, roundf(weight * (0.5 - 0.5 * sin(cycle - 0.7))))
 	_nudge(&"arm", drop)
 	# A staff that stands on the floor stays there, the hand moving on it.
-	if hulls.tip_lift(0.0, Vector2.ONE, {}, {&"weapon": drop}) == 0.0:
+	if drop.y > 0.0 and hulls.tip_lift(0.0, Vector2.ONE, {}, {&"weapon": drop}) == 0.0:
 		_nudge(&"weapon", drop)
 
 
