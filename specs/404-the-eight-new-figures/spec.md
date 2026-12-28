@@ -30,7 +30,8 @@ this one gives those the figure, and the few other poses their moves are drawn i
   legs of its own.
 - **R4. Eyes are found on whatever part they are drawn on.** Each of the eight blinks, and its picture in the frames,
   the windows and the Camp shows its eyes and what makes it itself: the Shellback's stalks, the Druid's mask, the
-  Clockmaker's hat brim. A picture that cuts off what names the hero is wrong, even if a test passes.
+  Clockmaker's hat brim, the Lamplighter's lamp and the whole curl of the Shepherd's crook, though the face then stands
+  to one side. A picture that cuts off what names the hero is wrong, even if a test passes.
 - **R5. Their ribbons** (`HeroCloth.CLOTHS`: anchor, links, link length). The Charmer has none here: its scarf is
   alive, and 405 draws it.
 
@@ -107,7 +108,8 @@ and their drawing, colourways and skins (415), the wiki (418), and any change to
 - `assets/sprites/heroes/`, `assets/sprites/ui/pictures_artifacts.*`, `assets/style/deepglow.txt`
 - `data/heroes/` (the eight: `looks_like`)
 - `game/entities/character_sprite.gd`, `game/entities/hero_poses.gd`, `game/entities/hero_cloth.gd`,
-  `game/entities/hero_life.gd`, `game/entities/sprite_look.gd`, `game/ui/hero_portrait.gd`,
+  `game/entities/hero_life.gd`, `game/entities/sprite_look.gd`, `game/entities/sheet_hulls.gd`,
+  `game/ui/hero_portrait.gd`,
   `game/art/hero_looks.gd`, `game/art/gallery.gd`, and the one place in `game/world/` that makes a hero's sprite
 - `tools/art.py` (a category for poses)
 - `specs/404-the-eight-new-figures/sheets/` (a crown moved)

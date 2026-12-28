@@ -37,6 +37,9 @@ brings it until all eight are done (417).
   heroes' have.
 - **R7. It costs what the others cost:** its acts and sparks a tick stay within what the seven of today have on record
   (`test_175`), and nothing is made or loaded in a fight.
+- **R8. Its poses do not make a crossing stutter.** As the party comes into another area each part of a hero is given
+  that area's light; the Enforcer has its figure and four poses, and all in one frame they take up to 6.5 ms where the
+  Knight takes 1.2. At most one of them is lit a frame, the one on show first; one held before its turn is lit then.
 
 ## Its numbers
 
@@ -154,6 +157,7 @@ In `tests/acceptance/test_409_the_enforcer.gd`.
 | R3 | `test_r3_each_move_is_seen_on_its_beat`, and `test_talent_pictures` | each landing drawn on its tick at the one it reached; every augment changes the drawing |
 | R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability |
 | R6, R7 | the tests over every hero (175, 184, 264, 269, 291 and the rest) | they take it in by itself |
+| R8 | `test_r8_one_pose_is_lit_a_frame` | frames after a crossing, for each hero with poses; a pose held before its turn |
 
 R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
 
@@ -198,6 +202,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `assets/sprites/ui/pictures_enforcer.*`
 - `tests/support/classes/enforcer.gd`, `tests/acceptance/test_409_the_enforcer.gd`, `tests/recorded/` (its own lines)
 - `docs/combat/enforcer.md`
+- `game/entities/sprite_look.gd`, `game/entities/hero_poses.gd`, `game/entities/character_sprite.gd`,
+  `game/world/journey_view.gd` (R8)
 
 ## Open questions
 

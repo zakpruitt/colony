@@ -41,7 +41,7 @@ new ones from the data.
 | Requirement | Test | What it shows |
 |---|---|---|
 | R1 | in 231 and 235 | three tones for each, an effect's hue at least 60 degrees from its class's |
-| R2 | `test_r2_nothing_of_the_old_colour_is_left` | for each of the eight in each colourway: no pixel of the class's own three tones on anything it wears, holds, leads or throws |
+| R2 | `test_r2_nothing_of_the_old_colour_is_left` | for each of the eight in each colourway: no pixel of the class's own three tones on anything it wears, holds, leads or throws, one put on or taken off while a pose (404) is held as well |
 | R3 | `test_r3_the_page_holds_them` | both rooms, nothing cut |
 
 **Shots:** the eight in both colourways, at 3x, with their companions; each effect at its ability's peak.
