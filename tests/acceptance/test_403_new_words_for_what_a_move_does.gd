@@ -530,6 +530,50 @@ func test_r8_a_blow_never_happened() -> void:
 	assert_eq(_told_by(battle, USER, twice, USER), NOTHING, "the first is forgotten")
 
 
+## 411's R9: what an ability does later to who struck its ally, and to the blow before, goes by the
+## fight as it was when the ability landed. Whose blow was undone is the one who struck.
+func test_r8_what_comes_later_is_settled_as_it_lands() -> void:
+	var late: Dictionary = {"delay": 0.2}
+	var turn: AbilityDef = _action(
+		&"turn",
+		[
+			_fx("UNDO", "TARGET"),
+			_fx("UNDO", "TARGET", late),
+			_fx("DAMAGE", "ITS_STRIKER", late),
+		],
+		{"aim": "WEAKEST_ALLY"}
+	)
+	for fallen: bool in [false, true]:
+		var battle: Battle = _quiet(2, 3)
+		_blow(battle, FOE, FRIEND, 7)
+		_blow(battle, FOE_2, FRIEND, 5)
+		_give_status(battle, USER, FRIEND, _st("SHIELDED", LONG, 0.01, "TARGET", BY_HEALTH))
+		_blow(battle, FOE_3, FRIEND, 1)
+		assert_eq(
+			_told_by(battle, USER, turn, FRIEND).slice(1),
+			[
+				"HEALED 1 1 2 5 false turn",
+				"HIT 1 1 12 5 false turn",
+				"EFFECT_LAID 1 1 1 2 false turn at 2.000 within 0.000",
+				"EFFECT_LAID 1 1 2 2 false turn at 10.000 within 0.000",
+			],
+			"the last that hurt it, not the one on its shield"
+		)
+		_blow(battle, FOE_3, FRIEND, 3)
+		if fallen:
+			_blow(battle, USER, FOE_2, 10_000)
+		battle.drain_events()
+		var expected: Array[String] = [
+			"EFFECT_LANDED 3 1 1 0 false turn at 2.000 within 0.000",
+			"HEALED 3 1 2 7 false turn later",
+			"HIT 3 1 11 7 false turn later",
+			"EFFECT_LANDED 3 1 2 0 false turn at 10.000 within 0.000",
+			"HIT 3 1 12 10 false turn later",
+		]
+		var why: String = "fallen since: nobody, untold" if fallen else "the same enemy"
+		assert_eq(event_lines(run_battle(battle, 2)), expected.slice(0, 3 if fallen else 5), why)
+
+
 # --- R9 ------------------------------------------------------------------------
 
 

@@ -1,13 +1,25 @@
 extends DrawnAbilitiesFixture
 ## Acceptance tests for specs/411-the-clockmaker/spec.md: what its cards say is so in a fight (R2),
-## each move is drawn on its beat (R3) and lets go (R4), and a small word (R8). R1 is
-## test_380_every_class with the Clockmaker's table, R6 and R7 the tests over every hero, and R5 the
-## tables of `dev.py parties` in the pull request.
+## each move is drawn on its beat (R3) and lets go (R4), a small word (R8), and that Turn It Back
+## keeps to the enemy it turned back (R9). R1 is test_380_every_class with the Clockmaker's table,
+## R6 and R7 the tests over every hero, and R5 the tables of `dev.py parties` in the pull request.
 
 const SEED: int = 411
+const TURN: StringName = &"turn_it_back"
+const HIT := SimEvent.Kind.HIT
+const HEALED := SimEvent.Kind.HEALED
+const BEGAN := SimEvent.Kind.STATUS_BEGAN
+## Ticks in which a strike begun and a bolt in the air have come down.
+const LAST_BLOWS: int = 20
 ## The furthest a small word stands from the place it is said at, in pixels, and the most it rises.
 const NEAR: float = 30.0
 const RISES: float = 14.0
+
+
+func before_all() -> void:
+	super()
+	_of_class(&"clockmaker", SEED)
+
 
 # --- R8 ------------------------------------------------------------------------
 
@@ -177,3 +189,97 @@ func _lay_number(at: Vector2, kind: StringName = &"damage") -> void:
 
 func _over_a_number(word: SmallWord) -> bool:
 	return _fx.texts().any(func(text: FxText) -> bool: return text.rect().intersects(word.rect()))
+
+
+# --- R9 ------------------------------------------------------------------------
+
+
+## Three monsters strike the same ally: the second's blow is the last to hurt it, and the third's
+## falls on its shield.
+func test_r9_the_one_it_turned_back() -> void:
+	_fight([&"further_back", &"havent_we_met", &"much_younger", &"old_scars"])
+	_calm()
+	var ally: Combatant = _battle.heroes[0]
+	var foes: Array[Combatant] = _battle.monsters
+	ally.health = ally.max_health / 2
+	_strike(foes[0], ally, 30)
+	_strike(foes[1], ally, 20)
+	_shielded(ally, 50)
+	_strike(foes[2], ally, 10)
+	var at: int = _cast(TURN).tick
+	assert_eq(_got(HEALED, at), [Vector2i(ally.id, 20)] as Array[Vector2i], "what hurt it last")
+	assert_eq(_got(HIT, at), [Vector2i(foes[1].id, 20)] as Array[Vector2i], "at who dealt it")
+	assert_eq(_named_at(at, BEGAN), [foes[1].id] as Array[int], "who bleeds and is weakened too")
+
+	# The third strikes again, through the shield, before the rest has landed.
+	_play_to(at + 2)
+	_strike(foes[2], ally, 100)
+	_play_to(at + 4)
+	assert_eq(_got(HEALED, at + 4), [Vector2i(ally.id, 30)] as Array[Vector2i], "the one before")
+	assert_eq(_got(HIT, at + 4), [Vector2i(foes[0].id, 30)] as Array[Vector2i], "at who dealt that")
+	_play_to(at + 9)
+	var thrice: int = roundi(_fighter().damage * 3.0)
+	assert_eq(_got(HIT, at + 9), [Vector2i(foes[1].id, thrice)] as Array[Vector2i], "and again")
+	_check_what_is_gone_is_let_be(ally, foes)
+
+
+## One that has fallen since is struck no more, nor anyone in its place; and a blow come since is
+## not the one before it, though there was none.
+func _check_what_is_gone_is_let_be(ally: Combatant, foes: Array[Combatant]) -> void:
+	_calm()
+	_strike(foes[1], ally, 20)
+	var at: int = _cast(TURN).tick
+	assert_eq(_got(HIT, at), [Vector2i(foes[1].id, 20)] as Array[Vector2i], "setup: it is undone")
+	_strike(foes[2], ally, 10)
+	_strike(ally, foes[1], ENDLESS)
+	_play_to(at + 10)
+	for later: int in range(1, 10):
+		assert_eq(_got(HEALED, at + later), [] as Array[Vector2i], "%d later: no heal" % later)
+		assert_eq(_got(HIT, at + later), [] as Array[Vector2i], "%d later: nobody struck" % later)
+
+
+# --- A quiet fight --------------------------------------------------------------
+
+
+## From here on nobody in the fight does anything of itself, but the hero what it is let
+## ([method _cast]); what was done before is forgotten, and everybody is whole.
+func _calm() -> void:
+	_hold_still()
+	_play_to(_sim.tick + LAST_BLOWS)
+	for fighter: Combatant in _battle.fighters():
+		fighter.statuses.clear()
+		fighter.memory = FightMemory.new()
+
+
+## Nobody strikes from here on, and nobody walks.
+func _hold_still() -> void:
+	for fighter: Combatant in _battle.fighters():
+		fighter.ready_tick = _battle.tick + NEVER
+		fighter.move_speed = 0.0
+
+
+## [param source] strikes [param target] for [param amount] now.
+func _strike(source: Combatant, target: Combatant, amount: int) -> void:
+	_battle.deal(source, target, amount, false, Battle.Via.STRIKE)
+
+
+## A shield of [param points] on [param bearer], from the first hero.
+func _shielded(bearer: Combatant, points: int) -> void:
+	var shield := AbilityEffect.new()
+	shield.does = AbilityEffect.Does.STATUS
+	shield.status = AbilityEffect.Status.SHIELDED
+	shield.scale = AbilityEffect.Scale.RECEIVER_MAX_HEALTH
+	shield.seconds = 60.0
+	shield.amount = float(points) / bearer.max_health
+	BattleStatuses.apply(_battle, _battle.heroes[0], bearer, shield, &"")
+
+
+## Whom the hero's ability gave a [param kind] in tick [param tick], and how much of it: no status's
+## burn or bleeding.
+func _got(kind: SimEvent.Kind, tick: int) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	for event: SimEvent in _heard:
+		var its: bool = event.source_id == _user and event.ability_id != &"" and event.status < 0
+		if its and event.kind == kind and event.tick == tick:
+			found.append(Vector2i(event.target_id, event.amount))
+	return found

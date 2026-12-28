@@ -11,7 +11,8 @@ const BLOWS_BACK: int = 3
 ## a passive's, that is no blow [member Blow.again].
 var last: Blow = null
 var hardest: Blow = null
-## Who dealt the last strike or action's blow that took health or shield from it, or -1.
+## Who dealt the last strike or action's blow that took health or shield from it, or the last that
+## has been undone, whichever came later; -1 for none.
 var striker_id: int = -1
 ## The last [constant BLOWS_BACK] strikes' and actions' blows that took its health, oldest first,
 ## without those taken back.

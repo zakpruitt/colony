@@ -315,7 +315,8 @@ static func _condition_holds(
 
 ## The one fighter [param effect] of [param c]'s, used on [param target], would find now: its
 ## target, the fighter itself, or the one its [member AbilityEffect.lands] names; null when there
-## is none, and for an effect that finds everyone of a side or a place.
+## is none, and for an effect that finds everyone of a side or a place. One on its target's striker
+## that comes later has that enemy for its target ([method BattleEchoes.lay]).
 static func one_found(
 	battle: Battle, c: Combatant, effect: AbilityEffect, target: Combatant
 ) -> Combatant:
@@ -331,7 +332,7 @@ static func one_found(
 		AbilityEffect.Lands.ANOTHER:
 			return battle.aim.another(c, target)
 		AbilityEffect.Lands.ITS_STRIKER:
-			return battle.aim.striker_of(c, target)
+			return target if target.team != c.team else battle.aim.striker_of(c, target)
 	return null
 
 
@@ -456,15 +457,42 @@ static func _apply(
 				_strike_again(battle, c, struck, blow, first.amount * effect.multiplier)
 		AbilityEffect.Does.UNDO:
 			var undone: Blow = receiver.memory.take_back()
-			if undone == null:
-				return
-			battle.heal(c, receiver, undone.took, ability.id, -1, effect.comes_later())
-			var dealer: Combatant = battle.combatant(undone.source_id)
-			if not dealer.is_alive():
-				dealer = battle.aim.nearest_enemy(c)
-			if dealer != null:
-				var blow: Blow = _blow_of(c, ability, effect, dealer, chain)
-				_strike_again(battle, c, dealer, blow, undone.took * effect.multiplier)
+			if undone != null:
+				undo(battle, c, ability, effect, undone, chain)
+
+
+## The last blow each ally that [param effect] of [param c]'s, an UNDO used on [param target],
+## lands on now remembers, to be undone later: from here on none of them remembers it.
+static func set_aside(
+	battle: Battle, c: Combatant, effect: AbilityEffect, target: Combatant
+) -> Array[Blow]:
+	var blows: Array[Blow] = []
+	for ally: Combatant in _receivers(battle, c, effect, target, target.x):
+		blows.append(ally.memory.take_back())
+	return blows
+
+
+## [param undone], a blow on an ally of [param c]'s, never happened, by [param effect] of
+## [param ability]: the ally is healed by what it took, and who dealt it, or the nearest enemy when
+## that one has fallen, takes as much, times the effect's multiplier. Whoever dealt it counts as the
+## last to have struck that ally, though another's blow has come at its shield since.
+static func undo(
+	battle: Battle,
+	c: Combatant,
+	ability: AbilityDef,
+	effect: AbilityEffect,
+	undone: Blow,
+	chain: int
+) -> void:
+	var ally: Combatant = battle.combatant(undone.target_id)
+	ally.memory.striker_id = undone.source_id
+	battle.heal(c, ally, undone.took, ability.id, -1, effect.comes_later())
+	var dealer: Combatant = battle.combatant(undone.source_id)
+	if not dealer.is_alive():
+		dealer = battle.aim.nearest_enemy(c)
+	if dealer != null:
+		var blow: Blow = _blow_of(c, ability, effect, dealer, chain)
+		_strike_again(battle, c, dealer, blow, undone.took * effect.multiplier)
 
 
 ## A blow of [param effect] of [param c]'s [param ability] for [param receiver], its damage still to

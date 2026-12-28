@@ -2827,17 +2827,20 @@ it alone may leave `move` empty: that hint is for a hero's body.
   anyone acts, only while something waits. Each landing sends `EFFECT_LANDED` (the same names and
   place) before what it does and is worked out then through `BattleAbilities.land`, as an action's
   effect: the user's damage and statuses now, the receivers standing now, armour, the passives a hit
-  sets off. One on its target alone (`TARGET`) lands on nobody, untold, once the target is dead; one around
-  it (`AROUND_TARGET`) lands around where it fell, so a look takes its place from the event and not from the
-  target's figure, which may be gone. Any lands though its user has fallen. `Battle.end` drops everything still waiting,
-  with no event, and nothing of it is saved.
+  sets off. Two things are settled as it is laid instead, whatever strikes the target meanwhile: the enemy that
+  `Lands.ITS_STRIKER` names, who is the echo's target from then on, and the blow a `Does.UNDO` undoes, which the
+  target forgets at once and the echo keeps. One on its target alone (`TARGET`, `ITS_STRIKER`) lands on nobody,
+  untold, once the target is dead; one around it (`AROUND_TARGET`) lands around where it fell, so a look takes its
+  place from the event and not from the target's figure, which may be gone. Any lands though its user has fallen.
+  `Battle.end` drops everything still waiting, with no event, and nothing of it is saved.
 - **What a fighter remembers** is its `Combatant.memory`, a `FightMemory` made anew for each fight: its own last
-  blow and its hardest, the last three strikes and actions that took its health, who struck it last, the damage
-  it has `kept` (all that came at it, what a shield stopped too, up to its maximum health), the blows that wait
-  while it is stopped, whether it has been stood up, and until when it shakes off stuns. The battle writes it for
-  every fighter; no roll asks for it and the state hash leaves it out. Its readers are `Does.REPEAT`, `Does.UNDO`,
-  `Lands.ITS_STRIKER`, `Scale.KEPT`, `Does.REVIVE`, which finds nobody who has been stood up in the same fight,
-  and a stun on a guardian. A `Blow` names its two fighters by id, so no memory holds a fighter that holds it.
+  blow and its hardest, the last three strikes and actions that took its health, who struck it last (or whose blow
+  on it was last undone, though another's has come at its shield since), the damage it has `kept` (all that came at
+  it, what a shield stopped too, up to its maximum health), the blows that wait while it is stopped, whether it has
+  been stood up, and until when it shakes off stuns. The battle writes it for every fighter; no roll asks for it and
+  the state hash leaves it out. Its readers are `Does.REPEAT`, `Does.UNDO`, `Lands.ITS_STRIKER`, `Scale.KEPT`,
+  `Does.REVIVE`, which finds nobody who has been stood up in the same fight, and a stun on a guardian. A `Blow` names
+  its two fighters by id, so no memory holds a fighter that holds it.
 - **A blow again, a blow undone.** `Does.REPEAT` has an ally's last blow (with `best`, its hardest) happen again
   from the effect's user; `Does.UNDO` heals an ally of the last blow that hurt it and sends as much back to who
   dealt it. Either is as much damage as there was, times the effect's `multiplier`: only a shield or a
