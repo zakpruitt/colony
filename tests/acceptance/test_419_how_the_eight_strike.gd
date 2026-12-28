@@ -13,6 +13,8 @@ const EIGHT: Array[StringName] = [
 	&"shepherd",
 ]
 const TODAY: Array[StringName] = [&"knight", &"mage", &"rogue", &"cleric", &"bard"]
+## One of them for each role.
+const IN_PLACE_OF: Array[StringName] = [&"knight", &"rogue", &"bard", &"cleric"]
 ## The tiles a strike is seen from, and the reach of who strikes: a blow, and a shot from close by,
 ## from the middle and from as far as any.
 const STANDS: Array[Vector2] = [
@@ -221,6 +223,7 @@ func test_r3_nothing_is_left_behind() -> void:
 		for stage: HeroStrike.Stage in [winding, out]:
 			_assert_seen_out(class_id, stage, "its target falls", _fell_the_target, sets_out)
 		_assert_comes_home_from_a_kill(class_id)
+		_assert_goes_with_its_hero(class_id)
 		_assert_an_ability_has_the_figure(class_id)
 	_assert_lets_go_of_a_friend("the healer falls", func() -> void: _battle._die(_user))
 	_assert_lets_go_of_a_friend("the friend falls", _fell_the_target)
@@ -416,6 +419,18 @@ func _assert_comes_home_from_a_kill(class_id: StringName) -> void:
 	assert_eq(_own_strike().stage, HeroStrike.Stage.BACK, "%s: it comes home" % class_id)
 	_play_to(SimEvent.Kind.ATTACK_STARTED)
 	assert_eq(_own_strike().target, _other.id, "%s: and goes out again" % class_id)
+
+
+## A strike still on its way home as another hero stands in its hero's place, under the same id, has
+## nothing to do with that one.
+func _assert_goes_with_its_hero(class_id: StringName) -> void:
+	_stand_off(class_id, 3.0)
+	_play_to_stage(HeroStrike.Stage.BACK)
+	var strike: HeroStrike = _own_strike()
+	_end_the_fight()
+	_world.cast.remove(stand_in(_sim.party, IN_PLACE_OF[Content.hero_class(class_id).role]).id)
+	_play_frame()
+	assert_eq(strike.stage, HeroStrike.Stage.REST, "%s: gone with its hero" % class_id)
 
 
 ## While a look has its hero's figure, or some of it, a strike is a swing and a streak; the one

@@ -101,6 +101,9 @@ var _most_back: float = 6.0
 ## How its figure swings ([constant CharacterSprite.MELEE_SWING]).
 var _swing: Dictionary[StringName, Vector2] = CharacterSprite.RANGED_SWING
 
+## Its hero's sprite as it began, by its instance: a hero that takes that one's place, its id with
+## it, has nothing to do with this strike.
+var _sprite_id: int = 0
 ## True once its shot has left, and once its blow has been told of.
 var _thrown: bool = false
 var _landed: bool = false
@@ -258,7 +261,7 @@ func advance(delta: float, tick: float) -> void:
 		var sprite: CharacterSprite = _world.character(hero)
 		var fighter: Combatant = _fighter(hero)
 		walks = fighter == null or fighter.state == Combatant.State.MOVING
-		if sprite == null or sprite.is_dead():
+		if sprite == null or sprite.is_dead() or sprite.get_instance_id() != _sprite_id:
 			let_go()
 		elif sprite.loans.is_lent():
 			_give_way(sprite)
@@ -474,7 +477,9 @@ func _set_out(event: SimEvent, start: int, windup: int, flight: int) -> void:
 	walks = false
 	_thrown = false
 	_landed = false
-	from = _world.character(hero).position
+	var sprite: CharacterSprite = _world.character(hero)
+	_sprite_id = sprite.get_instance_id()
+	from = sprite.position
 	_look_at_target()
 
 
