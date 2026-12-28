@@ -188,8 +188,10 @@ card, its tree and its pictures. Set them beside the page's own (below).
   many fights in 25 seconds: copy it and ask it your own questions.
 - What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
   the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
-- `QuietFightFixture` (`tests/support/quiet_fight_fixture.gd`) is a fight in which nobody does anything of itself: what
-  R2 and R4 ask is shown there, one ability at a time.
+- `QuietFightFixture` (`tests/support/quiet_fight_fixture.gd`) is a fight of the simulation alone in which nobody does
+  anything of itself. The same in the drawn world, told second by second, is what R2 needs, and all eight heroes with
+  you: the Clockmaker's test wrote it first (411), and it goes on a fixture here, `tests/support/hero_cards_fixture.gd`,
+  as one commit, pushed early. If 411 has landed before you, its test stands on the fixture too.
 - `docs/combat/README.md`, the style bible's "Ability drawers" and `docs/guides/world.md` are what a drawer has to hold
   to. The Bard's (`game/effects/classes/bard_*.gd`) is a good one to read first.
 - Its data alone makes it a finished class, and every test over all of those asks for its drawer, its pictures and its
@@ -212,6 +214,7 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `game/effects/classes/shellback_*.gd`
 - `assets/sprites/ui/pictures_shellback.*`
 - `tests/support/classes/shellback.gd`, `tests/acceptance/test_406_the_shellback.gd`, `tests/recorded/` (its own lines)
+- `tests/support/hero_cards_fixture.gd`, `tests/acceptance/test_411_the_clockmaker.gd` (to stand on it)
 - `docs/combat/shellback.md`
 - `game/entities/sprite_loans.gd`, `game/entities/character_sprite.gd` and what else R8 needs under `game/entities/`,
   `docs/style-bible.md`, `docs/guides/world.md`

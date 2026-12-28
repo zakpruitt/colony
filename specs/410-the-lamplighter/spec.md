@@ -175,8 +175,9 @@ card, its tree and its pictures. Set them beside the page's own (below).
   many fights in 25 seconds: copy it and ask it your own questions.
 - What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
   the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
-- `QuietFightFixture` (`tests/support/quiet_fight_fixture.gd`) is a fight in which nobody does anything of itself: what
-  R2 and R4 ask is shown there, one ability at a time.
+- What R2 and R4 ask is shown in a fight in which nobody does anything of itself, one ability at a time:
+  `HeroCardsFixture` in the drawn world, told second by second (`tests/support/hero_cards_fixture.gd`, 406: one commit,
+  to take from its branch if it hasn't landed), `QuietFightFixture` in the simulation alone.
 - `docs/combat/README.md`, the style bible's "Ability drawers" and `docs/guides/world.md` are what a drawer has to hold
   to. The Bard's (`game/effects/classes/bard_*.gd`) is a good one to read first.
 - Its data alone makes it a finished class, and every test over all of those asks for its drawer, its pictures and its
