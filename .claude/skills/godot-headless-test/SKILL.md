@@ -16,7 +16,7 @@ itself. Look here before writing the same for yours:
 
 | New | Held without a test of your own | What you write |
 |---|---|---|
-| A hero class | `test_380_every_class` (its numbers, its spender, every ability used, its nodes worth having, shown as itself, told in the wiki), `test_380_every_drawer` (each ability drawn, its later landings too), `test_380_every_figure` | its table, `tests/support/classes/<id>.gd` (a `ClassTable`), and a test of the looks only it has, on `DrawnAbilitiesFixture` |
+| A hero class | `test_380_every_class` (its numbers, its spender, every ability used, its nodes worth having, shown as itself, told in the wiki), `test_380_every_drawer` (each ability drawn, its later landings too), `test_380_every_figure` | its table, `tests/support/classes/<id>.gd` (a `ClassTable`), and a test of what its cards promise and of the looks only it has, on `HeroCardsFixture` |
 | A monster | `test_380_every_monster` (its sheet and light; hit, stalled, cancelled, unseen, dead), `test_380_every_figure` | a test of the moves only it makes, on `ScriptedMonsterFixture` |
 | A rule, a command, a kind of event | `test_380_recorded_games` (everything else plays as it did) | a place for it in the busy colony (`RecordedGames`), and its own test |
 | A window, a page, a piece of the Camp or the world | `test_380_a_game_watched` (a game shown plays as one no one sees) | what it shows and answers |
@@ -59,8 +59,9 @@ Most parts of the game have one of their own on top of these, with what their te
 `GoalsFixture`, `StillFightFixture` (two sides who stand still), `CrowdedFightFixture` (the words over a fight:
 any four grown heroes, or one name with a number laid on it), `GuardianFixture`, `SidePathFixture`, `DarkStageFixture`, `CaveFixture`, `AbilityKitFixture` (abilities in a
 battle nobody watches), `QuietFightFixture` (one in which nobody does anything of itself, so a blow, a status or a
-use dealt by hand is all there is), `AbilityScreenFixture`, `DrawnAbilitiesFixture`, `ScriptedMonsterFixture`,
-`MovesFixture`, `ResourcesFixture`. The comment under `extends` says what each is for.
+use dealt by hand is all there is), `AbilityScreenFixture`, `DrawnAbilitiesFixture`, `HeroCardsFixture` (what a
+hero's ability does to whom, second by second, in a drawn fight where nobody else does a thing),
+`ScriptedMonsterFixture`, `MovesFixture`, `ResourcesFixture`. The comment under `extends` says what each is for.
 
 Beside them are classes a test asks without extending them: `Pictures` (the pixels a texture shows),
 `PxSource` (a `.px` file's colours by name), `PaintedStrokes` (what a drawer painted), `DeepglowList`,

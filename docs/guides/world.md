@@ -153,6 +153,15 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   budget `ability_name`), where a number looks for room beside it: a test that counts the names showing skips what
   `is SmallWord`.
 
+- **Which way another fighter looks, and its colour, the world sets anew in every frame**, after the drawers' `tick`.
+  A look that has an enemy look away or go pale does it from the `advance` of a node in the pool, which comes after
+  both (`ClockmakerTouch`). Its place and its size it moves in `tick`, by `SpriteLoans`.
+- **`middle_of` and `head_of` are where a fighter stands, not where its body is.** It lunges, swoops and is thrown
+  back by its sprite's `seat.rig_shift()`, and a monster by its `monster.body.shift` besides. What is worn (a key,
+  rings, cracks) goes along by both (`ClockmakerLook.own_shift_of`), or it hangs in the air behind.
+- **Whoever keeps a part of a sprite keeps the sprite's instance id with it.** One freed and made again in a fight has
+  the fighter's id as before, and to read a part of the first is a script error (`ClockmakerPoses`).
+
 - **On a journey the heroes' sprites are not on the stage** (`World.journey`, `JourneyView`). While
   `is_shown()` they walk a strip over the labyrinth, at rows below 0, and the ambience is hidden.
   Whatever asks the stage about a hero's sprite's place (a tile open, a room, a tread) gets no
