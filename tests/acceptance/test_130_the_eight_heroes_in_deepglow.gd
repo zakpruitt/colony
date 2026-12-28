@@ -1,15 +1,19 @@
 extends MainFixture
 ## Spec 130: the eight hero figures of the class sheet come into the game as drawn, each class as
-## itself, on Deepglow sheets. Headless Godot draws nothing, so these read the sheets, the rig's
-## transforms and the views' textures; how they look is Zak's.
+## itself, on Deepglow sheets; spec 404's eight come in after them by the same rules. Headless Godot
+## draws nothing, so these read the sheets, the rig's transforms and the views' textures; how they
+## look is Zak's.
 
 const SPEC_SHEETS: String = "res://specs/130-the-eight-heroes-in-deepglow/sheets"
+## Spec 404's sheets, a class's poses (`<id>_poses.px`) among them.
+const LATER_SHEETS: String = "res://specs/404-the-eight-new-figures/sheets"
 const HEROES_DIR: String = "res://assets/sprites/heroes"
 const KNIGHT: int = 1
 ## The parts the rig has not met: they ride the body and never turn on their own. The Tinker's
 ## drone hovers on its own instead (spec 134).
 const EXTRAS: Dictionary[StringName, Array] = {
 	&"rogue": [&"cape"],
+	&"shepherd": [&"pet"],
 }
 ## The Deepglow colours a figure's black is drawn in (`assets/style/deepglow.txt`).
 const DARK: Array[StringName] = [&"fill", &"mid"]
@@ -147,6 +151,15 @@ func _world_of(classes: Array[StringName]) -> World:
 
 
 func test_r1_the_sheets_are_the_approved_ones() -> void:
+	# Spec 404's are the approved ones whole, those of the poses too.
+	var later: PackedStringArray = DirAccess.get_files_at(LATER_SHEETS)
+	assert_eq(later.size(), 12, "setup: eight figures and four sheets of poses")
+	for file: String in later:
+		assert_eq(
+			FileAccess.get_file_as_bytes("%s/%s" % [HEROES_DIR, file]),
+			FileAccess.get_file_as_bytes("%s/%s" % [LATER_SHEETS, file]),
+			"%s: the approved one, byte for byte" % file
+		)
 	var compared: int = 0
 	# Spec 233 adds a crown to the header: a sheet is the approved one but for that line.
 	var crown := RegEx.create_from_string("\ncrown = \\d+,\\d+\n")
@@ -450,8 +463,17 @@ func test_r6_pictures_come_from_the_hero_sheet() -> void:
 		assert_ne(lit.size, Vector2i.ZERO, "%s's head has its colours" % id)
 		var cut: Vector2i = Pictures.place_in(_figure(sheet, id), Pictures.shown(picture))
 		assert_ne(cut, -Vector2i.ONE, "%s: the picture is cut from the figure at rest" % id)
-		var window := Rect2i(cut, Vector2i(16, 16))
-		assert_true(window.encloses(lit), "%s: it holds the head's coloured pixels" % id)
+		for axis: int in 2:
+			var spare: int = 16 - lit.size[axis]
+			if spare < 0:
+				# Wider than the square (the Druid's antlers): as much of one end cut as the other.
+				assert_between(
+					cut[axis] - lit.position[axis] + spare / 2, 0, 1, "%s: on their middle" % id
+				)
+				continue
+			assert_between(
+				lit.position[axis] - cut[axis], 0, spare, "%s: it holds the head's colours" % id
+			)
 		var card: RosterCard = RosterCard.for_hero(Hero.new(90, Content.hero_class(id)), true, 200)
 		add_child_autofree(card)
 		assert_same(card.picture.texture_normal, picture, "%s: the roster card shows it" % id)
