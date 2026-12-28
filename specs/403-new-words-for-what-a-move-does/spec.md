@@ -147,7 +147,7 @@ Any hero, any ability of today, stuns on a guardian, thorns, blows that burn, an
 - `data/abilities/consecrate.tres`, `judgment.tres`, `sunburst.tres`
 - `assets/sprites/ui/status_icons.*`, `assets/sprites/ui/pictures_augments.*`
 - `game/effects/status_marks.gd`, `game/effects/ability_effects.gd`, `game/effects/buff_credit.gd`,
-  `game/effects/ability_credit.gd`, `game/effects/classes/landing_book.gd`,
+  `game/effects/ability_credit.gd`, `game/hud/tally.gd` (R14's split alone), `game/effects/classes/landing_book.gd`,
   `game/effects/shown_status.gd`, `game/effects/status_book.gd`, `game/world/fight_moves.gd`,
   `game/effects/classes/class_drawers.gd` and `game/effects/monsters/` (where a stun ends what was begun, so does a stop),
   `game/entities/flash.gdshader` (CHILLED's mention), `game/ui/windows/augment_picture.gd`, `game/dev/showcase.gd`
