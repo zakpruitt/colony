@@ -627,7 +627,7 @@ suite to CI.
 Zak chose a party of one tank, one damage hero, one support and one healer, always, and approved the plan: the roles
 and the Camp's four spots (388 to 390); monsters go for the tank; healing that grows; buffs; the Mage brought up to
 the Rogue; guardians that hit harder with no clock; equal pay in every area; the hours fitted. The new heroes drawn on
-the roster page wait. On the evening of 2026-12-27 Zak authorised an unattended run for all of it: "make all the code
+the roster page waited then; they are the next heading. On the evening of 2026-12-27 Zak authorised an unattended run for all of it: "make all the code
 changes necessary to enforce this 4 party 4 roles requirement", "rigid but flexible", "change any other game mechanics
 that may need to support this change going forward", with up to five Opus lanes at once. So these are provisional, land
 on `dev` and wait for his playtest. 388 to 390 share most of their tests, so they are built one after another; beside
@@ -649,3 +649,21 @@ them runs one lane in `sim/combat/` at a time.
 | 399 | [A blow says what dealt it](399-a-blow-says-what-dealt-it/spec.md) (the battle names the ability behind every blow and heal, so the tally stops filing later landings under `Strikes`, and the class that guessed it goes): landed, provisional ([#395](https://github.com/zakpruitt/colony/pull/395)) | 393 |
 | 400 | [A name makes room for a number](400-a-name-makes-room-for-a-number/spec.md) (a move's name that has been read goes when a damage number needs its place; the new four name more moves than the old and hid more numbers than 296 allows): landed, provisional ([#399](https://github.com/zakpruitt/colony/pull/399)) | 394, 399 |
 | 401 | [The long game after the roles](401-the-long-game-after-the-roles/spec.md) (the Deep Maw's later stands fall at hours 30, 60 and 95 again, where the roles made it 45, 115 and never; the level said for them is true; trips and the last prices fitted to three at camp): draft, waits for Zak | 397, 398 |
+
+### The whole cast (2026-12-27 on)
+
+Zak, evening of 2026-12-27: "i really like the charmer. ok lets move onto implementing the new characters and removing
+the old ones and getting this all ready to go before we move onto hero quests." Thirteen heroes: tanks Knight,
+Shellback, Charmer; damage Rogue, Mage, Reaper, Enforcer; supports Bard, Lamplighter, Clockmaker; healers Cleric,
+Druid, Shepherd. The Tinker and the Witch Doctor leave. An unattended run, as the one before it: these are provisional
+(398 has Zak's own yes), land on `dev` and wait for a playtest.
+
+The order: a hero becomes its own files (402), the rules the designs ask for (403), the eight figures (404) and how they
+move (405); then each hero whole, a lane each (406 to 413), not in play until all stand; then the two leave (414), and
+outfits (415), the Camp with nine waiting (416), the numbers fitted once for the whole cast, 401 with them (417), and
+the wiki (418). The designs are the roster page Zak judged, `.shots/roster_page/` on Zak's machine; each hero's spec
+holds what it needs of it.
+
+| Spec | Status | Depends on |
+|---|---|---|
+| 402 | [A hero is its own files](402-a-hero-is-its-own-files/spec.md) (a new hero is added by its own files, not by a line in 25 tests and five tables; it may stand in the data while it is built, and the game speaks of it only once a cache may hold it; the eight stand there, unfinished): in-progress | 397 |
