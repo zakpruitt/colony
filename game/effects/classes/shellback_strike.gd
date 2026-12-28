@@ -48,6 +48,7 @@ var _caught: bool = false
 
 
 func _init() -> void:
+	ShellbackShell.make_ready()
 	_least_out = 3.0
 	_most_back = 7.0
 	_swing = {
