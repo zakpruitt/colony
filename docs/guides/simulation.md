@@ -182,6 +182,12 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   for 3 more landed on each. The cure is where an action is begun from: a Whirl waits for an enemy within its two
   tiles (`condition` `ENEMY_WITHIN`), and is not chosen before. Count what is wound up against what lands
   (`pending_action` on its `strike_tick`, then `Combatant.uses`) with and without the rule, all else the same.
+- **An ability that reaches anywhere and is ready at the start opens every fight, on tick 1**, when nobody has met
+  anybody: whatever of it lands near its hero finds no one, and what is measured by the damage kept gives nothing.
+  Unlike a Whirl it still counts as used. Watch whom each effect finds as it is due (`BattleAbilities._receivers`
+  before the tick) over some hundred real fights: a move that lands around its hero waits for an enemy within its
+  smallest reach, one that gives back what it kept for a share of its health (`KEPT_AT_LEAST`). Take the smallest share
+  at which the weakest tenth of its uses is still as hard as the hero's other moves.
 - **An ability's effects land in the data's order, but a push after every other** due on the same tick
   (`BattleAbilities.use`): thrown first, everyone is out of the others' reach. An augment that adds a push can
   stand anywhere in the tree. An effect that can do nothing (a widening with no radius, a burn under a second,

@@ -1,9 +1,9 @@
 # 406 — The Shellback
 
-- **Status:** in-progress, provisional
+- **Status:** landed, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 402, 403, 404, 405, 420
-- **Pull request:** —
+- **Pull request:** [#409](https://github.com/zakpruitt/colony/pull/409)
 
 ## Intent
 

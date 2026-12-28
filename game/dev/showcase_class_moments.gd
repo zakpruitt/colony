@@ -15,6 +15,9 @@ const CLASS_MONSTERS: int = 2
 const FOR_A_HURT_ALLY: Array[AbilityDef.Condition] = [
 	AbilityDef.Condition.ALLY_BELOW, AbilityDef.Condition.OTHER_ALLY_BELOW
 ]
+## The share of its health a hero keeps at each blow on it, until it has used the ability that waits
+## for damage kept: the monsters of CLASS_STAGE hit it for next to nothing.
+const KEPT_A_BLOW: float = 0.12
 ## The hero a second cleric takes the place of while two clerics mend a wanderer (the bard).
 const SECOND_CLERIC_FOR: int = 3
 ## The trees' moment: the class of four abilities whose tab it opens, the level its hero stands
@@ -165,6 +168,8 @@ func _watch_abilities(moments: ShowcaseMoments, _current: StringName, event: Sim
 		elif battle != null:
 			_hurt_one_for(hero, battle)
 		return
+	if event.target_id == hero.id and event.kind in [SimEvent.Kind.HIT, SimEvent.Kind.MISSED]:
+		_keep_more(hero, main.simulation.expedition.battle)
 	var used: bool = event.kind == SimEvent.Kind.ABILITY_USED and event.source_id == hero.id
 	if used and main.world.may_animate(event):
 		_abilities_used[event.ability_id] = true
@@ -183,6 +188,17 @@ func _hurt_one_for(hero: Hero, battle: Battle) -> void:
 			if first.id == hero.id:
 				first = battle.heroes[1]
 			first.health = mini(first.health, first.max_health / 2)
+
+
+## A blow has come at [param hero] in [param battle]: it keeps [constant KEPT_A_BLOW] more, if one
+## of its abilities still waits for that.
+func _keep_more(hero: Hero, battle: Battle) -> void:
+	var fighter: Combatant = battle.combatant(hero.id) if battle != null else null
+	for id: StringName in hero.def().abilities:
+		var waits: bool = Content.ability(id).condition == AbilityDef.Condition.KEPT_AT_LEAST
+		if fighter != null and waits and not _abilities_used.has(id):
+			var kept: int = fighter.memory.kept + roundi(fighter.max_health * KEPT_A_BLOW)
+			fighter.memory.kept = mini(kept, fighter.max_health)
 
 
 ## The trees' moment: a click on [constant TREES_NODE] after [constant TREES_CLICK] seconds,

@@ -92,12 +92,28 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   undo would stay done. Hide a figure in no other way: with `visible` or `modulate` its marks go too, and the world
   writes both each frame. A test without a `World` asks before each `advance` of the sprite, as the world has it.
 
+- **A look's `tick` finds the fighters where the last frame drew them, its `draw` where this one does**: `World.sync`
+  moves the drawers on first. Place in `draw` what sits on a fighter that walks or is thrown. In a test nothing is
+  placed there until something is drawn (`DrawnAbilitiesFixture._snap`).
+- **A use the game skipped (a hitch, a window come back to) leaves its later landings without an act**: `find` gives
+  `landed` none. Begin there what the use would have, as old as it would be by then (`ShellbackSlick._lay_out`), or
+  show the blow alone; never an empty shape, whose zeros are places too (a wave ran from the enemies back through the
+  party to the map's edge). An act aimed at nobody but its own hero, as every landing is, faces right whichever way
+  the fight goes: `ShellbackLook.begin` has it face as its figure does. `HeroCardsFixture` plays both
+  (`_check_what_lands_unannounced`).
+- **What a look lays on a hero's figure has to be nearly white to keep its colour.** The figure's shader paints the
+  class's moving material over every lit pixel whose darkest channel is under 0.86 of its brightest (`NEAR_WHITE`,
+  `flash.gdshader`), so a light in the class's `hot` comes out as the horn or the ice under it: mix the `hot` six
+  tenths of the way to white, as the light in the Shellback's spiral is.
+
 - **An effect that shows what an ability does asks `ClassDrawers.held_by`, never `Content.ability`**: the
   bare ability lacks everything its augments add, so what only an augment brings (every push in the
   game) silently never shows, and a test that uses a stand-in with the effect built in passes. A push
-  sends no event either: read whom it threw as `AbilityEffects._dust_thrown` does. `held_by` reads the
-  hero's talents: a throwaway scene that puts an augment only on the `Combatant` plays the fight with
-  it and the look without, so give it to the `Hero` too (`set_talents`, `AbilityTree.node_of`).
+  sends no event either: read whom it threw as `AbilityEffects._dust_thrown` does. No look's `landed` is
+  called for one, so a look that shows a later push asks for its tick (`DrawerEffects.own_later`,
+  `last_landing`). `held_by` reads the hero's talents: a throwaway scene that puts an augment only on the
+  `Combatant` plays the fight with it and the look without, so give it to the `Hero` too (`set_talents`,
+  `AbilityTree.node_of`).
 
 - **An effect put on an ability in `data/` can change what a look that never names it draws.** A look may take
   each of its ability's own effects for one of its shapes (Crescendo drew a wave of sound for each, so a buff

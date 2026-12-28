@@ -31,6 +31,9 @@ enum Condition {
 	TARGET_BELOW,  ## the one it aims at below [member condition_share] of health
 	## a living ally other than the fighter below [member condition_share] of health
 	OTHER_ALLY_BELOW,
+	## the fighter has kept at least [member condition_share] of its maximum health in damage
+	## ([member FightMemory.kept])
+	KEPT_AT_LEAST,
 }
 
 ## What sets a passive off, and what its target is.
@@ -59,6 +62,14 @@ const MOVES: Array[StringName] = [
 	&"channel",  ## arms up and held, for the big spells
 	&"prayer",  ## head bowed, then arms raised
 	&"flourish",  ## a short hop and flick that does not stop what the fighter is doing
+]
+## The conditions that ask for a share of health, [member condition_share].
+const OF_A_SHARE: Array[Condition] = [
+	Condition.ALLY_BELOW,
+	Condition.SELF_BELOW,
+	Condition.TARGET_BELOW,
+	Condition.OTHER_ALLY_BELOW,
+	Condition.KEPT_AT_LEAST,
 ]
 ## How many augments an ability with a tree holds.
 const AUGMENTS: int = 5
@@ -331,10 +342,9 @@ func _action_problems() -> PackedStringArray:
 		problems.append("windup %s is negative" % windup)
 	if not anywhere and aim != Aim.SELF and reach <= 0.0:
 		problems.append("reach %s is not positive" % reach)
+	if condition in OF_A_SHARE and (condition_share <= 0.0 or condition_share > 1.0):
+		problems.append("condition_share %s is outside 0 to 1" % condition_share)
 	match condition:
-		Condition.ALLY_BELOW, Condition.SELF_BELOW, Condition.TARGET_BELOW, Condition.OTHER_ALLY_BELOW:
-			if condition_share <= 0.0 or condition_share > 1.0:
-				problems.append("condition_share %s is outside 0 to 1" % condition_share)
 		Condition.ENEMIES_AT_LEAST:
 			if condition_count < 1:
 				problems.append("condition_count %d is below 1" % condition_count)

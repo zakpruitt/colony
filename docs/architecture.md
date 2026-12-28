@@ -2739,9 +2739,10 @@ it alone may leave `move` empty: that hint is for a hero's body.
 - **Actions** replace an ordinary strike when off cooldown, their condition holds and their aim finds
   someone; the fighter walks into the action's reach as for a strike and keeps that target until the
   action starts (`chasing`); one that reaches anywhere keeps no target and is aimed at the tick its
-  wind-up starts. A condition of an enemy within some tiles never makes it walk. The cooldown runs from
-  when it lands. A stunned or stopped fighter (`Combatant.is_held`, by `AbilityEffect.HOLDING`) does nothing
-  and loses its wind-up. One whose strikes mend
+  wind-up starts. A condition of an enemy within some tiles never makes it walk; one of what it has kept
+  (`KEPT_AT_LEAST`) holds from the blow that brings `FightMemory.kept` to that share of its maximum health
+  until a use spends it. The cooldown runs from when it lands. A stunned or stopped fighter
+  (`Combatant.is_held`, by `AbilityEffect.HOLDING`) does nothing and loses its wind-up. One whose strikes mend
   (`strikes_mend`), with an ally below the healing threshold, uses no action aimed at an enemy: it heals
   first. Another healer holds nothing back.
 - **Within a tick heroes act before monsters**, each side in its order, so a hero's stun bites a tick

@@ -1085,6 +1085,49 @@ its shape, movement, timing or recipients.
   - What waits on the fight (spirits, the doll, the coil, a hovering skull) ends with it, unless the
     landing that ended it was just handed on: that pin, pull or bite plays out. Marks, rings, halos, waves,
     pins on fighters and motes play out.
+- **The Shellback's four** (`ShellbackDrawer`, a look each in `shellback_duck_in.gd`, `shellback_rollout.gd`,
+  `shellback_slick.gd`, `shellback_give_it_back.gd`, all made from `ShellbackLook`; the closed shell is
+  `ShellbackShell`, the slime `ShellbackSlime`, and `ShellbackFigure` takes the figure in and out).
+  Amber: a shell as big as a hero, slime along the floor, light in a spiral. The closed shell is a black disc
+  with a dim rim and the coil in the class colour, hot from the rim inwards as far as the count goes: the
+  share of its health the hero has kept. The shell on its arm shows the same count all through a fight
+  (`ShellbackCompanion.light_up`), nearer to white than hot, as what moves in the horn recolours a light that
+  is not. A figure that is in its shell is not drawn: the shell stands at the hero's own place and rolls to
+  where the fight takes it, and an ordinary strike flies out of it.
+  - **Duck In:** through the wind-up the eyes go in and the rest is squeezed in after them; at the use the
+    shell swells to 23 pixels in 0.2 s and sheds six drops. It rocks for 0.5 s at a blow, under a short arc;
+    from 0.12 s after one two eyes stand over the rim, and look back every 1.1 s. With the shock the figure
+    hops out, the eyes last, and a ring and a wave 3 pixels tall run out to the radius. Room for One More
+    closes a shell from round the ally down to one on its back, there for the seconds of its shield and
+    broken with it if that gives out sooner; Hard Edge spins it round in 0.36 s at each cut, its rim white,
+    and a flat edge runs out; Sleep It Off lets a z rise at each heal; Spring Back's wave is 6 tall and throws
+    drops; Twice Shy has only the eyes out, far, which look back and then ahead for 0.7 s.
+  - **Rollout:** the shell, 21 pixels, rolls back 8 for a run, is in the middle of the enemies as each
+    blow lands, at the end of the fight (two tiles past the furthest, or the wall) between the two, and home
+    0.4 s after the last, where the figure hops out. Each enemy hops 9 as it goes through, a big one less;
+    a guardian does no more than that, whatever befalls the others. A wet line with glints lies all along its
+    way and dries in 0.8 s. Slime Trail keeps the line while they are slowed, its strings on their feet;
+    Bowled Over lays them on their backs until the stun ends; Rolling Faster makes the coil a blur of rings,
+    with four lines behind it and sparks off the floor; Off the Wall goes out in three bounces (6, 13 and 21
+    high) and flies home in an arc 36 high; Flattened has them flat for 0.38 s and wear a printed spiral, a
+    light running along it, until the mark ends.
+  - **Slick:** the figure sits down into the film it pours, which runs out to the radius through the
+    wind-up, with glints and slow bubbles in it. Whoever it slows loses its footing for 0.45 s. The hero
+    slides back 8 to 20 for a run, then in behind its shell, held out and growing, which is at the nearest
+    as the shove lands, and home; a crest runs on ahead. The film dries as the slow ends. Stuck Fast's ropes
+    pull at the nearest as it tries to lift its feet, twice a second; Bubbles sends two up to each enemy in
+    reach, to burst as the landing comes; Slippery's feet slide 4 to and fro; Second Coat runs a breaking
+    wave out over the film and splashes each; Cool Slime runs the film back under the party, and three pale
+    drops rise at each heal.
+  - **Give It Back:** the hero leans back as the light runs on to the middle and turns white. At the use a
+    spiral of light, not quite three turns, unwinds out of the shell: the end of its arm is at the furthest
+    enemy as the blow lands, which throws each up 11, a big one less, and it comes apart into points by
+    0.75 s. For the Others runs a thread to each ally; Twice Round unwinds a flatter spiral the other way;
+    Too Bright has them white and two pixels thick, and leaves three spots at the eyes of each it blinds,
+    white, then hot, then the class colour; Bill for the Boss whips an arm out at the strongest, sticks and
+    tugs; Small Change drops light on each ally that closes round it.
+  - What holds the figure lets go of it at once, whatever cut the move short. The film and the line dry up
+    where they lie, a spiral on its way plays out, and what still lands is drawn as it lands.
 
 ## The UI in Deepglow
 

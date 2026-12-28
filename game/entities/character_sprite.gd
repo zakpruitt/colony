@@ -359,6 +359,7 @@ func set_facing(direction: int) -> void:
 	# The pivot pixel covers x from 0 to 1; mirroring about x = 0.5 keeps it there.
 	_mirror.position = Vector2(0 if _facing > 0 else 1, 0)
 	seat.facing = _facing
+	loans.turn_round()
 
 
 ## True from play_death() on, until revive().

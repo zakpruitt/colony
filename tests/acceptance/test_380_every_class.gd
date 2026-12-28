@@ -24,7 +24,7 @@ const WINS: int = 3
 const TOUGHER: int = 1000
 const FIGHT_TICKS: int = 850
 ## Ticks between the times that fight hurts its front hero, so that one who heals has someone to
-## heal; between, it acts on the enemy.
+## heal, and one who gives back the damage it has kept has some; between, it acts on the enemy.
 const HURT_EVERY: int = 600
 ## How long it is kept hurt: whoever acts on a hurt ally has its turn before another has healed it.
 const HURT_FOR: int = 30
@@ -128,6 +128,7 @@ func test_r3_every_repeat_lands() -> void:
 		for i: int in FIGHT_TICKS:
 			if i % HURT_EVERY >= HURT_EVERY / 2 and i % HURT_EVERY < HURT_EVERY / 2 + HURT_FOR:
 				front.health = mini(front.health, front.max_health * 6 / 10)
+				front.memory.kept = front.max_health - front.health
 			events.append_array(run_ticks(sim, 1))
 		assert_eq(_of_kind(events, SimEvent.Kind.DIED).size(), 0, "%s: no one falls" % [classes])
 		assert_eq(sim.expedition.battle, battle, "%s: the fight goes on" % [classes])

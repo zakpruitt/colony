@@ -166,7 +166,8 @@ func _let(ability: StringName) -> void:
 
 ## The heroes are at half their health if [param ability] heals or waits for a hurt ally, so that it
 ## is wanted, and whole if not, so that the hero puts nothing else first. For one that waits for an
-## enemy near, the nearest monster stands well inside that distance.
+## enemy near, the nearest monster stands well inside that distance; for one that waits until it has
+## kept something, it has just enough.
 func _make_wanted(ability: StringName) -> void:
 	var def: AbilityDef = Content.ability(ability)
 	var hurt: bool = def.condition in WAITS_FOR_THE_HURT
@@ -179,6 +180,8 @@ func _make_wanted(ability: StringName) -> void:
 		var near: Combatant = _battle.aim.nearest_enemy(user)
 		var apart: float = minf(absf(near.x - user.x), def.condition_tiles / 2.0)
 		near.x = user.x + signf(near.x - user.x) * apart
+	if def.condition == AbilityDef.Condition.KEPT_AT_LEAST:
+		_fighter().memory.kept = ceili(def.condition_share * _fighter().max_health)
 
 
 ## The ids of the monsters in the fight, dead or alive.
@@ -204,12 +207,16 @@ func _fell_all() -> void:
 		monster.health = 0
 
 
-## The hero's next blow or landing on [param target] kills it and ends the fight: every other
-## monster is dead, and no other hero strikes first.
+## The hero's next blow or landing on [param target], or on the monster nearest to it for one it
+## uses on a hero, kills that and ends the fight: every other monster is dead, and no other hero
+## strikes first.
 func _last_left(target: int) -> void:
+	var last: Combatant = _battle.combatant(target)
+	if not _battle.monsters.has(last):
+		last = _battle.aim.nearest_enemy(_fighter())
 	for monster: Combatant in _battle.monsters:
-		monster.health = 1 if monster.id == target else 0
-		if monster.id != target:
+		monster.health = 1 if monster == last else 0
+		if monster != last:
 			monster.state = Combatant.State.DEAD
 	for hero: Combatant in _battle.heroes:
 		if hero.id != _user:

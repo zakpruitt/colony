@@ -1,0 +1,137 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 4
+radius = 4.0
+does = 4
+status = 6
+seconds = 4.0
+amount = 1.4
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 4
+radius = 4.0
+does = 0
+multiplier = 2.5
+delay = 1.0
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 4
+radius = 4.0
+does = 2
+push_tiles = 1.5
+delay = 1.0
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 5
+does = 4
+status = 0
+seconds = 1.5
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"stuck_fast"
+display_name = "Stuck Fast"
+description = "The nearest enemy sticks to the floor and can't strike."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 4
+radius = 4.0
+does = 0
+multiplier = 0.8
+delay = 1.5
+repeats = 3
+every = 0.8
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"bubbles"
+display_name = "Bubbles"
+description = "Bubbles rise from the slime and burst on enemies."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 4
+radius = 4.0
+does = 4
+status = 13
+seconds = 4.0
+amount = 0.3
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"slippery"
+display_name = "Slippery"
+description = "Enemies slip on it, and some of their strikes miss."
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 4
+radius = 4.0
+does = 4
+status = 6
+seconds = 4.0
+amount = 1.4
+delay = 4.0
+
+[sub_resource type="Resource" id="effect_8"]
+script = ExtResource("2")
+lands = 4
+radius = 4.0
+does = 0
+multiplier = 1.5
+delay = 4.5
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"second_coat"
+display_name = "Second Coat"
+description = "When it dries up, a second one runs out."
+needs = &"bubbles"
+adds = Array[ExtResource("2")]([SubResource("effect_7"), SubResource("effect_8")])
+
+[sub_resource type="Resource" id="effect_9"]
+script = ExtResource("2")
+lands = 3
+does = 4
+scale = 2
+status = 4
+seconds = 5.0
+amount = 0.015
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"cool_slime"
+display_name = "Cool Slime"
+description = "It runs to the party's side too, and everyone mends a little."
+needs = &"slippery"
+adds = Array[ExtResource("2")]([SubResource("effect_9")])
+
+[resource]
+script = ExtResource("1")
+id = &"slick"
+display_name = "Slick"
+description = "Slime runs under the enemies and slows them, then it shoves them all."
+move = &"cast"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 10.0
+windup = 0.4
+ready_at_start = true
+aim = 0
+anywhere = true
+condition = 4
+condition_tiles = 2.0

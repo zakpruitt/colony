@@ -8,6 +8,13 @@ extends DrawnAbilitiesFixture
 ## A hero's test has its own say in the methods here that it overrides: what has happened by the
 ## time an ability is used ([method _make_ready]), what the others do while it goes on
 ## ([method _strike_into]), and how what happens is worded ([method _worded]).
+##
+## For how a move is drawn the same fight stands wide apart ([method _stand_apart]), and
+## [method _check_it_lets_go] holds that whatever cuts a move short, its hero is whole again. Of a
+## move whose use the game skipped, [method _check_what_lands_unannounced] holds that the rest is
+## where it belongs.
+##
+## What lives beside the hero moves on with every frame, as in the game: its companion, its blinks.
 
 ## Ticks in which a strike begun and a bolt in the air have come down.
 const LAST_BLOWS: int = 20
@@ -15,6 +22,15 @@ const LAST_BLOWS: int = 20
 ## ticks; none lasts longer than the second number.
 const OVER_AFTER: int = 10
 const LONGEST: int = 300
+## Where the enemies stand while what is drawn is looked at, in tiles from the hero: the first
+## alone within 2 of it, and none near enough to another for what is drawn at both to meet.
+const APART: Array[float] = [1.9, 6.0, 10.0]
+## The ticks a party that has won is watched for as it walks on.
+const WALKS_ON: int = 40
+## The ticks a landing whose use was skipped is watched for, and how many pixels behind its hero
+## nothing of it is.
+const LANDS_FOR: int = 3
+const BEHIND: int = 40
 ## How the fight's events are told: by whom, to whom, how much.
 const SAID: Dictionary[SimEvent.Kind, String] = {
 	SimEvent.Kind.HIT: "%s hits %s for %d",
@@ -25,6 +41,24 @@ const SAID: Dictionary[SimEvent.Kind, String] = {
 }
 ## And a blow, or as much of it, that a shield took.
 const INTO_A_SHIELD: String = "%s hits %s's shield for %d"
+
+
+## The party of the script's seed walks to the right, which is where the calm fight has the enemies.
+func _fight(augments: Array[StringName] = [], hurt: bool = false) -> void:
+	super(augments, hurt)
+	_frame_parts.append(_live_on)
+	var way: int = PartyPlaces.world_facing(_sim.expedition)
+	assert_eq(way, 1, "a seed whose party walks right, and not %d" % _fight_seed)
+
+
+## The hero's own life moves on by a frame, after the world as in the game, and by no other.
+func _live_on(delta: float) -> void:
+	var sprite: CharacterSprite = _world.character(_user)
+	if sprite == null:
+		return
+	var life := sprite.get_node("Mirror/Life") as HeroLife
+	life.set_process(false)
+	life.advance(delta)
 
 
 ## Each of the hero's four abilities, bare and with its five augments, does what [param seen] says
@@ -149,7 +183,8 @@ func _name_of(id: int) -> String:
 ## ([method _cast]); what was done before is forgotten, and everybody is whole. The hero deals 10,
 ## and heals by 10 if it heals; each hero has 1,000 health and no armour. The heroes stand a tile
 ## apart in the order of their roles; three enemies stand a tile apart in front of them, the first
-## a tile from the tank, the third the strongest.
+## a tile from the tank, the third the strongest. Each side has the first of the other for its
+## target, and so faces it.
 func _calm() -> void:
 	_hold_still()
 	_play_to(_sim.tick + LAST_BLOWS)
@@ -166,15 +201,68 @@ func _calm() -> void:
 		hero.health = 1000
 		hero.state = Combatant.State.IDLE
 		hero.x = middle - 1.0 - i
+		hero.target_id = _battle.monsters[0].id
 	for i: int in _battle.monsters.size():
 		var foe: Combatant = _battle.monsters[i]
 		foe.max_health = ENDLESS * (2 if i == 2 else 1)
 		foe.health = foe.max_health if i < 3 else 0
 		foe.state = Combatant.State.IDLE if i < 3 else Combatant.State.DEAD
 		foe.x = middle + i
+		foe.target_id = _battle.heroes[0].id
 		foe.attack_range = Battle.MELEE_REACH
 	_fighter().damage = 10
 	_fighter().heal_power = mini(_fighter().heal_power, 10)
+
+
+## The calm fight made ready for [param ability], the enemies [param apart] tiles from the hero and
+## its allies further behind it.
+func _stand_apart(ability: StringName, apart: Array[float] = APART) -> void:
+	_calm()
+	_make_ready(ability)
+	for i: int in 3:
+		_battle.monsters[i].x = _fighter().x + apart[i]
+	var behind: float = 3.0
+	for hero: Combatant in _battle.heroes:
+		if hero.id != _user:
+			hero.x = _fighter().x - behind
+			behind += 2.0
+	_frame(0)
+	for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
+		_world.character(fighter.id).position.x = fighter.x * World.TILE
+
+
+## Plays the calm fight, wide apart, to [param after] ticks after a use of [param ability].
+func _play_a_move(ability: StringName, after: int) -> void:
+	_stand_apart(ability)
+	var began: int = _cast(ability, SimEvent.Kind.ABILITY_STARTED).tick
+	_end_tick()
+	var windup: int = Combatant.seconds_to_ticks(Content.ability(ability).windup)
+	_play_to(began + windup + after)
+
+
+## Everybody in the calm fight stands on the other side of the hero, as far off, and all face about.
+func _turn_about() -> void:
+	for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
+		fighter.x = 2.0 * _fighter().x - fighter.x
+		_world.character(fighter.id).position.x = fighter.x * World.TILE
+	_frame(0)
+
+
+## The game skips the stretch in which the hero uses [param ability], which is over a tick or two
+## later. The tick of the use.
+func _skip_its_use(ability: StringName) -> int:
+	var windup: int = Combatant.seconds_to_ticks(Content.ability(ability).windup)
+	var stretch: int = maxi(windup + 2, World.STALL_TICKS + 1)
+	_end_tick()
+	_let(ability)
+	_fighter().ready_tick = _battle.tick + stretch - windup - 1
+	var from: int = _heard.size()
+	_frame(stretch)
+	_hush()
+	var used: SimEvent = _heard_since(from, ability, SimEvent.Kind.ABILITY_USED)
+	assert_not_null(used, "%s is used in the stretch" % ability)
+	assert_eq(_drawer().acts().size(), 0, "%s: of which nothing is seen" % ability)
+	return used.tick if used != null else _sim.tick
 
 
 ## Nobody strikes from here on, and nobody walks.
@@ -213,3 +301,180 @@ static func _lines(of: Array) -> Array[String]:
 	var lines: Array[String] = []
 	lines.assign(of)
 	return lines
+
+
+# --- What is drawn ---------------------------------------------------------------
+
+
+## The colours of whatever the class draws but black.
+func _any() -> Array[Color]:
+	return [_tone().dim, _tone().colour, _tone().hot, Color.WHITE]
+
+
+## And but white.
+func _warm() -> Array[Color]:
+	return [_tone().dim, _tone().colour, _tone().hot]
+
+
+## Of [param drawn], the pixels in [param box] of one of [param colours].
+static func _only(
+	drawn: Dictionary[Vector2i, Color], box: Rect2i, colours: Array[Color]
+) -> Dictionary[Vector2i, Color]:
+	var found: Dictionary[Vector2i, Color] = {}
+	for place: Vector2i in drawn:
+		if box.has_point(place) and colours.has(drawn[place]):
+			found[place] = drawn[place]
+	return found
+
+
+## What the drawer has in this frame lies on each fighter of [param reached] and on no enemy else,
+## the floor's lowest five rows left out.
+func _check_seen_at(reached: Array[int], what: String) -> void:
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	var over := Rect2i(-100_000, -100_000, 200_000, 100_000 + _floor_row() - 5)
+	for i: int in 3:
+		var id: int = _battle.monsters[i].id
+		var seen: bool = _lit(drawn, _about(id, 7).intersection(over)) > 0
+		assert_eq(seen, reached.has(id), "%s, at enemy %d" % [what, i + 1])
+
+
+## The box of pixels [param sprite]'s figure covers, from where it stands; what hovers beside it
+## (the drone) is none of it.
+static func _box_over(sprite: CharacterSprite) -> Rect2i:
+	var box := Rect2i()
+	var home: Node2D = sprite.get_parent() as Node2D
+	for pixel: Vector2i in Pictures.covered_by(sprite, home, HeroLife.DRONE):
+		var spot := Rect2i(pixel - Vector2i(sprite.position), Vector2i.ONE)
+		box = box.merge(spot) if box.has_area() else spot
+	return box
+
+
+## True while the hero's figure is drawn.
+func _is_out() -> bool:
+	return (_world.character(_user).get_node(^"Mirror") as Node2D).visible
+
+
+## True while it is the hero's own: drawn whole and in no pose, where it stands.
+func _is_itself() -> bool:
+	var sprite: CharacterSprite = _world.character(_user)
+	var stands: bool = _off_its_place() == Vector2.ZERO
+	return _is_out() and stands and sprite.look.pose == &"" and sprite.loans.squeezed == Vector2.ONE
+
+
+## How far, in pixels, the figure of fighter [param id] (-1: the hero) is drawn from where that
+## stands.
+func _off_its_place(id: int = -1) -> Vector2:
+	var sprite: CharacterSprite = _world.character(_user if id == -1 else id)
+	var figure := sprite.get_node(^"Mirror") as Node2D
+	return figure.position - Vector2(0.0 if figure.scale.x > 0.0 else 1.0, 0.0)
+
+
+## All in the calm fight whose figures are drawn over their places.
+func _thrown() -> Array[int]:
+	var found: Array[int] = []
+	for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
+		if (_world.character(fighter.id).get_node(^"Mirror") as Node2D).position.y < -1.0:
+			found.append(fighter.id)
+	return found
+
+
+# --- It lets go ------------------------------------------------------------------
+
+
+## However the hero's [param ability] is cut short, at each of [param moments] (ticks after its use,
+## below 0 in its wind-up), the hero has all its parts again at once; [param another] is what it
+## begins instead. The fight is won in the end, in the middle of one more.
+func _check_it_lets_go(ability: StringName, moments: Array, another: StringName) -> void:
+	var ways: Dictionary[String, Callable] = {
+		"stunned": _stunned,
+		"fallen": _fell.bind(_user),
+		"begins another": _begins.bind(another),
+		"the fight is over": _hear_the_end,
+		"a stretch is skipped": _frame.bind(World.STALL_TICKS + 1),
+	}
+	for after: int in moments:
+		for way: String in ways:
+			if after < 0 and way == "begins another":
+				continue  # it winds one up at a time
+			_play_a_move(ability, after)
+			ways[way].call()
+			# Another ability has had it for a frame.
+			var slack: float = 0.05 if way == "begins another" else 0.0
+			_check_it_is_whole("%s, at %d: %s" % [ability, after, way], slack)
+			_play_tick()  # what is out of it plays on, and a script error there fails the test
+			_let_it_be()
+	var middle: int = moments[1]
+	_play_a_move(ability, middle)
+	_fell_all()
+	for i: int in WALKS_ON:
+		_play_tick()
+		if _battle == null:
+			_check_it_is_whole("%s: walking on, %d" % [ability, i])
+
+
+## With the use of the hero's [param ability], bare, in a stretch the game skipped, each blow of it
+## that comes later is seen at those it reaches, and none of it behind the hero, whichever way the
+## fight goes.
+func _check_what_lands_unannounced(ability: StringName) -> void:
+	for way: int in [1, -1]:
+		_stand_apart(ability)
+		if way < 0:
+			_turn_about()
+		var used: int = _skip_its_use(ability)
+		var feet: int = roundi(_feet_of(_user).x) - way * BEHIND
+		var behind := Rect2i(feet - (100_000 if way > 0 else 0), -100_000, 100_000, 200_000)
+		for effect: AbilityEffect in Content.ability(ability).effects:
+			if not effect.comes_later() or effect.does != AbilityEffect.Does.DAMAGE:
+				continue
+			for blow: int in maxi(effect.repeats, 1):
+				var lands: int = _tick_of(effect, used, blow)
+				var what: String = "%s, unannounced, facing %d" % [ability, way]
+				_play_into(lands)
+				await _check_seen_at(_named_at(lands), what)
+				for after: int in LANDS_FOR:
+					_play_to(lands + after)
+					assert_eq(_lit(await _snap(), behind), 0, "%s: none of it behind" % what)
+		_let_it_be()
+
+
+## The hero's figure is drawn where it stands, upright and as big as it is, in no pose, its
+## companion beside it. With [param slack] it may be that share smaller, as many radians over, and a
+## pixel from its place for every twentieth of it.
+func _check_it_is_whole(what: String, slack: float = 0.0) -> void:
+	var sprite: CharacterSprite = _world.character(_user)
+	assert_true(_is_out(), "%s: it is drawn" % what)
+	var size: Vector2 = sprite.loans.squeezed
+	assert_almost_eq(size, Vector2.ONE, Vector2.ONE * slack, "%s: as big as it is" % what)
+	var off: Vector2 = _off_its_place()
+	assert_almost_eq(off, Vector2.ZERO, Vector2.ONE * slack * 20.0, "%s: at its place" % what)
+	var over: float = (sprite.get_node(^"Mirror") as Node2D).rotation
+	assert_almost_eq(over, 0.0, slack, "%s: upright" % what)
+	assert_eq(sprite.look.pose, &"", "%s: in no pose" % what)
+	var alone: bool = sprite.companion != null and sprite.companion.taken
+	assert_false(alone, "%s: with its companion" % what)
+
+
+## The first enemy stuns the hero.
+func _stunned() -> void:
+	var stun := AbilityEffect.new()
+	stun.does = AbilityEffect.Does.STATUS
+	stun.status = AbilityEffect.Status.STUNNED
+	stun.seconds = 0.2
+	BattleStatuses.apply(_battle, _battle.monsters[0], _fighter(), stun, &"")
+	_play_tick()
+
+
+func _begins(ability: StringName) -> void:
+	_make_ready(ability)
+	_cast(ability, SimEvent.Kind.ABILITY_STARTED)
+
+
+## The fight goes on as if nothing had been: the hero stands, and nothing is under way.
+func _let_it_be() -> void:
+	if _world.character(_user).is_dead():
+		_fighter().health = _fighter().max_health
+		_fighter().state = Combatant.State.IDLE
+		_hear([SimEvent.new(SimEvent.Kind.REVIVED, _sim.tick, _user, _user)])
+	_battle.echoes.clear()
+	_drawer().clear()
+	_play_to(_sim.tick + LAST_BLOWS)
