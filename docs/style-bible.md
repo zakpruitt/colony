@@ -1494,7 +1494,10 @@ named from `assets/style/deepglow.txt`, no outline. Spec 184's tests check what 
 - **A class's picture** is cut from its hero sheet by `HeroPortrait.of` (the parts laid over one another,
   the square round the head, moved to keep every pixel of the class's colour on it and then its eyes, on the
   head or, with none there, on whatever part has them), so a new class needs no picture of its own. A head
-  whose colours span more than the square is centred on them (the Druid's antlers).
+  whose colours span more than the square is centred on them (the Druid's antlers). What names a hero more than
+  its face does, and stands too far to one side to be held with it, is a box in `HeroPortrait.NAMED_BY` (the
+  Lamplighter's lamp, the curl of the Shepherd's crook): the square holds it whole and both eyes, the face to
+  one side.
   `assets/sprites/ui/hud_icons.px` (category `ui`) holds the `skull` for a fallen hero, `bone` shaded in
   `soft` with sockets of `fill`, and the `coin` by the gold, in `gold`'s steps.
 - **Augment pictures** (`assets/sprites/ui/pictures_augments.px`, 16x16, one of the shared sheets) stand

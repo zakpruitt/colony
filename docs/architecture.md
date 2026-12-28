@@ -75,7 +75,8 @@ The picture is drawn in two layers, each in its own pixels.
   a hero's sprite and on every sprite as it changes area. Any other sprite ignores `area`. The flash, the
   tint and the glow are the rig's shader over whichever texture a part draws, so they ride the rim.
   `HeroPortrait` cuts a class's picture from the figure with the edge rim alone (top black); where to cut
-  is still found on the sheet's own colours, and on its eyes, whichever part they are on.
+  is still found on the sheet's own colours, on what else names the hero (`HeroPortrait.NAMED_BY`, a box for
+  the few it needs) and on its eyes, whichever part they are on.
 - **Poses** (`HeroPoses`, `game/entities/hero_poses.gd`; the rule is the style bible's). A drawer asks for one with
   `CharacterSprite.hold_pose(pose)`. A pose is a `PixelSheet` of its own (`PosedSheet`): the figure's parts in
   the figure's order, those the pose names taken from the class's second sheet (`HeroLooks.poses_for`) with their

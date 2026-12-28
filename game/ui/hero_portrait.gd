@@ -19,6 +19,13 @@ const HAT_MARK: String = "+"
 const SKIN_MARK: String = "@"
 ## The Deepglow colours a figure's black is drawn in; every other colour is its class's.
 const DARK_COLOURS: Array[StringName] = [&"fill", &"mid"]
+## By sheet's class, what names its hero more than a face in the middle would and stands too far to
+## one side to be held with it, on the sheet's canvas: the Lamplighter's lamp and the curl of the
+## Shepherd's crook.
+const NAMED_BY: Dictionary[StringName, Rect2i] = {
+	&"lamplighter": Rect2i(23, 3, 5, 8),
+	&"shepherd": Rect2i(19, 0, 9, 6),
+}
 
 ## Per sheet's class id, per colourway (&"" for its own colours), its picture.
 static var _figures: Dictionary[StringName, Dictionary] = {}
@@ -32,11 +39,12 @@ static var _made: Dictionary[StringName, Dictionary] = {}
 ## Its parts are laid over one another in the sheet's order, and the [constant SIZE] square
 ## centred on the head part's opaque pixels is the picture: moved, where that cuts some, to hold
 ## every pixel of the head in the class's colours (a hood's tip, its edge), or centred on them
-## across a side they overfill, then to hold its eyes, wherever they are drawn (a snail's, on
-## their stalks over its head), and kept inside the canvas. In a hat, laid on its crown, the
-## square is moved instead to hold the hat's top row and the head down to [constant UNDER_EYES]
-## rows under its eyes (the eyes winning where both do not fit), the hat's columns and then the
-## eyes', inside the canvas and the [constant ROOM] over it. Null when the class has no sheet.
+## across a side they overfill, then to hold what else names its hero ([constant NAMED_BY]), then
+## its eyes, wherever they are drawn (a snail's, on their stalks over its head), and kept inside the
+## canvas. In a hat, laid on its crown, the square is moved again to hold the hat's top row and the
+## head down to [constant UNDER_EYES] rows under its eyes (the eyes winning where both do not fit),
+## the hat's columns and then the eyes', inside the canvas and the [constant ROOM] over it. Null
+## when the class has no sheet.
 static func of(class_id: StringName, worn: StringName = &"") -> Texture2D:
 	if not _made.has(class_id):
 		_made[class_id] = {}
@@ -150,17 +158,9 @@ static func _cut(class_id: StringName, wearing: StringName = &"", whole: bool = 
 		if opaque.size != Vector2i.ZERO:
 			corner = opaque.position + (opaque.size - Vector2i(SIZE, SIZE)) / 2
 		var lit: Rect2i = _coloured(source, Rect2i(head.region))
-		if lit.size != Vector2i.ZERO:
-			corner = Vector2i(
-				_hold(corner.x, lit.position.x, lit.size.x),
-				_hold(corner.y, lit.position.y, lit.size.y)
-			)
+		var named_by: Rect2i = NAMED_BY.get(class_id, Rect2i())
 		var eyes: Rect2i = _eyes(sheet, lit)
-		if eyes.size != Vector2i.ZERO:
-			corner = Vector2i(
-				_hold(corner.x, eyes.position.x, eyes.size.x),
-				_hold(corner.y, eyes.position.y, eyes.size.y)
-			)
+		corner = _over(_over(_over(corner, lit), named_by), eyes)
 		if hatted.size != Vector2i.ZERO:
 			corner.x = _hold(corner.x, hatted.position.x, hatted.size.x)
 			corner.x = _hold(corner.x, eyes.position.x, eyes.size.x)
@@ -229,6 +229,16 @@ static func _rimmed(
 		return source
 	image.convert(Image.FORMAT_RGBA8)
 	return image
+
+
+## The square's corner, moved from [param corner] as little as it takes to hold [param box], or
+## centred on it across a side it overfills; as it is for an empty box.
+static func _over(corner: Vector2i, box: Rect2i) -> Vector2i:
+	if box.size == Vector2i.ZERO:
+		return corner
+	return Vector2i(
+		_hold(corner.x, box.position.x, box.size.x), _hold(corner.y, box.position.y, box.size.y)
+	)
 
 
 ## Where a side of the square starts, moved from [param start] as little as it takes to hold

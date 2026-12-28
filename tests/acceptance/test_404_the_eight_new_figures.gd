@@ -25,11 +25,14 @@ const TOLD_APART: float = 10.0
 ## it is not to stand beside the Reaper.
 const LET_BE: Array[StringName] = [&"reaper", &"witch_doctor"]
 ## What names a hero on its picture besides its eyes, on its sheet's canvas: the Shellback's stalks,
-## the Druid's mask and the brim of the Clockmaker's hat.
+## the Druid's mask, the brim of the Clockmaker's hat, the Lamplighter's lamp and the whole curl of
+## the Shepherd's crook.
 const NAMED_BY: Dictionary[StringName, Rect2i] = {
 	&"shellback": Rect2i(13, 0, 10, 6),
 	&"druid": Rect2i(12, 9, 8, 5),
 	&"clockmaker": Rect2i(10, 5, 11, 1),
+	&"lamplighter": Rect2i(23, 3, 5, 8),
+	&"shepherd": Rect2i(19, 0, 9, 6),
 }
 ## Each of the eight's artifact, by its picture's name.
 const ARTIFACTS: Dictionary[StringName, StringName] = {

@@ -468,8 +468,13 @@ func test_r6_pictures_come_from_the_hero_sheet() -> void:
 		assert_ne(lit.size, Vector2i.ZERO, "%s's head has its colours" % id)
 		var cut: Vector2i = Pictures.place_in(_figure(sheet, id), Pictures.shown(picture))
 		assert_ne(cut, -Vector2i.ONE, "%s: the picture is cut from the figure at rest" % id)
+		var named_by: Rect2i = HeroPortrait.NAMED_BY.get(id, Rect2i())
 		for axis: int in 2:
 			var spare: int = 16 - lit.size[axis]
+			if axis == 0 and named_by.has_area():
+				# The Lamplighter's lamp stands to its side: held whole, at the picture's edge.
+				assert_eq(cut.x + 16, named_by.end.x, "%s: as far as what names it" % id)
+				continue
 			if spare < 0:
 				# Wider than the square (the Druid's antlers): as much of one end cut as the other.
 				assert_between(
