@@ -267,8 +267,8 @@ func advance(delta: float, tick: float) -> void:
 		elif sprite.loans.is_lent():
 			_give_way(sprite)
 		else:
-			if not _thrown and (walks or (now >= due and lands > due)):
-				turn_back()  # it walks, or its wind-up ended with nothing thrown
+			if not _thrown and now >= due and lands > due:
+				turn_back()  # its wind-up has ended with nothing thrown
 			_move_on()
 	if sparks() > 0:
 		_fly_sparks(delta * GamePace.RATE)
