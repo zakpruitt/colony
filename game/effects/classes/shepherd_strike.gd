@@ -2,7 +2,8 @@ class_name ShepherdStrike
 extends HeroStrike
 ## The Shepherd's strike: the lamb takes a run at it. It draws back a little with its head down,
 ## runs past its hero and along the floor kicking up dust, and butts the one its hero strikes,
-## leaping at one that floats. It drops back onto its feet, turns round and trots home.
+## leaping at one that floats. It drops back onto its feet, turns round and trots home. When the one
+## it runs at falls first, it stops short, and trots home from there.
 
 ## How far it draws back before it runs, and how far down its head is then and as it runs.
 const DRAWS_BACK: float = 2.0
@@ -26,8 +27,10 @@ const SPRING_HEIGHT: float = 3.0
 const RESTS: float = 1.8
 const FALLS: float = 20.0
 const MOST_REST: float = 0.4
-## How far its nose is ahead of the middle of it, about which it turns round.
+## How far its nose is ahead of the middle of it, about which it turns round, and the way home from
+## which it does; from closer by it backs up.
 const NOSE_AHEAD: float = 4.0
+const TURNS_FROM: float = 10.0
 ## The dust: the flecks as it sets off and as it begins each bound after; from how far behind its
 ## nose, and how they fly and fall.
 const DUST: int = 6
@@ -46,7 +49,7 @@ var _stance: ShepherdCompanion.Stance = ShepherdCompanion.Stance.STANDING
 ## How it holds its legs and its head in the picture its canvas has: that is drawn anew when they
 ## change, and moves with it until then.
 var _drawn: Vector2i = Vector2i.ZERO
-## Where its nose was as the strike began, and from its hero's feet in its place.
+## Where its nose was in its place as the strike began, and where it is from its hero's feet.
 var _left: Vector2 = Vector2.ZERO
 var _nose: Vector2 = Vector2.ZERO
 ## How many bounds it runs in, and how many of those of the way it is on it has begun.
@@ -83,10 +86,14 @@ func _began() -> void:
 	var sprite: CharacterSprite = _world.character(hero)
 	lamb.material = sprite.look.figure
 	_nose = (sprite.companion as ShepherdCompanion).nose()
-	_left = companion_at()
-	_bounds = maxf(roundf(absf(_there().x - _left.x) / BOUND), 1.0)
+	_left = _companion_at()
+	_bounds = maxf(roundf(absf(_strikes_at().x - _left.x) / BOUND), 1.0)
 	_begun = 0
 	_drawn.x = -1
+
+
+func _is_out() -> bool:
+	return true
 
 
 func _borrow(sprite: CharacterSprite) -> void:
@@ -101,13 +108,13 @@ func _place() -> void:
 	match stage:
 		Stage.WINDING:
 			var drawn: float = gone_by(began, leaves)
-			at = _left.lerp(sets_off, drawn)
+			at = (late if late.is_finite() else _left).lerp(sets_off, drawn)
 			nods = roundi(NODS * drawn)
 			_stance = ShepherdCompanion.Stance.STANDING
 		Stage.OUT:
 			var gone: float = gone_by(leaves, lands)
 			gone *= lerpf(SETS_OFF, 1.0, gone)
-			at = run_at(sets_off, _there(), gone, LEAPS)
+			at = run_at(sets_off, there, gone, LEAPS)
 			_bound(gone * _bounds, BOUND_HEIGHT)
 		Stage.BACK:
 			_come_back(stands)
@@ -121,34 +128,38 @@ func _place() -> void:
 
 
 ## Where its nose strikes: low on one that stands, and the middle of one that floats.
-func _there() -> Vector2:
-	var side: Vector2 = near_side(INTO)
+func _strikes_at() -> Vector2:
+	var side: Vector2 = _near_side(INTO)
 	if hover_of(target) == 0.0:
 		side.y = foot.y + World.FEET_LIFT.y + _nose.y - BUTTS_AT
 	return side
 
 
 ## Puts it on its way back, its nose at row [param stands] when it is on its feet: it springs back
-## from the one it struck, turns round and trots home.
+## from the one it struck, or comes down where it is with nobody struck; then it turns round and
+## trots home.
 func _come_back(stands: float) -> void:
-	var there: Vector2 = _there()
-	var down := Vector2(there.x - way * SPRINGS_BACK, stands)
+	var springs: float = 0.0 if turned else 1.0
+	var down := Vector2(there.x - way * SPRINGS_BACK * springs, stands)
 	var rests: float = RESTS + absf(stands - there.y) / FALLS
 	rests = lands + minf(rests, (home - lands) * MOST_REST)
 	if now < rests:
-		var fell: float = gone_by(lands, rests)
-		at = Vector2(lerpf(there.x, down.x, fell), lerpf(there.y, down.y, fell * fell))
-		at.y -= sin(fell * PI) * SPRING_HEIGHT
+		var sunk: float = gone_by(lands, rests)
+		at = Vector2(lerpf(there.x, down.x, sunk), lerpf(there.y, down.y, sunk * sunk))
+		at.y -= sin(sunk * PI) * SPRING_HEIGHT * springs
 		_stance = ShepherdCompanion.Stance.GATHERED
 		_begun = 0
 		return
-	_looks = -way
+	var stood: Vector2 = _companion_at()
+	var long: float = stood.x - down.x
+	if absf(long) > TURNS_FROM:
+		_looks = signf(long)
 	nods = 0
-	var round_by := Vector2(way * NOSE_AHEAD * 2.0, 0.0)
+	# It turns about its middle: that is what goes from the one place to the other.
 	var gone: float = gone_by(rests, home)
-	var stood: Vector2 = companion_at()
-	at = down.lerp(stood, gone) - round_by
-	_bound(gone * maxf(roundf(absf(down.x - stood.x) / TROT), 1.0), TROT_HEIGHT)
+	at = down.lerp(stood, gone)
+	at.x += NOSE_AHEAD * (_looks - lerpf(way, _faces(), gone))
+	_bound(gone * maxf(roundf(absf(long) / TROT), 1.0), TROT_HEIGHT)
 
 
 ## Lifts it as it is [param gone] bounds into its run, each [param height] high, and has it kick up

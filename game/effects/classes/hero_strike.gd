@@ -7,8 +7,8 @@ extends DrawerFighters
 ##
 ## [Bolts] makes it with the world and tells it of each strike of its hero: the wind-up beginning
 ## ([method begin]), the shot leaving ([method launch]), the blow or the heal landing
-## ([method land]), and whatever cuts it short ([method let_go]). A script of its own hears of each
-## in a hook ([method _began], [method _threw], [method _struck], [method _lost]), says in its
+## ([method land]), and whatever cuts it short. A script of its own hears of each in a hook
+## ([method _began], [method _threw], [method _struck], [method _lost]), says in its
 ## [code]_init[/code] how long its ways are and how its figure swings, and shows the rest by the
 ## clock: [method _borrow] asks for what the strike borrows of its hero in this frame,
 ## [method _place] says where what it throws is ([member at]) and [method _draw_strike] paints.
@@ -19,9 +19,13 @@ extends DrawerFighters
 ## winds up again. So a strike heard late is shown from where it would be. A blow that lands as its
 ## wind-up ends has only the wind-up to get there.
 ##
-## It has nothing to undo as it ends: what it borrows is lent for a frame ([SpriteLoans]), and
-## what it shows is painted from nothing. While a drawer has its hero's figure, or some of it, it
-## gives way: that strike is a swing and a streak like any other's ([member declined]).
+## A strike that has lost its point is seen to its end ([method turn_back]): what is out
+## ([method _is_out]) goes home from where it is ([member there]), and a new wind-up takes it up
+## from wherever it still is ([member late]). One whose hero falls, or has something else to do, is
+## gone at once ([method let_go]), with nothing to undo: what it borrows is lent for a frame
+## ([SpriteLoans]), and what it shows is painted from nothing. While a drawer has its hero's figure,
+## or some of it, it gives way: that strike is a swing and a streak like any other's
+## ([member declined]).
 
 enum Stage {
 	## Nothing shows but sparks still flying.
@@ -38,8 +42,10 @@ enum Stage {
 const STRIKE: String = "res://game/effects/classes/%s_strike.gd"
 ## The least of a wind-up, in ticks, that comes before what it throws leaves.
 const LEAST_WINDING: float = 1.0
-## The least ticks what it throws takes to come back, however fast its hero strikes.
+## The least ticks what it throws takes to come back, however fast its hero strikes, and from a
+## strike that has lost its point.
 const LEAST_BACK: float = 1.0
+const LEAST_TURNED: float = 2.0
 
 ## Of the band of a [method smear], from its inside to its outside: the share gone at its tail, and
 ## the share from which it is hot.
@@ -65,10 +71,19 @@ var lands: float = 0.0
 var home: float = INF
 ## The tick its hero's strike is thrown on that is a streak, as this could not show it; -1 for none.
 var declined: int = -1
-## True in the frame a shot it draws lands in: [BoltTrails] flashes there.
+## True in the frame a shot it draws lands in, and where: [BoltTrails] flashes there.
 var arrived: bool = false
-## Where what it throws is, in the world's pixels.
+var struck_at: Vector2 = Vector2.ZERO
+## True for a strike that has lost its point, on its way home with nobody struck.
+var turned: bool = false
+## Whether its hero has somewhere to go: it walks on, or the fight is over.
+var walks: bool = false
+## Where what it throws is, in the world's pixels; INF before it is shown.
 var at: Vector2 = Vector2.ZERO
+## Where that strikes the other one, or, once it has [member turned], where it turned round.
+var there: Vector2 = Vector2.ZERO
+## Where what the strike before this one threw still was as this one began; INF when it was home.
+var late: Vector2 = Vector2.INF
 ## Where its hero's feet are, those of the one it strikes, and where a blow strikes that one, each
 ## as this frame has them; those of one that has fallen, where it stood.
 var from: Vector2 = Vector2.ZERO
@@ -126,9 +141,10 @@ func setup(stage_of: World) -> void:
 ## shows, while the last one's shot is still in the air.
 func begin(event: SimEvent, flight: int) -> bool:
 	var sprite: CharacterSprite = _world.character(event.source_id)
-	if sprite == null or stage == Stage.OUT:
+	if sprite == null or (stage == Stage.OUT and event.tick < lands):
 		declined = event.tick + event.amount
 		return false
+	declined = -1
 	_set_out(event, event.tick, event.amount, flight)
 	sprite.play_attack(_seconds_to(_falls_on()), true, _swing)
 	_began()
@@ -167,7 +183,7 @@ func land(event: SimEvent) -> void:
 
 ## Whether [param event], of a blow or a heal of its hero's, is this strike's landing.
 func is_landing(event: SimEvent) -> bool:
-	if stage == Stage.REST or _landed or event.tick != int(lands):
+	if stage == Stage.REST or turned or _landed or event.tick != int(lands):
 		return false
 	return event.target_id == target and event.status < 0 and not event.later
 
@@ -177,29 +193,55 @@ func is_still() -> bool:
 	return stage == Stage.REST and sparks() == 0
 
 
-## Whether the strike comes to nothing when fighter [param id] falls: its hero, or its target
-## before it is struck.
-func needs(id: int) -> bool:
-	return id == hero or (id == target and not _landed)
+## Fighter [param id] has fallen: nothing of its own strike shows any more, and one on its way to it
+## has lost its point.
+func fell(id: int) -> void:
+	if id == hero:
+		let_go()
+	elif id == target:
+		turn_back()
 
 
-## Nothing of the strike shows from now on, whatever it was doing: its hero or its target has
-## fallen, its hero has something else to do, or the fight is over.
+## The strike has lost its point: the one it strikes fell to another, its hero walks on or the
+## fight is over. What is out goes home from where it is; nothing else of it shows from now on. One
+## that has landed is on its way home as it is.
+func turn_back() -> void:
+	if stage == Stage.REST or stage == Stage.BACK or _landed:
+		return
+	if not _is_out() or not at.is_finite():
+		let_go()
+		return
+	var sprite: CharacterSprite = _world.character(hero)
+	if sprite != null:
+		sprite.cancel_attack()
+	home = now + maxf(_way_home(), LEAST_TURNED)
+	leaves = minf(leaves, now)
+	lands = now
+	there = at
+	turned = true
+	stage = Stage.BACK
+	_lost()
+
+
+## Nothing of the strike shows from now on, whatever it was doing: its hero has fallen, or has
+## something else to do.
 func let_go() -> void:
 	if stage == Stage.REST:
 		return
 	if not _thrown:
 		declined = int(due)
+	var pending: bool = not turned and not _landed
 	var sprite: CharacterSprite = _world.character(hero)
 	if sprite != null:
 		sprite.cancel_attack()
 	_end()
-	_lost()
+	if pending:
+		_lost()
 
 
-## The fight is over: the strike with it, and what was measured in it.
+## The fight is over: no strike has a point any more, and what was measured in it is let go.
 func fight_over() -> void:
-	let_go()
+	turn_back()
 	declined = -1
 	_heights.clear()
 	_halves.clear()
@@ -214,11 +256,15 @@ func advance(delta: float, tick: float) -> void:
 	now = tick
 	if stage != Stage.REST:
 		var sprite: CharacterSprite = _world.character(hero)
-		if sprite != null and sprite.loans.is_lent():
-			_give_way(sprite)
-		elif _is_over(sprite):
+		var fighter: Combatant = _fighter(hero)
+		walks = fighter == null or fighter.state == Combatant.State.MOVING
+		if sprite == null or sprite.is_dead():
 			let_go()
+		elif sprite.loans.is_lent():
+			_give_way(sprite)
 		else:
+			if not _thrown and (walks or (now >= due and lands > due)):
+				turn_back()  # it walks, or its wind-up ended with nothing thrown
 			_move_on()
 	if sparks() > 0:
 		_fly_sparks(delta * GamePace.RATE)
@@ -240,8 +286,10 @@ func follow() -> void:
 	if stage == Stage.REST:
 		return
 	from = sprite.position
-	_look_at_target()
+	if not turned:
+		_look_at_target()
 	_place()
+	struck_at = late if arrived and stage == Stage.WINDING else at
 	_redraw()
 
 
@@ -268,21 +316,27 @@ func _part_seen(key: StringName) -> Transform2D:
 	return seen.translated(-HeroCompanion.CENTRE)
 
 
+## 1 when its hero faces right, -1 left: the way it strikes, but for one that walks on.
+func _faces() -> float:
+	var sprite: CharacterSprite = _world.character(hero)
+	return way if sprite == null else float(sprite.seat.facing)
+
+
 ## Where its hero's companion is, in its place ([method HeroCompanion.place]).
-func companion_at() -> Vector2:
+func _companion_at() -> Vector2:
 	var sprite: CharacterSprite = _world.character(hero)
 	return from if sprite == null or sprite.companion == null else sprite.companion.place()
 
 
 ## The pixel its hero's companion is on there, for one whose place is told by its pixel's corner:
 ## in the mirror that is the pixel's other side.
-func companion_pixel() -> Vector2:
-	return companion_at() - Vector2(1.0 if way < 0.0 else 0.0, 0.0)
+func _companion_pixel() -> Vector2:
+	return _companion_at() - Vector2(1.0 if _faces() < 0.0 else 0.0, 0.0)
 
 
 ## Where what comes from its hero's side strikes the other: [param into] pixels inside its body, as
 ## high as its middle.
-func near_side(into: float) -> Vector2:
+func _near_side(into: float) -> Vector2:
 	return Vector2(mark.x - way * maxf(half - into, 0.0), mark.y)
 
 
@@ -299,7 +353,7 @@ func gone_by(start: float, end: float) -> float:
 	return clampf((now - start) / maxf(end - start, 0.001), 0.0, 1.0)
 
 
-## Works out the points of a crescent that [method smear] is to paint, to both sides: what a script
+## Works out the points of a crescent that [method _smear] is to paint, to both sides: what a script
 ## that swings something asks in its [code]_init[/code], for no fight to wait for them.
 func _know_arc(radii: Vector2, sweep: Vector2) -> void:
 	for side: float in [1.0, -1.0]:
@@ -310,7 +364,7 @@ func _know_arc(radii: Vector2, sweep: Vector2) -> void:
 ## [param radii], swept from [param sweep]'s x to its y in degrees (0 straight up, growing the way
 ## its hero strikes). It is lit from share [param tail] of the sweep to share [param head], and
 ## thins toward its tail.
-func smear(centre: Vector2, radii: Vector2, sweep: Vector2, tail: float, head: float) -> void:
+func _smear(centre: Vector2, radii: Vector2, sweep: Vector2, tail: float, head: float) -> void:
 	if head <= tail:
 		return
 	var shape: Array = _crescent(radii.x, radii.y, sweep.x * way, sweep.y * way)
@@ -351,9 +405,28 @@ func _struck(_event: SimEvent) -> void:
 	pass
 
 
-## The strike has come to nothing.
+## The strike has come to nothing: with [member turned], what is out begins its way home, or goes
+## out where it is; without, nothing of it shows any more.
 func _lost() -> void:
 	pass
+
+
+## Whether what it throws is out of its place, or not yet whole again in it: what a strike that has
+## lost its point sends home, and the next one takes up from where it is.
+func _is_out() -> bool:
+	return stage >= Stage.OUT
+
+
+## The ticks home from where it is, as far out as from the one it was to strike.
+func _way_home() -> float:
+	var place: float = _companion_at().x
+	var whole: float = maxf(absf(there.x - place), 1.0)
+	return _most_back * minf(absf(at.x - place) / whole, 1.0)
+
+
+## Where what it throws is as it strikes the other one, from where that one stands.
+func _strikes_at() -> Vector2:
+	return mark
 
 
 ## Asks [param _sprite], its hero's, for the pose and the companion it needs in this frame.
@@ -386,6 +459,9 @@ func _draw() -> void:
 ## The strike of [param event] is on: its wind-up began on tick [param start] and takes
 ## [param windup] ticks, and its shot [param flight].
 func _set_out(event: SimEvent, start: int, windup: int, flight: int) -> void:
+	var is_late: bool = stage != Stage.REST and _is_out() and start < home
+	late = at if is_late else Vector2.INF
+	at = late
 	hero = event.source_id
 	target = event.target_id
 	stage = Stage.WINDING
@@ -394,20 +470,23 @@ func _set_out(event: SimEvent, start: int, windup: int, flight: int) -> void:
 	lands = due + flight
 	leaves = maxf(lands - maxf(flight, _least_out), minf(began + LEAST_WINDING, due))
 	home = INF
+	turned = false
+	walks = false
 	_thrown = false
 	_landed = false
-	arrived = false
 	from = _world.character(hero).position
 	_look_at_target()
 
 
 func _end() -> void:
 	stage = Stage.REST
+	turned = false
 	arrived = false
 	_redraw()
 
 
-## Where the one it strikes is, while it stands.
+## Where the one it strikes is, while it stands. Once the strike is on its way back, which way it
+## was thrown is settled.
 func _look_at_target() -> void:
 	var sprite: CharacterSprite = _world.character(target)
 	if sprite == null or sprite.is_dead():
@@ -417,14 +496,15 @@ func _look_at_target() -> void:
 	if not _halves.has(target):
 		_halves[target] = SpriteBounds.half_width(sprite)
 	half = _halves[target]
-	if foot.x != from.x:
+	if foot.x != from.x and now < lands:
 		way = signf(foot.x - from.x)
+	there = _strikes_at()
 
 
 ## Works out when it is back: as soon as it can be, and before its hero may wind up again.
 func _come_home() -> void:
 	var fighter: Combatant = _fighter(hero)
-	var wait: float = 0.0
+	var wait: float = _most_back
 	if fighter != null:
 		wait = _world.simulation.tick + fighter.ready_tick - _battle().tick - lands
 	home = lands + clampf(wait, LEAST_BACK, _most_back)
@@ -447,19 +527,10 @@ func _move_on() -> void:
 ## A drawer has the figure of [param sprite], its hero's, or some of it: nothing shows of the strike
 ## from now on, and before its shot has left it is a streak, its hero swinging as any other would.
 func _give_way(sprite: CharacterSprite) -> void:
-	var winding: bool = now < due
+	var winding: bool = now < due and not turned
 	let_go()
 	if winding:
 		sprite.play_attack(_seconds_to(due), lands > due)
-
-
-## True once there is something to stop the strike for: [param sprite], its hero's, is gone or down,
-## its hero walks, or its wind-up ended with nothing thrown.
-func _is_over(sprite: CharacterSprite) -> bool:
-	var fighter: Combatant = _fighter(hero)
-	if fighter == null or sprite == null or sprite.is_dead():
-		return true
-	return fighter.state == Combatant.State.MOVING or (lands > due and not _thrown and now >= due)
 
 
 ## The real seconds from the tick shown to [param tick]; 0 for one gone by.

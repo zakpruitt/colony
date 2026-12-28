@@ -4,8 +4,8 @@ extends RefCounted
 ## kept on their targets as those move, and gone as they arrive.
 ##
 ## The hero of a class that draws its own strike ([HeroStrike], looked for by the class's id as the
-## world is made) throws no bolt. Such a strike is told of here: its wind-up, its shot, its landing
-## and all that cuts it short. A strike it cannot show is a bolt like any other.
+## world is made) throws no bolt. Such a strike is told of here: its wind-up, its shot, its landing,
+## what takes its point and what takes its hero. A strike it cannot show is a bolt like any other.
 
 ## Seen before the next tick is stepped, a tick never looks quite over: what lands on the next one
 ## has not landed.
@@ -94,8 +94,8 @@ func launch(event: SimEvent, age: float) -> void:
 	_new.append(bolt)
 
 
-## Tells the strikes [param event] of the fight: a blow or a heal that is one's landing, and what
-## stops one short.
+## Tells the strikes [param event] of the fight: a blow or a heal that is one's landing, who falls,
+## and what takes one's hero.
 func heard(event: SimEvent) -> void:
 	match event.kind:
 		SimEvent.Kind.HIT, SimEvent.Kind.HEALED, SimEvent.Kind.MISSED, SimEvent.Kind.BLOW_WAITS:
@@ -104,8 +104,7 @@ func heard(event: SimEvent) -> void:
 					strike.land(event)
 		SimEvent.Kind.DIED:
 			for strike: HeroStrike in _shown:
-				if strike.needs(event.source_id):
-					strike.let_go()
+				strike.fell(event.source_id)
 		SimEvent.Kind.ABILITY_STARTED:
 			_stop(event.source_id)
 		SimEvent.Kind.STATUS_BEGAN:
@@ -114,23 +113,23 @@ func heard(event: SimEvent) -> void:
 
 
 ## Which way hero [param id] faces: the way it strikes until a strike of its class's own is over,
-## and [param otherwise] at any other time.
+## and [param otherwise] at any other time and as it walks on.
 func facing_of(id: int, otherwise: int) -> int:
 	for strike: HeroStrike in _shown:
-		if strike.hero == id and strike.stage != HeroStrike.Stage.REST:
+		if strike.hero == id and strike.stage != HeroStrike.Stage.REST and not strike.walks:
 			return int(strike.way)
 	return otherwise
 
 
 ## Moves the strikes on to the tick shown, [param delta] real seconds after the last frame, before
-## the heroes move: what each borrows of its hero it asks for now. With [param catching_up] none
-## goes on.
-func advance_strikes(delta: float, catching_up: bool) -> void:
+## the heroes move: what each borrows of its hero it asks for now. None goes on when the heroes are
+## put where they are ([param snap]: after a stall, on another stage or in another area).
+func advance_strikes(delta: float, snap: bool) -> void:
 	var tick: int = _world.simulation.tick
 	_part = minf(_part + delta * GamePace.TICKS_A_SECOND, LAST_PART) if tick == _tick else 0.0
 	_tick = tick
 	for strike: HeroStrike in _shown:
-		if catching_up:
+		if snap:
 			strike.let_go()
 		strike.advance(delta, tick + _part)
 	for i: int in range(_shown.size() - 1, -1, -1):
@@ -164,7 +163,7 @@ func fly(delta: float) -> void:
 	_new.clear()
 
 
-## Every bolt in flight vanishes, and every strike with them.
+## The fight is over: every bolt in flight vanishes, and what a hero's own strike has out goes home.
 func clear() -> void:
 	for class_id: StringName in _strikes:
 		_strikes[class_id].fight_over()

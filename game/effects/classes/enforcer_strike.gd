@@ -2,7 +2,8 @@ class_name EnforcerStrike
 extends HeroStrike
 ## The Enforcer's strike: ice runs out over the floor to the one it strikes, and with a flick of the
 ## wrists the puck is off along it. It hits, drops back onto the ice and finds its own way home
-## under the stick, the ice melting behind it.
+## under the stick, the ice melting behind it. When the one it is meant for falls first, it slides
+## home from where it is.
 
 ## Where the puck lies as the stick is drawn back, from the floor's row under its hero: its two rows
 ## of pixels stand on the floor.
@@ -43,9 +44,11 @@ var _ice_canvas: Node2D
 var _laid: Vector4i = Vector4i.ZERO
 ## Its colours, by how many pixels are left of it: thinner and thinner over the last ICE_THIN.
 var _tints: PackedColorArray = []
-## Where the puck set off from, and whether it has come down again.
+## Where the puck was as the strike began, and whether it is down on the ice again.
 var _left: Vector2 = Vector2.ZERO
 var _is_down: bool = false
+## How much ice there was as the strike began, or as it lost its point.
+var _iced: float = 0.0
 
 
 func _init() -> void:
@@ -71,8 +74,11 @@ func setup(stage_of: World) -> void:
 
 
 func _began() -> void:
-	_left = companion_pixel()
+	_left = late if late.is_finite() else _companion_pixel()
 	_is_down = false
+	_iced = 0.0
+	if late.is_finite() and (late.x - from.x) * way > 0.0:
+		_iced = _laid.z  # it lies this way still
 	_laid.z = -1
 	for i: int in _tints.size():
 		var thick: float = float(i) / ICE_THIN * EnforcerCompanion.THICK
@@ -81,6 +87,18 @@ func _began() -> void:
 
 func _threw() -> void:
 	_chip(_lies(), CHIPS, way)
+
+
+func _lost() -> void:
+	_iced = _laid.z
+
+
+func _is_out() -> bool:
+	return true
+
+
+func _strikes_at() -> Vector2:
+	return _near_side(INTO)
 
 
 func _borrow(sprite: CharacterSprite) -> void:
@@ -93,29 +111,33 @@ func _lies() -> Vector2:
 
 
 func _place() -> void:
-	var there: Vector2 = near_side(INTO)
 	match stage:
 		Stage.WINDING:
-			at = _left.lerp(_lies(), minf(gone_by(began, leaves) * 2.0, 1.0))
+			var drawn: float = gone_by(began, leaves)
+			at = _left.lerp(_lies(), drawn if late.is_finite() else minf(drawn * 2.0, 1.0))
 		Stage.OUT:
 			at = run_at(_lies(), there, gone_by(leaves, lands), LEAPS)
 		Stage.BACK:
-			at = _come_back(there, gone_by(lands, home))
+			at = _come_back(gone_by(lands, home))
 	_lay_ice()
 
 
-## Where the puck is with [param gone] of its way back from [param there] behind it.
-func _come_back(there: Vector2, gone: float) -> Vector2:
-	var stick: Vector2 = companion_pixel()
+## Where the puck is with [param gone] of its way back behind it: it hops off the one it struck, or
+## drops from where it is, and slides on.
+func _come_back(gone: float) -> Vector2:
+	var stick: Vector2 = _companion_pixel()
+	var floor_at: float = from.y + LIES.y
 	var hop: float = minf(HOP_BACK, absf(there.x - stick.x) * HOP_SHARE)
-	var lands_at := Vector2(there.x - way * hop, from.y + LIES.y)
+	var lands_at := Vector2(move_toward(there.x, stick.x, hop), floor_at)
 	if gone >= HOP:
 		if not _is_down:
 			_is_down = true
-			_chip(lands_at, CHIPS_DOWN, 0.0)
+			if not turned or there.y < floor_at:
+				_chip(lands_at, CHIPS_DOWN, 0.0)
 		return lands_at.lerp(stick, inverse_lerp(HOP, 1.0, gone))
 	var hopped: float = gone / HOP
-	return there.lerp(lands_at, hopped) - Vector2(0.0, sin(hopped * PI) * HOP_HEIGHT)
+	var high: float = 0.0 if turned else HOP_HEIGHT
+	return there.lerp(lands_at, hopped) - Vector2(0.0, sin(hopped * PI) * high)
 
 
 ## Chips of ice fly from [param spot], [param along] the way the puck goes.
@@ -127,14 +149,23 @@ func _chip(spot: Vector2, count: int, along: float) -> void:
 		spark(spot, flung, lit, _rng.randf_range(0.35, 0.7), CHIP_FALL)
 
 
-## Lays the ice from its hero as far as it has run out, or as the puck, on its way home, has left
-## of it.
-func _lay_ice() -> void:
+## How long the ice is from its hero on: as far as it has run out, or as the puck, on its way home,
+## has left of it. What there was as the strike began or lost its point melts back to the puck.
+func _ice_long() -> int:
 	var begins: float = from.x + way * ICE_FROM
 	var whole: float = maxf((foot.x - begins) * way + ICE_PAST, 0.0)
-	var long: int = roundi(whole * gone_by(began, leaves))
+	var behind: float = maxf((at.x - begins) * way, 0.0) + ICE_BEHIND
+	if turned:
+		return roundi(lerpf(_iced, behind, gone_by(lands, home)))
 	if stage == Stage.BACK and _is_down:
-		long = roundi(minf(whole, maxf((at.x - begins) * way, 0.0) + ICE_BEHIND))
+		return roundi(minf(whole, behind))
+	var run: float = gone_by(began, leaves)
+	return roundi(maxf(whole * run, lerpf(_iced, behind, run) if _iced > 0.0 else 0.0))
+
+
+## Lays the ice as long as it is by now.
+func _lay_ice() -> void:
+	var long: int = _ice_long()
 	var slid: int = posmod(roundi(now * GLINT_PACE), GLINT_EVERY)
 	_ice_canvas.visible = true
 	var laid := Vector4i(_ice_column(0), roundi(from.y), long, slid)
@@ -183,8 +214,8 @@ func _draw_strike() -> void:
 
 ## The puck's track behind it: one pixel lit and one not, the nearest the brightest.
 func _draw_track(worn: DeepglowTone) -> void:
-	var behind: float = -way if stage == Stage.OUT else way
-	var first: float = from.x + LIES.x * way if stage == Stage.OUT else near_side(INTO).x
+	var first: float = from.x + LIES.x * way if stage == Stage.OUT else there.x
+	var behind: float = -1.0 if at.x > first else 1.0
 	for i: int in range(2, TRACK + 2, 2):
 		var x: float = at.x + behind * i
 		if (x - first) * behind > 0.0:

@@ -1,8 +1,9 @@
 class_name ShellbackStrike
 extends HeroStrike
 ## The Shellback's strike: its shell leaves its arm, goes out spinning on a string of slime, hits
-## the one it strikes and is reeled in, the slime dripping from the string. It is caught with a step
-## back. The shell is the one its abilities show, lit as far as on its arm.
+## the one it strikes and is reeled in, the slime dripping from the string; from where it is when
+## that one falls first. It is caught with a step back. The shell is the one its abilities show, lit
+## as far as on its arm.
 
 const ARM: StringName = &"arm"
 ## On the arm's canvas: the middle of the shell on it, and the hand that has the string.
@@ -43,6 +44,8 @@ var shell := ShellbackShell.new()
 
 var _hand: Vector2 = Vector2.ZERO
 var _sag: float = TAUT
+## How far round the shell had turned as the strike began, or as it lost its point.
+var _spun: float = 0.0
 var _dripped: int = 0
 var _caught: bool = false
 
@@ -63,6 +66,15 @@ func class_id() -> StringName:
 func _began() -> void:
 	_dripped = 0
 	_caught = false
+	_spun = fposmod(shell.turn, TAU) if late.is_finite() else 0.0
+
+
+func _lost() -> void:
+	_spun = fposmod(shell.turn, TAU)
+
+
+func _strikes_at() -> Vector2:
+	return _near_side(INTO)
 
 
 func _borrow(sprite: CharacterSprite) -> void:
@@ -73,13 +85,15 @@ func _borrow(sprite: CharacterSprite) -> void:
 		sprite.loans.move_figure(Vector2(-way * GIVES_BY * given, 0.0), LEANS_BY * given)
 
 
+## From the tick it leaves on, or from the first when the last strike's was not home yet, until it is
+## caught.
 func _is_out() -> bool:
-	return now >= leaves and now < _caught_on()
+	return (now >= leaves or late.is_finite()) and now < _caught_on()
 
 
 ## The tick the shell sets off home on, and the one it is on the arm again.
 func _reeled_on() -> float:
-	return lands + minf(LIES, (home - lands) * MOST_SHARE)
+	return lands if turned else lands + minf(LIES, (home - lands) * MOST_SHARE)
 
 
 func _caught_on() -> float:
@@ -89,17 +103,22 @@ func _caught_on() -> float:
 func _place() -> void:
 	var on_arm: Vector2 = on_figure(ARM, ON_ARM)
 	var front := Vector2(way * shell.radius, 0.0)
-	var there: Vector2 = near_side(INTO) - front
+	var far: Vector2 = there - front
 	var gone: float = DrawerMath.ease_out(gone_by(leaves, lands))
-	shell.turn = _turned(SPINS.x, leaves, lands)
+	shell.turn = _spins(SPINS.x, leaves, lands)
 	_hand = on_figure(ARM, HAND)
 	_sag = TAUT
 	if now >= lands:
 		var reeled: float = gone_by(_reeled_on(), _caught_on())
 		gone = 1.0 - reeled * reeled
-		shell.turn = _turned(SPINS.y, _reeled_on(), _caught_on())
-		_sag = lerpf(SLACK, TAUT, minf(reeled * 2.0, 1.0))
-	shell.middle = on_arm.lerp(there, gone) - Vector2(0.0, BOWED * sin(gone * PI))
+		shell.turn = _spins(SPINS.y, _reeled_on(), _caught_on()) + _spun * (1.0 - reeled)
+		if not turned:
+			_sag = lerpf(SLACK, TAUT, minf(reeled * 2.0, 1.0))
+	elif now < leaves and late.is_finite():
+		far = late - front
+		gone = 1.0 - gone_by(began, leaves)
+		shell.turn = _spun * gone
+	shell.middle = on_arm.lerp(far, gone) - Vector2(0.0, BOWED * sin(gone * PI))
 	at = shell.middle + front
 	shell.facing = way
 	shell.kept = _kept()
@@ -113,7 +132,7 @@ func _place() -> void:
 
 ## How far it has turned on the way from tick [param start] to tick [param end], at
 ## [param pace] radians a tick: whole turns from one to the other.
-func _turned(pace: float, start: float, end: float) -> float:
+func _spins(pace: float, start: float, end: float) -> float:
 	var turns: float = maxf(roundf(absf(pace) * (end - start) / TAU), 1.0)
 	return signf(pace) * turns * TAU * gone_by(start, end)
 

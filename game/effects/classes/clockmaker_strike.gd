@@ -1,6 +1,7 @@
 extends HeroStrike
 ## The Clockmaker's strike: the watch swings round its hand once on the chain, lashes out at the one
-## it strikes and comes back into the hand. The hand is empty until it does (its pose `bare`).
+## it strikes and comes back into the hand, from wherever it is when that one falls first. The hand
+## is empty until it does (its pose `bare`).
 
 ## The part that is the hand and the watch in it, and of it the pixel of the hand and the watch's
 ## middle one.
@@ -33,16 +34,26 @@ func class_id() -> StringName:
 	return &"clockmaker"
 
 
+func _is_out() -> bool:
+	return true
+
+
+func _strikes_at() -> Vector2:
+	return Vector2(mark.x - way * SHORT, mark.y)
+
+
 func _borrow(sprite: CharacterSprite) -> void:
 	sprite.hold_pose(&"bare")
 
 
 func _place() -> void:
 	_hand = on_figure(HOLDS, HAND)
-	var there := Vector2(mark.x - way * SHORT, mark.y)
 	match stage:
 		Stage.WINDING:
-			at = _swung(gone_by(began, leaves))
+			var share: float = gone_by(began, leaves)
+			at = _swung(share)
+			if late.is_finite():
+				at = late.lerp(at, share)
 		Stage.OUT:
 			var out: float = gone_by(leaves, lands)
 			at = _swung(1.0).lerp(there, out * out)

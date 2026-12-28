@@ -1,7 +1,7 @@
 extends HeroStrike
 ## The Lamplighter's strike: the flame swells in the lantern as it is lifted, hops out of it and
 ## falls in an arc on the one it strikes, leaving sparks. The lantern burns on, and nothing comes
-## back.
+## back: when that one falls first, the flame goes out where it is.
 
 const LANTERN: StringName = &"weapon"
 ## How high over the straight way to its target the flame hops.
@@ -17,6 +17,8 @@ const SPARK_LIFE: float = 0.45
 const SPARK_FALL: float = 50.0
 ## The share of the wind-up after which the flame is seen to swell in the lantern.
 const SWELLS_AT: float = 0.35
+## How many embers fall from a flame that goes out in the air.
+const EMBERS: int = 4
 
 ## Where the lantern was as the flame left it, and how far it had come when it left a spark last.
 var _left: Vector2 = Vector2.ZERO
@@ -37,7 +39,17 @@ func _began() -> void:
 	_shed = 0.0
 
 
+func _lost() -> void:
+	if not turned:
+		return
+	for i: int in EMBERS:
+		var drift := Vector2(_rng.randf_range(-16.0, 16.0), _rng.randf_range(-10.0, 6.0))
+		spark(at, drift, tone().colour if i % 2 == 0 else tone().dim, SPARK_LIFE, SPARK_FALL)
+
+
 func _place() -> void:
+	if turned:
+		return  # it goes out where it is
 	if stage == Stage.WINDING:
 		_left = on_figure(LANTERN, LamplighterCompanion.WICK)
 	var gone: float = gone_by(leaves, lands)
@@ -66,6 +78,11 @@ func _draw_strike() -> void:
 				var behind: Vector2 = _on_its_way(gone - i * TAIL_STEP)
 				px(behind, worn.colour if i <= 2 else worn.dim)
 		_draw_flame(at, worn, worn.colour)
+	elif turned:
+		var left: float = 1.0 - gone_by(lands, home)
+		px(at, worn.hot if left > 0.5 else worn.dim)
+		if left > 0.5:
+			px(at + Vector2.UP, worn.colour)
 
 
 ## A flame with its heart at [param spot], [param glow] its body's colour: three pixels wide, its

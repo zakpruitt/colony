@@ -16,8 +16,13 @@ var _other: Combatant
 var _battle: Battle:
 	get:
 		return _sim.expedition.battle
+## Which way the hero strikes in the stand-offs to come: 1 to the right, -1 to the left.
+var _side: int = 1
 ## The next monster's id: no two stand-offs have a monster in common.
 var _next_id: int = Expedition.FIRST_MONSTER_ID + 700_000
+## The room the world's fight is in, as the expedition knows it, and where the party was in it.
+var _room: Vector2i = Vector2i.ZERO
+var _party_at: float = 0.0
 
 
 ## Two real frames, in which the particles the strikes retired are freed.
@@ -33,14 +38,17 @@ func _open_fight(with_effects: bool = true) -> void:
 	var sim := Simulation.new(175)
 	var meets: Callable = func() -> bool: return sim.expedition.battle != null
 	assert_true(step_until(sim, meets, 20_000), "setup: a fight")
+	_room = sim.expedition._battle_key
+	_party_at = sim.expedition.x
 	_show(sim, with_effects)
 	_play_frame(false)
 
 
-## A new fight: the hero of [param class_id] [param tiles] left of a [param monster] and one more a
-## tile behind it, everyone where they stand and the hero about to strike, within [param reach]: a
-## blow's, or a shot's. The other heroes stand beyond the monsters, where none of them leads it. The
-## monsters stand [param lower] pixels lower than the heroes.
+## A new fight in the same room, with nothing left of the last: the hero of [param class_id]
+## [param tiles] from a [param monster] on its [member _side] and one more a tile behind it, everyone
+## where they stand and the hero about to strike, within [param reach]: a blow's, or a shot's. The
+## other heroes stand beyond the monsters, where none of them leads it. The monsters stand
+## [param lower] pixels lower than the heroes.
 func _stand_off(
 	class_id: StringName,
 	tiles: float,
@@ -48,7 +56,13 @@ func _stand_off(
 	monster: StringName = &"slime",
 	lower: float = 0.0
 ) -> void:
-	_world.bolts.clear()  # as the last fight ends
+	_world.bolts.clear()
+	for id: StringName in Content.hero_class_ids():
+		if _world.bolts.strike_of(id) != null:
+			_world.bolts.strike_of(id).let_go()
+	_sim.expedition.state = Expedition.State.FIGHTING  # the last fight may have ended
+	_sim.expedition._battle_key = _room
+	_sim.expedition.x = _party_at
 	var place: int = Content.hero_class(class_id).role
 	if _sim.party.heroes[place].class_id != class_id:
 		_world.cast.remove(stand_in(_sim.party, class_id).id)
@@ -59,9 +73,9 @@ func _stand_off(
 	for i: int in 2:
 		monsters.append(Combatant.from_monster(Content.monster(monster), 1, _next_id))
 		_next_id += 1
-	var centre: float = _sim.expedition.chamber().rect.get_center().x
+	var centre: float = roundf(_sim.expedition.chamber().rect.get_center().x)
 	_sim.expedition.battle = Battle.new(
-		heroes, monsters, centre - 9.0, centre + 9.0, true, SimRng.new(12)
+		heroes, monsters, centre - 9.0, centre + 9.0, _side > 0, SimRng.new(12)
 	)
 	for fighter: Combatant in _battle.fighters():
 		fighter.abilities = []
@@ -74,14 +88,15 @@ func _stand_off(
 	_user = _battle.heroes[place]
 	_aim = monsters[0]
 	_other = monsters[1]
-	_user.x = centre - 2.5
-	_aim.x = _user.x + tiles
-	_other.x = _aim.x + 1.0
+	_user.x = centre - 2.5 * _side
+	_aim.x = _user.x + tiles * _side
+	_other.x = _aim.x + 1.0 * _side
 	for i: int in heroes.size():
 		if heroes[i] != _user:
-			heroes[i].x = _other.x + 2.0 + i
+			heroes[i].x = _other.x + (2.0 + i) * _side
 	_user.attack_range = reach
 	_user.strikes_mend = false
+	_user.target_id = _aim.id  # it faces it before it winds up, as one that waits to strike does
 	_user.ready_tick = _battle.tick + 1
 	_events.clear()
 	_play_frame(false)
@@ -91,6 +106,7 @@ func _stand_off(
 			stands.y += lower
 			_world.cast.floors[fighter.id] = stands.y
 		_world.character(fighter.id).position = stands
+	_play_frame(false)
 
 
 ## The hero's sprite.
@@ -135,7 +151,7 @@ func _play_to_stage(stage: HeroStrike.Stage) -> bool:
 func _hurt_a_friend(tiles: float) -> void:
 	var place: int = _battle.heroes.find(_user)
 	_aim = _battle.heroes[(place + 1) % _battle.heroes.size()]
-	_aim.x = _user.x - tiles
+	_aim.x = _user.x - tiles * _side
 	_aim.health = 1
 	_user.strikes_mend = true
 	_world.character(_aim.id).position.x = _aim.x * TILE
@@ -193,6 +209,8 @@ func _is_whole() -> bool:
 		mirror.visible and mirror.rotation == 0.0 and _set_aside(sprite) == Vector2.ZERO
 	)
 	stays = stays and sprite.loans.squeezed == Vector2.ONE
+	var mist := sprite.companion as ReaperCompanion
+	stays = stays and (mist == null or mist._climbed == 0.0)
 	var still: bool = true
 	if _own_strike().stage == HeroStrike.Stage.REST:
 		for shown: Node in _own_strike().get_children():

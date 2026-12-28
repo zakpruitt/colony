@@ -2,7 +2,8 @@ class_name CharmerStrike
 extends HeroStrike
 ## The Charmer's strike: its snake draws its head back over the hood like a spring, shoots out over
 ## its hero's head and bites the one it strikes, its jaws open and its body stretched behind it, and
-## is back on the hood at once. Its tail hangs where it hung all the while.
+## is back on the hood at once, with nobody bitten when that one falls first. Its tail hangs where
+## it hung all the while.
 
 const HEAD: StringName = &"head"
 ## How far from its place it draws its head back.
@@ -76,33 +77,47 @@ func _began() -> void:
 	_faced = Vector2i.ZERO
 
 
+func _is_out() -> bool:
+	return true
+
+
+func _strikes_at() -> Vector2:
+	return _near_side(INTO)
+
+
 func _borrow(sprite: CharacterSprite) -> void:
 	(sprite.companion as CharmerCompanion).take_head()
 
 
 func _place() -> void:
-	var rests: Vector2 = companion_pixel()
-	var there: Vector2 = near_side(INTO) - Vector2(way * FANGS, 0.0)
+	var rests: Vector2 = _companion_pixel()
+	var fangs := Vector2(way * FANGS, 0.0)
 	var drawn: float = smoothstep(0.0, 1.0, gone_by(began, minf(began + DRAWS, _shoots_on())))
 	var spot: Vector2 = rests + DRAWN * Vector2(way, 1.0) * drawn
+	if late.is_finite():
+		spot = (late - fangs).lerp(spot, drawn)
 	var slack: float = 0.0
-	bites = now >= _shoots_on()
+	var looks: float = way
 	if now >= lands:
-		var lets_go: float = lands + minf(BITTEN, (home - lands) * MOST_BITTEN)
-		var gone: float = smoothstep(0.0, 1.0, gone_by(lets_go, home))
-		spot = there.lerp(rests, gone)
+		var bitten: float = 0.0 if turned else minf(BITTEN, (home - lands) * MOST_BITTEN)
+		var gone: float = smoothstep(0.0, 1.0, gone_by(lands + bitten, home))
+		spot = (there - fangs).lerp(rests, gone)
 		slack = SLACK * sin(gone * PI)
-		bites = now < lets_go + SHUTS
-	elif bites:
-		spot = spot.lerp(there, DrawerMath.ease_out(gone_by(_shoots_on(), lands)))
+		bites = now < lands + bitten + SHUTS and (bites or not turned)
+		if gone > 0.5:
+			looks = _faces()
+	else:
+		bites = now >= _shoots_on()
+		if bites:
+			spot = spot.lerp(there - fangs, DrawerMath.ease_out(gone_by(_shoots_on(), lands)))
 	spot = spot.round()
-	at = spot + Vector2(way * FANGS, 0.0)
-	_lay(spot, slack)
+	at = spot + fangs
+	_lay(spot, slack, looks)
 
 
 ## Lays its body from the hood to its head's own pixel [param spot], bent [param slack] pixels up
-## and down on the way there.
-func _lay(spot: Vector2, slack: float) -> void:
+## and down on the way there; its head looks right for a [param looks] of 1, left for -1.
+func _lay(spot: Vector2, slack: float, looks: float) -> void:
 	var over: int = CharmerCompanion.OVER.size()
 	var head: Transform2D = _part_seen(HEAD)
 	var moved: bool = spot != _line[-1]
@@ -111,7 +126,7 @@ func _lay(spot: Vector2, slack: float) -> void:
 		moved = moved or bend != _line[i]
 		_line[i] = bend
 	var hood: Vector2 = _line[over - 1]
-	var nape: Vector2 = CharmerCompanion.NAPE * Vector2(way, 1.0)
+	var nape: Vector2 = CharmerCompanion.NAPE * Vector2(looks, 1.0)
 	nape *= clampf(1.0 - hood.distance_to(spot) / 30.0, 0.0, 1.0)
 	for i: int in BENDS:
 		var share: float = float(i + 1) / BENDS
@@ -122,7 +137,7 @@ func _lay(spot: Vector2, slack: float) -> void:
 	_line[-1] = spot
 	var companion := _world.character(hero).companion as CharmerCompanion
 	snake.visible = true
-	var faces := Vector2i(int(way), 1 if bites else 0)
+	var faces := Vector2i(int(looks), 1 if bites else 0)
 	if not moved and faces == _faced and body.step == companion.neck.step:
 		return
 	if moved:
@@ -130,7 +145,7 @@ func _lay(spot: Vector2, slack: float) -> void:
 	if faces != _faced:
 		_faced = faces
 		face.clear()
-		companion.lay_head(face, Vector2.ZERO, way < 0.0, bites)
+		companion.lay_head(face, Vector2.ZERO, looks < 0.0, bites)
 	body.step = companion.neck.step
 	snake.queue_redraw()
 

@@ -20,6 +20,12 @@ const STANDS: Array[Vector2] = [
 ]
 ## How far from the body it strikes what is thrown may be as it touches it, in pixels.
 const TOUCH: int = 3
+## Those whose strike has nothing that comes home: a flame, and the arc of a log.
+const GOES_OUT: Array[StringName] = [&"lamplighter", &"druid"]
+## More than this many pixels from one frame to the next is a jump: the fastest of them does six on
+## its way home. And as near as this to a place is there.
+const A_JUMP: float = 8.0
+const NEARLY: float = 5.0
 ## What a strike is watched at: the tiles to it, the reach, the monster, and how many pixels it
 ## stands lower.
 const WATCHED_AT: Array[Array] = [
@@ -197,44 +203,43 @@ func _assert_heard_late(class_id: StringName) -> void:
 
 func test_r3_nothing_is_left_behind() -> void:
 	_open_fight(false)
+	var winding: HeroStrike.Stage = HeroStrike.Stage.WINDING
+	var out: HeroStrike.Stage = HeroStrike.Stage.OUT
+	var back: HeroStrike.Stage = HeroStrike.Stage.BACK
 	for class_id: StringName in EIGHT:
-		var winding: HeroStrike.Stage = HeroStrike.Stage.WINDING
-		var out: HeroStrike.Stage = HeroStrike.Stage.OUT
-		var back: HeroStrike.Stage = HeroStrike.Stage.BACK
+		var sets_out: Vector2 = _where_it_sets_out(class_id)
 		for stage: HeroStrike.Stage in [winding, out, back]:
 			_assert_lets_go(class_id, stage, "its hero falls", func() -> void: _battle._die(_user))
 			_assert_lets_go(class_id, stage, "its hero is stunned", _stun)
 			_assert_lets_go(
 				class_id, stage, "an ability", _hear_of.bind(SimEvent.Kind.ABILITY_STARTED)
 			)
-			_assert_lets_go(
-				class_id, stage, "the fight ends", _hear_of.bind(SimEvent.Kind.ENCOUNTER_ENDED)
-			)
 			_assert_lets_go(class_id, stage, "a stall", _stall)
+			_assert_lets_go(class_id, stage, "another stage", func() -> void: _world._shown += 1)
+			_assert_seen_out(class_id, stage, "its hero walks on", _walk_on, sets_out)
+			_assert_seen_out(class_id, stage, "the fight ends", _end_the_fight, sets_out)
 		for stage: HeroStrike.Stage in [winding, out]:
-			_assert_lets_go(class_id, stage, "its target falls", _fell_the_target)
-		_assert_lets_go(class_id, back, "its hero walks", _walk)
+			_assert_seen_out(class_id, stage, "its target falls", _fell_the_target, sets_out)
 		_assert_comes_home_from_a_kill(class_id)
 		_assert_an_ability_has_the_figure(class_id)
 	_assert_lets_go_of_a_friend("the healer falls", func() -> void: _battle._die(_user))
 	_assert_lets_go_of_a_friend("the friend falls", _fell_the_target)
-	_assert_lets_go_of_a_friend("the fight ends", _hear_of.bind(SimEvent.Kind.ENCOUNTER_ENDED))
 	assert_push_error_count(0)
 
 
-## A strike at [param stage] that [param cut] cuts short leaves nothing: its hero is whole in the
+## A strike at [param stage] that [param cut] puts an end to leaves nothing: its hero is whole in the
 ## frame that tells of it, and soon nothing of it flies either.
 func _assert_lets_go(
 	class_id: StringName, stage: HeroStrike.Stage, what: String, cut: Callable
 ) -> void:
-	_stand_off(class_id, 5.0)
+	_stand_off(class_id, 4.0)
 	assert_true(_play_to_stage(stage), "(%s is at %d)" % [class_id, stage])
 	_play_frame(false)
 	cut.call()
-	_play_frame()
-	for i: int in _tick_frames:
-		if _own_strike().stage != HeroStrike.Stage.REST:
-			_play_frame()
+	for i: int in _tick_frames:  # until the tick that tells of it
+		_play_frame()
+		if _own_strike().stage == HeroStrike.Stage.REST:
+			break
 	var told: String = "%s, stage %d, %s" % [class_id, stage, what]
 	assert_eq(_own_strike().stage, HeroStrike.Stage.REST, "%s: over" % told)
 	assert_true(_is_whole(), "%s: whole again" % told)
@@ -242,6 +247,109 @@ func _assert_lets_go(
 	for i: int in 60:
 		_play_frame(false)
 	assert_eq(_own_strike().sparks(), 0, "%s: nothing in the air" % told)
+
+
+## Where, ahead of its hero's feet, what [param class_id]'s hero strikes with is as its wind-up ends.
+func _where_it_sets_out(class_id: StringName) -> Vector2:
+	_stand_off(class_id, 4.0)
+	_play_to(SimEvent.Kind.ATTACK_STARTED)
+	var spot: Vector2 = Vector2.ZERO
+	while _own_strike().stage == HeroStrike.Stage.WINDING:
+		spot = _ahead_of_the_hero(_where_shown())
+		_play_frame()
+	return spot
+
+
+## [param spot] from the hero's feet, ahead of it above 0.
+func _ahead_of_the_hero(spot: Vector2) -> Vector2:
+	return (spot - _striker().position) * Vector2(_striker().seat.facing, 1.0)
+
+
+## Where what the hero strikes with is seen: what it throws, the middle of the lamb, or the Reaper
+## itself; INF for one in the mist.
+func _where_shown() -> Vector2:
+	var strike: HeroStrike = _own_strike()
+	if strike is ShepherdStrike:
+		return strike.at - Vector2((strike as ShepherdStrike).lamb.scale.x * 4.0, 0.0)
+	if strike.class_id() != &"reaper":
+		return strike.at
+	var seen: bool = (_striker().get_node("Mirror") as Node2D).visible
+	return _striker().position + _set_aside(_striker()) if seen else Vector2.INF
+
+
+## Where that is at home, as its hero stands now.
+func _home_now() -> Vector2:
+	var strike: HeroStrike = _own_strike()
+	var ahead := Vector2(_striker().seat.facing, 0.0)
+	match strike.class_id():
+		&"shellback":
+			return strike.on_figure(&"arm", ShellbackStrike.ON_ARM) + ahead * 6.0
+		&"clockmaker":
+			return strike.on_figure(&"weapon", Vector2(23, 12))
+		&"reaper":
+			return _striker().position
+		&"shepherd":
+			return _striker().companion.place() - ahead * 4.0
+	return _striker().companion.place() + ahead * 3.0
+
+
+## A strike at [param stage] that [param cut] takes the point from is seen to its end: what is out
+## goes home from where it is, there all the while and nowhere else, or goes out there. When its hero
+## strikes again meanwhile it has it back by then: at [param sets_out], as for any other strike.
+func _assert_seen_out(
+	class_id: StringName, stage: HeroStrike.Stage, what: String, cut: Callable, sets_out: Vector2
+) -> void:
+	_stand_off(class_id, 4.0)
+	assert_true(_play_to_stage(stage), "(%s is at %d)" % [class_id, stage])
+	for i: int in 5:
+		_play_frame()
+	var strike: HeroStrike = _own_strike()
+	var told: String = "%s, stage %d, %s" % [class_id, stage, what]
+	var began: float = strike.began
+	var goes_out: bool = class_id in GOES_OUT
+	var away: bool = stage == HeroStrike.Stage.OUT if goes_out else not _is_whole()
+	var spot: Vector2 = _where_shown()
+	var from_home: float = 0.0
+	var frames: int = 0
+	cut.call()
+	for i: int in 40 * _tick_frames:
+		var last: Vector2 = spot
+		_play_frame()
+		if strike.stage == HeroStrike.Stage.REST or _is_struck_again(began):
+			break
+		spot = _where_shown()
+		if strike.began == began and stage < HeroStrike.Stage.BACK and not strike.turned:
+			continue  # it goes on as it was, until the tick that tells of it
+		frames += 1
+		from_home = 0.0 if goes_out else spot.distance_to(_home_now())
+		var most: float = 1.0 if goes_out and strike.turned else A_JUMP
+		if spot.is_finite() and last.is_finite() and spot.distance_to(last) > most:
+			_wrong.append("frame %d: from %s to %s" % [frames, last, spot])
+		if _is_whole() and from_home > A_JUMP:
+			_wrong.append("frame %d: at %s, and at home" % [frames, spot])
+	_nothing_wrong(told)
+	if away:
+		assert_gt(frames, _tick_frames, "%s: seen to its end" % told)
+	if away and strike.stage == HeroStrike.Stage.REST:
+		assert_lt(from_home, A_JUMP, "%s: which is at home" % told)
+	elif not goes_out and class_id != &"reaper":  # which goes straight on in the mist
+		var off: float = _ahead_of_the_hero(spot).distance_to(sets_out)
+		assert_lt(off, NEARLY, "%s: home before the next sets out" % told)
+	if _battle != null:
+		_end_the_fight()
+	assert_true(_play_to_stage(HeroStrike.Stage.REST), "%s: over" % told)
+	assert_true(_is_whole(), "%s: whole again" % told)
+	assert_eq(_world.bolts.flying.size(), 0, "%s: no streak" % told)
+
+
+## Whether what the hero strikes with is out again, in a strike after the one that began on tick
+## [param began]; the Reaper, which goes from one to the next in the mist, beside that one.
+func _is_struck_again(began: float) -> bool:
+	var strike: HeroStrike = _own_strike()
+	var out: HeroStrike.Stage = HeroStrike.Stage.OUT
+	if strike.class_id() == &"reaper":
+		out = HeroStrike.Stage.BACK
+	return strike.began != began and strike.stage == out
 
 
 func _hear_of(kind: SimEvent.Kind) -> void:
@@ -267,10 +375,18 @@ func _fell_the_target() -> void:
 	_battle._die(_aim)
 
 
-## Both monsters are out of its reach.
-func _walk() -> void:
-	_aim.x += 8.0
-	_other.x += 8.0
+## The hero's target falls to another, and it walks to the next, out of its reach.
+func _walk_on() -> void:
+	_fell_the_target()
+	_other.x += 4.0 * _side
+	_user.move_speed = 2.5
+
+
+## The last monsters fall to others, and the party goes on.
+func _end_the_fight() -> void:
+	for monster: Combatant in _battle.monsters:
+		if monster.is_alive():
+			_battle._die(monster)
 
 
 ## A strike that mends lets go of the friend it has come down on, too: they are as tall as ever.

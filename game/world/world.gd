@@ -392,7 +392,7 @@ func sync(delta: float) -> void:
 	cast.settle_heroes(_snap_all)
 	cast.remove_unwanted()
 	class_drawers.advance(delta, _catching_up)
-	bolts.advance_strikes(delta, _catching_up)  # after the drawers: an ability has its hero first
+	bolts.advance_strikes(delta, _snap_all)  # after the drawers: an ability has its hero first
 	guardian_looks.settle()  # before the sprites move: a swing at nobody stops here
 	camp.animate(delta)  # before the heroes are given their places: a rest's are the camp's
 	if _catching_up:

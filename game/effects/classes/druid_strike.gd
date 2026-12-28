@@ -1,7 +1,8 @@
 extends HeroStrike
 ## The Druid's strike: it swings its log over its head through a green arc and down on the one it
-## strikes; from further off the arc flies on to them. A hurt friend gets it on the head the same
-## way: the friend is squashed for a moment, and leaves fly.
+## strikes; from further off the arc flies on to them, or goes out where it is when they fall first.
+## A hurt friend gets it on the head the same way: the friend is squashed for a moment, and leaves
+## fly.
 
 const ARM: StringName = &"arm"
 const SHOULDER := Vector2(18, 16)
@@ -33,6 +34,11 @@ const LEAF_LIFE: float = 1.1
 ## sweep that brings it down: less on the head of a friend close by.
 var _flies: Vector2 = Vector2.ZERO
 var _comes_down: float = 1.0
+## Where the middle of the arc is, and the shares of the sweep it is lit from and to.
+var _middle: Vector2 = Vector2.ZERO
+var _lit: Vector2 = Vector2.ZERO
+## Where its hero's feet were as the arc came down: it stays there when they walk on.
+var _stood: Vector2 = Vector2.ZERO
 ## Whether the one it strikes is a friend, and one whose figure no look has.
 var _mends: bool = false
 var _squashes: bool = false
@@ -52,6 +58,7 @@ func class_id() -> StringName:
 
 
 func _began() -> void:
+	_stood = from
 	_mends = _world.simulation.party.hero(target) != null
 	_most_back = SPRINGS_FOR if _mends else FADES
 
@@ -67,14 +74,18 @@ func advance(delta: float, tick: float) -> void:
 
 
 func _borrow(_sprite: CharacterSprite) -> void:
-	if _squashes and stage == Stage.BACK:
+	if _squashes and stage == Stage.BACK and not turned:
 		var gone: float = gone_by(lands, lands + SPRINGS_FOR)
 		var pressed: float = sin(gone * TAU * SPRINGS) * (1.0 - gone)
 		_world.character(target).loans.squeeze(Vector2.ONE + SQUASHED * pressed)
 
 
 func _place() -> void:
-	var shoulder: Vector2 = on_figure(ARM, SHOULDER)
+	if turned:
+		return  # it goes out where it is
+	if now < lands:
+		_stood = from
+	var shoulder: Vector2 = on_figure(ARM, SHOULDER) + _stood - from
 	var strikes: Vector2 = head_of(target) + Vector2(0, ON_HEAD) if _mends else mark
 	_comes_down = 1.0
 	if _mends:
@@ -86,13 +97,15 @@ func _place() -> void:
 	_flies = strikes - shoulder - _arm_at(_comes_down)
 	if _flies.x * way < 0.0:
 		_flies.x = 0.0  # close by: the arc comes down on it, and past it
-	at = shoulder + _flies * gone_by(leaves, lands) + _arm_at(_head())
+	_middle = shoulder + _flies * gone_by(leaves, lands)
+	_lit = Vector2(_tail(), _head())
+	at = _middle + _arm_at(_lit.y)
 
 
 ## Where from the shoulder the log's end is with [param share] of the sweep behind it.
 func _arm_at(share: float) -> Vector2:
-	var turned: float = deg_to_rad(lerpf(SWEEP.x, SWEEP.y, share))
-	return Vector2(sin(turned) * way, -cos(turned)) * RADII.y
+	var angle: float = deg_to_rad(lerpf(SWEEP.x, SWEEP.y, share))
+	return Vector2(sin(angle) * way, -cos(angle)) * RADII.y
 
 
 func _struck(event: SimEvent) -> void:
@@ -120,5 +133,5 @@ func _tail() -> float:
 func _draw_strike() -> void:
 	if stage == Stage.WINDING:
 		return
-	var centre: Vector2 = on_figure(ARM, SHOULDER) + _flies * gone_by(leaves, lands)
-	smear(centre, RADII, SWEEP, _tail(), _head())
+	var tail: float = lerpf(_lit.x, _lit.y, gone_by(lands, home)) if turned else _lit.x
+	_smear(_middle, RADII, SWEEP, tail, _lit.y)

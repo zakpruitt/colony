@@ -29,7 +29,7 @@ func setup(fx: CombatEffects, world: World) -> void:
 func follow() -> void:
 	for strike: HeroStrike in _world.bolts.landed:
 		var thrown: Color = HitColours.thrown_by(_world.simulation, strike.hero, _world.looks)
-		_flash(strike.at, UiColours.colour(UiColours.WHITE), thrown)
+		_flash(strike.struck_at, UiColours.colour(UiColours.WHITE), thrown)
 	var flying: Array[Bolt] = _world.bolts.flying
 	if flying.is_empty() and _trail_from.is_empty() and _flashed.is_empty():
 		return
