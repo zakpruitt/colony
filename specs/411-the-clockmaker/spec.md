@@ -57,6 +57,11 @@ brings it until all eight are done (414).
   `Once More` came as a fight began, before the damage hero had struck anybody, and came to nothing; with the whole tree
   a fifth of its first two blows found none, and a tenth of `Turn It Back`'s uses weakened an enemy that had no blow to
   take back.
+- **R11. Names part by the shorter way.** Of two names of moves that meet over a fight, the upper one is lifted, whichever
+  is older. Today the younger is, from below through the older one too: with a third name under them two rose together
+  for 0.42 seconds in a fight of the party that plays both this hero and the Shellback, and a third of a second is
+  allowed (400, R2). Counted as 400's test counts, over 13 fights of every party, before and after: how long the longest
+  crossing is and how many there are; numbers stay as readable as they are.
 
 ## Its numbers
 
@@ -171,6 +176,7 @@ In `tests/acceptance/test_411_the_clockmaker.gd`.
 | R8 | `test_r8_a_small_word` | its colour, its place beside a number, gone in time, the second of a hero in place of the first, none in a stall |
 | R9 | `test_r9_the_one_it_turned_back` | with three monsters striking the same ally, one of them into a shield: who is thrown back twice, who bleeds, which blow is undone second; and a striker that its own blow fells, with another enemy beside it that nothing lands on |
 | R10 | `test_r10_it_waits_for_a_blow` | `Once More` isn't begun before the damage hero has struck, and is right after; `Turn It Back` not for a hurt ally with no blow to undo; both with the whole tree too |
+| R11 | `test_r2_names_part` and `test_r2_every_partys_fight_can_be_read`, in `test_400` | a name laid half under and half over an older one, and a third under both: the upper one is lifted, and they part in time |
 
 R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
 
@@ -241,6 +247,7 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `game/dev/showcase_class_moments.gd` (what its moment has to bring about for each of its four to be seen: a hurt ally,
   damage kept)
 - `docs/combat/clockmaker.md`
+- `game/effects/ability_effects.gd` (`_part_names`), `tests/acceptance/test_400_a_name_makes_room_for_a_number.gd` (R11)
 
 ## Open questions
 
