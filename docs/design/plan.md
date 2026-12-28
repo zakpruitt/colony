@@ -44,7 +44,7 @@ Design pillars:
 
 Specs 388 to 397, 399 and 400, decided on 2026-12-27. A party is one tank, one damage hero, one support and one
 healer, always: a wrong party cannot be made. Who fills a role is free and mostly taste: every mix of the seven heroes
-beats a guardian within a few levels of every other (3 or 4 as measured), and a party that leaves one of the four out
+beats a guardian within a few levels of every other (3 to 5 as measured), and a party that leaves one of the four out
 needs more levels for it, so every role counts. CI holds both, by `python tools/dev.py parties`.
 
 | Role | What it is for | Heroes |
