@@ -320,8 +320,16 @@ func _is_out() -> bool:
 ## True while it is the hero's own: drawn whole and in no pose, where it stands.
 func _is_itself() -> bool:
 	var sprite: CharacterSprite = _world.character(_user)
-	var stands: bool = (sprite.get_node(^"Mirror") as Node2D).position.y == 0.0
+	var stands: bool = _off_its_place() == Vector2.ZERO
 	return _is_out() and stands and sprite.look.pose == &"" and sprite.loans.squeezed == Vector2.ONE
+
+
+## How far, in pixels, the figure of fighter [param id] (-1: the hero) is drawn from where that
+## stands.
+func _off_its_place(id: int = -1) -> Vector2:
+	var sprite: CharacterSprite = _world.character(_user if id == -1 else id)
+	var figure := sprite.get_node(^"Mirror") as Node2D
+	return figure.position - Vector2(0.0 if figure.scale.x > 0.0 else 1.0, 0.0)
 
 
 ## All in the calm fight whose figures are drawn over their places.
@@ -367,13 +375,18 @@ func _check_it_lets_go(ability: StringName, moments: Array, another: StringName)
 			_check_it_is_whole("%s: walking on, %d" % [ability, i])
 
 
-## The hero's figure is drawn, as big as it is but for a share of [param slack], in no pose, its
-## companion beside it.
+## The hero's figure is drawn where it stands, upright and as big as it is, in no pose, its
+## companion beside it. With [param slack] it may be that share smaller, as many radians over, and a
+## pixel from its place for every twentieth of it.
 func _check_it_is_whole(what: String, slack: float = 0.0) -> void:
 	var sprite: CharacterSprite = _world.character(_user)
 	assert_true(_is_out(), "%s: it is drawn" % what)
 	var size: Vector2 = sprite.loans.squeezed
 	assert_almost_eq(size, Vector2.ONE, Vector2.ONE * slack, "%s: as big as it is" % what)
+	var off: Vector2 = _off_its_place()
+	assert_almost_eq(off, Vector2.ZERO, Vector2.ONE * slack * 20.0, "%s: at its place" % what)
+	var over: float = (sprite.get_node(^"Mirror") as Node2D).rotation
+	assert_almost_eq(over, 0.0, slack, "%s: upright" % what)
 	assert_eq(sprite.look.pose, &"", "%s: in no pose" % what)
 	var alone: bool = sprite.companion != null and sprite.companion.taken
 	assert_false(alone, "%s: with its companion" % what)
