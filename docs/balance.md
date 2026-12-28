@@ -3053,6 +3053,8 @@ python tools/dev.py sim --seed=N --minutes=1710 --buy-upgrades --spend-talents -
 | 15 | 48: 34, 37 | 49: 49, 49 | 47: 33, 36 | 47: 47, 47 | 49: 34, 37 | 49: 49, 49 |
 | 19 | 53: 38, 40 | 53: 53, 53 | 51: 37, 39 | 51: 51, 51 | 53: 38, 40 | 53: 53, 53 |
 
+A gathering trip's haul goes by the hero's level, so by hour 19 a trip brings some 14 to 17% more than it did.
+
 Every hour is inside the band the test holds it to, and the test's tables stay as they are.
 
 **Why they move at all.** A kill, a quest and a cache pay the four what they paid. But the camp's rank is a share of all
