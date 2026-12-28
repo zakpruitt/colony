@@ -73,7 +73,10 @@ And in the game:
   and `crits` has a picture for an augment that does it; the showcase's row of statuses shows the three. What KEEN adds
   to a blow counts for whoever gave it, as MIGHTY's part does (`BuffCredit`): of a critical blow that its chance made
   critical, the half it added, times how much of the whole chance it is. What REPEAT and UNDO deal and heal counts for
-  the one who used them, under the ability's name.
+  the one who used them, under the ability's name. A blow that waited is shared out by the buffs that were on the two
+  fighters as it was dealt, not by those there as it lands, and what the stop's own amount adds to it counts for whoever
+  stopped the enemy. A landing whose blows wait is drawn as it lands, as any that reached someone (`LandingBook`), and a
+  blow that lands late is no other landing's.
 - **R15. No fight of today changes.** No new roll is drawn from the battle's dice unless one of these is in play, and
   `tests/recorded/` stays as it is.
 - **R16. `validate()` holds each rule:** the ranges above; `best` only on REPEAT; `damage_from` never
@@ -127,7 +130,7 @@ In `tests/acceptance/test_403_new_words_for_what_a_move_does.gd`, on stand-in ab
 | R10 | in `test_380_every_class`, unedited | the Cleric's three hit as they did |
 | R11, R12 | `test_r12_an_augment_changes_the_abilitys_own` | half as much again, the last blow critical, added effects left alone |
 | R13 | `test_r13_stood_up_once` | the second time does nothing |
-| R14 | `test_r14_each_is_seen_and_credited` | marks, the clock in place of the stars, pictures, the parts of a keen blow, and a repeated blow under its ability |
+| R14 | `test_r14_each_is_seen_and_credited` | marks, the clock in place of the stars, pictures, the parts of a keen blow, and a repeated blow under its ability; a blow that waited, dealt with a buff that ended meanwhile and struck after one began; what the stop added; a later landing on the stopped is drawn; every place where a stun ends what was begun, with a stop |
 | R16 | `tests/unit/test_ability_validation.gd` | each rule said once |
 
 R4 and R15 are shown by the diff and the suite. For Zak's playtest: nothing yet.
@@ -144,6 +147,7 @@ Any hero, any ability of today, stuns on a guardian, thorns, blows that burn, an
 - `data/abilities/consecrate.tres`, `judgment.tres`, `sunburst.tres`
 - `assets/sprites/ui/status_icons.*`, `assets/sprites/ui/pictures_augments.*`
 - `game/effects/status_marks.gd`, `game/effects/ability_effects.gd`, `game/effects/buff_credit.gd`,
+  `game/effects/ability_credit.gd`, `game/effects/classes/landing_book.gd`,
   `game/effects/shown_status.gd`, `game/effects/status_book.gd`, `game/world/fight_moves.gd`,
   `game/effects/classes/class_drawers.gd` and `game/effects/monsters/` (where a stun ends what was begun, so does a stop),
   `game/entities/flash.gdshader` (CHILLED's mention), `game/ui/windows/augment_picture.gd`, `game/dev/showcase.gd`
