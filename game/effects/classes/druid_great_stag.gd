@@ -445,9 +445,11 @@ func _draw_ring(shown: Shown, canvas: DruidBehind, open: float, age: float) -> v
 		return
 	var size: Vector2 = shown.ring * open
 	var middle := Vector2(shown.run.ring, drawer.floor_row() - 1.0 - roundf(shown.ring.y))
-	for y: int in range(-floori(size.y), floori(size.y) + 1):
-		var half: int = roundi(size.x * sqrt(maxf(1.0 - pow(y / size.y, 2.0), 0.0)))
-		canvas.px_rect(Rect2i(int(middle.x) - half, int(middle.y) + y, half * 2 + 1, 1), inks[0])
+	for half: int in roundi(size.x) + 1:  # as high as it is so wide
+		var out: float = maxf(half - 0.5, 0.0) / size.x
+		var high: int = floori(size.y * sqrt(1.0 - out * out))
+		var from := Vector2i(int(middle.x) - half, int(middle.y) - high)
+		canvas.px_rect(Rect2i(from, Vector2i(half * 2 + 1, high * 2 + 1)), inks[0])
 	var under: float = drawer.floor_row()
 	var turned: Vector3 = DrawerCanvas.dashes(size, 3, 9, age * RING_TURNS)
 	var outer: Vector2 = size + Vector2(2.0, 2.0)
@@ -460,12 +462,17 @@ func _draw_track(run: DruidRun, canvas: DruidBehind, age: float) -> void:
 	var y: int = int(drawer.floor_row()) - 1
 	var seen: Rect2i = _out_of(run)
 	var last: float = run.place(minf(age, run.is_gone()))
+	var tile: int = -1_000_000
+	var ground: bool = false
 	for i: int in 3:
 		var far: float = run.place(clampf(age - TRACK[i], 0.0, run.is_gone()))
 		var from: int = floori(minf(far, last) / TRACK_STEP)
 		for step: int in range(from, floori(maxf(far, last) / TRACK_STEP)):
 			var x: int = step * TRACK_STEP
-			if seen.has_point(Vector2i(x, y)) and has_ground(Vector2(x, y)):
+			if floori(float(x) / World.TILE) != tile:
+				tile = floori(float(x) / World.TILE)
+				ground = has_ground(Vector2(x, y))
+			if ground and seen.has_point(Vector2i(x, y)):
 				canvas.px_rect(Rect2i(x, y, TRACK_STEP - i, 1), inks[3 - i])
 		last = far
 

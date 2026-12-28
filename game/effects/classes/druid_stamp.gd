@@ -1,18 +1,18 @@
 class_name DruidStamp
 extends RefCounted
 ## A small picture that the Druid's looks lay down: rows of letters ([constant INKS]), any other a
-## gap, kept as runs of one ink and painted by one of its pixels. One with many runs is drawn in one
-## stroke, whose colours are worked out once for each set of inks ([method dress]).
+## gap, kept as runs of one ink and painted by one of its pixels. One with many runs is drawn as a
+## texture, made once for each set of inks ([method dress]).
 
 ## The letters: black, the ability's dim, its colour as lines are painted in it, its hot and white
 ## ([member DruidLook.inks]).
 const INKS: String = "#moOW"
 ## With no more runs than this it is painted run by run.
-const FEW: int = 8
+const FEW: int = 4
 ## Where it may be painted unless a caller says otherwise: any place there is.
 const ANYWHERE := Rect2i(-1_000_000, -1_000_000, 2_000_000, 2_000_000)
 
-## Every picture made, and the sets of inks they have colours for.
+## Every picture of many runs, and the sets of inks they have a texture for.
 static var _made: Array[DruidStamp] = []
 static var _dressed: Dictionary[PackedColorArray, bool] = {}
 
@@ -20,9 +20,8 @@ static var _dressed: Dictionary[PackedColorArray, bool] = {}
 var _runs: Array[Vector4i] = []
 ## The box they fill.
 var _box := Rect2i()
-## The runs as lines through their middles, and their colours by the inks they are painted in.
-var _lines := PackedVector2Array()
-var _colours: Dictionary[PackedColorArray, PackedColorArray] = {}
+## That box as a texture, by the inks it is painted in.
+var _textures: Dictionary[PackedColorArray, ImageTexture] = {}
 
 
 ## The picture of [param rows], held by its pixel [param by].
@@ -40,21 +39,18 @@ func _init(rows: PackedStringArray, by: Vector2i) -> void:
 				_box = run if _runs.is_empty() else _box.merge(run)
 				_runs.append(Vector4i(run.position.x, run.position.y, run.size.x, ink))
 	if _runs.size() > FEW:
-		for run: Vector4i in _runs:
-			_lines.append(Vector2(run.x, run.y + 0.5))
-			_lines.append(Vector2(run.x + run.z, run.y + 0.5))
 		_made.append(self)
 
 
-## Works out the colours of every picture made for each of [param sets] of inks. Call as a drawer is
-## set up or its class changes what it wears.
+## Makes the texture of every picture for each of [param sets] of inks. Call as a drawer is set up
+## or its class changes what it wears.
 static func dress(sets: Array[PackedColorArray]) -> void:
 	for inks: PackedColorArray in sets:
 		if _dressed.has(inks):
 			continue
 		_dressed[inks] = true
 		for stamp: DruidStamp in _made:
-			stamp._colours_in(inks)
+			stamp._texture_in(inks)
 
 
 ## Paints it on [param canvas] in [param inks], its own pixel at [param at], turned round with
@@ -70,38 +66,54 @@ func paint(
 	within: Rect2i = ANYWHERE
 ) -> void:
 	var place := Vector2i(at.round())
-	var floor_at: int = roundi(canvas.floor_row())
 	var box: Rect2i = _box
 	if left:
 		box.position.x = 1 - _box.end.x
 	box.position += place
-	var whole: bool = there >= 1.0 and box.end.y <= floor_at and within.encloses(box)
-	if whole and not _lines.is_empty() and not canvas.recording:
-		canvas.draw_set_transform(
-			Vector2(place.x + 1 if left else place.x, place.y), 0.0, Vector2(-1 if left else 1, 1)
-		)
-		canvas.draw_multiline_colors(_lines, _colours_in(inks), 1.0)
-		canvas.draw_set_transform(Vector2.ZERO)
+	var seen: Rect2i = box.intersection(within)
+	seen.size.y = mini(seen.end.y, roundi(canvas.floor_row())) - seen.position.y
+	if seen.size.x <= 0 or seen.size.y <= 0:
+		return
+	if there >= 1.0 and _runs.size() > FEW and not canvas.recording:
+		_lay(canvas, inks, place, seen, left)
 		return
 	for run: Vector4i in _runs:
 		var from := Vector2i(1 - run.x - run.z if left else run.x, run.y) + place
-		if from.y >= floor_at:
-			return  # its rows go down
-		var seen: Rect2i = Rect2i(from, Vector2i(run.z, 1)).intersection(within)
-		if not seen.has_area() or inks[run.w].a == 0.0:
+		var part: Rect2i = Rect2i(from, Vector2i(run.z, 1)).intersection(seen)
+		if not part.has_area() or inks[run.w].a == 0.0:
 			continue
 		if there >= 1.0:
-			canvas.px_rect(seen, inks[run.w])
+			canvas.px_rect(part, inks[run.w])
 			continue
-		for x: int in range(seen.position.x, seen.end.x):
+		for x: int in range(part.position.x, part.end.x):
 			if HeroCompanion.dither(x, from.y) < there:
 				canvas.px_rect(Rect2i(x, from.y, 1, 1), inks[run.w])
 
 
-func _colours_in(inks: PackedColorArray) -> PackedColorArray:
-	if not _colours.has(inks):
-		var worn := PackedColorArray()
+## Lays its texture so that its own pixel is at [param place], and only [param seen] of it.
+func _lay(
+	canvas: DrawerCanvas, inks: PackedColorArray, place: Vector2i, seen: Rect2i, left: bool
+) -> void:
+	var texture: ImageTexture = _texture_in(inks)
+	var part: Rect2i = seen
+	part.position -= place
+	if not left:
+		var from: Vector2i = part.position - _box.position
+		canvas.draw_texture_rect_region(texture, Rect2(seen), Rect2(from, seen.size))
+		return
+	part.position.x = 1 - part.end.x
+	canvas.draw_set_transform(Vector2(place.x + 1, place.y), 0.0, Vector2(-1.0, 1.0))
+	canvas.draw_texture_rect_region(
+		texture, Rect2(part), Rect2(part.position - _box.position, part.size)
+	)
+	canvas.draw_set_transform(Vector2.ZERO)
+
+
+func _texture_in(inks: PackedColorArray) -> ImageTexture:
+	if not _textures.has(inks):
+		var picture := Image.create_empty(_box.size.x, _box.size.y, false, Image.FORMAT_RGBA8)
 		for run: Vector4i in _runs:
-			worn.append(inks[run.w])
-		_colours[inks] = worn
-	return _colours[inks]
+			var from := Vector2i(run.x, run.y) - _box.position
+			picture.fill_rect(Rect2i(from, Vector2i(run.z, 1)), inks[run.w])
+		_textures[inks] = ImageTexture.create_from_image(picture)
+	return _textures[inks]

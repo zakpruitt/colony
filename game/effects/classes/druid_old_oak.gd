@@ -71,8 +71,10 @@ const ROOTS: float = 6.0
 const ASIDE: Array[float] = [0.0, -8.0, 8.0, -16.0, 16.0, -24.0, 24.0]
 const BOUGHS_FROM: float = 19.0
 const BOUGHS_TO: float = 36.0
-## How far out each bough of a side reaches, as a share of the crown.
+## How far out each bough of a side reaches, as a share of the crown, and how much wider that is for
+## its boughs to be a picture of their own.
 const BOUGHS: Array[float] = [0.35, 0.72]
+const BOUGHS_STEP: int = 4
 ## The light of a heal: seconds before it in which it goes up the trunk, those of its fall before
 ## and after, how far over the floor it falls from, how many drops of it fall on each, how wide, and
 ## how long one is.
@@ -96,9 +98,11 @@ const SHADES: float = 0.25
 const SHADES_PAST: float = 12.0
 const SHADES_UNDER: float = 8.0
 
-## The trunk with no ring more, one, and so on, what falls from the leaves with a heal, and with the
-## last of them, which is gone as the crown is.
+## The trunk with no ring more, one, and so on; the boughs of one side of the narrowest crown, of a
+## wider one, and so on; what falls from the leaves with a heal, and with the last of them, which is
+## gone as the crown is.
 static var _trunks: Array[DruidStamp] = []
+static var _boughs: Array[DruidStamp] = []
 static var _fall: DruidLeaves
 static var _last_fall: DruidLeaves
 
@@ -112,6 +116,8 @@ static func make_ready() -> void:
 		return
 	for rings: int in MOST_RINGS + 1:
 		_trunks.append(_trunk_of(rings))
+	for wider: int in range(0, int(REACHES.y - REACHES.x) + BOUGHS_STEP, BOUGHS_STEP):
+		_boughs.append(_boughs_of(REACHES.x + wider))
 	_fall = DruidLeaves.new(DruidLeaves.LEAF, 7, 44.0, 5.0, 1.8, 24.0)
 	_last_fall = DruidLeaves.new(DruidLeaves.LEAF, 7, 44.0, 5.0, STAYS + FADES, 24.0)
 
@@ -390,6 +396,11 @@ func _draw_boughs(oak: Oak, canvas: DruidBehind, since: float) -> void:
 	if since <= 0.0:
 		return
 	var fork: Vector2 = oak.foot - Vector2(0.0, BOUGHS_FROM)
+	if out >= 1.0:
+		var grown: DruidStamp = _boughs[roundi((oak.half - REACHES.x) / BOUGHS_STEP)]
+		for side: int in SIDES:
+			grown.paint(canvas, inks, fork + Vector2(side, 0), side < 0)
+		return
 	for side: int in SIDES:
 		for reach: float in BOUGHS:
 			var to := Vector2(side * oak.half * reach, BOUGHS_FROM - BOUGHS_TO) * out
@@ -445,3 +456,23 @@ static func _trunk_of(rings: int) -> DruidStamp:
 				row += "m" if chance(x + 90, up / 4) > 0.55 else "#"
 		rows.append(row)
 	return DruidStamp.new(rows, Vector2i(reach, TALL - 1))
+
+
+## The boughs to one side of a crown that reaches [param half] pixels each way, held by where they
+## leave the trunk: a line each, black under it.
+static func _boughs_of(half: float) -> DruidStamp:
+	var inked: Dictionary[Vector2i, String] = {}
+	for ink: String in ["#", "o"]:
+		for reach: float in BOUGHS:
+			var to := Vector2(half * reach, BOUGHS_FROM - BOUGHS_TO)
+			var steps: int = ceili(maxf(to.x, -to.y))
+			for step: int in steps + 1:
+				var place := Vector2i((to * step / steps).round())
+				inked[place + (Vector2i.DOWN if ink == "#" else Vector2i.ZERO)] = ink
+	var rows := PackedStringArray()
+	for y: int in range(int(BOUGHS_FROM - BOUGHS_TO), 2):
+		var row: String = ""
+		for x: int in ceili(half * BOUGHS[-1]) + 1:
+			row += inked.get(Vector2i(x, y), ".")
+		rows.append(row)
+	return DruidStamp.new(rows, Vector2i(0, int(BOUGHS_TO - BOUGHS_FROM)))
