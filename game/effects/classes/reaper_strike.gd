@@ -46,6 +46,7 @@ var _misty: ShaderMaterial
 
 
 func _init() -> void:
+	_know_arc(RADII, SWEEP)
 	_least_out = 20.0
 	_most_back = 13.0
 	_swing = {

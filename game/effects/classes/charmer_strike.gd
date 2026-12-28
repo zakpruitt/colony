@@ -18,15 +18,14 @@ const SHUTS: float = 0.7
 ## How far its fangs are ahead of its head's own pixel, and how far into the body they go.
 const FANGS: float = 3.0
 const INTO: float = 5.0
-## The most pixels its body has, from where its tail hangs to its head.
-const MOST: int = 150
 ## The points of its body between the hood and its head, and how far it bends there coming home.
 const BENDS: int = 6
 const SLACK: float = 3.0
 
-## Its neck and its head, on a canvas of their own in its hero's material.
+## Its neck and its head, on a canvas of their own in its hero's material. The body is the one its
+## hero's companion keeps painted for this.
 var snake: Node2D
-var body := PixelTube.new(MOST, -1, MOST, MOST)
+var body: PixelTube
 var face := PixelInk.new()
 ## Whether its jaws are open.
 var bites: bool = false
@@ -36,9 +35,6 @@ var _line: PackedVector2Array = []
 ## Which way its head was laid looking, and with its jaws open or not. It is laid about its own
 ## pixel, and drawn at the line's end.
 var _faced: Vector2i = Vector2i.ZERO
-## The colours its body was last painted for.
-var _painted: DeepglowTone
-var _top: Color = Color.TRANSPARENT
 
 
 func _init() -> void:
@@ -75,13 +71,9 @@ func _shoots_on() -> float:
 func _began() -> void:
 	var sprite: CharacterSprite = _world.character(hero)
 	snake.material = sprite.look.figure
+	body = (sprite.companion as CharmerCompanion).stretched
 	_line[-1] = Vector2.INF
 	_faced = Vector2i.ZERO
-	var worn: DeepglowTone = sprite.companion.tone
-	if worn != _painted or sprite.look.top != _top:
-		_painted = worn
-		_top = sprite.look.top
-		(sprite.companion as CharmerCompanion).paint_body(body)
 
 
 func _borrow(sprite: CharacterSprite) -> void:

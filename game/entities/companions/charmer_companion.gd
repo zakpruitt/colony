@@ -37,10 +37,11 @@ const LINKS: int = 15
 const LINK: float = 2.0
 const HANG: float = 0.8
 const SWING: float = 1.7
-## The most pixels its neck and its tail have, and how far down the tail it is three pixels thick,
-## and two.
+## The most pixels its neck and its tail have, and its body stretched out from where the tail hangs;
+## and how far down the tail it is three pixels thick, and two.
 const NECK_PIXELS: int = 40
 const TAIL_PIXELS: int = 44
+const STRETCHED: int = 150
 const THICK: int = 14
 const THIN: int = 27
 
@@ -49,6 +50,9 @@ const THIN: int = 27
 var neck := PixelTube.new(NECK_PIXELS, -1, NECK_PIXELS, NECK_PIXELS)
 var face := PixelInk.new()
 var tail := PixelTube.new(TAIL_PIXELS, 1, THICK, THIN)
+## Its body for whoever shows it stretched out ([method take_head]): painted as the rest is, and laid
+## and drawn by them.
+var stretched := PixelTube.new(STRETCHED, -1, STRETCHED, STRETCHED)
 ## The pixel of the hero's head that its own is at, and whether it looks back.
 var at: Vector2 = Vector2.INF
 var looking_back: bool = false
@@ -88,11 +92,6 @@ func give_back() -> void:
 	if headless:
 		headless = false
 		_see_ridden()
-
-
-## Paints [param body], which somebody lays in the place of its own, as that is painted.
-func paint_body(body: PixelTube) -> void:
-	body.paint(tone, _edge, _lit)
 
 
 ## Its tail's links, as [HeroChain] has them.
@@ -238,8 +237,8 @@ func _let_see(canvas: Node2D, seen: bool) -> void:
 func _paint() -> void:
 	_edge = _rimmed(tone, Color.BLACK)
 	_lit = _rimmed(tone, _sprite.look.top)
-	neck.paint(tone, _edge, _lit)
-	tail.paint(tone, _edge, _lit)
+	for body: PixelTube in [neck, tail, stretched]:
+		body.paint(tone, _edge, _lit)
 	if at != Vector2.INF:
 		_lay_face()
 	for canvas: Node2D in _canvases:

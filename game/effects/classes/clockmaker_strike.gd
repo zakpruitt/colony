@@ -71,8 +71,9 @@ func _draw_strike() -> void:
 		px(Vector2(middle) + Vector2(lit.x * way, lit.y), worn.hot)
 
 
-## The rows of a disc about [param middle] that are [param row] over it and under it,
-## [param side] pixels to either side.
+## The rows of a disc about [param middle] that are [param row] over it and under it, one and the
+## same for 0, [param side] pixels to either side.
 func _two_rows(middle: Vector2i, row: int, side: int, colour: Color) -> void:
-	for y: int in [-row, row]:
-		px_rect(Rect2i(middle.x - side, middle.y + y, side * 2 + 1, 1), colour)
+	px_rect(Rect2i(middle.x - side, middle.y - row, side * 2 + 1, 1), colour)
+	if row > 0:
+		px_rect(Rect2i(middle.x - side, middle.y + row, side * 2 + 1, 1), colour)

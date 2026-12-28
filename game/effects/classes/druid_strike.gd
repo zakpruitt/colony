@@ -39,6 +39,7 @@ var _squashes: bool = false
 
 
 func _init() -> void:
+	_know_arc(RADII, SWEEP)
 	_least_out = DOWN
 	_most_back = FADES
 	_swing = {

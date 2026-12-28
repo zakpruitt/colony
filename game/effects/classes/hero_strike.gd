@@ -299,6 +299,13 @@ func gone_by(start: float, end: float) -> float:
 	return clampf((now - start) / maxf(end - start, 0.001), 0.0, 1.0)
 
 
+## Works out the points of a crescent that [method smear] is to paint, to both sides: what a script
+## that swings something asks in its [code]_init[/code], for no fight to wait for them.
+func _know_arc(radii: Vector2, sweep: Vector2) -> void:
+	for side: float in [1.0, -1.0]:
+		_crescent(radii.x, radii.y, sweep.x * side, sweep.y * side)
+
+
 ## Paints what a swung thing leaves in the air about [param centre]: a crescent between
 ## [param radii], swept from [param sweep]'s x to its y in degrees (0 straight up, growing the way
 ## its hero strikes). It is lit from share [param tail] of the sweep to share [param head], and
