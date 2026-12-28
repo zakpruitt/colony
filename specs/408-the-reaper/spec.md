@@ -81,7 +81,7 @@ times over, each from another side. The mist rolls back, and the Reaper stands w
 |---|---|---|---|
 | **Thick as Soup** `thick_as_soup` | The mist stays for longer, and it cuts a fourth time. | itself: untouchable, 3 s; enemies: ×0.7 damage at 2 s | The mist stands twice as high. |
 | **At the Ankles** `at_the_ankles` | Whoever it cuts is slower for a while. | enemies: slowed 1.4, 4 s at 0.5 s | The cuts run low along the floor, and cold hangs round their feet. |
-| **Whetstone** `whetstone` | The blade is sharper, and every cut bites harder. | strengthens 0.5 | A spark runs along the blade before each cut, and the cuts are longer. |
+| **Whetstone** `whetstone` | The blade is sharper, and the first three cuts bite harder. | strengthens 0.5 | A spark runs along the blade before each cut, and the cuts are longer. |
 | **Lost in It** `lost_in_it`<br>needs Thick as Soup | They can't see a thing, and half their strikes miss. | enemies: blinded 0.5, 3 s | They turn this way and that. |
 | **Old Wounds** `old_wounds`<br>needs Whetstone | They bleed harder, and for longer. | enemies: bleeding ×0.3 of its damage a second, 6 s at 1.5 s | The cuts stay on them as thin lines of light until it stops. |
 
