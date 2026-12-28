@@ -2,7 +2,7 @@ extends StrikeFixture
 ## Spec 419: each of the eight new heroes strikes in a way of its own.
 
 ## The heroes that strike in a way of their own.
-const EIGHT: Array[StringName] = [&"reaper", &"lamplighter", &"clockmaker", &"druid"]
+const EIGHT: Array[StringName] = [&"reaper", &"enforcer", &"lamplighter", &"clockmaker", &"druid"]
 const TODAY: Array[StringName] = [&"knight", &"mage", &"rogue", &"cleric", &"bard"]
 ## The tiles a strike is seen from, and the reach of who strikes: a blow, and a shot from close by,
 ## from the middle and from as far as any.
@@ -307,6 +307,7 @@ func test_r4_each_as_the_page_shows_it() -> void:
 	_open_fight(false)
 	var looks: Dictionary[StringName, Callable] = {
 		&"reaper": _see_the_mist,
+		&"enforcer": _see_the_puck,
 		&"lamplighter": _see_the_flame,
 		&"clockmaker": _see_the_frames_of_a_strike,
 		&"druid": _see_the_log,
@@ -314,6 +315,7 @@ func test_r4_each_as_the_page_shows_it() -> void:
 	# The pixel of its figure that each strikes from.
 	var grips: Dictionary[StringName, Array] = {
 		&"reaper": [&"arm", Vector2(18, 17)],
+		&"enforcer": [&"weapon", Vector2(26, 30)],
 		&"lamplighter": [&"weapon", LamplighterCompanion.WICK],
 		&"clockmaker": [&"weapon", Vector2(21, 19)],
 		&"druid": [&"arm", Vector2(18, 16)],
@@ -362,6 +364,32 @@ func _see_the_mist(frames: Array[StrikeFrame], what: String) -> void:
 			func(frame: StrikeFrame) -> bool: return not frame.seen
 		)
 		assert_gt(home.size(), 3, "%s: it fades home" % what)
+
+
+## The Enforcer's: the puck, off its stick, runs along the floor and up only as it gets there, and
+## finds its own way back along the floor and under the stick.
+func _see_the_puck(frames: Array[StrikeFrame], what: String) -> void:
+	for frame: StrikeFrame in frames:
+		var over: float = frame.from.y - 2.0 - frame.at.y
+		var runs: bool = frame.stage == HeroStrike.Stage.OUT and frame.share < 0.5
+		runs = runs or (frame.stage == HeroStrike.Stage.BACK and frame.share > 0.5)
+		if not frame.taken:
+			_wrong.append("a puck under its stick too")
+		if frame.pose != &"" or not frame.seen:
+			_wrong.append("its figure is not its own")
+		if runs and absf(over) > 1.0:
+			_wrong.append("%.1f over the floor, %.2f into %d" % [over, frame.share, frame.stage])
+	_assert_goes_on(_at_stage(frames, HeroStrike.Stage.OUT), what)
+	assert_between(frames[0].ahead(), 6.0, 19.0, "%s: from under the stick" % what)
+	assert_between(frames[-1].ahead(), 6.0, 19.0, "%s: and back there" % what)
+
+
+## What it throws is further from its hero in each of [param frames] than in the one before.
+func _assert_goes_on(frames: Array[StrikeFrame], what: String) -> void:
+	for i: int in range(1, frames.size()):
+		if frames[i].ahead() < frames[i - 1].ahead():
+			_wrong.append("back by %.1f" % (frames[i - 1].ahead() - frames[i].ahead()))
+	assert_gt(frames[-1].ahead(), frames[0].ahead(), "%s: out it goes" % what)
 
 
 ## The Lamplighter's: a flame hops out of the lantern in an arc, leaving sparks, and the figure and
@@ -455,6 +483,14 @@ func _note_a_turned_back() -> void:
 func _see_them_painted() -> void:
 	var half_way: Callable = func(frame: StrikeFrame) -> bool:
 		return frame.stage == HeroStrike.Stage.OUT and frame.share >= 0.5
+
+	_stand_off(&"enforcer", 5.0)
+	await _picture(half_way)
+	var rink: Dictionary[float, bool] = {}
+	for pixel: Vector2 in (_strike() as EnforcerStrike).ice.pixels():
+		assert_eq(pixel.y, _strike().from.y, "the Enforcer: ice, on the floor's top row")
+		rink[pixel.x] = true
+	assert_gt(rink.size(), 60, "the Enforcer: from it to the one it strikes")
 
 	_stand_off(&"lamplighter", 5.0)
 	var flame: Dictionary[Vector2i, Color] = await _picture(half_way)

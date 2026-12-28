@@ -128,18 +128,21 @@ func _lay_ice() -> void:
 		return
 	var from: int = -mini(reach - 1, BEHIND)
 	var to: int = mini(reach - 1, BEFORE)
-	var blue: Color = tone.colour.lerp(BLUE, BLUE_SHARE)
-	var whole: Color = blue * _grey(SHADE * (0.55 + 0.45 * THICK))
 	if to - from >= 2 * THIN:
-		ice.run(Vector2(from + THIN, 1.0), to - from + 1 - 2 * THIN, whole)
+		ice.run(Vector2(from + THIN, 1.0), to - from + 1 - 2 * THIN, ice_colour(tone, THICK))
 	for i: int in THIN:
 		var thick: float = float(i + 1) / THIN * THICK
-		var thin: Color = blue * _grey(SHADE * (0.55 + 0.45 * thick))
+		var thin: Color = ice_colour(tone, thick)
 		_lay_thin(from + i, thick, thin)
 		_lay_thin(to - i, thick, thin)
 	var glint: int = -BEHIND + posmod(_laid.y, GLINT_EVERY)
 	if glint >= from and glint + GLINT - 1 <= to:
 		ice.run(Vector2(glint, 1.0), GLINT, tone.hot)
+
+
+## The colour of ice as thick as [param thick] under a hero that wears [param worn].
+static func ice_colour(worn: DeepglowTone, thick: float) -> Color:
+	return worn.colour.lerp(BLUE, BLUE_SHARE) * _grey(SHADE * (0.55 + 0.45 * thick))
 
 
 ## Lays the ice's pixel in column [param x], in [param colour], if the world's dither has one there

@@ -125,7 +125,7 @@ func _roll() -> void:
 	var thick: float = sin(rolled * PI) * THICK
 	_mist.visible = thick > 0.0
 	if _mist.visible:
-		_mist.position = (from + _stands * along).round()
+		_mist.position = (from + World.FEET_LIFT + _stands * along).round()
 		_misty.set_shader_parameter(ReaperCompanion.THICK, thick)
 		_misty.set_shader_parameter(ReaperCompanion.FEET, _mist.global_position)
 		var sprite: CharacterSprite = _world.character(hero)

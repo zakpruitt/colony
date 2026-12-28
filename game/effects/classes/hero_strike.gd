@@ -262,6 +262,29 @@ func on_figure(key: StringName, pixel: Vector2) -> Vector2:
 	return _world.to_local(part.global_transform * centre) - HeroCompanion.CENTRE
 
 
+## The pixel that its hero's companion is on, in its place ([method HeroCompanion.place]).
+func companion_at() -> Vector2:
+	var sprite: CharacterSprite = _world.character(hero)
+	if sprite == null or sprite.companion == null:
+		return from
+	var mirrored: bool = (sprite.get_node("Mirror") as Node2D).scale.x < 0.0
+	return sprite.companion.place() - Vector2(1.0 if mirrored else 0.0, 0.0)
+
+
+## Where what comes from its hero's side strikes the other: [param into] pixels inside its body, as
+## high as its middle.
+func near_side(into: float) -> Vector2:
+	return Vector2(mark.x - way * maxf(half - into, 0.0), mark.y)
+
+
+## Where a thing that runs along its hero's floor from [param start] is with [param gone] of its
+## way to [param end] behind it: on the floor until share [param leaps], and up from there, or down,
+## to where it strikes.
+static func run_at(start: Vector2, end: Vector2, gone: float, leaps: float) -> Vector2:
+	var leapt: float = clampf(inverse_lerp(leaps, 1.0, gone), 0.0, 1.0)
+	return Vector2(lerpf(start.x, end.x, gone), lerpf(start.y, end.y, leapt))
+
+
 ## How far it is, from 0 to 1, from tick [param start] to tick [param end].
 func gone_by(start: float, end: float) -> float:
 	return clampf((now - start) / maxf(end - start, 0.001), 0.0, 1.0)
