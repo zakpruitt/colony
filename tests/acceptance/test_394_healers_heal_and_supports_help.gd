@@ -11,7 +11,7 @@ const HASTED: AbilityEffect.Status = AbilityEffect.Status.HASTED
 const LEVELS: Array[int] = [1, 24, 45]
 const HEALING: Dictionary[StringName, Array] = {
 	&"cleric": [22, 45, 66],
-	&"witch_doctor": [16, 39, 60],
+	&"witch_doctor": [8, 54, 96],
 }
 ## The effects of R2's table: a blow as its share of the Bard's damage, how often it lands and the
 ## seconds after the use it comes; a status by its name, its strength and the seconds it lasts.
