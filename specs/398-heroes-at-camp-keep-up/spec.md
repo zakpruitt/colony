@@ -1,9 +1,9 @@
 # 398 — Heroes at camp keep up
 
-- **Status:** in-progress
+- **Status:** landed
 - **Milestone:** Four roles, one hero each
 - **Depends on:** 390, 394, 395, 397
-- **Pull request:** —
+- **Pull request:** [#401](https://github.com/zakpruitt/colony/pull/401)
 
 Zak was asked whether heroes waiting at camp may level along with the party, with the Drill Yard going, and said on
 2026-12-27: "yes if you think its good". What Zak still owes an answer on (how fast the party levels, paragon, how

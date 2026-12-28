@@ -1,6 +1,6 @@
 # 420 — What a guardian withstands
 
-- **Status:** provisional
+- **Status:** in-progress, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 398, 403
 - **Pull request:** —
@@ -32,9 +32,10 @@ Both come before the heroes are fitted (406 to 413), because the guardians are w
   at any guardian.
 - **R4. Every role still counts:** `parties --without` holds as the checks have it (at least 2 levels at the Clay
   Colossus for each).
-- **R5. The game keeps its pace.** On seeds 1 to 3 played for 300 hours with the options `docs/balance.md` names, the
-  four guardians first fall within a tenth of 0.35, 2.10, 5.04 and 14.66 hours, and the Deep Maw on stage 20 falls
-  before hour 300. If the Colony's last rank moves by more than a tenth, say so: its price is 417's.
+- **R5. The game keeps its pace.** On seeds 1 to 3 played for 300 hours with the options `docs/balance.md` names under
+  "After spec 397" (but `--rotate`, which 398 took out), the four guardians first fall within a tenth of 0.36, 2.03,
+  5.23 and 15.09 hours, where they fall since 398, and the Deep Maw on stage 20 falls before hour 300. If the Colony's
+  last rank moves by more than a tenth, say so: its price is 417's.
 - **R6. It is told.** The wiki's page on combat says R1 in a sentence, its page on monsters has the new numbers, and
   `docs/balance.md` gets a section with the tables of before and after.
 
