@@ -30,7 +30,8 @@ const LET_OUT_HOME: Vector2 = Vector2(0.7, 1.0)
 ## it has not taken anywhere yet.
 const FAR: float = 16.0
 const LETS_GO: float = 3.0
-## How thick the mist is that rolls, half way.
+## How thick the mist is that rolls, half way. It sets out as thick as the bank at its hero's feet,
+## which is not seen meanwhile, and ends as thick as that.
 const THICK: float = 1.25
 ## The ticks before the blow in which the arc is swept, and after it in which it goes.
 const DOWN: float = 1.0
@@ -210,9 +211,10 @@ func _roll() -> void:
 		rolled = inverse_lerp(TAKEN_BACK.x, 1.0, gone_by(lands, home)) if fades else 1.0
 	rolled = clampf(rolled, 0.0, 1.0)
 	var spot: Vector2 = starts.lerp(ends, smoothstep(0.0, 1.0, rolled)) + World.FEET_LIFT
-	_thick = sin(rolled * PI) * THICK if rolled < 1.0 else 0.0  # sin(PI) is a little above it
-	if _had_thick > 0.0:
-		_thick = maxf(_thick, _had_thick * _left())
+	var bank: float = lerpf(_bank_at(starts), _bank_at(ends), rolled)
+	_thick = lerpf(bank, THICK, sin(rolled * PI)) if rolled > 0.0 and rolled < 1.0 else 0.0
+	if _had_thick > 0.0 and _left() > 0.0:
+		_thick = maxf(_thick, lerpf(bank, _had_thick, _left()))
 		spot = spot.lerp(_had_bank, _left())
 	_mist.visible = _thick > 0.0
 	if _mist.visible:
@@ -221,6 +223,11 @@ func _roll() -> void:
 		_misty.set_shader_parameter(ReaperCompanion.FEET, _mist.global_position)
 		var sprite: CharacterSprite = _world.character(hero)
 		_misty.set_shader_parameter(ReaperCompanion.CLOCK, sprite.companion.clock)
+
+
+## How thick a bank its hero has at its feet at [param stands]: none where it is off the floor.
+func _bank_at(stands: Vector2) -> float:
+	return 1.0 if stands.y == from.y else 0.0
 
 
 func _draw_mist() -> void:

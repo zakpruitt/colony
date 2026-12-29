@@ -23,6 +23,13 @@ const LINE_LASTS: int = 27
 const DRAWS_IN: float = 5.0
 ## How far over their backs the dark begins that the crows come from, in pixels.
 const DARK_FROM: int = 44
+## Whom its own strikes are watched at: what it is, how many tiles off, and the tick it falls on,
+## before the blow or never.
+const STRIKES_AT: Array[Array] = [
+	[&"goblin", 1.6, 99], [&"goblin", 6.0, 99], [&"cave_bat", 4.0, 99], [&"goblin", 6.0, 3]
+]
+## The ticks from one strike of its own to the middle of the next.
+const TO_THE_NEXT: int = 24
 ## What its cards promise, second by second, is with its numbers.
 const TABLE := preload("res://tests/support/classes/reaper.gd")
 
@@ -851,3 +858,52 @@ func test_r8_the_mist_stays_with_it() -> void:
 			for each: ShaderMaterial in worn:
 				var feet: Vector2 = each.get_shader_parameter(ReaperCompanion.FEET)
 				assert_eq(feet, sprite.global_position, "%d pixels on" % by)
+
+
+## Through its own strikes as well, at one near by, far off, in the air or about to fall: the bank
+## at its feet hands over to the one that rolls, and that to the bank again, and the mist on the
+## floor is in no frame much thinner or thicker than in the last. None lies under it in the air.
+func test_r8_mist_lies_there_as_it_strikes() -> void:
+	for strikes: Array in STRIKES_AT:
+		var what: String = "at a %s, %.1f tiles off, which falls at %d" % strikes
+		var kind: StringName = strikes[0]
+		var tiles: float = strikes[1]
+		var falls: int = strikes[2]
+		_fight()
+		_calm()
+		_make_it(0, kind)
+		_stand_apart(MIST, [tiles, 8.0, 9.0])
+		_battle.heroes[0].x = _battle.monsters[2].x  # the tank leads it nowhere
+		_fighter().attack_range = tiles + 1.0  # none of the others is in its reach
+		_fighter().ready_tick = _battle.tick + 1
+		var strike: HeroStrike = _world.bolts.strike_of(&"reaper")
+		var thick: float = _how_thick_it_lies(strike)
+		var most: float = 0.0
+		var rolls: int = 0
+		var aloft: int = 0
+		for i: int in TO_THE_NEXT * _tick_frames:
+			if i == falls * _tick_frames:
+				_battle._die(_battle.monsters[0])
+			_play_frames()
+			var now: float = _how_thick_it_lies(strike)
+			most = maxf(most, absf(now - thick))
+			thick = now
+			rolls += 1 if now > 1.0 else 0
+			if _off_its_place().y < 0.0:
+				aloft += 1
+				assert_false(_mist_of_its_own().visible, "%s: none under it in the air" % what)
+		assert_lt(most, 0.5, "%s: it does not go out" % what)
+		assert_gt(rolls, 9, "%s: (it rolls)" % what)
+		assert_eq(aloft > 0, kind == &"cave_bat", "%s: (as high as that)" % what)
+
+
+## How thick the mist on the floor is in this frame: the bank at its feet, or the one that
+## [param strike] rolls; both at once would be twice as thick.
+func _how_thick_it_lies(strike: HeroStrike) -> float:
+	var own: ReaperCompanion = _mist_of_its_own()
+	var rolls := strike.get_node(^"Mist") as Node2D
+	var thick: float = own.thick if own.is_visible_in_tree() else 0.0
+	if rolls.visible:
+		var worn := rolls.material as ShaderMaterial
+		thick += worn.get_shader_parameter(ReaperCompanion.THICK) as float
+	return thick
