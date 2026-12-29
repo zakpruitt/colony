@@ -2,7 +2,7 @@ class_name CharmerFaces
 extends RefCounted
 ## Where the eyes of the enemies in a fight are, and their bodies without head, arms and what they
 ## hold, as each figure is drawn now: whatever hangs on one goes with it. A figure is looked over
-## once, and again when it is another's.
+## once: as the fight begins ([method learn]), or when it is first asked for.
 
 
 ## One figure: its sprite's instance, per part that has eyes the part and the box round them in its
@@ -53,9 +53,13 @@ func body_of(id: int) -> Rect2:
 	return _seen(id, face.body, face.body_box)
 
 
-## Forgets every face: the fight is over.
-func forget() -> void:
+## Looks over the enemies of the fight that begins, and forgets those of the one before it.
+func learn() -> void:
 	_faces.clear()
+	var battle: Battle = _drawer.world().simulation.expedition.battle
+	if battle != null:
+		for enemy: Combatant in battle.monsters:
+			_face_of(enemy.id)
 
 
 func _face_of(id: int) -> Face:

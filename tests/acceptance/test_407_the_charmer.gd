@@ -8,13 +8,13 @@ const SEED: int = 407
 const SHED: StringName = &"shed_skin"
 const SOFTY: StringName = &"big_softy"
 const DANCE: StringName = &"snake_dance"
-const SWALLOW: StringName = &"swallowed_whole"
 ## What its cards promise, second by second, is with its numbers.
 const TABLE := preload("res://tests/support/classes/charmer.gd")
 ## Three moments of each move at which it is cut short, in ticks after its use: in its wind-up, in
 ## the middle of what it does, and just after it is used.
 const MOMENTS: Dictionary[StringName, Array] = {
 	&"shed_skin": [-1, 19, 3],
+	&"big_softy": [-1, 22, 3],
 }
 ## How far the Charmer steps back out of its skin, in pixels, and how high that stands.
 const STEPS_BACK: float = 8.0
@@ -64,6 +64,7 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 			augments = _five_of_each()
 		_fight(augments)
 		await _check_shed_skin(all)
+		await _check_big_softy(all)
 
 
 ## A move whose use the game skipped, as after a hitch, lands where it would have.
@@ -189,8 +190,187 @@ func _check_what_is_left_of_it(from: int) -> void:
 	_play_into(from + 51)
 
 
+## The snake leaves the hood and goes round the party, longer and longer. It lies there in loops,
+## half of each before the figures and half behind, its head over the end the enemies are at. A blow
+## that a shield takes has its scales ripple. As the shields end it draws together, and it is on the
+## hood again.
+func _check_big_softy(all: bool) -> void:
+	_stand_apart(SOFTY)
+	_cast(SOFTY, SimEvent.Kind.ABILITY_STARTED)
+	_play_to(_sim.tick + 1)
+	assert_true(_snake().taken, "the snake has left the hood")
+	var some: int = (await _snap()).size()
+	_play_to(_sim.tick + 2)
+	assert_gt((await _snap()).size(), some * 5 / 4, "it grows")
+	var from: int = _cast(SOFTY).tick
+	_play_into(from + 8)
+	await _check_it_lies_round_them(3 if all else 2)
+	if all:
+		await _check_the_cold([_battle.monsters[0].id], true)
+		for lands: int in [10, 20, 30]:
+			await _check_it_squeezes(from + lands)
+		await _check_its_tail(from + 40)
+		await _check_the_cold([], false)
+	else:
+		await _check_it_ripples()
+		_play_into(from + 19)
+		assert_gt(_lit(await _over_figures(), _past_the_head(), [_tone().hot]), 2, "its tongue")
+		_play_into(from + 23)
+		assert_eq(_lit(await _over_figures(), _past_the_head(), [_tone().hot]), 0, "is in again")
+	var ends: int = from + (60 if all else 50)
+	_play_into(ends - 1)
+	var whole: int = (await _snap()).size()
+	assert_true(_snake().taken, "it lies there as long as the shields hold")
+	_play_into(ends + 3)
+	assert_lt((await _snap()).size(), whole / 2, "it draws together")
+	_play_into(ends + 6)
+	assert_eq((await _snap()).size(), 0, "it is all gone")
+	assert_false(_snake().taken, "and is on the hood again")
+	if not all:
+		_play_a_move(SOFTY, 9)
+		for hero: Combatant in _battle.heroes:
+			hero.statuses.erase(AbilityEffect.Status.SHIELDED)
+		_play_to(_sim.tick + 6)
+		assert_false(_snake().taken, "with the last shield broken it goes at once")
+
+
+## The snake lies before every hero and behind it, in [param loops] loops, and before no enemy. Its
+## head is over the end the enemies are at, or beside the Rogue, who is hurt most, while that mends.
+func _check_it_lies_round_them(loops: int) -> void:
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	var over: Dictionary[Vector2i, Color] = await _over_figures()
+	for hero: Combatant in _battle.heroes:
+		var feet := Vector2i(_feet_of(hero.id))
+		var legs := Rect2i(feet.x - 5, feet.y - 9, 11, 8)
+		assert_gt(_lit(over, legs), 80, "it lies before %s" % hero.def_id)
+		var body := Rect2i(feet.x - 5, feet.y - 24, 11, 24)
+		assert_gt(_lit(drawn, body) - _lit(over, body), 5, "and behind %s" % hero.def_id)
+	var rogue: Combatant = _battle.heroes[1]
+	assert_eq(_loops_at(over, int(_feet_of(rogue.id).x) - 9), loops, "in %d loops" % loops)
+	for i: int in range(1, 3):
+		assert_eq(_lit(drawn, _about(_battle.monsters[i].id)), 0, "it leaves the enemies be")
+	var mends: bool = rogue.has_status(AbilityEffect.Status.MENDING)
+	var beside := Rect2i(Vector2i(_feet_of(rogue.id)) + Vector2i(2, -26), Vector2i(18, 24))
+	assert_eq(_lit(over, _head_box(), [Color.WHITE]) > 0, not mends, "its head is up")
+	assert_eq(_lit(over, beside, [Color.WHITE]) > 3, mends, "or on somebody's lap, its eye shut")
+
+
+## A blow meets the shield of the Charmer: the snake's back goes up and down, and bits fly off it.
+func _check_it_ripples() -> void:
+	var still: Array[int] = _back_of(await _over_figures())
+	_play_tick()
+	assert_eq(_back_of(await _over_figures()), still, "it lies still")
+	_strike(_battle.monsters[0], _fighter(), 100)
+	_play_tick()
+	assert_ne(_back_of(await _over_figures()), still, "a blow has it ripple")
+	assert_gt(_drawer()._spark_at.size(), 0, "bits fly off its scales")
+	_play_to(_sim.tick + 5)
+	assert_eq(_back_of(await _over_figures()), still, "and it lies still again")
+
+
+## Its scales are pale while it has the enemies [param slowed], if [param pale], and cold air is
+## round the feet of those and of no other.
+func _check_the_cold(slowed: Array[int], pale: bool) -> void:
+	var drawn: Dictionary[Vector2i, Color] = await _over_figures()
+	var bands: Array[Color] = [_tone().colour, CharmerSnake.pale_of(_tone())]
+	var loops: Rect2i = _round_them()
+	assert_gt(_lit(drawn, loops, [bands[1 if pale else 0]]), 40, "pale: %s" % pale)
+	assert_eq(_lit(drawn, loops, [CharmerSnake.pale_shade_of(_tone())]) > 0, pale, "all of it")
+	for i: int in 3:
+		var id: int = _battle.monsters[i].id
+		var feet := Rect2i(Vector2i(_feet_of(id)) - Vector2i(11, 6), Vector2i(22, 6))
+		assert_eq(_lit(drawn, feet) > 5, slowed.has(id), "cold air round enemy %d" % (i + 1))
+
+
+## A loop comes up round the enemy that is near and closes at tick [param lands]: that is pressed
+## thin, and no other.
+func _check_it_squeezes(lands: int) -> void:
+	var foes: Array[Combatant] = _battle.monsters
+	_play_to(lands - 1)
+	await _check_seen_at([foes[0].id], "a loop closes, %d" % lands)
+	assert_eq(_world.character(foes[0].id).loans.squeezed, Vector2.ONE, "it is not shut yet")
+	_play_into(lands)
+	assert_eq(_named_at(lands), [foes[0].id] as Array[int], "setup: who is near")
+	await _check_seen_at([foes[0].id], "it is shut, %d" % lands)
+	for i: int in 3:
+		var pressed: bool = _world.character(foes[i].id).loans.squeezed.x < 1.0
+		assert_eq(pressed, i == 0, "enemy %d is squeezed" % (i + 1))
+
+
+## The tail shoots out along the floor under the enemy that is near, by tick [param lands]: that
+## lies on its back until it is itself again, and no other.
+func _check_its_tail(lands: int) -> void:
+	var foes: Array[Combatant] = _battle.monsters
+	_play_into(lands - 3)
+	assert_eq(_laid_over(), [] as Array[int], "they stand")
+	_play_into(lands)
+	var feet := Rect2i(Vector2i(_feet_of(foes[0].id)) - Vector2i(8, 7), Vector2i(16, 7))
+	assert_gt(_lit(await _over_figures(), feet), 12, "the tail is under its feet")
+	_play_into(lands + 3)
+	assert_eq(_laid_over(), [foes[0].id] as Array[int], "it lies on its back")
+	_play_into(lands + 13)
+	assert_eq(_laid_over(), [] as Array[int], "and stands again")
+
+
 func _snake() -> CharmerCompanion:
 	return _world.character(_user).companion as CharmerCompanion
+
+
+## What lies behind the figures is none of what is seen on them.
+func _over_figures() -> Dictionary[Vector2i, Color]:
+	var behind := _drawer().get_node(^"Behind") as CanvasItem
+	behind.visible = false
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	behind.visible = true
+	return drawn
+
+
+## From the last of the party to the first, over the floor.
+func _round_them() -> Rect2i:
+	var last := Vector2i(_feet_of(_battle.heroes[-1].id))
+	return Rect2i(last.x, last.y - 24, int(_feet_of(_user).x) - last.x, 24)
+
+
+## Where the head of the snake is as it looks over its loops, and what is before its snout.
+func _head_box() -> Rect2i:
+	return Rect2i(Vector2i(_feet_of(_user)) + Vector2i(0, -36), Vector2i(24, 18))
+
+
+func _past_the_head() -> Rect2i:
+	return Rect2i(Vector2i(_feet_of(_user)) + Vector2i(21, -36), Vector2i(12, 18))
+
+
+## How many loops of the snake lie one over the other in column [param x] of [param drawn]: each has
+## a dim edge at its top, and the lowest one more at the floor.
+func _loops_at(drawn: Dictionary[Vector2i, Color], x: int) -> int:
+	var found: int = -1
+	var before: bool = false
+	for y: int in range(_floor_row() - 24, _floor_row()):
+		var edge: bool = drawn.get(Vector2i(x, y), Color.BLACK) == _tone().dim
+		found += 1 if edge and not before else 0
+		before = edge
+	return found
+
+
+## The highest row of [param drawn] in every column from the last of the party to the first.
+func _back_of(drawn: Dictionary[Vector2i, Color]) -> Array[int]:
+	var span: Rect2i = _round_them()
+	var rows: Array[int] = []
+	rows.resize(span.size.x)
+	rows.fill(0)
+	for at: Vector2i in drawn:
+		if span.has_point(at):
+			rows[at.x - span.position.x] = maxi(rows[at.x - span.position.x], span.end.y - at.y)
+	return rows
+
+
+## The enemies whose figures lie on their backs.
+func _laid_over() -> Array[int]:
+	var found: Array[int] = []
+	for id: int in _foe_ids().slice(0, 3):
+		if absf((_world.character(id).get_node(^"Mirror") as Node2D).rotation) > 1.0:
+			found.append(id)
+	return found
 
 
 ## The box of what stands where the Charmer does in the fight, from [param low] to [param high]
@@ -245,7 +425,7 @@ func test_r4_it_lets_go() -> void:
 	for ability: StringName in MOMENTS:
 		_fight(_five_of_each())
 		await _check_what_is_out_still_lands(ability)
-		await _check_it_goes_along(ability)
+		await _check_a_step_ends_nothing(ability)
 		_fight(_five_of_each())
 		_check_it_lets_go(ability, MOMENTS[ability], DANCE if ability != DANCE else SHED)
 
@@ -286,9 +466,15 @@ func _check_what_is_out_still_lands(ability: StringName) -> void:
 		_let_it_be()
 
 
+## Whether the Charmer is still in the middle of [param ability]: out of its skin, or with its snake
+## round the party.
+func _goes_on(ability: StringName) -> bool:
+	return _snake().taken if ability == SOFTY else not _is_itself()
+
+
 ## A step and a strike in the middle of [param ability] end nothing of it: it goes along to where
 ## the fight takes it.
-func _check_it_goes_along(ability: StringName) -> void:
+func _check_a_step_ends_nothing(ability: StringName) -> void:
 	_play_a_move(ability, 4)
 	_fighter().x += 0.5
 	_fighter().attack_range = Battle.MELEE_REACH  # with it, from where it stands
@@ -298,7 +484,7 @@ func _check_it_goes_along(ability: StringName) -> void:
 	for later: int in range(1, 9):
 		_play_tick()
 		var what: String = "%s, a step and a strike, %d" % [ability, later]
-		assert_false(_is_itself(), "%s: it goes on" % what)
+		assert_true(_goes_on(ability), "%s: it goes on" % what)
 		if ability == SHED:
 			assert_gte(_tall(await _snap()), SKIN_TALL, "%s: the skin stands there" % what)
 			assert_eq(_off_its_place(), Vector2(-STEPS_BACK, 0.0), what)

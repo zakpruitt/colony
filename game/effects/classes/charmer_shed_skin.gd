@@ -113,14 +113,12 @@ const BIT_FALLS: float = 140.0
 
 var _skin := CharmerSkin.new()
 var _spare := CharmerSkin.new()
-var _faces: CharmerFaces
 var _stripes := CharmerStripes.new()
 var _under := CharmerInk.new()
 
 
 func _init(by: CharmerDrawer) -> void:
 	super(by)
-	_faces = CharmerFaces.new(by)
 
 
 func dress() -> void:
@@ -162,7 +160,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 		ID:
 			if shed != null:
 				shed.bitten = act.age
-			drawer.keep(drawer.begin(&"bitten", event, SHUT), those_reached())
+			drawer.keep(drawer.begin(&"bitten", event, CharmerJaws.SHUT), those_reached())
 		ITCHY:
 			if shed != null:
 				shed.stung += 1
@@ -235,7 +233,7 @@ func draw(act: ClassDrawer.Act) -> void:
 		&"skin":
 			_draw_skin(act, drawer.shape_of(act) as Shed)
 		&"bitten":
-			draw_bitten(drawer.shape_of(act) as Reached, act.age)
+			jaws.draw_shut(drawer.shape_of(act) as Reached, act.age)
 		&"sting":
 			_draw_stings(drawer.shape_of(act) as Reached, act.age / STINGS)
 		&"spare":
@@ -325,7 +323,7 @@ func _draw_skin(act: ClassDrawer.Act, shed: Shed) -> void:
 	var sprite: CharacterSprite = drawer.figures.of(act)
 	if _is_lit(act, shed):
 		_lay_shine(act, sprite)
-	if shed.bitten == INF and act.age > when(shed.bites, shed.used) - SNAPS:
+	if shed.bitten == INF and act.age > when(shed.bites, shed.used) - CharmerJaws.SNAPS:
 		_draw_closing(act, shed)
 	if sprite != null and shed.strikes and act.age < shed.bitten + STAYS + HOMES:
 		_draw_strike(act, shed, sprite)
@@ -348,10 +346,10 @@ func _draw_strike(act: ClassDrawer.Act, shed: Shed, sprite: CharacterSprite) -> 
 
 ## The jaws that close over everyone the bite is about to reach.
 func _draw_closing(act: ClassDrawer.Act, shed: Shed) -> void:
-	var open: float = clampf((when(shed.bites, shed.used) - act.age) / SNAPS, 0.0, 1.0)
+	var open: float = clampf((when(shed.bites, shed.used) - act.age) / CharmerJaws.SNAPS, 0.0, 1.0)
 	for enemy: Combatant in enemies():
 		if would_reach(shed.bite, act.source, act.source, enemy.id):
-			draw_jaws(seen_middle(enemy.id), open, foot_row(enemy.id))
+			jaws.draw(seen_middle(enemy.id), open, foot_row(enemy.id))
 
 
 ## Whether a light is on the stripes of [param act]'s scarf now.
@@ -459,13 +457,14 @@ func _draw_rags(act: ClassDrawer.Act, rags: Rags) -> void:
 		for id: int in rags.folded:
 			if has_status(id, AbilityEffect.Status.WEAKENED) and drawer.standing(id):
 				var since: float = act.age - rags.folds
-				var eyes: Rect2 = _faces.eyes_of(id)
-				CharmerRags.lay_folds(ink, _faces.body_of(id), eyes, since, tone(), drawer.dark)
+				var eyes: Rect2 = drawer.faces.eyes_of(id)
+				var body: Rect2 = drawer.faces.body_of(id)
+				CharmerRags.lay_folds(ink, body, eyes, since, tone(), drawer.dark)
 	if act.age < rags.scraps_end:
 		for id: int in rags.faced:
 			if not has_status(id, AbilityEffect.Status.BLINDED) or not drawer.standing(id):
 				continue
-			var eyes: Rect2 = _faces.eyes_of(id)
+			var eyes: Rect2 = drawer.faces.eyes_of(id)
 			var since: float = act.age - rags.scraps
 			var flown: float = clampf(since / STICKS, 0.0, 1.0)
 			eyes.position += (rags.from - eyes.get_center()) * (1.0 - flown)

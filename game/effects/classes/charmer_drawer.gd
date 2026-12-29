@@ -3,10 +3,13 @@ extends ClassDrawer
 ## The looks of the Charmer's abilities, its snake's doing all of them: the skin it slips out of,
 ## the loops round the party, the dance and the meal. Each ability's look is a [CharmerLook] of its
 ## own, which this hands the ability's events and acts to; here is what the four share: the canvas
-## behind the figures ([CharmerBehind]) and what of the fight every look hears.
+## behind the figures ([CharmerBehind]), where the enemies have their eyes and their bodies
+## ([CharmerFaces]) and what of the fight every look hears.
 
 ## What of the fight each look hears, whoever's it is: a blow that met nobody, or a shield.
 const HEARD: Array[SimEvent.Kind] = [SimEvent.Kind.MISSED]
+
+var faces := CharmerFaces.new(self)
 
 var _behind := CharmerBehind.new()
 
@@ -29,9 +32,31 @@ func setup(stage: World) -> void:
 	add_child(_behind)
 
 
+## What a move has begun in its wind-up may take a moment to go ([method CharmerLook.goes_out]).
+func lost(id: int) -> void:
+	_let_go_out(id)
+	super(id)
+
+
+func fight_over() -> void:
+	for id: int in _winding:
+		_let_go_out(id)
+	super()
+
+
+func _let_go_out(id: int) -> void:
+	var winding: Array = _winding.get(id, [])
+	for i: int in range(winding.size() - 1, -1, -1):
+		var act: Act = winding[i]
+		if (act.shown_by as CharmerLook).goes_out(act):
+			winding.remove_at(i)
+
+
 func _on_sim_event(event: SimEvent) -> void:
 	super(event)
-	if event.kind in HEARD and _here() and _world.may_animate(event):
+	if event.kind == SimEvent.Kind.ENCOUNTER_STARTED and _here():
+		faces.learn()
+	elif event.kind in HEARD and _here() and _world.may_animate(event):
 		for look: AbilityLook in _looks.values():
 			(look as CharmerLook).heard(event)
 

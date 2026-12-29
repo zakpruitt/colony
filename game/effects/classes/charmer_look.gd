@@ -2,7 +2,7 @@ class_name CharmerLook
 extends AbilityLook
 ## The look of one of the Charmer's abilities: what [CharmerDrawer] hands the ability's events and
 ## acts to. Shared by the four: the snake stretched out from the hood ([method stretch]), the jaws
-## that close over whoever it bites ([method draw_jaws]), and whom a landing will reach.
+## that close over whoever it bites ([CharmerJaws]), and whom a landing will reach.
 
 
 ## Those a landing reached, each with where it was struck.
@@ -20,17 +20,11 @@ const NOBODY: Array[Combatant] = []
 const HOOD: NodePath = ^"Mirror/Rig/head"
 ## The stretches its neck is bent in on its way from the hood to its head.
 const BENDS: int = 7
-## The jaws that close over one it bites, the upper one: `m` its gums and `w` its teeth. The lower
-## one is the same upside down.
-const JAW: Array[String] = ["..mmmmmmm..", ".mm.....mm.", ".ww.w.w.ww.", "..w.....w.."]
-## How far each is from the middle, wide open; the seconds they close in, and are seen shut for.
-const GAPE: float = 8.0
-const SNAPS: float = 0.1
-const SHUT: float = 0.16
 
 var drawer: CharmerDrawer
-## The snake as this shows it, and what else it paints in one stroke.
+## The snake as this shows it, its jaws, and what else this paints in one stroke.
 var snake := CharmerSnake.new()
+var jaws := CharmerJaws.new(self)
 var ink := CharmerInk.new()
 
 ## The points its neck is laid through, from its head back.
@@ -50,6 +44,12 @@ func dress() -> void:
 ## Paints on [param canvas], behind the figures, what [param act] shows there at its age.
 func draw_behind(_act: ClassDrawer.Act, _canvas: DrawerCanvas) -> void:
 	pass
+
+
+## The wind-up in which [param act] began is cut short. True when it goes in a way of its own; else
+## it is gone at once.
+func goes_out(_act: ClassDrawer.Act) -> bool:
+	return false
 
 
 ## [param event] of the fight, of one of [constant CharmerDrawer.HEARD], whoever's it is.
@@ -184,31 +184,3 @@ func stretch(sprite: CharacterSprite, head: Vector2, way: float, bow: float, bit
 	snake.lay(_line, _line.size())
 	snake.lay_head(head, way, bites)
 	snake.over.draw_on(drawer)
-
-
-## The jaws over one that is bitten at [param at], [param open] of the way open, from 0 to 1, the
-## lower one no lower than row [param floor_at].
-func draw_jaws(at: Vector2, open: float, floor_at: float) -> void:
-	var worn: DeepglowTone = tone()
-	var middle: Vector2 = at.round()
-	var off: float = roundf(GAPE * open)
-	var under: float = minf(middle.y + JAW.size() - 1.0 + off, floor_at)
-	ink.clear()
-	for y: int in JAW.size():
-		var row: String = JAW[y]
-		for x: int in row.length():
-			if row[x] == ".":
-				continue
-			var colour: Color = Color.WHITE if row[x] == "w" else worn.colour
-			var across: float = middle.x + x - row.length() / 2
-			ink.put(Vector2(across, middle.y - JAW.size() - off + y), colour)
-			ink.put(Vector2(across, under - y), colour)
-	ink.draw_on(drawer)
-
-
-## The jaws over each of [param those], [param since] seconds after they were bitten.
-func draw_bitten(those: Reached, since: float) -> void:
-	if since >= SHUT:
-		return
-	for i: int in those.ids.size():
-		draw_jaws(struck_at(those, i), 0.0, INF)
