@@ -35,6 +35,8 @@ class Foe:
 	var half: float = 8.0
 	var tall: float = 16.0
 	var hover: float = 0.0
+	## The box of its head from its feet ([method EnforcerHead.box_of]).
+	var head: Rect2i
 	var heavy: bool = false
 	var light: float = 1.0
 	## When it was struck last, the way that went, and how hard.

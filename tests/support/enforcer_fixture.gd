@@ -50,6 +50,15 @@ func _over_figures() -> Dictionary[Vector2i, Color]:
 	return drawn
 
 
+## What lies behind the figures: the glass, the goal, and what has come to lie on the ice.
+func _behind_figures() -> Dictionary[Vector2i, Color]:
+	var over: Dictionary[Vector2i, Color] = await _over_figures()
+	var behind: Dictionary[Vector2i, Color] = await _snap()
+	for at: Vector2i in over:
+		behind.erase(at)
+	return behind
+
+
 ## The middle of fighter [param id] as it is drawn now: these moves throw them about.
 func _mid(id: int) -> Vector2i:
 	var sprite: CharacterSprite = _world.character(id)

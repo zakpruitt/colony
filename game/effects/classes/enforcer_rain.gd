@@ -311,7 +311,7 @@ func _in_room(x: float) -> float:
 
 
 ## Where a hat stands on the head of fighter [param id] at [param now], the middle of its lowest
-## row: on the crown of a hero, on top of a monster.
+## row: on the crown of a hero, on top of a monster's ([EnforcerHead]).
 func top_of(id: int, now: float) -> Vector2:
 	var sprite: CharacterSprite = _look.drawer.world().character(id)
 	var crown := -Vector2i.ONE
@@ -319,12 +319,11 @@ func top_of(id: int, now: float) -> Vector2:
 		crown = HeroHat.crown_of(sprite.look.sheet_path)
 	if crown != -Vector2i.ONE:
 		return _look.on_figure(sprite, HEAD, crown)
-	var body: Rect2 = SpriteBounds.body_rect(sprite)
-	var is_heavy: bool = _look.drawer.world().guardians.has(id)
-	var squashed: float = 1.0 if is_heavy else 1.0 + SQUASH.y * struck(id, now)
+	var top: Vector2 = EnforcerHead.top_of(sprite) - sprite.position
+	if not _look.drawer.world().guardians.has(id):
+		top *= Vector2.ONE + SQUASH * struck(id, now)
 	var off: Vector2 = flung[id] if flung.has(id) else Vector2.ZERO
-	var top: float = sprite.position.y - (sprite.position.y - body.position.y) * squashed
-	return Vector2(sprite.position.x, roundf(top)) + off.round()
+	return (sprite.position + top).round() + off.round()
 
 
 ## How much of the hat that it was hit by last fighter [param id] still feels at [param now]: 1 as

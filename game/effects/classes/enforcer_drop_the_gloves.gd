@@ -174,7 +174,7 @@ func status(event: SimEvent) -> void:
 			bout.hooded = true
 		AbilityEffect.Status.MARKED:
 			bout.helmet = act.age
-			bout.helmet_from = drawer.head_of(event.target_id)
+			bout.helmet_from = EnforcerHead.top_of(drawer.world().character(event.target_id))
 
 
 func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
@@ -274,6 +274,7 @@ func _measure(foe: EnforcerFight.Foe, id: int) -> void:
 	foe.half = SpriteBounds.half_width(sprite)
 	foe.half = foe.half * COMES_IN if foe.heavy else minf(foe.half, EnforcerLine.WIDEST)
 	foe.tall = SpriteBounds.body_rect(sprite).size.y
+	foe.head = EnforcerHead.box_of(sprite)
 	foe.hover = drawer.hover_of(id)
 	foe.light = EnforcerThrown.lightness(sprite)
 	foe.feet = sprite.position

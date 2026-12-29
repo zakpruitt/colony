@@ -60,9 +60,12 @@ static func paint_shirt(
 ) -> void:
 	var up := Vector2(-facing * sin(foe.turned), -cos(foe.turned))
 	var side := Vector2(-up.y, up.x)
-	var top: Vector2 = foe.middle() + up * (foe.tall * 0.5 + 1.0)
-	var deep: float = minf(roundf(foe.tall * COVERS) + 1.0, DEEPEST)
-	var wide: float = minf(minf(foe.half, foe.tall * 0.36), WIDEST)
+	var tall: float = 1.0 - foe.head.position.y
+	var ahead: float = (foe.head.position.x + (foe.head.size.x - 1) / 2) * facing
+	var top: Vector2 = foe.middle() + side * ahead + up * (tall - foe.tall * 0.5 + 1.0)
+	var deep: float = minf(roundf(tall * COVERS) + 1.0, DEEPEST)
+	var wide: float = maxf(minf(foe.half, tall * 0.36), foe.head.size.x * 0.5)
+	wide = minf(wide, WIDEST)
 	for each: float in SIDES:
 		var from: Vector2 = top - up * deep * 0.6 + side * each * (wide - 1.0)
 		var angle: float = 0.45 + WAVES * sin(now * WAVES_FAST + each * 1.4)

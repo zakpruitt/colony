@@ -62,6 +62,7 @@ func _read_figures() -> void:
 		EnforcerHatTrick.learn(_world.character(hero.id))
 	for monster: Combatant in battle.monsters:
 		SpriteBounds.box_of(_world.character(monster.id))
+		EnforcerHead.learn(_world.character(monster.id))
 
 
 func _is_one(hero: Combatant) -> bool:

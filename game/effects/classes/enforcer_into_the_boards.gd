@@ -649,12 +649,12 @@ func _draw_tap(act: ClassDrawer.Act, check: Check, id: int, since: float) -> voi
 			drawer.line(ice + off, ice + off + Vector2(side * 2.0, -2.0), tone().hot)
 
 
-## The box that [param id] is drawn in now; empty for one that isn't shown or has fallen.
+## The box that [param id] is drawn in now, up to its head; empty for one that isn't shown or has
+## fallen.
 func _box_of(act: ClassDrawer.Act, check: Check, id: int) -> Rect2:
 	if not drawer.standing(id):
 		return Rect2()
-	var sprite: CharacterSprite = drawer.world().character(id)
-	var box: Rect2 = SpriteBounds.body_rect(sprite)
+	var box: Rect2 = EnforcerHead.body_of(drawer.world().character(id))
 	var one: EnforcerLine.One = check.line.one_of(id)
 	if one == null or not EnforcerLine.has(one, act.age):
 		return box

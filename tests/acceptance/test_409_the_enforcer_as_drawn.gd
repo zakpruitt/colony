@@ -132,6 +132,46 @@ func test_r3_a_guardian_stays_on_its_feet() -> void:
 			_let_it_be()
 
 
+## What comes down on an enemy's head, is pulled over it or flies off it is at that head: not at the
+## top of the club or the blade that it holds up, nor over its feet.
+func test_r3_a_head_is_where_its_sheet_has_it() -> void:
+	# How far before its feet the top of each one's head is, and how high over them.
+	const HEADS: Dictionary[StringName, Vector2i] = {
+		&"ogre": Vector2i(0, 35), &"skeleton": Vector2i(-3, 29), &"clay_hound": Vector2i(5, 20)
+	}
+	_fight([&"over_the_head", &"helmet_off"])
+	var foe: Combatant = _battle.monsters[0]
+	for of_kind: StringName in HEADS:
+		foe.def_id = of_kind
+		_world.cast.remove(foe.id)
+		_play_frames()
+		var from: int = _play_its_windup(GLOVES)
+		var sprite: CharacterSprite = _world.character(foe.id)
+		var feet := Vector2i(sprite.position.round())
+		var head: Vector2i = (
+			feet - Vector2i(-HEADS[of_kind].x * int(sprite.seat.facing), HEADS[of_kind].y)
+		)
+		_play_into(from)
+		var flies: Dictionary[Vector2i, Color] = await _behind_figures()
+		var middle := Vector2.ZERO
+		for at: Vector2i in flies:
+			middle += Vector2(at) / flies.size()
+		assert_almost_eq(middle, Vector2(head), Vector2(3.0, 4.0), "%s: its helmet" % of_kind)
+		_play_to(from + 3)
+		var held: Vector2i = head + Vector2i(_off_its_place(foe.id).round())
+		var over_it := Rect2i(held - Vector2i(3, 60), Vector2i(7, 100))
+		var top: int = _floor_row()
+		for at: Vector2i in await _over_figures():
+			top = mini(top, at.y) if over_it.has_point(at) else top
+		assert_almost_eq(top, held.y, 3, "%s: the shirt begins at its head" % of_kind)
+		_let_it_be()
+		from = _play_its_windup(HATS)
+		_play_to(from + 21)
+		var on_it := Rect2i(head - Vector2i(5, 8), Vector2i(11, 8))
+		assert_gt(_lit(await _over_figures(), on_it), 12, "%s: a hat is on its head" % of_kind)
+		_let_it_be()
+
+
 # --- R7 ------------------------------------------------------------------------
 
 
@@ -156,6 +196,7 @@ func test_r7_no_sheet_is_read_in_mid_fight() -> void:
 	for foe: Combatant in _battle.monsters:
 		var path: String = _world.character(foe.id).look.sheet_path
 		assert_true(SpriteBounds._bodies.has(path), "the body of a %s" % foe.def_id)
+		assert_true(EnforcerHead._all.has(path), "and its head")
 	_forget_what_was_read()
 	_fight(_five_of_each())
 	await _snap()  # the first frame drawn, in which the room's own things read theirs
@@ -171,6 +212,7 @@ func test_r7_no_sheet_is_read_in_mid_fight() -> void:
 
 static func _forget_what_was_read() -> void:
 	EnforcerHatTrick._held.clear()
+	EnforcerHead._all.clear()
 	HeroHat._crowns.clear()
 	SpriteBounds._bodies.clear()
 	SpriteBounds._regions.clear()
@@ -179,6 +221,7 @@ static func _forget_what_was_read() -> void:
 static func _what_was_read() -> Array[int]:
 	return [
 		EnforcerHatTrick._held.size(),
+		EnforcerHead._all.size(),
 		HeroHat._crowns.size(),
 		SpriteBounds._bodies.size(),
 		SpriteBounds._regions.size(),
