@@ -1,9 +1,9 @@
 class_name ShepherdFleece
 extends ShepherdLook
-## Fleece. While it winds up, wool gathers in the crook's curl, and tufts of it are tossed over to
+## Fleece. While it winds up, wool gathers in the crook's curl, and a ball of it is tossed over to
 ## the ally ("gather"). There it puffs up into a ball with a head and feet, for as long as it is to
 ## take blows ("wool"): each one sinks in and knocks a tuft or two out, and the ball gets thinner as
-## its shield is used. One that is used up before its time leaves a last thin layer, full of holes.
+## its shield is used. One that is used up before its time flies apart, but for a few clumps.
 ## On the beat of the heal it bursts, and there are tufts everywhere.
 ##
 ## Winter Coat: a ball half as big again, over the head too, with a slit for the eyes. Woolly
@@ -42,6 +42,18 @@ class Wool:
 	var jumpers: Array[Jumper] = []
 
 
+## The ball being tossed over.
+class Toss:
+	extends RefCounted
+	var thick: bool = false
+	## When it is there.
+	var due: float = 0.0
+
+	func _init(ability: AbilityDef) -> void:
+		thick = DrawerEffects.added_by(ability, WINTER_COAT) != null
+		due = ability.windup
+
+
 ## A thin jumper on one of the others.
 class Jumper:
 	extends RefCounted
@@ -57,16 +69,15 @@ const ID: StringName = &"fleece"
 const WINTER_COAT: StringName = &"winter_coat"
 const STATIC: StringName = &"static"
 const SPRINGY: StringName = &"springy"
-## The tufts tossed over: how many, when in the wind-up the first goes, how long after it the next
-## and how long each is on its way, how high that goes, and the wool in the crook at its biggest.
-const TOSSED: int = 7
+## The ball tossed over: when in the wind-up it goes, how high, and how fast it turns; the tufts it
+## trails, and how far behind it each is, as a share of the way.
 const TOSS_FROM: float = 0.1
-const TOSS_NEXT: float = 0.02
-const TOSS_TAKES: float = 0.16
-const TOSS_OVER: float = 7.0
-## How far over the feet the ball begins, and the middle of somebody it is tossed at.
+const TOSS_OVER: float = 9.0
+const TOSS_TURNS: float = 14.0
+const TRAILS: int = 6
+const TRAILS_BY: float = 0.07
+## How far over the feet the ball begins.
 const FEET: float = 1.5
-const CHEST: float = 13.0
 ## A blow: for how long the ball wobbles, how far and how fast; the tufts it knocks out and their
 ## speed. A jumper loses fewer.
 const WOBBLES: float = 0.4
@@ -75,9 +86,21 @@ const WOBBLE_FAST: float = 26.0
 const KNOCKED: int = 5
 const KNOCKED_OUT: float = 75.0
 const MOST_BLOWS: int = 5
+## What is left on somebody whose wool was used up: a clump at each of these, from the feet, and the
+## shape of each; and the tufts and the speed of what flew off then.
+const LEFT_ON: PackedVector2Array = [
+	Vector2(-7, -9), Vector2(7, -6), Vector2(-4, -17), Vector2(6, -15)
+]
+const LEFT_SHAPES: PackedVector2Array = [
+	Vector2(1.2, 1.1), Vector2(1, 1), Vector2(0.9, 0.8), Vector2(1.1, 0.9)
+]
+const USED_UP: Vector2 = Vector2(18, 110)
 ## The burst: its tufts and their speed, for the plain coat, for the thick one and for what is left
-## of one that was used up; how high the ally hops in it, and for how long.
-const BURSTS: PackedVector2Array = [Vector2(24, 170), Vector2(34, 230), Vector2(12, 110)]
+## of one that was used up; how long its shell is seen as it flies apart, and how far that goes, as
+## a share of its size; how high the ally hops in it, and for how long.
+const BURSTS: PackedVector2Array = [Vector2(28, 150), Vector2(40, 190), Vector2(16, 110)]
+const SHELL: float = 0.12
+const SHELL_OUT: float = 0.7
 const HOPS: float = 6.0
 const HOP_TAKES: float = 0.35
 ## Seconds past its time that it waits for its heal, before it goes without.
@@ -88,9 +111,11 @@ const JUMPER_UP: float = 13.0
 const PULLED_ON: float = 0.12
 const JUMPER_TUFTS: int = 6
 ## Sparks on the wool: seconds of each, and how far out they jump. A shock: its seconds, those it is
-## white for, how far apart its corners are and how far to a side they stand.
+## white for, how far apart its corners are and how far to a side they stand. The sparks stand up to
+## so far round from its top, in radians, as there is the floor under it.
 const CRACKLES: float = 0.09
 const CRACKLE_OUT: float = 6.0
+const CRACKLE_ROUND: float = 1.9
 const SHOCK: float = 0.24
 const SHOCK_WHITE: float = 0.08
 const CORNERS: float = 7.0
@@ -111,7 +136,7 @@ const WISPS: Array[int] = [-5, 0, 5]
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
-	drawer.begin(&"gather", event, ability.windup + 0.1)
+	drawer.keep(drawer.begin(&"gather", event, ability.windup + 0.1), Toss.new(ability))
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -298,13 +323,14 @@ func draw(act: ClassDrawer.Act) -> void:
 	var wool := drawer.shape_of(act) as Wool
 	for jumper: Jumper in wool.jumpers:
 		_draw_jumper(act, jumper)
-	var chest: Vector2 = wool.at - Vector2(0.0, CHEST)
+	var chest: Vector2 = _middle_of(wool)
 	if wool.burst == INF:
 		chest = _draw_ball(act, wool)
 	else:
 		var burst: Vector2 = BURSTS[2 if wool.thin < INF else int(wool.thick)]
-		var since: float = act.age - wool.burst
-		ShepherdTufts.draw(drawer, paints, chest, since, int(burst.x), burst.y, act.salt)
+		_fly_apart(act, wool, act.age - wool.burst, burst, wool.thin == INF)
+	if wool.thin < INF:
+		_fly_apart(act, wool, act.age - wool.thin, USED_UP, true)
 	for i: int in wool.blows.size():
 		var side: float = wool.blows[i].y
 		var out: Vector2 = chest + Vector2(side * _half(act, wool).x, 0.0)
@@ -315,28 +341,54 @@ func draw(act: ClassDrawer.Act) -> void:
 	_draw_clump(act, wool, chest)
 
 
-## Wool gathers in the crook's curl, and goes over to the ally tuft by tuft.
+## Wool gathers in the crook's curl, and goes over to the ally in a ball that loses a few tufts.
 func _draw_toss(act: ClassDrawer.Act) -> void:
-	var from: Vector2 = crook_of(act)
-	var to: Vector2 = feet_of(act.target, act.at) - Vector2(0.0, CHEST)
-	var left: int = 0
-	for i: int in TOSSED:
-		var gone: float = (act.age - TOSS_FROM - i * TOSS_NEXT) / TOSS_TAKES
-		if gone <= 0.0:
-			left += 1
-		elif gone < 1.0:
-			var at: Vector2 = from.lerp(to, gone)
-			at.y -= TOSS_OVER * sin(PI * gone) + ShepherdTufts.share(act.salt, i) * 4.0
-			ShepherdTufts.one(drawer, at, paints[3], i)
-	var grown: float = minf(act.age / TOSS_FROM, 1.0) * left / TOSSED
-	if grown > 0.0:
-		ShepherdPictures.puff.draw(drawer, from, paints, 1.0, Vector2.ONE * maxf(grown, 0.4))
+	var toss := drawer.shape_of(act) as Toss
+	if act.age < TOSS_FROM:
+		var grown: float = maxf(act.age / TOSS_FROM, 0.4)
+		ShepherdPictures.puff.draw(drawer, crook_of(act), paints, 1.0, Vector2.ONE * grown)
+		return
+	var gone: float = minf((act.age - TOSS_FROM) / (toss.due - TOSS_FROM), 1.0)
+	for i: int in TRAILS:
+		var late: float = gone - (i + 1) * TRAILS_BY
+		if late > 0.0:
+			ShepherdTufts.one(drawer, _on_its_way(act, late), paints[3 if i < 3 else 2], i)
+	var ball: ShepherdStamp = ShepherdWool.ball(0, toss.thick)
+	ball.draw(drawer, _on_its_way(act, gone), paints, act.facing, Vector2.ONE, act.age * TOSS_TURNS)
+
+
+## Where what is tossed over is, [param gone] of its way to where it begins to grow.
+func _on_its_way(act: ClassDrawer.Act, gone: float) -> Vector2:
+	var thick: bool = (drawer.shape_of(act) as Toss).thick
+	var to: Vector2 = feet_of(act.target, act.at)
+	to.y -= FEET + ShepherdWool.half_of(0, thick).y
+	return crook_of(act).lerp(to, gone) - Vector2(0.0, TOSS_OVER * sin(PI * gone))
+
+
+## Where the middle of [param wool] is, or was, over whoever has it on, at its full size.
+func _middle_of(wool: Wool) -> Vector2:
+	return wool.at - Vector2(0.0, FEET + ShepherdWool.half_of(ShepherdWool.GROWN, wool.thick).y)
+
+
+## It flies apart, [param since] seconds ago: its [param shell] in pieces, and as many tufts as
+## [param burst] says, that fast.
+func _fly_apart(
+	act: ClassDrawer.Act, wool: Wool, since: float, burst: Vector2, shell: bool
+) -> void:
+	var half: Vector2 = ShepherdWool.half_of(ShepherdWool.GROWN, wool.thick)
+	if shell and since < SHELL:
+		var out: float = 1.0 + SHELL_OUT * since / SHELL
+		var foot: Vector2 = wool.at - Vector2(0.0, FEET + half.y * out)
+		ShepherdWool.shell().draw(drawer, foot, paints, 1.0, half / ShepherdWool.SHELL * out)
+	var salt: int = act.salt + int(burst.x)
+	var middle: Vector2 = _middle_of(wool)
+	ShepherdTufts.draw(drawer, paints, middle, since, int(burst.x), burst.y, salt, 0.0, half * 0.8)
 
 
 ## Half the width and the height the ball of [param wool] has now.
 func _half(act: ClassDrawer.Act, wool: Wool) -> Vector2:
 	if wool.thin < INF:
-		return ShepherdWool.WORN_OUT
+		return ShepherdWool.half_of(0, wool.thick)
 	return ShepherdWool.half_of(ShepherdWool.size_at(act.age, wool.left), wool.thick)
 
 
@@ -348,7 +400,9 @@ func _draw_ball(act: ClassDrawer.Act, wool: Wool) -> Vector2:
 	var half: Vector2 = _half(act, wool)
 	var middle: Vector2 = body - Vector2(0.0, FEET + half.y * shape.y)
 	if wool.thin < INF:
-		ShepherdWool.worn_out().draw(drawer, middle, paints)
+		for i: int in LEFT_ON.size():
+			var looks: float = -1.0 if i % 2 == 0 else 1.0
+			ShepherdPictures.puff.draw(drawer, body + LEFT_ON[i], paints, looks, LEFT_SHAPES[i])
 		return middle
 	var step: int = ShepherdWool.size_at(act.age, wool.left)
 	ShepherdWool.ball(step, wool.thick).draw(drawer, middle, paints, 1.0, shape)
@@ -387,8 +441,8 @@ func _draw_slit(act: ClassDrawer.Act, wool: Wool, body: Vector2) -> void:
 		middle = sprite.position + seen - sprite.global_position
 		wide = int(wool.eyes.size.x)
 	var box := Rect2i(roundi(middle.x - wide * 0.5) - 1, roundi(middle.y - 0.5) - 2, wide + 2, 5)
-	drawer.px_rect(box.grow_individual(-1, 0, -1, 0), lines.dim)
-	drawer.px_rect(box.grow_individual(0, -1, 0, -1), lines.dim)
+	drawer.px_rect(box.grow_individual(-1, 0, -1, 0), lines.colour)
+	drawer.px_rect(box.grow_individual(0, -1, 0, -1), lines.colour)
 	drawer.px_rect(box.grow(-1), drawer.dark)
 	if not wool.eyes.has_area():
 		for aside: int in [-2, 1]:
@@ -422,7 +476,8 @@ func _draw_sparks(act: ClassDrawer.Act, wool: Wool, middle: Vector2) -> void:
 		if since > SHOCK * 0.65:
 			colour = lines.colour
 		var salt: int = act.salt + int(since / SHOCK * 3.0)
-		_fork(middle, wool.struck, salt, colour)
+		var over: Vector2 = (wool.struck - middle).normalized() * _half(act, wool)
+		_fork(middle + over, wool.struck, salt, colour)
 	if wool.shocks.is_empty() or act.age > wool.shocks[-1] or wool.burst < INF:
 		return
 	var next: float = INF
@@ -432,8 +487,8 @@ func _draw_sparks(act: ClassDrawer.Act, wool: Wool, middle: Vector2) -> void:
 	var beat: int = int(act.age / CRACKLES)
 	var half: Vector2 = _half(act, wool)
 	for i: int in 3 if next < 0.25 else 1 + beat % 2:
-		var angle: float = TAU * ShepherdTufts.share(act.salt + beat, i)
-		var out := Vector2.from_angle(angle)
+		var turn: float = ShepherdTufts.share(act.salt + beat, i) * 2.0 - 1.0
+		var out := Vector2.UP.rotated(CRACKLE_ROUND * turn)
 		var from: Vector2 = middle + out * half
 		var bend: Vector2 = from + out.rotated(0.9 if i % 2 == 0 else -0.9) * CRACKLE_OUT * 0.5
 		var to: Vector2 = from + out * CRACKLE_OUT

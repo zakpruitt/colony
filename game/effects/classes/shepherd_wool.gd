@@ -25,9 +25,8 @@ const THICK: PackedVector2Array = [
 ## Which of them it is once grown, and the seconds until each before that is the next.
 const GROWN: int = 3
 const GROWS: PackedFloat32Array = [0.05, 0.1, 0.19]
-## What is left of either when it takes no blows any more: one with holes in its edge and nothing in
-## it.
-const WORN_OUT: Vector2 = Vector2(11, 10)
+## The size of its shell as it flies apart: an edge with holes in it and nothing inside, but curls.
+const SHELL: Vector2 = Vector2(11, 10)
 ## The edge: how far out it is as a share of the size, how much further its scallops go, how many
 ## there are, and how thick a line it is painted in.
 const EDGE: float = 0.9
@@ -43,19 +42,19 @@ const CURL_COLUMNS: int = 6
 
 static var _plain: Array[ShepherdStamp] = []
 static var _thick: Array[ShepherdStamp] = []
-static var _worn_out: ShepherdStamp
+static var _shell: ShepherdStamp
 
 
 ## Works out every size, a few milliseconds the first time this is asked. The drawer asks as it is
 ## made, so that no fight waits for it.
 static func make_ready() -> void:
-	if _worn_out != null:
+	if _shell != null:
 		return
 	for half: Vector2 in PLAIN:
 		_plain.append(_made(half, false))
 	for half: Vector2 in THICK:
 		_thick.append(_made(half, false))
-	_worn_out = _made(WORN_OUT, true)
+	_shell = _made(SHELL, true)
 
 
 ## Which size wool has [param since] seconds after it began to grow, with [param left] of what it
@@ -79,9 +78,9 @@ static func ball(step: int, thick: bool) -> ShepherdStamp:
 	return _thick[step] if thick else _plain[step]
 
 
-## The picture of what is left of it when it takes no blows any more.
-static func worn_out() -> ShepherdStamp:
-	return _worn_out
+## The picture of its shell as it flies apart.
+static func shell() -> ShepherdStamp:
+	return _shell
 
 
 static func _made(half: Vector2, holed: bool) -> ShepherdStamp:

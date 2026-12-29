@@ -14,12 +14,22 @@ const DRAG: float = 6.0
 const SINKS: float = 17.0
 const SWAY: float = 1.6
 const SWAYS: float = 4.5
-## Those of a burst to one side go up to so far from straight that way, in radians, and the share of
-## its speed the slowest has.
+## Those of a burst to one side go up to so far from straight that way, in radians, those of one all
+## round so far from straight up, and the share of its speed the slowest has.
 const SPREADS: float = 1.0
+const SPREADS_UP: float = 2.1
+## How far up from straight to its side one goes in the middle, in radians.
+const TILTS: float = 0.35
 const SLOWEST: float = 0.3
-## How many in ten are of the hot colour.
+## The share of them that is of the hot colour.
 const HOT: float = 0.4
+## Until which age one is a clump, and until which a smaller one, before it is a fleck; and the rows
+## of each: how far to the left of its place, how many over it, and how wide.
+const CLUMPED: PackedFloat32Array = [0.1, 0.28]
+const CLUMPS: Array[Array] = [
+	[Vector3i(-1, -1, 2), Vector3i(-2, 0, 4), Vector3i(-1, 1, 3)],
+	[Vector3i(0, -1, 2), Vector3i(-1, 0, 3)],
+]
 
 
 ## A share from 0 to 1 that is always the same for [param index] of [param salt].
@@ -29,7 +39,8 @@ static func share(salt: int, index: int) -> float:
 
 ## Draws [param count] tufts on [param canvas] in [param worn] ([member ShepherdLook.paints]),
 ## [param since] seconds after they flew up from [param at], the fastest at [param speed] pixels a
-## second: all round, or to the side of [param way] when it isn't 0.
+## second: all round but straight down, or to the side of [param way] when it isn't 0. They fly from
+## the edge of something [param half] its width and height about [param at].
 static func draw(
 	canvas: DrawerCanvas,
 	worn: PackedColorArray,
@@ -38,7 +49,8 @@ static func draw(
 	count: int,
 	speed: float,
 	salt: int,
-	way: float = 0.0
+	way: float = 0.0,
+	half: Vector2 = Vector2.ZERO
 ) -> void:
 	if since < 0.0 or since >= LAST:
 		return
@@ -49,16 +61,23 @@ static func draw(
 		if since >= life or (since > life - BLINKS and DrawerMath.blinked(since)):
 			continue
 		var turn: float = share(salt, i * 4 + 1)
-		var angle: float = TAU * turn
+		var angle: float = SPREADS_UP * (turn * 2.0 - 1.0) - PI * 0.5
 		if way != 0.0:
-			angle = (0.0 if way > 0.0 else PI) + SPREADS * (turn * 2.0 - 1.0)
-		var flung: Vector2 = Vector2.from_angle(angle) * speed
-		flung *= lerpf(SLOWEST, 1.0, share(salt, i * 4 + 2))
+			angle = SPREADS * (turn * 2.0 - 1.0) - TILTS
+			angle = angle if way > 0.0 else PI - angle
+		var out: Vector2 = Vector2.from_angle(angle)
+		var flung: Vector2 = out * speed * lerpf(SLOWEST, 1.0, share(salt, i * 4 + 2))
 		var swayed: float = SWAY * sin(since * SWAYS + turn * TAU) * minf(since * 2.0, 1.0)
-		var place := Vector2(at.x + flung.x * gone + swayed, at.y + flung.y * gone + SINKS * since)
+		var place: Vector2 = at + out * half + flung * gone + Vector2(swayed, SINKS * since)
 		place.y = minf(place.y, low)
-		var hot: bool = share(salt, i * 4 + 3) < HOT
-		one(canvas, place, worn[3] if hot else worn[2], i)
+		var colour: Color = worn[3] if share(salt, i * 4 + 3) < HOT else worn[2]
+		var clumped: int = CLUMPED.bsearch(since, false)
+		if clumped == CLUMPED.size():
+			one(canvas, place, colour, i)
+			continue
+		var spot := Vector2i(place.round())
+		for row: Vector3i in CLUMPS[clumped]:
+			canvas.px_rect(Rect2i(spot.x + row.x, spot.y + row.y, row.z, 1), colour)
 
 
 ## One tuft at [param at] in [param colour]: a fleck two pixels wide with a third over one end of

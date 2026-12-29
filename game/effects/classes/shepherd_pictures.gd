@@ -63,15 +63,13 @@ const BOTTLE: Array[String] = [
 	".ooooo.",
 ]
 const JUMPER: Array[String] = [
-	"....ooo....",
-	"..oo###oo..",
-	".o#m#m#m#o.",
-	"o#o#####o#o",
-	"o#omm#mmo#o",
-	".oo#####oo.",
-	"..om#m#mo..",
-	"..o#####o..",
-	"...ooooo...",
+	"....OOOOO....",
+	"..oo#####oo..",
+	".o#omOmOmo#o.",
+	"o#oo#####oo#o",
+	"o#o.mOmOm.o#o",
+	"OOO.o###o.OOO",
+	"....OOOOO....",
 ]
 const PUFF: Array[String] = [
 	"..oo...",
@@ -121,5 +119,5 @@ static func make_ready() -> void:
 	sheep.append(ShepherdStamp.of(SHEEP + LEGS_GATHERED, Vector2i(7, 9)))
 	sheep.append(ShepherdStamp.of(SHEEP + LEGS_STRETCHED, Vector2i(7, 9)))
 	bottle = ShepherdStamp.of(BOTTLE, Vector2i(3, 5))
-	jumper = ShepherdStamp.of(JUMPER, Vector2i(5, 4))
+	jumper = ShepherdStamp.of(JUMPER, Vector2i(6, 3))
 	puff = ShepherdStamp.of(PUFF, Vector2i(3, 3))
