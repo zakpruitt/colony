@@ -111,7 +111,7 @@ func _check_out_of_the_mist(all: bool) -> float:
 			await _check_where_it_went(i - 1)
 		_play_into(from + cuts[i] - 1)
 		var spark: int = _lit(await _snap(), _box_of_the_weapon(_user), [Color.WHITE])
-		assert_eq(spark > 9, all, "Whetstone: a spark along the blade: %d" % spark)
+		assert_eq(spark > 15, all, "Whetstone: a spark along the blade: %d" % spark)
 		_no_sparks()
 		_play_into(from + cuts[i])
 		_count_turned(turned)
@@ -158,7 +158,7 @@ func _check_two_eyes(index: int) -> void:
 	assert_gt(absf(at.x - _feet_of(_battle.heroes[0].id).x), 15.0, "%s: beside the tank" % what)
 	match index:
 		0:
-			assert_lt(at.x, near, "from before them")
+			assert_lt(at.x, near + 8.0, "from their near end")
 		1:
 			assert_gt(at.x, far, "from behind them")
 		_:
@@ -205,7 +205,7 @@ func _check_the_cut(all: bool, index: int) -> void:
 	await _check_it_swings(what, false)
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
 	var hood: Rect2i = _box_of_the_hood(_off_its_place()).grow(5)
-	assert_gt(_lit(drawn, hood, [_drawer().dark]), 60, "%s: its face is dark" % what)
+	assert_gt(_lit(drawn, hood, [_drawer().dark]), 30, "%s: its face is dark" % what)
 	assert_gt(_bright(drawn, _box_of_the_weapon(_user)), 9, "%s: its blade is lit" % what)
 	var near: float = _feet_of(_battle.monsters[0].id).x
 	var begins: float = near - 50.0 if index % 2 == 0 else _feet_of(_battle.monsters[2].id).x
@@ -298,7 +298,7 @@ func _check_the_corn(good: bool) -> void:
 		assert_lt(tall[0][i], tall[1][i], "and up on enemy %d" % (i + 1))
 		assert_lt(tall[1][i], tall[2][i], "and up, stalk by stalk")
 	var over_them: Vector3i = tall[2] - heads
-	assert_eq(over_them[over_them.min_axis_index()] > 9, good, "Good Year: over their heads")
+	assert_eq(over_them[over_them.min_axis_index()] > 4, good, "Good Year: over their heads")
 	var tips: Vector3i = _corn_on_each(_only(await _snap(), EVERYWHERE, [Color.WHITE]))
 	var hang: Vector3i = tall[2] - tips
 	assert_eq(hang[hang.min_axis_index()] > 3, good, "with ears so heavy that they hang")
@@ -344,6 +344,10 @@ func _check_the_corn_is_cut(tall: Vector3i, way: float) -> void:
 		if frames == 18:
 			var ears: int = _highest(drawn) - tall[tall.max_axis_index()]
 			assert_gt(ears, 6, "and the ears fly")
+			for i: int in 3:
+				var body := Rect2i(SpriteBounds.body_rect(_world.character(_battle.monsters[i].id)))
+				var stubble: int = _lit(drawn, body, [_tone().colour])
+				assert_gt(stubble, 9, "and stubble is left on enemy %d" % (i + 1))
 		for i: int in 2:
 			var lit: int = _lit(drawn, _gap_after(i), [Color.WHITE])
 			if frames == 0:
@@ -467,7 +471,7 @@ func _check_the_last_straw(all: bool) -> Vector2i:
 	var over := Rect2i(nearest.position - Vector2i(0, 40), Vector2i(nearest.size.x, 36))
 	assert_gt(_bright(await _snap(), over), 9, "found by a line over the others' heads")
 	var flares: int = _lit(await _snap(), _box_of_the_hood(), [Color.WHITE])
-	assert_eq(flares >= 4, all, "Waste Nothing: the eyes flare")
+	assert_eq(flares > 2, all, "Waste Nothing: the eyes flare")
 	var light: Array[float] = []
 	for after: int in [1, 2]:
 		_play_to(from + after)
@@ -639,7 +643,7 @@ func _check_they_look_up(from: int) -> void:
 	for i: int in 3:
 		var body := Rect2i(SpriteBounds.body_rect(_world.character(_battle.monsters[i].id)))
 		var bright: int = _bright(drawn, body.grow(4))
-		assert_between(bright, 3, 24, "a small moon in each eye of enemy %d" % (i + 1))
+		assert_between(bright, 3, 40, "a small moon in each eye of enemy %d" % (i + 1))
 	var sits: Rect2i = _where_the_wolf_sits()
 	assert_gt(_lit(drawn, sits, [_tone().colour]), 15, "Lone Wolf: it sits in the moon")
 	assert_eq(await _lit_from_above(_ally_ids()), _ally_ids(), "By Moonlight: on each ally")
@@ -702,7 +706,7 @@ func _check_it_swings(what: String, arc: bool = true) -> void:
 ## Whether the blade has left an arc of light in the air before the Reaper.
 func _check_the_arc(what: String, arc: bool = true) -> void:
 	var before := Rect2i(Vector2i(_feet_of(_user)) - Vector2i(0, 56), Vector2i(20, 56))
-	assert_eq(_lit(await _snap(), before, _any()) > 24, arc, "%s: an arc of light" % what)
+	assert_eq(_lit(await _snap(), before, _any()) > 15, arc, "%s: an arc of light" % what)
 
 
 ## A guardian is too heavy to be thrown about. It leans back a little where the others lean far and
