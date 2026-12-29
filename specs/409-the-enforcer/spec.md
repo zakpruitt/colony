@@ -238,7 +238,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `game/effects/classes/enforcer_*.gd`
 - `game/entities/companions/enforcer_companion.gd` (what a move needs of it, asked for a frame at a time)
 - `assets/sprites/ui/pictures_enforcer.*`
-- `tests/support/classes/enforcer.gd`, `tests/acceptance/test_409_the_enforcer.gd`, `tests/recorded/` (its own lines)
+- `tests/support/classes/enforcer.gd`, `tests/acceptance/test_409_the_enforcer.gd`, `tests/recorded/` (its own lines); where
+  that script is full, a second, `test_409_the_enforcer_*.gd`, and `tests/support/enforcer_fixture.gd` for what both need
 - `tests/support/drawn_abilities_fixture.gd`, `tests/unit/test_talent_pictures.gd` and any other shared test or fixture
   whose fight lacks what a move waits for or asks about (a hurt ally, a blow that has been, damage kept): bring that
   about there, loosen nothing it asserts, and name it in the pull request

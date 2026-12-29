@@ -213,7 +213,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `data/heroes/druid.tres`, `data/abilities/` (its four), `data/tales/druid_*.tres`, `data/camp_talk/druid_*.tres`
 - `game/effects/classes/druid_*.gd`
 - `assets/sprites/ui/pictures_druid.*`
-- `tests/support/classes/druid.gd`, `tests/acceptance/test_412_the_druid.gd`, `tests/recorded/` (its own lines)
+- `tests/support/classes/druid.gd`, `tests/acceptance/test_412_the_druid.gd`, `tests/recorded/` (its own lines); where
+  that script is full, a second, `test_412_the_druid_*.gd`, and `tests/support/druid_fixture.gd` for what both need
 - `tests/support/drawn_abilities_fixture.gd`, `tests/unit/test_talent_pictures.gd` and any other shared test or fixture
   whose fight lacks what a move waits for or asks about (a hurt ally, a blow that has been, damage kept): bring that
   about there, loosen nothing it asserts, and name it in the pull request

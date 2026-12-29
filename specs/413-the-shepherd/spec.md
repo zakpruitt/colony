@@ -215,7 +215,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `game/effects/classes/shepherd_*.gd`
 - `game/entities/companions/shepherd_companion.gd` (what a move needs of it, asked for a frame at a time)
 - `assets/sprites/ui/pictures_shepherd.*`
-- `tests/support/classes/shepherd.gd`, `tests/acceptance/test_413_the_shepherd.gd`, `tests/recorded/` (its own lines)
+- `tests/support/classes/shepherd.gd`, `tests/acceptance/test_413_the_shepherd.gd`, `tests/recorded/` (its own lines); where
+  that script is full, a second, `test_413_the_shepherd_*.gd`, and `tests/support/shepherd_fixture.gd` for what both need
 - `tests/support/drawn_abilities_fixture.gd`, `tests/unit/test_talent_pictures.gd` and any other shared test or fixture
   whose fight lacks what a move waits for or asks about (a hurt ally, a blow that has been, damage kept): bring that
   about there, loosen nothing it asserts, and name it in the pull request
