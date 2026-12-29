@@ -440,7 +440,8 @@ func lost(id: int) -> void:
 	if winding.is_empty():
 		return
 	for act: Act in winding:
-		if not act.shown_by.dropped(act):
+		# In a frame of a stutter one may be over before its use has come.
+		if _acts.has(act) and not act.shown_by.dropped(act):
 			_acts.erase(act)
 	_redraw()
 
