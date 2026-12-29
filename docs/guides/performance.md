@@ -65,6 +65,8 @@ ribbon. The eight with companions are held to what the Tinker's drone, sparks an
 - **A picture of more than a few runs is cheapest as a texture made while the drawer is set up**, one for each set of
   inks (`DruidStamp`): an oak's crown and the shade it throws took 180 microseconds a frame as lines and 95 as
   textures. What a test records (`DrawerCanvas.recording`) is still painted run by run, and so is what thins out.
+  What such a picture costs to work out is paid by everybody as the game starts, where every class's drawer is made: go
+  over a thing's own pixels and not its whole box, and time the drawer's `new()` beside another class's.
 - **`draw_multiline_colors` with a width makes one primitive a line**, some 0.1 microseconds each, a transparent
   one too: hand it shorter arrays (`PixelTube`), not clear colours. A run of one colour is one line (`PixelInk.run`).
 - **What moves a pixel a few times a second is laid when it does**: keep the step it was laid for (a floored

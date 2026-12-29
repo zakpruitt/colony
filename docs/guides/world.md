@@ -145,6 +145,13 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   frame short of the landing's time. So `ending` goes by what has been told, and never by whether something was due:
   what has landed plays out, and what was on its way goes in a few frames. Most fights are over in under four seconds,
   so this is what a player sees of a move most often.
+- **As a fight begins, the figures are two or three tiles behind where the fight has them**, and most moves are used
+  then. By the use they have caught up, and the party walks on to the enemies. An oak that went by the figures at the
+  wind-up's start stood in the rock in 27 fights of 29, and 2 of its 120 heals fell on a party under it. So what stands
+  on the floor for a while goes by the fight, and takes its place at the use: a fighter is at `Combatant.x *
+  World.TILE` (`DruidGround.place_of`), and will be where it has its target in reach (`party_in`). Behind the edge they
+  came in by is a tunnel three tiles high, or rock (`room_over`). No test's fight walks unless it is told to:
+  `DrawnAbilitiesFixture._walk_into_the_next` lets the party into its next one.
 - **An act faces where it goes, and one that goes nowhere as its hero does** (`ClassDrawer.begin`): one aimed at its own
   hero, or begun for a landing within a few pixels of it, as the landing's place and the figure's are seldom the same.
   One on an ally who stands behind its hero faces backward, and so does the hero: what has a side toward the enemies (a
