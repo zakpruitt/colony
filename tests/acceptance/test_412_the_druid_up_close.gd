@@ -1,12 +1,8 @@
-extends HeroCardsFixture
+extends DruidFixture
 ## Acceptance tests for specs/412-the-druid/spec.md, R3, R4 and R8: what the walk through its four
 ## moves (test_412_the_druid) goes past. Where each stands in a fight that has just begun, and what
 ## a monster draws on itself as a look has its figure pressed flat.
 
-const SEED: int = 10
-const BARKSKIN: StringName = &"barkskin"
-const OAK: StringName = &"old_oak"
-const TABLE := preload("res://tests/support/classes/druid.gd")
 ## The ticks after its use in which an oak heals, and how many of the four it is to be over then.
 const HEALS: Array[int] = [8, 18, 28, 38]
 const MOST_OF_THEM: int = 3
@@ -20,15 +16,6 @@ const PRESSED := Vector2(1.4, 0.3)
 const NOT_FLAT: Array[Vector2] = [Vector2(0.8, 0.8), Vector2(0.9, 1.15), Vector2(1.18, 0.78)]
 ## How high over a spider the ceiling is that its thread hangs from.
 const CEILING: float = 70.0
-
-
-func before_all() -> void:
-	super()
-	_of_class(&"druid", SEED)
-
-
-func _make_ready(ability: StringName) -> void:
-	TABLE.make_ready(_battle, _fighter(), ability)
 
 
 # --- Where it stands ------------------------------------------------------------

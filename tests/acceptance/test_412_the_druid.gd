@@ -1,24 +1,12 @@
-extends HeroCardsFixture
+extends DruidFixture
 ## Acceptance tests for specs/412-the-druid/spec.md: what its cards say is so in a fight (R2), each
 ## move is seen on its beat (R3) and lets go of its figure (R4), the showcase plays all four (R6)
 ## and no move makes or reads anything in a fight (R7). What that walk through the moves goes past
 ## is in test_412_the_druid_up_close, R8 too. The tests over every hero hold R1, R6 and R7 as well,
 ## and the tables of `dev.py parties` R5.
 
-## A fight in a wide room, whose party walks right.
-const SEED: int = 10
-const SEEDLING: StringName = &"seedling"
-const BARKSKIN: StringName = &"barkskin"
-const OAK: StringName = &"old_oak"
-const STAG: StringName = &"great_stag"
-## What its cards promise, second by second, is with its numbers.
-const TABLE := preload("res://tests/support/classes/druid.gd")
-## While what is drawn is looked at, the Druid stands hindmost, so many tiles from the wall behind
-## it, its allies so far from one another in front of it, and the enemies so far from it.
-const FROM_THE_WALL: float = 2.0
-const BETWEEN: float = 2.0
-const IN_FRONT: Array[float] = [8.5, 12.5, 16.5]
-## And while the oak stands over the party, where its crown and its bough are not over them.
+## Where the enemies stand while the oak is looked at: neither its crown nor its bough is over
+## them there.
 const OFF_THE_OAK: Array[float] = [11.0, 14.5, 18.0]
 ## When each is cut short: as it winds up, soon after its use, and well into what it still does.
 const MOMENTS: Dictionary[StringName, Array] = {
@@ -41,43 +29,11 @@ const SHUDDERS_OVER: float = 0.35
 const SHOWCASE: String = "res://game/dev/showcase.tscn"
 
 
-func before_all() -> void:
-	super()
-	_of_class(&"druid", SEED)
-	_apart = IN_FRONT
-
-
 # --- R2 ------------------------------------------------------------------------
 
 
 func test_r2_each_card_is_true() -> void:
 	_check_cards(TABLE.SEEN)
-
-
-func _make_ready(ability: StringName) -> void:
-	TABLE.make_ready(_battle, _fighter(), ability)
-
-
-func _stand_apart(ability: StringName, apart: Array[float] = _apart) -> void:
-	super(ability, apart)
-	var behind: float = _sim.expedition.chamber().rect.position.x + FROM_THE_WALL
-	for i: int in _battle.heroes.size():
-		_battle.heroes[i].x = behind + BETWEEN * (_battle.heroes.size() - 1 - i)
-	for i: int in 3:
-		_battle.monsters[i].x = behind + apart[i]
-	for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
-		_world.character(fighter.id).position.x = fighter.x * World.TILE
-	_frame(0)
-
-
-## [param one] and [param other] stand where the other did.
-func _change_places(one: Combatant, other: Combatant) -> void:
-	var stood: float = one.x
-	one.x = other.x
-	other.x = stood
-	for fighter: Combatant in [one, other]:
-		_world.character(fighter.id).position.x = fighter.x * World.TILE
-	_frame(0)
 
 
 ## A blow falls on the one that wears the bark.
@@ -610,7 +566,7 @@ func _check_the_whole_stag() -> void:
 	_play_to(from + 16)
 	for id: int in enemies:
 		assert_lt(_world.character(id).loans.squeezed.y, 0.5, "%s is flat" % _name_of(id))
-		assert_gt(_bright(await _over_figures(), _under(id)), 6, "with hoof marks on it")
+		assert_gt(_bright(await _over_figures(), _feet_box(id)), 6, "with hoof marks on it")
 	_play_into(from + 20)
 	for id: int in enemies:
 		assert_eq(_world.character(id).loans.squeezed, Vector2.ONE, "%s is up" % _name_of(id))
@@ -629,7 +585,7 @@ func _check_the_whole_stag() -> void:
 		var above := Rect2i(ring.position.x - 90, _floor_row() - 70, 600, 58)
 		assert_eq(_lit(grass, above), 0, "%d: the deer are gone" % beat)
 		for id: int in _ally_ids() + enemies:
-			assert_gt(_lit(grass, _under(id)), 8, "%d: grass at %s" % [beat, _name_of(id)])
+			assert_gt(_lit(grass, _feet_box(id)), 8, "%d: grass at %s" % [beat, _name_of(id)])
 	_play_to(from + 64)
 	await _check_nothing_is_left()
 
@@ -833,94 +789,6 @@ func _check_what_lands_is_seen(what: String) -> void:
 	assert_gt(_shown.size(), 0, "%s: it lands" % what)
 
 
-## What lies over the figures: a tree, a stag and grass stand behind them.
-func _over_figures() -> Dictionary[Vector2i, Color]:
-	var druid := _drawer() as DruidDrawer
-	druid._behind.visible = false
-	druid._calm.visible = false
-	var drawn: Dictionary[Vector2i, Color] = await _snap()
-	druid._behind.visible = true
-	druid._calm.visible = true
-	return drawn
-
-
-## What the drawer has behind the figures in this frame that glows.
-func _drawn_behind() -> Dictionary[Vector2i, Color]:
-	await _snap()
-	return (_drawer() as DruidDrawer)._behind.recorded
-
-
-## The box of the ring that [param act] of the stag shows.
-func _ring_of(act: ClassDrawer.Act) -> Rect2i:
-	var at: int = roundi((_shape_of(act) as DruidGreatStag.Shown).run.ring)
-	return Rect2i(at - 11, _floor_row() - 54, 23, 53)
-
-
-## The column of the foremost pixel, a hind's height over the floor, of what is drawn behind the
-## figures.
-func _foremost() -> int:
-	var foremost: int = -1_000_000
-	for place: Vector2i in await _drawn_behind():
-		if place.y < _floor_row() - 24:
-			foremost = maxi(foremost, place.x)
-	return foremost
-
-
-## The box about fighter [param id] as it is drawn now, [param half] of its pixels or all of its
-## body to each side: the stag throws some and presses others flat.
-func _about(id: int, half: int = 14) -> Rect2i:
-	var sprite: CharacterSprite = _world.character(id)
-	var drawn: Rect2i = _box_over(sprite)
-	var middle: Vector2i = Vector2i(sprite.position) + drawn.get_center()
-	var box := Rect2i(middle - Vector2i(half, half), Vector2i(half * 2 + 1, half * 2 + 1))
-	return box.merge(Rect2i(Vector2i(sprite.position) + drawn.position, drawn.size))
-
-
-## The box round fighter [param id], from the floor to over its head, and the one about its feet.
-func _round(id: int) -> Rect2i:
-	return Rect2i(roundi(_feet_of(id).x) - 15, _floor_row() - 40, 31, 39)
-
-
-func _under(id: int) -> Rect2i:
-	return Rect2i(roundi(_feet_of(id).x) - 9, _floor_row() - 7, 19, 6)
-
-
-## The box about the legs of hero [param id], under any bough, and the one that whatever lies on
-## its head is in.
-func _legs_of(id: int) -> Rect2i:
-	return Rect2i(roundi(_feet_of(id).x) - 6, _floor_row() - 17, 13, 15)
-
-
-func _head_of(id: int) -> Rect2i:
-	var look := _drawer()._looks[OAK] as DruidLook
-	return Rect2i(Vector2i(look.crown_of(id)) - Vector2i(6, 9), Vector2i(13, 10))
-
-
-## How many places in [param box] are not the same in [param a] as in [param b].
-static func _unlike(
-	a: Dictionary[Vector2i, Color], b: Dictionary[Vector2i, Color], box: Rect2i
-) -> int:
-	var found: int = 0
-	for y: int in range(box.position.y, box.end.y):
-		for x: int in range(box.position.x, box.end.x):
-			var place := Vector2i(x, y)
-			found += 1 if a.get(place, Color.BLACK) != b.get(place, Color.BLACK) else 0
-	return found
-
-
-## The topmost row of [param drawn] in [param box]; one far down for none.
-static func _topmost(drawn: Dictionary[Vector2i, Color], box: Rect2i = DruidStamp.ANYWHERE) -> int:
-	var top: int = 1_000_000
-	for place: Vector2i in drawn:
-		top = mini(top, place.y) if box.has_point(place) else top
-	return top
-
-
-## The box that a coat of bark on hero [param id] fills.
-func _coat(id: int) -> Rect2i:
-	return Rect2i(_mid(id) - Vector2i(14, 18), Vector2i(29, 34))
-
-
 ## How many pixels of [param drawn] stand further off hero [param id] than its thin plates reach.
 func _beyond_its_plates(drawn: Dictionary[Vector2i, Color], id: int) -> int:
 	var middle: Vector2 = (_drawer()._looks[BARKSKIN] as DruidLook).body_of(id)
@@ -963,12 +831,6 @@ static func _longest_run(drawn: Dictionary[Vector2i, Color], y: int, left: int, 
 	return longest
 
 
-## The box over the head of hero [param id], horns and hat included, as wide as a flower's.
-func _over_head(id: int) -> Rect2i:
-	var head: int = roundi(_feet_of(id).y) + _box_over(_world.character(id)).position.y
-	return Rect2i(roundi(_feet_of(id).x) - 12, head - 40, 25, 40)
-
-
 ## True if a flower sits over the head of hero [param id]: six rows of 9 pixels side by side.
 func _flowers(drawn: Dictionary[Vector2i, Color], id: int) -> bool:
 	var over: Rect2i = _over_head(id)
@@ -976,9 +838,3 @@ func _flowers(drawn: Dictionary[Vector2i, Color], id: int) -> bool:
 	for y: int in range(over.position.y, over.end.y):
 		rows += 1 if _longest_run(drawn, y, over.position.x, over.end.x - 1) >= 9 else 0
 	return rows >= 6
-
-
-## The box between fighters [param from] and [param to], a hero's height and more, both left out.
-func _between(from: int, to: int) -> Rect2i:
-	var left: int = roundi(_feet_of(from).x) + 12
-	return Rect2i(left, _floor_row() - 60, roundi(_feet_of(to).x) - 12 - left, 55)
