@@ -1,0 +1,126 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 3
+does = 1
+multiplier = 0.6
+delay = 0.5
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 0.4
+delay = 1.0
+repeats = 3
+every = 0.3
+damage_from = 1
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 6
+seconds = 4.0
+amount = 1.5
+delay = 1.0
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"the_dog"
+display_name = "The Dog"
+description = "A sheepdog keeps them in a heap, and they're slower."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 0
+seconds = 1.0
+delay = 0.8
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"the_ram"
+display_name = "The Ram"
+description = "A ram comes first, and it stuns."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 1
+seconds = 5.0
+amount = 0.4
+delay = 1.2
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"wool_everywhere"
+display_name = "Wool Everywhere"
+description = "Everyone gets a small shield from the wool left behind."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 0.5
+delay = 2.4
+repeats = 2
+every = 0.4
+damage_from = 1
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"stragglers"
+display_name = "Stragglers"
+description = "A few come late and run over them again."
+needs = &"the_dog"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 7
+does = 0
+multiplier = 1.2
+delay = 2.0
+damage_from = 1
+
+[sub_resource type="Resource" id="effect_8"]
+script = ExtResource("2")
+lands = 7
+does = 4
+status = 0
+seconds = 1.0
+delay = 2.0
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"wheres_the_lamb"
+display_name = "Where's the Lamb?"
+description = "The lamb trips up the strongest enemy."
+needs = &"the_ram"
+adds = Array[ExtResource("2")]([SubResource("effect_7"), SubResource("effect_8")])
+
+[resource]
+script = ExtResource("1")
+id = &"whole_flock"
+display_name = "The Whole Flock"
+description = "The flock comes through: it heals the party and tramples the rest."
+move = &"channel"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 14.0
+windup = 0.6
+ready_at_start = true
+aim = 0
+anywhere = true
