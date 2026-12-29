@@ -1,74 +1,30 @@
-extends HeroCardsFixture
+extends ReaperFixture
 ## Acceptance tests for specs/408-the-reaper/spec.md: what its cards say is so in a fight (R2),
-## each move is seen on its beat (R3) and lets go of its figure (R4), the showcase plays all four
-## (R6), and its mist stands where it stands in every frame (R8). R1 is test_380_every_class with
-## the Reaper's table, the rest of R6 and R7 the tests over every hero, and R5 the tables of
+## each move is seen on its beat (R3), the showcase plays all four (R6), a fight reads no sheet
+## (R7), and its mist stands where it stands in every frame (R8). How a move lets go (R4) and ends
+## as the fight is won (R9) is test_408_the_reaper_lets_go; R1 is test_380_every_class with the
+## Reaper's table, the rest of R6 and R7 the tests over every hero, and R5 the tables of
 ## `dev.py parties` in the pull request.
 
-## A fight in a room 24 tiles wide, and who its first three enemies are: all stand on the floor, and
-## none is wider than two tiles.
-const SEED: int = 387
-const KINDS: Array[StringName] = [&"goblin", &"skeleton", &"ghoul"]
-const MIST: StringName = &"out_of_the_mist"
-const CORN: StringName = &"sow_and_reap"
-const STRAW: StringName = &"last_straw"
-const MOON: StringName = &"harvest_moon"
-## Tiles from the Reaper to each enemy, so far apart that what is drawn at one is at no other. The
-## third stands beside the second.
-const ROW: Array[float] = [3.0, 6.6, 9.6]
-## The same for a crowd, shoulder to shoulder.
+## A row of them shoulder to shoulder, in tiles from the Reaper.
 const CROWD: Array[float] = [3.0, 4.1, 5.2, 6.3]
-## The moments at which each move is cut short, in ticks after the use, -1 for the wind-up; and one
-## at which it meets a step and a strike of its own.
-const MOMENTS: Dictionary[StringName, Array] = {
-	&"out_of_the_mist": [-1, 3, 10, 25],
-	&"sow_and_reap": [-1, 3, 19, 35],
-	&"last_straw": [-1, 1, 6, 9],
-	&"harvest_moon": [-1, 2, 10, 20],
-}
-const GOES_ON: Dictionary[StringName, int] = {
-	&"out_of_the_mist": 3,
-	&"sow_and_reap": 17,
-	&"last_straw": 5,
-	&"harvest_moon": 9,
-}
-## The ticks after the use of each move at which a blow of it comes later, bare.
-const LANDS: Dictionary[StringName, Array] = {
-	&"out_of_the_mist": [5, 10, 15],
-	&"sow_and_reap": [20],
-	&"last_straw": [8],
-	&"harvest_moon": [12],
-}
-## The most a guardian leans back, in radians, and the tiles from the floor to a low roof.
+## The most a guardian leans back, in radians; the tiles from the floor to a low roof, and the
+## pixels to the top of the Reaper's hood.
 const HEAVY: float = 0.15
 const LOW_ROOF: int = 4
+const HOOD_HIGH: float = 26.0
 ## Where the crow of an enemy is, so many ticks after the use ([method _crow_at]).
 const CROW_IS: Dictionary[int, String] = {
 	3: "over it", 5: "in it", 7: "", 10: "in it", 12: "", 15: "in it"
 }
 ## Frames after a cut by which its line has closed, at 6 a tick.
 const LINE_LASTS: int = 27
+## The most the mist's edge goes in a frame, in pixels.
+const DRAWS_IN: float = 5.0
+## How far over their backs the dark begins that the crows come from, in pixels.
+const DARK_FROM: int = 44
 ## What its cards promise, second by second, is with its numbers.
 const TABLE := preload("res://tests/support/classes/reaper.gd")
-
-
-func before_all() -> void:
-	super()
-	_of_class(&"reaper", SEED)
-
-
-func _fight(augments: Array[StringName] = [], hurt: bool = false) -> void:
-	super(augments, hurt)
-	for i: int in KINDS.size():
-		_make_it(i, KINDS[i])
-
-
-## Enemy [param i] (from 0) is a [param kind] from here on.
-func _make_it(i: int, kind: StringName) -> void:
-	_battle.monsters[i].def_id = kind
-	_world.cast.remove(_battle.monsters[i].id)
-	_world.guardians.note(_sim)
-
 
 # --- R2 ------------------------------------------------------------------------
 
@@ -76,17 +32,6 @@ func _make_it(i: int, kind: StringName) -> void:
 func test_r2_each_card_is_true() -> void:
 	_check_cards(TABLE.SEEN)
 	_check_a_whole_one_is_hit_less()
-
-
-## Enemy 2 is the weakest wherever it stands, with a third beside it and further from the nearest;
-## the Reaper is hurt.
-func _make_ready(ability: StringName) -> void:
-	_fighter().damage = 20
-	_fighter().health = 600
-	for i: int in 3:
-		_battle.monsters[i].x = _fighter().x + [2.0, 5.0, 6.0][i]
-	if ability == STRAW:
-		_battle.monsters[1].health = roundi(_battle.monsters[1].max_health * 0.3)
 
 
 ## A blow at the Reaper while it is in the mist, and one after, but for a mist that stays.
@@ -131,30 +76,13 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 	await _check_the_corn(true)
 
 
-## The tank stands right before the enemies; of these there are as many as [param apart] has places.
-func _stand_apart(ability: StringName, apart: Array[float] = ROW) -> void:
-	super(ability, apart)
-	var tank: Combatant = _battle.heroes[0]
-	tank.x = _fighter().x + apart[0] - 1.2
-	var placed: Array[Combatant] = [tank]
-	for i: int in range(3, apart.size()):
-		var more: Combatant = _battle.monsters[i]
-		more.x = _fighter().x + apart[i]
-		more.state = Combatant.State.IDLE
-		more.health = more.max_health
-		placed.append(more)
-	_frame(0)
-	for fighter: Combatant in placed:
-		_world.character(fighter.id).position.x = fighter.x * World.TILE
-
-
 ## Its figure comes apart, and mist lies over the enemies. Before each cut two eyes open in it, on
 ## another side of them each time and clear of the tank; on its tick the cut goes through all of
 ## them, with the figure there, which is gone again after it. The mist goes, and it stands where it
 ## stood. Returns how high the mist stood.
 func _check_out_of_the_mist(all: bool) -> float:
 	_stand_apart(MIST)
-	var fog: ReaperFog = (_drawer() as ReaperDrawer).fog
+	var fog: ReaperFog = _fog()
 	var began: int = _cast(MIST, SimEvent.Kind.ABILITY_STARTED).tick
 	assert_true(_is_out(), "it is there as it begins")
 	_play_to(began + 1)
@@ -196,12 +124,14 @@ func _check_out_of_the_mist(all: bool) -> float:
 		var both: bool = turned[i] > 0 and turned[i] < 2 * cuts.size()
 		assert_eq(both, all, "Lost in It: enemy %d turns round and back" % (i + 1))
 	if all:
+		_under(AbilityEffect.Status.STOPPED, _battle.monsters[1], 1.0)
 		_stunned(_battle.monsters[0], 1.0)
 		turned = [0, 0, 0]
 		while _sim.tick < from + 29:
 			_play_tick()
 			_count_turned(turned)
-		assert_eq([turned[0] > 0, turned[1] > 0], [false, true], "but one that is stunned")
+		assert_eq(turned.slice(0, 2), [0, 0] as Array[int], "but not one that can do nothing")
+		assert_gt(turned[2], 0, "(the third does)")
 	_play_to(from + (30 if all else 20))
 	assert_lt(fog.span.x, _feet_of(_user).x, "the mist rolls back")
 	_play_to(from + (31 if all else 21))
@@ -241,11 +171,6 @@ func _check_two_eyes(index: int) -> void:
 func _eyes_in(colour: Color) -> int:
 	var at := Vector2i(_feet_of(_user) + _off_its_place())
 	return _lit(await _snap(), Rect2i(at - Vector2i(5, 23), Vector2i(11, 5)), [colour])
-
-
-## Its own mist, which has as much of its figure as that is apart.
-func _mist_of_its_own() -> ReaperCompanion:
-	return _world.character(_user).companion as ReaperCompanion
 
 
 ## A moment after cut [param index] what is left of its line is at the end that it went to: beyond
@@ -327,11 +252,19 @@ func _check_the_fallen_are_spared() -> void:
 	_fight()
 	_stand_apart(MIST)
 	var from: int = _cast(MIST).tick
-	_play_to(from + 6)
-	_fell(_battle.monsters[2].id)
-	_play_into(from + 10)
+	_play_to(from + 8)
+	var stood: float = _off_its_place().x
+	var edge: float = _fog().span.y
+	_fell(_battle.monsters[2].id)  # a frame of its own
+	while _sim.tick < from + 10:
+		assert_almost_eq(_fog().span.y, edge, DRAWS_IN, "the mist draws in, bit by bit")
+		edge = _fog().span.y
+		_play_frames()
+	assert_eq(_off_its_place().x, stood, "the Reaper cuts from where its eyes were")
 	var stand: Array[int] = [_battle.monsters[0].id, _battle.monsters[1].id]
 	await _check_seen_at(stand, "a cut with one fallen")
+	_play_to(from + 14)
+	assert_lt(_fog().span.y, _feet_of(_battle.monsters[2].id).x, "it lies over the two alone")
 	_fight([&"crows"])
 	_stand_apart(CORN)
 	from = _cast(CORN).tick
@@ -438,6 +371,12 @@ func _gap_after(i: int) -> Rect2i:
 func _check_the_pests() -> void:
 	_stand_apart(CORN)
 	var from: int = _cast(CORN).tick
+	var tallest: int = 0
+	for i: int in 3:
+		var body: Rect2 = SpriteBounds.body_rect(_world.character(_battle.monsters[i].id))
+		tallest = maxi(tallest, roundi(body.size.y))
+	var comes: int = _floor_row() - (await _where_crows_are(from + 3)).position.y
+	assert_between(comes, 40, tallest + DARK_FROM, "the crows come out of the dark over them")
 	for after: int in CROW_IS:
 		_play_into(from + after)
 		assert_eq(_drawer().sparks() > 0, after > 3, "%d: grains fly at each peck" % after)
@@ -449,6 +388,12 @@ func _check_the_pests() -> void:
 			if after > 3:
 				assert_eq(_lit(drawn, under) > 9, after < 10, "%s has roots under it" % what)
 			assert_eq(_crow_at(drawn, i), CROW_IS[after], "%s, and a crow" % what)
+		if after == 7:
+			_shakes_it_off(_battle.monsters[2])
+			_play_frames()
+			_no_sparks()
+			assert_gt(await _lit_at_the_feet(1), 9, "the roots hold enemy 2 still")
+			assert_eq(await _lit_at_the_feet(2), 0, "and not enemy 3, which shook them off")
 	var field: Rect2i = _gap_after(0)
 	if _lit(await _snap(), field, [_drawer().dark]) == 0:
 		field = _gap_after(1)
@@ -466,6 +411,8 @@ func _check_the_pests() -> void:
 	assert_ne(_lit(await _snap(), field), still, "it shakes at a strike that misses")
 	_play_into(from + 19)
 	assert_eq(_crow_at(await _snap(), 0), "over it", "the crows fly off")
+	var goes: int = _floor_row() - (await _where_crows_are(from + 24)).position.y
+	assert_between(goes, 40, tallest + DARK_FROM, "back into it")
 	_play_to(from + 31)
 	assert_eq(_lit(await _snap(), field), 0, "and is gone as they see again")
 
@@ -479,20 +426,30 @@ func _check_the_pests() -> void:
 	_play_to(from + 46)
 
 
+## The box in which all is that is dark, as the crows are, in the frames until tick [param tick].
+func _where_crows_are(tick: int) -> Rect2i:
+	var box := Rect2i()
+	while _sim.tick < tick:
+		for place: Vector2i in _only(await _snap(), EVERYWHERE, [_drawer().dark]):
+			var pixel := Rect2i(place, Vector2i.ONE)
+			box = pixel if box.size == Vector2i.ZERO else box.merge(pixel)
+		_play_frames(2)
+	return box
+
+
 ## The floor's two lowest rows round the feet of fighter [param id].
 func _at_the_feet(id: int) -> Rect2i:
 	return Rect2i(roundi(_feet_of(id).x) - 14, _floor_row() - 2, 29, 2)
 
 
-## Where the crow of enemy [param i] is, in what is [param drawn]: with its beak "in it", high "over
-## it", or "" for on its wings right above it or for none.
-func _crow_at(drawn: Dictionary[Vector2i, Color], i: int) -> String:
-	var body := Rect2i(SpriteBounds.body_rect(_world.character(_battle.monsters[i].id)))
-	var beak := Rect2i(body.get_center().x - 12, body.position.y, 25, 3)
-	if _lit(drawn, beak, [_drawer().dark]) > 0:
-		return "in it"
-	var over := Rect2i(body.get_center().x - 40, body.position.y - 60, 80, 42)
-	return "over it" if _lit(drawn, over, [_drawer().dark]) > 9 else ""
+## How many pixels are drawn there of enemy [param i] in this frame.
+func _lit_at_the_feet(i: int) -> int:
+	return _lit(await _snap(), _at_the_feet(_battle.monsters[i].id))
+
+
+## The stun is over for [param who] before its time, as a guardian shakes one off.
+func _shakes_it_off(who: Combatant) -> void:
+	BattleStatuses.end(_battle, who, AbilityEffect.Status.STUNNED)
 
 
 ## The blade lights up as it is drawn back. A line goes over all heads to the weakest: one thin cut,
@@ -518,6 +475,10 @@ func _check_the_last_straw(all: bool) -> Vector2i:
 	var row := Vector2(_feet_of(_user).x, _feet_of(_battle.monsters[1].id).x)
 	assert_between(light[0], light[1] + 10.0, row.y, "its light runs along the floor")
 	assert_gt(light[1], row.x, "back to the blade")
+	_no_sparks()
+	var over_the_hood := Rect2i(Vector2i(_feet_of(_user)) + Vector2i(1, -30), Vector2i(6, 9))
+	var thread: int = _lit(await _snap(), over_the_hood)
+	assert_eq(thread > 4, all, "Waste Nothing: a thread of it goes into the hood")
 	if all:
 		_play_into(from + 3)
 		await _check_it_lands("Pick of the Crop: the one beside it")
@@ -527,11 +488,15 @@ func _check_the_last_straw(all: bool) -> Vector2i:
 	assert_eq(_count_leaning(), 3 if all else 0, "Cold Feet: they lean back")
 	if all:
 		for i: int in 3:
-			var frost: Rect2i = _at_the_feet(_battle.monsters[i].id)
-			assert_gt(_lit(await _snap(), frost), 3, "with frost at enemy %d's feet" % (i + 1))
+			assert_gt(await _lit_at_the_feet(i), 3, "with frost at enemy %d's feet" % (i + 1))
 	assert_gt(_bright(await _snap(), _box_of_the_weapon(_user)), 12, "the blade is full of it")
 	var light_on_it: int = _lit(await _snap(), _box_of_the_weapon(_user, 4), _any())
+	if all:
+		_shakes_it_off(_battle.monsters[2])
 	_play_frames(3)
+	if all:
+		assert_eq(_count_leaning(), 2, "whoever shakes it off stands up")
+		assert_eq(await _lit_at_the_feet(2), 0, "with no frost at its feet")
 	var feet: Rect2i = _at_the_feet(_battle.monsters[0].id)
 	assert_eq(_bright(await _snap(), feet), 0, "the second cut isn't down yet")
 	_play_to(from + 7)
@@ -546,6 +511,10 @@ func _check_the_last_straw(all: bool) -> Vector2i:
 		stands.append(_cut_over(await _snap(), _battle.monsters[i].id))
 	assert_gt(stands[0], 25, "one huge cut comes down on the nearest")
 	assert_eq(stands.slice(1), [0, 0] as Array[int], "and on nobody else")
+	_play_into(from + 9)
+	_no_sparks()
+	var behind := Rect2i(Vector2i(_feet_of(_user)) - Vector2i(50, 45), Vector2i(42, 31))
+	assert_eq(_lit(await _snap(), behind) > 3, all, "Passed Round: it jumps to the allies behind")
 	_play_into(from + 10)
 	_no_sparks()
 	var beside := Rect2i(feet.end - Vector2i(0, 2), Vector2i(40, 2))
@@ -576,15 +545,6 @@ func _count_beside_the_blade(tick: int) -> int:
 	return found
 
 
-## How many of the three enemies lean back, away from the Reaper.
-func _count_leaning() -> int:
-	var found: int = 0
-	for i: int in 3:
-		var mirror := _world.character(_battle.monsters[i].id).get_node(^"Mirror") as Node2D
-		found += 1 if mirror.rotation * _toward_foes() > 0.0 else 0
-	return found
-
-
 ## Passed Round: the light has jumped from the blade, and runs along the weapon of each ally.
 func _check_it_goes_round(all: bool) -> void:
 	var seen: Dictionary[int, bool] = {}
@@ -596,28 +556,6 @@ func _check_it_goes_round(all: bool) -> void:
 				seen[ally] = true
 		_play_frames()
 	assert_eq(seen.size(), 3 if all else 0, "Passed Round: along each ally's weapon")
-
-
-## The box round the weapon of hero [param id], as that is held in this frame, and [param around]
-## pixels about it.
-func _box_of_the_weapon(id: int, around: int = 0) -> Rect2i:
-	var weapon := _world.character(id).get_node(^"Mirror/Rig/weapon") as Sprite2D
-	var box := Rect2(SpriteBounds.opaque(weapon.texture as AtlasTexture))
-	box.position += weapon.offset
-	return Rect2i(weapon.global_transform * box).grow(around)
-
-
-## The box the Reaper's hood is in, its figure drawn [param off] its place.
-func _box_of_the_hood(off: Vector2 = Vector2.ZERO) -> Rect2i:
-	return Rect2i(Vector2i(_feet_of(_user) + off) - Vector2i(8, 26), Vector2i(17, 11))
-
-
-## The column that the pixels of [param drawn] have their middle in.
-static func _middle_of(drawn: Dictionary[Vector2i, Color]) -> float:
-	var sum: float = 0.0
-	for place: Vector2i in drawn:
-		sum += place.x
-	return sum / maxi(drawn.size(), 1)
 
 
 ## How many rows over the floor the cut stands that comes down on fighter [param id], of
@@ -682,23 +620,6 @@ func _check_the_harvest_moon(all: bool) -> void:
 	await _check_what_the_moon_leaves(from)
 
 
-## Of [param drawn], how many rows over the floor the highest pixel is.
-func _highest(drawn: Dictionary[Vector2i, Color]) -> int:
-	var high: int = 0
-	for place: Vector2i in drawn:
-		high = maxi(high, _floor_row() - place.y)
-	return high
-
-
-## How much of the moon is in the sky: the pixels over all heads between the Reaper and them, its
-## blade and what it holds left out.
-func _moon_seen() -> int:
-	var hood: float = _feet_of(_user).x + 14.0
-	var near: float = _feet_of(_battle.monsters[0].id).x
-	var drawn: Dictionary[Vector2i, Color] = await _snap()
-	return _lit(drawn, Rect2i(roundi(hood), _floor_row() - 70, roundi(near - hood), 43))
-
-
 ## In this frame one cut goes through each of them, far broader than a line.
 func _check_the_huge_swing() -> void:
 	await _check_it_lands("one swing")
@@ -719,22 +640,9 @@ func _check_they_look_up(from: int) -> void:
 		var body := Rect2i(SpriteBounds.body_rect(_world.character(_battle.monsters[i].id)))
 		var bright: int = _bright(drawn, body.grow(4))
 		assert_between(bright, 3, 24, "a small moon in each eye of enemy %d" % (i + 1))
-	var tank: float = _feet_of(_battle.heroes[0].id).x
-	var moon: int = roundi((tank + _feet_of(_battle.monsters[0].id).x) / 2.0)
-	var sits := Rect2i(moon - 6, _floor_row() - 45, 8, 14)
+	var sits: Rect2i = _where_the_wolf_sits()
 	assert_gt(_lit(drawn, sits, [_tone().colour]), 15, "Lone Wolf: it sits in the moon")
-	assert_eq(await _lit_from_above(), _ally_ids(), "By Moonlight: on each ally")
-
-
-## The allies over whose heads light falls in this frame.
-func _lit_from_above() -> Array[int]:
-	var found: Array[int] = []
-	var drawn: Dictionary[Vector2i, Color] = await _snap()
-	for ally: int in _ally_ids():
-		var head := Vector2i(_drawer().head_of(ally))
-		if _lit(drawn, Rect2i(head - Vector2i(9, 14), Vector2i(19, 10))) > 3:
-			found.append(ally)
-	return found
+	assert_eq(await _lit_from_above(_ally_ids()), _ally_ids(), "By Moonlight: on each ally")
 
 
 ## Lone Wolf: it runs along the floor, and on its tick bites the strongest and nobody else. Cold
@@ -776,17 +684,9 @@ func _check_what_the_moon_leaves(from: int) -> void:
 			assert_eq(shines, step.y == 1, "%d: a shine on enemy %d" % [step.x, i + 1])
 			assert_lt(await _shine_on(_battle.monsters[i].id), 8, "%d: a weak one" % step.x)
 		var lit: Array[int] = _ally_ids() if step.y == 1 else ([] as Array[int])
-		assert_eq(await _lit_from_above(), lit, "%d: light on each ally" % step.x)
+		assert_eq(await _lit_from_above(_ally_ids()), lit, "%d: light on each ally" % step.x)
 		assert_eq(await _moon_seen() > 0, step.y == 1, "%d: the moon is up" % step.x)
 	assert_eq((await _snap()).size(), 0, "and nothing is left")
-
-
-## In this frame a blow of the Reaper's lands on somebody, is seen on each it lands on and on no
-## enemy else.
-func _check_it_lands(what: String) -> void:
-	var struck: Array[int] = _named_at(_sim.tick)
-	assert_gt(struck.size(), 0, "%s lands on somebody" % what)
-	await _check_seen_at(struck, what)
 
 
 ## And its scythe swings as it does, bits of light fly, and with [param arc] the blade leaves one in
@@ -806,7 +706,8 @@ func _check_the_arc(what: String, arc: bool = true) -> void:
 
 
 ## A guardian is too heavy to be thrown about. It leans back a little where the others lean far and
-## turns round slower in the mist; and the roof over it, a low one, is over all of the cut on it.
+## turns round slower in the mist; and the roof over it, a low one, is over all of the cut on it. No
+## more is anything else of the Reaper's in the rock: its figure, its mist or a crow.
 func test_r3_a_guardian_is_heavy() -> void:
 	_fight(_five_of_each())
 	_calm()
@@ -824,23 +725,47 @@ func test_r3_a_guardian_is_heavy() -> void:
 		if ability == STRAW:
 			_play_into(from + 8)
 			var high: int = _cut_over(await _snap(), guardian)
-			assert_between(high, 40, LOW_ROOF * World.TILE, "the cut on it is under the roof")
+			assert_between(
+				high, 40, roundi(LOW_ROOF * World.TILE), "the cut on it is under the roof"
+			)
 		_let_it_be()
 	_stand_apart(MIST)
+	var inside: Rect2 = _close_in()
 	var mist: int = _cast(MIST).tick
 	var turned: Array[int] = [0, 0, 0]
 	var before: Array[float] = [1.0, 1.0, 1.0]
+	var been := Rect2(_feet_of(_user), Vector2.ZERO)
 	while _sim.tick < mist + 29:
 		_play_frames()
+		been = been.expand(_feet_of(_user) + _off_its_place())
 		for i: int in 3:
 			var way: float = _world.character(_battle.monsters[i].id).loans.squeezed.x
 			turned[i] += 1 if way != before[i] else 0
 			before[i] = way
 	assert_between(turned[0], 1, mini(turned[1], turned[2]) - 1, "it turns slower: %s" % [turned])
+	assert_between(been.end.x, _feet_of(_battle.monsters[2].id).x, inside.end.x - 9.0, "no wall")
+	var hood: float = been.position.y - HOOD_HIGH
+	assert_between(hood, inside.position.y, _floor_y() - 55.0, "nor roof is in its way")
+	var walls: Vector2 = (_fog().material as ShaderMaterial).get_shader_parameter(&"walls")
+	assert_eq(walls, Vector2(inside.position.x, inside.end.x), "and its mist lies between them")
+	_let_it_be()
+	_stand_apart(CORN)
+	inside = _close_in()
+	var corn: int = _cast(CORN).tick
+	var dark: Rect2i = await _where_crows_are(corn + 24)
+	assert_true(Rect2i(inside).encloses(dark), "no crow is in the rock: %s" % [dark])
 	_hold()
 	_use(STRAW)
 	_land(STRAW)
 	assert_gt(_cut_over(await _snap(), guardian), 0, "a bare cut is over its head too")
+
+
+## The far wall of the room is right behind the last enemy from here on. The room, in pixels.
+func _close_in() -> Rect2:
+	var room: LabyrinthChamber = _sim.expedition.chamber()
+	var wall: int = ceili(_battle.monsters[2].x + 0.5)
+	room.rect = room.rect.grow_side(SIDE_RIGHT, wall - room.rect.end.x)
+	return Rect2(room.rect.position * World.TILE, room.rect.size * World.TILE)
 
 
 ## A move whose use the game skipped, as after a hitch, lands where it would have, and from the side
@@ -856,102 +781,24 @@ func test_r3_what_lands_unannounced_is_in_its_place() -> void:
 		assert_eq(faces, -1.0, "%s: it faces the way the Reaper does" % ability)
 
 
-# --- R4 ------------------------------------------------------------------------
-
-
-## Cut short in any way, at any moment of a move, it has all its parts again at once, and once the
-## party walks on nothing of the move is left. A step and a strike of its own in the middle of one
-## cut nothing short.
-func test_r4_it_lets_go() -> void:
-	for ability: StringName in MOMENTS:
-		_fight(_five_of_each())
-		_check_a_step_in_its_middle(ability)
-		_check_it_lets_go(ability, MOMENTS[ability], CORN if ability == MIST else MIST)
-		assert_eq((await _snap()).size(), 0, "%s: walking on, with nothing left" % ability)
-	await _check_what_it_sent_out_lands()
-	_begins(MOON)
-	_play_to(_sim.tick + 3)
-	_stunned()
-	_play_to(_sim.tick + 4)
-	assert_eq((await _snap()).size(), 0, "a moon that is broken off goes down")
-	_let_it_be()
-	_play_a_move(STRAW, 2)
-	_fell_all()
-	_play_to(_sim.tick + 4)
-	assert_eq(_drawer().acts().size(), 0, "a full blade goes out as the fight is won")
-	_check_a_mist_told_late()
-
-
-## A slow frame tells of the use and of the fight won right after it at once: the mist lies where
-## the wind-up had it, though nobody is left there, and has no walls about it in a tunnel.
-func _check_a_mist_told_late() -> void:
-	_fight(_five_of_each())
-	_play_a_move(MIST, -1)
-	var fog: ReaperFog = (_drawer() as ReaperDrawer).fog
-	var row := Vector2(_feet_of(_user).x, _feet_of(_battle.monsters[2].id).x)
-	_sim.step()
-	_fell_all()
-	_frame(1)
-	assert_null(_battle, "(it is won in the same frame)")
-	assert_true(fog.visible, "the mist thins away")
-	for frames: int in 6:
-		assert_between(fog.span.x, row.x - 24.0, row.y, "from the Reaper on")
-		assert_between(fog.span.y, row.x, row.y + 40.0, "to the last of them")
-		_play_frames()
-	var in_a_tunnel: Callable = func() -> bool: return _sim.expedition.chamber() == null
-	assert_true(step_until(_sim, in_a_tunnel, 400), "(the party walks on into a tunnel)")
-	fog.lie(row.x, row.y, 9.0, 1.0)
-	assert_true(fog.visible, "it is there while it is asked for")
-
-
-## All of it is there: its mist has it no more.
-func _check_it_is_whole(what: String, slack: float = 0.0) -> void:
-	super(what, slack)
-	assert_almost_eq(_mist_of_its_own().apart, 0.0, slack, "%s: all of it" % what)
-
-
-## In the middle of its move the fight walks it a step and has it strike, once: the move has its
-## figure still, and alone, and as it ends the figure is where the fight took it.
-func _check_a_step_in_its_middle(ability: StringName) -> void:
-	_play_a_move(ability, GOES_ON[ability])
-	var had: bool = _is_out()
-	_fighter().x += 0.5
-	_fighter().ready_tick = _battle.tick
-	_fighter().attack_interval = NEVER
-	_play_to(_sim.tick + 1)
-	assert_eq(_is_out(), had, "%s: a step and a strike leave it as it is" % ability)
-	var own: HeroStrike = _world.bolts.strike_of(&"reaper")
-	assert_eq(own.stage, HeroStrike.Stage.REST, "%s: that has it alone" % ability)
-	var lands: int = _sim.tick + _fighter().strike_tick - _battle.tick
-	_play_to(_sim.tick + 50)
-	assert_eq(_named_at(lands).size(), 1, "%s: (it struck)" % ability)
-	assert_eq(_feet_of(_user).x, roundf(_fighter().x * World.TILE), "%s: (it walked)" % ability)
-	_check_it_is_whole("%s: it goes along" % ability)
-
-
-## What is on its way as the Reaper falls is seen as it lands, the cuts of the mist in the mist that
-## waits for them and thins away after the last.
-func _check_what_it_sent_out_lands() -> void:
-	_fight()
-	var fog: ReaperFog = (_drawer() as ReaperDrawer).fog
-	for ability: StringName in LANDS:
-		_play_a_move(ability, 1)
-		var used: int = _sim.tick - 1
-		_fell(_user)
-		for after: int in LANDS[ability]:
-			_play_into(used + after)
-			await _check_it_lands("%s: it has fallen, and the blow at %d" % [ability, after])
-			assert_eq(fog.visible, ability == MIST, "%s, %d: mist lies there" % [ability, after])
-		_play_to(_sim.tick + 5)
-		assert_false(fog.visible, "%s: and no more" % ability)
-		_let_it_be()
-
-
-# --- R6, R8 --------------------------------------------------------------------
+# --- R6, R7, R8 ----------------------------------------------------------------
 
 
 func test_r6_its_moment_in_the_showcase_shows_all_four() -> void:
 	_check_its_moment()
+
+
+## What the moves go by on the sheets of the others is read as a fight begins, not in its middle.
+func test_r7_no_sheet_is_read_in_a_fight() -> void:
+	_fight(_five_of_each())
+	_play_frames()
+	SpriteBounds._regions.clear()
+	_drawer()._on_sim_event(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, _sim.tick))
+	var read: Array[String] = SpriteBounds._regions.keys()
+	assert_gt(read.size(), 0, "(it reads some)")
+	for ability: StringName in _four:
+		_play_a_move(ability, 30)
+	assert_eq(SpriteBounds._regions.keys(), read, "and no others")
 
 
 ## In a frame between two of its beats the figure is elsewhere, as it is every frame while the Camp
