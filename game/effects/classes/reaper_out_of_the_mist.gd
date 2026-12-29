@@ -163,8 +163,20 @@ func started(event: SimEvent, ability: AbilityDef) -> void:
 		var was := drawer.shape_of(before) as Mist
 		mist.began = minf(_wound_up(before, was), 1.0)
 		mist.follow(was)
+		before.life = 0.0
 	drawer.keep(act, mist)
 	drawer.figures.take(act)
+
+
+## When only whoever it was for fell, the figure stays as far apart as it is until the next wind-up
+## can have begun.
+func dropped(act: ClassDrawer.Act) -> bool:
+	var goes_on: bool = drawer.world().simulation.expedition.battle != null
+	if not goes_on or not drawer.standing(act.source) or _is_held(act.source):
+		return false
+	act.life = act.age + HANGS_ON
+	drawer.figures.take(act)
+	return true
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:

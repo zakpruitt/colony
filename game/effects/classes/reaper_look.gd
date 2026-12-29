@@ -51,6 +51,9 @@ const RIM: Array[Vector3i] = [
 ]
 ## Seconds a wind-up's act is kept past its time, for the use to find it.
 const SLACK: float = 0.1
+## Seconds the act of a wind-up whose target fell waits for the next wind-up, which may begin on the
+## tick after.
+const HANGS_ON: float = 0.15
 ## Cold round the feet: how far to each side, how many wisps of it, how long one is, and how often a
 ## second one drifts across.
 const COLD_WIDE: float = 9.0

@@ -41,25 +41,6 @@ func advance(delta: float, catching_up: bool) -> void:
 	fog.end_frame(delta * GamePace.RATE)
 
 
-## A moon on its way up goes no further.
-func lost(id: int) -> void:
-	super(id)
-	(_looks[ReaperHarvestMoon.ID] as ReaperHarvestMoon).broken_off(id)
-
-
-## Nor when it is another ability that begins. When whoever a wind-up was for falls, the next begins
-## with nothing told between: what the first has up ends here, once the next has had it to go on
-## from.
-func _started(event: SimEvent, ability: AbilityDef) -> void:
-	if event.ability_id != ReaperHarvestMoon.ID:
-		(_looks[ReaperHarvestMoon.ID] as ReaperHarvestMoon).broken_off(event.source_id)
-	var given_up: Array = _winding.get(event.source_id, [])
-	_winding.erase(event.source_id)
-	super(event, ability)
-	for act: Act in given_up:
-		_acts.erase(act)
-
-
 func _on_sim_event(event: SimEvent) -> void:
 	super(event)
 	if event.kind == SimEvent.Kind.ENCOUNTER_STARTED:

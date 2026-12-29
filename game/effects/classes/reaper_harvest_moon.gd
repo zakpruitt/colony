@@ -278,11 +278,12 @@ var _wolf_open: Array[Vector4i] = stamp(WOLF_OPEN, Vector2i(20, 11))
 var _wolf_shut: Array[Vector4i] = stamp(WOLF_SHUT, Vector2i(20, 9))
 
 
-## Broken off in its wind-up, the moon goes as it does at the end.
-func broken_off(id: int) -> void:
-	var act: ClassDrawer.Act = _on_its_way(id)
-	if act != null:
-		ending(act)
+## The moon goes as it does at the end, a tick from now: until then it can be the next wind-up's.
+func dropped(act: ClassDrawer.Act) -> bool:
+	var moon := drawer.shape_of(act) as Moon
+	moon.wanes = minf(moon.wanes, act.age + HANGS_ON)
+	act.life = moon.wanes + WANES
+	return true
 
 
 ## When whoever it was for fell and it is begun again, the moon that is on its way goes on.
@@ -295,7 +296,6 @@ func started(event: SimEvent, _ability: AbilityDef) -> void:
 		moon.at = was.at
 		moon.began = _risen(was, before.age)
 		before.life = 0.0
-	drawer.used_by(event.source_id)  # it is out of its hands: it wanes when the wind-up is cut short
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
