@@ -208,6 +208,10 @@ sixtieth of a second on every machine and follows at once; run by hand without `
   Of 120 things the Reaper's four moves draw 45 could go with every test passing, and asking for each of them found a cut
   that was gone for a frame. Most holes were a "more light than before" where something else is lit as well: look where
   only that one thing can be.
+- **Set a limit halfway between what it reads with the thing there and what it reads without.** Have a copy's
+  `addons/gut/test.gd` print the numbers each assert compares, and look at the nearest: of the Reaper's 250 kinds eight
+  were a few pixels from one side (87 where 93 was the limit), which the next small change to its look would have set off
+  for nothing.
 - Assert the outcome the requirement names. "No error occurred" and "the method was called" are not outcomes.
 - A comparison of a count with sums made in the test passes when both are 0. Spec 045's Healing check on the
   last fight passed with healing left out of it, because that fight had no healing; make the test wait for
