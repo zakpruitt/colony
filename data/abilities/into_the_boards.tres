@@ -14,7 +14,7 @@ multiplier = 0.8
 script = ExtResource("2")
 lands = 4
 does = 2
-push_tiles = 2.5
+push_tiles = 24.0
 
 [sub_resource type="Resource" id="effect_3"]
 script = ExtResource("2")

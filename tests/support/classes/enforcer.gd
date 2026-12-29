@@ -52,7 +52,7 @@ func abilities() -> Dictionary[StringName, Array]:
 			&"dash",
 			[
 				_damage(L.ENEMIES, 0.8),
-				_push(L.ENEMIES, 2.5, 0.0),
+				_push(L.ENEMIES, 24.0, 0.0),
 				_damage(L.ENEMIES, 1.5, 0.0, 0.6),
 				_status_on(L.ENEMIES, S.STUNNED, 1.0, 0.0, 0.0, 0.6)
 			]
