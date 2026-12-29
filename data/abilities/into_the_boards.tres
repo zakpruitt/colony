@@ -75,7 +75,7 @@ adds = Array[ExtResource("2")]([SubResource("effect_6")])
 script = ExtResource("2")
 lands = 5
 does = 0
-multiplier = 2.0
+multiplier = 2.6
 delay = 1.6
 
 [sub_resource type="Resource" id="augment_4"]

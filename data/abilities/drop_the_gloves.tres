@@ -8,7 +8,7 @@
 script = ExtResource("2")
 lands = 0
 does = 0
-multiplier = 0.6
+multiplier = 0.4
 delay = 0.2
 repeats = 5
 every = 0.2
@@ -17,14 +17,14 @@ every = 0.2
 script = ExtResource("2")
 lands = 0
 does = 0
-multiplier = 2.0
+multiplier = 3.4
 delay = 1.3
 
 [sub_resource type="Resource" id="effect_3"]
 script = ExtResource("2")
 lands = 0
 does = 0
-multiplier = 0.6
+multiplier = 0.7
 delay = 1.5
 repeats = 5
 every = 0.2
@@ -69,7 +69,7 @@ adds = Array[ExtResource("2")]([SubResource("effect_5")])
 script = ExtResource("2")
 lands = 0
 does = 0
-multiplier = 1.2
+multiplier = 2.5
 low_health_below = 0.5
 low_multiplier = 2.0
 delay = 2.6

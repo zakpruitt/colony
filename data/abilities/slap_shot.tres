@@ -29,7 +29,7 @@ delay = 1.2
 script = ExtResource("2")
 lands = 4
 does = 0
-multiplier = 0.9
+multiplier = 1.2
 delay = 1.6
 
 [sub_resource type="Resource" id="augment_1"]

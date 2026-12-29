@@ -34,9 +34,9 @@ const SEEN: Dictionary[StringName, Array] = {
 			"1.2 enforcer hits enemy 1 for 480",
 			"1.2 enforcer hits enemy 2 for 480",
 			"1.2 enforcer hits enemy 3 for 480",
-			"1.6 enforcer hits enemy 1 for 180",
-			"1.6 enforcer hits enemy 2 for 180",
-			"1.6 enforcer hits enemy 3 for 180",
+			"1.6 enforcer hits enemy 1 for 240",
+			"1.6 enforcer hits enemy 2 for 240",
+			"1.6 enforcer hits enemy 3 for 240",
 			"1.6 enemy 1 bleeding 50.00",
 			"1.6 enemy 2 bleeding 50.00",
 			"1.6 enemy 3 bleeding 50.00",
@@ -105,7 +105,7 @@ const SEEN: Dictionary[StringName, Array] = {
 			"1.6 enforcer hits enemy 1 for 115",
 			"1.6 enforcer hits enemy 2 for 115",
 			"1.6 enforcer hits enemy 3 for 115",
-			"1.6 enforcer hits enemy 1 for 460",
+			"1.6 enforcer hits enemy 1 for 598",
 			"2.6 enemy 1 stunned no more",
 			"2.6 enemy 2 stunned no more",
 			"2.6 enemy 3 stunned no more",
@@ -118,41 +118,41 @@ const SEEN: Dictionary[StringName, Array] = {
 	&"drop_the_gloves":
 	[
 		[
-			"0.2 enforcer hits enemy 1 for 120",
-			"0.4 enforcer hits enemy 1 for 120",
-			"0.6 enforcer hits enemy 1 for 120",
-			"0.8 enforcer hits enemy 1 for 120",
-			"1.0 enforcer hits enemy 1 for 120",
-			"1.3 enforcer hits enemy 1 for 400",
+			"0.2 enforcer hits enemy 1 for 80",
+			"0.4 enforcer hits enemy 1 for 80",
+			"0.6 enforcer hits enemy 1 for 80",
+			"0.8 enforcer hits enemy 1 for 80",
+			"1.0 enforcer hits enemy 1 for 80",
+			"1.3 enforcer hits enemy 1 for 680",
 		],
 		[
 			"0.0 enemy 1 marked 1.20",
 			"0.0 enemy 1 stunned",
-			"0.2 enforcer hits enemy 1 for 144",
-			"0.4 enforcer hits enemy 1 for 144",
-			"0.6 enforcer hits enemy 1 for 144",
-			"0.8 enforcer hits enemy 1 for 144",
-			"1.0 enforcer hits enemy 1 for 144",
-			"1.3 enforcer hits enemy 1 for 480",
-			"1.5 enforcer hits enemy 1 for 144",
+			"0.2 enforcer hits enemy 1 for 96",
+			"0.4 enforcer hits enemy 1 for 96",
+			"0.6 enforcer hits enemy 1 for 96",
+			"0.8 enforcer hits enemy 1 for 96",
+			"1.0 enforcer hits enemy 1 for 96",
+			"1.3 enforcer hits enemy 1 for 816",
+			"1.5 enforcer hits enemy 1 for 168",
 			"1.5 enemy 1 stunned no more",
 			"1.6 enforcer hits enemy 2 for 120",
-			"1.7 enforcer hits enemy 1 for 144",
+			"1.7 enforcer hits enemy 1 for 168",
 			"1.8 enforcer hits enemy 2 for 120",
-			"1.9 enforcer hits enemy 1 for 144",
+			"1.9 enforcer hits enemy 1 for 168",
 			"2.0 enforcer hits enemy 2 for 120",
-			"2.1 enforcer hits enemy 1 for 144",
-			"2.3 enforcer hits enemy 1 for 144",
-			"2.6 enforcer hits enemy 1 for 288",
+			"2.1 enforcer hits enemy 1 for 168",
+			"2.3 enforcer hits enemy 1 for 168",
+			"2.6 enforcer hits enemy 1 for 600",
 			"5.0 enemy 1 marked no more",
 		],
 	],
 	&"hat_trick":
 	[
 		[
-			"0.3 enforcer hits enemy 1 for 160",
-			"0.8 enforcer hits enemy 1 for 220",
-			"1.3 enforcer hits enemy 1 for 320",
+			"0.3 enforcer hits enemy 1 for 180",
+			"0.8 enforcer hits enemy 1 for 260",
+			"1.3 enforcer hits enemy 1 for 400",
 			"1.9 enforcer hits enemy 1 for 50",
 			"1.9 enforcer hits enemy 2 for 50",
 			"1.9 enforcer hits enemy 3 for 50",
@@ -167,14 +167,14 @@ const SEEN: Dictionary[StringName, Array] = {
 			"2.8 enforcer hits enemy 3 for 50",
 		],
 		[
-			"0.3 enforcer hits enemy 1 for 160",
-			"0.8 enforcer hits enemy 1 for 220",
-			"1.3 enforcer hits enemy 1 for 320",
+			"0.3 enforcer hits enemy 1 for 180",
+			"0.8 enforcer hits enemy 1 for 260",
+			"1.3 enforcer hits enemy 1 for 400",
 			"1.3 bard mighty 1.20",
 			"1.3 cleric mighty 1.20",
 			"1.3 enforcer mighty 1.20",
 			"1.3 knight mighty 1.20",
-			"1.8 enforcer hits enemy 1 for 528",
+			"1.8 enforcer hits enemy 1 for 960",
 			"1.8 enemy 1 stunned",
 			"1.8 enemy 2 stunned",
 			"1.8 enemy 3 stunned",
@@ -197,18 +197,18 @@ const SEEN: Dictionary[StringName, Array] = {
 			"2.8 enemy 1 stunned no more",
 			"2.8 enemy 2 stunned no more",
 			"2.8 enemy 3 stunned no more",
-			"3.1 enforcer hits enemy 1 for 60",
-			"3.1 enforcer hits enemy 2 for 60",
-			"3.1 enforcer hits enemy 3 for 60",
-			"3.4 enforcer hits enemy 1 for 60",
-			"3.4 enforcer hits enemy 2 for 60",
-			"3.4 enforcer hits enemy 3 for 60",
-			"3.7 enforcer hits enemy 1 for 60",
-			"3.7 enforcer hits enemy 2 for 60",
-			"3.7 enforcer hits enemy 3 for 60",
-			"4.0 enforcer hits enemy 1 for 60",
-			"4.0 enforcer hits enemy 2 for 60",
-			"4.0 enforcer hits enemy 3 for 60",
+			"3.1 enforcer hits enemy 1 for 96",
+			"3.1 enforcer hits enemy 2 for 96",
+			"3.1 enforcer hits enemy 3 for 96",
+			"3.4 enforcer hits enemy 1 for 96",
+			"3.4 enforcer hits enemy 2 for 96",
+			"3.4 enforcer hits enemy 3 for 96",
+			"3.7 enforcer hits enemy 1 for 96",
+			"3.7 enforcer hits enemy 2 for 96",
+			"3.7 enforcer hits enemy 3 for 96",
+			"4.0 enforcer hits enemy 1 for 96",
+			"4.0 enforcer hits enemy 2 for 96",
+			"4.0 enforcer hits enemy 3 for 96",
 			"5.3 bard mighty no more",
 			"5.3 cleric mighty no more",
 			"5.3 enforcer mighty no more",
@@ -272,7 +272,7 @@ func abilities() -> Dictionary[StringName, Array]:
 			&"dash",
 			[
 				_damage(L.ENEMIES, 0.8),
-				_push(L.ENEMIES, 24.0, 0.0),
+				_push(L.ENEMIES, 24.0, 0.0).merged({"repeats": 4, "every": 0.2}),
 				_damage(L.ENEMIES, 1.5, 0.0, 0.6),
 				_status_on(L.ENEMIES, S.STUNNED, 1.0, 0.0, 0.0, 0.6)
 			]
@@ -284,7 +284,7 @@ func abilities() -> Dictionary[StringName, Array]:
 			8.0,
 			0.3,
 			&"flourish",
-			[_damage(L.TARGET, 0.6, 0.0, 0.2, 5, 0.2), _damage(L.TARGET, 2.0, 0.0, 1.3)]
+			[_damage(L.TARGET, 0.4, 0.0, 0.2, 5, 0.2), _damage(L.TARGET, 3.4, 0.0, 1.3)]
 		],
 		&"hat_trick":
 		[
@@ -294,9 +294,9 @@ func abilities() -> Dictionary[StringName, Array]:
 			0.4,
 			&"throw",
 			[
-				_damage(L.TARGET, 0.8, 0.0, 0.3),
-				_damage(L.NEAREST_ENEMY, 1.1, 0.0, 0.8),
-				_damage(L.NEAREST_ENEMY, 1.6, 0.0, 1.3),
+				_damage(L.TARGET, 0.9, 0.0, 0.3),
+				_damage(L.NEAREST_ENEMY, 1.3, 0.0, 0.8),
+				_damage(L.NEAREST_ENEMY, 2.0, 0.0, 1.3),
 				_damage(L.ENEMIES, 0.25, 0.0, 1.9, 4, 0.3)
 			]
 		],
@@ -307,7 +307,7 @@ func augments() -> Dictionary[StringName, Array]:
 	return {
 		&"slap_shot":
 		[
-			[&"one_timer", &"", 0.0, [_damage(L.ENEMIES, 0.9, 0.0, 1.6)]],
+			[&"one_timer", &"", 0.0, [_damage(L.ENEMIES, 1.2, 0.0, 1.6)]],
 			[&"frozen_puck", &"", 0.0, [_status_on(L.ENEMIES, S.SLOWED, 4.0, 1.4, 0.0, 0.3)]],
 			[&"top_corner", &"", 0.0, [], {"crits": true}],
 			[&"deflection", &"one_timer", 0.0, [_damage(L.AROUND_TARGET, 0.7, 2.0, 0.5)]],
@@ -323,12 +323,12 @@ func augments() -> Dictionary[StringName, Array]:
 			[&"full_speed", &"", 0.0, [], {"strengthens": 0.5}],
 			[&"pinned", &"", 0.0, [_status_on(L.ENEMIES, S.STUNNED, 2.0, 0.0, 0.0, 0.6)]],
 			[&"broken_pane", &"", 0.0, [_damage(L.ENEMIES, 0.5, 0.0, 1.0, 3, 0.3)]],
-			[&"finish_your_check", &"full_speed", 0.0, [_damage(L.NEAREST_ENEMY, 2.0, 0.0, 1.6)]],
+			[&"finish_your_check", &"full_speed", 0.0, [_damage(L.NEAREST_ENEMY, 2.6, 0.0, 1.6)]],
 			[&"big_hit", &"pinned", 0.0, [_status_on(L.ALLIES, S.MIGHTY, 5.0, 1.15, 0.0, 0.6)]],
 		],
 		&"drop_the_gloves":
 		[
-			[&"five_for_fighting", &"", 0.0, [_damage(L.TARGET, 0.6, 0.0, 1.5, 5, 0.2)]],
+			[&"five_for_fighting", &"", 0.0, [_damage(L.TARGET, 0.7, 0.0, 1.5, 5, 0.2)]],
 			[&"over_the_head", &"", 0.0, [_status_on(L.TARGET, S.STUNNED, 1.5)]],
 			[&"helmet_off", &"", 0.0, [_status_on(L.TARGET, S.MARKED, 5.0, 1.2)]],
 			[
@@ -336,7 +336,7 @@ func augments() -> Dictionary[StringName, Array]:
 				&"five_for_fighting",
 				0.0,
 				[
-					_damage(L.TARGET, 1.2, 0.0, 2.6).merged(
+					_damage(L.TARGET, 2.5, 0.0, 2.6).merged(
 						{"low_health_below": 0.5, "low_multiplier": 2.0}
 					)
 				]
@@ -345,8 +345,8 @@ func augments() -> Dictionary[StringName, Array]:
 		],
 		&"hat_trick":
 		[
-			[&"overtime", &"", 0.0, [_damage(L.NEAREST_ENEMY, 2.2, 0.0, 1.8)]],
-			[&"more_hats", &"", 0.0, [_damage(L.ENEMIES, 0.25, 0.0, 3.1, 4, 0.3)]],
+			[&"overtime", &"", 0.0, [_damage(L.NEAREST_ENEMY, 4.0, 0.0, 1.8)]],
+			[&"more_hats", &"", 0.0, [_damage(L.ENEMIES, 0.4, 0.0, 3.1, 4, 0.3)]],
 			[&"spare_hat", &"", 0.0, [_of_health(L.ALLIES, S.SHIELDED, 5.0, 0.08, 0.0, 1.9)]],
 			[
 				&"goal_horn",
