@@ -1,14 +1,14 @@
 extends CharmerFixture
 ## Acceptance tests for specs/407-the-charmer/spec.md: what its cards say is so in a fight (R2), and
-## each move is drawn on its beat (R3), with nothing read for it in a fight (R7). That it lets go (R4)
-## and leaves nothing over an empty place (R8) is test_407_the_charmer_lets_go; R1 is
+## each move is drawn on its beat (R3), with nothing read for it in a fight (R7). That it lets go
+## (R4) and leaves nothing over an empty place (R8) is test_407_the_charmer_lets_go; R1 is
 ## test_380_every_class with the Charmer's table, R6 and the rest of R7 the tests over every hero,
 ## and R5 the tables of `dev.py parties` in the pull request.
 
 ## What its cards promise, second by second, is with its numbers.
 const TABLE := preload("res://tests/support/classes/charmer.gd")
-## The ticks after the bite at which what the snake has eaten goes on a step, and is hurt by that with
-## an augment.
+## The ticks after the bite at which what the snake has eaten goes on a step, and is hurt by that
+## with an augment.
 const STEPS: Array[int] = [5, 10, 15, 20]
 ## How far a guardian may be from its place, in pixels, and lean, in radians, as it shudders.
 const SHUDDERS: float = 2.0
@@ -905,7 +905,7 @@ func _over_its_back() -> Rect2i:
 func test_r7_no_sheet_is_read_in_a_fight() -> void:
 	_fight(_five_of_each())
 	_play_frames()
-	# The world reads each sheet it sees as well, over the frames after: that is done before this asks.
+	# The world reads each sheet it sees as well, over the frames after: that is done here first.
 	var due: Array[String] = _world.cast.reach_due
 	SpriteBounds.measure_ahead(due, SpriteBounds.REACH_STEPS * due.size())
 	var faces: Dictionary[int, CharmerFaces.Face] = (_drawer() as CharmerDrawer).faces._faces

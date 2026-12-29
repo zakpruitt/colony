@@ -1,7 +1,7 @@
 extends CharmerFixture
 ## Acceptance tests for R4 and R8 of specs/407-the-charmer/spec.md: whatever cuts a move of the
-## Charmer's short, it has its snake and all its parts again at once (R4), and nothing hangs over the
-## place of somebody the snake has swallowed (R8). The rest of the spec is test_407_the_charmer.
+## Charmer's short, it has its snake and all its parts again at once (R4), and nothing hangs over
+## the place of somebody the snake has swallowed (R8). The rest of the spec is test_407_the_charmer.
 
 ## The bright point a hero's blow strikes at.
 const Contacts := preload("res://game/effects/cast_sparks.gd")

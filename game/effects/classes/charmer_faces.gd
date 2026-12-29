@@ -65,8 +65,8 @@ func body_of(id: int) -> Rect2:
 	return _seen(id, face.body, face.body_box)
 
 
-## Looks over the enemies of the fight that begins, and forgets those of the one before it. How large
-## each is all over is read from its sheet here too: one that is thrown turns about that
+## Looks over the enemies of the fight that begins, and forgets those of the one before it. How
+## large each is all over is read from its sheet here too: one that is thrown turns about that
 ## ([CharmerThrown]).
 func learn() -> void:
 	_faces.clear()
