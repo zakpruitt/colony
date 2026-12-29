@@ -738,11 +738,11 @@ the frames) and `spark` (`white`), all Deepglow sheets.
   pixel down and right: `white` on a monster, the hero's class colour on a hero, `gold` with `!` for a
   crit (on either), `bone` `+N` for a heal. Of the crits' numbers that show only the biggest is large, at
   3x: one that comes and is bigger takes the size over, and the one that had it goes on at 2x, as after a
-  pop. Where many hits are crits, the names and the other numbers so keep their room. The number of a
-  burning or bleeding status is the class colour of the hero who put the status there, and as above when
-  no hero did (`AbilityEffects.number_color`). Start above the status marks. With six numbers already
-  visible, a new one at 2x starts without its pop and lasts 0.52 s. The large one and joined totals keep
-  theirs.
+  pop; one that came smaller stays at 2x when it has gone. Where many hits are crits, the names and the
+  other numbers so keep their room. The number of a burning or bleeding status is the class colour of the
+  hero who put the status there, and as above when no hero did (`AbilityEffects.number_color`). Start
+  above the status marks. With six numbers already visible, a new one at 2x starts without its pop and
+  lasts 0.52 s. The large one and joined totals keep theirs.
 - **Banners** use the same font: `WIPED` is `bone`; `LEVEL UP`, the words of a stage made safe
   (`MOSSY HOLLOW 3 STABLE`) and `GUARDIAN SLAIN` are `gold`. The bits that rise with a level are `gold`
   and `white`. A revival's light is a column of the revived hero's class colour round a `white` core,

@@ -2927,7 +2927,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   amount (`FxText.amount`) and writes it by `UiFormat.short_count`, as it appears and as it grows. Of the critical hits'
   numbers that show (`FxText.critical`) only the one that says the most is large (`CRIT_SCALE`, drawn over the others): one
   that comes, or takes an amount, and says more than every other has the size from then on, and the one that had it goes
-  on at the ordinary size. When six numbers are showing, new ones of the ordinary
+  on at the ordinary size; no other takes it up as the large one goes. When six numbers are showing, new ones of the ordinary
   size skip the opening pop and leave after 0.52 s. This is set before path placement. The beats of the loop (a level up, resting
   z's, the WIPED and stable banners, a revival's light, a guardian's coming, its flare as its fury rises
   and its fall) are
