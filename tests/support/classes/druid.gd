@@ -228,6 +228,22 @@ const SEEN: Dictionary[StringName, Array] = {
 }
 
 
+## What its heals are measured by in the calm fight, the health of each hero in the order of their
+## roles, and that of all while the stag is wanted: no ally is below the share under which its
+## healer mends first.
+const HEALS_BY: int = 100
+const HURT: Array[int] = [600, 400, 500, 600]
+const HARDLY_HURT: int = 850
+
+
+## Makes the calm fight [param battle] ready for ability [param id] of the Druid [param user]: it is
+## wanted, on the Rogue if on one ally.
+static func make_ready(battle: Battle, user: Combatant, id: StringName) -> void:
+	user.heal_power = HEALS_BY
+	for i: int in battle.heroes.size():
+		battle.heroes[i].health = HARDLY_HURT if id == &"great_stag" else HURT[i]
+
+
 func fields() -> Dictionary:
 	return {
 		"display_name": "Druid",

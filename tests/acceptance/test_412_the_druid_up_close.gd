@@ -4,7 +4,9 @@ extends HeroCardsFixture
 ## a monster draws on itself as a look has its figure pressed flat.
 
 const SEED: int = 10
+const BARKSKIN: StringName = &"barkskin"
 const OAK: StringName = &"old_oak"
+const TABLE := preload("res://tests/support/classes/druid.gd")
 ## The ticks after its use in which an oak heals, and how many of the four it is to be over then.
 const HEALS: Array[int] = [8, 18, 28, 38]
 const MOST_OF_THEM: int = 3
@@ -23,6 +25,10 @@ const CEILING: float = 70.0
 func before_all() -> void:
 	super()
 	_of_class(&"druid", SEED)
+
+
+func _make_ready(ability: StringName) -> void:
+	TABLE.make_ready(_battle, _fighter(), ability)
 
 
 # --- Where it stands ------------------------------------------------------------
@@ -51,6 +57,30 @@ func test_r3_an_oak_planted_as_a_fight_begins_is_over_the_party() -> void:
 				var inside: bool = place.x >= floors.x and place.x < floors.y + int(World.TILE)
 				out += 1 if not inside and place.y < _floor_row() - LEAVES.x else 0
 			assert_eq(out, 0, "%d: pixels of it over the rock" % heal)
+
+
+# --- What becomes of it ----------------------------------------------------------
+
+
+## Once the shield that the bark was is used up, its last layer stays as it is, whatever another
+## shield on that ally takes: a leaf of the oak's is one.
+func test_r3_used_up_bark_does_not_grow_back() -> void:
+	_fight()
+	_stand_apart(BARKSKIN)
+	var ally: Combatant = _battle.heroes[1]
+	var from: int = _cast(BARKSKIN).tick
+	_play_to(from + 8)
+	var shield: float = ally.statuses[AbilityEffect.Status.SHIELDED].amount
+	_strike(_battle.monsters[0], ally, ceili(shield) + 1)
+	_play_to(from + 20)
+	var coat: Rect2i = _about(ally.id, 18)
+	var left: int = _lit(await _snap(), coat)
+	assert_gt(left, 20, "(a thin layer is left)")
+	for blow: int in 4:
+		_shielded(ally, 50)
+		_strike(_battle.monsters[0], ally, 10)
+		_play_to(from + 21 + blow)
+		assert_eq(_lit(await _snap(), coat), left, "blow %d takes and adds nothing" % blow)
 
 
 # --- R8 ------------------------------------------------------------------------

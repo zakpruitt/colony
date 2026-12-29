@@ -128,12 +128,13 @@ func status(event: SimEvent) -> void:
 	_put_on(coats, plate, act.salt + 11 * (coats.worn.size() + 1))
 
 
-## A blow that a shield took, on somebody who wears bark of the newest use that has some on it.
+## A blow that a shield took, on somebody who wears bark of the newest use that has some on it. Bark
+## that is used up is no shield any more: some other took the blow, and that leaves it as it is.
 func heard(event: SimEvent) -> void:
 	if event.kind != SimEvent.Kind.MISSED or not event.flag:
 		return
 	var act: ClassDrawer.Act = _newest_on(event.target_id)
-	if act == null:
+	if act == null or _coat_on(act, event.target_id).is_worn():
 		return
 	var bearer: CharacterSprite = drawer.world().character(event.target_id)
 	var from: CharacterSprite = drawer.world().character(event.source_id)

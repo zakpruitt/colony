@@ -13,11 +13,6 @@ const OAK: StringName = &"old_oak"
 const STAG: StringName = &"great_stag"
 ## What its cards promise, second by second, is with its numbers.
 const TABLE := preload("res://tests/support/classes/druid.gd")
-## What its heals are measured by here, and the health of each hero in the order of their roles.
-const HEALS_BY: int = 100
-const HURT: Array[int] = [600, 400, 500, 600]
-## And while the stag is wanted: no ally is below the share under which its healer mends first.
-const HARDLY_HURT: int = 850
 ## While what is drawn is looked at, the Druid stands hindmost, so many tiles from the wall behind
 ## it, its allies so far from one another in front of it, and the enemies so far from it.
 const FROM_THE_WALL: float = 2.0
@@ -60,9 +55,7 @@ func test_r2_each_card_is_true() -> void:
 
 
 func _make_ready(ability: StringName) -> void:
-	_fighter().heal_power = HEALS_BY
-	for i: int in _battle.heroes.size():
-		_battle.heroes[i].health = HARDLY_HURT if ability == STAG else HURT[i]
+	TABLE.make_ready(_battle, _fighter(), ability)
 
 
 func _stand_apart(ability: StringName, apart: Array[float] = _apart) -> void:
