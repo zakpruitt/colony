@@ -1,6 +1,7 @@
 extends HeroCardsFixture
 ## Acceptance tests for specs/412-the-druid/spec.md, R3, R4 and R8: what the walk through its four
-## moves (test_412_the_druid) goes past. Where each stands in a fight that has just begun.
+## moves (test_412_the_druid) goes past. Where each stands in a fight that has just begun, and what
+## a monster draws on itself as a look has its figure pressed flat.
 
 const SEED: int = 10
 const OAK: StringName = &"old_oak"
@@ -11,6 +12,8 @@ const MOST_OF_THEM: int = 3
 ## them are over one who stands under its crown: there are three times as many over its middle.
 const LEAVES := Vector2i(30, 80)
 const ENOUGH: int = 150
+## How flat a monster is pressed.
+const PRESSED := Vector2(1.4, 0.3)
 
 
 func before_all() -> void:
@@ -44,6 +47,62 @@ func test_r3_an_oak_planted_as_a_fight_begins_is_over_the_party() -> void:
 				var inside: bool = place.x >= floors.x and place.x < floors.y + int(World.TILE)
 				out += 1 if not inside and place.y < _floor_row() - LEAVES.x else 0
 			assert_eq(out, 0, "%d: pixels of it over the rock" % heal)
+
+
+# --- R8 ------------------------------------------------------------------------
+
+
+## A monster that a look has pressed flat is flat whole: what its own script draws on it goes with
+## its figure, a skeleton's rags as an imp's flame. A spider has torn its thread, as when it is
+## thrown. Once nobody asks for that any more each is as it was.
+func test_r8_flat_whole() -> void:
+	for id: StringName in Content.monster_ids():
+		var sprite: CharacterSprite = _monster_alone(id)
+		var stands: float = _highest(await _drawn_on(sprite))
+		var tall: float = -SpriteBounds.box_of(sprite).position.y
+		sprite.loans.squeeze(PRESSED)
+		var lies: float = _highest(await _drawn_on(sprite))
+		var top: float = sprite.monster.hover() + tall * PRESSED.y
+		assert_lte(lies, top + 1.0, "%s: nothing it draws is higher than its figure" % id)
+		for frame: int in 2:
+			sprite.advance(STEP)
+		var after: float = _highest(await _drawn_on(sprite))
+		assert_almost_eq(after, stands, 3.0, "%s: it is whole again" % id)
+		if id == &"spider":
+			var near: float = sprite.monster.hover() + 2.0 * tall
+			assert_gt(after, near, "%s: (it hangs from a thread)" % id)
+			sprite.loans.move_figure(Vector2.ZERO, PI)
+			for at: Vector2 in await _drawn_on(sprite):
+				assert_lt(at.length(), near, "%s: thrown, it has none" % id)
+
+
+## Monster [param id] in no world, posed once and moved on by nobody.
+func _monster_alone(id: StringName) -> CharacterSprite:
+	var sprite: CharacterSprite = CharacterSprite.for_monster(id)
+	add_child_autofree(sprite)
+	sprite.set_process(false)
+	sprite.advance(STEP)
+	return sprite
+
+
+## Every pixel that the script of [param sprite] draws, from its feet, in the first frame in which
+## it draws something.
+func _drawn_on(sprite: CharacterSprite) -> PackedVector2Array:
+	var moves: MonsterMoves = sprite.monster.moves
+	moves.recording = true
+	moves.drawn_at.clear()
+	while moves.drawn_at.is_empty():
+		sprite.monster.body.t += STEP
+		sprite.monster.queue_redraw()
+		await wait_process_frames(2)
+	return sprite.monster.drawn_through * moves.drawn_at
+
+
+static func _highest(places: PackedVector2Array) -> float:
+	var highest: float = -INF
+	for at: Vector2 in places:
+		highest = maxf(highest, -at.y)
+	return highest
 
 
 # --- What is drawn --------------------------------------------------------------

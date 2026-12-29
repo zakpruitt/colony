@@ -51,6 +51,10 @@ var bits: MonsterBits = MonsterBits.new()
 var pace: float = 1.0
 ## How many times its script was asked for a pose.
 var poses: int = 0
+## What its script draws goes through this, from the feet in the sheet's pixels to its sprite's
+## place: turned and moved as its Mirror is, and squeezed with its figure about where that stands
+## ([SpriteLoans]).
+var drawn_through: Transform2D = Transform2D.IDENTITY
 
 var _id: StringName
 var _sheet: PixelSheet
@@ -140,15 +144,6 @@ static func make(
 func take_phase(phase: float) -> void:
 	body.t = phase * T_SPREAD
 	_blink_start = phase * BLINK_EVERY
-
-
-## What its script draws goes through this, from the feet in the sheet's pixels to its sprite's
-## place: turned and moved as its Mirror is, and squeezed with its figure about where that stands
-## ([SpriteLoans]).
-func drawn_through() -> Transform2D:
-	var share: Vector2 = _squeezed()
-	var feet: Vector2 = body.figure() * Vector2(0.5, 1.0)
-	return _mirror.transform * Transform2D(0.0, share, 0.0, feet * (Vector2.ONE - share))
 
 
 ## How many pixels its figure floats over its feet.
@@ -322,10 +317,14 @@ func _draw() -> void:
 	if not _sprite.visible:
 		return
 	if not _dead():
+		var share: Vector2 = _squeezed()
+		var feet: Vector2 = body.figure() * Vector2(0.5, 1.0)
+		var about_them := Transform2D(0.0, share, 0.0, feet * (Vector2.ONE - share))
+		drawn_through = _mirror.transform * about_them
 		var over: float = body.ceiling
 		if _is_torn_loose():
 			body.ceiling = 0.0
-		draw_set_transform_matrix(drawn_through())
+		draw_set_transform_matrix(drawn_through)
 		moves.draw(body, self)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		body.ceiling = over

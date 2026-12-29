@@ -1,8 +1,9 @@
 extends HeroCardsFixture
 ## Acceptance tests for specs/412-the-druid/spec.md: what its cards say is so in a fight (R2), each
-## move is seen on its beat (R3) and lets go of its figure (R4), the showcase plays all four (R6),
-## no move makes or reads anything in a fight (R7), and a monster pressed flat is flat whole (R8).
-## The tests over every hero hold R1, R6 and R7 too, and the tables of `dev.py parties` R5.
+## move is seen on its beat (R3) and lets go of its figure (R4), the showcase plays all four (R6)
+## and no move makes or reads anything in a fight (R7). What that walk through the moves goes past
+## is in test_412_the_druid_up_close, R8 too. The tests over every hero hold R1, R6 and R7 as well,
+## and the tables of `dev.py parties` R5.
 
 ## A fight in a wide room, whose party walks right.
 const SEED: int = 10
@@ -43,8 +44,6 @@ const AT_OTHERS_TOO: Dictionary[StringName, int] = {SEEDLING: 30, STAG: 11}
 const SHUDDERS: int = 6
 const SHUDDERS_OVER: float = 0.35
 const SHOWCASE: String = "res://game/dev/showcase.tscn"
-## How flat a monster is pressed for R8.
-const PRESSED := Vector2(1.4, 0.3)
 
 
 func before_all() -> void:
@@ -768,56 +767,6 @@ func _made_and_read(sheets: Dictionary[String, bool]) -> Array[int]:
 	for part: String in SpriteBounds._regions:
 		parts += 1 if sheets.has(part.get_slice(" ", 0)) else 0
 	return [DruidStamp._made.size(), textures, HeroHat._crowns.size(), parts]
-
-
-# --- R8 ------------------------------------------------------------------------
-
-
-## A monster that a look has pressed flat is flat whole: what its own script draws on it goes with
-## its figure, a skeleton's rags as an imp's flame. A spider has torn its thread, as when it is
-## thrown. Once nobody asks for that any more each is as it was.
-func test_r8_flat_whole() -> void:
-	for id: StringName in Content.monster_ids():
-		var sprite: CharacterSprite = CharacterSprite.for_monster(id)
-		add_child_autofree(sprite)
-		sprite.set_process(false)
-		sprite.advance(STEP)
-		var stands: float = _highest(await _drawn_on(sprite))
-		var tall: float = -SpriteBounds.box_of(sprite).position.y
-		sprite.loans.squeeze(PRESSED)
-		var lies: float = _highest(await _drawn_on(sprite))
-		var top: float = sprite.monster.hover() + tall * PRESSED.y
-		assert_lte(lies, top + 1.0, "%s: nothing it draws is higher than its figure" % id)
-		for frame: int in 2:
-			sprite.advance(STEP)
-		var after: float = _highest(await _drawn_on(sprite))
-		assert_almost_eq(after, stands, 3.0, "%s: it is whole again" % id)
-		if id == &"spider":
-			var near: float = sprite.monster.hover() + 2.0 * tall
-			assert_gt(after, near, "%s: (it hangs from a thread)" % id)
-			sprite.loans.move_figure(Vector2.ZERO, PI)
-			for at: Vector2 in await _drawn_on(sprite):
-				assert_lt(at.length(), near, "%s: thrown, it has none" % id)
-
-
-## Every pixel that the script of [param sprite] draws, from its feet, in the first frame in which
-## it draws something.
-func _drawn_on(sprite: CharacterSprite) -> PackedVector2Array:
-	var moves: MonsterMoves = sprite.monster.moves
-	moves.recording = true
-	moves.drawn_at.clear()
-	while moves.drawn_at.is_empty():
-		sprite.monster.body.t += STEP
-		sprite.monster.queue_redraw()
-		await wait_process_frames(2)
-	return sprite.monster.drawn_through() * moves.drawn_at
-
-
-static func _highest(places: PackedVector2Array) -> float:
-	var highest: float = -INF
-	for at: Vector2 in places:
-		highest = maxf(highest, -at.y)
-	return highest
 
 
 # --- What is drawn --------------------------------------------------------------
