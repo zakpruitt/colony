@@ -18,8 +18,9 @@ const WATCH_TICKS: int = 85
 ## The Knight's, whose landings its drawer does not keep in its book: Cinder Cleave's are shown as
 ## they are told, and Ember Guard's by the status alone.
 const NOT_BOOKED: Array[StringName] = [&"cinder_cleave", &"ember_guard"]
-## Those whose look gives a wind-up that is lost an end of its own: the moths fly home.
-const END_IN_THEIR_WAY: Array[StringName] = [&"moths"]
+## Those whose look gives a wind-up that is lost an end of its own: the moths fly home, and the ring
+## that the stag was to come out of shuts.
+const END_IN_THEIR_WAY: Array[StringName] = [&"moths", &"great_stag"]
 
 ## How many abilities showed their wind-up and began it again ([method _check_a_lost_wind_up]).
 var _seen_twice: int = 0

@@ -18,6 +18,11 @@ class Shown:
 	var run := DruidRun.new()
 	## How far the ring reaches from its middle each way, all of it under the rock.
 	var ring: Vector2 = RING
+	## How much of the time that takes it has opened for (0 to 1), for how long its dashes have run
+	## round, and whether the call it was opened for has come to nothing.
+	var opened: float = 0.0
+	var turns: float = 0.0
+	var is_lost: bool = false
 	## So long after the stag each hind runs.
 	var herd := PackedFloat32Array()
 	var grass: DruidGrass
@@ -131,8 +136,22 @@ static func make_ready() -> void:
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
+	var before: ClassDrawer.Act = drawer.find(&"calling", event.source_id)
 	var act: ClassDrawer.Act = begin(&"calling", event, ability.windup + SLACK)
-	drawer.keep(act, _called(act))
+	var shown: Shown = _called(act)
+	var left := drawer.shape_of(before) as Shown if before != null else null
+	if left != null and left.is_lost and left.run.way == shown.run.way:
+		shown = left
+		shown.is_lost = false
+		before.life = 0.0
+	drawer.keep(act, shown)
+
+
+## The ring shuts, unless the next call begins before it has: that takes it over as it stands.
+func dropped(act: ClassDrawer.Act) -> bool:
+	(drawer.shape_of(act) as Shown).is_lost = true
+	act.life = act.age + CLOSES
+	return true
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -302,9 +321,12 @@ func ending(act: ClassDrawer.Act) -> void:
 
 
 func tick(act: ClassDrawer.Act, delta: float) -> void:
-	if act.look != &"stag":
-		return
 	var shown := drawer.shape_of(act) as Shown
+	shown.turns += delta
+	if act.look == &"calling":
+		var more: float = -delta / CLOSES if shown.is_lost else delta / OPENS
+		shown.opened = clampf(shown.opened + more, 0.0, 1.0)
+		return
 	var run: DruidRun = shown.run
 	if act.age < minf(shown.goes, run.is_gone()):
 		_shed(act, shown, delta)
@@ -392,14 +414,14 @@ func _end_of_way(act: ClassDrawer.Act, run: DruidRun) -> float:
 func draw_behind(act: ClassDrawer.Act, canvas: DrawerCanvas) -> void:
 	var shown := drawer.shape_of(act) as Shown
 	if act.look == &"calling":
-		_draw_ring(shown, canvas, DrawerMath.ease_out(act.age / OPENS), act.age)
+		_draw_ring(shown, canvas, DrawerMath.ease_out(shown.opened))
 		return
 	var age: float = act.age
 	if shown.grass != null:
 		var beats: float = floorf(age - shown.mends)
 		var lights: float = shown.mends + beats if beats >= 1.0 else INF
 		shown.grass.paint(self, canvas, age, lights, shown.withers)
-	_draw_ring(shown, canvas, _how_open(shown, age), age)
+	_draw_ring(shown, canvas, _how_open(shown, age))
 	if age < shown.goes + GOES_OUT:
 		_draw_track(shown.run, canvas, age)
 		for late: float in shown.herd:
@@ -437,7 +459,7 @@ func _how_open(shown: Shown, age: float) -> float:
 
 
 ## The ring, [param open] of it, black inside, its dashes running round it.
-func _draw_ring(shown: Shown, canvas: DrawerCanvas, open: float, age: float) -> void:
+func _draw_ring(shown: Shown, canvas: DrawerCanvas, open: float) -> void:
 	if open <= 0.05:
 		return
 	var size: Vector2 = shown.ring * open
@@ -448,7 +470,7 @@ func _draw_ring(shown: Shown, canvas: DrawerCanvas, open: float, age: float) -> 
 		var from := Vector2i(int(middle.x) - half, int(middle.y) - high)
 		canvas.px_rect(Rect2i(from, Vector2i(half * 2 + 1, high * 2 + 1)), inks[0])
 	var under: float = drawer.floor_row()
-	var turned: Vector3 = DrawerCanvas.dashes(size, 3, 9, age * RING_TURNS)
+	var turned: Vector3 = DrawerCanvas.dashes(size, 3, 9, shown.turns * RING_TURNS)
 	var outer: Vector2 = size + Vector2(2.0, 2.0)
 	canvas.ring(middle, size, inks[2], Vector3.ZERO, DrawerCanvas.RING_POINTS, under)
 	canvas.ring(middle, outer, inks[3], turned, DrawerCanvas.RING_POINTS, under)

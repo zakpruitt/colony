@@ -74,6 +74,38 @@ func test_r3_a_stag_called_as_a_fight_begins_comes_from_behind() -> void:
 		assert_gt(_lit(await _drawn_behind(), ahead), 200, "the stag comes out past the Druid")
 
 
+## When the enemy falls that a stag is called for, the ring that is open stays so for the next call
+## if that begins at once, and shuts, not all in one frame, if none does.
+func test_r3_a_ring_is_left_open_for_the_next_call() -> void:
+	_fight()
+	for again: bool in [true, false]:
+		_stand_apart(STAG)
+		var called: SimEvent = _cast(STAG, SimEvent.Kind.ABILITY_STARTED)
+		_play_to(called.tick + 4)
+		var ring: Rect2i = _ring_of(_sole(&"calling"))
+		var whole: int = _lit(await _snap(), ring)
+		assert_gt(whole, 400, "(the ring is open)")
+		if again:
+			_let(STAG)
+		var from: int = _heard.size()
+		_strike(_battle.heroes[0], _battle.combatant(called.target_id), 3 * ENDLESS)
+		var open: Array[int] = []
+		for frame: int in 2 * _tick_frames:
+			_play_frames()
+			open.append(_lit(await _snap(), ring))
+		var next: SimEvent = _heard_since(from, STAG, SimEvent.Kind.ABILITY_STARTED)
+		assert_eq(next != null, again, "(another call: %s)" % again)
+		if again:
+			var least: int = open.min()
+			assert_gt(least, whole * 9 / 10, "it stays open: %s" % str(open))
+			continue
+		var shutting: Array[int] = open.filter(
+			func(lit: int) -> bool: return lit < whole and lit > 0
+		)
+		assert_gt(shutting.size(), 3, "it shuts bit by bit: %s" % str(open))
+		assert_eq(open[-1], 0, "and is gone")
+
+
 ## Every enemy stands at the end of the room that the party came in farthest from, and stays there.
 func _wait_at_the_far_wall() -> void:
 	var ends: Vector2i = _sim.expedition.chamber().floor_columns()
