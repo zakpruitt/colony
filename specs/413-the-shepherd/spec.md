@@ -1,6 +1,6 @@
 # 413 — The Shepherd
 
-- **Status:** provisional
+- **Status:** in-progress, provisional
 - **Milestone:** The whole cast
 - **Depends on:** 402, 403, 404, 405, 419, 420
 - **Pull request:** —
