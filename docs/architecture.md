@@ -2991,10 +2991,9 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   (an act carries its look, `Act.shown_by`). Under it are two layers a look also reaches through its
   drawer: `DrawerCanvas` (`drawer_canvas.gd`: the pixels, a `line` and a `ring`, whole or in `dashes`,
   the sparks, `world`, `rng`, `floor_row`, `tone`) and `DrawerFighters` (`drawer_fighters.gd`: `height_of`,
-  `standing`, `middle_of` and `head_of`, which for one that is carried off are where that has it, and
-  `place_of`, its middle where the fight has it). A class that differs overrides one hook and calls
-  `super` or sets a value in its `_init` (`_slack`, `_whole_side` and `_book_asks_middles` for its
-  book; `_keeps_bare` and `_keeps_fallen` for its measures).
+  `middle_of` and `head_of`, which for one that is carried off are where that has it, `place_of`, its middle where the fight has it,
+  `standing`). A class that differs overrides one hook and calls `super` or sets a value in its `_init` (`_slack`, `_whole_side`
+  and `_book_asks_middles` for its book; `_keeps_bare` and `_keeps_fallen` for its measures).
   `ClassDrawer` takes its later landings from a `LandingBook` (`landing_book.gd`), made in `setup`
   for a drawer with a look: it tells the book every event from a `World.listeners` connection for
   every kind, made before `ClassDrawers` listens (`hear`), opens each landing it is handed (`open`), and as the sync settles
