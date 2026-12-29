@@ -12,8 +12,12 @@ const MOST_OF_THEM: int = 3
 ## them are over one who stands under its crown: there are three times as many over its middle.
 const LEAVES := Vector2i(30, 80)
 const ENOUGH: int = 150
-## How flat a monster is pressed.
+## How flat a monster is pressed, and how else a look has one drawn that hangs from a thread: smaller,
+## and pulled at.
 const PRESSED := Vector2(1.4, 0.3)
+const NOT_FLAT: Array[Vector2] = [Vector2(0.8, 0.8), Vector2(0.9, 1.15), Vector2(1.18, 0.78)]
+## How high over a spider the ceiling is that its thread hangs from.
+const CEILING: float = 70.0
 
 
 func before_all() -> void:
@@ -53,8 +57,8 @@ func test_r3_an_oak_planted_as_a_fight_begins_is_over_the_party() -> void:
 
 
 ## A monster that a look has pressed flat is flat whole: what its own script draws on it goes with
-## its figure, a skeleton's rags as an imp's flame. A spider has torn its thread, as when it is
-## thrown. Once nobody asks for that any more each is as it was.
+## its figure, a skeleton's rags as an imp's flame. Once nobody asks for that any more each is as it
+## was.
 func test_r8_flat_whole() -> void:
 	for id: StringName in Content.monster_ids():
 		var sprite: CharacterSprite = _monster_alone(id)
@@ -68,12 +72,25 @@ func test_r8_flat_whole() -> void:
 			sprite.advance(STEP)
 		var after: float = _highest(await _drawn_on(sprite))
 		assert_almost_eq(after, stands, 3.0, "%s: it is whole again" % id)
-		if id == &"spider":
-			var near: float = sprite.monster.hover() + 2.0 * tall
-			assert_gt(after, near, "%s: (it hangs from a thread)" % id)
-			sprite.loans.move_figure(Vector2.ZERO, PI)
-			for at: Vector2 in await _drawn_on(sprite):
-				assert_lt(at.length(), near, "%s: thrown, it has none" % id)
+
+
+## A spider hangs on by its thread, up to the ceiling, while a look has it smaller or pulls at it.
+## It has torn that only once it is pressed flat or thrown over.
+func test_r8_a_thread_tears_as_its_spider_is_flat() -> void:
+	var sprite: CharacterSprite = _monster_alone(&"spider")
+	sprite.monster.body.ceiling = CEILING
+	for share: Vector2 in NOT_FLAT:
+		sprite.loans.squeeze(share)
+		var up_to: float = _highest(await _drawn_on(sprite))
+		assert_almost_eq(up_to, CEILING, 2.0, "%s: it hangs from the ceiling" % share)
+	var torn: float = CEILING - 20.0
+	sprite.loans.squeeze(PRESSED)
+	assert_lt(_highest(await _drawn_on(sprite)), torn, "pressed flat it has no thread")
+	sprite.loans.squeeze(Vector2.ONE)
+	assert_almost_eq(_highest(await _drawn_on(sprite)), CEILING, 2.0, "(it has one again)")
+	sprite.loans.move_figure(Vector2.ZERO, PI)
+	for at: Vector2 in await _drawn_on(sprite):
+		assert_lt(at.length(), torn, "nor has it one as it is thrown")
 
 
 ## Monster [param id] in no world, posed once and moved on by nobody.

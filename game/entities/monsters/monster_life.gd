@@ -32,8 +32,10 @@ const HOME: StringName = &"mossy_hollow"
 const SCREEN_MARGIN: float = 16.0
 ## Real seconds a monster takes to come to its rest pose when a stun begins.
 const STUN_SETTLE: float = 0.15
-## How far one that hangs from a thread can lean before that tears, in radians.
+## How far one that hangs from a thread can lean before that tears, in radians, and the share of its
+## height under which it has torn that.
 const TEARS: float = 0.5
+const TORN_UNDER: float = 0.5
 
 ## How many sets of frame textures have been made in this process.
 static var made: int = 0
@@ -322,8 +324,8 @@ func _draw() -> void:
 		var about_them := Transform2D(0.0, share, 0.0, feet * (Vector2.ONE - share))
 		drawn_through = _mirror.transform * about_them
 		var over: float = body.ceiling
-		if _is_torn_loose():
-			body.ceiling = 0.0
+		if _hangs:
+			body.ceiling = _thread_reaches(over)
 		draw_set_transform_matrix(drawn_through)
 		moves.draw(body, self)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -336,10 +338,13 @@ func _draw() -> void:
 		draw_rect(Rect2(bits.place(index).floor() - _sprite.position, size), colour)
 
 
-## True while the thread it hangs from has no hold on it: whoever has its figure on loan has it
-## pressed flat or turned over.
-func _is_torn_loose() -> bool:
-	return _hangs and (_squeezed() != Vector2.ONE or absf(_mirror.rotation) > TEARS)
+## How high over its feet its script draws the thread it hangs from, for that to end at the ceiling
+## [param over] them as all of it is drawn: nowhere once it has torn, whoever has its figure on loan
+## having it pressed flat or turned over.
+func _thread_reaches(over: float) -> float:
+	if _squeezed().y < TORN_UNDER or absf(_mirror.rotation) > TEARS:
+		return 0.0
+	return over if over == INF else -(drawn_through.affine_inverse() * Vector2(0.0, -over)).y
 
 
 ## How much of its width and of its height its figure is drawn at by whoever has that on loan.
