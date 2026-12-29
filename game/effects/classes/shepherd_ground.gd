@@ -21,6 +21,32 @@ func on_it(x: float) -> float:
 	return clampf(x, columns.x * World.TILE, (columns.y + 1.0) * World.TILE)
 
 
+## The place [param by] pixels behind [param x] for what runs in the way [param way], or as far
+## back as there is floor for it: all that of the room, and where a tunnel goes out of that, on to
+## rock or to a shaft.
+func behind(x: float, way: float, by: float) -> float:
+	var back: int = -int(way)
+	var edge: int = 0 if way > 0.0 else 1
+	var column: int = floori(x / World.TILE)
+	while (x - (column + edge) * World.TILE) * way < by and _has_floor(column + back):
+		column += back
+	return x - way * minf((x - (column + edge) * World.TILE) * way, by)
+
+
+## Whether column [param column] has floor for what runs: one of the fight's room, where fighters
+## stand on a ladder's shaft too, or one in a tunnel with earth under it.
+func _has_floor(column: int) -> bool:
+	var stage: World = _drawer.world()
+	var room: LabyrinthChamber = stage.simulation.expedition.chamber()
+	var columns: Vector2i = room.floor_columns() if room != null else Vector2i.ZERO
+	if column >= columns.x and column <= columns.y:
+		return true
+	var view: LabyrinthView = stage.labyrinth_view
+	var over := Vector2((column + 0.5) * World.TILE, _drawer.floor_row() - World.TILE * 0.5)
+	var tile := Vector2i((view.to_local(stage.to_global(over)) / World.TILE).floor())
+	return view.is_open(tile) and not view.is_open(tile + Vector2i.DOWN)
+
+
 ## Where the foremost of the party of [param act]'s hero stands [param seconds] from now, x, and the
 ## nearest of the enemies, y, if they walk on as they do now; with nobody to walk up to, its hero's
 ## feet and a tile before them.

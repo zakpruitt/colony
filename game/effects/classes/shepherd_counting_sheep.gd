@@ -2,7 +2,7 @@ class_name ShepherdCountingSheep
 extends ShepherdLook
 ## Counting Sheep ("count", one act from the wind-up until the last of it is gone). A small fence
 ## comes up before the party while it winds up. One sheep after another leaps over everybody's head
-## and hops over the fence, over it on the tick it heals, with its number there and a few tufts
+## and the fence, over that on the tick it heals, with its number there and a few flecks of wool
 ## coming down on everybody healed. The enemies' heads go up and down with them, then they sink
 ## with a small z ([ShepherdSleeper]).
 ##
@@ -58,17 +58,18 @@ const RAILS: PackedInt32Array = [9, 5]
 const POST: float = 0.12
 const POSTS: float = 0.08
 const STAYS: float = 0.4
-## How far behind the last of the party a sheep sets off; the seconds before the fence at which it
-## does, at which it leaps and at which it hops; how far before the fence it comes down between the
-## two; and how high both are.
-const BEHIND: float = 24.0
-const RUNS: float = 0.95
+## How far behind the last of the party a sheep sets off, and how far its run-up is; the seconds
+## before it is over the fence at which it does and at which it leaps, and those after that in which
+## it comes down; how far behind the fence it does; and how high the leap is, and how flat on top
+## (the more the flatter), for it to clear the first head and the last.
+const BEHIND: float = 30.0
+const RUN_UP: float = 5.0
+const RUNS: float = 0.9
 const LEAPS: float = 0.76
-const HOPS: float = 0.17
-const SHORT: float = 14.0
-const RUN_UP: float = 8.0
-const LEAPS_OVER: float = 37.0
-const HOPS_OVER: float = 21.0
+const COMES_DOWN: float = 0.1
+const BEYOND: float = 14.0
+const LEAPS_OVER: float = 38.0
+const FLAT: float = 3.4
 ## The seconds before and after a sheep is over the fence in which the enemies look up and down.
 const COUNTS: float = 0.25
 ## How high over the two the black one goes on its way to the enemy, and how high over its feet it
@@ -85,7 +86,7 @@ const FLECKS_LAST: Vector2 = Vector2(0.4, 0.7)
 const FLECKS_FALL: float = 26.0
 ## The numbers: how far over the floor their middle is, the seconds one is there and jumps out at
 ## first, and by how much; and how long before the scuffle the wrong one comes.
-const SAID_AT: float = 40.0
+const SAID_AT: float = 43.0
 const SAID: float = 0.6
 const JUMPS: float = 0.1
 const JUMPS_BY: float = 0.5
@@ -208,7 +209,7 @@ func _behind_them(act: ClassDrawer.Act, way: float) -> float:
 	for hero: Combatant in battle.heroes if battle != null else []:
 		if hero.is_alive():
 			last = minf(last, feet_of(hero.id, act.from).x * way)
-	return drawer.ground.on_it((last - BEHIND) * way)
+	return drawer.ground.behind(last * way, way, BEHIND)
 
 
 ## Works out when everything is to happen, for a use at [param use] of the act's age.
@@ -339,7 +340,7 @@ static func _looks_up(count: Count, age: float) -> float:
 
 ## Whether nothing of it is to be seen any more, nor to come.
 func _is_over(act: ClassDrawer.Act, count: Count) -> bool:
-	var last: float = minf(count.beats[-1], count.ended) + HOPS + ShepherdTufts.LAST
+	var last: float = minf(count.beats[-1], count.ended) + COMES_DOWN + ShepherdTufts.LAST
 	if count.lands < INF:
 		last = maxf(last, minf(count.lands + LATE, count.ended) + ShepherdTufts.LAST)
 	if count.scuffles < INF:
@@ -405,32 +406,30 @@ func _sheep_at(count: Count, index: int, age: float) -> Vector3:
 	var since: float = age - count.beats[index]
 	var goes_on: bool = index == count.beats.size() - 1 and count.lands < INF
 	var is_out: bool = index < count.sets_off.size() and since >= -RUNS
-	if not is_out or age >= count.struck_at or (since >= HOPS and not goes_on):
+	if not is_out or age >= count.struck_at or (since >= COMES_DOWN and not goes_on):
 		return Vector3(0, 0, -1)
 	var leaps: float = count.sets_off[index] + RUN_UP * count.way
-	var before: float = count.fence.x - SHORT * count.way
 	var low: float = count.fence.y - 1.0
 	if since < -LEAPS:
 		var run: float = (since + RUNS) / (RUNS - LEAPS)
 		var runs: float = lerpf(count.sets_off[index], leaps, run)
 		return Vector3(runs, low - 3.0 * there_and_back(run), 0)
-	if since < -HOPS:
-		var gone: float = (since + LEAPS) / (LEAPS - HOPS)
-		var high: float = LEAPS_OVER * (1.0 - absf(gone * 2.0 - 1.0) ** 3)
-		return Vector3(lerpf(leaps, before, gone), low - high, float(gone < 0.75))
-	if goes_on and since >= 0.0:
-		var dives: float = minf(since / maxf(count.lands - count.beats[index], 0.01), 1.0)
-		var down: Vector2 = Vector2(count.fence.x, low - HOPS_OVER).lerp(count.struck, dives)
-		return Vector3(down.x, down.y - DIVES_OVER * sin(PI * dives), float(dives < 0.8))
-	var over: float = (since + HOPS) / (HOPS * 2.0)
-	var x: float = lerpf(before, count.fence.x + SHORT * count.way, over)
-	return Vector3(x, low - HOPS_OVER * 4.0 * over * (1.0 - over), float(over > 0.2 and over < 0.8))
+	var x: float = lerpf(leaps, count.fence.x, minf((since + LEAPS) / LEAPS, 1.0))
+	if since > 0.0 and not goes_on:
+		x += BEYOND * count.way * since / COMES_DOWN
+	var gone: float = (x - leaps) / (count.fence.x + BEYOND * count.way - leaps)
+	var high: float = LEAPS_OVER * (1.0 - absf(gone * 2.0 - 1.0) ** FLAT)
+	if since < 0.0 or not goes_on:
+		return Vector3(x, low - high, float(gone < 0.85))
+	var dives: float = minf(since / maxf(count.lands - count.beats[index], 0.01), 1.0)
+	var down: Vector2 = Vector2(x, low - high).lerp(count.struck, dives)
+	return Vector3(down.x, down.y - DIVES_OVER * sin(PI * dives), float(dives < 0.8))
 
 
 func _draw_sheep(act: ClassDrawer.Act, count: Count, index: int) -> void:
 	var is_black: bool = index == count.beats.size() - 1 and count.lands < INF
 	var worn: PackedColorArray = _black if is_black else paints
-	var goes: float = count.struck_at if is_black else count.beats[index] + HOPS
+	var goes: float = count.struck_at if is_black else count.beats[index] + COMES_DOWN
 	if count.ended < goes and _sheep_at(count, index, count.ended).z < 0.0:
 		return
 	goes = minf(goes, count.ended)

@@ -35,6 +35,8 @@ class Flock:
 	var bumped := Vector2(0.0, INF)
 	## What there is still to shed of dust and of flecks.
 	var owed: Vector2 = Vector2.ZERO
+	## How far back there is floor for them to come from, as the herd counts it.
+	var floor_from: float = -INF
 
 
 const ID: StringName = &"whole_flock"
@@ -48,7 +50,10 @@ const LATE: float = 0.15
 ## How far behind the last of the party the first of them comes from, and behind their hero when
 ## the game skipped the use.
 const BEHIND: float = 30.0
-const BESIDE: float = 20.0
+const BESIDE: float = 10.0
+## How far behind the place of the last of the party its figure may still be as a fight begins, and
+## the flock behind that.
+const RUNS_IN: float = 96.0
 ## How high an ally hops as they run past its feet, and for how long; the tufts that fly up from
 ## there, how fast and from how high over the floor.
 const HOPS: float = 4.0
@@ -63,7 +68,7 @@ const DUST_UP: Vector2 = Vector2(8, 34)
 const DUST_LAST: Vector2 = Vector2(0.3, 0.6)
 const DUST_FALLS: float = 70.0
 const FLECKS_UP: Vector2 = Vector2(6, 24)
-const FLECKS_LAST: Vector2 = Vector2(0.7, 1.3)
+const FLECKS_LAST: Vector2 = Vector2(0.7, 1.1)
 const FLECKS_FALL: float = 20.0
 const BACK: float = 16.0
 ## The ram's butt along the floor: for how long.
@@ -207,6 +212,9 @@ func _begin(act: ClassDrawer.Act, ability: AbilityDef, use: float, is_whole: boo
 	herd.near = stands
 	herd.far = stands
 	drawer.keep(act, flock)
+	if drawer.figures.holder(act.source) == null:
+		drawer.figures.take(act)
+	flock.floor_from = _floor_behind(act, herd.way)
 	_set_times(flock, ability, use)
 	_follow(act, flock, INF)
 	if not is_whole:
@@ -265,7 +273,8 @@ func _trample(act: ClassDrawer.Act, flock: Flock) -> void:
 func tick(act: ClassDrawer.Act, delta: float) -> void:
 	var flock := drawer.shape_of(act) as Flock
 	_follow(act, flock, delta)
-	_shed(act, flock, delta)
+	if flock.herd.ended == INF:
+		_shed(act, flock, delta)
 	for id: int in flock.trampled:
 		flock.trampled[id].hold(act)
 	for id: int in flock.hops:
@@ -307,7 +316,18 @@ func _follow(act: ClassDrawer.Act, flock: Flock, delta: float) -> void:
 	if foes.x < INF:
 		herd.over(foes.x, foes.y, act.age, delta)
 	if last < INF and herd.waits(act.age):
-		herd.set_out(drawer.ground.on_it((last - BEHIND) * herd.way) * herd.way)
+		herd.set_out(maxf(last - BEHIND, flock.floor_from))
+
+
+## How far back there is floor behind the place that the fight has the last of the party at, for
+## what comes the way [param way], counted along that.
+func _floor_behind(act: ClassDrawer.Act, way: float) -> float:
+	var battle: Battle = drawer.world().simulation.expedition.battle
+	var last: float = act.from.x * way
+	for hero: Combatant in battle.heroes if battle != null else ([] as Array[Combatant]):
+		if hero.is_alive():
+			last = minf(last, hero.x * World.TILE * way)
+	return drawer.ground.behind(last * way, way, RUNS_IN) * way
 
 
 ## The two ends of [param ends] and of one that reaches [param wide] to either side of [param at].
