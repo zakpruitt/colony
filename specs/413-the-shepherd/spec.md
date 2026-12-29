@@ -181,8 +181,7 @@ card, its tree and its pictures. Set them beside the page's own (below).
   many fights in 25 seconds: copy it and ask it your own questions.
 - A shield can be used up before its time, and what the card says of the end still comes then: the last thin wool stays
   on the ally, takes no blows any more, and bursts on the beat.
-- With `Winter Coat` the wool lasts 8 s and the heal still comes at 6: a light runs through the wool then, and it bursts
-  as it ends.
+- `Winter Coat`'s wool ends as the plain one does, at 6 s and with the heal: one burst, only bigger.
 - What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
   the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
   `SpriteLoans` lends a whole figure in the same way, a monster's as well: not drawn, squeezed about its feet, or drawn
