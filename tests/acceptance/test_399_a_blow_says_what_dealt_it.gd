@@ -39,7 +39,7 @@ const STURDY: Dictionary = {
 const HARD_STAGE: int = 26
 ## Ticks a played fight keeps a hero hurt: whoever acts on a hurt ally has its turn before another
 ## has healed it.
-const HURT_FOR: int = 30
+const HURT_FOR: int = 80
 const FOUR: Array[StringName] = [&"knight", &"rogue", &"bard", &"cleric"]
 
 ## Of the staged fight in hand: each blow that said something else than what dealt it, and by what
