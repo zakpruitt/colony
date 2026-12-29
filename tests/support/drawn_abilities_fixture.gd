@@ -16,8 +16,9 @@ extends HudFixture
 const FIGHT_LIMIT: int = 20_000
 ## Ticks played as a fight begins: a use already begun, its later landings too, comes and goes.
 const SETTLE_TICKS: int = 90
-## The most ticks an ability let be used is waited for.
+## The most ticks an ability let be used is waited for, and a party's way to its next fight.
 const USE_LIMIT: int = 200
+const WALK_LIMIT: int = 2000
 ## Health that no blow of a test gets through.
 const ENDLESS: int = 1_000_000
 ## Far enough off that nothing set to it comes ready in a test.
@@ -104,21 +105,7 @@ func _fight(augments: Array[StringName] = [], hurt: bool = false) -> void:
 	var five: Callable = func() -> bool:
 		return _fighting() and _sim.expedition.battle.monsters.size() >= 5
 	assert_true(step_until(_sim, five, FIGHT_LIMIT), "a fight of five")
-	# At the start of its level, no hero reaches the next by a kill and loses the health below.
-	for each: Hero in _sim.party.heroes:
-		each.xp = Hero.xp_for_level(each.level)
-	for monster: Combatant in _battle.monsters:
-		monster.max_health = ENDLESS
-		monster.health = ENDLESS
-		monster.damage = 1
-		monster.abilities = []
-		monster.pending_action = null
-	for fighter: Combatant in _battle.heroes:
-		fighter.max_health = ENDLESS
-		fighter.health = ENDLESS / (2 if hurt else 1)
-		if fighter.id != _user:
-			fighter.abilities = []
-			fighter.pending_action = null
+	_none_falls(2 if hurt else 1)
 	_frame(0)
 	for i: int in SETTLE_TICKS:
 		_hush()  # each tick, as a use sets its ability's cooldown
@@ -137,6 +124,41 @@ func _fight(augments: Array[StringName] = [], hurt: bool = false) -> void:
 			shown.reached.append(_drawer().reached(i))
 		_shown.append(shown)
 		show.call(landing, effect)
+
+
+## The party wins the fight and walks on into its next, played up to the tick that begins it: the
+## figures are still two or three tiles behind the places that has given them, and run after. In it
+## too nobody falls, every hero is at half its health and the hero uses nothing until told.
+func _walk_into_the_next() -> void:
+	_fell_all()
+	_play_tick()
+	for walked: int in WALK_LIMIT:
+		_play_tick()
+		if _battle != null:
+			_none_falls(2)
+			_hush()
+			return
+	fail_test("the party comes to its next fight")
+
+
+## From now on no blow fells anybody in the fight, only the hero has abilities, and every hero has
+## its health, or one part of [param parts] of it.
+func _none_falls(parts: int = 1) -> void:
+	# At the start of its level, no hero reaches the next by a kill and loses the health below.
+	for each: Hero in _sim.party.heroes:
+		each.xp = Hero.xp_for_level(each.level)
+	for monster: Combatant in _battle.monsters:
+		monster.max_health = ENDLESS
+		monster.health = ENDLESS
+		monster.damage = 1
+		monster.abilities = []
+		monster.pending_action = null
+	for fighter: Combatant in _battle.heroes:
+		fighter.max_health = ENDLESS
+		fighter.health = ENDLESS / parts
+		if fighter.id != _user:
+			fighter.abilities = []
+			fighter.pending_action = null
 
 
 func _fighter() -> Combatant:

@@ -48,9 +48,11 @@ const FALLING_LEAVES: StringName = &"falling_leaves"
 const ANOTHER_RING: StringName = &"another_ring"
 const COOL_SHADE: StringName = &"cool_shade"
 const RIPE_ACORNS: StringName = &"ripe_acorns"
-## How far its crown reaches each way at least and at most, and past the allies at its ends.
+## How far its crown reaches each way at least and at most, and past the allies at its ends; and for
+## how many seconds the party is taken to walk on from the use: it stands among them as it heals.
 const REACHES := Vector2(32.0, 58.0)
 const PAST: float = 10.0
+const WALK_ON: float = 1.2
 ## The seconds before its trunk comes and those that takes, and when its crown sprouts.
 const STIRS: float = 0.06
 const RISES: float = 0.3
@@ -125,36 +127,43 @@ static func make_ready() -> void:
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
 	var act: ClassDrawer.Act = begin(&"planting", event, ability.windup + SLACK)
-	drawer.keep(act, _where(act))
+	var oak := Oak.new()
+	_place(oak, act.from.x)
+	drawer.keep(act, oak)
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
 	var planting: ClassDrawer.Act = drawer.find(&"planting", event.source_id)
 	var act: ClassDrawer.Act = begin(&"oak", event, 0.0)
-	var oak: Oak = _where(act)
 	if planting != null:
-		oak = drawer.shape_of(planting) as Oak
 		planting.life = 0.0
-	_lay_out(act, ability, oak)
+	_lay_out(act, ability)
 
 
-## An oak in the middle of the allies who stand, or on the nearest ground to that where a ladder
-## goes down there, as wide as they stand apart.
-func _where(act: ClassDrawer.Act) -> Oak:
-	var from: float = act.from.x
-	var to: float = act.from.x
-	for hero: Hero in drawer.world().simulation.party.heroes:
-		if drawer.standing(hero.id):
-			from = minf(from, drawer.world().character(hero.id).position.x)
-			to = maxf(to, drawer.world().character(hero.id).position.x)
-	var oak := Oak.new()
-	oak.foot = Vector2(roundf((from + to) / 2.0), drawer.floor_row() - 1.0)
+## Stands [param oak], whose Druid is at [param user], where the fight will have the party: in the
+## middle of where they are bound for, or on the nearest earth to that where a ladder goes down, its
+## crown over them there and where they are now. All of it stays inside the room.
+func _place(oak: Oak, user: float) -> void:
+	var now: Vector2 = ground.party_in(0.0, user)
+	var then: Vector2 = ground.party_in(WALK_ON, user)
+	var all := Vector2(minf(now.x, then.x), maxf(now.y, then.y))
+	var room: Vector2 = ground.room()
+	var middle: float = (then.x + then.y) / 2.0
+	var inside: Vector2 = room + Vector2(1.0, -1.0) * ceilf(_reach_over(all, middle))
+	middle = roundf(clampf(middle, inside.x, inside.y))
 	for aside: float in ASIDE:
-		if _has_roots_in(oak.foot + Vector2(aside, 0.0)):
-			oak.foot.x += aside
+		var x: float = middle + aside
+		if x >= inside.x and x <= inside.y and _has_roots_in(Vector2(x, drawer.floor_row() - 1.0)):
+			middle = x
 			break
-	oak.half = clampf((to - from) / 2.0 + PAST, REACHES.x, REACHES.y)
-	return oak
+	oak.foot = Vector2(middle, drawer.floor_row() - 1.0)
+	oak.half = minf(_reach_over(all, middle), minf(middle - room.x, room.y - middle))
+
+
+## How far a crown over [param middle] reaches each way to be over [param all], from the first of
+## them to the last.
+static func _reach_over(all: Vector2, middle: float) -> float:
+	return clampf(maxf(middle - all.x, all.y - middle) + PAST, REACHES.x, REACHES.y)
 
 
 func _has_roots_in(foot: Vector2) -> bool:
@@ -162,8 +171,11 @@ func _has_roots_in(foot: Vector2) -> bool:
 	return ground.has_earth(foot - root) and ground.has_earth(foot + root)
 
 
-## What [param ability] does in time, for [param oak], which [param act] shows.
-func _lay_out(act: ClassDrawer.Act, ability: AbilityDef, oak: Oak) -> void:
+## The oak that [param act] shows from now on, and what [param ability] does in time.
+func _lay_out(act: ClassDrawer.Act, ability: AbilityDef) -> Oak:
+	var oak := Oak.new()
+	drawer.keep(act, oak)
+	_place(oak, act.from.x)
 	oak.crown = DruidCrown.new(oak.half, act.salt, ground.room_over.bind(oak.foot))
 	oak.heals = DrawerEffects.own_later(ability, AbilityEffect.Does.HEAL)
 	_add_beats(oak, oak.heals)
@@ -187,7 +199,7 @@ func _lay_out(act: ClassDrawer.Act, ability: AbilityDef, oak: Oak) -> void:
 		oak.goes = maxf(oak.goes, oak.shade_goes)
 	oak.goes += STAYS
 	act.life = oak.goes + FADES
-	drawer.keep(act, oak)
+	return oak
 
 
 static func _add_beats(oak: Oak, effect: AbilityEffect) -> void:
@@ -237,8 +249,7 @@ func _late(event: SimEvent, effect: AbilityEffect) -> ClassDrawer.Act:
 	var act: ClassDrawer.Act = begin(&"oak", event, 0.0)
 	act.age = age_of_use(event, effect)
 	var held: AbilityDef = drawer.world().class_drawers.held_by(event.source_id, ID)
-	_lay_out(act, held, _where(act))
-	var oak := drawer.shape_of(act) as Oak
+	var oak: Oak = _lay_out(act, held)
 	for beat: float in oak.beats:
 		oak.healed += 1 if beat < act.age - SLACK else 0
 	return act
@@ -265,9 +276,10 @@ func ending(act: ClassDrawer.Act) -> void:
 
 
 func tick(act: ClassDrawer.Act, _delta: float) -> void:
-	if act.look != &"oak":
-		return
 	var oak := drawer.shape_of(act) as Oak
+	if act.look != &"oak":
+		_place(oak, act.from.x)
+		return
 	for beat: float in oak.beats:
 		if act.age >= beat - FALLS and act.age < beat and oak.lands < beat and act.age < oak.goes:
 			oak.light_to = all_found(act, oak.heals)
