@@ -58,12 +58,13 @@ const TRAMPLE: StringName = &"trample"
 const FRESH_GRASS: StringName = &"fresh_grass"
 const ROUND_AGAIN: StringName = &"round_again"
 const ON_THE_HORNS: StringName = &"on_the_horns"
-## The ring: how far behind the Druid it stands, from any wall and from the rock over it, its size,
-## the seconds it takes to open and to close, those a deer takes to come out of it, and how fast its
-## dashes run round.
+## The ring: how far behind the Druid it stands, from any wall and from the rock over it, how many
+## pixels have to be open over it outside the room, its size, the seconds it takes to open and to
+## close, those a deer takes to come out of it, and how fast its dashes run round.
 const RING_BEHIND: float = 26.0
 const FROM_WALL: float = 10.0
 const FROM_ROCK: float = 4.0
+const OPEN_OVER: float = 44.0
 const RING := Vector2(8.0, 25.0)
 const OPENS: float = 0.4
 const CLOSES: float = 0.14
@@ -144,20 +145,32 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	_lay_out(act, ability, shown if shown != null else _called(act))
 
 
-## The ring that [param act]'s Druid calls it out of, as far behind it as the room goes.
+## The ring that [param act]'s Druid calls it out of, behind where the fight has that: also outside
+## the room if a tunnel goes out there, and else as far behind it as the room goes.
 func _called(act: ClassDrawer.Act) -> Shown:
 	var shown := Shown.new()
 	var run: DruidRun = shown.run
 	run.way = act.facing
-	run.ring = act.from.x - run.way * RING_BEHIND
-	var room: LabyrinthChamber = drawer.world().simulation.expedition.chamber()
-	if room != null:
-		var columns := Vector2(room.floor_columns()) * World.TILE
-		run.ring = clampf(run.ring, columns.x + FROM_WALL, columns.y + World.TILE - FROM_WALL)
-	run.ring = roundf(run.ring)
-	var high: float = ground.room_over(0.0, Vector2(run.ring, drawer.floor_row() - 1.0))
+	var user: float = ground.place_of(act.source, act.from.x)
+	var foot := Vector2(roundf(user - run.way * RING_BEHIND), drawer.floor_row() - 1.0)
+	var high: float = _open_over(foot)
+	if high < OPEN_OVER:
+		var room: Vector2 = ground.room() + Vector2(FROM_WALL, -FROM_WALL)
+		foot.x = roundf(clampf(foot.x, room.x, room.y))
+		high = ground.room_over(0.0, foot)
+	run.ring = foot.x
 	shown.ring = RING * minf((high - FROM_ROCK) / (RING.y * 2.0), 1.0)
 	return shown
+
+
+## How many pixels are open over all of a ring at [param foot]; 0 for one that is partly in the
+## rock.
+func _open_over(foot: Vector2) -> float:
+	var least: float = INF
+	for side: int in SIDES:
+		var high: float = ground.room_over(side * FROM_WALL, foot)
+		least = minf(least, high if high < INF else 0.0)
+	return minf(least, ground.room_over(0.0, foot))
 
 
 ## What [param ability] does in time, for [param shown], which [param act] shows.

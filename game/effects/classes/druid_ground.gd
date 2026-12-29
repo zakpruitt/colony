@@ -12,13 +12,19 @@ func _init(by: DruidDrawer) -> void:
 	_drawer = by
 
 
-## How many pixels the room is high over a spot of its floor, [param aside] pixels beside
-## [param foot].
+## How many pixels are open over a spot of the floor, [param aside] pixels beside [param foot]: up
+## to the ceiling of the room, or of a tunnel that leads out of it; no end where only rock is.
 func room_over(aside: float, foot: Vector2) -> float:
 	var stage: World = _drawer.world()
-	var at := Vector2(foot.x + aside, foot.y)
 	var view: LabyrinthView = stage.labyrinth_view
-	return foot.y - view.ceiling_over(view.to_local(stage.to_global(at)))
+	var at: Vector2 = view.to_local(stage.to_global(Vector2(foot.x + aside, foot.y)))
+	var ceiling: float = view.ceiling_over(at)
+	if ceiling == -INF:
+		var tile := Vector2i((at / World.TILE).floor())
+		while view.is_open(tile):
+			ceiling = tile.y * World.TILE
+			tile.y -= 1
+	return at.y - ceiling
 
 
 ## True if the floor under [param place], a spot on it, is earth, and not a shaft that a ladder
@@ -38,6 +44,13 @@ func room() -> Vector2:
 		return Vector2(-INF, INF)
 	var columns: Vector2 = Vector2(chamber.floor_columns()) * World.TILE
 	return Vector2(columns.x, columns.y + World.TILE)
+
+
+## The x at which the fight has fighter [param id]; [param otherwise] for one who is in none.
+func place_of(id: int, otherwise: float) -> float:
+	var battle: Battle = _drawer.world().simulation.expedition.battle
+	var one: Combatant = battle.combatant(id) if battle != null else null
+	return one.x * World.TILE if one != null else otherwise
 
 
 ## The x of the first and of the last of the allies who stand, where the fight will have them

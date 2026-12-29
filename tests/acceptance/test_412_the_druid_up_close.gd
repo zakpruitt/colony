@@ -50,6 +50,30 @@ func test_r3_an_oak_planted_as_a_fight_begins_is_over_the_party() -> void:
 			assert_eq(out, 0, "%d: pixels of it over the rock" % heal)
 
 
+## As a fight begins the Druid stands at the edge of the room that the party came in by. The ring
+## opens behind it all the same, out in the mouth of the tunnel there, no part of it in the rock,
+## and the stag comes out of it from behind the Druid.
+func test_r3_a_stag_called_as_a_fight_begins_comes_from_behind() -> void:
+	_fight()
+	for fight: int in 2:
+		_walk_into_the_next()
+		_make_wanted(STAG)
+		_cast(STAG)
+		var druid: int = roundi(_feet_of(_user).x)
+		var way: int = roundi(_toward_foes())
+		var behind := Rect2i(druid - 40 if way > 0 else druid + 6, _floor_row() - 54, 35, 54)
+		var drawn: Dictionary[Vector2i, Color] = await _snap()
+		assert_gt(_lit(drawn, behind), 400, "the ring is behind the Druid")
+		assert_lt(_lit(drawn, EVERYWHERE) - _lit(drawn, behind), 10, "all of it")
+		var in_rock: int = 0
+		for place: Vector2i in drawn:
+			in_rock += 0 if _world.labyrinth_view.is_open(place / int(World.TILE)) else 1
+		assert_eq(in_rock, 0, "nor in the rock")
+		_play_to(_sim.tick + 2)
+		var ahead := Rect2i(druid if way > 0 else druid - 60, _floor_row() - 54, 61, 54)
+		assert_gt(_lit(await _drawn_behind(), ahead), 200, "the stag comes out past the Druid")
+
+
 ## Every enemy stands at the end of the room that the party came in farthest from, and stays there.
 func _wait_at_the_far_wall() -> void:
 	var ends: Vector2i = _sim.expedition.chamber().floor_columns()
