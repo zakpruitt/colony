@@ -88,7 +88,7 @@ sparks in the Lamplighter's colour.
 |---|---|---|---|
 | **Room for Everyone** `room_for_everyone` | It reaches the others too: half their hits are critical. | allies: keen 0.5, 4 s | The pool runs out along the floor under the whole party. |
 | **Come Along** `come_along` | The light goes along with them, and lasts longer. | target: keen 1, 6 s | The pool has the shape of a lantern's beam and moves with the ally's feet. |
-| **Night Light** `night_light` | The damage hero mends a little in its light. | target: mending 3% of their health a second, 4 s | The motes that go up are bigger and slower. |
+| **Night Light** `night_light` | The damage hero mends a little as well. | target: mending 3% of their health a second, 4 s | The motes that go up are bigger and slower, for as long as it mends. |
 | **Flying Sparks** `flying_sparks`<br>needs Come Along | Sparks fly from it at the nearest enemy. | nearest enemy: ×0.6 damage at 0.5 s, 4 times, 1 s apart | One spark at a time jumps out of the pool in an arc. |
 | **Last Flare** `last_flare`<br>needs Room for Everyone | As it goes out it flares up and burns every enemy. | enemies: burning ×0.6 of its damage a second, 4 s at 4 s | The pool draws together, goes white and runs out along the floor. |
 
@@ -109,7 +109,7 @@ opening and closing. At each hit on it they flutter up and settle again. At the 
 | **Wing Dust** `wing_dust` | Dust from their wings makes it miss some of its strikes. | target: blinded 0.4, 5 s | Fine dust falls round its eyes. |
 | **The Big Moth** `the_big_moth` | One of them is huge, and strikes as well. | target: ×1.5 damage at 1 s, 3 times, 1.2 s apart | A moth as big as a hero's head circles it and swoops three times. |
 | **Moth-Eaten** `moth_eaten`<br>needs Wing Dust | They eat holes in it, and it hits softer. | target: weakened 0.8, 5 s | Dark little holes in its outline, one more each second. |
-| **To the Next Light** `to_the_next_light`<br>needs Second Cloud | Then they fly on to another enemy. | another beside the target: marked 1.3, 5 s at 5 s | They go to the next one in place of going home. |
+| **To the Next Light** `to_the_next_light`<br>needs Second Cloud | Then they fly on to another enemy. | another beside the target: marked 1.3, 5 s at 5 s | They go to the next one in place of going home, and as soon as theirs has fallen. |
 
 ### Dazzle (`dazzle`)
 
