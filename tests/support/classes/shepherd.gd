@@ -52,6 +52,7 @@ const SEEN: Dictionary[StringName, Array] = {
 			"0.8 rogue mending 2.00",
 			"0.8 rogue mighty 1.20",
 			"0.8 rogue shielded 6.00",
+			"1.5 bard mighty 1.20",
 			"1.6 shepherd heals bard by 9",
 			"1.6 enemy 1 slowed 1.40",
 			"1.6 enemy 2 slowed 1.40",
@@ -67,6 +68,7 @@ const SEEN: Dictionary[StringName, Array] = {
 			"5.8 rogue mending no more",
 			"5.8 rogue mighty no more",
 			"5.8 rogue shielded no more",
+			"6.5 bard mighty no more",
 		],
 	],
 	&"counting_sheep":
@@ -312,12 +314,20 @@ func augments() -> Dictionary[StringName, Array]:
 			[&"seconds", &"", 0.0, [_heal(L.ANOTHER, 0.9, 1.6)]],
 			[&"strong_bones", &"", 0.0, [_status_on(L.TARGET, S.SHIELDED, 5.0, 0.6, 0.0, 0.8)]],
 			[
-				&"full_cream",
+				&"spilt_milk",
 				&"honey_in_it",
 				0.0,
-				[_status_on(L.TARGET, S.MIGHTY, 5.0, 1.2, 0.0, 0.8)]
+				[_status_on(L.ENEMIES, S.SLOWED, 4.0, 1.4, 0.0, 1.6)]
 			],
-			[&"spilt_milk", &"seconds", 0.0, [_status_on(L.ENEMIES, S.SLOWED, 4.0, 1.4, 0.0, 1.6)]],
+			[
+				&"full_cream",
+				&"seconds",
+				0.0,
+				[
+					_status_on(L.TARGET, S.MIGHTY, 5.0, 1.2, 0.0, 0.8),
+					_status_on(L.ANOTHER, S.MIGHTY, 5.0, 1.2, 0.0, 1.5)
+				]
+			],
 		],
 		&"counting_sheep":
 		[
@@ -355,6 +365,7 @@ func extras() -> Dictionary[StringName, Array]:
 	return {&"tuft": [&"rate", 0.7]}
 
 
-## The lines of its wool and of its sheep, which the glow lightens to the colour itself.
+## The lines of its wool and of its sheep, which the glow lightens to the colour itself, and the
+## honey in its milk.
 func mixed_colours(tone: DeepglowTone) -> Array[Color]:
-	return [tone.dim.lerp(tone.colour, 0.6)]
+	return [tone.dim.lerp(tone.colour, 0.6), Deepglow.colour(&"gold")]

@@ -34,7 +34,7 @@ delay = 1.0
 script = ExtResource("3")
 id = &"the_dog"
 display_name = "The Dog"
-description = "A sheepdog keeps them in a heap, and they're slower."
+description = "A sheepdog circles them, and they're slower."
 adds = Array[ExtResource("2")]([SubResource("effect_3")])
 
 [sub_resource type="Resource" id="effect_4"]
