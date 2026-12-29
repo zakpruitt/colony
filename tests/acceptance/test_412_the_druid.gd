@@ -143,7 +143,8 @@ func test_r3_a_plant_outlives_its_bearer() -> void:
 
 
 ## When the one under the bark falls, or the fight is won, the bark falls to pieces, and what ran
-## and glowed in it is gone with it.
+## and glowed in it is gone with it. With Splinters its plates wait there for their burst, and
+## nothing runs in them either.
 func test_r4_nothing_runs_on_without_the_bark() -> void:
 	for won: bool in [false, true]:
 		_fight([&"sap", &"heartwood"])
@@ -161,6 +162,18 @@ func test_r4_nothing_runs_on_without_the_bark() -> void:
 			_play_tick()
 		var left: int = _lit(await _over_figures(), place)
 		assert_eq(left, 0, "nothing hangs in the air there (won: %s)" % won)
+	_fight([&"sap", &"heartwood", &"splinters"])
+	_stand_apart(BARKSKIN)
+	var ally: Combatant = _battle.heroes[1]
+	_play_to(_cast(BARKSKIN).tick + 14)
+	var coat: Rect2i = _coat(ally.id)
+	var inside := Rect2i(_mid(ally.id) - Vector2i(4, 7), Vector2i(9, 15))
+	assert_gt(_lit(await _over_figures(), inside), 5, "(something runs in it)")
+	_strike(_battle.monsters[0], ally, ENDLESS)
+	for i: int in 2:
+		_play_tick()
+		assert_gt(_lit(await _over_figures(), coat), 20, "%d: its plates wait" % i)
+		assert_eq(_lit(await _over_figures(), inside), 0, "%d: and are empty" % i)
 
 
 ## All but the one of which nothing can be told by whom it is seen at ([constant AT_OTHERS_TOO]).

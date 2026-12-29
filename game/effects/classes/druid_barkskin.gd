@@ -271,12 +271,13 @@ func draw(act: ClassDrawer.Act) -> void:
 	var coats := drawer.shape_of(act) as Coats
 	var left: bool = act.facing < 0.0
 	for coat: DruidBark in coats.worn:
-		if drawer.standing(coat.bearer):
+		var is_worn: bool = drawer.standing(coat.bearer)
+		if is_worn:
 			coat.at = body_of(coat.bearer)
 		if act.look == &"bark" and coat.bursts == INF and coat.crumbles == INF:
 			if _newest_on(coat.bearer) != act:
 				continue  # a newer use has grown its own there
-			if coat == coats.worn[0]:
+			if is_worn and coat == coats.worn[0]:
 				_draw_rings(coats, coat, act.age)
 				_draw_sap(coats, coat, act.age, left)
 		coat.paint(self, act.age, left)
