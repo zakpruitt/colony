@@ -114,7 +114,7 @@ func _check_the_first_flock(from: int) -> void:
 		_check_not_in_the_rock(drawn, "the whole flock, %d" % after)
 		if not seen and not drawn.is_empty():
 			seen = true
-			var first: float = _box_of(drawn).get_center().x * _way()
+			var first: float = _all_round(drawn).get_center().x * _way()
 			assert_lt(first, _ends_of(_ally_ids()).x, "they come from behind them all")
 		for index: int in ShepherdHerd.ALL:
 			for id: int in _foe_ids() if herd.is_here(index, act.age) else ([] as Array[int]):
@@ -149,7 +149,7 @@ func _check_not_in_the_rock(drawn: Dictionary[Vector2i, Color], what: String) ->
 func test_r3_one_alone_boxes_its_own_ears() -> void:
 	_fight(_five_of_each())
 	_stand_apart(COUNT)
-	var alone: int = _three()[0]
+	var alone: int = _foremost()[0]
 	var from: int = _cast(COUNT).tick
 	_play_to(from + 20)
 	for other: Combatant in _battle.monsters.slice(1):
@@ -210,7 +210,7 @@ func test_r4_it_lets_go() -> void:
 	for ability: StringName in _four:
 		_fight(_five_of_each())
 		await _check_what_is_out_still_lands(ability)
-		_check_it_goes_along(ability)
+		_check_the_rest_goes_along(ability)
 		await _check_it_walks_on(ability)
 		_fight(_five_of_each())
 		_check_it_lets_go(ability, MOMENTS[ability], COUNT if ability == FLEECE else FLEECE)
@@ -231,7 +231,7 @@ func _check_what_is_out_still_lands(ability: StringName) -> void:
 
 ## In the middle of [param ability] the fight walks the Shepherd a step and has it strike: the move
 ## goes on, and so does the lamb if that is out.
-func _check_it_goes_along(ability: StringName) -> void:
+func _check_the_rest_goes_along(ability: StringName) -> void:
 	_play_a_move(ability, 2)
 	var is_out: bool = _world.character(_user).companion.taken
 	assert_eq(is_out, ability == MILK, "%s: (the lamb is out)" % ability)

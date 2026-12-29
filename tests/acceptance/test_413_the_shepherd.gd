@@ -236,19 +236,19 @@ func _check_what_milk_adds(all: bool, from: int) -> void:
 	assert_eq(await _behind_in(_about(rogue, 14)) > 12, all, "it has big arms")
 	assert_eq(await _behind_in(_about(bard, 14)), 0, "and nobody else")
 	_play_to(from + 14)
-	var way: Rect2i = _over_floor(_feet_of(rogue).x + 24, _feet_of(_three()[0]).x - 14, 14)
+	var way: Rect2i = _over_floor(_feet_of(rogue).x + 24, _feet_of(_foremost()[0]).x - 14, 14)
 	assert_eq(_lit(await _snap(), way) > 12, all, "the bottle rolls over to the enemies")
 	_play_into(from + 16)
 	var off: float = absf(_lamb().at.x - _feet_of(bard).x)
 	assert_eq(off < 14.0, all, "the second one drinks")
 	assert_eq(_turned(bard) > 0.1, all, "leaning back")
 	_play_to(from + 18)
-	for id: int in _three():
+	for id: int in _foremost():
 		assert_eq(_turned(id) > 0.1, all, "%s slips" % _name_of(id))
 	_play_into(from + 19)
 	assert_eq(await _behind_in(_about(bard, 14)) > 12, all, "and has big arms as well")
 	var drawn: Dictionary[Vector2i, Color] = await _over_figures()
-	for id: int in _three():
+	for id: int in _foremost():
 		var under := _over_id(id, 0, 2, 6)
 		assert_eq(_lit(drawn, under, [Color.WHITE]) > 8, all, "milk is under %s" % _name_of(id))
 
@@ -262,7 +262,7 @@ func _check_what_milk_adds(all: bool, from: int) -> void:
 func _check_counting_sheep(all: bool) -> void:
 	_let_it_be()
 	_stand_apart(COUNT)
-	var foes: Array[int] = _three()
+	var foes: Array[int] = _foremost()
 	var began: int = _cast(COUNT, STARTED).tick
 	var fence: float = _feet_of(_battle.heroes[0].id).x + 18.0
 	_play_into(began)
@@ -322,7 +322,7 @@ func _zeds(drawn: Dictionary[Vector2i, Color], id: int) -> int:
 ## Two more sheep and their numbers, the last of them black: that goes on from the fence and comes
 ## down on the nearest enemy. A number with a question mark, and all of them hit each other.
 func _check_what_counting_adds(from: int, fence: float) -> void:
-	var foes: Array[int] = _three()
+	var foes: Array[int] = _foremost()
 	var over: Rect2i = _over(fence, 15, 32, 9)
 	var mark := Rect2i(roundi(fence) + 5, _floor_row() - 50, 5, 14)
 	_play_into(from + 22)
@@ -357,7 +357,7 @@ func _check_what_counting_adds(from: int, fence: float) -> void:
 func _check_whole_flock(all: bool) -> void:
 	_let_it_be()
 	_stand_apart(FLOCK)
-	var foes: Array[int] = _three()
+	var foes: Array[int] = _foremost()
 	var winds: int = Combatant.seconds_to_ticks(Content.ability(FLOCK).windup)
 	var from: int = _cast(FLOCK, STARTED).tick + winds
 	assert_eq((await _snap()).size(), 0, "nothing of it is seen as it is begun")
@@ -382,7 +382,7 @@ func _check_whole_flock(all: bool) -> void:
 			before[i] = maxi(before[i], _lit(over, feet))
 			behind[i] = maxi(behind[i], _lit(drawn, feet) - _lit(over, feet))
 		if first == INF and not drawn.is_empty():
-			first = _box_of(drawn).end.x - _feet_of(_user).x
+			first = _all_round(drawn).end.x - _feet_of(_user).x
 		beyond = maxi(beyond, _lit(drawn, out))
 		most = maxi(most, (await _eyes_seen()).size())
 		if after == 5:
@@ -431,7 +431,7 @@ func _check_they_bob(over: Dictionary[Vector2i, Color]) -> void:
 ## Where the last of them has gone by, dust and flecks of wool are in the air.
 func _check_what_hangs_after_them() -> void:
 	var hangs: Dictionary[Vector2i, Color] = await _what_goes(_no_sparks, func() -> void: pass)
-	var gone_by: Rect2i = _over_floor(_feet_of(_user).x, _feet_of(_three()[1]).x, 40)
+	var gone_by: Rect2i = _over_floor(_feet_of(_user).x, _feet_of(_foremost()[1]).x, 40)
 	assert_gt(_lit(hangs, gone_by, [_tone().dim]), 4, "dust hangs after them")
 	assert_gt(_lit(hangs, gone_by, [_tone().hot]), 4, "and flecks of wool")
 
@@ -441,7 +441,7 @@ func _check_what_hangs_after_them() -> void:
 func _check_the_ram_and_the_dog() -> void:
 	_let_it_be()
 	_stand_apart(FLOCK)
-	var ends := Vector2(_feet_of(_three()[0]).x, _feet_of(_three()[2]).x)
+	var ends := Vector2(_feet_of(_foremost()[0]).x, _feet_of(_foremost()[2]).x)
 	var from: int = _cast(FLOCK).tick
 	var flock := _shape_of(_sole(&"flock")) as ShepherdWholeFlock.Flock
 	var at: Dictionary[int, float] = {}
@@ -476,7 +476,7 @@ func _place_of_the_dog(flock: ShepherdWholeFlock.Flock, before: bool, after: int
 	for place: Vector2i in seen:
 		found += int(over.has(place) and over[place] == seen[place])
 	assert_eq(found > 30, before, "%d: before the figures" % after)
-	return _box_of(seen).get_center().x
+	return _all_round(seen).get_center().x
 
 
 func _check_the_ram(flock: ShepherdWholeFlock.Flock) -> void:
@@ -489,11 +489,11 @@ func _check_the_ram(flock: ShepherdWholeFlock.Flock) -> void:
 	off.call()
 	flock.dog = null
 	_no_sparks()
-	var others: Rect2i = _box_of(await _snap())
+	var others: Rect2i = _all_round(await _snap())
 	flock.herd.butts = butts
 	flock.dog = dog
-	assert_gt(_box_of(ram).size.x, 21, "the ram is bigger")
-	assert_gt(_box_of(ram).end.x, others.end.x + 4, "and before all others")
+	assert_gt(_all_round(ram).size.x, 21, "the ram is bigger")
+	assert_gt(_all_round(ram).end.x, others.end.x + 4, "and before all others")
 	var light: int = _lit(ram, EVERYWHERE, [_tone().hot, _wool()[0]])
 	assert_gt(_lit(ram, EVERYWHERE, [_tone().dim]), light, "and darker")
 
@@ -503,7 +503,7 @@ func _check_the_ram(flock: ShepherdWholeFlock.Flock) -> void:
 func _check_who_comes_late() -> void:
 	_let_it_be()
 	_stand_apart(FLOCK)
-	var foes: Array[int] = _three()
+	var foes: Array[int] = _foremost()
 	var from: int = _cast(FLOCK).tick
 	var herd: ShepherdHerd = (_shape_of(_sole(&"flock")) as ShepherdWholeFlock.Flock).herd
 	var late: Vector2 = herd.late
@@ -528,8 +528,8 @@ func _check_who_comes_late() -> void:
 			func() -> void: herd.late.y = INF, func() -> void: herd.late.y = late.y
 		)
 		assert_gt(three.size(), alone.size() + 40, "%d: there are more" % after)
-		others[after] = _box_of(three).end.x
-		wrong[after] = _box_of(alone).get_center().x
+		others[after] = _all_round(three).end.x
+		wrong[after] = _all_round(alone).get_center().x
 	assert_gt(wrong[16], wrong[14] + 10.0, "one runs along: %s" % [wrong])
 	assert_lt(wrong[21], wrong[18] - 10.0, "but the wrong way first")
 	assert_gt(wrong[25], wrong[21] + 40.0, "and then after them")

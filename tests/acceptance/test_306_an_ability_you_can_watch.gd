@@ -103,7 +103,7 @@ func _check_as_the_still_picture(main: Main, shown: HeroWindow, hero: Hero, what
 	var still: Vector2 = (
 		HeroPortrait.full_picture(hero.def().look(), HeroPortrait.worn_by(hero, looks)).get_size()
 	)
-	still -= _beside(sprite)
+	still -= _companion_adds(sprite)
 	var scene: Control = shown.hero_page.landscape
 	var fits: float = minf((scene.size.y - 12.0) / still.y, scene.size.x / still.x)
 	# As big as the picture was, or smaller where a move needs the room, which
@@ -126,7 +126,7 @@ func _check_as_the_still_picture(main: Main, shown: HeroWindow, hero: Hero, what
 ## By how much what [param sprite]'s companion plays of its hero's sheet itself, a lamb, makes the
 ## still picture wider and taller: that has the whole sheet in it, and the figure is as big as the
 ## rest and stands where that would. Nothing for a companion that plays no part of the sheet.
-func _beside(sprite: CharacterSprite) -> Vector2:
+func _companion_adds(sprite: CharacterSprite) -> Vector2:
 	var sheet: PixelSheet = PixelSheet.load_sheet(sprite.look.sheet_path)
 	var whole := Rect2i()
 	var alone := Rect2i()

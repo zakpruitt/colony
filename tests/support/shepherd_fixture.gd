@@ -136,7 +136,7 @@ func _lamb() -> ShepherdLamb:
 
 
 ## The first three enemies, by their ids.
-func _three() -> Array[int]:
+func _foremost() -> Array[int]:
 	return _foe_ids().slice(0, 3)
 
 
@@ -155,7 +155,7 @@ func _what_goes(off: Callable, on: Callable) -> Dictionary[Vector2i, Color]:
 
 
 ## The box all of [param drawn] lies in.
-static func _box_of(drawn: Dictionary[Vector2i, Color]) -> Rect2i:
+static func _all_round(drawn: Dictionary[Vector2i, Color]) -> Rect2i:
 	var box := Rect2i()
 	for place: Vector2i in drawn:
 		var spot := Rect2i(place, Vector2i.ONE)

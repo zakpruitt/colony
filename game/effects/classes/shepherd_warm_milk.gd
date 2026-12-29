@@ -30,7 +30,8 @@ class Milk:
 	var spilt: float = INF
 	var puddle: Vector2 = Vector2.ZERO
 	var dries: float = 0.0
-	## The enemies that slip in it, by id: when each did last; and where they stood as it was spilt.
+	## The enemies that slip in it, by id: when each did last; and where each of
+	## them stood when it was spilt.
 	var slips: Dictionary[int, float] = {}
 	var under := PackedFloat32Array()
 
