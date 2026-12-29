@@ -34,14 +34,16 @@ const PAST: float = 16.0
 const FOLLOWS: float = 7.0
 const SLIDES: float = 7.0
 const LIFTS: float = 6.0
-## Where its head is at rest: how far from the end the enemies are at, and how high over the end of
-## its body; how far it nods and how fast.
+## Where its head is raised over its loops: how far from the end the enemies are at, and how high
+## over the end of its body; how far it nods and how fast.
 const HEAD: float = 6.0
 const HEAD_UP: float = 8.5
 const NODS := Vector2(0.8, 2.2)
-## Beside whom it rests its head: how far it stays from that one's middle, and within what of a turn
-## from there it sleeps.
-const BESIDE: float = 12.0
+## Where its nape is when it lies on them: how far behind the middle of its head, and how high over
+## the scales for its chin to lie on those; how far behind that its body ends, and within how many
+## radians from there it lays its head down.
+const NAPE := Vector2(2.5, 3.0)
+const ENDS: float = 3.0
 const NEAR: float = 0.2
 ## How fast its bands run, in pixels a second.
 const RUNS: float = 16.0
@@ -66,8 +68,11 @@ var turns: float = TURNS
 var grown: float = 0.0
 var slid: float = 0.0
 var up: float = 0.0
-## Beside which place its head rests; NAN when it is raised over the loops.
+## Where the middle of its head lies on the loops, and which way it looks there, 1 to the right; NAN
+## while it is raised over them. And how far it is laid down on top of them, from 0 to 1.
 var lap: float = NAN
+var looks: float = 1.0
+var rests: float = 0.0
 ## Where its middle is and how far it reaches each way, in pixels, and the lowest row it lies in.
 var middle: float = NAN
 var half: float = LEAST
@@ -116,6 +121,18 @@ func strike(x: float) -> void:
 	_struck_at = clampf(x, middle - half, middle + half)
 
 
+## Seconds since something struck it.
+func since_struck() -> float:
+	return age - _struck
+
+
+## The upper edge of the uppermost of its loops before the party at [param x].
+func back_at(x: float) -> Vector2:
+	var tip: float = _tip()
+	var turn: float = floorf(tip / TAU) * TAU + acos(clampf((x - middle) * way / half, -1.0, 1.0))
+	return _on_loop(turn if turn <= tip else turn - TAU) - Vector2(0.0, THICK)
+
+
 ## Where along the end the enemies are at a blow meets it.
 func struck_place() -> Vector2:
 	return Vector2(middle + way * (half + THICK), floor_at - LIES - HIGH.x / 2.0)
@@ -139,14 +156,17 @@ func advance(delta: float) -> void:
 	grown = 1.0 - pow(maxf(1.0 - age / GROWS, 0.0), SLOWS)
 	if is_laid():
 		var lies: bool = not is_nan(lap)
-		slid = move_toward(slid, _as_far_as_lap() if lies else 0.0, SLIDES * delta)
+		var goes: float = _as_far_as_lap() if lies else 0.0
+		slid = move_toward(slid, goes, SLIDES * delta)
 		up = move_toward(up, 0.0 if lies else 1.0, LIFTS * delta)
+		var there: bool = lies and up == 0.0 and absf(slid - goes) < NEAR
+		rests = move_toward(rests, 1.0 if there else 0.0, LIFTS * delta)
 
 
-## How far it slides on for its head to come over the loops before the party, beside [member lap].
+## How far it slides on for its body to end behind its head, which lies at [member lap].
 func _as_far_as_lap() -> float:
 	var rest: float = STARTS + turns * TAU
-	var at: float = (lap - middle) * way + BESIDE
+	var at: float = (lap - looks * (NAPE.x + ENDS) - middle) * way
 	return ceilf(rest / TAU) * TAU + acos(clampf(at / half, -0.95, 0.95)) - rest
 
 
@@ -156,11 +176,11 @@ func lay(snake: CharmerSnake) -> void:
 	snake.run = -roundf(RUNS * age)
 	var tip: float = _tip()
 	var lies := Vector4(snake.run, roundf(middle), roundf(half), snappedf(tip, 0.01))
-	var looks := Vector2(together, 1.0 if snake.pale else 0.0)
-	if lies == _laid and looks == _laid_as and age - _struck > RIPPLES + 0.1:
+	var lies_as := Vector2(together, 1.0 if snake.pale else 0.0)
+	if lies == _laid and lies_as == _laid_as and since_struck() > RIPPLES + 0.1:
 		return
 	_laid = lies
-	_laid_as = looks
+	_laid_as = lies_as
 	snake.clear()
 	snake.floor_at = floor_at
 	snake.thick = Vector2.ONE * lerpf(THICK, SCARF_THICK, together)
@@ -188,26 +208,30 @@ func lay_head(snake: CharmerSnake, ink: CharmerInk) -> void:
 		return
 	var tip: float = _tip()
 	var end: Vector2 = _on_loop(tip)
-	var looks: float = way if up > 0.5 else -signf(sin(tip)) * way
-	var raised := Vector2(middle + way * (half - HEAD), end.y - HEAD_UP)
-	raised.y += NODS.x * sin(NODS.y * age)
-	var at: Vector2 = end.lerp(raised, smoothstep(0.0, 1.0, up))
+	var turned: float = -signf(sin(tip)) * way
+	var at: Vector2 = end
+	var bow: float = 0.0
 	if up > 0.0:
+		turned = way if up > 0.5 else turned
+		at = Vector2(middle + way * (half - HEAD), end.y - HEAD_UP + NODS.x * sin(NODS.y * age))
+		at = end.lerp(at, smoothstep(0.0, 1.0, up))
+		bow = way * 3.0
+	elif rests > 0.0:
+		turned = looks if rests > 0.5 else turned
+		at = Vector2(lap - looks * NAPE.x, back_at(lap).y - NAPE.y)
+		at = end.lerp(at, smoothstep(0.0, 1.0, rests))
+		bow = -looks * 2.0
+	if at != end:
 		_line[0] = end
-		_line[1] = end.lerp(at, 0.5) + Vector2(way * 3.0, 0.0)
+		_line[1] = end.lerp(at, 0.5) + Vector2(bow, 0.0)
 		_line[2] = at
 		_radii[0] = THICK
 		_radii[1] = THICK
 		_radii[2] = THICK - 1.0
 		snake.lay_part(_line, _radii, 3, 0.0, ink)
-	snake.lay_big_head(ink, at, looks, 0.0, is_asleep())
+	snake.lay_big_head(ink, at, turned, 0.0, rests == 1.0)
 	if up == 1.0 and fposmod(age, FLICKS.x) < FLICKS.y:
-		snake.lay_tongue(ink, at, looks, 1.0 if fposmod(age, 0.16) < 0.08 else -1.0)
-
-
-## Whether its head has come to rest beside [member lap].
-func is_asleep() -> bool:
-	return not is_nan(lap) and up == 0.0 and absf(slid - _as_far_as_lap()) < NEAR
+		snake.lay_tongue(ink, at, turned, 1.0 if fposmod(age, 0.16) < 0.08 else -1.0)
 
 
 ## Whether its head is behind the party, on its way round.

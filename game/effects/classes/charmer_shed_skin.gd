@@ -70,15 +70,6 @@ const LEANING: float = 24.0
 const FALLS_EARLY: float = 0.5
 const FALLS: float = 0.34
 const WONDERS := Vector2(0, -10)
-## The snake draws its head back, shoots out, stays in, and is home, each in so many seconds; how
-## far it draws back, how far short of whoever it bites its nape stays, and how high it bows.
-const DRAWS: float = 0.14
-const SHOOTS: float = 0.16
-const STAYS: float = 0.08
-const HOMES: float = 0.24
-const DRAWN := Vector2(-6, 1)
-const SHORT: float = 3.0
-const BOWS: float = 5.0
 ## Flakes: how long before they sting they set out, how many at each, how much later the second,
 ## how high they fly, and how much of the skin is gone with each time.
 const FLIES: float = 0.26
@@ -147,7 +138,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	shed.bursts = DrawerEffects.added_by(ability, PAPER_THIN) != null
 	var lands: float = when(shed.bites, shed.used)
 	shed.falls = lands - FALLS_EARLY
-	var act: ClassDrawer.Act = drawer.begin(&"skin", event, lands + STAYS + HOMES + SLACK)
+	var after: float = CharmerNeck.STAYS + CharmerNeck.HOMES + SLACK
+	var act: ClassDrawer.Act = drawer.begin(&"skin", event, lands + after)
 	shed.at = act.from
 	drawer.keep(act, shed)
 	drawer.figures.take(act)
@@ -285,19 +277,26 @@ func _tend(act: ClassDrawer.Act, shed: Shed) -> void:
 	var by := Vector2(-BACK * out * sprite.seat.facing, -HOPS * sin(PI * step))
 	sprite.loans.move_figure(by.round())
 	_aim(act, shed)
-	if shed.strikes and act.age < shed.bitten + STAYS + HOMES:
-		(sprite.companion as CharmerCompanion).take_head()
+	if shed.strikes and CharmerNeck.is_biting(_left(act, shed)):
+		CharmerNeck.take(sprite)
+
+
+## Seconds to the bite, or since it, below 0.
+static func _left(act: ClassDrawer.Act, shed: Shed) -> float:
+	if shed.bitten < INF:
+		return shed.bitten - act.age
+	return maxf(when(shed.bites, shed.used) - act.age, 0.0)
 
 
 ## Whom the snake shoots out at, as long as it has not bitten yet.
 func _aim(act: ClassDrawer.Act, shed: Shed) -> void:
-	if act.age < when(shed.bites, shed.used) - SHOOTS - DRAWS or shed.bitten < act.age:
+	if shed.bitten < act.age or not CharmerNeck.is_biting(_left(act, shed)):
 		return
 	var aimed: int = furthest_reached(shed.bite, act.source, act.source, act.from.x, act.facing)
 	if aimed < 0:
 		return
 	shed.strikes = true
-	shed.there = seen_middle(aimed) - Vector2(SHORT * act.facing, 0.0)
+	shed.there = seen_middle(aimed) - Vector2(CharmerNeck.SHORT * act.facing, 0.0)
 
 
 ## Where the skin stands: where its hero is in the fight, or where that last stood.
@@ -323,33 +322,11 @@ func _draw_skin(act: ClassDrawer.Act, shed: Shed) -> void:
 	var sprite: CharacterSprite = drawer.figures.of(act)
 	if _is_lit(act, shed):
 		_lay_shine(act, sprite)
-	if shed.bitten == INF and act.age > when(shed.bites, shed.used) - CharmerJaws.SNAPS:
-		_draw_closing(act, shed)
-	if sprite != null and shed.strikes and act.age < shed.bitten + STAYS + HOMES:
-		_draw_strike(act, shed, sprite)
-
-
-## The snake of [param sprite] on its way out over the skin, or home again.
-func _draw_strike(act: ClassDrawer.Act, shed: Shed, sprite: CharacterSprite) -> void:
-	var rests: Vector2 = rests_at(sprite)
-	var way: float = act.facing
-	var left: float = when(shed.bites, shed.used) - act.age
-	var drawn: float = smoothstep(0.0, 1.0, 1.0 - (left - SHOOTS) / DRAWS)
-	var head: Vector2 = rests + DRAWN * Vector2(way, 1.0) * drawn
-	var out: float = DrawerMath.ease_out(1.0 - left / SHOOTS) if left < SHOOTS else 0.0
-	if shed.bitten < INF:
-		out = 1.0 - smoothstep(0.0, 1.0, (act.age - shed.bitten - STAYS) / HOMES)
-		head = rests
-	var bites: bool = left < SHOOTS and act.age < shed.bitten + STAYS
-	stretch(sprite, head.lerp(shed.there, out).round(), way, BOWS * out, bites)
-
-
-## The jaws that close over everyone the bite is about to reach.
-func _draw_closing(act: ClassDrawer.Act, shed: Shed) -> void:
-	var open: float = clampf((when(shed.bites, shed.used) - act.age) / CharmerJaws.SNAPS, 0.0, 1.0)
-	for enemy: Combatant in enemies():
-		if would_reach(shed.bite, act.source, act.source, enemy.id):
-			jaws.draw(seen_middle(enemy.id), open, foot_row(enemy.id))
+	var left: float = _left(act, shed)
+	if shed.bitten == INF:
+		jaws.draw_closing(shed.bite, act.source, act.source, left)
+	if sprite != null and shed.strikes and CharmerNeck.is_biting(left):
+		neck.bite(sprite, neck.rests_at(sprite), shed.there, act.facing, left)
 
 
 ## Whether a light is on the stripes of [param act]'s scarf now.
@@ -361,10 +338,10 @@ func _is_lit(act: ClassDrawer.Act, shed: Shed) -> bool:
 func _lay_shine(act: ClassDrawer.Act, sprite: CharacterSprite) -> void:
 	_under.clear()
 	ink.clear()
-	if sprite != null and not (sprite.companion as CharmerCompanion).headless:
-		var companion := sprite.companion as CharmerCompanion
+	var companion: CharmerCompanion = CharmerNeck.on(sprite)
+	if companion != null and not companion.headless:
 		var out: float = CharmerStripes.length_of(companion) * (act.age - LIGHTS) / SHINES
-		_stripes.lay(companion, on_hood(sprite), out, 1.0, tone(), ink, _under)
+		_stripes.lay(companion, neck.on_hood(sprite), out, 1.0, tone(), ink, _under)
 	ink.draw_on(drawer)
 
 

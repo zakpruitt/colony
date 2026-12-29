@@ -1,46 +1,101 @@
 class_name CharmerJaws
 extends RefCounted
 ## The jaws of the Charmer's snake as they close over whoever it bites, for every look in which it
-## does: open they come from above and below, and shut they are seen for a moment.
+## does: open they come from above and below, and shut they are seen for a moment. Or its two fangs,
+## as long as its victim is high, which come down from above ([member long]).
 
 ## The upper one: `m` its gums and `w` its teeth. The lower one is the same upside down.
 const JAW: Array[String] = ["..mmmmmmm..", ".mm.....mm.", ".ww.w.w.ww.", "..w.....w.."]
-## How far each is from the middle, wide open; the seconds they close in, and are seen shut for.
+## The long fangs, `s` their shaded side and `#` a black edge, by which they are seen over the white
+## of a hit.
+const LONG: Array[String] = [
+	"..mmmmmmmmm..",
+	".mmm#####mmm.",
+	"#www#...#wws#",
+	"#wws#...#wws#",
+	"#wws#...#wws#",
+	".#ww#...#ws#.",
+	".#ws#...#ws#.",
+	".#ws#...#ws#.",
+	".#ws#...#ws#.",
+	"..#w#...#w#..",
+	"..#w#...#w#..",
+	"..#w#...#w#..",
+	"...#.....#...",
+]
+## How far each is from the middle, wide open, and the long ones; the seconds they close in, and are
+## seen shut for, the long ones once the white of the hit is gone; and how far under the middle the
+## points of those go.
 const GAPE: float = 8.0
+const LONG_GAPE: float = 14.0
 const SNAPS: float = 0.1
 const SHUT: float = 0.16
+const LONG_SHUT: float = 0.28
+const SINKS: float = 3.0
 
-var _look: CharmerLook
+## Whether it has its long fangs out.
+var long: bool = false
+
+## The look that holds this, weakly, so neither keeps the other alive.
+var _held_by: WeakRef
+var _colours: Dictionary[String, Color] = {}
 
 
 func _init(look: CharmerLook) -> void:
-	_look = look
+	_held_by = weakref(look)
 
 
-## Draws them over one that is bitten at [param at], [param open] of the way open, from 0 to 1, the
-## lower one no lower than row [param floor_at].
+## Has them painted in [param worn]'s colours, their black [param dark].
+func dress(worn: DeepglowTone, dark: Color) -> void:
+	_colours = {"m": worn.colour, "w": Color.WHITE, "s": worn.hot, "#": dark}
+
+
+## Draws them over one that is bitten at [param at], [param open] of the way open, from 0 to 1, and
+## nothing of them lower than row [param floor_at].
 func draw(at: Vector2, open: float, floor_at: float = INF) -> void:
-	var ink: CharmerInk = _look.ink
-	var gums: Color = _look.tone().colour
+	var ink: CharmerInk = _look().ink
 	var middle: Vector2 = at.round()
-	var off: float = roundf(GAPE * open)
-	var under: float = minf(middle.y + JAW.size() - 1.0 + off, floor_at)
 	ink.clear()
-	for y: int in JAW.size():
-		var row: String = JAW[y]
-		for x: int in row.length():
-			if row[x] == ".":
-				continue
-			var colour: Color = Color.WHITE if row[x] == "w" else gums
-			var across: float = middle.x + x - row.length() / 2
-			ink.put(Vector2(across, middle.y - JAW.size() - off + y), colour)
-			ink.put(Vector2(across, under - y), colour)
-	ink.draw_on(_look.drawer)
+	if long:
+		_lay(ink, LONG, middle + Vector2(0.0, SINKS - LONG.size() + 1.0 - LONG_GAPE * open), 1.0)
+	else:
+		var off: float = roundf(GAPE * open)
+		var under: float = minf(middle.y + JAW.size() - 1.0 + off, floor_at)
+		_lay(ink, JAW, middle - Vector2(0.0, JAW.size() + off), 1.0)
+		_lay(ink, JAW, Vector2(middle.x, under), -1.0)
+	ink.draw_on(_look().drawer)
+
+
+## Draws them closing over everyone that [param bite] of fighter [param user]'s, used on fighter
+## [param target], is about to reach in [param left] seconds.
+func draw_closing(bite: AbilityEffect, user: int, target: int, left: float) -> void:
+	if left >= SNAPS:
+		return
+	var look: CharmerLook = _look()
+	for enemy: Combatant in look.enemies():
+		if look.would_reach(bite, user, target, enemy.id):
+			var open: float = clampf(left / SNAPS, 0.0, 1.0)
+			draw(look.seen_middle(enemy.id), open, look.foot_row(enemy.id))
 
 
 ## Draws them shut over each of [param those], [param since] seconds after they were bitten.
 func draw_shut(those: CharmerLook.Reached, since: float) -> void:
-	if since >= SHUT:
+	if since >= (LONG_SHUT if long else SHUT):
 		return
 	for i: int in those.ids.size():
-		draw(_look.struck_at(those, i), 0.0)
+		draw(_look().struck_at(those, i), 0.0)
+
+
+## Lays [param rows], the middle of the first at [param at] and the others under it, or over it for
+## a [param down] of -1.
+func _lay(ink: CharmerInk, rows: Array[String], at: Vector2, down: float) -> void:
+	at = at.round()
+	for y: int in rows.size():
+		var row: String = rows[y]
+		for x: int in row.length():
+			if row[x] != ".":
+				ink.put(at + Vector2(x - row.length() / 2, y * down), _colours[row[x]])
+
+
+func _look() -> CharmerLook:
+	return _held_by.get_ref() as CharmerLook

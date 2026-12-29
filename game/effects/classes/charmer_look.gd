@@ -1,8 +1,8 @@
 class_name CharmerLook
 extends AbilityLook
 ## The look of one of the Charmer's abilities: what [CharmerDrawer] hands the ability's events and
-## acts to. Shared by the four: the snake stretched out from the hood ([method stretch]), the jaws
-## that close over whoever it bites ([CharmerJaws]), and whom a landing will reach.
+## acts to. Shared by the four: the snake stretched out from the hood ([CharmerNeck]), the jaws that
+## close over whoever it bites ([CharmerJaws]), and whom a landing will reach.
 
 
 ## Those a landing reached, each with where it was struck.
@@ -16,34 +16,35 @@ class Reached:
 const SLACK: float = 0.1
 ## The enemies when there is no fight.
 const NOBODY: Array[Combatant] = []
-## The part of the figure whose hood the snake lies over.
-const HOOD: NodePath = ^"Mirror/Rig/head"
-## The stretches its neck is bent in on its way from the hood to its head.
-const BENDS: int = 7
 
 var drawer: CharmerDrawer
-## The snake as this shows it, its jaws, and what else this paints in one stroke.
+## The snake as this shows it, stretched out from the hood or not, its jaws, and what else this
+## paints in one stroke.
 var snake := CharmerSnake.new()
+var neck := CharmerNeck.new(self)
 var jaws := CharmerJaws.new(self)
 var ink := CharmerInk.new()
-
-## The points its neck is laid through, from its head back.
-var _line: PackedVector2Array = []
 
 
 func _init(by: CharmerDrawer) -> void:
 	drawer = by
-	_line.resize(BENDS + CharmerCompanion.OVER.size())
 
 
 func dress() -> void:
 	super()
 	snake.dress(tone(), drawer.dark)
+	jaws.dress(tone(), drawer.dark)
 
 
 ## Paints on [param canvas], behind the figures, what [param act] shows there at its age.
 func draw_behind(_act: ClassDrawer.Act, _canvas: DrawerCanvas) -> void:
 	pass
+
+
+## What [param act] shows at its age that gives no light, [param behind] the figures or over them,
+## as last laid; null for nothing.
+func unlit(_act: ClassDrawer.Act, _behind: bool) -> CharmerInk:
+	return null
 
 
 ## The wind-up in which [param act] began is cut short. True when it goes in a way of its own; else
@@ -147,40 +148,3 @@ func has_status(id: int, kind: AbilityEffect.Status) -> bool:
 ## A steady share from 0 up to 1 for the [param index]th of what [param salt] is of.
 static func chance(salt: int, index: int) -> float:
 	return fposmod(sin(float(salt % 1000) + index * 12.9898) * 43758.5453, 1.0)
-
-
-# --- The snake --------------------------------------------------------------------
-
-
-## What takes a pixel of the figure's head to where [param sprite] draws it now, in the world's
-## pixels.
-func on_hood(sprite: CharacterSprite) -> Transform2D:
-	var part := sprite.get_node(HOOD) as Sprite2D
-	var seen: Transform2D = drawer.world().global_transform.affine_inverse() * part.global_transform
-	seen = seen.translated_local(part.offset + HeroCompanion.CENTRE)
-	return seen.translated(-HeroCompanion.CENTRE)
-
-
-## Where the head of the snake is at rest on the hood of [param sprite].
-func rests_at(sprite: CharacterSprite) -> Vector2:
-	return on_hood(sprite) * (sprite.companion as CharmerCompanion).at
-
-
-## Paints the snake of [param sprite] stretched from the hood to its head at [param head], its neck
-## bowed [param bow] pixels up on the way there, looking [param way] and with its jaws open when it
-## [param bites]. The companion's own neck and head have to be taken in this frame
-## ([method CharmerCompanion.take_head]).
-func stretch(sprite: CharacterSprite, head: Vector2, way: float, bow: float, bites: bool) -> void:
-	var hood: Transform2D = on_hood(sprite)
-	var over: Array[Vector2] = CharmerCompanion.OVER
-	var root: Vector2 = hood * over[-1]
-	for i: int in BENDS:
-		var share: float = float(i) / BENDS
-		_line[i] = head.lerp(root, share) - Vector2(0.0, 4.0 * bow * share * (1.0 - share))
-	for i: int in over.size():
-		_line[BENDS + i] = hood * over[over.size() - 1 - i]
-	snake.clear()
-	snake.run = -float((sprite.companion as CharmerCompanion).neck.step)
-	snake.lay(_line, _line.size())
-	snake.lay_head(head, way, bites)
-	snake.over.draw_on(drawer)

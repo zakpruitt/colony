@@ -33,13 +33,14 @@ const BIG: Array[String] = [
 	"...mmmmmmmmm....",
 ]
 ## Which pixel of each lies on the end of its body, how many rows of the big one are its upper
-## jaw's, and the row of the big one that is a white line when its eye is shut: from where, which
-## and how long.
+## jaw's, and the lines it has asleep, its shut eye and its mouth: from where, in which row and
+## how long.
 const SMALL_NAPE: Vector2 = Vector2(2, 2)
 const SMALL_OPEN_NAPE: Vector2 = Vector2(2, 3)
 const BIG_NAPE: Vector2 = Vector2(5, 6)
 const BIG_UPPER: int = 7
 const LID: Vector3i = Vector3i(3, 3, 4)
+const MOUTH: Vector3i = Vector3i(8, 7, 6)
 ## How far the big one's jaws go up and down at the snout as it opens, and how far down the lower
 ## one is moved.
 const GAPES: Vector2 = Vector2(5.0, 4.0)
@@ -70,6 +71,8 @@ var long: float = 0.0
 var floor_at: float = INF
 ## Whether its scales are pale.
 var pale: bool = false
+## How often it has been laid anew.
+var laid: int = 0
 
 var _worn: DeepglowTone
 var _fill: Color
@@ -107,16 +110,17 @@ static func shade_of(worn: DeepglowTone) -> Color:
 
 ## The colour of a band as its scales are pale.
 static func pale_of(worn: DeepglowTone) -> Color:
-	return worn.dim.lerp(worn.hot, 0.7)
+	return worn.dim.lerp(worn.hot, 0.9)
 
 
 ## And of its under side.
 static func pale_shade_of(worn: DeepglowTone) -> Color:
-	return worn.dim.lerp(worn.hot, 0.4)
+	return worn.dim.lerp(worn.hot, 0.55)
 
 
 ## Takes away what has been laid.
 func clear() -> void:
+	laid += 1
 	over.clear()
 	behind.clear()
 
@@ -256,13 +260,19 @@ func lay_big_head(
 				colour = _fill if row[x] == "w" else _worn.colour
 			ink.put(at.round() + spot, colour)
 	if asleep:
-		var from: float = LID.x - BIG_NAPE.x if way > 0.0 else BIG_NAPE.x - LID.x - LID.z + 1.0
-		ink.run(at.round() + Vector2(from, LID.y - BIG_NAPE.y), LID.z, Color.WHITE)
+		_lay_line_on(ink, at, way, LID, Color.WHITE)
+		_lay_line_on(ink, at, way, MOUTH, _worn.colour)
 	if open < 0.3:
 		return
 	for fang: int in FANGS:
 		var root: float = roundf(-GAPES.x * open * (fang + BIG_NAPE.x) / BIG[0].length())
 		ink.column(at.round() + Vector2(fang * way, root + 1.0), FANG, Color.WHITE)
+
+
+## Lays [param line] of its big head ([constant LID]) in [param colour].
+func _lay_line_on(ink: CharmerInk, at: Vector2, way: float, line: Vector3i, colour: Color) -> void:
+	var from: float = line.x - BIG_NAPE.x if way > 0.0 else BIG_NAPE.x - line.x - line.z + 1.0
+	ink.run(at.round() + Vector2(from, line.y - BIG_NAPE.y), line.z, colour)
 
 
 ## Lays the tongue of its big head, whose nape is at [param at], looking [param way]: its fork up

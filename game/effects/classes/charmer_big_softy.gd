@@ -5,12 +5,14 @@ extends CharmerLook
 ## them ("coil"). Its head stays over the last, toward the enemies, and flicks its tongue. A blow
 ## that a shield takes meets its scales, which ripple. As the shields end, or its hero needs the
 ## snake for something else, it draws together into a scarf.
+## That much of it gives no light ([method unlit]): what shines is a blow running off over its back,
+## its eye, and the frost.
 ##
 ## Another Loop: a third loop, and the head looks over the top of it. Cold Blood: the scales go
 ## pale, and cold air runs off them along the floor, round the feet of whoever it slows ("cold").
 ## Tight Squeeze: a loop of it closes round each that came too close ("squeezed"). Head on Your
-## Lap: the head comes down beside the ally that mends. Tail End: the tail sweeps along the floor
-## under their feet and lays them on their backs ("swept").
+## Lap: the head lies on the loops beside the ally that mends. Tail End: the tail sweeps along the
+## floor under their feet and lays them on their backs ("swept").
 
 
 ## What one use has going on. Times are of its act, in game seconds.
@@ -31,6 +33,8 @@ class Softy:
 	var squeezed: int = 0
 	var tail: AbilityEffect
 	var swept: bool = false
+	## On which side of the ally that mends its head lies, 1 for the right.
+	var side: float = 1.0
 	## Whether it draws together.
 	var goes: bool = false
 
@@ -57,6 +61,15 @@ const HURRIES: float = 0.18
 const BITS: int = 3
 const FAST: float = 60.0
 const BIT_LIFE: float = 0.3
+## The light that runs off over its back from there: how long it is, and how fast.
+const SHINE: int = 12
+const SHINES: float = 300.0
+## How far from the ally that mends the middle of its head lies at the most: beside that one's
+## body. It lies halfway to a neighbour that is nearer.
+const BESIDE: float = 14.0
+## The glints on its pale scales: how many at a time, and how many times a second they change.
+const GLINTS: int = 7
+const GLINTS_GO: float = 5.0
 ## A loop round an enemy: how thick it is each way and how deep, how far past the body it lies, how
 ## much wider it is open, the seconds it closes in, and those it is seen for after that.
 const LOOP: float = 1.3
@@ -154,8 +167,10 @@ func status(event: SimEvent) -> void:
 	if event.status == AbilityEffect.Status.MENDING:
 		var act: ClassDrawer.Act = drawer.find(&"coil", event.source_id)
 		if act != null:
-			(drawer.shape_of(act) as Softy).coil.lap = drawer.middle_of(event.target_id).x
 			act.target = event.target_id
+			var softy := drawer.shape_of(act) as Softy
+			var right: bool = _room_beside(act.target, 1.0) >= _room_beside(act.target, -1.0)
+			softy.side = 1.0 if right else -1.0
 	elif event.status == AbilityEffect.Status.SLOWED:
 		var act: ClassDrawer.Act = drawer.find(&"cold", event.source_id)
 		if act == null or act.age > 0.0:
@@ -238,12 +253,17 @@ func draw(act: ClassDrawer.Act) -> void:
 func draw_behind(act: ClassDrawer.Act, canvas: DrawerCanvas) -> void:
 	match act.look:
 		&"coil":
-			snake.behind.draw_on(canvas)
 			_draw_closing(act, drawer.shape_of(act) as Softy, canvas)
 		&"squeezed":
 			for held: Rect2 in (drawer.shape_of(act) as Struck).held:
 				_lay_loop(held, _opened(act.age))
 				_ring.behind.draw_on(canvas)
+
+
+func unlit(act: ClassDrawer.Act, behind: bool) -> CharmerInk:
+	if act.look != &"coil":
+		return null
+	return snake.behind if behind else snake.over
 
 
 # --- The loops round the party ----------------------------------------------------
@@ -252,19 +272,36 @@ func draw_behind(act: ClassDrawer.Act, canvas: DrawerCanvas) -> void:
 ## Moves the snake on, and has it draw together once nothing keeps it.
 func _tend(act: ClassDrawer.Act, softy: Softy, delta: float) -> void:
 	var sprite: CharacterSprite = drawer.figures.of(act)
-	if sprite != null:
+	if sprite != null and sprite.companion != null:
 		sprite.companion.take()
-	elif not softy.goes:
+	elif sprite == null and not softy.goes:
 		_draw_together(act, softy, HURRIES)
 	if softy.used >= 0.0 and not softy.goes and act.age >= softy.works:
 		if act.age >= softy.shields or not _is_anybody_shielded():
 			_draw_together(act, softy, SHRINKS)
 	_place(act, softy, delta)
+	softy.coil.lap = NAN
+	if act.target != act.source and has_status(act.target, AbilityEffect.Status.MENDING):
+		var room: float = _room_beside(act.target, softy.side)
+		var x: float = drawer.world().character(act.target).position.x
+		softy.coil.lap = x + softy.side * minf(room / 2.0, BESIDE)
+		softy.coil.looks = -softy.side
 	softy.coil.advance(delta)
-	if not is_nan(softy.coil.lap):
-		softy.coil.lap = NAN
-		if has_status(act.target, AbilityEffect.Status.MENDING):
-			softy.coil.lap = drawer.world().character(act.target).position.x
+
+
+## How far it is from hero [param id] to the next to the right of it, or to the left for a
+## [param side] of -1; INF for the last on that side.
+func _room_beside(id: int, side: float) -> float:
+	var battle: Battle = drawer.world().simulation.expedition.battle
+	var room: float = INF
+	if battle == null or not drawer.standing(id):
+		return room
+	var x: float = drawer.world().character(id).position.x
+	for hero: Combatant in battle.heroes:
+		if hero.id != id and drawer.standing(hero.id):
+			var off: float = (drawer.world().character(hero.id).position.x - x) * side
+			room = minf(room, off) if off > 0.0 else room
+	return room
 
 
 func _draw_together(act: ClassDrawer.Act, softy: Softy, seconds: float) -> void:
@@ -302,14 +339,14 @@ func _place(act: ClassDrawer.Act, softy: Softy, delta: float) -> void:
 		most = act.from.x
 	var sprite: CharacterSprite = drawer.world().character(act.source)
 	var feet: Vector2 = sprite.position if sprite != null else act.from
-	var neck: Vector2 = feet - Vector2(0.0, CharmerCoil.SCARF)
-	softy.coil.place(least, most, drawer.floor_row() - 1.0, neck, delta)
+	var scarf: Vector2 = feet - Vector2(0.0, CharmerCoil.SCARF)
+	softy.coil.place(least, most, drawer.floor_row() - 1.0, scarf, delta)
 
 
 func _draw_coil(act: ClassDrawer.Act, softy: Softy) -> void:
 	snake.pale = act.age < softy.pale
 	softy.coil.lay(snake)
-	snake.over.draw_on(drawer)
+	_draw_shine(act, softy)
 	_top.clear()
 	softy.coil.lay_head(snake, _top)
 	if not softy.coil.is_head_behind():
@@ -324,9 +361,32 @@ func _draw_coil(act: ClassDrawer.Act, softy: Softy) -> void:
 				_ring.over.draw_on(drawer)
 	if softy.tail != null and not softy.swept:
 		var left: float = softy.used + softy.tail.delay - act.age
-		if left < SWEEPS and left > -SLACK:
+		if left < SWEEPS:
+			var out: float = minf(1.0 - left / SWEEPS, 1.0 + (left + SLACK) / TAIL_BACK)
 			var x: float = softy.coil.struck_place().x
-			_draw_tail(x, act.facing, 1.0 - left / SWEEPS, _furthest_of(act, softy))
+			_draw_tail(x, act.facing, minf(out, 1.0), _furthest_of(act, softy))
+
+
+## The light that runs off over its back from a blow, and the glints on its pale scales.
+func _draw_shine(act: ClassDrawer.Act, softy: Softy) -> void:
+	var coil: CharmerCoil = softy.coil
+	if softy.used < 0.0 or softy.goes or not coil.is_laid():
+		return
+	ink.clear()
+	var from: float = coil.middle + coil.way * coil.half
+	for i: int in SHINE:
+		var gone: float = coil.since_struck() * SHINES - i
+		if gone >= 0.0 and gone < 2.0 * coil.half:
+			var at: Vector2 = coil.back_at(from - coil.way * gone).round()
+			ink.put(at, Color.WHITE if i < 4 else tone().hot)
+	if act.age < softy.pale:
+		for i: int in GLINTS:
+			var turn: int = int(act.age * GLINTS_GO + chance(act.salt, i))
+			var x: float = (2.0 * chance(turn * GLINTS + i, 1) - 1.0) * coil.half * 0.95
+			var back: float = coil.back_at(coil.middle + x).y + 1.0
+			var y: float = lerpf(back, coil.floor_at, chance(turn * GLINTS + i, 2))
+			ink.put(Vector2(coil.middle + x, y).round(), Color.WHITE)
+	ink.draw_on(drawer)
 
 
 # --- A loop round an enemy --------------------------------------------------------
