@@ -45,6 +45,12 @@ brings it until all eight are done (414).
 - **R8. Its poses do not make a crossing stutter.** As the party comes into another area each part of a hero is given
   that area's light; the Enforcer has its figure and four poses, and all in one frame they take up to 6.5 ms where the
   Knight takes 1.2. At most one of them is lit a frame, the one on show first; one held before its turn is lit then.
+- **R9. Whoever is shoved to a wall stands beside the others there**, and not on them. A shove that brings somebody to
+  the wall leaves it on the first free place from the wall forward (`MIN_SPACING` apart, less where the living do not
+  fit), as one that backs away against a wall has it already (`Battle._station`), and never nearer to who shoves than it
+  stood. Of several shoved at once the farthest goes first, so that they keep their order. It holds for every shove in
+  the game; one that comes to no wall moves as it does today. Without it all five are on one spot after
+  `Into the Boards`, and look like one: 95% of those who live still stood so two seconds later.
 
 ## Its numbers
 
@@ -166,6 +172,7 @@ In `tests/acceptance/test_409_the_enforcer.gd`.
 | R3 | `test_r3_each_move_is_seen_on_its_beat`, and `test_talent_pictures` | each landing drawn on its tick at the one it reached; every augment changes the drawing |
 | R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability; a step and a strike in the middle of each |
 | R6, R7 | the tests over every hero (175, 184, 264, 269, 291 and the rest) | they take it in by itself |
+| R9 | `test_r9_side_by_side_at_the_wall` | five shoved to a wall, and by less; one alone; one of them there already; a shove that comes to no wall |
 | R8 | `test_r8_one_pose_is_lit_a_frame` | frames after a crossing, for each hero with poses; a pose held before its turn |
 
 R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
@@ -188,7 +195,8 @@ card, its tree and its pictures. Set them beside the page's own (below).
 - 404 has its poses: `swing`, `wind`, `up` and `bare`. The puck is 405's companion: take it for each shot, and give it
   back under the stick.
 - `Into the Boards` pushes them as far as the wall, so that the heap at the glass is where they stand, with their stars,
-  their numbers and the others' blows. Pushed 2.5 tiles each, as this spec had it, the line stayed as wide as it was and
+  their numbers and the others' blows. The heap is a picture: with R9 the fight has them side by side from the wall on,
+  where they stand when they have slid down. Pushed 2.5 tiles each, as this spec had it, the line stayed as wide as it was and
   the nearest was left three tiles from the glass. Ordinary fights go as fast either way; at a guardian it costs about a
   level, which the fit makes good.
 - The ice, the glass and the goal are part of a move: they come up with it and are gone with it, at a ledge too (they
@@ -241,6 +249,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `docs/combat/enforcer.md`
 - `game/entities/sprite_look.gd`, `game/entities/hero_poses.gd`, `game/entities/character_sprite.gd`,
   `game/world/journey_view.gd` (R8)
+- `sim/combat/battle.gd`, `sim/combat/battle_abilities.gd`, and the parts of `docs/architecture.md` and
+  `docs/guides/simulation.md` that say what a shove does (R9). It may move the recorded games of others: name which.
 
 ## Open questions
 
